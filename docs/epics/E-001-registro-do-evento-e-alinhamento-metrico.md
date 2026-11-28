@@ -1,0 +1,47 @@
+# E-001 — Registro do evento e alinhamento métrico da letra
+
+Estado: **proposto** (2026-11-28). Responsável: dono (direção) + sessão de engenharia. Repositórios: `app-music` (`crates/mir_engine`, `apps/kentron_app`).
+
+## Resultado e escopo
+
+**Problema medido:** numa gravação ao vivo há **mais do que letra** — fala com o público, oração, improviso/melisma, congregação cantando, trechos em outro idioma. Hoje isso entra como **erro** na métrica e é **descartado** na leitura. Medição: **10,2% das palavras emitidas estão fora do vocabulário da letra** (888 s nas 17 músicas), em **três naturezas** com evidência (`oh oh` por 236 s; `vive, vitorioso` repetido; `nós estamos aqui nessa noite para dizer isso`; e um trecho **em inglês**).
+
+**Resultado observável** (o que o dono pediu, com nome técnico):
+
+1. **A gravação sai rotulada por trecho** — `letra` · `fora-da-letra: fala/oração` · `improviso/melisma` · `congregação` · `outro idioma` — e **nada é descartado**: o que não é letra entra como **nota** (registro do evento), para cantores e ministros.
+2. **A letra tem tempo** (melodia vocal) e vira **figura rítmica** para a partitura futura (R4.2).
+3. **Alinhamento métrico:** palavras e frases casadas com os **tempos fortes do compasso** — é o que **elimina viés e invenção** (um alinhamento restrito não pode inventar) e **convoca o humano** onde não fechar.
+4. **Aviso explícito** quando a letra fornecida **parece incompleta** naquela gravação, ou com partes faltando.
+5. **Mão dupla:** o motor indica o ponto; o humano corrige a letra **ou** mantém como está.
+
+**Inclusões:** rótulo por trecho, tempos, aviso, sinalização para revisão, e a nota do evento. **Exclusões:** (a) **publicar** o conteúdo de terceiros — a fala do ministro e a voz da congregação são **conteúdo de terceiro** e **não saem do dispositivo** (termo §6 e §12.2; ADR-0013); (b) gerar a partitura final (R4.2). **Pressupostos:** o áudio é do usuário (ADR-0013); a letra é dele (ADR-0012).
+
+## Origem e decisões
+
+Origem: [onde o erro mora por trecho](../insights/2026-11-28-onde-o-erro-mora-por-trecho.md), [métrica contaminada](../insights/2026-11-28-metrica-contaminada-conteudo-fora-da-letra.md), [a ideia do dono (assinatura vocal)](../insights/2026-11-28-ideia-do-dono-assinatura-vocal.md) e os [dois](../insights/2026-11-28-estudo-5-projetos-de-transcricao.md) [estudos](../insights/2026-11-28-segunda-leva-4-projetos-dub-formato-omr-visualizador.md). Medições que fundam o épico: **WER cheio 0,796 × erro sobre a letra 0,555**; **detector de trecho derrubado** (74% de recall, 0% de falso positivo); **alinhamento NW** 2,9× o cursor guloso; **`-tp 0,4`**; e o instrumento da [nota técnica](../runbooks/transcricao-de-letra-experimental.md). ADRs: [0012](../adr/0012-letra-fonte-alinhamento-e-limites.md), [0013](../adr/0013-link-de-musica-referencia-playlist-e-fronteira-do-audio.md), [0014](../adr/ADR-INDEX.md). **Proposta — não decisão aceita.**
+
+## Fases e dependências
+
+O motor **já tem** `analyze_com_letra`, `lyrics::Letra`, `melody::extrair` (F0), `onset`, `compasso::analisar` + `PerfilBandas::backbeat()` (compasso e acento), `structure::{estimate_tempo, segment}` (tempo e seções) e **`sheet::montar(relatorio, alinhadas: &[LinhaAlinhada], ficha)`** — que **já consome linhas alinhadas**. Portanto a feature é, em boa parte, **composição**; o que é **novo** está marcado.
+
+| fase | entrega | dependência do que já existe | o que é NOVO | estado |
+|---|---|---|---|---|
+| **F1 · Rótulo do que não é letra** | timeline com `letra` / `fala-oração` / `improviso-melisma` / `congregação` / `outro-idioma` + **nota** do evento | alinhamento (NW a portar para Rust), detector de derrubada, `stems`, `onset`, `dynamics` | **classificador das naturezas** | peças **medidas**; classificador **proposto** |
+| **F2 · Aviso de letra incompleta** | aviso quando a letra não fecha | métrica dupla + F1 | a redação/limiar do aviso | **medível já** |
+| **F3 · Tempo da letra → figura rítmica** | por sílaba: início e duração → figura | alinhamento silábico (ADR-0012), `melody`, `onset`, `compasso`, `sheet::montar` | integração e a marcação rítmica | peças existem; **integração não medida** |
+| **F4 · Alinhamento métrico (palavra ↔ tempo forte)** | frases com seus tempos fortes; sinalização do que não fecha | F3 + `backbeat()`/`Compasso` | **o casamento palavra↔tempo forte** | **proposto, não medido** |
+| **F5 · Convocar o humano** | sinalização + conferência assistida | F1–F4 | a UX (fluxo do AudiTranscribe, estudado) | proposto |
+
+## Aceites
+
+- **F1** — os rótulos **explicam a duração** (nenhum trecho sem rótulo) e a soma dos tempos fecha com o áudio. **Controle negativo:** uma música **sem** conteúdo fora da letra (*Perdão*, **0 inserções** medidas) **não recebe** rótulo "fora da letra". **Controle positivo:** *Marca da Promessa* recebe o rótulo `outro-idioma` no trecho em inglês.
+- **F2** — dispara em *Marca da Promessa* (letra comprovadamente incompleta) e **não** dispara em *Perdão*; o aviso é **explicável** (aponta o trecho, não só o número).
+- **F3** — toda linha da letra tem tempo; a concordância com o VAD (medida hoje em **0,994**) não piora.
+- **F4** — dois números: (a) **% de sílabas iniciais de frase em/near tempo forte**; (b) **redução do conteúdo inventado** (o alinhamento restrito não pode inventar) — a parte *invenção* das inserções precisa ser **separada da parte conteúdo-real**, que hoje somam 17%.
+- **Idioma:** pt-BR primeiro. O caso em **inglês** entra como **caso de F2** (letra incompleta), **não** como requisito multilíngue.
+- **Ambiente/limite:** **tudo local**; o rótulo do evento é **registro para o usuário**, nunca publicação — e a voz da congregação e a fala do ministro são **conteúdo de terceiro** (termo §6/§12.2).
+
+## Encerramento
+
+*(a preencher com evidência por fase; referência ao `CONCLUSION` no fecho.)* **Limitação declarada hoje:** o classificador de naturezas e o alinhamento métrico **não foram medidos** — o que está medido é a **existência e o tamanho** do conteúdo fora da letra, o **detector** de trecho derrubado, a **métrica dupla** e as **peças** de melodia/compasso que as fases consomem. **Reabertura é novo registro vinculado ao histórico.**
+

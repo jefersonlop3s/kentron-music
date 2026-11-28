@@ -139,6 +139,7 @@ Este documento detalha a trajetória de evolução do Kentron, dividida em seis 
 2. **Geração Automática:** Tablaturas e partituras via inferência ONNX. *Pendente, com peso a declarar. **Base medida em 2026-11-22:** o mapa de Hz por peça — bumbo 53% abaixo de 300 Hz, caixa 65% em 1,5–5 kHz, chimbau 60% em 6,5–13 kHz — separa **bumbo de caixa por banda** e **não** separa caixa de chimbau (25% de energia cruzada, simétrico), que exige o **decaimento**. É o vocabulário da partitura de bateria; ver [insight](insights/2026-11-22-faixas-de-hz-da-bateria.md).*
 3. **Auto-Maestro:** Sugestão de dinâmica e formação baseada no áudio. *Curva de LUFS do áudio inteiro entregue; por instrumento depende dos stems.*
 4. **Resolução de Links:** Link de streaming $\rightarrow$ Identidade da Obra $\rightarrow$ Cifra. *Fora do repositório: o áudio é obtido fora do app, por decisão do dono.*
+5. **Registro do Evento e Alinhamento Métrico:** a gravação sai **rotulada por trecho** (`letra` · `fala/oração` · `improviso/melisma` · `congregação` · `outro idioma`) e **nada é descartado**; a letra ganha **tempo** e vira **figura rítmica**; as palavras se casam com os **tempos fortes** do compasso; e o motor **avisa** quando a letra fornecida parece incompleta. *Frente em [E-001](epics/E-001-registro-do-evento-e-alinhamento-metrico.md) — proposta, com o medido e o não-medido separados.*
 
 ---
 
