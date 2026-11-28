@@ -1,4 +1,33 @@
 # Changelog
+## [docs] ASR: a autoconsistência é neutra, o `-tp 0,4` é o ganho (e replicou fora da amostra), e 4 projetos estudados (2026-11-28)
+
+### Estágio 3: o voto é neutro — e a âncora é que estragou
+
+| braço | média | usáveis (< 0,5) |
+|---|---|---|
+| base (temperatura 0) | 0,847 | 5 |
+| amostra t 0,2 | 0,837 | 4 |
+| **amostra t 0,4** | **0,796** | **6** |
+| amostra t 0,6 | 0,981 | 4 |
+| **voto (ancorado na t 0)** | **0,844** | 4 |
+
+A amostragem **varia** (2 a 4 transcrições distintas por música), então o teste é válido — e o **voto empata com a base**. O motivo é de desenho: **ancorar o voto na temperatura 0** o torna conservador. Uma amostra isolada **t 0,4** chegou a **0,796 — o melhor braço já medido no mix**, com 6 usáveis.
+
+### A lição que corrige o desenho do interruptor: `p` **não** é comparável entre configurações
+
+Tentei re-ranquear os 4 candidatos pela **confiança média `p`** (sem usar a verdade): **0,842** e escolheu o melhor em **5 de 17**. E o dado explica: as amostras com temperatura têm **`p` mais alto *e* texto pior** — *Aos Pés da Cruz*, base `p` 0,882 com WER **0,255**, contra a amostra t 0,2 com `p` **0,981** e WER **0,690**. **O proxy de confiança só vale dentro da MESMA configuração de decodificação** — isso corrige o "interruptor" medido antes.
+
+### O ganho real: `-tp 0,4`, replicado **fora da amostra**
+
+- **In-sample (17):** 0,847 → **0,796** (usáveis 5 → 6).
+- **Fora da amostra (3 músicas, a validação que o dono aprovou):** *Incondicional* 0,280 → **0,240**; *Grandes Coisas* 1,550 → **1,250**; *Filhos de Deus* 1,734 → **0,760**. **3 de 3 melhoraram.**
+
+Candidata a virar o **padrão de decodificação do motor** (uma constante), pendente de conjunto maior. É o primeiro ganho de ASR desde o `large-v3-turbo` — e veio de **um parâmetro**, não de código novo.
+
+### Segunda leva de estudo: 4 projetos (`docs/insights/2026-11-28-segunda-leva-4-projetos-dub-formato-omr-visualizador.md`)
+
+O achado principal é o **alinhamento do PulseForge** (`lyricsAlignment.ts`): **Needleman-Wunsch global com pontas semi-globais sobre similaridade difusa de palavras**, que derruba palavras/ad-libs/alucinações para **gaps e 1:2 / 2:1** e, por ser globalmente ótimo, **não deixa um erro precoce descarrilar as linhas seguintes** — o modo de falha do "cursor guloso" que eles tinham antes. Como o nosso modo de falha medido é **omissão**, isso é um complemento direto ao DTW do ADR-0012. Também entraram como candidatas: **VAD/corte em silêncios** (youtube-auto-dub — nunca testamos VAD), **`.lrc` com carimbos repetidos e etiqueta por palavra** (formato que expressa o nosso GAP do `{canta X}`), **rubrica do Ultimate Guitar** como cifra em texto (SongTxt-vscode), e **OpenScore como verdade pública de notação** (PDF2Muse). **Licenças:** youtube-auto-dub e SongTxt-vscode **MIT**; PDF2Muse **ambíguo** (selo MIT sem arquivo) e com `homr` **AGPL**; PulseForge **sem licença** → estudo, nunca código.
+
 ## [docs] ASR: a instrução não vira ganho, o Musely medido no mesmo arquivo (0,023 × 0,074) e a correção por LLM neutra (2026-11-28)
 
 Três medições na mesma verdade (a letra do dono, quando existe) e no mesmo placar (`-sns`, WER com sub/ins/del). Nenhuma delas virou implementação — todas viraram **decisão**.
