@@ -1,4 +1,30 @@
 # Changelog
+## [docs] ASR: a instrução não vira ganho, o Musely medido no mesmo arquivo (0,023 × 0,074) e a correção por LLM neutra (2026-11-28)
+
+Três medições na mesma verdade (a letra do dono, quando existe) e no mesmo placar (`-sns`, WER com sub/ins/del). Nenhuma delas virou implementação — todas viraram **decisão**.
+
+### A "instrução" para o turbo: 7 armas nas 17
+
+| braço | média | mediana | usáveis |
+|---|---|---|---|
+| `mix` (referência) | **0,847** | 0,702 | 5 |
+| `voz` | 0,885 | 0,706 | 5 |
+| `mix` + **instrução** (`--carry-initial-prompt`) | 1,097 | 1,062 | 5 |
+| `mix` + instrução + `-mc 0` | 0,991 | 0,898 | 5 |
+| **fusão (`mix` + `voz`), por confiança** | 0,896 | **0,656** | 5 |
+
+**O `--prompt` do whisper é texto prévio, não ordem** — e por padrão só alcança a primeira janela de 30 s (sem `--carry-initial-prompt` a instrução nem chega às demais). Com o carry ligado, o dano tem mecanismo medido: **verbosidade** — o decoder passa a gerar além do áudio (*Marca da Promessa* **177 → 430 palavras**). A **fusão** por confiança é **estabilizadora**: melhora a mediana (0,702 → **0,656**) sem melhorar a média.
+
+### O Musely, medido no MESMO arquivo
+
+O dono rodou o Musely em *Oficina G3 — Incondicional (Clipe Oficial)* (dica de gênero `Rock`, pt-BR) e trouxe a saída + a letra do `letras.mus.br`. **Musely: WER 0,023 (97,7%), 0 substituições, 0 invenções.** Nosso melhor no mesmo MP3: **0,074 (92,6%)**. O `medium` **colapsou** (1,000, 12 palavras emitidas) — argumento forte para o turbo no produto. **Confundidores nomeados:** canção de estúdio famosa (o padrão 0-sub/0-invenção é consistente com LLM alinhando à letra canônica que pode conhecer) e a estrutura que eles rotulam **é plausível e não verificada** (o `[Pre-Chorus]` deles é o refrão).
+
+### A correção por LLM (`qwen3:8b` local) é NEUTRA
+
+Nas 17 músicas: base (melhor braço por música) 0,665 → **0,658** com léxico de domínio (**−0,007**), com **12 de 17 inalteradas**, 4 melhorando e **1 piorando** (*Dom de Amar* 0,856 → 0,887). E no arquivo decisivo: **0,074 → 0,074**. A correção conserta a palavra trocada (*transir* → *trazer*) mas **não recupera o que não foi ouvido** — e a lacuna contra o Musely é exatamente **omissão** (11 palavras faltando contra 4 deles). Correção de texto não substitui ASR que ouve.
+
+**Instrumento, medido antes de esperar:** o custo do estágio era o **raciocínio** do modelo (`think:false` derrubou a chamada de **minutos para 8,5 s**; com o raciocínio ligado, 400 tokens saíam e o conteúdo vinha **vazio**).
+
 ## [docs] ASR: o `large-v3-turbo` medido, a hipótese dos laços refutada e o prompt que não é portável (2026-11-28)
 
 Rodada de medição fechada em **17 músicas** (a letra do dono como verdade, `-sns`, mesmo placar), herdando o modelo do STT do Sovereign Pair — **os mesmos pesos, com sha256 conferido** contra o que aquele produto fixou.
