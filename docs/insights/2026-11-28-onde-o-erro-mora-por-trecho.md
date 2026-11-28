@@ -40,7 +40,7 @@
 | *O Verbo* | 0,836 | 0,43 | **57%** | 109s/254s |
 | *Maior é Jesus* | **0,867** | **0,37** | **63%** | 115s/314s |
 
-**Correlações:** **WER × voz média da música = −0,62**; **WER × fração de linhas derrubadas = +0,63**.
+**Correlações:** **WER × voz média da música = −0,62**; **WER × fração de linhas derrubadas = +0,63**. ⚠️ **Mas ver a correção abaixo: as duas são a MESMA coisa** — a primeira é a segunda contada duas vezes.
 
 **O "especial" das músicas ruins é a razão entre instrumento e canto** — e o mecanismo é direto: **onde não há voz, o ASR inventa, e a linha que devia ser cantada ali é derrubada**. *O Verbo* tem só **43%** da duração em voz e derruba **57%** das linhas; *Maior é Jesus*, **37%** e **63%**.
 
@@ -54,7 +54,33 @@
 
 **O instrumento certo para "onde está a voz?" nós já produzimos: a energia do stem vocal do Demucs** (`vocals.wav`). É a próxima medição — e é ela que dá o sinal por trecho da proposta do dono.
 
-## Encaminhamento (a proposta do dono, com o que a medição autoriza)
+## CORREÇÃO (mesma data): um artefato meu, e o que sobra depois dele
+
+**O erro:** nas linhas **derrubadas** (sem casamento, portanto sem janela de tempo) eu gravei **`voz = 0` por construção** — e elas ficaram **dentro** do balde das linhas ruins. Isso contaminou a leitura que eu publiquei primeiro ("o motivador é a fração de voz: boas 0,99 × ruins 0,26").
+
+**A conta refeita, sem as derrubadas:**
+
+| conjunto (só linhas com janela, 422) | silêncio (`silencedetect`) | energia vocal / mix | energia vocal (stem) |
+|---|---|---|---|
+| boas (WER < 0,2, n=267) | **1,00** | 0,60 | 3604 |
+| meio (0,2–0,8, n=88) | **1,00** | 0,58 | — |
+| ruins (WER > 0,8, n=67) | **1,00** | 0,62 | 3345 |
+
+**Plano.** Entre as linhas que o ASR **achou**, nenhum traço de áudio — **silêncio, energia vocal absoluta ou proeminência da voz sobre o mix** — separa bom de ruim. E a correlação por música cai de −0,62 para **−0,03** quando se usa a proeminência em vez do "voz binária": **os −0,62 eram o mesmo fato que o +0,63, medido duas vezes** (música com mais linhas derrubadas tem média de "voz" menor **e** WER maior).
+
+**O que sobra, e agora com um sinal só:** **a linha derrubada.**
+
+| detector (sem a verdade) | sinaliza | recall nas ruins | falsos nas boas |
+|---|---|---|---|
+| **derrubada (nenhuma palavra casada)** | **194** | **74%** | **0%** |
+| derrubada **ou** proeminência < 0,4 | 231 | 77% | **9%** |
+| derrubada **ou** proeminência < 0,6 | 413 | 87% | **48%** |
+| derrubada **ou** proeminência < 0,8 | 549 | 93% | **85%** |
+
+**Acrescentar o critério de energia vocal compra recall pagando caro em falsos positivos.** O detector de uma linha só — **"o ASR não casou nenhuma palavra"** — é o melhor: **74% de recall, zero falso positivo nas boas**. E o **modo de falha "escuta"** (*Juntos* 0,324 × *Desde os confins* 0,729, ambas com proeminência 0,60 × 0,61) **continua sem explicação por nível de áudio**.
+
+**Lição de método, registrada:** um valor **sentinel** (o `0` das linhas sem janela) misturado na mesma média de um valor **medido** produz uma conclusão falsa com aparência de número. Foi assim que "o motivador é a fração de voz" nasceu.
+
 
 1. **Detector por trecho que já existe:** linha **derrubada** (nenhuma palavra casada) → precisão ≈ 99%, recall ≈ 74%, **sem usar a verdade**.
 2. **Substituir o detector de voz:** usar **energia do stem vocal** em vez de `silencedetect` (que mede silêncio) — e re-medir a correlação com o WER por linha.
