@@ -98,6 +98,8 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 - **A busca em feixe é o PADRÃO — ganho zero, hipótese eliminada (2026-11-28).** Agregado das 17: `mix -bs 5` **0,847** (idêntico à baseline), `voz -bs 5` 0,885 (idêntico), `mix -mc 0 -bs 5` 0,991 (idêntico). Com controle provando que a flag **não é no-op** (0/3 iguais entre `-bs 1` e `-bs 5`; e `-bs 1` **piora**: 0,514 × 0,273; 0,825 × 0,632) → **já estava ligada**. **Estágio 3 (autoconsistência) rodando**: 3 amostras por temperatura + **voto por palavra** ancorado na decodificação de temperatura 0, com controle de variabilidade da amostragem.
 
+- **Estágio 3 fechado + o `-tp 0,4` medido e replicado fora da amostra (2026-11-28).** Autoconsistência: **voto ancorado na temperatura 0 = 0,844** × base 0,847 (**neutro**); amostras: t 0,2 → 0,837 · **t 0,4 → 0,796** (melhor braço no mix, 6 usáveis) · t 0,6 → 0,981. **Rerank por `p`: 0,842, escolheu o melhor em 5/17** → **`p` não é comparável entre configurações** (base `p` 0,882/WER 0,255 contra amostra `p` 0,981/WER 0,690) — **correção ao desenho do interruptor**. **Ganho real: `-tp 0,4`** — in-sample 0,847 → **0,796**; **fora da amostra 3/3** (*Incondicional* 0,280 → 0,240; *Grandes Coisas* 1,550 → 1,250; *Filhos de Deus* 1,734 → **0,760**). **Segunda leva de estudo (4 repos):** achado principal é o **alinhamento por palavra do PulseForge** (Needleman-Wunsch semi-global com gaps e 1:2/2:1 — desenhado para tolerar omissão/alucinação, que **é** o nosso modo de falha); mais **VAD/corte em silêncios**, **`.lrc` com repetição**, **rubrica do Ultimate Guitar**, **OpenScore como verdade de notação**. Licenças: 2 MIT, 1 ambíguo, 1 sem licença → estudo, nunca código.
+
 ## 🟡 Interrompido / órfão
 
 Nenhum.
