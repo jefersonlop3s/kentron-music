@@ -1,4 +1,27 @@
 # Changelog
+## [docs] ASR: os três testes na ordem lógica — o instrumento fica, o VAD cai, o alinhamento NW fica (2026-11-28)
+
+Ordem escolhida: **parâmetro → segmentação → alinhamento** (o instrumento primeiro, porque ele muda tudo o que vem depois; a segmentação mexe na entrada do alinhamento; o alinhamento não custa GPU).
+
+### 1 · O instrumento: `-tp 0,4` **fica**
+
+Nas **20 músicas** com verdade (17 + as 2 letras novas + *Incondicional*): média **0,898 → 0,789**, melhora em **12/20**. Nas 17 in-sample: 0,847 → **0,796**. Fora da amostra: **3/3**. Candidato a virar **constante do motor** — o ganho vem de um parâmetro, não de código.
+
+### 2 · Segmentação por silêncio (VAD): **rejeitada**
+
+`silencedetect` (−35 dB, 0,5 s) → segmentos de fala → transcrição por segmento → concatenação: **1,050 de média · 1,048 de mediana · 3 usáveis**, contra **0,796 · 0,702 · 6** do `-tp 0,4` inteiro — **pior em 10 de 17**.
+
+**Por que:** cortar em ~10 pedaços **destrói o contexto de 30 s** que o whisper usa; o dano supera a proteção esperada contra laço. **Nuance honesta:** a técnica veio do `youtube-auto-dub`, onde o corte ≤10 s serve **à dublagem** (TTS precisa de pedaços curtos), **não à acurácia** — foi transplantada para fora do propósito dela. **E ela não foi inútil:** o VAD virou a **referência independente de tempo** do teste 3.
+
+### 3 · Alinhamento por palavra — Needleman-Wunsch global: **fica**
+
+| alinhamento | cobertura de palavras da letra | concordância com o VAD |
+|---|---|---|
+| **NW semi-global** | **0,587** | 0,994 |
+| cursor guloso (controle) | **0,205** | 0,994 |
+
+O **cursor guloso — o modo de falha que o PulseForge descreve — cobre 2,9× menos**. A concordância com o VAD de 0,994 nos dois mostra que os tempos são plausíveis em ambos; **o que separa é a cobertura**. Confirma, no nosso material, que **alinhamento global** é o caminho para o nosso modo de falha declarado (**omissão**) — e é complemento direto ao DTW do ADR-0012, **sem exigir a diretiva `{canta X}`**.
+
 ## [docs] ASR: a autoconsistência é neutra, o `-tp 0,4` é o ganho (e replicou fora da amostra), e 4 projetos estudados (2026-11-28)
 
 ### Estágio 3: o voto é neutro — e a âncora é que estragou
