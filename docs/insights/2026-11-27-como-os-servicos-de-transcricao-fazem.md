@@ -41,4 +41,26 @@
 - **O que adotamos:** separar a voz, `-sns` obrigatório, léxico como contexto **condicional**, e o interruptor por sinal da própria saída (§5 da nota técnica).
 - **O que não copiamos:** anunciar precisão sem conjunto de teste declarado; o `dica de gênero` só entra se medido contra o léxico.
 - **Hipótese a medir:** o proxy (`[música]`/loop) como preditor do interruptor — sem isso o interruptor é hipótese, não recurso.
-- **Vínculos:** [PENDING](../PENDING.md); [ADR-0012](../adr/0012-letra-fonte-alinhamento-e-limites.md); [ADR-0013](../adr/0013-link-de-musica-referencia-playlist-e-fronteira-do-audio.md).
+## Adendo — Medido num arquivo real: o Musely fez 0,023 e nós 0,074 (2026-11-28)
+
+O dono rodou o Musely no arquivo real *Oficina G3 — Incondicional (Clipe Oficial MK Music)* (MP3 local, preset **Letras Padrão**, estrutura automática, **dica de gênero `Rock`**, idioma **pt-BR**, sem instruções adicionais) e trouxe a saída em Markdown mais a letra do `letras.mus.br` como verdade. Comparamos os dois **com o mesmo instrumento** (WER com sub/ins/del, normalização própria):
+
+| braço, no MESMO MP3 | WER | acerto | sub | ins | del | palavras emitidas |
+|---|---|---|---|---|---|---|
+| nosso `medium` no mix | 1,000 | 0% | 175 | 0 | 0 | **12** (colapso) |
+| nosso `turbo` no mix | 0,280 | 72,0% | 16 | 9 | 24 | 147 |
+| nosso `turbo` + `-mc 0` | 0,086 | 91,4% | 8 | **0** | 7 | 167 |
+| nosso `turbo` + instrução (`--carry-initial-prompt`) | 0,091 | 90,9% | 6 | **0** | 10 | 167 |
+| **nosso `turbo` na voz + instrução** | **0,074** | **92,6%** | 2 | **0** | 11 | 163 |
+| **Musely (Seed-ASR 2.0 + formatação)** | **0,023** | **97,7%** | **0** | **0** | 4 | 171 |
+
+**O que isto afirma:** estamos a **~3× do WER deles** (92,6% contra 97,7% de acerto) **sem a etapa de correção por LLM** — e o que falta é exatamente disso:
+
+- **Os erros deles são só omissão de palavras átonas** ("a" ×3, "um" ×1) e **nunca palavra inexistente** (0 substituições).
+- **Os nossos erros residuais são de outro tipo:** palavras **reais mas trocadas** (*trazer* → `transir`; *me entreguei por ti* → `peguei forte`), uma linha derrubada e átonas omitidas — **a classe que um LLM de correção conserta** (é o que o Estágio 2 mede agora).
+- E no mix puro aparece **invenção** (`de amor quanto tempo mais qual a prova maior`) — o laço, que **desaparece** com `-mc 0`/instrução neste áudio (ins = 0).
+
+**Confundidores nomeados (não sei provar nem descartar sem a API deles):** (1) a canção é um **estúdio de 1998, famosa** — o padrão "0 substituições, 0 invenções, só átonas omitidas" é consistente com um LLM alinhando à **letra canônica que ele pode conhecer**, e não com decodificação acústica pura; (2) o número de marketing deles (**97,3%**) coincide com o que fizeram aqui (97,7%) — ou seja, vale para **este tipo de áudio** (limpo, famoso), não para gravação ao vivo de hino; (3) **a estrutura que eles rotulam é plausível e não verificada**: no resultado, o bloco marcado `[Pre-Chorus]` é o **refrão**, e o `[Chorus]` **fundiu** dois versos — o nosso motor deriva estrutura de **repetição medida e alinhamento**, não de adivinhação.
+
+**O que isto muda no plano:** as alavancas que **pioraram** o repertório ao vivo (`--prompt`/instrução, que inflou palavras) **melhoram muito** este áudio de estúdio (0,280 → 0,086; ins 9 → 0) — o sinal é **dependente do áudio**, e de novo aponta para a escolha por medição (o proxy de confiança `p` e a **verbosidade** contra o esperado). E a etapa que falta para fechar a distância é **a correção por LLM** — que é o Estágio 2, em curso.
+
