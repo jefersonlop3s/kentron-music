@@ -244,6 +244,8 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 - **NOSSA ENTREGA x MUSELY, DE NOVO: a alavanca nova fecha METADE da distancia (2026-11-30).** Dono: *"vamos realizar a medicao novamente comparando contra o Musely"*. **No regime da sessao** (`-np -nt -sns`), metrica S/D/I: **MUSELY 0,023** (del 4) · **nosso baseline 0,189** (sub 16, del 17) · **+ `-mc 16` = 0,074** (del 4 = o numero do Musely) · + `-mc 0` = 0,091 · **+ instrucao = 0,069** (sub 2, del 10). **Uma flag derruba 61% e a distancia cai de 8x para 3x.** **RISCO:** a verdade (a letra de referencia) viveu em `/tmp` e **sobreviveu por sorte** (o `mv /tmp/*.txt` a pegou) -- a prova viva da regra do dono sobre o scratch. **Proximo:** a instrucao SEM o `--carry-initial-prompt` e a combinacao com o `-mc 16`.
 
+- **A REFERENCIA E O INSTRUMENTO: a verdade SIMPLORIA pune o improviso + uma CORRECAO MINHA (2026-11-30).** Dono trouxe *Reina o Senhor* em duas versoes: a simploria e a **completa** (73 linhas, 308 palavras, com os improvisos que "existem realmente") => **contra a simploria, transcrever os improvisos aparece como insercao e omite-los parece limpo: a metrica premia a omissao** (e e o que explica o 0,023 do Musely). Preservada em `tmp/incond/verdade_reina.md`. **CORRECAO:** eu afirmei que a verdade do Incondicional "sobreviveu por sorte" -- **nao verifiquei, e estava errado**: o demucs esta intacto e o arquivo estava vivo; o "quase-acidente" foi especulacao minha. **Falta para medir a Reina:** o audio e o stem de voz.
+
 ## 🟡 Interrompido / órfão
 
 Nenhum.
