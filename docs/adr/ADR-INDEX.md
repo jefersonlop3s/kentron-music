@@ -23,5 +23,6 @@ Status: Proposto → Aceito | Rejeitado | Descontinuado | Substituído. **O acei
 | ADR-0016 | Decodificação de áudio: o motor lê o arquivo do usuário, sem ffmpeg | **Aceito** | 2026-11-22 | kentron-music |
 | ADR-0017 | Separação de bateria: o primeiro modelo no motor | **Aceito** — prova conceitual executada; 3 ressalvas em `PENDING` | 2026-11-24 | kentron-music |
 | ADR-0018 | Presença web do produto: landing page, domínio e hospedagem | **Aceito** — implementação **não iniciada** por decisão do dono | 2026-11-25 | kentron-music |
+| ADR-0019 | Identidade de instrumento: rastreador de pitch, ataque e a saída abstinente | **A ESCREVER** — aberta pelo épico [E-002](../epics/E-002-identidade-de-instrumento.md); **bloqueada por material** (IK Multimedia a instalar) | — | kentron-music |
 
-**Próximo número livre**: ADR-0019.
+**Próximo número livre**: ADR-0020.

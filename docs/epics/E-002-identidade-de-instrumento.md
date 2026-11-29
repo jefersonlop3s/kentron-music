@@ -1,0 +1,66 @@
+# E-002 · Identidade de instrumento (qual instrumento toca)
+
+**Aberto em 2026-11-29 por decisão do dono** — *“registre para um futuro e seguimos… deixamos um épico próprio de melhoria com ADR própria no futuro.”* A frente foi **aberta e fechada dentro do E-001** (seções F3–F7) com **cinco reprovações medidas**; este épico guarda **o que ficou provado**, **o material que fecha** e **a decisão (ADR) que falta**.
+
+## Objetivo
+
+Dizer **qual instrumento** soa em cada trecho — **família** (arco, sopro/metal, teclado, cordas dedilhadas, percussão) e, quando possível, o instrumento — para que a **cifra** escolha entre **acorde** e **linha de seção**, a **partitura** saiba **quem toca** e o **registro do evento** ganhe o naipe. **Sem isso**, a partitura mentiria sobre o instrumento — e foi por isso que a frente existiu.
+
+## Estado: o que ficou PROVADO em E-001 (F3–F7), com número
+
+**Cinco tentativas, cinco reprovações no material real** — e nenhuma delas foi por falta de material: **quatro** foram derrubadas pelo material ou pela leitura do dono.
+
+| sinal medido | o que ele **de fato** mede | prova da reprovação |
+|---|---|---|
+| **coincidência de onsets** (3 bandas, ±120 ms) | **textura / arranjo** | dois violinos em **terças paralelas = 0,56** e trio de cordas **0,70** — a **mesma zona do bloco de teclado (0,69)**; o dono previu: *“dois tecladistas fariam o mesmo”* |
+| **planicidade / HNR** | **pureza tonal do trecho** | **pad de teclado = 0,0000** × cordas **0,0003**; o **mesmo teclado** dá **0,0000 (pad)** e **0,0711 (piano+ritmo)** ⇒ **não é família** (F5) |
+| **centroide** | **registro** | no controle perfeito (136 loops isolados), o **violin lead dá 2145 Hz por estar AGUDO**, não por ser violino; o pad dá 343 Hz por ser grave (F7) |
+| **fatia 3–6 kHz** | **produção / alta frequência** | separa **medianas** e **não** distribuições: o **p10 das cordas (0,0002)** está **dentro** da faixa dos pads; **piano+prato** caem na zona das cordas (F6) |
+| **vibrato (energia 4–8 Hz)** | — | sintético **7×** de separação virou **1,3×** no real; **pads sem fala nenhuma = 0,195–0,313** × violino 0,330–0,360 (F3.7) |
+
+**Controle perfeito já executado (F7):** **136 Apple Loops** de `~/Music/Loops/01 Hip Hop/` — **um instrumento por loop, isolado, mesma biblioteca** ⇒ sem o confundidor de “música diferente”. Resultado: **as famílias se sobrepõem em todos os eixos** (planicidade das “strings” 0,0012–0,0488 **dentro** da do brass 0,0006–0,0767; 3–6 kHz das cordas 0,004–0,153 **cruzando** brass e piano), e **os rótulos da biblioteca são de arranjo** (`String Synth`, `String Pad`, `Strings and Brass`). **Num sampler, o “strings” é um patch de synth.**
+
+> **Lição que este épico carrega:** um rótulo **não é** o objeto. Medir “strings” pelo nome do loop, ou “teclado” pelo nome da música, **já é medir o arranjo** — e foi assim que a conclusão do F4 nasceu errada e caiu no F5.
+
+
+## O material que FECHA este épico (indicado pelo dono)
+
+O dono: *“tenho biblioteca da **IK Multimedia** com **Pianos e Orquestras reais**, **sala de Berlim** com **vários microfones captando uma mesma nota**… mas não tenho instalado neste momento pois ocupa muito espaço.”*
+
+Esse material é **decisivo**, e por três razões que **nenhum** material anterior dava:
+
+1. **A mesma nota, o mesmo gesto, instrumentos REAIS e distintos** ⇒ o **registro** e o **patch** deixam de variar junto com o instrumento (foi o que matou o centroide e a planicidade);
+2. **Vários microfones da MESMA nota, na mesma sala** ⇒ dá para **separar o que é do instrumento do que é da sala/microfone** — o confundidor que **nunca** foi controlado nesta frente;
+3. **Real, não sampler** ⇒ **o rótulo é o objeto**: um violino de orquestra gravado em Berlim **é** uma corda friccionada (F7 mostrou que o “strings” de um sampler **não** é).
+
+**Enquanto não estiver instalado:** o épico fica **bloqueado por material**, não por método — e é isso que ele declara.
+
+## As pistas que sobraram (todas NÃO validadas)
+
+| pista | por que sobrevive | como medir |
+|---|---|---|
+| **ruído de arco NO ATAQUE** | é do **gesto** do instrumento (fricção/breu), não do rótulo, do registro nem da produção | separar o componente **percussivo** (total − HPSS harmônico) nos primeiros 50–150 ms da nota, em **notas expostas** |
+| **vibrato** | é **físico** do arco/sopro (4–8 Hz); um pad **não** vibra — o que falhou foi o **estimador**, não a física | **rastreador de pitch com segmentação de nota** (medir a modulação **dentro** da nota, fora das transições e da fala) |
+| **estrutura de parciais / inarmonicidade** | o corpo do instrumento **assina** a série de parciais de forma própria (o arco excita, o martelo golpeia) | o perfil dos parciais **normalizado pela fundamental**, ao longo do tempo da nota |
+| **envelope dos parciais** | o ataque do arco **cresce** com o contato; o martelo **decai** desde o início | a dinâmica de cada parcial nos primeiros 300 ms |
+
+## Aceite (para o dia em que houver material e ADR)
+
+- **(a) instrumento, com registro controlado:** a **mesma nota** tocada por **≥ 3 instrumentos reais** (violino, violoncelo, trompete, piano, flauta) **no mesmo registro** ⇒ o classificador **separa as famílias**;
+- **(b) invariância ao registro:** o **mesmo instrumento em registros diferentes** ⇒ o rótulo de família **não muda** (é o que o centroide falha hoje);
+- **(c) invariância ao microfone/sala:** a **mesma nota, microfones diferentes** ⇒ o rótulo **não muda** (separa o instrumento do recinto);
+- **(d) controle negativo obrigatório:** um **sampler da mesma família** deve ser rotulado **sintético**, **não** como o instrumento acústico — o teste do “rótulo ≠ objeto”;
+- **(e) abstenção:** sem evidência, o motor **não inventa** instrumento — como já faz com a inversão do baixo e o compasso.
+
+## A ADR que falta (ADR-0019, **a escrever**)
+
+O épico **não se resolve por parâmetro**: exige decisão registrada, porque toca o **motor** e o **produto**:
+
+1. **O motor ganha um RASTREADOR DE PITCH?** (F0 contínuo + segmentação de nota) — hoje `melody::Melodia` publica **só a classe de altura**, por decisão da ADR-0014; o vibrato provou que classe **não** serve para modulação;
+2. **Como o motor modela o ataque** (componente percussivo por nota) sem virar classificador opaco — **DSP puro** é a tradição do motor, e um modelo treinado exigiria a mesma discussão da ADR-0017 (licença dos pesos, tamanho, portão);
+3. **Qual é a SAÍDA e seu escopo:** família × instrumento × confiança × **abstenção** — e onde entra na **cifra**, na **partitura** e no **registro** (a cifra já escolhe acorde × linha pelo sinal de textura);
+4. **O limite declarado:** a identidade é do **som gravado** (com sala, microfone e produção), **não** da partitura da obra; e o motor **não** afirma instrumento que não pode provar.
+
+**Dependências:** E-001 (F3–F7) como base de evidência · biblioteca IK Multimedia (a instalar — espaço) · ADR-0019 (a escrever). A **taxonomia de textura** já aceita (E-001 F3.5) segue valendo **independentemente** deste épico.
+
+**O que NÃO depende deste épico:** a **textura de naipe** (linha de seção × bloco de acorde) e a **detecção de cauda** — ambas entregues, validadas e em uso.
