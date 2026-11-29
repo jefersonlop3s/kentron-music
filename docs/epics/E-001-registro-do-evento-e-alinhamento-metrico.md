@@ -326,6 +326,22 @@ O dono: *“**Dois tecladistas, cada um em seu teclado, poderia fazer exatamente
 - **Provado:** com energia baixa (0,33), antes do primeiro refrão, existe uma **textura sustentada, sem ataques e maximamente tonal** — consistente com **naipe de cordas (ou pad) entrando**; o refrão denso é o oposto (5,1 onsets/s, decaimento 24,4 dB/s). **NÃO provado: arco × teclado** — exatamente o que o dono apontou, e é o limite honesto desta rodada.
 - **Próximo instrumento obrigatório:** **vibrato pelo F0 do motor** (`melody::extrair`), medido neste intro exposto — 36 s de material contínuo é o caso ideal para estimar **modulação de F0** (arco vibra, teclado sustentado não).
 
+#### F3.7 — o vibrato **NÃO** é composição do motor: está bloqueado por decisão de ADR (2026-11-29)
+
+Antes de escrever o vibrato eu conferi a peça que eu mesmo indiquei — e **a minha indicação estava ERRADA**:
+
+- `melody::Melodia` publica **só a CLASSE de altura**: `pub classes: Vec<Option<usize>>` (+ `fps`) — **não há F0**. E o doc do módulo diz o porquê, por decisão de ADR-0014: *“Aqui só se extrai **uma coisa**: a classe de altura da voz por quadro. **Não se promete nota exata.** Oitava errada não atrapalha — a decisão é por classe… **sem carregar um rastreador de pitch completo**.”*
+- **Consequência dura:** o vibrato vive em **poucos por cento de semitom** — **quantizado em 12 classes, ele é imensurável por construção**. ⇒ **“compor o vibrato do F0 do motor” não é possível**, e eu corrijo a frase que registrei em F3.5/F3.6: **o motor não tem F0, tem classe.**
+
+**O que isso significa para a frente, sem eu me autorizar:** o vibrato **não é composição — é capacidade NOVA**, e há duas estradas:
+
+| estrada | o que é | custo/decisão |
+|---|---|---|
+| **(a) rastreador de pitch** no motor | capacidade nova (F0 contínuo) | pede **ADR + medição própria** (entra no motor, é dívida de projeto — não escrevo por conta própria) |
+| **(b) modulação do PICO ESPECTRAL** | aproximação com dado que o motor **já tem** (`Spectrogram.quadros` + interpolação parabólica de `para_cada_pico`) | **sonda fora do repo**, com **controle sintético de vibrato conhecido** (tom com 5,5 Hz / ±0,8% × tom estável) **antes** de qualquer leitura |
+
+**Limite de método que eu imponho a mim mesmo:** **não escrevo um terceiro estimador de F0 por conta própria** — **dois já caíram** (autocorrelação com **oitava errada**, 715–1002 cents; envelope com **hop grosso**, 0 ms/100% em tudo). **A escolha entre (a) e (b) é do dono/projeto**, e a recomendação técnica é começar por **(b)** — é barata, usa a STFT do motor e tem controle de resposta conhecida; se (b) falhar no controle, então (a) deixa de ser opção e passa a ser necessidade, com ADR.
+
 ## Encerramento
 
 *(a preencher com evidência por fase; referência ao `CONCLUSION` no fecho.)* **Limitação declarada hoje:** o classificador de naturezas e o alinhamento métrico **não foram medidos** — o que está medido é a **existência e o tamanho** do conteúdo fora da letra, o **detector** de trecho derrubado, a **métrica dupla** e as **peças** de melodia/compasso que as fases consomem. **Reabertura é novo registro vinculado ao histórico.**
