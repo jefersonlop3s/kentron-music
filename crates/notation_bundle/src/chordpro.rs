@@ -5,22 +5,33 @@
 
 use std::collections::HashMap;
 
-/// Valida o compasso que o músico digita: `N/D`, com **D ∈ {2, 4, 8, 16, 32}**.
+/// Valida o compasso que o músico digita: `N/D` na **notação convencional** —
+/// `D ∈ {2, 4, 8, 16, 32}` e `N` inteiro de 1 a 32.
 ///
 /// O número de baixo **é a figura de nota** que vale um tempo — 2 = semibreve,
-/// 4 = semínima, 8 = colcheia, 16 = semicolcheia —, e `5` **não é figura de
-/// nota**: por isso **`7/5` não existe**. Quem quer sete tempos escreve `7/8`
-/// (ou a forma aditiva, `4/8+3/8`). `7/5` é erro de digitação, não um compasso
-/// raro.
+/// 4 = semínima, 8 = colcheia, 16 = semicolcheia —, e é isso que a cifra grafa.
 ///
-/// Denominadores fora da potência de dois existem, mas **só na notação
-/// contemporânea de metro "irracional"** (onde o número de baixo vira fração de
-/// tuplet) — que não é a notação que a cifra usa nem a que o músico digita.
+/// **O que este validador recusa existe, e a recusa diz onde** (a lista completa
+/// das oito categorias de compasso está em
+/// `docs/insights/2026-11-29-taxonomia-dos-compassos-e-o-que-o-motor-cobre.md`):
 ///
-/// O motor **não inventa** o nome do compasso: ele sugere em comentário, porque
-/// acerta 1 de 8 no gabarito independente. Quem grava `{time: …}` é o músico —
-/// e validar aqui é o que impede o app de gravar um compasso que ele não pode
-/// tocar.
+/// - **denominador não diádico** (`7/5`, `3/10`, `2/5`, `7/12`): é o **compasso
+///   irracional** — o número de baixo deixa de ser figura de nota e passa a ser
+///   divisão de quiáltera. Sistema de **Henry Cowell** (*New Musical Resources*,
+///   1930), usado por **Thomas Adès** e **Brian Ferneyhough**. A cifra do app
+///   **não grafa** essa notação, então a recusa é de **produto** — mas ela
+///   **diz isso**, em vez de negar que o compasso exista.
+/// - **numerador fracionário** (`2½/4`, `3½/8`, `4⅓/4`): o **compasso
+///   fracionário**, também da notação contemporânea.
+/// - **amétrico** (sem barras, guiado pelo fraseado): não é recusa de diretiva —
+///   o compasso simplesmente **não é declarado**, e o motor fica
+///   `indeterminado` em vez de inventar uma grade.
+///
+/// Quem quer **sete tempos** na notação convencional escreve `7/8` (a partitura
+/// usa a forma aditiva, `2+2+3`). E o motor **não inventa** o nome do compasso:
+/// ele sugere em comentário, porque acerta 1 de 8 no gabarito independente —
+/// quem grava `{time: …}` é o músico, e validar aqui é o que impede o app de
+/// gravar um compasso que ele não pode desenhar.
 ///
 /// # Errors
 ///
@@ -36,7 +47,11 @@ pub fn metro_valido(valor: &str) -> Result<(u8, u8), String> {
         )
     })?;
     let n: u8 = cima.trim().parse().map_err(|_| {
-        format!("compasso {texto:?}: o número de cima tem de ser um inteiro, veio {cima:?}")
+        format!(
+            "compasso {texto:?}: o número de cima tem de ser um inteiro na notação desta \
+             cifra — compassos **fracionários** ({cima:?}/…) são notação contemporânea, \
+             que a cifra não grafa"
+        )
     })?;
     let d: u8 = baixo.trim().parse().map_err(|_| {
         format!(
@@ -46,9 +61,10 @@ pub fn metro_valido(valor: &str) -> Result<(u8, u8), String> {
     })?;
     if !FIGURAS.contains(&d) {
         return Err(format!(
-            "compasso {texto:?}: {d} não é figura de nota — o número de baixo diz qual figura \
-             vale um tempo (2 = semibreve, 4 = semínima, 8 = colcheia, 16 = semicolcheia). \
-             Se você quer sete tempos, escreva `7/8`"
+            "compasso {texto:?}: {d} não é figura de nota na notação convencional (2 = \
+             semibreve, 4 = semínima, 8 = colcheia, 16 = semicolcheia). Denominadores assim \
+             são o **compasso irracional** (Cowell), que a cifra não grafa. Se você quer \
+             sete tempos, escreva `7/8`"
         ));
     }
     if n == 0 {
@@ -373,24 +389,34 @@ mod tests {
 
     #[test]
     fn metro_invalido_e_recusado_com_a_razao() {
-        // `7/5` não existe: 5 não é figura de nota. O erro tem de **dizer** isso
-        // e **apontar a saída** (7/8), senão o músico fica sem saber o que
-        // digitar.
+        // `7/5` é do **compasso irracional** (Cowell): o número de baixo deixa de
+        // ser figura de nota. A recusa tem de **dizer onde ele existe** e
+        // **apontar a saída** (7/8) — negar que o compasso exista seria mentir, e
+        // deixar o músico sem saída seria inútil.
         for texto in ["7/5", "4/3", "4/0"] {
             assert!(
                 metro_valido(texto).is_err(),
-                "{texto:?} não é compasso e passou"
+                "{texto:?} não é notação da cifra e passou"
             );
         }
-        let erro = metro_valido("7/5").expect_err("7/5 não é compasso");
+        let erro = metro_valido("7/5").expect_err("7/5 não é notação da cifra");
         assert!(
             erro.contains("não é figura de nota"),
             "o erro tem de explicar a regra, veio {erro:?}"
         );
         assert!(
+            erro.contains("irracional"),
+            "a recusa tem de nomear o sistema onde o compasso EXISTE, veio {erro:?}"
+        );
+        assert!(
             erro.contains("7/8"),
             "o erro tem de dar a saída, veio {erro:?}"
         );
+        // O fracionário (numerador misto) é recusado com a mesma clareza: existe,
+        // e é notação contemporânea.
+        let fracionario =
+            metro_valido("2½/4").expect_err("numerador fracionário não é notação da cifra");
+        assert!(fracionario.contains("fracion"), "veio {fracionario:?}");
         for texto in ["4", "", "x/4", "0/4", "40/4"] {
             assert!(metro_valido(texto).is_err(), "{texto:?} passou");
         }
