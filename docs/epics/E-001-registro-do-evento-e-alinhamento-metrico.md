@@ -235,6 +235,22 @@ O dono entregou o caso: *“antes de entrar o canto (não a parte ministrada, fa
 - **Limites declarados:** (1) é **mix**, sem stems (o HPSS tira a percussão, mas baixo/guitarra/teclado seguem no envelope); (2) **a faixa arco × metal ainda não tem material de arco** — o que ficou separado foi **brass-rich/brilhante × guitarra-escura/tonal**, e a previsão do arco (decaimento ≪ 3 dB/s + vibrato) **segue não-medida**; (3) **vibrato não medido** (a sonda não extrai F0 por quadro — próximo instrumento).
 - **Aceite F3(a) cumprido com material do próprio dono.** **Pendente:** (b) família → **cifra/partitura**; e o **controle de cordas de arco** (material rotulado).
 
+#### F3.3 — busca do lado ARCO nos candidatos do dono (2026-11-29): 2 negativos medidos e **1 lead forte**
+
+O dono não confirmou o rótulo (a pergunta expirou), então **medi os candidatos do repertório** e deixo o rótulo para ele — o **negativo com número** vale mais que a espera.
+
+| candidato medido | onsets/s | crista | ataque | sustent% | **decai dB/s** | planicid | HNR |
+|---|---|---|---|---|---|---|---|
+| Asaph Borba — *Alto Preço* (Acústico), 45 s janelas | 1,0–4,0 | 2,76–3,98 | 2–30 ms | 75–90 | **10,2–14,0** | 0,036–0,187 | 0,64–0,83 |
+| Coral Bom Pastor — *Celebrai a Cristo* (ao vivo) | 2,1–4,4 | 3,5–5,0 | 2–20 ms | **16–59** | **7,0–18,4** | 0,090–0,105 | 0,57–0,62 |
+
+- **Nenhum dos dois apresenta a assinatura prevista para ARCO** (decaimento **≪ 3 dB/s**): o *Alto Preço* decai **10–14 dB/s** com sustentação alta (é **cordas dedilhadas + voz** num arranjo acústico) e o **coral ao vivo** é dominado por **percussão** (sustentação baixa 16–59%, decaimento alto).
+- **Mas o INTRO do *Alto Preço* (0–16,3 s, `introducao`, energia 0,37) é o LEAD mais forte que medimos:** **0 (ZERO) onsets em 16,3 s** e o espectro **mais tonal e menos ruidoso de tudo até aqui** — **planicidade 0,0211 · HNR 0,876 · centroide 632 · rolloff 999**. É o **extremo oposto** do metal (0,179 / 0,503) e **além** da guitarra (0,089 / 0,769). **Textura contínua, sem ataque nenhum, puramente tonal** — o perfil de **arco ou pad sustentado**.
+- **Paisagem de famílias medida até agora (tudo STFT do motor):** metal **0,179 / 0,503 / 0,5 onsets/s** · guitarra **0,089–0,118 / 0,76–0,77 / 0,7–0,9** · **sustentado-tonal (intro do Alto) 0,021 / 0,876 / 0,0** · coral-percussivo 0,09–0,11 / 0,57–0,62 / 2,1–4,4. ⇒ os descritores **ordenam os programas num eixo coerente** (aspereza × tonalidade × ataque).
+- **Limites declarados:** (1) com **0 onsets** o meu **decaimento NÃO é computável** (a medida é por nota) — **limite do instrumento para textura contínua**; (2) o perfil sustentado-tonal **não separa arco de pad/teclado** — quem separaria é o **vibrato** (bowed tem vibrato), que é **o instrumento que ainda não construí**; (3) é a **mistura** (sem stems).
+- **Erro de harness que eu cometi e registro:** rodei **dois CLIs em paralelo com `2>/dev/null`** e **descartei o stderr** — os dois morreram e escreveram **0 bytes**, e eu quase registrei isso como falha do produto. Sozinhos, ambos rodaram (`CLIEXIT=0`, 100 KB e ~100 KB). **Lição: nunca descartar stderr numa medição** (não é bug do motor).
+- **Próximo passo do arco:** o dono confirmar **o que toca no intro do *Alto Preço*** (cordas/pad) — e, se for cordas, construir o **descritor de vibrato** (F0 por quadro) para separar **arco × teclado**. **Aceite F3 (a)** segue cumprido; **(b)** pendente.
+
 ## Encerramento
 
 *(a preencher com evidência por fase; referência ao `CONCLUSION` no fecho.)* **Limitação declarada hoje:** o classificador de naturezas e o alinhamento métrico **não foram medidos** — o que está medido é a **existência e o tamanho** do conteúdo fora da letra, o **detector** de trecho derrubado, a **métrica dupla** e as **peças** de melodia/compasso que as fases consomem. **Reabertura é novo registro vinculado ao histórico.**
