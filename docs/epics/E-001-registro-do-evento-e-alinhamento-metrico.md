@@ -72,7 +72,22 @@ O dono trouxe a obra em **duas línguas** (`Incondicional` / `Unconditional`, Of
 
 **Consequência para a métrica:** em versão dual, a cobertura só vale **contra a letra do MESMO idioma** — 4,0% contra a letra portuguesa não é erro do motor, é **comparação errada**.
 
-**Aceite novo de F1:** com a letra PT, o áudio `Unconditional` deve receber **`outro-idioma-legítimo`** (versão da obra) e **não** `descarrilamento`; a *Marca da Promessa* (05:30–05:53) deve receber **`descarrilamento`**. **Mesma cobertura baixa, rótulos diferentes.**
+### F1 — detecção **automática** de repetição: três detectores falsificados, e o que sobra (2026-11-29)
+
+O dono: *"repetições, como coro e refrões, acompanham harmonias e compassos… isto precisa de feature na medição para não causar mais um viés **e precisa ser automático** — a letra fornecida nem sempre preverá o que aconteceu em um dado evento."* Medido na *Desde os confins* (motor: **53 s** por música, relatório de 95 KB; 89 trechos de acorde, **157 bpm**, 395 batidas):
+
+| detector ingênuo | medição | veredito |
+|---|---|---|
+| **ciclo de rótulo de acorde** (mesmo rótulo no mesmo deslocamento) | **14%** no melhor deslocamento (k=72 s) | **falsificado** — o rótulo é ruidoso: a gravação tem `E5`/`A5`/`B5`/`Esus4`, **quintas e quartais sem a terça** (guitarra distorcida; já medido: raiz 93,4%, rótulo exato 29,2%) |
+| **ciclo de raiz** (só a fundamental) | **3–5× melhor** (16–47%), mas sem periodicidade limpa | **insuficiente** — melhor deslocamento em **k=102 s** (267 batidas), que não é período musical |
+| **croma agregado** (cosseno do histograma de classes de altura da janela) | **mediana 0,987** e melhor **0,995** contra *qualquer* região anterior | **falsificado com folga** — **toda janela se parece com toda janela**: a música está numa **tonalidade só** (campo **E/A/B = I–IV–V**, 87/63/50 s), então a **distribuição** é dominada pela tonalidade e **apaga a informação de ordem** |
+
+**O que a medição deixa de pé** (e é a especificação da feature): o sinal **não está na distribuição de alturas** — está na **ordem**. E há dois indícios concretos:
+
+1. **As trocas de acorde caem na grade de batidas**: espaçamento medido em **3 batidas (15×), 2 (11), 4 (11), 8 (8), 9 (10)** — a harmonia **anda no compasso**, como o dono disse.
+2. **O método que já venceu uma vez** é o **alinhamento de sequência** (Needleman-Wunsch, que deu **2,9×** o cursor guloso nas palavras). Aplicado à **sequência de raízes** (e/ou ao **contorno de F0** de `melodia`) — e não a estatísticas agregadas — é o candidato com base medida.
+
+**Aceite da feature (a fixar):** o par repetido detectado **cobre um número inteiro de compassos**, com similaridade acima do limiar, e o par **coincide com o bloco que o ASR marcou** (a validação cruzada já existe: o bloco de palavras sem par). **Limite declarado:** nada disto foi ainda implementado; o que está feito é **fechar três caminhos errados com número**.
 
 ## Encerramento
 
