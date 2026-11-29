@@ -214,10 +214,7 @@ pub fn detectar(audio: &Audio, spectro: &Spectrogram) -> Cauda {
         (vao_ini - f64::from(JANELA_CROMA_S)).max(0.0) as f32,
         vao_ini as f32,
     );
-    let depois = chroma.media(
-        vao_fim as f32,
-        (vao_fim + f64::from(JANELA_CROMA_S)) as f32,
-    );
+    let depois = chroma.media(vao_fim as f32, (vao_fim + f64::from(JANELA_CROMA_S)) as f32);
     let distancia = distancia_croma(&antes, &depois);
     let propria = variacao_propria(&chroma, vao_ini as f32);
     let duracao_cauda = dur - vao_fim;
@@ -245,13 +242,11 @@ pub fn detectar(audio: &Audio, spectro: &Spectrogram) -> Cauda {
             "depois do vão há menos de {CAUDA_MINIMA_S:.0} s: curto demais para atrapalhar a análise"
         ));
     } else if corta {
-        evidencias
-            .push("cauda curta (< 75 s) ⇒ vinheta de canal e/ou prévia: CORTAR".into());
+        evidencias.push("cauda curta (< 75 s) ⇒ vinheta de canal e/ou prévia: CORTAR".into());
     } else {
         evidencias.push(
             "cauda longa (≥ 75 s) ⇒ pode ser MEDLEY: marcar e NÃO cortar (conferência humana)"
                 .into(),
-
         );
     }
     Cauda {
@@ -343,9 +338,9 @@ mod tests {
     #[test]
     fn cauda_curta_detecta_e_corta() {
         let a = audio(vec![
-            musica(100.0, 110.0),  // Lá (música longa: a cauda é fenômeno de música longa)
-            silencio(0.5),         // vão digital
-            musica(20.0, 155.56),  // Ré#: outra música (croma diferente)
+            musica(100.0, 110.0), // Lá (música longa: a cauda é fenômeno de música longa)
+            silencio(0.5),        // vão digital
+            musica(20.0, 155.56), // Ré#: outra música (croma diferente)
         ]);
         let c = detecta(&a);
         let inicio = c.inicio_s.expect("deveria achar a cauda");
@@ -394,7 +389,11 @@ mod tests {
         ]);
         let c = detecta(&a);
         let cortado = cortar(&a, c.inicio_s.unwrap());
-        assert!((cortado.duracao() - 100.5).abs() < 0.3, "{:.2}", cortado.duracao());
+        assert!(
+            (cortado.duracao() - 100.5).abs() < 0.3,
+            "{:.2}",
+            cortado.duracao()
+        );
         assert!(cortado.amostras.len() < a.amostras.len());
     }
 }
