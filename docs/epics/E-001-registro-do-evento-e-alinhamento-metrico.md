@@ -87,7 +87,32 @@ O dono: *"repetições, como coro e refrões, acompanham harmonias e compassos�
 1. **As trocas de acorde caem na grade de batidas**: espaçamento medido em **3 batidas (15×), 2 (11), 4 (11), 8 (8), 9 (10)** — a harmonia **anda no compasso**, como o dono disse.
 2. **O método que já venceu uma vez** é o **alinhamento de sequência** (Needleman-Wunsch, que deu **2,9×** o cursor guloso nas palavras). Aplicado à **sequência de raízes** (e/ou ao **contorno de F0** de `melodia`) — e não a estatísticas agregadas — é o candidato com base medida.
 
-**Aceite da feature (a fixar):** o par repetido detectado **cobre um número inteiro de compassos**, com similaridade acima do limiar, e o par **coincide com o bloco que o ASR marcou** (a validação cruzada já existe: o bloco de palavras sem par). **Limite declarado:** nada disto foi ainda implementado; o que está feito é **fechar três caminhos errados com número**.
+### F1 — repetição: o **invariante é a melodia** (não a harmonia) — e o "bloco" é a mesma letra cantada de novo (2026-11-29)
+
+O dono: *"vão existir casos de repetições com **harmonias diferentes, mas melodias dentro da estrutura**. É normal!"* Medido — e ele tem razão:
+
+| representação da melodia | bloco | mediana das outras regiões | **melhor casamento** | separação |
+|---|---|---|---|---|
+| **classe de altura** (absoluta) | 147,9–207,8 s | 0,331 | **0,500** em **66 s** | +0,17 |
+| **intervalo em semitons** | 147,9–207,8 s | 0,162 | 0,277 em 68 s | +0,11 |
+| **direção sobe/desce** (o mais robusto) | 147,9–207,8 s | 0,485 | **0,669** em **58 s** | **+0,18** |
+| classe de altura | 209,6–228,5 s | 0,175 | **0,525** em 64 s | **+0,35** |
+
+**A melodia separa a repetição do controle — e a representação mais robusta é a DIREÇÃO do contorno**, que por construção **não usa a harmonia nem depende da tonalidade** (sobe/desce/igual não muda com transposição nem com re-harmonização). **É o que o dono descreveu: harmonia diferente, melodia igual.** O intervalo em semitons saiu **pior** (0,277) — honesto: na quantização por trecho (nota dominante a cada ~2,5 s) o intervalo perde informação e ganha ruído.
+
+**O cruzamento com as PALAVRAS expôs o que o instrumento está fazendo de errado:**
+
+| | |
+|---|---|
+| onde a letra foi **casada** | **77 s → 146 s** (as 15 linhas, **uma vez cada**) |
+| bloco 1 | **0,4 → 77 s** — e o ASR ali canta **as mesmas linhas** (`desde os confins da terra…`) |
+| bloco 2 | 147,9 → 207,8 s — a melodia liga a **~58–68 s**, que está **dentro do bloco 1** |
+
+**A gravação canta a seção ~3 vezes; o alinhamento casa cada linha da letra UMA só vez** (o NW maximiza o escore global e, entre ocorrências equivalentes, escolhe uma) — e as **outras ocorrências viram "fora da letra"**. Ou seja: nesses casos **o "bloco" não é conteúdo fora da letra — é a mesma letra cantada de novo**. E isso **contamina a métrica** exatamente no ponto que o dono temia: o *aviso* acusa letra incompleta onde houve **repetição**.
+
+**Correção de desenho que isto exige (a implementar em `aderencia`):** contar **ocorrências múltiplas** de uma linha (a linha "aparece N vezes na transcrição") como **repetição**, e **não** como omissão/fora da letra. Hoje o módulo casa cada palavra uma vez; `LinhaAlinhada` já tem o campo `repetida`, mas ele fala da **letra**, não da **gravação**.
+
+**Aceite a fixar:** na *Desde os confins*, **sem nenhuma declaração manual**, o instrumento deve (a) contar as ocorrências da seção (≈3), (b) **desligar o aviso**, e (c) rotular `repetição` — usando **melodia (direção) + palavras** como dois sinais independentes que se cruzam. **Limite: não implementado.**
 
 ## Encerramento
 
