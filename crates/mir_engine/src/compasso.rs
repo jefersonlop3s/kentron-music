@@ -25,9 +25,13 @@ use crate::structure::Tempo;
 /// Compassos testados. Binário, ternário e quaternário cobrem o repertório
 /// congregacional — e **o cinco** entrou pela porta do jazz: o gospel toca
 /// *Take Five* (5/4) e o motor não tinha como ler (medido em 2026-11-29: num 5/4
-/// sintético lia 4, com margem frágil de 0,058). O sete fica de fora **até haver
-/// medida que o justifique** — candidato a mais é candidato a falso positivo, e
-/// a bateria de testes é quem decide.
+/// sintético lia 4, com margem frágil de 0,058).
+///
+/// **O sete ficou de fora, e agora com medida:** tentado em 2026-11-29, ele
+/// **piorou o cinco** — com `7` na lista, o mesmo 5/4 caiu de margem **0,070
+/// contra 4** para **0,024 contra 7 (frágil)**. Candidato a mais é candidato a
+/// falso positivo: o 7 só entra quando houver uma leitura que **não** estrague as
+/// que já funcionam.
 const COMPASSOS: [u8; 4] = [2, 3, 4, 5];
 /// Janela em volta da batida onde o acento é somado.
 const JANELA_ACENTO_S: f32 = 0.05;
