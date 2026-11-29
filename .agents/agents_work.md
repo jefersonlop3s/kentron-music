@@ -220,6 +220,8 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 - **ENTREGUE (etapa A do lote autonomo): A GRADE NA CIFRA, SO QUANDO CONFIAVEL (2026-11-29).** Dono: *"a cifra com duracao (grade harmonica)"*. **Decisao:** barra no nivel errado e **pior que barra nenhuma** (o nivel erra em 78%) => a grade entra **condicionada** ao gate da sessao. **Entregue:** `Compasso::grade_confiavel()` (3 condicoes: decidiu + nao fragil + tempo/grade concordam) · `Compasso::aviso_de_nivel` (**campo estruturado**, nao so texto na `regra`) · `sheet::barras_da_linha()` (as barras na **regua da silaba**, medida pelo `compasso_s`) · a cifra ganha `{comment: grade: 5 compassos de 3.42 s}` **so quando confiavel** · a fixture dourada regenerada **apos conferir o lado do app** (o teste Flutter afirma a estrutura; nada de metadata). Testes: 2 novos; `mir_engine` **EXIT=0**. **Falta:** as barras dentro do texto (`| C | G |`) e a grade POR SECAO.
 
+- **LOTE AUTONOMO -- estado ao parar (2026-11-29).** **A (grade na cifra): ENTREGUE e PUBLICADA** (`9349250` + quadro `cada7f8`, `ae91e12..cada7f8`, PUSH_EXIT=0). **C (o 7/8): TENTADO E REPROVADO na propria medida** -- com `7` na lista, o 5/4 caiu de **margem 0,070 contra 4** para **0,024 contra 7 (fragil)** => revertido, com o numero no doc do `COMPASSOS`. **B (metro por secao): NAO INICIADA** -- o `Spectrogram` nao recorta janela (`novidade`/`chroma` sao do audio todo) => exige fatia nova ou refactor do `analisar`; nao comeco o que nao posso fechar. **D (nivel ancorado): NAO INICIADA** -- a mais arriscada, e prefiro ela com o dono acordado. **Licao de processo:** o gate `test` do pre-push roda **git REAL** => durante o push, **nada de git** (custou um push reprovado).
+
 ## 🟡 Interrompido / órfão
 
 Nenhum.
