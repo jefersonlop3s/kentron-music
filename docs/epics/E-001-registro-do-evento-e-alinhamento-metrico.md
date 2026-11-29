@@ -371,6 +371,7 @@ Com a planicidade morta como família (F5), testei o próximo candidato físico:
 | pad 18 min (ao vivo) | 306 Hz | 0,0000 · 0,0033 |
 | **padpl1** (20 min, vários tons) | 486 Hz | **0,0017 · 0,0047** |
 | **padpl2** (20 min, vários tons) | 549 Hz | **0,0007 · 0,0012** |
+| **pad menor** (8,6 min, tom menor) | **249 Hz** | **0,0000 · 0,0009** |
 | **cordas — Swan Lake** | **684 Hz** | **0,0056 · máx 0,0112 · p10 0,0002** ⚠ |
 | violino (tutorial) | 884 Hz | 0,0275 |
 | teclado **com piano+ritmo** | 380 Hz | **0,0083** ⚠ |
@@ -387,6 +388,8 @@ Com a planicidade morta como família (F5), testei o próximo candidato físico:
 | planicidade / HNR | **pureza tonal do trecho** | **falsificado** (F5 — o pad ganha das cordas) |
 | centroide | **brilho** | **sobrepõe** (quieto das cordas ≈ pad) |
 | fatia 3–6 kHz | **conteúdo de alta frequência** | separa **medianas**, **não** distribuições; piano+prato caem na zona das cordas |
+
+O **pad em tom menor** (8,6 min) é o **extremo da família**: planicidade **0,0000 em todas as 17 janelas**, **HNR 0,982** (o mais alto de tudo que se mediu), centroide **249 Hz**, 3–6 kHz **≤ 0,0009** — e ele **confirma a sobreposição** já registrada (o p10 das cordas, 0,0002, segue abaixo do máximo deste pad, 0,0009). **Nota de método:** os itens `pl1`/`pl2`/`pl3` da playlist têm **exatamente o mesmo tamanho** de `padpl1`/`padpl2` — são as mesmas faixas, e **não se mede duas vezes** (medir duplicata inflaria a amostra e mentiria a distribuição).
 
 **O que a família exigiria, agora com evidência acumulada:** um **modelo físico do som do instrumento** — **ruído de arco** medido **no ataque** (e não no agregado), **vibrato com rastreador de pitch e segmentação de nota** (estrada (a)), e **estrutura de parcial/inarmonicidade**. Não há atalho estatístico: **quatro tentativas, quatro reprovações no material real** — e é isso que os dados desta frente dizem hoje.
 
