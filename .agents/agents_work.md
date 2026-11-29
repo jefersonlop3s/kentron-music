@@ -192,6 +192,8 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 - **DUAS FAMILIAS: a METRICA VERIFICADA no ESTUDIO e ela mesma CLASSIFICA o resto (2026-11-29).** Familia DECLARADA pelo titulo: **8 AO VIVO / 5 ESTUDIO / 4 sem marca**. **Metria por familia (17 x mix/voz): ESTUDIO n=5 cobertura 67,1/65,4% com ZERO AVISO em 5 de 5 nas duas fontes** (verificada onde e limpo) | **AO VIVO n=8 46,7% (mix) x 64,8% (voz)** -- a fonte vale +18 pontos -- avisos 1/8 e 3/8 | **sem marca: avisos em 4 de 5** (o aviso e sinal de ao vivo). **DOIS PROXIES DE AUDIO FALHADOS com numero:** cauda/aplauso (16 de 17 com fade -- os downloads cortam) e **LRA (ESTUDIO 5,2 LU x LIVE 5,1 LU, sobrepostas)**. **Caso extremo: O Verbo (Ao Vivo) mix 6,8% x voz 86,3% = 12x** (o ASR no mix colapsou) => a FONTE e a alavanca.
 
+- **A FALA DO INTERLOCUTOR E SINAL DE AO VIVO -- medido, e a nuance do dono confirmada (2026-11-29).** A fala e o CONTEUDO EM BLOCO do motor (`fora_da_letra_em_bloco`), medida de graca nos 17: **ESTUDIO bloco mediano 4 (mix)/12 (voz) palavras, fracao 10,8/11,8%** | **AO VIVO 17/20, 19,6/22,1%** | **SEM MARCA 58/51, 54,4/49,1%**. => (1) **o gradiente confirma o dono**: cresce do estudio ao vivo e **explode nos sem marca** (os de MAIS fala: ao vivo com interlocutor -- coerente com 4 de 5 avisos); (2) **mas nao e corte** (o estudio tem caso com bloco: Vinho e Pao 14,7%; o ao vivo tem caso sem: Perdao 8,5%) -- **"raramente, mas nao regra" confirmado**; (3) o corte do aviso (25%) separa so os mais bloqueados (a mediana do ao vivo fica abaixo). **Desenho: a FAMILIA se infere pelo bloco de fala, sem depender do titulo** -- irmao do F2c (a fonte pelo par, 17/17).
+
 ## 🟡 Interrompido / órfão
 
 Nenhum.
