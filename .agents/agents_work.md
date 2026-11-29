@@ -126,6 +126,8 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 - **A OBRA EM DUAS LÍNGUAS: a armadilha medida — `Incondicional` × `Unconditional` (2026-11-29).** A **mesma assinatura** nos dois casos: áudio **PT** contra a letra PT = **cobertura 80,0%**, 0 fora; áudio **inglês** contra a letra PT = **4,0%** e **88 palavras fora**; *Marca da Promessa* (o "inglês" inexistente) = 6,2% e 74 s. **"Cobertura baixa + muito fora da letra" não distingue *letra incompleta* de *versão em outra língua da obra*.** A transcrição inglesa **casa verso a verso** (`My love is unconditional` = *Meu amor é incondicional*). **Regra em três testes:** (1) **redecodificar a janela isolada** (reproduz = conteúdo; muda = **descarrilamento**); (2) **o conteúdo corresponde à letra no sentido?**; (3) **existe versão registrada nesse idioma?** → **registro de versões da obra**. **Lacuna do motor:** `Obra` modela **derivação** (`obra_original`, `adaptador`) mas **não tem `idioma`** ⇒ alarma dualidade legítima. **Métrica:** em versão dual, cobertura só vale **contra a letra do MESMO idioma**. **Aceite novo de F1:** `Unconditional`+letra PT ⇒ `outro-idioma-legítimo`; *Marca* (05:30–05:53) ⇒ `descarrilamento`. E-001 atualizado (seção F1).
 
+- **E-001: critérios de aceite ACEITOS pelo dono (2026-11-29)** — inclusive os dois novos que a rodada acrescentou: *Perdão* (0 inserções) **não** recebe rótulo "fora da letra"; *Marca da Promessa* (05:30–05:53) recebe **`descarrilamento`** e `Unconditional`+letra PT recebe **`outro-idioma-legítimo`**. Estado do épico atualizado; a implementação começou pela **F1/F2** (`mir_engine::aderencia`, publicada, gates verdes).
+
 ## 🟡 Interrompido / órfão
 
 Nenhum.
