@@ -174,6 +174,8 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 - **ADR-0019 escrita e ACEITA quanto à direção — identidade de instrumento com rastreador de pitch e saída abstinente (2026-11-29).** Decisão: (1) **nenhum** dos quatro eixos medidos entra em produto como rótulo de família; (2) o motor ganha **rastreador de pitch** (F0 por quadro + segmentação de nota), **emendando o escopo da ADR-0014** (a classe de altura fica para a terça); (3) o **ataque** vira componente percussivo por nota (50–150 ms) — o gesto do instrumento; (4) a saída é **abstinente** (família × instrumento × confiança × abstenção); (5) consumo declarado (textura na cifra, naipe na partitura **quando** provado); (6) **a identidade é do som gravado, não da obra**. **Implementação BLOQUEADA por material** (biblioteca de orquestra/piano reais com vários microfones na mesma nota). ADR-INDEX atualizado.
 
+- **F2 ENTREGUE — leitura por stem: `aderencia::Fonte::{Voz, Mix}` + `medir_com_fonte` + CLI `--fonte voz|mix` (2026-11-29).** A fonte **não muda o número, muda a leitura**: repetição no **mix** é suspeita (conflaciona voz e instrumental — medido: 58 s mix × 32 s voz × 72 s instrumental) e a CLI avisa *"⚠ pode ser do CONTRA-CANTO INSTRUMENTAL: confirme com --fonte voz"*; na **voz**, *"a mesma letra cantada de novo"*. **Demonstração ao vivo**: mix e voz dão **os mesmos** 2 ocorrências · 10 palavras · linha 1 com **fora da letra 0** (antes do F1 eram sobra + aviso). **11 testes** no módulo, suíte verde. **Pendente:** atribuição automática da fonte; e **no instrumental a melodia repetida vira NOTA**.
+
 ## 🟡 Interrompido / órfão
 
 Nenhum.
