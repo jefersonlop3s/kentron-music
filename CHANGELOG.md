@@ -1,4 +1,24 @@
 # Changelog
+## [feat] Os instantes da bateria saem no relatório — e a frase do dono sobre o jazz foi medida (2026-11-29)
+
+O dono descreveu uma gravação de jazz: *“a bateria marcando caixa constantemente até você perder a contagem e não lembrar mais a marcação do bumbo.. é como mergulhar ou ser atirado contra um abismo sem fim e do nada, ser resgatado”*. Isso são **afirmações**, e afirmação se mede.
+
+**O que faltava era o dado:** o `percussao`/`pecas` **já calculava** os instantes dos ataques — e publicava só as **contagens**. A contagem diz *quanto*, não *quando*. Entraram no relatório **`bumbos_s` e `caixas_s`** (os instantes, em segundos).
+
+**Publicar o dado cru, e não um índice de deriva, é decisão escrita no código:** o índice que esta casa testou antes para isso **não separou** o jazz de um backbeat de rock — e número que não separa não se interpreta. O instante deixa a pergunta ser refeita com outro desenho, sem depender de um campo que já nasceu aprovado.
+
+**A medição, num conjunto de fora de 14 faixas** (1 jazz + 8 rock da Oficina G3 + 5 do repertório congregacional/pop), com **regra de veredito declarada antes**:
+
+| hipótese | veredito | o número |
+|---|---|---|
+| **H1** — o bumbo é menos regular que a caixa no jazz | **refutada** | razão CV bumbo/caixa = **1,03**, controles **0,70–1,19**, mediana **1,03** |
+| **H2** — o bumbo deriva entre as metades | **refutada** | jazz **1,46 × 0,93**, mas o `pop-02` faz **1,66** e o `Better` **1,31** |
+| **H3** — a caixa do jazz não tem posição privilegiada | **refutada como “o jazz é único”, confirmada como propriedade do áudio** | mínimo da caixa no ciclo: jazz **0,072** × rock `Eu Sou` **0,003**, `Meus Próprios Meios` **0,009**, `Better` **0,024** |
+
+**O que a frase ganhou:** *“a caixa marcando constantemente”* = **nenhuma posição do ciclo é privilegiada** — o rock tem posições **vazias** (a caixa **escolhe** onde bater: 0,003), o jazz não (0,072), e a diferença entre os extremos é de **28×**. ⇒ **A caixa do jazz não diz onde está o um, e a contagem se perde** — o que o dono ouviu **está no áudio**. **Mas não é exclusividade do jazz:** o repertório congregacional/pop medido fica do mesmo lado; o que existe é **ausência de backbeat**, e o rock é quem diverge.
+
+**Achado colateral que não estava sendo procurado:** o `A Ele` — o caso em que o dono nos corrigiu para **6/8** — aparece **0,065 / 0,500**, no lado do jazz, **não** no lado do rock. **Uma confirmação independente do 6/8, vinda de um campo que nada tem a ver com compasso.**
+
 ## [feat] A grade entra na cifra — e **só quando é confiável** (2026-11-29)
 
 O dono pediu **a cifra com duração** (`| C | G Am | F |`), e o que faltava era uma **decisão**: barra no **nível errado** é **pior que barra nenhuma** — o músico conta e canta errado, e o nível erra em **78%** das faixas medidas nesta casa. Então a grade entra **condicionada** ao gate que esta mesma sessão criou.

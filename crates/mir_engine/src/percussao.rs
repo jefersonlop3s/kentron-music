@@ -72,6 +72,21 @@ pub struct BumboCaixa {
     /// Ataques de bumbo e de caixa encontrados.
     pub bumbos: usize,
     pub caixas: usize,
+    /// Os **instantes** dos ataques, em segundos.
+    ///
+    /// A contagem diz **quanto**, não **quando** — e é o *quando* que responde à
+    /// frase do dono sobre uma gravação de jazz: *“a caixa marcando constantemente
+    /// até você perder a contagem e não lembrar mais a marcação do bumbo”*. Sem os
+    /// instantes isso é impressão; com eles é uma pergunta: **o bumbo deriva
+    /// enquanto a caixa segura?**
+    ///
+    /// Publicar os instantes (e não um índice de deriva) é decisão: o índice que a
+    /// casa testou para isso **não separou** o jazz de um backbeat de rock — e um
+    /// número que não separa não se interpreta. O dado cru deixa a pergunta ser
+    /// feita de novo, com outro desenho, sem depender de um campo que já nasceu
+    /// aprovado.
+    pub bumbos_s: Vec<f32>,
+    pub caixas_s: Vec<f32>,
     /// Onde cada caixa cai no ciclo do bumbo, em [`FATIAS`] fatias normalizadas.
     pub caixa_no_ciclo: [f32; FATIAS],
     /// Contraste da hipótese **`6/8`**: polos em `s1` e `s4` (a metade) contra o
@@ -278,6 +293,8 @@ pub fn medir(spectro: &Spectrogram, taxa: u32, cortes: &[f32]) -> BumboCaixa {
         periodo_bumbo_s: periodo,
         bumbos: ataques_bumbo.len(),
         caixas: ataques_caixa.len(),
+        bumbos_s: ataques_bumbo.clone(),
+        caixas_s: ataques_caixa.clone(),
         ..BumboCaixa::default()
     };
     if periodo <= 0.0 || ataques_bumbo.is_empty() || ataques_caixa.len() < 4 {
