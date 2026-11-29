@@ -42,6 +42,30 @@ const HIHAT_ATE_HZ: f32 = 13000.0;
 const CRASH_DE_HZ: f32 = 8000.0;
 const CRASH_ATE_HZ: f32 = 18000.0;
 
+// PERCUSSÃO DE MÃO (bongo/conga) — tentada em 2026-11-29 e **REVERTIDA pela
+// medição**. Com a banda 200–800 Hz e decaimento ≤ 0,12 s ela **acertou onde o
+// rótulo manda** (o *Bongo Classic Break* passou a mostrar `hand_drum 9` e o
+// *Conga Bells* 2) — **mas estourou o aceite**: no *Big Room Snare Break* a
+// caixa caiu de **9 para 4** e a mão tomou **5 hits**, porque a **caixa é seca**
+// e tem corpo na mesma banda. O aceite declarado era "sem estragar os acertos
+// de hoje" ⇒ revertida.
+//
+// LIÇÃO MEDIDA: a família **banda + decaimento** não separa peças que se
+// sobrepõem (mão × caixa, sino × caixa). O candidato para a próxima tentativa é
+// a **forma espectral** (concentração/anéis) ou o **transiente de ataque** —
+// nenhum dos dois medido ainda. O conjunto rotulado de 8 breaks está montado
+// (`/tmp/teste_pecas_stem.py`) e é o **controle** dessa tentativa.
+
+// COWBELL — tentado em 2026-11-29 e **REVERTIDO pela medição**: com a banda
+// 600–1400 Hz, decaimento 0,10–0,60 s e dominância de 80% da energia
+// **normalizada pelo pico da própria banda**, ele pegou em **8 de 8** breaks
+// rotulados — inclusive **roubando a caixa** do *Big Room Snare Break*
+// (cowbell 9 × snare 3) e inflando o *Big Tom Break* (cowbell 18). O defeito é
+// o critério: banda NOVA tem pico baixo, e a normalização pelo próprio pico
+// **infla** o hit moderado. Fica registrado como não-medido-que-falhou; o
+// candidato a critério é a **concentração** (a fatia do sino no total do grupo),
+// que ainda NÃO foi medida.
+
 // ---------------------------------------------------------------------------
 // Parâmetros de detecção (mesmos valores do módulo percussao).
 // ---------------------------------------------------------------------------
