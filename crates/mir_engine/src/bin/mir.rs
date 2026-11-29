@@ -127,7 +127,7 @@ fn main() -> ExitCode {
             (valor_de("--letra"), valor_de("--transcricao"))
         else {
             eprintln!(
-                "uso: mir --aderencia --letra letra.txt --transcricao asr.json [--json]\n\
+                "uso: mir --aderencia --letra letra.txt --transcricao asr.json [--fonte voz|mix] [--json]\n\
                  a transcrição é o `.json` do `whisper-cli -ojf`, ou arquivo colunar \
                  `palavra<TAB>início<TAB>fim` (segundos) por linha."
             );
@@ -153,7 +153,11 @@ fn main() -> ExitCode {
                 return ExitCode::FAILURE;
             }
         };
-        let aderencia = mir_engine::aderencia::medir(&letra, &palavras);
+        let fonte = match valor_de("--fonte").as_deref() {
+            Some("voz") | Some("vocal") => mir_engine::aderencia::Fonte::Voz,
+            _ => mir_engine::aderencia::Fonte::Mix,
+        };
+        let aderencia = mir_engine::aderencia::medir_com_fonte(&letra, &palavras, fonte);
         if args.iter().any(|a| a == "--json") {
             match serde_json::to_string_pretty(&aderencia) {
                 Ok(texto) => println!("{texto}"),
@@ -166,9 +170,13 @@ fn main() -> ExitCode {
         }
         let emitidas = aderencia.casadas + aderencia.fora_da_letra;
         println!(
-            "letra: {} linha(s), {} palavra(s) · ordem cantada declarada",
+            "letra: {} linha(s), {} palavra(s) · ordem cantada declarada · fonte: {}",
             aderencia.linhas.len(),
-            aderencia.palavras_letra
+            aderencia.palavras_letra,
+            match aderencia.fonte {
+                mir_engine::aderencia::Fonte::Voz => "VOZ",
+                mir_engine::aderencia::Fonte::Mix => "MIX",
+            }
         );
         println!(
             "cobertura: {:.1}% ({} de {} palavras da letra encontradas)",
@@ -201,6 +209,19 @@ fn main() -> ExitCode {
                 aderencia.repetidas_palavras,
                 quais.join(", ")
             );
+            // F2 (2026-11-29): a repetição medida no MIX pode ser do CONTRA-CANTO
+            // INSTRUMENTAL (música, não palavra) — o mix conflaciona os dois.
+            match aderencia.fonte {
+                mir_engine::aderencia::Fonte::Voz => println!(
+                    "  fonte VOZ: são a mesma letra cantada de novo (fonte confiável para a letra)"
+                ),
+                mir_engine::aderencia::Fonte::Mix => println!(
+                    "  ⚠ fonte MIX: pode ser do CONTRA-CANTO INSTRUMENTAL (música, não palavra).\n\
+                     \x20   O mix conflaciona voz e instrumental — medido: a MESMA repetição em\n\
+                     \x20   58 s no mix, 32 s na voz e 72 s no instrumental.\n\
+                     \x20   Confirme com --fonte voz (transcrição do stem vocal)."
+                ),
+            }
         }
         for linha in aderencia.linhas.iter().filter(|l| l.derrubada) {
             println!(

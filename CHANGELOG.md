@@ -14,6 +14,25 @@ O viés que abriu esta frente, agora corrigido no motor: *“o aviso acusa letra
 
 **Limite declarado:** o corte de **0,60** de cobertura é o **primeiro**, a ajustar com o repertório — como o aviso de 0,25, **não** como verdade. Suíte completa verde. É a **peça que faltava da voz/letra**: o instrumental foi o desvio; isto é a volta ao F1.
 
+### F2 · a **leitura por stem**: a fonte é declarada, e a repetição no mix é suspeita
+
+O **mix conflaciona** voz e instrumental — medido nesta frente: a **mesma repetição melódica** apareceu em **58 s no mix**, **32 s na voz** e **72 s no instrumental**. Então a **fonte da transcrição passa a ser declarada**, não adivinhada: `aderencia::Fonte::{Voz, Mix}` + `medir_com_fonte` (com `medir` mantendo o default **Mix** e a assinatura antiga intacta).
+
+**A fonte não muda o número — muda a leitura dele.** Na CLI: `--fonte voz|mix` e, quando há repetição, a leitura vem junto — na **voz**: *“são a mesma letra cantada de novo (fonte confiável para a letra)”*; no **mix**: *“⚠ pode ser do CONTRA-CANTO INSTRUMENTAL (música, não palavra) — confirme com `--fonte voz`”*.
+
+**Demonstração ao vivo** (letra de 2 linhas, a primeira cantada **3×**):
+
+| | cobertura | fora da letra | repetição | leitura |
+|---|---|---|---|---|
+| **fonte MIX** (default) | 100% | **0** | **2 ocorrências · 10 palavras · linha 1** | ⚠ confirme na voz |
+| **fonte VOZ** | 100% | **0** | **2 ocorrências · 10 palavras · linha 1** | ✔ letra cantada de novo |
+
+**Antes do F1** aquelas **10 palavras** eram **"fora da letra"** e, em bloco, **disparavam o aviso de letra incompleta** — o viés que abriu a frente. **Teste novo:** a fonte qualifica a repetição sem mudar o número (11 no módulo). **Suíte completa verde.**
+
+**Pendente do F2 (declarado):** a **atribuição automática da fonte** (hoje é declarada pelo usuário) e a outra metade da regra — **no instrumental, a melodia repetida vira NOTA** (registro de música, não de palavra), que depende do consumo da `melodia` por trecho no relatório.
+
+
+
 
 ## [feat] Cauda do download: o motor para de ler vinheta e prévia como música (2026-11-29)
 

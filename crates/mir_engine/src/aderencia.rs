@@ -73,6 +73,21 @@ pub const LIMIAR_DE_REPETICAO: f32 = 0.60;
 /// Abaixo disto o trecho sem par é curto demais para ser repetição de linha.
 const MINIMO_PARA_REPETICAO: usize = 2;
 
+/// De **onde** veio a transcrição que está sendo medida (F2, 2026-11-29).
+///
+/// **Medido:** o **mix conflaciona** voz e instrumental — a mesma repetição
+/// melódica foi lida em **58 s no mix**, **32 s na voz** e **72 s no
+/// instrumental**. Por isso a fonte é **declarada**, não adivinhada: repetição
+/// medida na **voz** é letra cantada de novo; medida no **mix**, ela pode ser
+/// **do contra-canto instrumental** — que é música, não palavra.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub enum Fonte {
+    /// Transcrição do **stem vocal**: é a fonte confiável para a letra.
+    Voz,
+    /// Transcrição do **mix**: letra **e** instrumental no mesmo canal.
+    Mix,
+}
+
 /// Uma palavra da transcrição, com o seu tempo.
 #[derive(Debug, Clone, Serialize)]
 pub struct PalavraAsr {
@@ -128,6 +143,9 @@ pub struct Aderencia {
     /// A letra fornecida **não fecha** com esta gravação (falta parte dela, ou a
     /// gravação tem conteúdo que ela não lista).
     pub aviso_letra_incompleta: bool,
+    /// **De onde** veio a transcrição (F2). Repetição medida no **mix** pode ser
+    /// do **contra-canto instrumental** — música, não palavra.
+    pub fonte: Fonte,
 }
 
 /// Normaliza para casar palavras: sem acento e em minúsculas.
@@ -256,6 +274,17 @@ fn casar(letra: &[String], asr: &[String]) -> Vec<(usize, usize)> {
 /// casos sintéticos e sem gabarito de áudio.
 #[must_use]
 pub fn medir(letra: &Letra, palavras_asr: &[PalavraAsr]) -> Aderencia {
+    medir_com_fonte(letra, palavras_asr, Fonte::Mix)
+}
+
+/// Como [`medir`], com a **fonte declarada** (F2, 2026-11-29).
+///
+/// A fonte **não muda o número**; muda a **leitura** dele. A repetição medida no
+/// **mix** é suspeita por construção — o mix conflaciona voz e instrumental, e a
+/// medição já mostrou a mesma repetição em **58 s (mix)**, **32 s (voz)** e
+/// **72 s (instrumental)**. Quem lê o relatório precisa saber disso.
+#[must_use]
+pub fn medir_com_fonte(letra: &Letra, palavras_asr: &[PalavraAsr], fonte: Fonte) -> Aderencia {
     // A palavra vem com o seu tempo; se ela trouxer pontuação, cada pedaço
     // normalizado herda o mesmo tempo (o tempo é da palavra, não da sílaba).
     let mut asr: Vec<(String, f32, f32)> = Vec::new();
@@ -424,6 +453,7 @@ pub fn medir(letra: &Letra, palavras_asr: &[PalavraAsr]) -> Aderencia {
         linhas: medidas,
         linhas_derrubadas: derrubadas,
         aviso_letra_incompleta: aviso,
+        fonte,
     }
 }
 
@@ -619,5 +649,27 @@ mod tests {
         );
         assert_eq!(a.repeticoes, 0, "fala virou repetição: {a:?}");
         assert_eq!(a.repetidas_palavras, 0);
+    }
+
+    /// **F2 (2026-11-29): a FONTE é declarada, e a repetição no mix é suspeita.**
+    /// A fonte **não muda o número**; muda a **leitura** dele — o mix conflaciona
+    /// voz e instrumental, então repetição no mix pode ser do **contra-canto
+    /// instrumental** (música, não palavra).
+    #[test]
+    fn fonte_declarada_qualifica_a_repeticao() {
+        let l = letra("Troquei as cores ao redor\nPra te mostrar");
+        let mut palavras: Vec<&str> = Vec::new();
+        for _ in 0..3 {
+            palavras.extend_from_slice(&["troquei", "as", "cores", "ao", "redor"]);
+        }
+        palavras.extend_from_slice(&["pra", "te", "mostrar"]);
+        let da_voz = medir_com_fonte(&l, &asr(&palavras), Fonte::Voz);
+        let do_mix = medir_com_fonte(&l, &asr(&palavras), Fonte::Mix);
+        assert_eq!(da_voz.fonte, Fonte::Voz);
+        assert_eq!(do_mix.fonte, Fonte::Mix);
+        // O NÚMERO é o mesmo: o que muda é a leitura (voz ⇒ letra; mix ⇒ suspeita).
+        assert_eq!(da_voz.repeticoes, do_mix.repeticoes);
+        assert_eq!(da_voz.repetidas_palavras, do_mix.repetidas_palavras);
+        assert!(da_voz.repeticoes >= 2, "repetições: {}", da_voz.repeticoes);
     }
 }
