@@ -29,7 +29,17 @@ O **mix conflaciona** voz e instrumental — medido nesta frente: a **mesma repe
 
 **Antes do F1** aquelas **10 palavras** eram **"fora da letra"** e, em bloco, **disparavam o aviso de letra incompleta** — o viés que abriu a frente. **Teste novo:** a fonte qualifica a repetição sem mudar o número (11 no módulo). **Suíte completa verde.**
 
-**Pendente do F2 (declarado):** a **atribuição automática da fonte** (hoje é declarada pelo usuário) e a outra metade da regra — **no instrumental, a melodia repetida vira NOTA** (registro de música, não de palavra), que depende do consumo da `melodia` por trecho no relatório.
+### F2b · no instrumental, a melodia que volta vira **NOTA**
+
+O dono: *“eu, sendo guitarrista, faço isto melodicamente, repetindo a melodia do canto, **na guitarra**.”* No instrumento **não há palavra** — a melodia que volta é **música**, e não pode entrar como repetição de letra nem como omissão. Entrou como **NOTA**: módulo novo **`motivo`** (`crates/mir_engine/src/motivo.rs`) + campo **`motivos`** no relatório + linha no resumo: `em X s (já em Y s · contorno N% igual)`.
+
+**O método é o medido nesta frente:** a **direção do contorno** (sobe/desce/igual) — **0,669 × 0,485** no controle — e é **invariante à transposição**, que é o caso que o dono descreveu (*“harmonias diferentes, mas melodias dentro da estrutura”*). Composição pura: o `report::MelodiaSegment` já publica a classe dominante por trecho, e o passo sai da **tabela de nomes do próprio motor** (`chords::nome_da_classe`) — sem abrir uma segunda lista.
+
+**Validado no instrumental real (*Desde os confins*):** o detector achou **`em 71,6 s (já em 27,9 s)`** — os **72 s** que a medição da sessão tinha isolado. **3 testes:** o contorno repetido é motivo; a **repetição transposta** também; e o **controle** (ziguezague sem padrão) **não inventa motivo**.
+
+**Dois ajustes que a medição exigiu — e o que eles ensinaram:** o primeiro corte devolveu **35 voltas em 228 s**, e o meu diagnóstico inicial (*“é curta distância”*) estava **errado**: as voltas eram **distantes** (78 s); o problema era **granularidade** — janelas sobrepostas viravam entradas distintas. Com a **fusão** de detecções contíguas (encosta na anterior **e** aponta para a mesma região antiga) caiu para **16**, com a repetição real na frente. Ficou também a guarda de **15 s** de distância mínima. **Suíte completa verde.**
+
+**Pendente declarado:** a **atribuição automática da fonte** (hoje declarada pelo usuário) — e os cortes do motivo (**0,75** de contorno e **15 s** de distância) são os **primeiros**, a ajustar com o repertório, como os outros.
 
 
 

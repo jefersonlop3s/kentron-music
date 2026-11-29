@@ -105,6 +105,12 @@ pub struct Report {
     /// `cortada`, a análise já **não** incluiu a cauda: duração, seções e
     /// tonalidade são só da música (2026-11-29).
     pub cauda: crate::cauda::Cauda,
+    /// **Motivos** que voltaram na melodia do instrumental (F2b, 2026-11-29).
+    ///
+    /// No instrumento nao ha palavra: a melodia que volta e **musica** -- entra
+    /// como **NOTA** (o contra-canto da guitarra, o eco do naipe), nunca como
+    /// repeticao de letra nem como omissao.
+    pub motivos: Vec<crate::motivo::Motivo>,
 }
 
 impl Report {
@@ -151,6 +157,22 @@ impl Report {
                 "afinação  {:+.0} cents fora de A440 (corrigida no croma)\n",
                 self.audio.afinacao_cents
             ));
+        }
+        // F2b (2026-11-29): a melodia que volta no instrumental é NOTA — música,
+        // não palavra. O relatório diz **onde** ela voltou e **onde** já estava.
+        if !self.motivos.is_empty() {
+            texto.push_str(&format!(
+                "motivos   {} volta(s) de melodia no instrumental — NOTA, não letra\n",
+                self.motivos.len()
+            ));
+            for m in &self.motivos {
+                texto.push_str(&format!(
+                    "          em {:.1} s (já em {:.1} s · contorno {:.0}% igual)\n",
+                    m.inicio_s,
+                    m.ja_em_s,
+                    m.semelhanca * 100.0
+                ));
+            }
         }
         texto.push_str(&format!(
             "dinâmica  {:.1} LUFS · LRA {:.1} LU · pico {:.1} dBFS\n",

@@ -22,6 +22,7 @@ pub mod dynamics;
 pub mod fichas;
 pub mod lyrics;
 pub mod melody;
+pub mod motivo;
 pub mod onset;
 pub mod pecas;
 pub mod percussao;
@@ -291,6 +292,10 @@ pub fn analyze_com_com_audio(
         }
     }
 
+    // F2b (2026-11-29): a melodia que VOLTA no instrumental e NOTA (musica, nao
+    // palavra) -- o dono: "repito a melodia do canto, mas na guitarra".
+    let motivos = motivo::repetidos(&melodia_trechos);
+
     report::Report {
         audio: report::AudioInfo {
             taxa: audio.taxa,
@@ -303,6 +308,7 @@ pub fn analyze_com_com_audio(
         tonalidade: tonality::analisar(&chroma),
         chords,
         baixo: baixo_trechos,
+        motivos,
         melodia: melodia_trechos,
         percussao: bumbo_caixa,
         stems,
