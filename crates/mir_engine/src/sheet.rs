@@ -49,9 +49,24 @@ pub fn montar(relatorio: &Report, alinhadas: &[LinhaAlinhada], ficha: &Ficha) ->
     // gabarito independente de `David Bennett` — gravá-lo como fato seria pior
     // que não gravar. A leitura vai como **comentário**, e `{time: …}` fica para
     // o músico: a diretiva é a decisão dele, não o palpite do motor.
-    let leitura = relatorio.compasso.leitura.sugestao();
-    if !leitura.is_empty() {
-        metadata.insert("comment".to_owned(), leitura);
+    let mut comentario = relatorio.compasso.leitura.sugestao();
+    // A **grade** entra aqui quando — e só quando — ela é **confiável**
+    // (`Compasso::grade_confiavel`): quantos compassos, de quantos segundos. É o
+    // que o músico precisa para contar a barra, e é o que o motor **tem** (a
+    // barra em segundos, não o nome). Sem grade confiável, nada de barra: contar
+    // errado é pior que não contar, e o `time` continua sendo decisão do músico.
+    if relatorio.compasso.grade_confiavel() && relatorio.compasso.compasso_s > 0.0 {
+        let barra = relatorio.compasso.compasso_s;
+        let total = ((relatorio.audio.duracao_s - relatorio.compasso.inicio_s) / barra)
+            .floor()
+            .max(0.0);
+        if !comentario.is_empty() {
+            comentario.push_str(" · ");
+        }
+        comentario.push_str(&format!("grade: {total:.0} compassos de {barra:.2} s"));
+    }
+    if !comentario.is_empty() {
+        metadata.insert("comment".to_owned(), comentario);
     }
     metadata.insert("lyrics_source".to_owned(), ficha.origem.descricao());
     metadata.insert(
@@ -130,6 +145,49 @@ pub fn montar(relatorio: &Report, alinhadas: &[LinhaAlinhada], ficha: &Ficha) ->
     }
 
     Song { metadata, sections }
+}
+
+/// As barras que caem dentro de uma linha, na **régua da linha**: a posição de
+/// sílaba onde o músico tem de traçá-las — a mesma régua em que os acordes já caem.
+///
+/// A régua do tempo é o **`compasso_s`** — a duração da barra em segundos —, que é
+/// o invariante: o **nome** do compasso erra 7 de 8 no gabarito independente, mas
+/// a duração da barra o áudio fixa (`crate::compasso`, doc de `compasso_s`).
+///
+/// E a grade só sai quando é **confiável** ([`crate::compasso::Compasso::grade_confiavel`]):
+/// barra no **nível errado** é pior que barra nenhuma — o músico conta e canta
+/// errado. É a mesma disciplina do `time`, que também não é gravado por palpite.
+///
+/// Vetor vazio quando a grade não é confiável, quando a linha não tem sílaba, ou
+/// quando nenhuma barra cai dentro dela.
+#[must_use]
+pub fn barras_da_linha(relatorio: &Report, linha: &LinhaAlinhada) -> Vec<usize> {
+    let compasso = &relatorio.compasso;
+    if !compasso.grade_confiavel() || compasso.compasso_s <= 0.0 {
+        return Vec::new();
+    }
+    let inicios = silabas(&linha.texto);
+    if inicios.is_empty() {
+        return Vec::new();
+    }
+    let duracao = (linha.fim_s - linha.inicio_s).max(0.001);
+    let limite = linha.texto.chars().count();
+    let barra = compasso.compasso_s;
+    // A **primeira barra depois** do começo da linha: a barra que coincide com o
+    // começo da linha é o começo dela, não uma marca.
+    let mut n = ((linha.inicio_s - compasso.inicio_s) / barra + 0.001).floor() + 1.0;
+    let mut posicoes = Vec::new();
+    loop {
+        let t = compasso.inicio_s + n * barra;
+        if t >= linha.fim_s || n > 10_000.0 {
+            break;
+        }
+        let relativo = ((t - linha.inicio_s) / duracao).clamp(0.0, 0.999);
+        let indice = ((relativo * inicios.len() as f32) as usize).min(inicios.len() - 1);
+        posicoes.push(inicios[indice].min(limite));
+        n += 1.0;
+    }
+    posicoes
 }
 
 /// Acordes de um intervalo qualquer, já sem repetir vizinho.

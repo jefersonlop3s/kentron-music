@@ -58,6 +58,70 @@ fn fixture_dourada_da_cifra_com_letra() {
     );
 }
 
+/// A grade da cifra: **só sai quando é confiável**, e sai na régua dos acordes.
+#[test]
+fn a_grade_da_cifra_so_sai_quando_e_confiavel() {
+    let audio = cantar_quatro_frases();
+    let letra = lyrics::do_corpus("amazing").expect("corpus de domínio público");
+    let (mut relatorio, alinhadas) =
+        analyze_com_letra(&audio, &Opts::default(), Some(&letra), None, None);
+    assert!(!alinhadas.is_empty(), "a fixture tem linhas");
+
+    // O sintético desta casa **é** confiável: o `Tempo` dele nasce do próprio
+    // analisador, então o tempo e a grade concordam — e a grade sai.
+    assert!(
+        relatorio.compasso.grade_confiavel(),
+        "regra: {}",
+        relatorio.compasso.regra
+    );
+    let linha = &alinhadas[0];
+    let barras = sheet::barras_da_linha(&relatorio, linha);
+    assert!(!barras.is_empty(), "grade confiável tem de produzir barra");
+    let limite = linha.texto.chars().count();
+    for par in barras.windows(2) {
+        assert!(
+            par[0] <= par[1],
+            "as barras têm de vir em ordem: {barras:?}"
+        );
+    }
+    for &posicao in &barras {
+        assert!(
+            posicao <= limite,
+            "barra fora do texto ({posicao} > {limite})"
+        );
+    }
+
+    // E o comentário da cifra **carrega a grade**: é o que o músico lê para
+    // contar a barra, sem o motor afirmar um nome que ele não sabe.
+    let ficha = sheet::Ficha {
+        titulo: "Amazing Grace".to_owned(),
+        origem: letra.origem.clone(),
+        fonograma: None,
+        ano_corrente: 2026,
+    };
+    let musica = sheet::montar(&relatorio, &alinhadas, &ficha);
+    let comentario = musica
+        .metadata
+        .get("comment")
+        .expect("a grade confiável entra no comentário");
+    assert!(comentario.contains("compassos de"), "{comentario}");
+
+    // Com o nível **discordando** (o aviso entre o `tempo.bpm` e a grade), nada
+    // de barra nem de grade: contar errado é pior que não contar.
+    relatorio.compasso.aviso_de_nivel = Some("razão 2.00 — a oitava".to_owned());
+    assert!(!relatorio.compasso.grade_confiavel());
+    assert!(
+        sheet::barras_da_linha(&relatorio, linha).is_empty(),
+        "sem grade confiável não pode haver barra"
+    );
+    let sem_grade = sheet::montar(&relatorio, &alinhadas, &ficha);
+    let comentario = sem_grade.metadata.get("comment").map_or("", String::as_str);
+    assert!(
+        !comentario.contains("compassos de"),
+        "grade não confiável não entra: {comentario}"
+    );
+}
+
 #[test]
 fn sem_voz_no_audio_a_confianca_cai_e_o_motor_nao_inventa() {
     let audio = ruido(6);

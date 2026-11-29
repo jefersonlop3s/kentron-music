@@ -1,4 +1,18 @@
 # Changelog
+## [feat] A grade entra na cifra — e **só quando é confiável** (2026-11-29)
+
+O dono pediu **a cifra com duração** (`| C | G Am | F |`), e o que faltava era uma **decisão**: barra no **nível errado** é **pior que barra nenhuma** — o músico conta e canta errado, e o nível erra em **78%** das faixas medidas nesta casa. Então a grade entra **condicionada** ao gate que esta mesma sessão criou.
+
+**`Compasso::grade_confiavel()` (novo):** três condições **juntas** — **decidiu** (`batidas_por_compasso > 0`), **não é frágil** (`margem >= MARGEM_MINIMA`) e **o tempo e a grade concordam** (`aviso_de_nivel` ausente). É a mesma disciplina do `time`, que não é gravado por palpite.
+
+**`Compasso::aviso_de_nivel` (novo campo):** o aviso de consistência deixa de existir **só dentro do texto** da `regra` e passa a vir **estruturado** — para quem precisa **decidir** com ele. A cifra é o primeiro consumidor; o campo viaja no relatório.
+
+**`sheet::barras_da_linha(relatorio, linha)` (novo, público):** as barras na **régua da linha** — a posição de **sílaba** onde o músico as traça, a mesma régua em que os acordes já caem. A régua do tempo é o **`compasso_s`**, o invariante: **o nome do compasso erra 7 de 8; a duração da barra o áudio fixa.**
+
+**Na cifra:** o `{comment: …}` passa a carregar a grade — `grade: 5 compassos de 3.42 s` — **quando confiável**; quando não, o comentário sai exatamente como antes e **nenhuma barra** é oferecida. O `{time: …}` continua sendo decisão do músico.
+
+**Testes:** `a_grade_so_e_confiavel_com_as_tres_condicoes` (cada condição, sozinha, derruba) e `a_grade_da_cifra_so_sai_quando_e_confiavel` (a grade sai no sintético confiável — `{comment: grade: 5 compassos de 3.42 s}` — e **some** quando o nível discorda). A **fixture dourada** ganhou a linha e foi **regenerada só depois de conferir o lado do app**: o `cifra_com_letra_test.dart` afirma título, as quatro linhas e os acordes dentro do texto, e **nada** sobre metadata — a estrutura que o app desenha não mudou. **`mir_engine`: EXIT=0.**
+
 ## [feat] O motor lê **5/4** — e lê pela **harmonia**, sem bateria (2026-11-29)
 
 O dono trouxe o jazz e a exigência: *“Essa playlist.. jazz… Kenny Banks Jr, Take Five, também é jazz”* e *“descubra as mudanças de compasso sem você ter referência com uma bateria.. é piano puro”*.

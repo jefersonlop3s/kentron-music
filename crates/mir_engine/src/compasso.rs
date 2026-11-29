@@ -102,6 +102,14 @@ pub struct Compasso {
     pub bandas: PerfilBandas,
     /// Por que este compasso — ou por que não houve decisão.
     pub regra: String,
+    /// A discordância entre o `tempo.bpm` e o `60/período` da grade, quando existe.
+    ///
+    /// **Não é erro de nenhum dos dois:** é o **nível** — em 27 faixas medidas
+    /// (2026-11-29) **21 (78%)** discordam, e as razões são exatamente **1,5
+    /// (3/2, o composto)** e **2 (a oitava)**. O texto é o mesmo que entra na
+    /// `regra`; aqui ele vem **estruturado** para quem precisa decidir o que
+    /// fazer (a cifra usa isto para saber se pode desenhar a grade).
+    pub aviso_de_nivel: Option<String>,
 }
 
 /// Em quantas partes o ciclo se dobra — **a decisão que separa `6/8` de `3/4`**.
@@ -929,6 +937,30 @@ pub fn aviso_de_consistencia(bpm: f32, periodo_s: f32) -> Option<String> {
     })
 }
 
+impl Compasso {
+    /// A grade desta leitura é **confiável o bastante para desenhar barras**?
+    ///
+    /// Barra no nível errado é **pior que barra nenhuma**: o músico conta e canta
+    /// errado. A regra é a mesma disciplina do `time` ([`crate::sheet`]) — o motor
+    /// só afirma o que tem evidência:
+    ///
+    /// 1. **decidiu** (`batidas_por_compasso > 0` — indeterminado não é grade);
+    /// 2. **não é frágil** (`margem >= MARGEM_MINIMA`);
+    /// 3. **o tempo e a grade concordam** (`aviso_de_nivel` ausente) — sem isso a
+    ///    barra pode estar na **oitava** ou no **composto** (medido em 27 faixas:
+    ///    78% discordam).
+    ///
+    /// Medido no próprio sintético desta casa: um 4/4 limpo a 120 BPM **não passa**
+    /// aqui — o motor escolhe a grade em 60,0 (razão 2,00, a oitava). É por isso
+    /// que a camada de cima pode confiar no que sobra.
+    #[must_use]
+    pub fn grade_confiavel(&self) -> bool {
+        self.batidas_por_compasso > 0
+            && self.margem >= MARGEM_MINIMA
+            && self.aviso_de_nivel.is_none()
+    }
+}
+
 /// Mede o compasso e o tempo 1.
 ///
 /// Devolve indeterminado (sem inventar) quando não há batida, quando a margem é
@@ -952,6 +984,7 @@ pub fn analisar(spectro: &Spectrogram, taxa: u32, tempo: &Tempo) -> Compasso {
         leitura: Leitura::default(),
         bandas: PerfilBandas::default(),
         regra,
+        aviso_de_nivel: None,
     };
     if tempo.bpm <= 0.0 || tempo.batidas_s.is_empty() {
         return indeterminado("indeterminado: sem batida estimada".into(), 0.0);
@@ -1179,7 +1212,8 @@ pub fn analisar(spectro: &Spectrogram, taxa: u32, tempo: &Tempo) -> Compasso {
             .find(|&b| b >= primeiro_ataque)
             .unwrap_or(fase)
     };
-    let aviso = aviso_de_consistencia(tempo.bpm, periodo).unwrap_or_default();
+    let aviso = aviso_de_consistencia(tempo.bpm, periodo);
+    let aviso_na_regra = aviso.clone().unwrap_or_default();
     Compasso {
         batidas_por_compasso: melhor_m,
         inicio_s: inicio,
@@ -1255,7 +1289,7 @@ pub fn analisar(spectro: &Spectrogram, taxa: u32, tempo: &Tempo) -> Compasso {
         regra: format!(
             "{melhor_m} batidas por compasso: acento do tempo 1 {acento_rel:+.3} acima da média, \
              mudança de harmonia concentrada no tempo 1, margem {margem:.3} contra {rival_m} \
-             batidas{}{}; a música entra no tempo {entrada}{}{aviso}",
+             batidas{}{}; a música entra no tempo {entrada}{}{aviso_na_regra}",
             if fragil { " — leitura frágil" } else { "" },
             if fragil {
                 format!("; alternativas: {}", alternativas.join(", "))
@@ -1268,6 +1302,7 @@ pub fn analisar(spectro: &Spectrogram, taxa: u32, tempo: &Tempo) -> Compasso {
                 " — compasso fantasma, o tempo 1 do primeiro não foi tocado"
             }
         ),
+        aviso_de_nivel: aviso,
     }
 }
 
@@ -1566,6 +1601,43 @@ mod tests {
             "o nível ainda está na oitava, e o motor tem de dizer: {}",
             compasso.regra
         );
+    }
+
+    #[test]
+    fn a_grade_so_e_confiavel_com_as_tres_condicoes() {
+        // Barra no nível errado é pior que barra nenhuma: o músico conta errado.
+        // A confiança da grade exige as três coisas juntas.
+        let acordes = [
+            [130.81f32, 164.81, 196.00],
+            [110.00, 130.81, 164.81],
+            [87.31, 130.81, 174.61],
+            [98.00, 123.47, 196.00],
+        ];
+        let mut compasso = medir(progressao(120.0, 4, 24.0, &acordes), &grade_de(120.0, 24.0));
+
+        // (a) O próprio sintético limpo **não** passa: o motor erra o nível nele
+        // (escolhe a grade em 60,0 para um áudio de 120 BPM) e o aviso conta isso.
+        assert!(!compasso.grade_confiavel(), "regra: {}", compasso.regra);
+        assert!(
+            compasso.aviso_de_nivel.is_some(),
+            "o aviso tem de estar no campo estruturado, não só na regra"
+        );
+
+        // (b) Com as três condições satisfeitas, a grade passa a ser confiável.
+        compasso.margem = 0.2;
+        compasso.aviso_de_nivel = None;
+        compasso.batidas_por_compasso = 4;
+        assert!(compasso.grade_confiavel());
+
+        // (c) E cada condição, sozinha, derruba.
+        compasso.margem = 0.01;
+        assert!(!compasso.grade_confiavel(), "margem frágil não é grade");
+        compasso.margem = 0.2;
+        compasso.aviso_de_nivel = Some("razão 2.00 — a oitava".to_owned());
+        assert!(!compasso.grade_confiavel(), "nível discordante não é grade");
+        compasso.aviso_de_nivel = None;
+        compasso.batidas_por_compasso = 0;
+        assert!(!compasso.grade_confiavel(), "indeterminado não é grade");
     }
 
     #[test]
