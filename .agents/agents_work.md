@@ -122,6 +122,8 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 - **IMPLEMENTADO: `mir_engine::aderencia` — primeira entrega de E-001 (2026-11-29).** Módulo novo (aditivo, **hermético**: letra + palavras da transcrição com tempo, sem áudio) com a **métrica dupla** medida: **cobertura**, **fora da letra em bloco** (fala/vocalização/outro idioma), **linhas derrubadas** (74% recall, 0% falso positivo) e o **aviso** de letra incompleta. Alinhamento **NW semi-global** (2,9× o cursor guloso — provado no teste `erro_no_comeco_nao_descarrila_o_resto`). **Sem LLM** (§10 medido). **7 testes com controles.** Gates: fmt ✅ · clippy -D warnings ✅ · 70 testes do crate ✅. **Achado:** o `{canta X}`/`{bloco}`/`(Nx)` **já existia** no `lyrics.rs`; faltava a aderência.
 
+- **CORREÇÃO: o "trecho em inglês" da Marca da Promessa NÃO existe (2026-11-29) — e a pergunta do dono achou o diagnóstico.** O bloco é **`05:30`-`05:53`** e **isolado decodifica em português**: `A tua vida é alvo da promessa de Deus / Glória a Deus ×4 / Aleluia ×3 / Glória a Deus` (idêntico em tp 0 e 0,4; com `-l en`: `Hallelujah!`); **há voz ali** (RMS 2725 × 3578 × 1132). ⇒ **era descarrilamento do decoder na música inteira** — **modo de falha novo: descarrilamento de idioma no fim de ao vivo**. **Novo diagnóstico (F1): redecodificar a janela ISOLADA separa conteúdo de descarrilamento.** **F2 sobrevive mais forte:** a letra não tem `a tua casa`/`glória a Deus`/`aleluia` e a gravação canta ⇒ **letra incompleta para esta gravação** (falta **seção cantada**, não idioma). **Auditoria das coberturas baixas:** *O Verbo* (24%) e *Videira* (22%) = letras **corretas**; *Maior é Jesus* (13%) = **não verificada**; **nenhuma é "letra trocada"**.
+
 ## 🟡 Interrompido / órfão
 
 Nenhum.
