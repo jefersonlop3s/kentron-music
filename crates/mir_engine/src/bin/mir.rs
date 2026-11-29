@@ -25,6 +25,7 @@
 //! cargo run -p mir_engine -- --auditar-fichas                            # aritmética morte+71, linha a linha
 //! cargo run -p mir_engine -- --ficha "Título|Autor|1822|1868|Adaptador|morte do adaptador|obra original|base"
 //! cargo run -p mir_engine -- --relatorio-uso <pasta-do-bundle>   # uso + fichas
+//! cargo run -p mir_engine -- --aderencia --letra l.txt --transcricao asr.json  # letra × transcrição
 //! ```
 //!
 //! O arquivo entra direto: WAV PCM pelo leitor próprio, mp3/AAC/FLAC/Vorbis/
@@ -39,6 +40,7 @@
 use std::path::PathBuf;
 use std::process::ExitCode;
 
+use mir_engine::aderencia::PalavraAsr;
 use mir_engine::lyrics::{self, Fonograma, Jurisdicao, Letra, Obra, Origem};
 use mir_engine::sheet::{self, Ficha};
 use mir_engine::{Opts, decode};
@@ -115,6 +117,89 @@ fn main() -> ExitCode {
         let posicao = args.iter().position(|a| a == bandeira)?;
         args.get(posicao + 1).cloned()
     };
+
+    // Aderência: letra × transcrição. **Não usa áudio** — a medida é do que o ASR
+    // entregou contra o que o dono tem, e é o instrumento dos aceites de E-001
+    // (`docs/epics/`). Sem isto, a métrica dupla (cobertura × fora da letra) só
+    // existia em script de medição, não no produto.
+    if args.iter().any(|a| a == "--aderencia") {
+        let (Some(caminho_letra), Some(caminho_transcricao)) =
+            (valor_de("--letra"), valor_de("--transcricao"))
+        else {
+            eprintln!(
+                "uso: mir --aderencia --letra letra.txt --transcricao asr.json [--json]\n\
+                 a transcrição é o `.json` do `whisper-cli -ojf`, ou arquivo colunar \
+                 `palavra<TAB>início<TAB>fim` (segundos) por linha."
+            );
+            return ExitCode::FAILURE;
+        };
+        let letra = match std::fs::read_to_string(&caminho_letra) {
+            Ok(texto) => match lyrics::do_usuario(&texto, valor_de("--licenca")) {
+                Ok(letra) => letra,
+                Err(erro) => {
+                    eprintln!("erro na letra {caminho_letra:?}: {erro}");
+                    return ExitCode::FAILURE;
+                }
+            },
+            Err(erro) => {
+                eprintln!("erro ao ler a letra {caminho_letra:?}: {erro}");
+                return ExitCode::FAILURE;
+            }
+        };
+        let palavras = match ler_transcricao(&caminho_transcricao) {
+            Ok(palavras) => palavras,
+            Err(erro) => {
+                eprintln!("erro na transcrição {caminho_transcricao:?}: {erro}");
+                return ExitCode::FAILURE;
+            }
+        };
+        let aderencia = mir_engine::aderencia::medir(&letra, &palavras);
+        if args.iter().any(|a| a == "--json") {
+            match serde_json::to_string_pretty(&aderencia) {
+                Ok(texto) => println!("{texto}"),
+                Err(erro) => {
+                    eprintln!("erro ao serializar a aderência: {erro}");
+                    return ExitCode::FAILURE;
+                }
+            }
+            return ExitCode::SUCCESS;
+        }
+        let emitidas = aderencia.casadas + aderencia.fora_da_letra;
+        println!(
+            "letra: {} linha(s), {} palavra(s) · ordem cantada declarada",
+            aderencia.linhas.len(),
+            aderencia.palavras_letra
+        );
+        println!(
+            "cobertura: {:.1}% ({} de {} palavras da letra encontradas)",
+            aderencia.cobertura * 100.0,
+            aderencia.casadas,
+            aderencia.palavras_letra
+        );
+        println!(
+            "fora da letra: {} de {} emitidas ({:.1}%) · em bloco de conteúdo: {}",
+            aderencia.fora_da_letra,
+            emitidas,
+            aderencia.fora_da_letra_fracao * 100.0,
+            aderencia.fora_da_letra_em_bloco
+        );
+        println!(
+            "linhas derrubadas: {} de {} (o motor precisa de gente nelas)",
+            aderencia.linhas_derrubadas,
+            aderencia.linhas.len()
+        );
+        for linha in aderencia.linhas.iter().filter(|l| l.derrubada) {
+            println!(
+                "  ⚠ linha {} — nenhuma palavra casada: {:?}",
+                linha.indice + 1,
+                linha.texto
+            );
+        }
+        if aderencia.aviso_letra_incompleta {
+            println!("⚠ aviso: a letra fornecida parece incompleta nesta gravação");
+        }
+        return ExitCode::SUCCESS;
+    }
 
     if let Some(bruto) = valor_de("--ficha-hino") {
         let (hinario, numero) = bruto.split_once('|').unwrap_or((bruto.as_str(), ""));
@@ -518,9 +603,92 @@ fn explicar_letra_por_ficha(titulo: &str, ano_corrente: u16) -> ExitCode {
     ExitCode::FAILURE
 }
 
+/// Lê a transcrição da aderência.
+///
+/// Dois formatos, e os dois são declarados em voz alta no erro:
+/// - o `.json` do `whisper-cli -ojf` — **tokens** com deslocamento; a palavra é
+///   remontada pela convenção do espaço inicial (token que abre com espaço inicia
+///   palavra nova), com o tempo da palavra indo do primeiro ao último token;
+/// - arquivo colunar `palavra<TAB>início<TAB>fim` (segundos), uma palavra por
+///   linha — é o formato que qualquer ASR consegue emitir, sem acoplar o motor ao
+///   JSON de um decodificador específico.
+fn ler_transcricao(caminho: &str) -> Result<Vec<PalavraAsr>, String> {
+    let bruto = std::fs::read_to_string(caminho).map_err(|erro| erro.to_string())?;
+    if !caminho.ends_with(".json") {
+        let mut palavras = Vec::new();
+        for (numero, linha) in bruto.lines().enumerate() {
+            let linha = linha.trim();
+            if linha.is_empty() || linha.starts_with('#') {
+                continue;
+            }
+            let campos: Vec<&str> = linha.split('\t').collect();
+            if campos.len() < 3 {
+                return Err(format!(
+                    "linha {}: use palavra<TAB>início<TAB>fim",
+                    numero + 1
+                ));
+            }
+            let inicio = campos[1]
+                .parse::<f32>()
+                .map_err(|_| format!("linha {}: início inválido {:?}", numero + 1, campos[1]))?;
+            let fim = campos[2]
+                .parse::<f32>()
+                .map_err(|_| format!("linha {}: fim inválido {:?}", numero + 1, campos[2]))?;
+            palavras.push(PalavraAsr {
+                texto: campos[0].to_owned(),
+                inicio_s: inicio,
+                fim_s: fim,
+            });
+        }
+        return Ok(palavras);
+    }
+    let json: serde_json::Value =
+        serde_json::from_str(&bruto).map_err(|erro| format!("json inválido: {erro}"))?;
+    let segmentos = json
+        .get("transcription")
+        .and_then(|t| t.as_array())
+        .ok_or_else(|| "json sem `transcription` — é a saída do `whisper-cli -ojf`?".to_owned())?;
+    let mut palavras: Vec<PalavraAsr> = Vec::new();
+    for segmento in segmentos {
+        let Some(tokens) = segmento.get("tokens").and_then(|t| t.as_array()) else {
+            continue;
+        };
+        for token in tokens {
+            let Some(texto) = token.get("text").and_then(|t| t.as_str()) else {
+                continue;
+            };
+            if texto.is_empty() || texto.starts_with("<|") || texto.starts_with('[') {
+                continue;
+            }
+            let (Some(inicio), Some(fim)) = (
+                token
+                    .pointer("/offsets/from")
+                    .and_then(serde_json::Value::as_f64),
+                token
+                    .pointer("/offsets/to")
+                    .and_then(serde_json::Value::as_f64),
+            ) else {
+                continue;
+            };
+            let (inicio, fim) = ((inicio / 1000.0) as f32, (fim / 1000.0) as f32);
+            if texto.starts_with(' ') || palavras.is_empty() {
+                palavras.push(PalavraAsr {
+                    texto: texto.trim().to_owned(),
+                    inicio_s: inicio,
+                    fim_s: fim,
+                });
+            } else if let Some(ultima) = palavras.last_mut() {
+                ultima.texto.push_str(texto);
+                ultima.fim_s = fim;
+            }
+        }
+    }
+    Ok(palavras)
+}
+
 /// Diz se o argumento é o valor de uma bandeira (`--letra x`), não o arquivo.
 fn eh_valor_de(args: &[String], valor: &str) -> bool {
-    const VALORADAS: [&str; 9] = [
+    const VALORADAS: [&str; 10] = [
         "--letra",
         "--hino",
         "--licenca",
@@ -530,6 +698,7 @@ fn eh_valor_de(args: &[String], valor: &str) -> bool {
         "--ficha-hino",
         "--relatorio-uso",
         "--stems",
+        "--transcricao",
     ];
     args.iter().enumerate().any(|(i, argumento)| {
         VALORADAS.contains(&argumento.as_str()) && i + 1 < args.len() && args[i + 1] == valor
