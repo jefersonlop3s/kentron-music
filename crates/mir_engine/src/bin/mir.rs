@@ -168,7 +168,10 @@ fn main() -> ExitCode {
             }
             return ExitCode::SUCCESS;
         }
-        let emitidas = aderencia.casadas + aderencia.fora_da_letra;
+        // F1 (2026-11-29): as repetições TAMBÉM foram emitidas — o denominador
+        // tem de contá-las, senão a fração de "fora da letra" sai inflada depois
+        // do F1 (defeito que a própria entrega introduziu, corrigido aqui).
+        let emitidas = aderencia.casadas + aderencia.fora_da_letra + aderencia.repetidas_palavras;
         println!(
             "letra: {} linha(s), {} palavra(s) · ordem cantada declarada · fonte: {}",
             aderencia.linhas.len(),
