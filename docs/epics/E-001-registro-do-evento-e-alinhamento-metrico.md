@@ -332,6 +332,35 @@ O dono mandou cinco referências por link (`yt-dlp`, convertidas a 16 kHz mono, 
 
 **Onde isto deixa a frente:** a **família** sai do **eixo espectral** (planicidade + HNR), não da polifonia; a **textura de naipe** sai da coincidência; e o **vibrato** fecha arco × teclado. **Aceite F3(a)** cumprido com material do dono; **(b)** família → cifra/partitura segue pendente.
 
+> ⚠️ **CORRIGIDO EM F5 (2026-11-29): a afirmação acima está ERRADA.** Material novo do dono (1 h e 18 min de **teclado/pad**) mediu **planicidade 0,0000** — **abaixo das cordas**. O eixo espectral **não é família**; ver F5.
+
+#### F5 — FALSIFICAÇÃO: a planicidade **NÃO** é família — o pad de teclado é o mais puro de todos (2026-11-29)
+
+O dono mandou os **dois negativos que faltavam** — e eles derrubaram a conclusão de F4:
+- **1 h de fundo musical com teclado** (`vphkMPgKElk`, 3.602 s — “dá pra quebrar em pedaços para medir e ver as variações”);
+- **17m59s, gravado ao vivo**, com **variações de timbre no pad** (`IjQJesa_-2o`, 1.079 s).
+
+Medido por **janelas de 30 s** (mesmo método, sonda `distribuicao`):
+
+| material | planicidade (mediana · max) | janelas na “faixa das cordas” (≤ 0,0114) |
+|---|---|---|
+| **teclado/pad — 1 h** | **0,0000 · 0,0001** | **120 de 120 (100%)** |
+| **teclado/pad — 18 min (ao vivo)** | **0,0000 · 0,0006** | **35 de 35 (100%)** |
+| cordas orquestrais (Swan Lake) | 0,0003 · 0,0049 | 6 de 6 (100%) |
+| violino (tutorial, 60 s) | 0,0100 | 1 de 1 (100%) |
+| **TECLADO com piano+ritmo** (*Amor Fraternal*) | **0,0711 · 0,0755** | **0 de 4 (0%)** |
+
+**⇒ Duas conclusões que matam a leitura de F4:**
+1. **O teclado/pad é o material MAIS tonal de todos** (0,0000), **abaixo das cordas** (0,0003) — um pad de synth é **mais puro** que uma corda friccionada (que traz ruído de arco, ressonância de corpo e vibrato). A ordenação que eu publiquei (cordas < teclado) é **falsa**; ela é, no máximo, **acústico × sintético em direções que eu não previ**.
+2. **O MESMO teclado dá 0,0000 e 0,0711** conforme o arranjo (pad sustentado × piano+ritmo com transientes). ⇒ **a planicidade mede a PUREZA TONAL DO TRECHO, não a família do instrumento.** O que F4 mediu foi **“teclado com piano+ritmo” × “instrumentos acústicos”** — e eu li isso como “teclado × cordas”. **Erro meu, publicado, e agora corrigido com número.**
+
+**Estado honesto da frente da família, depois de tudo:** **“qual instrumento” NÃO está resolvido.**
+- **coincidência de onsets** = **textura/arranjo** (nunca família) — F3.5/F4;
+- **planicidade/HNR** = **pureza tonal do trecho** (nunca família) — **F5, falsificado**;
+- **vibrato** = **não validado** (sintético 7×, real 1,3×) — precisa de **rastreador de pitch com segmentação de nota** (estrada (a), com ADR).
+
+**Pistas que sobram, todas NÃO validadas:** ruído de arco / transiente de contato, envelope do harmônico, e o próprio vibrato. **Nenhuma medida.** O que a frente entrega hoje é **textura** (e isso a cifra/partitura usa), **não** o nome do instrumento.
+
 #### F3.6 — CORREÇÃO DE ESCOPO do dono: “dois tecladistas fariam exatamente isto” (2026-11-29)
 
 O dono: *“**Dois tecladistas, cada um em seu teclado, poderia fazer exatamente isto**… Mas veja a música **‘Amigo de Deus (Ao Vivo)’**: temos **cordas, sopro, piano, violão, bateria** — harmonicamente completa.”*
