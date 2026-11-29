@@ -112,7 +112,30 @@ O dono: *"vão existir casos de repetições com **harmonias diferentes, mas mel
 
 **Correção de desenho que isto exige (a implementar em `aderencia`):** contar **ocorrências múltiplas** de uma linha (a linha "aparece N vezes na transcrição") como **repetição**, e **não** como omissão/fora da letra. Hoje o módulo casa cada palavra uma vez; `LinhaAlinhada` já tem o campo `repetida`, mas ele fala da **letra**, não da **gravação**.
 
-**Aceite a fixar:** na *Desde os confins*, **sem nenhuma declaração manual**, o instrumento deve (a) contar as ocorrências da seção (≈3), (b) **desligar o aviso**, e (c) rotular `repetição` — usando **melodia (direção) + palavras** como dois sinais independentes que se cruzam. **Limite: não implementado.**
+### F1 — `contra-canto`: a repetição que é **da voz** e a que é **da guitarra** (medido, 2026-11-29)
+
+O dono: *"o cantor canta 1 frase, o **backing vocal repete a mesma frase** logo após ou no meio da frase do cantor — às vezes **sobrepondo**… e eu, sendo guitarrista, faço isto **melodicamente**, repetindo a melodia do canto, mas **na guitarra**."* Medido nos três stems (mesma música, mesmo bloco):
+
+| onde a melodia repete | bloco 147,9–207,8 s | bloco 209,6–228,5 s |
+|---|---|---|
+| **MIX** (a medição anterior) | **0,669** em 58 s (mediana 0,485) | — |
+| **VOZ separada** (Demucs) | **0,605** em **32 s** (0,519) | **0,840** em 188 s (0,620) |
+| **INSTRUMENTAL** (guitarra/base/bateria) | **0,593** em **72 s** (0,523) | **0,786** em 162 s (0,371) |
+
+**Os dois acontecem, e com força comparável** — a voz repete (contra-canto vocal / repetição cantada) **e** o instrumental ecoa a melodia (contra-canto instrumental). **E o MIX conflaciona os dois**: a medição anterior apontava 58 s, enquanto a voz aponta 32 s e a guitarra 72 s — **três fatos musicais diferentes** misturados num número só.
+
+**Taxonomia acrescentada:**
+
+| rótulo | o que é | consequência |
+|---|---|---|
+| **`contra-canto vocal`** | o backing repete a frase do cantor, **às vezes sobrepondo** | **mesma família do `overdub`**: **vozes simultâneas** — o ASR ouve as duas |
+| **`contra-canto instrumental`** | a melodia do canto volta **na guitarra**, **sem palavras** | **é MÚSICA, não letra** ⇒ entra como **nota musical**, **não** como repetição de letra nem como omissão |
+
+**Correção do claim anterior:** o "0,669 em 58 s" foi medido no **mix** e **conflaciona voz e guitarra**. Corrigido por stem: **voz 0,605 (32 s) × instrumental 0,593 (72 s)**.
+
+**Consequência de desenho (a implementar):** o sinal de repetição melódica deve ser lido **por stem** — **na voz** ⇒ repetição de letra (conta como **letra entregue**); **no instrumental** ⇒ **nota musical**. **Sem separar os stems, atribui-se à letra uma repetição que é da guitarra** — mais um viés, e do mesmo tipo dos que já fechamos.
+
+**Aceite:** a repetição só conta como **letra entregue** quando o sinal está **na voz**; no instrumental ela vira **nota** (`contra-canto instrumental`). **Limite: não implementado.**
 
 ## Encerramento
 
