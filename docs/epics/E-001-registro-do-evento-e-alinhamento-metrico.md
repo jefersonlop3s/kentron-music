@@ -26,7 +26,7 @@ O motor **já tem** `analyze_com_letra`, `lyrics::Letra`, `melody::extrair` (F0)
 
 | fase | entrega | dependência do que já existe | o que é NOVO | estado |
 |---|---|---|---|---|
-| **F1 · Rótulo do que não é letra** | timeline com `letra` / `fala-oração` / `improviso-melisma` / `congregação` / `outro-idioma` + **nota** do evento | alinhamento (NW a portar para Rust), detector de derrubada, `stems`, `onset`, `dynamics` | **classificador das naturezas** | peças **medidas**; classificador **proposto** |
+| **F1 · Rótulo do que não é letra** | timeline com `letra` / `fala-oração` / `improviso-melisma` / `congregação` / **`outro-idioma-legítimo` (versão da obra)** / `descarrilamento` + **nota** do evento | alinhamento (NW a portar para Rust), detector de derrubada, `stems`, `onset`, `dynamics` | **classificador das naturezas** | peças **medidas**; classificador **proposto** |
 | **F2 · Aviso de letra incompleta** | aviso quando a letra não fecha | métrica dupla + F1 | a redação/limiar do aviso | **medível já** |
 | **F3 · Tempo da letra → figura rítmica** | por sílaba: início e duração → figura | alinhamento silábico (ADR-0012), `melody`, `onset`, `compasso`, `sheet::montar` | integração e a marcação rítmica | peças existem; **integração não medida** |
 | **F4 · Alinhamento métrico (palavra ↔ tempo forte)** | frases com seus tempos fortes; sinalização do que não fecha | F3 + `backbeat()`/`Compasso` | **o casamento palavra↔tempo forte** | **proposto, não medido** |
@@ -49,6 +49,30 @@ O motor **já tem** `analyze_com_letra`, `lyrics::Letra`, `melody::extrair` (F0)
 **Controles de F3:** uma linha cantada **com 1 nota por sílaba** **não pode** ser rotulada `melisma` (controle negativo); a vocalização de *Maior é Jesus* (**236 s**) **deve** ser rotulada como **conteúdo musical**, nunca como "sobra". **F4** — dois números: (a) **% de sílabas iniciais de frase em/near tempo forte**; (b) **redução do conteúdo inventado** (o alinhamento restrito não pode inventar) — a parte *invenção* das inserções precisa ser **separada da parte conteúdo-real**, que hoje somam 17%. **Idioma:** pt-BR primeiro; o caso em **inglês** entra como caso de **F2** (letra incompleta), não como requisito multilíngue. **Ambiente/limite:** **tudo local**; o rótulo é **registro para o usuário**, nunca publicação — voz da congregação e fala do ministro são **conteúdo de terceiro** (termo §6/§12.2).
 
 **Nota sobre `overdub` (corrige o veredito do insight da assinatura vocal):** *overdub* é **a mesma voz dobrada** — e um isolador por assinatura de locutor (PSE/VoiceFilter, o análogo do Teams) **não pode suprimi-lo**, porque o alvo *é* o locutor. Ou seja: **o caso "outra voz" (congregação) a ideia cobre; o caso "mesma voz dobrada" ela não cobre** — e os dois quebram o alinhamento de formas diferentes (voz simultânea distinta vs a mesma letra duas vezes). Fica separado, para não se confundirem.
+
+### F1 — o outro idioma: **conteúdo legítimo** ou **descarrilamento** (medido, 2026-11-29)
+
+O dono trouxe a obra em **duas línguas** (`Incondicional` / `Unconditional`, Oficina G3) e pediu: *"ajudar a eliminar dualidade ou reforçá-la quando realmente acontece"*. Medido — e a assinatura métrica é a **mesma** nos dois casos:
+
+| áudio | pontuado contra a letra **portuguesa** | cobertura | fora da letra |
+|---|---|---|---|
+| versão **portuguesa** | a letra PT | **80,0%** | 0 |
+| **versão inglesa** (`Unconditional`) | a letra PT | **4,0%** | **88 palavras** |
+| *Marca da Promessa* (o "inglês" que **não** existe) | a letra PT | 6,2% | 74 s |
+
+**"Cobertura baixa + muito fora da letra" não diz qual dos dois é.** Sem mais nada, o motor não pode escolher entre *"a letra está incompleta"* e *"esta gravação é a versão em outra língua da obra"*.
+
+**A regra em três testes**, do mais barato ao mais caro:
+
+1. **Redecodificar a janela isolada** — se **reproduz**, é conteúdo; se **muda**, é **descarrilamento** (medido: o "inglês" da *Marca* virou `Glória a Deus/Aleluia` quando isolado; a versão inglesa reproduz).
+2. **O conteúdo corresponde à letra, no sentido?** — na versão inglesa, `I believe in you / Hear my voice / My love is unconditional` = *Eu acredito em você / Ouça minha voz / Meu amor é incondicional*, **verso a verso**; o descarrilamento dá frase genérica (`I'm going to be like`).
+3. **Existe versão registrada nesse idioma?** — o **registro de versões da obra**.
+
+**Lacuna do motor, nomeada:** `Obra` já modela **derivação** (`obra_original`, `adaptador`, `adaptador_morte` — *"mesma música, outro título e outras frases"*), mas **não tem `idioma`**. Sem ele o motor **alarma dualidade legítima** em vez de reconhecê-la.
+
+**Consequência para a métrica:** em versão dual, a cobertura só vale **contra a letra do MESMO idioma** — 4,0% contra a letra portuguesa não é erro do motor, é **comparação errada**.
+
+**Aceite novo de F1:** com a letra PT, o áudio `Unconditional` deve receber **`outro-idioma-legítimo`** (versão da obra) e **não** `descarrilamento`; a *Marca da Promessa* (05:30–05:53) deve receber **`descarrilamento`**. **Mesma cobertura baixa, rótulos diferentes.**
 
 ## Encerramento
 
