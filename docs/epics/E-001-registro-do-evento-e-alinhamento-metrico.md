@@ -274,6 +274,37 @@ O dono: *“a música acaba aos 4 minutos e o áudio tem 4m49s **devido ao yt-dl
 
 **Erros MEUS de harness nesta rodada (dois, ambos registrados):** (1) **rodei a conversão e a análise em paralelo** e li um WAV pela metade (`0.0s`) — o mesmo erro de *produtor/consumidor concorrente*; (2) os **dois CLIs em paralelo com `2>/dev/null`** (F3.3). **Lição única: numa medição, serializar e nunca descartar stderr.**
 
+#### F3.5 — o critério do dono é MEDÍVEL: **LINHAS INDEPENDENTES** (não timbre) — e sustenta a hipótese (2026-11-29)
+
+O dono: *“Alto Preço tem cara de realmente serem **cordas** e não **pads tocados pelo teclado**, pois eles **caminham em melodias diferentes**.”* ⇒ é um critério **novo e não-tímbrico**: **independência dos ataques entre registros** (linhas que entram/mudam em tempos diferentes × bloco harmônico que muda junto).
+
+**Instrumento (sonda fora do repo, composto do motor):** `onset::detectar_banda` (novidade da banda **normalizada pela própria média** → `detectar`) em **3 bandas** (180–420 / 500–1100 / 1300–2600 Hz) + **coincidência de onsets entre bandas** (±120 ms).
+**Erro meu corrigido antes de medir:** na v1 usei `onset::detectar` na **energia crua** — piso `média + k·desvio` **nunca é superado em textura sustentada** ⇒ **0 onsets em tudo, inclusive no controle**. O motor **já tinha** a composição certa (`detectar_banda`); era eu usando a peça errada.
+
+**CONTROLE SINTÉTICO (mesmo timbre; só a independência muda):** `linhas_independentes` (3 notas entrando em 0,00/0,25/0,45 s) ⇒ **coincidência 0,00**; `pad_bloco` (as **mesmas** 3 notas entrando juntas) ⇒ **1,00** ⇒ **instrumento validado por resposta conhecida.**
+
+**Material real (coincidência de onsets entre bandas):**
+
+| região | coincidência |
+|---|---|
+| **ALTO Preço — INTRO 0–16,3 s** | **0,39** ← **a MENOR de todo o material** |
+| ALTO Preço — 16,3–35 s | 0,52 |
+| ALTO Preço — 90–135 s | 0,59 |
+| ALTO Preço — 240–275 s | 0,67 |
+| HOSANA — metal 0–23,5 s | 0,50 |
+| HOSANA — interlúdio | 0,58 |
+| HOSANA — refrão | 0,62 |
+| HOSANA — final | 0,83 |
+| DIGN — fim da música | 0,75 |
+| DIGN — prévia | 0,74 |
+| DIGN — vinheta | 0,00 (**n = 7 onsets — degenerado, NÃO conta**) |
+
+⇒ **o intro do *Alto Preço* é o ponto mais “linhas independentes” que medimos** (0,39 × 0,50–0,83 em todo o resto), e é **exatamente** o trecho que o dono aponta como cordas ⇒ **a hipótese do dono fica SUSTENTADA pela medição**. Na própria música a ordem é **monotônica** (0,39 → 0,52 → 0,59 → 0,67): o intro é o mais polifônico e o fim o mais “bloco”.
+
+**Limites declarados:** (a) o que a medida detecta é **movimento independente (polifonia)** — **não “arco”**: um **teclado com contracanto arpejado** também baixaria a coincidência; (b) **não há negativo REAL rotulado** no corpus (o extremo “bloco” só está validado no **sintético**, 1,00) ⇒ o número 0,39 do intro é **relativo**; (c) a vinheta deu **n = 7 onsets** ⇒ **degenerado, não conta** (apesar de 0,00 ser consistente com arco); (d) **vibrato segue quebrado** (v1) — é ele que fecharia **arco × teclado**.
+
+**Aceite:** “linhas independentes” entra na taxonomia como **sinal de NAIpe/seção** (com controle sintético) e **o dono confirmou a natureza** (cordas, não pad). **Pendente:** o **vibrato** (F0 do motor) para separar arco × teclado; e o negativo **real** de pad rotulado.
+
 ## Encerramento
 
 *(a preencher com evidência por fase; referência ao `CONCLUSION` no fecho.)* **Limitação declarada hoje:** o classificador de naturezas e o alinhamento métrico **não foram medidos** — o que está medido é a **existência e o tamanho** do conteúdo fora da letra, o **detector** de trecho derrubado, a **métrica dupla** e as **peças** de melodia/compasso que as fases consomem. **Reabertura é novo registro vinculado ao histórico.**
