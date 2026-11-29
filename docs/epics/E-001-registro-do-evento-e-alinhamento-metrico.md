@@ -1,6 +1,6 @@
 # E-001 — Registro do evento e alinhamento métrico da letra
 
-Estado: **proposto** (2026-11-28). Responsável: dono (direção) + sessão de engenharia. Repositórios: `app-music` (`crates/mir_engine`, `apps/kentron_app`).
+Estado: **proposto** (2026-11-28) — **critérios de aceite ACEITOS pelo dono em 2026-11-29**; **a implementação começou** pela F1/F2 (`mir_engine::aderencia`, publicada). Responsável: dono (direção) + sessão de engenharia. Repositórios: `app-music` (`crates/mir_engine`, `apps/kentron_app`).
 
 ## Resultado e escopo
 
