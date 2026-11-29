@@ -64,6 +64,26 @@ O dono rodou o Musely no arquivo real *Oficina G3 — Incondicional (Clipe Ofici
 
 **O que isto muda no plano:** as alavancas que **pioraram** o repertório ao vivo (`--prompt`/instrução, que inflou palavras) **melhoram muito** este áudio de estúdio (0,280 → 0,086; ins 9 → 0) — o sinal é **dependente do áudio**, e de novo aponta para a escolha por medição (o proxy de confiança `p` e a **verbosidade** contra o esperado). E a etapa que falta para fechar a distância é **a correção por LLM** — que é o Estágio 2, em curso.
 
+## Adendo — a NOSSA entrega medida contra o Musely, com a MÉTRICA nova (2026-11-29)
+
+Mesmo arquivo (*Incondicional*), mesma verdade (`letras.mus.br`), e agora com **a métrica do motor** (`mir --aderencia`, já com **F1** = repetição como ocorrência e **F2** = fonte declarada) — quatro braços nossos no mesmo material:
+
+| braço | fonte | instrução | **cobertura da letra** | fora da letra | linhas derrubadas | repetições |
+|---|---|---|---|---|---|---|
+| nosso (A) | **MIX** | não | 77,7% | 8 (5,3%) | **8 de 36** | **2 (7 palavras)** ⚠ |
+| nosso (B) | voz | não | 78,9% | 7 | 7 de 36 | 1 |
+| **nosso (C)** | **VOZ** | **sim** | **95,4%** | **0** | **0 de 36** | **0** |
+| **Musely** | não declarada | formatação por LLM | **97,7%** | — | — | — |
+
+**Três leituras, e a terceira é a que muda o plano:**
+
+1. **Estamos a 2,3 pontos do Musely — sem nenhum LLM** (95,4% × 97,7%), com **zero sobra**, **zero derrubada** e **zero aviso**. O que falta são as **átonas omitidas**, que são também a classe que **eles** omitem (0 substituições nos dois).
+2. **A instrução é a alavanca do ASR neste áudio** (78,9% → 95,4%, **+16,5 pontos**), não a fonte — coerente com o que esta frente já tinha medido: o sinal é **dependente do áudio**.
+3. **E o que separa a leitura LIMPA da AMBÍGUA é a fonte:** na **voz**, **0** linhas derrubadas e **0** repetições; no **mix**, **8 derrubadas** e **2 repetições** — que **podem ser do contra-canto instrumental** (música, não palavra). São **7 palavras ambíguas** que, na fonte certa, **não existem**. ⇒ **É isto que declara a ATRIBUIÇÃO AUTOMÁTICA DA FONTE**: sem ela, o relatório não sabe se aquela repetição é **letra** ou **guitarra**, e a regra do F2 fica dependendo de o usuário digitar `--fonte voz`.
+
+**Critério proposto para a atribuição automática (a medir, não afirmar):** o **stem vocal não tem a banda grave da bateria e do baixo** — a energia em **40–250 Hz** (a mesma faixa que o motor já usa para o baixo) separa “mix” de “voz”. Se ela separar com folga nos arquivos reais, a atribuição deixa de ser digitada; se não separar, o motor **abstém** e pergunta — como já faz com a inversão do baixo e o compasso.
+
+
 ## POC medida no mesmo arquivo — e a resposta à pergunta "passamos os 97%?"
 
 Composto o que a rodada aprendeu (`-tp 0,4` · stem vocal · instrução com `--carry-initial-prompt` · votação entre temperaturas · fusão mix×voz por confiança · correção por LLM), no **mesmo arquivo** do Musely e na **mesma verdade**:
