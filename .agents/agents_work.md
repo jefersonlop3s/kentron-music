@@ -128,6 +128,8 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 - **E-001: critérios de aceite ACEITOS pelo dono (2026-11-29)** — inclusive os dois novos que a rodada acrescentou: *Perdão* (0 inserções) **não** recebe rótulo "fora da letra"; *Marca da Promessa* (05:30–05:53) recebe **`descarrilamento`** e `Unconditional`+letra PT recebe **`outro-idioma-legítimo`**. Estado do épico atualizado; a implementação começou pela **F1/F2** (`mir_engine::aderencia`, publicada, gates verdes).
 
+- **A MEDIÇÃO DA DECLARAÇÃO: declarar a repetição desliga o aviso — e o instrumento pega os dois erros (2026-11-29).** **56 blocos** decompostos: **23 repetição** de linha existente, **33 outra coisa** (vocalização 10× na *Maior é Jesus*, fala, inglês 12× no *Unconditional*, descarrilamento, ou letra de fato). Teste na *Desde os confins* (3 blocos, 3 repetições): **A** letra como está → cob **95,8%**, bloco **89**, aviso **SIM**; **B** verso+refrão com `{canta}` → cob 93,6%, bloco **56**, aviso SIM; **C** + `{canta fim 2x}` → cob **80,7%**, bloco **34**, **aviso NÃO dispara** (<25%). **Declarar baixa o bloco (89→56→34) e desliga o aviso**; **sobre-declarar é penalizado e visível** (C derruba a cobertura para 80,7% e derruba 6 linhas) ⇒ **o instrumento pega subdeclarar e sobredeclarar** e **guia** a declaração. Para os blocos que não são repetição (vocalização, fala, inglês, descarrilamento) **nenhuma declaração conserta** — é o **rótulo de F1** que falta. **O aviso não é falso alarme: é sinal grosso que a declaração corrige, com dois números de guia.**
+
 ## 🟡 Interrompido / órfão
 
 Nenhum.
