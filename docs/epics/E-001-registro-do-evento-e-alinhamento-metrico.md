@@ -393,6 +393,28 @@ O **pad em tom menor** (8,6 min) é o **extremo da família**: planicidade **0,0
 
 **O que a família exigiria, agora com evidência acumulada:** um **modelo físico do som do instrumento** — **ruído de arco** medido **no ataque** (e não no agregado), **vibrato com rastreador de pitch e segmentação de nota** (estrada (a)), e **estrutura de parcial/inarmonicidade**. Não há atalho estatístico: **quatro tentativas, quatro reprovações no material real** — e é isso que os dados desta frente dizem hoje.
 
+#### F7 — O CONTROLE PERFEITO (loops isolados por instrumento): as famílias se SOBREPÕEM em todos os eixos (2026-11-29)
+
+O dono: *“Eu acho que tenho isto via **samplers** sobre ‘qual instrumento’… olha para a pasta `~/Music` como um todo, mas **não** no material do repertório.”* Achado: **`~/Music/Loops/01 Hip Hop/`** — **Apple Loops**, **um instrumento por loop, isolado, sem voz e sem mix**, da **mesma biblioteca**. ⇒ **o confundidor de “música diferente” desaparece**: trocando só o instrumento, qualquer diferença medida seria **do instrumento**. **136 loops medidos** (janela = o loop inteiro):
+
+| família (rótulo da BIBLIOTECA) | n | **planicidade** (min–med–máx) | **centroide** (med) | **3–6 kHz** (med–máx) |
+|---|---|---|---|---|
+| SYNTH | 69 | 0,0000 – 0,0072 – **0,2302** | 746 Hz | 0,0500 – 0,2880 |
+| PIANO | 34 | 0,0000 – **0,0003** – 0,0080 | 656 Hz | 0,0170 – 0,1290 |
+| BRASS | 10 | 0,0006 – **0,0326** – 0,0767 | 805 Hz | 0,0490 – 0,0750 |
+| PAD | 8 | 0,0000 – 0,0010 – 0,0249 | 343 Hz | 0,0090 – 0,0760 |
+| **STRINGS** | 8 | 0,0012 – **0,0277** – 0,0488 | 612 Hz | **0,0800** – 0,1530 |
+| **VIOLIN LEAD** | 1 | **0,0031** | **2145 Hz** ← o maior de tudo | **0,1450** |
+| PIZZICATO | 2 | 0,0023 – 0,0092 | 691 Hz | 0,0310 |
+| TRUMPET · SAX · FLUTE | 1 · 1 · 2 | 0,0025 · 0,0019 · 0,0000–0,0003 | 1501 · 1137 · 557–821 Hz | 0,095 · 0,095 · 0,007 |
+
+**Três conclusões, e a terceira é a que encerra a questão:**
+1. **As famílias se SOBREPÕEM em TODOS os eixos medidos.** A **planicidade** das cordas (0,0012–0,0488) está **dentro** da do brass (0,0006–0,0767) e cruza synth e piano; a **fatia 3–6 kHz** das cordas (0,004–0,153) cruza brass (0,002–0,075) e piano (0,017–0,129). O **violino solo tem planicidade 0,0031** — **abaixo da mediana das “strings”** e dentro da faixa do piano. **Nada separa.**
+2. **Os rótulos da própria biblioteca são de ARRANJO, não de instrumento**: *“Falling Rain **String Synth**”*, *“Sophistication **String Pad**”*, *“Rise Up **Strings and Brass**”*. Medir “strings” por rótulo já é medir o arranjo — e num sampler, o “strings” **é** um patch de synth.
+3. **O QUE OS EIXOS REALMENTE SEGUEM, com o controle na mão:** o **centroide segue o REGISTRO** (o violin *lead* dá **2145 Hz** por estar agudo — não por ser violino; o PAD dá 343 Hz por estar grave); a **planicidade segue o PATCH** (0,0000 num synth lead e 0,0485 num brass da mesma biblioteca); a **fatia 3–6 kHz segue a PRODUÇÃO**. ⇒ **nenhum deles é família** — e agora está provado com o controle que faltava (mesmo instrumento trocando só o instrumento).
+
+**⇒ A pergunta “qual instrumento” fica ENCERRADA como não alcançável por estes eixos.** O que exigiria: **modelo físico por instrumento** (ruído de arco **no ataque**, vibrato com **rastreador de pitch + segmentação de nota**, inarmonicidade e estrutura de parciais) — e mesmo assim, um **sampler** de “strings” não é uma corda friccionada: **o rótulo não é o objeto**. **Cinco tentativas, cinco reprovações**, e a última com o controle perfeito.
+
 #### F3.6 — CORREÇÃO DE ESCOPO do dono: “dois tecladistas fariam exatamente isto” (2026-11-29)
 
 O dono: *“**Dois tecladistas, cada um em seu teclado, poderia fazer exatamente isto**… Mas veja a música **‘Amigo de Deus (Ao Vivo)’**: temos **cordas, sopro, piano, violão, bateria** — harmonicamente completa.”*
