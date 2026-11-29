@@ -342,6 +342,32 @@ Antes de escrever o vibrato eu conferi a peça que eu mesmo indiquei — e **a m
 
 **Limite de método que eu imponho a mim mesmo:** **não escrevo um terceiro estimador de F0 por conta própria** — **dois já caíram** (autocorrelação com **oitava errada**, 715–1002 cents; envelope com **hop grosso**, 0 ms/100% em tudo). **A escolha entre (a) e (b) é do dono/projeto**, e a recomendação técnica é começar por **(b)** — é barata, usa a STFT do motor e tem controle de resposta conhecida; se (b) falhar no controle, então (a) deixa de ser opção e passa a ser necessidade, com ADR.
 
+#### F3.8 — o NEGATIVO ROTULADO chegou: **teclado** (piano/pads/ritmo) × os candidatos a cordas (2026-11-29)
+
+O dono: *“Vou te dar um exemplo do que **não é cordas**: **Amor Fraternal** — gravado por uma pessoa motivada a expressar culturalmente o ritmo de um louvor do cantor cristão, do qual **tudo foi feito com um teclado (piano/pads/ritmo)**.”* Arquivo: `~/Music/Repertorio/381 CC/Amor fraternal [Eydu3STRwYY].m4a` (`title` **“HINO 381 (CC) - AMOR FRATERNAL”**, uploader “Gospel Som TV”, 149,1 s; motor: 10 seções, **`introducao` 0–17,2 s com energia 0,78**, tonalidade **Bb maior** corr 0,936).
+
+**A tabela que interessa — medido com as MESMAS sondas:**
+
+| caso (rótulo do dono) | energ. do intro | onsets/s | **coincidência** | decai dB/s | centroide | **planicidade** | HNR |
+|---|---|---|---|---|---|---|---|
+| **TECLADO — Amor Fraternal, INTRO 0–17,2 s** | **0,78** | **1,9** | **0,69** | 6,72 | **342** | **0,0601** | 0,785 |
+| **TECLADO — a música toda** (5 janelas) | 1,0–1,1 | 1,9–3,7 | **0,66–0,74** | 5,7–15,0 | 373–389 | 0,070–0,076 | 0,769–0,791 |
+| **CORDAS? — Alto Preço, INTRO 0–16,3 s** | 0,37 | **0,0** | **0,39** | — | 632 | **0,0211** | **0,876** |
+| **CORDAS? — Amigo de Deus, INTRO 0–36,2 s** | 0,33 | **0,0** (1 evento) | **0,15** | 6,05 | 534 | **0,0076** | **0,882** |
+
+**⇒ separação sem sobreposição em CINCO eixos, neste par:**
+1. **coincidência de onsets (independência)** — teclado **0,66–0,74** × cordas **0,15–0,39** (**vão de 0,27**);
+2. **planicidade espectral** — teclado **0,060–0,076** × cordas **0,0076–0,0211** (**≈3–8×**, sem sobreposição);
+3. **onsets/s** — teclado **1,9–3,7** (piano + ritmo) × cordas **0,0** (sem ataque);
+4. **centroide** — teclado **342–389 Hz** (escuro) × cordas **534–632 Hz**;
+5. **energia do intro** — teclado **0,78** (entra já no nível do refrão) × cordas **0,33–0,37** (intro **exposto e quieto**).
+
+E o teclado é **homogêneo na música toda** (distâncias internas **0,025–0,060** — o mesmo palette do começo ao fim), enquanto a música com cordas tem **contraste interno de 0,545** entre intro e refrão.
+
+**Limites declarados (o que estes números NÃO são):** (a) é **uma** gravação rotulada do lado teclado (n = 1) e **uma** família de descritores ⇒ **separação forte NESTE par, não um limiar universal**; (b) o lado “cordas” **segue sendo depoimento do dono** — o próprio dono vai trazer a música **oposta com cordas reais**, que é o que fecha o par com positivo rotulado; (c) o eixo **onsets** está **confundido com o ritmo** de máquina do teclado — um **pad puro sem ritmo** também seria sem ataques ⇒ **os eixos que sustentam a separação são coincidência + planicidade + centroide**, que **não** dependem do ritmo; (d) a coincidência continua sendo medida **de arranjo** (F3.6) — e aqui o teclado toca **blocos** (0,66–0,74), como previsto.
+
+**Aceite:** com **um negativo rotulado**, os descritores **separam** (5 eixos, sem sobreposição) — e o critério “dois tecladistas fariam o mesmo” **segue valendo como limite de escopo**: o que separa aqui é **bloco × naipe polifônico + aspereza espectral**, não “arco” em si. **Pendente:** o **positivo rotulado** (a música com cordas reais que o dono vai indicar) e o **vibrato** (F3.7).
+
 ## Encerramento
 
 *(a preencher com evidência por fase; referência ao `CONCLUSION` no fecho.)* **Limitação declarada hoje:** o classificador de naturezas e o alinhamento métrico **não foram medidos** — o que está medido é a **existência e o tamanho** do conteúdo fora da letra, o **detector** de trecho derrubado, a **métrica dupla** e as **peças** de melodia/compasso que as fases consomem. **Reabertura é novo registro vinculado ao histórico.**
