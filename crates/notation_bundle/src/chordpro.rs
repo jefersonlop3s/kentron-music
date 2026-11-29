@@ -5,6 +5,65 @@
 
 use std::collections::HashMap;
 
+/// Valida o compasso que o músico digita: `N/D`, com **D ∈ {2, 4, 8, 16, 32}**.
+///
+/// O número de baixo **é a figura de nota** que vale um tempo — 2 = semibreve,
+/// 4 = semínima, 8 = colcheia, 16 = semicolcheia —, e `5` **não é figura de
+/// nota**: por isso **`7/5` não existe**. Quem quer sete tempos escreve `7/8`
+/// (ou a forma aditiva, `4/8+3/8`). `7/5` é erro de digitação, não um compasso
+/// raro.
+///
+/// Denominadores fora da potência de dois existem, mas **só na notação
+/// contemporânea de metro "irracional"** (onde o número de baixo vira fração de
+/// tuplet) — que não é a notação que a cifra usa nem a que o músico digita.
+///
+/// O motor **não inventa** o nome do compasso: ele sugere em comentário, porque
+/// acerta 1 de 8 no gabarito independente. Quem grava `{time: …}` é o músico —
+/// e validar aqui é o que impede o app de gravar um compasso que ele não pode
+/// tocar.
+///
+/// # Errors
+///
+/// Devolve a **razão** — e, quando é o caso, a saída (`7/8`) — para o músico
+/// saber o que digitar.
+pub fn metro_valido(valor: &str) -> Result<(u8, u8), String> {
+    const FIGURAS: [u8; 5] = [2, 4, 8, 16, 32];
+    let texto = valor.trim();
+    let (cima, baixo) = texto.split_once('/').ok_or_else(|| {
+        format!(
+            "compasso {texto:?}: use `N/D`, com o número de baixo sendo a figura de nota \
+             (2, 4, 8, 16 ou 32)"
+        )
+    })?;
+    let n: u8 = cima.trim().parse().map_err(|_| {
+        format!("compasso {texto:?}: o número de cima tem de ser um inteiro, veio {cima:?}")
+    })?;
+    let d: u8 = baixo.trim().parse().map_err(|_| {
+        format!(
+            "compasso {texto:?}: o número de baixo tem de ser a figura de nota \
+             (2, 4, 8, 16 ou 32), veio {baixo:?}"
+        )
+    })?;
+    if !FIGURAS.contains(&d) {
+        return Err(format!(
+            "compasso {texto:?}: {d} não é figura de nota — o número de baixo diz qual figura \
+             vale um tempo (2 = semibreve, 4 = semínima, 8 = colcheia, 16 = semicolcheia). \
+             Se você quer sete tempos, escreva `7/8`"
+        ));
+    }
+    if n == 0 {
+        return Err(format!(
+            "compasso {texto:?}: o número de cima tem de ser de 1 a 32"
+        ));
+    }
+    if n > 32 {
+        return Err(format!(
+            "compasso {texto:?}: {n} tempos por compasso não é leitura — confira o número de cima"
+        ));
+    }
+    Ok((n, d))
+}
+
 /// A representation of a song in ChordPro format.
 ///
 /// The model carries no serialization attributes on purpose: the persisted
@@ -57,7 +116,17 @@ impl ChordProParser {
             if trimmed.starts_with("{") && trimmed.ends_with("}") {
                 let content = &trimmed[1..trimmed.len() - 1];
                 if let Some((key, value)) = content.split_once(":") {
-                    metadata.insert(key.trim().to_string(), value.trim().to_string());
+                    let chave = key.trim();
+                    let valor = value.trim();
+                    // O compasso é a única diretiva com **regra**: quem digita
+                    // `{time: 7/5}` digitou um compasso que não existe (o número
+                    // de baixo é a figura de nota). Recusar **aqui**, com a
+                    // razão e com a saída, é mais honesto que gravar e o músico
+                    // descobrir na hora de tocar.
+                    if chave.eq_ignore_ascii_case("time") {
+                        metro_valido(valor)?;
+                    }
+                    metadata.insert(chave.to_string(), valor.to_string());
                 }
             } else if trimmed.starts_with('#') || trimmed.starts_with("[comment:") {
                 continue;
@@ -275,6 +344,74 @@ mod tests {
             Some("6/8"),
             "a escolha do compasso se perdeu: {escrito:?}"
         );
+    }
+
+    #[test]
+    fn metro_valido_aceita_as_figuras_de_nota() {
+        // O denominador é a figura: semibreve (2), semínima (4), colcheia (8),
+        // semicolcheia (16) e fusa (32). Os compostos (6/8, 9/8, 12/8) e o 7/8
+        // do rock progressivo entram todos aqui.
+        for (texto, esperado) in [
+            ("4/4", (4, 4)),
+            ("6/8", (6, 8)),
+            ("3/4", (3, 4)),
+            ("2/2", (2, 2)),
+            ("7/8", (7, 8)),
+            ("9/8", (9, 8)),
+            ("12/8", (12, 8)),
+            ("5/4", (5, 4)),
+            ("16/16", (16, 16)),
+            (" 6/8 ", (6, 8)),
+        ] {
+            assert_eq!(
+                metro_valido(texto),
+                Ok(esperado),
+                "faltou aceitar {texto:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn metro_invalido_e_recusado_com_a_razao() {
+        // `7/5` não existe: 5 não é figura de nota. O erro tem de **dizer** isso
+        // e **apontar a saída** (7/8), senão o músico fica sem saber o que
+        // digitar.
+        for texto in ["7/5", "4/3", "4/0"] {
+            assert!(
+                metro_valido(texto).is_err(),
+                "{texto:?} não é compasso e passou"
+            );
+        }
+        let erro = metro_valido("7/5").expect_err("7/5 não é compasso");
+        assert!(
+            erro.contains("não é figura de nota"),
+            "o erro tem de explicar a regra, veio {erro:?}"
+        );
+        assert!(
+            erro.contains("7/8"),
+            "o erro tem de dar a saída, veio {erro:?}"
+        );
+        for texto in ["4", "", "x/4", "0/4", "40/4"] {
+            assert!(metro_valido(texto).is_err(), "{texto:?} passou");
+        }
+    }
+
+    #[test]
+    fn a_cifra_recusa_um_compasso_que_nao_existe() {
+        // O músico digita; o app não pode gravar o que ele não pode tocar. A
+        // recusa é **na leitura**, com a razão — não silenciosa, e não depois.
+        let erro = ChordProParser::parse("{title: T}\n{time: 7/5}\n\n[C]x\n")
+            .expect_err("7/5 não é compasso");
+        assert!(erro.contains("figura de nota"), "veio {erro:?}");
+
+        // E o que existe continua passando — inclusive com espaço sobrando.
+        for texto in ["4/4", "6/8", "7/8", "12/8", " 6/8 "] {
+            assert!(
+                ChordProParser::parse(&format!("{{title: T}}\n{{time: {texto}}}\n\n[C]x\n"))
+                    .is_ok(),
+                "a cifra recusou {texto:?}, que é compasso"
+            );
+        }
     }
 
     #[test]

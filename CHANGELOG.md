@@ -1,4 +1,20 @@
 # Changelog
+## [fix] O metro do músico é VALIDADO — e o tempo e a grade param de se contradizer em silêncio (2026-11-29)
+
+O dono: *“`7/5` não existe.. real”*. Confirmado com a fonte, e virou código.
+
+**A regra, e por que ela existe:** o número de baixo de um compasso **é a figura de nota** que vale um tempo — 2 = semibreve, 4 = semínima, 8 = colcheia, 16 = semicolcheia, 32 = fusa. **`5` não é figura de nota, e por isso `7/5` não existe**; quem quer sete tempos escreve `7/8`. Denominadores fora da potência de dois **existem** — mas só na notação contemporânea de metro **irracional** (onde o número de baixo vira fração de tuplet), que não é a notação que a cifra usa nem a que o músico digita.
+
+**`notation_bundle::chordpro::metro_valido` (novo, público, puro):** valida `N/D` com **D ∈ {2, 4, 8, 16, 32}** e **N de 1 a 32**, e devolve o par. O **parser recusa** um `{time: …}` inválido **com a razão e com a saída**: *“compasso "7/5": 5 não é figura de nota — o número de baixo diz qual figura vale um tempo (…) Se você quer sete tempos, escreva `7/8`”*. O motor **não inventa** o nome do compasso (acerta 1 de 8 no gabarito); quem grava `{time: …}` é o músico — e é isso que impede o app de gravar um compasso que ele não pode tocar. **3 testes** (as figuras aceitas, os inválidos com a razão, e a cifra recusando).
+
+**`compasso::aviso_de_consistencia` (novo, público, puro):** compara o `tempo.bpm` com o `60/período` da grade — **duas medidas do mesmo pulso**. Quando discordam, a `regra` do compasso passa a dizer **qual nível** explica a diferença (a oitava, o ternário, o composto 3/2…) ou que a razão **não é nível conhecido** e deve ser lida com desconfiança. **4 testes**.
+
+**O que motivou (medido em 27 relatórios):** **21 (78%)** tinham o `tempo.bpm` e a grade em **níveis diferentes**, e as razões eram exatamente **1,50 (3/2, o composto) em 7** · **2,00 (a oitava) em 10** · **0,67 em 3** · **0,50 em 1** · coerentes em **6**. O motor publicava dois tempos para a mesma música e **ninguém avisava**.
+
+**E o gate pegou o defeito na primeira execução — no sintético limpo:** num 4/4 de 120 BPM sem nenhuma complexidade, a grade que o motor escolhe é a de **60,0** — **razão 2,00, a oitava**. Os testes anteriores checavam a **contagem** de batidas (4, certa) e **nunca o nível**, por isso o caso conviveu com a suíte. E o nível **segue o campo**: com a **mesma lista de batidas** e o `bpm` pela metade, a grade dobra (120,0). ⇒ **o tempo e a grade não são medidas independentes** — o nível precisa de **arbitragem** (o `percussao` já tem a evidência: `escore_68` 1,12 contra `escore_34` 0,85 no `Better`, enquanto a grade dizia 4/4), não de inferência de si mesmo.
+
+**Limite declarado:** o aviso **não conserta** o nível — ele **torna visível**. A arbitragem entre `percussao` e `compasso` fica como o próximo passo medido (`docs/PENDING.md`).
+
 ## [feat] F2c: a fonte da transcrição passa a ser ATRIBUÍDA pelo par de arquivos (2026-11-29)
 
 O dono: *“esta surpresa declara a atribuição automática da fonte.”* Ela estava **medida** — a energia da banda **40–250 Hz** (a mesma faixa do baixo) separa o mix do stem vocal **no par**: nos 17 pares do repertório a razão deu **min 2,1× · mediana 6,7× · máx 24,6×**, **17 de 17 acima de 2×**; e **não** separa no arquivo isolado (as faixas se sobrepõem) — agora virou produto.

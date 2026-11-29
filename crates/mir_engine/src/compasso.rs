@@ -869,6 +869,59 @@ fn avaliar(periodo: f32, novidade: &[f32], novidade_croma: &[f32], fps: f32) -> 
     })
 }
 
+/// Aviso de **auto-consistência**: o `bpm` do tempo contra o `60/período` da grade.
+///
+/// São duas medidas do mesmo pulso, e elas **podem discordar** — medido em 27
+/// faixas (2026-11-29): **21 (78%) discordam**, e as razões são exatamente
+/// **1,5 (3/2, o composto)** e **2 (a oitava)**. Não é erro de nenhum dos dois:
+/// é o **nível** — o rastreador de batida escolheu um, a grade escolheu outro.
+///
+/// O motor **não arbitra o nível aqui**: a evidência para isso é o bumbo e a
+/// caixa (`crate::percussao`, `escore_68` contra `escore_34` — que em `Better`
+/// diz 6/8 enquanto a grade diz 4/4). Enquanto a arbitragem não existir, a
+/// discordância **vai escrita na `regra`**, em vez de dois tempos publicados
+/// como se concordassem.
+///
+/// `None` quando os dois concordam (razão 1) — o caso de 6 das 27.
+#[must_use]
+pub fn aviso_de_consistencia(bpm: f32, periodo_s: f32) -> Option<String> {
+    if bpm <= 0.0 || periodo_s <= 0.0 {
+        return None;
+    }
+    let grade = 60.0 / periodo_s;
+    let razao = bpm / grade;
+    if (razao - 1.0).abs() < 0.03 {
+        return None;
+    }
+    // Níveis que explicam a diferença: o mesmo pulso em outra subdivisão. `1,5`
+    // e `2/3` são a leitura composta (três no tempo de dois); `4/3` é o três
+    // contra quatro.
+    const NIVEIS: [(&str, f32); 8] = [
+        ("a oitava", 2.0),
+        ("a oitava", 0.5),
+        ("o ternário", 3.0),
+        ("o ternário", 1.0 / 3.0),
+        ("quatro subdivisões", 4.0),
+        ("o composto (3/2)", 1.5),
+        ("o composto (2/3)", 2.0 / 3.0),
+        ("três contra quatro (4/3)", 4.0 / 3.0),
+    ];
+    let nivel = NIVEIS
+        .iter()
+        .find(|(_, v)| (razao - v).abs() / v < 0.06)
+        .map(|(nome, _)| *nome);
+    Some(match nivel {
+        Some(nome) => format!(
+            " · AVISO: `tempo.bpm` {bpm:.1} e a grade {grade:.1} dão razão {razao:.2} — \
+             o mesmo pulso em {nome}; a grade é que manda na barra"
+        ),
+        None => format!(
+            " · AVISO: `tempo.bpm` {bpm:.1} e a grade {grade:.1} dão razão {razao:.2} — \
+             não é nível conhecido: leia os dois com desconfiança"
+        ),
+    })
+}
+
 /// Mede o compasso e o tempo 1.
 ///
 /// Devolve indeterminado (sem inventar) quando não há batida, quando a margem é
@@ -1119,6 +1172,7 @@ pub fn analisar(spectro: &Spectrogram, taxa: u32, tempo: &Tempo) -> Compasso {
             .find(|&b| b >= primeiro_ataque)
             .unwrap_or(fase)
     };
+    let aviso = aviso_de_consistencia(tempo.bpm, periodo).unwrap_or_default();
     Compasso {
         batidas_por_compasso: melhor_m,
         inicio_s: inicio,
@@ -1194,7 +1248,7 @@ pub fn analisar(spectro: &Spectrogram, taxa: u32, tempo: &Tempo) -> Compasso {
         regra: format!(
             "{melhor_m} batidas por compasso: acento do tempo 1 {acento_rel:+.3} acima da média, \
              mudança de harmonia concentrada no tempo 1, margem {margem:.3} contra {rival_m} \
-             batidas{}{}; a música entra no tempo {entrada}{}",
+             batidas{}{}; a música entra no tempo {entrada}{}{aviso}",
             if fragil { " — leitura frágil" } else { "" },
             if fragil {
                 format!("; alternativas: {}", alternativas.join(", "))
@@ -1377,6 +1431,88 @@ mod tests {
         };
         let spectro = Spectrogram::new(&audio, 4096, 1024);
         analisar(&spectro, TAXA, tempo)
+    }
+
+    #[test]
+    fn o_aviso_pega_a_mesma_musica_em_dois_niveis() {
+        // O caso medido no `Better`: `tempo.bpm` 101,1 e grade 67,4 — razão 1,50.
+        // Não é erro de nenhum dos dois: é o mesmo pulso em composto, e o aviso
+        // tem de **nomear** isso (senão é ruído).
+        let aviso = aviso_de_consistencia(101.11, 0.890).expect("razão 1,5 não é conivente");
+        assert!(aviso.contains("1.50"), "veio {aviso:?}");
+        assert!(
+            aviso.contains("composto"),
+            "tem de nomear o nível, veio {aviso:?}"
+        );
+
+        // A oitava: o rastreador escolheu o dobro da grade (10 das 27 medidas).
+        let oitava = aviso_de_consistencia(268.0, 0.448).expect("razão 2,0 não é conivente");
+        assert!(oitava.contains("oitava"), "veio {oitava:?}");
+    }
+
+    #[test]
+    fn quando_o_tempo_e_a_grade_concordam_nao_ha_aviso() {
+        // Razão 1 é o caso certo — e é o de 6 das 27 medidas. Sem aviso, senão a
+        // `regra` vira ruído e ninguém lê a parte que importa.
+        assert_eq!(aviso_de_consistencia(120.0, 0.5), None);
+        assert_eq!(
+            aviso_de_consistencia(0.0, 0.5),
+            None,
+            "sem tempo não há o que comparar"
+        );
+        assert_eq!(
+            aviso_de_consistencia(120.0, 0.0),
+            None,
+            "sem grade não há o que comparar"
+        );
+    }
+
+    #[test]
+    fn uma_razao_que_nao_e_nivel_e_marcada_como_suspeita() {
+        // 1,13 não é oitava, ternário nem composto: ninguém sabe o que é, e o
+        // motor **diz isso** em vez de escolher um nome para ela.
+        let aviso = aviso_de_consistencia(135.6, 0.5).expect("razão estranha não pode passar");
+        assert!(aviso.contains("não é nível conhecido"), "veio {aviso:?}");
+        assert!(aviso.contains("desconfiança"), "veio {aviso:?}");
+    }
+
+    #[test]
+    fn o_aviso_vai_escrito_na_regra_do_compasso() {
+        // A ponta a ponta do gate, e o **primeiro achado dele**: num 4/4
+        // sintético limpo (120 BPM na entrada), a grade que o motor escolhe é a
+        // de 60,0 — razão 2,00, **a oitava**. Os testes anteriores checavam a
+        // CONTAGEM de batidas (4, certo), nunca o NÍVEL — por isso o caso
+        // conviveu com a suíte.
+        let acordes = [
+            [130.81f32, 164.81, 196.00],
+            [110.00, 130.81, 164.81],
+            [87.31, 130.81, 174.61],
+            [98.00, 123.47, 196.00],
+        ];
+        let compasso = medir(progressao(120.0, 4, 24.0, &acordes), &grade_de(120.0, 24.0));
+        assert!(
+            compasso.regra.contains("AVISO") && compasso.regra.contains("oitava"),
+            "o aviso tem de ir na regra: {}",
+            compasso.regra
+        );
+        assert_eq!(
+            compasso.batidas_por_compasso, 4,
+            "a contagem continua certa — é o nível que está fora"
+        );
+
+        // E o nível **segue o campo**: com a MESMA lista de batidas (0,5 s) e o
+        // `bpm` declarado pela metade, a grade dobra — 120,0 contra os 60,0 do
+        // primeiro caso. As duas medidas **não são independentes**, e é isso que
+        // o gate revela: o nível precisa de arbitragem (ver `crate::percussao`,
+        // `escore_68` contra `escore_34`), não de inferência de si mesmo.
+        let mut meiado = grade_de(120.0, 24.0);
+        meiado.bpm = 60.0;
+        let inverso = medir(progressao(120.0, 4, 24.0, &acordes), &meiado);
+        assert!(
+            inverso.regra.contains("razão 0.50"),
+            "o nível segue o campo e o gate tem de dizer: {}",
+            inverso.regra
+        );
     }
 
     #[test]
