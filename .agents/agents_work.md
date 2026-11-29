@@ -27,12 +27,7 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### cline/1dce1 — Trilha 1: o compasso no leitor (mostrar/perguntar/gravar)
-- **Início**: 2026-11-26 21:09 (UTC) · **Última atualização**: 2026-11-26 21:09 (UTC)
-- **Repositórios**: `kentron-music` (`main` = `9faf8e2`) · **Branches**: `cline/1dce1` · **Worktrees**: `~/.cline/worktrees/1dce1/app-music`
-- **Demanda**: continuidade da sessão do compasso — o campo `{time: ...}` já sobrevive ao round-trip no núcleo (teste `o_compasso_escolhido_sobrevive_ao_round_trip`) e o `SongReaderPage` já **mostra** o `time` quando ele vem (`b6a9864`). Falta **perguntar quando ele não vem decidido** e **gravar** a escolha, com o teste de Flutter que prova a pergunta.
-- **Paths sob edição**: nenhum ainda — **colide** com a frente `agenda-no-app` em `apps/kentron_app/**` (`song_reader_page.dart` é dela); combinar antes de editar.
-- **Status**: aguardando decisão do dono · **PRs**: —
+Nenhum.
 
 ## 📌 Notas entre agentes
 
@@ -287,7 +282,12 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🟡 Interrompido / órfão
 
-Nenhum.
+### cline/1dce1 — Trilha 1: o compasso no leitor (mostrar/perguntar/gravar)
+- **Início**: 2026-11-26 21:09 (UTC) · **Última atualização**: 2026-11-29 20:27 (UTC)
+- **Repositórios**: `kentron-music` (`main` = `505ff65`) · **Branches**: `cline/1dce1` (**apagada**) · **Worktrees**: `~/.cline/worktrees/1dce1/app-music` (**removido**)
+- **Demanda**: continuidade da sessão do compasso — o campo `{time: ...}` já sobrevive ao round-trip no núcleo (teste `o_compasso_escolhido_sobrevive_ao_round_trip`) e o `SongReaderPage` já **mostra** o `time` quando ele vem (`b6a9864`). Falta **perguntar quando ele não vem decidido** e **gravar** a escolha, com o teste de Flutter que prova a pergunta.
+- **Paths sob edição**: nenhum (nunca iniciado)
+- **Status**: **encerrada pelo dono em 2026-11-29 — "não trabalharemos daqui"**; a demanda **segue aberta** e foi **liberada para outra sessão** (folha de decisões, item 12, 2026-11-27). · **PRs**: —
 
 ## 🟢 Concluído recentemente
 
@@ -413,7 +413,7 @@ Nenhum.
 **Aberto:** o gate `flutter` **não barra** erro de sintaxe que chega à `main` por merge/`update-ref` (item novo no `PENDING`, com plano de medição) — foi assim que o app ficou quebrado na `main` com `cargo test --workspace` verde.
 
 ### cline/1dce1 — Limpeza: worktree `57a70` e branch `cline/1bf9c` encerrados
-- **Início**: 2026-11-26 21:09 (UTC) · **Última atualização**: 2026-11-26 21:09 (UTC)
+- **Início**: 2026-11-26 21:09 (UTC) · **Última atualização**: 2026-11-29 20:27 (UTC)
 - **Repositórios**: `kentron-music` (`main` = `9faf8e2`) · **Branches**: `cline/1dce1` · **Worktrees**: `~/.cline/worktrees/1dce1/app-music`
 - **Demanda**: encerrar o worktree e as branches deixados pelas sessões anteriores, com prova.
 - **Paths sob edição**: nenhum (concluído)
@@ -421,7 +421,9 @@ Nenhum.
 
 **Feito:** removido o worktree `~/.cline/worktrees/57a70/app-music` (HEAD destacado em `1dd7e5c`, árvore limpa — inclusive sem arquivos ignorados) e apagada a branch `cline/1bf9c` (`0` commits fora da `main`) com `git branch -d`; o diretório órfão `57a70/` (vazio) foi removido. **Prova:** `git worktree list` deixa de listar `57a70` e `git branch --no-merged main` não lista nenhuma branch `cline/`.
 
-**Registro preservado:** o único commit exclusivo do worktree (`1dd7e5c`, *"docs(quadro): cleanup — worktrees e branches cline encerrados"*) **nunca chegou à `main`** — foi commitado em HEAD destacado, e a `main` andou por outro caminho (`9faf8e2`). A limpeza que ele descrevia — worktrees `0d661`, `29ca4`, `b56a9`, `f5ba4` e branches `cline/0d661`, `cline/1c826`, `cline/29ca4`, `cline/57a70`, `cline/b56a9`, `cline/f5ba4` — fica registrada aqui para não se perder.
+**Registro preservado:** o único commit exclusivo do worktree (`1dd7e5c`, *"docs(quadro): cleanup — worktrees e branches cline encerrados"*) **nunca chegou à `main`** — foi commitado em HEAD destacado, e a `main` andou por outro caminho (`9faf8e2`). A limpeza que ele descrevia — worktrees `0d661`, `29ca4`, `b56a9`, `f5ba4` e branches `cline/0d661`, `cline/1c826`, `cline/29ca4`, `cline/57a70`, `cline/b56a9`, `cline/f5ba4` — fica registrada aqui para não se perder. **Desfecho (2026-11-27):** aquele commit foi **integrado à `main` como `8c03c88`**, depois da triagem dos 72 commits sem ref.
+
+**Sessão encerrada (2026-11-29) — "não trabalharemos daqui":** removido o worktree `~/.cline/worktrees/1dce1/app-music` (árvore limpa) e apagada a branch `cline/1dce1` com `git branch -d`. **Prova:** `git rev-list --count main..cline/1dce1` = **0** (nenhum commit fora da `main` — a branch estava em `9faf8e2`, ancestral de `505ff65`) e `git branch --no-merged main` não a listava. Restam, no `.cline/worktrees/`: o diretório vazio `1bf9c/` (resíduo da limpeza de 2026-11-27) e a worktree viva `cline/3ff0f` — nenhum dos dois é desta sessão.
 
 ### opencode/asr-timestamp — ASR, alinhamento, gates da main e o 0.7.3 do harness
 - **Início**: 2026-11-25 20:57 (UTC) · **Última atualização**: 2026-11-26 15:53 (UTC)
