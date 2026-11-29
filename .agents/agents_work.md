@@ -250,6 +250,8 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 - **REINA O SENHOR: a cifra do portal revela DOIS CENTROS TONAIS -- e o motor sabe medir (2026-11-30).** A cifra (Tom: G): o **verso em E** (`C#m A E B9` = vi-IV-I-V de E) e o **refrao em G** (`Em C Am D` = vi-IV-ii-V de G) => **a cancao modula entre verso e refrao**, e o portal rotula pelo tom do refrao. E o dono: *"e um padrao melodico marcar o oh oh oh quando existe"* => nem a letra do portal nem a cifra trazem o "oh oh oh" => **confirma a referencia reduzida** (nenhuma das duas fontes editoriais serve para o WER). **Medicao que isso destrava sem depender do demucs:** o motor roda no mp3 e o `tonalidade.segunda_nome` deve mostrar **E e G**.
 
+- **CORRECAO: a referencia do portal NAO e sempre reduzida -- e caso a caso (2026-11-30).** Dono conferiu: *"a letra do letras.mus.br para Incondicional esta 100% aderente com a musica cantada"* => **a minha generalizacao de duas rodadas atras esta ERRADA** (li "comunidade normalmente nao adiciona improviso" como regra). **Consequencias:** (1) **os numeros da Incondicional sao justos** -- 0,023 do Musely x 0,069 nosso, **sem artefato de referencia**: a vantagem do Musely e real; (2) **a completude da referencia se VERIFICA, caso a caso**, nunca se supoe (supor completa esconde omissao; supor reduzida desqualifica comparacao justa); (3) **ALERTA: a verdade da Reina pode ser a saida do proprio Musely** (o dono apresentou a versao completa como "o que o Musely mostra") => medir contra ela seria **CIRCULAR**; a verdade da Reina precisa de **fonte independente** (a orelha do dono ou transcricao humana). Sem ela, a medicao da Reina **nao se faz**.
+
 ## 🟡 Interrompido / órfão
 
 Nenhum.
