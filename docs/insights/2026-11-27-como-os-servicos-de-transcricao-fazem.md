@@ -64,3 +64,28 @@ O dono rodou o Musely no arquivo real *Oficina G3 — Incondicional (Clipe Ofici
 
 **O que isto muda no plano:** as alavancas que **pioraram** o repertório ao vivo (`--prompt`/instrução, que inflou palavras) **melhoram muito** este áudio de estúdio (0,280 → 0,086; ins 9 → 0) — o sinal é **dependente do áudio**, e de novo aponta para a escolha por medição (o proxy de confiança `p` e a **verbosidade** contra o esperado). E a etapa que falta para fechar a distância é **a correção por LLM** — que é o Estágio 2, em curso.
 
+## POC medida no mesmo arquivo — e a resposta à pergunta "passamos os 97%?"
+
+Composto o que a rodada aprendeu (`-tp 0,4` · stem vocal · instrução com `--carry-initial-prompt` · votação entre temperaturas · fusão mix×voz por confiança · correção por LLM), no **mesmo arquivo** do Musely e na **mesma verdade**:
+
+| braço (4:17, mesma verdade) | WER | sub | ins | del | acerto |
+|---|---|---|---|---|---|
+| **voz + instrução + `-tp 0,4`** | **0,051** | 2 | 0 | **7** | **94,9%** |
+| voz + `-tp 0,4` (sem instrução) | 0,200 | 12 | 0 | 23 | 80,0% |
+| mix + `-tp 0,4` | 0,240 | 23 | 0 | 19 | 76,0% |
+| fusão (mix, voz) por confiança | 0,240 | 23 | 0 | 19 | 76,0% |
+| votação das 4 temperaturas | 0,074 | 2 | 0 | 11 | 92,6% |
+| melhor candidato + correção por LLM | 0,074 | 2 | 0 | 11 | 92,6% |
+| **voz + A LETRA DO USUÁRIO como prompt** | **0,909** | 32 | 37 | 90 | **9,1%** ⚠️ |
+| **Musely** | **0,023** | **0** | **0** | 4 | **97,7%** |
+
+**Três respostas, e a terceira é a mais importante:**
+
+1. **Não passamos: 94,9% × 97,7%** — mas **a distância caiu pela metade** (era 92,6% com a mesma pilha antes da POC) **e o erro que sobra é OMISSÃO**: 7 palavras faltando e 2 trocadas, **zero invenção**. A pergunta agora é *"por que faltam 7 palavras?"*, não *"por que ele inventa?"*.
+2. **A instrução vale muito neste áudio** (0,200 → **0,051** na voz) — o oposto do que ela fez no repertório ao vivo (onde inflou palavras). **Depende do áudio**, de novo.
+3. ⚠️ **Dar a letra inteira como `--prompt` é CATASTRÓFICO: 9,1% de acerto** (32 trocas, 37 invenções, 90 omissões). O modelo **continua o prompt** em vez de transcrever. **Isto confirma o desenho do ADR-0012 com uma catástrofe medida: a letra serve para ALINHAR, nunca para PROMPT.** O "teto" que eu imaginava como vantagem do produto não existe por essa via — e era bom ter testado antes de construir.
+
+**O que a POC não fechou, e por quê:** a votação e a correção por LLM deram 0,074 (pior que o braço isolado 0,051) — a votação **ancorou na temperatura errada** porque escolhi a âncora por `p`, e **`p` não é comparável entre configurações** (já medido). Coerente com o que sabíamos; o caminho para as 7 omissões segue aberto.
+
+**E a resposta depende do material:** no *deles* (estúdio, canção famosa) estamos a **2,8 pontos**; no *nosso* (ao vivo, 17 músicas, métrica honesta) o acerto sobre a letra é **44,5% de média e 51,5% de mediana** — **97% não está à vista ali**, e o que explica a diferença é **o material**, não só o motor. A favor deles: canção famosa + LLM de formatação (pode alinhar à letra canônica); **nós chegamos a 94,9% sem conhecer a música**.
+
