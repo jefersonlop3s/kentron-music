@@ -242,6 +242,8 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 - **A VARREDURA DO -mc: 16 E O MELHOR, 256 DEVOLVE O LACO, 64 E ANOMALIA (2026-11-30).** Seis valores, audio intocado: -1=**222**; 0=161; **16=159** (o melhor: o que aparece e palavra da letra -- *"quero fazer"* -- e o que some sao as repeticoes); 64=**243** (stutter); 128=163 (diff mais limpo: aparece nada); 256=**222** (indistinguivel do ilimitado). **Ressalva:** NAO e um dial -- o 64 e pior que os vizinhos => a resposta nao e monotonica => **quem usar deve TESTAR, nao interpolar**. **Recomendacao provisoria:** `-mc 16`. **Proximo (a saga da letra):** combinar com a instrucao literal (+16,5 pts) e o voto entre modos.
 
+- **NOSSA ENTREGA x MUSELY, DE NOVO: a alavanca nova fecha METADE da distancia (2026-11-30).** Dono: *"vamos realizar a medicao novamente comparando contra o Musely"*. **No regime da sessao** (`-np -nt -sns`), metrica S/D/I: **MUSELY 0,023** (del 4) · **nosso baseline 0,189** (sub 16, del 17) · **+ `-mc 16` = 0,074** (del 4 = o numero do Musely) · + `-mc 0` = 0,091 · **+ instrucao = 0,069** (sub 2, del 10). **Uma flag derruba 61% e a distancia cai de 8x para 3x.** **RISCO:** a verdade (a letra de referencia) viveu em `/tmp` e **sobreviveu por sorte** (o `mv /tmp/*.txt` a pegou) -- a prova viva da regra do dono sobre o scratch. **Proximo:** a instrucao SEM o `--carry-initial-prompt` e a combinacao com o `-mc 16`.
+
 ## 🟡 Interrompido / órfão
 
 Nenhum.
