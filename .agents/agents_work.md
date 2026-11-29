@@ -178,6 +178,8 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 - **F2b ENTREGUE — no instrumental a melodia que volta vira NOTA (2026-11-29).** Modulo novo **`motivo`** + campo `motivos` no `Report` + resumo (`em X s (ja em Y s - contorno N%)`). **Metodo medido nesta frente:** direcao do contorno (0,669 x 0,485), **invariante a transposicao** (o caso do dono); passo pela **tabela do proprio motor**. **Validado no instrumental real:** `em 71,6 s (ja em 27,9 s)` = **os 72 s** da sessao. **3 testes** (repetido, transposto, controle que nao inventa). **A medicao corrigiu o meu diagnostico:** 35 voltas nao era "curta distancia" (eram 78 s!) e sim **granularidade** de janelas -> **fusao** de deteccoes contiguas levou a **16**. Suite verde.
 
+- **NOSSA ENTREGA x MUSELY com a metrica nova -- a SURPRESA DECLARA a atribuicao automatica da fonte (2026-11-29).** *Incondicional*, mesma verdade: **MIX 77,7% . 8 derrubadas . 2 repeticoes (7 palavras) com AVISO** x **voz sem instrucao 78,9% . 7 derrubadas . 1 repeticao** x **VOZ com instrucao 95,4% . ZERO fora da letra . ZERO derrubadas . ZERO repeticoes** x **Musely 97,7%**. => **(1) 2,3 pontos do Musely SEM LLM**, com zero sobra/aviso; **(2) a INSTRUCAO e a alavanca do ASR aqui (78,9 -> 95,4 = +16,5)**; **(3) a FONTE separa a leitura LIMPA da AMBIGUA**: no mix 8 derrubadas e 2 repeticoes que **podem ser do contra-canto instrumental** => **7 palavras ambiguas que na fonte certa nao existem** => **DECLARA a atribuicao automatica da fonte**. **Criterio proposto (a medir):** a energia em **40-250 Hz** (a faixa que o motor ja usa para o baixo) separa mix de voz; se nao separar, o motor **ABSTEM**. Insight atualizado.
+
 ## 🟡 Interrompido / órfão
 
 Nenhum.
