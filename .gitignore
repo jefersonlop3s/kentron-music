@@ -48,3 +48,8 @@ __pycache__/
 .idea/
 .vscode/
 *.swp
+
+# Scratch do projeto: dados de medicao que precisam SOBREVIVER entre sessoes.
+# Fica fora do git de proposito (o metodo vive em scripts/ e docs/; o dado e efemero e
+# reproduzivel) -- mas no disco do projeto, nao no /tmp do sistema.
+tmp/

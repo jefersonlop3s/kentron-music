@@ -1,6 +1,6 @@
 """COMO MEDIMOS -- o pipeline completo, para o experimento ser repetivel (2026-11-30).
 
-MATERIAL   /tmp/incond/voz16.wav -- o track de voz (16 kHz mono). O audio NAO entra no repo.
+MATERIAL   tmp/incond/voz16.wav -- o track de voz (16 kHz mono). O audio NAO entra no repo.
 MODELO     ~/.sovereign/models/whisper/ggml-large-v3-turbo.bin (o MESMO da sessao).
 BINARIO    whisper-cli  (brew install whisper.cpp -- atencao: com PONTO; whisper-cpp nao e alias)
 AS VARIANTES DE AUDIO sao geradas com ffmpeg, sempre -ar 16000 -ac 1 -c:a pcm_s16le:
@@ -30,7 +30,7 @@ import pathlib
 import re
 import unicodedata
 
-PASTA = pathlib.Path("/tmp/incond")
+PASTA = pathlib.Path("tmp/incond")
 
 
 def palavras(texto):
