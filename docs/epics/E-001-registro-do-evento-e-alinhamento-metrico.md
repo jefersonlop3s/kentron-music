@@ -161,6 +161,58 @@ Medição (sonda **fora do repo**, descritores da **STFT do próprio motor** —
 
 **Limite declarado:** a medição usa a **média da região**; se as duas vozes **se sobrepõem** (o caso que o dono descreveu), a média pode mascarar. **Próximo teste:** a **distribuição por quadro** (largura/bimodalidade do centroide e do HNR) na repetição × origem. **Previsão falsificável:** em música com **outro cantor** no backing, a repetição deve dar distância ≫ 0,06.
 
+### F3 — expansão de **timbres instrumentais**: sopro/metais × cordas (registrado, 2026-11-29)
+
+O dono: *"isto me fez pensar em expansão de timbres instrumental: **sopro/metais** · **cordas (clássico)**. Sabermos separar estes timbres é um **ganho**!"*
+
+**Por que é ganho, no encaminhamento já aceito:** o F1 fechou que a repetição no **instrumental** vira **nota musical** (não letra); o F2 fechou que o **timbre** atribui a natureza. Falta **qual instrumento** — e isso muda o que sai na **cifra** e na **partitura**: guitarra/teclado ⇒ cifra de acordes; **cordas/sopro** ⇒ **linha sustentada** (pad/nape, harmonia de seção), com a **contagem de vozes** da seção. Sem separar as famílias, o eco instrumental entra como se fosse o mesmo instrumento do resto — e a partitura mente sobre quem toca.
+
+**O que já existe para isto (composição, sem dependência nova):** `spectrum::{quadros, energia_banda, harmonico (HPSS — tira percussão)}`, `onset::detectar`, `melody` (F0 por trecho) e `dynamics`. **O que NÃO basta:** centroide/rolloff/planicidade/HNR separam *fontes* (voz × instrumental, provado em F2), mas **não** separam famílias dentro do instrumental — o próprio F2 mediu que a variação interna do instrumental (0,25–0,49) é da **mesma ordem** da diferença entre fontes.
+
+**O eixo que falta é o ENVELOPE, não o espectro:**
+
+| família | ataque | sustentação | decaimento | vibrato |
+|---|---|---|---|---|
+| **cordas (arco) / sopro** | lento (arco) / médio | **alta** | lento | **sim** (vibrato) |
+| **metais** | rápido | alta | médio | sim (mais amplo) |
+| **cordas (dedilhado) / guitarra** | **rápido** | baixa | **rápido** | não |
+| **percussão** | impulsivo | ~0 | rápido | não |
+
+**Previsão falsificável, tirada do depoimento do dono:** *"eu, sendo guitarrista, faço isto melodiacamente, repetindo a melodia do canto **na guitarra**"* ⇒ o eco melódico no instrumental deve ler **DEDILHADO** (ataque rápido + sustentação baixa + decaimento rápido), **não** sustentado. É o **primeiro teste** desta frente: mede-se ataque/sustentação/decaimento (e vibrato) no instrumental, com **controles dentro da própria gravação** — a **voz** (nota sustentada = controle positivo de "sustentado") e um trecho **percussivo** (controle de "impulsivo").
+
+**Aceite:** (a) o eco da melodia no instrumental é classificado numa família com **controle embutido** (voz sustentada e percussão impulsiva têm de cair em extremos opostos no mesmo descritor); (b) a família entra na **cifra** (acordes × linha) e na **partitura** (vozes por seção). **Limite a declarar:** separar as famílias **sopro/metais × cordas de arco** exige **material real com esses timbres** — o corpus atual é guitarra/baixo/bateria (o próprio F2 mediu a guitarra distorcida: `E5`/`A5`/`Esus4`) ⇒ **sem material rotulado, o par arco×metal NÃO se mede** (não se inventa rótulo com o próprio descritor). **Não-medido: as famílias sopro/metais e cordas de arco.**
+
+#### F3.1 — primeira rodada medida (2026-11-29): o instrumento passou no controle conhecido e **falsificou duas hipóteses minhas**
+
+**(a) A v1 da sonda estava QUEBRADA — e não virou resultado.** Salto 512 ⇒ **32 ms por quadro**, e ataque de guitarra tem 5–20 ms: saiu `ataque_ms = 0` e `sustent% = 100` **em tudo** (inclusive no instrumental e na voz). Descartada. **Lição de método: instrumento sem controle de resposta conhecida não se lê.**
+
+**(b) v2 com CONTROLE SINTÉTICO de envelope conhecido por construção** (dedilhado: ataque 5 ms/τ=0,15 s · arco: 250 ms/τ=8 s · metal: 20 ms/τ=0,9 s + vibrato), salto 32 (**2 ms/quadro**), envelope do **HPSS do motor**:
+
+| controle sintético | onsets/s | crista | ataque_ms | sustent% | decaimento dB/s |
+|---|---|---|---|---|---|
+| **dedilhado** | 1,9 | **2,76** | **2** | **19** | 5,61 |
+| **arco** | **0,3** | **1,62** | 0* | **70** | **0,93** |
+| metal | 1,9 | 1,72 | 10 | 60 | 3,79 |
+
+⇒ **valida** sustentação, crista, decaimento e densidade no eixo **sustentado × dedilhado**. (*Ataque de **fade longo satura em 0**: a medida não excede o início da janela — limite declarado.)
+
+**(c) No material real (instrumental e voz), duas hipóteses MINHAS caíram:**
+
+| região | onsets/s | crista | ataque_ms | sustent% | decaimento dB/s |
+|---|---|---|---|---|---|
+| INSTR: intro 0–24 s | 0,1 | 2,23 | 2 | 37 | 3,82 |
+| INSTR: refrão 24–40 s | 0,9 | 2,85 | 2 | 69 | 9,76 |
+| **INSTR: eco 68–76 s** | 2,9 | 4,78 | 10 | 45 | **26,66** |
+| **INSTR: eco 148–208 s** | 3,0 | 4,64 | 14 | 70 | **27,95** |
+| VOZ: origem 28–68 s | 3,2 | 3,32 | 12 | 78 | 12,54 |
+| VOZ: repetição 148–208 s | 3,4 | 3,48 | 12 | 89 | 11,87 |
+| VOZ: outra seção 78–118 s | 1,9 | 2,89 | 2 | 78 | 8,70 |
+
+- **FALSIFICADO: densidade de onsets e ataque de nota NÃO separam voz × instrumento dedilhado** — a voz dá **3,2–3,4 onsets/s** e **12 ms** de ataque: **a sílaba tem ataque rápido como a palhetada**. Não podem ser o discriminante de família sozinhos (era a minha hipótese).
+- **O eixo que separa é DECAIMENTO + SUSTENTAÇÃO:** o **eco do instrumental decai 26,7–28,0 dB/s** (sustentação 45–70%), a **voz decai 11,9–12,5** (78–89%) e o **trecho sustentado da intro 3,8** ⇒ **o eco lê DEDILHADO/CURTO — coerente com o depoimento do dono** (ele repete a melodia **na guitarra**) —, mas **a atribuição conclusiva de família (guitarra × sopro/metais × cordas) exige material real rotulado**, e o decaimento é medida **relativa à fonte**, não rótulo absoluto.
+- **Aceite (a) cumprido:** o eco caiu no extremo **curto/dedilhado** e a voz no **sustentado**, com o controle sintético separando os mesmos extremos. **Pendente (b):** levar a família à cifra/partitura.
+- **Previsão falsificável para o par sopro/metais × cordas:** com material rotulado, **arco** deve dar decaimento ≪ 3 dB/s **e** vibrato detectável; **metal** deve dar sustentação alta **com** decaimento lento e ataque rápido (o caso que hoje **não** consigo separar do arco sem material). **Não-medido.**
+
 ## Encerramento
 
 *(a preencher com evidência por fase; referência ao `CONCLUSION` no fecho.)* **Limitação declarada hoje:** o classificador de naturezas e o alinhamento métrico **não foram medidos** — o que está medido é a **existência e o tamanho** do conteúdo fora da letra, o **detector** de trecho derrubado, a **métrica dupla** e as **peças** de melodia/compasso que as fases consomem. **Reabertura é novo registro vinculado ao histórico.**
