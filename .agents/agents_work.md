@@ -120,6 +120,8 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 - **POC contra o Musely, medida no mesmo arquivo: NÃO passamos, mas a distância caiu pela metade (2026-11-29).** Melhor nosso = **`voz + instrução + -tp 0,4` → 0,051 = 94,9%** (sub 2, **ins 0**, del 7); Musely **0,023 = 97,7%**. **De 5,1 para 2,8 pontos**, e **o erro restante é OMISSÃO, não invenção**. **Achados:** a **instrução** vale muito neste áudio (0,200 → 0,051), o oposto do repertório ao vivo (depende do áudio); ⚠️ **a LETRA INTEIRA como `--prompt` é catastrófica (9,1%)** — o modelo continua o prompt ⇒ **confirma o ADR-0012: letra é para ALINHAR, não para PROMPT**; votação/LLM não ajudaram (0,074) e a votação ancorou mal por `p` **não ser comparável entre configurações**. **No nosso material** (17 ao vivo, métrica honesta): **44,5% médio / 51,5% mediano** de acerto sobre a letra ⇒ **97% não está à vista**; a diferença é o **material**. Insight do Musely atualizado com a seção POC.
 
+- **IMPLEMENTADO: `mir_engine::aderencia` — primeira entrega de E-001 (2026-11-29).** Módulo novo (aditivo, **hermético**: letra + palavras da transcrição com tempo, sem áudio) com a **métrica dupla** medida: **cobertura**, **fora da letra em bloco** (fala/vocalização/outro idioma), **linhas derrubadas** (74% recall, 0% falso positivo) e o **aviso** de letra incompleta. Alinhamento **NW semi-global** (2,9× o cursor guloso — provado no teste `erro_no_comeco_nao_descarrila_o_resto`). **Sem LLM** (§10 medido). **7 testes com controles.** Gates: fmt ✅ · clippy -D warnings ✅ · 70 testes do crate ✅. **Achado:** o `{canta X}`/`{bloco}`/`(Nx)` **já existia** no `lyrics.rs`; faltava a aderência.
+
 ## 🟡 Interrompido / órfão
 
 Nenhum.
