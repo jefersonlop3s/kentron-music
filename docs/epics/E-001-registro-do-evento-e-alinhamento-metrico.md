@@ -251,6 +251,29 @@ O dono não confirmou o rótulo (a pergunta expirou), então **medi os candidato
 - **Erro de harness que eu cometi e registro:** rodei **dois CLIs em paralelo com `2>/dev/null`** e **descartei o stderr** — os dois morreram e escreveram **0 bytes**, e eu quase registrei isso como falha do produto. Sozinhos, ambos rodaram (`CLIEXIT=0`, 100 KB e ~100 KB). **Lição: nunca descartar stderr numa medição** (não é bug do motor).
 - **Próximo passo do arco:** o dono confirmar **o que toca no intro do *Alto Preço*** (cordas/pad) — e, se for cordas, construir o **descritor de vibrato** (F0 por quadro) para separar **arco × teclado**. **Aceite F3 (a)** segue cumprido; **(b)** pendente.
 
+#### F3.4 — A CAUDA DO yt-dlp: vinheta do canal + prévia de OUTRA música (achado do dono, medido, 2026-11-29)
+
+O dono: *“a música acaba aos 4 minutos e o áudio tem 4m49s **devido ao yt-dlp**. A música acaba, tem uma chamada com **‘violino e cordas’** do tema do canal, e uma **prévia de outra música** — às vezes do mesmo cantor, outras de outros… isso **quebra um pouco**. Tocou ao final **‘Comunhão e Adoração’**, apenas um trecho!”*
+
+**Medido em `Paulo Rogério/Ao Que É Digno (Ao Vivo) [RaIM579pqpM].m4a`** (`~/Music/Repertorio/Paulo Rogério/`), 289,7 s = **4m49,7s** (a conta do dono fecha):
+
+| trecho | tempo | o que é |
+|---|---|---|
+| **música** | **0–240 s** | fade de saída (RMS caindo -13,5 → -34,4) |
+| **vão** | **241,5–242,0 s** | **silêncio DIGITAL absoluto (-240 dBFS)** |
+| **vinheta do canal** | **242–248 s** | “violino e cordas” (o tema do canal) |
+| **prévia de outra música** | **248,5–289,7 s** | **“Comunhão e Adoração”** — outra música, dentro do mesmo arquivo |
+
+**Consequências de PRODUTO (não é detalhe de corpus):** (a) o relatório trata a cauda como **parte da música** — as últimas seções, a **tonalidade** e a estrutura da cauda passam a poluir a análise; (b) **em 263 arquivos** do repertório (`find ~/Music/Repertorio -name '*.m4a' | wc -l`) isso é sistemático; (c) **a regra de detecção NÃO pode ser só o vão** — medido: o vão sozinho dá **falso positivo no início** do *Alto Preço* e numa **pausa musical interna aos 8,2 s** do stem vocal da *Desde os confins*. **O que separa a cauda é o VÃO + MUDANÇA DE CONTEÚDO depois dele:** medido, **vinheta × prévia = 0,393** de distância (planicidade 0,058 × **0,331**; onsets 0,7/s × **4,8/s**) — dois programas diferentes colados. **Regra a implementar:** vão ≥ 0,3 s + trecho seguinte com **conteúdo/tonalidade diferente** ⇒ **cortar ou marcar** a cauda (nunca analisar como música).
+
+**Auditoria das MINHAS próprias medições (feita, não presumida):** varri os 7 arquivos que usei — **só o *Ao Que É Digno* tem cauda**; `hosana16`, `alto16`, `coral16`, `mix16/02`, `confins_inst16` e `stems17/02` **não** têm vão com retorno a nível cheio perto do fim ⇒ **as janelas que eu medi nas rodadas F3.2/F3.3 NÃO estão contaminadas**. (*Alto Preço*: o “vão” detectado é o **fade-in do início**, aos 0 s.)
+
+**A vinheta é a REFERÊNCIA DE ARCO que faltava** (o dono diz que é violino e cordas): **planicidade 0,0583 · HNR 0,791 · 0,7 onsets/s · centroide 598** — a família **sustentado-tonal**, e **distinta da prévia** (distância 0,393). **Limite declarado:** é uma **vinheta de 6 s, produzida** (não é execução musical) e fica **mais perto dos números da guitarra** (0,089 / 0,769) do que do intro do *Alto Preço* (0,021 / 0,876) ⇒ **arco × teclado segue exigindo o VIBRATO**.
+
+**VIBRATO v1: QUEBRADO, e eu descarto os números.** Mediu **715 cents** (vinheta) e **1002 cents** (fim da música) de desvio-padrão de F0 — **absurdo** (100 cents = 1 semitom) ⇒ o estimador de F0 por autocorrelação **erra oitava** (pico cru, sem normalização e sem **porta de periodicidade**). **Não vira resultado.** Próximo passo, seguindo o princípio do projeto: **não escrever um terceiro estimador de F0 — compor com o F0 que o motor já extrai** (`melody::extrair` usa o método correto).
+
+**Erros MEUS de harness nesta rodada (dois, ambos registrados):** (1) **rodei a conversão e a análise em paralelo** e li um WAV pela metade (`0.0s`) — o mesmo erro de *produtor/consumidor concorrente*; (2) os **dois CLIs em paralelo com `2>/dev/null`** (F3.3). **Lição única: numa medição, serializar e nunca descartar stderr.**
+
 ## Encerramento
 
 *(a preencher com evidência por fase; referência ao `CONCLUSION` no fecho.)* **Limitação declarada hoje:** o classificador de naturezas e o alinhamento métrico **não foram medidos** — o que está medido é a **existência e o tamanho** do conteúdo fora da letra, o **detector** de trecho derrubado, a **métrica dupla** e as **peças** de melodia/compasso que as fases consomem. **Reabertura é novo registro vinculado ao histórico.**
