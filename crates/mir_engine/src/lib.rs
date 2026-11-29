@@ -20,6 +20,7 @@ pub mod compasso;
 pub mod decode;
 pub mod dynamics;
 pub mod fichas;
+pub mod fonte;
 pub mod lyrics;
 pub mod melody;
 pub mod motivo;

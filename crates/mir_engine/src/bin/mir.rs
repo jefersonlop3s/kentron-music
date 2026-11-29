@@ -44,6 +44,7 @@ use mir_engine::aderencia::PalavraAsr;
 use mir_engine::lyrics::{self, Fonograma, Jurisdicao, Letra, Obra, Origem};
 use mir_engine::sheet::{self, Ficha};
 use mir_engine::{Opts, decode};
+use std::path::Path;
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -127,7 +128,7 @@ fn main() -> ExitCode {
             (valor_de("--letra"), valor_de("--transcricao"))
         else {
             eprintln!(
-                "uso: mir --aderencia --letra letra.txt --transcricao asr.json [--fonte voz|mix] [--json]\n\
+                "uso: mir --aderencia --letra letra.txt --transcricao asr.json [--fonte voz|mix] [--voz voz.wav] [--json]\n\
                  a transcrição é o `.json` do `whisper-cli -ojf`, ou arquivo colunar \
                  `palavra<TAB>início<TAB>fim` (segundos) por linha."
             );
@@ -157,6 +158,50 @@ fn main() -> ExitCode {
             Some("voz") | Some("vocal") => mir_engine::aderencia::Fonte::Voz,
             _ => mir_engine::aderencia::Fonte::Mix,
         };
+        // F2c (2026-11-29): com o PAR na mão, a fonte se ATRIBUI (a energia grave
+        // do mix é maior — medido: 17 de 17 pares acima de 2×). Sem o par, fica
+        // declarada: o motor abstém e pergunta, em vez de adivinhar.
+        let mut fonte = fonte;
+        let mut atribuicao: Option<String> = None;
+        if let Some(caminho_voz) = valor_de("--voz") {
+            let posicional = args
+                .iter()
+                .find(|a| !a.starts_with("--") && !eh_valor_de(&args, a));
+            match (
+                posicional,
+                decode::abrir(Path::new(&caminho_voz)),
+                posicional.map(|m| decode::abrir(Path::new(m))),
+            ) {
+                (Some(_), Ok(voz_audio), Some(Ok(mix_audio))) => {
+                    let razao = mir_engine::fonte::razao(&mix_audio, &voz_audio);
+                    match mir_engine::fonte::atribuir(&mix_audio, &voz_audio) {
+                        Some(atribuida) => {
+                            fonte = atribuida;
+                            atribuicao = Some(format!(
+                                "atribuída pelo PAR: energia grave {razao:.1}× (corte {})",
+                                mir_engine::fonte::RAZAO_MINIMA
+                            ));
+                        }
+                        None => {
+                            atribuicao = Some(format!(
+                                "NÃO decidida: energia grave {razao:.1}× abaixo do corte {} — declare com --fonte",
+                                mir_engine::fonte::RAZAO_MINIMA
+                            ));
+                        }
+                    }
+                }
+                (None, _, _) => {
+                    atribuicao = Some(
+                        "não atribuída: falta o MIX (o áudio posicional) para comparar o par"
+                            .to_owned(),
+                    );
+                }
+                _ => {
+                    atribuicao =
+                        Some("não atribuída: não consegui ler um dos arquivos do par".to_owned());
+                }
+            }
+        }
         let aderencia = mir_engine::aderencia::medir_com_fonte(&letra, &palavras, fonte);
         if args.iter().any(|a| a == "--json") {
             match serde_json::to_string_pretty(&aderencia) {
@@ -181,6 +226,9 @@ fn main() -> ExitCode {
                 mir_engine::aderencia::Fonte::Mix => "MIX",
             }
         );
+        if let Some(texto) = &atribuicao {
+            println!("  atribuição automática da fonte: {texto}");
+        }
         println!(
             "cobertura: {:.1}% ({} de {} palavras da letra encontradas)",
             aderencia.cobertura * 100.0,

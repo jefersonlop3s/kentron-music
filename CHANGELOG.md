@@ -1,4 +1,18 @@
 # Changelog
+## [feat] F2c: a fonte da transcrição passa a ser ATRIBUÍDA pelo par de arquivos (2026-11-29)
+
+O dono: *“esta surpresa declara a atribuição automática da fonte.”* Ela estava **medida** — a energia da banda **40–250 Hz** (a mesma faixa do baixo) separa o mix do stem vocal **no par**: nos 17 pares do repertório a razão deu **min 2,1× · mediana 6,7× · máx 24,6×**, **17 de 17 acima de 2×**; e **não** separa no arquivo isolado (as faixas se sobrepõem) — agora virou produto.
+
+**Módulo novo `fonte`** (`crates/mir_engine/src/fonte.rs`): `atribuir(mix, voz) -> Option<Fonte>` compara a **energia grave mediana** dos dois arquivos e devolve `Some(Voz)` quando o segundo é o stem vocal — **e `None` quando não dá para decidir**, porque o motor **abstém e pergunta**, como já faz com a inversão do baixo e o compasso.
+
+**Na CLI:** `mir <mix.wav> --aderencia --letra l.txt --transcricao asr.json --voz voz.wav` ⇒ `fonte: VOZ` e a linha *“atribuição automática da fonte: atribuída pelo PAR: energia grave 31,9× (corte 2)”*. **Sem o `--voz`, a fonte fica declarada** (`--fonte`, default mix) e o motor **não adivinha**.
+
+**Validado ao vivo no par real** (*Incondicional*): `--voz` ⇒ fonte **VOZ** atribuída (31,9× ≥ 2) · sem `--voz` ⇒ fonte **MIX** declarada, **sem** linha de atribuição. **4 testes** (o par com grave no mix atribui; o par sem diferença absteve; a voz vazia absteve).
+
+**Por que vale (medido):** ler a fonte errada **não muda o número, muda a leitura** — *O Verbo* (ao vivo): mix **6,8%** × voz **86,3%** (**12×**); *Incondicional*: 77,7% × 95,4%; cobertura mediana no **ao vivo**: 46,7% × 64,8% (**+18 pontos**).
+
+**Limite declarado:** a razão **depende da janela** de medida — a sonda de medição (janelas de 5 s) deu **9,7×** no *Incondicional* e a implementação (quadro de 256 ms, mediana) deu **31,9×**. A **direção** e o **corte** se mantêm (ambos muito acima de 2×), mas o **número absoluto não é comparável entre janelas** — e é isso que o código declara.
+
 ## [feat] F1: a repetição é **ocorrência da letra**, não sobra — e o aviso para de acusar letra incompleta (2026-11-29)
 
 O viés que abriu esta frente, agora corrigido no motor: *“o aviso acusa letra incompleta onde houve repetição”*. O alinhamento NW casa cada palavra da letra **uma só vez**; a gravação que canta a **mesma seção três vezes** tinha as outras ocorrências contadas como **fora da letra** — e, em bloco, elas **disparavam o aviso**.
