@@ -213,6 +213,28 @@ O dono: *"isto me fez pensar em expansão de timbres instrumental: **sopro/metai
 - **Aceite (a) cumprido:** o eco caiu no extremo **curto/dedilhado** e a voz no **sustentado**, com o controle sintético separando os mesmos extremos. **Pendente (b):** levar a família à cifra/partitura.
 - **Previsão falsificável para o par sopro/metais × cordas:** com material rotulado, **arco** deve dar decaimento ≪ 3 dB/s **e** vibrato detectável; **metal** deve dar sustentação alta **com** decaimento lento e ataque rápido (o caso que hoje **não** consigo separar do arco sem material). **Não-medido.**
 
+#### F3.2 — o material veio: **sopro/metal MEDIDO** (Toque no Altar/Trazendo a Arca, “Aleluia Hosana”, 2026-11-29)
+
+O dono entregou o caso: *“antes de entrar o canto (não a parte ministrada, fala do cantor), tem um **metal marcante** ali, **sopro**… a música toda tem sopro/metal.”* **Arquivo identificado por metadados** — `~/Music/Repertorio/Trazendo a Arca/Aleleuia, Hosana (Ao Vivo) [3GtFSFcQ4FU].m4a`: *title* **“Aleluia Hosana”**, uploader **“Toque no Altar”** (nome anterior do Trazendo a Arca), **232 s** ✔ (o nome do arquivo escreve “Aleleuia”). O motor achou a seção do depoimento: **`introducao` 0–23,6 s, energia relativa 0,40** (mais baixa que os refrões — coerente com “metal marcante” sobre base enxuta).
+
+**O contraste decisivo é DENTRO da mesma gravação** (mesmo mix, mesmo mastering, seções adjacentes) — o que **tira** o confundidor de comparar músicas diferentes:
+
+| região | centroide | rolloff85 | planicid | HNR | b900-3k | onsets/s | crista | ataque | decai dB/s |
+|---|---|---|---|---|---|---|---|---|---|
+| **INTRO (metal) 0–23,5 s** | **895** | **1511** | 0,179 | **0,503** | **0,323** | **0,5** | **3,99** | **2 ms** | 11,69 |
+| interlúdio 23,5–41,5 s | **405** | **691** | 0,146 | **0,740** | 0,235 | 0,7 | 3,45 | 2 ms | **3,91** |
+| refrão 41,5–56,6 s | 812 | 1354 | 0,353 | 0,534 | 0,207 | 2,4 | 2,61 | 28 ms | 4,49 |
+| final 211–231,5 s | 660 | 1107 | 0,293 | 0,647 | 0,254 | 4,5 | 2,40 | 26 ms | 16,85 |
+
+- **Dentro do mesmo take**, a distância **intro-metal × interlúdio = 0,367** (só interlúdio×refrão chega a 0,398), e a **direção é a prevista**: o metal é **mais brilhante** (centroide 895 × 405; rolloff 1511 × 691), com **mais 900–3 000 Hz** (0,323 × 0,235) e **HNR menor** (0,503 × 0,740) — mais **aspereza** no espectro, o “rasp” do naipe.
+- O **interlúdio** (HNR 0,740 / centroide 405) lê **como o programa de guitarra** da âncora (Confins: HNR 0,66–0,77 / centroide 572–812) ⇒ **o descritor separa as duas naturezas no mesmo take**.
+- **Programa com sopro × programa de guitarra** (mix × mix, o par como-par): **planicidade 0,18–0,39 × 0,09–0,12 — sem sobreposição** em 11 janelas; **HNR 0,50–0,65 × 0,66–0,77**.
+- **Sopro/metal = poucos onsets + ataque rápido + crista alta + decaimento lento** (0,5/s · 2 ms · 3,99 · 11,7) — **o oposto** da guitarra dedilhada (3,0/s · 14 ms · 4,64 · **27,9**) ⇒ **o par sopro × cordas dedilhadas fica separado nos DOIS eixos** (espectro e envelope).
+- **Nuance que corrige o F3.1:** a **densidade de onsets funciona aqui** (0,5/s no metal × 2,4–4,5/s nos refrões) porque o metal **sustenta notas longas** — o que o F3.1 falsificou foi usá-la entre **voz × dedilhado** (a sílaba ataca rápido). Não é contradição: **é o mesmo eixo, aplicado a quem sustenta**.
+- **Achado colateral que interessa a F1/F2:** o detector de melodia do motor reporta **F0 desde 0,0 s** nesta música ⇒ **ele ouve o metal como “melodia”**. Num mix **sem stems**, o **naipe de sopro pode ser tomado por voz** — mais um motivo para a leitura **por stem** de F2.
+- **Limites declarados:** (1) é **mix**, sem stems (o HPSS tira a percussão, mas baixo/guitarra/teclado seguem no envelope); (2) **a faixa arco × metal ainda não tem material de arco** — o que ficou separado foi **brass-rich/brilhante × guitarra-escura/tonal**, e a previsão do arco (decaimento ≪ 3 dB/s + vibrato) **segue não-medida**; (3) **vibrato não medido** (a sonda não extrai F0 por quadro — próximo instrumento).
+- **Aceite F3(a) cumprido com material do próprio dono.** **Pendente:** (b) família → **cifra/partitura**; e o **controle de cordas de arco** (material rotulado).
+
 ## Encerramento
 
 *(a preencher com evidência por fase; referência ao `CONCLUSION` no fecho.)* **Limitação declarada hoje:** o classificador de naturezas e o alinhamento métrico **não foram medidos** — o que está medido é a **existência e o tamanho** do conteúdo fora da letra, o **detector** de trecho derrubado, a **métrica dupla** e as **peças** de melodia/compasso que as fases consomem. **Reabertura é novo registro vinculado ao histórico.**
