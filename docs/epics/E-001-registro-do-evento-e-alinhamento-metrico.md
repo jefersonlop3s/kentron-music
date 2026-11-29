@@ -379,6 +379,20 @@ Antes de escrever o vibrato eu conferi a peça que eu mesmo indiquei — e **a m
 
 **O que falta para fechar:** **solo de violino com vibrato** (positivo) × **solo de teclado/pad** (negativo) — que o dono ofereceu. **Aceite:** o violino tem de dar **energia 4–8 Hz ≫** e o pad **≪**, com as duas medidas já validadas no sintético. **Só linhas dominantes (solo)**: com acorde, dois picos competem e o rastreio salta — limite declarado da via (b).
 
+**O MATERIAL REAL CHEGOU — E NÃO SEPARA COM MARGEM (2026-11-29).** O dono mandou dois **tutoriais de violino** (com voz explicativa) e **Swan Lake** (`yt-dlp`, 16 kHz). Medido com a v2:
+
+| fonte | f0 med | profundidade | pico da modulação | **energia 4–8 Hz** |
+|---|---|---|---|---|
+| sintético **com** vibrato | 392 | 421,4 ⚠ | 5,2 Hz | **0,528** |
+| sintético **sem** vibrato | 439 | 0,1 | 16,8 Hz | **0,073** |
+| **violino real** (tutorial, 3 janelas) | 451–489 | 8,3–27,7 | 3,8–4,6 Hz | **0,330–0,360** |
+| **teclado real** (negativo rotulado) | 175–184 | 20,5–29,2 | 0,2–4,3 Hz | **0,242–0,270** |
+
+⇒ **a separação cai de 7× (sintético) para 1,3× (real)**: o negativo **real** (teclado, que **não** vibra) pontua **0,24–0,27** — quase o mesmo que o violino (**0,33–0,36**). **A medida NÃO tem margem no material real**, e o motivo é medido: a **banda 4–8 Hz fica cheia pelo MOVIMENTO MELÓDICO e pela VOZ EXPLICATIVA** dos tutoriais (o próprio dono avisou que há fala), enquanto o sintético tinha **três notas paradas** — o controle fácil deu a falsa segurança.
+
+**VEREDITO, e ele é duro comigo:** dos três estimadores tentados nesta frente, **três caíram no material real** — autocorrelação (oitava errada), envelope com hop grosso (0 ms/100% em tudo) e agora a modulação de pico espectral (**sintético passa, real não separa**). ⇒ **a estrada (a) — RASTREADOR DE PITCH com segmentação de nota, medindo a modulação SÓ DENTRO de notas sustentadas — deixa de ser preferência e passa a ser NECESSIDADE, com evidência.** O que a medição exige é claro: **tirar as transições de nota e a fala** da banda antes de olhar o vibrato; sem isso, qualquer número de 4–8 Hz em música real é ambíguo.
+**Material do dono guardado (pronto quando o instrumento estiver certo):** `violinoexp` (tutorial com fala), `passo4` (4 passos, em inglês), `lago` (Swan Lake, Tchaikovsky, 186 s).
+
 #### F3.8 — o NEGATIVO ROTULADO chegou: **teclado** (piano/pads/ritmo) × os candidatos a cordas (2026-11-29)
 
 O dono: *“Vou te dar um exemplo do que **não é cordas**: **Amor Fraternal** — gravado por uma pessoa motivada a expressar culturalmente o ritmo de um louvor do cantor cristão, do qual **tudo foi feito com um teclado (piano/pads/ritmo)**.”* Arquivo: `~/Music/Repertorio/381 CC/Amor fraternal [Eydu3STRwYY].m4a` (`title` **“HINO 381 (CC) - AMOR FRATERNAL”**, uploader “Gospel Som TV”, 149,1 s; motor: 10 seções, **`introducao` 0–17,2 s com energia 0,78**, tonalidade **Bb maior** corr 0,936).
