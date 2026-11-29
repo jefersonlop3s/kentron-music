@@ -30,14 +30,16 @@ Medindo os **blocos contíguos de 5+ palavras fora do vocabulário da letra** (c
 
 | música | tempo fora da letra | o que está escrito, de fato |
 |---|---|---|
-| ***Maior é Jesus*** | **236 s** | `oh oh oh oh oh oh…` → **vocalização/improviso** |
+| ***Maior é Jesus*** | **236 s** | `oh oh oh oh oh oh…` → **vocalização: CONTEÚDO MUSICAL** (ritmo + altura), não sobra |
 | ***Videira*** | 173 s | `vive, vitorioso…` **repetido** — frase que a letra não lista |
 | ***Graças te Damos*** | 85 s | bloco longo fora do vocabulário |
 | ***Marca da Promessa*** | 74 s | **`i m going to be like`** → **trecho em INGLÊS: a letra fornecida está incompleta** |
 | ***Eu Te Quero*** | 15 s | **`nós estamos aqui nessa noite para dizer isso`** → **fala com o público** |
 | ***Juntos como família*** | 39 s | `nos abençoe…` → **oração/bênção** |
 
-**Total medido: 10,2% das palavras emitidas estão fora do vocabulário da letra**, e **888 s** de áudio somados. As três naturezas: **(1) fala/oração com o público** — o que o dono descreveu; **(2) vocalização e repetição de seções** que a letra lista uma vez — o GAP já documentado do `{canta X}`; **(3) trecho em outro idioma** — prova de que **a letra que temos está incompleta**.
+**Total medido: 10,2% das palavras emitidas estão fora do vocabulário da letra**, e **888 s** de áudio somados.
+
+**CORREÇÃO DE FRAMING (dono, 2026-11-28) — e ela é grande:** **"fora da letra" NÃO é "fora da música".** O `oh oh oh` **é feature musical desde que o canto foi inventado** — é **vocalização com ritmo e altura**, e na prática é a **sílaba tônica musical** (melisma, staccato, legato, fermata, ataque, *voicing*, *turnaround*, **ostinato**, **síncope**, **vamp**) — além de técnicas de gravação como o **overdub**. Portanto a natureza (2) desta tabela **não é sobra a descartar: é conteúdo a NOTAR** (entra como **figura e nota** na partitura futura). O que sobra como *descompasso* é só o caso da letra **incompleta/repetição não declarada**. E o `overdub` merece linha própria: é **a mesma voz dobrada** — ou seja, um isolador por assinatura de locutor **não o suprime** (o alvo é o locutor), diferente do caso **congregação** (outra voz), que ele **cobre**. Ver [E-001](../epics/E-001-registro-do-evento-e-alinhamento-metrico.md). As três naturezas: **(1) fala/oração com o público** — o que o dono descreveu; **(2) vocalização e repetição de seções** que a letra lista uma vez — o GAP já documentado do `{canta X}`; **(3) trecho em outro idioma** — prova de que **a letra que temos está incompleta**.
 
 ## Distinção que **não** pode ser embaralhada
 

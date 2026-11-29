@@ -8,7 +8,7 @@ Estado: **proposto** (2026-11-28). Responsável: dono (direção) + sessão de e
 
 **Resultado observável** (o que o dono pediu, com nome técnico):
 
-1. **A gravação sai rotulada por trecho** — `letra` · `fora-da-letra: fala/oração` · `improviso/melisma` · `congregação` · `outro idioma` — e **nada é descartado**: o que não é letra entra como **nota** (registro do evento), para cantores e ministros.
+1. **A gravação sai rotulada por trecho** — e **"fora da letra" NÃO é "fora da música"**. A taxonomia corrige a primeira redação: `letra` · **`vocalização`** (melisma, ostinato, vamp, síncope — **conteúdo musical com ritmo e altura**) · `fala/oração` · `congregação` · `outro idioma` · `overdub`. **Nada é descartado:** a vocalização entra como **nota e figura musical** (tem ritmo e altura — é o "`oh oh oh`" que existe desde que o canto existe), e a fala entra como **registro do evento**, para cantores e ministros.
 2. **A letra tem tempo** (melodia vocal) e vira **figura rítmica** para a partitura futura (R4.2).
 3. **Alinhamento métrico:** palavras e frases casadas com os **tempos fortes do compasso** — é o que **elimina viés e invenção** (um alinhamento restrito não pode inventar) e **convoca o humano** onde não fechar.
 4. **Aviso explícito** quando a letra fornecida **parece incompleta** naquela gravação, ou com partes faltando.
@@ -34,12 +34,21 @@ O motor **já tem** `analyze_com_letra`, `lyrics::Letra`, `melody::extrair` (F0)
 
 ## Aceites
 
-- **F1** — os rótulos **explicam a duração** (nenhum trecho sem rótulo) e a soma dos tempos fecha com o áudio. **Controle negativo:** uma música **sem** conteúdo fora da letra (*Perdão*, **0 inserções** medidas) **não recebe** rótulo "fora da letra". **Controle positivo:** *Marca da Promessa* recebe o rótulo `outro-idioma` no trecho em inglês.
-- **F2** — dispara em *Marca da Promessa* (letra comprovadamente incompleta) e **não** dispara em *Perdão*; o aviso é **explicável** (aponta o trecho, não só o número).
-- **F3** — toda linha da letra tem tempo; a concordância com o VAD (medida hoje em **0,994**) não piora.
-- **F4** — dois números: (a) **% de sílabas iniciais de frase em/near tempo forte**; (b) **redução do conteúdo inventado** (o alinhamento restrito não pode inventar) — a parte *invenção* das inserções precisa ser **separada da parte conteúdo-real**, que hoje somam 17%.
-- **Idioma:** pt-BR primeiro. O caso em **inglês** entra como **caso de F2** (letra incompleta), **não** como requisito multilíngue.
-- **Ambiente/limite:** **tudo local**; o rótulo do evento é **registro para o usuário**, nunca publicação — e a voz da congregação e a fala do ministro são **conteúdo de terceiro** (termo §6/§12.2).
+**F3 — a camada musical é medida por técnica, e cada sinal é composição do que o motor já tem:**
+
+| técnica | sinal medível | peças que já existem |
+|---|---|---|
+| **melisma** (várias notas por sílaba) | onsets por sílaba ≥ 2 na janela da sílaba | `onset::detectar` + `lyrics::silabas` + `alinhar` |
+| **fermata / legato** | duração da nota sustentada (F0 contínuo) | `report::MelodiaSegment` (`fracao_dominante`) |
+| **staccato** | notas curtas (onset a onset pequeno) | `onset::detectar` |
+| **ostinato / vamp** | periodicidade do padrão de onsets/F0 na janela | `onset` + `melodia` + `structure::segment` |
+| **síncope** | onset fora do tempo forte / deslocado do `backbeat` | `compasso::analyze` + `PerfilBandas::backbeat()` + `onset` |
+| **frase vocal** (o que está cantado vs falado) | presença de F0 sustentado na janela | `lyrics::frases_vocais` + `melodia` |
+| **overdub** (a MESMA voz dobrada) | **candidato, não medido:** densidade harmônica sem segunda voz distinta | `melodia` (dominante) — *hoje monofônica: só hipótese com sinal candidato* |
+
+**Controles de F3:** uma linha cantada **com 1 nota por sílaba** **não pode** ser rotulada `melisma` (controle negativo); a vocalização de *Maior é Jesus* (**236 s**) **deve** ser rotulada como **conteúdo musical**, nunca como "sobra". **F4** — dois números: (a) **% de sílabas iniciais de frase em/near tempo forte**; (b) **redução do conteúdo inventado** (o alinhamento restrito não pode inventar) — a parte *invenção* das inserções precisa ser **separada da parte conteúdo-real**, que hoje somam 17%. **Idioma:** pt-BR primeiro; o caso em **inglês** entra como caso de **F2** (letra incompleta), não como requisito multilíngue. **Ambiente/limite:** **tudo local**; o rótulo é **registro para o usuário**, nunca publicação — voz da congregação e fala do ministro são **conteúdo de terceiro** (termo §6/§12.2).
+
+**Nota sobre `overdub` (corrige o veredito do insight da assinatura vocal):** *overdub* é **a mesma voz dobrada** — e um isolador por assinatura de locutor (PSE/VoiceFilter, o análogo do Teams) **não pode suprimi-lo**, porque o alvo *é* o locutor. Ou seja: **o caso "outra voz" (congregação) a ideia cobre; o caso "mesma voz dobrada" ela não cobre** — e os dois quebram o alinhamento de formas diferentes (voz simultânea distinta vs a mesma letra duas vezes). Fica separado, para não se confundirem.
 
 ## Encerramento
 
