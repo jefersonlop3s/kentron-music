@@ -307,6 +307,30 @@ O dono: *“Alto Preço tem cara de realmente serem **cordas** e não **pads toc
 
 **Aceite:** “linhas independentes” entra na taxonomia como **sinal de NAIpe/seção** (com controle sintético) e **o dono confirmou a natureza** (cordas, não pad). **Pendente:** o **vibrato** (F0 do motor) para separar arco × teclado; e o negativo **real** de pad rotulado.
 
+> **ATUALIZADO em F4 (2026-11-29, medido no material do dono):** ele levantou que **dois tecladistas em teclados separados fariam o mesmo** — e o material confirmou: dois violinos em **terças paralelas = 0,56**, trio de cordas **0,70**, violino+violoncelo **0,68** ⇒ **mesma zona do bloco de teclado (0,69)**, longe dos intros de cordas expostos e independentes (0,15–0,39). Esta medida é **textura de naipe — nunca rótulo de família**; a família sai do **eixo espectral** (planicidade + HNR).
+
+#### F4 — O MATERIAL DE ARCO DO DONO (5 clipes): a POLIFONIA não identifica arco; o TIMBRE identifica (2026-11-29)
+
+O dono mandou cinco referências por link (`yt-dlp`, convertidas a 16 kHz mono, medidas com as sondas já validadas): **dois violinos em terças/quintas paralelas** · **violino + violoncelo** (hino CCB 260) · **violoncelo + violino + piano** · **2 violinos + 1 violoncelo** · cover com a **melodia do vocal no violino** (com pad+piano) · e a referência orquestral (“Titanic”).
+
+| material | **planicidade** | HNR | **coincidência** | onsets/s | decai dB/s |
+|---|---|---|---|---|---|
+| **dois violinos (terças paralelas)** | **0,0051** | **0,936** | **0,56** | 1,6 | 13,4 |
+| **violino + violoncelo** | **0,0061** | **0,945** | **0,68** | 1,4 | 13,2 |
+| **cello + violino + piano** | **0,0022** | 0,909 | **0,64** | 2,7 | 10,9 |
+| **2 violinos + 1 violoncelo** | **0,0114** | 0,857 | **0,70** | 2,5 | 10,2 |
+| *(ref.)* **TECLADO puro** — *Amor Fraternal* | 0,0601 | 0,785 | 0,69 | 1,9 | 6,7 |
+| *(ref.)* guitarra — *Desde os confins* | 0,089–0,118 | 0,66–0,77 | 0,79 (denso) | 0,7–5,1 | 4,6–24,4 |
+| *(ref.)* sopro/metal — *Hosana* | 0,179 | 0,503 | 0,50 | 0,5 | 11,7 |
+
+**1. O critério de “linhas independentes” (F3.5) NÃO identifica arco — e o dono estava certo ao dizer que dois tecladistas fariam o mesmo.** Medido: dois violinos em **terças paralelas** dão **0,56**, o trio de cordas **0,70**, violino+violoncelo **0,68** — a **mesma zona** do bloco de teclado (**0,69**) e longe dos intros de cordas **expostos e independentes** (0,15–0,39). ⇒ **o que a medida lê é MOVIMENTO (mútuo × independente), e arco pode ser os dois**: paralelo/homofônico (0,56–0,70) **ou** independente (0,15–0,39). **Não é, em nenhum caso, rótulo de família.**
+
+**2. O TIMBRE separa as famílias, com margem — e é aí que a atribuição que o dono pediu existe.** **Planicidade**: **arco 0,0022–0,0114** < **teclado 0,060–0,076** < **guitarra 0,089–0,118** < **sopro/metal 0,179** — ordenação **monotônica** com **5 a 80× de separação entre arco e teclado**; **HNR**: arco **0,857–0,945** (o mais alto de tudo) × teclado 0,769–0,791 × guitarra 0,66–0,77 × metal 0,503. O arco é **maximamente tonal e estável** no espectro; teclado/guitarra/metal trazem aspereza em graus crescentes.
+
+**Limites declarados:** (a) são **clipes curtos** (Shorts, 43–134 s) e **produzidos** — reverb, compressão e mixagem mexem na planicidade; (b) o **piano dentro do trio** (2,7 onsets/s) **não** subiu a planicidade acima de 0,0022 — as cordas dominam o conteúdo harmônico; (c) **n pequeno** (4 clipes de arco, 1 de teclado rotulado) ⇒ **separação forte neste conjunto, não limiar universal**; (d) **falta o vibrato** (F3.7) — é ele que separa **arco × teclado sustentado** quando o espectro empata, e é o único instrumento ainda em falta.
+
+**Onde isto deixa a frente:** a **família** sai do **eixo espectral** (planicidade + HNR), não da polifonia; a **textura de naipe** sai da coincidência; e o **vibrato** fecha arco × teclado. **Aceite F3(a)** cumprido com material do dono; **(b)** família → cifra/partitura segue pendente.
+
 #### F3.6 — CORREÇÃO DE ESCOPO do dono: “dois tecladistas fariam exatamente isto” (2026-11-29)
 
 O dono: *“**Dois tecladistas, cada um em seu teclado, poderia fazer exatamente isto**… Mas veja a música **‘Amigo de Deus (Ao Vivo)’**: temos **cordas, sopro, piano, violão, bateria** — harmonicamente completa.”*
