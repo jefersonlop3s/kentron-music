@@ -361,6 +361,35 @@ Medido por **janelas de 30 s** (mesmo método, sonda `distribuicao`):
 
 **Pistas que sobram, todas NÃO validadas:** ruído de arco / transiente de contato, envelope do harmônico, e o próprio vibrato. **Nenhuma medida.** O que a frente entrega hoje é **textura** (e isso a cifra/partitura usa), **não** o nome do instrumento.
 
+#### F6 — o candidato de ALTA FREQUÊNCIA: separa as MEDIANAS, e as DISTRIBUIÇÕES se sobrepõem (2026-11-29)
+
+Com a planicidade morta como família (F5), testei o próximo candidato físico: **o conteúdo em alta frequência** — nas cordas ele vem do **arco** (ruído de fricção/breu) e das ressonâncias do corpo; um pad de synth é **limpo** lá em cima. Medido com a sonda `distribuicao` (janelas de 30 s, **centroide** e **fatia 3–6 kHz**), sobre **4 gravações de pad** (1 h + 18 min + 2 × 20 min da playlist do dono, **+320 janelas**) contra as cordas:
+
+| material | centroide (mediana) | **fatia 3–6 kHz (mediana · máx)** |
+|---|---|---|
+| pad 1 h | 253 Hz | 0,0001 · 0,0004 |
+| pad 18 min (ao vivo) | 306 Hz | 0,0000 · 0,0033 |
+| **padpl1** (20 min, vários tons) | 486 Hz | **0,0017 · 0,0047** |
+| **padpl2** (20 min, vários tons) | 549 Hz | **0,0007 · 0,0012** |
+| **cordas — Swan Lake** | **684 Hz** | **0,0056 · máx 0,0112 · p10 0,0002** ⚠ |
+| violino (tutorial) | 884 Hz | 0,0275 |
+| teclado **com piano+ritmo** | 380 Hz | **0,0083** ⚠ |
+
+**Duas leituras, e a segunda mata o candidato como classificador:**
+1. **As MEDIANAS separam bem**: pads **≤ 0,0017** × cordas **0,0056** (e o máximo dos pads, 0,0047, fica **abaixo** do mínimo das cordas medidas) — **~3 a 20×** na mediana, e o centroide separa **486–549 × 684–884 Hz**.
+2. **As DISTRIBUIÇÕES se sobrepõem**: o **p10 das cordas é 0,0002** — **dentro** da faixa dos pads (os trechos **sustentados e quietos** das cordas têm tão pouca alta frequência quanto um pad), e o **teclado com piano+ritmo (0,0083) cai na zona das cordas** (martelo e prato também trazem alta frequência). ⇒ **é conteúdo de alta frequência, não família**: nas cordas vem do arco, no teclado vem de martelo/prato.
+
+**⇒ Nenhum dos QUATRO sinais medidos nesta frente é rótulo de família:**
+
+| sinal | o que mede de fato | status |
+|---|---|---|
+| coincidência de onsets | **textura / arranjo** | nunca família (F3.5/F4 — “dois tecladistas”) |
+| planicidade / HNR | **pureza tonal do trecho** | **falsificado** (F5 — o pad ganha das cordas) |
+| centroide | **brilho** | **sobrepõe** (quieto das cordas ≈ pad) |
+| fatia 3–6 kHz | **conteúdo de alta frequência** | separa **medianas**, **não** distribuições; piano+prato caem na zona das cordas |
+
+**O que a família exigiria, agora com evidência acumulada:** um **modelo físico do som do instrumento** — **ruído de arco** medido **no ataque** (e não no agregado), **vibrato com rastreador de pitch e segmentação de nota** (estrada (a)), e **estrutura de parcial/inarmonicidade**. Não há atalho estatístico: **quatro tentativas, quatro reprovações no material real** — e é isso que os dados desta frente dizem hoje.
+
 #### F3.6 — CORREÇÃO DE ESCOPO do dono: “dois tecladistas fariam exatamente isto” (2026-11-29)
 
 O dono: *“**Dois tecladistas, cada um em seu teclado, poderia fazer exatamente isto**… Mas veja a música **‘Amigo de Deus (Ao Vivo)’**: temos **cordas, sopro, piano, violão, bateria** — harmonicamente completa.”*
