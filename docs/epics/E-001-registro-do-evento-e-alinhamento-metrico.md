@@ -368,6 +368,17 @@ Antes de escrever o vibrato eu conferi a peça que eu mesmo indiquei — e **a m
 
 **Limite de método que eu imponho a mim mesmo:** **não escrevo um terceiro estimador de F0 por conta própria** — **dois já caíram** (autocorrelação com **oitava errada**, 715–1002 cents; envelope com **hop grosso**, 0 ms/100% em tudo). **A escolha entre (a) e (b) é do dono/projeto**, e a recomendação técnica é começar por **(b)** — é barata, usa a STFT do motor e tem controle de resposta conhecida; se (b) falhar no controle, então (a) deixa de ser opção e passa a ser necessidade, com ADR.
 
+**SONDA v2 CONSTRUÍDA (via (b), 2026-11-29) — e o CONTROLE SINTÉTICO diz qual medida confiar.** Sonda fora do repo: rastreia o **pico espectral** (`Spectrogram::quadros` + interpolação parabólica de 3 pontos, com continuidade entre quadros), tira o **movimento lento** por mediana (0,35 s) e olha o resíduo. Controle de resposta conhecida = **mesmo tom, mesma envoltória, só o vibrato muda** (5,5 Hz, ±0,8% ≈ ±13,8 cents):
+
+| controle | quadros | f0_med | **profundidade (cents)** | **pico da modulação** | **energia 4–8 Hz** |
+|---|---|---|---|---|---|
+| **com_vibrato** | 290 | 392 | **421,4** ⚠ | **5,2 Hz** ✅ | **0,528** ✅ |
+| **sem_vibrato** | 350 | 439 | **0,1** ✅ | 16,8 Hz ✅ | **0,073** ✅ |
+
+⇒ **Duas medidas passam** e uma **não**: a **energia 4–8 Hz** separa **0,528 × 0,073 (7×)** e o **pico da modulação** acerta o vibrato (5,2 Hz contra 16,8 Hz do tom estável, fora da faixa) — **essas duas são usáveis**. A **profundidade está QUEBRADA** (421 cents para um vibrato de ±13,8): o rastreio **salta entre parciais** e o resíduo recebe espigões; a mediana robusta limpou o caso **estável** (0,1 cent ✔) mas **não** o vibrato. **Não se usa a profundidade** até o rastreio de linha ser corrigido (é o mesmo problema que fez a v1 cair: um rastreador de pitch de verdade — estrada (a)).
+
+**O que falta para fechar:** **solo de violino com vibrato** (positivo) × **solo de teclado/pad** (negativo) — que o dono ofereceu. **Aceite:** o violino tem de dar **energia 4–8 Hz ≫** e o pad **≪**, com as duas medidas já validadas no sintético. **Só linhas dominantes (solo)**: com acorde, dois picos competem e o rastreio salta — limite declarado da via (b).
+
 #### F3.8 — o NEGATIVO ROTULADO chegou: **teclado** (piano/pads/ritmo) × os candidatos a cordas (2026-11-29)
 
 O dono: *“Vou te dar um exemplo do que **não é cordas**: **Amor Fraternal** — gravado por uma pessoa motivada a expressar culturalmente o ritmo de um louvor do cantor cristão, do qual **tudo foi feito com um teclado (piano/pads/ritmo)**.”* Arquivo: `~/Music/Repertorio/381 CC/Amor fraternal [Eydu3STRwYY].m4a` (`title` **“HINO 381 (CC) - AMOR FRATERNAL”**, uploader “Gospel Som TV”, 149,1 s; motor: 10 seções, **`introducao` 0–17,2 s com energia 0,78**, tonalidade **Bb maior** corr 0,936).
