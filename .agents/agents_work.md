@@ -176,6 +176,8 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 - **F2 ENTREGUE — leitura por stem: `aderencia::Fonte::{Voz, Mix}` + `medir_com_fonte` + CLI `--fonte voz|mix` (2026-11-29).** A fonte **não muda o número, muda a leitura**: repetição no **mix** é suspeita (conflaciona voz e instrumental — medido: 58 s mix × 32 s voz × 72 s instrumental) e a CLI avisa *"⚠ pode ser do CONTRA-CANTO INSTRUMENTAL: confirme com --fonte voz"*; na **voz**, *"a mesma letra cantada de novo"*. **Demonstração ao vivo**: mix e voz dão **os mesmos** 2 ocorrências · 10 palavras · linha 1 com **fora da letra 0** (antes do F1 eram sobra + aviso). **11 testes** no módulo, suíte verde. **Pendente:** atribuição automática da fonte; e **no instrumental a melodia repetida vira NOTA**.
 
+- **F2b ENTREGUE — no instrumental a melodia que volta vira NOTA (2026-11-29).** Modulo novo **`motivo`** + campo `motivos` no `Report` + resumo (`em X s (ja em Y s - contorno N%)`). **Metodo medido nesta frente:** direcao do contorno (0,669 x 0,485), **invariante a transposicao** (o caso do dono); passo pela **tabela do proprio motor**. **Validado no instrumental real:** `em 71,6 s (ja em 27,9 s)` = **os 72 s** da sessao. **3 testes** (repetido, transposto, controle que nao inventa). **A medicao corrigiu o meu diagnostico:** 35 voltas nao era "curta distancia" (eram 78 s!) e sim **granularidade** de janelas -> **fusao** de deteccoes contiguas levou a **16**. Suite verde.
+
 ## 🟡 Interrompido / órfão
 
 Nenhum.
