@@ -14,6 +14,7 @@
 
 pub mod aderencia;
 pub mod baixo;
+pub mod cauda;
 pub mod chords;
 pub mod compasso;
 pub mod decode;
@@ -50,6 +51,13 @@ pub struct Opts {
     /// 15 s porque trecho de música é assim: com 4 s, o detector cortava a cada
     /// troca de acorde e devolvia 30+ "trechos" — medido no primeiro áudio real.
     pub trecho_minimo_s: f32,
+    /// **Não** cortar a cauda do download (vinheta do canal + prévia de outra
+    /// música, medida em 2026-11-29 em 263 arquivos do repertório).
+    ///
+    /// `false` (default) é o comportamento que o dono pediu: a análise para de
+    /// ler a vinheta e a prévia como música. O **medley** é protegido dentro de
+    /// `cauda::detectar` — vão + trecho longo é marcado, não cortado.
+    pub manter_cauda: bool,
 }
 
 impl Default for Opts {
@@ -58,6 +66,7 @@ impl Default for Opts {
             janela: 4096,
             salto: 1024,
             trecho_minimo_s: 15.0,
+            manter_cauda: false,
         }
     }
 }
@@ -113,6 +122,28 @@ pub fn analyze_com_com_audio(
     drums_path: Option<&Path>,
     audio_path: Option<&Path>,
 ) -> report::Report {
+    // CAUDA primeiro: se houver vinheta/prévia no fim do arquivo, a análise
+    // inteira (duração, seções, tonalidade) tem de ser da MÚSICA. `manter_cauda`
+    // evita a recursão infinita e é o jeito de pedir o relatório com a cauda.
+    let cauda = cauda::detectar(audio, spectro);
+    if !opts.manter_cauda && cauda.cortada {
+        let inicio = cauda.inicio_s.expect("cortada implica início medido");
+        let cortado = cauda::cortar(audio, inicio);
+        let spectro_cortado = spectrum::Spectrogram::new(&cortado, opts.janela, opts.salto);
+        let sem_corte = Opts {
+            manter_cauda: true,
+            ..opts.clone()
+        };
+        let mut relatorio = analyze_com_com_audio(
+            &cortado,
+            &sem_corte,
+            &spectro_cortado,
+            drums_path,
+            audio_path,
+        );
+        relatorio.cauda = cauda;
+        return relatorio;
+    }
     let chroma = spectro.chroma(audio.taxa);
     // A melodia é extraída antes dos acordes: ela arbitra a terça que o croma
     // perdeu na mixagem (ADR-0014, bloco 3).
@@ -277,6 +308,7 @@ pub fn analyze_com_com_audio(
         stems,
         compasso,
         sections,
+        cauda,
     }
 }
 

@@ -1,4 +1,26 @@
 # Changelog
+## [feat] Cauda do download: o motor para de ler vinheta e prévia como música (2026-11-29)
+
+O dono: *"a música acaba aos 4 minutos e o áudio tem 4m49s **devido ao yt-dlp**… tem uma chamada com **'violino e cordas'** do tema do canal e uma **prévia de outra música**… **isso quebra um pouco**."* Medido em `Ao Que É Digno` (289,7 s = 4m49,7s): **música 0–240 s · vão 241,5–242,0 s (silêncio digital, −240 dBFS) · vinheta 242–248 s · prévia 248,5–289,7 s**. E é sistemático: **263 arquivos** no repertório.
+
+**Módulo novo `cauda`** (`crates/mir_engine/src/cauda.rs`), composto do que já existe — nível curto próprio + `Spectrogram::chroma`:
+
+- **vão**: nível em blocos de 50 ms abaixo de −50 dBFS, ≥ 0,3 s, **na segunda metade**, com música cheia depois. A curva de `dynamics` **não serve**: janela de 3 s (R128) não enxerga um vão de 0,5 s — medido.
+- **mudança de conteúdo**: distância de croma entre 20 s antes e depois do vão, contra o **limiar da própria música** (`1,4 ×` a variação que ela mesma apresenta, com piso 0,10) — **o limiar não é escolhido, sai do dado**.
+- **medida da proteção contra medley** (exigência do dono): cauda **< 75 s** ⇒ vinheta/prévia, **CORTAR**; cauda **≥ 75 s** ⇒ **`suspeita_medley`, MARCAR e NÃO cortar** (canções completas e complementares são outra coisa).
+
+**Default é cortar** (`Opts.manter_cauda = false`), com `--manter-cauda` na CLI e o campo `cauda` no relatório (JSON e resumo) — as seções, a estrutura e a **tonalidade** deixam de ser calculadas em cima de outra música.
+
+**Validado no material real:** `Ao Que É Digno` → **289,7 s ⇒ 242,0 s** (cortada; evidência: croma 0,198 × limiar 0,134, a música varia até 0,095) · `Aleluia Hosana` → **231,8 s intacta** (sem vão). **6 testes** com resposta conhecida (sem cauda, fade inicial, cauda curta corta, medley marca e não corta, pausa musical não corta, `cortar` trunca) + suíte completa verde.
+
+**Dois falsos positivos que os TESTES pegaram, e o que eles custaram:**
+
+1. **O fixture dourado** (22 s, frases separadas por 0,8 s): o corte **apagava a última linha da cifra** (22 s → 17 s). ⇒ guarda de **duração mínima (90 s)** + **cauda mínima (15 s)** — cauda de download é fenômeno de música longa.
+2. **Material uniforme** (própria 0,001): 0,006 de diferença já "mudava" o conteúdo ⇒ **piso de 0,10** na regra relativa, acima da variação mediana das músicas reais (0,045–0,083).
+
+**Limite declarado:** num vão **na segunda metade com seção legítima diferente** (um breakdown em outra tonalidade), a regra relativa pode cortar — o dano fica limitado pela janela de 15–75 s e pela marcação de medley; é o caso a vigiar no repertório.
+
+
 ## [docs] ASR: os três testes na ordem lógica — o instrumento fica, o VAD cai, o alinhamento NW fica (2026-11-28)
 
 Ordem escolhida: **parâmetro → segmentação → alinhamento** (o instrumento primeiro, porque ele muda tudo o que vem depois; a segmentação mexe na entrada do alinhamento; o alinhamento não custa GPU).

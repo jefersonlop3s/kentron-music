@@ -322,7 +322,6 @@ fn main() -> ExitCode {
 
     let json = args.iter().any(|a| a == "--json");
     let chordpro = args.iter().any(|a| a == "--chordpro");
-
     let caminho = match args
         .iter()
         .find(|a| !a.starts_with("--") && !eh_valor_de(&args, a))
@@ -337,7 +336,7 @@ fn main() -> ExitCode {
             eprintln!(
                 "uso: mir <arquivo.wav> [--json|--chordpro|--frases-vocais] \
                  [--letra arquivo | --hino titulo] [--licenca texto] [--gravacao \"desc|ano|titular\"] \
-                 [--extraida-por nome] [--stems dir] | --listar-hinos | --auditar-corpus | --ficha \"campos\" | \
+                 [--extraida-por nome] [--stems dir] [--manter-cauda] | --listar-hinos | --auditar-corpus | --ficha \"campos\" | \
                  --listar-fichas | --ficha-hino \"hinário|número\" | --auditar-fichas"
             );
             return ExitCode::FAILURE;
@@ -422,7 +421,10 @@ fn main() -> ExitCode {
 
     // Esqueleto de letra: onde a voz soa.
     if args.iter().any(|a| a == "--frases-vocais") {
-        let opts = Opts::default();
+        let opts = Opts {
+            manter_cauda: args.iter().any(|a| a == "--manter-cauda"),
+            ..Opts::default()
+        };
         let spectro = mir_engine::spectrum::Spectrogram::new(&audio, opts.janela, opts.salto);
         let frases = mir_engine::lyrics::frases_vocais(&spectro, audio.taxa);
         let cobertura: f32 = frases.iter().map(|&(inicio, fim)| fim - inicio).sum();

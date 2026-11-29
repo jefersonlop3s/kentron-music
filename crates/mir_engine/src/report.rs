@@ -101,6 +101,10 @@ pub struct Report {
     /// não há evidência para decidir — ver `crate::compasso`.
     pub compasso: crate::compasso::Compasso,
     pub sections: Vec<Section>,
+    /// Cauda do download (vinheta do canal + prévia de outra música). Quando
+    /// `cortada`, a análise já **não** incluiu a cauda: duração, seções e
+    /// tonalidade são só da música (2026-11-29).
+    pub cauda: crate::cauda::Cauda,
 }
 
 impl Report {
@@ -121,6 +125,25 @@ impl Report {
             "duraçao   {:.1} s · {} Hz · {} canal(is)\n",
             self.audio.duracao_s, self.audio.taxa, self.audio.canais
         ));
+        // A cauda do download muda a leitura de TUDO o que vem depois: a
+        // duração, as seções e a tonalidade são só da música quando cortada.
+        if self.cauda.inicio_s.is_some() {
+            texto.push_str(&format!(
+                "cauda     {} · {:.1} s · croma {:.3}\n",
+                if self.cauda.cortada {
+                    "CORTADA (vinheta/prévia)"
+                } else if self.cauda.suspeita_medley {
+                    "MANTIDA — suspeita de medley"
+                } else {
+                    "detectada, não cortada"
+                },
+                self.cauda.duracao_s,
+                self.cauda.distancia_croma
+            ));
+            for evidencia in &self.cauda.evidencias {
+                texto.push_str(&format!("          {evidencia}\n"));
+            }
+        }
         // Abaixo de 5 cents é ruído de medição; acima disso, o arquivo saiu do
         // padrão e quem lê precisa saber que o croma foi corrigido por isso.
         if self.audio.afinacao_cents.abs() >= 5.0 {
