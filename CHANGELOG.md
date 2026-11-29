@@ -1,4 +1,11 @@
 # Changelog
+## [fix] Pacote Android instalável — ABI única, `libc++_shared` e persistência real (2026-11-29)
+
+O pacote Android não abria: o build com todos os ABIs falhava no `ort` (sem binário 32-bit), o `libkentron_ffi.so` dependia de `libc++_shared` e o APK não a empacotava, e a persistência usava `HOME`/`/tmp` (inexistente no Android, `Permission denied`).
+
+**Conserto:** ABI única `arm64-v8a` (alvos Rust 32-bit removidos); `libc++_shared` copiada do NDK para o APK; `path_provider` no lugar de `HOME`; versão `0.1.0-alpha.1` nos dois manifestos. O `flutter build apk --debug --target-platform android-arm64` gera o APK; o app instala e abre no emulador (processo ativo, sem crash). `flutter analyze` limpo, `flutter test` 103 verdes, `cargo test --workspace` 320 passando. O ensaio do alpha (R1-C) continua pendente do dono.
+
+
 ## [feat] Os instantes da bateria saem no relatório — e a frase do dono sobre o jazz foi medida (2026-11-29)
 
 O dono descreveu uma gravação de jazz: *“a bateria marcando caixa constantemente até você perder a contagem e não lembrar mais a marcação do bumbo.. é como mergulhar ou ser atirado contra um abismo sem fim e do nada, ser resgatado”*. Isso são **afirmações**, e afirmação se mede.

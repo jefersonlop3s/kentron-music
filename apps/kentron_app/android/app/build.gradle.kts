@@ -27,6 +27,20 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // Uma ABI só: o pacote Android nasce arm64-v8a (ADR-0021).
+        // v7a e x86_64 ficam de fora — o `ort` não tem binário v7a e o
+        // emulador da Apple Silicon é arm64.
+        ndk {
+            abiFilters += listOf("arm64-v8a")
+        }
+    }
+
+    packaging {
+        jniLibs {
+            // O APK nasce arm64-v8a; os artefatos de engine para v7a/x86_64
+            // não têm uso e só incham o pacote.
+            excludes += listOf("lib/armeabi-v7a/**", "lib/x86_64/**")
+        }
     }
 
     buildTypes {
@@ -37,6 +51,23 @@ android {
         }
     }
 }
+
+// O cdylib do Rust depende de libc++_shared.so; o NDK a fornece, mas o
+// Flutter não a empacota. Copia a biblioteca do NDK para o jniLibs do APK.
+val jniLibsGerados = layout.buildDirectory.dir("generated/jniLibs")
+val copiarLibCppShared = tasks.register<Copy>("copiarLibCppShared") {
+    from(
+        fileTree("${android.ndkDirectory}/toolchains/llvm/prebuilt") {
+            include("*/sysroot/usr/lib/aarch64-linux-android/libc++_shared.so")
+        }
+    ) {
+        eachFile { path = name }
+    }
+    into(jniLibsGerados.get().asFile.resolve("arm64-v8a"))
+}
+android.sourceSets["main"].jniLibs.srcDir(jniLibsGerados.get().asFile)
+tasks.matching { it.name.startsWith("merge") && it.name.endsWith("JniLibFolders") }
+    .configureEach { dependsOn(copiarLibCppShared) }
 
 kotlin {
     compilerOptions {

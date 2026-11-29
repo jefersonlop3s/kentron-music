@@ -1,7 +1,4 @@
-import 'dart:io';
-
 import 'package:core_l10n/core_l10n.dart';
-import 'package:flutter/foundation.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/rust/frb_generated.dart';
 import 'package:kentron_app/src/stage/agenda_page.dart';
@@ -13,12 +10,6 @@ import 'package:material_ui/material_ui.dart';
 
 /// Sovereign Emerald, token visual do DESIGN.md.
 const _sovereignEmerald = Color(0xFF10B981);
-
-/// Diretório da biblioteca local (mesma lógica de library_page.dart).
-String _bibliotecaDir() {
-  if (kIsWeb) return '/tmp/kentron-library';
-  return '${Platform.environment['HOME'] ?? '/tmp'}/.kentron/library';
-}
 
 /// Cifra de exemplo da tela inicial: **só acordes, sem letra de terceiros**.
 /// O objetivo é provar a ponte (ADR-0007), não entregar o repertório.
@@ -42,6 +33,7 @@ Future<SongSummary> carregarPeloNucleo(String chordpro) =>
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await inicializarBibliotecaDir();
   await RustLib.init();
 
   // Browser Source do OBS: URL com a cifra abre direto na projeção.
@@ -65,7 +57,7 @@ Future<void> main() async {
 /// Decide a tela inicial: LibraryPage (se há dados) ou HomeScreen (vazio).
 Future<Widget> _telaInicialComRestauracao() async {
   try {
-    final musicas = await listarBiblioteca(baseDir: _bibliotecaDir());
+    final musicas = await listarBiblioteca(baseDir: bibliotecaDir());
     if (musicas.isNotEmpty) {
       return const LibraryPage();
     }

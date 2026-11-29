@@ -2118,3 +2118,24 @@ Depois do aceite da ADR-0018 (sem iniciar a implementação) e da publicação d
 **Três falsos alarmes meus, os três por medir com o instrumento errado** — e é a lição que fica: (1) `flutter analyze` acusou 9 erros inexistentes porque eu rodei **sem** o `gen-l10n` que o pipeline roda antes; (2) `ruff format --check` reprovou uma frente por um arquivo (`tools/check_arb.py`) que ela **não tocou** — dívida pré-existente que o primeiro a tocar pagaria; (3) contei as chaves dos ARBs com `grep`, "vi" `en` com 159 contra 69 de `pt`/`es` e quase acusei o teammate de deixar metade em inglês — medido com o **próprio código do gate**, a paridade era perfeita (**69/69/69**), porque o `grep` contava também as **descrições do bloco `@chave`**. **Regra que fica:** antes de acusar um resultado, confirmar com o instrumento que decide — contagem por regex não substitui o verificador.
 
 **E um defeito de gate que o push pagou:** `gate_types`/`gate_test` deduplicavam a lista de crates **com os `-p` dentro**, e o `sort -u` apagava os próprios flags — **todo push de 2+ crates estava bloqueado** desde a entrada da dedup. Corrigido com prova nos dois sentidos; foi o que destravou a publicação.
+
+## R1-C · Pacote Android instalável v0.1.0-alpha.1 (2026-11-29)
+
+**Status:** pacote instalável entregue; o alpha assistido (R1-C) **não** foi executado — depende do ensaio do dono.
+
+### O que foi consertado
+- **ABI única:** `arm64-v8a` no Android (sem `armeabi-v7a`, sem `x86_64`); os alvos Rust 32-bit saíram do `rust-toolchain.toml`.
+- **`libc++_shared` empacotada:** o `libkentron_ffi.so` dependia dela e o APK não a levava; o Gradle copia a biblioteca do NDK para `jniLibs`.
+- **Persistência real:** `HOME`/`/tmp` deram lugar a `path_provider` (`getApplicationDocumentsDirectory`), em `main.dart` e `library_page.dart`.
+- **Versão:** `0.1.0-alpha.1` nos dois manifestos (`Cargo.toml`, `pubspec.yaml`).
+
+### Evidências
+- `flutter build apk --debug --target-platform android-arm64` → `app-debug.apk`; `unzip` mostra `lib/arm64-v8a/libkentron_ffi.so` e `libc++_shared.so`, sem as outras ABIs.
+- `aapt` confirma `versionName 0.1.0-alpha.1` e `nativeCode arm64-v8a`.
+- Instalação e abertura no emulador: processo ativo, sem crash; a tela mostra "Kentron" e "núcleo kentron_ffi 0.1.0-alpha.1".
+- `flutter analyze` sem achados; `flutter test` 103 testes verdes; `cargo test --workspace` 320 passando, 2 ignorados.
+- Emulador encerrado com `scripts/encerrar-dispositivos.sh` depois da prova.
+
+### O que ficou aberto
+- O ensaio assistido do alpha (R1-C) com o dono; o gate do app no pipeline; o design das telas (ADR-0020/E-003); o importador e o onboarding.
+

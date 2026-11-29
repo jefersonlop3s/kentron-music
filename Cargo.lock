@@ -539,7 +539,7 @@ dependencies = [
 
 [[package]]
 name = "kentron_ffi"
-version = "0.0.0"
+version = "0.1.0-alpha.1"
 dependencies = [
  "flutter_rust_bridge",
  "mir_engine",
@@ -622,7 +622,7 @@ dependencies = [
 
 [[package]]
 name = "mir_engine"
-version = "0.0.0"
+version = "0.1.0-alpha.1"
 dependencies = [
  "notation_bundle",
  "ort",
@@ -666,7 +666,7 @@ dependencies = [
 
 [[package]]
 name = "notation_bundle"
-version = "0.0.0"
+version = "0.1.0-alpha.1"
 dependencies = [
  "quick-xml",
  "serde",

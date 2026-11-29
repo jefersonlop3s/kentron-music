@@ -6,13 +6,29 @@ import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/agenda_page.dart';
 import 'package:kentron_app/src/stage/song_reader_page.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path_provider/path_provider.dart';
 
 /// Diretório da biblioteca local no sistema de arquivos.
 ///
 /// É também onde a agenda vive (`<base>/setlists/*.json`), então a tela de
 /// agenda usa o mesmo caminho em vez de repetir a regra.
+String? _bibliotecaDirCache;
+
+/// Inicializa o diretório real da biblioteca (path_provider).
+///
+/// No Android/iOS, `HOME` não existe e `/tmp` não é gravável pelo uid do app;
+/// o diretório de documentos da aplicação é o lugar certo. Chamado uma vez no
+/// `main()`; sem isso, cai no fallback de ambiente (testes herméticos).
+Future<void> inicializarBibliotecaDir() async {
+  if (kIsWeb) return;
+  final documentos = await getApplicationDocumentsDirectory();
+  _bibliotecaDirCache = '${documentos.path}/.kentron/library';
+}
+
 String bibliotecaDir() {
   if (kIsWeb) return '/tmp/kentron-library';
+  final cache = _bibliotecaDirCache;
+  if (cache != null) return cache;
   return '${Platform.environment['HOME'] ?? '/tmp'}/.kentron/library';
 }
 

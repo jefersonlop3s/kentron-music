@@ -1,6 +1,6 @@
 name: kentron_app
 description: The main application for Kentron Music Hub.
-version: 0.0.0+1
+version: 0.1.0-alpha.1+1
 publish_to: none
 
 environment:
@@ -11,6 +11,8 @@ dependencies:
   flutter:
     sdk: flutter
   material_ui: ^1.11.1
+  # Persistência real no Android/iOS: o diretório da aplicação, não HOME.
+  path_provider: ^2.1.6
   # Localizações: os ARBs, o gerador e os delegates vivem em core_l10n. O app
   # não guarda string de interface — só o nome da marca.
   core_l10n:
