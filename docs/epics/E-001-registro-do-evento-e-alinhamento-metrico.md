@@ -305,6 +305,27 @@ O dono: *“Alto Preço tem cara de realmente serem **cordas** e não **pads toc
 
 **Aceite:** “linhas independentes” entra na taxonomia como **sinal de NAIpe/seção** (com controle sintético) e **o dono confirmou a natureza** (cordas, não pad). **Pendente:** o **vibrato** (F0 do motor) para separar arco × teclado; e o negativo **real** de pad rotulado.
 
+#### F3.6 — CORREÇÃO DE ESCOPO do dono: “dois tecladistas fariam exatamente isto” (2026-11-29)
+
+O dono: *“**Dois tecladistas, cada um em seu teclado, poderia fazer exatamente isto**… Mas veja a música **‘Amigo de Deus (Ao Vivo)’**: temos **cordas, sopro, piano, violão, bateria** — harmonicamente completa.”*
+
+⇒ **A correção é dura e eu a aceito: a medida de F3.5 lê ARRANJO (polifonia), NÃO FAMÍLIA de instrumento.** Dois tecladistas em teclados separados produzem **exatamente 0,00 de coincidência** — igual a um naipe de arco. Logo **o aceite de F3.5 fica restrito a “textura de naipe”** (o que a partitura precisa para escolher **linha de seção × bloco de acorde**) e **NÃO** inclui **atribuição de família**. O `0,39` do intro do *Alto Preço* permanece **evidência de arranjo polifônico**, e a natureza “cordas” continua apoiada no **depoimento do dono**, não na minha medida — **corrijo a redação anterior, que dava a entender mais do que o número sustenta**.
+
+**E o material do dono para o problema de família** — *Adhemar de Campos, “Amigo de Deus (Acústico Ao Vivo)”* (`~/Music/Repertorio/Adhemar De Campos/Amigo de Deus (Ao Vivo) [N2AMyjcoNuI].m4a`, *title* “Amigo de Deus (Acústico Ao Vivo)”, 224 s) — é o caso **certo**: **cordas + sopro + piano + violão + bateria** na mesma gravação. É onde a família **tem** de aparecer (seções expostas), e onde a polifonia deixa de ser discriminante (com cinco instrumentos, a coincidência de onsets tende a subir por **arranjo denso**, não por bloco). **Família exige timbre+envelope+vibrato** — e o **vibrato** é justamente o instrumento que ainda está quebrado.
+
+**MEDIDO (motor: 224,4 s, 11 seções, `introducao` 0–36,2 s energia 0,33, tonalidade **D maior** correlação 0,915):**
+
+| região | onsets/s | crista | sustent% | decai | **coincidência** | centroide | planicid | HNR |
+|---|---|---|---|---|---|---|---|---|
+| **INTRO 0–36,2 s** | **0,0** (1 evento em 36 s) | 3,91 | 20 | 6,05 | **0,15** ← menor já medida | 534 | **0,0076** | **0,882** |
+| REFRÃO DENSO 163,7–178,8 s | **5,1** | 2,24 | 99 | **24,37** | **0,79** | 645 | 0,089 | 0,776 |
+| FINAL 197,4–224,2 s | 0,8 | 2,90 | 85 | 9,49 | 0,54 | — | — | — |
+
+- **O intro é o extremo mais “sustentado e tonal” de TODO o projeto:** **planicidade 0,0076** (a menor já medida — intro do *Alto Preço* 0,0211; vinheta 0,0583), **HNR 0,882**, centroide 534, corpo em 200–900 Hz (0,836) e **UM único evento de ataque em 36,2 s**. Distância ao refrão denso: **0,545**, dentro do mesmo take.
+- **E a polifonia SOBE com a densidade do arranjo** (0,15 → 0,41 → 0,53 → **0,79** na janela mais cheia, energia relativa 2,07) ⇒ num arranjo de cinco instrumentos a medida **deixa de discriminar** — **confirmação empírica da correção do dono**, com número.
+- **Provado:** com energia baixa (0,33), antes do primeiro refrão, existe uma **textura sustentada, sem ataques e maximamente tonal** — consistente com **naipe de cordas (ou pad) entrando**; o refrão denso é o oposto (5,1 onsets/s, decaimento 24,4 dB/s). **NÃO provado: arco × teclado** — exatamente o que o dono apontou, e é o limite honesto desta rodada.
+- **Próximo instrumento obrigatório:** **vibrato pelo F0 do motor** (`melody::extrair`), medido neste intro exposto — 36 s de material contínuo é o caso ideal para estimar **modulação de F0** (arco vibra, teclado sustentado não).
+
 ## Encerramento
 
 *(a preencher com evidência por fase; referência ao `CONCLUSION` no fecho.)* **Limitação declarada hoje:** o classificador de naturezas e o alinhamento métrico **não foram medidos** — o que está medido é a **existência e o tamanho** do conteúdo fora da letra, o **detector** de trecho derrubado, a **métrica dupla** e as **peças** de melodia/compasso que as fases consomem. **Reabertura é novo registro vinculado ao histórico.**
