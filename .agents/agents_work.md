@@ -268,6 +268,23 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 - **RESOLVIDO: a contradicao do cmp -- era mentira minha, e as amostras DIFEREM no CPU (2026-11-30).** Dono: *"replique o teste, remediando-o"*. **Python puro sem shell** (o shell quebrou as aspas) + o `wave` da stdlib (**um instrumento a menos**), **com controle** (A vs A = **0 bytes**). O teste: **PCM md5 diferem** (`f3ca2f86 x 05b4dd7d`), **11.361.924 quadros** nos dois, **33.002.152 bytes diferentes** (73%), **primeiras nas amostras 52/54/56/68/70** -- desde o comeco do audio. => **a favor dos hashes** (o `cmp` de antes era lixo das minhas aspas -- **12a mentira minha**). **Veredito de pe: `-d cpu` tambem difere => o MPS nao e a fonte; a nao-determinacao e do torch na costura.**
 
+## 🔚 SESSÃO ENCERRADA — ESTADO E HANDOFF (2026-11-30, `main` em `2290a56`)
+
+**Árvore limpa, tudo publicado.** Este bloco existe para a próxima sessão começar limpa **sem re-descobrir nada**.
+
+**O que a sessão decidiu (com número, tudo em `docs/insights/`):** o **modelo** = `small-q5` (181 MB; 0,048 de erro de CONTEÚDO x 0,163 do turbo, 8,5x menos memória), com o contrato **voz separada + NENHUM processamento + nenhum `-mc` + nenhum prompt** (e o turbo de fallback no material difícil). O **separador** = `htdemucs_6s` (média 0,052 x 0,072 do 4-stem; o MDX **instável**, descartado). A **variância** está na **separação (1 LSB, -96 dB)**, não no ASR (σ=0,000). **Previsibilidade** = stem cacheado + versões com hash.
+
+**A INFRAESTRUTURA QUE EXISTE (e onde) — não reinstalar sem ler isto:**
+- `whisper-cli` via **`brew install whisper.cpp`** (com **ponto**; `whisper-cpp` não é alias);
+- modelos em **`~/.sovereign/models/whisper/`**: `ggml-large-v3-turbo.bin` (1549 MB) e `ggml-small-q5_1.bin` (181 MB);
+- **demucs** em **`tmp/venv-demucs`** — **Python 3.12** (o `sphn` não constrói wheel no 3.15), com **`numpy`** e **`diffq`**;
+- **scratch em `tmp/`** (gitignored, **não** no `/tmp` do sistema): `tmp/incond/` (as transcrições da *Incondicional* e a verdade verificada), `tmp/reina/` (a *Reina*), `tmp/det*` (os testes de determinismo), `tmp/seps/`, `tmp/scripts/` (as baterias);
+- método commitado em **`scripts/medir_asr_variantes.py`**.
+
+**A FILA (a primeira coisa de cada frente):** (1) **o estimador de ataque e de período** — é o alvo do metro, e a ADR-0017 diz que **a causa mudou de lado** (não é a bateria, é o estimador); (2) **medir por seção** (o mesmo conserto para o compasso, a tonalidade e os "Alternados", com 2 casos de aceite prontos: *Reina* E/G e *Incondicional* G/Bb); (3) o **`-mc`** no vale (24/40/48) com material fixo; (4) o **VAD** e o **`-dtw`** — as duas alavancas que ninguém tocou; (5) os separadores em **mais faixas** (a resposta veio com n=7 numa música só); (6) **F3/F4/F5** e os **99% na cifra**.
+
+**AS REGRAS QUE ESTA SESSÃO PAGOU PARA APRENDER (leia antes de agir):** verifique o **efeito**, nunca a aparência (`ls -d` diz que existe, `python -m X` diz que funciona); **controle em todo teste** (o mesmo objeto contra si); **segunda amostra** antes de afirmar diferença; **imprima o stderr** — três rodadas se perderam por capturar e não ler; **nada de git durante o push**; **nada de `../` em link dentro de `docs/`**; e o **registro existe antes de seguir** — doze vezes uma ferramenta mentiu nesta sessão, e todas as doze foram pegas por um destes hábitos.
+
 ## 🟡 Interrompido / órfão
 
 Nenhum.
