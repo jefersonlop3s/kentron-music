@@ -194,6 +194,8 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 - **A FALA DO INTERLOCUTOR E SINAL DE AO VIVO -- medido, e a nuance do dono confirmada (2026-11-29).** A fala e o CONTEUDO EM BLOCO do motor (`fora_da_letra_em_bloco`), medida de graca nos 17: **ESTUDIO bloco mediano 4 (mix)/12 (voz) palavras, fracao 10,8/11,8%** | **AO VIVO 17/20, 19,6/22,1%** | **SEM MARCA 58/51, 54,4/49,1%**. => (1) **o gradiente confirma o dono**: cresce do estudio ao vivo e **explode nos sem marca** (os de MAIS fala: ao vivo com interlocutor -- coerente com 4 de 5 avisos); (2) **mas nao e corte** (o estudio tem caso com bloco: Vinho e Pao 14,7%; o ao vivo tem caso sem: Perdao 8,5%) -- **"raramente, mas nao regra" confirmado**; (3) o corte do aviso (25%) separa so os mais bloqueados (a mediana do ao vivo fica abaixo). **Desenho: a FAMILIA se infere pelo bloco de fala, sem depender do titulo** -- irmao do F2c (a fonte pelo par, 17/17).
 
+- **F2c ENTREGUE — a fonte se ATRIBUI pelo par e ABSTEM sem ele (2026-11-29).** Modulo novo **`fonte`** (`atribuir(mix, voz) -> Option<Fonte>`): compara a **energia grave mediana** (40-250 Hz) e devolve `Some(Voz)` com razao >= **2x** (o chao medido: 17/17 pares, mediana 6,7x) e **`None` quando nao decide** -- **abstem e pergunta**. **CLI `--voz voz.wav`** => `fonte: VOZ` + *"atribuida pelo PAR: energia grave 31,9x (corte 2)"*; sem `--voz`, fonte **declarada** (nao adivinha). **4 testes**; **validado ao vivo** no par do *Incondicional*. **Limite declarado:** a razao **depende da janela** (sonda 5 s = 9,7x; implementacao 256 ms = 31,9x no MESMO par) -- direcao e corte se mantem, o numero absoluto nao compara.
+
 ## 🟡 Interrompido / órfão
 
 Nenhum.
