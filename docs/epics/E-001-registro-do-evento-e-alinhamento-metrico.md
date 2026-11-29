@@ -112,6 +112,8 @@ O dono: *"vão existir casos de repetições com **harmonias diferentes, mas mel
 
 **Correção de desenho que isto exige (a implementar em `aderencia`):** contar **ocorrências múltiplas** de uma linha (a linha "aparece N vezes na transcrição") como **repetição**, e **não** como omissão/fora da letra. Hoje o módulo casa cada palavra uma vez; `LinhaAlinhada` já tem o campo `repetida`, mas ele fala da **letra**, não da **gravação**.
 
+> **IMPLEMENTADO em 2026-11-29 (o aceite do F1, a volta à voz/letra):** a **repetição** passou a ser **ocorrência da letra**, não sobra — `aderencia::medir` compara o material sem par com as **linhas da letra**, fatia o trecho em **ocorrências do tamanho da linha** e expõe `repeticoes`, `repetidas_palavras` e `linhas_repetidas` (relatório, JSON e CLI). O **aviso de letra incompleta para de disparar na repetição**; vocalização e fala **não** viram repetição (controles testados). **3 testes novos** (10 no módulo), **suíte completa verde**, corte de 0,60 declarado como primeiro a ajustar. CHANGELOG `[feat]`.
+
 ### F1 — `contra-canto`: a repetição que é **da voz** e a que é **da guitarra** (medido, 2026-11-29)
 
 O dono: *"o cantor canta 1 frase, o **backing vocal repete a mesma frase** logo após ou no meio da frase do cantor — às vezes **sobrepondo**… e eu, sendo guitarrista, faço isto **melodicamente**, repetindo a melodia do canto, mas **na guitarra**."* Medido nos três stems (mesma música, mesmo bloco):

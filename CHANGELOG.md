@@ -1,4 +1,20 @@
 # Changelog
+## [feat] F1: a repetição é **ocorrência da letra**, não sobra — e o aviso para de acusar letra incompleta (2026-11-29)
+
+O viés que abriu esta frente, agora corrigido no motor: *“o aviso acusa letra incompleta onde houve repetição”*. O alinhamento NW casa cada palavra da letra **uma só vez**; a gravação que canta a **mesma seção três vezes** tinha as outras ocorrências contadas como **fora da letra** — e, em bloco, elas **disparavam o aviso**.
+
+**Implementado em `aderencia::medir`** (DSP puro, sem modelo): o material **sem par** é comparado de novo com as **linhas da letra** — o que casa é **repetição**, e o que não casa **segue sobra** (fala, vocalização, outro idioma), porque **o motor não inventa repetição**. O trecho é **fatiado em ocorrências do tamanho da linha**, e é assim que se conta “3 vezes” em vez de “um bloco sem par”.
+
+**Novo no relatório e na CLI:** `repeticoes` (ocorrências), `repetidas_palavras` (palavras que saíram de “fora da letra”) e `linhas_repetidas`; a linha de texto `repetição: N ocorrência(s) · M palavra(s) · linhas X, Y (a mesma letra cantada de novo)`.
+
+**Testes (3 novos, 10 no módulo):**
+- **o caso do viés**: a linha cantada **3 vezes** ⇒ `repeticoes ≥ 2`, `repetidas_palavras = 10`, `linhas_repetidas = [0]`, **`aviso = false`**, `fora_da_letra = 0`, cobertura **1,0**;
+- **controle da taxonomia** (exigido pelo dono): **vocalização** (`oh oh oh`) **não** é repetição — continua conteúdo;
+- **controle**: **fala** (“bom dia irmãos vamos orar”) **não** é repetição.
+
+**Limite declarado:** o corte de **0,60** de cobertura é o **primeiro**, a ajustar com o repertório — como o aviso de 0,25, **não** como verdade. Suíte completa verde. É a **peça que faltava da voz/letra**: o instrumental foi o desvio; isto é a volta ao F1.
+
+
 ## [feat] Cauda do download: o motor para de ler vinheta e prévia como música (2026-11-29)
 
 O dono: *"a música acaba aos 4 minutos e o áudio tem 4m49s **devido ao yt-dlp**… tem uma chamada com **'violino e cordas'** do tema do canal e uma **prévia de outra música**… **isso quebra um pouco**."* Medido em `Ao Que É Digno` (289,7 s = 4m49,7s): **música 0–240 s · vão 241,5–242,0 s (silêncio digital, −240 dBFS) · vinheta 242–248 s · prévia 248,5–289,7 s**. E é sistemático: **263 arquivos** no repertório.

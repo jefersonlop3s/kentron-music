@@ -188,6 +188,20 @@ fn main() -> ExitCode {
             aderencia.linhas_derrubadas,
             aderencia.linhas.len()
         );
+        // F1 (2026-11-29): a mesma letra cantada de novo **não** é sobra.
+        if aderencia.repeticoes > 0 {
+            let quais: Vec<String> = aderencia
+                .linhas_repetidas
+                .iter()
+                .map(|i| (i + 1).to_string())
+                .collect();
+            println!(
+                "repetição: {} ocorrência(s) · {} palavra(s) · linhas {} (a mesma letra cantada de novo)",
+                aderencia.repeticoes,
+                aderencia.repetidas_palavras,
+                quais.join(", ")
+            );
+        }
         for linha in aderencia.linhas.iter().filter(|l| l.derrubada) {
             println!(
                 "  ⚠ linha {} — nenhuma palavra casada: {:?}",

@@ -57,6 +57,22 @@ pub const BLOCO_DE_CONTEUDO: usize = 5;
 /// como corte a ajustar com o repertório, não como verdade.
 pub const AVISO_LETRA_INCOMPLETA: f32 = 0.25;
 
+/// Cobertura mínima para reconhecer um trecho sem par como **repetição de uma
+/// linha da letra** (F1, 2026-11-29).
+///
+/// **O defeito que isto corrige, medido:** o alinhamento NW casa cada palavra da
+/// letra **uma só vez**; a gravação que canta a MESMA seção três vezes tinha as
+/// outras duas ocorrências contadas como **fora da letra** — e, em bloco, elas
+/// **disparavam o aviso de letra incompleta**. É o viés que o dono apontou:
+/// *“o aviso acusa letra incompleta onde houve repetição”*.
+///
+/// O corte em 0,60 é o **primeiro** — declarado como corte a ajustar com o
+/// repertório, como o aviso, e não como verdade.
+pub const LIMIAR_DE_REPETICAO: f32 = 0.60;
+
+/// Abaixo disto o trecho sem par é curto demais para ser repetição de linha.
+const MINIMO_PARA_REPETICAO: usize = 2;
+
 /// Uma palavra da transcrição, com o seu tempo.
 #[derive(Debug, Clone, Serialize)]
 pub struct PalavraAsr {
@@ -98,6 +114,13 @@ pub struct Aderencia {
     /// Palavras em **blocos** de [`BLOCO_DE_CONTEUDO`] ou mais sem par — o
     /// sinal de **conteúdo** (fala, vocalização, outro idioma), não de erro.
     pub fora_da_letra_em_bloco: usize,
+    /// **Ocorrências múltiplas** da mesma linha da letra reconhecidas na
+    /// gravação (F1). Elas **não** são sobra: são a mesma letra cantada de novo.
+    pub repeticoes: usize,
+    /// Palavras que as repetições carregam (saíram de `fora_da_letra`).
+    pub repetidas_palavras: usize,
+    /// Índices das linhas da letra que a gravação repetiu.
+    pub linhas_repetidas: Vec<usize>,
     /// Uma entrada por linha da letra, na ordem.
     pub linhas: Vec<LinhaMedida>,
     /// Quantas linhas ficaram derrubadas.
@@ -252,6 +275,71 @@ pub fn medir(letra: &Letra, palavras_asr: &[PalavraAsr]) -> Aderencia {
         casada_em[j] = Some(i);
     }
 
+    // REPETIÇÃO (F1, 2026-11-29): a gravação canta a MESMA linha mais de uma vez
+    // e o alinhamento casa cada palavra UMA só vez — as outras ocorrências caíam
+    // em `fora_da_letra` e, em bloco, **disparavam o aviso de letra incompleta**.
+    // Aqui o material sem par é comparado de novo com as LINHAS da letra: o que
+    // casa é **repetição**, não sobra. Não casa ⇒ segue sobra (fala, vocalização,
+    // outro idioma), porque o motor **não inventa** repetição.
+    let mut repetida_em: Vec<bool> = vec![false; asr_palavras.len()];
+    let mut linhas_repetidas: Vec<usize> = Vec::new();
+    let mut ocorrencias = 0usize;
+    let mut k = 0usize;
+    while k < casada_em.len() {
+        if casada_em[k].is_some() {
+            k += 1;
+            continue;
+        }
+        let inicio = k;
+        while k < casada_em.len() && casada_em[k].is_none() {
+            k += 1;
+        }
+        let trecho = &asr_palavras[inicio..k];
+        if trecho.len() < MINIMO_PARA_REPETICAO {
+            continue;
+        }
+        let mut melhor: Option<(usize, f32)> = None;
+        for (indice, palavras_da_linha) in linhas.iter().enumerate() {
+            if palavras_da_linha.len() < MINIMO_PARA_REPETICAO {
+                continue;
+            }
+            // Cobertura da LINHA pelo trecho: quantas palavras da linha o trecho
+            // casa — a repetição canta a linha de novo, não um pedaço solto.
+            let cobertura =
+                casar(palavras_da_linha, trecho).len() as f32 / palavras_da_linha.len() as f32;
+            if cobertura >= LIMIAR_DE_REPETICAO && melhor.is_none_or(|(_, m)| cobertura > m) {
+                melhor = Some((indice, cobertura));
+            }
+        }
+        if let Some((indice, _)) = melhor {
+            // Fatia o trecho em ocorrências do TAMANHO DA LINHA: é assim que se
+            // conta “3 vezes” em vez de “um bloco sem par”. O que sobrar (menor
+            // que uma linha) fica como está — o motor não estica a repetição.
+            let tamanho = linhas[indice].len();
+            let mut ponto = inicio;
+            let mut aqui = 0usize;
+            while ponto + tamanho <= k {
+                let fatia = &asr_palavras[ponto..ponto + tamanho];
+                let cobertura = casar(&linhas[indice], fatia).len() as f32 / tamanho as f32;
+                if cobertura >= LIMIAR_DE_REPETICAO {
+                    for alvo in repetida_em.iter_mut().take(ponto + tamanho).skip(ponto) {
+                        *alvo = true;
+                    }
+                    aqui += 1;
+                }
+                ponto += tamanho;
+            }
+            if aqui > 0 {
+                if !linhas_repetidas.contains(&indice) {
+                    linhas_repetidas.push(indice);
+                }
+                ocorrencias += aqui;
+            }
+        }
+    }
+    let repeticoes = ocorrencias;
+    let repetidas_palavras = repetida_em.iter().filter(|x| **x).count();
+
     // Por linha: quantas casaram, os tempos, e se ela foi derrubada.
     let mut medidas = Vec::with_capacity(linhas.len());
     let mut base = 0usize;
@@ -282,11 +370,16 @@ pub fn medir(letra: &Letra, palavras_asr: &[PalavraAsr]) -> Aderencia {
 
     // O que a transcrição emitiu e a letra não tem: erro acústico **ou** conteúdo
     // (fala, vocalização, outro idioma). O bloco seguido é o que separa os dois.
-    let fora_da_letra = asr_palavras.len().saturating_sub(pares.len());
+    // As **repetições já foram reconhecidas** acima e saem daqui: a letra cantada
+    // de novo não é sobra.
+    let fora_da_letra = asr_palavras
+        .len()
+        .saturating_sub(pares.len())
+        .saturating_sub(repetidas_palavras);
     let mut em_bloco = 0usize;
     let mut seguidos = 0usize;
-    for alvo in &casada_em {
-        if alvo.is_none() {
+    for (j, alvo) in casada_em.iter().enumerate() {
+        if alvo.is_none() && !repetida_em[j] {
             seguidos += 1;
         } else {
             if seguidos >= BLOCO_DE_CONTEUDO {
@@ -325,6 +418,9 @@ pub fn medir(letra: &Letra, palavras_asr: &[PalavraAsr]) -> Aderencia {
         fora_da_letra,
         fora_da_letra_fracao: fracao,
         fora_da_letra_em_bloco: em_bloco,
+        repeticoes,
+        repetidas_palavras,
+        linhas_repetidas,
         linhas: medidas,
         linhas_derrubadas: derrubadas,
         aviso_letra_incompleta: aviso,
@@ -468,5 +564,60 @@ mod tests {
         assert_eq!(a.fora_da_letra, b.fora_da_letra);
         assert_eq!(a.linhas_derrubadas, b.linhas_derrubadas);
         assert_eq!(a.aviso_letra_incompleta, b.aviso_letra_incompleta);
+    }
+
+    /// **F1 (2026-11-29): a MESMA linha cantada mais de uma vez é REPETIÇÃO**
+    /// (ocorrências múltiplas), não sobra — e por isso **não** dispara o aviso.
+    /// É o viés que o dono apontou: *“o aviso acusa letra incompleta onde houve
+    /// repetição”*.
+    #[test]
+    fn linha_repetida_e_repeticao_e_nao_avisa() {
+        let l = letra("Troquei as cores ao redor\nPra te mostrar");
+        let mut palavras: Vec<&str> = Vec::new();
+        let linha1 = ["troquei", "as", "cores", "ao", "redor"];
+        for _ in 0..3 {
+            palavras.extend_from_slice(&linha1); // a gravação canta a seção TRÊS vezes
+        }
+        palavras.extend_from_slice(&["pra", "te", "mostrar"]);
+        let a = medir(&l, &asr(&palavras));
+        assert!(a.repeticoes >= 2, "repetições contadas: {}", a.repeticoes);
+        assert_eq!(a.repetidas_palavras, 10, "dez palavras repetidas (2 × 5)");
+        assert_eq!(a.linhas_repetidas, vec![0]);
+        assert!(
+            !a.aviso_letra_incompleta,
+            "o aviso disparou na repetição: {a:?}"
+        );
+        assert_eq!(a.fora_da_letra, 0, "a repetição virou sobra: {a:?}");
+        assert_eq!(a.cobertura, 1.0);
+    }
+
+    /// **CONTROLE da taxonomia do dono:** vocalização (`oh oh oh`) é **música**,
+    /// não repetição de letra — o motor não pode rotulá-la como tal.
+    #[test]
+    fn vocalizacao_nao_e_repeticao() {
+        let l = letra("Troquei as cores ao redor");
+        let a = medir(
+            &l,
+            &asr(&[
+                "troquei", "as", "cores", "ao", "redor", "oh", "oh", "oh", "oh",
+            ]),
+        );
+        assert_eq!(a.repeticoes, 0, "vocalização virou repetição: {a:?}");
+        assert_eq!(a.repetidas_palavras, 0);
+        assert!(a.fora_da_letra >= 4, "a vocalização sumiu da sobra");
+    }
+
+    /// **CONTROLE:** fala (conteúdo que não é a letra) também **não** é repetição.
+    #[test]
+    fn fala_nao_e_repeticao() {
+        let l = letra("Troquei as cores ao redor");
+        let a = medir(
+            &l,
+            &asr(&[
+                "troquei", "as", "cores", "ao", "redor", "bom", "dia", "irmaos", "vamos", "orar",
+            ]),
+        );
+        assert_eq!(a.repeticoes, 0, "fala virou repetição: {a:?}");
+        assert_eq!(a.repetidas_palavras, 0);
     }
 }
