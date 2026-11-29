@@ -135,7 +135,31 @@ O dono: *"o cantor canta 1 frase, o **backing vocal repete a mesma frase** logo 
 
 **Consequência de desenho (a implementar):** o sinal de repetição melódica deve ser lido **por stem** — **na voz** ⇒ repetição de letra (conta como **letra entregue**); **no instrumental** ⇒ **nota musical**. **Sem separar os stems, atribui-se à letra uma repetição que é da guitarra** — mais um viés, e do mesmo tipo dos que já fechamos.
 
-**Aceite:** a repetição só conta como **letra entregue** quando o sinal está **na voz**; no instrumental ela vira **nota** (`contra-canto instrumental`). **Limite: não implementado.**
+### F2 — a **assinatura de timbre** ATRIBUI (não separa): medido com a STFT do motor (2026-11-29)
+
+O dono: *"lembra quando eu instruí sobre o **registro vocal**, a **assinatura musical**? **Cabe aqui!** A repetição vira **feature para a cifra e para a futura partitura** quando se trata de **overdub vocal**. Estas vozes possuirão **timbres diferentes** em grande parte dos casos!"* — **Calha**: o que foi falsificado em 2026-11-28 (v0: trocar a entrada pelo stem vocal não recupera linha) foi a assinatura como **SEPARADOR**. Aqui ela volta como **ATRIBUIDOR** — e aí tem **alvo medível**.
+
+Medição (sonda **fora do repo**, descritores da **STFT do próprio motor** — `Spectrogram::quadros` + `energia_banda` + `harmonico`/HPSS: centroide, rolloff85, planicidade, HNR e 3 bandas). Identificação dos arquivos **conferida por soma**: `mix − voz − instrumental = **−31,0 dBFS**` (−16,8 dB sob o mix ⇒ `mix ≈ voz+inst`; `stems17/02` = **voz**, `confins_inst16` = **instrumental**).
+
+| par | distância relativa |
+|---|---|
+| **VOZ: repetição 148–208 s × origem 28–68 s** | **0,066** |
+| VOZ: origem × **outra seção** (78–118 s) | 0,062 |
+| VOZ: repetição × outra seção | 0,084 |
+| **VOZ × INSTRUMENTAL** (mesmo instante) | **0,32–0,45** |
+| INSTRUMENTAL: origem × repetição | 0,252 |
+| INSTRUMENTAL: repetição × outra seção | 0,488 |
+
+**Três conclusões, todas com número:**
+1. **Na voz o descritor separa ~5×** (0,06–0,08 dentro-da-voz × 0,32–0,45 contra fonte diferente) ⇒ **existe limiar** ⇒ a assinatura de timbre **atribui** de quem é a repetição.
+2. **Nesta gravação a repetição é a MESMA voz** (0,066 ≈ 0,062, e menor que uma seção diferente) ⇒ é o caso **`overdub`** (a mesma voz dobrada) — exatamente o caso em que a regra já registrada diz que um separador por assinatura **não pode** funcionar. O dono disse *"em grande parte dos casos"*: a medição **não o contradiz** — mostra **uma** gravação em que os timbres **não** diferem **e prova a sensibilidade** do instrumento para pegar as em que diferem.
+3. **No INSTRUMENTAL o descritor NÃO serve** (variação interna 0,25–0,49 = mesma ordem da diferença entre fontes: a guitarra muda de timbre ao longo da música) ⇒ o teste de timbre tem de ser feito **na voz** — coerente com o aceite de F1.
+
+**Feature para a cifra/partitura (o encaminhamento do dono):** o timbre decide se a repetição entra como **UMA voz** (a mesma, repetindo) ou **DUAS vozes** (segunda linha/harmonia) — é a **contagem de vozes** da partitura e a marca `contra-canto` na cifra.
+
+**Aceite:** a natureza da repetição (`overdub` de mesma voz × `contra-canto` de outra voz) é declarada **pelo timbre medido na VOZ**, com **controle embutido** (dentro-da-voz ≤ ~0,1 × fonte-diferente ≥ ~0,3, mesmo descritor).
+
+**Limite declarado:** a medição usa a **média da região**; se as duas vozes **se sobrepõem** (o caso que o dono descreveu), a média pode mascarar. **Próximo teste:** a **distribuição por quadro** (largura/bimodalidade do centroide e do HNR) na repetição × origem. **Previsão falsificável:** em música com **outro cantor** no backing, a repetição deve dar distância ≫ 0,06.
 
 ## Encerramento
 
