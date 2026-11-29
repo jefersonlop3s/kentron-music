@@ -95,7 +95,22 @@ O dono aceitou o custo da separação **como caminho condicional**: roda no **mi
 
 **Lição de método:** (1) instrumento que reusa intermediário **precisa provar a origem** do que reusa — aqui, duração/tamanho contra o original; (2) repetir a decodificação na **mesma entrada** (md5 idêntico) foi o que apontou a **entrada**, e não o modelo, como causa; (3) **agregado não substitui conferir por música**.
 
-## 9. Modelo e decodificação: medidos (2026-11-28, 17 músicas)
+## 10. Quando usar LLM — e quando NÃO (medido, 2026-11-29)
+
+**Regra decidida pelo dono, com evidência medida:** **LLM nunca como `--prompt` para saber, ajustar ou "adivinhar" a letra.** No mesmo arquivo do Musely, dar **a letra inteira como `--prompt`** levou o acerto de **94,9% para 9,1%** (WER **0,909**; 32 trocas, 37 invenções, 90 omissões): **o modelo continua o prompt em vez de transcrever** a música. A ideia "óbvia" — *é só dar a letra* — está **medida como ruína**, e por isso **não se constrói**.
+
+**O que fica no lugar:**
+
+| uso do LLM | decisão | base |
+|---|---|---|
+| `--prompt` com a letra (saber/ajustar) | **PROIBIDO** | WER 0,909 medido (9,1% de acerto) |
+| correção **palavra a palavra** do texto do ASR | **neutro** — não entra | 17 músicas: **−0,007** (12 de 17 sem alteração); no arquivo decisivo **0,074 → 0,074** |
+| **juiz de aderência** (dizer *o quanto* a transcrição adere à letra) | **outro caso de uso**, a validar | ver abaixo |
+
+**A letra serve para ALINHAR, não para PROMPT** — é a confirmação empírica do [ADR-0012](../adr/0012-letra-fonte-alinhamento-e-limites.md).
+
+**Sobre o "juiz de aderência" (LLM dizendo o quanto está aderente):** é um caso **separado** e legítimo, mas trata-se de um **instrumento de medição** — e instrumento de medição **precisa ser validado antes de ser acreditado**: um juiz de LLM só vale se a nota dele **concordar com a verdade** (o WER/cobertura medidos, ou o gabarito humano). Enquanto isso não for medido, a nota dele é **opinião do modelo** — o mesmo tipo de "número com cara de número" que já invalidou quatro leituras nesta rodada. **Aceite mínimo antes de usar:** correlação da nota com o erro medido, com **controle negativo** (uma transcrição sabidamente boa deve receber nota alta; uma sabidamente ruim, nota baixa).
+
 
 Cinco braços no mesmo material e no mesmo placar (`-sns`, verdade = a letra do dono):
 

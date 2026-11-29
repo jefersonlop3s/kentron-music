@@ -1,0 +1,472 @@
+//! Aderência: o que a transcrição diz da letra — medida, palavra a palavra.
+//!
+//! O relatório hoje diz **onde** cada linha da letra cai (por energia e sílabas,
+//! `lyrics::alinhar`), mas **não** diz o que a transcrição **ouviu** — cobertura,
+//! o que sobrou fora da letra, e onde o motor precisa de gente. Este módulo mede
+//! isso e é a base da frente E-001 (`docs/epics/`).
+//!
+//! **Alinhamento global, não cursor guloso.** O casamento é Needleman-Wunsch com
+//! pontas semi-globais sobre semelhança difusa de palavras. Medido no repertório
+//! real (17 músicas, 2026-11-28): cobertura de **0,587** contra **0,205** do
+//! cursor guloso — **2,9×** — porque um erro no começo descarrila o cursor
+//! guloso e não o alinhamento global.
+//!
+//! **A métrica é DUPLA, e isso foi medido.** O WER de sempre soma a omissão ao
+//! texto a mais, e assim pune o motor pela **natureza da gravação**: no
+//! repertório, o erro "cheio" era **0,796** e o erro **só sobre a letra** 0,555;
+//! em duas músicas ao vivo a inserção respondia por **quase todo** o erro
+//! (`Desde os confins` 1,896 → 0,042). Por isso os campos são separados: a
+//! **cobertura** mede o que o motor deixou de entregar da letra do dono, e o
+//! **fora da letra** mede o que a gravação tem além da letra — fala com o
+//! público, vocalização (`oh oh oh`, que é **música**, não é sobra), repetição de
+//! seção que a letra lista uma vez e trechos em outro idioma.
+//!
+//! **O detector de linha derrubada** é o sinal que sobreviveu a todas as
+//! medições: uma linha **sem nenhuma palavra casada**. Medido: **74% de recall**
+//! sobre as linhas ruins e **0% de falso positivo** sobre as boas — e não usa a
+//! verdade.
+//!
+//! **Sem LLM.** Dar a letra a um LLM como `--prompt` foi medido como **ruína**
+//! (acerto de 94,9% → 9,1%: o modelo continua o prompt em vez de transcrever).
+//! A letra serve para **alinhar**, nunca para adivinhar (nota técnica §10).
+
+use serde::Serialize;
+
+use crate::lyrics::Letra;
+
+/// Semelhança mínima entre duas palavras para elas se casarem.
+///
+/// Do instrumento que decidiu a comparação com o cursor guloso (2026-11-28):
+/// abaixo disso, casar por semelhança casa palavras diferentes e a cobertura
+/// sobe **falsa**.
+pub const LIMIAR_DE_SEMELHANCA: f32 = 0.62;
+
+/// Palavras seguidas sem par que já caracterizam **conteúdo** fora da letra.
+///
+/// Uma palavra solta fora da letra é erro acústico (mal-ouvida); **cinco
+/// seguidas com tempo** são conteúdo — foi assim que se separou, no repertório,
+/// a fala (`nós estamos aqui nessa noite para dizer isso`), a vocalização
+/// (**236 s de `oh oh oh`**) e o trecho em inglês da letra incompleta.
+pub const BLOCO_DE_CONTEUDO: usize = 5;
+
+/// Fração de conteúdo fora da letra acima da qual a letra fornecida **não fecha**
+/// com a gravação e o motor avisa.
+///
+/// O repertório mediu **10,2%** na média e **28–39%** nas gravações com fala,
+/// vocalização ou outro idioma. O corte em 0,25 é o **primeiro** — declarado
+/// como corte a ajustar com o repertório, não como verdade.
+pub const AVISO_LETRA_INCOMPLETA: f32 = 0.25;
+
+/// Uma palavra da transcrição, com o seu tempo.
+#[derive(Debug, Clone, Serialize)]
+pub struct PalavraAsr {
+    pub texto: String,
+    pub inicio_s: f32,
+    pub fim_s: f32,
+}
+
+/// O que a transcrição entregou de uma linha da letra.
+#[derive(Debug, Clone, Serialize)]
+pub struct LinhaMedida {
+    pub indice: usize,
+    pub texto: String,
+    /// Palavras da linha.
+    pub palavras: usize,
+    /// Palavras da linha que a transcrição casou.
+    pub casadas: usize,
+    /// **O detector**: nenhuma palavra casada — o motor precisa de gente aqui.
+    pub derrubada: bool,
+    /// Tempo da primeira e da última palavra casada, quando houver.
+    pub inicio_s: Option<f32>,
+    pub fim_s: Option<f32>,
+}
+
+/// Aderência da transcrição à letra — métrica **dupla**, como a medição exigiu.
+#[derive(Debug, Clone, Serialize)]
+pub struct Aderencia {
+    /// Palavras da letra do dono.
+    pub palavras_letra: usize,
+    /// Quantas dessas a transcrição casou.
+    pub casadas: usize,
+    /// `casadas / palavras_letra` — o que o motor **deixou de entregar** da letra.
+    pub cobertura: f32,
+    /// Palavras da transcrição **sem par** na letra (inclui a mal-ouvida: ela é
+    /// falta **e** sobra ao mesmo tempo, e por isso é contada nos dois lados).
+    pub fora_da_letra: usize,
+    /// Fração do que a transcrição emitiu que não está na letra.
+    pub fora_da_letra_fracao: f32,
+    /// Palavras em **blocos** de [`BLOCO_DE_CONTEUDO`] ou mais sem par — o
+    /// sinal de **conteúdo** (fala, vocalização, outro idioma), não de erro.
+    pub fora_da_letra_em_bloco: usize,
+    /// Uma entrada por linha da letra, na ordem.
+    pub linhas: Vec<LinhaMedida>,
+    /// Quantas linhas ficaram derrubadas.
+    pub linhas_derrubadas: usize,
+    /// A letra fornecida **não fecha** com esta gravação (falta parte dela, ou a
+    /// gravação tem conteúdo que ela não lista).
+    pub aviso_letra_incompleta: bool,
+}
+
+/// Normaliza para casar palavras: sem acento e em minúsculas.
+///
+/// Mesma tabela que `fichas::normalizar` usa — o projeto não abre dependência de
+/// Unicode por isto.
+fn normalizar(texto: &str) -> String {
+    let dobrado: String = texto
+        .chars()
+        .map(|c| match c {
+            'á' | 'à' | 'â' | 'ã' | 'ä' | 'Á' | 'À' | 'Â' | 'Ã' | 'Ä' => 'a',
+            'é' | 'è' | 'ê' | 'ë' | 'É' | 'È' | 'Ê' | 'Ë' => 'e',
+            'í' | 'ì' | 'î' | 'ï' | 'Í' | 'Ì' | 'Î' | 'Ï' => 'i',
+            'ó' | 'ò' | 'ô' | 'õ' | 'ö' | 'Ó' | 'Ò' | 'Ô' | 'Õ' | 'Ö' => 'o',
+            'ú' | 'ù' | 'û' | 'ü' | 'Ú' | 'Ù' | 'Û' | 'Ü' => 'u',
+            'ç' | 'Ç' => 'c',
+            outro => outro,
+        })
+        .collect();
+    dobrado.to_lowercase()
+}
+
+/// Palavras normalizadas de um texto, separando por tudo que não é alfanumérico.
+fn palavras(texto: &str) -> Vec<String> {
+    normalizar(texto)
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|p| !p.is_empty())
+        .map(str::to_owned)
+        .collect()
+}
+
+/// Semelhança entre duas palavras já normalizadas: `1 − distância / maior`.
+///
+/// Levenshtein escrito aqui — o motor não abre dependência por 20 linhas.
+fn semelhanca(a: &str, b: &str) -> f32 {
+    if a == b {
+        return 1.0;
+    }
+    let (x, y): (Vec<char>, Vec<char>) = (a.chars().collect(), b.chars().collect());
+    if x.is_empty() || y.is_empty() {
+        return 0.0;
+    }
+    let mut anterior: Vec<usize> = (0..=y.len()).collect();
+    let mut atual = vec![0usize; y.len() + 1];
+    for (i, cx) in x.iter().enumerate() {
+        atual[0] = i + 1;
+        for (j, cy) in y.iter().enumerate() {
+            let custo = usize::from(cx != cy);
+            atual[j + 1] = (anterior[j] + custo)
+                .min(anterior[j + 1] + 1)
+                .min(atual[j] + 1);
+        }
+        std::mem::swap(&mut anterior, &mut atual);
+    }
+    let maior = x.len().max(y.len());
+    1.0 - anterior[y.len()] as f32 / maior as f32
+}
+
+/// Casamento global (Needleman-Wunsch com pontas semi-globais).
+///
+/// Devolve os pares `(índice na letra, índice na transcrição)` que **casaram**
+/// acima de [`LIMIAR_DE_SEMELHANCA`]. Erro no começo custa uma palavra, não o
+/// alinhamento inteiro — é o que separa esta função do cursor guloso.
+fn casar(letra: &[String], asr: &[String]) -> Vec<(usize, usize)> {
+    const GAP: f32 = -0.45;
+    const TROCA: f32 = -0.55;
+    let (n, m) = (letra.len(), asr.len());
+    let mut d = vec![vec![0.0f32; m + 1]; n + 1];
+    for i in 1..=n {
+        for j in 1..=m {
+            let s = if semelhanca(&letra[i - 1], &asr[j - 1]) >= LIMIAR_DE_SEMELHANCA {
+                1.0
+            } else {
+                TROCA
+            };
+            d[i][j] = (d[i - 1][j - 1] + s)
+                .max(d[i - 1][j] + GAP)
+                .max(d[i][j - 1] + GAP);
+        }
+    }
+    // Pontas semi-globais: termina no melhor da última linha ou da última coluna.
+    let mut melhor = (n, m);
+    if n > 0 {
+        for j in 0..=m {
+            if d[n][j] > d[melhor.0][melhor.1] {
+                melhor = (n, j);
+            }
+        }
+    }
+    if m > 0 {
+        for i in 0..=n {
+            if d[i][m] > d[melhor.0][melhor.1] {
+                melhor = (i, m);
+            }
+        }
+    }
+    let (mut i, mut j) = melhor;
+    let mut pares = Vec::new();
+    while i > 0 && j > 0 {
+        let s = if semelhanca(&letra[i - 1], &asr[j - 1]) >= LIMIAR_DE_SEMELHANCA {
+            1.0
+        } else {
+            TROCA
+        };
+        let diagonal = d[i - 1][j - 1] + s;
+        if (d[i][j] - diagonal).abs() < 1e-6 {
+            if s > 0.0 {
+                pares.push((i - 1, j - 1));
+            }
+            i -= 1;
+            j -= 1;
+        } else if (d[i][j] - (d[i - 1][j] + GAP)).abs() < 1e-6 {
+            i -= 1;
+        } else {
+            j -= 1;
+        }
+    }
+    pares.reverse();
+    pares
+}
+
+/// Mede a aderência de uma transcrição à letra.
+///
+/// `palavras_asr` é o fluxo de palavras da transcrição, **com tempo** — o que o
+/// ASR entrega. **Não há áudio aqui**: a medição é hermética, verificável com
+/// casos sintéticos e sem gabarito de áudio.
+#[must_use]
+pub fn medir(letra: &Letra, palavras_asr: &[PalavraAsr]) -> Aderencia {
+    // A palavra vem com o seu tempo; se ela trouxer pontuação, cada pedaço
+    // normalizado herda o mesmo tempo (o tempo é da palavra, não da sílaba).
+    let mut asr: Vec<(String, f32, f32)> = Vec::new();
+    for p in palavras_asr {
+        for w in palavras(&p.texto) {
+            asr.push((w, p.inicio_s, p.fim_s));
+        }
+    }
+    let linhas: Vec<Vec<String>> = letra.linhas.iter().map(|l| palavras(l)).collect();
+    let letra_palavras: Vec<String> = linhas.iter().flatten().cloned().collect();
+    let asr_palavras: Vec<String> = asr.iter().map(|(w, _, _)| w.clone()).collect();
+    let pares = casar(&letra_palavras, &asr_palavras);
+
+    // Onde a transcrição casou, por palavra da transcrição.
+    let mut casada_em: Vec<Option<usize>> = vec![None; asr_palavras.len()];
+    for (i, j) in pares.iter().copied() {
+        casada_em[j] = Some(i);
+    }
+
+    // Por linha: quantas casaram, os tempos, e se ela foi derrubada.
+    let mut medidas = Vec::with_capacity(linhas.len());
+    let mut base = 0usize;
+    for (indice, palavras_da_linha) in linhas.iter().enumerate() {
+        let fim = base + palavras_da_linha.len();
+        let mut casadas = 0usize;
+        let (mut inicio_s, mut fim_s) = (None, None);
+        for (j, alvo) in casada_em.iter().enumerate() {
+            if let Some(i) = *alvo {
+                if (base..fim).contains(&i) {
+                    casadas += 1;
+                    inicio_s.get_or_insert(asr[j].1);
+                    fim_s = Some(asr[j].2);
+                }
+            }
+        }
+        medidas.push(LinhaMedida {
+            indice,
+            texto: letra.linhas[indice].clone(),
+            palavras: palavras_da_linha.len(),
+            casadas,
+            derrubada: !palavras_da_linha.is_empty() && casadas == 0,
+            inicio_s,
+            fim_s,
+        });
+        base = fim;
+    }
+
+    // O que a transcrição emitiu e a letra não tem: erro acústico **ou** conteúdo
+    // (fala, vocalização, outro idioma). O bloco seguido é o que separa os dois.
+    let fora_da_letra = asr_palavras.len().saturating_sub(pares.len());
+    let mut em_bloco = 0usize;
+    let mut seguidos = 0usize;
+    for alvo in &casada_em {
+        if alvo.is_none() {
+            seguidos += 1;
+        } else {
+            if seguidos >= BLOCO_DE_CONTEUDO {
+                em_bloco += seguidos;
+            }
+            seguidos = 0;
+        }
+    }
+    if seguidos >= BLOCO_DE_CONTEUDO {
+        em_bloco += seguidos;
+    }
+
+    let emitidas = asr_palavras.len();
+    let fracao = if emitidas == 0 {
+        0.0
+    } else {
+        fora_da_letra as f32 / emitidas as f32
+    };
+    let aviso = if emitidas == 0 {
+        !letra_palavras.is_empty()
+    } else {
+        em_bloco as f32 / emitidas as f32 > AVISO_LETRA_INCOMPLETA
+    };
+    let casadas_total = pares.len();
+    let cobertura = if letra_palavras.is_empty() {
+        0.0
+    } else {
+        casadas_total as f32 / letra_palavras.len() as f32
+    };
+    let derrubadas = medidas.iter().filter(|l| l.derrubada).count();
+
+    Aderencia {
+        palavras_letra: letra_palavras.len(),
+        casadas: casadas_total,
+        cobertura,
+        fora_da_letra,
+        fora_da_letra_fracao: fracao,
+        fora_da_letra_em_bloco: em_bloco,
+        linhas: medidas,
+        linhas_derrubadas: derrubadas,
+        aviso_letra_incompleta: aviso,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::lyrics;
+
+    fn letra(texto: &str) -> Letra {
+        lyrics::do_usuario(texto, None).expect("letra de teste")
+    }
+
+    /// Palavras da transcrição, uma por segundo, começando em 0.
+    fn asr(palavras_txt: &[&str]) -> Vec<PalavraAsr> {
+        palavras_txt
+            .iter()
+            .enumerate()
+            .map(|(i, w)| PalavraAsr {
+                texto: (*w).to_owned(),
+                inicio_s: i as f32,
+                fim_s: i as f32 + 0.9,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn transcricao_perfeita_da_cobertura_total_e_nao_avisa() {
+        // Controle NEGATIVO do aviso: sem conteúdo fora da letra, ele não dispara.
+        let l = letra("Troquei as cores ao redor\nPra te mostrar");
+        let a = medir(
+            &l,
+            &asr(&[
+                "troquei", "as", "cores", "ao", "redor", "pra", "te", "mostrar",
+            ]),
+        );
+        assert_eq!(a.palavras_letra, 8);
+        assert!(
+            (a.cobertura - 1.0).abs() < 1e-6,
+            "cobertura {}",
+            a.cobertura
+        );
+        assert_eq!(a.fora_da_letra, 0);
+        assert_eq!(a.linhas_derrubadas, 0);
+        assert!(!a.aviso_letra_incompleta);
+        assert_eq!(a.linhas[0].inicio_s, Some(0.0));
+        assert_eq!(a.linhas[1].fim_s, Some(7.9));
+    }
+
+    #[test]
+    fn fala_com_o_publico_vira_conteudo_fora_da_letra_e_avisa() {
+        // Caso real medido: `nós estamos aqui nessa noite para dizer isso`.
+        let l = letra("Troquei as cores ao redor\nPra te mostrar\nEu acredito em voce");
+        let a = medir(
+            &l,
+            &asr(&[
+                "troquei", "as", "cores", "ao", "redor", "pra", "te", "mostrar", "nos", "estamos",
+                "aqui", "nessa", "noite", "para", "dizer", "isso", "eu", "acredito", "em", "voce",
+            ]),
+        );
+        assert!(a.fora_da_letra >= 8, "fora da letra: {}", a.fora_da_letra);
+        assert!(
+            a.fora_da_letra_em_bloco >= BLOCO_DE_CONTEUDO,
+            "bloco: {}",
+            a.fora_da_letra_em_bloco
+        );
+        assert!(a.aviso_letra_incompleta, "devia avisar");
+        assert_eq!(a.linhas_derrubadas, 0);
+        assert!(a.cobertura > 0.9, "cobertura {}", a.cobertura);
+    }
+
+    #[test]
+    fn linha_sem_nenhuma_palavra_casada_e_derrubada() {
+        // O detector medido: 74% de recall nas ruins, 0% de falso positivo nas boas.
+        let l = letra("Primeira linha inteira\nSegunda linha que some\nTerceira linha inteira");
+        let a = medir(
+            &l,
+            &asr(&[
+                "primeira", "linha", "inteira", "terceira", "linha", "inteira",
+            ]),
+        );
+        assert_eq!(a.linhas_derrubadas, 1);
+        assert!(a.linhas[1].derrubada);
+        assert!(!a.linhas[0].derrubada);
+        // 10 palavras na letra, 6 casadas (linhas 1 e 3): cobertura exata 0,6.
+        assert!(
+            (a.cobertura - 0.6).abs() < 1e-6,
+            "cobertura {}",
+            a.cobertura
+        );
+    }
+
+    #[test]
+    fn palavra_trocada_nao_derruba_a_linha() {
+        // Caso real: `trazer` → `transir`. A linha NÃO cai; a cobertura cai.
+        let l = letra("Trazer a minha luz");
+        let a = medir(&l, &asr(&["transir", "a", "minha", "luz"]));
+        assert_eq!(a.linhas_derrubadas, 0);
+        assert!(!a.linhas[0].derrubada);
+        assert!(
+            a.cobertura > 0.7 && a.cobertura < 1.0,
+            "cobertura {}",
+            a.cobertura
+        );
+    }
+
+    #[test]
+    fn transcricao_vazia_zera_a_cobertura_e_avisa() {
+        let l = letra("Uma linha qualquer");
+        let a = medir(&l, &[]);
+        assert!(a.cobertura.abs() < 1e-6);
+        assert!(a.aviso_letra_incompleta);
+        assert_eq!(a.linhas_derrubadas, 1);
+    }
+
+    #[test]
+    fn erro_no_comeco_nao_descarrila_o_resto() {
+        // A vantagem medida sobre o cursor guloso (2,9x de cobertura): uma palavra
+        // errada no início custa UMA palavra, não o alinhamento inteiro.
+        let l = letra("alfa beta gama delta epsilon zeta eta teta");
+        let a = medir(
+            &l,
+            &asr(&[
+                "xxx", "beta", "gama", "delta", "epsilon", "zeta", "eta", "teta",
+            ]),
+        );
+        assert!(a.cobertura >= 0.8, "cobertura {}", a.cobertura);
+        assert_eq!(a.linhas_derrubadas, 0);
+    }
+
+    #[test]
+    fn a_medicao_e_deterministica() {
+        let l = letra("Troquei as cores ao redor\nPra te mostrar");
+        let p = asr(&[
+            "troquei", "as", "cores", "ao", "redor", "pra", "te", "mostrar",
+        ]);
+        let (a, b) = (medir(&l, &p), medir(&l, &p));
+        assert_eq!(a.cobertura, b.cobertura);
+        assert_eq!(a.fora_da_letra, b.fora_da_letra);
+        assert_eq!(a.linhas_derrubadas, b.linhas_derrubadas);
+        assert_eq!(a.aviso_letra_incompleta, b.aviso_letra_incompleta);
+    }
+}

@@ -12,6 +12,7 @@
 //! pode errar, e o relatório carrega a confiança por trecho para o músico
 //! confirmar.
 
+pub mod aderencia;
 pub mod baixo;
 pub mod chords;
 pub mod compasso;

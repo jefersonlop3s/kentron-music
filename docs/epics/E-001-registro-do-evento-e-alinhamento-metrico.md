@@ -14,7 +14,7 @@ Estado: **proposto** (2026-11-28). Responsável: dono (direção) + sessão de e
 4. **Aviso explícito** quando a letra fornecida **parece incompleta** naquela gravação, ou com partes faltando.
 5. **Mão dupla:** o motor indica o ponto; o humano corrige a letra **ou** mantém como está.
 
-**Inclusões:** rótulo por trecho, tempos, aviso, sinalização para revisão, e a nota do evento. **Exclusões:** (a) **publicar** o conteúdo de terceiros — a fala do ministro e a voz da congregação são **conteúdo de terceiro** e **não saem do dispositivo** (termo §6 e §12.2; ADR-0013); (b) gerar a partitura final (R4.2). **Pressupostos:** o áudio é do usuário (ADR-0013); a letra é dele (ADR-0012).
+**Inclusões:** rótulo por trecho, tempos, aviso, sinalização para revisão, e a nota do evento. **Exclusões:** (a) **publicar** o conteúdo de terceiros — a fala do ministro e a voz da congregação são **conteúdo de terceiro** e **não saem do dispositivo** (termo §6 e §12.2; ADR-0013); (b) gerar a partitura final (R4.2); (c) **usar LLM como `--prompt` para saber/ajustar a letra** — **medido como ruína** (acerto de 94,9% → **9,1%**: o modelo continua o prompt em vez de transcrever; ver [nota técnica §10](../runbooks/transcricao-de-letra-experimental.md)). **A letra é para ALINHAR, não para PROMPT.** O **juiz de aderência** por LLM fica como **caso separado e não autorizado** até ser validado contra a verdade (correlação com o erro medido + controle negativo). **Pressupostos:** o áudio é do usuário (ADR-0013); a letra é dele (ADR-0012).
 
 ## Origem e decisões
 
