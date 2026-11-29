@@ -22,8 +22,13 @@ use serde::Serialize;
 use crate::spectrum::Spectrogram;
 use crate::structure::Tempo;
 
-/// Compassos testados. Binário, ternário e quaternário cobrem o repertório.
-const COMPASSOS: [u8; 3] = [2, 3, 4];
+/// Compassos testados. Binário, ternário e quaternário cobrem o repertório
+/// congregacional — e **o cinco** entrou pela porta do jazz: o gospel toca
+/// *Take Five* (5/4) e o motor não tinha como ler (medido em 2026-11-29: num 5/4
+/// sintético lia 4, com margem frágil de 0,058). O sete fica de fora **até haver
+/// medida que o justifique** — candidato a mais é candidato a falso positivo, e
+/// a bateria de testes é quem decide.
+const COMPASSOS: [u8; 4] = [2, 3, 4, 5];
 /// Janela em volta da batida onde o acento é somado.
 const JANELA_ACENTO_S: f32 = 0.05;
 /// Margem abaixo da qual a leitura é **frágil** — não é limiar de abstenção.
@@ -442,6 +447,8 @@ fn nome_do_compasso(batidas: u8, dobra: Dobra) -> Option<&'static str> {
         (2, Dobra::EmDois) => Some("2/4"),
         (6, Dobra::EmDois) => Some("6/8"),
         (6, Dobra::EmTres) => Some("3/4"),
+        // O 5/4 não se dobra em metades nem em terços — a leitura é ele mesmo.
+        (5, _) => Some("5/4"),
         _ => None,
     }
 }
@@ -1512,6 +1519,52 @@ mod tests {
             inverso.regra.contains("razão 0.50"),
             "o nível segue o campo e o gate tem de dizer: {}",
             inverso.regra
+        );
+    }
+
+    #[test]
+    fn o_motor_le_cinco_por_quatro_pela_harmonia() {
+        // O dono: *“com Kenny Banks Jr… descubra as mudanças de compasso sem você
+        // ter referência com uma bateria.. é piano puro”*. Este é o caso mínimo
+        // dele: **harmonia só** — o acorde trocando a cada cinco batidas, sem
+        // percussão nenhuma.
+        //
+        // Até 2026-11-29 o motor lia 4 aqui (margem frágil 0,058), porque
+        // `COMPASSOS` era `[2, 3, 4]`: **o 5 não estava entre os candidatos**.
+        // Com o 5 na lista, a evidência que decide é a **mudança de harmonia
+        // concentrada no tempo 1** — o `perfil_harmonico`, que não depende de
+        // bumbo nenhum.
+        let acordes = [
+            [130.81f32, 164.81, 196.00],
+            [110.00, 130.81, 164.81],
+            [87.31, 130.81, 174.61],
+        ];
+        let compasso = medir(progressao(120.0, 5, 24.0, &acordes), &grade_de(120.0, 24.0));
+        assert_eq!(
+            compasso.batidas_por_compasso, 5,
+            "o 5/4 tem de sair da harmonia sozinha — regra: {}",
+            compasso.regra
+        );
+        assert!(
+            compasso.margem >= MARGEM_MINIMA,
+            "e não pode ser leitura frágil: margem {} (regra: {})",
+            compasso.margem,
+            compasso.regra
+        );
+        assert!(
+            compasso.leitura.sugestao().contains("5/4"),
+            "a sugestão para o músico tem de dizer 5/4: {:?}",
+            compasso.leitura.sugestao()
+        );
+
+        // **O que ainda falta, e o motor declara sozinho:** o NÍVEL. A barra sai
+        // em 5,00 s (batida de 1,0 s) quando o áudio tem batida de 0,5 s — o 5
+        // está certo, o **nível** está na oitava. É o aviso de consistência que
+        // conta isso, e é o próximo passo do metro (`docs/PENDING.md`).
+        assert!(
+            compasso.regra.contains("AVISO") && compasso.regra.contains("oitava"),
+            "o nível ainda está na oitava, e o motor tem de dizer: {}",
+            compasso.regra
         );
     }
 

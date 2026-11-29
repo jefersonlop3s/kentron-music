@@ -1,4 +1,18 @@
 # Changelog
+## [feat] O motor lê **5/4** — e lê pela **harmonia**, sem bateria (2026-11-29)
+
+O dono trouxe o jazz e a exigência: *“Essa playlist.. jazz… Kenny Banks Jr, Take Five, também é jazz”* e *“descubra as mudanças de compasso sem você ter referência com uma bateria.. é piano puro”*.
+
+**O que estava:** `COMPASSOS = [2, 3, 4]` — **o 5 não estava entre os candidatos**, então um 5/4 era **impossível por construção**. Medido no sintético (acorde trocando a cada cinco batidas, sem percussão): o motor lia **4 batidas · barra 4,00 s · margem 0,058** — leitura frágil.
+
+**O que mudou:** o 5 entrou na lista (`COMPASSOS = [2, 3, 4, 5]`) e `nome_do_compasso` passa a nomeá-lo (`5/4`). **Nada mais** — nenhuma evidência nova foi inventada e nenhum limiar foi baixado. Resultado: **5 batidas · margem 0,070 contra 4 batidas** (acima do limiar de fragilidade) · sugestão ao músico: `5/4 (sugestão)`.
+
+**Por que isso responde ao “piano puro”:** a evidência que decide o 5 é o **`perfil_harmonico`** — a **mudança de harmonia concentrada no tempo 1** —, que **não depende de bumbo nenhum**. Sem percussão a leitura forte do motor (a relação bumbo×caixa, que mede 6 de 6) **cala**; o `compasso` antes ficava com 4 e margem frágil, agora fica com 5 e margem que passa. **Nenhum teste do módulo regrediu** (4/4, 3/4, 6/8 seguem corretos).
+
+**O que ainda falta — declarado no próprio teste:** o **nível**. A barra sai em 5,00 s quando o áudio tem batida de 0,5 s: o **5 está certo** e o **nível está na oitava**, e o **aviso de consistência desta mesma versão conta isso sozinho** (`razão 2.00 — a oitava`). É o próximo passo do metro.
+
+**Teste:** `o_motor_le_cinco_por_quatro_pela_harmonia` — afirma o 5, a margem **e** o aviso do nível; **18 passam, 0 falham** no módulo, suíte do workspace ✅, clippy ✅. **O sete (7/8) fica fora até haver medida que o justifique** — está no doc do `COMPASSOS` e em `docs/PENDING.md`.
+
 ## [fix] O metro do músico é VALIDADO — e o tempo e a grade param de se contradizer em silêncio (2026-11-29)
 
 O dono: *“`7/5` não existe.. real”*. Confirmado com a fonte, e virou código.
