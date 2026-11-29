@@ -266,6 +266,8 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 - **APRENDIZADOS DA FRENTE (ASR/modelos/separacao) ESCRITOS E COMMITADOS (2026-11-30).** Dono: *"escreva os aprendizados, faca o commit. Nao podemos perder o que encontramos."* => `docs/insights/2026-11-30-aprendizados-do-asr-dos-modelos-e-da-separacao.md`: a metrica de **CONTEUDO**; o **small (181 MB) x o turbo (1549 MB)**; o **contrato do onboard** e a fronteira; o **separador validado pela letra** (`htdemucs_6s`); **onde o ruido mora** (a separacao, 1 LSB; o Whisper sigma=0); a **previsibilidade** (cache + versoes); e os **metodos** -- com as **seis hipoteses minhas refutadas com numero**. **ABERTO:** a **contradicao do `cmp`** no teste do `-d cpu` (hashes diferem x 0 bytes) -- resolver com um `cmp` limpo, sem escolher o lado conveniente.
 
+- **RESOLVIDO: a contradicao do cmp -- era mentira minha, e as amostras DIFEREM no CPU (2026-11-30).** Dono: *"replique o teste, remediando-o"*. **Python puro sem shell** (o shell quebrou as aspas) + o `wave` da stdlib (**um instrumento a menos**), **com controle** (A vs A = **0 bytes**). O teste: **PCM md5 diferem** (`f3ca2f86 x 05b4dd7d`), **11.361.924 quadros** nos dois, **33.002.152 bytes diferentes** (73%), **primeiras nas amostras 52/54/56/68/70** -- desde o comeco do audio. => **a favor dos hashes** (o `cmp` de antes era lixo das minhas aspas -- **12a mentira minha**). **Veredito de pe: `-d cpu` tambem difere => o MPS nao e a fonte; a nao-determinacao e do torch na costura.**
+
 ## 🟡 Interrompido / órfão
 
 Nenhum.
