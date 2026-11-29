@@ -160,6 +160,8 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 - **SONDA DE VIBRATO v2 (via b) construída; controle sintético diz qual medida confiar (2026-11-29).** Rastreio do **pico espectral** + mediana p/ tirar o movimento lento. Controle: mesmo tom/envoltória, só o vibrato muda (5,5 Hz/±0,8%). **com_vibrato**: profundidade 421,4 cents ⚠ · pico **5,2 Hz** ✅ · energia 4–8 Hz **0,528** ✅ ‖ **sem_vibrato**: profundidade **0,1** ✅ · pico 16,8 Hz ✅ · energia **0,073** ✅ ⇒ **duas medidas validadas** (energia 4–8 Hz **7×**; pico da modulação) e a **profundidade QUEBRADA** (rastreio salta entre parciais) ⇒ **não se usa**. **Falta:** solos do dono (violino com vibrato × teclado/pad). **Limite:** via (b) só serve para **linha dominante (solo)**.
 
+- **VIBRATO v2 REPROVADO NO MATERIAL REAL (sintético 7× → real 1,3×); estrada (a) vira necessidade com evidência (2026-11-29).** Dono mandou **2 tutoriais de violino** (com fala) + **Swan Lake**. **Violino real energia 4–8 Hz 0,330–0,360** × **teclado real 0,242–0,270** ⇒ **1,3×, sem margem** (o sintético dava 0,528 × 0,073 = 7×). **Motivo medido:** a banda fica cheia por **movimento melódico + voz explicativa** (o dono avisou); o sintético tinha notas paradas ⇒ **controle fácil deu falsa segurança**. **Três estimadores caíram no real:** autocorrelação (oitava errada), envelope hop grosso, modulação de pico. ⇒ **(a) rastreador de pitch com segmentação de nota, medindo DENTRO de notas sustentadas, é NECESSIDADE** — tirar transições e fala da banda antes de olhar vibrato. Material guardado: violinoexp, passo4, lago.
+
 ## 🟡 Interrompido / órfão
 
 Nenhum.
