@@ -2118,6 +2118,14 @@ Depois do aceite da ADR-0018 (sem iniciar a implementação) e da publicação d
 **Três falsos alarmes meus, os três por medir com o instrumento errado** — e é a lição que fica: (1) `flutter analyze` acusou 9 erros inexistentes porque eu rodei **sem** o `gen-l10n` que o pipeline roda antes; (2) `ruff format --check` reprovou uma frente por um arquivo (`tools/check_arb.py`) que ela **não tocou** — dívida pré-existente que o primeiro a tocar pagaria; (3) contei as chaves dos ARBs com `grep`, "vi" `en` com 159 contra 69 de `pt`/`es` e quase acusei o teammate de deixar metade em inglês — medido com o **próprio código do gate**, a paridade era perfeita (**69/69/69**), porque o `grep` contava também as **descrições do bloco `@chave`**. **Regra que fica:** antes de acusar um resultado, confirmar com o instrumento que decide — contagem por regex não substitui o verificador.
 
 **E um defeito de gate que o push pagou:** `gate_types`/`gate_test` deduplicavam a lista de crates **com os `-p` dentro**, e o `sort -u` apagava os próprios flags — **todo push de 2+ crates estava bloqueado** desde a entrada da dedup. Corrigido com prova nos dois sentidos; foi o que destravou a publicação.
+## R1-C · Mapa do estado × plano × decisão da ADR-0020 (2026-11-30)
+
+**Status:** documento de decisão entregue; **não** fecha a ADR-0020 — o aceite continua do dono.
+
+- **Artefato:** `docs/insights/2026-11-30-mapa-do-estado-x-plano-e-a-decisao-da-adr-0020.md`, com quatro diagramas Mermaid (arquitetura, mapa de features, estágios da ADR-0021 e a árvore da ADR-0020).
+- **Medido:** `crates/mir_engine` **24 módulos** e **320 testes**; `crates/kentron_ffi` **15 funções**; app com **6 telas em `stage/` + `HomeScreen`** e **103 testes**; APK `0.1.0-alpha.1` arm64 instalável.
+- **Achado principal:** o plano v2.6 está **desatualizado nos dois sentidos** — não registra o entregue (R1.1, R1-B, agenda, pacote) e não nomeia o gargalo real (onboarding/importador, l10n, camada de design). O motor está à frente do produto: a ponte não expõe MIR/ASR.
+- **Decisão que ele destrava:** escopo do E-003 (6 × 7 telas), destino do `HomeScreen`, rótulo da terceira aba e modo de `Uso`/`HomeScreen`/`agenda_editor`.
 
 ## R1-C · Pacote Android instalável v0.1.0-alpha.1 (2026-11-29)
 
