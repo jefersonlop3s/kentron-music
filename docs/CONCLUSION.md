@@ -2151,7 +2151,7 @@ Depois do aceite da ADR-0018 (sem iniciar a implementação) e da publicação d
 
 **Status:** proposta escrita; **não** aceita e **não** executada — o dono pediu a ADR agora, com execução no R2.
 
-- **Artefato:** `docs/adr/0022-identidade-sincronizacao-e-backup.md`, com oito pontos de decisão do dono (homeserver, provedor de SSO, destino e escopo do backup, E2EE, conflito, papéis e a aba "Conta").
+- **Artefato:** `docs/adr/0022-identidade-sincronizacao-e-backup.md`, com doze pontos de decisão do dono (homeserver, provedor de SSO, destino e escopo do backup, E2EE, conflito, papéis, aba "Conta", transporte LAN, papel do Bluetooth, ingresso por QR e build web). A emenda de 2026-11-30 acrescenta sync LAN (Wi-Fi/Bluetooth) e ingresso por QR.
 - **Medido:** zero dependências de rede/banco no workspace; 15 funções na ponte, 0 assíncronas; zero menções a SSO/OIDC na documentação; ponte sem `tests/` e app sem `integration_test/`.
 - **Decisão proposta:** Matrix como substrato (Synapse + MAS auto-hospedados), SSO por OIDC, Space/room por banda, backup no room com key backup, E2EE ligada e offline-first preservado.
 - **Exceção declarada:** é uma ADR escrita antes do gatilho de execução, contra a regra "nunca ADR preventiva"; a justificativa e o escopo da exceção estão no cabeçalho da ADR.

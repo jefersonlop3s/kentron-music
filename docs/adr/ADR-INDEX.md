@@ -27,6 +27,6 @@ Status: Proposto → Aceito | Rejeitado | Descontinuado | Substituído. **O acei
 
 | ADR-0020 | Design das telas: as seis telas do app e o onboarding | **Proposto** — aguarda aprovação do dono | 2026-11-29 | kentron-music |
 | ADR-0021 | Estágios de entrega: build de desenvolvimento, alpha e release | Aceito | 2026-11-29 | kentron-music |
-| ADR-0022 | Identidade, sincronização e backup: Matrix, SSO e contas de grupo (R2) | **Proposto** — aguarda aceite do dono; execução no R2 | 2026-11-30 | kentron-music |
+| ADR-0022 | Identidade, sincronização e backup: Matrix, SSO e contas de grupo (R2) | **Proposto** — aguarda aceite do dono; execução no R2; emendado com sync LAN e QR | 2026-11-30 | kentron-music |
 
 **Próximo número livre**: ADR-0023.
