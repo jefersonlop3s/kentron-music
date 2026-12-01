@@ -1,8 +1,8 @@
 import 'package:core_l10n/core_l10n.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
+import 'package:kentron_app/src/stage/biblioteca_dir.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
-import 'package:kentron_app/src/stage/library_page.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Escolhe um arquivo de áudio pelo pacote **oficial** do Flutter (E-005 F1.2).
@@ -26,52 +26,44 @@ Future<String?> escolherAudio() async {
 Stream<ProgressoAnalise> analisarAudio(String caminho) =>
     analisarAudioComProgresso(caminho: caminho);
 
-/// Salva a análise na biblioteca (sidecar `analises/<id>.json`, F1.3). Existe
-/// como função de topo para a tela receber um dublê nos testes.
-Future<void> salvarAnaliseNaBiblioteca(
-  String id,
-  String caminho,
-  ResumoAnalise resumo,
-) => salvarAnalise(
-  baseDir: bibliotecaDir(),
-  id: id,
-  caminhoAudio: caminho,
-  resumo: resumo,
-);
+/// Salva a análise (chave = **hash do conteúdo**, ADR-0025). Função de topo para
+/// a tela receber um dublê nos testes.
+Future<void> salvarAnaliseNaBiblioteca(String caminho, ResumoAnalise resumo) =>
+    salvarAnalise(
+      baseDir: bibliotecaDir(),
+      caminhoAudio: caminho,
+      resumo: resumo,
+    );
+
+/// Anexa a gravação a uma **versão** (o bundle) — o vínculo áudio↔notação da
+/// ADR-0025. Função de topo para a tela receber um dublê nos testes.
+Future<void> anexarGravacaoNaBiblioteca(String versaoId, String caminho) =>
+    anexarGravacao(baseDir: bibliotecaDir(), versaoId: versaoId, caminho: caminho);
 
 /// Separa os stems de um áudio (com cache por hash, F2.1). Existe como função de
 /// topo para a tela receber um dublê nos testes — o default é a ponte de verdade.
 Future<Stems> separarStemsNaBiblioteca(String caminho) =>
     separarStems(baseDir: bibliotecaDir(), caminho: caminho);
 
-/// O `id` derivado do nome do arquivo (slug). É sob ele que a análise é salva;
-/// manter o mesmo slug para o mesmo arquivo é o que faz "reabrir" funcionar.
-String idDoArquivo(String caminho) {
-  final nome = caminho.split(RegExp(r'[/\\]')).last;
-  final semExtensao = nome.contains('.')
-      ? nome.substring(0, nome.lastIndexOf('.'))
-      : nome;
-  final slug = semExtensao
-      .toLowerCase()
-      .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
-      .replaceAll(RegExp(r'^-+|-+$'), '');
-  return slug.isEmpty ? 'audio' : slug;
-}
-
 /// Importação de áudio: escolhe um arquivo e mostra o que o motor MIR lê.
 ///
 /// Os números vêm do **relatório do motor** (nunca de fixture) e a **abstenção**
-/// aparece onde ele não decide — compasso sem confiança vira "o motor não
-/// decidiu", não um palpite (F1, critérios de saída). Falha da ponte vira
-/// [AreaDeErro]: erro do núcleo nunca é engolido.
+/// aparece onde ele não decide (F1, critérios de saída). Quando [versaoId] é dado,
+/// a gravação é **anexada** à versão (ADR-0025) — é o que acende o badge na
+/// biblioteca; sem ele, a análise fica **avulsa** (permitido, mas sem vínculo).
 class AudioImportPage extends StatefulWidget {
   const AudioImportPage({
     super.key,
+    this.versaoId,
     this.escolher = escolherAudio,
     this.analisar = analisarAudio,
     this.salvar = salvarAnaliseNaBiblioteca,
+    this.anexar = anexarGravacaoNaBiblioteca,
     this.separar = separarStemsNaBiblioteca,
   });
+
+  /// A versão (bundle) a que a gravação será anexada, quando houver.
+  final String? versaoId;
 
   /// Seleção do arquivo. Default: `file_selector`; os testes injetam um dublê.
   final Future<String?> Function() escolher;
@@ -79,9 +71,11 @@ class AudioImportPage extends StatefulWidget {
   /// A análise em streaming. Default: a ponte; os testes injetam um dublê.
   final Stream<ProgressoAnalise> Function(String caminho) analisar;
 
-  /// Persistência da análise. Default: a ponte (F1.3); os testes injetam um dublê.
-  final Future<void> Function(String id, String caminho, ResumoAnalise resumo)
-  salvar;
+  /// Persistência da análise (content-addressed). Default: a ponte (F1.3).
+  final Future<void> Function(String caminho, ResumoAnalise resumo) salvar;
+
+  /// Anexa a gravação à versão. Default: a ponte (ADR-0025).
+  final Future<void> Function(String versaoId, String caminho) anexar;
 
   /// Separação de stems. Default: a ponte (F2.1); os testes injetam um dublê.
   final Future<Stems> Function(String caminho) separar;
@@ -95,10 +89,11 @@ class _AudioImportPageState extends State<AudioImportPage> {
   ResumoAnalise? _resumo;
   String? _erro;
   bool _rodando = false;
-  String? _id;
-  bool _salvo = false;
-  String? _erroSalvar;
   String? _caminho;
+  bool _salvouOk = false;
+  String? _erroSalvar;
+  bool _anexouOk = false;
+  String? _erroAnexar;
   bool _separando = false;
   Stems? _stems;
   String? _erroStems;
@@ -111,10 +106,11 @@ class _AudioImportPageState extends State<AudioImportPage> {
       _resumo = null;
       _erro = null;
       _progresso = null;
-      _id = null;
-      _salvo = false;
-      _erroSalvar = null;
       _caminho = caminho;
+      _salvouOk = false;
+      _erroSalvar = null;
+      _anexouOk = false;
+      _erroAnexar = null;
       _stems = null;
       _erroStems = null;
     });
@@ -136,23 +132,41 @@ class _AudioImportPageState extends State<AudioImportPage> {
     }
   }
 
-  /// Persiste a análise (F1.3) sob o `id` derivado do nome do arquivo.
+  /// Salva a análise (por conteúdo) e, quando há versão, **anexa a gravação**.
   Future<void> _persistir(String caminho, ResumoAnalise resumo) async {
-    final id = idDoArquivo(caminho);
     try {
-      await widget.salvar(id, caminho, resumo);
-      if (!mounted) return;
-      setState(() {
-        _id = id;
-        _salvo = true;
-        _erroSalvar = null;
-      });
+      await widget.salvar(caminho, resumo);
+      if (mounted) {
+        setState(() {
+          _salvouOk = true;
+          _erroSalvar = null;
+        });
+      }
     } on Object catch (erro) {
-      if (!mounted) return;
-      setState(() {
-        _salvo = false;
-        _erroSalvar = '$erro';
-      });
+      if (mounted) {
+        setState(() {
+          _salvouOk = false;
+          _erroSalvar = '$erro';
+        });
+      }
+    }
+    final versaoId = widget.versaoId;
+    if (versaoId == null) return;
+    try {
+      await widget.anexar(versaoId, caminho);
+      if (mounted) {
+        setState(() {
+          _anexouOk = true;
+          _erroAnexar = null;
+        });
+      }
+    } on Object catch (erro) {
+      if (mounted) {
+        setState(() {
+          _anexouOk = false;
+          _erroAnexar = '$erro';
+        });
+      }
     }
   }
 
@@ -178,6 +192,7 @@ class _AudioImportPageState extends State<AudioImportPage> {
   @override
   Widget build(BuildContext context) {
     final CoreL10n l10n = CoreL10n.of(context);
+    final cores = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.audioImportTitle)),
       body: ListView(
@@ -202,17 +217,27 @@ class _AudioImportPageState extends State<AudioImportPage> {
               onTentarNovamente: _importar,
             ),
           if (_resumo != null) _ResumoDaAnalise(resumo: _resumo!, l10n: l10n),
-          if (_salvo)
+          if (_salvouOk)
             Padding(
               padding: const EdgeInsets.only(top: 12),
-              child: Text('${l10n.audioImportSaved}: ${_id ?? ''}'),
+              child: Text(l10n.audioImportSaved),
             ),
           if (_erroSalvar != null)
             Padding(
               padding: const EdgeInsets.only(top: 12),
               child: Text(
                 '${l10n.audioImportSaveFailed}: $_erroSalvar',
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
+                style: TextStyle(color: cores.error),
+              ),
+            ),
+          if (widget.versaoId != null || _anexouOk)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                _erroAnexar == null
+                    ? '${l10n.audioImportAttached}: ${widget.versaoId}'
+                    : '${l10n.audioImportAttachFailed}: $_erroAnexar',
+                style: _erroAnexar == null ? null : TextStyle(color: cores.error),
               ),
             ),
           if (_resumo != null && _caminho != null) ...<Widget>[
@@ -241,7 +266,7 @@ class _AudioImportPageState extends State<AudioImportPage> {
                 padding: const EdgeInsets.only(top: 8),
                 child: Text(
                   '${l10n.audioImportSeparateFailed}: $_erroStems',
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                  style: TextStyle(color: cores.error),
                 ),
               ),
           ],
@@ -318,7 +343,10 @@ class _ResumoDaAnalise extends StatelessWidget {
         ),
         _Metrica(rotulo: l10n.audioImportKey, valor: tom),
         _Metrica(rotulo: l10n.audioImportTime, valor: compassoTexto),
-        _Metrica(rotulo: l10n.audioImportSections, valor: '${resumo.secoes.length}'),
+        _Metrica(
+          rotulo: l10n.audioImportSections,
+          valor: '${resumo.secoes.length}',
+        ),
         const SizedBox(height: 12),
         if (resumo.acordes.isNotEmpty)
           Wrap(
@@ -350,10 +378,7 @@ class _Metrica extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          SizedBox(
-            width: 110,
-            child: Text(rotulo, style: estilo.labelMedium),
-          ),
+          SizedBox(width: 110, child: Text(rotulo, style: estilo.labelMedium)),
           Expanded(child: Text(valor, style: estilo.bodyLarge)),
         ],
       ),

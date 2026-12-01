@@ -371,6 +371,11 @@
   "@audioImportSaveFailed": {
     "description": "Error title when persisting the analysis fails, with the reason below."
   },
+  "audioImportAttached": "Attached to version",
+  "audioImportAttachFailed": "Could not attach to the version",
+  "audioImportNoVersion": "no version (standalone)",
+  "libraryHasAudio": "audio",
+  "libraryAttachAudio": "Attach audio",
   "appCore": "core",
   "@appCore": {
     "description": "Label before the engine/build identifier shown for provenance."

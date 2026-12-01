@@ -1,36 +1,14 @@
-import 'dart:io';
-
 import 'package:core_l10n/core_l10n.dart';
-import 'package:flutter/foundation.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/agenda_page.dart';
+import 'package:kentron_app/src/stage/audio_import_page.dart';
+import 'package:kentron_app/src/stage/biblioteca_dir.dart';
 import 'package:kentron_app/src/stage/song_reader_page.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:path_provider/path_provider.dart';
 
-/// Diretório da biblioteca local no sistema de arquivos.
-///
-/// É também onde a agenda vive (`<base>/setlists/*.json`), então a tela de
-/// agenda usa o mesmo caminho em vez de repetir a regra.
-String? _bibliotecaDirCache;
-
-/// Inicializa o diretório real da biblioteca (path_provider).
-///
-/// No Android/iOS, `HOME` não existe e `/tmp` não é gravável pelo uid do app;
-/// o diretório de documentos da aplicação é o lugar certo. Chamado uma vez no
-/// `main()`; sem isso, cai no fallback de ambiente (testes herméticos).
-Future<void> inicializarBibliotecaDir() async {
-  if (kIsWeb) return;
-  final documentos = await getApplicationDocumentsDirectory();
-  _bibliotecaDirCache = '${documentos.path}/.kentron/library';
-}
-
-String bibliotecaDir() {
-  if (kIsWeb) return '/tmp/kentron-library';
-  final cache = _bibliotecaDirCache;
-  if (cache != null) return cache;
-  return '${Platform.environment['HOME'] ?? '/tmp'}/.kentron/library';
-}
+// `bibliotecaDir()`/`inicializarBibliotecaDir()` vivem em `biblioteca_dir.dart`;
+// o `export` mantém funcionando quem já importava esta tela por causa deles.
+export 'package:kentron_app/src/stage/biblioteca_dir.dart';
 
 /// Tela da biblioteca local: lista as cifras salvas e permite abri-las.
 class LibraryPage extends StatefulWidget {
@@ -102,6 +80,17 @@ class _LibraryPageState extends State<LibraryPage> {
         ],
       ),
     );
+  }
+
+  /// Anexa um áudio à versão (o bundle) — ADR-0025. Abre a importação com o
+  /// contexto da versão; ao voltar, recarrega para o badge refletir o vínculo.
+  Future<void> _anexarAudio(int indice) async {
+    if (indice >= _musicas.length) return;
+    final id = _musicas[indice].id;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => AudioImportPage(versaoId: id)),
+    );
+    await _recarregar();
   }
 
   Future<void> _removerCifra(String id) async {
@@ -199,13 +188,32 @@ class _LibraryPageState extends State<LibraryPage> {
         itemBuilder: (context, indice) {
           final musica = _musicas[indice];
           final tom = musica.key ?? '?';
+          final l10n = CoreL10n.of(context);
           return ListTile(
-            leading: const Icon(Icons.music_note),
-            title: Text(musica.title.isNotEmpty ? musica.title : '(sem título)'),
-            subtitle: Text('${musica.artist ?? 'sem artista'} · tom $tom · ${musica.sections} seção(ões)'),
+            leading: Icon(musica.temGravacao ? Icons.album : Icons.music_note),
+            title: Row(
+              children: <Widget>[
+                Flexible(
+                  child: Text(
+                    musica.title.isNotEmpty ? musica.title : '(sem título)',
+                  ),
+                ),
+                // O badge "tem áudio" (ADR-0025): a versão tem uma gravação anexada.
+                if (musica.temGravacao) ...<Widget>[
+                  const SizedBox(width: 8),
+                  Chip(
+                    visualDensity: VisualDensity.compact,
+                    avatar: const Icon(Icons.graphic_eq, size: 16),
+                    label: Text(l10n.libraryHasAudio),
+                  ),
+                ],
+              ],
+            ),
+            subtitle: Text('${musica.interprete ?? musica.artist ?? 'sem artista'} · tom $tom · ${musica.sections} seção(ões)'),
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
+                IconButton(icon: const Icon(Icons.audio_file_outlined), tooltip: l10n.libraryAttachAudio, onPressed: () => _anexarAudio(indice)),
                 IconButton(icon: const Icon(Icons.visibility), tooltip: 'Abrir no Modo Palco', onPressed: () => _abrirModoPalco(indice)),
                 IconButton(icon: const Icon(Icons.delete_outline), tooltip: 'Remover', onPressed: () => _removerCifra(musica.id)),
               ],

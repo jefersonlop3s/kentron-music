@@ -1,4 +1,8 @@
 # Changelog
+## [feat] E-005 F2.2b-ii — o vínculo áudio↔obra chega à tela, com o badge (2026-12-01)
+
+`anexar_gravacao(base_dir, versao_id, caminho, rotulo)` na ponte: calcula o `sha256`, grava o vínculo no manifesto da **versão** e salva (o áudio é referenciado). O `SongSummary` expõe `obra`/`interprete`/**`temGravacao`**, e a **biblioteca mostra o badge "áudio"** por versão, com a ação **Anexar áudio** abrindo a importação no contexto da versão. A análise passou a ser **content-addressed** (`analises/<sha256>.json`, ADR-0025 D4). **Fecha o F2** da [E-005](docs/epics/E-005-integracao-do-motor-no-app.md). **Medido:** `cargo test -p kentron_ffi` **49 verdes**, `flutter test` **122 verdes**, analyze/clippy/fmt + gate de segurança + **gate de l10n** + refs OK.
+
 ## [feat] ADR-0025 no domínio: a versão entra no bundle (schema v3) (2026-12-01)
 
 `notation_bundle` ganha `Versao { obra, interprete, ano, tom, arranjo, instrumentos, gravacao }` e `Gravacao { hash, caminho, rotulo }`; o `SongBundle` carrega a versão e o manifesto (`meta.json`) a persiste — **`schema_version` 3**, com a migração **v2→v3** (manifesto antigo carrega com a versão **vazia**, nunca inventada). **Medido:** `cargo test -p notation_bundle` **149 verdes** (round-trip da versão + a migração); `cargo build --workspace` e `cargo test -p kentron_ffi` (48) OK. **F2.2b-i**; a FFI e a tela (**F2.2b-ii**) vêm na sequência.

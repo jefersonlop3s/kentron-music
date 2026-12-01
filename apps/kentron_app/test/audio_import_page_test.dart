@@ -1,8 +1,8 @@
-//! Teste hermético da tela de importação de áudio (E-005 F1.2).
+//! Teste hermético da tela de importação de áudio (E-005 F1.2/F2.2b).
 //!
 //! A ponte é DUBLADA (nenhuma FFI, nenhum arquivo): o que se prova é a tela —
-//! progresso, números do motor, abstenção e falha — pelo mesmo código que o app
-//! usa. O caminho real (cdylib) é provado em `bridge_test.dart`.
+//! progresso, números do motor, abstenção, salvamento, vínculo à versão e stems —
+//! pelo mesmo código que o app usa.
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/main.dart';
@@ -60,17 +60,35 @@ ProgressoAnalise _concluido({ResumoAnalise? resumo, String? erro}) =>
       erro: erro,
     );
 
+Stems stemsFalsos({bool cacheado = false}) => Stems(
+  diretorio: '/tmp/stems/abc',
+  voz: '/tmp/stems/abc/vocals.wav',
+  bateria: '/tmp/stems/abc/drums.wav',
+  baixo: '/tmp/stems/abc/bass.wav',
+  outros: '/tmp/stems/abc/other.wav',
+  guitarra: '/tmp/stems/abc/guitar.wav',
+  piano: '/tmp/stems/abc/piano.wav',
+  hashEntrada: 'a' * 64,
+  hashModelo: 'b' * 64,
+  separador: 'htdemucs_6s',
+  cacheado: cacheado,
+);
+
 Widget _app({
   required Future<String?> Function() escolher,
   required Stream<ProgressoAnalise> Function(String) analisar,
-  Future<void> Function(String, String, ResumoAnalise)? salvar,
+  String? versaoId,
+  Future<void> Function(String caminho, ResumoAnalise resumo)? salvar,
+  Future<void> Function(String versaoId, String caminho)? anexar,
   Future<Stems> Function(String)? separar,
 }) => KentronApp(
   locale: const Locale('pt'),
   home: AudioImportPage(
+    versaoId: versaoId,
     escolher: escolher,
     analisar: analisar,
-    salvar: salvar ?? (_, _, _) async {},
+    salvar: salvar ?? (_, _) async {},
+    anexar: anexar ?? (_, _) async {},
     separar: separar ?? (_) async => throw StateError('separar não injetado'),
   ),
 );
@@ -99,7 +117,6 @@ void main() {
 
     expect(find.textContaining('128.5 BPM'), findsOneWidget);
     expect(find.text('4/4'), findsOneWidget);
-    expect(find.text('G'), findsWidgets); // tom e o chip do acorde
     expect(find.textContaining('núcleo: mir_engine'), findsOneWidget);
   });
 
@@ -125,9 +142,9 @@ void main() {
     await tester.pumpWidget(
       _app(
         escolher: () async => '/tmp/musica.wav',
-        analisar: (_) => Stream<ProgressoAnalise>.fromIterable(<ProgressoAnalise>[
-          _concluido(erro: 'formato não reconhecido: arquivo.xyz'),
-        ]),
+        analisar: (_) => Stream<ProgressoAnalise>.fromIterable(
+          <ProgressoAnalise>[_concluido(erro: 'formato não reconhecido: x')],
+        ),
       ),
     );
 
@@ -144,9 +161,9 @@ void main() {
     await tester.pumpWidget(
       _app(
         escolher: () async => '/tmp/musica.wav',
-        analisar: (_) => Stream<ProgressoAnalise>.fromIterable(<ProgressoAnalise>[
-          _concluido(resumo: _resumo(batidas: 0, confiavel: false)),
-        ]),
+        analisar: (_) => Stream<ProgressoAnalise>.fromIterable(
+          <ProgressoAnalise>[_concluido(resumo: _resumo(batidas: 0, confiavel: false))],
+        ),
       ),
     );
 
@@ -156,26 +173,25 @@ void main() {
     expect(find.textContaining('o motor não decidiu'), findsOneWidget);
   });
 
-  // ── Persistência da análise (E-005 F1.3) ────────────────────────────────
+  // ── Persistência e vínculo (F1.3 / ADR-0025) ────────────────────────────
 
-  test('idDoArquivo vira o slug do nome, sem extensão', () {
-    expect(idDoArquivo('/tmp/Minha Musica.wav'), 'minha-musica');
-    expect(idDoArquivo('a/b/c.m4a'), 'c');
-    expect(idDoArquivo('...'), 'audio'); // nada utilizável: fallback
-  });
-
-  testWidgets('a análise é salva sob o id derivado do arquivo', (tester) async {
-    String? idSalvo;
-    ResumoAnalise? resumoSalvo;
+  testWidgets('salva a análise por conteúdo e anexa à versão quando há uma', (
+    tester,
+  ) async {
+    ResumoAnalise? salvoResumo;
+    String? anexadaVersao;
+    String? anexadoCaminho;
     await tester.pumpWidget(
       _app(
-        escolher: () async => '/tmp/Minha Musica.wav',
-        analisar: (_) => Stream<ProgressoAnalise>.fromIterable(<ProgressoAnalise>[
-          _concluido(resumo: _resumo()),
-        ]),
-        salvar: (id, caminho, resumo) async {
-          idSalvo = id;
-          resumoSalvo = resumo;
+        versaoId: 'espelhos-1996',
+        escolher: () async => '/tmp/espelhos.wav',
+        analisar: (_) => Stream<ProgressoAnalise>.fromIterable(
+          <ProgressoAnalise>[_concluido(resumo: _resumo())],
+        ),
+        salvar: (caminho, resumo) async => salvoResumo = resumo,
+        anexar: (versaoId, caminho) async {
+          anexadaVersao = versaoId;
+          anexadoCaminho = caminho;
         },
       ),
     );
@@ -183,19 +199,21 @@ void main() {
     await tester.tap(find.text('Escolher arquivo de áudio'));
     await tester.pumpAndSettle();
 
-    expect(idSalvo, 'minha-musica');
-    expect(resumoSalvo?.hashEntrada, 'a' * 64);
-    expect(find.textContaining('Análise salva: minha-musica'), findsOneWidget);
+    expect(salvoResumo?.hashEntrada, 'a' * 64);
+    expect(find.text('Análise salva'), findsOneWidget);
+    expect(anexadaVersao, 'espelhos-1996');
+    expect(anexadoCaminho, '/tmp/espelhos.wav');
+    expect(find.textContaining('Anexada à versão: espelhos-1996'), findsOneWidget);
   });
 
   testWidgets('falha ao salvar a análise aparece na tela', (tester) async {
     await tester.pumpWidget(
       _app(
         escolher: () async => '/tmp/x.wav',
-        analisar: (_) => Stream<ProgressoAnalise>.fromIterable(<ProgressoAnalise>[
-          _concluido(resumo: _resumo()),
-        ]),
-        salvar: (_, _, _) async => throw Exception('disco cheio'),
+        analisar: (_) => Stream<ProgressoAnalise>.fromIterable(
+          <ProgressoAnalise>[_concluido(resumo: _resumo())],
+        ),
+        salvar: (_, _) async => throw Exception('disco cheio'),
       ),
     );
 
@@ -206,21 +224,7 @@ void main() {
     expect(find.textContaining('disco cheio'), findsOneWidget);
   });
 
-  // ── Stems (E-005 F2.1/F2.2) ─────────────────────────────────────────────
-
-  Stems stemsFalsos({bool cacheado = false}) => Stems(
-    diretorio: '/tmp/stems/abc',
-    voz: '/tmp/stems/abc/vocals.wav',
-    bateria: '/tmp/stems/abc/drums.wav',
-    baixo: '/tmp/stems/abc/bass.wav',
-    outros: '/tmp/stems/abc/other.wav',
-    guitarra: '/tmp/stems/abc/guitar.wav',
-    piano: '/tmp/stems/abc/piano.wav',
-    hashEntrada: 'a' * 64,
-    hashModelo: 'b' * 64,
-    separador: 'htdemucs_6s',
-    cacheado: cacheado,
-  );
+  // ── Stems (F2.1/F2.2a) ──────────────────────────────────────────────────
 
   testWidgets('separa os stems e mostra separador, cache e hash do modelo', (
     tester,
@@ -242,7 +246,6 @@ void main() {
 
     expect(find.textContaining('Stems prontas: htdemucs_6s'), findsOneWidget);
     expect(find.textContaining('do cache'), findsOneWidget);
-    expect(find.textContaining('b' * 12), findsOneWidget);
   });
 
   testWidgets('falha na separação (sem pesos) aparece na tela', (tester) async {

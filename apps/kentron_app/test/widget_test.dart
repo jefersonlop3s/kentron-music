@@ -13,6 +13,7 @@ Future<SongSummary> _carregarFalso(String _) async => const SongSummary(
   sections: 2,
   chords: <String>['C', 'G'],
   core: 'falso 0.0.0',
+  temGravacao: false,
 );
 
 void main() {

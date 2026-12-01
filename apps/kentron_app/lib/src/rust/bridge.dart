@@ -6,7 +6,7 @@
 import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `biblioteca_atual`, `caminho_da_analise`, `detail`, `evento`, `execucao_da_entrada`, `gravar_agenda`, `hash_do_arquivo`, `id_de_arquivo`, `indice_atual`, `key_note`, `ler_agendas`, `origem_da_terca`, `resumo_de_analise`, `separar_com_separador`, `song_key`, `stems_do_diretorio`, `summary_da_obra`, `summary`
+// These functions are ignored because they are not marked as `pub`: `biblioteca_atual`, `caminho_da_analise`, `detail`, `evento`, `execucao_da_entrada`, `gravar_agenda`, `hash_do_arquivo`, `id_de_arquivo`, `indice_atual`, `key_note`, `ler_agendas`, `origem_da_terca`, `resumo_de_analise`, `separar_com_separador`, `song_key`, `stems_do_diretorio`, `summary_da_obra`, `summary_do_bundle`, `summary`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `AnaliseNoDisco`, `ManifestStems`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
@@ -183,12 +183,10 @@ Future<void> removerDaBiblioteca({
 /// ser criado, o JSON não serializa ou o arquivo não pode ser gravado.
 Future<void> salvarAnalise({
   required String baseDir,
-  required String id,
   required String caminhoAudio,
   required ResumoAnalise resumo,
 }) => RustLib.instance.api.crateBridgeSalvarAnalise(
   baseDir: baseDir,
-  id: id,
   caminhoAudio: caminhoAudio,
   resumo: resumo,
 );
@@ -205,8 +203,8 @@ Future<void> salvarAnalise({
 /// não pode ser lido, ou o JSON está corrompido.
 Future<AnaliseSalva?> lerAnalise({
   required String baseDir,
-  required String id,
-}) => RustLib.instance.api.crateBridgeLerAnalise(baseDir: baseDir, id: id);
+  required String hash,
+}) => RustLib.instance.api.crateBridgeLerAnalise(baseDir: baseDir, hash: hash);
 
 /// Separa os stems de um áudio, com **cache por hash** (F2.1).
 ///
@@ -334,6 +332,27 @@ Future<RelatorioDeUso> relatorioDeUso({
 }) => RustLib.instance.api.crateBridgeRelatorioDeUso(
   baseDir: baseDir,
   anoCorrente: anoCorrente,
+);
+
+/// Anexa uma **gravação** a uma versão (bundle) e salva — ADR-0025.
+///
+/// Calcula o `sha256` do áudio e grava o vínculo no manifesto da versão (o áudio
+/// é **referenciado**, não copiado). É o ato que cria o vínculo áudio↔notação.
+///
+/// # Errors
+///
+/// Devolve erro quando o `versao_id` não serve de nome de arquivo, o áudio não
+/// pode ser lido/hasheado, a versão não existe ou o bundle não pode ser salvo.
+Future<void> anexarGravacao({
+  required String baseDir,
+  required String versaoId,
+  required String caminho,
+  String? rotulo,
+}) => RustLib.instance.api.crateBridgeAnexarGravacao(
+  baseDir: baseDir,
+  versaoId: versaoId,
+  caminho: caminho,
+  rotulo: rotulo,
 );
 
 /// A análise de uma música como volta do disco, com a validade do hash.
@@ -968,6 +987,16 @@ class SongSummary {
   /// Acordes distintos, na ordem em que aparecem na cifra.
   final List<String> chords;
 
+  /// O agrupador da composição (ADR-0025), quando a versão o declara — a
+  /// biblioteca agrupa por ele. `None` = a própria obra é o agrupador.
+  final String? obra;
+
+  /// O intérprete da versão, quando declarado (pode diferir do autor).
+  final String? interprete;
+
+  /// Se a **versão** já tem uma gravação anexada — é o badge "tem áudio".
+  final bool temGravacao;
+
   /// Qual núcleo respondeu, no formato `notation_bundle <versão>`: a tela usa
   /// isto para provar que a resposta atravessou a ponte.
   final String core;
@@ -980,6 +1009,9 @@ class SongSummary {
     this.time,
     required this.sections,
     required this.chords,
+    this.obra,
+    this.interprete,
+    required this.temGravacao,
     required this.core,
   });
 
@@ -992,6 +1024,9 @@ class SongSummary {
       time.hashCode ^
       sections.hashCode ^
       chords.hashCode ^
+      obra.hashCode ^
+      interprete.hashCode ^
+      temGravacao.hashCode ^
       core.hashCode;
 
   @override
@@ -1006,6 +1041,9 @@ class SongSummary {
           time == other.time &&
           sections == other.sections &&
           chords == other.chords &&
+          obra == other.obra &&
+          interprete == other.interprete &&
+          temGravacao == other.temGravacao &&
           core == other.core;
 }
 

@@ -303,6 +303,13 @@ pub struct SongSummary {
     pub sections: u32,
     /// Acordes distintos, na ordem em que aparecem na cifra.
     pub chords: Vec<String>,
+    /// O agrupador da composição (ADR-0025), quando a versão o declara — a
+    /// biblioteca agrupa por ele. `None` = a própria obra é o agrupador.
+    pub obra: Option<String>,
+    /// O intérprete da versão, quando declarado (pode diferir do autor).
+    pub interprete: Option<String>,
+    /// Se a **versão** já tem uma gravação anexada — é o badge "tem áudio".
+    pub tem_gravacao: bool,
     /// Qual núcleo respondeu, no formato `notation_bundle <versão>`: a tela usa
     /// isto para provar que a resposta atravessou a ponte.
     pub core: String,
@@ -539,10 +546,7 @@ pub fn listar_biblioteca(base_dir: String) -> Result<Vec<SongSummary>, String> {
     let library = notation_bundle::bundle_store::load_library(path)
         .map_err(|e| format!("erro ao listar: {e}"))?;
 
-    Ok(library
-        .iter()
-        .map(|bundle| summary_da_obra(bundle.id().as_str(), bundle.song()))
-        .collect())
+    Ok(library.iter().map(summary_do_bundle).collect())
 }
 
 /// Remove uma cifra da biblioteca local.
@@ -642,11 +646,12 @@ fn caminho_da_analise(base_dir: &str, id: &str) -> Result<std::path::PathBuf, St
 /// ser criado, o JSON não serializa ou o arquivo não pode ser gravado.
 pub fn salvar_analise(
     base_dir: String,
-    id: String,
     caminho_audio: String,
     resumo: ResumoAnalise,
 ) -> Result<(), String> {
-    let arquivo = caminho_da_analise(&base_dir, &id)?;
+    // A chave é o **hash do conteúdo** (ADR-0025): o mesmo áudio não guarda duas
+    // análises. O id deixou de ser o nome do arquivo.
+    let arquivo = caminho_da_analise(&base_dir, &resumo.hash_entrada)?;
     if let Some(pai) = arquivo.parent() {
         std::fs::create_dir_all(pai)
             .map_err(|erro| format!("erro ao criar {}: {erro}", pai.display()))?;
@@ -673,15 +678,15 @@ pub fn salvar_analise(
 ///
 /// Devolve erro quando o `id` não serve de nome de arquivo, o arquivo existe e
 /// não pode ser lido, ou o JSON está corrompido.
-pub fn ler_analise(base_dir: String, id: String) -> Result<Option<AnaliseSalva>, String> {
-    let arquivo = caminho_da_analise(&base_dir, &id)?;
+pub fn ler_analise(base_dir: String, hash: String) -> Result<Option<AnaliseSalva>, String> {
+    let arquivo = caminho_da_analise(&base_dir, &hash)?;
     if !arquivo.is_file() {
         return Ok(None);
     }
     let texto = std::fs::read_to_string(&arquivo)
         .map_err(|erro| format!("erro ao ler {}: {erro}", arquivo.display()))?;
-    let conteudo: AnaliseNoDisco =
-        serde_json::from_str(&texto).map_err(|erro| format!("análise inválida em {id}: {erro}"))?;
+    let conteudo: AnaliseNoDisco = serde_json::from_str(&texto)
+        .map_err(|erro| format!("análise inválida em {hash}: {erro}"))?;
     let valida = hash_do_arquivo(&conteudo.caminho_audio)
         .map(|hash| hash == conteudo.hash_entrada)
         .unwrap_or(false);
@@ -1284,8 +1289,55 @@ fn summary_da_obra(id: &str, song: &Song) -> SongSummary {
         time: song.metadata.get("time").cloned(),
         sections: song.sections.len() as u32,
         chords,
+        // Um resumo vindo do texto não conhece a versão: nada é inventado.
+        obra: None,
+        interprete: None,
+        tem_gravacao: false,
         core: format!("{} {}", env!("CARGO_PKG_NAME"), env!("CARGO_PKG_VERSION")),
     }
+}
+
+/// Resumo de uma obra **da biblioteca**, com os campos da versão (ADR-0025).
+fn summary_do_bundle(bundle: &notation_bundle::bundle::SongBundle) -> SongSummary {
+    let mut resumo = summary_da_obra(bundle.id().as_str(), bundle.song());
+    let versao = bundle.versao();
+    resumo.obra = versao.obra().map(str::to_owned);
+    resumo.interprete = versao.interprete().map(str::to_owned);
+    resumo.tem_gravacao = versao.gravacao().is_some();
+    resumo
+}
+
+/// Anexa uma **gravação** a uma versão (bundle) e salva — ADR-0025.
+///
+/// Calcula o `sha256` do áudio e grava o vínculo no manifesto da versão (o áudio
+/// é **referenciado**, não copiado). É o ato que cria o vínculo áudio↔notação.
+///
+/// # Errors
+///
+/// Devolve erro quando o `versao_id` não serve de nome de arquivo, o áudio não
+/// pode ser lido/hasheado, a versão não existe ou o bundle não pode ser salvo.
+pub fn anexar_gravacao(
+    base_dir: String,
+    versao_id: String,
+    caminho: String,
+    rotulo: Option<String>,
+) -> Result<(), String> {
+    let versao_id = id_de_arquivo(&versao_id)?;
+    let hash = hash_do_arquivo(&caminho)?;
+    let dir = std::path::Path::new(&base_dir).join(&versao_id);
+    let bundle = notation_bundle::bundle_store::load_bundle(&dir)
+        .map_err(|erro| format!("erro ao carregar a versão {versao_id}: {erro}"))?;
+
+    let mut gravacao = notation_bundle::bundle::Gravacao::nova(hash, caminho);
+    if let Some(rotulo) = rotulo {
+        gravacao = gravacao.com_rotulo(rotulo);
+    }
+    let versao = bundle.versao().clone().com_gravacao(gravacao);
+    let bundle = bundle.com_versao(versao);
+
+    notation_bundle::bundle_store::save_bundle(&dir, &bundle, None)
+        .map_err(|erro| format!("erro ao salvar a versão {versao_id}: {erro}"))?;
+    Ok(())
 }
 
 fn detail(song: &Song) -> SongDetail {
@@ -2461,13 +2513,12 @@ mod tests {
 
         salvar_analise(
             scratch.base_dir(),
-            "musica".to_owned(),
             audio.to_string_lossy().into_owned(),
             resumo.clone(),
         )
         .expect("salvar");
 
-        let lida = ler_analise(scratch.base_dir(), "musica".to_owned())
+        let lida = ler_analise(scratch.base_dir(), resumo.hash_entrada.clone())
             .expect("ler")
             .expect("há análise salva");
         assert!(lida.valida, "o áudio não mudou: a análise vale");
@@ -2477,9 +2528,9 @@ mod tests {
             scratch
                 .path()
                 .join("analises")
-                .join("musica.json")
+                .join(format!("{}.json", resumo.hash_entrada))
                 .is_file(),
-            "o analise.json fica em analises/<id>.json"
+            "o analise.json fica em analises/<sha256>.json (content-addressed)"
         );
     }
 
@@ -2499,9 +2550,9 @@ mod tests {
         let audio = scratch.path().join("musica.wav");
         wav_em(&audio, 44_100);
         let resumo = analisar_audio(audio.to_string_lossy().into_owned()).expect("analisar");
+        let hash = resumo.hash_entrada.clone();
         salvar_analise(
             scratch.base_dir(),
-            "musica".to_owned(),
             audio.to_string_lossy().into_owned(),
             resumo,
         )
@@ -2509,26 +2560,56 @@ mod tests {
 
         // Troca o conteúdo: outra senoide, outro hash.
         wav_em(&audio, 22_050);
-        let lida = ler_analise(scratch.base_dir(), "musica".to_owned())
+        let lida = ler_analise(scratch.base_dir(), hash)
             .expect("ler")
             .expect("existe");
         assert!(!lida.valida, "o hash mudou: a análise está desatualizada");
     }
 
     #[test]
-    fn salvar_analise_recusa_id_que_escapa_o_diretorio() {
+    fn salvar_analise_recusa_hash_que_escapa_o_diretorio() {
         let scratch = Scratch::new("analise-traversal");
         let audio = scratch.path().join("m.wav");
         wav_em(&audio, 8_000);
-        let resumo = analisar_audio(audio.to_string_lossy().into_owned()).expect("analisar");
+        let mut resumo = analisar_audio(audio.to_string_lossy().into_owned()).expect("analisar");
+        // A chave é o `hash_entrada`; um hash forjado com `..` não pode escapar.
+        resumo.hash_entrada = "../escapa".to_owned();
         let erro = salvar_analise(
             scratch.base_dir(),
-            "../escapa".to_owned(),
             audio.to_string_lossy().into_owned(),
             resumo,
         )
-        .expect_err("id com `..` deve ser recusado");
+        .expect_err("hash com `..` deve ser recusado");
         assert!(erro.contains("nome de arquivo"), "{erro}");
+    }
+
+    #[test]
+    fn anexa_gravacao_a_versao_e_o_resumo_mostra() {
+        let scratch = Scratch::new("anexar-gravacao");
+        biblioteca(scratch.path()); // cria as versões "santo", "hino-3", "arranjo-coral"
+        let audio = scratch.path().join("santo.mp3");
+        wav_em(&audio, 20_000);
+
+        anexar_gravacao(
+            scratch.base_dir(),
+            "santo".to_owned(),
+            audio.to_string_lossy().into_owned(),
+            Some("estúdio".to_owned()),
+        )
+        .expect("anexar");
+
+        // A leitura da biblioteca mostra o badge (tem gravação).
+        let resumos = listar_biblioteca(scratch.base_dir()).expect("listar");
+        let santo = resumos.iter().find(|s| s.id == "santo").expect("santo");
+        assert!(santo.tem_gravacao, "o badge tem de acender");
+
+        // E a gravação persistiu no manifesto, com o hash do conteúdo.
+        let bundle = notation_bundle::bundle_store::load_bundle(&scratch.path().join("santo"))
+            .expect("carregar");
+        let g = bundle.versao().gravacao().expect("gravação");
+        assert_eq!(g.caminho(), audio.to_string_lossy());
+        assert_eq!(g.rotulo(), Some("estúdio"));
+        assert_eq!(g.hash().len(), 64, "sha256 em hex");
     }
 
     // ── Stems com cache por hash (E-005 F2.1) ───────────────────────────────────

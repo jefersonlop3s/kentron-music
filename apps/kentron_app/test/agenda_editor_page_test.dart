@@ -14,6 +14,7 @@ const obrasDaBiblioteca = <SongSummary>[
     sections: 1,
     chords: <String>[],
     core: 'falso 0.0.0',
+    temGravacao: false,
   ),
   SongSummary(
     id: 'arranjo-coral',
@@ -22,6 +23,7 @@ const obrasDaBiblioteca = <SongSummary>[
     sections: 1,
     chords: <String>[],
     core: 'falso 0.0.0',
+    temGravacao: false,
   ),
 ];
 
