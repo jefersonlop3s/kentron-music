@@ -1,4 +1,10 @@
 # Changelog
+## [fix] Segurança (achado 1, alta): a ponte valida o `id` na construção de caminho (2026-12-01)
+
+Primeiro achado do gate [`auditoria-de-seguranca`](.agents/skills/auditoria-de-seguranca/SKILL.md). As funções de biblioteca da ponte (`salvar_na_biblioteca`, `carregar_da_biblioteca`, `remover_da_biblioteca`) juntavam o `id` ao diretório-base **sem** o guard `id_de_arquivo` que as funções de agenda já usavam — **path traversal** por bundle importado cujo `library.json` declare `id` com `..`, com `remove_dir_all` no caminho resultante.
+
+**Fix:** o guard `id_de_arquivo` — agora documentado como o **guard único** da ponte — é aplicado às três funções, **antes** de montar o caminho. **Prova no negativo:** 3 testes de contenção (id com `..`/`/` recusado; a sentinela fora do diretório-base sobrevive). `cargo test -p kentron_ffi` **41 verdes**, `flutter test` **112 verdes**, `clippy -D warnings` e `fmt` limpos.
+
 ## [docs] Gate de segurança por entrega — skill `auditoria-de-seguranca` + relatório em `docs/audit/` (2026-12-01)
 
 O dono: *"Reveja este prompt e o torne gate para nosso código desenvolvido… ajustes para que os relatórios fiquem em `docs/audit/`."*

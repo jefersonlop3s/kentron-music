@@ -2172,3 +2172,11 @@ Depois do aceite da ADR-0018 (sem iniciar a implementação) e da publicação d
 
 **Evidência:** `verificar_refs`/`verificar_adr`/`documentation.check` verdes; o commit desta alteração (`[docs] Ordem de execução vigente formalizada no ROADMAP e no plano-mestre`).
 
+## Segurança · Achado 1 (alta) corrigido: a ponte valida o `id` na construção de caminho (2026-12-01)
+
+**Status:** corrigido e integrado na linha principal.
+
+Primeiro achado do gate [`auditoria-de-seguranca`](../.agents/skills/auditoria-de-seguranca/SKILL.md) (relatório em [`docs/audit/`](audit/relatorio-auditoria-seguranca.pdf)). Em `crates/kentron_ffi/src/bridge.rs`, `salvar_na_biblioteca`, `carregar_da_biblioteca` e `remover_da_biblioteca` juntavam o `id` recebido ao diretório-base **sem** o guard `id_de_arquivo` que as funções de agenda já usavam; `remover_da_biblioteca` executa `remove_dir_all` no caminho resultante. Explorável por **bundle importado** cujo `library.json` declare `id` com `..`/`/`.
+
+**Fix:** as três funções passam a chamar `id_de_arquivo(&id)?` antes de montar o caminho — inclusive **antes** do `remove_dir_all` —, e o helper foi documentado como o **guard único** da ponte. **Prova no negativo:** 3 testes novos (`salvar`/`carregar`/`remover` recusam `..`/`/`; a sentinela fora do diretório-base sobrevive). `cargo test -p kentron_ffi` **41 verdes**; `flutter test` **112 verdes**; `clippy -D warnings` e `fmt` limpos.
+

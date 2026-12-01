@@ -357,11 +357,14 @@ pub fn key_choices() -> Vec<String> {
 ///
 /// # Errors
 ///
-/// Devolve erro quando o diretório não pode ser criado, o JSON não pode
-/// ser escrito, o ChordPro não é válido ou o índice existente está corrompido
-/// (índice ilegível não é recriado em silêncio: recriá-lo apagaria as obras que
-/// ele lista).
+/// Devolve erro quando o `id` não serve de nome de arquivo, quando o diretório
+/// não pode ser criado, o JSON não pode ser escrito, o ChordPro não é válido ou
+/// o índice existente está corrompido (índice ilegível não é recriado em
+/// silêncio: recriá-lo apagaria as obras que ele lista).
 pub fn salvar_na_biblioteca(base_dir: String, id: String, chordpro: String) -> Result<(), String> {
+    // O `id` vira nome de diretório (`base_dir/<id>`): sem este guard, um id com
+    // `..`/`/` escreveria FORA do diretório-base (achado 1 da auditoria de segurança).
+    let id = id_de_arquivo(&id)?;
     let song = ChordProParser::parse(&chordpro).map_err(|e| format!("ChordPro inválido: {e}"))?;
     let song_id =
         notation_bundle::bundle::SongId::new(&id).map_err(|e| format!("id inválido: {e}"))?;
@@ -411,8 +414,10 @@ fn indice_atual(dir: &std::path::Path) -> Result<Library, String> {
 ///
 /// # Errors
 ///
-/// Devolve erro quando o diretório não existe ou o bundle está corrompido.
+/// Devolve erro quando o `id` não serve de nome de arquivo, quando o diretório
+/// não existe ou o bundle está corrompido.
 pub fn carregar_da_biblioteca(base_dir: String, id: String) -> Result<String, String> {
+    let id = id_de_arquivo(&id)?;
     let path: &std::path::Path = base_dir.as_ref();
     let bundle = notation_bundle::bundle_store::load_bundle(&path.join(&id))
         .map_err(|e| format!("erro ao carregar: {e}"))?;
@@ -446,9 +451,13 @@ pub fn listar_biblioteca(base_dir: String) -> Result<Vec<SongSummary>, String> {
 ///
 /// # Errors
 ///
-/// Devolve erro quando a obra é usada por um evento, quando o índice não pode
-/// ser lido ou quando o diretório não pode ser removido.
+/// Devolve erro quando o `id` não serve de nome de arquivo, quando a obra é usada
+/// por um evento, quando o índice não pode ser lido ou quando o diretório não
+/// pode ser removido.
 pub fn remover_da_biblioteca(base_dir: String, id: String) -> Result<(), String> {
+    // CRÍTICO: o caminho abaixo vai para `remove_dir_all`; um id com `..` apagaria
+    // diretório arbitrário. O guard tem de vir ANTES de montar o caminho.
+    let id = id_de_arquivo(&id)?;
     let path: &std::path::Path = base_dir.as_ref();
     let song_id =
         notation_bundle::bundle::SongId::new(&id).map_err(|e| format!("id inválido: {e}"))?;
@@ -771,10 +780,12 @@ pub fn repetir_ultimo_evento(
     evento(&nova, &library)
 }
 
-/// Valida o id do evento, que vira **um nome de arquivo** em `setlists/`.
+/// Valida um `id` que vira **nome de arquivo/diretório** no disco.
 ///
-/// Não é preciosismo: um id com `/` ou `..` escreveria fora da pasta da agenda, e
-/// o `SetlistId` do núcleo só recusa id vazio.
+/// Guard único da ponte — usado pela agenda (`setlists/<id>.json`) **e** pela
+/// biblioteca (`base_dir/<id>`). Não é preciosismo: um id com `/`, `\`, `:` ou
+/// `..` escreveria — ou apagaria — fora do diretório-base, e tanto `SongId`
+/// quanto `SetlistId` só recusam id vazio (achado 1 da auditoria de 2026-12-01).
 fn id_de_arquivo(id: &str) -> Result<String, String> {
     let id = id.trim();
     if id.is_empty() {
@@ -2055,5 +2066,57 @@ mod tests {
         let erro =
             analisar_audio(caminho.to_string_lossy().into_owned()).expect_err("lixo não é áudio");
         assert!(erro.contains("formato não reconhecido"), "{erro}");
+    }
+
+    // ── Contenção do `id`: ele vira caminho (achado 1 da auditoria) ─────────────
+    //
+    // As funções de biblioteca juntavam o `id` ao diretório-base **sem** o guard que
+    // a agenda já usava. Estes testes provam o negativo: id com `..`/`/` é RECUSADO
+    // e nada fora do diretório-base é tocado.
+
+    #[test]
+    fn salvar_recusa_id_que_escapa_o_diretorio() {
+        let scratch = Scratch::new("traversal-salvar");
+        let erro = salvar_na_biblioteca(
+            scratch.base_dir(),
+            "../escapa".to_owned(),
+            "{title: X}\n{key: C}\n\n[Verse]\n[C]x\n".to_owned(),
+        )
+        .expect_err("id com `..` deve ser recusado");
+        assert!(erro.contains("nome de arquivo"), "{erro}");
+        assert!(
+            !scratch.path().parent().unwrap().join("escapa").exists(),
+            "nada pode existir fora do diretório-base"
+        );
+    }
+
+    #[test]
+    fn carregar_recusa_id_que_escapa_o_diretorio() {
+        let scratch = Scratch::new("traversal-carregar");
+        let erro = carregar_da_biblioteca(scratch.base_dir(), "../../etc/passwd".to_owned())
+            .expect_err("id com `/` deve ser recusado");
+        assert!(erro.contains("nome de arquivo"), "{erro}");
+    }
+
+    #[test]
+    fn remover_recusa_id_que_escapa_o_diretorio_e_nao_apaga_nada() {
+        let scratch = Scratch::new("traversal-remover");
+        let base = scratch.path().join("base");
+        std::fs::create_dir_all(&base).expect("criar o base");
+        // Sentinela FORA do base: sem o guard, `base/../sentinela` seria apagada.
+        let sentinela = scratch.path().join("sentinela");
+        std::fs::create_dir_all(&sentinela).expect("criar a sentinela");
+        std::fs::write(sentinela.join("importante.txt"), b"nao apague").expect("gravar");
+
+        let erro = remover_da_biblioteca(
+            base.to_string_lossy().into_owned(),
+            "../sentinela".to_owned(),
+        )
+        .expect_err("id com `..` deve ser recusado");
+        assert!(erro.contains("nome de arquivo"), "{erro}");
+        assert!(
+            sentinela.join("importante.txt").exists(),
+            "o diretório fora do base sobreviveu"
+        );
     }
 }
