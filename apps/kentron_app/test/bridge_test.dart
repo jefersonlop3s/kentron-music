@@ -10,7 +10,9 @@
 //! `flutter_rust_bridge` assume um layout `rust/` na raiz do app, e aqui o crate
 //! vive em `crates/kentron_ffi` com o `target/` do workspace.
 
+import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated_io.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -439,6 +441,58 @@ void main() {
     await expectLater(
       relatorioDeUso(baseDir: dir.path, anoCorrente: 2026),
       throwsA(predicate((Object erro) => '$erro'.contains('library.json'))),
+    );
+  });
+
+  // ── Áudio: a análise do motor pela ponte (E-005, F1) ────────────────────
+  //
+  // A fixture é **gerada aqui** (senoide em WAV PCM): áudio de terceiro não
+  // entra. O caminho provado é `Dart → ponte → mir_engine → disco`.
+
+  /// WAV PCM 16 bits mono de uma senoide de 440 Hz — fixture gerada.
+  Uint8List wavDeSenoide(int amostras, int taxa) {
+    final dados = Uint8List(amostras * 2);
+    final dv = ByteData.sublistView(dados);
+    for (var i = 0; i < amostras; i++) {
+      final valor =
+          (0.5 * math.sin(2 * math.pi * 440.0 * i / taxa) * 32767).round();
+      dv.setInt16(i * 2, valor, Endian.little);
+    }
+    final out = Uint8List(44 + dados.length);
+    final b = ByteData.sublistView(out);
+    out.setAll(0, ascii.encode('RIFF'));
+    b.setUint32(4, 36 + dados.length, Endian.little);
+    out.setAll(8, ascii.encode('WAVE'));
+    out.setAll(12, ascii.encode('fmt '));
+    b.setUint32(16, 16, Endian.little);
+    b.setUint16(20, 1, Endian.little); // PCM
+    b.setUint16(22, 1, Endian.little); // mono
+    b.setUint32(24, taxa, Endian.little);
+    b.setUint32(28, taxa * 2, Endian.little);
+    b.setUint16(32, 2, Endian.little);
+    b.setUint16(34, 16, Endian.little);
+    out.setAll(36, ascii.encode('data'));
+    b.setUint32(40, dados.length, Endian.little);
+    out.setAll(44, dados);
+    return out;
+  }
+
+  test('analisar_audio atravessa a ponte e devolve o resumo do motor', () async {
+    final dir = diretorioDeTeste();
+    final arquivo = File('${dir.path}/senoide.wav')
+      ..writeAsBytesSync(wavDeSenoide(44_100, 44_100));
+
+    final resumo = await analisarAudio(caminho: arquivo.path);
+
+    expect(resumo.duracaoS, closeTo(1.0, 0.05));
+    expect(resumo.taxa, 44_100);
+    expect(resumo.motor, startsWith('mir_engine '));
+  });
+
+  test('analisar_audio em arquivo inexistente vira exceção com o caminho', () async {
+    await expectLater(
+      analisarAudio(caminho: '/nao/existe/audio.wav'),
+      throwsA(predicate((Object erro) => '$erro'.contains('não encontrado'))),
     );
   });
 }

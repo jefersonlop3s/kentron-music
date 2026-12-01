@@ -16,6 +16,8 @@ Levantar o **motor de áudio até o app**: importar a gravação do usuário, an
 
 ### F1 · Importação e análise no app *(o degrau mais barato)*
 - [ ] **F1.1** FFI: `analisar_audio(caminho) -> ResumoAnalise` no `kentron_ffi` (decode + tempo + compasso + tom + acordes + estrutura + dynamics), com progresso por etapa (a tela do brief pede as 4 etapas).
+  - [x] **F1.1a — a análise *(entregue 2026-12-01)*** — `analisar_audio(caminho) -> ResumoAnalise` na ponte, DTO mapeado 1:1 ao `report::Report`, abstenções preservadas (`batidas = 0` ⇒ sem nome, sem grade). **Medido:** `cargo test -p kentron_ffi` **38 verdes** (3 novos: WAV válido, arquivo ausente, lixo); `flutter test` **112 verdes** (2 novos atravessando o **cdylib real**, `apps/kentron_app/test/bridge_test.dart`); `flutter analyze` **0 issues**; `clippy -D warnings` e `cargo fmt --check` limpos; bindings regerados (frb 2.13.0). Branch `feat/e005-f1-analise`.
+  - [ ] **F1.1b — o progresso:** canal por `StreamSink` (a validar com **smoke test** primeiro).
 - [ ] **F1.2** Tela de importação ligada ao dado real (substitui a da prévia): seleção de arquivo, gravação por microfone (opcional), erros com diagnóstico.
 - [ ] **F1.3** Persistência do resultado no bundle (ADR-0006): a análise vira metadado da música (`bpm`, `tonality`, `compasso_s`, seções), com o **hash da entrada**.
 - [ ] **Critérios de saída:** os números da tela são os do relatório do motor (nunca fixture); o motor **abstém** onde já abstém (compasso sem confiança, inversão sem baixo) e a tela mostra a abstenção.

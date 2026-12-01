@@ -4,11 +4,24 @@
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
 import 'frb_generated.dart';
-
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `biblioteca_atual`, `detail`, `evento`, `execucao_da_entrada`, `gravar_agenda`, `id_de_arquivo`, `indice_atual`, `key_note`, `ler_agendas`, `song_key`, `summary_da_obra`, `summary`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These functions are ignored because they are not marked as `pub`: `biblioteca_atual`, `detail`, `evento`, `execucao_da_entrada`, `gravar_agenda`, `id_de_arquivo`, `indice_atual`, `key_note`, `ler_agendas`, `origem_da_terca`, `resumo_de_analise`, `song_key`, `summary_da_obra`, `summary`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+
+/// Analisa um arquivo de áudio do usuário e devolve o resumo musical.
+///
+/// É a análise inteira do motor (`mir_engine::analyze`) exposta à tela: o
+/// arquivo é aberto por **caminho** (ADR-0016 — sem `ffmpeg`) e a resposta é o
+/// relatório adaptado. O motor **abstém** onde não tem evidência, e a abstenção
+/// viaja no resumo (ver [`CompassoResumo`]).
+///
+/// # Errors
+///
+/// Arquivo inexistente, formato fora da matriz do Symphonia e análise que falhe
+/// devolvem mensagem legível — o Dart recebe exceção, nunca um resumo parcial.
+Future<ResumoAnalise> analisarAudio({required String caminho}) =>
+    RustLib.instance.api.crateBridgeAnalisarAudio(caminho: caminho);
 
 /// Lê uma cifra ChordPro e devolve o resumo que a interface usa.
 ///
@@ -278,6 +291,77 @@ class ChordMark {
           chord == other.chord;
 }
 
+/// O compasso lido: batidas, sugestão de nome e a barra — quando confiável.
+class CompassoResumo {
+  /// Batidas por compasso. **0 = o motor não decidiu** (abstenção honesta).
+  final int batidas;
+
+  /// Nome sugerido (`4/4`, `6/8`, …); `None` quando não há leitura.
+  final String? nomeSugerido;
+
+  /// Duração da barra, em segundos (0 = indeterminado).
+  final double compassoS;
+
+  /// `true` só quando o motor decidiu, a margem sustenta e o nível concorda
+  /// (`Compasso::grade_confiavel`) — a tela só traça a grade quando confiável.
+  final bool confiavel;
+
+  /// Aviso de nível (a barra pode estar na oitava/composto), quando houver.
+  final String? avisoDeNivel;
+
+  const CompassoResumo({
+    required this.batidas,
+    this.nomeSugerido,
+    required this.compassoS,
+    required this.confiavel,
+    this.avisoDeNivel,
+  });
+
+  @override
+  int get hashCode =>
+      batidas.hashCode ^
+      nomeSugerido.hashCode ^
+      compassoS.hashCode ^
+      confiavel.hashCode ^
+      avisoDeNivel.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is CompassoResumo &&
+          runtimeType == other.runtimeType &&
+          batidas == other.batidas &&
+          nomeSugerido == other.nomeSugerido &&
+          compassoS == other.compassoS &&
+          confiavel == other.confiavel &&
+          avisoDeNivel == other.avisoDeNivel;
+}
+
+/// A dinâmica global (EBU R128).
+class DynamicsResumo {
+  final double lufs;
+  final double lraLu;
+  final double picoDbfs;
+
+  const DynamicsResumo({
+    required this.lufs,
+    required this.lraLu,
+    required this.picoDbfs,
+  });
+
+  @override
+  int get hashCode => lufs.hashCode ^ lraLu.hashCode ^ picoDbfs.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DynamicsResumo &&
+          runtimeType == other.runtimeType &&
+          lufs == other.lufs &&
+          lraLu == other.lraLu &&
+          picoDbfs == other.picoDbfs;
+}
+
 /// O que a tela declara para uma execução: a obra e a versão/tom daquele evento.
 ///
 /// O título **não** entra: ele é do bundle, e um título vindo da tela poderia
@@ -505,6 +589,102 @@ class RelatorioDeUso {
           core == other.core;
 }
 
+/// O que a tela de importação mostra depois de analisar um arquivo.
+class ResumoAnalise {
+  final double duracaoS;
+  final int taxa;
+
+  /// Desvio de afinação global, em cents (0 = A440); corrigido no croma.
+  final double afinacaoCents;
+  final double bpm;
+  final CompassoResumo compasso;
+  final TonalidadeResumo tonalidade;
+  final List<TrechoAcorde> acordes;
+  final List<SecaoAnalise> secoes;
+  final DynamicsResumo dynamics;
+
+  /// Qual núcleo respondeu, no formato `mir_engine <versão>`.
+  final String motor;
+
+  const ResumoAnalise({
+    required this.duracaoS,
+    required this.taxa,
+    required this.afinacaoCents,
+    required this.bpm,
+    required this.compasso,
+    required this.tonalidade,
+    required this.acordes,
+    required this.secoes,
+    required this.dynamics,
+    required this.motor,
+  });
+
+  @override
+  int get hashCode =>
+      duracaoS.hashCode ^
+      taxa.hashCode ^
+      afinacaoCents.hashCode ^
+      bpm.hashCode ^
+      compasso.hashCode ^
+      tonalidade.hashCode ^
+      acordes.hashCode ^
+      secoes.hashCode ^
+      dynamics.hashCode ^
+      motor.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ResumoAnalise &&
+          runtimeType == other.runtimeType &&
+          duracaoS == other.duracaoS &&
+          taxa == other.taxa &&
+          afinacaoCents == other.afinacaoCents &&
+          bpm == other.bpm &&
+          compasso == other.compasso &&
+          tonalidade == other.tonalidade &&
+          acordes == other.acordes &&
+          secoes == other.secoes &&
+          dynamics == other.dynamics &&
+          motor == other.motor;
+}
+
+/// Uma seção da estrutura (`rotulo` é repetição; `papel` é inferência).
+class SecaoAnalise {
+  final double inicioS;
+  final double fimS;
+  final String rotulo;
+  final String papel;
+  final double energiaRelativa;
+
+  const SecaoAnalise({
+    required this.inicioS,
+    required this.fimS,
+    required this.rotulo,
+    required this.papel,
+    required this.energiaRelativa,
+  });
+
+  @override
+  int get hashCode =>
+      inicioS.hashCode ^
+      fimS.hashCode ^
+      rotulo.hashCode ^
+      papel.hashCode ^
+      energiaRelativa.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SecaoAnalise &&
+          runtimeType == other.runtimeType &&
+          inicioS == other.inicioS &&
+          fimS == other.fimS &&
+          rotulo == other.rotulo &&
+          papel == other.papel &&
+          energiaRelativa == other.energiaRelativa;
+}
+
 /// A cifra inteira, pronta para o Modo Palco desenhar.
 class SongDetail {
   /// Título vindo de `{title: ...}`.
@@ -665,6 +845,85 @@ class SongSummary {
           sections == other.sections &&
           chords == other.chords &&
           core == other.core;
+}
+
+/// O centro tonal por perfil (ADR-0014), com a segunda opção e a fragilidade.
+class TonalidadeResumo {
+  /// O tom lido (`Tonalidade::rotulo()`); `—` quando não há evidência.
+  final String nome;
+
+  /// A segunda opção da leitura, quando existe.
+  final String? segundaNome;
+  final double correlacao;
+  final double margem;
+
+  /// `true` quando a margem é baixa (< 0,10): decisão frágil, dita como tal.
+  final bool fragil;
+
+  const TonalidadeResumo({
+    required this.nome,
+    this.segundaNome,
+    required this.correlacao,
+    required this.margem,
+    required this.fragil,
+  });
+
+  @override
+  int get hashCode =>
+      nome.hashCode ^
+      segundaNome.hashCode ^
+      correlacao.hashCode ^
+      margem.hashCode ^
+      fragil.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TonalidadeResumo &&
+          runtimeType == other.runtimeType &&
+          nome == other.nome &&
+          segundaNome == other.segundaNome &&
+          correlacao == other.correlacao &&
+          margem == other.margem &&
+          fragil == other.fragil;
+}
+
+/// Um trecho de acorde e a evidência da terça.
+class TrechoAcorde {
+  final double inicioS;
+  final double fimS;
+  final String acorde;
+  final double confianca;
+
+  /// `template` · `croma` · `melodia` · `ausente` — de onde veio a terça.
+  final String origemTerca;
+
+  const TrechoAcorde({
+    required this.inicioS,
+    required this.fimS,
+    required this.acorde,
+    required this.confianca,
+    required this.origemTerca,
+  });
+
+  @override
+  int get hashCode =>
+      inicioS.hashCode ^
+      fimS.hashCode ^
+      acorde.hashCode ^
+      confianca.hashCode ^
+      origemTerca.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TrechoAcorde &&
+          runtimeType == other.runtimeType &&
+          inicioS == other.inicioS &&
+          fimS == other.fimS &&
+          acorde == other.acorde &&
+          confianca == other.confianca &&
+          origemTerca == other.origemTerca;
 }
 
 /// Uma versão usada no período e quantas vezes.

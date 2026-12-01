@@ -1,4 +1,10 @@
 # Changelog
+## [feat] E-005 F1.1a — a análise de áudio do motor chega à ponte Rust ↔ Flutter (2026-12-01)
+
+`analisar_audio(caminho) -> ResumoAnalise` no `kentron_ffi`: o motor MIR (`decode` + `analyze`) exposto ao Dart, com o DTO mapeado **1:1** ao `report::Report` (bpm, compasso, tonalidade, acordes, seções, dinâmica) e as **abstenções preservadas** (sem batidas ⇒ sem nome, sem grade). Primeiro degrau da [E-005](docs/epics/E-005-integracao-do-motor-no-app.md) (1º na ordem de execução).
+
+**Medido:** `cargo test -p kentron_ffi` **38 verdes** (3 novos: WAV válido, arquivo ausente, lixo não-áudio); `flutter test` **112 verdes** (2 novos atravessando o **cdylib real**); `flutter analyze` **0 issues**; `clippy -D warnings` e `cargo fmt --check` limpos; bindings regerados (frb 2.13.0). **Aberto:** F1.1b (progresso por `StreamSink`), F1.2 (tela real) e F1.3 (persistência).
+
 ## [docs] E-005: plano detalhado (F1–F5) registrado no épico (2026-12-01)
 
 O dono: *"Aprova, registre e prossiga. Se o motor realmente estiver pronto, adicionamos web."*

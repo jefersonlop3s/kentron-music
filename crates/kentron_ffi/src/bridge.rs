@@ -10,6 +10,177 @@ use notation_bundle::chordpro::{ChordProParser, Song};
 use notation_bundle::harmony::HarmonyEngine;
 use notation_bundle::musicxml;
 
+// ── Áudio: a análise do motor até a tela (E-005, F1) ───────────────────────
+//
+// O motor (`mir_engine`) calcula; aqui só se adapta o `report::Report` ao que a
+// tela desenha — **nenhuma regra é copiada**. As **abstenções** do motor são
+// preservadas: quando ele não decide o compasso, `batidas` é 0 e `nome_sugerido`
+// é `None`, e a tela mostra a abstenção em vez de um palpite.
+
+/// O compasso lido: batidas, sugestão de nome e a barra — quando confiável.
+#[derive(Debug, Clone)]
+pub struct CompassoResumo {
+    /// Batidas por compasso. **0 = o motor não decidiu** (abstenção honesta).
+    pub batidas: u32,
+    /// Nome sugerido (`4/4`, `6/8`, …); `None` quando não há leitura.
+    pub nome_sugerido: Option<String>,
+    /// Duração da barra, em segundos (0 = indeterminado).
+    pub compasso_s: f32,
+    /// `true` só quando o motor decidiu, a margem sustenta e o nível concorda
+    /// (`Compasso::grade_confiavel`) — a tela só traça a grade quando confiável.
+    pub confiavel: bool,
+    /// Aviso de nível (a barra pode estar na oitava/composto), quando houver.
+    pub aviso_de_nivel: Option<String>,
+}
+
+/// O centro tonal por perfil (ADR-0014), com a segunda opção e a fragilidade.
+#[derive(Debug, Clone)]
+pub struct TonalidadeResumo {
+    /// O tom lido (`Tonalidade::rotulo()`); `—` quando não há evidência.
+    pub nome: String,
+    /// A segunda opção da leitura, quando existe.
+    pub segunda_nome: Option<String>,
+    pub correlacao: f32,
+    pub margem: f32,
+    /// `true` quando a margem é baixa (< 0,10): decisão frágil, dita como tal.
+    pub fragil: bool,
+}
+
+/// Um trecho de acorde e a evidência da terça.
+#[derive(Debug, Clone)]
+pub struct TrechoAcorde {
+    pub inicio_s: f32,
+    pub fim_s: f32,
+    pub acorde: String,
+    pub confianca: f32,
+    /// `template` · `croma` · `melodia` · `ausente` — de onde veio a terça.
+    pub origem_terca: String,
+}
+
+/// Uma seção da estrutura (`rotulo` é repetição; `papel` é inferência).
+#[derive(Debug, Clone)]
+pub struct SecaoAnalise {
+    pub inicio_s: f32,
+    pub fim_s: f32,
+    pub rotulo: String,
+    pub papel: String,
+    pub energia_relativa: f32,
+}
+
+/// A dinâmica global (EBU R128).
+#[derive(Debug, Clone)]
+pub struct DynamicsResumo {
+    pub lufs: f32,
+    pub lra_lu: f32,
+    pub pico_dbfs: f32,
+}
+
+/// O que a tela de importação mostra depois de analisar um arquivo.
+#[derive(Debug, Clone)]
+pub struct ResumoAnalise {
+    pub duracao_s: f32,
+    pub taxa: u32,
+    /// Desvio de afinação global, em cents (0 = A440); corrigido no croma.
+    pub afinacao_cents: f32,
+    pub bpm: f32,
+    pub compasso: CompassoResumo,
+    pub tonalidade: TonalidadeResumo,
+    pub acordes: Vec<TrechoAcorde>,
+    pub secoes: Vec<SecaoAnalise>,
+    pub dynamics: DynamicsResumo,
+    /// Qual núcleo respondeu, no formato `mir_engine <versão>`.
+    pub motor: String,
+}
+
+/// Analisa um arquivo de áudio do usuário e devolve o resumo musical.
+///
+/// É a análise inteira do motor (`mir_engine::analyze`) exposta à tela: o
+/// arquivo é aberto por **caminho** (ADR-0016 — sem `ffmpeg`) e a resposta é o
+/// relatório adaptado. O motor **abstém** onde não tem evidência, e a abstenção
+/// viaja no resumo (ver [`CompassoResumo`]).
+///
+/// # Errors
+///
+/// Arquivo inexistente, formato fora da matriz do Symphonia e análise que falhe
+/// devolvem mensagem legível — o Dart recebe exceção, nunca um resumo parcial.
+pub fn analisar_audio(caminho: String) -> Result<ResumoAnalise, String> {
+    let caminho = caminho.trim();
+    let path = std::path::Path::new(caminho);
+    if !path.is_file() {
+        return Err(format!("arquivo não encontrado: {caminho}"));
+    }
+    let audio = mir_engine::decode::abrir(path)?;
+    let relatorio = mir_engine::analyze(&audio, &mir_engine::Opts::default());
+    Ok(resumo_de_analise(&relatorio))
+}
+
+/// Adapta o relatório do motor ao que a tela desenha — sem regra nova.
+fn resumo_de_analise(relatorio: &mir_engine::report::Report) -> ResumoAnalise {
+    let compasso = &relatorio.compasso;
+    let tonalidade = &relatorio.tonalidade;
+    ResumoAnalise {
+        duracao_s: relatorio.audio.duracao_s,
+        taxa: relatorio.audio.taxa,
+        afinacao_cents: relatorio.audio.afinacao_cents,
+        bpm: relatorio.tempo.bpm,
+        compasso: CompassoResumo {
+            batidas: u32::from(compasso.leitura.batidas),
+            nome_sugerido: compasso.leitura.nome.clone(),
+            compasso_s: compasso.compasso_s,
+            confiavel: compasso.grade_confiavel(),
+            aviso_de_nivel: compasso.aviso_de_nivel.clone(),
+        },
+        tonalidade: TonalidadeResumo {
+            nome: tonalidade.rotulo().to_owned(),
+            segunda_nome: tonalidade.segunda_nome.clone(),
+            correlacao: tonalidade.correlacao,
+            margem: tonalidade.margem,
+            fragil: tonalidade.margem < 0.10,
+        },
+        acordes: relatorio
+            .chords
+            .iter()
+            .map(|trecho| TrechoAcorde {
+                inicio_s: trecho.inicio_s,
+                fim_s: trecho.fim_s,
+                acorde: trecho.acorde.clone(),
+                confianca: trecho.confianca,
+                origem_terca: origem_da_terca(trecho.origem_terca).to_owned(),
+            })
+            .collect(),
+        secoes: relatorio
+            .sections
+            .iter()
+            .map(|secao| SecaoAnalise {
+                inicio_s: secao.inicio_s,
+                fim_s: secao.fim_s,
+                rotulo: secao.rotulo.clone(),
+                papel: secao.papel.clone(),
+                energia_relativa: secao.energia_relativa,
+            })
+            .collect(),
+        dynamics: DynamicsResumo {
+            lufs: relatorio.dynamics.lufs_integrado as f32,
+            lra_lu: relatorio.dynamics.lra_lu as f32,
+            pico_dbfs: relatorio.dynamics.pico_amostra_dbfs as f32,
+        },
+        // A versão vem da própria crate; `kentron_ffi` e `mir_engine` compartilham
+        // a versão do workspace, então o rótulo é fiel ao motor que respondeu.
+        motor: format!("mir_engine {}", env!("CARGO_PKG_VERSION")),
+    }
+}
+
+/// O nome estável da origem da terça, para a tela não depender do enum do motor.
+fn origem_da_terca(origem: mir_engine::chords::OrigemDaTerca) -> &'static str {
+    use mir_engine::chords::OrigemDaTerca as O;
+    match origem {
+        O::Template => "template",
+        O::Croma => "croma",
+        O::Melodia => "melodia",
+        O::Ausente => "ausente",
+    }
+}
+
 /// O resumo de uma cifra: o que a tela precisa para listar e abrir a música.
 #[derive(Debug, Clone)]
 pub struct SongSummary {
@@ -1798,5 +1969,91 @@ mod tests {
             erro.contains("library.json"),
             "o erro nomeia o arquivo: {erro}"
         );
+    }
+
+    // ── Áudio: a análise chega pela ponte (E-005, F1) ──────────────────────
+    //
+    // A fixture é **gerada aqui** (senoide em WAV PCM): áudio de terceiro não
+    // entra no repositório. O caminho provado é `bridge → mir_engine → arquivo`.
+
+    /// WAV PCM 16 bits mono de uma senoide de 440 Hz — fixture gerada.
+    fn wav_de_senoide(amostras: usize, taxa: u32) -> Vec<u8> {
+        let dados: Vec<u8> = (0..amostras)
+            .flat_map(|i| {
+                let t = i as f32 / taxa as f32;
+                let valor = 0.5 * (2.0 * std::f32::consts::PI * 440.0 * t).sin();
+                ((valor * 32_768.0).round() as i16).to_le_bytes()
+            })
+            .collect();
+        let mut bytes = Vec::new();
+        bytes.extend_from_slice(b"RIFF");
+        bytes.extend_from_slice(&(36 + dados.len() as u32).to_le_bytes());
+        bytes.extend_from_slice(b"WAVEfmt ");
+        bytes.extend_from_slice(&16u32.to_le_bytes());
+        bytes.extend_from_slice(&1u16.to_le_bytes()); // PCM
+        bytes.extend_from_slice(&1u16.to_le_bytes()); // mono
+        bytes.extend_from_slice(&taxa.to_le_bytes());
+        bytes.extend_from_slice(&(taxa * 2).to_le_bytes());
+        bytes.extend_from_slice(&2u16.to_le_bytes());
+        bytes.extend_from_slice(&16u16.to_le_bytes());
+        bytes.extend_from_slice(b"data");
+        bytes.extend_from_slice(&(dados.len() as u32).to_le_bytes());
+        bytes.extend_from_slice(&dados);
+        bytes
+    }
+
+    #[test]
+    fn analisa_um_wav_e_devolve_o_resumo_do_motor() {
+        let scratch = Scratch::new("analise-wav");
+        let caminho = scratch.path().join("senoide.wav");
+        std::fs::write(&caminho, wav_de_senoide(44_100, 44_100)).expect("gravar o WAV");
+
+        let resumo = analisar_audio(caminho.to_string_lossy().into_owned())
+            .expect("a análise de um WAV válido deve passar");
+
+        assert!(
+            (resumo.duracao_s - 1.0).abs() < 0.05,
+            "duração medida: {}",
+            resumo.duracao_s
+        );
+        assert_eq!(resumo.taxa, 44_100);
+        assert!(
+            resumo.motor.starts_with("mir_engine "),
+            "o resumo declara o motor: {}",
+            resumo.motor
+        );
+        // A **abstenção** é um valor legítimo: sem batidas não há nome nem grade.
+        if resumo.compasso.batidas == 0 {
+            assert!(
+                resumo.compasso.nome_sugerido.is_none(),
+                "sem leitura não pode haver nome"
+            );
+            assert!(
+                !resumo.compasso.confiavel,
+                "sem batidas a grade não pode ser confiável"
+            );
+        }
+    }
+
+    #[test]
+    fn arquivo_inexistente_e_recusado_com_o_caminho() {
+        let erro = analisar_audio("/nao/existe/audio.wav".to_owned())
+            .expect_err("arquivo ausente deve falhar");
+        assert!(erro.contains("não encontrado"), "{erro}");
+        assert!(
+            erro.contains("audio.wav"),
+            "o erro nomeia o caminho: {erro}"
+        );
+    }
+
+    #[test]
+    fn lixo_nao_e_audio_e_falha_alto() {
+        let scratch = Scratch::new("analise-lixo");
+        let caminho = scratch.path().join("lixo.bin");
+        std::fs::write(&caminho, vec![0u8; 4_096]).expect("gravar o lixo");
+
+        let erro =
+            analisar_audio(caminho.to_string_lossy().into_owned()).expect_err("lixo não é áudio");
+        assert!(erro.contains("formato não reconhecido"), "{erro}");
     }
 }

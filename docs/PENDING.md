@@ -6,7 +6,7 @@
 
 ## 🧠 E-005 · Integração do motor no app (1º na ordem de execução)
 
-- [ ] **F1 · Importação e análise no app — em execução (2026-12-01).** Plano detalhado aprovado e registrado no [épico](epics/E-005-integracao-do-motor-no-app.md). **F1.1a** (ponte `analisar_audio`) em andamento; **F1.1b** (progresso por `StreamSink` + smoke test), **F1.2** (tela real) e **F1.3** (persistência com hash) na sequência. Branch `feat/e005-f1-analise`. **Web fora de F1–F3** nesta entrega (decisão do dono).
+- [ ] **F1 · Importação e análise no app — em execução (2026-12-01).** Plano detalhado aprovado e registrado no [épico](epics/E-005-integracao-do-motor-no-app.md). **F1.1a** (ponte `analisar_audio`) **entregue**; **F1.1b** (progresso por `StreamSink` + smoke test), **F1.2** (tela real) e **F1.3** (persistência com hash) na sequência. Branch `feat/e005-f1-analise`. **Web fora de F1–F3** nesta entrega (decisão do dono).
 
 ## 🚩 R0 (publicado, com ressalvas)
 - [x] **PRÉVIA NAVEGÁVEL DAS TELAS DO BRIEF — TODAS AS 11 FAMÍLIAS EM MOCK (2026-11-30).** Dono: *"Replaneje com novos Épicos e ADRs… Implemente, como mocks, TODAS as telas de como o App deverá ser… sem divergências contratuais."* **Entregue:** `apps/kentron_app/lib/src/preview/**` (tema com os tokens do brief + IBM Plex/JetBrains Mono empacotadas sob OFL, as 11 famílias em 13 arquivos de tela — incluindo o leitor clássico e o índice —, shell de 5 abas) + entrada `lib/main_preview.dart` (`flutter run -t lib/main_preview.dart`) + botão "Prévia de telas (mock)" na `HomeScreen`. **Zero FFI, zero letra de terceiro, telemetria rotulada como fixture.**

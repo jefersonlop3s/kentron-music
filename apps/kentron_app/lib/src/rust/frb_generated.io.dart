@@ -4,13 +4,10 @@
 // ignore_for_file: unused_import, unused_element, unnecessary_import, duplicate_ignore, invalid_use_of_internal_member, annotate_overrides, non_constant_identifier_names, curly_braces_in_flow_control_structures, prefer_const_literals_to_create_immutables, unused_field
 
 import 'bridge.dart';
-
 import 'dart:async';
 import 'dart:convert';
 import 'dart:ffi' as ffi;
-
 import 'frb_generated.dart';
-
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated_io.dart';
 
 abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
@@ -31,6 +28,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ChordMark dco_decode_chord_mark(dynamic raw);
 
   @protected
+  CompassoResumo dco_decode_compasso_resumo(dynamic raw);
+
+  @protected
+  DynamicsResumo dco_decode_dynamics_resumo(dynamic raw);
+
+  @protected
   EntradaAgenda dco_decode_entrada_agenda(dynamic raw);
 
   @protected
@@ -38,6 +41,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ExecucaoAgenda dco_decode_execucao_agenda(dynamic raw);
+
+  @protected
+  double dco_decode_f_32(dynamic raw);
 
   @protected
   List<String> dco_decode_list_String(dynamic raw);
@@ -61,6 +67,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
 
   @protected
+  List<SecaoAnalise> dco_decode_list_secao_analise(dynamic raw);
+
+  @protected
   List<SongLine> dco_decode_list_song_line(dynamic raw);
 
   @protected
@@ -68,6 +77,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<SongSummary> dco_decode_list_song_summary(dynamic raw);
+
+  @protected
+  List<TrechoAcorde> dco_decode_list_trecho_acorde(dynamic raw);
 
   @protected
   List<VersaoDaObra> dco_decode_list_versao_da_obra(dynamic raw);
@@ -82,6 +94,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RelatorioDeUso dco_decode_relatorio_de_uso(dynamic raw);
 
   @protected
+  ResumoAnalise dco_decode_resumo_analise(dynamic raw);
+
+  @protected
+  SecaoAnalise dco_decode_secao_analise(dynamic raw);
+
+  @protected
   SongDetail dco_decode_song_detail(dynamic raw);
 
   @protected
@@ -92,6 +110,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SongSummary dco_decode_song_summary(dynamic raw);
+
+  @protected
+  TonalidadeResumo dco_decode_tonalidade_resumo(dynamic raw);
+
+  @protected
+  TrechoAcorde dco_decode_trecho_acorde(dynamic raw);
 
   @protected
   int dco_decode_u_16(dynamic raw);
@@ -118,6 +142,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ChordMark sse_decode_chord_mark(SseDeserializer deserializer);
 
   @protected
+  CompassoResumo sse_decode_compasso_resumo(SseDeserializer deserializer);
+
+  @protected
+  DynamicsResumo sse_decode_dynamics_resumo(SseDeserializer deserializer);
+
+  @protected
   EntradaAgenda sse_decode_entrada_agenda(SseDeserializer deserializer);
 
   @protected
@@ -125,6 +155,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ExecucaoAgenda sse_decode_execucao_agenda(SseDeserializer deserializer);
+
+  @protected
+  double sse_decode_f_32(SseDeserializer deserializer);
 
   @protected
   List<String> sse_decode_list_String(SseDeserializer deserializer);
@@ -156,6 +189,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
 
   @protected
+  List<SecaoAnalise> sse_decode_list_secao_analise(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<SongLine> sse_decode_list_song_line(SseDeserializer deserializer);
 
   @protected
@@ -163,6 +201,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<SongSummary> sse_decode_list_song_summary(SseDeserializer deserializer);
+
+  @protected
+  List<TrechoAcorde> sse_decode_list_trecho_acorde(
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<VersaoDaObra> sse_decode_list_versao_da_obra(
@@ -179,6 +222,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RelatorioDeUso sse_decode_relatorio_de_uso(SseDeserializer deserializer);
 
   @protected
+  ResumoAnalise sse_decode_resumo_analise(SseDeserializer deserializer);
+
+  @protected
+  SecaoAnalise sse_decode_secao_analise(SseDeserializer deserializer);
+
+  @protected
   SongDetail sse_decode_song_detail(SseDeserializer deserializer);
 
   @protected
@@ -189,6 +238,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SongSummary sse_decode_song_summary(SseDeserializer deserializer);
+
+  @protected
+  TonalidadeResumo sse_decode_tonalidade_resumo(SseDeserializer deserializer);
+
+  @protected
+  TrechoAcorde sse_decode_trecho_acorde(SseDeserializer deserializer);
 
   @protected
   int sse_decode_u_16(SseDeserializer deserializer);
@@ -218,6 +273,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_chord_mark(ChordMark self, SseSerializer serializer);
 
   @protected
+  void sse_encode_compasso_resumo(
+    CompassoResumo self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_dynamics_resumo(
+    DynamicsResumo self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_entrada_agenda(EntradaAgenda self, SseSerializer serializer);
 
   @protected
@@ -228,6 +295,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     ExecucaoAgenda self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_f_32(double self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_String(List<String> self, SseSerializer serializer);
@@ -269,6 +339,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_secao_analise(
+    List<SecaoAnalise> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_song_line(List<SongLine> self, SseSerializer serializer);
 
   @protected
@@ -280,6 +356,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_song_summary(
     List<SongSummary> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_trecho_acorde(
+    List<TrechoAcorde> self,
     SseSerializer serializer,
   );
 
@@ -305,6 +387,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_resumo_analise(ResumoAnalise self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_secao_analise(SecaoAnalise self, SseSerializer serializer);
+
+  @protected
   void sse_encode_song_detail(SongDetail self, SseSerializer serializer);
 
   @protected
@@ -315,6 +403,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_song_summary(SongSummary self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_tonalidade_resumo(
+    TonalidadeResumo self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_trecho_acorde(TrechoAcorde self, SseSerializer serializer);
 
   @protected
   void sse_encode_u_16(int self, SseSerializer serializer);
