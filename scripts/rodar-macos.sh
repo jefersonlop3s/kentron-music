@@ -59,7 +59,13 @@ xcrun install_name_tool -id @rpath/kentron_ffi.framework/kentron_ffi "$FW"
 codesign --force --sign - "$FW"
 codesign --force --deep --sign - "$APP" >/dev/null
 
-echo "4/4 · abrindo o app…"
-open "$APP"
+echo "4/4 · abrindo o app (stdout/stderr capturados)…"
+LOG="/tmp/kentron-app.log"
+: > "$LOG"
+# Abrir o binário direto (em vez de `open`) é o que preserva o lado Dart: os
+# `print`/`debugPrint` do app e os `eprintln` do núcleo não vão para o log
+# unificado — vão para o stdout/stderr do processo.
+nohup "$APP/Contents/MacOS/kentron_app" > "$LOG" 2>&1 &
 echo "✓ app aberto a partir de $APP"
-echo "  (o log do núcleo aparece em Console.app filtrando por kentron_app)"
+echo "  log do app (Dart + núcleo): $LOG"
+echo "  acompanhe com: tail -f $LOG"
