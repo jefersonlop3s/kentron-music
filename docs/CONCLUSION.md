@@ -2459,3 +2459,15 @@ Primeiro achado do gate [`auditoria-de-seguranca`](../.agents/skills/auditoria-d
 **Evidência:** `flutter test` **157**, `analyze` limpo, `check_arb` com paridade (3 avisos de variante pré-existentes), `verificar_l10n` verde nos três arquivos tocados.
 
 **Falta (medido):** **275 literais** em 5 arquivos — `workstation` 82, `settings` 57, `stage` 47, `foh` 47, `band` 42.
+
+## R1 · E-004 F7.1: a banda nos três idiomas e a fronteira do que se traduz (2026-12-01)
+
+**Status:** entregue e integrado (`main` local). Terceira fatia do F7.1.
+
+**Entregue:** `band_screen` — 23 chaves (`band*`) nos três idiomas: topologia, latência/dispositivos, ingresso por QR, chave da sala, nós conectados, failover (inclusive a narrativa da eleição) e as configurações de transmissão.
+
+**A decisão que organiza o resto:** **rótulo de interface traduz; valor de fixture não.** Nome de músico ("Lucas", "Mateus"), ID de sala, tempo em ms e descrição de arranjo são **dados de exemplo** — a mesma regra do onboarding, onde título de música não se traduz. Essa fronteira era implícita; agora está escrita no épico, e ela **muda a conta do que falta**: `stage`, `foh`, `settings` e `workstation` são densos em fixture vindo de `mock_data.dart`, então a superfície de interface é bem menor que os literais brutos.
+
+**Evidência:** `flutter test` **157**, `analyze` limpo, `check_arb` com paridade, `verificar_l10n` verde no arquivo.
+
+**Falta:** os **rótulos de interface** de `stage`, `foh`, `settings` e `workstation` (o texto de fixture fica, por decisão).

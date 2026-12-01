@@ -1,3 +1,4 @@
+import 'package:core_l10n/core_l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../mock_data.dart';
@@ -29,11 +30,14 @@ class _BandScreenState extends State<BandScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              const Row(
+              Row(
                 children: <Widget>[
-                  Pill('Topologia de palco', color: KentronColors.primary),
-                  Spacer(),
-                  PreviewNotice(),
+                  Pill(
+                    CoreL10n.of(context).bandTopology,
+                    color: KentronColors.primary,
+                  ),
+                  const Spacer(),
+                  const PreviewNotice(),
                 ],
               ),
               const SizedBox(height: 8),
@@ -51,7 +55,7 @@ class _BandScreenState extends State<BandScreen> {
                   ),
                   const SizedBox(width: 6),
                   Text(
-                    'Rede local P2P ativa',
+                    CoreL10n.of(context).bandLocalNetwork,
                     style: KentronType.labelSm.copyWith(
                       color: KentronColors.primary,
                     ),
@@ -66,17 +70,17 @@ class _BandScreenState extends State<BandScreen> {
               const SizedBox(height: 12),
               Row(
                 children: <Widget>[
-                  const Expanded(
+                  Expanded(
                     child: MetricTile(
-                      label: 'Latência',
+                      label: CoreL10n.of(context).bandLatency,
                       value: '< 4 ms',
-                      detail: 'BLE + Wi-Fi direto',
+                      detail: CoreL10n.of(context).bandLatencyDetail,
                     ),
                   ),
                   const SizedBox(width: 8),
-                  const Expanded(
+                  Expanded(
                     child: MetricTile(
-                      label: 'Dispositivos',
+                      label: CoreL10n.of(context).bandDevices,
                       value: '6 ativos',
                       detail: '100% sincronizado',
                     ),
@@ -125,7 +129,7 @@ class _BandScreenState extends State<BandScreen> {
                     Row(
                       children: <Widget>[
                         Text(
-                          'Ingresso via QR de palco',
+                          CoreL10n.of(context).bandQrTitle,
                           style: KentronType.titleMd.copyWith(fontSize: 15),
                         ),
                         const SizedBox(width: 6),
@@ -137,7 +141,7 @@ class _BandScreenState extends State<BandScreen> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Aponte a câmera do dispositivo Kentron para carregar o setlist ativo e seguir as cifras canônicas.',
+                      CoreL10n.of(context).bandQrBody,
                       style: KentronType.bodyMd.copyWith(
                         fontSize: 13,
                         color: KentronColors.onSurfaceVariant,
@@ -149,8 +153,10 @@ class _BandScreenState extends State<BandScreen> {
                         OutlinedButton.icon(
                           onPressed: () =>
                               ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text('Escanear QR (prévia)'),
+                                SnackBar(
+                                  content: Text(
+                                    CoreL10n.of(context).bandQrScanPreview,
+                                  ),
                                 ),
                               ),
                           icon: const Icon(
@@ -159,7 +165,7 @@ class _BandScreenState extends State<BandScreen> {
                             color: KentronColors.primary,
                           ),
                           label: Text(
-                            'Escanear',
+                            CoreL10n.of(context).bandQrScan,
                             style: KentronType.labelSm.copyWith(
                               color: KentronColors.textPrimary,
                             ),
@@ -169,8 +175,10 @@ class _BandScreenState extends State<BandScreen> {
                         OutlinedButton.icon(
                           onPressed: () =>
                               ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text('Chave P2P copiada (prévia)'),
+                                SnackBar(
+                                  content: Text(
+                                    CoreL10n.of(context).bandKeyCopied,
+                                  ),
                                 ),
                               ),
                           icon: const Icon(
@@ -179,7 +187,7 @@ class _BandScreenState extends State<BandScreen> {
                             color: KentronColors.secondary,
                           ),
                           label: Text(
-                            'Chave P2P',
+                            CoreL10n.of(context).bandRoomKey,
                             style: KentronType.labelSm.copyWith(
                               color: KentronColors.textPrimary,
                             ),
@@ -194,9 +202,9 @@ class _BandScreenState extends State<BandScreen> {
           ),
         ),
         const SizedBox(height: 12),
-        const SectionTitle(
-          'Nós do palco conectados',
-          trailing: Pill('6/6 em sincronia', color: KentronColors.primary),
+        SectionTitle(
+          CoreL10n.of(context).bandConnectedNodes,
+          trailing: const Pill('6/6 em sincronia', color: KentronColors.primary),
         ),
         const SizedBox(height: 8),
         if (_failoverDemo)
@@ -214,7 +222,7 @@ class _BandScreenState extends State<BandScreen> {
                     ),
                     const SizedBox(width: 8),
                     Text(
-                      'Failover executado · zero perda (12 ms)',
+                      CoreL10n.of(context).bandFailoverDone,
                       style: KentronType.titleMd.copyWith(
                         fontSize: 14,
                         color: KentronColors.secondary,
@@ -224,7 +232,7 @@ class _BandScreenState extends State<BandScreen> {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Nó #1 (Lucas) caiu · eleição elegeu o nó #2 (Mateus) como novo relé · Master Clock seguiu sem drift.',
+                  CoreL10n.of(context).bandFailoverStory,
                   style: KentronType.bodyMd.copyWith(
                     fontSize: 13,
                     color: KentronColors.onSurfaceVariant,
@@ -247,30 +255,30 @@ class _BandScreenState extends State<BandScreen> {
             ),
             label: Text(
               _failoverDemo
-                  ? 'Restaurar relé original'
-                  : 'Simular queda do relé #1 (failover)',
+                  ? CoreL10n.of(context).bandRestoreRelay
+                  : CoreL10n.of(context).bandSimulateDrop,
               style: KentronType.labelSm,
             ),
           ),
         ),
         const SizedBox(height: 12),
-        const SectionTitle('Configurações de transmissão P2P'),
+        SectionTitle(CoreL10n.of(context).bandBroadcastSettings),
         const SizedBox(height: 8),
         PreviewCard(
           child: Column(
             children: <Widget>[
               _ToggleDaLinha(
-                titulo: 'Transmissão instantânea de tom',
+                titulo: CoreL10n.of(context).bandInstantKeyTitle,
                 detalhe:
-                    'Quando o líder modular, os tablets atualizam os acordes na hora.',
+                    CoreL10n.of(context).bandInstantKeyBody,
                 valor: _transmitirTom,
                 onChanged: (novo) => setState(() => _transmitirTom = novo),
               ),
               const Divider(color: KentronColors.borderSubtle, height: 20),
               _ToggleDaLinha(
-                titulo: 'Sincronização de anotações de ensaio',
+                titulo: CoreL10n.of(context).bandRehearsalNotesTitle,
                 detalhe:
-                    'Mescla marcações do metrônomo, viradas de bateria e dinâmicas.',
+                    CoreL10n.of(context).bandRehearsalNotesBody,
                 valor: _sincronizarNotas,
                 onChanged: (novo) => setState(() => _sincronizarNotas = novo),
               ),
@@ -283,15 +291,13 @@ class _BandScreenState extends State<BandScreen> {
             minimumSize: const Size.fromHeight(48),
           ),
           onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text(
-                'Gerar nova chave da sala (prévia) — rotaciona o cluster mesh local.',
-              ),
+            SnackBar(
+              content: Text(CoreL10n.of(context).bandNewKeyPreview),
             ),
           ),
           icon: const Icon(Icons.key, size: 18, color: KentronColors.primary),
           label: Text(
-            'Gerar nova chave da sala',
+            CoreL10n.of(context).bandNewKey,
             style: KentronType.titleMd.copyWith(
               fontSize: 14,
               color: KentronColors.textPrimary,

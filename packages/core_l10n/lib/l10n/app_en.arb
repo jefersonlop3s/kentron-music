@@ -638,5 +638,28 @@
         "type": "int"
       }
     }
-  }
+  },
+  "bandTopology": "Stage topology",
+  "bandLocalNetwork": "Local P2P network active",
+  "bandLatency": "Latency",
+  "bandLatencyDetail": "BLE + direct Wi-Fi",
+  "bandDevices": "Devices",
+  "bandQrTitle": "Join the stage by QR",
+  "bandQrBody": "Point the Kentron device camera to load the active setlist and follow the canonical charts.",
+  "bandQrScanPreview": "Scan QR (preview)",
+  "bandQrScan": "Scan",
+  "bandRoomKey": "P2P key",
+  "bandConnectedNodes": "Connected stage nodes",
+  "bandFailoverDone": "Failover done · zero loss (12 ms)",
+  "bandFailoverStory": "Node #1 (Lucas) dropped · the election picked node #2 (Mateus) as the new relay · Master Clock kept going with no drift.",
+  "bandRestoreRelay": "Restore original relay",
+  "bandSimulateDrop": "Simulate relay #1 dropping (failover)",
+  "bandBroadcastSettings": "P2P broadcast settings",
+  "bandInstantKeyTitle": "Instant key broadcast",
+  "bandInstantKeyBody": "When the leader changes key, the tablets update the chords right away.",
+  "bandRehearsalNotesTitle": "Rehearsal notes sync",
+  "bandRehearsalNotesBody": "Merges metronome marks, drum fills and dynamics.",
+  "bandNewKeyPreview": "Generate a new room key (preview) — rotates the local mesh cluster.",
+  "bandNewKey": "Generate a new room key",
+  "bandKeyCopied": "P2P key copied (preview)"
 }
