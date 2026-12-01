@@ -1,4 +1,10 @@
 # Changelog
+## [docs] ADR-0025 revisada: a versão é a unidade, a obra é o agrupador (2026-12-01)
+
+O dono derrubou a primeira redação (uma lista de gravações no manifesto da obra) com **casos reais**: *Espelhos Mágicos* (Oficina G3) — **uma obra, quatro versões** — e *Ousado Amor* — **versões de intérpretes diferentes**, modulando tom e arranjo. O ataque estruturado mostrou que "uma cifra por obra" não comporta N versões com tom/arranjo/instrumentos próprios.
+
+- **[ADR-0025](docs/adr/0025-vinculo-audio-obra.md) — revisada:** **Versão = bundle** (mantém a ADR-0006: "bundle = uma notação"), com `{ obra, interprete, ano, tom, arranjo, instrumentos, gravação }`; **Obra = agrupador** (a composição). O vínculo áudio↔notação é **1:1 por versão**; a biblioteca entra pela **obra** e mostra as **versões dentro**. Análise/stems por conteúdo; áudio referenciado. **Proposta, aguarda aceite.**
+
 ## [docs] ADR-0025 (proposta): o vínculo áudio ↔ obra (2026-12-01)
 
 O dono decidiu os cinco pontos (D1–D5) do vínculo que destrava o badge por obra (E-005 F2.2b) e o "reabrir mostra a análise" (F1.3). **[ADR-0025](docs/adr/0025-vinculo-audio-obra.md) — Proposta, aguarda aceite.**
