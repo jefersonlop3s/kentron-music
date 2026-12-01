@@ -1,4 +1,8 @@
 # Changelog
+## [feat] E-005 F1.1b — o progresso da análise chega ao app por stream (2026-12-01)
+
+`analisar_audio_com_progresso(caminho, sink) -> Stream<ProgressoAnalise>` no `kentron_ffi`: o **primeiro `StreamSink`** desta ponte (flutter_rust_bridge 2.13). Emite `Decodificar` (0,1) → `Analisar` (0,4) → `Concluida` (1,0, com o `resumo`); em falha, o evento final traz o `erro`. O **smoke test que o plano exigia** está em `apps/kentron_app/test/bridge_test.dart` — o evento chega ao Dart, nos dois desfechos. **Fecha o F1.1** da [E-005](docs/epics/E-005-integracao-do-motor-no-app.md); restam **F1.2** (tela real) e **F1.3** (persistência). **Medido:** `cargo test -p kentron_ffi` **41 verdes**, `flutter test` **114 verdes**, `analyze`/`clippy -D warnings`/`fmt` limpos.
+
 ## [fix] Segurança (achado 1, alta): a ponte valida o `id` na construção de caminho (2026-12-01)
 
 Primeiro achado do gate [`auditoria-de-seguranca`](.agents/skills/auditoria-de-seguranca/SKILL.md). As funções de biblioteca da ponte (`salvar_na_biblioteca`, `carregar_da_biblioteca`, `remover_da_biblioteca`) juntavam o `id` ao diretório-base **sem** o guard `id_de_arquivo` que as funções de agenda já usavam — **path traversal** por bundle importado cujo `library.json` declare `id` com `..`, com `remove_dir_all` no caminho resultante.

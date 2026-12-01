@@ -7,7 +7,7 @@ import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `biblioteca_atual`, `detail`, `evento`, `execucao_da_entrada`, `gravar_agenda`, `id_de_arquivo`, `indice_atual`, `key_note`, `ler_agendas`, `origem_da_terca`, `resumo_de_analise`, `song_key`, `summary_da_obra`, `summary`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// Analisa um arquivo de áudio do usuário e devolve o resumo musical.
 ///
@@ -22,6 +22,15 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 /// devolvem mensagem legível — o Dart recebe exceção, nunca um resumo parcial.
 Future<ResumoAnalise> analisarAudio({required String caminho}) =>
     RustLib.instance.api.crateBridgeAnalisarAudio(caminho: caminho);
+
+/// Como [`analisar_audio`], mas **emite o progresso** por um `Stream` do Dart.
+///
+/// A análise é longa e a tela do brief pede as etapas; este é o primeiro uso de
+/// `stream` desta ponte (E-005 F1.1b). O último evento carrega o resultado —
+/// a tela não precisa de uma segunda chamada. Fechar o stream no Dart não
+/// interrompe a análise: o aviso se perde, o trabalho termina.
+Stream<ProgressoAnalise> analisarAudioComProgresso({required String caminho}) =>
+    RustLib.instance.api.crateBridgeAnalisarAudioComProgresso(caminho: caminho);
 
 /// Lê uma cifra ChordPro e devolve o resumo que a interface usa.
 ///
@@ -104,10 +113,10 @@ Future<List<String>> keyChoices() =>
 ///
 /// # Errors
 ///
-/// Devolve erro quando o diretório não pode ser criado, o JSON não pode
-/// ser escrito, o ChordPro não é válido ou o índice existente está corrompido
-/// (índice ilegível não é recriado em silêncio: recriá-lo apagaria as obras que
-/// ele lista).
+/// Devolve erro quando o `id` não serve de nome de arquivo, quando o diretório
+/// não pode ser criado, o JSON não pode ser escrito, o ChordPro não é válido ou
+/// o índice existente está corrompido (índice ilegível não é recriado em
+/// silêncio: recriá-lo apagaria as obras que ele lista).
 Future<void> salvarNaBiblioteca({
   required String baseDir,
   required String id,
@@ -122,7 +131,8 @@ Future<void> salvarNaBiblioteca({
 ///
 /// # Errors
 ///
-/// Devolve erro quando o diretório não existe ou o bundle está corrompido.
+/// Devolve erro quando o `id` não serve de nome de arquivo, quando o diretório
+/// não existe ou o bundle está corrompido.
 Future<String> carregarDaBiblioteca({
   required String baseDir,
   required String id,
@@ -150,8 +160,9 @@ Future<List<SongSummary>> listarBiblioteca({required String baseDir}) =>
 ///
 /// # Errors
 ///
-/// Devolve erro quando a obra é usada por um evento, quando o índice não pode
-/// ser lido ou quando o diretório não pode ser removido.
+/// Devolve erro quando o `id` não serve de nome de arquivo, quando a obra é usada
+/// por um evento, quando o índice não pode ser lido ou quando o diretório não
+/// pode ser removido.
 Future<void> removerDaBiblioteca({
   required String baseDir,
   required String id,
@@ -391,6 +402,18 @@ class EntradaAgenda {
           tom == other.tom;
 }
 
+/// A etapa da análise, para a barra de progresso da tela.
+enum EtapaAnalise {
+  /// Lendo e decodificando o arquivo (Symphonia, sem `ffmpeg`).
+  decodificar,
+
+  /// Analisando: tempo, compasso, tom, acordes, estrutura e dinâmica.
+  analisar,
+
+  /// Terminou — com `resumo` ou com `erro` (ver [`ProgressoAnalise`]).
+  concluida,
+}
+
 /// Um evento da agenda: a playlist do culto, do ensaio ou do evento.
 class EventoAgenda {
   /// Identificador do evento, como declarado na agenda.
@@ -529,6 +552,43 @@ class ObraDoRelatorio {
           versoes == other.versoes &&
           veredito == other.veredito &&
           publica == other.publica;
+}
+
+/// Um evento da análise por streaming: progresso e o desfecho.
+///
+/// O **último** evento traz `etapa = Concluida` e, em `resumo`/`erro`, o
+/// resultado ou o motivo da falha. A tela desenha a barra com `fracao` e, ao
+/// fim, os números — ou a abstenção, quando o motor não decide.
+class ProgressoAnalise {
+  final EtapaAnalise etapa;
+  final double fracao;
+
+  /// Preenchido só no evento final de sucesso.
+  final ResumoAnalise? resumo;
+
+  /// Preenchido só no evento final de falha.
+  final String? erro;
+
+  const ProgressoAnalise({
+    required this.etapa,
+    required this.fracao,
+    this.resumo,
+    this.erro,
+  });
+
+  @override
+  int get hashCode =>
+      etapa.hashCode ^ fracao.hashCode ^ resumo.hashCode ^ erro.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ProgressoAnalise &&
+          runtimeType == other.runtimeType &&
+          etapa == other.etapa &&
+          fracao == other.fracao &&
+          resumo == other.resumo &&
+          erro == other.erro;
 }
 
 /// O relatório de uso classificado: o que a equipe cantou e o que falta fichar.

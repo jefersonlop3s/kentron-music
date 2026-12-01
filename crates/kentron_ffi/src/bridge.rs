@@ -4,6 +4,7 @@
 //! e o equivalente em Dart) é gerado por `flutter_rust_bridge_codegen` a partir
 //! deste módulo — não se escreve FFI à mão.
 
+use crate::frb_generated::StreamSink;
 use notation_bundle::bundle::{Execucao, Library, Setlist, SetlistId, SongId};
 use notation_bundle::chord_naming::{Chord, Note};
 use notation_bundle::chordpro::{ChordProParser, Song};
@@ -112,6 +113,79 @@ pub fn analisar_audio(caminho: String) -> Result<ResumoAnalise, String> {
     let audio = mir_engine::decode::abrir(path)?;
     let relatorio = mir_engine::analyze(&audio, &mir_engine::Opts::default());
     Ok(resumo_de_analise(&relatorio))
+}
+
+/// A etapa da análise, para a barra de progresso da tela.
+#[derive(Debug, Clone, Copy)]
+pub enum EtapaAnalise {
+    /// Lendo e decodificando o arquivo (Symphonia, sem `ffmpeg`).
+    Decodificar,
+    /// Analisando: tempo, compasso, tom, acordes, estrutura e dinâmica.
+    Analisar,
+    /// Terminou — com `resumo` ou com `erro` (ver [`ProgressoAnalise`]).
+    Concluida,
+}
+
+/// Um evento da análise por streaming: progresso e o desfecho.
+///
+/// O **último** evento traz `etapa = Concluida` e, em `resumo`/`erro`, o
+/// resultado ou o motivo da falha. A tela desenha a barra com `fracao` e, ao
+/// fim, os números — ou a abstenção, quando o motor não decide.
+#[derive(Debug, Clone)]
+pub struct ProgressoAnalise {
+    pub etapa: EtapaAnalise,
+    pub fracao: f32,
+    /// Preenchido só no evento final de sucesso.
+    pub resumo: Option<ResumoAnalise>,
+    /// Preenchido só no evento final de falha.
+    pub erro: Option<String>,
+}
+
+/// Como [`analisar_audio`], mas **emite o progresso** por um `Stream` do Dart.
+///
+/// A análise é longa e a tela do brief pede as etapas; este é o primeiro uso de
+/// `stream` desta ponte (E-005 F1.1b). O último evento carrega o resultado —
+/// a tela não precisa de uma segunda chamada. Fechar o stream no Dart não
+/// interrompe a análise: o aviso se perde, o trabalho termina.
+pub fn analisar_audio_com_progresso(caminho: String, sink: StreamSink<ProgressoAnalise>) {
+    let emitir =
+        |etapa: EtapaAnalise, fracao: f32, resumo: Option<ResumoAnalise>, erro: Option<String>| {
+            // Se o Dart fechou o stream, a análise segue; só o aviso se perde.
+            let _ = sink.add(ProgressoAnalise {
+                etapa,
+                fracao,
+                resumo,
+                erro,
+            });
+        };
+
+    emitir(EtapaAnalise::Decodificar, 0.1, None, None);
+    let caminho = caminho.trim();
+    let path = std::path::Path::new(caminho);
+    if !path.is_file() {
+        emitir(
+            EtapaAnalise::Concluida,
+            1.0,
+            None,
+            Some(format!("arquivo não encontrado: {caminho}")),
+        );
+        return;
+    }
+    let audio = match mir_engine::decode::abrir(path) {
+        Ok(audio) => audio,
+        Err(erro) => {
+            emitir(EtapaAnalise::Concluida, 1.0, None, Some(erro));
+            return;
+        }
+    };
+    emitir(EtapaAnalise::Analisar, 0.4, None, None);
+    let relatorio = mir_engine::analyze(&audio, &mir_engine::Opts::default());
+    emitir(
+        EtapaAnalise::Concluida,
+        1.0,
+        Some(resumo_de_analise(&relatorio)),
+        None,
+    );
 }
 
 /// Adapta o relatório do motor ao que a tela desenha — sem regra nova.

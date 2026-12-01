@@ -495,4 +495,41 @@ void main() {
       throwsA(predicate((Object erro) => '$erro'.contains('não encontrado'))),
     );
   });
+
+  // ── Progresso por stream (E-005 F1.1b) ──────────────────────────────────
+  //
+  // O smoke test que o plano pediu: o evento PRECISA chegar ao Dart. Prova os
+  // dois desfechos — sucesso (resumo no último evento) e falha (erro no último).
+
+  test('analisar_audio_com_progresso emite progresso e o resumo no fim', () async {
+    final dir = diretorioDeTeste();
+    final arquivo = File('${dir.path}/senoide.wav')
+      ..writeAsBytesSync(wavDeSenoide(44_100, 44_100));
+
+    final eventos = await analisarAudioComProgresso(
+      caminho: arquivo.path,
+    ).toList();
+
+    expect(eventos, isNotEmpty);
+    expect(eventos.first.etapa, EtapaAnalise.decodificar);
+    expect(eventos.any((e) => e.etapa == EtapaAnalise.analisar), isTrue);
+    final ultimo = eventos.last;
+    expect(ultimo.etapa, EtapaAnalise.concluida);
+    expect(ultimo.fracao, 1.0);
+    expect(ultimo.erro, isNull);
+    expect(ultimo.resumo, isNotNull);
+    expect(ultimo.resumo!.motor, startsWith('mir_engine '));
+  });
+
+  test('analisar_audio_com_progresso leva a falha no evento final', () async {
+    final eventos = await analisarAudioComProgresso(
+      caminho: '/nao/existe/x.wav',
+    ).toList();
+
+    final ultimo = eventos.last;
+    expect(ultimo.etapa, EtapaAnalise.concluida);
+    expect(ultimo.resumo, isNull);
+    expect(ultimo.erro, isNotNull);
+    expect(ultimo.erro, contains('não encontrado'));
+  });
 }

@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -2038785286;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1249285126;
 
 // Section: executor
 
@@ -74,6 +74,45 @@ fn wire__crate__bridge__analisar_audio_impl(
             move |context| {
                 transform_result_sse::<_, String>((move || {
                     let output_ok = crate::bridge::analisar_audio(api_caminho)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__bridge__analisar_audio_com_progresso_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "analisar_audio_com_progresso",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_caminho = <String>::sse_decode(&mut deserializer);
+            let api_sink = <StreamSink<
+                crate::bridge::ProgressoAnalise,
+                flutter_rust_bridge::for_generated::SseCodec,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, ()>((move || {
+                    let output_ok = Ok::<_, ()>({
+                        crate::bridge::analisar_audio_com_progresso(api_caminho, api_sink);
+                    })?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
@@ -605,6 +644,24 @@ fn wire__crate__bridge__transpose_song_impl(
 
 // Section: dart2rust
 
+impl SseDecode for flutter_rust_bridge::for_generated::anyhow::Error {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <String>::sse_decode(deserializer);
+        return flutter_rust_bridge::for_generated::anyhow::anyhow!("{}", inner);
+    }
+}
+
+impl SseDecode
+    for StreamSink<crate::bridge::ProgressoAnalise, flutter_rust_bridge::for_generated::SseCodec>
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <String>::sse_decode(deserializer);
+        return StreamSink::deserialize(inner);
+    }
+}
+
 impl SseDecode for String {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -678,6 +735,19 @@ impl SseDecode for crate::bridge::EntradaAgenda {
     }
 }
 
+impl SseDecode for crate::bridge::EtapaAnalise {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::bridge::EtapaAnalise::Decodificar,
+            1 => crate::bridge::EtapaAnalise::Analisar,
+            2 => crate::bridge::EtapaAnalise::Concluida,
+            _ => unreachable!("Invalid variant for EtapaAnalise: {}", inner),
+        };
+    }
+}
+
 impl SseDecode for crate::bridge::EventoAgenda {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -718,6 +788,13 @@ impl SseDecode for f32 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         deserializer.cursor.read_f32::<NativeEndian>().unwrap()
+    }
+}
+
+impl SseDecode for i32 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        deserializer.cursor.read_i32::<NativeEndian>().unwrap()
     }
 }
 
@@ -903,6 +980,33 @@ impl SseDecode for Option<String> {
         } else {
             return None;
         }
+    }
+}
+
+impl SseDecode for Option<crate::bridge::ResumoAnalise> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::bridge::ResumoAnalise>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for crate::bridge::ProgressoAnalise {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_etapa = <crate::bridge::EtapaAnalise>::sse_decode(deserializer);
+        let mut var_fracao = <f32>::sse_decode(deserializer);
+        let mut var_resumo = <Option<crate::bridge::ResumoAnalise>>::sse_decode(deserializer);
+        let mut var_erro = <Option<String>>::sse_decode(deserializer);
+        return crate::bridge::ProgressoAnalise {
+            etapa: var_etapa,
+            fracao: var_fracao,
+            resumo: var_resumo,
+            erro: var_erro,
+        };
     }
 }
 
@@ -1116,13 +1220,6 @@ impl SseDecode for crate::bridge::VersaoDaObra {
     }
 }
 
-impl SseDecode for i32 {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        deserializer.cursor.read_i32::<NativeEndian>().unwrap()
-    }
-}
-
 fn pde_ffi_dispatcher_primary_impl(
     func_id: i32,
     port: flutter_rust_bridge::for_generated::MessagePort,
@@ -1133,21 +1230,27 @@ fn pde_ffi_dispatcher_primary_impl(
     // Codec=Pde (Serialization + dispatch), see doc to use other codecs
     match func_id {
         1 => wire__crate__bridge__analisar_audio_impl(port, ptr, rust_vec_len, data_len),
-        2 => wire__crate__bridge__carregar_da_biblioteca_impl(port, ptr, rust_vec_len, data_len),
-        3 => wire__crate__bridge__key_choices_impl(port, ptr, rust_vec_len, data_len),
-        4 => wire__crate__bridge__listar_agenda_impl(port, ptr, rust_vec_len, data_len),
-        5 => wire__crate__bridge__listar_biblioteca_impl(port, ptr, rust_vec_len, data_len),
-        6 => wire__crate__bridge__parse_musicxml_impl(port, ptr, rust_vec_len, data_len),
-        7 => wire__crate__bridge__parse_song_impl(port, ptr, rust_vec_len, data_len),
-        8 => wire__crate__bridge__pode_publicar_impl(port, ptr, rust_vec_len, data_len),
-        9 => wire__crate__bridge__read_musicxml_impl(port, ptr, rust_vec_len, data_len),
-        10 => wire__crate__bridge__read_song_impl(port, ptr, rust_vec_len, data_len),
-        11 => wire__crate__bridge__relatorio_de_uso_impl(port, ptr, rust_vec_len, data_len),
-        12 => wire__crate__bridge__remover_da_biblioteca_impl(port, ptr, rust_vec_len, data_len),
-        13 => wire__crate__bridge__repetir_ultimo_evento_impl(port, ptr, rust_vec_len, data_len),
-        14 => wire__crate__bridge__salvar_evento_agenda_impl(port, ptr, rust_vec_len, data_len),
-        15 => wire__crate__bridge__salvar_na_biblioteca_impl(port, ptr, rust_vec_len, data_len),
-        16 => wire__crate__bridge__transpose_song_impl(port, ptr, rust_vec_len, data_len),
+        2 => wire__crate__bridge__analisar_audio_com_progresso_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        3 => wire__crate__bridge__carregar_da_biblioteca_impl(port, ptr, rust_vec_len, data_len),
+        4 => wire__crate__bridge__key_choices_impl(port, ptr, rust_vec_len, data_len),
+        5 => wire__crate__bridge__listar_agenda_impl(port, ptr, rust_vec_len, data_len),
+        6 => wire__crate__bridge__listar_biblioteca_impl(port, ptr, rust_vec_len, data_len),
+        7 => wire__crate__bridge__parse_musicxml_impl(port, ptr, rust_vec_len, data_len),
+        8 => wire__crate__bridge__parse_song_impl(port, ptr, rust_vec_len, data_len),
+        9 => wire__crate__bridge__pode_publicar_impl(port, ptr, rust_vec_len, data_len),
+        10 => wire__crate__bridge__read_musicxml_impl(port, ptr, rust_vec_len, data_len),
+        11 => wire__crate__bridge__read_song_impl(port, ptr, rust_vec_len, data_len),
+        12 => wire__crate__bridge__relatorio_de_uso_impl(port, ptr, rust_vec_len, data_len),
+        13 => wire__crate__bridge__remover_da_biblioteca_impl(port, ptr, rust_vec_len, data_len),
+        14 => wire__crate__bridge__repetir_ultimo_evento_impl(port, ptr, rust_vec_len, data_len),
+        15 => wire__crate__bridge__salvar_evento_agenda_impl(port, ptr, rust_vec_len, data_len),
+        16 => wire__crate__bridge__salvar_na_biblioteca_impl(port, ptr, rust_vec_len, data_len),
+        17 => wire__crate__bridge__transpose_song_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -1242,6 +1345,25 @@ impl flutter_rust_bridge::IntoIntoDart<crate::bridge::EntradaAgenda>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::bridge::EtapaAnalise {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Decodificar => 0.into_dart(),
+            Self::Analisar => 1.into_dart(),
+            Self::Concluida => 2.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::bridge::EtapaAnalise {}
+impl flutter_rust_bridge::IntoIntoDart<crate::bridge::EtapaAnalise>
+    for crate::bridge::EtapaAnalise
+{
+    fn into_into_dart(self) -> crate::bridge::EtapaAnalise {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::bridge::EventoAgenda {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -1304,6 +1426,29 @@ impl flutter_rust_bridge::IntoIntoDart<crate::bridge::ObraDoRelatorio>
     for crate::bridge::ObraDoRelatorio
 {
     fn into_into_dart(self) -> crate::bridge::ObraDoRelatorio {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::bridge::ProgressoAnalise {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.etapa.into_into_dart().into_dart(),
+            self.fracao.into_into_dart().into_dart(),
+            self.resumo.into_into_dart().into_dart(),
+            self.erro.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::bridge::ProgressoAnalise
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::bridge::ProgressoAnalise>
+    for crate::bridge::ProgressoAnalise
+{
+    fn into_into_dart(self) -> crate::bridge::ProgressoAnalise {
         self
     }
 }
@@ -1515,6 +1660,22 @@ impl flutter_rust_bridge::IntoIntoDart<crate::bridge::VersaoDaObra>
     }
 }
 
+impl SseEncode for flutter_rust_bridge::for_generated::anyhow::Error {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(format!("{:?}", self), serializer);
+    }
+}
+
+impl SseEncode
+    for StreamSink<crate::bridge::ProgressoAnalise, flutter_rust_bridge::for_generated::SseCodec>
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        unimplemented!("")
+    }
+}
+
 impl SseEncode for String {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -1566,6 +1727,23 @@ impl SseEncode for crate::bridge::EntradaAgenda {
     }
 }
 
+impl SseEncode for crate::bridge::EtapaAnalise {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::bridge::EtapaAnalise::Decodificar => 0,
+                crate::bridge::EtapaAnalise::Analisar => 1,
+                crate::bridge::EtapaAnalise::Concluida => 2,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
 impl SseEncode for crate::bridge::EventoAgenda {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -1592,6 +1770,13 @@ impl SseEncode for f32 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         serializer.cursor.write_f32::<NativeEndian>(self).unwrap();
+    }
+}
+
+impl SseEncode for i32 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        serializer.cursor.write_i32::<NativeEndian>(self).unwrap();
     }
 }
 
@@ -1746,6 +1931,26 @@ impl SseEncode for Option<String> {
     }
 }
 
+impl SseEncode for Option<crate::bridge::ResumoAnalise> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::bridge::ResumoAnalise>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for crate::bridge::ProgressoAnalise {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <crate::bridge::EtapaAnalise>::sse_encode(self.etapa, serializer);
+        <f32>::sse_encode(self.fracao, serializer);
+        <Option<crate::bridge::ResumoAnalise>>::sse_encode(self.resumo, serializer);
+        <Option<String>>::sse_encode(self.erro, serializer);
+    }
+}
+
 impl SseEncode for crate::bridge::RelatorioDeUso {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -1881,13 +2086,6 @@ impl SseEncode for crate::bridge::VersaoDaObra {
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <String>::sse_encode(self.versao, serializer);
         <u32>::sse_encode(self.vezes, serializer);
-    }
-}
-
-impl SseEncode for i32 {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        serializer.cursor.write_i32::<NativeEndian>(self).unwrap();
     }
 }
 
