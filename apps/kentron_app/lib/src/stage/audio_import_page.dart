@@ -377,6 +377,10 @@ class _AudioImportPageState extends State<AudioImportPage> {
           stems: canais,
           compassoS: compassoS,
           batidas: batidas,
+          // A grade, a pauta do baixo e o chart da bateria (F3.4) leem o que o
+          // motor já produziu: o baixo do relatório e o stem de percussão.
+          baixo: resumo?.baixo ?? const <BaixoTrecho>[],
+          caminhoDaBateria: stems.bateria,
         ),
       ),
     );

@@ -48,6 +48,7 @@ ResumoAnalise _resumo({int batidas = 4, bool confiavel = true}) => ResumoAnalise
     ),
   ],
   dynamics: const DynamicsResumo(lufs: -14, lraLu: 6, picoDbfs: -1),
+  baixo: const <BaixoTrecho>[],
   motor: 'mir_engine 0.1.0-alpha.1',
   hashEntrada: 'a' * 64,
 );

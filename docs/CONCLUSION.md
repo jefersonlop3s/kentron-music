@@ -2216,6 +2216,20 @@ Primeiro achado do gate [`auditoria-de-seguranca`](../.agents/skills/auditoria-d
 
 **Aberto:** o separador **no mobile** (pesos ONNX 136 MB + runtime `ort` não empacotados — no host/desktop roda); e o **estudo audível** (`just_audio`, canal de plataforma). Registro: [GAP](gaps/2026-12-01-separador-recusa-taxa-nao-44k.md).
 
+## R4 · E-005 F3.4: a grade e os modos Baixo/Drum — e o prato que não existia (2026-12-01)
+
+**Status:** entregue e integrado (`main` local; **push retido**).
+
+**Demanda:** a F3.4 fechava a fase do Estudo — a grade multitrack e os modos Baixo (clave de fá) e Drum chart, sobre os dados que o motor já produzia (`pecas`, `baixo`).
+
+**Entregue:** `mir_engine::onda::picos` (o envelope por balde — pico, não média, para o ataque não sumir) + `picos_do_audio` e `mapear_pecas` na ponte; `BaixoTrecho` (com a cifra de barra `C/E`) entra no `ResumoAnalise` com `serde(default)` — análise antiga continua legível. Na tela, o Estudo ganha **três leituras**: a grade (régua do compasso, loop A/B, cursor, **busca pelo toque**), a pauta do Baixo (linhas suplementares, nomes) e o chart da Bateria (faixa por peça). Cada leitura declara a **abstenção** do motor.
+
+**Achado (medido em gravação real):** o detector de peças **inventava 222 "crash" com energia ~0** no stem de `Tua Mão` (contra 175 bumbo a ~60) — o onset disparava na banda morta de 8–18 kHz. **Correção:** a banda cujo pico é < 1% do pico do stem **não produz golpe** (`LIMIAR_BANDA_MORTA`), com teste de regressão (stem só de bumbo ⇒ 0 crash/hihat). O que **soa** fica — o limiar é conservador de propósito.
+
+**Evidência:** `mir_engine` **+7** (`onda` 5 + `pecas` 2), `kentron_ffi` **61** (3 novos: envelope, golpes, baixo no disco), `flutter test` **141** (7 novos). `mir --pecas` no stem real de `Tua Mão`: **240 kick · 162 snare · 154 floor_tom · 49 rack_tom · 0 crash**.
+
+**Aberto:** F4.3 (transcrição experimental, com `whisper-cli` local declarado).
+
 ## R4 · E-005 F5.2: o dicionário de acordes por afinação — a busca que respeita a mão (2026-12-01)
 
 **Status:** entregue e integrado (`main` local; **push retido**).
@@ -2228,7 +2242,7 @@ Primeiro achado do gate [`auditoria-de-seguranca`](../.agents/skills/auditoria-d
 
 **Evidência:** `mir_engine` **+13** testes (posições), `kentron_ffi` **57**, `flutter test` **134**; cobertura **28/28** acordes distintos que o motor tirou de uma gravação real (`Eu Sou`), **0 abstenções**. A primeira posição é a de menor esforço pela heurística — **candidata**, o músico confere (é a mesma postura do acorde detectado).
 
-**Aberto:** F3.4 (grade DAW multitrack e modos Baixo/Drum chart) e F4.3 (transcrição experimental, com `whisper-cli` local declarado).
+**Aberto:** F4.3 (transcrição experimental, com `whisper-cli` local declarado).
 
 ## R4 · E-005 F5.1: o afinador por corda — a dívida do rastreador de pitch entra escopada à afinação (2026-12-01)
 

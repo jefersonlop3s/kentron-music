@@ -8,6 +8,10 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/main.dart';
+import 'package:kentron_app/src/rust/bridge.dart';
+import 'package:kentron_app/src/stage/bass_chart.dart';
+import 'package:kentron_app/src/stage/daw_grid.dart';
+import 'package:kentron_app/src/stage/drum_chart.dart';
 import 'package:kentron_app/src/stage/player_engine.dart';
 import 'package:kentron_app/src/stage/study_page.dart';
 import 'package:material_ui/material_ui.dart';
@@ -57,6 +61,12 @@ class MotorDuble implements PlayerEngine {
   Future<void> definirLoop(Duration? inicio, Duration? fim) async =>
       chamadas.add('loop:$inicio-$fim');
 
+  /// Publica a posição como o motor real faria (cursor da grade).
+  void publicarPosicao(Duration quando) => _posicao.add(quando);
+
+  /// Publica a duração como o motor real faria (a grade precisa dela).
+  void publicarDuracao(Duration quando) => _duracao.add(quando);
+
   @override
   Stream<Duration> get posicao => _posicao.stream;
 
@@ -74,7 +84,14 @@ class MotorDuble implements PlayerEngine {
   }
 }
 
-Widget _app(List<MotorDuble> motores, {int batidas = 4}) => KentronApp(
+Widget _app(
+  List<MotorDuble> motores, {
+  int batidas = 4,
+  List<BaixoTrecho> baixo = const <BaixoTrecho>[],
+  String? caminhoDaBateria,
+  Future<List<double>> Function(String, int)? carregarPicos,
+  Future<List<GolpePeca>> Function(String)? mapearBateria,
+}) => KentronApp(
   locale: const Locale('pt'),
   home: StudyPage(
     titulo: 'Espelhos Mágicos',
@@ -84,11 +101,20 @@ Widget _app(List<MotorDuble> motores, {int batidas = 4}) => KentronApp(
     ],
     compassoS: 1.9,
     batidas: batidas,
+    baixo: baixo,
+    caminhoDaBateria: caminhoDaBateria,
     criarEngine: (_) {
       final motor = MotorDuble();
       motores.add(motor);
       return motor;
     },
+    // Nenhuma FFI no teste: o envelope e os golpes são dublados.
+    carregarPicos:
+        carregarPicos ??
+        (String caminho, int baldes) async => const <double>[0.5, 0.5],
+    mapearBateria:
+        mapearBateria ??
+        (String caminho) async => const <GolpePeca>[],
   ),
 );
 
@@ -100,8 +126,15 @@ void main() {
 
     expect(motores.length, 2, reason: 'um motor por stem');
     expect(motores.every((m) => m.chamadas.contains('abrir:/tmp/voz.wav') || m.chamadas.any((c) => c.startsWith('abrir:'))), isTrue);
-    expect(find.text('Voz'), findsOneWidget);
-    expect(find.text('Bateria'), findsOneWidget);
+    // A grade (F3.4) e o mixer rotulam cada canal: o nome aparece nos dois.
+    expect(find.text('Voz'), findsNWidgets(2));
+    expect(
+      find.descendant(
+        of: find.byType(DawGrid),
+        matching: find.text('Bateria'),
+      ),
+      findsOneWidget,
+    );
 
     await tester.tap(find.byTooltip('Tocar'));
     await tester.pumpAndSettle();
@@ -142,5 +175,171 @@ void main() {
 
     // Quatro indicadores de batida (batidas = 4).
     expect(find.byType(CircleAvatar), findsNWidgets(4));
+  });
+
+  testWidgets('a grade mostra o envelope dos stems e busca pelo toque (F3.4)', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final motores = <MotorDuble>[];
+    final pedidos = <String>[];
+    await tester.pumpWidget(
+      _app(
+        motores,
+        carregarPicos: (String caminho, int baldes) async {
+          pedidos.add('$caminho@$baldes');
+          return const <double>[0.1, 0.9, 0.4, 0.6];
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+    // O transporte avisa a duração: é ela que dá escala à grade.
+    motores.first.publicarDuracao(const Duration(seconds: 100));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(DawGrid), findsOneWidget);
+    expect(pedidos, <String>['/tmp/voz.wav@512', '/tmp/bateria.wav@512']);
+
+    // Tocar em 25% da **faixa** (depois do rótulo) busca 25% da música — nos
+    // dois motores, que andam juntos.
+    final grade = tester.getRect(find.byType(DawGrid));
+    final larguraDaFaixa = grade.width - DawGrid.larguraDoRotulo;
+    await tester.tapAt(
+      Offset(
+        grade.left + DawGrid.larguraDoRotulo + larguraDaFaixa * 0.25,
+        grade.top + DawGrid.alturaDaRegua + DawGrid.alturaDoCanal / 2,
+      ),
+    );
+    await tester.pumpAndSettle();
+    final buscas = motores
+        .expand((MotorDuble m) => m.chamadas)
+        .where((String c) => c.startsWith('buscar:'))
+        .toList();
+    expect(buscas.length, 2, reason: 'o toque busca em todos os canais');
+    final ms = int.parse(buscas.first.split(':').last);
+    expect(ms, inInclusiveRange(24000, 26000), reason: 'buscou $ms ms');
+  });
+
+  testWidgets('o modo Baixo desenha a pauta e diz as notas (F3.4)', (tester) async {
+    tester.view.physicalSize = const Size(1200, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final motores = <MotorDuble>[];
+    await tester.pumpWidget(
+      _app(
+        motores,
+        baixo: const <BaixoTrecho>[
+          BaixoTrecho(
+            inicioS: 0,
+            fimS: 2,
+            midi: 40,
+            nota: 'E2',
+            confianca: 0.9,
+            cifra: 'C/E',
+          ),
+          BaixoTrecho(
+            inicioS: 2,
+            fimS: 4,
+            midi: 45,
+            nota: 'A2',
+            confianca: 0.8,
+            cifra: null,
+          ),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+    motores.first.publicarDuracao(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Baixo'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(BassChart), findsOneWidget);
+    expect(find.text('E2 · A2'), findsOneWidget);
+  });
+
+  testWidgets('o modo Bateria mostra os golpes por peça (F3.4)', (tester) async {
+    tester.view.physicalSize = const Size(1200, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final motores = <MotorDuble>[];
+    await tester.pumpWidget(
+      _app(
+        motores,
+        caminhoDaBateria: '/tmp/bateria.wav',
+        mapearBateria: (String caminho) async => const <GolpePeca>[
+          GolpePeca(tempoS: 0.0, peca: 'kick', energia: 10),
+          GolpePeca(tempoS: 0.5, peca: 'snare', energia: 8),
+          GolpePeca(tempoS: 1.0, peca: 'kick', energia: 9),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+    motores.first.publicarDuracao(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.album));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(DrumChart), findsOneWidget);
+    // As peças aparecem na grade e o resumo conta os golpes.
+    expect(find.text('Bumbo'), findsOneWidget);
+    expect(find.text('Caixa'), findsOneWidget);
+    // O resumo segue a ordem das faixas (de cima para baixo), não a do relógio.
+    expect(find.text('Caixa 1 · Bumbo 2'), findsOneWidget);
+  });
+
+  testWidgets('sem stem de bateria, o modo diz por quê (F3.4)', (tester) async {
+    tester.view.physicalSize = const Size(1200, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final motores = <MotorDuble>[];
+    await tester.pumpWidget(_app(motores));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.album));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Sem stem de bateria: separe os stems para ver a grade.'), findsOneWidget);
+  });
+
+  testWidgets('sem baixo, o modo diz que o motor absteve (F3.4)', (tester) async {
+    tester.view.physicalSize = const Size(1200, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final motores = <MotorDuble>[];
+    await tester.pumpWidget(_app(motores));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Baixo'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('O motor não apontou baixo nesta gravação.'), findsOneWidget);
+  });
+
+  test('a pauta de fá ancora em G2 e conta as linhas diatônicas', () {
+    // G2 (MIDI 43) é a linha de baixo; C4 fica três meios-espaços acima do topo
+    // (A3), na primeira linha suplementar — a conta da clave de fá.
+    expect(BassChart.meiosEspacos(43), 0);
+    // E2 fica na primeira linha suplementar abaixo; A2, no espaço acima de G2;
+    // C4, sobre a linha suplementar de cima; D2, na segunda linha abaixo.
+    expect(BassChart.meiosEspacos(40), -2, reason: 'E2: linha suplementar');
+    expect(BassChart.meiosEspacos(45), 1, reason: 'A2: espaço acima de G2');
+    expect(BassChart.meiosEspacos(60), 10, reason: 'C4: linha suplementar de cima');
+    expect(BassChart.meiosEspacos(38), -3, reason: 'D2: segunda linha abaixo');
+  });
+
+  test('o chart da bateria conta os golpes por peça', () {
+    final contagem = DrumChart.contagem(const <GolpePeca>[
+      GolpePeca(tempoS: 0, peca: 'kick', energia: 1),
+      GolpePeca(tempoS: 1, peca: 'kick', energia: 1),
+      GolpePeca(tempoS: 2, peca: 'hihat', energia: 1),
+    ]);
+    expect(contagem['kick'], 2);
+    expect(contagem['hihat'], 1);
+    expect(contagem['snare'], isNull);
   });
 }

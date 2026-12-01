@@ -1,6 +1,10 @@
 import 'dart:async';
 
 import 'package:core_l10n/core_l10n.dart';
+import 'package:kentron_app/src/rust/bridge.dart';
+import 'package:kentron_app/src/stage/bass_chart.dart';
+import 'package:kentron_app/src/stage/daw_grid.dart';
+import 'package:kentron_app/src/stage/drum_chart.dart';
 import 'package:kentron_app/src/stage/player_engine.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -23,6 +27,19 @@ class CanalDeEstudo {
 /// para a tela receber um dublê nos testes — o default toca som de verdade.
 PlayerEngine criarEngineJustAudio(String caminho) => JustAudioEngine();
 
+/// O envelope de um arquivo pelo motor (E-005 F3.4). Função de topo pelo mesmo
+/// motivo: a tela recebe um dublê nos testes.
+Future<List<double>> picosDoArquivo(String caminho, int baldes) =>
+    picosDoAudio(caminho: caminho, baldes: baldes);
+
+/// Os golpes de bateria de um stem pelo motor (E-005 F3.4).
+Future<List<GolpePeca>> golpesDoArquivo(String caminho) =>
+    mapearPecas(caminho: caminho);
+
+/// As três leituras do Estudo (F3.4): a **grade** multitrack, o **baixo** em
+/// clave de fá e a **bateria** por peça.
+enum ModoDoEstudo { grade, baixo, bateria }
+
 /// As velocidades que o Estudo oferece (F3.1) — desacelerar para estudar.
 const velocidadesDeEstudo = <double>[1.0, 0.9, 0.8, 0.75];
 
@@ -36,7 +53,11 @@ class StudyPage extends StatefulWidget {
     required this.stems,
     this.compassoS,
     this.batidas,
+    this.baixo = const <BaixoTrecho>[],
+    this.caminhoDaBateria,
     this.criarEngine = criarEngineJustAudio,
+    this.carregarPicos = picosDoArquivo,
+    this.mapearBateria = golpesDoArquivo,
   });
 
   /// Título da obra, para o cabeçalho.
@@ -51,8 +72,21 @@ class StudyPage extends StatefulWidget {
   /// As batidas por compasso (do motor).
   final int? batidas;
 
+  /// O baixo por trecho, como o motor o leu (F3.4). Vazio = o motor absteve.
+  final List<BaixoTrecho> baixo;
+
+  /// O stem de percussão, quando a separação o gerou (F3.4). `null` = sem
+  /// bateria para mapear.
+  final String? caminhoDaBateria;
+
   /// Cria um motor por stem; os testes injetam um dublê (sem som).
   final PlayerEngine Function(String caminho) criarEngine;
+
+  /// Lê o envelope de um arquivo (grade). Os testes injetam um dublê.
+  final Future<List<double>> Function(String caminho, int baldes) carregarPicos;
+
+  /// Mapeia os golpes do stem de bateria. Os testes injetam um dublê.
+  final Future<List<GolpePeca>> Function(String caminho) mapearBateria;
 
   @override
   State<StudyPage> createState() => _StudyPageState();
@@ -76,6 +110,15 @@ class _StudyPageState extends State<StudyPage> {
   Duration? _loopA;
   Duration? _loopB;
   String? _erro;
+  ModoDoEstudo _modo = ModoDoEstudo.grade;
+
+  /// O envelope de cada canal, pelo caminho do stem (F3.4).
+  final Map<String, List<double>> _picos = <String, List<double>>{};
+  bool _carregandoPicos = false;
+  String? _erroPicos;
+  List<GolpePeca>? _golpes;
+  bool _carregandoGolpes = false;
+  String? _erroGolpes;
 
   @override
   void initState() {
@@ -109,6 +152,54 @@ class _StudyPageState extends State<StudyPage> {
         });
       }));
     _aplicarVolumes();
+    unawaited(_carregarEnvelopes());
+  }
+
+  /// Lê o envelope de cada stem para a grade (F3.4). Um canal que falha fica
+  /// **sem onda** e a grade continua — o erro é dito, não escondido.
+  Future<void> _carregarEnvelopes() async {
+    if (mounted) setState(() => _carregandoPicos = true);
+    String? erro;
+    for (final canal in _canais) {
+      try {
+        final picos = await widget.carregarPicos(canal.caminho, 512);
+        _picos[canal.caminho] = picos;
+      } on Object catch (falha) {
+        erro ??= '$falha';
+      }
+    }
+    if (!mounted) return;
+    setState(() {
+      _carregandoPicos = false;
+      _erroPicos = erro;
+    });
+  }
+
+  /// Mapeia os golpes do stem de percussão — só quando o músico abre a aba
+  /// (a conta roda sobre o audio inteiro; não se paga por ela antes da hora).
+  Future<void> _carregarGolpes() async {
+    final caminho = widget.caminhoDaBateria;
+    if (_golpes != null || _carregandoGolpes || caminho == null) return;
+    setState(() {
+      _carregandoGolpes = true;
+      _erroGolpes = null;
+    });
+    try {
+      final golpes = await widget.mapearBateria(caminho);
+      if (!mounted) return;
+      setState(() => _golpes = golpes);
+    } on Object catch (erro) {
+      if (!mounted) return;
+      setState(() => _erroGolpes = '$erro');
+    } finally {
+      if (mounted) setState(() => _carregandoGolpes = false);
+    }
+  }
+
+  /// Troca a leitura do Estudo; a bateria carrega os golpes na primeira vez.
+  void _mudarModo(ModoDoEstudo modo) {
+    setState(() => _modo = modo);
+    if (modo == ModoDoEstudo.bateria) unawaited(_carregarGolpes());
   }
 
   @override
@@ -229,6 +320,31 @@ class _StudyPageState extends State<StudyPage> {
               aoLimparLoop: _limparLoop,
             ),
             const SizedBox(height: 16),
+            SegmentedButton<ModoDoEstudo>(
+              segments: <ButtonSegment<ModoDoEstudo>>[
+                ButtonSegment<ModoDoEstudo>(
+                  value: ModoDoEstudo.grade,
+                  label: Text(l10n.studyModeGrid),
+                  icon: const Icon(Icons.view_timeline),
+                ),
+                ButtonSegment<ModoDoEstudo>(
+                  value: ModoDoEstudo.baixo,
+                  label: Text(l10n.studyModeBass),
+                  icon: const Icon(Icons.music_note),
+                ),
+                ButtonSegment<ModoDoEstudo>(
+                  value: ModoDoEstudo.bateria,
+                  label: Text(l10n.studyModeDrums),
+                  icon: const Icon(Icons.album),
+                ),
+              ],
+              selected: <ModoDoEstudo>{_modo},
+              onSelectionChanged: (Set<ModoDoEstudo> escolha) =>
+                  _mudarModo(escolha.first),
+            ),
+            const SizedBox(height: 12),
+            ..._leituraDoModo(l10n),
+            const SizedBox(height: 16),
             Text(l10n.studyMixer, style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 8),
             for (final canal in _canais)
@@ -252,6 +368,99 @@ class _StudyPageState extends State<StudyPage> {
       ),
     );
   }
+
+  /// A leitura do modo escolhido (F3.4): a grade, a pauta do baixo ou o chart da
+  /// bateria. Cada uma diz o que sabe — e o que o motor absteve.
+  List<Widget> _leituraDoModo(CoreL10n l10n) {
+    final duracao = _duracao;
+    switch (_modo) {
+      case ModoDoEstudo.grade:
+        return <Widget>[
+          if (_carregandoPicos) const LinearProgressIndicator(),
+          if (_erroPicos != null)
+            Text(
+              '$_erroPicos',
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+          DawGrid(
+            canais: <CanalDaGrade>[
+              for (final canal in _canais)
+                CanalDaGrade(
+                  nome: canal.nome,
+                  picos: _picos[canal.caminho] ?? const <double>[],
+                ),
+            ],
+            posicao: _posicao,
+            // Sem a duração do transporte a grade ainda não tem escala: ela
+            // aparece vazia e se ajusta no primeiro aviso do motor.
+            duracao: duracao ?? Duration.zero,
+            loopA: _loopA,
+            loopB: _loopB,
+            compassoS: widget.compassoS,
+            batidas: widget.batidas,
+            aoBuscar: (Duration quando) => unawaited(_buscar(quando)),
+          ),
+        ];
+      case ModoDoEstudo.baixo:
+        if (widget.baixo.isEmpty) {
+          return <Widget>[Text(l10n.studyBassEmpty)];
+        }
+        final notas = <String>[];
+        for (final trecho in widget.baixo) {
+          if (!notas.contains(trecho.nota)) notas.add(trecho.nota);
+        }
+        return <Widget>[
+          BassChart(
+            trechos: widget.baixo,
+            duracao: duracao ?? Duration.zero,
+            resumo: notas.join(' · '),
+          ),
+        ];
+      case ModoDoEstudo.bateria:
+        if (widget.caminhoDaBateria == null) {
+          return <Widget>[Text(l10n.studyDrumsNoStem)];
+        }
+        if (_carregandoGolpes) return const <Widget>[LinearProgressIndicator()];
+        if (_erroGolpes != null) {
+          return <Widget>[
+            Text(
+              '$_erroGolpes',
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+          ];
+        }
+        final golpes = _golpes;
+        if (golpes == null) return const <Widget>[LinearProgressIndicator()];
+        if (golpes.isEmpty) return <Widget>[Text(l10n.studyDrumsEmpty)];
+        final contagem = DrumChart.contagem(golpes);
+        final rotulos = _rotulosDePecas(l10n);
+        final resumo = <String>[
+          for (final peca in DrumChart.pecas)
+            if ((contagem[peca] ?? 0) > 0)
+              '${rotulos[peca] ?? peca} ${contagem[peca]}',
+        ].join(' · ');
+        return <Widget>[
+          DrumChart(
+            golpes: golpes,
+            duracao: duracao ?? Duration.zero,
+            rotulos: rotulos,
+            compassoS: widget.compassoS,
+            batidas: widget.batidas,
+            resumo: resumo,
+          ),
+        ];
+    }
+  }
+
+  /// Os nomes das peças de bateria no idioma do app.
+  Map<String, String> _rotulosDePecas(CoreL10n l10n) => <String, String>{
+    'kick': l10n.pecaKick,
+    'snare': l10n.pecaSnare,
+    'hihat': l10n.pecaHihat,
+    'rack_tom': l10n.pecaRackTom,
+    'floor_tom': l10n.pecaFloorTom,
+    'crash': l10n.pecaCrash,
+  };
 }
 
 class _Transporte extends StatelessWidget {
