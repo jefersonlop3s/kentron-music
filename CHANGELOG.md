@@ -1,4 +1,8 @@
 # Changelog
+## [feat] E-005 F3.1/F3.2 — o Estudo: player por stems, mixer e time-stretch (2026-12-01)
+
+O dono aprovou a **dependência** (`just_audio`, MIT) e o **time-stretch** (novo DSP). `apps/kentron_app/lib/src/stage/player_engine.dart` traz o `PlayerEngine` (abstração + `JustAudioEngine`) e `study_page.dart` a tela de **Estudo**: play/pause/seek, **time-stretch com trava de tom** via `setSpeed` (1,0×/0,9×/0,8×/0,75×), **loop A-B** e o **mixer** por stem (fader/mute/solo). O **spike** validou a via (a plataforma preserva a altura). O pulso do **metrônomo** segue o `compasso_s`/`batidas` do motor e **abstém** onde ele não decide. Ligado pela importação ("Ir para o Estudo"). **Medido:** `flutter analyze` **0 issues**, `flutter test` **126 verdes** (4 novos do Estudo). **Aberto:** click audível (F3.3) e a grade DAW (F3.4); a prova em dispositivo (o `just_audio` não roda no teste).
+
 ## [feat] E-005 F2.2b-ii — o vínculo áudio↔obra chega à tela, com o badge (2026-12-01)
 
 `anexar_gravacao(base_dir, versao_id, caminho, rotulo)` na ponte: calcula o `sha256`, grava o vínculo no manifesto da **versão** e salva (o áudio é referenciado). O `SongSummary` expõe `obra`/`interprete`/**`temGravacao`**, e a **biblioteca mostra o badge "áudio"** por versão, com a ação **Anexar áudio** abrindo a importação no contexto da versão. A análise passou a ser **content-addressed** (`analises/<sha256>.json`, ADR-0025 D4). **Fecha o F2** da [E-005](docs/epics/E-005-integracao-do-motor-no-app.md). **Medido:** `cargo test -p kentron_ffi` **49 verdes**, `flutter test` **122 verdes**, analyze/clippy/fmt + gate de segurança + **gate de l10n** + refs OK.

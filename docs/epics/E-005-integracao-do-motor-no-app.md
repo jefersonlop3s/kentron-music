@@ -33,11 +33,11 @@ Levantar o **motor de áudio até o app**: importar a gravação do usuário, an
 - [x] **Critério de saída *(cumprido)*** — uma gravação produz stems **na tela** (separador + hash declarados) e a **biblioteca mostra o badge** por versão, com o vínculo áudio↔obra da ADR-0025.
 
 ### F3 · Estudo: o player e o mixer *(a tela que o brief desenha)*
-- [ ] **F3.1** Player de estúdio: play/pause/seek, **time-stretch com pitch lock** (0.75×–1.0×) e loop A-B — decide-se aqui o DSP (candidato: time-stretch clássico sem modelo; **não** é o mesmo eixo do ASR).
-- [ ] **F3.2** Mixer de stems (Voz, Bateria, Baixo, Guitarras, Teclado, Click) com solo/mute/fader — contrato do brief §estudo.
-- [ ] **F3.3** Metrônomo e click alinhados ao `compasso_s` do motor (com o aviso de nível quando o motor abstém).
+- [x] **F3.1 — o player *(entregue 2026-12-01)*** — `apps/kentron_app/lib/src/stage/player_engine.dart` (`PlayerEngine` abstrato + `JustAudioEngine`) e a tela de **Estudo**: play/pause/seek, **time-stretch com trava de tom** pela via validada no **spike** — `just_audio` MIT, `setSpeed` a **1,0×/0,9×/0,8×/0,75×** (a plataforma preserva a altura) — e **loop A-B**. Um motor por **stem**, tocados juntos (o primeiro é o mestre da posição). **Medido:** `flutter test` **126 verdes** (4 novos do Estudo, motor dublado).
+- [x] **F3.2 — o mixer *(entregue 2026-12-01)*** — cada stem (Voz, Bateria, Baixo, Guitarras, Piano, Outros) com **fader + mute + solo**; o volume efetivo zera no mute e quando outro canal está em solo.
+- [~] **F3.3 — metrônomo *(parcial)*** — o **pulso visual** alinhado ao `compasso_s`/`batidas` do motor (e **abstém** quando o motor não decide). **Falta o click audível** — o `Stems` do F2 não traz canal Click.
 - [ ] **F3.4** Grade DAW multitrack (onda + playhead) e os modos Baixo (clave de fá) / Drum chart — dados que o motor já tem (`pecas`, `baixo`).
-- [ ] **Critério de saída:** sessão de estudo real com uma gravação do dono, sem ffmpeg (ADR-0016), com stems e BPM do motor.
+- [~] **Critério de saída *(parcial)*** — o Estudo monta os **stems** com mixer, velocidade e o **BPM/compasso do motor**. **Falta a sessão real numa gravação do dono** — o `just_audio` **não roda no ambiente de teste** (canal de plataforma), então a via está provada por **teste hermético** e por **build**; a prova em dispositivo é passo próprio.
 
 ### F4 · A cifra recebe a grade e a letra
 - [ ] **F4.1** Expor `sheet::barras_da_linha` e desenhar **as barras** na cifra do app (hoje a grade vai no comentário; o leitor não traça).
@@ -85,7 +85,7 @@ Levantar o **motor de áudio até o app**: importar a gravação do usuário, an
 F1.2 Importação · F2.2 Biblioteca (badge de stems) · F3 Estudo · F4.1 Leitor (barras) · F4.2 Letra/aderência · F5.1 Dicionário.
 
 ### Dependências novas e governança
-Dart: `file_picker` (seleção) e um player para a F3 — **licenças conferidas antes**; Rust: `sha2` (F1.3).
+Dart: `file_selector` (seleção, F1.2 — MIT/BSD) e `just_audio` (player, F3 — **MIT**, aprovado pelo dono em 2026-12-01); Rust: `sha2` (F1.3).
 
 ### Sequência
 1) **F1.1a** (ponte) → **F1.1b** (progresso) → **F1.2** (tela) → **F1.3** (persistência); 2) **F4.1**; 3) **F2**; 4) **F3** (após o **spike** do time-stretch); 5) **F4.2** → **F4.3** → **F5**. Paralelizável por path: F1/F4 (ponte+leitor) × F2/F3 (stems+estudo).

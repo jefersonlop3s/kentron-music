@@ -16,6 +16,10 @@ dependencies:
   # Seleção de arquivo (E-005 F1.2): pacote OFICIAL do Flutter (flutter.dev),
   # BSD-3-Clause. Escolhido no lugar do `file_picker` por ser o do time Flutter.
   file_selector: ^1.0.3
+  # Player de áudio do Estudo (E-005 F3): MIT. Dá o play/pause/seek e o
+  # time-stretch com trava de tom na via `setSpeed` + `setPitch` (DSP da
+  # plataforma; o spike validou a API — ver o runbook do F3).
+  just_audio: ^0.9.42
   # Localizações: os ARBs, o gerador e os delegates vivem em core_l10n. O app
   # não guarda string de interface — só o nome da marca.
   core_l10n:

@@ -246,6 +246,8 @@ void main() {
 
     expect(find.textContaining('Stems prontas: htdemucs_6s'), findsOneWidget);
     expect(find.textContaining('do cache'), findsOneWidget);
+    // Com os stems prontos, o caminho para o Estudo aparece (F3).
+    expect(find.text('Ir para o Estudo'), findsOneWidget);
   });
 
   testWidgets('falha na separação (sem pesos) aparece na tela', (tester) async {

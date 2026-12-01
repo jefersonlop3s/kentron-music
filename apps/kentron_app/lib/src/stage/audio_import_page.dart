@@ -3,6 +3,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
+import 'package:kentron_app/src/stage/study_page.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Escolhe um arquivo de áudio pelo pacote **oficial** do Flutter (E-005 F1.2).
@@ -189,6 +190,19 @@ class _AudioImportPageState extends State<AudioImportPage> {
     }
   }
 
+  /// Os canais do Estudo: os stems com o nome localizado.
+  List<({String nome, String caminho})> _canaisDoEstudo(
+    CoreL10n l10n,
+    Stems stems,
+  ) => <({String nome, String caminho})>[
+    (nome: l10n.stemVocals, caminho: stems.voz),
+    (nome: l10n.stemDrums, caminho: stems.bateria),
+    (nome: l10n.stemBass, caminho: stems.baixo),
+    (nome: l10n.stemGuitar, caminho: stems.guitarra),
+    (nome: l10n.stemPiano, caminho: stems.piano),
+    (nome: l10n.stemOther, caminho: stems.outros),
+  ];
+
   @override
   Widget build(BuildContext context) {
     final CoreL10n l10n = CoreL10n.of(context);
@@ -267,6 +281,24 @@ class _AudioImportPageState extends State<AudioImportPage> {
                 child: Text(
                   '${l10n.audioImportSeparateFailed}: $_erroStems',
                   style: TextStyle(color: cores.error),
+                ),
+              ),
+            if (_stems != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: FilledButton.icon(
+                  icon: const Icon(Icons.queue_music),
+                  label: Text(l10n.studyGo),
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => StudyPage(
+                        titulo: widget.versaoId ?? l10n.audioImportNoVersion,
+                        stems: _canaisDoEstudo(l10n, _stems!),
+                        compassoS: _resumo?.compasso.compassoS,
+                        batidas: _resumo?.compasso.batidas,
+                      ),
+                    ),
+                  ),
                 ),
               ),
           ],
