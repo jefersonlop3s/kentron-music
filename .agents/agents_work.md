@@ -294,6 +294,17 @@ A sessão `cline/3ff0f` foi encerrada e está em "Concluído recentemente".
 
 ## 🟢 Concluído recentemente
 
+### opencode/e005-f5.1 — E-005 F5.1: o afinador por corda (ADR-0026)
+- **Início**: 2026-12-01 13:41 (UTC) · **Última atualização**: 2026-12-01 14:09 (UTC)
+- **Repositórios**: `kentron-music` (`main` = `0120bee`, `--ff-only`) · **Branches**: `feat/e005-f5-afinador`, `feat/e005-f5-tela` (integradas; **não apagadas**) · **Worktrees**: nenhum
+- **Demanda**: seguir com o **F5**; o dono escolheu o **estimador por corda** (fork de escopo).
+- **Paths sob edição**: nenhum (incremento entregue).
+- **Status**: concluído. · **PRs**: nenhum (merge local `--ff-only`; **push retido**).
+
+**Feito (`a295521` + `0120bee`):** **ADR-0026** (aceita; emenda a ADR-0019 — identidade segue bloqueada). Motor: `afinacao::medir` — autocorrelação **não-viciada** + parabólica, banda por **biquads**, **porta de energia** e **porta de dispersão** (mix **abstém**). Ponte: `medir_afinacao(caminho, alvos_hz)`. Tela de importação: seção **Afinação** (catálogo de 4 afinações + pitch monitor, com abstenção). **2 defeitos reais corrigidos com teste** (ACF viciada → +6,6 ¢ em E2; lá 440 virava E2). **Critério ±5 ¢ medido nos dois sentidos** — real: `Eu Sou` +0,3 × −0,6; `Tua Mão` −1,0 × −2,2. **Medido:** `mir_engine` +11, `kentron_ffi` 56, `flutter test` 129; gates OK.
+
+**Aberto:** o **dicionário de acordes por afinação** (shapes do braço/teclado — F5.2 candidato) e a **identidade de instrumento** (bloqueada, ADR-0019).
+
 ### opencode/e005-f3-real — E-005 F3: prova em dispositivo com gravação real (e o bloqueio do separador)
 - **Início**: 2026-12-01 13:05 (UTC) · **Última atualização**: 2026-12-01 13:41 (UTC)
 - **Repositórios**: `kentron-music` (`main` = `e84dc9a`, `--ff-only`) · **Branches**: `fix/e005-separador-reamostragem`, `test/e005-prova-real` (integradas; **não apagadas**) · **Worktrees**: nenhum
