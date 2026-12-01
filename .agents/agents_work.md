@@ -294,6 +294,17 @@ A sessão `cline/3ff0f` foi encerrada e está em "Concluído recentemente".
 
 ## 🟢 Concluído recentemente
 
+### opencode/e005-f3.3 — E-005 F3.3: o metrônomo — click audível gerado pelo motor
+- **Início**: 2026-12-01 12:28 (UTC) · **Última atualização**: 2026-12-01 12:34 (UTC)
+- **Repositórios**: `kentron-music` (`main` = `b6f6fe6`, `--ff-only`) · **Branches**: `feat/e005-f3.3-click` (integrada; **não apagada**) · **Worktrees**: nenhum
+- **Demanda**: F3.3 — o click audível do metrônomo.
+- **Paths sob edição**: nenhum (incremento entregue).
+- **Status**: concluído. · **PRs**: nenhum (merge local `--ff-only`; **push retido**).
+
+**Feito (`b6f6fe6`):** `mir_engine::click::gerar` (tique por batida, acento na primeira) + `gerar_click` na ponte (`<base_dir>/clicks/<id>.wav`); o click entra como **canal do mixer**, tocado em **sincronia** com os stems. **Abstém** onde o motor não decide o compasso (trilha muda). **Medido:** 3 Rust (click) + 50 `kentron_ffi` + 126 Flutter verdes; analyze/clippy/fmt + gates OK.
+
+**Aberto no F3:** **F3.4** (grade DAW multitrack + modos Baixo/Drum chart) e a **prova em dispositivo** (emulador Android/iOS). **Próximo:** **F4** (a cifra recebe a grade e a letra).
+
 ### opencode/e005-f3 — E-005 F3.1/F3.2: o Estudo — player por stems, mixer e time-stretch
 - **Início**: 2026-12-01 12:12 (UTC) · **Última atualização**: 2026-12-01 12:23 (UTC)
 - **Repositórios**: `kentron-music` (`main` = `293c210`, `--ff-only`) · **Branches**: `feat/e005-f3-estudo`, `fix/l10n-gate-falso-positivo` (integradas; **não apagadas**) · **Worktrees**: nenhum
