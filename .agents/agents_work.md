@@ -28,11 +28,11 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 ## 🔴 Em andamento
 
 ### opencode/e005-pesos-no-aparelho — os pesos do separador no aparelho (resíduo E-005)
-- **Início**: 2026-12-01 17:34 (UTC) · **Última atualização**: 2026-12-02 02:05 (UTC)
-- **Repositórios**: app-music · **Branches**: as anteriores + `feat/e005-guarda-ios` (a integrar) · **Worktrees**: nenhum
-- **Demanda**: os três abertos do E-005 e depois a fila da E-004 (F8.2 e F7).
-- **Paths sob edição**: `crates/mir_engine/src/{stems_onnx,wav,hash,memoria}.rs`, `crates/kentron_ffi/src/bridge.rs`, `apps/kentron_app/lib/src/stage/*`, `apps/kentron_app/integration_test/*`, `docs/adr/0029-*`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`, `.agents/skills/empacotamento-rust-flutter`
-- **Status**: em andamento — (1) caminho do host e (2) acumulação **entregues e provados no Android**. (3) iOS: leitura de memória implementada e migrada para a ponte, **bloqueada por build** — o framework iOS sai malformado (`mis-aligned LINKEDIT string pool`) e o app não carrega o núcleo; registrado no PENDING e na skill de empacotamento.
+- **Início**: 2026-12-01 17:34 (UTC) · **Última atualização**: 2026-12-02 03:00 (UTC)
+- **Repositórios**: app-music · **Branches**: as anteriores + `docs/e004-f8-2-previa` (a integrar) · **Worktrees**: nenhum
+- **Demanda**: fila da E-004 — F8.2 (remoção do que já tem tela real) e F7 (l10n). Depois, voltar ao iOS.
+- **Paths sob edição**: `apps/kentron_app/lib/src/preview/**`, `apps/kentron_app/test/preview_test.dart`, `packages/core_l10n/lib/l10n/app_*.arb`, `docs/epics/E-004-*`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`
+- **Status**: em andamento — **F8.2 entregue**: cinco telas da prévia removidas (biblioteca, estudo, dicionário, agenda, leitor), índice com "Já no app, com dado real", abas com aviso honesto, deltas no PENDING. `flutter test` 156. **Próximo:** F7 (l10n) — **350 literais** restantes em 6 famílias.
 - **PRs**: nenhum (push é ato do dono)
 
 
