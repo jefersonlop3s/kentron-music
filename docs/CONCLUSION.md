@@ -2216,6 +2216,20 @@ Primeiro achado do gate [`auditoria-de-seguranca`](../.agents/skills/auditoria-d
 
 **Aberto:** o separador **no mobile** (pesos ONNX 136 MB + runtime `ort` não empacotados — no host/desktop roda); e o **estudo audível** (`just_audio`, canal de plataforma). Registro: [GAP](gaps/2026-12-01-separador-recusa-taxa-nao-44k.md).
 
+## R4 · E-005 F5.2: o dicionário de acordes por afinação — a busca que respeita a mão (2026-12-01)
+
+**Status:** entregue e integrado (`main` local; **push retido**).
+
+**Demanda:** o dono pediu os resíduos nomeados do E-005 (F3.4, F4.3, F5.2); este é o **F5.2**, o dicionário de acordes por afinação que a F5.1 deixou aberto.
+
+**Entregue:** `mir_engine::shapes::desenhar` — busca exaustiva sobre as casas que tocam nota do acorde, com as restrições da mão: fundamental no baixo (ou o baixo da cifra), abafadas só na ponta grave, janela de 4 casas, até 4 dedos, pestana inferida. **Só a quinta justa é omissível**; terça, sétima, sexta, nona e quinta alterada são a identidade — o teste do `C6` pegou o caso em que a posição "de C" voltava e o acorde nomeado era outro. A ponte expõe `dicionario_de_acordes`; a tela ganha a página **Dicionário de acordes** (notas com grau, braço desenhado, leitura `x 3 2 0 1 0`, seletor de afinação).
+
+**Decisão de escopo:** nenhuma ADR nova — a busca é engenharia dentro do escopo do F5 (a ADR-0026 já fixou que a afinação é **dado da tela** e o motor recebe Hz). A identidade de instrumento continua bloqueada (ADR-0019).
+
+**Evidência:** `mir_engine` **+13** testes (posições), `kentron_ffi` **57**, `flutter test` **134**; cobertura **28/28** acordes distintos que o motor tirou de uma gravação real (`Eu Sou`), **0 abstenções**. A primeira posição é a de menor esforço pela heurística — **candidata**, o músico confere (é a mesma postura do acorde detectado).
+
+**Aberto:** F3.4 (grade DAW multitrack e modos Baixo/Drum chart) e F4.3 (transcrição experimental, com `whisper-cli` local declarado).
+
 ## R4 · E-005 F5.1: o afinador por corda — a dívida do rastreador de pitch entra escopada à afinação (2026-12-01)
 
 **Status:** entregue e integrado (`main` local; **push retido**).

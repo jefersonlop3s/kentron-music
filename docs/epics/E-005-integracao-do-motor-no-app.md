@@ -46,8 +46,9 @@ Levantar o **motor de áudio até o app**: importar a gravação do usuário, an
 - [ ] **Critério de saída:** a cifra do app mostra grade (quando confiável), transposição e letra alinhada; nenhum conteúdo de terceiro armazenado.
 
 ### F5 · Dicionário vivo (pitch/afinação)
-- [x] **F5.1 — o afinador por corda *(entregue 2026-12-01)*** — sob a [ADR-0026](../adr/0026-afinador-por-corda.md) (aceita; emenda a ADR-0019): o **motor** ganha o estimador por corda (`afinacao::medir` — autocorrelação **não-viciada** com interpolação parabólica, banda por biquads em cascata, **porta de energia** e **porta de dispersão** — um mix **abstém**, não inventa corda); a **ponte** expõe `medir_afinacao(caminho, alvos_hz)`; a **tela de importação** ganha a seção **Afinação** (catálogo de 4 afinações + pitch monitor global e por corda, com abstenção). **Fora (F5.2 candidato):** o desenho do braço/teclado por afinação segue na prévia.
-- [~] **Critério de saída *(a afinação cumprida)*** — **medido nos dois sentidos**: sintético (tom exato **0¢**; **+20¢** detectado; corda dedilhada; tom instável abstém) e **gravação real** cruzada com referência independente — `Eu Sou` motor **+0,3** × referência **−0,6**; `Tua Mão` motor **−1,0** × referência **−2,2** cents (≤ 1,2 ¢, dentro de ±5). **Aberto:** o dicionário de acordes **por afinação** (shapes).
+- [x] **F5.1 — o afinador por corda *(entregue 2026-12-01)*** — sob a [ADR-0026](../adr/0026-afinador-por-corda.md) (aceita; emenda a ADR-0019): o **motor** ganha o estimador por corda (`afinacao::medir` — autocorrelação **não-viciada** com interpolação parabólica, banda por biquads em cascata, **porta de energia** e **porta de dispersão** — um mix **abstém**, não inventa corda); a **ponte** expõe `medir_afinacao(caminho, alvos_hz)`; a **tela de importação** ganha a seção **Afinação** (catálogo de 4 afinações + pitch monitor global e por corda, com abstenção).
+- [x] **F5.2 — o dicionário de acordes por afinação *(entregue 2026-12-01)*** — `shapes::desenhar(acorde, abertura_hz)` procura **onde a mão cabe**: fundamental obrigatória no baixo (ou o baixo da barra), abafadas só na ponta grave, janela de 4 casas, até 4 dedos (pestana conta um), **só a quinta justa é omissível** (terça, sétima, sexta, nona e quinta alterada são a identidade). A ponte expõe `dicionario_de_acordes(acordes, abertura_hz)`; a tela de importação abre a página **Dicionário de acordes** com as notas (nome · grau), o braço desenhado por posição e o seletor de afinação (o mesmo catálogo do afinador). **Sem posição, abstém com motivo** — não desenha acorde inventado. **Medido:** `mir_engine` **+13** (posições), `kentron_ffi` **57** (1 novo), `flutter test` **134** (5 novos); cobertura nos 28 acordes distintos que o motor tirou de uma gravação real (`Eu Sou`): **28/28 desenhados, 0 abstenções**.
+- [x] **Critério de saída *(a afinação cumprida)*** — **medido nos dois sentidos**: sintético (tom exato **0¢**; **+20¢** detectado; corda dedilhada; tom instável abstém) e **gravação real** cruzada com referência independente — `Eu Sou` motor **+0,3** × referência **−0,6**; `Tua Mão` motor **−1,0** × referência **−2,2** cents (≤ 1,2 ¢, dentro de ±5). O **dicionário por afinação** fecha na F5.2.
 
 ## Plano detalhado (aprovado 2026-12-01)
 
@@ -114,7 +115,7 @@ Rust (fixture WAV **gerada**, com controles), Flutter (ponte injetável, padrão
 | Importação (stems) | `stems_onnx` (`htdemucs_6s`), cache | pronto (CLI, pesos fora do git) | FFI + fila + empacotamento |
 | Estudo (player/mixer) | stems + `compasso_s` | motor pronto | player com time-stretch (novo) |
 | Estudo (baixo/bateria) | `baixo`, `pecas` | pronto | FFI + tela |
-| Dicionário | `chords`, `melody`, `afinacao` | **entregue** | shapes por afinação (F5.2) |
+| Dicionário | `chords`, `melody`, `afinacao`, `shapes` | **entregue** | — |
 | Leitor/palco (grade) | `sheet::barras_da_linha`, `compasso` | **entregue** | FFI + desenho das barras |
 | Letra/alinhamento | `lyrics`, `aderencia`, `fonte` | **entregue** | importação + UI + F5 humano |
 

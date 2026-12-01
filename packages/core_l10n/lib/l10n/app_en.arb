@@ -408,6 +408,45 @@
   "afinacaoMeioTom": "Half step down (E♭)",
   "afinacaoDropD": "Drop D",
   "afinacaoDadgad": "DADGAD / open",
+  "dicionarioTitle": "Chord dictionary",
+  "dicionarioOpen": "View chord dictionary",
+  "dicionarioEmpty": "No chords in the analysis.",
+  "dicionarioAbstain": "No position: {motivo}",
+  "dicionarioFingers": "{dedos, plural, =0{no fingers} =1{1 finger} other{{dedos} fingers}}",
+  "dicionarioBarre": "barre at fret {casa}",
+  "@dicionarioTitle": {
+    "description": "Title of the chord dictionary screen (E-005 F5.2)."
+  },
+  "@dicionarioOpen": {
+    "description": "Button that opens the chord dictionary from the analysis."
+  },
+  "@dicionarioEmpty": {
+    "description": "Shown when the analysis has no chord to draw."
+  },
+  "@dicionarioAbstain": {
+    "description": "Shown when the engine found no playable position for a chord.",
+    "placeholders": {
+      "motivo": {
+        "type": "String"
+      }
+    }
+  },
+  "@dicionarioFingers": {
+    "description": "How many fingers a position needs; zero means open strings only.",
+    "placeholders": {
+      "dedos": {
+        "type": "int"
+      }
+    }
+  },
+  "@dicionarioBarre": {
+    "description": "Barre position, in fret numbers.",
+    "placeholders": {
+      "casa": {
+        "type": "int"
+      }
+    }
+  },
   "appCore": "core",
   "@appCore": {
     "description": "Label before the engine/build identifier shown for provenance."

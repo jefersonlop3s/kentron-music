@@ -1,7 +1,9 @@
 import 'package:core_l10n/core_l10n.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
+import 'package:kentron_app/src/stage/afinacoes.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
+import 'package:kentron_app/src/stage/chord_dictionary_page.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
 import 'package:kentron_app/src/stage/study_page.dart';
 import 'package:material_ui/material_ui.dart';
@@ -76,58 +78,6 @@ Future<String> cifraComGradeDaLetra(
   String letra,
   String titulo,
 ) => cifraComGrade(caminho: caminho, letra: letra, titulo: titulo);
-
-/// Uma **corda-alvo** de uma afinação: o rótulo (view) e a frequência (dado).
-///
-/// A frequência é **dado da apresentação** — o motor recebe só os Hz (ADR-0026).
-class CordaAlvo {
-  const CordaAlvo(this.rotulo, this.hz);
-  final String rotulo;
-  final double hz;
-}
-
-/// Uma **afinação**: identificador (para o texto no ARB) e as cordas, grave→aguda.
-class Afinacao {
-  const Afinacao(this.id, this.cordas);
-  final String id;
-  final List<CordaAlvo> cordas;
-}
-
-/// Catálogo de afinações do violão (E-005 F5.1). O motor mede; a tela rotula.
-const List<Afinacao> kAfinacoes = <Afinacao>[
-  Afinacao('e_standard', <CordaAlvo>[
-    CordaAlvo('E2', 82.406_89),
-    CordaAlvo('A2', 110.0),
-    CordaAlvo('D3', 146.832_38),
-    CordaAlvo('G3', 195.997_72),
-    CordaAlvo('B3', 246.941_65),
-    CordaAlvo('E4', 329.627_56),
-  ]),
-  Afinacao('eb', <CordaAlvo>[
-    CordaAlvo('E♭2', 77.781_75),
-    CordaAlvo('A♭2', 103.826_17),
-    CordaAlvo('D♭3', 138.591_32),
-    CordaAlvo('G♭3', 184.997_21),
-    CordaAlvo('B♭3', 233.081_88),
-    CordaAlvo('E♭4', 311.126_98),
-  ]),
-  Afinacao('drop_d', <CordaAlvo>[
-    CordaAlvo('D2', 73.416_19),
-    CordaAlvo('A2', 110.0),
-    CordaAlvo('D3', 146.832_38),
-    CordaAlvo('G3', 195.997_72),
-    CordaAlvo('B3', 246.941_65),
-    CordaAlvo('E4', 329.627_56),
-  ]),
-  Afinacao('dadgad', <CordaAlvo>[
-    CordaAlvo('D2', 73.416_19),
-    CordaAlvo('A2', 110.0),
-    CordaAlvo('D3', 146.832_38),
-    CordaAlvo('G3', 195.997_72),
-    CordaAlvo('A3', 220.0),
-    CordaAlvo('D4', 293.664_77),
-  ]),
-];
 
 /// Mede a **afinação** da gravação contra as cordas-alvo (F5.1, ADR-0026).
 /// Função de topo para a tela receber um dublê nos testes.
@@ -639,8 +589,43 @@ class _AudioImportPageState extends State<AudioImportPage> {
                 padding: const EdgeInsets.only(top: 8),
                 child: Text('$_erroAfinacao', style: TextStyle(color: cores.error)),
               ),
+            if (_acordesDaAnalise.isNotEmpty) ...<Widget>[
+              const SizedBox(height: 24),
+              Text(
+                l10n.dicionarioTitle,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 8),
+              FilledButton.tonalIcon(
+                onPressed: _abrirDicionario,
+                icon: const Icon(Icons.piano),
+                label: Text(l10n.dicionarioOpen),
+              ),
+            ],
           ],
         ],
+      ),
+    );
+  }
+
+  /// Os acordes **distintos** da análise, na ordem em que aparecem na cifra.
+  List<String> get _acordesDaAnalise {
+    final resumo = _resumo;
+    if (resumo == null) return const <String>[];
+    final vistos = <String>{};
+    return <String>[
+      for (final trecho in resumo.acordes)
+        if (vistos.add(trecho.acorde)) trecho.acorde,
+    ];
+  }
+
+  /// Abre o **dicionário de acordes** na afinação escolhida (F5.2).
+  Future<void> _abrirDicionario() async {
+    final acordes = _acordesDaAnalise;
+    if (acordes.isEmpty) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ChordDictionaryPage(acordes: acordes),
       ),
     );
   }
