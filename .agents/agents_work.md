@@ -294,6 +294,17 @@ A sessão `cline/3ff0f` foi encerrada e está em "Concluído recentemente".
 
 ## 🟢 Concluído recentemente
 
+### opencode/e005-f1.2 — E-005 F1.2: tela de importação de áudio real (file_selector + motor MIR)
+- **Início**: 2026-12-01 10:45 (UTC) · **Última atualização**: 2026-12-01 10:51 (UTC)
+- **Repositórios**: `kentron-music` (`main` = `19e5589`, `--ff-only`) · **Branches**: `feat/e005-f1.2-tela-import` (integrada; **não apagada**) · **Worktrees**: nenhum
+- **Demanda**: F1.2 do E-005 — ligar a tela de importação ao dado real.
+- **Paths sob edição**: nenhum (concluído).
+- **Status**: concluído. · **PRs**: nenhum (merge local `--ff-only`; **push retido**).
+
+**Feito (`19e5589`):** `apps/kentron_app/lib/src/stage/audio_import_page.dart` — `file_selector` (**oficial**, BSD-3-Clause), stream do F1.1b (progresso por etapa), números **do motor** com a **abstenção** marcada, erro via `AreaDeErro`; ligada na `HomeScreen`; strings em **ARB** (pt/en/es + pt_PT). A **mock** saiu da prévia (ADR-0024 §4): `preview/screens/audio_import_screen.dart` removida, galeria reindexada para **10** famílias.
+
+**Medido:** `flutter analyze` **0 issues**; `flutter test` **118 verdes** (4 novos); `check_arb` OK; gate de segurança OK. **Adiado:** gravação por microfone (opcional). **Resta no F1:** **F1.3** (persistência da análise com hash).
+
 ### opencode/e005-f1.1b — E-005 F1.1b: progresso da análise por stream
 - **Início**: 2026-12-01 10:42 (UTC) · **Última atualização**: 2026-12-01 10:43 (UTC)
 - **Repositórios**: `kentron-music` (`main` = `08f79b8`, `--ff-only`) · **Branches**: `feat/e005-f1.1b-progresso` (integrada; **não apagada**) · **Worktrees**: nenhum
