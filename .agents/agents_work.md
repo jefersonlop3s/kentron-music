@@ -295,20 +295,22 @@ A sessão `cline/3ff0f` foi encerrada e está em "Concluído recentemente".
 ## 🟢 Concluído recentemente
 
 ### opencode/e005-fechamento — E-005 fechado: F5.2, F3.4 e F4.3 (os três resíduos)
-- **Início**: 2026-12-01 14:50 (UTC) · **Última atualização**: 2026-12-01 16:55 (UTC)
-- **Repositórios**: `kentron-music` (`main` = `ff15b85`, `--ff-only`) · **Branches**: `feat/e005-f5.2-dicionario`, `feat/e005-f3.4-grade`, `feat/e005-f4.3-transcricao` (integradas; **não apagadas** — remoção é do dono) · **Worktrees**: nenhum
+- **Início**: 2026-12-01 14:50 (UTC) · **Última atualização**: 2026-12-01 17:10 (UTC)
+- **Repositórios**: `kentron-music` (`main` = `63f0683`, `--ff-only`) · **Branches**: `feat/e005-f5.2-dicionario`, `feat/e005-f3.4-grade`, `feat/e005-f4.3-transcricao`, `fix/e005-f4.3-argv` (integradas; **não apagadas** — remoção é do dono) · **Worktrees**: nenhum
 - **Demanda**: os resíduos nomeados do E-005 (F5.2, F3.4, F4.3), fase a fase.
 - **Paths sob edição**: nenhum (entregue).
-- **Status**: concluído. · **PRs**: nenhum (merge local `--ff-only`; **push retido**).
+- **Status**: concluído e **publicado**. · **PRs**: nenhum (merge local `--ff-only`; push feito, ato do dono).
 
 **Feito (3 commits + 3 fechamentos documentais):**
 - **F5.2** (`90726a5` + `5627948`) — dicionário de acordes **por afinação**: `shapes::desenhar` (fundamental no baixo, abafadas só na ponta grave, janela de 4 casas, ≤4 dedos, pestana inferida; **só a quinta é omissível** — o teste do `C6` pegou a posição "de C" que mentia); `dicionario_de_acordes` na ponte; página **Dicionário de acordes** (braço desenhado, notas·grau, seletor de afinação); abstenção com motivo. **Medido:** `mir_engine` +13, `kentron_ffi` 57, `flutter test` 134; cobertura **28/28** acordes de gravação real, **0 abstenções**.
 - **F3.4** (`4cf9c0d` + `694f8d4`) — **grade multitrack** (`onda::picos` + `picos_do_audio`) com régua/loop/cursor/**busca pelo toque**; **Baixo** em clave de fá (`BaixoTrecho` no resumo, `serde(default)`) e **Drum chart** (`mapear_pecas`). **Achado medido em `Tua Mão`:** o detector inventava **222 "crash" com energia ~0** → banda morta (<1% do pico do stem) não produz golpe (`LIMIAR_BANDA_MORTA`). **Medido:** `mir_engine` +7, `kentron_ffi` 61, `flutter test` 141; `mir --pecas` real: **240 kick · 162 snare · 0 crash-fantasma**.
-- **F4.3** (`ff15b85`) — transcrição **experimental**: `transcricao_experimental.dart` chama o **`whisper-cli` local** (desktop; mobile explica que não roda), com o **aviso do termo §7.6** antes de executar; nada é empacotado. **Medido:** `flutter test` 145 (4 novos).
+- **F4.3** (`ff15b85` + `63f0683`) — transcrição **experimental**: `transcricao_experimental.dart` chama o **`whisper-cli` local** (desktop; mobile explica que não roda), com o **aviso do termo §7.6** antes de executar; nada é empacotado. O radar do push apontou **injeção de flag no argv** → corrigido com caminhos **absolutos** (`argumentosDoWhisper`, função pura). **Medido:** `flutter test` 147 (4 + 2 novos).
 
-**Fechamento:** E-005 **completo** — as cinco fases (F1–F5) entregues; `main` = `ff15b85`, **51 à frente de `origin/main`**. **Bateria completa verde:** `./scripts/ci-local.sh` → *"todos os portões passaram"* (shellcheck, clippy, testes do workspace, cargo-deny, ARB, refs, fichas, auditoria de segurança + prova, l10n + prova, analyze, `flutter test` 145).
+**Fechamento:** E-005 **completo** — as cinco fases (F1–F5) entregues. **Bateria completa verde:** `./scripts/ci-local.sh` → *"todos os portões passaram"* (shellcheck, clippy, testes do workspace, cargo-deny, ARB, refs, fichas, auditoria de segurança + prova, l10n + prova, analyze, `flutter test` 147).
 
-**Aberto (fora do E-005):** o separador **no mobile** (pesos ONNX + `ort` não empacotados) e o **estudo audível** (`just_audio`); a **primeira entrega de épico** — **push é ato do dono**.
+**Publicado:** `origin/main` = `main` = **`63f0683`** (push feito em dois atos do dono: `5f3642f` e o fix `63f0683`). Sincronizado, 0 à frente / 0 atrás.
+
+**Aberto (fora do E-005):** o separador **no mobile** (pesos ONNX + `ort` não empacotados) e o **estudo audível** (`just_audio`).
 
 ### opencode/e005-f5.1 — E-005 F5.1: o afinador por corda (ADR-0026)
 - **Início**: 2026-12-01 13:41 (UTC) · **Última atualização**: 2026-12-01 14:09 (UTC)
