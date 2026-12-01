@@ -27,16 +27,7 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### cline/3ff0f — Pacote Android instalável v0.1.0-alpha.1 + ADR-0020/0021 + E-003
-- **Início**: 2026-11-29 22:00 (UTC) · **Última atualização**: 2026-11-29 23:59 (UTC)
-- **Repositórios**: `kentron-music` (`main` = `065cd33`, fast-forward da própria branch) · **Branches**: `cline/3ff0f` (integrada na `main`, não apagada) · **Worktrees**: `~/.cline/worktrees/3ff0f/app-music`
-- **Demanda**: consertar o pacote Android (não abria) e dar existência formal aos estágios de entrega e ao design das telas.
-- **Paths sob edição**: `apps/kentron_app/android/app/build.gradle.kts`, `apps/kentron_app/lib/main.dart`, `apps/kentron_app/lib/src/stage/library_page.dart`, `apps/kentron_app/pubspec.yaml`, `crates/kentron_ffi/Cargo.toml`, `crates/kentron_ffi/rust-toolchain.toml`, `crates/mir_engine/Cargo.toml`, `rust-toolchain.toml`, `Cargo.toml`, `docs/adr/0020-*`, `docs/adr/0021-*`, `docs/epics/E-003-*`
-- **Status**: item 1 **concluído e na `main`**; **ADR-0020 segue `proposto` — aguardando decisão do dono** (4 pontos abertos: título "seis" × sete telas, destino do `HomeScreen`, rótulo da aba "Uso", modo de `Uso`/`HomeScreen`/`agenda_editor`). · **PRs**: nenhum (merge local `--ff-only`, `065cd33`).
-
-**Feito:** ABI única `arm64-v8a` (alvos Rust 32-bit removidos); `libc++_shared` empacotada no APK via Gradle; persistência por `path_provider` no lugar de `HOME`/`/tmp`; versão `0.1.0-alpha.1` nos dois manifestos; ADR-0021 (estágios build/alpha/release, aceito), ADR-0020 (design das telas, proposto), E-003 aberto. **Medido na `main` depois do merge:** `flutter analyze` limpo, `flutter test` 103 verdes, `cargo test --workspace` 320 passando e 2 ignorados; APK `arm64-v8a` com `libc++_shared.so`, `versionName=0.1.0-alpha.1`, app abriu no emulador sem crash.
-
-**Não feito (declarado):** ensaio do alpha (R1-C) — depende do dono; gate do app no pipeline; importador e onboarding; iOS não revalidado nesta rodada; `origin/main` ainda em `505ff65` (a `main` local está 2 commits à frente, sem push).
+Nenhuma sessão ativa no momento. A sessão `cline/3ff0f` foi encerrada e está em "Concluído recentemente".
 
 ## 📌 Notas entre agentes
 
@@ -272,9 +263,9 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 - **RESOLVIDO: a contradicao do cmp -- era mentira minha, e as amostras DIFEREM no CPU (2026-11-30).** Dono: *"replique o teste, remediando-o"*. **Python puro sem shell** (o shell quebrou as aspas) + o `wave` da stdlib (**um instrumento a menos**), **com controle** (A vs A = **0 bytes**). O teste: **PCM md5 diferem** (`f3ca2f86 x 05b4dd7d`), **11.361.924 quadros** nos dois, **33.002.152 bytes diferentes** (73%), **primeiras nas amostras 52/54/56/68/70** -- desde o comeco do audio. => **a favor dos hashes** (o `cmp` de antes era lixo das minhas aspas -- **12a mentira minha**). **Veredito de pe: `-d cpu` tambem difere => o MPS nao e a fonte; a nao-determinacao e do torch na costura.**
 
-## 🔚 SESSÃO ENCERRADA — ESTADO E HANDOFF (2026-11-30, `main` em `2290a56`)
+## 🔚 SESSÃO ENCERRADA — ESTADO E HANDOFF (2026-12-01, `main` em `339ef73`)
 
-**Árvore limpa, tudo publicado.** Este bloco existe para a próxima sessão começar limpa **sem re-descobrir nada**.
+**Árvore limpa, tudo publicado.** Este bloco existe para a próxima sessão começar limpa **sem re-descobrir nada**. **Nesta sessão:** ADR-0022 (identidade/sync/backup) proposta e emendada com sync LAN/Wi-Fi e QR; `main` em `339ef73`; ADR-0020 e ADR-0022 aguardam decisão do dono.
 
 **O que a sessão decidiu (com número, tudo em `docs/insights/`):** o **modelo** = `small-q5` (181 MB; 0,048 de erro de CONTEÚDO x 0,163 do turbo, 8,5x menos memória), com o contrato **voz separada + NENHUM processamento + nenhum `-mc` + nenhum prompt** (e o turbo de fallback no material difícil). O **separador** = `htdemucs_6s` (média 0,052 x 0,072 do 4-stem; o MDX **instável**, descartado). A **variância** está na **separação (1 LSB, -96 dB)**, não no ASR (σ=0,000). **Previsibilidade** = stem cacheado + versões com hash.
 
@@ -299,6 +290,15 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: **encerrada pelo dono em 2026-11-29 — "não trabalharemos daqui"**; a demanda **segue aberta** e foi **liberada para outra sessão** (folha de decisões, item 12, 2026-11-27). · **PRs**: —
 
 ## 🟢 Concluído recentemente
+
+### cline/3ff0f — Pacote Android instalável v0.1.0-alpha.1 + ADR-0020/0021 + E-003
+- **Início**: 2026-11-29 22:00 (UTC) · **Última atualização**: 2026-12-01 00:26 (UTC)
+- **Repositórios**: `kentron-music` (`main` = `339ef73`, fast-forward) · **Branches**: `cline/3ff0f`, `docs/mapa-adr-0020`, `docs/adr-0022`, `docs/adr-0022-emenda` (todas integradas; **não apagadas** — remoção exige autorização do dono) · **Worktrees**: `~/.cline/worktrees/3ff0f/app-music`
+- **Status**: concluído. **ADR-0020 segue `proposto`** (4 pontos do dono); **ADR-0022 segue `proposto`** (12 pontos do dono). · **PRs**: nenhum (merges locais `--ff-only`).
+
+**Feito:** pacote Android `0.1.0-alpha.1` (ABI `arm64-v8a`, `libc++_shared`, `path_provider`); ADR-0021 aceita; ADR-0020 proposta; E-003 aberto; mapa de decisão em `docs/insights/2026-11-30-mapa-do-estado-x-plano-e-a-decisao-da-adr-0020.md`; ADR-0022 proposta e emendada (sync LAN/Wi-Fi + QR, 12 pontos). **Medido:** `flutter analyze` limpo, 103 testes Flutter, 320 Rust, APK instalando e abrindo; gates verdes no push; `verificar_refs.py` em dia.
+
+**Não feito (declarado):** ensaio do alpha (R1-C) — depende do dono; gate do APK no `ci-local.sh`/`pre-push`; onboarding + importador das 313 músicas; iOS não revalidado; decisões da ADR-0020 e da ADR-0022.
 
 ### cline/gates-infra — `verificar_refs.py`, licenças Dart no pipeline e o `exportar_onnx` como registro
 - **Início**: 2026-11-27 23:00 (UTC) · **Última atualização**: 2026-11-27 23:45 (UTC)
