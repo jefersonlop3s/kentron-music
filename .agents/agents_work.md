@@ -291,6 +291,19 @@ Nenhuma sessão ativa no momento. A sessão `cline/3ff0f` foi encerrada e está 
 
 ## 🟢 Concluído recentemente
 
+### opencode/ordem-de-execucao — Formaliza a ordem de execução vigente (releases = mapa, épicos = fila)
+- **Início**: 2026-12-01 10:10 (UTC) · **Última atualização**: 2026-12-01 10:12 (UTC)
+- **Repositórios**: `kentron-music` (`main` = `f7293fd`, `--ff-only`) · **Branches**: `docs/ordem-de-execucao-vigente` (integrada; **não apagada** — remoção exige autorização do dono) · **Worktrees**: nenhum
+- **Demanda**: alinhar formalmente o `ROADMAP` e o plano-mestre ao replanejamento de 2026-11-30/12-01 — *"o que vale é o que definimos no replanejamento"*.
+- **Paths sob edição**: nenhum (concluído).
+- **Status**: concluído. · **PRs**: nenhum (commit local; **push não feito** — aguarda decisão do dono).
+
+**Feito (`f7293fd`):** o `docs/ROADMAP.md` ganhou a seção **"🧭 Ordem de execução vigente"** — a fila dos épicos **E-005 (1º) → E-004 F7/F8 (2º) → E-001 (3º) → E-006 (4º) → E-003 (5º) → E-002 (6º, bloqueado por material)** — e separa **mapa do produto** (releases) de **fila**; as seções R2/R3/R4 ganham a linha **Fila**. O `docs/plans/plano-mestre-v2.6.md` §5 passa a ser a ordem de execução e §3 ganha nota de estado. Registros: `PENDING` (governança), `CONCLUSION`, `CHANGELOG`.
+
+**Medido:** `verificar_refs.py` ("refs em dia"), `verificar_adr.py` ("adr em dia") e `documentation.py check` (`broken_links: []`) verdes. Sem mudança de escopo: a ADR-0002 e as releases seguem integrais — mudou a **sequência**.
+
+**Aberto:** o push (`origin/main` fica 1 commit atrás; `main` local = `f7293fd`) e a remoção da branch `docs/ordem-de-execucao-vigente`.
+
 ### opencode/previa-de-telas — Brief 2026-11-30: replanejamento + prévia navegável das 11 famílias (mock)
 - **Início**: 2026-11-30 21:05 (UTC) · **Última atualização**: 2026-12-01 01:09 (UTC)
 - **Repositórios**: `kentron-music` (`main` = `787bcd5`, `--ff-only`) · **Branches**: `feat/previa-de-telas` (integrada; **não apagada** — remoção exige autorização do dono) · **Worktrees**: nenhum
