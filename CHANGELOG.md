@@ -1,4 +1,11 @@
 # Changelog
+## [docs] Remote retido até o primeiro épico entregue (2026-12-01)
+
+O dono: *"envie para a main mas não vamos subir para o github… até termos ao menos o primeiro épico entregue, o remote fica desincronizado com o local."*
+
+- **[AGENTS.md](AGENTS.md)** (item 7 de "Git, gates e release"): a `main` **local** integra por `--ff-only`, mas **não se empurra** para `origin` enquanto o primeiro épico não for entregue — o `origin/main` fica **desincronizado de propósito**. Sem PR e sem publicação por conta própria; **o push é ato do dono**.
+- **Estado:** `main` local em `69afda9`, **6 commits à frente de `origin/main`**.
+
 ## [feat] E-005 F1.1a — a análise de áudio do motor chega à ponte Rust ↔ Flutter (2026-12-01)
 
 `analisar_audio(caminho) -> ResumoAnalise` no `kentron_ffi`: o motor MIR (`decode` + `analyze`) exposto ao Dart, com o DTO mapeado **1:1** ao `report::Report` (bpm, compasso, tonalidade, acordes, seções, dinâmica) e as **abstenções preservadas** (sem batidas ⇒ sem nome, sem grade). Primeiro degrau da [E-005](docs/epics/E-005-integracao-do-motor-no-app.md) (1º na ordem de execução).
