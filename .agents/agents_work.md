@@ -291,6 +291,19 @@ Nenhuma sessão ativa no momento. A sessão `cline/3ff0f` foi encerrada e está 
 
 ## 🟢 Concluído recentemente
 
+### opencode/previa-de-telas — Brief 2026-11-30: replanejamento + prévia navegável das 11 famílias (mock)
+- **Início**: 2026-11-30 21:05 (UTC) · **Última atualização**: 2026-12-01 01:09 (UTC)
+- **Repositórios**: `kentron-music` (`main` = `787bcd5`, `--ff-only`) · **Branches**: `feat/previa-de-telas` (integrada; **não apagada** — remoção exige autorização do dono) · **Worktrees**: nenhum
+- **Demanda**: ler o projeto e o brief de frontend (`brief - kentron/`, 57 desenhos + 69 capturas); replanejar com novos épicos/ADRs; implementar **como mocks todas as telas** do brief, sem divergência contratual.
+- **Paths sob edição**: nenhum (concluído).
+- **Status**: concluído. · **PRs**: nenhum (commits locais; **sem push — não foi pedido**).
+
+**Feito (2 commits):** `cd15bcb` — docs do replanejamento: **ADR-0023** (inventário das 11 famílias + barra de 5 abas `Biblioteca · Estudo · Banda · Agenda · Palco`; **proposta**, substitui a ADR-0020 quando aceita) e **ADR-0024** (prévia em mock — **aceita por instrução direta do dono**: zero FFI, zero letra de terceiro, telemetria rotulada, l10n como portão, remoção tela a tela); **E-004** (prévia), **E-005** (motor/áudio → app, com mapa por tela), **E-006** (cues/mesh/FOH, com os números do checklist do dono); ROADMAP/ADR-INDEX/épicos/plano mestre. `787bcd5` — app: `apps/kentron_app/lib/src/preview/**` (tema com tokens do design + IBM Plex/JetBrains Mono empacotadas sob OFL; modelos, fixtures rotuladas, 12 telas: onboarding, biblioteca com filtros/6-8, importação de áudio MIR, estudo com stems/tablatura/clave de fá/drum chart, dicionário com pitch monitor, banda P2P com QR/failover, agenda/setlist com reordenar + transposição ±st, palco com 12 cenários, workstation split + foco stand, projeção & FOH, ajustes com 5 eixos i18n, e o índice das 11 famílias), shell de 5 abas, entrada `main_preview.dart` e botão na `HomeScreen`; PENDING + CHANGELOG.
+
+**Medido:** `flutter analyze` **0 issues**; `flutter test` **110 verdes** (103 existentes + 7 da prévia, incluindo a guarda de conteúdo que reprova fragmento de letra de terceiro e a fumaça das 12 telas/12 cenários); `verificar_refs`/`verificar_adr`/`documentation.check`/`check_arb` verdes; **nenhum arquivo de `crates/` ou ARB tocado**.
+
+**Aberto declarado (não esquecido):** l10n da prévia (F7 — strings → ARB com paridade; portão para a tela virar produto); revisão do dono tela a tela (F8); a prévia desenha o que **ainda não existe** (importação de áudio/MIR no app, stems, mesh, FOH) e **falha alto** onde não há backend — a tela de Banda só sai da prévia quando o crate `band_mesh` existir.
+
 ### cline/3ff0f — Pacote Android instalável v0.1.0-alpha.1 + ADR-0020/0021 + E-003
 - **Início**: 2026-11-29 22:00 (UTC) · **Última atualização**: 2026-12-01 00:26 (UTC)
 - **Repositórios**: `kentron-music` (`main` = `339ef73`, fast-forward) · **Branches**: `cline/3ff0f`, `docs/mapa-adr-0020`, `docs/adr-0022`, `docs/adr-0022-emenda` (todas integradas; **não apagadas** — remoção exige autorização do dono) · **Worktrees**: `~/.cline/worktrees/3ff0f/app-music`
