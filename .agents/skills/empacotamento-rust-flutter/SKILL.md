@@ -41,6 +41,20 @@ erros com assinatura própria, todos abaixo.
 - **Aviso de SPM em todo build de iOS** → ainda há plugin no caminho. Não é
   silenciável por `flutter config --no-enable-swift-package-manager` (medido:
   build verde e aviso presente). Saída: sem plugin, por build hooks.
+- **`The rust-toolchain.toml does not include the target 'armv7-linux-androideabi'`**
+  em `flutter build apk` **sem** `--target-platform` → o APK debug padrão monta
+  todas as ABIs e o pin lista só as quatro que o produto usa. Não "conserte"
+  acrescentando ABIs ao pin sem provar que cada uma linka: o produto é
+  **arm64** (commit de ABI única), então o build explícito é
+  `flutter build apk --debug --target-platform android-arm64`. Medido em
+  2026-12-01.
+- **`DuplicateRelativeFileException: 2 files found with path 'lib/<abi>/libkentron_ffi.so'`**
+  depois de trocar a ABI do build → sobra do build anterior em
+  `build/app/generated/jniLibs`. `flutter clean` resolve; não é defeito do hook.
+- **Teste que carrega o cdylib e acusa `Content hash on Dart side ... different
+  from Rust side`** → os bindings foram regerados e o `target/debug` está velho.
+  `cargo build -p kentron_ffi` antes de `flutter test` (o hook do app não
+  atualiza o que o teste lê de `../../target/debug`).
 
 ## Regerar bindings (quando `bridge.rs` muda)
 
