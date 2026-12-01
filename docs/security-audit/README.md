@@ -1,5 +1,7 @@
-# security-audit
+# security-audit — movido
 
-Auditorias de segurança com versões e método identificados. Preserve evidências e reporte somente material autorizado e sem segredos. Achados abertos entram em gaps e PENDING.
+Os relatórios de auditoria de segurança passaram para [**`docs/audit/`**](../audit/README.md) em
+2026-12-01 (fonte única). Esta pasta permanece como registro histórico; o contrato está na skill
+[`auditoria-de-seguranca`](../../.agents/skills/auditoria-de-seguranca/SKILL.md).
 
 Consulte a [organização documental](../README.md).

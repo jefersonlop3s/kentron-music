@@ -14,7 +14,7 @@ Este diretório é a fonte documental deste projeto ou do conjunto de repositór
 | [adr](adr/ADR-INDEX.md) | Decisões, alternativas e consequências; autoridade de aceite explícita |
 | [insights](insights/README.md) | Investigações, hipóteses e alternativas ainda sem compromisso |
 | [audits](audits/README.md) | Auditorias gerais com escopo, método e evidências |
-| [security-audit](security-audit/README.md) | Auditorias de segurança e evidências publicáveis |
+| [audit](audit/README.md) | Relatórios de auditoria de segurança por entrega (skill `auditoria-de-seguranca`) |
 | [design-system](design-system/README.md) | Tokens, componentes, acessibilidade e linguagem visual, quando aplicável |
 | [runbooks](runbooks/README.md) | Procedimentos operacionais reproduzíveis |
 | [legal](legal/README.md) | Minutas legais do produto (termo de uso); aprovação e revisão são do dono |

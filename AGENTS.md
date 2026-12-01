@@ -60,6 +60,7 @@
 2. Escolher ferramenta E2E conforme a interface. Projeto sem interface não precisa de teste de navegador; registrar a razão.
 3. Todo verificador novo é provado no sentido negativo (skill `disciplina-de-validacao`).
 4. Bateria completa antes de qualquer push — aplicada pelo `.githooks/pre-push`.
+5. **Auditoria de segurança por entrega** (skill `auditoria-de-seguranca`): toda entrega de épico — e mudança que toque a ponte FFI, exportação/projeção ou segredos — roda a auditoria, e o relatório vai para `docs/audit/`. O gate `tools/auditoria_seguranca.py` (`--entrega` exige o relatório em `docs/audit/`) roda no `ci-local.sh` e no `pre-push` (`gate_seguranca`); a prova nos dois sentidos é `scripts/prova-auditoria-seguranca.sh`.
 
 ## Git, gates e release
 
@@ -106,5 +107,6 @@ Transversais (carregar sempre): `vies-de-plausibilidade`, `disciplina-de-validac
 | `alfa-assistido-em-flutter-web` | ao planejar teste E2E de Flutter web — o canvas esconde seletores DOM; prefira `flutter test` nativo ou coordenadas de clique |
 | `ssh-no-windows` | ao configurar SSH por chave para uma VM Windows, ao depurar "Permission denied (publickey)" com a chave certa no lugar, e antes de escrever `authorized_keys` por PowerShell |
 | `guarda-de-transacao-de-ref` | ao escrever ou depurar hook `reference-transaction`; ao ver "APAGARIA a branch main" sem nada apagado; ao ver `error: task 'pack-refs' failed` |
+| `auditoria-de-seguranca` | em **toda entrega de épico** e ao mexer na ponte FFI, exportação/projeção ou segredos — as 5 categorias adaptadas à stack (local-first), com relatório em `docs/audit/` |
 
 Toda lição que custou uma sessão vira skill (julgamento) ou gate (mecanismo) — skill `prosa-vira-gate`.

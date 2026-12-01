@@ -110,6 +110,13 @@ step "Fichas do hinário: asset + prova no sentido negativo"
 python3 scripts/verificar_fichas.py
 bash scripts/prova-verificar-fichas.sh
 
+step "Segurança: auditoria por entrega + prova no sentido negativo"
+# Skill `auditoria-de-seguranca` (prompt do dono, 2026-12-01): padrões de segredo no
+# bundle/docs/scripts, inventário da ponte FFI (IDOR desta stack) e escape da saída.
+# A prova cobre os DOIS sentidos — reprova o sintético, libera a árvore real.
+python3 tools/auditoria_seguranca.py
+bash scripts/prova-auditoria-seguranca.sh
+
 step "Rust: cdylib da ponte Rust ↔ Flutter (ADR-0007)"
 # O teste de ponte do app carrega `target/debug/libkentron_ffi.<ext>`; sem este
 # build o `flutter test` falha com "cdylib ausente".

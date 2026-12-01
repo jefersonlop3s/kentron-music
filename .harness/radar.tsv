@@ -9,3 +9,6 @@ diff	innerHTML|\{@html|dangerouslySetInnerHTML	segurança — HTML do cliente: s
 diff	unwrap_or.*\((true|false)\)|except[[:space:]]*:|catch[[:space:]]*\(\w*\)[[:space:]]*\{[[:space:]]*\}	fail-loud — fallback silencioso em primitiva crítica é bug
 arquivo	\.github/workflows/	segurança — workflow de CI que toca segredo/artefato
 arquivo	(^|/)tests?/|\.spec\.|_test\.	hermeticidade-de-teste — o teste spawna processo? declare o ambiente do filho
+diff	(base_dir|novo_id|caminho:)	auditoria-de-seguranca — caminho/id na ponte: confirme contenção (sem `..`, sem escapar o base-dir)
+diff	<\?xml	auditoria-de-seguranca — saída XML montada à mão: escape do texto do usuário
+arquivo	^docs/audit/	auditoria-de-seguranca — relatório de segurança: sem segredo no PDF; achados acionáveis viram issues

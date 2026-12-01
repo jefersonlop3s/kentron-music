@@ -318,6 +318,19 @@ gate_semgrep() {
 run_gate semgrep gate_semgrep
 
 # =============================================================================
+# Gate 3b — Auditoria de segurança por entrega (skill `auditoria-de-seguranca`).
+# Fonte: prompt do dono (2026-12-01) — "torne gate para nosso código desenvolvido".
+# Complementa o gitleaks com o foco no BUNDLE/docs/scripts, inventaria a superfície
+# da ponte FFI (o IDOR desta stack, local-first) e confere o escape da saída XML.
+# Não é hostil: só BLOQUEIA segredo de alto sinal; o resto é radar/checklist.
+# =============================================================================
+gate_seguranca() {
+    precisa_de python3 "instale o Python 3 (https://python.org)" || return 127
+    python3 tools/auditoria_seguranca.py
+}
+run_gate seguranca gate_seguranca
+
+# =============================================================================
 # Gates 4-6 — específicos por stack, com detecção INDEPENDENTE por marcadores.
 # Monorepo com Rust + Node + Python roda os gates de cada stack presente, cada
 # um sobre os arquivos que o push toca (mesma regra anti-dívida-terceira em

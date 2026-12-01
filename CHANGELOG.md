@@ -1,4 +1,12 @@
 # Changelog
+## [docs] Gate de segurança por entrega — skill `auditoria-de-seguranca` + relatório em `docs/audit/` (2026-12-01)
+
+O dono: *"Reveja este prompt e o torne gate para nosso código desenvolvido… ajustes para que os relatórios fiquem em `docs/audit/`."*
+
+- **Skill** [`.agents/skills/auditoria-de-seguranca/`](.agents/skills/auditoria-de-seguranca/SKILL.md) — as 5 categorias do roteiro adaptadas à stack **local-first** (Rust+Flutter+Python; **sem servidor/banco/ORM**): (1) fronteira de publicação, (2) permissão no cliente (N/A hoje), (3) acesso por caminho/id na **ponte FFI**, (4) chaves expostas, (5) injeção na saída. O relatório vive em **`docs/audit/`** (o `docs/security-audit/` virou ponteiro).
+- **Gate** [`tools/auditoria_seguranca.py`](tools/auditoria_seguranca.py) — decide o mecânico (segredo de alto sinal no bundle/docs/scripts, inventário da ponte, escape da saída) e, com **`--entrega`**, **exige o relatório**. Plugado no `scripts/ci-local.sh` e no `.githooks/pre-push` (`gate_seguranca`); prova nos dois sentidos em [`scripts/prova-auditoria-seguranca.sh`](scripts/prova-auditoria-seguranca.sh). O radar ganhou 3 padrões.
+- **Primeiro relatório** [`docs/audit/relatorio-auditoria-seguranca.pdf`](docs/audit/relatorio-auditoria-seguranca.pdf) — **1 achado (alta)**: a ponte não valida o `id` na construção de caminho (**path traversal**, `crates/kentron_ffi/src/bridge.rs:372,417,476`), com a issue pronta. Pontos fortes verificados incluídos. **Aberto em PENDING (P1).**
+
 ## [docs] Remote retido até o primeiro épico entregue (2026-12-01)
 
 O dono: *"envie para a main mas não vamos subir para o github… até termos ao menos o primeiro épico entregue, o remote fica desincronizado com o local."*
