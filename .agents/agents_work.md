@@ -294,6 +294,17 @@ A sessão `cline/3ff0f` foi encerrada e está em "Concluído recentemente".
 
 ## 🟢 Concluído recentemente
 
+### opencode/e005-f2.2b — E-005 F2.2b-ii: o vínculo áudio↔obra na tela, com o badge (fecha o F2)
+- **Início**: 2026-12-01 11:58 (UTC) · **Última atualização**: 2026-12-01 12:11 (UTC)
+- **Repositórios**: `kentron-music` (`main` = `61d4ea6`, `--ff-only`) · **Branches**: `feat/e005-f2.2b-vinculo` (integrada; **não apagada**) · **Worktrees**: nenhum
+- **Demanda**: executar o Incremento 2 da ADR-0025 (FFI + tela + badge) — *"prossiga"*.
+- **Paths sob edição**: nenhum (incremento entregue).
+- **Status**: concluído. **Fecha o F2.** · **PRs**: nenhum (merge local `--ff-only`; **push retido**).
+
+**Feito (`61d4ea6`):** `anexar_gravacao(base_dir, versao_id, caminho, rotulo)` na ponte (hash + vínculo no manifesto da versão); `SongSummary` expõe `obra`/`interprete`/**`temGravacao`**; a **biblioteca mostra o badge "áudio"** e a ação **Anexar áudio** abre a importação no contexto da versão; a análise passou a **content-addressed** (`analises/<sha256>.json`). `bibliotecaDir` extraído para `biblioteca_dir.dart` (evita ciclo). **Medido:** `cargo test -p kentron_ffi` **49 verdes** (1 novo), `flutter test` **122 verdes**; analyze/clippy/fmt + gate de segurança + **gate de l10n** (no próprio diff) + refs OK.
+
+**Próximo:** **F3** (Estudo — player/mixer; o time-stretch pede **spike** primeiro).
+
 ### opencode/adr-0025-dominio — ADR-0025 aceita + a versão no domínio (schema v3)
 - **Início**: 2026-12-01 11:45 (UTC) · **Última atualização**: 2026-12-01 11:53 (UTC)
 - **Repositórios**: `kentron-music` (`main` = `d2e09a5`, `--ff-only`) · **Branches**: `feat/adr-0025-dominio-versao` (integrada; **não apagada**) · **Worktrees**: nenhum
