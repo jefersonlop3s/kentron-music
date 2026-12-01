@@ -8,7 +8,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `biblioteca_atual`, `caminho_da_analise`, `detail`, `evento`, `execucao_da_entrada`, `gravar_agenda`, `hash_do_arquivo`, `id_de_arquivo`, `indice_atual`, `key_note`, `ler_agendas`, `origem_da_terca`, `palavras_da_transcricao`, `resumo_de_analise`, `separar_com_separador`, `song_key`, `stems_do_diretorio`, `summary_da_obra`, `summary_do_bundle`, `summary`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `AnaliseNoDisco`, `ManifestStems`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// Analisa um arquivo de áudio do usuário e devolve o resumo musical.
 ///
@@ -289,6 +289,23 @@ Future<String> cifraComGrade({
   titulo: titulo,
 );
 
+/// Mede a **afinação** da gravação contra os alvos (Hz) da afinação escolhida
+/// (E-005 F5.1). O motor decide e **abstém** onde não há evidência; a ponte só
+/// adapta. O catálogo de afinações é dado da tela — o motor recebe as
+/// frequências-alvo (ADR-0026).
+///
+/// # Errors
+///
+/// Arquivo inexistente ou que o Symphonia não decodifica devolvem mensagem
+/// legível — o Dart recebe exceção, nunca um resultado parcial.
+Future<AfinacaoResumo> medirAfinacao({
+  required String caminho,
+  required List<double> alvosHz,
+}) => RustLib.instance.api.crateBridgeMedirAfinacao(
+  caminho: caminho,
+  alvosHz: alvosHz,
+);
+
 /// Garante que a biblioteca existe: cria o diretório e um **índice vazio** na
 /// primeira execução (E-005, achado da prova em dispositivo de 2026-12-01).
 ///
@@ -497,6 +514,28 @@ class AderenciaResumo {
           fonte == other.fonte;
 }
 
+/// O resultado do **afinador por corda** (E-005 F5.1, ADR-0026).
+class AfinacaoResumo {
+  /// Desvio **global** da gravação, em cents (0 = A440).
+  final double globalCents;
+
+  /// Uma leitura por corda-alvo, na ordem recebida.
+  final List<CordaAfinada> cordas;
+
+  const AfinacaoResumo({required this.globalCents, required this.cordas});
+
+  @override
+  int get hashCode => globalCents.hashCode ^ cordas.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is AfinacaoResumo &&
+          runtimeType == other.runtimeType &&
+          globalCents == other.globalCents &&
+          cordas == other.cordas;
+}
+
 /// A análise de uma música como volta do disco, com a validade do hash.
 class AnaliseSalva {
   final ResumoAnalise resumo;
@@ -602,6 +641,52 @@ class CompassoResumo {
           compassoS == other.compassoS &&
           confiavel == other.confiavel &&
           avisoDeNivel == other.avisoDeNivel;
+}
+
+/// Leitura de **uma corda** pelo afinador (E-005 F5.1, ADR-0026).
+class CordaAfinada {
+  /// Frequência-alvo (a da afinação escolhida).
+  final double alvoHz;
+
+  /// Frequência medida. `None` = **abstenção** (sem periodicidade no alvo).
+  final double? medidoHz;
+
+  /// Desvio em cents (positivo = agudo). `None` = abstenção.
+  final double? cents;
+
+  /// Fração de quadros com energia e periodicidade válidas.
+  final double confianca;
+
+  /// Dispersão (MAD) das leituras, em cents. Alta = altura instável (mix) ⇒
+  /// a leitura foi **abstida**.
+  final double dispersaoCents;
+
+  const CordaAfinada({
+    required this.alvoHz,
+    this.medidoHz,
+    this.cents,
+    required this.confianca,
+    required this.dispersaoCents,
+  });
+
+  @override
+  int get hashCode =>
+      alvoHz.hashCode ^
+      medidoHz.hashCode ^
+      cents.hashCode ^
+      confianca.hashCode ^
+      dispersaoCents.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is CordaAfinada &&
+          runtimeType == other.runtimeType &&
+          alvoHz == other.alvoHz &&
+          medidoHz == other.medidoHz &&
+          cents == other.cents &&
+          confianca == other.confianca &&
+          dispersaoCents == other.dispersaoCents;
 }
 
 /// A dinâmica global (EBU R128).

@@ -33,6 +33,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AderenciaResumo dco_decode_aderencia_resumo(dynamic raw);
 
   @protected
+  AfinacaoResumo dco_decode_afinacao_resumo(dynamic raw);
+
+  @protected
   AnaliseSalva dco_decode_analise_salva(dynamic raw);
 
   @protected
@@ -42,6 +45,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AnaliseSalva dco_decode_box_autoadd_analise_salva(dynamic raw);
 
   @protected
+  double dco_decode_box_autoadd_f_32(dynamic raw);
+
+  @protected
   ResumoAnalise dco_decode_box_autoadd_resumo_analise(dynamic raw);
 
   @protected
@@ -49,6 +55,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   CompassoResumo dco_decode_compasso_resumo(dynamic raw);
+
+  @protected
+  CordaAfinada dco_decode_corda_afinada(dynamic raw);
 
   @protected
   DynamicsResumo dco_decode_dynamics_resumo(dynamic raw);
@@ -78,6 +87,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<ChordMark> dco_decode_list_chord_mark(dynamic raw);
 
   @protected
+  List<CordaAfinada> dco_decode_list_corda_afinada(dynamic raw);
+
+  @protected
   List<EntradaAgenda> dco_decode_list_entrada_agenda(dynamic raw);
 
   @protected
@@ -88,6 +100,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<ObraDoRelatorio> dco_decode_list_obra_do_relatorio(dynamic raw);
+
+  @protected
+  List<double> dco_decode_list_prim_f_32_loose(dynamic raw);
+
+  @protected
+  Float32List dco_decode_list_prim_f_32_strict(dynamic raw);
 
   @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
@@ -118,6 +136,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   AnaliseSalva? dco_decode_opt_box_autoadd_analise_salva(dynamic raw);
+
+  @protected
+  double? dco_decode_opt_box_autoadd_f_32(dynamic raw);
 
   @protected
   ResumoAnalise? dco_decode_opt_box_autoadd_resumo_analise(dynamic raw);
@@ -185,6 +206,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AderenciaResumo sse_decode_aderencia_resumo(SseDeserializer deserializer);
 
   @protected
+  AfinacaoResumo sse_decode_afinacao_resumo(SseDeserializer deserializer);
+
+  @protected
   AnaliseSalva sse_decode_analise_salva(SseDeserializer deserializer);
 
   @protected
@@ -196,6 +220,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  double sse_decode_box_autoadd_f_32(SseDeserializer deserializer);
+
+  @protected
   ResumoAnalise sse_decode_box_autoadd_resumo_analise(
     SseDeserializer deserializer,
   );
@@ -205,6 +232,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   CompassoResumo sse_decode_compasso_resumo(SseDeserializer deserializer);
+
+  @protected
+  CordaAfinada sse_decode_corda_afinada(SseDeserializer deserializer);
 
   @protected
   DynamicsResumo sse_decode_dynamics_resumo(SseDeserializer deserializer);
@@ -234,6 +264,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<ChordMark> sse_decode_list_chord_mark(SseDeserializer deserializer);
 
   @protected
+  List<CordaAfinada> sse_decode_list_corda_afinada(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<EntradaAgenda> sse_decode_list_entrada_agenda(
     SseDeserializer deserializer,
   );
@@ -252,6 +287,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<ObraDoRelatorio> sse_decode_list_obra_do_relatorio(
     SseDeserializer deserializer,
   );
+
+  @protected
+  List<double> sse_decode_list_prim_f_32_loose(SseDeserializer deserializer);
+
+  @protected
+  Float32List sse_decode_list_prim_f_32_strict(SseDeserializer deserializer);
 
   @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
@@ -290,6 +331,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AnaliseSalva? sse_decode_opt_box_autoadd_analise_salva(
     SseDeserializer deserializer,
   );
+
+  @protected
+  double? sse_decode_opt_box_autoadd_f_32(SseDeserializer deserializer);
 
   @protected
   ResumoAnalise? sse_decode_opt_box_autoadd_resumo_analise(
@@ -366,6 +410,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_afinacao_resumo(
+    AfinacaoResumo self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_analise_salva(AnaliseSalva self, SseSerializer serializer);
 
   @protected
@@ -376,6 +426,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     AnaliseSalva self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_box_autoadd_f_32(double self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_resumo_analise(
@@ -391,6 +444,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     CompassoResumo self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_corda_afinada(CordaAfinada self, SseSerializer serializer);
 
   @protected
   void sse_encode_dynamics_resumo(
@@ -429,6 +485,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_corda_afinada(
+    List<CordaAfinada> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_entrada_agenda(
     List<EntradaAgenda> self,
     SseSerializer serializer,
@@ -449,6 +511,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_obra_do_relatorio(
     List<ObraDoRelatorio> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_prim_f_32_loose(
+    List<double> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_prim_f_32_strict(
+    Float32List self,
     SseSerializer serializer,
   );
 
@@ -505,6 +579,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     AnaliseSalva? self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_opt_box_autoadd_f_32(double? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_resumo_analise(

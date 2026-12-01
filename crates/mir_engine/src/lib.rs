@@ -13,6 +13,7 @@
 //! confirmar.
 
 pub mod aderencia;
+pub mod afinacao;
 pub mod baixo;
 pub mod cauda;
 pub mod chords;

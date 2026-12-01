@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 666015194;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1105613955;
 
 // Section: executor
 
@@ -468,6 +468,40 @@ fn wire__crate__bridge__medir_aderencia_impl(
                 transform_result_sse::<_, String>((move || {
                     let output_ok =
                         crate::bridge::medir_aderencia(api_letra, api_transcricao, api_fonte)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__bridge__medir_afinacao_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "medir_afinacao",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_caminho = <String>::sse_decode(&mut deserializer);
+            let api_alvos_hz = <Vec<f32>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, String>((move || {
+                    let output_ok = crate::bridge::medir_afinacao(api_caminho, api_alvos_hz)?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
@@ -989,6 +1023,18 @@ impl SseDecode for crate::bridge::AderenciaResumo {
     }
 }
 
+impl SseDecode for crate::bridge::AfinacaoResumo {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_globalCents = <f32>::sse_decode(deserializer);
+        let mut var_cordas = <Vec<crate::bridge::CordaAfinada>>::sse_decode(deserializer);
+        return crate::bridge::AfinacaoResumo {
+            global_cents: var_globalCents,
+            cordas: var_cordas,
+        };
+    }
+}
+
 impl SseDecode for crate::bridge::AnaliseSalva {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1038,6 +1084,24 @@ impl SseDecode for crate::bridge::CompassoResumo {
             compasso_s: var_compassoS,
             confiavel: var_confiavel,
             aviso_de_nivel: var_avisoDeNivel,
+        };
+    }
+}
+
+impl SseDecode for crate::bridge::CordaAfinada {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_alvoHz = <f32>::sse_decode(deserializer);
+        let mut var_medidoHz = <Option<f32>>::sse_decode(deserializer);
+        let mut var_cents = <Option<f32>>::sse_decode(deserializer);
+        let mut var_confianca = <f32>::sse_decode(deserializer);
+        let mut var_dispersaoCents = <f32>::sse_decode(deserializer);
+        return crate::bridge::CordaAfinada {
+            alvo_hz: var_alvoHz,
+            medido_hz: var_medidoHz,
+            cents: var_cents,
+            confianca: var_confianca,
+            dispersao_cents: var_dispersaoCents,
         };
     }
 }
@@ -1157,6 +1221,18 @@ impl SseDecode for Vec<crate::bridge::ChordMark> {
     }
 }
 
+impl SseDecode for Vec<crate::bridge::CordaAfinada> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::bridge::CordaAfinada>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<crate::bridge::EntradaAgenda> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1200,6 +1276,18 @@ impl SseDecode for Vec<crate::bridge::ObraDoRelatorio> {
         let mut ans_ = Vec::with_capacity(len_ as usize);
         for idx_ in 0..len_ {
             ans_.push(<crate::bridge::ObraDoRelatorio>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<f32> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<f32>::sse_decode(deserializer));
         }
         return ans_;
     }
@@ -1323,6 +1411,17 @@ impl SseDecode for Option<crate::bridge::AnaliseSalva> {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         if (<bool>::sse_decode(deserializer)) {
             return Some(<crate::bridge::AnaliseSalva>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<f32> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<f32>::sse_decode(deserializer));
         } else {
             return None;
         }
@@ -1630,19 +1729,20 @@ fn pde_ffi_dispatcher_primary_impl(
         10 => wire__crate__bridge__listar_agenda_impl(port, ptr, rust_vec_len, data_len),
         11 => wire__crate__bridge__listar_biblioteca_impl(port, ptr, rust_vec_len, data_len),
         12 => wire__crate__bridge__medir_aderencia_impl(port, ptr, rust_vec_len, data_len),
-        13 => wire__crate__bridge__parse_musicxml_impl(port, ptr, rust_vec_len, data_len),
-        14 => wire__crate__bridge__parse_song_impl(port, ptr, rust_vec_len, data_len),
-        15 => wire__crate__bridge__pode_publicar_impl(port, ptr, rust_vec_len, data_len),
-        16 => wire__crate__bridge__read_musicxml_impl(port, ptr, rust_vec_len, data_len),
-        17 => wire__crate__bridge__read_song_impl(port, ptr, rust_vec_len, data_len),
-        18 => wire__crate__bridge__relatorio_de_uso_impl(port, ptr, rust_vec_len, data_len),
-        19 => wire__crate__bridge__remover_da_biblioteca_impl(port, ptr, rust_vec_len, data_len),
-        20 => wire__crate__bridge__repetir_ultimo_evento_impl(port, ptr, rust_vec_len, data_len),
-        21 => wire__crate__bridge__salvar_analise_impl(port, ptr, rust_vec_len, data_len),
-        22 => wire__crate__bridge__salvar_evento_agenda_impl(port, ptr, rust_vec_len, data_len),
-        23 => wire__crate__bridge__salvar_na_biblioteca_impl(port, ptr, rust_vec_len, data_len),
-        24 => wire__crate__bridge__separar_stems_impl(port, ptr, rust_vec_len, data_len),
-        25 => wire__crate__bridge__transpose_song_impl(port, ptr, rust_vec_len, data_len),
+        13 => wire__crate__bridge__medir_afinacao_impl(port, ptr, rust_vec_len, data_len),
+        14 => wire__crate__bridge__parse_musicxml_impl(port, ptr, rust_vec_len, data_len),
+        15 => wire__crate__bridge__parse_song_impl(port, ptr, rust_vec_len, data_len),
+        16 => wire__crate__bridge__pode_publicar_impl(port, ptr, rust_vec_len, data_len),
+        17 => wire__crate__bridge__read_musicxml_impl(port, ptr, rust_vec_len, data_len),
+        18 => wire__crate__bridge__read_song_impl(port, ptr, rust_vec_len, data_len),
+        19 => wire__crate__bridge__relatorio_de_uso_impl(port, ptr, rust_vec_len, data_len),
+        20 => wire__crate__bridge__remover_da_biblioteca_impl(port, ptr, rust_vec_len, data_len),
+        21 => wire__crate__bridge__repetir_ultimo_evento_impl(port, ptr, rust_vec_len, data_len),
+        22 => wire__crate__bridge__salvar_analise_impl(port, ptr, rust_vec_len, data_len),
+        23 => wire__crate__bridge__salvar_evento_agenda_impl(port, ptr, rust_vec_len, data_len),
+        24 => wire__crate__bridge__salvar_na_biblioteca_impl(port, ptr, rust_vec_len, data_len),
+        25 => wire__crate__bridge__separar_stems_impl(port, ptr, rust_vec_len, data_len),
+        26 => wire__crate__bridge__transpose_song_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -1686,6 +1786,24 @@ impl flutter_rust_bridge::IntoIntoDart<crate::bridge::AderenciaResumo>
     for crate::bridge::AderenciaResumo
 {
     fn into_into_dart(self) -> crate::bridge::AderenciaResumo {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::bridge::AfinacaoResumo {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.global_cents.into_into_dart().into_dart(),
+            self.cordas.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::bridge::AfinacaoResumo {}
+impl flutter_rust_bridge::IntoIntoDart<crate::bridge::AfinacaoResumo>
+    for crate::bridge::AfinacaoResumo
+{
+    fn into_into_dart(self) -> crate::bridge::AfinacaoResumo {
         self
     }
 }
@@ -1743,6 +1861,27 @@ impl flutter_rust_bridge::IntoIntoDart<crate::bridge::CompassoResumo>
     for crate::bridge::CompassoResumo
 {
     fn into_into_dart(self) -> crate::bridge::CompassoResumo {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::bridge::CordaAfinada {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.alvo_hz.into_into_dart().into_dart(),
+            self.medido_hz.into_into_dart().into_dart(),
+            self.cents.into_into_dart().into_dart(),
+            self.confianca.into_into_dart().into_dart(),
+            self.dispersao_cents.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::bridge::CordaAfinada {}
+impl flutter_rust_bridge::IntoIntoDart<crate::bridge::CordaAfinada>
+    for crate::bridge::CordaAfinada
+{
+    fn into_into_dart(self) -> crate::bridge::CordaAfinada {
         self
     }
 }
@@ -2167,6 +2306,14 @@ impl SseEncode for crate::bridge::AderenciaResumo {
     }
 }
 
+impl SseEncode for crate::bridge::AfinacaoResumo {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <f32>::sse_encode(self.global_cents, serializer);
+        <Vec<crate::bridge::CordaAfinada>>::sse_encode(self.cordas, serializer);
+    }
+}
+
 impl SseEncode for crate::bridge::AnaliseSalva {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -2200,6 +2347,17 @@ impl SseEncode for crate::bridge::CompassoResumo {
         <f32>::sse_encode(self.compasso_s, serializer);
         <bool>::sse_encode(self.confiavel, serializer);
         <Option<String>>::sse_encode(self.aviso_de_nivel, serializer);
+    }
+}
+
+impl SseEncode for crate::bridge::CordaAfinada {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <f32>::sse_encode(self.alvo_hz, serializer);
+        <Option<f32>>::sse_encode(self.medido_hz, serializer);
+        <Option<f32>>::sse_encode(self.cents, serializer);
+        <f32>::sse_encode(self.confianca, serializer);
+        <f32>::sse_encode(self.dispersao_cents, serializer);
     }
 }
 
@@ -2294,6 +2452,16 @@ impl SseEncode for Vec<crate::bridge::ChordMark> {
     }
 }
 
+impl SseEncode for Vec<crate::bridge::CordaAfinada> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::bridge::CordaAfinada>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<crate::bridge::EntradaAgenda> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -2330,6 +2498,16 @@ impl SseEncode for Vec<crate::bridge::ObraDoRelatorio> {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <crate::bridge::ObraDoRelatorio>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<f32> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <f32>::sse_encode(item, serializer);
         }
     }
 }
@@ -2431,6 +2609,16 @@ impl SseEncode for Option<crate::bridge::AnaliseSalva> {
         <bool>::sse_encode(self.is_some(), serializer);
         if let Some(value) = self {
             <crate::bridge::AnaliseSalva>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<f32> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <f32>::sse_encode(value, serializer);
         }
     }
 }

@@ -420,7 +420,7 @@ fn main() -> ExitCode {
                 return explicar_letra_por_ficha(&titulo, ano_corrente);
             }
             eprintln!(
-                "uso: mir <arquivo.wav> [--json|--chordpro|--frases-vocais] \
+                "uso: mir <arquivo.wav> [--json|--chordpro|--frases-vocais|--afinacao [--afinacao-hz hz,hz,...]] \
                  [--letra arquivo | --hino titulo] [--licenca texto] [--gravacao \"desc|ano|titular\"] \
                  [--extraida-por nome] [--stems dir] [--manter-cauda] | --listar-hinos | --auditar-corpus | --ficha \"campos\" | \
                  --listar-fichas | --ficha-hino \"hinário|número\" | --auditar-fichas"
@@ -528,6 +528,48 @@ fn main() -> ExitCode {
                 fim,
                 fim - inicio
             );
+        }
+        return ExitCode::SUCCESS;
+    }
+
+    // Afinador por corda (ADR-0026, E-005 F5.1): mede o desvio ao alvo de cada
+    // corda e o global da gravação. Sem `--afinacao-hz`, usa E standard.
+    if args.iter().any(|a| a == "--afinacao") {
+        let alvos: Vec<f32> = valor_de("--afinacao-hz").map_or_else(
+            || {
+                vec![
+                    82.406_89, 110.0, 146.832_38, 195.997_72, 246.941_65, 329.627_56,
+                ]
+            },
+            |lista| {
+                lista
+                    .split(',')
+                    .filter_map(|v| v.trim().parse::<f32>().ok())
+                    .collect()
+            },
+        );
+        let medida = mir_engine::afinacao::medir(&audio, &alvos);
+        println!(
+            "afinação global: {:+.1} cents (0 = A440) · {} corda(s)",
+            medida.global_cents,
+            medida.cordas.len()
+        );
+        for (i, corda) in medida.cordas.iter().enumerate() {
+            match (corda.medido_hz, corda.cents) {
+                (Some(hz), Some(c)) => println!(
+                    "  corda {}: alvo {:.1} Hz · medido {:.1} Hz · {:+.1} cents · conf {:.2}",
+                    i + 1,
+                    corda.alvo_hz,
+                    hz,
+                    c,
+                    corda.confianca
+                ),
+                _ => println!(
+                    "  corda {}: alvo {:.1} Hz · abstenção (sem evidência)",
+                    i + 1,
+                    corda.alvo_hz
+                ),
+            }
         }
         return ExitCode::SUCCESS;
     }

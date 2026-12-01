@@ -956,6 +956,64 @@ pub fn cifra_com_grade(caminho: String, letra: String, titulo: String) -> Result
     ))
 }
 
+/// Leitura de **uma corda** pelo afinador (E-005 F5.1, ADR-0026).
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct CordaAfinada {
+    /// Frequência-alvo (a da afinação escolhida).
+    pub alvo_hz: f32,
+    /// Frequência medida. `None` = **abstenção** (sem periodicidade no alvo).
+    pub medido_hz: Option<f32>,
+    /// Desvio em cents (positivo = agudo). `None` = abstenção.
+    pub cents: Option<f32>,
+    /// Fração de quadros com energia e periodicidade válidas.
+    pub confianca: f32,
+    /// Dispersão (MAD) das leituras, em cents. Alta = altura instável (mix) ⇒
+    /// a leitura foi **abstida**.
+    pub dispersao_cents: f32,
+}
+
+/// O resultado do **afinador por corda** (E-005 F5.1, ADR-0026).
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct AfinacaoResumo {
+    /// Desvio **global** da gravação, em cents (0 = A440).
+    pub global_cents: f32,
+    /// Uma leitura por corda-alvo, na ordem recebida.
+    pub cordas: Vec<CordaAfinada>,
+}
+
+/// Mede a **afinação** da gravação contra os alvos (Hz) da afinação escolhida
+/// (E-005 F5.1). O motor decide e **abstém** onde não há evidência; a ponte só
+/// adapta. O catálogo de afinações é dado da tela — o motor recebe as
+/// frequências-alvo (ADR-0026).
+///
+/// # Errors
+///
+/// Arquivo inexistente ou que o Symphonia não decodifica devolvem mensagem
+/// legível — o Dart recebe exceção, nunca um resultado parcial.
+pub fn medir_afinacao(caminho: String, alvos_hz: Vec<f32>) -> Result<AfinacaoResumo, String> {
+    let caminho = caminho.trim();
+    let path = std::path::Path::new(caminho);
+    if !path.is_file() {
+        return Err(format!("arquivo não encontrado: {caminho}"));
+    }
+    let audio = mir_engine::decode::abrir(path)?;
+    let medida = mir_engine::afinacao::medir(&audio, &alvos_hz);
+    Ok(AfinacaoResumo {
+        global_cents: medida.global_cents,
+        cordas: medida
+            .cordas
+            .iter()
+            .map(|corda| CordaAfinada {
+                alvo_hz: corda.alvo_hz,
+                medido_hz: corda.medido_hz,
+                cents: corda.cents,
+                confianca: corda.confianca,
+                dispersao_cents: corda.dispersao_cents,
+            })
+            .collect(),
+    })
+}
+
 /// Tokeniza a transcrição em palavras (tempo zero — a métrica não o usa).
 fn palavras_da_transcricao(texto: &str) -> Vec<mir_engine::aderencia::PalavraAsr> {
     texto
@@ -2898,6 +2956,23 @@ mod tests {
         assert!(listar_biblioteca(base.clone()).expect("listar").is_empty());
         // Idempotente: rodar de novo não apaga nada.
         garantir_biblioteca(base).expect("garantir de novo");
+    }
+
+    #[test]
+    fn mede_a_afinacao_por_corda_pela_ponte() {
+        let scratch = Scratch::new("afinacao");
+        let audio = scratch.path().join("la.wav");
+        wav_em(&audio, 44_100 * 2); // o helper gera um lá 440 Hz
+        let r = medir_afinacao(audio.to_string_lossy().into_owned(), vec![440.0, 110.0])
+            .expect("medir a afinação");
+        // Alvo 440: mede dentro de ±5 cents.
+        let la = r.cordas[0].cents.expect("deveria medir o lá");
+        assert!(la.abs() <= 5.0, "440 Hz deu {la:+.2} cents");
+        // Alvo A2 (110): não há energia na banda do lá 440 ⇒ abstenção.
+        assert!(
+            r.cordas[1].medido_hz.is_none(),
+            "A2 não deveria medir um lá 440"
+        );
     }
 
     #[test]
