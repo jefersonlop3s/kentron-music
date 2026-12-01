@@ -28,11 +28,11 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 ## 🔴 Em andamento
 
 ### opencode/e005-pesos-no-aparelho — os pesos do separador no aparelho (resíduo E-005)
-- **Início**: 2026-12-01 17:34 (UTC) · **Última atualização**: 2026-12-01 23:10 (UTC)
-- **Repositórios**: app-music · **Branches**: `opencode/e005-pesos-no-aparelho`, `docs/e005-adr-0027-licenca`, `docs/e005-espelho-sp-assets`, `fix/e005-sem-espelho-origem-oficial`, `feat/e005-instalacao-do-peso`, `test/e005-prova-em-aparelho`, `docs/e005-build-arm64-notas`, `fix/e005-ort-sem-arena`, `feat/e005-guarda-de-memoria` (mergeadas na `main` por `--ff-only`, mantidas) · **Worktrees**: nenhum (checkout principal)
-- **Demanda**: resíduo da E-005 escolhido pelo dono — fazer a separação de stems rodar no aparelho; depois F8.2+F7 (E-004) e E-001 F3/F4.
-- **Paths sob edição**: `crates/mir_engine/src/{stems_onnx,memoria}.rs`, `crates/kentron_ffi/src/bridge.rs`, `apps/kentron_app/lib/src/stage/*`, `apps/kentron_app/integration_test/pesos_e_stems_real_test.dart`, `packages/core_l10n/lib/l10n/app_*.arb`, `models/MANIFEST.toml`, `docs/adr/0027-*`, `docs/adr/0028-*`, `docs/gaps/2026-12-01-*`, `docs/epics/E-005-*`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`
-- **Status**: em andamento — **guarda de memória decidida e entregue (ADR-0028)**: sem 4 GB livres a separação não começa, com recusa explícita na tela e na ponte; **fallback 6→4 stems medido e rejeitado** (2,81 × 2,74 GiB). Provado no aparelho nos dois sentidos (0,9 GiB → recusa em <1 s; 5,7 GiB → separação em 136 s, pico 4,15 GiB). **Aberto:** caminho para quem é recusado (desktop/host), streaming dos stems (~0,7 GB), prova em iOS e onboarding.
+- **Início**: 2026-12-01 17:34 (UTC) · **Última atualização**: 2026-12-02 00:20 (UTC)
+- **Repositórios**: app-music · **Branches**: as anteriores + `perf/e005-stems-sem-acumulacao` (mergeadas na `main` por `--ff-only`, mantidas) · **Worktrees**: nenhum
+- **Demanda**: os três abertos do E-005 (desktop/host, acumulação, iOS/onboarding) e depois a fila da E-004 (F8.2 e F7).
+- **Paths sob edição**: `crates/mir_engine/src/{stems_onnx,wav,memoria,bin/mir}.rs`, `crates/kentron_ffi/src/bridge.rs`, `apps/kentron_app/lib/src/stage/*`, `packages/core_l10n/lib/l10n/app_*.arb`, `docs/adr/0027-*`, `docs/adr/0028-*`, `docs/gaps/2026-12-01-*`, `docs/epics/E-005-*`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`
+- **Status**: em andamento — **(2) acumulação resolvida** por streaming (pico 3,05 → 2,84 GiB, saída **idêntica**, RMS 0 contra o binário anterior). **Próximo:** (1) caminho desktop/host (stems importados pelo app) e (3) prova em iOS; depois E-004 F8.2 + F7.
 - **PRs**: nenhum (push é ato do dono)
 
 
