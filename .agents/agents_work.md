@@ -294,6 +294,17 @@ A sessão `cline/3ff0f` foi encerrada e está em "Concluído recentemente".
 
 ## 🟢 Concluído recentemente
 
+### opencode/adr-0025-dominio — ADR-0025 aceita + a versão no domínio (schema v3)
+- **Início**: 2026-12-01 11:45 (UTC) · **Última atualização**: 2026-12-01 11:53 (UTC)
+- **Repositórios**: `kentron-music` (`main` = `d2e09a5`, `--ff-only`) · **Branches**: `feat/adr-0025-dominio-versao` (integrada; **não apagada**) · **Worktrees**: nenhum
+- **Demanda**: o dono aceitou a ADR-0025 (*"Acito a ADR-0025"*); executar o contrato.
+- **Paths sob edição**: nenhum (incremento entregue).
+- **Status**: concluído (incremento **F2.2b-i**). · **PRs**: nenhum (merge local `--ff-only`; **push retido**).
+
+**Feito (`d2e09a5`):** ADR-0025 **aceita**; `notation_bundle` ganha `Versao { obra, interprete, ano, tom, arranjo, instrumentos, gravacao }` e `Gravacao { hash, caminho, rotulo }`; o `SongBundle` carrega a versão e o `meta.json` a persiste — **`schema_version` 3** + migração **v2→v3** (manifesto antigo carrega com a versão **vazia**). **Medido:** `cargo test -p notation_bundle` **149 verdes** (round-trip + migração); `cargo build --workspace` e `kentron_ffi` (48) OK.
+
+**Próximo (F2.2b-ii):** FFI `anexar_gravacao` (hash + vínculo) e o **badge na biblioteca**, com a **obra como entrada** e as **versões dentro**; o "reabrir" (F1.3) sai do mesmo lado.
+
 ### opencode/adr-0025-revisao — ADR-0025 revisada: a versão é a unidade, a obra é o agrupador
 - **Início**: 2026-12-01 11:30 (UTC) · **Última atualização**: 2026-12-01 11:38 (UTC)
 - **Repositórios**: `kentron-music` (`main` = `8fcbf7f`, `--ff-only`) · **Branches**: `docs/adr-0025-revisao` (integrada; **não apagada**) · **Worktrees**: nenhum
