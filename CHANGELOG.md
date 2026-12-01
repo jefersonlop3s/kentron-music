@@ -1,4 +1,12 @@
 # Changelog
+## [docs] E-005: plano detalhado (F1–F5) registrado no épico (2026-12-01)
+
+O dono: *"Aprova, registre e prossiga. Se o motor realmente estiver pronto, adicionamos web."*
+
+- **[E-005](docs/epics/E-005-integracao-do-motor-no-app.md)** ganha a seção **"Plano detalhado (aprovado 2026-12-01)"**: o **contrato FFI** (mapeado 1:1 a `report::Report`), o **progresso por `StreamSink`** (com smoke test primeiro), a **persistência** (`analise.json` lateral, sem acoplar o domínio ao MIR), as **telas reais** por fase, a **sequência** e a **validação**.
+- **Web fica fora de F1–F3** nesta entrega, por decisão do dono (reavaliar com o motor provado em mobile/desktop).
+- Execução começa por **F1.1a** (ponte `analisar_audio`) na branch `feat/e005-f1-analise`.
+
 ## [docs] Ordem de execução vigente formalizada no ROADMAP e no plano-mestre (2026-12-01)
 
 O dono: *"alinhe formalmente e atualize o ROADMAP / plano mestre, o que vale é o que definimos no replanejamento"*.

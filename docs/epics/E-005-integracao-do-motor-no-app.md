@@ -43,6 +43,55 @@ Levantar o **motor de áudio até o app**: importar a gravação do usuário, an
 - [ ] **F5.1** Pitch monitor (Hz/cent por corda) e dicionário de acordes por instrumento/afinação — na prévia é desenho; aqui consome `melody`/`chords`.
 - [ ] **Critério de saída:** afinação medida de gravação real bate com o afinador de referência dentro de ±5 cents; senão, **não sai**.
 
+## Plano detalhado (aprovado 2026-12-01)
+
+> Registrado por decisão do dono (*"Aprova, registre e prossiga"*). É a **fonte de execução** deste épico; o [ROADMAP](../ROADMAP.md) o põe em **1º na ordem de execução**. **Web fica fora de F1–F3 nesta entrega** — decisão do dono: *"se o motor realmente estiver pronto, adicionamos web"* (o `caminho` não existe no web; o motor é provado primeiro em mobile/desktop).
+
+### Fronteiras
+- Ponte `flutter_rust_bridge` **2.13.0**, bindings gerados de `crate::bridge`. Toda função nova entra em `crates/kentron_ffi`.
+- Decodificação por Symphonia, **sem ffmpeg** (ADR-0016); o motor recebe um **caminho**.
+- Layering: `mir_engine` calcula, `kentron_ffi` adapta (DTOs, **sem regra**), o app desenha.
+
+### Contrato FFI (F1)
+`ResumoAnalise` mapeia **1:1** de `report::Report` (nomes conferidos em `crates/mir_engine/src/report.rs`):
+
+| campo | origem no motor |
+|---|---|
+| `taxa`, `duracao_s`, `afinacao_cents` | `AudioInfo` |
+| `bpm` | `Tempo::bpm` |
+| `compasso.batidas` · `nome_sugerido` · `compasso_s` · `confiavel` · `aviso_de_nivel` | `Compasso::leitura.batidas` · `Leitura::sugestao()` · `Compasso::compasso_s` · `Compasso::grade_confiavel()` · `Compasso::aviso_de_nivel` |
+| `tonalidade.nome` · `segunda_nome` · `correlacao` · `margem` · `fragil` | `Tonalidade::rotulo()` · `segunda_nome` · `correlacao` · `margem` (`fragil = margem < 0,10`) |
+| `acordes[].inicio_s/fim_s/acorde/confianca/origem_terca` | `ChordSegment` (`origem_terca` ∈ `Template\|Croma\|Melodia\|Ausente`) |
+| `secoes[].inicio_s/fim_s/rotulo/papel/energia_relativa` | `Section` |
+| `dynamics.lufs/lra_lu/pico_dbfs` | `Dynamics::lufs_integrado/lra_lu/pico_amostra_dbfs` |
+
+**Abstenções preservadas:** `batidas = 0` e `nome_sugerido = None` quando o motor não decide — a tela mostra a abstenção, nunca um palpite.
+
+### Progresso e concorrência (F1.1b)
+- Canal por **`StreamSink`** do frb (`pub async fn …(sink: StreamSink<T>)` — conferido na fonte 2.13.0). **O primeiro passo é um smoke test** provando que o evento chega ao Dart (o projeto não usa stream hoje; não se assume).
+- **Fallback declarado:** `iniciar_analise() -> id` + `progresso(id)` por polling — mesmo contrato observável.
+
+### Persistência (F1.3)
+- `sha2` para o **`hash_entrada`** (nova dep Rust, MIT/Apache — entra junto da F1.3).
+- **Recomendado:** `<bundle>/analise.json` **lateral**, declarado no manifesto (mesmo padrão de `tabs/*.atex`) — **não acoplar `notation_bundle` a tipos do MIR**. Se o arquivo mudar (hash difere), a análise é **invalidada**, nunca reaproveitada em silêncio.
+
+### Telas reais (substituem as mock da prévia, ADR-0024 §4)
+F1.2 Importação · F2.2 Biblioteca (badge de stems) · F3 Estudo · F4.1 Leitor (barras) · F4.2 Letra/aderência · F5.1 Dicionário.
+
+### Dependências novas e governança
+Dart: `file_picker` (seleção) e um player para a F3 — **licenças conferidas antes**; Rust: `sha2` (F1.3).
+
+### Sequência
+1) **F1.1a** (ponte) → **F1.1b** (progresso) → **F1.2** (tela) → **F1.3** (persistência); 2) **F4.1**; 3) **F2**; 4) **F3** (após o **spike** do time-stretch); 5) **F4.2** → **F4.3** → **F5**. Paralelizável por path: F1/F4 (ponte+leitor) × F2/F3 (stems+estudo).
+
+### Validação por fase
+Rust (fixture WAV **gerada**, com controles), Flutter (ponte injetável, padrão `erro_do_nucleo.dart`), **real** (uma gravação do dono percorre importar → analisar → separar → estudar → cifra, sem ffmpeg), gates `clippy`/`test` + `analyze`/`test` + **APK arm64 instala**.
+
+### Decisões e fora de escopo
+1) **Web fora** de F1–F3 nesta entrega (reavaliar com o motor provado) · 2) progresso por **stream** (com smoke test) · 3) **spike** do time-stretch antes de F3 · 4) análise em **arquivo lateral** · 5) novas deps com licença · 6) transcrição por último.
+
+**Fora de escopo:** pitch monitor em **tempo real**; `band_mesh`/`stage_clock`/FOH (E-006); pauta MusicXML renderizada (R1.1).
+
 ## Mapa de integração (o que cada tela pede da ponte)
 
 | Tela (brief) | Consome | Estado do motor | Falta |
