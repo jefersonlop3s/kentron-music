@@ -294,6 +294,17 @@ A sessão `cline/3ff0f` foi encerrada e está em "Concluído recentemente".
 
 ## 🟢 Concluído recentemente
 
+### opencode/e005-f2 — E-005 F2.1/F2.2a: separação de stems com cache por hash, até a tela
+- **Início**: 2026-12-01 11:01 (UTC) · **Última atualização**: 2026-12-01 11:05 (UTC)
+- **Repositórios**: `kentron-music` (`main` = `9e68237`, `--ff-only`) · **Branches**: `feat/e005-f2-stems` (integrada; **não apagada**) · **Worktrees**: nenhum
+- **Demanda**: F2 do E-005 — stems no app.
+- **Paths sob edição**: nenhum (concluído).
+- **Status**: concluído (parcial declarado). · **PRs**: nenhum (merge local `--ff-only`; **push retido**).
+
+**Feito (`9e68237`):** `separar_stems(base_dir, caminho) -> Stems` na ponte — separa **uma vez** por faixa e guarda em `<base_dir>/stems/<sha256>/`; o `Stems` declara **separador**, **hash do modelo** e **hash da entrada**; separador **injetável** (testes sem os 136 MB dos pesos). A tela de importação **separa os stems** e mostra o estado. **Medido:** 48 Rust + 123 Flutter verdes; analyze/clippy/fmt + gate de segurança + **gate de l10n** (no próprio diff) + refs OK.
+
+**BLOQUEADO (F2.2b):** o badge "stems prontas" **por música na biblioteca** exige o **vínculo áudio↔obra** (a biblioteca lista cifras e não conhece o áudio) — mesmo gap do "reabrir" do F1.3. Precisa de decisão do dono (candidato a ADR/épico).
+
 ### opencode/l10n-gate — l10n vira padrão: gate que barra string de interface hardcoded no código novo
 - **Início**: 2026-12-01 10:59 (UTC) · **Última atualização**: 2026-12-01 11:00 (UTC)
 - **Repositórios**: `kentron-music` (`main` = `d0c16fb`, `--ff-only`) · **Branches**: `feat/l10n-gate` (integrada; **não apagada**) · **Worktrees**: nenhum
