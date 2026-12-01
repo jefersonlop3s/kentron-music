@@ -27,7 +27,7 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-Nenhuma sessão ativa no momento. A frente `opencode/e005-f1-analise` fechou a **F1.1a** da E-005 e está em "Concluído recentemente".
+Nenhuma sessão ativa no momento. As frentes `opencode/e005-f1-analise` e `opencode/gate-seguranca` estão em "Concluído recentemente".
 
 A sessão `cline/3ff0f` foi encerrada e está em "Concluído recentemente".
 
@@ -293,6 +293,19 @@ A sessão `cline/3ff0f` foi encerrada e está em "Concluído recentemente".
 - **Status**: **encerrada pelo dono em 2026-11-29 — "não trabalharemos daqui"**; a demanda **segue aberta** e foi **liberada para outra sessão** (folha de decisões, item 12, 2026-11-27). · **PRs**: —
 
 ## 🟢 Concluído recentemente
+
+### opencode/gate-seguranca — Gate de auditoria de segurança por entrega (skill + relatório em docs/audit/)
+- **Início**: 2026-12-01 10:30 (UTC) · **Última atualização**: 2026-12-01 10:37 (UTC)
+- **Repositórios**: `kentron-music` (`main` = `e5e3065`, `--ff-only`) · **Branches**: `feat/gate-seguranca` (integrada; **não apagada**) · **Worktrees**: nenhum
+- **Demanda**: *"torne gate para nosso código desenvolvido… relatórios em `docs/audit/`"*.
+- **Paths sob edição**: nenhum (concluído).
+- **Status**: concluído. · **PRs**: nenhum (merge local `--ff-only`; **push retido** — política de 2026-12-01).
+
+**Feito (`e5e3065`):** skill `auditoria-de-seguranca` (5 categorias adaptadas à stack local-first) + gate `tools/auditoria_seguranca.py` (segredo de alto sinal no bundle/docs/scripts, inventário da ponte, escape da saída; `--entrega` exige o relatório) plugado no `ci-local.sh` e no `pre-push` (`gate_seguranca`) + prova nos dois sentidos (`scripts/prova-auditoria-seguranca.sh`) + 3 padrões no radar + relatório em `docs/audit/` (o `docs/security-audit/` virou ponteiro).
+
+**Medido:** autoteste do gate ✅; prova nos dois sentidos ✅ (reprova o segredo sintético, libera a árvore real, `--entrega` exige o relatório); `bash -n`/`shellcheck` ✅; `verificar_refs`/`documentation.check` ✅; **PDF de 5 páginas verificado** (capa, rosca/barras, tabela com chip, issues).
+
+**Primeiro achado (alta), em PENDING:** a ponte não valida o `id` na construção de caminho (`crates/kentron_ffi/src/bridge.rs:372,417,476`) — path traversal, com a issue pronta no PDF.
 
 ### opencode/e005-f1-analise — E-005 F1: análise de áudio no app (ponte FFI + tela)
 - **Início**: 2026-12-01 10:22 (UTC) · **Última atualização**: 2026-12-01 10:26 (UTC)
