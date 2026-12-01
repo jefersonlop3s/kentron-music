@@ -30,6 +30,6 @@ Status: Proposto → Aceito | Rejeitado | Descontinuado | Substituído. **O acei
 | ADR-0022 | Identidade, sincronização e backup: Matrix, SSO e contas de grupo (R2) | **Proposto** — aguarda aceite do dono; execução no R2; emendado com sync LAN e QR | 2026-11-30 | kentron-music |
 | ADR-0023 | Inventário de telas e navegação do app (as 11 famílias do brief) | **Aceito** pelo dono (2026-12-01); substitui a ADR-0020 | 2026-11-30 | kentron-music |
 | ADR-0024 | Prévia de telas em mock (execução do inventário antes da integração) | **Aceito** — por instrução direta do dono (esta sessão) | 2026-11-30 | kentron-music |
-| ADR-0025 | Vínculo áudio ↔ obra: a versão é a unidade, a obra é o agrupador | **Proposto — revisado** em 2026-12-01 (o dono derrubou a redação de lista plana com os casos *Espelhos Mágicos* / *Ousado Amor*); aguarda aceite | 2026-12-01 | kentron-music |
+| ADR-0025 | Vínculo áudio ↔ obra: a versão é a unidade, a obra é o agrupador | **Aceito** pelo dono em 2026-12-01 (revisado no mesmo dia: a redação de lista plana caiu com os casos *Espelhos Mágicos* / *Ousado Amor*) | 2026-12-01 | kentron-music |
 
 **Próximo número livre**: ADR-0026.

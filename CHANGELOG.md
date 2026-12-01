@@ -1,4 +1,12 @@
 # Changelog
+## [feat] ADR-0025 no domínio: a versão entra no bundle (schema v3) (2026-12-01)
+
+`notation_bundle` ganha `Versao { obra, interprete, ano, tom, arranjo, instrumentos, gravacao }` e `Gravacao { hash, caminho, rotulo }`; o `SongBundle` carrega a versão e o manifesto (`meta.json`) a persiste — **`schema_version` 3**, com a migração **v2→v3** (manifesto antigo carrega com a versão **vazia**, nunca inventada). **Medido:** `cargo test -p notation_bundle` **149 verdes** (round-trip da versão + a migração); `cargo build --workspace` e `cargo test -p kentron_ffi` (48) OK. **F2.2b-i**; a FFI e a tela (**F2.2b-ii**) vêm na sequência.
+
+## [docs] ADR-0025 ACEITA: a versão é a unidade, a obra é o agrupador (2026-12-01)
+
+O dono aceitou a **[ADR-0025](docs/adr/0025-vinculo-audio-obra.md)** (revisada no mesmo dia). O contrato passa a valer: **Versão = bundle** (cifra + fontes + `{ obra, interprete, ano, tom, arranjo, instrumentos, gravação }`), **Obra = agrupador** (composição), vínculo áudio↔notação **1:1 por versão**, análise/stems por conteúdo, áudio referenciado. **Executa a partir daqui** (F2.2b e o "reabrir" do F1.3).
+
 ## [docs] ADR-0025 revisada: a versão é a unidade, a obra é o agrupador (2026-12-01)
 
 O dono derrubou a primeira redação (uma lista de gravações no manifesto da obra) com **casos reais**: *Espelhos Mágicos* (Oficina G3) — **uma obra, quatro versões** — e *Ousado Amor* — **versões de intérpretes diferentes**, modulando tom e arranjo. O ataque estruturado mostrou que "uma cifra por obra" não comporta N versões com tom/arranjo/instrumentos próprios.

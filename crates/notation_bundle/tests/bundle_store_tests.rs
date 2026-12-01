@@ -525,21 +525,18 @@ fn bundle_sem_fontes_nao_declara_arquivo_a_mais() {
     assert_eq!(loaded.musicxml(), None);
     assert!(loaded.tabs().is_empty());
 }
-/// Bundle escrito **antes** desta mudança carrega inteiro: manifesto v2 com só o
-/// `.cho`, sem partitura e sem tablatura.
+/// Bundle escrito **antes** da versão (ADR-0025) carrega inteiro: manifesto **v2**
+/// com só o `.cho`, sem partitura e sem tablatura — e **sem** os campos da versão,
+/// que **não são inventados**.
 ///
-/// É o teste que sustenta a decisão de **não** subir `schema_version`: o formato novo
-/// é superconjunto do antigo, e o arquivo antigo continua sendo um arquivo válido.
-///
-/// A versão vai **literal** (`2`), não a constante `SCHEMA_VERSION`: medido em
-/// 2026-11-26, com a constante o teste acompanhava um bump em silêncio e passava
-/// (`SCHEMA_VERSION = 3` sem passo de migração deixava este teste verde). Literal, ele
-/// reprova no dia em que alguém subir a versão — que é o dia de escrever o degrau na
-/// cadeia `MIGRATIONS` e de reargumentar a decisão.
+/// A versão vai **literal** (`3`), não a constante `SCHEMA_VERSION`: medido em
+/// 2026-11-26, com a constante o teste acompanhava um bump em silêncio e passava.
+/// Literal, ele reprova no dia em que alguém subir a versão — o dia de escrever o
+/// degrau na cadeia `MIGRATIONS` e de reargumentar a decisão.
 #[test]
-fn bundle_antigo_desta_build_carrega_sem_as_fontes() {
+fn bundle_v2_carrega_sem_a_versao() {
     assert_eq!(
-        SCHEMA_VERSION, 2,
+        SCHEMA_VERSION, 3,
         "se a versao subiu, o degrau de migracao tem de existir na cadeia e este teste se ajusta"
     );
     let scratch = Scratch::new("antigo-v2");
@@ -557,10 +554,51 @@ fn bundle_antigo_desta_build_carrega_sem_as_fontes() {
     assert_eq!(loaded.title(), "Santo");
     assert_eq!(loaded.musicxml(), None);
     assert!(loaded.tabs().is_empty());
+    // ADR-0025: sem os campos no manifesto, a versão é VAZIA — nunca inventada.
+    assert_eq!(loaded.versao().obra(), None);
+    assert_eq!(loaded.versao().tom(), None);
+    assert_eq!(loaded.versao().gravacao(), None);
 
     // E regravar o antigo não inventa arquivo: o inventário continua mínimo.
     let regravado = bundle_store::save_bundle(&dir, &loaded, None).expect("regravar");
     assert_eq!(regravado.files, [SONG_FILE.to_owned()]);
+    assert_eq!(regravado.schema_version, SCHEMA_VERSION);
+}
+
+/// A **versão** (ADR-0025) vai e volta inteira — agrupador, intérprete, ano, tom,
+/// arranjo, instrumentos e a **gravação** referenciada (hash + caminho + rótulo).
+#[test]
+fn a_versao_vai_e_volta_com_a_gravacao() {
+    use notation_bundle::bundle::{Gravacao, Versao};
+
+    let scratch = Scratch::new("versao");
+    let dir = scratch.path().join("espelhos-1996");
+    let com_versao = bundle("espelhos-1996", "Espelhos Mágicos").com_versao(
+        Versao::nova()
+            .da_obra("espelhos-magicos")
+            .com_interprete("Oficina G3")
+            .com_ano(1996)
+            .com_tom("E")
+            .com_arranjo("rock")
+            .com_instrumentos("voz, guitarra, baixo, bateria")
+            .com_gravacao(
+                Gravacao::nova("abc123", "/musicas/espelhos-1996.mp3").com_rotulo("estúdio"),
+            ),
+    );
+    bundle_store::save_bundle(&dir, &com_versao, None).expect("salvar");
+
+    let lido = bundle_store::load_bundle(&dir).expect("carregar");
+    let v = lido.versao();
+    assert_eq!(v.obra(), Some("espelhos-magicos"));
+    assert_eq!(v.interprete(), Some("Oficina G3"));
+    assert_eq!(v.ano(), Some(1996));
+    assert_eq!(v.tom(), Some("E"));
+    assert_eq!(v.arranjo(), Some("rock"));
+    assert_eq!(v.instrumentos(), Some("voz, guitarra, baixo, bateria"));
+    let g = v.gravacao().expect("gravação");
+    assert_eq!(g.hash(), "abc123");
+    assert_eq!(g.caminho(), "/musicas/espelhos-1996.mp3");
+    assert_eq!(g.rotulo(), Some("estúdio"));
 }
 
 /// Bundle v1 (formato de antes da emenda da agenda) carrega pela cadeia de migração.

@@ -1,6 +1,6 @@
 # ADR-0025 · Vínculo áudio ↔ obra: a versão é a unidade, a obra é o agrupador
 
-**Status:** Proposto — **revisado em 2026-12-01** (a primeira redação decidia uma lista plana de gravações no manifesto da obra; o dono a derrubou ao exigir **N versões com arranjo/tom/instrumentos/notação próprios**). Aguarda o aceite. **Data:** 2026-12-01. **Repositório:** kentron-music.
+**Status:** **Aceito pelo dono em 2026-12-01** — revisado no mesmo dia (a primeira redação decidia uma lista plana de gravações no manifesto da obra; o dono a derrubou ao exigir **N versões com arranjo/tom/instrumentos/notação próprios**). **Data:** 2026-12-01. **Repositório:** kentron-music.
 
 ## Contexto
 

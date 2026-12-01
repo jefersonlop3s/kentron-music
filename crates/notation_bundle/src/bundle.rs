@@ -187,6 +187,183 @@ fn validar_nome_tablatura(nome: &str) -> Result<String, BundleError> {
     Ok(nome.to_owned())
 }
 
+/// Normaliza um campo opcional: em branco vira `None` (o motor **não inventa**).
+fn nao_vazio(valor: impl Into<String>) -> Option<String> {
+    let valor = valor.into();
+    if valor.trim().is_empty() {
+        None
+    } else {
+        Some(valor)
+    }
+}
+
+/// Uma gravação (fonograma) de uma versão — o áudio é **referenciado**, não copiado
+/// (ADR-0025). O `hash` (sha256 do conteúdo) é a identidade; o `caminho` aponta o
+/// arquivo do usuário. Se o arquivo se move, o vínculo fica **inválido** — quem
+/// consome pede relocalização em vez de fingir que sumiu.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Gravacao {
+    hash: String,
+    caminho: String,
+    rotulo: Option<String>,
+}
+
+impl Gravacao {
+    /// Cria a gravação a partir do hash do conteúdo e do caminho do arquivo.
+    #[must_use]
+    pub fn nova(hash: impl Into<String>, caminho: impl Into<String>) -> Self {
+        Self {
+            hash: hash.into(),
+            caminho: caminho.into(),
+            rotulo: None,
+        }
+    }
+
+    /// Declara um rótulo para a gravação (ex.: `ao vivo`). Em branco não declara.
+    #[must_use]
+    pub fn com_rotulo(mut self, rotulo: impl Into<String>) -> Self {
+        if let Some(rotulo) = nao_vazio(rotulo) {
+            self.rotulo = Some(rotulo);
+        }
+        self
+    }
+
+    /// sha256 do conteúdo.
+    #[must_use]
+    pub fn hash(&self) -> &str {
+        &self.hash
+    }
+
+    /// Caminho do arquivo referenciado.
+    #[must_use]
+    pub fn caminho(&self) -> &str {
+        &self.caminho
+    }
+
+    /// Rótulo da gravação, quando declarado.
+    #[must_use]
+    pub fn rotulo(&self) -> Option<&str> {
+        self.rotulo.as_deref()
+    }
+}
+
+/// Os atributos de uma **versão** (manifestação) da obra — a unidade do vínculo
+/// áudio ↔ notação (ADR-0025).
+///
+/// O mesmo agrupador (`obra`) cobre os casos reais: *Espelhos Mágicos* com quatro
+/// versões; *Ousado Amor* com intérpretes diferentes modulando tom e arranjo.
+/// Todos os campos são opcionais — o motor **não inventa** o que a fonte não
+/// declara.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Versao {
+    obra: Option<String>,
+    interprete: Option<String>,
+    ano: Option<u16>,
+    tom: Option<String>,
+    arranjo: Option<String>,
+    instrumentos: Option<String>,
+    gravacao: Option<Gravacao>,
+}
+
+impl Versao {
+    /// Uma versão sem nenhum campo declarado.
+    #[must_use]
+    pub fn nova() -> Self {
+        Self::default()
+    }
+
+    /// Declara o agrupador da composição (ex.: `espelhos-magicos`).
+    #[must_use]
+    pub fn da_obra(mut self, obra: impl Into<String>) -> Self {
+        self.obra = nao_vazio(obra);
+        self
+    }
+
+    /// Declara o intérprete da versão (pode **diferir** do autor da obra).
+    #[must_use]
+    pub fn com_interprete(mut self, interprete: impl Into<String>) -> Self {
+        self.interprete = nao_vazio(interprete);
+        self
+    }
+
+    /// Declara o ano da versão.
+    #[must_use]
+    pub fn com_ano(mut self, ano: u16) -> Self {
+        self.ano = Some(ano);
+        self
+    }
+
+    /// Declara o tom da versão (o `{key}` da cifra costuma ser o mesmo).
+    #[must_use]
+    pub fn com_tom(mut self, tom: impl Into<String>) -> Self {
+        self.tom = nao_vazio(tom);
+        self
+    }
+
+    /// Declara o arranjo (ex.: `acústico`).
+    #[must_use]
+    pub fn com_arranjo(mut self, arranjo: impl Into<String>) -> Self {
+        self.arranjo = nao_vazio(arranjo);
+        self
+    }
+
+    /// Declara os instrumentos (ex.: `voz, violão, cajón`).
+    #[must_use]
+    pub fn com_instrumentos(mut self, instrumentos: impl Into<String>) -> Self {
+        self.instrumentos = nao_vazio(instrumentos);
+        self
+    }
+
+    /// Anexa a gravação (o áudio referenciado).
+    #[must_use]
+    pub fn com_gravacao(mut self, gravacao: Gravacao) -> Self {
+        self.gravacao = Some(gravacao);
+        self
+    }
+
+    /// O agrupador da composição, quando declarado.
+    #[must_use]
+    pub fn obra(&self) -> Option<&str> {
+        self.obra.as_deref()
+    }
+
+    /// O intérprete, quando declarado.
+    #[must_use]
+    pub fn interprete(&self) -> Option<&str> {
+        self.interprete.as_deref()
+    }
+
+    /// O ano, quando declarado.
+    #[must_use]
+    pub fn ano(&self) -> Option<u16> {
+        self.ano
+    }
+
+    /// O tom, quando declarado.
+    #[must_use]
+    pub fn tom(&self) -> Option<&str> {
+        self.tom.as_deref()
+    }
+
+    /// O arranjo, quando declarado.
+    #[must_use]
+    pub fn arranjo(&self) -> Option<&str> {
+        self.arranjo.as_deref()
+    }
+
+    /// Os instrumentos, quando declarados.
+    #[must_use]
+    pub fn instrumentos(&self) -> Option<&str> {
+        self.instrumentos.as_deref()
+    }
+
+    /// A gravação, quando declarada.
+    #[must_use]
+    pub fn gravacao(&self) -> Option<&Gravacao> {
+        self.gravacao.as_ref()
+    }
+}
+
 /// One song package: identity, tags and the canonical [`Song`].
 ///
 /// Title, artist and key are read from the song metadata, so they are never
@@ -203,6 +380,7 @@ pub struct SongBundle {
     tags: Vec<String>,
     musicxml: Option<String>,
     tabs: Vec<Tablatura>,
+    versao: Versao,
 }
 
 impl SongBundle {
@@ -215,6 +393,7 @@ impl SongBundle {
                 tags: Vec::new(),
                 musicxml: None,
                 tabs: Vec::new(),
+                versao: Versao::nova(),
             }),
             _ => Err(BundleError::MissingTitle),
         }
@@ -311,6 +490,19 @@ impl SongBundle {
     #[must_use]
     pub fn tabs(&self) -> &[Tablatura] {
         &self.tabs
+    }
+
+    /// Declara a **versão** — os atributos da manifestação (ADR-0025).
+    #[must_use]
+    pub fn com_versao(mut self, versao: Versao) -> Self {
+        self.versao = versao;
+        self
+    }
+
+    /// Os atributos da versão (ADR-0025).
+    #[must_use]
+    pub fn versao(&self) -> &Versao {
+        &self.versao
     }
 }
 

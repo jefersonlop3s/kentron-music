@@ -35,12 +35,13 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::bundle::{
-    BundleError, Execucao, Library, Setlist, SetlistId, SongBundle, SongId, Tablatura,
+    BundleError, Execucao, Gravacao, Library, Setlist, SetlistId, SongBundle, SongId, Tablatura,
+    Versao,
 };
 use crate::chordpro::{self, ChordProParser};
 
 /// Schema version written by this build.
-pub const SCHEMA_VERSION: u32 = 2;
+pub const SCHEMA_VERSION: u32 = 3;
 /// Manifest file name inside a bundle directory.
 pub const MANIFEST_FILE: &str = "meta.json";
 /// ChordPro source file name inside a bundle directory.
@@ -172,6 +173,42 @@ pub struct BundleManifest {
     pub updated_at: Option<String>,
     /// Files the directory declares, relative to it.
     pub files: Vec<String>,
+    // ── A versão (ADR-0025) ────────────────────────────────────────────────
+    // `#[serde(default)]`: um manifesto v2 carrega **sem** estes campos, viram
+    // `None` — campo ausente nunca é inventado.
+    /// O agrupador da composição (ex.: `espelhos-magicos`).
+    #[serde(default)]
+    pub obra: Option<String>,
+    /// O intérprete da versão (pode diferir do autor da obra).
+    #[serde(default)]
+    pub interprete: Option<String>,
+    /// O ano da versão.
+    #[serde(default)]
+    pub ano: Option<u16>,
+    /// O tom da versão.
+    #[serde(default)]
+    pub tom: Option<String>,
+    /// O arranjo (ex.: `acústico`).
+    #[serde(default)]
+    pub arranjo: Option<String>,
+    /// Os instrumentos (ex.: `voz, violão, cajón`).
+    #[serde(default)]
+    pub instrumentos: Option<String>,
+    /// A gravação (áudio referenciado).
+    #[serde(default)]
+    pub gravacao: Option<GravacaoFile>,
+}
+
+/// A gravação de uma versão, como fica no manifesto (`meta.json`) — ADR-0025.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct GravacaoFile {
+    /// sha256 do conteúdo do áudio.
+    pub hash: String,
+    /// Caminho do arquivo referenciado (não copiado).
+    pub caminho: String,
+    /// Rótulo da gravação (ex.: `ao vivo`), quando declarado.
+    #[serde(default)]
+    pub rotulo: Option<String>,
 }
 
 /// Library index: the identifiers the library holds, in identifier order.
@@ -216,7 +253,7 @@ type MigrationStep = fn(Value) -> Result<Value, StoreError>;
 /// v1 → v2: a entrada da agenda deixa de ser um id solto e passa a ser execução,
 /// com versão e tom. **Campo que não existe fica ausente**, nunca inventado: o
 /// relatório diz "versão não declarada" em vez de chutar um arranjo.
-const MIGRATIONS: &[(u32, MigrationStep)] = &[(1, migrar_1_para_2)];
+const MIGRATIONS: &[(u32, MigrationStep)] = &[(1, migrar_1_para_2), (2, migrar_2_para_3)];
 
 /// v1 → v2. Mexe só onde há `entries`: manifesto e índice da biblioteca passam
 /// sem alteração de forma, apenas com a versão carimbada.
@@ -229,6 +266,14 @@ fn migrar_1_para_2(mut value: Value) -> Result<Value, StoreError> {
         }
     }
     value["schema_version"] = Value::from(2);
+    Ok(value)
+}
+
+/// v2 → v3. Acrescenta os campos da **versão** (ADR-0025); todos `#[serde(default)]`,
+/// então um manifesto v2 carrega como uma versão **sem nada declarado** — o motor
+/// não inventa tom, arranjo nem instrumentos.
+fn migrar_2_para_3(mut value: Value) -> Result<Value, StoreError> {
+    value["schema_version"] = Value::from(3);
     Ok(value)
 }
 
@@ -376,11 +421,23 @@ pub fn save_bundle(
         }
     }
 
+    let versao = bundle.versao();
     let manifest = BundleManifest {
         schema_version: SCHEMA_VERSION,
         id: bundle.id().as_str().to_owned(),
         updated_at: updated_at.map(str::to_owned),
         files,
+        obra: versao.obra().map(str::to_owned),
+        interprete: versao.interprete().map(str::to_owned),
+        ano: versao.ano(),
+        tom: versao.tom().map(str::to_owned),
+        arranjo: versao.arranjo().map(str::to_owned),
+        instrumentos: versao.instrumentos().map(str::to_owned),
+        gravacao: versao.gravacao().map(|g| GravacaoFile {
+            hash: g.hash().to_owned(),
+            caminho: g.caminho().to_owned(),
+            rotulo: g.rotulo().map(str::to_owned),
+        }),
     };
     write_json(&dir.join(MANIFEST_FILE), &manifest)?;
     Ok(manifest)
@@ -541,6 +598,7 @@ pub fn load_bundle(dir: &Path) -> Result<SongBundle, StoreError> {
         message,
     })?;
 
+    let versao = versao_do_manifesto(&manifest);
     let id = SongId::new(manifest.id)?;
     let mut bundle = SongBundle::new(id, song)?;
     if let Some(musicxml) = musicxml {
@@ -549,7 +607,38 @@ pub fn load_bundle(dir: &Path) -> Result<SongBundle, StoreError> {
     for tablatura in tablaturas {
         bundle = bundle.com_tablatura(tablatura)?;
     }
-    Ok(bundle)
+    Ok(bundle.com_versao(versao))
+}
+
+/// Reconstrói a [`Versao`] a partir dos campos do manifesto (ADR-0025).
+fn versao_do_manifesto(manifest: &BundleManifest) -> Versao {
+    let mut versao = Versao::nova();
+    if let Some(obra) = &manifest.obra {
+        versao = versao.da_obra(obra.clone());
+    }
+    if let Some(interprete) = &manifest.interprete {
+        versao = versao.com_interprete(interprete.clone());
+    }
+    if let Some(ano) = manifest.ano {
+        versao = versao.com_ano(ano);
+    }
+    if let Some(tom) = &manifest.tom {
+        versao = versao.com_tom(tom.clone());
+    }
+    if let Some(arranjo) = &manifest.arranjo {
+        versao = versao.com_arranjo(arranjo.clone());
+    }
+    if let Some(instrumentos) = &manifest.instrumentos {
+        versao = versao.com_instrumentos(instrumentos.clone());
+    }
+    if let Some(g) = &manifest.gravacao {
+        let mut gravacao = Gravacao::nova(g.hash.clone(), g.caminho.clone());
+        if let Some(rotulo) = &g.rotulo {
+            gravacao = gravacao.com_rotulo(rotulo.clone());
+        }
+        versao = versao.com_gravacao(gravacao);
+    }
+    versao
 }
 
 /// Writes the library index next to the bundle directories.
