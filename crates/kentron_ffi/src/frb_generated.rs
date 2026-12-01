@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 189354604;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1133245454;
 
 // Section: executor
 
@@ -363,6 +363,42 @@ fn wire__crate__bridge__listar_biblioteca_impl(
             move |context| {
                 transform_result_sse::<_, String>((move || {
                     let output_ok = crate::bridge::listar_biblioteca(api_base_dir)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__bridge__medir_aderencia_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "medir_aderencia",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_letra = <String>::sse_decode(&mut deserializer);
+            let api_transcricao = <String>::sse_decode(&mut deserializer);
+            let api_fonte = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, String>((move || {
+                    let output_ok =
+                        crate::bridge::medir_aderencia(api_letra, api_transcricao, api_fonte)?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
@@ -855,6 +891,32 @@ impl SseDecode for String {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut inner = <Vec<u8>>::sse_decode(deserializer);
         return String::from_utf8(inner).unwrap();
+    }
+}
+
+impl SseDecode for crate::bridge::AderenciaResumo {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_palavrasLetra = <u32>::sse_decode(deserializer);
+        let mut var_casadas = <u32>::sse_decode(deserializer);
+        let mut var_cobertura = <f32>::sse_decode(deserializer);
+        let mut var_foraDaLetra = <u32>::sse_decode(deserializer);
+        let mut var_foraDaLetraEmBloco = <u32>::sse_decode(deserializer);
+        let mut var_repeticoes = <u32>::sse_decode(deserializer);
+        let mut var_linhasDerrubadas = <u32>::sse_decode(deserializer);
+        let mut var_avisoLetraIncompleta = <bool>::sse_decode(deserializer);
+        let mut var_fonte = <String>::sse_decode(deserializer);
+        return crate::bridge::AderenciaResumo {
+            palavras_letra: var_palavrasLetra,
+            casadas: var_casadas,
+            cobertura: var_cobertura,
+            fora_da_letra: var_foraDaLetra,
+            fora_da_letra_em_bloco: var_foraDaLetraEmBloco,
+            repeticoes: var_repeticoes,
+            linhas_derrubadas: var_linhasDerrubadas,
+            aviso_letra_incompleta: var_avisoLetraIncompleta,
+            fonte: var_fonte,
+        };
     }
 }
 
@@ -1496,19 +1558,20 @@ fn pde_ffi_dispatcher_primary_impl(
         7 => wire__crate__bridge__ler_analise_impl(port, ptr, rust_vec_len, data_len),
         8 => wire__crate__bridge__listar_agenda_impl(port, ptr, rust_vec_len, data_len),
         9 => wire__crate__bridge__listar_biblioteca_impl(port, ptr, rust_vec_len, data_len),
-        10 => wire__crate__bridge__parse_musicxml_impl(port, ptr, rust_vec_len, data_len),
-        11 => wire__crate__bridge__parse_song_impl(port, ptr, rust_vec_len, data_len),
-        12 => wire__crate__bridge__pode_publicar_impl(port, ptr, rust_vec_len, data_len),
-        13 => wire__crate__bridge__read_musicxml_impl(port, ptr, rust_vec_len, data_len),
-        14 => wire__crate__bridge__read_song_impl(port, ptr, rust_vec_len, data_len),
-        15 => wire__crate__bridge__relatorio_de_uso_impl(port, ptr, rust_vec_len, data_len),
-        16 => wire__crate__bridge__remover_da_biblioteca_impl(port, ptr, rust_vec_len, data_len),
-        17 => wire__crate__bridge__repetir_ultimo_evento_impl(port, ptr, rust_vec_len, data_len),
-        18 => wire__crate__bridge__salvar_analise_impl(port, ptr, rust_vec_len, data_len),
-        19 => wire__crate__bridge__salvar_evento_agenda_impl(port, ptr, rust_vec_len, data_len),
-        20 => wire__crate__bridge__salvar_na_biblioteca_impl(port, ptr, rust_vec_len, data_len),
-        21 => wire__crate__bridge__separar_stems_impl(port, ptr, rust_vec_len, data_len),
-        22 => wire__crate__bridge__transpose_song_impl(port, ptr, rust_vec_len, data_len),
+        10 => wire__crate__bridge__medir_aderencia_impl(port, ptr, rust_vec_len, data_len),
+        11 => wire__crate__bridge__parse_musicxml_impl(port, ptr, rust_vec_len, data_len),
+        12 => wire__crate__bridge__parse_song_impl(port, ptr, rust_vec_len, data_len),
+        13 => wire__crate__bridge__pode_publicar_impl(port, ptr, rust_vec_len, data_len),
+        14 => wire__crate__bridge__read_musicxml_impl(port, ptr, rust_vec_len, data_len),
+        15 => wire__crate__bridge__read_song_impl(port, ptr, rust_vec_len, data_len),
+        16 => wire__crate__bridge__relatorio_de_uso_impl(port, ptr, rust_vec_len, data_len),
+        17 => wire__crate__bridge__remover_da_biblioteca_impl(port, ptr, rust_vec_len, data_len),
+        18 => wire__crate__bridge__repetir_ultimo_evento_impl(port, ptr, rust_vec_len, data_len),
+        19 => wire__crate__bridge__salvar_analise_impl(port, ptr, rust_vec_len, data_len),
+        20 => wire__crate__bridge__salvar_evento_agenda_impl(port, ptr, rust_vec_len, data_len),
+        21 => wire__crate__bridge__salvar_na_biblioteca_impl(port, ptr, rust_vec_len, data_len),
+        22 => wire__crate__bridge__separar_stems_impl(port, ptr, rust_vec_len, data_len),
+        23 => wire__crate__bridge__transpose_song_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -1527,6 +1590,34 @@ fn pde_ffi_dispatcher_sync_impl(
 
 // Section: rust2dart
 
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::bridge::AderenciaResumo {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.palavras_letra.into_into_dart().into_dart(),
+            self.casadas.into_into_dart().into_dart(),
+            self.cobertura.into_into_dart().into_dart(),
+            self.fora_da_letra.into_into_dart().into_dart(),
+            self.fora_da_letra_em_bloco.into_into_dart().into_dart(),
+            self.repeticoes.into_into_dart().into_dart(),
+            self.linhas_derrubadas.into_into_dart().into_dart(),
+            self.aviso_letra_incompleta.into_into_dart().into_dart(),
+            self.fonte.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::bridge::AderenciaResumo
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::bridge::AderenciaResumo>
+    for crate::bridge::AderenciaResumo
+{
+    fn into_into_dart(self) -> crate::bridge::AderenciaResumo {
+        self
+    }
+}
 // Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::bridge::AnaliseSalva {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
@@ -1987,6 +2078,21 @@ impl SseEncode for String {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <Vec<u8>>::sse_encode(self.into_bytes(), serializer);
+    }
+}
+
+impl SseEncode for crate::bridge::AderenciaResumo {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <u32>::sse_encode(self.palavras_letra, serializer);
+        <u32>::sse_encode(self.casadas, serializer);
+        <f32>::sse_encode(self.cobertura, serializer);
+        <u32>::sse_encode(self.fora_da_letra, serializer);
+        <u32>::sse_encode(self.fora_da_letra_em_bloco, serializer);
+        <u32>::sse_encode(self.repeticoes, serializer);
+        <u32>::sse_encode(self.linhas_derrubadas, serializer);
+        <bool>::sse_encode(self.aviso_letra_incompleta, serializer);
+        <String>::sse_encode(self.fonte, serializer);
     }
 }
 

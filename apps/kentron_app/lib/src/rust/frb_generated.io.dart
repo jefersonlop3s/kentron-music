@@ -30,6 +30,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String dco_decode_String(dynamic raw);
 
   @protected
+  AderenciaResumo dco_decode_aderencia_resumo(dynamic raw);
+
+  @protected
   AnaliseSalva dco_decode_analise_salva(dynamic raw);
 
   @protected
@@ -177,6 +180,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   String sse_decode_String(SseDeserializer deserializer);
+
+  @protected
+  AderenciaResumo sse_decode_aderencia_resumo(SseDeserializer deserializer);
 
   @protected
   AnaliseSalva sse_decode_analise_salva(SseDeserializer deserializer);
@@ -352,6 +358,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_String(String self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_aderencia_resumo(
+    AderenciaResumo self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_analise_salva(AnaliseSalva self, SseSerializer serializer);

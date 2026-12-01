@@ -850,6 +850,90 @@ pub fn gerar_click(
     Ok(caminho.to_string_lossy().into_owned())
 }
 
+// ── Aderência da letra do usuário (E-005 F4.2) ────────────────────────────
+//
+// A letra é do **usuário** (ADR-0012) e a comparação é contra a **transcrição**
+// (do ASR, F4.3, ou colada). A métrica é a **dupla** que o motor mede: cobertura
+// (o que a transcrição deixou de entregar da letra) e fora-da-letra (o conteúdo
+// que a letra não lista — fala, vocalização, outro idioma) — mais o **aviso** de
+// letra incompleta. O motor decide; a ponte só adapta.
+
+/// O resumo da aderência da letra à transcrição (E-005 F4.2).
+#[derive(Debug, Clone)]
+pub struct AderenciaResumo {
+    pub palavras_letra: u32,
+    pub casadas: u32,
+    /// `casadas / palavras_letra` — o que a transcrição deixou de entregar.
+    pub cobertura: f32,
+    /// Palavras da transcrição **sem par** na letra.
+    pub fora_da_letra: u32,
+    /// As que estão em **blocos** (fala/vocalização/outro idioma — conteúdo, não erro).
+    pub fora_da_letra_em_bloco: u32,
+    /// Ocorrências múltiplas da mesma linha (repetição, não sobra).
+    pub repeticoes: u32,
+    pub linhas_derrubadas: u32,
+    /// A letra fornecida **não fecha** com esta gravação.
+    pub aviso_letra_incompleta: bool,
+    /// De onde veio a transcrição (`voz` | `mix`).
+    pub fonte: String,
+}
+
+/// Mede a aderência da **letra do usuário** à **transcrição** (E-005 F4.2).
+///
+/// A `letra` é texto livre ou ChordPro — a **ordem cantada** (`{bloco}`/`{canta}`)
+/// é respeitada. A `transcricao` é o texto que o usuário obteve (do ASR, ou de
+/// outra fonte). `fonte` declara de onde ela veio: `voz` é a confiável para a
+/// letra; `mix` conflaciona voz e instrumental.
+///
+/// # Errors
+///
+/// Devolve erro quando a letra não parseia (diretiva malformada) ou a transcrição
+/// está vazia — sem ela não há aderência a medir.
+pub fn medir_aderencia(
+    letra: String,
+    transcricao: String,
+    fonte: String,
+) -> Result<AderenciaResumo, String> {
+    let letra = mir_engine::lyrics::do_usuario(&letra, None)
+        .map_err(|erro| format!("letra inválida: {erro}"))?;
+    let palavras = palavras_da_transcricao(&transcricao);
+    if palavras.is_empty() {
+        return Err("transcrição vazia: sem ela não há aderência a medir".to_owned());
+    }
+    let fonte_enum = match fonte.trim().to_lowercase().as_str() {
+        "voz" => mir_engine::aderencia::Fonte::Voz,
+        _ => mir_engine::aderencia::Fonte::Mix,
+    };
+    let aderencia = mir_engine::aderencia::medir_com_fonte(&letra, &palavras, fonte_enum);
+    Ok(AderenciaResumo {
+        palavras_letra: aderencia.palavras_letra as u32,
+        casadas: aderencia.casadas as u32,
+        cobertura: aderencia.cobertura,
+        fora_da_letra: aderencia.fora_da_letra as u32,
+        fora_da_letra_em_bloco: aderencia.fora_da_letra_em_bloco as u32,
+        repeticoes: aderencia.repeticoes as u32,
+        linhas_derrubadas: aderencia.linhas_derrubadas as u32,
+        aviso_letra_incompleta: aderencia.aviso_letra_incompleta,
+        fonte: match aderencia.fonte {
+            mir_engine::aderencia::Fonte::Voz => "voz".to_owned(),
+            mir_engine::aderencia::Fonte::Mix => "mix".to_owned(),
+        },
+    })
+}
+
+/// Tokeniza a transcrição em palavras (tempo zero — a métrica não o usa).
+fn palavras_da_transcricao(texto: &str) -> Vec<mir_engine::aderencia::PalavraAsr> {
+    texto
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|palavra| !palavra.is_empty())
+        .map(|palavra| mir_engine::aderencia::PalavraAsr {
+            texto: palavra.to_owned(),
+            inicio_s: 0.0,
+            fim_s: 0.0,
+        })
+        .collect()
+}
+
 /// Uma execução da agenda: a obra **e a versão tocada naquele evento**.
 ///
 /// A obra vem identificada pelo `song_id` (não pelo título): é esse identificador
@@ -2713,6 +2797,36 @@ mod tests {
             .expect("separar b");
         assert_ne!(sa.hash_entrada, sb.hash_entrada);
         assert_ne!(sa.diretorio, sb.diretorio, "cada entrada tem seu cache");
+    }
+
+    #[test]
+    fn mede_a_aderencia_da_letra_do_usuario() {
+        let a = medir_aderencia(
+            "Santo, santo, santo\nÉ o Senhor".to_owned(),
+            "Santo santo santo é o Senhor".to_owned(),
+            "voz".to_owned(),
+        )
+        .expect("medir");
+        assert!(a.cobertura > 0.9, "cobertura {}", a.cobertura);
+        assert_eq!(a.fonte, "voz");
+        assert!(a.palavras_letra > 0);
+    }
+
+    #[test]
+    fn transcricao_vazia_recusa() {
+        assert!(medir_aderencia("Santo".to_owned(), "   ".to_owned(), "voz".to_owned()).is_err());
+    }
+
+    #[test]
+    fn o_conteudo_fora_da_letra_aparece() {
+        // A gravação canta um improviso que a letra fornecida não lista.
+        let a = medir_aderencia(
+            "Santo".to_owned(),
+            "Santo oh oh oh oh oh aleluia glória".to_owned(),
+            "voz".to_owned(),
+        )
+        .expect("medir");
+        assert!(a.fora_da_letra > 0);
     }
 
     #[test]

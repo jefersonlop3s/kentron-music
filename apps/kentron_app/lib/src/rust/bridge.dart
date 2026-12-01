@@ -6,9 +6,9 @@
 import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `biblioteca_atual`, `caminho_da_analise`, `detail`, `evento`, `execucao_da_entrada`, `gravar_agenda`, `hash_do_arquivo`, `id_de_arquivo`, `indice_atual`, `key_note`, `ler_agendas`, `origem_da_terca`, `resumo_de_analise`, `separar_com_separador`, `song_key`, `stems_do_diretorio`, `summary_da_obra`, `summary_do_bundle`, `summary`
+// These functions are ignored because they are not marked as `pub`: `biblioteca_atual`, `caminho_da_analise`, `detail`, `evento`, `execucao_da_entrada`, `gravar_agenda`, `hash_do_arquivo`, `id_de_arquivo`, `indice_atual`, `key_note`, `ler_agendas`, `origem_da_terca`, `palavras_da_transcricao`, `resumo_de_analise`, `separar_com_separador`, `song_key`, `stems_do_diretorio`, `summary_da_obra`, `summary_do_bundle`, `summary`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `AnaliseNoDisco`, `ManifestStems`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// Analisa um arquivo de áudio do usuário e devolve o resumo musical.
 ///
@@ -249,6 +249,27 @@ Future<String> gerarClick({
   duracaoS: duracaoS,
 );
 
+/// Mede a aderência da **letra do usuário** à **transcrição** (E-005 F4.2).
+///
+/// A `letra` é texto livre ou ChordPro — a **ordem cantada** (`{bloco}`/`{canta}`)
+/// é respeitada. A `transcricao` é o texto que o usuário obteve (do ASR, ou de
+/// outra fonte). `fonte` declara de onde ela veio: `voz` é a confiável para a
+/// letra; `mix` conflaciona voz e instrumental.
+///
+/// # Errors
+///
+/// Devolve erro quando a letra não parseia (diretiva malformada) ou a transcrição
+/// está vazia — sem ela não há aderência a medir.
+Future<AderenciaResumo> medirAderencia({
+  required String letra,
+  required String transcricao,
+  required String fonte,
+}) => RustLib.instance.api.crateBridgeMedirAderencia(
+  letra: letra,
+  transcricao: transcricao,
+  fonte: fonte,
+);
+
 /// Lista a agenda local: os eventos e as execuções de cada um.
 ///
 /// Lê a biblioteca (`library.json` + um diretório por obra) e as agendas
@@ -378,6 +399,70 @@ Future<void> anexarGravacao({
   caminho: caminho,
   rotulo: rotulo,
 );
+
+/// O resumo da aderência da letra à transcrição (E-005 F4.2).
+class AderenciaResumo {
+  final int palavrasLetra;
+  final int casadas;
+
+  /// `casadas / palavras_letra` — o que a transcrição deixou de entregar.
+  final double cobertura;
+
+  /// Palavras da transcrição **sem par** na letra.
+  final int foraDaLetra;
+
+  /// As que estão em **blocos** (fala/vocalização/outro idioma — conteúdo, não erro).
+  final int foraDaLetraEmBloco;
+
+  /// Ocorrências múltiplas da mesma linha (repetição, não sobra).
+  final int repeticoes;
+  final int linhasDerrubadas;
+
+  /// A letra fornecida **não fecha** com esta gravação.
+  final bool avisoLetraIncompleta;
+
+  /// De onde veio a transcrição (`voz` | `mix`).
+  final String fonte;
+
+  const AderenciaResumo({
+    required this.palavrasLetra,
+    required this.casadas,
+    required this.cobertura,
+    required this.foraDaLetra,
+    required this.foraDaLetraEmBloco,
+    required this.repeticoes,
+    required this.linhasDerrubadas,
+    required this.avisoLetraIncompleta,
+    required this.fonte,
+  });
+
+  @override
+  int get hashCode =>
+      palavrasLetra.hashCode ^
+      casadas.hashCode ^
+      cobertura.hashCode ^
+      foraDaLetra.hashCode ^
+      foraDaLetraEmBloco.hashCode ^
+      repeticoes.hashCode ^
+      linhasDerrubadas.hashCode ^
+      avisoLetraIncompleta.hashCode ^
+      fonte.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is AderenciaResumo &&
+          runtimeType == other.runtimeType &&
+          palavrasLetra == other.palavrasLetra &&
+          casadas == other.casadas &&
+          cobertura == other.cobertura &&
+          foraDaLetra == other.foraDaLetra &&
+          foraDaLetraEmBloco == other.foraDaLetraEmBloco &&
+          repeticoes == other.repeticoes &&
+          linhasDerrubadas == other.linhasDerrubadas &&
+          avisoLetraIncompleta == other.avisoLetraIncompleta &&
+          fonte == other.fonte;
+}
 
 /// A análise de uma música como volta do disco, com a validade do hash.
 class AnaliseSalva {

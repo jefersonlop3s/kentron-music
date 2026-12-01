@@ -41,7 +41,7 @@ Levantar o **motor de áudio até o app**: importar a gravação do usuário, an
 
 ### F4 · A cifra recebe a grade e a letra
 - [ ] **F4.1** Expor `sheet::barras_da_linha` e desenhar **as barras** na cifra do app (hoje a grade vai no comentário; o leitor não traça).
-- [ ] **F4.2** Importador de letra do usuário + `aderencia` exposta: cobertura, fora-da-letra, aviso de letra incompleta (F5 do E-001, humano no circuito) — **letra é do usuário, nunca de portal** (ADR-0012).
+- [x] **F4.2 — a letra do usuário *(entregue 2026-12-01)*** — `medir_aderencia(letra, transcricao, fonte)` na ponte (o **motor decide**; a ponte só adapta): a tela de importação (contexto da análise) ganha **duas entradas** — a **letra do usuário** (texto livre/ChordPro, com a ordem cantada `{bloco}`/`{canta}`) e a **transcrição** (colada; do ASR virá na F4.3) — e mostra a **métrica dupla** (cobertura, fora-da-letra, repetições, linhas derrubadas) e o **aviso de letra incompleta**. **Letra é do usuário, nunca de portal** (ADR-0012). **Medido:** `cargo test -p kentron_ffi` **53 verdes** (3 novos: aderência, transcrição vazia, fora-da-letra); `flutter test` **127** (1 novo).
 - [ ] **F4.3** Transcrição experimental (nota técnica + §7.6): só com o usuário pedindo, com tempo declarado e revisão humana; **sem LLM como prompt** (medido: ruína).
 - [ ] **Critério de saída:** a cifra do app mostra grade (quando confiável), transposição e letra alinhada; nenhum conteúdo de terceiro armazenado.
 

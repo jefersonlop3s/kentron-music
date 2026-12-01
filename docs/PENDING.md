@@ -9,6 +9,7 @@
 - [x] **F1 · Importação e análise no app — ENTREGUE (2026-12-01).** Plano em [épico](epics/E-005-integracao-do-motor-no-app.md). **F1.1a** (ponte `analisar_audio`), **F1.1b** (progresso por `StreamSink`), **F1.2** (tela real com `file_selector`) e **F1.3** (persistência com hash) entregues. **Web fora de F1–F3** (decisão do dono); gravação por microfone (opcional) adiada. **Próximo:** **F2** (stems no app).
 - [x] **F2 · Stems no app — ENTREGUE (2026-12-01).** **F2.1** (cache por hash), **F2.2a** (separação na tela) e **F2.2b** (vínculo áudio↔obra pela [ADR-0025](adr/0025-vinculo-audio-obra.md) — domínio + FFI + **badge na biblioteca**), **F2.3** (pesos) — todos entregues.
 - [ ] **F3 · Estudo: player e mixer (E-005) — em execução (2026-12-01).** **F3.1** (player + time-stretch + loop A-B), **F3.2** (mixer de stems) e **F3.3** (metrônomo — pulso **e click** do motor) **entregues**; **F3.4** (grade DAW + modos Baixo/Drum chart) aberto. **Prova em dispositivo** pendente — o `just_audio` não roda no ambiente de teste (validar em emulador Android/iOS).
+- [ ] **F4 · A cifra recebe a grade e a letra — em execução (2026-12-01).** **F4.2** (letra do usuário + `aderencia`: cobertura, fora-da-letra, aviso) **entregue**; **F4.1** (desenhar as barras na cifra gerada — depende do alinhamento da F4.2) e **F4.3** (transcrição experimental, gated) abertos.
 
 ## 🔒 Segurança
 

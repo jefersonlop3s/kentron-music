@@ -82,6 +82,7 @@ Widget _app({
   Future<void> Function(String versaoId, String caminho)? anexar,
   Future<Stems> Function(String)? separar,
   Future<String> Function(String, double, int, double)? gerarClick,
+  Future<AderenciaResumo> Function(String, String, String)? medir,
 }) => KentronApp(
   locale: const Locale('pt'),
   home: AudioImportPage(
@@ -92,6 +93,7 @@ Widget _app({
     anexar: anexar ?? (_, _) async {},
     separar: separar ?? (_) async => throw StateError('separar não injetado'),
     gerarClick: gerarClick ?? (_, _, _, _) async => '/tmp/click.wav',
+    medir: medir ?? (_, _, _) async => throw StateError('medir não injetado'),
   ),
 );
 
@@ -273,5 +275,52 @@ void main() {
       findsOneWidget,
     );
     expect(find.textContaining('pesos ausentes'), findsOneWidget);
+  });
+
+  // ── Aderência da letra (F4.2) ───────────────────────────────────────────
+
+  testWidgets('mede a aderência da letra do usuário à transcrição', (
+    tester,
+  ) async {
+    // Viewport alta: a ListView é lazy e os campos da letra ficam abaixo da dobra.
+    tester.view.physicalSize = const Size(1200, 4000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      _app(
+        escolher: () async => '/tmp/x.wav',
+        analisar: (_) => Stream<ProgressoAnalise>.fromIterable(
+          <ProgressoAnalise>[_concluido(resumo: _resumo())],
+        ),
+        medir: (letra, transcricao, fonte) async {
+          expect(letra, contains('Santo'));
+          expect(transcricao, contains('santo'));
+          expect(fonte, 'voz');
+          return const AderenciaResumo(
+            palavrasLetra: 4,
+            casadas: 4,
+            cobertura: 1.0,
+            foraDaLetra: 0,
+            foraDaLetraEmBloco: 0,
+            repeticoes: 0,
+            linhasDerrubadas: 0,
+            avisoLetraIncompleta: false,
+            fonte: 'voz',
+          );
+        },
+      ),
+    );
+
+    await tester.tap(find.text('Escolher arquivo de áudio'));
+    await tester.pumpAndSettle();
+
+    final campos = find.byType(TextField);
+    await tester.enterText(campos.at(0), 'Santo, santo'); // letra
+    await tester.enterText(campos.at(1), 'santo santo'); // transcrição
+    await tester.tap(find.text('Medir aderência'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Cobertura: 100%'), findsOneWidget);
+    expect(find.textContaining('Linhas derrubadas: 0'), findsOneWidget);
   });
 }

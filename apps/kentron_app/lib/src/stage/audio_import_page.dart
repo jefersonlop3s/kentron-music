@@ -61,6 +61,14 @@ Future<String> gerarClickNaBiblioteca(
   duracaoS: duracaoS,
 );
 
+/// Mede a aderência da **letra do usuário** à **transcrição** (F4.2). Função de
+/// topo para a tela receber um dublê nos testes.
+Future<AderenciaResumo> medirAderenciaDaLetra(
+  String letra,
+  String transcricao,
+  String fonte,
+) => medirAderencia(letra: letra, transcricao: transcricao, fonte: fonte);
+
 /// Importação de áudio: escolhe um arquivo e mostra o que o motor MIR lê.
 ///
 /// Os números vêm do **relatório do motor** (nunca de fixture) e a **abstenção**
@@ -77,6 +85,7 @@ class AudioImportPage extends StatefulWidget {
     this.anexar = anexarGravacaoNaBiblioteca,
     this.separar = separarStemsNaBiblioteca,
     this.gerarClick = gerarClickNaBiblioteca,
+    this.medir = medirAderenciaDaLetra,
   });
 
   /// A versão (bundle) a que a gravação será anexada, quando houver.
@@ -106,6 +115,14 @@ class AudioImportPage extends StatefulWidget {
   )
   gerarClick;
 
+  /// Mede a aderência da letra à transcrição (F4.2). Default: a ponte.
+  final Future<AderenciaResumo> Function(
+    String letra,
+    String transcricao,
+    String fonte,
+  )
+  medir;
+
   @override
   State<AudioImportPage> createState() => _AudioImportPageState();
 }
@@ -123,6 +140,37 @@ class _AudioImportPageState extends State<AudioImportPage> {
   bool _separando = false;
   Stems? _stems;
   String? _erroStems;
+  final TextEditingController _letra = TextEditingController();
+  final TextEditingController _transcricao = TextEditingController();
+  bool _medindo = false;
+  AderenciaResumo? _aderencia;
+  String? _erroAderencia;
+
+  @override
+  void dispose() {
+    _letra.dispose();
+    _transcricao.dispose();
+    super.dispose();
+  }
+
+  /// Mede a aderência da letra (do usuário) à transcrição (F4.2).
+  Future<void> _medirAderencia(String fonte) async {
+    setState(() {
+      _medindo = true;
+      _aderencia = null;
+      _erroAderencia = null;
+    });
+    try {
+      final resultado = await widget.medir(_letra.text, _transcricao.text, fonte);
+      if (!mounted) return;
+      setState(() => _aderencia = resultado);
+    } on Object catch (erro) {
+      if (!mounted) return;
+      setState(() => _erroAderencia = '$erro');
+    } finally {
+      if (mounted) setState(() => _medindo = false);
+    }
+  }
 
   Future<void> _importar() async {
     final caminho = await widget.escolher();
@@ -354,6 +402,71 @@ class _AudioImportPageState extends State<AudioImportPage> {
                 ),
               ),
           ],
+          if (_resumo != null) ...<Widget>[
+            const SizedBox(height: 24),
+            Text(l10n.aderenciaTitle, style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _letra,
+              minLines: 2,
+              maxLines: 6,
+              decoration: InputDecoration(
+                labelText: l10n.aderenciaLyrics,
+                border: const OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _transcricao,
+              minLines: 1,
+              maxLines: 4,
+              decoration: InputDecoration(
+                labelText: l10n.aderenciaTranscription,
+                border: const OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 8),
+            FilledButton.tonalIcon(
+              onPressed: _medindo ? null : () => _medirAderencia('voz'),
+              icon: const Icon(Icons.rule),
+              label: Text(l10n.aderenciaMeasure),
+            ),
+            if (_aderencia != null)
+              _ResultadoAderencia(aderencia: _aderencia!, l10n: l10n),
+            if (_erroAderencia != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text('$_erroAderencia', style: TextStyle(color: cores.error)),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// O resultado da aderência: a métrica **dupla** e o aviso, como o motor mediu.
+class _ResultadoAderencia extends StatelessWidget {
+  const _ResultadoAderencia({required this.aderencia, required this.l10n});
+
+  final AderenciaResumo aderencia;
+  final CoreL10n l10n;
+
+  @override
+  Widget build(BuildContext context) {
+    final cores = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            '${l10n.aderenciaCoverage}: '
+            '${(aderencia.cobertura * 100).toStringAsFixed(0)}%',
+          ),
+          Text('${l10n.aderenciaDropped}: ${aderencia.linhasDerrubadas}'),
+          if (aderencia.avisoLetraIncompleta)
+            Text(l10n.aderenciaWarning, style: TextStyle(color: cores.error)),
         ],
       ),
     );

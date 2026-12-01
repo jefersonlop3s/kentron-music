@@ -391,6 +391,13 @@
   "stemGuitar": "Guitar",
   "stemPiano": "Piano",
   "stemClick": "Click",
+  "aderenciaTitle": "Lyrics & adherence",
+  "aderenciaLyrics": "Lyrics (yours)",
+  "aderenciaTranscription": "Transcription (ASR or pasted)",
+  "aderenciaMeasure": "Measure adherence",
+  "aderenciaCoverage": "Coverage",
+  "aderenciaDropped": "Dropped lines",
+  "aderenciaWarning": "The lyrics look incomplete on this recording",
   "appCore": "core",
   "@appCore": {
     "description": "Label before the engine/build identifier shown for provenance."

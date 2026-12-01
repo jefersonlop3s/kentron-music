@@ -1,4 +1,8 @@
 # Changelog
+## [feat] E-005 F4.2 — a letra do usuário e a aderência (2026-12-01)
+
+`medir_aderencia(letra, transcricao, fonte)` na ponte — o **motor decide** (a ponte só adapta). A tela de importação (contexto da análise, onde o áudio vive) ganha **duas entradas**: a **letra do usuário** (texto livre/ChordPro, com a ordem cantada) e a **transcrição** (colada; do ASR virá na F4.3). O resultado é a **métrica dupla** do motor — **cobertura**, **fora-da-letra** (em bloco = conteúdo, não erro), **repetições**, **linhas derrubadas** — e o **aviso de letra incompleta**. **Letra é do usuário, nunca de portal** (ADR-0012). **Medido:** `cargo test -p kentron_ffi` **53 verdes**, `flutter test` **127 verdes**. **Aberto:** F4.1 (as barras na cifra) e F4.3 (a transcrição).
+
 ## [feat] E-005 F3.3 — o metrônomo: click audível gerado pelo motor (2026-12-01)
 
 `mir_engine::click::gerar` (um **tique por batida**, acento na primeira) + `gerar_click` na ponte: a trilha é gravada em `<base_dir>/clicks/<id>.wav` e tocada **como um canal do mixer**, em **sincronia** com os stems (mesmo transporte, sample-accurate). Onde o motor **abstém** do compasso, a trilha sai **muda** — a tela mostra a abstenção, não inventa pulso. **Medido:** `cargo test -p mir_engine click` **3 verdes**, `kentron_ffi` **50** (1 novo), `flutter test` **126 verdes**. **Aberto:** F3.4 (grade DAW) e a prova em dispositivo.
