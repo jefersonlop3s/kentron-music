@@ -84,6 +84,7 @@ Widget _app({
   Future<String> Function(String, double, int, double)? gerarClick,
   Future<AderenciaResumo> Function(String, String, String)? medir,
   Future<String> Function(String, String, String)? cifraComGrade,
+  Future<AfinacaoResumo> Function(String, List<double>)? medirAfinacao,
 }) => KentronApp(
   locale: const Locale('pt'),
   home: AudioImportPage(
@@ -97,6 +98,8 @@ Widget _app({
     medir: medir ?? (_, _, _) async => throw StateError('medir não injetado'),
     cifraComGrade:
         cifraComGrade ?? (_, _, _) async => throw StateError('grade não injetada'),
+    medirAfinacao:
+        medirAfinacao ?? (_, _) async => throw StateError('afinação não injetada'),
   ),
 );
 
@@ -355,5 +358,54 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('|Santo |santo|'), findsOneWidget);
+  });
+
+  // ── Afinador (F5.1, ADR-0026) ────────────────────────────────────────────
+
+  testWidgets('mede a afinação: global + por corda, com abstenção (F5.1)', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 4000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      _app(
+        escolher: () async => '/tmp/x.wav',
+        analisar: (_) => Stream<ProgressoAnalise>.fromIterable(
+          <ProgressoAnalise>[_concluido(resumo: _resumo())],
+        ),
+        medirAfinacao: (caminho, alvos) async {
+          expect(alvos.length, 6, reason: 'E standard tem 6 cordas');
+          return const AfinacaoResumo(
+            globalCents: -1,
+            cordas: <CordaAfinada>[
+              CordaAfinada(
+                alvoHz: 82.4,
+                medidoHz: 82.4,
+                cents: -0.5,
+                confianca: 0.8,
+                dispersaoCents: 2,
+              ),
+              CordaAfinada(
+                alvoHz: 110,
+                medidoHz: null,
+                cents: null,
+                confianca: 0,
+                dispersaoCents: 0,
+              ),
+            ],
+          );
+        },
+      ),
+    );
+
+    await tester.tap(find.text('Escolher arquivo de áudio'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Medir afinação'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Desvio global: -1.0'), findsOneWidget);
+    expect(find.textContaining('82.4 Hz'), findsOneWidget);
+    expect(find.textContaining('abstenção'), findsOneWidget);
   });
 }

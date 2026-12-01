@@ -399,6 +399,15 @@
   "aderenciaDropped": "Dropped lines",
   "aderenciaWarning": "The lyrics look incomplete on this recording",
   "cifraComGrade": "View score with bars",
+  "afinacaoTitle": "Tuning",
+  "afinacaoMeasure": "Measure tuning",
+  "afinacaoGlobal": "Global deviation",
+  "afinacaoCents": "cents",
+  "afinacaoAbstain": "abstained (no evidence)",
+  "afinacaoEStandard": "E standard",
+  "afinacaoMeioTom": "Half step down (E♭)",
+  "afinacaoDropD": "Drop D",
+  "afinacaoDadgad": "DADGAD / open",
   "appCore": "core",
   "@appCore": {
     "description": "Label before the engine/build identifier shown for provenance."

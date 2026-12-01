@@ -77,6 +77,65 @@ Future<String> cifraComGradeDaLetra(
   String titulo,
 ) => cifraComGrade(caminho: caminho, letra: letra, titulo: titulo);
 
+/// Uma **corda-alvo** de uma afinação: o rótulo (view) e a frequência (dado).
+///
+/// A frequência é **dado da apresentação** — o motor recebe só os Hz (ADR-0026).
+class CordaAlvo {
+  const CordaAlvo(this.rotulo, this.hz);
+  final String rotulo;
+  final double hz;
+}
+
+/// Uma **afinação**: identificador (para o texto no ARB) e as cordas, grave→aguda.
+class Afinacao {
+  const Afinacao(this.id, this.cordas);
+  final String id;
+  final List<CordaAlvo> cordas;
+}
+
+/// Catálogo de afinações do violão (E-005 F5.1). O motor mede; a tela rotula.
+const List<Afinacao> kAfinacoes = <Afinacao>[
+  Afinacao('e_standard', <CordaAlvo>[
+    CordaAlvo('E2', 82.406_89),
+    CordaAlvo('A2', 110.0),
+    CordaAlvo('D3', 146.832_38),
+    CordaAlvo('G3', 195.997_72),
+    CordaAlvo('B3', 246.941_65),
+    CordaAlvo('E4', 329.627_56),
+  ]),
+  Afinacao('eb', <CordaAlvo>[
+    CordaAlvo('E♭2', 77.781_75),
+    CordaAlvo('A♭2', 103.826_17),
+    CordaAlvo('D♭3', 138.591_32),
+    CordaAlvo('G♭3', 184.997_21),
+    CordaAlvo('B♭3', 233.081_88),
+    CordaAlvo('E♭4', 311.126_98),
+  ]),
+  Afinacao('drop_d', <CordaAlvo>[
+    CordaAlvo('D2', 73.416_19),
+    CordaAlvo('A2', 110.0),
+    CordaAlvo('D3', 146.832_38),
+    CordaAlvo('G3', 195.997_72),
+    CordaAlvo('B3', 246.941_65),
+    CordaAlvo('E4', 329.627_56),
+  ]),
+  Afinacao('dadgad', <CordaAlvo>[
+    CordaAlvo('D2', 73.416_19),
+    CordaAlvo('A2', 110.0),
+    CordaAlvo('D3', 146.832_38),
+    CordaAlvo('G3', 195.997_72),
+    CordaAlvo('A3', 220.0),
+    CordaAlvo('D4', 293.664_77),
+  ]),
+];
+
+/// Mede a **afinação** da gravação contra as cordas-alvo (F5.1, ADR-0026).
+/// Função de topo para a tela receber um dublê nos testes.
+Future<AfinacaoResumo> medirAfinacaoDaGravacao(
+  String caminho,
+  List<double> alvos,
+) => medirAfinacao(caminho: caminho, alvosHz: alvos);
+
 /// Importação de áudio: escolhe um arquivo e mostra o que o motor MIR lê.
 ///
 /// Os números vêm do **relatório do motor** (nunca de fixture) e a **abstenção**
@@ -95,6 +154,7 @@ class AudioImportPage extends StatefulWidget {
     this.gerarClick = gerarClickNaBiblioteca,
     this.medir = medirAderenciaDaLetra,
     this.cifraComGrade = cifraComGradeDaLetra,
+    this.medirAfinacao = medirAfinacaoDaGravacao,
   });
 
   /// A versão (bundle) a que a gravação será anexada, quando houver.
@@ -136,6 +196,10 @@ class AudioImportPage extends StatefulWidget {
   final Future<String> Function(String caminho, String letra, String titulo)
   cifraComGrade;
 
+  /// Mede a afinação contra as cordas-alvo (F5.1). Default: a ponte.
+  final Future<AfinacaoResumo> Function(String caminho, List<double> alvos)
+  medirAfinacao;
+
   @override
   State<AudioImportPage> createState() => _AudioImportPageState();
 }
@@ -161,12 +225,40 @@ class _AudioImportPageState extends State<AudioImportPage> {
   bool _gerandoCifra = false;
   String? _cifra;
   String? _erroCifra;
+  bool _medindoAfinacao = false;
+  AfinacaoResumo? _afinacao;
+  String? _erroAfinacao;
+  int _afinacaoEscolhida = 0;
 
   @override
   void dispose() {
     _letra.dispose();
     _transcricao.dispose();
     super.dispose();
+  }
+
+  /// Mede a afinação da gravação contra a afinação escolhida (F5.1, ADR-0026).
+  Future<void> _medirAfinacao() async {
+    final caminho = _caminho;
+    if (caminho == null) return;
+    final alvos = kAfinacoes[_afinacaoEscolhida].cordas
+        .map((CordaAlvo corda) => corda.hz)
+        .toList();
+    setState(() {
+      _medindoAfinacao = true;
+      _afinacao = null;
+      _erroAfinacao = null;
+    });
+    try {
+      final resultado = await widget.medirAfinacao(caminho, alvos);
+      if (!mounted) return;
+      setState(() => _afinacao = resultado);
+    } on Object catch (erro) {
+      if (!mounted) return;
+      setState(() => _erroAfinacao = '$erro');
+    } finally {
+      if (mounted) setState(() => _medindoAfinacao = false);
+    }
   }
 
   /// Mede a aderência da letra (do usuário) à transcrição (F4.2).
@@ -505,9 +597,128 @@ class _AudioImportPageState extends State<AudioImportPage> {
                 padding: const EdgeInsets.only(top: 8),
                 child: Text('$_erroCifra', style: TextStyle(color: cores.error)),
               ),
+            const SizedBox(height: 24),
+            Text(l10n.afinacaoTitle, style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: <Widget>[
+                for (var i = 0; i < kAfinacoes.length; i++)
+                  ChoiceChip(
+                    label: Text(_nomeDaAfinacao(l10n, kAfinacoes[i].id)),
+                    selected: _afinacaoEscolhida == i,
+                    onSelected: (_) => setState(() {
+                      _afinacaoEscolhida = i;
+                      _afinacao = null;
+                    }),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            FilledButton.tonalIcon(
+              onPressed: _medindoAfinacao || _caminho == null
+                  ? null
+                  : _medirAfinacao,
+              icon: const Icon(Icons.tune),
+              label: Text(l10n.afinacaoMeasure),
+            ),
+            if (_medindoAfinacao)
+              const Padding(
+                padding: EdgeInsets.only(top: 8),
+                child: LinearProgressIndicator(),
+              ),
+            if (_afinacao != null)
+              _ResultadoAfinacao(
+                afinacao: _afinacao!,
+                cordas: kAfinacoes[_afinacaoEscolhida].cordas,
+                l10n: l10n,
+              ),
+            if (_erroAfinacao != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text('$_erroAfinacao', style: TextStyle(color: cores.error)),
+              ),
           ],
         ],
       ),
+    );
+  }
+
+  /// O nome (no idioma do app) da afinação `id`, resolvido no ARB.
+  String _nomeDaAfinacao(CoreL10n l10n, String id) => switch (id) {
+    'eb' => l10n.afinacaoMeioTom,
+    'drop_d' => l10n.afinacaoDropD,
+    'dadgad' => l10n.afinacaoDadgad,
+    _ => l10n.afinacaoEStandard,
+  };
+}
+
+/// O resultado do **afinador**: o desvio global e a leitura por corda, com a
+/// **abstenção** onde o motor não mediu (mix não isola cordas — ADR-0026).
+class _ResultadoAfinacao extends StatelessWidget {
+  const _ResultadoAfinacao({
+    required this.afinacao,
+    required this.cordas,
+    required this.l10n,
+  });
+
+  final AfinacaoResumo afinacao;
+  final List<CordaAlvo> cordas;
+  final CoreL10n l10n;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            '${l10n.afinacaoGlobal}: '
+            '${afinacao.globalCents.toStringAsFixed(1)} ${l10n.afinacaoCents}',
+          ),
+          const SizedBox(height: 6),
+          for (var i = 0; i < afinacao.cordas.length; i++)
+            _LinhaCorda(
+              rotulo: i < cordas.length ? cordas[i].rotulo : '${i + 1}',
+              corda: afinacao.cordas[i],
+              l10n: l10n,
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Uma linha do pitch monitor: a corda, o Hz medido e os cents — ou a abstenção.
+class _LinhaCorda extends StatelessWidget {
+  const _LinhaCorda({
+    required this.rotulo,
+    required this.corda,
+    required this.l10n,
+  });
+
+  final String rotulo;
+  final CordaAfinada corda;
+  final CoreL10n l10n;
+
+  @override
+  Widget build(BuildContext context) {
+    final cores = Theme.of(context).colorScheme;
+    final medido = corda.medidoHz;
+    if (medido == null) {
+      return Text(
+        '$rotulo · ${l10n.afinacaoAbstain}',
+        style: TextStyle(color: cores.onSurfaceVariant),
+      );
+    }
+    final cents = corda.cents ?? 0;
+    final afinada = cents.abs() <= 5.0;
+    return Text(
+      '$rotulo · ${medido.toStringAsFixed(1)} Hz · '
+      '${cents.toStringAsFixed(1)} ${l10n.afinacaoCents}',
+      style: TextStyle(color: afinada ? cores.primary : cores.error),
     );
   }
 }

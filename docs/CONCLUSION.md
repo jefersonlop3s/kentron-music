@@ -2216,3 +2216,17 @@ Primeiro achado do gate [`auditoria-de-seguranca`](../.agents/skills/auditoria-d
 
 **Aberto:** o separador **no mobile** (pesos ONNX 136 MB + runtime `ort` não empacotados — no host/desktop roda); e o **estudo audível** (`just_audio`, canal de plataforma). Registro: [GAP](gaps/2026-12-01-separador-recusa-taxa-nao-44k.md).
 
+## R4 · E-005 F5.1: o afinador por corda — a dívida do rastreador de pitch entra escopada à afinação (2026-12-01)
+
+**Status:** entregue e integrado (`main` local; **push retido**).
+
+**Demanda:** o dono mandou prosseguir com o **F5** e, ante o fork de escopo, escolheu o **estimador por corda** (não só o global). Isso toca a **dívida do rastreador de pitch** que a ADR-0019 declarou — então a decisão virou **ADR-0026** (aceita nesta sessão).
+
+**Entregue:** `mir_engine::afinacao::medir` — estimador **por corda** por **autocorrelação não-viciada** com interpolação parabólica, **banda por biquads em cascata** (rejeita nota fora do alvo), **porta de energia** (a banda precisa carregar parte da energia) e **porta de dispersão** (MAD ≤ 15 ¢: altura instável ⇒ **abstenção**). A ponte expõe `medir_afinacao(caminho, alvos_hz)`; a tela de importação ganha a seção **Afinação** (catálogo de 4 afinações + pitch monitor global e por corda).
+
+**Dois defeitos reais corrigidos no caminho (medidos):** a autocorrelação **viciada** (`/N` em vez de `/N−lag`) empurrava o pico — **+6,6 ¢** de erro em E2; e sem porta espectral um **lá 440 virava E2**. Ambos com teste.
+
+**Evidência (critério ±5 ¢):** sintético — tom exato **0 ¢**, **+20 ¢** detectado, corda dedilhada, tom instável abstém; **gravação real** cruzada com **referência independente** (Python puro, FFT 8192/Hann) — `Eu Sou` motor **+0,3** × ref **−0,6**; `Tua Mão` motor **−1,0** × ref **−2,2** cents. **Medido:** `mir_engine` **+11**, `kentron_ffi` **56**, `flutter test` **129**; analyze/clippy/fmt + gates (l10n, segurança) OK.
+
+**Aberto:** o **dicionário de acordes por afinação** (shapes do braço/teclado) — F5.2 candidato; e a **identidade de instrumento** segue bloqueada (ADR-0019).
+
