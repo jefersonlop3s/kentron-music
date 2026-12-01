@@ -2322,3 +2322,17 @@ Primeiro achado do gate [`auditoria-de-seguranca`](../.agents/skills/auditoria-d
 2. **Incidente, declarado sem eufemismo:** o primeiro `#[ignore]` **consumiu** o peso do repositório — a promoção apaga a origem, e a origem era o próprio arquivo de `models/weights/`. Restaurado com `scripts/baixar-pesos.sh` (hash conferido) e o teste passou a copiar para o scratch antes de instalar, com asserção de que o insumo continua no lugar. A lição foi para a skill `hermeticidade-de-teste`.
 
 **Aberto:** o **convite no onboarding** — não existe onboarding real (só a prévia), então ele entra junto do E-004 F7/F8, quando a tela existir; e a **prova em aparelho** separando uma gravação real, que fecha o aceite (a).
+
+## R4 · E-005: a prova em aparelho — o download funciona, a separação estoura a memória (2026-12-01)
+
+**Status:** **prova parcial e um bloqueio medido** — o aceite (a) da E-005 **não fecha**.
+
+**O que foi provado (Android 16 arm64, emulador):** o caminho inteiro **dentro do app** — `informacoesDosPesos` → **download real da origem oficial** (**136.428.532 bytes em 24–36 s**, `retomado=false`, sha256 conferido) → instalação em `<app>/…/.kentron/library/modelos/` → **separação de uma gravação real de 167,8 s** (`HINO 092`, 48 kHz) em **116 s**, com os **6 stems escritos** e o separador/hash declarados. O teste é `integration_test/pesos_e_stems_real_test.dart` (salta sem `REAL_AUDIO`; a gravação é empurrada para o aparelho, fora do git).
+
+**O bloqueio, medido em três execuções:** em **2 GB** o app é **morto pelo sistema** durante a separação (`lowmemorykiller`, RSS **1.183.084 kB** + swap **1.559.544 kB**); em **6 GB** ele fica **marginal** — uma execução completa e a seguinte **morta** (RSS **3.117.656 kB** + swap **2.507.120 kB**), com **pico de PSS 5.226.441 kB** amostrado por `dumpsys meminfo` e Native Heap de **2.803.883 kB**.
+
+**Causa localizada (no código):** `stems_onnx` mantém **seis buffers do tamanho da faixa** (`total × 2 canais × f32`), **clona** cada um ao montar o `resultado` (dobra o que já existia), e o áudio é **duplicado em dois canais** num motor que é mono. Somados à sessão `ort` (~1 GB de ativações), explicam os ~5 GB. **Direção:** devolver por movimento; **escrever cada stem em disco por segmento** (o consumidor só precisa dos caminhos); mono onde o segundo canal não é usado; e, enquanto não corrigir, **recusar com mensagem** quando a RAM não sustentar — hoje o app morre **sem dizer nada**, que é o pior modo de falha. Tudo no [GAP](gaps/2026-12-01-separador-estoura-memoria-no-aparelho.md).
+
+**O que continua de pé:** a distribuição (ADR-0027) está **provada no aparelho** — o peso baixa, confere e instala em ~30 s; o que falha é o **consumo do separador**, não o caminho do arquivo.
+
+**Aberto:** a correção de memória do `stems_onnx` (com número antes/depois) e, com ela, a **prova em aparelho de verdade** (duas execuções seguidas, sem morte). O **convite no onboarding** segue para o E-004 F7/F8.
