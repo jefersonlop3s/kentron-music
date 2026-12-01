@@ -34,6 +34,8 @@ import 'package:material_ui/material_ui.dart';
 Widget a(String titulo) => Text(titulo);
 Widget b(String id) => Text('$id');
 Widget c(String tom) => const TextField(hintText: tom);
+Widget d(String fator) => Text('$fator×'); // `×` não é letra
+Widget e() => TextButton(onPressed: null, child: Text('A')); // 1 caractere
 DART
 if "${GATE[@]}" --arquivo "$tmp/bom.dart" >/dev/null 2>&1; then
   ok "liberou o texto dinâmico"

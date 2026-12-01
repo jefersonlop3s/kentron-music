@@ -46,7 +46,9 @@ PADROES = [
 # `\$\{[^}]*\}?` cobre a interpolação truncada quando o literal tem aspas
 # aninhadas (`'${a}: ${b ?? ''}'` — o `.*?` para na primeira aspa interna).
 INTERPOLACAO = re.compile(r"\$\{[^}]*\}?|\$[A-Za-z_]\w*")
-LETRA = re.compile(r"[A-Za-zÀ-ÿ]")
+# `À-ÖØ-öø-ÿ` exclui de propósito `×` (U+00D7) e `÷` (U+00F7), que **não** são
+# letras — o `À-ÿ` cru os incluía (falso positivo medido em 2026-12-01 no `0.8×`).
+LETRA = re.compile(r"[A-Za-zÀ-ÖØ-öø-ÿ]")
 # O nome da marca é a ÚNICA string de interface permitida no código (AGENTS/pubspec).
 MARCAS = {"kentron", "kentron music hub"}
 
@@ -55,7 +57,10 @@ def _tem_texto(literal: str) -> bool:
     """Sobra texto (não só interpolação `$x`/`${...}`)? Então há string hardcoded."""
     if literal.strip().lower() in MARCAS:
         return False
-    sem_interp = INTERPOLACAO.sub("", literal)
+    sem_interp = INTERPOLACAO.sub("", literal).strip()
+    # Um único caractere não é texto traduzível (os marcadores `A`/`B` do loop, `×`).
+    if len(sem_interp) <= 1:
+        return False
     return bool(LETRA.search(sem_interp))
 
 
@@ -119,6 +124,8 @@ def autoteste() -> int:
         ("Widget", "  Text('$x'),"),  # só interpolação
         ("Widget", "  const chave = 'homeWelcome';"),
         ("Widget", "  Text('${a}${b}'),"),
+        ("Widget", "  Text('0.8×'),"),  # `×` não é letra
+        ("Widget", "  Text('A'),"),  # um caractere não é texto traduzível
     ]
     falhas = 0
     for nome, linha in positivos:
