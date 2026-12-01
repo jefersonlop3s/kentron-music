@@ -93,6 +93,7 @@ Este documento detalha a trajetória de evolução do Kentron, dividida em seis 
 ## 🌐 R2 · Banda Conectada
 **Objetivo:** Sincronização de estado e comunicação entre músicos.
 **Portão de Entrada:** Spike S4 (Matrix e Push no iOS).
+**Decisão estrutural:** [ADR-0022](adr/0022-identidade-sincronizacao-e-backup.md) — proposta, aguardando aceite do dono.
 
 ### Etapas:
 1. **Identidade:** Perfis, chaves de dispositivo e convites por QR Code.
