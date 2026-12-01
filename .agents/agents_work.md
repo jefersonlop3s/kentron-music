@@ -294,6 +294,17 @@ A sessão `cline/3ff0f` foi encerrada e está em "Concluído recentemente".
 
 ## 🟢 Concluído recentemente
 
+### opencode/e005-prova-dispositivo — E-005: prova em dispositivo (E2E Android+iOS) e a biblioteca que nasce vazia
+- **Início**: 2026-12-01 12:48 (UTC) · **Última atualização**: 2026-12-01 13:05 (UTC)
+- **Repositórios**: `kentron-music` (`main` = `28aeaed`, `--ff-only`) · **Branches**: `feat/e005-prova-dispositivo` (integrada; **não apagada**) · **Worktrees**: nenhum
+- **Demanda**: prova em dispositivo com **testes E2E/usabilidade** (o dono: *"siga com a prova em dispositivo. Faça os testes e2e/usabilidade"*).
+- **Paths sob edição**: nenhum (incremento entregue).
+- **Status**: concluído. · **PRs**: nenhum (merge local `--ff-only`; **push retido**).
+
+**Feito (`28aeaed`):** suíte de **integração** (`apps/kentron_app/integration_test/` + `test_driver/`) — telas reais com o núcleo pela ponte + **motor MIR de verdade** (decode/análise, click, aderência, cifra com grade). **Verde em Android 16 (arm64) e iOS 27.2**. A prova achou um **defeito de usabilidade**: na 1ª execução, Biblioteca/Agenda mostravam *"não foi possível carregar"* — o app não criava a biblioteca no arranque. **Fix:** `garantir_biblioteca(base_dir)` na ponte (índice vazio, idempotente) + chamada no `main`. **Medido:** `kentron_ffi` **55 verdes** (1 novo), `flutter test` **128**; analyze/clippy/fmt + gates OK. **Dispositivos encerrados** ao fim (`adb emu kill` + `simctl shutdown`).
+
+**Aberto:** a **sessão com gravação real do dono** (o E2E usa fixture sintética); **F3.4** (grade DAW), **F4.3** (transcrição, gated) e **F5** (dicionário).
+
 ### opencode/e005-f4.1 — E-005 F4.1: as barras desenhadas na cifra pelo motor
 - **Início**: 2026-12-01 12:44 (UTC) · **Última atualização**: 2026-12-01 12:48 (UTC)
 - **Repositórios**: `kentron-music` (`main` = `9402397`, `--ff-only`) · **Branches**: `feat/e005-f4.1-grade` (integrada; **não apagada**) · **Worktrees**: nenhum
