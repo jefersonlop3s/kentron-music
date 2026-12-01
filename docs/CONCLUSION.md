@@ -2286,3 +2286,17 @@ Primeiro achado do gate [`auditoria-de-seguranca`](../.agents/skills/auditoria-d
 
 **Aberto:** a **tela de instalação** (botão com progresso no onboarding e na importação, "instalar de arquivo"), a ponte `instalar_pesos`/`informacoes_dos_pesos`, o teste de deriva com o MANIFEST, o `THIRD_PARTY_NOTICES.md` na tela "Sobre" e a **prova de separação em aparelho** — que fecha o aceite (a) da E-005. Decisão em [ADR-0027](adr/0027-distribuicao-dos-pesos-do-separador.md) (**aceita**).
 
+## R4 · E-005 (resíduo): de onde o peso é redistribuído — o espelho `sp-assets` (2026-12-01)
+
+**Status:** entregue (decisão + mecanismo); o **upload é ato do dono** e a tela de instalação é o próximo passo.
+
+**Demanda:** o dono propôs redistribuir a partir do repositório dele (*"um repo nosso, com cópia do peso"*) e perguntou se a licença permitia. A pergunta tinha duas metades — legal e operacional — e as duas foram medidas.
+
+**Licença (na fonte):** a `LICENSE` do `facebookresearch/demucs` é **MIT** ("Copyright (c) Meta Platforms, Inc. and affiliates") e concede explicitamente *"distribute, sublicense, and sell copies"*; o README declara a release sob MIT **sem termo separado para os pesos**; a model card do ONNX que usamos diz *"This repo is MIT-licensed, matching the original HT-Demucs"*, com `License: mit` nos metadados. ⇒ **redistribuir é permitido**, com o aviso de copyright, o texto da permissão e a atribuição (Meta, StemSplit, citação do ICASSP 2023) — a condição virou [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md). **Risco residual declarado:** a MIT do Meta é a do repositório, não uma cláusula para os pesos; é menor porque o arquivo redistribuído é o **export** já licenciado em MIT, não o `.th` do Meta.
+
+**Operacional (medido):** o binário tem **136.428.532 bytes** e **não entra no git** (o GitHub recusa acima de 100 MB por push), então o espelho é um **release asset** — o `sp-assets` já faz exatamente isso para as gramáticas tree-sitter, com `THIRD_PARTY_NOTICES.md` e proveniência por SHA-256. Medido no asset equivalente: o link do release responde **302** para `release-assets.githubusercontent.com` com **URL assinada de ~1 h** (o cliente não pode cacheá-la) e o destino **aceita `Range`** (`206` + `content-range`) — retomar download é viável.
+
+**Entregue:** `MANIFEST` com `weights_url` no espelho (release `demucs-htdemucs-6s-v1`), `source_url` preservada, e os campos `mirror`/`bytes`/`distribuicao`/`notices`; `scripts/publicar-pesos-no-espelho.sh` (ensaio por padrão; confere sha256 e tamanho **antes**, sobe, e confere o `digest` do GitHub **depois**); `scripts/baixar-pesos.sh` com `--origem` explícito, `.part` e `curl -f` (antes, uma página de erro podia virar "modelo"); [runbook](runbooks/publicar-pesos-no-espelho.md) com os comandos, a proveniência a versionar e a recuperação.
+
+**Aberto:** publicar a release (ato do dono — `--publicar`), e então a tela de instalação + a prova em aparelho.
+

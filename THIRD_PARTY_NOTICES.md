@@ -17,8 +17,11 @@ O app baixa, com comando explícito do usuário, o arquivo **`htdemucs_6s_fp16we
 | modelo original | Hybrid Transformer Demucs v4, variante `htdemucs_6s` (6 fontes) |
 | autor original | Meta Platforms, Inc. and affiliates — [facebookresearch/demucs](https://github.com/facebookresearch/demucs) |
 | export ONNX | [StemSplitio/htdemucs-6s-onnx](https://huggingface.co/StemSplitio/htdemucs-6s-onnx) (StemSplit), declarado MIT |
+| **espelho de distribuição** | [personal-digital-sovereignty/sp-assets](https://github.com/personal-digital-sovereignty/sp-assets) — release `demucs-htdemucs-6s-v1` |
 | licença | **MIT** (ver abaixo) |
 | registro | [ADR-0017](docs/adr/0017-separacao-de-bateria-por-modelo.md), [ADR-0027](docs/adr/0027-distribuicao-dos-pesos-do-separador.md) e `models/MANIFEST.toml` |
+
+O app baixa do **espelho** (release asset), não do repositório do exportador: o espelho é uma cópia **byte a byte**, e o sha256 acima — conferido antes de cada separação e de novo depois do download — é a prova. A origem continua registrada no `MANIFEST` (`source_url`).
 
 **Atribuição exigida:** citação do artigo de origem —
 
@@ -50,7 +53,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-O export ONNX é uma obra derivada declarada MIT pelo seu publicador; a atribuição a ele e ao autor original acompanha esta nota. O espelho próprio do projeto é o mesmo arquivo, byte a byte — o que o sha256 acima afirma.
+O export ONNX é uma obra derivada declarada MIT pelo seu publicador; a atribuição a ele e ao autor original acompanha esta nota. O espelho próprio do projeto (`sp-assets`, release `demucs-htdemucs-6s-v1`) é o mesmo arquivo, byte a byte — o que o sha256 acima afirma. A operação de publicação e a verificação estão no [runbook](docs/runbooks/publicar-pesos-no-espelho.md).
 
 ---
 

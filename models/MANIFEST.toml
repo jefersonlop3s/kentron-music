@@ -39,14 +39,19 @@ purpose         = "separação de fontes em ONNX: inferência pelo crate ort em 
 code_license    = "MIT"         # sevagh/demucs.onnx é MIT
 weights_license = "MIT"         # StemSplitio/htdemucs-6s-onnx (derivado MIT, confirmado na fonte HF)
 source_url      = "https://huggingface.co/StemSplitio/htdemucs-6s-onnx"
-weights_url     = "https://huggingface.co/StemSplitio/htdemucs-6s-onnx/resolve/main/htdemucs_6s_fp16weights.onnx"
+# `weights_url` é o espelho PRÓPRIO (ADR-0027): o app baixa daqui, não do
+# repositório do exportador. O arquivo é o mesmo byte a byte — o sha256 é quem
+# afirma. O padrão segue o do `treesitter-grammars-v1`: release asset (o blob
+# não entra no git — o GitHub recusa acima de 100 MB), com avisos e SHA256SUMS
+# anexados à release.
+weights_url     = "https://github.com/personal-digital-sovereignty/sp-assets/releases/download/demucs-htdemucs-6s-v1/htdemucs_6s_fp16weights.onnx"
+mirror          = "personal-digital-sovereignty/sp-assets · demucs-htdemucs-6s-v1"
 sha256          = "7ce55792e2231c93fbf92de95f5fd5b3a5e6c89f7db690dfd693e8f1dce56869"
+bytes           = 136428532
 format          = "onnx"
-approved_in     = "ADR-0017 (P2 entregue 2026-11-25)"
-# Distribuição decidida na ADR-0027: o app baixa o peso no primeiro uso, com
-# comando explícito e sha256 conferido — não é *asset* do APK. Quando o espelho
-# próprio existir, `weights_url` passa a apontar para ele (mesmos bytes, mesmo
-# sha256); `source_url` continua sendo a origem registrada.
+approved_in     = "ADR-0017 (P2 entregue 2026-11-25); distribuição na ADR-0027"
+# Distribuição decidida na ADR-0027: download no primeiro uso, com comando
+# explícito e sha256 conferido — não é *asset* do APK.
 distribuicao    = "download-no-primeiro-uso"
 notices         = "THIRD_PARTY_NOTICES.md"
 
