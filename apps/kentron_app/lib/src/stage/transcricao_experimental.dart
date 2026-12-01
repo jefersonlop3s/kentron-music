@@ -20,6 +20,31 @@ bool ehPlataformaDesktop() =>
 bool whisperDisponivel([String? caminho]) =>
     File(caminho ?? caminhoWhisperPadrao).existsSync();
 
+/// Monta os argumentos do `whisper-cli` com os caminhos **em forma absoluta**.
+///
+/// O valor de `-m`/`-f` começando com `-` seria lido como **flag** pelo getopt
+/// do whisper.cpp (injeção de argumento — o radar de segurança do pre-push
+/// apontou). Um caminho absoluto nunca começa com `-`; o que vem do seletor de
+/// arquivo já é absoluto, e o relativo é resolvido contra o diretório corrente.
+/// Existe como função pura para o teste provar o **sentido negativo**.
+List<String> argumentosDoWhisper(String caminhoAudio, String caminhoModelo) {
+  final audio = File(caminhoAudio).absolute.path;
+  final modelo = File(caminhoModelo).absolute.path;
+  // `-sns` (suppress non-speech) é **obrigatório** em voz cantada: sem ele o
+  // modelo devolve `[música] [música] …` (medido, não hipótese — nota §2).
+  return <String>[
+    '-m',
+    modelo,
+    '-f',
+    audio,
+    '-l',
+    'pt',
+    '-np',
+    '-nt',
+    '-sns',
+  ];
+}
+
 /// Roda **um passe** de transcrição sobre o áudio como veio — o mix, não a voz
 /// separada (a nota técnica mediu que separar a voz **não paga**; §4).
 ///
@@ -31,27 +56,22 @@ Future<String> transcreverComWhisper(
   String? caminhoWhisper,
   String? caminhoModelo,
 }) async {
-  final binario = caminhoWhisper ?? caminhoWhisperPadrao;
-  final modelo = caminhoModelo ?? caminhoModeloPadrao;
+  final binario = File(caminhoWhisper ?? caminhoWhisperPadrao).absolute.path;
+  final modelo = File(caminhoModelo ?? caminhoModeloPadrao).absolute.path;
+  final audio = File(caminhoAudio).absolute.path;
   if (!File(binario).existsSync()) {
     throw Exception('whisper-cli não encontrado em $binario');
   }
   if (!File(modelo).existsSync()) {
     throw Exception('modelo não encontrado em $modelo');
   }
-  // `-sns` (suppress non-speech) é **obrigatório** em voz cantada: sem ele o
-  // modelo devolve `[música] [música] …` (medido, não hipótese — nota §2).
-  final resultado = await Process.run(binario, <String>[
-    '-m',
-    modelo,
-    '-f',
+  if (!File(audio).existsSync()) {
+    throw Exception('áudio não encontrado em $audio');
+  }
+  final resultado = await Process.run(binario, argumentosDoWhisper(
     caminhoAudio,
-    '-l',
-    'pt',
-    '-np',
-    '-nt',
-    '-sns',
-  ]);
+    modelo,
+  ));
   if (resultado.exitCode != 0) {
     final stderr = resultado.stderr.toString().trim();
     throw Exception('whisper-cli falhou (${resultado.exitCode})'

@@ -1,4 +1,8 @@
 # Changelog
+## [fix] E-005 F4.3 — caminhos absolutos no argv do `whisper-cli` (2026-12-01)
+
+O radar do `pre-push` apontou que o valor de `-f`/`-m` começando com `-` seria lido como **flag** pelo getopt do whisper.cpp (injeção de argumento). O `transcricao_experimental` agora monta os argumentos com caminhos **absolutos** (`argumentosDoWhisper`, função pura) e falha alto com áudio ausente. **Medido:** `flutter test` **147** (2 novos, sentido negativo).
+
 ## [feat] E-005 F4.3 — a transcrição experimental (whisper-cli local, desktop) (2026-12-01)
 
 A tela de importação ganha o botão **"Transcrever (experimental)"**: roda o **`whisper-cli` local** quando ele existe (desktop apenas; no mobile explica que não roda), com o **aviso do termo §7.6** antes de executar — sem garantia, pode errar sem avisar, tempo declarado (~1 min) e **conferência humana obrigatória**. Um passe sobre o áudio como veio (o mix; a nota técnica mediu que separar a voz não paga), com `-sns` obrigatório em voz cantada. **Nada é empacotado**: binário e modelo vivem fora do repositório. Sem o binário, o botão desliga e diz por quê. **Medido:** `flutter test` **145** (4 novos).
