@@ -119,6 +119,29 @@ fn main() -> ExitCode {
         args.get(posicao + 1).cloned()
     };
 
+    // Dicionário de posições (E-005 F5.2): não lê áudio — o acorde e a afinação
+    // bastam. Serve à prova de mão (e à CLI) e é o mesmo cálculo da tela.
+    if let Some(lista) = valor_de("--posicoes") {
+        let abertura: Vec<f32> = valor_de("--posicoes-afinacao").map_or_else(
+            || {
+                vec![
+                    82.406_89, 110.0, 146.832_38, 195.997_72, 246.941_65, 329.627_56,
+                ]
+            },
+            |lista| {
+                lista
+                    .split(',')
+                    .filter_map(|v| v.trim().parse::<f32>().ok())
+                    .collect()
+            },
+        );
+        for acorde in lista.split(',') {
+            let desenhado = mir_engine::shapes::desenhar(acorde.trim(), &abertura);
+            imprime_posicoes(&desenhado);
+        }
+        return ExitCode::SUCCESS;
+    }
+
     // Aderência: letra × transcrição. **Não usa áudio** — a medida é do que o ASR
     // entregou contra o que o dono tem, e é o instrumento dos aceites de E-001
     // (`docs/epics/`). Sem isto, a métrica dupla (cobertura × fora da letra) só
@@ -816,9 +839,41 @@ fn ler_transcricao(caminho: &str) -> Result<Vec<PalavraAsr>, String> {
     Ok(palavras)
 }
 
+/// Imprime o dicionário de um acorde no formato que o músico lê: `x 3 2 0 1 0`,
+/// a pestana e a nota de cada corda.
+fn imprime_posicoes(desenhado: &mir_engine::shapes::AcordeDesenhado) {
+    let notas: Vec<String> = desenhado
+        .notas
+        .iter()
+        .map(|nota| format!("{}{}", nota.nota, nota.grau))
+        .collect();
+    println!("{} · {}", desenhado.acorde, notas.join(" "));
+    if let Some(motivo) = &desenhado.motivo {
+        println!("  abstenção: {motivo}");
+        return;
+    }
+    for (i, posicao) in desenhado.posicoes.iter().enumerate() {
+        let casas: Vec<String> = posicao
+            .casas
+            .iter()
+            .map(|casa| casa.map_or_else(|| "x".to_owned(), |c| c.to_string()))
+            .collect();
+        let pestana = posicao.pestana.as_ref().map_or_else(String::new, |p| {
+            format!(" · pestana {}/{}ª", p.da_corda + 1, p.casa)
+        });
+        println!(
+            "  {}: {}{} · {} dedo(s)",
+            i + 1,
+            casas.join(" "),
+            pestana,
+            posicao.dedos
+        );
+    }
+}
+
 /// Diz se o argumento é o valor de uma bandeira (`--letra x`), não o arquivo.
 fn eh_valor_de(args: &[String], valor: &str) -> bool {
-    const VALORADAS: [&str; 10] = [
+    const VALORADAS: [&str; 12] = [
         "--letra",
         "--hino",
         "--licenca",
@@ -829,6 +884,8 @@ fn eh_valor_de(args: &[String], valor: &str) -> bool {
         "--relatorio-uso",
         "--stems",
         "--transcricao",
+        "--posicoes",
+        "--posicoes-afinacao",
     ];
     args.iter().enumerate().any(|(i, argumento)| {
         VALORADAS.contains(&argumento.as_str()) && i + 1 < args.len() && args[i + 1] == valor

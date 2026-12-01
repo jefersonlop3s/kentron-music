@@ -8,7 +8,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `biblioteca_atual`, `caminho_da_analise`, `detail`, `evento`, `execucao_da_entrada`, `gravar_agenda`, `hash_do_arquivo`, `id_de_arquivo`, `indice_atual`, `key_note`, `ler_agendas`, `origem_da_terca`, `palavras_da_transcricao`, `resumo_de_analise`, `separar_com_separador`, `song_key`, `stems_do_diretorio`, `summary_da_obra`, `summary_do_bundle`, `summary`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `AnaliseNoDisco`, `ManifestStems`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// Analisa um arquivo de áudio do usuário e devolve o resumo musical.
 ///
@@ -306,6 +306,19 @@ Future<AfinacaoResumo> medirAfinacao({
   alvosHz: alvosHz,
 );
 
+/// Desenha o **dicionário de acordes** para uma afinação (E-005 F5.2, ADR-0026).
+///
+/// `abertura_hz` são as cordas soltas da afinação escolhida (**grave → aguda**),
+/// em Hz — o mesmo catálogo do afinador. Acordes desconhecidos ou sem posição
+/// voltam com `posicoes` vazias e `motivo`: a tela mostra a abstenção.
+Future<List<AcordeComPosicoes>> dicionarioDeAcordes({
+  required List<String> acordes,
+  required List<double> aberturaHz,
+}) => RustLib.instance.api.crateBridgeDicionarioDeAcordes(
+  acordes: acordes,
+  aberturaHz: aberturaHz,
+);
+
 /// Garante que a biblioteca existe: cria o diretório e um **índice vazio** na
 /// primeira execução (E-005, achado da prova em dispositivo de 2026-12-01).
 ///
@@ -449,6 +462,48 @@ Future<void> anexarGravacao({
   caminho: caminho,
   rotulo: rotulo,
 );
+
+/// O acorde no dicionário: as notas que o formam e as posições no braço.
+class AcordeComPosicoes {
+  final String acorde;
+  final String raiz;
+  final String sufixo;
+  final List<NotaDoAcorde> notas;
+  final List<PosicaoAcorde> posicoes;
+
+  /// Por que não há posição (abstenção) — `None` quando há.
+  final String? motivo;
+
+  const AcordeComPosicoes({
+    required this.acorde,
+    required this.raiz,
+    required this.sufixo,
+    required this.notas,
+    required this.posicoes,
+    this.motivo,
+  });
+
+  @override
+  int get hashCode =>
+      acorde.hashCode ^
+      raiz.hashCode ^
+      sufixo.hashCode ^
+      notas.hashCode ^
+      posicoes.hashCode ^
+      motivo.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is AcordeComPosicoes &&
+          runtimeType == other.runtimeType &&
+          acorde == other.acorde &&
+          raiz == other.raiz &&
+          sufixo == other.sufixo &&
+          notas == other.notas &&
+          posicoes == other.posicoes &&
+          motivo == other.motivo;
+}
 
 /// O resumo da aderência da letra à transcrição (E-005 F4.2).
 class AderenciaResumo {
@@ -849,6 +904,25 @@ class ExecucaoAgenda {
           tom == other.tom;
 }
 
+/// Uma nota do acorde com o grau que ela exerce (`1`, `♭3`, `5`, `♭7`…).
+class NotaDoAcorde {
+  final String nota;
+  final String grau;
+
+  const NotaDoAcorde({required this.nota, required this.grau});
+
+  @override
+  int get hashCode => nota.hashCode ^ grau.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is NotaDoAcorde &&
+          runtimeType == other.runtimeType &&
+          nota == other.nota &&
+          grau == other.grau;
+}
+
 /// Uma obra do repertório no relatório: o uso medido e o veredito da ficha.
 class ObraDoRelatorio {
   /// Título da obra, como está na biblioteca.
@@ -893,6 +967,81 @@ class ObraDoRelatorio {
           versoes == other.versoes &&
           veredito == other.veredito &&
           publica == other.publica;
+}
+
+/// A pestana de uma posição: o dedo que atravessa, e onde.
+class PestanaAcorde {
+  final int casa;
+
+  /// Índice da corda mais grave sob a pestana (0 = a mais grave da afinação).
+  final int daCorda;
+
+  /// Índice da corda mais aguda sob a pestana.
+  final int ateCorda;
+
+  const PestanaAcorde({
+    required this.casa,
+    required this.daCorda,
+    required this.ateCorda,
+  });
+
+  @override
+  int get hashCode => casa.hashCode ^ daCorda.hashCode ^ ateCorda.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PestanaAcorde &&
+          runtimeType == other.runtimeType &&
+          casa == other.casa &&
+          daCorda == other.daCorda &&
+          ateCorda == other.ateCorda;
+}
+
+/// Posições de acorde no braço (E-005 F5.2). O motor desenha; a ponte só adapta.
+///
+/// `casas` e `notas` vão na ordem das cordas (**grave → aguda**) — o índice que a
+/// tela usa para desenhar o braço. `-1` em `casas` e `""` em `notas` significam
+/// **corda abafada** (`x`).
+class PosicaoAcorde {
+  final Int32List casas;
+  final List<String> notas;
+
+  /// A pestana, quando a posição tem uma.
+  final PestanaAcorde? pestana;
+
+  /// A casa mais grave pisada (0 quando só há cordas soltas).
+  final int casaMin;
+
+  /// Dedos necessários (a pestana conta um).
+  final int dedos;
+
+  const PosicaoAcorde({
+    required this.casas,
+    required this.notas,
+    this.pestana,
+    required this.casaMin,
+    required this.dedos,
+  });
+
+  @override
+  int get hashCode =>
+      casas.hashCode ^
+      notas.hashCode ^
+      pestana.hashCode ^
+      casaMin.hashCode ^
+      dedos.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PosicaoAcorde &&
+          runtimeType == other.runtimeType &&
+          casas == other.casas &&
+          notas == other.notas &&
+          pestana == other.pestana &&
+          casaMin == other.casaMin &&
+          dedos == other.dedos;
 }
 
 /// Um evento da análise por streaming: progresso e o desfecho.

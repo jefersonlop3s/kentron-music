@@ -31,6 +31,7 @@ pub mod pecas;
 pub mod percussao;
 pub mod report;
 pub mod resample;
+pub mod shapes;
 pub mod sheet;
 pub mod spectrum;
 pub mod stems;

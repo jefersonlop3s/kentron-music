@@ -1014,6 +1014,107 @@ pub fn medir_afinacao(caminho: String, alvos_hz: Vec<f32>) -> Result<AfinacaoRes
     })
 }
 
+/// Posições de acorde no braço (E-005 F5.2). O motor desenha; a ponte só adapta.
+///
+/// `casas` e `notas` vão na ordem das cordas (**grave → aguda**) — o índice que a
+/// tela usa para desenhar o braço. `-1` em `casas` e `""` em `notas` significam
+/// **corda abafada** (`x`).
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct PosicaoAcorde {
+    pub casas: Vec<i32>,
+    pub notas: Vec<String>,
+    /// A pestana, quando a posição tem uma.
+    pub pestana: Option<PestanaAcorde>,
+    /// A casa mais grave pisada (0 quando só há cordas soltas).
+    pub casa_min: u8,
+    /// Dedos necessários (a pestana conta um).
+    pub dedos: u8,
+}
+
+/// A pestana de uma posição: o dedo que atravessa, e onde.
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct PestanaAcorde {
+    pub casa: u8,
+    /// Índice da corda mais grave sob a pestana (0 = a mais grave da afinação).
+    pub da_corda: u8,
+    /// Índice da corda mais aguda sob a pestana.
+    pub ate_corda: u8,
+}
+
+/// Uma nota do acorde com o grau que ela exerce (`1`, `♭3`, `5`, `♭7`…).
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct NotaDoAcorde {
+    pub nota: String,
+    pub grau: String,
+}
+
+/// O acorde no dicionário: as notas que o formam e as posições no braço.
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct AcordeComPosicoes {
+    pub acorde: String,
+    pub raiz: String,
+    pub sufixo: String,
+    pub notas: Vec<NotaDoAcorde>,
+    pub posicoes: Vec<PosicaoAcorde>,
+    /// Por que não há posição (abstenção) — `None` quando há.
+    pub motivo: Option<String>,
+}
+
+/// Desenha o **dicionário de acordes** para uma afinação (E-005 F5.2, ADR-0026).
+///
+/// `abertura_hz` são as cordas soltas da afinação escolhida (**grave → aguda**),
+/// em Hz — o mesmo catálogo do afinador. Acordes desconhecidos ou sem posição
+/// voltam com `posicoes` vazias e `motivo`: a tela mostra a abstenção.
+#[must_use]
+pub fn dicionario_de_acordes(
+    acordes: Vec<String>,
+    abertura_hz: Vec<f32>,
+) -> Vec<AcordeComPosicoes> {
+    acordes
+        .iter()
+        .map(|acorde| {
+            let desenhado = mir_engine::shapes::desenhar(acorde, &abertura_hz);
+            AcordeComPosicoes {
+                acorde: desenhado.acorde,
+                raiz: desenhado.raiz,
+                sufixo: desenhado.sufixo,
+                notas: desenhado
+                    .notas
+                    .iter()
+                    .map(|nota| NotaDoAcorde {
+                        nota: nota.nota.clone(),
+                        grau: nota.grau.clone(),
+                    })
+                    .collect(),
+                posicoes: desenhado
+                    .posicoes
+                    .iter()
+                    .map(|posicao| PosicaoAcorde {
+                        casas: posicao
+                            .casas
+                            .iter()
+                            .map(|casa| casa.map_or(-1, i32::from))
+                            .collect(),
+                        notas: posicao
+                            .notas
+                            .iter()
+                            .map(|nota| nota.clone().unwrap_or_default())
+                            .collect(),
+                        pestana: posicao.pestana.as_ref().map(|pestana| PestanaAcorde {
+                            casa: pestana.casa,
+                            da_corda: u8::try_from(pestana.da_corda).unwrap_or(u8::MAX),
+                            ate_corda: u8::try_from(pestana.ate_corda).unwrap_or(u8::MAX),
+                        }),
+                        casa_min: posicao.casa_min,
+                        dedos: posicao.dedos,
+                    })
+                    .collect(),
+                motivo: desenhado.motivo,
+            }
+        })
+        .collect()
+}
+
 /// Tokeniza a transcrição em palavras (tempo zero — a métrica não o usa).
 fn palavras_da_transcricao(texto: &str) -> Vec<mir_engine::aderencia::PalavraAsr> {
     texto
@@ -2973,6 +3074,36 @@ mod tests {
             r.cordas[1].medido_hz.is_none(),
             "A2 não deveria medir um lá 440"
         );
+    }
+
+    #[test]
+    fn desenha_o_dicionario_de_acordes_pela_ponte() {
+        let abertura = vec![
+            82.406_89, 110.0, 146.832_38, 195.997_72, 246.941_65, 329.627_56,
+        ];
+        let dicionario = dicionario_de_acordes(
+            vec!["C".to_owned(), "Am".to_owned(), "C13#11".to_owned()],
+            abertura.clone(),
+        );
+        assert_eq!(dicionario.len(), 3);
+        // Dó maior: o desenho canônico, sem pestana e com 3 dedos.
+        let c = &dicionario[0];
+        assert_eq!(c.acorde, "C");
+        assert_eq!(c.posicoes[0].casas, vec![-1, 3, 2, 0, 1, 0]);
+        assert!(c.posicoes[0].pestana.is_none());
+        assert_eq!(c.posicoes[0].dedos, 3);
+        assert_eq!(c.posicoes[0].notas[0], "", "corda abafada não tem nota");
+        // O grau acompanha a nota, na grafia do motor.
+        let graus: Vec<&str> = c.notas.iter().map(|n| n.grau.as_str()).collect();
+        assert_eq!(graus, vec!["1", "3", "5"]);
+        // Sufixo fora da tabela: abstenção com motivo, sem posição inventada.
+        assert!(dicionario[2].posicoes.is_empty());
+        assert!(dicionario[2].motivo.is_some());
+        // A afinação é a mesma do afinador: em Drop D o Ré muda de desenho.
+        let mut drop_d = abertura;
+        drop_d[0] = 73.416_19;
+        let d = dicionario_de_acordes(vec!["D".to_owned()], drop_d);
+        assert_eq!(d[0].posicoes[0].casas, vec![0, 0, 0, 2, 3, 2]);
     }
 
     #[test]

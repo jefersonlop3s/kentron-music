@@ -125,7 +125,12 @@ impl Note {
         Self { letter, accidental }
     }
 
-    fn pitch_class(self) -> i32 {
+    /// Classe de altura (0 = dó … 11 = si), independente da oitava.
+    ///
+    /// Pública porque o dicionário de posições (E-005 F5.2) precisa casar a nota
+    /// da corda com o acorde sem reimplementar a grafia.
+    #[must_use]
+    pub fn pitch_class(self) -> i32 {
         (self.letter.pitch_class() + i32::from(self.accidental)).rem_euclid(12)
     }
 

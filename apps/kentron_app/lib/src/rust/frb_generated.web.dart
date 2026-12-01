@@ -32,6 +32,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String dco_decode_String(dynamic raw);
 
   @protected
+  AcordeComPosicoes dco_decode_acorde_com_posicoes(dynamic raw);
+
+  @protected
   AderenciaResumo dco_decode_aderencia_resumo(dynamic raw);
 
   @protected
@@ -48,6 +51,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   double dco_decode_box_autoadd_f_32(dynamic raw);
+
+  @protected
+  PestanaAcorde dco_decode_box_autoadd_pestana_acorde(dynamic raw);
 
   @protected
   ResumoAnalise dco_decode_box_autoadd_resumo_analise(dynamic raw);
@@ -86,6 +92,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<String> dco_decode_list_String(dynamic raw);
 
   @protected
+  List<AcordeComPosicoes> dco_decode_list_acorde_com_posicoes(dynamic raw);
+
+  @protected
   List<ChordMark> dco_decode_list_chord_mark(dynamic raw);
 
   @protected
@@ -101,13 +110,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<ExecucaoAgenda> dco_decode_list_execucao_agenda(dynamic raw);
 
   @protected
+  List<NotaDoAcorde> dco_decode_list_nota_do_acorde(dynamic raw);
+
+  @protected
   List<ObraDoRelatorio> dco_decode_list_obra_do_relatorio(dynamic raw);
+
+  @protected
+  List<PosicaoAcorde> dco_decode_list_posicao_acorde(dynamic raw);
 
   @protected
   List<double> dco_decode_list_prim_f_32_loose(dynamic raw);
 
   @protected
   Float32List dco_decode_list_prim_f_32_strict(dynamic raw);
+
+  @protected
+  Int32List dco_decode_list_prim_i_32_strict(dynamic raw);
 
   @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
@@ -131,6 +149,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<VersaoDaObra> dco_decode_list_versao_da_obra(dynamic raw);
 
   @protected
+  NotaDoAcorde dco_decode_nota_do_acorde(dynamic raw);
+
+  @protected
   ObraDoRelatorio dco_decode_obra_do_relatorio(dynamic raw);
 
   @protected
@@ -143,7 +164,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   double? dco_decode_opt_box_autoadd_f_32(dynamic raw);
 
   @protected
+  PestanaAcorde? dco_decode_opt_box_autoadd_pestana_acorde(dynamic raw);
+
+  @protected
   ResumoAnalise? dco_decode_opt_box_autoadd_resumo_analise(dynamic raw);
+
+  @protected
+  PestanaAcorde dco_decode_pestana_acorde(dynamic raw);
+
+  @protected
+  PosicaoAcorde dco_decode_posicao_acorde(dynamic raw);
 
   @protected
   ProgressoAnalise dco_decode_progresso_analise(dynamic raw);
@@ -205,6 +235,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String sse_decode_String(SseDeserializer deserializer);
 
   @protected
+  AcordeComPosicoes sse_decode_acorde_com_posicoes(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   AderenciaResumo sse_decode_aderencia_resumo(SseDeserializer deserializer);
 
   @protected
@@ -223,6 +258,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   double sse_decode_box_autoadd_f_32(SseDeserializer deserializer);
+
+  @protected
+  PestanaAcorde sse_decode_box_autoadd_pestana_acorde(
+    SseDeserializer deserializer,
+  );
 
   @protected
   ResumoAnalise sse_decode_box_autoadd_resumo_analise(
@@ -263,6 +303,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<String> sse_decode_list_String(SseDeserializer deserializer);
 
   @protected
+  List<AcordeComPosicoes> sse_decode_list_acorde_com_posicoes(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<ChordMark> sse_decode_list_chord_mark(SseDeserializer deserializer);
 
   @protected
@@ -286,7 +331,17 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<NotaDoAcorde> sse_decode_list_nota_do_acorde(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<ObraDoRelatorio> sse_decode_list_obra_do_relatorio(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<PosicaoAcorde> sse_decode_list_posicao_acorde(
     SseDeserializer deserializer,
   );
 
@@ -295,6 +350,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Float32List sse_decode_list_prim_f_32_strict(SseDeserializer deserializer);
+
+  @protected
+  Int32List sse_decode_list_prim_i_32_strict(SseDeserializer deserializer);
 
   @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
@@ -324,6 +382,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  NotaDoAcorde sse_decode_nota_do_acorde(SseDeserializer deserializer);
+
+  @protected
   ObraDoRelatorio sse_decode_obra_do_relatorio(SseDeserializer deserializer);
 
   @protected
@@ -338,9 +399,20 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   double? sse_decode_opt_box_autoadd_f_32(SseDeserializer deserializer);
 
   @protected
+  PestanaAcorde? sse_decode_opt_box_autoadd_pestana_acorde(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   ResumoAnalise? sse_decode_opt_box_autoadd_resumo_analise(
     SseDeserializer deserializer,
   );
+
+  @protected
+  PestanaAcorde sse_decode_pestana_acorde(SseDeserializer deserializer);
+
+  @protected
+  PosicaoAcorde sse_decode_posicao_acorde(SseDeserializer deserializer);
 
   @protected
   ProgressoAnalise sse_decode_progresso_analise(SseDeserializer deserializer);
@@ -406,6 +478,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_String(String self, SseSerializer serializer);
 
   @protected
+  void sse_encode_acorde_com_posicoes(
+    AcordeComPosicoes self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_aderencia_resumo(
     AderenciaResumo self,
     SseSerializer serializer,
@@ -431,6 +509,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_box_autoadd_f_32(double self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_pestana_acorde(
+    PestanaAcorde self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_box_autoadd_resumo_analise(
@@ -481,6 +565,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_String(List<String> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_acorde_com_posicoes(
+    List<AcordeComPosicoes> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_chord_mark(
     List<ChordMark> self,
     SseSerializer serializer,
@@ -511,8 +601,20 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_nota_do_acorde(
+    List<NotaDoAcorde> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_obra_do_relatorio(
     List<ObraDoRelatorio> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_posicao_acorde(
+    List<PosicaoAcorde> self,
     SseSerializer serializer,
   );
 
@@ -525,6 +627,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_prim_f_32_strict(
     Float32List self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_prim_i_32_strict(
+    Int32List self,
     SseSerializer serializer,
   );
 
@@ -568,6 +676,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_nota_do_acorde(NotaDoAcorde self, SseSerializer serializer);
+
+  @protected
   void sse_encode_obra_do_relatorio(
     ObraDoRelatorio self,
     SseSerializer serializer,
@@ -586,10 +697,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_opt_box_autoadd_f_32(double? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_box_autoadd_pestana_acorde(
+    PestanaAcorde? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_resumo_analise(
     ResumoAnalise? self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_pestana_acorde(PestanaAcorde self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_posicao_acorde(PosicaoAcorde self, SseSerializer serializer);
 
   @protected
   void sse_encode_progresso_analise(
