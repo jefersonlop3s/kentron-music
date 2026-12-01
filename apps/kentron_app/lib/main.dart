@@ -191,7 +191,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
               icon: const Icon(Icons.audio_file_outlined, size: 18),
-              label: const Text('Importar áudio'),
+              label: Text(CoreL10n.of(context).audioImportTitle),
             ),
             const SizedBox(height: 12),
             OutlinedButton(

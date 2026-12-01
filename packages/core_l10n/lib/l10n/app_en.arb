@@ -370,5 +370,9 @@
   "audioImportSaveFailed": "Could not save the analysis",
   "@audioImportSaveFailed": {
     "description": "Error title when persisting the analysis fails, with the reason below."
+  },
+  "appCore": "core",
+  "@appCore": {
+    "description": "Label before the engine/build identifier shown for provenance."
   }
 }

@@ -83,5 +83,6 @@
   "audioImportSections": "Seções",
   "audioImportNoReading": "o motor não decidiu",
   "audioImportSaved": "Análise salva",
-  "audioImportSaveFailed": "Não foi possível salvar a análise"
+  "audioImportSaveFailed": "Não foi possível salvar a análise",
+  "appCore": "núcleo"
 }

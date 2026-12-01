@@ -331,6 +331,18 @@ gate_seguranca() {
 run_gate seguranca gate_seguranca
 
 # =============================================================================
+# Gate 3c — l10n: string de interface nasce no ARB (padrão do dono, 2026-12-01).
+# Escopado ao DIFF: a dívida antiga das telas de `stage/` não vira bloqueio
+# retroativo (quita na F7); linha NOVA com texto hardcoded reprova.
+# =============================================================================
+gate_l10n() {
+    precisa_de python3 "instale o Python 3 (https://python.org)" || return 127
+    [ -n "$RANGE" ] || { echo "sem faixa de commits — nada a checar"; return 0; }
+    python3 tools/verificar_l10n.py --range "$RANGE"
+}
+run_gate l10n gate_l10n
+
+# =============================================================================
 # Gates 4-6 — específicos por stack, com detecção INDEPENDENTE por marcadores.
 # Monorepo com Rust + Node + Python roda os gates de cada stack presente, cada
 # um sobre os arquivos que o push toca (mesma regra anti-dívida-terceira em

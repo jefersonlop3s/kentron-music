@@ -1,4 +1,11 @@
 # Changelog
+## [docs] l10n vira padrão: gate que barra string de interface hardcoded no código novo (2026-12-01)
+
+O dono: *"torne `a tela nova já nasceu certa` (l10n) um padrão a ser seguido"*. O `flutter analyze` não vê string de interface hardcoded; agora **vê** — via mecanismo (skill `prosa-vira-gate`), não prosa.
+
+- **Gate** [`tools/verificar_l10n.py`](tools/verificar_l10n.py) — detecta `Text('…')` e parâmetros de string de UI (`hintText`, `labelText`, `tooltip`…) com texto literal (ignora interpolação `$x`/`${…}` e o nome da marca). **Escopado ao diff**: linha NOVA reprova, a dívida antiga (F7) não bloqueia retroativo. Roda no `ci-local.sh` e no `pre-push` (`gate_l10n`); prova nos dois sentidos em [`scripts/prova-verificar-l10n.sh`](scripts/prova-verificar-l10n.sh).
+- **Regra no [`AGENTS.md`](AGENTS.md)** (item 6 de "Testes e validação") + **dogfood**: as strings hardcoded que o próprio F1.2 introduziu (botão "Importar áudio", rótulo "núcleo:") foram corrigidas para ARB.
+
 ## [feat] E-005 F1.3 — a análise é persistida com o hash da entrada (2026-12-01)
 
 `salvar_analise` + `ler_analise` na ponte, com o **sha256 da entrada** no `ResumoAnalise`. A análise vive em `analises/<id>.json` **lateral** — *não* dentro do bundle: o `bundle_store` recusa arquivo não declarado no manifesto, e acoplar `notation_bundle` aos tipos do MIR seria o caminho errado. A tela salva sob o `id` derivado do arquivo e mostra o estado; `ler_analise` devolve `valida = false` quando o áudio mudou (a análise **não** é reaproveitada em silêncio). **Fecha o F1** da [E-005](docs/epics/E-005-integracao-do-motor-no-app.md). **Medido:** `cargo test -p kentron_ffi` **45 verdes** (4 novos), `flutter test` **121 verdes** (3 novos), `analyze`/`clippy`/`fmt` limpos.

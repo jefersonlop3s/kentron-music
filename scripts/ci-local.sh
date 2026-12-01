@@ -117,6 +117,13 @@ step "Segurança: auditoria por entrega + prova no sentido negativo"
 python3 tools/auditoria_seguranca.py
 bash scripts/prova-auditoria-seguranca.sh
 
+step "l10n: string de interface nasce no ARB + prova no sentido negativo"
+# Padrão de 2026-12-01: código NOVO não hardcoda texto de UI. O gate é escopado
+# ao diff no `pre-push`; aqui roda o relatório da dívida (F7) e a prova dos dois
+# sentidos (reprova o literal, libera o dinâmico).
+python3 tools/verificar_l10n.py --tudo
+bash scripts/prova-verificar-l10n.sh
+
 step "Rust: cdylib da ponte Rust ↔ Flutter (ADR-0007)"
 # O teste de ponte do app carrega `target/debug/libkentron_ffi.<ext>`; sem este
 # build o `flutter test` falha com "cdylib ausente".

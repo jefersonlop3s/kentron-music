@@ -2180,3 +2180,13 @@ Primeiro achado do gate [`auditoria-de-seguranca`](../.agents/skills/auditoria-d
 
 **Fix:** as três funções passam a chamar `id_de_arquivo(&id)?` antes de montar o caminho — inclusive **antes** do `remove_dir_all` —, e o helper foi documentado como o **guard único** da ponte. **Prova no negativo:** 3 testes novos (`salvar`/`carregar`/`remover` recusam `..`/`/`; a sentinela fora do diretório-base sobrevive). `cargo test -p kentron_ffi` **41 verdes**; `flutter test` **112 verdes**; `clippy -D warnings` e `fmt` limpos.
 
+## Processo · l10n vira padrão: o gate que barra string de interface hardcoded (2026-12-01)
+
+**Status:** entregue e integrado.
+
+**Demanda:** o dono pediu que o acerto da tela nova da E-005 F1.2 (*"já nasceu certa"* — strings no ARB) virasse **padrão a ser seguido**. O `flutter analyze` não acusa string de interface hardcoded; a resposta (skill `prosa-vira-gate`) não é "tome cuidado" — é mecanismo.
+
+**Entregue:** [`tools/verificar_l10n.py`](../tools/verificar_l10n.py) — detecta `Text('…')` e parâmetros de string de UI (`hintText`, `labelText`, `tooltip`…) com texto literal, ignorando interpolação `$x`/`${…}` e o nome da marca. **Escopado ao diff** (`--range`), para a dívida antiga não virar bloqueio retroativo; roda no `ci-local.sh` e no `pre-push` (`gate_l10n`). Prova nos dois sentidos em [`scripts/prova-verificar-l10n.sh`](../scripts/prova-verificar-l10n.sh). Regra no `AGENTS.md` (item 6 de "Testes e validação"). **Dogfood:** as strings hardcoded que o próprio F1.2 introduziu (botão "Importar áudio", rótulo "núcleo:") foram corrigidas para ARB — o gate pegou o código de casa.
+
+**Aberto (F7):** 29 strings antigas das telas de `stage/`/`main.dart` seguem fora do ARB; o gate **não** as bloqueia — a quitação é a fase **F7** (E-004).
+

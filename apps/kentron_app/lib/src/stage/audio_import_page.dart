@@ -265,7 +265,7 @@ class _ResumoDaAnalise extends StatelessWidget {
             ],
           ),
         const SizedBox(height: 12),
-        Text('núcleo: ${resumo.motor}', style: estilo.labelSmall),
+        Text('${l10n.appCore}: ${resumo.motor}', style: estilo.labelSmall),
       ],
     );
   }

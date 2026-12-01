@@ -61,6 +61,7 @@
 3. Todo verificador novo é provado no sentido negativo (skill `disciplina-de-validacao`).
 4. Bateria completa antes de qualquer push — aplicada pelo `.githooks/pre-push`.
 5. **Auditoria de segurança por entrega** (skill `auditoria-de-seguranca`): toda entrega de épico — e mudança que toque a ponte FFI, exportação/projeção ou segredos — roda a auditoria, e o relatório vai para `docs/audit/`. O gate `tools/auditoria_seguranca.py` (`--entrega` exige o relatório em `docs/audit/`) roda no `ci-local.sh` e no `pre-push` (`gate_seguranca`); a prova nos dois sentidos é `scripts/prova-auditoria-seguranca.sh`.
+6. **l10n do app — string de interface nasce no ARB** (padrão do dono, 2026-12-01): código **novo** não hardcoda texto de UI; todo texto vem de `packages/core_l10n/lib/l10n/app_{en,pt,es}.arb` (o `check_arb.py` cuida da paridade, o `verificar_l10n.py` de o texto chegar lá). O gate `tools/verificar_l10n.py` — **escopado ao diff**, para a dívida antiga das telas de `stage/` não virar bloqueio retroativo (quita na fase F7) — roda no `ci-local.sh` e no `pre-push` (`gate_l10n`); prova nos dois sentidos em `scripts/prova-verificar-l10n.sh`. O nome da marca é a única string permitida no código.
 
 ## Git, gates e release
 
