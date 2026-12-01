@@ -28,11 +28,11 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 ## 🔴 Em andamento
 
 ### opencode/e005-pesos-no-aparelho — os pesos do separador no aparelho (resíduo E-005)
-- **Início**: 2026-12-01 17:34 (UTC) · **Última atualização**: 2026-12-02 03:00 (UTC)
-- **Repositórios**: app-music · **Branches**: as anteriores + `docs/e004-f8-2-previa` (a integrar) · **Worktrees**: nenhum
-- **Demanda**: fila da E-004 — F8.2 (remoção do que já tem tela real) e F7 (l10n). Depois, voltar ao iOS.
-- **Paths sob edição**: `apps/kentron_app/lib/src/preview/**`, `apps/kentron_app/test/preview_test.dart`, `packages/core_l10n/lib/l10n/app_*.arb`, `docs/epics/E-004-*`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`
-- **Status**: em andamento — **F8.2 entregue**: cinco telas da prévia removidas (biblioteca, estudo, dicionário, agenda, leitor), índice com "Já no app, com dado real", abas com aviso honesto, deltas no PENDING. `flutter test` 156. **Próximo:** F7 (l10n) — **350 literais** restantes em 6 famílias.
+- **Início**: 2026-12-01 17:34 (UTC) · **Última atualização**: 2026-12-02 04:10 (UTC)
+- **Repositórios**: app-music · **Branches**: as anteriores + `feat/e004-f7-1-onboarding` (a integrar) · **Worktrees**: nenhum
+- **Demanda**: fila da E-004 — F8.2 (feito) e F7 (l10n). Depois, voltar ao iOS.
+- **Paths sob edição**: `apps/kentron_app/lib/src/preview/**`, `apps/kentron_app/lib/main_preview.dart`, `apps/kentron_app/test/preview_test.dart`, `packages/core_l10n/lib/l10n/app_*.arb`, `docs/epics/E-004-*`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`
+- **Status**: em andamento — **F8.2 entregue**; **F7.2 decidida** (measure/compás; na dúvida, inglês) e **F7.1 no onboarding entregue** (38 chaves, teste de três idiomas na tela). **Falta:** 362 literais (chrome 87, banda/palco/FOH 136, workstation/ajustes 139).
 - **PRs**: nenhum (push é ato do dono)
 
 
