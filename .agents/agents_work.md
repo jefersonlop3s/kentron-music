@@ -294,6 +294,17 @@ A sessão `cline/3ff0f` foi encerrada e está em "Concluído recentemente".
 
 ## 🟢 Concluído recentemente
 
+### opencode/e005-f4.2 — E-005 F4.2: a letra do usuário e a aderência
+- **Início**: 2026-12-01 12:36 (UTC) · **Última atualização**: 2026-12-01 12:38 (UTC)
+- **Repositórios**: `kentron-music` (`main` = `368613f`, `--ff-only`) · **Branches**: `feat/e005-f4.2-letra` (integrada; **não apagada**) · **Worktrees**: nenhum
+- **Demanda**: F4.2 — letra do usuário + `aderencia` (o dono aceitou o plano: contexto da análise; ordem F4.2 → F4.1 → F4.3).
+- **Paths sob edição**: nenhum (incremento entregue).
+- **Status**: concluído. · **PRs**: nenhum (merge local `--ff-only`; **push retido**).
+
+**Feito (`368613f`):** `medir_aderencia(letra, transcricao, fonte)` na ponte (o motor decide). A tela de importação (contexto da análise) ganhou **duas entradas** — a **letra do usuário** e a **transcrição** — e mostra a **métrica dupla** (cobertura, fora-da-letra, repetições, linhas derrubadas) + o **aviso de letra incompleta**. **Medido:** `cargo test -p kentron_ffi` **53 verdes** (3 novos), `flutter test` **127** (1 novo); analyze/clippy/fmt + gates OK. **Dogfood:** o gate de l10n passou no próprio diff.
+
+**Aberto no F4:** **F4.1** (as barras na cifra gerada — depende do alinhamento) e **F4.3** (transcrição, gated); a **prova em dispositivo** (emulador Android/iOS).
+
 ### opencode/e005-f3.3 — E-005 F3.3: o metrônomo — click audível gerado pelo motor
 - **Início**: 2026-12-01 12:28 (UTC) · **Última atualização**: 2026-12-01 12:34 (UTC)
 - **Repositórios**: `kentron-music` (`main` = `b6f6fe6`, `--ff-only`) · **Branches**: `feat/e005-f3.3-click` (integrada; **não apagada**) · **Worktrees**: nenhum
