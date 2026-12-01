@@ -27,7 +27,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-Nenhuma sessão ativa no momento. A sessão `cline/3ff0f` foi encerrada e está em "Concluído recentemente".
+### opencode/e005-f1-analise — E-005 F1: análise de áudio no app (ponte FFI + tela)
+- **Início**: 2026-12-01 10:22 (UTC) · **Última atualização**: 2026-12-01 10:22 (UTC)
+- **Repositórios**: `kentron-music` (`main` = `8a071e7`) · **Branches**: `feat/e005-f1-analise` · **Worktrees**: nenhum
+- **Demanda**: executar o **E-005** (1º na ordem de execução vigente). Começar por **F1.1**: `analisar_audio` na ponte `kentron_ffi`, com o resultado ligado à tela de importação real (F1.2). Progresso por `StreamSink` do frb é F1.1b (exige smoke test).
+- **Paths sob edição**: `crates/kentron_ffi/src/bridge.rs`, `apps/kentron_app/lib/src/rust/**` (gerado), `apps/kentron_app/test/**`, `docs/epics/E-005-integracao-do-motor-no-app.md`
+- **Status**: em andamento · **PRs**: nenhum
+
+A sessão `cline/3ff0f` foi encerrada e está em "Concluído recentemente".
 
 ## 📌 Notas entre agentes
 
