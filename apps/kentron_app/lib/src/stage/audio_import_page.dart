@@ -39,6 +39,11 @@ Future<void> salvarAnaliseNaBiblioteca(
   resumo: resumo,
 );
 
+/// Separa os stems de um áudio (com cache por hash, F2.1). Existe como função de
+/// topo para a tela receber um dublê nos testes — o default é a ponte de verdade.
+Future<Stems> separarStemsNaBiblioteca(String caminho) =>
+    separarStems(baseDir: bibliotecaDir(), caminho: caminho);
+
 /// O `id` derivado do nome do arquivo (slug). É sob ele que a análise é salva;
 /// manter o mesmo slug para o mesmo arquivo é o que faz "reabrir" funcionar.
 String idDoArquivo(String caminho) {
@@ -65,6 +70,7 @@ class AudioImportPage extends StatefulWidget {
     this.escolher = escolherAudio,
     this.analisar = analisarAudio,
     this.salvar = salvarAnaliseNaBiblioteca,
+    this.separar = separarStemsNaBiblioteca,
   });
 
   /// Seleção do arquivo. Default: `file_selector`; os testes injetam um dublê.
@@ -76,6 +82,9 @@ class AudioImportPage extends StatefulWidget {
   /// Persistência da análise. Default: a ponte (F1.3); os testes injetam um dublê.
   final Future<void> Function(String id, String caminho, ResumoAnalise resumo)
   salvar;
+
+  /// Separação de stems. Default: a ponte (F2.1); os testes injetam um dublê.
+  final Future<Stems> Function(String caminho) separar;
 
   @override
   State<AudioImportPage> createState() => _AudioImportPageState();
@@ -89,6 +98,10 @@ class _AudioImportPageState extends State<AudioImportPage> {
   String? _id;
   bool _salvo = false;
   String? _erroSalvar;
+  String? _caminho;
+  bool _separando = false;
+  Stems? _stems;
+  String? _erroStems;
 
   Future<void> _importar() async {
     final caminho = await widget.escolher();
@@ -101,6 +114,9 @@ class _AudioImportPageState extends State<AudioImportPage> {
       _id = null;
       _salvo = false;
       _erroSalvar = null;
+      _caminho = caminho;
+      _stems = null;
+      _erroStems = null;
     });
     await for (final evento in widget.analisar(caminho)) {
       if (!mounted) return;
@@ -137,6 +153,25 @@ class _AudioImportPageState extends State<AudioImportPage> {
         _salvo = false;
         _erroSalvar = '$erro';
       });
+    }
+  }
+
+  /// Separa os stems (F2.1) — o motor separa uma vez e serve do cache depois.
+  Future<void> _separar(String caminho) async {
+    setState(() {
+      _separando = true;
+      _stems = null;
+      _erroStems = null;
+    });
+    try {
+      final stems = await widget.separar(caminho);
+      if (!mounted) return;
+      setState(() => _stems = stems);
+    } on Object catch (erro) {
+      if (!mounted) return;
+      setState(() => _erroStems = '$erro');
+    } finally {
+      if (mounted) setState(() => _separando = false);
     }
   }
 
@@ -180,6 +215,36 @@ class _AudioImportPageState extends State<AudioImportPage> {
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
               ),
             ),
+          if (_resumo != null && _caminho != null) ...<Widget>[
+            const SizedBox(height: 20),
+            OutlinedButton.icon(
+              onPressed: _separando ? null : () => _separar(_caminho!),
+              icon: const Icon(Icons.graphic_eq, size: 18),
+              label: Text(l10n.audioImportSeparate),
+            ),
+            if (_separando)
+              const Padding(
+                padding: EdgeInsets.only(top: 8),
+                child: LinearProgressIndicator(),
+              ),
+            if (_stems != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  '${l10n.audioImportStemsReady}: ${_stems!.separador} · '
+                  '${_stems!.cacheado ? l10n.audioImportCached : l10n.audioImportSeparated} · '
+                  '${_stems!.hashModelo.substring(0, 12)}',
+                ),
+              ),
+            if (_erroStems != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  '${l10n.audioImportSeparateFailed}: $_erroStems',
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              ),
+          ],
         ],
       ),
     );

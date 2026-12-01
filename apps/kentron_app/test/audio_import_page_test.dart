@@ -64,12 +64,14 @@ Widget _app({
   required Future<String?> Function() escolher,
   required Stream<ProgressoAnalise> Function(String) analisar,
   Future<void> Function(String, String, ResumoAnalise)? salvar,
+  Future<Stems> Function(String)? separar,
 }) => KentronApp(
   locale: const Locale('pt'),
   home: AudioImportPage(
     escolher: escolher,
     analisar: analisar,
     salvar: salvar ?? (_, _, _) async {},
+    separar: separar ?? (_) async => throw StateError('separar não injetado'),
   ),
 );
 
@@ -202,5 +204,67 @@ void main() {
 
     expect(find.textContaining('Não foi possível salvar a análise'), findsOneWidget);
     expect(find.textContaining('disco cheio'), findsOneWidget);
+  });
+
+  // ── Stems (E-005 F2.1/F2.2) ─────────────────────────────────────────────
+
+  Stems stemsFalsos({bool cacheado = false}) => Stems(
+    diretorio: '/tmp/stems/abc',
+    voz: '/tmp/stems/abc/vocals.wav',
+    bateria: '/tmp/stems/abc/drums.wav',
+    baixo: '/tmp/stems/abc/bass.wav',
+    outros: '/tmp/stems/abc/other.wav',
+    guitarra: '/tmp/stems/abc/guitar.wav',
+    piano: '/tmp/stems/abc/piano.wav',
+    hashEntrada: 'a' * 64,
+    hashModelo: 'b' * 64,
+    separador: 'htdemucs_6s',
+    cacheado: cacheado,
+  );
+
+  testWidgets('separa os stems e mostra separador, cache e hash do modelo', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(
+        escolher: () async => '/tmp/x.wav',
+        analisar: (_) => Stream<ProgressoAnalise>.fromIterable(
+          <ProgressoAnalise>[_concluido(resumo: _resumo())],
+        ),
+        separar: (_) async => stemsFalsos(cacheado: true),
+      ),
+    );
+
+    await tester.tap(find.text('Escolher arquivo de áudio'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Separar stems'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Stems prontas: htdemucs_6s'), findsOneWidget);
+    expect(find.textContaining('do cache'), findsOneWidget);
+    expect(find.textContaining('b' * 12), findsOneWidget);
+  });
+
+  testWidgets('falha na separação (sem pesos) aparece na tela', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        escolher: () async => '/tmp/x.wav',
+        analisar: (_) => Stream<ProgressoAnalise>.fromIterable(
+          <ProgressoAnalise>[_concluido(resumo: _resumo())],
+        ),
+        separar: (_) async => throw Exception('pesos ausentes'),
+      ),
+    );
+
+    await tester.tap(find.text('Escolher arquivo de áudio'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Separar stems'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.textContaining('Não foi possível separar os stems'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('pesos ausentes'), findsOneWidget);
   });
 }

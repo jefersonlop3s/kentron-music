@@ -693,6 +693,130 @@ pub fn ler_analise(base_dir: String, id: String) -> Result<Option<AnaliseSalva>,
     }))
 }
 
+// ── Stems: separação com cache por hash (E-005 F2.1) ───────────────────────
+//
+// A doutrina de 2026-11-30: o separador **não é determinístico** (difere em 1 LSB
+// entre execuções), então separa-se **uma vez por faixa** e guarda-se sob o hash
+// da entrada; com o stem fixo, tudo a jusante é determinístico. O cache é o que
+// torna a não-determinação inócua — e o que evita pagar a separação de novo.
+
+/// O sha256 do ONNX `htdemucs_6s`, como registrado em `models/MANIFEST.toml`.
+/// O relatório declara QUAL modelo separou — previsibilidade por versão.
+const HASH_MODELO_HTDEMUCS_6S: &str =
+    "7ce55792e2231c93fbf92de95f5fd5b3a5e6c89f7db690dfd693e8f1dce56869";
+const SEPARADOR: &str = "htdemucs_6s";
+
+/// Os stems separados, com o separador e o hash da entrada (previsibilidade).
+#[derive(Debug, Clone)]
+pub struct Stems {
+    /// O diretório do cache desta entrada (`<base_dir>/stems/<hash>`).
+    pub diretorio: String,
+    pub voz: String,
+    pub bateria: String,
+    pub baixo: String,
+    pub outros: String,
+    pub guitarra: String,
+    pub piano: String,
+    /// O sha256 da entrada — a chave do cache.
+    pub hash_entrada: String,
+    /// O sha256 do modelo que separou.
+    pub hash_modelo: String,
+    /// Qual separador (`htdemucs_6s`).
+    pub separador: String,
+    /// `true` quando veio do cache (não separou de novo).
+    pub cacheado: bool,
+}
+
+/// O manifesto do cache — invalida quando o **modelo** muda.
+#[derive(Debug, serde::Serialize, serde::Deserialize)]
+struct ManifestStems {
+    schema_version: u32,
+    hash_entrada: String,
+    hash_modelo: String,
+    separador: String,
+}
+
+/// Monta o `Stems` a partir do diretório de cache e dos hashes.
+fn stems_do_diretorio(diretorio: &std::path::Path, hash_entrada: &str, cacheado: bool) -> Stems {
+    let arq = |nome: &str| {
+        diretorio
+            .join(format!("{nome}.wav"))
+            .to_string_lossy()
+            .into_owned()
+    };
+    Stems {
+        diretorio: diretorio.to_string_lossy().into_owned(),
+        bateria: arq("drums"),
+        baixo: arq("bass"),
+        outros: arq("other"),
+        voz: arq("vocals"),
+        guitarra: arq("guitar"),
+        piano: arq("piano"),
+        hash_entrada: hash_entrada.to_owned(),
+        hash_modelo: HASH_MODELO_HTDEMUCS_6S.to_owned(),
+        separador: SEPARADOR.to_owned(),
+        cacheado,
+    }
+}
+
+/// O núcleo, com o separador **injetável** (em produção, o `stems_onnx`; nos
+/// testes, um dublê — os pesos de 136 MB não entram no repositório).
+fn separar_com_separador<F>(base_dir: &str, caminho: &str, separar: F) -> Result<Stems, String>
+where
+    F: FnOnce(&str) -> Result<Vec<(String, mir_engine::wav::Audio)>, String>,
+{
+    let hash = hash_do_arquivo(caminho)?;
+    let diretorio = std::path::Path::new(base_dir).join("stems").join(&hash);
+    let manifesto = diretorio.join("manifest.json");
+
+    // Cache HIT: manifesto existe e é do MESMO modelo e da MESMA entrada.
+    if let Ok(texto) = std::fs::read_to_string(&manifesto) {
+        if let Ok(m) = serde_json::from_str::<ManifestStems>(&texto) {
+            if m.hash_modelo == HASH_MODELO_HTDEMUCS_6S && m.hash_entrada == hash {
+                return Ok(stems_do_diretorio(&diretorio, &hash, true));
+            }
+        }
+        // Manifesto ilegível ou de outro modelo: refaz por cima (não é erro).
+    }
+
+    let stems = separar(caminho)?;
+    std::fs::create_dir_all(&diretorio)
+        .map_err(|erro| format!("erro ao criar {}: {erro}", diretorio.display()))?;
+    for (nome, audio) in &stems {
+        mir_engine::wav::escrever(audio, &diretorio.join(format!("{nome}.wav")))
+            .map_err(|erro| format!("erro ao gravar o stem {nome}: {erro}"))?;
+    }
+    let manifesto_conteudo = ManifestStems {
+        schema_version: 1,
+        hash_entrada: hash.clone(),
+        hash_modelo: HASH_MODELO_HTDEMUCS_6S.to_owned(),
+        separador: SEPARADOR.to_owned(),
+    };
+    let json = serde_json::to_string_pretty(&manifesto_conteudo)
+        .map_err(|erro| format!("erro ao serializar o manifesto: {erro}"))?;
+    std::fs::write(&manifesto, json)
+        .map_err(|erro| format!("erro ao gravar {}: {erro}", manifesto.display()))?;
+    Ok(stems_do_diretorio(&diretorio, &hash, false))
+}
+
+/// Separa os stems de um áudio, com **cache por hash** (F2.1).
+///
+/// Separa **uma vez** por faixa: o resultado fica em `<base_dir>/stems/<hash>/`
+/// e a chamada seguinte devolve o cache (`cacheado = true`). O relatório declara
+/// o **separador** (`htdemucs_6s`) e o **hash do modelo** — previsibilidade por
+/// versão. Os pesos vêm por `scripts/baixar-pesos.sh` (nada de peso no git).
+///
+/// # Errors
+///
+/// Devolve erro quando o áudio não pode ser lido/decodificado, quando os pesos do
+/// separador não estão no lugar, ou quando um stem não pode ser gravado.
+pub fn separar_stems(base_dir: String, caminho: String) -> Result<Stems, String> {
+    separar_com_separador(&base_dir, &caminho, |caminho_audio| {
+        let audio = mir_engine::decode::abrir(std::path::Path::new(caminho_audio))?;
+        mir_engine::stems_onnx::separar(&audio, &mir_engine::stems_onnx::caminho_padrao())
+    })
+}
+
 /// Uma execução da agenda: a obra **e a versão tocada naquele evento**.
 ///
 /// A obra vem identificada pelo `song_id` (não pelo título): é esse identificador
@@ -2405,5 +2529,91 @@ mod tests {
         )
         .expect_err("id com `..` deve ser recusado");
         assert!(erro.contains("nome de arquivo"), "{erro}");
+    }
+
+    // ── Stems com cache por hash (E-005 F2.1) ───────────────────────────────────
+
+    /// Separador dublê: seis stems minúsculos, sem tocar o modelo ONNX.
+    fn stems_falsos() -> Vec<(String, mir_engine::wav::Audio)> {
+        ["drums", "bass", "other", "vocals", "guitar", "piano"]
+            .iter()
+            .map(|nome| {
+                let mut metadados = std::collections::HashMap::new();
+                metadados.insert("source".to_owned(), "dub".to_owned());
+                (
+                    (*nome).to_owned(),
+                    mir_engine::wav::Audio {
+                        metadados,
+                        amostras: vec![0.0f32; 100],
+                        taxa: 44_100,
+                        canais: 1,
+                    },
+                )
+            })
+            .collect()
+    }
+
+    #[test]
+    fn separa_e_cacheia_por_hash_da_entrada() {
+        let scratch = Scratch::new("stems-cache");
+        let audio = scratch.path().join("musica.wav");
+        wav_em(&audio, 44_100);
+        let caminho = audio.to_string_lossy().into_owned();
+
+        let primeiro = separar_com_separador(&scratch.base_dir(), &caminho, |_| Ok(stems_falsos()))
+            .expect("separar");
+        assert!(!primeiro.cacheado, "a primeira vez separa");
+        assert_eq!(primeiro.separador, "htdemucs_6s");
+        assert_eq!(primeiro.hash_modelo.len(), 64, "sha256 do modelo");
+        for arquivo in [
+            &primeiro.voz,
+            &primeiro.bateria,
+            &primeiro.baixo,
+            &primeiro.outros,
+            &primeiro.guitarra,
+            &primeiro.piano,
+        ] {
+            assert!(
+                std::path::Path::new(arquivo).is_file(),
+                "stem ausente: {arquivo}"
+            );
+        }
+
+        // Segunda vez: cache HIT — o separador NÃO pode ser chamado de novo.
+        let segundo = separar_com_separador(&scratch.base_dir(), &caminho, |_| {
+            panic!("não devia separar de novo: o cache devia servir")
+        })
+        .expect("cache");
+        assert!(segundo.cacheado, "a segunda vez vem do cache");
+        assert_eq!(segundo.diretorio, primeiro.diretorio);
+    }
+
+    #[test]
+    fn entradas_diferentes_ocupam_caches_diferentes() {
+        let scratch = Scratch::new("stems-hash");
+        let a = scratch.path().join("a.wav");
+        let b = scratch.path().join("b.wav");
+        wav_em(&a, 44_100);
+        wav_em(&b, 22_050); // conteúdo diferente → hash diferente
+        let ca = a.to_string_lossy().into_owned();
+        let cb = b.to_string_lossy().into_owned();
+
+        let sa = separar_com_separador(&scratch.base_dir(), &ca, |_| Ok(stems_falsos()))
+            .expect("separar a");
+        let sb = separar_com_separador(&scratch.base_dir(), &cb, |_| Ok(stems_falsos()))
+            .expect("separar b");
+        assert_ne!(sa.hash_entrada, sb.hash_entrada);
+        assert_ne!(sa.diretorio, sb.diretorio, "cada entrada tem seu cache");
+    }
+
+    #[test]
+    fn separar_stems_sem_os_pesos_falha_alto() {
+        // Sem o ONNX no lugar, a separação REAL reprova — nunca devolve stems vazios.
+        let scratch = Scratch::new("stems-sem-pesos");
+        let audio = scratch.path().join("m.wav");
+        wav_em(&audio, 44_100);
+        let erro = separar_stems(scratch.base_dir(), audio.to_string_lossy().into_owned())
+            .expect_err("sem pesos deve falhar");
+        assert!(!erro.is_empty());
     }
 }

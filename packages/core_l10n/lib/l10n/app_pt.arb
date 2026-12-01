@@ -84,5 +84,10 @@
   "audioImportNoReading": "o motor não decidiu",
   "audioImportSaved": "Análise salva",
   "audioImportSaveFailed": "Não foi possível salvar a análise",
-  "appCore": "núcleo"
+  "appCore": "núcleo",
+  "audioImportSeparate": "Separar stems",
+  "audioImportStemsReady": "Stems prontas",
+  "audioImportCached": "do cache",
+  "audioImportSeparated": "separado agora",
+  "audioImportSeparateFailed": "Não foi possível separar os stems"
 }

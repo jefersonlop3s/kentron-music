@@ -374,5 +374,10 @@
   "appCore": "core",
   "@appCore": {
     "description": "Label before the engine/build identifier shown for provenance."
-  }
+  },
+  "audioImportSeparate": "Separate stems",
+  "audioImportStemsReady": "Stems ready",
+  "audioImportCached": "from cache",
+  "audioImportSeparated": "just separated",
+  "audioImportSeparateFailed": "Could not separate the stems"
 }

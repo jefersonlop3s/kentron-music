@@ -7,7 +7,8 @@
 ## 🧠 E-005 · Integração do motor no app (1º na ordem de execução)
 
 - [x] **F1 · Importação e análise no app — ENTREGUE (2026-12-01).** Plano em [épico](epics/E-005-integracao-do-motor-no-app.md). **F1.1a** (ponte `analisar_audio`), **F1.1b** (progresso por `StreamSink`), **F1.2** (tela real com `file_selector`) e **F1.3** (persistência com hash) entregues. **Web fora de F1–F3** (decisão do dono); gravação por microfone (opcional) adiada. **Próximo:** **F2** (stems no app).
-- [ ] **F2 · Stems no app — próximo (E-005).** `separar_stems` na ponte com **cache por hash**, fila + estado por música. `F2.3` (pesos) já existe (`scripts/baixar-pesos.sh` + `models/MANIFEST.toml`).
+- [ ] **F2 · Stems no app — em execução (2026-12-01).** **F2.1** (`separar_stems` com cache por hash) e **F2.2a** (separação na tela de importação) **entregues**; **F2.3** (pesos) já existia. **F2.2b (badge por música na biblioteca) BLOQUEADO:** falta o **vínculo áudio↔obra** (a biblioteca lista cifras e não conhece o áudio) — é o mesmo gap que o F1.3 encontrou no "reabrir". Precisa de decisão do dono (candidato a ADR/épico próprio).
+- [ ] **F3 · Estudo: player e mixer (E-005) — próximo.** Player com time-stretch/pitch-lock (DSP novo — **spike** primeiro), mixer de stems, metrônomo alinhado ao `compasso_s`, grade DAW.
 
 ## 🔒 Segurança
 

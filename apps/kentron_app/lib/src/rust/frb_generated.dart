@@ -64,7 +64,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 1791185891;
+  int get rustContentHash => -1701230052;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -147,6 +147,11 @@ abstract class RustLibApi extends BaseApi {
     required String baseDir,
     required String id,
     required String chordpro,
+  });
+
+  Future<Stems> crateBridgeSepararStems({
+    required String baseDir,
+    required String caminho,
   });
 
   Future<SongDetail> crateBridgeTransposeSong({
@@ -755,6 +760,40 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
+  Future<Stems> crateBridgeSepararStems({
+    required String baseDir,
+    required String caminho,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(baseDir, serializer);
+          sse_encode_String(caminho, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 19,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_stems,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateBridgeSepararStemsConstMeta,
+        argValues: [baseDir, caminho],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateBridgeSepararStemsConstMeta => const TaskConstMeta(
+    debugName: "separar_stems",
+    argNames: ["baseDir", "caminho"],
+  );
+
+  @override
   Future<SongDetail> crateBridgeTransposeSong({
     required String input,
     required String toKey,
@@ -768,7 +807,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 19,
+            funcId: 20,
             port: port_,
           );
         },
@@ -1174,6 +1213,27 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       sections: dco_decode_u_32(arr[5]),
       chords: dco_decode_list_String(arr[6]),
       core: dco_decode_String(arr[7]),
+    );
+  }
+
+  @protected
+  Stems dco_decode_stems(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 11)
+      throw Exception('unexpected arr length: expect 11 but see ${arr.length}');
+    return Stems(
+      diretorio: dco_decode_String(arr[0]),
+      voz: dco_decode_String(arr[1]),
+      bateria: dco_decode_String(arr[2]),
+      baixo: dco_decode_String(arr[3]),
+      outros: dco_decode_String(arr[4]),
+      guitarra: dco_decode_String(arr[5]),
+      piano: dco_decode_String(arr[6]),
+      hashEntrada: dco_decode_String(arr[7]),
+      hashModelo: dco_decode_String(arr[8]),
+      separador: dco_decode_String(arr[9]),
+      cacheado: dco_decode_bool(arr[10]),
     );
   }
 
@@ -1762,6 +1822,35 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  Stems sse_decode_stems(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_diretorio = sse_decode_String(deserializer);
+    var var_voz = sse_decode_String(deserializer);
+    var var_bateria = sse_decode_String(deserializer);
+    var var_baixo = sse_decode_String(deserializer);
+    var var_outros = sse_decode_String(deserializer);
+    var var_guitarra = sse_decode_String(deserializer);
+    var var_piano = sse_decode_String(deserializer);
+    var var_hashEntrada = sse_decode_String(deserializer);
+    var var_hashModelo = sse_decode_String(deserializer);
+    var var_separador = sse_decode_String(deserializer);
+    var var_cacheado = sse_decode_bool(deserializer);
+    return Stems(
+      diretorio: var_diretorio,
+      voz: var_voz,
+      bateria: var_bateria,
+      baixo: var_baixo,
+      outros: var_outros,
+      guitarra: var_guitarra,
+      piano: var_piano,
+      hashEntrada: var_hashEntrada,
+      hashModelo: var_hashModelo,
+      separador: var_separador,
+      cacheado: var_cacheado,
+    );
+  }
+
+  @protected
   TonalidadeResumo sse_decode_tonalidade_resumo(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_nome = sse_decode_String(deserializer);
@@ -2260,6 +2349,22 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_u_32(self.sections, serializer);
     sse_encode_list_String(self.chords, serializer);
     sse_encode_String(self.core, serializer);
+  }
+
+  @protected
+  void sse_encode_stems(Stems self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.diretorio, serializer);
+    sse_encode_String(self.voz, serializer);
+    sse_encode_String(self.bateria, serializer);
+    sse_encode_String(self.baixo, serializer);
+    sse_encode_String(self.outros, serializer);
+    sse_encode_String(self.guitarra, serializer);
+    sse_encode_String(self.piano, serializer);
+    sse_encode_String(self.hashEntrada, serializer);
+    sse_encode_String(self.hashModelo, serializer);
+    sse_encode_String(self.separador, serializer);
+    sse_encode_bool(self.cacheado, serializer);
   }
 
   @protected

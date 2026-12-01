@@ -144,6 +144,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SongSummary dco_decode_song_summary(dynamic raw);
 
   @protected
+  Stems dco_decode_stems(dynamic raw);
+
+  @protected
   TonalidadeResumo dco_decode_tonalidade_resumo(dynamic raw);
 
   @protected
@@ -310,6 +313,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SongSummary sse_decode_song_summary(SseDeserializer deserializer);
+
+  @protected
+  Stems sse_decode_stems(SseDeserializer deserializer);
 
   @protected
   TonalidadeResumo sse_decode_tonalidade_resumo(SseDeserializer deserializer);
@@ -523,6 +529,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_song_summary(SongSummary self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_stems(Stems self, SseSerializer serializer);
 
   @protected
   void sse_encode_tonalidade_resumo(

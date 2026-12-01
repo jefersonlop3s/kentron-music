@@ -23,10 +23,12 @@ Levantar o **motor de áudio até o app**: importar a gravação do usuário, an
 - [x] **Critérios de saída *(cumpridos)*** — os números da tela são os do relatório do motor (nunca fixture); o motor **abstém** onde já abstém e a tela mostra a abstenção ("o motor não decidiu").
 
 ### F2 · Stems no app *(custo medido, fila declarada)*
-- [ ] **F2.1** FFI: `separar_stems(caminho) -> Stems` com **stem cacheado** por hash (a doutrina de 2026-11-30: separar uma vez; a não-determinação do separador é inócua com o cache).
-- [ ] **F2.2** Fila de separação + estado por música na biblioteca (badge "stems prontas" da prévia vira campo real).
-- [ ] **F2.3** Empacotamento dos pesos: `scripts/baixar-pesos.sh` + `MANIFEST.toml` (sha256 já registrado) — **nada de peso no git**.
-- [ ] **Critério de saída:** uma música analisada no app produz stems e o relatório diz **qual separador e qual hash** (previsibilidade por versão).
+- [x] **F2.1 — a separação com cache *(entregue 2026-12-01)*** — `separar_stems(base_dir, caminho) -> Stems` na ponte: separa **uma vez** por faixa e guarda em `<base_dir>/stems/<sha256>/` (a não-determinação do separador vira inócua com o cache). O `Stems` declara **separador**, **hash do modelo** e **hash da entrada** (`cacheado` indica se veio do cache). Separador **injetável** (`separar_com_separador`) — os testes rodam com um dublê, sem os 136 MB dos pesos. **Medido:** `cargo test -p kentron_ffi` **48 verdes** (3 novos: cache hit sem separar de novo, entradas diferentes → caches diferentes, sem pesos → falha alto).
+- [ ] **F2.2 — a fila/estado na tela:**
+  - [x] **F2.2a — separação na tela de importação *(entregue 2026-12-01)*** — após a análise, "Separar stems" chama a ponte e mostra **separador · cache/agora · hash do modelo**. `flutter test` **123 verdes** (2 novos).
+  - [ ] **F2.2b — o badge por música na biblioteca** *(bloqueado)* — a "biblioteca" hoje lista **cifras** e não conhece o áudio: falta o **vínculo áudio↔obra** para haver um badge "stems prontas" por música. Mesmo gap que o F1.3 encontrou no "reabrir". **Decisão do dono:** o vínculo entra como contrato próprio (candidato a ADR/épico), antes do badge.
+- [x] **F2.3 — empacotamento dos pesos *(já existia)*** — `scripts/baixar-pesos.sh` (confere o sha256) + `models/MANIFEST.toml`; **nada de peso no git** (só o hash).
+- [~] **Critério de saída:** uma gravação produz stems **na tela** e o relatório diz **qual separador e qual hash** — **cumprido**; a parte "por música na biblioteca" depende do vínculo áudio↔obra (F2.2b).
 
 ### F3 · Estudo: o player e o mixer *(a tela que o brief desenha)*
 - [ ] **F3.1** Player de estúdio: play/pause/seek, **time-stretch com pitch lock** (0.75×–1.0×) e loop A-B — decide-se aqui o DSP (candidato: time-stretch clássico sem modelo; **não** é o mesmo eixo do ASR).

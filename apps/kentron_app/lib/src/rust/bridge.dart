@@ -6,9 +6,9 @@
 import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `biblioteca_atual`, `caminho_da_analise`, `detail`, `evento`, `execucao_da_entrada`, `gravar_agenda`, `hash_do_arquivo`, `id_de_arquivo`, `indice_atual`, `key_note`, `ler_agendas`, `origem_da_terca`, `resumo_de_analise`, `song_key`, `summary_da_obra`, `summary`
-// These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `AnaliseNoDisco`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These functions are ignored because they are not marked as `pub`: `biblioteca_atual`, `caminho_da_analise`, `detail`, `evento`, `execucao_da_entrada`, `gravar_agenda`, `hash_do_arquivo`, `id_de_arquivo`, `indice_atual`, `key_note`, `ler_agendas`, `origem_da_terca`, `resumo_de_analise`, `separar_com_separador`, `song_key`, `stems_do_diretorio`, `summary_da_obra`, `summary`
+// These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `AnaliseNoDisco`, `ManifestStems`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// Analisa um arquivo de áudio do usuário e devolve o resumo musical.
 ///
@@ -207,6 +207,25 @@ Future<AnaliseSalva?> lerAnalise({
   required String baseDir,
   required String id,
 }) => RustLib.instance.api.crateBridgeLerAnalise(baseDir: baseDir, id: id);
+
+/// Separa os stems de um áudio, com **cache por hash** (F2.1).
+///
+/// Separa **uma vez** por faixa: o resultado fica em `<base_dir>/stems/<hash>/`
+/// e a chamada seguinte devolve o cache (`cacheado = true`). O relatório declara
+/// o **separador** (`htdemucs_6s`) e o **hash do modelo** — previsibilidade por
+/// versão. Os pesos vêm por `scripts/baixar-pesos.sh` (nada de peso no git).
+///
+/// # Errors
+///
+/// Devolve erro quando o áudio não pode ser lido/decodificado, quando os pesos do
+/// separador não estão no lugar, ou quando um stem não pode ser gravado.
+Future<Stems> separarStems({
+  required String baseDir,
+  required String caminho,
+}) => RustLib.instance.api.crateBridgeSepararStems(
+  baseDir: baseDir,
+  caminho: caminho,
+);
 
 /// Lista a agenda local: os eventos e as execuções de cada um.
 ///
@@ -988,6 +1007,75 @@ class SongSummary {
           sections == other.sections &&
           chords == other.chords &&
           core == other.core;
+}
+
+/// Os stems separados, com o separador e o hash da entrada (previsibilidade).
+class Stems {
+  /// O diretório do cache desta entrada (`<base_dir>/stems/<hash>`).
+  final String diretorio;
+  final String voz;
+  final String bateria;
+  final String baixo;
+  final String outros;
+  final String guitarra;
+  final String piano;
+
+  /// O sha256 da entrada — a chave do cache.
+  final String hashEntrada;
+
+  /// O sha256 do modelo que separou.
+  final String hashModelo;
+
+  /// Qual separador (`htdemucs_6s`).
+  final String separador;
+
+  /// `true` quando veio do cache (não separou de novo).
+  final bool cacheado;
+
+  const Stems({
+    required this.diretorio,
+    required this.voz,
+    required this.bateria,
+    required this.baixo,
+    required this.outros,
+    required this.guitarra,
+    required this.piano,
+    required this.hashEntrada,
+    required this.hashModelo,
+    required this.separador,
+    required this.cacheado,
+  });
+
+  @override
+  int get hashCode =>
+      diretorio.hashCode ^
+      voz.hashCode ^
+      bateria.hashCode ^
+      baixo.hashCode ^
+      outros.hashCode ^
+      guitarra.hashCode ^
+      piano.hashCode ^
+      hashEntrada.hashCode ^
+      hashModelo.hashCode ^
+      separador.hashCode ^
+      cacheado.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is Stems &&
+          runtimeType == other.runtimeType &&
+          diretorio == other.diretorio &&
+          voz == other.voz &&
+          bateria == other.bateria &&
+          baixo == other.baixo &&
+          outros == other.outros &&
+          guitarra == other.guitarra &&
+          piano == other.piano &&
+          hashEntrada == other.hashEntrada &&
+          hashModelo == other.hashModelo &&
+          separador == other.separador &&
+          cacheado == other.cacheado;
 }
 
 /// O centro tonal por perfil (ADR-0014), com a segunda opção e a fragilidade.
