@@ -294,6 +294,15 @@ A sessão `cline/3ff0f` foi encerrada e está em "Concluído recentemente".
 
 ## 🟢 Concluído recentemente
 
+### opencode/adr-0025-revisao — ADR-0025 revisada: a versão é a unidade, a obra é o agrupador
+- **Início**: 2026-12-01 11:30 (UTC) · **Última atualização**: 2026-12-01 11:38 (UTC)
+- **Repositórios**: `kentron-music` (`main` = `8fcbf7f`, `--ff-only`) · **Branches**: `docs/adr-0025-revisao` (integrada; **não apagada**) · **Worktrees**: nenhum
+- **Demanda**: o dono derrubou a redação da ADR-0025 com casos reais (*Espelhos Mágicos* — 4 versões; *Ousado Amor* — intérpretes diferentes) e escolheu **B**.
+- **Paths sob edição**: nenhum (revisão entregue).
+- **Status**: proposta **revisada**; aguarda o aceite do dono. · **PRs**: nenhum (merge local `--ff-only`; **push retido**).
+
+**Feito (`8fcbf7f`):** [ADR-0025](../docs/adr/0025-vinculo-audio-obra.md) — **Versão = bundle** (mantém a ADR-0006), com `{ obra, interprete, ano, tom, arranjo, instrumentos, gravação }`; **Obra = agrupador** (composição). O vínculo áudio↔notação é 1:1 por versão; a biblioteca entra pela **obra** com as **versões dentro** (preserva a UX da alternativa A). Análise/stems por conteúdo. Modelo *work → manifestation* (ADR-0012: obra × fonograma).
+
 ### opencode/adr-0025 — Vínculo áudio ↔ obra (ADR-0025, proposta)
 - **Início**: 2026-12-01 11:08 (UTC) · **Última atualização**: 2026-12-01 11:12 (UTC)
 - **Repositórios**: `kentron-music` (`main` = `0ed7c31`, `--ff-only`) · **Branches**: `docs/adr-0025-vinculo-audio-obra` (integrada; **não apagada**) · **Worktrees**: nenhum
