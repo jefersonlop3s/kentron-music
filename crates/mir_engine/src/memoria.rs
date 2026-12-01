@@ -70,47 +70,11 @@ pub fn avaliar(disponivel_bytes: Option<u64>) -> DiagnosticoMemoria {
     }
 }
 
-/// A memória que o sistema informa **agora**.
-///
-/// - **Android/Linux:** `MemAvailable` do `/proc/meminfo` — a estimativa do
-///   kernel do que pode ser entregue sem trocar (é o número que o sistema usa
-///   para decidir quem matar).
-/// - **iOS:** `os_proc_available_memory()`, a API que o próprio iOS oferece
-///   para isso.
-/// - **Desktop:** `None` (a guarda não se aplica; o desenvolvedor está no
-///   comando e o `mir` precisa rodar).
-#[must_use]
-pub fn disponivel_bytes() -> Option<u64> {
-    disponivel_impl()
-}
-
-#[cfg(any(target_os = "android", target_os = "linux"))]
-fn disponivel_impl() -> Option<u64> {
-    let texto = std::fs::read_to_string("/proc/meminfo").ok()?;
-    for linha in texto.lines() {
-        if let Some(resto) = linha.strip_prefix("MemAvailable:") {
-            let kb: u64 = resto.trim().trim_end_matches(" kB").trim().parse().ok()?;
-            return Some(kb * 1024);
-        }
-    }
-    None
-}
-
-#[cfg(target_os = "ios")]
-fn disponivel_impl() -> Option<u64> {
-    // `os_proc_available_memory` é API pública do iOS (13+) para exatamente
-    // isto: quanto o processo ainda pode alocar antes de ser finalizado.
-    extern "C" {
-        fn os_proc_available_memory() -> usize;
-    }
-    let bytes = unsafe { os_proc_available_memory() };
-    (bytes > 0).then_some(bytes as u64)
-}
-
-#[cfg(not(any(target_os = "android", target_os = "linux", target_os = "ios")))]
-fn disponivel_impl() -> Option<u64> {
-    None
-}
+// A **leitura** da memória mora na ponte (`kentron_ffi`), não aqui: o
+// workspace proíbe `unsafe` (`forbid`), e o iOS só expõe a memória disponível
+// por uma função C (`os_proc_available_memory`). O motor fica com a **política**
+// (o requisito e o veredito), que é o que se testa em qualquer plataforma; a
+// ponte lê o sistema e entrega o número a `avaliar`.
 
 #[cfg(test)]
 mod tests {

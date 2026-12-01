@@ -854,12 +854,57 @@ pub struct MemoriaParaSeparar {
     pub motivo: Option<String>,
 }
 
+/// A memória que o sistema informa **agora**.
+///
+/// - **Android/Linux:** `MemAvailable` do `/proc/meminfo` — a estimativa do
+///   kernel do que pode ser entregue sem trocar (é o número que o sistema usa
+///   para decidir quem matar).
+/// - **iOS:** `os_proc_available_memory()`, a API pública do iOS (13+) para
+///   exatamente isto.
+/// - **Desktop:** `None` — a guarda não se aplica, e o `mir` precisa rodar.
+///
+/// Mora na **ponte** porque o iOS exige um bloco `extern`: o workspace proíbe
+/// `unsafe` (`forbid`) e a fronteira usa `deny`, que aceita um `allow` local.
+fn disponivel_bytes() -> Option<u64> {
+    disponivel_bytes_impl()
+}
+
+#[cfg(any(target_os = "android", target_os = "linux"))]
+fn disponivel_bytes_impl() -> Option<u64> {
+    let texto = std::fs::read_to_string("/proc/meminfo").ok()?;
+    for linha in texto.lines() {
+        if let Some(resto) = linha.strip_prefix("MemAvailable:") {
+            let kb: u64 = resto.trim().trim_end_matches(" kB").trim().parse().ok()?;
+            return Some(kb * 1024);
+        }
+    }
+    None
+}
+
+#[cfg(target_os = "ios")]
+#[allow(unsafe_code)]
+fn disponivel_bytes_impl() -> Option<u64> {
+    unsafe extern "C" {
+        /// Quanto o processo ainda pode alocar antes de o sistema finalizá-lo.
+        fn os_proc_available_memory() -> usize;
+    }
+    // `os_proc_available_memory` é somente leitura e não toca memória do
+    // processo: é o contrato documentado da API.
+    let bytes = unsafe { os_proc_available_memory() };
+    (bytes > 0).then_some(bytes as u64)
+}
+
+#[cfg(not(any(target_os = "android", target_os = "linux", target_os = "ios")))]
+fn disponivel_bytes_impl() -> Option<u64> {
+    None
+}
+
 /// Diz se este aparelho tem memória para separar **antes** de tentar.
 ///
 /// A tela usa isto para desligar o botão e explicar; a separação repete a
 /// checagem, porque a tela pode estar desatualizada (outro app consumiu RAM).
 pub fn diagnostico_de_memoria() -> MemoriaParaSeparar {
-    let avaliado = mir_engine::memoria::avaliar(mir_engine::memoria::disponivel_bytes());
+    let avaliado = mir_engine::memoria::avaliar(disponivel_bytes());
     MemoriaParaSeparar {
         disponivel_bytes: avaliado.disponivel_bytes,
         requisito_bytes: avaliado.requisito_bytes,
@@ -1012,7 +1057,7 @@ pub fn separar_stems(base_dir: String, caminho: String) -> Result<Stems, String>
         // A guarda de memória roda **aqui** (só quem vai separar de verdade):
         // um *cache hit* não precisa de RAM, e um aparelho sem memória não pode
         // ser morto pelo sistema por causa de um pedido que já estava pago.
-        let diagnostico = mir_engine::memoria::avaliar(mir_engine::memoria::disponivel_bytes());
+        let diagnostico = mir_engine::memoria::avaliar(disponivel_bytes());
         if !diagnostico.pode {
             return Err(diagnostico
                 .mensagem()

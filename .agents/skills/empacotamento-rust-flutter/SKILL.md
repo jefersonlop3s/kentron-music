@@ -51,6 +51,13 @@ erros com assinatura própria, todos abaixo.
 - **`DuplicateRelativeFileException: 2 files found with path 'lib/<abi>/libkentron_ffi.so'`**
   depois de trocar a ABI do build → sobra do build anterior em
   `build/app/generated/jniLibs`. `flutter clean` resolve; não é defeito do hook.
+- **`dlopen(...framework/...): mis-aligned LINKEDIT string pool`** ao abrir o
+  app iOS (medido em 2026-12-01): o binário do framework em
+  `build/ios/Debug-iphonesimulator/.../kentron_ffi.framework/kentron_ffi` sai
+  **menor** que o dylib que o cargo gera (31,7 MB × 48,5 MB) e o dyld recusa.
+  `otool -l` no dylib do cargo lê sem erro — o defeito é do **empacotamento**,
+  não do código. Não se corrige com `flutter clean`/DerivedData; precisa
+  investigar o hook (é o próximo passo registrado no PENDING).
 - **Teste que carrega o cdylib e acusa `Content hash on Dart side ... different
   from Rust side`** → os bindings foram regerados e o `target/debug` está velho.
   `cargo build -p kentron_ffi` antes de `flutter test` (o hook do app não

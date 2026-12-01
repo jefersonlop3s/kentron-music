@@ -2403,3 +2403,15 @@ Primeiro achado do gate [`auditoria-de-seguranca`](../.agents/skills/auditoria-d
 **Achado de carona (gate):** o `flutter analyze` passou a acusar duas depreciações **no arquivo gerado** do l10n (template do SDK usa `GlobalMaterialLocalizations`, e o app usa `material_ui`). Corrigido com `analysis_options.yaml` no `core_l10n` excluindo o gerado — o gate é para o código do projeto, não para o artefato.
 
 **Segue aberto:** a prova em **iOS** (só Android medido), um runbook curto do fluxo do host (comando, seleção, o que o app valida) e o convite no onboarding (E-004 F7/F8).
+
+## R4 · E-005: a guarda no iOS — implementada, e o iOS não abre o núcleo (2026-12-01)
+
+**Status:** **implementação entregue, prova bloqueada por build** — o iOS **não carrega o núcleo** no simulador, e isso não é a guarda.
+
+**O que foi feito:** a leitura de memória do iOS (`os_proc_available_memory`) migrou para a **ponte**, porque o workspace proíbe `unsafe` no motor (`forbid`) e o iOS exige bloco `extern`; a ponte usa `deny` e aceita um `allow` local. O motor ficou com a **política** (requisito e veredito), testada em qualquer plataforma; a ponte lê o sistema (Android/Linux: `MemAvailable`; iOS: a API; desktop: `None`). O teste de plataforma `integration_test/memoria_ios_test.dart` verifica que o iOS devolve um número e que o veredito é coerente.
+
+**O bloqueio, medido:** `dlopen` do framework falha com **"mis-aligned LINKEDIT string pool"** em `build/ios/Debug-iphonesimulator/.../kentron_ffi.framework/kentron_ffi` — **31.760.432 bytes**, contra **48,5 MB** do dylib que `cargo build --target aarch64-apple-ios-sim` produz e que o `otool -l` lê **sem erro**. Reproduz com `flutter clean`, sem `DerivedData` e sem `.dart_tool/flutter_build`: o defeito está no **empacotamento do framework pelo build hook**, não no código. Registrado na skill `empacotamento-rust-flutter` com a assinatura e no PENDING como próximo passo.
+
+**O que continua provado:** Android 16 arm64 — guarda nos dois sentidos (0,9 GiB → recusa em <1 s; 5,7 GiB → separação em 136 s) e o caminho do host no aparelho recusado. O iOS entra assim que o framework carregar; o código da guarda já está lá.
+
+**Evidência:** `mir_engine` **184**, `kentron_ffi` **70**, `flutter test` **157**, `analyze`/`clippy` verdes.
