@@ -28,12 +28,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 ## 🔴 Em andamento
 
 ### opencode/e005-pesos-no-aparelho — os pesos do separador no aparelho (resíduo E-005)
-- **Início**: 2026-12-01 17:34 (UTC) · **Última atualização**: 2026-12-01 17:34 (UTC)
-- **Repositórios**: app-music · **Branches**: `opencode/e005-pesos-no-aparelho` · **Worktrees**: nenhum (checkout principal)
+- **Início**: 2026-12-01 17:34 (UTC) · **Última atualização**: 2026-12-01 17:45 (UTC)
+- **Repositórios**: app-music · **Branches**: `opencode/e005-pesos-no-aparelho` (mergeada na `main` por `--ff-only`, mantida) · **Worktrees**: nenhum (checkout principal)
 - **Demanda**: resíduo da E-005 escolhido pelo dono — fazer a separação de stems rodar no aparelho; depois F8.2+F7 (E-004) e E-001 F3/F4.
 - **Paths sob edição**: `crates/kentron_ffi/src/bridge.rs`, `docs/gaps/2026-12-01-*`, `docs/adr/0027-*`, `docs/adr/ADR-INDEX.md`, `docs/epics/E-005-*`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`
-- **Status**: aguardando decisão do dono — [ADR-0027](../docs/adr/0027-distribuicao-dos-pesos-do-separador.md) proposta (pesos por download explícito × asset no APK); caminho dos pesos e conferência de sha256 já corrigidos
+- **Status**: aguardando decisão do dono — [ADR-0027](../docs/adr/0027-distribuicao-dos-pesos-do-separador.md) proposta (pesos por download explícito × asset no APK); caminho dos pesos e conferência de sha256 já integrados (`b655f14`, `kentron_ffi` 63 verdes)
 - **PRs**: nenhum (push é ato do dono)
+
 
 A sessão `cline/3ff0f` foi encerrada e está em "Concluído recentemente".
 
