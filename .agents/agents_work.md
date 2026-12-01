@@ -294,6 +294,15 @@ A sessão `cline/3ff0f` foi encerrada e está em "Concluído recentemente".
 
 ## 🟢 Concluído recentemente
 
+### opencode/adr-0025 — Vínculo áudio ↔ obra (ADR-0025, proposta)
+- **Início**: 2026-12-01 11:08 (UTC) · **Última atualização**: 2026-12-01 11:12 (UTC)
+- **Repositórios**: `kentron-music` (`main` = `0ed7c31`, `--ff-only`) · **Branches**: `docs/adr-0025-vinculo-audio-obra` (integrada; **não apagada**) · **Worktrees**: nenhum
+- **Demanda**: decidir o vínculo áudio↔obra (destrava E-005 F2.2b e F1.3).
+- **Paths sob edição**: nenhum (proposta entregue).
+- **Status**: proposta escrita; **aguarda o aceite do dono**. · **PRs**: nenhum (merge local `--ff-only`; **push retido**).
+
+**Feito (`0ed7c31`):** [ADR-0025](../docs/adr/0025-vinculo-audio-obra.md) — as decisões **D1–D5** do dono: chave = `SongId`; **N gravações** com rótulo; **vínculo no manifesto do bundle** (+ `schema_version` novo — **escolha do dono**, contra a recomendação de sidecar fora); áudio **referenciado** por caminho+`sha256`; análise e stems **por conteúdo**; avulso permitido, import prefere anexar. Índice de ADRs e E-005 atualizados.
+
 ### opencode/e005-f2 — E-005 F2.1/F2.2a: separação de stems com cache por hash, até a tela
 - **Início**: 2026-12-01 11:01 (UTC) · **Última atualização**: 2026-12-01 11:05 (UTC)
 - **Repositórios**: `kentron-music` (`main` = `9e68237`, `--ff-only`) · **Branches**: `feat/e005-f2-stems` (integrada; **não apagada**) · **Worktrees**: nenhum
