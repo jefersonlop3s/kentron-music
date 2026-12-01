@@ -159,5 +159,6 @@
   "pesosDeArquivo": "Instalar desde un archivo…",
   "pesosBaixando": "{recebidos} de {total} MB",
   "pesosRetomando": "continuando una descarga anterior",
-  "pesosBaixarFalhou": "No fue posible preparar el separador"
+  "pesosBaixarFalhou": "No fue posible preparar el separador",
+  "separacaoIncompativelLocal": "Este dispositivo no tiene memoria para separar localmente."
 }

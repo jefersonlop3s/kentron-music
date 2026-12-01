@@ -2348,3 +2348,26 @@ Primeiro achado do gate [`auditoria-de-seguranca`](../.agents/skills/auditoria-d
 **O que isso significa para o produto:** o piso de ~3 GB é **do modelo**, não do arquivo. Num celular de 4 GB ele não cabe; num de 6 GB cabe com pouca folga. Por isso a decisão não é "reduzir a janela" (já é fixa e pequena) — é escolher entre **modelo mais leve** (spike com RAM × qualidade), **stems só em desktop/host** (o celular importa stems prontos) ou **mobile com requisito declarado e guarda de memória**.
 
 **Aberto:** guarda de memória que **recuse com mensagem** (hoje o app morre calado); streaming dos stems por segmento (~0,7 GB); a decisão de produto acima; e a prova em **iOS**, que **não** foi medida. [GAP](gaps/2026-12-01-separador-estoura-memoria-no-aparelho.md).
+
+## R4 · E-005: a guarda de memória — sem 4 GB livres a separação não começa (ADR-0028) (2026-12-01)
+
+**Status:** entregue e integrado (`main` local; push é ato do dono).
+
+**Decisão do dono:** *"C, e se não tem 4GB+ nem começa o processo… diz que é incompatível para executar local"*, com o fallback 6→4 stems como plano B.
+
+**Entregue:** `mir_engine::memoria` (lê `MemAvailable` no Android e `os_proc_available_memory()` no iOS; no desktop devolve `None`, porque a guarda existe para o aparelho), `diagnostico_de_memoria` na ponte, e a checagem **em dois lugares** — na tela, que desliga o botão, e na ponte, imediatamente antes de carregar pesos e modelo. A recusa diz quanto falta: *"precisa de ~4 GB livres e há X GB — a execução local é incompatível aqui"*. Um **cache hit não é bloqueado**: servir stems já separados não aloca o modelo.
+
+**O plano B foi medido e não se sustenta.** Com a mesma janela e a mesma configuração, `htdemucs_6s` custa **2,74 GiB** e o modelo de 4 stems (`StemSplitio/htdemucs-onnx`) custa **2,81 GiB** — arquivo de 165 MB (maior que os 136 MB do 6-stem), mesma arquitetura, mesmo *working set*. Trocar perderia guitarra e piano **sem** economizar memória. O 4-stem fica registrado no `MANIFEST` como **candidato de spike**, com o número que o rejeitou.
+
+**Prova nos dois sentidos, no aparelho (Android 16 arm64):**
+
+| memória disponível | resultado |
+|---|---|
+| **0,9 GiB** (emulador 2,5 GB — o AVD não aceita menos) | `pode=false` → **recusa em <1 s**, sem carregar o modelo |
+| **5,7 GiB** (emulador 8 GB) | download **22 s** + separação **136 s**, **pico de PSS 4,15 GiB** |
+
+**Calibração que a medição trouxe, e que precisa ficar dita:** um aparelho de **6 GB** entrega apenas **3,8 GiB livres** — abaixo do requisito. Pela regra do dono, a separação local passa a exigir, na prática, **8 GB**. E o pico medido (**4,15 GiB**) é **maior** que os 4 GB exigidos: o requisito é **piso, não garantia** — a memória pode ser consumida entre a checagem e o uso, por isso a guarda se repete na ponte e o erro de alocação do `ort` continua visível.
+
+**Achado de infraestrutura:** `PreferCPU` é **obrigatório**, não só determinismo — sem ele o `ort` tenta compilar o ONNX de 4 stems no CoreML e o modelo **não carrega** (`Espresso exception: generic_general_slice`). E a configuração corrigida (arena e *memory pattern* desligados) segue valendo: no host, 168 s de 4,34 GB para 3,19 GB.
+
+**Aberto:** o caminho para quem é recusado (stems em desktop/host, importados pelo app), a acumulação dos stems via streaming por segmento (~0,7 GB), a prova em **iOS** e o convite no onboarding (E-004 F7/F8). [GAP](gaps/2026-12-01-separador-estoura-memoria-no-aparelho.md).

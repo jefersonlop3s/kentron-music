@@ -94,6 +94,7 @@ Widget _app({
   Future<PesosInfo> Function(void Function(ProgressoDoDownload))? baixarPesos,
   Future<String?> Function()? escolherPesos,
   Future<PesosInfo> Function(String)? instalarPesos,
+  Future<MemoriaParaSeparar> Function()? diagnosticoMemoria,
 }) => KentronApp(
   locale: const Locale('pt'),
   home: AudioImportPage(
@@ -130,6 +131,14 @@ Widget _app({
     escolherPesos: escolherPesos ?? () async => null,
     instalarPesos:
         instalarPesos ?? (_) async => throw StateError('instalação não injetada'),
+    diagnosticoMemoria:
+        diagnosticoMemoria ??
+        () async => MemoriaParaSeparar(
+          disponivelBytes: null,
+          requisitoBytes: BigInt.from(4294967296),
+          pode: true,
+          motivo: null,
+        ),
   ),
 );
 
@@ -328,6 +337,56 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(botaoSeparar().onPressed, isNotNull);
+  });
+
+  testWidgets('sem memória: avisa que a execução local é incompatível', (
+    tester,
+  ) async {
+    // A guarda do E-005: com menos de 4 GB livres o botão de separar **não
+    // liga** — o peso pode estar instalado, mas o modelo não cabe.
+    await tester.pumpWidget(
+      _app(
+        escolher: () async => '/tmp/x.wav',
+        analisar: (_) => Stream<ProgressoAnalise>.fromIterable(
+          <ProgressoAnalise>[_concluido(resumo: _resumo())],
+        ),
+        informacoesPesos: () async => PesosInfo(
+          url: 'https://exemplo/peso.onnx',
+          sha256: 'h' * 64,
+          bytes: BigInt.from(136428532),
+          instalado: true,
+          caminho: '/tmp/modelos/htdemucs_6s.onnx',
+        ),
+        diagnosticoMemoria: () async => MemoriaParaSeparar(
+          disponivelBytes: BigInt.from(2500000000),
+          requisitoBytes: BigInt.from(4294967296),
+          pode: false,
+          motivo: 'precisa de ~4 GB livres e há 2.3 GB',
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Escolher arquivo de áudio'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Este aparelho não tem memória para separar localmente.'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('precisa de ~4 GB livres'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Separar stems'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    final botao = tester.widget<ButtonStyleButton>(
+      find.ancestor(
+        of: find.text('Separar stems'),
+        matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
+      ),
+    );
+    expect(botao.onPressed, isNull, reason: 'sem memória não se separa');
   });
 
   testWidgets('falha no download do peso aparece com o motivo', (tester) async {

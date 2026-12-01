@@ -853,6 +853,37 @@ where
     Ok(stems_do_diretorio(&diretorio, &hash, false))
 }
 
+/// O veredito da **guarda de memória** para a separação local (E-005).
+///
+/// O separador custa ~3 GB de *working set* (é o modelo, não o arquivo) e no
+/// aparelho o pico medido é ~4 GB. A guarda existe para **recusar antes** de
+/// carregar pesos e alocar o modelo — o sistema mataria o app sem dizer nada.
+#[derive(Debug, Clone)]
+pub struct MemoriaParaSeparar {
+    /// O que o sistema informa disponível; `None` no desktop (guarda não se aplica).
+    pub disponivel_bytes: Option<u64>,
+    /// O requisito da separação local (4 GB).
+    pub requisito_bytes: u64,
+    /// `true` quando pode começar.
+    pub pode: bool,
+    /// Por que não pode — pronto para a tela mostrar.
+    pub motivo: Option<String>,
+}
+
+/// Diz se este aparelho tem memória para separar **antes** de tentar.
+///
+/// A tela usa isto para desligar o botão e explicar; a separação repete a
+/// checagem, porque a tela pode estar desatualizada (outro app consumiu RAM).
+pub fn diagnostico_de_memoria() -> MemoriaParaSeparar {
+    let avaliado = mir_engine::memoria::avaliar(mir_engine::memoria::disponivel_bytes());
+    MemoriaParaSeparar {
+        disponivel_bytes: avaliado.disponivel_bytes,
+        requisito_bytes: avaliado.requisito_bytes,
+        pode: avaliado.pode,
+        motivo: avaliado.mensagem(),
+    }
+}
+
 /// O estado do peso do separador, para a tela decidir o que oferecer (ADR-0027).
 #[derive(Debug, Clone)]
 pub struct PesosInfo {
@@ -994,6 +1025,15 @@ fn conferir_pesos(caminho: &std::path::Path) -> Result<(), String> {
 pub fn separar_stems(base_dir: String, caminho: String) -> Result<Stems, String> {
     let pesos = caminho_dos_pesos(&base_dir);
     separar_com_separador(&base_dir, &caminho, |caminho_audio| {
+        // A guarda de memória roda **aqui** (só quem vai separar de verdade):
+        // um *cache hit* não precisa de RAM, e um aparelho sem memória não pode
+        // ser morto pelo sistema por causa de um pedido que já estava pago.
+        let diagnostico = mir_engine::memoria::avaliar(mir_engine::memoria::disponivel_bytes());
+        if !diagnostico.pode {
+            return Err(diagnostico
+                .mensagem()
+                .unwrap_or_else(|| "memória insuficiente para separar localmente".to_owned()));
+        }
         // Só quem vai separar de verdade precisa dos pesos: o cache hit não paga
         // a leitura de 130 MB, e a conferência de sha256 fica no mesmo lugar em
         // que o modelo é usado.

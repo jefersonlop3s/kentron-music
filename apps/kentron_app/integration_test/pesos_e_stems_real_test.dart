@@ -43,6 +43,30 @@ void main() {
       reason: 'a gravação precisa estar em ${audio.path}',
     );
 
+    // 0) A guarda de memória (E-005): com menos de 4 GB livres a separação
+    // **nem começa** — e é isso que se prova num aparelho pequeno.
+    final memoria = await diagnosticoDeMemoriaDoAparelho();
+    // ignore: avoid_print
+    print(
+      'MEMORIA disponivel=${memoria.disponivelBytes} '
+      'requisito=${memoria.requisitoBytes} pode=${memoria.pode} '
+      'motivo=${memoria.motivo}',
+    );
+    if (!memoria.pode) {
+      await expectLater(
+        separarStems(baseDir: bibliotecaDir(), caminho: audio.path),
+        throwsA(
+          predicate(
+            (Object e) => e.toString().contains('incompatível'),
+            'a recusa da guarda de memória',
+          ),
+        ),
+      );
+      // ignore: avoid_print
+      print('GUARDA recusou antes de carregar o modelo — como projetado');
+      return;
+    }
+
     // 1) Estado do peso — o mesmo que a tela consulta.
     final antes = await informacoesDosPesosNaBiblioteca();
     // ignore: avoid_print

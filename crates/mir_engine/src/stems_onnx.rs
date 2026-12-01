@@ -84,7 +84,7 @@ pub fn separar(audio: &Audio, model_path: &Path) -> Result<Vec<(String, Audio)>,
 
     // Carrega o modelo ONNX
     let env = ort::init().build().map_err(|e| e.to_string())?;
-    use ort::session::Session;
+    use ort::session::{Session, builder::AutoDevicePolicy};
     // O `ort` 2.0.0-rc.15 **registra o CoreML EP sozinho no macOS** — o padrão
     // do `AutoDevicePolicy` é `MaxEfficiency`. O `htdemucs_6s` não compila na
     // ANE; medido em 2026-11-26 com o peso do MANIFEST:
@@ -101,12 +101,16 @@ pub fn separar(audio: &Audio, model_path: &Path) -> Result<Vec<(String, Audio)>,
         .map_err(|e| e.to_string())?
         .with_intra_threads(2)
         .map_err(|e| e.to_string())?
-        // CPU **explícito** e com o *arena* desligado. O `with_auto_device`
-        // sozinho deixava o `ort` usar o arena padrão, e medido no host
-        // (2026-12-01) ele sozinho levava a RSS a ~3,8 GB **até num clipe de
-        // 30 s** — o arena cresce em potências de dois e não devolve entre
-        // execuções. Sem arena o pico cai para o necessário. O `memory_pattern`
-        // desligado evita o plano de alocação reservado por forma.
+        // `PreferCPU` **não é só determinismo**: medido em 2026-12-01, sem ele
+        // o `ort` tenta compilar o modelo no CoreML e o ONNX de 4 stems de
+        // `StemSplitio/htdemucs-onnx` **não carrega** (`Espresso exception:
+        // generic_general_slice`). Com ele, carrega.
+        .with_auto_device(AutoDevicePolicy::PreferCPU)
+        .map_err(|e| e.to_string())?
+        // Arena **desligado** e sem *memory pattern*. O arena cresce em
+        // potências de dois e não devolve entre execuções: medido no host, ele
+        // levava a RSS a ~3,8 GB **até num clipe de 30 s**. Desligado, o pico
+        // acompanha o necessário e deixa de ser elástico.
         .with_execution_providers([ort::ep::CPU::default().with_arena_allocator(false).build()])
         .map_err(|e| e.to_string())?
         .with_memory_pattern(false)

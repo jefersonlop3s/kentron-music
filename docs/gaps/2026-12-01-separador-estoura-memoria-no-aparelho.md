@@ -3,7 +3,7 @@
 **Data:** 2026-12-01
 **Origem:** Prova em dispositivo da E-005 (`instalar o peso → separar`) + medição no host por tamanho de entrada
 **Severidade:** **Bloqueante** para aparelhos com menos de ~4 GB livres — o download e a instalação funcionam; a separação exige muito mais memória do que um celular comum oferece.
-**Status:** **Mitigado** (configuração do `ort` e duas execuções verdes no aparelho); a **decisão de produto** sobre o peso do modelo é o que falta.
+**Status:** **Mitigado e fechado por decisão** (ADR-0028): configuração do `ort` corrigida, **guarda durável de memória** com recusa explícita, e o fallback 6→4 stems **medido e rejeitado**.
 
 ---
 
@@ -52,15 +52,28 @@ Em `crates/mir_engine/src/stems_onnx.rs`:
 
 **Duas execuções seguidas sem morte** — com **pico de PSS 4.339.138 kB (~4,1 GiB)** durante a B. Ou seja: cabe em 6 GB **com pouca folga**; num aparelho de 4 GB seria morto.
 
+## A guarda (ADR-0028) e o fallback rejeitado
+
+**Decisão do dono:** sem **4 GB livres**, a separação **não começa** — e a tela diz que a execução local é incompatível. Implementado em `mir_engine::memoria` (leitura de `MemAvailable` no Android, `os_proc_available_memory()` no iOS, `None` no desktop), exposto por `diagnostico_de_memoria` na ponte, checado **na tela** (desliga o botão) e **na ponte** (antes de carregar pesos/modelo); um *cache hit* não é bloqueado.
+
+**O fallback 6→4 stems foi medido e NÃO se sustenta:** com a mesma janela e a mesma configuração, `htdemucs_6s` = **2,74 GiB** e o 4-stem (`StemSplitio/htdemucs-onnx`, arquivo de 165 MB, **maior**) = **2,81 GiB**. Mesma arquitetura, mesmo *working set* — trocar perde guitarra e piano sem economizar memória. Registrado em `models/MANIFEST.toml` como **candidato de spike**, não como fallback.
+
+**Prova nos dois sentidos, no aparelho (Android 16 arm64):**
+
+| aparelho | memória disponível | resultado |
+|---|---|---|
+| emulador 2,5 GB (o AVD não aceita menos) | **0,9 GiB** | `pode=false` → **recusa em <1 s**, sem carregar o modelo; teste verde |
+| emulador 8 GB | **5,7 GiB** | `pode=true` → download **22 s** + separação **136 s**, **pico de PSS 4,15 GiB** |
+
+**Calibração que a medição trouxe:** um emulador de **6 GB** entrega **3,8 GiB livres** — abaixo do requisito. Ou seja, pela regra do dono, a separação local exige, na prática, um aparelho de **8 GB**. E o pico medido (4,15 GiB) fica **acima** dos 4 GiB exigidos: o requisito é **piso**, não garantia — por isso a checagem se repete na ponte e o erro de alocação do `ort` continua sendo mostrado.
+
 ## O que **não** fecha aqui
 
 1. **O requisito real de aparelho.** O pico medido é ~4,1 GiB. Antes de publicar qualquer coisa com stems no celular, isso precisa de **guarda**: consultar a memória disponível e **recusar com mensagem** em vez de ser morto pelo sistema (hoje o app morre calado — o pior modo de falha).
 2. **A parcela que cresce com o arquivo** (acumulação dos stems): escrever cada stem em disco por segmento e devolver por movimento corta ~0,7 GB numa faixa de 3 min e elimina a cópia duplicada. É barato e mede-se com o mesmo `mir`.
-3. **A decisão de produto** — o custo fixo de ~3 GB é do **modelo**. As saídas possíveis, para o dono escolher com número:
-   - **(A) spike de modelo mais leve** para o aparelho (medir RAM × qualidade contra a mesma gravação; candidatos: variantes 4-stem, quantizações, modelos menores de separação);
-   - **(B) stems só em desktop/host**, com o celular importando stems prontos (o app já importa áudio; importar stems é a extensão natural);
-   - **(C) mobile com requisito declarado** (≥4 GB livres), guarda de memória e a acumulação corrigida.
-4. **iOS**: a prova foi Android (arm64). O mesmo teto vale, mas **não foi medido** em iOS — não afirmar o que não foi medido.
+3. **O caminho para quem é recusado** — hoje a tela diz "incompatível", mas não oferece alternativa. A extensão natural é **stems em desktop/host**, importados pelo app (que já importa áudio).
+4. **A acumulação** (~2 MB/s): escrever cada stem em disco por segmento corta ~0,7 GB e dá folga — não muda o piso do modelo, mas reduz o pico.
+5. **iOS**: a prova foi Android (arm64). O mesmo teto vale, mas **não foi medido** em iOS — não afirmar o que não foi medido.
 
 ## Evidência bruta
 

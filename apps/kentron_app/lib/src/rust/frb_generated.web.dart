@@ -62,6 +62,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ResumoAnalise dco_decode_box_autoadd_resumo_analise(dynamic raw);
 
   @protected
+  BigInt dco_decode_box_autoadd_u_64(dynamic raw);
+
+  @protected
   ChordMark dco_decode_chord_mark(dynamic raw);
 
   @protected
@@ -161,6 +164,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<VersaoDaObra> dco_decode_list_versao_da_obra(dynamic raw);
 
   @protected
+  MemoriaParaSeparar dco_decode_memoria_para_separar(dynamic raw);
+
+  @protected
   NotaDoAcorde dco_decode_nota_do_acorde(dynamic raw);
 
   @protected
@@ -180,6 +186,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ResumoAnalise? dco_decode_opt_box_autoadd_resumo_analise(dynamic raw);
+
+  @protected
+  BigInt? dco_decode_opt_box_autoadd_u_64(dynamic raw);
 
   @protected
   PesosInfo dco_decode_pesos_info(dynamic raw);
@@ -289,6 +298,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ResumoAnalise sse_decode_box_autoadd_resumo_analise(
     SseDeserializer deserializer,
   );
+
+  @protected
+  BigInt sse_decode_box_autoadd_u_64(SseDeserializer deserializer);
 
   @protected
   ChordMark sse_decode_chord_mark(SseDeserializer deserializer);
@@ -412,6 +424,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  MemoriaParaSeparar sse_decode_memoria_para_separar(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   NotaDoAcorde sse_decode_nota_do_acorde(SseDeserializer deserializer);
 
   @protected
@@ -437,6 +454,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ResumoAnalise? sse_decode_opt_box_autoadd_resumo_analise(
     SseDeserializer deserializer,
   );
+
+  @protected
+  BigInt? sse_decode_opt_box_autoadd_u_64(SseDeserializer deserializer);
 
   @protected
   PesosInfo sse_decode_pesos_info(SseDeserializer deserializer);
@@ -560,6 +580,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     ResumoAnalise self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_box_autoadd_u_64(BigInt self, SseSerializer serializer);
 
   @protected
   void sse_encode_chord_mark(ChordMark self, SseSerializer serializer);
@@ -730,6 +753,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_memoria_para_separar(
+    MemoriaParaSeparar self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_nota_do_acorde(NotaDoAcorde self, SseSerializer serializer);
 
   @protected
@@ -761,6 +790,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     ResumoAnalise? self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_opt_box_autoadd_u_64(BigInt? self, SseSerializer serializer);
 
   @protected
   void sse_encode_pesos_info(PesosInfo self, SseSerializer serializer);

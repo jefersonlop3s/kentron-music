@@ -34,4 +34,6 @@ Status: Proposto → Aceito | Rejeitado | Descontinuado | Substituído. **O acei
 | ADR-0026 | Afinador por corda: estimador de pitch para afinação (e o limite contra a identidade) | **Aceito** pelo dono em 2026-12-01 (escopo do F5.1); emenda a ADR-0019 (identidade segue bloqueada) | 2026-12-01 | kentron-music |
 | ADR-0027 | Distribuição dos pesos do separador: baixar no primeiro uso, com hash conferido | **Aceito pelo dono em 2026-12-01, emendado no mesmo dia**: baixar da **origem oficial** (CDN) — o espelho próprio foi rejeitado (*"GitHub não é CDN"*) | 2026-12-01 | kentron-music |
 
-**Próximo número livre**: ADR-0028.
+| ADR-0028 | Separação local: requisito de memória e recusa explícita | **Aceito** pelo dono em 2026-12-01 — sem 4 GB livres a separação **não começa**; o fallback 6→4 stems foi medido e **rejeitado** (mesmo pico) | 2026-12-01 | kentron-music |
+
+**Próximo número livre**: ADR-0029.

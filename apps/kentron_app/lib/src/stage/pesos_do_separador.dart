@@ -56,6 +56,12 @@ class PesosDoSeparadorErro implements Exception {
 Future<PesosInfo> informacoesDosPesosNaBiblioteca() =>
     informacoesDosPesos(baseDir: bibliotecaDir());
 
+/// A guarda de memória: se o aparelho não tem os ~4 GB livres que a separação
+/// precisa, a tela **desliga** o botão e explica — em vez de o processo ser
+/// morto pelo sistema no meio do modelo (medido em 2026-12-01).
+Future<MemoriaParaSeparar> diagnosticoDeMemoriaDoAparelho() =>
+    diagnosticoDeMemoria();
+
 /// Instala um peso que o usuário já tem em disco (o caminho "sem rede").
 Future<PesosInfo> instalarPesosDoArquivo(String caminho) =>
     instalarPesos(baseDir: bibliotecaDir(), arquivo: caminho);

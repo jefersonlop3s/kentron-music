@@ -59,3 +59,15 @@ notices         = "THIRD_PARTY_NOTICES.md"
 # Fontes (índice, nome): 0 drums · 1 bass · 2 other · 3 vocals · 4 guitar · 5 piano
 # Input: (1, 2, 343980) float32, 7,8 s segment, 44 100 Hz
 # Output: (1, 6, 2, 343980) float32
+
+[[model]]
+id              = "htdemucs_4s_onnx"
+purpose         = "4 stems (sem guitarra/piano) — CANDIDATO de spike, NÃO é fallback"
+code_license    = "MIT"
+weights_license = "MIT"         # StemSplitio/htdemucs-onnx (declarado MIT na fonte)
+source_url      = "https://huggingface.co/StemSplitio/htdemucs-onnx"
+weights_url     = "https://huggingface.co/StemSplitio/htdemucs-onnx/resolve/main/htdemucs_fp16weights.onnx"
+sha256          = "d05c269d0178d2a72ad484b10b11dd370193fc923201c3b27a99f848745db70a"
+bytes           = 165612636
+format          = "onnx"
+approved_in     = "ADR-0028 — medido em 2026-12-01: pico 2,81 GiB contra 2,74 GiB do 6-stem (NÃO economiza memória)"

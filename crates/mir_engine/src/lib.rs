@@ -25,6 +25,7 @@ pub mod fichas;
 pub mod fonte;
 pub mod lyrics;
 pub mod melody;
+pub mod memoria;
 pub mod motivo;
 pub mod onda;
 pub mod onset;

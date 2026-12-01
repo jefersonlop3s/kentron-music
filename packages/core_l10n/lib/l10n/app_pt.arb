@@ -159,5 +159,6 @@
   "pesosDeArquivo": "Instalar de um arquivo…",
   "pesosBaixando": "{recebidos} de {total} MB",
   "pesosRetomando": "continuando um download anterior",
-  "pesosBaixarFalhou": "Não foi possível preparar o separador"
+  "pesosBaixarFalhou": "Não foi possível preparar o separador",
+  "separacaoIncompativelLocal": "Este aparelho não tem memória para separar localmente."
 }

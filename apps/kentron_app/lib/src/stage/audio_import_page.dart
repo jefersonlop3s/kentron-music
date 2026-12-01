@@ -115,6 +115,11 @@ Future<String?> escolherArquivoDePesos() async {
 Future<PesosInfo> instalarPesoEscolhido(String caminho) =>
     instalarPesosDoArquivo(caminho);
 
+/// A guarda de memória do aparelho (E-005). Função de topo para a tela receber
+/// um dublê nos testes — o default é a leitura real do sistema.
+Future<MemoriaParaSeparar> carregarDiagnosticoDeMemoria() =>
+    diagnosticoDeMemoriaDoAparelho();
+
 /// Importação de áudio: escolhe um arquivo e mostra o que o motor MIR lê.
 ///
 /// Os números vêm do **relatório do motor** (nunca de fixture) e a **abstenção**
@@ -141,6 +146,7 @@ class AudioImportPage extends StatefulWidget {
     this.baixarPesos = baixarPesoDoSeparador,
     this.escolherPesos = escolherArquivoDePesos,
     this.instalarPesos = instalarPesoEscolhido,
+    this.diagnosticoMemoria = carregarDiagnosticoDeMemoria,
   });
 
   /// A versão (bundle) a que a gravação será anexada, quando houver.
@@ -210,6 +216,9 @@ class AudioImportPage extends StatefulWidget {
   /// Instala um peso vindo do disco. Default: a ponte (confere o sha256).
   final Future<PesosInfo> Function(String caminho) instalarPesos;
 
+  /// A guarda de memória do aparelho. Default: a ponte (lê o sistema).
+  final Future<MemoriaParaSeparar> Function() diagnosticoMemoria;
+
   @override
   State<AudioImportPage> createState() => _AudioImportPageState();
 }
@@ -245,6 +254,7 @@ class _AudioImportPageState extends State<AudioImportPage> {
   String? _erroPesos;
   bool _baixandoPesos = false;
   ProgressoDoDownload? _progressoPesos;
+  MemoriaParaSeparar? _memoria;
   late final bool _desktop = widget.ehDesktop();
   late final bool _whisperDisponivel = widget.verWhisper();
 
@@ -482,6 +492,13 @@ class _AudioImportPageState extends State<AudioImportPage> {
     } on Object catch (erro) {
       if (mounted) setState(() => _erroPesos = '$erro');
     }
+    try {
+      final memoria = await widget.diagnosticoMemoria();
+      if (mounted) setState(() => _memoria = memoria);
+    } on Object {
+      // Sem leitura da guarda, não se bloqueia a separação: a ponte repete a
+      // checagem antes de alocar o modelo.
+    }
   }
 
   /// Baixa o peso com progresso **e** o instala (a ponte confere o sha256).
@@ -630,6 +647,7 @@ class _AudioImportPageState extends State<AudioImportPage> {
             const SizedBox(height: 20),
             _PesosDoSeparador(
               pesos: _pesos,
+              memoria: _memoria,
               erro: _erroPesos,
               baixando: _baixandoPesos,
               progresso: _progressoPesos,
@@ -639,7 +657,9 @@ class _AudioImportPageState extends State<AudioImportPage> {
             ),
             const SizedBox(height: 12),
             OutlinedButton.icon(
-              onPressed: (_separando || (_pesos != null && !_pesos!.instalado))
+              onPressed: (_separando ||
+                      (_pesos != null && !_pesos!.instalado) ||
+                      (_memoria != null && !_memoria!.pode))
                   ? null
                   : () => _separar(_caminho!),
               icon: const Icon(Icons.graphic_eq, size: 18),
@@ -1086,6 +1106,7 @@ class _Metrica extends StatelessWidget {
 class _PesosDoSeparador extends StatelessWidget {
   const _PesosDoSeparador({
     required this.pesos,
+    required this.memoria,
     required this.erro,
     required this.baixando,
     required this.progresso,
@@ -1095,6 +1116,7 @@ class _PesosDoSeparador extends StatelessWidget {
   });
 
   final PesosInfo? pesos;
+  final MemoriaParaSeparar? memoria;
   final String? erro;
   final bool baixando;
   final ProgressoDoDownload? progresso;
@@ -1167,6 +1189,24 @@ class _PesosDoSeparador extends StatelessWidget {
             ],
           ),
         ],
+        if (memoria != null && !memoria!.pode)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  l10n.separacaoIncompativelLocal,
+                  style: TextStyle(color: cores.error),
+                ),
+                if (memoria!.motivo != null)
+                  Text(
+                    memoria!.motivo!,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+              ],
+            ),
+          ),
         if (erro != null)
           Padding(
             padding: const EdgeInsets.only(top: 8),

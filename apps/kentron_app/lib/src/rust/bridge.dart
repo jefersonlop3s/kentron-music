@@ -8,7 +8,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `biblioteca_atual`, `caminho_da_analise`, `caminho_dos_pesos`, `conferir_pesos`, `detail`, `evento`, `execucao_da_entrada`, `gravar_agenda`, `hash_do_arquivo`, `id_de_arquivo`, `indice_atual`, `key_note`, `ler_agendas`, `origem_da_terca`, `palavras_da_transcricao`, `promover_pesos`, `resumo_de_analise`, `separar_com_separador`, `song_key`, `stems_do_diretorio`, `summary_da_obra`, `summary_do_bundle`, `summary`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `AnaliseNoDisco`, `ManifestStems`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// Analisa um arquivo de áudio do usuário e devolve o resumo musical.
 ///
@@ -205,6 +205,13 @@ Future<AnaliseSalva?> lerAnalise({
   required String baseDir,
   required String hash,
 }) => RustLib.instance.api.crateBridgeLerAnalise(baseDir: baseDir, hash: hash);
+
+/// Diz se este aparelho tem memória para separar **antes** de tentar.
+///
+/// A tela usa isto para desligar o botão e explicar; a separação repete a
+/// checagem, porque a tela pode estar desatualizada (outro app consumiu RAM).
+Future<MemoriaParaSeparar> diagnosticoDeMemoria() =>
+    RustLib.instance.api.crateBridgeDiagnosticoDeMemoria();
 
 /// Diz à tela se o peso está instalado, quanto pesa e de onde vem.
 ///
@@ -1040,6 +1047,49 @@ class GolpePeca {
           tempoS == other.tempoS &&
           peca == other.peca &&
           energia == other.energia;
+}
+
+/// O veredito da **guarda de memória** para a separação local (E-005).
+///
+/// O separador custa ~3 GB de *working set* (é o modelo, não o arquivo) e no
+/// aparelho o pico medido é ~4 GB. A guarda existe para **recusar antes** de
+/// carregar pesos e alocar o modelo — o sistema mataria o app sem dizer nada.
+class MemoriaParaSeparar {
+  /// O que o sistema informa disponível; `None` no desktop (guarda não se aplica).
+  final BigInt? disponivelBytes;
+
+  /// O requisito da separação local (4 GB).
+  final BigInt requisitoBytes;
+
+  /// `true` quando pode começar.
+  final bool pode;
+
+  /// Por que não pode — pronto para a tela mostrar.
+  final String? motivo;
+
+  const MemoriaParaSeparar({
+    this.disponivelBytes,
+    required this.requisitoBytes,
+    required this.pode,
+    this.motivo,
+  });
+
+  @override
+  int get hashCode =>
+      disponivelBytes.hashCode ^
+      requisitoBytes.hashCode ^
+      pode.hashCode ^
+      motivo.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is MemoriaParaSeparar &&
+          runtimeType == other.runtimeType &&
+          disponivelBytes == other.disponivelBytes &&
+          requisitoBytes == other.requisitoBytes &&
+          pode == other.pode &&
+          motivo == other.motivo;
 }
 
 /// Uma nota do acorde com o grau que ela exerce (`1`, `♭3`, `5`, `♭7`…).
