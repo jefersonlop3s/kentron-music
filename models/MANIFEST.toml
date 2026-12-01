@@ -39,20 +39,18 @@ purpose         = "separação de fontes em ONNX: inferência pelo crate ort em 
 code_license    = "MIT"         # sevagh/demucs.onnx é MIT
 weights_license = "MIT"         # StemSplitio/htdemucs-6s-onnx (derivado MIT, confirmado na fonte HF)
 source_url      = "https://huggingface.co/StemSplitio/htdemucs-6s-onnx"
-# `weights_url` é o espelho PRÓPRIO (ADR-0027): o app baixa daqui, não do
-# repositório do exportador. O arquivo é o mesmo byte a byte — o sha256 é quem
-# afirma. O padrão segue o do `treesitter-grammars-v1`: release asset (o blob
-# não entra no git — o GitHub recusa acima de 100 MB), com avisos e SHA256SUMS
-# anexados à release.
-weights_url     = "https://github.com/personal-digital-sovereignty/sp-assets/releases/download/demucs-htdemucs-6s-v1/htdemucs_6s_fp16weights.onnx"
-mirror          = "personal-digital-sovereignty/sp-assets · demucs-htdemucs-6s-v1"
+# `weights_url` é a ORIGEM OFICIAL do exportador (ADR-0027, emendada em
+# 2026-12-01): o app baixa daqui, sem espelho próprio — o dono rejeitou hospedar
+# o binário (GitHub release asset não é CDN). A origem é um CDN (CloudFront) e
+# publica o sha256 como `x-linked-etag`, que é o mesmo hash abaixo.
+weights_url     = "https://huggingface.co/StemSplitio/htdemucs-6s-onnx/resolve/main/htdemucs_6s_fp16weights.onnx"
 sha256          = "7ce55792e2231c93fbf92de95f5fd5b3a5e6c89f7db690dfd693e8f1dce56869"
 bytes           = 136428532
 format          = "onnx"
 approved_in     = "ADR-0017 (P2 entregue 2026-11-25); distribuição na ADR-0027"
 # Distribuição decidida na ADR-0027: download no primeiro uso, com comando
 # explícito e sha256 conferido — não é *asset* do APK.
-distribuicao    = "download-no-primeiro-uso"
+distribuicao    = "download-da-origem-oficial-no-primeiro-uso"
 notices         = "THIRD_PARTY_NOTICES.md"
 
 # Baixar:

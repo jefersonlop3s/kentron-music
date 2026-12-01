@@ -17,11 +17,11 @@ O app baixa, com comando explícito do usuário, o arquivo **`htdemucs_6s_fp16we
 | modelo original | Hybrid Transformer Demucs v4, variante `htdemucs_6s` (6 fontes) |
 | autor original | Meta Platforms, Inc. and affiliates — [facebookresearch/demucs](https://github.com/facebookresearch/demucs) |
 | export ONNX | [StemSplitio/htdemucs-6s-onnx](https://huggingface.co/StemSplitio/htdemucs-6s-onnx) (StemSplit), declarado MIT |
-| **espelho de distribuição** | [personal-digital-sovereignty/sp-assets](https://github.com/personal-digital-sovereignty/sp-assets) — release `demucs-htdemucs-6s-v1` |
+| **distribuição** | o app baixa **direto do repositório do exportador** (StemSplit/Hugging Face) — não há cópia nossa; a origem é CDN e publica o sha256 como `x-linked-etag` |
 | licença | **MIT** (ver abaixo) |
 | registro | [ADR-0017](docs/adr/0017-separacao-de-bateria-por-modelo.md), [ADR-0027](docs/adr/0027-distribuicao-dos-pesos-do-separador.md) e `models/MANIFEST.toml` |
 
-O app baixa do **espelho** (release asset), não do repositório do exportador: o espelho é uma cópia **byte a byte**, e o sha256 acima — conferido antes de cada separação e de novo depois do download — é a prova. A origem continua registrada no `MANIFEST` (`source_url`).
+O app baixa do **publicador** e confere o sha256 do `MANIFEST` antes de instalar e de cada separação. **Nós não redistribuímos o arquivo** — o que existe é o aviso de licença que a atribuição exige, mantido aqui e na tela "Sobre".
 
 **Atribuição exigida:** citação do artigo de origem —
 
@@ -53,7 +53,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-O export ONNX é uma obra derivada declarada MIT pelo seu publicador; a atribuição a ele e ao autor original acompanha esta nota. O espelho próprio do projeto (`sp-assets`, release `demucs-htdemucs-6s-v1`) é o mesmo arquivo, byte a byte — o que o sha256 acima afirma. A operação de publicação e a verificação estão no [runbook](docs/runbooks/publicar-pesos-no-espelho.md).
+O export ONNX é uma obra derivada declarada MIT pelo seu publicador; a atribuição a ele e ao autor original acompanha esta nota. O sha256 acima é o mesmo que o servidor do exportador publica como `x-linked-etag` — o cruzamento que prova que o arquivo baixado é o registrado.
 
 ---
 

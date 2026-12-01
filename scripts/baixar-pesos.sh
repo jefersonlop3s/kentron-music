@@ -1,9 +1,6 @@
 #!/usr/bin/env bash
-# Baixa o modelo ONNX htdemucs_6s e verifica o hash.
-#
-# Uso:
-#   scripts/baixar-pesos.sh            # do espelho próprio (ADR-0027)
-#   scripts/baixar-pesos.sh --origem   # do repositório do exportador (StemSplit)
+# Baixa o modelo ONNX htdemucs_6s da ORIGEM OFICIAL e verifica o hash.
+# Uso:  scripts/baixar-pesos.sh
 #
 # O modelo é colocado em models/weights/htdemucs_6s/htdemucs_6s.onnx e o
 # SHA-256 é conferido contra o models/MANIFEST.toml. O download vai para um
@@ -18,21 +15,11 @@ cd "$HERE"
 MODEL_DIR="models/weights/htdemucs_6s"
 MODEL_PATH="$MODEL_DIR/htdemucs_6s.onnx"
 
-# Hash esperado (models/MANIFEST.toml, entrada htdemucs_6s_onnx)
+# Hash e URL da origem oficial (models/MANIFEST.toml, entrada htdemucs_6s_onnx).
+# Sem espelho próprio: a decisão é baixar do exportador (ADR-0027, emendada em
+# 2026-12-01). A origem é um CDN e publica o sha256 como `x-linked-etag`.
 EXPECTED="7ce55792e2231c93fbf92de95f5fd5b3a5e6c89f7db690dfd693e8f1dce56869"
-
-# Espelho próprio (ADR-0027) — é a URL que o app usa.
-URL_ESPELHO="https://github.com/personal-digital-sovereignty/sp-assets/releases/download/demucs-htdemucs-6s-v1/htdemucs_6s_fp16weights.onnx"
-# Origem registrada (exportador). Explícita, nunca fallback silencioso.
-URL_ORIGEM="https://huggingface.co/StemSplitio/htdemucs-6s-onnx/resolve/main/htdemucs_6s_fp16weights.onnx"
-
-URL="$URL_ESPELHO"
-if [ "${1:-}" = "--origem" ]; then
-    URL="$URL_ORIGEM"
-elif [ -n "${1:-}" ]; then
-    echo "uso: $0 [--origem]" >&2
-    exit 2
-fi
+URL="https://huggingface.co/StemSplitio/htdemucs-6s-onnx/resolve/main/htdemucs_6s_fp16weights.onnx"
 
 if [ -f "$MODEL_PATH" ]; then
     echo "✓ modelo já existe em $MODEL_PATH"
