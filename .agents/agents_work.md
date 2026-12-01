@@ -294,6 +294,17 @@ A sessão `cline/3ff0f` foi encerrada e está em "Concluído recentemente".
 
 ## 🟢 Concluído recentemente
 
+### opencode/e005-f3 — E-005 F3.1/F3.2: o Estudo — player por stems, mixer e time-stretch
+- **Início**: 2026-12-01 12:12 (UTC) · **Última atualização**: 2026-12-01 12:23 (UTC)
+- **Repositórios**: `kentron-music` (`main` = `293c210`, `--ff-only`) · **Branches**: `feat/e005-f3-estudo`, `fix/l10n-gate-falso-positivo` (integradas; **não apagadas**) · **Worktrees**: nenhum
+- **Demanda**: F3 (Estudo) — dependência e time-stretch **aprovados** pelo dono.
+- **Paths sob edição**: nenhum (incremento entregue).
+- **Status**: concluído (parcial declarado). · **PRs**: nenhum (merge local `--ff-only`; **push retido**).
+
+**Feito (`f5c9d23` + `293c210`):** `player_engine.dart` (`PlayerEngine` + `JustAudioEngine` — **MIT**) e `study_page.dart`: play/pause/seek, **time-stretch com trava de tom** por `setSpeed` (spike validou a via; 1,0×/0,9×/0,8×/0,75×), **loop A-B**, **mixer** por stem (fader/mute/solo) e o **pulso do metrônomo** no `compasso_s` do motor (abstém onde ele não decide). Ligado pela importação ("Ir para o Estudo"). **Medido:** `analyze` **0 issues**, `flutter test` **126 verdes** (4 novos). **Dogfood:** o **gate de l10n** pegou dois **falsos positivos dele mesmo** (`×` e `A`/`B`) — corrigidos em `293c210`, com autoteste e prova.
+
+**Aberto:** **click audível** (F3.3 — o `Stems` não traz canal Click), **grade DAW** (F3.4) e a **prova em dispositivo** (o `just_audio` não roda no teste).
+
 ### opencode/e005-f2.2b — E-005 F2.2b-ii: o vínculo áudio↔obra na tela, com o badge (fecha o F2)
 - **Início**: 2026-12-01 11:58 (UTC) · **Última atualização**: 2026-12-01 12:11 (UTC)
 - **Repositórios**: `kentron-music` (`main` = `61d4ea6`, `--ff-only`) · **Branches**: `feat/e005-f2.2b-vinculo` (integrada; **não apagada**) · **Worktrees**: nenhum
