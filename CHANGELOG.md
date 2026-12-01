@@ -1,4 +1,8 @@
 # Changelog
+## [feat] E-005 F4.3 — a transcrição experimental (whisper-cli local, desktop) (2026-12-01)
+
+A tela de importação ganha o botão **"Transcrever (experimental)"**: roda o **`whisper-cli` local** quando ele existe (desktop apenas; no mobile explica que não roda), com o **aviso do termo §7.6** antes de executar — sem garantia, pode errar sem avisar, tempo declarado (~1 min) e **conferência humana obrigatória**. Um passe sobre o áudio como veio (o mix; a nota técnica mediu que separar a voz não paga), com `-sns` obrigatório em voz cantada. **Nada é empacotado**: binário e modelo vivem fora do repositório. Sem o binário, o botão desliga e diz por quê. **Medido:** `flutter test` **145** (4 novos).
+
 ## [feat] E-005 F3.4 — a grade e os modos Baixo/Drum chart (2026-12-01)
 
 O **Estudo** ganha as três leituras sobre dados que o motor já produzia: a **grade multitrack** (`onda::picos` por balde → `picos_do_audio`), a **pauta do Baixo** em clave de fá (`baixo` do relatório → `BaixoTrecho`, com a cifra de barra `C/E`) e o **Drum chart** (`pecas` do stem → `mapear_pecas`). A grade tem régua de compasso, loop A/B, cursor e **busca pelo toque**; a pauta desenha linhas suplementares e os nomes; o chart é uma faixa por peça no tempo. Cada leitura diz a **abstenção** do motor (sem baixo, sem stem, sem golpe) em vez de desenhar fantasma. **Achado e corrigido (medido em `Tua Mão`):** o detector inventava **222 "crash" com energia ~0** (contra 175 bumbo a ~60) — a banda morta (pico < 1% do pico do stem) agora não produz golpe. **Medido:** `mir_engine` **+7** (`onda` 5 + `pecas` 2), `kentron_ffi` **61** (3 novos), `flutter test` **141** (7 novos); `--pecas` prova no stem real: **240 kick, 162 snare, 0 crash-fantasma**.

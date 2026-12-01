@@ -86,6 +86,9 @@ Widget _app({
   Future<AderenciaResumo> Function(String, String, String)? medir,
   Future<String> Function(String, String, String)? cifraComGrade,
   Future<AfinacaoResumo> Function(String, List<double>)? medirAfinacao,
+  bool Function()? ehDesktop,
+  bool Function()? verWhisper,
+  Future<String> Function(String)? transcrever,
 }) => KentronApp(
   locale: const Locale('pt'),
   home: AudioImportPage(
@@ -101,6 +104,10 @@ Widget _app({
         cifraComGrade ?? (_, _, _) async => throw StateError('grade não injetada'),
     medirAfinacao:
         medirAfinacao ?? (_, _) async => throw StateError('afinação não injetada'),
+    // F4.3: a transcrição é dublada; sem whisper, o botão fica desligado.
+    ehDesktop: ehDesktop ?? () => true,
+    verWhisper: verWhisper ?? () => false,
+    transcrever: transcrever ?? (_) async => 'letra transcrita',
   ),
 );
 
@@ -408,5 +415,121 @@ void main() {
     expect(find.textContaining('Desvio global: -1.0'), findsOneWidget);
     expect(find.textContaining('82.4 Hz'), findsOneWidget);
     expect(find.textContaining('abstenção'), findsOneWidget);
+  });
+
+  testWidgets('transcreve com aviso, preenche o campo e confere à mão (F4.3)', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final chamadas = <String>[];
+    await tester.pumpWidget(
+      _app(
+        escolher: () async => '/tmp/musica.wav',
+        analisar: (_) => Stream<ProgressoAnalise>.value(_concluido(resumo: _resumo())),
+        verWhisper: () => true,
+        transcrever: (caminho) async {
+          chamadas.add(caminho);
+          return 'Santo, santo, santo';
+        },
+      ),
+    );
+
+    await tester.tap(find.text('Escolher arquivo de áudio'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Transcrever (experimental)'));
+    await tester.pumpAndSettle();
+
+    // O aviso do termo §7.6 aparece antes de qualquer execução.
+    expect(find.text('Transcrição experimental'), findsOneWidget);
+    expect(find.textContaining('conferência humana é obrigatória'), findsOneWidget);
+
+    await tester.tap(find.text('Transcrever'));
+    await tester.pumpAndSettle();
+
+    expect(chamadas, <String>['/tmp/musica.wav']);
+    expect(find.text('Santo, santo, santo'), findsOneWidget);
+  });
+
+  testWidgets('cancelar o aviso não roda a transcrição (F4.3)', (tester) async {
+    tester.view.physicalSize = const Size(1200, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    var rodou = false;
+    await tester.pumpWidget(
+      _app(
+        escolher: () async => '/tmp/musica.wav',
+        analisar: (_) => Stream<ProgressoAnalise>.value(_concluido(resumo: _resumo())),
+        verWhisper: () => true,
+        transcrever: (_) async {
+          rodou = true;
+          return 'não devia rodar';
+        },
+      ),
+    );
+
+    await tester.tap(find.text('Escolher arquivo de áudio'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Transcrever (experimental)'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancelar'));
+    await tester.pumpAndSettle();
+
+    expect(rodou, isFalse);
+    expect(find.text('Transcrição experimental'), findsNothing);
+  });
+
+  testWidgets('sem whisper, o botão diz por quê e fica desligado (F4.3)', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      _app(
+        escolher: () async => '/tmp/musica.wav',
+        analisar: (_) => Stream<ProgressoAnalise>.value(_concluido(resumo: _resumo())),
+        ehDesktop: () => true,
+        verWhisper: () => false,
+      ),
+    );
+
+    await tester.tap(find.text('Escolher arquivo de áudio'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('whisper-cli não encontrado neste computador.'),
+      findsOneWidget,
+    );
+    final botao = tester.widget<OutlinedButton>(
+      find.widgetWithText(OutlinedButton, 'Transcrever (experimental)'),
+    );
+    expect(botao.onPressed, isNull, reason: 'sem whisper não há o que rodar');
+  });
+
+  testWidgets('no mobile, a transcrição explica que é de desktop (F4.3)', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      _app(
+        escolher: () async => '/tmp/musica.wav',
+        analisar: (_) => Stream<ProgressoAnalise>.value(_concluido(resumo: _resumo())),
+        ehDesktop: () => false,
+      ),
+    );
+
+    await tester.tap(find.text('Escolher arquivo de áudio'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Disponível só no computador (desktop).'), findsOneWidget);
+    final botao = tester.widget<OutlinedButton>(
+      find.widgetWithText(OutlinedButton, 'Transcrever (experimental)'),
+    );
+    expect(botao.onPressed, isNull, reason: 'no mobile a transcrição não roda');
   });
 }

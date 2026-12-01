@@ -2228,7 +2228,21 @@ Primeiro achado do gate [`auditoria-de-seguranca`](../.agents/skills/auditoria-d
 
 **Evidência:** `mir_engine` **+7** (`onda` 5 + `pecas` 2), `kentron_ffi` **61** (3 novos: envelope, golpes, baixo no disco), `flutter test` **141** (7 novos). `mir --pecas` no stem real de `Tua Mão`: **240 kick · 162 snare · 154 floor_tom · 49 rack_tom · 0 crash**.
 
-**Aberto:** F4.3 (transcrição experimental, com `whisper-cli` local declarado).
+**Aberto:** nada dentro da F3.4.
+
+## R4 · E-005 F4.3: a transcrição experimental entra declarada, de desktop (2026-12-01)
+
+**Status:** entregue e integrado (`main` local; **push retido**).
+
+**Demanda:** o último resíduo do E-005 — a transcrição experimental, decidida pelo dono como "Desktop, declarado, com `whisper-cli` local".
+
+**Entregue:** `transcricao_experimental.dart` — `ehPlataformaDesktop`, `whisperDisponivel` e `transcreverComWhisper` (um passe de `whisper-cli` sobre o áudio **como veio**, com `-l pt -np -nt -sns`; `-sns` é obrigatório em voz cantada, medido na nota técnica). A tela de importação ganha o botão **"Transcrever (experimental)"** com o **aviso do termo §7.6** antes de executar (sem garantia, pode errar sem avisar, tempo declarado, conferência humana obrigatória). Desktop apenas — o mobile explica que não roda; sem o binário, o botão desliga e diz por quê. **Nada é empacotado**: binário e modelo vivem fora do repositório.
+
+**Decisão de escopo:** nenhuma ADR nova — o contrato já estava fixado (nota técnica + termo §7.6, decisão do dono de 2026-11-27). O app só **chama** o binário do host; não reimplementa o pipeline do runbook (demucs/ffmpeg), que continua sendo procedimento manual.
+
+**Evidência:** `flutter test` **145** (4 novos: transcrever com aviso + confirmação, cancelar não roda, sem whisper desliga, mobile explica). O caminho `dart:io Process` é dublado nos testes herméticos; a execução real do `whisper-cli` já foi **medida** no spike (WER 0,943 média, 17 músicas) — o app não muda o erro do modelo, só o dispara com o aviso.
+
+**Aberto:** nada dentro do E-005 — as cinco fases (F1–F5) estão entregues. Segue a **primeira entrega de épico** (push é ato do dono).
 
 ## R4 · E-005 F5.2: o dicionário de acordes por afinação — a busca que respeita a mão (2026-12-01)
 
@@ -2242,7 +2256,7 @@ Primeiro achado do gate [`auditoria-de-seguranca`](../.agents/skills/auditoria-d
 
 **Evidência:** `mir_engine` **+13** testes (posições), `kentron_ffi` **57**, `flutter test` **134**; cobertura **28/28** acordes distintos que o motor tirou de uma gravação real (`Eu Sou`), **0 abstenções**. A primeira posição é a de menor esforço pela heurística — **candidata**, o músico confere (é a mesma postura do acorde detectado).
 
-**Aberto:** F4.3 (transcrição experimental, com `whisper-cli` local declarado).
+**Aberto:** nada dentro da F5.2.
 
 ## R4 · E-005 F5.1: o afinador por corda — a dívida do rastreador de pitch entra escopada à afinação (2026-12-01)
 

@@ -1,6 +1,6 @@
 # E-005 · Integração do motor no app (áudio → análise → estudo → cifra)
 
-**Aberto em 2026-11-30** pelo replanejamento do brief (o mapa de lacunas de 2026-11-30 mostra o estado: *"motor forte, produto raso"* — 24 módulos no `mir_engine`, nenhum exposto no app além de `sheet`/`uso`). Estado: **aceito pelo dono em 2026-12-01** — nenhuma linha desta frente foi executada ainda; este épico é a fila da maior lacuna do produto.
+**Aberto em 2026-11-30** pelo replanejamento do brief (o mapa de lacunas de 2026-11-30 mostra o estado: *"motor forte, produto raso"* — 24 módulos no `mir_engine`, nenhum exposto no app além de `sheet`/`uso`). Estado: **entregue em 2026-12-01** — as cinco fases (F1 importação/análise, F2 stems, F3 estudo, F4 cifra/letra/transcrição, F5 dicionário) estão **fechadas e integradas** na `main` local (**push retido** até a primeira entrega, ato do dono).
 
 ## Objetivo
 
@@ -42,7 +42,7 @@ Levantar o **motor de áudio até o app**: importar a gravação do usuário, an
 ### F4 · A cifra recebe a grade e a letra
 - [x] **F4.1 — as barras na cifra *(entregue 2026-12-01)*** — o **motor** desenha: `sheet::cifra_com_barras` insere o `|` na **régua da linha** (a mesma em que os acordes caem) e a ponte expõe `cifra_com_grade(caminho, letra, titulo)` — a tela de importação ganha **"Ver cifra com grade"**, gerando a cifra a partir do áudio + da letra do usuário. **Só com grade confiável** (`Compasso::grade_confiavel`): sem confiança, a linha sai **sem barra** — contar errado é pior que não contar. **Medido:** `cargo test -p mir_engine sheet` **2 verdes** + `kentron_ffi` **54** (1 novo); `flutter test` **128** (1 novo).
 - [x] **F4.2 — a letra do usuário *(entregue 2026-12-01)*** — `medir_aderencia(letra, transcricao, fonte)` na ponte (o **motor decide**; a ponte só adapta): a tela de importação (contexto da análise) ganha **duas entradas** — a **letra do usuário** (texto livre/ChordPro, com a ordem cantada `{bloco}`/`{canta}`) e a **transcrição** (colada; do ASR virá na F4.3) — e mostra a **métrica dupla** (cobertura, fora-da-letra, repetições, linhas derrubadas) e o **aviso de letra incompleta**. **Letra é do usuário, nunca de portal** (ADR-0012). **Medido:** `cargo test -p kentron_ffi` **53 verdes** (3 novos: aderência, transcrição vazia, fora-da-letra); `flutter test` **127** (1 novo).
-- [ ] **F4.3** Transcrição experimental (nota técnica + §7.6): só com o usuário pedindo, com tempo declarado e revisão humana; **sem LLM como prompt** (medido: ruína).
+- [x] **F4.3 — a transcrição experimental *(entregue 2026-12-01)*** — o botão **"Transcrever (experimental)"** na tela de importação roda o **`whisper-cli` local** quando ele existe (desktop apenas; o mobile explica que não roda), com o **aviso do termo §7.6** antes de executar (sem garantia, pode errar sem avisar, tempo declarado, conferência humana obrigatória). Um passe sobre o áudio **como veio** (o mix — a nota técnica mediu que separar a voz não paga; `-sns` obrigatório em voz cantada). **Nada é empacotado**: binário e modelo vivem fora do repositório (`/tmp/whisper.cpp/…`). Sem o binário, o botão desliga e diz por quê. **Medido:** `flutter test` **145** (4 novos: transcrever com aviso, cancelar, sem whisper, mobile).
 - [ ] **Critério de saída:** a cifra do app mostra grade (quando confiável), transposição e letra alinhada; nenhum conteúdo de terceiro armazenado.
 
 ### F5 · Dicionário vivo (pitch/afinação)
@@ -117,7 +117,7 @@ Rust (fixture WAV **gerada**, com controles), Flutter (ponte injetável, padrão
 | Estudo (baixo/bateria) | `baixo`, `pecas`, `onda` | **entregue** | — |
 | Dicionário | `chords`, `melody`, `afinacao`, `shapes` | **entregue** | — |
 | Leitor/palco (grade) | `sheet::barras_da_linha`, `compasso` | **entregue** | FFI + desenho das barras |
-| Letra/alinhamento | `lyrics`, `aderencia`, `fonte` | **entregue** | importação + UI + F5 humano |
+| Letra/alinhamento | `lyrics`, `aderencia`, `fonte`, `whisper-cli` | **entregue** | — |
 
 ## Dependências
 

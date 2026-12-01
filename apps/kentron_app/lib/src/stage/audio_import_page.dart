@@ -6,6 +6,7 @@ import 'package:kentron_app/src/stage/biblioteca_dir.dart';
 import 'package:kentron_app/src/stage/chord_dictionary_page.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
 import 'package:kentron_app/src/stage/study_page.dart';
+import 'package:kentron_app/src/stage/transcricao_experimental.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Escolhe um arquivo de áudio pelo pacote **oficial** do Flutter (E-005 F1.2).
@@ -105,6 +106,9 @@ class AudioImportPage extends StatefulWidget {
     this.medir = medirAderenciaDaLetra,
     this.cifraComGrade = cifraComGradeDaLetra,
     this.medirAfinacao = medirAfinacaoDaGravacao,
+    this.transcrever = transcreverComWhisper,
+    this.verWhisper = whisperDisponivel,
+    this.ehDesktop = ehPlataformaDesktop,
   });
 
   /// A versão (bundle) a que a gravação será anexada, quando houver.
@@ -150,6 +154,15 @@ class AudioImportPage extends StatefulWidget {
   final Future<AfinacaoResumo> Function(String caminho, List<double> alvos)
   medirAfinacao;
 
+  /// Roda a transcrição **experimental** (F4.3). Default: `whisper-cli` local.
+  final Future<String> Function(String caminhoAudio) transcrever;
+
+  /// Diz se o `whisper-cli` está disponível. Default: o caminho do runbook.
+  final bool Function() verWhisper;
+
+  /// Diz se a plataforma é desktop (onde o `whisper-cli` roda).
+  final bool Function() ehDesktop;
+
   @override
   State<AudioImportPage> createState() => _AudioImportPageState();
 }
@@ -179,6 +192,10 @@ class _AudioImportPageState extends State<AudioImportPage> {
   AfinacaoResumo? _afinacao;
   String? _erroAfinacao;
   int _afinacaoEscolhida = 0;
+  bool _transcrevendo = false;
+  String? _erroTranscricao;
+  late final bool _desktop = widget.ehDesktop();
+  late final bool _whisperDisponivel = widget.verWhisper();
 
   @override
   void dispose() {
@@ -227,6 +244,54 @@ class _AudioImportPageState extends State<AudioImportPage> {
       setState(() => _erroAderencia = '$erro');
     } finally {
       if (mounted) setState(() => _medindo = false);
+    }
+  }
+
+  /// Pede a confirmação da transcrição **experimental** (F4.3, termo §7.6):
+  /// sem garantia, pode errar sem avisar, tempo declarado e conferência humana
+  /// obrigatória. Devolve `true` só quando o músico aceita.
+  Future<bool> _confirmarTranscricao() async {
+    final l10n = CoreL10n.of(context);
+    final confirmou = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext contexto) => AlertDialog(
+        title: Text(l10n.transcricaoTitle),
+        content: Text(l10n.transcricaoWarning),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(contexto).pop(false),
+            child: Text(l10n.transcricaoCancelar),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(contexto).pop(true),
+            child: Text(l10n.transcricaoContinuar),
+          ),
+        ],
+      ),
+    );
+    return confirmou ?? false;
+  }
+
+  /// Roda a transcrição experimental e preenche o campo (F4.3).
+  Future<void> _transcrever() async {
+    final caminho = _caminho;
+    if (caminho == null) return;
+    final confirmado = await _confirmarTranscricao();
+    if (!confirmado || !mounted) return;
+    setState(() {
+      _transcrevendo = true;
+      _erroTranscricao = null;
+    });
+    try {
+      final texto = await widget.transcrever(caminho);
+      if (!mounted) return;
+      _transcricao.text = texto;
+      _transcricao.selection = TextSelection.collapsed(offset: texto.length);
+    } on Object catch (erro) {
+      if (!mounted) return;
+      setState(() => _erroTranscricao = '$erro');
+    } finally {
+      if (mounted) setState(() => _transcrevendo = false);
     }
   }
 
@@ -512,6 +577,48 @@ class _AudioImportPageState extends State<AudioImportPage> {
                 border: const OutlineInputBorder(),
               ),
             ),
+            const SizedBox(height: 8),
+            // A transcrição experimental (F4.3): só desktop, com `whisper-cli`
+            // local e o aviso do termo §7.6. Sem o binário, o botão diz por quê.
+            OutlinedButton.icon(
+              onPressed: !_desktop ||
+                      _transcrevendo ||
+                      _caminho == null ||
+                      !_whisperDisponivel
+                  ? null
+                  : _transcrever,
+              icon: const Icon(Icons.record_voice_over),
+              label: Text(l10n.transcricaoButton),
+            ),
+            if (!_desktop)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  l10n.transcricaoDesktopOnly,
+                  style: TextStyle(color: cores.onSurfaceVariant, fontSize: 12),
+                ),
+              )
+            else if (!_whisperDisponivel)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  l10n.transcricaoSemWhisper,
+                  style: TextStyle(color: cores.onSurfaceVariant, fontSize: 12),
+                ),
+              ),
+            if (_transcrevendo)
+              const Padding(
+                padding: EdgeInsets.only(top: 8),
+                child: LinearProgressIndicator(),
+              ),
+            if (_erroTranscricao != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  '$_erroTranscricao',
+                  style: TextStyle(color: cores.error),
+                ),
+              ),
             const SizedBox(height: 8),
             FilledButton.tonalIcon(
               onPressed: _medindo ? null : () => _medirAderencia('voz'),
