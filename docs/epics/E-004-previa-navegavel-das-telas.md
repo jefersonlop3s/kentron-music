@@ -1,6 +1,6 @@
 # E-004 · Prévia navegável das telas (mock)
 
-**Aberto em 2026-11-30** por instrução do dono (*"Implemente, como mocks, TODAS as telas de como o App deverá ser"*). A decisão está na [ADR-0024](../adr/0024-previa-de-telas-em-mock.md) (aceita); o inventário que ela executa está na [ADR-0023](../adr/0023-inventario-de-telas-e-navegacao.md) (proposta). Estado: **em execução** — F1–F6 desta sessão entregues; F7 (l10n) e F8 (revisão) abertas.
+**Aberto em 2026-11-30** por instrução do dono (*"Implemente, como mocks, TODAS as telas de como o App deverá ser"*). A decisão está na [ADR-0024](../adr/0024-previa-de-telas-em-mock.md) (aceita); o inventário que ela executa está na [ADR-0023](../adr/0023-inventario-de-telas-e-navegacao.md) (aceita em 2026-12-01). Estado: **em execução** — F1–F6 desta sessão entregues; F7 (l10n) e F8 (revisão) abertas.
 
 ## Objetivo
 
@@ -69,7 +69,7 @@ Dar ao dono a **prévia navegável de todas as telas do brief** — no idioma vi
 
 ## Dependências
 
-- **ADR-0023** (inventário/navegação) — o contrato que a prévia executa; aceite do dono pendente.
+- **ADR-0023** (inventário/navegação) — o contrato que a prévia executa; **aceite registrado em 2026-12-01**.
 - **Brief** (`brief - kentron/`) — fonte visual; **fora do repositório** (conteúdo de terceiro não entra).
 - **E-005/E-006** — consomem a prévia como alvo e a removem tela a tela.
 - **ADR-0012** (letra/licença) — fronteira do conteúdo; **ADR-0020** (estados) — vazio/carregando/erro.

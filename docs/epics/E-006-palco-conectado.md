@@ -1,6 +1,6 @@
 # E-006 · Palco conectado: regência por cues, mesh local e FOH
 
-**Aberto em 2026-11-30** pelo replanejamento do brief. Estado: **proposto** — as telas existem na prévia ([E-004](E-004-previa-navegavel-das-telas.md)); a rede e o relógio de palco **não existem** (`band_mesh`, `stage_clock`, `trust_safety` são crates planejados; hoje o único `mir_*` real é o `mir_engine`). Este épico agrega o que a [R2](../ROADMAP.md) e a [R3](../ROADMAP.md) já apontam como direção, com o contrato de UX do brief e os números de aceite que o dono escreveu no checklist R1-D.
+**Aberto em 2026-11-30** pelo replanejamento do brief. Estado: **aceito pelo dono em 2026-12-01** — as telas existem na prévia ([E-004](E-004-previa-navegavel-das-telas.md)); a rede e o relógio de palco **não existem** (`band_mesh`, `stage_clock`, `trust_safety` são crates planejados; hoje o único `mir_*` real é o `mir_engine`). Este épico agrega o que a [R2](../ROADMAP.md) e a [R3](../ROADMAP.md) já apontam como direção, com o contrato de UX do brief e os números de aceite que o dono escreveu no checklist R1-D.
 
 ## Objetivo
 

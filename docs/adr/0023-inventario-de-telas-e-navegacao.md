@@ -1,8 +1,8 @@
 # ADR-0023 · Inventário de telas e navegação do app
 
-- **Status:** proposto (2026-11-30) — aguarda aceite do dono. A **prévia em mock** das mesmas telas é autorizada e executada sob a [ADR-0024](0024-previa-de-telas-em-mock.md), sem depender deste aceite.
+- **Status:** **aceito pelo dono em 2026-12-01**, junto com os épicos [E-004](../epics/E-004-previa-navegavel-das-telas.md), [E-005](../epics/E-005-integracao-do-motor-no-app.md) e [E-006](../epics/E-006-palco-conectado.md). A **prévia em mock** das mesmas telas é executada sob a [ADR-0024](0024-previa-de-telas-em-mock.md).
 - **Repositórios/contratos afetados:** `apps/kentron_app` (navegação, telas, l10n), `crates/kentron_ffi` (contratos expostos que as telas consomem quando ligadas), `packages/core_l10n`.
-- **Relação:** **substitui a [ADR-0020](0020-design-das-telas.md) quando aceita** (que fixou "seis telas + onboarding" e a barra "Biblioteca · Agenda · Uso"); mantém o que a ADR-0020 decidiu sobre o `HomeScreen` (vira estado de boas-vindas/vazio) e sobre a camada de design.
+- **Relação:** **substitui a [ADR-0020](0020-design-das-telas.md)** — substituição registrada em 2026-12-01 (a ADR-0020 fixou "seis telas + onboarding" e a barra "Biblioteca · Agenda · Uso"); mantém o que a ADR-0020 decidiu sobre o `HomeScreen` (vira estado de boas-vindas/vazio) e sobre a camada de design.
 
 ## Contexto
 
@@ -10,7 +10,7 @@ O dono produziu, em 2026-11-30, um **brief de frontend** (`brief - kentron/`, Go
 
 O que muda com o brief, medido contra a ADR-0020:
 
-| Dimensão | ADR-0020 (proposto) | Brief (2026-11-30) |
+| Dimensão | ADR-0020 (nunca aceito) | Brief (2026-11-30) |
 |---|---|---|
 | Telas | 6 + onboarding | **11 famílias** (abaixo), dezenas de estados |
 | Barra inferior | Biblioteca · Agenda · Uso | **Biblioteca · Estudo · Banda · Agenda · Palco** |
@@ -53,7 +53,7 @@ O que muda com o brief, medido contra a ADR-0020:
 - **Custo:** a l10n cresce (dezenas de chaves novas × 3 idiomas); a matriz de estados (vazio/carregando/erro/sucesso) passa a valer para 11 famílias; duas telas do brief dependem de recursos ainda não construídos no motor exposto (FOH, mesh) — o estágio de cada uma está declarado nos épicos.
 - **Risco assumido:** o brief antecipa telas de R2/R3 (mesh, FOH) antes de a rede existir; a mitigação é que essas telas entram **como prévia** e **falham alto** quando o backend não responde (a prévia é rotulada; o produto abstém — `band_mesh` não existe, então a tela de Banda só sai da prévia quando o crate existir).
 - **Reversibilidade:** alta enquanto for prévia; a decisão de produto (esta ADR) é revisável pela E-004 com o ensaio do alpha (R1-C).
-- **Validação necessária:** aceite do dono sobre o inventário e a navegação; revisão do desenho na prévia (E-004) antes do alpha.
+- **Validação:** aceite do dono registrado em 2026-12-01; resta a revisão do desenho na prévia (E-004, F8) antes do alpha.
 
 ## Referências e evolução
 

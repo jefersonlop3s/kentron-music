@@ -1,6 +1,6 @@
 # ADR-0020 · Design das telas: as seis telas do app e o onboarding
 
-- **Status:** proposto (2026-11-29) — aguarda aprovação do dono.
+- **Status:** **substituído pela [ADR-0023](0023-inventario-de-telas-e-navegacao.md) (2026-12-01)** — nunca chegou a ser aceito; o inventário maior do brief o absorveu. O que segue vivo desta decisão (onboarding, estados vazio/carregando/erro/sucesso, camada de design) passou para a ADR-0023 e a [E-004](../epics/E-004-previa-navegavel-das-telas.md).
 - **Decisão do dono:** *"Vamos desenhar isso, ADR própria, épico próprio"* — o desenho das telas vira decisão própria, com épico próprio (E-003).
 
 ## Contexto

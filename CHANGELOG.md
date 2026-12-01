@@ -1,4 +1,15 @@
 # Changelog
+## [docs] ADR-0023 e os épicos E-004..E-006 aceitos pelo dono; a ADR-0020 é substituída (2026-12-01)
+
+O dono: *"ok, adr 0023 também aceita .. épicos aceitos, commit e mergeie"*.
+
+- **[ADR-0023](docs/adr/0023-inventario-de-telas-e-navegacao.md) — aceita:** o inventário das **11 famílias de telas** e a barra de 5 abas (`Biblioteca · Estudo · Banda · Agenda · Palco`) passam a valer como contrato de produto. A ADR **substitui a [ADR-0020](docs/adr/0020-design-das-telas.md)** — que **nunca foi aceita** — com a substituição registrada nos dois sentidos (arquivo da ADR-0020, `ADR-INDEX`, `PENDING` e `ROADMAP`); o que segue vivo dela (onboarding, estados vazio/carregando/erro/sucesso, camada de design) passou para a ADR-0023 e a [E-004](docs/epics/E-004-previa-navegavel-das-telas.md).
+- **[E-004](docs/epics/E-004-previa-navegavel-das-telas.md) — aceito** (a prévia navegável já entregue; **F7 l10n** e **F8 revisão/remoção** continuam abertas).
+- **[E-005](docs/epics/E-005-integracao-do-motor-no-app.md) — aceito:** a fila da integração do motor ao app (áudio → análise MIR → stems → estudo → cifra), com o mapa de integração por tela.
+- **[E-006](docs/epics/E-006-palco-conectado.md) — aceito:** a fila do palco conectado (cues, mesh local, FOH), com os números do checklist R1-D do dono como aceite.
+
+Com isto, **não há mais decisão de telas pendente do dono**; as pendências das frentes são de execução (F7/F8 da prévia; E-005/E-006; ADR-0022 segue aguardando aceite para o R2).
+
 ## [feat] Prévia navegável das telas do brief — o app inteiro em mock, com ADRs e épicos do replanejamento (2026-11-30)
 
 O dono pediu: *"Replaneje com novos Épicos e ADRs… Implemente, como mocks, TODAS as telas de como o App deverá ser, já respeitando TODO o desenho e diretrizes…, porém, sem divergências contratuais."* O brief de frontend (57 desenhos + 69 capturas, Google Stitch) redesenha o app por inteiro — 11 famílias de telas, do onboarding ao FOH — e nada disso existia como tela.

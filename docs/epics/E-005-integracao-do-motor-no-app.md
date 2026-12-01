@@ -1,6 +1,6 @@
 # E-005 · Integração do motor no app (áudio → análise → estudo → cifra)
 
-**Aberto em 2026-11-30** pelo replanejamento do brief (o mapa de lacunas de 2026-11-30 mostra o estado: *"motor forte, produto raso"* — 24 módulos no `mir_engine`, nenhum exposto no app além de `sheet`/`uso`). Estado: **proposto** — nenhuma linha desta frente foi executada; este épico existe para dar endereço à maior lacuna do produto.
+**Aberto em 2026-11-30** pelo replanejamento do brief (o mapa de lacunas de 2026-11-30 mostra o estado: *"motor forte, produto raso"* — 24 módulos no `mir_engine`, nenhum exposto no app além de `sheet`/`uso`). Estado: **aceito pelo dono em 2026-12-01** — nenhuma linha desta frente foi executada ainda; este épico é a fila da maior lacuna do produto.
 
 ## Objetivo
 
