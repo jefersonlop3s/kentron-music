@@ -76,7 +76,7 @@ Dar ao dono a **prévia navegável de todas as telas do brief** — no idioma vi
 
 ## Medição do que foi entregue (2026-11-30)
 
-- Arquivos: `lib/src/preview/**` (tema, modelos, fixtures, widgets, 12 telas + shell + índice) e `lib/main_preview.dart`; fontes em `assets/fonts/` (~3 MB, OFL).
+- Arquivos: `lib/src/preview/**` (tema, modelos, fixtures, widgets, 13 arquivos de tela — 11 famílias + leitor + índice —, shell) e `lib/main_preview.dart`; fontes em `assets/fonts/` (~3 MB, OFL).
 - Evidência de validação: ver `CHANGELOG` de 2026-11-30 (analyze/test com os números medidos na sessão).
 
 ## Referências
