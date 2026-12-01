@@ -294,6 +294,15 @@ A sessão `cline/3ff0f` foi encerrada e está em "Concluído recentemente".
 
 ## 🟢 Concluído recentemente
 
+### opencode/l10n-gate — l10n vira padrão: gate que barra string de interface hardcoded no código novo
+- **Início**: 2026-12-01 10:59 (UTC) · **Última atualização**: 2026-12-01 11:00 (UTC)
+- **Repositórios**: `kentron-music` (`main` = `d0c16fb`, `--ff-only`) · **Branches**: `feat/l10n-gate` (integrada; **não apagada**) · **Worktrees**: nenhum
+- **Demanda**: *"torne `a tela nova já nasceu certa` (l10n) um padrão a ser seguido"*.
+- **Paths sob edição**: nenhum (concluído).
+- **Status**: concluído. · **PRs**: nenhum (merge local `--ff-only`; **push retido**).
+
+**Feito (`d0c16fb`):** gate `tools/verificar_l10n.py` — **escopado ao diff** (linha nova com `Text('…')`/`hintText: '…'` reprova; dívida antiga não bloqueia retroativo), prova nos dois sentidos (`scripts/prova-verificar-l10n.sh`), regra no `AGENTS.md` (item 6) e plug no `ci-local.sh`/`pre-push` (`gate_l10n`). **Dogfood:** as 2 strings que o próprio F1.2 hardcodou (botão "Importar áudio", rótulo "núcleo:") corrigidas para ARB — o gate passou a valer para casa. **Aberto (F7):** 29 strings antigas das telas de `stage/`/`main.dart`.
+
 ### opencode/e005-f1.3 — E-005 F1.3: persistência da análise com hash da entrada
 - **Início**: 2026-12-01 10:52 (UTC) · **Última atualização**: 2026-12-01 10:58 (UTC)
 - **Repositórios**: `kentron-music` (`main` = `5215e2f`, `--ff-only`) · **Branches**: `feat/e005-f1.3-persistencia` (integrada; **não apagada**) · **Worktrees**: nenhum
