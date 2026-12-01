@@ -19,7 +19,7 @@ Dar ao dono a **prévia navegável de todas as telas do brief** — no idioma vi
 - [x] **F1.2** Fontes do design empacotadas: `assets/fonts/` (IBM Plex Sans 400–700, IBM Plex Serif 600/700, JetBrains Mono 400–700) + `README.md` + `OFL.txt`; declaradas no `pubspec.yaml`.
 - [x] **F1.3** Tema `KentronTheme` com os tokens do brief (`#101419` superfícies, `#87d6b5` primary, `#10694e` container, `#fabc4c` gold, `#e0e2ea` on-surface, outline `#89938d`) e escala tipográfica (`display-lg`…`label-sm`, `notation-*`).
 - [x] **F1.4** Modelos de apresentação (mock): `NotationSystem`, `ChordEvent`, `SongSection`/`SongBundle`, `StageCue`/`StageCueType`, `MeshNodeStatus`, `MasterClockState`, `SetlistSong`, `StudyStem`, `ExportBundle` — sem tocar `crates/`.
-- [x] **F1.5** Fixtures rotuladas (`mock de exemplo`): 8 músicas da biblioteca, setlist de 18 (6/8), 6 nós de banda, cues, stems (5 canais), afinações, rotas.
+- [x] **F1.5** Fixtures rotuladas (`mock de exemplo`): 8 músicas da biblioteca, setlist 6/8 (6 canções detalhadas de 18), 6 nós de banda, cues, stems (5 canais), afinações, rotas.
 - [x] **F1.6** Widgets kernel: `PreviewTopBar` (Kentron + chips P2P/MODO + avatar), `PreviewBottomNav` (5 abas), `ChordCard`, `CueBanner`, `Pill`, `SectionTitle`, `MetricTile`, `Fader`, `ChordLine` (grade acorde→letra), `PreviewScaffold`.
 
 ### F2 · Telas de preparação *(entregue)*
