@@ -1,4 +1,10 @@
 # Changelog
+## [feat] E-005 — prova em dispositivo (E2E em Android e iOS) e a biblioteca que nasce vazia (2026-12-01)
+
+O app foi provado **em dispositivo**: suíte de **integração** (`apps/kentron_app/integration_test/` + `test_driver/`) que abre as **telas reais** com o **núcleo Rust** respondendo pela ponte (`app_e2e_test.dart`) e roda o **motor MIR de verdade** (`motor_e2e_test.dart`) — decode + análise de um WAV, **click**, **aderência** e a **cifra com grade**. **Verde em Android 16 (arm64, emulador `kentron`) e iOS 27.2 (iPhone 17)**; capturas em `build/screenshots/`.
+
+A prova de **usabilidade** achou um defeito real: na **primeira execução**, Biblioteca e Agenda mostravam *"não foi possível carregar"* em vez de um **estado vazio** — o app não criava a biblioteca no arranque. Corrigido com `garantir_biblioteca(base_dir)` na ponte (cria diretório + **índice vazio**, idempotente) ligado no `main`. **Medido:** `kentron_ffi` **55 verdes** (1 novo), `flutter test` **128**; E2E Android/iOS verdes. **Aberto:** a sessão com **gravação real do dono** (o E2E usa fixture sintética) e F3.4/F4.3/F5.
+
 ## [feat] E-005 F4.1 — as barras desenhadas na cifra pelo motor (2026-12-01)
 
 `sheet::cifra_com_barras` insere o `|` na **régua da linha** (a mesma dos acordes) e a ponte expõe `cifra_com_grade(caminho, letra, titulo)` — a tela de importação ganha **"Ver cifra com grade"**, que gera a cifra a partir do áudio + da letra do usuário. **Só com grade confiável** (`Compasso::grade_confiavel`): sem confiança a linha sai **sem barra** — contar errado é pior que não contar. **Medido:** `cargo test -p mir_engine sheet` **2 verdes**, `kentron_ffi` **54**, `flutter test` **128**. **Aberto:** F4.3 (a transcrição).

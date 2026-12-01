@@ -2190,3 +2190,15 @@ Primeiro achado do gate [`auditoria-de-seguranca`](../.agents/skills/auditoria-d
 
 **Aberto (F7):** 29 strings antigas das telas de `stage/`/`main.dart` seguem fora do ARB; o gate **não** as bloqueia — a quitação é a fase **F7** (E-004).
 
+## R4 · E-005: a prova em dispositivo — E2E em Android e iOS, e a biblioteca que nascia quebrada (2026-12-01)
+
+**Status:** entregue e integrado (`main` local; **push retido** por decisão do dono).
+
+**Demanda:** o dono pediu a **prova em dispositivo** do que o E-005 já entregou (Estudo/click e o resto), com **testes E2E/usabilidade** — o `just_audio` **não roda no ambiente de teste** (canal de plataforma), então o comportamento real só se prova num emulador/simulador.
+
+**Entregue:** suíte de **integração** em `apps/kentron_app/integration_test/` — `app_e2e_test.dart` (navega as **telas reais** com o **núcleo Rust** pela ponte: Home → Importação → Biblioteca → Agenda → Prévia) e `motor_e2e_test.dart` (o **motor MIR de verdade**: WAV PCM gerado no teste → `analisarAudio`, `gerarClick`, `medirAderencia`, `cifraComGrade`); capturas pelo `test_driver/integration_test.dart` em `build/screenshots/`. **Verde em Android 16 (arm64, emulador `kentron`) e iOS 27.2 (iPhone 17).**
+
+**Achado de usabilidade (do próprio E2E), corrigido:** na **primeira execução**, Biblioteca e Agenda mostravam *"não foi possível carregar — diretório da biblioteca não existe"* em vez de um **estado vazio**. O app **não criava a biblioteca no arranque** — a leitura reprovava por desenho (fail-loud) e o primeiro uso virava erro. **Fix:** `garantir_biblioteca(base_dir)` na ponte (cria o diretório + um **índice vazio**, **idempotente**) chamado no `main` (a ponte antes de `inicializarBibliotecaDir`). **Medido:** `cargo test -p kentron_ffi` **55 verdes** (1 novo: a 1ª execução lista vazio, não erro), `flutter test` **128**, E2E Android/iOS verdes; analyze/clippy/fmt + gates (l10n, segurança, refs) OK.
+
+**Aberto:** a **sessão com gravação real do dono** (o E2E usa fixture **sintética**) — o estudo audível dos stems depende dela; e **F3.4** (grade DAW), **F4.3** (transcrição, gated) e **F5** (dicionário).
+

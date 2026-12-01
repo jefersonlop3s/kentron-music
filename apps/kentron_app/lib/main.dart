@@ -36,8 +36,10 @@ Future<SongSummary> carregarPeloNucleo(String chordpro) =>
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await inicializarBibliotecaDir();
+  // A ponte primeiro: `inicializarBibliotecaDir` garante a biblioteca (cria o
+  // índice vazio) e isso passa pela FFI.
   await RustLib.init();
+  await inicializarBibliotecaDir();
 
   // Browser Source do OBS: URL com a cifra abre direto na projeção.
   final chordpro = chordproDaUrl(Uri.base);

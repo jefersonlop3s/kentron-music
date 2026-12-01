@@ -987,6 +987,29 @@ pub struct ExecucaoAgenda {
     pub tom: Option<String>,
 }
 
+/// Garante que a biblioteca existe: cria o diretório e um **índice vazio** na
+/// primeira execução (E-005, achado da prova em dispositivo de 2026-12-01).
+///
+/// É o que faz o app **novo** mostrar *"nada ainda"* em vez de *"não foi possível
+/// carregar"*: sem o índice, a leitura reprova por desenho (fail-loud), e o
+/// primeiro uso viraria um erro. Diretório/índice que já existem não são tocados.
+///
+/// # Errors
+///
+/// Devolve erro quando o diretório não pode ser criado ou o índice não pode ser
+/// gravado.
+pub fn garantir_biblioteca(base_dir: String) -> Result<(), String> {
+    let dir = std::path::Path::new(&base_dir);
+    std::fs::create_dir_all(dir)
+        .map_err(|erro| format!("erro ao criar {}: {erro}", dir.display()))?;
+    let indice = dir.join(notation_bundle::bundle_store::LIBRARY_FILE);
+    if !indice.exists() {
+        notation_bundle::bundle_store::save_library(dir, &notation_bundle::bundle::Library::new())
+            .map_err(|erro| format!("erro ao criar o índice em {}: {erro}", indice.display()))?;
+    }
+    Ok(())
+}
+
 /// Um evento da agenda: a playlist do culto, do ensaio ou do evento.
 #[derive(Debug, Clone)]
 pub struct EventoAgenda {
@@ -2862,6 +2885,19 @@ mod tests {
         )
         .expect("medir");
         assert!(a.fora_da_letra > 0);
+    }
+
+    #[test]
+    fn garante_a_biblioteca_na_primeira_execucao() {
+        let scratch = Scratch::new("biblioteca-nova");
+        let base = scratch.base_dir();
+        // Antes: a leitura reprova (é o achado da prova em dispositivo).
+        assert!(listar_biblioteca(base.clone()).is_err());
+        // Depois de garantir, a leitura devolve vazio (não erro).
+        garantir_biblioteca(base.clone()).expect("garantir");
+        assert!(listar_biblioteca(base.clone()).expect("listar").is_empty());
+        // Idempotente: rodar de novo não apaga nada.
+        garantir_biblioteca(base).expect("garantir de novo");
     }
 
     #[test]

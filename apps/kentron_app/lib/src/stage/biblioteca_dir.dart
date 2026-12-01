@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:path_provider/path_provider.dart';
 
 /// Diretório da biblioteca local no sistema de arquivos.
@@ -16,7 +17,12 @@ String? _bibliotecaDirCache;
 Future<void> inicializarBibliotecaDir() async {
   if (kIsWeb) return;
   final documentos = await getApplicationDocumentsDirectory();
-  _bibliotecaDirCache = '${documentos.path}/.kentron/library';
+  final dir = '${documentos.path}/.kentron/library';
+  _bibliotecaDirCache = dir;
+  // Primeira execução: cria o diretório e o **índice vazio** — senão a agenda e
+  // a biblioteca mostram "não foi possível carregar" em vez de "nada ainda"
+  // (achado da prova em dispositivo de 2026-12-01).
+  await garantirBiblioteca(baseDir: dir);
 }
 
 /// O diretório da biblioteca (real, ou o fallback de ambiente).

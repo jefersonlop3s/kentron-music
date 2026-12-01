@@ -36,6 +36,10 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
+  # Testes E2E em dispositivo (E-005, prova em emulador): o app roda de verdade e
+  # o driver captura as telas. Não entra no build de produção.
+  integration_test:
+    sdk: flutter
   flutter_lints: ^3.0.0
 
 flutter:

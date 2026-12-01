@@ -289,6 +289,20 @@ Future<String> cifraComGrade({
   titulo: titulo,
 );
 
+/// Garante que a biblioteca existe: cria o diretório e um **índice vazio** na
+/// primeira execução (E-005, achado da prova em dispositivo de 2026-12-01).
+///
+/// É o que faz o app **novo** mostrar *"nada ainda"* em vez de *"não foi possível
+/// carregar"*: sem o índice, a leitura reprova por desenho (fail-loud), e o
+/// primeiro uso viraria um erro. Diretório/índice que já existem não são tocados.
+///
+/// # Errors
+///
+/// Devolve erro quando o diretório não pode ser criado ou o índice não pode ser
+/// gravado.
+Future<void> garantirBiblioteca({required String baseDir}) =>
+    RustLib.instance.api.crateBridgeGarantirBiblioteca(baseDir: baseDir);
+
 /// Lista a agenda local: os eventos e as execuções de cada um.
 ///
 /// Lê a biblioteca (`library.json` + um diretório por obra) e as agendas
