@@ -294,6 +294,24 @@ A sessão `cline/3ff0f` foi encerrada e está em "Concluído recentemente".
 
 ## 🟢 Concluído recentemente
 
+### opencode/e005-f1.1b — E-005 F1.1b: progresso da análise por stream
+- **Início**: 2026-12-01 10:42 (UTC) · **Última atualização**: 2026-12-01 10:43 (UTC)
+- **Repositórios**: `kentron-music` (`main` = `08f79b8`, `--ff-only`) · **Branches**: `feat/e005-f1.1b-progresso` (integrada; **não apagada**) · **Worktrees**: nenhum
+- **Demanda**: seguir a etapa do E-005 — o progresso por `StreamSink`.
+- **Paths sob edição**: nenhum (concluído).
+- **Status**: concluído. · **PRs**: nenhum (merge local `--ff-only`; **push retido**).
+
+**Feito (`08f79b8`):** `analisar_audio_com_progresso(caminho, sink) -> Stream<ProgressoAnalise>` — **primeiro `StreamSink`** da ponte (frb 2.13): `Decodificar` (0,1) → `Analisar` (0,4) → `Concluida` (1,0, com o `resumo`); em falha, o evento final traz o `erro`. Smoke test no app (cdylib real). **Medido:** 41 Rust + 114 Flutter verdes; analyze/clippy/fmt limpos. **Fecha o F1.1**; restam **F1.2** (tela real) e **F1.3** (persistência).
+
+### opencode/seguranca-p1 — Achado 1 (alta) corrigido: a ponte valida o id na construção de caminho
+- **Início**: 2026-12-01 10:39 (UTC) · **Última atualização**: 2026-12-01 10:41 (UTC)
+- **Repositórios**: `kentron-music` (`main` = `3436bb4`, `--ff-only`) · **Branches**: `fix/ponte-id-traversal` (integrada; **não apagada**) · **Worktrees**: nenhum
+- **Demanda**: aplicar o **P1** do primeiro relatório de auditoria e fechar o achado.
+- **Paths sob edição**: nenhum (concluído).
+- **Status**: concluído. · **PRs**: nenhum (merge local `--ff-only`; **push retido**).
+
+**Feito (`3436bb4`):** `salvar_na_biblioteca`, `carregar_da_biblioteca` e `remover_da_biblioteca` passam a chamar `id_de_arquivo(&id)?` antes de montar o caminho (inclusive antes do `remove_dir_all`); o helper virou o **guard único** documentado da ponte. **Prova no negativo:** 3 testes de contenção. **Medido:** `cargo test -p kentron_ffi` **41 verdes**; `flutter test` **112**; clippy/fmt limpos. Fechado em PENDING/CONCLUSION.
+
 ### opencode/gate-seguranca — Gate de auditoria de segurança por entrega (skill + relatório em docs/audit/)
 - **Início**: 2026-12-01 10:30 (UTC) · **Última atualização**: 2026-12-01 10:37 (UTC)
 - **Repositórios**: `kentron-music` (`main` = `e5e3065`, `--ff-only`) · **Branches**: `feat/gate-seguranca` (integrada; **não apagada**) · **Worktrees**: nenhum
