@@ -28,11 +28,11 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 ## 🔴 Em andamento
 
 ### opencode/e005-pesos-no-aparelho — os pesos do separador no aparelho (resíduo E-005)
-- **Início**: 2026-12-01 17:34 (UTC) · **Última atualização**: 2026-12-02 00:20 (UTC)
-- **Repositórios**: app-music · **Branches**: as anteriores + `perf/e005-stems-sem-acumulacao` (mergeadas na `main` por `--ff-only`, mantidas) · **Worktrees**: nenhum
+- **Início**: 2026-12-01 17:34 (UTC) · **Última atualização**: 2026-12-02 01:10 (UTC)
+- **Repositórios**: app-music · **Branches**: as anteriores + `perf/e005-stems-sem-acumulacao`, `feat/e005-pacote-de-stems` (mergeadas na `main` por `--ff-only`, mantidas) · **Worktrees**: nenhum
 - **Demanda**: os três abertos do E-005 (desktop/host, acumulação, iOS/onboarding) e depois a fila da E-004 (F8.2 e F7).
-- **Paths sob edição**: `crates/mir_engine/src/{stems_onnx,wav,memoria,bin/mir}.rs`, `crates/kentron_ffi/src/bridge.rs`, `apps/kentron_app/lib/src/stage/*`, `packages/core_l10n/lib/l10n/app_*.arb`, `docs/adr/0027-*`, `docs/adr/0028-*`, `docs/gaps/2026-12-01-*`, `docs/epics/E-005-*`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`
-- **Status**: em andamento — **(2) acumulação resolvida** por streaming (pico 3,05 → 2,84 GiB, saída **idêntica**, RMS 0 contra o binário anterior). **Próximo:** (1) caminho desktop/host (stems importados pelo app) e (3) prova em iOS; depois E-004 F8.2 + F7.
+- **Paths sob edição**: `crates/mir_engine/src/{stems_onnx,wav,hash,memoria,bin/mir}.rs`, `crates/kentron_ffi/src/bridge.rs`, `apps/kentron_app/lib/src/stage/*`, `apps/kentron_app/integration_test/*`, `packages/core_l10n/lib/l10n/app_*.arb`, `docs/adr/0029-*`, `docs/gaps/2026-12-01-*`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`
+- **Status**: em andamento — **(2) acumulação** resolvida (streaming, saída idêntica) e **(1) caminho do host** entregue e provado no aparelho recusado (0,9 GiB → importa do computador e serve do cache sem modelo). **Próximo:** (3) prova em iOS + runbook do host; depois E-004 F8.2 + F7.
 - **PRs**: nenhum (push é ato do dono)
 
 
