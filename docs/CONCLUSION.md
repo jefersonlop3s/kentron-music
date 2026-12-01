@@ -2443,3 +2443,19 @@ Primeiro achado do gate [`auditoria-de-seguranca`](../.agents/skills/auditoria-d
 **Evidência:** `flutter test` **157** (a prévia mantém 7 testes, incluindo a guarda de conteúdo e os 12 cenários de palco), `analyze` limpo, `check_arb` com paridade (só os 3 avisos de variante pré-existentes), `verificar_l10n` verde no arquivo tocado.
 
 **Falta (medido):** 362 literais em 8 arquivos — chrome (`common` 19 + `shell` 18 + `gallery` 50), depois banda/palco/FOH (136) e por fim workstation/ajustes (139). A ordem segue do mais compartilhado ao mais específico.
+
+## R1 · E-004 F7.1: o chrome da prévia nos três idiomas (2026-12-01)
+
+**Status:** entregue e integrado (`main` local). Segunda fatia do F7.1.
+
+**Entregue:** `widgets/common`, `shell` e o **índice de telas** — **47 chaves** nos três ARBs (`nav*`, `mode*`, `screensIndex`, `diagnosticsSettings`, `cueBanner` com lugar-nomeados, `family*`, `shortcut*`, `gallery*`), com `pt_PT` cobrindo `tela → ecrã`.
+
+**Achado de desenho, corrigido de passagem:** a barra superior comparava **string** para decidir o modo (`mode == 'PALCO'`). Isso amarra a lógica ao texto e quebraria ao traduzir. Virou **booleano**: o texto vem do ARB, a **decisão** fica no código.
+
+**A prova cresceu junto:** o teste dos três idiomas agora cobre **o chrome** — índice ("Índice de telas" / "Screen index" / "Índice de pantallas") e o cartão "Já no app, com dado real" — e não só a manchete do onboarding.
+
+**Defeito de teste que o próprio teste revelou:** re-pumpar o app com outra língua **preservava a rota da galeria** aberta na iteração anterior (o `Navigator` do `material_ui` reusa o estado), e o tooltip ficava atrás dela. A correção é zerar a árvore entre as línguas (`pumpWidget(SizedBox.shrink())`) — sem isso, o teste reprovava por motivo errado.
+
+**Evidência:** `flutter test` **157**, `analyze` limpo, `check_arb` com paridade (3 avisos de variante pré-existentes), `verificar_l10n` verde nos três arquivos tocados.
+
+**Falta (medido):** **275 literais** em 5 arquivos — `workstation` 82, `settings` 57, `stage` 47, `foh` 47, `band` 42.

@@ -10,5 +10,7 @@
   "audioImportStageDecode": "A ler o ficheiro",
   "pesosDeArquivo": "Instalar de um ficheiro…",
   "onboardingImportBody": "Quem já tem repertório não precisa de escrever cifra: importe os ficheiros e o motor indexa tom, BPM e estrutura.",
-  "onboardingMethodPasteDetail": "Parser direto do texto, sem ficheiro"
+  "onboardingMethodPasteDetail": "Parser direto do texto, sem ficheiro",
+  "previewLeftTitle": "Este ecrã saiu da prévia",
+  "screensIndex": "Índice de ecrãs"
 }

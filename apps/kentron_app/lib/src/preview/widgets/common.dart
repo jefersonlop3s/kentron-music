@@ -1,3 +1,4 @@
+import 'package:core_l10n/core_l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../mock_data.dart';
@@ -51,13 +52,16 @@ class PreviewTopBar extends StatelessWidget {
   const PreviewTopBar({
     super.key,
     this.subtitle,
-    this.mode = 'ESTÚDIO',
+    this.palco = false,
     this.onGallery,
     this.onSettings,
   });
 
   final String? subtitle;
-  final String mode;
+
+  /// `true` no modo palco — o chip muda de cor e de rótulo (F7: o texto vem do
+  /// ARB, a **decisão** não depende de comparar string).
+  final bool palco;
   final VoidCallback? onGallery;
   final VoidCallback? onSettings;
 
@@ -90,14 +94,14 @@ class PreviewTopBar extends StatelessWidget {
             ),
             const SizedBox(width: 6),
             _ChipStatus(
-              label: mode,
-              color: mode == 'PALCO'
-                  ? KentronColors.secondary
-                  : KentronColors.primary,
+              label: palco
+                  ? CoreL10n.of(context).modeStage
+                  : CoreL10n.of(context).modeStudio,
+              color: palco ? KentronColors.secondary : KentronColors.primary,
             ),
             if (onGallery != null)
               IconButton(
-                tooltip: 'Índice de telas',
+                tooltip: CoreL10n.of(context).screensIndex,
                 onPressed: onGallery,
                 icon: const Icon(
                   Icons.grid_view,
@@ -107,7 +111,7 @@ class PreviewTopBar extends StatelessWidget {
               ),
             if (onSettings != null)
               IconButton(
-                tooltip: 'Ajustes & diagnóstico',
+                tooltip: CoreL10n.of(context).diagnosticsSettings,
                 onPressed: onSettings,
                 icon: const Icon(
                   Icons.tune,
@@ -170,12 +174,20 @@ class PreviewNav extends StatelessWidget {
   final int index;
   final ValueChanged<int> onSelect;
 
-  static const List<(IconData, String)> _items = <(IconData, String)>[
-    (Icons.library_music_outlined, 'Biblioteca'),
-    (Icons.headphones_outlined, 'Estudo'),
-    (Icons.hub_outlined, 'Banda'),
-    (Icons.event_note_outlined, 'Agenda'),
-    (Icons.waving_hand_outlined, 'Palco'),
+  static const List<IconData> _icones = <IconData>[
+    Icons.library_music_outlined,
+    Icons.headphones_outlined,
+    Icons.hub_outlined,
+    Icons.event_note_outlined,
+    Icons.waving_hand_outlined,
+  ];
+
+  List<String> _rotulos(CoreL10n t) => <String>[
+    t.navLibrary,
+    t.navStudy,
+    t.navBand,
+    t.navAgenda,
+    t.navStage,
   ];
 
   @override
@@ -191,7 +203,7 @@ class PreviewNav extends StatelessWidget {
           height: 60,
           child: Row(
             children: <Widget>[
-              for (var i = 0; i < _items.length; i++)
+              for (var i = 0; i < _icones.length; i++)
                 Expanded(
                   child: InkWell(
                     onTap: () => onSelect(i),
@@ -199,7 +211,7 @@ class PreviewNav extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: <Widget>[
                         Icon(
-                          _items[i].$1,
+                          _icones[i],
                           size: 22,
                           color: i == index
                               ? KentronColors.primary
@@ -207,7 +219,7 @@ class PreviewNav extends StatelessWidget {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          _items[i].$2,
+                          _rotulos(CoreL10n.of(context))[i],
                           style: KentronType.labelSm.copyWith(
                             color: i == index
                                 ? KentronColors.primary
@@ -580,7 +592,7 @@ class CueBanner extends StatelessWidget {
             children: <Widget>[
               Expanded(
                 child: Text(
-                  'CUE · C.${cue.targetBar} · ${cue.emitter}',
+                  CoreL10n.of(context).cueBanner(cue.targetBar, cue.emitter),
                   style: KentronType.labelSm.copyWith(
                     color: KentronColors.secondary,
                     letterSpacing: 0.8,

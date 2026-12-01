@@ -16,9 +16,9 @@ import 'package:material_ui/material_ui.dart';
 /// Testes da prévia de telas (ADR-0024) — **herméticos**: nada de FFI, nada de
 /// disco. O que provam: o fluxo de 1ª execução, a navegação das 5 abas, o
 /// índice de telas e que cada família abre sem exceção.
-Widget _envolver(Widget child) => MaterialApp(
+Widget _envolver(Widget child, {Locale? locale}) => MaterialApp(
   theme: KentronTheme.dark(),
-  locale: const Locale('pt'),
+  locale: locale ?? const Locale('pt'),
   localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
     CoreL10n.delegate,
     ...GlobalMaterialLocalizations.delegates,
@@ -71,6 +71,27 @@ void main() {
       await tester.pumpWidget(PreviewApp(locale: Locale(caso.key)));
       await tester.pumpAndSettle();
       expect(find.text(caso.value), findsOneWidget, reason: caso.key);
+    }
+
+    // O chrome também: sem isso, a navegação continuaria em um idioma só.
+    const chrome = <String, (String, String)>{
+      'pt': ('Índice de telas', 'Já no app, com dado real'),
+      'en': ('Screen index', 'Already in the app, with real data'),
+      'es': ('Índice de pantallas', 'Ya en la app, con datos reales'),
+    };
+    for (final caso in chrome.entries) {
+      // O chrome vive no shell (o onboarding não tem barra superior). A árvore é
+      // zerada entre as línguas: o Navigator do material_ui preservaria a rota
+      // da galeria aberta na iteração anterior, e o tooltip ficaria atrás dela.
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(
+        _envolver(const PreviewShell(), locale: Locale(caso.key)),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip(caso.value.$1));
+      await tester.pumpAndSettle();
+      expect(find.text(caso.value.$2), findsOneWidget, reason: caso.key);
     }
   });
 

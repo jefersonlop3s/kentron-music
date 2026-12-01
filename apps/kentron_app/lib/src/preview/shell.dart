@@ -1,3 +1,4 @@
+import 'package:core_l10n/core_l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'screens/band_screen.dart';
@@ -20,12 +21,13 @@ class PreviewShell extends StatefulWidget {
 class PreviewShellState extends State<PreviewShell> {
   int _aba = 0;
 
-  static const List<String> _subtitulos = <String>[
-    'Biblioteca',
-    'Estudo',
-    'Banda',
-    'Agenda',
-    'Palco',
+  /// Os rótulos vêm do ARB (F7); a ordem é a das 5 abas.
+  List<String> _subtitulos(CoreL10n t) => <String>[
+    t.navLibrary,
+    t.navStudy,
+    t.navBand,
+    t.navAgenda,
+    t.navStage,
   ];
 
   void irParaAba(int aba) => setState(() => _aba = aba);
@@ -46,8 +48,8 @@ class PreviewShellState extends State<PreviewShell> {
       body: Column(
         children: <Widget>[
           PreviewTopBar(
-            subtitle: _subtitulos[_aba],
-            mode: _aba == 4 ? 'PALCO' : 'ESTÚDIO',
+            subtitle: _subtitulos(CoreL10n.of(context))[_aba],
+            palco: _aba == 4,
             onGallery: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
                 builder: (_) => GalleryScreen(
@@ -66,12 +68,12 @@ class PreviewShellState extends State<PreviewShell> {
           Expanded(
             child: IndexedStack(
               index: _aba,
-              children: const <Widget>[
-                TelaNoAppReal(familia: 'Biblioteca'),
-                TelaNoAppReal(familia: 'Estudo'),
-                BandScreen(),
-                TelaNoAppReal(familia: 'Agenda & Setlists'),
-                StageScreen(),
+              children: <Widget>[
+                TelaNoAppReal(familia: CoreL10n.of(context).navLibrary),
+                TelaNoAppReal(familia: CoreL10n.of(context).navStudy),
+                const BandScreen(),
+                TelaNoAppReal(familia: CoreL10n.of(context).galleryPillAgenda),
+                const StageScreen(),
               ],
             ),
           ),
@@ -105,14 +107,14 @@ class TelaNoAppReal extends StatelessWidget {
               color: KentronColors.primary,
             ),
             const SizedBox(height: 12),
-            const Text(
-              'Esta tela saiu da prévia',
+            Text(
+              CoreL10n.of(context).previewLeftTitle,
               style: KentronType.titleMd,
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 6),
             Text(
-              'A família "$familia" já está no app, com dados reais (ADR-0024 §4).',
+              CoreL10n.of(context).previewLeftBody(familia),
               style: KentronType.labelSm,
               textAlign: TextAlign.center,
             ),

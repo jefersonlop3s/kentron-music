@@ -565,5 +565,78 @@
         "type": "int"
       }
     }
+  },
+  "navLibrary": "Library",
+  "navStudy": "Study",
+  "navBand": "Band",
+  "navAgenda": "Schedule",
+  "navStage": "Stage",
+  "modeStudio": "STUDIO",
+  "modeStage": "STAGE",
+  "screensIndex": "Screen index",
+  "diagnosticsSettings": "Settings & diagnostics",
+  "cueBanner": "CUE · M.{barra} · {emissor}",
+  "previewLeftTitle": "This screen left the preview",
+  "previewLeftBody": "The \"{familia}\" family is already in the app with real data (ADR-0024 §4).",
+  "previewGallerySubtitle": "Navigable preview · {familias} families · sample data",
+  "previewGalleryFooter": "Navigable preview (ADR-0024) — every number is sample data; no third-party lyrics and no engine figure without a label.",
+  "familyOnboarding": "Onboarding",
+  "familyOnboardingDetail": "Welcome, import repertoire, schedule & license (3 steps)",
+  "familyBand": "Band (P2P)",
+  "familyBandDetail": "Topology, nodes with ACK, QR join, room key, failover",
+  "familyStage": "Live stage",
+  "familyStageDetail": "12 states: verse, pre-chorus, climax, chorus, solo, vocal return, breakdown, ritardando, failover, relay, airplane mode",
+  "familyWorkstation": "Workstation (desktop)",
+  "familyWorkstationDetail": "Conductor split 40% + chart/score 60%; cue fired; stand focus (stage and score)",
+  "familyProjection": "Projection & FOH",
+  "familyProjectionDetail": "Projection monitor, bilingual feed, Holyrics/OBS tunnels, FOH telemetry (LUFS)",
+  "familySettings": "Settings & Diagnostics",
+  "familySettingsDetail": "5 i18n axes, engine telemetry, cache, restart onboarding, about",
+  "shortcutOnboardingFlow": "Full flow",
+  "shortcutBandTab": "Band tab",
+  "shortcutStageChorus": "Chorus · climax",
+  "shortcutStageVerse": "Verse · soft",
+  "shortcutStageSolo": "Guitar solo",
+  "shortcutStageBreakdown": "Keyboard breakdown",
+  "shortcutStageFailover": "Failover",
+  "shortcutStageAirplane": "Airplane mode",
+  "shortcutWorkstationSplit": "Conductor split + chart",
+  "shortcutWorkstationCue": "Cue fired in the split",
+  "shortcutStandStage": "Stand focus · stage",
+  "shortcutStandScore": "Stand focus · score",
+  "shortcutProjection": "Projection & FOH",
+  "shortcutSettings": "Settings",
+  "galleryAlreadyReal": "Already in the app, with real data",
+  "galleryAlreadyRealBody": "They left the preview under ADR-0024 §4 as E-005 wired each one to real data. What is missing from the design is in PENDING.",
+  "galleryPillDictionary": "Chord dictionary",
+  "galleryPillAgenda": "Schedule & Setlists",
+  "galleryPillReader": "Classic reader",
+  "galleryPillAudioImport": "Audio import",
+  "@cueBanner": {
+    "description": "Stage cue banner: measure number and who fired the cue.",
+    "placeholders": {
+      "barra": {
+        "type": "int"
+      },
+      "emissor": {
+        "type": "String"
+      }
+    }
+  },
+  "@previewLeftBody": {
+    "description": "Explains that the preview screen was replaced by the real one.",
+    "placeholders": {
+      "familia": {
+        "type": "String"
+      }
+    }
+  },
+  "@previewGallerySubtitle": {
+    "description": "Gallery subtitle with the number of families still mocked.",
+    "placeholders": {
+      "familias": {
+        "type": "int"
+      }
+    }
   }
 }
