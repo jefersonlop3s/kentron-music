@@ -653,6 +653,37 @@ fn main() -> ExitCode {
                         return ExitCode::FAILURE;
                     }
                 };
+            // Manifesto **autocontido**: o pacote de stems sai do host com a
+            // identidade da entrada e do modelo, para o app poder importá-lo e
+            // **verificar** que os stems são daquela gravação e daquele modelo
+            // (E-005: o caminho para quem não separa no aparelho).
+            let hash_entrada = match mir_engine::hash::hash_arquivo(&caminho) {
+                Ok(h) => h,
+                Err(erro) => {
+                    eprintln!("erro ao calcular o hash da entrada: {erro}");
+                    return ExitCode::FAILURE;
+                }
+            };
+            let hash_modelo = match mir_engine::hash::hash_arquivo(&model_path) {
+                Ok(h) => h,
+                Err(erro) => {
+                    eprintln!("erro ao calcular o hash do modelo: {erro}");
+                    return ExitCode::FAILURE;
+                }
+            };
+            let manifesto = serde_json::json!({
+                "schema_version": 1,
+                "hash_entrada": hash_entrada,
+                "hash_modelo": hash_modelo,
+                "separador": "htdemucs_6s",
+            });
+            if let Err(erro) = std::fs::write(
+                tmp.join("manifest.json"),
+                serde_json::to_string_pretty(&manifesto).unwrap_or_default(),
+            ) {
+                eprintln!("erro ao escrever o manifesto dos stems: {erro}");
+                return ExitCode::FAILURE;
+            }
             eprintln!(
                 "stems ONNX: {} arquivo(s) escrito(s) em {:?}",
                 stems.len(),

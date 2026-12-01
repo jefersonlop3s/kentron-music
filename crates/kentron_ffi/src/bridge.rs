@@ -230,22 +230,9 @@ pub fn analisar_audio_com_progresso(caminho: String, sink: StreamSink<ProgressoA
 ///
 /// Devolve erro quando o arquivo não pode ser aberto ou lido.
 fn hash_do_arquivo(caminho: &str) -> Result<String, String> {
-    use sha2::{Digest, Sha256};
-    use std::io::Read;
-
-    let mut arquivo = std::fs::File::open(caminho).map_err(|erro| format!("{caminho}: {erro}"))?;
-    let mut hasher = Sha256::new();
-    let mut bloco = vec![0u8; 1 << 20];
-    loop {
-        let lidos = arquivo
-            .read(&mut bloco)
-            .map_err(|erro| format!("{caminho}: {erro}"))?;
-        if lidos == 0 {
-            break;
-        }
-        hasher.update(&bloco[..lidos]);
-    }
-    Ok(format!("{:x}", hasher.finalize()))
+    // Uma implementação só, no motor: a ponte não mantém uma segunda cópia do
+    // sha256 (antes ela lia o arquivo inteiro; o motor lê em blocos).
+    mir_engine::hash::hash_arquivo(std::path::Path::new(caminho))
 }
 
 /// Adapta o relatório do motor ao que a tela desenha — sem regra nova.
@@ -1038,6 +1025,99 @@ pub fn separar_stems(base_dir: String, caminho: String) -> Result<Stems, String>
         let audio = mir_engine::decode::abrir(std::path::Path::new(caminho_audio))?;
         mir_engine::stems_onnx::separar_para_diretorio(&audio, &pesos, destino)
     })
+}
+
+/// Importa um **pacote de stems** produzido no host (E-005 — o caminho para
+/// quem não separa no aparelho).
+///
+/// O pacote é o que o `mir --stems onnx` escreve: os seis WAV canônicos
+/// (`drums.wav`, `bass.wav`, `other.wav`, `vocals.wav`, `guitar.wav`,
+/// `piano.wav`) mais um `manifest.json` com o **hash da entrada** e o **hash do
+/// modelo**. A ponte confere os dois antes de registrar: um stem de outra
+/// gravação (ou de outro modelo) é recusado, porque o acorde sobre a sílaba
+/// depende de os stems serem daquele áudio.
+///
+/// Registra no mesmo cache que a separação local usa (`<base>/stems/<hash>/`),
+/// então o Estudo e a biblioteca funcionam sem saber de onde vieram.
+///
+/// # Errors
+///
+/// Devolve erro quando falta o manifesto, quando ele não declara esta entrada ou
+/// este modelo, quando falta algum dos seis stems ou quando não é possível
+/// gravar.
+pub fn importar_stems(
+    base_dir: String,
+    caminho_audio: String,
+    arquivos: Vec<String>,
+) -> Result<Stems, String> {
+    let hash = hash_do_arquivo(&caminho_audio)?;
+
+    let manifesto_arquivo = arquivos
+        .iter()
+        .find(|a| {
+            std::path::Path::new(a)
+                .file_name()
+                .is_some_and(|n| n == "manifest.json")
+        })
+        .ok_or_else(|| {
+            "o pacote precisa do manifest.json (gerado junto com os stems no host)".to_owned()
+        })?;
+    let texto = std::fs::read_to_string(manifesto_arquivo)
+        .map_err(|erro| format!("erro ao ler {manifesto_arquivo}: {erro}"))?;
+    let manifesto: ManifestStems = serde_json::from_str(&texto)
+        .map_err(|erro| format!("manifesto inválido em {manifesto_arquivo}: {erro}"))?;
+    if manifesto.schema_version != 1 {
+        return Err(format!(
+            "manifesto com schema_version {} — esta versão lê a 1",
+            manifesto.schema_version
+        ));
+    }
+    if manifesto.hash_entrada != hash {
+        return Err(format!(
+            "os stems são de outra gravação: o manifesto declara {} e o áudio é {}",
+            manifesto.hash_entrada, hash
+        ));
+    }
+    if manifesto.hash_modelo != HASH_MODELO_HTDEMUCS_6S {
+        return Err(format!(
+            "os stems foram feitos com outro modelo: o manifesto declara {} e o              aprovado é {}",
+            manifesto.hash_modelo, HASH_MODELO_HTDEMUCS_6S
+        ));
+    }
+
+    // Os seis nomes canônicos — o pacote é recusado se faltar algum.
+    let mut origens = Vec::with_capacity(mir_engine::stems_onnx::STEMS.len());
+    for nome in mir_engine::stems_onnx::STEMS {
+        let procurado = format!("{nome}.wav");
+        let origem = arquivos
+            .iter()
+            .find(|a| {
+                std::path::Path::new(a)
+                    .file_name()
+                    .is_some_and(|n| n == procurado.as_str())
+            })
+            .ok_or_else(|| format!("falta o stem {procurado} no pacote"))?;
+        origens.push((nome, origem.clone()));
+    }
+
+    let diretorio = std::path::Path::new(&base_dir).join("stems").join(&hash);
+    std::fs::create_dir_all(&diretorio)
+        .map_err(|erro| format!("erro ao criar {}: {erro}", diretorio.display()))?;
+    for (nome, origem) in &origens {
+        std::fs::copy(origem, diretorio.join(format!("{nome}.wav")))
+            .map_err(|erro| format!("erro ao copiar {origem}: {erro}"))?;
+    }
+    let manifesto_conteudo = ManifestStems {
+        schema_version: 1,
+        hash_entrada: hash.clone(),
+        hash_modelo: HASH_MODELO_HTDEMUCS_6S.to_owned(),
+        separador: SEPARADOR.to_owned(),
+    };
+    let json = serde_json::to_string_pretty(&manifesto_conteudo)
+        .map_err(|erro| format!("erro ao serializar o manifesto: {erro}"))?;
+    std::fs::write(diretorio.join("manifest.json"), json)
+        .map_err(|erro| format!("erro ao gravar o manifesto: {erro}"))?;
+    Ok(stems_do_diretorio(&diretorio, &hash, false))
 }
 
 /// Gera a **trilha de click** (metrônomo) e grava em `<base_dir>/clicks/<id>.wav`,
@@ -3729,5 +3809,110 @@ mod tests {
         assert_eq!(info.bytes, mir_engine::stems_onnx::PESOS_BYTES);
         assert!(std::path::Path::new(&info.caminho).is_file());
         assert!(peso.is_file(), "o peso do repositório continua onde estava");
+    }
+
+    /// Monta um pacote de stems como o `mir` escreve: seis WAV + manifesto.
+    /// Usa o hash real do áudio de teste, como o host faz.
+    fn pacote_de_stems(scratch: &Scratch, audio: &std::path::Path) -> Vec<String> {
+        let dir = scratch.path().join("pacote");
+        std::fs::create_dir_all(&dir).expect("pacote");
+        let mut arquivos = Vec::new();
+        for nome in mir_engine::stems_onnx::STEMS {
+            let caminho = dir.join(format!("{nome}.wav"));
+            let a = mir_engine::wav::Audio {
+                metadados: std::collections::HashMap::new(),
+                amostras: vec![0.1f32; 64],
+                taxa: 44_100,
+                canais: 1,
+            };
+            mir_engine::wav::escrever(&a, &caminho).expect("stem");
+            arquivos.push(caminho.to_string_lossy().into_owned());
+        }
+        let hash_audio = mir_engine::hash::hash_arquivo(audio).expect("hash do áudio de teste");
+        let manifesto = serde_json::json!({
+            "schema_version": 1,
+            "hash_entrada": hash_audio,
+            "hash_modelo": HASH_MODELO_HTDEMUCS_6S,
+            "separador": SEPARADOR,
+        });
+        let caminho = dir.join("manifest.json");
+        std::fs::write(&caminho, manifesto.to_string()).expect("manifesto");
+        arquivos.push(caminho.to_string_lossy().into_owned());
+        arquivos
+    }
+
+    #[test]
+    fn importa_um_pacote_de_stems_do_host() {
+        let scratch = Scratch::new("importar-stems");
+        let audio = scratch.path().join("m.wav");
+        wav_em(&audio, 44_100);
+        let pacote = pacote_de_stems(&scratch, &audio);
+
+        let stems = importar_stems(
+            scratch.base_dir(),
+            audio.to_string_lossy().into_owned(),
+            pacote,
+        )
+        .expect("importar");
+
+        assert!(!stems.cacheado, "pacote importado não é cache próprio");
+        assert_eq!(stems.hash_modelo, HASH_MODELO_HTDEMUCS_6S);
+        for caminho in [
+            &stems.voz,
+            &stems.bateria,
+            &stems.baixo,
+            &stems.outros,
+            &stems.guitarra,
+            &stems.piano,
+        ] {
+            assert!(
+                std::path::Path::new(caminho).is_file(),
+                "stem ausente: {caminho}"
+            );
+        }
+        // O cache passa a servir a separação local sem modelo.
+        let servido =
+            separar_com_separador(&scratch.base_dir(), &audio.to_string_lossy(), |_, _| {
+                panic!("não devia separar: o pacote importado devia servir do cache")
+            })
+            .expect("cache do pacote");
+        assert!(servido.cacheado);
+    }
+
+    #[test]
+    fn importar_recusa_stems_de_outra_gravacao() {
+        let scratch = Scratch::new("importar-outra");
+        let audio = scratch.path().join("m.wav");
+        wav_em(&audio, 44_100);
+        let outro = scratch.path().join("outro.wav");
+        // Taxa diferente => conteúdo diferente (mesma taxa geraria o mesmo WAV).
+        wav_em(&outro, 48_000);
+        // O pacote é feito a partir de OUTRO áudio: os hashes não batem.
+        let pacote = pacote_de_stems(&scratch, &outro);
+
+        let erro = importar_stems(
+            scratch.base_dir(),
+            audio.to_string_lossy().into_owned(),
+            pacote,
+        )
+        .expect_err("stem de outra gravação deve ser recusado");
+        assert!(erro.contains("outra gravação"), "{erro}");
+    }
+
+    #[test]
+    fn importar_recusa_pacote_incompleto() {
+        let scratch = Scratch::new("importar-incompleto");
+        let audio = scratch.path().join("m.wav");
+        wav_em(&audio, 44_100);
+        let mut pacote = pacote_de_stems(&scratch, &audio);
+        pacote.retain(|a| !a.ends_with("piano.wav"));
+
+        let erro = importar_stems(
+            scratch.base_dir(),
+            audio.to_string_lossy().into_owned(),
+            pacote,
+        )
+        .expect_err("pacote sem um stem deve ser recusado");
+        assert!(erro.contains("piano.wav"), "{erro}");
     }
 }

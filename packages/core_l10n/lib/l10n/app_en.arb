@@ -510,5 +510,9 @@
       }
     }
   },
-  "separacaoIncompativelLocal": "This device does not have enough memory to separate locally."
+  "separacaoIncompativelLocal": "This device does not have enough memory to separate locally.",
+  "stemsImportar": "Import stems made on the computer…",
+  "stemsImportarDica": "Pick the six WAVs and manifest.json — the check refuses stems from another recording.",
+  "stemsImportarFalhou": "Could not import the stems",
+  "stemsImportados": "Stems imported from the computer"
 }

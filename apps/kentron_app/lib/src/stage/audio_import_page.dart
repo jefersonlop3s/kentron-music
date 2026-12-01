@@ -120,6 +120,26 @@ Future<PesosInfo> instalarPesoEscolhido(String caminho) =>
 Future<MemoriaParaSeparar> carregarDiagnosticoDeMemoria() =>
     diagnosticoDeMemoriaDoAparelho();
 
+/// Escolhe o **pacote de stems** feito no host: os seis WAV + o manifesto, numa
+/// seleção múltipla (o formato está na ADR-0029). Devolve os caminhos ou `null`.
+Future<List<String>?> escolherPacoteDeStems() async {
+  const tipo = XTypeGroup(
+    label: 'Pacote de stems',
+    extensions: <String>['wav', 'json'],
+  );
+  final arquivos = await openFiles(acceptedTypeGroups: const <XTypeGroup>[tipo]);
+  if (arquivos.isEmpty) return null;
+  return arquivos.map((a) => a.path).toList();
+}
+
+/// Importa o pacote escolhido — a ponte confere os hashes e registra no cache.
+Future<Stems> importarPacoteDeStems(String caminhoAudio, List<String> arquivos) =>
+    importarStems(
+      baseDir: bibliotecaDir(),
+      caminhoAudio: caminhoAudio,
+      arquivos: arquivos,
+    );
+
 /// Importação de áudio: escolhe um arquivo e mostra o que o motor MIR lê.
 ///
 /// Os números vêm do **relatório do motor** (nunca de fixture) e a **abstenção**
@@ -147,6 +167,8 @@ class AudioImportPage extends StatefulWidget {
     this.escolherPesos = escolherArquivoDePesos,
     this.instalarPesos = instalarPesoEscolhido,
     this.diagnosticoMemoria = carregarDiagnosticoDeMemoria,
+    this.escolherStems = escolherPacoteDeStems,
+    this.importarStems = importarPacoteDeStems,
   });
 
   /// A versão (bundle) a que a gravação será anexada, quando houver.
@@ -219,6 +241,13 @@ class AudioImportPage extends StatefulWidget {
   /// A guarda de memória do aparelho. Default: a ponte (lê o sistema).
   final Future<MemoriaParaSeparar> Function() diagnosticoMemoria;
 
+  /// Escolha do pacote de stems (multi-seleção). Default: `file_selector`.
+  final Future<List<String>?> Function() escolherStems;
+
+  /// Importa o pacote — a ponte confere os hashes. Default: a ponte.
+  final Future<Stems> Function(String caminhoAudio, List<String> arquivos)
+  importarStems;
+
   @override
   State<AudioImportPage> createState() => _AudioImportPageState();
 }
@@ -255,6 +284,8 @@ class _AudioImportPageState extends State<AudioImportPage> {
   bool _baixandoPesos = false;
   ProgressoDoDownload? _progressoPesos;
   MemoriaParaSeparar? _memoria;
+  bool _importandoStems = false;
+  String? _erroImportacao;
   late final bool _desktop = widget.ehDesktop();
   late final bool _whisperDisponivel = widget.verWhisper();
 
@@ -539,6 +570,28 @@ class _AudioImportPageState extends State<AudioImportPage> {
     }
   }
 
+  /// Importa os stems feitos no host (E-005): o caminho para quem a guarda de
+  /// memória recusa ou prefere separar no computador.
+  Future<void> _importarStems() async {
+    final caminho = _caminho;
+    if (caminho == null) return;
+    final arquivos = await widget.escolherStems();
+    if (arquivos == null) return; // cancelou
+    setState(() {
+      _importandoStems = true;
+      _erroImportacao = null;
+      _erroStems = null;
+    });
+    try {
+      final stems = await widget.importarStems(caminho, arquivos);
+      if (mounted) setState(() => _stems = stems);
+    } on Object catch (erro) {
+      if (mounted) setState(() => _erroImportacao = '$erro');
+    } finally {
+      if (mounted) setState(() => _importandoStems = false);
+    }
+  }
+
   /// Abre o Estudo com os stems e, quando o motor **decide** o compasso, o click.
   Future<void> _abrirEstudo(CoreL10n l10n) async {
     final stems = _stems;
@@ -669,6 +722,37 @@ class _AudioImportPageState extends State<AudioImportPage> {
               const Padding(
                 padding: EdgeInsets.only(top: 8),
                 child: LinearProgressIndicator(),
+              ),
+            const SizedBox(height: 8),
+            TextButton.icon(
+              onPressed: _importandoStems ? null : _importarStems,
+              icon: const Icon(Icons.folder_open_outlined, size: 18),
+              label: Text(l10n.stemsImportar),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Text(
+                l10n.stemsImportarDica,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
+            if (_importandoStems)
+              const Padding(
+                padding: EdgeInsets.only(top: 8),
+                child: LinearProgressIndicator(),
+              ),
+            if (_erroImportacao != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  '${l10n.stemsImportarFalhou}: $_erroImportacao',
+                  style: TextStyle(color: cores.error),
+                ),
+              ),
+            if (_stems != null && _erroImportacao == null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(l10n.stemsImportados),
               ),
             if (_stems != null)
               Padding(

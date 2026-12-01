@@ -95,6 +95,8 @@ Widget _app({
   Future<String?> Function()? escolherPesos,
   Future<PesosInfo> Function(String)? instalarPesos,
   Future<MemoriaParaSeparar> Function()? diagnosticoMemoria,
+  Future<List<String>?> Function()? escolherStems,
+  Future<Stems> Function(String, List<String>)? importarStems,
 }) => KentronApp(
   locale: const Locale('pt'),
   home: AudioImportPage(
@@ -139,6 +141,10 @@ Widget _app({
           pode: true,
           motivo: null,
         ),
+    escolherStems: escolherStems ?? () async => null,
+    importarStems:
+        importarStems ??
+        (_, _) async => throw StateError('importação não injetada'),
   ),
 );
 
@@ -389,6 +395,53 @@ void main() {
     expect(botao.onPressed, isNull, reason: 'sem memória não se separa');
   });
 
+  testWidgets('importa stems feitos no computador e libera o Estudo', (
+    tester,
+  ) async {
+    // O caminho para quem a guarda recusa: o pacote vem do host, a ponte confere
+    // os hashes e o Estudo abre como se tivesse separado no aparelho.
+    List<String>? pedido;
+    await tester.pumpWidget(
+      _app(
+        escolher: () async => '/tmp/x.wav',
+        analisar: (_) => Stream<ProgressoAnalise>.fromIterable(
+          <ProgressoAnalise>[_concluido(resumo: _resumo())],
+        ),
+        informacoesPesos: () async => PesosInfo(
+          url: 'https://exemplo/peso.onnx',
+          sha256: 'h' * 64,
+          bytes: BigInt.from(136428532),
+          instalado: false,
+          caminho: '/tmp/modelos/htdemucs_6s.onnx',
+        ),
+        escolherStems: () async => <String>['/tmp/pacote/drums.wav'],
+        importarStems: (audio, arquivos) async {
+          pedido = arquivos;
+          return stemsFalsos();
+        },
+      ),
+    );
+
+    await tester.tap(find.text('Escolher arquivo de áudio'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Importar stems feitos no computador…'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Importar stems feitos no computador…'));
+    await tester.pumpAndSettle();
+
+    expect(pedido, <String>['/tmp/pacote/drums.wav']);
+    expect(find.text('Stems importados do computador'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Ir para o Estudo'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Ir para o Estudo'), findsOneWidget);
+  });
+
   testWidgets('falha no download do peso aparece com o motivo', (tester) async {
     await tester.pumpWidget(
       _app(
@@ -436,6 +489,12 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Separar stems'));
     await tester.pumpAndSettle();
+    // A tela ganhou o bloco de importação do host: o resultado fica abaixo da dobra.
+    await tester.scrollUntilVisible(
+      find.textContaining('Stems prontas: htdemucs_6s'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
 
     expect(find.textContaining('Stems prontas: htdemucs_6s'), findsOneWidget);
     expect(find.textContaining('do cache'), findsOneWidget);
@@ -458,6 +517,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Separar stems'));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.textContaining('Não foi possível separar os stems'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
 
     expect(
       find.textContaining('Não foi possível separar os stems'),

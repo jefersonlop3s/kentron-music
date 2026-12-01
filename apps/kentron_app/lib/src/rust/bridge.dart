@@ -262,6 +262,34 @@ Future<Stems> separarStems({
   caminho: caminho,
 );
 
+/// Importa um **pacote de stems** produzido no host (E-005 — o caminho para
+/// quem não separa no aparelho).
+///
+/// O pacote é o que o `mir --stems onnx` escreve: os seis WAV canônicos
+/// (`drums.wav`, `bass.wav`, `other.wav`, `vocals.wav`, `guitar.wav`,
+/// `piano.wav`) mais um `manifest.json` com o **hash da entrada** e o **hash do
+/// modelo**. A ponte confere os dois antes de registrar: um stem de outra
+/// gravação (ou de outro modelo) é recusado, porque o acorde sobre a sílaba
+/// depende de os stems serem daquele áudio.
+///
+/// Registra no mesmo cache que a separação local usa (`<base>/stems/<hash>/`),
+/// então o Estudo e a biblioteca funcionam sem saber de onde vieram.
+///
+/// # Errors
+///
+/// Devolve erro quando falta o manifesto, quando ele não declara esta entrada ou
+/// este modelo, quando falta algum dos seis stems ou quando não é possível
+/// gravar.
+Future<Stems> importarStems({
+  required String baseDir,
+  required String caminhoAudio,
+  required List<String> arquivos,
+}) => RustLib.instance.api.crateBridgeImportarStems(
+  baseDir: baseDir,
+  caminhoAudio: caminhoAudio,
+  arquivos: arquivos,
+);
+
 /// Gera a **trilha de click** (metrônomo) e grava em `<base_dir>/clicks/<id>.wav`,
 /// devolvendo o caminho — o click toca em sincronia com os stems (E-005 F3.3).
 ///

@@ -160,5 +160,9 @@
   "pesosBaixando": "{recebidos} de {total} MB",
   "pesosRetomando": "continuando um download anterior",
   "pesosBaixarFalhou": "Não foi possível preparar o separador",
-  "separacaoIncompativelLocal": "Este aparelho não tem memória para separar localmente."
+  "separacaoIncompativelLocal": "Este aparelho não tem memória para separar localmente.",
+  "stemsImportar": "Importar stems feitos no computador…",
+  "stemsImportarDica": "Escolha os seis WAV e o manifest.json — a verificação recusa stems de outra gravação.",
+  "stemsImportarFalhou": "Não foi possível importar os stems",
+  "stemsImportados": "Stems importados do computador"
 }

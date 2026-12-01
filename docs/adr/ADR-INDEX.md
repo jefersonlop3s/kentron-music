@@ -36,4 +36,6 @@ Status: Proposto → Aceito | Rejeitado | Descontinuado | Substituído. **O acei
 
 | ADR-0028 | Separação local: requisito de memória e recusa explícita | **Aceito** pelo dono em 2026-12-01 — sem 4 GB livres a separação **não começa**; o fallback 6→4 stems foi medido e **rejeitado** (mesmo pico) | 2026-12-01 | kentron-music |
 
-**Próximo número livre**: ADR-0029.
+| ADR-0029 | Pacote de stems do host: manifesto com hashes e seleção múltipla | **Aceito** pelo dono em 2026-12-01 (bifurcação desktop/host) — seis WAV + `manifest.json` com hash da entrada e do modelo; importação valida antes de registrar | 2026-12-01 | kentron-music |
+
+**Próximo número livre**: ADR-0030.

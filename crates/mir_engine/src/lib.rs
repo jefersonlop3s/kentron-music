@@ -23,6 +23,7 @@ pub mod decode;
 pub mod dynamics;
 pub mod fichas;
 pub mod fonte;
+pub mod hash;
 pub mod lyrics;
 pub mod melody;
 pub mod memoria;

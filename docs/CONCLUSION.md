@@ -2387,3 +2387,19 @@ Primeiro achado do gate [`auditoria-de-seguranca`](../.agents/skills/auditoria-d
 **Evidência:** `mir_engine` **182** (2 novos: o WAV incremental é legível e preserva canais), `kentron_ffi` **67**, clippy/fmt verdes.
 
 **Segue aberto:** o caminho para quem é recusado pela guarda (stems em desktop/host, importados pelo app), a prova em **iOS** e o convite no onboarding (E-004 F7/F8).
+
+## R4 · E-005: o pacote de stems do host — quem a guarda recusa usa o computador (ADR-0029) (2026-12-01)
+
+**Status:** entregue e integrado (`main` local; push é ato do dono).
+
+**Demanda:** era o item 1 dos abertos — a guarda da ADR-0028 diz "incompatível" e a tela parava ali. Faltava o caminho para quem não separa no aparelho.
+
+**Entregue:** o `mir --stems onnx` passa a escrever **`manifest.json`** ao lado dos seis WAV canônicos, com `schema_version`, **hash da entrada** e **hash do modelo** — o pacote sai do host autocontido. A ponte ganhou **`importar_stems`**, que **confere os dois hashes antes de registrar** e recusa com motivo (manifesto ausente/schema desconhecido; *"os stems são de outra gravação"*; modelo diferente; nome do WAV que falta). O pacote entra no **mesmo cache** da separação local, então o Estudo não sabe de onde veio — e, como **cache hit não carrega o modelo**, a **guarda de memória não bloqueia**. A tela ganhou "Importar stems feitos no computador…" com seleção múltipla (sem dependência nova de ZIP, decisão registrada na ADR-0029).
+
+**Prova no aparelho (Android 16 arm64, emulador de 2,5 GB):** `MEMORIA disponivel=0,9 GiB → pode=false` — a guarda recusa; o pacote do host foi importado (hashes conferidos) e `separarStems` **serviu do cache** (`cacheado=true`), **sem modelo e sem baixar 136 MB**. É a combinação que fecha o desenho: o aparelho pequeno **usa** o que o computador separou.
+
+**Evidência:** `kentron_ffi` **70** (3 novos: importa e serve do cache; recusa outra gravação; recusa pacote incompleto), `mir_engine` **182** (hash de conteúdo em blocos), `flutter test` **157** (a importação na tela, com o botão liberando o Estudo), analyze/clippy/arb/l10n verdes.
+
+**Achado de carona (gate):** o `flutter analyze` passou a acusar duas depreciações **no arquivo gerado** do l10n (template do SDK usa `GlobalMaterialLocalizations`, e o app usa `material_ui`). Corrigido com `analysis_options.yaml` no `core_l10n` excluindo o gerado — o gate é para o código do projeto, não para o artefato.
+
+**Segue aberto:** a prova em **iOS** (só Android medido), um runbook curto do fluxo do host (comando, seleção, o que o app valida) e o convite no onboarding (E-004 F7/F8).

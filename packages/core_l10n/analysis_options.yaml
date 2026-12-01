@@ -1,0 +1,8 @@
+analyzer:
+  exclude:
+    # Gerado por `flutter gen-l10n` a partir dos .arb — não é código nosso e o
+    # template do SDK usa `GlobalMaterialLocalizations`, que o app substituiu por
+    # `material_ui`. O gate de analyze é para o código do projeto, não para o
+    # artefato gerado (que o build recria).
+    - lib/l10n/app_localizations*.dart
+    - build/**
