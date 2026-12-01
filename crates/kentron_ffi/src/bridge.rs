@@ -19,7 +19,7 @@ use notation_bundle::musicxml;
 // é `None`, e a tela mostra a abstenção em vez de um palpite.
 
 /// O compasso lido: batidas, sugestão de nome e a barra — quando confiável.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct CompassoResumo {
     /// Batidas por compasso. **0 = o motor não decidiu** (abstenção honesta).
     pub batidas: u32,
@@ -35,7 +35,7 @@ pub struct CompassoResumo {
 }
 
 /// O centro tonal por perfil (ADR-0014), com a segunda opção e a fragilidade.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct TonalidadeResumo {
     /// O tom lido (`Tonalidade::rotulo()`); `—` quando não há evidência.
     pub nome: String,
@@ -48,7 +48,7 @@ pub struct TonalidadeResumo {
 }
 
 /// Um trecho de acorde e a evidência da terça.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct TrechoAcorde {
     pub inicio_s: f32,
     pub fim_s: f32,
@@ -59,7 +59,7 @@ pub struct TrechoAcorde {
 }
 
 /// Uma seção da estrutura (`rotulo` é repetição; `papel` é inferência).
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct SecaoAnalise {
     pub inicio_s: f32,
     pub fim_s: f32,
@@ -69,7 +69,7 @@ pub struct SecaoAnalise {
 }
 
 /// A dinâmica global (EBU R128).
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct DynamicsResumo {
     pub lufs: f32,
     pub lra_lu: f32,
@@ -77,7 +77,7 @@ pub struct DynamicsResumo {
 }
 
 /// O que a tela de importação mostra depois de analisar um arquivo.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct ResumoAnalise {
     pub duracao_s: f32,
     pub taxa: u32,
@@ -91,6 +91,9 @@ pub struct ResumoAnalise {
     pub dynamics: DynamicsResumo,
     /// Qual núcleo respondeu, no formato `mir_engine <versão>`.
     pub motor: String,
+    /// **sha256 do arquivo analisado** — o que liga a análise à entrada (F1.3).
+    /// Se o áudio mudar, o hash muda e a análise salva é **invalidada**.
+    pub hash_entrada: String,
 }
 
 /// Analisa um arquivo de áudio do usuário e devolve o resumo musical.
@@ -110,9 +113,10 @@ pub fn analisar_audio(caminho: String) -> Result<ResumoAnalise, String> {
     if !path.is_file() {
         return Err(format!("arquivo não encontrado: {caminho}"));
     }
+    let hash = hash_do_arquivo(caminho)?;
     let audio = mir_engine::decode::abrir(path)?;
     let relatorio = mir_engine::analyze(&audio, &mir_engine::Opts::default());
-    Ok(resumo_de_analise(&relatorio))
+    Ok(resumo_de_analise(&relatorio, hash))
 }
 
 /// A etapa da análise, para a barra de progresso da tela.
@@ -178,18 +182,41 @@ pub fn analisar_audio_com_progresso(caminho: String, sink: StreamSink<ProgressoA
             return;
         }
     };
+    let hash = match hash_do_arquivo(caminho) {
+        Ok(hash) => hash,
+        Err(erro) => {
+            emitir(EtapaAnalise::Concluida, 1.0, None, Some(erro));
+            return;
+        }
+    };
     emitir(EtapaAnalise::Analisar, 0.4, None, None);
     let relatorio = mir_engine::analyze(&audio, &mir_engine::Opts::default());
     emitir(
         EtapaAnalise::Concluida,
         1.0,
-        Some(resumo_de_analise(&relatorio)),
+        Some(resumo_de_analise(&relatorio, hash)),
         None,
     );
 }
 
+/// **sha256** do conteúdo do arquivo, em hex — a identidade da entrada (F1.3).
+///
+/// # Errors
+///
+/// Devolve erro quando o arquivo não pode ser lido.
+fn hash_do_arquivo(caminho: &str) -> Result<String, String> {
+    use sha2::{Digest, Sha256};
+    let bytes = std::fs::read(caminho).map_err(|erro| format!("{caminho}: {erro}"))?;
+    let mut hasher = Sha256::new();
+    hasher.update(&bytes);
+    Ok(format!("{:x}", hasher.finalize()))
+}
+
 /// Adapta o relatório do motor ao que a tela desenha — sem regra nova.
-fn resumo_de_analise(relatorio: &mir_engine::report::Report) -> ResumoAnalise {
+fn resumo_de_analise(
+    relatorio: &mir_engine::report::Report,
+    hash_entrada: String,
+) -> ResumoAnalise {
     let compasso = &relatorio.compasso;
     let tonalidade = &relatorio.tonalidade;
     ResumoAnalise {
@@ -241,6 +268,7 @@ fn resumo_de_analise(relatorio: &mir_engine::report::Report) -> ResumoAnalise {
         // A versão vem da própria crate; `kentron_ffi` e `mir_engine` compartilham
         // a versão do workspace, então o rótulo é fiel ao motor que respondeu.
         motor: format!("mir_engine {}", env!("CARGO_PKG_VERSION")),
+        hash_entrada,
     }
 }
 
@@ -564,6 +592,105 @@ pub fn remover_da_biblioteca(base_dir: String, id: String) -> Result<(), String>
     notation_bundle::bundle_store::save_library(path, &library)
         .map_err(|e| format!("erro ao salvar o índice: {e}"))?;
     Ok(())
+}
+
+// ── Análise persistida: o `analise.json` lateral (E-005 F1.3) ──────────────
+//
+// A análise fica FORA do diretório do bundle (`<base_dir>/analises/<id>.json`),
+// em irmão dele: o `bundle_store` recusa arquivo não declarado no manifesto, e
+// acoplar `notation_bundle` aos tipos do MIR seria o caminho errado. O `hash`
+// de entrada é o que liga a análise ao áudio e a **invalida** quando ele muda.
+
+/// A análise de uma música como volta do disco, com a validade do hash.
+#[derive(Debug, Clone)]
+pub struct AnaliseSalva {
+    pub resumo: ResumoAnalise,
+    /// O arquivo de áudio analisado, como foi declarado.
+    pub caminho_audio: String,
+    /// O sha256 da entrada no momento da análise.
+    pub hash_entrada: String,
+    /// `true` só quando o áudio ainda existe **e** o hash confere — senão a
+    /// análise está desatualizada e a tela deve reanalisar.
+    pub valida: bool,
+}
+
+/// O que vai no `analise.json` — o formato em disco, versionado.
+#[derive(Debug, serde::Serialize, serde::Deserialize)]
+struct AnaliseNoDisco {
+    schema_version: u32,
+    hash_entrada: String,
+    caminho_audio: String,
+    resumo: ResumoAnalise,
+}
+
+/// O caminho do `analise.json` de uma obra, validando o `id` (nome de arquivo).
+fn caminho_da_analise(base_dir: &str, id: &str) -> Result<std::path::PathBuf, String> {
+    let id = id_de_arquivo(id)?;
+    Ok(std::path::Path::new(base_dir)
+        .join("analises")
+        .join(format!("{id}.json")))
+}
+
+/// Salva a análise de uma música no `analise.json` lateral (F1.3).
+///
+/// O `id` identifica a obra na biblioteca; o arquivo fica em
+/// `<base_dir>/analises/<id>.json`. Salvar de novo o mesmo `id` atualiza.
+///
+/// # Errors
+///
+/// Devolve erro quando o `id` não serve de nome de arquivo, o diretório não pode
+/// ser criado, o JSON não serializa ou o arquivo não pode ser gravado.
+pub fn salvar_analise(
+    base_dir: String,
+    id: String,
+    caminho_audio: String,
+    resumo: ResumoAnalise,
+) -> Result<(), String> {
+    let arquivo = caminho_da_analise(&base_dir, &id)?;
+    if let Some(pai) = arquivo.parent() {
+        std::fs::create_dir_all(pai)
+            .map_err(|erro| format!("erro ao criar {}: {erro}", pai.display()))?;
+    }
+    let conteudo = AnaliseNoDisco {
+        schema_version: 1,
+        hash_entrada: resumo.hash_entrada.clone(),
+        caminho_audio,
+        resumo,
+    };
+    let json = serde_json::to_string_pretty(&conteudo)
+        .map_err(|erro| format!("erro ao serializar a análise: {erro}"))?;
+    std::fs::write(&arquivo, json)
+        .map_err(|erro| format!("erro ao gravar {}: {erro}", arquivo.display()))
+}
+
+/// Lê a análise salva de uma música, com a validade do hash (F1.3).
+///
+/// `Ok(None)` é o caso normal de "ainda não há análise para esta obra" — **não**
+/// é erro. A `valida` é `false` quando o áudio sumiu ou o hash mudou: a tela usa
+/// isso para decidir reanalisar em vez de mostrar número velho.
+///
+/// # Errors
+///
+/// Devolve erro quando o `id` não serve de nome de arquivo, o arquivo existe e
+/// não pode ser lido, ou o JSON está corrompido.
+pub fn ler_analise(base_dir: String, id: String) -> Result<Option<AnaliseSalva>, String> {
+    let arquivo = caminho_da_analise(&base_dir, &id)?;
+    if !arquivo.is_file() {
+        return Ok(None);
+    }
+    let texto = std::fs::read_to_string(&arquivo)
+        .map_err(|erro| format!("erro ao ler {}: {erro}", arquivo.display()))?;
+    let conteudo: AnaliseNoDisco =
+        serde_json::from_str(&texto).map_err(|erro| format!("análise inválida em {id}: {erro}"))?;
+    let valida = hash_do_arquivo(&conteudo.caminho_audio)
+        .map(|hash| hash == conteudo.hash_entrada)
+        .unwrap_or(false);
+    Ok(Some(AnaliseSalva {
+        resumo: conteudo.resumo,
+        caminho_audio: conteudo.caminho_audio,
+        hash_entrada: conteudo.hash_entrada,
+        valida,
+    }))
 }
 
 /// Uma execução da agenda: a obra **e a versão tocada naquele evento**.
@@ -2192,5 +2319,91 @@ mod tests {
             sentinela.join("importante.txt").exists(),
             "o diretório fora do base sobreviveu"
         );
+    }
+
+    // ── Análise persistida (E-005 F1.3) ───────────────────────────────────────
+
+    fn wav_em(caminho: &std::path::Path, amostras: usize) {
+        std::fs::write(caminho, wav_de_senoide(amostras, 44_100)).expect("gravar wav");
+    }
+
+    #[test]
+    fn salva_e_le_a_analise_com_o_hash_da_entrada() {
+        let scratch = Scratch::new("analise-salva");
+        let audio = scratch.path().join("musica.wav");
+        wav_em(&audio, 44_100);
+        let resumo = analisar_audio(audio.to_string_lossy().into_owned()).expect("analisar");
+        assert_eq!(resumo.hash_entrada.len(), 64, "sha256 em hex");
+
+        salvar_analise(
+            scratch.base_dir(),
+            "musica".to_owned(),
+            audio.to_string_lossy().into_owned(),
+            resumo.clone(),
+        )
+        .expect("salvar");
+
+        let lida = ler_analise(scratch.base_dir(), "musica".to_owned())
+            .expect("ler")
+            .expect("há análise salva");
+        assert!(lida.valida, "o áudio não mudou: a análise vale");
+        assert_eq!(lida.hash_entrada, resumo.hash_entrada);
+        assert_eq!(lida.resumo.bpm, resumo.bpm);
+        assert!(
+            scratch
+                .path()
+                .join("analises")
+                .join("musica.json")
+                .is_file(),
+            "o analise.json fica em analises/<id>.json"
+        );
+    }
+
+    #[test]
+    fn sem_analise_salva_a_leitura_e_none_nao_erro() {
+        let scratch = Scratch::new("analise-ausente");
+        assert!(
+            ler_analise(scratch.base_dir(), "nada".to_owned())
+                .expect("sem análise não é erro")
+                .is_none()
+        );
+    }
+
+    #[test]
+    fn a_analise_fica_invalida_quando_o_audio_muda() {
+        let scratch = Scratch::new("analise-invalida");
+        let audio = scratch.path().join("musica.wav");
+        wav_em(&audio, 44_100);
+        let resumo = analisar_audio(audio.to_string_lossy().into_owned()).expect("analisar");
+        salvar_analise(
+            scratch.base_dir(),
+            "musica".to_owned(),
+            audio.to_string_lossy().into_owned(),
+            resumo,
+        )
+        .expect("salvar");
+
+        // Troca o conteúdo: outra senoide, outro hash.
+        wav_em(&audio, 22_050);
+        let lida = ler_analise(scratch.base_dir(), "musica".to_owned())
+            .expect("ler")
+            .expect("existe");
+        assert!(!lida.valida, "o hash mudou: a análise está desatualizada");
+    }
+
+    #[test]
+    fn salvar_analise_recusa_id_que_escapa_o_diretorio() {
+        let scratch = Scratch::new("analise-traversal");
+        let audio = scratch.path().join("m.wav");
+        wav_em(&audio, 8_000);
+        let resumo = analisar_audio(audio.to_string_lossy().into_owned()).expect("analisar");
+        let erro = salvar_analise(
+            scratch.base_dir(),
+            "../escapa".to_owned(),
+            audio.to_string_lossy().into_owned(),
+            resumo,
+        )
+        .expect_err("id com `..` deve ser recusado");
+        assert!(erro.contains("nome de arquivo"), "{erro}");
     }
 }

@@ -6,8 +6,9 @@
 import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `biblioteca_atual`, `detail`, `evento`, `execucao_da_entrada`, `gravar_agenda`, `id_de_arquivo`, `indice_atual`, `key_note`, `ler_agendas`, `origem_da_terca`, `resumo_de_analise`, `song_key`, `summary_da_obra`, `summary`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These functions are ignored because they are not marked as `pub`: `biblioteca_atual`, `caminho_da_analise`, `detail`, `evento`, `execucao_da_entrada`, `gravar_agenda`, `hash_do_arquivo`, `id_de_arquivo`, `indice_atual`, `key_note`, `ler_agendas`, `origem_da_terca`, `resumo_de_analise`, `song_key`, `summary_da_obra`, `summary`
+// These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `AnaliseNoDisco`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// Analisa um arquivo de áudio do usuário e devolve o resumo musical.
 ///
@@ -171,6 +172,42 @@ Future<void> removerDaBiblioteca({
   id: id,
 );
 
+/// Salva a análise de uma música no `analise.json` lateral (F1.3).
+///
+/// O `id` identifica a obra na biblioteca; o arquivo fica em
+/// `<base_dir>/analises/<id>.json`. Salvar de novo o mesmo `id` atualiza.
+///
+/// # Errors
+///
+/// Devolve erro quando o `id` não serve de nome de arquivo, o diretório não pode
+/// ser criado, o JSON não serializa ou o arquivo não pode ser gravado.
+Future<void> salvarAnalise({
+  required String baseDir,
+  required String id,
+  required String caminhoAudio,
+  required ResumoAnalise resumo,
+}) => RustLib.instance.api.crateBridgeSalvarAnalise(
+  baseDir: baseDir,
+  id: id,
+  caminhoAudio: caminhoAudio,
+  resumo: resumo,
+);
+
+/// Lê a análise salva de uma música, com a validade do hash (F1.3).
+///
+/// `Ok(None)` é o caso normal de "ainda não há análise para esta obra" — **não**
+/// é erro. A `valida` é `false` quando o áudio sumiu ou o hash mudou: a tela usa
+/// isso para decidir reanalisar em vez de mostrar número velho.
+///
+/// # Errors
+///
+/// Devolve erro quando o `id` não serve de nome de arquivo, o arquivo existe e
+/// não pode ser lido, ou o JSON está corrompido.
+Future<AnaliseSalva?> lerAnalise({
+  required String baseDir,
+  required String id,
+}) => RustLib.instance.api.crateBridgeLerAnalise(baseDir: baseDir, id: id);
+
 /// Lista a agenda local: os eventos e as execuções de cada um.
 ///
 /// Lê a biblioteca (`library.json` + um diretório por obra) e as agendas
@@ -279,6 +316,45 @@ Future<RelatorioDeUso> relatorioDeUso({
   baseDir: baseDir,
   anoCorrente: anoCorrente,
 );
+
+/// A análise de uma música como volta do disco, com a validade do hash.
+class AnaliseSalva {
+  final ResumoAnalise resumo;
+
+  /// O arquivo de áudio analisado, como foi declarado.
+  final String caminhoAudio;
+
+  /// O sha256 da entrada no momento da análise.
+  final String hashEntrada;
+
+  /// `true` só quando o áudio ainda existe **e** o hash confere — senão a
+  /// análise está desatualizada e a tela deve reanalisar.
+  final bool valida;
+
+  const AnaliseSalva({
+    required this.resumo,
+    required this.caminhoAudio,
+    required this.hashEntrada,
+    required this.valida,
+  });
+
+  @override
+  int get hashCode =>
+      resumo.hashCode ^
+      caminhoAudio.hashCode ^
+      hashEntrada.hashCode ^
+      valida.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is AnaliseSalva &&
+          runtimeType == other.runtimeType &&
+          resumo == other.resumo &&
+          caminhoAudio == other.caminhoAudio &&
+          hashEntrada == other.hashEntrada &&
+          valida == other.valida;
+}
 
 /// Onde um acorde cai sobre a letra: a coluna e o acorde.
 class ChordMark {
@@ -666,6 +742,10 @@ class ResumoAnalise {
   /// Qual núcleo respondeu, no formato `mir_engine <versão>`.
   final String motor;
 
+  /// **sha256 do arquivo analisado** — o que liga a análise à entrada (F1.3).
+  /// Se o áudio mudar, o hash muda e a análise salva é **invalidada**.
+  final String hashEntrada;
+
   const ResumoAnalise({
     required this.duracaoS,
     required this.taxa,
@@ -677,6 +757,7 @@ class ResumoAnalise {
     required this.secoes,
     required this.dynamics,
     required this.motor,
+    required this.hashEntrada,
   });
 
   @override
@@ -690,7 +771,8 @@ class ResumoAnalise {
       acordes.hashCode ^
       secoes.hashCode ^
       dynamics.hashCode ^
-      motor.hashCode;
+      motor.hashCode ^
+      hashEntrada.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -706,7 +788,8 @@ class ResumoAnalise {
           acordes == other.acordes &&
           secoes == other.secoes &&
           dynamics == other.dynamics &&
-          motor == other.motor;
+          motor == other.motor &&
+          hashEntrada == other.hashEntrada;
 }
 
 /// Uma seção da estrutura (`rotulo` é repetição; `papel` é inferência).

@@ -81,5 +81,7 @@
   "audioImportKey": "Tono",
   "audioImportTime": "Compás",
   "audioImportSections": "Secciones",
-  "audioImportNoReading": "el motor no decidió"
+  "audioImportNoReading": "el motor no decidió",
+  "audioImportSaved": "Análisis guardado",
+  "audioImportSaveFailed": "No se pudo guardar el análisis"
 }

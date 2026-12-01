@@ -2,6 +2,7 @@ import 'package:core_l10n/core_l10n.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
+import 'package:kentron_app/src/stage/library_page.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Escolhe um arquivo de áudio pelo pacote **oficial** do Flutter (E-005 F1.2).
@@ -25,6 +26,33 @@ Future<String?> escolherAudio() async {
 Stream<ProgressoAnalise> analisarAudio(String caminho) =>
     analisarAudioComProgresso(caminho: caminho);
 
+/// Salva a análise na biblioteca (sidecar `analises/<id>.json`, F1.3). Existe
+/// como função de topo para a tela receber um dublê nos testes.
+Future<void> salvarAnaliseNaBiblioteca(
+  String id,
+  String caminho,
+  ResumoAnalise resumo,
+) => salvarAnalise(
+  baseDir: bibliotecaDir(),
+  id: id,
+  caminhoAudio: caminho,
+  resumo: resumo,
+);
+
+/// O `id` derivado do nome do arquivo (slug). É sob ele que a análise é salva;
+/// manter o mesmo slug para o mesmo arquivo é o que faz "reabrir" funcionar.
+String idDoArquivo(String caminho) {
+  final nome = caminho.split(RegExp(r'[/\\]')).last;
+  final semExtensao = nome.contains('.')
+      ? nome.substring(0, nome.lastIndexOf('.'))
+      : nome;
+  final slug = semExtensao
+      .toLowerCase()
+      .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
+      .replaceAll(RegExp(r'^-+|-+$'), '');
+  return slug.isEmpty ? 'audio' : slug;
+}
+
 /// Importação de áudio: escolhe um arquivo e mostra o que o motor MIR lê.
 ///
 /// Os números vêm do **relatório do motor** (nunca de fixture) e a **abstenção**
@@ -36,6 +64,7 @@ class AudioImportPage extends StatefulWidget {
     super.key,
     this.escolher = escolherAudio,
     this.analisar = analisarAudio,
+    this.salvar = salvarAnaliseNaBiblioteca,
   });
 
   /// Seleção do arquivo. Default: `file_selector`; os testes injetam um dublê.
@@ -43,6 +72,10 @@ class AudioImportPage extends StatefulWidget {
 
   /// A análise em streaming. Default: a ponte; os testes injetam um dublê.
   final Stream<ProgressoAnalise> Function(String caminho) analisar;
+
+  /// Persistência da análise. Default: a ponte (F1.3); os testes injetam um dublê.
+  final Future<void> Function(String id, String caminho, ResumoAnalise resumo)
+  salvar;
 
   @override
   State<AudioImportPage> createState() => _AudioImportPageState();
@@ -53,6 +86,9 @@ class _AudioImportPageState extends State<AudioImportPage> {
   ResumoAnalise? _resumo;
   String? _erro;
   bool _rodando = false;
+  String? _id;
+  bool _salvo = false;
+  String? _erroSalvar;
 
   Future<void> _importar() async {
     final caminho = await widget.escolher();
@@ -62,6 +98,9 @@ class _AudioImportPageState extends State<AudioImportPage> {
       _resumo = null;
       _erro = null;
       _progresso = null;
+      _id = null;
+      _salvo = false;
+      _erroSalvar = null;
     });
     await for (final evento in widget.analisar(caminho)) {
       if (!mounted) return;
@@ -73,6 +112,30 @@ class _AudioImportPageState extends State<AudioImportPage> {
           _resumo = evento.resumo;
           _erro = evento.erro;
         }
+      });
+    }
+    final resumo = _resumo;
+    if (resumo != null) {
+      await _persistir(caminho, resumo);
+    }
+  }
+
+  /// Persiste a análise (F1.3) sob o `id` derivado do nome do arquivo.
+  Future<void> _persistir(String caminho, ResumoAnalise resumo) async {
+    final id = idDoArquivo(caminho);
+    try {
+      await widget.salvar(id, caminho, resumo);
+      if (!mounted) return;
+      setState(() {
+        _id = id;
+        _salvo = true;
+        _erroSalvar = null;
+      });
+    } on Object catch (erro) {
+      if (!mounted) return;
+      setState(() {
+        _salvo = false;
+        _erroSalvar = '$erro';
       });
     }
   }
@@ -104,6 +167,19 @@ class _AudioImportPageState extends State<AudioImportPage> {
               onTentarNovamente: _importar,
             ),
           if (_resumo != null) _ResumoDaAnalise(resumo: _resumo!, l10n: l10n),
+          if (_salvo)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Text('${l10n.audioImportSaved}: ${_id ?? ''}'),
+            ),
+          if (_erroSalvar != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Text(
+                '${l10n.audioImportSaveFailed}: $_erroSalvar',
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ),
         ],
       ),
     );

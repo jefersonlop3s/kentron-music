@@ -30,7 +30,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String dco_decode_String(dynamic raw);
 
   @protected
+  AnaliseSalva dco_decode_analise_salva(dynamic raw);
+
+  @protected
   bool dco_decode_bool(dynamic raw);
+
+  @protected
+  AnaliseSalva dco_decode_box_autoadd_analise_salva(dynamic raw);
 
   @protected
   ResumoAnalise dco_decode_box_autoadd_resumo_analise(dynamic raw);
@@ -108,6 +114,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String? dco_decode_opt_String(dynamic raw);
 
   @protected
+  AnaliseSalva? dco_decode_opt_box_autoadd_analise_salva(dynamic raw);
+
+  @protected
   ResumoAnalise? dco_decode_opt_box_autoadd_resumo_analise(dynamic raw);
 
   @protected
@@ -167,7 +176,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String sse_decode_String(SseDeserializer deserializer);
 
   @protected
+  AnaliseSalva sse_decode_analise_salva(SseDeserializer deserializer);
+
+  @protected
   bool sse_decode_bool(SseDeserializer deserializer);
+
+  @protected
+  AnaliseSalva sse_decode_box_autoadd_analise_salva(
+    SseDeserializer deserializer,
+  );
 
   @protected
   ResumoAnalise sse_decode_box_autoadd_resumo_analise(
@@ -261,6 +278,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String? sse_decode_opt_String(SseDeserializer deserializer);
 
   @protected
+  AnaliseSalva? sse_decode_opt_box_autoadd_analise_salva(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   ResumoAnalise? sse_decode_opt_box_autoadd_resumo_analise(
     SseDeserializer deserializer,
   );
@@ -326,7 +348,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_String(String self, SseSerializer serializer);
 
   @protected
+  void sse_encode_analise_salva(AnaliseSalva self, SseSerializer serializer);
+
+  @protected
   void sse_encode_bool(bool self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_analise_salva(
+    AnaliseSalva self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_box_autoadd_resumo_analise(
@@ -450,6 +481,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_String(String? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_analise_salva(
+    AnaliseSalva? self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_opt_box_autoadd_resumo_analise(

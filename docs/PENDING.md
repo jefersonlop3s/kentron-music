@@ -6,7 +6,8 @@
 
 ## 🧠 E-005 · Integração do motor no app (1º na ordem de execução)
 
-- [ ] **F1 · Importação e análise no app — em execução (2026-12-01).** Plano detalhado no [épico](epics/E-005-integracao-do-motor-no-app.md). **F1.1a** (ponte `analisar_audio`), **F1.1b** (progresso por `StreamSink`) e **F1.2** (tela de importação real, com `file_selector`) **entregues**; resta **F1.3** (persistência da análise com hash) para fechar o F1. **Web fora de F1–F3** nesta entrega (decisão do dono); a **gravação por microfone** (opcional) fica adiada.
+- [x] **F1 · Importação e análise no app — ENTREGUE (2026-12-01).** Plano em [épico](epics/E-005-integracao-do-motor-no-app.md). **F1.1a** (ponte `analisar_audio`), **F1.1b** (progresso por `StreamSink`), **F1.2** (tela real com `file_selector`) e **F1.3** (persistência com hash) entregues. **Web fora de F1–F3** (decisão do dono); gravação por microfone (opcional) adiada. **Próximo:** **F2** (stems no app).
+- [ ] **F2 · Stems no app — próximo (E-005).** `separar_stems` na ponte com **cache por hash**, fila + estado por música. `F2.3` (pesos) já existe (`scripts/baixar-pesos.sh` + `models/MANIFEST.toml`).
 
 ## 🔒 Segurança
 

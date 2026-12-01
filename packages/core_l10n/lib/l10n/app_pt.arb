@@ -81,5 +81,7 @@
   "audioImportKey": "Tom",
   "audioImportTime": "Compasso",
   "audioImportSections": "Seções",
-  "audioImportNoReading": "o motor não decidiu"
+  "audioImportNoReading": "o motor não decidiu",
+  "audioImportSaved": "Análise salva",
+  "audioImportSaveFailed": "Não foi possível salvar a análise"
 }

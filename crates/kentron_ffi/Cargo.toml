@@ -26,6 +26,13 @@ mir_engine = { path = "../mir_engine", version = "0.1.0-alpha.1" }
 # Versão fixada igual à do gerador instalado: `flutter_rust_bridge_codegen`
 # 2.13.0 gera código casado com o crate 2.13.0.
 flutter_rust_bridge = "=2.13.0"
+# Persistência da análise (E-005 F1.3): o `analise.json` lateral é serializado
+# com serde; `serde`/`serde_json` já vêm pelo `mir_engine` (não somam ao lock).
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# Hash de conteúdo da entrada (sha256) — é o que liga a análise ao arquivo e a
+# invalida quando o áudio muda. MIT/Apache-2.0.
+sha2 = "0.10"
 
 # Este crate NÃO herda os lints do workspace, de propósito: o domínio
 # (`notation_bundle`) mantém `unsafe_code = "forbid"`, e a fronteira precisa de

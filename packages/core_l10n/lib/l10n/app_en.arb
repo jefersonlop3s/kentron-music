@@ -362,5 +362,13 @@
   "audioImportNoReading": "the engine did not decide",
   "@audioImportNoReading": {
     "description": "Shown where the engine abstains (e.g. no meter confidence) instead of a guess."
+  },
+  "audioImportSaved": "Analysis saved",
+  "@audioImportSaved": {
+    "description": "Confirmation that the analysis was persisted as analises/<id>.json (E-005 F1.3)."
+  },
+  "audioImportSaveFailed": "Could not save the analysis",
+  "@audioImportSaveFailed": {
+    "description": "Error title when persisting the analysis fails, with the reason below."
   }
 }

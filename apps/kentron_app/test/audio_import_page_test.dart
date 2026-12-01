@@ -49,6 +49,7 @@ ResumoAnalise _resumo({int batidas = 4, bool confiavel = true}) => ResumoAnalise
   ],
   dynamics: const DynamicsResumo(lufs: -14, lraLu: 6, picoDbfs: -1),
   motor: 'mir_engine 0.1.0-alpha.1',
+  hashEntrada: 'a' * 64,
 );
 
 ProgressoAnalise _concluido({ResumoAnalise? resumo, String? erro}) =>
@@ -62,9 +63,14 @@ ProgressoAnalise _concluido({ResumoAnalise? resumo, String? erro}) =>
 Widget _app({
   required Future<String?> Function() escolher,
   required Stream<ProgressoAnalise> Function(String) analisar,
+  Future<void> Function(String, String, ResumoAnalise)? salvar,
 }) => KentronApp(
   locale: const Locale('pt'),
-  home: AudioImportPage(escolher: escolher, analisar: analisar),
+  home: AudioImportPage(
+    escolher: escolher,
+    analisar: analisar,
+    salvar: salvar ?? (_, _, _) async {},
+  ),
 );
 
 void main() {
@@ -146,5 +152,55 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('o motor não decidiu'), findsOneWidget);
+  });
+
+  // ── Persistência da análise (E-005 F1.3) ────────────────────────────────
+
+  test('idDoArquivo vira o slug do nome, sem extensão', () {
+    expect(idDoArquivo('/tmp/Minha Musica.wav'), 'minha-musica');
+    expect(idDoArquivo('a/b/c.m4a'), 'c');
+    expect(idDoArquivo('...'), 'audio'); // nada utilizável: fallback
+  });
+
+  testWidgets('a análise é salva sob o id derivado do arquivo', (tester) async {
+    String? idSalvo;
+    ResumoAnalise? resumoSalvo;
+    await tester.pumpWidget(
+      _app(
+        escolher: () async => '/tmp/Minha Musica.wav',
+        analisar: (_) => Stream<ProgressoAnalise>.fromIterable(<ProgressoAnalise>[
+          _concluido(resumo: _resumo()),
+        ]),
+        salvar: (id, caminho, resumo) async {
+          idSalvo = id;
+          resumoSalvo = resumo;
+        },
+      ),
+    );
+
+    await tester.tap(find.text('Escolher arquivo de áudio'));
+    await tester.pumpAndSettle();
+
+    expect(idSalvo, 'minha-musica');
+    expect(resumoSalvo?.hashEntrada, 'a' * 64);
+    expect(find.textContaining('Análise salva: minha-musica'), findsOneWidget);
+  });
+
+  testWidgets('falha ao salvar a análise aparece na tela', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        escolher: () async => '/tmp/x.wav',
+        analisar: (_) => Stream<ProgressoAnalise>.fromIterable(<ProgressoAnalise>[
+          _concluido(resumo: _resumo()),
+        ]),
+        salvar: (_, _, _) async => throw Exception('disco cheio'),
+      ),
+    );
+
+    await tester.tap(find.text('Escolher arquivo de áudio'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Não foi possível salvar a análise'), findsOneWidget);
+    expect(find.textContaining('disco cheio'), findsOneWidget);
   });
 }
