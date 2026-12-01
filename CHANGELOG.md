@@ -1,4 +1,13 @@
 # Changelog
+## [docs] Ordem de execução vigente formalizada no ROADMAP e no plano-mestre (2026-12-01)
+
+O dono: *"alinhe formalmente e atualize o ROADMAP / plano mestre, o que vale é o que definimos no replanejamento"*.
+
+- **[ROADMAP](docs/ROADMAP.md):** nova seção **"🧭 Ordem de execução vigente"** que declara a fila dos épicos — **E-005 → E-004 (F7/F8) → E-001 → E-006 → E-003 → E-002** — e separa explicitamente **mapa do produto** (as releases `R0→R5`) de **fila de execução**. As seções R2/R3/R4 ganham a linha **Fila** apontando para o épico que as executa.
+- **[plano-mestre v2.6](docs/plans/plano-mestre-v2.6.md):** o §5 deixa de ser uma lista de "Próximos passos" da R1 (já entregue) e passa a registrar a **ordem de execução vigente**; o §3 ganha nota de que a fonte viva de estado é o ROADMAP; a nota do topo registra a ordem.
+
+**Sem mudança de escopo:** a ADR-0002 e as releases permanecem integrais — mudou a **sequência**, não o alvo.
+
 ## [docs] ADR-0023 e os épicos E-004..E-006 aceitos pelo dono; a ADR-0020 é substituída (2026-12-01)
 
 O dono: *"ok, adr 0023 também aceita .. épicos aceitos, commit e mergeie"*.

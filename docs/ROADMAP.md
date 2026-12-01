@@ -2,8 +2,25 @@
 
 Este documento detalha a trajetória de evolução do Kentron, dividida em seis releases verticais. Cada release é liberada por um **Spike de Validação (S)** e validada por uma **Matriz de Testes** rigorosa.
 
+**As releases são o mapa do produto — não a fila de execução.** Onde cada frente mora no produto e onde o trabalho **anda** são coisas distintas: a fila é definida pelos **épicos** ([`docs/epics/`](epics/README.md)), e o replanejamento de 2026-11-30/12-01 a fixou — a lacuna medida *"motor forte, produto raso"* passou **à frente** da sequência nominal `R2 → R3 → R4`. A ordem vigente está em **Ordem de execução vigente**, abaixo.
+
 ## 🗺️ Visão Geral do Fluxo
 `R0 (Fundação) ➔ R1 (Cifra/Projeção) ➔ R2 (Banda Conectada) ➔ R3 (Palco ao Vivo) ➔ R4 (Motor MIR) ➔ R5 (Rede Global)`
+
+## 🧭 Ordem de execução vigente
+
+Fonte da verdade: os épicos em [`docs/epics/`](epics/README.md). **O mapa de releases acima diz onde cada frente mora no produto; esta lista diz o que vem antes.** Ela não reescreve o escopo de nenhuma release nem o da ADR-0002 — define só a **sequência**.
+
+| Ordem | Épico | Por que nesta posição | Release |
+|---|---|---|---|
+| **1º** | [E-005 — Integração do motor no app](epics/E-005-integracao-do-motor-no-app.md) | A maior lacuna medida (*"motor forte, produto raso"*): o motor existe por CLI (24 módulos) e não chega à tela. **Sem bloqueio externo** — é o que transforma a base em produto. | R4 |
+| **2º** | [E-004 — Prévia navegável das telas](epics/E-004-previa-navegavel-das-telas.md) | F1–F6 entregues; **F7 (l10n) é o portão para qualquer tela virar produto** e F8 é a revisão/remoção do dono. É o alvo visual das integrações e sai tela a tela com E-005/E-006. | R1 |
+| **3º** | [E-001 — Registro do evento e alinhamento métrico](epics/E-001-registro-do-evento-e-alinhamento-metrico.md) | Em andamento (F1/F2/F2b/F2c entregues em `mir_engine`); alimenta a letra na cifra de E-005 e a etapa 5 da R4. | R4 |
+| **4º** | [E-006 — Palco conectado](epics/E-006-palco-conectado.md) | Endereça R2/R3, mas depende da **ADR-0022 (proposta, sem aceite)**, do spike S4 e do crate `band_mesh` (a criar) — custo alto e pré-requisitos abertos. | R2 · R3 |
+| **5º** | [E-003 — Design das telas](epics/E-003-design-das-telas.md) | Absorvido no escopo de telas por E-004 (a ADR-0020 foi substituída pela ADR-0023); encerra junto com a F7. | R1 |
+| **6º** | [E-002 — Identidade de instrumento](epics/E-002-identidade-de-instrumento.md) | **Bloqueado por material** (biblioteca IK Multimedia a instalar); exige a ADR-0019 (direção aceita). | R4 |
+
+**Ressalva de leitura:** a ordem é de **início de execução**; frentes longas (E-005, E-006) caminham em paralelo com frentes curtas (E-004 F7). As dependências que a sustentam estão declaradas em cada épico e reconfirmadas nas seções R2/R3/R4 abaixo.
 
 ---
 
@@ -97,6 +114,7 @@ Este documento detalha a trajetória de evolução do Kentron, dividida em seis 
 **Portão de Entrada:** Spike S4 (Matrix e Push no iOS).
 **Decisão estrutural:** [ADR-0022](adr/0022-identidade-sincronizacao-e-backup.md) — proposta, aguardando aceite do dono.
 **Contrato de UX e aceite do palco conectado:** [E-006](epics/E-006-palco-conectado.md) — telas de Banda P2P/Agenda-sync do brief e os números do checklist do dono (ACK < 2 ms, failover < 800 ms, modo avião).
+**Fila:** **4º na ordem de execução vigente** (acima) — depende da **ADR-0022 aceita**, do spike S4 e do crate `band_mesh` (a criar).
 
 ### Etapas:
 1. **Identidade:** Perfis, chaves de dispositivo e convites por QR Code.
@@ -110,6 +128,7 @@ Este documento detalha a trajetória de evolução do Kentron, dividida em seis 
 **Objetivo:** Regência em tempo real e sincronia de palco.
 **Portão de Entrada:** Spike S2 (Sincronia de Tempo/Bateria).
 **Contrato de UX:** [E-006](epics/E-006-palco-conectado.md) — cues [1]–[6], ACK, Master Clock, workstation e FOH (telas do brief).
+**Fila:** compartilha a **E-006** (4º na ordem de execução vigente, acima); o portão de entrada é o spike S2.
 
 ### Etapas:
 1. **Stage Clock:** Maestro manual, Sync de Start e auto-scroll por compasso.
@@ -123,6 +142,7 @@ Este documento detalha a trajetória de evolução do Kentron, dividida em seis 
 **Objetivo:** Automação de cifras e tablaturas via análise de áudio.
 **Portão de Entrada:** Spikes S1 (MIR on-device), S2 e S3 (Identidade da Obra).
 **Integração ao app:** [E-005](epics/E-005-integracao-do-motor-no-app.md) — importação de áudio, stems, estudo e a letra do usuário até a tela (o mapa de integração está no épico).
+**Fila:** **1º na ordem de execução vigente** (acima) — o motor existe por CLI; a E-005 o leva ao app. A etapa 5 (registro do evento) é a [E-001](epics/E-001-registro-do-evento-e-alinhamento-metrico.md) (**3º**).
 
 > **Primeiro incremento entregue (2026-11-21, ADR-0011):** dinâmica (EBU R128, contraprovada contra o `ffmpeg`), andamento, acordes e estrutura — **DSP puro, sem modelo**, aberto por decisão do dono como instrumento de trabalho e **fora do portão da R1**. O portão de entrada acima segue valendo para a parte com ML (stems, letra, tablatura).
 >

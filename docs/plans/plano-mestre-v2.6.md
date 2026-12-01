@@ -2,7 +2,9 @@
 
 **Status:** vigente para execução. Substitui a v2.5 como referência operacional; a v2.5 permanece como histórico de arquitetura e auditoria.
 
-> **Atualização 2026-11-30 (brief de frontend):** o dono entregou o brief de telas e pediu o replanejamento. O que muda no plano: o inventário de telas passa a ser o do brief (**11 famílias**, [ADR-0023](../adr/0023-inventario-de-telas-e-navegacao.md) — proposta) com a barra de 5 abas; a **prévia navegável em mock** foi implementada e publicada ([ADR-0024](../adr/0024-previa-de-telas-em-mock.md), [E-004](../epics/E-004-previa-navegavel-das-telas.md)); as integrações ganharam épico próprio com mapa por tela ([E-005](../epics/E-005-integracao-do-motor-no-app.md) — motor/áudio no app; [E-006](../epics/E-006-palco-conectado.md) — cues/mesh/FOH). A sequência de referência segue no [ROADMAP](../ROADMAP.md).
+> **Atualização 2026-11-30 (brief de frontend):** o dono entregou o brief de telas e pediu o replanejamento. O que muda no plano: o inventário de telas passa a ser o do brief (**11 famílias**, [ADR-0023](../adr/0023-inventario-de-telas-e-navegacao.md) — **aceita em 2026-12-01**) com a barra de 5 abas; a **prévia navegável em mock** foi implementada e publicada ([ADR-0024](../adr/0024-previa-de-telas-em-mock.md), [E-004](../epics/E-004-previa-navegavel-das-telas.md)); as integrações ganharam épico próprio com mapa por tela ([E-005](../epics/E-005-integracao-do-motor-no-app.md) — motor/áudio no app; [E-006](../epics/E-006-palco-conectado.md) — cues/mesh/FOH). A sequência de referência segue no [ROADMAP](../ROADMAP.md).
+>
+> **Ordem de execução (2026-12-01):** a fila vigente é a dos **épicos**, não a sequência nominal das releases — **E-005 (motor → app) → E-004 F7/F8 → E-001 → E-006 → E-003 → E-002 (bloqueado por material)**. Ver a seção **"🧭 Ordem de execução vigente"** do [ROADMAP](../ROADMAP.md) e o **§5** abaixo.
 
 
 ## 1. Decisões consolidadas
@@ -38,6 +40,8 @@ Ressalvas abertas:
 - Pipeline local executado com sucesso; a validação local de Flutter foi executada com sucesso.
 
 ## 3. R1 · Cifra, palco local e projeção
+
+> **Nota de estado (2026-12-01):** os marcadores `Feito/Pendente` desta seção refletem o momento em que o plano foi escrito; a **fonte viva de estado é o [ROADMAP](../ROADMAP.md)** (e o [PENDING](../PENDING.md)). R1-A, R1-B, R1-C e R1-D estão **entregues**, com ressalvas pontuais ainda abertas — a matriz de compatibilidade do Holyrics (R1-B), a revisão nativa dos três idiomas (R1-D) e o ensaio do alpha com o dono (R1-C).
 
 ### R1-A · Cifra local utilizável
 
@@ -87,11 +91,17 @@ Ressalvas abertas:
 | `core_l10n` sem verificação | Resolvido: `gen-l10n` + `analyze --no-fatal-infos` na cópia temporária. |
 | Depreciação em `core_l10n` | Migrar de `flutter_localizations` para `material_ui` (registrado em `PENDING`). |
 
-## 5. Próximos passos
+## 5. Ordem de execução vigente
+
+**As releases são o mapa do produto; a fila é a dos épicos.** O replanejamento de 2026-11-30/12-01 fixou a ordem abaixo — a lacuna medida *"motor forte, produto raso"* passou **à frente** da sequência nominal `R2 → R3 → R4`.
 
 0. Rodar `./scripts/ci-local.sh` antes de cada push; é o portão principal (ADR-0004).
-1. ~~Rodar `flutter analyze` e `flutter test` em ambiente com Flutter~~ — feito; o pipeline cobre app e `core_l10n`.
-2. ~~Integrar `core_l10n` e criar a chamada real Rust ↔ Flutter~~ — **feito**: `core_l10n` integrado (delegates, locales e o ARB `homeWelcome`, com teste por locale) e a chamada real existe — `crates/kentron_ffi` expõe `parse_song` ao Dart (ADR-0007), provada por teste de Flutter.
-3. Fechar o parser ChordPro e iniciar Song Bundle/persistência.
-4. Implementar OpenLyrics e Browser Source manual.
-5. Fechar o alpha em ensaio (R1-C), depois o piloto automatizado (R1-D) e publicar; o uso ao vivo vem **depois** e realimenta a próxima release.
+1. **Já entregue** (registrado para não repetir): `flutter analyze`/`flutter test` no pipeline; `core_l10n` integrado; chamada real Rust ↔ Flutter (`parse_song`, ADR-0007); parser ChordPro; Song Bundle/persistência (ADR-0006); OpenLyrics; projeção por URL e Browser Source do OBS; alpha (R1-C) e piloto automatizado (R1-D). O que resta da R1 é **operacional**: o ensaio do alpha com o dono.
+2. **A fila, na ordem:**
+   1. **[E-005](../epics/E-005-integracao-do-motor-no-app.md)** — integração do motor no app (áudio → análise → stems → estudo → cifra). A maior lacuna medida; **sem bloqueio externo**.
+   2. **[E-004](../epics/E-004-previa-navegavel-das-telas.md) · F7 (l10n) e F8** — a l10n é o **portão para qualquer tela virar produto**; F8 é a revisão/remoção do dono.
+   3. **[E-001](../epics/E-001-registro-do-evento-e-alinhamento-metrico.md)** — registro do evento e alinhamento métrico (F3–F5 abertos); alimenta a cifra de E-005.
+   4. **[E-006](../epics/E-006-palco-conectado.md)** — palco conectado (R2/R3); depende da **ADR-0022 aceita**, do spike S4 e do crate `band_mesh` (a criar).
+   5. **[E-003](../epics/E-003-design-das-telas.md)** — absorvido pela E-004 no escopo de telas.
+   6. **[E-002](../epics/E-002-identidade-de-instrumento.md)** — **bloqueado por material** (biblioteca IK Multimedia a instalar).
+3. **Sem mudança de alvo:** a ADR-0002 e o escopo das releases permanecem integrais — mudou a **sequência**, não o escopo. A ordem viva está no [ROADMAP](../ROADMAP.md).

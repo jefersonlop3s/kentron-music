@@ -2157,3 +2157,18 @@ Depois do aceite da ADR-0018 (sem iniciar a implementação) e da publicação d
 - **Exceção declarada:** é uma ADR escrita antes do gatilho de execução, contra a regra "nunca ADR preventiva"; a justificativa e o escopo da exceção estão no cabeçalho da ADR.
 - **O que ela não faz:** não entra no alpha (R1-C), não muda a ADR-0002 e não fecha o Spike S4.
 
+## Processo · Ordem de execução vigente: as releases são mapa, os épicos são fila (2026-12-01)
+
+**Status:** entregue — alinhamento documental publicado na linha principal.
+
+**Demanda do dono:** *"alinhe formalmente e atualize o ROADMAP / plano mestre, o que vale é o que definimos no replanejamento"*. O `ROADMAP` ordenava por releases (`R0 → R5`), o que, na leitura literal, colocava R2/R3 (E-006) **antes** de R4 (E-005); o replanejamento de 2026-11-30/12-01 já havia movido a lacuna *"motor forte, produto raso"* para a frente.
+
+**Entregue:**
+- [ROADMAP](ROADMAP.md) — nova seção **"🧭 Ordem de execução vigente"** com a fila **E-005 (1º) → E-004 F7/F8 (2º) → E-001 (3º) → E-006 (4º) → E-003 (5º) → E-002 (6º, bloqueado por material)**; o parágrafo de abertura separa **mapa do produto** de **fila**; as seções R2/R3/R4 ganham a linha **Fila**.
+- [plano-mestre v2.6](plans/plano-mestre-v2.6.md) — o §5 deixa de ser a lista de "Próximos passos" da R1 (já entregue) e passa a registrar a **ordem de execução vigente**; o §3 ganha nota de que a fonte viva de estado é o ROADMAP; a nota do topo registra a ordem.
+- [PENDING](PENDING.md) — item de governança; [CHANGELOG](../CHANGELOG.md) — entrada `[docs]`.
+
+**Escopo preservado:** a ADR-0002 e as releases permanecem integrais — mudou a **sequência**, não o alvo. Nenhuma decisão nova: a fila é a que os épicos [E-001..E-006](epics/README.md) já declaravam.
+
+**Evidência:** `verificar_refs`/`verificar_adr`/`documentation.check` verdes; o commit desta alteração (`[docs] Ordem de execução vigente formalizada no ROADMAP e no plano-mestre`).
+
