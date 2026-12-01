@@ -1,12 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../mock_data.dart';
 import '../theme/kentron_theme.dart';
 import '../widgets/common.dart';
-import 'chord_dictionary_screen.dart';
 import 'foh_screen.dart';
 import 'onboarding_screen.dart';
-import 'reader_screen.dart';
 import 'settings_screen.dart';
 import 'stage_screen.dart';
 import 'workstation_screen.dart';
@@ -92,6 +89,40 @@ class GalleryScreen extends StatelessWidget {
                 ),
               ),
             const SizedBox(height: 8),
+            PreviewCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    'Já no app, com dado real',
+                    style: KentronType.titleMd.copyWith(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  Text(
+                    'Saíram da prévia pela ADR-0024 §4, na medida em que a E-005 '
+                    'ligou cada uma ao dado real. O que falta do desenho está no '
+                    'PENDING.',
+                    style: KentronType.labelSm.copyWith(fontSize: 11),
+                  ),
+                  const SizedBox(height: 8),
+                  const Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: <Widget>[
+                      Pill('Biblioteca', color: KentronColors.outline),
+                      Pill('Estudo', color: KentronColors.outline),
+                      Pill('Dicionário de acordes', color: KentronColors.outline),
+                      Pill('Agenda & Setlists', color: KentronColors.outline),
+                      Pill('Leitor clássico', color: KentronColors.outline),
+                      Pill('Importação de áudio', color: KentronColors.outline),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
             const PreviewNotice(text: kGalleryFooter),
           ],
         ),
@@ -120,42 +151,12 @@ class GalleryScreen extends StatelessWidget {
         ],
       ),
       (
-        '2 · Biblioteca',
-        'Acervo geral, filtros avançados, lista 6/8 com stems, importador de cifra/áudio/texto',
-        <_AtalhoDeTela>[
-          _AtalhoDeTela('Aba Biblioteca', () => paraAba(0)),
-          _AtalhoDeTela('Abrir leitor clássico', () {
-            push(ReaderScreen(song: kLibrarySongs[1]));
-          }),
-        ],
-      ),
-      (
-        '3 · Estudo',
-        'Sessão com stems, velocidade com pitch lock, tablatura, clave de fá, drum chart, grade DAW',
-        <_AtalhoDeTela>[_AtalhoDeTela('Aba Estudo', () => paraAba(1))],
-      ),
-      (
-        '4 · Dicionário de acordes',
-        'Braço (capo/posições), piano (voicings), afinações alternativas, pitch monitor',
-        <_AtalhoDeTela>[
-          _AtalhoDeTela(
-            'Dicionário · C#m7',
-            () => push(const ChordDictionaryScreen()),
-          ),
-        ],
-      ),
-      (
-        '5 · Banda (P2P)',
+        '2 · Banda (P2P)',
         'Topologia, nós com ACK, ingresso por QR, chave da sala, failover',
         <_AtalhoDeTela>[_AtalhoDeTela('Aba Banda', () => paraAba(2))],
       ),
       (
-        '6 · Agenda & Setlists',
-        'Evento, montagem com reordenação, transposição coletiva ±st, export/nuvem, sync P2P',
-        <_AtalhoDeTela>[_AtalhoDeTela('Aba Agenda', () => paraAba(3))],
-      ),
-      (
-        '7 · Palco ao vivo',
+        '3 · Palco ao vivo',
         '12 estados: verso, pré-refrão, clímax, coro, solo, retorno vocal, breakdown, ritardando, failover, relé, modo avião',
         <_AtalhoDeTela>[
           _AtalhoDeTela(
@@ -185,7 +186,7 @@ class GalleryScreen extends StatelessWidget {
         ],
       ),
       (
-        '8 · Workstation (desktop)',
+        '4 · Workstation (desktop)',
         'Split maestro 40% + cifra/partitura 60%; cue disparado; foco stand (palco e partitura)',
         <_AtalhoDeTela>[
           _AtalhoDeTela(
@@ -207,14 +208,14 @@ class GalleryScreen extends StatelessWidget {
         ],
       ),
       (
-        '9 · Projeção & FOH',
+        '5 · Projeção & FOH',
         'Monitor de projeção, transmissão bilíngue, túneis Holyrics/OBS, telemetria FOH (LUFS)',
         <_AtalhoDeTela>[
           _AtalhoDeTela('Projeção & FOH', () => push(const FohScreen())),
         ],
       ),
       (
-        '10 · Ajustes & Diagnóstico',
+        '6 · Ajustes & Diagnóstico',
         '5 eixos i18n, telemetria do motor, cache, reiniciar onboarding, sobre',
         <_AtalhoDeTela>[
           _AtalhoDeTela(

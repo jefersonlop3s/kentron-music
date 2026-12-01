@@ -3,10 +3,8 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/main_preview.dart';
 import 'package:kentron_app/src/preview/mock_data.dart';
-import 'package:kentron_app/src/preview/screens/chord_dictionary_screen.dart';
 import 'package:kentron_app/src/preview/screens/foh_screen.dart';
 import 'package:kentron_app/src/preview/screens/onboarding_screen.dart';
-import 'package:kentron_app/src/preview/screens/reader_screen.dart';
 import 'package:kentron_app/src/preview/screens/settings_screen.dart';
 import 'package:kentron_app/src/preview/screens/stage_screen.dart';
 import 'package:kentron_app/src/preview/screens/workstation_screen.dart';
@@ -49,7 +47,8 @@ void main() {
     expect(find.text('Banda'), findsOneWidget);
     expect(find.text('Agenda'), findsOneWidget);
     expect(find.text('Palco'), findsOneWidget);
-    expect(find.textContaining('ACERVO GERAL'), findsOneWidget);
+    // A Biblioteca da prévia saiu (E-005 F1): a aba mostra o aviso honesto.
+    expect(find.text('Esta tela saiu da prévia'), findsOneWidget);
   });
 
   testWidgets('as 5 abas navegam para as telas certas', (tester) async {
@@ -57,7 +56,9 @@ void main() {
 
     await tester.tap(find.text('Estudo'));
     await tester.pumpAndSettle();
-    expect(find.text('Stems isolados'), findsOneWidget);
+    // E-005 ligou o Estudo ao dado real: a prévia diz isso em vez de fingir.
+    expect(find.text('Esta tela saiu da prévia'), findsOneWidget);
+    expect(find.textContaining('"Estudo"'), findsOneWidget);
 
     await tester.tap(find.text('Banda'));
     await tester.pumpAndSettle();
@@ -65,7 +66,8 @@ void main() {
 
     await tester.tap(find.text('Agenda'));
     await tester.pumpAndSettle();
-    expect(find.text('Transposição coletiva'), findsOneWidget);
+    expect(find.text('Esta tela saiu da prévia'), findsOneWidget);
+    expect(find.textContaining('"Agenda & Setlists"'), findsOneWidget);
 
     await tester.tap(find.text('Palco'));
     await tester.pumpAndSettle();
@@ -73,7 +75,7 @@ void main() {
 
     await tester.tap(find.text('Biblioteca'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('ACERVO GERAL'), findsOneWidget);
+    expect(find.textContaining('"Biblioteca"'), findsOneWidget);
   });
 
   testWidgets('o índice de telas cobre as famílias ainda em mock', (
@@ -84,18 +86,16 @@ void main() {
     await tester.tap(find.byTooltip('Índice de telas'));
     await tester.pumpAndSettle();
 
-    // A importação de áudio saiu da prévia com a E-005 F1.2 (ADR-0024 §4).
+    // Saíram da prévia pela E-005 (ADR-0024 §4): importação de áudio, biblioteca,
+    // estudo, dicionário, agenda e o leitor clássico. O índice lista as que
+    // restam e nomeia as que já viraram produto.
     for (final familia in <String>[
       '1 · Onboarding',
-      '2 · Biblioteca',
-      '3 · Estudo',
-      '4 · Dicionário de acordes',
-      '5 · Banda (P2P)',
-      '6 · Agenda & Setlists',
-      '7 · Palco ao vivo',
-      '8 · Workstation (desktop)',
-      '9 · Projeção & FOH',
-      '10 · Ajustes & Diagnóstico',
+      '2 · Banda (P2P)',
+      '3 · Palco ao vivo',
+      '4 · Workstation (desktop)',
+      '5 · Projeção & FOH',
+      '6 · Ajustes & Diagnóstico',
     ]) {
       expect(
         find.text(familia),
@@ -104,13 +104,12 @@ void main() {
       );
     }
     expect(find.textContaining('Prévia navegável (ADR-0024)'), findsOneWidget);
+    expect(find.text('Já no app, com dado real'), findsOneWidget);
   });
 
   testWidgets('cada tela da prévia abre sem exceção (fumaça)', (tester) async {
     final telas = <String, Widget>{
       'onboarding': OnboardingScreen(onDone: () {}),
-      'leitor': ReaderScreen(song: kLibrarySongs.first),
-      'dicionário': const ChordDictionaryScreen(),
       'workstation': const WorkstationScreen(),
       'workstation (cue)': const WorkstationScreen(cueDisparado: true),
       'foco stand (palco)': const StandFocusScreen(modo: StandMode.palco),
@@ -143,30 +142,6 @@ void main() {
         reason: 'cenário ${kStageScenarios[i].id} lançou exceção',
       );
     }
-  });
-
-  testWidgets('a biblioteca abre os filtros avançados e a lista 6/8', (
-    tester,
-  ) async {
-    await tester.pumpWidget(_envolver(const PreviewShell()));
-
-    await tester.tap(find.text('Título (A–Z)'));
-    await tester.pumpAndSettle();
-    expect(find.text('84 MÚSICAS NO REPOSITÓRIO'), findsOneWidget);
-
-    // Ativa o recurso "stems" — vira a lista 6/8 e o contador muda.
-    final primeiroSwitch = find.byType(Switch).first;
-    await tester.ensureVisible(primeiroSwitch);
-    await tester.pumpAndSettle();
-    await tester.tap(primeiroSwitch);
-    await tester.pumpAndSettle();
-    final aplicar = find.textContaining('Aplicar filtros').first;
-    await tester.ensureVisible(aplicar);
-    await tester.pumpAndSettle();
-    await tester.tap(aplicar);
-    await tester.pumpAndSettle();
-
-    expect(find.textContaining('FILTRO 6/8'), findsOneWidget);
   });
 
   testWidgets('a prévia não carrega letra de terceiro (guarda de conteúdo)', (

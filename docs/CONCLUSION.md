@@ -2415,3 +2415,17 @@ Primeiro achado do gate [`auditoria-de-seguranca`](../.agents/skills/auditoria-d
 **O que continua provado:** Android 16 arm64 — guarda nos dois sentidos (0,9 GiB → recusa em <1 s; 5,7 GiB → separação em 136 s) e o caminho do host no aparelho recusado. O iOS entra assim que o framework carregar; o código da guarda já está lá.
 
 **Evidência:** `mir_engine` **184**, `kentron_ffi` **70**, `flutter test` **157**, `analyze`/`clippy` verdes.
+
+## R1 · E-004 F8.2: a prévia sai tela a tela — cinco famílias viraram produto (2026-12-01)
+
+**Status:** entregue e integrado (`main` local; push é ato do dono).
+
+**Demanda:** era o item 1 da fila da E-004 (depois do E-005) — a ADR-0024 §4 manda a tela da prévia sair no mesmo momento em que a versão real a substitui. Só a importação de áudio tinha saído.
+
+**Auditoria (evidência, não impressão):** cruzei as 11 famílias com os arquivos de `lib/src/stage/`. Têm versão ligada ao dado real: biblioteca (`library_page`), leitor (`song_reader_page`), estudo (`study_page`), dicionário (`chord_dictionary_page`, F5.2) e agenda (`agenda_page` + `agenda_editor_page`). Não têm: onboarding (só no mock), banda e palco (E-006), workstation (desktop), FOH (R3.3) e ajustes (sem tela real).
+
+**Entregue:** as **cinco** telas saíram (`library_screen`, `study_screen`, `chord_dictionary_screen`, `agenda_screen`, `reader_screen`). O **índice** lista as **6 famílias** que restam e ganhou o cartão **"Já no app, com dado real"**; as **abas** do shell continuam existindo — a barra de 5 abas é o desenho (ADR-0023) — com um aviso honesto no lugar do mock, em vez de fingir uma tela que já é produto.
+
+**O que não se perdeu:** os **deltas** (o que o desenho tinha e a tela real não tem) foram para o `PENDING` com dono — filtros/ordenação/importador da biblioteca (R1-A/R1.1), tablatura e notas de ensaio do estudo (R1.1 e campo novo de domínio), piano/voicings do dicionário, transposição coletiva/export/sync da agenda (E-006/R2). O leitor não tem delta: a tela real cobre cifra, transposição e projeção.
+
+**Evidência:** `flutter test` **156** (a prévia mantém os 6 testes, inclusive a guarda de conteúdo e os 12 cenários de palco), `flutter analyze` limpo. **Efeito colateral medido:** a superfície do **F7 caiu de 632 para 350 literais únicos** — remover antes de traduzir evitou pagar ARB de tela que ia embora.

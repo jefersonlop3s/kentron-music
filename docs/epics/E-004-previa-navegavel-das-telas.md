@@ -56,9 +56,10 @@ Dar ao dono a **prévia navegável de todas as telas do brief** — no idioma vi
 - [ ] **F7.2** Revisão de terminologia (notação sistêmica, "compasso", "cue") com o dono.
 
 ### F8 · Revisão e remoção *(aberta)*
-- [ ] **F8.1** Dono revisa a prévia tela a tela (ADR-0023 aceita/revisada com o que a revisão apontar).
+- [ ] **F8.1** Dono revisa a prévia tela a tela (ADR-0023 aceita/revisada com o que a revisão apontar). **Nota:** a revisão agora é sobre **6** famílias — as outras cinco já são produto.
 - [ ] **F8.2** Cada tela ligada ao dado real (E-005/E-006) sai da prévia no mesmo commit (critério da ADR-0024 §4).
-  - [x] **Importação de áudio — saiu *(2026-12-01)***, com a **E-005 F1.2**: `preview/screens/audio_import_screen.dart` removida; a galeria foi renumerada para **10** famílias (o índice conta dinamicamente) e o importador da biblioteca da prévia deixou de empurrar a tela. **Próximas a sair:** Estudo (E-005 F3) e Palco/Banda/FOH (E-006).
+  - [x] **Importação de áudio — saiu *(2026-12-01)***, com a **E-005 F1.2**: `preview/screens/audio_import_screen.dart` removida; a galeria foi renumerada e o importador da biblioteca da prévia deixou de empurrar a tela.
+  - [x] **Auditoria e remoção das telas já ligadas ao real *(2026-12-01)*** — com a E-005 entregue, saíram **cinco** telas: **biblioteca**, **estudo**, **dicionário de acordes**, **agenda** e o **leitor clássico** (`library_screen`, `study_screen`, `chord_dictionary_screen`, `agenda_screen`, `reader_screen`). O índice agora lista **6 famílias** em mock (onboarding, banda, palco, workstation, projeção & FOH, ajustes) e um cartão **"Já no app, com dado real"** nomeia as que saíram; as abas do shell mostram um aviso honesto no lugar do mock (a barra de 5 abas continua sendo o desenho — ADR-0023). **O que o mock tinha e a tela real ainda não tem foi para o PENDING** (deltas medidos), em vez de se perder junto. **Medido:** `flutter test` **156** (a prévia tem 6 testes, incluindo a guarda de conteúdo) e a superfície do F7 caiu de **632 para 350** literais. **Restam no mock:** onboarding (sem tela real), banda e palco (E-006), workstation (desktop), FOH (R3.3) e ajustes (sem tela real).
 
 ## Aceite
 
