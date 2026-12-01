@@ -27,12 +27,7 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### opencode/e005-f1-analise — E-005 F1: análise de áudio no app (ponte FFI + tela)
-- **Início**: 2026-12-01 10:22 (UTC) · **Última atualização**: 2026-12-01 10:22 (UTC)
-- **Repositórios**: `kentron-music` (`main` = `8a071e7`) · **Branches**: `feat/e005-f1-analise` · **Worktrees**: nenhum
-- **Demanda**: executar o **E-005** (1º na ordem de execução vigente). Começar por **F1.1**: `analisar_audio` na ponte `kentron_ffi`, com o resultado ligado à tela de importação real (F1.2). Progresso por `StreamSink` do frb é F1.1b (exige smoke test).
-- **Paths sob edição**: `crates/kentron_ffi/src/bridge.rs`, `apps/kentron_app/lib/src/rust/**` (gerado), `apps/kentron_app/test/**`, `docs/epics/E-005-integracao-do-motor-no-app.md`
-- **Status**: em andamento · **PRs**: nenhum
+Nenhuma sessão ativa no momento. A frente `opencode/e005-f1-analise` fechou a **F1.1a** da E-005 e está em "Concluído recentemente".
 
 A sessão `cline/3ff0f` foi encerrada e está em "Concluído recentemente".
 
@@ -297,6 +292,19 @@ A sessão `cline/3ff0f` foi encerrada e está em "Concluído recentemente".
 - **Status**: **encerrada pelo dono em 2026-11-29 — "não trabalharemos daqui"**; a demanda **segue aberta** e foi **liberada para outra sessão** (folha de decisões, item 12, 2026-11-27). · **PRs**: —
 
 ## 🟢 Concluído recentemente
+
+### opencode/e005-f1-analise — E-005 F1: análise de áudio no app (ponte FFI + tela)
+- **Início**: 2026-12-01 10:22 (UTC) · **Última atualização**: 2026-12-01 10:26 (UTC)
+- **Repositórios**: `kentron-music` (`main` = `ba3e58a`, `--ff-only`) · **Branches**: `feat/e005-f1-analise` (integrada; **não apagada** — remoção exige autorização do dono) · **Worktrees**: nenhum
+- **Demanda**: executar o **E-005** (1º na ordem de execução). Plano detalhado registrado no épico; **F1.1a** entregue.
+- **Paths sob edição**: nenhum (concluído).
+- **Status**: concluído. · **PRs**: nenhum (merges locais `--ff-only`; **push não feito** — aguarda decisão do dono).
+
+**Feito:** `2246e7f` — plano detalhado (F1–F5) no `docs/epics/E-005-integracao-do-motor-no-app.md` + PENDING/CHANGELOG (web **fora** de F1–F3, por decisão do dono). `ba3e58a` — `analisar_audio(caminho) -> ResumoAnalise` no `kentron_ffi` (DTO mapeado 1:1 ao `report::Report`, abstenções preservadas), bindings regerados (frb 2.13.0), **3 testes no crate** + **2 na ponte** atravessando o **cdylib real**.
+
+**Medido:** `cargo test -p kentron_ffi` **38 verdes** (3 novos); `flutter test` **112 verdes** (2 novos); `flutter analyze` **0 issues**; `clippy -D warnings` e `cargo fmt --check` limpos; `verificar_refs`/`documentation.check` verdes.
+
+**Aberto (a fila do E-005):** **F1.1b** (progresso por `StreamSink` + smoke test), **F1.2** (tela de importação real), **F1.3** (persistência com hash); depois **F4.1**, **F2**, **F3** (spike do time-stretch), **F4.2/F4.3/F5**. **Web** fora de F1–F3 (reavaliar com o motor provado).
 
 ### opencode/ordem-de-execucao — Formaliza a ordem de execução vigente (releases = mapa, épicos = fila)
 - **Início**: 2026-12-01 10:10 (UTC) · **Última atualização**: 2026-12-01 10:12 (UTC)
