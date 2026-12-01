@@ -1,4 +1,8 @@
 # Changelog
+## [feat] E-005 F1.2 — a tela de importação de áudio é real: `file_selector` + motor MIR (2026-12-01)
+
+Nova tela [`audio_import_page.dart`](apps/kentron_app/lib/src/stage/audio_import_page.dart): seleção com o pacote **oficial** `file_selector` (BSD-3-Clause), análise **real** pelo stream do F1.1b (progresso por etapa), números **do motor** (bpm, tom, compasso, seções, acordes) com a **abstenção** marcada, e erro com diagnóstico (`AreaDeErro`). Ligada na `HomeScreen`; strings nos ARBs (pt/en/es + `pt_PT`). A tela **mock** saiu da prévia (ADR-0024 §4): `preview/screens/audio_import_screen.dart` removida e a galeria reindexada para **10** famílias. **Medido:** `flutter analyze` **0 issues**, `flutter test` **118 verdes**, `check_arb` OK, gate de segurança OK.
+
 ## [feat] E-005 F1.1b — o progresso da análise chega ao app por stream (2026-12-01)
 
 `analisar_audio_com_progresso(caminho, sink) -> Stream<ProgressoAnalise>` no `kentron_ffi`: o **primeiro `StreamSink`** desta ponte (flutter_rust_bridge 2.13). Emite `Decodificar` (0,1) → `Analisar` (0,4) → `Concluida` (1,0, com o `resumo`); em falha, o evento final traz o `erro`. O **smoke test que o plano exigia** está em `apps/kentron_app/test/bridge_test.dart` — o evento chega ao Dart, nos dois desfechos. **Fecha o F1.1** da [E-005](docs/epics/E-005-integracao-do-motor-no-app.md); restam **F1.2** (tela real) e **F1.3** (persistência). **Medido:** `cargo test -p kentron_ffi` **41 verdes**, `flutter test` **114 verdes**, `analyze`/`clippy -D warnings`/`fmt` limpos.

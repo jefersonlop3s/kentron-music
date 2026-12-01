@@ -4,6 +4,7 @@ import 'package:kentron_app/src/preview/theme/kentron_theme.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/rust/frb_generated.dart';
 import 'package:kentron_app/src/stage/agenda_page.dart';
+import 'package:kentron_app/src/stage/audio_import_page.dart';
 import 'package:kentron_app/src/stage/library_page.dart';
 import 'package:kentron_app/src/stage/projection_bootstrap.dart';
 import 'package:kentron_app/src/stage/projection_link.dart';
@@ -180,6 +181,17 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
               child: const Text('Biblioteca'),
+            ),
+            const SizedBox(height: 12),
+            // Importação de áudio real (E-005 F1.2): o motor MIR lê o arquivo.
+            OutlinedButton.icon(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const AudioImportPage(),
+                ),
+              ),
+              icon: const Icon(Icons.audio_file_outlined, size: 18),
+              label: const Text('Importar áudio'),
             ),
             const SizedBox(height: 12),
             OutlinedButton(

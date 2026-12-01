@@ -68,5 +68,18 @@
   "usoWorks": "{count, plural, =0{ninguna obra} =1{1 obra} other{{count} obras}}",
   "usoPublicWorks": "{count, plural, =0{ninguna obra en dominio público} =1{1 obra en dominio público} other{{count} obras en dominio público}}",
   "usoWorksWithoutRecord": "{count, plural, =0{ninguna obra sin ficha} =1{1 obra sin ficha} other{{count} obras sin ficha}}",
-  "usoSemFicha": "sin ficha"
+  "usoSemFicha": "sin ficha",
+  "audioImportTitle": "Importar audio",
+  "audioImportPick": "Elegir archivo de audio",
+  "audioImportHint": "El motor lee el archivo en tu dispositivo. Nada se envía.",
+  "audioImportRunning": "Analizando…",
+  "audioImportStageDecode": "Leyendo el archivo",
+  "audioImportStageAnalyse": "Analizando",
+  "audioImportStageDone": "Listo",
+  "audioImportFailed": "No se pudo analizar el audio",
+  "audioImportBpm": "Tempo",
+  "audioImportKey": "Tono",
+  "audioImportTime": "Compás",
+  "audioImportSections": "Secciones",
+  "audioImportNoReading": "el motor no decidió"
 }

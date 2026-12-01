@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/main_preview.dart';
 import 'package:kentron_app/src/preview/mock_data.dart';
-import 'package:kentron_app/src/preview/screens/audio_import_screen.dart';
 import 'package:kentron_app/src/preview/screens/chord_dictionary_screen.dart';
 import 'package:kentron_app/src/preview/screens/foh_screen.dart';
 import 'package:kentron_app/src/preview/screens/onboarding_screen.dart';
@@ -77,7 +76,7 @@ void main() {
     expect(find.textContaining('ACERVO GERAL'), findsOneWidget);
   });
 
-  testWidgets('o índice de telas cobre as 11 famílias do brief', (
+  testWidgets('o índice de telas cobre as famílias ainda em mock', (
     tester,
   ) async {
     await tester.pumpWidget(_envolver(const PreviewShell()));
@@ -85,18 +84,18 @@ void main() {
     await tester.tap(find.byTooltip('Índice de telas'));
     await tester.pumpAndSettle();
 
+    // A importação de áudio saiu da prévia com a E-005 F1.2 (ADR-0024 §4).
     for (final familia in <String>[
       '1 · Onboarding',
       '2 · Biblioteca',
-      '3 · Importação de áudio (MIR)',
-      '4 · Estudo',
-      '5 · Dicionário de acordes',
-      '6 · Banda (P2P)',
-      '7 · Agenda & Setlists',
-      '8 · Palco ao vivo',
-      '9 · Workstation (desktop)',
-      '10 · Projeção & FOH',
-      '11 · Ajustes & Diagnóstico',
+      '3 · Estudo',
+      '4 · Dicionário de acordes',
+      '5 · Banda (P2P)',
+      '6 · Agenda & Setlists',
+      '7 · Palco ao vivo',
+      '8 · Workstation (desktop)',
+      '9 · Projeção & FOH',
+      '10 · Ajustes & Diagnóstico',
     ]) {
       expect(
         find.text(familia),
@@ -112,8 +111,6 @@ void main() {
       'onboarding': OnboardingScreen(onDone: () {}),
       'leitor': ReaderScreen(song: kLibrarySongs.first),
       'dicionário': const ChordDictionaryScreen(),
-      'importação (análise)': const AudioImportScreen(estadoInicial: 0),
-      'importação (stems)': const AudioImportScreen(estadoInicial: 1),
       'workstation': const WorkstationScreen(),
       'workstation (cue)': const WorkstationScreen(cueDisparado: true),
       'foco stand (palco)': const StandFocusScreen(modo: StandMode.palco),

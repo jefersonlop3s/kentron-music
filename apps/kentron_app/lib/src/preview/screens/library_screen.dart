@@ -4,7 +4,6 @@ import '../mock_data.dart';
 import '../models.dart';
 import '../theme/kentron_theme.dart';
 import '../widgets/common.dart';
-import 'audio_import_screen.dart';
 import 'reader_screen.dart';
 
 /// Biblioteca da prévia: acervo ordenado, filtros avançados, lista 6/8 com
@@ -538,21 +537,13 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 padding: const EdgeInsets.all(12),
                 onTap: () {
                   Navigator.of(context).pop();
-                  if (titulo.startsWith('Carregar áudio')) {
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const AudioImportScreen(),
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        '$titulo — o fluxo real vive fora da prévia (E-005 F1.2)',
                       ),
-                    );
-                  } else {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          '$titulo — fluxo real na prévia (E-005 cobre a integração)',
-                        ),
-                      ),
-                    );
-                  }
+                    ),
+                  );
                 },
                 child: Row(
                   children: <Widget>[

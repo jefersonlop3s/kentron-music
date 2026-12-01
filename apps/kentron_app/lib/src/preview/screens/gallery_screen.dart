@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import '../mock_data.dart';
 import '../theme/kentron_theme.dart';
 import '../widgets/common.dart';
-import 'audio_import_screen.dart';
 import 'chord_dictionary_screen.dart';
 import 'foh_screen.dart';
 import 'onboarding_screen.dart';
@@ -12,8 +11,10 @@ import 'settings_screen.dart';
 import 'stage_screen.dart';
 import 'workstation_screen.dart';
 
-/// Índice de telas da prévia: prova de cobertura das 11 famílias do brief,
-/// com salto direto para cada tela e cada estado (ADR-0023/ADR-0024).
+/// Índice de telas da prévia: prova de cobertura das famílias do brief **ainda
+/// em mock**, com salto direto para cada tela e cada estado (ADR-0023/ADR-0024).
+/// Cada família sai daqui quando o dado real chega (ADR-0024 §4) — a importação
+/// de áudio saiu com a E-005 F1.2.
 class GalleryScreen extends StatelessWidget {
   const GalleryScreen({
     super.key,
@@ -129,26 +130,12 @@ class GalleryScreen extends StatelessWidget {
         ],
       ),
       (
-        '3 · Importação de áudio (MIR)',
-        'Análise em etapas (Symphonia → compasso/BPM → harmonia → Demucs) e conclusão com stems',
-        <_AtalhoDeTela>[
-          _AtalhoDeTela(
-            'Análise em execução',
-            () => push(const AudioImportScreen(estadoInicial: 0)),
-          ),
-          _AtalhoDeTela(
-            'Concluído com stems',
-            () => push(const AudioImportScreen(estadoInicial: 1)),
-          ),
-        ],
-      ),
-      (
-        '4 · Estudo',
+        '3 · Estudo',
         'Sessão com stems, velocidade com pitch lock, tablatura, clave de fá, drum chart, grade DAW',
         <_AtalhoDeTela>[_AtalhoDeTela('Aba Estudo', () => paraAba(1))],
       ),
       (
-        '5 · Dicionário de acordes',
+        '4 · Dicionário de acordes',
         'Braço (capo/posições), piano (voicings), afinações alternativas, pitch monitor',
         <_AtalhoDeTela>[
           _AtalhoDeTela(
@@ -158,17 +145,17 @@ class GalleryScreen extends StatelessWidget {
         ],
       ),
       (
-        '6 · Banda (P2P)',
+        '5 · Banda (P2P)',
         'Topologia, nós com ACK, ingresso por QR, chave da sala, failover',
         <_AtalhoDeTela>[_AtalhoDeTela('Aba Banda', () => paraAba(2))],
       ),
       (
-        '7 · Agenda & Setlists',
+        '6 · Agenda & Setlists',
         'Evento, montagem com reordenação, transposição coletiva ±st, export/nuvem, sync P2P',
         <_AtalhoDeTela>[_AtalhoDeTela('Aba Agenda', () => paraAba(3))],
       ),
       (
-        '8 · Palco ao vivo',
+        '7 · Palco ao vivo',
         '12 estados: verso, pré-refrão, clímax, coro, solo, retorno vocal, breakdown, ritardando, failover, relé, modo avião',
         <_AtalhoDeTela>[
           _AtalhoDeTela(
@@ -198,7 +185,7 @@ class GalleryScreen extends StatelessWidget {
         ],
       ),
       (
-        '9 · Workstation (desktop)',
+        '8 · Workstation (desktop)',
         'Split maestro 40% + cifra/partitura 60%; cue disparado; foco stand (palco e partitura)',
         <_AtalhoDeTela>[
           _AtalhoDeTela(
@@ -220,14 +207,14 @@ class GalleryScreen extends StatelessWidget {
         ],
       ),
       (
-        '10 · Projeção & FOH',
+        '9 · Projeção & FOH',
         'Monitor de projeção, transmissão bilíngue, túneis Holyrics/OBS, telemetria FOH (LUFS)',
         <_AtalhoDeTela>[
           _AtalhoDeTela('Projeção & FOH', () => push(const FohScreen())),
         ],
       ),
       (
-        '11 · Ajustes & Diagnóstico',
+        '10 · Ajustes & Diagnóstico',
         '5 eixos i18n, telemetria do motor, cache, reiniciar onboarding, sobre',
         <_AtalhoDeTela>[
           _AtalhoDeTela(

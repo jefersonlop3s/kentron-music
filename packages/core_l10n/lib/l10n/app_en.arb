@@ -310,5 +310,57 @@
   "usoSemFicha": "no record",
   "@usoSemFicha": {
     "description": "Badge of one work in the report: the engine has no record for it, so it affirms neither public domain nor protected."
+  },
+  "audioImportTitle": "Import audio",
+  "@audioImportTitle": {
+    "description": "Title of the audio import screen (E-005 F1.2)."
+  },
+  "audioImportPick": "Choose an audio file",
+  "@audioImportPick": {
+    "description": "Button that opens the file chooser for an audio file."
+  },
+  "audioImportHint": "The engine reads the file on your device. Nothing is uploaded.",
+  "@audioImportHint": {
+    "description": "Reassurance that analysis is on-device and offline."
+  },
+  "audioImportRunning": "Analysing…",
+  "@audioImportRunning": {
+    "description": "Progress label while the engine analyses."
+  },
+  "audioImportStageDecode": "Reading the file",
+  "@audioImportStageDecode": {
+    "description": "Progress stage: decoding the file (Symphonia)."
+  },
+  "audioImportStageAnalyse": "Analysing",
+  "@audioImportStageAnalyse": {
+    "description": "Progress stage: tempo, key, chords, structure, dynamics."
+  },
+  "audioImportStageDone": "Done",
+  "@audioImportStageDone": {
+    "description": "Progress stage: finished."
+  },
+  "audioImportFailed": "Could not analyse the audio",
+  "@audioImportFailed": {
+    "description": "Error title when the engine refuses the file, with the reason below."
+  },
+  "audioImportBpm": "Tempo",
+  "@audioImportBpm": {
+    "description": "Label of the tempo (BPM) read by the engine."
+  },
+  "audioImportKey": "Key",
+  "@audioImportKey": {
+    "description": "Label of the key read by the engine."
+  },
+  "audioImportTime": "Time",
+  "@audioImportTime": {
+    "description": "Label of the time signature read by the engine."
+  },
+  "audioImportSections": "Sections",
+  "@audioImportSections": {
+    "description": "Label of the number of sections read by the engine."
+  },
+  "audioImportNoReading": "the engine did not decide",
+  "@audioImportNoReading": {
+    "description": "Shown where the engine abstains (e.g. no meter confidence) instead of a guess."
   }
 }

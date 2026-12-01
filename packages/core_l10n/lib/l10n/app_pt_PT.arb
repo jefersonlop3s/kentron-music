@@ -4,5 +4,8 @@
   "gearMixingConsole": "Mesa de mistura",
   "gearProjectionScreen": "Ecrã",
   "stageProjectNext": "Próxima secção",
-  "stageProjectPrevious": "Secção anterior"
+  "stageProjectPrevious": "Secção anterior",
+  "audioImportPick": "Escolher ficheiro de áudio",
+  "audioImportHint": "O motor lê o ficheiro no seu aparelho. Nada é enviado.",
+  "audioImportStageDecode": "A ler o ficheiro"
 }

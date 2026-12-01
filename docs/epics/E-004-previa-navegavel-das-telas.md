@@ -58,6 +58,7 @@ Dar ao dono a **prévia navegável de todas as telas do brief** — no idioma vi
 ### F8 · Revisão e remoção *(aberta)*
 - [ ] **F8.1** Dono revisa a prévia tela a tela (ADR-0023 aceita/revisada com o que a revisão apontar).
 - [ ] **F8.2** Cada tela ligada ao dado real (E-005/E-006) sai da prévia no mesmo commit (critério da ADR-0024 §4).
+  - [x] **Importação de áudio — saiu *(2026-12-01)***, com a **E-005 F1.2**: `preview/screens/audio_import_screen.dart` removida; a galeria foi renumerada para **10** famílias (o índice conta dinamicamente) e o importador da biblioteca da prévia deixou de empurrar a tela. **Próximas a sair:** Estudo (E-005 F3) e Palco/Banda/FOH (E-006).
 
 ## Aceite
 
