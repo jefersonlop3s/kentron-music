@@ -304,6 +304,8 @@ Nenhuma sessão ativa no momento. A sessão `cline/3ff0f` foi encerrada e está 
 
 **Aberto declarado (não esquecido):** l10n da prévia (F7 — strings → ARB com paridade; portão para a tela virar produto); revisão do dono tela a tela (F8); a prévia desenha o que **ainda não existe** (importação de áudio/MIR no app, stems, mesh, FOH) e **falha alto** onde não há backend — a tela de Banda só sai da prévia quando o crate `band_mesh` existir.
 
+**Aceite do dono (2026-12-01):** *"ok, adr 0023 também aceita .. épicos aceitos, commit e mergeie"* → registrado em `85e3c05`: **ADR-0023 aceita** (o inventário das 11 famílias + barra de 5 abas vira contrato) e **E-004/E-005/E-006 aceitos**; a **ADR-0020** passou a **substituída** com rastreabilidade nos dois sentidos (arquivo da ADR, `ADR-INDEX`, `PENDING`, `ROADMAP`, `CHANGELOG`). **Não há mais decisão de telas pendente do dono**; restam as filas de execução (F7/F8 da prévia; E-005 motor→app; E-006 palco) e a ADR-0022 (aguardando aceite para o R2).
+
 ### cline/3ff0f — Pacote Android instalável v0.1.0-alpha.1 + ADR-0020/0021 + E-003
 - **Início**: 2026-11-29 22:00 (UTC) · **Última atualização**: 2026-12-01 00:26 (UTC)
 - **Repositórios**: `kentron-music` (`main` = `339ef73`, fast-forward) · **Branches**: `cline/3ff0f`, `docs/mapa-adr-0020`, `docs/adr-0022`, `docs/adr-0022-emenda` (todas integradas; **não apagadas** — remoção exige autorização do dono) · **Worktrees**: `~/.cline/worktrees/3ff0f/app-music`
