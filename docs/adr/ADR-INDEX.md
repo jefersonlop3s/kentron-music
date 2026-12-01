@@ -32,5 +32,6 @@ Status: Proposto → Aceito | Rejeitado | Descontinuado | Substituído. **O acei
 | ADR-0024 | Prévia de telas em mock (execução do inventário antes da integração) | **Aceito** — por instrução direta do dono (esta sessão) | 2026-11-30 | kentron-music |
 | ADR-0025 | Vínculo áudio ↔ obra: a versão é a unidade, a obra é o agrupador | **Aceito** pelo dono em 2026-12-01 (revisado no mesmo dia: a redação de lista plana caiu com os casos *Espelhos Mágicos* / *Ousado Amor*) | 2026-12-01 | kentron-music |
 | ADR-0026 | Afinador por corda: estimador de pitch para afinação (e o limite contra a identidade) | **Aceito** pelo dono em 2026-12-01 (escopo do F5.1); emenda a ADR-0019 (identidade segue bloqueada) | 2026-12-01 | kentron-music |
+| ADR-0027 | Distribuição dos pesos do separador: baixar no primeiro uso, com hash conferido | **Proposto** — aguarda aceite do dono; muda o artefato de release (APK × download) | 2026-12-01 | kentron-music |
 
-**Próximo número livre**: ADR-0027.
+**Próximo número livre**: ADR-0028.

@@ -222,14 +222,29 @@ pub fn analisar_audio_com_progresso(caminho: String, sink: StreamSink<ProgressoA
 
 /// **sha256** do conteúdo do arquivo, em hex — a identidade da entrada (F1.3).
 ///
+/// Lê em blocos, em vez de carregar o arquivo inteiro: a mesma função identifica
+/// a gravação (dezenas de MB) **e** os pesos do separador (130 MB) no aparelho,
+/// onde o pico de memória importa.
+///
 /// # Errors
 ///
-/// Devolve erro quando o arquivo não pode ser lido.
+/// Devolve erro quando o arquivo não pode ser aberto ou lido.
 fn hash_do_arquivo(caminho: &str) -> Result<String, String> {
     use sha2::{Digest, Sha256};
-    let bytes = std::fs::read(caminho).map_err(|erro| format!("{caminho}: {erro}"))?;
+    use std::io::Read;
+
+    let mut arquivo = std::fs::File::open(caminho).map_err(|erro| format!("{caminho}: {erro}"))?;
     let mut hasher = Sha256::new();
-    hasher.update(&bytes);
+    let mut bloco = vec![0u8; 1 << 20];
+    loop {
+        let lidos = arquivo
+            .read(&mut bloco)
+            .map_err(|erro| format!("{caminho}: {erro}"))?;
+        if lidos == 0 {
+            break;
+        }
+        hasher.update(&bloco[..lidos]);
+    }
     Ok(format!("{:x}", hasher.finalize()))
 }
 
@@ -837,21 +852,77 @@ where
     Ok(stems_do_diretorio(&diretorio, &hash, false))
 }
 
+/// Onde os pesos do separador moram, **dentro da biblioteca** (`<base_dir>/modelos`).
+///
+/// Antes, a ponte usava `stems_onnx::caminho_padrao()`, que é **relativo ao
+/// diretório de trabalho** (`models/weights/htdemucs_6s/htdemucs_6s.onnx`): no
+/// CLI funciona porque se roda da raiz do repositório; no aparelho não existe
+/// diretório de trabalho — a separação reprovava sem dizer onde o arquivo devia
+/// estar. A biblioteca é o único diretório gravável e estável nos três alvos
+/// (Android, iOS, desktop), então os pesos passam a viver ao lado das análises.
+fn caminho_dos_pesos(base_dir: &str) -> std::path::PathBuf {
+    std::path::Path::new(base_dir)
+        .join("modelos")
+        .join("htdemucs_6s.onnx")
+}
+
+/// Confere que os pesos estão no lugar **e** são os pesos certos (sha256).
+///
+/// O hash não é enfeite: é o que garante que a inferência rodou com o modelo que
+/// a [ADR-0017] aprovou e cujo separador o manifesto de stems declara. Um
+/// download truncado passa por "arquivo existe" e falharia no meio da
+/// inferência, com erro de tensor — aqui reprova antes, dizendo o que fazer.
+///
+/// [ADR-0017]: ../../docs/adr/0017-separacao-de-bateria-por-modelo.md
+///
+/// # Errors
+///
+/// Devolve erro quando o arquivo não existe ou quando o sha256 não confere.
+fn conferir_pesos(caminho: &std::path::Path) -> Result<(), String> {
+    if !caminho.is_file() {
+        return Err(format!(
+            "os pesos do separador não estão em {} (htdemucs_6s.onnx, ~130 MB, \
+             sha256 {HASH_MODELO_HTDEMUCS_6S}). Instale os pesos nesse caminho \
+             (no host: `scripts/baixar-pesos.sh` e copie; no aparelho: a tela de \
+             importação baixa e confere)",
+            caminho.display()
+        ));
+    }
+    let hash = hash_do_arquivo(&caminho.to_string_lossy())?;
+    if hash != HASH_MODELO_HTDEMUCS_6S {
+        return Err(format!(
+            "os pesos em {} não são os aprovados: sha256 {hash}, esperado \
+             {HASH_MODELO_HTDEMUCS_6S} — arquivo corrompido ou truncado; baixe de novo",
+            caminho.display()
+        ));
+    }
+    Ok(())
+}
+
 /// Separa os stems de um áudio, com **cache por hash** (F2.1).
 ///
 /// Separa **uma vez** por faixa: o resultado fica em `<base_dir>/stems/<hash>/`
 /// e a chamada seguinte devolve o cache (`cacheado = true`). O relatório declara
 /// o **separador** (`htdemucs_6s`) e o **hash do modelo** — previsibilidade por
-/// versão. Os pesos vêm por `scripts/baixar-pesos.sh` (nada de peso no git).
+/// versão.
+///
+/// Os pesos vivem em `<base_dir>/modelos/htdemucs_6s.onnx` (ver
+/// [`caminho_dos_pesos`]) e são conferidos por sha256 antes da inferência.
 ///
 /// # Errors
 ///
-/// Devolve erro quando o áudio não pode ser lido/decodificado, quando os pesos do
-/// separador não estão no lugar, ou quando um stem não pode ser gravado.
+/// Devolve erro quando o áudio não pode ser lido/decodificado, quando os pesos
+/// não estão no lugar ou não são os aprovados, ou quando um stem não pode ser
+/// gravado.
 pub fn separar_stems(base_dir: String, caminho: String) -> Result<Stems, String> {
+    let pesos = caminho_dos_pesos(&base_dir);
     separar_com_separador(&base_dir, &caminho, |caminho_audio| {
+        // Só quem vai separar de verdade precisa dos pesos: o cache hit não paga
+        // a leitura de 130 MB, e a conferência de sha256 fica no mesmo lugar em
+        // que o modelo é usado.
+        conferir_pesos(&pesos)?;
         let audio = mir_engine::decode::abrir(std::path::Path::new(caminho_audio))?;
-        mir_engine::stems_onnx::separar(&audio, &mir_engine::stems_onnx::caminho_padrao())
+        mir_engine::stems_onnx::separar(&audio, &pesos)
     })
 }
 
@@ -3394,6 +3465,49 @@ mod tests {
         wav_em(&audio, 44_100);
         let erro = separar_stems(scratch.base_dir(), audio.to_string_lossy().into_owned())
             .expect_err("sem pesos deve falhar");
-        assert!(!erro.is_empty());
+        // O erro **diz onde** o arquivo devia estar: antes ele vinha do caminho
+        // relativo ao diretório de trabalho, que no aparelho não existe.
+        let esperado = scratch.path().join("modelos").join("htdemucs_6s.onnx");
+        assert!(
+            erro.contains(&esperado.to_string_lossy().into_owned()),
+            "o erro deve citar {esperado:?}: {erro}"
+        );
+        assert!(erro.contains(HASH_MODELO_HTDEMUCS_6S), "{erro}");
+    }
+
+    #[test]
+    fn separar_stems_com_pesos_de_outro_arquivo_falha_antes_de_separar() {
+        // "O arquivo existe" não é "o arquivo é o modelo": um download truncado
+        // passa pela existência e explodiria no meio da inferência. O sha256
+        // reprova antes, e o erro nomeia os dois hashes.
+        let scratch = Scratch::new("stems-pesos-errados");
+        let audio = scratch.path().join("m.wav");
+        wav_em(&audio, 44_100);
+        let modelos = scratch.path().join("modelos");
+        std::fs::create_dir_all(&modelos).expect("criar modelos");
+        std::fs::write(modelos.join("htdemucs_6s.onnx"), b"nao e o modelo").expect("gravar");
+
+        let erro = separar_stems(scratch.base_dir(), audio.to_string_lossy().into_owned())
+            .expect_err("pesos errados devem falhar");
+        assert!(erro.contains("não são os aprovados"), "{erro}");
+        assert!(erro.contains(HASH_MODELO_HTDEMUCS_6S), "{erro}");
+        // E nada de cache escrito pela metade.
+        assert!(
+            !scratch.path().join("stems").is_dir(),
+            "não deve gravar cache quando os pesos são recusados"
+        );
+    }
+
+    #[test]
+    fn hash_do_arquivo_confere_o_valor_conhecido() {
+        // O hash em blocos tem de dar o mesmo resultado do conteúdo inteiro.
+        let scratch = Scratch::new("hash");
+        let caminho = scratch.path().join("abc.bin");
+        std::fs::write(&caminho, b"abc").expect("gravar");
+        let hash = hash_do_arquivo(&caminho.to_string_lossy()).expect("hash");
+        assert_eq!(
+            hash,
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        );
     }
 }

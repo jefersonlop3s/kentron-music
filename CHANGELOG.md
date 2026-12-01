@@ -1,4 +1,8 @@
 # Changelog
+## [fix] E-005 (resíduo) — os pesos do separador moram na biblioteca, e o sha256 é conferido (2026-12-01)
+
+A ponte resolvia os pesos do separador por `stems_onnx::caminho_padrao()`, **relativo ao diretório de trabalho** — funciona no CLI e **não existe** em Android/iOS. Agora os pesos vivem em `<base_dir>/modelos/htdemucs_6s.onnx` (`caminho_dos_pesos`) e `conferir_pesos` distingue os dois modos de falha: arquivo ausente (erro diz caminho, tamanho e como instalar) e **sha256 divergente** (diz obtido × esperado) — um download truncado falha antes da inferência, não no meio dela. O `hash_do_arquivo` passou a ler em blocos de 1 MiB (a mesma função identifica a gravação e confere 130 MB de pesos sem carregá-los inteiros). **Medido:** `kentron_ffi` **63 verdes** (3 novos), clippy limpo; **prova nos dois sentidos** — revertendo o caminho, os dois testes de separação reprovam com o caminho relativo (`models/weights/…`). **Achado que corrige o registro:** o runtime ONNX **já está empacotado** (linkado estaticamente pelo `ort`: `llvm-readelf` no `.so` arm64 não pede `libonnxruntime.so`; 32 mil símbolos do runtime no binário de 34,7 MB; framework iOS de 30,1 MB) — o que falta é só o arquivo de pesos. **GAP:** [stems sem pesos no aparelho](docs/gaps/2026-12-01-stems-sem-pesos-no-aparelho.md).
+
 ## [fix] E-005 F4.3 — caminhos absolutos no argv do `whisper-cli` (2026-12-01)
 
 O radar do `pre-push` apontou que o valor de `-f`/`-m` começando com `-` seria lido como **flag** pelo getopt do whisper.cpp (injeção de argumento). O `transcricao_experimental` agora monta os argumentos com caminhos **absolutos** (`argumentosDoWhisper`, função pura) e falha alto com áudio ausente. **Medido:** `flutter test` **147** (2 novos, sentido negativo).

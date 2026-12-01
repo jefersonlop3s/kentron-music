@@ -57,4 +57,4 @@ E no **app em dispositivo** (Android 16 arm64 e iOS 27.2), a gravação real foi
 
 ## O que **não** fecha aqui
 
-- O separador **no dispositivo** (mobile) ainda exige os pesos (136 MB) e o runtime ONNX empacotados — hoje o `caminho_padrao()` é relativo ao diretório de trabalho, e o `cargo` do `ort` não é levado ao app. O separador roda no **host** (CLI) e no app de **desktop**; no mobile é empacotamento pendente (F2.3/desktop). Registrado no [CONCLUSION](../CONCLUSION.md).
+- O separador **no dispositivo** (mobile): **medido em 2026-12-01** — o runtime ONNX **já está empacotado** nos três alvos (linkado estaticamente pelo `ort`), o que falta é o **arquivo de pesos** e a distribuição dele. Corrigido o caminho (`<base>/modelos`) e a conferência de sha256; a distribuição é decisão pendente. Ver [GAP dos pesos no aparelho](2026-12-01-stems-sem-pesos-no-aparelho.md).

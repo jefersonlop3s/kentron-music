@@ -2272,3 +2272,17 @@ Primeiro achado do gate [`auditoria-de-seguranca`](../.agents/skills/auditoria-d
 
 **Aberto:** o **dicionário de acordes por afinação** (shapes do braço/teclado) — F5.2 candidato; e a **identidade de instrumento** segue bloqueada (ADR-0019).
 
+## R4 · E-005 (resíduo): os stems no aparelho — o runtime já viajava, os pesos não (2026-12-01)
+
+**Status:** **parcialmente entregue** — código integrado na `main` local; a distribuição dos pesos é decisão pendente do dono.
+
+**Demanda:** o dono escolheu o **resíduo da E-005** como a próxima frente, antes da fila da E-004: fazer a separação de stems rodar **no aparelho**, e não só no host.
+
+**O achado que muda o diagnóstico:** o registro anterior (GAP do 44,1 kHz) afirmava que *"o `cargo` do `ort` não é levado ao app"*. **Falso, medido nos artefatos que o app já builda** — `llvm-readelf -d` no `libkentron_ffi.so` arm64 lista só `libc++_shared`, `liblog`, `libdl`, `libm` e `libc` (nenhum `libonnxruntime.so` a carregar), e `strings` encontra **32.192** ocorrências do runtime no binário de **34,7 MB**; no iOS o framework tem **30,1 MB** com o mesmo conteúdo. O `ort` 2.0.0-rc.15 linka os artefatos pré-compilados **estaticamente**: o runtime já viaja com o app nos três alvos. **O que falta é só o arquivo de pesos.**
+
+**Entregue:** os pesos passam a ser resolvidos em `<base_dir>/modelos/htdemucs_6s.onnx` — antes vinham de `caminho_padrao()`, **relativo ao CWD**, que não existe em Android/iOS (funcionava no CLI, por acidente de diretório). `conferir_pesos` separa os dois modos de falha: ausente (erro com caminho, tamanho e como instalar) e **sha256 divergente** (obtido × esperado), o que pega download truncado **antes** da inferência. O `hash_do_arquivo` passou a ler em blocos de 1 MiB — a mesma função identifica a gravação e confere 130 MB sem pico de memória —, e a conferência roda **dentro** do separador, para o *cache hit* não pagar 130 MB de leitura.
+
+**Evidência:** `cargo test -p kentron_ffi` **63 verdes** (3 novos), `clippy` limpo, `fmt` aplicado. **Prova nos dois sentidos:** revertendo `caminho_dos_pesos` ao comportamento antigo, os dois testes de separação **reprovam** e a mensagem mostra o caminho relativo — a assinatura do defeito no aparelho.
+
+**Aberto (decisão do dono, muda o artefato de release):** empacotar os 130,1 MB como *asset* (offline já no primeiro uso; APK de ~106 MB para ~236 MB, e o limite de 150 MB da base do Play exige *asset pack*) **ou** baixar no primeiro uso (app leve, rede uma vez, botão explícito e hash conferido). Depois: a tela de instalação e a **prova de separação em aparelho**, que fecha o aceite (a) da E-005. [GAP](gaps/2026-12-01-stems-sem-pesos-no-aparelho.md).
+
