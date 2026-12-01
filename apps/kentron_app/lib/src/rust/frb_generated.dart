@@ -64,7 +64,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -803725417;
+  int get rustContentHash => -1689602732;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -128,6 +128,8 @@ abstract class RustLibApi extends BaseApi {
     required String baseDir,
   });
 
+  Future<List<GolpePeca>> crateBridgeMapearPecas({required String caminho});
+
   Future<AderenciaResumo> crateBridgeMedirAderencia({
     required String letra,
     required String transcricao,
@@ -142,6 +144,11 @@ abstract class RustLibApi extends BaseApi {
   Future<SongSummary> crateBridgeParseMusicxml({required String input});
 
   Future<SongSummary> crateBridgeParseSong({required String input});
+
+  Future<Float32List> crateBridgePicosDoAudio({
+    required String caminho,
+    required int baldes,
+  });
 
   Future<void> crateBridgePodePublicar({required String input});
 
@@ -612,6 +619,34 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
+  Future<List<GolpePeca>> crateBridgeMapearPecas({required String caminho}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(caminho, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 13,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_golpe_peca,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateBridgeMapearPecasConstMeta,
+        argValues: [caminho],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateBridgeMapearPecasConstMeta =>
+      const TaskConstMeta(debugName: "mapear_pecas", argNames: ["caminho"]);
+
+  @override
   Future<AderenciaResumo> crateBridgeMedirAderencia({
     required String letra,
     required String transcricao,
@@ -627,7 +662,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 13,
+            funcId: 14,
             port: port_,
           );
         },
@@ -661,7 +696,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 14,
+            funcId: 15,
             port: port_,
           );
         },
@@ -691,7 +726,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 15,
+            funcId: 16,
             port: port_,
           );
         },
@@ -719,7 +754,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 16,
+            funcId: 17,
             port: port_,
           );
         },
@@ -738,6 +773,40 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "parse_song", argNames: ["input"]);
 
   @override
+  Future<Float32List> crateBridgePicosDoAudio({
+    required String caminho,
+    required int baldes,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(caminho, serializer);
+          sse_encode_u_32(baldes, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 18,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_prim_f_32_strict,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateBridgePicosDoAudioConstMeta,
+        argValues: [caminho, baldes],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateBridgePicosDoAudioConstMeta => const TaskConstMeta(
+    debugName: "picos_do_audio",
+    argNames: ["caminho", "baldes"],
+  );
+
+  @override
   Future<void> crateBridgePodePublicar({required String input}) {
     return handler.executeNormal(
       NormalTask(
@@ -747,7 +816,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 17,
+            funcId: 19,
             port: port_,
           );
         },
@@ -775,7 +844,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 18,
+            funcId: 20,
             port: port_,
           );
         },
@@ -803,7 +872,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 19,
+            funcId: 21,
             port: port_,
           );
         },
@@ -835,7 +904,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 20,
+            funcId: 22,
             port: port_,
           );
         },
@@ -869,7 +938,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 21,
+            funcId: 23,
             port: port_,
           );
         },
@@ -908,7 +977,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 22,
+            funcId: 24,
             port: port_,
           );
         },
@@ -945,7 +1014,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 23,
+            funcId: 25,
             port: port_,
           );
         },
@@ -987,7 +1056,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 24,
+            funcId: 26,
             port: port_,
           );
         },
@@ -1024,7 +1093,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 25,
+            funcId: 27,
             port: port_,
           );
         },
@@ -1059,7 +1128,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 26,
+            funcId: 28,
             port: port_,
           );
         },
@@ -1093,7 +1162,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 27,
+            funcId: 29,
             port: port_,
           );
         },
@@ -1191,6 +1260,22 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       caminhoAudio: dco_decode_String(arr[1]),
       hashEntrada: dco_decode_String(arr[2]),
       valida: dco_decode_bool(arr[3]),
+    );
+  }
+
+  @protected
+  BaixoTrecho dco_decode_baixo_trecho(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return BaixoTrecho(
+      inicioS: dco_decode_f_32(arr[0]),
+      fimS: dco_decode_f_32(arr[1]),
+      midi: dco_decode_u_8(arr[2]),
+      nota: dco_decode_String(arr[3]),
+      confianca: dco_decode_f_32(arr[4]),
+      cifra: dco_decode_opt_String(arr[5]),
     );
   }
 
@@ -1335,6 +1420,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  GolpePeca dco_decode_golpe_peca(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return GolpePeca(
+      tempoS: dco_decode_f_32(arr[0]),
+      peca: dco_decode_String(arr[1]),
+      energia: dco_decode_f_32(arr[2]),
+    );
+  }
+
+  @protected
   int dco_decode_i_32(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as int;
@@ -1350,6 +1448,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   List<AcordeComPosicoes> dco_decode_list_acorde_com_posicoes(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_acorde_com_posicoes).toList();
+  }
+
+  @protected
+  List<BaixoTrecho> dco_decode_list_baixo_trecho(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_baixo_trecho).toList();
   }
 
   @protected
@@ -1380,6 +1484,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   List<ExecucaoAgenda> dco_decode_list_execucao_agenda(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_execucao_agenda).toList();
+  }
+
+  @protected
+  List<GolpePeca> dco_decode_list_golpe_peca(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_golpe_peca).toList();
   }
 
   @protected
@@ -1580,8 +1690,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ResumoAnalise dco_decode_resumo_analise(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 11)
-      throw Exception('unexpected arr length: expect 11 but see ${arr.length}');
+    if (arr.length != 12)
+      throw Exception('unexpected arr length: expect 12 but see ${arr.length}');
     return ResumoAnalise(
       duracaoS: dco_decode_f_32(arr[0]),
       taxa: dco_decode_u_32(arr[1]),
@@ -1592,8 +1702,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       acordes: dco_decode_list_trecho_acorde(arr[6]),
       secoes: dco_decode_list_secao_analise(arr[7]),
       dynamics: dco_decode_dynamics_resumo(arr[8]),
-      motor: dco_decode_String(arr[9]),
-      hashEntrada: dco_decode_String(arr[10]),
+      baixo: dco_decode_list_baixo_trecho(arr[9]),
+      motor: dco_decode_String(arr[10]),
+      hashEntrada: dco_decode_String(arr[11]),
     );
   }
 
@@ -1852,6 +1963,25 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  BaixoTrecho sse_decode_baixo_trecho(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_inicioS = sse_decode_f_32(deserializer);
+    var var_fimS = sse_decode_f_32(deserializer);
+    var var_midi = sse_decode_u_8(deserializer);
+    var var_nota = sse_decode_String(deserializer);
+    var var_confianca = sse_decode_f_32(deserializer);
+    var var_cifra = sse_decode_opt_String(deserializer);
+    return BaixoTrecho(
+      inicioS: var_inicioS,
+      fimS: var_fimS,
+      midi: var_midi,
+      nota: var_nota,
+      confianca: var_confianca,
+      cifra: var_cifra,
+    );
+  }
+
+  @protected
   bool sse_decode_bool(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return deserializer.buffer.getUint8() != 0;
@@ -1999,6 +2129,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  GolpePeca sse_decode_golpe_peca(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_tempoS = sse_decode_f_32(deserializer);
+    var var_peca = sse_decode_String(deserializer);
+    var var_energia = sse_decode_f_32(deserializer);
+    return GolpePeca(tempoS: var_tempoS, peca: var_peca, energia: var_energia);
+  }
+
+  @protected
   int sse_decode_i_32(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return deserializer.buffer.getInt32();
@@ -2026,6 +2165,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var ans_ = <AcordeComPosicoes>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(sse_decode_acorde_com_posicoes(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<BaixoTrecho> sse_decode_list_baixo_trecho(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <BaixoTrecho>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_baixo_trecho(deserializer));
     }
     return ans_;
   }
@@ -2094,6 +2245,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var ans_ = <ExecucaoAgenda>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(sse_decode_execucao_agenda(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<GolpePeca> sse_decode_list_golpe_peca(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <GolpePeca>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_golpe_peca(deserializer));
     }
     return ans_;
   }
@@ -2410,6 +2573,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_acordes = sse_decode_list_trecho_acorde(deserializer);
     var var_secoes = sse_decode_list_secao_analise(deserializer);
     var var_dynamics = sse_decode_dynamics_resumo(deserializer);
+    var var_baixo = sse_decode_list_baixo_trecho(deserializer);
     var var_motor = sse_decode_String(deserializer);
     var var_hashEntrada = sse_decode_String(deserializer);
     return ResumoAnalise(
@@ -2422,6 +2586,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       acordes: var_acordes,
       secoes: var_secoes,
       dynamics: var_dynamics,
+      baixo: var_baixo,
       motor: var_motor,
       hashEntrada: var_hashEntrada,
     );
@@ -2685,6 +2850,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_baixo_trecho(BaixoTrecho self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_f_32(self.inicioS, serializer);
+    sse_encode_f_32(self.fimS, serializer);
+    sse_encode_u_8(self.midi, serializer);
+    sse_encode_String(self.nota, serializer);
+    sse_encode_f_32(self.confianca, serializer);
+    sse_encode_opt_String(self.cifra, serializer);
+  }
+
+  @protected
   void sse_encode_bool(bool self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putUint8(self ? 1 : 0);
@@ -2808,6 +2984,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_golpe_peca(GolpePeca self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_f_32(self.tempoS, serializer);
+    sse_encode_String(self.peca, serializer);
+    sse_encode_f_32(self.energia, serializer);
+  }
+
+  @protected
   void sse_encode_i_32(int self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putInt32(self);
@@ -2831,6 +3015,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
       sse_encode_acorde_com_posicoes(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_baixo_trecho(
+    List<BaixoTrecho> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_baixo_trecho(item, serializer);
     }
   }
 
@@ -2891,6 +3087,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
       sse_encode_execucao_agenda(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_golpe_peca(
+    List<GolpePeca> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_golpe_peca(item, serializer);
     }
   }
 
@@ -3180,6 +3388,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_list_trecho_acorde(self.acordes, serializer);
     sse_encode_list_secao_analise(self.secoes, serializer);
     sse_encode_dynamics_resumo(self.dynamics, serializer);
+    sse_encode_list_baixo_trecho(self.baixo, serializer);
     sse_encode_String(self.motor, serializer);
     sse_encode_String(self.hashEntrada, serializer);
   }

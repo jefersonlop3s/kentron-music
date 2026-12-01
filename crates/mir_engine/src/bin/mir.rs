@@ -443,7 +443,7 @@ fn main() -> ExitCode {
                 return explicar_letra_por_ficha(&titulo, ano_corrente);
             }
             eprintln!(
-                "uso: mir <arquivo.wav> [--json|--chordpro|--frases-vocais|--afinacao [--afinacao-hz hz,hz,...]] \
+                "uso: mir <arquivo.wav> [--json|--chordpro|--frases-vocais|--afinacao [--afinacao-hz hz,hz,...]|--pecas] \
                  [--letra arquivo | --hino titulo] [--licenca texto] [--gravacao \"desc|ano|titular\"] \
                  [--extraida-por nome] [--stems dir] [--manter-cauda] | --listar-hinos | --auditar-corpus | --ficha \"campos\" | \
                  --listar-fichas | --ficha-hino \"hinário|número\" | --auditar-fichas"
@@ -593,6 +593,32 @@ fn main() -> ExitCode {
                     corda.alvo_hz
                 ),
             }
+        }
+        return ExitCode::SUCCESS;
+    }
+
+    // Peças de bateria (E-005 F3.4): roda no stem de percussão e diz o que achou
+    // — a mesma conta que a grade da tela desenha, para a prova real ser a mesma
+    // do app.
+    if args.iter().any(|a| a == "--pecas") {
+        let opts = Opts::default();
+        let espectro = mir_engine::spectrum::Spectrogram::new(&audio, opts.janela, opts.salto);
+        let mapa = mir_engine::pecas::identificar(&espectro, audio.taxa);
+        println!(
+            "golpes: {} · bumbo a cada {:.2} s",
+            mapa.hits.len(),
+            mapa.kick_periodo_s
+        );
+        let mut pecas: Vec<(&String, &usize)> = mapa.contagem.iter().collect();
+        pecas.sort_by(|a, b| b.1.cmp(a.1));
+        for (peca, total) in pecas {
+            println!("  {peca:<10} {total:>4}");
+        }
+        for golpe in mapa.hits.iter().take(24) {
+            println!(
+                "  {:>7.2}s  {:<10} energia {:>8.1}",
+                golpe.tempo_s, golpe.peca, golpe.energia
+            );
         }
         return ExitCode::SUCCESS;
     }

@@ -74,6 +74,9 @@ const CRASH_ATE_HZ: f32 = 18000.0;
 const JANELA_AGRUPAMENTO_S: f32 = 0.06;
 /// Espaçamento mínimo entre kicks consecutivos para o período do bumbo.
 const KICK_ESPACO_MIN_S: f32 = 0.08;
+/// Uma banda cujo pico é menos que esta fração do pico mais alto do stem não
+/// produz golpe: é silêncio, não peça (ver `identificar`).
+const LIMIAR_BANDA_MORTA: f32 = 0.01;
 /// Decaimento máximo da caixa do chimbau para confirmar classificação (s).
 const HIHAT_DEC_ELEGIVEL_S: f32 = 0.08;
 /// Decaimento mínimo do prato para confirmar classificação (s).
@@ -179,9 +182,23 @@ pub fn identificar(spectro: &Spectrogram, taxa: u32) -> MapaPecas {
     let mut candidatos: Vec<Candidato> = Vec::new();
     let mut max_por_banda: HashMap<&str, f32> = HashMap::new();
 
+    // A banda morta não produz golpe. A referência é a banda mais alta do stem:
+    // um "prato" com 0,4% da energia do bumbo é ruído de fundo, não um golpe — e
+    // o onset disparava nele mesmo assim (medido em `Tua Mão`: 222 "crash" com
+    // energia ~0 contra 175 bumbo a ~60). O limiar é conservador de propósito:
+    // peça que **soa** fica; só a que não soa some.
+    let banda_mais_alta = bandas
+        .iter()
+        .map(|(_, energia)| energia.iter().copied().fold(0.0f32, f32::max))
+        .fold(0.0f32, f32::max);
+    let piso_da_banda = banda_mais_alta * LIMIAR_BANDA_MORTA;
+
     for (banda, energia) in &bandas {
         let mx = energia.iter().copied().fold(0.0f32, f32::max);
         max_por_banda.insert(banda, mx);
+        if mx < piso_da_banda {
+            continue; // a peça não soa neste stem: nenhum golpe dela é real.
+        }
 
         for (tempo_s, pico_energia) in onset::detectar(energia, fps) {
             let pico_idx = (tempo_s * fps).round() as usize;
@@ -441,6 +458,42 @@ mod tests {
             .max_by(|a, b| a.energia.total_cmp(&b.energia))
             .unwrap();
         assert_eq!(escolhido.peca, "crash", "prioridade crash deve vencer");
+    }
+
+    /// A banda que não soa não vira golpe: num stem só de bumbo, "crash" e
+    /// "chimbau" eram fantasmas com energia ~0 antes do piso da banda.
+    #[test]
+    fn a_banda_morta_nao_vira_golpe() {
+        // Três bumbos sintéticos espaçados: só a banda grave tem energia; as
+        // bandas de 6,5 kHz+ são silêncio puro.
+        let taxa = 44_100u32;
+        let total = (taxa as usize) * 2;
+        let mut amostras = vec![0.0_f32; total];
+        for &inicio in &[0.25_f32, 0.75, 1.25] {
+            let marco = (inicio * taxa as f32) as usize;
+            let mut fase = 0.0_f32;
+            for i in 0..(taxa as usize / 8) {
+                let t = i as f32 / taxa as f32;
+                let frequencia = 50.0 + 200.0 * (-t * 40.0).exp();
+                fase += 2.0 * std::f32::consts::PI * frequencia / taxa as f32;
+                let env = (-t * 25.0).exp();
+                amostras[marco + i] += 0.9 * env * fase.sin();
+            }
+        }
+        let audio = crate::wav::Audio {
+            taxa,
+            canais: 1,
+            amostras,
+            metadados: std::collections::HashMap::new(),
+        };
+        let espectro = Spectrogram::new(&audio, 4096, 1024);
+        let mapa = identificar(&espectro, taxa);
+        assert_eq!(mapa.contagem.get("crash").copied().unwrap_or(0), 0);
+        assert_eq!(mapa.contagem.get("hihat").copied().unwrap_or(0), 0);
+        assert!(
+            mapa.contagem.get("kick").copied().unwrap_or(0) >= 1,
+            "o bumbo real tem de ficar: {mapa:?}"
+        );
     }
 
     /// Identificação com stem real de bateria (Demucs, htdemucs_6s, me30).

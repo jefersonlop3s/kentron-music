@@ -8,7 +8,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `biblioteca_atual`, `caminho_da_analise`, `detail`, `evento`, `execucao_da_entrada`, `gravar_agenda`, `hash_do_arquivo`, `id_de_arquivo`, `indice_atual`, `key_note`, `ler_agendas`, `origem_da_terca`, `palavras_da_transcricao`, `resumo_de_analise`, `separar_com_separador`, `song_key`, `stems_do_diretorio`, `summary_da_obra`, `summary_do_bundle`, `summary`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `AnaliseNoDisco`, `ManifestStems`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// Analisa um arquivo de áudio do usuário e devolve o resumo musical.
 ///
@@ -305,6 +305,35 @@ Future<AfinacaoResumo> medirAfinacao({
   caminho: caminho,
   alvosHz: alvosHz,
 );
+
+/// O envelope de **pico** por balde, para a grade do Estudo desenhar a onda
+/// (E-005 F3.4).
+///
+/// A tela não lê áudio: pede os picos e desenha. `baldes` é limitado a
+/// [`mir_engine::onda::MAX_BALDES`].
+///
+/// # Errors
+///
+/// Arquivo inexistente ou que o decodificador recusa devolvem mensagem legível.
+Future<Float32List> picosDoAudio({
+  required String caminho,
+  required int baldes,
+}) => RustLib.instance.api.crateBridgePicosDoAudio(
+  caminho: caminho,
+  baldes: baldes,
+);
+
+/// Identifica os **golpes de bateria** no stem de percussão (E-005 F3.4).
+///
+/// Roda no stem **isolado** (o `drums.wav` da separação): no mix, o bumbo e o
+/// baixo disputam a mesma banda e o gráfico vira palpite. Devolve os golpes em
+/// ordem cronológica, com o tipo de peça que o motor reconheceu.
+///
+/// # Errors
+///
+/// Arquivo inexistente ou que o decodificador recusa devolvem mensagem legível.
+Future<List<GolpePeca>> mapearPecas({required String caminho}) =>
+    RustLib.instance.api.crateBridgeMapearPecas(caminho: caminho);
 
 /// Desenha o **dicionário de acordes** para uma afinação (E-005 F5.2, ADR-0026).
 ///
@@ -630,6 +659,55 @@ class AnaliseSalva {
           valida == other.valida;
 }
 
+/// Um trecho do **baixo** lido pelo motor (F3.4): a nota que sustenta o trecho.
+class BaixoTrecho {
+  final double inicioS;
+  final double fimS;
+
+  /// Nota MIDI (`28` = E1).
+  final int midi;
+
+  /// Nome com oitava, como o músico lê (`E2`).
+  final String nota;
+
+  /// Fração dos quadros do trecho que sustentam esta nota.
+  final double confianca;
+
+  /// A cifra com a barra quando o baixo é terça, quinta ou sétima (`C/E`).
+  /// `None` quando a barra não informaria nada.
+  final String? cifra;
+
+  const BaixoTrecho({
+    required this.inicioS,
+    required this.fimS,
+    required this.midi,
+    required this.nota,
+    required this.confianca,
+    this.cifra,
+  });
+
+  @override
+  int get hashCode =>
+      inicioS.hashCode ^
+      fimS.hashCode ^
+      midi.hashCode ^
+      nota.hashCode ^
+      confianca.hashCode ^
+      cifra.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is BaixoTrecho &&
+          runtimeType == other.runtimeType &&
+          inicioS == other.inicioS &&
+          fimS == other.fimS &&
+          midi == other.midi &&
+          nota == other.nota &&
+          confianca == other.confianca &&
+          cifra == other.cifra;
+}
+
 /// Onde um acorde cai sobre a letra: a coluna e o acorde.
 class ChordMark {
   /// Coluna da letra onde o acorde começa (0 = primeiro caractere).
@@ -904,6 +982,36 @@ class ExecucaoAgenda {
           tom == other.tom;
 }
 
+/// Um golpe de bateria identificado no stem (F3.4).
+class GolpePeca {
+  /// Instante do golpe, em segundos.
+  final double tempoS;
+
+  /// `kick` · `snare` · `hihat` · `floor_tom` · `rack_tom` · `crash`.
+  final String peca;
+
+  /// Pico na banda da peça.
+  final double energia;
+
+  const GolpePeca({
+    required this.tempoS,
+    required this.peca,
+    required this.energia,
+  });
+
+  @override
+  int get hashCode => tempoS.hashCode ^ peca.hashCode ^ energia.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is GolpePeca &&
+          runtimeType == other.runtimeType &&
+          tempoS == other.tempoS &&
+          peca == other.peca &&
+          energia == other.energia;
+}
+
 /// Uma nota do acorde com o grau que ela exerce (`1`, `♭3`, `5`, `♭7`…).
 class NotaDoAcorde {
   final String nota;
@@ -1153,6 +1261,11 @@ class ResumoAnalise {
   final List<SecaoAnalise> secoes;
   final DynamicsResumo dynamics;
 
+  /// O **baixo** por trecho (clave de fá na tela, F3.4). Análises salvas antes
+  /// deste campo existir voltam com a lista vazia — `default` preserva o
+  /// histórico em vez de invalidá-lo.
+  final List<BaixoTrecho> baixo;
+
   /// Qual núcleo respondeu, no formato `mir_engine <versão>`.
   final String motor;
 
@@ -1170,6 +1283,7 @@ class ResumoAnalise {
     required this.acordes,
     required this.secoes,
     required this.dynamics,
+    required this.baixo,
     required this.motor,
     required this.hashEntrada,
   });
@@ -1185,6 +1299,7 @@ class ResumoAnalise {
       acordes.hashCode ^
       secoes.hashCode ^
       dynamics.hashCode ^
+      baixo.hashCode ^
       motor.hashCode ^
       hashEntrada.hashCode;
 
@@ -1202,6 +1317,7 @@ class ResumoAnalise {
           acordes == other.acordes &&
           secoes == other.secoes &&
           dynamics == other.dynamics &&
+          baixo == other.baixo &&
           motor == other.motor &&
           hashEntrada == other.hashEntrada;
 }

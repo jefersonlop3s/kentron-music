@@ -76,6 +76,22 @@ pub struct DynamicsResumo {
     pub pico_dbfs: f32,
 }
 
+/// Um trecho do **baixo** lido pelo motor (F3.4): a nota que sustenta o trecho.
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct BaixoTrecho {
+    pub inicio_s: f32,
+    pub fim_s: f32,
+    /// Nota MIDI (`28` = E1).
+    pub midi: u8,
+    /// Nome com oitava, como o músico lê (`E2`).
+    pub nota: String,
+    /// Fração dos quadros do trecho que sustentam esta nota.
+    pub confianca: f32,
+    /// A cifra com a barra quando o baixo é terça, quinta ou sétima (`C/E`).
+    /// `None` quando a barra não informaria nada.
+    pub cifra: Option<String>,
+}
+
 /// O que a tela de importação mostra depois de analisar um arquivo.
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct ResumoAnalise {
@@ -89,6 +105,11 @@ pub struct ResumoAnalise {
     pub acordes: Vec<TrechoAcorde>,
     pub secoes: Vec<SecaoAnalise>,
     pub dynamics: DynamicsResumo,
+    /// O **baixo** por trecho (clave de fá na tela, F3.4). Análises salvas antes
+    /// deste campo existir voltam com a lista vazia — `default` preserva o
+    /// histórico em vez de invalidá-lo.
+    #[serde(default)]
+    pub baixo: Vec<BaixoTrecho>,
     /// Qual núcleo respondeu, no formato `mir_engine <versão>`.
     pub motor: String,
     /// **sha256 do arquivo analisado** — o que liga a análise à entrada (F1.3).
@@ -265,6 +286,18 @@ fn resumo_de_analise(
             lra_lu: relatorio.dynamics.lra_lu as f32,
             pico_dbfs: relatorio.dynamics.pico_amostra_dbfs as f32,
         },
+        baixo: relatorio
+            .baixo
+            .iter()
+            .map(|trecho| BaixoTrecho {
+                inicio_s: trecho.inicio_s,
+                fim_s: trecho.fim_s,
+                midi: trecho.midi,
+                nota: trecho.nota.clone(),
+                confianca: trecho.confianca,
+                cifra: trecho.cifra.clone(),
+            })
+            .collect(),
         // A versão vem da própria crate; `kentron_ffi` e `mir_engine` compartilham
         // a versão do workspace, então o rótulo é fiel ao motor que respondeu.
         motor: format!("mir_engine {}", env!("CARGO_PKG_VERSION")),
@@ -1012,6 +1045,66 @@ pub fn medir_afinacao(caminho: String, alvos_hz: Vec<f32>) -> Result<AfinacaoRes
             })
             .collect(),
     })
+}
+
+/// O envelope de **pico** por balde, para a grade do Estudo desenhar a onda
+/// (E-005 F3.4).
+///
+/// A tela não lê áudio: pede os picos e desenha. `baldes` é limitado a
+/// [`mir_engine::onda::MAX_BALDES`].
+///
+/// # Errors
+///
+/// Arquivo inexistente ou que o decodificador recusa devolvem mensagem legível.
+pub fn picos_do_audio(caminho: String, baldes: u32) -> Result<Vec<f32>, String> {
+    let caminho = caminho.trim();
+    let path = std::path::Path::new(caminho);
+    if !path.is_file() {
+        return Err(format!("arquivo não encontrado: {caminho}"));
+    }
+    let audio = mir_engine::decode::abrir(path)?;
+    Ok(mir_engine::onda::picos(&audio, baldes))
+}
+
+/// Um golpe de bateria identificado no stem (F3.4).
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct GolpePeca {
+    /// Instante do golpe, em segundos.
+    pub tempo_s: f32,
+    /// `kick` · `snare` · `hihat` · `floor_tom` · `rack_tom` · `crash`.
+    pub peca: String,
+    /// Pico na banda da peça.
+    pub energia: f32,
+}
+
+/// Identifica os **golpes de bateria** no stem de percussão (E-005 F3.4).
+///
+/// Roda no stem **isolado** (o `drums.wav` da separação): no mix, o bumbo e o
+/// baixo disputam a mesma banda e o gráfico vira palpite. Devolve os golpes em
+/// ordem cronológica, com o tipo de peça que o motor reconheceu.
+///
+/// # Errors
+///
+/// Arquivo inexistente ou que o decodificador recusa devolvem mensagem legível.
+pub fn mapear_pecas(caminho: String) -> Result<Vec<GolpePeca>, String> {
+    let caminho = caminho.trim();
+    let path = std::path::Path::new(caminho);
+    if !path.is_file() {
+        return Err(format!("arquivo não encontrado: {caminho}"));
+    }
+    let audio = mir_engine::decode::abrir(path)?;
+    let opts = mir_engine::Opts::default();
+    let espectro = mir_engine::spectrum::Spectrogram::new(&audio, opts.janela, opts.salto);
+    let mapa = mir_engine::pecas::identificar(&espectro, audio.taxa);
+    Ok(mapa
+        .hits
+        .iter()
+        .map(|golpe| GolpePeca {
+            tempo_s: golpe.tempo_s,
+            peca: golpe.peca.clone(),
+            energia: golpe.energia,
+        })
+        .collect())
 }
 
 /// Posições de acorde no braço (E-005 F5.2). O motor desenha; a ponte só adapta.
@@ -2693,13 +2786,13 @@ mod tests {
     // A fixture é **gerada aqui** (senoide em WAV PCM): áudio de terceiro não
     // entra no repositório. O caminho provado é `bridge → mir_engine → arquivo`.
 
-    /// WAV PCM 16 bits mono de uma senoide de 440 Hz — fixture gerada.
-    fn wav_de_senoide(amostras: usize, taxa: u32) -> Vec<u8> {
-        let dados: Vec<u8> = (0..amostras)
-            .flat_map(|i| {
-                let t = i as f32 / taxa as f32;
-                let valor = 0.5 * (2.0 * std::f32::consts::PI * 440.0 * t).sin();
-                ((valor * 32_768.0).round() as i16).to_le_bytes()
+    /// WAV PCM 16 bits mono das amostras dadas — a fixture é gerada aqui.
+    fn wav_pcm(amostras: &[f32], taxa: u32) -> Vec<u8> {
+        let dados: Vec<u8> = amostras
+            .iter()
+            .flat_map(|valor| {
+                let limitado = valor.clamp(-1.0, 1.0);
+                ((limitado * 32_767.0).round() as i16).to_le_bytes()
             })
             .collect();
         let mut bytes = Vec::new();
@@ -2717,6 +2810,53 @@ mod tests {
         bytes.extend_from_slice(&(dados.len() as u32).to_le_bytes());
         bytes.extend_from_slice(&dados);
         bytes
+    }
+
+    /// Uma bateria sintética de 2 s: bumbo (60 Hz) em 0,0/0,5/1,0/1,5 s e caixa
+    /// (ruído de banda larga) em 0,25/0,75/1,25 s, com decaimento.
+    fn wav_de_bateria(taxa: u32) -> Vec<u8> {
+        let total = taxa as usize * 2;
+        let mut amostras = vec![0.0_f32; total];
+        let passo = 2.0 * std::f32::consts::PI * 60.0 / taxa as f32;
+        for &inicio in &[0.0_f32, 0.5, 1.0, 1.5] {
+            let marco = (inicio * taxa as f32) as usize;
+            // O bumbo não é um tom parado: o ataque começa alto (~200 Hz) e cai
+            // para ~50 Hz em poucos milissegundos — é o que separa bumbo de tom.
+            let mut fase = 0.0_f32;
+            for i in 0..(taxa as usize / 8) {
+                let t = i as f32 / taxa as f32;
+                let frequencia = 50.0 + 200.0 * (-t * 40.0).exp();
+                fase += 2.0 * std::f32::consts::PI * frequencia / taxa as f32;
+                let env = (-t * 25.0).exp();
+                amostras[marco + i] += 0.9 * env * fase.sin();
+            }
+            let _ = passo;
+        }
+        let mut semente = 0x2545_F491_4F6C_DD1D_u64;
+        for &inicio in &[0.25_f32, 0.75, 1.25] {
+            let marco = (inicio * taxa as f32) as usize;
+            for i in 0..(taxa as usize / 12) {
+                let t = i as f32 / taxa as f32;
+                semente ^= semente << 13;
+                semente ^= semente >> 7;
+                semente ^= semente << 17;
+                let branco = ((semente >> 11) as f32 / (1_u64 << 53) as f32) * 2.0 - 1.0;
+                let env = (-t * 60.0).exp();
+                amostras[marco + i] += 0.6 * env * branco;
+            }
+        }
+        wav_pcm(&amostras, taxa)
+    }
+
+    /// WAV PCM 16 bits mono de uma senoide de 440 Hz — fixture gerada.
+    fn wav_de_senoide(amostras: usize, taxa: u32) -> Vec<u8> {
+        let amostras: Vec<f32> = (0..amostras)
+            .map(|i| {
+                let t = i as f32 / taxa as f32;
+                0.5 * (2.0 * std::f32::consts::PI * 440.0 * t).sin()
+            })
+            .collect();
+        wav_pcm(&amostras, taxa)
     }
 
     #[test]
@@ -3074,6 +3214,121 @@ mod tests {
             r.cordas[1].medido_hz.is_none(),
             "A2 não deveria medir um lá 440"
         );
+    }
+
+    #[test]
+    fn o_envelope_do_audio_chega_pela_ponte() {
+        let scratch = Scratch::new("onda");
+        let audio = scratch.path().join("senoide.wav");
+        wav_em(&audio, 44_100 * 2);
+        let picos =
+            picos_do_audio(audio.to_string_lossy().into_owned(), 64).expect("envelope da onda");
+        assert_eq!(picos.len(), 64);
+        // O helper gera uma senoide de 0,5 de amplitude: o pico acompanha.
+        for pico in &picos {
+            assert!((*pico - 0.5).abs() < 0.03, "pico fora do esperado: {pico}");
+        }
+        // Arquivo inexistente é erro legível — não um envelope zerado.
+        let ausente = scratch.path().join("nao-existe.wav");
+        let erro = picos_do_audio(ausente.to_string_lossy().into_owned(), 8)
+            .expect_err("arquivo ausente devia falhar");
+        assert!(erro.contains("não encontrado"), "{erro}");
+    }
+
+    #[test]
+    fn mapeia_os_golpes_de_bateria_pela_ponte() {
+        let scratch = Scratch::new("pecas");
+        let audio = scratch.path().join("bateria.wav");
+        std::fs::write(&audio, wav_de_bateria(44_100)).expect("gravar a bateria");
+        let golpes = mapear_pecas(audio.to_string_lossy().into_owned()).expect("golpes");
+        assert!(
+            !golpes.is_empty(),
+            "a bateria sintética devia render golpes"
+        );
+        // Cronológico, com energia viva, e toda peça é uma das que a grade
+        // conhece — a ponte não inventa rótulo.
+        let mut anterior = -1.0_f32;
+        for golpe in &golpes {
+            assert!(
+                golpe.tempo_s >= anterior,
+                "fora de ordem cronológica: {golpe:?}"
+            );
+            anterior = golpe.tempo_s;
+            assert!(golpe.energia.is_finite() && golpe.energia > 0.0);
+            assert!(
+                ["kick", "snare", "hihat", "floor_tom", "rack_tom", "crash"]
+                    .contains(&golpe.peca.as_str()),
+                "peça desconhecida: {}",
+                golpe.peca
+            );
+        }
+        // Cada rajada de ruído (a "caixa" da fixture) vira um golpe perto do
+        // próprio instante — nenhuma se perde no caminho da ponte.
+        for rajada in [0.25_f32, 0.75, 1.25] {
+            assert!(
+                golpes.iter().any(|g| (g.tempo_s - rajada).abs() <= 0.15),
+                "sem golpe perto de {rajada} s: {golpes:?}"
+            );
+        }
+        // Os golpes graves: a fixture é um tom de bumbo, e a regra de bandas do
+        // motor escolhe o membro da família — o teste fixa a **família**, não o
+        // rótulo exato (a classificação tem o próprio conjunto rotulado).
+        let graves = golpes
+            .iter()
+            .filter(|g| matches!(g.peca.as_str(), "kick" | "floor_tom" | "rack_tom"))
+            .count();
+        assert!(graves >= 3, "esperava os tons graves, achei {graves}");
+        // Arquivo ausente: erro legível.
+        let ausente = scratch.path().join("nao.wav");
+        let erro = mapear_pecas(ausente.to_string_lossy().into_owned())
+            .expect_err("arquivo ausente devia falhar");
+        assert!(erro.contains("não encontrado"), "{erro}");
+    }
+
+    #[test]
+    fn a_analise_salva_leva_e_traz_o_baixo() {
+        let scratch = Scratch::new("baixo-salvo");
+        let audio = scratch.path().join("musica.wav");
+        wav_em(&audio, 44_100);
+        let caminho = audio.to_string_lossy().into_owned();
+        let mut resumo = analisar_audio(caminho.clone()).expect("analisar");
+        // O que se prova aqui é o caminho de disco: o campo do baixo (novo em
+        // F3.4) vai e volta inteiro, inclusive a cifra com barra.
+        resumo.baixo = vec![BaixoTrecho {
+            inicio_s: 0.0,
+            fim_s: 1.0,
+            midi: 40,
+            nota: "E2".to_owned(),
+            confianca: 0.9,
+            cifra: Some("C/E".to_owned()),
+        }];
+        let hash = resumo.hash_entrada.clone();
+        salvar_analise(scratch.base_dir(), caminho, resumo).expect("salvar");
+        let lida = ler_analise(scratch.base_dir(), hash)
+            .expect("ler")
+            .expect("a análise devia existir");
+        assert_eq!(lida.resumo.baixo.len(), 1);
+        let trecho = &lida.resumo.baixo[0];
+        assert_eq!(trecho.nota, "E2");
+        assert_eq!(trecho.midi, 40);
+        assert_eq!(trecho.cifra.as_deref(), Some("C/E"));
+    }
+
+    #[test]
+    fn analise_antiga_sem_baixo_continua_legivel() {
+        // Análises gravadas antes de F3.4 não têm o campo: `serde(default)` as
+        // mantém válidas em vez de obrigar a reanalisar o acervo.
+        let scratch = Scratch::new("baixo-antigo");
+        let audio = scratch.path().join("musica.wav");
+        wav_em(&audio, 44_100);
+        let resumo = analisar_audio(audio.to_string_lossy().into_owned()).expect("analisar");
+        let mut json = serde_json::to_value(&resumo).expect("serializar");
+        json.as_object_mut()
+            .expect("objeto")
+            .remove("baixo")
+            .expect("o campo baixo devia estar lá");
+        let antigo: ResumoAnalise = serde_json::from_value(json).expect("análise antiga devia ler");
+        assert!(antigo.baixo.is_empty());
     }
 
     #[test]

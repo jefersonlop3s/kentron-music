@@ -44,6 +44,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AnaliseSalva dco_decode_analise_salva(dynamic raw);
 
   @protected
+  BaixoTrecho dco_decode_baixo_trecho(dynamic raw);
+
+  @protected
   bool dco_decode_bool(dynamic raw);
 
   @protected
@@ -86,6 +89,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   double dco_decode_f_32(dynamic raw);
 
   @protected
+  GolpePeca dco_decode_golpe_peca(dynamic raw);
+
+  @protected
   int dco_decode_i_32(dynamic raw);
 
   @protected
@@ -93,6 +99,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<AcordeComPosicoes> dco_decode_list_acorde_com_posicoes(dynamic raw);
+
+  @protected
+  List<BaixoTrecho> dco_decode_list_baixo_trecho(dynamic raw);
 
   @protected
   List<ChordMark> dco_decode_list_chord_mark(dynamic raw);
@@ -108,6 +117,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<ExecucaoAgenda> dco_decode_list_execucao_agenda(dynamic raw);
+
+  @protected
+  List<GolpePeca> dco_decode_list_golpe_peca(dynamic raw);
 
   @protected
   List<NotaDoAcorde> dco_decode_list_nota_do_acorde(dynamic raw);
@@ -249,6 +261,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AnaliseSalva sse_decode_analise_salva(SseDeserializer deserializer);
 
   @protected
+  BaixoTrecho sse_decode_baixo_trecho(SseDeserializer deserializer);
+
+  @protected
   bool sse_decode_bool(SseDeserializer deserializer);
 
   @protected
@@ -297,6 +312,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   double sse_decode_f_32(SseDeserializer deserializer);
 
   @protected
+  GolpePeca sse_decode_golpe_peca(SseDeserializer deserializer);
+
+  @protected
   int sse_decode_i_32(SseDeserializer deserializer);
 
   @protected
@@ -306,6 +324,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<AcordeComPosicoes> sse_decode_list_acorde_com_posicoes(
     SseDeserializer deserializer,
   );
+
+  @protected
+  List<BaixoTrecho> sse_decode_list_baixo_trecho(SseDeserializer deserializer);
 
   @protected
   List<ChordMark> sse_decode_list_chord_mark(SseDeserializer deserializer);
@@ -329,6 +350,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<ExecucaoAgenda> sse_decode_list_execucao_agenda(
     SseDeserializer deserializer,
   );
+
+  @protected
+  List<GolpePeca> sse_decode_list_golpe_peca(SseDeserializer deserializer);
 
   @protected
   List<NotaDoAcorde> sse_decode_list_nota_do_acorde(
@@ -499,6 +523,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_analise_salva(AnaliseSalva self, SseSerializer serializer);
 
   @protected
+  void sse_encode_baixo_trecho(BaixoTrecho self, SseSerializer serializer);
+
+  @protected
   void sse_encode_bool(bool self, SseSerializer serializer);
 
   @protected
@@ -559,6 +586,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_f_32(double self, SseSerializer serializer);
 
   @protected
+  void sse_encode_golpe_peca(GolpePeca self, SseSerializer serializer);
+
+  @protected
   void sse_encode_i_32(int self, SseSerializer serializer);
 
   @protected
@@ -567,6 +597,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_acorde_com_posicoes(
     List<AcordeComPosicoes> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_baixo_trecho(
+    List<BaixoTrecho> self,
     SseSerializer serializer,
   );
 
@@ -597,6 +633,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_execucao_agenda(
     List<ExecucaoAgenda> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_golpe_peca(
+    List<GolpePeca> self,
     SseSerializer serializer,
   );
 
