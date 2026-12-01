@@ -1,3 +1,4 @@
+import 'package:core_l10n/core_l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'src/preview/preview_root.dart';
@@ -14,7 +15,11 @@ void main() {
 }
 
 class PreviewApp extends StatelessWidget {
-  const PreviewApp({super.key});
+  const PreviewApp({super.key, this.locale});
+
+  /// Força o idioma — os testes usam `pt` para conferir o texto e o app segue
+  /// o sistema quando é nulo.
+  final Locale? locale;
 
   @override
   Widget build(BuildContext context) {
@@ -22,6 +27,15 @@ class PreviewApp extends StatelessWidget {
       title: 'Kentron — Prévia de telas',
       debugShowCheckedModeBanner: false,
       theme: KentronTheme.dark(),
+      // A prévia passou a ler o ARB na F7 (E-004): as telas que restam falam os
+      // três idiomas; o que ainda não foi extraído continua em pt-BR e está
+      // declarado no PENDING.
+      localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+        CoreL10n.delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ],
+      supportedLocales: CoreL10n.supportedLocales,
+      locale: locale,
       home: const PreviewRoot(),
     );
   }

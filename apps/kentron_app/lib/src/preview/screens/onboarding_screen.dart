@@ -1,3 +1,4 @@
+import 'package:core_l10n/core_l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../mock_data.dart';
@@ -19,6 +20,11 @@ class OnboardingScreen extends StatefulWidget {
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
   int _passo = 0;
+
+  /// A prévia nasceu em pt-BR hardcoded; a F7 da E-004 a leva ao ARB. O texto
+  /// **de dados** (títulos de música, nomes de pessoas) não se traduz — os de
+  /// interface, sim.
+  CoreL10n get _t => CoreL10n.of(context);
   NotationSystem _notacao = NotationSystem.common;
   final Set<String> _importado = <String>{};
   bool _licencaDeclarada = false;
@@ -37,7 +43,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   const KentronLogo(),
                   const Spacer(),
                   Pill(
-                    'Passo ${_passo + 1} de 3',
+                    _t.onboardingStep(_passo + 1, 3),
                     color: KentronColors.secondary,
                   ),
                 ],
@@ -78,7 +84,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         ? widget.onDone
                         : () => setState(() => _passo -= 1),
                     child: Text(
-                      _passo == 0 ? 'Pular' : 'Voltar',
+                      _passo == 0 ? _t.onboardingSkip : _t.onboardingBack,
                       style: KentronType.labelMd.copyWith(
                         color: KentronColors.onSurfaceVariant,
                       ),
@@ -104,10 +110,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         children: <Widget>[
                           Text(
                             _passo == 0
-                                ? 'Começar preparação'
+                                ? _t.onboardingStart
                                 : _passo == 1
-                                ? 'Continuar'
-                                : 'Entrar no app',
+                                ? _t.onboardingContinue
+                                : _t.onboardingEnter,
                             style: KentronType.titleMd,
                           ),
                           const Icon(
@@ -144,25 +150,25 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         Text(
-          'Boas-vindas & modo de uso',
+          _t.onboardingWelcomeKicker,
           style: KentronType.labelSm.copyWith(letterSpacing: 1.2),
         ),
         const SizedBox(height: 8),
-        const Text(
-          'Precisão acústica no palco e no estúdio.',
+        Text(
+          _t.onboardingHeadline,
           style: KentronType.displayLgMobile,
         ),
         const SizedBox(height: 8),
         Text(
-          'Configure seu espaço musical com telemetria limpa, sincronização ao vivo e zero latência.',
+          _t.onboardingPitch,
           style: KentronType.bodyMd.copyWith(
             color: KentronColors.onSurfaceVariant,
           ),
         ),
         const SizedBox(height: 20),
-        const SectionTitle('Como deseja começar hoje?'),
+        SectionTitle(_t.onboardingHowTitle),
         const SizedBox(height: 8),
-        for (final (titulo, detalhe, tag) in kOnboardingPaths) ...<Widget>[
+        for (final (titulo, detalhe, tag) in _caminhos()) ...<Widget>[
           PreviewCard(
             padding: const EdgeInsets.all(12),
             child: Row(
@@ -218,7 +224,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         ],
         const SizedBox(height: 12),
         SectionTitle(
-          'Sistema de notação padrão',
+          _t.onboardingNotationTitle,
           trailing: Text(
             'C · D · E',
             style: KentronType.labelMd.copyWith(color: KentronColors.primary),
@@ -253,7 +259,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: <Widget>[
                       Text(
-                        sistema.label,
+                        _nomeDaNotacao(sistema),
                         style: KentronType.titleMd.copyWith(fontSize: 14),
                       ),
                       Text(
@@ -277,7 +283,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'Você pode alterar cifras, instrumentos de transposição e atalhos de palco mais tarde em Ajustes › Notação.',
+                  _t.onboardingNotationHint,
                   style: KentronType.bodyMd.copyWith(
                     fontSize: 13,
                     color: KentronColors.onSurfaceVariant,
@@ -292,38 +298,38 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   Widget _passoImportar() {
-    const metodos = <(IconData, String, String)>[
+    final metodos = <(IconData, String, String)>[
       (
         Icons.upload_file,
-        'Importar repertório existente',
-        'ChordPro (.cho), MusicXML e ATF/GPIF',
+        _t.onboardingMethodFiles,
+        _t.onboardingMethodFilesDetail,
       ),
       (
         Icons.graphic_eq,
-        'Importar faixa de áudio',
-        'O motor MIR analisa BPM, tom e compasso',
+        _t.onboardingMethodAudio,
+        _t.onboardingMethodAudioDetail,
       ),
       (
         Icons.content_paste,
-        'Colar cifra ou letra',
-        'Parser direto do texto, sem arquivo',
+        _t.onboardingMethodPaste,
+        _t.onboardingMethodPasteDetail,
       ),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         Text(
-          'Passo 2 · Importar repertório',
+          _t.onboardingImportKicker,
           style: KentronType.labelSm.copyWith(letterSpacing: 1.2),
         ),
         const SizedBox(height: 8),
-        const Text(
-          'Traga o seu repertório para o Kentron.',
+        Text(
+          _t.onboardingImportHeadline,
           style: KentronType.headlineMd,
         ),
         const SizedBox(height: 8),
         Text(
-          'Quem já tem repertório não precisa digitar cifra: importe os arquivos e o motor indexa tom, BPM e estrutura.',
+          _t.onboardingImportBody,
           style: KentronType.bodyMd.copyWith(
             color: KentronColors.onSurfaceVariant,
           ),
@@ -365,54 +371,69 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           const SizedBox(height: 8),
         ],
         const SizedBox(height: 8),
-        const PreviewNotice(
-          text: 'Prévia — a importação real chega com o E-005 (motor no app)',
+        PreviewNotice(
+          text: _t.onboardingImportNotice,
         ),
       ],
     );
   }
+
+  /// Os três caminhos de entrada do onboarding — texto de interface, então vem
+  /// do ARB (o mock antigo vivia em `mock_data.dart`).
+  List<(String, String, String)> _caminhos() => <(String, String, String)>[
+    (_t.onboardingPathBand, _t.onboardingPathBandDetail, 'MESH'),
+    (_t.onboardingPathSample, _t.onboardingPathSampleDetail, 'ADR-0020'),
+    (_t.onboardingMethodFiles, _t.onboardingPathImportDetail, ''),
+  ];
+
+  String _nomeDaNotacao(NotationSystem sistema) => switch (sistema) {
+    NotationSystem.common => _t.notationCommon,
+    NotationSystem.latin => _t.notationLatin,
+    NotationSystem.german => _t.notationGerman,
+    NotationSystem.nashville => _t.notationNashville,
+  };
 
   Widget _passoAgendaLicenca() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         Text(
-          'Passo 3 · Agenda e licença',
+          _t.onboardingAgendaKicker,
           style: KentronType.labelSm.copyWith(letterSpacing: 1.2),
         ),
         const SizedBox(height: 8),
-        const Text('Prepare o próximo culto.', style: KentronType.headlineMd),
+        Text(_t.onboardingAgendaHeadline, style: KentronType.headlineMd),
         const SizedBox(height: 8),
         Text(
-          'Crie o evento, monte o setlist e declare a licença do conteúdo que você usa.',
+          _t.onboardingAgendaBody,
           style: KentronType.bodyMd.copyWith(
             color: KentronColors.onSurfaceVariant,
           ),
         ),
         const SizedBox(height: 16),
-        const PreviewCard(
+        PreviewCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               Row(
                 children: <Widget>[
-                  Icon(
+                  const Icon(
                     Icons.event_note,
                     color: KentronColors.primary,
                     size: 20,
                   ),
-                  SizedBox(width: 8),
-                  Text('Próximo culto', style: KentronType.titleMd),
+                  const SizedBox(width: 8),
+                  Text(_t.onboardingNextService, style: KentronType.titleMd),
                 ],
               ),
-              SizedBox(height: 10),
+              const SizedBox(height: 10),
               KeyValueRow(
-                label: 'Nome',
+                label: _t.onboardingName,
                 value: kAgendaEventTitle,
                 valueColor: KentronColors.textPrimary,
               ),
-              KeyValueRow(label: 'Quando', value: kAgendaEventWhen),
-              KeyValueRow(label: 'Onde', value: kAgendaEventWhere),
+              KeyValueRow(label: _t.onboardingWhen, value: kAgendaEventWhen),
+              KeyValueRow(label: _t.onboardingWhere, value: kAgendaEventWhere),
             ],
           ),
         ),
@@ -434,12 +455,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    const Text(
-                      'Declaro a licença do conteúdo',
+                    Text(
+                      _t.onboardingLicenseTitle,
                       style: KentronType.titleMd,
                     ),
                     Text(
-                      'Cifras e letras são de minha responsabilidade; o app registra a procedência (ADR-0012).',
+                      _t.onboardingLicenseBody,
                       style: KentronType.bodyMd.copyWith(
                         fontSize: 13,
                         color: KentronColors.onSurfaceVariant,

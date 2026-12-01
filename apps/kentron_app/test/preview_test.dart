@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:core_l10n/core_l10n.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/main_preview.dart';
 import 'package:kentron_app/src/preview/mock_data.dart';
@@ -15,14 +16,22 @@ import 'package:material_ui/material_ui.dart';
 /// Testes da prévia de telas (ADR-0024) — **herméticos**: nada de FFI, nada de
 /// disco. O que provam: o fluxo de 1ª execução, a navegação das 5 abas, o
 /// índice de telas e que cada família abre sem exceção.
-Widget _envolver(Widget child) =>
-    MaterialApp(theme: KentronTheme.dark(), home: child);
+Widget _envolver(Widget child) => MaterialApp(
+  theme: KentronTheme.dark(),
+  locale: const Locale('pt'),
+  localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+    CoreL10n.delegate,
+    ...GlobalMaterialLocalizations.delegates,
+  ],
+  supportedLocales: CoreL10n.supportedLocales,
+  home: child,
+);
 
 void main() {
   testWidgets('a prévia abre no onboarding e conclui para a barra de 5 abas', (
     tester,
   ) async {
-    await tester.pumpWidget(const PreviewApp());
+    await tester.pumpWidget(const PreviewApp(locale: Locale('pt')));
 
     expect(
       find.text('Precisão acústica no palco e no estúdio.'),
@@ -49,6 +58,20 @@ void main() {
     expect(find.text('Palco'), findsOneWidget);
     // A Biblioteca da prévia saiu (E-005 F1): a aba mostra o aviso honesto.
     expect(find.text('Esta tela saiu da prévia'), findsOneWidget);
+  });
+
+  testWidgets('o onboarding fala os três idiomas (F7 da E-004)', (tester) async {
+    // A prova do F7 não é o ARB ter as chaves — é a TELA mudar de idioma.
+    const casos = <String, String>{
+      'pt': 'Precisão acústica no palco e no estúdio.',
+      'en': 'Acoustic precision on stage and in the studio.',
+      'es': 'Precisión acústica en el escenario y en el estudio.',
+    };
+    for (final caso in casos.entries) {
+      await tester.pumpWidget(PreviewApp(locale: Locale(caso.key)));
+      await tester.pumpAndSettle();
+      expect(find.text(caso.value), findsOneWidget, reason: caso.key);
+    }
   });
 
   testWidgets('as 5 abas navegam para as telas certas', (tester) async {

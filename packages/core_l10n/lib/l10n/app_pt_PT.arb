@@ -8,5 +8,7 @@
   "audioImportPick": "Escolher ficheiro de áudio",
   "audioImportHint": "O motor lê o ficheiro no seu aparelho. Nada é enviado.",
   "audioImportStageDecode": "A ler o ficheiro",
-  "pesosDeArquivo": "Instalar de um ficheiro…"
+  "pesosDeArquivo": "Instalar de um ficheiro…",
+  "onboardingImportBody": "Quem já tem repertório não precisa de escrever cifra: importe os ficheiros e o motor indexa tom, BPM e estrutura.",
+  "onboardingMethodPasteDetail": "Parser direto do texto, sem ficheiro"
 }

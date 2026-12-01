@@ -51,9 +51,11 @@ Dar ao dono a **prévia navegável de todas as telas do brief** — no idioma vi
 - [x] **F6.2** Teste de fumaça da prévia: shell navega as 5 abas, o índice abre cada família, nenhum construtor de tela lança exceção (hermético, sem FFI).
 - [x] **F6.3** Nenhum arquivo de `crates/`, `packages/core_l10n` ou ARB tocado; `verificar_refs`/`verificar_adr`/`check_arb` verdes.
 
-### F7 · l10n *(aberta — portão para virar produto)*
+### F7 · l10n *(em execução — portão para virar produto)*
 - [ ] **F7.1** Strings da prévia → ARB (pt/en/es com paridade; `check_arb` verde).
-- [ ] **F7.2** Revisão de terminologia (notação sistêmica, "compasso", "cue") com o dono.
+  - [x] **Onboarding — entregue (2026-12-01):** 38 chaves (`onboarding*`, `notation*`) nos três idiomas, com o **glossário do dono** aplicado — inglês `measure` para compasso, espanhol `compás`, e **na dúvida o termo inglês** (cue, stem, setlist, fader, grid, barre). A prévia ganhou os delegates do `CoreL10n` (`main_preview.dart`) e o `PreviewApp` aceita `locale` para o teste provar a troca de idioma na **tela** ("Precisão acústica…" / "Acoustic precision…" / "Precisión acústica…"). O texto de **dados** (títulos, nomes) continua sem tradução por decisão.
+  - [ ] **Restante (medido):** 362 literais em 8 arquivos — `workstation` 82, `settings` 57, `gallery` 50, `stage` 47, `foh` 47, `band` 42, `widgets/common` 19, `shell` 18. Ordem: chrome (`common`+`shell`+`gallery`, 87), depois banda/palco/FOH (136), por fim workstation/ajustes (139).
+- [x] **F7.2 — terminologia decidida com o dono (2026-12-01):** compasso → **measure** (en) / **compás** (es); e, **na dúvida, o termo em inglês** também no espanhol — `cue`, `stem`, `setlist`, `fader`, `grid`, `barre` não são traduzidos às cegas. Confirmados: `cifra → chord chart`, `setlist → repertorio` fica **em inglês** por decisão do dono (ele não é falante de espanhol e não quer termo inventado). Motivo declarado: *"Nem com o uso do Google translate, resolvi"* — melhor jargão que o músico reconhece do que tradução duvidosa.
 
 ### F8 · Revisão e remoção *(aberta)*
 - [ ] **F8.1** Dono revisa a prévia tela a tela (ADR-0023 aceita/revisada com o que a revisão apontar). **Nota:** a revisão agora é sobre **6** famílias — as outras cinco já são produto.

@@ -2429,3 +2429,17 @@ Primeiro achado do gate [`auditoria-de-seguranca`](../.agents/skills/auditoria-d
 **O que não se perdeu:** os **deltas** (o que o desenho tinha e a tela real não tem) foram para o `PENDING` com dono — filtros/ordenação/importador da biblioteca (R1-A/R1.1), tablatura e notas de ensaio do estudo (R1.1 e campo novo de domínio), piano/voicings do dicionário, transposição coletiva/export/sync da agenda (E-006/R2). O leitor não tem delta: a tela real cobre cifra, transposição e projeção.
 
 **Evidência:** `flutter test` **156** (a prévia mantém os 6 testes, inclusive a guarda de conteúdo e os 12 cenários de palco), `flutter analyze` limpo. **Efeito colateral medido:** a superfície do **F7 caiu de 632 para 350 literais únicos** — remover antes de traduzir evitou pagar ARB de tela que ia embora.
+
+## R1 · E-004 F7.1: o onboarding da prévia fala os três idiomas (2026-12-01)
+
+**Status:** entregue e integrado (`main` local; push é ato do dono). F7.1 **em execução** — esta é a primeira família.
+
+**A decisão que destravou (F7.2, com o dono):** compasso → **measure** (inglês) e **compás** (espanhol); e, **na dúvida, o termo em inglês também no espanhol** — `cue`, `stem`, `setlist`, `fader`, `grid`, `barre` não são traduzidos às cegas. Motivo dele, literal: *"Nem com o uso do Google translate, resolvi."* A regra que fica: jargão que o músico reconhece vale mais que tradução duvidosa.
+
+**Entregue:** 38 chaves (`onboarding*`, `notation*`) nos três ARBs; a prévia ganhou os **delegates do `CoreL10n`** e o `PreviewApp` aceita `locale`; o onboarding consome o ARB — inclusive os **três caminhos de entrada**, que viviam em `mock_data.dart` como texto de interface, e os **nomes dos sistemas de notação** ("Alemão" → "German"/"Alemán"). O texto de **dados** (títulos, nomes de pessoas) continua sem tradução, por decisão registrada.
+
+**A prova é na tela, não no ARB:** um teste percorre `pt`/`en`/`es` e exige a manchete em cada idioma — *"Precisão acústica no palco e no estúdio"* / *"Acoustic precision on stage and in the studio"* / *"Precisión acústica en el escenario y en el estudio"*. Paridade de chaves sozinha não garantiria que a tela troca.
+
+**Evidência:** `flutter test` **157** (a prévia mantém 7 testes, incluindo a guarda de conteúdo e os 12 cenários de palco), `analyze` limpo, `check_arb` com paridade (só os 3 avisos de variante pré-existentes), `verificar_l10n` verde no arquivo tocado.
+
+**Falta (medido):** 362 literais em 8 arquivos — chrome (`common` 19 + `shell` 18 + `gallery` 50), depois banda/palco/FOH (136) e por fim workstation/ajustes (139). A ordem segue do mais compartilhado ao mais específico.

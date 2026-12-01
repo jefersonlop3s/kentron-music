@@ -514,5 +514,56 @@
   "stemsImportar": "Import stems made on the computer…",
   "stemsImportarDica": "Pick the six WAVs and manifest.json — the check refuses stems from another recording.",
   "stemsImportarFalhou": "Could not import the stems",
-  "stemsImportados": "Stems imported from the computer"
+  "stemsImportados": "Stems imported from the computer",
+  "onboardingStep": "Step {atual} of {total}",
+  "onboardingSkip": "Skip",
+  "onboardingBack": "Back",
+  "onboardingStart": "Start preparation",
+  "onboardingContinue": "Continue",
+  "onboardingEnter": "Enter the app",
+  "onboardingWelcomeKicker": "Welcome & how to use",
+  "onboardingHeadline": "Acoustic precision on stage and in the studio.",
+  "onboardingPitch": "Set up your music space with clean telemetry, live sync and zero latency.",
+  "onboardingHowTitle": "How would you like to start today?",
+  "onboardingNotationTitle": "Default notation system",
+  "onboardingNotationHint": "You can change charts, transposing instruments and stage shortcuts later in Settings › Notation.",
+  "onboardingImportKicker": "Step 2 · Import your repertoire",
+  "onboardingImportHeadline": "Bring your repertoire to Kentron.",
+  "onboardingImportBody": "If you already have a repertoire, there is no need to type charts: import the files and the engine indexes key, BPM and structure.",
+  "onboardingImportNotice": "Preview — the real import is in the app (E-005).",
+  "onboardingAgendaKicker": "Step 3 · Schedule and license",
+  "onboardingAgendaHeadline": "Get ready for the next service.",
+  "onboardingAgendaBody": "Create the event, build the setlist and declare the license for the content you use.",
+  "onboardingNextService": "Next service",
+  "onboardingName": "Name",
+  "onboardingWhen": "When",
+  "onboardingWhere": "Where",
+  "onboardingLicenseTitle": "I declare the license for the content",
+  "onboardingLicenseBody": "Charts and lyrics are my responsibility; the app records the provenance (ADR-0012).",
+  "onboardingMethodFiles": "Import an existing repertoire",
+  "onboardingMethodFilesDetail": "ChordPro (.cho), MusicXML and ATF/GPIF",
+  "onboardingMethodAudio": "Import an audio track",
+  "onboardingMethodAudioDetail": "The MIR engine analyses BPM, key and measure",
+  "onboardingMethodPaste": "Paste a chart or lyrics",
+  "onboardingMethodPasteDetail": "Direct text parser, no file",
+  "onboardingPathBand": "Create or join a band",
+  "onboardingPathBandDetail": "Direct sync over BLE and local network",
+  "onboardingPathSample": "Explore a sample chart",
+  "onboardingPathSampleDetail": "Try the Rust/Flutter acoustic engine",
+  "onboardingPathImportDetail": "ChordPro, MusicXML and local stems",
+  "notationCommon": "Common",
+  "notationLatin": "Latin",
+  "notationGerman": "German",
+  "notationNashville": "Nashville",
+  "@onboardingStep": {
+    "description": "Wizard step counter (1-based).",
+    "placeholders": {
+      "atual": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  }
 }
