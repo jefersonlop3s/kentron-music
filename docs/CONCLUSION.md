@@ -2336,3 +2336,15 @@ Primeiro achado do gate [`auditoria-de-seguranca`](../.agents/skills/auditoria-d
 **O que continua de pé:** a distribuição (ADR-0027) está **provada no aparelho** — o peso baixa, confere e instala em ~30 s; o que falha é o **consumo do separador**, não o caminho do arquivo.
 
 **Aberto:** a correção de memória do `stems_onnx` (com número antes/depois) e, com ela, a **prova em aparelho de verdade** (duas execuções seguidas, sem morte). O **convite no onboarding** segue para o E-004 F7/F8.
+
+## R4 · E-005: a memória do separador — o custo é do modelo, e o arena do `ort` o inflava (2026-12-01)
+
+**Status:** mitigado e medido; a decisão de produto sobre o custo fixo do modelo segue aberta.
+
+**A pergunta do dono e a correção:** a hipótese era *"o LLM cresce a janela de contexto com o tamanho do MP3"*. O caminho da separação **não tem LLM**: o `htdemucs_6s` é um Hybrid Transformer de **janela fixa** (7,8 s) que já roda por segmentos, sem decodificação autoregressiva. Medido no host com RSS amostrado: **5 s → 2,95 GiB**, **30 s → 3,49 GiB**, **168 s → 3,19 GiB** — **o custo é o mesmo com 5 s e com 168 s**. A parte que cresce com o arquivo é a **acumulação das saídas** (6 stems + uma cópia, ~2 MB por segundo), linear e menor.
+
+**O que estava sob o nosso controle:** a configuração do `ort`. O padrão (`with_auto_device` + arena) inflava o pico e o tornava **elástico** — era por isso que uma execução passava e a seguinte morria. Agora: `ep::CPU` explícito com **`with_arena_allocator(false)`** e **`with_memory_pattern(false)`**. **No host:** 168 s de **4,34 GB → 3,19 GB** (−1,1 GB). **No aparelho (emulador 6 GB):** duas execuções **seguidas verdes** — separação **148 s** e **123 s** (a segunda com download real de 27 s), **pico de PSS 4,1 GiB**.
+
+**O que isso significa para o produto:** o piso de ~3 GB é **do modelo**, não do arquivo. Num celular de 4 GB ele não cabe; num de 6 GB cabe com pouca folga. Por isso a decisão não é "reduzir a janela" (já é fixa e pequena) — é escolher entre **modelo mais leve** (spike com RAM × qualidade), **stems só em desktop/host** (o celular importa stems prontos) ou **mobile com requisito declarado e guarda de memória**.
+
+**Aberto:** guarda de memória que **recuse com mensagem** (hoje o app morre calado); streaming dos stems por segmento (~0,7 GB); a decisão de produto acima; e a prova em **iOS**, que **não** foi medida. [GAP](gaps/2026-12-01-separador-estoura-memoria-no-aparelho.md).

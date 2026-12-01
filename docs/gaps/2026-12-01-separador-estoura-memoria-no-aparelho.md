@@ -1,66 +1,81 @@
-# GAP: o separador estoura a memória no aparelho (pico ~5 GB para uma faixa de 168 s)
+# GAP: o separador custa ~3 GB de memória **pelo modelo**, não pelo tamanho do arquivo
 
 **Data:** 2026-12-01
-**Origem:** Prova em dispositivo do caminho completo da E-005 (`instalar o peso → separar`) em Android 16 arm64
-**Severidade:** **Bloqueante** para o aceite (a) da E-005 no aparelho — o download e a instalação funcionam; a **separação** roda uma vez e é **morta pelo sistema** na repetição, mesmo com 6 GB de RAM no emulador.
-**Status:** **Aberto** — medido, com causa provável localizada no motor; **não corrigido**.
+**Origem:** Prova em dispositivo da E-005 (`instalar o peso → separar`) + medição no host por tamanho de entrada
+**Severidade:** **Bloqueante** para aparelhos com menos de ~4 GB livres — o download e a instalação funcionam; a separação exige muito mais memória do que um celular comum oferece.
+**Status:** **Mitigado** (configuração do `ort` e duas execuções verdes no aparelho); a **decisão de produto** sobre o peso do modelo é o que falta.
 
 ---
 
-## Metodologia
+## O diagnóstico errado que a medição derrubou
 
-O teste de integração `apps/kentron_app/integration_test/pesos_e_stems_real_test.dart` faz, dentro do app: consulta o estado do peso → **baixa da origem oficial** (136.428.532 bytes, sha256 conferido) → **separa** uma gravação real do dono (`HINO 092`, MP3 48 kHz, **167,8 s**, 5.240.169 bytes, empurrada para o app storage) → confere os 6 stems em disco.
+A hipótese inicial era *"o LLM cresce a janela de contexto com o tamanho do MP3"*. **Não há LLM no caminho da separação**: o `htdemucs_6s` é um **Hybrid Transformer** com janela **fixa** de 7,8 s (343.980 amostras) e roda **por segmentos** — não há decodificação autoregressiva nem contexto que acumule texto.
 
-```bash
-adb push "<hino>.mp3" /data/local/tmp/audio.mp3
-adb shell run-as com.kentron.kentron_app cp /data/local/tmp/audio.mp3 files/audio.mp3
-flutter test integration_test/pesos_e_stems_real_test.dart -d emulator-5554 -DREAL_AUDIO=audio.mp3
-```
+Medido no host (`./target/release/mir <arq> --stems onnx`, RSS amostrado a cada 0,2–0,3 s):
 
-Memória amostrada por `adb shell dumpsys meminfo com.kentron.kentron_app` durante a execução, e o motivo da morte lido no `logcat` (`lowmemorykiller`).
+| entrada | pico de RSS |
+|---|---|
+| **5 s** (um segmento) | **2,95 GiB** |
+| **30 s** (~5 segmentos) | **3,49 GiB** |
+| **168 s** (~23 segmentos) | **3,19 GiB** |
 
-## Achados (medidos)
+⇒ **o custo é praticamente o mesmo com 5 s e com 168 s.** A parte que cresce com o arquivo é a **acumulação das saídas** (6 stems + uma cópia, ~2 MB por segundo de áudio: ~0,7 GB numa faixa de 3 min) — ela é **linear**, não exponencial, e é a menor parcela.
+
+**Onde o dinheiro vai:** a atenção do transformer sobre o espectrograma de 7,8 s é O(quadros²); esse *working set* é fixo (~3 GB com a configuração padrão do `ort`) e não depende do arquivo. Num celular, 3 GB de *working set* é o problema — não o tamanho da música.
+
+## Por que o aparelho morria (medido antes da correção)
 
 | execução | aparelho | resultado |
 |---|---|---|
-| 1ª | emulador **2 GB** | download **OK em 24 s**; separação **morta** — `lowmemorykiller: Kill 'com.kentron.kentron_app' … to free **1.183.084 kB rss**, **1.559.544 kB swap**` |
-| 2ª | emulador **6 GB** | download **OK em 30 s**; separação **OK em 116 s** (`htdemucs_6s`, `cache=false`, 6 stems escritos) |
-| 3ª | emulador **6 GB** | download **OK em 36 s**; separação **morta** — `to free **3.117.656 kB rss**, **2.507.120 kB swap**`; **pico de PSS amostrado: 5.226.441 kB** (Native Heap **2.803.883 kB**) |
+| 1ª | emulador **2 GB** | download **OK (24 s)**; separação **morta** — `lowmemorykiller … 1.183.084 kB rss + 1.559.544 kB swap` |
+| 2ª | emulador **6 GB** | download OK (30 s); separação **OK (116 s)** |
+| 3ª | emulador **6 GB** | download OK (36 s); separação **morta** — `3.117.656 kB rss + 2.507.120 kB swap`, **pico de PSS 5.226.441 kB** |
 
-⇒ **A separação passa de 5 GB** para uma faixa de 168 s e é **marginal** em 6 GB: uma execução completa, outra morta. Não é "o emulador é pequeno": é o consumo do motor.
+O padrão padrão do `ort` (`with_auto_device` + arena) inflava o pico e o tornava **variável** — daí passar numa execução e morrer na seguinte.
 
-## Causa provável (no código, não suposto)
+## Correção aplicada (medida)
 
-`crates/mir_engine/src/stems_onnx.rs` mantém tudo em memória até o fim:
+Em `crates/mir_engine/src/stems_onnx.rs`:
 
-1. **`saidas` = 6 buffers do tamanho da faixa inteira** (`total * N_CANAIS` em `f32`). Para 168 s a 44,1 kHz estéreo: **~59 MB por stem**, ~355 MB pelos seis.
-2. **`resultado` clona cada stem** (`saidas[s].clone()`), duplicando o que já existia: **+355 MB** só de cópia.
-3. **O áudio é duplicado em dois canais** no `preparar_audio` (o motor é mono; o modelo pede 2 entradas) e a saída carrega `N_CANAIS = 2` — se o consumidor usa um canal, **metade da saída é desperdício**.
-4. **A sessão `ort`** do `htdemucs_6s` soma cerca de **1 GB** de ativações (medido no host: ~1,1 GB de RAM), e o overlap-add aloca janelas por segmento.
+- **`ep::CPU` explícito** com **`with_arena_allocator(false)`** — o arena cresce em potências de dois e não devolve entre execuções; desligado, o pico acompanha o necessário;
+- **`with_memory_pattern(false)`** — sem plano de alocação reservado por forma;
+- threads de inferência mantidas em 2.
 
-O que explica os 5,2 GB é a soma: sessão + 6 saídas + a cópia das 6 saídas + o áudio decodificado + o buffer de entrada duplicado.
+**Efeito no host:** 168 s de **4,34 GB → 3,19 GB** (−1,1 GB); 30 s de 3,80 → 3,49 GB. O pico deixa de ser elástico.
 
-## Direção da correção (a medir depois)
+**No aparelho (emulador 6 GB, depois da correção):**
 
-1. **Sem `clone`**: devolver por movimento (`saidas` consumido), o que já corta ~355 MB neste caso.
-2. **Escrever cada stem em disco por segmento** (o consumidor — a ponte — só precisa dos caminhos): elimina os 6 buffers de faixa inteira, que é a maior parcela.
-3. **Mono de ponta a ponta** onde o segundo canal não é usado: corta ~50% da saída.
-4. **Declarar o requisito** enquanto não houver correção: a tela deve **recusar** a separação quando a memória disponível não sustentar, com mensagem clara — hoje o app é **morto pelo sistema sem dizer nada** (o pior modo de falha).
-5. Opcional: modelo com menos memória (quantização) ou separação no host.
+| execução | resultado |
+|---|---|
+| A (peso já instalado) | separação **OK em 148 s** |
+| B (instalação do zero: **download 27 s** + separação) | separação **OK em 123 s** |
 
-## O que **já** está provado (e não depende deste GAP)
+**Duas execuções seguidas sem morte** — com **pico de PSS 4.339.138 kB (~4,1 GiB)** durante a B. Ou seja: cabe em 6 GB **com pouca folga**; num aparelho de 4 GB seria morto.
 
-- **download real no aparelho**: 136.428.532 bytes em **24–36 s**, `retomado=false`, sha256 conferido;
-- **instalação**: o arquivo vai para `<app>/…/.kentron/library/modelos/htdemucs_6s.onnx` e o estado fica `instalado`;
-- **separação quando a memória alcança**: 6 stems em **116 s** para 168 s de áudio (≈1,4× o tempo real no emulador arm64), com hash e separador declarados.
+## O que **não** fecha aqui
+
+1. **O requisito real de aparelho.** O pico medido é ~4,1 GiB. Antes de publicar qualquer coisa com stems no celular, isso precisa de **guarda**: consultar a memória disponível e **recusar com mensagem** em vez de ser morto pelo sistema (hoje o app morre calado — o pior modo de falha).
+2. **A parcela que cresce com o arquivo** (acumulação dos stems): escrever cada stem em disco por segmento e devolver por movimento corta ~0,7 GB numa faixa de 3 min e elimina a cópia duplicada. É barato e mede-se com o mesmo `mir`.
+3. **A decisão de produto** — o custo fixo de ~3 GB é do **modelo**. As saídas possíveis, para o dono escolher com número:
+   - **(A) spike de modelo mais leve** para o aparelho (medir RAM × qualidade contra a mesma gravação; candidatos: variantes 4-stem, quantizações, modelos menores de separação);
+   - **(B) stems só em desktop/host**, com o celular importando stems prontos (o app já importa áudio; importar stems é a extensão natural);
+   - **(C) mobile com requisito declarado** (≥4 GB livres), guarda de memória e a acumulação corrigida.
+4. **iOS**: a prova foi Android (arm64). O mesmo teto vale, mas **não foi medido** em iOS — não afirmar o que não foi medido.
 
 ## Evidência bruta
 
 ```
-lowmemorykiller: Kill 'com.kentron.kentron_app' (3590), uid 10213, oom_score_adj 0
-  to free 1183084kB rss, 1559544kB swap   # emulador 2 GB
+# host, 168 s — pico por tamanho
+PICO_5s_KB=3099520     # 2,95 GiB
+PICO_30s_KB=3493280    # 3,33 GiB (antes da correção: 4001168)
+PICO_hino_KB=3194224   # 3,05 GiB (antes: 4338464)
 
-lowmemorykiller: Kill 'com.kentron.kentron_app' (5006), uid 10214, oom_score_adj 0
-  to free 3117656kB rss, 2507120kB swap   # emulador 6 GB, 3ª execução
-PICO_PSS_KB=5226441   # amostragem por dumpsys meminfo
+# aparelho, emulador 2 GB (antes da correção)
+lowmemorykiller: Kill 'com.kentron.kentron_app' … 1183084 kB rss, 1559544 kB swap
+
+# aparelho, emulador 6 GB (depois da correção)
+STEMS htdemucs_6s cache=false 148s   # execução A
+PESOS pronto em 27s (baixou=true)
+STEMS htdemucs_6s cache=false 123s   # execução B
+PICO_PSS_KB=4339138                  # pico durante a B
 ```
