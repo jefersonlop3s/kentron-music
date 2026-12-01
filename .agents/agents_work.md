@@ -294,6 +294,17 @@ A sessão `cline/3ff0f` foi encerrada e está em "Concluído recentemente".
 
 ## 🟢 Concluído recentemente
 
+### opencode/e005-f3-real — E-005 F3: prova em dispositivo com gravação real (e o bloqueio do separador)
+- **Início**: 2026-12-01 13:05 (UTC) · **Última atualização**: 2026-12-01 13:41 (UTC)
+- **Repositórios**: `kentron-music` (`main` = `e84dc9a`, `--ff-only`) · **Branches**: `fix/e005-separador-reamostragem`, `test/e005-prova-real` (integradas; **não apagadas**) · **Worktrees**: nenhum
+- **Demanda**: fechar a **F3** com uma **gravação real** do dono (`~/Music/MP3/`, autorizado).
+- **Paths sob edição**: nenhum (incremento entregue).
+- **Status**: concluído. · **PRs**: nenhum (merge local `--ff-only`; **push retido**).
+
+**Feito (`a7d1c2b` + `e84dc9a`):** (1) **bloqueio achado e corrigido** — o separador **recusava** taxa ≠ 44,1 kHz e **as 40 gravações do acervo são 48 kHz**; módulo novo `resample` (sinc janelado/Blackman, sem dep nova) + taxa do stem na comparação ([GAP](docs/gaps/2026-12-01-separador-recusa-taxa-nao-44k.md)); (2) **prova real em dispositivo** — `integration_test/motor_real_test.dart` (arquivo fora do repo, `--dart-define=REAL_AUDIO`): Android 16 arm64 **e** iOS 27.2 → `dur=266,78 s · bpm=70,13 · 3/4 · G · 106 acordes · 13 seções`. No **host**, o pipeline real roda inteiro (análise + 6 stems + mix×stems + cifra 3/4). **Medido:** `mir_engine` (**7 novos** do resample) + `kentron_ffi` 55 + `flutter test` 128; analyze/clippy/fmt + gates OK. **Dispositivos encerrados.**
+
+**Aberto:** o separador **no mobile** (pesos ONNX + runtime `ort` não empacotados); o **estudo audível** (`just_audio`); **F3.4**, **F4.3**, **F5**.
+
 ### opencode/e005-prova-dispositivo — E-005: prova em dispositivo (E2E Android+iOS) e a biblioteca que nasce vazia
 - **Início**: 2026-12-01 12:48 (UTC) · **Última atualização**: 2026-12-01 13:05 (UTC)
 - **Repositórios**: `kentron-music` (`main` = `28aeaed`, `--ff-only`) · **Branches**: `feat/e005-prova-dispositivo` (integrada; **não apagada**) · **Worktrees**: nenhum
