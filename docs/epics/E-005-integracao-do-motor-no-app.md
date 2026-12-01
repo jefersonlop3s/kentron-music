@@ -112,7 +112,7 @@ Rust (fixture WAV **gerada**, com controles), Flutter (ponte injetável, padrão
 | Tela (brief) | Consome | Estado do motor | Falta |
 |---|---|---|---|
 | Importação de áudio | `decode`, `tempo`, `compasso`, `chords`, `tonality`, `structure`, `dynamics` | pronto (CLI) | FFI + tela |
-| Importação (stems) | `stems_onnx` (`htdemucs_6s`), cache | **entregue** (F2.1/F2.2a) — runtime ONNX já empacotado nos três alvos | **pesos** (`<base>/modelos`, 130 MB) e a distribuição: asset × download, decisão do dono |
+| Importação (stems) | `stems_onnx` (`htdemucs_6s`), cache | **entregue** (F2.1/F2.2a) — runtime ONNX já empacotado nos três alvos | **pesos** (`<base>/modelos`, 136 MB) e a distribuição: asset × download, decisão do dono |
 | Estudo (player/mixer) | stems + `compasso_s` | **entregue** | — |
 | Estudo (baixo/bateria) | `baixo`, `pecas`, `onda` | **entregue** | — |
 | Dicionário | `chords`, `melody`, `afinacao`, `shapes` | **entregue** | — |
@@ -122,7 +122,7 @@ Rust (fixture WAV **gerada**, com controles), Flutter (ponte injetável, padrão
 ## Dependências
 
 - **ADR-0007/0008** (ponte e empacotamento) — toda função nova entra no `kentron_ffi`.
-- **ADR-0027** (distribuição dos pesos do separador — **proposta**): o runtime ONNX já viaja com o app; os 130 MB de pesos vêm por download explícito conferido por sha256, não como *asset*.
+- **ADR-0027** (distribuição dos pesos do separador — **aceita em 2026-12-01**): o runtime ONNX já viaja com o app; os **136 MB** de pesos vêm por download explícito conferido por sha256 (com espelho próprio sob MIT), não como *asset*.
 - **ADR-0016** (sem ffmpeg) e **ADR-0017** (pesos/licença do separador — registro de 2026-11-30).
 - **ADR-0012** (letra) e o **runbook** de transcrição experimental.
 - **E-004** — a prévia é o alvo visual desta frente e sai tela a tela.
