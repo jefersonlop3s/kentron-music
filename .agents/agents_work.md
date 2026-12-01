@@ -294,6 +294,17 @@ A sessão `cline/3ff0f` foi encerrada e está em "Concluído recentemente".
 
 ## 🟢 Concluído recentemente
 
+### opencode/e005-f4.1 — E-005 F4.1: as barras desenhadas na cifra pelo motor
+- **Início**: 2026-12-01 12:44 (UTC) · **Última atualização**: 2026-12-01 12:48 (UTC)
+- **Repositórios**: `kentron-music` (`main` = `9402397`, `--ff-only`) · **Branches**: `feat/e005-f4.1-grade` (integrada; **não apagada**) · **Worktrees**: nenhum
+- **Demanda**: F4.1 — desenhar as barras na cifra.
+- **Paths sob edição**: nenhum (incremento entregue).
+- **Status**: concluído. · **PRs**: nenhum (merge local `--ff-only`; **push retido**).
+
+**Feito (`9402397`):** `sheet::cifra_com_barras` (o `|` na **régua da linha**, a mesma dos acordes) + `cifra_com_grade(caminho, letra, titulo)` na ponte; a tela de importação ganha **"Ver cifra com grade"**. **Só com grade confiável** — sem confiança, a linha sai sem barra. **Medido:** 2 Rust (sheet) + 54 `kentron_ffi` + 128 Flutter verdes; analyze/clippy/fmt + gates OK.
+
+**Aberto:** **F4.3** (transcrição, gated) e a **prova em dispositivo** (emulador Android/iOS).
+
 ### opencode/e005-f4.2 — E-005 F4.2: a letra do usuário e a aderência
 - **Início**: 2026-12-01 12:36 (UTC) · **Última atualização**: 2026-12-01 12:38 (UTC)
 - **Repositórios**: `kentron-music` (`main` = `368613f`, `--ff-only`) · **Branches**: `feat/e005-f4.2-letra` (integrada; **não apagada**) · **Worktrees**: nenhum
