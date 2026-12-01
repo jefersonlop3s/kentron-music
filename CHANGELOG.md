@@ -1,4 +1,11 @@
 # Changelog
+## [docs] ADR-0025 (proposta): o vínculo áudio ↔ obra (2026-12-01)
+
+O dono decidiu os cinco pontos (D1–D5) do vínculo que destrava o badge por obra (E-005 F2.2b) e o "reabrir mostra a análise" (F1.3). **[ADR-0025](docs/adr/0025-vinculo-audio-obra.md) — Proposta, aguarda aceite.**
+
+- **D1** obra ↔ **N** gravações (com rótulo de versão); **D2** o vínculo mora no **manifesto do bundle** (`meta.json` declara `gravacoes` — acopla o domínio ao áudio, escolha do dono) + `schema_version` novo; **D3** áudio **referenciado** por caminho + `sha256` (não copiado; ADR-0013); **D4** análise e stems **por conteúdo** (`analises/<sha256>.json`, `stems/<sha256>/`); **D5** avulso permitido, mas o import **prefere anexar**.
+- Consequências declaradas: `notation_bundle` passa a conhecer o áudio; vínculo por caminho **invalida** se o arquivo se move (relocalizar); dedup por conteúdo evita re-separar.
+
 ## [feat] E-005 F2.1/F2.2a — separação de stems com cache por hash, até a tela (2026-12-01)
 
 `separar_stems(base_dir, caminho) -> Stems` na ponte: separa **uma vez** por faixa e guarda em `<base_dir>/stems/<sha256>/` — a doutrina de previsibilidade (a não-determinação do separador vira inócua com o cache). O `Stems` declara **separador**, **hash do modelo** e **hash da entrada**. Separador **injetável** — os testes rodam sem os 136 MB dos pesos. A tela de importação passa a **separar os stems** e mostrá-los. **Medido:** `cargo test -p kentron_ffi` **48 verdes**, `flutter test` **123 verdes**. **Bloqueado (F2.2b):** o badge "stems prontas" **por música na biblioteca** depende do **vínculo áudio↔obra**, que o modelo ainda não tem (mesmo gap do "reabrir" do F1.3) — precisa de decisão do dono.
