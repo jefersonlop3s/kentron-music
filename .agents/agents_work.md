@@ -28,11 +28,11 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 ## 🔴 Em andamento
 
 ### opencode/e005-pesos-no-aparelho — os pesos do separador no aparelho (resíduo E-005)
-- **Início**: 2026-12-01 17:34 (UTC) · **Última atualização**: 2026-12-02 01:10 (UTC)
-- **Repositórios**: app-music · **Branches**: as anteriores + `perf/e005-stems-sem-acumulacao`, `feat/e005-pacote-de-stems` (mergeadas na `main` por `--ff-only`, mantidas) · **Worktrees**: nenhum
-- **Demanda**: os três abertos do E-005 (desktop/host, acumulação, iOS/onboarding) e depois a fila da E-004 (F8.2 e F7).
-- **Paths sob edição**: `crates/mir_engine/src/{stems_onnx,wav,hash,memoria,bin/mir}.rs`, `crates/kentron_ffi/src/bridge.rs`, `apps/kentron_app/lib/src/stage/*`, `apps/kentron_app/integration_test/*`, `packages/core_l10n/lib/l10n/app_*.arb`, `docs/adr/0029-*`, `docs/gaps/2026-12-01-*`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`
-- **Status**: em andamento — **(2) acumulação** resolvida (streaming, saída idêntica) e **(1) caminho do host** entregue e provado no aparelho recusado (0,9 GiB → importa do computador e serve do cache sem modelo). **Próximo:** (3) prova em iOS + runbook do host; depois E-004 F8.2 + F7.
+- **Início**: 2026-12-01 17:34 (UTC) · **Última atualização**: 2026-12-02 02:05 (UTC)
+- **Repositórios**: app-music · **Branches**: as anteriores + `feat/e005-guarda-ios` (a integrar) · **Worktrees**: nenhum
+- **Demanda**: os três abertos do E-005 e depois a fila da E-004 (F8.2 e F7).
+- **Paths sob edição**: `crates/mir_engine/src/{stems_onnx,wav,hash,memoria}.rs`, `crates/kentron_ffi/src/bridge.rs`, `apps/kentron_app/lib/src/stage/*`, `apps/kentron_app/integration_test/*`, `docs/adr/0029-*`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`, `.agents/skills/empacotamento-rust-flutter`
+- **Status**: em andamento — (1) caminho do host e (2) acumulação **entregues e provados no Android**. (3) iOS: leitura de memória implementada e migrada para a ponte, **bloqueada por build** — o framework iOS sai malformado (`mis-aligned LINKEDIT string pool`) e o app não carrega o núcleo; registrado no PENDING e na skill de empacotamento.
 - **PRs**: nenhum (push é ato do dono)
 
 
