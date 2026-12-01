@@ -1,0 +1,49 @@
+# Prévia de telas (mock) — ADR-0024
+
+Este diretório é a **prévia navegável** do app que o brief de frontend
+(2026-11-30) desenha. Ele **não é o produto**: é o artefato descartável de
+revisão do desenho (ADR-0023, proposta) e o alvo visual das frentes de
+integração (E-005/E-006). A decisão e as regras estão na
+[ADR-0024](../../../../../docs/adr/0024-previa-de-telas-em-mock.md).
+
+## Como rodar
+
+```sh
+cd apps/kentron_app
+flutter run -t lib/main_preview.dart
+```
+
+A entrada abre no **onboarding** (1ª execução da prévia) e conclui para a
+barra de 5 abas — `Biblioteca · Estudo · Banda · Agenda · Palco`. O ícone de
+grade na barra superior abre o **índice de telas** (as 11 famílias do brief,
+com salto direto para cada estado). No app real, o mesmo fluxo é alcançável
+pelo botão **“Prévia de telas (mock)”** da `HomeScreen`.
+
+## Regras (o que a prévia não pode)
+
+- **Zero FFI**: nada aqui importa `lib/src/rust/` nem o `kentron_ffi`.
+- **Zero letra de terceiro**: as frases cantadas são inventadas e rotuladas
+  (`letra de exemplo`); o teste `a prévia não carrega letra de terceiro`
+  reprova se um fragmento proibido aparecer.
+- **Zero número do motor sem rótulo**: telemetria exibida é *fixture*
+  identificada como exemplo.
+- **pt-BR hardcoded é dívida declarada**: a fase de l10n (strings → ARB com
+  paridade nos 3 idiomas) é o portão para uma tela *virar produto* (F7 da
+  [E-004](../../../../../docs/epics/E-004-previa-navegavel-das-telas.md)).
+- **Remoção**: quando uma tela for ligada ao dado real, a versão da prévia sai
+  no mesmo commit que a substitui (ADR-0024 §4).
+
+## Onde vive o quê
+
+```
+lib/src/preview/
+  theme/kentron_theme.dart   tokens do brief (cor + tipografia)
+  models.dart                modelos de apresentação (não tocam o domínio)
+  mock_data.dart             fixtures rotuladas
+  widgets/common.dart        componentes do design (top bar, nav, chord card, cue, fader…)
+  screens/                   uma família do brief por arquivo
+  shell.dart                 barra de 5 abas
+  preview_root.dart          onboarding → shell (sem MaterialApp próprio)
+```
+
+Fontes do design (IBM Plex + JetBrains Mono, SIL OFL): `assets/fonts/`.

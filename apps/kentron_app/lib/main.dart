@@ -1,4 +1,6 @@
 import 'package:core_l10n/core_l10n.dart';
+import 'package:kentron_app/src/preview/preview_root.dart';
+import 'package:kentron_app/src/preview/theme/kentron_theme.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/rust/frb_generated.dart';
 import 'package:kentron_app/src/stage/agenda_page.dart';
@@ -187,6 +189,21 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
               child: Text(CoreL10n.of(context).agendaTitle),
+            ),
+            const SizedBox(height: 12),
+            // Prévia de telas (ADR-0024): o mock navegável do app do brief.
+            // Fica fora dos fluxos reais — nenhuma tela existente depende dele.
+            OutlinedButton.icon(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => Theme(
+                    data: KentronTheme.dark(),
+                    child: const PreviewRoot(),
+                  ),
+                ),
+              ),
+              icon: const Icon(Icons.science_outlined, size: 18),
+              label: const Text('Prévia de telas (mock)'),
             ),
           ],
         ),

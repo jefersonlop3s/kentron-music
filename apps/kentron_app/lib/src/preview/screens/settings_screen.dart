@@ -1,0 +1,429 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../mock_data.dart';
+import '../models.dart';
+import '../theme/kentron_theme.dart';
+import '../widgets/common.dart';
+
+/// Ajustes & diagnóstico da prévia — 5 eixos de i18n, telemetria do motor,
+/// cache e gestão de instância (brief: `ajustes_diagn_stico_do_motor`).
+class SettingsScreen extends StatefulWidget {
+  const SettingsScreen({super.key, this.onReiniciarOnboarding});
+
+  /// Quando informado, o botão "reiniciar onboarding" executa o fluxo de novo.
+  final VoidCallback? onReiniciarOnboarding;
+
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  String _idioma = 'pt-BR';
+  String _notacao = 'Common (anglo)';
+  String _idiomaLetra = 'Português (Brasil)';
+  String _projecao = 'Bilíngue empilhado';
+  String _fuso = 'America/Sao_Paulo';
+
+  @override
+  Widget build(BuildContext context) {
+    return PreviewPageScaffold(
+      title: 'Ajustes & diagnóstico',
+      subtitle: 'Modo estúdio · configurações canônicas',
+      child: ListView(
+        padding: const EdgeInsets.all(16),
+        children: <Widget>[
+          const Row(
+            children: <Widget>[
+              Pill('5 eixos i18n', color: KentronColors.secondary),
+              SizedBox(width: 8),
+              Pill('Motor MIR Rust', color: KentronColors.primary),
+              Spacer(),
+              PreviewNotice(),
+            ],
+          ),
+          const SizedBox(height: 12),
+          const SectionTitle(
+            'Eixos de internacionalização',
+            trailing: PreviewNotice(text: 'independente por músico'),
+          ),
+          const SizedBox(height: 8),
+          _Eixo(
+            eixo: kI18nAxes[0],
+            child: Column(
+              children: <Widget>[
+                for (final idioma in <String>['pt-BR', 'en-US', 'es-419'])
+                  _OpcaoRadio(
+                    label: idioma == 'pt-BR'
+                        ? 'Português (Brasil)'
+                        : idioma == 'en-US'
+                        ? 'English (US)'
+                        : 'Español (Latinoamérica)',
+                    detalhe: idioma,
+                    selecionado: _idioma == idioma,
+                    onTap: () => setState(() => _idioma = idioma),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          _Eixo(
+            eixo: kI18nAxes[1],
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: <Widget>[
+                for (final notacao in <String>[
+                  'Common (anglo)',
+                  'Latino / dó fixo',
+                  'Alemão (ChordPro)',
+                  'Nashville (NNS)',
+                ])
+                  ChoiceChip(
+                    label: Text(
+                      notacao,
+                      style: KentronType.labelSm.copyWith(
+                        color: KentronColors.textPrimary,
+                        fontSize: 11,
+                      ),
+                    ),
+                    selected: _notacao == notacao,
+                    selectedColor: KentronColors.primaryContainer.withValues(
+                      alpha: 0.5,
+                    ),
+                    backgroundColor: KentronColors.surfaceContainer,
+                    side: const BorderSide(color: KentronColors.borderSubtle),
+                    onSelected: (_) => setState(() => _notacao = notacao),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          _Eixo(
+            eixo: kI18nAxes[2],
+            child: Column(
+              children: <Widget>[
+                _OpcaoRadio(
+                  label: 'Português (Brasil)',
+                  detalhe: 'lyrics.pt-BR',
+                  selecionado: _idiomaLetra == 'Português (Brasil)',
+                  onTap: () =>
+                      setState(() => _idiomaLetra = 'Português (Brasil)'),
+                ),
+                _OpcaoRadio(
+                  label: 'Original (versão da obra)',
+                  detalhe: 'lyrics.original',
+                  selecionado: _idiomaLetra == 'Original',
+                  onTap: () => setState(() => _idiomaLetra = 'Original'),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          _Eixo(
+            eixo: kI18nAxes[3],
+            child: Wrap(
+              spacing: 8,
+              children: <Widget>[
+                for (final modo in <String>[
+                  'Bilíngue empilhado',
+                  'Monolíngue (es-419)',
+                ])
+                  ChoiceChip(
+                    label: Text(
+                      modo,
+                      style: KentronType.labelSm.copyWith(
+                        color: KentronColors.textPrimary,
+                        fontSize: 11,
+                      ),
+                    ),
+                    selected: _projecao == modo,
+                    selectedColor: KentronColors.primaryContainer.withValues(
+                      alpha: 0.5,
+                    ),
+                    backgroundColor: KentronColors.surfaceContainer,
+                    side: const BorderSide(color: KentronColors.borderSubtle),
+                    onSelected: (_) => setState(() => _projecao = modo),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          _Eixo(
+            eixo: kI18nAxes[4],
+            child: Column(
+              children: <Widget>[
+                _OpcaoRadio(
+                  label: 'America/Sao_Paulo · UTC-03:00',
+                  detalhe: 'fuso local',
+                  selecionado: _fuso == 'America/Sao_Paulo',
+                  onTap: () => setState(() => _fuso = 'America/Sao_Paulo'),
+                ),
+                _OpcaoRadio(
+                  label: 'UTC (carimbo canônico)',
+                  detalhe: 'banco em UTC',
+                  selecionado: _fuso == 'UTC',
+                  onTap: () => setState(() => _fuso = 'UTC'),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          const SectionTitle(
+            'Diagnóstico do motor MIR',
+            trailing: Pill('online / saudável', color: KentronColors.primary),
+          ),
+          const SizedBox(height: 8),
+          PreviewCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                for (final (rotulo, valor, detalhe) in kMirTelemetry)
+                  KeyValueRow(
+                    label: '$rotulo · $detalhe',
+                    value: valor,
+                    valueColor: KentronColors.primary,
+                  ),
+                const Divider(color: KentronColors.borderSubtle, height: 20),
+                Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            'Memória de pré-carregamento MIR',
+                            style: KentronType.labelSm.copyWith(fontSize: 11),
+                          ),
+                          Text(
+                            '14.2 MB / 64 MB',
+                            style: KentronType.labelSm.copyWith(
+                              fontSize: 10,
+                              color: KentronColors.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Limpar cache de áudio local (prévia — não limpa nada)',
+                          ),
+                        ),
+                      ),
+                      icon: const Icon(
+                        Icons.cleaning_services_outlined,
+                        size: 14,
+                        color: KentronColors.secondary,
+                      ),
+                      label: Text(
+                        'Limpar cache',
+                        style: KentronType.labelSm.copyWith(
+                          color: KentronColors.textPrimary,
+                          fontSize: 11,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                const PreviewNotice(
+                  text:
+                      'telemetria acima é fixture rotulada — nenhum número é medição do motor',
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          const SectionTitle('Gestão da instância & onboarding'),
+          const SizedBox(height: 8),
+          PreviewCard(
+            child: Row(
+              children: <Widget>[
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        'Apresentação & boas-vindas',
+                        style: KentronType.titleMd.copyWith(fontSize: 14),
+                      ),
+                      Text(
+                        'Reabra a jornada de configuração inicial (3 etapas) para novos integrantes.',
+                        style: KentronType.labelSm.copyWith(fontSize: 11),
+                      ),
+                    ],
+                  ),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () {
+                    final callback = widget.onReiniciarOnboarding;
+                    if (callback != null) {
+                      Navigator.of(context).pop();
+                      callback();
+                    } else {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Reiniciar onboarding — abra pela barra principal (prévia)',
+                          ),
+                        ),
+                      );
+                    }
+                  },
+                  icon: const Icon(
+                    Icons.restart_alt,
+                    size: 14,
+                    color: KentronColors.primary,
+                  ),
+                  label: Text(
+                    'Reiniciar',
+                    style: KentronType.labelSm.copyWith(
+                      color: KentronColors.textPrimary,
+                      fontSize: 11,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          const SectionTitle('Sobre'),
+          const SizedBox(height: 8),
+          const PreviewCard(
+            child: Column(
+              children: <Widget>[
+                KeyValueRow(
+                  label: 'Kentron Music Hub Engine',
+                  value: 'v0.1.0-alpha.1',
+                ),
+                KeyValueRow(
+                  label: 'Alvo binário',
+                  value: 'Android aarch64 / iOS arm64',
+                ),
+                KeyValueRow(
+                  label: 'Ponte de notação',
+                  value: 'notation_bundle (Rust/FFI)',
+                ),
+                KeyValueRow(
+                  label: 'Licença',
+                  value: 'Apache 2.0 · open source',
+                ),
+                KeyValueRow(
+                  label: 'Prévia de telas',
+                  value: 'ADR-0024 · dados de exemplo',
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Eixo extends StatelessWidget {
+  const _Eixo({required this.eixo, required this.child});
+
+  final I18nAxis eixo;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return PreviewCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Text(
+                eixo.index,
+                style: KentronType.labelSm.copyWith(
+                  color: KentronColors.secondary,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      eixo.title,
+                      style: KentronType.titleMd.copyWith(fontSize: 14),
+                    ),
+                    Text(
+                      eixo.detail,
+                      style: KentronType.labelSm.copyWith(fontSize: 10),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          child,
+        ],
+      ),
+    );
+  }
+}
+
+class _OpcaoRadio extends StatelessWidget {
+  const _OpcaoRadio({
+    required this.label,
+    required this.detalhe,
+    required this.selecionado,
+    required this.onTap,
+  });
+
+  final String label;
+  final String detalhe;
+  final bool selecionado;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(6),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Row(
+          children: <Widget>[
+            Icon(
+              selecionado
+                  ? Icons.radio_button_checked
+                  : Icons.radio_button_unchecked,
+              size: 16,
+              color: selecionado
+                  ? KentronColors.primary
+                  : KentronColors.onSurfaceVariant,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                label,
+                style: KentronType.labelSm.copyWith(
+                  color: KentronColors.textPrimary,
+                  fontSize: 12,
+                ),
+              ),
+            ),
+            Text(
+              detalhe,
+              style: KentronType.labelSm.copyWith(
+                fontSize: 10,
+                color: selectedColor(selecionado),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Color selectedColor(bool ativo) =>
+      ativo ? KentronColors.primary : KentronColors.onSurfaceVariant;
+}
