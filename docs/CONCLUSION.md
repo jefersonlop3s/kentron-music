@@ -2487,3 +2487,19 @@ Primeiro achado do gate [`auditoria-de-seguranca`](../.agents/skills/auditoria-d
 **Evidência:** `flutter test` **157**, `analyze` limpo, `check_arb` com paridade (só os 3 avisos de variante pré-existentes), `verificar_l10n` verde.
 
 **O que resta na E-004:** **F8.1** — a revisão do dono, tela a tela, sobre as **6 famílias** que continuam em mock (onboarding, banda, palco, workstation, projeção & FOH, ajustes).
+
+## R1 · macOS desktop: o alvo abre, e o defeito do iOS é do artefato Apple (2026-12-01)
+
+**Status:** entregue com **contorno declarado** — o app abre no macOS; a causa raiz do artefato continua aberta.
+
+**Demanda:** o dono pediu o app no **macOS** para revisar as telas, e manifestou o receio de que o defeito do iOS se repetisse.
+
+**O receio se confirmou, e isso mudou o diagnóstico:** o alvo `macos/` foi criado (`flutter create --platforms=macos`, executando a **ADR-0015**, já aceita) e `flutter build macos --debug` **constrói**. Ao abrir, `RustLib.init()` cai no **mesmo** `mis-aligned LINKEDIT string pool` do simulador iOS. ⇒ **não é bug do iOS**: é do **framework que o pipeline de native assets entrega**.
+
+**Medido:** o artefato do pipeline tem **30,3 MB**; o dylib que o `cargo` gera para `aarch64-apple-darwin` tem **48,4 MB** e **carrega** quando posto no framework. Reproduzi **cada etapa** do pipeline isoladamente sobre o dylib do cargo — `strip -x`, `strip -x -S`, `install_name_tool -id`, `lipo -create`, e a combinação `strip + install_name + codesign`: **todas carregam**. O defeito está na combinação/ordem do pipeline (ou no binário que ele constrói, 2 MB menor que qualquer reprodução). **Não fechei.**
+
+**O contorno, provado:** `scripts/rodar-macos.sh` — constrói o app, constrói o núcleo, **substitui** o binário do framework pelo dylib do cargo, ajusta o `install_name` e reassina framework e bundle. **Resultado:** o app **abre** no macOS, o núcleo responde e a biblioteca é criada em `~/Documents/.kentron/library`, sem exceção no log. É o caminho natural para destravar o **iOS** também.
+
+**O que não se afirma:** que o app "roda no macOS" em geral — rodou **este build debug, nesta máquina**, com o contorno. Release, distribuição e notarização **não** foram exercitados (a ADR-0015 já avisava desse custo). E a causa raiz pode estar na **combinação** Flutter + Xcode 27 + Rust 1.97.1; não comparei contra outro par de versões.
+
+**Evidência:** `flutter build macos --debug` verde; app aberto com o processo vivo; GAP com a tabela das etapas reproduzidas. [GAP](gaps/2026-12-01-framework-native-assets-invalido.md).

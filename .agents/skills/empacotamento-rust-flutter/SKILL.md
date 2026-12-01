@@ -52,12 +52,14 @@ erros com assinatura própria, todos abaixo.
   depois de trocar a ABI do build → sobra do build anterior em
   `build/app/generated/jniLibs`. `flutter clean` resolve; não é defeito do hook.
 - **`dlopen(...framework/...): mis-aligned LINKEDIT string pool`** ao abrir o
-  app iOS (medido em 2026-12-01): o binário do framework em
-  `build/ios/Debug-iphonesimulator/.../kentron_ffi.framework/kentron_ffi` sai
-  **menor** que o dylib que o cargo gera (31,7 MB × 48,5 MB) e o dyld recusa.
-  `otool -l` no dylib do cargo lê sem erro — o defeito é do **empacotamento**,
-  não do código. Não se corrige com `flutter clean`/DerivedData; precisa
-  investigar o hook (é o próximo passo registrado no PENDING).
+  app nos **alvos Apple** (medido em 2026-12-01, **iOS e macOS** — não é
+  específico do iOS): o binário do framework sai **menor** que o dylib do cargo
+  (30,3 MB × 48,4 MB) e o dyld recusa. `otool -l` lê os dois sem erro, e cada
+  etapa isolada (`strip -x`, `strip -x -S`, `install_name_tool`, `lipo`,
+  `codesign`) produz um binário que **carrega** — o defeito está na
+  combinação/ordem do pipeline de native assets. **Contorno provado:**
+  `scripts/rodar-macos.sh` substitui o binário do framework pelo dylib do cargo
+  e reassina. Não se corrige com `flutter clean`/DerivedData.
 - **Teste que carrega o cdylib e acusa `Content hash on Dart side ... different
   from Rust side`** → os bindings foram regerados e o `target/debug` está velho.
   `cargo build -p kentron_ffi` antes de `flutter test` (o hook do app não
