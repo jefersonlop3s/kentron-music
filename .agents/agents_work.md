@@ -294,6 +294,15 @@ A sessão `cline/3ff0f` foi encerrada e está em "Concluído recentemente".
 
 ## 🟢 Concluído recentemente
 
+### opencode/e005-f1.3 — E-005 F1.3: persistência da análise com hash da entrada
+- **Início**: 2026-12-01 10:52 (UTC) · **Última atualização**: 2026-12-01 10:58 (UTC)
+- **Repositórios**: `kentron-music` (`main` = `5215e2f`, `--ff-only`) · **Branches**: `feat/e005-f1.3-persistencia` (integrada; **não apagada**) · **Worktrees**: nenhum
+- **Demanda**: F1.3 do E-005 — persistir a análise com o hash da entrada.
+- **Paths sob edição**: nenhum (concluído).
+- **Status**: concluído. · **PRs**: nenhum (merge local `--ff-only`; **push retido**). **Fecha o F1.**
+
+**Feito (`5215e2f`):** `salvar_analise` + `ler_analise` + `hash_entrada` (sha256) na ponte; **análise em `analises/<id>.json` lateral** (o `bundle_store` recusa arquivo não declarado; não acoplar o domínio ao MIR). Deps `sha2`/`serde`/`serde_json`. A tela salva sob o `id` do arquivo e mostra o estado. **Medido:** 45 Rust + 121 Flutter verdes; analyze/clippy/fmt + gate de segurança + refs OK. **Próximo:** **F2** (stems).
+
 ### opencode/e005-f1.2 — E-005 F1.2: tela de importação de áudio real (file_selector + motor MIR)
 - **Início**: 2026-12-01 10:45 (UTC) · **Última atualização**: 2026-12-01 10:51 (UTC)
 - **Repositórios**: `kentron-music` (`main` = `19e5589`, `--ff-only`) · **Branches**: `feat/e005-f1.2-tela-import` (integrada; **não apagada**) · **Worktrees**: nenhum
