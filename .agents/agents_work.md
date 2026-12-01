@@ -28,12 +28,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 ## 🔴 Em andamento
 
 ### opencode/e005-pesos-no-aparelho — os pesos do separador no aparelho (resíduo E-005)
-- **Início**: 2026-12-01 17:34 (UTC) · **Última atualização**: 2026-12-01 20:10 (UTC)
+- **Início**: 2026-12-01 17:34 (UTC) · **Última atualização**: 2026-12-01 21:05 (UTC)
 - **Repositórios**: app-music · **Branches**: `opencode/e005-pesos-no-aparelho`, `docs/e005-adr-0027-licenca`, `docs/e005-espelho-sp-assets`, `fix/e005-sem-espelho-origem-oficial`, `feat/e005-instalacao-do-peso` (mergeadas na `main` por `--ff-only`, mantidas) · **Worktrees**: nenhum (checkout principal)
 - **Demanda**: resíduo da E-005 escolhido pelo dono — fazer a separação de stems rodar no aparelho; depois F8.2+F7 (E-004) e E-001 F3/F4.
-- **Paths sob edição**: `crates/kentron_ffi/src/bridge.rs`, `crates/mir_engine/src/stems_onnx.rs`, `apps/kentron_app/lib/src/stage/audio_import_page.dart`, `apps/kentron_app/lib/src/stage/pesos_do_separador.dart` (novo), `apps/kentron_app/test/*`, `packages/core_l10n/lib/l10n/app_*.arb`, `models/MANIFEST.toml`, `THIRD_PARTY_NOTICES.md`, `docs/adr/0027-*`, `docs/gaps/2026-12-01-*`, `docs/epics/E-005-*`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`, `.agents/skills/hermeticidade-de-teste`
-- **Status**: em andamento — **instalação do peso entregue** (ponte `informacoes_dos_pesos`/`instalar_pesos`, download com `Range` + progresso, "Instalar de um arquivo…", botão de separar desligado sem o peso; `kentron_ffi` 67, `flutter test` 155). **Aberto:** prova em aparelho (aceite (a) da E-005) e o convite no onboarding (não existe onboarding real — entra com E-004 F7/F8).
+- **Paths sob edição**: `crates/mir_engine/src/stems_onnx.rs`, `crates/kentron_ffi/src/bridge.rs`, `apps/kentron_app/lib/src/stage/*`, `apps/kentron_app/integration_test/pesos_e_stems_real_test.dart`, `packages/core_l10n/lib/l10n/app_*.arb`, `models/MANIFEST.toml`, `THIRD_PARTY_NOTICES.md`, `docs/adr/0027-*`, `docs/gaps/2026-12-01-*`, `docs/epics/E-005-*`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`
+- **Status**: em andamento — **prova em aparelho feita (Android 16 arm64)**: download real **136,4 MB em 24–36 s** + instalação OK; separação **OK em 116 s** numa execução e **morta por memória** na seguinte (pico PSS **5,2 GB**). **Bloqueio medido e aberto:** `stems_onnx` mantém 6 buffers da faixa e clona cada um → corrigir (movimento, streaming por segmento, mono) antes de declarar o aceite (a). [GAP](../docs/gaps/2026-12-01-separador-estoura-memoria-no-aparelho.md)
 - **PRs**: nenhum (push é ato do dono)
+
 
 
 
