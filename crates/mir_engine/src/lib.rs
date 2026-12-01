@@ -16,6 +16,7 @@ pub mod aderencia;
 pub mod baixo;
 pub mod cauda;
 pub mod chords;
+pub mod click;
 pub mod compasso;
 pub mod decode;
 pub mod dynamics;

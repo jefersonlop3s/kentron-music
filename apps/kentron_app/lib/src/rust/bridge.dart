@@ -225,6 +225,30 @@ Future<Stems> separarStems({
   caminho: caminho,
 );
 
+/// Gera a **trilha de click** (metrônomo) e grava em `<base_dir>/clicks/<id>.wav`,
+/// devolvendo o caminho — o click toca em sincronia com os stems (E-005 F3.3).
+///
+/// A trilha é gerada com o `compasso_s`/`batidas` do motor; onde ele **abstém**
+/// (um dos dois é zero), a trilha sai **muda** — a tela mostra a abstenção.
+///
+/// # Errors
+///
+/// Devolve erro quando o `id` não serve de nome de arquivo, o diretório não pode
+/// ser criado ou o WAV não pode ser gravado.
+Future<String> gerarClick({
+  required String baseDir,
+  required String id,
+  required double compassoS,
+  required int batidas,
+  required double duracaoS,
+}) => RustLib.instance.api.crateBridgeGerarClick(
+  baseDir: baseDir,
+  id: id,
+  compassoS: compassoS,
+  batidas: batidas,
+  duracaoS: duracaoS,
+);
+
 /// Lista a agenda local: os eventos e as execuções de cada um.
 ///
 /// Lê a biblioteca (`library.json` + um diretório por obra) e as agendas

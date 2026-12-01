@@ -390,6 +390,7 @@
   "stemOther": "Other",
   "stemGuitar": "Guitar",
   "stemPiano": "Piano",
+  "stemClick": "Click",
   "appCore": "core",
   "@appCore": {
     "description": "Label before the engine/build identifier shown for provenance."

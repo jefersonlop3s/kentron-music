@@ -103,6 +103,7 @@
   "stemOther": "Otros",
   "stemGuitar": "Guitarra",
   "stemPiano": "Piano",
+  "stemClick": "Click",
   "appCore": "núcleo",
   "audioImportSeparate": "Separar stems",
   "audioImportStemsReady": "Stems listos",

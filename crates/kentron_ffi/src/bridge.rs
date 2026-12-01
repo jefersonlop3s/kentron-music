@@ -822,6 +822,34 @@ pub fn separar_stems(base_dir: String, caminho: String) -> Result<Stems, String>
     })
 }
 
+/// Gera a **trilha de click** (metrônomo) e grava em `<base_dir>/clicks/<id>.wav`,
+/// devolvendo o caminho — o click toca em sincronia com os stems (E-005 F3.3).
+///
+/// A trilha é gerada com o `compasso_s`/`batidas` do motor; onde ele **abstém**
+/// (um dos dois é zero), a trilha sai **muda** — a tela mostra a abstenção.
+///
+/// # Errors
+///
+/// Devolve erro quando o `id` não serve de nome de arquivo, o diretório não pode
+/// ser criado ou o WAV não pode ser gravado.
+pub fn gerar_click(
+    base_dir: String,
+    id: String,
+    compasso_s: f32,
+    batidas: u32,
+    duracao_s: f32,
+) -> Result<String, String> {
+    let id = id_de_arquivo(&id)?;
+    let dir = std::path::Path::new(&base_dir).join("clicks");
+    std::fs::create_dir_all(&dir)
+        .map_err(|erro| format!("erro ao criar {}: {erro}", dir.display()))?;
+    let caminho = dir.join(format!("{id}.wav"));
+    let audio = mir_engine::click::gerar(compasso_s, batidas, duracao_s, 44_100);
+    mir_engine::wav::escrever(&audio, &caminho)
+        .map_err(|erro| format!("erro ao gravar o click: {erro}"))?;
+    Ok(caminho.to_string_lossy().into_owned())
+}
+
 /// Uma execução da agenda: a obra **e a versão tocada naquele evento**.
 ///
 /// A obra vem identificada pelo `song_id` (não pelo título): é esse identificador
@@ -2685,6 +2713,16 @@ mod tests {
             .expect("separar b");
         assert_ne!(sa.hash_entrada, sb.hash_entrada);
         assert_ne!(sa.diretorio, sb.diretorio, "cada entrada tem seu cache");
+    }
+
+    #[test]
+    fn gera_a_trilha_de_click_no_compasso() {
+        let scratch = Scratch::new("click");
+        let caminho = gerar_click(scratch.base_dir(), "espelhos".to_owned(), 2.0, 4, 4.0)
+            .expect("gerar o click");
+        assert!(std::path::Path::new(&caminho).is_file());
+        let bytes = std::fs::read(&caminho).expect("ler o click");
+        assert!(bytes.len() > 44, "o WAV tem cabeçalho e amostras");
     }
 
     #[test]

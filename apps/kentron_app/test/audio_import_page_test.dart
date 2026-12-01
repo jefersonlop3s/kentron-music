@@ -81,6 +81,7 @@ Widget _app({
   Future<void> Function(String caminho, ResumoAnalise resumo)? salvar,
   Future<void> Function(String versaoId, String caminho)? anexar,
   Future<Stems> Function(String)? separar,
+  Future<String> Function(String, double, int, double)? gerarClick,
 }) => KentronApp(
   locale: const Locale('pt'),
   home: AudioImportPage(
@@ -90,6 +91,7 @@ Widget _app({
     salvar: salvar ?? (_, _) async {},
     anexar: anexar ?? (_, _) async {},
     separar: separar ?? (_) async => throw StateError('separar não injetado'),
+    gerarClick: gerarClick ?? (_, _, _, _) async => '/tmp/click.wav',
   ),
 );
 

@@ -1,4 +1,8 @@
 # Changelog
+## [feat] E-005 F3.3 — o metrônomo: click audível gerado pelo motor (2026-12-01)
+
+`mir_engine::click::gerar` (um **tique por batida**, acento na primeira) + `gerar_click` na ponte: a trilha é gravada em `<base_dir>/clicks/<id>.wav` e tocada **como um canal do mixer**, em **sincronia** com os stems (mesmo transporte, sample-accurate). Onde o motor **abstém** do compasso, a trilha sai **muda** — a tela mostra a abstenção, não inventa pulso. **Medido:** `cargo test -p mir_engine click` **3 verdes**, `kentron_ffi` **50** (1 novo), `flutter test` **126 verdes**. **Aberto:** F3.4 (grade DAW) e a prova em dispositivo.
+
 ## [feat] E-005 F3.1/F3.2 — o Estudo: player por stems, mixer e time-stretch (2026-12-01)
 
 O dono aprovou a **dependência** (`just_audio`, MIT) e o **time-stretch** (novo DSP). `apps/kentron_app/lib/src/stage/player_engine.dart` traz o `PlayerEngine` (abstração + `JustAudioEngine`) e `study_page.dart` a tela de **Estudo**: play/pause/seek, **time-stretch com trava de tom** via `setSpeed` (1,0×/0,9×/0,8×/0,75×), **loop A-B** e o **mixer** por stem (fader/mute/solo). O **spike** validou a via (a plataforma preserva a altura). O pulso do **metrônomo** segue o `compasso_s`/`batidas` do motor e **abstém** onde ele não decide. Ligado pela importação ("Ir para o Estudo"). **Medido:** `flutter analyze` **0 issues**, `flutter test` **126 verdes** (4 novos do Estudo). **Aberto:** click audível (F3.3) e a grade DAW (F3.4); a prova em dispositivo (o `just_audio` não roda no teste).

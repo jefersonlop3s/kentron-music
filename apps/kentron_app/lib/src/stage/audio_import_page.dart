@@ -46,6 +46,21 @@ Future<void> anexarGravacaoNaBiblioteca(String versaoId, String caminho) =>
 Future<Stems> separarStemsNaBiblioteca(String caminho) =>
     separarStems(baseDir: bibliotecaDir(), caminho: caminho);
 
+/// Gera a trilha de click (metrônomo, F3.3) no compasso do motor. Função de topo
+/// para a tela receber um dublê nos testes.
+Future<String> gerarClickNaBiblioteca(
+  String id,
+  double compassoS,
+  int batidas,
+  double duracaoS,
+) => gerarClick(
+  baseDir: bibliotecaDir(),
+  id: id,
+  compassoS: compassoS,
+  batidas: batidas,
+  duracaoS: duracaoS,
+);
+
 /// Importação de áudio: escolhe um arquivo e mostra o que o motor MIR lê.
 ///
 /// Os números vêm do **relatório do motor** (nunca de fixture) e a **abstenção**
@@ -61,6 +76,7 @@ class AudioImportPage extends StatefulWidget {
     this.salvar = salvarAnaliseNaBiblioteca,
     this.anexar = anexarGravacaoNaBiblioteca,
     this.separar = separarStemsNaBiblioteca,
+    this.gerarClick = gerarClickNaBiblioteca,
   });
 
   /// A versão (bundle) a que a gravação será anexada, quando houver.
@@ -80,6 +96,15 @@ class AudioImportPage extends StatefulWidget {
 
   /// Separação de stems. Default: a ponte (F2.1); os testes injetam um dublê.
   final Future<Stems> Function(String caminho) separar;
+
+  /// Gera a trilha de click (metrônomo, F3.3). Default: a ponte.
+  final Future<String> Function(
+    String id,
+    double compassoS,
+    int batidas,
+    double duracaoS,
+  )
+  gerarClick;
 
   @override
   State<AudioImportPage> createState() => _AudioImportPageState();
@@ -190,6 +215,42 @@ class _AudioImportPageState extends State<AudioImportPage> {
     }
   }
 
+  /// Abre o Estudo com os stems e, quando o motor **decide** o compasso, o click.
+  Future<void> _abrirEstudo(CoreL10n l10n) async {
+    final stems = _stems;
+    if (stems == null) return;
+    final canais = _canaisDoEstudo(l10n, stems);
+    final resumo = _resumo;
+    final compassoS = resumo?.compasso.compassoS;
+    final batidas = resumo?.compasso.batidas;
+    final temCompasso =
+        compassoS != null && batidas != null && batidas > 0 && compassoS > 0;
+    if (resumo != null && temCompasso) {
+      try {
+        final caminho = await widget.gerarClick(
+          widget.versaoId ?? 'avulso',
+          compassoS,
+          batidas,
+          resumo.duracaoS,
+        );
+        canais.add((nome: l10n.stemClick, caminho: caminho));
+      } on Object {
+        // Sem click: o motor abstém (ou a trilha falhou) — a tela não inventa pulso.
+      }
+    }
+    if (!mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => StudyPage(
+          titulo: widget.versaoId ?? l10n.audioImportNoVersion,
+          stems: canais,
+          compassoS: compassoS,
+          batidas: batidas,
+        ),
+      ),
+    );
+  }
+
   /// Os canais do Estudo: os stems com o nome localizado.
   List<({String nome, String caminho})> _canaisDoEstudo(
     CoreL10n l10n,
@@ -289,16 +350,7 @@ class _AudioImportPageState extends State<AudioImportPage> {
                 child: FilledButton.icon(
                   icon: const Icon(Icons.queue_music),
                   label: Text(l10n.studyGo),
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => StudyPage(
-                        titulo: widget.versaoId ?? l10n.audioImportNoVersion,
-                        stems: _canaisDoEstudo(l10n, _stems!),
-                        compassoS: _resumo?.compasso.compassoS,
-                        batidas: _resumo?.compasso.batidas,
-                      ),
-                    ),
-                  ),
+                  onPressed: () => _abrirEstudo(l10n),
                 ),
               ),
           ],
