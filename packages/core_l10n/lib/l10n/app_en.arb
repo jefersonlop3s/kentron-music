@@ -474,5 +474,40 @@
   "audioImportStemsReady": "Stems ready",
   "audioImportCached": "from cache",
   "audioImportSeparated": "just separated",
-  "audioImportSeparateFailed": "Could not separate the stems"
+  "audioImportSeparateFailed": "Could not separate the stems",
+  "pesosTitulo": "Stem separator",
+  "pesosInstalado": "Separator installed",
+  "pesosFaltando": "The separator needs a {megabytes} MB download (once).",
+  "pesosBaixar": "Download separator ({megabytes} MB)",
+  "pesosDeArquivo": "Install from a file…",
+  "pesosBaixando": "{recebidos} of {total} MB",
+  "pesosRetomando": "resuming an earlier download",
+  "pesosBaixarFalhou": "Could not prepare the separator",
+  "@pesosFaltando": {
+    "description": "The separator weights are not installed yet; megabytes is the download size.",
+    "placeholders": {
+      "megabytes": {
+        "type": "int"
+      }
+    }
+  },
+  "@pesosBaixar": {
+    "description": "Button that starts the separator download.",
+    "placeholders": {
+      "megabytes": {
+        "type": "int"
+      }
+    }
+  },
+  "@pesosBaixando": {
+    "description": "Download progress, in whole megabytes.",
+    "placeholders": {
+      "recebidos": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  }
 }

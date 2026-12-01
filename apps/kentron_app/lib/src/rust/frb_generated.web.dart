@@ -182,6 +182,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ResumoAnalise? dco_decode_opt_box_autoadd_resumo_analise(dynamic raw);
 
   @protected
+  PesosInfo dco_decode_pesos_info(dynamic raw);
+
+  @protected
   PestanaAcorde dco_decode_pestana_acorde(dynamic raw);
 
   @protected
@@ -225,6 +228,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int dco_decode_u_32(dynamic raw);
+
+  @protected
+  BigInt dco_decode_u_64(dynamic raw);
 
   @protected
   int dco_decode_u_8(dynamic raw);
@@ -433,6 +439,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  PesosInfo sse_decode_pesos_info(SseDeserializer deserializer);
+
+  @protected
   PestanaAcorde sse_decode_pestana_acorde(SseDeserializer deserializer);
 
   @protected
@@ -476,6 +485,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int sse_decode_u_32(SseDeserializer deserializer);
+
+  @protected
+  BigInt sse_decode_u_64(SseDeserializer deserializer);
 
   @protected
   int sse_decode_u_8(SseDeserializer deserializer);
@@ -751,6 +763,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_pesos_info(PesosInfo self, SseSerializer serializer);
+
+  @protected
   void sse_encode_pestana_acorde(PestanaAcorde self, SseSerializer serializer);
 
   @protected
@@ -803,6 +818,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_u_32(int self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_u_64(BigInt self, SseSerializer serializer);
 
   @protected
   void sse_encode_u_8(int self, SseSerializer serializer);

@@ -7,5 +7,6 @@
   "stageProjectPrevious": "Secção anterior",
   "audioImportPick": "Escolher ficheiro de áudio",
   "audioImportHint": "O motor lê o ficheiro no seu aparelho. Nada é enviado.",
-  "audioImportStageDecode": "A ler o ficheiro"
+  "audioImportStageDecode": "A ler o ficheiro",
+  "pesosDeArquivo": "Instalar de um ficheiro…"
 }

@@ -753,10 +753,11 @@ pub fn ler_analise(base_dir: String, hash: String) -> Result<Option<AnaliseSalva
 // da entrada; com o stem fixo, tudo a jusante é determinístico. O cache é o que
 // torna a não-determinação inócua — e o que evita pagar a separação de novo.
 
-/// O sha256 do ONNX `htdemucs_6s`, como registrado em `models/MANIFEST.toml`.
+/// O sha256 do ONNX `htdemucs_6s` — **alias da constante do motor**, para não
+/// existir uma segunda verdade entre a ponte e o `models/MANIFEST.toml`
+/// (o teste `pesos_do_manifest_concordam_com_as_constantes` prova as três).
 /// O relatório declara QUAL modelo separou — previsibilidade por versão.
-const HASH_MODELO_HTDEMUCS_6S: &str =
-    "7ce55792e2231c93fbf92de95f5fd5b3a5e6c89f7db690dfd693e8f1dce56869";
+const HASH_MODELO_HTDEMUCS_6S: &str = mir_engine::stems_onnx::PESOS_SHA256;
 const SEPARADOR: &str = "htdemucs_6s";
 
 /// Os stems separados, com o separador e o hash da entrada (previsibilidade).
@@ -852,6 +853,21 @@ where
     Ok(stems_do_diretorio(&diretorio, &hash, false))
 }
 
+/// O estado do peso do separador, para a tela decidir o que oferecer (ADR-0027).
+#[derive(Debug, Clone)]
+pub struct PesosInfo {
+    /// A URL da origem oficial — de onde o app baixa.
+    pub url: String,
+    /// O sha256 esperado (o mesmo que a origem publica como `x-linked-etag`).
+    pub sha256: String,
+    /// O tamanho exato em bytes, para a tela dizer quanto vai baixar.
+    pub bytes: u64,
+    /// Já está instalado **e** com o hash certo.
+    pub instalado: bool,
+    /// O caminho canônico no aparelho.
+    pub caminho: String,
+}
+
 /// Onde os pesos do separador moram, **dentro da biblioteca** (`<base_dir>/modelos`).
 ///
 /// Antes, a ponte usava `stems_onnx::caminho_padrao()`, que é **relativo ao
@@ -863,7 +879,68 @@ where
 fn caminho_dos_pesos(base_dir: &str) -> std::path::PathBuf {
     std::path::Path::new(base_dir)
         .join("modelos")
-        .join("htdemucs_6s.onnx")
+        .join(mir_engine::stems_onnx::PESOS_ARQUIVO)
+}
+
+/// Diz à tela se o peso está instalado, quanto pesa e de onde vem.
+///
+/// Não baixa nada: o download é do app (Dart), com progresso e retomada; a
+/// ponte só responde o estado e, depois, confere e promove o arquivo.
+pub fn informacoes_dos_pesos(base_dir: String) -> PesosInfo {
+    let caminho = caminho_dos_pesos(&base_dir);
+    let instalado = conferir_pesos(&caminho).is_ok();
+    PesosInfo {
+        url: mir_engine::stems_onnx::PESOS_URL.to_owned(),
+        sha256: mir_engine::stems_onnx::PESOS_SHA256.to_owned(),
+        bytes: mir_engine::stems_onnx::PESOS_BYTES,
+        instalado,
+        caminho: caminho.to_string_lossy().into_owned(),
+    }
+}
+
+/// Instala o peso já baixado: **confere o sha256 e só então promove**.
+///
+/// O app baixa para um arquivo temporário (com progresso e `Range`) e entrega o
+/// caminho aqui — a verificação fica num lugar só, a mesma que a separação usa
+/// antes de carregar o modelo. A promoção é `rename` a partir de uma cópia no
+/// diretório de destino, então nunca existe um `htdemucs_6s.onnx` pela metade.
+///
+/// # Errors
+///
+/// Devolve erro quando o arquivo não existe, quando o sha256 não confere
+/// (download truncado, arquivo trocado) ou quando não é possível gravar.
+pub fn instalar_pesos(base_dir: String, arquivo: String) -> Result<PesosInfo, String> {
+    let origem = std::path::Path::new(&arquivo);
+    if !origem.is_file() {
+        return Err(format!("o arquivo para instalar não existe: {arquivo}"));
+    }
+    conferir_pesos(origem)?;
+
+    let destino = caminho_dos_pesos(&base_dir);
+
+    // Se já é o arquivo canônico, não há o que mover.
+    if origem != destino {
+        promover_pesos(origem, &destino)?;
+    }
+    Ok(informacoes_dos_pesos(base_dir))
+}
+
+/// Copia para um temporário **no diretório de destino** e renomeia — a promoção
+/// é atômica no mesmo sistema de arquivos, então nunca existe um peso pela
+/// metade no caminho canônico. A origem (o `.part` do download) é apagada depois.
+fn promover_pesos(origem: &std::path::Path, destino: &std::path::Path) -> Result<(), String> {
+    let pasta = destino
+        .parent()
+        .ok_or_else(|| format!("caminho de destino sem diretório: {}", destino.display()))?;
+    std::fs::create_dir_all(pasta)
+        .map_err(|erro| format!("erro ao criar {}: {erro}", pasta.display()))?;
+    let temporario = pasta.join(format!("{}.novo", mir_engine::stems_onnx::PESOS_ARQUIVO));
+    std::fs::copy(origem, &temporario)
+        .map_err(|erro| format!("erro ao copiar para {}: {erro}", temporario.display()))?;
+    std::fs::rename(&temporario, destino)
+        .map_err(|erro| format!("erro ao promover {}: {erro}", destino.display()))?;
+    let _ = std::fs::remove_file(origem);
+    Ok(())
 }
 
 /// Confere que os pesos estão no lugar **e** são os pesos certos (sha256).
@@ -3509,5 +3586,102 @@ mod tests {
             hash,
             "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
         );
+    }
+
+    #[test]
+    fn pesos_do_manifest_concordam_com_as_constantes() {
+        // O MANIFEST é o registro canônico; as constantes são o que o app usa.
+        // Se um mudar sem o outro, isto reprova — é o teste de deriva da ADR-0027.
+        let manifesto =
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../models/MANIFEST.toml");
+        let texto = std::fs::read_to_string(&manifesto)
+            .unwrap_or_else(|erro| panic!("ler {}: {erro}", manifesto.display()));
+        assert!(
+            texto.contains(mir_engine::stems_onnx::PESOS_SHA256),
+            "o MANIFEST não tem o sha256 das constantes"
+        );
+        assert!(
+            texto.contains(mir_engine::stems_onnx::PESOS_URL),
+            "o MANIFEST não tem a URL das constantes"
+        );
+        assert!(
+            texto.contains(&format!(
+                "bytes           = {}",
+                mir_engine::stems_onnx::PESOS_BYTES
+            )),
+            "o MANIFEST não tem o `bytes` das constantes"
+        );
+    }
+
+    #[test]
+    fn instalar_pesos_sem_arquivo_falha_alto() {
+        let scratch = Scratch::new("instalar-sem-arquivo");
+        let erro = instalar_pesos(scratch.base_dir(), "/nao/existe.onnx".to_owned())
+            .expect_err("arquivo ausente deve falhar");
+        assert!(erro.contains("não existe"), "{erro}");
+    }
+
+    #[test]
+    fn instalar_pesos_com_hash_errado_nao_promove_nada() {
+        // O caminho do download truncado: o arquivo existe, mas não é o modelo.
+        // Nada é promovido e a origem fica onde estava (quem baixou decide).
+        let scratch = Scratch::new("instalar-hash-errado");
+        let origem = scratch.path().join("htdemucs.onnx.part");
+        std::fs::write(&origem, b"download truncado").expect("gravar");
+        let erro = instalar_pesos(scratch.base_dir(), origem.to_string_lossy().into_owned())
+            .expect_err("hash errado deve falhar");
+        assert!(erro.contains("não são os aprovados"), "{erro}");
+        assert!(
+            origem.is_file(),
+            "a origem não é apagada quando o hash reprova"
+        );
+        assert!(
+            !scratch
+                .path()
+                .join("modelos")
+                .join("htdemucs_6s.onnx")
+                .exists(),
+            "nada pode ser promovido para o caminho canônico"
+        );
+    }
+
+    #[test]
+    fn promover_pesos_move_para_o_destino_e_apaga_a_origem() {
+        // O mecanismo da promoção, provado com um arquivo pequeno: o gate de
+        // hash já é provado acima; aqui o que se prova é copy + rename + limpeza.
+        let scratch = Scratch::new("promover-pesos");
+        let origem = scratch.path().join("baixado.part");
+        std::fs::write(&origem, b"conteudo").expect("gravar");
+        let destino = scratch.path().join("modelos").join("htdemucs_6s.onnx");
+        promover_pesos(&origem, &destino).expect("promover");
+        assert_eq!(std::fs::read(&destino).expect("ler"), b"conteudo");
+        assert!(!origem.exists(), "a origem some depois de promovida");
+        assert!(
+            !destino.with_file_name("htdemucs_6s.onnx.novo").exists(),
+            "o temporário não fica para trás"
+        );
+    }
+
+    #[test]
+    #[ignore = "usa os 136 MB de models/weights do disco; rode com --ignored quando o peso existir"]
+    fn instala_o_peso_real_do_repositorio() {
+        let peso = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../models/weights/htdemucs_6s/htdemucs_6s.onnx");
+        if !peso.is_file() {
+            eprintln!("sem o peso local em {} — nada a provar", peso.display());
+            return;
+        }
+        let scratch = Scratch::new("peso-real");
+        // A promoção **apaga a origem** (é o `.part` do download). Por isso a
+        // origem é uma CÓPIA: um teste nunca pode consumir o insumo do
+        // repositório — a primeira versão deste teste apagou os 136 MB locais.
+        let origem = scratch.path().join("peso-do-repositorio.onnx");
+        std::fs::copy(&peso, &origem).expect("copiar o peso para o scratch");
+        let info = instalar_pesos(scratch.base_dir(), origem.to_string_lossy().into_owned())
+            .expect("instalar o peso real");
+        assert!(info.instalado, "depois de instalar, o estado é instalado");
+        assert_eq!(info.bytes, mir_engine::stems_onnx::PESOS_BYTES);
+        assert!(std::path::Path::new(&info.caminho).is_file());
+        assert!(peso.is_file(), "o peso do repositório continua onde estava");
     }
 }

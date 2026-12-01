@@ -5,6 +5,7 @@ import 'package:kentron_app/src/stage/afinacoes.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
 import 'package:kentron_app/src/stage/chord_dictionary_page.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
+import 'package:kentron_app/src/stage/pesos_do_separador.dart';
 import 'package:kentron_app/src/stage/study_page.dart';
 import 'package:kentron_app/src/stage/transcricao_experimental.dart';
 import 'package:material_ui/material_ui.dart';
@@ -87,6 +88,33 @@ Future<AfinacaoResumo> medirAfinacaoDaGravacao(
   List<double> alvos,
 ) => medirAfinacao(caminho: caminho, alvosHz: alvos);
 
+/// O estado do **peso do separador** (ADR-0027). Função de topo para a tela
+/// receber um dublê nos testes — o default é a ponte.
+Future<PesosInfo> carregarInformacoesDosPesos() =>
+    informacoesDosPesosNaBiblioteca();
+
+/// Baixa e instala o peso (ADR-0027). Função de topo para a tela receber um
+/// dublê nos testes — o default é o download com retomada + a ponte.
+Future<PesosInfo> baixarPesoDoSeparador(
+  void Function(ProgressoDoDownload) aoProgredir,
+) => baixarEInstalarPesosNaBiblioteca(aoProgredir: aoProgredir);
+
+/// Escolhe um `.onnx` do disco para o caminho "instalar de arquivo" (sem rede).
+Future<String?> escolherArquivoDePesos() async {
+  const tipoDeModelo = XTypeGroup(
+    label: 'Modelo ONNX',
+    extensions: <String>['onnx'],
+  );
+  final arquivo = await openFile(
+    acceptedTypeGroups: const <XTypeGroup>[tipoDeModelo],
+  );
+  return arquivo?.path;
+}
+
+/// Instala um peso já presente no disco — a ponte confere o sha256 e promove.
+Future<PesosInfo> instalarPesoEscolhido(String caminho) =>
+    instalarPesosDoArquivo(caminho);
+
 /// Importação de áudio: escolhe um arquivo e mostra o que o motor MIR lê.
 ///
 /// Os números vêm do **relatório do motor** (nunca de fixture) e a **abstenção**
@@ -109,6 +137,10 @@ class AudioImportPage extends StatefulWidget {
     this.transcrever = transcreverComWhisper,
     this.verWhisper = whisperDisponivel,
     this.ehDesktop = ehPlataformaDesktop,
+    this.informacoesPesos = carregarInformacoesDosPesos,
+    this.baixarPesos = baixarPesoDoSeparador,
+    this.escolherPesos = escolherArquivoDePesos,
+    this.instalarPesos = instalarPesoEscolhido,
   });
 
   /// A versão (bundle) a que a gravação será anexada, quando houver.
@@ -163,6 +195,21 @@ class AudioImportPage extends StatefulWidget {
   /// Diz se a plataforma é desktop (onde o `whisper-cli` roda).
   final bool Function() ehDesktop;
 
+  /// O estado do peso do separador (ADR-0027). Default: a ponte.
+  final Future<PesosInfo> Function() informacoesPesos;
+
+  /// Baixa e instala o peso, com progresso. Default: download + ponte.
+  final Future<PesosInfo> Function(
+    void Function(ProgressoDoDownload) aoProgredir,
+  )
+  baixarPesos;
+
+  /// Escolhe um `.onnx` do disco. Default: `file_selector`.
+  final Future<String?> Function() escolherPesos;
+
+  /// Instala um peso vindo do disco. Default: a ponte (confere o sha256).
+  final Future<PesosInfo> Function(String caminho) instalarPesos;
+
   @override
   State<AudioImportPage> createState() => _AudioImportPageState();
 }
@@ -194,6 +241,10 @@ class _AudioImportPageState extends State<AudioImportPage> {
   int _afinacaoEscolhida = 0;
   bool _transcrevendo = false;
   String? _erroTranscricao;
+  PesosInfo? _pesos;
+  String? _erroPesos;
+  bool _baixandoPesos = false;
+  ProgressoDoDownload? _progressoPesos;
   late final bool _desktop = widget.ehDesktop();
   late final bool _whisperDisponivel = widget.verWhisper();
 
@@ -335,6 +386,9 @@ class _AudioImportPageState extends State<AudioImportPage> {
       _erroAnexar = null;
       _stems = null;
       _erroStems = null;
+      _pesos = null;
+      _erroPesos = null;
+      _progressoPesos = null;
     });
     await for (final evento in widget.analisar(caminho)) {
       if (!mounted) return;
@@ -351,6 +405,9 @@ class _AudioImportPageState extends State<AudioImportPage> {
     final resumo = _resumo;
     if (resumo != null) {
       await _persistir(caminho, resumo);
+      // O peso do separador só importa depois da análise: é quando separar
+      // passa a ser uma opção na tela (ADR-0027).
+      await _carregarPesos();
     }
   }
 
@@ -408,6 +465,60 @@ class _AudioImportPageState extends State<AudioImportPage> {
       setState(() => _erroStems = '$erro');
     } finally {
       if (mounted) setState(() => _separando = false);
+    }
+  }
+
+  /// Carrega o estado do peso do separador (ADR-0027) — só depois de haver
+  /// análise, porque é aí que a separação vira uma opção de verdade.
+  Future<void> _carregarPesos() async {
+    try {
+      final info = await widget.informacoesPesos();
+      if (mounted) {
+        setState(() {
+          _pesos = info;
+          _erroPesos = null;
+        });
+      }
+    } on Object catch (erro) {
+      if (mounted) setState(() => _erroPesos = '$erro');
+    }
+  }
+
+  /// Baixa o peso com progresso **e** o instala (a ponte confere o sha256).
+  Future<void> _baixarPesos() async {
+    setState(() {
+      _baixandoPesos = true;
+      _erroPesos = null;
+      _progressoPesos = null;
+    });
+    try {
+      final info = await widget.baixarPesos((progresso) {
+        if (mounted) setState(() => _progressoPesos = progresso);
+      });
+      if (mounted) setState(() => _pesos = info);
+    } on Object catch (erro) {
+      if (mounted) setState(() => _erroPesos = '$erro');
+    } finally {
+      if (mounted) setState(() => _baixandoPesos = false);
+    }
+  }
+
+  /// Instala um peso que o usuário já tem — o caminho sem rede.
+  Future<void> _instalarPesosDeArquivo() async {
+    final caminho = await widget.escolherPesos();
+    if (caminho == null) return; // cancelou: nada a fazer
+    setState(() {
+      _baixandoPesos = true;
+      _erroPesos = null;
+      _progressoPesos = null;
+    });
+    try {
+      final info = await widget.instalarPesos(caminho);
+      if (mounted) setState(() => _pesos = info);
+    } on Object catch (erro) {
+      if (mounted) setState(() => _erroPesos = '$erro');
+    } finally {
+      if (mounted) setState(() => _baixandoPesos = false);
     }
   }
 
@@ -517,8 +628,20 @@ class _AudioImportPageState extends State<AudioImportPage> {
             ),
           if (_resumo != null && _caminho != null) ...<Widget>[
             const SizedBox(height: 20),
+            _PesosDoSeparador(
+              pesos: _pesos,
+              erro: _erroPesos,
+              baixando: _baixandoPesos,
+              progresso: _progressoPesos,
+              l10n: l10n,
+              onBaixar: _baixarPesos,
+              onInstalarDeArquivo: _instalarPesosDeArquivo,
+            ),
+            const SizedBox(height: 12),
             OutlinedButton.icon(
-              onPressed: _separando ? null : () => _separar(_caminho!),
+              onPressed: (_separando || (_pesos != null && !_pesos!.instalado))
+                  ? null
+                  : () => _separar(_caminho!),
               icon: const Icon(Icons.graphic_eq, size: 18),
               label: Text(l10n.audioImportSeparate),
             ),
@@ -953,6 +1076,106 @@ class _Metrica extends StatelessWidget {
           Expanded(child: Text(valor, style: estilo.bodyLarge)),
         ],
       ),
+    );
+  }
+}
+
+/// O peso do separador na tela (ADR-0027): estado, download com progresso e o
+/// caminho "instalar de arquivo". Não baixa sozinho — só sob comando, dizendo
+/// quanto vai baixar; e quando o Rust recusa o arquivo, o motivo aparece aqui.
+class _PesosDoSeparador extends StatelessWidget {
+  const _PesosDoSeparador({
+    required this.pesos,
+    required this.erro,
+    required this.baixando,
+    required this.progresso,
+    required this.l10n,
+    required this.onBaixar,
+    required this.onInstalarDeArquivo,
+  });
+
+  final PesosInfo? pesos;
+  final String? erro;
+  final bool baixando;
+  final ProgressoDoDownload? progresso;
+  final CoreL10n l10n;
+  final Future<void> Function() onBaixar;
+  final Future<void> Function() onInstalarDeArquivo;
+
+  /// MB inteiros, em base decimal — é o número que a origem publica.
+  static int _mb(int bytes) => (bytes / 1000000).round();
+
+  @override
+  Widget build(BuildContext context) {
+    final cores = Theme.of(context).colorScheme;
+    final info = pesos;
+    // Enquanto o estado não chegou, não pisca nada.
+    if (info == null && erro == null && !baixando) {
+      return const SizedBox.shrink();
+    }
+    final instalado = info?.instalado ?? false;
+    final megas = info == null ? 136 : _mb(info.bytes.toInt());
+    final p = progresso;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(l10n.pesosTitulo, style: Theme.of(context).textTheme.titleSmall),
+        const SizedBox(height: 4),
+        if (instalado)
+          Row(
+            children: <Widget>[
+              Icon(Icons.check_circle_outline, size: 16, color: cores.primary),
+              const SizedBox(width: 6),
+              Text(l10n.pesosInstalado),
+            ],
+          )
+        else ...<Widget>[
+          if (info != null) Text(l10n.pesosFaltando(megas)),
+          if (baixando) ...<Widget>[
+            const SizedBox(height: 8),
+            LinearProgressIndicator(value: p?.fracao),
+            if (p != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  l10n.pesosBaixando(_mb(p.recebidos), _mb(p.total)),
+                ),
+              ),
+            if (p != null && p.retomado)
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Text(
+                  l10n.pesosRetomando,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
+          ],
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: <Widget>[
+              FilledButton.tonalIcon(
+                onPressed: baixando ? null : onBaixar,
+                icon: const Icon(Icons.download_outlined, size: 18),
+                label: Text(l10n.pesosBaixar(megas)),
+              ),
+              TextButton(
+                onPressed: baixando ? null : onInstalarDeArquivo,
+                child: Text(l10n.pesosDeArquivo),
+              ),
+            ],
+          ),
+        ],
+        if (erro != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              '${l10n.pesosBaixarFalhou}: $erro',
+              style: TextStyle(color: cores.error),
+            ),
+          ),
+      ],
     );
   }
 }

@@ -14,6 +14,28 @@ pub const N_CANAIS: usize = 2;
 pub const N_STEMS: usize = 6;
 pub const STEMS: [&str; N_STEMS] = ["drums", "bass", "other", "vocals", "guitar", "piano"];
 
+// ── O peso: identidade e origem (ADR-0027) ────────────────────────────────
+//
+// Um único lugar declara o que o app baixa: a URL da **origem oficial** (o
+// espelho próprio foi rejeitado — a origem é CDN e publica o sha256 como
+// `x-linked-etag`), o sha256 e o tamanho exato. O `models/MANIFEST.toml` é o
+// registro canônico, e um teste da ponte compara os dois — se um mudar sem o
+// outro, o teste reprova. O nome do arquivo no app é estável (`htdemucs_6s.onnx`)
+// para o hash ser a única identidade que importa.
+
+/// URL de onde o app baixa o peso — a origem oficial, sem espelho.
+pub const PESOS_URL: &str =
+    "https://huggingface.co/StemSplitio/htdemucs-6s-onnx/resolve/main/htdemucs_6s_fp16weights.onnx";
+
+/// sha256 do arquivo (o mesmo que a origem publica em `x-linked-etag`).
+pub const PESOS_SHA256: &str = "7ce55792e2231c93fbf92de95f5fd5b3a5e6c89f7db690dfd693e8f1dce56869";
+
+/// Tamanho exato em bytes (`x-linked-size` na origem).
+pub const PESOS_BYTES: u64 = 136_428_532;
+
+/// Nome do arquivo canônico dentro de `<base_dir>/modelos/`.
+pub const PESOS_ARQUIVO: &str = "htdemucs_6s.onnx";
+
 fn criar_janela(overlap: usize) -> Vec<f32> {
     let n = N_AMOSTRAS;
     let mut w = vec![1.0f32; n];

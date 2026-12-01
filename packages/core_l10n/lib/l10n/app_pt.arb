@@ -151,5 +151,13 @@
   "audioImportStemsReady": "Stems prontas",
   "audioImportCached": "do cache",
   "audioImportSeparated": "separado agora",
-  "audioImportSeparateFailed": "Não foi possível separar os stems"
+  "audioImportSeparateFailed": "Não foi possível separar os stems",
+  "pesosTitulo": "Separador de stems",
+  "pesosInstalado": "Separador instalado",
+  "pesosFaltando": "O separador precisa de um download de {megabytes} MB (uma vez só).",
+  "pesosBaixar": "Baixar separador ({megabytes} MB)",
+  "pesosDeArquivo": "Instalar de um arquivo…",
+  "pesosBaixando": "{recebidos} de {total} MB",
+  "pesosRetomando": "continuando um download anterior",
+  "pesosBaixarFalhou": "Não foi possível preparar o separador"
 }

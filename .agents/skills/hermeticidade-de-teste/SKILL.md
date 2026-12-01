@@ -33,6 +33,16 @@ Teste que mata ou procura processo por nome casa o próprio comando (`pgrep -f`/
 
 Diretório de dados, cache de modelo, porta, arquivo de PID, config do usuário: confira cada um antes de declarar um serviço de teste isolado. Uma peça esquecida contamina o teste seguinte — e, com executor persistente (runner self-hosted), o job seguinte.
 
+## 6. O teste que CONSOME o insumo do repositório (caso de 2026-12-01)
+
+Uma função de produção que **move ou apaga a origem** transforma qualquer insumo passado a ela num arquivo descartável. Caso real: `instalar_pesos(scratch, arquivo)` promove por `rename` e apaga o `.part` de origem — e o teste `#[ignore]` passou o **peso real do repositório** (`models/weights/…`, 136 MB, fora do git) como origem. O teste passou; o arquivo do projeto deixou de existir, e `git status` não acusa porque o peso é ignorado.
+
+Regras que saem dele:
+- **Inspecione o contrato da função antes de passar um caminho do repositório**: "instalar", "mover", "promover", "processar e limpar" costumam consumir a entrada.
+- **Copie para o scratch primeiro** e, no fim, **asserte que o insumo continua onde estava** — a asserção é o que pega a regressão futura.
+- Teste que depende de um arquivo grande fora do git não pode ser o único a provar o caminho: o caso feliz tem teste com arquivo pequeno (aqui, `promover_pesos`), e o arquivo real fica no `#[ignore]`, rodado à mão.
+- Se o dano acontecer, restaure pelo caminho oficial que confere hash (`scripts/baixar-pesos.sh`) antes de seguir — não "recrie" o arquivo por cópia de outra máquina sem conferir o sha256.
+
 ## Como suspeitar antes de perder um dia
 
 - Falha só num contexto (hook, CI, sua máquina)? Compare o `env` dos dois contextos antes de olhar o código.

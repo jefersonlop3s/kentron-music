@@ -2302,3 +2302,23 @@ Primeiro achado do gate [`auditoria-de-seguranca`](../.agents/skills/auditoria-d
 
 **Aberto:** a tela de instalação (onboarding + importação + "instalar de arquivo"), o download retomável por `Range`, a ponte `instalar_pesos`, o teste de deriva e a prova em aparelho.
 
+
+## R4 · E-005: o peso do separador instalável pelo app — download retomável, hash e tela (2026-12-01)
+
+**Status:** entregue e integrado (`main` local; push é ato do dono).
+
+**Demanda:** fechar o aceite (a) da E-005 no aparelho — depois da decisão da ADR-0027 (baixar da origem oficial, sem espelho), o peso de 136 MB precisava sair do "coloque o arquivo à mão" e virar algo que o app resolve.
+
+**Entregue — ponte (`crates/kentron_ffi`):** `informacoes_dos_pesos` (instalado, tamanho, URL, caminho) e `instalar_pesos`, que **confere o sha256 e só então promove**: copia para um temporário no diretório de destino e renomeia — atômico no mesmo sistema de arquivos, então nunca existe um `htdemucs_6s.onnx` pela metade — e apaga o `.part` depois. As constantes do modelo (URL, sha256, bytes, nome do arquivo) passaram a viver **num lugar só** (`mir_engine::stems_onnx`), com **teste de deriva** contra o `models/MANIFEST.toml` (o teste falha se um mudar sem o outro).
+
+**Entregue — download (`pesos_do_separador.dart`):** grava em `.part`, pede `Range` do ponto onde parou e, quando a origem **ignora** o `Range` (200 ou 416), recomeça do zero **avisando** (`retomado: false`) — "recomeçou" nunca passa por "continuou". Um arquivo completo recusado pelo hash é **descartado** (retomar um arquivo inteiro e errado não conserta nada). A URL assinada do CDN nunca é cacheada: cada tentativa recomeça pela `resolve`, como a medição mandou.
+
+**Entregue — tela:** a importação ganha a seção do separador — estado, "Baixar separador (136 MB)" com barra de progresso, "Instalar de um arquivo…" (o caminho sem rede) — e o botão **Separar stems fica desligado** sem o peso, em vez de falhar depois. Strings nos três idiomas (`pesos*`) com paridade e o override `pt_PT` (`ficheiro`).
+
+**Evidência:** `kentron_ffi` **67 verdes** + o `#[ignore]` do peso real (**passa** com os 136 MB do disco e deixa o arquivo do repositório onde estava), `mir_engine` **176**, `flutter test` **155** — sendo **6** do downloader contra um **`HttpServer` local com `Range` de verdade** (do zero, retomando, servidor que ignora `Range`, hash recusado, 404, já instalado) e **2** da tela; `flutter analyze` limpo, `clippy` limpo, `check_arb`/`verificar_l10n` verdes.
+
+**Dois achados de método, registrados:**
+1. **Defeito real pego pelo teste:** `promover_pesos` assumia o diretório de destino existente — o teste que chamou a função direto reprovou, e o `create_dir_all` foi para dentro da função (não para o chamador).
+2. **Incidente, declarado sem eufemismo:** o primeiro `#[ignore]` **consumiu** o peso do repositório — a promoção apaga a origem, e a origem era o próprio arquivo de `models/weights/`. Restaurado com `scripts/baixar-pesos.sh` (hash conferido) e o teste passou a copiar para o scratch antes de instalar, com asserção de que o insumo continua no lugar. A lição foi para a skill `hermeticidade-de-teste`.
+
+**Aberto:** o **convite no onboarding** — não existe onboarding real (só a prévia), então ele entra junto do E-004 F7/F8, quando a tela existir; e a **prova em aparelho** separando uma gravação real, que fecha o aceite (a).

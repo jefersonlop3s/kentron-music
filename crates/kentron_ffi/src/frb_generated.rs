@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1689602732;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1456659760;
 
 // Section: executor
 
@@ -337,6 +337,74 @@ fn wire__crate__bridge__gerar_click_impl(
                         api_batidas,
                         api_duracao_s,
                     )?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__bridge__informacoes_dos_pesos_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "informacoes_dos_pesos",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_base_dir = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, ()>((move || {
+                    let output_ok =
+                        Ok::<_, ()>(crate::bridge::informacoes_dos_pesos(api_base_dir))?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__bridge__instalar_pesos_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "instalar_pesos",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_base_dir = <String>::sse_decode(&mut deserializer);
+            let api_arquivo = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, String>((move || {
+                    let output_ok = crate::bridge::instalar_pesos(api_base_dir, api_arquivo)?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
@@ -1692,6 +1760,24 @@ impl SseDecode for Option<crate::bridge::ResumoAnalise> {
     }
 }
 
+impl SseDecode for crate::bridge::PesosInfo {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_url = <String>::sse_decode(deserializer);
+        let mut var_sha256 = <String>::sse_decode(deserializer);
+        let mut var_bytes = <u64>::sse_decode(deserializer);
+        let mut var_instalado = <bool>::sse_decode(deserializer);
+        let mut var_caminho = <String>::sse_decode(deserializer);
+        return crate::bridge::PesosInfo {
+            url: var_url,
+            sha256: var_sha256,
+            bytes: var_bytes,
+            instalado: var_instalado,
+            caminho: var_caminho,
+        };
+    }
+}
+
 impl SseDecode for crate::bridge::PestanaAcorde {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1966,6 +2052,13 @@ impl SseDecode for u32 {
     }
 }
 
+impl SseDecode for u64 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        deserializer.cursor.read_u64::<NativeEndian>().unwrap()
+    }
+}
+
 impl SseDecode for u8 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -2012,27 +2105,29 @@ fn pde_ffi_dispatcher_primary_impl(
         6 => wire__crate__bridge__dicionario_de_acordes_impl(port, ptr, rust_vec_len, data_len),
         7 => wire__crate__bridge__garantir_biblioteca_impl(port, ptr, rust_vec_len, data_len),
         8 => wire__crate__bridge__gerar_click_impl(port, ptr, rust_vec_len, data_len),
-        9 => wire__crate__bridge__key_choices_impl(port, ptr, rust_vec_len, data_len),
-        10 => wire__crate__bridge__ler_analise_impl(port, ptr, rust_vec_len, data_len),
-        11 => wire__crate__bridge__listar_agenda_impl(port, ptr, rust_vec_len, data_len),
-        12 => wire__crate__bridge__listar_biblioteca_impl(port, ptr, rust_vec_len, data_len),
-        13 => wire__crate__bridge__mapear_pecas_impl(port, ptr, rust_vec_len, data_len),
-        14 => wire__crate__bridge__medir_aderencia_impl(port, ptr, rust_vec_len, data_len),
-        15 => wire__crate__bridge__medir_afinacao_impl(port, ptr, rust_vec_len, data_len),
-        16 => wire__crate__bridge__parse_musicxml_impl(port, ptr, rust_vec_len, data_len),
-        17 => wire__crate__bridge__parse_song_impl(port, ptr, rust_vec_len, data_len),
-        18 => wire__crate__bridge__picos_do_audio_impl(port, ptr, rust_vec_len, data_len),
-        19 => wire__crate__bridge__pode_publicar_impl(port, ptr, rust_vec_len, data_len),
-        20 => wire__crate__bridge__read_musicxml_impl(port, ptr, rust_vec_len, data_len),
-        21 => wire__crate__bridge__read_song_impl(port, ptr, rust_vec_len, data_len),
-        22 => wire__crate__bridge__relatorio_de_uso_impl(port, ptr, rust_vec_len, data_len),
-        23 => wire__crate__bridge__remover_da_biblioteca_impl(port, ptr, rust_vec_len, data_len),
-        24 => wire__crate__bridge__repetir_ultimo_evento_impl(port, ptr, rust_vec_len, data_len),
-        25 => wire__crate__bridge__salvar_analise_impl(port, ptr, rust_vec_len, data_len),
-        26 => wire__crate__bridge__salvar_evento_agenda_impl(port, ptr, rust_vec_len, data_len),
-        27 => wire__crate__bridge__salvar_na_biblioteca_impl(port, ptr, rust_vec_len, data_len),
-        28 => wire__crate__bridge__separar_stems_impl(port, ptr, rust_vec_len, data_len),
-        29 => wire__crate__bridge__transpose_song_impl(port, ptr, rust_vec_len, data_len),
+        9 => wire__crate__bridge__informacoes_dos_pesos_impl(port, ptr, rust_vec_len, data_len),
+        10 => wire__crate__bridge__instalar_pesos_impl(port, ptr, rust_vec_len, data_len),
+        11 => wire__crate__bridge__key_choices_impl(port, ptr, rust_vec_len, data_len),
+        12 => wire__crate__bridge__ler_analise_impl(port, ptr, rust_vec_len, data_len),
+        13 => wire__crate__bridge__listar_agenda_impl(port, ptr, rust_vec_len, data_len),
+        14 => wire__crate__bridge__listar_biblioteca_impl(port, ptr, rust_vec_len, data_len),
+        15 => wire__crate__bridge__mapear_pecas_impl(port, ptr, rust_vec_len, data_len),
+        16 => wire__crate__bridge__medir_aderencia_impl(port, ptr, rust_vec_len, data_len),
+        17 => wire__crate__bridge__medir_afinacao_impl(port, ptr, rust_vec_len, data_len),
+        18 => wire__crate__bridge__parse_musicxml_impl(port, ptr, rust_vec_len, data_len),
+        19 => wire__crate__bridge__parse_song_impl(port, ptr, rust_vec_len, data_len),
+        20 => wire__crate__bridge__picos_do_audio_impl(port, ptr, rust_vec_len, data_len),
+        21 => wire__crate__bridge__pode_publicar_impl(port, ptr, rust_vec_len, data_len),
+        22 => wire__crate__bridge__read_musicxml_impl(port, ptr, rust_vec_len, data_len),
+        23 => wire__crate__bridge__read_song_impl(port, ptr, rust_vec_len, data_len),
+        24 => wire__crate__bridge__relatorio_de_uso_impl(port, ptr, rust_vec_len, data_len),
+        25 => wire__crate__bridge__remover_da_biblioteca_impl(port, ptr, rust_vec_len, data_len),
+        26 => wire__crate__bridge__repetir_ultimo_evento_impl(port, ptr, rust_vec_len, data_len),
+        27 => wire__crate__bridge__salvar_analise_impl(port, ptr, rust_vec_len, data_len),
+        28 => wire__crate__bridge__salvar_evento_agenda_impl(port, ptr, rust_vec_len, data_len),
+        29 => wire__crate__bridge__salvar_na_biblioteca_impl(port, ptr, rust_vec_len, data_len),
+        30 => wire__crate__bridge__separar_stems_impl(port, ptr, rust_vec_len, data_len),
+        31 => wire__crate__bridge__transpose_song_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -2375,6 +2470,25 @@ impl flutter_rust_bridge::IntoIntoDart<crate::bridge::ObraDoRelatorio>
     for crate::bridge::ObraDoRelatorio
 {
     fn into_into_dart(self) -> crate::bridge::ObraDoRelatorio {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::bridge::PesosInfo {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.url.into_into_dart().into_dart(),
+            self.sha256.into_into_dart().into_dart(),
+            self.bytes.into_into_dart().into_dart(),
+            self.instalado.into_into_dart().into_dart(),
+            self.caminho.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::bridge::PesosInfo {}
+impl flutter_rust_bridge::IntoIntoDart<crate::bridge::PesosInfo> for crate::bridge::PesosInfo {
+    fn into_into_dart(self) -> crate::bridge::PesosInfo {
         self
     }
 }
@@ -3155,6 +3269,17 @@ impl SseEncode for Option<crate::bridge::ResumoAnalise> {
     }
 }
 
+impl SseEncode for crate::bridge::PesosInfo {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.url, serializer);
+        <String>::sse_encode(self.sha256, serializer);
+        <u64>::sse_encode(self.bytes, serializer);
+        <bool>::sse_encode(self.instalado, serializer);
+        <String>::sse_encode(self.caminho, serializer);
+    }
+}
+
 impl SseEncode for crate::bridge::PestanaAcorde {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -3322,6 +3447,13 @@ impl SseEncode for u32 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         serializer.cursor.write_u32::<NativeEndian>(self).unwrap();
+    }
+}
+
+impl SseEncode for u64 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        serializer.cursor.write_u64::<NativeEndian>(self).unwrap();
     }
 }
 

@@ -7,6 +7,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/main.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
+import 'package:kentron_app/src/stage/pesos_do_separador.dart';
 import 'package:kentron_app/src/stage/audio_import_page.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -89,6 +90,10 @@ Widget _app({
   bool Function()? ehDesktop,
   bool Function()? verWhisper,
   Future<String> Function(String)? transcrever,
+  Future<PesosInfo> Function()? informacoesPesos,
+  Future<PesosInfo> Function(void Function(ProgressoDoDownload))? baixarPesos,
+  Future<String?> Function()? escolherPesos,
+  Future<PesosInfo> Function(String)? instalarPesos,
 }) => KentronApp(
   locale: const Locale('pt'),
   home: AudioImportPage(
@@ -108,6 +113,23 @@ Widget _app({
     ehDesktop: ehDesktop ?? () => true,
     verWhisper: verWhisper ?? () => false,
     transcrever: transcrever ?? (_) async => 'letra transcrita',
+    // ADR-0027: por padrão o peso está instalado — as suítes antigas existem
+    // para a separação, não para o download.
+    informacoesPesos:
+        informacoesPesos ??
+        () async => PesosInfo(
+          url: 'https://exemplo/peso.onnx',
+          sha256: 'h' * 64,
+          bytes: BigInt.from(136428532),
+          instalado: true,
+          caminho: '/tmp/modelos/htdemucs_6s.onnx',
+        ),
+    baixarPesos:
+        baixarPesos ??
+        (_) async => throw StateError('download não injetado'),
+    escolherPesos: escolherPesos ?? () async => null,
+    instalarPesos:
+        instalarPesos ?? (_) async => throw StateError('instalação não injetada'),
   ),
 );
 
@@ -243,6 +265,100 @@ void main() {
   });
 
   // ── Stems (F2.1/F2.2a) ──────────────────────────────────────────────────
+
+  testWidgets('sem o peso: avisa o tamanho, desliga Separar e baixa', (
+    tester,
+  ) async {
+    // ADR-0027: sem o peso, a separação não roda — a tela diz QUANTO vai baixar
+    // e só baixa sob comando. Estado falso até o primeiro clique.
+    var instalado = false;
+    ButtonStyleButton botaoSeparar() => tester.widget<ButtonStyleButton>(
+      find.ancestor(
+        of: find.text('Separar stems'),
+        matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
+      ),
+    );
+    PesosInfo info({required bool pronto}) => PesosInfo(
+      url: 'https://exemplo/peso.onnx',
+      sha256: 'h' * 64,
+      bytes: BigInt.from(136428532),
+      instalado: pronto,
+      caminho: '/tmp/modelos/htdemucs_6s.onnx',
+    );
+
+    await tester.pumpWidget(
+      _app(
+        escolher: () async => '/tmp/x.wav',
+        analisar: (_) => Stream<ProgressoAnalise>.fromIterable(
+          <ProgressoAnalise>[_concluido(resumo: _resumo())],
+        ),
+        informacoesPesos: () async => info(pronto: instalado),
+        baixarPesos: (aoProgredir) async {
+          aoProgredir(
+            const ProgressoDoDownload(
+              recebidos: 68000000,
+              total: 136428532,
+              retomado: true,
+            ),
+          );
+          instalado = true;
+          return info(pronto: true);
+        },
+        separar: (_) async => stemsFalsos(),
+      ),
+    );
+
+    await tester.tap(find.text('Escolher arquivo de áudio'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Separador de stems'), findsOneWidget);
+    expect(find.textContaining('download de 136 MB'), findsOneWidget);
+
+    await tester.tap(find.text('Baixar separador (136 MB)'));
+    await tester.pumpAndSettle();
+
+    expect(instalado, isTrue);
+    expect(find.text('Separador instalado'), findsOneWidget);
+
+    // A lista é longa: o botão de separar fica abaixo da dobra.
+    await tester.scrollUntilVisible(
+      find.text('Separar stems'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    expect(botaoSeparar().onPressed, isNotNull);
+  });
+
+  testWidgets('falha no download do peso aparece com o motivo', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        escolher: () async => '/tmp/x.wav',
+        analisar: (_) => Stream<ProgressoAnalise>.fromIterable(
+          <ProgressoAnalise>[_concluido(resumo: _resumo())],
+        ),
+        informacoesPesos: () async => PesosInfo(
+          url: 'https://exemplo/peso.onnx',
+          sha256: 'h' * 64,
+          bytes: BigInt.from(136428532),
+          instalado: false,
+          caminho: '/tmp/modelos/htdemucs_6s.onnx',
+        ),
+        baixarPesos: (_) async =>
+            throw const PesosDoSeparadorErro('a origem respondeu 404'),
+      ),
+    );
+
+    await tester.tap(find.text('Escolher arquivo de áudio'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Baixar separador (136 MB)'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.textContaining('a origem respondeu 404'),
+      findsOneWidget,
+    );
+  });
 
   testWidgets('separa os stems e mostra separador, cache e hash do modelo', (
     tester,

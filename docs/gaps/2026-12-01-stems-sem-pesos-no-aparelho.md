@@ -3,7 +3,7 @@
 **Data:** 2026-12-01
 **Origem:** Resíduo declarado da E-005 (F2/F3) — *"o separador no mobile (pesos ONNX + runtime não empacotados)"*
 **Severidade:** **Bloqueante para o aceite (a) da E-005** no aparelho — o critério é *"importar → analisar → **separar** → estudar → cifra no app"*, e a separação só fecha no host e no desktop.
-**Status:** **Parcialmente corrigido** (caminho + conferência de sha256, 2026-12-01); **a distribuição dos pesos é decisão pendente do dono**.
+**Status:** **Corrigido em parte** (caminho + conferência de sha256 + **instalação com download retomável e tela**, 2026-12-01); falta a **prova em aparelho**.
 
 ---
 
@@ -53,5 +53,5 @@ O arquivo tem **136,4 MB (130,1 MiB)** (`htdemucs_6s.onnx`, sha256 `7ce55792…d
 ## O que **não** fecha aqui
 
 1. **A distribuição dos 136 MB** — decidida em [ADR-0027](../adr/0027-distribuicao-dos-pesos-do-separador.md) (**aceita, emendada no mesmo dia**): **download no primeiro uso**, com comando explícito e sha256 conferido, **direto da origem oficial** — o espelho próprio foi rejeitado pelo dono (*"GitHub não é CDN"*), e a origem é CDN (CloudFront) e publica o sha256 como `x-linked-etag`. Nada de *asset* no APK (dobraria o artefato e exigiria *Play Asset Delivery*).
-2. **A tela** que oferece a instalação/baixa e mostra o progresso dos 136 MB, e o caminho "instalar de um arquivo".
-3. **A prova em dispositivo**: separar uma gravação real do dono em Android arm64 e iOS, com o número de stems e o tempo — o que fecha o aceite (a) da E-005.
+2. **A tela e a ponte** — **entregues em 2026-12-01**: `informacoes_dos_pesos`/`instalar_pesos` (sha256 antes de promover), download com `Range` e progresso, "Instalar de um arquivo…" e o botão de separar desligado sem o peso. Ver `apps/kentron_app/lib/src/stage/pesos_do_separador.dart` e `crates/kentron_ffi/src/bridge.rs`.
+3. **A prova em dispositivo**: separar uma gravação real do dono em Android arm64 e iOS, com o número de stems e o tempo — o que fecha o aceite (a) da E-005. **É o único item aberto.**

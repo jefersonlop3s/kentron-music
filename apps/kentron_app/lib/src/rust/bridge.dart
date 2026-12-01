@@ -6,9 +6,9 @@
 import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `biblioteca_atual`, `caminho_da_analise`, `detail`, `evento`, `execucao_da_entrada`, `gravar_agenda`, `hash_do_arquivo`, `id_de_arquivo`, `indice_atual`, `key_note`, `ler_agendas`, `origem_da_terca`, `palavras_da_transcricao`, `resumo_de_analise`, `separar_com_separador`, `song_key`, `stems_do_diretorio`, `summary_da_obra`, `summary_do_bundle`, `summary`
+// These functions are ignored because they are not marked as `pub`: `biblioteca_atual`, `caminho_da_analise`, `caminho_dos_pesos`, `conferir_pesos`, `detail`, `evento`, `execucao_da_entrada`, `gravar_agenda`, `hash_do_arquivo`, `id_de_arquivo`, `indice_atual`, `key_note`, `ler_agendas`, `origem_da_terca`, `palavras_da_transcricao`, `promover_pesos`, `resumo_de_analise`, `separar_com_separador`, `song_key`, `stems_do_diretorio`, `summary_da_obra`, `summary_do_bundle`, `summary`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `AnaliseNoDisco`, `ManifestStems`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// Analisa um arquivo de áudio do usuário e devolve o resumo musical.
 ///
@@ -206,17 +206,47 @@ Future<AnaliseSalva?> lerAnalise({
   required String hash,
 }) => RustLib.instance.api.crateBridgeLerAnalise(baseDir: baseDir, hash: hash);
 
+/// Diz à tela se o peso está instalado, quanto pesa e de onde vem.
+///
+/// Não baixa nada: o download é do app (Dart), com progresso e retomada; a
+/// ponte só responde o estado e, depois, confere e promove o arquivo.
+Future<PesosInfo> informacoesDosPesos({required String baseDir}) =>
+    RustLib.instance.api.crateBridgeInformacoesDosPesos(baseDir: baseDir);
+
+/// Instala o peso já baixado: **confere o sha256 e só então promove**.
+///
+/// O app baixa para um arquivo temporário (com progresso e `Range`) e entrega o
+/// caminho aqui — a verificação fica num lugar só, a mesma que a separação usa
+/// antes de carregar o modelo. A promoção é `rename` a partir de uma cópia no
+/// diretório de destino, então nunca existe um `htdemucs_6s.onnx` pela metade.
+///
+/// # Errors
+///
+/// Devolve erro quando o arquivo não existe, quando o sha256 não confere
+/// (download truncado, arquivo trocado) ou quando não é possível gravar.
+Future<PesosInfo> instalarPesos({
+  required String baseDir,
+  required String arquivo,
+}) => RustLib.instance.api.crateBridgeInstalarPesos(
+  baseDir: baseDir,
+  arquivo: arquivo,
+);
+
 /// Separa os stems de um áudio, com **cache por hash** (F2.1).
 ///
 /// Separa **uma vez** por faixa: o resultado fica em `<base_dir>/stems/<hash>/`
 /// e a chamada seguinte devolve o cache (`cacheado = true`). O relatório declara
 /// o **separador** (`htdemucs_6s`) e o **hash do modelo** — previsibilidade por
-/// versão. Os pesos vêm por `scripts/baixar-pesos.sh` (nada de peso no git).
+/// versão.
+///
+/// Os pesos vivem em `<base_dir>/modelos/htdemucs_6s.onnx` (ver
+/// [`caminho_dos_pesos`]) e são conferidos por sha256 antes da inferência.
 ///
 /// # Errors
 ///
-/// Devolve erro quando o áudio não pode ser lido/decodificado, quando os pesos do
-/// separador não estão no lugar, ou quando um stem não pode ser gravado.
+/// Devolve erro quando o áudio não pode ser lido/decodificado, quando os pesos
+/// não estão no lugar ou não são os aprovados, ou quando um stem não pode ser
+/// gravado.
 Future<Stems> separarStems({
   required String baseDir,
   required String caminho,
@@ -1075,6 +1105,51 @@ class ObraDoRelatorio {
           versoes == other.versoes &&
           veredito == other.veredito &&
           publica == other.publica;
+}
+
+/// O estado do peso do separador, para a tela decidir o que oferecer (ADR-0027).
+class PesosInfo {
+  /// A URL da origem oficial — de onde o app baixa.
+  final String url;
+
+  /// O sha256 esperado (o mesmo que a origem publica como `x-linked-etag`).
+  final String sha256;
+
+  /// O tamanho exato em bytes, para a tela dizer quanto vai baixar.
+  final BigInt bytes;
+
+  /// Já está instalado **e** com o hash certo.
+  final bool instalado;
+
+  /// O caminho canônico no aparelho.
+  final String caminho;
+
+  const PesosInfo({
+    required this.url,
+    required this.sha256,
+    required this.bytes,
+    required this.instalado,
+    required this.caminho,
+  });
+
+  @override
+  int get hashCode =>
+      url.hashCode ^
+      sha256.hashCode ^
+      bytes.hashCode ^
+      instalado.hashCode ^
+      caminho.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PesosInfo &&
+          runtimeType == other.runtimeType &&
+          url == other.url &&
+          sha256 == other.sha256 &&
+          bytes == other.bytes &&
+          instalado == other.instalado &&
+          caminho == other.caminho;
 }
 
 /// A pestana de uma posição: o dedo que atravessa, e onde.

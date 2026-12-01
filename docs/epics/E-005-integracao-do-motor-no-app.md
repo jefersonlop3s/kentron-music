@@ -30,6 +30,7 @@ Levantar o **motor de áudio até o app**: importar a gravação do usuário, an
     - [x] **F2.2b-i — o domínio *(entregue 2026-12-01)*** — `notation_bundle` ganha `Versao { obra, interprete, ano, tom, arranjo, instrumentos, gravacao }` e `Gravacao { hash, caminho, rotulo }`; o `SongBundle` carrega a versão e o `meta.json` a persiste — **`schema_version` 3**, com a migração **v2→v3**. **Medido:** `cargo test -p notation_bundle` **149 verdes**.
     - [x] **F2.2b-ii — a FFI e a tela *(entregue 2026-12-01)*** — `anexar_gravacao(base_dir, versao_id, caminho, rotulo)` na ponte (hash + vínculo no manifesto); o `SongSummary` expõe `obra`/`interprete`/**`temGravacao`** e a **biblioteca mostra o badge "áudio"**; a tela de importação **anexa a gravação à versão** quando aberta com contexto. A análise passou a ser **content-addressed** (`analises/<sha256>.json`, ADR-0025 D4). **Medido:** `cargo test -p kentron_ffi` **49 verdes** (1 novo: anexar + badge); `flutter test` **122 verdes**; analyze/clippy/fmt + gate de segurança + **gate de l10n** + refs OK.
 - [x] **F2.3 — empacotamento dos pesos *(já existia)*** — `scripts/baixar-pesos.sh` (confere o sha256) + `models/MANIFEST.toml`; **nada de peso no git** (só o hash).
+- [x] **F2.4 — o peso instalável pelo app *(entregue 2026-12-01, ADR-0027)*** — a ponte expõe `informacoes_dos_pesos` e `instalar_pesos` (confere o sha256 e promove por `rename`); o app baixa da **origem oficial** com **retomada por `Range`** e progresso, e oferece **"Instalar de um arquivo…"** para quem está sem rede. O botão de separar fica **desligado** sem o peso. **Medido:** `kentron_ffi` **67** \(+ o `#[ignore]` do peso real\), `flutter test` **155** (6 do downloader contra `HttpServer` local com `Range` real). **Aberto:** o convite no onboarding (não existe onboarding real — entra com o E-004 F7/F8) e a **prova em aparelho**.
 - [x] **Critério de saída *(cumprido)*** — uma gravação produz stems **na tela** (separador + hash declarados) e a **biblioteca mostra o badge** por versão, com o vínculo áudio↔obra da ADR-0025.
 
 ### F3 · Estudo: o player e o mixer *(a tela que o brief desenha)*
@@ -112,7 +113,7 @@ Rust (fixture WAV **gerada**, com controles), Flutter (ponte injetável, padrão
 | Tela (brief) | Consome | Estado do motor | Falta |
 |---|---|---|---|
 | Importação de áudio | `decode`, `tempo`, `compasso`, `chords`, `tonality`, `structure`, `dynamics` | pronto (CLI) | FFI + tela |
-| Importação (stems) | `stems_onnx` (`htdemucs_6s`), cache | **entregue** (F2.1/F2.2a) — runtime ONNX já empacotado nos três alvos | **pesos** (`<base>/modelos`, 136 MB) e a distribuição: asset × download, decisão do dono |
+| Importação (stems) | `stems_onnx` (`htdemucs_6s`), cache | **entregue** (F2.1/F2.2a/F2.4) — runtime ONNX já empacotado; peso instalável pelo app | falta só a **prova em aparelho** |
 | Estudo (player/mixer) | stems + `compasso_s` | **entregue** | — |
 | Estudo (baixo/bateria) | `baixo`, `pecas`, `onda` | **entregue** | — |
 | Dicionário | `chords`, `melody`, `afinacao`, `shapes` | **entregue** | — |
