@@ -2202,3 +2202,17 @@ Primeiro achado do gate [`auditoria-de-seguranca`](../.agents/skills/auditoria-d
 
 **Aberto:** a **sessão com gravação real do dono** (o E2E usa fixture **sintética**) — o estudo audível dos stems depende dela; e **F3.4** (grade DAW), **F4.3** (transcrição, gated) e **F5** (dicionário).
 
+## R4 · E-005 F3: o separador recusava toda gravação real — 48 kHz contra 44,1 kHz (2026-12-01)
+
+**Status:** **corrigido** e integrado (`main` local; **push retido**).
+
+**Demanda:** o dono liberou o acervo (`~/Music/MP3/`, autorizado) para fechar a F3 com **gravação real** — o que o E2E sintético não cobria.
+
+**O bloqueio (achado real):** `stems_onnx::preparar_audio` **recusava** qualquer taxa ≠ 44 100 Hz, e **as 40 gravações do acervo são 48 kHz** — o separador **não rodava em nenhuma** delas (só nas fixtures de 44,1 kHz dos testes). O `htdemucs_6s` exige 44,1 kHz; faltava converter. Achado **latente** junto: `stems.rs` media o `drums.wav` com a **taxa do mix** (bandas de Hz nos bins errados, ~9% de desvio).
+
+**Fix (`crates/mir_engine`):** módulo novo **`resample`** — reamostragem por **sinc janelado (Blackman)**, escrita aqui (sem dependência nova), corte alinhado à Nyquist de saída para o anti-alias cortar onde deve (129 taps; 48 kHz e 44,1 kHz são próximas e exigem transição afiada). **7 testes** com controle nos dois sentidos (identidade, amplitude/frequência no passband, 23 kHz atenuado acima da nova Nyquist, interpolação). `preparar_audio` passa a **converter**; `stems.rs` mede o stem com a **taxa do stem**.
+
+**Evidência (real):** `Tua Mão` (Oficina G3, 48 kHz, 266,8 s), `mir … --stems onnx --json` em **90,9 s** → mix 406/285 bumbo/caixa, **com stems** 573/41, período 1,71 s, **3/4**; dinâmica por instrumento `vocals −21,5 LUFS · drums −28,1 · guitar −29,4 · bass −32,1 · other −33,6 · piano −60,5`; cifra com seções. **No app em dispositivo** (Android 16 arm64 + iOS 27.2, `integration_test/motor_real_test.dart`, arquivo **fora** do repositório): `dur=266,78 s · bpm=70,13 · 3/4 · G · 106 acordes · 13 seções`. A sonda de sempre-falha confirmou que o runner iOS **executa** os testes (o "passou" é auditável).
+
+**Aberto:** o separador **no mobile** (pesos ONNX 136 MB + runtime `ort` não empacotados — no host/desktop roda); e o **estudo audível** (`just_audio`, canal de plataforma). Registro: [GAP](gaps/2026-12-01-separador-recusa-taxa-nao-44k.md).
+

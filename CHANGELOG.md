@@ -1,4 +1,12 @@
 # Changelog
+## [fix] E-005 F3 — o separador recusava toda gravação real; reamostragem para 44,1 kHz (2026-12-01)
+
+A prova com as **gravações reais do dono** (`~/Music/MP3/`) achou um bloqueio: `stems_onnx::preparar_audio` **recusava** qualquer taxa ≠ 44,1 kHz, e **as 40 gravações do acervo são 48 kHz** — o separador **não rodava em nenhuma** (só nas fixtures sintéticas). Corrigido com um módulo novo `resample` (reamostragem por **sinc janelado/Blackman**, escrita aqui, sem dependência nova; anti-alias alinhado à Nyquist de saída; **7 testes**) e com a taxa do **stem** (não a do mix) na comparação bumbo×caixa. **Medido (real):** `Tua Mão` (Oficina G3, 48 kHz) — mix 406/285 bumbo/caixa, com stems 573/41, período 1,71 s, **3/4**; dinâmica por instrumento (vocals −21,5 LUFS … piano −60,5). **No app em dispositivo** (Android 16 arm64 + iOS 27.2): `dur=266,78 s · bpm=70,13 · 3/4 · G · 106 acordes · 13 seções`. **GAP:** [separador recusa taxa ≠ 44,1 kHz](docs/gaps/2026-12-01-separador-recusa-taxa-nao-44k.md).
+
+## [test] E-005 — prova em dispositivo com gravação real (2026-12-01)
+
+`integration_test/motor_real_test.dart` roda o **motor com um MP3 real** dentro do app (o arquivo **não** vai ao repositório: empurrado para o dispositivo, apontado por `--dart-define=REAL_AUDIO`; sem o define, o teste **salta**). **Verde em Android 16 (arm64, com os valores impressos) e iOS 27.2** (confirmado por sonda que o runner realmente executa os testes). **Aberto:** o separador no **mobile** (pesos ONNX + runtime não empacotados).
+
 ## [feat] E-005 — prova em dispositivo (E2E em Android e iOS) e a biblioteca que nasce vazia (2026-12-01)
 
 O app foi provado **em dispositivo**: suíte de **integração** (`apps/kentron_app/integration_test/` + `test_driver/`) que abre as **telas reais** com o **núcleo Rust** respondendo pela ponte (`app_e2e_test.dart`) e roda o **motor MIR de verdade** (`motor_e2e_test.dart`) — decode + análise de um WAV, **click**, **aderência** e a **cifra com grade**. **Verde em Android 16 (arm64, emulador `kentron`) e iOS 27.2 (iPhone 17)**; capturas em `build/screenshots/`.
