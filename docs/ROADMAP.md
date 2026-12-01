@@ -86,6 +86,8 @@ Este documento detalha a trajetória de evolução do Kentron, dividida em seis 
 
 **Depois da release · alvos desktop (2026-11-22, [ADR-0015](adr/0015-alvos-desktop-e-tela-de-palco-por-url.md) aceita):** Windows, macOS e Linux, porque tecladista usa notebook. A tela de palco é **view por URL** (`?palco=`) — o mesmo endereço serve navegador da TV, segunda janela do desktop e Browser Source —, então a segunda tela não exige multi-janela. Ordem: Windows → Linux → macOS (notarização do macOS é o custo mais alto e o menor alcance). Não entra na R1.
 
+**Prévia de telas em mock (2026-11-30, [ADR-0024](adr/0024-previa-de-telas-em-mock.md) aceita; [E-004](epics/E-004-previa-navegavel-das-telas.md)):** o brief de frontend (2026-11-30) ampliou o inventário para **11 famílias de telas** ([ADR-0023](adr/0023-inventario-de-telas-e-navegacao.md) — proposta, substitui a ADR-0020 quando aceita). A prévia navegável — todas as famílias com dados de exemplo, no idioma visual do brief — foi entregue como artefato **descartável** (`flutter run -t lib/main_preview.dart`); a l10n (F7) e a revisão do dono (F8) seguem abertas antes de qualquer tela virar produto.
+
 **Validação R1:** unitária, regressiva, exploratória e acessibilidade em todo push; E2E por alpha assistido (R1-C) e, no fim, piloto automatizado (R1-D).
 
 ---
@@ -94,6 +96,7 @@ Este documento detalha a trajetória de evolução do Kentron, dividida em seis 
 **Objetivo:** Sincronização de estado e comunicação entre músicos.
 **Portão de Entrada:** Spike S4 (Matrix e Push no iOS).
 **Decisão estrutural:** [ADR-0022](adr/0022-identidade-sincronizacao-e-backup.md) — proposta, aguardando aceite do dono.
+**Contrato de UX e aceite do palco conectado:** [E-006](epics/E-006-palco-conectado.md) — telas de Banda P2P/Agenda-sync do brief e os números do checklist do dono (ACK < 2 ms, failover < 800 ms, modo avião).
 
 ### Etapas:
 1. **Identidade:** Perfis, chaves de dispositivo e convites por QR Code.
@@ -106,6 +109,7 @@ Este documento detalha a trajetória de evolução do Kentron, dividida em seis 
 ## ⏱️ R3 · Palco ao Vivo
 **Objetivo:** Regência em tempo real e sincronia de palco.
 **Portão de Entrada:** Spike S2 (Sincronia de Tempo/Bateria).
+**Contrato de UX:** [E-006](epics/E-006-palco-conectado.md) — cues [1]–[6], ACK, Master Clock, workstation e FOH (telas do brief).
 
 ### Etapas:
 1. **Stage Clock:** Maestro manual, Sync de Start e auto-scroll por compasso.
@@ -118,6 +122,7 @@ Este documento detalha a trajetória de evolução do Kentron, dividida em seis 
 ## 🧠 R4 · Motor MIR (Music Information Retrieval)
 **Objetivo:** Automação de cifras e tablaturas via análise de áudio.
 **Portão de Entrada:** Spikes S1 (MIR on-device), S2 e S3 (Identidade da Obra).
+**Integração ao app:** [E-005](epics/E-005-integracao-do-motor-no-app.md) — importação de áudio, stems, estudo e a letra do usuário até a tela (o mapa de integração está no épico).
 
 > **Primeiro incremento entregue (2026-11-21, ADR-0011):** dinâmica (EBU R128, contraprovada contra o `ffmpeg`), andamento, acordes e estrutura — **DSP puro, sem modelo**, aberto por decisão do dono como instrumento de trabalho e **fora do portão da R1**. O portão de entrada acima segue valendo para a parte com ML (stems, letra, tablatura).
 >

@@ -25,8 +25,10 @@ Status: Proposto → Aceito | Rejeitado | Descontinuado | Substituído. **O acei
 | ADR-0018 | Presença web do produto: landing page, domínio e hospedagem | **Aceito** — implementação **não iniciada** por decisão do dono | 2026-11-25 | kentron-music |
 | ADR-0019 | Identidade de instrumento: rastreador de pitch, ataque e a saída abstinente | **[Aceito quanto à direção](0019-identidade-de-instrumento.md)** — implementação **bloqueada por material** (biblioteca de orquestra/piano reais, sala com vários microfones, a instalar); aberta pelo épico [E-002](../epics/E-002-identidade-de-instrumento.md) | 2026-11-29 | kentron-music |
 
-| ADR-0020 | Design das telas: as seis telas do app e o onboarding | **Proposto** — aguarda aprovação do dono | 2026-11-29 | kentron-music |
+| ADR-0020 | Design das telas: as seis telas do app e o onboarding | **Proposto** — aguarda aprovação do dono; **em revisão pela ADR-0023** (inventário do brief) | 2026-11-29 | kentron-music |
 | ADR-0021 | Estágios de entrega: build de desenvolvimento, alpha e release | Aceito | 2026-11-29 | kentron-music |
 | ADR-0022 | Identidade, sincronização e backup: Matrix, SSO e contas de grupo (R2) | **Proposto** — aguarda aceite do dono; execução no R2; emendado com sync LAN e QR | 2026-11-30 | kentron-music |
+| ADR-0023 | Inventário de telas e navegação do app (as 11 famílias do brief) | **Proposto** — aguarda aceite do dono; quando aceito, substitui a ADR-0020 | 2026-11-30 | kentron-music |
+| ADR-0024 | Prévia de telas em mock (execução do inventário antes da integração) | **Aceito** — por instrução direta do dono (esta sessão) | 2026-11-30 | kentron-music |
 
-**Próximo número livre**: ADR-0023.
+**Próximo número livre**: ADR-0025.

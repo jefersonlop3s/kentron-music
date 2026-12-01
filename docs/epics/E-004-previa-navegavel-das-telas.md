@@ -1,0 +1,86 @@
+# E-004 · Prévia navegável das telas (mock)
+
+**Aberto em 2026-11-30** por instrução do dono (*"Implemente, como mocks, TODAS as telas de como o App deverá ser"*). A decisão está na [ADR-0024](../adr/0024-previa-de-telas-em-mock.md) (aceita); o inventário que ela executa está na [ADR-0023](../adr/0023-inventario-de-telas-e-navegacao.md) (proposta). Estado: **em execução** — F1–F6 desta sessão entregues; F7 (l10n) e F8 (revisão) abertas.
+
+## Objetivo
+
+Dar ao dono a **prévia navegável de todas as telas do brief** — no idioma visual do pacote *Acoustic Precision* do brief (IBM Plex + JetBrains Mono, tokens de cor), com dados de exemplo rotulados, **dentro do app Flutter existente e sem tocar o domínio**. É o instrumento de revisão do desenho (ADR-0023) e o alvo visual das frentes de integração (E-005/E-006).
+
+## O que já existe (ponto de partida medido)
+
+- 7 telas reais em `apps/kentron_app/lib/src/stage/` (biblioteca, leitor, agenda, editor, projeção, uso) + `HomeScreen`; 103 testes Flutter; strings hardcoded em pt-BR (dívida apontada pela ADR-0020).
+- O brief (fora do repo) com 57 `code.html` + 69 capturas + `design.md` (tokens OKLCH/hex) + especificação técnica (contratos DTO de referência: `ChordEvent`, `SongSection`, `StageCue`, `MeshNodeStatus`, `MasterClockState`).
+- **Nada** das 11 famílias existe como tela no app.
+
+## Fases e subtarefas
+
+### F1 · Fundação da prévia *(entregue)*
+- [x] **F1.1** Diretório isolado `lib/src/preview/` + entrada `lib/main_preview.dart` (sem FFI; `flutter run -t lib/main_preview.dart`).
+- [x] **F1.2** Fontes do design empacotadas: `assets/fonts/` (IBM Plex Sans 400–700, IBM Plex Serif 600/700, JetBrains Mono 400–700) + `README.md` + `OFL.txt`; declaradas no `pubspec.yaml`.
+- [x] **F1.3** Tema `KentronTheme` com os tokens do brief (`#101419` superfícies, `#87d6b5` primary, `#10694e` container, `#fabc4c` gold, `#e0e2ea` on-surface, outline `#89938d`) e escala tipográfica (`display-lg`…`label-sm`, `notation-*`).
+- [x] **F1.4** Modelos de apresentação (mock): `NotationSystem`, `ChordEvent`, `SongSection`/`SongBundle`, `StageCue`/`StageCueType`, `MeshNodeStatus`, `MasterClockState`, `SetlistSong`, `StudyStem`, `ExportBundle` — sem tocar `crates/`.
+- [x] **F1.5** Fixtures rotuladas (`mock de exemplo`): 8 músicas da biblioteca, setlist de 18 (6/8), 6 nós de banda, cues, stems (5 canais), afinações, rotas.
+- [x] **F1.6** Widgets kernel: `PreviewTopBar` (Kentron + chips P2P/MODO + avatar), `PreviewBottomNav` (5 abas), `ChordCard`, `CueBanner`, `Pill`, `SectionTitle`, `MetricTile`, `Fader`, `ChordLine` (grade acorde→letra), `PreviewScaffold`.
+
+### F2 · Telas de preparação *(entregue)*
+- [x] **F2.1 Onboarding** — boas-vindas (passo 1 de 3, "Como deseja começar hoje?", escolha de notação Common/Latino/Alemão/Nashville) + passos 2 (importar repertório) e 3 (criar agenda + declarar licença); estado de conclusão leva à barra.
+- [x] **F2.2 Biblioteca** — acervo ordenado (busca, chips de tom/compasso/BPM, badge de stems) + sheets: ordenação (A→Z, artista, álbum, recentes, BPM), filtros avançados (tom, métrica 4/4·6/8·3/4, faixa de BPM, recursos), lista filtrada 6/8, importador (colar `.cho`, MusicXML, audio).
+- [x] **F2.3 Importação de áudio (MIR)** — pipeline em etapas (Symphonia → compasso/BPM → harmonia/acordes → stems Demucs) com progresso e a tela de **concluído** (stems com solo/mute, metadados, CTA "abrir no Estudo").
+- [x] **F2.4 Leitor clássico** — cifra textual com seções/dinâmica (`cifra_textual_cl_ssica_din_mica`), transposição, dicionário, projeção.
+- [x] **F2.5 Dicionário de acordes** — braço (capo/posições/dedilhado), piano (voicings/inversões), afinações alternativas (E std, E♭, Drop D, DADGAD) + pitch monitor (Hz/cent) + dica de sonoridade.
+
+### F3 · Estudo e Banda *(entregue)*
+- [x] **F3.1 Estudo** — sessão (cifra & letra / tablatura / baixo / drum chart), mixer de stems (Voz, Guitarras, Baixo, Bateria, Click: solo/mute/fader), metrônomo visual (BPM/compasso), velocidade (0.75×/0.8×/0.9×/1.0× com pitch lock), loop A-B, notas de ensaio, CTA "ir para o Palco".
+- [x] **F3.2 Cozinha rítmica & grade DAW** — presets de foco (só bumbo+baixo; grade multitrack com playhead) dentro do Estudo.
+- [x] **F3.3 Banda P2P** — topologia (mestre/canônico + nós com latência/ACK por instrumento), ingresso por QR (mock), chave da sala, toggles de transmissão (tom, anotações), estado de failover (eleição de novo líder).
+
+### F4 · Agenda e Palco *(entregue)*
+- [x] **F4.1 Agenda & Setlists** — evento do mês (próximo culto, prontidão, equipe), setlist com ordem e metadados, reordenar, **transposição coletiva ±st** (com preservar capo), "repetir último evento", instruções de palco.
+- [x] **F4.2 Export & sync** — pacote (18 `.cho`, PDFs, stems, OpenLyrics, `.ics`), nuvem (Drive/OneDrive), status por dispositivo (5/6), e **sync P2P** com 6 ACK e parâmetros de malha.
+- [x] **F4.3 Palco ao vivo (mobile)** — HUD de compasso/tempo/tom, cue ativo (banner dourado com dinâmica e contagem), grade harmônica com posição, frase litúrgica, banda em execução (por músico e por instrumento), cues rápidos ([1]–[6]), topologia e estados (solo, failover, transferência de relé, modo avião).
+- [x] **F4.4 Workstation (desktop)** — split Maestro (40%) + Cifra/Partitura (60%): hotkeys com descrição, ACK instantâneo, talkback, faders in-ear, fila litúrgica, mini-inspetor de voicing; variante "cue disparado".
+- [x] **F4.5 Foco stand** — tela cheia modo palco (cifra alta, cue, faders) e modo partitura (pauta MusicXML mockada, mapa litúrgico, HUD de acorde, talkback).
+- [x] **F4.6 Projeção & FOH** — monitor de projeção (telão/lower-third/stage return), transmissão bilíngue pt-BR+en, túneis de mídia (Holyrics/OpenLP/OBS), controle FOH (mutes, cenas, linhas de palco com LUFS).
+
+### F5 · Ajustes e índice *(entregue)*
+- [x] **F5.1 Ajustes & Diagnóstico** — 5 eixos i18n (interface, notação, idioma da letra, projeção, fuso), telemetria do motor (fixture rotulada), cache, gestão de instância (reiniciar onboarding), sobre (versão/licença).
+- [x] **F5.2 Índice de telas** — a própria prévia lista as 11 famílias e seus estados, com salto direto (prova de cobertura do brief).
+
+### F6 · Validação *(entregue)*
+- [x] **F6.1** `flutter analyze` limpo (0 issues) e `flutter test` verde (suíte existente + testes da prévia).
+- [x] **F6.2** Teste de fumaça da prévia: shell navega as 5 abas, o índice abre cada família, nenhum construtor de tela lança exceção (hermético, sem FFI).
+- [x] **F6.3** Nenhum arquivo de `crates/`, `packages/core_l10n` ou ARB tocado; `verificar_refs`/`verificar_adr`/`check_arb` verdes.
+
+### F7 · l10n *(aberta — portão para virar produto)*
+- [ ] **F7.1** Strings da prévia → ARB (pt/en/es com paridade; `check_arb` verde).
+- [ ] **F7.2** Revisão de terminologia (notação sistêmica, "compasso", "cue") com o dono.
+
+### F8 · Revisão e remoção *(aberta)*
+- [ ] **F8.1** Dono revisa a prévia tela a tela (ADR-0023 aceita/revisada com o que a revisão apontar).
+- [ ] **F8.2** Cada tela ligada ao dado real (E-005/E-006) sai da prévia no mesmo commit (critério da ADR-0024 §4).
+
+## Aceite
+
+- **(a)** Todas as 11 famílias do brief navegáveis na entrada `lib/main_preview.dart`, com os estados nomeados no índice de telas. *(entregue)*
+- **(b)** Tokens do brief aplicados (cor + tipografia empacotada); nenhuma cor solta. *(entregue)*
+- **(c)** Zero conteúdo de terceiro: nenhuma letra protegida; fixture rotulada como exemplo. *(entregue)*
+- **(d)** `flutter analyze`/`flutter test` verdes; prévia sem FFI. *(entregue)*
+- **(e)** F7 (l10n) concluída antes de qualquer tela virar produto; F8 com a revisão do dono registrada.
+
+## Dependências
+
+- **ADR-0023** (inventário/navegação) — o contrato que a prévia executa; aceite do dono pendente.
+- **Brief** (`brief - kentron/`) — fonte visual; **fora do repositório** (conteúdo de terceiro não entra).
+- **E-005/E-006** — consomem a prévia como alvo e a removem tela a tela.
+- **ADR-0012** (letra/licença) — fronteira do conteúdo; **ADR-0020** (estados) — vazio/carregando/erro.
+
+## Medição do que foi entregue (2026-11-30)
+
+- Arquivos: `lib/src/preview/**` (tema, modelos, fixtures, widgets, 12 telas + shell + índice) e `lib/main_preview.dart`; fontes em `assets/fonts/` (~3 MB, OFL).
+- Evidência de validação: ver `CHANGELOG` de 2026-11-30 (analyze/test com os números medidos na sessão).
+
+## Referências
+
+- [ADR-0024](../adr/0024-previa-de-telas-em-mock.md) · [ADR-0023](../adr/0023-inventario-de-telas-e-navegacao.md) · [ADR-0020](../adr/0020-design-das-telas.md).
+- [E-003](E-003-design-das-telas.md) — épico anterior (absorvido por este no que toca às telas).
+- [E-005](E-005-integracao-do-motor-no-app.md) · [E-006](E-006-palco-conectado.md).

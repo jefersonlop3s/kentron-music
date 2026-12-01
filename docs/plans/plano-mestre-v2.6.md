@@ -2,6 +2,9 @@
 
 **Status:** vigente para execução. Substitui a v2.5 como referência operacional; a v2.5 permanece como histórico de arquitetura e auditoria.
 
+> **Atualização 2026-11-30 (brief de frontend):** o dono entregou o brief de telas e pediu o replanejamento. O que muda no plano: o inventário de telas passa a ser o do brief (**11 famílias**, [ADR-0023](../adr/0023-inventario-de-telas-e-navegacao.md) — proposta) com a barra de 5 abas; a **prévia navegável em mock** foi implementada e publicada ([ADR-0024](../adr/0024-previa-de-telas-em-mock.md), [E-004](../epics/E-004-previa-navegavel-das-telas.md)); as integrações ganharam épico próprio com mapa por tela ([E-005](../epics/E-005-integracao-do-motor-no-app.md) — motor/áudio no app; [E-006](../epics/E-006-palco-conectado.md) — cues/mesh/FOH). A sequência de referência segue no [ROADMAP](../ROADMAP.md).
+
+
 ## 1. Decisões consolidadas
 
 - Nome do produto: **Kentron Music Hub**; identificador técnico provisório `kentron`.
