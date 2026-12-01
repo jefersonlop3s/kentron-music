@@ -123,9 +123,13 @@ pub fn analisar_com_stems(
             }
         }
         let audio = crate::wav::ler_arquivo(&drums_wav)?;
+        // A taxa é a **do stem**, não a do mix: o `drums.wav` sai a 44,1 kHz
+        // (taxa do modelo) mesmo quando a gravação é 48 kHz. Medir o espectro do
+        // stem com a taxa do mix mapearia as bandas de Hz nos bins errados
+        // (desvio de 48/44,1 ≈ 9%).
         let spectro_stem = Spectrogram::new(&audio, 4096, 1024);
-        let resultado = percussao::medir(&spectro_stem, taxa, cortes);
-        let pecas_map = pecas::identificar(&spectro_stem, taxa);
+        let resultado = percussao::medir(&spectro_stem, audio.taxa, cortes);
+        let pecas_map = pecas::identificar(&spectro_stem, audio.taxa);
         (
             Some(resultado),
             Some(pecas_map),

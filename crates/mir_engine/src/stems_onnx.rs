@@ -26,14 +26,20 @@ fn criar_janela(overlap: usize) -> Vec<f32> {
 }
 
 fn preparar_audio(audio: &Audio) -> Result<Vec<Vec<f32>>, String> {
-    if audio.taxa != TAXA_MODELO {
-        return Err(format!(
-            "o modelo ONNX exige {} Hz, entrada tem {} Hz",
-            TAXA_MODELO, audio.taxa
-        ));
-    }
     if audio.amostras.is_empty() {
         return Err("áudio vazio".to_owned());
+    }
+    // O modelo exige 44,1 kHz; a gravação real chega em 48 kHz (medido em
+    // 2026-12-01: o acervo inteiro do dono). Em vez de recusar, **converte** —
+    // antes, `taxa != 44_100` devolvia erro e o separador não rodava em
+    // nenhuma gravação real (F3 travada).
+    let amostras = if audio.taxa == TAXA_MODELO {
+        audio.amostras.clone()
+    } else {
+        crate::resample::reamostrar(&audio.amostras, audio.taxa, TAXA_MODELO)
+    };
+    if amostras.is_empty() {
+        return Err("áudio vazio após reamostragem".to_owned());
     }
     // `Audio.amostras` é **mono em todo o motor**: o decodificador mistura os
     // canais (`decode.rs`) e `canais` só registra quantos havia na origem. O
@@ -44,7 +50,7 @@ fn preparar_audio(audio: &Audio) -> Result<Vec<Vec<f32>>, String> {
     // 10 s e o canal 1 com os últimos — a análise comparava materiais
     // diferentes. O estéreo verdadeiro se perde antes disto, no `decode`, e
     // recuperá-lo é outra frente.
-    Ok(vec![audio.amostras.clone(), audio.amostras.clone()])
+    Ok(vec![amostras.clone(), amostras])
 }
 
 pub fn separar(audio: &Audio, model_path: &Path) -> Result<Vec<(String, Audio)>, String> {
