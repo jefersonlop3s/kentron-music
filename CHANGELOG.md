@@ -1,4 +1,8 @@
 # Changelog
+## [feat] E-005 F4.1 — as barras desenhadas na cifra pelo motor (2026-12-01)
+
+`sheet::cifra_com_barras` insere o `|` na **régua da linha** (a mesma dos acordes) e a ponte expõe `cifra_com_grade(caminho, letra, titulo)` — a tela de importação ganha **"Ver cifra com grade"**, que gera a cifra a partir do áudio + da letra do usuário. **Só com grade confiável** (`Compasso::grade_confiavel`): sem confiança a linha sai **sem barra** — contar errado é pior que não contar. **Medido:** `cargo test -p mir_engine sheet` **2 verdes**, `kentron_ffi` **54**, `flutter test` **128**. **Aberto:** F4.3 (a transcrição).
+
 ## [feat] E-005 F4.2 — a letra do usuário e a aderência (2026-12-01)
 
 `medir_aderencia(letra, transcricao, fonte)` na ponte — o **motor decide** (a ponte só adapta). A tela de importação (contexto da análise, onde o áudio vive) ganha **duas entradas**: a **letra do usuário** (texto livre/ChordPro, com a ordem cantada) e a **transcrição** (colada; do ASR virá na F4.3). O resultado é a **métrica dupla** do motor — **cobertura**, **fora-da-letra** (em bloco = conteúdo, não erro), **repetições**, **linhas derrubadas** — e o **aviso de letra incompleta**. **Letra é do usuário, nunca de portal** (ADR-0012). **Medido:** `cargo test -p kentron_ffi` **53 verdes**, `flutter test` **127 verdes**. **Aberto:** F4.1 (as barras na cifra) e F4.3 (a transcrição).

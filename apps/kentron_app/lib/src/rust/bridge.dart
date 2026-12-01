@@ -270,6 +270,25 @@ Future<AderenciaResumo> medirAderencia({
   fonte: fonte,
 );
 
+/// Gera a **cifra com as barras traçadas** a partir do áudio e da letra do
+/// usuário (E-005 F4.1): o motor analisa, alinha a letra e desenha o `|` na
+/// **régua da linha** — e só quando a grade é **confiável** (senão, sem barra:
+/// contar errado é pior que não contar).
+///
+/// # Errors
+///
+/// Devolve erro quando a letra não parseia, o arquivo não existe ou a análise /
+/// o alinhamento falha.
+Future<String> cifraComGrade({
+  required String caminho,
+  required String letra,
+  required String titulo,
+}) => RustLib.instance.api.crateBridgeCifraComGrade(
+  caminho: caminho,
+  letra: letra,
+  titulo: titulo,
+);
+
 /// Lista a agenda local: os eventos e as execuções de cada um.
 ///
 /// Lê a biblioteca (`library.json` + um diretório por obra) e as agendas

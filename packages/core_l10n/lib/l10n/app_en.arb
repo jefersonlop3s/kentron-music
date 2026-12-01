@@ -398,6 +398,7 @@
   "aderenciaCoverage": "Coverage",
   "aderenciaDropped": "Dropped lines",
   "aderenciaWarning": "The lyrics look incomplete on this recording",
+  "cifraComGrade": "View score with bars",
   "appCore": "core",
   "@appCore": {
     "description": "Label before the engine/build identifier shown for provenance."

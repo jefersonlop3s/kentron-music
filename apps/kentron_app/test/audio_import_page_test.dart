@@ -83,6 +83,7 @@ Widget _app({
   Future<Stems> Function(String)? separar,
   Future<String> Function(String, double, int, double)? gerarClick,
   Future<AderenciaResumo> Function(String, String, String)? medir,
+  Future<String> Function(String, String, String)? cifraComGrade,
 }) => KentronApp(
   locale: const Locale('pt'),
   home: AudioImportPage(
@@ -94,6 +95,8 @@ Widget _app({
     separar: separar ?? (_) async => throw StateError('separar não injetado'),
     gerarClick: gerarClick ?? (_, _, _, _) async => '/tmp/click.wav',
     medir: medir ?? (_, _, _) async => throw StateError('medir não injetado'),
+    cifraComGrade:
+        cifraComGrade ?? (_, _, _) async => throw StateError('grade não injetada'),
   ),
 );
 
@@ -322,5 +325,35 @@ void main() {
 
     expect(find.textContaining('Cobertura: 100%'), findsOneWidget);
     expect(find.textContaining('Linhas derrubadas: 0'), findsOneWidget);
+  });
+
+  // ── Cifra com grade (F4.1) ──────────────────────────────────────────────
+
+  testWidgets('gera a cifra com as barras a partir da letra (F4.1)', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 4000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      _app(
+        escolher: () async => '/tmp/x.wav',
+        analisar: (_) => Stream<ProgressoAnalise>.fromIterable(
+          <ProgressoAnalise>[_concluido(resumo: _resumo())],
+        ),
+        cifraComGrade: (caminho, letra, titulo) async {
+          expect(letra, contains('Santo'));
+          return '{title: Teste}\n|Santo |santo|';
+        },
+      ),
+    );
+
+    await tester.tap(find.text('Escolher arquivo de áudio'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).at(0), 'Santo santo');
+    await tester.tap(find.text('Ver cifra com grade'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('|Santo |santo|'), findsOneWidget);
   });
 }

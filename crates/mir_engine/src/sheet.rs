@@ -190,6 +190,43 @@ pub fn barras_da_linha(relatorio: &Report, linha: &LinhaAlinhada) -> Vec<usize> 
     posicoes
 }
 
+/// A cifra em texto com as **barras traçadas** na letra (E-005 F4.1).
+///
+/// Onde [`barras_da_linha`] dá as **posições**, esta insere o `|` na **régua da
+/// linha** — a mesma em que os acordes caem —, e só quando a grade é confiável
+/// (senão a linha sai sem barra). É a cifra que o músico conta; o `time` continua
+/// decisão dele.
+#[must_use]
+pub fn cifra_com_barras(relatorio: &Report, alinhadas: &[LinhaAlinhada], ficha: &Ficha) -> String {
+    let mut saida = format!("{{title: {}}}\n", ficha.titulo);
+    saida.push_str(&format!("{{key: {}}}\n", relatorio.tonalidade.rotulo()));
+    saida.push_str(&format!("{{tempo: {:.0}}}\n\n", relatorio.tempo.bpm));
+    for linha in alinhadas {
+        saida.push_str(&com_barras(
+            &linha.texto,
+            &barras_da_linha(relatorio, linha),
+        ));
+        saida.push('\n');
+    }
+    saida
+}
+
+/// Insere o `|` na posição de cada barra (na régua de caractere da linha).
+fn com_barras(texto: &str, barras: &[usize]) -> String {
+    if barras.is_empty() {
+        return texto.to_owned();
+    }
+    let mut saida = String::new();
+    for (indice, caractere) in texto.chars().enumerate() {
+        if barras.contains(&indice) {
+            saida.push('|');
+        }
+        saida.push(caractere);
+    }
+    saida.push('|');
+    saida
+}
+
 /// Acordes de um intervalo qualquer, já sem repetir vizinho.
 fn acordes_no_intervalo(relatorio: &Report, inicio_s: f32, fim_s: f32) -> Vec<ChordPlacement> {
     let mut colocados: Vec<ChordPlacement> = Vec::new();
@@ -271,4 +308,19 @@ fn acordes_da_linha(relatorio: &Report, linha: &LinhaAlinhada) -> Vec<ChordPlace
         anterior.clone_from(&trecho.acorde);
     }
     colocados
+}
+
+#[cfg(test)]
+mod testes_da_grade {
+    use super::com_barras;
+
+    #[test]
+    fn sem_barra_a_linha_sai_intacta() {
+        assert_eq!(com_barras("Santo, santo", &[]), "Santo, santo");
+    }
+
+    #[test]
+    fn a_barra_cai_na_posicao_da_silaba() {
+        assert_eq!(com_barras("Santo santo", &[0, 6]), "|Santo |santo|");
+    }
 }

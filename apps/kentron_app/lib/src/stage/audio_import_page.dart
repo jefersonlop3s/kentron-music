@@ -69,6 +69,14 @@ Future<AderenciaResumo> medirAderenciaDaLetra(
   String fonte,
 ) => medirAderencia(letra: letra, transcricao: transcricao, fonte: fonte);
 
+/// Gera a **cifra com as barras traçadas** (F4.1). Função de topo para a tela
+/// receber um dublê nos testes.
+Future<String> cifraComGradeDaLetra(
+  String caminho,
+  String letra,
+  String titulo,
+) => cifraComGrade(caminho: caminho, letra: letra, titulo: titulo);
+
 /// Importação de áudio: escolhe um arquivo e mostra o que o motor MIR lê.
 ///
 /// Os números vêm do **relatório do motor** (nunca de fixture) e a **abstenção**
@@ -86,6 +94,7 @@ class AudioImportPage extends StatefulWidget {
     this.separar = separarStemsNaBiblioteca,
     this.gerarClick = gerarClickNaBiblioteca,
     this.medir = medirAderenciaDaLetra,
+    this.cifraComGrade = cifraComGradeDaLetra,
   });
 
   /// A versão (bundle) a que a gravação será anexada, quando houver.
@@ -123,6 +132,10 @@ class AudioImportPage extends StatefulWidget {
   )
   medir;
 
+  /// Gera a cifra com as barras (F4.1). Default: a ponte.
+  final Future<String> Function(String caminho, String letra, String titulo)
+  cifraComGrade;
+
   @override
   State<AudioImportPage> createState() => _AudioImportPageState();
 }
@@ -145,6 +158,9 @@ class _AudioImportPageState extends State<AudioImportPage> {
   bool _medindo = false;
   AderenciaResumo? _aderencia;
   String? _erroAderencia;
+  bool _gerandoCifra = false;
+  String? _cifra;
+  String? _erroCifra;
 
   @override
   void dispose() {
@@ -169,6 +185,31 @@ class _AudioImportPageState extends State<AudioImportPage> {
       setState(() => _erroAderencia = '$erro');
     } finally {
       if (mounted) setState(() => _medindo = false);
+    }
+  }
+
+  /// Gera a **cifra com as barras** (F4.1) a partir do áudio + da letra do usuário.
+  Future<void> _gerarCifra() async {
+    final caminho = _caminho;
+    if (caminho == null) return;
+    setState(() {
+      _gerandoCifra = true;
+      _cifra = null;
+      _erroCifra = null;
+    });
+    try {
+      final cifra = await widget.cifraComGrade(
+        caminho,
+        _letra.text,
+        widget.versaoId ?? 'obra',
+      );
+      if (!mounted) return;
+      setState(() => _cifra = cifra);
+    } on Object catch (erro) {
+      if (!mounted) return;
+      setState(() => _erroCifra = '$erro');
+    } finally {
+      if (mounted) setState(() => _gerandoCifra = false);
     }
   }
 
@@ -437,6 +478,32 @@ class _AudioImportPageState extends State<AudioImportPage> {
               Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: Text('$_erroAderencia', style: TextStyle(color: cores.error)),
+              ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: _gerandoCifra || _caminho == null ? null : _gerarCifra,
+              icon: const Icon(Icons.view_agenda_outlined),
+              label: Text(l10n.cifraComGrade),
+            ),
+            if (_gerandoCifra)
+              const Padding(
+                padding: EdgeInsets.only(top: 8),
+                child: LinearProgressIndicator(),
+              ),
+            if (_cifra != null)
+              Container(
+                margin: const EdgeInsets.only(top: 8),
+                padding: const EdgeInsets.all(12),
+                color: Theme.of(context).cardColor,
+                child: Text(
+                  _cifra!,
+                  style: const TextStyle(fontFamily: 'monospace', fontSize: 13),
+                ),
+              ),
+            if (_erroCifra != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text('$_erroCifra', style: TextStyle(color: cores.error)),
               ),
           ],
         ],

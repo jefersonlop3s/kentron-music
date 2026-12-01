@@ -921,6 +921,41 @@ pub fn medir_aderencia(
     })
 }
 
+/// Gera a **cifra com as barras traçadas** a partir do áudio e da letra do
+/// usuário (E-005 F4.1): o motor analisa, alinha a letra e desenha o `|` na
+/// **régua da linha** — e só quando a grade é **confiável** (senão, sem barra:
+/// contar errado é pior que não contar).
+///
+/// # Errors
+///
+/// Devolve erro quando a letra não parseia, o arquivo não existe ou a análise /
+/// o alinhamento falha.
+pub fn cifra_com_grade(caminho: String, letra: String, titulo: String) -> Result<String, String> {
+    let letra = mir_engine::lyrics::do_usuario(&letra, None)
+        .map_err(|erro| format!("letra inválida: {erro}"))?;
+    let path = std::path::Path::new(caminho.trim());
+    if !path.is_file() {
+        return Err(format!("arquivo não encontrado: {caminho}"));
+    }
+    let audio = mir_engine::decode::abrir(path)?;
+    let (relatorio, alinhadas) = mir_engine::analyze_com_letra(
+        &audio,
+        &mir_engine::Opts::default(),
+        Some(&letra),
+        None,
+        None,
+    );
+    let ficha = mir_engine::sheet::Ficha {
+        titulo,
+        origem: mir_engine::lyrics::Origem::DoUsuario { licenca: None },
+        fonograma: None,
+        ano_corrente: 2026,
+    };
+    Ok(mir_engine::sheet::cifra_com_barras(
+        &relatorio, &alinhadas, &ficha,
+    ))
+}
+
 /// Tokeniza a transcrição em palavras (tempo zero — a métrica não o usa).
 fn palavras_da_transcricao(texto: &str) -> Vec<mir_engine::aderencia::PalavraAsr> {
     texto
@@ -2827,6 +2862,21 @@ mod tests {
         )
         .expect("medir");
         assert!(a.fora_da_letra > 0);
+    }
+
+    #[test]
+    fn gera_a_cifra_com_barras_a_partir_do_audio_e_da_letra() {
+        let scratch = Scratch::new("cifra-grade");
+        let audio = scratch.path().join("musica.wav");
+        wav_em(&audio, 44_100 * 4); // ~4 s
+        let cifra = cifra_com_grade(
+            audio.to_string_lossy().into_owned(),
+            "Santo santo\nSanto santo".to_owned(),
+            "Teste".to_owned(),
+        )
+        .expect("gerar a cifra com grade");
+        assert!(cifra.contains("{title: Teste}"), "{cifra}");
+        assert!(cifra.contains("Santo santo"));
     }
 
     #[test]

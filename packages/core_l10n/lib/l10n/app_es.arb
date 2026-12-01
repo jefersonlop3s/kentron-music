@@ -111,6 +111,7 @@
   "aderenciaCoverage": "Cobertura",
   "aderenciaDropped": "Líneas caídas",
   "aderenciaWarning": "La letra parece incompleta en esta grabación",
+  "cifraComGrade": "Ver cifra con barras",
   "appCore": "núcleo",
   "audioImportSeparate": "Separar stems",
   "audioImportStemsReady": "Stems listos",
