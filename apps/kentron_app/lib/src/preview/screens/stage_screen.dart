@@ -1,3 +1,4 @@
+import 'package:core_l10n/core_l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../mock_data.dart';
@@ -83,11 +84,9 @@ class _StageScreenState extends State<StageScreen> {
           ),
         ),
         const SizedBox(height: 4),
-        const Row(
+        Row(
           children: <Widget>[
-            PreviewNotice(
-              text: 'cenários de demonstração — cada chip é um estado do brief',
-            ),
+            PreviewNotice(text: CoreL10n.of(context).stageDemoNote),
           ],
         ),
         const SizedBox(height: 10),
@@ -144,7 +143,7 @@ class _StageScreenState extends State<StageScreen> {
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: <Widget>[
                       Text(
-                        'COMPASSO ${cenario.bar}.1',
+                        CoreL10n.of(context).stageMeasureHud(cenario.bar),
                         style: KentronType.labelMd.copyWith(
                           color: KentronColors.secondary,
                           fontSize: 13,
@@ -287,7 +286,7 @@ class _StageScreenState extends State<StageScreen> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'Próximo movimento: ${cenario.nextMove}',
+                        CoreL10n.of(context).stageNextMove(cenario.nextMove),
                         style: KentronType.labelSm.copyWith(fontSize: 11),
                       ),
                     ),
@@ -298,9 +297,12 @@ class _StageScreenState extends State<StageScreen> {
           ),
         ),
         const SizedBox(height: 12),
-        const SectionTitle(
-          'Execução da banda',
-          trailing: Pill('5/5 nós conectados', color: KentronColors.primary),
+        SectionTitle(
+          CoreL10n.of(context).stageBandTitle,
+          trailing: Pill(
+            CoreL10n.of(context).stageNodesConnected(5, 5),
+            color: KentronColors.primary,
+          ),
         ),
         const SizedBox(height: 8),
         PreviewCard(
@@ -360,9 +362,9 @@ class _StageScreenState extends State<StageScreen> {
           ),
         ),
         const SizedBox(height: 12),
-        const SectionTitle(
-          'Cues rápidos do ministro',
-          trailing: PreviewNotice(text: 'disparo P2P imediato'),
+        SectionTitle(
+          CoreL10n.of(context).stageCuesTitle,
+          trailing: const PreviewNotice(text: 'disparo P2P imediato'),
         ),
         const SizedBox(height: 8),
         GridView.count(
@@ -378,7 +380,7 @@ class _StageScreenState extends State<StageScreen> {
                 onTap: () => ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     content: Text(
-                      'Cue [$tecla] $rotulo disparado (prévia — E-006)',
+                      CoreL10n.of(context).stageCueFired(tecla, rotulo),
                     ),
                   ),
                 ),
@@ -438,16 +440,22 @@ class _StageScreenState extends State<StageScreen> {
           ],
         ),
         const SizedBox(height: 8),
-        const Row(
+        Row(
           children: <Widget>[
             _ExtraPill(
               icone: Icons.power_settings_new,
-              label: 'Sustentar fermata',
+              label: CoreL10n.of(context).stageHoldFermata,
             ),
-            SizedBox(width: 6),
-            _ExtraPill(icone: Icons.all_inclusive, label: 'Espontâneo aberto'),
-            SizedBox(width: 6),
-            _ExtraPill(icone: Icons.content_cut, label: 'Corte seco'),
+            const SizedBox(width: 6),
+            _ExtraPill(
+              icone: Icons.all_inclusive,
+              label: CoreL10n.of(context).stageOpenSpontaneous,
+            ),
+            const SizedBox(width: 6),
+            _ExtraPill(
+              icone: Icons.content_cut,
+              label: CoreL10n.of(context).stageHardCut,
+            ),
           ],
         ),
         const SizedBox(height: 12),
@@ -471,7 +479,7 @@ class _StageScreenState extends State<StageScreen> {
             ),
             const SizedBox(width: 6),
             Text(
-              'P2P local · 100% offline',
+              CoreL10n.of(context).stageLocalP2p,
               style: KentronType.labelSm.copyWith(fontSize: 10),
             ),
           ],

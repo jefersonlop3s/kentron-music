@@ -2471,3 +2471,19 @@ Primeiro achado do gate [`auditoria-de-seguranca`](../.agents/skills/auditoria-d
 **Evidência:** `flutter test` **157**, `analyze` limpo, `check_arb` com paridade, `verificar_l10n` verde no arquivo.
 
 **Falta:** os **rótulos de interface** de `stage`, `foh`, `settings` e `workstation` (o texto de fixture fica, por decisão).
+
+## R1 · E-004: F7.1 fechada — a prévia inteira nos três idiomas (2026-12-01)
+
+**Status:** entregue e integrado (`main` local). **F7.1 concluída; F7.2 decidida.**
+
+**O que fechou nesta rodada:** palco, FOH, ajustes e workstation — **65 chaves** (`stage*`, `foh*`, `settings*`, `ws*`) nos três idiomas: HUD de compasso (`COMPASSO` / `MEASURE` / `COMPÁS`), cues e nós conectados, telas de projeção e blackout, os 5 eixos de i18n com os sistemas de notação, alvo binário, ponte de notação, limpeza de cache, e os controles do split (zoom, master out, drift, headroom).
+
+**Dois defeitos de estado que a tradução revelou — e que não eram de tradução:** o idioma da notação e o modo de projeção guardavam **o rótulo** como valor da escolha (`'Common (anglo)'`). Com o texto vindo do ARB, trocar de língua faria a seleção **sumir** (o valor guardado não casaria mais com nenhuma opção). Passaram a guardar o **índice**; o texto continua no ARB. É o mesmo tipo de acoplamento que o `mode == 'PALCO'` da barra tinha.
+
+**A fronteira, escrita:** rótulo de interface traduz; **valor de fixture não** — nome de músico, ID de sala, título de exemplo, `ms`/`dB`, descrição de arranjo. Sem isso, a l10n da prévia não teria fim útil: o preview é feito de dados de exemplo, e traduzir dado é inventar conteúdo.
+
+**Números do F7.1:** **173 chaves** (onboarding 38 · chrome 47 · banda 23 · palco/FOH/ajustes/workstation 65), com `pt_PT`/`es_ES` cobrindo as formas variantes e um teste que **troca o idioma e exige o texto na tela**.
+
+**Evidência:** `flutter test` **157**, `analyze` limpo, `check_arb` com paridade (só os 3 avisos de variante pré-existentes), `verificar_l10n` verde.
+
+**O que resta na E-004:** **F8.1** — a revisão do dono, tela a tela, sobre as **6 famílias** que continuam em mock (onboarding, banda, palco, workstation, projeção & FOH, ajustes).

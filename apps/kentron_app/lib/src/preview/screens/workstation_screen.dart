@@ -1,3 +1,4 @@
+import 'package:core_l10n/core_l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../mock_data.dart';
@@ -26,8 +27,8 @@ class _WorkstationScreenState extends State<WorkstationScreen> {
   Widget build(BuildContext context) {
     final cenario = kStageScenarios[widget.cueDisparado ? 4 : _cenario];
     return PreviewPageScaffold(
-      title: 'Workstation · palco ao vivo',
-      subtitle: 'Split maestro 40% · cifra/partitura 60%',
+      title: CoreL10n.of(context).wsTitle,
+      subtitle: CoreL10n.of(context).wsSplit,
       actions: <Widget>[
         IconButton(
           tooltip: 'Foco stand (palco)',
@@ -58,7 +59,7 @@ class _WorkstationScreenState extends State<WorkstationScreen> {
           icon: const Icon(Icons.tv_outlined, color: KentronColors.primary),
         ),
         IconButton(
-          tooltip: 'Ajustes de motor',
+          tooltip: CoreL10n.of(context).wsEngineSettings,
           onPressed: () => Navigator.of(context).push(
             MaterialPageRoute<void>(builder: (_) => const SettingsScreen()),
           ),
@@ -304,21 +305,21 @@ class _PainelMaestro extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 14),
-        const Row(
+        Row(
           children: <Widget>[
             Expanded(
               child: MetricTile(
-                label: 'Master out',
+                label: CoreL10n.of(context).wsMasterOut,
                 value: '-1.2 dB',
-                detail: 'headroom ok',
+                detail: CoreL10n.of(context).wsHeadroom,
               ),
             ),
-            SizedBox(width: 8),
+            const SizedBox(width: 8),
             Expanded(
               child: MetricTile(
-                label: 'Drift',
+                label: CoreL10n.of(context).wsDrift,
                 value: '0.00 ms',
-                detail: 'clock master',
+                detail: CoreL10n.of(context).wsClockMaster,
               ),
             ),
           ],
@@ -439,13 +440,13 @@ class _PainelDaCifra extends StatelessWidget {
               Row(
                 children: <Widget>[
                   _AbaTexto(
-                    label: 'Cifra textual (.cho)',
+                    label: CoreL10n.of(context).wsChart,
                     ativo: aba == 0,
                     onTap: () => onAba(0),
                   ),
                   const SizedBox(width: 6),
                   _AbaTexto(
-                    label: 'Partitura / XML',
+                    label: CoreL10n.of(context).wsScore,
                     ativo: aba == 1,
                     onTap: () => onAba(1),
                   ),
@@ -806,7 +807,7 @@ class _StandFocusScreenState extends State<StandFocusScreen> {
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Menos zoom',
+                    tooltip: CoreL10n.of(context).wsZoomOut,
                     onPressed: () => setState(
                       () => _zoom = (_zoom - 0.125).clamp(0.75, 1.5),
                     ),
@@ -817,7 +818,7 @@ class _StandFocusScreenState extends State<StandFocusScreen> {
                   ),
                   Text('${(_zoom * 100).round()}%', style: KentronType.labelSm),
                   IconButton(
-                    tooltip: 'Mais zoom',
+                    tooltip: CoreL10n.of(context).wsZoomIn,
                     onPressed: () => setState(
                       () => _zoom = (_zoom + 0.125).clamp(0.75, 1.5),
                     ),

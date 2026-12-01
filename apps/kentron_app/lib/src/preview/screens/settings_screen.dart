@@ -1,3 +1,4 @@
+import 'package:core_l10n/core_l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../mock_data.dart';
@@ -19,32 +20,39 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   String _idioma = 'pt-BR';
-  String _notacao = 'Common (anglo)';
+
+  /// A escolha guarda o **índice** da opção, não o rótulo: o texto vem do ARB e
+  /// muda com o idioma — guardar a string faria a seleção "sumir" ao trocar de
+  /// língua (F7 da E-004).
+  int _notacao = 0;
   String _idiomaLetra = 'Português (Brasil)';
-  String _projecao = 'Bilíngue empilhado';
+  int _projecao = 0;
   String _fuso = 'America/Sao_Paulo';
 
   @override
   Widget build(BuildContext context) {
     return PreviewPageScaffold(
-      title: 'Ajustes & diagnóstico',
-      subtitle: 'Modo estúdio · configurações canônicas',
+      title: CoreL10n.of(context).settingsTitle,
+      subtitle: CoreL10n.of(context).settingsStudioMode,
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: <Widget>[
-          const Row(
+          Row(
             children: <Widget>[
-              Pill('5 eixos i18n', color: KentronColors.secondary),
-              SizedBox(width: 8),
-              Pill('Motor MIR Rust', color: KentronColors.primary),
-              Spacer(),
-              PreviewNotice(),
+              const Pill('5 eixos i18n', color: KentronColors.secondary),
+              const SizedBox(width: 8),
+              Pill(
+                CoreL10n.of(context).settingsEngine,
+                color: KentronColors.primary,
+              ),
+              const Spacer(),
+              const PreviewNotice(),
             ],
           ),
           const SizedBox(height: 12),
-          const SectionTitle(
-            'Eixos de internacionalização',
-            trailing: PreviewNotice(text: 'independente por músico'),
+          SectionTitle(
+            CoreL10n.of(context).settingsI18nAxes,
+            trailing: const PreviewNotice(text: 'independente por músico'),
           ),
           const SizedBox(height: 8),
           _Eixo(
@@ -72,12 +80,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
               spacing: 8,
               runSpacing: 8,
               children: <Widget>[
-                for (final notacao in <String>[
-                  'Common (anglo)',
-                  'Latino / dó fixo',
-                  'Alemão (ChordPro)',
+                for (final (indice, notacao) in <String>[
+                  CoreL10n.of(context).settingsNotationCommon,
+                  CoreL10n.of(context).settingsNotationLatin,
+                  CoreL10n.of(context).settingsNotationGerman,
                   'Nashville (NNS)',
-                ])
+                ].indexed)
                   ChoiceChip(
                     label: Text(
                       notacao,
@@ -86,13 +94,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         fontSize: 11,
                       ),
                     ),
-                    selected: _notacao == notacao,
+                    selected: _notacao == indice,
                     selectedColor: KentronColors.primaryContainer.withValues(
                       alpha: 0.5,
                     ),
                     backgroundColor: KentronColors.surfaceContainer,
                     side: const BorderSide(color: KentronColors.borderSubtle),
-                    onSelected: (_) => setState(() => _notacao = notacao),
+                    onSelected: (_) => setState(() => _notacao = indice),
                   ),
               ],
             ),
@@ -110,7 +118,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       setState(() => _idiomaLetra = 'Português (Brasil)'),
                 ),
                 _OpcaoRadio(
-                  label: 'Original (versão da obra)',
+                  label: CoreL10n.of(context).settingsOriginalVersion,
                   detalhe: 'lyrics.original',
                   selecionado: _idiomaLetra == 'Original',
                   onTap: () => setState(() => _idiomaLetra = 'Original'),
@@ -124,10 +132,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
             child: Wrap(
               spacing: 8,
               children: <Widget>[
-                for (final modo in <String>[
-                  'Bilíngue empilhado',
-                  'Monolíngue (es-419)',
-                ])
+                for (final (indice, modo) in <String>[
+                  CoreL10n.of(context).settingsBilingualStacked,
+                  CoreL10n.of(context).settingsMono,
+                ].indexed)
                   ChoiceChip(
                     label: Text(
                       modo,
@@ -136,13 +144,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         fontSize: 11,
                       ),
                     ),
-                    selected: _projecao == modo,
+                    selected: _projecao == indice,
                     selectedColor: KentronColors.primaryContainer.withValues(
                       alpha: 0.5,
                     ),
                     backgroundColor: KentronColors.surfaceContainer,
                     side: const BorderSide(color: KentronColors.borderSubtle),
-                    onSelected: (_) => setState(() => _projecao = modo),
+                    onSelected: (_) => setState(() => _projecao = indice),
                   ),
               ],
             ),
@@ -154,13 +162,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
               children: <Widget>[
                 _OpcaoRadio(
                   label: 'America/Sao_Paulo · UTC-03:00',
-                  detalhe: 'fuso local',
+                  detalhe: CoreL10n.of(context).settingsLocalTz,
                   selecionado: _fuso == 'America/Sao_Paulo',
                   onTap: () => setState(() => _fuso = 'America/Sao_Paulo'),
                 ),
                 _OpcaoRadio(
-                  label: 'UTC (carimbo canônico)',
-                  detalhe: 'banco em UTC',
+                  label: CoreL10n.of(context).settingsUtcStamp,
+                  detalhe: CoreL10n.of(context).settingsDbUtc,
                   selecionado: _fuso == 'UTC',
                   onTap: () => setState(() => _fuso = 'UTC'),
                 ),
@@ -168,9 +176,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
           const SizedBox(height: 14),
-          const SectionTitle(
-            'Diagnóstico do motor MIR',
-            trailing: Pill('online / saudável', color: KentronColors.primary),
+          SectionTitle(
+            CoreL10n.of(context).settingsEngineDiag,
+            trailing: const Pill('online / saudável', color: KentronColors.primary),
           ),
           const SizedBox(height: 8),
           PreviewCard(
@@ -191,7 +199,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
                           Text(
-                            'Memória de pré-carregamento MIR',
+                            CoreL10n.of(context).settingsPreload,
                             style: KentronType.labelSm.copyWith(fontSize: 11),
                           ),
                           Text(
@@ -206,9 +214,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                     OutlinedButton.icon(
                       onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
+                        SnackBar(
                           content: Text(
-                            'Limpar cache de áudio local (prévia — não limpa nada)',
+                            CoreL10n.of(context).settingsClearCachePreview,
                           ),
                         ),
                       ),
@@ -218,7 +226,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         color: KentronColors.secondary,
                       ),
                       label: Text(
-                        'Limpar cache',
+                        CoreL10n.of(context).settingsClearCache,
                         style: KentronType.labelSm.copyWith(
                           color: KentronColors.textPrimary,
                           fontSize: 11,
@@ -236,7 +244,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
           const SizedBox(height: 14),
-          const SectionTitle('Gestão da instância & onboarding'),
+          SectionTitle(CoreL10n.of(context).settingsInstance),
           const SizedBox(height: 8),
           PreviewCard(
             child: Row(
@@ -246,7 +254,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       Text(
-                        'Apresentação & boas-vindas',
+                        CoreL10n.of(context).settingsPresenter,
                         style: KentronType.titleMd.copyWith(fontSize: 14),
                       ),
                       Text(
@@ -291,26 +299,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const SizedBox(height: 14),
           const SectionTitle('Sobre'),
           const SizedBox(height: 8),
-          const PreviewCard(
+          PreviewCard(
             child: Column(
               children: <Widget>[
-                KeyValueRow(
+                const KeyValueRow(
                   label: 'Kentron Music Hub Engine',
                   value: 'v0.1.0-alpha.1',
                 ),
                 KeyValueRow(
-                  label: 'Alvo binário',
-                  value: 'Android aarch64 / iOS arm64',
+                  label: CoreL10n.of(context).settingsBinaryTarget,
+                  value: CoreL10n.of(context).settingsPlatform,
                 ),
                 KeyValueRow(
-                  label: 'Ponte de notação',
+                  label: CoreL10n.of(context).settingsNotationBridge,
                   value: 'notation_bundle (Rust/FFI)',
                 ),
-                KeyValueRow(
+                const KeyValueRow(
                   label: 'Licença',
                   value: 'Apache 2.0 · open source',
                 ),
-                KeyValueRow(
+                const KeyValueRow(
                   label: 'Prévia de telas',
                   value: 'ADR-0024 · dados de exemplo',
                 ),

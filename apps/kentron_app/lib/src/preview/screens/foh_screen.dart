@@ -1,3 +1,4 @@
+import 'package:core_l10n/core_l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../mock_data.dart';
@@ -21,7 +22,7 @@ class _FohScreenState extends State<FohScreen> {
   Widget build(BuildContext context) {
     return PreviewPageScaffold(
       title: 'Projeção & FOH',
-      subtitle: 'Monitor de projeção · OpenLyrics v0.9',
+      subtitle: CoreL10n.of(context).fohMonitorOpenLyrics,
       actions: <Widget>[
         Padding(
           padding: const EdgeInsets.only(right: 12),
@@ -43,14 +44,14 @@ class _FohScreenState extends State<FohScreen> {
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: <Widget>[
-          const Row(
+          Row(
             children: <Widget>[
               Pill(
-                'Projeção ao vivo · OBS & telão',
+                CoreL10n.of(context).fohProjectionLive,
                 color: KentronColors.primary,
               ),
-              Spacer(),
-              PreviewNotice(),
+              const Spacer(),
+              const PreviewNotice(),
             ],
           ),
           const SizedBox(height: 10),
@@ -78,30 +79,30 @@ class _FohScreenState extends State<FohScreen> {
             ),
           ),
           const SizedBox(height: 12),
-          const SectionTitle(
-            'Monitor de projeção',
-            trailing: PreviewNotice(text: 'modo: empilhado · 384/428 px'),
+          SectionTitle(
+            CoreL10n.of(context).fohMonitor,
+            trailing: const PreviewNotice(text: 'modo: empilhado · 384/428 px'),
           ),
           const SizedBox(height: 8),
-          const Row(
+          Row(
             children: <Widget>[
               Expanded(
                 child: _SaidaDeVideo(
-                  titulo: 'Telão principal',
+                  titulo: CoreL10n.of(context).fohMainScreen,
                   detalhe: '4 linhas · 1080p',
                   ativo: true,
                 ),
               ),
-              SizedBox(width: 8),
+              const SizedBox(width: 8),
               Expanded(
                 child: _SaidaDeVideo(
-                  titulo: 'Live lower-third',
+                  titulo: CoreL10n.of(context).fohLiveLowerThird,
                   detalhe: '2 linhas · broadcast',
                   ativo: false,
                 ),
               ),
-              SizedBox(width: 8),
-              Expanded(
+              const SizedBox(width: 8),
+              const Expanded(
                 child: _SaidaDeVideo(
                   titulo: 'Stage return',
                   detalhe: 'confidence full',
@@ -258,25 +259,25 @@ class _FohScreenState extends State<FohScreen> {
             children: <Widget>[
               _AcaoDeProjecao(
                 icone: Icons.visibility_off_outlined,
-                label: 'Slide preto (blackout)',
+                label: CoreL10n.of(context).fohBlackout,
                 ativo: _blackout,
                 onTap: () => setState(() => _blackout = !_blackout),
               ),
-              const _AcaoDeProjecao(
+              _AcaoDeProjecao(
                 icone: Icons.cleaning_services_outlined,
-                label: 'Limpar letra (clear)',
+                label: CoreL10n.of(context).fohClearLyrics,
                 ativo: false,
                 onTap: null,
               ),
-              const _AcaoDeProjecao(
+              _AcaoDeProjecao(
                 icone: Icons.image_outlined,
-                label: 'Fundo / logo igreja',
+                label: CoreL10n.of(context).fohBackground,
                 ativo: false,
                 onTap: null,
               ),
-              const _AcaoDeProjecao(
+              _AcaoDeProjecao(
                 icone: Icons.replay,
-                label: 'Repetir refrão',
+                label: CoreL10n.of(context).fohRepeatChorus,
                 ativo: true,
                 onTap: null,
               ),
@@ -285,19 +286,19 @@ class _FohScreenState extends State<FohScreen> {
           const SizedBox(height: 12),
           const SectionTitle('Túneis de mídia ativos'),
           const SizedBox(height: 8),
-          const PreviewCard(
+          PreviewCard(
             child: Column(
               children: <Widget>[
                 KeyValueRow(
-                  label: 'Holyrics / OpenLP link',
+                  label: CoreL10n.of(context).fohHolyricsLink,
                   value: 'porta 8080 · sync',
                 ),
                 KeyValueRow(
-                  label: 'OBS WebSocket',
+                  label: CoreL10n.of(context).fohObs,
                   value: '192.168.1.45:9000 · ativo',
                 ),
                 KeyValueRow(
-                  label: 'Formato de letra',
+                  label: CoreL10n.of(context).fohLyricsFormat,
                   value: 'OpenLyrics v0.9',
                 ),
               ],
@@ -340,40 +341,40 @@ class _FohScreenState extends State<FohScreen> {
             ),
           ),
           const SizedBox(height: 12),
-          const SectionTitle(
-            'Controle & telemetria FOH',
-            trailing: PreviewNotice(text: 'X32 / M32 OSC'),
+          SectionTitle(
+            CoreL10n.of(context).fohTitle,
+            trailing: const PreviewNotice(text: 'X32 / M32 OSC'),
           ),
           const SizedBox(height: 8),
-          const Row(
+          Row(
             children: <Widget>[
               Expanded(
                 child: _AcaoDeFoh(
-                  label: 'Mute todos FX',
+                  label: CoreL10n.of(context).fohMuteFx,
                   icone: Icons.volume_off,
                 ),
               ),
-              SizedBox(width: 8),
+              const SizedBox(width: 8),
               Expanded(
                 child: _AcaoDeFoh(
-                  label: 'Cena: lower full',
+                  label: CoreL10n.of(context).fohSceneLowerFull,
                   icone: Icons.theater_comedy_outlined,
                   ativo: true,
                 ),
               ),
-              SizedBox(width: 8),
+              const SizedBox(width: 8),
               Expanded(
                 child: _AcaoDeFoh(
-                  label: 'Solo PFL: líder vox',
+                  label: CoreL10n.of(context).fohSoloVox,
                   icone: Icons.headset,
                 ),
               ),
             ],
           ),
           const SizedBox(height: 12),
-          const SectionTitle(
-            'Monitoramento de linhas de palco',
-            trailing: PreviewNotice(),
+          SectionTitle(
+            CoreL10n.of(context).fohStageLines,
+            trailing: const PreviewNotice(),
           ),
           const SizedBox(height: 8),
           PreviewCard(

@@ -12,5 +12,8 @@
   "onboardingImportBody": "Quem já tem repertório não precisa de escrever cifra: importe os ficheiros e o motor indexa tom, BPM e estrutura.",
   "onboardingMethodPasteDetail": "Parser direto do texto, sem ficheiro",
   "previewLeftTitle": "Este ecrã saiu da prévia",
-  "screensIndex": "Índice de ecrãs"
+  "screensIndex": "Índice de ecrãs",
+  "settingsPreviewEntry": "Prévia de ecrãs",
+  "fohMainScreen": "Ecrã principal",
+  "fohProjectionLive": "Projeção ao vivo · OBS e ecrã"
 }

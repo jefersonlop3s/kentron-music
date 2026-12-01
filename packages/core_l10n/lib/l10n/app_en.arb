@@ -661,5 +661,107 @@
   "bandRehearsalNotesBody": "Merges metronome marks, drum fills and dynamics.",
   "bandNewKeyPreview": "Generate a new room key (preview) — rotates the local mesh cluster.",
   "bandNewKey": "Generate a new room key",
-  "bandKeyCopied": "P2P key copied (preview)"
+  "bandKeyCopied": "P2P key copied (preview)",
+  "stageCuesTitle": "Minister quick cues",
+  "stageBandTitle": "Band performance",
+  "stageMeasureHud": "MEASURE {barra}.1",
+  "stageLocalP2p": "Local P2P · 100% offline",
+  "stageCueFired": "Cue [{tecla}] {rotulo} fired (preview — E-006)",
+  "stageNextMove": "Next move: {movimento}",
+  "stageNodesConnected": "{ativos}/{total} nodes connected",
+  "stageHoldFermata": "Hold fermata",
+  "stageOpenSpontaneous": "Open spontaneous",
+  "stageHardCut": "Hard cut",
+  "stageDemoNote": "demo scenarios — each chip is a state from the brief",
+  "fohTitle": "FOH control & telemetry",
+  "fohProjectionLive": "Live projection · OBS & screen",
+  "fohMonitor": "Projection monitor",
+  "fohMonitorOpenLyrics": "Projection monitor · OpenLyrics v0.9",
+  "fohStageLines": "Stage line monitoring",
+  "fohLyricsFormat": "Lyrics format",
+  "fohClearLyrics": "Clear lyrics",
+  "fohBlackout": "Black slide (blackout)",
+  "fohMainScreen": "Main screen",
+  "fohLiveLowerThird": "Live lower-third",
+  "fohSceneLowerFull": "Scene: lower full",
+  "fohBackground": "Background / church logo",
+  "fohHolyricsLink": "Holyrics / OpenLP link",
+  "fohObs": "OBS WebSocket",
+  "fohMuteFx": "Mute all FX",
+  "fohSoloVox": "PFL solo: lead vox",
+  "fohRepeatChorus": "Repeat chorus",
+  "settingsTitle": "Settings & diagnostics",
+  "settingsStudioMode": "Studio mode · canonical settings",
+  "settingsI18nAxes": "Internationalization axes",
+  "settingsPresenter": "Presentation & welcome",
+  "settingsInstance": "Instance management & onboarding",
+  "settingsEngineDiag": "MIR engine diagnostics",
+  "settingsEngine": "Rust MIR engine",
+  "settingsBinaryTarget": "Binary target",
+  "settingsNotationBridge": "Notation bridge",
+  "settingsLicense": "License",
+  "settingsClearCache": "Clear cache",
+  "settingsClearCachePreview": "Clear local audio cache (preview — clears nothing)",
+  "settingsPreload": "MIR preload memory",
+  "settingsPreviewEntry": "Screen preview",
+  "settingsOriginalVersion": "Original (work version)",
+  "settingsDemoData": "ADR-0024 · sample data",
+  "settingsUtcStamp": "UTC (canonical stamp)",
+  "settingsDbUtc": "database in UTC",
+  "settingsLocalTz": "local time zone",
+  "settingsNotationCommon": "Common (Anglo-American)",
+  "settingsNotationLatin": "Latin / fixed do",
+  "settingsNotationGerman": "German (ChordPro)",
+  "settingsMono": "Monolingual (es-419)",
+  "settingsBilingualStacked": "Bilingual stacked",
+  "settingsPlatform": "Android aarch64 / iOS arm64",
+  "wsTitle": "Workstation · live stage",
+  "wsSplit": "Conductor split 40% · chart/score 60%",
+  "wsEngineSettings": "Engine settings",
+  "wsChart": "Text chart (.cho)",
+  "wsScore": "Score / XML",
+  "wsZoomIn": "Zoom in",
+  "wsZoomOut": "Zoom out",
+  "wsMasterOut": "Master out",
+  "wsDrift": "Drift",
+  "wsClockMaster": "clock master",
+  "wsHeadroom": "headroom ok",
+  "@stageMeasureHud": {
+    "description": "Stage HUD: current measure, first beat.",
+    "placeholders": {
+      "barra": {
+        "type": "int"
+      }
+    }
+  },
+  "@stageCueFired": {
+    "description": "Snackbar after firing a quick cue.",
+    "placeholders": {
+      "tecla": {
+        "type": "String"
+      },
+      "rotulo": {
+        "type": "String"
+      }
+    }
+  },
+  "@stageNextMove": {
+    "description": "Next movement label; the movement itself is sample data.",
+    "placeholders": {
+      "movimento": {
+        "type": "String"
+      }
+    }
+  },
+  "@stageNodesConnected": {
+    "description": "Connected stage nodes counter.",
+    "placeholders": {
+      "ativos": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  }
 }
