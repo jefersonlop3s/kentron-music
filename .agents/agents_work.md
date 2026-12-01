@@ -28,12 +28,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 ## 🔴 Em andamento
 
 ### opencode/e005-pesos-no-aparelho — os pesos do separador no aparelho (resíduo E-005)
-- **Início**: 2026-12-01 17:34 (UTC) · **Última atualização**: 2026-12-01 19:40 (UTC)
-- **Repositórios**: app-music · **Branches**: `opencode/e005-pesos-no-aparelho`, `docs/e005-adr-0027-licenca`, `docs/e005-espelho-sp-assets`, `fix/e005-sem-espelho-origem-oficial` (mergeadas na `main` por `--ff-only`, mantidas) · **Worktrees**: nenhum (checkout principal)
+- **Início**: 2026-12-01 17:34 (UTC) · **Última atualização**: 2026-12-01 20:10 (UTC)
+- **Repositórios**: app-music · **Branches**: `opencode/e005-pesos-no-aparelho`, `docs/e005-adr-0027-licenca`, `docs/e005-espelho-sp-assets`, `fix/e005-sem-espelho-origem-oficial`, `feat/e005-instalacao-do-peso` (mergeadas na `main` por `--ff-only`, mantidas) · **Worktrees**: nenhum (checkout principal)
 - **Demanda**: resíduo da E-005 escolhido pelo dono — fazer a separação de stems rodar no aparelho; depois F8.2+F7 (E-004) e E-001 F3/F4.
-- **Paths sob edição**: `crates/kentron_ffi/src/bridge.rs`, `apps/kentron_app/lib/src/stage/audio_import_page.dart`, `packages/core_l10n/lib/l10n/app_*.arb`, `scripts/*pesos*`, `models/MANIFEST.toml`, `THIRD_PARTY_NOTICES.md`, `docs/adr/0027-*`, `docs/gaps/2026-12-01-*`, `docs/epics/E-005-*`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`
-- **Status**: em andamento — ADR-0027 **aceita e emendada**: **sem espelho**, o peso baixa da **origem oficial** (CDN; sha256 publicado como `x-linked-etag`). `MANIFEST` revertido, `publicar-pesos-no-espelho.sh` e o runbook **apagados**, `baixar-pesos.sh` sem `--origem`. **Próximo:** ponte `instalar_pesos` (com `Range`), tela de instalação, teste de deriva e prova em aparelho.
+- **Paths sob edição**: `crates/kentron_ffi/src/bridge.rs`, `crates/mir_engine/src/stems_onnx.rs`, `apps/kentron_app/lib/src/stage/audio_import_page.dart`, `apps/kentron_app/lib/src/stage/pesos_do_separador.dart` (novo), `apps/kentron_app/test/*`, `packages/core_l10n/lib/l10n/app_*.arb`, `models/MANIFEST.toml`, `THIRD_PARTY_NOTICES.md`, `docs/adr/0027-*`, `docs/gaps/2026-12-01-*`, `docs/epics/E-005-*`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`, `.agents/skills/hermeticidade-de-teste`
+- **Status**: em andamento — **instalação do peso entregue** (ponte `informacoes_dos_pesos`/`instalar_pesos`, download com `Range` + progresso, "Instalar de um arquivo…", botão de separar desligado sem o peso; `kentron_ffi` 67, `flutter test` 155). **Aberto:** prova em aparelho (aceite (a) da E-005) e o convite no onboarding (não existe onboarding real — entra com E-004 F7/F8).
 - **PRs**: nenhum (push é ato do dono)
+
 
 
 
