@@ -75,7 +75,26 @@ fn preparar_audio(audio: &Audio) -> Result<Vec<Vec<f32>>, String> {
     Ok(vec![amostras.clone(), amostras])
 }
 
-pub fn separar(audio: &Audio, model_path: &Path) -> Result<Vec<(String, Audio)>, String> {
+/// Separa o áudio em stems e **escreve cada um em disco**, com memória
+/// limitada pela janela do modelo (E-005, medido em 2026-12-01).
+///
+/// A versão anterior acumulava os **seis stems inteiros** em memória e ainda
+/// clonava cada um ao montar o resultado: ~2 MB por segundo de áudio, o que
+/// somava ~0,7 GB numa faixa de 3 min — a maior parcela depois do modelo. Aqui
+/// o *overlap-add* usa um buffer por stem do tamanho da **janela** (7,8 s) e
+/// esvazia o trecho que não recebe mais contribuição a cada segmento, então a
+/// memória não cresce com a duração da música.
+///
+/// Devolve os nomes dos stems escritos, na ordem de [`STEMS`].
+///
+/// # Errors
+///
+/// Falha ao carregar o modelo, ao executar a inferência ou ao gravar os stems.
+pub fn separar_para_diretorio(
+    audio: &Audio,
+    model_path: &Path,
+    diretorio: &Path,
+) -> Result<Vec<String>, String> {
     let canais = preparar_audio(audio)?;
     let total = canais[0].len();
     if total == 0 {
@@ -85,32 +104,19 @@ pub fn separar(audio: &Audio, model_path: &Path) -> Result<Vec<(String, Audio)>,
     // Carrega o modelo ONNX
     let env = ort::init().build().map_err(|e| e.to_string())?;
     use ort::session::{Session, builder::AutoDevicePolicy};
-    // O `ort` 2.0.0-rc.15 **registra o CoreML EP sozinho no macOS** — o padrão
-    // do `AutoDevicePolicy` é `MaxEfficiency`. O `htdemucs_6s` não compila na
-    // ANE; medido em 2026-11-26 com o peso do MANIFEST:
-    //
-    //   Error compiling model: compiler error: Espresso exception: "Invalid
-    //   argument": generic_general_slice: Invalid values 2048 in begin_ids for
-    //   input_shape 1
-    //
-    // `PreferCPU` desliga o EP automático (o de CPU é o que sobra, e é o que o
-    // `sevagh/demucs.onnx` usa). Ele também é o único que sustenta o escopo 3 da
-    // ADR-0017: mesmos pesos e mesma entrada dão a mesma saída — a ANE calcula
-    // em fp16 e não dá essa garantia.
+    // `PreferCPU` **não é só determinismo**: medido em 2026-12-01, sem ele o
+    // `ort` tenta compilar o modelo no CoreML e o ONNX de 4 stems de
+    // `StemSplitio/htdemucs-onnx` **não carrega** (`Espresso exception:
+    // generic_general_slice`). Com ele, carrega.
     let mut sess = Session::builder(&env)
         .map_err(|e| e.to_string())?
         .with_intra_threads(2)
         .map_err(|e| e.to_string())?
-        // `PreferCPU` **não é só determinismo**: medido em 2026-12-01, sem ele
-        // o `ort` tenta compilar o modelo no CoreML e o ONNX de 4 stems de
-        // `StemSplitio/htdemucs-onnx` **não carrega** (`Espresso exception:
-        // generic_general_slice`). Com ele, carrega.
         .with_auto_device(AutoDevicePolicy::PreferCPU)
         .map_err(|e| e.to_string())?
-        // Arena **desligado** e sem *memory pattern*. O arena cresce em
-        // potências de dois e não devolve entre execuções: medido no host, ele
-        // levava a RSS a ~3,8 GB **até num clipe de 30 s**. Desligado, o pico
-        // acompanha o necessário e deixa de ser elástico.
+        // Arena **desligado** e sem *memory pattern*: o arena cresce em
+        // potências de dois e não devolve entre execuções — medido no host,
+        // levava a RSS a ~3,8 GB até num clipe de 30 s.
         .with_execution_providers([ort::ep::CPU::default().with_arena_allocator(false).build()])
         .map_err(|e| e.to_string())?
         .with_memory_pattern(false)
@@ -123,17 +129,30 @@ pub fn separar(audio: &Audio, model_path: &Path) -> Result<Vec<(String, Audio)>,
     let n_chunks = total.div_ceil(stride);
     let janela = criar_janela(overlap);
 
-    let mut saidas = (0..N_STEMS)
-        .map(|_| vec![0.0f32; total * N_CANAIS])
-        .collect::<Vec<_>>();
-    let mut pesos = vec![0.0f32; total * N_CANAIS];
+    std::fs::create_dir_all(diretorio)
+        .map_err(|erro| format!("erro ao criar {}: {erro}", diretorio.display()))?;
+    let mut escritores = Vec::with_capacity(N_STEMS);
+    for nome in STEMS {
+        escritores.push(crate::wav::EscritorWav::novo(
+            &diretorio.join(format!("{nome}.wav")),
+            TAXA_MODELO,
+            N_CANAIS as u16,
+        )?);
+    }
+
+    // Um buffer por stem, do tamanho da janela — não do áudio inteiro.
+    let n = N_AMOSTRAS * N_CANAIS;
+    let mut buffers = vec![vec![0.0f32; n]; N_STEMS];
+    let mut pesos = vec![0.0f32; n];
+    let mut escritos = 0usize;
 
     for chunk_idx in 0..n_chunks {
         let start = chunk_idx * stride;
         let end = (start + N_AMOSTRAS).min(total);
         let clen = end - start;
+        let ultimo = chunk_idx + 1 == n_chunks;
 
-        let mut chunk = vec![0.0f32; N_AMOSTRAS * N_CANAIS];
+        let mut chunk = vec![0.0f32; n];
         for i in 0..clen {
             chunk[i * N_CANAIS] = canais[0][start + i];
             chunk[i * N_CANAIS + 1] = canais[1].get(start + i).copied().unwrap_or(0.0);
@@ -154,46 +173,54 @@ pub fn separar(audio: &Audio, model_path: &Path) -> Result<Vec<(String, Audio)>,
 
         let n_s = dims[1].min(N_STEMS as i64) as usize;
         let n_c = dims[2].min(N_CANAIS as i64) as usize;
-        for (s, saida) in saidas.iter_mut().take(n_s).enumerate() {
+        for (s, buffer) in buffers.iter_mut().take(n_s).enumerate() {
             for c in 0..n_c {
                 let off = (s * dims[2] as usize + c) * N_AMOSTRAS;
                 for i in 0..clen {
-                    let idx = (start + i) * N_CANAIS + c;
-                    saida[idx] += dados[off + i] * janela[i];
-                    if s == 0 {
-                        pesos[idx] += janela[i];
-                    }
+                    buffer[i * N_CANAIS + c] += dados[off + i] * janela[i];
                 }
             }
         }
-    }
-
-    for saida in &mut saidas {
-        for i in 0..total * N_CANAIS {
-            if pesos[i] > 1e-8f32 {
-                saida[i] /= pesos[i];
-            }
+        for i in 0..clen {
+            pesos[i * N_CANAIS] += janela[i];
+            pesos[i * N_CANAIS + 1] += janela[i];
         }
+
+        // O que não recebe mais contribuição vai para o disco: no último
+        // segmento, tudo o que resta; antes dele, exatamente um `stride`.
+        let n_flush = if ultimo { total - escritos } else { stride };
+        let deslocamento = n_flush * N_CANAIS;
+        for (s, escritor) in escritores.iter_mut().enumerate() {
+            let buffer = &buffers[s];
+            let mut bloco = Vec::with_capacity(deslocamento);
+            for i in 0..deslocamento {
+                let valor = if pesos[i] > 1e-8 {
+                    buffer[i] / pesos[i]
+                } else {
+                    0.0
+                };
+                bloco.push(valor);
+            }
+            escritor.escrever(&bloco)?;
+        }
+        for buffer in &mut buffers {
+            buffer.copy_within(deslocamento.., 0);
+            buffer[n - deslocamento..].fill(0.0);
+        }
+        pesos.copy_within(deslocamento.., 0);
+        pesos[n - deslocamento..].fill(0.0);
+        escritos += n_flush;
     }
 
-    let resultado: Vec<(String, Audio)> = STEMS
-        .iter()
-        .enumerate()
-        .map(|(s, nome)| {
-            let mut meta = std::collections::HashMap::new();
-            meta.insert("source".to_owned(), "stems_onnx".to_owned());
-            (
-                (*nome).to_owned(),
-                Audio {
-                    metadados: meta,
-                    amostras: saidas[s].clone(),
-                    taxa: TAXA_MODELO,
-                    canais: N_CANAIS as u16,
-                },
-            )
-        })
-        .collect();
-    Ok(resultado)
+    if escritos != total {
+        return Err(format!(
+            "separação inconsistente: {escritos} de {total} amostras escritas"
+        ));
+    }
+    for escritor in escritores {
+        escritor.finalizar()?;
+    }
+    Ok(STEMS.iter().map(|n| (*n).to_owned()).collect())
 }
 
 #[must_use]
@@ -260,9 +287,10 @@ mod tests {
     #[test]
     fn taxa_errada_falha() {
         assert!(
-            separar(
+            separar_para_diretorio(
                 &audio_sint(22_050, 1.0),
-                std::path::Path::new("/tmp/x.onnx")
+                std::path::Path::new("/tmp/x.onnx"),
+                std::path::Path::new("/tmp/kentron-stems-teste")
             )
             .is_err()
         );
@@ -271,9 +299,10 @@ mod tests {
     #[test]
     fn modelo_ausente_falha() {
         assert!(
-            separar(
+            separar_para_diretorio(
                 &audio_sint(44_100, 1.0),
-                std::path::Path::new("/tmp/none.onnx")
+                std::path::Path::new("/tmp/none.onnx"),
+                std::path::Path::new("/tmp/kentron-stems-teste")
             )
             .is_err()
         );

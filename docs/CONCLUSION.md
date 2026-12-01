@@ -2371,3 +2371,19 @@ Primeiro achado do gate [`auditoria-de-seguranca`](../.agents/skills/auditoria-d
 **Achado de infraestrutura:** `PreferCPU` é **obrigatório**, não só determinismo — sem ele o `ort` tenta compilar o ONNX de 4 stems no CoreML e o modelo **não carrega** (`Espresso exception: generic_general_slice`). E a configuração corrigida (arena e *memory pattern* desligados) segue valendo: no host, 168 s de 4,34 GB para 3,19 GB.
 
 **Aberto:** o caminho para quem é recusado (stems em desktop/host, importados pelo app), a acumulação dos stems via streaming por segmento (~0,7 GB), a prova em **iOS** e o convite no onboarding (E-004 F7/F8). [GAP](gaps/2026-12-01-separador-estoura-memoria-no-aparelho.md).
+
+## R4 · E-005: a separação deixou de acumular os stems em memória (2026-12-01)
+
+**Status:** entregue e integrado (`main` local; push é ato do dono).
+
+**Demanda:** era o item 2 da lista de abertos — a memória dos stems crescia **linearmente** com a duração (~2 MB por segundo de áudio), porque o motor mantinha os seis stems inteiros e ainda **clonava** cada um ao montar o resultado.
+
+**Entregue:** `stems_onnx::separar_para_diretorio` — o *overlap-add* usa **um buffer por stem do tamanho da janela** (7,8 s) e descarrega para o disco o trecho que não recebe mais contribuição, a cada segmento; `wav::EscritorWav` escreve o cabeçalho provisório, os blocos e corrige os tamanhos no fim. O CLI e a ponte passaram a usar esse caminho — a ponte não recebe mais `Audio` para gravar, e sim os nomes que o motor escreveu.
+
+**Medido no host (mesma faixa de 168 s, mesma configuração):** pico **3.194.224 → 2.983.120 kB** (3,05 → 2,84 GiB); memória dos stems de **~2 MB/s** para **~19 MB fixos**. O ganho no pico é modesto porque o modelo (~2,74 GiB) domina e o pico coincide com a inferência — o que muda é a **forma da curva**, que deixa de crescer com a duração da música.
+
+**Controle de equivalência (o que impede o "ganho" de ser um erro):** o binário da implementação **anterior** (`dedb5b4`) rodou no mesmo áudio e no mesmo modelo; os seis stems comparados amostra a amostra dão **diferença RMS 0 em todos** — saída **idêntica**. Sem esse controle, um deslocamento errado no *overlap-add* passaria como economia de memória.
+
+**Evidência:** `mir_engine` **182** (2 novos: o WAV incremental é legível e preserva canais), `kentron_ffi` **67**, clippy/fmt verdes.
+
+**Segue aberto:** o caminho para quem é recusado pela guarda (stems em desktop/host, importados pelo app), a prova em **iOS** e o convite no onboarding (E-004 F7/F8).

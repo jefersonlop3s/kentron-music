@@ -36,7 +36,8 @@ Mesma arquitetura, mesmo *working set* de atenção — e o arquivo de 4 stems �
 - **Um aparelho de 6 GB é recusado.** Medido: o Android entrega **3,8 GiB livres** num emulador de 6 GB — abaixo do requisito. Na prática, a separação local passa a exigir um aparelho de **8 GB**. Isso não é efeito colateral: é a consequência direta de "sem 4 GB, nem começa".
 - **O requisito é um piso, não uma garantia:** o pico medido (4,15 GiB) fica **acima** de 4 GiB; a memória pode ser consumida entre a checagem e o uso. Por isso a guarda repete na ponte e o erro é honesto quando o `ort` falha ao alocar.
 - **A separação continua cara no aparelho mesmo quando funciona:** **136 s** para 168 s de áudio, com 4,15 GiB de pico.
-- **Aberto:** o caminho alternativo para quem é recusado (stems no desktop/host, importados pelo app) e a correção da acumulação (streaming por segmento, ~0,7 GB) — que não muda o piso do modelo, mas dá folga.
+- **Resolvido no mesmo dia:** a **acumulação** dos stems (streaming por segmento + escritor WAV incremental) — pico de 3,05 para **2,84 GiB** com **saída idêntica** (diferença RMS 0 contra o binário anterior). Não muda o piso do modelo, mas a memória dos stems deixa de crescer com a duração.
+- **Aberto:** o caminho alternativo para quem é recusado (stems no desktop/host, importados pelo app) e a prova em **iOS**.
 
 ## Referências e evolução
 

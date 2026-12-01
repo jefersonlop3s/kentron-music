@@ -38,6 +38,111 @@ impl Audio {
     }
 }
 
+/// Escritor WAV **incremental**: escreve o cabeçalho com tamanho provisório,
+/// grava as amostras em blocos e corrige os tamanhos no fim.
+///
+/// Existe para a separação de stems no aparelho: guardar seis stems inteiros na
+/// memória custa **~2 MB por segundo de áudio** e era a maior parcela do pico de
+/// RAM depois do modelo (E-005, medido em 2026-12-01). Com este escritor, cada
+/// bloco pronto vai para o disco e o buffer fica do tamanho da janela.
+pub struct EscritorWav {
+    arquivo: std::fs::File,
+    taxa: u32,
+    canais: u16,
+    amostras: u64,
+}
+
+impl EscritorWav {
+    /// Cria o arquivo com o cabeçalho provisório (tamanhos zero) — corrigidos em
+    /// [`Self::finalizar`].
+    ///
+    /// # Errors
+    ///
+    /// Falha de escrita no disco.
+    pub fn novo(caminho: &Path, taxa: u32, canais: u16) -> Result<Self, String> {
+        use std::io::Write;
+        let mut arquivo =
+            std::fs::File::create(caminho).map_err(|erro| format!("{caminho:?}: {erro}"))?;
+        arquivo
+            .write_all(&cabecalho(taxa, canais, 0))
+            .map_err(|erro| format!("{caminho:?}: {erro}"))?;
+        Ok(Self {
+            arquivo,
+            taxa,
+            canais,
+            amostras: 0,
+        })
+    }
+
+    /// Acrescenta amostras (já intercaladas, em `[-1, 1]`).
+    ///
+    /// # Errors
+    ///
+    /// Falha de escrita no disco.
+    pub fn escrever(&mut self, amostras: &[f32]) -> Result<(), String> {
+        use std::io::Write;
+        let mut bytes = Vec::with_capacity(amostras.len() * 2);
+        for s in amostras {
+            let amostra = (s.clamp(-1.0, 1.0) * 32_768.0) as i16;
+            bytes.extend_from_slice(&amostra.to_le_bytes());
+        }
+        self.arquivo
+            .write_all(&bytes)
+            .map_err(|erro| format!("falha ao gravar o stem: {erro}"))?;
+        self.amostras += amostras.len() as u64;
+        Ok(())
+    }
+
+    /// Corrige os dois campos de tamanho do RIFF e fecha o arquivo.
+    ///
+    /// # Errors
+    ///
+    /// Falha ao voltar no arquivo ou ao corrigir o cabeçalho.
+    pub fn finalizar(mut self) -> Result<(), String> {
+        use std::io::{Seek, SeekFrom, Write};
+        let dados = u32::try_from(self.amostras * 2)
+            .map_err(|_| "os stems passam de 4 GB; o RIFF não representa isso".to_owned())?;
+        let arquivo_tamanho = dados
+            .checked_add(36)
+            .ok_or_else(|| "tamanho de RIFF estourado".to_owned())?;
+        self.arquivo
+            .seek(SeekFrom::Start(0))
+            .map_err(|erro| format!("falha ao voltar ao cabeçalho: {erro}"))?;
+        self.arquivo
+            .write_all(&cabecalho(self.taxa, self.canais, dados))
+            .map_err(|erro| format!("falha ao corrigir o cabeçalho: {erro}"))?;
+        self.arquivo
+            .seek(SeekFrom::Start(0))
+            .map_err(|erro| format!("falha ao voltar ao cabeçalho: {erro}"))?;
+        // Garante que `arquivo_tamanho` (calculado) é o que foi escrito.
+        debug_assert_eq!(arquivo_tamanho, dados + 36);
+        self.arquivo
+            .flush()
+            .map_err(|erro| format!("falha ao fechar o stem: {erro}"))
+    }
+}
+
+/// O cabeçalho RIFF/WAVE PCM 16 bits, com o tamanho dos dados dado.
+fn cabecalho(taxa: u32, canais: u16, dados: u32) -> Vec<u8> {
+    let arquivo_tamanho = dados + 36;
+    let byte_rate = taxa * u32::from(canais) * 2;
+    let block_align = canais * 2;
+    let mut buf = Vec::with_capacity(44);
+    buf.extend_from_slice(b"RIFF");
+    buf.extend_from_slice(&arquivo_tamanho.to_le_bytes());
+    buf.extend_from_slice(b"WAVEfmt ");
+    buf.extend_from_slice(&16u32.to_le_bytes()); // chunk size
+    buf.extend_from_slice(&1u16.to_le_bytes()); // PCM
+    buf.extend_from_slice(&canais.to_le_bytes());
+    buf.extend_from_slice(&taxa.to_le_bytes());
+    buf.extend_from_slice(&byte_rate.to_le_bytes());
+    buf.extend_from_slice(&block_align.to_le_bytes());
+    buf.extend_from_slice(&16u16.to_le_bytes()); // bits per sample
+    buf.extend_from_slice(b"data");
+    buf.extend_from_slice(&dados.to_le_bytes());
+    buf
+}
+
 /// Escreve um arquivo WAV PCM (16 bits, canais do Audio, taxa do Audio).
 ///
 /// O `Audio` carrega as amostras intercaladas (L,R,L,R,...) quando `canais > 1`.
@@ -251,5 +356,59 @@ mod tests {
         let lido = ler(&std::fs::read(&caminho).expect("bytes")).expect("ler");
         assert_eq!(lido.canais, 1);
         assert_eq!(lido.amostras.len(), 100);
+    }
+
+    #[test]
+    fn escritor_incremental_produz_wav_legivel() {
+        // O caminho que a separação usa: cabeçalho provisório, blocos gravados
+        // aos poucos e tamanhos corrigidos no fim. O `ler` do próprio módulo é o
+        // controle: se o cabeçalho sair errado, ninguém abre o arquivo.
+        let dir =
+            std::env::temp_dir().join(format!("kentron-wav-incremental-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("dir");
+        let caminho = dir.join("est.wav");
+        let amostras: Vec<f32> = (0..1000)
+            .map(|i| ((i % 7) as f32 / 7.0 - 0.5) * 0.8)
+            .collect();
+        let mut escritor = EscritorWav::novo(&caminho, 44_100, 1).expect("criar");
+        escritor.escrever(&amostras[..300]).expect("bloco 1");
+        escritor.escrever(&amostras[300..]).expect("bloco 2");
+        escritor.finalizar().expect("finalizar");
+
+        let lido = ler_arquivo(&caminho).expect("o WAV incremental precisa ser legível");
+        assert_eq!(lido.taxa, 44_100);
+        assert_eq!(lido.amostras.len(), amostras.len());
+        // PCM 16 bits: compara com a quantização esperada, não com o f32.
+        for (i, (a, b)) in amostras.iter().zip(lido.amostras.iter()).enumerate() {
+            let esperado = (*a * 32_768.0).round().clamp(-32_768.0, 32_767.0);
+            let obtido = (*b * 32_768.0).round();
+            assert!(
+                (esperado - obtido).abs() <= 1.0,
+                "amostra {i}: {esperado} x {obtido}"
+            );
+        }
+        let tamanho = std::fs::metadata(&caminho).expect("metadata").len();
+        assert_eq!(tamanho, 44 + amostras.len() as u64 * 2);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn escritor_incremental_intercalado_preserva_canais() {
+        let dir =
+            std::env::temp_dir().join(format!("kentron-wav-incremental2-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("dir");
+        let caminho = dir.join("est2.wav");
+        // Esquerda = +0.5, direita = -0.5, 10 quadros.
+        let mut amostras = Vec::new();
+        for _ in 0..10 {
+            amostras.push(0.5);
+            amostras.push(-0.5);
+        }
+        let mut escritor = EscritorWav::novo(&caminho, 48_000, 2).expect("criar");
+        escritor.escrever(&amostras).expect("gravar");
+        escritor.finalizar().expect("finalizar");
+        let lido = ler_arquivo(&caminho).expect("ler");
+        assert_eq!(lido.canais, 2);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

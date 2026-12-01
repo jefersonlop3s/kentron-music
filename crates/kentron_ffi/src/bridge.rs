@@ -817,7 +817,10 @@ fn stems_do_diretorio(diretorio: &std::path::Path, hash_entrada: &str, cacheado:
 /// testes, um dublê — os pesos de 136 MB não entram no repositório).
 fn separar_com_separador<F>(base_dir: &str, caminho: &str, separar: F) -> Result<Stems, String>
 where
-    F: FnOnce(&str) -> Result<Vec<(String, mir_engine::wav::Audio)>, String>,
+    // O separador escreve os stems **no diretório de destino** e devolve os
+    // nomes: o motor não acumula seis stems em memória (E-005, medido em
+    // 2026-12-01), então a ponte não recebe mais `Audio` para gravar.
+    F: FnOnce(&str, &std::path::Path) -> Result<Vec<String>, String>,
 {
     let hash = hash_do_arquivo(caminho)?;
     let diretorio = std::path::Path::new(base_dir).join("stems").join(&hash);
@@ -833,13 +836,7 @@ where
         // Manifesto ilegível ou de outro modelo: refaz por cima (não é erro).
     }
 
-    let stems = separar(caminho)?;
-    std::fs::create_dir_all(&diretorio)
-        .map_err(|erro| format!("erro ao criar {}: {erro}", diretorio.display()))?;
-    for (nome, audio) in &stems {
-        mir_engine::wav::escrever(audio, &diretorio.join(format!("{nome}.wav")))
-            .map_err(|erro| format!("erro ao gravar o stem {nome}: {erro}"))?;
-    }
+    separar(caminho, &diretorio)?;
     let manifesto_conteudo = ManifestStems {
         schema_version: 1,
         hash_entrada: hash.clone(),
@@ -1024,7 +1021,7 @@ fn conferir_pesos(caminho: &std::path::Path) -> Result<(), String> {
 /// gravado.
 pub fn separar_stems(base_dir: String, caminho: String) -> Result<Stems, String> {
     let pesos = caminho_dos_pesos(&base_dir);
-    separar_com_separador(&base_dir, &caminho, |caminho_audio| {
+    separar_com_separador(&base_dir, &caminho, |caminho_audio, destino| {
         // A guarda de memória roda **aqui** (só quem vai separar de verdade):
         // um *cache hit* não precisa de RAM, e um aparelho sem memória não pode
         // ser morto pelo sistema por causa de um pedido que já estava pago.
@@ -1039,7 +1036,7 @@ pub fn separar_stems(base_dir: String, caminho: String) -> Result<Stems, String>
         // que o modelo é usado.
         conferir_pesos(&pesos)?;
         let audio = mir_engine::decode::abrir(std::path::Path::new(caminho_audio))?;
-        mir_engine::stems_onnx::separar(&audio, &pesos)
+        mir_engine::stems_onnx::separar_para_diretorio(&audio, &pesos, destino)
     })
 }
 
@@ -3272,23 +3269,26 @@ mod tests {
     // ── Stems com cache por hash (E-005 F2.1) ───────────────────────────────────
 
     /// Separador dublê: seis stems minúsculos, sem tocar o modelo ONNX.
-    fn stems_falsos() -> Vec<(String, mir_engine::wav::Audio)> {
-        ["drums", "bass", "other", "vocals", "guitar", "piano"]
+    /// O separador de mentira dos testes: escreve stems pequenos no destino e
+    /// devolve os nomes — o mesmo contrato do motor de verdade (que grava em vez
+    /// de devolver `Audio`, para não acumular a faixa inteira em memória).
+    fn separar_falso(destino: &std::path::Path) -> Result<Vec<String>, String> {
+        std::fs::create_dir_all(destino)
+            .map_err(|erro| format!("criar {}: {erro}", destino.display()))?;
+        let nomes: Vec<String> = ["drums", "bass", "other", "vocals", "guitar", "piano"]
             .iter()
-            .map(|nome| {
-                let mut metadados = std::collections::HashMap::new();
-                metadados.insert("source".to_owned(), "dub".to_owned());
-                (
-                    (*nome).to_owned(),
-                    mir_engine::wav::Audio {
-                        metadados,
-                        amostras: vec![0.0f32; 100],
-                        taxa: 44_100,
-                        canais: 1,
-                    },
-                )
-            })
-            .collect()
+            .map(|nome| (*nome).to_owned())
+            .collect();
+        for nome in &nomes {
+            let audio = mir_engine::wav::Audio {
+                metadados: std::collections::HashMap::new(),
+                amostras: vec![0.0f32; 100],
+                taxa: 44_100,
+                canais: 1,
+            };
+            mir_engine::wav::escrever(&audio, &destino.join(format!("{nome}.wav")))?;
+        }
+        Ok(nomes)
     }
 
     #[test]
@@ -3298,8 +3298,10 @@ mod tests {
         wav_em(&audio, 44_100);
         let caminho = audio.to_string_lossy().into_owned();
 
-        let primeiro = separar_com_separador(&scratch.base_dir(), &caminho, |_| Ok(stems_falsos()))
-            .expect("separar");
+        let primeiro = separar_com_separador(&scratch.base_dir(), &caminho, |_, destino| {
+            separar_falso(destino)
+        })
+        .expect("separar");
         assert!(!primeiro.cacheado, "a primeira vez separa");
         assert_eq!(primeiro.separador, "htdemucs_6s");
         assert_eq!(primeiro.hash_modelo.len(), 64, "sha256 do modelo");
@@ -3318,7 +3320,7 @@ mod tests {
         }
 
         // Segunda vez: cache HIT — o separador NÃO pode ser chamado de novo.
-        let segundo = separar_com_separador(&scratch.base_dir(), &caminho, |_| {
+        let segundo = separar_com_separador(&scratch.base_dir(), &caminho, |_, _| {
             panic!("não devia separar de novo: o cache devia servir")
         })
         .expect("cache");
@@ -3336,10 +3338,14 @@ mod tests {
         let ca = a.to_string_lossy().into_owned();
         let cb = b.to_string_lossy().into_owned();
 
-        let sa = separar_com_separador(&scratch.base_dir(), &ca, |_| Ok(stems_falsos()))
-            .expect("separar a");
-        let sb = separar_com_separador(&scratch.base_dir(), &cb, |_| Ok(stems_falsos()))
-            .expect("separar b");
+        let sa = separar_com_separador(&scratch.base_dir(), &ca, |_, destino| {
+            separar_falso(destino)
+        })
+        .expect("separar a");
+        let sb = separar_com_separador(&scratch.base_dir(), &cb, |_, destino| {
+            separar_falso(destino)
+        })
+        .expect("separar b");
         assert_ne!(sa.hash_entrada, sb.hash_entrada);
         assert_ne!(sa.diretorio, sb.diretorio, "cada entrada tem seu cache");
     }

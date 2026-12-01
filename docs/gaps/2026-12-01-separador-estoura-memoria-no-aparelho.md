@@ -67,12 +67,26 @@ Em `crates/mir_engine/src/stems_onnx.rs`:
 
 **Calibração que a medição trouxe:** um emulador de **6 GB** entrega **3,8 GiB livres** — abaixo do requisito. Ou seja, pela regra do dono, a separação local exige, na prática, um aparelho de **8 GB**. E o pico medido (4,15 GiB) fica **acima** dos 4 GiB exigidos: o requisito é **piso**, não garantia — por isso a checagem se repete na ponte e o erro de alocação do `ort` continua sendo mostrado.
 
+## A acumulação dos stems — resolvida por streaming (2026-12-01)
+
+A segunda parcela era a **acumulação**: o motor mantinha os **seis stems inteiros** (`total × 2 canais × f32`) e ainda **clonava** cada um ao montar o resultado — ~2 MB por segundo de áudio. Agora `stems_onnx::separar_para_diretorio` faz o *overlap-add* com **um buffer por stem do tamanho da janela** (7,8 s) e esvazia para o disco o trecho que não recebe mais contribuição a cada segmento, via `wav::EscritorWav` (cabeçalho provisório, blocos, tamanhos corrigidos no fim).
+
+| | antes | depois |
+|---|---|---|
+| pico no host, 168 s | **3.194.224 kB** (3,05 GiB) | **2.983.120 kB** (2,84 GiB) |
+| memória dos stems | ~2 MB por segundo de áudio | **~19 MB fixos** (6 × janela + pesos) |
+| saída | 6 `Audio` em memória | 6 WAV gravados por segmento |
+
+**Controle de equivalência (o que prova que o refactor não mudou o resultado):** o binário da implementação **anterior** (`dedb5b4`) rodou no mesmo áudio e no mesmo modelo; os seis stems comparados amostra a amostra dão **diferença RMS 0** — saída **idêntica**. Sem isso, um erro de deslocamento no *overlap-add* passaria como "economia".
+
+O ganho no pico é modesto porque o **modelo** (~2,74 GiB) domina e o pico coincide com a inferência; o que muda de verdade é a **forma da curva**: a memória dos stems deixa de crescer com a duração da música.
+
 ## O que **não** fecha aqui
 
 1. **O requisito real de aparelho.** O pico medido é ~4,1 GiB. Antes de publicar qualquer coisa com stems no celular, isso precisa de **guarda**: consultar a memória disponível e **recusar com mensagem** em vez de ser morto pelo sistema (hoje o app morre calado — o pior modo de falha).
 2. **A parcela que cresce com o arquivo** (acumulação dos stems): escrever cada stem em disco por segmento e devolver por movimento corta ~0,7 GB numa faixa de 3 min e elimina a cópia duplicada. É barato e mede-se com o mesmo `mir`.
 3. **O caminho para quem é recusado** — hoje a tela diz "incompatível", mas não oferece alternativa. A extensão natural é **stems em desktop/host**, importados pelo app (que já importa áudio).
-4. **A acumulação** (~2 MB/s): escrever cada stem em disco por segmento corta ~0,7 GB e dá folga — não muda o piso do modelo, mas reduz o pico.
+4. ~~**A acumulação** (~2 MB/s)~~ — **resolvida** por streaming (seção acima).
 5. **iOS**: a prova foi Android (arm64). O mesmo teto vale, mas **não foi medido** em iOS — não afirmar o que não foi medido.
 
 ## Evidência bruta
