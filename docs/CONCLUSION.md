@@ -2561,3 +2561,17 @@ Primeiro achado do gate [`auditoria-de-seguranca`](../.agents/skills/auditoria-d
 **Entregue:** o exemplo saiu inteiro — constante, cartão, chips, botão e os parâmetros do `KentronApp`. A `HomeScreen` virou **`HomePage`** (`lib/src/stage/home_page.dart`), com o estado real (saudação, o que o app faz e a ação do primeiro uso: importar áudio). **`MenuPrincipal`** (`lib/src/stage/menu_principal.dart`) é o hambúrguer de **todas as telas de topo** — Início, Biblioteca, Importar áudio, Agenda e a Prévia de telas — com `pushReplacement` entre destinos irmãos e o item atual marcado. O menu também conserta um beco: com acervo o app abre na biblioteca, e antes não havia como chegar à importação dali. O título da biblioteca passou a vir do ARB (`navLibrary`); strings novas (`menuTitle`, `navHome`, `homeLead`) em pt/en/es.
 
 **Prova:** `widget_test` reescrito — a home **não** mostra fixture, o menu lista os cinco destinos, abre a prévia por cima e marca o item atual; `bridge_test` mantém a prova de que a ponte real chega a uma tela, agora pelo **leitor de cifra** (o caminho que de fato exibe o dado do núcleo). `flutter test` **167**, `analyze` limpo, `l10n` do diff verde, app aberto no macOS sem exceção nem overflow.
+
+## R1 · O import sobrevive ao app, e o idioma tem seletor (2026-12-01)
+
+**Status:** entregue e integrado (`main` local).
+
+**Demanda (dono, no uso real):** *"ao importar um áudio, ele deve ser salvo, mesmo que eu não tenha separado stems. Fecho o app e perco todo o trabalho de import anterior. Logo, não dá pra simular uma agenda ou dar continuidade no uso"* e *"adicione o seletor de idioma dentro de configurações"*.
+
+**Causa do import:** `_persistir` gravava **só a análise** (`analises/<sha256>.json`); a biblioteca lista **cifras** (`SongBundle` + `library.json`), então um áudio sem notação não existia para ela. Fechar o app apagava o trabalho do usuário na prática.
+
+**Entregue — a gravação vira versão (ADR-0025 §5, "avulso é permitido"):** `salvar_gravacao_na_biblioteca(base_dir, caminho, titulo, tom, rotulo)` cria o bundle com título (do arquivo quando não há outro), tom **só** quando o motor decidiu, e a **gravação no manifesto** (referenciada por caminho + sha256 — ADR-0013), indexa em `library.json` e devolve o resumo. O id `<slug do título>-<8 do sha256>` torna a operação **idempotente por conteúdo** e impede que dois áudios com o mesmo título se sobrescrevam. A tela chama isso quando não há versão de destino (`versaoId == null`), mostra **"Na biblioteca: <título>"** e sobe o erro quando falha — não engole.
+
+**Entregue — o seletor de idioma:** `AjustesPage` (no menu), opções **Seguir o sistema / Português / English / Español**; `ControleDeIdioma` + `IdiomaScope` reconstroem o `MaterialApp` na hora, e a escolha é gravada em `<pasta de dados>/ajustes.json` — lida antes do `runApp`. Falha ao gravar aparece na tela. Sem escolha, o app segue o sistema (que é o que explica a interface em inglês nesta máquina: `AppleLanguages` = `en-BR`, `pt-BR`).
+
+**Prova:** `kentron_ffi` **74** (4 testes: gravação avulsa vira versão com `tem_gravacao`, reimportar não duplica, mesmo título com conteúdos diferentes vira duas versões, e a gravação não apaga a cifra existente) + `bridge_test` com o **cdylib real** (gravação → `listarBiblioteca` acha; áudio referenciado, não movido). `flutter test` **174** (ajustes: troca ao vivo + gravação, "seguir o sistema", falha alta e round-trip do arquivo com JSON corrompido). `analyze` limpo, gate de l10n do diff verde.

@@ -791,5 +791,23 @@
   },
   "menuTitle": "Menu",
   "navHome": "Home",
-  "homeLead": "Your repertoire stays on this device. Import a recording and the engine reads key, tempo and structure — the library grows from there."
+  "homeLead": "Your repertoire stays on this device. Import a recording and the engine reads key, tempo and structure — the library grows from there.",
+  "navSettings": "Settings",
+  "audioImportNaBiblioteca": "In the library: {titulo}",
+  "audioImportNaBibliotecaFalhou": "Could not save the recording to the library",
+  "idiomaTitulo": "Interface language",
+  "idiomaSistema": "Follow the system",
+  "idiomaAlterado": "Language changed",
+  "idiomaFalhou": "Could not save the language choice",
+  "@audioImportNaBiblioteca": {
+    "description": "Confirms the imported recording was saved in the library.",
+    "placeholders": {
+      "titulo": {
+        "type": "String"
+      }
+    }
+  },
+  "idiomaPortugues": "Português",
+  "idiomaIngles": "English",
+  "idiomaEspanhol": "Español"
 }

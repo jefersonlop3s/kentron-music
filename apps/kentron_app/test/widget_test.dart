@@ -67,6 +67,7 @@ void main() {
     expect(noMenu('Biblioteca'), findsOneWidget);
     expect(noMenu('Importar áudio'), findsOneWidget);
     expect(noMenu('Agenda'), findsOneWidget);
+    expect(noMenu('Ajustes'), findsOneWidget);
     expect(noMenu('Prévia de telas'), findsOneWidget);
   });
 

@@ -44,6 +44,30 @@ Future<void> salvarAnaliseNaBiblioteca(String caminho, ResumoAnalise resumo) =>
       resumo: resumo,
     );
 
+/// Salva a **gravação importada** como versão da biblioteca — mesmo sem stems e
+/// sem notação (ADR-0025 §5). É o que faz o import **sobreviver a fechar o app**;
+/// antes, só a análise (cache por hash) era gravada e a biblioteca continuava
+/// vazia, então não dava para montar agenda nem retomar o estudo.
+Future<SongSummary> salvarGravacaoImportada(
+  String caminho, {
+  String titulo = '',
+  String? tom,
+  String? rotulo,
+}) => salvarGravacaoNaBiblioteca(
+  baseDir: bibliotecaDir(),
+  caminhoAudio: caminho,
+  titulo: titulo,
+  tom: tom,
+  rotulo: rotulo,
+);
+
+/// O título de uma gravação a partir do caminho: o nome do arquivo sem extensão.
+String _tituloDoArquivo(String caminho) {
+  final nome = caminho.split(RegExp(r'[/\\]')).last;
+  final ponto = nome.lastIndexOf('.');
+  return ponto > 0 ? nome.substring(0, ponto) : nome;
+}
+
 /// Anexa a gravação a uma **versão** (o bundle) — o vínculo áudio↔notação da
 /// ADR-0025. Função de topo para a tela receber um dublê nos testes.
 Future<void> anexarGravacaoNaBiblioteca(String versaoId, String caminho) =>
@@ -158,6 +182,7 @@ class AudioImportPage extends StatefulWidget {
     this.analisar = analisarAudio,
     this.salvar = salvarAnaliseNaBiblioteca,
     this.anexar = anexarGravacaoNaBiblioteca,
+    this.salvarGravacao = salvarGravacaoImportada,
     this.separar = separarStemsNaBiblioteca,
     this.gerarClick = gerarClickNaBiblioteca,
     this.medir = medirAderenciaDaLetra,
@@ -191,6 +216,15 @@ class AudioImportPage extends StatefulWidget {
 
   /// Anexa a gravação à versão. Default: a ponte (ADR-0025).
   final Future<void> Function(String versaoId, String caminho) anexar;
+
+  /// Salva a gravação **avulsa** como versão da biblioteca. Default: a ponte.
+  final Future<SongSummary> Function(
+    String caminho, {
+    String titulo,
+    String? tom,
+    String? rotulo,
+  })
+  salvarGravacao;
 
   /// Separação de stems. Default: a ponte (F2.1); os testes injetam um dublê.
   final Future<Stems> Function(String caminho) separar;
@@ -278,6 +312,8 @@ class _AudioImportPageState extends State<AudioImportPage> {
   String? _erroSalvar;
   bool _anexouOk = false;
   String? _erroAnexar;
+  SongSummary? _gravacaoSalva;
+  String? _erroGravacao;
   bool _separando = false;
   Stems? _stems;
   String? _erroStems;
@@ -499,6 +535,8 @@ class _AudioImportPageState extends State<AudioImportPage> {
       _erroSalvar = null;
       _anexouOk = false;
       _erroAnexar = null;
+      _gravacaoSalva = null;
+      _erroGravacao = null;
       _stems = null;
       _erroStems = null;
       _pesos = null;
@@ -545,7 +583,13 @@ class _AudioImportPageState extends State<AudioImportPage> {
       }
     }
     final versaoId = widget.versaoId;
-    if (versaoId == null) return;
+    if (versaoId == null) {
+      // Sem versão: a gravação vira uma **versão nova** na biblioteca. Sem isso
+      // o import morria no cache da análise e o dono perdia tudo ao fechar o app
+      // (medido em 2026-12-01).
+      await _salvarGravacao(caminho, resumo);
+      return;
+    }
     try {
       await widget.anexar(versaoId, caminho);
       if (mounted) {
@@ -561,6 +605,27 @@ class _AudioImportPageState extends State<AudioImportPage> {
           _erroAnexar = '$erro';
         });
       }
+    }
+  }
+
+  /// Salva a gravação na biblioteca (avulsa). O título vem do arquivo; o tom, só
+  /// quando o motor **decidiu** — a tela não inventa.
+  Future<void> _salvarGravacao(String caminho, ResumoAnalise resumo) async {
+    final tom = resumo.tonalidade.nome;
+    try {
+      final salva = await widget.salvarGravacao(
+        caminho,
+        titulo: _tituloDoArquivo(caminho),
+        tom: tom == '—' ? null : tom,
+      );
+      if (mounted) {
+        setState(() {
+          _gravacaoSalva = salva;
+          _erroGravacao = null;
+        });
+      }
+    } on Object catch (erro) {
+      if (mounted) setState(() => _erroGravacao = '$erro');
     }
   }
 
@@ -756,6 +821,30 @@ class _AudioImportPageState extends State<AudioImportPage> {
             Padding(
               padding: const EdgeInsets.only(top: 12),
               child: Text(l10n.audioImportSaved),
+            ),
+          if (_gravacaoSalva != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Row(
+                children: <Widget>[
+                  Icon(Icons.library_music_outlined,
+                      size: 18, color: cores.primary),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      l10n.audioImportNaBiblioteca(_gravacaoSalva!.title),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          if (_erroGravacao != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                '${l10n.audioImportNaBibliotecaFalhou}: $_erroGravacao',
+                style: TextStyle(color: cores.error),
+              ),
             ),
           if (_erroSalvar != null)
             Padding(

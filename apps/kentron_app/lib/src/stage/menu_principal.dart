@@ -2,6 +2,7 @@ import 'package:core_l10n/core_l10n.dart';
 import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/preview/preview_root.dart';
 import 'package:kentron_app/src/stage/agenda_page.dart';
+import 'package:kentron_app/src/stage/ajustes_page.dart';
 import 'package:kentron_app/src/stage/audio_import_page.dart';
 import 'package:kentron_app/src/stage/home_page.dart';
 import 'package:kentron_app/src/stage/library_page.dart';
@@ -13,6 +14,7 @@ enum TelaPrincipal {
   biblioteca,
   importar,
   agenda,
+  ajustes,
 }
 
 /// O menu principal, no canto superior esquerdo de toda tela de topo.
@@ -59,6 +61,7 @@ class MenuPrincipal extends StatelessWidget {
     TelaPrincipal.biblioteca => const LibraryPage(),
     TelaPrincipal.importar => const AudioImportPage(),
     TelaPrincipal.agenda => const AgendaPage(),
+    TelaPrincipal.ajustes => const AjustesPage(),
   };
 
   @override
@@ -109,6 +112,12 @@ class MenuPrincipal extends StatelessWidget {
               aoTocar: () => _irPara(context, TelaPrincipal.agenda),
             ),
             Divider(color: cores.outlineVariant),
+            _ItemDoMenu(
+              icone: Icons.settings_outlined,
+              rotulo: l10n.navSettings,
+              selecionado: telaAtual == TelaPrincipal.ajustes,
+              aoTocar: () => _irPara(context, TelaPrincipal.ajustes),
+            ),
             _ItemDoMenu(
               icone: Icons.science_outlined,
               rotulo: l10n.settingsPreviewEntry,

@@ -98,6 +98,8 @@ Widget _app({
   Future<List<ModeloWhisper>> Function()? modelosWhisper,
   Future<List<String>?> Function()? escolherStems,
   Future<Stems> Function(String, List<String>)? importarStems,
+  Future<SongSummary> Function(String, {String titulo, String? tom, String? rotulo})?
+  salvarGravacao,
 }) => KentronApp(
   locale: const Locale('pt'),
   home: AudioImportPage(
@@ -106,6 +108,18 @@ Widget _app({
     analisar: analisar,
     salvar: salvar ?? (_, _) async {},
     anexar: anexar ?? (_, _) async {},
+    salvarGravacao:
+        salvarGravacao ??
+        (caminho, {titulo = '', tom, rotulo}) async => SongSummary(
+          id: 'gravacao',
+          title: titulo.isEmpty ? 'gravação' : titulo,
+          key: tom,
+          artist: null,
+          sections: 0,
+          chords: const <String>[],
+          core: 'falso',
+          temGravacao: true,
+        ),
     separar: separar ?? (_) async => throw StateError('separar não injetado'),
     gerarClick: gerarClick ?? (_, _, _, _) async => '/tmp/click.wav',
     medir: medir ?? (_, _, _) async => throw StateError('medir não injetado'),
@@ -276,6 +290,127 @@ void main() {
     expect(anexadaVersao, 'espelhos-1996');
     expect(anexadoCaminho, '/tmp/espelhos.wav');
     expect(find.textContaining('Anexada à versão: espelhos-1996'), findsOneWidget);
+  });
+
+  testWidgets('sem versão, a gravação é salva na biblioteca (não se perde ao fechar)', (
+    tester,
+  ) async {
+    // O defeito do uso real (2026-12-01): só a análise ia para o cache; a
+    // biblioteca continuava vazia e o import morria ao fechar o app.
+    String? tituloSalvo;
+    String? tomSalvo;
+    await tester.pumpWidget(
+      _app(
+        escolher: () async => '/tmp/Espelhos Mágicos.wav',
+        analisar: (_) => Stream<ProgressoAnalise>.fromIterable(
+          <ProgressoAnalise>[_concluido(resumo: _resumo())],
+        ),
+        salvarGravacao: (caminho, {titulo = '', tom, rotulo}) async {
+          tituloSalvo = titulo;
+          tomSalvo = tom;
+          return SongSummary(
+            id: 'espelhos-magicos-1234abcd',
+            title: titulo,
+            key: tom,
+            artist: null,
+            sections: 0,
+            chords: const <String>[],
+            core: 'falso',
+            temGravacao: true,
+          );
+        },
+      ),
+    );
+
+    await tester.tap(find.text('Escolher arquivo de áudio'));
+    await tester.pumpAndSettle();
+
+    expect(tituloSalvo, 'Espelhos Mágicos', reason: 'o título vem do arquivo');
+    expect(tomSalvo, 'G', reason: 'o tom vem do motor, não da tela');
+    expect(find.text('Na biblioteca: Espelhos Mágicos'), findsOneWidget);
+  });
+
+  testWidgets('sem decisão de tom, a gravação é salva sem tom inventado', (
+    tester,
+  ) async {
+    Object? tomSalvo = 'ainda não chamado';
+    await tester.pumpWidget(
+      _app(
+        escolher: () async => '/tmp/avulso.wav',
+        analisar: (_) => Stream<ProgressoAnalise>.fromIterable(
+          <ProgressoAnalise>[
+            _concluido(
+              resumo: ResumoAnalise(
+                duracaoS: 90,
+                taxa: 44100,
+                afinacaoCents: 0,
+                bpm: 90,
+                compasso: const CompassoResumo(
+                  batidas: 4,
+                  nomeSugerido: '4/4',
+                  compassoS: 2.6,
+                  confiavel: true,
+                  avisoDeNivel: null,
+                ),
+                tonalidade: const TonalidadeResumo(
+                  nome: '—',
+                  segundaNome: null,
+                  correlacao: 0,
+                  margem: 0,
+                  fragil: true,
+                ),
+                acordes: const <TrechoAcorde>[],
+                secoes: const <SecaoAnalise>[],
+                dynamics: const DynamicsResumo(lufs: -12, lraLu: 4, picoDbfs: -1),
+                baixo: const <BaixoTrecho>[],
+                motor: 'mir_engine 0.1.0-alpha.1',
+                hashEntrada: 'b' * 64,
+              ),
+            ),
+          ],
+        ),
+        salvarGravacao: (caminho, {titulo = '', tom, rotulo}) async {
+          tomSalvo = tom;
+          return SongSummary(
+            id: 'avulso-1234abcd',
+            title: titulo,
+            key: tom,
+            artist: null,
+            sections: 0,
+            chords: const <String>[],
+            core: 'falso',
+            temGravacao: true,
+          );
+        },
+      ),
+    );
+
+    await tester.tap(find.text('Escolher arquivo de áudio'));
+    await tester.pumpAndSettle();
+
+    expect(tomSalvo, isNull, reason: 'o motor absteve: a tela não inventa tom');
+  });
+
+  testWidgets('falha ao gravar na biblioteca aparece na tela', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        escolher: () async => '/tmp/erro.wav',
+        analisar: (_) => Stream<ProgressoAnalise>.fromIterable(
+          <ProgressoAnalise>[_concluido(resumo: _resumo())],
+        ),
+        salvarGravacao: (caminho, {titulo = '', tom, rotulo}) async =>
+            throw Exception('biblioteca somente leitura'),
+      ),
+    );
+
+    await tester.tap(find.text('Escolher arquivo de áudio'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.textContaining('Não foi possível salvar a gravação na biblioteca'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('somente leitura'), findsOneWidget);
   });
 
   testWidgets('falha ao salvar a análise aparece na tela', (tester) async {

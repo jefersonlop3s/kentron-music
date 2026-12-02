@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1720039257;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -204810451;
 
 // Section: executor
 
@@ -1169,6 +1169,49 @@ fn wire__crate__bridge__salvar_evento_agenda_impl(
                         api_data,
                         api_tipo,
                         api_execucoes,
+                    )?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__bridge__salvar_gravacao_na_biblioteca_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "salvar_gravacao_na_biblioteca",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_base_dir = <String>::sse_decode(&mut deserializer);
+            let api_caminho_audio = <String>::sse_decode(&mut deserializer);
+            let api_titulo = <String>::sse_decode(&mut deserializer);
+            let api_tom = <Option<String>>::sse_decode(&mut deserializer);
+            let api_rotulo = <Option<String>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, String>((move || {
+                    let output_ok = crate::bridge::salvar_gravacao_na_biblioteca(
+                        api_base_dir,
+                        api_caminho_audio,
+                        api_titulo,
+                        api_tom,
+                        api_rotulo,
                     )?;
                     std::result::Result::Ok(output_ok)
                 })())
@@ -2336,9 +2379,15 @@ fn pde_ffi_dispatcher_primary_impl(
         30 => wire__crate__bridge__repetir_ultimo_evento_impl(port, ptr, rust_vec_len, data_len),
         31 => wire__crate__bridge__salvar_analise_impl(port, ptr, rust_vec_len, data_len),
         32 => wire__crate__bridge__salvar_evento_agenda_impl(port, ptr, rust_vec_len, data_len),
-        33 => wire__crate__bridge__salvar_na_biblioteca_impl(port, ptr, rust_vec_len, data_len),
-        34 => wire__crate__bridge__separar_stems_impl(port, ptr, rust_vec_len, data_len),
-        35 => wire__crate__bridge__transpose_song_impl(port, ptr, rust_vec_len, data_len),
+        33 => wire__crate__bridge__salvar_gravacao_na_biblioteca_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        34 => wire__crate__bridge__salvar_na_biblioteca_impl(port, ptr, rust_vec_len, data_len),
+        35 => wire__crate__bridge__separar_stems_impl(port, ptr, rust_vec_len, data_len),
+        36 => wire__crate__bridge__transpose_song_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }

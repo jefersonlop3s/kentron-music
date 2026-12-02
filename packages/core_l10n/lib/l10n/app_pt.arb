@@ -346,5 +346,15 @@
   "modeloWhisperDica": "O padrão é o small: melhor erro medido com uma fração da memória.",
   "menuTitle": "Menu",
   "navHome": "Início",
-  "homeLead": "Seu repertório fica no aparelho. Importe uma gravação e o motor lê tom, andamento e estrutura — a biblioteca cresce a partir daí."
+  "homeLead": "Seu repertório fica no aparelho. Importe uma gravação e o motor lê tom, andamento e estrutura — a biblioteca cresce a partir daí.",
+  "navSettings": "Ajustes",
+  "audioImportNaBiblioteca": "Na biblioteca: {titulo}",
+  "audioImportNaBibliotecaFalhou": "Não foi possível salvar a gravação na biblioteca",
+  "idiomaTitulo": "Idioma da interface",
+  "idiomaSistema": "Seguir o sistema",
+  "idiomaAlterado": "Idioma alterado",
+  "idiomaFalhou": "Não foi possível salvar a escolha de idioma",
+  "idiomaPortugues": "Português",
+  "idiomaIngles": "English",
+  "idiomaEspanhol": "Español"
 }

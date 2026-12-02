@@ -64,7 +64,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -1720039257;
+  int get rustContentHash => -204810451;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -209,6 +209,14 @@ abstract class RustLibApi extends BaseApi {
     String? data,
     String? tipo,
     required List<EntradaAgenda> execucoes,
+  });
+
+  Future<SongSummary> crateBridgeSalvarGravacaoNaBiblioteca({
+    required String baseDir,
+    required String caminhoAudio,
+    required String titulo,
+    String? tom,
+    String? rotulo,
   });
 
   Future<void> crateBridgeSalvarNaBiblioteca({
@@ -1296,6 +1304,47 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
+  Future<SongSummary> crateBridgeSalvarGravacaoNaBiblioteca({
+    required String baseDir,
+    required String caminhoAudio,
+    required String titulo,
+    String? tom,
+    String? rotulo,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(baseDir, serializer);
+          sse_encode_String(caminhoAudio, serializer);
+          sse_encode_String(titulo, serializer);
+          sse_encode_opt_String(tom, serializer);
+          sse_encode_opt_String(rotulo, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 33,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_song_summary,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateBridgeSalvarGravacaoNaBibliotecaConstMeta,
+        argValues: [baseDir, caminhoAudio, titulo, tom, rotulo],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateBridgeSalvarGravacaoNaBibliotecaConstMeta =>
+      const TaskConstMeta(
+        debugName: "salvar_gravacao_na_biblioteca",
+        argNames: ["baseDir", "caminhoAudio", "titulo", "tom", "rotulo"],
+      );
+
+  @override
   Future<void> crateBridgeSalvarNaBiblioteca({
     required String baseDir,
     required String id,
@@ -1311,7 +1360,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 33,
+            funcId: 34,
             port: port_,
           );
         },
@@ -1346,7 +1395,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 34,
+            funcId: 35,
             port: port_,
           );
         },
@@ -1380,7 +1429,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 35,
+            funcId: 36,
             port: port_,
           );
         },

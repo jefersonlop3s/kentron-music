@@ -44,6 +44,38 @@ void main() {
     await RustLib.init(externalLibrary: ExternalLibrary.open(_libraryPath()));
   });
 
+  test('a gravação importada vira versão e sobrevive a listar de novo', () async {
+    // O defeito do uso real (2026-12-01): fechar o app apagava o import. Aqui o
+    // caminho inteiro roda com o cdylib de verdade, num diretório temporário: a
+    // gravação entra na biblioteca e a leitura seguinte a encontra.
+    final raiz = Directory.systemTemp.createTempSync('kentron-ponte-');
+    addTearDown(() => raiz.deleteSync(recursive: true));
+    final audio = File('${raiz.path}/Espelhos Mágicos.mp3')
+      ..writeAsBytesSync(List<int>.generate(2048, (i) => i % 256));
+
+    final salvo = await salvarGravacaoNaBiblioteca(
+      baseDir: '${raiz.path}/library',
+      caminhoAudio: audio.path,
+      titulo: 'Espelhos Mágicos',
+      tom: 'D',
+      rotulo: null,
+    );
+
+    expect(salvo.title, 'Espelhos Mágicos');
+    expect(salvo.temGravacao, isTrue);
+    expect(salvo.id, startsWith('espelhos-magicos-'));
+
+    final lista = await listarBiblioteca(baseDir: '${raiz.path}/library');
+    expect(lista.map((m) => m.id), contains(salvo.id));
+    expect(lista.single.temGravacao, isTrue);
+    expect(lista.single.key, 'D');
+    expect(
+      audio.existsSync(),
+      isTrue,
+      reason: 'o áudio é referenciado, não movido nem copiado',
+    );
+  });
+
   test('parse_song atravessa a ponte e devolve o resumo', () async {
     final summary = await parseSong(
       input:
@@ -79,8 +111,8 @@ void main() {
   // `runAsync`, até o indicador sair da árvore.
   testWidgets('o leitor mostra o que o núcleo Rust devolveu', (tester) async {
     await tester.pumpWidget(
-      KentronApp(
-        locale: const Locale('en'),
+      const KentronApp(
+        locale: Locale('en'),
         home: SongReaderPage(
           input:
               '{title: Santo}\n{key: C}\n{artist: Autor}\n\n'

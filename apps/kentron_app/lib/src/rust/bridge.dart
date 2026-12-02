@@ -6,7 +6,7 @@
 import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `biblioteca_atual`, `caminho_da_analise`, `caminho_do_modelo_whisper`, `caminho_dos_pesos`, `conferir_modelo_whisper`, `conferir_pesos`, `descrever_modelo`, `detail`, `disponivel_bytes_impl`, `disponivel_bytes`, `evento`, `execucao_da_entrada`, `gravar_agenda`, `hash_do_arquivo`, `id_de_arquivo`, `indice_atual`, `key_note`, `ler_agendas`, `origem_da_terca`, `palavras_da_transcricao`, `promover_pesos`, `resumo_de_analise`, `separar_com_separador`, `song_key`, `stems_do_diretorio`, `summary_da_obra`, `summary_do_bundle`, `summary`
+// These functions are ignored because they are not marked as `pub`: `biblioteca_atual`, `caminho_da_analise`, `caminho_do_modelo_whisper`, `caminho_dos_pesos`, `conferir_modelo_whisper`, `conferir_pesos`, `descrever_modelo`, `detail`, `disponivel_bytes_impl`, `disponivel_bytes`, `evento`, `execucao_da_entrada`, `gravar_agenda`, `hash_do_arquivo`, `id_da_gravacao`, `id_de_arquivo`, `indice_atual`, `key_note`, `ler_agendas`, `origem_da_terca`, `palavras_da_transcricao`, `promover_pesos`, `resumo_de_analise`, `separar_com_separador`, `slug_do_titulo`, `song_key`, `stems_do_diretorio`, `summary_da_obra`, `summary_do_bundle`, `summary`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `AnaliseNoDisco`, `ManifestStems`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
@@ -126,6 +126,37 @@ Future<void> salvarNaBiblioteca({
   baseDir: baseDir,
   id: id,
   chordpro: chordpro,
+);
+
+/// Salva uma **gravação importada** como versão da biblioteca, **mesmo sem
+/// notação** — o caso que o dono cobrou em 2026-12-01: *"ao importar um áudio,
+/// ele deve ser salvo, mesmo que eu não tenha separado stems. Fecho o app e perco
+/// todo o trabalho"*.
+///
+/// É a execução da [ADR-0025](../../docs/adr/0025-vinculo-audio-obra.md) §5: o
+/// áudio avulso **é permitido**, e a unidade é a **versão** (um `SongBundle`). A
+/// versão criada tem o título (do arquivo, quando o usuário não deu outro), o tom
+/// quando o motor decidiu, e a **gravação no manifesto** (referenciada por
+/// caminho + sha256, nunca copiada — ADR-0013). O bundle nasce sem seções: a
+/// notação pode chegar depois sem trocar a identidade.
+///
+/// # Errors
+///
+/// Devolve erro quando o áudio não pode ser lido (hash), quando o título não vira
+/// identificador, quando o bundle não pode ser criado ou o índice não pode ser
+/// gravado.
+Future<SongSummary> salvarGravacaoNaBiblioteca({
+  required String baseDir,
+  required String caminhoAudio,
+  required String titulo,
+  String? tom,
+  String? rotulo,
+}) => RustLib.instance.api.crateBridgeSalvarGravacaoNaBiblioteca(
+  baseDir: baseDir,
+  caminhoAudio: caminhoAudio,
+  titulo: titulo,
+  tom: tom,
+  rotulo: rotulo,
 );
 
 /// Carrega uma cifra da biblioteca local e devolve o ChordPro.

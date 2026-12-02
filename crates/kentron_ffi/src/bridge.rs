@@ -532,6 +532,126 @@ pub fn salvar_na_biblioteca(base_dir: String, id: String, chordpro: String) -> R
     Ok(())
 }
 
+/// O `id` de uma gravação avulsa: `<slug do título>-<8 primeiros do sha256>`.
+///
+/// O hash no id faz o **mesmo áudio cair sempre na mesma versão** (reimportar
+/// atualiza em vez de duplicar) e impede que dois arquivos diferentes com o mesmo
+/// título se sobrescrevam.
+fn id_da_gravacao(titulo: &str, hash: &str) -> String {
+    let sufixo: String = hash.chars().take(8).collect();
+    format!("{}-{sufixo}", slug_do_titulo(titulo))
+}
+
+/// Slug estável para nome de diretório: minúsculas, sem acento, `-` no lugar de
+/// qualquer coisa que não seja letra/número.
+fn slug_do_titulo(texto: &str) -> String {
+    let mut saida = String::new();
+    let mut ultimo_traco = false;
+    for original in texto.chars() {
+        let c = match original {
+            'á' | 'à' | 'â' | 'ã' | 'ä' | 'Á' | 'À' | 'Â' | 'Ã' | 'Ä' => 'a',
+            'é' | 'è' | 'ê' | 'ë' | 'É' | 'È' | 'Ê' | 'Ë' => 'e',
+            'í' | 'ì' | 'î' | 'ï' | 'Í' | 'Ì' | 'Î' | 'Ï' => 'i',
+            'ó' | 'ò' | 'ô' | 'õ' | 'ö' | 'Ó' | 'Ò' | 'Ô' | 'Õ' | 'Ö' => 'o',
+            'ú' | 'ù' | 'û' | 'ü' | 'Ú' | 'Ù' | 'Û' | 'Ü' => 'u',
+            'ç' | 'Ç' => 'c',
+            'ñ' | 'Ñ' => 'n',
+            outro => outro,
+        };
+        if c.is_ascii_alphanumeric() {
+            saida.push(c.to_ascii_lowercase());
+            ultimo_traco = false;
+        } else if !ultimo_traco && !saida.is_empty() {
+            saida.push('-');
+            ultimo_traco = true;
+        }
+    }
+    let saida = saida.trim_matches('-').to_owned();
+    if saida.is_empty() {
+        "gravacao".to_owned()
+    } else {
+        saida
+    }
+}
+
+/// Salva uma **gravação importada** como versão da biblioteca, **mesmo sem
+/// notação** — o caso que o dono cobrou em 2026-12-01: *"ao importar um áudio,
+/// ele deve ser salvo, mesmo que eu não tenha separado stems. Fecho o app e perco
+/// todo o trabalho"*.
+///
+/// É a execução da [ADR-0025](../../docs/adr/0025-vinculo-audio-obra.md) §5: o
+/// áudio avulso **é permitido**, e a unidade é a **versão** (um `SongBundle`). A
+/// versão criada tem o título (do arquivo, quando o usuário não deu outro), o tom
+/// quando o motor decidiu, e a **gravação no manifesto** (referenciada por
+/// caminho + sha256, nunca copiada — ADR-0013). O bundle nasce sem seções: a
+/// notação pode chegar depois sem trocar a identidade.
+///
+/// # Errors
+///
+/// Devolve erro quando o áudio não pode ser lido (hash), quando o título não vira
+/// identificador, quando o bundle não pode ser criado ou o índice não pode ser
+/// gravado.
+pub fn salvar_gravacao_na_biblioteca(
+    base_dir: String,
+    caminho_audio: String,
+    titulo: String,
+    tom: Option<String>,
+    rotulo: Option<String>,
+) -> Result<SongSummary, String> {
+    let hash = hash_do_arquivo(&caminho_audio)?;
+    let titulo = titulo.trim();
+    let titulo = if titulo.is_empty() {
+        std::path::Path::new(&caminho_audio)
+            .file_stem()
+            .map_or_else(
+                || "Gravação".to_owned(),
+                |n| n.to_string_lossy().into_owned(),
+            )
+    } else {
+        titulo.to_owned()
+    };
+    let id = id_de_arquivo(&id_da_gravacao(&titulo, &hash))?;
+
+    // `{title}` é o mínimo que o bundle exige; o tom só entra quando o motor o
+    // decidiu (a tela não inventa).
+    let mut chordpro = format!("{{title: {titulo}}}\n");
+    if let Some(tom) = tom.as_deref().map(str::trim).filter(|t| !t.is_empty()) {
+        chordpro.push_str(&format!("{{key: {tom}}}\n"));
+    }
+    let song =
+        ChordProParser::parse(&chordpro).map_err(|e| format!("cifra mínima inválida: {e}"))?;
+    let song_id =
+        notation_bundle::bundle::SongId::new(&id).map_err(|e| format!("id inválido: {e}"))?;
+
+    let mut versao = notation_bundle::bundle::Versao::nova();
+    if let Some(tom) = tom.as_deref().map(str::trim).filter(|t| !t.is_empty()) {
+        versao = versao.com_tom(tom);
+    }
+    let mut gravacao = notation_bundle::bundle::Gravacao::nova(hash, caminho_audio);
+    if let Some(rotulo) = rotulo.as_deref().map(str::trim).filter(|r| !r.is_empty()) {
+        gravacao = gravacao.com_rotulo(rotulo);
+    }
+    versao = versao.com_gravacao(gravacao);
+
+    let bundle = notation_bundle::bundle::SongBundle::new(song_id.clone(), song)
+        .map_err(|e| format!("bundle inválido: {e}"))?
+        .com_versao(versao);
+
+    let path: &std::path::Path = base_dir.as_ref();
+    notation_bundle::bundle_store::save_bundle(&path.join(&id), &bundle, None)
+        .map_err(|e| format!("erro ao salvar a gravação: {e}"))?;
+
+    let mut library = indice_atual(path)?;
+    library.remove(&song_id);
+    library
+        .add(bundle.clone())
+        .map_err(|e| format!("erro ao indexar a gravação: {e}"))?;
+    notation_bundle::bundle_store::save_library(path, &library)
+        .map_err(|e| format!("erro ao salvar o índice: {e}"))?;
+
+    Ok(summary_do_bundle(&bundle))
+}
+
 /// Lê o índice da biblioteca tratando **apenas** o índice ausente como vazio.
 ///
 /// A primeira gravação acontece num diretório sem `library.json`, então ausência
@@ -2536,6 +2656,137 @@ mod tests {
 
         // E a agenda do mesmo diretório já é legível (sem evento ainda).
         assert!(listar_agenda(base).expect("agenda vazia").is_empty());
+    }
+
+    /// Escreve um "áudio" de mentira: o hash só precisa do conteúdo.
+    fn audio_de_mentira(scratch: &Scratch, nome: &str, bytes: &[u8]) -> String {
+        let caminho = scratch.path().join(nome);
+        std::fs::write(&caminho, bytes).expect("escrever o áudio de mentira");
+        caminho.to_string_lossy().into_owned()
+    }
+
+    #[test]
+    fn gravacao_importada_vira_versao_na_biblioteca_sem_stems() {
+        let scratch = Scratch::new("gravacao-avulsa");
+        let base = scratch.base_dir();
+        let audio = audio_de_mentira(&scratch, "Espelhos Mágicos.mp3", b"primeira gravacao");
+
+        let resumo = salvar_gravacao_na_biblioteca(
+            base.clone(),
+            audio.clone(),
+            "Espelhos Mágicos".to_owned(),
+            Some("D".to_owned()),
+            None,
+        )
+        .expect("salvar a gravação");
+
+        assert_eq!(resumo.title, "Espelhos Mágicos");
+        assert_eq!(resumo.key.as_deref(), Some("D"));
+        assert!(resumo.tem_gravacao, "a versão carrega a gravação");
+        assert!(
+            resumo.id.starts_with("espelhos-magicos-"),
+            "o id é o slug do título + hash: {}",
+            resumo.id
+        );
+        assert_eq!(resumo.id.len(), "espelhos-magicos-".len() + 8);
+
+        // O que o dono viu: fechar o app e perder tudo. A lista tem de trazer.
+        let lista = listar_biblioteca(base.clone()).expect("listar a biblioteca");
+        assert_eq!(lista.len(), 1);
+        assert_eq!(lista[0].id, resumo.id);
+        assert!(lista[0].tem_gravacao);
+        assert!(lista[0].sections == 0, "sem notação ainda");
+
+        // A gravação é **referenciada**, não copiada (ADR-0013/0025).
+        assert!(std::path::Path::new(&audio).is_file());
+        let copias: Vec<_> = std::fs::read_dir(scratch.path())
+            .expect("ler o diretório")
+            .filter_map(Result::ok)
+            .map(|entrada| entrada.file_name().to_string_lossy().into_owned())
+            .filter(|nome| nome.ends_with(".mp3"))
+            .collect();
+        assert_eq!(copias, ["Espelhos Mágicos.mp3"], "o áudio fica onde está");
+    }
+
+    #[test]
+    fn reimportar_o_mesmo_audio_atualiza_a_versao_e_nao_duplica() {
+        let scratch = Scratch::new("gravacao-idempotente");
+        let base = scratch.base_dir();
+        let audio = audio_de_mentira(&scratch, "santo.wav", b"mesmo conteudo");
+
+        let primeiro = salvar_gravacao_na_biblioteca(
+            base.clone(),
+            audio.clone(),
+            "Santo".to_owned(),
+            None,
+            None,
+        )
+        .expect("primeira importação");
+        let segundo =
+            salvar_gravacao_na_biblioteca(base.clone(), audio, "Santo".to_owned(), None, None)
+                .expect("segunda importação");
+
+        assert_eq!(primeiro.id, segundo.id, "o id é estável por conteúdo");
+        assert_eq!(listar_biblioteca(base).expect("listar").len(), 1);
+    }
+
+    #[test]
+    fn dois_audios_com_o_mesmo_titulo_sao_duas_versoes() {
+        let scratch = Scratch::new("gravacao-titulo-repetido");
+        let base = scratch.base_dir();
+        let um = audio_de_mentira(&scratch, "ao-vivo.wav", b"versao ao vivo");
+        let dois = audio_de_mentira(&scratch, "estudio.wav", b"versao de estudio");
+
+        let a = salvar_gravacao_na_biblioteca(
+            base.clone(),
+            um,
+            "Santo".to_owned(),
+            None,
+            Some("ao vivo".to_owned()),
+        )
+        .expect("versão ao vivo");
+        let b = salvar_gravacao_na_biblioteca(
+            base.clone(),
+            dois,
+            "Santo".to_owned(),
+            None,
+            Some("estúdio".to_owned()),
+        )
+        .expect("versão de estúdio");
+
+        assert_ne!(a.id, b.id, "conteúdo diferente, versão diferente");
+        assert_eq!(listar_biblioteca(base).expect("listar").len(), 2);
+    }
+
+    #[test]
+    fn a_gravacao_nao_apaga_a_cifra_que_ja_estava_na_biblioteca() {
+        let scratch = Scratch::new("gravacao-com-cifra");
+        let base = scratch.base_dir();
+        salvar_na_biblioteca(
+            base.clone(),
+            "santo".to_owned(),
+            "{title: Santo}\n{key: C}\n\n[Verse]\n[C]texto\n".to_owned(),
+        )
+        .expect("salvar a cifra");
+        let audio = audio_de_mentira(&scratch, "santo.wav", b"gravacao da cifra");
+
+        salvar_gravacao_na_biblioteca(
+            base.clone(),
+            audio,
+            "Santo (gravação)".to_owned(),
+            None,
+            None,
+        )
+        .expect("salvar a gravação");
+
+        let titulos: Vec<String> = listar_biblioteca(base)
+            .expect("listar")
+            .into_iter()
+            .map(|musica| musica.title)
+            .collect();
+        assert_eq!(titulos.len(), 2);
+        assert!(titulos.iter().any(|t| t == "Santo"));
+        assert!(titulos.iter().any(|t| t == "Santo (gravação)"));
     }
 
     #[test]
