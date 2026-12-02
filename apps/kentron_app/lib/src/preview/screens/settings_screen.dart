@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../mock_data.dart';
 import '../models.dart';
-import '../theme/kentron_theme.dart';
+import '../../design/kentron_theme.dart';
 import '../widgets/common.dart';
 
 /// Ajustes & diagnóstico da prévia — 5 eixos de i18n, telemetria do motor,

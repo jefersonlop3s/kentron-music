@@ -1,6 +1,6 @@
 import 'package:core_l10n/core_l10n.dart';
 import 'package:kentron_app/src/preview/preview_root.dart';
-import 'package:kentron_app/src/preview/theme/kentron_theme.dart';
+import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/rust/frb_generated.dart';
 import 'package:kentron_app/src/stage/agenda_page.dart';
@@ -10,9 +10,6 @@ import 'package:kentron_app/src/stage/projection_bootstrap.dart';
 import 'package:kentron_app/src/stage/projection_link.dart';
 import 'package:kentron_app/src/stage/song_reader_page.dart';
 import 'package:material_ui/material_ui.dart';
-
-/// Sovereign Emerald, token visual do DESIGN.md.
-const _sovereignEmerald = Color(0xFF10B981);
 
 /// Cifra de exemplo da tela inicial: **só acordes, sem letra de terceiros**.
 /// O objetivo é provar a ponte (ADR-0007), não entregar o repertório.
@@ -100,10 +97,10 @@ class KentronApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Kentron Music Hub',
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(seedColor: _sovereignEmerald),
-      ),
+      // A identidade visual é a mesma da prévia (ADR-0024): tokens do brief —
+      // Slate Ink, Sovereign Emerald, Vibrant Gold — e IBM Plex/JetBrains Mono.
+      // O tema vive em `src/design/` porque é do **produto**, não do mock.
+      theme: KentronTheme.dark(),
       locale: locale,
       // `GlobalMaterialLocalizations.delegates` (plural) já traz Cupertino +
       // Material + Widgets, e é o que o próprio material_ui recomenda. O

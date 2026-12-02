@@ -2,7 +2,7 @@ import 'package:core_l10n/core_l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../mock_data.dart';
-import '../theme/kentron_theme.dart';
+import '../../design/kentron_theme.dart';
 import '../widgets/common.dart';
 
 /// Projeção & FOH da prévia — monitor de projeção, bilíngue, túneis de mídia e

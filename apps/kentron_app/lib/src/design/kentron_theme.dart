@@ -151,16 +151,32 @@ abstract final class KentronType {
 /// com variação de superfície).
 abstract final class KentronTheme {
   static ThemeData dark() {
+    // Os papéis usados pelas telas reais (E-005) entram com o token do design:
+    // sem isso o `ColorScheme.dark` preenche com cinzas neutros e a tela "quase"
+    // combina — que é pior que não combinar.
     const scheme = ColorScheme.dark(
       surface: KentronColors.surface,
-      primary: KentronColors.primaryContainer,
-      onPrimary: KentronColors.textPrimary,
+      surfaceContainerHighest: KentronColors.surfaceContainerHighest,
+      surfaceContainerHigh: KentronColors.surfaceContainerHigh,
+      surfaceContainer: KentronColors.surfaceContainer,
+      surfaceContainerLow: KentronColors.surfaceContainerLow,
+      primary: KentronColors.primary,
+      onPrimary: KentronColors.onPrimary,
+      primaryContainer: KentronColors.primaryContainer,
+      onPrimaryContainer: KentronColors.onPrimaryContainer,
       secondary: KentronColors.secondary,
       onSecondary: KentronColors.onSecondary,
+      secondaryContainer: KentronColors.secondaryContainer,
+      onSecondaryContainer: KentronColors.onSecondaryContainer,
+      tertiary: KentronColors.primary,
       error: KentronColors.error,
       onError: KentronColors.onError,
+      errorContainer: KentronColors.errorContainer,
+      onErrorContainer: KentronColors.onErrorContainer,
       onSurface: KentronColors.onSurface,
+      onSurfaceVariant: KentronColors.onSurfaceVariant,
       outline: KentronColors.outline,
+      outlineVariant: KentronColors.outlineVariant,
     );
     return ThemeData(
       useMaterial3: true,

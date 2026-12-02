@@ -43,7 +43,7 @@ agenda. As abas do shell continuam existindo — elas são o desenho da navegaç
 
 ```
 lib/src/preview/
-  theme/kentron_theme.dart   tokens do brief (cor + tipografia)
+  (o tema vive em `lib/src/design/kentron_theme.dart` — é do app, não da prévia)
   models.dart                modelos de apresentação (não tocam o domínio)
   mock_data.dart             fixtures rotuladas
   widgets/common.dart        componentes do design (top bar, nav, chord card, cue, fader…)

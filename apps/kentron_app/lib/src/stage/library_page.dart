@@ -152,7 +152,7 @@ class _LibraryPageState extends State<LibraryPage> {
               const SizedBox(height: 12),
               const Text('Não foi possível carregar a biblioteca.', textAlign: TextAlign.center),
               const SizedBox(height: 8),
-              Text(_erro!, style: const TextStyle(fontSize: 12, color: Colors.grey), textAlign: TextAlign.center),
+              Text(_erro!, style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant), textAlign: TextAlign.center),
               const SizedBox(height: 16),
               FilledButton(onPressed: _recarregar, child: const Text('Tentar novamente')),
             ],

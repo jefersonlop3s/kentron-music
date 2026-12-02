@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../mock_data.dart';
 import '../models.dart';
-import '../theme/kentron_theme.dart';
+import '../../design/kentron_theme.dart';
 import '../widgets/common.dart';
 
 /// Banda P2P da prévia — topologia, nós com ACK, ingresso por QR e failover

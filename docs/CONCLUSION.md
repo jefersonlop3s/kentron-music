@@ -2519,3 +2519,19 @@ Primeiro achado do gate [`auditoria-de-seguranca`](../.agents/skills/auditoria-d
 **Dois achados no caminho, medidos no uso real:** (1) a primeira migração **não rodou** porque exigia `~/.kentron` inexistente — e ele já existia (guarda a keystore do Android); passou a mover a **biblioteca** entrada por entrada, sem sobrescrever. (2) O app macOS é **sandboxed** pelo template, e um app sandboxed não escreve em `~/.kentron`; decisão declarada — **debug sem sandbox** (`~/.kentron`, como o dono definiu), **release sandboxed** (contêiner, o padrão da plataforma). A biblioteca (**1,4 GB**: análises, stems, modelos, setlists) foi movida e o app abriu lendo de `~/.kentron/library`, sem exceção.
 
 **Evidência:** `kentron_ffi` **70**, `mir_engine` **184**, `flutter test` **157**, `analyze` limpo, `check_arb` com paridade, `refs` verdes. Runbook atualizado (small como padrão, turbo como fallback, caminho novo).
+
+## R1 · A identidade visual: o tema da prévia vira o do produto (2026-12-01)
+
+**Status:** entregue e integrado (`main` local). Primeira metade do que tornava o app "não usável".
+
+**Demanda:** o dono: *"os mocks dizem uma coisa, mas nas telas já adicionadas não temos nada da identidade visual presumida"*.
+
+**Causa, medida:** o tema existia em `lib/src/preview/theme/kentron_theme.dart` — dentro do artefato **descartável** (ADR-0024) — e o app usava `ColorScheme.fromSeed(seedColor: #10B981)`, um verde que nem é o do brief. Nenhuma tela real herdava token, tipografia nem tema de componente.
+
+**Entregue:** o tema migrou para **`lib/src/design/kentron_theme.dart`** (é do produto) e o `KentronApp` passou a usá-lo. Valem em toda tela: Slate Ink (`#101419`), Sovereign Emerald (`#87D6B5`), Vibrant Gold (`#FABC4C`), IBM Plex Sans/Serif e JetBrains Mono empacotadas, e os temas de AppBar, SnackBar, diálogo, campo de texto e switch. O `ColorScheme` ganhou **os papéis que as telas reais usam** (`onSurfaceVariant`, `surfaceContainer*`, `tertiary`, `errorContainer`) — sem eles o `ColorScheme.dark` preenche com cinzas e a tela "quase" combina.
+
+**Teste que impede a volta:** `theme_test.dart` exige a cor de fundo/primária/erro dos tokens e `IBMPlexSans` no `textTheme`. Sem ele, um `ThemeData()` novo volta a passar como se nada tivesse mudado — que é exatamente como o defeito nasceu.
+
+**Evidência:** `flutter test` **158**, `analyze` limpo, app **aberto no macOS** com o tema, sem exceção no log. `refs`/`ADR`/`arb` verdes.
+
+**Segue aberto (o outro metade do "não usável"):** o áudio do Estudo — seis players independentes, sem clock comum.

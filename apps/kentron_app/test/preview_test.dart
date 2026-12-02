@@ -10,7 +10,7 @@ import 'package:kentron_app/src/preview/screens/settings_screen.dart';
 import 'package:kentron_app/src/preview/screens/stage_screen.dart';
 import 'package:kentron_app/src/preview/screens/workstation_screen.dart';
 import 'package:kentron_app/src/preview/shell.dart';
-import 'package:kentron_app/src/preview/theme/kentron_theme.dart';
+import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Testes da prévia de telas (ADR-0024) — **herméticos**: nada de FFI, nada de

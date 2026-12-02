@@ -42,7 +42,7 @@ class AreaDeErro extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             erro,
-            style: const TextStyle(fontSize: 12, color: Colors.grey),
+            style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
             textAlign: TextAlign.center,
           ),
           if (onTentarNovamente != null) ...<Widget>[

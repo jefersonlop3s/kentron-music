@@ -6,7 +6,7 @@ import 'screens/gallery_screen.dart';
 import 'screens/onboarding_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/stage_screen.dart';
-import 'theme/kentron_theme.dart';
+import '../design/kentron_theme.dart';
 import 'widgets/common.dart';
 
 /// Shell da prévia: barra de 5 abas (Biblioteca · Estudo · Banda · Agenda ·
