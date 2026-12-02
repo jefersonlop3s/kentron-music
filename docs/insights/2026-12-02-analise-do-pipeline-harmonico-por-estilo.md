@@ -80,3 +80,21 @@ medida contra a anotação.
 **Limite declarado:** nada disso transcreve **intenção de arranjo**. Em gospel, jazz, MPB e
 quarteto, mais de uma cifra é defensável para o mesmo trecho — e o relatório deve marcar a
 ambiguidade, não resolvê-la.
+
+
+## 6. A bancada rodou (2026-12-02)
+
+O script foi executado no *Agnus Dei* (`--estilo gospel --sem-demucs`, mix, sem
+Demucs/PyTorch): **C maior, 4/4, 136 BPM, confiança global 0,92**, primeiras
+barras `F | F G G Am | Am`; com `generic`, os **mesmos acordes** (o prior mudou
+0% das batidas). Ou seja: nesta gravação o **prior de estilo não decide** — a
+evidência manda. Números do nosso motor para a mesma faixa: C (concorda), 143,9
+BPM (≈6% acima) e, com 4/4 forçado, `[Fsus2]Santo, Santo` / `[Fsus2]É o Senhor…`
+— mesma vizinhança harmônica.
+
+**Achado que trava a validação:** o `avaliar` espera uma planilha `.xlsx` com
+cabeçalho na linha 4 (`Batida*`, `Corrigido*`, `Confian*`), e o `analisar` escreve
+**CSV** (`batida1..m`, `confianca_min`). Os dois **não se conversam** — o ciclo de
+avaliação exige montar a planilha à mão, que é o que inviabiliza anotar 15 músicas.
+O elo certo é gerar a planilha a partir do **nosso** motor (`mir --json` → xlsx)
+para a anotação medir o produto. A bancada está em [`tools/bench/`](../../tools/bench/README.md).
