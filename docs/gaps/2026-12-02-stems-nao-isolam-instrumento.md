@@ -48,3 +48,59 @@ Stems de *"Um Lugar para 2"* (`stems/d77ec780…`, 6 WAV, 44,1 kHz, 284,88 s —
 
 - Que o `htdemucs_6s` seja inútil em geral: a medição é **desta** gravação e deste acervo.
 - Que a lentidão percebida fosse só dos stems: o player de seis fontes explica o *flam*; a percepção de "lento" não foi reproduzida em medição e fica registrada como **não explicada** (a gravação toca na velocidade certa — mesmo tom, mesma duração).
+
+## Caminho proposto (2026-12-02): guia MIDI no baixo — auxílio, nunca juiz
+
+O dono propôs usar a **nota mais grave da harmonia** como **auxílio MIDI** para
+definir a saída audível do baixo quando a separação não resolve a nota — e exigiu
+que ela **pulse como um baixo**, seguindo o desenho rítmico da música.
+
+**Regra: altura da harmonia, ritmo da banda grave, nível da dinâmica.**
+
+- **Altura** — a nota mais grave da harmonia naquele instante (o mesmo dado que
+  a [ADR-0030](../adr/0030-nomenclatura-de-acorde-por-tonalidade.md) usa para a
+  inversão). É o que o stem mal separado não consegue definir.
+- **Ritmo** — os **onsets medidos** na banda de 40–250 Hz, alinhados à grade do
+  compasso. Não é metrônomo: se a música pulsa em colcheias, o guia pulsa em
+  colcheias; se sustenta, sustenta.
+- **Nível** — a dinâmica medida do trecho, para o guia não mascarar o que já
+  existe.
+
+**Por que "sem distorção" tem três causas concretas:**
+
+1. **Afinação de referência.** Guia a 440 Hz sobre gravação a 435 Hz bate — e o
+   batimento é ouvido como distorção. O guia segue a afinação medida
+   (`afinacao.rs`), não o temperamento padrão cego.
+2. **Sobreposição de envelopes.** Nota sustentada sobre a próxima (ou release
+   longo) soma fase e satura. O guia é **evento** com ataque e release curtos,
+   sem sobreposição.
+3. **Mascaramento.** Guia forte sobre um baixo já definido troca o timbre real
+   por sintético. O ganho do guia é proporcional à **abstenção** da separação:
+   onde o stem está definido, ~zero; onde ele se cala, carrega.
+
+**Risco declarado: circularidade.** O guia nasce da análise harmônica — se a
+harmonia errou, o guia **reforça o erro** e o ouvido confirma. Ele não pode ser
+juiz: aplica-se onde a separação se abstém e a confiança da harmonia é alta; o
+áudio medido continua sendo o árbitro.
+
+**Controle do juiz (requisito do dono).** O guia é **desligável por stem** — no
+mínimo o baixo — com **estado visível** na tela. Proposta (a confirmar): o
+padrão é **desligado**, porque o juiz deve ouvir a separação crua, e o app
+**oferece** ligar quando a separação daquele stem tem confiança baixa. O estado
+tem de acompanhar o arquivo exportado (nome/metadados): stem com guia **não**
+pode se passar por stem puro.
+
+**O que já existe e o que falta:**
+
+| peça | estado |
+|---|---|
+| frequência → MIDI | no motor (`baixo.rs`, `melody.rs`, `shapes.rs`) |
+| nota mais grave por quadro | `baixo::extrair` (track por quadro + `tonalidade` que separa nota de bumbo) |
+| grade rítmica | `compasso` (indicável, entregue) |
+| dinâmica e afinação | `dynamics`, `afinacao` |
+| **segmentar o track em eventos** | **falta** — onset, duração, velocity, sem sobreposição |
+
+**Medição:** o guia não pode ser avaliado pelo número que o gerou. Com ele
+**desligado** mede-se a separação; com ele **ligado**, mede-se o produto — e a
+avaliação **declara a condição**. Nenhum número dos stems vale sem essa
+declaração.

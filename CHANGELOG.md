@@ -1,4 +1,8 @@
 # Changelog
+## [docs] Guia MIDI do baixo: auxílio com desligamento explícito (2026-12-02)
+
+Proposta do dono registrada no [GAP dos stems](docs/gaps/2026-12-02-stems-nao-isolam-instrumento.md): a **nota mais grave da harmonia** entra como **auxílio MIDI** para definir a saída audível do baixo quando a separação não resolve — com a regra **altura da harmonia, ritmo dos onsets da banda grave (40–250 Hz), nível da dinâmica**, e pulsando como baixo (não drone). Três causas de distorção declaradas: afinação de referência (batimento), sobreposição de envelopes (fase/saturação) e mascaramento do stem real. **Risco de circularidade:** o guia herda o erro da harmonia, então só atua onde a separação se abstém. **Requisito do dono:** o guia é **desligável por stem**, com estado visível; proposta de padrão desligado; o estado acompanha o arquivo exportado. Falta o principal: **segmentar o track de baixo em eventos** (onset, duração, velocity, sem sobreposição). Nada implementado.
+
 ## [docs] ADR-0030: a análise passa a ser guardada em graus (2026-12-02)
 
 Último ponto do dono, e é o que fecha a arquitetura: **internamente se trabalha em graus**. A análise guarda `(grau da tônica, qualidade, extensões, baixo, diatóinico × empréstimo)` **relativo ao tom**; a classe absoluta e o símbolo impresso são **derivados**.
