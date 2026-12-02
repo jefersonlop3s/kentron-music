@@ -67,6 +67,7 @@ def gerar(
     compasso_forcado: str | None,
     titulo: str,
     bpm_forcado: float | None = None,
+    inicio_forcado: float | None = None,
 ) -> str:
     dados = json.load(open(json_path, encoding='utf-8'))
     if 'report' in dados and isinstance(dados['report'], dict):
@@ -79,7 +80,11 @@ def gerar(
         raise SystemExit('JSON sem duração ou sem acordes')
 
     batidas = int(compasso.get('batidas_por_compasso') or 0)
+    # O começo do compasso 1: o medido, ou o que o músico indica (o primeiro
+    # compasso pode começar em 0 s, com palmas e guitarra, e o motor não ver).
     inicio = float(compasso.get('inicio_s') or 0.0)
+    if inicio_forcado is not None:
+        inicio = float(inicio_forcado)
     periodo = float(compasso.get('periodo_s') or 0.0)
     barra = float(compasso.get('compasso_s') or 0.0)
     metro_nome = (compasso.get('leitura') or {}).get('nome') or ''
@@ -155,6 +160,8 @@ def main() -> int:
                     help='indica o compasso do gabarito (3/4, 4/4, 6/8)')
     ap.add_argument('--bpm', type=float, default=None,
                     help='indica o andamento (a batida vira 60/BPM; útil quando o motor lê dobrado)')
+    ap.add_argument('--inicio', type=float, default=None,
+                    help='segundo em que começa o compasso 1 (default: o medido pelo motor)')
     ap.add_argument('--out', default=os.path.expanduser('~/Documents/kentron-gabaritos'),
                     help='pasta do gabarito (default: ~/Documents/kentron-gabaritos)')
     args = ap.parse_args()
@@ -170,7 +177,7 @@ def main() -> int:
             return 2
         with open(json_path, 'w', encoding='utf-8') as fh:
             subprocess.run([args.mir, args.audio, '--json'], check=True, stdout=fh)
-    gerar(json_path, args.out, args.compasso, titulo, args.bpm)
+    gerar(json_path, args.out, args.compasso, titulo, args.bpm, args.inicio)
     return 0
 
 
