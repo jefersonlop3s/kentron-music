@@ -84,11 +84,11 @@ juiz: aplica-se onde a separação se abstém e a confiança da harmonia é alta
 áudio medido continua sendo o árbitro.
 
 **Controle do juiz (requisito do dono).** O guia é **desligável por stem** — no
-mínimo o baixo — com **estado visível** na tela. Proposta (a confirmar): o
-padrão é **desligado**, porque o juiz deve ouvir a separação crua, e o app
-**oferece** ligar quando a separação daquele stem tem confiança baixa. O estado
-tem de acompanhar o arquivo exportado (nome/metadados): stem com guia **não**
-pode se passar por stem puro.
+mínimo o baixo — com **estado visível** na tela. **Confirmado pelo dono
+(2026-12-02): o padrão é desligado**, porque o juiz deve ouvir a separação crua;
+o app **oferece** ligar quando a separação daquele stem tem confiança baixa. O
+estado tem de acompanhar o arquivo exportado (nome/metadados): stem com guia
+**não** pode se passar por stem puro.
 
 **O que já existe e o que falta:**
 
@@ -104,3 +104,36 @@ pode se passar por stem puro.
 **desligado** mede-se a separação; com ele **ligado**, mede-se o produto — e a
 avaliação **declara a condição**. Nenhum número dos stems vale sem essa
 declaração.
+
+## Análise do script do dono (`pyin` → MIDI), medida no baixo de *Um Lugar para 2* (2026-12-02)
+
+O script recebido (`librosa.pyin` → segmentação por mudança de altura →
+`pretty_midi`) foi rodado no `bass.wav` real (janela de 60 s, 60–120 s):
+
+| achado | medida |
+|---|---|
+| **`fmin=E1` (41,2 Hz) está acima do baixo real** | **64,2%** dos quadros "voiced" ficam colados no piso (<42 Hz). O pico espectral do stem é **D1 (36,7 Hz)**, o tônico de D; com `fmin=C1`, **D1 = 41,0%** e E1 cai de 64,8% para **3,1%** |
+| **consequência** | o script escreve **E1 (a 2ª de D)** para o baixo inteiro — erro **sistemático**, não aleatório: o limite da busca vira a nota |
+| **`voiced_prob` ignorada** | **95,7%** dos quadros usados têm probabilidade **< 0,5** (mediana **0,01**); o HMM sustenta "voz" por inércia (`switch_prob=0.01`), e o script converte isso em nota |
+| **segmentação por altura não vê o pulso** | **63%** dos ataques no grave (**159** em 60 s ≈ colcheias a 75 BPM) **não mudam de altura** → não geram nota. O baixo repete a nota e o MIDI funde os ataques |
+| **fragmentação** | mediana de **0,14–0,21 s** por nota; cobertura **0,35–0,70** — tremor, não linha |
+| **portão de probabilidade (≥0,5)** | dos 159 segmentos, só **7** têm altura confiável (cobertura **0,05**) |
+
+**Leitura:** nem a flag (inventa) nem a probabilidade (cala) resolvem sozinhas —
+o stem **não dá evidência suficiente** para o `pyin`. É a prova de que o guia
+harmônico não é conveniência: é o que falta. O caminho é **medido onde há
+confiança, guiado onde não há, com a origem marcada por nota** (`medido` ×
+`guiado`), e o portão de abstenção decide qual dos dois.
+
+**O que o script acerta:** o esqueleto (pyin monofônico → eventos → MIDI) e o
+piso de 80 ms contra blips. **O que não se confirmou:** `fmax=C5` **não** gerou
+erro de oitava nesta gravação (máx. MIDI 36) — fica como risco latente, não
+como fato. Menores: velocity fixa em 90 (sem dinâmica), `program=33` (GM 34,
+"pick") e nenhuma correção de afinação (aqui a mediana de cents é 0,0, então não
+penalizou).
+
+**Para o nosso motor:** `baixo.rs` soma harmônicos (o 2º harmônico em 73 Hz está
+a −3,7 dB), então a fundamental fraca não o derruba — mas `BANDA_HZ` começa em
+**40 Hz** e este baixo é **36,7 Hz**: a banda deve descer para ~30 Hz. A
+abstenção equivalente à `voiced_prob` já existe como `tonalidade` por quadro
+(separa nota de bumbo).
