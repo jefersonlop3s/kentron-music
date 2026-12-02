@@ -805,8 +805,7 @@ class _AudioImportPageState extends State<AudioImportPage> {
               widget.versaoId ??
               l10n.audioImportNoVersion,
           mix: caminho,
-          compassoS: resumo?.compasso.compassoS,
-          batidas: resumo?.compasso.batidas,
+          bpm: resumo?.bpm,
         ),
       ),
     );

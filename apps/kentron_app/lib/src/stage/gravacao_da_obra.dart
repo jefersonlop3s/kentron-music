@@ -128,8 +128,7 @@ Future<void> abrirEstudoDaObra(
       builder: (_) => StudyPage(
         titulo: titulo,
         mix: caminho,
-        compassoS: resumo?.compasso.compassoS,
-        batidas: resumo?.compasso.batidas,
+        bpm: resumo?.bpm,
       ),
     ),
   );

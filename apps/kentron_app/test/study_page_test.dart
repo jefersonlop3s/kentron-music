@@ -77,14 +77,12 @@ class MotorDuble implements PlayerEngine {
   }
 }
 
-Widget _app(List<MotorDuble> motores, {int? batidas = 4, double? compassoS = 1.9}) =>
-    KentronApp(
+Widget _app(List<MotorDuble> motores, {double? bpm = 96}) => KentronApp(
       locale: const Locale('pt'),
       home: StudyPage(
         titulo: 'Espelhos Mágicos',
         mix: '/tmp/mix.wav',
-        compassoS: compassoS,
-        batidas: batidas,
+        bpm: bpm,
         criarEngine: (_) {
           final motor = MotorDuble();
           motores.add(motor);
@@ -152,20 +150,26 @@ void main() {
     );
   });
 
-  testWidgets('o metrônomo mostra uma batida por tempo do compasso', (tester) async {
+  testWidgets('o pulso mostra o BPM — e não desenha as batidas do compasso', (
+    tester,
+  ) async {
+    // Decisão de 2026-12-02: enquanto o compasso não é indicável, as bolinhas
+    // afirmavam 3/4, 4/4 ou 6/8. Fica um pulso regular e o número.
     final motores = <MotorDuble>[];
-    await tester.pumpWidget(_app(motores, batidas: 4));
+    await tester.pumpWidget(_app(motores, bpm: 96));
     await tester.pumpAndSettle();
 
-    expect(find.byType(CircleAvatar), findsNWidgets(4));
+    expect(find.text('96 BPM'), findsOneWidget);
+    expect(find.byType(CircleAvatar), findsNothing);
   });
 
-  testWidgets('sem compasso, o metrônomo não inventa pulso', (tester) async {
+  testWidgets('sem BPM, a tela não inventa andamento', (tester) async {
     final motores = <MotorDuble>[];
-    await tester.pumpWidget(_app(motores, batidas: null, compassoS: null));
+    await tester.pumpWidget(_app(motores, bpm: null));
     await tester.pumpAndSettle();
 
-    expect(find.byType(CircleAvatar), findsNothing);
+    expect(find.text('96 BPM'), findsNothing);
+    expect(find.text('o motor não decidiu'), findsOneWidget);
   });
 
   testWidgets('a tela diz que o laboratório de stems está fora', (tester) async {

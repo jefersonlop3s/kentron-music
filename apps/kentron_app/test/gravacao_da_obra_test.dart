@@ -53,7 +53,7 @@ Widget _app({required Future<void> Function(BuildContext) aoAbrir}) => KentronAp
 );
 
 void main() {
-  testWidgets('abre o Estudo com a gravação e o compasso da análise', (tester) async {
+  testWidgets('abre o Estudo com a gravação e o andamento da análise', (tester) async {
     await tester.pumpWidget(
       _app(
         aoAbrir: (context) => abrirEstudoDaObra(
@@ -71,8 +71,8 @@ void main() {
 
     expect(find.byType(StudyPage), findsOneWidget);
     expect(find.textContaining('Espelhos Mágicos'), findsOneWidget);
-    // Quatro batidas do compasso vieram da análise.
-    expect(find.byType(CircleAvatar), findsNWidgets(4));
+    // O andamento lido veio da análise (o compasso saiu do Estudo: GAP).
+    expect(find.text('96 BPM'), findsOneWidget);
   });
 
   testWidgets('gravação fora do lugar pede relocalização e segue', (tester) async {

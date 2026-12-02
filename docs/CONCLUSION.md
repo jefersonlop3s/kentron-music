@@ -2683,3 +2683,15 @@ Primeiro achado do gate [`auditoria-de-seguranca`](../.agents/skills/auditoria-d
 **O que ficou de fora, por decisão registrada:** escrever **ID3 no arquivo**. Reescrever as tags muda o sha256 e **invalida o vínculo da gravação** (ADR-0025) — e a análise/stems, endereçados por hash, deixam de ser encontrados. As opções (obra como fonte da verdade × re-hash controlado × cópia com tags corrigidas) estão no [GAP](gaps/2026-12-02-id3-nao-editavel-no-arquivo.md).
 
 **Prova:** `kentron_ffi` **84** — composição e caixa de título, editar mudando o título exibido e preservando id/versão, leitura crua de volta, título vazio e `..` recusados; `flutter test` **186** — partes da gravação (tags e nome de arquivo), import gravando artista/álbum/ano e mostrando `Fernandinho, Faz Chover (Uma Nova História, 2015)`; `cargo test --workspace` **425**; `analyze` limpo; `l10n` verde.
+
+## R1 · O pulso do Estudo não afirma o compasso (2026-12-02)
+
+**Status:** entregue e integrado (`main` local). Correção de uma afirmação falsa na tela.
+
+**Demanda:** *"em vez de colocar as '3' bolinhas marcando o metrônomo… se não damos certeza se é 3/4, 4/4 ou 6/8, por qual razão estamos atribuindo essa informação no player?"*.
+
+**Causa:** a fileira de batidas vinha de `batidas` (o compasso lido pelo motor) e **parecia** afirmar o compasso — inclusive o primeiro tempo (a bolinha maior). Como o compasso é justamente o que o motor erra e o usuário não pode corrigir (GAP), a tela estava inventando certeza.
+
+**Entregue:** a fileira **saiu**. Ficou **um** pulso que pisca a cada batida do **andamento**, com o **BPM** ao lado (ou a abstenção), derivado da posição do player e **sem acento de barra**. O Estudo recebe `bpm` — não mais compasso/batidas.
+
+**Prova:** `flutter test` **186** — o pulso mostra `96 BPM` e não renderiza `CircleAvatar`; sem BPM a tela diz que o motor não decidiu; a abertura pela biblioteca mostra o BPM da análise. `analyze` limpo, `l10n` do diff verde.

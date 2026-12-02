@@ -27,8 +27,7 @@ class StudyPage extends StatefulWidget {
     super.key,
     required this.titulo,
     required this.mix,
-    this.compassoS,
-    this.batidas,
+    this.bpm,
     this.criarEngine = criarEngineJustAudio,
   });
 
@@ -38,11 +37,13 @@ class StudyPage extends StatefulWidget {
   /// O **áudio importado** — o único player do estudo.
   final String mix;
 
-  /// A duração da barra (do motor), para o metrônomo. `null` = motor abstém.
-  final double? compassoS;
-
-  /// As batidas por compasso (do motor). `null` = motor abstém.
-  final int? batidas;
+  /// O andamento lido pelo motor, em BPM. É o **único** dado de tempo que a
+  /// tela usa: o pulso pisca a cada batida e o número aparece ao lado.
+  ///
+  /// O **compasso** (3/4, 4/4, 6/8) **não** entra: enquanto o usuário não puder
+  /// indicá-lo (GAP de 2026-12-02), desenhar as batidas do compasso seria afirmar
+  /// um dado que não temos. Sem compasso, o pulso é regular, sem acento de barra.
+  final double? bpm;
 
   /// Cria o player único; os testes injetam um dublê (sem som).
   final PlayerEngine Function(String caminho) criarEngine;
@@ -149,14 +150,13 @@ class _StudyPageState extends State<StudyPage> {
 
   /// O índice da batida corrente no compasso, para o metrônomo (F3.3). `null`
   /// quando o motor abstém do compasso — a tela não inventa um pulso.
+  /// O índice da batida corrente (contínuo, sem módulo): serve para a tela saber
+  /// **quando** piscar, não para dizer em que tempo do compasso está.
   int? get _batidaCorrente {
-    final compassoS = widget.compassoS;
-    final batidas = widget.batidas;
-    if (compassoS == null || batidas == null || batidas <= 0 || compassoS <= 0) {
-      return null;
-    }
-    final porBatida = compassoS / batidas;
-    return ((_posicao.inMilliseconds / 1000.0) / porBatida).floor() % batidas;
+    final bpm = widget.bpm;
+    if (bpm == null || bpm <= 0) return null;
+    final segundos = _posicao.inMilliseconds / 1000.0;
+    return (segundos * bpm / 60.0).floor();
   }
 
   @override
@@ -178,7 +178,7 @@ class _StudyPageState extends State<StudyPage> {
             loopA: _loopA,
             loopB: _loopB,
             batidaCorrente: _batidaCorrente,
-            batidas: widget.batidas,
+            bpm: widget.bpm,
             aoAlternarPlay: _alternarPlay,
             aoBuscar: _buscar,
             aoMudarVelocidade: _mudarVelocidade,
@@ -212,7 +212,7 @@ class _Transporte extends StatelessWidget {
     required this.loopA,
     required this.loopB,
     required this.batidaCorrente,
-    required this.batidas,
+    required this.bpm,
     required this.aoAlternarPlay,
     required this.aoBuscar,
     required this.aoMudarVelocidade,
@@ -229,7 +229,7 @@ class _Transporte extends StatelessWidget {
   final Duration? loopA;
   final Duration? loopB;
   final int? batidaCorrente;
-  final int? batidas;
+  final double? bpm;
   final VoidCallback aoAlternarPlay;
   final ValueChanged<Duration> aoBuscar;
   final ValueChanged<double> aoMudarVelocidade;
@@ -243,19 +243,17 @@ class _Transporte extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        // Metrônomo (F3.3): o pulso do compasso do motor — ou a abstenção.
+        // O pulso: **um** indicador que pisca a cada batida do andamento, com o
+        // BPM ao lado. Sem as bolinhas do compasso — elas afirmavam 3/4, 4/4 ou
+        // 6/8 que o motor (e o usuário) ainda não podem garantir.
         Row(
           children: <Widget>[
-            for (int i = 0; i < (batidas ?? 0); i++)
-              Padding(
-                padding: const EdgeInsets.only(right: 6),
-                child: CircleAvatar(
-                  radius: i == batidaCorrente ? 9 : 6,
-                  backgroundColor: i == batidaCorrente
-                      ? Theme.of(context).colorScheme.primary
-                      : Theme.of(context).disabledColor,
-                ),
-              ),
+            _Pulso(batida: batidaCorrente),
+            const SizedBox(width: 8),
+            Text(
+              bpm == null ? l10n.audioImportNoReading : '${bpm!.round()} BPM',
+              style: Theme.of(context).textTheme.labelLarge,
+            ),
           ],
         ),
         Slider(
@@ -306,6 +304,31 @@ class _Transporte extends StatelessWidget {
           ],
         ),
       ],
+    );
+  }
+}
+
+/// Um indicador que pisca a cada batida — "tic-tac" visual, sem compasso.
+class _Pulso extends StatelessWidget {
+  const _Pulso({required this.batida});
+
+  final int? batida;
+
+  @override
+  Widget build(BuildContext context) {
+    final cores = Theme.of(context).colorScheme;
+    // Pisca no **início** de cada batida: o indicador acende quando o número
+    // muda. Sem acento de barra: não sabemos onde começa o compasso.
+    final aceso = batida != null && batida!.isEven;
+    return Container(
+      width: 14,
+      height: 14,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: batida == null
+            ? cores.outlineVariant
+            : (aceso ? cores.primary : cores.outline),
+      ),
     );
   }
 }
