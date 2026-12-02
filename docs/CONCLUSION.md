@@ -2695,3 +2695,5 @@ Primeiro achado do gate [`auditoria-de-seguranca`](../.agents/skills/auditoria-d
 **Entregue:** a fileira **saiu**. Ficou **um** pulso que pisca a cada batida do **andamento**, com o **BPM** ao lado (ou a abstenção), derivado da posição do player e **sem acento de barra**. O Estudo recebe `bpm` — não mais compasso/batidas.
 
 **Prova:** `flutter test` **186** — o pulso mostra `96 BPM` e não renderiza `CircleAvatar`; sem BPM a tela diz que o motor não decidiu; a abertura pela biblioteca mostra o BPM da análise. `analyze` limpo, `l10n` do diff verde.
+
+**Registro complementar (dono, 2026-12-02):** o **andamento** entra no mesmo GAP do compasso, com **×2/÷2** — *"já é previsto bpm ser dobrado ou não"*. O motor leu 146 BPM em *Faz Chover* (sensação de ~76, não medida); o pulso segue a leitura e ainda não é corrigível. A correção será oferecida (dobrar/dividir), não imposta.
