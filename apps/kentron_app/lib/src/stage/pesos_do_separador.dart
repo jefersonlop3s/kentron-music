@@ -200,3 +200,10 @@ Future<PesosInfo> _instalarOuLimpar(
     throw PesosDoSeparadorErro('o peso baixado foi recusado: $erro');
   }
 }
+
+/// Separa os stems de um áudio (com cache por hash, F2.1). Função de topo para
+/// as telas receberem um dublê nos testes — o default é a ponte de verdade. Vive
+/// aqui desde 2026-12-02: a importação **e** a biblioteca reabrem o Estudo, e as
+/// duas precisam da mesma chamada.
+Future<Stems> separarStemsNaBiblioteca(String caminho) =>
+    separarStems(baseDir: bibliotecaDir(), caminho: caminho);

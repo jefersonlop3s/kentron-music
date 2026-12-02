@@ -54,6 +54,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   double dco_decode_box_autoadd_f_32(dynamic raw);
 
   @protected
+  GravacaoDaVersao dco_decode_box_autoadd_gravacao_da_versao(dynamic raw);
+
+  @protected
   PestanaAcorde dco_decode_box_autoadd_pestana_acorde(dynamic raw);
 
   @protected
@@ -91,6 +94,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   GolpePeca dco_decode_golpe_peca(dynamic raw);
+
+  @protected
+  GravacaoDaVersao dco_decode_gravacao_da_versao(dynamic raw);
 
   @protected
   int dco_decode_i_32(dynamic raw);
@@ -184,6 +190,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   double? dco_decode_opt_box_autoadd_f_32(dynamic raw);
+
+  @protected
+  GravacaoDaVersao? dco_decode_opt_box_autoadd_gravacao_da_versao(dynamic raw);
 
   @protected
   PestanaAcorde? dco_decode_opt_box_autoadd_pestana_acorde(dynamic raw);
@@ -294,6 +303,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   double sse_decode_box_autoadd_f_32(SseDeserializer deserializer);
 
   @protected
+  GravacaoDaVersao sse_decode_box_autoadd_gravacao_da_versao(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   PestanaAcorde sse_decode_box_autoadd_pestana_acorde(
     SseDeserializer deserializer,
   );
@@ -335,6 +349,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   GolpePeca sse_decode_golpe_peca(SseDeserializer deserializer);
+
+  @protected
+  GravacaoDaVersao sse_decode_gravacao_da_versao(SseDeserializer deserializer);
 
   @protected
   int sse_decode_i_32(SseDeserializer deserializer);
@@ -456,6 +473,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   double? sse_decode_opt_box_autoadd_f_32(SseDeserializer deserializer);
+
+  @protected
+  GravacaoDaVersao? sse_decode_opt_box_autoadd_gravacao_da_versao(
+    SseDeserializer deserializer,
+  );
 
   @protected
   PestanaAcorde? sse_decode_opt_box_autoadd_pestana_acorde(
@@ -582,6 +604,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_f_32(double self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_gravacao_da_versao(
+    GravacaoDaVersao self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_pestana_acorde(
     PestanaAcorde self,
     SseSerializer serializer,
@@ -634,6 +662,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_golpe_peca(GolpePeca self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_gravacao_da_versao(
+    GravacaoDaVersao self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_i_32(int self, SseSerializer serializer);
@@ -799,6 +833,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_box_autoadd_f_32(double? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_gravacao_da_versao(
+    GravacaoDaVersao? self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_opt_box_autoadd_pestana_acorde(

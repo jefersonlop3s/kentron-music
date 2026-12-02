@@ -76,6 +76,69 @@ void main() {
     );
   });
 
+  test('o ciclo da gravação: ler, renomear e relocalizar pela ponte', () async {
+    // Fecha o ciclo que o dono cobrou: a obra salva é **relida**, renomeada e
+    // reapontada quando o arquivo muda de lugar — tudo pelo cdylib real.
+    final raiz = Directory.systemTemp.createTempSync('kentron-ciclo-');
+    addTearDown(() => raiz.deleteSync(recursive: true));
+    final base = '${raiz.path}/library';
+    final audio = File('${raiz.path}/espelhos.wav')
+      ..writeAsBytesSync(List<int>.generate(1024, (i) => i % 256));
+
+    final salvo = await salvarGravacaoNaBiblioteca(
+      baseDir: base,
+      caminhoAudio: audio.path,
+      titulo: 'Espelhos',
+      tom: 'D',
+      rotulo: null,
+    );
+
+    final gravacao = await gravacaoDaVersao(baseDir: base, versaoId: salvo.id);
+    expect(gravacao, isNotNull);
+    expect(gravacao!.caminho, audio.path);
+    expect(gravacao.existe, isTrue);
+
+    final renomeado = await renomearObra(
+      baseDir: base,
+      id: salvo.id,
+      titulo: 'Espelhos Mágicos',
+    );
+    expect(renomeado.title, 'Espelhos Mágicos');
+    expect(renomeado.id, salvo.id, reason: 'o id é a identidade');
+    expect(renomeado.temGravacao, isTrue);
+    expect(
+      (await listarBiblioteca(baseDir: base)).single.title,
+      'Espelhos Mágicos',
+    );
+
+    // O usuário moveu o arquivo: o vínculo antigo fica inválido…
+    final movido = File('${raiz.path}/outra-pasta/espelhos.wav');
+    movido.parent.createSync(recursive: true);
+    audio.renameSync(movido.path);
+    final invalida = await gravacaoDaVersao(baseDir: base, versaoId: salvo.id);
+    expect(invalida!.existe, isFalse);
+
+    // …e relocalizar recusa outro conteúdo…
+    final outro = File('${raiz.path}/outro.wav')..writeAsBytesSync(<int>[9, 9]);
+    await expectLater(
+      relocalizarGravacao(
+        baseDir: base,
+        versaoId: salvo.id,
+        novoCaminho: outro.path,
+      ),
+      throwsA(predicate((Object e) => '$e'.contains('sha256'))),
+    );
+
+    // …e aceita o arquivo certo no lugar novo.
+    final relocalizada = await relocalizarGravacao(
+      baseDir: base,
+      versaoId: salvo.id,
+      novoCaminho: movido.path,
+    );
+    expect(relocalizada.caminho, movido.path);
+    expect(relocalizada.existe, isTrue);
+  });
+
   test('parse_song atravessa a ponte e devolve o resumo', () async {
     final summary = await parseSong(
       input:

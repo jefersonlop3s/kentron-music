@@ -73,11 +73,6 @@ String _tituloDoArquivo(String caminho) {
 Future<void> anexarGravacaoNaBiblioteca(String versaoId, String caminho) =>
     anexarGravacao(baseDir: bibliotecaDir(), versaoId: versaoId, caminho: caminho);
 
-/// Separa os stems de um áudio (com cache por hash, F2.1). Existe como função de
-/// topo para a tela receber um dublê nos testes — o default é a ponte de verdade.
-Future<Stems> separarStemsNaBiblioteca(String caminho) =>
-    separarStems(baseDir: bibliotecaDir(), caminho: caminho);
-
 /// Gera a trilha de click (metrônomo, F3.3) no compasso do motor. Função de topo
 /// para a tela receber um dublê nos testes.
 Future<String> gerarClickNaBiblioteca(

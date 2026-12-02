@@ -2591,3 +2591,17 @@ Primeiro achado do gate [`auditoria-de-seguranca`](../.agents/skills/auditoria-d
 **Prova:** **macOS** — `flutter build macos --debug` sem contorno, app abre, `RustLib.init()` responde e a `HomePage` renderiza (árvore de widgets pelo VM service). **iOS** — simulador iPhone 18 Pro (iOS 27.2), `flutter run`: Xcode build done, app instalado e aberto, tela renderizada, **sem** `Failed to load dynamic library`.
 
 **De quebra, no iOS:** o pin da toolchain não listava `x86_64-apple-ios` (o Flutter pede no simulador) e o `ort-sys` **não publica binário** para esse alvo — o simulador **Intel** fica fora da matriz; em Apple Silicon o caminho é arm64.
+
+## R1 · Onda 1: o ciclo da gravação fecha (2026-12-02)
+
+**Status:** entregue e integrado (`main` local). Primeira das três ondas combinadas com o dono depois do diagnóstico "funcional longe de pronto".
+
+**O buraco:** o import persistia (ADR-0025 §5), mas **não havia porta de volta** — `StudyPage` só era construída em `audio_import_page.dart`, e o toque numa obra só com gravação abria o leitor com uma cifra vazia (0 seções). O dado sobrevivia; a continuação não.
+
+**Entregue no núcleo:** `gravacao_da_versao` (caminho, sha256, rótulo, `existe`), `relocalizar_gravacao` e `renomear_obra`. Duas decisões de contrato: **relocalizar exige o mesmo sha256** (o vínculo é caminho + conteúdo; aceitar outro arquivo transformaria "mudou de pasta" em "outro áudio virou esta versão") e **renomear não muda o id** (é a identidade que `Execucao.song` grava na agenda — renomear não pode quebrar evento).
+
+**Entregue na tela:** na biblioteca, **Abrir no Estudo** (resolve a gravação, relocaliza quando o arquivo sumiu, lê a análise salva pelo hash para compasso/click/baixo e separa os stems do cache — com diálogo de progresso), **Relocalizar gravação…** e **Renomear obra** no menu da obra; o toque na obra só com gravação vai **direto ao Estudo**; o subtítulo diz `sem cifra — gravação`.
+
+**Prova:** `kentron_ffi` **78** (4 testes: leitura, arquivo movido → recusa por sha256 → relocalização, renomear preservando id/gravação/índice e o guard de `..`), `bridge_test` com o **cdylib real** fazendo o ciclo completo num diretório temporário, `flutter test` **181** (5 testes de tela para a abertura do Estudo: caminho feliz, relocalização, obra sem gravação, falha ao separar e recusa por sha256), `analyze` limpo, `l10n` do diff verde.
+
+**O que continua aberto (ondas 2 e 3):** o áudio ser **ouvido** e aprovado; o relógio único mix/stems; a identidade visual nos componentes; release. E a gravação seguirá **referenciada** — relocalizar agora existe, mas nada copia o áudio para a pasta do app (decisão da ADR-0013, não um esquecimento).

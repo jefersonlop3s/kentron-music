@@ -3,6 +3,7 @@ import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/agenda_page.dart';
 import 'package:kentron_app/src/stage/audio_import_page.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
+import 'package:kentron_app/src/stage/gravacao_da_obra.dart';
 import 'package:kentron_app/src/stage/menu_principal.dart';
 import 'package:kentron_app/src/stage/song_reader_page.dart';
 import 'package:material_ui/material_ui.dart';
@@ -92,6 +93,62 @@ class _LibraryPageState extends State<LibraryPage> {
       MaterialPageRoute<void>(builder: (_) => AudioImportPage(versaoId: id)),
     );
     await _recarregar();
+  }
+
+  /// Reabre o **Estudo** de uma obra com gravação — o caminho que faltava para o
+  /// import sobreviver a fechar o app.
+  Future<void> _abrirEstudo(SongSummary obra) async {
+    await abrirEstudoDaObra(context, id: obra.id, titulo: obra.title);
+    await _recarregar();
+  }
+
+  Future<void> _renomear(SongSummary obra) async {
+    final l10n = CoreL10n.of(context);
+    final controller = TextEditingController(text: obra.title);
+    final titulo = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.obraRenomear),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          decoration: InputDecoration(labelText: l10n.obraTitulo),
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(l10n.acaoCancelar),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(controller.text),
+            child: Text(l10n.acaoSalvar),
+          ),
+        ],
+      ),
+    );
+    if (titulo == null || titulo.trim().isEmpty) return;
+    try {
+      await renomearObraNaBiblioteca(obra.id, titulo);
+      await _recarregar();
+    } on Object catch (erro) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$erro')));
+    }
+  }
+
+  Future<void> _relocalizar(SongSummary obra) async {
+    final l10n = CoreL10n.of(context);
+    final caminho = await escolherAudioParaRelocalizar();
+    if (caminho == null) return;
+    try {
+      await relocalizarGravacaoDaObra(obra.id, caminho);
+      await _recarregar();
+    } on Object catch (erro) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('${l10n.estudoRelocalizarFalhou}: $erro')),
+      );
+    }
   }
 
   Future<void> _removerCifra(String id) async {
@@ -192,7 +249,12 @@ class _LibraryPageState extends State<LibraryPage> {
           final musica = _musicas[indice];
           final tom = musica.key ?? '?';
           final l10n = CoreL10n.of(context);
+          // Obra **só com gravação** não abre cifra vazia: vai direto ao Estudo.
+          final soGravacao = musica.sections == 0 && musica.temGravacao;
           return ListTile(
+            onTap: soGravacao
+                ? () => _abrirEstudo(musica)
+                : () => _abrirModoPalco(indice),
             leading: Icon(musica.temGravacao ? Icons.album : Icons.music_note),
             title: Row(
               children: <Widget>[
@@ -212,13 +274,76 @@ class _LibraryPageState extends State<LibraryPage> {
                 ],
               ],
             ),
-            subtitle: Text('${musica.interprete ?? musica.artist ?? 'sem artista'} · tom $tom · ${musica.sections} seção(ões)'),
+            subtitle: Text(
+              musica.sections == 0
+                  ? '${l10n.obraSemNotacao} · tom $tom'
+                  : '${musica.interprete ?? musica.artist ?? 'sem artista'} · tom $tom · ${musica.sections} seção(ões)',
+            ),
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                IconButton(icon: const Icon(Icons.audio_file_outlined), tooltip: l10n.libraryAttachAudio, onPressed: () => _anexarAudio(indice)),
-                IconButton(icon: const Icon(Icons.visibility), tooltip: 'Abrir no Modo Palco', onPressed: () => _abrirModoPalco(indice)),
-                IconButton(icon: const Icon(Icons.delete_outline), tooltip: 'Remover', onPressed: () => _removerCifra(musica.id)),
+                IconButton(
+                  icon: const Icon(Icons.audio_file_outlined),
+                  tooltip: l10n.libraryAttachAudio,
+                  onPressed: () => _anexarAudio(indice),
+                ),
+                PopupMenuButton<String>(
+                  tooltip: l10n.navLibrary,
+                  onSelected: (acao) {
+                    switch (acao) {
+                      case 'estudo':
+                        _abrirEstudo(musica);
+                      case 'palco':
+                        _abrirModoPalco(indice);
+                      case 'renomear':
+                        _renomear(musica);
+                      case 'relocalizar':
+                        _relocalizar(musica);
+                      case 'remover':
+                        _removerCifra(musica.id);
+                    }
+                  },
+                  itemBuilder: (context) => <PopupMenuEntry<String>>[
+                    if (musica.temGravacao)
+                      PopupMenuItem<String>(
+                        value: 'estudo',
+                        child: ListTile(
+                          leading: const Icon(Icons.graphic_eq),
+                          title: Text(l10n.obraAbrirEstudo),
+                        ),
+                      ),
+                    if (musica.temGravacao)
+                      PopupMenuItem<String>(
+                        value: 'relocalizar',
+                        child: ListTile(
+                          leading: const Icon(Icons.drive_file_move_outline),
+                          title: Text(l10n.obraRelocalizar),
+                        ),
+                      ),
+                    if (musica.sections > 0)
+                      PopupMenuItem<String>(
+                        value: 'palco',
+                        child: ListTile(
+                          leading: const Icon(Icons.visibility),
+                          title: Text(l10n.agendaOpenInStage),
+                        ),
+                      ),
+                    PopupMenuItem<String>(
+                      value: 'renomear',
+                      child: ListTile(
+                        leading: const Icon(Icons.edit_outlined),
+                        title: Text(l10n.obraRenomear),
+                      ),
+                    ),
+                    PopupMenuItem<String>(
+                      value: 'remover',
+                      child: ListTile(
+                        leading: const Icon(Icons.delete_outline),
+                        title: Text(l10n.obraRemover),
+                      ),
+                    ),
+                  ],
+                ),
               ],
             ),
           );

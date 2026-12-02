@@ -652,6 +652,136 @@ pub fn salvar_gravacao_na_biblioteca(
     Ok(summary_do_bundle(&bundle))
 }
 
+/// A **gravação** de uma versão, como a tela precisa vê-la (ADR-0025).
+#[derive(Debug, Clone)]
+pub struct GravacaoDaVersao {
+    /// Caminho do arquivo, como foi importado.
+    pub caminho: String,
+    /// sha256 do conteúdo — a identidade do áudio.
+    pub hash: String,
+    /// Rótulo declarado (ex.: `ao vivo`), quando houver.
+    pub rotulo: Option<String>,
+    /// `false` quando o arquivo **não está mais** no caminho: é o caso que pede
+    /// relocalização em vez de fingir que sumiu (ADR-0025 §3).
+    pub existe: bool,
+}
+
+/// Lê a gravação vinculada a uma versão.
+///
+/// Sem isso a biblioteca não tinha como **voltar ao Estudo**: a obra persistia,
+/// mas o caminho do áudio ficava só no manifesto. Devolve `None` quando a versão
+/// não tem gravação (a cifra pura).
+///
+/// # Errors
+///
+/// Devolve erro quando o `id` não serve de nome de arquivo ou o bundle não pode
+/// ser lido.
+pub fn gravacao_da_versao(
+    base_dir: String,
+    versao_id: String,
+) -> Result<Option<GravacaoDaVersao>, String> {
+    let versao_id = id_de_arquivo(&versao_id)?;
+    let dir = std::path::Path::new(&base_dir).join(&versao_id);
+    let bundle = notation_bundle::bundle_store::load_bundle(&dir)
+        .map_err(|erro| format!("erro ao carregar a versão {versao_id}: {erro}"))?;
+    let Some(gravacao) = bundle.versao().gravacao() else {
+        return Ok(None);
+    };
+    Ok(Some(GravacaoDaVersao {
+        caminho: gravacao.caminho().to_owned(),
+        hash: gravacao.hash().to_owned(),
+        rotulo: gravacao.rotulo().map(str::to_owned),
+        existe: std::path::Path::new(gravacao.caminho()).is_file(),
+    }))
+}
+
+/// **Relocaliza** a gravação de uma versão após o arquivo mudar de lugar.
+///
+/// O vínculo é *caminho + sha256*; aceitar um arquivo só pelo nome transformaria
+/// "o áudio mudou de pasta" em "outro áudio virou esta versão". Por isso o
+/// `sha256` do novo caminho tem de ser **o mesmo** — arquivo diferente é recusado
+/// com a razão.
+///
+/// # Errors
+///
+/// Devolve erro quando o `id` não serve de nome de arquivo, a versão não tem
+/// gravação, o arquivo novo não pode ser lido/hasheado ou o conteúdo **não é o
+/// mesmo** da gravação vinculada.
+pub fn relocalizar_gravacao(
+    base_dir: String,
+    versao_id: String,
+    novo_caminho: String,
+) -> Result<GravacaoDaVersao, String> {
+    let versao_id = id_de_arquivo(&versao_id)?;
+    let dir = std::path::Path::new(&base_dir).join(&versao_id);
+    let bundle = notation_bundle::bundle_store::load_bundle(&dir)
+        .map_err(|erro| format!("erro ao carregar a versão {versao_id}: {erro}"))?;
+    let Some(gravacao) = bundle.versao().gravacao() else {
+        return Err(format!("a versão {versao_id} não tem gravação vinculada"));
+    };
+    let esperado = gravacao.hash().to_owned();
+    let hash = hash_do_arquivo(&novo_caminho)?;
+    if hash != esperado {
+        return Err(format!(
+            "o arquivo escolhido não é a mesma gravação: sha256 {hash}, esperado {esperado}"
+        ));
+    }
+    let rotulo = gravacao.rotulo().map(str::to_owned);
+    let mut nova = notation_bundle::bundle::Gravacao::nova(hash.clone(), novo_caminho.clone());
+    if let Some(rotulo) = rotulo.as_deref() {
+        nova = nova.com_rotulo(rotulo);
+    }
+    let versao = bundle.versao().clone().com_gravacao(nova);
+    let bundle = bundle.com_versao(versao);
+    notation_bundle::bundle_store::save_bundle(&dir, &bundle, None)
+        .map_err(|erro| format!("erro ao salvar a versão {versao_id}: {erro}"))?;
+    Ok(GravacaoDaVersao {
+        caminho: novo_caminho,
+        hash,
+        rotulo,
+        existe: true,
+    })
+}
+
+/// Renomeia a **obra** (o título que a biblioteca e a agenda mostram).
+///
+/// O `id` **não muda**: ele é a identidade que a agenda grava (`Execucao.song`) e
+/// renomear não pode quebrar evento nenhum.
+///
+/// # Errors
+///
+/// Devolve erro quando o `id` não serve de nome de arquivo, o título é vazio, o
+/// bundle não pode ser lido/gravado ou o índice não pode ser atualizado.
+pub fn renomear_obra(base_dir: String, id: String, titulo: String) -> Result<SongSummary, String> {
+    let id = id_de_arquivo(&id)?;
+    let titulo = titulo.trim();
+    if titulo.is_empty() {
+        return Err("o título não pode ficar vazio".to_owned());
+    }
+    let path: &std::path::Path = base_dir.as_ref();
+    let dir = path.join(&id);
+    let bundle = notation_bundle::bundle_store::load_bundle(&dir)
+        .map_err(|erro| format!("erro ao carregar a obra {id}: {erro}"))?;
+    let mut song = bundle.song().clone();
+    song.metadata.insert("title".to_owned(), titulo.to_owned());
+    let song_id =
+        notation_bundle::bundle::SongId::new(&id).map_err(|erro| format!("id inválido: {erro}"))?;
+    let bundle = notation_bundle::bundle::SongBundle::new(song_id.clone(), song)
+        .map_err(|erro| format!("bundle inválido: {erro}"))?
+        .com_versao(bundle.versao().clone());
+    notation_bundle::bundle_store::save_bundle(&dir, &bundle, None)
+        .map_err(|erro| format!("erro ao salvar a obra {id}: {erro}"))?;
+
+    let mut library = indice_atual(path)?;
+    library.remove(&song_id);
+    library
+        .add(bundle.clone())
+        .map_err(|erro| format!("erro ao indexar a obra: {erro}"))?;
+    notation_bundle::bundle_store::save_library(path, &library)
+        .map_err(|erro| format!("erro ao salvar o índice: {erro}"))?;
+    Ok(summary_do_bundle(&bundle))
+}
+
 /// Lê o índice da biblioteca tratando **apenas** o índice ausente como vazio.
 ///
 /// A primeira gravação acontece num diretório sem `library.json`, então ausência
@@ -2787,6 +2917,135 @@ mod tests {
         assert_eq!(titulos.len(), 2);
         assert!(titulos.iter().any(|t| t == "Santo"));
         assert!(titulos.iter().any(|t| t == "Santo (gravação)"));
+    }
+
+    #[test]
+    fn a_gravacao_vinculada_e_legivel_pela_versao() {
+        let scratch = Scratch::new("gravacao-leitura");
+        let base = scratch.base_dir();
+        let audio = audio_de_mentira(&scratch, "santo.wav", b"conteudo da versao");
+        let salvo = salvar_gravacao_na_biblioteca(
+            base.clone(),
+            audio.clone(),
+            "Santo".to_owned(),
+            Some("C".to_owned()),
+            Some("ao vivo".to_owned()),
+        )
+        .expect("salvar a gravação");
+
+        let gravacao = gravacao_da_versao(base.clone(), salvo.id.clone())
+            .expect("ler a gravação")
+            .expect("a versão tem gravação");
+        assert_eq!(gravacao.caminho, audio);
+        assert_eq!(
+            gravacao.hash,
+            hash_do_arquivo(&audio).expect("hash do mesmo arquivo")
+        );
+        assert!(
+            salvo.id.ends_with(&gravacao.hash[..8]),
+            "o id carrega os 8 primeiros do sha256"
+        );
+        assert_eq!(gravacao.rotulo.as_deref(), Some("ao vivo"));
+        assert!(gravacao.existe);
+
+        // Cifra pura não tem gravação: `None`, não erro.
+        salvar_na_biblioteca(
+            base.clone(),
+            "cifra-pura".to_owned(),
+            "{title: Cifra pura}\n{key: G}\n\n[Verse]\n[G]texto\n".to_owned(),
+        )
+        .expect("salvar cifra");
+        assert!(
+            gravacao_da_versao(base, "cifra-pura".to_owned())
+                .expect("ler")
+                .is_none()
+        );
+    }
+
+    #[test]
+    fn arquivo_fora_do_lugar_e_dito_como_tal_e_relocaliza_so_com_o_mesmo_conteudo() {
+        let scratch = Scratch::new("gravacao-relocalizar");
+        let base = scratch.base_dir();
+        let audio = audio_de_mentira(&scratch, "original.wav", b"o mesmo conteudo");
+        let salvo = salvar_gravacao_na_biblioteca(
+            base.clone(),
+            audio.clone(),
+            "Santo".to_owned(),
+            None,
+            None,
+        )
+        .expect("salvar");
+
+        // O usuário moveu o arquivo.
+        let movido = scratch.path().join("outra pasta");
+        std::fs::create_dir_all(&movido).expect("criar pasta");
+        let novo = movido.join("renomeado.wav");
+        std::fs::rename(&audio, &novo).expect("mover");
+        let movido_txt = novo.to_string_lossy().into_owned();
+        assert!(
+            !gravacao_da_versao(base.clone(), salvo.id.clone())
+                .expect("ler")
+                .expect("tem gravação")
+                .existe,
+            "o vínculo aponta para o caminho antigo"
+        );
+
+        // Arquivo DIFERENTE é recusado: o vínculo é caminho + sha256.
+        let outro = audio_de_mentira(&scratch, "outro.wav", b"outro conteudo");
+        let erro = relocalizar_gravacao(base.clone(), salvo.id.clone(), outro)
+            .expect_err("não é a mesma gravação");
+        assert!(erro.contains("sha256"), "a recusa explica o hash: {erro}");
+
+        // O arquivo certo, no lugar novo, é aceito.
+        let relocalizada = relocalizar_gravacao(base.clone(), salvo.id.clone(), movido_txt.clone())
+            .expect("relocalizar");
+        assert_eq!(relocalizada.caminho, movido_txt);
+        assert!(relocalizada.existe);
+        let depois = gravacao_da_versao(base, salvo.id)
+            .expect("ler")
+            .expect("tem");
+        assert_eq!(depois.caminho, movido_txt);
+    }
+
+    #[test]
+    fn renomear_muda_o_titulo_e_preserva_id_gravacao_e_agenda() {
+        let scratch = Scratch::new("renomear");
+        let base = scratch.base_dir();
+        let audio = audio_de_mentira(&scratch, "sem nome.wav", b"conteudo");
+        let salvo =
+            salvar_gravacao_na_biblioteca(base.clone(), audio, "Sem nome".to_owned(), None, None)
+                .expect("salvar");
+
+        let renomeado = renomear_obra(
+            base.clone(),
+            salvo.id.clone(),
+            "  Santo de verdade  ".to_owned(),
+        )
+        .expect("renomear");
+        assert_eq!(
+            renomeado.title, "Santo de verdade",
+            "título sem espaços nas pontas"
+        );
+        assert_eq!(renomeado.id, salvo.id, "o id é a identidade: não muda");
+        assert!(renomeado.tem_gravacao, "a gravação continua vinculada");
+
+        let lista = listar_biblioteca(base.clone()).expect("listar");
+        assert_eq!(lista.len(), 1);
+        assert_eq!(lista[0].title, "Santo de verdade");
+
+        let erro = renomear_obra(base, salvo.id, "   ".to_owned()).expect_err("vazio recusa");
+        assert!(erro.contains("vazio"), "a recusa diz o motivo: {erro}");
+    }
+
+    #[test]
+    fn as_operacoes_da_gravacao_recusam_id_que_escapa_do_diretorio() {
+        let scratch = Scratch::new("gravacao-guard");
+        let base = scratch.base_dir();
+        assert!(gravacao_da_versao(base.clone(), "../fora".to_owned()).is_err());
+        assert!(
+            relocalizar_gravacao(base.clone(), "../fora".to_owned(), "/tmp/x".to_owned()).is_err()
+        );
+        assert!(renomear_obra(base, "../fora".to_owned(), "X".to_owned()).is_err());
     }
 
     #[test]

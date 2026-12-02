@@ -8,7 +8,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `biblioteca_atual`, `caminho_da_analise`, `caminho_do_modelo_whisper`, `caminho_dos_pesos`, `conferir_modelo_whisper`, `conferir_pesos`, `descrever_modelo`, `detail`, `disponivel_bytes_impl`, `disponivel_bytes`, `evento`, `execucao_da_entrada`, `gravar_agenda`, `hash_do_arquivo`, `id_da_gravacao`, `id_de_arquivo`, `indice_atual`, `key_note`, `ler_agendas`, `origem_da_terca`, `palavras_da_transcricao`, `promover_pesos`, `resumo_de_analise`, `separar_com_separador`, `slug_do_titulo`, `song_key`, `stems_do_diretorio`, `summary_da_obra`, `summary_do_bundle`, `summary`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `AnaliseNoDisco`, `ManifestStems`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// Analisa um arquivo de áudio do usuário e devolve o resumo musical.
 ///
@@ -157,6 +157,65 @@ Future<SongSummary> salvarGravacaoNaBiblioteca({
   titulo: titulo,
   tom: tom,
   rotulo: rotulo,
+);
+
+/// Lê a gravação vinculada a uma versão.
+///
+/// Sem isso a biblioteca não tinha como **voltar ao Estudo**: a obra persistia,
+/// mas o caminho do áudio ficava só no manifesto. Devolve `None` quando a versão
+/// não tem gravação (a cifra pura).
+///
+/// # Errors
+///
+/// Devolve erro quando o `id` não serve de nome de arquivo ou o bundle não pode
+/// ser lido.
+Future<GravacaoDaVersao?> gravacaoDaVersao({
+  required String baseDir,
+  required String versaoId,
+}) => RustLib.instance.api.crateBridgeGravacaoDaVersao(
+  baseDir: baseDir,
+  versaoId: versaoId,
+);
+
+/// **Relocaliza** a gravação de uma versão após o arquivo mudar de lugar.
+///
+/// O vínculo é *caminho + sha256*; aceitar um arquivo só pelo nome transformaria
+/// "o áudio mudou de pasta" em "outro áudio virou esta versão". Por isso o
+/// `sha256` do novo caminho tem de ser **o mesmo** — arquivo diferente é recusado
+/// com a razão.
+///
+/// # Errors
+///
+/// Devolve erro quando o `id` não serve de nome de arquivo, a versão não tem
+/// gravação, o arquivo novo não pode ser lido/hasheado ou o conteúdo **não é o
+/// mesmo** da gravação vinculada.
+Future<GravacaoDaVersao> relocalizarGravacao({
+  required String baseDir,
+  required String versaoId,
+  required String novoCaminho,
+}) => RustLib.instance.api.crateBridgeRelocalizarGravacao(
+  baseDir: baseDir,
+  versaoId: versaoId,
+  novoCaminho: novoCaminho,
+);
+
+/// Renomeia a **obra** (o título que a biblioteca e a agenda mostram).
+///
+/// O `id` **não muda**: ele é a identidade que a agenda grava (`Execucao.song`) e
+/// renomear não pode quebrar evento nenhum.
+///
+/// # Errors
+///
+/// Devolve erro quando o `id` não serve de nome de arquivo, o título é vazio, o
+/// bundle não pode ser lido/gravado ou o índice não pode ser atualizado.
+Future<SongSummary> renomearObra({
+  required String baseDir,
+  required String id,
+  required String titulo,
+}) => RustLib.instance.api.crateBridgeRenomearObra(
+  baseDir: baseDir,
+  id: id,
+  titulo: titulo,
 );
 
 /// Carrega uma cifra da biblioteca local e devolve o ChordPro.
@@ -1126,6 +1185,43 @@ class GolpePeca {
           tempoS == other.tempoS &&
           peca == other.peca &&
           energia == other.energia;
+}
+
+/// A **gravação** de uma versão, como a tela precisa vê-la (ADR-0025).
+class GravacaoDaVersao {
+  /// Caminho do arquivo, como foi importado.
+  final String caminho;
+
+  /// sha256 do conteúdo — a identidade do áudio.
+  final String hash;
+
+  /// Rótulo declarado (ex.: `ao vivo`), quando houver.
+  final String? rotulo;
+
+  /// `false` quando o arquivo **não está mais** no caminho: é o caso que pede
+  /// relocalização em vez de fingir que sumiu (ADR-0025 §3).
+  final bool existe;
+
+  const GravacaoDaVersao({
+    required this.caminho,
+    required this.hash,
+    this.rotulo,
+    required this.existe,
+  });
+
+  @override
+  int get hashCode =>
+      caminho.hashCode ^ hash.hashCode ^ rotulo.hashCode ^ existe.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is GravacaoDaVersao &&
+          runtimeType == other.runtimeType &&
+          caminho == other.caminho &&
+          hash == other.hash &&
+          rotulo == other.rotulo &&
+          existe == other.existe;
 }
 
 /// O veredito da **guarda de memória** para a separação local (E-005).

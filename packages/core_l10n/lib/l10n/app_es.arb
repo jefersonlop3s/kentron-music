@@ -356,5 +356,19 @@
   "idiomaFalhou": "No fue posible guardar la elección de idioma",
   "idiomaPortugues": "Português",
   "idiomaIngles": "English",
-  "idiomaEspanhol": "Español"
+  "idiomaEspanhol": "Español",
+  "estudoAbrindo": "Abriendo el estudio…",
+  "estudoSemGravacao": "Esta obra no tiene grabación vinculada.",
+  "estudoRelocalizando": "Relocalizando la grabación…",
+  "estudoRelocalizarFalhou": "No fue posible relocalizar la grabación",
+  "estudoSeparando": "Separando los stems… puede tardar algunos minutos",
+  "estudoSepararFalhou": "No fue posible abrir los stems",
+  "obraAbrirEstudo": "Abrir en Estudio",
+  "obraRenomear": "Renombrar obra",
+  "obraTitulo": "Título de la obra",
+  "obraRelocalizar": "Relocalizar grabación…",
+  "obraSemNotacao": "sin cifra — grabación",
+  "acaoSalvar": "Guardar",
+  "acaoCancelar": "Cancelar",
+  "obraRemover": "Eliminar"
 }

@@ -809,5 +809,22 @@
   },
   "idiomaPortugues": "Português",
   "idiomaIngles": "English",
-  "idiomaEspanhol": "Español"
+  "idiomaEspanhol": "Español",
+  "estudoAbrindo": "Opening the study…",
+  "estudoSemGravacao": "This work has no linked recording.",
+  "estudoRelocalizando": "Relocating the recording…",
+  "estudoRelocalizarFalhou": "Could not relocate the recording",
+  "estudoSeparando": "Separating the stems… this can take a few minutes",
+  "estudoSepararFalhou": "Could not open the stems",
+  "obraAbrirEstudo": "Open in Study",
+  "obraRenomear": "Rename work",
+  "obraTitulo": "Work title",
+  "obraRelocalizar": "Relocate recording…",
+  "obraSemNotacao": "no chart — recording",
+  "acaoSalvar": "Save",
+  "acaoCancelar": "Cancel",
+  "@obraSemNotacao": {
+    "description": "Subtitle for a work that only has a recording."
+  },
+  "obraRemover": "Remove"
 }
