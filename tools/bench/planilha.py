@@ -61,7 +61,13 @@ def compasso_por_nome(nome: str) -> tuple[int, int] | None:
     return (num, den) if num > 0 and den > 0 else None
 
 
-def gerar(json_path: str, saida: str, compasso_forcado: str | None, titulo: str) -> str:
+def gerar(
+    json_path: str,
+    saida: str,
+    compasso_forcado: str | None,
+    titulo: str,
+    bpm_forcado: float | None = None,
+) -> str:
     dados = json.load(open(json_path, encoding='utf-8'))
     if 'report' in dados and isinstance(dados['report'], dict):
         dados = dados['report']
@@ -78,6 +84,10 @@ def gerar(json_path: str, saida: str, compasso_forcado: str | None, titulo: str)
     barra = float(compasso.get('compasso_s') or 0.0)
     metro_nome = (compasso.get('leitura') or {}).get('nome') or ''
 
+    # O **usuário** pode indicar o andamento: a batida passa a ser `60/bpm`.
+    if bpm_forcado and bpm_forcado > 0:
+        periodo = 60.0 / bpm_forcado
+        barra = periodo * batidas if batidas > 0 else 0.0
     # O **usuário** pode indicar o compasso: a barra dele é `batidas × batida`.
     # A batida continua a medida (é o pulso do áudio); só a contagem muda.
     if compasso_forcado:
@@ -143,6 +153,8 @@ def main() -> int:
                     help='binário do motor (default: target/release/mir)')
     ap.add_argument('--compasso', default=None,
                     help='indica o compasso do gabarito (3/4, 4/4, 6/8)')
+    ap.add_argument('--bpm', type=float, default=None,
+                    help='indica o andamento (a batida vira 60/BPM; útil quando o motor lê dobrado)')
     ap.add_argument('--out', default=os.path.expanduser('~/Documents/kentron-gabaritos'),
                     help='pasta do gabarito (default: ~/Documents/kentron-gabaritos)')
     args = ap.parse_args()
@@ -158,7 +170,7 @@ def main() -> int:
             return 2
         with open(json_path, 'w', encoding='utf-8') as fh:
             subprocess.run([args.mir, args.audio, '--json'], check=True, stdout=fh)
-    gerar(json_path, args.out, args.compasso, titulo)
+    gerar(json_path, args.out, args.compasso, titulo, args.bpm)
     return 0
 
 
