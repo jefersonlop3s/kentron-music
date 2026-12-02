@@ -2711,3 +2711,13 @@ Primeiro achado do gate [`auditoria-de-seguranca`](../.agents/skills/auditoria-d
 **Requisitos e aceite:** seletor **sempre visível** com o modelo em uso; escolha **persistente** (recomendado: global, com exceção por transcrição); baixar/remover modelos a qualquer momento; **dizer qual modelo transcreveu**. Aceite: dois modelos instalados, escolher o segundo, reabrir o app, transcrever → o núcleo recebe o escolhido; voltar ao primeiro e repetir.
 
 [GAP](gaps/2026-12-02-modelo-do-whisper-nao-selecionavel.md).
+
+## R1 · Dois defeitos do uso real: cifra sem acordes e separação única (2026-12-02)
+
+**Status:** corrigidos e integrados (`main` local).
+
+**(1) Cifra sem cifra.** O botão *Ver cifra com grade* chamava `sheet::cifra_com_barras`, que escreve **só a letra com as barras** — nunca escreveu acorde. A ponte passou a usar `sheet::montar` (acorde na sílaba medida, seções) + `notation_bundle::chordpro::write`. **Medido na gravação real:** a saída agora tem `[Ebsus4]` e `[A · introducao]`; as barras seguem ausentes quando a grade não é confiável — o que é decisão do motor, não omissão da tela. O GAP da cifra continua aberto pela **precisão** e pela exibição no Estudo.
+
+**(2) A segunda separação não roda.** `only one environment is allowed per process`: o `ort` proíbe dois ambientes e o código criava um por chamada. Agora o ambiente é **um por processo** (`OnceLock`). **Provado com duas separações reais no mesmo processo** (dois áudios sintéticos distintos, 7,4 s e 7,3 s, `cacheado=false` nas duas); antes a segunda estourava.
+
+**Prova:** `cargo test --workspace` **425**, `flutter test` **186**, `analyze` limpo, `l10n` do diff verde.

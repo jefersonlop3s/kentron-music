@@ -75,6 +75,20 @@ fn preparar_audio(audio: &Audio) -> Result<Vec<Vec<f32>>, String> {
     Ok(vec![amostras.clone(), amostras])
 }
 
+/// O ambiente do `ort` — **um por processo**.
+///
+/// A biblioteca proíbe criar dois (`only one environment is allowed per
+/// process`); o código criava um a cada separação, então a **segunda** falhava
+/// (medido no uso real de 2026-12-02). O ambiente é criado uma vez e reusado
+/// pelas sessões.
+fn ambiente_do_ort() -> Result<&'static ort::environment::Environment, String> {
+    static AMBIENTE: std::sync::OnceLock<Option<ort::environment::Environment>> = std::sync::OnceLock::new();
+    AMBIENTE
+        .get_or_init(|| ort::init().build().ok())
+        .as_ref()
+        .ok_or_else(|| "não foi possível inicializar o runtime do ONNX".to_owned())
+}
+
 /// Separa o áudio em stems e **escreve cada um em disco**, com memória
 /// limitada pela janela do modelo (E-005, medido em 2026-12-01).
 ///
@@ -102,13 +116,13 @@ pub fn separar_para_diretorio(
     }
 
     // Carrega o modelo ONNX
-    let env = ort::init().build().map_err(|e| e.to_string())?;
+    let env = ambiente_do_ort()?;
     use ort::session::{Session, builder::AutoDevicePolicy};
     // `PreferCPU` **não é só determinismo**: medido em 2026-12-01, sem ele o
     // `ort` tenta compilar o modelo no CoreML e o ONNX de 4 stems de
     // `StemSplitio/htdemucs-onnx` **não carrega** (`Espresso exception:
     // generic_general_slice`). Com ele, carrega.
-    let mut sess = Session::builder(&env)
+    let mut sess = Session::builder(env)
         .map_err(|e| e.to_string())?
         .with_intra_threads(2)
         .map_err(|e| e.to_string())?

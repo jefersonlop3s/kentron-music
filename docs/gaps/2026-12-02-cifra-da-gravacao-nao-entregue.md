@@ -7,6 +7,18 @@
 
 ---
 
+## Correção de 2026-12-02 (a tela mostrava letra, não cifra)
+
+O botão **Ver cifra com grade** chamava `cifra_com_barras`, que escreve **só a
+letra com as barras** — **nenhum acorde**. Medido no uso real: a saída saía
+`{title} {key} {tempo}` + a letra, sem `[acorde]` e sem `|` (a grade também não
+era confiável). **Corrigido:** a ponte passou a usar `sheet::montar` +
+`chordpro::write` — o acorde vem **na sílaba medida** (ex.: `[Ebsus4]`), com as
+seções. Verificado com a gravação real: a saída agora tem acordes. As **barras**
+(`|`) continuam fora quando a grade não é confiável — decisão do motor, não da
+tela. O que segue aberto aqui é a **precisão** de tom/acordes e a **cifra no
+Estudo**.
+
 ## O que existe hoje (2026-12-02)
 
 - `mir_engine::sheet::cifra_de_acordes` monta o **ChordPro** a partir do relatório (título, `{key}`, `{tempo}`, `{time}`, seções com acordes; sem repetir vizinho).

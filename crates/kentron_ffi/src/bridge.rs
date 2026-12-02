@@ -1956,9 +1956,12 @@ pub fn cifra_com_grade(caminho: String, letra: String, titulo: String) -> Result
         fonograma: None,
         ano_corrente: 2026,
     };
-    Ok(mir_engine::sheet::cifra_com_barras(
-        &relatorio, &alinhadas, &ficha,
-    ))
+    // **A cifra completa**, não só a letra: `montar` coloca o acorde na sílaba
+    // (posição medida no áudio) e o `chordpro::write` serializa. Até 2026-12-02
+    // esta função chamava `cifra_com_barras`, que escreve **só a letra com as
+    // barras** — daí a tela mostrar "cifra" sem nenhum acorde.
+    let musica = mir_engine::sheet::montar(&relatorio, &alinhadas, &ficha);
+    Ok(notation_bundle::chordpro::write(&musica))
 }
 
 /// Leitura de **uma corda** pelo afinador (E-005 F5.1, ADR-0026).
