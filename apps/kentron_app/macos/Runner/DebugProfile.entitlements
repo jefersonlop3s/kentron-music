@@ -2,8 +2,12 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<!-- Debug: SEM sandbox. O dono definiu que a pasta de dados no Unix é
+	     `~/.kentron` (2026-12-01), e um app sandboxed não escreve fora do
+	     contêiner. Release continua sandboxed (o padrão de dados da plataforma
+	     é o contêiner) — a diferença está declarada aqui, de propósito. -->
 	<key>com.apple.security.app-sandbox</key>
-	<true/>
+	<false/>
 	<key>com.apple.security.cs.allow-jit</key>
 	<true/>
 	<key>com.apple.security.network.server</key>

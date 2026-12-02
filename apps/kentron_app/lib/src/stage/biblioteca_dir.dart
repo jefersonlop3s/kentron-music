@@ -61,19 +61,45 @@ Future<void> inicializarBibliotecaDir() async {
   final raiz = _raizPara(Platform.environment, documentos: documentos.path);
   _raizDoAppCache = raiz;
 
-  // Migração do lugar antigo (desktop): `<documentos>/.kentron` → `~/.kentron`.
-  // `rename` no mesmo volume é instantâneo e não deixa cópia pela metade; se o
-  // destino já existe, nada é tocado (o usuário está no lugar novo).
+  // Migração do lugar antigo (desktop): `<documentos>/.kentron/library` →
+  // `~/.kentron/library`. **A biblioteca**, não a raiz: `~/.kentron` já existia
+  // antes (guarda a keystore de assinatura do Android), e a primeira versão
+  // desta migração não rodou por isso — medido no uso real de 2026-12-01.
+  //
+  // Move **entrada por entrada**, sem sobrescrever o que já existe no destino;
+  // `rename` no mesmo volume é instantâneo. No fim, remove o diretório antigo se
+  // ficou vazio (não apaga dado nenhum).
   final antiga = '${documentos.path}/.kentron';
   if ((Platform.isMacOS || Platform.isLinux || Platform.isWindows) &&
-      antiga != raiz &&
-      Directory(antiga).existsSync() &&
-      !Directory(raiz).existsSync()) {
-    try {
-      await Directory(antiga).rename(raiz);
-    } on Object {
-      // Volume diferente ou permissão: segue sem migrar e usa a raiz nova; o
-      // acervo antigo continua onde estava, visível para o usuário mover.
+      antiga != raiz) {
+    final antigaBiblioteca = Directory('$antiga/library');
+    final novaBiblioteca = Directory('$raiz/library');
+    if (antigaBiblioteca.existsSync()) {
+      await novaBiblioteca.create(recursive: true);
+      for (final entrada in antigaBiblioteca.listSync()) {
+        final nome = entrada.uri.pathSegments.last;
+        final destino = '${novaBiblioteca.path}/$nome';
+        if (FileSystemEntity.typeSync(destino) !=
+            FileSystemEntityType.notFound) {
+          continue; // o destino já tem o dado; não sobrescreve
+        }
+        try {
+          await entrada.rename(destino);
+        } on Object {
+          // Volume diferente: o acervo antigo fica onde está, visível.
+        }
+      }
+      try {
+        if (antigaBiblioteca.listSync().isEmpty) {
+          await antigaBiblioteca.delete();
+        }
+        if (Directory(antiga).existsSync() &&
+            Directory(antiga).listSync().isEmpty) {
+          await Directory(antiga).delete();
+        }
+      } on Object {
+        // Sobrou algo: não apaga.
+      }
     }
   }
 
