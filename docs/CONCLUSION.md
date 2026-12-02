@@ -2697,3 +2697,17 @@ Primeiro achado do gate [`auditoria-de-seguranca`](../.agents/skills/auditoria-d
 **Prova:** `flutter test` **186** — o pulso mostra `96 BPM` e não renderiza `CircleAvatar`; sem BPM a tela diz que o motor não decidiu; a abertura pela biblioteca mostra o BPM da análise. `analyze` limpo, `l10n` do diff verde.
 
 **Registro complementar (dono, 2026-12-02):** o **andamento** entra no mesmo GAP do compasso, com **×2/÷2** — *"já é previsto bpm ser dobrado ou não"*. O motor leu 146 BPM em *Faz Chover* (sensação de ~76, não medida); o pulso segue a leitura e ainda não é corrigível. A correção será oferecida (dobrar/dividir), não imposta.
+
+## R1 · GAP registrado: a escolha do modelo da transcrição (2026-12-02)
+
+**Status:** GAP aberto, com o defeito localizado no código e o aceite definido.
+
+**Demanda:** *"a escolha de qual llm usar não é selecionável… depois do primeiro uso, o que marcou, fica; gostaria de opção pra baixar um segundo modelo e poder escolher na transcrição"*.
+
+**O defeito, medido no código:** o seletor do catálogo só é renderizado **sem** modelo instalado (`if (_modeloInstalado == null)`); e a transcrição não usa a escolha — `modeloInstaladoNoDisco()` devolve o **primeiro `.bin` em ordem alfabética**, então `ggml-large…` vence o `small` se ambos existirem. Não há persistência da escolha nem caminho de tela para um segundo modelo.
+
+**Por que importa:** o modelo é a única alavanca de qualidade do usuário — a medição de 2026-11-30 mostra o `small-q5_1` com **0,048** de erro de conteúdo no áudio cru contra **0,163** do turbo (e o small perde metade da letra na voz ao vivo). Não poder escolher é perder essa alavanca.
+
+**Requisitos e aceite:** seletor **sempre visível** com o modelo em uso; escolha **persistente** (recomendado: global, com exceção por transcrição); baixar/remover modelos a qualquer momento; **dizer qual modelo transcreveu**. Aceite: dois modelos instalados, escolher o segundo, reabrir o app, transcrever → o núcleo recebe o escolhido; voltar ao primeiro e repetir.
+
+[GAP](gaps/2026-12-02-modelo-do-whisper-nao-selecionavel.md).
