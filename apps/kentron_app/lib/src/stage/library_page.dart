@@ -3,6 +3,7 @@ import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/agenda_page.dart';
 import 'package:kentron_app/src/stage/audio_import_page.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
+import 'package:kentron_app/src/stage/menu_principal.dart';
 import 'package:kentron_app/src/stage/song_reader_page.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -119,12 +120,14 @@ class _LibraryPageState extends State<LibraryPage> {
 
   @override
   Widget build(BuildContext context) {
+    final CoreL10n l10n = CoreL10n.of(context);
     return Scaffold(
+      drawer: const MenuPrincipal(telaAtual: TelaPrincipal.biblioteca),
       appBar: AppBar(
-        title: const Text('Biblioteca'),
+        title: Text(l10n.navLibrary),
         actions: <Widget>[
           IconButton(
-            tooltip: CoreL10n.of(context).agendaTitle,
+            tooltip: l10n.navAgenda,
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(builder: (_) => const AgendaPage()),
             ),

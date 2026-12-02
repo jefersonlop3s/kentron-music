@@ -7,6 +7,7 @@ import 'package:kentron_app/src/stage/afinacoes.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
 import 'package:kentron_app/src/stage/chord_dictionary_page.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
+import 'package:kentron_app/src/stage/menu_principal.dart';
 import 'package:kentron_app/src/stage/modelo_do_whisper.dart';
 import 'package:kentron_app/src/stage/pesos_do_separador.dart';
 import 'package:kentron_app/src/stage/study_page.dart';
@@ -727,6 +728,7 @@ class _AudioImportPageState extends State<AudioImportPage> {
     final CoreL10n l10n = CoreL10n.of(context);
     final cores = Theme.of(context).colorScheme;
     return Scaffold(
+      drawer: const MenuPrincipal(telaAtual: TelaPrincipal.importar),
       appBar: AppBar(title: Text(l10n.audioImportTitle)),
       body: ListView(
         padding: const EdgeInsets.all(16),

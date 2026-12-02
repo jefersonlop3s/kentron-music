@@ -2549,3 +2549,15 @@ Primeiro achado do gate [`auditoria-de-seguranca`](../.agents/skills/auditoria-d
 **Prova:** `flutter test` **161** — incluindo "*o play toca o MIX — não os seis stems*" e "*o solo no meio da reprodução troca o mix pelos stems*". `analyze` limpo, app aberto no macOS, sem exceção no log.
 
 **Aberto:** a confirmação **pelo ouvido** do dono no desktop — o teste não toca som (`just_audio` não roda no ambiente de teste, e não há como medir o que sai da placa por aqui).
+
+## R1 · A tela inicial: sem exemplo, navegação no menu hambúrguer (2026-12-01)
+
+**Status:** entregue e integrado (`main` local).
+
+**Demanda:** o dono, olhando a tela: *"podemos arrancar fora todo o exemplo, tal como 'open chord chart' ali"* e *"Biblioteca, Import Audio, Agenda, Prévia de telas, ir para um menu hamburguer no lado superior esquerdo"*.
+
+**Causa:** a tela inicial era o **andaime da ponte** (ADR-0007) que ficou como produto — uma cifra de exemplo (`cifraDeExemplo`), o cartão com título/artista/tom, os chips de acorde e o botão "Abrir cifra". O `KentronApp` levava `cifra` e `carregar` como parâmetros justamente para isso.
+
+**Entregue:** o exemplo saiu inteiro — constante, cartão, chips, botão e os parâmetros do `KentronApp`. A `HomeScreen` virou **`HomePage`** (`lib/src/stage/home_page.dart`), com o estado real (saudação, o que o app faz e a ação do primeiro uso: importar áudio). **`MenuPrincipal`** (`lib/src/stage/menu_principal.dart`) é o hambúrguer de **todas as telas de topo** — Início, Biblioteca, Importar áudio, Agenda e a Prévia de telas — com `pushReplacement` entre destinos irmãos e o item atual marcado. O menu também conserta um beco: com acervo o app abre na biblioteca, e antes não havia como chegar à importação dali. O título da biblioteca passou a vir do ARB (`navLibrary`); strings novas (`menuTitle`, `navHome`, `homeLead`) em pt/en/es.
+
+**Prova:** `widget_test` reescrito — a home **não** mostra fixture, o menu lista os cinco destinos, abre a prévia por cima e marca o item atual; `bridge_test` mantém a prova de que a ponte real chega a uma tela, agora pelo **leitor de cifra** (o caminho que de fato exibe o dado do núcleo). `flutter test` **167**, `analyze` limpo, `l10n` do diff verde, app aberto no macOS sem exceção nem overflow.

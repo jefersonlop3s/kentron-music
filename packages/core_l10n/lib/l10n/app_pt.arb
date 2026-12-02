@@ -343,5 +343,8 @@
   "modeloWhisperBaixar": "Baixar modelo ({megabytes} MB)",
   "modeloWhisperBaixando": "{recebidos} de {total} MB",
   "modeloWhisperFalhou": "Não foi possível baixar o modelo",
-  "modeloWhisperDica": "O padrão é o small: melhor erro medido com uma fração da memória."
+  "modeloWhisperDica": "O padrão é o small: melhor erro medido com uma fração da memória.",
+  "menuTitle": "Menu",
+  "navHome": "Início",
+  "homeLead": "Seu repertório fica no aparelho. Importe uma gravação e o motor lê tom, andamento e estrutura — a biblioteca cresce a partir daí."
 }

@@ -343,5 +343,8 @@
   "modeloWhisperBaixar": "Descargar modelo ({megabytes} MB)",
   "modeloWhisperBaixando": "{recebidos} de {total} MB",
   "modeloWhisperFalhou": "No fue posible descargar el modelo",
-  "modeloWhisperDica": "El favorito es small: mejor error medido con una fracción de la memoria."
+  "modeloWhisperDica": "El favorito es small: mejor error medido con una fracción de la memoria.",
+  "menuTitle": "Menú",
+  "navHome": "Inicio",
+  "homeLead": "Tu repertorio queda en el dispositivo. Importa una grabación y el motor lee tonalidad, tempo y estructura — la biblioteca crece desde ahí."
 }

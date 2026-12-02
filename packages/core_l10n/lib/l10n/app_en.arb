@@ -788,5 +788,8 @@
         "type": "int"
       }
     }
-  }
+  },
+  "menuTitle": "Menu",
+  "navHome": "Home",
+  "homeLead": "Your repertoire stays on this device. Import a recording and the engine reads key, tempo and structure — the library grows from there."
 }

@@ -17,6 +17,7 @@ import 'dart:math' as math;
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated_io.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/main.dart';
+import 'package:kentron_app/src/stage/song_reader_page.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/rust/frb_generated.dart';
@@ -67,14 +68,26 @@ void main() {
   // A prova que faltava: a TELA renderiza o que o núcleo Rust devolveu, com o
   // cdylib real carregado — o caminho inteiro, não um dublê.
   //
+  // Antes esta prova era feita pela tela inicial, que mostrava uma **cifra de
+  // exemplo**; o dono pediu para arrancar fora o exemplo (2026-12-01). O leitor
+  // de cifra é a tela que realmente exibe o que o núcleo lê — e continua sendo
+  // o caminho real: `SongReaderPage.ler` tem `readSong` como default.
+  //
   // `pumpAndSettle` não serve aqui: o `CircularProgressIndicator` anima
   // indefinidamente e a resposta do núcleo chega por uma **porta do FFI**, que
   // o relógio falso do teste não avança. Daí a espera em tempo real via
   // `runAsync`, até o indicador sair da árvore.
-  testWidgets('a tela inicial mostra o que o núcleo Rust devolveu', (
-    tester,
-  ) async {
-    await tester.pumpWidget(const KentronApp(locale: Locale('en')));
+  testWidgets('o leitor mostra o que o núcleo Rust devolveu', (tester) async {
+    await tester.pumpWidget(
+      KentronApp(
+        locale: const Locale('en'),
+        home: SongReaderPage(
+          input:
+              '{title: Santo}\n{key: C}\n{artist: Autor}\n\n'
+              '[Verse]\n[C]Santo, [G]santo\n[Am]santo\n',
+        ),
+      ),
+    );
 
     for (var tentativa = 0; tentativa < 40; tentativa++) {
       if (find.byType(CircularProgressIndicator).evaluate().isEmpty) {
@@ -91,12 +104,9 @@ void main() {
       reason: 'o núcleo não respondeu a tempo',
     );
 
-    expect(find.text('Exemplo'), findsOneWidget);
-    expect(find.text('Kentron · tom C · 2 seção(ões)'), findsOneWidget);
-    for (final acorde in <String>['C', 'G', 'Am', 'F']) {
-      expect(find.text(acorde), findsOneWidget, reason: 'acorde $acorde');
-    }
-    expect(find.textContaining('núcleo: kentron_ffi '), findsOneWidget);
+    expect(find.text('Santo'), findsOneWidget, reason: 'título do núcleo');
+    expect(find.text('Verse'), findsOneWidget, reason: 'seção do núcleo');
+    expect(find.text('Santo, santo'), findsOneWidget, reason: 'a letra');
   });
 
   test('read_song devolve a estrutura linha a linha', () async {

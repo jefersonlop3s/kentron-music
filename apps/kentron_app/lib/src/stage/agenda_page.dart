@@ -2,6 +2,7 @@ import 'package:core_l10n/core_l10n.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/agenda_editor_page.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
+import 'package:kentron_app/src/stage/menu_principal.dart';
 import 'package:kentron_app/src/stage/library_page.dart';
 import 'package:kentron_app/src/stage/song_reader_page.dart';
 import 'package:kentron_app/src/stage/uso_page.dart';
@@ -210,6 +211,7 @@ class _AgendaPageState extends State<AgendaPage> {
   Widget build(BuildContext context) {
     final l10n = CoreL10n.of(context);
     return Scaffold(
+      drawer: const MenuPrincipal(telaAtual: TelaPrincipal.agenda),
       appBar: AppBar(
         title: Text(l10n.agendaTitle),
         actions: <Widget>[
