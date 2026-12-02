@@ -40,22 +40,33 @@ class ProgressoDoModelo {
   double get fracao => total <= 0 ? 0 : (recebidos / total).clamp(0.0, 1.0);
 }
 
+/// Instala um arquivo já baixado, conferindo o sha256 (default: a ponte).
+/// Existe como parâmetro para o teste exercitar o download **sem FFI**.
+typedef InstaladorDoModelo =
+    Future<ModeloWhisper> Function(String raiz, String id, String arquivo);
+
 /// Baixa e instala o modelo escolhido — com `Range` (retoma) e sha256 conferido.
 ///
 /// Mesmas regras medidas da origem do separador: a URL `resolve` responde 302
 /// para uma URL assinada (não se cacheia), o destino aceita `Range`, e quando a
 /// origem ignora o `Range` o download **recomeça avisando**.
+///
+/// `raiz` e `instalador` existem para o teste rodar contra um servidor local e um
+/// diretório temporário — **sem tocar** na pasta real do usuário.
 Future<ModeloWhisper> baixarModeloDoWhisper(
   ModeloWhisper modelo, {
   void Function(ProgressoDoModelo)? aoProgredir,
+  String? raiz,
+  InstaladorDoModelo? instalador,
 }) async {
-  final pasta = Directory('${raizDoApp()}/whisper');
+  final base = raiz ?? raizDoApp();
+  final pasta = Directory('$base/whisper');
   await pasta.create(recursive: true);
   final parcial = File('${pasta.path}/${modelo.arquivo}.part');
 
   var existente = await parcial.exists() ? await parcial.length() : 0;
   if (existente >= modelo.bytes.toInt()) {
-    return _instalarOuLimpar(modelo, parcial);
+    return _instalarOuLimpar(modelo, parcial, base, instalador);
   }
 
   final http = HttpClient();
@@ -124,7 +135,7 @@ Future<ModeloWhisper> baixarModeloDoWhisper(
           '(o parcial fica para retomar)',
         );
       }
-      return await _instalarOuLimpar(modelo, parcial);
+      return await _instalarOuLimpar(modelo, parcial, base, instalador);
     }
     throw Exception('a origem não aceitou a retomada nem entregou o arquivo');
   } finally {
@@ -132,19 +143,31 @@ Future<ModeloWhisper> baixarModeloDoWhisper(
   }
 }
 
-/// Instala o parcial. Se o Rust recusar o hash, o arquivo completo é descartado.
+/// Instala o parcial. **Só descarta o arquivo quando o Rust recusa o hash** — um
+/// erro passageiro (permissão, disco) não pode custar 190 MB de download; nesse
+/// caso o parcial fica para a próxima tentativa.
 Future<ModeloWhisper> _instalarOuLimpar(
   ModeloWhisper modelo,
   File parcial,
+  String base,
+  InstaladorDoModelo? instalador,
 ) async {
   try {
-    return await instalarModeloWhisper(
-      raiz: raizDoApp(),
-      id: modelo.id,
-      arquivo: parcial.path,
+    return await (instalador ?? _instalarPelaPonte)(
+      base,
+      modelo.id,
+      parcial.path,
     );
   } on Object catch (erro) {
-    if (await parcial.exists()) await parcial.delete();
+    final recusadoPorHash = erro.toString().contains('sha256');
+    if (recusadoPorHash && await parcial.exists()) await parcial.delete();
     throw Exception('o modelo baixado foi recusado: $erro');
   }
 }
+
+/// O instalador real: a ponte do núcleo (confere o sha256 e promove).
+Future<ModeloWhisper> _instalarPelaPonte(
+  String raiz,
+  String id,
+  String arquivo,
+) => instalarModeloWhisper(raiz: raiz, id: id, arquivo: arquivo);
