@@ -2791,3 +2791,15 @@ Primeiro achado do gate [`auditoria-de-seguranca`](../.agents/skills/auditoria-d
 **Prova:** `cargo test --workspace` **428**, `flutter test` **189**, `analyze` limpo, `l10n` verde.
 
 **Segue aberto:** o clique regenerado com o compasso indicado, **×2/÷2** do BPM, e a conferência do dono nos três compassos.
+
+## R4 · ADR-0030 proposta: a nomenclatura do acorde depende do tom (2026-12-02)
+
+**Status:** proposta registrada, aguardando o aceite do dono. Nada implementado.
+
+**O achado (gabarito do dono, *Tudo é Teu*):** o motor nomeia o acorde antes de saber o tom, e por isso escreve `Gmaj7` onde a banda toca `G` (o F# é do arranjo), `Bm7` onde é `G` (baixo B + F# agudo), `Gsus2` onde é `G` (melodia A–G). E o mesmo `B–E–F#` é `Bsus4` em Si maior e `Em9/B`/`Esus2/B` em G — **a taxonomia é função da tonalidade**, como o dono formulou.
+
+**A decisão proposta:** tonalidade **primeiro** (ciclo de 5ª, maior vence o empate, margem publicada); nomenclatura **relativa ao tom**; raiz pelo **baixo**; tensão de arranjo/melodia **não** vira qualidade do acorde; ambiguidade (`dim7`/`aug`, enarmonia, margem baixa) **declarada**, nunca resolvida em silêncio. Alternativas: nome absoluto (atual) e diatótico estrito — recusadas por errar a taxonomia e por apagar empréstimo/dominante secundária, respectivamente.
+
+**Consequência de produto declarada:** o **tom** vira dado editável (como o compasso já é), porque um tom errado renomeia a cifra inteira. O aceite inclui um teste com o **mesmo conjunto de notas em dois tons** (`Bsus4` em Si, `Em9/B` em G) e o controle negativo de acorde fora do tom que vence com marca.
+
+**O que ainda não existe:** o conjunto de validação anotado (root/majmin) — o gabarito começou no *Tudo é Teu*, mas a anotação está em prosa; a tradução para `Corrigido` (acorde) + `Observação` (texto) é o próximo passo.

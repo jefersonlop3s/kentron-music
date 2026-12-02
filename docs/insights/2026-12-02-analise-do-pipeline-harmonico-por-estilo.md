@@ -98,3 +98,23 @@ cabeçalho na linha 4 (`Batida*`, `Corrigido*`, `Confian*`), e o `analisar` escr
 avaliação exige montar a planilha à mão, que é o que inviabiliza anotar 15 músicas.
 O elo certo é gerar a planilha a partir do **nosso** motor (`mir --json` → xlsx)
 para a anotação medir o produto. A bancada está em [`tools/bench/`](../../tools/bench/README.md).
+
+
+## 7. O gabarito do dono mostrou a raiz do erro: arranjo × harmonia (2026-12-02)
+
+No gabarito de *Tudo é Teu* (Numbers, fora do repo), o dono anotou o que o motor
+chamou de `Gmaj7`, `Bm7`, `Gsus2` e `Bsus4`:
+
+- `F#` agudo da guitarra sobre G → o motor escreveu **Gmaj7**; a banda toca **G**.
+- `B` no baixo com `F#` agudo → **Bm7**; a banda toca **G**.
+- melodia `A–G` sobre G → **Gsus2**; é tensão melódica, o acorde é **G**.
+- `B–E–F#` → **Bsus4**; em G maior o músico lê **Em9/B**/**Esus2/B**; em Si maior,
+  **Bsus4**. O nome depende do tom.
+
+**Três conclusões para o motor:** (1) a raiz vem do **baixo**, não da nota aguda;
+(2) terça/sétima/nona que só aparecem no arranjo/melodia são **tensão**, não
+qualidade; (3) a **nomenclatura é função da tonalidade** — o tom tem de vir antes.
+A decisão está na [ADR-0030](../adr/0030-nomenclatura-de-acorde-por-tonalidade.md)
+(proposta). **Limite:** *Em9/B* completo (E G B D F#) e *Bsus4* (B E F#) só
+coincidem **na voicing** em que G e D são omitidos; o princípio do dono — o tom
+decide a taxonomia — vale de qualquer forma.

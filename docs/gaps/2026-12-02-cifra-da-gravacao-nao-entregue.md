@@ -92,7 +92,10 @@ estilo → relatório de incertezas). A análise está em
 chroma por batida + Viterbi + posteriores + prior do baixo + relatório de incertezas (R01/R02/R05/
 R09 por batida; R07/R08/R10 globais) e **3 presets** com base pública; **recusar** o Python como
 produto, os 22 presets sem anotação e a concordância sintética. **Pré-requisito:** o conjunto de
-validação anotado (root/majmin). Sem ele, preset é opinião.
+validação anotado (root/majmin). Sem ele, preset é opinião. **Nomenclatura
+dependente da tonalidade:** o gabarito do dono mostrou que `Bsus4` × `Em9/B` ×
+`Esus2/B` (e `Gmaj7` × `G`) é decisão de **tom**, não de template —
+[ADR-0030](../adr/0030-nomenclatura-de-acorde-por-tonalidade.md) (proposta).
 
 ## O que falta para fechar
 
