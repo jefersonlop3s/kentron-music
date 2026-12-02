@@ -22,6 +22,22 @@ O problema, então, não é o dicionário de templates: é a **ordem**. O motor 
 3. **Redução harmônica antes do nome.** A raiz é decidida pelo **baixo** (inclusive inversão); terça, sétima e nona que aparecem **só como nota aguda do arranjo ou da melodia** e não se sustentam são tratadas como **tensão**, não como qualidade do acorde. O acorde publicado é o que a banda toca, não o que o violão desenha.
 4. **Ambiguidade é declarada, não resolvida.** Conjuntos simétricos (`dim7`, `aug`) e enarmônicos com margem baixa saem com **marca de ambiguidade** no relatório de incertezas (`R02`, `R09`, `R11`), com as duas leituras possíveis. O app mostra "incerto" em vez de afirmar.
 
+## Modos de exibição na cifra (decisão do dono, 2026-12-02)
+
+A mesma harmonia tem **duas leituras** — e as duas seguem a tonalidade:
+
+**1. Modo simplificado (padrão).** Mostra o acorde que o músico toca:
+
+- tetrade/extensão **não sustentada** cai para a tríade (`Gmaj7` → `G`);
+- **micro-acorde** é absorvido (`Bm7` no tempo 2 **dentro** de `Gmaj7` → o compasso é `G`);
+- a **grafia é funcional**: em G maior, `B–E–F#` sai **`Em9/B`** (não `Bsus4`), porque é assim que o músico lê a função.
+
+**Micro-acorde — definição operacional:** um segmento **envolvido pelo mesmo acorde dentro do compasso** (`G → Bm7 → G`), ou com duração **menor que uma batida**, ou numa subdivisão fraca. Ele é **subordinado** ao acorde do compasso; não é troca harmônica.
+
+**2. Modo avançado.** Mostra **todos** os acordes detectados — tétrades, extensões e os **micro-acordes** — com a indicação do que é micro-acorde em **outra cor** na cifra, e uma **legenda** na tela explicando o que aquela cor significa ("micro-acorde: passagem/ornamento dentro do compasso"). Serve para o músico ver **o que o motor viu** e discordar com informação.
+
+**A tonalidade comanda a sequência inteira.** Mudar o tom (ex.: de G para **Eb**) **transpõe e reescreve** a harmonia e a grafia: as classes de altura são as mesmas, o texto muda (`Bbmaj7` em vez de `Gmaj7`, `Cm` em vez de `Am`, e a enarmonia segue o tom — `Ab`, não `G#`). Consequência técnica: a análise guarda **classe de altura + qualidade + função**; o ChordPro é **derivado** do tom, não uma string congelada. O tom é entrada de produto (editor), como o compasso.
+
 ## Alternativas consideradas
 
 - **A) Manter o nome absoluto (atual).** Simples e independente de tom; erra exatamente a taxonomia que o músico espera (`Gmaj7` onde é `G`; `Bm7` onde é `G`) e não tem como distinguir `Bsus4` de `Em9/B`.
