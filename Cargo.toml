@@ -9,6 +9,19 @@ rust-version = "1.85"
 license = "Apache-2.0"
 publish = false
 
+# O Cargo aplica `strip = "debuginfo"` por padrão no release (desde 1.77). Nesta
+# toolchain (Rust 1.97.1 + Xcode 27.2) esse passo deixa a tabela de strings do
+# Mach-O em offset NÃO alinhado a 8 — `otool -l` mostra `stroff = 23828812`
+# (≡ 4 mod 8) — e o dyld recusa o binário com
+# "mis-aligned LINKEDIT string pool, fileOffset=0x016B994C". Era o que quebrava
+# o app nos alvos Apple: o build hook de native assets compila o núcleo em
+# RELEASE mesmo no `flutter build macos --debug`, então o defeito aparecia em
+# qualquer build. Medido em 2026-12-02: sem o strip, `stroff` fica alinhado e o
+# dylib carrega; com `strip -S` explícito (a ferramenta `strip`, não o passo do
+# Cargo), também. Ver docs/gaps/2026-12-01-framework-native-assets-invalido.md.
+[profile.release]
+strip = "none"
+
 [workspace.lints.rust]
 unsafe_code = "forbid"
 

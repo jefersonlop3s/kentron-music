@@ -52,14 +52,30 @@ erros com assinatura própria, todos abaixo.
   depois de trocar a ABI do build → sobra do build anterior em
   `build/app/generated/jniLibs`. `flutter clean` resolve; não é defeito do hook.
 - **`dlopen(...framework/...): mis-aligned LINKEDIT string pool`** ao abrir o
-  app nos **alvos Apple** (medido em 2026-12-01, **iOS e macOS** — não é
-  específico do iOS): o binário do framework sai **menor** que o dylib do cargo
-  (30,3 MB × 48,4 MB) e o dyld recusa. `otool -l` lê os dois sem erro, e cada
-  etapa isolada (`strip -x`, `strip -x -S`, `install_name_tool`, `lipo`,
-  `codesign`) produz um binário que **carrega** — o defeito está na
-  combinação/ordem do pipeline de native assets. **Contorno provado:**
-  `scripts/rodar-macos.sh` substitui o binário do framework pelo dylib do cargo
-  e reassina. Não se corrige com `flutter clean`/DerivedData.
+  app nos **alvos Apple** — **CAUSA RAIZ ENCONTRADA em 2026-12-02.** Não era o
+  Flutter: o `strip = "debuginfo"` que o **Cargo aplica por padrão no release**
+  (desde 1.77) deixava o `LC_SYMTAB.stroff` em offset **não múltiplo de 8**
+  (`23828812` ≡ 4) nesta toolchain (Rust 1.97.1 + Xcode 27.2), e o dyld exige a
+  tabela de strings alinhada ao tamanho do ponteiro. O hook de native assets
+  compila o núcleo em **release mesmo no `flutter build macos --debug`**, então
+  o defeito aparecia em qualquer build.
+  **Diagnóstico que fechou** (repetir nessa ordem): `otool -l <bin> | grep -A4
+  LC_SYMTAB` e olhar `stroff % 8`; `python3 -c "import ctypes;
+  ctypes.CDLL('<bin>')"` reproduz o erro em 1 s, sem abrir o app; comparar
+  `cargo build --release` **com** e **sem** `CARGO_PROFILE_RELEASE_STRIP=none`
+  (a diferença de bytes e o alinhamento apontam o passo culpado).
+  **Conserto:** `[profile.release] strip = "none"` no `Cargo.toml` (o binário
+  fica ~32 MB em vez de 30 MB — barato). O contorno antigo (substituir o binário
+  do framework pelo dylib do cargo) foi **removido** do `rodar-macos.sh`.
+  **Gate:** `tools/verificar_macho_apple.py` (`--tudo`, com `--autoteste` nos
+  dois sentidos) roda no `ci-local.sh` e no `rodar-macos.sh`.
+- **`The rust-toolchain.toml does not include the target 'x86_64-apple-ios'`**
+  no simulador iOS → o `native_toolchain_rust` exige todos os alvos que o
+  Flutter pede no `targets` do pin. Mas **não basta listar**: o `ort-sys` (ONNX
+  Runtime) **não publica binário para `x86_64-apple-ios`** (simulador Intel), e
+  o build quebra em `no prebuilt binaries available for target
+  x86_64-apple-ios`. Em Apple Silicon o simulador é arm64; a matriz suportada
+  não inclui o simulador Intel.
 - **Teste que carrega o cdylib e acusa `Content hash on Dart side ... different
   from Rust side`** → os bindings foram regerados e o `target/debug` está velho.
   `cargo build -p kentron_ffi` antes de `flutter test` (o hook do app não

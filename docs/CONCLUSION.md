@@ -2575,3 +2575,19 @@ Primeiro achado do gate [`auditoria-de-seguranca`](../.agents/skills/auditoria-d
 **Entregue — o seletor de idioma:** `AjustesPage` (no menu), opções **Seguir o sistema / Português / English / Español**; `ControleDeIdioma` + `IdiomaScope` reconstroem o `MaterialApp` na hora, e a escolha é gravada em `<pasta de dados>/ajustes.json` — lida antes do `runApp`. Falha ao gravar aparece na tela. Sem escolha, o app segue o sistema (que é o que explica a interface em inglês nesta máquina: `AppleLanguages` = `en-BR`, `pt-BR`).
 
 **Prova:** `kentron_ffi` **74** (4 testes: gravação avulsa vira versão com `tem_gravacao`, reimportar não duplica, mesmo título com conteúdos diferentes vira duas versões, e a gravação não apaga a cifra existente) + `bridge_test` com o **cdylib real** (gravação → `listarBiblioteca` acha; áudio referenciado, não movido). `flutter test` **174** (ajustes: troca ao vivo + gravação, "seguir o sistema", falha alta e round-trip do arquivo com JSON corrompido). `analyze` limpo, gate de l10n do diff verde.
+
+## R1 · Framework Apple: a causa raiz era o strip do Cargo (2026-12-02)
+
+**Status:** **resolvido** — macOS e iOS abrem **sem contorno**. Fecha o [GAP](gaps/2026-12-01-framework-native-assets-invalido.md) aberto em 2026-12-01.
+
+**O sintoma:** `dlopen(...): mis-aligned LINKEDIT string pool` ao carregar o `kentron_ffi.framework` — igual no iOS e no macOS, o que já descartava "bug do iOS".
+
+**A causa (medida):** o dyld exige a tabela de strings alinhada ao ponteiro; o `strip = "debuginfo"` que o **Cargo aplica por padrão no release** deixava `LC_SYMTAB.stroff = 23828812` (≡ 4 mod 8) nesta toolchain (**Rust 1.97.1 + Xcode 27.2**). O hook compila o núcleo em **release mesmo no build debug**, por isso o defeito aparecia em qualquer build Apple. **A hipótese anterior — "é a combinação do pipeline de native assets" — estava errada**, e nasceu de comparar o dylib **debug** do cargo (alinhado) com o artefato **release** do hook.
+
+**Prova que isolou o passo:** mesmo código; com o strip padrão → `dlopen` **recusa**; sem strip → **carrega**; com o `-S` do linker ou o `strip` da ferramenta → **carrega**. As etapas isoladas que a investigação anterior testou sempre realinhavam a tabela — por isso passavam.
+
+**Correção:** `[profile.release] strip = "none"` no `Cargo.toml` (~32 MB em vez de ~30 MB). O contorno do `scripts/rodar-macos.sh` foi **removido**; o script agora constrói, **verifica** e abre. **Gate:** `tools/verificar_macho_apple.py` (com `--autoteste` nos dois sentidos) no `ci-local.sh` e no `rodar-macos.sh`, para o dia em que o strip voltar por outro caminho.
+
+**Prova:** **macOS** — `flutter build macos --debug` sem contorno, app abre, `RustLib.init()` responde e a `HomePage` renderiza (árvore de widgets pelo VM service). **iOS** — simulador iPhone 18 Pro (iOS 27.2), `flutter run`: Xcode build done, app instalado e aberto, tela renderizada, **sem** `Failed to load dynamic library`.
+
+**De quebra, no iOS:** o pin da toolchain não listava `x86_64-apple-ios` (o Flutter pede no simulador) e o `ort-sys` **não publica binário** para esse alvo — o simulador **Intel** fica fora da matriz; em Apple Silicon o caminho é arm64.

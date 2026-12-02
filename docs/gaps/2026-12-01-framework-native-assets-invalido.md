@@ -1,13 +1,13 @@
-# GAP: o framework do núcleo sai inválido nos alvos Apple (macOS e iOS)
+# GAP: o framework do núcleo saía inválido nos alvos Apple — **fechado**
 
-**Data:** 2026-12-01
+**Data:** 2026-12-01 (aberto) · 2026-12-02 (causa raiz e correção)
 **Origem:** Pedido do dono para rodar o app no **macOS desktop** — e o receio de que o defeito visto no iOS se repetisse
-**Severidade:** **Bloqueante** para qualquer execução em Apple: o app abre e **morre em `RustLib.init()`**
-**Status:** **Contornado por script** (`scripts/rodar-macos.sh`); causa raiz aberta.
+**Severidade:** era **bloqueante** para qualquer execução em Apple
+**Status:** **RESOLVIDO** — causa raiz encontrada, conserto e gate no lugar. macOS **e** iOS provados abrindo o app **sem contorno**.
 
 ---
 
-## O sintoma, igual nos dois alvos
+## O sintoma
 
 ```
 Failed to load dynamic library 'kentron_ffi.framework/kentron_ffi':
@@ -15,44 +15,78 @@ dlopen(...): .../Runner.app/Contents/Frameworks/kentron_ffi.framework/kentron_ff
   (mis-aligned LINKEDIT string pool, fileOffset=0x016B1134)
 ```
 
-- **iOS** (simulador 27.2): o app não abre → registrado antes como "bug do iOS".
-- **macOS** (27.0.1, arm64): **o mesmo erro** no app recém-construído (`flutter build macos --debug`). ⇒ **não é bug do iOS**; é do **artefato Apple** que o pipeline de *native assets* entrega.
+Igual no **iOS** (simulador 27.2) e no **macOS** (27.0.1, arm64) — o que já dizia
+que não era "bug do iOS".
 
-## O que foi medido
+## A causa raiz (medida em 2026-12-02)
 
-| artefato | tamanho | `otool -l` | dyld |
+O **dyld exige que a tabela de strings do Mach-O comece num offset alinhado ao
+tamanho do ponteiro** (8 bytes em arm64). O `LC_SYMTAB` do binário entregue ao
+framework apontava `stroff = 23828812` — **≡ 4 (mod 8)**.
+
+Quem produzia o offset ímpar: o **`strip = "debuginfo"` que o Cargo aplica por
+padrão no release** (desde o Cargo 1.77) nesta toolchain — **Rust 1.97.1 +
+Xcode 27.2**. O hook de native assets compila o núcleo em **release mesmo no
+`flutter build macos --debug`**, por isso o defeito aparecia em qualquer build.
+
+**A prova que isolou o passo** (mesmo código, mesma toolchain):
+
+| build | bytes | `LC_SYMTAB.stroff` | `dlopen` |
 |---|---|---|---|
-| `target/debug/libkentron_ffi.dylib` (cargo) | **48,4 MB** | lê | **carrega** (copiado no framework + reassinado) |
-| `…/kentron_ffi.framework/Versions/A/kentron_ffi` (pipeline) | **30,3 MB** | lê | **recusa**: `mis-aligned LINKEDIT string pool` |
+| `cargo build --release` (strip padrão) | 31 983 264 | **23 828 812 (≡ 4)** | **RECUSA** |
+| `CARGO_PROFILE_RELEASE_STRIP=none` | 32 389 784 | 23 881 376 (≡ 0) | **CARREGA** |
+| release + `-C link-arg=-Wl,-S` (o `strip` do **linker**) | 32 332 920 | 23 828 928 (≡ 0) | carrega |
+| `strip -S` manual (ferramenta `strip`) | 32 332 912 | 23 828 928 (≡ 0) | carrega |
 
-O binário do pipeline é **~18 MB menor** que o do cargo, e o `LC_ID_DYLIB` dele foi reescrito (`@rpath/kentron_ffi.framework/kentron_ffi`, `cmdsize 72`).
+⇒ **Não era o Flutter.** As etapas isoladas do pipeline de native assets
+(`strip`, `install_name_tool`, `lipo`, `codesign`) sempre produziram binário
+válido porque o `strip`/`ld` **reaplicados sobre o dylib** realinham a tabela; o
+passo do **Cargo** é que a deixava ímpar. A hipótese registrada antes ("é a
+combinação/ordem do pipeline") **estava errada** — ela veio de comparar o dylib
+**debug** do cargo (48,4 MB, alinhado) com o artefato **release** do hook
+(30,3 MB, desalinhado).
 
-**Cada etapa do pipeline, isolada sobre o dylib do cargo, produz um binário que CARREGA** (testado uma a uma, copiando no framework e reassinando com `codesign --force -s -`):
+## A correção
 
-| etapa reproduzida | resultado |
-|---|---|
-| `strip -x` | carrega (33,6 MB) |
-| `strip -x -S` (o que o Flutter usa) | carrega (33,8 MB) |
-| `install_name_tool -id @rpath/…` | carrega (50,8 MB) |
-| `lipo -create` (universal de 1 arch) | carrega |
-| `strip -x -S` + `install_name_tool` + `codesign` | carrega |
-
-⇒ o defeito **não** é de `strip`, `install_name_tool`, `lipo` nem da assinatura ad-hoc **isolados**. Está na combinação/ordem do pipeline (ou no binário que ele constrói, 2 MB menor que qualquer reprodução minha). **Não foi fechado** — o próximo passo é comparar o artefato do pipeline com o do cargo no `LC_SEGMENT_64 __LINKEDIT`/`LC_SYMTAB` e instrumentar o passo do SDK (`flutter_tools/…/macos/native_assets_host.dart`: `stripDylib` → `setInstallNamesDylib` → `codesignDylib`).
-
-## O contorno (proven, é o que deixa o app rodar)
-
-`scripts/rodar-macos.sh`: constrói o app, constrói o núcleo para `aarch64-apple-darwin`, **substitui** o binário do framework pelo dylib do cargo, ajusta o `install_name` e reassina o framework e o bundle.
-
-```bash
-scripts/rodar-macos.sh          # debug
-scripts/rodar-macos.sh --release
+```toml
+# Cargo.toml (workspace)
+[profile.release]
+strip = "none"
 ```
 
-**Resultado medido:** o app **abre no macOS** e o núcleo responde — a biblioteca é criada em `~/Documents/.kentron/library` e o log não traz exceção. Sem o contorno, `RustLib.init()` derruba o app.
+O binário fica ~32 MB em vez de ~30 MB — barato pelo que conserta. O contorno
+antigo (`scripts/rodar-macos.sh` substituía o binário do framework pelo dylib do
+cargo) foi **removido**: o script agora só constrói, **verifica** e abre.
 
-O mesmo contorno é o caminho natural para destravar o **iOS** (simulador: o framework está no mesmo lugar; dispositivo exige identidade de assinatura).
+**Gate:** [`tools/verificar_macho_apple.py`](../../tools/verificar_macho_apple.py)
+— checa `stroff % 8` de cada arquitetura nos artefatos construídos, com
+`--autoteste` provando **os dois sentidos** (alinhado passa, desalinhado
+reprova). Roda no `scripts/ci-local.sh` e no `scripts/rodar-macos.sh`.
+
+## A prova (2026-12-02)
+
+- **macOS:** `flutter build macos --debug` **sem** contorno → framework com
+  `stroff` alinhado → app abre, `RustLib.init()` responde e a `HomePage` renderiza
+  (árvore de widgets lida pelo VM service).
+- **iOS (simulador iPhone 18 Pro, iOS 27.2):** `flutter run` → **Xcode build
+  done**, app instalado e aberto, `HomePage` renderizada na tela (captura do
+  simulador), **sem** `Failed to load dynamic library`.
+
+## O que mais apareceu no caminho (iOS)
+
+1. **`native_toolchain_rust` exige todos os alvos no pin.** O Flutter pede
+   `x86_64-apple-ios` para o simulador Intel; faltava no
+   `rust-toolchain.toml` → `RustValidationException`. Adicionado.
+2. **`ort-sys` não tem binário para `x86_64-apple-ios`** —
+   `no prebuilt binaries available for target x86_64-apple-ios`. O simulador
+   **Intel** fica fora da matriz (em Apple Silicon o simulador é arm64); rodar
+   com `flutter run -d <simulador>` usa arm64 e passa. Não é defeito do nosso
+   código, é limite de binário pré-construído do ONNX Runtime.
 
 ## O que **não** se afirma
 
-- Que o app "roda no macOS" em geral: rodou **este build debug, nesta máquina**, com o contorno. Não foi exercitado release, distribuição nem notarização (ADR-0015 §Consequências já avisava do custo).
-- Que a causa raiz está no Flutter e não na combinação com a toolchain local (Rust 1.97.1 + Xcode 27): **não comparado** contra outro par de versões.
+- Que release/distribuição/notarização estejam cobertos: a prova foi **debug**,
+  no simulador e no desktop desta máquina (ADR-0015 já avisava do custo).
+- Que outro par de versões (Rust/Xcode) se comporte igual: a medição é desta
+  toolchain. O gate existe para o caso de o passo de strip voltar por qualquer
+  caminho futuro (perfil, env, versão do Cargo).

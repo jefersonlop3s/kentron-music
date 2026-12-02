@@ -124,6 +124,15 @@ step "l10n: string de interface nasce no ARB + prova no sentido negativo"
 python3 tools/verificar_l10n.py --tudo
 bash scripts/prova-verificar-l10n.sh
 
+step "Apple: a tabela de strings do Mach-O está alinhada (dyld)"
+# O `strip = "debuginfo"` que o Cargo aplica por padrão no release deixava o
+# `LC_SYMTAB.stroff` ≡ 4 (mod 8) nesta toolchain e o dyld recusava o framework
+# com "mis-aligned LINKEDIT string pool" — o defeito que quebrava o app no macOS
+# e no iOS (2026-12-01/02). O gate roda o autoteste nos dois sentidos e checa os
+# artefatos construídos (quando existem).
+python3 tools/verificar_macho_apple.py --autoteste
+python3 tools/verificar_macho_apple.py --tudo
+
 step "Rust: cdylib da ponte Rust ↔ Flutter (ADR-0007)"
 # O teste de ponte do app carrega `target/debug/libkentron_ffi.<ext>`; sem este
 # build o `flutter test` falha com "cdylib ausente".
