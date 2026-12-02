@@ -356,6 +356,63 @@ pub fn pode_publicar(musica: &Song) -> Result<(), String> {
 }
 
 /// Coloca cada acorde sobre a sílaba que o tempo dele indica.
+/// Os acordes **na cabeça das batidas** — a leitura que o músico faz.
+///
+/// O dono (2026-12-02): *"se o motor cospe um monte de acorde que não estão na
+/// cabeça dos tempos, para um músico isso é inútil"*. Com grade confiável, o
+/// acorde publicado é o **que está soando na batida** — não cada troca que o
+/// detector viu. Uma troca fora da batida entra na batida seguinte (é o que o
+/// músico conta), e batidas com o mesmo acorde são fundidas: `| C - Am7 |` vira
+/// dois acordes numa barra de quatro tempos, `| G |` um só.
+///
+/// Devolve `(instante, acorde)` em ordem.
+#[must_use]
+pub fn acordes_na_grade(
+    inicio_grade_s: f32,
+    periodo_s: f32,
+    inicio_s: f32,
+    fim_s: f32,
+    acordes: &[crate::chords::ChordSegment],
+) -> Vec<(f32, String)> {
+    if periodo_s <= 0.0 || fim_s <= inicio_s {
+        return Vec::new();
+    }
+    let soando_em = |t: f32| -> Option<String> {
+        acordes
+            .iter()
+            .filter(|trecho| trecho.inicio_s <= t + 0.001 && trecho.fim_s > t)
+            .last()
+            .map(|trecho| trecho.acorde.clone())
+    };
+    let mut saida: Vec<(f32, String)> = Vec::new();
+    let mut anterior: Option<String> = None;
+    // O acorde **no começo da linha** entra na coluna 0: sem isto, a primeira
+    // batida depois do início jogava o acorde no meio da palavra ("gra[C]ce").
+    if let Some(acorde) = soando_em(inicio_s) {
+        anterior = Some(acorde.clone());
+        saida.push((inicio_s, acorde));
+    }
+    // A primeira batida **depois** do começo da linha.
+    let mut n = ((inicio_s - inicio_grade_s) / periodo_s).ceil().max(0.0);
+    loop {
+        let t = inicio_grade_s + n * periodo_s;
+        if t >= fim_s || n > 1_000_000.0 {
+            break;
+        }
+        n += 1.0;
+        if t <= inicio_s + 0.001 {
+            continue;
+        }
+        let Some(acorde) = soando_em(t) else { continue };
+        if anterior.as_deref() == Some(acorde.as_str()) {
+            continue;
+        }
+        anterior = Some(acorde.clone());
+        saida.push((t, acorde));
+    }
+    saida
+}
+
 fn acordes_da_linha(relatorio: &Report, linha: &LinhaAlinhada) -> Vec<ChordPlacement> {
     let inicios = silabas(&linha.texto);
     if inicios.is_empty() {
@@ -364,28 +421,84 @@ fn acordes_da_linha(relatorio: &Report, linha: &LinhaAlinhada) -> Vec<ChordPlace
     let duracao = (linha.fim_s - linha.inicio_s).max(0.001);
     let limite = linha.texto.chars().count();
     let mut colocados: Vec<ChordPlacement> = Vec::new();
-    let mut anterior = String::new();
-    for trecho in &relatorio.chords {
-        if trecho.fim_s <= linha.inicio_s || trecho.inicio_s >= linha.fim_s {
-            continue;
-        }
-        if trecho.acorde == anterior {
-            continue;
-        }
-        let relativo = ((trecho.inicio_s - linha.inicio_s) / duracao).clamp(0.0, 0.999);
+    // Com **grade confiável**, um acorde por batida (o que soa), fundindo iguais.
+    // Sem grade, a troca que o detector viu, como antes — o motor não inventa
+    // uma batida que não mediu.
+    let instantes: Vec<(f32, String)> =
+        if relatorio.compasso.grade_confiavel() && relatorio.compasso.periodo_s > 0.0 {
+            acordes_na_grade(
+                relatorio.compasso.inicio_s,
+                relatorio.compasso.periodo_s,
+                linha.inicio_s,
+                linha.fim_s,
+                &relatorio.chords,
+            )
+        } else {
+            relatorio
+                .chords
+                .iter()
+                .filter(|trecho| {
+                    trecho.fim_s > linha.inicio_s && trecho.inicio_s < linha.fim_s
+                })
+                .map(|trecho| (trecho.inicio_s, trecho.acorde.clone()))
+                .collect()
+        };
+    for (quando, acorde) in instantes {
+        let relativo = ((quando - linha.inicio_s) / duracao).clamp(0.0, 0.999);
         let indice = ((relativo * inicios.len() as f32) as usize).min(inicios.len() - 1);
         colocados.push(ChordPlacement {
             position: inicios[indice].min(limite),
-            chord: trecho.acorde.clone(),
+            chord: acorde,
         });
-        anterior.clone_from(&trecho.acorde);
     }
     colocados
 }
 
 #[cfg(test)]
 mod testes_da_grade {
-    use super::com_barras;
+    use super::{acordes_na_grade, com_barras};
+    use crate::chords::{ChordSegment, OrigemDaTerca, Qualidade};
+
+    fn trecho(inicio_s: f32, fim_s: f32, acorde: &str) -> ChordSegment {
+        ChordSegment {
+            inicio_s,
+            fim_s,
+            acorde: acorde.to_owned(),
+            confianca: 0.9,
+            tonica: 0,
+            qualidade: Qualidade::Maior,
+            origem_terca: OrigemDaTerca::Template,
+            terca_razao: 0.0,
+            potencia_no_croma: false,
+        }
+    }
+
+    #[test]
+    fn a_grade_da_um_acorde_por_batida_e_funde_o_mesmo() {
+        // Compasso 4/4 de 1,8 s (batida 0,45 s): C na primeira metade, Am7 na
+        // segunda — o músico lê `| C - Am7 |`, não quatro acordes.
+        let acordes = vec![trecho(0.0, 0.9, "C"), trecho(0.9, 1.8, "Am7")];
+        let batidas = acordes_na_grade(0.0, 0.45, 0.0, 1.8, &acordes);
+        let nomes: Vec<&str> = batidas.iter().map(|(_, a)| a.as_str()).collect();
+        assert_eq!(nomes, ["C", "Am7"], "um acorde por troca, na cabeça da batida");
+        assert_eq!(batidas[0].0, 0.0);
+        assert!((batidas[1].0 - 0.9).abs() < 1e-4);
+    }
+
+    #[test]
+    fn o_acorde_da_batida_e_o_que_esta_soando_nao_o_ultimo_detectado() {
+        // Troca fora da batida (entre 2 e 3) não muda o acorde da batida 2.
+        let acordes = vec![trecho(0.0, 0.5, "G"), trecho(0.5, 2.0, "D")];
+        let batidas = acordes_na_grade(0.0, 0.5, 0.0, 2.0, &acordes);
+        let nomes: Vec<&str> = batidas.iter().map(|(_, a)| a.as_str()).collect();
+        assert_eq!(nomes, ["G", "D"]);
+    }
+
+    #[test]
+    fn sem_batida_valida_nao_inventa_nada() {
+        assert!(acordes_na_grade(0.0, 0.0, 0.0, 2.0, &[]).is_empty());
+        assert!(acordes_na_grade(0.0, 0.5, 2.0, 2.0, &[]).is_empty());
+    }
 
     #[test]
     fn sem_barra_a_linha_sai_intacta() {

@@ -23,6 +23,16 @@
 5. **O andamento também é indicável — com ×2 e ÷2** (decisão do dono, 2026-12-02: *"já é previsto bpm ser dobrado ou não"*). O motor erra a **ordem de grandeza** do tempo com frequência (leu **146 BPM** em *Faz Chover*, contra a sensação de ~76): o usuário precisa poder **dobrar** ou **dividir por 2** com um toque, além de corrigir o número. O pulso do Estudo passa a seguir o **valor do usuário**, não o do motor; a persistência é na obra (um `{tempo:}` editado, não o da análise).
 6. **Um só lugar para os dois:** compasso e andamento são a mesma pergunta — "como esta música anda?" — e devem ser corrigidos juntos, na mesma tela, com a mesma persistência.
 
+## Por que ele destrava a cifra
+
+O dono (2026-12-02): *"pra resolver este GAP é onde entra o compasso"*. A cifra
+só vira leitura musical quando o acorde cai na **cabeça do tempo**, e para isso o
+motor precisa da **grade** (barra e batida em segundos). O quantizador existe
+(`sheet::acordes_na_grade`), mas ele **só age quando `grade_confiavel()`** — e na
+gravação em que o dono testou o motor **não decidiu** o compasso. Sem o usuário
+poder indicar 3/4, 4/4 ou 6/8, a cifra continua densa e inútil nesse material.
+**Os dois GAPs são um:** cifra na cabeça do tempo ⇐ compasso indicável.
+
 ## O que a tela faz hoje (2026-12-02)
 
 O Estudo mostra **um pulso regular + o BPM lido** e **não desenha as batidas do compasso** (as bolinhas afirmavam 3/4, 4/4 ou 6/8 sem poder). O número exibido é a **leitura do motor**, inclusive quando ela vem dobrada — o que é honesto, mas ainda não é corrigível.

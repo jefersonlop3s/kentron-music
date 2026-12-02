@@ -2765,3 +2765,15 @@ Primeiro achado do gate [`auditoria-de-seguranca`](../.agents/skills/auditoria-d
 **Prova:** `flutter test` **189** — a cifra aparece no Estudo (seção, letra e o acorde na coluna `C      G`, sem `{title:` cru) e na importação; os seis casos do decompositor, incluindo o caminho real do *Agnus Dei*. `cargo test --workspace` **425**, `analyze` limpo, `l10n` verde, tabela e app conferidos na janela.
 
 **Segue aberto ([GAP](gaps/2026-12-02-cifra-da-gravacao-nao-entregue.md)):** a precisão de tom/acordes (o motor escreve acorde em cada sílaba) e as barras quando a grade não é confiável.
+
+## R4 · O acorde na cabeça do tempo — e o contrato da tonalidade (2026-12-02)
+
+**Status:** quantização entregue; a tonalidade em ciclos de 5ª **registrada** como requisito.
+
+**A régua do dono:** `| C - Am7 | G | F | F G F/A G/C |` — o acorde publicado é o que **ataca/soa na cabeça do tempo**; qualquer outra coisa "mais atrapalha que ajuda".
+
+**Entregue:** `sheet::acordes_na_grade` (pura e testada) devolve, por batida, o acorde **que está soando**, fundindo batidas iguais; `montar` a usa quando `Compasso::grade_confiavel()`. Sem grade, o motor **não inventa** batida. Na gravação em que o dono testou, a grade está **não confiável** — a cifra continua densa, e o motivo está nos dois GAPs: **cifra na cabeça do tempo ⇐ compasso indicável**.
+
+**Registrado:** *"toda extração de acordes precisa ser gabaritada em ciclos de 5ª… o maior vence a tonalidade"*. Hoje a tonalidade é Krumhansl sobre 24 candidatos; a régua do ciclo de 5ª com preferência pelo maior, e sua validação por versão, ficam abertas.
+
+**Prova:** `mir_engine` **+3** (grade), `cargo test --workspace` **428**, `flutter test` **189**, `analyze` limpo, `l10n` verde. **A fixture dourada da cifra mudou por isso** (e foi atualizada com `MIR_ATUALIZAR_FIXTURE=1`): antes `[C]That [G]saved a wretch like [C]me!` / `[C][F]Was blind…`; agora `[C]That sa[G]ved a wretch like me!` / `[C]Was [F]blind…` — o acorde no **ataque da batida**, sem a re-detecção de C entre as trocas. A mudança é a regra do dono, não um ajuste para o teste passar; fica a conferência dele.

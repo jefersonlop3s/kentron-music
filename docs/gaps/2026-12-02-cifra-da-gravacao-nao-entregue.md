@@ -47,6 +47,43 @@ conferência do dono sobre a cifra tocável.
 3. **Não aparece no Estudo** — o leitor e o player são telas diferentes; o dono quer **tocar e ler juntos**.
 4. O caminho de importação mostra "Seções 13" e uma cifra salva, mas a conferência de que o arquivo salvo é o que aparece na biblioteca **não foi feita na tela pelo dono** (só por teste).
 
+## A régua do músico: acorde na cabeça do tempo (contrato do dono, 2026-12-02)
+
+O dono explicou com um exemplo o que é uma cifra útil:
+
+```
+Compasso 1: | C - Am7 |          (dois acordes: tempos 1 e 3)
+Compasso 2: | G |                (um acorde)
+Compasso 3: | F |                (um acorde)
+Compasso 4: | F G F/A G/C |      (quatro acordes: um por tempo)
+```
+
+> *"Se o motor cospe um monte de acorde que não estão na cabeça dos tempos, para
+> um músico isso é inútil, perca de tempo, e mais atrapalha que ajuda."*
+
+**A regra:** com a **grade confiável**, o acorde publicado é o que **está soando
+na cabeça de cada batida** — não cada troca que o detector viu. Batidas com o
+mesmo acorde são fundidas (`| C - Am7 |`, `| G |`). Sem grade, nada é quantizado:
+o app não inventa batida que não mediu.
+
+**Entregue (2026-12-02):** `sheet::acordes_na_grade` — pura, testada (um acorde
+por troca na batida; o acorde da batida é o que soa, não o último detectado) — e
+`montar` passa a usá-la **quando `Compasso::grade_confiavel()`**. No acervo do
+dono, a gravação analisada está justamente com a grade **não confiável** ("o motor
+não decidiu"), então a cifra dela **ainda sai densa**: é o GAP do compasso que
+trava. **A régua só vale quando o compasso é indicável** — os dois GAPs são um.
+
+## A tonalidade precisa ser gabaritada em ciclos de 5ª (contrato do dono)
+
+> *"Toda extração de acordes precisa ser gabaritada em ciclos de 5ª para definir a
+> tonalidade, não é só chutar… o maior vence a tonalidade."*
+
+Hoje a tonalidade vem de Krumhansl–Schmuckler sobre **24 candidatos** (12 maiores,
+12 menores) e o motor publica a correlação/margem. O que falta: **dispor os
+candidatos no ciclo de 5ª**, medir a aderência nesse eixo e, em empate (margem
+baixa), **ficar com o maior** — e validar contra um conjunto rotulado por versão,
+porque trocar a régua sem referência é o mesmo erro de sempre. **Aberto.**
+
 ## O que falta para fechar
 
 1. **Precisão:** um conjunto de validação com gravações de referência (tom, acordes por compasso) e erro medido — hoje o motor não tem esse corpus.
