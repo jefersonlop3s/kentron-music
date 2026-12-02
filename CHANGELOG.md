@@ -1,4 +1,15 @@
 # Changelog
+## [docs] ADR-0030: a análise passa a ser guardada em graus (2026-12-02)
+
+Último ponto do dono, e é o que fecha a arquitetura: **internamente se trabalha em graus**. A análise guarda `(grau da tônica, qualidade, extensões, baixo, diatóinico × empréstimo)` **relativo ao tom**; a classe absoluta e o símbolo impresso são **derivados**.
+
+- A **escala do tom** é a autoridade de grafia: o grau escolhe a **letra** e o tom dá o acidente — `IV` maior sai `C` em G e `Ab` em Eb; `bVII` sai `C` em D e `Db` em Eb.
+- A mesma tabela diz **o que a escala espera** em cada grau (`ii` menor, `IV` maior); qualidade divergente = **empréstimo marcado** ou erro de detecção, nunca nome inventado.
+- **Transpor vira trocar o tom e re-renderizar** — `(tom, grau, qualidade, extensões, baixo) → símbolo`, sem reanalisar o áudio; a ida e volta G → Eb → G é teste de unidade (round-trip).
+- Custo declarado: inferir grau é mais difícil que casar template absoluto, e um **tom errado contamina todos os graus** — o editor de tom passa a ser correção de raiz, não conveniência.
+
+Nada implementado; a [ADR-0030](docs/adr/0030-nomenclatura-de-acorde-por-tonalidade.md) segue **Proposta**, aguardando o aceite.
+
 ## [docs] ADR-0030 fechada: `9` é nona sem sétima, baixo é inversão e extensão sobrevive por evidência (2026-12-02)
 
 A conversa de hoje fechou os casos que faltavam e **corrigiu dois erros da proposta**:

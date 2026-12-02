@@ -32,7 +32,8 @@ A conversa seguinte (mesmo dia) fechou três pontos que uma regra só de "tom pr
 5. **Convenção de escrita: `9` = nona acrescentada, sem sétima** (cifra brasileira, decisão do dono). Consequência: a **sétima é sempre explícita** quando soa (`G7`, `Cmaj7`, `Bm7`, `C7(9)`); `9` sozinho nunca a carrega. `C9` = C E G D; `C7(9)` = C E G Bb D. A convenção é declarada no app.
 6. **Redução harmônica antes do nome — por evidência, não por lista.** Uma extensão **sobrevive** ao modo simplificado quando (a) **está no baixo** (`C9/D`), ou (b) **sustenta o compasso junto com a tríade** (mesma camada harmônica). Ela **cai** quando aparece só como **pico melódico** ou **ornamento pontual** de um instrumento (o `F#` → `G`; a melodia `A–G` → `G`) ou quando é **micro-acorde**. O acorde publicado é o que a banda toca, não o que o violão desenha.
 7. **`sus4`, `dim` e `5` não se simplificam.** Não são extensões: são a identidade do acorde. `Csus4` não vira `C` (inventaria a terça); `C5` não vira `C`; `Cdim` continua `Cdim`.
-8. **A estrutura vai no relatório, não só o nome.** O relatório publica, por acorde: **tônica, qualidade, baixo, extensões, grau/função no tom** e a marca de diatônico × empréstimo. Hoje `tonica` e `qualidade` existem em `chords.rs` mas com `#[serde(skip)]` — o app recebe só `"C/G"` e não consegue renderizar dois modos nem transpor.
+8. **A análise é guardada em graus, relativa ao tom — não em classes absolutas.** Por acorde, o relatório publica: **grau da tônica** (com alteração: `IV`, `bVII`, `#iv`), **qualidade**, **extensões**, **baixo** (como grau do acorde quando é tom — 1ª/3ª/5ª —, como extensão quando é 9ª/11ª/13ª, e como grau do tom com alteração quando é pedal cromático) e a marca **diatônico × empréstimo**. A classe absoluta e o símbolo impresso (`C9/G`, `Ab9/Eb`) são **derivados**, nunca a verdade armazenada. Hoje `tonica` e `qualidade` existem em `chords.rs` mas com `#[serde(skip)]`, e o que o app recebe é uma string congelada — não dá para renderizar dois modos nem transpor.
+9. **A escala do tom é a autoridade de grafia e de qualidade.** A tônica do tom define as **sete letras** e seus acidentes; o grau escolhe a **letra**, e o acidente vem do tom (`IV` em G = `C`; `IV` em Eb = `Ab`; `bVII` em D = `C`; `bVII` em Eb = `Db`). A mesma tabela diz **qual acorde a escala espera em cada grau** (`ii` é menor, `IV` é maior); quando a qualidade detectada **diverge** da esperada, isso é ou **empréstimo** (marcado) ou **erro de detecção** — nunca um nome inventado para caber. Transpor é, portanto, **trocar o tom e re-renderizar**: `(tom, grau, qualidade, extensões, baixo) → símbolo`, sem reanalisar o áudio.
 
 ## Modos de exibição na cifra
 
@@ -55,7 +56,8 @@ A conversa seguinte (mesmo dia) fechou três pontos que uma regra só de "tom pr
 
 **Positivas**
 - O nome passa a ser o que o músico lê: `G` em vez de `Gmaj7` de arranjo; `C9/G` e `C9/D` em vez de uma tríade sem baixo; `Em9/B` em G e `Bsus4` em Si.
-- A **mesma análise** renderiza os dois modos e transpõe para outro tom, porque a estrutura (tônica/qualidade/baixo/grau) passa a existir no relatório.
+- A **mesma análise** renderiza os dois modos e transpõe para outro tom, porque a estrutura é guardada em **graus** e a grafia é derivada: transpor vira troca de tom, não reanálise.
+- A **tabela diatônica do tom** dá um teste de consistência de graça: qualidade divergente = empréstimo ou erro, nunca nome inventado.
 - A decisão conversa com o que já foi entregue: o compasso indicável e a cifra na batida; o tom passa a ser o **segundo** dado que o usuário pode corrigir (GAP próprio).
 
 **Negativas / custos**
@@ -63,6 +65,8 @@ A conversa seguinte (mesmo dia) fechou três pontos que uma regra só de "tom pr
 - Exige **vocabulário por tom** (graus, funções, enarmonias) e **precedência de grafia** (bemóis × sustenidos por tom), mais testes de nomenclatura que os de detecção.
 - **A evidência de "sustenta × ornamento" não existe no croma**: exige separar camada harmônica de melódica (ou testar sustentação/onset). Sem isso, o item 6 vira heurística e precisa de conjunto rotulado para ser medida.
 - A detecção de tom por ciclo de 5ª precisa de **conjunto rotulado** para ser medida; sem ele, a mudança de nomenclatura é hipótese, não ganho.
+- **Inferir o grau é mais difícil que casar template absoluto**: o motor precisa do tom antes de decidir o acorde, e um tom errado contamina **todos** os graus (não só os nomes). O editor de tom deixa de ser conveniência e passa a ser correção de raiz.
+- A representação em graus exige uma **tabela de grafia por tom** (sete letras + acidentes) e testes de transposição — mais superfície que a string absoluta.
 - Acordes **não diatônicos** exigem a marca explícita, senão o produto esconde a decisão.
 
 ## Aceite
@@ -76,7 +80,9 @@ A conversa seguinte (mesmo dia) fechou três pontos que uma regra só de "tom pr
 7. `G → Bm7 → G` no mesmo compasso sai `G` no simplificado e `Bm7` marcado como micro-acorde no avançado; `G → Bm7/D → G` absorve também o baixo de passagem.
 8. Acorde fora do tom com evidência forte **vence** e sai marcado com o grau (controle negativo do prior).
 9. O relatório traz **tom + grau por acorde** e a **estrutura** (tônica, qualidade, baixo, extensões) — sem `#[serde(skip)]` no que a cifra precisa.
-10. Mudar o tom de G para **Eb** reescreve a progressão inteira com a enarmonia do tom, sem reanalisar o áudio.
+10. Mudar o tom de G para **Eb** reescreve a progressão inteira com a enarmonia do tom, sem reanalisar o áudio — e a **ida e volta** (G → Eb → G) devolve exatamente a cifra original (round-trip, teste de unidade).
+11. O **mesmo grau em tons diferentes** produz a grafia certa: `IV` maior sai `C` em G e `Ab` em Eb; `bVII` sai `C` em D e `Db` em Eb; `#iv` sai `F#` em C e `A` em Eb.
+12. Um acorde **fora da qualidade esperada** para o grau (`ii` maior, `IV` menor) sai **marcado como empréstimo** — e não como um grau inventado.
 
 ## Referências
 
