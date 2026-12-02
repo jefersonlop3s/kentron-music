@@ -63,6 +63,8 @@ A mesma harmonia tem **duas leituras** — e as duas seguem a tonalidade:
 2. O **mesmo conjunto** `B–E–F#` em contexto de **Si maior** sai **Bsus4** — teste de unidade com as mesmas classes de altura e dois tons, provando que a nomenclatura é função do tom.
 3. Acorde fora do tom com evidência forte **vence** e sai marcado como não diatônico (controle negativo do prior).
 4. O relatório de incerteza traz a **margem do tom** e as duas leituras nos casos ambíguos.
+5. O **compasso 1** de *Tudo é Teu* sai **G5** — o dono confirmou (2026-12-02) que a faixa abre com um *slide* até G; o motor escreveu `C`. É o caso de abertura, com pouca evidência e sem baixo ainda.
+6. No **modo simplificado**, a passagem `G → Bm7 → G` dentro do mesmo compasso sai como **um único `G`** (micro-acorde absorvido); no **modo avançado**, o `Bm7` aparece marcado como micro-acorde, em outra cor.
 
 ## Referências
 
