@@ -32,7 +32,7 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Repositórios**: app-music · **Branches**: as anteriores + `feat/e004-f7-1-onboarding` (a integrar) · **Worktrees**: nenhum
 - **Demanda**: fila da E-004 — F8.2 (feito) e F7 (l10n). Depois, voltar ao iOS.
 - **Paths sob edição**: `apps/kentron_app/lib/src/preview/**`, `apps/kentron_app/lib/main_preview.dart`, `apps/kentron_app/test/preview_test.dart`, `packages/core_l10n/lib/l10n/app_*.arb`, `docs/epics/E-004-*`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`
-- **Status**: em andamento — F8.2/F7.1 fechadas; macOS roda com contorno; **modelo do Whisper** movido para a pasta de dados do app (`~/.kentron`) com catálogo e **`small` como padrão** (o código apontava para o turbo de 1,6 GB). **Aberto crítico (uso real):** o Estudo toca **seis players independentes** — som desalinhado; falta um player do mix e a identidade visual nas telas reais.
+- **Status**: em andamento — F8.2/F7.1 fechadas; macOS roda com contorno; modelo do Whisper na pasta do app (`~/.kentron`) com `small` como padrão; **identidade visual aplicada** (tema da prévia virou `src/design/` e é o do app, com teste de regressão). **Aberto crítico:** o áudio do Estudo (seis players independentes, som desalinhado).
 - **PRs**: nenhum (push é ato do dono)
 
 
