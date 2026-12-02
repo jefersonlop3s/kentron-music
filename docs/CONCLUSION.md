@@ -2747,4 +2747,6 @@ Primeiro achado do gate [`auditoria-de-seguranca`](../.agents/skills/auditoria-d
 
 **Conserto das obras antigas:** o editor de dados ganhou **Sugerir do arquivo** — decompõe o caminho da gravação e preenche os campos; o usuário confere e salva. Sem reparo automático: o app não reescreve dados do usuário sem ele ver.
 
-**Prova:** `flutter test` **187** (5 testes do decompositor, com os três caminhos reais), `cargo test --workspace` **425**, `analyze` limpo, `l10n` verde.
+**As três obras do acervo foram corrigidas** com o mesmo decompositor (antes/depois medido), e a tabela da biblioteca passou a mostrar título/artista/álbum nas colunas certas.
+
+**Prova:** `flutter test` **187** (5 testes do decompositor, com os três caminhos reais), `cargo test --workspace` **425**, `analyze` limpo, `l10n` verde, e a tabela **vista na janela**. **Ressalva declarada:** a caixa de título capitaliza toda palavra ("Amor De Deus"); conector em minúscula é exceção a decidir.
