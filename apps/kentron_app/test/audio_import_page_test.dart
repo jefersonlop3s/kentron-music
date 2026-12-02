@@ -102,6 +102,14 @@ Widget _app({
   Future<SongSummary> Function(String, {String titulo, String? tom, String? rotulo})?
   salvarGravacao,
   Future<SongSummary> Function(String, ResumoAnalise)? salvarCifra,
+  Future<SongSummary> Function(
+    String, {
+    required String titulo,
+    String? artista,
+    String? album,
+    int? ano,
+  })?
+  editarDados,
 }) => KentronApp(
   locale: const Locale('pt'),
   home: AudioImportPage(
@@ -113,6 +121,18 @@ Widget _app({
     salvarCifra:
         salvarCifra ??
         (_, __) async => throw StateError('cifra não injetada'),
+    editarDados:
+        editarDados ??
+        (id, {required titulo, artista, album, ano}) async => SongSummary(
+          id: id,
+          title: titulo,
+          key: null,
+          artist: artista,
+          sections: 0,
+          chords: const <String>[],
+          core: 'falso',
+          temGravacao: true,
+        ),
     salvarGravacao:
         salvarGravacao ??
         (caminho, {titulo = '', tom, rotulo}) async => SongSummary(
@@ -467,6 +487,95 @@ void main() {
     expect(find.text('Na biblioteca: lugar'), findsOneWidget);
   });
 
+  testWidgets('o import grava os dados da obra: artista, álbum e ano (tags)', (
+    tester,
+  ) async {
+    String? artistaSalvo;
+    String? albumSalvo;
+    int? anoSalvo;
+    String? tituloSalvo;
+    final resumo = ResumoAnalise(
+      duracaoS: 210,
+      taxa: 44100,
+      afinacaoCents: 0,
+      bpm: 128.5,
+      compasso: const CompassoResumo(
+        batidas: 4,
+        nomeSugerido: '4/4',
+        compassoS: 1.9,
+        confiavel: true,
+        avisoDeNivel: null,
+      ),
+      tonalidade: const TonalidadeResumo(
+        nome: 'G',
+        segundaNome: null,
+        correlacao: 0.9,
+        margem: 0.4,
+        fragil: false,
+      ),
+      acordes: const <TrechoAcorde>[],
+      secoes: const <SecaoAnalise>[],
+      dynamics: const DynamicsResumo(lufs: -14, lraLu: 6, picoDbfs: -1),
+      baixo: const <BaixoTrecho>[],
+      motor: 'mir_engine de mentira',
+      hashEntrada: 'a' * 64,
+      metadados: const <String, String>{
+        'title': 'FAZ CHOVER',
+        'artist': 'Fernandinho',
+        'album': 'Uma Nova História',
+        'date': '2015-04-01',
+      },
+    );
+    await tester.pumpWidget(
+      _app(
+        escolher: () async => '/tmp/faz-chover.mp3',
+        analisar: (_) => Stream<ProgressoAnalise>.fromIterable(
+          <ProgressoAnalise>[_concluido(resumo: resumo)],
+        ),
+        salvarGravacao: (caminho, {titulo = '', tom, rotulo}) async {
+          tituloSalvo = titulo;
+          return SongSummary(
+            id: 'faz-chover-1234abcd',
+            title: titulo,
+            key: tom,
+            artist: null,
+            sections: 0,
+            chords: const <String>[],
+            core: 'falso',
+            temGravacao: true,
+          );
+        },
+        editarDados: (id, {required titulo, artista, album, ano}) async {
+          artistaSalvo = artista;
+          albumSalvo = album;
+          anoSalvo = ano;
+          return SongSummary(
+            id: id,
+            title: 'Fernandinho, Faz Chover (Uma Nova História, 2015)',
+            key: 'G',
+            artist: artista,
+            sections: 0,
+            chords: const <String>[],
+            core: 'falso',
+            temGravacao: true,
+          );
+        },
+      ),
+    );
+
+    await tester.tap(find.text('Escolher arquivo de áudio'));
+    await tester.pumpAndSettle();
+
+    expect(tituloSalvo, 'FAZ CHOVER', reason: 'a gravação guarda o título cru');
+    expect(artistaSalvo, 'Fernandinho');
+    expect(albumSalvo, 'Uma Nova História');
+    expect(anoSalvo, 2015);
+    expect(
+      find.text('Na biblioteca: Fernandinho, Faz Chover (Uma Nova História, 2015)'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('falha ao gerar a cifra não desfaz a gravação salva', (tester) async {
     await tester.pumpWidget(
       _app(
@@ -491,8 +600,8 @@ void main() {
     await tester.tap(find.text('Escolher arquivo de áudio'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Na biblioteca: Lugar'), findsOneWidget,
-        reason: 'o título exibido é normalizado (caixa de título)');
+    expect(find.text('Na biblioteca: lugar'), findsOneWidget,
+        reason: 'sem editar os dados, o título fica o cru da gravação');
     expect(find.textContaining('cifra falhou'), findsNothing,
         reason: 'a cifra pode ser gerada depois; a gravação já está salva');
   });

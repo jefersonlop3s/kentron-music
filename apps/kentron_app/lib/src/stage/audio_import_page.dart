@@ -62,6 +62,23 @@ Future<SongSummary> salvarGravacaoImportada(
   rotulo: rotulo,
 );
 
+/// Edita os **dados da obra** (título, artista, álbum, ano) — a composição do
+/// título de exibição fica no núcleo.
+Future<SongSummary> editarDadosDaObraNaBiblioteca(
+  String id, {
+  required String titulo,
+  String? artista,
+  String? album,
+  int? ano,
+}) => editarObra(
+  baseDir: bibliotecaDir(),
+  id: id,
+  titulo: titulo,
+  artista: artista,
+  album: album,
+  ano: ano,
+);
+
 /// Salva na obra a **cifra de acordes** que a análise já produziu, para o import
 /// não deixar uma obra sem notação (o dono: "cadê a cifra?", 2026-12-02).
 Future<SongSummary> salvarCifraDaAnaliseNaBiblioteca(
@@ -184,6 +201,7 @@ class AudioImportPage extends StatefulWidget {
     this.anexar = anexarGravacaoNaBiblioteca,
     this.salvarGravacao = salvarGravacaoImportada,
     this.salvarCifra = salvarCifraDaAnaliseNaBiblioteca,
+    this.editarDados = editarDadosDaObraNaBiblioteca,
     this.separar = separarStemsNaBiblioteca,
     this.gerarClick = gerarClickNaBiblioteca,
     this.medir = medirAderenciaDaLetra,
@@ -230,6 +248,16 @@ class AudioImportPage extends StatefulWidget {
   /// Salva a **cifra de acordes** da análise na obra. Default: a ponte.
   final Future<SongSummary> Function(String id, ResumoAnalise resumo)
   salvarCifra;
+
+  /// Edita os dados da obra (título, artista, álbum, ano). Default: a ponte.
+  final Future<SongSummary> Function(
+    String id, {
+    required String titulo,
+    String? artista,
+    String? album,
+    int? ano,
+  })
+  editarDados;
 
   /// Separação de stems. Default: a ponte (F2.1); os testes injetam um dublê.
   final Future<Stems> Function(String caminho) separar;
@@ -618,24 +646,38 @@ class _AudioImportPageState extends State<AudioImportPage> {
   Future<void> _salvarGravacao(String caminho, ResumoAnalise resumo) async {
     final tom = resumo.tonalidade.nome;
     try {
+      final partes = partesDaGravacao(
+        metadados: resumo.metadados,
+        caminho: caminho,
+      );
       final salva = await widget.salvarGravacao(
         caminho,
-        // O título de exibição vem das **tags** (artist/album/date) e só cai no
-        // nome do arquivo quando elas faltam; a caixa é normalizada.
-        titulo: tituloDaGravacao(
-          metadados: resumo.metadados,
-          caminho: caminho,
-        ),
+        // Título **cru** (sem "Artista,"): a composição é do núcleo.
+        titulo: partes.vazia ? 'Gravação' : partes.titulo,
         tom: tom == '—' ? null : tom,
       );
+      // Os dados da obra (título/artista/álbum/ano) vão para o metadado: é o que
+      // permite editar depois e compor `Artista, Música (Álbum, Ano)`.
+      SongSummary comDados = salva;
+      try {
+        comDados = await widget.editarDados(
+          salva.id,
+          titulo: partes.vazia ? 'Gravação' : partes.titulo,
+          artista: partes.artista,
+          album: partes.album,
+          ano: partes.ano,
+        );
+      } on Object {
+        comDados = salva;
+      }
       // A obra nasce **com notação**: a cifra vem dos acordes que o motor já
       // leu. Sem isto o import salvava a gravação e a biblioteca abria vazia.
-      SongSummary comCifra = salva;
+      SongSummary comCifra = comDados;
       try {
         comCifra = await widget.salvarCifra(salva.id, resumo);
       } on Object {
         // A gravação já está salva; a cifra pode ser gerada depois pela biblioteca.
-        comCifra = salva;
+        comCifra = comDados;
       }
       if (mounted) {
         setState(() {

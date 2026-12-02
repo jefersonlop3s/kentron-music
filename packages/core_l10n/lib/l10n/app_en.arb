@@ -870,5 +870,10 @@
         "type": "int"
       }
     }
-  }
+  },
+  "obraEditarDados": "Edit work details",
+  "obraCampoArtista": "Artist",
+  "obraCampoAlbum": "Album",
+  "obraCampoAno": "Year",
+  "obraDadosSalvos": "Work details saved"
 }

@@ -241,6 +241,86 @@ fn hash_do_arquivo(caminho: &str) -> Result<String, String> {
     mir_engine::hash::hash_arquivo(std::path::Path::new(caminho))
 }
 
+/// `Artista, Música (Álbum, Ano)` — o título que as **listas** mostram.
+///
+/// Decisão do dono (2026-12-02): o nome do arquivo não manda no título; o que
+/// identifica a obra é artista + música (+ álbum e ano quando existem). A
+/// composição fica **num lugar só** — a lista, a agenda e o diálogo de edição não
+/// remontam a string cada um do seu jeito.
+fn compor_titulo(
+    artista: Option<&str>,
+    titulo: &str,
+    album: Option<&str>,
+    ano: Option<&str>,
+) -> String {
+    let titulo = caixa_de_titulo(titulo.trim());
+    let artista = artista
+        .map(|a| caixa_de_titulo(a.trim()))
+        .filter(|a| !a.is_empty());
+    let album = album
+        .map(|a| caixa_de_titulo(a.trim()))
+        .filter(|a| !a.is_empty());
+    let cauda: Vec<&str> = [
+        album.as_deref(),
+        ano.map(str::trim).filter(|a| !a.is_empty()),
+    ]
+    .into_iter()
+    .flatten()
+    .collect();
+    let inicio = match artista {
+        Some(artista) => format!("{artista}, {titulo}"),
+        None => titulo,
+    };
+    if cauda.is_empty() {
+        inicio
+    } else {
+        format!("{inicio} ({})", cauda.join(", "))
+    }
+}
+
+/// Caixa de título: primeira letra de cada palavra em maiúscula, o resto em
+/// minúscula (a regra do dono). Mantém símbolos iniciais (`(cd` → `(Cd`).
+fn caixa_de_titulo(texto: &str) -> String {
+    texto
+        .split(' ')
+        .map(|palavra| {
+            let minuscula = palavra.to_lowercase();
+            match minuscula.char_indices().find(|(_, c)| c.is_alphabetic()) {
+                Some((i, c)) => {
+                    let mut saida = String::with_capacity(minuscula.len());
+                    saida.push_str(&minuscula[..i]);
+                    saida.extend(c.to_uppercase());
+                    saida.push_str(&minuscula[i + c.len_utf8()..]);
+                    saida
+                }
+                None => minuscula,
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+/// O título de exibição a partir dos metadados da obra.
+fn titulo_de_exibicao(song: &Song) -> String {
+    let artista = song
+        .metadata
+        .get("artist")
+        .or_else(|| song.metadata.get("album_artist"));
+    let album = song.metadata.get("album");
+    let ano: Option<&str> = song
+        .metadata
+        .get("date")
+        .and_then(|data| data.trim().get(..4))
+        .filter(|ano| ano.chars().all(|c| c.is_ascii_digit()));
+    let titulo = song.metadata.get("title").map_or("", String::as_str);
+    compor_titulo(
+        artista.map(String::as_str),
+        titulo,
+        album.map(String::as_str),
+        ano,
+    )
+}
+
 /// Adapta o relatório do motor ao que a tela desenha — sem regra nova.
 fn resumo_de_analise(
     relatorio: &mir_engine::report::Report,
@@ -751,16 +831,59 @@ pub fn relocalizar_gravacao(
     })
 }
 
-/// Renomeia a **obra** (o título que a biblioteca e a agenda mostram).
-///
-/// O `id` **não muda**: ele é a identidade que a agenda grava (`Execucao.song`) e
-/// renomear não pode quebrar evento nenhum.
+/// Os dados editáveis de uma obra (o que o editor mostra antes de salvar).
+pub struct DadosDaObra {
+    /// O **título da música** (não o composto de exibição).
+    pub titulo: String,
+    pub artista: Option<String>,
+    pub album: Option<String>,
+    pub ano: Option<u16>,
+}
+
+/// Lê os dados editáveis da obra — sem compor título nem normalizar caixa: é o
+/// que o usuário vai editar, tem de ser o que ele digitou.
 ///
 /// # Errors
 ///
-/// Devolve erro quando o `id` não serve de nome de arquivo, o título é vazio, o
-/// bundle não pode ser lido/gravado ou o índice não pode ser atualizado.
-pub fn renomear_obra(base_dir: String, id: String, titulo: String) -> Result<SongSummary, String> {
+/// Devolve erro quando o `id` não serve de nome de arquivo ou o bundle não lê.
+pub fn dados_da_obra(base_dir: String, id: String) -> Result<DadosDaObra, String> {
+    let id = id_de_arquivo(&id)?;
+    let path: &std::path::Path = base_dir.as_ref();
+    let bundle = notation_bundle::bundle_store::load_bundle(&path.join(&id))
+        .map_err(|erro| format!("erro ao carregar a obra {id}: {erro}"))?;
+    let song = bundle.song();
+    Ok(DadosDaObra {
+        titulo: song.metadata.get("title").cloned().unwrap_or_default(),
+        artista: song.metadata.get("artist").cloned(),
+        album: song.metadata.get("album").cloned(),
+        ano: song
+            .metadata
+            .get("date")
+            .and_then(|data| data.trim().get(..4))
+            .and_then(|ano| ano.parse::<u16>().ok()),
+    })
+}
+
+/// Edita os **dados da obra** (título da música, artista, álbum, ano) e mantém a
+/// versão (gravação, tom) intacta.
+///
+/// O que muda na tela é o **título de exibição** composto
+/// (`Artista, Música (Álbum, Ano)`), sem tocar no nome do arquivo — a obra é do
+/// app, não do MP3. Escrever nas tags do arquivo mudaria o sha256 e invalidaria
+/// o vínculo da gravação (ADR-0025): é outra decisão, registrada em GAP.
+///
+/// # Errors
+///
+/// Devolve erro quando o `id` não serve de nome de arquivo, o título fica vazio,
+/// a obra não existe ou o índice não pode ser gravado.
+pub fn editar_obra(
+    base_dir: String,
+    id: String,
+    titulo: String,
+    artista: Option<String>,
+    album: Option<String>,
+    ano: Option<u16>,
+) -> Result<SongSummary, String> {
     let id = id_de_arquivo(&id)?;
     let titulo = titulo.trim();
     if titulo.is_empty() {
@@ -772,11 +895,41 @@ pub fn renomear_obra(base_dir: String, id: String, titulo: String) -> Result<Son
         .map_err(|erro| format!("erro ao carregar a obra {id}: {erro}"))?;
     let mut song = bundle.song().clone();
     song.metadata.insert("title".to_owned(), titulo.to_owned());
+    // Campo em branco **sai** do metadado: string vazia mentiria "tem álbum".
+    for (chave, valor) in [
+        ("artist", artista.as_deref()),
+        ("album", album.as_deref()),
+        (
+            "date", None, // o ano entra como número, abaixo
+        ),
+    ] {
+        match valor.map(str::trim).filter(|v| !v.is_empty()) {
+            Some(valor) => {
+                song.metadata.insert(chave.to_owned(), valor.to_owned());
+            }
+            None => {
+                song.metadata.remove(chave);
+            }
+        }
+    }
+    if let Some(ano) = ano {
+        song.metadata.insert("date".to_owned(), ano.to_string());
+    }
     let song_id =
         notation_bundle::bundle::SongId::new(&id).map_err(|erro| format!("id inválido: {erro}"))?;
+
+    // A versão continua a mesma — só o intérprete e o ano acompanham os dados.
+    let mut versao = bundle.versao().clone();
+    if let Some(artista) = artista.as_deref() {
+        versao = versao.com_interprete(artista);
+    }
+    if let Some(ano) = ano {
+        versao = versao.com_ano(ano);
+    }
+
     let bundle = notation_bundle::bundle::SongBundle::new(song_id.clone(), song)
         .map_err(|erro| format!("bundle inválido: {erro}"))?
-        .com_versao(bundle.versao().clone());
+        .com_versao(versao);
     notation_bundle::bundle_store::save_bundle(&dir, &bundle, None)
         .map_err(|erro| format!("erro ao salvar a obra {id}: {erro}"))?;
 
@@ -788,6 +941,24 @@ pub fn renomear_obra(base_dir: String, id: String, titulo: String) -> Result<Son
     notation_bundle::bundle_store::save_library(path, &library)
         .map_err(|erro| format!("erro ao salvar o índice: {erro}"))?;
     Ok(summary_do_bundle(&bundle))
+}
+
+/// Renomeia só o título da obra — atalho de [`editar_obra`] que preserva os
+/// demais campos.
+///
+/// # Errors
+///
+/// As mesmas de [`editar_obra`].
+pub fn renomear_obra(base_dir: String, id: String, titulo: String) -> Result<SongSummary, String> {
+    let atuais = dados_da_obra(base_dir.clone(), id.clone())?;
+    editar_obra(
+        base_dir,
+        id,
+        titulo,
+        atuais.artista,
+        atuais.album,
+        atuais.ano,
+    )
 }
 
 /// Um canal do **mixdown** do Estudo: o stem e o ganho linear.
@@ -2506,7 +2677,7 @@ fn summary_da_obra(id: &str, song: &Song) -> SongSummary {
 
     SongSummary {
         id: id.to_owned(),
-        title: song.metadata.get("title").cloned().unwrap_or_default(),
+        title: titulo_de_exibicao(song),
         key: song.metadata.get("key").cloned(),
         artist: song.metadata.get("artist").cloned(),
         time: song.metadata.get("time").cloned(),
@@ -2636,7 +2807,10 @@ mod tests {
         )
         .expect("fixture should parse");
 
-        assert_eq!(summary.title, "Santo");
+        assert_eq!(
+            summary.title, "Autor, Santo",
+            "o título de exibição compõe com o artista"
+        );
         assert_eq!(summary.key.as_deref(), Some("C"));
         assert_eq!(summary.artist.as_deref(), Some("Autor"));
         assert_eq!(summary.sections, 1);
@@ -3050,7 +3224,7 @@ mod tests {
             .collect();
         assert_eq!(titulos.len(), 2);
         assert!(titulos.iter().any(|t| t == "Santo"));
-        assert!(titulos.iter().any(|t| t == "Santo (gravação)"));
+        assert!(titulos.iter().any(|t| t == "Santo (Gravação)"));
     }
 
     #[test]
@@ -3157,15 +3331,15 @@ mod tests {
         )
         .expect("renomear");
         assert_eq!(
-            renomeado.title, "Santo de verdade",
-            "título sem espaços nas pontas"
+            renomeado.title, "Santo De Verdade",
+            "título sem espaços nas pontas (e caixa de título)"
         );
         assert_eq!(renomeado.id, salvo.id, "o id é a identidade: não muda");
         assert!(renomeado.tem_gravacao, "a gravação continua vinculada");
 
         let lista = listar_biblioteca(base.clone()).expect("listar");
         assert_eq!(lista.len(), 1);
-        assert_eq!(lista[0].title, "Santo de verdade");
+        assert_eq!(lista[0].title, "Santo De Verdade");
 
         let erro = renomear_obra(base, salvo.id, "   ".to_owned()).expect_err("vazio recusa");
         assert!(erro.contains("vazio"), "a recusa diz o motivo: {erro}");
@@ -3376,7 +3550,7 @@ mod tests {
         let com_cifra =
             salvar_cifra_da_analise(base.clone(), salvo.id.clone(), resumo_com_acordes())
                 .expect("salvar a cifra");
-        assert_eq!(com_cifra.title, "Um Lugar para 2");
+        assert_eq!(com_cifra.title, "Um Lugar Para 2");
         assert_eq!(com_cifra.sections, 1, "a seção do motor entrou");
         assert_eq!(com_cifra.key.as_deref(), Some("D"));
         assert!(com_cifra.tem_gravacao, "a versão continua com a gravação");
@@ -3407,6 +3581,96 @@ mod tests {
             )
             .is_err()
         );
+    }
+
+    #[test]
+    fn o_titulo_de_exibicao_composto_segue_a_regra_do_dono() {
+        // "Artista, Música (Álbum, Ano)" + caixa de título (2026-12-02).
+        assert_eq!(
+            compor_titulo(
+                Some("FERNANDINHO"),
+                "faz chover",
+                Some("uma nova história"),
+                Some("2015")
+            ),
+            "Fernandinho, Faz Chover (Uma Nova História, 2015)"
+        );
+        assert_eq!(
+            compor_titulo(None, "uM lugar PARA 2", None, None),
+            "Um Lugar Para 2"
+        );
+        assert_eq!(
+            compor_titulo(Some("Oficina G3"), "espelhos mágicos", None, Some("1996")),
+            "Oficina G3, Espelhos Mágicos (1996)"
+        );
+        // Símbolo inicial preservado: "(cd" vira "(Cd".
+        assert_eq!(
+            caixa_de_titulo("(cd uma nova história)"),
+            "(Cd Uma Nova História)"
+        );
+    }
+
+    #[test]
+    fn editar_os_dados_da_obra_muda_o_titulo_exibido_e_preserva_a_versao() {
+        let scratch = Scratch::new("editar-dados");
+        let base = scratch.base_dir();
+        let audio = audio_de_mentira(&scratch, "bruto.wav", b"gravacao");
+        let salvo = salvar_gravacao_na_biblioteca(
+            base.clone(),
+            audio,
+            "faz chover".to_owned(),
+            Some("A".to_owned()),
+            None,
+        )
+        .expect("salvar");
+        let id = salvo.id.clone();
+
+        let editado = editar_obra(
+            base.clone(),
+            id.clone(),
+            "faz chover".to_owned(),
+            Some("Fernandinho".to_owned()),
+            Some("Uma Nova História".to_owned()),
+            Some(2015),
+        )
+        .expect("editar");
+
+        assert_eq!(
+            editado.title,
+            "Fernandinho, Faz Chover (Uma Nova História, 2015)"
+        );
+        assert_eq!(editado.id, id, "o id não muda");
+        assert!(editado.tem_gravacao, "a gravação continua vinculada");
+        assert_eq!(editado.artist.as_deref(), Some("Fernandinho"));
+        assert_eq!(editado.interprete.as_deref(), Some("Fernandinho"));
+
+        // O que o editor lê de volta é o **cru**, não o composto.
+        let dados = dados_da_obra(base.clone(), id.clone()).expect("dados");
+        assert_eq!(dados.titulo, "faz chover");
+        assert_eq!(dados.artista.as_deref(), Some("Fernandinho"));
+        assert_eq!(dados.album.as_deref(), Some("Uma Nova História"));
+        assert_eq!(dados.ano, Some(2015));
+
+        // Só o título: os outros campos ficam.
+        let so_titulo =
+            renomear_obra(base.clone(), id.clone(), "outro nome".to_owned()).expect("renomear");
+        assert_eq!(
+            so_titulo.title,
+            "Fernandinho, Outro Nome (Uma Nova História, 2015)"
+        );
+        let dados = dados_da_obra(base, id).expect("dados");
+        assert_eq!(dados.album.as_deref(), Some("Uma Nova História"));
+    }
+
+    #[test]
+    fn editar_os_dados_recusa_titulo_vazio_e_id_que_escapa() {
+        let scratch = Scratch::new("editar-guard");
+        let base = scratch.base_dir();
+        let audio = audio_de_mentira(&scratch, "x.wav", b"x");
+        let salvo = salvar_gravacao_na_biblioteca(base.clone(), audio, "x".to_owned(), None, None)
+            .expect("salvar");
+        assert!(editar_obra(base.clone(), salvo.id, "   ".to_owned(), None, None, None).is_err());
+        assert!(editar_obra(base, "../fora".to_owned(), "X".to_owned(), None, None, None).is_err());
     }
 
     #[test]

@@ -137,37 +137,81 @@ class _LibraryPageState extends State<LibraryPage> {
     }
   }
 
-  Future<void> _renomear(SongSummary obra) async {
+  Future<void> _editarDados(SongSummary obra) async {
     final l10n = CoreL10n.of(context);
-    final controller = TextEditingController(text: obra.title);
-    final titulo = await showDialog<String>(
+    final DadosDaObra dados;
+    try {
+      dados = await carregarDadosDaObra(obra.id);
+    } on Object catch (erro) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('$erro')));
+      return;
+    }
+    if (!mounted) return;
+    final titulo = TextEditingController(text: dados.titulo);
+    final artista = TextEditingController(text: dados.artista ?? '');
+    final album = TextEditingController(text: dados.album ?? '');
+    final ano = TextEditingController(text: dados.ano?.toString() ?? '');
+    final salvar = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(l10n.obraRenomear),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          decoration: InputDecoration(labelText: l10n.obraTitulo),
+        title: Text(l10n.obraEditarDados),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            TextField(
+              controller: titulo,
+              autofocus: true,
+              decoration: InputDecoration(labelText: l10n.obraTitulo),
+            ),
+            TextField(
+              controller: artista,
+              decoration: InputDecoration(labelText: l10n.obraCampoArtista),
+            ),
+            TextField(
+              controller: album,
+              decoration: InputDecoration(labelText: l10n.obraCampoAlbum),
+            ),
+            TextField(
+              controller: ano,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(labelText: l10n.obraCampoAno),
+            ),
+          ],
         ),
         actions: <Widget>[
           TextButton(
-            onPressed: () => Navigator.of(context).pop(),
+            onPressed: () => Navigator.of(context).pop(false),
             child: Text(l10n.acaoCancelar),
           ),
           FilledButton(
-            onPressed: () => Navigator.of(context).pop(controller.text),
+            onPressed: () => Navigator.of(context).pop(true),
             child: Text(l10n.acaoSalvar),
           ),
         ],
       ),
     );
-    if (titulo == null || titulo.trim().isEmpty) return;
+    if (salvar != true || !mounted) return;
     try {
-      await renomearObraNaBiblioteca(obra.id, titulo);
+      await editarDadosDaObra(
+        obra.id,
+        titulo: titulo.text,
+        artista: artista.text,
+        album: album.text,
+        ano: int.tryParse(ano.text.trim()),
+      );
       await _recarregar();
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.obraDadosSalvos)));
     } on Object catch (erro) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$erro')));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('$erro')));
     }
   }
 
@@ -333,7 +377,7 @@ class _LibraryPageState extends State<LibraryPage> {
                       case 'cifra':
                         _gerarCifra(musica);
                       case 'renomear':
-                        _renomear(musica);
+                        _editarDados(musica);
                       case 'relocalizar':
                         _relocalizar(musica);
                       case 'remover':
@@ -377,7 +421,7 @@ class _LibraryPageState extends State<LibraryPage> {
                       value: 'renomear',
                       child: ListTile(
                         leading: const Icon(Icons.edit_outlined),
-                        title: Text(l10n.obraRenomear),
+                        title: Text(l10n.obraEditarDados),
                       ),
                     ),
                     PopupMenuItem<String>(

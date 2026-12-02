@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:core_l10n/core_l10n.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
+
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
 import 'package:kentron_app/src/stage/study_page.dart';
 import 'package:material_ui/material_ui.dart';
@@ -30,6 +31,26 @@ Future<GravacaoDaVersao> relocalizarGravacaoDaObra(
 /// Renomeia a obra. O `id` (identidade que a agenda grava) **não muda**.
 Future<SongSummary> renomearObraNaBiblioteca(String id, String titulo) =>
     renomearObra(baseDir: bibliotecaDir(), id: id, titulo: titulo);
+
+/// Os dados editáveis da obra (cru: título da música, artista, álbum, ano).
+Future<DadosDaObra> carregarDadosDaObra(String id) =>
+    dadosDaObra(baseDir: bibliotecaDir(), id: id);
+
+/// Edita os dados da obra; o título de exibição é recomposto pelo núcleo.
+Future<SongSummary> editarDadosDaObra(
+  String id, {
+  required String titulo,
+  String? artista,
+  String? album,
+  int? ano,
+}) => editarObra(
+  baseDir: bibliotecaDir(),
+  id: id,
+  titulo: titulo,
+  artista: artista,
+  album: album,
+  ano: ano,
+);
 
 /// Escolhe o arquivo de áudio para relocalizar. Função de topo para os testes
 /// injetarem um dublê.

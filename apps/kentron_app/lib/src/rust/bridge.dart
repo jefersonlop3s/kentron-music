@@ -6,7 +6,7 @@
 import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `biblioteca_atual`, `caminho_da_analise`, `caminho_do_modelo_whisper`, `caminho_dos_pesos`, `conferir_modelo_whisper`, `conferir_pesos`, `descrever_modelo`, `detail`, `disponivel_bytes_impl`, `disponivel_bytes`, `evento`, `execucao_da_entrada`, `gravar_agenda`, `hash_do_arquivo`, `id_da_gravacao`, `id_de_arquivo`, `indice_atual`, `key_note`, `ler_agendas`, `origem_da_terca`, `palavras_da_transcricao`, `promover_pesos`, `resumo_de_analise`, `separar_com_separador`, `slug_do_titulo`, `song_key`, `stems_do_diretorio`, `summary_da_obra`, `summary_do_bundle`, `summary`
+// These functions are ignored because they are not marked as `pub`: `biblioteca_atual`, `caixa_de_titulo`, `caminho_da_analise`, `caminho_do_modelo_whisper`, `caminho_dos_pesos`, `compor_titulo`, `conferir_modelo_whisper`, `conferir_pesos`, `descrever_modelo`, `detail`, `disponivel_bytes_impl`, `disponivel_bytes`, `evento`, `execucao_da_entrada`, `gravar_agenda`, `hash_do_arquivo`, `id_da_gravacao`, `id_de_arquivo`, `indice_atual`, `key_note`, `ler_agendas`, `origem_da_terca`, `palavras_da_transcricao`, `promover_pesos`, `resumo_de_analise`, `separar_com_separador`, `slug_do_titulo`, `song_key`, `stems_do_diretorio`, `summary_da_obra`, `summary_do_bundle`, `summary`, `titulo_de_exibicao`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `AnaliseNoDisco`, `ManifestStems`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
@@ -199,15 +199,51 @@ Future<GravacaoDaVersao> relocalizarGravacao({
   novoCaminho: novoCaminho,
 );
 
-/// Renomeia a **obra** (o título que a biblioteca e a agenda mostram).
-///
-/// O `id` **não muda**: ele é a identidade que a agenda grava (`Execucao.song`) e
-/// renomear não pode quebrar evento nenhum.
+/// Lê os dados editáveis da obra — sem compor título nem normalizar caixa: é o
+/// que o usuário vai editar, tem de ser o que ele digitou.
 ///
 /// # Errors
 ///
-/// Devolve erro quando o `id` não serve de nome de arquivo, o título é vazio, o
-/// bundle não pode ser lido/gravado ou o índice não pode ser atualizado.
+/// Devolve erro quando o `id` não serve de nome de arquivo ou o bundle não lê.
+Future<DadosDaObra> dadosDaObra({
+  required String baseDir,
+  required String id,
+}) => RustLib.instance.api.crateBridgeDadosDaObra(baseDir: baseDir, id: id);
+
+/// Edita os **dados da obra** (título da música, artista, álbum, ano) e mantém a
+/// versão (gravação, tom) intacta.
+///
+/// O que muda na tela é o **título de exibição** composto
+/// (`Artista, Música (Álbum, Ano)`), sem tocar no nome do arquivo — a obra é do
+/// app, não do MP3. Escrever nas tags do arquivo mudaria o sha256 e invalidaria
+/// o vínculo da gravação (ADR-0025): é outra decisão, registrada em GAP.
+///
+/// # Errors
+///
+/// Devolve erro quando o `id` não serve de nome de arquivo, o título fica vazio,
+/// a obra não existe ou o índice não pode ser gravado.
+Future<SongSummary> editarObra({
+  required String baseDir,
+  required String id,
+  required String titulo,
+  String? artista,
+  String? album,
+  int? ano,
+}) => RustLib.instance.api.crateBridgeEditarObra(
+  baseDir: baseDir,
+  id: id,
+  titulo: titulo,
+  artista: artista,
+  album: album,
+  ano: ano,
+);
+
+/// Renomeia só o título da obra — atalho de [`editar_obra`] que preserva os
+/// demais campos.
+///
+/// # Errors
+///
+/// As mesmas de [`editar_obra`].
 Future<SongSummary> renomearObra({
   required String baseDir,
   required String id,
@@ -1067,6 +1103,31 @@ class CordaAfinada {
           cents == other.cents &&
           confianca == other.confianca &&
           dispersaoCents == other.dispersaoCents;
+}
+
+/// Os dados editáveis de uma obra (o que o editor mostra antes de salvar).
+class DadosDaObra {
+  /// O **título da música** (não o composto de exibição).
+  final String titulo;
+  final String? artista;
+  final String? album;
+  final int? ano;
+
+  const DadosDaObra({required this.titulo, this.artista, this.album, this.ano});
+
+  @override
+  int get hashCode =>
+      titulo.hashCode ^ artista.hashCode ^ album.hashCode ^ ano.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DadosDaObra &&
+          runtimeType == other.runtimeType &&
+          titulo == other.titulo &&
+          artista == other.artista &&
+          album == other.album &&
+          ano == other.ano;
 }
 
 /// A dinâmica global (EBU R128).

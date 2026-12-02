@@ -380,5 +380,10 @@
   "aderenciaConteudoFora": "A gravação canta trechos que a letra não lista ({palavras} palavras em bloco) — confira se falta parte da letra.",
   "aderenciaCoberturaBaixa": "Parte da letra não foi encontrada nesta gravação (cobertura de {cobertura}) — pode ser outra versão, ou a transcrição falhou.",
   "aderenciaAmbos": "A letra e a gravação não são a mesma coisa: {cobertura} da letra não aparece e {palavras} palavras cantadas estão fora dela.",
-  "aderenciaForaDaLetra": "Fora da letra: {palavras} palavra(s), {emBloco} em bloco"
+  "aderenciaForaDaLetra": "Fora da letra: {palavras} palavra(s), {emBloco} em bloco",
+  "obraEditarDados": "Editar dados da obra",
+  "obraCampoArtista": "Artista",
+  "obraCampoAlbum": "Álbum",
+  "obraCampoAno": "Ano",
+  "obraDadosSalvos": "Dados da obra salvos"
 }

@@ -145,7 +145,7 @@ void main() {
           '{title: Santo}\n{key: C}\n{artist: Autor}\n\n[Verse]\n[C]Santo, [G]santo\n[Am]santo\n',
     );
 
-    expect(summary.title, 'Santo');
+    expect(summary.title, 'Autor, Santo', reason: 'o título de exibição compõe');
     expect(summary.key, 'C');
     expect(summary.artist, 'Autor');
     expect(summary.sections, 1);

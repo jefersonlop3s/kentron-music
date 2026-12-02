@@ -2673,3 +2673,13 @@ Primeiro achado do gate [`auditoria-de-seguranca`](../.agents/skills/auditoria-d
 **Entregue:** projeção sai por **Esc** e por um botão discreto no canto, que só é renderizado quando `Navigator.canPop()` (como fonte do OBS ela é a raiz e o botão não existe); `PreviewTopBar` e o onboarding ganharam **fechar** na mesma condição.
 
 **Prova:** `flutter test` **187** — a projeção sai pelo botão e por Esc; como raiz **não** mostra o botão; a prévia empurrada volta. `analyze` limpo, `l10n` do diff verde.
+
+## R1 · Os dados da obra são editáveis; o arquivo não é tocado (2026-12-02)
+
+**Status:** entregue e integrado (`main` local). Recorte confirmado pelo dono.
+
+**O que entrou:** **Editar dados da obra** no menu da biblioteca — título da música, artista, álbum e ano. O diálogo lê o **cru** (`dados_da_obra`) e grava preservando a **versão** (gravação, tom, id). O título de exibição `Artista, Música (Álbum, Ano)`, com caixa de título, agora é composto **num lugar só** (`kentron_ffi::compor_titulo`): lista, agenda, leitor e a confirmação da importação mostram o mesmo texto. A importação passou a guardar as **partes** (tags `artist`/`album`/`date`; nome do arquivo como último recurso) em vez de uma string já composta.
+
+**O que ficou de fora, por decisão registrada:** escrever **ID3 no arquivo**. Reescrever as tags muda o sha256 e **invalida o vínculo da gravação** (ADR-0025) — e a análise/stems, endereçados por hash, deixam de ser encontrados. As opções (obra como fonte da verdade × re-hash controlado × cópia com tags corrigidas) estão no [GAP](gaps/2026-12-02-id3-nao-editavel-no-arquivo.md).
+
+**Prova:** `kentron_ffi` **84** — composição e caixa de título, editar mudando o título exibido e preservando id/versão, leitura crua de volta, título vazio e `..` recusados; `flutter test` **186** — partes da gravação (tags e nome de arquivo), import gravando artista/álbum/ano e mostrando `Fernandinho, Faz Chover (Uma Nova História, 2015)`; `cargo test --workspace` **425**; `analyze` limpo; `l10n` verde.
