@@ -1,4 +1,10 @@
 # Changelog
+## [test] O baixo erra a oitava para cima quando a fundamental é fraca (2026-12-02)
+
+O dono pediu o teste no **nosso** motor (soma de harmônicos), suspeitando erro de oitava em 61,7–82,4 Hz. Sonda nova (`crates/mir_engine/tests/probe_oitava.rs`, ignorada no CI): 11 fundamentais × 3 perfis = 33 casos, **19 erram — todos +12 semitons, nenhum −12**. A condição é **fundamental fraca** (E1–A2) e o D1 (36,71 Hz) erra nos três perfis porque está **fora da banda de 40 Hz**. A **confiança é 1,00 em todos os casos**, inclusive nos erros.
+
+**Por que:** os candidatos saem dos picos; a fundamental fraca não é pico, o 2º harmônico vira candidato — e "o mais grave vence" não salva candidato que não entrou na lista. **Limite:** `do_trecho` conta por classe de altura, então a **cifra** continua certa (`C/E` segue `C/E`); o erro é de **registro** e atinge o **guia MIDI** do baixo. Registrado no [GAP](docs/gaps/2026-12-02-baixo-erro-de-oitava.md) com a correção proposta (candidatos com sub-oitava, discriminação por harmônicos ímpares, continuidade de registro e confiança que caia). Banda por preset: 30 Hz pega D1/B0, A0 de drop A só com ~26 Hz.
+
 ## [docs] Guia MIDI do baixo: auxílio com desligamento explícito (2026-12-02)
 
 Proposta do dono registrada no [GAP dos stems](docs/gaps/2026-12-02-stems-nao-isolam-instrumento.md): a **nota mais grave da harmonia** entra como **auxílio MIDI** para definir a saída audível do baixo quando a separação não resolve — com a regra **altura da harmonia, ritmo dos onsets da banda grave (40–250 Hz), nível da dinâmica**, e pulsando como baixo (não drone). Três causas de distorção declaradas: afinação de referência (batimento), sobreposição de envelopes (fase/saturação) e mascaramento do stem real. **Risco de circularidade:** o guia herda o erro da harmonia, então só atua onde a separação se abstém. **Requisito do dono:** o guia é **desligável por stem**, com estado visível; proposta de padrão desligado; o estado acompanha o arquivo exportado. Falta o principal: **segmentar o track de baixo em eventos** (onset, duração, velocity, sem sobreposição). Nada implementado.
