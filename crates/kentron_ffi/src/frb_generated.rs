@@ -361,6 +361,8 @@ fn wire__crate__bridge__editar_obra_impl(
             let api_artista = <Option<String>>::sse_decode(&mut deserializer);
             let api_album = <Option<String>>::sse_decode(&mut deserializer);
             let api_ano = <Option<u16>>::sse_decode(&mut deserializer);
+            let api_faixa = <Option<u16>>::sse_decode(&mut deserializer);
+            let api_tom_preferido = <Option<String>>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, String>((move || {
@@ -371,6 +373,8 @@ fn wire__crate__bridge__editar_obra_impl(
                         api_artista,
                         api_album,
                         api_ano,
+                        api_faixa,
+                        api_tom_preferido,
                     )?;
                     std::result::Result::Ok(output_ok)
                 })())
@@ -1789,11 +1793,15 @@ impl SseDecode for crate::bridge::DadosDaObra {
         let mut var_artista = <Option<String>>::sse_decode(deserializer);
         let mut var_album = <Option<String>>::sse_decode(deserializer);
         let mut var_ano = <Option<u16>>::sse_decode(deserializer);
+        let mut var_faixa = <Option<u16>>::sse_decode(deserializer);
+        let mut var_tomPreferido = <Option<String>>::sse_decode(deserializer);
         return crate::bridge::DadosDaObra {
             titulo: var_titulo,
             artista: var_artista,
             album: var_album,
             ano: var_ano,
+            faixa: var_faixa,
+            tom_preferido: var_tomPreferido,
         };
     }
 }
@@ -2576,6 +2584,12 @@ impl SseDecode for crate::bridge::SongSummary {
         let mut var_obra = <Option<String>>::sse_decode(deserializer);
         let mut var_interprete = <Option<String>>::sse_decode(deserializer);
         let mut var_temGravacao = <bool>::sse_decode(deserializer);
+        let mut var_titulo = <String>::sse_decode(deserializer);
+        let mut var_album = <Option<String>>::sse_decode(deserializer);
+        let mut var_faixa = <Option<u16>>::sse_decode(deserializer);
+        let mut var_ano = <Option<u16>>::sse_decode(deserializer);
+        let mut var_bpm = <Option<f32>>::sse_decode(deserializer);
+        let mut var_tomPreferido = <Option<String>>::sse_decode(deserializer);
         let mut var_core = <String>::sse_decode(deserializer);
         return crate::bridge::SongSummary {
             id: var_id,
@@ -2588,6 +2602,12 @@ impl SseDecode for crate::bridge::SongSummary {
             obra: var_obra,
             interprete: var_interprete,
             tem_gravacao: var_temGravacao,
+            titulo: var_titulo,
+            album: var_album,
+            faixa: var_faixa,
+            ano: var_ano,
+            bpm: var_bpm,
+            tom_preferido: var_tomPreferido,
             core: var_core,
         };
     }
@@ -2978,6 +2998,8 @@ impl flutter_rust_bridge::IntoDart for crate::bridge::DadosDaObra {
             self.artista.into_into_dart().into_dart(),
             self.album.into_into_dart().into_dart(),
             self.ano.into_into_dart().into_dart(),
+            self.faixa.into_into_dart().into_dart(),
+            self.tom_preferido.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -3439,6 +3461,12 @@ impl flutter_rust_bridge::IntoDart for crate::bridge::SongSummary {
             self.obra.into_into_dart().into_dart(),
             self.interprete.into_into_dart().into_dart(),
             self.tem_gravacao.into_into_dart().into_dart(),
+            self.titulo.into_into_dart().into_dart(),
+            self.album.into_into_dart().into_dart(),
+            self.faixa.into_into_dart().into_dart(),
+            self.ano.into_into_dart().into_dart(),
+            self.bpm.into_into_dart().into_dart(),
+            self.tom_preferido.into_into_dart().into_dart(),
             self.core.into_into_dart().into_dart(),
         ]
         .into_dart()
@@ -3679,6 +3707,8 @@ impl SseEncode for crate::bridge::DadosDaObra {
         <Option<String>>::sse_encode(self.artista, serializer);
         <Option<String>>::sse_encode(self.album, serializer);
         <Option<u16>>::sse_encode(self.ano, serializer);
+        <Option<u16>>::sse_encode(self.faixa, serializer);
+        <Option<String>>::sse_encode(self.tom_preferido, serializer);
     }
 }
 
@@ -4270,6 +4300,12 @@ impl SseEncode for crate::bridge::SongSummary {
         <Option<String>>::sse_encode(self.obra, serializer);
         <Option<String>>::sse_encode(self.interprete, serializer);
         <bool>::sse_encode(self.tem_gravacao, serializer);
+        <String>::sse_encode(self.titulo, serializer);
+        <Option<String>>::sse_encode(self.album, serializer);
+        <Option<u16>>::sse_encode(self.faixa, serializer);
+        <Option<u16>>::sse_encode(self.ano, serializer);
+        <Option<f32>>::sse_encode(self.bpm, serializer);
+        <Option<String>>::sse_encode(self.tom_preferido, serializer);
         <String>::sse_encode(self.core, serializer);
     }
 }

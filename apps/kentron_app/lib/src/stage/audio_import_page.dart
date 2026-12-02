@@ -70,6 +70,8 @@ Future<SongSummary> editarDadosDaObraNaBiblioteca(
   String? artista,
   String? album,
   int? ano,
+  int? faixa,
+  String? tomPreferido,
 }) => editarObra(
   baseDir: bibliotecaDir(),
   id: id,
@@ -77,6 +79,8 @@ Future<SongSummary> editarDadosDaObraNaBiblioteca(
   artista: artista,
   album: album,
   ano: ano,
+  faixa: faixa,
+  tomPreferido: tomPreferido,
 );
 
 /// Salva na obra a **cifra de acordes** que a análise já produziu, para o import
@@ -256,6 +260,8 @@ class AudioImportPage extends StatefulWidget {
     String? artista,
     String? album,
     int? ano,
+    int? faixa,
+    String? tomPreferido,
   })
   editarDados;
 
@@ -666,6 +672,7 @@ class _AudioImportPageState extends State<AudioImportPage> {
           artista: partes.artista,
           album: partes.album,
           ano: partes.ano,
+          faixa: partes.faixa,
         );
       } on Object {
         comDados = salva;

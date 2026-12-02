@@ -433,6 +433,21 @@ pub struct SongSummary {
     pub interprete: Option<String>,
     /// Se a **versão** já tem uma gravação anexada — é o badge "tem áudio".
     pub tem_gravacao: bool,
+    /// O **título cru da música** (`{title:}`), sem artista/álbum: é a coluna
+    /// "Título da obra" da tabela. [`Self::title`] continua sendo o **composto**
+    /// de exibição (`Artista, Música (Álbum, Ano)`) para as telas de uma linha.
+    pub titulo: String,
+    /// O álbum/coletânea da versão (`{album:}`).
+    pub album: Option<String>,
+    /// A faixa no álbum (`{track:}`), quando declarada.
+    pub faixa: Option<u16>,
+    /// O ano da gravação (`{date:}`), quando declarado.
+    pub ano: Option<u16>,
+    /// O andamento lido/declarado (`{tempo:}`), em BPM.
+    pub bpm: Option<f32>,
+    /// A **tonalidade preferida** do músico (`{preferred_key:}`), quando ele
+    /// escolheu uma diferente da original.
+    pub tom_preferido: Option<String>,
     /// Qual núcleo respondeu, no formato `notation_bundle <versão>`: a tela usa
     /// isto para provar que a resposta atravessou a ponte.
     pub core: String,
@@ -838,6 +853,10 @@ pub struct DadosDaObra {
     pub artista: Option<String>,
     pub album: Option<String>,
     pub ano: Option<u16>,
+    /// A faixa no álbum (`{track:}`).
+    pub faixa: Option<u16>,
+    /// A tonalidade preferida do músico (`{preferred_key:}`).
+    pub tom_preferido: Option<String>,
 }
 
 /// Lê os dados editáveis da obra — sem compor título nem normalizar caixa: é o
@@ -861,6 +880,11 @@ pub fn dados_da_obra(base_dir: String, id: String) -> Result<DadosDaObra, String
             .get("date")
             .and_then(|data| data.trim().get(..4))
             .and_then(|ano| ano.parse::<u16>().ok()),
+        faixa: song
+            .metadata
+            .get("track")
+            .and_then(|t| t.trim().parse::<u16>().ok()),
+        tom_preferido: song.metadata.get("preferred_key").cloned(),
     })
 }
 
@@ -883,6 +907,8 @@ pub fn editar_obra(
     artista: Option<String>,
     album: Option<String>,
     ano: Option<u16>,
+    faixa: Option<u16>,
+    tom_preferido: Option<String>,
 ) -> Result<SongSummary, String> {
     let id = id_de_arquivo(&id)?;
     let titulo = titulo.trim();
@@ -899,8 +925,12 @@ pub fn editar_obra(
     for (chave, valor) in [
         ("artist", artista.as_deref()),
         ("album", album.as_deref()),
+        ("preferred_key", tom_preferido.as_deref()),
         (
             "date", None, // o ano entra como número, abaixo
+        ),
+        (
+            "track", None, // a faixa entra como número, abaixo
         ),
     ] {
         match valor.map(str::trim).filter(|v| !v.is_empty()) {
@@ -914,6 +944,9 @@ pub fn editar_obra(
     }
     if let Some(ano) = ano {
         song.metadata.insert("date".to_owned(), ano.to_string());
+    }
+    if let Some(faixa) = faixa {
+        song.metadata.insert("track".to_owned(), faixa.to_string());
     }
     let song_id =
         notation_bundle::bundle::SongId::new(&id).map_err(|erro| format!("id inválido: {erro}"))?;
@@ -958,6 +991,8 @@ pub fn renomear_obra(base_dir: String, id: String, titulo: String) -> Result<Son
         atuais.artista,
         atuais.album,
         atuais.ano,
+        atuais.faixa,
+        atuais.tom_preferido,
     )
 }
 
@@ -2690,6 +2725,22 @@ fn summary_da_obra(id: &str, song: &Song) -> SongSummary {
         obra: None,
         interprete: None,
         tem_gravacao: false,
+        titulo: song.metadata.get("title").cloned().unwrap_or_default(),
+        album: song.metadata.get("album").cloned(),
+        faixa: song
+            .metadata
+            .get("track")
+            .and_then(|t| t.trim().parse::<u16>().ok()),
+        ano: song
+            .metadata
+            .get("date")
+            .and_then(|data| data.trim().get(..4))
+            .and_then(|ano| ano.parse::<u16>().ok()),
+        bpm: song
+            .metadata
+            .get("tempo")
+            .and_then(|t| t.trim().parse::<f32>().ok()),
+        tom_preferido: song.metadata.get("preferred_key").cloned(),
         core: format!("{} {}", env!("CARGO_PKG_NAME"), env!("CARGO_PKG_VERSION")),
     }
 }
@@ -3635,6 +3686,8 @@ mod tests {
             Some("Fernandinho".to_owned()),
             Some("Uma Nova História".to_owned()),
             Some(2015),
+            Some(2),
+            Some("E".to_owned()),
         )
         .expect("editar");
 
@@ -3646,6 +3699,11 @@ mod tests {
         assert!(editado.tem_gravacao, "a gravação continua vinculada");
         assert_eq!(editado.artist.as_deref(), Some("Fernandinho"));
         assert_eq!(editado.interprete.as_deref(), Some("Fernandinho"));
+        assert_eq!(editado.album.as_deref(), Some("Uma Nova História"));
+        assert_eq!(editado.ano, Some(2015));
+        assert_eq!(editado.faixa, Some(2));
+        assert_eq!(editado.tom_preferido.as_deref(), Some("E"));
+        assert_eq!(editado.titulo, "faz chover", "o título cru fica separado");
 
         // O que o editor lê de volta é o **cru**, não o composto.
         let dados = dados_da_obra(base.clone(), id.clone()).expect("dados");
@@ -3653,6 +3711,8 @@ mod tests {
         assert_eq!(dados.artista.as_deref(), Some("Fernandinho"));
         assert_eq!(dados.album.as_deref(), Some("Uma Nova História"));
         assert_eq!(dados.ano, Some(2015));
+        assert_eq!(dados.faixa, Some(2));
+        assert_eq!(dados.tom_preferido.as_deref(), Some("E"));
 
         // Só o título: os outros campos ficam.
         let so_titulo =
@@ -3672,8 +3732,32 @@ mod tests {
         let audio = audio_de_mentira(&scratch, "x.wav", b"x");
         let salvo = salvar_gravacao_na_biblioteca(base.clone(), audio, "x".to_owned(), None, None)
             .expect("salvar");
-        assert!(editar_obra(base.clone(), salvo.id, "   ".to_owned(), None, None, None).is_err());
-        assert!(editar_obra(base, "../fora".to_owned(), "X".to_owned(), None, None, None).is_err());
+        assert!(
+            editar_obra(
+                base.clone(),
+                salvo.id,
+                "   ".to_owned(),
+                None,
+                None,
+                None,
+                None,
+                None
+            )
+            .is_err()
+        );
+        assert!(
+            editar_obra(
+                base,
+                "../fora".to_owned(),
+                "X".to_owned(),
+                None,
+                None,
+                None,
+                None,
+                None
+            )
+            .is_err()
+        );
     }
 
     #[test]

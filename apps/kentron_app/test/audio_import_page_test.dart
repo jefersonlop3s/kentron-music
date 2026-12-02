@@ -108,6 +108,8 @@ Widget _app({
     String? artista,
     String? album,
     int? ano,
+    int? faixa,
+    String? tomPreferido,
   })?
   editarDados,
 }) => KentronApp(
@@ -123,9 +125,11 @@ Widget _app({
         (_, __) async => throw StateError('cifra não injetada'),
     editarDados:
         editarDados ??
-        (id, {required titulo, artista, album, ano}) async => SongSummary(
+        (id, {required titulo, artista, album, ano, faixa, tomPreferido}) async =>
+            SongSummary(
           id: id,
           title: titulo,
+            titulo: titulo,
           key: null,
           artist: artista,
           sections: 0,
@@ -138,6 +142,7 @@ Widget _app({
         (caminho, {titulo = '', tom, rotulo}) async => SongSummary(
           id: 'gravacao',
           title: titulo.isEmpty ? 'gravação' : titulo,
+            titulo: titulo.isEmpty ? 'gravação' : titulo,
           key: tom,
           artist: null,
           sections: 0,
@@ -336,6 +341,7 @@ void main() {
           return SongSummary(
             id: 'espelhos-magicos-1234abcd',
             title: titulo,
+            titulo: titulo,
             key: tom,
             artist: null,
             sections: 0,
@@ -400,6 +406,7 @@ void main() {
           return SongSummary(
             id: 'avulso-1234abcd',
             title: titulo,
+            titulo: titulo,
             key: tom,
             artist: null,
             sections: 0,
@@ -455,6 +462,7 @@ void main() {
         salvarGravacao: (caminho, {titulo = '', tom, rotulo}) async => SongSummary(
           id: 'lugar-1234abcd',
           title: titulo,
+            titulo: titulo,
           key: tom,
           artist: null,
           sections: 0,
@@ -468,6 +476,7 @@ void main() {
           return SongSummary(
             id: id,
             title: 'lugar',
+            titulo: 'lugar',
             key: resumo.tonalidade.nome,
             artist: null,
             sections: 2,
@@ -537,6 +546,7 @@ void main() {
           return SongSummary(
             id: 'faz-chover-1234abcd',
             title: titulo,
+            titulo: titulo,
             key: tom,
             artist: null,
             sections: 0,
@@ -545,13 +555,15 @@ void main() {
             temGravacao: true,
           );
         },
-        editarDados: (id, {required titulo, artista, album, ano}) async {
+        editarDados:
+            (id, {required titulo, artista, album, ano, faixa, tomPreferido}) async {
           artistaSalvo = artista;
           albumSalvo = album;
           anoSalvo = ano;
           return SongSummary(
             id: id,
             title: 'Fernandinho, Faz Chover (Uma Nova História, 2015)',
+            titulo: 'FAZ CHOVER',
             key: 'G',
             artist: artista,
             sections: 0,
@@ -586,6 +598,7 @@ void main() {
         salvarGravacao: (caminho, {titulo = '', tom, rotulo}) async => SongSummary(
           id: 'lugar-1234abcd',
           title: titulo,
+            titulo: titulo,
           key: tom,
           artist: null,
           sections: 0,

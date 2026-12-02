@@ -385,5 +385,17 @@
   "obraCampoArtista": "Artista",
   "obraCampoAlbum": "Álbum",
   "obraCampoAno": "Año",
-  "obraDadosSalvos": "Datos de la obra guardados"
+  "obraDadosSalvos": "Datos de la obra guardados",
+  "obraCampoFaixa": "Pista",
+  "obraCampoTomPreferido": "Tonalidad preferida",
+  "libraryColTitle": "Título de la obra",
+  "libraryColArtist": "Artista",
+  "libraryColAlbum": "CD/Grabación",
+  "libraryColTrack": "Pista",
+  "libraryColYear": "Año",
+  "libraryColBpm": "BPM",
+  "libraryColKey": "Tono",
+  "libraryColPreferredKey": "Tono pref.",
+  "libraryColAttach": "Anexar audio",
+  "libraryColActions": "Biblioteca"
 }

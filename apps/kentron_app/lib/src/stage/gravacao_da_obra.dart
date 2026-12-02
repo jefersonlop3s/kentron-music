@@ -43,6 +43,8 @@ Future<SongSummary> editarDadosDaObra(
   String? artista,
   String? album,
   int? ano,
+  int? faixa,
+  String? tomPreferido,
 }) => editarObra(
   baseDir: bibliotecaDir(),
   id: id,
@@ -50,6 +52,8 @@ Future<SongSummary> editarDadosDaObra(
   artista: artista,
   album: album,
   ano: ano,
+  faixa: faixa,
+  tomPreferido: tomPreferido,
 );
 
 /// Escolhe o arquivo de áudio para relocalizar. Função de topo para os testes

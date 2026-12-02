@@ -13,6 +13,7 @@ class PartesDaGravacao {
     this.artista,
     this.album,
     this.ano,
+    this.faixa,
   });
 
   /// O **título da música** (cru — sem "Artista," e sem caixa de título).
@@ -20,6 +21,9 @@ class PartesDaGravacao {
   final String? artista;
   final String? album;
   final int? ano;
+
+  /// A faixa no álbum (tag `track`), quando o arquivo declara.
+  final int? faixa;
 
   bool get vazia => titulo.trim().isEmpty;
 }
@@ -37,6 +41,7 @@ PartesDaGravacao partesDaGravacao({
   final album = _tag(metadados, 'album');
   final tagTitulo = _tag(metadados, 'title');
   final ano = _ano(metadados['date']);
+  final faixa = _faixa(metadados['track']);
 
   if (tagTitulo != null) {
     return PartesDaGravacao(
@@ -44,6 +49,7 @@ PartesDaGravacao partesDaGravacao({
       artista: artista,
       album: album,
       ano: ano,
+      faixa: faixa,
     );
   }
 
@@ -53,12 +59,19 @@ PartesDaGravacao partesDaGravacao({
     artista: doNome.artista ?? artista,
     album: doNome.album ?? album,
     ano: ano,
+    faixa: faixa,
   );
 }
 
 String? _tag(Map<String, String> metadados, String chave) {
   final valor = metadados[chave]?.trim();
   return (valor == null || valor.isEmpty) ? null : valor;
+}
+
+/// A faixa (`3`, `03`, `3/12`).
+int? _faixa(String? track) {
+  final casamento = RegExp(r'^(\d+)').firstMatch(track?.trim() ?? '');
+  return casamento == null ? null : int.tryParse(casamento.group(1)!);
 }
 
 /// O ano de uma data ISO (`2015`, `2015-04-01`, `2015/04/01`).

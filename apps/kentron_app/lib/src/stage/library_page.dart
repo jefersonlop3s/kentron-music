@@ -154,6 +154,10 @@ class _LibraryPageState extends State<LibraryPage> {
     final artista = TextEditingController(text: dados.artista ?? '');
     final album = TextEditingController(text: dados.album ?? '');
     final ano = TextEditingController(text: dados.ano?.toString() ?? '');
+    final faixa = TextEditingController(text: dados.faixa?.toString() ?? '');
+    final tomPreferido = TextEditingController(
+      text: dados.tomPreferido ?? '',
+    );
     final salvar = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -179,6 +183,15 @@ class _LibraryPageState extends State<LibraryPage> {
               keyboardType: TextInputType.number,
               decoration: InputDecoration(labelText: l10n.obraCampoAno),
             ),
+            TextField(
+              controller: faixa,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(labelText: l10n.obraCampoFaixa),
+            ),
+            TextField(
+              controller: tomPreferido,
+              decoration: InputDecoration(labelText: l10n.obraCampoTomPreferido),
+            ),
           ],
         ),
         actions: <Widget>[
@@ -201,6 +214,10 @@ class _LibraryPageState extends State<LibraryPage> {
         artista: artista.text,
         album: album.text,
         ano: int.tryParse(ano.text.trim()),
+        faixa: int.tryParse(faixa.text.trim()),
+        tomPreferido: tomPreferido.text.trim().isEmpty
+            ? null
+            : tomPreferido.text.trim(),
       );
       await _recarregar();
       if (!mounted) return;
@@ -320,128 +337,228 @@ class _LibraryPageState extends State<LibraryPage> {
       );
     }
 
+    final l10n = CoreL10n.of(context);
+    // **Tabela sem bordas** (decisão do dono, 2026-12-02): uma linha por obra,
+    // colunas legíveis — o badge "áudio" que ficava **na frente do título** saiu;
+    // o estado de gravação virou o ícone da primeira coluna.
+    final tabela = Table(
+      defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+      // **Tudo proporcional**: a tabela cabe na largura que houver e o texto
+      // trunca em vez de sair pela borda (medido na primeira versão de 2026-12-02:
+      // as colunas da direita ficavam fora da janela).
+      columnWidths: const <int, TableColumnWidth>{
+        0: FlexColumnWidth(0.42),
+        1: FlexColumnWidth(2.1),
+        2: FlexColumnWidth(1.3),
+        3: FlexColumnWidth(1.3),
+        4: FlexColumnWidth(0.46),
+        5: FlexColumnWidth(0.46),
+        6: FlexColumnWidth(0.52),
+        7: FlexColumnWidth(0.62),
+        8: FlexColumnWidth(0.78),
+        9: FlexColumnWidth(0.5),
+        10: FlexColumnWidth(0.5),
+      },
+      children: <TableRow>[
+        TableRow(
+          children: <Widget>[
+            const SizedBox.shrink(),
+            _CelulaDeCabecalho(l10n.libraryColTitle),
+            _CelulaDeCabecalho(l10n.libraryColArtist),
+            _CelulaDeCabecalho(l10n.libraryColAlbum),
+            _CelulaDeCabecalho(l10n.libraryColTrack, alinhamento: TextAlign.center),
+            _CelulaDeCabecalho(l10n.libraryColYear, alinhamento: TextAlign.center),
+            _CelulaDeCabecalho(l10n.libraryColBpm, alinhamento: TextAlign.center),
+            _CelulaDeCabecalho(l10n.libraryColKey, alinhamento: TextAlign.center),
+            _CelulaDeCabecalho(l10n.libraryColPreferredKey, alinhamento: TextAlign.center),
+            _CelulaDeCabecalho(l10n.libraryColAttach, alinhamento: TextAlign.center),
+            _CelulaDeCabecalho(l10n.libraryColActions, alinhamento: TextAlign.center),
+          ],
+        ),
+        for (var indice = 0; indice < _musicas.length; indice++)
+          _linhaDaBiblioteca(context, indice, l10n),
+      ],
+    );
+
+    // Em tela estreita a tabela **rola na horizontal** em vez de espremer as
+    // colunas; no desktop ela ocupa a largura toda.
+    final conteudo = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: tabela,
+    );
+
     return RefreshIndicator(
       onRefresh: _recarregar,
-      child: ListView.builder(
-        itemCount: _musicas.length,
-        itemBuilder: (context, indice) {
-          final musica = _musicas[indice];
-          final tom = musica.key ?? '?';
-          final l10n = CoreL10n.of(context);
-          // Obra **só com gravação** não abre cifra vazia: vai direto ao Estudo.
-          final soGravacao = musica.sections == 0 && musica.temGravacao;
-          return ListTile(
-            onTap: soGravacao
-                ? () => _abrirEstudo(musica)
-                : () => _abrirModoPalco(indice),
-            leading: Icon(musica.temGravacao ? Icons.album : Icons.music_note),
-            title: Row(
-              children: <Widget>[
-                Flexible(
-                  child: Text(
-                    musica.title.isNotEmpty ? musica.title : '(sem título)',
-                  ),
-                ),
-                // O badge "tem áudio" (ADR-0025): a versão tem uma gravação anexada.
-                if (musica.temGravacao) ...<Widget>[
-                  const SizedBox(width: 8),
-                  Chip(
-                    visualDensity: VisualDensity.compact,
-                    avatar: const Icon(Icons.graphic_eq, size: 16),
-                    label: Text(l10n.libraryHasAudio),
-                  ),
-                ],
-              ],
-            ),
-            subtitle: Text(
-              musica.sections == 0
-                  ? '${l10n.obraSemNotacao} · tom $tom'
-                  : '${musica.interprete ?? musica.artist ?? 'sem artista'} · tom $tom · ${musica.sections} seção(ões)',
-            ),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                IconButton(
-                  icon: const Icon(Icons.audio_file_outlined),
-                  tooltip: l10n.libraryAttachAudio,
-                  onPressed: () => _anexarAudio(indice),
-                ),
-                PopupMenuButton<String>(
-                  tooltip: l10n.navLibrary,
-                  onSelected: (acao) {
-                    switch (acao) {
-                      case 'estudo':
-                        _abrirEstudo(musica);
-                      case 'palco':
-                        _abrirModoPalco(indice);
-                      case 'cifra':
-                        _gerarCifra(musica);
-                      case 'renomear':
-                        _editarDados(musica);
-                      case 'relocalizar':
-                        _relocalizar(musica);
-                      case 'remover':
-                        _removerCifra(musica.id);
-                    }
-                  },
-                  itemBuilder: (context) => <PopupMenuEntry<String>>[
-                    if (musica.temGravacao)
-                      PopupMenuItem<String>(
-                        value: 'estudo',
-                        child: ListTile(
-                          leading: const Icon(Icons.graphic_eq),
-                          title: Text(l10n.obraAbrirEstudo),
-                        ),
-                      ),
-                    if (musica.temGravacao && musica.sections == 0)
-                      PopupMenuItem<String>(
-                        value: 'cifra',
-                        child: ListTile(
-                          leading: const Icon(Icons.auto_awesome_outlined),
-                          title: Text(l10n.obraGerarCifra),
-                        ),
-                      ),
-                    if (musica.temGravacao)
-                      PopupMenuItem<String>(
-                        value: 'relocalizar',
-                        child: ListTile(
-                          leading: const Icon(Icons.drive_file_move_outline),
-                          title: Text(l10n.obraRelocalizar),
-                        ),
-                      ),
-                    if (musica.sections > 0)
-                      PopupMenuItem<String>(
-                        value: 'palco',
-                        child: ListTile(
-                          leading: const Icon(Icons.visibility),
-                          title: Text(l10n.agendaOpenInStage),
-                        ),
-                      ),
-                    PopupMenuItem<String>(
-                      value: 'renomear',
-                      child: ListTile(
-                        leading: const Icon(Icons.edit_outlined),
-                        title: Text(l10n.obraEditarDados),
-                      ),
-                    ),
-                    PopupMenuItem<String>(
-                      value: 'remover',
-                      child: ListTile(
-                        leading: const Icon(Icons.delete_outline),
-                        title: Text(l10n.obraRemover),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          );
-        },
+      child: ListView(
+        children: <Widget>[conteudo],
       ),
     );
+  }
+
+  /// Uma linha da tabela da biblioteca: uma obra, sem bordas.
+  ///
+  /// É `TableRow`, não `Widget`: o `Table` só aceita linhas de verdade — um widget
+  /// não pode devolver uma.
+  TableRow _linhaDaBiblioteca(BuildContext context, int indice, CoreL10n l10n) {
+      final musica = _musicas[indice];
+      final cores = Theme.of(context).colorScheme;
+      final estilo = Theme.of(context).textTheme;
+      final titulo = musica.titulo.isNotEmpty ? musica.titulo : musica.title;
+      void abrir() {
+        if (musica.sections == 0 && musica.temGravacao) {
+          _abrirEstudo(musica);
+        } else {
+          _abrirModoPalco(indice);
+        }
+      }
+
+      void aoEscolherAcao(String acao) {
+        switch (acao) {
+          case 'estudo':
+            _abrirEstudo(musica);
+          case 'palco':
+            _abrirModoPalco(indice);
+          case 'cifra':
+            _gerarCifra(musica);
+          case 'renomear':
+            _editarDados(musica);
+          case 'relocalizar':
+            _relocalizar(musica);
+          case 'remover':
+            _removerCifra(musica.id);
+        }
+      }
+
+      Widget celula(String? valor, {TextAlign alinhamento = TextAlign.start}) =>
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+            child: Text(
+              (valor == null || valor.trim().isEmpty) ? '—' : valor,
+              textAlign: alinhamento,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: estilo.bodyMedium,
+            ),
+          );
+
+      return TableRow(
+        decoration: BoxDecoration(
+          color: indice.isEven ? cores.surfaceContainerLow : null,
+          borderRadius: BorderRadius.circular(6),
+        ),
+        children: <Widget>[
+          IconButton(
+            tooltip: musica.temGravacao ? l10n.libraryHasAudio : l10n.navLibrary,
+            onPressed: abrir,
+            icon: Icon(
+              musica.temGravacao ? Icons.album : Icons.music_note,
+              size: 20,
+              color: musica.temGravacao ? cores.primary : cores.onSurfaceVariant,
+            ),
+          ),
+          InkWell(
+            onTap: abrir,
+            child: celula(titulo.isEmpty ? '(sem título)' : titulo),
+          ),
+          celula(musica.artist ?? musica.interprete),
+          celula(musica.album),
+          celula(musica.faixa?.toString(), alinhamento: TextAlign.center),
+          celula(musica.ano?.toString(), alinhamento: TextAlign.center),
+          celula(musica.bpm?.round().toString(), alinhamento: TextAlign.center),
+          celula(musica.key, alinhamento: TextAlign.center),
+          celula(musica.tomPreferido, alinhamento: TextAlign.center),
+          Center(
+            child: IconButton(
+              tooltip: l10n.libraryColAttach,
+              onPressed: () => _anexarAudio(indice),
+              icon: const Icon(Icons.audio_file_outlined, size: 20),
+            ),
+          ),
+          Center(
+            child: PopupMenuButton<String>(
+              tooltip: l10n.libraryColActions,
+              onSelected: aoEscolherAcao,
+              itemBuilder: (context) => <PopupMenuEntry<String>>[
+                if (musica.temGravacao)
+                  PopupMenuItem<String>(
+                    value: 'estudo',
+                    child: ListTile(
+                      leading: const Icon(Icons.graphic_eq),
+                      title: Text(l10n.obraAbrirEstudo),
+                    ),
+                  ),
+                if (musica.temGravacao && musica.sections == 0)
+                  PopupMenuItem<String>(
+                    value: 'cifra',
+                    child: ListTile(
+                      leading: const Icon(Icons.auto_awesome_outlined),
+                      title: Text(l10n.obraGerarCifra),
+                    ),
+                  ),
+                if (musica.temGravacao)
+                  PopupMenuItem<String>(
+                    value: 'relocalizar',
+                    child: ListTile(
+                      leading: const Icon(Icons.drive_file_move_outline),
+                      title: Text(l10n.obraRelocalizar),
+                    ),
+                  ),
+                if (musica.sections > 0)
+                  PopupMenuItem<String>(
+                    value: 'palco',
+                    child: ListTile(
+                      leading: const Icon(Icons.visibility),
+                      title: Text(l10n.agendaOpenInStage),
+                    ),
+                  ),
+                PopupMenuItem<String>(
+                  value: 'renomear',
+                  child: ListTile(
+                    leading: const Icon(Icons.edit_outlined),
+                    title: Text(l10n.obraEditarDados),
+                  ),
+                ),
+                PopupMenuItem<String>(
+                  value: 'remover',
+                  child: ListTile(
+                    leading: const Icon(Icons.delete_outline),
+                    title: Text(l10n.obraRemover),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      );
   }
 }
 
 /// Lê uma cifra da biblioteca pelo índice na lista.
 Future<String> carregarCifraDaBiblioteca({required String baseDir, required String id}) =>
     carregarDaBiblioteca(baseDir: baseDir, id: id);
+
+/// O cabeçalho de uma coluna: texto menor, sem borda.
+class _CelulaDeCabecalho extends StatelessWidget {
+  const _CelulaDeCabecalho(this.texto, {this.alinhamento = TextAlign.start});
+
+  final String texto;
+  final TextAlign alinhamento;
+
+  @override
+  Widget build(BuildContext context) {
+    final cores = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+      child: Text(
+        texto,
+        textAlign: alinhamento,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+          color: cores.onSurfaceVariant,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+  }
+}

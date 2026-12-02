@@ -119,6 +119,8 @@ abstract class RustLibApi extends BaseApi {
     String? artista,
     String? album,
     int? ano,
+    int? faixa,
+    String? tomPreferido,
   });
 
   Future<void> crateBridgeGarantirBiblioteca({required String baseDir});
@@ -566,6 +568,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     String? artista,
     String? album,
     int? ano,
+    int? faixa,
+    String? tomPreferido,
   }) {
     return handler.executeNormal(
       NormalTask(
@@ -577,6 +581,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_opt_String(artista, serializer);
           sse_encode_opt_String(album, serializer);
           sse_encode_opt_box_autoadd_u_16(ano, serializer);
+          sse_encode_opt_box_autoadd_u_16(faixa, serializer);
+          sse_encode_opt_String(tomPreferido, serializer);
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
@@ -589,7 +595,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: sse_decode_String,
         ),
         constMeta: kCrateBridgeEditarObraConstMeta,
-        argValues: [baseDir, id, titulo, artista, album, ano],
+        argValues: [
+          baseDir,
+          id,
+          titulo,
+          artista,
+          album,
+          ano,
+          faixa,
+          tomPreferido,
+        ],
         apiImpl: this,
       ),
     );
@@ -597,7 +612,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   TaskConstMeta get kCrateBridgeEditarObraConstMeta => const TaskConstMeta(
     debugName: "editar_obra",
-    argNames: ["baseDir", "id", "titulo", "artista", "album", "ano"],
+    argNames: [
+      "baseDir",
+      "id",
+      "titulo",
+      "artista",
+      "album",
+      "ano",
+      "faixa",
+      "tomPreferido",
+    ],
   );
 
   @override
@@ -1963,13 +1987,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   DadosDaObra dco_decode_dados_da_obra(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 4)
-      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
     return DadosDaObra(
       titulo: dco_decode_String(arr[0]),
       artista: dco_decode_opt_String(arr[1]),
       album: dco_decode_opt_String(arr[2]),
       ano: dco_decode_opt_box_autoadd_u_16(arr[3]),
+      faixa: dco_decode_opt_box_autoadd_u_16(arr[4]),
+      tomPreferido: dco_decode_opt_String(arr[5]),
     );
   }
 
@@ -2499,8 +2525,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   SongSummary dco_decode_song_summary(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 11)
-      throw Exception('unexpected arr length: expect 11 but see ${arr.length}');
+    if (arr.length != 17)
+      throw Exception('unexpected arr length: expect 17 but see ${arr.length}');
     return SongSummary(
       id: dco_decode_String(arr[0]),
       title: dco_decode_String(arr[1]),
@@ -2512,7 +2538,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       obra: dco_decode_opt_String(arr[7]),
       interprete: dco_decode_opt_String(arr[8]),
       temGravacao: dco_decode_bool(arr[9]),
-      core: dco_decode_String(arr[10]),
+      titulo: dco_decode_String(arr[10]),
+      album: dco_decode_opt_String(arr[11]),
+      faixa: dco_decode_opt_box_autoadd_u_16(arr[12]),
+      ano: dco_decode_opt_box_autoadd_u_16(arr[13]),
+      bpm: dco_decode_opt_box_autoadd_f_32(arr[14]),
+      tomPreferido: dco_decode_opt_String(arr[15]),
+      core: dco_decode_String(arr[16]),
     );
   }
 
@@ -2843,11 +2875,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_artista = sse_decode_opt_String(deserializer);
     var var_album = sse_decode_opt_String(deserializer);
     var var_ano = sse_decode_opt_box_autoadd_u_16(deserializer);
+    var var_faixa = sse_decode_opt_box_autoadd_u_16(deserializer);
+    var var_tomPreferido = sse_decode_opt_String(deserializer);
     return DadosDaObra(
       titulo: var_titulo,
       artista: var_artista,
       album: var_album,
       ano: var_ano,
+      faixa: var_faixa,
+      tomPreferido: var_tomPreferido,
     );
   }
 
@@ -3612,6 +3648,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_obra = sse_decode_opt_String(deserializer);
     var var_interprete = sse_decode_opt_String(deserializer);
     var var_temGravacao = sse_decode_bool(deserializer);
+    var var_titulo = sse_decode_String(deserializer);
+    var var_album = sse_decode_opt_String(deserializer);
+    var var_faixa = sse_decode_opt_box_autoadd_u_16(deserializer);
+    var var_ano = sse_decode_opt_box_autoadd_u_16(deserializer);
+    var var_bpm = sse_decode_opt_box_autoadd_f_32(deserializer);
+    var var_tomPreferido = sse_decode_opt_String(deserializer);
     var var_core = sse_decode_String(deserializer);
     return SongSummary(
       id: var_id,
@@ -3624,6 +3666,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       obra: var_obra,
       interprete: var_interprete,
       temGravacao: var_temGravacao,
+      titulo: var_titulo,
+      album: var_album,
+      faixa: var_faixa,
+      ano: var_ano,
+      bpm: var_bpm,
+      tomPreferido: var_tomPreferido,
       core: var_core,
     );
   }
@@ -3938,6 +3986,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_String(self.artista, serializer);
     sse_encode_opt_String(self.album, serializer);
     sse_encode_opt_box_autoadd_u_16(self.ano, serializer);
+    sse_encode_opt_box_autoadd_u_16(self.faixa, serializer);
+    sse_encode_opt_String(self.tomPreferido, serializer);
   }
 
   @protected
@@ -4581,6 +4631,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_String(self.obra, serializer);
     sse_encode_opt_String(self.interprete, serializer);
     sse_encode_bool(self.temGravacao, serializer);
+    sse_encode_String(self.titulo, serializer);
+    sse_encode_opt_String(self.album, serializer);
+    sse_encode_opt_box_autoadd_u_16(self.faixa, serializer);
+    sse_encode_opt_box_autoadd_u_16(self.ano, serializer);
+    sse_encode_opt_box_autoadd_f_32(self.bpm, serializer);
+    sse_encode_opt_String(self.tomPreferido, serializer);
     sse_encode_String(self.core, serializer);
   }
 

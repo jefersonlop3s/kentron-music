@@ -316,7 +316,8 @@ void main() {
           transpor: _transpor,
           tons: _tons,
           biblioteca: const <SongSummary>[
-            SongSummary(id: 'santo', title: 'Santo', sections: 1, chords: <String>[], core: 'falso', temGravacao: false),
+            SongSummary(id: 'santo', title: 'Santo',
+            titulo: 'Santo', sections: 1, chords: <String>[], core: 'falso', temGravacao: false),
           ],
           diretorioBase: '/tmp/biblioteca',
           carregarCifra: carregarEspiao,
@@ -350,6 +351,7 @@ void main() {
             SongSummary(
               id: 'arranjo-coral',
               title: 'Santo (arranjo do coral)',
+            titulo: 'Santo (arranjo do coral)',
               sections: 1,
               chords: <String>[],
               core: 'falso',
@@ -388,6 +390,7 @@ void main() {
             SongSummary(
               id: '',
               title: 'Santo (arranjo do coral)',
+            titulo: 'Santo (arranjo do coral)',
               sections: 1,
               chords: <String>[],
               core: 'falso',

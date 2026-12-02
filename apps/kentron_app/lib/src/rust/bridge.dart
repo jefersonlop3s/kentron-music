@@ -229,6 +229,8 @@ Future<SongSummary> editarObra({
   String? artista,
   String? album,
   int? ano,
+  int? faixa,
+  String? tomPreferido,
 }) => RustLib.instance.api.crateBridgeEditarObra(
   baseDir: baseDir,
   id: id,
@@ -236,6 +238,8 @@ Future<SongSummary> editarObra({
   artista: artista,
   album: album,
   ano: ano,
+  faixa: faixa,
+  tomPreferido: tomPreferido,
 );
 
 /// Renomeia só o título da obra — atalho de [`editar_obra`] que preserva os
@@ -1113,11 +1117,29 @@ class DadosDaObra {
   final String? album;
   final int? ano;
 
-  const DadosDaObra({required this.titulo, this.artista, this.album, this.ano});
+  /// A faixa no álbum (`{track:}`).
+  final int? faixa;
+
+  /// A tonalidade preferida do músico (`{preferred_key:}`).
+  final String? tomPreferido;
+
+  const DadosDaObra({
+    required this.titulo,
+    this.artista,
+    this.album,
+    this.ano,
+    this.faixa,
+    this.tomPreferido,
+  });
 
   @override
   int get hashCode =>
-      titulo.hashCode ^ artista.hashCode ^ album.hashCode ^ ano.hashCode;
+      titulo.hashCode ^
+      artista.hashCode ^
+      album.hashCode ^
+      ano.hashCode ^
+      faixa.hashCode ^
+      tomPreferido.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1127,7 +1149,9 @@ class DadosDaObra {
           titulo == other.titulo &&
           artista == other.artista &&
           album == other.album &&
-          ano == other.ano;
+          ano == other.ano &&
+          faixa == other.faixa &&
+          tomPreferido == other.tomPreferido;
 }
 
 /// A dinâmica global (EBU R128).
@@ -2006,6 +2030,27 @@ class SongSummary {
   /// Se a **versão** já tem uma gravação anexada — é o badge "tem áudio".
   final bool temGravacao;
 
+  /// O **título cru da música** (`{title:}`), sem artista/álbum: é a coluna
+  /// "Título da obra" da tabela. [`Self::title`] continua sendo o **composto**
+  /// de exibição (`Artista, Música (Álbum, Ano)`) para as telas de uma linha.
+  final String titulo;
+
+  /// O álbum/coletânea da versão (`{album:}`).
+  final String? album;
+
+  /// A faixa no álbum (`{track:}`), quando declarada.
+  final int? faixa;
+
+  /// O ano da gravação (`{date:}`), quando declarado.
+  final int? ano;
+
+  /// O andamento lido/declarado (`{tempo:}`), em BPM.
+  final double? bpm;
+
+  /// A **tonalidade preferida** do músico (`{preferred_key:}`), quando ele
+  /// escolheu uma diferente da original.
+  final String? tomPreferido;
+
   /// Qual núcleo respondeu, no formato `notation_bundle <versão>`: a tela usa
   /// isto para provar que a resposta atravessou a ponte.
   final String core;
@@ -2021,6 +2066,12 @@ class SongSummary {
     this.obra,
     this.interprete,
     required this.temGravacao,
+    required this.titulo,
+    this.album,
+    this.faixa,
+    this.ano,
+    this.bpm,
+    this.tomPreferido,
     required this.core,
   });
 
@@ -2036,6 +2087,12 @@ class SongSummary {
       obra.hashCode ^
       interprete.hashCode ^
       temGravacao.hashCode ^
+      titulo.hashCode ^
+      album.hashCode ^
+      faixa.hashCode ^
+      ano.hashCode ^
+      bpm.hashCode ^
+      tomPreferido.hashCode ^
       core.hashCode;
 
   @override
@@ -2053,6 +2110,12 @@ class SongSummary {
           obra == other.obra &&
           interprete == other.interprete &&
           temGravacao == other.temGravacao &&
+          titulo == other.titulo &&
+          album == other.album &&
+          faixa == other.faixa &&
+          ano == other.ano &&
+          bpm == other.bpm &&
+          tomPreferido == other.tomPreferido &&
           core == other.core;
 }
 

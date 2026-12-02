@@ -10,6 +10,7 @@ const obrasDaBiblioteca = <SongSummary>[
   SongSummary(
     id: 'santo',
     title: 'Santo',
+            titulo: 'Santo',
     key: 'C',
     sections: 1,
     chords: <String>[],
@@ -19,6 +20,7 @@ const obrasDaBiblioteca = <SongSummary>[
   SongSummary(
     id: 'arranjo-coral',
     title: 'Santo (arranjo do coral)',
+            titulo: 'Santo (arranjo do coral)',
     key: 'E',
     sections: 1,
     chords: <String>[],

@@ -82,7 +82,8 @@ fn preparar_audio(audio: &Audio) -> Result<Vec<Vec<f32>>, String> {
 /// (medido no uso real de 2026-12-02). O ambiente é criado uma vez e reusado
 /// pelas sessões.
 fn ambiente_do_ort() -> Result<&'static ort::environment::Environment, String> {
-    static AMBIENTE: std::sync::OnceLock<Option<ort::environment::Environment>> = std::sync::OnceLock::new();
+    static AMBIENTE: std::sync::OnceLock<Option<ort::environment::Environment>> =
+        std::sync::OnceLock::new();
     AMBIENTE
         .get_or_init(|| ort::init().build().ok())
         .as_ref()

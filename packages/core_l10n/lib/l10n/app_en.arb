@@ -875,5 +875,17 @@
   "obraCampoArtista": "Artist",
   "obraCampoAlbum": "Album",
   "obraCampoAno": "Year",
-  "obraDadosSalvos": "Work details saved"
+  "obraDadosSalvos": "Work details saved",
+  "obraCampoFaixa": "Track",
+  "obraCampoTomPreferido": "Preferred key",
+  "libraryColTitle": "Work title",
+  "libraryColArtist": "Artist",
+  "libraryColAlbum": "Album/Recording",
+  "libraryColTrack": "Track",
+  "libraryColYear": "Year",
+  "libraryColBpm": "BPM",
+  "libraryColKey": "Key",
+  "libraryColPreferredKey": "Pref. key",
+  "libraryColAttach": "Attach audio",
+  "libraryColActions": "Library"
 }

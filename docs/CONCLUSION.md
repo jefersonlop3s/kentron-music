@@ -2721,3 +2721,16 @@ Primeiro achado do gate [`auditoria-de-seguranca`](../.agents/skills/auditoria-d
 **(2) A segunda separação não roda.** `only one environment is allowed per process`: o `ort` proíbe dois ambientes e o código criava um por chamada. Agora o ambiente é **um por processo** (`OnceLock`). **Provado com duas separações reais no mesmo processo** (dois áudios sintéticos distintos, 7,4 s e 7,3 s, `cacheado=false` nas duas); antes a segunda estourava.
 
 **Prova:** `cargo test --workspace` **425**, `flutter test` **186**, `analyze` limpo, `l10n` do diff verde.
+
+## R1 · A biblioteca vira tabela (e o selo sai de cima do título) — 2026-12-02
+
+**Status:** entregue e integrado (`main` local).
+
+**O defeito:** o `Chip` "áudio" era desenhado **sobre** o título — o "retângulo desalinhado" que o dono apontou — e a lista não mostrava album/faixa/ano/BPM/tom, que é o que identifica a obra.
+
+**Entregue:** tabela **sem bordas** com as colunas pedidas — Título da obra, Artista, CD/Gravação, Faixa, Ano, BPM, Tom, Tom preferido, Anexar áudio e Biblioteca (menu) — com o estado de gravação no **ícone** (CD × nota). Larguras **proporcionais** (a primeira versão saía pela borda direita; corrigido e conferido na janela). O resumo ganhou `titulo` (cru, ao lado do composto), `album`, `faixa`, `ano`, `bpm` e `tom_preferido`; o editor de dados ganhou **Faixa** e **Tonalidade preferida**; a importação grava a faixa da tag `track`.
+
+**Prova:** `kentron_ffi` **84** (resumo e edição dos campos novos), `flutter test` **186**, `cargo test --workspace` **425**, `analyze` limpo, `l10n` verde, e a tabela **vista na janela do app** (as três obras do acervo, com BPM e tom).
+
+**Limite declarado:** as obras importadas **antes** desta mudança guardam o título já composto como `title` — a coluna "Título da obra" mostra o texto antigo até o usuário editar os dados da obra. Importações novas guardam o cru.
+
