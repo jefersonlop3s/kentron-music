@@ -1702,6 +1702,9 @@ pub struct AderenciaResumo {
     /// Ocorrências múltiplas da mesma linha (repetição, não sobra).
     pub repeticoes: u32,
     pub linhas_derrubadas: u32,
+    /// O **diagnóstico** da letra (E-001 F2): `fecha`, `conteudo_fora`,
+    /// `cobertura_baixa` ou `ambos`. A tela traduz; a ponte não redige.
+    pub diagnostico: String,
     /// A letra fornecida **não fecha** com esta gravação.
     pub aviso_letra_incompleta: bool,
     /// De onde veio a transcrição (`voz` | `mix`).
@@ -1743,6 +1746,7 @@ pub fn medir_aderencia(
         fora_da_letra_em_bloco: aderencia.fora_da_letra_em_bloco as u32,
         repeticoes: aderencia.repeticoes as u32,
         linhas_derrubadas: aderencia.linhas_derrubadas as u32,
+        diagnostico: aderencia.diagnostico().rotulo().to_owned(),
         aviso_letra_incompleta: aderencia.aviso_letra_incompleta,
         fonte: match aderencia.fonte {
             mir_engine::aderencia::Fonte::Voz => "voz".to_owned(),

@@ -1570,6 +1570,7 @@ impl SseDecode for crate::bridge::AderenciaResumo {
         let mut var_foraDaLetraEmBloco = <u32>::sse_decode(deserializer);
         let mut var_repeticoes = <u32>::sse_decode(deserializer);
         let mut var_linhasDerrubadas = <u32>::sse_decode(deserializer);
+        let mut var_diagnostico = <String>::sse_decode(deserializer);
         let mut var_avisoLetraIncompleta = <bool>::sse_decode(deserializer);
         let mut var_fonte = <String>::sse_decode(deserializer);
         return crate::bridge::AderenciaResumo {
@@ -1580,6 +1581,7 @@ impl SseDecode for crate::bridge::AderenciaResumo {
             fora_da_letra_em_bloco: var_foraDaLetraEmBloco,
             repeticoes: var_repeticoes,
             linhas_derrubadas: var_linhasDerrubadas,
+            diagnostico: var_diagnostico,
             aviso_letra_incompleta: var_avisoLetraIncompleta,
             fonte: var_fonte,
         };
@@ -2710,6 +2712,7 @@ impl flutter_rust_bridge::IntoDart for crate::bridge::AderenciaResumo {
             self.fora_da_letra_em_bloco.into_into_dart().into_dart(),
             self.repeticoes.into_into_dart().into_dart(),
             self.linhas_derrubadas.into_into_dart().into_dart(),
+            self.diagnostico.into_into_dart().into_dart(),
             self.aviso_letra_incompleta.into_into_dart().into_dart(),
             self.fonte.into_into_dart().into_dart(),
         ]
@@ -3462,6 +3465,7 @@ impl SseEncode for crate::bridge::AderenciaResumo {
         <u32>::sse_encode(self.fora_da_letra_em_bloco, serializer);
         <u32>::sse_encode(self.repeticoes, serializer);
         <u32>::sse_encode(self.linhas_derrubadas, serializer);
+        <String>::sse_encode(self.diagnostico, serializer);
         <bool>::sse_encode(self.aviso_letra_incompleta, serializer);
         <String>::sse_encode(self.fonte, serializer);
     }

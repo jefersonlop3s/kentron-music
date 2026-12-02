@@ -57,6 +57,45 @@ pub const BLOCO_DE_CONTEUDO: usize = 5;
 /// como corte a ajustar com o repertório, não como verdade.
 pub const AVISO_LETRA_INCOMPLETA: f32 = 0.25;
 
+/// Cobertura mínima para a letra **fechar** com a gravação.
+///
+/// **Corte declarado**, como o do aviso: não veio de uma curva medida no
+/// repertório inteiro. A leitura é conservadora de propósito — uma linha
+/// derrubada já é sinal, e 0,70 deixa passar até ~1 de 4 linhas ausentes, não
+/// mais. Quando o repertório tiver referência por versão, este número se revê.
+pub const COBERTURA_MINIMA: f32 = 0.70;
+
+/// O que a tela deve **dizer** sobre a letra — dois sinais independentes:
+/// conteúdo cantado fora da letra e letra que a gravação não entrega.
+///
+/// A redação é o produto: "incompleta" sozinho não diz ao usuário o que fazer.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DiagnosticoDaLetra {
+    /// A letra cobre a gravação e não há conteúdo em bloco fora dela.
+    Fecha,
+    /// A letra está inteira, mas a gravação canta **mais** do que ela lista
+    /// (fala, vocalização, versão com trecho a mais).
+    ConteudoFora,
+    /// A gravação não entrega parte da letra (outra versão, ou a transcrição
+    /// falhou).
+    CoberturaBaixa,
+    /// Os dois: a letra e a gravação não são a mesma coisa.
+    Ambos,
+}
+
+impl DiagnosticoDaLetra {
+    /// O rótulo que atravessa a ponte (estável; a tela traduz).
+    #[must_use]
+    pub fn rotulo(self) -> &'static str {
+        match self {
+            Self::Fecha => "fecha",
+            Self::ConteudoFora => "conteudo_fora",
+            Self::CoberturaBaixa => "cobertura_baixa",
+            Self::Ambos => "ambos",
+        }
+    }
+}
+
 /// Cobertura mínima para reconhecer um trecho sem par como **repetição de uma
 /// linha da letra** (F1, 2026-11-29).
 ///
@@ -146,6 +185,22 @@ pub struct Aderencia {
     /// **De onde** veio a transcrição (F2). Repetição medida no **mix** pode ser
     /// do **contra-canto instrumental** — música, não palavra.
     pub fonte: Fonte,
+}
+
+impl Aderencia {
+    /// O diagnóstico da letra a partir dos dois sinais.
+    #[must_use]
+    pub fn diagnostico(&self) -> DiagnosticoDaLetra {
+        match (
+            self.cobertura < COBERTURA_MINIMA,
+            self.aviso_letra_incompleta,
+        ) {
+            (false, false) => DiagnosticoDaLetra::Fecha,
+            (false, true) => DiagnosticoDaLetra::ConteudoFora,
+            (true, false) => DiagnosticoDaLetra::CoberturaBaixa,
+            (true, true) => DiagnosticoDaLetra::Ambos,
+        }
+    }
 }
 
 /// Normaliza para casar palavras: sem acento e em minúsculas.
@@ -522,6 +577,56 @@ mod tests {
         assert!(a.aviso_letra_incompleta, "devia avisar");
         assert_eq!(a.linhas_derrubadas, 0);
         assert!(a.cobertura > 0.9, "cobertura {}", a.cobertura);
+    }
+
+    #[test]
+    fn o_diagnostico_separa_conteudo_fora_de_letra_que_nao_aparece() {
+        // (1) letra inteira, gravação inteira → fecha.
+        let l = letra("Troquei as cores ao redor\nPra te mostrar");
+        let perfeita = medir(
+            &l,
+            &asr(&[
+                "troquei", "as", "cores", "ao", "redor", "pra", "te", "mostrar",
+            ]),
+        );
+        assert_eq!(perfeita.diagnostico(), DiagnosticoDaLetra::Fecha);
+
+        // (2) fala em bloco fora da letra: a letra está inteira, a gravação canta
+        // mais — "conteúdo fora", não "letra errada".
+        let com_fala = medir(
+            &l,
+            &asr(&[
+                "troquei", "as", "cores", "ao", "redor", "pra", "te", "mostrar", "nos", "estamos",
+                "aqui", "nessa", "noite", "para", "dizer", "isso",
+            ]),
+        );
+        assert_eq!(
+            com_fala.diagnostico(),
+            DiagnosticoDaLetra::ConteudoFora,
+            "cobertura {} e bloco {}",
+            com_fala.cobertura,
+            com_fala.fora_da_letra_em_bloco
+        );
+
+        // (3) a gravação entrega só parte da letra e não canta nada fora dela:
+        // é a letra que não é desta versão (ou a transcrição falhou).
+        let outra_versao = medir(&l, &asr(&["troquei", "as", "cores"]));
+        assert_eq!(
+            outra_versao.diagnostico(),
+            DiagnosticoDaLetra::CoberturaBaixa,
+            "cobertura {}",
+            outra_versao.cobertura
+        );
+
+        // (4) as duas coisas: cobertura baixa E bloco fora da letra.
+        let ambos = medir(
+            &l,
+            &asr(&[
+                "troquei", "as", "cores", "nos", "estamos", "aqui", "nessa", "noite", "para",
+                "dizer",
+            ]),
+        );
+        assert_eq!(ambos.diagnostico(), DiagnosticoDaLetra::Ambos);
     }
 
     #[test]

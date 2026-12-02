@@ -375,5 +375,10 @@
   "obraCifraGerada": "Cifra generada a partir de la grabación",
   "obraCifraFalhou": "No fue posible generar la cifra",
   "obraSemAnalise": "No hay análisis guardado de esta grabación",
-  "studyStemsGap": "El laboratorio de stems está fuera del Estudio: la separación automática no aísla instrumentos (GAP abierto)."
+  "studyStemsGap": "El laboratorio de stems está fuera del Estudio: la separación automática no aísla instrumentos (GAP abierto).",
+  "aderenciaFecha": "La letra coincide con esta grabación.",
+  "aderenciaConteudoFora": "La grabación canta partes que la letra no lista ({palavras} palabras en bloque) — revisa si falta parte de la letra.",
+  "aderenciaCoberturaBaixa": "Parte de la letra no fue encontrada en esta grabación (cobertura de {cobertura}) — puede ser otra versión, o la transcripción falló.",
+  "aderenciaAmbos": "La letra y la grabación no son lo mismo: {cobertura} de la letra no aparece y {palavras} palabras cantadas están fuera de ella.",
+  "aderenciaForaDaLetra": "Fuera de la letra: {palavras} palabra(s), {emBloco} en bloque"
 }

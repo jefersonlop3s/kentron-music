@@ -831,5 +831,44 @@
   "obraCifraGerada": "Chart generated from the recording",
   "obraCifraFalhou": "Could not generate the chart",
   "obraSemAnalise": "There is no saved analysis for this recording",
-  "studyStemsGap": "The stems lab is out of the Study: automatic separation does not isolate instruments (open GAP)."
+  "studyStemsGap": "The stems lab is out of the Study: automatic separation does not isolate instruments (open GAP).",
+  "aderenciaFecha": "The lyrics match this recording.",
+  "aderenciaConteudoFora": "The recording sings lines the lyrics do not list ({palavras} words in blocks) — check whether part of the lyrics is missing.",
+  "aderenciaCoberturaBaixa": "Part of the lyrics was not found in this recording ({cobertura} coverage) — it may be another version, or the transcription failed.",
+  "aderenciaAmbos": "The lyrics and the recording are not the same: {cobertura} of the lyrics is missing and {palavras} sung words are outside them.",
+  "aderenciaForaDaLetra": "Outside the lyrics: {palavras} word(s), {emBloco} in blocks",
+  "@aderenciaConteudoFora": {
+    "placeholders": {
+      "palavras": {
+        "type": "int"
+      }
+    }
+  },
+  "@aderenciaCoberturaBaixa": {
+    "placeholders": {
+      "cobertura": {
+        "type": "String"
+      }
+    }
+  },
+  "@aderenciaAmbos": {
+    "placeholders": {
+      "cobertura": {
+        "type": "String"
+      },
+      "palavras": {
+        "type": "int"
+      }
+    }
+  },
+  "@aderenciaForaDaLetra": {
+    "placeholders": {
+      "palavras": {
+        "type": "int"
+      },
+      "emBloco": {
+        "type": "int"
+      }
+    }
+  }
 }

@@ -27,7 +27,7 @@ O motor **já tem** `analyze_com_letra`, `lyrics::Letra`, `melody::extrair` (F0)
 | fase | entrega | dependência do que já existe | o que é NOVO | estado |
 |---|---|---|---|---|
 | **F1 · Rótulo do que não é letra** | timeline com `letra` / `fala-oração` / `improviso-melisma` / `congregação` / **`outro-idioma-legítimo` (versão da obra)** / `descarrilamento` + **nota** do evento | alinhamento (NW a portar para Rust), detector de derrubada, `stems`, `onset`, `dynamics` | **classificador das naturezas** | peças **medidas**; classificador **proposto** |
-| **F2 · Aviso de letra incompleta** | aviso quando a letra não fecha | métrica dupla + F1 | a redação/limiar do aviso | **medível já** |
+| **F2 · Aviso de letra incompleta** | aviso quando a letra não fecha | métrica dupla + F1 | a redação/limiar do aviso | **entregue 2026-12-02** (redação por causa + cortes declarados) |
 | **F3 · Tempo da letra → figura rítmica** | por sílaba: início e duração → figura | alinhamento silábico (ADR-0012), `melody`, `onset`, `compasso`, `sheet::montar` | integração e a marcação rítmica | peças existem; **integração não medida** |
 | **F4 · Alinhamento métrico (palavra ↔ tempo forte)** | frases com seus tempos fortes; sinalização do que não fecha | F3 + `backbeat()`/`Compasso` | **o casamento palavra↔tempo forte** | **proposto, não medido** |
 | **F5 · Convocar o humano** | sinalização + conferência assistida | F1–F4 | a UX (fluxo do AudiTranscribe, estudado) | proposto |
@@ -521,3 +521,23 @@ E o teclado é **homogêneo na música toda** (distâncias internas **0,025–0,
 
 *(a preencher com evidência por fase; referência ao `CONCLUSION` no fecho.)* **Limitação declarada hoje:** o classificador de naturezas e o alinhamento métrico **não foram medidos** — o que está medido é a **existência e o tamanho** do conteúdo fora da letra, o **detector** de trecho derrubado, a **métrica dupla** e as **peças** de melodia/compasso que as fases consomem. **Reabertura é novo registro vinculado ao histórico.**
 
+
+
+### F2 — entrega de 2026-12-02: o aviso diz **qual** é o problema
+
+O motor já tinha `aviso_letra_incompleta` (conteúdo em bloco ≥ 25% do que a transcrição emitiu). O que faltava era a **redação** — e um segundo sinal, porque "incompleta" sozinho manda o usuário procurar no lugar errado.
+
+**Entregue:** `DiagnosticoDaLetra` em `mir_engine::aderencia` — quatro casos, dois sinais independentes:
+
+| caso | condição | o que a tela diz |
+|---|---|---|
+| `fecha` | cobertura ≥ 0,70 e sem bloco fora | "A letra fecha com esta gravação." |
+| `conteudo_fora` | cobertura ≥ 0,70 e bloco ≥ 25% | "A gravação canta trechos que a letra não lista (N palavras em bloco)…" |
+| `cobertura_baixa` | cobertura < 0,70 e sem bloco | "Parte da letra não foi encontrada nesta gravação (cobertura de X%)…" |
+| `ambos` | as duas coisas | "A letra e a gravação não são a mesma coisa…" |
+
+**Cortes declarados, não universais:** `AVISO_LETRA_INCOMPLETA = 0,25` (já existia, calibrado no repertório: 10,2% média, 28–39% com fala) e `COBERTURA_MINIMA = 0,70` (**novo**, declarado — deixa passar ~1 de 4 linhas ausentes e barra o resto; revisar quando houver referência por versão).
+
+**Prova:** `mir_engine` (4 diagnósticos num teste com as fixtures da métrica), `kentron_ffi` (o rótulo atravessa a ponte), `flutter test` (3 telas: conteúdo fora com números, cobertura baixa com %, e o controle negativo — letra que fecha **não** vira alarme). `cargo test --workspace` **422**, `flutter test` **184**, `analyze` limpo, `l10n` verde.
+
+**Continua aberto (não é F2):** a calibração dos dois cortes com referência humana por versão; e o `{time}`/compasso (GAP próprio).

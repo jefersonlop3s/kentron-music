@@ -2649,3 +2649,15 @@ Primeiro achado do gate [`auditoria-de-seguranca`](../.agents/skills/auditoria-d
 **Prova:** `flutter test` **181** (Estudo reescrito: um player, transporte, velocidade, loop, metrônomo, abstenção e a nota do GAP; a biblioteca abre o Estudo **sem** separar stems), `analyze` limpo, `l10n` do diff verde, app aberto no macOS sem exceção.
 
 **Efeito no épico:** a E-005 fica com o **F4 (cifra)** aberto, referenciando o GAP — o resto do que ela prometia está entregue ou parqueado com motivo. A fila volta a andar a partir daqui.
+
+## R4 · E-001 F2: o aviso da letra diz qual é o problema (2026-12-02)
+
+**Status:** entregue e integrado (`main` local). Primeira fase do E-001 fechada com critério declarado.
+
+**O que existia:** `aviso_letra_incompleta` — um booleano disparado quando ≥ 25% do que a transcrição emitiu está em **blocos** fora da letra. Verdadeiro, mas inútil sozinho: "a letra parece incompleta" não distingue *a letra está inteira e a gravação canta mais* de *a letra é de outra versão*.
+
+**Entregue:** `DiagnosticoDaLetra` (`mir_engine::aderencia`) com dois sinais independentes — **cobertura** (o que a gravação não entrega da letra) e **conteúdo em bloco fora** — em quatro casos, cada um com redação própria na tela, com números. `COBERTURA_MINIMA = 0,70` é **corte novo e declarado** (não veio de curva no repertório; deixa passar ~1 de 4 linhas ausentes e barra o resto). O rótulo atravessa a ponte como string e a tela traduz.
+
+**Prova:** `mir_engine` — um teste monta os quatro casos com as fixtures da métrica (perfeita → fecha; fala em bloco → conteúdo fora; gravação entrega 3 de 8 → cobertura baixa; as duas → ambos). `kentron_ffi` — o campo no DTO. `flutter test` **184** — três telas: conteúdo fora com os números, cobertura baixa com o %, e o **controle negativo** (letra que fecha não vira alarme). `cargo test --workspace` **422**, `analyze` limpo, `l10n` do diff verde.
+
+**Limite declarado:** os dois cortes **não** foram calibrados contra referência humana por versão — o de 0,25 tem base no repertório medido (10,2% média; 28–39% com fala), o de 0,70 é declarado. A calibração é frente própria.

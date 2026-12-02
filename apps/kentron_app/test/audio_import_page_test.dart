@@ -793,6 +793,7 @@ void main() {
             foraDaLetraEmBloco: 0,
             repeticoes: 0,
             linhasDerrubadas: 0,
+            diagnostico: 'fecha',
             avisoLetraIncompleta: false,
             fonte: 'voz',
           );
@@ -811,6 +812,127 @@ void main() {
 
     expect(find.textContaining('Cobertura: 100%'), findsOneWidget);
     expect(find.textContaining('Linhas derrubadas: 0'), findsOneWidget);
+  });
+
+  testWidgets('o aviso da letra diz a causa: conteúdo fora da letra (E-001 F2)', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 4000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      _app(
+        escolher: () async => '/tmp/x.wav',
+        analisar: (_) => Stream<ProgressoAnalise>.fromIterable(
+          <ProgressoAnalise>[_concluido(resumo: _resumo())],
+        ),
+        medir: (_, __, ___) async => const AderenciaResumo(
+          palavrasLetra: 8,
+          casadas: 8,
+          cobertura: 1.0,
+          foraDaLetra: 12,
+          foraDaLetraEmBloco: 12,
+          repeticoes: 0,
+          linhasDerrubadas: 0,
+          diagnostico: 'conteudo_fora',
+          avisoLetraIncompleta: true,
+          fonte: 'voz',
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Escolher arquivo de áudio'));
+    await tester.pumpAndSettle();
+    final campos = find.byType(TextField);
+    await tester.enterText(campos.at(0), 'Santo, santo');
+    await tester.enterText(campos.at(1), 'santo santo');
+    await tester.tap(find.text('Medir aderência'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.textContaining('A gravação canta trechos que a letra não lista'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Fora da letra: 12'), findsOneWidget);
+  });
+
+  testWidgets('o aviso separa "outra versão" de "conteúdo fora" (E-001 F2)', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 4000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      _app(
+        escolher: () async => '/tmp/x.wav',
+        analisar: (_) => Stream<ProgressoAnalise>.fromIterable(
+          <ProgressoAnalise>[_concluido(resumo: _resumo())],
+        ),
+        medir: (_, __, ___) async => const AderenciaResumo(
+          palavrasLetra: 16,
+          casadas: 5,
+          cobertura: 0.31,
+          foraDaLetra: 0,
+          foraDaLetraEmBloco: 0,
+          repeticoes: 0,
+          linhasDerrubadas: 3,
+          diagnostico: 'cobertura_baixa',
+          avisoLetraIncompleta: false,
+          fonte: 'voz',
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Escolher arquivo de áudio'));
+    await tester.pumpAndSettle();
+    final campos = find.byType(TextField);
+    await tester.enterText(campos.at(0), 'Santo, santo');
+    await tester.enterText(campos.at(1), 'santo santo');
+    await tester.tap(find.text('Medir aderência'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.textContaining('Parte da letra não foi encontrada nesta gravação'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('cobertura de 31%'), findsOneWidget);
+  });
+
+  testWidgets('letra que fecha não vira alarme (E-001 F2)', (tester) async {
+    tester.view.physicalSize = const Size(1200, 4000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      _app(
+        escolher: () async => '/tmp/x.wav',
+        analisar: (_) => Stream<ProgressoAnalise>.fromIterable(
+          <ProgressoAnalise>[_concluido(resumo: _resumo())],
+        ),
+        medir: (_, __, ___) async => const AderenciaResumo(
+          palavrasLetra: 4,
+          casadas: 4,
+          cobertura: 1.0,
+          foraDaLetra: 0,
+          foraDaLetraEmBloco: 0,
+          repeticoes: 0,
+          linhasDerrubadas: 0,
+          diagnostico: 'fecha',
+          avisoLetraIncompleta: false,
+          fonte: 'voz',
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Escolher arquivo de áudio'));
+    await tester.pumpAndSettle();
+    final campos = find.byType(TextField);
+    await tester.enterText(campos.at(0), 'Santo, santo');
+    await tester.enterText(campos.at(1), 'santo santo');
+    await tester.tap(find.text('Medir aderência'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('A letra fecha com esta gravação.'), findsOneWidget);
+    expect(find.textContaining('não fecha'), findsNothing);
   });
 
   // ── Cifra com grade (F4.1) ──────────────────────────────────────────────

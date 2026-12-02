@@ -769,6 +769,10 @@ class AderenciaResumo {
   final int repeticoes;
   final int linhasDerrubadas;
 
+  /// O **diagnóstico** da letra (E-001 F2): `fecha`, `conteudo_fora`,
+  /// `cobertura_baixa` ou `ambos`. A tela traduz; a ponte não redige.
+  final String diagnostico;
+
   /// A letra fornecida **não fecha** com esta gravação.
   final bool avisoLetraIncompleta;
 
@@ -783,6 +787,7 @@ class AderenciaResumo {
     required this.foraDaLetraEmBloco,
     required this.repeticoes,
     required this.linhasDerrubadas,
+    required this.diagnostico,
     required this.avisoLetraIncompleta,
     required this.fonte,
   });
@@ -796,6 +801,7 @@ class AderenciaResumo {
       foraDaLetraEmBloco.hashCode ^
       repeticoes.hashCode ^
       linhasDerrubadas.hashCode ^
+      diagnostico.hashCode ^
       avisoLetraIncompleta.hashCode ^
       fonte.hashCode;
 
@@ -811,6 +817,7 @@ class AderenciaResumo {
           foraDaLetraEmBloco == other.foraDaLetraEmBloco &&
           repeticoes == other.repeticoes &&
           linhasDerrubadas == other.linhasDerrubadas &&
+          diagnostico == other.diagnostico &&
           avisoLetraIncompleta == other.avisoLetraIncompleta &&
           fonte == other.fonte;
 }

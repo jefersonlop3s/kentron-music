@@ -1297,11 +1297,54 @@ class _ResultadoAderencia extends StatelessWidget {
             '${(aderencia.cobertura * 100).toStringAsFixed(0)}%',
           ),
           Text('${l10n.aderenciaDropped}: ${aderencia.linhasDerrubadas}'),
-          if (aderencia.avisoLetraIncompleta)
-            Text(l10n.aderenciaWarning, style: TextStyle(color: cores.error)),
+          Text(
+            l10n.aderenciaForaDaLetra(
+              aderencia.foraDaLetra,
+              aderencia.foraDaLetraEmBloco,
+            ),
+          ),
+          // O **diagnóstico** (E-001 F2): "incompleta" sozinho não diz o que
+          // fazer. Cada causa tem a sua redação.
+          const SizedBox(height: 8),
+          _AvisoDaLetra(aderencia: aderencia, l10n: l10n, cores: cores),
         ],
       ),
     );
+  }
+}
+
+/// A redação do diagnóstico da letra (E-001 F2).
+class _AvisoDaLetra extends StatelessWidget {
+  const _AvisoDaLetra({
+    required this.aderencia,
+    required this.l10n,
+    required this.cores,
+  });
+
+  final AderenciaResumo aderencia;
+  final CoreL10n l10n;
+  final ColorScheme cores;
+
+  @override
+  Widget build(BuildContext context) {
+    final cobertura =
+        '${(aderencia.cobertura * 100).toStringAsFixed(0)}%';
+    final (texto, cor) = switch (aderencia.diagnostico) {
+      'fecha' => (l10n.aderenciaFecha, cores.primary),
+      'conteudo_fora' => (
+        l10n.aderenciaConteudoFora(aderencia.foraDaLetraEmBloco),
+        cores.tertiary,
+      ),
+      'cobertura_baixa' => (
+        l10n.aderenciaCoberturaBaixa(cobertura),
+        cores.tertiary,
+      ),
+      _ => (
+        l10n.aderenciaAmbos(cobertura, aderencia.foraDaLetraEmBloco),
+        cores.error,
+      ),
+    };
+    return Text(texto, style: TextStyle(color: cor, fontSize: 13));
   }
 }
 
