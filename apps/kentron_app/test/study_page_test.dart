@@ -86,6 +86,12 @@ class MotorDuble implements PlayerEngine {
 
 Widget _app(
   List<MotorDuble> motores, {
+  String? mix,
+  List<({String nome, String caminho, bool mudo})> stems =
+      const <({String nome, String caminho, bool mudo})>[
+        (nome: 'Voz', caminho: '/tmp/voz.wav', mudo: false),
+        (nome: 'Bateria', caminho: '/tmp/bateria.wav', mudo: false),
+      ],
   int batidas = 4,
   List<BaixoTrecho> baixo = const <BaixoTrecho>[],
   String? caminhoDaBateria,
@@ -95,10 +101,8 @@ Widget _app(
   locale: const Locale('pt'),
   home: StudyPage(
     titulo: 'Espelhos Mágicos',
-    stems: const <({String nome, String caminho})>[
-      (nome: 'Voz', caminho: '/tmp/voz.wav'),
-      (nome: 'Bateria', caminho: '/tmp/bateria.wav'),
-    ],
+    mix: mix,
+    stems: stems,
     compassoS: 1.9,
     batidas: batidas,
     baixo: baixo,
@@ -119,6 +123,92 @@ Widget _app(
 );
 
 void main() {
+
+  testWidgets('com o mix, o play toca o MIX — não os seis stems', (tester) async {
+    // O defeito do uso real: seis players independentes somados davam *flam*.
+    // Agora o padrão é um player só (o áudio importado), e os stems entram
+    // apenas quando o mixer pede.
+    final motores = <MotorDuble>[];
+    await tester.pumpWidget(_app(motores, mix: '/tmp/mix.wav'));
+    await tester.pumpAndSettle();
+
+    expect(motores.length, 3, reason: 'um motor para o mix + um por stem');
+    // O mix é o motor do caminho importado (os stems são criados antes dele).
+    final mix = motores.firstWhere(
+      (m) => m.chamadas.contains('abrir:/tmp/mix.wav'),
+    );
+
+    await tester.scrollUntilVisible(
+      find.byTooltip('Tocar'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.byTooltip('Tocar'));
+    await tester.pumpAndSettle();
+
+    expect(mix.chamadas.contains('tocar'), isTrue, reason: 'o mix toca');
+    for (final stem in motores.where((m) => m != mix)) {
+      expect(
+        stem.chamadas.contains('tocar'),
+        isFalse,
+        reason: 'os stems NÃO tocam no modo padrão',
+      );
+    }
+  });
+
+  testWidgets('o solo no meio da reprodução troca o mix pelos stems', (
+    tester,
+  ) async {
+    // Sem troca de fonte, o solo viraria silêncio: o mix mudo e os stems
+    // pausados. A troca mantém a posição e entra com todos os stems juntos.
+    final motores = <MotorDuble>[];
+    await tester.pumpWidget(_app(motores, mix: '/tmp/mix.wav'));
+    await tester.pumpAndSettle();
+
+    final mix = motores.firstWhere(
+      (m) => m.chamadas.contains('abrir:/tmp/mix.wav'),
+    );
+    final stems = motores.where((m) => m != mix).toList();
+
+    await tester.scrollUntilVisible(
+      find.byTooltip('Tocar'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.byTooltip('Tocar'));
+    await tester.pumpAndSettle();
+    expect(mix.tocando, isTrue);
+    expect(stems.every((m) => !m.tocando), isTrue);
+
+    await tester.scrollUntilVisible(
+      find.byIcon(Icons.headphones_outlined).first,
+      -200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.byIcon(Icons.headphones_outlined).first);
+    await tester.pumpAndSettle();
+
+    expect(mix.tocando, isFalse, reason: 'o mix sai do ar no solo');
+    expect(stems.every((m) => m.tocando), isTrue, reason: 'os stems entram juntos');
+  });
+
+  testWidgets('o click entra mudo: é ferramenta, não material', (tester) async {
+    final motores = <MotorDuble>[];
+    await tester.pumpWidget(
+      _app(
+        motores,
+        stems: const <({String nome, String caminho, bool mudo})>[
+          (nome: 'Voz', caminho: '/tmp/voz.wav', mudo: false),
+          (nome: 'Click', caminho: '/tmp/click.wav', mudo: true),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(motores.last.ultimoVolume, 0.0, reason: 'o click começa mudo');
+    expect(motores.first.ultimoVolume, 1.0);
+  });
+
   testWidgets('o Estudo abre cada stem e toca todos juntos', (tester) async {
     final motores = <MotorDuble>[];
     await tester.pumpWidget(_app(motores));

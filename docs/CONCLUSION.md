@@ -2535,3 +2535,17 @@ Primeiro achado do gate [`auditoria-de-seguranca`](../.agents/skills/auditoria-d
 **Evidência:** `flutter test` **158**, `analyze` limpo, app **aberto no macOS** com o tema, sem exceção no log. `refs`/`ADR`/`arb` verdes.
 
 **Segue aberto (o outro metade do "não usável"):** o áudio do Estudo — seis players independentes, sem clock comum.
+
+## R1 · O áudio do Estudo: um player para o mix, stems só no solo/mute (2026-12-01)
+
+**Status:** entregue e integrado (`main` local). Fecha o segundo defeito que tornava o app não usável.
+
+**Demanda:** o dono, no uso real: *"só bateria, voz grave, meia velocidade"*. O app estava somando seis players independentes.
+
+**Causa, medida:** `StudyPage` criava **um `just_audio` por stem** (`_canais`) e `_alternarPlay` chamava `tocar()` em cada um com `await` em sequência — seis relógios independentes, iniciados em instantes diferentes. A soma produz *flam*, cancelamento de fase e timbre deformado (o "voz grave"). **A mídia está correta:** `afinfo` nos seis stems e no mix do acervo do dono mostra **44,1 kHz, estéreo, 284,88 s** — a hipótese de cabeçalho errado (que explicaria meia velocidade de verdade) foi **descartada por medição**.
+
+**Entregue:** o Estudo recebe o **mix** (o áudio importado) e toca **ele** por padrão, num player só. Os stems entram **apenas** quando o mixer pede — qualquer `solo` ou `mute` — e, ao alternar, a fonte é trocada **na mesma posição** (`_sincronizarModo`): solo no meio da reprodução não vira silêncio (mix mudo + stems pausados). Os stems entram **juntos** (`Future.wait`, não `await` por canal). O **click entra mudo** (`mudoInicial`): é ferramenta, não material.
+
+**Prova:** `flutter test` **161** — incluindo "*o play toca o MIX — não os seis stems*" e "*o solo no meio da reprodução troca o mix pelos stems*". `analyze` limpo, app aberto no macOS, sem exceção no log.
+
+**Aberto:** a confirmação **pelo ouvido** do dono no desktop — o teste não toca som (`just_audio` não roda no ambiente de teste, e não há como medir o que sai da placa por aqui).

@@ -683,7 +683,9 @@ class _AudioImportPageState extends State<AudioImportPage> {
           batidas,
           resumo.duracaoS,
         );
-        canais.add((nome: l10n.stemClick, caminho: caminho));
+        // O click entra **mudo**: é ferramenta, não material — e um pulso
+        // grave somado aos stems foi parte do "som estranho" do uso real.
+        canais.add((nome: l10n.stemClick, caminho: caminho, mudo: true));
       } on Object {
         // Sem click: o motor abstém (ou a trilha falhou) — a tela não inventa pulso.
       }
@@ -693,6 +695,8 @@ class _AudioImportPageState extends State<AudioImportPage> {
       MaterialPageRoute<void>(
         builder: (_) => StudyPage(
           titulo: widget.versaoId ?? l10n.audioImportNoVersion,
+          // O **mix** é o áudio importado: é ele que toca por padrão no Estudo.
+          mix: _caminho,
           stems: canais,
           compassoS: compassoS,
           batidas: batidas,
@@ -706,16 +710,16 @@ class _AudioImportPageState extends State<AudioImportPage> {
   }
 
   /// Os canais do Estudo: os stems com o nome localizado.
-  List<({String nome, String caminho})> _canaisDoEstudo(
+  List<({String nome, String caminho, bool mudo})> _canaisDoEstudo(
     CoreL10n l10n,
     Stems stems,
-  ) => <({String nome, String caminho})>[
-    (nome: l10n.stemVocals, caminho: stems.voz),
-    (nome: l10n.stemDrums, caminho: stems.bateria),
-    (nome: l10n.stemBass, caminho: stems.baixo),
-    (nome: l10n.stemGuitar, caminho: stems.guitarra),
-    (nome: l10n.stemPiano, caminho: stems.piano),
-    (nome: l10n.stemOther, caminho: stems.outros),
+  ) => <({String nome, String caminho, bool mudo})>[
+    (nome: l10n.stemVocals, caminho: stems.voz, mudo: false),
+    (nome: l10n.stemDrums, mudo: false, caminho: stems.bateria),
+    (nome: l10n.stemBass, mudo: false, caminho: stems.baixo),
+    (nome: l10n.stemGuitar, mudo: false, caminho: stems.guitarra),
+    (nome: l10n.stemPiano, mudo: false, caminho: stems.piano),
+    (nome: l10n.stemOther, mudo: false, caminho: stems.outros),
   ];
 
   @override
