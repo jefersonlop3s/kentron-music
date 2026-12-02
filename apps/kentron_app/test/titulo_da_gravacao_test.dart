@@ -57,6 +57,18 @@ void main() {
     expect(partes.album, 'Caminho de Milagres');
   });
 
+  test('pasta genérica não vira artista (o caso do MP3)', () {
+    // O dono viu "Artista: MP3" na tabela (2026-12-02): a pasta era `Music/MP3`.
+    final partes = partesDaGravacao(
+      metadados: const <String, String>{},
+      caminho:
+          '/Users/x/Music/MP3/Agnus Dei - David Quinlan ｜ DVD No Infinito Deste Amor-(134k).mp3',
+    );
+    expect(partes.titulo, 'Agnus Dei');
+    expect(partes.artista, 'David Quinlan');
+    expect(partes.album, 'No Infinito Deste Amor');
+  });
+
   test('sem pasta, o nome com "Artista - Música" ainda separa', () {
     final partes = partesDaGravacao(
       metadados: const <String, String>{},

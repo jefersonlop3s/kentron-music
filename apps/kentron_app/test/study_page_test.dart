@@ -8,6 +8,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/main.dart';
+import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/player_engine.dart';
 import 'package:kentron_app/src/stage/study_page.dart';
 import 'package:material_ui/material_ui.dart';
@@ -91,7 +92,55 @@ Widget _app(List<MotorDuble> motores, {double? bpm = 96}) => KentronApp(
       ),
     );
 
+SongDetail _cifra() => const SongDetail(
+  title: 'Agnus Dei',
+  key: 'C',
+  artist: 'David Quinlan',
+  sections: <SongSection>[
+    SongSection(
+      name: 'Verso',
+      lines: <SongLine>[
+        SongLine(
+          text: 'Santo, santo',
+          chords: <ChordMark>[
+            ChordMark(position: 0, chord: 'C'),
+            ChordMark(position: 7, chord: 'G'),
+          ],
+        ),
+      ],
+    ),
+  ],
+  core: 'falso',
+);
+
 void main() {
+  testWidgets('mostra a cifra da obra abaixo do transporte', (tester) async {
+    // O dono: "quando eu vou para o modo estudo, o esperado era ter a cifra ali".
+    final motores = <MotorDuble>[];
+    await tester.pumpWidget(
+      KentronApp(
+        locale: const Locale('pt'),
+        home: StudyPage(
+          titulo: 'Agnus Dei',
+          mix: '/tmp/mix.wav',
+          bpm: 144,
+          cifra: _cifra(),
+          criarEngine: (_) {
+            final motor = MotorDuble();
+            motores.add(motor);
+            return motor;
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Verso'), findsOneWidget);
+    expect(find.text('Santo, santo'), findsOneWidget);
+    expect(find.text('C      G'), findsOneWidget, reason: 'o acorde na coluna');
+    expect(find.textContaining('{title:'), findsNothing, reason: 'nada de ChordPro cru');
+  });
+
   testWidgets('abre a gravação num player só', (tester) async {
     final motores = <MotorDuble>[];
     await tester.pumpWidget(_app(motores));

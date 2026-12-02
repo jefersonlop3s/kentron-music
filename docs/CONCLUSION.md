@@ -2750,3 +2750,18 @@ Primeiro achado do gate [`auditoria-de-seguranca`](../.agents/skills/auditoria-d
 **As três obras do acervo foram corrigidas** com o mesmo decompositor (antes/depois medido), e a tabela da biblioteca passou a mostrar título/artista/álbum nas colunas certas.
 
 **Prova:** `flutter test` **187** (5 testes do decompositor, com os três caminhos reais), `cargo test --workspace` **425**, `analyze` limpo, `l10n` verde, e a tabela **vista na janela**. **Tipografia (decidida em 2026-12-02):** padrão brasileiro — **conectores em minúscula** no meio do título (`de`, `para`, `e`, `com`…), primeira palavra sempre capitalizada e verbos também ("Deus É Amor"). As obras já corrigidas passam a exibir "Extraordinário Amor de Deus" e "Um Lugar para 2" sem nova escrita de dados (a composição é em tempo de exibição).
+
+## R1 · A cifra desenhada (importação + Estudo) e o artista sem a pasta genérica (2026-12-02)
+
+**Status:** entregue e integrado (`main` local).
+
+**Demandas:** *"a letra que forneci… a cifra ainda não renderiza como a visualização que o músico espera"*; *"no modo estudo, o esperado era ter a cifra ali com todos os detalhes"*; *"o nome do artista ficou engraçado (MP3)"*.
+
+**Entregue:**
+1. **`CifraRenderizada`** — um componente que desenha o ChordPro como o músico lê (acorde na coluna da sílaba, seção nomeada), usado na **importação** (o botão deixou de despejar texto cru) e **no Estudo**, que agora recebe a `SongDetail` da obra; a biblioteca e a importação a carregam ao abrir. O título da cifra gerada passou a ser o da obra salva (não mais `obra`).
+2. **Decompositor** — pasta genérica (`Music/MP3/…`) **não** é artista; `DVD …`/`Blu-ray …` é álbum; com álbum, a ordem é "Música - Artista - Álbum"; e o sufixo de bitrate `-(133k)` (com **k**) passou a ser removido de fato — antes a regex só cobria `-(k)` e `-(…kbps)`.
+3. **As quatro obras do acervo foram re-decompostas** com o antes/depois medido: *Agnus Dei · MP3* → **David Quinlan · No Infinito Deste Amor**; as outras três continuaram corretas.
+
+**Prova:** `flutter test` **189** — a cifra aparece no Estudo (seção, letra e o acorde na coluna `C      G`, sem `{title:` cru) e na importação; os seis casos do decompositor, incluindo o caminho real do *Agnus Dei*. `cargo test --workspace` **425**, `analyze` limpo, `l10n` verde, tabela e app conferidos na janela.
+
+**Segue aberto ([GAP](gaps/2026-12-02-cifra-da-gravacao-nao-entregue.md)):** a precisão de tom/acordes (o motor escreve acorde em cada sílaba) e as barras quando a grade não é confiável.

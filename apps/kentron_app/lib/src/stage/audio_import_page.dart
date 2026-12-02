@@ -6,6 +6,7 @@ import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/afinacoes.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
 import 'package:kentron_app/src/stage/chord_dictionary_page.dart';
+import 'package:kentron_app/src/stage/cifra_renderizada.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
 import 'package:kentron_app/src/stage/menu_principal.dart';
 import 'package:kentron_app/src/stage/modelo_do_whisper.dart';
@@ -82,6 +83,10 @@ Future<SongSummary> editarDadosDaObraNaBiblioteca(
   faixa: faixa,
   tomPreferido: tomPreferido,
 );
+
+/// Lê o ChordPro e devolve a cifra estruturada que a tela desenha. Função de
+/// topo para os testes injetarem um dublê (o default passa pela ponte).
+Future<SongDetail> lerCifraDaObra(String chordpro) => readSong(input: chordpro);
 
 /// Salva na obra a **cifra de acordes** que a análise já produziu, para o import
 /// não deixar uma obra sem notação (o dono: "cadê a cifra?", 2026-12-02).
@@ -210,6 +215,7 @@ class AudioImportPage extends StatefulWidget {
     this.gerarClick = gerarClickNaBiblioteca,
     this.medir = medirAderenciaDaLetra,
     this.cifraComGrade = cifraComGradeDaLetra,
+    this.lerCifra = lerCifraDaObra,
     this.medirAfinacao = medirAfinacaoDaGravacao,
     this.transcrever = transcreverComWhisper,
     this.verWhisper = whisperDisponivel,
@@ -289,6 +295,9 @@ class AudioImportPage extends StatefulWidget {
   final Future<String> Function(String caminho, String letra, String titulo)
   cifraComGrade;
 
+  /// Lê o ChordPro gerado e devolve a cifra estruturada. Default: a ponte.
+  final Future<SongDetail> Function(String chordpro) lerCifra;
+
   /// Mede a afinação contra as cordas-alvo (F5.1). Default: a ponte.
   final Future<AfinacaoResumo> Function(String caminho, List<double> alvos)
   medirAfinacao;
@@ -363,6 +372,7 @@ class _AudioImportPageState extends State<AudioImportPage> {
   String? _erroAderencia;
   bool _gerandoCifra = false;
   String? _cifra;
+  SongDetail? _cifraDetalhe;
   String? _erroCifra;
   bool _medindoAfinacao = false;
   AfinacaoResumo? _afinacao;
@@ -543,16 +553,30 @@ class _AudioImportPageState extends State<AudioImportPage> {
     setState(() {
       _gerandoCifra = true;
       _cifra = null;
+      _cifraDetalhe = null;
       _erroCifra = null;
     });
     try {
       final cifra = await widget.cifraComGrade(
         caminho,
         _letra.text,
-        widget.versaoId ?? 'obra',
+        _gravacaoSalva?.titulo.isNotEmpty == true
+            ? _gravacaoSalva!.titulo
+            : (widget.versaoId ?? 'obra'),
       );
+      // O ChordPro é **lido** e desenhado como o músico lê (acorde na sílaba),
+      // não despejado como texto cru na tela (dono, 2026-12-02).
+      SongDetail? detalhe;
+      try {
+        detalhe = await widget.lerCifra(cifra);
+      } on Object {
+        detalhe = null;
+      }
       if (!mounted) return;
-      setState(() => _cifra = cifra);
+      setState(() {
+        _cifra = cifra;
+        _cifraDetalhe = detalhe;
+      });
     } on Object catch (erro) {
       if (!mounted) return;
       setState(() => _erroCifra = '$erro');
@@ -805,6 +829,19 @@ class _AudioImportPageState extends State<AudioImportPage> {
     final caminho = _caminho;
     if (caminho == null) return;
     final resumo = _resumo;
+    // A cifra vai para o Estudo — é o que o músico espera ler enquanto ouve.
+    SongDetail? cifra;
+    final salvo = _gravacaoSalva;
+    if (salvo != null) {
+      try {
+        cifra = await widget.lerCifra(
+          await carregarDaBiblioteca(baseDir: bibliotecaDir(), id: salvo.id),
+        );
+      } on Object {
+        cifra = null;
+      }
+    }
+    if (!mounted) return;
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => StudyPage(
@@ -813,6 +850,7 @@ class _AudioImportPageState extends State<AudioImportPage> {
               l10n.audioImportNoVersion,
           mix: caminho,
           bpm: resumo?.bpm,
+          cifra: cifra,
         ),
       ),
     );
@@ -1149,7 +1187,19 @@ class _AudioImportPageState extends State<AudioImportPage> {
                 padding: EdgeInsets.only(top: 8),
                 child: LinearProgressIndicator(),
               ),
-            if (_cifra != null)
+            if (_cifraDetalhe != null)
+              Container(
+                margin: const EdgeInsets.only(top: 12),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).cardColor,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: CifraRenderizada(cifra: _cifraDetalhe!),
+              )
+            else if (_cifra != null)
+              // Ponte indisponível para ler o ChordPro: mostra o texto, mas diz
+              // que é o cru (não finge que é a cifra desenhada).
               Container(
                 margin: const EdgeInsets.only(top: 8),
                 padding: const EdgeInsets.all(12),

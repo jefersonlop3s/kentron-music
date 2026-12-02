@@ -93,18 +93,29 @@ int? _ano(String? data) {
 ///   título *FAZ CHOVER*, artista *Fernandinho*, álbum *Uma Nova História*.
 /// - `Aline Barros/Tudo é teu ｜ CD Caminho de Milagres ｜ Aline Barros-(125k).mp3`
 ///   → título *Tudo é teu*, artista *Aline Barros*, álbum *Caminho de Milagres*.
+/// Pastas que **não** são o artista (o acervo tem `Music/MP3/…`).
+const _pastasGenericas = <String>{
+  'mp3', 'mp4', 'm4a', 'flac', 'wav', 'music', 'musica', 'música', 'musics',
+  'downloads', 'desktop', 'documents', 'documentos', 'users', 'usuarios',
+  'home', 'tmp', 'temp', 'media', 'mídia', 'midia',
+};
+
 ({String? artista, String? album, String titulo}) _partesDoCaminho(String caminho) {
   final normalizado = caminho.replaceAll('\\', '/');
   final pedacos = normalizado.split('/').where((p) => p.isNotEmpty).toList();
   final arquivo = pedacos.isEmpty ? caminho : pedacos.last;
-  final pasta = pedacos.length >= 2 ? pedacos[pedacos.length - 2] : '';
+  final candidata = pedacos.length >= 2 ? pedacos[pedacos.length - 2] : '';
+  final pasta = _pastasGenericas.contains(candidata.trim().toLowerCase())
+      ? ''
+      : candidata;
 
   var nome = arquivo;
   final ponto = nome.lastIndexOf('.');
   if (ponto > 0) nome = nome.substring(0, ponto);
   // O sufixo de bitrate dos downloads ("-(k)", "-(133k)", "-(128kbps)").
+  // `-(k)`, `-(133k)`, `-(128kbps)` — o sufixo de bitrate dos downloads.
   nome = nome.replaceAll(
-    RegExp(r'-\s*\(\s*\d*\s*kbps?\s*\)\s*$', caseSensitive: false),
+    RegExp(r'-\s*\(\s*\d*\s*k(?:bps)?\s*\)\s*$', caseSensitive: false),
     '',
   );
   nome = nome.replaceAll(RegExp(r'-\s*\(\s*k\s*\)\s*$', caseSensitive: false), '');
@@ -121,7 +132,7 @@ int? _ano(String? data) {
   final restantes = <String>[];
   for (final segmento in segmentos) {
     final cd = RegExp(
-      r'^(?:cd|disco|ep|álbum|album)\s+(.+)$',
+      r'^(?:cd|dvd|blu-?ray|disco|ep|álbum|album)\s+(.+)$',
       caseSensitive: false,
     ).firstMatch(segmento);
     if (cd != null) {
@@ -136,16 +147,22 @@ int? _ano(String? data) {
     restantes.add(segmento);
   }
 
-  // Nome no formato "Artista - Música" e a pasta não ajuda: o primeiro pedaço é
-  // o artista.
-  if (artista == null && restantes.length == 2 && album == null) {
-    artista = restantes[0];
-    restantes.removeAt(0);
+  // Sem artista identificado, a **ordem dos pedaços** diz o padrão:
+  // com álbum, é "Música - Artista - Álbum" (o caso do acervo do dono);
+  // sem álbum, "Artista - Música".
+  if (artista == null) {
+    if (album != null && restantes.length >= 2) {
+      artista = restantes[1];
+      restantes.removeAt(1);
+    } else if (album == null && restantes.length == 2) {
+      artista = restantes[0];
+      restantes.removeAt(0);
+    }
   }
   var titulo = restantes.isEmpty ? '' : restantes.first;
   // "(CD …)" no meio do título também é álbum, não título.
   final cdNoTitulo = RegExp(
-    r'\(\s*(?:cd|disco|ep|álbum|album)\s+([^)]+)\)',
+    r'\(\s*(?:cd|dvd|blu-?ray|disco|ep|álbum|album)\s+([^)]+)\)',
     caseSensitive: false,
   ).firstMatch(titulo);
   if (cdNoTitulo != null) {

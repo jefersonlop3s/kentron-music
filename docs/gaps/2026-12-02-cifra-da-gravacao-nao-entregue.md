@@ -19,6 +19,20 @@ seções. Verificado com a gravação real: a saída agora tem acordes. As **bar
 tela. O que segue aberto aqui é a **precisão** de tom/acordes e a **cifra no
 Estudo**.
 
+## Entregue em 2026-12-02 (segunda rodada): a cifra é **desenhada** e está no Estudo
+
+- O botão **Ver cifra com grade** agora emite **acordes** (usa `sheet::montar`), e a
+  tela **desenha** o ChordPro (acorde na sílaba, seção nomeada) em vez de despejar
+  o texto cru. O componente é o mesmo do leitor (`CifraRenderizada`).
+- **O Estudo mostra a cifra** embaixo do transporte — o pedido literal do dono
+  (*"quando eu vou para o modo estudo, o esperado era ter a cifra ali"*). A
+  biblioteca e a importação passam `SongDetail` da obra ao abrir o Estudo.
+- O título da cifra gerada deixou de ser `obra`: usa o título da obra salva.
+
+**Segue aberto:** a **precisão** de tom/acordes (o motor escreve acorde em cada
+sílaba, e a densidade é dele), as **barras** quando a grade não é confiável, e a
+conferência do dono sobre a cifra tocável.
+
 ## O que existe hoje (2026-12-02)
 
 - `mir_engine::sheet::cifra_de_acordes` monta o **ChordPro** a partir do relatório (título, `{key}`, `{tempo}`, `{time}`, seções com acordes; sem repetir vizinho).

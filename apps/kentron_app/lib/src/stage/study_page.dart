@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:core_l10n/core_l10n.dart';
+import 'package:kentron_app/src/rust/bridge.dart';
+import 'package:kentron_app/src/stage/cifra_renderizada.dart';
 import 'package:kentron_app/src/stage/player_engine.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -28,6 +30,7 @@ class StudyPage extends StatefulWidget {
     required this.titulo,
     required this.mix,
     this.bpm,
+    this.cifra,
     this.criarEngine = criarEngineJustAudio,
   });
 
@@ -44,6 +47,10 @@ class StudyPage extends StatefulWidget {
   /// indicá-lo (GAP de 2026-12-02), desenhar as batidas do compasso seria afirmar
   /// um dado que não temos. Sem compasso, o pulso é regular, sem acento de barra.
   final double? bpm;
+
+  /// A **cifra da obra**, quando existe: o Estudo mostra a cifra embaixo do
+  /// transporte — é o que o músico espera da tela (dono, 2026-12-02).
+  final SongDetail? cifra;
 
   /// Cria o player único; os testes injetam um dublê (sem som).
   final PlayerEngine Function(String caminho) criarEngine;
@@ -187,6 +194,10 @@ class _StudyPageState extends State<StudyPage> {
             aoLimparLoop: _limparLoop,
           ),
           const SizedBox(height: 24),
+          if (widget.cifra != null) ...<Widget>[
+            CifraRenderizada(cifra: widget.cifra!),
+            const SizedBox(height: 24),
+          ],
           // Fail-loud do que **não** está no produto: o laboratório de stems
           // saiu do Estudo e o motivo está registrado, não escondido.
           Text(

@@ -102,6 +102,7 @@ Widget _app({
   Future<SongSummary> Function(String, {String titulo, String? tom, String? rotulo})?
   salvarGravacao,
   Future<SongSummary> Function(String, ResumoAnalise)? salvarCifra,
+  Future<SongDetail> Function(String)? lerCifra,
   Future<SongSummary> Function(
     String, {
     required String titulo,
@@ -123,6 +124,9 @@ Widget _app({
     salvarCifra:
         salvarCifra ??
         (_, __) async => throw StateError('cifra não injetada'),
+    lerCifra:
+        lerCifra ??
+        (_) async => throw StateError('leitura da cifra não injetada'),
     editarDados:
         editarDados ??
         (id, {required titulo, artista, album, ano, faixa, tomPreferido}) async =>
@@ -1073,8 +1077,28 @@ void main() {
         ),
         cifraComGrade: (caminho, letra, titulo) async {
           expect(letra, contains('Santo'));
-          return '{title: Teste}\n|Santo |santo|';
+          return '{title: Teste}\n[C]Santo, [G]santo';
         },
+        lerCifra: (_) async => const SongDetail(
+          title: 'Teste',
+          key: 'C',
+          artist: null,
+          sections: <SongSection>[
+            SongSection(
+              name: 'Verso',
+              lines: <SongLine>[
+                SongLine(
+                  text: 'Santo, santo',
+                  chords: <ChordMark>[
+                    ChordMark(position: 0, chord: 'C'),
+                    ChordMark(position: 7, chord: 'G'),
+                  ],
+                ),
+              ],
+            ),
+          ],
+          core: 'falso',
+        ),
       ),
     );
 
@@ -1084,7 +1108,11 @@ void main() {
     await tester.tap(find.text('Ver cifra com grade'));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('|Santo |santo|'), findsOneWidget);
+    // A cifra é **desenhada** (acorde na coluna, letra embaixo), não o ChordPro cru.
+    expect(find.text('Verso'), findsOneWidget);
+    expect(find.text('Santo, santo'), findsOneWidget);
+    expect(find.text('C      G'), findsOneWidget);
+    expect(find.textContaining('{title:'), findsNothing);
   });
 
   // ── Afinador (F5.1, ADR-0026) ────────────────────────────────────────────

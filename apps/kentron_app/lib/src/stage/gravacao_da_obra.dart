@@ -82,6 +82,7 @@ Future<void> abrirEstudoDaObra(
       relocalizarGravacaoDaObra,
   Future<String?> Function() escolherArquivo = escolherAudioParaRelocalizar,
   Future<ResumoAnalise?> Function(String hash)? lerAnalise,
+  Future<SongDetail?> Function(String id)? lerCifra,
 }) async {
   final navigator = Navigator.of(context);
   final mensageiro = ScaffoldMessenger.of(context);
@@ -126,6 +127,14 @@ Future<void> abrirEstudoDaObra(
     resumo = null; // sem análise a tela abre; o motor abstém, não inventa
   }
 
+  // A **cifra da obra** vai para o Estudo: a tela mostra o que o músico lê.
+  SongDetail? cifra;
+  try {
+    cifra = await (lerCifra ?? _lerCifraDaBiblioteca)(id);
+  } on Object {
+    cifra = null;
+  }
+
   if (!navigator.mounted) return;
   await navigator.push(
     MaterialPageRoute<void>(
@@ -133,9 +142,16 @@ Future<void> abrirEstudoDaObra(
         titulo: titulo,
         mix: caminho,
         bpm: resumo?.bpm,
+        cifra: cifra,
       ),
     ),
   );
+}
+
+Future<SongDetail?> _lerCifraDaBiblioteca(String id) async {
+  final chordpro = await carregarDaBiblioteca(baseDir: bibliotecaDir(), id: id);
+  if (chordpro.trim().isEmpty) return null;
+  return readSong(input: chordpro);
 }
 
 Future<ResumoAnalise?> _lerAnaliseDaBiblioteca(String hash) async {

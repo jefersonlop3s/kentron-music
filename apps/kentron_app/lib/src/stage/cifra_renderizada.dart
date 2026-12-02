@@ -1,0 +1,86 @@
+import 'package:kentron_app/src/rust/bridge.dart';
+import 'package:kentron_app/src/stage/chord_line.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// A cifra **desenhada como o músico lê**: o acorde em cima da sílaba, a letra
+/// embaixo, as seções nomeadas.
+///
+/// Existe porque a tela de importação mostrava o **ChordPro cru** (monoespaçado,
+/// `[F#sus2]Santo…`) e o Estudo não mostrava cifra nenhuma — o dono cobrou os dois
+/// em 2026-12-02. O leitor (`SongReaderPage`) e o Estudo passam a desenhar por
+/// aqui, com o mesmo estilo.
+class CifraRenderizada extends StatelessWidget {
+  const CifraRenderizada({super.key, required this.cifra});
+
+  final SongDetail cifra;
+
+  /// A fonte da cifra: monoespaçada, porque coluna de caractere é coluna de
+  /// texto no alinhamento acorde↔sílaba.
+  static const TextStyle _mono = TextStyle(
+    fontFamily: 'JetBrainsMono',
+    fontSize: 14,
+    height: 1.35,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final cores = Theme.of(context).colorScheme;
+    if (cifra.sections.isEmpty) {
+      return Text(
+        '—',
+        style: _mono.copyWith(color: cores.onSurfaceVariant),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Text(
+            cifra.artist == null
+                ? cifra.title
+                : '${cifra.title} · ${cifra.artist}',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+        ),
+        for (final secao in cifra.sections) ...<Widget>[
+          Padding(
+            padding: const EdgeInsets.only(top: 12, bottom: 4),
+            child: Text(
+              secao.name ?? '',
+              style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                color: cores.primary,
+              ),
+            ),
+          ),
+          for (final linha in secao.lines) _LinhaDaCifra(linha: linha, mono: _mono),
+        ],
+      ],
+    );
+  }
+}
+
+class _LinhaDaCifra extends StatelessWidget {
+  const _LinhaDaCifra({required this.linha, required this.mono});
+
+  final SongLine linha;
+  final TextStyle mono;
+
+  @override
+  Widget build(BuildContext context) {
+    final cores = Theme.of(context).colorScheme;
+    final acordes = chordLine(linha.chords);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          if (acordes.isNotEmpty)
+            Text(acordes, style: mono.copyWith(color: cores.tertiary)),
+          if (linha.text.isNotEmpty)
+            Text(linha.text, style: mono.copyWith(color: cores.onSurface)),
+        ],
+      ),
+    );
+  }
+}
