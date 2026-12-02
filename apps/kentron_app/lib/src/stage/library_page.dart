@@ -5,6 +5,7 @@ import 'package:kentron_app/src/stage/audio_import_page.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
 import 'package:kentron_app/src/stage/gravacao_da_obra.dart';
 import 'package:kentron_app/src/stage/menu_principal.dart';
+import 'package:kentron_app/src/stage/titulo_da_gravacao.dart';
 import 'package:kentron_app/src/stage/song_reader_page.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -155,6 +156,15 @@ class _LibraryPageState extends State<LibraryPage> {
     final album = TextEditingController(text: dados.album ?? '');
     final ano = TextEditingController(text: dados.ano?.toString() ?? '');
     final faixa = TextEditingController(text: dados.faixa?.toString() ?? '');
+    // O caminho da gravação permite **decompor** o nome quando os dados vieram
+    // trocados do import antigo (o caso da Aline, 2026-12-02).
+    String? caminhoDaGravacao;
+    try {
+      caminhoDaGravacao = (await gravacaoDaObra(obra.id))?.caminho;
+    } on Object {
+      caminhoDaGravacao = null;
+    }
+    if (!mounted) return;
     final tomPreferido = TextEditingController(
       text: dados.tomPreferido ?? '',
     );
@@ -195,6 +205,22 @@ class _LibraryPageState extends State<LibraryPage> {
           ],
         ),
         actions: <Widget>[
+          if (caminhoDaGravacao != null)
+            TextButton.icon(
+              onPressed: () {
+                final partes = partesDaGravacao(
+                  metadados: const <String, String>{},
+                  caminho: caminhoDaGravacao!,
+                );
+                titulo.text = partes.titulo;
+                artista.text = partes.artista ?? '';
+                album.text = partes.album ?? '';
+                ano.text = partes.ano?.toString() ?? '';
+                faixa.text = partes.faixa?.toString() ?? '';
+              },
+              icon: const Icon(Icons.auto_fix_high, size: 18),
+              label: Text(l10n.obraSugerirDoArquivo),
+            ),
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
             child: Text(l10n.acaoCancelar),

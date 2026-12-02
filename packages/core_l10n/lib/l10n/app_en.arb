@@ -887,5 +887,6 @@
   "libraryColKey": "Key",
   "libraryColPreferredKey": "Pref. key",
   "libraryColAttach": "Attach audio",
-  "libraryColActions": "Library"
+  "libraryColActions": "Library",
+  "obraSugerirDoArquivo": "Suggest from file"
 }

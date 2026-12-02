@@ -1,55 +1,68 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/src/stage/titulo_da_gravacao.dart';
 
-/// As **partes** da gravação: tags primeiro, nome do arquivo como último recurso.
-/// A composição (`Artista, Música (Álbum, Ano)`) e a caixa de título vivem no
-/// núcleo — testadas em `kentron_ffi`.
+/// As **partes** da gravação: tags primeiro, depois o **caminho** (pasta =
+/// artista, `CD …` = álbum). A composição do título é do núcleo.
 void main() {
-  test('usa as tags como partes', () {
+  test('tags mandam quando existem', () {
     final partes = partesDaGravacao(
       metadados: const <String, String>{
         'artist': 'Fernandinho',
         'title': 'FAZ CHOVER',
         'album': 'Uma Nova História',
         'date': '2015-04-01',
+        'track': '3/12',
       },
-      caminho: '/qualquer/FAZ CHOVER-(136k).mp3',
+      caminho: '/qualquer/x.mp3',
     );
-    expect(partes.titulo, 'FAZ CHOVER', reason: 'a caixa é do núcleo');
+    expect(partes.titulo, 'FAZ CHOVER');
     expect(partes.artista, 'Fernandinho');
     expect(partes.album, 'Uma Nova História');
     expect(partes.ano, 2015);
+    expect(partes.faixa, 3);
   });
 
-  test('sem tag de título, limpa o nome do arquivo e separa artista', () {
+  test('decompõe o caso invertido da Aline (pasta = artista, CD = álbum)', () {
+    // O caso real que o dono apontou em 2026-12-02: o import antigo gravou o
+    // artista no título. O caminho tem a resposta.
     final partes = partesDaGravacao(
       metadados: const <String, String>{},
-      caminho: '/Users/x/Fernandinho - FAZ CHOVER (CD Uma Nova História)-(k).mp3',
+      caminho:
+          '/Users/x/Music/MP3/Aline Barros/Rendido Estou - CD Extraordinário Amor de Deus - Aline Barros-(133k).mp3',
     );
-    expect(partes.titulo, 'FAZ CHOVER (CD Uma Nova História)');
-    expect(partes.artista, 'Fernandinho');
-    expect(partes.album, isNull);
+    expect(partes.titulo, 'Rendido Estou');
+    expect(partes.artista, 'Aline Barros');
+    expect(partes.album, 'Extraordinário Amor de Deus');
   });
 
-  test('nome com três partes vira artista, álbum e música', () {
+  test('decompõe artista repetido no nome e CD entre parênteses', () {
     final partes = partesDaGravacao(
       metadados: const <String, String>{},
-      caminho: '/x/Fernandinho - Uma Nova História - Faz Chover.mp3',
+      caminho:
+          '/Users/x/Music/MP3/Fernandinho/Fernandinho - FAZ CHOVER (CD Uma Nova História)-(k).mp3',
     );
+    expect(partes.titulo, 'FAZ CHOVER');
     expect(partes.artista, 'Fernandinho');
     expect(partes.album, 'Uma Nova História');
-    expect(partes.titulo, 'Faz Chover');
   });
 
-  test('album_artist quando não há artist', () {
+  test('decompõe o separador de barra cheia', () {
     final partes = partesDaGravacao(
-      metadados: const <String, String>{
-        'album_artist': 'OFICINA G3',
-        'title': 'ESPELHOS MÁGICOS',
-      },
-      caminho: '/x/y.mp3',
+      metadados: const <String, String>{},
+      caminho:
+          '/Users/x/Music/MP3/Aline Barros/Tudo é teu ｜ CD Caminho de Milagres ｜ Aline Barros-(125k).mp3',
     );
-    expect(partes.artista, 'Oficina G3'.toUpperCase());
-    expect(partes.titulo, 'ESPELHOS MÁGICOS');
+    expect(partes.titulo, 'Tudo é teu');
+    expect(partes.artista, 'Aline Barros');
+    expect(partes.album, 'Caminho de Milagres');
+  });
+
+  test('sem pasta, o nome com "Artista - Música" ainda separa', () {
+    final partes = partesDaGravacao(
+      metadados: const <String, String>{},
+      caminho: '/tmp/Fernandinho - Faz Chover.mp3',
+    );
+    expect(partes.titulo, 'Faz Chover');
+    expect(partes.artista, 'Fernandinho', reason: 'o nome traz o artista');
   });
 }

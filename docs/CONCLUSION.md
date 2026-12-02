@@ -2734,3 +2734,17 @@ Primeiro achado do gate [`auditoria-de-seguranca`](../.agents/skills/auditoria-d
 
 **Limite declarado:** as obras importadas **antes** desta mudança guardam o título já composto como `title` — a coluna "Título da obra" mostra o texto antigo até o usuário editar os dados da obra. Importações novas guardam o cru.
 
+
+## R1 · O título é decomposto pelo caminho (2026-12-02)
+
+**Status:** entregue e integrado (`main` local).
+
+**A demanda:** *"o título precisa ser decomposto, e identificar o que é o título da música com o que é o nome do artista… está invertido em uma da Aline Barros"*.
+
+**O caso real:** `…/Aline Barros/Rendido Estou - CD Extraordinário Amor de Deus - Aline Barros-(133k).mp3` estava com título *Aline Barros-(133k)* e artista *Rendido Estou* — o import antigo pegou o nome inteiro (e a versão guardou o primeiro pedaço como intérprete).
+
+**Entregue:** o decompositor usa o **caminho**: **pasta = artista**; `CD …`/`álbum`/`disco`/`EP` = **álbum** (inclusive dentro de parênteses no título); o sufixo de bitrate sai; separadores ` - `, `|` e `｜` são aceitos; e "Artista - Música" com dois pedaços separa quando a pasta não ajuda. As **tags continuam mandando** quando existem. O mesmo caminho dá, para os três casos do acervo: *Rendido Estou / Aline Barros / Extraordinário Amor de Deus*, *FAZ CHOVER / Fernandinho / Uma Nova História* e *Tudo é teu / Aline Barros / Caminho de Milagres*.
+
+**Conserto das obras antigas:** o editor de dados ganhou **Sugerir do arquivo** — decompõe o caminho da gravação e preenche os campos; o usuário confere e salva. Sem reparo automático: o app não reescreve dados do usuário sem ele ver.
+
+**Prova:** `flutter test` **187** (5 testes do decompositor, com os três caminhos reais), `cargo test --workspace` **425**, `analyze` limpo, `l10n` verde.

@@ -397,5 +397,6 @@
   "libraryColKey": "Tom",
   "libraryColPreferredKey": "Tom pref.",
   "libraryColAttach": "Anexar áudio",
-  "libraryColActions": "Biblioteca"
+  "libraryColActions": "Biblioteca",
+  "obraSugerirDoArquivo": "Sugerir do arquivo"
 }

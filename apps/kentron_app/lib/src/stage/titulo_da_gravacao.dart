@@ -1,9 +1,11 @@
 /// As **partes** de uma gravação: o que o usuário edita e o que a obra guarda.
 ///
 /// O dono (2026-12-02): *"não importa como estava o título do arquivo original…
-/// precisa mostrar 'Artista, Música (Álbum, Ano)'"*. A **composição** e a caixa
-/// de título vivem no núcleo (`compor_titulo`), num lugar só; aqui ficam só as
-/// partes — tags do arquivo e, quando elas faltam, o nome do arquivo.
+/// precisa mostrar 'Artista, Música (Álbum, Ano)'"* e, no mesmo dia: *"o título
+/// precisa ser decomposto… está invertido em uma da Aline Barros"*. A composição
+/// e a caixa de título vivem no núcleo (`compor_titulo`); aqui ficam as **partes**
+/// — tags primeiro; sem elas, o **caminho** (pasta = artista, sufixo `CD …` =
+/// álbum) e, por último, o nome do arquivo.
 library;
 
 /// Título, artista, álbum e ano de uma gravação.
@@ -28,10 +30,8 @@ class PartesDaGravacao {
   bool get vazia => titulo.trim().isEmpty;
 }
 
-/// Lê as partes: **tags primeiro**, nome do arquivo como último recurso.
-///
-/// Sem tag de título, o nome é limpo do sufixo de bitrate (`-(k)`, `-(136k)`) e
-/// separado por ` - ` (`Artista - Música`, `Artista - Álbum - Música`).
+/// Lê as partes: **tags** primeiro, depois o **caminho**, o nome do arquivo por
+/// último.
 PartesDaGravacao partesDaGravacao({
   required Map<String, String> metadados,
   required String caminho,
@@ -53,11 +53,11 @@ PartesDaGravacao partesDaGravacao({
     );
   }
 
-  final doNome = _partesDoNome(nomeDeArquivo ?? caminho);
+  final doCaminho = _partesDoCaminho(nomeDeArquivo ?? caminho);
   return PartesDaGravacao(
-    titulo: doNome.titulo,
-    artista: doNome.artista ?? artista,
-    album: doNome.album ?? album,
+    titulo: doCaminho.titulo,
+    artista: artista ?? doCaminho.artista,
+    album: album ?? doCaminho.album,
     ano: ano,
     faixa: faixa,
   );
@@ -81,13 +81,28 @@ int? _ano(String? data) {
   return casamento == null ? null : int.tryParse(casamento.group(1)!);
 }
 
-/// `Nome do arquivo` → artista/título/álbum, com a limpeza conservadora.
-({String? artista, String titulo, String? album}) _partesDoNome(String caminho) {
-  var nome = caminho.split(RegExp(r'[/\\]')).last;
+/// Decompõe o **caminho**: a pasta costuma ser o artista e o sufixo `CD …` é o
+/// álbum.
+///
+/// Casos reais do acervo do dono (2026-12-02):
+///
+/// - `Aline Barros/Rendido Estou - CD Extraordinário Amor de Deus - Aline
+///   Barros-(133k).mp3` → título *Rendido Estou*, artista *Aline Barros*,
+///   álbum *Extraordinário Amor de Deus*.
+/// - `Fernandinho/Fernandinho - FAZ CHOVER (CD Uma Nova História)-(k).mp3` →
+///   título *FAZ CHOVER*, artista *Fernandinho*, álbum *Uma Nova História*.
+/// - `Aline Barros/Tudo é teu ｜ CD Caminho de Milagres ｜ Aline Barros-(125k).mp3`
+///   → título *Tudo é teu*, artista *Aline Barros*, álbum *Caminho de Milagres*.
+({String? artista, String? album, String titulo}) _partesDoCaminho(String caminho) {
+  final normalizado = caminho.replaceAll('\\', '/');
+  final pedacos = normalizado.split('/').where((p) => p.isNotEmpty).toList();
+  final arquivo = pedacos.isEmpty ? caminho : pedacos.last;
+  final pasta = pedacos.length >= 2 ? pedacos[pedacos.length - 2] : '';
+
+  var nome = arquivo;
   final ponto = nome.lastIndexOf('.');
   if (ponto > 0) nome = nome.substring(0, ponto);
-
-  // O sufixo de bitrate dos downloads ("-(k)", "-(136k)", "-(128kbps)").
+  // O sufixo de bitrate dos downloads ("-(k)", "-(133k)", "-(128kbps)").
   nome = nome.replaceAll(
     RegExp(r'-\s*\(\s*\d*\s*kbps?\s*\)\s*$', caseSensitive: false),
     '',
@@ -95,20 +110,50 @@ int? _ano(String? data) {
   nome = nome.replaceAll(RegExp(r'-\s*\(\s*k\s*\)\s*$', caseSensitive: false), '');
   nome = nome.trim();
 
-  final partes = nome
-      .split(RegExp(r'\s+[-–—]\s+'))
-      .map((p) => p.trim())
-      .where((p) => p.isNotEmpty)
+  final segmentos = nome
+      .split(RegExp(r'\s+[-–—]\s+|\s*[|｜]\s*'))
+      .map((s) => s.trim())
+      .where((s) => s.isNotEmpty)
       .toList();
-  if (partes.length >= 3) {
-    return (
-      artista: partes.first,
-      album: partes[1],
-      titulo: partes.sublist(2).join(' - '),
-    );
+
+  String? artista;
+  String? album;
+  final restantes = <String>[];
+  for (final segmento in segmentos) {
+    final cd = RegExp(
+      r'^(?:cd|disco|ep|álbum|album)\s+(.+)$',
+      caseSensitive: false,
+    ).firstMatch(segmento);
+    if (cd != null) {
+      album ??= cd.group(1)!.trim();
+      continue;
+    }
+    // O artista costuma ser o nome da pasta e aparecer de novo no arquivo.
+    if (pasta.isNotEmpty && segmento.toLowerCase() == pasta.toLowerCase()) {
+      artista = segmento;
+      continue;
+    }
+    restantes.add(segmento);
   }
-  if (partes.length == 2) {
-    return (artista: partes.first, album: null, titulo: partes.last);
+
+  // Nome no formato "Artista - Música" e a pasta não ajuda: o primeiro pedaço é
+  // o artista.
+  if (artista == null && restantes.length == 2 && album == null) {
+    artista = restantes[0];
+    restantes.removeAt(0);
   }
-  return (artista: null, album: null, titulo: nome);
+  var titulo = restantes.isEmpty ? '' : restantes.first;
+  // "(CD …)" no meio do título também é álbum, não título.
+  final cdNoTitulo = RegExp(
+    r'\(\s*(?:cd|disco|ep|álbum|album)\s+([^)]+)\)',
+    caseSensitive: false,
+  ).firstMatch(titulo);
+  if (cdNoTitulo != null) {
+    album ??= cdNoTitulo.group(1)!.trim();
+    titulo = titulo.replaceAll(cdNoTitulo.group(0)!, '').trim();
+  }
+  if (titulo.isEmpty && restantes.length > 1) titulo = restantes.last;
+  // A pasta é o artista quando o arquivo não o repete — o layout do acervo.
+  artista ??= (pasta.isEmpty ? null : pasta);
+  return (artista: artista, album: album, titulo: titulo.isEmpty ? nome : titulo);
 }
