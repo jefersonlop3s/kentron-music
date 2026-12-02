@@ -782,6 +782,63 @@ pub fn renomear_obra(base_dir: String, id: String, titulo: String) -> Result<Son
     Ok(summary_do_bundle(&bundle))
 }
 
+/// Um canal do **mixdown** do Estudo: o stem e o ganho linear.
+pub struct CanalDeMix {
+    /// O WAV do stem.
+    pub caminho: String,
+    /// Ganho linear: 0 = fora (mute), 1 = como está. O fader e o solo/mute já
+    /// chegam resolvidos da tela — o núcleo não decide quem toca.
+    pub ganho: f32,
+}
+
+/// Mixa os stems conforme o mixer do Estudo e devolve o WAV resultante.
+///
+/// **Por que existe:** tocar N players independentes soma N relógios — a
+/// defasagem vira *flam* e deforma o timbre (o defeito de 2026-12-01). O Estudo
+/// passa a tocar **um arquivo só**, renderizado aqui com os ganhos da seleção;
+/// loop e velocidade voltam a ser operações de um player.
+///
+/// O resultado é **cacheado por conteúdo + ganhos** em
+/// `<base_dir>/mixdown/<chave>.wav`: mexer no mixer gera outra chave, voltar ao
+/// mesmo estado reaproveita o arquivo.
+///
+/// # Errors
+///
+/// Devolve erro quando o áudio não pode ser hasheado, quando a seleção está
+/// vazia, quando os canais divergem em taxa/canais ou quando o disco falha.
+pub fn mixar_stems(
+    base_dir: String,
+    caminho_audio: String,
+    canais: Vec<CanalDeMix>,
+) -> Result<String, String> {
+    let hash = hash_do_arquivo(&caminho_audio)?;
+    let ganhos: Vec<(String, f32)> = canais
+        .iter()
+        .map(|canal| (canal.caminho.clone(), canal.ganho))
+        .collect();
+    let chave = mir_engine::mixdown::chave_do_mixdown(&hash, &ganhos);
+    let destino = std::path::Path::new(&base_dir)
+        .join("mixdown")
+        .join(format!("{chave}.wav"));
+    if destino.is_file() {
+        return Ok(destino.to_string_lossy().into_owned());
+    }
+    let canais_do_motor: Vec<mir_engine::mixdown::CanalMix> = canais
+        .iter()
+        .map(|canal| mir_engine::mixdown::CanalMix {
+            caminho: std::path::PathBuf::from(&canal.caminho),
+            ganho: canal.ganho,
+        })
+        .collect();
+    // Grava num temporário e renomeia: um mixdown interrompido não pode virar
+    // um WAV "cacheado" pela metade.
+    let temporario = destino.with_extension("wav.part");
+    mir_engine::mixdown::mixar(&canais_do_motor, &temporario)?;
+    std::fs::rename(&temporario, &destino)
+        .map_err(|erro| format!("erro ao promover {}: {erro}", destino.display()))?;
+    Ok(destino.to_string_lossy().into_owned())
+}
+
 /// Lê o índice da biblioteca tratando **apenas** o índice ausente como vazio.
 ///
 /// A primeira gravação acontece num diretório sem `library.json`, então ausência
@@ -3046,6 +3103,116 @@ mod tests {
             relocalizar_gravacao(base.clone(), "../fora".to_owned(), "/tmp/x".to_owned()).is_err()
         );
         assert!(renomear_obra(base, "../fora".to_owned(), "X".to_owned()).is_err());
+    }
+
+    #[test]
+    fn o_mixdown_soma_os_canais_ativos_e_reaproveita_o_cache() {
+        let scratch = Scratch::new("mixdown");
+        let base = scratch.base_dir();
+        let audio = audio_de_mentira(&scratch, "gravacao.wav", b"audio da gravacao");
+        // Dois "stems" de verdade: WAVs PCM 16-bit com uma amostra só.
+        let voz = scratch.path().join("voz.wav");
+        let bateria = scratch.path().join("bateria.wav");
+        mir_engine::wav::escrever(
+            &mir_engine::wav::Audio {
+                taxa: 44_100,
+                canais: 1,
+                amostras: vec![0.5, 0.5],
+                metadados: std::collections::HashMap::new(),
+            },
+            &voz,
+        )
+        .expect("escrever voz");
+        mir_engine::wav::escrever(
+            &mir_engine::wav::Audio {
+                taxa: 44_100,
+                canais: 1,
+                amostras: vec![0.25, 0.25],
+                metadados: std::collections::HashMap::new(),
+            },
+            &bateria,
+        )
+        .expect("escrever bateria");
+
+        let caminho = mixar_stems(
+            base.clone(),
+            audio,
+            vec![
+                CanalDeMix {
+                    caminho: voz.to_string_lossy().into_owned(),
+                    ganho: 1.0,
+                },
+                CanalDeMix {
+                    caminho: bateria.to_string_lossy().into_owned(),
+                    ganho: 1.0,
+                },
+            ],
+        )
+        .expect("mixar");
+        assert!(std::path::Path::new(&caminho).is_file());
+        let lido = mir_engine::wav::ler_arquivo(std::path::Path::new(&caminho)).expect("ler");
+        for amostra in &lido.amostras {
+            assert!(
+                (amostra - 0.75).abs() < 1.0 / 16_000.0,
+                "soma com ganho 1: {amostra}"
+            );
+        }
+
+        // Cache: mesma seleção devolve o mesmo arquivo (e não há `.part`).
+        let de_novo = mixar_stems(
+            base.clone(),
+            scratch
+                .path()
+                .join("gravacao.wav")
+                .to_string_lossy()
+                .into_owned(),
+            vec![
+                CanalDeMix {
+                    caminho: voz.to_string_lossy().into_owned(),
+                    ganho: 1.0,
+                },
+                CanalDeMix {
+                    caminho: bateria.to_string_lossy().into_owned(),
+                    ganho: 1.0,
+                },
+            ],
+        )
+        .expect("mixar de novo");
+        assert_eq!(de_novo, caminho, "a chave é determinística");
+        assert!(
+            !std::path::Path::new(&caminho)
+                .with_extension("wav.part")
+                .exists()
+        );
+
+        // Solo/mute muda a chave e o conteúdo: só a voz.
+        let so_voz = mixar_stems(
+            base,
+            scratch
+                .path()
+                .join("gravacao.wav")
+                .to_string_lossy()
+                .into_owned(),
+            vec![
+                CanalDeMix {
+                    caminho: voz.to_string_lossy().into_owned(),
+                    ganho: 1.0,
+                },
+                CanalDeMix {
+                    caminho: bateria.to_string_lossy().into_owned(),
+                    ganho: 0.0,
+                },
+            ],
+        )
+        .expect("solo");
+        assert_ne!(so_voz, caminho, "outra seleção, outro arquivo");
+        let lido = mir_engine::wav::ler_arquivo(std::path::Path::new(&so_voz)).expect("ler");
+        for amostra in &lido.amostras {
+            assert!(
+                (amostra - 0.5).abs() < 1.0 / 16_000.0,
+                "só a voz: {amostra}"
+            );
+        }
     }
 
     #[test]

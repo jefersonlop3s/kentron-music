@@ -5,6 +5,7 @@ import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/bass_chart.dart';
 import 'package:kentron_app/src/stage/daw_grid.dart';
 import 'package:kentron_app/src/stage/drum_chart.dart';
+import 'package:kentron_app/src/stage/mix_do_estudo.dart';
 import 'package:kentron_app/src/stage/player_engine.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -14,13 +15,11 @@ class CanalDeEstudo {
   CanalDeEstudo({
     required this.nome,
     required this.caminho,
-    required this.engine,
     bool mudoInicial = false,
   }) : mudo = mudoInicial;
 
   final String nome;
   final String caminho;
-  final PlayerEngine engine;
 
   /// Volume do fader (0..1), antes de solo/mute.
   double volume = 1.0;
@@ -62,6 +61,7 @@ class StudyPage extends StatefulWidget {
     this.baixo = const <BaixoTrecho>[],
     this.caminhoDaBateria,
     this.criarEngine = criarEngineJustAudio,
+    this.mixar = mixarStemsNaBiblioteca,
     this.carregarPicos = picosDoArquivo,
     this.mapearBateria = golpesDoArquivo,
   });
@@ -93,8 +93,17 @@ class StudyPage extends StatefulWidget {
   /// bateria para mapear.
   final String? caminhoDaBateria;
 
-  /// Cria um motor por stem; os testes injetam um dublê (sem som).
+  /// Cria o **player único** do estudo; os testes injetam um dublê (sem som).
   final PlayerEngine Function(String caminho) criarEngine;
+
+  /// Renderiza a seleção do mixer num WAV só (solo/mute/fader). É o que faz o
+  /// Estudo tocar **um** arquivo em vez de N players defasados. Os testes
+  /// injetam um dublê.
+  final Future<String> Function(
+    String caminhoAudio,
+    List<({String caminho, double ganho})> canais,
+  )
+  mixar;
 
   /// Lê o envelope de um arquivo (grade). Os testes injetam um dublê.
   final Future<List<double>> Function(String caminho, int baldes) carregarPicos;
@@ -107,11 +116,26 @@ class StudyPage extends StatefulWidget {
 }
 
 class _StudyPageState extends State<StudyPage> {
-  /// O motor do **mix** (o áudio importado) — o transporte padrão.
-  PlayerEngine? _mix;
+  /// O **player único** do estudo. Um player, um relógio: é o que remove o
+  /// *flam* de seis fontes independentes (defeito de 2026-12-01).
+  PlayerEngine? _player;
 
-  /// `true` quando o mixer exige os stems (algum solo ou mute).
-  bool get _modoStems => _canais.any((c) => c.solo || c.mudo);
+  /// O arquivo carregado agora: o mix importado ou o mixdown da seleção.
+  String? _fonteAtual;
+
+  /// `true` enquanto o mixdown da seleção está sendo renderizado.
+  bool _mixando = false;
+  String? _erroMix;
+  Timer? _debounceMix;
+
+  /// O estado do mixer exige render? (solo, mute ou fader fora do neutro)
+  bool get _mixerMexido => _canais.any(
+    (c) => c.solo || c.mudo || (c.volume - 1.0).abs() > 0.005,
+  );
+
+  /// A fonte padrão: o mix importado; sem ele, o primeiro stem.
+  String? get _fontePadrao =>
+      widget.mix ?? (_canais.isEmpty ? null : _canais.first.caminho);
 
   late final List<CanalDeEstudo> _canais = <CanalDeEstudo>[
     for (final stem in widget.stems)
@@ -119,7 +143,6 @@ class _StudyPageState extends State<StudyPage> {
         nome: stem.nome,
         caminho: stem.caminho,
         mudoInicial: stem.mudo,
-        engine: widget.criarEngine(stem.caminho),
       ),
   ];
 
@@ -149,21 +172,19 @@ class _StudyPageState extends State<StudyPage> {
 
   Future<void> _inicializar() async {
     if (_canais.isEmpty) return;
+    final fonte = _fontePadrao;
+    if (fonte == null) return;
     try {
-      if (widget.mix != null) {
-        final motor = widget.criarEngine(widget.mix!);
-        await motor.abrir(widget.mix!);
-        _mix = motor;
-      }
-      for (final canal in _canais) {
-        await canal.engine.abrir(canal.caminho);
-      }
+      final motor = widget.criarEngine(fonte);
+      await motor.abrir(fonte);
+      _player = motor;
+      _fonteAtual = fonte;
     } on Object catch (erro) {
       if (mounted) setState(() => _erro = '$erro');
       return;
     }
-    // O transporte é o do **mix** quando existe; sem ele, o primeiro stem.
-    final mestre = _mix ?? _canais.first.engine;
+    // O transporte é o do **player único** (mix ou mixdown da seleção).
+    final mestre = _player!;
     _assinaturas
       ..add(mestre.posicao.listen((p) {
         if (mounted) setState(() => _posicao = p);
@@ -177,8 +198,23 @@ class _StudyPageState extends State<StudyPage> {
           _tocando = e == EstadoPlayer.tocando;
         });
       }));
-    _aplicarVolumes();
+    _aplicarMixer(imediato: true);
     unawaited(_carregarEnvelopes());
+  }
+
+  /// Troca a fonte **mantendo posição e velocidade**; se estava tocando, segue.
+  Future<void> _trocarFonte(String fonte) async {
+    final motor = _player;
+    if (motor == null || fonte == _fonteAtual) return;
+    final estavaTocando = _tocando;
+    final posicao = _posicao;
+    await motor.pausar();
+    await motor.abrir(fonte);
+    _fonteAtual = fonte;
+    await motor.definirVelocidade(_velocidade);
+    await motor.buscar(posicao);
+    await _aplicarLoop();
+    if (estavaTocando) await motor.tocar();
   }
 
   /// Lê o envelope de cada stem para a grade (F3.4). Um canal que falha fica
@@ -233,103 +269,90 @@ class _StudyPageState extends State<StudyPage> {
     for (final assinatura in _assinaturas) {
       unawaited(assinatura.cancel());
     }
-    for (final canal in _canais) {
-      unawaited(canal.engine.liberar());
-    }
-    unawaited(_mix?.liberar());
+    _debounceMix?.cancel();
+    unawaited(_player?.pausar());
+    unawaited(_player?.liberar());
     super.dispose();
   }
 
-  bool get _algumSolo => _canais.any((c) => c.solo);
-
-  /// Aplica solo/mute/fader a cada canal (o volume efetivo é o do fader, zerado
-  /// quando mudo — e quando outro canal está em solo).
-  void _aplicarVolumes() {
-    // O mix toca **sozinho** no modo padrão; no modo stems ele fica mudo (segue
-    // como relógio, mas não soma com os stems).
-    unawaited(_mix?.definirVolume(_modoStems ? 0.0 : 1.0));
-    for (final canal in _canais) {
-      final ativo = !canal.mudo && (!_algumSolo || canal.solo);
-      unawaited(canal.engine.definirVolume(ativo ? canal.volume : 0.0));
+  /// Aplica o mixer: sem alteração, toca o **mix** direto; com solo/mute/fader,
+  /// renderiza a seleção num WAV e troca a fonte. Fader é **debounced** (o
+  /// arrasto não dispara uma renderização por pixel); solo/mute é imediato.
+  void _aplicarMixer({bool imediato = false}) {
+    _debounceMix?.cancel();
+    if (!_mixerMexido) {
+      final padrao = _fontePadrao;
+      if (padrao != null) unawaited(_trocarFonte(padrao));
+      return;
+    }
+    if (imediato) {
+      unawaited(_renderizarMix());
+    } else {
+      _debounceMix = Timer(
+        const Duration(milliseconds: 250),
+        () => unawaited(_renderizarMix()),
+      );
     }
   }
 
-  /// O mixer pediu outra fonte (mix ↔ stems). Se está tocando, **troca a fonte
-  /// no mesmo instante**, mantendo a posição — solo mid-playback não pode virar
-  /// silêncio (o mix mudo + stems pausados).
-  Future<void> _sincronizarModo() async {
-    _aplicarVolumes();
-    if (!_tocando) return;
-    final mix = _mix;
-    if (_modoStems) {
-      await mix?.pausar();
-      final posicao = _posicao;
-      await Future.wait(<Future<void>>[
-        for (final canal in _canais) ...<Future<void>>[
-          canal.engine.buscar(posicao),
-          canal.engine.definirVelocidade(_velocidade),
-        ],
-      ]);
-      await Future.wait(<Future<void>>[
-        for (final canal in _canais) canal.engine.tocar(),
-      ]);
-    } else {
-      for (final canal in _canais) {
-        await canal.engine.pausar();
-      }
-      if (mix != null) {
-        await mix.definirVelocidade(_velocidade);
-        await mix.tocar();
-      }
+  /// A seleção atual como o núcleo a quer: caminho + ganho (0 = fora).
+  List<({String caminho, double ganho})> get _selecaoDoMixer {
+    final algumSolo = _canais.any((c) => c.solo);
+    return <({String caminho, double ganho})>[
+      for (final canal in _canais)
+        (
+          caminho: canal.caminho,
+          ganho: !canal.mudo && (!algumSolo || canal.solo) ? canal.volume : 0.0,
+        ),
+    ];
+  }
+
+  /// Renderiza o mixdown da seleção e o toca — um arquivo, um relógio.
+  Future<void> _renderizarMix() async {
+    if (_mixando) return;
+    final audio = widget.mix;
+    if (audio == null) return;
+    final selecao = _selecaoDoMixer;
+    if (selecao.every((c) => c.ganho <= 0)) {
+      // Tudo mudo: sem fonte. Pausar é o resultado honesto (não há o que tocar).
+      await _player?.pausar();
+      return;
+    }
+    setState(() {
+      _mixando = true;
+      _erroMix = null;
+    });
+    try {
+      final fonte = await widget.mixar(audio, selecao);
+      if (!mounted) return;
+      await _trocarFonte(fonte);
+    } on Object catch (erro) {
+      if (mounted) setState(() => _erroMix = '$erro');
+    } finally {
+      if (mounted) setState(() => _mixando = false);
     }
   }
 
   Future<void> _alternarPlay() async {
-    final mix = _mix;
+    final motor = _player;
+    if (motor == null) return;
     if (_tocando) {
-      await mix?.pausar();
-      for (final canal in _canais) {
-        await canal.engine.pausar();
-      }
+      await motor.pausar();
       if (mounted) setState(() => _tocando = false);
       return;
     }
-
-    if (!_modoStems && mix != null) {
-      // Padrão: o mix, um player só. É o som da gravação, sem defasagem.
-      await mix.definirVelocidade(_velocidade);
-      await mix.tocar();
-    } else {
-      // Solo/mute: os stems, todos no mesmo instante — `Future.wait` em vez de
-      // um `await` por canal (que os iniciava em instantes diferentes).
-      final posicao = _posicao;
-      await Future.wait(<Future<void>>[
-        if (mix != null) mix.buscar(posicao),
-        for (final canal in _canais) ...<Future<void>>[
-          canal.engine.buscar(posicao),
-          canal.engine.definirVelocidade(_velocidade),
-        ],
-      ]);
-      await Future.wait(<Future<void>>[
-        for (final canal in _canais) canal.engine.tocar(),
-      ]);
-    }
+    await motor.definirVelocidade(_velocidade);
+    await motor.tocar();
     if (mounted) setState(() => _tocando = true);
   }
 
   Future<void> _buscar(Duration posicao) async {
-    await _mix?.buscar(posicao);
-    for (final canal in _canais) {
-      await canal.engine.buscar(posicao);
-    }
+    await _player?.buscar(posicao);
   }
 
   Future<void> _mudarVelocidade(double fator) async {
     setState(() => _velocidade = fator);
-    await _mix?.definirVelocidade(fator);
-    for (final canal in _canais) {
-      await canal.engine.definirVelocidade(fator);
-    }
+    await _player?.definirVelocidade(fator);
   }
 
   Future<void> _marcarLoopA() async {
@@ -354,10 +377,7 @@ class _StudyPageState extends State<StudyPage> {
     final inicio = _loopA;
     final fim = _loopB;
     final valido = inicio != null && fim != null && fim > inicio;
-    await _mix?.definirLoop(valido ? inicio : null, valido ? fim : null);
-    for (final canal in _canais) {
-      await canal.engine.definirLoop(valido ? inicio : null, valido ? fim : null);
-    }
+    await _player?.definirLoop(valido ? inicio : null, valido ? fim : null);
   }
 
   /// O índice da batida corrente no compasso, para o metrônomo (F3.3). `null`
@@ -382,6 +402,16 @@ class _StudyPageState extends State<StudyPage> {
         children: <Widget>[
           if (_erro != null)
             Text(_erro!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+          if (_mixando)
+            const Padding(
+              padding: EdgeInsets.only(bottom: 8),
+              child: LinearProgressIndicator(),
+            ),
+          if (_erroMix != null)
+            Text(
+              _erroMix!,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
           if (_canais.isEmpty) Text(l10n.studyNoStems),
           if (_canais.isNotEmpty) ...<Widget>[
             _Transporte(
@@ -434,15 +464,15 @@ class _StudyPageState extends State<StudyPage> {
                 canal: canal,
                 aoMudar: (volume) {
                   setState(() => canal.volume = volume);
-                  _aplicarVolumes();
+                  _aplicarMixer();
                 },
                 aoAlternarMudo: () {
                   setState(() => canal.mudo = !canal.mudo);
-                  unawaited(_sincronizarModo());
+                  _aplicarMixer(imediato: true);
                 },
                 aoAlternarSolo: () {
                   setState(() => canal.solo = !canal.solo);
-                  unawaited(_sincronizarModo());
+                  _aplicarMixer(imediato: true);
                 },
               ),
           ],

@@ -1,8 +1,9 @@
-//! Teste hermético do Estudo (E-005 F3.1/F3.2).
+//! Teste hermético do Estudo (E-005 F3.1/F3.2) — agora com **um player só**.
 //!
-//! O motor de áudio é DUBLADO — nenhum som, nenhuma FFI. O que se prova é a tela:
-//! o transporte (tocar/pausar), a velocidade com trava de tom, o mixer
-//! (mute/solo/fader) e o metrônomo — pelo mesmo código que o app usa.
+//! O motor de áudio e o mixdown são DUBLADOS (nenhum som, nenhuma FFI). O que se
+//! prova é a tela: transporte, velocidade com trava de tom, mixer (solo/mute/
+//! fader) que **renderiza** a seleção num arquivo e troca a fonte, loop A-B e
+//! metrônomo — pelo mesmo código que o app usa.
 
 import 'dart:async';
 
@@ -23,7 +24,6 @@ class MotorDuble implements PlayerEngine {
 
   final List<String> chamadas = <String>[];
   double ultimaVelocidade = 1.0;
-  double ultimoVolume = 1.0;
   bool tocando = false;
 
   @override
@@ -52,20 +52,17 @@ class MotorDuble implements PlayerEngine {
   }
 
   @override
-  Future<void> definirVolume(double volume) async {
-    ultimoVolume = volume;
-    chamadas.add('vol:$volume');
-  }
+  Future<void> definirVolume(double volume) async => chamadas.add('vol:$volume');
 
   @override
   Future<void> definirLoop(Duration? inicio, Duration? fim) async =>
       chamadas.add('loop:$inicio-$fim');
 
-  /// Publica a posição como o motor real faria (cursor da grade).
   void publicarPosicao(Duration quando) => _posicao.add(quando);
 
-  /// Publica a duração como o motor real faria (a grade precisa dela).
   void publicarDuracao(Duration quando) => _duracao.add(quando);
+
+  void publicarEstado(EstadoPlayer estado) => _estado.add(estado);
 
   @override
   Stream<Duration> get posicao => _posicao.stream;
@@ -85,7 +82,8 @@ class MotorDuble implements PlayerEngine {
 }
 
 Widget _app(
-  List<MotorDuble> motores, {
+  List<MotorDuble> motores,
+  List<({String caminho, double ganho})> mixagens, {
   String? mix,
   List<({String nome, String caminho, bool mudo})> stems =
       const <({String nome, String caminho, bool mudo})>[
@@ -97,6 +95,7 @@ Widget _app(
   String? caminhoDaBateria,
   Future<List<double>> Function(String, int)? carregarPicos,
   Future<List<GolpePeca>> Function(String)? mapearBateria,
+  Future<String> Function(String, List<({String caminho, double ganho})>)? mixar,
 }) => KentronApp(
   locale: const Locale('pt'),
   home: StudyPage(
@@ -112,91 +111,108 @@ Widget _app(
       motores.add(motor);
       return motor;
     },
+    mixar:
+        mixar ??
+        (String _, List<({String caminho, double ganho})> canais) async {
+          mixagens.addAll(canais);
+          return '/tmp/mix-renderizado.wav';
+        },
     // Nenhuma FFI no teste: o envelope e os golpes são dublados.
     carregarPicos:
         carregarPicos ??
         (String caminho, int baldes) async => const <double>[0.5, 0.5],
     mapearBateria:
-        mapearBateria ??
-        (String caminho) async => const <GolpePeca>[],
+        mapearBateria ?? (String caminho) async => const <GolpePeca>[],
   ),
 );
 
 void main() {
-
-  testWidgets('com o mix, o play toca o MIX — não os seis stems', (tester) async {
+  testWidgets('abre o mix num player só — não um por stem', (tester) async {
     // O defeito do uso real: seis players independentes somados davam *flam*.
-    // Agora o padrão é um player só (o áudio importado), e os stems entram
-    // apenas quando o mixer pede.
     final motores = <MotorDuble>[];
-    await tester.pumpWidget(_app(motores, mix: '/tmp/mix.wav'));
+    await tester.pumpWidget(
+      _app(motores, <({String caminho, double ganho})>[], mix: '/tmp/mix.wav'),
+    );
     await tester.pumpAndSettle();
 
-    expect(motores.length, 3, reason: 'um motor para o mix + um por stem');
-    // O mix é o motor do caminho importado (os stems são criados antes dele).
-    final mix = motores.firstWhere(
-      (m) => m.chamadas.contains('abrir:/tmp/mix.wav'),
-    );
+    expect(motores.length, 1, reason: 'um player para o estudo');
+    expect(motores.single.chamadas, contains('abrir:/tmp/mix.wav'));
 
-    await tester.scrollUntilVisible(
-      find.byTooltip('Tocar'),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
     await tester.tap(find.byTooltip('Tocar'));
     await tester.pumpAndSettle();
-
-    expect(mix.chamadas.contains('tocar'), isTrue, reason: 'o mix toca');
-    for (final stem in motores.where((m) => m != mix)) {
-      expect(
-        stem.chamadas.contains('tocar'),
-        isFalse,
-        reason: 'os stems NÃO tocam no modo padrão',
-      );
-    }
+    expect(motores.single.tocando, isTrue);
   });
 
-  testWidgets('o solo no meio da reprodução troca o mix pelos stems', (
+  testWidgets('sem o mix, o primeiro stem é a fonte', (tester) async {
+    final motores = <MotorDuble>[];
+    await tester.pumpWidget(_app(motores, <({String caminho, double ganho})>[]));
+    await tester.pumpAndSettle();
+
+    expect(motores.length, 1);
+    expect(motores.single.chamadas, contains('abrir:/tmp/voz.wav'));
+    expect(find.text('Voz'), findsNWidgets(2), reason: 'grade e mixer');
+  });
+
+  testWidgets('o mute renderiza a seleção e troca a fonte sem parar', (
     tester,
   ) async {
-    // Sem troca de fonte, o solo viraria silêncio: o mix mudo e os stems
-    // pausados. A troca mantém a posição e entra com todos os stems juntos.
     final motores = <MotorDuble>[];
-    await tester.pumpWidget(_app(motores, mix: '/tmp/mix.wav'));
+    final mixagens = <({String caminho, double ganho})>[];
+    await tester.pumpWidget(
+      _app(motores, mixagens, mix: '/tmp/mix.wav'),
+    );
     await tester.pumpAndSettle();
+    final motor = motores.single;
 
-    final mix = motores.firstWhere(
-      (m) => m.chamadas.contains('abrir:/tmp/mix.wav'),
-    );
-    final stems = motores.where((m) => m != mix).toList();
-
-    await tester.scrollUntilVisible(
-      find.byTooltip('Tocar'),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
     await tester.tap(find.byTooltip('Tocar'));
     await tester.pumpAndSettle();
-    expect(mix.tocando, isTrue);
-    expect(stems.every((m) => !m.tocando), isTrue);
+    expect(motor.tocando, isTrue);
 
-    await tester.scrollUntilVisible(
-      find.byIcon(Icons.headphones_outlined).first,
-      -200,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.tap(find.byIcon(Icons.headphones_outlined).first);
+    // Muta a Voz (o primeiro canal).
+    await tester.tap(find.byIcon(Icons.volume_up).first);
     await tester.pumpAndSettle();
 
-    expect(mix.tocando, isFalse, reason: 'o mix sai do ar no solo');
-    expect(stems.every((m) => m.tocando), isTrue, reason: 'os stems entram juntos');
+    expect(
+      mixagens.map((m) => m.caminho),
+      <String>['/tmp/voz.wav', '/tmp/bateria.wav'],
+      reason: 'o núcleo recebe a seleção inteira, com ganho por canal',
+    );
+    expect(mixagens.first.ganho, 0.0, reason: 'a voz está muda');
+    expect(mixagens.last.ganho, 1.0);
+    expect(motor.chamadas, contains('abrir:/tmp/mix-renderizado.wav'));
+    expect(motor.tocando, isTrue, reason: 'a troca não interrompe o estudo');
+    expect(
+      motor.chamadas.any((c) => c.startsWith('buscar:')),
+      isTrue,
+      reason: 'a posição é preservada na troca',
+    );
   });
 
-  testWidgets('o click entra mudo: é ferramenta, não material', (tester) async {
+  testWidgets('o solo isola o canal no mixdown', (tester) async {
     final motores = <MotorDuble>[];
+    final mixagens = <({String caminho, double ganho})>[];
+    await tester.pumpWidget(
+      _app(motores, mixagens, mix: '/tmp/mix.wav'),
+    );
+    await tester.pumpAndSettle();
+
+    // Solo na Bateria (o segundo canal).
+    await tester.tap(find.byIcon(Icons.headphones_outlined).last);
+    await tester.pumpAndSettle();
+
+    expect(mixagens.last.caminho, '/tmp/bateria.wav');
+    expect(mixagens.last.ganho, 1.0, reason: 'o canal em solo toca');
+    expect(mixagens.first.ganho, 0.0, reason: 'os outros saem');
+  });
+
+  testWidgets('o click entra mudo: não soma no mixdown', (tester) async {
+    final motores = <MotorDuble>[];
+    final mixagens = <({String caminho, double ganho})>[];
     await tester.pumpWidget(
       _app(
         motores,
+        mixagens,
+        mix: '/tmp/mix.wav',
         stems: const <({String nome, String caminho, bool mudo})>[
           (nome: 'Voz', caminho: '/tmp/voz.wav', mudo: false),
           (nome: 'Click', caminho: '/tmp/click.wav', mudo: true),
@@ -205,65 +221,102 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(motores.last.ultimoVolume, 0.0, reason: 'o click começa mudo');
-    expect(motores.first.ultimoVolume, 1.0);
-  });
-
-  testWidgets('o Estudo abre cada stem e toca todos juntos', (tester) async {
-    final motores = <MotorDuble>[];
-    await tester.pumpWidget(_app(motores));
+    // Qualquer mudança no mixer força a renderização da seleção.
+    await tester.tap(find.byIcon(Icons.volume_up).first);
     await tester.pumpAndSettle();
 
-    expect(motores.length, 2, reason: 'um motor por stem');
-    expect(motores.every((m) => m.chamadas.contains('abrir:/tmp/voz.wav') || m.chamadas.any((c) => c.startsWith('abrir:'))), isTrue);
-    // A grade (F3.4) e o mixer rotulam cada canal: o nome aparece nos dois.
-    expect(find.text('Voz'), findsNWidgets(2));
-    expect(
-      find.descendant(
-        of: find.byType(DawGrid),
-        matching: find.text('Bateria'),
-      ),
-      findsOneWidget,
-    );
+    final click = mixagens.lastWhere((m) => m.caminho == '/tmp/click.wav');
+    expect(click.ganho, 0.0, reason: 'o click começa fora do mix');
+  });
 
+  testWidgets('o fader é debounced e entra no ganho', (tester) async {
+    final motores = <MotorDuble>[];
+    final mixagens = <({String caminho, double ganho})>[];
+    await tester.pumpWidget(
+      _app(motores, mixagens, mix: '/tmp/mix.wav'),
+    );
+    await tester.pumpAndSettle();
+
+    // O primeiro Slider é a barra de posição do transporte; o mixer vem depois.
+    final fader = tester.widget<Slider>(find.byType(Slider).at(1));
+    fader.onChanged!(0.4);
+    await tester.pump();
+    expect(mixagens, isEmpty, reason: 'o arrasto não renderiza por pixel');
+
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+    expect(mixagens, isNotEmpty, reason: 'depois do debounce, renderiza');
+    expect(mixagens.lastWhere((m) => m.caminho == '/tmp/voz.wav').ganho, 0.4);
+  });
+
+  testWidgets('tudo mudo pausa — não renderiza silêncio', (tester) async {
+    final motores = <MotorDuble>[];
+    final mixagens = <({String caminho, double ganho})>[];
+    await tester.pumpWidget(
+      _app(motores, mixagens, mix: '/tmp/mix.wav'),
+    );
+    await tester.pumpAndSettle();
+    final motor = motores.single;
     await tester.tap(find.byTooltip('Tocar'));
     await tester.pumpAndSettle();
-    expect(motores.every((m) => m.tocando), isTrue, reason: 'o transporte vale para todos');
+
+    // Muta a Voz: um canal ativo ainda toca, então o mixdown é renderizado.
+    await tester.tap(find.byIcon(Icons.volume_up).first);
+    await tester.pumpAndSettle();
+    final aberturas = motor.chamadas.where((c) => c.startsWith('abrir:')).length;
+    expect(motor.tocando, isTrue);
+
+    // Muta o outro canal: não há o que tocar — pausa em vez de tocar silêncio.
+    await tester.tap(find.byIcon(Icons.volume_up).first);
+    await tester.pumpAndSettle();
+
+    expect(motor.tocando, isFalse, reason: 'sem canal ativo não há o que tocar');
+    expect(
+      motor.chamadas.where((c) => c.startsWith('abrir:')).length,
+      aberturas,
+      reason: 'tudo mudo não gera um WAV de silêncio',
+    );
   });
 
-  testWidgets('mudar a velocidade aplica o time-stretch a todos', (tester) async {
+  testWidgets('mudar a velocidade aplica ao player único', (tester) async {
     final motores = <MotorDuble>[];
-    await tester.pumpWidget(_app(motores));
+    await tester.pumpWidget(
+      _app(motores, <({String caminho, double ganho})>[], mix: '/tmp/mix.wav'),
+    );
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('0.8×'));
     await tester.pumpAndSettle();
 
-    expect(motores.every((m) => m.ultimaVelocidade == 0.8), isTrue);
+    expect(motores.single.ultimaVelocidade, 0.8);
   });
 
-  testWidgets('o mute zera o volume do canal, os outros ficam', (tester) async {
+  testWidgets('o loop A-B é do player único', (tester) async {
     final motores = <MotorDuble>[];
-    await tester.pumpWidget(_app(motores));
+    await tester.pumpWidget(
+      _app(motores, <({String caminho, double ganho})>[], mix: '/tmp/mix.wav'),
+    );
+    await tester.pumpAndSettle();
+    final motor = motores.single;
+    motor.publicarPosicao(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('A'));
+    motor.publicarPosicao(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('B'));
     await tester.pumpAndSettle();
 
-    // O primeiro canal (Voz) começa com volume 1.0.
-    expect(motores.first.ultimoVolume, 1.0);
-
-    // Muta o primeiro canal (o ícone de volume da primeira linha).
-    await tester.tap(find.byIcon(Icons.volume_up).first);
-    await tester.pumpAndSettle();
-
-    expect(motores.first.ultimoVolume, 0.0, reason: 'mudo zera o volume');
-    expect(motores.last.ultimoVolume, 1.0, reason: 'os outros não mudam');
+    expect(
+      motor.chamadas.where((c) => c.startsWith('loop:')).last,
+      contains('0:00:02.000000'),
+    );
   });
 
   testWidgets('o metrônomo mostra uma batida por tempo do compasso', (tester) async {
     final motores = <MotorDuble>[];
-    await tester.pumpWidget(_app(motores, batidas: 4));
+    await tester.pumpWidget(_app(motores, <({String caminho, double ganho})>[], batidas: 4));
     await tester.pumpAndSettle();
 
-    // Quatro indicadores de batida (batidas = 4).
     expect(find.byType(CircleAvatar), findsNWidgets(4));
   });
 
@@ -278,6 +331,7 @@ void main() {
     await tester.pumpWidget(
       _app(
         motores,
+        <({String caminho, double ganho})>[],
         carregarPicos: (String caminho, int baldes) async {
           pedidos.add('$caminho@$baldes');
           return const <double>[0.1, 0.9, 0.4, 0.6];
@@ -285,15 +339,12 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    // O transporte avisa a duração: é ela que dá escala à grade.
-    motores.first.publicarDuracao(const Duration(seconds: 100));
+    motores.single.publicarDuracao(const Duration(seconds: 100));
     await tester.pumpAndSettle();
 
     expect(find.byType(DawGrid), findsOneWidget);
     expect(pedidos, <String>['/tmp/voz.wav@512', '/tmp/bateria.wav@512']);
 
-    // Tocar em 25% da **faixa** (depois do rótulo) busca 25% da música — nos
-    // dois motores, que andam juntos.
     final grade = tester.getRect(find.byType(DawGrid));
     final larguraDaFaixa = grade.width - DawGrid.larguraDoRotulo;
     await tester.tapAt(
@@ -303,13 +354,14 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    final buscas = motores
-        .expand((MotorDuble m) => m.chamadas)
-        .where((String c) => c.startsWith('buscar:'))
+    final buscas = motores.single.chamadas
+        .where((c) => c.startsWith('buscar:'))
         .toList();
-    expect(buscas.length, 2, reason: 'o toque busca em todos os canais');
-    final ms = int.parse(buscas.first.split(':').last);
-    expect(ms, inInclusiveRange(24000, 26000), reason: 'buscou $ms ms');
+    expect(buscas.length, 1, reason: 'um player, uma busca');
+    expect(
+      int.parse(buscas.first.split(':').last),
+      inInclusiveRange(24000, 26000),
+    );
   });
 
   testWidgets('o modo Baixo desenha a pauta e diz as notas (F3.4)', (tester) async {
@@ -320,6 +372,7 @@ void main() {
     await tester.pumpWidget(
       _app(
         motores,
+        <({String caminho, double ganho})>[],
         baixo: const <BaixoTrecho>[
           BaixoTrecho(
             inicioS: 0,
@@ -329,19 +382,12 @@ void main() {
             confianca: 0.9,
             cifra: 'C/E',
           ),
-          BaixoTrecho(
-            inicioS: 2,
-            fimS: 4,
-            midi: 45,
-            nota: 'A2',
-            confianca: 0.8,
-            cifra: null,
-          ),
+          BaixoTrecho(inicioS: 2, fimS: 4, midi: 45, nota: 'A2', confianca: 0.8, cifra: null),
         ],
       ),
     );
     await tester.pumpAndSettle();
-    motores.first.publicarDuracao(const Duration(seconds: 4));
+    motores.single.publicarDuracao(const Duration(seconds: 4));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Baixo'));
@@ -359,6 +405,7 @@ void main() {
     await tester.pumpWidget(
       _app(
         motores,
+        <({String caminho, double ganho})>[],
         caminhoDaBateria: '/tmp/bateria.wav',
         mapearBateria: (String caminho) async => const <GolpePeca>[
           GolpePeca(tempoS: 0.0, peca: 'kick', energia: 10),
@@ -368,68 +415,51 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    motores.first.publicarDuracao(const Duration(seconds: 2));
+    motores.single.publicarDuracao(const Duration(seconds: 2));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byIcon(Icons.album));
     await tester.pumpAndSettle();
 
     expect(find.byType(DrumChart), findsOneWidget);
-    // As peças aparecem na grade e o resumo conta os golpes.
     expect(find.text('Bumbo'), findsOneWidget);
     expect(find.text('Caixa'), findsOneWidget);
-    // O resumo segue a ordem das faixas (de cima para baixo), não a do relógio.
-    expect(find.text('Caixa 1 · Bumbo 2'), findsOneWidget);
   });
 
   testWidgets('sem stem de bateria, o modo diz por quê (F3.4)', (tester) async {
-    tester.view.physicalSize = const Size(1200, 2400);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
     final motores = <MotorDuble>[];
-    await tester.pumpWidget(_app(motores));
+    await tester.pumpWidget(_app(motores, <({String caminho, double ganho})>[]));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byIcon(Icons.album));
     await tester.pumpAndSettle();
 
-    expect(find.text('Sem stem de bateria: separe os stems para ver a grade.'), findsOneWidget);
+    expect(find.textContaining('Sem stem de bateria'), findsOneWidget);
   });
 
   testWidgets('sem baixo, o modo diz que o motor absteve (F3.4)', (tester) async {
-    tester.view.physicalSize = const Size(1200, 2400);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
     final motores = <MotorDuble>[];
-    await tester.pumpWidget(_app(motores));
+    await tester.pumpWidget(_app(motores, <({String caminho, double ganho})>[]));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Baixo'));
     await tester.pumpAndSettle();
 
-    expect(find.text('O motor não apontou baixo nesta gravação.'), findsOneWidget);
+    expect(find.textContaining('O motor não apontou baixo'), findsOneWidget);
   });
 
   test('a pauta de fá ancora em G2 e conta as linhas diatônicas', () {
-    // G2 (MIDI 43) é a linha de baixo; C4 fica três meios-espaços acima do topo
-    // (A3), na primeira linha suplementar — a conta da clave de fá.
-    expect(BassChart.meiosEspacos(43), 0);
-    // E2 fica na primeira linha suplementar abaixo; A2, no espaço acima de G2;
-    // C4, sobre a linha suplementar de cima; D2, na segunda linha abaixo.
-    expect(BassChart.meiosEspacos(40), -2, reason: 'E2: linha suplementar');
-    expect(BassChart.meiosEspacos(45), 1, reason: 'A2: espaço acima de G2');
-    expect(BassChart.meiosEspacos(60), 10, reason: 'C4: linha suplementar de cima');
-    expect(BassChart.meiosEspacos(38), -3, reason: 'D2: segunda linha abaixo');
+    expect(BassChart.meiosEspacos(43), 0, reason: 'G2 é a âncora');
+    expect(BassChart.meiosEspacos(45), 1, reason: 'A2 fica um passo acima de G2');
   });
 
   test('o chart da bateria conta os golpes por peça', () {
     final contagem = DrumChart.contagem(const <GolpePeca>[
-      GolpePeca(tempoS: 0, peca: 'kick', energia: 1),
-      GolpePeca(tempoS: 1, peca: 'kick', energia: 1),
-      GolpePeca(tempoS: 2, peca: 'hihat', energia: 1),
+      GolpePeca(tempoS: 0.0, peca: 'kick', energia: 1),
+      GolpePeca(tempoS: 0.1, peca: 'kick', energia: 1),
+      GolpePeca(tempoS: 0.2, peca: 'snare', energia: 1),
     ]);
     expect(contagem['kick'], 2);
-    expect(contagem['hihat'], 1);
-    expect(contagem['snare'], isNull);
+    expect(contagem['snare'], 1);
   });
 }

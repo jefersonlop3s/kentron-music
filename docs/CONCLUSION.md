@@ -2605,3 +2605,17 @@ Primeiro achado do gate [`auditoria-de-seguranca`](../.agents/skills/auditoria-d
 **Prova:** `kentron_ffi` **78** (4 testes: leitura, arquivo movido → recusa por sha256 → relocalização, renomear preservando id/gravação/índice e o guard de `..`), `bridge_test` com o **cdylib real** fazendo o ciclo completo num diretório temporário, `flutter test` **181** (5 testes de tela para a abertura do Estudo: caminho feliz, relocalização, obra sem gravação, falha ao separar e recusa por sha256), `analyze` limpo, `l10n` do diff verde.
 
 **O que continua aberto (ondas 2 e 3):** o áudio ser **ouvido** e aprovado; o relógio único mix/stems; a identidade visual nos componentes; release. E a gravação seguirá **referenciada** — relocalizar agora existe, mas nada copia o áudio para a pasta do app (decisão da ADR-0013, não um esquecimento).
+
+## R1 · Onda 2: um player só — o mixer vira mixdown (2026-12-02)
+
+**Status:** entregue e integrado (`main` local). A onda que devolve o **áudio** depois do ciclo fechado.
+
+**O defeito:** o `just_audio` toca uma fonte por player. Seis stems em seis players somam seis relógios — a defasagem de milissegundos vira *flam*, cancelamento de fase e timbre deformado. Foi o que o dono ouviu ("só bateria, voz grave, meia velocidade"); a mídia sempre esteve correta (`afinfo`: 44,1 kHz, 284,88 s nos seis).
+
+**A decisão:** o Estudo tem **um player**. A seleção do mixer (solo/mute/fader) é **renderizada** num WAV por `mir_engine::mixdown` — em blocos, porque 6 stems de 284 s em f32 passariam de 600 MB — e o player toca **esse arquivo**. Loop A-B e velocidade passam a ser operações de **um** relógio. O cache é por **conteúdo + ganhos** (`<biblioteca>/mixdown/<chave>.wav`): voltar ao mesmo estado reaproveita; qualquer mudança gera outra chave.
+
+**Na tela:** fader *debounced* em 250 ms (arrasto não renderiza por pixel), solo/mute imediato, tudo mudo **pausa** em vez de gerar silêncio, a troca de fonte **preserva posição e velocidade** (e o play), e o click fica fora do mix (entra mudo).
+
+**Medido no acervo real** (6 stems de "Um Lugar para 2", 284,88 s, 44,1 kHz): render **192 ms em release** (o artefato que o app usa; 6,3 s em debug), saída de **47 MB**, RMS **0,2408** contra **0,2741** do mix convertido — a soma dos stems do Demucs **não é** a gravação, e o app diz isso em vez de fingir que é. `mir_engine` +5 testes, `kentron_ffi` **80**, `flutter test` **184** (17 do Estudo reescritos), `cargo test --workspace` **417**, `analyze` limpo.
+
+**O que continua dependendo do dono:** o **ouvido** — a prova aceitável é ele ouvir o ensaio e não apontar onde está errado. E o preço declarado do relógio único: trocar solo/mute **recarrega a fonte** na posição atual (descontinuidade curta); o cache de mixdown cresce com os estados do mixer e ainda não tem limpeza.

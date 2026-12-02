@@ -218,6 +218,31 @@ Future<SongSummary> renomearObra({
   titulo: titulo,
 );
 
+/// Mixa os stems conforme o mixer do Estudo e devolve o WAV resultante.
+///
+/// **Por que existe:** tocar N players independentes soma N relógios — a
+/// defasagem vira *flam* e deforma o timbre (o defeito de 2026-12-01). O Estudo
+/// passa a tocar **um arquivo só**, renderizado aqui com os ganhos da seleção;
+/// loop e velocidade voltam a ser operações de um player.
+///
+/// O resultado é **cacheado por conteúdo + ganhos** em
+/// `<base_dir>/mixdown/<chave>.wav`: mexer no mixer gera outra chave, voltar ao
+/// mesmo estado reaproveita o arquivo.
+///
+/// # Errors
+///
+/// Devolve erro quando o áudio não pode ser hasheado, quando a seleção está
+/// vazia, quando os canais divergem em taxa/canais ou quando o disco falha.
+Future<String> mixarStems({
+  required String baseDir,
+  required String caminhoAudio,
+  required List<CanalDeMix> canais,
+}) => RustLib.instance.api.crateBridgeMixarStems(
+  baseDir: baseDir,
+  caminhoAudio: caminhoAudio,
+  canais: canais,
+);
+
 /// Carrega uma cifra da biblioteca local e devolve o ChordPro.
 ///
 /// # Errors
@@ -881,6 +906,29 @@ class BaixoTrecho {
           nota == other.nota &&
           confianca == other.confianca &&
           cifra == other.cifra;
+}
+
+/// Um canal do **mixdown** do Estudo: o stem e o ganho linear.
+class CanalDeMix {
+  /// O WAV do stem.
+  final String caminho;
+
+  /// Ganho linear: 0 = fora (mute), 1 = como está. O fader e o solo/mute já
+  /// chegam resolvidos da tela — o núcleo não decide quem toca.
+  final double ganho;
+
+  const CanalDeMix({required this.caminho, required this.ganho});
+
+  @override
+  int get hashCode => caminho.hashCode ^ ganho.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is CanalDeMix &&
+          runtimeType == other.runtimeType &&
+          caminho == other.caminho &&
+          ganho == other.ganho;
 }
 
 /// Onde um acorde cai sobre a letra: a coluna e o acorde.

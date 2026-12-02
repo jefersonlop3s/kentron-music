@@ -34,6 +34,15 @@ pub fn hash_arquivo(caminho: &Path) -> Result<String, String> {
     Ok(format!("{:x}", hasher.finalize()))
 }
 
+/// O sha256 de um buffer, em hex. Usado para derivar a **chave de cache** de um
+/// mixdown (conteúdo + ganhos) sem passar por disco.
+#[must_use]
+pub fn hash_bytes(dados: &[u8]) -> String {
+    let mut hasher = Sha256::new();
+    hasher.update(dados);
+    format!("{:x}", hasher.finalize())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

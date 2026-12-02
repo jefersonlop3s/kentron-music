@@ -68,6 +68,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BigInt dco_decode_box_autoadd_u_64(dynamic raw);
 
   @protected
+  CanalDeMix dco_decode_canal_de_mix(dynamic raw);
+
+  @protected
   ChordMark dco_decode_chord_mark(dynamic raw);
 
   @protected
@@ -111,6 +114,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<BaixoTrecho> dco_decode_list_baixo_trecho(dynamic raw);
+
+  @protected
+  List<CanalDeMix> dco_decode_list_canal_de_mix(dynamic raw);
 
   @protected
   List<ChordMark> dco_decode_list_chord_mark(dynamic raw);
@@ -323,6 +329,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BigInt sse_decode_box_autoadd_u_64(SseDeserializer deserializer);
 
   @protected
+  CanalDeMix sse_decode_canal_de_mix(SseDeserializer deserializer);
+
+  @protected
   ChordMark sse_decode_chord_mark(SseDeserializer deserializer);
 
   @protected
@@ -368,6 +377,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<BaixoTrecho> sse_decode_list_baixo_trecho(SseDeserializer deserializer);
+
+  @protected
+  List<CanalDeMix> sse_decode_list_canal_de_mix(SseDeserializer deserializer);
 
   @protected
   List<ChordMark> sse_decode_list_chord_mark(SseDeserializer deserializer);
@@ -627,6 +639,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_u_64(BigInt self, SseSerializer serializer);
 
   @protected
+  void sse_encode_canal_de_mix(CanalDeMix self, SseSerializer serializer);
+
+  @protected
   void sse_encode_chord_mark(ChordMark self, SseSerializer serializer);
 
   @protected
@@ -686,6 +701,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_baixo_trecho(
     List<BaixoTrecho> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_canal_de_mix(
+    List<CanalDeMix> self,
     SseSerializer serializer,
   );
 

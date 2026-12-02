@@ -27,6 +27,7 @@ pub mod hash;
 pub mod lyrics;
 pub mod melody;
 pub mod memoria;
+pub mod mixdown;
 pub mod motivo;
 pub mod onda;
 pub mod onset;
