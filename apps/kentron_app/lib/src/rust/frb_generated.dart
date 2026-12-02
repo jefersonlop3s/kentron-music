@@ -64,7 +64,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -879388015;
+  int get rustContentHash => -2132856852;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -98,6 +98,7 @@ abstract class RustLibApi extends BaseApi {
     required String caminho,
     required String letra,
     required String titulo,
+    String? compasso,
   });
 
   Future<DadosDaObra> crateBridgeDadosDaObra({
@@ -245,6 +246,12 @@ abstract class RustLibApi extends BaseApi {
     required String baseDir,
     required String id,
     required ResumoAnalise resumo,
+  });
+
+  Future<SongSummary> crateBridgeSalvarCifraTexto({
+    required String baseDir,
+    required String id,
+    required String chordpro,
   });
 
   Future<EventoAgenda> crateBridgeSalvarEventoAgenda({
@@ -433,6 +440,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     required String caminho,
     required String letra,
     required String titulo,
+    String? compasso,
   }) {
     return handler.executeNormal(
       NormalTask(
@@ -441,6 +449,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_String(caminho, serializer);
           sse_encode_String(letra, serializer);
           sse_encode_String(titulo, serializer);
+          sse_encode_opt_String(compasso, serializer);
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
@@ -453,7 +462,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: sse_decode_String,
         ),
         constMeta: kCrateBridgeCifraComGradeConstMeta,
-        argValues: [caminho, letra, titulo],
+        argValues: [caminho, letra, titulo, compasso],
         apiImpl: this,
       ),
     );
@@ -461,7 +470,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   TaskConstMeta get kCrateBridgeCifraComGradeConstMeta => const TaskConstMeta(
     debugName: "cifra_com_grade",
-    argNames: ["caminho", "letra", "titulo"],
+    argNames: ["caminho", "letra", "titulo", "compasso"],
   );
 
   @override
@@ -1585,6 +1594,43 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
+  Future<SongSummary> crateBridgeSalvarCifraTexto({
+    required String baseDir,
+    required String id,
+    required String chordpro,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(baseDir, serializer);
+          sse_encode_String(id, serializer);
+          sse_encode_String(chordpro, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 39,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_song_summary,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateBridgeSalvarCifraTextoConstMeta,
+        argValues: [baseDir, id, chordpro],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateBridgeSalvarCifraTextoConstMeta =>
+      const TaskConstMeta(
+        debugName: "salvar_cifra_texto",
+        argNames: ["baseDir", "id", "chordpro"],
+      );
+
+  @override
   Future<EventoAgenda> crateBridgeSalvarEventoAgenda({
     required String baseDir,
     required String id,
@@ -1606,7 +1652,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 39,
+            funcId: 40,
             port: port_,
           );
         },
@@ -1647,7 +1693,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 40,
+            funcId: 41,
             port: port_,
           );
         },
@@ -1684,7 +1730,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 41,
+            funcId: 42,
             port: port_,
           );
         },
@@ -1719,7 +1765,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 42,
+            funcId: 43,
             port: port_,
           );
         },
@@ -1753,7 +1799,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 43,
+            funcId: 44,
             port: port_,
           );
         },

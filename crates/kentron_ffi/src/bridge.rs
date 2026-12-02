@@ -1069,6 +1069,99 @@ pub fn mixar_stems(
     Ok(destino.to_string_lossy().into_owned())
 }
 
+/// `{time: nome}` na notação — a decisão do músico viaja com a cifra.
+fn com_time(chordpro: String, nome: &str) -> String {
+    let mut saida = String::with_capacity(chordpro.len() + nome.len() + 10);
+    let mut injetou = false;
+    for linha in chordpro.lines() {
+        saida.push_str(linha);
+        saida.push('\n');
+        if !injetou && linha.starts_with("{key:") {
+            saida.push_str(&format!("{{time: {nome}}}\n"));
+            injetou = true;
+        }
+    }
+    if !injetou {
+        saida = format!("{{time: {nome}}}\n{saida}");
+    }
+    saida
+}
+
+/// Aplica o compasso **indicado pelo usuário** ao relatório.
+///
+/// `3/4`, `4/4`, `6/8` — o **numerador** é a contagem da barra e o denominador
+/// diz a figura. A barra é `(60/bpm) × numerador × 4/denominador` segundos; a
+/// "batida" da grade é a fração que o músico conta. O `inicio_s` medido pelo
+/// motor é preservado; sem ele (motor absteve), a grade começa em 0.
+fn forcar_compasso(relatorio: &mut mir_engine::report::Report, nome: &str) -> Result<(), String> {
+    let (numerador, denominador) = nome
+        .split_once('/')
+        .ok_or_else(|| format!("compasso inválido: {nome} (esperado 3/4, 4/4 ou 6/8)"))?;
+    let numerador: u8 = numerador
+        .trim()
+        .parse()
+        .map_err(|_| format!("compasso inválido: {nome}"))?;
+    let denominador: u8 = denominador
+        .trim()
+        .parse()
+        .map_err(|_| format!("compasso inválido: {nome}"))?;
+    if numerador == 0 || denominador == 0 {
+        return Err(format!("compasso inválido: {nome}"));
+    }
+    let bpm = relatorio.tempo.bpm;
+    if bpm <= 0.0 {
+        return Err("sem andamento para montar a grade".to_owned());
+    }
+    // Semínima = 60/bpm. A barra tem `numerador` figuras de `4/denominador`
+    // semínimas.
+    let barra = (60.0 / bpm) * f32::from(numerador) * 4.0 / f32::from(denominador);
+    let compasso = &mut relatorio.compasso;
+    compasso.batidas_por_compasso = numerador;
+    compasso.compasso_s = barra;
+    // A batida da grade é a figura do numerador (semínima em 4/4, colcheia em 6/8).
+    compasso.periodo_s = barra / f32::from(numerador);
+    compasso.forcado = true;
+    compasso.leitura.batidas = numerador;
+    compasso.leitura.compasso_s = barra;
+    compasso.leitura.nome = Some(nome.to_owned());
+    Ok(())
+}
+
+/// Salva um **ChordPro que o usuário gerou** (a cifra com a letra dele) como a
+/// notação da obra, preservando a versão (gravação).
+///
+/// # Errors
+///
+/// Devolve erro quando o `id` não serve de nome de arquivo, o ChordPro não
+/// parseia ou o índice não pode ser gravado.
+pub fn salvar_cifra_texto(
+    base_dir: String,
+    id: String,
+    chordpro: String,
+) -> Result<SongSummary, String> {
+    let id = id_de_arquivo(&id)?;
+    let path: &std::path::Path = base_dir.as_ref();
+    let dir = path.join(&id);
+    let bundle = notation_bundle::bundle_store::load_bundle(&dir)
+        .map_err(|erro| format!("erro ao carregar a obra {id}: {erro}"))?;
+    let song = ChordProParser::parse(&chordpro).map_err(|e| format!("cifra inválida: {e}"))?;
+    let song_id =
+        notation_bundle::bundle::SongId::new(&id).map_err(|e| format!("id inválido: {e}"))?;
+    let bundle = notation_bundle::bundle::SongBundle::new(song_id.clone(), song)
+        .map_err(|e| format!("bundle inválido: {e}"))?
+        .com_versao(bundle.versao().clone());
+    notation_bundle::bundle_store::save_bundle(&dir, &bundle, None)
+        .map_err(|e| format!("erro ao salvar a cifra: {e}"))?;
+    let mut library = indice_atual(path)?;
+    library.remove(&song_id);
+    library
+        .add(bundle.clone())
+        .map_err(|e| format!("erro ao indexar a obra: {e}"))?;
+    notation_bundle::bundle_store::save_library(path, &library)
+        .map_err(|e| format!("erro ao salvar o índice: {e}"))?;
+    Ok(summary_do_bundle(&bundle))
+}
+
 /// Salva na obra a **cifra de acordes** que o motor já leu — o import deixa de
 /// criar uma obra sem notação.
 ///
@@ -1986,7 +2079,12 @@ pub fn medir_aderencia(
 ///
 /// Devolve erro quando a letra não parseia, o arquivo não existe ou a análise /
 /// o alinhamento falha.
-pub fn cifra_com_grade(caminho: String, letra: String, titulo: String) -> Result<String, String> {
+pub fn cifra_com_grade(
+    caminho: String,
+    letra: String,
+    titulo: String,
+    compasso: Option<String>,
+) -> Result<String, String> {
     let letra = mir_engine::lyrics::do_usuario(&letra, None)
         .map_err(|erro| format!("letra inválida: {erro}"))?;
     let path = std::path::Path::new(caminho.trim());
@@ -1994,13 +2092,22 @@ pub fn cifra_com_grade(caminho: String, letra: String, titulo: String) -> Result
         return Err(format!("arquivo não encontrado: {caminho}"));
     }
     let audio = mir_engine::decode::abrir(path)?;
-    let (relatorio, alinhadas) = mir_engine::analyze_com_letra(
+    let (mut relatorio, alinhadas) = mir_engine::analyze_com_letra(
         &audio,
         &mir_engine::Opts::default(),
         Some(&letra),
         None,
         None,
     );
+    // O **usuário** indicou o compasso: a grade passa a ser a dele (é a decisão
+    // do músico; o motor só propunha). Sem isso a cifra não cai na batida.
+    let compasso_indicado = compasso
+        .as_deref()
+        .map(str::trim)
+        .filter(|c| !c.is_empty() && *c != "auto" && *c != "motor");
+    if let Some(nome) = compasso_indicado {
+        forcar_compasso(&mut relatorio, nome)?;
+    }
     let ficha = mir_engine::sheet::Ficha {
         titulo,
         origem: mir_engine::lyrics::Origem::DoUsuario { licenca: None },
@@ -2012,7 +2119,12 @@ pub fn cifra_com_grade(caminho: String, letra: String, titulo: String) -> Result
     // esta função chamava `cifra_com_barras`, que escreve **só a letra com as
     // barras** — daí a tela mostrar "cifra" sem nenhum acorde.
     let musica = mir_engine::sheet::montar(&relatorio, &alinhadas, &ficha);
-    Ok(notation_bundle::chordpro::write(&musica))
+    let mut chordpro = notation_bundle::chordpro::write(&musica);
+    // O compasso indicado vai para a notação — é o que o leitor e o Estudo leem.
+    if let Some(nome) = compasso_indicado {
+        chordpro = com_time(chordpro, nome);
+    }
+    Ok(chordpro)
 }
 
 /// Leitura de **uma corda** pelo afinador (E-005 F5.1, ADR-0026).
@@ -5050,6 +5162,7 @@ mod tests {
             audio.to_string_lossy().into_owned(),
             "Santo santo\nSanto santo".to_owned(),
             "Teste".to_owned(),
+            None,
         )
         .expect("gerar a cifra com grade");
         assert!(cifra.contains("{title: Teste}"), "{cifra}");

@@ -106,6 +106,10 @@ pub struct Compasso {
     pub bandas: PerfilBandas,
     /// Por que este compasso — ou por que não houve decisão.
     pub regra: String,
+    /// O compasso foi **indicado pelo usuário** (GAP de 2026-12-02). A grade
+    /// passa a valer como decisão dele, mesmo que o motor não tenha decidido —
+    /// é a escolha do músico, não um palpite do motor.
+    pub forcado: bool,
     /// A discordância entre o `tempo.bpm` e o `60/período` da grade, quando existe.
     ///
     /// **Não é erro de nenhum dos dois:** é o **nível** — em 27 faixas medidas
@@ -959,6 +963,10 @@ impl Compasso {
     /// que a camada de cima pode confiar no que sobra.
     #[must_use]
     pub fn grade_confiavel(&self) -> bool {
+        if self.forcado {
+            // O usuário indicou: a grade é dele (só precisa existir).
+            return self.batidas_por_compasso > 0 && self.compasso_s > 0.0;
+        }
         self.batidas_por_compasso > 0
             && self.margem >= MARGEM_MINIMA
             && self.aviso_de_nivel.is_none()
@@ -989,6 +997,7 @@ pub fn analisar(spectro: &Spectrogram, taxa: u32, tempo: &Tempo) -> Compasso {
         bandas: PerfilBandas::default(),
         regra,
         aviso_de_nivel: None,
+        forcado: false,
     };
     if tempo.bpm <= 0.0 || tempo.batidas_s.is_empty() {
         return indeterminado("indeterminado: sem batida estimada".into(), 0.0);
@@ -1232,6 +1241,7 @@ pub fn analisar(spectro: &Spectrogram, taxa: u32, tempo: &Tempo) -> Compasso {
         correlacao_terco,
         margem_dobra,
         dobra,
+        forcado: false,
         leitura: {
             let nome = nome_do_compasso(melhor_m, dobra);
             // **P3 — Janela de 6 subdivisões**: energia percussiva em cada

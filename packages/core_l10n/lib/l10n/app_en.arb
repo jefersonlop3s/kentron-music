@@ -888,5 +888,6 @@
   "libraryColPreferredKey": "Pref. key",
   "libraryColAttach": "Attach audio",
   "libraryColActions": "Library",
-  "obraSugerirDoArquivo": "Suggest from file"
+  "obraSugerirDoArquivo": "Suggest from file",
+  "cifraSalvaNaObra": "Chart saved to the work"
 }

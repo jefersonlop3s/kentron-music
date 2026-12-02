@@ -437,9 +437,7 @@ fn acordes_da_linha(relatorio: &Report, linha: &LinhaAlinhada) -> Vec<ChordPlace
             relatorio
                 .chords
                 .iter()
-                .filter(|trecho| {
-                    trecho.fim_s > linha.inicio_s && trecho.inicio_s < linha.fim_s
-                })
+                .filter(|trecho| trecho.fim_s > linha.inicio_s && trecho.inicio_s < linha.fim_s)
                 .map(|trecho| (trecho.inicio_s, trecho.acorde.clone()))
                 .collect()
         };
@@ -480,7 +478,11 @@ mod testes_da_grade {
         let acordes = vec![trecho(0.0, 0.9, "C"), trecho(0.9, 1.8, "Am7")];
         let batidas = acordes_na_grade(0.0, 0.45, 0.0, 1.8, &acordes);
         let nomes: Vec<&str> = batidas.iter().map(|(_, a)| a.as_str()).collect();
-        assert_eq!(nomes, ["C", "Am7"], "um acorde por troca, na cabeça da batida");
+        assert_eq!(
+            nomes,
+            ["C", "Am7"],
+            "um acorde por troca, na cabeça da batida"
+        );
         assert_eq!(batidas[0].0, 0.0);
         assert!((batidas[1].0 - 0.9).abs() < 1e-4);
     }

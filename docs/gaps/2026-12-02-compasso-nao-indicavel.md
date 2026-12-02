@@ -3,7 +3,7 @@
 **Data:** 2026-12-02
 **Origem:** Uso real do dono: *"a função principal que é o usuário indicar o andamento se 3/4, 4/4 ou 6/8 está totalmente sem essa feature"*; e, em 2026-12-02: *"já é previsto bpm ser dobrado ou não"*
 **Severidade:** **Alta** — sem o compasso certo o metrônomo, o loop por barra e a grade mentem; e o BPM lido pode vir **dobrado ou pela metade**, o que inverte a sensação do pulso
-**Status:** **aberto**
+**Status:** **entregue em parte (2026-12-02)** — seletor, grade da cifra e persistência; faltam clique e ×2/÷2 do BPM
 
 ---
 
@@ -32,6 +32,22 @@ motor precisa da **grade** (barra e batida em segundos). O quantizador existe
 gravação em que o dono testou o motor **não decidiu** o compasso. Sem o usuário
 poder indicar 3/4, 4/4 ou 6/8, a cifra continua densa e inútil nesse material.
 **Os dois GAPs são um:** cifra na cabeça do tempo ⇐ compasso indicável.
+
+## Entregue em 2026-12-02
+
+- **Seletor** na importação (motor · 3/4 · 4/4 · 6/8). A escolha **manda na
+  grade** da cifra: `forcar_compasso` põe barra/batida a partir do BPM e do
+  compasso (`barra = 60/bpm × numerador × 4/denominador`), com `Compasso::forcado`
+  — a grade do usuário vale mesmo sem margem do motor.
+- **Medido na gravação do dono** (*Agnus Dei*, 144 BPM, letra fornecida): com o
+  motor, a cifra sai densa (`[Fsus2]Santo, [Am7]San[C5]to`); **com 4/4 indicado**,
+  sai na batida (`[Fsus2]Santo, Santo` / `[Fsus2]É o Senhor, Deus Poderoso` /
+  `[F]Digno de louvor…`).
+- **Persistência:** o `{time: 4/4}` vai na cifra gerada, e a cifra **passa a ser
+  salva na obra** (antes vivia só na tela de importação) — o leitor e o Estudo
+  desenham a mesma. O Estudo mostra `144 BPM · 4/4` quando o compasso é conhecido.
+- **Falta:** o clique (regenerar com o compasso indicado), **×2/÷2** do BPM
+  (item 5) e a conferência do dono nos três compassos.
 
 ## O que a tela faz hoje (2026-12-02)
 

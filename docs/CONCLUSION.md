@@ -2777,3 +2777,17 @@ Primeiro achado do gate [`auditoria-de-seguranca`](../.agents/skills/auditoria-d
 **Registrado:** *"toda extração de acordes precisa ser gabaritada em ciclos de 5ª… o maior vence a tonalidade"*. Hoje a tonalidade é Krumhansl sobre 24 candidatos; a régua do ciclo de 5ª com preferência pelo maior, e sua validação por versão, ficam abertas.
 
 **Prova:** `mir_engine` **+3** (grade), `cargo test --workspace` **428**, `flutter test` **189**, `analyze` limpo, `l10n` verde. **A fixture dourada da cifra mudou por isso** (e foi atualizada com `MIR_ATUALIZAR_FIXTURE=1`): antes `[C]That [G]saved a wretch like [C]me!` / `[C][F]Was blind…`; agora `[C]That sa[G]ved a wretch like me!` / `[C]Was [F]blind…` — o acorde no **ataque da batida**, sem a re-detecção de C entre as trocas. A mudança é a regra do dono, não um ajuste para o teste passar; fica a conferência dele.
+
+## R4 · O compasso indicável — e a cifra na batida (2026-12-02)
+
+**Status:** entregue em parte: seletor, grade da cifra e persistência; faltam clique e ×2/÷2 do BPM.
+
+**A demanda:** *"pra resolver este GAP é onde entra o compasso"*.
+
+**Entregue:** seletor **motor · 3/4 · 4/4 · 6/8**; `forcar_compasso` monta a grade do usuário (barra = `60/bpm × numerador × 4/denominador`) com `Compasso::forcado` — a grade vale mesmo sem margem do motor, porque é decisão do músico; `acordes_na_grade` publica por batida o acorde **que está soando**, fundindo iguais; o `{time}` acompanha a cifra; e a cifra gerada **passa a ser salva na obra** (`salvar_cifra_texto`), então o leitor e o Estudo desenham a mesma — o Estudo mostra `144 BPM · 4/4`.
+
+**Medido na gravação do dono** (*Agnus Dei*, 144 BPM, letra fornecida): com o motor, `[Fsus2]Santo, [Am7]San[C5]to`; com **4/4 indicado**, `[Fsus2]Santo, Santo` / `[Fsus2]É o Senhor, Deus Poderoso` / `[F]Digno de louvor…`. É a régua dele: acorde na cabeça do tempo, não no meio da palavra.
+
+**Prova:** `cargo test --workspace` **428**, `flutter test` **189**, `analyze` limpo, `l10n` verde.
+
+**Segue aberto:** o clique regenerado com o compasso indicado, **×2/÷2** do BPM, e a conferência do dono nos três compassos.

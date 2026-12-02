@@ -186,6 +186,7 @@ class _StudyPageState extends State<StudyPage> {
             loopB: _loopB,
             batidaCorrente: _batidaCorrente,
             bpm: widget.bpm,
+            time: widget.cifra?.time,
             aoAlternarPlay: _alternarPlay,
             aoBuscar: _buscar,
             aoMudarVelocidade: _mudarVelocidade,
@@ -224,6 +225,7 @@ class _Transporte extends StatelessWidget {
     required this.loopB,
     required this.batidaCorrente,
     required this.bpm,
+    this.time,
     required this.aoAlternarPlay,
     required this.aoBuscar,
     required this.aoMudarVelocidade,
@@ -241,6 +243,7 @@ class _Transporte extends StatelessWidget {
   final Duration? loopB;
   final int? batidaCorrente;
   final double? bpm;
+  final String? time;
   final VoidCallback aoAlternarPlay;
   final ValueChanged<Duration> aoBuscar;
   final ValueChanged<double> aoMudarVelocidade;
@@ -262,7 +265,12 @@ class _Transporte extends StatelessWidget {
             _Pulso(batida: batidaCorrente),
             const SizedBox(width: 8),
             Text(
-              bpm == null ? l10n.audioImportNoReading : '${bpm!.round()} BPM',
+              // O compasso aparece **só quando é conhecido**: o do motor
+              // confiável ou o que o usuário indicou (`{time}` da obra).
+              [
+                if (bpm != null) '${bpm!.round()} BPM' else l10n.audioImportNoReading,
+                if (time != null) time,
+              ].join(' · '),
               style: Theme.of(context).textTheme.labelLarge,
             ),
           ],

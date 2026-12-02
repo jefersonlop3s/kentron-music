@@ -132,8 +132,21 @@ Future<AderenciaResumo> medirAderenciaDaLetra(
 Future<String> cifraComGradeDaLetra(
   String caminho,
   String letra,
-  String titulo,
-) => cifraComGrade(caminho: caminho, letra: letra, titulo: titulo);
+  String titulo, {
+  String? compasso,
+}) => cifraComGrade(
+  caminho: caminho,
+  letra: letra,
+  titulo: titulo,
+  compasso: compasso,
+);
+
+/// Salva na obra o **ChordPro gerado com a letra** — a notação que o leitor e o
+/// Estudo desenham.
+Future<SongSummary> salvarCifraTextoNaBiblioteca(
+  String id,
+  String chordpro,
+) => salvarCifraTexto(baseDir: bibliotecaDir(), id: id, chordpro: chordpro);
 
 /// Mede a **afinação** da gravação contra as cordas-alvo (F5.1, ADR-0026).
 /// Função de topo para a tela receber um dublê nos testes.
@@ -216,6 +229,7 @@ class AudioImportPage extends StatefulWidget {
     this.medir = medirAderenciaDaLetra,
     this.cifraComGrade = cifraComGradeDaLetra,
     this.lerCifra = lerCifraDaObra,
+    this.salvarCifraTexto = salvarCifraTextoNaBiblioteca,
     this.medirAfinacao = medirAfinacaoDaGravacao,
     this.transcrever = transcreverComWhisper,
     this.verWhisper = whisperDisponivel,
@@ -292,11 +306,19 @@ class AudioImportPage extends StatefulWidget {
   medir;
 
   /// Gera a cifra com as barras (F4.1). Default: a ponte.
-  final Future<String> Function(String caminho, String letra, String titulo)
+  final Future<String> Function(
+    String caminho,
+    String letra,
+    String titulo, {
+    String? compasso,
+  })
   cifraComGrade;
 
   /// Lê o ChordPro gerado e devolve a cifra estruturada. Default: a ponte.
   final Future<SongDetail> Function(String chordpro) lerCifra;
+
+  /// Salva o ChordPro gerado como notação da obra. Default: a ponte.
+  final Future<SongSummary> Function(String id, String chordpro) salvarCifraTexto;
 
   /// Mede a afinação contra as cordas-alvo (F5.1). Default: a ponte.
   final Future<AfinacaoResumo> Function(String caminho, List<double> alvos)
@@ -373,6 +395,10 @@ class _AudioImportPageState extends State<AudioImportPage> {
   bool _gerandoCifra = false;
   String? _cifra;
   SongDetail? _cifraDetalhe;
+  bool _salvouCifra = false;
+
+  /// `null` = o motor decide; senão "3/4", "4/4", "6/8" (GAP do compasso).
+  String? _compassoEscolhido;
   String? _erroCifra;
   bool _medindoAfinacao = false;
   AfinacaoResumo? _afinacao;
@@ -563,6 +589,7 @@ class _AudioImportPageState extends State<AudioImportPage> {
         _gravacaoSalva?.titulo.isNotEmpty == true
             ? _gravacaoSalva!.titulo
             : (widget.versaoId ?? 'obra'),
+        compasso: _compassoEscolhido,
       );
       // O ChordPro é **lido** e desenhado como o músico lê (acorde na sílaba),
       // não despejado como texto cru na tela (dono, 2026-12-02).
@@ -572,10 +599,23 @@ class _AudioImportPageState extends State<AudioImportPage> {
       } on Object {
         detalhe = null;
       }
+      // A cifra gerada **vira a notação da obra**: é o que o leitor e o Estudo
+      // desenham (antes ela vivia só nesta tela).
+      var salvou = false;
+      final obra = _gravacaoSalva;
+      if (obra != null) {
+        try {
+          await widget.salvarCifraTexto(obra.id, cifra);
+          salvou = true;
+        } on Object {
+          salvou = false;
+        }
+      }
       if (!mounted) return;
       setState(() {
         _cifra = cifra;
         _cifraDetalhe = detalhe;
+        _salvouCifra = salvou;
       });
     } on Object catch (erro) {
       if (!mounted) return;
@@ -1177,6 +1217,35 @@ class _AudioImportPageState extends State<AudioImportPage> {
                 child: Text('$_erroAderencia', style: TextStyle(color: cores.error)),
               ),
             const SizedBox(height: 12),
+            // O **compasso indicado** (GAP de 2026-12-02): o motor propõe, o
+            // músico decide. A escolha vai para a grade da cifra e para o `{time}`.
+            Row(
+              children: <Widget>[
+                Text(l10n.audioImportTime),
+                const SizedBox(width: 12),
+                DropdownButton<String?>(
+                  value: _compassoEscolhido,
+                  onChanged: (valor) =>
+                      setState(() => _compassoEscolhido = valor),
+                  items: <DropdownMenuItem<String?>>[
+                    DropdownMenuItem<String?>(
+                      value: null,
+                      child: Text(l10n.audioImportNoReading),
+                    ),
+                    for (final nome in const <String>['3/4', '4/4', '6/8'])
+                      DropdownMenuItem<String?>(
+                        value: nome,
+                        child: Text(nome),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+            if (_salvouCifra)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(l10n.cifraSalvaNaObra),
+              ),
             OutlinedButton.icon(
               onPressed: _gerandoCifra || _caminho == null ? null : _gerarCifra,
               icon: const Icon(Icons.view_agenda_outlined),

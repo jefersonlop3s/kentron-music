@@ -86,7 +86,11 @@ Widget _app({
   Future<Stems> Function(String)? separar,
   Future<String> Function(String, double, int, double)? gerarClick,
   Future<AderenciaResumo> Function(String, String, String)? medir,
-  Future<String> Function(String, String, String)? cifraComGrade,
+  Future<String> Function(
+    String, String, String, {
+    String? compasso,
+  })?
+  cifraComGrade,
   Future<AfinacaoResumo> Function(String, List<double>)? medirAfinacao,
   bool Function()? ehDesktop,
   bool Function()? verWhisper,
@@ -158,7 +162,8 @@ Widget _app({
     gerarClick: gerarClick ?? (_, _, _, _) async => '/tmp/click.wav',
     medir: medir ?? (_, _, _) async => throw StateError('medir não injetado'),
     cifraComGrade:
-        cifraComGrade ?? (_, _, _) async => throw StateError('grade não injetada'),
+        cifraComGrade ??
+        (_, _, _, {compasso}) async => throw StateError('grade não injetada'),
     medirAfinacao:
         medirAfinacao ?? (_, _) async => throw StateError('afinação não injetada'),
     // F4.3: a transcrição é dublada; sem whisper, o botão fica desligado.
@@ -1075,7 +1080,7 @@ void main() {
         analisar: (_) => Stream<ProgressoAnalise>.fromIterable(
           <ProgressoAnalise>[_concluido(resumo: _resumo())],
         ),
-        cifraComGrade: (caminho, letra, titulo) async {
+        cifraComGrade: (caminho, letra, titulo, {compasso}) async {
           expect(letra, contains('Santo'));
           return '{title: Teste}\n[C]Santo, [G]santo';
         },
