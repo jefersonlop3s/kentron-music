@@ -32,7 +32,7 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Repositórios**: app-music · **Branches**: as anteriores + `feat/e004-f7-1-onboarding` (a integrar) · **Worktrees**: nenhum
 - **Demanda**: fila da E-004 — F8.2 (feito) e F7 (l10n). Depois, voltar ao iOS.
 - **Paths sob edição**: `apps/kentron_app/lib/src/preview/**`, `apps/kentron_app/lib/main_preview.dart`, `apps/kentron_app/test/preview_test.dart`, `packages/core_l10n/lib/l10n/app_*.arb`, `docs/epics/E-004-*`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`
-- **Status**: em andamento — **F8.2 entregue**; **F7.2 decidida**; **F7.1 FECHADA** (173 chaves, três idiomas, teste trocando o idioma na tela; fronteira fixture/interface declarada). **Falta na E-004:** só a F8.1 (revisão do dono das 6 famílias em mock). **macOS entregue com contorno** (`scripts/rodar-macos.sh`): o app abre, e o defeito do iOS **se confirmou igual no macOS** — é o artefato Apple do native assets, causa raiz aberta no GAP.
+- **Status**: em andamento — F8.2/F7.1 fechadas; macOS roda com contorno; **modelo do Whisper** movido para a pasta de dados do app (`~/.kentron`) com catálogo e **`small` como padrão** (o código apontava para o turbo de 1,6 GB). **Aberto crítico (uso real):** o Estudo toca **seis players independentes** — som desalinhado; falta um player do mix e a identidade visual nas telas reais.
 - **PRs**: nenhum (push é ato do dono)
 
 
