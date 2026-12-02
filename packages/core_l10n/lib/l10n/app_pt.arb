@@ -370,5 +370,10 @@
   "obraSemNotacao": "sem cifra — gravação",
   "acaoSalvar": "Salvar",
   "acaoCancelar": "Cancelar",
-  "obraRemover": "Remover"
+  "obraRemover": "Remover",
+  "obraGerarCifra": "Gerar cifra da gravação",
+  "obraCifraGerada": "Cifra gerada a partir da gravação",
+  "obraCifraFalhou": "Não foi possível gerar a cifra",
+  "obraSemAnalise": "Não há análise salva desta gravação",
+  "studyStemsGap": "O laboratório de stems está fora do Estudo: a separação automática não isola instrumento (GAP aberto)."
 }

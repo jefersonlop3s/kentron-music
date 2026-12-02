@@ -4,17 +4,15 @@ import 'package:core_l10n/core_l10n.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
-import 'package:kentron_app/src/stage/pesos_do_separador.dart';
 import 'package:kentron_app/src/stage/study_page.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// O caminho de volta: uma **obra com gravação** salva na biblioteca reabre no
 /// Estudo depois de fechar o app.
 ///
-/// Até 2026-12-02 o import persistia (ADR-0025 §5), mas o Estudo só era
-/// construído a partir da tela de importação — a obra sobrevivia e não havia
-/// como retomá-la. Aqui ficam as operações do núcleo (gravação vinculada,
-/// relocalizar, renomear) e a abertura do Estudo com os stems do cache.
+/// Desde 2026-12-02 o Estudo toca **só a gravação** (o mixer de stems saiu — GAP
+/// aberto sobre a separação automática). Aqui ficam as operações do núcleo:
+/// gravação vinculada, relocalizar e renomear.
 
 /// A gravação vinculada à versão (`null` = obra só de cifra).
 Future<GravacaoDaVersao?> gravacaoDaObra(String id) =>
@@ -44,27 +42,12 @@ Future<String?> escolherAudioParaRelocalizar() async {
   return arquivo?.path;
 }
 
-/// Os canais do mixer do Estudo a partir dos stems. O **click** entra mudo: é
-/// ferramenta, não material.
-List<({String nome, String caminho, bool mudo})> canaisDoEstudo(
-  CoreL10n l10n,
-  Stems stems, {
-  String? click,
-}) => <({String nome, String caminho, bool mudo})>[
-  (nome: l10n.stemVocals, caminho: stems.voz, mudo: false),
-  (nome: l10n.stemDrums, caminho: stems.bateria, mudo: false),
-  (nome: l10n.stemBass, caminho: stems.baixo, mudo: false),
-  (nome: l10n.stemGuitar, caminho: stems.guitarra, mudo: false),
-  (nome: l10n.stemPiano, caminho: stems.piano, mudo: false),
-  (nome: l10n.stemOther, caminho: stems.outros, mudo: false),
-  if (click != null) (nome: l10n.stemClick, caminho: click, mudo: true),
-];
-
-/// Abre o **Estudo** de uma obra já salva, com o mix e os stems (do cache por
-/// hash; separa se ainda não houver).
+/// Abre o **Estudo** de uma obra já salva: resolve a gravação, pede
+/// relocalização quando o arquivo sumiu e lê a análise (compasso) para o
+/// metrônomo.
 ///
-/// A tela mostra **em que pé está** (relocalizar, ler a análise, separar) em vez
-/// de parecer travada — a separação pode levar minutos.
+/// A separação de stems **não** acontece aqui: o Estudo toca a gravação e o
+/// laboratório de stems está fora (GAP de 2026-12-02).
 Future<void> abrirEstudoDaObra(
   BuildContext context, {
   required String id,
@@ -74,11 +57,6 @@ Future<void> abrirEstudoDaObra(
       relocalizarGravacaoDaObra,
   Future<String?> Function() escolherArquivo = escolherAudioParaRelocalizar,
   Future<ResumoAnalise?> Function(String hash)? lerAnalise,
-  Future<Stems> Function(String caminho) separar = separarStemsNaBiblioteca,
-  Future<String> Function(String id, double compassoS, int batidas, double duracao)?
-  gerarClick,
-  List<({String nome, String caminho, bool mudo})> Function(CoreL10n, Stems, String?)?
-  canais,
 }) async {
   final navigator = Navigator.of(context);
   final mensageiro = ScaffoldMessenger.of(context);
@@ -115,42 +93,12 @@ Future<void> abrirEstudoDaObra(
     }
   }
 
-  // A análise salva dá compasso, andamento e baixo à tela (e o click).
+  // A análise salva dá compasso e andamento ao metrônomo (sem reanalisar).
   ResumoAnalise? resumo;
   try {
     resumo = await (lerAnalise ?? _lerAnaliseDaBiblioteca)(gravacao.hash);
   } on Object {
     resumo = null; // sem análise a tela abre; o motor abstém, não inventa
-  }
-
-  final Stems stems;
-  try {
-    stems = await _comProgresso(
-      navigator,
-      l10n.estudoSeparando,
-      () => separar(caminho),
-    );
-  } on Object catch (erro) {
-    mensageiro.showSnackBar(
-      SnackBar(content: Text('${l10n.estudoSepararFalhou}: $erro')),
-    );
-    return;
-  }
-
-  final compassoS = resumo?.compasso.compassoS;
-  final batidas = resumo?.compasso.batidas;
-  String? click;
-  if (resumo != null &&
-      compassoS != null &&
-      batidas != null &&
-      batidas > 0 &&
-      compassoS > 0) {
-    try {
-      final gerar = gerarClick ?? _gerarClickDaBiblioteca;
-      click = await gerar(id, compassoS, batidas, resumo.duracaoS);
-    } on Object {
-      click = null; // sem click o estudo segue; ele já entra mudo
-    }
   }
 
   if (!navigator.mounted) return;
@@ -159,39 +107,17 @@ Future<void> abrirEstudoDaObra(
       builder: (_) => StudyPage(
         titulo: titulo,
         mix: caminho,
-        stems: (canais ?? _canaisPadrao)(l10n, stems, click),
-        compassoS: compassoS,
-        batidas: batidas,
-        baixo: resumo?.baixo ?? const <BaixoTrecho>[],
-        caminhoDaBateria: stems.bateria,
+        compassoS: resumo?.compasso.compassoS,
+        batidas: resumo?.compasso.batidas,
       ),
     ),
   );
 }
 
-List<({String nome, String caminho, bool mudo})> _canaisPadrao(
-  CoreL10n l10n,
-  Stems stems,
-  String? click,
-) => canaisDoEstudo(l10n, stems, click: click);
-
 Future<ResumoAnalise?> _lerAnaliseDaBiblioteca(String hash) async {
   final salva = await lerAnalise(baseDir: bibliotecaDir(), hash: hash);
   return salva?.resumo;
 }
-
-Future<String> _gerarClickDaBiblioteca(
-  String id,
-  double compassoS,
-  int batidas,
-  double duracaoS,
-) => gerarClick(
-  baseDir: bibliotecaDir(),
-  id: id,
-  compassoS: compassoS,
-  batidas: batidas,
-  duracaoS: duracaoS,
-);
 
 /// Executa `acao` com um diálogo de progresso (a tela não parece travada).
 Future<T> _comProgresso<T>(

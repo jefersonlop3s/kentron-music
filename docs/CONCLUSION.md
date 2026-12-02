@@ -2631,3 +2631,21 @@ Primeiro achado do gate [`auditoria-de-seguranca`](../.agents/skills/auditoria-d
 **Prova:** `kentron_ffi` **81** (a obra ganha cifra sem perder a versão; guard de `..`), `mir_engine` **+2** (seções e acordes; sem seções vira um bloco), `flutter test` **193** (6 do título, 2 do import/cifra — inclusive a falha da cifra **não** derrubar a gravação salva), `cargo test --workspace` **421**, `analyze` limpo, `l10n` do diff verde.
 
 **Segue aberto — e é o que mais pesa no uso:** a **precisão** de tom/acordes do motor (a tela mostra o que ele leu, inclusive quando erra) e o **editor de ID3**; o **seletor de compasso** (o usuário indicar 3/4, 4/4, 6/8); o **voltar** do Modo Palco e da Prévia; e o áudio dos stems — medido em 2026-12-02: o **piano sai quase mudo** (LUFS −48,7 contra −19 dos outros) e há **vazamento** de voz no baixo e entre guitarra/piano (limite do Demucs 6s, não do player).
+
+## R1 · O Estudo toca só a gravação; o resto vira GAP (2026-12-02)
+
+**Status:** entregue e integrado (`main` local). Decisão do dono: parar de maquiar o que não está pronto e avançar o épico.
+
+**O que saiu da tela:** o mixer de stems, o mixdown e os modos por stem (grade, baixo, bateria). **O que ficou:** transporte, velocidade com trava de tom, loop A-B e metrônomo — sobre **um player, a gravação** — e uma nota no rodapé dizendo que o laboratório de stems está fora e por quê.
+
+**O que não foi apagado:** a separação (`stems_onnx`), o mixdown (testado, 192 ms em release) e os comandos de stems na importação. O retorno do mixer depende de um modelo que isole.
+
+**Os três GAPs, com a evidência que os abre:**
+
+1. [Stems não isolam instrumento](gaps/2026-12-02-stems-nao-isolam-instrumento.md) — piano **−48,7 LUFS** contra ≈ −19 dos outros; `bass.wav` com toda a energia ≤ 250 Hz **e a voz vazada**; guitarra e piano na mesma faixa espectral. Nenhum par de arquivos é idêntico e a ordem confere com o modelo: é **vazamento e colapso**, não troca no app. A "lentidão" **não se reproduziu** na mídia (44,1 kHz, 284,88 s e tom D nos seis e na gravação) — fica registrada como não explicada.
+2. [Cifra da gravação não entregue](gaps/2026-12-02-cifra-da-gravacao-nao-entregue.md) — a geração (`sheet::cifra_de_acordes`), a persistência na obra e o "Gerar cifra da gravação" existem e estão testados; **não é cifra tocável** (sem barras/letra) nem aparece no Estudo, e a precisão do motor não foi validada.
+3. [Compasso não indicável](gaps/2026-12-02-compasso-nao-indicavel.md) — o motor propõe; o usuário não pode corrigir para 3/4, 4/4 ou 6/8, nem persistir a escolha.
+
+**Prova:** `flutter test` **181** (Estudo reescrito: um player, transporte, velocidade, loop, metrônomo, abstenção e a nota do GAP; a biblioteca abre o Estudo **sem** separar stems), `analyze` limpo, `l10n` do diff verde, app aberto no macOS sem exceção.
+
+**Efeito no épico:** a E-005 fica com o **F4 (cifra)** aberto, referenciando o GAP — o resto do que ela prometia está entregue ou parqueado com motivo. A fila volta a andar a partir daqui.

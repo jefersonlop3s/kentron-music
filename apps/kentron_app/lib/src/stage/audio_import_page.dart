@@ -750,62 +750,25 @@ class _AudioImportPageState extends State<AudioImportPage> {
     }
   }
 
-  /// Abre o Estudo com os stems e, quando o motor **decide** o compasso, o click.
+  /// Abre o Estudo com a **gravação**. O mixer de stems saiu em 2026-12-02 (GAP
+  /// da separação automática): o Estudo toca o áudio, com velocidade e loop.
   Future<void> _abrirEstudo(CoreL10n l10n) async {
-    final stems = _stems;
-    if (stems == null) return;
-    final canais = _canaisDoEstudo(l10n, stems);
+    final caminho = _caminho;
+    if (caminho == null) return;
     final resumo = _resumo;
-    final compassoS = resumo?.compasso.compassoS;
-    final batidas = resumo?.compasso.batidas;
-    final temCompasso =
-        compassoS != null && batidas != null && batidas > 0 && compassoS > 0;
-    if (resumo != null && temCompasso) {
-      try {
-        final caminho = await widget.gerarClick(
-          widget.versaoId ?? 'avulso',
-          compassoS,
-          batidas,
-          resumo.duracaoS,
-        );
-        // O click entra **mudo**: é ferramenta, não material — e um pulso
-        // grave somado aos stems foi parte do "som estranho" do uso real.
-        canais.add((nome: l10n.stemClick, caminho: caminho, mudo: true));
-      } on Object {
-        // Sem click: o motor abstém (ou a trilha falhou) — a tela não inventa pulso.
-      }
-    }
-    if (!mounted) return;
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => StudyPage(
-          titulo: widget.versaoId ?? l10n.audioImportNoVersion,
-          // O **mix** é o áudio importado: é ele que toca por padrão no Estudo.
-          mix: _caminho,
-          stems: canais,
-          compassoS: compassoS,
-          batidas: batidas,
-          // A grade, a pauta do baixo e o chart da bateria (F3.4) leem o que o
-          // motor já produziu: o baixo do relatório e o stem de percussão.
-          baixo: resumo?.baixo ?? const <BaixoTrecho>[],
-          caminhoDaBateria: stems.bateria,
+          titulo: _gravacaoSalva?.title ??
+              widget.versaoId ??
+              l10n.audioImportNoVersion,
+          mix: caminho,
+          compassoS: resumo?.compasso.compassoS,
+          batidas: resumo?.compasso.batidas,
         ),
       ),
     );
   }
-
-  /// Os canais do Estudo: os stems com o nome localizado.
-  List<({String nome, String caminho, bool mudo})> _canaisDoEstudo(
-    CoreL10n l10n,
-    Stems stems,
-  ) => <({String nome, String caminho, bool mudo})>[
-    (nome: l10n.stemVocals, caminho: stems.voz, mudo: false),
-    (nome: l10n.stemDrums, mudo: false, caminho: stems.bateria),
-    (nome: l10n.stemBass, mudo: false, caminho: stems.baixo),
-    (nome: l10n.stemGuitar, mudo: false, caminho: stems.guitarra),
-    (nome: l10n.stemPiano, mudo: false, caminho: stems.piano),
-    (nome: l10n.stemOther, mudo: false, caminho: stems.outros),
-  ];
 
   @override
   Widget build(BuildContext context) {

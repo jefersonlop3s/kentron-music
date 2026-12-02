@@ -826,5 +826,10 @@
   "@obraSemNotacao": {
     "description": "Subtitle for a work that only has a recording."
   },
-  "obraRemover": "Remove"
+  "obraRemover": "Remove",
+  "obraGerarCifra": "Generate chart from recording",
+  "obraCifraGerada": "Chart generated from the recording",
+  "obraCifraFalhou": "Could not generate the chart",
+  "obraSemAnalise": "There is no saved analysis for this recording",
+  "studyStemsGap": "The stems lab is out of the Study: automatic separation does not isolate instruments (open GAP)."
 }
