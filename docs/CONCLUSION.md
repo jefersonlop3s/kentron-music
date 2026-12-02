@@ -2503,3 +2503,17 @@ Primeiro achado do gate [`auditoria-de-seguranca`](../.agents/skills/auditoria-d
 **O que não se afirma:** que o app "roda no macOS" em geral — rodou **este build debug, nesta máquina**, com o contorno. Release, distribuição e notarização **não** foram exercitados (a ADR-0015 já avisava desse custo). E a causa raiz pode estar na **combinação** Flutter + Xcode 27 + Rust 1.97.1; não comparei contra outro par de versões.
 
 **Evidência:** `flutter build macos --debug` verde; app aberto com o processo vivo; GAP com a tabela das etapas reproduzidas. [GAP](gaps/2026-12-01-framework-native-assets-invalido.md).
+
+## R1 · O modelo do Whisper: pasta de dados do app e o `small` como padrão (2026-12-01)
+
+**Status:** entregue e integrado (`main` local). Corrige dois defeitos que o uso real expôs.
+
+**Demanda:** o dono pediu que os pesos fossem baixados para uma **pasta real do app** (`~/.kentron` no Unix, o padrão de dados no Windows e no mobile) e cobrou o modelo: *"olho na tela e tentou baixar o larger… se 130 MB dá conta, pra que 1500 MB+?"*
+
+**Defeito 1 — o caminho era `/tmp`.** `/tmp/whisper.cpp/models/ggml-large-v3-turbo.bin` é apagado pelo sistema, e a tela estourava com `Exception: modelo não encontrado`. A raiz agora é a **pasta de dados do app**: `~/.kentron` (macOS/Linux), `%APPDATA%\kentron` (Windows, com recuo), diretório privado no mobile. No desktop a biblioteca **migra** de `<documentos>/.kentron` por `rename` no mesmo volume, sem perder acervo; no mobile o caminho não muda.
+
+**Defeito 2 — o padrão era o turbo.** O código apontava para o `large-v3-turbo` (1,62 GB), que **nunca foi o escolhido**: a medição de 2026-11-30 mostra o `small-q5_1` (181 MiB) com **0,048** de erro de conteúdo contra **0,163** do turbo, com 8,5× menos memória. Agora existe um **catálogo** com quatro modelos e tamanho à vista — **small-q5_1 é o padrão**; medium, turbo-q5_0 (fallback) e turbo fp16 ficam como **opção** para hardware com folga, com a nota do porquê.
+
+**Entregue:** `mir_engine::whisper::MODELOS` (id, rótulo, arquivo, URL, sha256 do LFS, bytes, nota, padrão); a ponte expõe `modelos_whisper` (estado por modelo) e `instalar_modelo_whisper` (confere o sha256 e só então promove); o download no app usa **`Range`**, retoma e **recomeça avisando** quando a origem ignora o `Range`; a tela mostra a seleção com tamanho e progresso, e a transcrição fica desligada **com o motivo** quando falta o modelo. O `MANIFEST` registra os quatro.
+
+**Evidência:** `kentron_ffi` **70**, `mir_engine` **184**, `flutter test` **157**, `analyze` limpo, `check_arb` com paridade, `refs` verdes. Runbook atualizado (small como padrão, turbo como fallback, caminho novo).

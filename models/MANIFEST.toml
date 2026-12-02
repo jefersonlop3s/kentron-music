@@ -71,3 +71,58 @@ sha256          = "d05c269d0178d2a72ad484b10b11dd370193fc923201c3b27a99f848745db
 bytes           = 165612636
 format          = "onnx"
 approved_in     = "ADR-0028 — medido em 2026-12-01: pico 2,81 GiB contra 2,74 GiB do 6-stem (NÃO economiza memória)"
+
+# ── Modelos do Whisper (ASR experimental, desktop) ───────────────────────────
+# O app baixa o modelo escolhido para a pasta de dados do app (~/.kentron/whisper
+# no Unix), não para /tmp. O PADRÃO é o small-q5_1 — o de melhor erro medido
+# (0,048 no áudio cru contra 0,163 do turbo, com 8,5× menos memória). O turbo
+# existe como opção para hardware com folga.
+
+[[model]]
+id              = "whisper_small_q5_1"
+purpose         = "transcrição de letra (ASR experimental, desktop)"
+code_license    = "MIT"
+weights_license = "MIT"
+source_url      = "https://huggingface.co/ggerganov/whisper.cpp"
+weights_url     = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small-q5_1.bin"
+sha256          = "ae85e4a935d7a567bd102fe55afc16bb595bdb618e11b2fc7591bc08120411bb"
+bytes           = 190085487
+format          = "ggml"
+approved_in     = "nota técnica §1 (small vence o turbo no áudio cru)"
+padrao          = true
+
+[[model]]
+id              = "whisper_medium_q5_0"
+purpose         = "transcrição de letra — opção mais pesada"
+code_license    = "MIT"
+weights_license = "MIT"
+source_url      = "https://huggingface.co/ggerganov/whisper.cpp"
+weights_url     = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-medium-q5_0.bin"
+sha256          = "19fea4b380c3a618ec4723c3eef2eb785ffba0d0538cf43f8f235e7b3b34220f"
+bytes           = 539212467
+format          = "ggml"
+approved_in     = "opção declarada (medido pior que o small no nosso material)"
+
+[[model]]
+id              = "whisper_large_v3_turbo_q5_0"
+purpose         = "transcrição de letra — fallback para material difícil"
+code_license    = "MIT"
+weights_license = "MIT"
+source_url      = "https://huggingface.co/ggerganov/whisper.cpp"
+weights_url     = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin"
+sha256          = "394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2"
+bytes           = 574041195
+format          = "ggml"
+approved_in     = "opção declarada (voz ao vivo)"
+
+[[model]]
+id              = "whisper_large_v3_turbo"
+purpose         = "transcrição de letra — fp16 completo"
+code_license    = "MIT"
+weights_license = "MIT"
+source_url      = "https://huggingface.co/ggerganov/whisper.cpp"
+weights_url     = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo.bin"
+sha256          = "1fc70f774d38eb169993ac391eea357ef47c88757ef72ee5943879b7e8e2bc69"
+bytes           = 1624555275
+format          = "ggml"
+approved_in     = "opção declarada (hardware com folga)"

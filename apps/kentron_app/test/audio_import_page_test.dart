@@ -95,6 +95,7 @@ Widget _app({
   Future<String?> Function()? escolherPesos,
   Future<PesosInfo> Function(String)? instalarPesos,
   Future<MemoriaParaSeparar> Function()? diagnosticoMemoria,
+  Future<List<ModeloWhisper>> Function()? modelosWhisper,
   Future<List<String>?> Function()? escolherStems,
   Future<Stems> Function(String, List<String>)? importarStems,
 }) => KentronApp(
@@ -141,6 +142,22 @@ Widget _app({
           pode: true,
           motivo: null,
         ),
+    modelosWhisper:
+        modelosWhisper ??
+        () async => <ModeloWhisper>[
+          ModeloWhisper(
+            id: 'small-q5_1',
+            rotulo: 'Small (q5_1)',
+            nota: 'padrão',
+            url: 'https://exemplo/ggml-small-q5_1.bin',
+            sha256: 'a' * 64,
+            bytes: BigInt.from(190085487),
+            arquivo: 'ggml-small-q5_1.bin',
+            instalado: true,
+            padrao: true,
+            caminho: '/tmp/whisper/ggml-small-q5_1.bin',
+          ),
+        ],
     escolherStems: escolherStems ?? () async => null,
     importarStems:
         importarStems ??

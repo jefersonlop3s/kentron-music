@@ -1,24 +1,53 @@
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:kentron_app/src/stage/biblioteca_dir.dart';
 
 /// O **`whisper-cli`** do host, no caminho do runbook. O dono constrói o
 /// whisper.cpp **fora do repositório**; o app só o chama quando existe — nada de
 /// modelo é empacotado (F4.3, termo §7.6).
 const String caminhoWhisperPadrao = '/tmp/whisper.cpp/build/bin/whisper-cli';
 
-/// O modelo de **melhor erro medido** (nota técnica §1).
-const String caminhoModeloPadrao =
-    '/tmp/whisper.cpp/models/ggml-large-v3-turbo.bin';
+/// O modelo do usuário **não é empacotado** (F4.3) e vive na pasta de dados do
+/// app — `~/.kentron/whisper/` no Unix, `%APPDATA%\kentron\whisper` no Windows,
+/// o diretório privado no mobile. Antes era `/tmp/whisper.cpp/models/`, que o
+/// sistema apaga (foi o `Exception: modelo não encontrado` do uso real).
+String get caminhoModeloPadrao =>
+    '${raizDoApp()}/whisper/ggml-small-q5_1.bin';
 
 /// A transcrição experimental é **de desktop**: o `whisper-cli` é um binário do
 /// host, não roda no mobile. No web, `dart:io` nem existe.
 bool ehPlataformaDesktop() =>
     !kIsWeb && (Platform.isMacOS || Platform.isLinux || Platform.isWindows);
 
-/// O `whisper-cli` está no lugar que o runbook manda (ou no caminho dado)?
-bool whisperDisponivel([String? caminho]) =>
-    File(caminho ?? caminhoWhisperPadrao).existsSync();
+/// O modelo **instalado no disco** (o primeiro `ggml-*.bin` da pasta), para a
+/// transcrição usar o que o usuário escolheu — sem perguntar à ponte.
+String? modeloInstaladoNoDisco() {
+  final pasta = Directory('${raizDoApp()}/whisper');
+  if (!pasta.existsSync()) return null;
+  final arquivos = pasta
+      .listSync()
+      .whereType<File>()
+      .map((f) => f.path)
+      .where((p) => p.endsWith('.bin'))
+      .toList()
+    ..sort();
+  return arquivos.isEmpty ? null : arquivos.first;
+}
+
+/// A transcrição está pronta: **binário e modelo** presentes.
+///
+/// Antes a checagem só olhava o binário; com o modelo ausente o botão ligava e
+/// estourava em `Exception` no clique. Agora a tela mostra o motivo e oferece o
+/// download.
+bool whisperDisponivel([String? caminhoBinario, String? caminhoModelo]) =>
+    File(caminhoBinario ?? caminhoWhisperPadrao).existsSync() &&
+    File(caminhoModelo ?? caminhoModeloPadrao).existsSync();
+
+/// Falta só o modelo (o binário está lá) — é o caso que oferece o download.
+bool faltaModeloWhisper() =>
+    File(caminhoWhisperPadrao).existsSync() &&
+    !File(caminhoModeloPadrao).existsSync();
 
 /// Monta os argumentos do `whisper-cli` com os caminhos **em forma absoluta**.
 ///
@@ -57,7 +86,10 @@ Future<String> transcreverComWhisper(
   String? caminhoModelo,
 }) async {
   final binario = File(caminhoWhisper ?? caminhoWhisperPadrao).absolute.path;
-  final modelo = File(caminhoModelo ?? caminhoModeloPadrao).absolute.path;
+  final modelo =
+      File(caminhoModelo ?? modeloInstaladoNoDisco() ?? caminhoModeloPadrao)
+          .absolute
+          .path;
   final audio = File(caminhoAudio).absolute.path;
   if (!File(binario).existsSync()) {
     throw Exception('whisper-cli não encontrado em $binario');

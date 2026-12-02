@@ -6,9 +6,9 @@
 import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `biblioteca_atual`, `caminho_da_analise`, `caminho_dos_pesos`, `conferir_pesos`, `detail`, `evento`, `execucao_da_entrada`, `gravar_agenda`, `hash_do_arquivo`, `id_de_arquivo`, `indice_atual`, `key_note`, `ler_agendas`, `origem_da_terca`, `palavras_da_transcricao`, `promover_pesos`, `resumo_de_analise`, `separar_com_separador`, `song_key`, `stems_do_diretorio`, `summary_da_obra`, `summary_do_bundle`, `summary`
+// These functions are ignored because they are not marked as `pub`: `biblioteca_atual`, `caminho_da_analise`, `caminho_do_modelo_whisper`, `caminho_dos_pesos`, `conferir_modelo_whisper`, `conferir_pesos`, `descrever_modelo`, `detail`, `disponivel_bytes_impl`, `disponivel_bytes`, `evento`, `execucao_da_entrada`, `gravar_agenda`, `hash_do_arquivo`, `id_de_arquivo`, `indice_atual`, `key_note`, `ler_agendas`, `origem_da_terca`, `palavras_da_transcricao`, `promover_pesos`, `resumo_de_analise`, `separar_com_separador`, `song_key`, `stems_do_diretorio`, `summary_da_obra`, `summary_do_bundle`, `summary`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `AnaliseNoDisco`, `ManifestStems`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// Analisa um arquivo de áudio do usuário e devolve o resumo musical.
 ///
@@ -288,6 +288,26 @@ Future<Stems> importarStems({
   baseDir: baseDir,
   caminhoAudio: caminhoAudio,
   arquivos: arquivos,
+);
+
+/// O catálogo de modelos com o estado de cada um na pasta de dados do app.
+Future<List<ModeloWhisper>> modelosWhisper({required String raiz}) =>
+    RustLib.instance.api.crateBridgeModelosWhisper(raiz: raiz);
+
+/// Instala o modelo **escolhido**: confere o sha256 e só então promove.
+///
+/// # Errors
+///
+/// Devolve erro quando o id não existe, o arquivo não existe, o sha256 não
+/// confere ou não é possível gravar.
+Future<ModeloWhisper> instalarModeloWhisper({
+  required String raiz,
+  required String id,
+  required String arquivo,
+}) => RustLib.instance.api.crateBridgeInstalarModeloWhisper(
+  raiz: raiz,
+  id: id,
+  arquivo: arquivo,
 );
 
 /// Gera a **trilha de click** (metrônomo) e grava em `<base_dir>/clicks/<id>.wav`,
@@ -1118,6 +1138,81 @@ class MemoriaParaSeparar {
           requisitoBytes == other.requisitoBytes &&
           pode == other.pode &&
           motivo == other.motivo;
+}
+
+/// O estado de um modelo do catálogo, para a tela decidir o que oferecer.
+class ModeloWhisper {
+  /// Identificador curto (`small-q5_1`).
+  final String id;
+
+  /// Rótulo para a tela.
+  final String rotulo;
+
+  /// Por que escolher (ou não) este modelo.
+  final String nota;
+
+  /// A URL da origem oficial.
+  final String url;
+
+  /// O sha256 esperado (metadado LFS da origem).
+  final String sha256;
+
+  /// O tamanho exato em bytes.
+  final BigInt bytes;
+
+  /// Nome do arquivo canônico dentro de `<raiz>/whisper/`.
+  final String arquivo;
+
+  /// Já está instalado **e** com o hash certo.
+  final bool instalado;
+
+  /// `true` no modelo padrão.
+  final bool padrao;
+
+  /// O caminho canônico (`<raiz>/whisper/<arquivo>`).
+  final String caminho;
+
+  const ModeloWhisper({
+    required this.id,
+    required this.rotulo,
+    required this.nota,
+    required this.url,
+    required this.sha256,
+    required this.bytes,
+    required this.arquivo,
+    required this.instalado,
+    required this.padrao,
+    required this.caminho,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      rotulo.hashCode ^
+      nota.hashCode ^
+      url.hashCode ^
+      sha256.hashCode ^
+      bytes.hashCode ^
+      arquivo.hashCode ^
+      instalado.hashCode ^
+      padrao.hashCode ^
+      caminho.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ModeloWhisper &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          rotulo == other.rotulo &&
+          nota == other.nota &&
+          url == other.url &&
+          sha256 == other.sha256 &&
+          bytes == other.bytes &&
+          arquivo == other.arquivo &&
+          instalado == other.instalado &&
+          padrao == other.padrao &&
+          caminho == other.caminho;
 }
 
 /// Uma nota do acorde com o grau que ela exerce (`1`, `♭3`, `5`, `♭7`…).

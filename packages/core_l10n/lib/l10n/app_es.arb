@@ -337,5 +337,11 @@
   "wsMasterOut": "Master out",
   "wsDrift": "Drift",
   "wsClockMaster": "clock master",
-  "wsHeadroom": "headroom ok"
+  "wsHeadroom": "headroom ok",
+  "modeloWhisperTitulo": "Modelo de la transcripción",
+  "modeloWhisperInstalado": "instalado",
+  "modeloWhisperBaixar": "Descargar modelo ({megabytes} MB)",
+  "modeloWhisperBaixando": "{recebidos} de {total} MB",
+  "modeloWhisperFalhou": "No fue posible descargar el modelo",
+  "modeloWhisperDica": "El favorito es small: mejor error medido con una fracción de la memoria."
 }

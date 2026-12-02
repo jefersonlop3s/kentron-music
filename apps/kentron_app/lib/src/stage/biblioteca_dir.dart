@@ -11,13 +11,73 @@ import 'package:path_provider/path_provider.dart';
 /// usam o mesmo caminho em vez de repetir a regra. Vive num arquivo próprio para
 /// a `library_page` e a `audio_import_page` compartilharem sem depender uma da outra.
 String? _bibliotecaDirCache;
+String? _raizDoAppCache;
 
-/// Inicializa o diretório real da biblioteca (path_provider). Chamado uma vez no
+/// A **raiz de dados do app**, no lugar que cada sistema espera:
+///
+/// - **macOS/Linux:** `~/.kentron` — fora de `/tmp` (que o sistema apaga) e fora
+///   de `~/Documents`, que é do usuário;
+/// - **Windows:** `%APPDATA%\kentron` (com `%LOCALAPPDATA%` e `%USERPROFILE%`
+///   como recuo, nessa ordem);
+/// - **mobile (Android/iOS):** `<documentos do app>/.kentron`, que é o diretório
+///   privado que o sistema entrega ao app — é o "padrão de dados de aplicativo"
+///   de cada plataforma;
+/// - **web:** `/tmp` (o alvo web não persiste; ver a decisão de escopo).
+///
+/// **Desktop mudou de lugar em 2026-12-01:** antes era
+/// `<documentos>/.kentron`, e o dono apontou que o correto no Unix é `~/.kentron`.
+/// A migração em [`inicializarBibliotecaDir`] move o que existir, sem perder o
+/// acervo.
+String raizDoApp() {
+  if (kIsWeb) return '/tmp/kentron';
+  final cache = _raizDoAppCache;
+  if (cache != null) return cache;
+  return _raizPara(Platform.environment, documentos: null);
+}
+
+/// A regra pura (testável) da raiz, dado o ambiente e o diretório de documentos.
+String _raizPara(Map<String, String> ambiente, {required String? documentos}) {
+  if (Platform.isMacOS || Platform.isLinux) {
+    final home = ambiente['HOME'];
+    if (home != null && home.isNotEmpty) return '$home/.kentron';
+    return '/tmp/kentron';
+  }
+  if (Platform.isWindows) {
+    final base =
+        ambiente['APPDATA'] ?? ambiente['LOCALAPPDATA'] ?? ambiente['USERPROFILE'];
+    if (base != null && base.isNotEmpty) return '$base\\kentron';
+    return r'C:\kentron';
+  }
+  // Mobile: o diretório privado do app.
+  if (documentos != null) return '$documentos/.kentron';
+  return '/tmp/kentron';
+}
+
+/// Inicializa a raiz e a biblioteca (path_provider). Chamado uma vez no
 /// `main()`; sem isso, cai no fallback de ambiente (testes herméticos).
 Future<void> inicializarBibliotecaDir() async {
   if (kIsWeb) return;
   final documentos = await getApplicationDocumentsDirectory();
-  final dir = '${documentos.path}/.kentron/library';
+  final raiz = _raizPara(Platform.environment, documentos: documentos.path);
+  _raizDoAppCache = raiz;
+
+  // Migração do lugar antigo (desktop): `<documentos>/.kentron` → `~/.kentron`.
+  // `rename` no mesmo volume é instantâneo e não deixa cópia pela metade; se o
+  // destino já existe, nada é tocado (o usuário está no lugar novo).
+  final antiga = '${documentos.path}/.kentron';
+  if ((Platform.isMacOS || Platform.isLinux || Platform.isWindows) &&
+      antiga != raiz &&
+      Directory(antiga).existsSync() &&
+      !Directory(raiz).existsSync()) {
+    try {
+      await Directory(antiga).rename(raiz);
+    } on Object {
+      // Volume diferente ou permissão: segue sem migrar e usa a raiz nova; o
+      // acervo antigo continua onde estava, visível para o usuário mover.
+    }
+  }
+
+  final dir = '$raiz/library';
   _bibliotecaDirCache = dir;
   // Primeira execução: cria o diretório e o **índice vazio** — senão a agenda e
   // a biblioteca mostram "não foi possível carregar" em vez de "nada ainda"
@@ -30,5 +90,5 @@ String bibliotecaDir() {
   if (kIsWeb) return '/tmp/kentron-library';
   final cache = _bibliotecaDirCache;
   if (cache != null) return cache;
-  return '${Platform.environment['HOME'] ?? '/tmp'}/.kentron/library';
+  return '${raizDoApp()}/library';
 }

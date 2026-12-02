@@ -28,7 +28,7 @@
 // Section: imports
 
 use flutter_rust_bridge::for_generated::byteorder::{NativeEndian, ReadBytesExt, WriteBytesExt};
-use flutter_rust_bridge::for_generated::{Lifetimeable, Lockable, transform_result_dco};
+use flutter_rust_bridge::for_generated::{transform_result_dco, Lifetimeable, Lockable};
 use flutter_rust_bridge::{Handler, IntoIntoDart};
 
 // Section: boilerplate
@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1833149285;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1720039257;
 
 // Section: executor
 
@@ -448,6 +448,42 @@ fn wire__crate__bridge__informacoes_dos_pesos_impl(
         },
     )
 }
+fn wire__crate__bridge__instalar_modelo_whisper_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "instalar_modelo_whisper",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_raiz = <String>::sse_decode(&mut deserializer);
+            let api_id = <String>::sse_decode(&mut deserializer);
+            let api_arquivo = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, String>((move || {
+                    let output_ok =
+                        crate::bridge::instalar_modelo_whisper(api_raiz, api_id, api_arquivo)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
 fn wire__crate__bridge__instalar_pesos_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -711,6 +747,39 @@ fn wire__crate__bridge__medir_afinacao_impl(
             move |context| {
                 transform_result_sse::<_, String>((move || {
                     let output_ok = crate::bridge::medir_afinacao(api_caminho, api_alvos_hz)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__bridge__modelos_whisper_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "modelos_whisper",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_raiz = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, ()>((move || {
+                    let output_ok = Ok::<_, ()>(crate::bridge::modelos_whisper(api_raiz))?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
@@ -1602,6 +1671,18 @@ impl SseDecode for Vec<crate::bridge::GolpePeca> {
     }
 }
 
+impl SseDecode for Vec<crate::bridge::ModeloWhisper> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::bridge::ModeloWhisper>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<crate::bridge::NotaDoAcorde> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1758,6 +1839,34 @@ impl SseDecode for crate::bridge::MemoriaParaSeparar {
             requisito_bytes: var_requisitoBytes,
             pode: var_pode,
             motivo: var_motivo,
+        };
+    }
+}
+
+impl SseDecode for crate::bridge::ModeloWhisper {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_id = <String>::sse_decode(deserializer);
+        let mut var_rotulo = <String>::sse_decode(deserializer);
+        let mut var_nota = <String>::sse_decode(deserializer);
+        let mut var_url = <String>::sse_decode(deserializer);
+        let mut var_sha256 = <String>::sse_decode(deserializer);
+        let mut var_bytes = <u64>::sse_decode(deserializer);
+        let mut var_arquivo = <String>::sse_decode(deserializer);
+        let mut var_instalado = <bool>::sse_decode(deserializer);
+        let mut var_padrao = <bool>::sse_decode(deserializer);
+        let mut var_caminho = <String>::sse_decode(deserializer);
+        return crate::bridge::ModeloWhisper {
+            id: var_id,
+            rotulo: var_rotulo,
+            nota: var_nota,
+            url: var_url,
+            sha256: var_sha256,
+            bytes: var_bytes,
+            arquivo: var_arquivo,
+            instalado: var_instalado,
+            padrao: var_padrao,
+            caminho: var_caminho,
         };
     }
 }
@@ -2206,28 +2315,30 @@ fn pde_ffi_dispatcher_primary_impl(
         9 => wire__crate__bridge__gerar_click_impl(port, ptr, rust_vec_len, data_len),
         10 => wire__crate__bridge__importar_stems_impl(port, ptr, rust_vec_len, data_len),
         11 => wire__crate__bridge__informacoes_dos_pesos_impl(port, ptr, rust_vec_len, data_len),
-        12 => wire__crate__bridge__instalar_pesos_impl(port, ptr, rust_vec_len, data_len),
-        13 => wire__crate__bridge__key_choices_impl(port, ptr, rust_vec_len, data_len),
-        14 => wire__crate__bridge__ler_analise_impl(port, ptr, rust_vec_len, data_len),
-        15 => wire__crate__bridge__listar_agenda_impl(port, ptr, rust_vec_len, data_len),
-        16 => wire__crate__bridge__listar_biblioteca_impl(port, ptr, rust_vec_len, data_len),
-        17 => wire__crate__bridge__mapear_pecas_impl(port, ptr, rust_vec_len, data_len),
-        18 => wire__crate__bridge__medir_aderencia_impl(port, ptr, rust_vec_len, data_len),
-        19 => wire__crate__bridge__medir_afinacao_impl(port, ptr, rust_vec_len, data_len),
-        20 => wire__crate__bridge__parse_musicxml_impl(port, ptr, rust_vec_len, data_len),
-        21 => wire__crate__bridge__parse_song_impl(port, ptr, rust_vec_len, data_len),
-        22 => wire__crate__bridge__picos_do_audio_impl(port, ptr, rust_vec_len, data_len),
-        23 => wire__crate__bridge__pode_publicar_impl(port, ptr, rust_vec_len, data_len),
-        24 => wire__crate__bridge__read_musicxml_impl(port, ptr, rust_vec_len, data_len),
-        25 => wire__crate__bridge__read_song_impl(port, ptr, rust_vec_len, data_len),
-        26 => wire__crate__bridge__relatorio_de_uso_impl(port, ptr, rust_vec_len, data_len),
-        27 => wire__crate__bridge__remover_da_biblioteca_impl(port, ptr, rust_vec_len, data_len),
-        28 => wire__crate__bridge__repetir_ultimo_evento_impl(port, ptr, rust_vec_len, data_len),
-        29 => wire__crate__bridge__salvar_analise_impl(port, ptr, rust_vec_len, data_len),
-        30 => wire__crate__bridge__salvar_evento_agenda_impl(port, ptr, rust_vec_len, data_len),
-        31 => wire__crate__bridge__salvar_na_biblioteca_impl(port, ptr, rust_vec_len, data_len),
-        32 => wire__crate__bridge__separar_stems_impl(port, ptr, rust_vec_len, data_len),
-        33 => wire__crate__bridge__transpose_song_impl(port, ptr, rust_vec_len, data_len),
+        12 => wire__crate__bridge__instalar_modelo_whisper_impl(port, ptr, rust_vec_len, data_len),
+        13 => wire__crate__bridge__instalar_pesos_impl(port, ptr, rust_vec_len, data_len),
+        14 => wire__crate__bridge__key_choices_impl(port, ptr, rust_vec_len, data_len),
+        15 => wire__crate__bridge__ler_analise_impl(port, ptr, rust_vec_len, data_len),
+        16 => wire__crate__bridge__listar_agenda_impl(port, ptr, rust_vec_len, data_len),
+        17 => wire__crate__bridge__listar_biblioteca_impl(port, ptr, rust_vec_len, data_len),
+        18 => wire__crate__bridge__mapear_pecas_impl(port, ptr, rust_vec_len, data_len),
+        19 => wire__crate__bridge__medir_aderencia_impl(port, ptr, rust_vec_len, data_len),
+        20 => wire__crate__bridge__medir_afinacao_impl(port, ptr, rust_vec_len, data_len),
+        21 => wire__crate__bridge__modelos_whisper_impl(port, ptr, rust_vec_len, data_len),
+        22 => wire__crate__bridge__parse_musicxml_impl(port, ptr, rust_vec_len, data_len),
+        23 => wire__crate__bridge__parse_song_impl(port, ptr, rust_vec_len, data_len),
+        24 => wire__crate__bridge__picos_do_audio_impl(port, ptr, rust_vec_len, data_len),
+        25 => wire__crate__bridge__pode_publicar_impl(port, ptr, rust_vec_len, data_len),
+        26 => wire__crate__bridge__read_musicxml_impl(port, ptr, rust_vec_len, data_len),
+        27 => wire__crate__bridge__read_song_impl(port, ptr, rust_vec_len, data_len),
+        28 => wire__crate__bridge__relatorio_de_uso_impl(port, ptr, rust_vec_len, data_len),
+        29 => wire__crate__bridge__remover_da_biblioteca_impl(port, ptr, rust_vec_len, data_len),
+        30 => wire__crate__bridge__repetir_ultimo_evento_impl(port, ptr, rust_vec_len, data_len),
+        31 => wire__crate__bridge__salvar_analise_impl(port, ptr, rust_vec_len, data_len),
+        32 => wire__crate__bridge__salvar_evento_agenda_impl(port, ptr, rust_vec_len, data_len),
+        33 => wire__crate__bridge__salvar_na_biblioteca_impl(port, ptr, rust_vec_len, data_len),
+        34 => wire__crate__bridge__separar_stems_impl(port, ptr, rust_vec_len, data_len),
+        35 => wire__crate__bridge__transpose_song_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -2551,6 +2662,32 @@ impl flutter_rust_bridge::IntoIntoDart<crate::bridge::MemoriaParaSeparar>
     for crate::bridge::MemoriaParaSeparar
 {
     fn into_into_dart(self) -> crate::bridge::MemoriaParaSeparar {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::bridge::ModeloWhisper {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.id.into_into_dart().into_dart(),
+            self.rotulo.into_into_dart().into_dart(),
+            self.nota.into_into_dart().into_dart(),
+            self.url.into_into_dart().into_dart(),
+            self.sha256.into_into_dart().into_dart(),
+            self.bytes.into_into_dart().into_dart(),
+            self.arquivo.into_into_dart().into_dart(),
+            self.instalado.into_into_dart().into_dart(),
+            self.padrao.into_into_dart().into_dart(),
+            self.caminho.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::bridge::ModeloWhisper {}
+impl flutter_rust_bridge::IntoIntoDart<crate::bridge::ModeloWhisper>
+    for crate::bridge::ModeloWhisper
+{
+    fn into_into_dart(self) -> crate::bridge::ModeloWhisper {
         self
     }
 }
@@ -3203,6 +3340,16 @@ impl SseEncode for Vec<crate::bridge::GolpePeca> {
     }
 }
 
+impl SseEncode for Vec<crate::bridge::ModeloWhisper> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::bridge::ModeloWhisper>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<crate::bridge::NotaDoAcorde> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -3330,6 +3477,22 @@ impl SseEncode for crate::bridge::MemoriaParaSeparar {
         <u64>::sse_encode(self.requisito_bytes, serializer);
         <bool>::sse_encode(self.pode, serializer);
         <Option<String>>::sse_encode(self.motivo, serializer);
+    }
+}
+
+impl SseEncode for crate::bridge::ModeloWhisper {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.id, serializer);
+        <String>::sse_encode(self.rotulo, serializer);
+        <String>::sse_encode(self.nota, serializer);
+        <String>::sse_encode(self.url, serializer);
+        <String>::sse_encode(self.sha256, serializer);
+        <u64>::sse_encode(self.bytes, serializer);
+        <String>::sse_encode(self.arquivo, serializer);
+        <bool>::sse_encode(self.instalado, serializer);
+        <bool>::sse_encode(self.padrao, serializer);
+        <String>::sse_encode(self.caminho, serializer);
     }
 }
 
@@ -3631,7 +3794,7 @@ mod io {
     use flutter_rust_bridge::for_generated::byteorder::{
         NativeEndian, ReadBytesExt, WriteBytesExt,
     };
-    use flutter_rust_bridge::for_generated::{Lifetimeable, Lockable, transform_result_dco};
+    use flutter_rust_bridge::for_generated::{transform_result_dco, Lifetimeable, Lockable};
     use flutter_rust_bridge::{Handler, IntoIntoDart};
 
     // Section: boilerplate
@@ -3655,7 +3818,7 @@ mod web {
     };
     use flutter_rust_bridge::for_generated::wasm_bindgen;
     use flutter_rust_bridge::for_generated::wasm_bindgen::prelude::*;
-    use flutter_rust_bridge::for_generated::{Lifetimeable, Lockable, transform_result_dco};
+    use flutter_rust_bridge::for_generated::{transform_result_dco, Lifetimeable, Lockable};
     use flutter_rust_bridge::{Handler, IntoIntoDart};
 
     // Section: boilerplate

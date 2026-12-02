@@ -125,6 +125,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<GolpePeca> dco_decode_list_golpe_peca(dynamic raw);
 
   @protected
+  List<ModeloWhisper> dco_decode_list_modelo_whisper(dynamic raw);
+
+  @protected
   List<NotaDoAcorde> dco_decode_list_nota_do_acorde(dynamic raw);
 
   @protected
@@ -165,6 +168,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   MemoriaParaSeparar dco_decode_memoria_para_separar(dynamic raw);
+
+  @protected
+  ModeloWhisper dco_decode_modelo_whisper(dynamic raw);
 
   @protected
   NotaDoAcorde dco_decode_nota_do_acorde(dynamic raw);
@@ -373,6 +379,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<GolpePeca> sse_decode_list_golpe_peca(SseDeserializer deserializer);
 
   @protected
+  List<ModeloWhisper> sse_decode_list_modelo_whisper(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<NotaDoAcorde> sse_decode_list_nota_do_acorde(
     SseDeserializer deserializer,
   );
@@ -427,6 +438,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   MemoriaParaSeparar sse_decode_memoria_para_separar(
     SseDeserializer deserializer,
   );
+
+  @protected
+  ModeloWhisper sse_decode_modelo_whisper(SseDeserializer deserializer);
 
   @protected
   NotaDoAcorde sse_decode_nota_do_acorde(SseDeserializer deserializer);
@@ -678,6 +692,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_modelo_whisper(
+    List<ModeloWhisper> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_nota_do_acorde(
     List<NotaDoAcorde> self,
     SseSerializer serializer,
@@ -757,6 +777,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     MemoriaParaSeparar self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_modelo_whisper(ModeloWhisper self, SseSerializer serializer);
 
   @protected
   void sse_encode_nota_do_acorde(NotaDoAcorde self, SseSerializer serializer);

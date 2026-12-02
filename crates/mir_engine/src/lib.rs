@@ -43,6 +43,7 @@ pub mod structure;
 pub mod tonality;
 pub mod uso;
 pub mod wav;
+pub mod whisper;
 
 use std::path::Path;
 

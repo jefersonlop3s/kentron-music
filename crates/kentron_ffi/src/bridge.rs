@@ -1165,6 +1165,113 @@ pub fn importar_stems(
     Ok(stems_do_diretorio(&diretorio, &hash, false))
 }
 
+// ── Modelo do Whisper (ASR experimental) ─────────────────────────────────
+//
+// A transcrição é de **desktop** e o `whisper-cli` é do usuário; o que o app faz
+// é baixar o **modelo escolhido** para a pasta de dados do app. Antes ele exigia
+// `/tmp/whisper.cpp/models/`, que o sistema apaga — e a tela estourava com
+// "modelo não encontrado". O **padrão é o small q5_1** (181 MiB), o de melhor
+// erro medido; o turbo existe como opção, não como caminho fixo.
+
+/// O estado de um modelo do catálogo, para a tela decidir o que oferecer.
+#[derive(Debug, Clone)]
+pub struct ModeloWhisper {
+    /// Identificador curto (`small-q5_1`).
+    pub id: String,
+    /// Rótulo para a tela.
+    pub rotulo: String,
+    /// Por que escolher (ou não) este modelo.
+    pub nota: String,
+    /// A URL da origem oficial.
+    pub url: String,
+    /// O sha256 esperado (metadado LFS da origem).
+    pub sha256: String,
+    /// O tamanho exato em bytes.
+    pub bytes: u64,
+    /// Nome do arquivo canônico dentro de `<raiz>/whisper/`.
+    pub arquivo: String,
+    /// Já está instalado **e** com o hash certo.
+    pub instalado: bool,
+    /// `true` no modelo padrão.
+    pub padrao: bool,
+    /// O caminho canônico (`<raiz>/whisper/<arquivo>`).
+    pub caminho: String,
+}
+
+/// Onde um modelo do catálogo mora, dentro da **pasta de dados do app**.
+fn caminho_do_modelo_whisper(raiz: &str, arquivo: &str) -> std::path::PathBuf {
+    std::path::Path::new(raiz).join("whisper").join(arquivo)
+}
+
+fn conferir_modelo_whisper(caminho: &std::path::Path, esperado: &str) -> Result<(), String> {
+    if !caminho.is_file() {
+        return Err(format!(
+            "o modelo do Whisper não está em {} (sha256 {esperado}). Baixe pelo \\
+             app — o download vai para essa pasta, não para /tmp",
+            caminho.display()
+        ));
+    }
+    let hash = hash_do_arquivo(&caminho.to_string_lossy())?;
+    if hash != esperado {
+        return Err(format!(
+            "o modelo em {} não é o aprovado: sha256 {hash}, esperado {esperado} — \\
+             arquivo corrompido ou truncado; baixe de novo",
+            caminho.display()
+        ));
+    }
+    Ok(())
+}
+
+fn descrever_modelo(modelo: &mir_engine::whisper::Modelo, raiz: &str) -> ModeloWhisper {
+    let caminho = caminho_do_modelo_whisper(raiz, modelo.arquivo);
+    let instalado = conferir_modelo_whisper(&caminho, modelo.sha256).is_ok();
+    ModeloWhisper {
+        id: modelo.id.to_owned(),
+        rotulo: modelo.rotulo.to_owned(),
+        nota: modelo.nota.to_owned(),
+        url: modelo.url.to_owned(),
+        sha256: modelo.sha256.to_owned(),
+        bytes: modelo.bytes,
+        arquivo: modelo.arquivo.to_owned(),
+        instalado,
+        padrao: modelo.padrao,
+        caminho: caminho.to_string_lossy().into_owned(),
+    }
+}
+
+/// O catálogo de modelos com o estado de cada um na pasta de dados do app.
+pub fn modelos_whisper(raiz: String) -> Vec<ModeloWhisper> {
+    mir_engine::whisper::MODELOS
+        .iter()
+        .map(|m| descrever_modelo(m, &raiz))
+        .collect()
+}
+
+/// Instala o modelo **escolhido**: confere o sha256 e só então promove.
+///
+/// # Errors
+///
+/// Devolve erro quando o id não existe, o arquivo não existe, o sha256 não
+/// confere ou não é possível gravar.
+pub fn instalar_modelo_whisper(
+    raiz: String,
+    id: String,
+    arquivo: String,
+) -> Result<ModeloWhisper, String> {
+    let modelo =
+        mir_engine::whisper::por_id(&id).ok_or_else(|| format!("modelo desconhecido: {id}"))?;
+    let origem = std::path::Path::new(&arquivo);
+    if !origem.is_file() {
+        return Err(format!("o arquivo para instalar não existe: {arquivo}"));
+    }
+    conferir_modelo_whisper(origem, modelo.sha256)?;
+    let destino = caminho_do_modelo_whisper(&raiz, modelo.arquivo);
+    if origem != destino {
+        promover_pesos(origem, &destino)?;
+    }
+    Ok(descrever_modelo(modelo, &raiz))
+}
+
 /// Gera a **trilha de click** (metrônomo) e grava em `<base_dir>/clicks/<id>.wav`,
 /// devolvendo o caminho — o click toca em sincronia com os stems (E-005 F3.3).
 ///

@@ -9,7 +9,7 @@
 | Item | Valor medido |
 |---|---|
 | `whisper-cli` (whisper.cpp) | `/tmp/whisper.cpp/build/bin/whisper-cli` — build local |
-| Modelo | **`ggml-large-v3-turbo.bin`** (~1,62 GB) — o de **melhor erro medido** (ver §9); `ggml-medium-q5_0.bin` (~1,5 GB) como alternativa mais leve |
+| Modelo | **`ggml-small-q5_1.bin`** (~181 MiB) — o de **melhor erro de conteúdo no áudio cru** (0,048 × 0,163 do turbo, ver [insight](../insights/2026-11-30-aprendizados-do-asr-dos-modelos-e-da-separacao.md)); `ggml-large-v3-turbo-q5_0.bin` (~547 MB) fica como **fallback** para material difícil (na voz ao vivo o small perde metade da letra). **O app baixa para a pasta de dados** (`~/.kentron/whisper/` no Unix), não para `/tmp` |
 | Separador de voz | Demucs 4.1.0, modelo `htdemucs_6s`, `--two-stems=vocals` |
 | `ffmpeg` | conversão para 16 kHz mono |
 | Verdade | a letra do dono, **fora do repositório** |
@@ -19,7 +19,7 @@
 1. **Separar a voz** — é o passo que mais custa e o que muda o resultado.
    `python3 -m demucs --two-stems=vocals -n htdemucs_6s -o <saida> <audio>`
 2. **Normalizar para o ASR** — `ffmpeg -i <vocals.wav> -ar 16000 -ac 1 <voz16k.wav>`
-3. **Transcrever** — `whisper-cli -m ggml-large-v3-turbo.bin -f <audio16k.wav> -l pt -np -nt -sns`
+3. **Transcrever** — `whisper-cli -m ~/.kentron/whisper/ggml-small-q5_1.bin -f <audio.wav> -l pt -np -nt -sns`
 4. **Reexecutar com léxico** (opcional, ver §4) — acrescentar `--prompt "<vocabulário>"`.
 5. **Conferir à mão.** A saída é **ponto de partida**, nunca letra final.
 

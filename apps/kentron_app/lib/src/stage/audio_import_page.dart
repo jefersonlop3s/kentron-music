@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:core_l10n/core_l10n.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
@@ -5,6 +7,7 @@ import 'package:kentron_app/src/stage/afinacoes.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
 import 'package:kentron_app/src/stage/chord_dictionary_page.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
+import 'package:kentron_app/src/stage/modelo_do_whisper.dart';
 import 'package:kentron_app/src/stage/pesos_do_separador.dart';
 import 'package:kentron_app/src/stage/study_page.dart';
 import 'package:kentron_app/src/stage/transcricao_experimental.dart';
@@ -167,6 +170,8 @@ class AudioImportPage extends StatefulWidget {
     this.escolherPesos = escolherArquivoDePesos,
     this.instalarPesos = instalarPesoEscolhido,
     this.diagnosticoMemoria = carregarDiagnosticoDeMemoria,
+    this.modelosWhisper = modelosDoWhisper,
+    this.baixarModeloWhisper = baixarModeloDoWhisper,
     this.escolherStems = escolherPacoteDeStems,
     this.importarStems = importarPacoteDeStems,
   });
@@ -241,6 +246,16 @@ class AudioImportPage extends StatefulWidget {
   /// A guarda de memória do aparelho. Default: a ponte (lê o sistema).
   final Future<MemoriaParaSeparar> Function() diagnosticoMemoria;
 
+  /// O catálogo de modelos da transcrição. Default: a ponte.
+  final Future<List<ModeloWhisper>> Function() modelosWhisper;
+
+  /// Baixa o modelo escolhido. Default: o serviço com retomada + sha256.
+  final Future<ModeloWhisper> Function(
+    ModeloWhisper modelo, {
+    void Function(ProgressoDoModelo)? aoProgredir,
+  })
+  baixarModeloWhisper;
+
   /// Escolha do pacote de stems (multi-seleção). Default: `file_selector`.
   final Future<List<String>?> Function() escolherStems;
 
@@ -279,6 +294,11 @@ class _AudioImportPageState extends State<AudioImportPage> {
   int _afinacaoEscolhida = 0;
   bool _transcrevendo = false;
   String? _erroTranscricao;
+  List<ModeloWhisper> _modelosWhisper = <ModeloWhisper>[];
+  String? _modeloEscolhido;
+  bool _baixandoModelo = false;
+  ProgressoDoModelo? _progressoModelo;
+  String? _erroModelo;
   PesosInfo? _pesos;
   String? _erroPesos;
   bool _baixandoPesos = false;
@@ -287,7 +307,60 @@ class _AudioImportPageState extends State<AudioImportPage> {
   bool _importandoStems = false;
   String? _erroImportacao;
   late final bool _desktop = widget.ehDesktop();
-  late final bool _whisperDisponivel = widget.verWhisper();
+  late final bool _binarioWhisper = widget.verWhisper();
+
+  /// O modelo instalado (o primeiro do catálogo que confere) — a transcrição
+  /// usa **esse**, e sem nenhum o botão diz o que falta.
+  ModeloWhisper? get _modeloInstalado {
+    for (final m in _modelosWhisper) {
+      if (m.instalado) return m;
+    }
+    return null;
+  }
+
+  bool get _whisperDisponivel => _binarioWhisper && _modeloInstalado != null;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_desktop) unawaited(_carregarModelos());
+  }
+
+  Future<void> _carregarModelos() async {
+    try {
+      final modelos = await widget.modelosWhisper();
+      if (!mounted) return;
+      setState(() {
+        _modelosWhisper = modelos;
+        _modeloEscolhido ??= modelos
+            .firstWhere((m) => m.padrao, orElse: () => modelos.first)
+            .id;
+      });
+    } on Object {
+      // Sem catálogo a tela segue sem a seção; a transcrição falha alto.
+    }
+  }
+
+  Future<void> _baixarModelo(ModeloWhisper modelo) async {
+    setState(() {
+      _baixandoModelo = true;
+      _erroModelo = null;
+      _progressoModelo = null;
+    });
+    try {
+      await widget.baixarModeloWhisper(
+        modelo,
+        aoProgredir: (p) {
+          if (mounted) setState(() => _progressoModelo = p);
+        },
+      );
+      await _carregarModelos();
+    } on Object catch (erro) {
+      if (mounted) setState(() => _erroModelo = '$erro');
+    } finally {
+      if (mounted) setState(() => _baixandoModelo = false);
+    }
+  }
 
   @override
   void dispose() {
@@ -805,8 +878,89 @@ class _AudioImportPageState extends State<AudioImportPage> {
               ),
             ),
             const SizedBox(height: 8),
+            // O **modelo da transcrição** (F4.3): catálogo com o small como
+            // padrão — o de melhor erro medido — e o download na pasta de dados
+            // do app, não em /tmp. O turbo existe como opção, dizendo o tamanho.
+            if (_desktop && _modelosWhisper.isNotEmpty) ...<Widget>[
+              Text(
+                l10n.modeloWhisperTitulo,
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+              if (_modeloInstalado == null) ...<Widget>[
+                const SizedBox(height: 4),
+                DropdownButtonFormField<String>(
+                  initialValue: _modeloEscolhido,
+                  isExpanded: true,
+                  decoration: InputDecoration(
+                    isDense: true,
+                    helperText: l10n.modeloWhisperDica,
+                    helperMaxLines: 2,
+                  ),
+                  items: <DropdownMenuItem<String>>[
+                    for (final m in _modelosWhisper)
+                      DropdownMenuItem<String>(
+                        value: m.id,
+                        child: Text(
+                          '${m.rotulo} · ${(m.bytes.toInt() / 1000000).round()} MB'
+                          '${m.instalado ? ' · ${l10n.modeloWhisperInstalado}' : ''}',
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                  ],
+                  onChanged: _baixandoModelo
+                      ? null
+                      : (id) => setState(() => _modeloEscolhido = id),
+                ),
+                if (_baixandoModelo) ...<Widget>[
+                  const SizedBox(height: 6),
+                  LinearProgressIndicator(value: _progressoModelo?.fracao),
+                  if (_progressoModelo != null)
+                    Text(
+                      l10n.modeloWhisperBaixando(
+                        (_progressoModelo!.recebidos / 1000000).round(),
+                        (_progressoModelo!.total / 1000000).round(),
+                      ),
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                ] else
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: FilledButton.tonalIcon(
+                      onPressed: () {
+                        final escolhido = _modelosWhisper.firstWhere(
+                          (m) => m.id == _modeloEscolhido,
+                          orElse: () => _modelosWhisper.first,
+                        );
+                        _baixarModelo(escolhido);
+                      },
+                      icon: const Icon(Icons.download_outlined, size: 18),
+                      label: Text(
+                        l10n.modeloWhisperBaixar(
+                          ((_modelosWhisper.firstWhere(
+                                        (m) => m.id == _modeloEscolhido,
+                                        orElse: () => _modelosWhisper.first,
+                                      ).bytes
+                                      .toInt()) /
+                                  1000000)
+                              .round(),
+                        ),
+                      ),
+                    ),
+                  ),
+                if (_erroModelo != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(
+                      '${l10n.modeloWhisperFalhou}: $_erroModelo',
+                      style: TextStyle(color: cores.error, fontSize: 12),
+                    ),
+                  ),
+              ],
+            ],
+            const SizedBox(height: 8),
             // A transcrição experimental (F4.3): só desktop, com `whisper-cli`
-            // local e o aviso do termo §7.6. Sem o binário, o botão diz por quê.
+            // local e o aviso do termo §7.6. Sem o binário ou sem modelo, o
+            // botão diz o que falta.
             OutlinedButton.icon(
               onPressed: !_desktop ||
                       _transcrevendo ||

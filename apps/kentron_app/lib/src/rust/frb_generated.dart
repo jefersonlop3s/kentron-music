@@ -64,7 +64,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 1833149285;
+  int get rustContentHash => -1720039257;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -125,6 +125,12 @@ abstract class RustLibApi extends BaseApi {
 
   Future<PesosInfo> crateBridgeInformacoesDosPesos({required String baseDir});
 
+  Future<ModeloWhisper> crateBridgeInstalarModeloWhisper({
+    required String raiz,
+    required String id,
+    required String arquivo,
+  });
+
   Future<PesosInfo> crateBridgeInstalarPesos({
     required String baseDir,
     required String arquivo,
@@ -155,6 +161,8 @@ abstract class RustLibApi extends BaseApi {
     required String caminho,
     required List<double> alvosHz,
   });
+
+  Future<List<ModeloWhisper>> crateBridgeModelosWhisper({required String raiz});
 
   Future<SongSummary> crateBridgeParseMusicxml({required String input});
 
@@ -604,6 +612,43 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
+  Future<ModeloWhisper> crateBridgeInstalarModeloWhisper({
+    required String raiz,
+    required String id,
+    required String arquivo,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(raiz, serializer);
+          sse_encode_String(id, serializer);
+          sse_encode_String(arquivo, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 12,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_modelo_whisper,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateBridgeInstalarModeloWhisperConstMeta,
+        argValues: [raiz, id, arquivo],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateBridgeInstalarModeloWhisperConstMeta =>
+      const TaskConstMeta(
+        debugName: "instalar_modelo_whisper",
+        argNames: ["raiz", "id", "arquivo"],
+      );
+
+  @override
   Future<PesosInfo> crateBridgeInstalarPesos({
     required String baseDir,
     required String arquivo,
@@ -617,7 +662,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 12,
+            funcId: 13,
             port: port_,
           );
         },
@@ -646,7 +691,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 13,
+            funcId: 14,
             port: port_,
           );
         },
@@ -678,7 +723,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 14,
+            funcId: 15,
             port: port_,
           );
         },
@@ -710,7 +755,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 15,
+            funcId: 16,
             port: port_,
           );
         },
@@ -740,7 +785,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 16,
+            funcId: 17,
             port: port_,
           );
         },
@@ -771,7 +816,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 17,
+            funcId: 18,
             port: port_,
           );
         },
@@ -805,7 +850,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 18,
+            funcId: 19,
             port: port_,
           );
         },
@@ -839,7 +884,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 19,
+            funcId: 20,
             port: port_,
           );
         },
@@ -860,6 +905,36 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   );
 
   @override
+  Future<List<ModeloWhisper>> crateBridgeModelosWhisper({
+    required String raiz,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(raiz, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 21,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_modelo_whisper,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateBridgeModelosWhisperConstMeta,
+        argValues: [raiz],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateBridgeModelosWhisperConstMeta =>
+      const TaskConstMeta(debugName: "modelos_whisper", argNames: ["raiz"]);
+
+  @override
   Future<SongSummary> crateBridgeParseMusicxml({required String input}) {
     return handler.executeNormal(
       NormalTask(
@@ -869,7 +944,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 20,
+            funcId: 22,
             port: port_,
           );
         },
@@ -897,7 +972,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 21,
+            funcId: 23,
             port: port_,
           );
         },
@@ -929,7 +1004,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 22,
+            funcId: 24,
             port: port_,
           );
         },
@@ -959,7 +1034,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 23,
+            funcId: 25,
             port: port_,
           );
         },
@@ -987,7 +1062,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 24,
+            funcId: 26,
             port: port_,
           );
         },
@@ -1015,7 +1090,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 25,
+            funcId: 27,
             port: port_,
           );
         },
@@ -1047,7 +1122,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 26,
+            funcId: 28,
             port: port_,
           );
         },
@@ -1081,7 +1156,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 27,
+            funcId: 29,
             port: port_,
           );
         },
@@ -1120,7 +1195,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 28,
+            funcId: 30,
             port: port_,
           );
         },
@@ -1157,7 +1232,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 29,
+            funcId: 31,
             port: port_,
           );
         },
@@ -1199,7 +1274,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 30,
+            funcId: 32,
             port: port_,
           );
         },
@@ -1236,7 +1311,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 31,
+            funcId: 33,
             port: port_,
           );
         },
@@ -1271,7 +1346,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 32,
+            funcId: 34,
             port: port_,
           );
         },
@@ -1305,7 +1380,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 33,
+            funcId: 35,
             port: port_,
           );
         },
@@ -1642,6 +1717,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<ModeloWhisper> dco_decode_list_modelo_whisper(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_modelo_whisper).toList();
+  }
+
+  @protected
   List<NotaDoAcorde> dco_decode_list_nota_do_acorde(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_nota_do_acorde).toList();
@@ -1730,6 +1811,26 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       requisitoBytes: dco_decode_u_64(arr[1]),
       pode: dco_decode_bool(arr[2]),
       motivo: dco_decode_opt_String(arr[3]),
+    );
+  }
+
+  @protected
+  ModeloWhisper dco_decode_modelo_whisper(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 10)
+      throw Exception('unexpected arr length: expect 10 but see ${arr.length}');
+    return ModeloWhisper(
+      id: dco_decode_String(arr[0]),
+      rotulo: dco_decode_String(arr[1]),
+      nota: dco_decode_String(arr[2]),
+      url: dco_decode_String(arr[3]),
+      sha256: dco_decode_String(arr[4]),
+      bytes: dco_decode_u_64(arr[5]),
+      arquivo: dco_decode_String(arr[6]),
+      instalado: dco_decode_bool(arr[7]),
+      padrao: dco_decode_bool(arr[8]),
+      caminho: dco_decode_String(arr[9]),
     );
   }
 
@@ -2458,6 +2559,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<ModeloWhisper> sse_decode_list_modelo_whisper(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <ModeloWhisper>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_modelo_whisper(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
   List<NotaDoAcorde> sse_decode_list_nota_do_acorde(
     SseDeserializer deserializer,
   ) {
@@ -2619,6 +2734,33 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       requisitoBytes: var_requisitoBytes,
       pode: var_pode,
       motivo: var_motivo,
+    );
+  }
+
+  @protected
+  ModeloWhisper sse_decode_modelo_whisper(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_id = sse_decode_String(deserializer);
+    var var_rotulo = sse_decode_String(deserializer);
+    var var_nota = sse_decode_String(deserializer);
+    var var_url = sse_decode_String(deserializer);
+    var var_sha256 = sse_decode_String(deserializer);
+    var var_bytes = sse_decode_u_64(deserializer);
+    var var_arquivo = sse_decode_String(deserializer);
+    var var_instalado = sse_decode_bool(deserializer);
+    var var_padrao = sse_decode_bool(deserializer);
+    var var_caminho = sse_decode_String(deserializer);
+    return ModeloWhisper(
+      id: var_id,
+      rotulo: var_rotulo,
+      nota: var_nota,
+      url: var_url,
+      sha256: var_sha256,
+      bytes: var_bytes,
+      arquivo: var_arquivo,
+      instalado: var_instalado,
+      padrao: var_padrao,
+      caminho: var_caminho,
     );
   }
 
@@ -3356,6 +3498,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_list_modelo_whisper(
+    List<ModeloWhisper> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_modelo_whisper(item, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_list_nota_do_acorde(
     List<NotaDoAcorde> self,
     SseSerializer serializer,
@@ -3515,6 +3669,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_u_64(self.requisitoBytes, serializer);
     sse_encode_bool(self.pode, serializer);
     sse_encode_opt_String(self.motivo, serializer);
+  }
+
+  @protected
+  void sse_encode_modelo_whisper(ModeloWhisper self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.id, serializer);
+    sse_encode_String(self.rotulo, serializer);
+    sse_encode_String(self.nota, serializer);
+    sse_encode_String(self.url, serializer);
+    sse_encode_String(self.sha256, serializer);
+    sse_encode_u_64(self.bytes, serializer);
+    sse_encode_String(self.arquivo, serializer);
+    sse_encode_bool(self.instalado, serializer);
+    sse_encode_bool(self.padrao, serializer);
+    sse_encode_String(self.caminho, serializer);
   }
 
   @protected
