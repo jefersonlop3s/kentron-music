@@ -2749,4 +2749,4 @@ Primeiro achado do gate [`auditoria-de-seguranca`](../.agents/skills/auditoria-d
 
 **As três obras do acervo foram corrigidas** com o mesmo decompositor (antes/depois medido), e a tabela da biblioteca passou a mostrar título/artista/álbum nas colunas certas.
 
-**Prova:** `flutter test` **187** (5 testes do decompositor, com os três caminhos reais), `cargo test --workspace` **425**, `analyze` limpo, `l10n` verde, e a tabela **vista na janela**. **Ressalva declarada:** a caixa de título capitaliza toda palavra ("Amor De Deus"); conector em minúscula é exceção a decidir.
+**Prova:** `flutter test` **187** (5 testes do decompositor, com os três caminhos reais), `cargo test --workspace` **425**, `analyze` limpo, `l10n` verde, e a tabela **vista na janela**. **Tipografia (decidida em 2026-12-02):** padrão brasileiro — **conectores em minúscula** no meio do título (`de`, `para`, `e`, `com`…), primeira palavra sempre capitalizada e verbos também ("Deus É Amor"). As obras já corrigidas passam a exibir "Extraordinário Amor de Deus" e "Um Lugar para 2" sem nova escrita de dados (a composição é em tempo de exibição).

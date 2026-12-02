@@ -278,13 +278,29 @@ fn compor_titulo(
     }
 }
 
-/// Caixa de título: primeira letra de cada palavra em maiúscula, o resto em
-/// minúscula (a regra do dono). Mantém símbolos iniciais (`(cd` → `(Cd`).
+/// Conectores que ficam em **minúscula** no meio do título (padrão brasileiro,
+/// decisão do dono em 2026-12-02). A primeira palavra é sempre capitalizada.
+const CONECTORES: [&str; 16] = [
+    "a", "o", "as", "os", "de", "da", "do", "das", "dos", "e", "em", "no", "na", "para", "com",
+    "por",
+];
+
+/// Caixa de título no padrão brasileiro: primeira letra de cada palavra em
+/// maiúscula, o resto em minúscula — **exceto os conectores** (`de`, `para`, `e`
+/// …), que ficam em minúscula no meio do título: "Extraordinário Amor de Deus",
+/// "Um Lugar para 2". Mantém símbolos iniciais (`(cd` → `(Cd`).
 fn caixa_de_titulo(texto: &str) -> String {
     texto
         .split(' ')
-        .map(|palavra| {
+        .enumerate()
+        .map(|(indice, palavra)| {
             let minuscula = palavra.to_lowercase();
+            // A parte alfabética decide se é conector (a palavra pode vir com
+            // pontuação/símbolo na frente).
+            let nucleo: String = minuscula.chars().filter(|c| c.is_alphabetic()).collect();
+            if indice > 0 && CONECTORES.contains(&nucleo.as_str()) {
+                return minuscula;
+            }
             match minuscula.char_indices().find(|(_, c)| c.is_alphabetic()) {
                 Some((i, c)) => {
                     let mut saida = String::with_capacity(minuscula.len());
@@ -3385,7 +3401,7 @@ mod tests {
         )
         .expect("renomear");
         assert_eq!(
-            renomeado.title, "Santo De Verdade",
+            renomeado.title, "Santo de Verdade",
             "título sem espaços nas pontas (e caixa de título)"
         );
         assert_eq!(renomeado.id, salvo.id, "o id é a identidade: não muda");
@@ -3393,7 +3409,7 @@ mod tests {
 
         let lista = listar_biblioteca(base.clone()).expect("listar");
         assert_eq!(lista.len(), 1);
-        assert_eq!(lista[0].title, "Santo De Verdade");
+        assert_eq!(lista[0].title, "Santo de Verdade");
 
         let erro = renomear_obra(base, salvo.id, "   ".to_owned()).expect_err("vazio recusa");
         assert!(erro.contains("vazio"), "a recusa diz o motivo: {erro}");
@@ -3604,7 +3620,7 @@ mod tests {
         let com_cifra =
             salvar_cifra_da_analise(base.clone(), salvo.id.clone(), resumo_com_acordes())
                 .expect("salvar a cifra");
-        assert_eq!(com_cifra.title, "Um Lugar Para 2");
+        assert_eq!(com_cifra.title, "Um Lugar para 2");
         assert_eq!(com_cifra.sections, 1, "a seção do motor entrou");
         assert_eq!(com_cifra.key.as_deref(), Some("D"));
         assert!(com_cifra.tem_gravacao, "a versão continua com a gravação");
@@ -3651,12 +3667,28 @@ mod tests {
         );
         assert_eq!(
             compor_titulo(None, "uM lugar PARA 2", None, None),
-            "Um Lugar Para 2"
+            "Um Lugar para 2"
         );
         assert_eq!(
             compor_titulo(Some("Oficina G3"), "espelhos mágicos", None, Some("1996")),
             "Oficina G3, Espelhos Mágicos (1996)"
         );
+        // Padrão brasileiro: conectores em minúscula no meio do título.
+        assert_eq!(
+            compor_titulo(
+                Some("ALINE BARROS"),
+                "rendido estou",
+                Some("extraordinário amor de deus"),
+                None
+            ),
+            "Aline Barros, Rendido Estou (Extraordinário Amor de Deus)"
+        );
+        assert_eq!(
+            caixa_de_titulo("DEUS É AMOR"),
+            "Deus É Amor",
+            "o verbo É não é conector"
+        );
+        assert_eq!(caixa_de_titulo("a casa de davi"), "A Casa de Davi");
         // Símbolo inicial preservado: "(cd" vira "(Cd".
         assert_eq!(
             caixa_de_titulo("(cd uma nova história)"),
