@@ -2803,3 +2803,17 @@ Primeiro achado do gate [`auditoria-de-seguranca`](../.agents/skills/auditoria-d
 **Consequência de produto declarada:** o **tom** vira dado editável (como o compasso já é), porque um tom errado renomeia a cifra inteira. O aceite inclui um teste com o **mesmo conjunto de notas em dois tons** (`Bsus4` em Si, `Em9/B` em G) e o controle negativo de acorde fora do tom que vence com marca.
 
 **O que ainda não existe:** o conjunto de validação anotado (root/majmin) — o gabarito começou no *Tudo é Teu*, mas a anotação está em prosa; a tradução para `Corrigido` (acorde) + `Observação` (texto) é o próximo passo.
+
+## R4 · ADR-0030 corrigida: `9` sem sétima, baixo como inversão, extensão por evidência (2026-12-02)
+
+**Status:** proposta fechada, aguardando o aceite do dono. Nada implementado.
+
+**O que a primeira versão errava — e o dono desmontou com três exemplos:**
+
+- **A raiz não vem do baixo.** As quatro vozes de `C D E G`, `G C D E`, `E G C D` e `D E G C` têm **o mesmo croma** e nomes diferentes (`C9`, `C9/G`, `C9/E`, `C9/D`). Um detector que só vê croma é obrigado a dar um nome só aos quatro. O baixo decide a **inversão**; quando o baixo é a **nona** (`C9/D`), ele nem é tom do acorde.
+- **A ambiguidade `C9/D` × `D9sus4` não existia.** Eu importei a convenção do jazz, em que `9` carrega a sétima. Com `9` = nona **sem** sétima (decisão do dono), `D9sus4` = `D E G A` — sem C. Logo `D E G C` é `C9/D` e só. **A falha era da régua, não do acorde.**
+- **Simplificado não é "tríade".** O `C9/G` que o dono propôs mantém a nona (é o que a banda toca) e derruba o ornamento (`Gmaj7` → `G`). A regra correta é **evidência**: a extensão sobrevive se está no baixo ou sustenta com a tríade; cai se é pico melódico ou ornamento pontual. `sus4`, `dim` e `5` **não** se simplificam (inventariam terça).
+
+**O que a decisão virou:** taxonomia **determinística** por (conjunto, tom, baixo); a incerteza é de **detecção da nota**, não de nome; o **grau** (diatônico × empréstimo) vai marcado — o mesmo `C9/D` é I em C, IV sobre o baixo do V em G e bVII em D; e o relatório passa a publicar a **estrutura** (tônica, qualidade, baixo, extensões, grau), hoje escondida por `#[serde(skip)]`.
+
+**O que ainda não existe:** a implementação. E o item 6 depende de separar camada harmônica de melódica — o croma não distingue ornamento de nota do acorde; sem isso, "sobrevive por evidência" continua heurística não medida.

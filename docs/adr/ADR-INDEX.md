@@ -38,6 +38,6 @@ Status: Proposto → Aceito | Rejeitado | Descontinuado | Substituído. **O acei
 
 | ADR-0029 | Pacote de stems do host: manifesto com hashes e seleção múltipla | **Aceito** pelo dono em 2026-12-01 (bifurcação desktop/host) — seis WAV + `manifest.json` com hash da entrada e do modelo; importação valida antes de registrar | 2026-12-01 | kentron-music |
 
-| ADR-0030 | O nome do acorde depende da tonalidade — tonalidade primeiro, nomenclatura depois | **Proposto** — aguardando o aceite do dono; a taxonomia (Bsus4 × Em9/B × Esus2/B) é função do tom, e o motor hoje nomeia antes de saber o tom; **dois modos** na cifra (simplificado com micro-acordes absorvidos × avançado com micro-acordes em outra cor e legenda), ambos reescritos pelo tom | 2026-12-02 | kentron-music |
+| ADR-0030 | O nome do acorde depende da tonalidade — tom primeiro, baixo como inversão, extensão por evidência | **Proposto** — aguardando o aceite do dono; `9` = nona sem sétima (`C9` = C E G D); taxonomia determinística por (conjunto, tom, baixo) — `C9`, `C9/G`, `C9/E`, `C9/D`; baixo decide a inversão e nunca a raiz; simplificado = nome do músico (extensão sobrevive por evidência; `sus4`/`5`/`dim` não se simplificam); avançado mostra tudo com micro-acorde em outra cor; estrutura (tônica/qualidade/baixo/grau) publicada no relatório | 2026-12-02 | kentron-music |
 
 **Próximo número livre**: ADR-0031.

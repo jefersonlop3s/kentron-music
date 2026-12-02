@@ -118,3 +118,32 @@ A decisão está na [ADR-0030](../adr/0030-nomenclatura-de-acorde-por-tonalidade
 (proposta). **Limite:** *Em9/B* completo (E G B D F#) e *Bsus4* (B E F#) só
 coincidem **na voicing** em que G e D são omitidos; o princípio do dono — o tom
 decide a taxonomia — vale de qualquer forma.
+
+## 8. O croma não decide o nome — as quatro vozes de `C9` (2026-12-02)
+
+O dono encerrou com o exemplo que fecha a discussão de arquitetura: `C D E G`,
+`G C D E`, `E G C D` e `D E G C` são **o mesmo conjunto de classes de altura** —
+o croma é idêntico — e o músico lê `C9`, `C9/G`, `C9/E` e `C9/D`.
+
+**Consequências diretas para o motor:**
+
+1. **Croma não pode escolher o nome.** Qualquer detector que só veja classes de
+   altura é obrigado a devolver o mesmo símbolo para as quatro vozes. O baixo
+   tem de entrar como **entrada separada** e selecionar a inversão.
+2. **O baixo não é a raiz.** Baixo na nona (`C9/D`) não é acorde de D: é C com
+   a nona no baixo. Regra: baixo ∈ acorde → inversão; baixo = extensão →
+   inversão do acorde estendido; baixo que **gera outro acorde** com o mesmo
+   conjunto → a **função no tom** decide.
+3. **A convenção precisa ser fixada antes do vocabulário.** Com `9` = nona com
+   sétima (jazz), `D9sus4` = D G A C E e `D E G C` teria duas leituras; com
+   `9` = nona sem sétima (decisão do dono), `D9sus4` = D E G A e `D E G C` é
+   `C9/D`, sem alternativa. **A "ambiguidade" era artefato de régua.**
+4. **O modo simplificado não é redução por lista.** `C9` mantém a nona;
+   `Gmaj7` cai para `G`. O discriminador é **evidência** (o tom está no baixo?
+   sustenta com a tríade?), não o tipo de extensão. E `sus4`, `dim` e `5` não
+   se simplificam — reduzir inventaria uma terça que não existe.
+
+**Limite honesto:** o item 4 exige separar **camada harmônica** de **melódica**
+(sustentação × pico), o que o croma não faz. Sem essa separação, "extensão
+sobrevive por evidência" é heurística — e heurística não medida não entra como
+ganho.

@@ -1,7 +1,19 @@
 # Changelog
+## [docs] ADR-0030 fechada: `9` é nona sem sétima, baixo é inversão e extensão sobrevive por evidência (2026-12-02)
+
+A conversa de hoje fechou os casos que faltavam e **corrigiu dois erros da proposta**:
+
+- **`9` = nona acrescentada, sem sétima** (cifra brasileira, decisão do dono): `C9` = C E G D; `C7(9)` = C E G Bb D. A sétima passa a ser **sempre explícita**.
+- **`D E G C` = `C9/D`, e só.** A leitura `D9sus4` que a proposta admitia vinha da convenção do jazz (`9` com sétima); sob a régua do dono, `D9sus4` = `D E G A`, sem C. **A ambiguidade era da régua, não do acorde.**
+- **A raiz não vem do baixo.** As quatro vozes `C D E G`, `G C D E`, `E G C D`, `D E G C` têm o mesmo croma e saem `C9`, `C9/G`, `C9/E`, `C9/D`; o baixo decide a **inversão**, e o baixo que é a nona (`C9/D`) não é tom do acorde.
+- **Simplificado ≠ tríade.** O dono mostrou `C9/G`: a nona **fica** (é o que a banda toca) e o ornamento cai (`Gmaj7` → `G`). A regra vira **evidência** (está no baixo ou sustenta com a tríade), não lista de extensões; `sus4`, `dim` e `5` **não** se simplificam.
+- **Tom → grau**: o mesmo `C9/D` é I em C, IV sobre o baixo do V em G e **bVII marcado como empréstimo** em D; a música de G que abre em D e cai para `C9/D` é o caso real do dono.
+
+A [ADR-0030](docs/adr/0030-nomenclatura-de-acorde-por-tonalidade.md) foi reescrita com: taxonomia **determinística** por (conjunto, tom, baixo); incerteza como **nota detectada**, não como "duas leituras"; **estrutura publicada** no relatório (tônica, qualidade, baixo, extensões, grau) — hoje `tonica`/`qualidade` são `#[serde(skip)]`; e o aceite com os quatro casos de voz, os três tons e o par `C9/D` × `D9sus4`. **Status mantido: Proposto — o aceite é do dono.**
+
 ## [docs] ADR-0030 proposta: o nome do acorde depende da tonalidade (2026-12-02)
 
-O dono levantou, no gabarito de *Tudo é Teu*, a decisão que afeta o produto: **a taxonomia do acorde é função do tom**. `B–E–F#` é `Bsus4` em Si maior e `Em9/B`/`Esus2/B` em G; `Gmaj7`/`Bm7`/`Gsus2` que o motor escreveu são **arranjo** (F# agudo, baixo B, melodia A–G), não harmonia. **Proposta registrada** em [ADR-0030](docs/adr/0030-nomenclatura-de-acorde-por-tonalidade.md), aguardando o aceite do dono: **tonalidade primeiro** (ciclo de 5ª, maior vence o empate, margem declarada), **nomenclatura relativa ao tom**, **raiz pelo baixo**, tensões de arranjo/melodia tratadas como tensão, e **ambiguidade declarada** (`R02`/`R09`/`R11`). Alternativas recusadas: nome absoluto (atual, erra a taxonomia) e diatótico estrito (apaga empréstimo/dominante secundária). **Consequência de produto:** o **tom vira dado editável** (como o compasso), porque um tom errado renomeia a cifra inteira. Nada implementado: é decisão, e o aceite é do dono.
+O dono levantou, no gabarito de *Tudo é Teu*, a decisão que afeta o produto: **a taxonomia do acorde é função do tom**. `B–E–F#` é `Bsus4` em Si maior e `Em9/B`/`Esus2/B` em G; `Gmaj7`/`Bm7`/`Gsus2` que o motor escreveu são **arranjo** (F# agudo, baixo B, melodia A–G), não harmonia. **Proposta registrada** em [ADR-0030](docs/adr/0030-nomenclatura-de-acorde-por-tonalidade.md), aguardando o aceite do dono: **tonalidade primeiro** (ciclo de 5ª, maior vence o empate, margem declarada), **nomenclatura relativa ao tom**, **baixo como inversão** (não como raiz), tensões de arranjo/melodia tratadas como tensão, e **ambiguidade declarada** (`R02`/`R09`/`R11`) — *corrigido depois: ver a entrada mais recente, `9` sem sétima e `C9/D` sem leitura alternativa*. Alternativas recusadas: nome absoluto (atual, erra a taxonomia) e diatótico estrito (apaga empréstimo/dominante secundária). **Consequência de produto:** o **tom vira dado editável** (como o compasso), porque um tom errado renomeia a cifra inteira. Nada implementado: é decisão, e o aceite é do dono.
 
 ## [docs] Análise do pipeline harmônico por estilo proposto pelo dono (2026-12-02)
 
