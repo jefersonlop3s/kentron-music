@@ -84,6 +84,16 @@ candidatos no ciclo de 5ª**, medir a aderência nesse eixo e, em empate (margem
 baixa), **ficar com o maior** — e validar contra um conjunto rotulado por versão,
 porque trocar a régua sem referência é o mesmo erro de sempre. **Aberto.**
 
+## O caminho da precisão (análise de 2026-12-02)
+
+O dono trouxe uma proposta de pipeline (stems → chroma por batida → Viterbi com prior de
+estilo → relatório de incertezas). A análise está em
+[insight](../insights/2026-12-02-analise-do-pipeline-harmonico-por-estilo.md): **adotar**
+chroma por batida + Viterbi + posteriores + prior do baixo + relatório de incertezas (R01/R02/R05/
+R09 por batida; R07/R08/R10 globais) e **3 presets** com base pública; **recusar** o Python como
+produto, os 22 presets sem anotação e a concordância sintética. **Pré-requisito:** o conjunto de
+validação anotado (root/majmin). Sem ele, preset é opinião.
+
 ## O que falta para fechar
 
 1. **Precisão:** um conjunto de validação com gravações de referência (tom, acordes por compasso) e erro medido — hoje o motor não tem esse corpus.
