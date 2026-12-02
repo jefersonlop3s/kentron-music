@@ -243,6 +243,23 @@ Future<String> mixarStems({
   canais: canais,
 );
 
+/// Salva na obra a **cifra de acordes** que o motor já leu — o import deixa de
+/// criar uma obra sem notação.
+///
+/// # Errors
+///
+/// Devolve erro quando o `id` não serve de nome de arquivo, a obra não existe, a
+/// cifra gerada não é ChordPro válido ou o índice não pode ser gravado.
+Future<SongSummary> salvarCifraDaAnalise({
+  required String baseDir,
+  required String id,
+  required ResumoAnalise resumo,
+}) => RustLib.instance.api.crateBridgeSalvarCifraDaAnalise(
+  baseDir: baseDir,
+  id: id,
+  resumo: resumo,
+);
+
 /// Carrega uma cifra da biblioteca local e devolve o ChordPro.
 ///
 /// # Errors
@@ -1696,6 +1713,12 @@ class ResumoAnalise {
   /// Se o áudio mudar, o hash muda e a análise salva é **invalidada**.
   final String hashEntrada;
 
+  /// As **tags** do arquivo (`title`, `artist`, `album`, `date`), quando o
+  /// decodificador as leu. É o que permite nomear a obra como "Artista, Música
+  /// (Álbum, Ano)" em vez de usar o nome do arquivo. Análises salvas antes deste
+  /// campo voltam com o mapa vazio — `default` preserva o histórico.
+  final Map<String, String> metadados;
+
   const ResumoAnalise({
     required this.duracaoS,
     required this.taxa,
@@ -1709,6 +1732,7 @@ class ResumoAnalise {
     required this.baixo,
     required this.motor,
     required this.hashEntrada,
+    required this.metadados,
   });
 
   @override
@@ -1724,7 +1748,8 @@ class ResumoAnalise {
       dynamics.hashCode ^
       baixo.hashCode ^
       motor.hashCode ^
-      hashEntrada.hashCode;
+      hashEntrada.hashCode ^
+      metadados.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1742,7 +1767,8 @@ class ResumoAnalise {
           dynamics == other.dynamics &&
           baixo == other.baixo &&
           motor == other.motor &&
-          hashEntrada == other.hashEntrada;
+          hashEntrada == other.hashEntrada &&
+          metadados == other.metadados;
 }
 
 /// Uma seção da estrutura (`rotulo` é repetição; `papel` é inferência).

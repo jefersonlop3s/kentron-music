@@ -2619,3 +2619,15 @@ Primeiro achado do gate [`auditoria-de-seguranca`](../.agents/skills/auditoria-d
 **Medido no acervo real** (6 stems de "Um Lugar para 2", 284,88 s, 44,1 kHz): render **192 ms em release** (o artefato que o app usa; 6,3 s em debug), saída de **47 MB**, RMS **0,2408** contra **0,2741** do mix convertido — a soma dos stems do Demucs **não é** a gravação, e o app diz isso em vez de fingir que é. `mir_engine` +5 testes, `kentron_ffi` **80**, `flutter test` **184** (17 do Estudo reescritos), `cargo test --workspace` **417**, `analyze` limpo.
 
 **O que continua dependendo do dono:** o **ouvido** — a prova aceitável é ele ouvir o ensaio e não apontar onde está errado. E o preço declarado do relógio único: trocar solo/mute **recarrega a fonte** na posição atual (descontinuidade curta); o cache de mixdown cresce com os estados do mixer e ainda não tem limpeza.
+
+## R1 · A cifra chega à obra, o título é normalizado, o ruído sai (2026-12-02)
+
+**Status:** entregue e integrado (`main` local).
+
+**Demanda (dono, na tela):** *"CADÊ a cifra? Não renderiza, não mostra, não tenho acesso"*; *"essa lista de acordes também é desnecessária… não representa a cifra e só polui"*; *"o nome da música ou do Artista precisa de normalização… 'Artista, Música (Álbum, Ano)'… caixa alta só para a primeira letra de cada palavra"*.
+
+**Entregue:** (1) `sheet::cifra_de_acordes` monta o ChordPro a partir do relatório (título, tom, andamento, compasso e as seções com os acordes, sem repetir vizinho); a ponte expõe `salvar_cifra_da_analise`, que grava na obra **preservando a versão** (a gravação continua vinculada), e o import chama isso ao salvar a gravação — a obra nasce com notação. A biblioteca ganhou **Gerar cifra da gravação** para as obras importadas antes disto, lendo a análise salva pelo hash. (2) A lista de chips de acorde **saiu** do resumo, e a linha do compasso deixou de dizer "3/4 (o motor não decidiu)". (3) `tituloDaGravacao` compõe `Artista, Música (Álbum, Ano)` a partir das **tags** (agora em `ResumoAnalise.metadados`, com `serde(default)` para as análises antigas), com caixa de título e queda para o nome do arquivo (limpo de `-(k)`/`-(136k)` e separado por ` - `).
+
+**Prova:** `kentron_ffi` **81** (a obra ganha cifra sem perder a versão; guard de `..`), `mir_engine` **+2** (seções e acordes; sem seções vira um bloco), `flutter test` **193** (6 do título, 2 do import/cifra — inclusive a falha da cifra **não** derrubar a gravação salva), `cargo test --workspace` **421**, `analyze` limpo, `l10n` do diff verde.
+
+**Segue aberto — e é o que mais pesa no uso:** a **precisão** de tom/acordes do motor (a tela mostra o que ele leu, inclusive quando erra) e o **editor de ID3**; o **seletor de compasso** (o usuário indicar 3/4, 4/4, 6/8); o **voltar** do Modo Palco e da Prévia; e o áudio dos stems — medido em 2026-12-02: o **piano sai quase mudo** (LUFS −48,7 contra −19 dos outros) e há **vazamento** de voz no baixo e entre guitarra/piano (limite do Demucs 6s, não do player).

@@ -16,7 +16,8 @@ class CanalDeEstudo {
     required this.nome,
     required this.caminho,
     bool mudoInicial = false,
-  }) : mudo = mudoInicial;
+  }) : mudo = mudoInicial,
+       mudoPorDesign = mudoInicial;
 
   final String nome;
   final String caminho;
@@ -25,6 +26,11 @@ class CanalDeEstudo {
   double volume = 1.0;
   bool mudo;
   bool solo = false;
+
+  /// O mute **de fábrica** (o click entra mudo). Não conta como "o usuário mexeu
+  /// no mixer": sem isso o Estudo renderizava um mixdown logo ao abrir e o dono
+  /// nunca ouvia a gravação — medido no uso real de 2026-12-02.
+  final bool mudoPorDesign;
 }
 
 /// Cria o motor real (`just_audio`) para um caminho. Existe como função de topo
@@ -130,7 +136,10 @@ class _StudyPageState extends State<StudyPage> {
 
   /// O estado do mixer exige render? (solo, mute ou fader fora do neutro)
   bool get _mixerMexido => _canais.any(
-    (c) => c.solo || c.mudo || (c.volume - 1.0).abs() > 0.005,
+    (c) =>
+        c.solo ||
+        c.mudo != c.mudoPorDesign ||
+        (c.volume - 1.0).abs() > 0.005,
   );
 
   /// A fonte padrão: o mix importado; sem ele, o primeiro stem.

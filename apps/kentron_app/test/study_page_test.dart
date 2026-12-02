@@ -153,6 +153,29 @@ void main() {
     expect(find.text('Voz'), findsNWidgets(2), reason: 'grade e mixer');
   });
 
+  testWidgets('o click nasce mudo e isso NÃO força o mixdown', (tester) async {
+    // O defeito do uso real (2026-12-02): o click entra mudo por desenho, e o
+    // mixer contava isso como "usuário mexeu" — o Estudo abria com o mixdown dos
+    // stems e o dono nunca ouvia a gravação.
+    final motores = <MotorDuble>[];
+    final mixagens = <({String caminho, double ganho})>[];
+    await tester.pumpWidget(
+      _app(
+        motores,
+        mixagens,
+        mix: '/tmp/mix.wav',
+        stems: const <({String nome, String caminho, bool mudo})>[
+          (nome: 'Voz', caminho: '/tmp/voz.wav', mudo: false),
+          (nome: 'Click', caminho: '/tmp/click.wav', mudo: true),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(mixagens, isEmpty, reason: 'nenhum mixdown no estado neutro');
+    expect(motores.single.chamadas.first, 'abrir:/tmp/mix.wav');
+  });
+
   testWidgets('o mute renderiza a seleção e troca a fonte sem parar', (
     tester,
   ) async {
@@ -215,6 +238,7 @@ void main() {
         mix: '/tmp/mix.wav',
         stems: const <({String nome, String caminho, bool mudo})>[
           (nome: 'Voz', caminho: '/tmp/voz.wav', mudo: false),
+          (nome: 'Bateria', caminho: '/tmp/bateria.wav', mudo: false),
           (nome: 'Click', caminho: '/tmp/click.wav', mudo: true),
         ],
       ),

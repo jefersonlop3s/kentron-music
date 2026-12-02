@@ -54,6 +54,7 @@ ResumoAnalise _resumo() => ResumoAnalise(
   baixo: <BaixoTrecho>[],
   motor: 'mir_engine de mentira',
   hashEntrada: 'a' * 64,
+  metadados: const <String, String>{},
 );
 
 /// Monta a tela com um botão que dispara a abertura do Estudo.

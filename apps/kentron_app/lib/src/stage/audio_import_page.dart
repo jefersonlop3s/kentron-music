@@ -11,6 +11,7 @@ import 'package:kentron_app/src/stage/menu_principal.dart';
 import 'package:kentron_app/src/stage/modelo_do_whisper.dart';
 import 'package:kentron_app/src/stage/pesos_do_separador.dart';
 import 'package:kentron_app/src/stage/study_page.dart';
+import 'package:kentron_app/src/stage/titulo_da_gravacao.dart';
 import 'package:kentron_app/src/stage/transcricao_experimental.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -61,12 +62,16 @@ Future<SongSummary> salvarGravacaoImportada(
   rotulo: rotulo,
 );
 
-/// O título de uma gravação a partir do caminho: o nome do arquivo sem extensão.
-String _tituloDoArquivo(String caminho) {
-  final nome = caminho.split(RegExp(r'[/\\]')).last;
-  final ponto = nome.lastIndexOf('.');
-  return ponto > 0 ? nome.substring(0, ponto) : nome;
-}
+/// Salva na obra a **cifra de acordes** que a análise já produziu, para o import
+/// não deixar uma obra sem notação (o dono: "cadê a cifra?", 2026-12-02).
+Future<SongSummary> salvarCifraDaAnaliseNaBiblioteca(
+  String id,
+  ResumoAnalise resumo,
+) => salvarCifraDaAnalise(
+  baseDir: bibliotecaDir(),
+  id: id,
+  resumo: resumo,
+);
 
 /// Anexa a gravação a uma **versão** (o bundle) — o vínculo áudio↔notação da
 /// ADR-0025. Função de topo para a tela receber um dublê nos testes.
@@ -178,6 +183,7 @@ class AudioImportPage extends StatefulWidget {
     this.salvar = salvarAnaliseNaBiblioteca,
     this.anexar = anexarGravacaoNaBiblioteca,
     this.salvarGravacao = salvarGravacaoImportada,
+    this.salvarCifra = salvarCifraDaAnaliseNaBiblioteca,
     this.separar = separarStemsNaBiblioteca,
     this.gerarClick = gerarClickNaBiblioteca,
     this.medir = medirAderenciaDaLetra,
@@ -220,6 +226,10 @@ class AudioImportPage extends StatefulWidget {
     String? rotulo,
   })
   salvarGravacao;
+
+  /// Salva a **cifra de acordes** da análise na obra. Default: a ponte.
+  final Future<SongSummary> Function(String id, ResumoAnalise resumo)
+  salvarCifra;
 
   /// Separação de stems. Default: a ponte (F2.1); os testes injetam um dublê.
   final Future<Stems> Function(String caminho) separar;
@@ -610,12 +620,26 @@ class _AudioImportPageState extends State<AudioImportPage> {
     try {
       final salva = await widget.salvarGravacao(
         caminho,
-        titulo: _tituloDoArquivo(caminho),
+        // O título de exibição vem das **tags** (artist/album/date) e só cai no
+        // nome do arquivo quando elas faltam; a caixa é normalizada.
+        titulo: tituloDaGravacao(
+          metadados: resumo.metadados,
+          caminho: caminho,
+        ),
         tom: tom == '—' ? null : tom,
       );
+      // A obra nasce **com notação**: a cifra vem dos acordes que o motor já
+      // leu. Sem isto o import salvava a gravação e a biblioteca abria vazia.
+      SongSummary comCifra = salva;
+      try {
+        comCifra = await widget.salvarCifra(salva.id, resumo);
+      } on Object {
+        // A gravação já está salva; a cifra pode ser gerada depois pela biblioteca.
+        comCifra = salva;
+      }
       if (mounted) {
         setState(() {
-          _gravacaoSalva = salva;
+          _gravacaoSalva = comCifra;
           _erroGravacao = null;
         });
       }
@@ -1371,10 +1395,11 @@ class _ResumoDaAnalise extends StatelessWidget {
     final tom = resumo.tonalidade.fragil
         ? '${resumo.tonalidade.nome} (${l10n.audioImportNoReading})'
         : resumo.tonalidade.nome;
-    final compassoTexto = compasso.batidas == 0
+    // Sem decisão confiável, a linha **não** mostra um compasso: exibir "3/4 (o
+    // motor não decidiu)" contradiz a si mesma (medido na tela em 2026-12-02).
+    final compassoTexto = compasso.batidas == 0 || !compasso.confiavel
         ? l10n.audioImportNoReading
-        : '${compasso.nomeSugerido ?? '${compasso.batidas}/4'}'
-              '${compasso.confiavel ? '' : ' (${l10n.audioImportNoReading})'}';
+        : (compasso.nomeSugerido ?? '${compasso.batidas}/4');
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1389,16 +1414,6 @@ class _ResumoDaAnalise extends StatelessWidget {
           rotulo: l10n.audioImportSections,
           valor: '${resumo.secoes.length}',
         ),
-        const SizedBox(height: 12),
-        if (resumo.acordes.isNotEmpty)
-          Wrap(
-            spacing: 8,
-            runSpacing: 4,
-            children: <Widget>[
-              for (final trecho in resumo.acordes.take(24))
-                Chip(label: Text(trecho.acorde)),
-            ],
-          ),
         const SizedBox(height: 12),
         Text('${l10n.appCore}: ${resumo.motor}', style: estilo.labelSmall),
       ],

@@ -52,6 +52,7 @@ ResumoAnalise _resumo({int batidas = 4, bool confiavel = true}) => ResumoAnalise
   baixo: const <BaixoTrecho>[],
   motor: 'mir_engine 0.1.0-alpha.1',
   hashEntrada: 'a' * 64,
+  metadados: const <String, String>{},
 );
 
 ProgressoAnalise _concluido({ResumoAnalise? resumo, String? erro}) =>
@@ -100,6 +101,7 @@ Widget _app({
   Future<Stems> Function(String, List<String>)? importarStems,
   Future<SongSummary> Function(String, {String titulo, String? tom, String? rotulo})?
   salvarGravacao,
+  Future<SongSummary> Function(String, ResumoAnalise)? salvarCifra,
 }) => KentronApp(
   locale: const Locale('pt'),
   home: AudioImportPage(
@@ -108,6 +110,9 @@ Widget _app({
     analisar: analisar,
     salvar: salvar ?? (_, _) async {},
     anexar: anexar ?? (_, _) async {},
+    salvarCifra:
+        salvarCifra ??
+        (_, __) async => throw StateError('cifra não injetada'),
     salvarGravacao:
         salvarGravacao ??
         (caminho, {titulo = '', tom, rotulo}) async => SongSummary(
@@ -365,6 +370,7 @@ void main() {
                 baixo: const <BaixoTrecho>[],
                 motor: 'mir_engine 0.1.0-alpha.1',
                 hashEntrada: 'b' * 64,
+                metadados: const <String, String>{},
               ),
             ),
           ],
@@ -411,6 +417,84 @@ void main() {
       findsOneWidget,
     );
     expect(find.textContaining('somente leitura'), findsOneWidget);
+  });
+
+  testWidgets('o import salva a cifra de acordes junto com a gravação', (
+    tester,
+  ) async {
+    // O dono: "cadê a cifra? não renderiza, não mostra, não tenho acesso".
+    // A obra do import tem de nascer com notação, não só com a gravação.
+    String? idDaCifra;
+    ResumoAnalise? resumoDaCifra;
+    await tester.pumpWidget(
+      _app(
+        escolher: () async => '/tmp/lugar.wav',
+        analisar: (_) => Stream<ProgressoAnalise>.fromIterable(
+          <ProgressoAnalise>[_concluido(resumo: _resumo())],
+        ),
+        salvarGravacao: (caminho, {titulo = '', tom, rotulo}) async => SongSummary(
+          id: 'lugar-1234abcd',
+          title: titulo,
+          key: tom,
+          artist: null,
+          sections: 0,
+          chords: const <String>[],
+          core: 'falso',
+          temGravacao: true,
+        ),
+        salvarCifra: (id, resumo) async {
+          idDaCifra = id;
+          resumoDaCifra = resumo;
+          return SongSummary(
+            id: id,
+            title: 'lugar',
+            key: resumo.tonalidade.nome,
+            artist: null,
+            sections: 2,
+            chords: const <String>['G', 'D'],
+            core: 'falso',
+            temGravacao: true,
+          );
+        },
+      ),
+    );
+
+    await tester.tap(find.text('Escolher arquivo de áudio'));
+    await tester.pumpAndSettle();
+
+    expect(idDaCifra, 'lugar-1234abcd', reason: 'a cifra vai para a obra salva');
+    expect(resumoDaCifra?.bpm, 128.5, reason: 'usa a análise que já rodou');
+    expect(find.text('Na biblioteca: lugar'), findsOneWidget);
+  });
+
+  testWidgets('falha ao gerar a cifra não desfaz a gravação salva', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        escolher: () async => '/tmp/lugar.wav',
+        analisar: (_) => Stream<ProgressoAnalise>.fromIterable(
+          <ProgressoAnalise>[_concluido(resumo: _resumo())],
+        ),
+        salvarGravacao: (caminho, {titulo = '', tom, rotulo}) async => SongSummary(
+          id: 'lugar-1234abcd',
+          title: titulo,
+          key: tom,
+          artist: null,
+          sections: 0,
+          chords: const <String>[],
+          core: 'falso',
+          temGravacao: true,
+        ),
+        salvarCifra: (_, __) async => throw Exception('cifra falhou'),
+      ),
+    );
+
+    await tester.tap(find.text('Escolher arquivo de áudio'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Na biblioteca: Lugar'), findsOneWidget,
+        reason: 'o título exibido é normalizado (caixa de título)');
+    expect(find.textContaining('cifra falhou'), findsNothing,
+        reason: 'a cifra pode ser gerada depois; a gravação já está salva');
   });
 
   testWidgets('falha ao salvar a análise aparece na tela', (tester) async {

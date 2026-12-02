@@ -211,6 +211,79 @@ pub fn cifra_com_barras(relatorio: &Report, alinhadas: &[LinhaAlinhada], ficha: 
     saida
 }
 
+/// O que a cifra **só de acordes** precisa do relatório — sem letra.
+pub struct CifraDeAcordes<'a> {
+    /// Título da obra (o da versão, não o do arquivo).
+    pub titulo: &'a str,
+    /// Tom lido (`—` quando não há evidência).
+    pub tom: &'a str,
+    /// Andamento lido.
+    pub bpm: f32,
+    /// Compasso sugerido (ex.: `4/4`), quando o motor decidiu.
+    pub compasso: Option<&'a str>,
+    /// Os acordes no tempo: `(inicio_s, acorde)`.
+    pub acordes: &'a [(f32, String)],
+    /// As seções: `(inicio_s, fim_s, rótulo)`.
+    pub secoes: &'a [(f32, f32, Option<String>)],
+}
+
+/// A cifra **de acordes** (sem letra): o que o import salva para a obra não ficar
+/// sem notação.
+///
+/// Existe porque o import persistia a gravação e a obra abria **vazia** — o dono
+/// cobrou "cadê a cifra?" em 2026-12-02. O motor já lê os acordes; aqui eles viram
+/// ChordPro de verdade (título, tom, andamento, seções), e a tela do leitor
+/// desenha o que ela já sabe desenhar.
+#[must_use]
+pub fn cifra_de_acordes(cifra: &CifraDeAcordes<'_>) -> String {
+    let mut saida = format!("{{title: {}}}\n", cifra.titulo);
+    saida.push_str(&format!("{{key: {}}}\n", cifra.tom));
+    saida.push_str(&format!("{{tempo: {:.0}}}\n", cifra.bpm));
+    if let Some(compasso) = cifra.compasso {
+        saida.push_str(&format!("{{time: {compasso}}}\n"));
+    }
+    saida.push('\n');
+
+    let secoes: Vec<(f32, f32, Option<String>)> = if cifra.secoes.is_empty() {
+        // Sem seções: um bloco só com tudo (a tela não inventa estrutura).
+        let fim = cifra.acordes.last().map_or(0.0, |(inicio, _)| inicio + 4.0);
+        vec![(0.0, fim, None)]
+    } else {
+        cifra.secoes.to_vec()
+    };
+
+    for (indice, (inicio, fim, rotulo)) in secoes.iter().enumerate() {
+        let nome = rotulo
+            .clone()
+            .filter(|r| !r.trim().is_empty())
+            .unwrap_or_else(|| format!("Parte {}", indice + 1));
+        saida.push_str(&format!("[{nome}]\n"));
+        let mut na_linha = 0usize;
+        let mut anterior: Option<&str> = None;
+        for (quando, acorde) in cifra.acordes {
+            if *quando < *inicio || *quando >= *fim {
+                continue;
+            }
+            // Repetir o mesmo acorde em sequência não diz nada na cifra.
+            if anterior == Some(acorde.as_str()) {
+                continue;
+            }
+            anterior = Some(acorde.as_str());
+            saida.push_str(&format!("[{acorde}] "));
+            na_linha += 1;
+            if na_linha == 4 {
+                saida.push('\n');
+                na_linha = 0;
+            }
+        }
+        if na_linha != 0 {
+            saida.push('\n');
+        }
+        saida.push('\n');
+    }
+    saida
+}
+
 /// Insere o `|` na posição de cada barra (na régua de caractere da linha).
 fn com_barras(texto: &str, barras: &[usize]) -> String {
     if barras.is_empty() {
@@ -322,5 +395,71 @@ mod testes_da_grade {
     #[test]
     fn a_barra_cai_na_posicao_da_silaba() {
         assert_eq!(com_barras("Santo santo", &[0, 6]), "|Santo |santo|");
+    }
+}
+
+#[cfg(test)]
+mod testes_da_cifra_de_acordes {
+    use super::*;
+
+    #[test]
+    fn monta_o_chordpro_com_secoes_e_sem_repetir_vizinho() {
+        let acordes = vec![
+            (0.0f32, "D".to_owned()),
+            (2.0, "D".to_owned()),
+            (4.0, "A".to_owned()),
+            (6.0, "Bm".to_owned()),
+            (8.0, "G".to_owned()),
+            (20.0, "D".to_owned()),
+            (22.0, "A".to_owned()),
+        ];
+        let secoes = vec![
+            (0.0f32, 10.0f32, Some("Verso".to_owned())),
+            (10.0, 30.0, None),
+        ];
+        let cifra = cifra_de_acordes(&CifraDeAcordes {
+            titulo: "Um Lugar para 2",
+            tom: "D",
+            bpm: 76.0,
+            compasso: Some("4/4"),
+            acordes: &acordes,
+            secoes: &secoes,
+        });
+        assert!(cifra.contains("{title: Um Lugar para 2}"), "{cifra}");
+        assert!(cifra.contains("{key: D}"), "{cifra}");
+        assert!(cifra.contains("{tempo: 76}"), "{cifra}");
+        assert!(cifra.contains("{time: 4/4}"), "{cifra}");
+        assert!(cifra.contains("[Verso]"), "{cifra}");
+        assert!(
+            cifra.contains("[Parte 2]"),
+            "sem rótulo vira Parte N: {cifra}"
+        );
+        assert!(
+            cifra.contains("[D] [A] [Bm] [G]"),
+            "quatro acordes por linha, sem repetir D: {cifra}"
+        );
+        assert!(
+            !cifra.contains("[D] [D]"),
+            "o acorde repetido em sequência não entra: {cifra}"
+        );
+    }
+
+    #[test]
+    fn sem_secoes_gera_um_bloco_unico() {
+        let acordes = vec![(0.0f32, "G".to_owned()), (2.0, "C".to_owned())];
+        let cifra = cifra_de_acordes(&CifraDeAcordes {
+            titulo: "Sem estrutura",
+            tom: "G",
+            bpm: 120.0,
+            compasso: None,
+            acordes: &acordes,
+            secoes: &[],
+        });
+        assert!(cifra.contains("[Parte 1]"), "{cifra}");
+        assert!(cifra.contains("[G] [C]"), "{cifra}");
+        assert!(
+            !cifra.contains("{time:"),
+            "sem compasso não inventa: {cifra}"
+        );
     }
 }

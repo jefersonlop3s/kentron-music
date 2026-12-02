@@ -115,6 +115,12 @@ pub struct ResumoAnalise {
     /// **sha256 do arquivo analisado** — o que liga a análise à entrada (F1.3).
     /// Se o áudio mudar, o hash muda e a análise salva é **invalidada**.
     pub hash_entrada: String,
+    /// As **tags** do arquivo (`title`, `artist`, `album`, `date`), quando o
+    /// decodificador as leu. É o que permite nomear a obra como "Artista, Música
+    /// (Álbum, Ano)" em vez de usar o nome do arquivo. Análises salvas antes deste
+    /// campo voltam com o mapa vazio — `default` preserva o histórico.
+    #[serde(default)]
+    pub metadados: std::collections::HashMap<String, String>,
 }
 
 /// Analisa um arquivo de áudio do usuário e devolve o resumo musical.
@@ -137,7 +143,7 @@ pub fn analisar_audio(caminho: String) -> Result<ResumoAnalise, String> {
     let hash = hash_do_arquivo(caminho)?;
     let audio = mir_engine::decode::abrir(path)?;
     let relatorio = mir_engine::analyze(&audio, &mir_engine::Opts::default());
-    Ok(resumo_de_analise(&relatorio, hash))
+    Ok(resumo_de_analise(&relatorio, hash, audio.metadados))
 }
 
 /// A etapa da análise, para a barra de progresso da tela.
@@ -215,7 +221,7 @@ pub fn analisar_audio_com_progresso(caminho: String, sink: StreamSink<ProgressoA
     emitir(
         EtapaAnalise::Concluida,
         1.0,
-        Some(resumo_de_analise(&relatorio, hash)),
+        Some(resumo_de_analise(&relatorio, hash, audio.metadados)),
         None,
     );
 }
@@ -239,6 +245,7 @@ fn hash_do_arquivo(caminho: &str) -> Result<String, String> {
 fn resumo_de_analise(
     relatorio: &mir_engine::report::Report,
     hash_entrada: String,
+    metadados: std::collections::HashMap<String, String>,
 ) -> ResumoAnalise {
     let compasso = &relatorio.compasso;
     let tonalidade = &relatorio.tonalidade;
@@ -304,6 +311,7 @@ fn resumo_de_analise(
         // a versão do workspace, então o rótulo é fiel ao motor que respondeu.
         motor: format!("mir_engine {}", env!("CARGO_PKG_VERSION")),
         hash_entrada,
+        metadados,
     }
 }
 
@@ -837,6 +845,71 @@ pub fn mixar_stems(
     std::fs::rename(&temporario, &destino)
         .map_err(|erro| format!("erro ao promover {}: {erro}", destino.display()))?;
     Ok(destino.to_string_lossy().into_owned())
+}
+
+/// Salva na obra a **cifra de acordes** que o motor já leu — o import deixa de
+/// criar uma obra sem notação.
+///
+/// # Errors
+///
+/// Devolve erro quando o `id` não serve de nome de arquivo, a obra não existe, a
+/// cifra gerada não é ChordPro válido ou o índice não pode ser gravado.
+pub fn salvar_cifra_da_analise(
+    base_dir: String,
+    id: String,
+    resumo: ResumoAnalise,
+) -> Result<SongSummary, String> {
+    let id = id_de_arquivo(&id)?;
+    let path: &std::path::Path = base_dir.as_ref();
+    let dir = path.join(&id);
+    let bundle = notation_bundle::bundle_store::load_bundle(&dir)
+        .map_err(|erro| format!("erro ao carregar a obra {id}: {erro}"))?;
+    let titulo = bundle.title().to_owned();
+    let tom = {
+        let nome = resumo.tonalidade.nome.trim();
+        if nome.is_empty() || nome == "—" {
+            None
+        } else {
+            Some(nome)
+        }
+    };
+    let acordes: Vec<(f32, String)> = resumo
+        .acordes
+        .iter()
+        .map(|trecho| (trecho.inicio_s, trecho.acorde.clone()))
+        .collect();
+    let secoes: Vec<(f32, f32, Option<String>)> = resumo
+        .secoes
+        .iter()
+        .map(|secao| (secao.inicio_s, secao.fim_s, Some(secao.rotulo.clone())))
+        .collect();
+    let chordpro = mir_engine::sheet::cifra_de_acordes(&mir_engine::sheet::CifraDeAcordes {
+        titulo: &titulo,
+        tom: tom.unwrap_or("—"),
+        bpm: resumo.bpm,
+        compasso: resumo.compasso.nome_sugerido.as_deref(),
+        acordes: &acordes,
+        secoes: &secoes,
+    });
+    let song = ChordProParser::parse(&chordpro).map_err(|e| format!("cifra inválida: {e}"))?;
+    let song_id =
+        notation_bundle::bundle::SongId::new(&id).map_err(|e| format!("id inválido: {e}"))?;
+    // A **versão** (gravação vinculada, tom, intérprete) é preservada: a cifra é
+    // notação nova da mesma manifestação, não uma obra nova.
+    let bundle = notation_bundle::bundle::SongBundle::new(song_id.clone(), song)
+        .map_err(|e| format!("bundle inválido: {e}"))?
+        .com_versao(bundle.versao().clone());
+    notation_bundle::bundle_store::save_bundle(&dir, &bundle, None)
+        .map_err(|e| format!("erro ao salvar a cifra: {e}"))?;
+
+    let mut library = indice_atual(path)?;
+    library.remove(&song_id);
+    library
+        .add(bundle.clone())
+        .map_err(|e| format!("erro ao indexar a obra: {e}"))?;
+    notation_bundle::bundle_store::save_library(path, &library)
+        .map_err(|e| format!("erro ao salvar o índice: {e}"))?;
+    Ok(summary_do_bundle(&bundle))
 }
 
 /// Lê o índice da biblioteca tratando **apenas** o índice ausente como vazio.
@@ -3213,6 +3286,123 @@ mod tests {
                 "só a voz: {amostra}"
             );
         }
+    }
+
+    /// Um resumo de análise mínimo, com seções e acordes, para os testes da cifra.
+    fn resumo_com_acordes() -> ResumoAnalise {
+        ResumoAnalise {
+            duracao_s: 120.0,
+            taxa: 44_100,
+            afinacao_cents: 0.0,
+            bpm: 76.0,
+            compasso: CompassoResumo {
+                batidas: 4,
+                nome_sugerido: Some("4/4".to_owned()),
+                compasso_s: 1.57,
+                confiavel: true,
+                aviso_de_nivel: None,
+            },
+            tonalidade: TonalidadeResumo {
+                nome: "D".to_owned(),
+                segunda_nome: None,
+                correlacao: 0.9,
+                margem: 0.3,
+                fragil: false,
+            },
+            acordes: vec![
+                TrechoAcorde {
+                    inicio_s: 0.0,
+                    fim_s: 2.0,
+                    acorde: "D".to_owned(),
+                    confianca: 0.9,
+                    origem_terca: "croma".to_owned(),
+                },
+                TrechoAcorde {
+                    inicio_s: 2.0,
+                    fim_s: 4.0,
+                    acorde: "A".to_owned(),
+                    confianca: 0.8,
+                    origem_terca: "croma".to_owned(),
+                },
+                TrechoAcorde {
+                    inicio_s: 4.0,
+                    fim_s: 6.0,
+                    acorde: "Bm".to_owned(),
+                    confianca: 0.7,
+                    origem_terca: "croma".to_owned(),
+                },
+            ],
+            secoes: vec![SecaoAnalise {
+                inicio_s: 0.0,
+                fim_s: 60.0,
+                rotulo: "A".to_owned(),
+                papel: "verso".to_owned(),
+                energia_relativa: 1.0,
+            }],
+            dynamics: DynamicsResumo {
+                lufs: -14.0,
+                lra_lu: 6.0,
+                pico_dbfs: -1.0,
+            },
+            baixo: Vec::new(),
+            motor: "mir_engine teste".to_owned(),
+            hash_entrada: "a".repeat(64),
+            metadados: std::collections::HashMap::new(),
+        }
+    }
+
+    #[test]
+    fn a_gravacao_importada_ganha_cifra_sem_perder_a_versao() {
+        // O dono: "cadê a cifra? não renderiza, não mostra, não tenho acesso"
+        // (2026-12-02). A obra do import nasce sem notação; aqui ela recebe a
+        // cifra que o motor já leu — e a gravação continua vinculada.
+        let scratch = Scratch::new("cifra-da-analise");
+        let base = scratch.base_dir();
+        let audio = audio_de_mentira(&scratch, "lugar.wav", b"gravacao");
+        let salvo = salvar_gravacao_na_biblioteca(
+            base.clone(),
+            audio,
+            "Um Lugar para 2".to_owned(),
+            Some("D".to_owned()),
+            None,
+        )
+        .expect("salvar a gravação");
+        assert_eq!(salvo.sections, 0, "sem cifra ainda");
+
+        let com_cifra =
+            salvar_cifra_da_analise(base.clone(), salvo.id.clone(), resumo_com_acordes())
+                .expect("salvar a cifra");
+        assert_eq!(com_cifra.title, "Um Lugar para 2");
+        assert_eq!(com_cifra.sections, 1, "a seção do motor entrou");
+        assert_eq!(com_cifra.key.as_deref(), Some("D"));
+        assert!(com_cifra.tem_gravacao, "a versão continua com a gravação");
+        assert!(!com_cifra.chords.is_empty(), "os acordes aparecem na lista");
+
+        let chordpro = carregar_da_biblioteca(base.clone(), salvo.id.clone()).expect("ler");
+        assert!(chordpro.contains("{title: Um Lugar para 2}"), "{chordpro}");
+        assert!(
+            chordpro.contains("[D] [A] [Bm]"),
+            "acordes em sequência: {chordpro}"
+        );
+        assert!(chordpro.contains("[A]"), "a seção: {chordpro}");
+
+        // A lista é a única fonte da biblioteca: o que ela diz tem de bater.
+        let lista = listar_biblioteca(base).expect("listar");
+        assert_eq!(lista.len(), 1);
+        assert_eq!(lista[0].sections, 1);
+    }
+
+    #[test]
+    fn salvar_cifra_recusa_id_que_escapa_do_diretorio() {
+        let scratch = Scratch::new("cifra-guard");
+        assert!(
+            salvar_cifra_da_analise(
+                scratch.base_dir(),
+                "../fora".to_owned(),
+                resumo_com_acordes()
+            )
+            .is_err()
+        );
     }
 
     #[test]

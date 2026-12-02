@@ -102,6 +102,41 @@ class _LibraryPageState extends State<LibraryPage> {
     await _recarregar();
   }
 
+  /// Gera a cifra de uma obra que só tem gravação, usando a análise já salva
+  /// (chave = hash da entrada). É o caminho para as obras importadas **antes** de
+  /// o import passar a salvar a notação.
+  Future<void> _gerarCifra(SongSummary obra) async {
+    final l10n = CoreL10n.of(context);
+    final mensageiro = ScaffoldMessenger.of(context);
+    try {
+      final gravacao = await gravacaoDaObra(obra.id);
+      if (gravacao == null) {
+        mensageiro.showSnackBar(SnackBar(content: Text(l10n.estudoSemGravacao)));
+        return;
+      }
+      final salva = await lerAnalise(
+        baseDir: bibliotecaDir(),
+        hash: gravacao.hash,
+      );
+      if (salva == null) {
+        mensageiro.showSnackBar(SnackBar(content: Text(l10n.obraSemAnalise)));
+        return;
+      }
+      await salvarCifraDaAnalise(
+        baseDir: bibliotecaDir(),
+        id: obra.id,
+        resumo: salva.resumo,
+      );
+      await _recarregar();
+      mensageiro.showSnackBar(SnackBar(content: Text(l10n.obraCifraGerada)));
+    } on Object catch (erro) {
+      if (!mounted) return;
+      mensageiro.showSnackBar(
+        SnackBar(content: Text('${l10n.obraCifraFalhou}: $erro')),
+      );
+    }
+  }
+
   Future<void> _renomear(SongSummary obra) async {
     final l10n = CoreL10n.of(context);
     final controller = TextEditingController(text: obra.title);
@@ -295,6 +330,8 @@ class _LibraryPageState extends State<LibraryPage> {
                         _abrirEstudo(musica);
                       case 'palco':
                         _abrirModoPalco(indice);
+                      case 'cifra':
+                        _gerarCifra(musica);
                       case 'renomear':
                         _renomear(musica);
                       case 'relocalizar':
@@ -310,6 +347,14 @@ class _LibraryPageState extends State<LibraryPage> {
                         child: ListTile(
                           leading: const Icon(Icons.graphic_eq),
                           title: Text(l10n.obraAbrirEstudo),
+                        ),
+                      ),
+                    if (musica.temGravacao && musica.sections == 0)
+                      PopupMenuItem<String>(
+                        value: 'cifra',
+                        child: ListTile(
+                          leading: const Icon(Icons.auto_awesome_outlined),
+                          title: Text(l10n.obraGerarCifra),
                         ),
                       ),
                     if (musica.temGravacao)
