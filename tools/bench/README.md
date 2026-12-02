@@ -28,10 +28,31 @@ confiança global 0,92, primeiras barras `F | F G G Am | Am`. Com `generic`, os
 mesmos acordes (o prior mudou 0% das batidas) — o prior de estilo não decide
 nada nesta gravação.
 
-## O que falta para fechar o ciclo
+## O ciclo do gabarito (mede o NOSSO motor)
 
-O `avaliar` lê uma **planilha .xlsx com cabeçalho na linha 4** (`Batida*`,
-`Corrigido*`, `Confian*`) — e o `analisar` escreve **CSV** (`batida1..m`,
-`confianca_min`), não a planilha. Sem esse elo, a avaliação exige montar a
-planilha à mão. O elo certo é gerar a planilha a partir do **nosso** motor
-(`mir --json` → xlsx), para a anotação medir o produto, não a bancada.
+O `analisar` acima mede a bancada Python. Para medir o **produto**, o gabarito
+sai do nosso motor:
+
+```bash
+# 1) CSV de gabarito (você lê e edita)
+python3 tools/bench/planilha.py --audio "musica.mp3" --compasso 4/4 \
+    --out ~/Documents/kentron-gabaritos
+
+# 2) edite só as colunas Corrigido (em branco = previsão correta)
+
+# 3) CSV -> XLSX no formato do avaliador
+./venv/bin/pip install openpyxl
+python3 tools/bench/csv_para_xlsx.py ~/Documents/kentron-gabaritos/*.csv
+
+# 4) avalia
+./venv/bin/python tools/bench/pipeline.py avaliar ~/Documents/kentron-gabaritos/gabaritos.xlsx
+```
+
+`planilha.py` usa a grade **medida** (`inicio_s`, `periodo_s`, `compasso_s`), não o
+BPM — o motor avisa quando os dois divergem em oitava (143,9 × 71,9 = 2,00 no
+*Agnus Dei*). `--compasso` força a contagem quando o motor abstém.
+
+**Limites declarados:** a fase da grade pode estar deslocada (o Agnus entra no
+tempo 4 com margem 0,036); a coluna `Confiança` é a margem por trecho do motor
+(0,03–0,09), então as **faixas** do avaliador só ficam úteis quando o
+HMM/posteriores entrar; e os acordes saem com `5` onde a terça é fraca.
