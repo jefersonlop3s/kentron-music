@@ -109,11 +109,24 @@ class _ProjectionPageState extends State<ProjectionPage> {
   Widget build(BuildContext context) {
     final l10n = CoreL10n.of(context);
     final secoes = widget.song.sections;
+    // A projeção é tela cheia e não tem AppBar: Esc e um botão discreto saem.
+    void sair() => Navigator.of(context).maybePop();
+    final podeSair = Navigator.of(context).canPop();
     if (secoes.isEmpty) {
-      return const Scaffold(
+      return Scaffold(
         backgroundColor: _slateInk,
-        body: Center(
-          child: Text('—', style: TextStyle(color: _paperWhite, fontSize: 64)),
+        body: Stack(
+          children: <Widget>[
+            const Center(
+              child: Text('—', style: TextStyle(color: _paperWhite, fontSize: 64)),
+            ),
+            if (podeSair)
+              Positioned(
+                top: 8,
+                right: 8,
+                child: _BotaoSair(onPressed: sair, l10n: l10n),
+              ),
+          ],
         ),
       );
     }
@@ -124,6 +137,7 @@ class _ProjectionPageState extends State<ProjectionPage> {
         bindings: <ShortcutActivator, VoidCallback>{
           const SingleActivator(LogicalKeyboardKey.arrowRight): _proxima,
           const SingleActivator(LogicalKeyboardKey.arrowLeft): _anterior,
+          const SingleActivator(LogicalKeyboardKey.escape): sair,
         },
         child: Focus(
           autofocus: true,
@@ -134,35 +148,46 @@ class _ProjectionPageState extends State<ProjectionPage> {
               MediaQuery.sizeOf(context).width,
             ),
             child: SafeArea(
-              child: Column(
+              child: Stack(
                 children: <Widget>[
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 48,
-                        vertical: 32,
-                      ),
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: _ConteudoDaSecao(
-                          secao: secao,
-                          subPagina: _subPagina,
-                          linhasPorPagina: _linhasPorPagina,
+                  Column(
+                    children: <Widget>[
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 48,
+                            vertical: 32,
+                          ),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: _ConteudoDaSecao(
+                              secao: secao,
+                              subPagina: _subPagina,
+                              linhasPorPagina: _linhasPorPagina,
+                            ),
+                          ),
                         ),
                       ),
+                      _Rodape(
+                        l10n: l10n,
+                        indice: _indice,
+                        total: secoes.length,
+                        subPagina: _totalSubPaginas > 1 ? _subPagina : null,
+                        totalSubPaginas:
+                            _totalSubPaginas > 1 ? _totalSubPaginas : null,
+                        temAnterior: _temAnterior,
+                        temProxima: _temProxima,
+                        onAnterior: _anterior,
+                        onProxima: _proxima,
+                      ),
+                    ],
+                  ),
+                  if (podeSair)
+                    Positioned(
+                      top: 8,
+                      right: 8,
+                      child: _BotaoSair(onPressed: sair, l10n: l10n),
                     ),
-                  ),
-                  _Rodape(
-                    l10n: l10n,
-                    indice: _indice,
-                    total: secoes.length,
-                    subPagina: _totalSubPaginas > 1 ? _subPagina : null,
-                    totalSubPaginas: _totalSubPaginas > 1 ? _totalSubPaginas : null,
-                    temAnterior: _temAnterior,
-                    temProxima: _temProxima,
-                    onAnterior: _anterior,
-                    onProxima: _proxima,
-                  ),
                 ],
               ),
             ),
@@ -293,6 +318,25 @@ class _Rodape extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+
+/// O botão discreto que sai da projeção — só aparece quando há para onde voltar
+/// (como fonte do OBS a projeção é a raiz e o botão não existe).
+class _BotaoSair extends StatelessWidget {
+  const _BotaoSair({required this.onPressed, required this.l10n});
+
+  final VoidCallback onPressed;
+  final CoreL10n l10n;
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      tooltip: l10n.acaoCancelar,
+      onPressed: onPressed,
+      icon: const Icon(Icons.close, color: _paperWhite, size: 22),
     );
   }
 }

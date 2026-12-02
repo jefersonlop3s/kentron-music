@@ -9,6 +9,7 @@ import 'package:kentron_app/src/preview/screens/onboarding_screen.dart';
 import 'package:kentron_app/src/preview/screens/settings_screen.dart';
 import 'package:kentron_app/src/preview/screens/stage_screen.dart';
 import 'package:kentron_app/src/preview/screens/workstation_screen.dart';
+import 'package:kentron_app/src/preview/preview_root.dart';
 import 'package:kentron_app/src/preview/shell.dart';
 import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:material_ui/material_ui.dart';
@@ -28,6 +29,34 @@ Widget _envolver(Widget child, {Locale? locale}) => MaterialApp(
 );
 
 void main() {
+  testWidgets('a prévia aberta por cima do app tem saída', (tester) async {
+    // Ela é empurrada pelo menu; sem o fechar, o usuário não volta (2026-12-02).
+    await tester.pumpWidget(
+      _envolver(
+        Builder(
+          builder: (context) => Scaffold(
+            body: Center(
+              child: FilledButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: (_) => const PreviewRoot()),
+                ),
+                child: const Text('prévia'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('prévia'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PreviewRoot), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Cancelar'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PreviewRoot), findsNothing);
+  });
+
   testWidgets('a prévia abre no onboarding e conclui para a barra de 5 abas', (
     tester,
   ) async {

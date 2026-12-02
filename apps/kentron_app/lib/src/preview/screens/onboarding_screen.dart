@@ -42,6 +42,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 children: <Widget>[
                   const KentronLogo(),
                   const Spacer(),
+                  if (Navigator.of(context).canPop())
+                    IconButton(
+                      tooltip: CoreL10n.of(context).acaoCancelar,
+                      onPressed: () => Navigator.of(context).pop(),
+                      icon: const Icon(Icons.close, size: 20),
+                    ),
                   Pill(
                     _t.onboardingStep(_passo + 1, 3),
                     color: KentronColors.secondary,

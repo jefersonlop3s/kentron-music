@@ -1,4 +1,8 @@
 # Changelog
+## [fix] Saída do Modo Palco (projeção) e da Prévia de telas (2026-12-02)
+
+O dono: *"não tem como voltar quando entra no modo palco, e mesmo no modo mock não tenho como retornar"*. **Projeção** (`ProjectionPage`) é tela cheia, sem AppBar, e era empurrada por cima do leitor: agora sai por **Esc** e por um **botão discreto** no canto — que **não aparece** quando ela é a raiz (fonte do OBS), onde não há para onde voltar. **Prévia**: o `PreviewTopBar` ganhou **fechar** quando há pilha, e o onboarding idem; como entrada do OBS/app standalone, o botão não existe. **Medido:** `flutter test` **187** (2 testes novos: botão e Esc saem da projeção e a raiz não mostra botão; a prévia aberta por cima volta), `analyze` limpo, `l10n` verde.
+
 ## [feat] E-001 F2: o aviso da letra diz qual é o problema (2026-12-02)
 
 O aviso existia como um booleano ("a letra parece incompleta") e mandava o usuário procurar no lugar errado. Agora há **diagnóstico**, com dois sinais independentes: **cobertura** (o que a gravação não entrega da letra) e **conteúdo em bloco fora da letra** (o que a gravação canta e a letra não lista). Quatro casos — `fecha`, `conteudo_fora`, `cobertura_baixa`, `ambos` — cada um com a sua redação na tela, com os números (palavras em bloco, % de cobertura). **Cortes declarados:** o de conteúdo em bloco já existia (0,25, calibrado no repertório); o de cobertura é **novo e declarado** (0,70 — deixa passar ~1 de 4 linhas ausentes e barra o resto), a rever quando houver referência por versão. **Medido:** `mir_engine` (4 diagnósticos num teste), `kentron_ffi` (o rótulo na ponte), `flutter test` **184** (3 telas, incluindo o controle negativo: letra que fecha não vira alarme), `cargo test --workspace` **422**, `analyze` limpo, `l10n` verde.

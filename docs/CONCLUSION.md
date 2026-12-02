@@ -2661,3 +2661,15 @@ Primeiro achado do gate [`auditoria-de-seguranca`](../.agents/skills/auditoria-d
 **Prova:** `mir_engine` — um teste monta os quatro casos com as fixtures da métrica (perfeita → fecha; fala em bloco → conteúdo fora; gravação entrega 3 de 8 → cobertura baixa; as duas → ambos). `kentron_ffi` — o campo no DTO. `flutter test` **184** — três telas: conteúdo fora com os números, cobertura baixa com o %, e o **controle negativo** (letra que fecha não vira alarme). `cargo test --workspace` **422**, `analyze` limpo, `l10n` do diff verde.
 
 **Limite declarado:** os dois cortes **não** foram calibrados contra referência humana por versão — o de 0,25 tem base no repertório medido (10,2% média; 28–39% com fala), o de 0,70 é declarado. A calibração é frente própria.
+
+## R1 · Saída do Modo Palco e da Prévia (2026-12-02)
+
+**Status:** entregue e integrado (`main` local).
+
+**Demanda:** *"não tem como voltar quando entra no modo palco, e mesmo no modo mock não tenho como retornar para a página principal"*.
+
+**Causa:** a **projeção** é `Scaffold` de tela cheia, sem AppBar, e era empurrada por cima do leitor — sem botão e sem tecla, não havia saída no desktop. A **prévia** era empurrada com um `Scaffold` sem AppBar e o `PreviewTopBar` não tinha fechar.
+
+**Entregue:** projeção sai por **Esc** e por um botão discreto no canto, que só é renderizado quando `Navigator.canPop()` (como fonte do OBS ela é a raiz e o botão não existe); `PreviewTopBar` e o onboarding ganharam **fechar** na mesma condição.
+
+**Prova:** `flutter test` **187** — a projeção sai pelo botão e por Esc; como raiz **não** mostra o botão; a prévia empurrada volta. `analyze` limpo, `l10n` do diff verde.

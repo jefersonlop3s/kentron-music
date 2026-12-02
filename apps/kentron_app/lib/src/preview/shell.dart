@@ -49,6 +49,10 @@ class PreviewShellState extends State<PreviewShell> {
         children: <Widget>[
           PreviewTopBar(
             subtitle: _subtitulos(CoreL10n.of(context))[_aba],
+            // A prévia é ferramenta: aberta por cima do app, precisa de saída.
+            onClose: Navigator.of(context).canPop()
+                ? () => Navigator.of(context).pop()
+                : null,
             palco: _aba == 4,
             onGallery: () => Navigator.of(context).push(
               MaterialPageRoute<void>(

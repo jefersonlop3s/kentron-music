@@ -83,6 +83,52 @@ void main() {
     expect(find.text('C'), findsNothing);
   });
 
+  testWidgets('a projeção aberta por cima do app tem saída (botão e Esc)', (
+    tester,
+  ) async {
+    // Defeito do uso real (2026-12-02): a projeção é tela cheia, sem AppBar —
+    // e sem "voltar" o usuário ficava preso.
+    await tester.pumpWidget(
+      _montar(
+        Builder(
+          builder: (context) => Scaffold(
+            body: Center(
+              child: FilledButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const ProjectionPage(song: _cifra),
+                  ),
+                ),
+                child: const Text('projetar'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('projetar'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ProjectionPage), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ProjectionPage), findsNothing);
+
+    // E com Esc também sai.
+    await tester.tap(find.text('projetar'));
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.byType(ProjectionPage), findsNothing);
+  });
+
+  testWidgets('como raiz (fonte do OBS) não mostra botão de sair', (tester) async {
+    await tester.pumpWidget(_montar(const ProjectionPage(song: _cifra)));
+
+    expect(find.byTooltip('Cancel'), findsNothing);
+  });
+
   testWidgets('avança e volta por seção', (tester) async {
     await tester.pumpWidget(_montar(const ProjectionPage(song: _cifra)));
 

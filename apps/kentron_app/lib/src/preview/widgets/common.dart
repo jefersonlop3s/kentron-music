@@ -55,6 +55,7 @@ class PreviewTopBar extends StatelessWidget {
     this.palco = false,
     this.onGallery,
     this.onSettings,
+    this.onClose,
   });
 
   final String? subtitle;
@@ -64,6 +65,10 @@ class PreviewTopBar extends StatelessWidget {
   final bool palco;
   final VoidCallback? onGallery;
   final VoidCallback? onSettings;
+
+  /// Sai da prévia. Só é passado quando há para onde voltar (a prévia aberta por
+  /// cima do app) — como fonte do OBS não existe "voltar".
+  final VoidCallback? onClose;
 
   @override
   Widget build(BuildContext context) {
@@ -105,6 +110,16 @@ class PreviewTopBar extends StatelessWidget {
                 onPressed: onGallery,
                 icon: const Icon(
                   Icons.grid_view,
+                  size: 20,
+                  color: KentronColors.onSurfaceVariant,
+                ),
+              ),
+            if (onClose != null)
+              IconButton(
+                tooltip: CoreL10n.of(context).acaoCancelar,
+                onPressed: onClose,
+                icon: const Icon(
+                  Icons.close,
                   size: 20,
                   color: KentronColors.onSurfaceVariant,
                 ),
