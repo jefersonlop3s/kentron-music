@@ -345,7 +345,16 @@ pub fn tem_terca(q: Qualidade) -> bool {
 /// Classe de altura a partir do nome na convenção da tela (`C`, `Db`, …).
 #[must_use]
 pub fn classe_do_nome(nome: &str) -> Option<usize> {
-    TONICAS.iter().position(|n| *n == nome)
+    // A tela escreve bemol; o músico digita sustenido no editor de tom — os dois
+    // são a mesma classe (`F#` = `Gb`).
+    match nome {
+        "C#" => Some(1),
+        "D#" => Some(3),
+        "F#" => Some(6),
+        "G#" => Some(8),
+        "A#" => Some(10),
+        _ => TONICAS.iter().position(|n| *n == nome),
+    }
 }
 
 /// Nome da classe de altura na convenção da tela: bemóis nas teclas pretas.

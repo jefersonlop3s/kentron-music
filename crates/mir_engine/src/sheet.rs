@@ -301,8 +301,35 @@ fn com_barras(texto: &str, barras: &[usize]) -> String {
 }
 
 /// Acordes de um intervalo qualquer, já sem repetir vizinho.
+/// O nome **transposto** pelo grau: a raiz e o baixo da barra mudam de classe; a
+/// qualidade fica. `D9/F#` (grau 0 em D) em C vira **`C9/E`**.
+#[must_use]
+pub fn transpor_nome(nome: &str, grau: u8, de: usize, para: usize) -> String {
+    let novo = (para + usize::from(grau)) % 12;
+    let bytes = nome.as_bytes();
+    let raiz_len = if bytes.len() >= 2 && (bytes[1] == b'#' || bytes[1] == b'b') {
+        2
+    } else {
+        1
+    };
+    let resto = &nome[raiz_len.min(nome.len())..];
+    if let Some((qualidade, baixo)) = resto.split_once('/') {
+        let classe_baixo = crate::chords::classe_do_nome(baixo).unwrap_or(0);
+        let grau_baixo = (classe_baixo + 12 - de % 12) % 12;
+        let novo_baixo = (para + grau_baixo) % 12;
+        format!(
+            "{}{}/{}",
+            crate::chords::nome_da_classe(novo),
+            qualidade,
+            crate::chords::nome_da_classe(novo_baixo)
+        )
+    } else {
+        format!("{}{}", crate::chords::nome_da_classe(novo), resto)
+    }
+}
+
 /// (tônica, menor) a partir do rótulo do tom (`C`, `Am`, `Bbm`).
-fn tom_do_rotulo(rotulo: &str) -> Option<(usize, bool)> {
+pub(crate) fn tom_do_rotulo(rotulo: &str) -> Option<(usize, bool)> {
     let rotulo = rotulo.trim();
     let (base, menor) = match rotulo.strip_suffix('m') {
         Some(b) if !b.is_empty() => (b, true),
@@ -543,6 +570,16 @@ mod testes_da_grade {
         );
         assert_eq!(batidas[0].0, 0.0);
         assert!((batidas[1].0 - 0.9).abs() < 1e-4);
+    }
+
+    #[test]
+    fn a_transposicao_leva_a_raiz_e_o_baixo() {
+        // D → C: o `i` (D) vira C; o `D9/F#` vira `C9/E`; o `D5` vira `C5`.
+        assert_eq!(super::transpor_nome("Dm", 0, 2, 0), "Cm");
+        assert_eq!(super::transpor_nome("D9/F#", 0, 2, 0), "C9/E");
+        assert_eq!(super::transpor_nome("D5", 0, 2, 0), "C5");
+        assert_eq!(super::transpor_nome("A", 7, 2, 0), "G");
+        assert_eq!(super::transpor_nome("Bm", 9, 2, 0), "Am");
     }
 
     #[test]

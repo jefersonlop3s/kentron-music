@@ -1,4 +1,12 @@
 # Changelog
+## [feat] O editor de tom: mudar o tom preferido regera a cifra pela estrutura (2026-12-03)
+
+ADR-0030, item 1: o tom agora é **dado editável** de verdade. Mudar o **tom preferido** da obra (`editar_obra`) **regera a cifra pela análise já salva**, transposta pelos graus — raiz **e baixo da barra** (`D9/F#` em D vira **`C9/E`** em C) — sem reanalisar o áudio. A edição é **atômica**: ou o tom e a cifra mudam juntos, ou nada muda (análise corrompida estoura em vez de deixar a cifra no tom velho em silêncio).
+
+**Defeito achado e corrigido de passagem:** `cifra_de_acordes` escreve só título, tom, andamento e compasso — a primeira versão da regeração teria **apagado** artista, álbum, ano e faixa da obra. A ficha é mesclada de volta ao reparsear a cifra, e o que a cifra escreve vence. O mesmo conserto vale para "Gerar cifra da gravação".
+
+Testes `editar_o_tom_regera_a_cifra_pela_analise_e_preserva_a_ficha`, `editar_o_tom_de_obra_sem_analise_nao_e_erro` e `a_transposicao_leva_a_raiz_e_o_baixo`; 87 em `kentron_ffi` (1 ignorado), 22 suítes, `flutter test` 192, clippy e analyze limpos.
+
 ## [feat] A transposição pela estrutura em graus (2026-12-03)
 
 `chords::nome_transposto`: o **grau é invariante** sob transposição — só a classe da tônica muda. `Dm` (o `i` de D) em C vira **`Cm`**; o `IV` `G` vira **`F`**; o `V` `A` vira **`G`**; e a nona acompanha (`G9` → `F9`). É o coração do **editor de tom** (ADR-0030): transpor deixa de ser reanálise.
