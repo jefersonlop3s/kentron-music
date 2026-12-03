@@ -32,6 +32,12 @@ pub enum Qualidade {
     /// inversão.
     Seis,
     SusDois,
+    /// `9` — a **nona acrescentada**, sem sétima (ADR-0030): `C9` = C E G D.
+    Nona,
+    /// `m9` — o menor com a nona acrescentada: `Cm9` = C Eb G D.
+    MenorNona,
+    /// `7(9)` — o dominante com sétima **e** nona: `C7(9)` = C E G Bb D.
+    SeteNona,
 }
 
 impl Qualidade {
@@ -47,6 +53,9 @@ impl Qualidade {
             Self::Potencia => "5",
             Self::Seis => "6",
             Self::SusDois => "sus2",
+            Self::Nona => "9",
+            Self::MenorNona => "m9",
+            Self::SeteNona => "7(9)",
         }
     }
 
@@ -62,6 +71,9 @@ impl Qualidade {
             Self::Potencia => &[0, 7],
             Self::Seis => &[0, 4, 7, 9],
             Self::SusDois => &[0, 2, 7],
+            Self::Nona => &[0, 4, 7, 2],
+            Self::MenorNona => &[0, 3, 7, 2],
+            Self::SeteNona => &[0, 4, 7, 10, 2],
         }
     }
 
@@ -71,7 +83,7 @@ impl Qualidade {
     /// "fundamental" é convenção, e `Csus4/F` e `Fsus2` são o mesmo conjunto
     /// de notas — escrever a barra ali seria decidir nomenclatura, não medir.
     fn tem_terca(self) -> bool {
-        !matches!(self, Self::SusQuatro | Self::Potencia)
+        !matches!(self, Self::SusQuatro | Self::SusDois | Self::Potencia)
     }
 }
 
@@ -79,7 +91,7 @@ impl Qualidade {
 ///
 /// Inclui `6` e `sus2`, que não são detectados mas são o outro nome legítimo do
 /// mesmo conjunto de notas.
-const QUALIDADES_NOME: [Qualidade; 10] = [
+const QUALIDADES_NOME: [Qualidade; 13] = [
     Qualidade::Maior,
     Qualidade::Menor,
     Qualidade::Sete,
@@ -90,6 +102,9 @@ const QUALIDADES_NOME: [Qualidade; 10] = [
     Qualidade::Diminuto,
     Qualidade::Potencia,
     Qualidade::Seis,
+    Qualidade::Nona,
+    Qualidade::MenorNona,
+    Qualidade::SeteNona,
 ];
 
 /// O mesmo conjunto de notas lido com o **baixo como raiz**, se isso for um
@@ -145,7 +160,7 @@ pub fn com_baixo(tonica: usize, qualidade: Qualidade, baixo_midi: u8) -> Option<
     Some(format!("{}/{}", nome(tonica, qualidade), TONICAS[classe]))
 }
 
-const QUALIDADES: [Qualidade; 8] = [
+const QUALIDADES: [Qualidade; 11] = [
     Qualidade::Maior,
     Qualidade::Menor,
     Qualidade::Sete,
@@ -154,6 +169,9 @@ const QUALIDADES: [Qualidade; 8] = [
     Qualidade::SusQuatro,
     Qualidade::Diminuto,
     Qualidade::Potencia,
+    Qualidade::Nona,
+    Qualidade::MenorNona,
+    Qualidade::SeteNona,
 ];
 
 /// Nomes de tônica na convenção da tela: bemóis nas teclas pretas.
@@ -340,6 +358,14 @@ fn melhor(croma: &[f32; 12]) -> (usize, Qualidade, f32, Qualidade, f32) {
         for qualidade in QUALIDADES {
             let t = template(tonica, qualidade);
             let similaridade: f32 = (0..12).map(|i| t[i] * normalizado[i]).sum();
+            // A **nona** precisa pagar para vencer a tríade: o 2º grau do croma
+            // costuma ser nota de passagem, e o template de quatro notas roubava
+            // votos (medido: o Redemption virava `C`). O peso só decide o
+            // **empate técnico**; com a nona forte, ela vence.
+            let similaridade = match qualidade {
+                Qualidade::Nona | Qualidade::MenorNona | Qualidade::SeteNona => similaridade * 0.9,
+                _ => similaridade,
+            };
             pontuacoes.push((tonica, qualidade, similaridade));
         }
     }
@@ -625,6 +651,16 @@ fn com_a_melodia(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_nona_e_acrescentada_sem_setima() {
+        // ADR-0030: `9` = a nona **sem** sétima; o dominante é `7(9)`.
+        assert_eq!(nome(0, Qualidade::Nona), "C9");
+        assert_eq!(nome(0, Qualidade::MenorNona), "Cm9");
+        assert_eq!(nome(0, Qualidade::SeteNona), "C7(9)");
+        assert_eq!(Qualidade::Nona.intervalos(), &[0, 4, 7, 2]);
+        assert_eq!(Qualidade::SeteNona.intervalos(), &[0, 4, 7, 10, 2]);
+    }
 
     #[test]
     fn o_grau_nomeia_o_acorde_sem_terca() {

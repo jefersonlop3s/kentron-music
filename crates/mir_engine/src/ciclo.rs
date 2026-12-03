@@ -60,10 +60,11 @@ fn trindade(menor: bool) -> [(usize, Qualidade, f32); 3] {
 /// sétima/nona **não contar** — medido na sequência do dono (2026-12-03), em que
 /// o `Am7` é a tônica e o ciclo não a via.
 pub(crate) fn combina(qualidade: Qualidade, esperada: Qualidade) -> bool {
-    use Qualidade::{Maior, MaiorSete, Menor, MenorSete, Seis, Sete};
+    use Qualidade::{Maior, MaiorSete, Menor, MenorNona, MenorSete, Nona, Seis, Sete, SeteNona};
     matches!(
         (qualidade, esperada),
-        (Maior | Sete | MaiorSete | Seis, Maior) | (Menor | MenorSete, Menor)
+        (Maior | Sete | MaiorSete | Seis | Nona | SeteNona, Maior)
+            | (Menor | MenorSete | MenorNona, Menor)
     )
 }
 

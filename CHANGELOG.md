@@ -1,4 +1,14 @@
 # Changelog
+## [feat] O vocabulário com a nona — `C9` é nona sem sétima (2026-12-03)
+
+ADR-0030, item 3: o `Qualidade` ganhou **`Nona`** (`C9` = C E G D), **`MenorNona`** (`Cm9`) e **`SeteNona`** (`C7(9)` = C E G Bb D), com sufixo, intervalos, detecção e família no ciclo/confronto.
+
+**A detecção exige penalidade 0,9 na nona.** O 2º grau do croma costuma ser **nota de passagem**, e o template de quatro notas roubava votos da tríade: sem a penalidade, a tônica do *Redemption* virava **`C`** (a cadência caía no último acorde); com ela, volta a **`Dm`** com consenso, e o *Mountain* segue **`Gm`** (ambíguo). O peso decide o **empate técnico** — com a nona forte, ela vence.
+
+**Corrigido de passagem:** o `SusDois` não tem terça; o `tem_terca` o tratava como se tivesse (só `sus4` e potência eram excluídos).
+
+Testes: `a_nona_e_acrescentada_sem_setima` e o `grau_e_diatonico` com a nona; 175 no núcleo, 22 suítes, clippy limpo.
+
 ## [feat] A estrutura em graus chega à tela: "fora do tom: N" (2026-12-03)
 
 O `TrechoAcorde` da ponte ganhou `grau` e `diatonico`, e o cartão da importação mostra **"fora do tom: N"** quando a análise tem acorde **não diatônico** (empréstimo ou dominante secundária). É o "porquê harmônico" visível: no *Redemption*, o `B` maior e o `E` maior aparecem como fora, enquanto o `G` (o `IV` da melódica) entra como dentro.
