@@ -1,4 +1,10 @@
 # Changelog
+## [med] *Faz Chover* é D; a terça não está no material (2026-12-02)
+
+O dono confirmou: *Faz Chover* é **D** (intro `Bm–G–D–A` 2×, `G9` antes da voz, voz em D). O motor diz **A** (margem 0,15) — **errado**; o ciclo e o encaixe diatônico dizem `D` e acertam. Na leitura certa a intro é `vi–IV–I–V`; na do motor seria `ii–bVII–IV–I`, com o `G` como empréstimo. **Primeira evidência real de que o segundo estimador corrige o primeiro.**
+
+Sobre a terça: o motor já usa a melodia para confirmar a terça de `5`/`sus` (`com_a_melodia`, limiar 20%). Medido nas 31 faixas: **51,1%** do tempo de acorde não tem terça; desses, **100% têm melodia presente**, mas **99% não têm a terça ≥20%** (maior ou menor). **A melodia não falta — ela não canta a terça**: em blues/rock distorcido o acorde de potência é a escrita e a linha evita a terça ou usa *blue note*. Consequência: o `5` está certo e deve continuar `5`; o **modo do tom** tem de vir da evidência de peça (encaixe + cadência + croma) ou sair **ambíguo** — a melodia não é remédio universal.
+
 ## [med] 1+3+5 no tom: o modo é limitado pela terça (2026-12-02)
 
 Primeira implementação dos três estimadores que o dono indicou (encaixe diatônico, dominante/cadência e Krumhansl) nas 31 faixas:

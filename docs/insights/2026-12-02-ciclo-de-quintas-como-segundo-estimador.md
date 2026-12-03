@@ -152,3 +152,40 @@ diatônico: é a mesma lacuna do acorde, que já apareceu na cifra.
 encaixe diatônico `D/Bm`. **Dois estimadores independentes apontam `D`**; o
 Krumhansl está sozinho em `A`. É o primeiro caso real em que a combinação
 discorda do motor.
+
+## *Faz Chover* é em `D` — confirmado pelo dono (2026-12-02)
+
+Verdade: intro `Bm – G – D – A` (2×), com um `G9` antes da voz; a voz entra em
+`D` ("Assim como a corça…"). **O motor diz `A` (margem 0,15)** — está errado.
+
+Na leitura certa (`D`), a intro é **`vi – IV – I – V`** — a progressão mais comum
+do repertório. Na leitura do motor (`A`), ela seria `ii – bVII – IV – I`: o `G`
+vira **empréstimo** e o `A` fica como tônica. O croma sozinho não distingue as
+duas; o **encaixe diatônico e o ciclo** distinguem — e os dois dizem `D`.
+
+**É a primeira evidência real de que o segundo estimador corrige o primeiro.**
+
+## A terça que o material não tem (medido, 2026-12-02)
+
+O dono apontou o caminho: acorde sem terça não decide sozinho — olhar a **linha
+melódica** contra ele. O motor **já faz isso** (`chords::com_a_melodia`, limiar de
+20% dos quadros com F0, calibrado em *Me Derramar*). Medido nas 31 faixas:
+
+| | |
+|---|---|
+| tempo de acorde sem terça (`5`/`sus`) | **51,1%** |
+| desses, com **melodia presente** (≥3 quadros com F0) | **100%** |
+| desses, com a terça na melodia **≥20%** (maior **ou** menor) | **~1%** (26 de 2.404 trechos) |
+| sem terça nenhuma na melodia | **99%** |
+
+**A melodia não falta — ela não canta a terça.** Em blues/rock de guitarra
+distorcida, o acorde de potência é a escrita (a terça embola), e a linha evita a
+terça ou usa a *blue note* (menor sobre maior). Não é falha do limiar nem do
+detector: **a terça não está no material** para ser encontrada.
+
+**Consequência de desenho:** o terceiro local **não é** a solução para o modo
+neste repertório. O `5` está certo e deve continuar `5` (fail-loud: não inventar
+terça). O modo do tom tem de sair da **evidência de nível de peça** — encaixe
+diatônico, cadência e croma — e, quando ela não bastar, o tom sai **ambíguo**.
+O caminho da melodia continua valendo para material onde ela canta a terça
+(gospel/pop), não como remédio universal.
