@@ -1,4 +1,17 @@
 # Changelog
+## [med] Baixo em 27 gravações de blues: registro coerente, confiança é o gargalo (2026-12-02)
+
+Medição do acervo do dono (`~/Music/MP3/Joe Bonamassa`, **27 faixas, 167 min, 14 ao vivo**) com o nosso motor. Registro em [insight](docs/insights/2026-12-02-medicao-do-baixo-em-27-gravacoes-de-blues.md).
+
+- **Registro coerente**: mediana entre B1 e D3, maioria E2–F2; conferência espectral independente em 4 faixas dá **80,7–88,8 Hz** (E2–F2) — o motor **não** está uma oitava acima na maior parte do material.
+- **Confiança é o gargalo**: mediana **0,47**; só **37%** do tempo ≥ 0,5; exigindo confiança e energia, a cobertura por faixa cai a 4–80%.
+- **Tom frágil**: margem mediana **0,12**; **8 de 27** abaixo de 0,10 — alvo do item 1 da ADR-0030.
+- **Nada abaixo de E1 (0%)** — a banda de 40 Hz esconde drop D/A.
+- **O teto fixo em E2 do prior não se sustenta**: a linha vive legitimamente em E2–F2; o prior tem de ser **relativo ao acorde**. Corrigido no GAP do baixo.
+- **BPM dobrado** em *Song of Yesterday* (158,7) e *Stop!* (171,4) — o ×2/÷2 do GAP do compasso.
+
+**Limites:** sem stems (o "baixo" pode incluir guitarra/teclado no grave), sem distinção acústico × elétrico e a confiança não é calibrada.
+
 ## [docs] ADR-0030 ACEITA: tom primeiro, baixo como inversão, extensão por evidência (2026-12-02)
 
 O dono fechou a decisão. O que passa a valer:

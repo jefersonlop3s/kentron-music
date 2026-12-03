@@ -77,6 +77,12 @@ Portanto:
 - **Limite declarado:** a base E2 é default de violão/guitarra; teclado com a
   mão esquerda abaixo (C2 = 65,4 Hz) muda a base, e a sonda é sintética — quem
   decide no acervo é o gabarito.
+- **Medido em 27 gravações de blues (2026-12-02): o teto fixo em E2 NÃO se
+  sustenta.** A linha vive legitimamente em **E2–F2** (pico espectral de 80,7–
+  88,8 Hz em 4 faixas conferidas), e "100% acima de E2" em algumas faixas não é
+  erro de oitava. O prior tem de ser **relativo ao acorde** — a nota de baixo é a
+  mais grave da harmonia —, não um índice fixo. Ver
+  [medição](../insights/2026-12-02-medicao-do-baixo-em-27-gravacoes-de-blues.md).
 
 ## O que sobra aberto (e é o que importa)
 
