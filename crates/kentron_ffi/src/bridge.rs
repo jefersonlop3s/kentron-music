@@ -3786,6 +3786,8 @@ mod tests {
                     acorde: "D".to_owned(),
                     confianca: 0.9,
                     origem_terca: "croma".to_owned(),
+                    grau: None,
+                    diatonico: None,
                 },
                 TrechoAcorde {
                     inicio_s: 2.0,
@@ -3793,6 +3795,8 @@ mod tests {
                     acorde: "A".to_owned(),
                     confianca: 0.8,
                     origem_terca: "croma".to_owned(),
+                    grau: None,
+                    diatonico: None,
                 },
                 TrechoAcorde {
                     inicio_s: 4.0,
@@ -3800,6 +3804,8 @@ mod tests {
                     acorde: "Bm".to_owned(),
                     confianca: 0.7,
                     origem_terca: "croma".to_owned(),
+                    grau: None,
+                    diatonico: None,
                 },
             ],
             secoes: vec![SecaoAnalise {
