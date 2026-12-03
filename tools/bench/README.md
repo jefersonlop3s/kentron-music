@@ -56,3 +56,23 @@ BPM — o motor avisa quando os dois divergem em oitava (143,9 × 71,9 = 2,00 no
 tempo 4 com margem 0,036); a coluna `Confiança` é a margem por trecho do motor
 (0,03–0,09), então as **faixas** do avaliador só ficam úteis quando o
 HMM/posteriores entrar; e os acordes saem com `5` onde a terça é fraca.
+
+## Verdade anotada (o que mede acerto, não concordância)
+
+`verdade.json` guarda o tom **confirmado** de cada obra (pelo dono, por cifra de
+referência ou pelo ouvido). É o insumo de `medir_verdade.py` (o placar MIREX por
+método) e de `calibrar_pesos.py` (a sensibilidade dos pesos).
+
+```json
+[{"slug": "<nome do JSON do mir, sem .json>", "tonica": 2, "modo": "menor",
+  "fonte": "cifra Dm (Dm F G Bb C)"}]
+```
+
+- `tonica`: 0 = C, 1 = Db, 2 = D, … (a mesma convenção do motor).
+- `modo`: `maior` ou `menor`.
+- `fonte`: de onde veio a verdade (dono, cifra, ouvido). Não é decoração: sem a
+  fonte, o registro vira opinião.
+
+Acrescentar verdade **não exige código**: edite o JSON e rode
+`python tools/bench/medir_verdade.py`. Com 20–30 tons, a calibração de pesos
+deixa de ser sensibilidade e passa a ser estimativa.

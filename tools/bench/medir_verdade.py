@@ -8,6 +8,7 @@ concordância.
     python tools/bench/medir_verdade.py
 """
 import glob
+import json
 import os
 import re
 import sys
@@ -19,15 +20,8 @@ NOTAS = M.NOTAS
 
 # slug do JSON -> (tônica, modo, fonte/observação)
 VERDADE = {
-    'fernandinho-faz-chover-cd-uma-nova-historia': (2, 'maior', 'dono: D (intro Bm-G-D-A, G9)'),
-    '10-joe-bonamassa-when-she-dances-lyrics-mp3': (0, 'maior', 'cifra: C; Am aceitável (dualidade de blues)'),
-    'rendido-estou-cd-extraordinario-amor-de-deus-aline-barros': (2, 'maior', 'cifra: D (D Bm A G)'),
-    '17-beth-joe-i-love-you-more-than-you-ll-ever-know-live-in-amsterdam-mp3': (0, 'menor', 'cifra: Cm (Cm7 Gm7 Ab7 G7)'),
-    '30-beth-joe-close-to-my-fire-live-from-amsterdam-mp3': (7, 'menor', 'cifra: Gm (Gm Dm Cm)'),
-    'agnus-dei-david-quinlan-dvd-no-infinito-deste-amor': (0, 'maior', 'cifra: C (I IV V ii vi)'),
-    '29-joe-bonamassa-mountain-climbing-official-music-video-mp3': (7, 'menor', 'cifra: Gm (Dm F Gm, drop D)'),
-    '24-joe-bonamassa-redemption-official-music-video-mp3': (2, 'menor', 'cifra: Dm (Dm D G F); D aceitável (mesma tônica)'),
-    '08-joe-bonamassa-official-still-water-live-at-radiocity-music-hall-mp3': (7, 'maior', 'cifra: G (G C Em Am B)'),
+    e['slug']: (e['tonica'], e['modo'], e['fonte'])
+    for e in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'verdade.json'), encoding='utf-8'))
 }
 
 

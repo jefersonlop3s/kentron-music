@@ -55,20 +55,25 @@ fn trindade(menor: bool) -> [(usize, Qualidade, f32); 3] {
     }
 }
 
-/// O **modo** pela mediante: `III` maior (3ª menor) → menor; `iii` menor (3ª
-/// maior) → maior. É o grau que separa as duas leituras quando o `IV` é maior
-/// (dórico) e o `I/IV/V` é o mesmo — medido no *Redemption* (2026-12-03):
-/// `F` maior 7% × `F#m` 0% → `Dm`.
+/// O **modo** pela mediante: a **classe** da terça acima da tônica.
+///
+/// - raiz a uma **terça menor** (grau 3) → menor (`III`; em Dm, `F`);
+/// - raiz a uma **terça maior** (grau 4) → maior (`iii`; em D, `F#m`).
+///
+/// A **qualidade do acorde não importa**: `Bb5` (potência) tem a raiz no
+/// terceiro grau menor de G e já diz "menor" — é o caso do *Mountain Climbing*,
+/// onde a guitarra em drop D toca quintas. Medido no *Redemption*: `F` maior 7%
+/// × `F#m` 0% → `Dm`.
 pub(crate) fn mediante(acordes: &[ChordSegment], tonica: usize) -> Option<bool> {
     let mut menor = 0.0_f32;
     let mut maior = 0.0_f32;
     for trecho in acordes {
         let grau = (trecho.tonica + 12 - tonica % 12) % 12;
         let duracao = (trecho.fim_s - trecho.inicio_s).max(0.0);
-        if grau == 3 && trecho.qualidade == Qualidade::Maior {
+        if grau == 3 {
             menor += duracao;
         }
-        if grau == 4 && trecho.qualidade == Qualidade::Menor {
+        if grau == 4 {
             maior += duracao;
         }
     }
@@ -242,6 +247,15 @@ mod tests {
         let e = estimar(&acordes).expect("tom");
         assert_eq!(e.nome, "Dm", "veio {}", e.nome);
         assert_eq!(e.mediante, Some(true));
+    }
+
+    #[test]
+    fn a_mediante_e_a_raiz_mesmo_em_potencia() {
+        // `G5` (tônica) + `Bb5` (terça menor, potência): o modo é **menor**.
+        let acordes = sequencia(&[(7, Potencia, 2.0), (10, Potencia, 1.0)]);
+        let e = estimar(&acordes).expect("tom");
+        assert_eq!(e.mediante, Some(true), "Bb5 é a III de Gm");
+        assert_eq!(e.nome, "Gm", "veio {}", e.nome);
     }
 
     #[test]

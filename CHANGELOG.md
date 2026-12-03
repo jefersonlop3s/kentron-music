@@ -1,4 +1,15 @@
 # Changelog
+## [fix] `V` como tônica: o `Mountain` deixa de afirmar `D` (2026-12-03)
+
+Duas correções que o GAP `2026-12-03-v-como-tonica` pedia:
+
+1. **A mediante olha a classe da terça**, não a qualidade do acorde: `Bb5` (potência) já diz "menor" (a raiz está no terceiro grau menor). Sem isso, as quintas do drop D escondiam o modo.
+2. **A fusão recusa o `V` como centro**: se a cadência escolhe a **quinta acima** do ciclo, ela está lendo a meia cadência como tônica — o centro é o do ciclo, e o resultado sai **sem consenso**. E **margem negativa não é consenso** (o tom escolhido pontua abaixo de outra tônica).
+
+**No *Mountain Climbing*:** ciclo e cadência caem em `Dm`, mas a margem do ciclo é **−0,020** → `consenso: false`; a tela mostra "`Dm` (sem leitura confiável)". Antes saía `D` com confiança. (`Gm` continua fora do alcance dos acordes detectados — o teto do dado.)
+
+**A verdade virou dado:** `tools/bench/verdade.json` (9 obras; formato no README do bench). `medir_verdade.py` e `calibrar_pesos.py` leem dele — acrescentar tons não exige código.
+
 ## [feat] A tela mostra as duas leituras quando o consenso não existe (2026-12-03)
 
 Sem `consenso` entre ciclo e cadência, o cartão da importação exibe **`Dm (ciclo) × D (cadência)`** — as duas leituras, em vez de afirmar um tom. Com consenso, mostra o fundido e marca "sem leitura confiável" só quando a margem é baixa. As etiquetas vêm do ARB (`audioImportKeyCycle`/`audioImportKeyCadence`/`audioImportKeyProfile`, pt/en/es; `gen-l10n` rodado; gate de l10n verde no arquivo). Teste de widget novo: *"sem consenso, a tela mostra as duas leituras, não uma"*; `flutter test` **190**.

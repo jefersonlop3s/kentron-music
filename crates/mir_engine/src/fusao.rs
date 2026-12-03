@@ -36,9 +36,24 @@ pub fn fundir(ciclo: Option<&Estimativa>, cadencia: Option<&Estimativa>) -> Opti
     match (ciclo, cadencia) {
         (Some(c), Some(k)) => {
             if (c.tonica, c.menor) == (k.tonica, k.menor) {
+                // Concordar no nome **não basta**: margem **negativa** quer dizer
+                // que o tom escolhido pontua abaixo de outra tônica (o caso do
+                // `Mountain`, em que a mediante vira o modo e a tônica perde
+                // força). Isso é ambiguidade, não consenso.
+                let margens_ok = c.margem >= 0.0 && k.margem >= 0.0;
                 return Some(Fundida {
                     tom: c.clone(),
-                    consenso: true,
+                    consenso: margens_ok,
+                });
+            }
+            // **O `V` como tônica** (GAP 2026-12-03-v-como-tonica): se a
+            // cadência escolheu a **quinta acima** do ciclo, ela está lendo o
+            // fim de frase no `V` (meia cadência) como centro. O centro é o do
+            // ciclo; a discordância vira **ambiguidade**, não escolha.
+            if (k.tonica + 12 - c.tonica) % 12 == 7 {
+                return Some(Fundida {
+                    tom: c.clone(),
+                    consenso: false,
                 });
             }
             let escolhido = if relativa(c) >= relativa(k) { c } else { k };
@@ -94,6 +109,28 @@ mod tests {
         let f = fundir(Some(&ciclo), Some(&cadencia)).expect("fusão");
         assert_eq!(f.tom.nome, "Am");
         assert!(!f.consenso, "discordância não pode virar certeza");
+    }
+
+    #[test]
+    fn a_cadencia_no_v_nao_vira_tonica() {
+        // `Mountain`: ciclo `Gm` (o centro) × cadência `Dm` (o `V` do laço).
+        // O centro vence e a discordância é **declarada**.
+        let ciclo = e(7, true, 0.5, 0.01);
+        let cadencia = e(2, true, 0.4, 0.09);
+        let f = fundir(Some(&ciclo), Some(&cadencia)).expect("fusão");
+        assert_eq!(f.tom.nome, "Gm");
+        assert!(!f.consenso);
+    }
+
+    #[test]
+    fn concordar_com_margem_negativa_nao_e_consenso() {
+        // `Mountain`: ciclo e cadência caem no mesmo `Dm`, mas a margem do ciclo
+        // é negativa (outra tônica pontua mais) — o app tem de marcar frágil.
+        let ciclo = e(2, true, 0.88, -0.02);
+        let cadencia = e(2, true, 0.48, 0.15);
+        let f = fundir(Some(&ciclo), Some(&cadencia)).expect("fusão");
+        assert_eq!(f.tom.nome, "Dm");
+        assert!(!f.consenso, "margem negativa é ambiguidade");
     }
 
     #[test]
