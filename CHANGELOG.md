@@ -1,4 +1,13 @@
 # Changelog
+## [docs] Redemption em Dm: o menor natural e o limite do i/iv/V (2026-12-03)
+
+O dono mandou a cifra de *Redemption* e pediu o debate. [Análise registrada](docs/insights/2026-12-03-redemption-dm-e-o-modo-menor-natural.md).
+
+- **É D menor natural (eólio)**: `Dm (i) · F (III) · G (IV) · Bb (VI) · C (VII)` — todos diatônicos, **sem `C#`**, sem dominante. A tônica é afirmada por **pedal e retorno** (`Dm 8×`, `Dm 4×`), não por cadência; o único `V→i` é o `A 4× → Dm 4×` do instrumental.
+- **O `G` é o `IV`**: abre o refrão e recebe a palavra "Redemption", mas nunca cadencia — é o que engana o ciclo e o motor.
+- **A tríade do menor (`i, iv, V`) é da harmônica**: a música não tem `Gm` nem `A`; tem `G` maior e `C`. Medido: o conjunto **eólio** (`i III IV VI VII`) corrige o Redemption (`Dm` 0,54) mas **quebra as maiores** (`Faz Chover` → `Bm`, 0,55) — porque o eólio da relativa é o mesmo conjunto da maior. **Cobertura × ênfase da tônica: 6/9 (0,811)**, abaixo da cadência (0,833).
+- **O teto é o dado de acorde**: o `Faz Chover` erra para `A` em qualquer método porque os acordes detectados são `A`-pesados — não é o método de tom, é a extração de acorde.
+
 ## [med] Redemption em Dm entra: a cadência passa o ciclo (2026-12-03)
 
 O dono confirmou mais uma: *Redemption* em **Dm** (`Dm D G F`; o próprio dono diz "meio ambíguo"). Com **9 obras**, o placar MIREX virou:
