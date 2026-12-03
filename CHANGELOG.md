@@ -1,4 +1,8 @@
 # Changelog
+## [docs] Pesquisa do dono: o que falta ao baixista no Moises e no Cifra Club (2026-12-02)
+
+Registrado em [insight](docs/insights/2026-12-02-o-que-falta-ao-baixista-moises-e-cifra-club.md). O achado: **Moises entrega o áudio do baixo sem nota; Cifra Club entrega texto sem vínculo com a gravação**; nenhum relaciona **nota → acorde**. Sete lacunas mapeadas (linha como dado, ritmo/duração, posição no braço, ghost/slide, feel, versão/confiabilidade, porquê harmônico). **Limite técnico relatado:** 0,60 de acurácia global num modelo de jazz (Abeßer e Müller, 2021), com **erro de oitava por sobreposição de harmônicos** — o mesmo que a nossa sonda mediu. **O que confirma:** o vínculo com a gravação (sha256/versões) é o diferencial, e confiança por nota + guiado marcado é a resposta certa. **O que acrescenta e é barato:** nota → **função no acorde** (raiz/5ª/aproximação/passagem/inversão), que sai do `grau` da ADR-0030 e ninguém entrega; e o gate de **nota percussiva** no guia, usando `tonalidade` por quadro. **Ressalva:** o "feel em números" herda o erro da grade (margem 0,036 no *Agnus Dei*). Evidência de fórum é anedótica; o 0,60 é jazz/2021, não o nosso domínio.
+
 ## [test] O baixo erra a oitava para cima quando a fundamental é fraca (2026-12-02)
 
 O dono pediu o teste no **nosso** motor (soma de harmônicos), suspeitando erro de oitava em 61,7–82,4 Hz. Sonda nova (`crates/mir_engine/tests/probe_oitava.rs`, ignorada no CI): 11 fundamentais × 3 perfis = 33 casos, **19 erram — todos +12 semitons, nenhum −12**. A condição é **fundamental fraca** (E1–A2) e o D1 (36,71 Hz) erra nos três perfis porque está **fora da banda de 40 Hz**. A **confiança é 1,00 em todos os casos**, inclusive nos erros.

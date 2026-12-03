@@ -51,6 +51,12 @@ Stems de *"Um Lugar para 2"* (`stems/d77ec780…`, 6 WAV, 44,1 kHz, 284,88 s —
 
 ## Caminho proposto (2026-12-02): guia MIDI no baixo — auxílio, nunca juiz
 
+**Contexto de produto:** a [pesquisa do dono](../insights/2026-12-02-o-que-falta-ao-baixista-moises-e-cifra-club.md)
+mostra que Moises entrega o áudio sem notas e o Cifra Club entrega texto sem
+vínculo com a gravação — e que **nenhum dos dois relaciona a nota ao acorde**.
+O guia e a linha de baixo não competem com stem: competem com a **ausência de
+dado**.
+
 O dono propôs usar a **nota mais grave da harmonia** como **auxílio MIDI** para
 definir a saída audível do baixo quando a separação não resolve a nota — e exigiu
 que ela **pulse como um baixo**, seguindo o desenho rítmico da música.
