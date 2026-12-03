@@ -72,6 +72,20 @@ conjunto desbalanceado não separa o certo do frequente.**
    número estreita o que a coisa é: "não é o detector, não é a banda, não é a
    janela, não é a âncora" é resultado.
 
+## O conjunto de teste também tem classes
+
+O viés de cobertura não é só do bench: vale para o **fixture**. Caso de origem
+(2026-12-03): a prova sintética do editor de tom usava uma análise com `fundida`
+e `grau`; as **7 análises reais** da biblioteca eram anteriores a esses campos —
+**0 de 7** tinham `grau`. O teste sintético passou; a obra real mostrou
+`{key: C}` com acordes em `A`.
+
+- Liste as **classes do dado** antes de confiar no fixture: versão de schema,
+  origem (sintético × acervo), tamanho, plataforma.
+- **A forma antiga é uma classe obrigatória** em produto que já roda — ela é a
+  maioria do acervo real, não a exceção.
+- Fixture só com a forma recém-construída mede a sua construção, não o que existe.
+
 ## Ritual
 
 1. Medir no conjunto próprio — sabendo que é interno.

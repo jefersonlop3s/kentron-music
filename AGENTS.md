@@ -109,5 +109,6 @@ Transversais (carregar sempre): `vies-de-plausibilidade`, `disciplina-de-validac
 | `ssh-no-windows` | ao configurar SSH por chave para uma VM Windows, ao depurar "Permission denied (publickey)" com a chave certa no lugar, e antes de escrever `authorized_keys` por PowerShell |
 | `guarda-de-transacao-de-ref` | ao escrever ou depurar hook `reference-transaction`; ao ver "APAGARIA a branch main" sem nada apagado; ao ver `error: task 'pack-refs' failed` |
 | `auditoria-de-seguranca` | em **toda entrega de épico** e ao mexer na ponte FFI, exportação/projeção ou segredos — as 5 categorias adaptadas à stack (local-first), com relatório em `docs/audit/` |
+| `dado-derivado-e-regeneracao` | ao regerar cifra/relatório a partir de resumo, ao transpor, e ao editar dado que deriva outro (tom → acordes, análise → ficha) |
 
 Toda lição que custou uma sessão vira skill (julgamento) ou gate (mecanismo) — skill `prosa-vira-gate`.

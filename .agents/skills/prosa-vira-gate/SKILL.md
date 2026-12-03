@@ -21,6 +21,13 @@ O princípio: **o que é verificável por regra/script é automatizado; a prosa 
 5. **Prove no sentido negativo** antes de propagar: o gate reprova o caso do incidente e libera o caso legítimo vizinho. Casos de origem: um gate novo era chamado antes de ser definido (o `command not found` foi engolido e o push autorizado sem o gate rodar); outro usava `comm` com ordenação de locale incompatível e passava verde com a colisão presente.
 6. **Cite a origem** no próprio gate (data, documento) e registre a entrega nos dois registros (PENDING/CONCLUSION).
 
+**O caso vizinho pode ser o próprio motor** (2026-12-03): o primeiro conserto da
+grafia de dois acidentes foi global (limitar a um acidente) e quebrou o
+round-trip legítimo de `F##dim`, que um teste existente já protegia. O sintoma
+sumiu, a regra de partitura morreu — o conserto certo era na **borda de saída**
+(a cifra usa a classe canônica), não no motor. **Fix que quebra um invariante
+existente está no lugar errado**, por mais que resolva o caso que você olhou.
+
 ## Gate que sobrevive ao uso
 
 - **Escape nomeado, nunca silencioso.** `HARNESS_SKIP=<regra>` / `SOVEREIGN_SKIP_GATES=<gate>` aparece no terminal e no registro. Override silencioso (`core.hooksPath=/dev/null`, `--no-verify`) é proibido.

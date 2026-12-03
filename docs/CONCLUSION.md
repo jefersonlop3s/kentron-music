@@ -2849,3 +2849,21 @@ Primeiro achado do gate [`auditoria-de-seguranca`](../.agents/skills/auditoria-d
 7. **Mecanismo vence prosa:** o teste da ponte agora **constrói** o `cdylib` quando a mtime está atrasada e declara o `CARGO_TARGET_DIR`; o **hook** de native assets pina o `target/` do workspace e acha a raiz **pelo conteúdo** (não pelo cwd). Os dois provados nos dois sentidos.
 
 **O que continua aberto:** a **UI das duas leituras** (quando `consenso: false`), as **cifras antigas** a regenerar ("Gerar cifra da gravação"), o **GAP do `V` como tônica** e **mais verdade** (20–30 tons) para calibrar de fato. Registro em [PENDING](PENDING.md).
+
+## 2026-12-03 · O vocabulário com a nona, o modo avançado e o editor de tom
+
+**Entregue:** o item 3 da ADR-0030 (`Nona`/`MenorNona`/`SeteNona`, com `C9` = C E G D e `C7(9)` = C E G Bb D), o **modo avançado** da importação (grau romano e marca de empréstimo por acorde) e o **editor de tom** — mudar o tom preferido regera a cifra pela análise, com raiz **e baixo da barra** transpostos. As cifras antigas (sem graus) são transpostas por **intervalo**, e a ficha da obra atravessa a regeração.
+
+**Os aprendizados:**
+
+1. **Template mais rico rouba voto.** A nona (4 notas) vencia a tríade quando o 2º grau era nota de passagem — o `Redemption` virava `C`. A penalidade de **0,9** só decide o empate técnico, e o teste novo (`a_nona_nao_rouba_a_triade_de_um_grau_de_passagem`) foi provado nos dois sentidos: com 0,6 no 2º grau ele reprova sem a penalidade.
+2. **O rótulo derivado mente se o dado não muda junto.** Trocar só o `{key}` deixava acordes em outro tom. O invariante é a **distância acorde ↔ tom** (`distancias_ao_tom`), e a edição é atômica. O teste sintético passou; a **obra real** mostrou o defeito — ver item 3.
+3. **A projeção apaga o que não conhece.** `cifra_de_acordes` não escreve artista/álbum/ano/faixa; a regeração teria apagado a ficha. Agora mescla de volta, e o teste confere a ficha, não só a cifra.
+4. **O conjunto de teste também tem classes.** As 7 análises reais eram **anteriores** aos graus (0 de 7); o fixture era 100% novo. A forma antiga do dado é classe obrigatória no fixture.
+5. **O defeito pode ser do uso, não do motor.** `Gb` +3 = `Bbb` é correto em partitura e ilegível numa cifra; o primeiro fix (limite global de um acidente) quebrou o round-trip legítimo de `F##dim`. O conserto certo foi na **borda de saída** (classe canônica), e o motor ficou como está.
+6. **A formatação em massa é uma edição destrutiva.** `dart format` num arquivo que o projeto não formata transformou 10 linhas em **390**; revertido. Diff mecânico não vai no mesmo commit do semântico.
+
+**Mecanismos:** dois testes novos (a nona × tríade; a distância acorde ↔ tom como invariante) provados no sentido negativo; a skill nova `dado-derivado-e-regeneracao` e as atualizações de `conjunto-de-teste-de-fora` (classes do fixture), `vies-de-plausibilidade` (formatação em massa) e `prosa-vira-gate` (o caso vizinho pode ser o motor).
+
+**O que continua aberto:** a **extensão por evidência** (micro-acordes do modo avançado, limitados pela terça em 25–27% do tempo), as **cifras antigas** a regenerar ("Gerar cifra da gravação"), o **GAP do `V` como tônica** e **mais verdade** para calibrar. Registro em [PENDING](PENDING.md).
+

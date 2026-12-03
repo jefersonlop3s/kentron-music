@@ -691,6 +691,24 @@ mod tests {
     }
 
     #[test]
+    fn a_nona_nao_rouba_a_triade_de_um_grau_de_passagem() {
+        // A penalidade de 0,9 existe por isto: o 2º grau do croma costuma ser
+        // nota de passagem, e o template de quatro notas roubava a tríade
+        // (medido: o Redemption virava C). Com a nona **forte**, ela vence.
+        // O 2º grau em 0,6 é a faixa em que o template de quatro notas vence a
+        // tríade **sem** a penalidade (medido no Redemption).
+        let triade_com_passagem = croma(&[(0, 1.0), (2, 0.6), (4, 1.0), (7, 1.0)]);
+        // A qualidade **do template** é a que a penalidade decide (o
+        // `com_terca` ainda pode normalizar a saída).
+        let (tonica, _, _, qualidade, _) = melhor(&triade_com_passagem);
+        assert_eq!((tonica, qualidade), (0, Qualidade::Maior));
+
+        let nona_forte = croma(&[(0, 1.0), (2, 1.0), (4, 1.0), (7, 1.0)]);
+        let (tonica, _, _, qualidade, _) = melhor(&nona_forte);
+        assert_eq!((tonica, qualidade), (0, Qualidade::Nona));
+    }
+
+    #[test]
     fn a_nona_e_acrescentada_sem_setima() {
         // ADR-0030: `9` = a nona **sem** sétima; o dominante é `7(9)`.
         assert_eq!(nome(0, Qualidade::Nona), "C9");

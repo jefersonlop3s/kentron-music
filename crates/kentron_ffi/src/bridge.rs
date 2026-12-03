@@ -4099,6 +4099,39 @@ mod tests {
         assert_eq!(dados.tom_preferido.as_deref(), Some("C"));
     }
 
+    /// A distância (em semitons) de cada acorde até o tom declarado.
+    ///
+    /// É o **invariante** da transposição: mudar o tom e não mexer nos acordes
+    /// (o defeito real de 2026-12-03) desloca todas as distâncias.
+    fn distancias_ao_tom(chordpro: &str) -> Vec<usize> {
+        let song = ChordProParser::parse(chordpro).expect("cifra");
+        let tom = song.metadata.get("key").expect("tom declarado");
+        let classe_tom =
+            mir_engine::chords::classe_do_nome(tom.trim().trim_end_matches('m')).expect("tom");
+        let mut saida = Vec::new();
+        for secao in &song.sections {
+            for linha in &secao.lines {
+                for marca in &linha.chords {
+                    let nome = &marca.chord;
+                    let raiz_len = if nome
+                        .as_bytes()
+                        .get(1)
+                        .is_some_and(|b| *b == b'#' || *b == b'b')
+                    {
+                        2
+                    } else {
+                        1
+                    };
+                    let classe =
+                        mir_engine::chords::classe_do_nome(&nome[..raiz_len]).expect("raiz");
+                    saida.push((classe + 12 - classe_tom) % 12);
+                }
+            }
+        }
+        saida.sort_unstable();
+        saida
+    }
+
     #[test]
     fn editar_o_tom_de_analise_antiga_transpoe_pelo_intervalo() {
         // Análises de antes da estrutura em graus não têm `grau`: transpor só o
@@ -4130,6 +4163,7 @@ mod tests {
             trecho.grau = None;
         }
         salvar_analise(base.clone(), audio, resumo).expect("análise antiga");
+        let antes = carregar_da_biblioteca(base.clone(), salvo.id.clone()).expect("ler antes");
 
         editar_obra(
             base.clone(),
@@ -4148,6 +4182,11 @@ mod tests {
         assert!(
             chordpro.contains("[C]texto [F]aqui [G]fim"),
             "de A para C são +3 semitons: {chordpro}"
+        );
+        assert_eq!(
+            distancias_ao_tom(&antes),
+            distancias_ao_tom(&chordpro),
+            "o tom mudou e os acordes mudaram junto — a distância é invariante"
         );
     }
 

@@ -93,6 +93,20 @@ Caso de origem (2026-11-20): ao revisar um `git diff`, li as linhas `-` como adi
 - Quando o sinal importa, leia o arquivo depois da mudança (`sed -n 'x,yp'`) em vez de reconstruir pelo diff.
 - Se a conclusão só fecha porque você assumiu um lado como "antes", inverta a hipótese e veja se ainda fecha. Fechando dos dois jeitos, o diff não é evidência.
 
+## 12. A formatação em massa reescreve o arquivo e o diff deixa de ser revisável
+
+Caso de origem (2026-12-03): `dart format` num arquivo que o projeto nunca tinha
+formatado transformou uma mudança de ~10 linhas num diff de **390 linhas**. O
+commit ficou impossível de revisar e o trabalho foi revertido.
+
+- Antes de formatar arquivo que você não criou, pergunte se o projeto o formata
+  (`git show HEAD:arq | <formatador> --set-exit-if-changed <arq>` ou equivalente);
+  se o HEAD não está no formato, o arquivo é **manual** e você não o reformata.
+- Diff mecânico e diff semântico não vão no mesmo commit. Formatou e o diff
+  cresceu? Reverta e edite à mão.
+- O `git diff --stat` é a denúncia: um arquivo tocado em 10 linhas não pode
+  aparecer com 390.
+
 ## Checklist antes de declarar pronto
 
 1. O que afirmo foi medido? Com que comando — e o filtro dele pode mentir?
