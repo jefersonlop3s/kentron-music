@@ -1,4 +1,16 @@
 # Changelog
+## [med] Três métodos de tonalidade: o ciclo corrigido acerta o Faz Chover (2026-12-02)
+
+O dono pediu medir o **ciclo de quintas** puro (corrigido: presença de `I`/`IV`/`V`, não ordem), aplicar o estudo de **cadências** e cruzar tudo. Script `tools/bench/tonalidade_metodos.py`; relatório no [insight](docs/insights/2026-12-02-tres-metodos-de-tonalidade-medidos.md).
+
+- **Ciclo (presença): 24/31 = 77%** com o Krumhansl e **4/4 na biblioteca** — acerta **`Faz Chover` = `D`**, onde o Krumhansl diz `A`. É o melhor método isolado neste material.
+- **Cadência (catálogo de 23 padrões em graus, peso na chegada da seção): 21/31 = 68%**, 3/4 na biblioteca. A primeira versão (só bigramas) puxava sempre para a relativa menor; o peso na **chegada** corrigiu.
+- **Diatônico: 16/31 = 52%** — não separa relativas; serve de controle.
+- **Voto ponderado** (motor 0,30 · ciclo 0,30 · cadência 0,25 · diatônico 0,15): **27/31 = 87%** e **4/4 na biblioteca**, com `Faz Chover` = `D`.
+- **Os quatro concordam em 11/31 = 35%** — nas outras 20, pelo menos um discorda: é onde o app deve mostrar **ambíguo**.
+
+**Limite:** só uma verdade confirmada (`Faz Chover` = `D`); o resto é concordância.
+
 ## [med] Motor de tonalidade do dono rodado no corpus real: 29/31 de tônica, mas não corrige o Faz Chover (2026-12-02)
 
 O `tonalidade.py` do dono (6 métodos + estilos + armadura + Viterbi + K01–K08) foi rodado em **31 faixas** com evidência real: chroma CQT do áudio por trecho, baixo do nosso detector e acordes do motor. Scripts em `tools/bench/tonalidade.py` e `corpus_tonalidade.py`; análise no [insight](docs/insights/2026-12-02-avaliacao-do-motor-de-tonalidade-do-dono.md).
