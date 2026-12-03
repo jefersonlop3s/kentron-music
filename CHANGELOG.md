@@ -1,4 +1,22 @@
 # Changelog
+## [med] Tonalidade contra a verdade: o ciclo ganha do Krumhansl (2026-12-03)
+
+O dono confirmou tom e cifra de **8 obras**. Script `tools/bench/medir_verdade.py`; análise no [insight](docs/insights/2026-12-03-tonalidade-contra-a-verdade.md).
+
+| método | MIREX |
+|---|---|
+| **Ciclo (I/IV/V)** | **0,838** |
+| Cadência | 0,812 |
+| Voto (0,30/0,30/0,25/0,15) | 0,812 |
+| **Motor (Krumhansl)** | **0,688** |
+| Diatônico | 0,675 |
+
+- **O ciclo é o melhor método isolado; o Krumhansl é o pior dos quatro.** O voto não supera o ciclo porque o motor erra 3 dos 4 casos que o ciclo acerta.
+- **Os erros são só dois tipos: quinta e modo/relativa** — nenhum erro de tônica aleatória; é o par que a ADR-0030 manda declarar.
+- **When She Dances**: MIREX dá 0,3 à relativa, mas o dono aceita `C` e `Am` (dualidade de blues) — a métrica é mais rígida que a verdade.
+- **Calibração**: a grade acha 0,9375 com `(0, 0,1, 0,4, 0,5)`, mas **não adoto** — com 8 casos o ótimo é decidido por empate; é overfitting.
+- **Agnus Dei** é `C` do começo ao fim: as 7 seções do mapa de modulação são **falsas** (o "F" é o IV) — falta o portão de persistência.
+
 ## [docs] A terça vem da melodia; presets são pontos no espaço de parâmetros (2026-12-02)
 
 Resposta do dono às dúvidas da tonalidade. Registro em [insight](docs/insights/2026-12-02-terca-pela-melodia-e-presets-por-parametros.md).
