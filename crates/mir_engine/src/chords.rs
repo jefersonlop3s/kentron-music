@@ -185,7 +185,13 @@ const TONICAS: [&str; 12] = [
 pub struct ChordSegment {
     pub inicio_s: f32,
     pub fim_s: f32,
+    /// O nome **simplificado** — o que o músico lê (ADR-0030). É o campo que a
+    /// cifra e a tela usam por padrão.
     pub acorde: String,
+    /// O nome **avançado**, com as extensões detectadas. Igual a `acorde` quando
+    /// não há extensão ou quando todas sobrevivem ao simplificado.
+    #[serde(default)]
+    pub acorde_avancado: String,
     /// Margem sobre o segundo colocado, média do trecho. Baixa = incerto.
     pub confianca: f32,
     /// Tônica e qualidade ficam fora do JSON: existem para a inversão ser
@@ -212,6 +218,41 @@ pub struct ChordSegment {
     /// sete do maior). Fora dele é empréstimo/dominante secundária — marcado.
     #[serde(default)]
     pub diatonico: Option<bool>,
+    /// As extensões (6ª/7ª/9ª) que a qualidade carrega, com a **evidência** de
+    /// sustentação: é o que separa a cor que a banda toca do ornamento que cai
+    /// no simplificado (ADR-0030, item 6).
+    #[serde(default)]
+    pub extensoes: Vec<Extensao>,
+    /// A qualidade que o **simplificado** escreve — a avançada sem as extensões
+    /// que não sustentam. O avançado continua em `qualidade`.
+    #[serde(skip)]
+    pub qualidade_simplificada: Qualidade,
+    /// Fração dos quadros em que cada classe sustentou o trecho (0–1). É a base
+    /// da evidência; fica fora do JSON porque só as extensões interessam.
+    #[serde(skip)]
+    pub sustentacao: [f32; 12],
+    /// `true` para **micro-acorde** (curto e envolvido pelo mesmo acorde): o
+    /// simplificado o absorve, o avançado o mostra em outra cor (ADR-0030).
+    #[serde(default)]
+    pub micro: bool,
+}
+
+/// Uma extensão do acorde (6ª, 7ª, 9ª, 11ª) com a evidência de sustentação.
+///
+/// O modo simplificado só a mantém quando ela **sustenta** o trecho ou é a nota
+/// do baixo (`C9/D`); o pontual cai. O avançado mostra todas (ADR-0030, item 6).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Extensao {
+    /// Classe de altura (0–11).
+    pub classe: usize,
+    /// O grau que o músico lê: 6, 7, 9 ou 11.
+    pub grau: u8,
+    /// Fração dos quadros do trecho em que a nota sustentou.
+    pub sustentacao: f32,
+    /// `true` quando a nota é o **baixo** — a extensão vira a barra (`C9/D`).
+    pub no_baixo: bool,
+    /// `true` quando sobrevive ao modo simplificado.
+    pub sobrevive: bool,
 }
 
 /// De onde veio a terça (ou a ausência dela) no nome do trecho.
@@ -342,6 +383,156 @@ pub fn tem_terca(q: Qualidade) -> bool {
     )
 }
 
+/// Fração dos quadros de um trecho em que cada classe **sustenta**.
+///
+/// A referência é a média das três classes mais fortes do quadro (a tríade que
+/// soa); uma nota presente em metade dela conta. O vetor é **independente da
+/// tônica** — serve para qualquer rename por baixo (Dm7 → F6) sem recomputar.
+///
+/// É a evidência que o croma sozinho não dá: o `Gmaj7` do arranjo e o `G` com o
+/// `F#` de passagem têm o mesmo template em alguns quadros; o que os separa é a
+/// **sustentação** ao longo do trecho.
+#[must_use]
+pub fn sustentacao(chroma: &Chroma, inicio_s: f32, fim_s: f32) -> [f32; 12] {
+    let inicio = ((inicio_s * chroma.fps) as usize).min(chroma.quadros.len());
+    let fim = ((fim_s * chroma.fps) as usize).min(chroma.quadros.len());
+    if inicio >= fim {
+        return [0.0; 12];
+    }
+    let mut contagem = [0usize; 12];
+    for quadro in &chroma.quadros[inicio..fim] {
+        let mut ordenado = *quadro;
+        ordenado.sort_by(|a, b| b.partial_cmp(a).unwrap_or(std::cmp::Ordering::Equal));
+        let referencia = (ordenado[0] + ordenado[1] + ordenado[2]) / 3.0;
+        if referencia <= f32::EPSILON {
+            continue;
+        }
+        for classe in 0..12 {
+            if quadro[classe] >= LIMIAR_PRESENCA * referencia {
+                contagem[classe] += 1;
+            }
+        }
+    }
+    let n = (fim - inicio) as f32;
+    std::array::from_fn(|i| contagem[i] as f32 / n)
+}
+
+/// As extensões da qualidade, com a evidência de cada uma.
+///
+/// `baixo` é a classe do baixo quando ele é firme: a extensão no baixo **sempre
+/// sobrevive** — é a barra que o músico lê (`C9/D`).
+#[must_use]
+pub fn extensoes(
+    tonica: usize,
+    qualidade: Qualidade,
+    sustentacao: &[f32; 12],
+    baixo: Option<usize>,
+) -> Vec<Extensao> {
+    // Sus e potência carregam a própria identidade: o 2º/4º/5º não é extensão.
+    let identidade: &[usize] = match qualidade {
+        Qualidade::SusQuatro => &[5],
+        Qualidade::SusDois => &[2],
+        Qualidade::Diminuto => &[6],
+        _ => &[],
+    };
+    qualidade
+        .intervalos()
+        .iter()
+        .filter(|intervalo| {
+            matches!(**intervalo, 2 | 5 | 6 | 9 | 10 | 11) && !identidade.contains(intervalo)
+        })
+        .map(|intervalo| {
+            let classe = (tonica + intervalo) % 12;
+            let grau = match intervalo {
+                2 => 9,
+                5 => 11,
+                9 => 6,
+                10 | 11 => 7,
+                _ => 0,
+            };
+            let no_baixo = baixo == Some(classe);
+            let sustentacao = sustentacao[classe];
+            Extensao {
+                classe,
+                grau,
+                sustentacao,
+                no_baixo,
+                sobrevive: no_baixo || sustentacao >= LIMIAR_EXTENSAO,
+            }
+        })
+        .collect()
+}
+
+/// A qualidade que o **simplificado** escreve: a avançada sem as extensões que
+/// não sustentam.
+///
+/// `sus4`, `sus2`, `dim` e `5` não se simplificam (ADR-0030, item 7): são a
+/// identidade, não cor. A sétima e a nona só ficam quando sobrevivem.
+#[must_use]
+pub fn qualidade_simplificada(
+    tonica: usize,
+    qualidade: Qualidade,
+    extensoes: &[Extensao],
+) -> Qualidade {
+    let sobrevive = |intervalo: usize| {
+        let classe = (tonica + intervalo) % 12;
+        extensoes
+            .iter()
+            .any(|extensao| extensao.classe == classe && extensao.sobrevive)
+    };
+    match qualidade {
+        Qualidade::MaiorSete => {
+            if sobrevive(11) {
+                Qualidade::MaiorSete
+            } else {
+                Qualidade::Maior
+            }
+        }
+        Qualidade::Sete => {
+            if sobrevive(10) {
+                Qualidade::Sete
+            } else {
+                Qualidade::Maior
+            }
+        }
+        Qualidade::MenorSete => {
+            if sobrevive(10) {
+                Qualidade::MenorSete
+            } else {
+                Qualidade::Menor
+            }
+        }
+        Qualidade::Seis => {
+            if sobrevive(9) {
+                Qualidade::Seis
+            } else {
+                Qualidade::Maior
+            }
+        }
+        Qualidade::Nona => {
+            if sobrevive(2) {
+                Qualidade::Nona
+            } else {
+                Qualidade::Maior
+            }
+        }
+        Qualidade::MenorNona => {
+            if sobrevive(2) {
+                Qualidade::MenorNona
+            } else {
+                Qualidade::Menor
+            }
+        }
+        Qualidade::SeteNona => match (sobrevive(10), sobrevive(2)) {
+            (true, true) => Qualidade::SeteNona,
+            (true, false) => Qualidade::Sete,
+            (false, true) => Qualidade::Nona,
+            (false, false) => Qualidade::Maior,
+        },
+        outra => outra,
+    }
+}
+
 /// Classe de altura a partir do nome na convenção da tela (`C`, `Db`, …).
 #[must_use]
 pub fn classe_do_nome(nome: &str) -> Option<usize> {
@@ -418,6 +609,25 @@ fn melhor(croma: &[f32; 12]) -> (usize, Qualidade, f32, Qualidade, f32) {
 /// declarado:** medido em uma música; o número de cada trecho passou a sair em
 /// `ChordSegment::terca_razao` para a decisão ser conferível no repertório.
 const LIMIAR_DA_TERCA: f32 = 0.4;
+
+/// Presença mínima de uma nota num quadro, relativa à média das três classes
+/// mais fortes (a tríade que soa). Abaixo disso a nota é resíduo de mixagem ou
+/// um pico de ornamento — não é a camada harmônica.
+pub const LIMIAR_PRESENCA: f32 = 0.5;
+
+/// Fração dos quadros em que uma extensão precisa **sustentar** para sobreviver
+/// ao modo simplificado (ADR-0030, item 6). A extensão que só aparece como pico
+/// melódico ou ornamento pontual cai; a que sustenta o compasso com a tríade
+/// fica.
+///
+/// **0,50 é operacional, não calibrado** (2026-12-03, *Tudo é Teu*): o `F#` do
+/// `Gmaj7` do arranjo sustenta **0,42–0,55**, o `B` do `Cmaj7` **0,41–0,52** e o
+/// `B` do `Bm7` **0,56–0,65** — os três se sobrepõem, e o croma do **mix** não
+/// separa a guitarra (ornamento) da banda (harmonia). O limite é **declarado**:
+/// o `Gmaj7` que o dono ouve `G` continua `Gmaj7` no simplificado; separar
+/// camada exige stem ou conjunto rotulado (GAP). O avançado mostra a
+/// sustentação para o músico discordar com informação.
+pub const LIMIAR_EXTENSAO: f32 = 0.5;
 
 /// Diz o acorde inteiro quando a terça **está** no áudio; senão, fica em potência.
 ///
@@ -518,18 +728,42 @@ pub fn detect_com_melodia(chroma: &Chroma, melodia: Option<&Melodia>) -> Vec<Cho
             potencia_no_croma,
             crua,
             terca_razao,
+            micro: false,
         });
         inicio = fim;
     }
-    // 4. Trecho curto demais deixa de existir: absorve o anterior, porque
-    //    detector não muda de acorde a cada 200 ms.
+    // 4. Trecho curto demais deixa de existir — **exceto** o micro-acorde: curto
+    //    e **envolvido** pelo mesmo acorde (`G → Bm7 → G`). Ele fica no relatório
+    //    com a marca, porque o simplificado o absorve mas o avançado o mostra.
+    //    O flicker (curto e não envolvido) continua sendo absorvido.
     let minimo = 0.6f32;
     let mut limpos: Vec<Bruto> = Vec::with_capacity(trechos.len());
-    for trecho in trechos {
+    for (indice, trecho) in trechos.iter().enumerate() {
         let curto = trecho.fim_s - trecho.inicio_s < minimo;
-        match limpos.last_mut() {
-            Some(anterior) if curto => anterior.fim_s = trecho.fim_s,
-            _ => limpos.push(trecho),
+        // Envolvido = o mesmo acorde dos dois lados, uma raiz diferente no meio
+        // e o meio **mais curto** que os dois (`G 2s → Bm7 0,3s → G 2s`). A
+        // oscilação da terça na mesma raiz (`G5 ↔ G`) e o trecho **mais longo**
+        // entre flickers são incerteza do detector, não micro-acorde.
+        let duracao = trecho.fim_s - trecho.inicio_s;
+        let envolvido = indice > 0
+            && indice + 1 < trechos.len()
+            && trechos[indice - 1].tonica == trechos[indice + 1].tonica
+            && trechos[indice - 1].qualidade == trechos[indice + 1].qualidade
+            && trecho.tonica != trechos[indice - 1].tonica
+            && duracao >= 0.15
+            && duracao < trechos[indice - 1].fim_s - trechos[indice - 1].inicio_s
+            && duracao < trechos[indice + 1].fim_s - trechos[indice + 1].inicio_s;
+        if curto && envolvido {
+            let mut micro = trecho.clone();
+            micro.micro = true;
+            limpos.push(micro);
+        } else if curto {
+            match limpos.last_mut() {
+                Some(anterior) => anterior.fim_s = trecho.fim_s,
+                None => limpos.push(trecho.clone()),
+            }
+        } else {
+            limpos.push(trecho.clone());
         }
     }
     // 5. A melodia fecha a conta do que ficou em `5`.
@@ -557,10 +791,17 @@ pub fn detect_com_melodia(chroma: &Chroma, melodia: Option<&Melodia>) -> Vec<Cho
             } else {
                 OrigemDaTerca::Ausente
             };
+            // A evidência da extensão (ADR-0030, item 6): o que sustenta o
+            // trecho sobrevive ao simplificado; o pico/ornamento cai.
+            let sustentacao = sustentacao(chroma, trecho.inicio_s, trecho.fim_s);
+            let extensoes = extensoes(trecho.tonica, qualidade, &sustentacao, None);
+            let qualidade_simplificada =
+                qualidade_simplificada(trecho.tonica, qualidade, &extensoes);
             ChordSegment {
                 inicio_s: trecho.inicio_s,
                 fim_s: trecho.fim_s,
-                acorde: nome(trecho.tonica, qualidade),
+                acorde: nome(trecho.tonica, qualidade_simplificada),
+                acorde_avancado: nome(trecho.tonica, qualidade),
                 confianca: trecho.confianca,
                 tonica: trecho.tonica,
                 qualidade,
@@ -569,12 +810,17 @@ pub fn detect_com_melodia(chroma: &Chroma, melodia: Option<&Melodia>) -> Vec<Cho
                 potencia_no_croma: trecho.potencia_no_croma,
                 grau: None,
                 diatonico: None,
+                extensoes,
+                qualidade_simplificada,
+                sustentacao,
+                micro: trecho.micro,
             }
         })
         .collect()
 }
 
 /// Trecho antes de virar nome: a estrutura sobrevive até a última decisão.
+#[derive(Clone)]
 struct Bruto {
     inicio_s: f32,
     fim_s: f32,
@@ -588,6 +834,9 @@ struct Bruto {
     crua: Qualidade,
     /// Razão terça/fundamental média dos quadros de potência do trecho.
     terca_razao: f32,
+    /// Curto e envolvido pelo mesmo acorde — o avançado mostra, o simplificado
+    /// absorve.
+    micro: bool,
 }
 
 /// Voto de um quadro: tônica, qualidade final, razão da terça, qualidade **crua**
@@ -688,6 +937,131 @@ mod tests {
         assert_eq!(nome_transposto(2, Qualidade::Menor, 2, 10), "Bbm");
         // e a nona acompanha: o `IV9` de D (G9) em C é `F9`.
         assert_eq!(nome_transposto(7, Qualidade::Nona, 2, 0), "F9");
+    }
+
+    #[test]
+    fn a_extensao_sustentada_sobrevive_e_o_pontual_cai() {
+        // A sétima em 80% do trecho sustenta; em 20% é ornamento e cai.
+        let mut sustentacao = [0.0f32; 12];
+        sustentacao[10] = 0.8; // Bb sobre C
+        let ext = super::extensoes(0, Qualidade::Sete, &sustentacao, None);
+        assert!(ext[0].sobrevive, "80% sustenta: {ext:?}");
+        assert_eq!(
+            super::qualidade_simplificada(0, Qualidade::Sete, &ext),
+            Qualidade::Sete
+        );
+
+        sustentacao[10] = 0.2;
+        let ext = super::extensoes(0, Qualidade::Sete, &sustentacao, None);
+        assert!(!ext[0].sobrevive, "20% é ornamento: {ext:?}");
+        assert_eq!(
+            super::qualidade_simplificada(0, Qualidade::Sete, &ext),
+            Qualidade::Maior,
+            "sem a sétima, o simplificado é a tríade"
+        );
+    }
+
+    #[test]
+    fn a_extensao_no_baixo_sobrevive_mesmo_pontual() {
+        // `C9/D`: a nona é o baixo — sobrevive por ser a barra, não por sustentar.
+        let mut sustentacao = [0.0f32; 12];
+        sustentacao[2] = 0.1;
+        let ext = super::extensoes(0, Qualidade::Nona, &sustentacao, Some(2));
+        assert!(ext[0].no_baixo);
+        assert!(ext[0].sobrevive);
+        assert_eq!(
+            super::qualidade_simplificada(0, Qualidade::Nona, &ext),
+            Qualidade::Nona
+        );
+    }
+
+    #[test]
+    fn a_sete_nona_cai_em_partes() {
+        // `7(9)` = sétima + nona: cada uma sobrevive por si.
+        let mut sustentacao = [0.0f32; 12];
+        sustentacao[10] = 0.9; // Bb (7ª) sustenta
+        sustentacao[2] = 0.0; // D (9ª) não
+        let ext = super::extensoes(0, Qualidade::SeteNona, &sustentacao, None);
+        assert_eq!(
+            super::qualidade_simplificada(0, Qualidade::SeteNona, &ext),
+            Qualidade::Sete
+        );
+
+        sustentacao[10] = 0.0;
+        sustentacao[2] = 0.9;
+        let ext = super::extensoes(0, Qualidade::SeteNona, &sustentacao, None);
+        assert_eq!(
+            super::qualidade_simplificada(0, Qualidade::SeteNona, &ext),
+            Qualidade::Nona
+        );
+
+        sustentacao[10] = 0.9;
+        let ext = super::extensoes(0, Qualidade::SeteNona, &sustentacao, None);
+        assert_eq!(
+            super::qualidade_simplificada(0, Qualidade::SeteNona, &ext),
+            Qualidade::SeteNona
+        );
+    }
+
+    #[test]
+    fn a_sustentacao_conta_os_quadros_em_que_a_nota_esta() {
+        // 100 quadros: D em 20 (pico) e C/E/G em todos. A referência é a média
+        // das três mais fortes; o pico não passa de ornamento.
+        let mut quadros = Vec::new();
+        for i in 0..100 {
+            let mut q = [0.0f32; 12];
+            q[0] = 1.0; // C
+            q[4] = 1.0; // E
+            q[7] = 1.0; // G
+            if i < 20 {
+                q[2] = 1.0; // D só no começo
+            }
+            quadros.push(q);
+        }
+        let croma = crate::spectrum::Chroma { quadros, fps: 10.0 };
+        let s = super::sustentacao(&croma, 0.0, 10.0);
+        assert!(s[0] > 0.99 && s[4] > 0.99 && s[7] > 0.99, "{s:?}");
+        assert!((s[2] - 0.2).abs() < 0.01, "D em 20%: {s:?}");
+    }
+
+    #[test]
+    fn o_micro_acorde_e_curto_e_envolvido_pelo_mesmo_acorde() {
+        // G (2 s) → Bm7 (0,3 s) → G (2 s): o Bm7 é micro. O G5 ↔ G (mesma raiz)
+        // é flicker de detector e continua absorvido.
+        let mut quadros = Vec::new();
+        let g = |q: &mut [f32; 12]| {
+            q[7] = 1.0; // G
+            q[11] = 1.0; // B
+            q[2] = 1.0; // D
+        };
+        let bm7 = |q: &mut [f32; 12]| {
+            q[11] = 1.0; // B
+            q[2] = 1.0; // D
+            q[6] = 1.0; // F#
+            q[9] = 1.0; // A
+        };
+        for _ in 0..20 {
+            let mut q = [0.0f32; 12];
+            g(&mut q);
+            quadros.push(q);
+        }
+        for _ in 0..3 {
+            let mut q = [0.0f32; 12];
+            bm7(&mut q);
+            quadros.push(q);
+        }
+        for _ in 0..20 {
+            let mut q = [0.0f32; 12];
+            g(&mut q);
+            quadros.push(q);
+        }
+        let croma = crate::spectrum::Chroma { quadros, fps: 10.0 };
+        let trechos = super::detect(&croma);
+        let micro = trechos
+            .iter()
+            .find(|t| t.micro)
+            .unwrap_or_else(|| panic!("o Bm7 devia ser micro: {trechos:?}"));
+        assert_eq!(micro.tonica, 11, "o micro é o Bm7");
     }
 
     #[test]

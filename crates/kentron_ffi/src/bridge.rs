@@ -62,6 +62,32 @@ pub struct TrechoAcorde {
     /// `true` quando o acorde é diatônico ao tom; `false` = empréstimo/secundária.
     #[serde(default)]
     pub diatonico: Option<bool>,
+    /// O nome **avançado**, com as extensões detectadas — o que o simplificado
+    /// pode ter reduzido (ADR-0030). Igual a `acorde` quando não há extensão.
+    #[serde(default)]
+    pub acorde_avancado: String,
+    /// As extensões (6ª/7ª/9ª/11ª) com a evidência de sustentação.
+    #[serde(default)]
+    pub extensoes: Vec<ExtensaoResumo>,
+    /// `true` para **micro-acorde** (curto e envolvido pelo mesmo acorde): o
+    /// avançado o mostra em outra cor, o simplificado o absorve.
+    #[serde(default)]
+    pub micro: bool,
+}
+
+/// Uma extensão do acorde com a evidência (espelho de `chords::Extensao`).
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct ExtensaoResumo {
+    /// Classe de altura (0–11).
+    pub classe: u8,
+    /// O grau que o músico lê: 6, 7, 9 ou 11.
+    pub grau: u8,
+    /// Fração dos quadros do trecho em que a nota sustentou.
+    pub sustentacao: f32,
+    /// `true` quando é a nota do baixo — a barra do acorde.
+    pub no_baixo: bool,
+    /// `true` quando sobrevive ao modo simplificado.
+    pub sobrevive: bool,
 }
 
 /// Uma seção da estrutura (`rotulo` é repetição; `papel` é inferência).
@@ -461,6 +487,19 @@ fn resumo_de_analise(
                 origem_terca: origem_da_terca(trecho.origem_terca).to_owned(),
                 grau: trecho.grau,
                 diatonico: trecho.diatonico,
+                acorde_avancado: trecho.acorde_avancado.clone(),
+                extensoes: trecho
+                    .extensoes
+                    .iter()
+                    .map(|extensao| ExtensaoResumo {
+                        classe: extensao.classe as u8,
+                        grau: extensao.grau,
+                        sustentacao: extensao.sustentacao,
+                        no_baixo: extensao.no_baixo,
+                        sobrevive: extensao.sobrevive,
+                    })
+                    .collect(),
+                micro: trecho.micro,
             })
             .collect(),
         secoes: relatorio
@@ -1384,6 +1423,9 @@ fn chordpro_da_analise(titulo: &str, preferido: Option<&str>, resumo: &ResumoAna
     let acordes: Vec<(f32, String)> = resumo
         .acordes
         .iter()
+        // O micro-acorde não entra na cifra simplificada: ele é subordinado ao
+        // acorde do compasso (ADR-0030); o avançado o mostra na análise.
+        .filter(|trecho| !trecho.micro)
         .map(|trecho| {
             let nome = match (de, para, trecho.grau) {
                 (Some(de), Some(para), Some(grau)) if de != para => {
@@ -3907,6 +3949,9 @@ mod tests {
                     origem_terca: "croma".to_owned(),
                     grau: None,
                     diatonico: None,
+                    acorde_avancado: "D".to_owned(),
+                    extensoes: Vec::new(),
+                    micro: false,
                 },
                 TrechoAcorde {
                     inicio_s: 2.0,
@@ -3916,6 +3961,9 @@ mod tests {
                     origem_terca: "croma".to_owned(),
                     grau: None,
                     diatonico: None,
+                    acorde_avancado: "A".to_owned(),
+                    extensoes: Vec::new(),
+                    micro: false,
                 },
                 TrechoAcorde {
                     inicio_s: 4.0,
@@ -3925,6 +3973,9 @@ mod tests {
                     origem_terca: "croma".to_owned(),
                     grau: None,
                     diatonico: None,
+                    acorde_avancado: "Bm".to_owned(),
+                    extensoes: Vec::new(),
+                    micro: false,
                 },
             ],
             secoes: vec![SecaoAnalise {

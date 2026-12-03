@@ -182,6 +182,11 @@ mod tests {
             potencia_no_croma: false,
             grau: None,
             diatonico: None,
+            acorde_avancado: String::new(),
+            extensoes: Vec::new(),
+            qualidade_simplificada: crate::chords::Qualidade::Maior,
+            sustentacao: [0.0; 12],
+            micro: false,
         }
     }
 

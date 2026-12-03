@@ -278,9 +278,21 @@ pub fn analyze_com_com_audio(
                 {
                     trecho.tonica = t;
                     trecho.qualidade = q;
-                    trecho.acorde = chords::nome(t, q);
                 }
             }
+            // A evidência da extensão depende do **baixo final**: a extensão no
+            // baixo sobrevive à simplificação (`C9/D`) mesmo que sustente pouco.
+            let baixo_classe = firme.then(|| usize::from(midi) % 12);
+            trecho.extensoes = chords::extensoes(
+                trecho.tonica,
+                trecho.qualidade,
+                &trecho.sustentacao,
+                baixo_classe,
+            );
+            trecho.qualidade_simplificada =
+                chords::qualidade_simplificada(trecho.tonica, trecho.qualidade, &trecho.extensoes);
+            trecho.acorde = chords::nome(trecho.tonica, trecho.qualidade_simplificada);
+            trecho.acorde_avancado = chords::nome(trecho.tonica, trecho.qualidade);
             baixo_trechos.push(report::BaixoSegment {
                 inicio_s: trecho.inicio_s,
                 fim_s: trecho.fim_s,
@@ -288,7 +300,7 @@ pub fn analyze_com_com_audio(
                 nota: baixo::nome(midi),
                 confianca,
                 cifra: if firme {
-                    chords::com_baixo(trecho.tonica, trecho.qualidade, midi)
+                    chords::com_baixo(trecho.tonica, trecho.qualidade_simplificada, midi)
                 } else {
                     // Sem evidência estável o motor não escreve a barra:
                     // inversão inventada é pior que inversão omitida.
@@ -310,12 +322,18 @@ pub fn analyze_com_com_audio(
     // palavra) -- o dono: "repito a melodia do canto, mas na guitarra".
     let motivos = motivo::repetidos(&melodia_trechos);
 
-    let estimativa_ciclo = ciclo::estimar(&chords);
-    let estimativa_cadencia = cadencia::estimar(&chords, &sections);
+    // O micro-acorde é subordinado ao acorde do compasso: não decide o tom.
+    let para_tom: Vec<chords::ChordSegment> = chords
+        .iter()
+        .filter(|trecho| !trecho.micro)
+        .cloned()
+        .collect();
+    let estimativa_ciclo = ciclo::estimar(&para_tom);
+    let estimativa_cadencia = cadencia::estimar(&para_tom, &sections);
     let fundida = fusao::fundir(
         estimativa_ciclo.as_ref(),
         estimativa_cadencia.as_ref(),
-        &chords,
+        &para_tom,
     );
     // Estrutura em **graus** (ADR-0030): cada acorde ganha o grau no tom fundido
     // e a marca de diatônico × empréstimo. A grafia absoluta passa a ser

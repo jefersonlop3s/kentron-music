@@ -93,16 +93,16 @@ Future<SongDetail> lerCifraDaObra(String chordpro) => readSong(input: chordpro);
 Future<SongSummary> salvarCifraDaAnaliseNaBiblioteca(
   String id,
   ResumoAnalise resumo,
-) => salvarCifraDaAnalise(
-  baseDir: bibliotecaDir(),
-  id: id,
-  resumo: resumo,
-);
+) => salvarCifraDaAnalise(baseDir: bibliotecaDir(), id: id, resumo: resumo);
 
 /// Anexa a gravação a uma **versão** (o bundle) — o vínculo áudio↔notação da
 /// ADR-0025. Função de topo para a tela receber um dublê nos testes.
 Future<void> anexarGravacaoNaBiblioteca(String versaoId, String caminho) =>
-    anexarGravacao(baseDir: bibliotecaDir(), versaoId: versaoId, caminho: caminho);
+    anexarGravacao(
+      baseDir: bibliotecaDir(),
+      versaoId: versaoId,
+      caminho: caminho,
+    );
 
 /// Gera a trilha de click (metrônomo, F3.3) no compasso do motor. Função de topo
 /// para a tela receber um dublê nos testes.
@@ -143,10 +143,8 @@ Future<String> cifraComGradeDaLetra(
 
 /// Salva na obra o **ChordPro gerado com a letra** — a notação que o leitor e o
 /// Estudo desenham.
-Future<SongSummary> salvarCifraTextoNaBiblioteca(
-  String id,
-  String chordpro,
-) => salvarCifraTexto(baseDir: bibliotecaDir(), id: id, chordpro: chordpro);
+Future<SongSummary> salvarCifraTextoNaBiblioteca(String id, String chordpro) =>
+    salvarCifraTexto(baseDir: bibliotecaDir(), id: id, chordpro: chordpro);
 
 /// Mede a **afinação** da gravação contra as cordas-alvo (F5.1, ADR-0026).
 /// Função de topo para a tela receber um dublê nos testes.
@@ -194,18 +192,22 @@ Future<List<String>?> escolherPacoteDeStems() async {
     label: 'Pacote de stems',
     extensions: <String>['wav', 'json'],
   );
-  final arquivos = await openFiles(acceptedTypeGroups: const <XTypeGroup>[tipo]);
+  final arquivos = await openFiles(
+    acceptedTypeGroups: const <XTypeGroup>[tipo],
+  );
   if (arquivos.isEmpty) return null;
   return arquivos.map((a) => a.path).toList();
 }
 
 /// Importa o pacote escolhido — a ponte confere os hashes e registra no cache.
-Future<Stems> importarPacoteDeStems(String caminhoAudio, List<String> arquivos) =>
-    importarStems(
-      baseDir: bibliotecaDir(),
-      caminhoAudio: caminhoAudio,
-      arquivos: arquivos,
-    );
+Future<Stems> importarPacoteDeStems(
+  String caminhoAudio,
+  List<String> arquivos,
+) => importarStems(
+  baseDir: bibliotecaDir(),
+  caminhoAudio: caminhoAudio,
+  arquivos: arquivos,
+);
 
 /// Importação de áudio: escolhe um arquivo e mostra o que o motor MIR lê.
 ///
@@ -318,7 +320,8 @@ class AudioImportPage extends StatefulWidget {
   final Future<SongDetail> Function(String chordpro) lerCifra;
 
   /// Salva o ChordPro gerado como notação da obra. Default: a ponte.
-  final Future<SongSummary> Function(String id, String chordpro) salvarCifraTexto;
+  final Future<SongSummary> Function(String id, String chordpro)
+  salvarCifraTexto;
 
   /// Mede a afinação contra as cordas-alvo (F5.1). Default: a ponte.
   final Future<AfinacaoResumo> Function(String caminho, List<double> alvos)
@@ -513,7 +516,11 @@ class _AudioImportPageState extends State<AudioImportPage> {
       _erroAderencia = null;
     });
     try {
-      final resultado = await widget.medir(_letra.text, _transcricao.text, fonte);
+      final resultado = await widget.medir(
+        _letra.text,
+        _transcricao.text,
+        fonte,
+      );
       if (!mounted) return;
       setState(() => _aderencia = resultado);
     } on Object catch (erro) {
@@ -716,9 +723,8 @@ class _AudioImportPageState extends State<AudioImportPage> {
   Future<void> _salvarGravacao(String caminho, ResumoAnalise resumo) async {
     // O **ciclo** (presença de I/IV/V) é o melhor estimador medido; o perfil é
     // a reserva. A tela não escolhe por conta própria.
-    final tom = resumo.fundida?.nome ??
-        resumo.ciclo?.nome ??
-        resumo.tonalidade.nome;
+    final tom =
+        resumo.fundida?.nome ?? resumo.ciclo?.nome ?? resumo.tonalidade.nome;
     try {
       final partes = partesDaGravacao(
         metadados: resumo.metadados,
@@ -889,7 +895,8 @@ class _AudioImportPageState extends State<AudioImportPage> {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => StudyPage(
-          titulo: _gravacaoSalva?.title ??
+          titulo:
+              _gravacaoSalva?.title ??
               widget.versaoId ??
               l10n.audioImportNoVersion,
           mix: caminho,
@@ -939,8 +946,11 @@ class _AudioImportPageState extends State<AudioImportPage> {
               padding: const EdgeInsets.only(top: 8),
               child: Row(
                 children: <Widget>[
-                  Icon(Icons.library_music_outlined,
-                      size: 18, color: cores.primary),
+                  Icon(
+                    Icons.library_music_outlined,
+                    size: 18,
+                    color: cores.primary,
+                  ),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
@@ -973,7 +983,9 @@ class _AudioImportPageState extends State<AudioImportPage> {
                 _erroAnexar == null
                     ? '${l10n.audioImportAttached}: ${widget.versaoId}'
                     : '${l10n.audioImportAttachFailed}: $_erroAnexar',
-                style: _erroAnexar == null ? null : TextStyle(color: cores.error),
+                style: _erroAnexar == null
+                    ? null
+                    : TextStyle(color: cores.error),
               ),
             ),
           if (_resumo != null && _caminho != null) ...<Widget>[
@@ -990,7 +1002,8 @@ class _AudioImportPageState extends State<AudioImportPage> {
             ),
             const SizedBox(height: 12),
             OutlinedButton.icon(
-              onPressed: (_separando ||
+              onPressed:
+                  (_separando ||
                       (_pesos != null && !_pesos!.instalado) ||
                       (_memoria != null && !_memoria!.pode))
                   ? null
@@ -1063,7 +1076,10 @@ class _AudioImportPageState extends State<AudioImportPage> {
           ],
           if (_resumo != null) ...<Widget>[
             const SizedBox(height: 24),
-            Text(l10n.aderenciaTitle, style: Theme.of(context).textTheme.titleMedium),
+            Text(
+              l10n.aderenciaTitle,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
             const SizedBox(height: 8),
             TextField(
               controller: _letra,
@@ -1143,10 +1159,12 @@ class _AudioImportPageState extends State<AudioImportPage> {
                       icon: const Icon(Icons.download_outlined, size: 18),
                       label: Text(
                         l10n.modeloWhisperBaixar(
-                          ((_modelosWhisper.firstWhere(
+                          ((_modelosWhisper
+                                      .firstWhere(
                                         (m) => m.id == _modeloEscolhido,
                                         orElse: () => _modelosWhisper.first,
-                                      ).bytes
+                                      )
+                                      .bytes
                                       .toInt()) /
                                   1000000)
                               .round(),
@@ -1169,7 +1187,8 @@ class _AudioImportPageState extends State<AudioImportPage> {
             // local e o aviso do termo §7.6. Sem o binário ou sem modelo, o
             // botão diz o que falta.
             OutlinedButton.icon(
-              onPressed: !_desktop ||
+              onPressed:
+                  !_desktop ||
                       _transcrevendo ||
                       _caminho == null ||
                       !_whisperDisponivel
@@ -1218,7 +1237,10 @@ class _AudioImportPageState extends State<AudioImportPage> {
             if (_erroAderencia != null)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
-                child: Text('$_erroAderencia', style: TextStyle(color: cores.error)),
+                child: Text(
+                  '$_erroAderencia',
+                  style: TextStyle(color: cores.error),
+                ),
               ),
             const SizedBox(height: 12),
             // O **compasso indicado** (GAP de 2026-12-02): o motor propõe, o
@@ -1237,10 +1259,7 @@ class _AudioImportPageState extends State<AudioImportPage> {
                       child: Text(l10n.audioImportNoReading),
                     ),
                     for (final nome in const <String>['3/4', '4/4', '6/8'])
-                      DropdownMenuItem<String?>(
-                        value: nome,
-                        child: Text(nome),
-                      ),
+                      DropdownMenuItem<String?>(value: nome, child: Text(nome)),
                   ],
                 ),
               ],
@@ -1285,10 +1304,16 @@ class _AudioImportPageState extends State<AudioImportPage> {
             if (_erroCifra != null)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
-                child: Text('$_erroCifra', style: TextStyle(color: cores.error)),
+                child: Text(
+                  '$_erroCifra',
+                  style: TextStyle(color: cores.error),
+                ),
               ),
             const SizedBox(height: 24),
-            Text(l10n.afinacaoTitle, style: Theme.of(context).textTheme.titleMedium),
+            Text(
+              l10n.afinacaoTitle,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
@@ -1327,7 +1352,10 @@ class _AudioImportPageState extends State<AudioImportPage> {
             if (_erroAfinacao != null)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
-                child: Text('$_erroAfinacao', style: TextStyle(color: cores.error)),
+                child: Text(
+                  '$_erroAfinacao',
+                  style: TextStyle(color: cores.error),
+                ),
               ),
             if (_acordesDaAnalise.isNotEmpty) ...<Widget>[
               const SizedBox(height: 24),
@@ -1498,8 +1526,7 @@ class _AvisoDaLetra extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cobertura =
-        '${(aderencia.cobertura * 100).toStringAsFixed(0)}%';
+    final cobertura = '${(aderencia.cobertura * 100).toStringAsFixed(0)}%';
     final (texto, cor) = switch (aderencia.diagnostico) {
       'fecha' => (l10n.aderenciaFecha, cores.primary),
       'conteudo_fora' => (
@@ -1568,6 +1595,7 @@ class _ResumoDaAnalise extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final estilo = Theme.of(context).textTheme;
+    final cores = Theme.of(context).colorScheme;
     final compasso = resumo.compasso;
     // Modo simplificado: o **fundido** (ciclo × cadência) escolhe pela margem.
     // Modo avançado: as **duas leituras**. Sem consenso, a tela mostra as duas
@@ -1582,27 +1610,24 @@ class _ResumoDaAnalise extends StatelessWidget {
     } else if (ciclo != null &&
         cadencia != null &&
         ciclo.nome != cadencia.nome) {
-      tom = '${ciclo.nome} (${l10n.audioImportKeyCycle}) × '
+      tom =
+          '${ciclo.nome} (${l10n.audioImportKeyCycle}) × '
           '${cadencia.nome} (${l10n.audioImportKeyCadence})';
     } else {
-      final nomeTom =
-          fundida?.nome ?? ciclo?.nome ?? resumo.tonalidade.nome;
+      final nomeTom = fundida?.nome ?? ciclo?.nome ?? resumo.tonalidade.nome;
       // A **cobertura com terça** é o teto do que os acordes podem decidir:
-    // sem terça, nenhum método é confiável (medido: 25–27% no repertório).
-      final fragil = !resumo.consenso ||
+      // sem terça, nenhum método é confiável (medido: 25–27% no repertório).
+      final fragil =
+          !resumo.consenso ||
           resumo.tercaCobertura < 0.4 ||
-          (fundida == null
-              ? resumo.tonalidade.fragil
-              : fundida.margem < 0.10);
+          (fundida == null ? resumo.tonalidade.fragil : fundida.margem < 0.10);
       tom = fragil ? '$nomeTom (${l10n.audioImportNoReading})' : nomeTom;
     }
     // Sem decisão confiável, a linha **não** mostra um compasso: exibir "3/4 (o
     // motor não decidiu)" contradiz a si mesma (medido na tela em 2026-12-02).
     // Quantos acordes ficaram **fora do tom** (empréstimo/dominante secundária):
     // é o "porquê harmônico" que a estrutura em graus trouxe ao relatório.
-    final foraDoTom = resumo.acordes
-        .where((a) => a.diatonico == false)
-        .length;
+    final foraDoTom = resumo.acordes.where((a) => a.diatonico == false).length;
     final compassoTexto = compasso.batidas == 0 || !compasso.confiavel
         ? l10n.audioImportNoReading
         : (compasso.nomeSugerido ?? '${compasso.batidas}/4');
@@ -1617,12 +1642,11 @@ class _ResumoDaAnalise extends StatelessWidget {
         _Metrica(rotulo: l10n.audioImportKey, valor: tom),
         _Metrica(rotulo: l10n.audioImportTime, valor: compassoTexto),
         if (foraDoTom > 0)
-          _Metrica(
-            rotulo: l10n.audioImportForaDoTom,
-            valor: '$foraDoTom',
-          ),
-        // **Modo avançado** (ADR-0030): todos os acordes com o **grau** no tom e
-        // a marca de empréstimo — o dado que a cifra simplificada esconde.
+          _Metrica(rotulo: l10n.audioImportForaDoTom, valor: '$foraDoTom'),
+        // **Modo avançado** (ADR-0030): o nome **completo**, as extensões com a
+        // evidência de sustentação, o **grau** e a marca de empréstimo. O nome
+        // simplificado fica na coluna da esquerda; o avançado ao lado, quando
+        // difere. O micro-acorde sai em outra cor e a legenda explica as cores.
         if (resumo.acordes.isNotEmpty)
           ExpansionTile(
             tilePadding: EdgeInsets.zero,
@@ -1648,7 +1672,10 @@ class _ResumoDaAnalise extends StatelessWidget {
                         width: 64,
                         child: Text(
                           a.acorde,
-                          style: Theme.of(context).textTheme.bodyMedium,
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(
+                                color: a.micro ? cores.tertiary : null,
+                              ),
                         ),
                       ),
                       Text(
@@ -1660,12 +1687,57 @@ class _ResumoDaAnalise extends StatelessWidget {
                           padding: const EdgeInsets.only(left: 6),
                           child: Text(
                             '•',
-                            style: TextStyle(color: Theme.of(context).colorScheme.error),
+                            style: TextStyle(color: cores.error),
                           ),
                         ),
+                      Expanded(
+                        child: Wrap(
+                          spacing: 6,
+                          children: <Widget>[
+                            if (a.acordeAvancado.isNotEmpty &&
+                                a.acordeAvancado != a.acorde)
+                              Text(
+                                a.acordeAvancado,
+                                style: Theme.of(context).textTheme.bodySmall
+                                    ?.copyWith(color: cores.secondary),
+                              ),
+                            for (final e in a.extensoes)
+                              Text(
+                                '+${e.grau}',
+                                style: Theme.of(context).textTheme.bodySmall
+                                    ?.copyWith(
+                                      color: e.sobrevive
+                                          ? cores.primary
+                                          : cores.outline,
+                                    ),
+                              ),
+                          ],
+                        ),
+                      ),
                     ],
                   ),
                 ),
+              Padding(
+                padding: const EdgeInsets.only(top: 8, left: 52),
+                child: Wrap(
+                  spacing: 14,
+                  runSpacing: 4,
+                  children: <Widget>[
+                    _LegendaDaCifra(
+                      cor: cores.primary,
+                      texto: l10n.audioImportSustentada,
+                    ),
+                    _LegendaDaCifra(
+                      cor: cores.outline,
+                      texto: l10n.audioImportOrnamento,
+                    ),
+                    _LegendaDaCifra(
+                      cor: cores.tertiary,
+                      texto: l10n.audioImportMicro,
+                    ),
+                  ],
+                ),
+              ),
             ],
           ),
         _Metrica(
@@ -1760,9 +1832,7 @@ class _PesosDoSeparador extends StatelessWidget {
             if (p != null)
               Padding(
                 padding: const EdgeInsets.only(top: 4),
-                child: Text(
-                  l10n.pesosBaixando(_mb(p.recebidos), _mb(p.total)),
-                ),
+                child: Text(l10n.pesosBaixando(_mb(p.recebidos), _mb(p.total))),
               ),
             if (p != null && p.retomado)
               Padding(
@@ -1821,9 +1891,40 @@ class _PesosDoSeparador extends StatelessWidget {
   }
 }
 
+/// Uma cor da legenda do modo avançado: o quadrado e o que ele significa.
+class _LegendaDaCifra extends StatelessWidget {
+  const _LegendaDaCifra({required this.cor, required this.texto});
+
+  final Color cor;
+  final String texto;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Container(width: 8, height: 8, color: cor),
+        const SizedBox(width: 4),
+        Text(texto, style: Theme.of(context).textTheme.bodySmall),
+      ],
+    );
+  }
+}
+
 /// O grau em número romano (0 = tônica), com os acidentes do menor/modal.
 const _grausRomanos = <String>[
-  'I', 'bII', 'II', 'bIII', 'III', 'IV', 'bV', 'V', 'bVI', 'VI', 'bVII', 'VII',
+  'I',
+  'bII',
+  'II',
+  'bIII',
+  'III',
+  'IV',
+  'bV',
+  'V',
+  'bVI',
+  'VI',
+  'bVII',
+  'VII',
 ];
 
 String _grauRomano(int grau) => _grausRomanos[grau % 12];

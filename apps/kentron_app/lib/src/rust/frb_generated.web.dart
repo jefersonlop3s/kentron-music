@@ -125,6 +125,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ExecucaoAgenda dco_decode_execucao_agenda(dynamic raw);
 
   @protected
+  ExtensaoResumo dco_decode_extensao_resumo(dynamic raw);
+
+  @protected
   double dco_decode_f_32(dynamic raw);
 
   @protected
@@ -165,6 +168,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<ExecucaoAgenda> dco_decode_list_execucao_agenda(dynamic raw);
+
+  @protected
+  List<ExtensaoResumo> dco_decode_list_extensao_resumo(dynamic raw);
 
   @protected
   List<GolpePeca> dco_decode_list_golpe_peca(dynamic raw);
@@ -446,6 +452,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ExecucaoAgenda sse_decode_execucao_agenda(SseDeserializer deserializer);
 
   @protected
+  ExtensaoResumo sse_decode_extensao_resumo(SseDeserializer deserializer);
+
+  @protected
   double sse_decode_f_32(SseDeserializer deserializer);
 
   @protected
@@ -496,6 +505,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<ExecucaoAgenda> sse_decode_list_execucao_agenda(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<ExtensaoResumo> sse_decode_list_extensao_resumo(
     SseDeserializer deserializer,
   );
 
@@ -847,6 +861,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_extensao_resumo(
+    ExtensaoResumo self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_f_32(double self, SseSerializer serializer);
 
   @protected
@@ -915,6 +935,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_execucao_agenda(
     List<ExecucaoAgenda> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_extensao_resumo(
+    List<ExtensaoResumo> self,
     SseSerializer serializer,
   );
 

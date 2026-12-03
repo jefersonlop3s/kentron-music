@@ -46,6 +46,9 @@ ResumoAnalise _resumo({
       inicioS: 0,
       fimS: 2,
       acorde: 'G',
+      acordeAvancado: 'G',
+      extensoes: <ExtensaoResumo>[],
+      micro: false,
       confianca: 0.8,
       origemTerca: 'croma',
       grau: 0,
@@ -370,6 +373,9 @@ void main() {
                     inicioS: 0,
                     fimS: 2,
                     acorde: 'Dm',
+                    acordeAvancado: 'Dm',
+                    extensoes: <ExtensaoResumo>[],
+                    micro: false,
                     confianca: 0.9,
                     origemTerca: 'croma',
                     grau: 0,
@@ -379,6 +385,17 @@ void main() {
                     inicioS: 2,
                     fimS: 4,
                     acorde: 'B',
+                    acordeAvancado: 'B7',
+                    extensoes: <ExtensaoResumo>[
+                      ExtensaoResumo(
+                        classe: 5,
+                        grau: 7,
+                        sustentacao: 0.2,
+                        noBaixo: false,
+                        sobrevive: false,
+                      ),
+                    ],
+                    micro: true,
                     confianca: 0.8,
                     origemTerca: 'croma',
                     grau: 9,
@@ -413,6 +430,9 @@ void main() {
                     inicioS: 0,
                     fimS: 2,
                     acorde: 'Dm',
+                    acordeAvancado: 'Dm',
+                    extensoes: <ExtensaoResumo>[],
+                    micro: false,
                     confianca: 0.9,
                     origemTerca: 'croma',
                     grau: 0,
@@ -422,6 +442,17 @@ void main() {
                     inicioS: 2,
                     fimS: 4,
                     acorde: 'B',
+                    acordeAvancado: 'B7',
+                    extensoes: <ExtensaoResumo>[
+                      ExtensaoResumo(
+                        classe: 5,
+                        grau: 7,
+                        sustentacao: 0.2,
+                        noBaixo: false,
+                        sobrevive: false,
+                      ),
+                    ],
+                    micro: true,
                     confianca: 0.8,
                     origemTerca: 'croma',
                     grau: 9,
@@ -443,6 +474,13 @@ void main() {
     expect(find.text('I'), findsOneWidget, reason: 'o Dm é o i');
     expect(find.text('VI'), findsOneWidget, reason: 'o B é o grau 9');
     expect(find.text('•'), findsOneWidget, reason: 'o B é empréstimo');
+    // O modo avançado (ADR-0030): o nome completo ao lado do simplificado,
+    // a extensão com a evidência e a legenda das cores.
+    expect(find.text('B7'), findsOneWidget, reason: 'o nome avançado');
+    expect(find.text('+7'), findsOneWidget, reason: 'a extensão com evidência');
+    expect(find.text('extensão sustentada'), findsOneWidget);
+    expect(find.text('ornamento (cai)'), findsOneWidget);
+    expect(find.text('micro-acorde'), findsOneWidget);
   });
 
   // ── Persistência e vínculo (F1.3 / ADR-0025) ────────────────────────────

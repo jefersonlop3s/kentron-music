@@ -8,7 +8,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `biblioteca_atual`, `caixa_de_titulo`, `caminho_da_analise`, `caminho_do_modelo_whisper`, `caminho_dos_pesos`, `chordpro_da_analise`, `com_time`, `compor_titulo`, `conferir_modelo_whisper`, `conferir_pesos`, `descrever_modelo`, `detail`, `disponivel_bytes_impl`, `disponivel_bytes`, `evento`, `execucao_da_entrada`, `forcar_compasso`, `gravar_agenda`, `gravar_cifra_no_bundle`, `hash_do_arquivo`, `id_da_gravacao`, `id_de_arquivo`, `indice_atual`, `key_note`, `ler_agendas`, `origem_da_terca`, `palavras_da_transcricao`, `promover_pesos`, `resumo_de_analise`, `separar_com_separador`, `slug_do_titulo`, `song_key`, `stems_do_diretorio`, `summary_da_obra`, `summary_do_bundle`, `summary`, `titulo_de_exibicao`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `AnaliseNoDisco`, `ManifestStems`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
 
 /// Analisa um arquivo de áudio do usuário e devolve o resumo musical.
 ///
@@ -1416,6 +1416,51 @@ class ExecucaoAgenda {
           tom == other.tom;
 }
 
+/// Uma extensão do acorde com a evidência (espelho de `chords::Extensao`).
+class ExtensaoResumo {
+  /// Classe de altura (0–11).
+  final int classe;
+
+  /// O grau que o músico lê: 6, 7, 9 ou 11.
+  final int grau;
+
+  /// Fração dos quadros do trecho em que a nota sustentou.
+  final double sustentacao;
+
+  /// `true` quando é a nota do baixo — a barra do acorde.
+  final bool noBaixo;
+
+  /// `true` quando sobrevive ao modo simplificado.
+  final bool sobrevive;
+
+  const ExtensaoResumo({
+    required this.classe,
+    required this.grau,
+    required this.sustentacao,
+    required this.noBaixo,
+    required this.sobrevive,
+  });
+
+  @override
+  int get hashCode =>
+      classe.hashCode ^
+      grau.hashCode ^
+      sustentacao.hashCode ^
+      noBaixo.hashCode ^
+      sobrevive.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ExtensaoResumo &&
+          runtimeType == other.runtimeType &&
+          classe == other.classe &&
+          grau == other.grau &&
+          sustentacao == other.sustentacao &&
+          noBaixo == other.noBaixo &&
+          sobrevive == other.sobrevive;
+}
+
 /// Um golpe de bateria identificado no stem (F3.4).
 class GolpePeca {
   /// Instante do golpe, em segundos.
@@ -2388,6 +2433,17 @@ class TrechoAcorde {
   /// `true` quando o acorde é diatônico ao tom; `false` = empréstimo/secundária.
   final bool? diatonico;
 
+  /// O nome **avançado**, com as extensões detectadas — o que o simplificado
+  /// pode ter reduzido (ADR-0030). Igual a `acorde` quando não há extensão.
+  final String acordeAvancado;
+
+  /// As extensões (6ª/7ª/9ª/11ª) com a evidência de sustentação.
+  final List<ExtensaoResumo> extensoes;
+
+  /// `true` para **micro-acorde** (curto e envolvido pelo mesmo acorde): o
+  /// avançado o mostra em outra cor, o simplificado o absorve.
+  final bool micro;
+
   const TrechoAcorde({
     required this.inicioS,
     required this.fimS,
@@ -2396,6 +2452,9 @@ class TrechoAcorde {
     required this.origemTerca,
     this.grau,
     this.diatonico,
+    required this.acordeAvancado,
+    required this.extensoes,
+    required this.micro,
   });
 
   @override
@@ -2406,7 +2465,10 @@ class TrechoAcorde {
       confianca.hashCode ^
       origemTerca.hashCode ^
       grau.hashCode ^
-      diatonico.hashCode;
+      diatonico.hashCode ^
+      acordeAvancado.hashCode ^
+      extensoes.hashCode ^
+      micro.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -2419,7 +2481,10 @@ class TrechoAcorde {
           confianca == other.confianca &&
           origemTerca == other.origemTerca &&
           grau == other.grau &&
-          diatonico == other.diatonico;
+          diatonico == other.diatonico &&
+          acordeAvancado == other.acordeAvancado &&
+          extensoes == other.extensoes &&
+          micro == other.micro;
 }
 
 /// Uma versão usada no período e quantas vezes.

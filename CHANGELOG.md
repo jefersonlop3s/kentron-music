@@ -1,4 +1,16 @@
 # Changelog
+## [feat] Extensão por evidência: o simplificado cai para a tríade, o avançado mostra tudo (2026-12-03)
+
+ADR-0030, item 6: cada extensão (6ª/7ª/9ª/11ª) agora carrega a **evidência de sustentação** — a fração dos quadros do trecho em que a classe está presente, relativa à média das três mais fortes. `chords::extensoes` publica `sustentacao`, `no_baixo` e `sobrevive`; `chords::qualidade_simplificada` tira do **simplificado** as extensões que não sustentam (`sus4`/`sus2`/`dim`/`5` não se simplificam), enquanto o **avançado** mantém o nome completo. O relatório e a ponte passam a trazer `acorde` × `acorde_avancado`, e o cartão da importação mostra o nome completo, `+9` colorido pela evidência, o **micro-acorde** em outra cor e a legenda.
+
+**A convenção `C9` = nona sem sétima** continua: `SeteNona` cai em partes (`7` e `9` sobrevivem por si).
+
+**Medido no *Tudo é Teu*:** o limiar 0,50 derruba 4 trechos (7ª em 0,28–0,44) e mantém o `Gmaj7` de 28,8 s (0,55) — o caso que o dono ouve `G`. As sustentações do arranjo (0,42–0,55) e das tétrades (0,41–0,65) **se sobrepõem**: o croma do mix não separa a guitarra da banda. Fica [GAP](docs/gaps/2026-12-03-extensao-por-camada.md): separar exige stems (E-002) ou conjunto rotulado; o avançado mostra a sustentação para o músico discordar com informação.
+
+**Micro-acorde:** curto, de **raiz diferente** e **mais curto que os dois vizinhos** (9 de 114 no *Tudo é Teu*); o flicker de terça na mesma raiz continua absorvido. As condições "menor que uma batida"/"fora do tempo 1" ficam declaradas.
+
+Testes novos de sustentação, sobrevivência, `7(9)` em partes e micro; o widget do modo avançado ganhou `B7`, `+7`, micro e legenda. `mir_engine` **183**, 22 suítes, `flutter test` **192**, clippy e analyze limpos.
+
 ## [fix] O editor de tom também transpõe cifra sem graus (2026-12-03)
 
 A prova sobre uma obra **real** da biblioteca (*Faz Chover*, análise anterior à estrutura em graus) achou o buraco: mudar o tom preferido escrevia `{key: C}` e **deixava os acordes em `A`** — a cifra mentia. Análise sem `grau` (ou ausente) agora é transposta pelo **intervalo** a partir do tom que a cifra declara (`sheet::transpor_por_intervalo`, raiz **e** baixo); o caminho por graus continua para análise nova, que é o caso do motor atual.

@@ -405,7 +405,13 @@ fn acordes_no_intervalo(relatorio: &Report, inicio_s: f32, fim_s: f32) -> Vec<Ch
     let mut anterior = String::new();
     let mut position = 0usize;
     for trecho in &relatorio.chords {
-        if trecho.fim_s <= inicio_s || trecho.inicio_s >= fim_s || trecho.acorde == anterior {
+        // O micro-acorde é subordinado ao acorde do compasso: o simplificado o
+        // absorve (ADR-0030). O avançado o mostra pela lista da análise.
+        if trecho.micro
+            || trecho.fim_s <= inicio_s
+            || trecho.inicio_s >= fim_s
+            || trecho.acorde == anterior
+        {
             continue;
         }
         let nome = nome_do_acorde_no_tom(&trecho.acorde, &tom_da_cifra(relatorio));
@@ -571,6 +577,11 @@ mod testes_da_grade {
             potencia_no_croma: false,
             grau: None,
             diatonico: None,
+            acorde_avancado: String::new(),
+            extensoes: Vec::new(),
+            qualidade_simplificada: crate::chords::Qualidade::Maior,
+            sustentacao: [0.0; 12],
+            micro: false,
         }
     }
 

@@ -2867,3 +2867,45 @@ Primeiro achado do gate [`auditoria-de-seguranca`](../.agents/skills/auditoria-d
 
 **O que continua aberto:** a **extensão por evidência** (micro-acordes do modo avançado, limitados pela terça em 25–27% do tempo), as **cifras antigas** a regenerar ("Gerar cifra da gravação"), o **GAP do `V` como tônica** e **mais verdade** para calibrar. Registro em [PENDING](PENDING.md).
 
+## 2026-12-03 · Extensão por evidência — o que o mix separa e o que não separa
+
+**Entregue:** o item 6 da ADR-0030. Cada extensão (6ª/7ª/9ª/11ª) carrega a
+**sustentação** no trecho (fração dos quadros em que a classe está presente,
+referência = média das três mais fortes); o **simplificado** cai para a tríade
+quando a extensão não sustenta, e o **avançado** mantém o nome completo, com o
+`+9` colorido pela evidência, o **micro-acorde** em outra cor e a legenda. `7(9)`
+cai em partes: a sétima e a nona sobrevivem por si. `sus4`/`sus2`/`dim`/`5` não se
+simplificam.
+
+**Medido no *Tudo é Teu* (tom G, consenso):** o limiar 0,50 derruba **4** trechos
+(7ª em 0,28–0,44) e **mantém** o `Gmaj7` de 28,8 s (0,55) — o caso que o dono
+ouve `G`. O `Gmaj7` de 89,0 s (0,42) e o de 225,4 s (0,44) caem; o `Cmaj7` de
+179,7 s (0,52) e os `Bm7` (0,56/0,65) ficam. **As distribuições se sobrepõem** —
+não há limiar que separe o arranjo da tétrade.
+
+**Os aprendizados:**
+
+1. **O croma do mix não separa camada.** O `F#` da guitarra sustenta 0,55 e a
+   melodia não o canta (0–8%): o ornamento está no acompanhamento, e só stems ou
+   conjunto rotulado separam. O GAP fica aberto com os números; o avançado
+   publica a sustentação para o músico discordar com informação.
+2. **Micro-acorde é mais que "curto".** A primeira regra marcou **todo** flicker
+   `G5↔G` como micro e quebrou a fixture dourada; o que separa é **raiz
+   diferente** e ser **mais curto que os dois vizinhos**. No *Tudo é Teu*: 9 de
+   114 — o flicker de terça continua absorvido.
+3. **A evidência muda com a segmentação.** O absorver de trechos curtos desloca
+   a janela da sustentação (o `Cmaj7` foi 0,93 numa rodada e 0,52 noutra); o
+   número não é propriedade só do áudio — é do **trecho**. Por isso o limiar é
+   declarado, não calibrado.
+4. **O `acorde` do relatório passou a ser o simplificado** e o avançado ganhou
+   campo próprio; a cifra simplificada **filtra o micro**, o avançado o mostra.
+
+**Mecanismos:** cinco testes de núcleo (sustentação, sobrevivência, baixo,
+`7(9)` em partes, micro) e o widget do modo avançado com `B7`/`+7`/micro/legenda.
+`mir_engine` **183**, 22 suítes, `flutter test` **192**, clippy e analyze limpos.
+
+**O que continua aberto:** o GAP da camada ([extensão por camada](gaps/2026-12-03-extensao-por-camada.md)),
+o **micro** com as condições de batida/onset da ADR, a **cifra avançada no
+Estudo** (hoje o modo avançado é a lista da análise), a extensão **11/13** no
+vocabulário, o `V` como tônica e a verdade maior.
+

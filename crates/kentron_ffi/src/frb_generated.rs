@@ -1968,6 +1968,24 @@ impl SseDecode for crate::bridge::ExecucaoAgenda {
     }
 }
 
+impl SseDecode for crate::bridge::ExtensaoResumo {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_classe = <u8>::sse_decode(deserializer);
+        let mut var_grau = <u8>::sse_decode(deserializer);
+        let mut var_sustentacao = <f32>::sse_decode(deserializer);
+        let mut var_noBaixo = <bool>::sse_decode(deserializer);
+        let mut var_sobrevive = <bool>::sse_decode(deserializer);
+        return crate::bridge::ExtensaoResumo {
+            classe: var_classe,
+            grau: var_grau,
+            sustentacao: var_sustentacao,
+            no_baixo: var_noBaixo,
+            sobrevive: var_sobrevive,
+        };
+    }
+}
+
 impl SseDecode for f32 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -2127,6 +2145,18 @@ impl SseDecode for Vec<crate::bridge::ExecucaoAgenda> {
         let mut ans_ = Vec::with_capacity(len_ as usize);
         for idx_ in 0..len_ {
             ans_.push(<crate::bridge::ExecucaoAgenda>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::bridge::ExtensaoResumo> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::bridge::ExtensaoResumo>::sse_decode(deserializer));
         }
         return ans_;
     }
@@ -2824,6 +2854,9 @@ impl SseDecode for crate::bridge::TrechoAcorde {
         let mut var_origemTerca = <String>::sse_decode(deserializer);
         let mut var_grau = <Option<u8>>::sse_decode(deserializer);
         let mut var_diatonico = <Option<bool>>::sse_decode(deserializer);
+        let mut var_acordeAvancado = <String>::sse_decode(deserializer);
+        let mut var_extensoes = <Vec<crate::bridge::ExtensaoResumo>>::sse_decode(deserializer);
+        let mut var_micro = <bool>::sse_decode(deserializer);
         return crate::bridge::TrechoAcorde {
             inicio_s: var_inicioS,
             fim_s: var_fimS,
@@ -2832,6 +2865,9 @@ impl SseDecode for crate::bridge::TrechoAcorde {
             origem_terca: var_origemTerca,
             grau: var_grau,
             diatonico: var_diatonico,
+            acorde_avancado: var_acordeAvancado,
+            extensoes: var_extensoes,
+            micro: var_micro,
         };
     }
 }
@@ -3335,6 +3371,27 @@ impl flutter_rust_bridge::IntoIntoDart<crate::bridge::ExecucaoAgenda>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::bridge::ExtensaoResumo {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.classe.into_into_dart().into_dart(),
+            self.grau.into_into_dart().into_dart(),
+            self.sustentacao.into_into_dart().into_dart(),
+            self.no_baixo.into_into_dart().into_dart(),
+            self.sobrevive.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::bridge::ExtensaoResumo {}
+impl flutter_rust_bridge::IntoIntoDart<crate::bridge::ExtensaoResumo>
+    for crate::bridge::ExtensaoResumo
+{
+    fn into_into_dart(self) -> crate::bridge::ExtensaoResumo {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::bridge::GolpePeca {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -3769,6 +3826,9 @@ impl flutter_rust_bridge::IntoDart for crate::bridge::TrechoAcorde {
             self.origem_terca.into_into_dart().into_dart(),
             self.grau.into_into_dart().into_dart(),
             self.diatonico.into_into_dart().into_dart(),
+            self.acorde_avancado.into_into_dart().into_dart(),
+            self.extensoes.into_into_dart().into_dart(),
+            self.micro.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -4030,6 +4090,17 @@ impl SseEncode for crate::bridge::ExecucaoAgenda {
     }
 }
 
+impl SseEncode for crate::bridge::ExtensaoResumo {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <u8>::sse_encode(self.classe, serializer);
+        <u8>::sse_encode(self.grau, serializer);
+        <f32>::sse_encode(self.sustentacao, serializer);
+        <bool>::sse_encode(self.no_baixo, serializer);
+        <bool>::sse_encode(self.sobrevive, serializer);
+    }
+}
+
 impl SseEncode for f32 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -4159,6 +4230,16 @@ impl SseEncode for Vec<crate::bridge::ExecucaoAgenda> {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <crate::bridge::ExecucaoAgenda>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::bridge::ExtensaoResumo> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::bridge::ExtensaoResumo>::sse_encode(item, serializer);
         }
     }
 }
@@ -4665,6 +4746,9 @@ impl SseEncode for crate::bridge::TrechoAcorde {
         <String>::sse_encode(self.origem_terca, serializer);
         <Option<u8>>::sse_encode(self.grau, serializer);
         <Option<bool>>::sse_encode(self.diatonico, serializer);
+        <String>::sse_encode(self.acorde_avancado, serializer);
+        <Vec<crate::bridge::ExtensaoResumo>>::sse_encode(self.extensoes, serializer);
+        <bool>::sse_encode(self.micro, serializer);
     }
 }
 
