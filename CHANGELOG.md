@@ -1,4 +1,10 @@
 # Changelog
+## [feat] Estimador de ciclo de quintas no núcleo, com teste na cifra verdadeira (2026-12-03)
+
+`mir_engine::ciclo::estimar`: presença de `I`/`IV`/`V` (ou `i`/`iv`/`V`), ponderada pela duração; acorde de potência/sus conta meia (confirma a raiz, não a qualidade); devolve `nome`, `forca` e **`margem`**. Testes com a cifra verdadeira: *Redemption* → `Dm` (pelo pedal de 8 compassos), *Faz Chover* → `D`, *When She Dances* → `C`, e potência sozinha não decide (margem baixa).
+
+E o **GAP do `V` como tônica** ([aberto](docs/gaps/2026-12-03-v-como-tonica.md), **para depois das entregas**): no *Mountain Climbing* a cadência aponta `D` com a maior margem (0,087) e o desempate escolhe o `V` — verdade `Gm`. A correção: não tratar o `V` como tônica sem resolução, e marcar **ambíguo** quando o ciclo empata.
+
 ## [feat] A cifra nomeia a voz pelo tom — e o voto desempata pela margem (2026-12-03)
 
 **Núcleo:** `chords::qualidade_do_grau` e `chords::nome_pelo_tom` nomeiam acorde **sem terça** pela função no tom (ADR-0030); `sheet::nome_do_acorde_no_tom` aplica na **cifra simplificada** (`montar` e `salvar_cifra_da_analise`). `D5` em Dm vira **`Dm`**, `Bb5` vira **`Bb`**, `F5` vira `F`; **`G5` fica `5`** (o `IV` pode ser `iv` natural ou `IV` dórico — nomear seria chutar) e `D5` em C fica `5` (o `ii` é mistura). O modo avançado continua mostrando a voz. Testes: `o_grau_nomeia_o_acorde_sem_terca` e `a_cifra_nomeia_a_voz_pelo_tom`; `cargo test --workspace` verde.

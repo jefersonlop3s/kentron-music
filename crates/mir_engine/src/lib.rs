@@ -17,6 +17,7 @@ pub mod afinacao;
 pub mod baixo;
 pub mod cauda;
 pub mod chords;
+pub mod ciclo;
 pub mod click;
 pub mod compasso;
 pub mod decode;
