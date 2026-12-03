@@ -1,4 +1,8 @@
 # Changelog
+## [feat] A tela mostra as duas leituras quando o consenso não existe (2026-12-03)
+
+Sem `consenso` entre ciclo e cadência, o cartão da importação exibe **`Dm (ciclo) × D (cadência)`** — as duas leituras, em vez de afirmar um tom. Com consenso, mostra o fundido e marca "sem leitura confiável" só quando a margem é baixa. As etiquetas vêm do ARB (`audioImportKeyCycle`/`audioImportKeyCadence`/`audioImportKeyProfile`, pt/en/es; `gen-l10n` rodado; gate de l10n verde no arquivo). Teste de widget novo: *"sem consenso, a tela mostra as duas leituras, não uma"*; `flutter test` **190**.
+
 ## [fix] O hook de native assets pina o `target/` do workspace (2026-12-03)
 
 O `hook/build.dart` usava o builder com o ambiente herdado: um `CARGO_TARGET_DIR` do executor mandava o artefato para fora do workspace (o build funcionava — o caminho vem do JSON do cargo —, mas poluía o ambiente de quem roda). Agora o builder recebe `CARGO_TARGET_DIR` **explícito**, e a raiz do workspace é achada **pelo conteúdo** (`Cargo.toml` + `crates/kentron_ffi`), não pelo cwd — o hook roda com um diretório de trabalho que depende de quem chamou o Flutter.

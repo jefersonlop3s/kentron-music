@@ -1569,14 +1569,29 @@ class _ResumoDaAnalise extends StatelessWidget {
   Widget build(BuildContext context) {
     final estilo = Theme.of(context).textTheme;
     final compasso = resumo.compasso;
-    // O **fundido** (ciclo × cadência) é o tom do modo simplificado; sem
-    // consenso entre os dois, a tela **não afirma** — marca frágil.
+    // Modo simplificado: o **fundido** (ciclo × cadência) escolhe pela margem.
+    // Modo avançado: as **duas leituras**. Sem consenso, a tela mostra as duas
+    // em vez de afirmar — o tom que a cifra usa é o fundido, mas o músico vê
+    // onde os estimadores discordam.
     final fundida = resumo.fundida;
-    final nomeTom = fundida?.nome ?? resumo.ciclo?.nome ?? resumo.tonalidade.nome;
-    final fragil = !resumo.consenso ||
-        (fundida != null && fundida.margem < 0.10) ||
-        (fundida == null && resumo.tonalidade.fragil);
-    final tom = fragil ? '$nomeTom (${l10n.audioImportNoReading})' : nomeTom;
+    final ciclo = resumo.ciclo;
+    final cadencia = resumo.cadencia;
+    final String tom;
+    if (resumo.consenso && fundida != null) {
+      tom = fundida.nome;
+    } else if (ciclo != null &&
+        cadencia != null &&
+        ciclo.nome != cadencia.nome) {
+      tom = '${ciclo.nome} (${l10n.audioImportKeyCycle}) × '
+          '${cadencia.nome} (${l10n.audioImportKeyCadence})';
+    } else {
+      final nomeTom =
+          fundida?.nome ?? ciclo?.nome ?? resumo.tonalidade.nome;
+      final fragil = fundida == null
+          ? resumo.tonalidade.fragil
+          : fundida.margem < 0.10;
+      tom = fragil ? '$nomeTom (${l10n.audioImportNoReading})' : nomeTom;
+    }
     // Sem decisão confiável, a linha **não** mostra um compasso: exibir "3/4 (o
     // motor não decidiu)" contradiz a si mesma (medido na tela em 2026-12-02).
     final compassoTexto = compasso.batidas == 0 || !compasso.confiavel

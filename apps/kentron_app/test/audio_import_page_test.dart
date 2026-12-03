@@ -11,7 +11,13 @@ import 'package:kentron_app/src/stage/pesos_do_separador.dart';
 import 'package:kentron_app/src/stage/audio_import_page.dart';
 import 'package:material_ui/material_ui.dart';
 
-ResumoAnalise _resumo({int batidas = 4, bool confiavel = true}) => ResumoAnalise(
+ResumoAnalise _resumo({
+  int batidas = 4,
+  bool confiavel = true,
+  EstimativaResumo? ciclo,
+  EstimativaResumo? cadencia,
+  bool consenso = true,
+}) => ResumoAnalise(
   duracaoS: 210,
   taxa: 44100,
   afinacaoCents: 0,
@@ -30,8 +36,10 @@ ResumoAnalise _resumo({int batidas = 4, bool confiavel = true}) => ResumoAnalise
     margem: 0.4,
     fragil: false,
   ),
-  consenso: true,
-        acordes: const <TrechoAcorde>[
+  ciclo: ciclo,
+  cadencia: cadencia,
+  consenso: consenso,
+  acordes: const <TrechoAcorde>[
     TrechoAcorde(
       inicioS: 0,
       fimS: 2,
@@ -297,6 +305,50 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('o motor não decidiu'), findsOneWidget);
+  });
+
+  testWidgets('sem consenso, a tela mostra as duas leituras, não uma', (
+    tester,
+  ) async {
+    const ciclo = EstimativaResumo(
+      tonica: 2,
+      menor: true,
+      nome: 'Dm',
+      forca: 0.9,
+      margem: 0.1,
+    );
+    const cadencia = EstimativaResumo(
+      tonica: 2,
+      menor: false,
+      nome: 'D',
+      forca: 0.4,
+      margem: 0.05,
+    );
+    await tester.pumpWidget(
+      _app(
+        escolher: () async => '/tmp/musica.wav',
+        analisar: (_) => Stream<ProgressoAnalise>.fromIterable(
+          <ProgressoAnalise>[
+            _concluido(
+              resumo: _resumo(
+                ciclo: ciclo,
+                cadencia: cadencia,
+                consenso: false,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Escolher arquivo de áudio'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.textContaining('Dm (ciclo) × D (cadência)'),
+      findsOneWidget,
+      reason: 'sem consenso, afirmar um tom só é escolher em silêncio',
+    );
   });
 
   // ── Persistência e vínculo (F1.3 / ADR-0025) ────────────────────────────

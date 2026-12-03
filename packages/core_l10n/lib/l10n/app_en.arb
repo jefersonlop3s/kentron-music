@@ -360,6 +360,9 @@
     "description": "Label of the number of sections read by the engine."
   },
   "audioImportNoReading": "the engine did not decide",
+  "audioImportKeyCycle": "cycle",
+  "audioImportKeyCadence": "cadence",
+  "audioImportKeyProfile": "profile",
   "@audioImportNoReading": {
     "description": "Shown where the engine abstains (e.g. no meter confidence) instead of a guess."
   },
