@@ -8,7 +8,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `biblioteca_atual`, `caixa_de_titulo`, `caminho_da_analise`, `caminho_do_modelo_whisper`, `caminho_dos_pesos`, `com_time`, `compor_titulo`, `conferir_modelo_whisper`, `conferir_pesos`, `descrever_modelo`, `detail`, `disponivel_bytes_impl`, `disponivel_bytes`, `evento`, `execucao_da_entrada`, `forcar_compasso`, `gravar_agenda`, `hash_do_arquivo`, `id_da_gravacao`, `id_de_arquivo`, `indice_atual`, `key_note`, `ler_agendas`, `origem_da_terca`, `palavras_da_transcricao`, `promover_pesos`, `resumo_de_analise`, `separar_com_separador`, `slug_do_titulo`, `song_key`, `stems_do_diretorio`, `summary_da_obra`, `summary_do_bundle`, `summary`, `titulo_de_exibicao`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `AnaliseNoDisco`, `ManifestStems`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
 
 /// Analisa um arquivo de áudio do usuário e devolve o resumo musical.
 ///
@@ -1227,6 +1227,49 @@ class EntradaAgenda {
           tom == other.tom;
 }
 
+/// Um tom estimado, no formato que a tela lê (espelho de
+/// `mir_engine::ciclo::Estimativa` — o FRB só enxerga o crate da ponte).
+class EstimativaResumo {
+  final int tonica;
+  final bool menor;
+  final String nome;
+  final double forca;
+  final double margem;
+
+  /// A mediante confirmou o modo (`true` = menor); `None` = ausente.
+  final bool? mediante;
+
+  const EstimativaResumo({
+    required this.tonica,
+    required this.menor,
+    required this.nome,
+    required this.forca,
+    required this.margem,
+    this.mediante,
+  });
+
+  @override
+  int get hashCode =>
+      tonica.hashCode ^
+      menor.hashCode ^
+      nome.hashCode ^
+      forca.hashCode ^
+      margem.hashCode ^
+      mediante.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is EstimativaResumo &&
+          runtimeType == other.runtimeType &&
+          tonica == other.tonica &&
+          menor == other.menor &&
+          nome == other.nome &&
+          forca == other.forca &&
+          margem == other.margem &&
+          mediante == other.mediante;
+}
+
 /// A etapa da análise, para a barra de progresso da tela.
 enum EtapaAnalise {
   /// Lendo e decodificando o arquivo (Symphonia, sem `ffmpeg`).
@@ -1808,6 +1851,14 @@ class ResumoAnalise {
   final double bpm;
   final CompassoResumo compasso;
   final TonalidadeResumo tonalidade;
+
+  /// Tom pela **presença** de I/IV/V (ciclo de quintas). Medido: 0,744 de
+  /// MIREX contra 0,633 do perfil — é o que a cifra usa. `default` preserva as
+  /// análises salvas antes do campo.
+  final EstimativaResumo? ciclo;
+
+  /// Tom pela **cadência** (padrão em graus, peso na chegada).
+  final EstimativaResumo? cadencia;
   final List<TrechoAcorde> acordes;
   final List<SecaoAnalise> secoes;
   final DynamicsResumo dynamics;
@@ -1837,6 +1888,8 @@ class ResumoAnalise {
     required this.bpm,
     required this.compasso,
     required this.tonalidade,
+    this.ciclo,
+    this.cadencia,
     required this.acordes,
     required this.secoes,
     required this.dynamics,
@@ -1854,6 +1907,8 @@ class ResumoAnalise {
       bpm.hashCode ^
       compasso.hashCode ^
       tonalidade.hashCode ^
+      ciclo.hashCode ^
+      cadencia.hashCode ^
       acordes.hashCode ^
       secoes.hashCode ^
       dynamics.hashCode ^
@@ -1873,6 +1928,8 @@ class ResumoAnalise {
           bpm == other.bpm &&
           compasso == other.compasso &&
           tonalidade == other.tonalidade &&
+          ciclo == other.ciclo &&
+          cadencia == other.cadencia &&
           acordes == other.acordes &&
           secoes == other.secoes &&
           dynamics == other.dynamics &&

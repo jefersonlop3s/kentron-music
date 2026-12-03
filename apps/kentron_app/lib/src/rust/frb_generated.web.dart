@@ -56,6 +56,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AnaliseSalva dco_decode_box_autoadd_analise_salva(dynamic raw);
 
   @protected
+  bool dco_decode_box_autoadd_bool(dynamic raw);
+
+  @protected
+  EstimativaResumo dco_decode_box_autoadd_estimativa_resumo(dynamic raw);
+
+  @protected
   double dco_decode_box_autoadd_f_32(dynamic raw);
 
   @protected
@@ -93,6 +99,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   EntradaAgenda dco_decode_entrada_agenda(dynamic raw);
+
+  @protected
+  EstimativaResumo dco_decode_estimativa_resumo(dynamic raw);
 
   @protected
   EtapaAnalise dco_decode_etapa_analise(dynamic raw);
@@ -207,6 +216,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   AnaliseSalva? dco_decode_opt_box_autoadd_analise_salva(dynamic raw);
+
+  @protected
+  bool? dco_decode_opt_box_autoadd_bool(dynamic raw);
+
+  @protected
+  EstimativaResumo? dco_decode_opt_box_autoadd_estimativa_resumo(dynamic raw);
 
   @protected
   double? dco_decode_opt_box_autoadd_f_32(dynamic raw);
@@ -331,6 +346,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  bool sse_decode_box_autoadd_bool(SseDeserializer deserializer);
+
+  @protected
+  EstimativaResumo sse_decode_box_autoadd_estimativa_resumo(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   double sse_decode_box_autoadd_f_32(SseDeserializer deserializer);
 
   @protected
@@ -374,6 +397,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   EntradaAgenda sse_decode_entrada_agenda(SseDeserializer deserializer);
+
+  @protected
+  EstimativaResumo sse_decode_estimativa_resumo(SseDeserializer deserializer);
 
   @protected
   EtapaAnalise sse_decode_etapa_analise(SseDeserializer deserializer);
@@ -516,6 +542,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   AnaliseSalva? sse_decode_opt_box_autoadd_analise_salva(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  bool? sse_decode_opt_box_autoadd_bool(SseDeserializer deserializer);
+
+  @protected
+  EstimativaResumo? sse_decode_opt_box_autoadd_estimativa_resumo(
     SseDeserializer deserializer,
   );
 
@@ -663,6 +697,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_bool(bool self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_estimativa_resumo(
+    EstimativaResumo self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_f_32(double self, SseSerializer serializer);
 
   @protected
@@ -715,6 +758,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_entrada_agenda(EntradaAgenda self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_estimativa_resumo(
+    EstimativaResumo self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_etapa_analise(EtapaAnalise self, SseSerializer serializer);
@@ -911,6 +960,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_analise_salva(
     AnaliseSalva? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_bool(bool? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_estimativa_resumo(
+    EstimativaResumo? self,
     SseSerializer serializer,
   );
 

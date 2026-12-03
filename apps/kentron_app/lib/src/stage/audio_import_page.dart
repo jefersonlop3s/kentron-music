@@ -714,7 +714,9 @@ class _AudioImportPageState extends State<AudioImportPage> {
   /// Salva a gravação na biblioteca (avulsa). O título vem do arquivo; o tom, só
   /// quando o motor **decidiu** — a tela não inventa.
   Future<void> _salvarGravacao(String caminho, ResumoAnalise resumo) async {
-    final tom = resumo.tonalidade.nome;
+    // O **ciclo** (presença de I/IV/V) é o melhor estimador medido; o perfil é
+    // a reserva. A tela não escolhe por conta própria.
+    final tom = resumo.ciclo?.nome ?? resumo.tonalidade.nome;
     try {
       final partes = partesDaGravacao(
         metadados: resumo.metadados,
@@ -1565,9 +1567,10 @@ class _ResumoDaAnalise extends StatelessWidget {
   Widget build(BuildContext context) {
     final estilo = Theme.of(context).textTheme;
     final compasso = resumo.compasso;
-    final tom = resumo.tonalidade.fragil
-        ? '${resumo.tonalidade.nome} (${l10n.audioImportNoReading})'
-        : resumo.tonalidade.nome;
+    final ciclo = resumo.ciclo;
+    final nomeTom = ciclo?.nome ?? resumo.tonalidade.nome;
+    final fragil = ciclo == null ? resumo.tonalidade.fragil : ciclo.margem < 0.10;
+    final tom = fragil ? '$nomeTom (${l10n.audioImportNoReading})' : nomeTom;
     // Sem decisão confiável, a linha **não** mostra um compasso: exibir "3/4 (o
     // motor não decidiu)" contradiz a si mesma (medido na tela em 2026-12-02).
     final compassoTexto = compasso.batidas == 0 || !compasso.confiavel

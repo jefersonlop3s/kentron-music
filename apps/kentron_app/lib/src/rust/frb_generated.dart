@@ -1940,6 +1940,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  bool dco_decode_box_autoadd_bool(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as bool;
+  }
+
+  @protected
+  EstimativaResumo dco_decode_box_autoadd_estimativa_resumo(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_estimativa_resumo(raw);
+  }
+
+  @protected
   double dco_decode_box_autoadd_f_32(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as double;
@@ -2068,6 +2080,22 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       songId: dco_decode_String(arr[0]),
       versao: dco_decode_opt_String(arr[1]),
       tom: dco_decode_opt_String(arr[2]),
+    );
+  }
+
+  @protected
+  EstimativaResumo dco_decode_estimativa_resumo(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return EstimativaResumo(
+      tonica: dco_decode_u_8(arr[0]),
+      menor: dco_decode_bool(arr[1]),
+      nome: dco_decode_String(arr[2]),
+      forca: dco_decode_f_32(arr[3]),
+      margem: dco_decode_f_32(arr[4]),
+      mediante: dco_decode_opt_box_autoadd_bool(arr[5]),
     );
   }
 
@@ -2370,6 +2398,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  bool? dco_decode_opt_box_autoadd_bool(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_bool(raw);
+  }
+
+  @protected
+  EstimativaResumo? dco_decode_opt_box_autoadd_estimativa_resumo(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_estimativa_resumo(raw);
+  }
+
+  @protected
   double? dco_decode_opt_box_autoadd_f_32(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_f_32(raw);
@@ -2493,8 +2533,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ResumoAnalise dco_decode_resumo_analise(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 13)
-      throw Exception('unexpected arr length: expect 13 but see ${arr.length}');
+    if (arr.length != 15)
+      throw Exception('unexpected arr length: expect 15 but see ${arr.length}');
     return ResumoAnalise(
       duracaoS: dco_decode_f_32(arr[0]),
       taxa: dco_decode_u_32(arr[1]),
@@ -2502,13 +2542,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       bpm: dco_decode_f_32(arr[3]),
       compasso: dco_decode_compasso_resumo(arr[4]),
       tonalidade: dco_decode_tonalidade_resumo(arr[5]),
-      acordes: dco_decode_list_trecho_acorde(arr[6]),
-      secoes: dco_decode_list_secao_analise(arr[7]),
-      dynamics: dco_decode_dynamics_resumo(arr[8]),
-      baixo: dco_decode_list_baixo_trecho(arr[9]),
-      motor: dco_decode_String(arr[10]),
-      hashEntrada: dco_decode_String(arr[11]),
-      metadados: dco_decode_Map_String_String_None(arr[12]),
+      ciclo: dco_decode_opt_box_autoadd_estimativa_resumo(arr[6]),
+      cadencia: dco_decode_opt_box_autoadd_estimativa_resumo(arr[7]),
+      acordes: dco_decode_list_trecho_acorde(arr[8]),
+      secoes: dco_decode_list_secao_analise(arr[9]),
+      dynamics: dco_decode_dynamics_resumo(arr[10]),
+      baixo: dco_decode_list_baixo_trecho(arr[11]),
+      motor: dco_decode_String(arr[12]),
+      hashEntrada: dco_decode_String(arr[13]),
+      metadados: dco_decode_Map_String_String_None(arr[14]),
     );
   }
 
@@ -2823,6 +2865,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  bool sse_decode_box_autoadd_bool(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_bool(deserializer));
+  }
+
+  @protected
+  EstimativaResumo sse_decode_box_autoadd_estimativa_resumo(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_estimativa_resumo(deserializer));
+  }
+
+  @protected
   double sse_decode_box_autoadd_f_32(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_f_32(deserializer));
@@ -2953,6 +3009,25 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_versao = sse_decode_opt_String(deserializer);
     var var_tom = sse_decode_opt_String(deserializer);
     return EntradaAgenda(songId: var_songId, versao: var_versao, tom: var_tom);
+  }
+
+  @protected
+  EstimativaResumo sse_decode_estimativa_resumo(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_tonica = sse_decode_u_8(deserializer);
+    var var_menor = sse_decode_bool(deserializer);
+    var var_nome = sse_decode_String(deserializer);
+    var var_forca = sse_decode_f_32(deserializer);
+    var var_margem = sse_decode_f_32(deserializer);
+    var var_mediante = sse_decode_opt_box_autoadd_bool(deserializer);
+    return EstimativaResumo(
+      tonica: var_tonica,
+      menor: var_menor,
+      nome: var_nome,
+      forca: var_forca,
+      margem: var_margem,
+      mediante: var_mediante,
+    );
   }
 
   @protected
@@ -3432,6 +3507,30 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  bool? sse_decode_opt_box_autoadd_bool(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_bool(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  EstimativaResumo? sse_decode_opt_box_autoadd_estimativa_resumo(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_estimativa_resumo(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
   double? sse_decode_opt_box_autoadd_f_32(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -3605,6 +3704,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_bpm = sse_decode_f_32(deserializer);
     var var_compasso = sse_decode_compasso_resumo(deserializer);
     var var_tonalidade = sse_decode_tonalidade_resumo(deserializer);
+    var var_ciclo = sse_decode_opt_box_autoadd_estimativa_resumo(deserializer);
+    var var_cadencia = sse_decode_opt_box_autoadd_estimativa_resumo(
+      deserializer,
+    );
     var var_acordes = sse_decode_list_trecho_acorde(deserializer);
     var var_secoes = sse_decode_list_secao_analise(deserializer);
     var var_dynamics = sse_decode_dynamics_resumo(deserializer);
@@ -3619,6 +3722,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       bpm: var_bpm,
       compasso: var_compasso,
       tonalidade: var_tonalidade,
+      ciclo: var_ciclo,
+      cadencia: var_cadencia,
       acordes: var_acordes,
       secoes: var_secoes,
       dynamics: var_dynamics,
@@ -3944,6 +4049,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_bool(bool self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_bool(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_estimativa_resumo(
+    EstimativaResumo self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_estimativa_resumo(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_f_32(double self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_f_32(self, serializer);
@@ -4053,6 +4173,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.songId, serializer);
     sse_encode_opt_String(self.versao, serializer);
     sse_encode_opt_String(self.tom, serializer);
+  }
+
+  @protected
+  void sse_encode_estimativa_resumo(
+    EstimativaResumo self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_8(self.tonica, serializer);
+    sse_encode_bool(self.menor, serializer);
+    sse_encode_String(self.nome, serializer);
+    sse_encode_f_32(self.forca, serializer);
+    sse_encode_f_32(self.margem, serializer);
+    sse_encode_opt_box_autoadd_bool(self.mediante, serializer);
   }
 
   @protected
@@ -4478,6 +4612,29 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_opt_box_autoadd_bool(bool? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_bool(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_estimativa_resumo(
+    EstimativaResumo? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_estimativa_resumo(self, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_opt_box_autoadd_f_32(double? self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -4620,6 +4777,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_f_32(self.bpm, serializer);
     sse_encode_compasso_resumo(self.compasso, serializer);
     sse_encode_tonalidade_resumo(self.tonalidade, serializer);
+    sse_encode_opt_box_autoadd_estimativa_resumo(self.ciclo, serializer);
+    sse_encode_opt_box_autoadd_estimativa_resumo(self.cadencia, serializer);
     sse_encode_list_trecho_acorde(self.acordes, serializer);
     sse_encode_list_secao_analise(self.secoes, serializer);
     sse_encode_dynamics_resumo(self.dynamics, serializer);

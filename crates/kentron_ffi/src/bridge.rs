@@ -92,6 +92,32 @@ pub struct BaixoTrecho {
     pub cifra: Option<String>,
 }
 
+/// Um tom estimado, no formato que a tela lê (espelho de
+/// `mir_engine::ciclo::Estimativa` — o FRB só enxerga o crate da ponte).
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct EstimativaResumo {
+    pub tonica: u8,
+    pub menor: bool,
+    pub nome: String,
+    pub forca: f32,
+    pub margem: f32,
+    /// A mediante confirmou o modo (`true` = menor); `None` = ausente.
+    pub mediante: Option<bool>,
+}
+
+impl From<&mir_engine::ciclo::Estimativa> for EstimativaResumo {
+    fn from(e: &mir_engine::ciclo::Estimativa) -> Self {
+        Self {
+            tonica: e.tonica as u8,
+            menor: e.menor,
+            nome: e.nome.clone(),
+            forca: e.forca,
+            margem: e.margem,
+            mediante: e.mediante,
+        }
+    }
+}
+
 /// O que a tela de importação mostra depois de analisar um arquivo.
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct ResumoAnalise {
@@ -102,6 +128,14 @@ pub struct ResumoAnalise {
     pub bpm: f32,
     pub compasso: CompassoResumo,
     pub tonalidade: TonalidadeResumo,
+    /// Tom pela **presença** de I/IV/V (ciclo de quintas). Medido: 0,744 de
+    /// MIREX contra 0,633 do perfil — é o que a cifra usa. `default` preserva as
+    /// análises salvas antes do campo.
+    #[serde(default)]
+    pub ciclo: Option<EstimativaResumo>,
+    /// Tom pela **cadência** (padrão em graus, peso na chegada).
+    #[serde(default)]
+    pub cadencia: Option<EstimativaResumo>,
     pub acordes: Vec<TrechoAcorde>,
     pub secoes: Vec<SecaoAnalise>,
     pub dynamics: DynamicsResumo,
@@ -364,6 +398,8 @@ fn resumo_de_analise(
             margem: tonalidade.margem,
             fragil: tonalidade.margem < 0.10,
         },
+        ciclo: relatorio.ciclo.as_ref().map(EstimativaResumo::from),
+        cadencia: relatorio.cadencia.as_ref().map(EstimativaResumo::from),
         acordes: relatorio
             .chords
             .iter()
@@ -1184,8 +1220,14 @@ pub fn salvar_cifra_da_analise(
     let bundle = notation_bundle::bundle_store::load_bundle(&dir)
         .map_err(|erro| format!("erro ao carregar a obra {id}: {erro}"))?;
     let titulo = bundle.title().to_owned();
+    // O **ciclo** nomeia a cifra quando existe (medido: melhor que o perfil de
+    // croma); o perfil é o reserva.
     let tom = {
-        let nome = resumo.tonalidade.nome.trim();
+        let nome = resumo
+            .ciclo
+            .as_ref()
+            .map_or(resumo.tonalidade.nome.as_str(), |e| e.nome.as_str())
+            .trim();
         if nome.is_empty() || nome == "—" {
             None
         } else {
@@ -3678,6 +3720,8 @@ mod tests {
                 margem: 0.3,
                 fragil: false,
             },
+            ciclo: None,
+            cadencia: None,
             acordes: vec![
                 TrechoAcorde {
                     inicio_s: 0.0,

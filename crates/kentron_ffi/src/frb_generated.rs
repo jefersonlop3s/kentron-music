@@ -1875,6 +1875,26 @@ impl SseDecode for crate::bridge::EntradaAgenda {
     }
 }
 
+impl SseDecode for crate::bridge::EstimativaResumo {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_tonica = <u8>::sse_decode(deserializer);
+        let mut var_menor = <bool>::sse_decode(deserializer);
+        let mut var_nome = <String>::sse_decode(deserializer);
+        let mut var_forca = <f32>::sse_decode(deserializer);
+        let mut var_margem = <f32>::sse_decode(deserializer);
+        let mut var_mediante = <Option<bool>>::sse_decode(deserializer);
+        return crate::bridge::EstimativaResumo {
+            tonica: var_tonica,
+            menor: var_menor,
+            nome: var_nome,
+            forca: var_forca,
+            margem: var_margem,
+            mediante: var_mediante,
+        };
+    }
+}
+
 impl SseDecode for crate::bridge::EtapaAnalise {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -2352,6 +2372,28 @@ impl SseDecode for Option<crate::bridge::AnaliseSalva> {
     }
 }
 
+impl SseDecode for Option<bool> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<bool>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<crate::bridge::EstimativaResumo> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::bridge::EstimativaResumo>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for Option<f32> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -2524,6 +2566,8 @@ impl SseDecode for crate::bridge::ResumoAnalise {
         let mut var_bpm = <f32>::sse_decode(deserializer);
         let mut var_compasso = <crate::bridge::CompassoResumo>::sse_decode(deserializer);
         let mut var_tonalidade = <crate::bridge::TonalidadeResumo>::sse_decode(deserializer);
+        let mut var_ciclo = <Option<crate::bridge::EstimativaResumo>>::sse_decode(deserializer);
+        let mut var_cadencia = <Option<crate::bridge::EstimativaResumo>>::sse_decode(deserializer);
         let mut var_acordes = <Vec<crate::bridge::TrechoAcorde>>::sse_decode(deserializer);
         let mut var_secoes = <Vec<crate::bridge::SecaoAnalise>>::sse_decode(deserializer);
         let mut var_dynamics = <crate::bridge::DynamicsResumo>::sse_decode(deserializer);
@@ -2539,6 +2583,8 @@ impl SseDecode for crate::bridge::ResumoAnalise {
             bpm: var_bpm,
             compasso: var_compasso,
             tonalidade: var_tonalidade,
+            ciclo: var_ciclo,
+            cadencia: var_cadencia,
             acordes: var_acordes,
             secoes: var_secoes,
             dynamics: var_dynamics,
@@ -3091,6 +3137,31 @@ impl flutter_rust_bridge::IntoIntoDart<crate::bridge::EntradaAgenda>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::bridge::EstimativaResumo {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.tonica.into_into_dart().into_dart(),
+            self.menor.into_into_dart().into_dart(),
+            self.nome.into_into_dart().into_dart(),
+            self.forca.into_into_dart().into_dart(),
+            self.margem.into_into_dart().into_dart(),
+            self.mediante.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::bridge::EstimativaResumo
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::bridge::EstimativaResumo>
+    for crate::bridge::EstimativaResumo
+{
+    fn into_into_dart(self) -> crate::bridge::EstimativaResumo {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::bridge::EtapaAnalise {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         match self {
@@ -3397,6 +3468,8 @@ impl flutter_rust_bridge::IntoDart for crate::bridge::ResumoAnalise {
             self.bpm.into_into_dart().into_dart(),
             self.compasso.into_into_dart().into_dart(),
             self.tonalidade.into_into_dart().into_dart(),
+            self.ciclo.into_into_dart().into_dart(),
+            self.cadencia.into_into_dart().into_dart(),
             self.acordes.into_into_dart().into_dart(),
             self.secoes.into_into_dart().into_dart(),
             self.dynamics.into_into_dart().into_dart(),
@@ -3769,6 +3842,18 @@ impl SseEncode for crate::bridge::EntradaAgenda {
         <String>::sse_encode(self.song_id, serializer);
         <Option<String>>::sse_encode(self.versao, serializer);
         <Option<String>>::sse_encode(self.tom, serializer);
+    }
+}
+
+impl SseEncode for crate::bridge::EstimativaResumo {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <u8>::sse_encode(self.tonica, serializer);
+        <bool>::sse_encode(self.menor, serializer);
+        <String>::sse_encode(self.nome, serializer);
+        <f32>::sse_encode(self.forca, serializer);
+        <f32>::sse_encode(self.margem, serializer);
+        <Option<bool>>::sse_encode(self.mediante, serializer);
     }
 }
 
@@ -4149,6 +4234,26 @@ impl SseEncode for Option<crate::bridge::AnaliseSalva> {
     }
 }
 
+impl SseEncode for Option<bool> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <bool>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<crate::bridge::EstimativaResumo> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::bridge::EstimativaResumo>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for Option<f32> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -4280,6 +4385,8 @@ impl SseEncode for crate::bridge::ResumoAnalise {
         <f32>::sse_encode(self.bpm, serializer);
         <crate::bridge::CompassoResumo>::sse_encode(self.compasso, serializer);
         <crate::bridge::TonalidadeResumo>::sse_encode(self.tonalidade, serializer);
+        <Option<crate::bridge::EstimativaResumo>>::sse_encode(self.ciclo, serializer);
+        <Option<crate::bridge::EstimativaResumo>>::sse_encode(self.cadencia, serializer);
         <Vec<crate::bridge::TrechoAcorde>>::sse_encode(self.acordes, serializer);
         <Vec<crate::bridge::SecaoAnalise>>::sse_encode(self.secoes, serializer);
         <crate::bridge::DynamicsResumo>::sse_encode(self.dynamics, serializer);

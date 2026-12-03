@@ -1,4 +1,10 @@
 # Changelog
+## [feat] A cifra salva e a tela usam o ciclo de quintas (2026-12-03)
+
+`ResumoAnalise` ganhou `ciclo` e `cadencia` (`EstimativaResumo`; `serde(default)` preserva as análises salvas antes do campo), e a **cifra salva** (`salvar_cifra_da_analise`) passa a nomear pelo **ciclo** quando ele existe — o perfil de croma fica como reserva. A tela de importação mostra o tom do ciclo e marca "sem leitura confiável" quando a **margem** é baixa (o `fragil` agora é o do ciclo).
+
+Bindings regenerados com o FRB 2.13 (`flutter_rust_bridge_codegen generate`) e `cargo fmt`; `flutter analyze` limpo, `flutter test` **189**, `cargo test --workspace` verde. (O `cdylib` de debug é pré-requisito dos testes de ponte — sem rebuild, o decode SSE falha por schema velho.)
+
 ## [feat] A mediante no núcleo: o `Redemption` fecha em `Dm` (2026-12-03)
 
 O `ciclo::estimar` passou a pesar o **centro** (`I` 3,0 · `V` 2,0 · `IV` 1,8 — o pedal de `D5` vence o `V`) e a decidir o **modo pela mediante**: `III` maior → menor, `iii` menor → maior, publicado em `mediante: Option<bool>`. A **margem** agora é contra **outra tônica** — a ambiguidade real. A cadência usa o mesmo critério.
