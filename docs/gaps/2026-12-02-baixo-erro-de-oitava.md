@@ -58,6 +58,26 @@ Portanto:
    435 Hz bate — e bater é desafinar. O desvio medido (`afinacao.rs`) tem de
    entrar na **síntese** do guia, não só no croma.
 
+## Prior de registro (proposta do dono, em avaliação — 2026-12-02)
+
+> *"O mais grave é ao menos 1 oitava abaixo do acorde do teclado/guitarra/violão.
+> Tome como base o Mi solto na corda do violão/guitarra."*
+
+- **Mi solto do violão/guitarra = E2 (82,41 Hz)**; uma oitava abaixo = **E1
+  (41,2 Hz)**, o Mi solto do contrabaixo. A zona do baixo é **~D1..E2 (26..40)**.
+- Contra a sonda: o prior pega **14 dos 19** casos de +12 (todos os que caem
+  acima do E2). Os **5 de fronteira** — D2 (38) e E2 (40) — caem **dentro** da
+  zona e passam: o D1→D2 precisa da **banda de 30 Hz** (36,7 < 40), e o
+  E1→E2 do **limite**, resolvido por **continuidade de registro**.
+- **Suave, não dura:** baixista sobe para preencher (D3, G3 existem). Candidato
+  acima do E2 é **penalizado e marcado**, não proibido — mesmo desenho do prior
+  tonal.
+- Serve ao detector (desempata a oitava) e ao **guia** (escolhe o registro na
+  oitava abaixo da harmonia).
+- **Limite declarado:** a base E2 é default de violão/guitarra; teclado com a
+  mão esquerda abaixo (C2 = 65,4 Hz) muda a base, e a sonda é sintética — quem
+  decide no acervo é o gabarito.
+
 ## O que sobra aberto (e é o que importa)
 
 1. **Classe em material real** — a sonda é sintética e prova só a direção. A
