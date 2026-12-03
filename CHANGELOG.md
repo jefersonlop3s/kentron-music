@@ -1,4 +1,14 @@
 # Changelog
+## [med] A sequência do dono: o defeito da extensão e o confronto com a quarta (2026-12-03)
+
+A sequência `Am7 · G9add4/7 · D9/F# · Fmaj7 · Esus479` (notação do dono: `/` = "e" nas extensões, baixo no `D9/F#`). O motor do dono dá **A menor** (0,31); o ciclo do núcleo empata **G/D/C**; a cadência e a fusão caem no **último acorde** (`Em`).
+
+**A verdade é A menor** — o laço `i–VII–IV–VI–V`, com o `D9` como **`IV` dórico** e o `E` como **`V`** (meia cadência). O confronto que o dono propôs resolve: a **quarta** do `E` é **A**, e os cinco acordes caem no lugar.
+
+**Defeito corrigido no caminho:** o ciclo comparava a **qualidade exata** e o `Am7` (`MenorSete`) não contava como `i`, nem o `Fmaj7` como `IV` — agora compara a **qualidade de base** (a extensão não esconde a tríade), com o teste `a_extensao_nao_esconde_a_triade`. Sem isso, o ciclo nem via a tônica.
+
+**Falta:** a fusão fazer o **confronto** (tônica × quinta × quarta) antes de afirmar; o teste da sequência ficou `#[ignore]` com a verdade (`Am`). Relatório no [insight](docs/insights/2026-12-03-a-sequencia-do-dono.md).
+
 ## [med] A menor harmônica é a escala do `V`, não a da peça (2026-12-03)
 
 Confronto da **menor harmônica** com os mesmos acordes: **68,9%** no *Mountain* e **67,2%** no *Redemption* — a **menor cobertura** das três variantes (natural 74/82,4%; dórico 82,6/86,8%). Mas é ela que **explica o dominante**: o `D` (45,6% do Mountain) é o `V` com a sensível `F#`; o `A` maior do Redemption é o `V` com `C#`.

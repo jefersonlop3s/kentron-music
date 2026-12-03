@@ -263,6 +263,25 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "a fusão ainda cai no último acorde (Em), não no `V` de Am; ver o insight 2026-12-03-a-sequencia-do-dono"]
+    fn a_sequencia_do_dono_funde_em_am() {
+        // Am7 · G9(4,7) · D9/F# · Fmaj7 · Esus4(7,9) — a sequência do dono
+        // (2026-12-03). O ciclo empata (G/D/C); a cadência fecha em `Am`; a
+        // fusão escolhe `Am` **sem consenso** — a verdade fica com a chegada.
+        let acordes = vec![
+            seg(9, Qualidade::MenorSete, 0.0, 2.0),
+            seg(7, Qualidade::Maior, 2.0, 4.0),
+            seg(2, Qualidade::Maior, 4.0, 6.0),
+            seg(5, Qualidade::MaiorSete, 6.0, 8.0),
+            seg(4, Qualidade::SusQuatro, 8.0, 10.0),
+        ];
+        let ciclo = crate::ciclo::estimar(&acordes);
+        let cadencia = estimar(&acordes, &[secao(10.0)]).expect("cadência");
+        let fundida = crate::fusao::fundir(ciclo.as_ref(), Some(&cadencia)).expect("fusão");
+        assert_eq!(fundida.tom.nome, "Am", "veio {}", fundida.tom.nome);
+    }
+
+    #[test]
     fn sem_secao_nao_estima() {
         assert!(estimar(&[], &[]).is_none());
     }

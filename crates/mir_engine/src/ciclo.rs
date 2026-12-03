@@ -55,6 +55,18 @@ fn trindade(menor: bool) -> [(usize, Qualidade, f32); 3] {
     }
 }
 
+/// A qualidade **de base** importa, não a extensão: `Am7` é o `i` de A menor,
+/// `Fmaj7` é o `IV`, `G9` é o `V`. Comparar a enum exata fazia o acorde com
+/// sétima/nona **não contar** — medido na sequência do dono (2026-12-03), em que
+/// o `Am7` é a tônica e o ciclo não a via.
+fn combina(qualidade: Qualidade, esperada: Qualidade) -> bool {
+    use Qualidade::{Maior, MaiorSete, Menor, MenorSete, Seis, Sete};
+    matches!(
+        (qualidade, esperada),
+        (Maior | Sete | MaiorSete | Seis, Maior) | (Menor | MenorSete, Menor)
+    )
+}
+
 /// O **modo** pela mediante: a **classe** da terça acima da tônica.
 ///
 /// - raiz a uma **terça menor** (grau 3) → menor (`III`; em Dm, `F`);
@@ -112,7 +124,7 @@ pub fn estimar(acordes: &[ChordSegment]) -> Option<Estimativa> {
                 let duracao = (trecho.fim_s - trecho.inicio_s).max(0.0);
                 // Potência e `sus` confirmam a **raiz**, não a qualidade: contam
                 // **meia** (o dono: "riffs não definem acordes").
-                if trecho.qualidade == *esperada {
+                if combina(trecho.qualidade, *esperada) {
                     forca += peso * duracao;
                 } else if matches!(
                     trecho.qualidade,
@@ -177,7 +189,7 @@ mod tests {
         itens.iter().map(|&(t, q, d)| seg(t, q, d)).collect()
     }
 
-    use Qualidade::{Maior, Menor, Potencia};
+    use Qualidade::{Maior, Menor, MenorSete, Potencia, Sete};
 
     #[test]
     fn redemption_em_dm_pelo_pedal() {
@@ -256,6 +268,15 @@ mod tests {
         let e = estimar(&acordes).expect("tom");
         assert_eq!(e.mediante, Some(true), "Bb5 é a III de Gm");
         assert_eq!(e.nome, "Gm", "veio {}", e.nome);
+    }
+
+    #[test]
+    fn a_extensao_nao_esconde_a_triade() {
+        // `Am7 · Dm7 · E7` — o `i`, o `iv` e o `V` com sétima. Antes, a
+        // comparação exata da qualidade fazia o `Am7` não contar como `i`.
+        let acordes = sequencia(&[(9, MenorSete, 2.0), (2, MenorSete, 2.0), (4, Sete, 2.0)]);
+        let e = estimar(&acordes).expect("tom");
+        assert_eq!(e.nome, "Am", "veio {}", e.nome);
     }
 
     #[test]
