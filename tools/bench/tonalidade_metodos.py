@@ -201,7 +201,12 @@ def diatonico(acs):
                 g = (r - t) % 12
                 esperado = esc.get(g)
                 if esperado is None:
-                    if modo == 'menor' and g == 7 and q == 'maj':
+                    # mistura modal: 6 natural no menor (dórico), b7 no maior
+                    # (mixolídio) — metade do peso, nunca exclusão (medido no
+                    # Redemption: B e Bb convivem, e forçar um modo perde evidência)
+                    if (modo == 'menor' and g == 9) or (modo == 'maior' and g == 10):
+                        dentro += 0.5 * dur
+                    elif modo == 'menor' and g == 7 and q == 'maj':
                         dentro += dur
                     continue
                 if q == esperado:

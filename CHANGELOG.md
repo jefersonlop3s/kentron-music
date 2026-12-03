@@ -1,4 +1,12 @@
 # Changelog
+## [med] A terça não está no áudio: o `5` é a voz, o nome vem do tom (2026-12-03)
+
+Nos 61 trechos `D5` do *Redemption*, o `F` (terça de Dm) fica **abaixo de 7% no chroma** e em **0–17% na melodia** — a gravação toca `D5` de verdade, e a cifra escreve `Dm` **pelo contexto** (o `i` do tom). **Regra:** o `5` é a **voz**; o nome da cifra vem do **grau** (ADR-0030) — `D5` no avançado, `Dm` no simplificado. Não se "acha" terça onde não foi tocada.
+
+E o diatônico mostra o resto: `C 0,939 · Am 0,934 · Dm 0,876` — só a **cadência (ordem)** põe `Dm` em primeiro.
+
+**Duas mudanças testadas:** (1) **tolerância modal** (`6` no menor, `b7` no maior, meio peso) sobe o diatônico de **0,656 para 0,678** e o *Faz Chover* deixa de sair `Bm` — **fica**; (2) **cadência modal `bVI–bVII–i`** no catálogo **cai** de 0,833 para 0,756 (*Faz Chover* → `Bm`) — **recusada**, porque o gesto também é `IV–V–vi` na maior.
+
 ## [med] Redemption com a cifra verdadeira: os dois métodos acertam — o dado é o teto (2026-12-03)
 
 O dono apontou as **duas janelas de quinta** que enganam (`F C G` → C; `Bb F C` → F) e a cadência modal `VI–VII–i` (`Bb C Dm`). Medido:

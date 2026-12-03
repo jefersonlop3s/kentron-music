@@ -114,3 +114,71 @@ partir do `Bb–C–Dm`. O método não é o problema; **o dado de acorde é o t
 4. **O ciclo tem um defeito próprio**, visível até com a cifra certa: `Am` fica
    em 0,67 porque o `Dm` é o **`iv` de Am**. A tríade do menor dá crédito ao `iv`
    de outro tom. O desempate tem de ser a chegada/pedal, não a presença bruta.
+
+## `B` × `Bb` × `A#`: o que a medição mostrou (2026-12-03)
+
+O dono perguntou como a divisão de meio tom entre `B` e `Bb`/`A#` se comporta aqui.
+Medi a **energia de cada classe nos trechos rotulados** (chroma CQT):
+
+| rótulo | A# (10) | B (11) |
+|---|---|---|
+| `B` 19,4 s | 8,6% | **39,8%** |
+| `B` 25,9 s | 7,0% | **13,1%** |
+| `A#` 88,8 s | **14,8%** | 6,4% |
+| `A#` 140,5 s | **26,5%** | 5,4% |
+| `B` 324,3 s | 4,6% | **26,8%** |
+| `B` 337,3 s | 5,4% | **32,8%** |
+
+**O áudio confirma cada rótulo** — não é erro de enarmonia nem de semitom: a
+gravação tem **as duas notas**, em trechos diferentes. E é musical: `Bb` é o
+**`b6` de Dm (eólio)**; `B` natural é o **`6` (dórico)**. A música **mistura os
+dois modos** — o verso puxa o dórico, o refrão o eólio; a cifra simplificada traz
+só o `Bb`.
+
+**Impacto medido** (forçando cada direção):
+
+| versão | ciclo | cadência |
+|---|---|---|
+| como está | G 0,41 · D 0,40 · **Dm 0,36** | **Dm 0,41** |
+| `B → Bb` (eólio) | idêntico | Dm **0,35** |
+| `Bb → B` (dórico) | idêntico | Dm 0,41 |
+
+**O ciclo nem se move** (7% do tempo; a distância G→Dm é 0,05) e forçar o eólio
+**piora** a cadência: a mistura é **informação**, não ruído. O erro grande é o
+**`D5` em 46,9%**.
+
+**Conclusões:** (1) `A#` → `Bb` pelo **grau** é nome, e no tom de Dm o `b6` se
+escreve `Bb`; (2) a mistura **eólio × dórico** é o caso de **`toleradas`** que o
+`tonalidade.py` já tem — não pode punir; (3) o `B/Bb` é detalhe enquanto a terça
+não vier.
+
+## A terça não está no áudio: o `D5` é a voz (2026-12-03)
+
+Fui procurar o `F` (a terça de Dm) nos 61 trechos rotulados `D5`:
+
+- **Na melodia**: `F` em **0–17%** dos quadros com F0 (a voz canta `D`, o `F` quase
+  não aparece).
+- **No chroma**: `D` 18,1% · `A` 13,5% · `C` 9,6% · `C#` 7,9% · `E` 7,2% · `B` 7,2%
+  — **`F` abaixo de 7%**, fora do top 6.
+
+**A gravação toca `D5` de verdade** — a terça não está no áudio para ser
+encontrada. E a cifra escreve `Dm` **pelo contexto**: a música é D menor, então o
+acorde de tônica é `i`, mesmo que a guitarra faça uma quinta.
+
+**Isso muda a regra:** o `5` é a **voz** (o que soa); o **nome da cifra** vem do
+**grau no tom** (ADR-0030). No modo avançado, `D5`; no simplificado, `Dm` — porque
+o músico lê a função. Não é preciso "achar a terça" onde ela não foi tocada.
+
+E o placar do diatônico mostra o resto: `C 0,939 · Am 0,934 · Dm 0,876` — a
+tônica é a **terceira** mesmo com o dado certo; **só a cadência (a ordem) põe
+`Dm` em primeiro**.
+
+## Duas mudanças testadas nesta rodada
+
+1. **Tolerância da mistura modal** (`6` natural no menor, `b7` no maior, meio
+   peso): o diatônico sobe de **0,656 para 0,678** e o *Faz Chover* deixa de sair
+   `Bm` e sai `D`. **Fica** (medido).
+2. **Cadência modal `bVI–bVII–i` no catálogo**: o mesmo gesto é `VI–VII–i` em Bm
+   e `IV–V–vi` em D (a deceptiva). Adicionada com peso 0,6, a cadência **cai de
+   0,833 para 0,756** (*Faz Chover* → `Bm`). **Recusada** — não separa a
+   relativa; o discriminador é a **ênfase da tônica**, não o padrão.
