@@ -1,4 +1,12 @@
 # Changelog
+## [docs] A terça vem da melodia; presets são pontos no espaço de parâmetros (2026-12-02)
+
+Resposta do dono às dúvidas da tonalidade. Registro em [insight](docs/insights/2026-12-02-terca-pela-melodia-e-presets-por-parametros.md).
+
+- **O `5` é resposta certa** (heavy metal é forrado de quintas; o riff não define acorde, mas a banda está numa tonalidade). A terça vem de **qualquer camada** no trecho harmônico — voz cantada, contracanto de guitarra, melodia dedilhada —, não só da vocal; o motor já tem `com_a_melodia`. Sem terça em camada nenhuma, o modo é do **tom da peça**, e o acorde fica `5`.
+- **Calibrar pelo repertório, sem anotar tudo**: o acervo serve para calibrar pesos; a régua mínima é o tom por obra. O que se mede é o **cruzamento** (concordância = confiança; discordância = ambíguo).
+- **Presets não são três nem nomes**: o catálogo vira **espaço de parâmetros** (pesos por método, priors de escala, cadência, banda do baixo, temperatura); um "estilo" é um **ponto salvo** e o nome é rótulo. `registrar_estilo` passa a registrar parâmetros, e a calibração produz os pontos.
+
 ## [med] Mapa de tons (modulação) no corpus: a cantata funciona, o laço do blues não (2026-12-02)
 
 O `modulacao.py` do dono rodou no nosso material (JSON + chroma por batida na grade do compasso). O **demo 7/7 se reproduz** e a afinação por seção acerta (−25 → −24,4; +30 → +30,2).
