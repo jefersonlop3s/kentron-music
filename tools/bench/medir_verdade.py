@@ -26,6 +26,7 @@ VERDADE = {
     '30-beth-joe-close-to-my-fire-live-from-amsterdam-mp3': (7, 'menor', 'cifra: Gm (Gm Dm Cm)'),
     'agnus-dei-david-quinlan-dvd-no-infinito-deste-amor': (0, 'maior', 'cifra: C (I IV V ii vi)'),
     '29-joe-bonamassa-mountain-climbing-official-music-video-mp3': (7, 'menor', 'cifra: Gm (Dm F Gm, drop D)'),
+    '24-joe-bonamassa-redemption-official-music-video-mp3': (2, 'menor', 'cifra: Dm (Dm D G F); D aceitável (mesma tônica)'),
     '08-joe-bonamassa-official-still-water-live-at-radiocity-music-hall-mp3': (7, 'maior', 'cifra: G (G C Em Am B)'),
 }
 

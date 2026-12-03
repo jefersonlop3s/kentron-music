@@ -1,4 +1,23 @@
 # Changelog
+## [med] Redemption em Dm entra: a cadência passa o ciclo (2026-12-03)
+
+O dono confirmou mais uma: *Redemption* em **Dm** (`Dm D G F`; o próprio dono diz "meio ambíguo"). Com **9 obras**, o placar MIREX virou:
+
+| método | MIREX |
+|---|---|
+| **Cadência** | **0,833** |
+| **Ciclo (I/IV/V)** | 0,744 |
+| Voto (0,30/0,30/0,25/0,15) | 0,722 |
+| Diatônico | 0,656 |
+| **Motor (Krumhansl)** | **0,633** |
+
+- **A liderança trocou com um caso** — a entrada anterior (8 obras) tinha o ciclo na frente; isso mostra por que **não se congela peso** com esta amostra.
+- **Os dois erram em casos diferentes**: o ciclo cai no `Redemption` (`G` × `Dm`); a cadência no `Mountain` (`D` × `Gm`) e no `Rendido` (`A` × `D`).
+- **Desempate pela margem: 8/9 = 0,889** — melhor que qualquer método e que o voto fixo. O único erro é o `Mountain`, onde a cadência está **confiantemente errada** (`D` = o `V` do laço): é o caso do **V como tônica**, que o app deve marcar **ambíguo**.
+- **A métrica é mais rígida que a verdade** em `When She Dances` (C/Am) e `Redemption` (Dm/D): o dono aceita as duas leituras.
+
+Relatório atualizado em [insight](docs/insights/2026-12-03-tonalidade-contra-a-verdade.md); script `tools/bench/medir_verdade.py`.
+
 ## [med] Tonalidade contra a verdade: o ciclo ganha do Krumhansl (2026-12-03)
 
 O dono confirmou tom e cifra de **8 obras**. Script `tools/bench/medir_verdade.py`; análise no [insight](docs/insights/2026-12-03-tonalidade-contra-a-verdade.md).
