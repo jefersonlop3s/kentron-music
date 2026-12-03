@@ -1,4 +1,10 @@
 # Changelog
+## [med] A mediante decide o modo — o `I/IV/V` do `Redemption` existe (2026-12-03)
+
+O dono perguntou se, para dizer `D`, a música teria o `I/IV/V`. **Tem**: `D` 4%, `G` (IV) 8%, `A` (V) 2% — o centro está lá, e é por isso que o motor diz `D`. Mas o `I/IV/V` **não separa maior de menor** quando o `IV` é maior (dórico): `D` maior e `D` menor têm os mesmos `I`, `IV` e `V`. Quem separa é a **mediante**: `F` maior (7%) é a `III` de Dm; `F#m` (0%) seria a `iii` de D maior. Logo, **`Dm`**.
+
+Nas 9 obras, a mediante **dispara em 6 e acerta nas 6** (Redemption, I Love You More, Close, Mountain, Rendido, Still Water) e fica silenciosa em 3. **Regra:** `iii` (menor) → maior; `III` (maior) → menor; sem mediante, o modo fica com os outros sinais — e o app marca ambíguo. Relatório no [insight](docs/insights/2026-12-03-redemption-i-iv-v-e-a-mediante.md).
+
 ## [feat] O relatório publica os três tons: Krumhansl, ciclo e cadência (2026-12-03)
 
 `Report.ciclo` e `Report.cadencia` (`tonica`, `menor`, `nome`, `forca`, **`margem`**) — o JSON passa a trazer os três estimadores. A **cadência** foi portada para o núcleo (`mir_engine::cadencia`): 23 padrões em graus do estudo do dono, com o peso na **chegada** de cada seção; testes com a cifra verdadeira (*Redemption* → `Dm`, *Agnus* → `C`).
