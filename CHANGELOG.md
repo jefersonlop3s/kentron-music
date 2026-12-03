@@ -1,4 +1,12 @@
 # Changelog
+## [feat] A estrutura em graus no relatório — a função, não só o nome (2026-12-03)
+
+Cada acorde do JSON ganhou `grau` (0–11, no tom **fundido**) e `diatonico` (ADR-0030, item 2). Potência/sus é diatônica pela **raiz** (não contradiz o tom); com terça, a qualidade também conta; fora do campo é **empréstimo/dominante secundária**, marcado — nunca renomeado.
+
+**Medido no *Redemption* (Dm):** o `D5` → grau 0, diatônico; o `F5` → 3; o `C5` → 10; o `G` → 5 (o `IV` da melódica); o `A` → 7; e os **fora**: o `B` maior → grau 9, `false` (o `vi` é **diminuto**), o `E` maior → grau 2, `false`.
+
+Com isso a **grafia absoluta passa a ser derivada** do tom — transpor vira troca de tom, não reanálise. Teste `o_grau_no_tom_marca_o_diatonico_e_o_emprestimo`; 22 suítes, clippy e `flutter test` 190 verdes. Falta expor no `ResumoAnalise` (a tela) — vem com os **dois modos** da cifra.
+
 ## [feat] Cobertura com terça e confronto tônica × quinta × quarta no núcleo (2026-12-03)
 
 Duas peças contra a ambiguidade:

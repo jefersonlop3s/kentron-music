@@ -25,8 +25,8 @@ pub struct Confronto {
     pub ambiguo: bool,
 }
 
-/// O campo harmônico do **maior** (tríades diatônicas).
-fn campo_maior() -> [(usize, Qualidade); 7] {
+/// O campo do **maior** (as sete tríades diatônicas).
+pub(crate) fn campo_maior() -> [(usize, Qualidade); 7] {
     [
         (0, Qualidade::Maior),
         (2, Qualidade::Menor),
@@ -97,6 +97,36 @@ fn estimativa(tonica: usize, menor: bool, forca: f32, margem: f32) -> Estimativa
     }
 }
 
+/// O **grau** do acorde no tom (0–11) e se ele é **diatônico**.
+///
+/// Menor usa a **união das três variantes** (o repertório mistura); maior, as
+/// sete tríades. Fora do campo é **empréstimo/dominante secundária** — e é
+/// marcado, nunca renomeado (ADR-0030).
+#[must_use]
+pub fn grau_e_diatonico(
+    tonica: usize,
+    qualidade: Qualidade,
+    tonica_tom: usize,
+    menor: bool,
+) -> (u8, bool) {
+    let grau = ((tonica + 12 - tonica_tom % 12) % 12) as u8;
+    let campo: Vec<(usize, Qualidade)> = if menor {
+        campo_menor().to_vec()
+    } else {
+        campo_maior().to_vec()
+    };
+    // Potência/sus não tem qualidade: a **raiz** decide se o grau pertence ao
+    // campo (o acorde não contradiz o tom); com terça, a qualidade também conta.
+    let diatonico = if tem_terca(qualidade) {
+        campo
+            .iter()
+            .any(|(g, q)| *g == usize::from(grau) && combina(qualidade, *q))
+    } else {
+        campo.iter().any(|(g, _)| *g == usize::from(grau))
+    };
+    (grau, diatonico)
+}
+
 /// Confronta a tônica afirmada, a sua quinta e a sua quarta contra os acordes.
 #[must_use]
 pub fn confrontar(acordes: &[ChordSegment], afirmada: &Estimativa) -> Confronto {
@@ -150,6 +180,8 @@ mod tests {
             origem_terca: OrigemDaTerca::Croma,
             terca_razao: 0.0,
             potencia_no_croma: false,
+            grau: None,
+            diatonico: None,
         }
     }
 
@@ -172,6 +204,26 @@ mod tests {
         let c = confrontar(&acordes, &afirmada(4));
         assert_eq!(c.tom.nome, "Am", "veio {}", c.tom.nome);
         assert!(!c.ambiguo, "a evidência é folgada");
+    }
+
+    #[test]
+    fn o_grau_no_tom_marca_o_diatonico_e_o_emprestimo() {
+        use Qualidade::{Maior, Menor, Potencia};
+        // Dm: i (Dm) diatônico; IV dórico (G maior) diatônico na união;
+        // o `B` maior é o `vi` **diminuto** da melódica — logo, empréstimo.
+        assert_eq!(grau_e_diatonico(2, Menor, 2, true), (0, true));
+        assert_eq!(grau_e_diatonico(7, Maior, 2, true), (5, true));
+        assert_eq!(grau_e_diatonico(11, Maior, 2, true), (9, false));
+        assert_eq!(
+            grau_e_diatonico(2, Potencia, 2, true),
+            (0, true),
+            "potência: a raiz manda"
+        );
+        assert_eq!(
+            grau_e_diatonico(6, Maior, 2, true),
+            (4, false),
+            "F# fora de Dm"
+        );
     }
 
     #[test]

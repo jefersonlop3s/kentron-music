@@ -317,6 +317,22 @@ pub fn analyze_com_com_audio(
         estimativa_cadencia.as_ref(),
         &chords,
     );
+    // Estrutura em **graus** (ADR-0030): cada acorde ganha o grau no tom fundido
+    // e a marca de diatônico × empréstimo. A grafia absoluta passa a ser
+    // derivada — transpor vira troca de tom, não reanálise.
+    if let Some(f) = &fundida {
+        for trecho in &mut chords {
+            let (grau, diatonico) = confronto::grau_e_diatonico(
+                trecho.tonica,
+                trecho.qualidade,
+                f.tom.tonica,
+                f.tom.menor,
+            );
+            trecho.grau = Some(grau);
+            trecho.diatonico = Some(diatonico);
+        }
+    }
+
     // Quanto do tempo de acorde **tem terça** — o teto do que os acordes podem
     // decidir. Potência/sus confirma a raiz, não a qualidade (medido: 25–27%
     // no repertório do dono).

@@ -181,6 +181,8 @@ mod tests {
             origem_terca: OrigemDaTerca::Croma,
             terca_razao: 0.0,
             potencia_no_croma: false,
+            grau: None,
+            diatonico: None,
         }
     }
 

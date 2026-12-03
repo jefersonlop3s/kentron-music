@@ -524,6 +524,8 @@ mod testes_da_grade {
             origem_terca: OrigemDaTerca::Template,
             terca_razao: 0.0,
             potencia_no_croma: false,
+            grau: None,
+            diatonico: None,
         }
     }
 

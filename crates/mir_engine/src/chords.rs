@@ -186,6 +186,13 @@ pub struct ChordSegment {
     /// A maioria dos quadros do trecho **cru** era potência: só aí a regra pôde
     /// agir. É o denominador honesto de "quantos trechos ganharam terça".
     pub potencia_no_croma: bool,
+    /// O **grau** no tom fundido (0 = tônica), quando o tom foi estimado.
+    #[serde(default)]
+    pub grau: Option<u8>,
+    /// `true` quando o acorde é **diatônico** ao tom (união das menores ou as
+    /// sete do maior). Fora dele é empréstimo/dominante secundária — marcado.
+    #[serde(default)]
+    pub diatonico: Option<bool>,
 }
 
 /// De onde veio a terça (ou a ausência dela) no nome do trecho.
@@ -508,6 +515,8 @@ pub fn detect_com_melodia(chroma: &Chroma, melodia: Option<&Melodia>) -> Vec<Cho
                 origem_terca,
                 terca_razao: trecho.terca_razao,
                 potencia_no_croma: trecho.potencia_no_croma,
+                grau: None,
+                diatonico: None,
             }
         })
         .collect()
