@@ -2831,3 +2831,21 @@ Primeiro achado do gate [`auditoria-de-seguranca`](../.agents/skills/auditoria-d
 **Ordem de implementação:** tom por ciclo de 5ª com margem → estrutura em graus no relatório → vocabulário com 9 e `C9/D` → extensão por evidência (camada harmônica × melódica) → dois modos na cifra e editor de tom. Os 12 critérios de aceite da ADR são a régua, incluindo o round-trip G → Eb → G.
 
 **O que continua aberto:** a implementação e o conjunto anotado que mede a nomenclatura no acervo. Nada disso muda o status: a **decisão** está fechada.
+
+## 2026-12-03 · Tonalidade: da nomenclatura à cadeia inteira
+
+**O que foi entregue:** a ADR-0030 implementada (nome pelo **grau**; `5`/`sus` viram a tríade do grau **estável**; `D5` em Dm → `Dm`, `Bb5` → `Bb`, `G5` fica `5`), e **três estimadores de tom no relatório** — Krumhansl, **ciclo** (presença de I/IV/V, com a **mediante** decidindo o modo) e **cadência** (23 padrões em graus, peso na chegada) —, cada um com `margem`, mais a **fusão** ciclo × cadência com `consenso` e a **calibração** medida. A cifra salva e a tela usam o **fundido**.
+
+**Os números que importam:** na verdade confirmada de **9 obras**, o ciclo deu **0,744**, a cadência **0,833**, o Krumhansl **0,633** (o pior — e era o que o app publicava) e a **fusão com desempate pela margem, 0,889 (8/9)**. A **mediante** dispara em **6 de 9** e acerta nas 6. O `Redemption` fecha em **`Dm`** de ponta a ponta (ciclo 0,975 e cadência 0,167, consenso).
+
+**Os aprendizados:**
+
+1. **Concordância não é acerto.** Trocar a referência de "outro método" para "verdade confirmada" mudou o ranking, e **um caso** trocou o líder (8 → 9 obras). Com 9 casos não se calibra peso: o ótimo dos pesos é um **platô** (0,889), mas a distribuição vai de 0,611 a 0,889 — o peso importa e a amostra não basta.
+2. **A ordem do problema é: tom → modo → nome.** O `I/IV/V` **não** separa maior de menor quando o `IV` é maior (dórico) — `D` maior e `D` menor têm os mesmos `I/IV/V`. Quem separa é a **mediante** (`III` maior → menor; `iii` menor → maior).
+3. **O `5` é resposta, não erro.** Metade do tempo harmônico não tem terça, e a melodia não a canta em 99% dos casos. Riff de quintas não define acorde (o dono) — o nome vem do **grau**; o modo, quando a mediante aparece.
+4. **O teto é o dado de acorde.** O `Faz Chover` erra para `A` em qualquer método porque os acordes detectados são `A`-pesados; a terça ausente (`D5` em 47% do `Redemption`) é a mesma parede.
+5. **A mistura modal é informação.** `B` e `Bb` convivem no `Redemption` (dórico × eólio), confirmados pelo chroma; forçar um modo **piora** a cadência.
+6. **O `V` como tônica** (GAP aberto) é o único erro do 8/9, e a margem **não** o detecta — o `V` tem margem maior. A correção é recusar o `V` sem resolução e marcar **ambíguo**.
+7. **Mecanismo vence prosa:** o teste da ponte agora **constrói** o `cdylib` quando a mtime está atrasada e declara o `CARGO_TARGET_DIR`; o **hook** de native assets pina o `target/` do workspace e acha a raiz **pelo conteúdo** (não pelo cwd). Os dois provados nos dois sentidos.
+
+**O que continua aberto:** a **UI das duas leituras** (quando `consenso: false`), as **cifras antigas** a regenerar ("Gerar cifra da gravação"), o **GAP do `V` como tônica** e **mais verdade** (20–30 tons) para calibrar de fato. Registro em [PENDING](PENDING.md).

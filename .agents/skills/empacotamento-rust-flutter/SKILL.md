@@ -78,8 +78,13 @@ erros com assinatura própria, todos abaixo.
   não inclui o simulador Intel.
 - **Teste que carrega o cdylib e acusa `Content hash on Dart side ... different
   from Rust side`** → os bindings foram regerados e o `target/debug` está velho.
-  `cargo build -p kentron_ffi` antes de `flutter test` (o hook do app não
-  atualiza o que o teste lê de `../../target/debug`).
+  Desde 2026-12-03 o `bridge_test.dart` **constrói sozinho** quando a mtime está
+  atrasada (e declara o `CARGO_TARGET_DIR`); se ainda falhar, rode
+  `cargo build -p kentron_ffi` à mão e leia a saída do build.
+- **Campo novo num tipo da ponte** (`ResumoAnalise`, …): regenere os bindings,
+  e **atualize as fixtures Dart** — os campos não-anuláveis viram parâmetros
+  `required` no construtor gerado (uma lista de testes quebra na hora). O
+  `serde(default)` preserva o JSON salvo, mas não o construtor Dart.
 
 ## Regerar bindings (quando `bridge.rs` muda)
 

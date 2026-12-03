@@ -21,6 +21,17 @@ Correção nos dois lados:
 
 `CARGO_TARGET_DIR` (e equivalentes) redireciona artefatos; um teste que procura o binário no lugar padrão falha sempre num contexto e nunca no outro. Leia o caminho da variável, não presuma o padrão.
 
+**Caso de 2026-12-03 (teste da ponte):** o teste carrega o `cdylib` de
+`target/debug`. Com o `cdylib` **velho** contra bindings **novos**, o decode SSE
+falha com `Value not in range` — um erro que **não aponta para a causa**. Duas
+correções, as duas necessárias:
+
+- o `setUpAll` compara a **mtime** do artefato com a do código Rust
+  (`crates/**`, `Cargo.toml`, `Cargo.lock`) e roda `cargo build` quando está
+  atrasado — o teste passa a depender do código, não de alguém ter lembrado;
+- o `cargo` do teste recebe **`CARGO_TARGET_DIR` explícito**: um valor do
+  executor redireciona o artefato e o teste lê um caminho inexistente.
+
 ## 3. O caso inverso: a variável que PRECISA existir
 
 Alguns executores exigem uma variável para funcionar no ambiente (ex.: plataforma do browser de teste). Limpar o ambiente inteiro quebra o teste por outro motivo. Hermeticidade é escolher o que entra, não apagar tudo.
@@ -56,3 +67,25 @@ Classifique antes (ver `varredura-git-multi-repo`): resíduo de teste tem padrã
 ## A regra que sobra
 
 Teste que spawna processo declara o ambiente do filho por inteiro. Herança implícita é o defeito.
+
+## 7. O artefato nativo que o teste consome (2026-12-03)
+
+Teste de ponte não é hermético só por não escrever: ele **lê** um artefato
+construído (`cdylib`/`.so`/`.dll`) e herda o estado de quem construiu. Três
+regras que saíram do caso:
+
+1. **O teste constrói o artefato quando está velho** — compare mtime do artefato
+   com a do código que o gera (fontes + manifestos + lock). Com `flutter test`
+   puro, ninguém garante que ele foi reconstruído depois do último `bridge.rs`.
+2. **O hook que constrói também declara o ambiente** — o builder de native
+   assets aceita `extraCargoEnvironmentVariables`; sem `CARGO_TARGET_DIR`
+   explícito, o valor do executor manda o artefato para fora do workspace
+   (funciona, porque o caminho vem do JSON do cargo, mas polui e sai do lugar
+   onde o resto do workspace constrói).
+3. **A raiz do workspace é achada pelo conteúdo, nunca pelo cwd** — o hook roda
+   com um diretório de trabalho que depende de quem chamou o Flutter; suba a
+   árvore até achar `Cargo.toml` + o crate, e falhe alto se não achar.
+
+**Prova nos dois sentidos**, sempre: sem mudança não reconstrói (<1 s); com
+`touch` numa fonte reconstrói; com `CARGO_TARGET_DIR=/tmp/...` no executor, o
+build sai no `target/` do workspace e **nada** é criado em `/tmp`.
