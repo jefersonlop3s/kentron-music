@@ -83,6 +83,12 @@ pub struct Report {
     /// Centro tonal por perfil (ADR-0014, bloco 1). Substitui a contagem de
     /// fundamental de acorde, que devolvia `B` numa música em E maior.
     pub tonalidade: Tonalidade,
+    /// Tom pela **presença** de I/IV/V (ciclo de quintas, ADR-0030). Segundo
+    /// estimador, independente do perfil de croma; carrega a margem.
+    pub ciclo: Option<crate::ciclo::Estimativa>,
+    /// Tom pela **cadência** (padrão em graus, peso na chegada). Terceiro
+    /// estimador; carrega a margem.
+    pub cadencia: Option<crate::ciclo::Estimativa>,
     pub chords: Vec<ChordSegment>,
     /// Baixo por trecho de acorde (ADR-0014, bloco 4). Vazio quando a banda do
     /// baixo não tem evidência — o motor não inventa inversão.

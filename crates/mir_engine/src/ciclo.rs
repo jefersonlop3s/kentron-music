@@ -11,10 +11,12 @@
 //! `iv` ou `IV` (mistura dórica). Por isso o resultado carrega a **margem** e
 //! nunca é publicado como certeza.
 
+use serde::Serialize;
+
 use crate::chords::{ChordSegment, Qualidade, nome_da_classe};
 
 /// Um tom estimado pelo ciclo, com a força e a margem sobre o segundo.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Estimativa {
     /// Classe da tônica (0 = C).
     pub tonica: usize,

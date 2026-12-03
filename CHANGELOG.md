@@ -1,4 +1,10 @@
 # Changelog
+## [feat] O relatório publica os três tons: Krumhansl, ciclo e cadência (2026-12-03)
+
+`Report.ciclo` e `Report.cadencia` (`tonica`, `menor`, `nome`, `forca`, **`margem`**) — o JSON passa a trazer os três estimadores. A **cadência** foi portada para o núcleo (`mir_engine::cadencia`): 23 padrões em graus do estudo do dono, com o peso na **chegada** de cada seção; testes com a cifra verdadeira (*Redemption* → `Dm`, *Agnus* → `C`).
+
+**No *Redemption* com os acordes detectados:** Krumhansl `D` (0,030) · ciclo `G` (0,016) · cadência **`D` com margem 0,0** — empate `D` × `Dm`, porque a terça não está no áudio. A margem 0 é o sinal certo: o app deve mostrar **ambíguo**, não escolher. `cargo test --workspace` e clippy verdes; o JSON do `mir` já traz os dois campos.
+
 ## [feat] Estimador de ciclo de quintas no núcleo, com teste na cifra verdadeira (2026-12-03)
 
 `mir_engine::ciclo::estimar`: presença de `I`/`IV`/`V` (ou `i`/`iv`/`V`), ponderada pela duração; acorde de potência/sus conta meia (confirma a raiz, não a qualidade); devolve `nome`, `forca` e **`margem`**. Testes com a cifra verdadeira: *Redemption* → `Dm` (pelo pedal de 8 compassos), *Faz Chover* → `D`, *When She Dances* → `C`, e potência sozinha não decide (margem baixa).

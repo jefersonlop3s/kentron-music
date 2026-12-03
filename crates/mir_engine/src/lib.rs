@@ -15,6 +15,7 @@
 pub mod aderencia;
 pub mod afinacao;
 pub mod baixo;
+pub mod cadencia;
 pub mod cauda;
 pub mod chords;
 pub mod ciclo;
@@ -307,6 +308,9 @@ pub fn analyze_com_com_audio(
     // palavra) -- o dono: "repito a melodia do canto, mas na guitarra".
     let motivos = motivo::repetidos(&melodia_trechos);
 
+    let estimativa_ciclo = ciclo::estimar(&chords);
+    let estimativa_cadencia = cadencia::estimar(&chords, &sections);
+
     report::Report {
         audio: report::AudioInfo {
             taxa: audio.taxa,
@@ -317,6 +321,8 @@ pub fn analyze_com_com_audio(
         dynamics: dynamics::analyze(&audio.amostras, audio.taxa),
         tempo,
         tonalidade: tonality::analisar(&chroma),
+        ciclo: estimativa_ciclo,
+        cadencia: estimativa_cadencia,
         chords,
         baixo: baixo_trechos,
         motivos,
