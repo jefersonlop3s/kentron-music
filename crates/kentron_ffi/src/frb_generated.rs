@@ -2568,6 +2568,8 @@ impl SseDecode for crate::bridge::ResumoAnalise {
         let mut var_tonalidade = <crate::bridge::TonalidadeResumo>::sse_decode(deserializer);
         let mut var_ciclo = <Option<crate::bridge::EstimativaResumo>>::sse_decode(deserializer);
         let mut var_cadencia = <Option<crate::bridge::EstimativaResumo>>::sse_decode(deserializer);
+        let mut var_fundida = <Option<crate::bridge::EstimativaResumo>>::sse_decode(deserializer);
+        let mut var_consenso = <bool>::sse_decode(deserializer);
         let mut var_acordes = <Vec<crate::bridge::TrechoAcorde>>::sse_decode(deserializer);
         let mut var_secoes = <Vec<crate::bridge::SecaoAnalise>>::sse_decode(deserializer);
         let mut var_dynamics = <crate::bridge::DynamicsResumo>::sse_decode(deserializer);
@@ -2585,6 +2587,8 @@ impl SseDecode for crate::bridge::ResumoAnalise {
             tonalidade: var_tonalidade,
             ciclo: var_ciclo,
             cadencia: var_cadencia,
+            fundida: var_fundida,
+            consenso: var_consenso,
             acordes: var_acordes,
             secoes: var_secoes,
             dynamics: var_dynamics,
@@ -3470,6 +3474,8 @@ impl flutter_rust_bridge::IntoDart for crate::bridge::ResumoAnalise {
             self.tonalidade.into_into_dart().into_dart(),
             self.ciclo.into_into_dart().into_dart(),
             self.cadencia.into_into_dart().into_dart(),
+            self.fundida.into_into_dart().into_dart(),
+            self.consenso.into_into_dart().into_dart(),
             self.acordes.into_into_dart().into_dart(),
             self.secoes.into_into_dart().into_dart(),
             self.dynamics.into_into_dart().into_dart(),
@@ -4387,6 +4393,8 @@ impl SseEncode for crate::bridge::ResumoAnalise {
         <crate::bridge::TonalidadeResumo>::sse_encode(self.tonalidade, serializer);
         <Option<crate::bridge::EstimativaResumo>>::sse_encode(self.ciclo, serializer);
         <Option<crate::bridge::EstimativaResumo>>::sse_encode(self.cadencia, serializer);
+        <Option<crate::bridge::EstimativaResumo>>::sse_encode(self.fundida, serializer);
+        <bool>::sse_encode(self.consenso, serializer);
         <Vec<crate::bridge::TrechoAcorde>>::sse_encode(self.acordes, serializer);
         <Vec<crate::bridge::SecaoAnalise>>::sse_encode(self.secoes, serializer);
         <crate::bridge::DynamicsResumo>::sse_encode(self.dynamics, serializer);

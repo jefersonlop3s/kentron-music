@@ -716,7 +716,9 @@ class _AudioImportPageState extends State<AudioImportPage> {
   Future<void> _salvarGravacao(String caminho, ResumoAnalise resumo) async {
     // O **ciclo** (presença de I/IV/V) é o melhor estimador medido; o perfil é
     // a reserva. A tela não escolhe por conta própria.
-    final tom = resumo.ciclo?.nome ?? resumo.tonalidade.nome;
+    final tom = resumo.fundida?.nome ??
+        resumo.ciclo?.nome ??
+        resumo.tonalidade.nome;
     try {
       final partes = partesDaGravacao(
         metadados: resumo.metadados,
@@ -1567,9 +1569,13 @@ class _ResumoDaAnalise extends StatelessWidget {
   Widget build(BuildContext context) {
     final estilo = Theme.of(context).textTheme;
     final compasso = resumo.compasso;
-    final ciclo = resumo.ciclo;
-    final nomeTom = ciclo?.nome ?? resumo.tonalidade.nome;
-    final fragil = ciclo == null ? resumo.tonalidade.fragil : ciclo.margem < 0.10;
+    // O **fundido** (ciclo × cadência) é o tom do modo simplificado; sem
+    // consenso entre os dois, a tela **não afirma** — marca frágil.
+    final fundida = resumo.fundida;
+    final nomeTom = fundida?.nome ?? resumo.ciclo?.nome ?? resumo.tonalidade.nome;
+    final fragil = !resumo.consenso ||
+        (fundida != null && fundida.margem < 0.10) ||
+        (fundida == null && resumo.tonalidade.fragil);
     final tom = fragil ? '$nomeTom (${l10n.audioImportNoReading})' : nomeTom;
     // Sem decisão confiável, a linha **não** mostra um compasso: exibir "3/4 (o
     // motor não decidiu)" contradiz a si mesma (medido na tela em 2026-12-02).

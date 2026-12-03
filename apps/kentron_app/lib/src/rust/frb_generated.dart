@@ -2533,8 +2533,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ResumoAnalise dco_decode_resumo_analise(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 15)
-      throw Exception('unexpected arr length: expect 15 but see ${arr.length}');
+    if (arr.length != 17)
+      throw Exception('unexpected arr length: expect 17 but see ${arr.length}');
     return ResumoAnalise(
       duracaoS: dco_decode_f_32(arr[0]),
       taxa: dco_decode_u_32(arr[1]),
@@ -2544,13 +2544,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       tonalidade: dco_decode_tonalidade_resumo(arr[5]),
       ciclo: dco_decode_opt_box_autoadd_estimativa_resumo(arr[6]),
       cadencia: dco_decode_opt_box_autoadd_estimativa_resumo(arr[7]),
-      acordes: dco_decode_list_trecho_acorde(arr[8]),
-      secoes: dco_decode_list_secao_analise(arr[9]),
-      dynamics: dco_decode_dynamics_resumo(arr[10]),
-      baixo: dco_decode_list_baixo_trecho(arr[11]),
-      motor: dco_decode_String(arr[12]),
-      hashEntrada: dco_decode_String(arr[13]),
-      metadados: dco_decode_Map_String_String_None(arr[14]),
+      fundida: dco_decode_opt_box_autoadd_estimativa_resumo(arr[8]),
+      consenso: dco_decode_bool(arr[9]),
+      acordes: dco_decode_list_trecho_acorde(arr[10]),
+      secoes: dco_decode_list_secao_analise(arr[11]),
+      dynamics: dco_decode_dynamics_resumo(arr[12]),
+      baixo: dco_decode_list_baixo_trecho(arr[13]),
+      motor: dco_decode_String(arr[14]),
+      hashEntrada: dco_decode_String(arr[15]),
+      metadados: dco_decode_Map_String_String_None(arr[16]),
     );
   }
 
@@ -3708,6 +3710,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_cadencia = sse_decode_opt_box_autoadd_estimativa_resumo(
       deserializer,
     );
+    var var_fundida = sse_decode_opt_box_autoadd_estimativa_resumo(
+      deserializer,
+    );
+    var var_consenso = sse_decode_bool(deserializer);
     var var_acordes = sse_decode_list_trecho_acorde(deserializer);
     var var_secoes = sse_decode_list_secao_analise(deserializer);
     var var_dynamics = sse_decode_dynamics_resumo(deserializer);
@@ -3724,6 +3730,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       tonalidade: var_tonalidade,
       ciclo: var_ciclo,
       cadencia: var_cadencia,
+      fundida: var_fundida,
+      consenso: var_consenso,
       acordes: var_acordes,
       secoes: var_secoes,
       dynamics: var_dynamics,
@@ -4779,6 +4787,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_tonalidade_resumo(self.tonalidade, serializer);
     sse_encode_opt_box_autoadd_estimativa_resumo(self.ciclo, serializer);
     sse_encode_opt_box_autoadd_estimativa_resumo(self.cadencia, serializer);
+    sse_encode_opt_box_autoadd_estimativa_resumo(self.fundida, serializer);
+    sse_encode_bool(self.consenso, serializer);
     sse_encode_list_trecho_acorde(self.acordes, serializer);
     sse_encode_list_secao_analise(self.secoes, serializer);
     sse_encode_dynamics_resumo(self.dynamics, serializer);

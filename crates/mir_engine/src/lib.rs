@@ -25,6 +25,7 @@ pub mod decode;
 pub mod dynamics;
 pub mod fichas;
 pub mod fonte;
+pub mod fusao;
 pub mod hash;
 pub mod lyrics;
 pub mod melody;
@@ -310,6 +311,7 @@ pub fn analyze_com_com_audio(
 
     let estimativa_ciclo = ciclo::estimar(&chords);
     let estimativa_cadencia = cadencia::estimar(&chords, &sections);
+    let fundida = fusao::fundir(estimativa_ciclo.as_ref(), estimativa_cadencia.as_ref());
 
     report::Report {
         audio: report::AudioInfo {
@@ -323,6 +325,8 @@ pub fn analyze_com_com_audio(
         tonalidade: tonality::analisar(&chroma),
         ciclo: estimativa_ciclo,
         cadencia: estimativa_cadencia,
+        fundida: fundida.as_ref().map(|f| f.tom.clone()),
+        consenso: fundida.as_ref().is_some_and(|f| f.consenso),
         chords,
         baixo: baixo_trechos,
         motivos,

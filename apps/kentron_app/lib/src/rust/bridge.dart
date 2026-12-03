@@ -1859,6 +1859,14 @@ class ResumoAnalise {
 
   /// Tom pela **cadência** (padrão em graus, peso na chegada).
   final EstimativaResumo? cadencia;
+
+  /// O tom **fundido** (ciclo × cadência, desempate pela margem relativa) — o
+  /// que o modo simplificado usa.
+  final EstimativaResumo? fundida;
+
+  /// `true` quando ciclo e cadência concordam; sem consenso, a tela marca
+  /// **ambíguo** em vez de afirmar.
+  final bool consenso;
   final List<TrechoAcorde> acordes;
   final List<SecaoAnalise> secoes;
   final DynamicsResumo dynamics;
@@ -1890,6 +1898,8 @@ class ResumoAnalise {
     required this.tonalidade,
     this.ciclo,
     this.cadencia,
+    this.fundida,
+    required this.consenso,
     required this.acordes,
     required this.secoes,
     required this.dynamics,
@@ -1909,6 +1919,8 @@ class ResumoAnalise {
       tonalidade.hashCode ^
       ciclo.hashCode ^
       cadencia.hashCode ^
+      fundida.hashCode ^
+      consenso.hashCode ^
       acordes.hashCode ^
       secoes.hashCode ^
       dynamics.hashCode ^
@@ -1930,6 +1942,8 @@ class ResumoAnalise {
           tonalidade == other.tonalidade &&
           ciclo == other.ciclo &&
           cadencia == other.cadencia &&
+          fundida == other.fundida &&
+          consenso == other.consenso &&
           acordes == other.acordes &&
           secoes == other.secoes &&
           dynamics == other.dynamics &&

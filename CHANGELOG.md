@@ -1,4 +1,10 @@
 # Changelog
+## [feat] Fusão ciclo × cadência no núcleo — e a calibração medida (2026-12-03)
+
+`mir_engine::fusao::fundir`: concordam (tônica e modo) → consenso; discordam → vence a **margem relativa**; sem consenso, nunca é certeza. Publicado em `Report.fundida`/`consenso` e em `ResumoAnalise.fundida`/`consenso`; a **cifra salva** e a **tela** usam o fundido (e o marcador de fragilidade passa a ser a falta de consenso). No *Redemption*: ciclo `Dm` (0,975) + cadência `Dm` (0,167) → **fundida `Dm`, consenso `true`**. Testes do módulo; bindings regenerados; `flutter test` 189 e workspace verdes.
+
+**Calibração (`tools/bench/calibrar_pesos.py`):** os pesos atuais (I=3 · V=2 · IV=1,8) estão no **topo de um platô** — 0,889, com muitos pares equivalentes; a distribuição da grade vai de **0,611 a 0,889** (mediana 0,778). O peso **importa**, o ótimo é largo, e 9 obras **não** calibram estatisticamente: falta verdade.
+
 ## [feat] A cifra salva e a tela usam o ciclo de quintas (2026-12-03)
 
 `ResumoAnalise` ganhou `ciclo` e `cadencia` (`EstimativaResumo`; `serde(default)` preserva as análises salvas antes do campo), e a **cifra salva** (`salvar_cifra_da_analise`) passa a nomear pelo **ciclo** quando ele existe — o perfil de croma fica como reserva. A tela de importação mostra o tom do ciclo e marca "sem leitura confiável" quando a **margem** é baixa (o `fragil` agora é o do ciclo).

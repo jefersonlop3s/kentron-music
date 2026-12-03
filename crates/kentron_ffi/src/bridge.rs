@@ -136,6 +136,14 @@ pub struct ResumoAnalise {
     /// Tom pela **cadência** (padrão em graus, peso na chegada).
     #[serde(default)]
     pub cadencia: Option<EstimativaResumo>,
+    /// O tom **fundido** (ciclo × cadência, desempate pela margem relativa) — o
+    /// que o modo simplificado usa.
+    #[serde(default)]
+    pub fundida: Option<EstimativaResumo>,
+    /// `true` quando ciclo e cadência concordam; sem consenso, a tela marca
+    /// **ambíguo** em vez de afirmar.
+    #[serde(default)]
+    pub consenso: bool,
     pub acordes: Vec<TrechoAcorde>,
     pub secoes: Vec<SecaoAnalise>,
     pub dynamics: DynamicsResumo,
@@ -400,6 +408,8 @@ fn resumo_de_analise(
         },
         ciclo: relatorio.ciclo.as_ref().map(EstimativaResumo::from),
         cadencia: relatorio.cadencia.as_ref().map(EstimativaResumo::from),
+        fundida: relatorio.fundida.as_ref().map(EstimativaResumo::from),
+        consenso: relatorio.consenso,
         acordes: relatorio
             .chords
             .iter()
@@ -1224,8 +1234,9 @@ pub fn salvar_cifra_da_analise(
     // croma); o perfil é o reserva.
     let tom = {
         let nome = resumo
-            .ciclo
+            .fundida
             .as_ref()
+            .or(resumo.ciclo.as_ref())
             .map_or(resumo.tonalidade.nome.as_str(), |e| e.nome.as_str())
             .trim();
         if nome.is_empty() || nome == "—" {
@@ -3722,6 +3733,8 @@ mod tests {
             },
             ciclo: None,
             cadencia: None,
+            fundida: None,
+            consenso: false,
             acordes: vec![
                 TrechoAcorde {
                     inicio_s: 0.0,

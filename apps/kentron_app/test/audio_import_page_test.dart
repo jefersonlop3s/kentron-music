@@ -30,7 +30,8 @@ ResumoAnalise _resumo({int batidas = 4, bool confiavel = true}) => ResumoAnalise
     margem: 0.4,
     fragil: false,
   ),
-  acordes: const <TrechoAcorde>[
+  consenso: true,
+        acordes: const <TrechoAcorde>[
     TrechoAcorde(
       inicioS: 0,
       fimS: 2,
@@ -399,7 +400,8 @@ void main() {
                   margem: 0,
                   fragil: true,
                 ),
-                acordes: const <TrechoAcorde>[],
+                consenso: true,
+        acordes: const <TrechoAcorde>[],
                 secoes: const <SecaoAnalise>[],
                 dynamics: const DynamicsResumo(lufs: -12, lraLu: 4, picoDbfs: -1),
                 baixo: const <BaixoTrecho>[],
@@ -531,7 +533,8 @@ void main() {
         margem: 0.4,
         fragil: false,
       ),
-      acordes: const <TrechoAcorde>[],
+      consenso: true,
+        acordes: const <TrechoAcorde>[],
       secoes: const <SecaoAnalise>[],
       dynamics: const DynamicsResumo(lufs: -14, lraLu: 6, picoDbfs: -1),
       baixo: const <BaixoTrecho>[],

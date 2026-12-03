@@ -89,6 +89,12 @@ pub struct Report {
     /// Tom pela **cadência** (padrão em graus, peso na chegada). Terceiro
     /// estimador; carrega a margem.
     pub cadencia: Option<crate::ciclo::Estimativa>,
+    /// O tom **fundido** (ciclo × cadência, desempate pela margem relativa): é o
+    /// que o modo simplificado da cifra usa. `None` quando nenhum estimador falou.
+    pub fundida: Option<crate::ciclo::Estimativa>,
+    /// `true` quando ciclo e cadência concordam — sem consenso, o app marca
+    /// **ambíguo** em vez de afirmar.
+    pub consenso: bool,
     pub chords: Vec<ChordSegment>,
     /// Baixo por trecho de acorde (ADR-0014, bloco 4). Vazio quando a banda do
     /// baixo não tem evidência — o motor não inventa inversão.
