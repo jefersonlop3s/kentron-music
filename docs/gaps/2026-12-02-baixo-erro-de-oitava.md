@@ -1,81 +1,71 @@
-# GAP: o baixo erra a oitava **para cima** quando a fundamental é fraca
+# Oitava do baixo é livre — o contrato é classe certa + afinação
 
 **Data:** 2026-12-02
 **Origem:** o dono pediu para testar, no nosso motor, o risco de erro de oitava
-na faixa de 61,7–82,4 Hz que ele suspeitava num detector de soma de harmônicos.
-**Severidade:** **alta** para o **guia MIDI** do baixo (registro importa);
-**nenhuma** para a **cifra** (a nota é contada por classe de altura).
-**Status:** aberto — medido, não corrigido.
+em 61,7–82,4 Hz. O teste achou +12 semitons com fundamental fraca — e o dono
+decidiu o que fazer com isso: **nada**, desde que a nota não desafine e não saia
+da harmonia.
+**Severidade:** **nenhuma** para a cifra; **baixa** para o guia MIDI.
+**Status:** **fechado como comportamento aceito** (não é defeito a corrigir);
+o que resta aberto são **classe** e **afinação**, medidos abaixo.
 
 ---
 
-## O sintoma (medido, 2026-12-02)
+## O que foi medido (2026-12-02)
 
 Sonda `crates/mir_engine/tests/probe_oitava.rs` (ignorada no CI; rodar com
 `--ignored --nocapture`): 11 fundamentais × 3 perfis harmônicos = 33 casos.
 
-| fundamental | perfil | esperado | obtido | erro |
-|---|---|---|---|---|
-| 36,71 Hz (D1) | todos os três | D1 | **D2** | **+12** |
-| 41,20–110 Hz (E1–A2) | fundamental fraca / 2º domina | E1…A2 | **E2…A3** | **+12** |
-| 146,83 e 196 Hz | todos | D3 / G3 | D3 / G3 | ok |
+| condição | resultado |
+|---|---|
+| fundamental forte (`1/h`) | oitava e classe certas |
+| fundamental fraca (E1–A2) | **+12 semitons** — oitava acima |
+| D1 (36,71 Hz, fora da banda de 40 Hz) | **+12** nos três perfis |
+| **classe de altura** | **0 erros em 33** |
+| confiança | 1,00 — e é a confiança **da classe**, que está certa |
 
-**19 de 33 casos erram — e todos erram +12 semitons, nenhum erra −12.** O erro
-aparece exatamente quando a **fundamental é fraca** (`0,08` no perfil
-"fundamental fraca", `0,15` no "2º domina") e some quando a corda tem a
-fundamental forte (perfil `1/h`).
-
-**A confiança não avisa:** é **1,00 em todos os casos**, inclusive nos erros. O
-campo que devia dizer "incerto" diz "certeza".
+**19 casos mudam de oitava; nenhum muda de classe.** O erro é sempre +12, nunca
+−12, e nunca troca a nota.
 
 ## Por que acontece
 
-1. Os **candidatos saem dos picos** do espectro. Com a fundamental fraca, o pico
-   dela fica abaixo do corte e o candidato **não existe**; o pico do 2º
-   harmônico vira o candidato — e o 2º harmônico é a fundamental da oitava
-   acima.
-2. A regra "o mais grave vence" (`MARGEM_GRAVE = 0,85`) **não pode salvar** um
-   candidato que não entrou na lista.
-3. **D1 (36,71 Hz) está fora de `BANDA_HZ` (40–250 Hz)** e não é candidato em
-   nenhum perfil — por isso erra sempre, e não é um caso de "fundamental fraca":
-   é a **banda**.
+Os candidatos saem dos **picos**; com a fundamental fraca ela não é pico, e o 2º
+harmônico — que é a fundamental da oitava acima — vira candidato. A regra "o mais
+grave vence" (`MARGEM_GRAVE = 0,85`) não salva um candidato que não entrou na
+lista. O D1 é outro caso: está abaixo da banda de 40 Hz e não é candidato nunca.
 
-## O limite da gravidade
+## A decisão do dono (2026-12-02)
 
-- **A cifra não sofre.** `baixo::do_trecho` conta por **classe de altura**, não
-  por MIDI exato (decisão de 2026-11-22): `C/E` continua `C/E` mesmo com a nota
-  uma oitava acima. O erro é de **registro**, não de harmonia.
-- **O guia MIDI do baixo sofre por inteiro.** Um guia uma oitava acima deixa de
-  ser baixo — é o que o dono quer evitar no [GAP dos stems](2026-12-02-stems-nao-isolam-instrumento.md).
+> *"O importante é não desafinar, e baixistas brincam entre oitavas. Não
+> colocando uma nota que não faça sentido na harmonia, tudo certo."*
 
-## O que a correção precisa fazer
+Portanto:
 
-1. **Gerar candidatos com a sub-oitava de cada pico** (ou todos os MIDI da banda,
-   não só os picos) — senão a fundamental fraca é invisível.
-2. **Separar `f` de `2f` pelos harmônicos ímpares**: `3f` e `5f` só existem se a
-   fundamental for `f`; um espectro só com harmônicos pares é oitava acima. É o
-   discriminador que o croma não tem.
-3. **Continuidade de registro**: a linha de baixo raramente salta uma oitava
-   entre notas vizinhas — usar a nota anterior como desempate.
-4. **Confiança que reflita a ambiguidade**: 1,00 com fundamental ausente é o
-   sintoma mais perigoso; o certo é cair e declarar a oitava incerta.
-5. **Banda por preset** (pedido do dono): 40 Hz hoje; 30 Hz pega D1 e B0;
-   **A0 de drop A (27,5 Hz) só com ~26 Hz** — medido pelo dono no material dele.
+1. **A oitava é livre.** O guia escolhe o registro que serve à linha (o mais
+   próximo da mediana do baixo, como o `guiado.py` do dono já faz) — não precisa
+   de "correção" de oitava, e a ambiguidade de oitava **não** é um defeito.
+2. **A classe é o contrato.** É o que a harmonia exige; o motor acerta em 33/33
+   na sonda, e é isso que a cifra usa (`do_trecho` conta por classe).
+3. **A afinação é o contrato duro.** Um guia em temperamento 440 sobre gravação a
+   435 Hz bate — e bater é desafinar. O desvio medido (`afinacao.rs`) tem de
+   entrar na **síntese** do guia, não só no croma.
 
-## Como fechar
+## O que sobra aberto (e é o que importa)
 
-- Sonda vira **teste de regressão** com o resultado correto (hoje ela falharia —
-  é a prova no sentido negativo).
-- Aceite: os 33 casos da sonda acertam a oitava (ou **abstêm** com confiança
-  baixa), e o material real (*Um Lugar para 2*) deixa de perder as 8 notas D1.
-- O guia só entra no produto depois disso; até lá, o guia do baixo **não** pode
-  usar a oitava do `baixo.rs` sem marca de incerteza.
+1. **Classe em material real** — a sonda é sintética e prova só a direção. A
+   taxa de erro de **classe** no acervo não foi medida; o gabarito anotado é o
+   instrumento.
+2. **Afinação do guia** — o motor mede o desvio (`afinacao::desvio_de_afinacao`),
+   mas o guia ainda não o aplica na hora de gerar a nota. Sem isso, o guia
+   pode estar afinado nele mesmo e desafinado contra a gravação.
+3. **`raiz_pc` do guiado** — a nota de preenchimento tem de ser a **mais grave
+   da harmonia** (ADR-0030), não a raiz genérica do acorde; e a nota `guiado`
+   fica **fora** das métricas de acerto do baixo e do R05.
 
 ## O que **não** se afirma
 
-- Que o erro apareça no repertório com a mesma frequência da sonda: os perfis são
-  sintéticos e extremos de propósito. O que está provado é a **direção** (+12),
-  a **condição** (fundamental fraca) e a **confiança que não avisa**.
-- Que a correção por harmônicos ímpares resolva todos os casos: com fundamental
-  realmente ausente (baixo sintético, subwoofer) a oitava é ambígua por
-  natureza — aí a saída é **declarar**, não adivinhar.
+- Que a classe acerte no acervo na mesma taxa da sonda: perfis sintéticos não
+  cobrem dobramento, vazamento de voz nem bumbo.
+- Que a oitava do `baixo.rs` sirva para **outra** aplicação que não a cifra e o
+  guia: para registro (tablatura, partitura) ela continua sendo um palpite, não
+  uma medida.
