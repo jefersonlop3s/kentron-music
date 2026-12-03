@@ -380,8 +380,7 @@ pub fn acordes_na_grade(
     let soando_em = |t: f32| -> Option<String> {
         acordes
             .iter()
-            .filter(|trecho| trecho.inicio_s <= t + 0.001 && trecho.fim_s > t)
-            .last()
+            .rfind(|trecho| trecho.inicio_s <= t + 0.001 && trecho.fim_s > t)
             .map(|trecho| trecho.acorde.clone())
     };
     let mut saida: Vec<(f32, String)> = Vec::new();

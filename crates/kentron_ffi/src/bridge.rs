@@ -916,6 +916,10 @@ pub fn dados_da_obra(base_dir: String, id: String) -> Result<DadosDaObra, String
 ///
 /// Devolve erro quando o `id` não serve de nome de arquivo, o título fica vazio,
 /// a obra não existe ou o índice não pode ser gravado.
+// 8 argumentos porque é a **fronteira FFI**: o binding gerado (flutter_rust_bridge)
+// expõe a assinatura achatada para o Dart, e agrupar num struct mudaria a API da
+// tela sem ganho de clareza. O lint de estilo não se aplica ao contrato gerado.
+#[allow(clippy::too_many_arguments)]
 pub fn editar_obra(
     base_dir: String,
     id: String,

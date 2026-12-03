@@ -64,7 +64,10 @@ fn sonda_oitava() {
         let f: f32 = f;
         let esperado = (69.0_f32 + 12.0_f32 * (f / 440.0).log2()).round() as u8;
         for (nome, amps) in perfis {
-            let (obtido, conf) = match medir(f, amps) { Some((m, c)) => (Some(m), c), None => (None, 0.0) };
+            let (obtido, conf) = match medir(f, amps) {
+                Some((m, c)) => (Some(m), c),
+                None => (None, 0.0),
+            };
             let veredito = match obtido {
                 Some(m) if m == esperado => "ok".to_string(),
                 Some(m) if m % 12 == esperado % 12 => {
@@ -90,7 +93,5 @@ fn sonda_oitava() {
             );
         }
     }
-    println!(
-        "\nclasse errada: {classe_errada} | só oitava (+12, classe preservada): {so_oitava}"
-    );
+    println!("\nclasse errada: {classe_errada} | só oitava (+12, classe preservada): {so_oitava}");
 }
