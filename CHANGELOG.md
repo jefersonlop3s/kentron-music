@@ -1,4 +1,19 @@
 # Changelog
+## [med] Escala contra acordes sem terça: a melódica cobre 77,5%, o dórico 82,6% (2026-12-03)
+
+O dono pediu confrontar a **G menor melódica** com os acordes do *Mountain Climbing* (quintas de drop D). Script `tools/bench/escala_contra_acordes.py`: cada acorde vira as notas que realmente toca e mede-se a cobertura de cada escala de G.
+
+| escala | cobertura |
+|---|---|
+| **dórico** | **82,6%** |
+| maior | 78,9% |
+| mixolídio | 78,5% |
+| **menor melódica** | **77,5%** |
+| menor natural | 74,0% |
+| menor harmônica | 68,9% |
+
+A melódica explica o `E` natural (`Em7`/`C`) e o `F#` (`Dmaj7`), mas o `F5` (`F` natural) e o `A` (`C#`, dominante secundária) ficam fora; o material mistura `E`/`Eb` e `F`/`F#`. **Nenhuma escala única cobre** — a saída é publicar **cobertura + acordes fora**, não decretar. E fica medido o ponto do dono: acorde de quinta dá duas notas que quase toda escala cobre; a discriminação vem de quem tem terça/sétima.
+
 ## [fix] `V` como tônica: o `Mountain` deixa de afirmar `D` (2026-12-03)
 
 Duas correções que o GAP `2026-12-03-v-como-tonica` pedia:
