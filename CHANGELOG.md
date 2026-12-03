@@ -1,4 +1,12 @@
 # Changelog
+## [feat] Modo avançado na análise: o grau e a marca de empréstimo por acorde (2026-12-03)
+
+ADR-0030, item 5: o cartão da importação ganhou o **"modo avançado"** — a lista de todos os acordes com o **tempo**, o **nome**, o **grau romano** no tom e a **marca** (•) de empréstimo/dominante secundária. A cifra simplificada continua sendo o nome do músico; o avançado mostra **o que o motor viu**.
+
+**Os micro-acordes não entram ainda** — dependem do detector de terça (a evidência que o relatório já mede em `terca_cobertura`).
+
+Etiqueta `audioImportAvancado` (pt/en/es), `gen-l10n`; teste de widget com o `Dm` (grau I) e o `B` (grau VI, marcado). `flutter test` **192**, analyze limpo.
+
 ## [feat] O vocabulário com a nona — `C9` é nona sem sétima (2026-12-03)
 
 ADR-0030, item 3: o `Qualidade` ganhou **`Nona`** (`C9` = C E G D), **`MenorNona`** (`Cm9`) e **`SeteNona`** (`C7(9)` = C E G Bb D), com sufixo, intervalos, detecção e família no ciclo/confronto.

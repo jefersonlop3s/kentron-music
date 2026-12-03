@@ -83,6 +83,7 @@
   "audioImportSections": "Seções",
   "audioImportNoReading": "o motor não decidiu",
   "audioImportForaDoTom": "fora do tom",
+  "audioImportAvancado": "modo avançado",
   "audioImportKeyCycle": "ciclo",
   "audioImportKeyCadence": "cadência",
   "audioImportKeyProfile": "perfil",

@@ -398,6 +398,53 @@ void main() {
     expect(find.text('fora do tom'), findsOneWidget);
   });
 
+  testWidgets('o modo avançado mostra o grau e marca o empréstimo', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(
+        escolher: () async => '/tmp/musica.wav',
+        analisar: (_) => Stream<ProgressoAnalise>.fromIterable(
+          <ProgressoAnalise>[
+            _concluido(
+              resumo: _resumo(
+                acordes: const <TrechoAcorde>[
+                  TrechoAcorde(
+                    inicioS: 0,
+                    fimS: 2,
+                    acorde: 'Dm',
+                    confianca: 0.9,
+                    origemTerca: 'croma',
+                    grau: 0,
+                    diatonico: true,
+                  ),
+                  TrechoAcorde(
+                    inicioS: 2,
+                    fimS: 4,
+                    acorde: 'B',
+                    confianca: 0.8,
+                    origemTerca: 'croma',
+                    grau: 9,
+                    diatonico: false,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Escolher arquivo de áudio'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('modo avançado'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('I'), findsOneWidget, reason: 'o Dm é o i');
+    expect(find.text('VI'), findsOneWidget, reason: 'o B é o grau 9');
+    expect(find.text('•'), findsOneWidget, reason: 'o B é empréstimo');
+  });
+
   // ── Persistência e vínculo (F1.3 / ADR-0025) ────────────────────────────
 
   testWidgets('salva a análise por conteúdo e anexa à versão quando há uma', (

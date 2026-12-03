@@ -361,6 +361,7 @@
   },
   "audioImportNoReading": "the engine did not decide",
   "audioImportForaDoTom": "outside the key",
+  "audioImportAvancado": "advanced mode",
   "audioImportKeyCycle": "cycle",
   "audioImportKeyCadence": "cadence",
   "audioImportKeyProfile": "profile",

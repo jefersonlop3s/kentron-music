@@ -1621,6 +1621,53 @@ class _ResumoDaAnalise extends StatelessWidget {
             rotulo: l10n.audioImportForaDoTom,
             valor: '$foraDoTom',
           ),
+        // **Modo avançado** (ADR-0030): todos os acordes com o **grau** no tom e
+        // a marca de empréstimo — o dado que a cifra simplificada esconde.
+        if (resumo.acordes.isNotEmpty)
+          ExpansionTile(
+            tilePadding: EdgeInsets.zero,
+            childrenPadding: const EdgeInsets.only(bottom: 8),
+            title: Text(
+              l10n.audioImportAvancado,
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+            children: <Widget>[
+              for (final a in resumo.acordes)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 2),
+                  child: Row(
+                    children: <Widget>[
+                      SizedBox(
+                        width: 52,
+                        child: Text(
+                          _minutoSegundo(a.inicioS),
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ),
+                      SizedBox(
+                        width: 64,
+                        child: Text(
+                          a.acorde,
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        ),
+                      ),
+                      Text(
+                        a.grau == null ? '—' : _grauRomano(a.grau!),
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                      if (a.diatonico == false)
+                        Padding(
+                          padding: const EdgeInsets.only(left: 6),
+                          child: Text(
+                            '•',
+                            style: TextStyle(color: Theme.of(context).colorScheme.error),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
         _Metrica(
           rotulo: l10n.audioImportSections,
           valor: '${resumo.secoes.length}',
@@ -1772,4 +1819,17 @@ class _PesosDoSeparador extends StatelessWidget {
       ],
     );
   }
+}
+
+/// O grau em número romano (0 = tônica), com os acidentes do menor/modal.
+const _grausRomanos = <String>[
+  'I', 'bII', 'II', 'bIII', 'III', 'IV', 'bV', 'V', 'bVI', 'VI', 'bVII', 'VII',
+];
+
+String _grauRomano(int grau) => _grausRomanos[grau % 12];
+
+/// `m:ss` do tempo do acorde.
+String _minutoSegundo(double segundos) {
+  final total = segundos.round();
+  return '${total ~/ 60}:${(total % 60).toString().padLeft(2, '0')}';
 }
