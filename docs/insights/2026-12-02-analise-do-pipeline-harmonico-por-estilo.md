@@ -106,7 +106,8 @@ No gabarito de *Tudo é Teu* (Numbers, fora do repo), o dono anotou o que o moto
 chamou de `Gmaj7`, `Bm7`, `Gsus2` e `Bsus4`:
 
 - `F#` agudo da guitarra sobre G → o motor escreveu **Gmaj7**; a banda toca **G**.
-- `B` no baixo com `F#` agudo → **Bm7**; a banda toca **G**.
+- `B` no baixo com `F#` agudo → **Bm7**; a banda toca **G/B** (correção do dono,
+  2026-12-03: a notação é a inversão, não `G` — ver a emenda da ADR-0030).
 - melodia `A–G` sobre G → **Gsus2**; é tensão melódica, o acorde é **G**.
 - `B–E–F#` → **Bsus4**; em G maior o músico lê **Em9/B**/**Esus2/B**; em Si maior,
   **Bsus4**. O nome depende do tom.

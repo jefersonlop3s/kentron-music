@@ -85,6 +85,34 @@ A conversa seguinte (mesmo dia) fechou três pontos que uma regra só de "tom pr
 11. O **mesmo grau em tons diferentes** produz a grafia certa: `IV` maior sai `C` em G e `Ab` em Eb; `bVII` sai `C` em D e `Db` em Eb; `#iv` sai `F#` em C e `A` em Eb.
 12. Um acorde **fora da qualidade esperada** para o grau (`ii` maior, `IV` menor) sai **marcado como empréstimo** — e não como um grau inventado.
 
+## Emenda (2026-12-03) — o caso do `Bm7` é **`G/B`**, não `G`
+
+O dono corrigiu o **critério 1**: no *Tudo é Teu*, o trecho que o motor chama
+`Bm7` (o `B` no baixo com o `F#` agudo da guitarra) **não** vira `G` — a notação
+é **`G/B`**, a inversão do `I` com o baixo na terça. Medido no croma do mix
+(35,1–36,7 s): `G` **0,88** (a classe mais forte), `A` 0,66, `D` 0,65, `Gb` 0,62;
+o `B` fica **fora** das sete mais fortes — o template de quatro notas do `Bm7`
+venceu com a raiz fraca.
+
+Consequências para a implementação:
+
+1. O critério 1 passa a ser `Bm7` → **`G/B`**: a **raiz vem do croma/função**
+   (a classe mais forte que forma o acorde do tom) e o **baixo decide a
+   inversão**. Não é só escrever a barra: o motor hoje escolhe a raiz errada.
+2. A regra é **por evidência**, não por lista: o `Bm7` de 48,3 s tem `B` **0,81**
+   (a mais forte) e pode continuar `Bm7`.
+3. O critério 3 (as quatro vozes de `C9`) e o `G/B` compartilham a mesma peça: o
+   **baixo como grau relativo ao acorde**, transposto junto com o tom.
+
+A **formação** do trecho foi decomposta por camada antes de qualquer regra —
+croma (motor e librosa), melodia, baixo por 0,2 s e confiança — em
+[2026-12-03-formacao-do-bm7-que-e-gb](../insights/2026-12-03-formacao-do-bm7-que-e-gb.md):
+o `B` é 0,32 no trecho, o `G` é 0,65–1,00 e fica **fora** do conjunto do `Bm7`, o
+baixo é B2 **só no ataque** (depois caminha G–F–G) e o `A` é **melodia** (0,25).
+O `Bm7` tem confiança **0,05**. O trecho de 48,3 s tem `B` **0,73** e baixo B —
+**outra formação**; a regra única erraria. A decisão da regra fica aberta até a
+decomposição **por batida** (a unidade que a cifra usa).
+
 ## Referências
 
 - [GAP da cifra](../gaps/2026-12-02-cifra-da-gravacao-nao-entregue.md) — a régua do músico (acorde na cabeça do tempo) e o contrato do ciclo de 5ª.

@@ -228,8 +228,8 @@ pub struct ChordSegment {
     #[serde(skip)]
     pub qualidade_simplificada: Qualidade,
     /// Fração dos quadros em que cada classe sustentou o trecho (0–1). É a base
-    /// da evidência; fica fora do JSON porque só as extensões interessam.
-    #[serde(skip)]
+    /// da evidência da extensão — publicada porque **a formação do acorde** tem
+    /// de ser conferível, não só o resultado (ADR-0030).
     pub sustentacao: [f32; 12],
     /// `true` para **micro-acorde** (curto e envolvido pelo mesmo acorde): o
     /// simplificado o absorve, o avançado o mostra em outra cor (ADR-0030).
