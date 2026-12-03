@@ -41,7 +41,8 @@ pub enum Qualidade {
 }
 
 impl Qualidade {
-    fn sufixo(self) -> &'static str {
+    #[must_use]
+    pub fn sufixo(self) -> &'static str {
         match self {
             Self::Maior => "",
             Self::Menor => "m",
@@ -247,6 +248,22 @@ fn template(tonica: usize, qualidade: Qualidade) -> [f32; 12] {
 #[must_use]
 pub fn nome(tonica: usize, qualidade: Qualidade) -> String {
     format!("{}{}", nome_da_classe(tonica), qualidade.sufixo())
+}
+
+/// O nome do acorde **transposto**: o grau no tom de origem, o nome no tom novo.
+///
+/// É o que a estrutura em graus destrava (ADR-0030): o `grau` é **invariante**
+/// sob transposição; só a classe da tônica muda. `Dm` (o `i` de D) em C vira
+/// `Cm`; `G` (o `IV` de D) em C vira `F`.
+#[must_use]
+pub fn nome_transposto(
+    tonica: usize,
+    qualidade: Qualidade,
+    de_tonica: usize,
+    para_tonica: usize,
+) -> String {
+    let grau = (tonica + 12 - de_tonica % 12) % 12;
+    nome((para_tonica + grau) % 12, qualidade)
 }
 
 /// Qualidade da tríade diatônica do **grau** na escala do tom (ADR-0030).
@@ -651,6 +668,18 @@ fn com_a_melodia(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_transposicao_preserva_o_grau() {
+        // D → C: o `i` (Dm) vira `Cm`; o `IV` (G) vira `F`; o `V` (A) vira `G`.
+        assert_eq!(nome_transposto(2, Qualidade::Menor, 2, 0), "Cm");
+        assert_eq!(nome_transposto(7, Qualidade::Maior, 2, 0), "F");
+        assert_eq!(nome_transposto(9, Qualidade::Maior, 2, 0), "G");
+        // D → Bb: o `i` de D é o `i` de Bb menor.
+        assert_eq!(nome_transposto(2, Qualidade::Menor, 2, 10), "Bbm");
+        // e a nona acompanha: o `IV9` de D (G9) em C é `F9`.
+        assert_eq!(nome_transposto(7, Qualidade::Nona, 2, 0), "F9");
+    }
 
     #[test]
     fn a_nona_e_acrescentada_sem_setima() {

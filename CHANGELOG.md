@@ -1,4 +1,12 @@
 # Changelog
+## [feat] A transposição pela estrutura em graus (2026-12-03)
+
+`chords::nome_transposto`: o **grau é invariante** sob transposição — só a classe da tônica muda. `Dm` (o `i` de D) em C vira **`Cm`**; o `IV` `G` vira **`F`**; o `V` `A` vira **`G`**; e a nona acompanha (`G9` → `F9`). É o coração do **editor de tom** (ADR-0030): transpor deixa de ser reanálise.
+
+Teste `a_transposicao_preserva_o_grau`.
+
+**Falta (a próxima fatia):** transpor a **cifra inteira** — inclusive o **baixo da barra** (`C/E`) — e ligar o `preferred_key` da obra ao "Gerar cifra". Não liguei só os `5`s: meia-transposição parece conserto e é pior que nenhuma.
+
 ## [feat] Modo avançado na análise: o grau e a marca de empréstimo por acorde (2026-12-03)
 
 ADR-0030, item 5: o cartão da importação ganhou o **"modo avançado"** — a lista de todos os acordes com o **tempo**, o **nome**, o **grau romano** no tom e a **marca** (•) de empréstimo/dominante secundária. A cifra simplificada continua sendo o nome do músico; o avançado mostra **o que o motor viu**.
