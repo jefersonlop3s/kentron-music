@@ -49,3 +49,37 @@ Assim o músico vê que o `Cm7` (`Eb`) e o `Em7` (`E`) convivem, e que o `A`
 E o ponto do dono fica medido: **acorde de quinta dá duas notas (raiz + quinta),
 que quase toda escala cobre**; a discriminação vem dos acordes que têm terça,
 sétima ou nona. Por isso a escala é hipótese a confrontar, nunca decreto.
+
+## A menor harmônica: a escala do `V`, não a da peça (2026-12-03)
+
+Confrontada a **menor harmônica** com os mesmos acordes:
+
+| obra | natural | **harmônica** | melódica | dórico |
+|---|---|---|---|---|
+| Mountain (G) | 74,0% | **68,9%** | 77,5% | 82,6% |
+| Redemption (D) | 82,4% | **67,2%** | 71,7% | 86,8% |
+
+**A harmônica é a que menos cobre** — e, ao mesmo tempo, é a que **explica o
+dominante**. No campo harmônico de G menor harmônica, os acordes do *Mountain*:
+
+| acorde detectado | tempo | no campo harmônico |
+|---|---|---|
+| **`D`** | **45,6%** | **`V`** ✓ (o dominante com a sensível `F#`) |
+| `G` | 21,0% | `i` — mas o detectado é `G5` (potência), não `Gm` |
+| `C` | 11,7% | não: o `iv` é `Cm`, e o detectado é `C` maior |
+| `A` | 10,2% | não: o `ii°` é `Adim`, e o detectado é `A` maior |
+| `Bb` | 7,2% | não: o `III+` é `Bb` **aumentado**, e o detectado é potência |
+| `F` | 2,2% | fora — é o `VII` da **natural** |
+| `E` | 1,4% | fora — é o `6` do **dórico** |
+
+A mesma leitura no *Redemption* (D menor): a harmônica explica o **`A` maior**
+(o `V`, com o `C#`), e não o `F` nem o `C` (naturais) nem o `G` maior (dórico).
+
+**Conclusão:** neste repertório o "menor" é **mistura das três**:
+
+- **natural** dá o `bVII` (`C`) e o `bIII` (`Bb`/`F`);
+- **harmônica** dá o **`V` maior** com a sensível (`D` no Mountain, `A` no Redemption);
+- **dórico** dá o **`IV` maior** (`G`) e o `6` natural (`B`).
+
+A harmônica sozinha não é a escala da peça — é a escala **do dominante**. Quem
+publica uma escala só está escolhendo qual das três vai mentir.

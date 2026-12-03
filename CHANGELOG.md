@@ -1,4 +1,10 @@
 # Changelog
+## [med] A menor harmônica é a escala do `V`, não a da peça (2026-12-03)
+
+Confronto da **menor harmônica** com os mesmos acordes: **68,9%** no *Mountain* e **67,2%** no *Redemption* — a **menor cobertura** das três variantes (natural 74/82,4%; dórico 82,6/86,8%). Mas é ela que **explica o dominante**: o `D` (45,6% do Mountain) é o `V` com a sensível `F#`; o `A` maior do Redemption é o `V` com `C#`.
+
+O resto do campo não bate: o `C` (o `iv` seria `Cm`), o `A` (o `ii°` seria `Adim`), o `Bb` (o `III+` é aumentado); o `F`/`C` são da **natural** e o `G` maior/`B` do **dórico**. **O "menor" do repertório é mistura das três** — a harmônica sozinha é a escala do `V`.
+
 ## [med] Escala contra acordes sem terça: a melódica cobre 77,5%, o dórico 82,6% (2026-12-03)
 
 O dono pediu confrontar a **G menor melódica** com os acordes do *Mountain Climbing* (quintas de drop D). Script `tools/bench/escala_contra_acordes.py`: cada acorde vira as notas que realmente toca e mede-se a cobertura de cada escala de G.
