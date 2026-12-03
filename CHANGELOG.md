@@ -1,4 +1,14 @@
 # Changelog
+## [med] Redemption com a cifra verdadeira: os dois métodos acertam — o dado é o teto (2026-12-03)
+
+O dono apontou as **duas janelas de quinta** que enganam (`F C G` → C; `Bb F C` → F) e a cadência modal `VI–VII–i` (`Bb C Dm`). Medido:
+
+- **Nos acordes detectados**: o ciclo devolve `G 0,41`, `D 0,40`, `Dm 0,36` — a tônica é a terceira. Causa: **46,9% do tempo é `D5`** (potência, sem terça); o `Bb` sai como `B` (semitom acima) **e** `A#` (enarmonia).
+- **Com a cifra verdadeira** (um compasso por acorde): **ciclo `Dm 0,71`** (Am 0,67 — estreito) e **cadência `Dm 1,25`** (2º = 0,00). **Com dado certo, os dois acertam**; a cadência acerta pela ordem `Bb–C–Dm`.
+- **Defeito próprio do ciclo**, visível até com a cifra certa: `Am` fica em 0,67 porque o `Dm` é o `iv` de Am — a tríade do menor dá crédito ao `iv` de outro tom.
+
+**Conserto, na ordem:** terça do acorde (qualquer camada) → enarmonia pelo tom (ADR-0030) → cadência modal no catálogo → desempate do ciclo por chegada/pedal.
+
 ## [docs] Redemption em Dm: o menor natural e o limite do i/iv/V (2026-12-03)
 
 O dono mandou a cifra de *Redemption* e pediu o debate. [Análise registrada](docs/insights/2026-12-03-redemption-dm-e-o-modo-menor-natural.md).

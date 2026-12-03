@@ -69,3 +69,48 @@ conserta isso: **o teto é o dado de acorde**.
 4. **O `G` como IV** é o caso que a ADR-0030 já previu: acorde diatônico que
    "brilha" mais que a tônica, mas não é centro. O relatório tem de dizer
    **`IV`**, não "outro tom".
+
+## As duas janelas de quinta — e o teste com a cifra verdadeira (2026-12-03)
+
+O dono apontou o mecanismo: lendo os acordes **individualmente**, aparecem **dois
+ciclos de `I/IV/V`** que enganam — `F, C, G` → **C**; `Bb, F, C` → **F**. Nenhum
+é a tônica. E completou: *"a menor natural se resolve com o seu sexto e sétimo
+grau, antes de chegar na tônica menor"* — `Bb, C, Dm` = **`VI–VII–i`**.
+
+**Medido nos acordes detectados** (Redemption): o ciclo devolve `G 0,41`,
+`D 0,40`, `Dm 0,36`, `Am 0,33`, `Gm 0,32` — a tônica é a **terceira**, e as duas
+janelas estão na lista. A causa está na extração:
+
+| detectado | tempo | a cifra diz |
+|---|---|---|
+| **D `5`** (potência) | **46,9%** | Dm |
+| C `5` | 6,5% | C |
+| **B `5`** + **A# `5`** | 3,8% + 3,6% | **Bb** (o mesmo acorde, partido em dois nomes) |
+| Dm `sus` / Dm `min` | 6,2% + 3,8% | Dm |
+
+**46,9% do tempo é `D5`** — sem terça. O `Dm` da cifra nunca aparece como menor,
+e o `Bb` aparece como `B` (um semitom acima) **e** como `A#` (enarmonia). É a
+mesma parede da terça, agora medida num caso real.
+
+**E o teste decisivo:** alimentando o motor com a **cifra verdadeira** (um
+compasso por acorde, na forma real):
+
+| método | resultado |
+|---|---|
+| **Ciclo** | **Dm 0,71** (Am 0,67 — estreito) |
+| **Cadência** | **Dm 1,25** (segundo colocado 0,00) |
+
+**Com o dado certo, os dois acertam** — e a cadência acerta com margem enorme, a
+partir do `Bb–C–Dm`. O método não é o problema; **o dado de acorde é o teto**.
+
+## O que isso pede (ordem de conserto)
+
+1. **A terça do acorde** — `D5` tem de virar `Dm` quando qualquer camada canta o
+   `F` (voz, contracanto, dedilhado). Sem isso, 47% desta música é ambíguo.
+2. **A enarmonia pelo tom** — `B` e `A#` são o **mesmo** `Bb`; o nome tem de sair
+   do grau (ADR-0030), não da convenção do detector.
+3. **A cadência modal `VI–VII–i`** entra no catálogo — mas só dispara depois de
+   1 e 2, porque hoje a sequência chega como `B5 → C5 → D5`.
+4. **O ciclo tem um defeito próprio**, visível até com a cifra certa: `Am` fica
+   em 0,67 porque o `Dm` é o **`iv` de Am**. A tríade do menor dá crédito ao `iv`
+   de outro tom. O desempate tem de ser a chegada/pedal, não a presença bruta.
