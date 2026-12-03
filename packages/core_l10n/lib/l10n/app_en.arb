@@ -360,6 +360,7 @@
     "description": "Label of the number of sections read by the engine."
   },
   "audioImportNoReading": "the engine did not decide",
+  "audioImportForaDoTom": "outside the key",
   "audioImportKeyCycle": "cycle",
   "audioImportKeyCadence": "cadence",
   "audioImportKeyProfile": "profile",

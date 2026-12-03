@@ -1994,6 +1994,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  int dco_decode_box_autoadd_u_8(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as int;
+  }
+
+  @protected
   CanalDeMix dco_decode_canal_de_mix(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -2488,6 +2494,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  int? dco_decode_opt_box_autoadd_u_8(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_u_8(raw);
+  }
+
+  @protected
   PesosInfo dco_decode_pesos_info(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -2722,14 +2734,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TrechoAcorde dco_decode_trecho_acorde(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 5)
-      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    if (arr.length != 7)
+      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
     return TrechoAcorde(
       inicioS: dco_decode_f_32(arr[0]),
       fimS: dco_decode_f_32(arr[1]),
       acorde: dco_decode_String(arr[2]),
       confianca: dco_decode_f_32(arr[3]),
       origemTerca: dco_decode_String(arr[4]),
+      grau: dco_decode_opt_box_autoadd_u_8(arr[5]),
+      diatonico: dco_decode_opt_box_autoadd_bool(arr[6]),
     );
   }
 
@@ -2972,6 +2986,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   BigInt sse_decode_box_autoadd_u_64(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_u_64(deserializer));
+  }
+
+  @protected
+  int sse_decode_box_autoadd_u_8(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_u_8(deserializer));
   }
 
   @protected
@@ -3700,6 +3720,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  int? sse_decode_opt_box_autoadd_u_8(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_u_8(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
   PesosInfo sse_decode_pesos_info(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_url = sse_decode_String(deserializer);
@@ -3990,12 +4021,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_acorde = sse_decode_String(deserializer);
     var var_confianca = sse_decode_f_32(deserializer);
     var var_origemTerca = sse_decode_String(deserializer);
+    var var_grau = sse_decode_opt_box_autoadd_u_8(deserializer);
+    var var_diatonico = sse_decode_opt_box_autoadd_bool(deserializer);
     return TrechoAcorde(
       inicioS: var_inicioS,
       fimS: var_fimS,
       acorde: var_acorde,
       confianca: var_confianca,
       origemTerca: var_origemTerca,
+      grau: var_grau,
+      diatonico: var_diatonico,
     );
   }
 
@@ -4224,6 +4259,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void sse_encode_box_autoadd_u_64(BigInt self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_u_64(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_u_8(int self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_8(self, serializer);
   }
 
   @protected
@@ -4867,6 +4908,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_opt_box_autoadd_u_8(int? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_u_8(self, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_pesos_info(PesosInfo self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.url, serializer);
@@ -5049,6 +5100,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.acorde, serializer);
     sse_encode_f_32(self.confianca, serializer);
     sse_encode_String(self.origemTerca, serializer);
+    sse_encode_opt_box_autoadd_u_8(self.grau, serializer);
+    sse_encode_opt_box_autoadd_bool(self.diatonico, serializer);
   }
 
   @protected

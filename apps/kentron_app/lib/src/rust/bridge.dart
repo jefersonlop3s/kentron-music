@@ -2382,12 +2382,20 @@ class TrechoAcorde {
   /// `template` · `croma` · `melodia` · `ausente` — de onde veio a terça.
   final String origemTerca;
 
+  /// O grau no tom (0 = tônica), quando o tom foi estimado.
+  final int? grau;
+
+  /// `true` quando o acorde é diatônico ao tom; `false` = empréstimo/secundária.
+  final bool? diatonico;
+
   const TrechoAcorde({
     required this.inicioS,
     required this.fimS,
     required this.acorde,
     required this.confianca,
     required this.origemTerca,
+    this.grau,
+    this.diatonico,
   });
 
   @override
@@ -2396,7 +2404,9 @@ class TrechoAcorde {
       fimS.hashCode ^
       acorde.hashCode ^
       confianca.hashCode ^
-      origemTerca.hashCode;
+      origemTerca.hashCode ^
+      grau.hashCode ^
+      diatonico.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -2407,7 +2417,9 @@ class TrechoAcorde {
           fimS == other.fimS &&
           acorde == other.acorde &&
           confianca == other.confianca &&
-          origemTerca == other.origemTerca;
+          origemTerca == other.origemTerca &&
+          grau == other.grau &&
+          diatonico == other.diatonico;
 }
 
 /// Uma versão usada no período e quantas vezes.

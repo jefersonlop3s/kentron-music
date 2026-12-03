@@ -56,6 +56,12 @@ pub struct TrechoAcorde {
     pub confianca: f32,
     /// `template` · `croma` · `melodia` · `ausente` — de onde veio a terça.
     pub origem_terca: String,
+    /// O grau no tom (0 = tônica), quando o tom foi estimado.
+    #[serde(default)]
+    pub grau: Option<u8>,
+    /// `true` quando o acorde é diatônico ao tom; `false` = empréstimo/secundária.
+    #[serde(default)]
+    pub diatonico: Option<bool>,
 }
 
 /// Uma seção da estrutura (`rotulo` é repetição; `papel` é inferência).
@@ -453,6 +459,8 @@ fn resumo_de_analise(
                 acorde: trecho.acorde.clone(),
                 confianca: trecho.confianca,
                 origem_terca: origem_da_terca(trecho.origem_terca).to_owned(),
+                grau: trecho.grau,
+                diatonico: trecho.diatonico,
             })
             .collect(),
         secoes: relatorio

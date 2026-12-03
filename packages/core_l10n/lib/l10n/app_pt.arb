@@ -82,6 +82,7 @@
   "audioImportTime": "Compasso",
   "audioImportSections": "Seções",
   "audioImportNoReading": "o motor não decidiu",
+  "audioImportForaDoTom": "fora do tom",
   "audioImportKeyCycle": "ciclo",
   "audioImportKeyCadence": "cadência",
   "audioImportKeyProfile": "perfil",

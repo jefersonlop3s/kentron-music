@@ -17,6 +17,7 @@ ResumoAnalise _resumo({
   EstimativaResumo? ciclo,
   EstimativaResumo? cadencia,
   bool consenso = true,
+  List<TrechoAcorde>? acordes,
 }) => ResumoAnalise(
   duracaoS: 210,
   taxa: 44100,
@@ -40,13 +41,15 @@ ResumoAnalise _resumo({
   cadencia: cadencia,
   consenso: consenso,
   tercaCobertura: 0.7,
-  acordes: const <TrechoAcorde>[
+  acordes: acordes ?? const <TrechoAcorde>[
     TrechoAcorde(
       inicioS: 0,
       fimS: 2,
       acorde: 'G',
       confianca: 0.8,
       origemTerca: 'croma',
+      grau: 0,
+      diatonico: true,
     ),
   ],
   secoes: const <SecaoAnalise>[
@@ -350,6 +353,49 @@ void main() {
       findsOneWidget,
       reason: 'sem consenso, afirmar um tom só é escolher em silêncio',
     );
+  });
+
+  testWidgets('conta os acordes fora do tom (empréstimo marcado)', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(
+        escolher: () async => '/tmp/musica.wav',
+        analisar: (_) => Stream<ProgressoAnalise>.fromIterable(
+          <ProgressoAnalise>[
+            _concluido(
+              resumo: _resumo(
+                acordes: const <TrechoAcorde>[
+                  TrechoAcorde(
+                    inicioS: 0,
+                    fimS: 2,
+                    acorde: 'Dm',
+                    confianca: 0.9,
+                    origemTerca: 'croma',
+                    grau: 0,
+                    diatonico: true,
+                  ),
+                  TrechoAcorde(
+                    inicioS: 2,
+                    fimS: 4,
+                    acorde: 'B',
+                    confianca: 0.8,
+                    origemTerca: 'croma',
+                    grau: 9,
+                    diatonico: false,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Escolher arquivo de áudio'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('fora do tom'), findsOneWidget);
   });
 
   // ── Persistência e vínculo (F1.3 / ADR-0025) ────────────────────────────

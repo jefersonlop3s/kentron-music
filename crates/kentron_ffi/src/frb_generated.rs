@@ -2507,6 +2507,17 @@ impl SseDecode for Option<u64> {
     }
 }
 
+impl SseDecode for Option<u8> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<u8>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for crate::bridge::PesosInfo {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -2811,12 +2822,16 @@ impl SseDecode for crate::bridge::TrechoAcorde {
         let mut var_acorde = <String>::sse_decode(deserializer);
         let mut var_confianca = <f32>::sse_decode(deserializer);
         let mut var_origemTerca = <String>::sse_decode(deserializer);
+        let mut var_grau = <Option<u8>>::sse_decode(deserializer);
+        let mut var_diatonico = <Option<bool>>::sse_decode(deserializer);
         return crate::bridge::TrechoAcorde {
             inicio_s: var_inicioS,
             fim_s: var_fimS,
             acorde: var_acorde,
             confianca: var_confianca,
             origem_terca: var_origemTerca,
+            grau: var_grau,
+            diatonico: var_diatonico,
         };
     }
 }
@@ -3752,6 +3767,8 @@ impl flutter_rust_bridge::IntoDart for crate::bridge::TrechoAcorde {
             self.acorde.into_into_dart().into_dart(),
             self.confianca.into_into_dart().into_dart(),
             self.origem_terca.into_into_dart().into_dart(),
+            self.grau.into_into_dart().into_dart(),
+            self.diatonico.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -4451,6 +4468,16 @@ impl SseEncode for Option<u64> {
     }
 }
 
+impl SseEncode for Option<u8> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <u8>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for crate::bridge::PesosInfo {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -4636,6 +4663,8 @@ impl SseEncode for crate::bridge::TrechoAcorde {
         <String>::sse_encode(self.acorde, serializer);
         <f32>::sse_encode(self.confianca, serializer);
         <String>::sse_encode(self.origem_terca, serializer);
+        <Option<u8>>::sse_encode(self.grau, serializer);
+        <Option<bool>>::sse_encode(self.diatonico, serializer);
     }
 }
 

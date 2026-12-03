@@ -1,4 +1,10 @@
 # Changelog
+## [feat] A estrutura em graus chega à tela: "fora do tom: N" (2026-12-03)
+
+O `TrechoAcorde` da ponte ganhou `grau` e `diatonico`, e o cartão da importação mostra **"fora do tom: N"** quando a análise tem acorde **não diatônico** (empréstimo ou dominante secundária). É o "porquê harmônico" visível: no *Redemption*, o `B` maior e o `E` maior aparecem como fora, enquanto o `G` (o `IV` da melódica) entra como dentro.
+
+Etiqueta no ARB (`audioImportForaDoTom`, pt/en/es), `gen-l10n` e bindings regenerados. Teste de widget novo; `flutter test` **191**, analyze limpo, workspace e clippy verdes.
+
 ## [feat] A estrutura em graus no relatório — a função, não só o nome (2026-12-03)
 
 Cada acorde do JSON ganhou `grau` (0–11, no tom **fundido**) e `diatonico` (ADR-0030, item 2). Potência/sus é diatônica pela **raiz** (não contradiz o tom); com terça, a qualidade também conta; fora do campo é **empréstimo/dominante secundária**, marcado — nunca renomeado.

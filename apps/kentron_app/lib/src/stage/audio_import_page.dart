@@ -1598,6 +1598,11 @@ class _ResumoDaAnalise extends StatelessWidget {
     }
     // Sem decisão confiável, a linha **não** mostra um compasso: exibir "3/4 (o
     // motor não decidiu)" contradiz a si mesma (medido na tela em 2026-12-02).
+    // Quantos acordes ficaram **fora do tom** (empréstimo/dominante secundária):
+    // é o "porquê harmônico" que a estrutura em graus trouxe ao relatório.
+    final foraDoTom = resumo.acordes
+        .where((a) => a.diatonico == false)
+        .length;
     final compassoTexto = compasso.batidas == 0 || !compasso.confiavel
         ? l10n.audioImportNoReading
         : (compasso.nomeSugerido ?? '${compasso.batidas}/4');
@@ -1611,6 +1616,11 @@ class _ResumoDaAnalise extends StatelessWidget {
         ),
         _Metrica(rotulo: l10n.audioImportKey, valor: tom),
         _Metrica(rotulo: l10n.audioImportTime, valor: compassoTexto),
+        if (foraDoTom > 0)
+          _Metrica(
+            rotulo: l10n.audioImportForaDoTom,
+            valor: '$foraDoTom',
+          ),
         _Metrica(
           rotulo: l10n.audioImportSections,
           valor: '${resumo.secoes.length}',
