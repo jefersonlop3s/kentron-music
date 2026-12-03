@@ -1,4 +1,15 @@
 # Changelog
+## [med] Mapa de tons (modulação) no corpus: a cantata funciona, o laço do blues não (2026-12-02)
+
+O `modulacao.py` do dono rodou no nosso material (JSON + chroma por batida na grade do compasso). O **demo 7/7 se reproduz** e a afinação por seção acerta (−25 → −24,4; +30 → +30,2).
+
+- **Rendido Estou** e **Tudo é Teu**: **1 seção**, tom certo.
+- **Agnus Dei** (7), **Faz Chover** (5), **Great Flood** (6), **Just 'Cos** (6): o **laço harmônico vira "modulação"** — Great Flood sai `G → C → G → C → G`, que é o `I–IV–V` do blues. Seções de 4–7 compassos, confiança 0,10–0,30, `chegada` 0,26–0,43.
+- **A `chegada` é calculada e não é portão**: o doc diz "duração mínima **e** cadência de chegada"; o código só reporta. E no nosso material ela é baixa até sem modulação — não serve de portão como está.
+- **O que funciona**: o deslocamento entre seções repetidas (score **0,84–0,98**) e os alertas **M01/M02/M03**, que marcaram as seções curtas, a confiança baixa e a divergência de deslocamento.
+
+**Mudanças propostas:** portão de persistência (≥ 8 compassos, sem voltar), portão pela repetição transposta, e uma definição de `chegada` que olhe a tônica **depois do V**. Para blues/jazz, o módulo só ajuda depois disso. Relatório no [insight](docs/insights/2026-12-02-modulacao-no-corpus-real.md).
+
 ## [med] Três métodos de tonalidade: o ciclo corrigido acerta o Faz Chover (2026-12-02)
 
 O dono pediu medir o **ciclo de quintas** puro (corrigido: presença de `I`/`IV`/`V`, não ordem), aplicar o estudo de **cadências** e cruzar tudo. Script `tools/bench/tonalidade_metodos.py`; relatório no [insight](docs/insights/2026-12-02-tres-metodos-de-tonalidade-medidos.md).
