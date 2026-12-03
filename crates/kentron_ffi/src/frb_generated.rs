@@ -1779,6 +1779,18 @@ impl SseDecode for crate::bridge::CanalDeMix {
     }
 }
 
+impl SseDecode for crate::bridge::CandidatoResumo {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_nome = <String>::sse_decode(deserializer);
+        let mut var_forca = <f32>::sse_decode(deserializer);
+        return crate::bridge::CandidatoResumo {
+            nome: var_nome,
+            forca: var_forca,
+        };
+    }
+}
+
 impl SseDecode for crate::bridge::ChordMark {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1805,6 +1817,18 @@ impl SseDecode for crate::bridge::CompassoResumo {
             compasso_s: var_compassoS,
             confiavel: var_confiavel,
             aviso_de_nivel: var_avisoDeNivel,
+        };
+    }
+}
+
+impl SseDecode for crate::bridge::ConfrontoResumo {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_candidatos = <Vec<crate::bridge::CandidatoResumo>>::sse_decode(deserializer);
+        let mut var_ambiguo = <bool>::sse_decode(deserializer);
+        return crate::bridge::ConfrontoResumo {
+            candidatos: var_candidatos,
+            ambiguo: var_ambiguo,
         };
     }
 }
@@ -2031,6 +2055,18 @@ impl SseDecode for Vec<crate::bridge::CanalDeMix> {
         let mut ans_ = Vec::with_capacity(len_ as usize);
         for idx_ in 0..len_ {
             ans_.push(<crate::bridge::CanalDeMix>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::bridge::CandidatoResumo> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::bridge::CandidatoResumo>::sse_decode(deserializer));
         }
         return ans_;
     }
@@ -2383,6 +2419,17 @@ impl SseDecode for Option<bool> {
     }
 }
 
+impl SseDecode for Option<crate::bridge::ConfrontoResumo> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::bridge::ConfrontoResumo>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for Option<crate::bridge::EstimativaResumo> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -2570,6 +2617,8 @@ impl SseDecode for crate::bridge::ResumoAnalise {
         let mut var_cadencia = <Option<crate::bridge::EstimativaResumo>>::sse_decode(deserializer);
         let mut var_fundida = <Option<crate::bridge::EstimativaResumo>>::sse_decode(deserializer);
         let mut var_consenso = <bool>::sse_decode(deserializer);
+        let mut var_tercaCobertura = <f32>::sse_decode(deserializer);
+        let mut var_confronto = <Option<crate::bridge::ConfrontoResumo>>::sse_decode(deserializer);
         let mut var_acordes = <Vec<crate::bridge::TrechoAcorde>>::sse_decode(deserializer);
         let mut var_secoes = <Vec<crate::bridge::SecaoAnalise>>::sse_decode(deserializer);
         let mut var_dynamics = <crate::bridge::DynamicsResumo>::sse_decode(deserializer);
@@ -2589,6 +2638,8 @@ impl SseDecode for crate::bridge::ResumoAnalise {
             cadencia: var_cadencia,
             fundida: var_fundida,
             consenso: var_consenso,
+            terca_cobertura: var_tercaCobertura,
+            confronto: var_confronto,
             acordes: var_acordes,
             secoes: var_secoes,
             dynamics: var_dynamics,
@@ -3025,6 +3076,27 @@ impl flutter_rust_bridge::IntoIntoDart<crate::bridge::CanalDeMix> for crate::bri
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::bridge::CandidatoResumo {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.nome.into_into_dart().into_dart(),
+            self.forca.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::bridge::CandidatoResumo
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::bridge::CandidatoResumo>
+    for crate::bridge::CandidatoResumo
+{
+    fn into_into_dart(self) -> crate::bridge::CandidatoResumo {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::bridge::ChordMark {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -3058,6 +3130,27 @@ impl flutter_rust_bridge::IntoIntoDart<crate::bridge::CompassoResumo>
     for crate::bridge::CompassoResumo
 {
     fn into_into_dart(self) -> crate::bridge::CompassoResumo {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::bridge::ConfrontoResumo {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.candidatos.into_into_dart().into_dart(),
+            self.ambiguo.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::bridge::ConfrontoResumo
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::bridge::ConfrontoResumo>
+    for crate::bridge::ConfrontoResumo
+{
+    fn into_into_dart(self) -> crate::bridge::ConfrontoResumo {
         self
     }
 }
@@ -3476,6 +3569,8 @@ impl flutter_rust_bridge::IntoDart for crate::bridge::ResumoAnalise {
             self.cadencia.into_into_dart().into_dart(),
             self.fundida.into_into_dart().into_dart(),
             self.consenso.into_into_dart().into_dart(),
+            self.terca_cobertura.into_into_dart().into_dart(),
+            self.confronto.into_into_dart().into_dart(),
             self.acordes.into_into_dart().into_dart(),
             self.secoes.into_into_dart().into_dart(),
             self.dynamics.into_into_dart().into_dart(),
@@ -3791,6 +3886,14 @@ impl SseEncode for crate::bridge::CanalDeMix {
     }
 }
 
+impl SseEncode for crate::bridge::CandidatoResumo {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.nome, serializer);
+        <f32>::sse_encode(self.forca, serializer);
+    }
+}
+
 impl SseEncode for crate::bridge::ChordMark {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -3807,6 +3910,14 @@ impl SseEncode for crate::bridge::CompassoResumo {
         <f32>::sse_encode(self.compasso_s, serializer);
         <bool>::sse_encode(self.confiavel, serializer);
         <Option<String>>::sse_encode(self.aviso_de_nivel, serializer);
+    }
+}
+
+impl SseEncode for crate::bridge::ConfrontoResumo {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Vec<crate::bridge::CandidatoResumo>>::sse_encode(self.candidatos, serializer);
+        <bool>::sse_encode(self.ambiguo, serializer);
     }
 }
 
@@ -3971,6 +4082,16 @@ impl SseEncode for Vec<crate::bridge::CanalDeMix> {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <crate::bridge::CanalDeMix>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::bridge::CandidatoResumo> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::bridge::CandidatoResumo>::sse_encode(item, serializer);
         }
     }
 }
@@ -4250,6 +4371,16 @@ impl SseEncode for Option<bool> {
     }
 }
 
+impl SseEncode for Option<crate::bridge::ConfrontoResumo> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::bridge::ConfrontoResumo>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for Option<crate::bridge::EstimativaResumo> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -4395,6 +4526,8 @@ impl SseEncode for crate::bridge::ResumoAnalise {
         <Option<crate::bridge::EstimativaResumo>>::sse_encode(self.cadencia, serializer);
         <Option<crate::bridge::EstimativaResumo>>::sse_encode(self.fundida, serializer);
         <bool>::sse_encode(self.consenso, serializer);
+        <f32>::sse_encode(self.terca_cobertura, serializer);
+        <Option<crate::bridge::ConfrontoResumo>>::sse_encode(self.confronto, serializer);
         <Vec<crate::bridge::TrechoAcorde>>::sse_encode(self.acordes, serializer);
         <Vec<crate::bridge::SecaoAnalise>>::sse_encode(self.secoes, serializer);
         <crate::bridge::DynamicsResumo>::sse_encode(self.dynamics, serializer);

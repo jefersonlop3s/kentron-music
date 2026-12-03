@@ -59,6 +59,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   bool dco_decode_box_autoadd_bool(dynamic raw);
 
   @protected
+  ConfrontoResumo dco_decode_box_autoadd_confronto_resumo(dynamic raw);
+
+  @protected
   EstimativaResumo dco_decode_box_autoadd_estimativa_resumo(dynamic raw);
 
   @protected
@@ -83,10 +86,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CanalDeMix dco_decode_canal_de_mix(dynamic raw);
 
   @protected
+  CandidatoResumo dco_decode_candidato_resumo(dynamic raw);
+
+  @protected
   ChordMark dco_decode_chord_mark(dynamic raw);
 
   @protected
   CompassoResumo dco_decode_compasso_resumo(dynamic raw);
+
+  @protected
+  ConfrontoResumo dco_decode_confronto_resumo(dynamic raw);
 
   @protected
   CordaAfinada dco_decode_corda_afinada(dynamic raw);
@@ -135,6 +144,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<CanalDeMix> dco_decode_list_canal_de_mix(dynamic raw);
+
+  @protected
+  List<CandidatoResumo> dco_decode_list_candidato_resumo(dynamic raw);
 
   @protected
   List<ChordMark> dco_decode_list_chord_mark(dynamic raw);
@@ -219,6 +231,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   bool? dco_decode_opt_box_autoadd_bool(dynamic raw);
+
+  @protected
+  ConfrontoResumo? dco_decode_opt_box_autoadd_confronto_resumo(dynamic raw);
 
   @protected
   EstimativaResumo? dco_decode_opt_box_autoadd_estimativa_resumo(dynamic raw);
@@ -349,6 +364,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   bool sse_decode_box_autoadd_bool(SseDeserializer deserializer);
 
   @protected
+  ConfrontoResumo sse_decode_box_autoadd_confronto_resumo(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   EstimativaResumo sse_decode_box_autoadd_estimativa_resumo(
     SseDeserializer deserializer,
   );
@@ -381,10 +401,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CanalDeMix sse_decode_canal_de_mix(SseDeserializer deserializer);
 
   @protected
+  CandidatoResumo sse_decode_candidato_resumo(SseDeserializer deserializer);
+
+  @protected
   ChordMark sse_decode_chord_mark(SseDeserializer deserializer);
 
   @protected
   CompassoResumo sse_decode_compasso_resumo(SseDeserializer deserializer);
+
+  @protected
+  ConfrontoResumo sse_decode_confronto_resumo(SseDeserializer deserializer);
 
   @protected
   CordaAfinada sse_decode_corda_afinada(SseDeserializer deserializer);
@@ -435,6 +461,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<CanalDeMix> sse_decode_list_canal_de_mix(SseDeserializer deserializer);
+
+  @protected
+  List<CandidatoResumo> sse_decode_list_candidato_resumo(
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<ChordMark> sse_decode_list_chord_mark(SseDeserializer deserializer);
@@ -547,6 +578,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   bool? sse_decode_opt_box_autoadd_bool(SseDeserializer deserializer);
+
+  @protected
+  ConfrontoResumo? sse_decode_opt_box_autoadd_confronto_resumo(
+    SseDeserializer deserializer,
+  );
 
   @protected
   EstimativaResumo? sse_decode_opt_box_autoadd_estimativa_resumo(
@@ -700,6 +736,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_bool(bool self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_confronto_resumo(
+    ConfrontoResumo self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_estimativa_resumo(
     EstimativaResumo self,
     SseSerializer serializer,
@@ -736,11 +778,23 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_canal_de_mix(CanalDeMix self, SseSerializer serializer);
 
   @protected
+  void sse_encode_candidato_resumo(
+    CandidatoResumo self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_chord_mark(ChordMark self, SseSerializer serializer);
 
   @protected
   void sse_encode_compasso_resumo(
     CompassoResumo self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_confronto_resumo(
+    ConfrontoResumo self,
     SseSerializer serializer,
   );
 
@@ -810,6 +864,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_canal_de_mix(
     List<CanalDeMix> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_candidato_resumo(
+    List<CandidatoResumo> self,
     SseSerializer serializer,
   );
 
@@ -965,6 +1025,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_box_autoadd_bool(bool? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_confronto_resumo(
+    ConfrontoResumo? self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_opt_box_autoadd_estimativa_resumo(

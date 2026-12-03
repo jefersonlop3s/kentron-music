@@ -8,7 +8,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `biblioteca_atual`, `caixa_de_titulo`, `caminho_da_analise`, `caminho_do_modelo_whisper`, `caminho_dos_pesos`, `com_time`, `compor_titulo`, `conferir_modelo_whisper`, `conferir_pesos`, `descrever_modelo`, `detail`, `disponivel_bytes_impl`, `disponivel_bytes`, `evento`, `execucao_da_entrada`, `forcar_compasso`, `gravar_agenda`, `hash_do_arquivo`, `id_da_gravacao`, `id_de_arquivo`, `indice_atual`, `key_note`, `ler_agendas`, `origem_da_terca`, `palavras_da_transcricao`, `promover_pesos`, `resumo_de_analise`, `separar_com_separador`, `slug_do_titulo`, `song_key`, `stems_do_diretorio`, `summary_da_obra`, `summary_do_bundle`, `summary`, `titulo_de_exibicao`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `AnaliseNoDisco`, `ManifestStems`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
 
 /// Analisa um arquivo de áudio do usuário e devolve o resumo musical.
 ///
@@ -1014,6 +1014,25 @@ class CanalDeMix {
           ganho == other.ganho;
 }
 
+/// Um candidato do confronto tônica × quinta × quarta.
+class CandidatoResumo {
+  final String nome;
+  final double forca;
+
+  const CandidatoResumo({required this.nome, required this.forca});
+
+  @override
+  int get hashCode => nome.hashCode ^ forca.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is CandidatoResumo &&
+          runtimeType == other.runtimeType &&
+          nome == other.nome &&
+          forca == other.forca;
+}
+
 /// Onde um acorde cai sobre a letra: a coluna e o acorde.
 class ChordMark {
   /// Coluna da letra onde o acorde começa (0 = primeiro caractere).
@@ -1080,6 +1099,27 @@ class CompassoResumo {
           compassoS == other.compassoS &&
           confiavel == other.confiavel &&
           avisoDeNivel == other.avisoDeNivel;
+}
+
+/// O confronto tônica × quinta × quarta, no formato da tela.
+class ConfrontoResumo {
+  final List<CandidatoResumo> candidatos;
+
+  /// `true` quando a diferença entre o 1º e o 2º é pequena.
+  final bool ambiguo;
+
+  const ConfrontoResumo({required this.candidatos, required this.ambiguo});
+
+  @override
+  int get hashCode => candidatos.hashCode ^ ambiguo.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ConfrontoResumo &&
+          runtimeType == other.runtimeType &&
+          candidatos == other.candidatos &&
+          ambiguo == other.ambiguo;
 }
 
 /// Leitura de **uma corda** pelo afinador (E-005 F5.1, ADR-0026).
@@ -1867,6 +1907,13 @@ class ResumoAnalise {
   /// `true` quando ciclo e cadência concordam; sem consenso, a tela marca
   /// **ambíguo** em vez de afirmar.
   final bool consenso;
+
+  /// Fração do tempo de acorde **com terça** — o teto do que os acordes podem
+  /// decidir. Baixa = a ambiguidade é do dado.
+  final double tercaCobertura;
+
+  /// O confronto tônica × quinta × quarta, quando houve discordância.
+  final ConfrontoResumo? confronto;
   final List<TrechoAcorde> acordes;
   final List<SecaoAnalise> secoes;
   final DynamicsResumo dynamics;
@@ -1900,6 +1947,8 @@ class ResumoAnalise {
     this.cadencia,
     this.fundida,
     required this.consenso,
+    required this.tercaCobertura,
+    this.confronto,
     required this.acordes,
     required this.secoes,
     required this.dynamics,
@@ -1921,6 +1970,8 @@ class ResumoAnalise {
       cadencia.hashCode ^
       fundida.hashCode ^
       consenso.hashCode ^
+      tercaCobertura.hashCode ^
+      confronto.hashCode ^
       acordes.hashCode ^
       secoes.hashCode ^
       dynamics.hashCode ^
@@ -1944,6 +1995,8 @@ class ResumoAnalise {
           cadencia == other.cadencia &&
           fundida == other.fundida &&
           consenso == other.consenso &&
+          tercaCobertura == other.tercaCobertura &&
+          confronto == other.confronto &&
           acordes == other.acordes &&
           secoes == other.secoes &&
           dynamics == other.dynamics &&

@@ -1587,9 +1587,13 @@ class _ResumoDaAnalise extends StatelessWidget {
     } else {
       final nomeTom =
           fundida?.nome ?? ciclo?.nome ?? resumo.tonalidade.nome;
-      final fragil = fundida == null
-          ? resumo.tonalidade.fragil
-          : fundida.margem < 0.10;
+      // A **cobertura com terça** é o teto do que os acordes podem decidir:
+    // sem terça, nenhum método é confiável (medido: 25–27% no repertório).
+      final fragil = !resumo.consenso ||
+          resumo.tercaCobertura < 0.4 ||
+          (fundida == null
+              ? resumo.tonalidade.fragil
+              : fundida.margem < 0.10);
       tom = fragil ? '$nomeTom (${l10n.audioImportNoReading})' : nomeTom;
     }
     // Sem decisão confiável, a linha **não** mostra um compasso: exibir "3/4 (o

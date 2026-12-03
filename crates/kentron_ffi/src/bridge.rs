@@ -118,6 +118,21 @@ impl From<&mir_engine::ciclo::Estimativa> for EstimativaResumo {
     }
 }
 
+/// Um candidato do confronto tônica × quinta × quarta.
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct CandidatoResumo {
+    pub nome: String,
+    pub forca: f32,
+}
+
+/// O confronto tônica × quinta × quarta, no formato da tela.
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct ConfrontoResumo {
+    pub candidatos: Vec<CandidatoResumo>,
+    /// `true` quando a diferença entre o 1º e o 2º é pequena.
+    pub ambiguo: bool,
+}
+
 /// O que a tela de importação mostra depois de analisar um arquivo.
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct ResumoAnalise {
@@ -144,6 +159,13 @@ pub struct ResumoAnalise {
     /// **ambíguo** em vez de afirmar.
     #[serde(default)]
     pub consenso: bool,
+    /// Fração do tempo de acorde **com terça** — o teto do que os acordes podem
+    /// decidir. Baixa = a ambiguidade é do dado.
+    #[serde(default)]
+    pub terca_cobertura: f32,
+    /// O confronto tônica × quinta × quarta, quando houve discordância.
+    #[serde(default)]
+    pub confronto: Option<ConfrontoResumo>,
     pub acordes: Vec<TrechoAcorde>,
     pub secoes: Vec<SecaoAnalise>,
     pub dynamics: DynamicsResumo,
@@ -410,6 +432,18 @@ fn resumo_de_analise(
         cadencia: relatorio.cadencia.as_ref().map(EstimativaResumo::from),
         fundida: relatorio.fundida.as_ref().map(EstimativaResumo::from),
         consenso: relatorio.consenso,
+        terca_cobertura: relatorio.terca_cobertura,
+        confronto: relatorio.confronto.as_ref().map(|c| ConfrontoResumo {
+            candidatos: c
+                .candidatos
+                .iter()
+                .map(|e| CandidatoResumo {
+                    nome: e.nome.clone(),
+                    forca: e.forca,
+                })
+                .collect(),
+            ambiguo: c.ambiguo,
+        }),
         acordes: relatorio
             .chords
             .iter()
@@ -3735,6 +3769,8 @@ mod tests {
             cadencia: None,
             fundida: None,
             consenso: false,
+            terca_cobertura: 0.0,
+            confronto: None,
             acordes: vec![
                 TrechoAcorde {
                     inicio_s: 0.0,

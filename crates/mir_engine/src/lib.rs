@@ -21,6 +21,7 @@ pub mod chords;
 pub mod ciclo;
 pub mod click;
 pub mod compasso;
+pub mod confronto;
 pub mod decode;
 pub mod dynamics;
 pub mod fichas;
@@ -311,7 +312,23 @@ pub fn analyze_com_com_audio(
 
     let estimativa_ciclo = ciclo::estimar(&chords);
     let estimativa_cadencia = cadencia::estimar(&chords, &sections);
-    let fundida = fusao::fundir(estimativa_ciclo.as_ref(), estimativa_cadencia.as_ref());
+    let fundida = fusao::fundir(
+        estimativa_ciclo.as_ref(),
+        estimativa_cadencia.as_ref(),
+        &chords,
+    );
+    // Quanto do tempo de acorde **tem terça** — o teto do que os acordes podem
+    // decidir. Potência/sus confirma a raiz, não a qualidade (medido: 25–27%
+    // no repertório do dono).
+    let terca_cobertura = {
+        let total: f32 = chords.iter().map(|t| (t.fim_s - t.inicio_s).max(0.0)).sum();
+        let com_terca: f32 = chords
+            .iter()
+            .filter(|t| chords::tem_terca(t.qualidade))
+            .map(|t| (t.fim_s - t.inicio_s).max(0.0))
+            .sum();
+        if total > 0.0 { com_terca / total } else { 0.0 }
+    };
 
     report::Report {
         audio: report::AudioInfo {
@@ -327,6 +344,8 @@ pub fn analyze_com_com_audio(
         cadencia: estimativa_cadencia,
         fundida: fundida.as_ref().map(|f| f.tom.clone()),
         consenso: fundida.as_ref().is_some_and(|f| f.consenso),
+        confronto: fundida.as_ref().and_then(|f| f.confronto.clone()),
+        terca_cobertura,
         chords,
         baixo: baixo_trechos,
         motivos,

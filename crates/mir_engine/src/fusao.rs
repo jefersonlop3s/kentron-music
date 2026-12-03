@@ -10,7 +10,9 @@
 //! seguro do próprio primeiro lugar; **nunca** se escolhe em silêncio quando a
 //! discordância é de uma quinta ou de modo — o app marca ambíguo.
 
+use crate::chords::ChordSegment;
 use crate::ciclo::Estimativa;
+use crate::confronto::{Confronto, confrontar};
 
 /// O tom fundido e se os dois estimadores concordaram.
 #[derive(Debug, Clone, PartialEq)]
@@ -18,6 +20,8 @@ pub struct Fundida {
     pub tom: Estimativa,
     /// `true` quando ciclo e cadência apontam o **mesmo** tom e modo.
     pub consenso: bool,
+    /// O confronto tônica × quinta × quarta, quando ele foi necessário.
+    pub confronto: Option<Confronto>,
 }
 
 /// Margem **relativa** `(1º − concorrente) / 1º`. Compara métodos com escalas
@@ -31,44 +35,42 @@ fn relativa(e: &Estimativa) -> f32 {
 }
 
 /// Funde os dois estimadores. `None` quando nenhum falou.
+///
+/// Sem consenso (nomes diferentes, margem negativa ou uma fonte só), **não
+/// escolhe pela margem**: confronta a tônica afirmada com a sua quinta e a sua
+/// quarta contra os acordes (2026-12-03) — é o que resolve a meia cadência.
 #[must_use]
-pub fn fundir(ciclo: Option<&Estimativa>, cadencia: Option<&Estimativa>) -> Option<Fundida> {
+pub fn fundir(
+    ciclo: Option<&Estimativa>,
+    cadencia: Option<&Estimativa>,
+    acordes: &[ChordSegment],
+) -> Option<Fundida> {
     match (ciclo, cadencia) {
         (Some(c), Some(k)) => {
-            if (c.tonica, c.menor) == (k.tonica, k.menor) {
-                // Concordar no nome **não basta**: margem **negativa** quer dizer
-                // que o tom escolhido pontua abaixo de outra tônica (o caso do
-                // `Mountain`, em que a mediante vira o modo e a tônica perde
-                // força). Isso é ambiguidade, não consenso.
-                let margens_ok = c.margem >= 0.0 && k.margem >= 0.0;
+            if (c.tonica, c.menor) == (k.tonica, k.menor) && c.margem >= 0.0 && k.margem >= 0.0 {
                 return Some(Fundida {
                     tom: c.clone(),
-                    consenso: margens_ok,
+                    consenso: true,
+                    confronto: None,
                 });
             }
-            // **O `V` como tônica** (GAP 2026-12-03-v-como-tonica): se a
-            // cadência escolheu a **quinta acima** do ciclo, ela está lendo o
-            // fim de frase no `V` (meia cadência) como centro. O centro é o do
-            // ciclo; a discordância vira **ambiguidade**, não escolha.
-            if (k.tonica + 12 - c.tonica) % 12 == 7 {
-                return Some(Fundida {
-                    tom: c.clone(),
-                    consenso: false,
-                });
-            }
-            let escolhido = if relativa(c) >= relativa(k) { c } else { k };
+            let afirmada = if relativa(c) >= relativa(k) { c } else { k };
+            let confronto = confrontar(acordes, afirmada);
             Some(Fundida {
-                tom: escolhido.clone(),
+                tom: confronto.tom.clone(),
                 consenso: false,
+                confronto: Some(confronto),
             })
         }
         (Some(c), None) => Some(Fundida {
             tom: c.clone(),
             consenso: false,
+            confronto: None,
         }),
         (None, Some(k)) => Some(Fundida {
             tom: k.clone(),
             consenso: false,
+            confronto: None,
         }),
         (None, None) => None,
     }
@@ -77,6 +79,26 @@ pub fn fundir(ciclo: Option<&Estimativa>, cadencia: Option<&Estimativa>) -> Opti
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::chords::Qualidade;
+
+    fn seg(
+        tonica: usize,
+        qualidade: crate::chords::Qualidade,
+        ini: f32,
+        fim: f32,
+    ) -> crate::chords::ChordSegment {
+        crate::chords::ChordSegment {
+            inicio_s: ini,
+            fim_s: fim,
+            acorde: String::new(),
+            confianca: 1.0,
+            tonica,
+            qualidade,
+            origem_terca: crate::chords::OrigemDaTerca::Croma,
+            terca_razao: 0.0,
+            potencia_no_croma: false,
+        }
+    }
 
     fn e(tonica: usize, menor: bool, forca: f32, margem: f32) -> Estimativa {
         Estimativa {
@@ -95,7 +117,12 @@ mod tests {
 
     #[test]
     fn concordam_vira_consenso() {
-        let f = fundir(Some(&e(2, true, 0.9, 0.1)), Some(&e(2, true, 0.4, 0.05))).expect("fusão");
+        let f = fundir(
+            Some(&e(2, true, 0.9, 0.1)),
+            Some(&e(2, true, 0.4, 0.05)),
+            &[],
+        )
+        .expect("fusão");
         assert_eq!(f.tom.nome, "Dm");
         assert!(f.consenso);
     }
@@ -106,8 +133,10 @@ mod tests {
         // (0,2/0,4): a cadência vence, e **sem** consenso.
         let ciclo = e(0, false, 0.6, 0.05);
         let cadencia = e(9, true, 0.4, 0.2);
-        let f = fundir(Some(&ciclo), Some(&cadencia)).expect("fusão");
-        assert_eq!(f.tom.nome, "Am");
+        // Sem acordes, o confronto não tem evidência: o que se afirma é a
+        // **tônica** do método com a maior margem (o modo precisa dos acordes).
+        let f = fundir(Some(&ciclo), Some(&cadencia), &[]).expect("fusão");
+        assert_eq!(f.tom.tonica, 9, "veio {}", f.tom.nome);
         assert!(!f.consenso, "discordância não pode virar certeza");
     }
 
@@ -117,8 +146,16 @@ mod tests {
         // O centro vence e a discordância é **declarada**.
         let ciclo = e(7, true, 0.5, 0.01);
         let cadencia = e(2, true, 0.4, 0.09);
-        let f = fundir(Some(&ciclo), Some(&cadencia)).expect("fusão");
-        assert_eq!(f.tom.nome, "Gm");
+        // o campo de Gm: Gm, Cm, D, F, Bb — a tônica que a evidência sustenta
+        let acordes = vec![
+            seg(7, Qualidade::Menor, 0.0, 1.0),
+            seg(0, Qualidade::Menor, 1.0, 2.0),
+            seg(2, Qualidade::Maior, 2.0, 3.0),
+            seg(5, Qualidade::Maior, 3.0, 4.0),
+            seg(10, Qualidade::Maior, 4.0, 5.0),
+        ];
+        let f = fundir(Some(&ciclo), Some(&cadencia), &acordes).expect("fusão");
+        assert_eq!(f.tom.nome, "Gm", "veio {}", f.tom.nome);
         assert!(!f.consenso);
     }
 
@@ -128,20 +165,20 @@ mod tests {
         // é negativa (outra tônica pontua mais) — o app tem de marcar frágil.
         let ciclo = e(2, true, 0.88, -0.02);
         let cadencia = e(2, true, 0.48, 0.15);
-        let f = fundir(Some(&ciclo), Some(&cadencia)).expect("fusão");
-        assert_eq!(f.tom.nome, "Dm");
+        let f = fundir(Some(&ciclo), Some(&cadencia), &[]).expect("fusão");
+        assert_eq!(f.tom.tonica, 2, "veio {}", f.tom.nome);
         assert!(!f.consenso, "margem negativa é ambiguidade");
     }
 
     #[test]
     fn um_so_nao_e_consenso() {
-        let f = fundir(Some(&e(2, true, 0.9, 0.1)), None).expect("fusão");
+        let f = fundir(Some(&e(2, true, 0.9, 0.1)), None, &[]).expect("fusão");
         assert_eq!(f.tom.nome, "Dm");
         assert!(!f.consenso);
     }
 
     #[test]
     fn sem_estimativa_nao_funde() {
-        assert!(fundir(None, None).is_none());
+        assert!(fundir(None, None, &[]).is_none());
     }
 }

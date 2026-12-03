@@ -39,6 +39,7 @@ ResumoAnalise _resumo({
   ciclo: ciclo,
   cadencia: cadencia,
   consenso: consenso,
+  tercaCobertura: 0.7,
   acordes: const <TrechoAcorde>[
     TrechoAcorde(
       inicioS: 0,
@@ -453,6 +454,7 @@ void main() {
                   fragil: true,
                 ),
                 consenso: true,
+  tercaCobertura: 0.7,
         acordes: const <TrechoAcorde>[],
                 secoes: const <SecaoAnalise>[],
                 dynamics: const DynamicsResumo(lufs: -12, lraLu: 4, picoDbfs: -1),
@@ -586,6 +588,7 @@ void main() {
         fragil: false,
       ),
       consenso: true,
+  tercaCobertura: 0.7,
         acordes: const <TrechoAcorde>[],
       secoes: const <SecaoAnalise>[],
       dynamics: const DynamicsResumo(lufs: -14, lraLu: 6, picoDbfs: -1),

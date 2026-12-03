@@ -95,6 +95,11 @@ pub struct Report {
     /// `true` quando ciclo e cadência concordam — sem consenso, o app marca
     /// **ambíguo** em vez de afirmar.
     pub consenso: bool,
+    /// O **confronto** tônica × quinta × quarta, quando houve discordância.
+    pub confronto: Option<crate::confronto::Confronto>,
+    /// Fração do tempo de acorde **com terça** — o teto do que os acordes podem
+    /// decidir. Baixa = a ambigüidade é do dado, não do método.
+    pub terca_cobertura: f32,
     pub chords: Vec<ChordSegment>,
     /// Baixo por trecho de acorde (ADR-0014, bloco 4). Vazio quando a banda do
     /// baixo não tem evidência — o motor não inventa inversão.

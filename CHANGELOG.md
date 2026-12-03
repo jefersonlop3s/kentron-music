@@ -1,4 +1,15 @@
 # Changelog
+## [feat] Cobertura com terça e confronto tônica × quinta × quarta no núcleo (2026-12-03)
+
+Duas peças contra a ambiguidade:
+
+1. **`Report.terca_cobertura`** — a fração do tempo de acorde **com terça**. É o teto do que os acordes podem decidir: no repertório do dono, **25–27%**; o resto é potência/sus. A tela marca frágil quando fica abaixo de **0,4**.
+2. **`confronto::confrontar`** — quando ciclo e cadência não têm consenso, o motor **não escolhe pela margem**: testa a tônica afirmada, a sua **quinta** e a sua **quarta** contra os acordes, usando a **união das três menores** (natural: `bVII`/`bVI`; harmônica: `V` maior/`vii°`; melódica: `IV` maior/`ii`), com a potência valendo **meia** (confirma a raiz, não a qualidade).
+
+**Medido:** `Redemption` → **`Dm`** (consenso; cobertura 0,248). `Mountain Climbing` → **`Gm`** (a verdade!) com `Gm 0,55 · Dm 0,54 · Am 0,51` e **`ambiguo: true`** — antes saía `D` com confiança; agora acerta a tônica e **declara** a dúvida, que é o aceite do GAP.
+
+**Defeito achado no confronto:** ele repetia a comparação da **qualidade exata** e o `Fmaj7`/`Am7` não contavam; corrigido com a **qualidade de base** (a mesma `combina` do ciclo). Testes: a sequência do dono → `Am`, o campo de Gm → `Gm`, e "sem terça o confronto fica ambíguo".
+
 ## [med] A sequência do dono: o defeito da extensão e o confronto com a quarta (2026-12-03)
 
 A sequência `Am7 · G9add4/7 · D9/F# · Fmaj7 · Esus479` (notação do dono: `/` = "e" nas extensões, baixo no `D9/F#`). O motor do dono dá **A menor** (0,31); o ciclo do núcleo empata **G/D/C**; a cadência e a fusão caem no **último acorde** (`Em`).

@@ -290,6 +290,16 @@ pub fn nome_pelo_tom(
     Some(nome(tonica_acorde, q))
 }
 
+/// A qualidade carrega a **terça**? Potência e `sus` não — o acorde confirma a
+/// raiz, não a qualidade (é o que a cobertura com terça mede).
+#[must_use]
+pub fn tem_terca(q: Qualidade) -> bool {
+    !matches!(
+        q,
+        Qualidade::Potencia | Qualidade::SusQuatro | Qualidade::SusDois
+    )
+}
+
 /// Classe de altura a partir do nome na convenção da tela (`C`, `Db`, …).
 #[must_use]
 pub fn classe_do_nome(nome: &str) -> Option<usize> {

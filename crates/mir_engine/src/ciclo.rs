@@ -59,7 +59,7 @@ fn trindade(menor: bool) -> [(usize, Qualidade, f32); 3] {
 /// `Fmaj7` é o `IV`, `G9` é o `V`. Comparar a enum exata fazia o acorde com
 /// sétima/nona **não contar** — medido na sequência do dono (2026-12-03), em que
 /// o `Am7` é a tônica e o ciclo não a via.
-fn combina(qualidade: Qualidade, esperada: Qualidade) -> bool {
+pub(crate) fn combina(qualidade: Qualidade, esperada: Qualidade) -> bool {
     use Qualidade::{Maior, MaiorSete, Menor, MenorSete, Seis, Sete};
     matches!(
         (qualidade, esperada),

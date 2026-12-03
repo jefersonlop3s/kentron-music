@@ -1946,6 +1946,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  ConfrontoResumo dco_decode_box_autoadd_confronto_resumo(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_confronto_resumo(raw);
+  }
+
+  @protected
   EstimativaResumo dco_decode_box_autoadd_estimativa_resumo(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_estimativa_resumo(raw);
@@ -2000,6 +2006,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  CandidatoResumo dco_decode_candidato_resumo(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return CandidatoResumo(
+      nome: dco_decode_String(arr[0]),
+      forca: dco_decode_f_32(arr[1]),
+    );
+  }
+
+  @protected
   ChordMark dco_decode_chord_mark(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -2023,6 +2041,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       compassoS: dco_decode_f_32(arr[2]),
       confiavel: dco_decode_bool(arr[3]),
       avisoDeNivel: dco_decode_opt_String(arr[4]),
+    );
+  }
+
+  @protected
+  ConfrontoResumo dco_decode_confronto_resumo(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return ConfrontoResumo(
+      candidatos: dco_decode_list_candidato_resumo(arr[0]),
+      ambiguo: dco_decode_bool(arr[1]),
     );
   }
 
@@ -2196,6 +2226,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   List<CanalDeMix> dco_decode_list_canal_de_mix(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_canal_de_mix).toList();
+  }
+
+  @protected
+  List<CandidatoResumo> dco_decode_list_candidato_resumo(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_candidato_resumo).toList();
   }
 
   @protected
@@ -2404,6 +2440,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  ConfrontoResumo? dco_decode_opt_box_autoadd_confronto_resumo(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_confronto_resumo(raw);
+  }
+
+  @protected
   EstimativaResumo? dco_decode_opt_box_autoadd_estimativa_resumo(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_estimativa_resumo(raw);
@@ -2533,8 +2575,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ResumoAnalise dco_decode_resumo_analise(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 17)
-      throw Exception('unexpected arr length: expect 17 but see ${arr.length}');
+    if (arr.length != 19)
+      throw Exception('unexpected arr length: expect 19 but see ${arr.length}');
     return ResumoAnalise(
       duracaoS: dco_decode_f_32(arr[0]),
       taxa: dco_decode_u_32(arr[1]),
@@ -2546,13 +2588,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       cadencia: dco_decode_opt_box_autoadd_estimativa_resumo(arr[7]),
       fundida: dco_decode_opt_box_autoadd_estimativa_resumo(arr[8]),
       consenso: dco_decode_bool(arr[9]),
-      acordes: dco_decode_list_trecho_acorde(arr[10]),
-      secoes: dco_decode_list_secao_analise(arr[11]),
-      dynamics: dco_decode_dynamics_resumo(arr[12]),
-      baixo: dco_decode_list_baixo_trecho(arr[13]),
-      motor: dco_decode_String(arr[14]),
-      hashEntrada: dco_decode_String(arr[15]),
-      metadados: dco_decode_Map_String_String_None(arr[16]),
+      tercaCobertura: dco_decode_f_32(arr[10]),
+      confronto: dco_decode_opt_box_autoadd_confronto_resumo(arr[11]),
+      acordes: dco_decode_list_trecho_acorde(arr[12]),
+      secoes: dco_decode_list_secao_analise(arr[13]),
+      dynamics: dco_decode_dynamics_resumo(arr[14]),
+      baixo: dco_decode_list_baixo_trecho(arr[15]),
+      motor: dco_decode_String(arr[16]),
+      hashEntrada: dco_decode_String(arr[17]),
+      metadados: dco_decode_Map_String_String_None(arr[18]),
     );
   }
 
@@ -2873,6 +2917,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  ConfrontoResumo sse_decode_box_autoadd_confronto_resumo(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_confronto_resumo(deserializer));
+  }
+
+  @protected
   EstimativaResumo sse_decode_box_autoadd_estimativa_resumo(
     SseDeserializer deserializer,
   ) {
@@ -2931,6 +2983,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  CandidatoResumo sse_decode_candidato_resumo(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_nome = sse_decode_String(deserializer);
+    var var_forca = sse_decode_f_32(deserializer);
+    return CandidatoResumo(nome: var_nome, forca: var_forca);
+  }
+
+  @protected
   ChordMark sse_decode_chord_mark(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_position = sse_decode_u_32(deserializer);
@@ -2953,6 +3013,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       confiavel: var_confiavel,
       avisoDeNivel: var_avisoDeNivel,
     );
+  }
+
+  @protected
+  ConfrontoResumo sse_decode_confronto_resumo(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_candidatos = sse_decode_list_candidato_resumo(deserializer);
+    var var_ambiguo = sse_decode_bool(deserializer);
+    return ConfrontoResumo(candidatos: var_candidatos, ambiguo: var_ambiguo);
   }
 
   @protected
@@ -3155,6 +3223,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var ans_ = <CanalDeMix>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(sse_decode_canal_de_mix(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<CandidatoResumo> sse_decode_list_candidato_resumo(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <CandidatoResumo>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_candidato_resumo(deserializer));
     }
     return ans_;
   }
@@ -3520,6 +3602,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  ConfrontoResumo? sse_decode_opt_box_autoadd_confronto_resumo(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_confronto_resumo(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
   EstimativaResumo? sse_decode_opt_box_autoadd_estimativa_resumo(
     SseDeserializer deserializer,
   ) {
@@ -3714,6 +3809,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       deserializer,
     );
     var var_consenso = sse_decode_bool(deserializer);
+    var var_tercaCobertura = sse_decode_f_32(deserializer);
+    var var_confronto = sse_decode_opt_box_autoadd_confronto_resumo(
+      deserializer,
+    );
     var var_acordes = sse_decode_list_trecho_acorde(deserializer);
     var var_secoes = sse_decode_list_secao_analise(deserializer);
     var var_dynamics = sse_decode_dynamics_resumo(deserializer);
@@ -3732,6 +3831,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       cadencia: var_cadencia,
       fundida: var_fundida,
       consenso: var_consenso,
+      tercaCobertura: var_tercaCobertura,
+      confronto: var_confronto,
       acordes: var_acordes,
       secoes: var_secoes,
       dynamics: var_dynamics,
@@ -4063,6 +4164,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_confronto_resumo(
+    ConfrontoResumo self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_confronto_resumo(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_estimativa_resumo(
     EstimativaResumo self,
     SseSerializer serializer,
@@ -4124,6 +4234,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_candidato_resumo(
+    CandidatoResumo self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.nome, serializer);
+    sse_encode_f_32(self.forca, serializer);
+  }
+
+  @protected
   void sse_encode_chord_mark(ChordMark self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_u_32(self.position, serializer);
@@ -4141,6 +4261,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_f_32(self.compassoS, serializer);
     sse_encode_bool(self.confiavel, serializer);
     sse_encode_opt_String(self.avisoDeNivel, serializer);
+  }
+
+  @protected
+  void sse_encode_confronto_resumo(
+    ConfrontoResumo self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_list_candidato_resumo(self.candidatos, serializer);
+    sse_encode_bool(self.ambiguo, serializer);
   }
 
   @protected
@@ -4300,6 +4430,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
       sse_encode_canal_de_mix(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_candidato_resumo(
+    List<CandidatoResumo> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_candidato_resumo(item, serializer);
     }
   }
 
@@ -4630,6 +4772,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_opt_box_autoadd_confronto_resumo(
+    ConfrontoResumo? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_confronto_resumo(self, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_opt_box_autoadd_estimativa_resumo(
     EstimativaResumo? self,
     SseSerializer serializer,
@@ -4789,6 +4944,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_box_autoadd_estimativa_resumo(self.cadencia, serializer);
     sse_encode_opt_box_autoadd_estimativa_resumo(self.fundida, serializer);
     sse_encode_bool(self.consenso, serializer);
+    sse_encode_f_32(self.tercaCobertura, serializer);
+    sse_encode_opt_box_autoadd_confronto_resumo(self.confronto, serializer);
     sse_encode_list_trecho_acorde(self.acordes, serializer);
     sse_encode_list_secao_analise(self.secoes, serializer);
     sse_encode_dynamics_resumo(self.dynamics, serializer);
