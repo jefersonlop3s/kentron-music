@@ -1,4 +1,12 @@
 # Changelog
+## [feat] A mediante no núcleo: o `Redemption` fecha em `Dm` (2026-12-03)
+
+O `ciclo::estimar` passou a pesar o **centro** (`I` 3,0 · `V` 2,0 · `IV` 1,8 — o pedal de `D5` vence o `V`) e a decidir o **modo pela mediante**: `III` maior → menor, `iii` menor → maior, publicado em `mediante: Option<bool>`. A **margem** agora é contra **outra tônica** — a ambiguidade real. A cadência usa o mesmo critério.
+
+**No *Redemption* (acordes detectados):** ciclo **`Dm`** (0,975, mediante `true`) e cadência **`Dm`** (0,167) — antes `G` (0,016) e `D` (margem 0,0). A cifra do Estudo passa a usar o ciclo (`sheet::tom_da_cifra`): o `D5` de 47% vira **`Dm`**. Testes novos: `a_mediante_decide_o_modo_do_redemption`, `sem_mediante_o_modo_vem_da_triade`, `potencia_sozinha_nao_decide`. Workspace e clippy verdes.
+
+**Falta:** o `ResumoAnalise` (a cifra salva na obra) ainda carrega só o perfil de croma.
+
 ## [med] A mediante decide o modo — o `I/IV/V` do `Redemption` existe (2026-12-03)
 
 O dono perguntou se, para dizer `D`, a música teria o `I/IV/V`. **Tem**: `D` 4%, `G` (IV) 8%, `A` (V) 2% — o centro está lá, e é por isso que o motor diz `D`. Mas o `I/IV/V` **não separa maior de menor** quando o `IV` é maior (dórico): `D` maior e `D` menor têm os mesmos `I`, `IV` e `V`. Quem separa é a **mediante**: `F` maior (7%) é a `III` de Dm; `F#m` (0%) seria a `iii` de D maior. Logo, **`Dm`**.

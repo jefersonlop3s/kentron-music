@@ -58,3 +58,29 @@ tônica.
    esperada invertida.
 3. **Silêncio é resposta**: sem `III`/`iii`, o modo continua vindo dos outros
    sinais — e o app mostra a ambiguidade (`D` × `Dm`), como a margem 0 já indica.
+
+## Implementado (2026-12-03): a mediante no núcleo — e o `Redemption` fecha
+
+**No `ciclo::estimar`:**
+- A tríade passou a pesar o **centro** (`I` 3,0 · `V` 2,0 · `IV` 1,8): é o que faz
+  o pedal (`D5`, 47%) vencer o `V` — antes o `C5` desempatava para `G`.
+- A **mediante** decide o modo: `III` maior → menor; `iii` menor → maior. O campo
+  `mediante: Option<bool>` publica se ela falou (e o quê).
+- A **margem** agora é contra **outra tônica** — a ambiguidade que interessa ao
+  app, não a briga entre maior e menor do mesmo centro.
+- Potência/`sus` contam **meia**: confirmam a raiz, não a qualidade.
+
+**Resultado no *Redemption* (acordes detectados):**
+
+| estimador | antes | agora |
+|---|---|---|
+| Perfil (Krumhansl) | `D` | `D` |
+| **Ciclo** | `G` (0,016) | **`Dm`** (0,975, mediante `true`) |
+| **Cadência** | `D` (margem 0,0) | **`Dm`** (0,167, mediante `true`) |
+
+**A cifra do Estudo passa a usar o ciclo** (`sheet::tom_da_cifra`): com `Dm`, o
+`D5` de 47% vira **`Dm`** — a cadeia inteira fecha: centro pela tríade, modo pela
+mediante, nome pelo grau.
+
+**Falta:** o `ResumoAnalise` (a cifra salva na obra) ainda carrega só o perfil —
+o próximo passo é acrescentar o ciclo lá.

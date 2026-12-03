@@ -26,24 +26,58 @@ pub struct Estimativa {
     pub nome: String,
     /// Fração da duração (ponderada) que caiu na tríade `I/IV/V` do tom.
     pub forca: f32,
-    /// Distância para o segundo colocado. Baixa = ambíguo.
+    /// Distância para o melhor tom de **outra** tônica. Baixa = ambíguo.
     pub margem: f32,
+    /// A **mediante** confirmou o modo: `Some(true)` = menor (o `III` maior
+    /// apareceu), `Some(false)` = maior (o `iii` menor apareceu), `None` =
+    /// ausente — o modo veio só da tríade.
+    pub mediante: Option<bool>,
 }
 
-/// A tríade do método, em classes relativas à tônica: `(grau, qualidade)`.
-fn trindade(menor: bool) -> [(usize, Qualidade); 3] {
+/// A tríade do método, em classes relativas à tônica: `(grau, qualidade, peso)`.
+///
+/// O **centro** pesa mais que os vizinhos (`I` 3,0 · `V` 2,0 · `IV` 1,8): é o
+/// que faz o pedal da tônica vencer o `V` — medido no *Redemption*, onde o
+/// `D5` de 47% é `I` de D e `V` de G ao mesmo tempo.
+fn trindade(menor: bool) -> [(usize, Qualidade, f32); 3] {
     if menor {
         [
-            (0, Qualidade::Menor),
-            (5, Qualidade::Menor),
-            (7, Qualidade::Maior),
+            (0, Qualidade::Menor, 3.0),
+            (5, Qualidade::Menor, 1.8),
+            (7, Qualidade::Maior, 2.0),
         ]
     } else {
         [
-            (0, Qualidade::Maior),
-            (5, Qualidade::Maior),
-            (7, Qualidade::Maior),
+            (0, Qualidade::Maior, 3.0),
+            (5, Qualidade::Maior, 1.8),
+            (7, Qualidade::Maior, 2.0),
         ]
+    }
+}
+
+/// O **modo** pela mediante: `III` maior (3ª menor) → menor; `iii` menor (3ª
+/// maior) → maior. É o grau que separa as duas leituras quando o `IV` é maior
+/// (dórico) e o `I/IV/V` é o mesmo — medido no *Redemption* (2026-12-03):
+/// `F` maior 7% × `F#m` 0% → `Dm`.
+pub(crate) fn mediante(acordes: &[ChordSegment], tonica: usize) -> Option<bool> {
+    let mut menor = 0.0_f32;
+    let mut maior = 0.0_f32;
+    for trecho in acordes {
+        let grau = (trecho.tonica + 12 - tonica % 12) % 12;
+        let duracao = (trecho.fim_s - trecho.inicio_s).max(0.0);
+        if grau == 3 && trecho.qualidade == Qualidade::Maior {
+            menor += duracao;
+        }
+        if grau == 4 && trecho.qualidade == Qualidade::Menor {
+            maior += duracao;
+        }
+    }
+    if (menor - maior).abs() < 1e-6 {
+        None
+    } else if menor > maior {
+        Some(true)
+    } else {
+        Some(false)
     }
 }
 
@@ -67,31 +101,50 @@ pub fn estimar(acordes: &[ChordSegment]) -> Option<Estimativa> {
             let mut forca = 0.0;
             for trecho in acordes {
                 let grau = (trecho.tonica + 12 - tonica % 12) % 12;
-                let Some((_, esperada)) = alvo.iter().find(|(g, _)| *g == grau) else {
+                let Some((_, esperada, peso)) = alvo.iter().find(|(g, _, _)| *g == grau) else {
                     continue;
                 };
                 let duracao = (trecho.fim_s - trecho.inicio_s).max(0.0);
+                // Potência e `sus` confirmam a **raiz**, não a qualidade: contam
+                // **meia** (o dono: "riffs não definem acordes").
                 if trecho.qualidade == *esperada {
-                    forca += duracao;
+                    forca += peso * duracao;
                 } else if matches!(
                     trecho.qualidade,
                     Qualidade::Potencia | Qualidade::SusQuatro | Qualidade::SusDois
                 ) {
-                    forca += 0.5 * duracao;
+                    forca += 0.5 * peso * duracao;
                 }
             }
             candidatos.push((forca / total, tonica, menor));
         }
     }
     candidatos.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal));
-    let (forca, tonica, menor) = candidatos[0];
-    let margem = forca - candidatos[1].0;
+    let (forca, tonica, modo_triade) = candidatos[0];
+    if forca <= 0.0 {
+        return None; // só potência/sus: os acordes não definem o tom
+    }
+    // A **mediante** decide o modo quando aparece (o `I/IV/V` não separa maior de
+    // menor quando o `IV` é maior); sem ela, vale o modo da tríade.
+    let mediante = mediante(acordes, tonica);
+    let menor = mediante.unwrap_or(modo_triade);
+    let forca = candidatos
+        .iter()
+        .find(|(_, t, m)| *t == tonica && *m == menor)
+        .map_or(candidatos[0].0, |c| c.0);
+    // A margem é contra **outra tônica**: é a ambiguidade que interessa ao app.
+    let concorrente = candidatos
+        .iter()
+        .filter(|(_, t, _)| *t != tonica)
+        .map(|c| c.0)
+        .fold(0.0_f32, f32::max);
     Some(Estimativa {
         tonica,
         menor,
         nome: format!("{}{}", nome_da_classe(tonica), if menor { "m" } else { "" }),
         forca,
-        margem,
+        margem: forca - concorrente,
+        mediante,
     })
 }
 
@@ -177,11 +230,39 @@ mod tests {
     }
 
     #[test]
-    fn potencia_conta_meia_e_nao_decide_sozinha() {
-        // Só `D5` e `A5`: a tônica é ambígua entre D (I/V) e Am (iv/V), e a
-        // margem tem de ser baixa.
-        let acordes = sequencia(&[(2, Potencia, 1.0), (9, Potencia, 1.0)]);
+    fn a_mediante_decide_o_modo_do_redemption() {
+        // Tríade de D maior: D (I), G (IV), A (V). A mediante é `F` maior (III),
+        // não `F#m` — então o modo é **menor**, apesar da tríade.
+        let acordes = sequencia(&[
+            (2, Maior, 4.0),
+            (7, Maior, 1.0),
+            (9, Maior, 1.0),
+            (5, Maior, 1.0),
+        ]);
         let e = estimar(&acordes).expect("tom");
+        assert_eq!(e.nome, "Dm", "veio {}", e.nome);
+        assert_eq!(e.mediante, Some(true));
+    }
+
+    #[test]
+    fn sem_mediante_o_modo_vem_da_triade() {
+        // `C G Am F` não tem mediante: fica maior.
+        let acordes = sequencia(&[
+            (0, Maior, 1.0),
+            (7, Maior, 1.0),
+            (9, Menor, 1.0),
+            (5, Maior, 1.0),
+        ]);
+        let e = estimar(&acordes).expect("tom");
+        assert_eq!(e.nome, "C");
+        assert_eq!(e.mediante, None);
+    }
+
+    #[test]
+    fn potencia_sozinha_nao_decide() {
+        // Riff de quintas: a raiz conta, a qualidade não — a margem fica baixa.
+        let acordes = sequencia(&[(2, Potencia, 1.0), (9, Potencia, 1.0)]);
+        let e = estimar(&acordes).expect("tom fraco");
         assert!(e.margem < 0.2, "margem alta demais: {}", e.margem);
     }
 

@@ -324,6 +324,16 @@ fn dividir_acorde(nome: &str) -> Option<(usize, &str)> {
     crate::chords::classe_do_nome(&nome[..fim]).map(|c| (c, &nome[fim..]))
 }
 
+/// O tom que a **cifra** usa: o **ciclo** quando existe (medido: 0,744 contra
+/// 0,633 do perfil de croma), senão o perfil. Um tom errado renomeia a cifra
+/// inteira — é a razão de a escolha ser explícita e testada.
+fn tom_da_cifra(relatorio: &Report) -> String {
+    relatorio.ciclo.as_ref().map_or_else(
+        || relatorio.tonalidade.rotulo().to_owned(),
+        |e| e.nome.clone(),
+    )
+}
+
 /// Nome do acorde na **cifra** (modo simplificado): a voz `5`/`sus` vira a
 /// tríade do grau estável do tom (ADR-0030). Sem tom ou fora dos graus estáveis,
 /// o nome fica como está — o modo avançado mostra a voz.
@@ -353,7 +363,7 @@ fn acordes_no_intervalo(relatorio: &Report, inicio_s: f32, fim_s: f32) -> Vec<Ch
         if trecho.fim_s <= inicio_s || trecho.inicio_s >= fim_s || trecho.acorde == anterior {
             continue;
         }
-        let nome = nome_do_acorde_no_tom(&trecho.acorde, relatorio.tonalidade.rotulo());
+        let nome = nome_do_acorde_no_tom(&trecho.acorde, &tom_da_cifra(relatorio));
         position += nome.chars().count() + 1;
         colocados.push(ChordPlacement {
             position: position - (nome.chars().count() + 1),
@@ -477,7 +487,7 @@ fn acordes_da_linha(relatorio: &Report, linha: &LinhaAlinhada) -> Vec<ChordPlace
                 linha.inicio_s,
                 linha.fim_s,
                 &relatorio.chords,
-                relatorio.tonalidade.rotulo(),
+                &tom_da_cifra(relatorio),
             )
         } else {
             relatorio

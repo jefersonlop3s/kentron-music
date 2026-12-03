@@ -157,8 +157,17 @@ pub fn estimar(acordes: &[ChordSegment], secoes: &[Section]) -> Option<Estimativ
         }
     }
     candidatos.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal));
-    let (forca, tonica, menor) = candidatos[0];
-    let margem = forca - candidatos[1].0;
+    let (forca, tonica, modo_triade) = candidatos[0];
+    // A **mediante** decide o modo (o mesmo critério do ciclo: o `I/IV/V` não
+    // separa maior de menor quando o `IV` é maior).
+    let mediante = crate::ciclo::mediante(acordes, tonica);
+    let menor = mediante.unwrap_or(modo_triade);
+    let concorrente = candidatos
+        .iter()
+        .filter(|(_, t, _)| *t != tonica)
+        .map(|c| c.0)
+        .fold(0.0_f32, f32::max);
+    let margem = forca - concorrente;
     Some(Estimativa {
         tonica,
         menor,
@@ -169,6 +178,7 @@ pub fn estimar(acordes: &[ChordSegment], secoes: &[Section]) -> Option<Estimativ
         ),
         forca,
         margem,
+        mediante,
     })
 }
 
