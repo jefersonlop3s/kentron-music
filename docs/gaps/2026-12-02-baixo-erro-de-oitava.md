@@ -41,9 +41,17 @@ lista. O D1 é outro caso: está abaixo da banda de 40 Hz e não é candidato nu
 
 Portanto:
 
-1. **A oitava é livre.** O guia escolhe o registro que serve à linha (o mais
-   próximo da mediana do baixo, como o `guiado.py` do dono já faz) — não precisa
-   de "correção" de oitava, e a ambiguidade de oitava **não** é um defeito.
+1. **A oitava é livre — dentro da tessitura do instrumento.** O contrabaixo tem
+   **~3 oitavas** (E1 41,2 Hz a G4 392 Hz, 4 cordas); a 5ª corda desce a **B0**
+   (30,9 Hz) e o drop A a **A0** (27,5 Hz). O guia escolhe o registro que serve à
+   linha (o mais próximo da mediana do baixo, como o `guiado.py` já faz) **entre
+   as posições que o instrumento alcança** — não em qualquer oitava. O +12 da
+   sonda cabe nessa faixa (é nota jogável, afinada e na harmonia); erro de 2–3
+   oitavas sairia do instrumento e não seria aceitável.
+   **Piso por afinação, não por constante:** o material de *Um Lugar para 2* tem
+   baixo em **D1 (36,7 Hz)** — abaixo do E1 padrão, logo drop D (ou 5 cordas). O
+   `faixa=(28, 55)` do script (E1–G3) exclui D1 e A0 e empurraria o guiado uma
+   oitava acima; o piso tem de vir da afinação/banda detectada.
 2. **A classe é o contrato.** É o que a harmonia exige; o motor acerta em 33/33
    na sonda, e é isso que a cifra usa (`do_trecho` conta por classe).
 3. **A afinação é o contrato duro.** Um guia em temperamento 440 sobre gravação a

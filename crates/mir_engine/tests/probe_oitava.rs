@@ -4,8 +4,9 @@
 //! **Medido em 2026-12-02:** 19 de 33 casos mudam de **oitava** (+12, nunca −12),
 //! sempre que a fundamental é fraca (E1–A2) e no D1 (36,71 Hz, fora da banda de
 //! 40 Hz). **Em nenhum caso a classe de altura muda** — a confiança 1,00 é a da
-//! classe, e ela está certa. Por decisão do dono, a oitava é **livre** (baixista
-//! brinca entre oitavas); o contrato é **classe certa + afinação**. Ver
+//! classe, e ela está certa. Por decisão do dono, a oitava é **livre dentro da
+//! tessitura** (~3 oitavas do contrabaixo, piso pela afinação); o contrato é
+//! **classe certa + afinação**. Ver
 //! `docs/gaps/2026-12-02-baixo-erro-de-oitava.md`.
 //!
 //! Rodar com `cargo test -p mir_engine --test probe_oitava -- --ignored --nocapture`.
