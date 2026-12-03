@@ -1,4 +1,10 @@
 # Changelog
+## [test] O teste de ponte constrói o `cdylib` quando está velho (2026-12-03)
+
+O `bridge_test.dart` dependia de alguém ter rodado `cargo build -p kentron_ffi`: com o `cdylib` velho contra bindings novos, o decode SSE falhava com **"Value not in range"** — um erro que não aponta para a causa. Agora o `setUpAll` compara a **mtime** do `cdylib` com a do código Rust (`crates/**`, `Cargo.toml`, `Cargo.lock`) e roda o build quando falta ou está atrasado; falha com a saída do cargo se o build falhar.
+
+**Provado nos dois sentidos:** sem mudança, o teste não reconstrói (roda em <1 s); com `touch` numa fonte, reconstruiu (dylib 12:16:49 > fonte 12:16:44) e passou. `flutter test` **189** e `flutter analyze` limpos.
+
 ## [feat] Fusão ciclo × cadência no núcleo — e a calibração medida (2026-12-03)
 
 `mir_engine::fusao::fundir`: concordam (tônica e modo) → consenso; discordam → vence a **margem relativa**; sem consenso, nunca é certeza. Publicado em `Report.fundida`/`consenso` e em `ResumoAnalise.fundida`/`consenso`; a **cifra salva** e a **tela** usam o fundido (e o marcador de fragilidade passa a ser a falta de consenso). No *Redemption*: ciclo `Dm` (0,975) + cadência `Dm` (0,167) → **fundida `Dm`, consenso `true`**. Testes do módulo; bindings regenerados; `flutter test` 189 e workspace verdes.

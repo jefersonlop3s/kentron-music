@@ -1,10 +1,11 @@
 //! Prova a ponte Rust ↔ Flutter de ponta a ponta (ADR-0007).
 //!
-//! Exige o `cdylib` construído — na raiz do repositório:
-//!
-//! ```text
-//! cargo build -p kentron_ffi
-//! ```
+//! O teste **constrói o `cdylib`** quando ele falta ou está mais velho que
+//! qualquer fonte Rust (`cargo build -p kentron_ffi`). Isso é deliberado: um
+//! `cdylib` velho contra bindings novos falha no decode SSE com
+//! "Value not in range" — um erro que **mente sobre a causa** e já custou uma
+//! sessão de debugging (2026-12-03). O teste passa a depender do **código**, não
+//! de alguém ter lembrado de reconstruir.
 //!
 //! O teste carrega o artefato **explicitamente**: a heurística de caminho do
 //! `flutter_rust_bridge` assume um layout `rust/` na raiz do app, e aqui o crate
@@ -22,26 +23,67 @@ import 'package:material_ui/material_ui.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/rust/frb_generated.dart';
 
-/// Caminho do `cdylib` no `target/debug` do workspace.
-String _libraryPath() {
-  final name = Platform.isMacOS
-      ? 'libkentron_ffi.dylib'
-      : Platform.isWindows
-      ? 'kentron_ffi.dll'
-      : 'libkentron_ffi.so';
-  final file = File('../../target/debug/$name');
-  if (!file.existsSync()) {
+/// Nome do `cdylib` no `target/debug` do workspace, por plataforma.
+String _nomeDaBiblioteca() => Platform.isMacOS
+    ? 'libkentron_ffi.dylib'
+    : Platform.isWindows
+    ? 'kentron_ffi.dll'
+    : 'libkentron_ffi.so';
+
+/// A raiz do repositório, vista de `apps/kentron_app`.
+final _raiz = Directory('../../').absolute;
+
+/// O arquivo mais novo do **código Rust** que entra no `cdylib`.
+///
+/// Varre `crates/` (fontes e manifestos) e o workspace; o `Cargo.lock` entra
+/// porque mudar uma dependência também muda o artefato.
+DateTime _codigoMaisNovo() {
+  final fontes = <File>[
+    ...Directory('${_raiz.path}/crates')
+        .listSync(recursive: true)
+        .whereType<File>()
+        .where((f) => f.path.endsWith('.rs') || f.path.endsWith('Cargo.toml')),
+    File('${_raiz.path}/Cargo.toml'),
+    File('${_raiz.path}/Cargo.lock'),
+  ].where((f) => f.existsSync());
+  return fontes
+      .map((f) => f.lastModifiedSync())
+      .reduce((a, b) => a.isAfter(b) ? a : b);
+}
+
+/// Constrói o `cdylib` **se** ele falta ou está mais velho que o código.
+///
+/// Não é atalho: é o que impede o teste de ler um schema velho e falhar com um
+/// erro de decode que não aponta para a causa.
+Future<void> _garantirCdylib() async {
+  final lib = File('${_raiz.path}/target/debug/${_nomeDaBiblioteca()}');
+  if (lib.existsSync() && lib.lastModifiedSync().isAfter(_codigoMaisNovo())) {
+    return;
+  }
+  final build = await Process.run(
+    'cargo',
+    ['build', '-p', 'kentron_ffi'],
+    workingDirectory: _raiz.path,
+  );
+  if (build.exitCode != 0) {
     fail(
-      'cdylib ausente em ${file.absolute.path}. '
-      'Construa antes: cargo build -p kentron_ffi',
+      'cargo build -p kentron_ffi falhou (${build.exitCode}):\n'
+      '${build.stdout}\n${build.stderr}',
     );
   }
-  return file.absolute.path;
+  if (!lib.existsSync()) {
+    fail('cargo build terminou sem ${lib.path}');
+  }
 }
 
 void main() {
   setUpAll(() async {
-    await RustLib.init(externalLibrary: ExternalLibrary.open(_libraryPath()));
+    await _garantirCdylib();
+    await RustLib.init(
+      externalLibrary: ExternalLibrary.open(
+        '${_raiz.path}/target/debug/${_nomeDaBiblioteca()}',
+      ),
+    );
   });
 
   test('a gravação importada vira versão e sobrevive a listar de novo', () async {
