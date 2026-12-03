@@ -82,9 +82,10 @@ para identificação e medição de baixo/contrabaixo.
 
 - **Sem stems**: o "baixo" pode incluir guitarra/teclado no grave; a separação é
   a do [GAP dos stems](../gaps/2026-12-02-stems-nao-isolam-instrumento.md).
-- **Não distingue contrabaixo acústico de elétrico.** Registro e espectro são
-  coerentes com baixo elétrico no material, mas sem referência rotulada não
-  afirmo — e o acervo é de blues rock.
+- **Não distingue contrabaixo acústico de elétrico — e não precisa** (decisão
+  do dono, 2026-12-02): a obra intitulada *acústica* já informa. O rótulo é de
+  **apresentação**, não de análise: registro, afinação e guia não mudam entre os
+  dois (ambos partem de E1), então um rótulo errado não custa medição.
 - **A confiança é a do motor**, não uma probabilidade calibrada.
 - Faixas ao vivo têm mixagem e plateia diferentes; a medição não separa isso.
 

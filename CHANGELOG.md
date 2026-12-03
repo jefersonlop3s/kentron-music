@@ -1,4 +1,8 @@
 # Changelog
+## [docs] Acústico × elétrico vem do metadado, não do áudio (2026-12-02)
+
+Decisão do dono: não é preciso classificar o baixo por timbre — se a obra se intitula *acústica*, já se sabe. O rótulo é de **apresentação**, não de análise: registro, afinação e guia partem do mesmo E1 nos dois instrumentos, então um rótulo errado não custa medição. Registrado na [medição do baixo em blues](docs/insights/2026-12-02-medicao-do-baixo-em-27-gravacoes-de-blues.md).
+
 ## [med] Baixo em 27 gravações de blues: registro coerente, confiança é o gargalo (2026-12-02)
 
 Medição do acervo do dono (`~/Music/MP3/Joe Bonamassa`, **27 faixas, 167 min, 14 ao vivo**) com o nosso motor. Registro em [insight](docs/insights/2026-12-02-medicao-do-baixo-em-27-gravacoes-de-blues.md).
