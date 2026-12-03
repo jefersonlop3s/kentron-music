@@ -119,3 +119,36 @@ O desenho que a ADR já aponta — **publicar a margem** — é o que permite co
   tom errado.
 - 4 das 31 são da biblioteca e 27 do acervo de blues — não é amostra
   balanceada por estilo.
+
+## O combinado 1 + 3 + 5, medido (2026-12-02)
+
+O dono indicou rodar **encaixe diatônico (1)**, **dominante/cadência (3)** e
+**Krumhansl (5)**, relatando a margem e marcando ambíguo quando ela for pequena.
+Primeira implementação, nas 31 faixas:
+
+| medição | resultado |
+|---|---|
+| sobreviventes do encaixe diatônico | quase sempre **par ou trio** (`Em/G`, `C/Am`, `D/Bm`) — a armadura não separa relativa |
+| faixas com **ao menos uma cadência** `V→I/i` nos acordes detectados | **17/31** — **45% não têm nenhuma** |
+| faixas que a eliminação estrita deixou **ambíguas** | **18/31** |
+| **tempo de acorde sem terça** (`5` e `sus`) | **51,1%** |
+
+**A leitura:** o método está certo; o **dado** não sustenta o modo. Metade do
+tempo harmônico não tem terça — e sem terça não há como separar maior de relativa
+menor (1), nem reconhecer o `V7` que resolve (3). Não é falha do encaixe
+diatônico: é a mesma lacuna do acorde, que já apareceu na cifra.
+
+**Duas correções que a medição impõe:**
+
+1. **Encaixe estrito é frágil.** "Todos os acordes diatônicos" elimina o tom
+   certo quando há `bVII` ou dominante secundária — o caso que o próprio dono
+   citou (o `A` maior em G). O uso correto é o item 6: **o tom que deixa menos
+   acordes fora** (score suave), usando o estrito só como eliminação.
+2. **A margem precisa do modo.** Com `5`/`sus` pesando como maior, o resultado
+   puxa para maior; sem terça, a resposta honesta é **ambíguo**, não "maior por
+   eliminação".
+
+**Caso para o ouvido:** *Faz Chover* — motor `A` (margem 0,15), ciclo `D`,
+encaixe diatônico `D/Bm`. **Dois estimadores independentes apontam `D`**; o
+Krumhansl está sozinho em `A`. É o primeiro caso real em que a combinação
+discorda do motor.
