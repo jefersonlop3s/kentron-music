@@ -1,4 +1,15 @@
 # Changelog
+## [med] 1+3+5 no tom: o modo é limitado pela terça (2026-12-02)
+
+Primeira implementação dos três estimadores que o dono indicou (encaixe diatônico, dominante/cadência e Krumhansl) nas 31 faixas:
+
+- o encaixe diatônico deixa **par ou trio** de sobreviventes (a armadura não separa relativa);
+- **45% das faixas não têm nenhuma cadência `V→I/i`** nos acordes detectados (17/31 têm);
+- **51,1% do tempo de acorde não tem terça** (`5`/`sus`) — sem terça não se separa maior de relativa menor nem se reconhece o `V7`;
+- resultado: **18/31 ambíguos** na eliminação estrita.
+
+**Conclusões:** encaixe estrito é frágil com `bVII`/dominante secundária — usar **"menos acordes fora"** (score suave) e reservar o estrito para eliminação; e a resposta honesta sem terça é **ambíguo**, não "maior por eliminação". **Caso real:** *Faz Chover* — motor `A`, ciclo e encaixe `D`; dois estimadores independentes contra o Krumhansl. Registro no [insight do ciclo](docs/insights/2026-12-02-ciclo-de-quintas-como-segundo-estimador.md).
+
 ## [med] Ciclo de quintas como segundo estimador de tom: 87% de tônica contra o Krumhansl (2026-12-02)
 
 O dono formulou o método (acorde maior é `I`, `IV` ou `V`; o centro da janela é a tônica) e pediu para exercitar no repertório. Registro em [insight](docs/insights/2026-12-02-ciclo-de-quintas-como-segundo-estimador.md).
