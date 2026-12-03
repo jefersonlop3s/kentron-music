@@ -2819,3 +2819,15 @@ Primeiro achado do gate [`auditoria-de-seguranca`](../.agents/skills/auditoria-d
 **O que ainda não existe:** a implementação. E o item 6 depende de separar camada harmônica de melódica — o croma não distingue ornamento de nota do acorde; sem isso, "sobrevive por evidência" continua heurística não medida.
 
 **Complemento (2026-12-02): a análise é relativa ao tom.** O dono fechou o ponto de arquitetura: internamente se trabalha em **graus**. A análise guarda `(grau, qualidade, extensões, baixo, diatônico × empréstimo)` e a **escala do tom** deriva a grafia — `IV` maior é `C` em G e `Ab` em Eb; `bVII` é `C` em D e `Db` em Eb. Transpor deixa de ser reanálise e passa a ser **troca de tom + re-render**, com round-trip G → Eb → G como teste. A tabela diatônica ainda valida a qualidade: divergência no grau é **empréstimo marcado** ou erro, nunca nome inventado. **Custo declarado:** um tom errado contamina todos os graus — por isso o editor de tom é correção de raiz.
+
+## R4 · ADR-0030 **aceita** pelo dono (2026-12-02)
+
+**Status:** decisão fechada; implementação pendente.
+
+**O que foi aceito:** `9` = nona **sem** sétima (`C9` = C E G D; `C7(9)` = C E G Bb D), com a sétima sempre explícita; taxonomia **determinística** por (conjunto, tom, baixo), com a incerteza na **nota detectada** e não no nome; o **baixo decide a inversão** (a barra) e nunca a raiz — baixo na nona é `C9/D`; a análise é guardada **em graus** e a grafia é derivada do tom (transpor = trocar o tom, com ida e volta); o **grau** (diatônico × empréstimo) é marcado; e a **estrutura** (tônica, qualidade, baixo, extensões) passa a ir no relatório.
+
+**Modos:** simplificado = o nome do músico (tríade + baixo + a extensão que sobrevive por evidência; `sus4`/`5`/`dim` não se simplificam); avançado = tudo, com micro-acorde em outra cor e legenda.
+
+**Ordem de implementação:** tom por ciclo de 5ª com margem → estrutura em graus no relatório → vocabulário com 9 e `C9/D` → extensão por evidência (camada harmônica × melódica) → dois modos na cifra e editor de tom. Os 12 critérios de aceite da ADR são a régua, incluindo o round-trip G → Eb → G.
+
+**O que continua aberto:** a implementação e o conjunto anotado que mede a nomenclatura no acervo. Nada disso muda o status: a **decisão** está fechada.

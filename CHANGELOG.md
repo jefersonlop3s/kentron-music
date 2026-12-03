@@ -1,4 +1,17 @@
 # Changelog
+## [docs] ADR-0030 ACEITA: tom primeiro, baixo como inversão, extensão por evidência (2026-12-02)
+
+O dono fechou a decisão. O que passa a valer:
+
+- **`9` = nona sem sétima** (`C9` = C E G D; `C7(9)` = C E G Bb D) — a sétima é sempre explícita.
+- **Taxonomia determinística** por (conjunto, tom, baixo); a incerteza é da **nota detectada**, não do nome. `D E G C` = `C9/D`, e só.
+- **O baixo decide a inversão** (a barra), nunca a raiz; baixo na nona é `C9/D`.
+- **A análise é guardada em graus**; a grafia é derivada do tom (transpor = trocar o tom, com round-trip).
+- **Simplificado = o nome do músico**: tríade + baixo + a extensão que sobrevive por evidência; `sus4`/`5`/`dim` não se simplificam. **Avançado** mostra tudo, micro-acorde em outra cor e legenda.
+- **Grau marcado** (diatônico × empréstimo); e a **estrutura** vai no relatório (hoje `tonica`/`qualidade` são `#[serde(skip)]`).
+
+**Implementação pendente**, na ordem: tom por ciclo de 5ª com margem → estrutura em graus no relatório → vocabulário com 9 e `C9/D` → extensão por evidência → dois modos na cifra e editor de tom. Os **12 critérios de aceite** da [ADR](docs/adr/0030-nomenclatura-de-acorde-por-tonalidade.md) são a régua; incluem os quatro casos de voz, os três tons de `C9/D`, o par `C9/D` × `D9sus4` e o round-trip G → Eb → G.
+
 ## [docs] Pesquisa do dono: o que falta ao baixista no Moises e no Cifra Club (2026-12-02)
 
 Registrado em [insight](docs/insights/2026-12-02-o-que-falta-ao-baixista-moises-e-cifra-club.md). O achado: **Moises entrega o áudio do baixo sem nota; Cifra Club entrega texto sem vínculo com a gravação**; nenhum relaciona **nota → acorde**. Sete lacunas mapeadas (linha como dado, ritmo/duração, posição no braço, ghost/slide, feel, versão/confiabilidade, porquê harmônico). **Limite técnico relatado:** 0,60 de acurácia global num modelo de jazz (Abeßer e Müller, 2021), com **erro de oitava por sobreposição de harmônicos** — o mesmo que a nossa sonda mediu. **O que confirma:** o vínculo com a gravação (sha256/versões) é o diferencial, e confiança por nota + guiado marcado é a resposta certa. **O que acrescenta e é barato:** nota → **função no acorde** (raiz/5ª/aproximação/passagem/inversão), que sai do `grau` da ADR-0030 e ninguém entrega; e o gate de **nota percussiva** no guia, usando `tonalidade` por quadro. **Ressalva:** o "feel em números" herda o erro da grade (margem 0,036 no *Agnus Dei*). Evidência de fórum é anedótica; o 0,60 é jazz/2021, não o nosso domínio.

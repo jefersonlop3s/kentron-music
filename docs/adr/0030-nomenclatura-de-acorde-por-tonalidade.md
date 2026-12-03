@@ -1,6 +1,7 @@
 # ADR-0030: o nome do acorde depende da tonalidade — tom primeiro, baixo como inversão, extensão por evidência
 
-**Status**: Proposto (o aceite é do dono)
+**Status**: **Aceito pelo dono em 2026-12-02** — decisão fechada; a
+implementação está pendente e a seção *Critérios de aceite* é a régua dela.
 **Data**: 2026-12-02
 **Repositório(s) afetado(s)**: este repositório (`crates/mir_engine`, `crates/kentron_ffi`)
 
@@ -69,7 +70,7 @@ A conversa seguinte (mesmo dia) fechou três pontos que uma regra só de "tom pr
 - A representação em graus exige uma **tabela de grafia por tom** (sete letras + acidentes) e testes de transposição — mais superfície que a string absoluta.
 - Acordes **não diatônicos** exigem a marca explícita, senão o produto esconde a decisão.
 
-## Aceite
+## Critérios de aceite (implementação pendente)
 
 1. No gabarito de *Tudo é Teu* (tom G), os casos apontados pelo dono saem **G** (`Gmaj7` → G; `Bm7` → G; `Gsus2` → G) e o `Bsus4` sai **`Em9/B`** no simplificado (com `Esus2/B` no avançado quando o G não soa), com o F# do arranjo tratado como tensão.
 2. O **compasso 1** de *Tudo é Teu* sai **G5** (o dono confirmou que a faixa abre com um *slide* até G; o motor escreveu `C`).
