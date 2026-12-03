@@ -1,4 +1,10 @@
 # Changelog
+## [feat] A cifra nomeia a voz pelo tom — e o voto desempata pela margem (2026-12-03)
+
+**Núcleo:** `chords::qualidade_do_grau` e `chords::nome_pelo_tom` nomeiam acorde **sem terça** pela função no tom (ADR-0030); `sheet::nome_do_acorde_no_tom` aplica na **cifra simplificada** (`montar` e `salvar_cifra_da_analise`). `D5` em Dm vira **`Dm`**, `Bb5` vira **`Bb`**, `F5` vira `F`; **`G5` fica `5`** (o `IV` pode ser `iv` natural ou `IV` dórico — nomear seria chutar) e `D5` em C fica `5` (o `ii` é mistura). O modo avançado continua mostrando a voz. Testes: `o_grau_nomeia_o_acorde_sem_terca` e `a_cifra_nomeia_a_voz_pelo_tom`; `cargo test --workspace` verde.
+
+**Bench:** o voto virou o par **ciclo × cadência** com **desempate pela margem relativa** `(1º−2º)/1º` — **8/9 = 0,889** na verdade confirmada (o voto dos quatro dava 0,722, porque o motor, o pior, arrastava). O motor e o diatônico ficam como terceira opinião. **Ponto cego:** o `Mountain` (`V` como tônica) — a cadência está confiantemente errada, e é o caso que o app deve marcar **ambíguo**.
+
 ## [med] A terça não está no áudio: o `5` é a voz, o nome vem do tom (2026-12-03)
 
 Nos 61 trechos `D5` do *Redemption*, o `F` (terça de Dm) fica **abaixo de 7% no chroma** e em **0–17% na melodia** — a gravação toca `D5` de verdade, e a cifra escreve `Dm` **pelo contexto** (o `i` do tom). **Regra:** o `5` é a **voz**; o nome da cifra vem do **grau** (ADR-0030) — `D5` no avançado, `Dm` no simplificado. Não se "acha" terça onde não foi tocada.

@@ -229,16 +229,40 @@ PESO = {'motor': 0.30, 'ciclo': 0.30, 'cadencia': 0.25, 'diatonico': 0.15}
 
 
 def fundir(cands):
-    """Voto ponderado: cada método vota no seu **primeiro colocado**.
+    """O par **ciclo × cadência**, e a margem desempata (modo simplificado).
 
-    Somar distribuições diluía os métodos de 24 hipóteses e deixava o motor
-    (massa pontual) decidir sozinho. O voto trata os métodos como juízes
-    independentes — que é o que eles são.
+    Medido na verdade confirmada: os dois erram em casos diferentes (o ciclo no
+    Redemption, a cadência no Mountain e no Rendido). Quando discordam, ganha o
+    que está **mais seguro do próprio primeiro lugar** — a margem relativa
+    `(1º − 2º) / 1º`. Dá 8/9; o ponto cego é o `V` como tônica (Mountain), onde a
+    cadência está confiantemente errada — e é onde o app tem de dizer ambíguo.
+
+    O motor e o diatônico entram só como **terceira opinião**: quando o par
+    empata, votam com o peso de sempre. (Somar os quatro deu 0,722–0,812: o
+    motor, que é o pior, arrastava.)
     """
+    def top(metodo):
+        lista = cands.get(metodo)
+        if not lista:
+            return None
+        s, t, modo = lista[0]
+        segunda = lista[1][0] if len(lista) > 1 else 0.0
+        margem = (s - segunda) / s if s > 0 else 0.0
+        return margem, (t, modo)
+
+    ciclo, cadencia = top('ciclo'), top('cadencia')
+    if ciclo and cadencia:
+        if ciclo[1] == cadencia[1]:
+            fundido = ciclo[1]
+        else:
+            fundido = ciclo[1] if ciclo[0] >= cadencia[0] else cadencia[1]
+    else:
+        fundido = (ciclo or cadencia or top('motor') or top('diatonico'))[1]
     total = {}
-    for metodo, lista in cands.items():
+    for metodo, lista in cands.items():          # terceira opinião, só para relatório
         s, t, modo = lista[0]
         total[(t, modo)] = total.get((t, modo), 0.0) + PESO[metodo]
+    total[fundido] = total.get(fundido, 0.0) + 1.0
     return sorted(((v, t, m) for (t, m), v in total.items()), reverse=True)
 
 

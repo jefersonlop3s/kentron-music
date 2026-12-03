@@ -224,6 +224,78 @@ pub fn nome(tonica: usize, qualidade: Qualidade) -> String {
     format!("{}{}", nome_da_classe(tonica), qualidade.sufixo())
 }
 
+/// Qualidade da tríade diatônica do **grau** na escala do tom (ADR-0030).
+///
+/// É a régua para nomear acorde **sem terça**: `D5` no tom de D menor é `i` e a
+/// cifra escreve `Dm`; `G5` no mesmo tom é `IV` e escreve `G`. O que soa (a
+/// quinta) não é o que se lê (a função). Menor natural: `i ii° III iv v VI VII`.
+#[must_use]
+pub fn qualidade_do_grau(tonica: usize, menor: bool, raiz: usize) -> Option<Qualidade> {
+    let grau = (raiz + 12 - (tonica % 12)) % 12;
+    let escala: [(usize, Qualidade); 7] = if menor {
+        [
+            (0, Qualidade::Menor),
+            (2, Qualidade::Diminuto),
+            (3, Qualidade::Maior),
+            (5, Qualidade::Menor),
+            (7, Qualidade::Menor),
+            (8, Qualidade::Maior),
+            (10, Qualidade::Maior),
+        ]
+    } else {
+        [
+            (0, Qualidade::Maior),
+            (2, Qualidade::Menor),
+            (4, Qualidade::Menor),
+            (5, Qualidade::Maior),
+            (7, Qualidade::Maior),
+            (9, Qualidade::Menor),
+            (11, Qualidade::Diminuto),
+        ]
+    };
+    escala.iter().find(|(g, _)| *g == grau).map(|(_, q)| *q)
+}
+
+/// Nome do acorde **pelo tom**: a voz (`5`, `sus4`, `sus2`) vira a tríade do grau.
+///
+/// `D5` em D menor é `Dm`; `G5` em D menor é `G`. `None` quando a qualidade já
+/// tem terça (não se mexe), a raiz não é diatônica (fica `5`) ou o grau é
+/// **diminuto** (nomear `Edim` um `E5` seria inventar a `b5` que não foi tocada).
+#[must_use]
+pub fn nome_pelo_tom(
+    tonica_acorde: usize,
+    qualidade: Qualidade,
+    tonica_tom: usize,
+    menor: bool,
+) -> Option<String> {
+    if !matches!(
+        qualidade,
+        Qualidade::Potencia | Qualidade::SusQuatro | Qualidade::SusDois
+    ) {
+        return None;
+    }
+    // Só os graus **estáveis** do modo nomeiam. Os de mistura modal ficam `5`,
+    // porque o nome depende da terça que não soou: no menor, o `IV` pode ser
+    // `iv` (natural) ou `IV` (dórico — medido no Redemption, `G`); no maior, o
+    // `II`/`III`/`VI` podem ser empréstimo. Nomear pelo modo seria chutar.
+    let grau = (tonica_acorde + 12 - (tonica_tom % 12)) % 12;
+    let estaveis: &[usize] = if menor { &[0, 3, 8, 10] } else { &[0, 5, 7] };
+    if !estaveis.contains(&grau) {
+        return None;
+    }
+    let q = qualidade_do_grau(tonica_tom, menor, tonica_acorde)?;
+    if q == Qualidade::Diminuto {
+        return None;
+    }
+    Some(nome(tonica_acorde, q))
+}
+
+/// Classe de altura a partir do nome na convenção da tela (`C`, `Db`, …).
+#[must_use]
+pub fn classe_do_nome(nome: &str) -> Option<usize> {
+    TONICAS.iter().position(|n| *n == nome)
+}
+
 /// Nome da classe de altura na convenção da tela: bemóis nas teclas pretas.
 ///
 /// É a mesma convenção que o acorde usa — quem nomeia tonalidade e quem nomeia
@@ -534,6 +606,68 @@ fn com_a_melodia(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn o_grau_nomeia_o_acorde_sem_terca() {
+        // D menor natural: i Dm, III F, iv Gm, v Am, VI Bb, VII C.
+        assert_eq!(qualidade_do_grau(2, true, 2), Some(Qualidade::Menor), "i");
+        assert_eq!(qualidade_do_grau(2, true, 5), Some(Qualidade::Maior), "III");
+        assert_eq!(qualidade_do_grau(2, true, 7), Some(Qualidade::Menor), "iv");
+        assert_eq!(
+            qualidade_do_grau(2, true, 10),
+            Some(Qualidade::Maior),
+            "VII"
+        );
+        // C maior: ii Dm, vii° Bdim.
+        assert_eq!(qualidade_do_grau(0, false, 2), Some(Qualidade::Menor), "ii");
+        assert_eq!(
+            qualidade_do_grau(0, false, 11),
+            Some(Qualidade::Diminuto),
+            "vii"
+        );
+        // Nomeiam só os graus estáveis: i, III, VI, VII (menor) e I, IV, V (maior).
+        assert_eq!(
+            nome_pelo_tom(2, Qualidade::Potencia, 2, true).as_deref(),
+            Some("Dm")
+        );
+        assert_eq!(
+            nome_pelo_tom(10, Qualidade::Potencia, 2, true).as_deref(),
+            Some("Bb")
+        );
+        assert_eq!(
+            nome_pelo_tom(5, Qualidade::Potencia, 2, true).as_deref(),
+            Some("F")
+        );
+        assert_eq!(
+            nome_pelo_tom(7, Qualidade::Potencia, 2, true),
+            None,
+            "iv/IV é mistura"
+        );
+        assert_eq!(
+            nome_pelo_tom(9, Qualidade::Potencia, 2, true),
+            None,
+            "v/V é mistura"
+        );
+        assert_eq!(
+            nome_pelo_tom(2, Qualidade::Potencia, 0, false),
+            None,
+            "ii é mistura"
+        );
+        assert_eq!(
+            nome_pelo_tom(7, Qualidade::Potencia, 0, false).as_deref(),
+            Some("G")
+        );
+        assert_eq!(
+            nome_pelo_tom(6, Qualidade::Potencia, 0, false),
+            None,
+            "fora do tom"
+        );
+        assert_eq!(
+            nome_pelo_tom(2, Qualidade::Menor, 2, true),
+            None,
+            "já tem terça"
+        );
+    }
 
     #[test]
     fn a_terca_fraca_da_melodia_promove_potencia_e_sus() {

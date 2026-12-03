@@ -301,6 +301,50 @@ fn com_barras(texto: &str, barras: &[usize]) -> String {
 }
 
 /// Acordes de um intervalo qualquer, já sem repetir vizinho.
+/// (tônica, menor) a partir do rótulo do tom (`C`, `Am`, `Bbm`).
+fn tom_do_rotulo(rotulo: &str) -> Option<(usize, bool)> {
+    let rotulo = rotulo.trim();
+    let (base, menor) = match rotulo.strip_suffix('m') {
+        Some(b) if !b.is_empty() => (b, true),
+        _ => (rotulo, false),
+    };
+    crate::chords::classe_do_nome(base).map(|t| (t, menor))
+}
+
+/// Separa raiz e sufixo de um nome de acorde (`D5` → `D` + `5`).
+fn dividir_acorde(nome: &str) -> Option<(usize, &str)> {
+    let mut fim = 0;
+    for (i, c) in nome.char_indices() {
+        match i {
+            0 if ('A'..='G').contains(&c) => fim = c.len_utf8(),
+            1 if c == '#' || c == 'b' => fim = i + c.len_utf8(),
+            _ => break,
+        }
+    }
+    crate::chords::classe_do_nome(&nome[..fim]).map(|c| (c, &nome[fim..]))
+}
+
+/// Nome do acorde na **cifra** (modo simplificado): a voz `5`/`sus` vira a
+/// tríade do grau estável do tom (ADR-0030). Sem tom ou fora dos graus estáveis,
+/// o nome fica como está — o modo avançado mostra a voz.
+#[must_use]
+pub fn nome_do_acorde_no_tom(nome: &str, tom: &str) -> String {
+    let Some((tonica_tom, menor)) = tom_do_rotulo(tom) else {
+        return nome.to_owned();
+    };
+    let Some((classe, sufixo)) = dividir_acorde(nome) else {
+        return nome.to_owned();
+    };
+    let qualidade = match sufixo {
+        "5" => crate::chords::Qualidade::Potencia,
+        "sus4" => crate::chords::Qualidade::SusQuatro,
+        "sus2" => crate::chords::Qualidade::SusDois,
+        _ => return nome.to_owned(),
+    };
+    crate::chords::nome_pelo_tom(classe, qualidade, tonica_tom, menor)
+        .unwrap_or_else(|| nome.to_owned())
+}
+
 fn acordes_no_intervalo(relatorio: &Report, inicio_s: f32, fim_s: f32) -> Vec<ChordPlacement> {
     let mut colocados: Vec<ChordPlacement> = Vec::new();
     let mut anterior = String::new();
@@ -309,12 +353,13 @@ fn acordes_no_intervalo(relatorio: &Report, inicio_s: f32, fim_s: f32) -> Vec<Ch
         if trecho.fim_s <= inicio_s || trecho.inicio_s >= fim_s || trecho.acorde == anterior {
             continue;
         }
+        let nome = nome_do_acorde_no_tom(&trecho.acorde, relatorio.tonalidade.rotulo());
+        position += nome.chars().count() + 1;
         colocados.push(ChordPlacement {
-            position,
-            chord: trecho.acorde.clone(),
+            position: position - (nome.chars().count() + 1),
+            chord: nome.clone(),
         });
-        position += trecho.acorde.chars().count() + 1;
-        anterior.clone_from(&trecho.acorde);
+        anterior = nome;
     }
     colocados
 }
@@ -373,6 +418,7 @@ pub fn acordes_na_grade(
     inicio_s: f32,
     fim_s: f32,
     acordes: &[crate::chords::ChordSegment],
+    tom: &str,
 ) -> Vec<(f32, String)> {
     if periodo_s <= 0.0 || fim_s <= inicio_s {
         return Vec::new();
@@ -381,7 +427,7 @@ pub fn acordes_na_grade(
         acordes
             .iter()
             .rfind(|trecho| trecho.inicio_s <= t + 0.001 && trecho.fim_s > t)
-            .map(|trecho| trecho.acorde.clone())
+            .map(|trecho| nome_do_acorde_no_tom(&trecho.acorde, tom))
     };
     let mut saida: Vec<(f32, String)> = Vec::new();
     let mut anterior: Option<String> = None;
@@ -431,6 +477,7 @@ fn acordes_da_linha(relatorio: &Report, linha: &LinhaAlinhada) -> Vec<ChordPlace
                 linha.inicio_s,
                 linha.fim_s,
                 &relatorio.chords,
+                relatorio.tonalidade.rotulo(),
             )
         } else {
             relatorio
@@ -475,7 +522,7 @@ mod testes_da_grade {
         // Compasso 4/4 de 1,8 s (batida 0,45 s): C na primeira metade, Am7 na
         // segunda — o músico lê `| C - Am7 |`, não quatro acordes.
         let acordes = vec![trecho(0.0, 0.9, "C"), trecho(0.9, 1.8, "Am7")];
-        let batidas = acordes_na_grade(0.0, 0.45, 0.0, 1.8, &acordes);
+        let batidas = acordes_na_grade(0.0, 0.45, 0.0, 1.8, &acordes, "C");
         let nomes: Vec<&str> = batidas.iter().map(|(_, a)| a.as_str()).collect();
         assert_eq!(
             nomes,
@@ -487,18 +534,43 @@ mod testes_da_grade {
     }
 
     #[test]
+    fn a_cifra_nomeia_a_voz_pelo_tom() {
+        // O que soa é `5`; o que se lê é a função (ADR-0030).
+        assert_eq!(super::nome_do_acorde_no_tom("D5", "Dm"), "Dm", "i");
+        assert_eq!(super::nome_do_acorde_no_tom("Bb5", "Dm"), "Bb", "VI");
+        assert_eq!(super::nome_do_acorde_no_tom("F5", "Dm"), "F", "III");
+        assert_eq!(
+            super::nome_do_acorde_no_tom("G5", "Dm"),
+            "G5",
+            "IV/iv é mistura"
+        );
+        assert_eq!(
+            super::nome_do_acorde_no_tom("D5", "C"),
+            "D5",
+            "ii é mistura"
+        );
+        assert_eq!(super::nome_do_acorde_no_tom("G5", "C"), "G", "V");
+        assert_eq!(
+            super::nome_do_acorde_no_tom("Dm7", "Dm"),
+            "Dm7",
+            "já tem terça"
+        );
+        assert_eq!(super::nome_do_acorde_no_tom("D5", "?"), "D5", "sem tom");
+    }
+
+    #[test]
     fn o_acorde_da_batida_e_o_que_esta_soando_nao_o_ultimo_detectado() {
         // Troca fora da batida (entre 2 e 3) não muda o acorde da batida 2.
         let acordes = vec![trecho(0.0, 0.5, "G"), trecho(0.5, 2.0, "D")];
-        let batidas = acordes_na_grade(0.0, 0.5, 0.0, 2.0, &acordes);
+        let batidas = acordes_na_grade(0.0, 0.5, 0.0, 2.0, &acordes, "C");
         let nomes: Vec<&str> = batidas.iter().map(|(_, a)| a.as_str()).collect();
         assert_eq!(nomes, ["G", "D"]);
     }
 
     #[test]
     fn sem_batida_valida_nao_inventa_nada() {
-        assert!(acordes_na_grade(0.0, 0.0, 0.0, 2.0, &[]).is_empty());
-        assert!(acordes_na_grade(0.0, 0.5, 2.0, 2.0, &[]).is_empty());
+        assert!(acordes_na_grade(0.0, 0.0, 0.0, 2.0, &[], "C").is_empty());
+        assert!(acordes_na_grade(0.0, 0.5, 2.0, 2.0, &[], "C").is_empty());
     }
 
     #[test]

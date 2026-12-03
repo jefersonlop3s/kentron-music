@@ -1195,7 +1195,12 @@ pub fn salvar_cifra_da_analise(
     let acordes: Vec<(f32, String)> = resumo
         .acordes
         .iter()
-        .map(|trecho| (trecho.inicio_s, trecho.acorde.clone()))
+        .map(|trecho| {
+            (
+                trecho.inicio_s,
+                mir_engine::sheet::nome_do_acorde_no_tom(&trecho.acorde, tom.unwrap_or("—")),
+            )
+        })
         .collect();
     let secoes: Vec<(f32, f32, Option<String>)> = resumo
         .secoes

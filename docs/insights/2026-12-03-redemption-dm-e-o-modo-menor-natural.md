@@ -182,3 +182,27 @@ tônica é a **terceira** mesmo com o dado certo; **só a cadência (a ordem) p�
    e `IV–V–vi` em D (a deceptiva). Adicionada com peso 0,6, a cadência **cai de
    0,833 para 0,756** (*Faz Chover* → `Bm`). **Recusada** — não separa a
    relativa; o discriminador é a **ênfase da tônica**, não o padrão.
+
+## Implementado (2026-12-03): o nome pelo grau e o desempate por margem
+
+**No núcleo (`mir_engine`):**
+
+- `chords::qualidade_do_grau(tonica, menor, raiz)` — a tríade diatônica do grau.
+- `chords::nome_pelo_tom(...)` — a **voz** (`5`/`sus`) vira a tríade do grau
+  **estável**: `D5` em Dm → `Dm`; `Bb5` → `Bb`; `F5` → `F`. **`G5` fica `G5`**:
+  o `IV` pode ser `iv` (natural) ou `IV` (dórico) — nomear seria chutar. E `D5`
+  em C fica `D5` (o `ii` é mistura).
+- `sheet::nome_do_acorde_no_tom(nome, tom)` aplica na **cifra simplificada** —
+  `sheet::montar` (cifra com letra) e `salvar_cifra_da_analise` (a cifra salva na
+  obra). O modo avançado continua mostrando a voz.
+- Testes: `o_grau_nomeia_o_acorde_sem_terca` (7 asserções) e
+  `a_cifra_nomeia_a_voz_pelo_tom` (8). `cargo test --workspace` verde.
+
+**No voto (bench):**
+
+- `fundir` virou o par **ciclo × cadência**, e a **margem relativa**
+  `(1º − 2º) / 1º` desempata. **8/9 = 0,889** na verdade confirmada (era 0,722
+  no voto dos quatro). O motor e o diatônico ficam como terceira opinião — somar
+  os quatro deixava o pior método arrastar.
+- **Ponto cego declarado:** o `Mountain` (`V` como tônica) — a cadência está
+  confiantemente errada; é o caso que o app deve marcar **ambíguo**.
