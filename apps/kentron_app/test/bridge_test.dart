@@ -60,10 +60,15 @@ Future<void> _garantirCdylib() async {
   if (lib.existsSync() && lib.lastModifiedSync().isAfter(_codigoMaisNovo())) {
     return;
   }
+  // O **ambiente do filho é declarado**: sem `CARGO_TARGET_DIR` explícito, um
+  // `CARGO_TARGET_DIR` do executor (hook, IDE, outra sessão) manda o artefato
+  // para outro lugar e o teste lê um caminho que não existe. Onde o filho
+  // escreve é contrato do teste, não do ambiente de quem o roda.
   final build = await Process.run(
     'cargo',
     ['build', '-p', 'kentron_ffi'],
     workingDirectory: _raiz.path,
+    environment: {'CARGO_TARGET_DIR': '${_raiz.path}/target'},
   );
   if (build.exitCode != 0) {
     fail(

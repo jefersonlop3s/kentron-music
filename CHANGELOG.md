@@ -3,7 +3,9 @@
 
 O `bridge_test.dart` dependia de alguém ter rodado `cargo build -p kentron_ffi`: com o `cdylib` velho contra bindings novos, o decode SSE falhava com **"Value not in range"** — um erro que não aponta para a causa. Agora o `setUpAll` compara a **mtime** do `cdylib` com a do código Rust (`crates/**`, `Cargo.toml`, `Cargo.lock`) e roda o build quando falta ou está atrasado; falha com a saída do cargo se o build falhar.
 
-**Provado nos dois sentidos:** sem mudança, o teste não reconstrói (roda em <1 s); com `touch` numa fonte, reconstruiu (dylib 12:16:49 > fonte 12:16:44) e passou. `flutter test` **189** e `flutter analyze` limpos.
+**Provado nos dois sentidos:** sem mudança, o teste não reconstrói (roda em <1 s); com `touch` numa fonte, reconstruiu (dylib 12:16:49 > fonte 12:16:44) e passou.
+
+**Ambiente do filho declarado:** o `cargo` do teste recebe `CARGO_TARGET_DIR` explícito — um `CARGO_TARGET_DIR` do executor mandava o artefato para outro lugar e o teste lia um caminho inexistente. Provado com `CARGO_TARGET_DIR=/tmp/...` no executor: o teste construiu no `target/` do workspace (dylib 12:19:48 > fonte 12:19:26) e passou. (O hook de native assets ainda herda o env e cria o diretório do executor; não quebra porque lê o caminho do JSON do cargo.) `flutter test` **189** e `flutter analyze` limpos.
 
 ## [feat] Fusão ciclo × cadência no núcleo — e a calibração medida (2026-12-03)
 
