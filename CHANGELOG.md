@@ -1,4 +1,14 @@
 # Changelog
+## [med] Ciclo de quintas como segundo estimador de tom: 87% de tônica contra o Krumhansl (2026-12-02)
+
+O dono formulou o método (acorde maior é `I`, `IV` ou `V`; o centro da janela é a tônica) e pediu para exercitar no repertório. Registro em [insight](docs/insights/2026-12-02-ciclo-de-quintas-como-segundo-estimador.md).
+
+- **31 faixas** (27 do acervo de blues + 4 da biblioteca): **tônica 27/31 = 87%**, **tônica + modo 25/31 = 81%** de concordância com o Krumhansl.
+- **Acorde de potência não vota no modo**: com `5` pesando como maior, a concordância de modo caía; corrigido (peso 0,35, sem voto de modo), subiu para 81%. A terça é pré-requisito do modo.
+- As 6 discordâncias são de três tipos: **modo** (E × Em, D × Dm), **relativa** (C × Am) e **quarta** (A × D, Gm × Cm, Dm × Gm) — e todas as de quarta têm margem baixa (0,05–0,15).
+- **Dois estimadores independentes**: croma (Krumhansl) e acordes (ciclo) erram por motivos diferentes — concordância é confiança, discordância é `R07`. O ciclo não substitui o croma: herda o erro dos acordes.
+- **Outro método?** Quatro famílias: croma, acordes, bayesiano/HMM sobre tons (com modulação) e aprendizado profundo; nenhuma é "a certa".
+
 ## [docs] Acústico × elétrico vem do metadado, não do áudio (2026-12-02)
 
 Decisão do dono: não é preciso classificar o baixo por timbre — se a obra se intitula *acústica*, já se sabe. O rótulo é de **apresentação**, não de análise: registro, afinação e guia partem do mesmo E1 nos dois instrumentos, então um rótulo errado não custa medição. Registrado na [medição do baixo em blues](docs/insights/2026-12-02-medicao-do-baixo-em-27-gravacoes-de-blues.md).
