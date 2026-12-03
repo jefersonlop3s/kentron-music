@@ -1,4 +1,12 @@
 # Changelog
+## [fix] O editor de tom também transpõe cifra sem graus (2026-12-03)
+
+A prova sobre uma obra **real** da biblioteca (*Faz Chover*, análise anterior à estrutura em graus) achou o buraco: mudar o tom preferido escrevia `{key: C}` e **deixava os acordes em `A`** — a cifra mentia. Análise sem `grau` (ou ausente) agora é transposta pelo **intervalo** a partir do tom que a cifra declara (`sheet::transpor_por_intervalo`, raiz **e** baixo); o caminho por graus continua para análise nova, que é o caso do motor atual.
+
+**Defeito contornado:** o motor de harmonia grafa `Gb` +3 semitons como **`Bbb`** (dois acidentes) — correto para partitura, ilegível numa cifra; o caminho por intervalo usa a classe canônica (`A`). O round-trip do motor (que preserva `F##dim`) fica como está.
+
+Prova real (cópia da obra, sem tocar no original): `A → C` deu `C · F · G`, `Gb5 → A5`, ficha preservada. Teste `editar_o_tom_de_analise_antiga_transpoe_pelo_intervalo`.
+
 ## [feat] O editor de tom: mudar o tom preferido regera a cifra pela estrutura (2026-12-03)
 
 ADR-0030, item 1: o tom agora é **dado editável** de verdade. Mudar o **tom preferido** da obra (`editar_obra`) **regera a cifra pela análise já salva**, transposta pelos graus — raiz **e baixo da barra** (`D9/F#` em D vira **`C9/E`** em C) — sem reanalisar o áudio. A edição é **atômica**: ou o tom e a cifra mudam juntos, ou nada muda (análise corrompida estoura em vez de deixar a cifra no tom velho em silêncio).

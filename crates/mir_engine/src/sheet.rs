@@ -328,6 +328,24 @@ pub fn transpor_nome(nome: &str, grau: u8, de: usize, para: usize) -> String {
     }
 }
 
+/// Desloca **raiz e baixo** por um intervalo fixo de semitons, sem tom de origem.
+///
+/// É o caminho para cifra **sem graus** (análise anterior à estrutura, ADR-0030):
+/// a transposição por intervalo preserva a qualidade e evita a grafia de dois
+/// acidentes que o motor de harmonia usa (`Gb` +3 → `Bbb`); aqui sai **`A`**,
+/// como o músico lê.
+#[must_use]
+pub fn transpor_por_intervalo(nome: &str, delta: usize) -> String {
+    let bytes = nome.as_bytes();
+    let raiz_len = if bytes.len() >= 2 && (bytes[1] == b'#' || bytes[1] == b'b') {
+        2
+    } else {
+        1
+    };
+    let classe = crate::chords::classe_do_nome(&nome[..raiz_len.min(nome.len())]).unwrap_or(0);
+    transpor_nome(nome, classe as u8, 0, delta % 12)
+}
+
 /// (tônica, menor) a partir do rótulo do tom (`C`, `Am`, `Bbm`).
 pub(crate) fn tom_do_rotulo(rotulo: &str) -> Option<(usize, bool)> {
     let rotulo = rotulo.trim();
@@ -580,6 +598,11 @@ mod testes_da_grade {
         assert_eq!(super::transpor_nome("D5", 0, 2, 0), "C5");
         assert_eq!(super::transpor_nome("A", 7, 2, 0), "G");
         assert_eq!(super::transpor_nome("Bm", 9, 2, 0), "Am");
+        // A → C (+3) por **intervalo**: `Gb` é `A` (não `Bbb`), e o baixo vai junto.
+        assert_eq!(super::transpor_por_intervalo("A", 3), "C");
+        assert_eq!(super::transpor_por_intervalo("Gb5", 3), "A5");
+        assert_eq!(super::transpor_por_intervalo("Bm7", 3), "Dm7");
+        assert_eq!(super::transpor_por_intervalo("D/F#", 3), "F/A");
     }
 
     #[test]

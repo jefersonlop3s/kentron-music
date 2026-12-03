@@ -1071,22 +1071,64 @@ pub fn editar_obra(
         .get("preferred_key")
         .map(|t| t.trim().to_owned());
     if tom_anterior != tom_novo {
-        if let Some(hash) = bundle.versao().gravacao().map(|g| g.hash().to_owned()) {
-            if let Some(analise) = ler_analise(base_dir.clone(), hash)? {
-                let chordpro = chordpro_da_analise(titulo, tom_novo.as_deref(), &analise.resumo);
-                let mut regerada =
-                    ChordProParser::parse(&chordpro).map_err(|e| format!("cifra inválida: {e}"))?;
-                // Os dados da obra (artista, álbum, ano, faixa) não estão na
-                // cifra: entram de volta, e o que a cifra escreveu vence.
-                for (chave, valor) in &song.metadata {
-                    regerada
-                        .metadata
-                        .entry(chave.clone())
-                        .or_insert_with(|| valor.clone());
+        let analise = if let Some(hash) = bundle.versao().gravacao().map(|g| g.hash().to_owned()) {
+            ler_analise(base_dir.clone(), hash)?
+        } else {
+            None
+        };
+        // Com a **estrutura em graus** a cifra é reconstruída da análise (grafia
+        // pelo tom). Sem ela — análise antiga ou ausente — a cifra é transposta
+        // pelo **intervalo** a partir do tom que ela declara: trocar só o `{key}`
+        // deixaria o `{key: C}` mentindo sobre acordes em A.
+        let com_graus = analise.as_ref().is_some_and(|a| {
+            a.resumo.fundida.is_some() && a.resumo.acordes.iter().all(|t| t.grau.is_some())
+        });
+        let mut regerada = if let (Some(analise), true) = (analise.as_ref(), com_graus) {
+            ChordProParser::parse(&chordpro_da_analise(
+                titulo,
+                tom_novo.as_deref(),
+                &analise.resumo,
+            ))
+            .map_err(|e| format!("cifra inválida: {e}"))?
+        } else {
+            let tem_acordes = song
+                .sections
+                .iter()
+                .any(|secao| secao.lines.iter().any(|linha| !linha.chords.is_empty()));
+            // Limpar o tom preferido volta ao tom detectado, quando conhecido.
+            let alvo = tom_novo.clone().or_else(|| {
+                analise
+                    .as_ref()
+                    .map(|a| a.resumo.tonalidade.nome.trim().to_owned())
+            });
+            match (tem_acordes, alvo.filter(|t| !t.is_empty() && t != "—")) {
+                (true, Some(alvo)) => {
+                    let delta = (key_note(&alvo)?.pitch_class() - song_key(&song)?.pitch_class())
+                        .rem_euclid(12) as usize;
+                    let mut transposta = song.clone();
+                    for secao in &mut transposta.sections {
+                        for linha in &mut secao.lines {
+                            for marca in &mut linha.chords {
+                                marca.chord =
+                                    mir_engine::sheet::transpor_por_intervalo(&marca.chord, delta);
+                            }
+                        }
+                    }
+                    transposta.metadata.insert("key".to_owned(), alvo);
+                    transposta
                 }
-                song = regerada;
+                _ => song.clone(),
             }
+        };
+        // Os dados da obra (artista, álbum, ano, faixa) não estão na cifra:
+        // entram de volta, e o que a cifra escreveu vence.
+        for (chave, valor) in &song.metadata {
+            regerada
+                .metadata
+                .entry(chave.clone())
+                .or_insert_with(|| valor.clone());
         }
+        song = regerada;
     }
     let song_id =
         notation_bundle::bundle::SongId::new(&id).map_err(|erro| format!("id inválido: {erro}"))?;
@@ -4055,6 +4097,58 @@ mod tests {
         assert_eq!(dados.artista.as_deref(), Some("Fernandinho"));
         assert_eq!(dados.album.as_deref(), Some("Uma Nova História"));
         assert_eq!(dados.tom_preferido.as_deref(), Some("C"));
+    }
+
+    #[test]
+    fn editar_o_tom_de_analise_antiga_transpoe_pelo_intervalo() {
+        // Análises de antes da estrutura em graus não têm `grau`: transpor só o
+        // `{key}` faria a cifra **mentir** (tom C com acordes em A). O intervalo
+        // é a saída honesta.
+        let scratch = Scratch::new("tom-analise-antiga");
+        let base = scratch.base_dir();
+        let audio = audio_de_mentira(&scratch, "antiga.wav", b"gravacao");
+        let hash = hash_do_arquivo(&audio).expect("hash");
+        let salvo = salvar_gravacao_na_biblioteca(
+            base.clone(),
+            audio.clone(),
+            "Antiga".to_owned(),
+            Some("A".to_owned()),
+            None,
+        )
+        .expect("salvar");
+        salvar_na_biblioteca(
+            base.clone(),
+            salvo.id.clone(),
+            "{title: Antiga}\n{key: A}\n[Verse]\n[A]texto [D]aqui [E]fim\n".to_owned(),
+        )
+        .expect("salvar a cifra");
+        let mut resumo = resumo_com_acordes();
+        resumo.hash_entrada = hash;
+        resumo.tonalidade.nome = "A".to_owned();
+        resumo.fundida = None;
+        for trecho in &mut resumo.acordes {
+            trecho.grau = None;
+        }
+        salvar_analise(base.clone(), audio, resumo).expect("análise antiga");
+
+        editar_obra(
+            base.clone(),
+            salvo.id.clone(),
+            "Antiga".to_owned(),
+            None,
+            None,
+            None,
+            None,
+            Some("C".to_owned()),
+        )
+        .expect("corrigir o tom");
+
+        let chordpro = carregar_da_biblioteca(base, salvo.id).expect("ler");
+        assert!(chordpro.contains("{key: C}"), "{chordpro}");
+        assert!(
+            chordpro.contains("[C]texto [F]aqui [G]fim"),
+            "de A para C são +3 semitons: {chordpro}"
+        );
     }
 
     #[test]
