@@ -7,6 +7,8 @@ A sequência `Am7 · G9add4/7 · D9/F# · Fmaj7 · Esus479` (notação do dono: 
 
 **Defeito corrigido no caminho:** o ciclo comparava a **qualidade exata** e o `Am7` (`MenorSete`) não contava como `i`, nem o `Fmaj7` como `IV` — agora compara a **qualidade de base** (a extensão não esconde a tríade), com o teste `a_extensao_nao_esconde_a_triade`. Sem isso, o ciclo nem via a tônica.
 
+**As três menores no mesmo laço:** a **natural** explica o `i`/`VII`/`VI` (`Am7`, `G9`, `Fmaj7`), a **melódica** o `i`/`IV`/`V`-9 (`Am7`, `D9/F#`, `Esus479` — o `F#` é a 6ª aumentada), e a **harmônica** só como **função** (o `V`), com a sensível `G#` **ausente** (o `sus4` traz `A` no lugar da terça). A tônica é uma; a escala são três — cada variante entra por um **grau**.
+
 **Falta:** a fusão fazer o **confronto** (tônica × quinta × quarta) antes de afirmar; o teste da sequência ficou `#[ignore]` com a verdade (`Am`). Relatório no [insight](docs/insights/2026-12-03-a-sequencia-do-dono.md).
 
 ## [med] A menor harmônica é a escala do `V`, não a da peça (2026-12-03)

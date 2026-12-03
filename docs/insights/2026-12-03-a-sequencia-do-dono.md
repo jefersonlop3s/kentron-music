@@ -68,3 +68,33 @@ A fusão ainda **não faz o confronto**: cai no último acorde (`Em`). O teste d
 sequência ficou `#[ignore]` com a verdade (`Am`) — é o próximo passo do produto:
 quando a cadência aponta o último acorde, testar **tônica, quinta e quarta**
 contra os acordes (com as escalas como auxílio) antes de afirmar.
+
+## As três menores na sequência (2026-12-03)
+
+O dono fechou a leitura: é um groove de **gospel/R&B/blues/jazz** em **Am**, e o
+detalhe é que a sequência tem **as três menores** — cada uma entrando por uma
+**função**:
+
+| acorde | grau em Am | natural | harmônica | melódica |
+|---|---|---|---|---|
+| `Am7` | `i` | ✓ | ✓ | ✓ |
+| `G9add4/7` | `VII` | ✓ (o `G`) | ✗ (a harmônica tem `G#`) | ✗ (idem) |
+| `D9/F#` | `IV` | ✗ (o `F#`) | ✗ (o `F#`) | **✓** (o `F#` = 6ª aumentada) |
+| `Fmaj7` | `VI` | ✓ (o `F`) | ✓ (o `F`) | ✗ (a melódica tem `F#`) |
+| `Esus479` | `V` | ✗ (o `F#`) | ✗ (o `F#`) | **✓** |
+
+**Cobertura:** natural **3** (`i`, `VII`, `VI`), melódica **3** (`i`, `IV`,
+`V`-9), harmônica **2** — e a assinatura dela, o **`G#`**, **não aparece em
+acorde nenhum**: o `Esus479` traz o `A` no lugar da terça.
+
+- **Natural** → o `bVII` (`G`) e o `bVI` (`F`) — o som "gospel menor" com o `G9`.
+- **Melódica** → a **6ª aumentada** (`F#`): é ela que faz o `IV` ser **maior**
+  (`D9/F#`) e o `V` ter a 9ª. É a nota que separa "menor de igreja" de "menor de
+  escola".
+- **Harmônica** → presente **como função** (o `V`, o `E` que não resolve), mas
+  **sem a sensível** — o `sus4` evita o `G#`. Usa-se o **dominante** da
+  harmônica, não a escala dela.
+
+**A tônica é uma; a escala, três** — e cada variante entra por um **grau
+diferente**. É a prova de que "qual escala" não tem resposta única: quem diz de
+qual variante o grau vem é a **função**.
