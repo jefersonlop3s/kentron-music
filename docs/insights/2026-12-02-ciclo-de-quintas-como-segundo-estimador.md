@@ -10,6 +10,13 @@
 
 ## O método, formalizado
 
+**É presença, não ordem.** O método não olha a sequência acorde a acorde: ele
+responde *"quais graus esta música usa, e por quanto tempo cada um"*. Em `C`, a
+música está carregada de `I`, `IV` e `V` — `C`, `F`, `G` — em qualquer ordem; o
+**centro do ciclo** (o `I`) é a tônica. A ordem importa para a **cadência**
+(seção seguinte), não para a armadura. *Correção do dono, 2026-12-02: a leitura
+"o I no meio da progressão" é errada; o que decide é qual acorde é o `I`.*
+
 Para um acorde maior observado `X`, os três centros possíveis são `X` (I),
 `X+7` (IV de X) e `X+5` (V de X). Generalizando para a harmonia inteira: cada
 candidato a tom `K` recebe peso dos graus diatônicos, com o **centro** pesando
@@ -189,3 +196,16 @@ terça). O modo do tom tem de sair da **evidência de nível de peça** — enca
 diatônico, cadência e croma — e, quando ela não bastar, o tom sai **ambíguo**.
 O caminho da melodia continua valendo para material onde ela canta a terça
 (gospel/pop), não como remédio universal.
+
+## Cadências como padrões de graus, por seção (material do dono, em construção)
+
+O dono está montando um material de **cadências como padrões de graus** —
+`IV–VI–V` (`C–F–Am–G`), `VI–IV–I–G` (`Am–F–C–G`) — comparadas **por trecho**
+(verso, refrão, coro). A hipótese: o padrão cadencial da seção entrega a tônica,
+e se repete em muitas obras de pop.
+
+**O que o motor já tem:** `sections` no relatório e os acordes com tempo.
+**O que limita:** **45% das 31 faixas não têm nenhuma cadência `V→I`** nos
+acordes detectados — a transição de acorde é o gargalo (a mesma terça ausente).
+Comparar cadência antes de melhorar a transição mede o erro do detector, não a
+cadência. **Aguardo o material** para testar contra as seções reais.
