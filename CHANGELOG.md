@@ -1,4 +1,17 @@
 # Changelog
+## [med] Motor de tonalidade do dono rodado no corpus real: 29/31 de tônica, mas não corrige o Faz Chover (2026-12-02)
+
+O `tonalidade.py` do dono (6 métodos + estilos + armadura + Viterbi + K01–K08) foi rodado em **31 faixas** com evidência real: chroma CQT do áudio por trecho, baixo do nosso detector e acordes do motor. Scripts em `tools/bench/tonalidade.py` e `corpus_tonalidade.py`; análise no [insight](docs/insights/2026-12-02-avaliacao-do-motor-de-tonalidade-do-dono.md).
+
+- **Tônica igual ao nosso Krumhansl em 29/31 (94%)**; o ganho é o **rótulo modal** (`blues menor`, `dórico`), a **armadura** e os **alertas** — o Krumhansl não dá nada disso.
+- **Confiança baixa e margem pequena** (0,13–0,45; 0,01–0,20), honesto para o material. **K06 em 31/31** e **K08 em 24/31**: saturaram.
+- ***Faz Chover* continua `A`** (verdade `D`): o **chroma do mix é quase plano** (entropia **3,55**/3,58; A 11,4% × D 9,6%; **G# 8,2% × G 8,3%** num tom sem G#), o Krumhansl dá A +0,87 × D +0,71, e o acorde (gravidade +1,4 para D) perde para o perfil (+10,2) porque perfil/encaixe pesam 12 e a gravidade 6.
+- **HPSS quase não muda** (3,51) — não é percussão; é o chroma do mix.
+- **Patch de "cobertura de acordes"** sobe a confiança (Agnus 0,60; Rendido 0,51) mas **não corrige** o Faz Chover e **quebra** o *Tudo é Teu* (vira D): o peso precisa de calibração e o `bVII` legítimo atrapalha.
+- **O demo superestima**: `D G A D` dá 0,74 no simbólico e 0,28 no áudio.
+
+**Recomendação:** chroma harmônico de `bass+other` (não HPSS), calibrar acorde × chroma no corpus e limiares de K06/K05 para mix real.
+
 ## [med] *Faz Chover* é D; a terça não está no material (2026-12-02)
 
 O dono confirmou: *Faz Chover* é **D** (intro `Bm–G–D–A` 2×, `G9` antes da voz, voz em D). O motor diz **A** (margem 0,15) — **errado**; o ciclo e o encaixe diatônico dizem `D` e acertam. Na leitura certa a intro é `vi–IV–I–V`; na do motor seria `ii–bVII–IV–I`, com o `G` como empréstimo. **Primeira evidência real de que o segundo estimador corrige o primeiro.**
