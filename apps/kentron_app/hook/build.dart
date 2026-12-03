@@ -1,9 +1,42 @@
+import 'dart:io';
+
 import 'package:flutter_rust_bridge_hooks/flutter_rust_bridge_hooks.dart';
 
+/// A raiz do workspace, achada **pelo conteúdo** (não pelo cwd).
+///
+/// O hook roda com um diretório de trabalho que depende de quem chamou o
+/// Flutter; um `../../target` relativo aponta para lugares diferentes em cada
+/// contexto. Procurar o `Cargo.toml` + `crates/kentron_ffi` subindo a árvore é
+/// independente de quem chamou.
+String _raizDoWorkspace() {
+  var dir = Directory.current;
+  for (var i = 0; i < 8; i++) {
+    final temWorkspace = File('${dir.path}/Cargo.toml').existsSync() &&
+        Directory('${dir.path}/crates/kentron_ffi').existsSync();
+    if (temWorkspace) {
+      return dir.path;
+    }
+    if (dir.path == dir.parent.path) {
+      break;
+    }
+    dir = dir.parent;
+  }
+  throw StateError(
+    'workspace não encontrado a partir de ${Directory.current.path}',
+  );
+}
+
 void main(List<String> args) async {
+  // O **ambiente do cargo é declarado**: sem `CARGO_TARGET_DIR` explícito, um
+  // `CARGO_TARGET_DIR` do executor (hook de outra sessão, IDE, CI) manda o
+  // artefato para fora do workspace — o build até funciona (o caminho vem do
+  // JSON do cargo), mas polui o ambiente de quem roda e sai do lugar onde o
+  // resto do workspace constrói.
+  final alvo = '${_raizDoWorkspace()}/target';
   await build(args, (input, output) async {
-    await const FlutterRustBridgeNativeAssetsBuilder(
+    await FlutterRustBridgeNativeAssetsBuilder(
       cratePath: '../../crates/kentron_ffi',
+      extraCargoEnvironmentVariables: {'CARGO_TARGET_DIR': alvo},
     ).run(input: input, output: output);
   });
 }

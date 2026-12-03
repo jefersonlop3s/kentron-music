@@ -1,4 +1,10 @@
 # Changelog
+## [fix] O hook de native assets pina o `target/` do workspace (2026-12-03)
+
+O `hook/build.dart` usava o builder com o ambiente herdado: um `CARGO_TARGET_DIR` do executor mandava o artefato para fora do workspace (o build funcionava — o caminho vem do JSON do cargo —, mas poluía o ambiente de quem roda). Agora o builder recebe `CARGO_TARGET_DIR` **explícito**, e a raiz do workspace é achada **pelo conteúdo** (`Cargo.toml` + `crates/kentron_ffi`), não pelo cwd — o hook roda com um diretório de trabalho que depende de quem chamou o Flutter.
+
+**Provado:** com `CARGO_TARGET_DIR=/tmp/alvo-hook` no executor, `flutter test` (189) passou e **nenhum diretório** foi criado em `/tmp`; o artefato saiu no `target/` do workspace.
+
 ## [test] O teste de ponte constrói o `cdylib` quando está velho (2026-12-03)
 
 O `bridge_test.dart` dependia de alguém ter rodado `cargo build -p kentron_ffi`: com o `cdylib` velho contra bindings novos, o decode SSE falhava com **"Value not in range"** — um erro que não aponta para a causa. Agora o `setUpAll` compara a **mtime** do `cdylib` com a do código Rust (`crates/**`, `Cargo.toml`, `Cargo.lock`) e roda o build quando falta ou está atrasado; falha com a saída do cargo se o build falhar.
