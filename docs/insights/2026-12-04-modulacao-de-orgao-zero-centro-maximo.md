@@ -68,3 +68,38 @@ um medidor que recupera 30 cents no sintético e **14,5 cents a 6 Hz** no materi
 real. O que identifica não é "ter energia em 4–8 Hz", é **o que** modula (altura ×
 amplitude) e **em que taxa** — um pad não tem roda, um órgão tem leslie, e um
 instrumento de arco tem vibrato de altura sem tremolo de 0,4.
+
+## Metal (`Hot Horn Section`): o mesmo protocolo, três posições
+
+**Correção do dono:** `Brass` e `Hot Horn Section` são o **mesmo patch** — mediu-se
+um só, com as três posições do wheel, nota por nota (C3/C4/C5 soando).
+
+| wheel | C3 | C4 | C5 |
+|---|---|---|---|
+| **centro** | 0,3 cents · trm 0,05 | 0,4 · 0,05 | 7,3* · 0,08 |
+| **máximo** | 3,0 cents @6,2 Hz | **14,3 cents @6,2 Hz** | **19,4 cents @6,2 Hz** |
+| **zero** | trm 0,24 @1,0 Hz | trm 0,38 @2,3 Hz | trm 0,57 @0,6 Hz |
+
+\* outlier do medidor no C5 (fundamental fraca); o C4, que é o caso limpo, dá 0,4.
+
+**Leitura:** no **centro** a modulação está desligada (0,3–0,4 cents no C3/C4); no
+**máximo** há **vibrato de altura a 6,2 Hz** (14,3 cents no C4 e 19,4 no C5 — mais
+fundo que o órgão, que dá 14,9 a 6,0); no **zero** o que aparece é **envelope**
+(0,24–0,57 a **0,6–2,3 Hz**), não modulação periódica — a taxa é baixa demais e se
+confunde com o *swell* do naipe, então **não** se atribui a leslie.
+
+**Timbre do patch:** centroide **1192 Hz** no C4 (entre o órgão, 1062, e o violão,
+2257), ataque **10–12 ms** (rápido, de língua) contra **579 ms** do órgão. Com o
+wheel no máximo o ataque medido sobe para 216 ms, porque o vibrato mexe no
+envelope — **limite do medidor**, não do instrumento.
+
+## Terceiro defeito do medidor: a fundamental fraca do metal
+
+No C5 desse patch a fundamental está **−21,8 dB** e o pico é o **4º harmônico**
+(2091 Hz): o rastreador travou em **1567 Hz = 3 × 523** e escreveu `G6`. Correção:
+a referência da altura passa a vir do **`pyin`** (robusto a fundamental fraca) e o
+rastreador espectral mede só o **desvio em torno dela** (±6%). Com isso o C5 volta
+a **522,9 Hz** e o vibrato do máximo aparece (19,4 cents @6,2 Hz).
+
+**Registro do take:** o C5 estourava **um canal** no estéreo (a soma mono cai a
+0,35) — o pico 1,0 do corte era isso, não o arquivo inteiro.

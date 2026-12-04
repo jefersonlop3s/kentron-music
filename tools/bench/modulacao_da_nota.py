@@ -31,7 +31,7 @@ def nota(midi: float) -> str:
     return f"{nomes[m % 12]}{m // 12 - 1}"
 
 
-def serie_f0(y: np.ndarray, sr: int) -> np.ndarray:
+def serie_f0(y: np.ndarray, sr: int, f_ref: float | None = None) -> np.ndarray:
     """F0 por quadro, com a fundamental decidida no espectro MÉDIO.
 
     O pico de um quadro pode ser um harmônico (o órgão tem fundamental fraca).
@@ -50,17 +50,17 @@ def serie_f0(y: np.ndarray, sr: int) -> np.ndarray:
         [np.abs(np.fft.rfft(y[i * PASSO : i * PASSO + JANELA] * jan, n=n_fft)) for i in range(n)]
     )
     medio = quadros.mean(axis=0)
-    banda = (freqs_z >= 60.0) & (freqs_z <= 2000.0)
-    idx = np.flatnonzero(banda)
-    pico = idx[int(np.argmax(medio[banda]))]
-    f_ref = freqs_z[pico]
-    for div in (8, 6, 4, 3, 2):
-        alvo = f_ref / div
-        if alvo < 60.0:
-            continue
-        j = int(round(alvo / passo_hz))
-        if 1 <= j < len(medio) - 1 and medio[max(0, j - 2) : j + 3].max() >= 0.15 * medio[pico]:
-            if medio[max(0, j - 2) : j + 3].max() >= 0.15 * medio[pico]:
+    if f_ref is None:
+        banda = (freqs_z >= 60.0) & (freqs_z <= 2000.0)
+        idx = np.flatnonzero(banda)
+        pico = idx[int(np.argmax(medio[banda]))]
+        f_ref = freqs_z[pico]
+        for div in (8, 6, 4, 3, 2):
+            alvo = f_ref / div
+            if alvo < 60.0:
+                continue
+            j = int(round(alvo / passo_hz))
+            if 1 <= j < len(medio) - 1 and medio[max(0, j - 2) : j + 3].max() >= 0.15 * medio[pico]:
                 f_ref = alvo
                 break
 
@@ -121,7 +121,12 @@ def medir(caminho: str) -> dict:
     rms_t = rms[ini_m:fim_m]
 
     trecho_t = y[ini_m * PASSO : fim_m * PASSO]
-    f0 = serie_f0(trecho_t, sr)
+    # a referencia da altura vem do pyin (robusto a fundamental fraca); o
+    # rastreador espectral mede so o desvio em volta dela
+    f0_py, _voz, _ = librosa.pyin(trecho_t, fmin=60, fmax=2500, sr=sr, frame_length=4096)
+    validos = f0_py[~np.isnan(f0_py)]
+    referencia = float(np.median(validos)) if len(validos) else None
+    f0 = serie_f0(trecho_t, sr, referencia)
     val = f0[~np.isnan(f0)]
     if len(val) < 8:
         return {"arquivo": os.path.basename(caminho), "erro": "sem altura"}

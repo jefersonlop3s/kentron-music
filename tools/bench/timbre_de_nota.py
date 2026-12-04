@@ -132,15 +132,16 @@ def medir(caminho: str) -> dict:
     env = librosa.feature.rms(y=y, frame_length=256, hop_length=32)[0]
     tf = librosa.frames_to_time(np.arange(len(env)), sr=sr, hop_length=32)
     pt = librosa.frames_to_time(pico_frame, sr=sr, hop_length=hop)
-    sel = (tf >= max(0.0, pt - 0.4)) & (tf <= pt + 0.05)
+    sel = (tf >= max(0.0, pt - 1.2)) & (tf <= pt + 0.05)
     seg_a, ts_a = env[sel], tf[sel]
     ataque_ms = float("nan")
     if len(seg_a) > 10:
         p = float(seg_a.max())
         i90 = int(np.argmax(seg_a >= 0.9 * p))
         i10 = np.where(seg_a[: i90 + 1] <= 0.1 * p)[0]
-        base = float(ts_a[int(i10[-1])]) if len(i10) else float(ts_a[0])
-        ataque_ms = (float(ts_a[i90]) - base) * 1000
+        if len(i10):
+            ataque_ms = (float(ts_a[i90]) - float(ts_a[int(i10[-1])])) * 1000
+        # sem o ponto de 10% dentro de 1,2 s, o ataque nao e medivel — nan, nao zero
 
     dec = rms[inicio:fim]
     dec_db = 20 * np.log10(dec + 1e-12)
