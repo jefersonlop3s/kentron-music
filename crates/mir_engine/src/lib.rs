@@ -258,7 +258,7 @@ pub fn analyze_com_com_audio(
     // O baixo é lido **fora** do croma: o croma dobrou o registro, e é o
     // registro que separa `C` de `C/E` (ADR-0014, bloco 4). Os trechos usam
     // os mesmos limites dos acordes, para a inversão ser comparável.
-    let baixo = baixo::extrair(spectro, audio.taxa);
+    let baixo = baixo::extrair(spectro, audio.taxa, Some(audio));
     // Energia da banda do baixo, relativa à mediana da música: é o que separa
     // "não há baixo tocando" de "há baixo e não consegui resolver". Nem toda
     // introdução tem grave, e nem sempre o baixo fala — abster ali é acerto.
