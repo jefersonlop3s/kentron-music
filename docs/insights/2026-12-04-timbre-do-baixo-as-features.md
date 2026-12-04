@@ -110,3 +110,26 @@ fina.
 harmônicos) + o tracking (suavização/Viterbi) + a fusão de notas curtas;
 (2) recalibrar o gate no próprio Rust contra o `so_bass`; (3) só então a linha —
 e a inversão depois dela.
+
+## 7. O experimento da janela e do tracking (2026-12-04)
+
+Tentei as duas peças do plano e **medi** contra o `so_bass`:
+
+| variante | notas | cobertura | classe |
+|---|---|---|---|
+| **baseline** (4096, per-frame, MIDI) | **257** | **40,7 s** | **21,2%** |
+| 8192 (per-frame, MIDI) | 37 | 10,4 s | 20,0% |
+| 4096 + Viterbi binário + classe | 195 | 35,6 s | 21,4% |
+| 8192 + Viterbi + classe | 19 | 6,6 s | 0,0% |
+
+**As duas pioraram.** A **8192** derruba a cobertura (37 notas/10,4 s): o
+`para_cada_pico` (piso de 30% do máximo do quadro) e a janela de 186 ms
+cortam/borram o ataque — a nota some. O **Viterbi binário** (candidatos a 1,0 +
+penalidade 0,35) fica **pegajoso**: a nota só muda quando a antiga sai da margem,
+e a linha vira trechos longos da nota errada (0% no 8192). **O baseline fica.**
+
+**O próximo:** o Viterbi com a **força da emissão** (não binária) e a **transição
+por classe** (a oitava não é troca de nota), com o **onset** (a nota nova paga no
+ataque); o **piso** do `para_cada_pico` para a 8192 (ou uma análise dedicada ao
+grave); e o gate recalibrado no Rust. O baseline fica até uma variante bater
+21,2% / 40,7 s.
