@@ -103,5 +103,5 @@ Ressalvas abertas:
    3. **[E-001](../epics/E-001-registro-do-evento-e-alinhamento-metrico.md)** — registro do evento e alinhamento métrico (F3–F5 abertos); alimenta a cifra de E-005.
    4. **[E-006](../epics/E-006-palco-conectado.md)** — palco conectado (R2/R3); depende da **ADR-0022 aceita**, do spike S4 e do crate `band_mesh` (a criar).
    5. **[E-003](../epics/E-003-design-das-telas.md)** — absorvido pela E-004 no escopo de telas.
-   6. **[E-002](../epics/E-002-identidade-de-instrumento.md)** — **bloqueado por material** (biblioteca IK Multimedia a instalar).
+   6. **[E-002](../epics/E-002-identidade-de-instrumento.md)** — **bloqueado por material** (biblioteca própria a instalar — obrigado).
 3. **Sem mudança de alvo:** a ADR-0002 e o escopo das releases permanecem integrais — mudou a **sequência**, não o escopo. A ordem viva está no [ROADMAP](../ROADMAP.md).

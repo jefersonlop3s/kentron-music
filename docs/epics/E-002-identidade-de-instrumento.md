@@ -25,7 +25,7 @@ Dizer **qual instrumento** soa em cada trecho — **família** (arco, sopro/meta
 
 ## O material que FECHA este épico (indicado pelo dono)
 
-O dono: *“tenho biblioteca da **IK Multimedia** com **Pianos e Orquestras reais**, **sala de Berlim** com **vários microfones captando uma mesma nota**… mas não tenho instalado neste momento pois ocupa muito espaço.”*
+O dono: *“tenho biblioteca **própria** com **Pianos e Orquestras reais**, **sala de Berlim** com **vários microfones captando uma mesma nota**… mas não tenho instalado neste momento pois ocupa muito espaço.”*
 
 Esse material é **decisivo**, e por três razões que **nenhum** material anterior dava:
 
@@ -61,6 +61,6 @@ O épico **não se resolve por parâmetro**: exige decisão registrada, porque t
 3. **Qual é a SAÍDA e seu escopo:** família × instrumento × confiança × **abstenção** — e onde entra na **cifra**, na **partitura** e no **registro** (a cifra já escolhe acorde × linha pelo sinal de textura);
 4. **O limite declarado:** a identidade é do **som gravado** (com sala, microfone e produção), **não** da partitura da obra; e o motor **não** afirma instrumento que não pode provar.
 
-**Dependências:** E-001 (F3–F7) como base de evidência · biblioteca IK Multimedia (a instalar — espaço) · ADR-0019 (a escrever). A **taxonomia de textura** já aceita (E-001 F3.5) segue valendo **independentemente** deste épico.
+**Dependências:** E-001 (F3–F7) como base de evidência · biblioteca própria (a instalar — espaço; obrigado) · ADR-0019 (a escrever). A **taxonomia de textura** já aceita (E-001 F3.5) segue valendo **independentemente** deste épico.
 
 **O que NÃO depende deste épico:** a **textura de naipe** (linha de seção × bloco de acorde) e a **detecção de cauda** — ambas entregues, validadas e em uso.
