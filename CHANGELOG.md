@@ -1,4 +1,14 @@
 # Changelog
+## [status] Textura ancorada na linha do baixo: mede, mas não há alvo (2026-12-04)
+
+Terceira e quarta tentativas, agora ancoradas em **começos de nota do baixo** (a linha que o motor resolve): o ataque do **mix** nesses instantes.
+
+- **Ataque 10–90% no mix:** inútil — em mix contínuo o sinal não desce a 10% e só **1 a 15** das centenas de notas dão medida.
+- **Inclinação (dB/s) no início da nota:** mede todas (68–462 eventos), com valores entre **877 e 1737 dB/s** e correlação **−0,44** com o BPM. Mas a faixa mais íngreme é uma **balada** (*Eu Sou Livre*) e a mais suave um **rock ao vivo** — o número não ordena o que a intuição musical ordena.
+
+**O bloqueio é outro, e é anterior ao método:** não existe **alvo** para textura de peça. As referências de ataque são de nota isolada (6,7 ms do piano), não de peça; sem um conjunto rotulado ("esta faixa é golpeada/articulada/sustentada"), qualquer número "passa" e nenhum pode ser reprovado. Quatro definições de evento já foram medidas: trecho de acorde (BPM 0,74), subida de energia (não reproduz a referência), começo de nota com 10–90% (quase nada mede) e inclinação (não ordena).
+
+**Próximo:** o dono rotular ~10 faixas por textura (é o dado que falta) antes de qualquer nova régua — ou aceitar que a textura fica fora do produto até existir alvo.
 ## [status] Textura de peça: o evento por subida de energia também não mede (2026-12-04)
 
 Segunda tentativa de textura, agora por **eventos** (subida de energia na envoltória) em vez de trechos de acorde, com a régua fora do motor (`tools/bench/textura_eventos.py`).

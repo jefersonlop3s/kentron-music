@@ -3168,3 +3168,15 @@ metal 10–12 → **17,4**, órgão 579 → **256,9**, pad 140–385 → **264,1
 cauda/reverb, e a suavização que evita a ondulação do RMS infla os ataques
 rápidos. **Decisão:** textura não entra no relatório; exige um **segmentador de
 notas/eventos** de verdade.
+
+## 2026-12-04 · Textura ancorada na linha do baixo: falta o alvo
+
+Ancorar o evento em **começos de nota do baixo** (a linha do motor) foi medido de
+duas formas: ataque 10–90% do mix (só **1–15** notas medem, mix contínuo) e
+**inclinação** (mede tudo: 877–1737 dB/s, correlação −0,44 com BPM, mas a faixa
+mais íngreme é uma balada e a mais suave um rock).
+
+**O bloqueio é anterior ao método:** não há **alvo** de textura de peça. Quatro
+definições já foram medidas e nenhuma pode ser aprovada porque não há conjunto
+rotulado. **Próximo:** o dono rotular ~10 faixas por textura — ou a textura fica
+fora do produto.
