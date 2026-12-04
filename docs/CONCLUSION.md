@@ -2909,3 +2909,28 @@ o **micro** com as condições de batida/onset da ADR, a **cifra avançada no
 Estudo** (hoje o modo avançado é a lista da análise), a extensão **11/13** no
 vocabulário, o `V` como tônica e a verdade maior.
 
+## 2026-12-03 · O baixo não é confiável — o motor não está pronto para a inversão
+
+**O veredito do dono:** *"o motor não está pronto. A separação de ondas e timbres
+não está correta."* A medição confirma: no *Tudo é Teu*, o contrabaixo isolado
+(`htdemucs_6s`) tem o **ataque do bumbo** (A3, confiança 0,17; 40 Hz), o **B2
+(125/120 Hz)** que o mix mostra é a **guitarra** (B2, 0,62), e o baixo firme é
+**G1** (0,60–0,75). No mix, o `baixo::extrair` lê **G3 (0,38)** — a guitarra.
+
+**O mesmo viés, duas vezes:** o `Bm7` pegou B–D–F# e esqueceu o **G** (a raiz);
+o `G/B` pegou o B da **guitarra** e o pôs no baixo. O baixo é **G**. A notação
+pela fundamental e pelo baixo é **`G`**; `G/B` só valeria com o contrabaixo em B.
+
+**O que fica bloqueado:** os critérios 1/3/4/5 da ADR-0030 (o `Bm7`/`G/B`, as
+quatro vozes de `C9`, o `sus4`/`5`) — a inversão não entra como entrega até a
+separação do baixo ser validada. **O que fica provisório:** a extensão por
+evidência — o simplificado que derruba a 7ª usa o croma do **mix**; o avançado
+(que publica a sustentação) é a parte honesta.
+
+**O próximo passo é a separação, não a nomeação:** isolar o baixo do bumbo
+(porta por onset) e da guitarra, ou um estimador de baixo no mix robusto ao
+bumbo; validar contra a **linha de baixo de referência** do dono. Até lá, o
+produto **abstém** a inversão e não afirma a raiz pelo baixo.
+
+Registro em [GAP](gaps/2026-12-02-stems-nao-isolam-instrumento.md#medição-de-2026-12-03--o-baixo-e-a-inversão-bm7gb).
+

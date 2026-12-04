@@ -143,3 +143,31 @@ a −3,7 dB), então a fundamental fraca não o derruba — mas `BANDA_HZ` come�
 **40 Hz** e este baixo é **36,7 Hz**: a banda deve descer para ~30 Hz. A
 abstenção equivalente à `voiced_prob` já existe como `tonalidade` por quadro
 (separa nota de bumbo).
+
+## Medição de 2026-12-03 — o baixo e a inversão (`Bm7`/`G/B`)
+
+O caso do *Tudo é Teu* mediu o baixo **isolado** (`htdemucs_6s`) e o mesmo
+trecho nos outros stems:
+
+| stem | 34–36 s | 15–22 s | 47–51 s |
+|---|---|---|---|
+| **bass** | 33,99–35,62 **A3, 0,17** (ataque = **bumbo**: 40 Hz, croma A/Db); 35,62–37,06 **G1, 0,60**; 37,06–40,87 **G1, 0,72** | **G1, 0,75** | **abstém** |
+| **guitar** | **G2, 0,64** | F# (Gb3, 0,58) | **B2, 0,62 → G2, 0,51** |
+| other / piano | sem baixo / G3 0,23 (só 36,8+) | — | — |
+
+- O **B2 (125/120 Hz)** do mix em 35,3–35,5 s **não está no contrabaixo isolado**:
+  é a **guitarra** (o mesmo B2, 0,62, em 47,7).
+- No mix, o `baixo::extrair` lê **G3 (0,38)** — a **guitarra**; no stem do baixo, o
+  ataque é **A3, 0,17** (o bumbo), e o baixo firme é **G1**.
+- **O `Bm7` e o `G/B` são o mesmo viés:** o B da guitarra lido como raiz/baixo; o
+  **G (raiz e baixo, G1 0,60–0,75)** ignorado.
+- **Veredito do dono (2026-12-03):** *"o motor não está pronto. A separação de
+  ondas e timbres não está correta."* O critério 1/3/4/5 da
+  [ADR-0030](../adr/0030-nomenclatura-de-acorde-por-tonalidade.md) fica
+  **bloqueado** por este GAP; a nomeação da inversão **não entra como entrega**.
+- **O que a correção precisa:** separar o baixo do **bumbo** (porta por
+  onset/percusssão) e da **guitarra**; ou um estimador de baixo no mix robusto ao
+  bumbo (harmônico + porta de ataque). Validar contra a **linha de baixo de
+  referência** do dono. Até lá, o produto **abstém** a inversão (não escreve
+  `/B`) e não afirma a raiz pelo baixo.
+

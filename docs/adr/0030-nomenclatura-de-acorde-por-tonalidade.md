@@ -111,7 +111,11 @@ o `B` é 0,32 no trecho, o `G` é 0,65–1,00 e fica **fora** do conjunto do `Bm
 baixo é B2 **só no ataque** (depois caminha G–F–G) e o `A` é **melodia** (0,25).
 O `Bm7` tem confiança **0,05**. O trecho de 48,3 s tem `B` **0,73** e baixo B —
 **outra formação**; a regra única erraria. A decisão da regra fica aberta até a
-decomposição **por batida** (a unidade que a cifra usa).
+decomposição **por batida** (a unidade que a cifra usa). **Bloqueado (2026-12-03):**
+a separação `htdemucs_6s` não isola o baixo (o ataque é o bumbo, o B2 é a
+guitarra, o baixo firme é G1) — veredito do dono: *"o motor não está pronto"*.
+Os critérios 1/3/4/5 ficam **bloqueados** até a separação do baixo ser validada
+([GAP](../gaps/2026-12-02-stems-nao-isolam-instrumento.md#medição-de-2026-12-03--o-baixo-e-a-inversão-bm7gb)).
 
 ## Referências
 

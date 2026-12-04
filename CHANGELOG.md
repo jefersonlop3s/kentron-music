@@ -1,4 +1,10 @@
 # Changelog
+## [status] A extensão por evidência fica provisória; a inversão, bloqueada (2026-12-03)
+
+O dono, depois da decomposição do `Bm7`/`G/B` no *Tudo é Teu*: *"o motor não está pronto. A separação de ondas e timbres não está correta."* A medição sustenta o veredito: o contrabaixo isolado (`htdemucs_6s`) tem o **ataque do bumbo** (A3, 0,17; 40 Hz), o **B2** que o mix mostra é a **guitarra** (0,62) e o baixo firme é **G1** (0,60–0,75); no mix o motor lê **G3** (a guitarra). O `Bm7` e o `G/B` são o mesmo viés — o B da guitarra lido como raiz/baixo; o **G** ignorado.
+
+**Bloqueado:** critérios 1/3/4/5 da ADR-0030 (o `Bm7`/`G/B`, as quatro vozes de `C9`, o `sus4`/`5`) até a separação do baixo ser validada. **Provisório:** a extensão por evidência — o simplificado que derruba a 7ª usa o croma do mix; o avançado, que publica a sustentação, é a parte honesta. O próximo passo é a separação (bumbo × baixo × guitarra), não a nomeação.
+
 ## [feat] Extensão por evidência: o simplificado cai para a tríade, o avançado mostra tudo (2026-12-03)
 
 ADR-0030, item 6: cada extensão (6ª/7ª/9ª/11ª) agora carrega a **evidência de sustentação** — a fração dos quadros do trecho em que a classe está presente, relativa à média das três mais fortes. `chords::extensoes` publica `sustentacao`, `no_baixo` e `sobrevive`; `chords::qualidade_simplificada` tira do **simplificado** as extensões que não sustentam (`sus4`/`sus2`/`dim`/`5` não se simplificam), enquanto o **avançado** mantém o nome completo. O relatório e a ponte passam a trazer `acorde` × `acorde_avancado`, e o cartão da importação mostra o nome completo, `+9` colorido pela evidência, o **micro-acorde** em outra cor e a legenda.
