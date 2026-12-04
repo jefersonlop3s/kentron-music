@@ -55,6 +55,12 @@ pub const CONFIANCA_MINIMA: f32 = 0.40;
 /// cromática C1→C3 (2026-12-04): 15/25 no Fuzz e 22/25 no Amp, com o C1 perdido.
 const TOLERANCIA_BINS: f32 = 0.35;
 
+/// Tolerância da **soma de energia** sobre os harmônicos (o HNR). Mais generosa
+/// que a do detector: aqui não se escolhe nota, mede-se a fração de energia que
+/// está na série harmônica — apertada no grave, ela subestimava o HNR (0,36 num
+/// Eb2 limpo, que o gate então rejeitava).
+const TOLERANCIA_HNR_BINS: f32 = 1.0;
+
 // ── Gate de timbre (2026-12-04) ────────────────────────────────────────────
 // Medido em duas músicas e quatro stems (docs/insights/2026-12-04-timbre-do-
 // baixo-as-features.md). **Hipótese** até mais referências: o baixo verdadeiro
@@ -447,7 +453,7 @@ fn tonalidade(mags: &[f32], picos: &[(f32, f32)], hz_por_bin: f32, nota: u8) -> 
                 break;
             }
             let alvo_hz = 440.0 * 2f32.powf((alvo - 69.0) / 12.0);
-            let tol = 12.0 * (1.0 + TOLERANCIA_BINS * hz_por_bin / alvo_hz).log2();
+            let tol = 12.0 * (1.0 + TOLERANCIA_HNR_BINS * hz_por_bin / alvo_hz).log2();
             if (midi_pico - alvo).abs() <= tol {
                 harmonica += magnitude;
                 break;

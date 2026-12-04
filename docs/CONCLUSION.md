@@ -3109,3 +3109,13 @@ dela** — sem isso a nota certa era rejeitada.
 **Medido:** cromática **22 → 25/25** (Fuzz) e **23 → 24/25** (Amp); `so_bass`
 **720 / 34,6% / 96,5%** → **725 / 34,8% / 96,7%** (global 33,4% → 33,7%), a 8,4 s
 por arquivo. Falta D#1 no Amp.
+
+## 2026-12-04 · O HNR do baixo com um bin de folga
+
+A tolerância da soma harmônica (0,35 bin, a do detector) era apertada no grave: um
+Eb2 limpo dava HNR **0,36** e era rejeitado. Como o HNR não escolhe nota — mede a
+fração de energia na série harmônica —, a folga pode ser de **1 bin**.
+
+**Medido:** `so_bass` **725 / 34,8% / 96,7%** → **848 / 38,4% / 95,7%** (global
+33,7% → **36,7%**). Cromática **25/25** e **24/25**; o D#1 que resta tem a
+fundamental em **35,2 Hz** (bin 3) e HNR 0,33 — abstenção por resolução.

@@ -1,4 +1,9 @@
 # Changelog
+## [fix] O HNR do baixo soma os harmônicos com um bin de folga (2026-12-04)
+
+A tolerância da **soma de energia** sobre os harmônicos (0,35 bin, herdada do detector) era apertada demais no grave: num Eb2 limpo o HNR dava **0,36** e o gate rejeitava a nota. Aqui não se escolhe nota — mede-se a fração de energia que está na série harmônica —, então a folga pode ser de **1 bin**.
+
+**Medido:** `so_bass` **725 / 34,8% / 96,7%** → **848 / 38,4% / 95,7%** (global 33,7% → **36,7%**). Cromática segue **25/25** (Fuzz) e **24/25** (Amp). O caso que falta (**D#1** no Amp) tem a fundamental em **35,2 Hz** (bin 3) e HNR **0,33**: o gate se abstém — limite de resolução, não de parâmetro.
 ## [feat] Janela adaptativa no grave do baixo: longa só para nota longa (2026-12-04)
 
 A janela fixa de 170 ms fechava a cromática (25/25) e custava 2,8 pontos na música real, porque mistura notas de 0,14 s. A saída foi **escolher a janela pela nota**, não pelo parâmetro:
