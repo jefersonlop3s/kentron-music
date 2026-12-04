@@ -3039,3 +3039,21 @@ sem depender do brilho do instrumento.
 96,3%** (acerto global ~11,2% → **~19,3%**). No solo: **0 → 6 notas**. **Testada e
 reprovada** a corrida por classe de altura (399 / 68,7 s / 95,8%) — não entrou.
 Medidor: `tools/bench/linha_contra_pyin.py`.
+
+## 2026-12-04 · A linha do baixo: três defeitos medidos com baixo de verdade
+
+Com 16 tomadas controladas (4 patches do SampleTank × C1/C2/C3/C4) e o `so_bass`,
+a linha do baixo mostrou três defeitos — e o gate, um quarto:
+
+1. **Centroide no espectro inteiro**: um C2 limpo dava **2533 Hz** (o ataque é
+   largo) e estourava o corte de 900. Agora é medido **na banda 30–400 Hz** (o
+   mesmo C2 dá ~250).
+2. **A nota não terminava**: o run levava a cauda até o silêncio e a sustentação
+   caía a **0,10–0,11**. Agora a nota acaba quando a energia cai a 10% do pico.
+3. **A sustentação media decaimento**: um baixo pinçado decai a 14% em 1,4 s e era
+   rejeitado. Saiu do gate; ficam HNR e centroide.
+
+**Medido:** `so_bass` **548 / 83,7 s / 96,1%** → **590 / 91,2 s (25,6%) / 95,5%**
+(acerto global **22,6% → 24,4%**); no mix a pureza cai de 56% para 53% (declarado).
+Nas 16 tomadas: **11/16** de classe certa — C1 nunca (32,7 Hz em ~2,8 bins, o
+detector lê C2).

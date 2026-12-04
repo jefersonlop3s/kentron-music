@@ -1,4 +1,13 @@
 # Changelog
+## [fix] A linha do baixo: centroide na banda, nota que acaba, gate sem decaimento (2026-12-04)
+
+Três defeitos medidos com baixo de verdade (16 tomadas do SampleTank — 4 patches × C1/C2/C3/C4 — e o `so_bass`):
+
+1. **O centroide somava o espectro inteiro (0–24 kHz).** O ataque de um C2 limpo dava **2533 Hz** e estourava o corte de 900, que existe para barrar guitarra e teclas. A referência sempre mediu na banda: agora o centroide é **30–400 Hz** e o mesmo C2 dá ~250 Hz.
+2. **A nota não acabava.** O run carregava a cauda até o silêncio, e a `sustentação` (energia no fim / pico) desabava para **0,10–0,11** em C3/C4 limpos. A nota agora **termina quando a energia cai a 10% do pico**.
+3. **A `sustentação` media decaimento, não contaminação.** Um baixo pinçado decai a 14% em 1,4 s — nota real, rejeitada. Sai do gate; ficam **HNR ≥ 0,40** e **centroide ≤ 900**.
+
+**Medido (release):** no `so_bass`, **548 notas / 83,7 s / 96,1%** (com sustentação) → **590 / 91,2 s (25,6%) / 95,5%** (sem) — acerto global **22,6% → 24,4%**. No mix a pureza cai 3 pontos (56% → 53%), o preço declarado. Nas 16 tomadas controladas: **11/16** de classe certa — C2/C3/C4 acertam em 3 dos 4 patches e **C1 nunca** (32,7 Hz em ~2,8 bins: o detector lê C2, limite de resolução declarado).
 ## [fix] O gate do baixo rejeitava um baixo real — os cortes de h2/h3 saíram (2026-12-04)
 
 O `so_bass` recuperado (Base2) e um **baixo solo** (Intro Naves Imperiais) expuseram o defeito: o gate exigia `h2 ≥ −12 dB`, `h3 ≥ −12 dB` e `h3−h2 ≥ −2 dB`. No baixo solo — legítimo, com fundamental forte — o **h2 é −14,2 dB** e o **h3−h2 é −11,5 dB**: o motor devolvia **0 notas em 68 s**. Os cortes codificavam o timbre de **uma gravação**, não a diferença entre baixo e contaminação.

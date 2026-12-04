@@ -60,8 +60,6 @@ const TOLERANCIA_SEMITONS: f32 = 0.5;
 const HNR_MIN: f32 = 0.40;
 /// Centroide máximo do quadro (Hz) — a guitarra e o piano são brilhantes.
 const CENTROIDE_MAX: f32 = 900.0;
-/// Sustentação mínima (energia no fim / pico) — o bumbo bate e morre.
-const SUSTENTACAO_MIN: f32 = 0.50;
 /// Duração mínima de uma nota da linha (s).
 const NOTA_MIN_S: f32 = 0.08;
 /// Quadros sem nota tolerados dentro de uma nota (o ataque perde o F0).
@@ -217,14 +215,28 @@ fn timbre(mags: &[f32], hz_por_bin: f32, nota: u8) -> Timbre {
     let h1 = magnitude(mags, freq / hz_por_bin) + 1e-9;
     let h2 = magnitude(mags, 2.0 * freq / hz_por_bin) + 1e-9;
     let h3 = magnitude(mags, 3.0 * freq / hz_por_bin) + 1e-9;
-    let soma: f32 = mags.iter().sum();
+    // Centroide **na banda do baixo** (30–400 Hz), não no espectro inteiro: o
+    // ataque de uma nota de baixo é largo e, somado até 24 kHz, dava 2533 Hz num
+    // C2 limpo — estourando o corte de 900 que existe para barrar guitarra e
+    // teclas. A referência (Python) sempre mediu na banda.
+    let (de_hz, ate_hz) = BANDA_HZ;
+    let lo = (de_hz / hz_por_bin).ceil() as usize;
+    let hi = ((ate_hz / hz_por_bin).floor() as usize).min(mags.len().saturating_sub(1));
+    let (soma, peso) = if lo < hi && !mags.is_empty() {
+        let banda = &mags[lo..=hi];
+        (
+            banda.iter().sum::<f32>(),
+            banda
+                .iter()
+                .enumerate()
+                .map(|(i, m)| (i + lo) as f32 * m)
+                .sum::<f32>(),
+        )
+    } else {
+        (0.0, 0.0)
+    };
     let centroide = if soma > f32::EPSILON {
-        mags.iter()
-            .enumerate()
-            .map(|(i, m)| (i as f32 + 0.5) * m)
-            .sum::<f32>()
-            / soma
-            * hz_por_bin
+        peso / soma * hz_por_bin
     } else {
         0.0
     };
@@ -397,6 +409,14 @@ impl Baixo {
                     energias.push(self.energia.get(k).copied().unwrap_or(0.0));
                 }
                 let pico = energias.iter().copied().fold(0.0f32, f32::max);
+                // A nota acaba quando a energia cai a 10% do pico: sem isso o run
+                // carrega a cauda até o silêncio e a sustentação desaba (medido:
+                // C3/C4 limpos com 0,10-0,11 e rejeitados).
+                let fim_nota = energias
+                    .iter()
+                    .rposition(|&e| e >= 0.1 * pico)
+                    .map_or(fim, |ultimo_acima| inicio + ultimo_acima + 1);
+                energias.truncate(fim_nota - inicio);
                 let sustentacao = if pico <= f32::EPSILON || energias.is_empty() {
                     0.0
                 } else {
@@ -404,6 +424,7 @@ impl Baixo {
                     let cauda = &energias[corte..];
                     (cauda.iter().sum::<f32>() / cauda.len() as f32) / pico
                 };
+                let fim = fim_nota;
                 let t = Timbre {
                     h2: mediana(&mut h2s),
                     h3: mediana(&mut h3s),
@@ -448,7 +469,14 @@ fn passa(t: &Timbre, hnr: f32, sustentacao: f32) -> bool {
     // sem depender do brilho do instrumento: HNR (energia nos harmônicos), o
     // centroide (a guitarra/teclas são brilhantes) e a sustentação (o bumbo
     // bate e morre).
-    hnr >= HNR_MIN && t.centroide <= CENTROIDE_MAX && sustentacao >= SUSTENTACAO_MIN
+    // A sustentação também saiu (2026-12-04): ela mede o **decaimento**, e um
+    // baixo pinçado decai a 14% do pico em 1,4 s — nota real, rejeitada. Medido:
+    // na verdade pura (no sustentação 590 notas / 91,2 s / 95,5%) × (548 / 83,7 s
+    // / 96,1%); o acerto global sobe de 22,6% para 24,4%. No mix a pureza cai 3
+    // pontos (56% → 53%), o preço declarado. O que fica separa contaminação sem
+    // depender de brilho nem de decaimento: HNR e centroide (na banda).
+    let _ = sustentacao;
+    hnr >= HNR_MIN && t.centroide <= CENTROIDE_MAX
 }
 
 #[cfg(test)]
@@ -628,9 +656,10 @@ mod tests {
         assert_eq!(linha[0].midi, 28, "esperava E1: {:?}", linha);
         assert!(linha[0].confianca >= HNR_MIN, "HNR baixo: {linha:?}");
         assert!(linha[0].centroide <= CENTROIDE_MAX, "centroide: {linha:?}");
+        // o centroide é medido na banda: um tom puro de baixo não pode dar milhares
         assert!(
-            linha[0].sustentacao >= SUSTENTACAO_MIN,
-            "sustentação: {linha:?}"
+            linha[0].centroide <= 400.0,
+            "centroide fora da banda: {linha:?}"
         );
     }
 
@@ -654,7 +683,6 @@ mod tests {
             0.84
         ));
         assert!(!passa(&escuro, 0.20, 0.84));
-        assert!(!passa(&escuro, 0.94, 0.30));
     }
 
     #[test]
