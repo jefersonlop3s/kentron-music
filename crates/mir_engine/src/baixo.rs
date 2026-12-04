@@ -31,6 +31,7 @@
 //! parabólica (ver `spectrum::chroma`).
 
 use crate::spectrum::{Spectrogram, para_cada_pico};
+use crate::wav::Audio;
 
 /// Banda onde se procura a fundamental do baixo (30–400 Hz — E1 a G4, com o Si
 /// grave do 5 cordas).
@@ -135,7 +136,7 @@ pub fn nome(midi: u8) -> String {
 ///
 /// Devolve `quadros` vazios quando o áudio é curto demais para uma janela.
 #[must_use]
-pub fn extrair(spectro: &Spectrogram, taxa: u32) -> Baixo {
+pub fn extrair(spectro: &Spectrogram, taxa: u32, audio: Option<&Audio>) -> Baixo {
     let hz_por_bin = taxa as f32 / spectro.janela as f32;
     let (de_hz, ate_hz) = BANDA_HZ;
     // Candidatos: toda nota MIDI cuja fundamental cai na banda.
@@ -145,7 +146,8 @@ pub fn extrair(spectro: &Spectrogram, taxa: u32) -> Baixo {
     let mut tonalidades: Vec<f32> = Vec::with_capacity(spectro.quadros.len());
     let mut timbres: Vec<Option<Timbre>> = Vec::with_capacity(spectro.quadros.len());
     let mut energias: Vec<f32> = Vec::with_capacity(spectro.quadros.len());
-    for mags in &spectro.quadros {
+    let fps = spectro.quadros_por_segundo(taxa);
+    for (indice, mags) in spectro.quadros.iter().enumerate() {
         let mut picos: Vec<(f32, f32)> = Vec::new();
         para_cada_pico(mags, hz_por_bin, |hz, magnitude| {
             // Os harmônicos passam da banda: um baixo em 41 Hz tem o 4º em
@@ -194,6 +196,13 @@ pub fn extrair(spectro: &Spectrogram, taxa: u32) -> Baixo {
             .filter(|&&(_, e)| e >= MARGEM_GRAVE * melhor)
             .map(|&(m, _)| m)
             .min();
+        // No grave a FFT não separa semitons (B0 e C1 a 0,15 bin numa janela de
+        // 4096 a 48 kHz): a autocorrelação do tempo resolve abaixo do bin, e o
+        // snap só acontece quando ela está a menos de meio semitom.
+        let escolhido = match (audio, escolhido) {
+            (Some(a), Some(m)) if m <= LIMITE_ACF => Some(corrigir_grave(a, fps, indice, m)),
+            _ => escolhido,
+        };
         quadros.push(escolhido);
         tonalidades.push(escolhido.map_or(0.0, |nota| tonalidade(mags, &picos, hz_por_bin, nota)));
         timbres.push(escolhido.map(|nota| timbre(mags, hz_por_bin, nota)));
@@ -206,6 +215,83 @@ pub fn extrair(spectro: &Spectrogram, taxa: u32) -> Baixo {
         energia: energias,
         fps: spectro.quadros_por_segundo(taxa),
     }
+}
+
+/// Notas até este MIDI passam pela autocorrelação (C2, 65,4 Hz).
+const LIMITE_ACF: u8 = 36;
+
+/// Corrige a nota de um quadro grave pela autocorrelação do sinal no tempo.
+fn corrigir_grave(audio: &Audio, fps: f32, indice: usize, atual: u8) -> u8 {
+    let taxa = audio.taxa as f32;
+    let centro = (indice as f32 / fps * taxa) as usize;
+    let janela = 4096.min(audio.amostras.len());
+    if centro + janela > audio.amostras.len() {
+        return atual;
+    }
+    let Some(f0) = f0_por_autocorrelacao(&audio.amostras[centro..centro + janela], taxa) else {
+        return atual;
+    };
+    let midi = 69.0 + 12.0 * (f0 / 440.0).log2();
+    if (midi - midi.round()).abs() <= 0.5 {
+        midi.round() as u8
+    } else {
+        atual
+    }
+}
+
+/// F0 pela autocorrelação (FFT), com interpolação parabólica do pico.
+///
+/// Resolve abaixo do bin da STFT: com 85 ms de janela, um C1 (32,7 Hz) tem
+/// 2,8 períodos, e a autocorrelação acha o período sem a quantização de 11,7 Hz.
+fn f0_por_autocorrelacao(x: &[f32], taxa: f32) -> Option<f32> {
+    use rustfft::FftPlanner;
+    use rustfft::num_complex::Complex;
+    let n = x.len();
+    if n < 512 {
+        return None;
+    }
+    let media = x.iter().sum::<f32>() / n as f32;
+    let nfft = (2 * n).next_power_of_two();
+    let mut planner = FftPlanner::<f32>::new();
+    let fft = planner.plan_fft_forward(nfft);
+    let ifft = planner.plan_fft_inverse(nfft);
+    let mut buf = vec![Complex::new(0.0f32, 0.0); nfft];
+    for i in 0..n {
+        let hann = 0.5 - 0.5 * (2.0 * std::f32::consts::PI * i as f32 / (n - 1) as f32).cos();
+        buf[i] = Complex::new((x[i] - media) * hann, 0.0);
+    }
+    fft.process(&mut buf);
+    for v in buf.iter_mut() {
+        *v = Complex::new(v.norm_sqr(), 0.0);
+    }
+    ifft.process(&mut buf);
+    let ac: Vec<f32> = buf.iter().map(|c| c.re).collect();
+    let lo = (taxa / 80.0) as usize;
+    let hi = ((taxa / 25.0) as usize).min(n - 1);
+    if lo + 1 >= hi || ac[0] <= f32::EPSILON {
+        return None;
+    }
+    let mut k = lo;
+    for j in lo..hi {
+        if ac[j] > ac[k] {
+            k = j;
+        }
+    }
+    if ac[k] < 0.3 * ac[0] || k == 0 || k + 1 >= ac.len() {
+        return None;
+    }
+    let (a, b, c) = (ac[k - 1], ac[k], ac[k + 1]);
+    let den = a - 2.0 * b + c;
+    let delta = if den.abs() > f32::EPSILON {
+        0.5 * (a - c) / den
+    } else {
+        0.0
+    };
+    let lag = k as f32 + delta;
+    if lag <= 0.0 {
+        return None;
+    }
+    Some(taxa / lag)
 }
 
 /// Magnitude no bin mais próximo (com o piso/clamp).
@@ -543,7 +629,7 @@ mod tests {
             canais: 1,
         };
         let spectro = Spectrogram::new(&audio, 4096, 1024);
-        extrair(&spectro, audio.taxa)
+        extrair(&spectro, audio.taxa, Some(&audio))
     }
 
     #[test]
@@ -699,6 +785,25 @@ mod tests {
             0.84
         ));
         assert!(!passa(&escuro, 0.20, 0.84));
+    }
+
+    #[test]
+    fn a_autocorrelacao_acha_o_c1_abaixo_do_bin() {
+        // C1 (32,7 Hz) com 6 harmônicos: na FFT de 4096 a 48 kHz o bin tem
+        // 11,7 Hz e B0/C1 ficam a 0,15 bin; a autocorrelação resolve no tempo.
+        let taxa = 48_000u32;
+        let n = 4096usize;
+        let x: Vec<f32> = (0..n)
+            .map(|i| {
+                let t = i as f32 / taxa as f32;
+                (1..=6)
+                    .map(|h| (0.5 * (2.0 * PI * h as f32 * 32.703 * t).sin()) / (h as f32 + 1.0))
+                    .sum()
+            })
+            .collect();
+        let f = f0_por_autocorrelacao(&x, taxa as f32).expect("f0 do C1");
+        let cents = 1200.0 * (f / 32.703).log2();
+        assert!(cents.abs() < 50.0, "C1 com {cents:.0} cents de erro");
     }
 
     #[test]

@@ -3072,3 +3072,15 @@ C1 o 4º está em 131 Hz e o resto da banda ficava fora (**0,37**, barrado).
 **590 / 91,2 s / 95,5%** → **717 / 115,0 s (32,2%) / 95,0%** (global 24,4% →
 **30,6%**). **Reprovada** a janela de 16384 para o grave: **2 notas / 0,4 s** no
 `so_bass` — borra as notas de 0,14 s. Resta o C1–E1, esporádico.
+
+## 2026-12-04 · O grave do baixo pela autocorrelação
+
+Na janela de 4096 a 48 kHz o bin tem 11,7 Hz e **B0/C1 ficam a 0,15 bin** — a
+FFT não separa. A janela de 16384 resolveria e foi **reprovada** (borra as notas
+de 0,14 s da música real: 2 notas / 0,4 s). A saída foi outro estimador no tempo:
+**autocorrelação** com interpolação parabólica, só nos quadros até C2, com snap
+apenas quando o desvio é menor que meio semitom.
+
+**Medido:** +13 a +19 cents no C1 real; cromática **22/25** (Fuzz) e **23/25**
+(Amp) — eram 15 e 22; `so_bass` **720 notas / 123,4 s (34,6%) / 96,5%** (global
+30,6% → **33,4%**), a 6,7 s por arquivo de 393 s.

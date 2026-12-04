@@ -42,7 +42,7 @@ fn medir(freq: f32, amplitudes: &[f32]) -> Option<(u8, f32)> {
         canais: 1,
     };
     let spectro = Spectrogram::new(&audio, 4096, 1024);
-    let b = baixo::extrair(&spectro, TAXA);
+    let b = baixo::extrair(&spectro, TAXA, Some(&audio));
     b.do_trecho(0.5, 1.6)
 }
 

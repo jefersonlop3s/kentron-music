@@ -1,4 +1,11 @@
 # Changelog
+## [feat] O grave do baixo pela autocorrelação (2026-12-04)
+
+A FFT não separa semitons no fundo do baixo: na janela de 4096 a 48 kHz o bin tem **11,7 Hz**, e **B0 (30,9 Hz) e C1 (32,7 Hz) estão a 0,15 bin**. A janela longa resolveria e foi reprovada (borra as notas de 0,14 s). A saída é outro estimador no tempo: **autocorrelação (FFT) com interpolação parabólica do pico**, aplicada **só aos quadros até C2** (65,4 Hz) — 85 ms de janela dão 2,8 períodos de um C1. O snap para a nota MIDI só acontece quando o desvio é **menor que meio semitom**; senão o quadro fica como estava.
+
+**Medido:** a autocorrelação sozinha dá **+13 a +19 cents** no C1 real (dois patches). Cromática C1→C3: **21 → 22/25** (Fuzz) e **23/25** (Amp) — no começo da rodada eram **15** e **22**. `so_bass`: **717 / 115,0 s (32,2%) / 95,0%** → **720 / 123,4 s (34,6%) / 96,5%** (acerto global **30,6% → 33,4%**). Custo: **6,7 s** para um arquivo de 393 s em release.
+
+Teste novo `a_autocorrelacao_acha_o_c1_abaixo_do_bin` (C1 sintético com 6 harmônicos, erro < 50 cents).
 ## [fix] A tolerância do baixo é de um bin e o HNR conta a banda inteira (2026-12-04)
 
 A cromática C1→C3 (duas tomadas, 50 notas, material próprio — obrigado) mostrou por que o grave se perdia:
