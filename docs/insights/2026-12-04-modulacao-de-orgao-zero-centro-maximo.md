@@ -103,3 +103,33 @@ a **522,9 Hz** e o vibrato do máximo aparece (19,4 cents @6,2 Hz).
 
 **Registro do take:** o C5 estourava **um canal** no estéreo (a soma mono cai a
 0,35) — o pico 1,0 do corte era isso, não o arquivo inteiro.
+
+## Vozes: um **coro de 12 vozes** — o vibrato medido era batimento
+
+O patch de vozes da biblioteca é um **coro de 12 vozes** ("12-voice ensemble",
+com macro de `Portamento` para ataque reto ou deslizado). Não há patch de voz solo.
+
+**O rastreador de F0 única não se aplica a naipe.** No C4 o espectro mostra **duas
+fundamentais próximas** — **261,0 e 270,0 Hz** (−9,6 dB) — e pares em 504/510/519/530.
+A separação de ~9 Hz é **exatamente** a "taxa de vibrato" que o medidor devolveu
+(4,8–9,0 Hz) e a "profundidade" de 28–52 cents: **é batimento entre vozes, não
+vibrato**. O "tremolo" de 0,53–0,73 (1,4–3,8 Hz) é o coro respirando.
+
+**O que se mede de verdade nesse patch:**
+
+| feature | valor |
+|---|---|
+| centroide (C3–C6) | 1049–2412 Hz |
+| HNR | 0,94–0,98 |
+| ataque `straight` | **132 ms** (p1 e p3) |
+| ataque `glide` | **300–1048 ms** (p4, p2, p5) |
+
+O macro `Portamento` muda o ataque por **5–8×** — e o ataque é medível mesmo com o
+coro, porque não depende de F0 única. **Ressalva de atribuição:** foram 5 tomadas
+sem registro da ordem; straight/glide vêm do agrupamento (132 × 300–1048), não do
+relato do dono.
+
+**Consequência para o E-002:** voz de naipe é **seção**, não instrumento; a pista
+de vibrato **não** vale para coro (o estimador mede batimento). Para a classe
+`vocals` do app, o coro é o caso de backing vocal — e o limite fica declarado: sem
+voz solo no material, não se mede vibrato de cantor.
