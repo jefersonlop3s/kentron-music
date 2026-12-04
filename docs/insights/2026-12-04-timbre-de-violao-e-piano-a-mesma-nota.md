@@ -56,6 +56,9 @@ controle, não a feature.
 - **Um gesto, uma velocity, um par de patches.** Isto mede o **sampler** (Berlin ×
   Steel String), não o piano e o violão acústicos — o critério (d) do E-002
   (sampler da mesma família ≠ instrumento acústico) continua valendo.
+- **O rótulo da tecla não é a altura.** Alguns patches do SampleTank são mapeados
+  com **deslocamento de oitava** (a tecla "C3" soa C4): a referência é a **F0
+  medida**, nunca o nome da tecla.
 - **T60 não é medido** em takes de ~3 s: o medidor exige **≥20 dB** de queda e
   devolve `nan` em vez de extrapolar.
 - **Inarmonicidade B** só é medível acima de ~1e-5 (o piano sintético de 2e-5 sai
@@ -76,3 +79,38 @@ controle, não a feature.
 - Medidor: `tools/bench/timbre_de_nota.py` (provado nos dois sentidos com dois
   sintéticos de T60, ataque, brilho e B conhecidos).
 - Tomadas: `~/Music/kentron-amostras/` (`piano_C4`, `violao_C4`, `violao_C6`).
+
+## Controle negativo (c (d) do E-002): quatro pads, três oitavas
+
+Mesmo protocolo (captura digital, uma nota por patch, C4/C5/C6 medidos pela F0),
+com quatro patches de pad do Sigma Centauri. **Resultado: o centroide não
+identifica instrumento — ele acompanha o brilho, e o brilho do pad sobe com a
+altura.**
+
+| centroide (Hz) | C4 | C5 | C6 |
+|---|---|---|---|
+| piano | 772 | 892 | — |
+| violão (Steel String) | 2257 | — | **2149** |
+| Pad | 597 | 1413 | **2082** |
+| Pad Ens | 1045 | 1692 | **1979** |
+| Pad PH | 801 | 1110 | (curto) |
+| Pad Spin | 565 | 1766 | **1895** |
+
+Em **C6 a distância violão × Pad é de 3%** (2149 × 2082): qualquer corte do tipo
+">2000 = violão" rotularia o pad como violão. Normalizando pela fundamental
+(`centroide / f0`), o violão dá **8,6 em C4** e **2,05 em C6**, enquanto os pads
+ficam em **2,0–4,0** em todas as oitavas — o brilho do violão é do corpo (formante
+fixo) e **converge com o dos pads no agudo**.
+
+**O que o controle salva:**
+
+- o **ataque** separa **percussivo × sustentado** com folga: **6,7 ms** (piano) e
+  **9,3 ms** (violão) contra **140–385 ms** nos pads;
+- mas ele **não** separa piano × violão, que é o par do produto.
+
+**Conclusão:** o ganho de 2,4–2,9× medido na seção anterior é **real para aquele
+par e aquele registro**, e **não** autoriza tratar o centroide como identidade de
+família. Ele volta à posição que o F7 já tinha dado (brilho/registro) e a
+identidade tem de vir da **estrutura de parciais/envelope** e do **ataque**, não
+de um corte de brilho. O E-002 segue **bloqueado** — agora com o controle (d)
+executado e reprovado, não apenas declarado.

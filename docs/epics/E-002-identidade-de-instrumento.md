@@ -56,8 +56,12 @@ mesma nota (C4), mesmo gesto, Berlin Grand Piano × Steel String F: o **centroid
 dá **772 Hz × 2257 Hz** (2,9×) e, uma oitava acima, **892 Hz × 2149 Hz** (2,4×); o
 **HNR não separa** (1,00 × 0,92/0,97). O que antes matava o centroide era o controle
 (altura e instrumento variando juntos), não a feature. [Medição](insights/2026-12-04-timbre-de-violao-e-piano-a-mesma-nota.md),
-medidor em `tools/bench/timbre_de_nota.py`. **Continua bloqueado** por: o **controle
-negativo** (pad e violão elétrico) e a **ADR-0019**.
+medidor em `tools/bench/timbre_de_nota.py`. **Controle negativo executado e
+reprovado para o centroide:** quatro pads do Sigma Centauri chegam a **2082 Hz em
+C6**, a 3% do violão (2149) — o brilho sobe com a altura e o centroide mede
+**brilho**, não família; o **ataque** separa percussivo de sustentado (7–9 ms ×
+140–385 ms), não piano de violão. **Continua bloqueado** pelo **violão elétrico
+(AmpliTube)** e pela **ADR-0019**.
 
 ## As pistas que sobraram (todas NÃO validadas)
 
