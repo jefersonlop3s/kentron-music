@@ -170,7 +170,13 @@ separando o piano"*. Medido nos stems do *Tudo é Teu* (`htdemucs_6s`):
   harmônico, ataque e decaimento —, não da banda. É o mesmo motivo da confusão
   guitarra/piano: mesma região, timbres diferentes. O epic **E-002 (identidade
   de instrumento)** é o dono disso; a parte do **baixo** pode ser medida agora
-  contra o `so_bass` (a verdade).
+  contra o `so_bass` (a verdade). **As features (2026-12-04):** o envelope
+  harmônico (h2/h3 fortes e próximos), o HNR, o centroide, a sustentação e a
+  flatness separam o baixo (h2 −4,5/h3 −3,8; HNR 0,63; cent 229) do bumbo
+  (h3−h2 −3,6; sus 0,38), da guitarra (HNR 0,21; cent 1183) e do piano (flat
+  0,04; HNR 0,07); o Moises mata o envelope (h2 −30,3; h3 −22,7). O demucs muda
+  o timbre: o Base2 vaza (h6 −17,8 × −25) e o Tudo é Teu come o h3 (−15,3 ×
+  −3,8). [Feature](../insights/2026-12-04-timbre-do-baixo-as-features.md).
 
 ## Medição de 2026-12-03 — o baixo e a inversão (`Bm7`/`G/B`)
 

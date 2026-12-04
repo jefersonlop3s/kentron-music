@@ -76,3 +76,17 @@ método) e de `calibrar_pesos.py` (a sensibilidade dos pesos).
 Acrescentar verdade **não exige código**: edite o JSON e rode
 `python tools/bench/medir_verdade.py`. Com 20–30 tons, a calibração de pesos
 deixa de ser sensibilidade e passa a ser estimativa.
+
+## Timbre do baixo (2026-12-04)
+
+`timbre_do_baixo.py` mede as features que separam o baixo do bumbo, da guitarra e
+do piano: envelope harmônico (h2–h6 sobre a fundamental), HNR, flatness,
+centroide, sustentação e espaçamento de onsets.
+
+```bash
+./venv/bin/python tools/bench/timbre_do_baixo.py arq1.mp3 arq2.wav ...
+```
+
+A leitura e a hipótese do gate estão em
+[timbre do baixo](../../docs/insights/2026-12-04-timbre-do-baixo-as-features.md).
+
