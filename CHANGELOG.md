@@ -1,4 +1,11 @@
 # Changelog
+## [status] C#1–E1: a janela de 170 ms fecha a cromática e piora a música real (2026-12-04)
+
+Depois do C1, faltavam **C#1, D#1 e E1** na cromática. Medido no Python: com a autocorrelação em **85 ms** esses três erram **uma oitava** (+1200 cents, D1/D#1/E1); com **170 ms** o erro cai a **≤10 cents** em todos.
+
+**Implementado e medido no motor:** ACF de 170 ms e limite de correção até A2 (a FFT lia D#1 como D#2 e o snap não era aplicado). Resultado: cromática **22 → 25/25** nas duas tomadas — e `so_bass` **720 / 34,6% / 96,5%** → **719 / 32,3% / 94,9%** (global 33,4% → **30,6%**). Guarnição de estabilidade (±50 cents entre quadros) e snap restrito à oitava não recuperaram: **94,0–94,9%** de precisão.
+
+**Causa:** 170 ms misturam notas vizinhas — as notas do baixo na música real têm mediana de **0,14 s**. **Decisão:** fica a janela de **85 ms** e o limite **C2** (o estado empurrado). O caminho para o C#1–E1 é **janela adaptativa pelo tamanho da nota** (ou YIN), não um parâmetro global — 25/25 na cromática não paga 2,8 pontos na música.
 ## [feat] O grave do baixo pela autocorrelação (2026-12-04)
 
 A FFT não separa semitons no fundo do baixo: na janela de 4096 a 48 kHz o bin tem **11,7 Hz**, e **B0 (30,9 Hz) e C1 (32,7 Hz) estão a 0,15 bin**. A janela longa resolveria e foi reprovada (borra as notas de 0,14 s). A saída é outro estimador no tempo: **autocorrelação (FFT) com interpolação parabólica do pico**, aplicada **só aos quadros até C2** (65,4 Hz) — 85 ms de janela dão 2,8 períodos de um C1. O snap para a nota MIDI só acontece quando o desvio é **menor que meio semitom**; senão o quadro fica como estava.

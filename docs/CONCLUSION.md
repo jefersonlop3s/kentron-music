@@ -3084,3 +3084,15 @@ apenas quando o desvio é menor que meio semitom.
 **Medido:** +13 a +19 cents no C1 real; cromática **22/25** (Fuzz) e **23/25**
 (Amp) — eram 15 e 22; `so_bass` **720 notas / 123,4 s (34,6%) / 96,5%** (global
 30,6% → **33,4%**), a 6,7 s por arquivo de 393 s.
+
+## 2026-12-04 · C#1–E1: fechar a cromática custa a música real
+
+A autocorrelação de **85 ms** erra uma oitava em D1/D#1/E1; com **170 ms** o erro
+cai a ≤10 cents. Implementada com limite até A2 (a FFT lia D#1 como D#2), a
+cromática foi a **25/25** nas duas tomadas — e o `so_bass` caiu de **720 / 34,6% /
+96,5%** para **719 / 32,3% / 94,9%** (global 33,4% → 30,6%). Estabilidade e snap
+de oitava não recuperaram (94,0–94,9%).
+
+**Causa:** 170 ms misturam notas; as do baixo real têm mediana de **0,14 s**.
+**Decisão:** fica 85 ms e limite C2. O caminho é **janela adaptativa pelo tamanho
+da nota** (ou YIN), não parâmetro global.
