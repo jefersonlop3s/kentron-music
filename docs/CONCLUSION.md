@@ -3134,3 +3134,14 @@ grave** junta 27 e 39, mas o gate mede o HNR com a série de cada quadro (median
 **Fica o estado anterior** (848/38,4%/95,7%; cromática 25/25 e 24/25). O caminho é
 o gate julgar a série da **nota da corrida** — exige o espectro dentro da `linha`
 —, não um limiar.
+
+## 2026-12-04 · D#1: o gate julga a nota da corrida
+
+O D#1 do Amp ficava sem nota porque o detector alterna 27 ↔ 39 (mesma classe) e o
+gate media o HNR com a série de cada quadro (0,36). **Correção em duas peças:** a
+`linha()` recebe o espectro e o gate calcula tonalidade/timbre para a **nota da
+corrida**; no grave (≤A2) a corrida é por **classe** e a nota é a mais frequente.
+
+**Medido:** cromática **25/25 × 25/25** (D#1 = `Eb1`, 1,49 s, 0,47); `so_bass`
+**848 / 38,4% / 95,7%** → **844 / 38,8% / 95,7%** (global 36,7% → **37,1%**), 8,5 s
+por arquivo. Teste novo com as amplitudes medidas do take.

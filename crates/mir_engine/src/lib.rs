@@ -321,7 +321,7 @@ pub fn analyze_com_com_audio(
 
     // A **linha do baixo** (por quadro, com o gate de timbre), separada do
     // trecho de acorde: a inversão precisa da nota, não da maioria do segmento.
-    let linha_baixo = baixo.linha();
+    let linha_baixo = baixo.linha_com_espectro(Some((spectro, audio.taxa)));
 
     // F2b (2026-11-29): a melodia que VOLTA no instrumental e NOTA (musica, nao
     // palavra) -- o dono: "repito a melodia do canto, mas na guitarra".

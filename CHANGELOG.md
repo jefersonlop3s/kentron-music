@@ -1,4 +1,14 @@
 # Changelog
+## [fix] D#1: a linha julga a série da nota da corrida (2026-12-04)
+
+O D#1 do Amp ficava sem nota: os picos são a série de **Eb1** (fundamental fraca, h1 −11,5 dB), mas o detector **alterna 27 ↔ 39** por quadro e a corrida de MIDI exato não formava (maior: 0,02 s); somada por classe, o **gate** media o HNR com a série de cada quadro e a mediana dava **0,36**.
+
+**Correção (duas peças que só funcionam juntas):**
+
+1. a `linha()` recebe o **espectro** (`linha_com_espectro`) e o gate calcula tonalidade e timbre para a **nota da corrida**, não para a do quadro;
+2. no grave (≤ A2) a corrida é por **classe de altura** (ADR-0014) e a nota emitida é a mais frequente.
+
+**Medido:** cromática C1→C3 **25/25 × 25/25** (D#1 sai `Eb1`, 1,49 s, confiança 0,47); `so_bass` **848 / 38,4% / 95,7%** → **844 / 38,8% / 95,7%** (global **36,7% → 37,1%**), a 8,5 s por arquivo. Teste novo `a_fundamental_fraca_com_terceiro_forte_nao_vira_oitava` com as amplitudes medidas.
 ## [status] D#1: a nota alterna entre a fundamental e a oitava, e o gate julga séries diferentes (2026-12-04)
 
 O último take da cromática (D#1 no Amp) fica **sem nota**. A causa foi medida quadro a quadro: os picos são **35,2 · 82 · 117,2 · 152,3 · 199,2** — a série de **Eb1** (38,9), com a fundamental fraca; o detector alterna entre **27 (Eb1)** e **39 (Eb2)** a cada quadro, e a corrida de MIDI exato não se forma (a maior tem **0,02 s**).

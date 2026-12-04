@@ -560,6 +560,16 @@ impl Baixo {
     /// filtradas pelo gate de timbre. É a linha, não o trecho de acorde.
     #[must_use]
     pub fn linha(&self) -> Vec<NotaBaixo> {
+        self.linha_com_espectro(None)
+    }
+
+    /// A linha com o **espectro**: o gate passa a julgar a série harmônica da
+    /// **nota da corrida**, não a de cada quadro. Sem isto, um trecho em que o
+    /// detector alterna a fundamental e a oitava (mesma classe) tem o HNR medido
+    /// em duas séries diferentes e é rejeitado — o caso do D#1 medido em
+    /// 2026-12-04 (medianas 0,25 e 0,47 misturadas davam 0,36).
+    #[must_use]
+    pub fn linha_com_espectro(&self, espectro: Option<(&Spectrogram, u32)>) -> Vec<NotaBaixo> {
         if self.quadros.is_empty() || self.fps <= 0.0 {
             return Vec::new();
         }
@@ -571,13 +581,27 @@ impl Baixo {
                 i += 1;
                 continue;
             };
+            let mut contagem: std::collections::HashMap<u8, usize> =
+                std::collections::HashMap::new();
+            contagem.insert(midi, 1);
             let inicio = i;
             let mut ultimo = i;
             let mut j = i + 1;
             let mut buraco = 0u32;
             while j < self.quadros.len() {
                 match self.quadros[j] {
-                    Some(m) if m == midi => {
+                    // No grave o detector alterna entre a nota e a oitava acima
+                    // (mesma classe): a corrida é por classe ali e a nota emitida
+                    // é a mais frequente. Acima de A2, MIDI exato.
+                    Some(m)
+                        if m == midi
+                            || (m <= LIMITE_ACF_LONGO
+                                && midi <= LIMITE_ACF_LONGO
+                                && m % 12 == midi % 12) =>
+                    {
+                        if m != midi {
+                            *contagem.entry(m).or_insert(0) += 1;
+                        }
                         buraco = 0;
                         ultimo = j;
                         j += 1;
@@ -592,6 +616,9 @@ impl Baixo {
             let fim = ultimo + 1;
             // Janela adaptativa: nota longa usa a estimativa de 170 ms (resolve
             // o semitom no grave); nota curta fica com a de 85 ms.
+            let mut votos: Vec<(u8, usize)> = contagem.into_iter().collect();
+            votos.sort_by_key(|&(m, n)| (std::cmp::Reverse(n), m));
+            let midi = votos[0].0;
             let (midi, usou_longa) = self.nota_da_corrida(midi, inicio, fim);
             if fim - inicio >= minimo {
                 let mut h2s = Vec::new();
@@ -599,33 +626,52 @@ impl Baixo {
                 let mut centros = Vec::new();
                 let mut hnrs = Vec::new();
                 let mut energias = Vec::new();
+                let (de_hz, ate_hz) = BANDA_HZ;
+                let recalcular =
+                    espectro.filter(|(esp, _)| esp.quadros.len() == self.quadros.len());
                 for k in inicio..fim {
-                    // nota corrigida pela janela longa: o gate tem de usar as
-                    // features calculadas para ELA, não para a nota do quadro
-                    let timbre_k = if usou_longa {
-                        self.timbre_longo
-                            .get(k)
-                            .copied()
-                            .flatten()
-                            .or_else(|| self.timbre.get(k).copied().flatten())
-                    } else {
-                        self.timbre.get(k).copied().flatten()
-                    };
-                    if let Some(t) = timbre_k {
+                    if let Some((esp, taxa_esp)) = recalcular {
+                        // série harmônica da nota da CORRIDA
+                        let hz_por_bin = taxa_esp as f32 / esp.janela as f32;
+                        let mags = &esp.quadros[k];
+                        let mut picos = Vec::new();
+                        para_cada_pico(mags, hz_por_bin, |hz, magnitude| {
+                            if (de_hz..=ate_hz * HARMONICOS as f32).contains(&hz) {
+                                picos.push((69.0 + 12.0 * (hz / 440.0).log2(), magnitude));
+                            }
+                        });
+                        let t = timbre(mags, hz_por_bin, midi);
                         h2s.push(t.h2);
                         h3s.push(t.h3);
                         centros.push(t.centroide);
-                    }
-                    let tonalidade_k = if usou_longa {
-                        self.tonalidade_longa
-                            .get(k)
-                            .copied()
-                            .flatten()
-                            .or_else(|| self.tonalidade.get(k).copied())
+                        hnrs.push(tonalidade(mags, &picos, hz_por_bin, midi));
                     } else {
-                        self.tonalidade.get(k).copied()
-                    };
-                    hnrs.push(tonalidade_k.unwrap_or(0.0));
+                        // sem espectro: usa o que o quadro guardou
+                        let timbre_k = if usou_longa {
+                            self.timbre_longo
+                                .get(k)
+                                .copied()
+                                .flatten()
+                                .or_else(|| self.timbre.get(k).copied().flatten())
+                        } else {
+                            self.timbre.get(k).copied().flatten()
+                        };
+                        if let Some(t) = timbre_k {
+                            h2s.push(t.h2);
+                            h3s.push(t.h3);
+                            centros.push(t.centroide);
+                        }
+                        let tonalidade_k = if usou_longa {
+                            self.tonalidade_longa
+                                .get(k)
+                                .copied()
+                                .flatten()
+                                .or_else(|| self.tonalidade.get(k).copied())
+                        } else {
+                            self.tonalidade.get(k).copied()
+                        };
+                        hnrs.push(tonalidade_k.unwrap_or(0.0));
+                    }
                     energias.push(self.energia.get(k).copied().unwrap_or(0.0));
                 }
                 let pico = energias.iter().copied().fold(0.0f32, f32::max);
@@ -922,6 +968,31 @@ mod tests {
         let f = f0_por_autocorrelacao(&x, taxa as f32).expect("f0 do C1");
         let cents = 1200.0 * (f / 32.703).log2();
         assert!(cents.abs() < 50.0, "C1 com {cents:.0} cents de erro");
+    }
+
+    #[test]
+    fn a_fundamental_fraca_com_terceiro_forte_nao_vira_oitava() {
+        // Eb1 (38,9 Hz) com as amplitudes medidas no take real de 2026-12-04:
+        // h1 fraco (-11,5 dB), h2 forte, h3 quase igual ao h2. O detector lia
+        // Eb2 e a linha ficava vazia; a corrida por classe e o gate na série da
+        // corrida devolvem a fundamental.
+        let taxa = 44_100u32;
+        let n = (2.0 * taxa as f32) as usize;
+        let amplitudes = [0.27f32, 1.0, 0.9, 0.55, 0.18];
+        let amostras = (0..n)
+            .map(|i| {
+                let t = i as f32 / taxa as f32;
+                amplitudes
+                    .iter()
+                    .enumerate()
+                    .map(|(h, a)| a * (2.0 * PI * (h as f32 + 1.0) * 38.891 * t).sin())
+                    .sum::<f32>()
+                    * 0.3
+            })
+            .collect();
+        let linha = analisar(amostras).linha();
+        assert!(!linha.is_empty(), "a linha não pode ficar vazia");
+        assert_eq!(linha[0].midi % 12, 3, "esperava Eb: {:?}", linha);
     }
 
     #[test]
