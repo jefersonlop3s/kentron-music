@@ -122,6 +122,15 @@ pub struct Baixo {
     /// Energia da banda do baixo por quadro (para a sustentação).
     pub energia: Vec<f32>,
     pub fps: f32,
+    /// F0 do quadro pela autocorrelação **longa** (170 ms). Só é usada na linha,
+    /// e só quando a nota dura ≥ 0,25 s: em nota curta a janela longa mistura
+    /// vizinhas, em nota longa ela resolve o semitom do grave.
+    pub f0_longo: Vec<Option<f32>>,
+    /// Tonalidade e timbre calculados para a nota **grave** que a janela longa
+    /// sugere (quando ela é uma oitava abaixo da nota do quadro). Sem isto o
+    /// gate julga a nota corrigida com as features da nota errada e a rejeita.
+    pub tonalidade_longa: Vec<Option<f32>>,
+    pub timbre_longo: Vec<Option<Timbre>>,
 }
 
 /// Nome da nota com oitava, como o músico lê (`E2`, `Bb1`).
@@ -146,6 +155,9 @@ pub fn extrair(spectro: &Spectrogram, taxa: u32, audio: Option<&Audio>) -> Baixo
     let mut tonalidades: Vec<f32> = Vec::with_capacity(spectro.quadros.len());
     let mut timbres: Vec<Option<Timbre>> = Vec::with_capacity(spectro.quadros.len());
     let mut energias: Vec<f32> = Vec::with_capacity(spectro.quadros.len());
+    let mut f0_longos: Vec<Option<f32>> = Vec::with_capacity(spectro.quadros.len());
+    let mut tonalidades_longas: Vec<Option<f32>> = Vec::with_capacity(spectro.quadros.len());
+    let mut timbres_longos: Vec<Option<Timbre>> = Vec::with_capacity(spectro.quadros.len());
     let fps = spectro.quadros_por_segundo(taxa);
     for (indice, mags) in spectro.quadros.iter().enumerate() {
         let mut picos: Vec<(f32, f32)> = Vec::new();
@@ -199,10 +211,33 @@ pub fn extrair(spectro: &Spectrogram, taxa: u32, audio: Option<&Audio>) -> Baixo
         // No grave a FFT não separa semitons (B0 e C1 a 0,15 bin numa janela de
         // 4096 a 48 kHz): a autocorrelação do tempo resolve abaixo do bin, e o
         // snap só acontece quando ela está a menos de meio semitom.
+        let mut f0_longo_quadro = None;
         let escolhido = match (audio, escolhido) {
-            (Some(a), Some(m)) if m <= LIMITE_ACF => Some(corrigir_grave(a, fps, indice, m)),
+            (Some(a), Some(m)) if m <= LIMITE_ACF_LONGO => {
+                // 170 ms: usado pela linha só quando a nota dura o bastante
+                f0_longo_quadro = f0_do_quadro(a, fps, indice, 0.170);
+                if m <= LIMITE_ACF {
+                    Some(corrigir_grave(a, fps, indice, m))
+                } else {
+                    Some(m)
+                }
+            }
             _ => escolhido,
         };
+        f0_longos.push(f0_longo_quadro);
+        // features da nota grave sugerida pela janela longa (para o gate da linha)
+        let mut tonalidade_longa = None;
+        let mut timbre_longo = None;
+        if let Some(f0) = f0_longo_quadro {
+            if let Some(grave) = nota_pelo_f0(escolhido.unwrap_or(0), f0) {
+                if grave <= LIMITE_ACF && escolhido.is_some_and(|m| m.saturating_sub(grave) >= 10) {
+                    tonalidade_longa = Some(tonalidade(mags, &picos, hz_por_bin, grave));
+                    timbre_longo = Some(timbre(mags, hz_por_bin, grave));
+                }
+            }
+        }
+        tonalidades_longas.push(tonalidade_longa);
+        timbres_longos.push(timbre_longo);
         quadros.push(escolhido);
         tonalidades.push(escolhido.map_or(0.0, |nota| tonalidade(mags, &picos, hz_por_bin, nota)));
         timbres.push(escolhido.map(|nota| timbre(mags, hz_por_bin, nota)));
@@ -214,29 +249,52 @@ pub fn extrair(spectro: &Spectrogram, taxa: u32, audio: Option<&Audio>) -> Baixo
         timbre: timbres,
         energia: energias,
         fps: spectro.quadros_por_segundo(taxa),
+        f0_longo: f0_longos,
+        tonalidade_longa: tonalidades_longas,
+        timbre_longo: timbres_longos,
     }
 }
 
 /// Notas até este MIDI passam pela autocorrelação (C2, 65,4 Hz).
 const LIMITE_ACF: u8 = 36;
 
+/// Até este MIDI (A2) a janela **longa** é calculada: a FFT pode ler o grave uma
+/// oitava acima (D#1 → D#2, 39) e a linha precisa da estimativa longa para descer.
+const LIMITE_ACF_LONGO: u8 = 45;
+
 /// Corrige a nota de um quadro grave pela autocorrelação do sinal no tempo.
 fn corrigir_grave(audio: &Audio, fps: f32, indice: usize, atual: u8) -> u8 {
-    let taxa = audio.taxa as f32;
-    let centro = (indice as f32 / fps * taxa) as usize;
-    let janela = 4096.min(audio.amostras.len());
-    if centro + janela > audio.amostras.len() {
-        return atual;
-    }
-    let Some(f0) = f0_por_autocorrelacao(&audio.amostras[centro..centro + janela], taxa) else {
+    let Some(f0) = f0_do_quadro(audio, fps, indice, 0.085) else {
         return atual;
     };
-    let midi = 69.0 + 12.0 * (f0 / 440.0).log2();
-    if (midi - midi.round()).abs() <= 0.5 {
-        midi.round() as u8
-    } else {
-        atual
+    nota_pelo_f0(atual, f0).unwrap_or(atual)
+}
+
+/// Nota que o F0 sugere, com meio semitom de tolerância.
+fn nota_pelo_f0(_atual: u8, f0: f32) -> Option<u8> {
+    if f0 <= 0.0 {
+        return None;
     }
+    let midi = 69.0 + 12.0 * (f0 / 440.0).log2();
+    let arredondado = midi.round();
+    if (midi - arredondado).abs() <= 0.5 && (0.0..=127.0).contains(&arredondado) {
+        Some(arredondado as u8)
+    } else {
+        None
+    }
+}
+
+/// F0 do quadro pela autocorrelação, na janela pedida (segundos).
+fn f0_do_quadro(audio: &Audio, fps: f32, indice: usize, janela_s: f32) -> Option<f32> {
+    let taxa = audio.taxa as f32;
+    let centro = (indice as f32 / fps * taxa) as usize;
+    // 85 ms (2,8 períodos de um C1) para a decisão por quadro; a linha usa a de
+    // 170 ms quando a nota dura, porque lá o semitom do grave separa.
+    let janela = ((janela_s * taxa) as usize).min(audio.amostras.len());
+    if centro + janela > audio.amostras.len() {
+        return None;
+    }
+    f0_por_autocorrelacao(&audio.amostras[centro..centro + janela], taxa)
 }
 
 /// F0 pela autocorrelação (FFT), com interpolação parabólica do pico.
@@ -461,6 +519,37 @@ impl Baixo {
         Some((midis[0].0, total as f32 / com_evidencia as f32))
     }
 
+    /// Nota final da corrida, com a janela longa quando ela dura o bastante.
+    fn nota_da_corrida(&self, midi: u8, inicio: usize, fim: usize) -> (u8, bool) {
+        let duracao_s = (fim - inicio) as f32 / self.fps;
+        if duracao_s < 0.25 {
+            return (midi, false);
+        }
+        let mut valores: Vec<f32> = (inicio..fim)
+            .filter_map(|i| self.f0_longo.get(i).copied().flatten())
+            .collect();
+        if valores.is_empty() {
+            return (midi, false);
+        }
+        let mediana_f0 = mediana(&mut valores);
+        if mediana_f0 <= 0.0 {
+            return (midi, false);
+        }
+        let m = 69.0 + 12.0 * (mediana_f0 / 440.0).log2();
+        let arredondado = m.round();
+        // Só aceita se cair no grave (≤ C2) e for a mesma nota ou uma oitava
+        // abaixo: a FFT lia D#1 como D#2, e a corrida já chega com a nota alta.
+        let alvo = arredondado as u8;
+        let plausivel = (0.0..=127.0).contains(&arredondado)
+            && alvo <= LIMITE_ACF
+            && (alvo == midi || midi.saturating_sub(alvo) >= 10);
+        if (m - arredondado).abs() <= 0.5 && plausivel {
+            (alvo, true)
+        } else {
+            (midi, false)
+        }
+    }
+
     /// A **linha do baixo**: as notas (corridas de quadros com a mesma nota),
     /// filtradas pelo gate de timbre. É a linha, não o trecho de acorde.
     #[must_use]
@@ -495,6 +584,9 @@ impl Baixo {
                 }
             }
             let fim = ultimo + 1;
+            // Janela adaptativa: nota longa usa a estimativa de 170 ms (resolve
+            // o semitom no grave); nota curta fica com a de 85 ms.
+            let (midi, usou_longa) = self.nota_da_corrida(midi, inicio, fim);
             if fim - inicio >= minimo {
                 let mut h2s = Vec::new();
                 let mut h3s = Vec::new();
@@ -502,12 +594,32 @@ impl Baixo {
                 let mut hnrs = Vec::new();
                 let mut energias = Vec::new();
                 for k in inicio..fim {
-                    if let Some(t) = self.timbre.get(k).copied().flatten() {
+                    // nota corrigida pela janela longa: o gate tem de usar as
+                    // features calculadas para ELA, não para a nota do quadro
+                    let timbre_k = if usou_longa {
+                        self.timbre_longo
+                            .get(k)
+                            .copied()
+                            .flatten()
+                            .or_else(|| self.timbre.get(k).copied().flatten())
+                    } else {
+                        self.timbre.get(k).copied().flatten()
+                    };
+                    if let Some(t) = timbre_k {
                         h2s.push(t.h2);
                         h3s.push(t.h3);
                         centros.push(t.centroide);
                     }
-                    hnrs.push(self.tonalidade.get(k).copied().unwrap_or(0.0));
+                    let tonalidade_k = if usou_longa {
+                        self.tonalidade_longa
+                            .get(k)
+                            .copied()
+                            .flatten()
+                            .or_else(|| self.tonalidade.get(k).copied())
+                    } else {
+                        self.tonalidade.get(k).copied()
+                    };
+                    hnrs.push(tonalidade_k.unwrap_or(0.0));
                     energias.push(self.energia.get(k).copied().unwrap_or(0.0));
                 }
                 let pico = energias.iter().copied().fold(0.0f32, f32::max);

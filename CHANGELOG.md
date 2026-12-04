@@ -1,4 +1,13 @@
 # Changelog
+## [feat] Janela adaptativa no grave do baixo: longa só para nota longa (2026-12-04)
+
+A janela fixa de 170 ms fechava a cromática (25/25) e custava 2,8 pontos na música real, porque mistura notas de 0,14 s. A saída foi **escolher a janela pela nota**, não pelo parâmetro:
+
+- o `extrair` guarda, por quadro (até A2), a estimativa da autocorrelação **longa (170 ms)** ao lado da curta (85 ms);
+- a `linha()` usa a longa **só quando a corrida dura ≥ 0,25 s** e só aceita o resultado se ele cair no grave (≤ C2) e for **a mesma nota ou uma oitava abaixo** (a FFT lia D#1 como D#2);
+- o **gate** passa a julgar a nota corrigida com o HNR/timbre calculados **para ela** (guardados ao lado dos da nota do quadro) — sem isso a nota certa era rejeitada.
+
+**Medido:** cromática C1→C3 **22 → 25/25** (Fuzz) e **23 → 24/25** (Amp); `so_bass` **720 / 34,6% / 96,5%** → **725 / 34,8% / 96,7%** (global 33,4% → 33,7%). Custo: **8,4 s** por arquivo de 393 s. Falta **D#1** no Amp.
 ## [status] C#1–E1: a janela de 170 ms fecha a cromática e piora a música real (2026-12-04)
 
 Depois do C1, faltavam **C#1, D#1 e E1** na cromática. Medido no Python: com a autocorrelação em **85 ms** esses três erram **uma oitava** (+1200 cents, D1/D#1/E1); com **170 ms** o erro cai a **≤10 cents** em todos.

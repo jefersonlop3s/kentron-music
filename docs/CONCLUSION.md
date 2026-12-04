@@ -3096,3 +3096,16 @@ de oitava não recuperaram (94,0–94,9%).
 **Causa:** 170 ms misturam notas; as do baixo real têm mediana de **0,14 s**.
 **Decisão:** fica 85 ms e limite C2. O caminho é **janela adaptativa pelo tamanho
 da nota** (ou YIN), não parâmetro global.
+
+## 2026-12-04 · Janela adaptativa no grave
+
+A janela fixa de 170 ms fechava a cromática e custava 2,8 pontos na música real
+(mistura notas de 0,14 s). A solução foi escolher a janela **pela nota**: o
+`extrair` guarda a estimativa longa por quadro (até A2) e a `linha()` a usa só
+quando a corrida dura **≥0,25 s**, aceitando apenas o que cai no grave (≤C2) e é a
+mesma nota ou uma oitava abaixo. O gate julga a nota corrigida com **as features
+dela** — sem isso a nota certa era rejeitada.
+
+**Medido:** cromática **22 → 25/25** (Fuzz) e **23 → 24/25** (Amp); `so_bass`
+**720 / 34,6% / 96,5%** → **725 / 34,8% / 96,7%** (global 33,4% → 33,7%), a 8,4 s
+por arquivo. Falta D#1 no Amp.
