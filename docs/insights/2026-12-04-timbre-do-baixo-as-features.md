@@ -121,12 +121,16 @@ Tentei as duas peças do plano e **medi** contra o `so_bass`:
 | 8192 (per-frame, MIDI) | 37 | 10,4 s | 20,0% |
 | 4096 + Viterbi binário + classe | 195 | 35,6 s | 21,4% |
 | 8192 + Viterbi + classe | 19 | 6,6 s | 0,0% |
+| 4096 + Viterbi por **classe** (contínuo, oitava pelo grave) | 182 | 34,7 s | 20,8% |
 
-**As duas pioraram.** A **8192** derruba a cobertura (37 notas/10,4 s): o
+**As variantes pioraram.** A **8192** derruba a cobertura (37 notas/10,4 s): o
 `para_cada_pico` (piso de 30% do máximo do quadro) e a janela de 186 ms
 cortam/borram o ataque — a nota some. O **Viterbi binário** (candidatos a 1,0 +
 penalidade 0,35) fica **pegajoso**: a nota só muda quando a antiga sai da margem,
-e a linha vira trechos longos da nota errada (0% no 8192). **O baseline fica.**
+e a linha vira trechos longos da nota errada (0% no 8192). O **Viterbi por
+classe** (emissão contínua, troca de classe 0,35, oitava pelo grave) também
+**não bateu** (182 notas/34,7 s/20,8%): o ganho da continuidade não compensa o
+que o gate e o detector perdem. **O baseline fica.**
 
 **O próximo:** o Viterbi com a **força da emissão** (não binária) e a **transição
 por classe** (a oitava não é troca de nota), com o **onset** (a nota nova paga no
