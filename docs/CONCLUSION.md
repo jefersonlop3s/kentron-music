@@ -3010,6 +3010,12 @@ não mediam (em mix contínuo o sinal não desce a 10% do pico). Com a régua re
 **12,7 ms**, 256 de 304 golpeados) sai **mais golpeada que o rock** (*Stop!*,
 **34,7 ms**, 82 de 148), o contrário da afirmação que a feature fazia.
 
+**Confirmado em 14 faixas:** a mediana vai de **13,3 ms** (*Eu Sou Livre*, 80 bpm)
+a **47,0 ms** (*Vem Me Buscar*, 136 bpm) e **correlaciona com o BPM em 0,74** — o
+número acompanha o tempo, não o instrumento. A régua fora do motor
+(`tools/bench/medir_textura.py`) reproduz a do Rust (33,7 × 34,7 ms; 13,3 ×
+12,7 ms), então a reprovação não é divergência de implementação.
+
 **Decisão:** `textura.rs` e o campo do relatório **saem**; não fica número que não
 mede o que diz medir. **Fica o ataque** (`ataque::ataque_ms`), provado na décima de
 milissegundo contra o material de referência.

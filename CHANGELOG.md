@@ -7,7 +7,9 @@ Hipótese: medir o **ataque** no início de cada trecho de acorde daria a textur
 
 **Decisão:** o campo **sai do relatório** e `textura.rs` foi removido. Fica o **ataque** (`ataque::ataque_ms`), que está provado contra o material de referência na décima de milissegundo (piano 6,7; violão 9,3; metal 10,0; órgão 579,3 ms). Medir textura de peça exige um **segmentador de notas/eventos** que o motor não tem — o gancho de trecho de acorde não serve.
 
-**Lição:** "mede em todos os trechos" e "mede a coisa certa" são perguntas diferentes; a primeira estava resolvida e escondia a segunda.
+**Confirmado em 14 faixas** (não em duas): a mediana vai de **13,3 ms** (*Eu Sou Livre*, 80 bpm) a **47,0 ms** (*Vem Me Buscar*, 136 bpm) e **correlaciona com o BPM em 0,74** — o número acompanha o **tempo**, não o instrumento (o rock ao vivo fica no meio, entre as baladas e as faixas densas). A régua fora do motor (`tools/bench/medir_textura.py`) reproduz a do Rust (33,7 × 34,7 ms; 13,3 × 12,7 ms), então a reprovação não é divergência de implementação.
+
+**Lição:** "mede em todos os trechos" e "mede a coisa certa" são perguntas diferentes; a primeira estava resolvida e escondia a segunda — e duas músicas não bastavam para ver que o eixo era o BPM.
 ## [feat] O ataque entra no motor e separa golpeado de sustentado (2026-12-04)
 
 O núcleo ganhou `ataque::ataque_ms` — o tempo de subida de **10% a 90%** do pico, medido num quadro de RMS **centrado com zero-padding** (o mesmo enquadramento do `librosa.feature.rms(center=True)`; sem o padding o primeiro quadro já carrega parte da subida e o ponto de 10% desaparece em ataques rápidos). A janela começa **1,2 s antes do primeiro quadro que cruza 90% do pico** — usar o pico global erra quando a nota não decai (numa senoide estável o máximo cai no fim e a janela perde a subida).
