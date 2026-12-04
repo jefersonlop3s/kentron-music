@@ -1,4 +1,13 @@
 # Changelog
+## [status] Textura de peça: o evento por subida de energia também não mede (2026-12-04)
+
+Segunda tentativa de textura, agora por **eventos** (subida de energia na envoltória) em vez de trechos de acorde, com a régua fora do motor (`tools/bench/textura_eventos.py`).
+
+**Nas 14 faixas** a correlação com o BPM caiu de **0,74 para 0,36** — o eixo do tempo deixou de dominar. Mas o teste que decide é a **referência de ataque conhecida**: piano **6,7 ms → 180 ms**, violão **9,3 → 72,6**, metal **10–12 → 17,4**, órgão **579 → 256,9**, pad **140–385 → 264,1**. O método **não reproduz** o ataque que o `ataque_ms` mede na mesma amostra.
+
+**Causa:** a subida de energia não é o ataque da nota — o pico do evento escolhido pode cair na cauda/reverb (piano), e a suavização necessária contra a ondulação do RMS infla os rápidos. Duas definições de evento foram medidas e reprovadas (trecho de acorde: BPM 0,74; subida de energia: não reproduz a referência).
+
+**Decisão:** a textura **não entra** no relatório. Ela exige um **segmentador de notas/eventos** de verdade — o dado que o motor não tem —, não outro limiar.
 ## [feat] A linha do baixo na tela (2026-12-04)
 
 A linha que o motor passou a produzir hoje (`linha_baixo`: as notas com o tempo de cada uma) **não chegava ao app**: o resumo da ponte só levava o baixo por trecho de acorde, e o `BassChart` (F3.4) estava parqueado sem uso.

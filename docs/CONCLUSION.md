@@ -3156,3 +3156,15 @@ cartão da análise mostra **"linha do baixo"** com o resumo das notas (`E2 · G
 e o **gráfico na pauta de fá** com a duração de cada nota. Texto nos três ARBs.
 **Validação:** `flutter analyze` limpo, **193 testes Flutter** (widget novo com
 duas notas), **238 Rust**, clippy limpo.
+
+## 2026-12-04 · Textura por evento: medida e reprovada
+
+A segunda tentativa (evento = subida de energia, `tools/bench/textura_eventos.py`)
+reduziu a correlação com o BPM de 0,74 para 0,36 nas 14 faixas. Mas **não
+reproduz a referência de ataque**: piano 6,7 ms → **180**, violão 9,3 → **72,6**,
+metal 10–12 → **17,4**, órgão 579 → **256,9**, pad 140–385 → **264,1**.
+
+**Causa:** a subida de energia não é o ataque da nota — o pico pode cair na
+cauda/reverb, e a suavização que evita a ondulação do RMS infla os ataques
+rápidos. **Decisão:** textura não entra no relatório; exige um **segmentador de
+notas/eventos** de verdade.
