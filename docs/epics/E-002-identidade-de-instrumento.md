@@ -72,6 +72,14 @@ C6**, a 3% do violão (2149) — o brilho sobe com a altura e o centroide mede
 | **estrutura de parciais / inarmonicidade** | o corpo do instrumento **assina** a série de parciais de forma própria (o arco excita, o martelo golpeia) | o perfil dos parciais **normalizado pela fundamental**, ao longo do tempo da nota |
 | **envelope dos parciais** | o ataque do arco **cresce** com o contato; o martelo **decai** desde o início | a dinâmica de cada parcial nos primeiros 300 ms |
 
+**Vibrato medido (2026-12-04).** O estimador antigo caiu; o novo
+(`tools/bench/modulacao_da_nota.py`) decide a fundamental no **espectro médio**
+(o órgão tem fundamental fraca e travava no 4º harmônico), rastreia a F0 por
+quadro e separa **o que** modula: no órgão, o wheel no **máximo** dá **14–15
+cents a 6 Hz** (altura) e no **zero** dá **tremolo de 0,35–0,42** (amplitude);
+no **centro**, modulação desligada (≤0,4 cents, ≤0,06). Provado em sintéticos:
+30 cents @5,5 Hz → **20,5 cents @5,6 Hz**; nota estável → **0,0**. [Medição](insights/2026-12-04-modulacao-de-orgao-zero-centro-maximo.md).
+
 ## Aceite (para o dia em que houver material e ADR)
 
 - **(a) instrumento, com registro controlado:** a **mesma nota** tocada por **≥ 3 instrumentos reais** (violino, violoncelo, trompete, piano, flauta) **no mesmo registro** ⇒ o classificador **separa as famílias**;
