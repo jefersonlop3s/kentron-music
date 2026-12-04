@@ -4,7 +4,14 @@
 //! dá invariância a transposição, a dobramento e a voicing, e é também o que
 //! torna `C`, `C/E` e `C/G` indistinguíveis: as três têm as mesmas três classes.
 //! Aqui o registro é justamente o ponto, então a banda é a do baixo/contrabaixo
-//! (40–250 Hz) e a decisão **não** usa o croma dobrado.
+//! e a decisão **não** usa o croma dobrado.
+//!
+//! **A banda 30–400 Hz é medida (2026-12-04):** o baixo de 4 cordas vai de E1
+//! (41,2) a G4 (392); o 5 cordas desce a B0 (30,87) e o 6 sobe ao Dó agudo. A
+//! banda antiga (40–250) cortava o Si grave e o agudo do baixo — e o agudo é
+//! onde ele **é** a guitarra/teclas em frequência. Por isso o **timbre** entra
+//! junto: envelope harmônico, HNR, centroide e sustentação separam o baixo do
+//! bumbo, da guitarra e do piano (ver `docs/insights/2026-12-04-timbre-do-baixo-as-features.md`).
 //!
 //! A evidência vem de **soma harmônica**: o baixo costuma ter fundamental fraca
 //! (a corda e a caixa do instrumento comem o fundamental, e o alto-falante de
@@ -25,8 +32,9 @@
 
 use crate::spectrum::{Spectrogram, para_cada_pico};
 
-/// Banda onde se procura a fundamental do baixo.
-const BANDA_HZ: (f32, f32) = (40.0, 250.0);
+/// Banda onde se procura a fundamental do baixo (30–400 Hz — E1 a G4, com o Si
+/// grave do 5 cordas).
+const BANDA_HZ: (f32, f32) = (30.0, 400.0);
 /// Harmônicos somados na evidência de cada candidato.
 const HARMONICOS: u32 = 4;
 /// Candidatos a 85% ou mais do melhor vencem se forem mais graves.
@@ -41,10 +49,63 @@ pub const CONFIANCA_MINIMA: f32 = 0.40;
 /// Tolerância, em semitons, para casar um pico ao harmônico esperado.
 const TOLERANCIA_SEMITONS: f32 = 0.5;
 
+// ── Gate de timbre (2026-12-04) ────────────────────────────────────────────
+// Medido em duas músicas e quatro stems (docs/insights/2026-12-04-timbre-do-
+// baixo-as-features.md). **Hipótese** até mais referências: o baixo verdadeiro
+// tem h2/h3 fortes e próximos, HNR 0,63, centroide 229 e sustentação 0,63; o
+// bumbo cai no h3−h2 (−3,6) e na sustentação (0,38); a guitarra no HNR (0,21) e
+// no centroide (1183); o piano na flatness (0,04). O Moises mata o envelope
+// (h2 −30,3).
+/// HNR mínimo (fração harmônica da banda) — abaixo disso é ruído/bumbo.
+const HNR_MIN: f32 = 0.40;
+/// Centroide máximo do quadro (Hz) — a guitarra e o piano são brilhantes.
+const CENTROIDE_MAX: f32 = 900.0;
+/// h2/h3 mínimos relativos à fundamental (dB) — o Moises os mata.
+const H2_MIN: f32 = -12.0;
+const H3_MIN: f32 = -12.0;
+/// O 3º harmônico não pode cair mais que 2 dB abaixo do 2º (o bumbo cai 3,6).
+const H3_H2_MIN: f32 = -2.0;
+/// Sustentação mínima (energia no fim / pico) — o bumbo bate e morre.
+const SUSTENTACAO_MIN: f32 = 0.50;
+/// Duração mínima de uma nota da linha (s).
+const NOTA_MIN_S: f32 = 0.08;
+/// Quadros sem nota tolerados dentro de uma nota (o ataque perde o F0).
+const BURACO_MAX: u32 = 2;
+
 /// Nomes de tônica na mesma convenção do resto do motor (bemóis nas pretas).
 const NOMES: [&str; 12] = [
     "C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B",
 ];
+
+/// O timbre de um quadro — o que separa o baixo do bumbo, da guitarra e do piano.
+#[derive(Debug, Clone, Copy)]
+pub struct Timbre {
+    /// 2º harmônico relativo à fundamental, em dB.
+    pub h2: f32,
+    /// 3º harmônico relativo à fundamental, em dB.
+    pub h3: f32,
+    /// Centroide espectral do quadro (Hz).
+    pub centroide: f32,
+}
+
+/// Uma nota da **linha do baixo** (uma corrida de quadros com a mesma nota).
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct NotaBaixo {
+    pub inicio_s: f32,
+    pub fim_s: f32,
+    pub midi: u8,
+    /// Nome com oitava (`E1`, `Bb1`).
+    pub nota: String,
+    /// Mediana do HNR no trecho — a confiança de que é nota, não ruído.
+    pub confianca: f32,
+    /// 2º/3º harmônicos relativos à fundamental (dB, medianas).
+    pub h2: f32,
+    pub h3: f32,
+    /// Centroide espectral mediano (Hz).
+    pub centroide: f32,
+    /// Sustentação: energia no fim do trecho / pico.
+    pub sustentacao: f32,
+}
 
 /// Baixo estimado por quadro, em nota MIDI.
 pub struct Baixo {
@@ -57,6 +118,10 @@ pub struct Baixo {
     /// "tem energia no grave" não distingue "o baixo está tocando" de "o bumbo
     /// bateu" — e a abstenção do detector fica sem julgamento.
     pub tonalidade: Vec<f32>,
+    /// Timbre de cada quadro (só quando há nota).
+    pub timbre: Vec<Option<Timbre>>,
+    /// Energia da banda do baixo por quadro (para a sustentação).
+    pub energia: Vec<f32>,
     pub fps: f32,
 }
 
@@ -80,6 +145,8 @@ pub fn extrair(spectro: &Spectrogram, taxa: u32) -> Baixo {
     let ultima = (69.0 + 12.0 * (ate_hz / 440.0).log2()).floor() as u8;
     let mut quadros = Vec::with_capacity(spectro.quadros.len());
     let mut tonalidades: Vec<f32> = Vec::with_capacity(spectro.quadros.len());
+    let mut timbres: Vec<Option<Timbre>> = Vec::with_capacity(spectro.quadros.len());
+    let mut energias: Vec<f32> = Vec::with_capacity(spectro.quadros.len());
     for mags in &spectro.quadros {
         let mut picos: Vec<(f32, f32)> = Vec::new();
         para_cada_pico(mags, hz_por_bin, |hz, magnitude| {
@@ -92,6 +159,8 @@ pub fn extrair(spectro: &Spectrogram, taxa: u32) -> Baixo {
         if picos.is_empty() {
             quadros.push(None);
             tonalidades.push(0.0);
+            timbres.push(None);
+            energias.push(energia_da_banda(mags, hz_por_bin));
             continue;
         }
         let mut notas: Vec<(u8, f32)> = Vec::new();
@@ -113,6 +182,8 @@ pub fn extrair(spectro: &Spectrogram, taxa: u32) -> Baixo {
         if notas.is_empty() {
             quadros.push(None);
             tonalidades.push(0.0);
+            timbres.push(None);
+            energias.push(energia_da_banda(mags, hz_por_bin));
             continue;
         }
         let melhor = notas.iter().map(|&(_, e)| e).fold(0.0f32, f32::max);
@@ -124,12 +195,60 @@ pub fn extrair(spectro: &Spectrogram, taxa: u32) -> Baixo {
             .min();
         quadros.push(escolhido);
         tonalidades.push(escolhido.map_or(0.0, |nota| tonalidade(mags, &picos, hz_por_bin, nota)));
+        timbres.push(escolhido.map(|nota| timbre(mags, hz_por_bin, nota)));
+        energias.push(energia_da_banda(mags, hz_por_bin));
     }
     Baixo {
         quadros,
         tonalidade: tonalidades,
+        timbre: timbres,
+        energia: energias,
         fps: spectro.quadros_por_segundo(taxa),
     }
+}
+
+/// Magnitude no bin mais próximo (com o piso/clamp).
+fn magnitude(mags: &[f32], bin: f32) -> f32 {
+    if mags.is_empty() {
+        return 0.0;
+    }
+    let i = (bin.round() as usize).min(mags.len() - 1);
+    mags[i]
+}
+
+/// O timbre do quadro na nota escolhida: h2/h3 sobre a fundamental e centroide.
+fn timbre(mags: &[f32], hz_por_bin: f32, nota: u8) -> Timbre {
+    let freq = 440.0 * 2f32.powf((f32::from(nota) - 69.0) / 12.0);
+    let h1 = magnitude(mags, freq / hz_por_bin) + 1e-9;
+    let h2 = magnitude(mags, 2.0 * freq / hz_por_bin) + 1e-9;
+    let h3 = magnitude(mags, 3.0 * freq / hz_por_bin) + 1e-9;
+    let soma: f32 = mags.iter().sum();
+    let centroide = if soma > f32::EPSILON {
+        mags.iter()
+            .enumerate()
+            .map(|(i, m)| (i as f32 + 0.5) * m)
+            .sum::<f32>()
+            / soma
+            * hz_por_bin
+    } else {
+        0.0
+    };
+    Timbre {
+        h2: 20.0 * (h2 / h1).log10(),
+        h3: 20.0 * (h3 / h1).log10(),
+        centroide,
+    }
+}
+
+/// Energia da banda do baixo no quadro (para a sustentação).
+fn energia_da_banda(mags: &[f32], hz_por_bin: f32) -> f32 {
+    let (de_hz, ate_hz) = BANDA_HZ;
+    let lo = (de_hz / hz_por_bin).ceil() as usize;
+    let hi = ((ate_hz / hz_por_bin).floor() as usize).min(mags.len().saturating_sub(1));
+    if lo >= hi || mags.is_empty() {
+        return 0.0;
+    }
+    mags[lo..=hi].iter().sum()
 }
 
 /// Fração da energia da banda (40–250 Hz) que cai sobre os harmônicos da nota.
@@ -232,6 +351,107 @@ impl Baixo {
         midis.sort_by_key(|(_, n)| std::cmp::Reverse(*n));
         Some((midis[0].0, total as f32 / com_evidencia as f32))
     }
+
+    /// A **linha do baixo**: as notas (corridas de quadros com a mesma nota),
+    /// filtradas pelo gate de timbre. É a linha, não o trecho de acorde.
+    #[must_use]
+    pub fn linha(&self) -> Vec<NotaBaixo> {
+        if self.quadros.is_empty() || self.fps <= 0.0 {
+            return Vec::new();
+        }
+        let minimo = ((NOTA_MIN_S * self.fps).round() as usize).max(2);
+        let mut saida = Vec::new();
+        let mut i = 0;
+        while i < self.quadros.len() {
+            let Some(midi) = self.quadros[i] else {
+                i += 1;
+                continue;
+            };
+            let inicio = i;
+            let mut ultimo = i;
+            let mut j = i + 1;
+            let mut buraco = 0u32;
+            while j < self.quadros.len() {
+                match self.quadros[j] {
+                    Some(m) if m == midi => {
+                        buraco = 0;
+                        ultimo = j;
+                        j += 1;
+                    }
+                    None if buraco < BURACO_MAX => {
+                        buraco += 1;
+                        j += 1;
+                    }
+                    _ => break,
+                }
+            }
+            let fim = ultimo + 1;
+            if fim - inicio >= minimo {
+                let mut h2s = Vec::new();
+                let mut h3s = Vec::new();
+                let mut centros = Vec::new();
+                let mut hnrs = Vec::new();
+                let mut energias = Vec::new();
+                for k in inicio..fim {
+                    if let Some(t) = self.timbre.get(k).copied().flatten() {
+                        h2s.push(t.h2);
+                        h3s.push(t.h3);
+                        centros.push(t.centroide);
+                    }
+                    hnrs.push(self.tonalidade.get(k).copied().unwrap_or(0.0));
+                    energias.push(self.energia.get(k).copied().unwrap_or(0.0));
+                }
+                let pico = energias.iter().copied().fold(0.0f32, f32::max);
+                let sustentacao = if pico <= f32::EPSILON || energias.is_empty() {
+                    0.0
+                } else {
+                    let corte = (energias.len() * 7 / 10).min(energias.len() - 1);
+                    let cauda = &energias[corte..];
+                    (cauda.iter().sum::<f32>() / cauda.len() as f32) / pico
+                };
+                let t = Timbre {
+                    h2: mediana(&mut h2s),
+                    h3: mediana(&mut h3s),
+                    centroide: mediana(&mut centros),
+                };
+                let hnr = mediana(&mut hnrs);
+                if passa(&t, hnr, sustentacao) {
+                    saida.push(NotaBaixo {
+                        inicio_s: inicio as f32 / self.fps,
+                        fim_s: fim as f32 / self.fps,
+                        midi,
+                        nota: nome(midi),
+                        confianca: hnr,
+                        h2: t.h2,
+                        h3: t.h3,
+                        centroide: t.centroide,
+                        sustentacao,
+                    });
+                }
+            }
+            i = j.max(i + 1);
+        }
+        saida
+    }
+}
+
+/// Mediana de um vetor (0 quando vazio).
+fn mediana(v: &mut [f32]) -> f32 {
+    if v.is_empty() {
+        return 0.0;
+    }
+    v.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+    v[v.len() / 2]
+}
+
+/// O quadro/nota passa no gate de timbre do baixo?
+fn passa(t: &Timbre, hnr: f32, sustentacao: f32) -> bool {
+    hnr >= HNR_MIN
+        && t.h2 >= H2_MIN
+        && t.h3 >= H3_MIN
+        && (t.h3 - t.h2) >= H3_H2_MIN
+        && t.centroide <= CENTROIDE_MAX
+        && sustentacao >= SUSTENTACAO_MIN
 }
 
 #[cfg(test)]
@@ -252,6 +472,24 @@ mod tests {
                     .map(|h| (1.0 / h as f32) * (2.0 * PI * freq * h as f32 * t).sin())
                     .sum::<f32>()
                     / harmonicos as f32
+            })
+            .collect()
+    }
+
+    /// Um tom com o **envelope do baixo medido** (h2 0,6; h3 0,65 — a verdade
+    /// do `so_bass`), não a série 1/h genérica.
+    fn tom_baixo(freq: f32, duracao_s: f32) -> Vec<f32> {
+        let taxa = 44_100u32;
+        let n = (duracao_s * taxa as f32) as usize;
+        let amplitudes = [1.0f32, 0.6, 0.65, 0.35, 0.1, 0.05];
+        (0..n)
+            .map(|i| {
+                let t = i as f32 / taxa as f32;
+                amplitudes
+                    .iter()
+                    .enumerate()
+                    .map(|(k, a)| a * (2.0 * PI * freq * (k + 1) as f32 * t).sin())
+                    .sum::<f32>()
             })
             .collect()
     }
@@ -380,6 +618,61 @@ mod tests {
     fn silencio_nao_inventa_baixo() {
         let baixo = analisar(vec![0.0; 44_100 * 2]);
         assert!(baixo.do_trecho(0.4, 1.6).is_none());
+    }
+
+    #[test]
+    fn a_linha_do_baixo_passa_o_gate() {
+        let baixo = analisar(tom_baixo(41.20, 2.0));
+        let linha = baixo.linha();
+        assert!(
+            !linha.is_empty(),
+            "a linha não pode ficar vazia no tom puro"
+        );
+        assert_eq!(linha[0].midi, 28, "esperava E1: {:?}", linha);
+        assert!(linha[0].confianca >= HNR_MIN, "HNR baixo: {linha:?}");
+        assert!(linha[0].h3 - linha[0].h2 >= H3_H2_MIN, "h3/h2: {linha:?}");
+    }
+
+    #[test]
+    fn o_ruido_nao_entra_na_linha() {
+        let ruido: Vec<f32> = (0..(44_100 * 2))
+            .map(|i| {
+                let x = (i as f32 * 12.9898).sin() * 43_758.547;
+                x - x.floor() - 0.5
+            })
+            .collect();
+        assert!(
+            analisar(ruido).linha().is_empty(),
+            "ruído sem altura não pode virar nota"
+        );
+    }
+
+    #[test]
+    fn a_banda_cobre_o_si_grave_e_o_agudo() {
+        // B0 = 30,87 Hz (5 cordas) e D4 = 293,66 (o agudo do baixo, medido no
+        // so_bass); a banda antiga (40–250) cortava os dois.
+        let grave = analisar(tom_baixo(30.87, 2.0)).linha();
+        assert_eq!(
+            grave.first().map(|n| n.midi),
+            Some(23),
+            "esperava B0: {grave:?}"
+        );
+        let agudo = analisar(tom_baixo(293.66, 2.0)).linha();
+        assert_eq!(
+            agudo.first().map(|n| n.midi),
+            Some(62),
+            "esperava D4: {agudo:?}"
+        );
+    }
+
+    #[test]
+    fn a_linha_separa_duas_notas() {
+        let mut amostras = tom_baixo(41.20, 1.0);
+        amostras.extend(tom_baixo(55.00, 1.0));
+        let linha = analisar(amostras).linha();
+        assert!(linha.len() >= 2, "esperava duas notas: {linha:?}");
+        assert_eq!(linha[0].midi, 28);
+        assert_eq!(linha[1].midi, 33);
     }
 
     #[test]

@@ -1,4 +1,12 @@
 # Changelog
+## [feat] A linha do baixo por quadro e o gate de timbre (2026-12-04)
+
+A banda do `baixo.rs` foi para **30–400 Hz** (o B0 do 5 cordas e o G4 do agudo), o quadro ganhou o **`Timbre`** (h2/h3 sobre a fundamental e centroide), o relatório ganhou a **`linha_baixo`** (as notas, não o trecho de acorde) e o **gate** de timbre (HNR ≥ 0,40, centroide ≤ 900, h2/h3 ≥ −12 dB, h3−h2 ≥ −2, sustentação ≥ 0,50).
+
+**Medido no `so_bass` (a verdade):** 257 notas, **40,7 s de 178,5 s** (23%), duração mediana **0,14 s**, **21,2%** de classe certa (17,6% com a oitava). O gate passa os fragmentos; a confiança (HNR) mediana 0,42, no limite. **O gargalo é o detector, não o gate:** o bin de 10,77 Hz contra os semitons de ~3 Hz do baixo em 49 Hz faz a nota oscilar e quebrar as corridas. O próximo é a janela/análise do grave + o tracking + a fusão de notas curtas, e recalibrar o gate no Rust contra o `so_bass`.
+
+5 testes novos no `baixo` (linha/gate/banda/duas notas): 17 no módulo, 183 no núcleo, 22 suítes, clippy e fmt limpos.
+
 ## [status] A extensão por evidência fica provisória; a inversão, bloqueada (2026-12-03)
 
 O dono, depois da decomposição do `Bm7`/`G/B` no *Tudo é Teu*: *"o motor não está pronto. A separação de ondas e timbres não está correta."* A medição sustenta o veredito: o contrabaixo isolado (`htdemucs_6s`) tem o **ataque do bumbo** (A3, 0,17; 40 Hz), o **B2** que o mix mostra é a **guitarra** (0,62) e o baixo firme é **G1** (0,60–0,75); no mix o motor lê **G3** (a guitarra). O `Bm7` e o `G/B` são o mesmo viés — o B da guitarra lido como raiz/baixo; o **G** ignorado.

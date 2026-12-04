@@ -2934,3 +2934,20 @@ produto **abstém** a inversão e não afirma a raiz pelo baixo.
 
 Registro em [GAP](gaps/2026-12-02-stems-nao-isolam-instrumento.md#medição-de-2026-12-03--o-baixo-e-a-inversão-bm7gb).
 
+## 2026-12-04 · A linha do baixo: o gate funciona, o detector ainda fragmenta
+
+**Entregue:** a banda **30–400 Hz** (B0 do 5 cordas ao G4), o **`Timbre`** por
+quadro (h2/h3/centroide), a **`linha_baixo`** no relatório (as notas, não o
+trecho) e o **gate** de timbre (HNR, centroide, h2/h3, h3−h2, sustentação).
+
+**Medido no `so_bass` (a verdade):** **257 notas**, cobrindo **40,7 s de 178,5 s**
+(23%); duração mediana **0,14 s**; **21,2%** de classe (17,6% com a oitava). O
+gate passa os fragmentos; a confiança (HNR) mediana 0,42, no limite do 0,40.
+
+**O aprendizado:** o gate **não** é o gargalo. A nota por quadro oscila porque a
+janela de 4096 a 44,1 kHz dá **10,77 Hz/bin** e um semitom do baixo em 49 Hz tem
+**2,9 Hz** — a resolução do grave é o teto. O próximo é a **janela/análise do
+grave** + o **tracking** + a fusão de notas curtas, e recalibrar o gate no Rust
+contra o `so_bass`; a inversão vem depois da linha. Registro em
+[PENDING](PENDING.md).
+

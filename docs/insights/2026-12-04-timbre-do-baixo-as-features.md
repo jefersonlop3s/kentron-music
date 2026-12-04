@@ -84,3 +84,29 @@ demucs sem verdade própria. O gate é **hipótese** até mais referências de b
 3. **Mais referências de baixo** para calibrar os limiares (as do baixista).
 4. **E-002 (identidade de instrumento)** para os rótulos dos stems: o app não
    pode exibir "guitarra" quando o conteúdo é piano.
+
+## 6. A linha implementada e medida (2026-12-04)
+
+O motor ganhou a **banda 30–400 Hz**, o `Timbre` por quadro (h2/h3/centroide), a
+**linha** (corridas de quadros com a mesma nota) e o **gate** (HNR ≥ 0,40,
+centroide ≤ 900, h2/h3 ≥ −12 dB, h3−h2 ≥ −2, sustentação ≥ 0,50).
+
+Medido no **`so_bass`** (a verdade, 356,75 s analisados):
+
+- **257 notas**, cobrindo **40,7 s de 178,5 s** da verdade (**23%**); duração
+  mediana **0,14 s** — a linha está **fragmentada**.
+- Contra o `pyin`, **21,2%** de classe certa (17,6% com a oitava).
+- O gate **passa os fragmentos**; a confiança (HNR) mediana é **0,42** — no
+  limite do 0,40. Ele não é o gargalo.
+
+**O gargalo é o detector, não o gate.** A janela de 4096 a 44,1 kHz dá
+**10,77 Hz/bin**; um semitom do baixo em 49 Hz tem **2,9 Hz**, e o 4º harmônico
+(11,6 Hz) está no limite. A nota por quadro oscila (classe/oitava) e as corridas
+quebram; a linha vira fragmento. O gate, calibrado nas features do Python
+(envelope do quadro inteiro), no Rust usa a `tonalidade` da **banda** — margem
+fina.
+
+**Próximo:** (1) a janela/análise dedicada ao grave (maior janela ou os
+harmônicos) + o tracking (suavização/Viterbi) + a fusão de notas curtas;
+(2) recalibrar o gate no próprio Rust contra o `so_bass`; (3) só então a linha —
+e a inversão depois dela.

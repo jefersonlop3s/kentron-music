@@ -104,6 +104,9 @@ pub struct Report {
     /// Baixo por trecho de acorde (ADR-0014, bloco 4). Vazio quando a banda do
     /// baixo não tem evidência — o motor não inventa inversão.
     pub baixo: Vec<BaixoSegment>,
+    /// A **linha do baixo** por quadro (notas, com o gate de timbre) — não o
+    /// trecho de acorde. É a leitura que o músico faz do instrumento.
+    pub linha_baixo: Vec<crate::baixo::NotaBaixo>,
     /// O que a melodia tocou em cada trecho de acorde — a evidência da terça.
     pub melodia: Vec<MelodiaSegment>,
     /// A relação entre o bumbo e a caixa (ADR-0017). **Pressupõe o stem de
