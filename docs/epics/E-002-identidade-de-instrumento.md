@@ -6,6 +6,22 @@
 
 Dizer **qual instrumento** soa em cada trecho — **família** (arco, sopro/metal, teclado, cordas dedilhadas, percussão) e, quando possível, o instrumento — para que a **cifra** escolha entre **acorde** e **linha de seção**, a **partitura** saiba **quem toca** e o **registro do evento** ganhe o naipe. **Sem isso**, a partitura mentiria sobre o instrumento — e foi por isso que a frente existiu.
 
+## A distinção `violão` × `guitarra` (dono, 2026-12-04)
+
+No Brasil, **`acoustic guitar` é `violão`** e **`electric guitar` é
+`guitarra`**. São **dois mundos**: os **acordes são os mesmos**, mas as
+**técnicas** e os **timbres** são diferentes — *"não se colidem apesar de
+parecer"*. Quando os dois estão na mesma gravação, o motor tem de **separá-los**;
+"guitarra" genérica **não serve** como classe.
+
+- **Referência de timbre:** `Steel String` (violão, o `.st4i` do SampleTank) × o
+  AmpliTube (guitarra, o amp). O material próprio tem os dois.
+- **O separador atual** (`guitar` do `htdemucs_6s`) **não** distingue — e o
+  rótulo do modelo não é o objeto (a lição de F7). O teste de reconstrução
+  mostrou que ele não isola nem a guitarra.
+- **Na taxonomia da saída:** `violão` e `guitarra` são **classes distintas**,
+  não uma família "cordas dedilhadas" com sub-rótulo.
+
 ## Estado: o que ficou PROVADO em E-001 (F3–F7), com número
 
 **Cinco tentativas, cinco reprovações no material real** — e nenhuma delas foi por falta de material: **quatro** foram derrubadas pelo material ou pela leitura do dono.
