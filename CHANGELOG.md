@@ -1,4 +1,13 @@
 # Changelog
+## [status] A textura por trecho de acorde foi medida e reprovada — não entra (2026-12-04)
+
+Hipótese: medir o **ataque** no início de cada trecho de acorde daria a textura da peça (golpeado × sustentado) e separaria uma balada de uma faixa percussiva. Implementado em `textura.rs`, publicado no `Report`.
+
+**Medido no motor (release):** *Stop!* (Bonamassa, ao vivo) **34,7 ms** de mediana, **82 golpeados** de 148; *Eu Sou Livre* (balada) **12,7 ms**, **256 golpeados** de 304. **A balada saiu mais golpeada que o rock** — o contrário do que a feature afirma. Antes, com a régua do pico absoluto, 137 de 148 trechos não mediam nada em mix contínuo; a régua relativa (vale local → pico do trecho) fez tudo medir, e o resultado mostrou que o número **não é textura**: os inícios de trecho do motor não coincidem com ataques de nota.
+
+**Decisão:** o campo **sai do relatório** e `textura.rs` foi removido. Fica o **ataque** (`ataque::ataque_ms`), que está provado contra o material de referência na décima de milissegundo (piano 6,7; violão 9,3; metal 10,0; órgão 579,3 ms). Medir textura de peça exige um **segmentador de notas/eventos** que o motor não tem — o gancho de trecho de acorde não serve.
+
+**Lição:** "mede em todos os trechos" e "mede a coisa certa" são perguntas diferentes; a primeira estava resolvida e escondia a segunda.
 ## [feat] O ataque entra no motor e separa golpeado de sustentado (2026-12-04)
 
 O núcleo ganhou `ataque::ataque_ms` — o tempo de subida de **10% a 90%** do pico, medido num quadro de RMS **centrado com zero-padding** (o mesmo enquadramento do `librosa.feature.rms(center=True)`; sem o padding o primeiro quadro já carrega parte da subida e o ponto de 10% desaparece em ataques rápidos). A janela começa **1,2 s antes do primeiro quadro que cruza 90% do pico** — usar o pico global erra quando a nota não decai (numa senoide estável o máximo cai no fim e a janela perde a subida).

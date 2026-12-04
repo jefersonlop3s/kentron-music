@@ -17,8 +17,119 @@ use crate::wav::Audio;
 const JANELA: usize = 256;
 /// Salto entre quadros (0,67 ms a 48 kHz).
 const SALTO: usize = 32;
-/// Quanto procurar antes do pico, em segundos.
+/// Quanto procurar antes do primeiro quadro de 90%, em segundos.
 const ANTES_S: f32 = 1.2;
+
+/// Envoltória de RMS em quadros centrados (zero-padding), reaproveitável.
+///
+/// A textura mede o ataque em **cada onset**; sem reaproveitar a envoltória, uma
+/// música de seis minutos seria varrida uma vez por nota.
+pub struct Envelope {
+    rms: Vec<f32>,
+    taxa: u32,
+}
+
+impl Envelope {
+    #[must_use]
+    pub fn novo(audio: &Audio) -> Self {
+        let x = &audio.amostras;
+        let taxa = audio.taxa.max(1);
+        if x.len() < JANELA {
+            return Self {
+                rms: Vec::new(),
+                taxa,
+            };
+        }
+        // Quadro CENTRADO com zero-padding, como o `librosa.feature.rms(center=True)`:
+        // sem o padding, o primeiro quadro de uma nota já carrega parte da subida e o
+        // ponto de 10% some para ataques rápidos.
+        let margem = (JANELA / 2) as isize;
+        let n = x.len() / SALTO + 1;
+        let mut rms = Vec::with_capacity(n);
+        for i in 0..n {
+            let inicio = i * SALTO;
+            let mut energia = 0.0f32;
+            for j in 0..JANELA as isize {
+                let idx = inicio as isize + j - margem;
+                if idx >= 0 && (idx as usize) < x.len() {
+                    let v = x[idx as usize];
+                    energia += v * v;
+                }
+            }
+            rms.push((energia / JANELA as f32).sqrt());
+        }
+        Self { rms, taxa }
+    }
+
+    /// Envoltória de RMS por quadro (para quem mede textura em cima dela).
+    #[must_use]
+    pub fn rms(&self) -> &[f32] {
+        &self.rms
+    }
+
+    /// Quadros por segundo.
+    #[must_use]
+    pub fn por_segundo(&self) -> f32 {
+        self.quadros_por_segundo()
+    }
+
+    fn quadros_por_segundo(&self) -> f32 {
+        self.taxa as f32 / SALTO as f32
+    }
+
+    /// Ataque a partir da primeira nota do áudio.
+    #[must_use]
+    pub fn ataque_global(&self) -> Option<f32> {
+        self.ataque_apos(0)
+    }
+
+    /// Ataque de uma nota que começa em `inicio_s` (o onset).
+    ///
+    /// O pico é procurado em até 1,2 s depois do onset; o ponto de 10% em até
+    /// 1,2 s antes do de 90%.
+    #[must_use]
+    pub fn ataque_em(&self, inicio_s: f32) -> Option<f32> {
+        self.ataque_ate(inicio_s, inicio_s + 1.2)
+    }
+
+    /// Ataque de uma nota que começa em `inicio_s`, com o pico procurado **só
+    /// até `fim_s`** (o próximo onset): sem esse limite, a janela de 1,2 s
+    /// alcança a nota seguinte e o ataque medido é o dela.
+    #[must_use]
+    pub fn ataque_ate(&self, inicio_s: f32, fim_s: f32) -> Option<f32> {
+        let i0 = (inicio_s.max(0.0) * self.quadros_por_segundo()) as usize;
+        if i0 >= self.rms.len() {
+            return None;
+        }
+        let fim = fim_s.max(inicio_s + 0.05).min(inicio_s + 1.2);
+        let limite = ((fim * self.quadros_por_segundo()) as usize).min(self.rms.len());
+        let pico = self.rms[i0..limite.max(i0 + 1)]
+            .iter()
+            .copied()
+            .fold(0.0f32, f32::max);
+        if pico <= f32::EPSILON {
+            return None;
+        }
+        self.ataque_com_pico(i0, pico)
+    }
+
+    fn ataque_apos(&self, i0: usize) -> Option<f32> {
+        let pico = self.rms.iter().copied().fold(0.0f32, f32::max);
+        if pico <= f32::EPSILON {
+            return None;
+        }
+        self.ataque_com_pico(i0, pico)
+    }
+
+    /// Devolve 10–90% em ms dado o pico, procurando o primeiro quadro que o cruza.
+    fn ataque_com_pico(&self, i0: usize, pico: f32) -> Option<f32> {
+        let i90 = (i0..self.rms.len()).find(|&i| self.rms[i] >= 0.9 * pico)?;
+        let antes = (ANTES_S * self.quadros_por_segundo()) as usize;
+        let ini = i90.saturating_sub(antes).max(i0.saturating_sub(antes));
+        let i10 = (ini..=i90).rev().find(|&i| self.rms[i] <= 0.1 * pico)?;
+        Some((i90 - i10) as f32 * SALTO as f32 / self.taxa as f32 * 1000.0)
+    }
+}
 
 /// Tempo de 10% a 90% do pico, em milissegundos.
 ///
@@ -26,48 +137,15 @@ const ANTES_S: f32 = 1.2;
 /// começa acima de 10% do pico (o ataque aconteceu antes do trecho) ou silêncio.
 #[must_use]
 pub fn ataque_ms(audio: &Audio) -> Option<f32> {
-    let x = &audio.amostras;
-    if x.len() < JANELA || audio.taxa == 0 {
-        return None;
-    }
-    // Quadro CENTRADO com zero-padding, como o `librosa.feature.rms(center=True)`:
-    // sem o padding, o primeiro quadro de uma nota já carrega parte da subida e o
-    // ponto de 10% some para ataques rápidos.
-    let margem = (JANELA / 2) as isize;
-    let n = x.len() / SALTO + 1;
-    let mut rms = Vec::with_capacity(n);
-    for i in 0..n {
-        let inicio = i * SALTO;
-        let mut energia = 0.0f32;
-        for j in 0..JANELA as isize {
-            let idx = inicio as isize + j - margem;
-            if idx >= 0 && (idx as usize) < x.len() {
-                let v = x[idx as usize];
-                energia += v * v;
-            }
-        }
-        rms.push((energia / JANELA as f32).sqrt());
-    }
-    let pico = rms.iter().copied().fold(0.0f32, f32::max);
-    if pico <= f32::EPSILON {
-        return None;
-    }
-    // O PRIMEIRO quadro que cruza 90% do pico é o ataque — usar o pico global
-    // erra quando a nota não decai (numa senoide estável o máximo cai no fim e a
-    // janela de busca perde a subida).
-    let i90 = rms.iter().position(|&v| v >= 0.9 * pico)?;
-    let por_segundo = audio.taxa as f32 / SALTO as f32;
-    let ini = i90.saturating_sub((ANTES_S * por_segundo) as usize);
-    let i10 = (ini..=i90).rev().find(|&i| rms[i] <= 0.1 * pico)?;
-    Some((i90 - i10) as f32 * SALTO as f32 / audio.taxa as f32 * 1000.0)
+    Envelope::novo(audio).ataque_global()
 }
 
 #[cfg(test)]
-mod testes {
+pub(crate) mod testes {
     use super::*;
     use std::collections::HashMap;
 
-    fn audio(amostras: Vec<f32>, taxa: u32) -> Audio {
+    pub(crate) fn audio(amostras: Vec<f32>, taxa: u32) -> Audio {
         Audio {
             taxa,
             canais: 1,
@@ -77,7 +155,7 @@ mod testes {
     }
 
     /// Subida exponencial `1 - e^{-t/tau}`: o tempo de 10% a 90% é `tau * ln(9)`.
-    fn subida(tau_s: f32) -> Audio {
+    pub(crate) fn subida(tau_s: f32) -> Audio {
         let taxa = 48_000u32;
         let n = (1.5 * taxa as f32) as usize;
         let amostras = (0..n)
@@ -132,8 +210,7 @@ mod testes {
         for (nome, minimo, maximo) in casos {
             let caminho = base.join(nome);
             let audio = crate::wav::ler_arquivo(&caminho).expect("ler amostra");
-            let ms = ataque_ms(&audio)
-                .unwrap_or_else(|| panic!("sem ataque em {nome}"));
+            let ms = ataque_ms(&audio).unwrap_or_else(|| panic!("sem ataque em {nome}"));
             println!("{nome}: {ms:.1} ms");
             assert!(
                 (minimo..=maximo).contains(&ms),

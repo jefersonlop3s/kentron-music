@@ -2997,3 +2997,23 @@ quadro — o método mede a partir daí. **Validação:** 190 testes no núcleo 
 **O próximo:** usar o ataque no **gate do baixo** (medir a distribuição no
 `so_bass`) e na **textura** do relatório — hoje a função existe e está provada,
 mas ainda não alimenta uma decisão do motor.
+
+## 2026-12-04 · A textura por trecho de acorde foi medida e reprovada
+
+A hipótese era boa: medir o ataque no início de cada trecho de acorde e publicar
+**golpeado × sustentado** no relatório. Foi implementada, medida e **derrubada
+pelos próprios números**.
+
+**O que apareceu:** com a régua do pico absoluto, **137 de 148** trechos do *Stop!*
+não mediam (em mix contínuo o sinal não desce a 10% do pico). Com a régua relativa
+(vale local → pico do trecho), tudo mede — e a **balada** (*Eu Sou Livre*, mediana
+**12,7 ms**, 256 de 304 golpeados) sai **mais golpeada que o rock** (*Stop!*,
+**34,7 ms**, 82 de 148), o contrário da afirmação que a feature fazia.
+
+**Decisão:** `textura.rs` e o campo do relatório **saem**; não fica número que não
+mede o que diz medir. **Fica o ataque** (`ataque::ataque_ms`), provado na décima de
+milissegundo contra o material de referência.
+
+**O que falta para textura de peça:** um **segmentador de notas/eventos** — o início
+de trecho de acorde do motor não coincide com ataque de nota. Registro em
+[CHANGELOG](../CHANGELOG.md) e [PENDING](PENDING.md).
