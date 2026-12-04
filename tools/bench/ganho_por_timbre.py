@@ -72,6 +72,9 @@ def main(argv):
             energia_alvo += float((np.abs(fontes[alvo][c]) ** 2).sum())
             energia_total += float((soma_mag[c] ** 2).sum())
         y = np.clip(saida.T, -1.0, 1.0)
+        if alvo == "vocals":
+            # A voz é **mono** (centro): soma os canais. O resto fica estéreo.
+            y = y.mean(axis=1)
         destino = os.path.join(pasta, f"{alvo}_enfase.wav")
         sf.write(destino, y, sr)
         corr = float(np.corrcoef(mix.T.ravel(), saida.T.ravel())[0, 1])
