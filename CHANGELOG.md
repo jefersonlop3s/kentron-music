@@ -1,4 +1,11 @@
 # Changelog
+## [fix] O gate do baixo rejeitava um baixo real — os cortes de h2/h3 saíram (2026-12-04)
+
+O `so_bass` recuperado (Base2) e um **baixo solo** (Intro Naves Imperiais) expuseram o defeito: o gate exigia `h2 ≥ −12 dB`, `h3 ≥ −12 dB` e `h3−h2 ≥ −2 dB`. No baixo solo — legítimo, com fundamental forte — o **h2 é −14,2 dB** e o **h3−h2 é −11,5 dB**: o motor devolvia **0 notas em 68 s**. Os cortes codificavam o timbre de **uma gravação**, não a diferença entre baixo e contaminação.
+
+**Correção:** saem os três cortes de envelope harmônico; ficam **HNR ≥ 0,40** (energia nos harmônicos), **centroide ≤ 900 Hz** (a guitarra/teclas são brilhantes) e **sustentação ≥ 0,50** (o bumbo bate e morre). Teste novo `baixo_com_fundamental_forte_passa_o_gate` fixa o caso medido.
+
+**Medido (release, contra o `pyin`):** no `Base2`, **257 notas / 40,7 s (11,4%) / 98,7%** de precisão → **458 / 71,5 s (20,0%) / 96,3%**; acerto global ~11,2% → **~19,3%**. No solo: **0 → 6 notas** (1,8 s, 97,4%). **Testada e rejeitada** a corrida por classe de altura (ADR-0014): 399 notas / 68,7 s / 95,8% — pior que manter o MIDI exato; não entrou. Medidor em `tools/bench/linha_contra_pyin.py`.
 ## [status] A textura por trecho de acorde foi medida e reprovada — não entra (2026-12-04)
 
 Hipótese: medir o **ataque** no início de cada trecho de acorde daria a textura da peça (golpeado × sustentado) e separaria uma balada de uma faixa percussiva. Implementado em `textura.rs`, publicado no `Report`.

@@ -60,11 +60,6 @@ const TOLERANCIA_SEMITONS: f32 = 0.5;
 const HNR_MIN: f32 = 0.40;
 /// Centroide máximo do quadro (Hz) — a guitarra e o piano são brilhantes.
 const CENTROIDE_MAX: f32 = 900.0;
-/// h2/h3 mínimos relativos à fundamental (dB) — o Moises os mata.
-const H2_MIN: f32 = -12.0;
-const H3_MIN: f32 = -12.0;
-/// O 3º harmônico não pode cair mais que 2 dB abaixo do 2º (o bumbo cai 3,6).
-const H3_H2_MIN: f32 = -2.0;
 /// Sustentação mínima (energia no fim / pico) — o bumbo bate e morre.
 const SUSTENTACAO_MIN: f32 = 0.50;
 /// Duração mínima de uma nota da linha (s).
@@ -446,12 +441,14 @@ fn mediana(v: &mut [f32]) -> f32 {
 
 /// O quadro/nota passa no gate de timbre do baixo?
 fn passa(t: &Timbre, hnr: f32, sustentacao: f32) -> bool {
-    hnr >= HNR_MIN
-        && t.h2 >= H2_MIN
-        && t.h3 >= H3_MIN
-        && (t.h3 - t.h2) >= H3_H2_MIN
-        && t.centroide <= CENTROIDE_MAX
-        && sustentacao >= SUSTENTACAO_MIN
+    // Os cortes de h2/h3 absolutos saíram em 2026-12-04: eles codificavam o
+    // timbre de UMA gravação. Medido no baixo solo (Intro Naves Imperiais), o
+    // h2 é -14,2 dB e o h3-h2 é -11,5 dB — um baixo real, com fundamental forte,
+    // era rejeitado em bloco (0 notas em 68 s). O que fica separa contaminação
+    // sem depender do brilho do instrumento: HNR (energia nos harmônicos), o
+    // centroide (a guitarra/teclas são brilhantes) e a sustentação (o bumbo
+    // bate e morre).
+    hnr >= HNR_MIN && t.centroide <= CENTROIDE_MAX && sustentacao >= SUSTENTACAO_MIN
 }
 
 #[cfg(test)]
@@ -630,7 +627,34 @@ mod tests {
         );
         assert_eq!(linha[0].midi, 28, "esperava E1: {:?}", linha);
         assert!(linha[0].confianca >= HNR_MIN, "HNR baixo: {linha:?}");
-        assert!(linha[0].h3 - linha[0].h2 >= H3_H2_MIN, "h3/h2: {linha:?}");
+        assert!(linha[0].centroide <= CENTROIDE_MAX, "centroide: {linha:?}");
+        assert!(
+            linha[0].sustentacao >= SUSTENTACAO_MIN,
+            "sustentação: {linha:?}"
+        );
+    }
+
+    #[test]
+    fn baixo_com_fundamental_forte_passa_o_gate() {
+        // O caso medido em 2026-12-04 (baixo solo): h2 -14,2 dB e h3-h2 -11,5 dB.
+        // Um baixo real com fundamental dominante não pode ser rejeitado.
+        let escuro = Timbre {
+            h2: -14.2,
+            h3: -25.7,
+            centroide: 861.0,
+        };
+        assert!(passa(&escuro, 0.94, 0.84), "baixo escuro devia passar");
+        // e o que continua barrado: brilho, ruído e golpe que morre
+        assert!(!passa(
+            &Timbre {
+                centroide: 1200.0,
+                ..escuro
+            },
+            0.94,
+            0.84
+        ));
+        assert!(!passa(&escuro, 0.20, 0.84));
+        assert!(!passa(&escuro, 0.94, 0.30));
     }
 
     #[test]

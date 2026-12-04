@@ -3023,3 +3023,19 @@ milissegundo contra o material de referência.
 **O que falta para textura de peça:** um **segmentador de notas/eventos** — o início
 de trecho de acorde do motor não coincide com ataque de nota. Registro em
 [CHANGELOG](../CHANGELOG.md) e [PENDING](PENDING.md).
+
+## 2026-12-04 · O gate do baixo rejeitava um baixo real
+
+O `so_bass` do *Base2* e um **baixo solo** (Intro Naves Imperiais) permitiram
+separar o que o gate barra. O gate exigia `h2 ≥ −12`, `h3 ≥ −12` e `h3−h2 ≥ −2`
+(dB) — e no solo, que é baixo legítimo, o **h2 é −14,2 dB** e o **h3−h2 é
+−11,5 dB**: **0 notas em 68 s**.
+
+**Correção:** os três cortes de envelope harmônico saem; ficam **HNR**, o
+**centroide** (≤900 Hz) e a **sustentação** (≥0,50) — o que separa contaminação
+sem depender do brilho do instrumento.
+
+**Medido no `Base2`:** 257 notas / 40,7 s / 98,7% de precisão → **458 / 71,5 s /
+96,3%** (acerto global ~11,2% → **~19,3%**). No solo: **0 → 6 notas**. **Testada e
+reprovada** a corrida por classe de altura (399 / 68,7 s / 95,8%) — não entrou.
+Medidor: `tools/bench/linha_contra_pyin.py`.
