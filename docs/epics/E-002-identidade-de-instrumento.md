@@ -49,7 +49,15 @@ Esse material é **decisivo**, e por três razões que **nenhum** material anter
 2. **Vários microfones da MESMA nota, na mesma sala** ⇒ dá para **separar o que é do instrumento do que é da sala/microfone** — o confundidor que **nunca** foi controlado nesta frente;
 3. **Real, não sampler** ⇒ **o rótulo é o objeto**: um violino de orquestra gravado em Berlim **é** uma corda friccionada (F7 mostrou que o “strings” de um sampler **não** é).
 
-**Enquanto não estiver instalado:** o épico fica **bloqueado por material**, não por método — e é isso que ele declara.
+**Material instalado (2026-12-04, obrigado):** a biblioteca está no disco
+(`/Users/Shared/IK Multimedia`, ~5,7 GB) e o SampleTank voltou a carregar os timbres
+após corrigir o `LibraryPath` quebrado. **Primeira medição controlada feita** —
+mesma nota (C4), mesmo gesto, Berlin Grand Piano × Steel String F: o **centroide**
+dá **772 Hz × 2257 Hz** (2,9×) e, uma oitava acima, **892 Hz × 2149 Hz** (2,4×); o
+**HNR não separa** (1,00 × 0,92/0,97). O que antes matava o centroide era o controle
+(altura e instrumento variando juntos), não a feature. [Medição](insights/2026-12-04-timbre-de-violao-e-piano-a-mesma-nota.md),
+medidor em `tools/bench/timbre_de_nota.py`. **Continua bloqueado** por: o **controle
+negativo** (pad e violão elétrico) e a **ADR-0019**.
 
 ## As pistas que sobraram (todas NÃO validadas)
 
