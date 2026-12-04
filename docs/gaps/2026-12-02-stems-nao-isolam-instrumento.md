@@ -170,4 +170,12 @@ trecho nos outros stems:
   bumbo (harmônico + porta de ataque). Validar contra a **linha de baixo de
   referência** do dono. Até lá, o produto **abstém** a inversão (não escreve
   `/B`) e não afirma a raiz pelo baixo.
+- **O registro correto (baixista consultado, 2026-12-03):** 4 cordas **E1–G4
+  (41–392 Hz)** — o dono tinha dito E2–F4; 5 cordas tem o **Si grave (30,87)** e
+  6 cordas o **Dó agudo**. O `baixo.rs` busca em **40–250 Hz**: corta o **agudo
+  do baixo** (250–392) e o **Si do 5 cordas**. E a banda não basta: no agudo o
+  baixo **é** a guitarra/teclas — o baixista: *"quando as frequências se chocam
+  não tem jeito"*. A régua será o par **banda completa × só baixo** que ele vai
+  mandar; o *Naves Imperiais* é o caso do G4. Ver
+  [insight](../insights/2026-12-03-o-baixista-corrige-o-registro-e-a-colisao.md).
 
