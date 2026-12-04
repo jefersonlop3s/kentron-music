@@ -8,7 +8,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `biblioteca_atual`, `caixa_de_titulo`, `caminho_da_analise`, `caminho_do_modelo_whisper`, `caminho_dos_pesos`, `chordpro_da_analise`, `com_time`, `compor_titulo`, `conferir_modelo_whisper`, `conferir_pesos`, `descrever_modelo`, `detail`, `disponivel_bytes_impl`, `disponivel_bytes`, `evento`, `execucao_da_entrada`, `forcar_compasso`, `gravar_agenda`, `gravar_cifra_no_bundle`, `hash_do_arquivo`, `id_da_gravacao`, `id_de_arquivo`, `indice_atual`, `key_note`, `ler_agendas`, `origem_da_terca`, `palavras_da_transcricao`, `promover_pesos`, `resumo_de_analise`, `separar_com_separador`, `slug_do_titulo`, `song_key`, `stems_do_diretorio`, `summary_da_obra`, `summary_do_bundle`, `summary`, `titulo_de_exibicao`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `AnaliseNoDisco`, `ManifestStems`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
 
 /// Analisa um arquivo de áudio do usuário e devolve o resumo musical.
 ///
@@ -1665,6 +1665,57 @@ class NotaDoAcorde {
           grau == other.grau;
 }
 
+/// Uma nota da **linha do baixo** (a corrida por quadro, não o trecho de acorde).
+///
+/// É a leitura que o músico quer do baixo: o que ele toca e por quanto tempo,
+/// com a confiança de que aquilo é nota e não ruído/golpe.
+class NotaLinhaBaixo {
+  final double inicioS;
+  final double fimS;
+
+  /// Nota MIDI (`28` = E1).
+  final int midi;
+
+  /// Nome com oitava (`E2`).
+  final String nota;
+
+  /// HNR mediano do trecho: a confiança de que é nota, não ruído.
+  final double confianca;
+
+  /// Energia no fim da nota / pico (quanto ela sustentou).
+  final double sustentacao;
+
+  const NotaLinhaBaixo({
+    required this.inicioS,
+    required this.fimS,
+    required this.midi,
+    required this.nota,
+    required this.confianca,
+    required this.sustentacao,
+  });
+
+  @override
+  int get hashCode =>
+      inicioS.hashCode ^
+      fimS.hashCode ^
+      midi.hashCode ^
+      nota.hashCode ^
+      confianca.hashCode ^
+      sustentacao.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is NotaLinhaBaixo &&
+          runtimeType == other.runtimeType &&
+          inicioS == other.inicioS &&
+          fimS == other.fimS &&
+          midi == other.midi &&
+          nota == other.nota &&
+          confianca == other.confianca &&
+          sustentacao == other.sustentacao;
+}
+
 /// Uma obra do repertório no relatório: o uso medido e o veredito da ficha.
 class ObraDoRelatorio {
   /// Título da obra, como está na biblioteca.
@@ -1968,6 +2019,11 @@ class ResumoAnalise {
   /// histórico em vez de invalidá-lo.
   final List<BaixoTrecho> baixo;
 
+  /// A **linha do baixo** por nota (não por trecho de acorde): o que o
+  /// baixista toca, com o tempo de cada nota. `default` preserva as análises
+  /// salvas antes do campo.
+  final List<NotaLinhaBaixo> linhaBaixo;
+
   /// Qual núcleo respondeu, no formato `mir_engine <versão>`.
   final String motor;
 
@@ -1998,6 +2054,7 @@ class ResumoAnalise {
     required this.secoes,
     required this.dynamics,
     required this.baixo,
+    required this.linhaBaixo,
     required this.motor,
     required this.hashEntrada,
     required this.metadados,
@@ -2021,6 +2078,7 @@ class ResumoAnalise {
       secoes.hashCode ^
       dynamics.hashCode ^
       baixo.hashCode ^
+      linhaBaixo.hashCode ^
       motor.hashCode ^
       hashEntrada.hashCode ^
       metadados.hashCode;
@@ -2046,6 +2104,7 @@ class ResumoAnalise {
           secoes == other.secoes &&
           dynamics == other.dynamics &&
           baixo == other.baixo &&
+          linhaBaixo == other.linhaBaixo &&
           motor == other.motor &&
           hashEntrada == other.hashEntrada &&
           metadados == other.metadados;

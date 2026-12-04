@@ -124,6 +124,24 @@ pub struct BaixoTrecho {
     pub cifra: Option<String>,
 }
 
+/// Uma nota da **linha do baixo** (a corrida por quadro, não o trecho de acorde).
+///
+/// É a leitura que o músico quer do baixo: o que ele toca e por quanto tempo,
+/// com a confiança de que aquilo é nota e não ruído/golpe.
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct NotaLinhaBaixo {
+    pub inicio_s: f32,
+    pub fim_s: f32,
+    /// Nota MIDI (`28` = E1).
+    pub midi: u8,
+    /// Nome com oitava (`E2`).
+    pub nota: String,
+    /// HNR mediano do trecho: a confiança de que é nota, não ruído.
+    pub confianca: f32,
+    /// Energia no fim da nota / pico (quanto ela sustentou).
+    pub sustentacao: f32,
+}
+
 /// Um tom estimado, no formato que a tela lê (espelho de
 /// `mir_engine::ciclo::Estimativa` — o FRB só enxerga o crate da ponte).
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
@@ -206,6 +224,11 @@ pub struct ResumoAnalise {
     /// histórico em vez de invalidá-lo.
     #[serde(default)]
     pub baixo: Vec<BaixoTrecho>,
+    /// A **linha do baixo** por nota (não por trecho de acorde): o que o
+    /// baixista toca, com o tempo de cada nota. `default` preserva as análises
+    /// salvas antes do campo.
+    #[serde(default)]
+    pub linha_baixo: Vec<NotaLinhaBaixo>,
     /// Qual núcleo respondeu, no formato `mir_engine <versão>`.
     pub motor: String,
     /// **sha256 do arquivo analisado** — o que liga a análise à entrada (F1.3).
@@ -518,6 +541,18 @@ fn resumo_de_analise(
             lra_lu: relatorio.dynamics.lra_lu as f32,
             pico_dbfs: relatorio.dynamics.pico_amostra_dbfs as f32,
         },
+        linha_baixo: relatorio
+            .linha_baixo
+            .iter()
+            .map(|nota| NotaLinhaBaixo {
+                inicio_s: nota.inicio_s,
+                fim_s: nota.fim_s,
+                midi: nota.midi,
+                nota: nota.nota.clone(),
+                confianca: nota.confianca,
+                sustentacao: nota.sustentacao,
+            })
+            .collect(),
         baixo: relatorio
             .baixo
             .iter()
@@ -3991,6 +4026,7 @@ mod tests {
                 pico_dbfs: -1.0,
             },
             baixo: Vec::new(),
+            linha_baixo: Vec::new(),
             motor: "mir_engine teste".to_owned(),
             hash_entrada: "a".repeat(64),
             metadados: std::collections::HashMap::new(),

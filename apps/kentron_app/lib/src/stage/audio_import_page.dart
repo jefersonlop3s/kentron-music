@@ -4,6 +4,7 @@ import 'package:core_l10n/core_l10n.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/afinacoes.dart';
+import 'package:kentron_app/src/stage/bass_chart.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
 import 'package:kentron_app/src/stage/chord_dictionary_page.dart';
 import 'package:kentron_app/src/stage/cifra_renderizada.dart';
@@ -1740,6 +1741,36 @@ class _ResumoDaAnalise extends StatelessWidget {
               ),
             ],
           ),
+        if (resumo.linhaBaixo.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 16),
+          Text(
+            l10n.audioImportBassLine,
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            // as notas na ordem, como o músico lê a linha
+            _resumoDaLinha(resumo),
+            style: estilo.bodySmall,
+          ),
+          const SizedBox(height: 8),
+          BassChart(
+            trechos: <BaixoTrecho>[
+              for (final n in resumo.linhaBaixo)
+                BaixoTrecho(
+                  inicioS: n.inicioS,
+                  fimS: n.fimS,
+                  midi: n.midi,
+                  nota: n.nota,
+                  confianca: n.confianca,
+                  cifra: null,
+                ),
+            ],
+            duracao: Duration(
+              milliseconds: (resumo.duracaoS * 1000).round(),
+            ),
+          ),
+        ],
         _Metrica(
           rotulo: l10n.audioImportSections,
           valor: '${resumo.secoes.length}',
@@ -1749,6 +1780,15 @@ class _ResumoDaAnalise extends StatelessWidget {
       ],
     );
   }
+}
+
+/// As notas da linha do baixo, sem repetir a mesma nota em sequência.
+String _resumoDaLinha(ResumoAnalise resumo) {
+  final notas = <String>[];
+  for (final n in resumo.linhaBaixo) {
+    if (notas.isEmpty || notas.last != n.nota) notas.add(n.nota);
+  }
+  return notas.join(' · ');
 }
 
 class _Metrica extends StatelessWidget {

@@ -18,6 +18,7 @@ ResumoAnalise _resumo({
   EstimativaResumo? cadencia,
   bool consenso = true,
   List<TrechoAcorde>? acordes,
+  List<NotaLinhaBaixo>? linhaBaixo,
 }) => ResumoAnalise(
   duracaoS: 210,
   taxa: 44100,
@@ -66,6 +67,7 @@ ResumoAnalise _resumo({
   ],
   dynamics: const DynamicsResumo(lufs: -14, lraLu: 6, picoDbfs: -1),
   baixo: const <BaixoTrecho>[],
+  linhaBaixo: linhaBaixo ?? const <NotaLinhaBaixo>[],
   motor: 'mir_engine 0.1.0-alpha.1',
   hashEntrada: 'a' * 64,
   metadados: const <String, String>{},
@@ -259,6 +261,48 @@ void main() {
     expect(find.textContaining('128.5 BPM'), findsOneWidget);
     expect(find.text('4/4'), findsOneWidget);
     expect(find.textContaining('núcleo: mir_engine'), findsOneWidget);
+  });
+
+  testWidgets('mostra a linha do baixo quando o motor entrega notas', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(
+        escolher: () async => '/tmp/musica.wav',
+        analisar: (_) => Stream<ProgressoAnalise>.fromIterable(
+          <ProgressoAnalise>[
+            _concluido(
+              resumo: _resumo(
+                linhaBaixo: const <NotaLinhaBaixo>[
+                  NotaLinhaBaixo(
+                    inicioS: 1,
+                    fimS: 1.4,
+                    midi: 40,
+                    nota: 'E2',
+                    confianca: 0.6,
+                    sustentacao: 0.7,
+                  ),
+                  NotaLinhaBaixo(
+                    inicioS: 1.4,
+                    fimS: 1.9,
+                    midi: 43,
+                    nota: 'G2',
+                    confianca: 0.5,
+                    sustentacao: 0.6,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Escolher arquivo de áudio'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('linha do baixo'), findsOneWidget);
+    expect(find.text('E2 · G2'), findsOneWidget);
   });
 
   testWidgets('cancelar a seleção não dispara análise', (tester) async {
@@ -590,6 +634,7 @@ void main() {
                 secoes: const <SecaoAnalise>[],
                 dynamics: const DynamicsResumo(lufs: -12, lraLu: 4, picoDbfs: -1),
                 baixo: const <BaixoTrecho>[],
+      linhaBaixo: const <NotaLinhaBaixo>[],
                 motor: 'mir_engine 0.1.0-alpha.1',
                 hashEntrada: 'b' * 64,
                 metadados: const <String, String>{},
@@ -724,6 +769,7 @@ void main() {
       secoes: const <SecaoAnalise>[],
       dynamics: const DynamicsResumo(lufs: -14, lraLu: 6, picoDbfs: -1),
       baixo: const <BaixoTrecho>[],
+      linhaBaixo: const <NotaLinhaBaixo>[],
       motor: 'mir_engine de mentira',
       hashEntrada: 'a' * 64,
       metadados: const <String, String>{

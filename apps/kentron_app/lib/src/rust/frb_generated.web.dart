@@ -182,6 +182,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<NotaDoAcorde> dco_decode_list_nota_do_acorde(dynamic raw);
 
   @protected
+  List<NotaLinhaBaixo> dco_decode_list_nota_linha_baixo(dynamic raw);
+
+  @protected
   List<ObraDoRelatorio> dco_decode_list_obra_do_relatorio(dynamic raw);
 
   @protected
@@ -228,6 +231,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   NotaDoAcorde dco_decode_nota_do_acorde(dynamic raw);
+
+  @protected
+  NotaLinhaBaixo dco_decode_nota_linha_baixo(dynamic raw);
 
   @protected
   ObraDoRelatorio dco_decode_obra_do_relatorio(dynamic raw);
@@ -527,6 +533,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<NotaLinhaBaixo> sse_decode_list_nota_linha_baixo(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<ObraDoRelatorio> sse_decode_list_obra_do_relatorio(
     SseDeserializer deserializer,
   );
@@ -587,6 +598,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   NotaDoAcorde sse_decode_nota_do_acorde(SseDeserializer deserializer);
+
+  @protected
+  NotaLinhaBaixo sse_decode_nota_linha_baixo(SseDeserializer deserializer);
 
   @protected
   ObraDoRelatorio sse_decode_obra_do_relatorio(SseDeserializer deserializer);
@@ -963,6 +977,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_nota_linha_baixo(
+    List<NotaLinhaBaixo> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_obra_do_relatorio(
     List<ObraDoRelatorio> self,
     SseSerializer serializer,
@@ -1048,6 +1068,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_nota_do_acorde(NotaDoAcorde self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_nota_linha_baixo(
+    NotaLinhaBaixo self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_obra_do_relatorio(

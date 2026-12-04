@@ -3145,3 +3145,14 @@ corrida**; no grave (≤A2) a corrida é por **classe** e a nota é a mais frequ
 **Medido:** cromática **25/25 × 25/25** (D#1 = `Eb1`, 1,49 s, 0,47); `so_bass`
 **848 / 38,4% / 95,7%** → **844 / 38,8% / 95,7%** (global 36,7% → **37,1%**), 8,5 s
 por arquivo. Teste novo com as amplitudes medidas do take.
+
+## 2026-12-04 · A linha do baixo chega à tela
+
+O motor produzia a linha desde hoje (`linha_baixo`), mas o resumo da ponte só
+levava o baixo por trecho de acorde e o `BassChart` (F3.4) estava sem uso.
+
+**Entregue:** `NotaLinhaBaixo` no resumo da ponte, bindings regenerados, e o
+cartão da análise mostra **"linha do baixo"** com o resumo das notas (`E2 · G2`)
+e o **gráfico na pauta de fá** com a duração de cada nota. Texto nos três ARBs.
+**Validação:** `flutter analyze` limpo, **193 testes Flutter** (widget novo com
+duas notas), **238 Rust**, clippy limpo.

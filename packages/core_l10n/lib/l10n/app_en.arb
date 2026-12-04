@@ -362,6 +362,7 @@
   "audioImportNoReading": "the engine did not decide",
   "audioImportForaDoTom": "outside the key",
   "audioImportAvancado": "advanced mode",
+  "audioImportBassLine": "bass line",
   "audioImportSustentada": "sustained extension",
   "audioImportOrnamento": "ornament (drops)",
   "audioImportMicro": "micro-chord",

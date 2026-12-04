@@ -1,4 +1,11 @@
 # Changelog
+## [feat] A linha do baixo na tela (2026-12-04)
+
+A linha que o motor passou a produzir hoje (`linha_baixo`: as notas com o tempo de cada uma) **não chegava ao app**: o resumo da ponte só levava o baixo por trecho de acorde, e o `BassChart` (F3.4) estava parqueado sem uso.
+
+**O que entrou:** `NotaLinhaBaixo` no resumo da ponte (`inicio_s`, `fim_s`, `midi`, `nota`, `confianca`, `sustentacao`), bindings regenerados (FRB 2.13), e o cartão da análise passa a mostrar **"linha do baixo"** — o resumo das notas em sequência (`E2 · G2 · A2`) e o **gráfico na pauta de fá** (`BassChart`) com a duração de cada nota. Texto novo nos três ARBs (`audioImportBassLine`: pt/en/es), sem string hardcoded.
+
+**Validação:** `flutter analyze` limpo, **193 testes Flutter** (novo teste de widget com duas notas), **238 testes Rust**, clippy `-D warnings` nos dois crates.
 ## [fix] D#1: a linha julga a série da nota da corrida (2026-12-04)
 
 O D#1 do Amp ficava sem nota: os picos são a série de **Eb1** (fundamental fraca, h1 −11,5 dB), mas o detector **alterna 27 ↔ 39** por quadro e a corrida de MIDI exato não formava (maior: 0,02 s); somada por classe, o **gate** media o HNR com a série de cada quadro e a mediana dava **0,36**.

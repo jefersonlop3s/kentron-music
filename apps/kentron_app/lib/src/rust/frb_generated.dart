@@ -2310,6 +2310,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<NotaLinhaBaixo> dco_decode_list_nota_linha_baixo(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_nota_linha_baixo).toList();
+  }
+
+  @protected
   List<ObraDoRelatorio> dco_decode_list_obra_do_relatorio(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_obra_do_relatorio).toList();
@@ -2430,6 +2436,22 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     return NotaDoAcorde(
       nota: dco_decode_String(arr[0]),
       grau: dco_decode_String(arr[1]),
+    );
+  }
+
+  @protected
+  NotaLinhaBaixo dco_decode_nota_linha_baixo(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return NotaLinhaBaixo(
+      inicioS: dco_decode_f_32(arr[0]),
+      fimS: dco_decode_f_32(arr[1]),
+      midi: dco_decode_u_8(arr[2]),
+      nota: dco_decode_String(arr[3]),
+      confianca: dco_decode_f_32(arr[4]),
+      sustentacao: dco_decode_f_32(arr[5]),
     );
   }
 
@@ -2608,8 +2630,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ResumoAnalise dco_decode_resumo_analise(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 19)
-      throw Exception('unexpected arr length: expect 19 but see ${arr.length}');
+    if (arr.length != 20)
+      throw Exception('unexpected arr length: expect 20 but see ${arr.length}');
     return ResumoAnalise(
       duracaoS: dco_decode_f_32(arr[0]),
       taxa: dco_decode_u_32(arr[1]),
@@ -2627,9 +2649,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       secoes: dco_decode_list_secao_analise(arr[13]),
       dynamics: dco_decode_dynamics_resumo(arr[14]),
       baixo: dco_decode_list_baixo_trecho(arr[15]),
-      motor: dco_decode_String(arr[16]),
-      hashEntrada: dco_decode_String(arr[17]),
-      metadados: dco_decode_Map_String_String_None(arr[18]),
+      linhaBaixo: dco_decode_list_nota_linha_baixo(arr[16]),
+      motor: dco_decode_String(arr[17]),
+      hashEntrada: dco_decode_String(arr[18]),
+      metadados: dco_decode_Map_String_String_None(arr[19]),
     );
   }
 
@@ -3425,6 +3448,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<NotaLinhaBaixo> sse_decode_list_nota_linha_baixo(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <NotaLinhaBaixo>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_nota_linha_baixo(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
   List<ObraDoRelatorio> sse_decode_list_obra_do_relatorio(
     SseDeserializer deserializer,
   ) {
@@ -3622,6 +3659,25 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_nota = sse_decode_String(deserializer);
     var var_grau = sse_decode_String(deserializer);
     return NotaDoAcorde(nota: var_nota, grau: var_grau);
+  }
+
+  @protected
+  NotaLinhaBaixo sse_decode_nota_linha_baixo(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_inicioS = sse_decode_f_32(deserializer);
+    var var_fimS = sse_decode_f_32(deserializer);
+    var var_midi = sse_decode_u_8(deserializer);
+    var var_nota = sse_decode_String(deserializer);
+    var var_confianca = sse_decode_f_32(deserializer);
+    var var_sustentacao = sse_decode_f_32(deserializer);
+    return NotaLinhaBaixo(
+      inicioS: var_inicioS,
+      fimS: var_fimS,
+      midi: var_midi,
+      nota: var_nota,
+      confianca: var_confianca,
+      sustentacao: var_sustentacao,
+    );
   }
 
   @protected
@@ -3903,6 +3959,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_secoes = sse_decode_list_secao_analise(deserializer);
     var var_dynamics = sse_decode_dynamics_resumo(deserializer);
     var var_baixo = sse_decode_list_baixo_trecho(deserializer);
+    var var_linhaBaixo = sse_decode_list_nota_linha_baixo(deserializer);
     var var_motor = sse_decode_String(deserializer);
     var var_hashEntrada = sse_decode_String(deserializer);
     var var_metadados = sse_decode_Map_String_String_None(deserializer);
@@ -3923,6 +3980,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       secoes: var_secoes,
       dynamics: var_dynamics,
       baixo: var_baixo,
+      linhaBaixo: var_linhaBaixo,
       motor: var_motor,
       hashEntrada: var_hashEntrada,
       metadados: var_metadados,
@@ -4669,6 +4727,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_list_nota_linha_baixo(
+    List<NotaLinhaBaixo> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_nota_linha_baixo(item, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_list_obra_do_relatorio(
     List<ObraDoRelatorio> self,
     SseSerializer serializer,
@@ -4850,6 +4920,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.nota, serializer);
     sse_encode_String(self.grau, serializer);
+  }
+
+  @protected
+  void sse_encode_nota_linha_baixo(
+    NotaLinhaBaixo self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_f_32(self.inicioS, serializer);
+    sse_encode_f_32(self.fimS, serializer);
+    sse_encode_u_8(self.midi, serializer);
+    sse_encode_String(self.nota, serializer);
+    sse_encode_f_32(self.confianca, serializer);
+    sse_encode_f_32(self.sustentacao, serializer);
   }
 
   @protected
@@ -5087,6 +5171,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_list_secao_analise(self.secoes, serializer);
     sse_encode_dynamics_resumo(self.dynamics, serializer);
     sse_encode_list_baixo_trecho(self.baixo, serializer);
+    sse_encode_list_nota_linha_baixo(self.linhaBaixo, serializer);
     sse_encode_String(self.motor, serializer);
     sse_encode_String(self.hashEntrada, serializer);
     sse_encode_Map_String_String_None(self.metadados, serializer);

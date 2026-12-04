@@ -2198,6 +2198,18 @@ impl SseDecode for Vec<crate::bridge::NotaDoAcorde> {
     }
 }
 
+impl SseDecode for Vec<crate::bridge::NotaLinhaBaixo> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::bridge::NotaLinhaBaixo>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<crate::bridge::ObraDoRelatorio> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -2394,6 +2406,26 @@ impl SseDecode for crate::bridge::NotaDoAcorde {
         return crate::bridge::NotaDoAcorde {
             nota: var_nota,
             grau: var_grau,
+        };
+    }
+}
+
+impl SseDecode for crate::bridge::NotaLinhaBaixo {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_inicioS = <f32>::sse_decode(deserializer);
+        let mut var_fimS = <f32>::sse_decode(deserializer);
+        let mut var_midi = <u8>::sse_decode(deserializer);
+        let mut var_nota = <String>::sse_decode(deserializer);
+        let mut var_confianca = <f32>::sse_decode(deserializer);
+        let mut var_sustentacao = <f32>::sse_decode(deserializer);
+        return crate::bridge::NotaLinhaBaixo {
+            inicio_s: var_inicioS,
+            fim_s: var_fimS,
+            midi: var_midi,
+            nota: var_nota,
+            confianca: var_confianca,
+            sustentacao: var_sustentacao,
         };
     }
 }
@@ -2664,6 +2696,7 @@ impl SseDecode for crate::bridge::ResumoAnalise {
         let mut var_secoes = <Vec<crate::bridge::SecaoAnalise>>::sse_decode(deserializer);
         let mut var_dynamics = <crate::bridge::DynamicsResumo>::sse_decode(deserializer);
         let mut var_baixo = <Vec<crate::bridge::BaixoTrecho>>::sse_decode(deserializer);
+        let mut var_linhaBaixo = <Vec<crate::bridge::NotaLinhaBaixo>>::sse_decode(deserializer);
         let mut var_motor = <String>::sse_decode(deserializer);
         let mut var_hashEntrada = <String>::sse_decode(deserializer);
         let mut var_metadados =
@@ -2685,6 +2718,7 @@ impl SseDecode for crate::bridge::ResumoAnalise {
             secoes: var_secoes,
             dynamics: var_dynamics,
             baixo: var_baixo,
+            linha_baixo: var_linhaBaixo,
             motor: var_motor,
             hash_entrada: var_hashEntrada,
             metadados: var_metadados,
@@ -3499,6 +3533,28 @@ impl flutter_rust_bridge::IntoIntoDart<crate::bridge::NotaDoAcorde>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::bridge::NotaLinhaBaixo {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.inicio_s.into_into_dart().into_dart(),
+            self.fim_s.into_into_dart().into_dart(),
+            self.midi.into_into_dart().into_dart(),
+            self.nota.into_into_dart().into_dart(),
+            self.confianca.into_into_dart().into_dart(),
+            self.sustentacao.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::bridge::NotaLinhaBaixo {}
+impl flutter_rust_bridge::IntoIntoDart<crate::bridge::NotaLinhaBaixo>
+    for crate::bridge::NotaLinhaBaixo
+{
+    fn into_into_dart(self) -> crate::bridge::NotaLinhaBaixo {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::bridge::ObraDoRelatorio {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -3647,6 +3703,7 @@ impl flutter_rust_bridge::IntoDart for crate::bridge::ResumoAnalise {
             self.secoes.into_into_dart().into_dart(),
             self.dynamics.into_into_dart().into_dart(),
             self.baixo.into_into_dart().into_dart(),
+            self.linha_baixo.into_into_dart().into_dart(),
             self.motor.into_into_dart().into_dart(),
             self.hash_entrada.into_into_dart().into_dart(),
             self.metadados.into_into_dart().into_dart(),
@@ -4274,6 +4331,16 @@ impl SseEncode for Vec<crate::bridge::NotaDoAcorde> {
     }
 }
 
+impl SseEncode for Vec<crate::bridge::NotaLinhaBaixo> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::bridge::NotaLinhaBaixo>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<crate::bridge::ObraDoRelatorio> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -4425,6 +4492,18 @@ impl SseEncode for crate::bridge::NotaDoAcorde {
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <String>::sse_encode(self.nota, serializer);
         <String>::sse_encode(self.grau, serializer);
+    }
+}
+
+impl SseEncode for crate::bridge::NotaLinhaBaixo {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <f32>::sse_encode(self.inicio_s, serializer);
+        <f32>::sse_encode(self.fim_s, serializer);
+        <u8>::sse_encode(self.midi, serializer);
+        <String>::sse_encode(self.nota, serializer);
+        <f32>::sse_encode(self.confianca, serializer);
+        <f32>::sse_encode(self.sustentacao, serializer);
     }
 }
 
@@ -4640,6 +4719,7 @@ impl SseEncode for crate::bridge::ResumoAnalise {
         <Vec<crate::bridge::SecaoAnalise>>::sse_encode(self.secoes, serializer);
         <crate::bridge::DynamicsResumo>::sse_encode(self.dynamics, serializer);
         <Vec<crate::bridge::BaixoTrecho>>::sse_encode(self.baixo, serializer);
+        <Vec<crate::bridge::NotaLinhaBaixo>>::sse_encode(self.linha_baixo, serializer);
         <String>::sse_encode(self.motor, serializer);
         <String>::sse_encode(self.hash_entrada, serializer);
         <std::collections::HashMap<String, String>>::sse_encode(self.metadados, serializer);
