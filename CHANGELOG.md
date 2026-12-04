@@ -1,4 +1,13 @@
 # Changelog
+## [feat] O ataque entra no motor e separa golpeado de sustentado (2026-12-04)
+
+O núcleo ganhou `ataque::ataque_ms` — o tempo de subida de **10% a 90%** do pico, medido num quadro de RMS **centrado com zero-padding** (o mesmo enquadramento do `librosa.feature.rms(center=True)`; sem o padding o primeiro quadro já carrega parte da subida e o ponto de 10% desaparece em ataques rápidos). A janela começa **1,2 s antes do primeiro quadro que cruza 90% do pico** — usar o pico global erra quando a nota não decai (numa senoide estável o máximo cai no fim e a janela perde a subida).
+
+**Por que:** é a feature de **textura** que separa o que é golpeado do que é sustentado, e — diferente do vibrato — **vale para naipe**, onde a F0 única mede batimento.
+
+**Medido no material próprio (obrigado), pelo motor e pela bancada, na décima de milissegundo:** piano **6,7 ms**, violão **9,3 ms**, metais **10,0 ms**, órgão **579,3 ms**. Sintéticos de resposta conhecida: `tau=20 ms` → 44 ms (10–90% = `tau·ln 9`); `tau=100 ms` → 220 ms; sinal que já começa no pico → `None` (não inventa 0 ms); silêncio → `None`.
+
+3 testes novos no `ataque` (2 sintéticos + 1 `#[ignore]` sobre `~/Music/kentron-amostras`), **190 no núcleo**, clippy `-D warnings` limpo.
 ## [status] A separação não reconstitui o original — sai do estudo; o ganho por timbre entra (2026-12-04)
 
 A escuta do dono das stems de *Eu Sou Livre* e o teste de reconstrução: a soma dos seis stems **não** é o original (correlação −0,003, erro RMS 135%, lag −1,1 s, a cauda de 60 s fora, `drums` clipping, `piano` mudo). **Decisão:** a separação não serve para estudar; o Estudo toca só a gravação; o gate `tools/bench/reconstrucao_stems.py` bloqueia qualquer stem que não reconstituta o original; a inversão do baixo segue bloqueada.

@@ -2975,3 +2975,25 @@ parece fazer quando funciona, e o que a separação dura não faz.
 recalibrado, a linha por quadro); o ganho por timbre vale para todos os
 instrumentos. Registro em [PENDING](PENDING.md) e [GAP](gaps/2026-12-04-reconstrucao-dos-stems.md).
 
+
+## 2026-12-04 · O ataque entra no motor e bate com a bancada na décima
+
+A medição de timbre da noite deixou uma feature pronta para o núcleo: o **ataque**
+(10% a 90% do pico). Ela separa o golpeado do sustentado — piano **6,7 ms**,
+violão **9,3 ms**, metais **10,0 ms**, órgão **579,3 ms** — e, ao contrário do
+vibrato, **vale para naipe**: o coro de 12 vozes deu 132 ms no ataque `straight`
+contra 300–1048 ms no `glide`.
+
+**Implementado:** `ataque::ataque_ms` (quadro de RMS **centrado com zero-padding**,
+como o `librosa`; busca a partir do **primeiro** quadro que cruza 90% do pico, não
+do pico global). **Provado** em sintéticos (`tau=20 ms` → 44 ms; `tau=100 ms` →
+220 ms; sinal que já começa no pico → `None`) e no material real, onde o motor
+reproduziu a bancada **na décima de milissegundo** (6,7 / 9,3 / 10,0 / 579,3 ms).
+
+**Limite declarado:** abaixo de ~5 ms o ponto de 10% não existe na resolução do
+quadro — o método mede a partir daí. **Validação:** 190 testes no núcleo e clippy
+`-D warnings` limpos.
+
+**O próximo:** usar o ataque no **gate do baixo** (medir a distribuição no
+`so_bass`) e na **textura** do relatório — hoje a função existe e está provada,
+mas ainda não alimenta uma decisão do motor.

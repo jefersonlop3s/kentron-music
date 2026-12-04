@@ -14,6 +14,7 @@
 
 pub mod aderencia;
 pub mod afinacao;
+pub mod ataque;
 pub mod baixo;
 pub mod cadencia;
 pub mod cauda;
