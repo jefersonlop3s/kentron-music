@@ -1,4 +1,14 @@
 # Changelog
+## [status] D#1: a nota alterna entre a fundamental e a oitava, e o gate julga séries diferentes (2026-12-04)
+
+O último take da cromática (D#1 no Amp) fica **sem nota**. A causa foi medida quadro a quadro: os picos são **35,2 · 82 · 117,2 · 152,3 · 199,2** — a série de **Eb1** (38,9), com a fundamental fraca; o detector alterna entre **27 (Eb1)** e **39 (Eb2)** a cada quadro, e a corrida de MIDI exato não se forma (a maior tem **0,02 s**).
+
+**Duas tentativas medidas e não mantidas:**
+
+- **desempate por cobertura harmônica** (a série que explica mais energia): escolhe 27 corretamente (0,47 × 0,25), mas a corrida continua quebrando; `so_bass` **843 / 38,5% / 95,6%** (× 848 / 38,4% / 95,7%) — dentro do ruído.
+- **corrida por classe no grave (≤A2)** com nota mais frequente: junta 27 e 39, mas o **gate** soma o HNR calculado com a nota de cada quadro (séries diferentes) e a mediana fica **0,36** — rejeita; `so_bass` **839 / 39,0% / 95,6%**.
+
+**Decisão:** fica o estado anterior (848 / 38,4% / 95,7%; cromática 25/25 e 24/25). O caminho para o D#1 é o gate julgar a **série da nota da corrida** (o que exige o espectro dentro da `linha`) — ou um gate que não dependa de série harmônica. Não é limiar.
 ## [fix] O HNR do baixo soma os harmônicos com um bin de folga (2026-12-04)
 
 A tolerância da **soma de energia** sobre os harmônicos (0,35 bin, herdada do detector) era apertada demais no grave: num Eb2 limpo o HNR dava **0,36** e o gate rejeitava a nota. Aqui não se escolhe nota — mede-se a fração de energia que está na série harmônica —, então a folga pode ser de **1 bin**.

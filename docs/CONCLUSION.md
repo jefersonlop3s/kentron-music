@@ -3119,3 +3119,18 @@ fração de energia na série harmônica —, a folga pode ser de **1 bin**.
 **Medido:** `so_bass` **725 / 34,8% / 96,7%** → **848 / 38,4% / 95,7%** (global
 33,7% → **36,7%**). Cromática **25/25** e **24/25**; o D#1 que resta tem a
 fundamental em **35,2 Hz** (bin 3) e HNR 0,33 — abstenção por resolução.
+
+## 2026-12-04 · D#1: a oitava alterna e o gate soma séries diferentes
+
+O D#1 do Amp fica sem nota. Medido: os picos são **35,2 · 82 · 117,2 · 152,3 ·
+199,2** (série de **Eb1**, fundamental fraca) e o detector alterna **27 ↔ 39** por
+quadro; a corrida de MIDI exato não forma (maior: 0,02 s).
+
+**Desempate por cobertura harmônica** escolhe 27 corretamente (0,47 × 0,25) mas a
+corrida segue quebrando (`so_bass` 843/38,5%/95,6%). **Corrida por classe no
+grave** junta 27 e 39, mas o gate mede o HNR com a série de cada quadro (mediana
+**0,36**) e rejeita (839/39,0%/95,6%).
+
+**Fica o estado anterior** (848/38,4%/95,7%; cromática 25/25 e 24/25). O caminho é
+o gate julgar a série da **nota da corrida** — exige o espectro dentro da `linha`
+—, não um limiar.
