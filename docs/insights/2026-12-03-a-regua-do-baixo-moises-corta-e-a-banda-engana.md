@@ -33,20 +33,30 @@ passo.
 - **O tom e o compasso mudam:** o limpo lê **B, 2 batidas**; o Moises **E, 3
   batidas**. O corte do agudo não erra só a nota: erra a tonalidade e o pulso.
 
-## 2. Base2 — o só baixo é a régua; o motor não a alcança
+## 2. Base2 — o só baixo é a **verdade**; o motor entrega segmento, não a linha
+
+O dono corrigiu a leitura: o `so_bass` **não é um stem** — é o baixo **puro,
+retirado da mix**, "tudo o que um baixo deve representar". Ele é a **verdade** da
+linha, não uma estimativa.
 
 - Os dois arquivos têm **393,0 s** e alinham (correlação de envelope **0,651**,
   lag 0). O `mir` analisa 357 s do só baixo (corta a cauda).
-- **O registro real do só baixo:** `pyin` de **30,0 a 290,4 Hz** (B0–D4). O
-  `baixo.rs` procura em **40–250 Hz** — **corta os dois lados**: o B0 (30,87) e o
-  D4 (293,66)/B3 (247) do agudo.
-- **No só baixo, o motor acerta a nota mas desconfia:** só **42%** dos trechos
-  têm confiança ≥ 0,40 (o corte de `CONFIANCA_MINIMA`); a mediana é **0,28**.
-  Acima de B3, o motor acha **1** trecho (B3, 0,38). A banda não é o único
-  problema: o **detector** também.
-- **Na banda, a linha estimada erra:** contra o só baixo, a **classe** coincide
-  em **45,5%** do tempo e **classe+oitava em 25,6%**. É o tamanho do "a banda
-  engana o motor".
+- **A linha verdadeira** (`pyin` no só baixo, mediana por 0,5 s): **G 144 · Bb 43
+  · F 35 · E 30 · C 29 · Gb 21 · Eb 15 · D 10 · Ab 9 · B 9** — uma linha que
+  **se move** (G menor/blues), com passagens em Bb, C, E e Gb. Faixa de quadro
+  **30,0–290,4 Hz** (B0–D4); a mediana de 0,5 s chega a **Bb3 (234)**.
+- **O que o motor entrega no só baixo:** **188 segmentos longos** — `E1`, `G1`,
+  `F3` —, não a linha. A confiança mediana é **0,28**; só **24%** do tempo fica
+  ≥ 0,40. Contra a linha verdadeira, a **classe** coincide em **17,1%** (13,7%
+  com a oitava): o segmento engole as passagens.
+- **Na banda**, contra a mesma linha: **16,2%** de classe (3,9% com a oitava).
+  O 45,5% que eu tinha medido era **segmento contra segmento** (motor na banda ×
+  motor no só baixo) — não era a verdade.
+- **A banda 40–250 do `baixo.rs`** corta os dois lados da faixa real (B0 30,87 e
+  o agudo 250–290), mas o problema maior é outro: **o `baixo` é por trecho de
+  acorde**, e a linha do baixo **não é o acorde**. Para representar "tudo o que
+  um baixo deve representar", o motor precisa da **linha por quadro**, não da
+  maioria do segmento.
 
 ## 3. O que isso fecha
 
@@ -54,11 +64,13 @@ passo.
    trechos a −9/−14 dB, e a linha/tonalidade/compasso mudam. O "não se deve
    cortar o áudio" tem número.
 2. **A banda 40–250 do `baixo.rs` está errada nos dois extremos**: o baixo de 4
-   cordas vai a **G4 (392)** — o D4 do só baixo e o B3 do Naves já ficam fora; o
-   5 cordas desce a **B0 (30,87)**. A faixa tem de ser ~**30–400 Hz**, com uma
-   **porta de timbre/ataque** para o agudo (onde o baixo é a guitarra/teclas).
-3. **A confiança do detector não sustenta a inversão** nem no só baixo (58% dos
-   trechos abaixo de 0,40). Antes de nomear `G/B`, o `baixo` tem de **acertar o
-   só baixo** — e hoje acerta a classe em 42% do tempo com firmeza.
-4. **O só baixo é a régua** para a próxima rodada: a banda/registro novos têm de
-   subir a classe e a confiança **no só baixo** primeiro; depois, na banda.
+   cordas vai a **G4 (392)**; o só baixo desce a **B0 (30,87)** e sobe a **D4
+   (290)** — os dois fora. A faixa tem de ser ~**30–400 Hz**, com uma **porta de
+   timbre/ataque** para o agudo (onde o baixo é a guitarra/teclas).
+3. **O `baixo` por trecho de acorde não é a linha.** O motor entrega `E1`/`G1`/
+   `F3` longos onde a verdade tem **G/Bb/F/E/C** se movendo; a classe acerta
+   **17,1%** do tempo. Antes de nomear `G/B`, o motor tem de entregar a **linha
+   por quadro** — e o só baixo é a régua.
+4. **O só baixo é a verdade** para a próxima rodada: a linha por quadro + a
+   banda/registro novos têm de subir a classe e a confiança **no só baixo** (a
+   linha pura) primeiro; depois, na banda.
