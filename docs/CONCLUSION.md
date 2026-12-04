@@ -2951,3 +2951,27 @@ grave** + o **tracking** + a fusão de notas curtas, e recalibrar o gate no Rust
 contra o `so_bass`; a inversão vem depois da linha. Registro em
 [PENDING](PENDING.md).
 
+## 2026-12-04 · A separação não reconstitui o original — e sai do estudo
+
+O dono ouviu as stems de *Eu Sou Livre* e foi direto: *"não dá pra estudar com
+estas stems atuais… em nenhuma música"*; *"pior que o Moises"*. Pediu o teste que
+fecha a questão: **somar os seis stems e comparar com o original**.
+
+**Medido** (`tools/bench/reconstrucao_stems.py`): a soma tem correlação
+**−0,003** com o original, erro RMS **135%**, lag **−1,1 s**, a **cauda de 60 s**
+fica fora (738,3 × 678,4 s), o `drums` **clipando** e o `piano` **mudo**. Veredito
+**inconsistente**: a separação não é uma decomposição do mix.
+
+**Decisão:** a separação **não é o caminho do estudo**; o Estudo toca só a
+gravação (2026-12-02, confirmado); o **gate de reconstrução** bloqueia qualquer
+stem que não some o original; a inversão do baixo segue bloqueada.
+
+**O insight do dono:** em vez de **separar** (mutar as fontes), **enfatizar por
+ganho** — o alvo em 1, os outros atenuados (α), a fase e a soma do mix
+preservadas. É o "normalize para baixo de tudo, menos o alvo" — o que o Moises
+parece fazer quando funciona, e o que a separação dura não faz.
+
+**O próximo:** o **baixo/timbre no mix** (o `so_bass` como verdade, o gate
+recalibrado, a linha por quadro); o ganho por timbre vale para todos os
+instrumentos. Registro em [PENDING](PENDING.md) e [GAP](gaps/2026-12-04-reconstrucao-dos-stems.md).
+

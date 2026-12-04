@@ -1,4 +1,10 @@
 # Changelog
+## [status] A separação não reconstitui o original — sai do estudo; o ganho por timbre entra (2026-12-04)
+
+A escuta do dono das stems de *Eu Sou Livre* e o teste de reconstrução: a soma dos seis stems **não** é o original (correlação −0,003, erro RMS 135%, lag −1,1 s, a cauda de 60 s fora, `drums` clipping, `piano` mudo). **Decisão:** a separação não serve para estudar; o Estudo toca só a gravação; o gate `tools/bench/reconstrucao_stems.py` bloqueia qualquer stem que não reconstituta o original; a inversão do baixo segue bloqueada.
+
+**Insight do dono:** em vez de separar (mutar), **enfatizar por ganho** — o alvo em 1, os outros atenuados (α), a fase/soma do mix preservadas (o que o Moises parece fazer). O próximo é o **baixo/timbre no mix** (o `so_bass` como verdade, o gate recalibrado, a linha); o ganho por timbre vale para todos os instrumentos.
+
 ## [feat] A linha do baixo por quadro e o gate de timbre (2026-12-04)
 
 A banda do `baixo.rs` foi para **30–400 Hz** (o B0 do 5 cordas e o G4 do agudo), o quadro ganhou o **`Timbre`** (h2/h3 sobre a fundamental e centroide), o relatório ganhou a **`linha_baixo`** (as notas, não o trecho de acorde) e o **gate** de timbre (HNR ≥ 0,40, centroide ≤ 900, h2/h3 ≥ −12 dB, h3−h2 ≥ −2, sustentação ≥ 0,50).
