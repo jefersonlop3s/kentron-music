@@ -144,6 +144,34 @@ a −3,7 dB), então a fundamental fraca não o derruba — mas `BANDA_HZ` come�
 abstenção equivalente à `voiced_prob` já existe como `tonalidade` por quadro
 (separa nota de bumbo).
 
+## Medição de 2026-12-03 — o rótulo piano/guitarra e o timbre
+
+O dono, no debug do app: *"o stem que separa a guitarra, na verdade está
+separando o piano"*. Medido nos stems do *Tudo é Teu* (`htdemucs_6s`):
+
+| stem | RMS | centroide | < 250 Hz | > 1 kHz |
+|---|---|---|---|---|
+| vocals | −22,8 dB | 1457 Hz | 0,09 | 0,51 |
+| drums | −19,9 dB | 961 Hz | 0,63 | 0,23 |
+| **bass** | −23,1 dB | **378 Hz** | 0,67 | 0,15 |
+| **guitar** | −31,6 dB | **1754 Hz** | 0,23 | **0,54** |
+| **piano** | **−71,4 dB** | 2807 Hz | 0,10 | 0,66 |
+| other | −32,8 dB | 2837 Hz | 0,08 | 0,67 |
+
+- O **piano está mudo** no próprio stem (−71,4 dB) e o **guitar** carrega o
+  conteúdo brilhante (centroide 1754 Hz, 54% acima de 1 kHz) — o rótulo
+  **guitarra** está com o piano (corr guitarra × piano **0,28**; o piano não está
+  no lugar dele).
+- O **bass** é o único coerente (centroide 378 Hz, 67% abaixo de 250 Hz) — mas
+  com o bumbo/voz vazando.
+- **O que isso significa:** o separador é um modelo de **separação de fontes**,
+  não de **identidade de instrumento**; os rótulos **não são confiáveis**. Para
+  extrair o baixo limpo (o `so_bass`), o motor precisa de **timbre** — envelope
+  harmônico, ataque e decaimento —, não da banda. É o mesmo motivo da confusão
+  guitarra/piano: mesma região, timbres diferentes. O epic **E-002 (identidade
+  de instrumento)** é o dono disso; a parte do **baixo** pode ser medida agora
+  contra o `so_bass` (a verdade).
+
 ## Medição de 2026-12-03 — o baixo e a inversão (`Bm7`/`G/B`)
 
 O caso do *Tudo é Teu* mediu o baixo **isolado** (`htdemucs_6s`) e o mesmo
