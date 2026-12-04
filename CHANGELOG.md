@@ -1,4 +1,16 @@
 # Changelog
+## [fix] A tolerância do baixo é de um bin e o HNR conta a banda inteira (2026-12-04)
+
+A cromática C1→C3 (duas tomadas, 50 notas, material próprio — obrigado) mostrou por que o grave se perdia:
+
+1. **A tolerância de 0,5 semitom era mais fina que a resolução.** Com janela de 4096 a 48 kHz um bin tem **11,7 Hz**, e a 65 Hz isso é **1,3 semitom**: os harmônicos reais do C1 caíam fora e o detector escolhia C2. Agora a tolerância é **0,35 bin**, convertida em semitons na frequência de cada harmônico.
+2. **O HNR contava só 4 harmônicos.** Num C1 o 4º está em 131 Hz e o resto da banda (até 400) ficava como "não harmônico": HNR **0,37** num baixo limpo, barrado pelo gate. Agora conta **todos** os harmônicos que cabem na banda.
+
+**Medido:** cromática C1→C3 **15 → 21/25** (Fuzz) e **22 → 23/25** (Amp); `so_bass` **590 / 91,2 s (25,6%) / 95,5%** → **717 / 115,0 s (32,2%) / 95,0%** — acerto global **24,4% → 30,6%**.
+
+**Testado e reprovado:** janela dedicada de 16384 (341 ms) para o grave — conserta o C1 e **destrói** a linha da música real (**2 notas / 0,4 s**): a janela borra as notas de 0,14 s. Fica a janela comum.
+
+**Limite declarado:** C1/C#1/D#1/E1 ainda falham às vezes (32–41 Hz; B0 e C1 estão a 0,15 bin na janela comum).
 ## [fix] A linha do baixo: centroide na banda, nota que acaba, gate sem decaimento (2026-12-04)
 
 Três defeitos medidos com baixo de verdade (16 tomadas do SampleTank — 4 patches × C1/C2/C3/C4 — e o `so_bass`):

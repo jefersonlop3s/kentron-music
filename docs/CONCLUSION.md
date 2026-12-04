@@ -3057,3 +3057,18 @@ a linha do baixo mostrou três defeitos — e o gate, um quarto:
 (acerto global **22,6% → 24,4%**); no mix a pureza cai de 56% para 53% (declarado).
 Nas 16 tomadas: **11/16** de classe certa — C1 nunca (32,7 Hz em ~2,8 bins, o
 detector lê C2).
+
+## 2026-12-04 · A tolerância do baixo é de um bin
+
+A cromática C1→C3 (50 notas, duas tomadas) mostrou duas causas do grave perdido:
+a tolerância fixa de **0,5 semitom** era mais fina que o bin (11,7 Hz = 1,3 semitom
+a 65 Hz), rejeitando harmônicos reais; e o **HNR contava só 4 harmônicos** — num
+C1 o 4º está em 131 Hz e o resto da banda ficava fora (**0,37**, barrado).
+
+**Correção:** tolerância de **0,35 bin** em semitons, por harmônico; o HNR conta
+**todos** os harmônicos que cabem na banda.
+
+**Medido:** cromática **15 → 21/25** (Fuzz) e **22 → 23/25** (Amp); `so_bass`
+**590 / 91,2 s / 95,5%** → **717 / 115,0 s (32,2%) / 95,0%** (global 24,4% →
+**30,6%**). **Reprovada** a janela de 16384 para o grave: **2 notas / 0,4 s** no
+`so_bass` — borra as notas de 0,14 s. Resta o C1–E1, esporádico.

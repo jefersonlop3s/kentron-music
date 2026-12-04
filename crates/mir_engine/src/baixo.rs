@@ -46,8 +46,13 @@ const MARGEM_GRAVE: f32 = 0.85;
 /// si mesmo na maior parte do tempo e a barra vira ruído — a nota sai da
 /// maioria, mas por pouco. Acima disso a inversão é estável.
 pub const CONFIANCA_MINIMA: f32 = 0.40;
-/// Tolerância, em semitons, para casar um pico ao harmônico esperado.
-const TOLERANCIA_SEMITONS: f32 = 0.5;
+/// Tolerância de casamento, em **fração de bin** convertida para semitons.
+///
+/// Fixa em 0,5 semitom, ela é apertada demais no grave: com janela de 4096 a
+/// 48 kHz um bin tem 11,7 Hz, e a 65 Hz isso é **1,3 semitom** — os harmônicos
+/// reais do C1 (32,7 Hz) caíam fora e o detector escolhia C2. Medido na
+/// cromática C1→C3 (2026-12-04): 15/25 no Fuzz e 22/25 no Amp, com o C1 perdido.
+const TOLERANCIA_BINS: f32 = 0.35;
 
 // ── Gate de timbre (2026-12-04) ────────────────────────────────────────────
 // Medido em duas músicas e quatro stems (docs/insights/2026-12-04-timbre-do-
@@ -162,8 +167,11 @@ pub fn extrair(spectro: &Spectrogram, taxa: u32) -> Baixo {
             for h in 1..=HARMONICOS {
                 let alvo = f32::from(midi) + 12.0 * (h as f32).log2();
                 let peso = 1.0 / h as f32;
+                // um bin de resolução, em semitons, na frequência do harmônico
+                let alvo_hz = 440.0 * 2f32.powf((alvo - 69.0) / 12.0);
+                let tol = 12.0 * (1.0 + TOLERANCIA_BINS * hz_por_bin / alvo_hz).log2();
                 for &(midi_pico, magnitude) in &picos {
-                    if (midi_pico - alvo).abs() <= TOLERANCIA_SEMITONS {
+                    if (midi_pico - alvo).abs() <= tol {
                         evidencia += peso * magnitude;
                     }
                 }
@@ -286,9 +294,17 @@ fn tonalidade(mags: &[f32], picos: &[(f32, f32)], hz_por_bin: f32, nota: u8) -> 
         if !(midi_lo..=midi_hi).contains(&midi_pico) {
             continue;
         }
-        for h in 1..=HARMONICOS {
+        // Conta **todos** os harmônicos que cabem na banda, não só 4: num C1 o 4º
+        // harmônico está em 131 Hz e o resto da banda (até 400) ficava como
+        // "não harmônico" — HNR 0,37 num baixo limpo (medido 2026-12-04).
+        for h in 1..=32 {
             let alvo = f32::from(nota) + 12.0 * (h as f32).log2();
-            if (midi_pico - alvo).abs() <= TOLERANCIA_SEMITONS {
+            if alvo > midi_hi {
+                break;
+            }
+            let alvo_hz = 440.0 * 2f32.powf((alvo - 69.0) / 12.0);
+            let tol = 12.0 * (1.0 + TOLERANCIA_BINS * hz_por_bin / alvo_hz).log2();
+            if (midi_pico - alvo).abs() <= tol {
                 harmonica += magnitude;
                 break;
             }
