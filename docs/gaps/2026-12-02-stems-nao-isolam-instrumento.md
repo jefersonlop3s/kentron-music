@@ -178,4 +178,10 @@ trecho nos outros stems:
   não tem jeito"*. A régua será o par **banda completa × só baixo** que ele vai
   mandar; o *Naves Imperiais* é o caso do G4. Ver
   [insight](../insights/2026-12-03-o-baixista-corrige-o-registro-e-a-colisao.md).
+  **Medido nos áudios de 2026-12-03:** o Moises corta 250–400 Hz pela metade
+  (10,7% → 5,1%) e atenua trechos a 0,20–0,35 do RMS; a linha do motor muda em
+  52% (classe 47,8%) e o tom/compasso mudam (B/2 → E/3). No *Base2*, o só baixo
+  vai de **30 a 290 Hz (B0–D4)** — fora da banda 40–250 —, o motor fica firme em
+  só **42%** dos trechos e, na banda, a classe coincide em **45,5%** com o só
+  baixo. [Medição](../insights/2026-12-03-a-regua-do-baixo-moises-corta-e-a-banda-engana.md).
 
