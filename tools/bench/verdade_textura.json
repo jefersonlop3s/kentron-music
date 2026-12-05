@@ -1,0 +1,19 @@
+{
+  "_nota": "Rotulos do dono, 2026-12-04. Textura e EIXO (G x S), nao classe: varias obras tem dois rotulos. escala: 2 = G (golpeada), 1 = A (articulada), 0 = S (sustentada); 0.5 e 1.5 para as misturas declaradas.",
+  "faixas": [
+    {"slug": "eu-sou-livre", "rotulo": "G+S", "escala": 2.0, "dono": "pads o tempo todo, mas bateria com muita caixa, baixo brinca, guitarra ataca em quintas; muito sustentada com muito ataque dos tres"},
+    {"slug": "abra-a-me", "rotulo": "A", "escala": 1.0, "dono": "muito articulada e sustentada, balada, dedilhado, notas longas; cresce e os golpes aparecem, mas e articulada"},
+    {"slug": "vem-habitar", "rotulo": "S+A", "escala": 0.5, "dono": "S e A"},
+    {"slug": "vem-me-buscar", "rotulo": "S+A", "escala": 0.5, "dono": "S e A"},
+    {"slug": "h-beleza", "rotulo": "S+A", "escala": 0.5, "dono": "S e A"},
+    {"slug": "ressuscita", "rotulo": "G+A", "escala": 1.5, "dono": "guitarra, baixo e batera atacam; teclados articulam; coro"},
+    {"slug": "tua-m", "rotulo": "A", "escala": 1.0, "dono": "A no inicio, mas vem ataques fortes; notas longas como mix"},
+    {"slug": "meus-passos", "rotulo": "G", "escala": 2.0, "dono": "G"},
+    {"slug": "better", "rotulo": "G", "escala": 2.0, "dono": "muita articulacao, mas a bateria domina; riffs de guitarra e baixo"},
+    {"slug": "stop", "rotulo": "A", "escala": 1.0, "dono": "blues menor"},
+    {"slug": "great-flood", "rotulo": "A", "escala": 1.0, "dono": "orgao quase assovio no inicio, pads, notas longas, baterista em 6/8; mais articulada"},
+    {"slug": "happier", "rotulo": "A", "escala": 1.0, "dono": "A, porem QUASE S"},
+    {"slug": "quarryman", "rotulo": "G", "escala": 1.5, "dono": "a mais G do Bonamassa, mas bem A tambem; flautas, pads, citaras"},
+    {"slug": "love-you-more", "rotulo": "G+A", "escala": 1.5, "dono": "blues/gospel; nao tem como ser so um rotulo"}
+  ]
+}

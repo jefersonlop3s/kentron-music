@@ -3180,3 +3180,17 @@ mais íngreme é uma balada e a mais suave um rock).
 definições já foram medidas e nenhuma pode ser aprovada porque não há conjunto
 rotulado. **Próximo:** o dono rotular ~10 faixas por textura — ou a textura fica
 fora do produto.
+
+## 2026-12-04 · Textura é eixo, e a fração percussiva mede
+
+O dono rotulou as 14 faixas e o próprio ato de rotular derrubou o desenho de
+"classe": *"blues muitas vezes não tem como ser só um rótulo"*. Textura é **eixo**
+(G ↔ S), com peças nos dois lados.
+
+A medida que funcionou: **energia percussiva ÷ (percussiva + harmônica)** pelo
+HPSS. Contra a escala do dono (G=2 · A=1 · S=0): **Pearson 0,88 · Spearman 0,95**
+(n=14); S abaixo de 18%, G acima de 28%, A no meio. As quatro tentativas
+anteriores mediam **evento**; esta mede **regime** — e é o que o rótulo descreve.
+
+[Insight](insights/2026-12-04-textura-e-eixo-nao-classe.md). Próximo: publicar a
+fração **por trecho** (a peça que muda de textura) e levá-la à tela.

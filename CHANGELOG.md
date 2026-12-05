@@ -1,4 +1,11 @@
 # Changelog
+## [feat] Textura é eixo, não classe — a fração percussiva mede (Spearman 0,95) (2026-12-04)
+
+O dono rotulou as 14 faixas (`tools/bench/verdade_textura.json`) e o rótulo derrubou o desenho: *"blues muitas vezes não tem como ser só um rótulo"* — textura é **eixo** (golpeado ↔ sustentado), com peças nos dois lados.
+
+**A medida que funcionou:** energia **percussiva ÷ (percussiva + harmônica)** pelo HPSS, 60 s do meio. Contra a escala do dono (G=2 · A=1 · S=0): **Pearson 0,88 · Spearman 0,95** (n=14). Todas as S abaixo de **18%**; as G acima de **28%**; o A no meio (11–23%). As quatro tentativas anteriores mediam **evento**; esta mede **regime**.
+
+[Insight](docs/insights/2026-12-04-textura-e-eixo-nao-classe.md). **Limites:** 60 s no meio (peça que muda de textura precisa da fração por trecho), HPSS não é separação, n=14 com um ouvinte.
 ## [status] Textura ancorada na linha do baixo: mede, mas não há alvo (2026-12-04)
 
 Terceira e quarta tentativas, agora ancoradas em **começos de nota do baixo** (a linha que o motor resolve): o ataque do **mix** nesses instantes.
