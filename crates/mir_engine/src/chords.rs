@@ -148,17 +148,32 @@ pub fn nome_pelo_baixo(
 /// quarta ou segunda (que são adição, não inversão) e acordes sem terça.
 #[must_use]
 pub fn com_baixo(tonica: usize, qualidade: Qualidade, baixo_midi: u8) -> Option<String> {
+    com_baixo_com(tonica, qualidade, baixo_midi, Grafia::default())
+}
+
+/// Como [`com_baixo`], com a grafia da **escala do tom** — `A/C#`, não `A/Db`.
+#[must_use]
+pub fn com_baixo_com(
+    tonica: usize,
+    qualidade: Qualidade,
+    baixo_midi: u8,
+    grafia: Grafia,
+) -> Option<String> {
     let classe = usize::from(baixo_midi) % 12;
     // 1. O conjunto lido pelo baixo é acorde conhecido: o baixo é a raiz.
     if let Some((t, q)) = nome_pelo_baixo(tonica, qualidade, baixo_midi) {
-        return Some(nome(t, q));
+        return Some(nome_com(t, q, grafia));
     }
     // 2. Senão é inversão — e a barra só entra onde a identidade não muda.
     let intervalo = (classe + 12 - tonica) % 12;
     if intervalo == 0 || !qualidade.tem_terca() || !qualidade.intervalos().contains(&intervalo) {
         return None;
     }
-    Some(format!("{}/{}", nome(tonica, qualidade), TONICAS[classe]))
+    Some(format!(
+        "{}/{}",
+        nome_com(tonica, qualidade, grafia),
+        grafia.classe(classe)
+    ))
 }
 
 const QUALIDADES: [Qualidade; 11] = [
@@ -176,6 +191,52 @@ const QUALIDADES: [Qualidade; 11] = [
 ];
 
 /// Nomes de tônica na convenção da tela: bemóis nas teclas pretas.
+/// As sete notas de cada **escala maior**, na grafia da armadura. É a autoridade
+/// de escrita que o músico usa: em B a terça é `F#`, não `Gb`; em Bb é `Eb`, não
+/// `D#` (dono, 2026-12-04).
+const ESCALAS: [[&str; 7]; 12] = [
+    ["C", "D", "E", "F", "G", "A", "B"],
+    ["Db", "Eb", "F", "Gb", "Ab", "Bb", "C"],
+    ["D", "E", "F#", "G", "A", "B", "C#"],
+    ["Eb", "F", "G", "Ab", "Bb", "C", "D"],
+    ["E", "F#", "G#", "A", "B", "C#", "D#"],
+    ["F", "G", "A", "Bb", "C", "D", "E"],
+    ["Gb", "Ab", "Bb", "Cb", "Db", "Eb", "F"],
+    ["G", "A", "B", "C", "D", "E", "F#"],
+    ["Ab", "Bb", "C", "Db", "Eb", "F", "G"],
+    ["A", "B", "C#", "D", "E", "F#", "G#"],
+    ["Bb", "C", "D", "Eb", "F", "G", "A"],
+    ["B", "C#", "D#", "E", "F#", "G#", "A#"],
+];
+
+/// A grafia de uma classe de altura **no tom**: a escala manda; fora dela, a
+/// convenção de bemóis (a mesma que o resto do motor usa).
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Grafia {
+    /// Classe da tônica do tom (0 = C).
+    pub tom: usize,
+    /// Modo menor natural (usa a armadura da relativa maior).
+    pub menor: bool,
+}
+
+impl Grafia {
+    #[must_use]
+    pub fn classe(&self, classe: usize) -> &'static str {
+        const GRAUS: [usize; 7] = [0, 2, 4, 5, 7, 9, 11];
+        let relativa = if self.menor {
+            (self.tom + 3) % 12
+        } else {
+            self.tom % 12
+        };
+        for (i, grau) in GRAUS.iter().enumerate() {
+            if (relativa + grau) % 12 == classe % 12 {
+                return ESCALAS[relativa][i];
+            }
+        }
+        TONICAS[classe % 12]
+    }
+}
+
 const TONICAS: [&str; 12] = [
     "C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B",
 ];
@@ -289,6 +350,12 @@ fn template(tonica: usize, qualidade: Qualidade) -> [f32; 12] {
 #[must_use]
 pub fn nome(tonica: usize, qualidade: Qualidade) -> String {
     format!("{}{}", nome_da_classe(tonica), qualidade.sufixo())
+}
+
+/// Como [`nome`], com a grafia da **escala do tom**.
+#[must_use]
+pub fn nome_com(tonica: usize, qualidade: Qualidade, grafia: Grafia) -> String {
+    format!("{}{}", grafia.classe(tonica), qualidade.sufixo())
 }
 
 /// O nome do acorde **transposto**: o grau no tom de origem, o nome no tom novo.

@@ -341,6 +341,37 @@ pub fn analyze_com_com_audio(
         estimativa_cadencia.as_ref(),
         &para_tom,
     );
+    // **Grafia pelo tom** (dono, 2026-12-04): em B a terça é `F#`, não `Gb`; em Bb
+    // é `Eb`, não `D#`. A escala do tom manda na fundamental e na barra — sem
+    // isso sairia `Gbm/C#`, mistura pior que o erro.
+    if let Some(tom) = fundida.as_ref() {
+        let grafia = chords::Grafia {
+            tom: tom.tom.tonica,
+            menor: tom.tom.menor,
+        };
+        for trecho in &mut chords {
+            trecho.acorde = chords::nome_com(trecho.tonica, trecho.qualidade_simplificada, grafia);
+            trecho.acorde_avancado = chords::nome_com(trecho.tonica, trecho.qualidade, grafia);
+        }
+        for segmento in &mut baixo_trechos {
+            if let Some(trecho) = chords
+                .iter()
+                .find(|t| (t.inicio_s - segmento.inicio_s).abs() < 1e-3)
+            {
+                let firme = segmento.confianca >= baixo::CONFIANCA_MINIMA;
+                segmento.cifra = if firme {
+                    chords::com_baixo_com(
+                        trecho.tonica,
+                        trecho.qualidade_simplificada,
+                        segmento.midi,
+                        grafia,
+                    )
+                } else {
+                    None
+                };
+            }
+        }
+    }
     // Estrutura em **graus** (ADR-0030): cada acorde ganha o grau no tom fundido
     // e a marca de diatônico × empréstimo. A grafia absoluta passa a ser
     // derivada — transpor vira troca de tom, não reanálise.

@@ -3214,3 +3214,14 @@ acorde** (`D/A` que é `Am`, `Gbm/Db` que não é `F#m`), **de baixo do arranjo*
 A dúvida `Em/G` × `G6` foi medida: o croma tem **D 0,47** — `G6` é legítimo, e a
 barra esconde a nota. **Próximo:** dominância do baixo no grave e extensão provada
 pelo croma; o acorde continua no GAP do croma.
+
+## 2026-12-04 · A escala do tom manda na grafia
+
+A pedido do dono (*"B/F# e não B/Gb"*), a cifra passou a escrever a **armadura** do
+tom: `Grafia { tom, menor }` com as 12 escalas maiores, aplicada na fundamental e
+na barra. Fora da escala, mantém os bemóis.
+
+**Medido:** *Ressuscita* (Bm) `A/Db → A/C#`, `Gbm/Db → F#m/C#`, `D/Gb → D/F#`;
+*Eu Sou Livre* (C) inalterado. **Regressão nas 14: 0 tons, 0 contagens, 0 barras
+mudadas.** Fronteira: tom de Gb escreve `Cb` (correto pela armadura, impraticável)
+— primeiro cliente da preferência de acidentes.

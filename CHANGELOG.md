@@ -1,4 +1,13 @@
 # Changelog
+## [feat] A escala do tom manda na grafia da cifra (2026-12-04)
+
+O dono (2026-12-04): *"é preferível escrever `B/F#` que `B/Gb`"* — a escrita segue a **armadura**, com as sete letras da escala sem repetir, independentemente do acorde e da inversão.
+
+**Implementado:** `Grafia { tom, menor }` com as 12 escalas maiores (a menor natural usa a armadura da relativa), `nome_com` e `com_baixo_com`; aplicada **depois** da tonalidade, na fundamental e na barra. Fora da escala (empréstimo, dominante secundária) cai na convenção de bemóis.
+
+**Medido:** no *Ressuscita* (Bm) — `A/Db → A/C#`, `Gbm/Db → F#m/C#`, `D/Gb → D/F#`, `Gbm/A → F#m/A`, `Gmaj7/Gb → Gmaj7/F#`; no *Eu Sou Livre* (C), tudo inalterado. **Regressão nas 14: 0 tons mudados, 0 contagens de acordes, 0 barras** — só a escrita. 3 testes novos (escala de B/Bb/D/A, fora da escala, barra `F#m/C#`).
+
+**Caso de fronteira registrado:** no tom de **Gb** o 4º grau sai **`Cb`** (*Vem Me Buscar*, `B → Cb`) — correto pela armadura, mas impraticável na cifra. É o primeiro cliente da **preferência de acidentes** (bemóis × sustenidos) para as notas **fora** da escala.
 ## [status] `Gbm/Db`: estabilização e desempate de relativos medidos e revertidos (2026-12-04)
 
 Duas tentativas de consertar o `Gbm/Db` do 0:43: **estabilizar o nome no tempo** (trecho curto entre vizinhos iguais) e **desempatar relativos por raiz+terça** (A × F#m). Nenhuma pegou o caso — os vizinhos do trecho são `A/Db` e `D`, e o par relativo não está entre os dois primeiros no quadro — e a primeira **moveu a tonalidade** do *Ressuscita* (`Bm` → `Em`), o que é pior que o erro original. Ambas **revertidas**.
