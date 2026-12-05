@@ -3225,3 +3225,14 @@ na barra. Fora da escala, mantém os bemóis.
 *Eu Sou Livre* (C) inalterado. **Regressão nas 14: 0 tons, 0 contagens, 0 barras
 mudadas.** Fronteira: tom de Gb escreve `Cb` (correto pela armadura, impraticável)
 — primeiro cliente da preferência de acidentes.
+
+## 2026-12-05 · A cifra não grava `Cb`
+
+Na partitura o 4º grau de Gb é `Cb`; na cifra o músico lê `Bmaj7` (dono +
+literatura). A análise guarda a grafia teórica, a **cifra exibe a prática**:
+`Grafia.pratica` normaliza `Cb→B`, `Fb→E`, `E#→F`, `B#→C` e os dobrados, sem
+mexer no resto do tom.
+
+**Medido:** *Vem Me Buscar* (Gb) `Cbmaj7 → Bmaj7`; **regressão nas 14: 0 tons, 0
+contagens, 0 barras**. Teste novo. **Aberto:** preferência de acidentes para as
+notas fora da escala.

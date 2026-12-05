@@ -217,6 +217,33 @@ pub struct Grafia {
     pub tom: usize,
     /// Modo menor natural (usa a armadura da relativa maior).
     pub menor: bool,
+    /// Normaliza o nome **impraticável na cifra** para o enarmônico simples
+    /// (`Cb` → `B`, `Fb` → `E`, `E#` → `F`, `B#` → `C`).
+    ///
+    /// A armadura é a autoridade da **partitura** — em Gb o 4º grau é `Cb` —, mas
+    /// o músico que lê cifra trava em `Cbmaj7`: o songbook e o Real Book escrevem
+    /// `Bmaj7` (dono, 2026-12-04). A grafia teórica continua disponível com
+    /// `pratica: false`.
+    pub pratica: bool,
+}
+
+/// O enarmônico simples de um nome que a cifra não deve carregar.
+fn enarmonico_pratico(nome: &'static str) -> &'static str {
+    match nome {
+        "Cb" => "B",
+        "Fb" => "E",
+        "E#" => "F",
+        "B#" => "C",
+        "Cbb" => "A#",
+        "Fbb" => "D#",
+        "Bbb" => "A",
+        "Ebb" => "D",
+        "Abb" => "G",
+        "F##" => "G",
+        "C##" => "D",
+        "G##" => "A",
+        outro => outro,
+    }
 }
 
 impl Grafia {
@@ -230,7 +257,12 @@ impl Grafia {
         };
         for (i, grau) in GRAUS.iter().enumerate() {
             if (relativa + grau) % 12 == classe % 12 {
-                return ESCALAS[relativa][i];
+                let nome = ESCALAS[relativa][i];
+                return if self.pratica {
+                    enarmonico_pratico(nome)
+                } else {
+                    nome
+                };
             }
         }
         TONICAS[classe % 12]

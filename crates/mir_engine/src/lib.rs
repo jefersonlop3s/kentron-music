@@ -348,6 +348,7 @@ pub fn analyze_com_com_audio(
         let grafia = chords::Grafia {
             tom: tom.tom.tonica,
             menor: tom.tom.menor,
+            pratica: true,
         };
         for trecho in &mut chords {
             trecho.acorde = chords::nome_com(trecho.tonica, trecho.qualidade_simplificada, grafia);

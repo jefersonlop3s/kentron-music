@@ -1,4 +1,13 @@
 # Changelog
+## [feat] A cifra não grava `Cb`: a grafia prática do enarmônico (2026-12-05)
+
+O dono, com a literatura na mão: na **partitura** o 4º grau de Gb é `Cb` (a armadura manda), mas **na cifra** o músico lê `Bmaj7`, não `Cbmaj7`. Decisão: a análise guarda a grafia teórica e a **cifra exibe a prática**.
+
+**Implementado:** `Grafia.pratica` normaliza o nome que a cifra não deve carregar — `Cb → B`, `Fb → E`, `E# → F`, `B# → C` (e os dobrados). A grafia teórica continua disponível com `pratica: false`; o resto do tom não muda (`Gb`, `Db`, `Ab` seguem iguais).
+
+**Medido:** *Vem Me Buscar* (Gb) `Cbmaj7 → Bmaj7`, `Cb5 → B5`, `Cb7 → B7`; **regressão nas 14: 0 tons, 0 contagens de acordes, 0 barras mudadas** — só o nome. Teste novo (`Gb`: `Cb` teórico × `B` prático).
+
+**Aberto:** a **preferência de acidentes** (bemóis × sustenidos) para as notas **fora** da escala — é outro mecanismo, do usuário.
 ## [feat] A escala do tom manda na grafia da cifra (2026-12-04)
 
 O dono (2026-12-04): *"é preferível escrever `B/F#` que `B/Gb`"* — a escrita segue a **armadura**, com as sete letras da escala sem repetir, independentemente do acorde e da inversão.
