@@ -1,4 +1,9 @@
 # Changelog
+## [status] O `Gbm/Db` do 0:43 é `A/C#` — e o erro é instabilidade de 1 s (2026-12-04)
+
+O dono levantou a hipótese de o `Gbm/Db` ser **`A/C#` com o F# (6ª) no agudo**. Medido no croma: **C# 1,0 · A 0,79 · E 0,37–0,60 · F# 0,38** (e o F# some nas pontas do trecho). A tríade de A está inteira; o F# não sustenta `F#m`, e a 6ª não está provada: o acorde é **`A/C#`**.
+
+**O achado maior:** o motor escreveu `A/Db` em 0:29 e 0:42 e trocou para `Gbm/Db` só no bloco de **1 s** em 0:43 — é **instabilidade temporal** (mesma harmonia, dois nomes). O conserto é estabilizar o nome no tempo (mesma tríade + mesmo baixo), não o limiar da barra. Totais da validação: baixo **11/12**, barra e acorde **8/12**.
 ## [status] Inversão validada de ouvido: o baixo acerta 11/12, o acorde erra (2026-12-04)
 
 O dono ouviu **12 barras** escritas pelo motor (clipes em `~/Music/kentron-inversoes`) e julgou **acorde, baixo e barra** separadamente (`tools/bench/verdade_inversoes.json`).

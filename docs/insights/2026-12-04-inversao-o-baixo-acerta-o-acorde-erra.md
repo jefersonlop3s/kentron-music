@@ -52,3 +52,24 @@ E-002).
    incluí-la (`G6`), em vez de escrever uma barra que esconde a nota.
 3. **O acorde**: seguir o GAP do croma (é o mesmo problema do `Bm7`/`G/B`), não
    mexer no limiar de confiança da barra.
+
+## O `Gbm/Db` do 0:43, medido (a dúvida do dono)
+
+O dono levantou a hipótese de ser **`A/C#` com o F# (6ª) no agudo** — e as notas
+foram medidas:
+
+| instante | croma (topo) | E | F# |
+|---|---|---|---|
+| 43,0 s | C# 1,0 · A 0,79 · G# 0,38 · E 0,37 | 0,37 | fora do topo |
+| 43,5 s | C# 1,0 · A 0,62 · E 0,48 · G# 0,43 · F 0,42 · F# 0,38 | 0,48 | 0,38 |
+| 44,0 s | C# 1,0 · E 0,60 · A 0,47 | 0,60 | fora do topo |
+
+**A tríade de A está inteira (A · C# · E) e o F# é fraco e intermitente.** Então:
+`F#m` (F# · A · C#) **não** se sustenta; `A6/C#` (com a 6ª) não está provada; o que
+as notas provam é **`A/C#`**. O baixo (C#) estava certo; o nome, errado.
+
+**E o erro é menor do que parecia:** nas duas entradas anteriores (0:29 e 0:42) o
+motor escreveu **`A/Db`** e virou `Gbm/Db` só no bloco de **1 s** em 0:43. É
+**instabilidade temporal** — a mesma harmonia nomeada de dois jeitos em um segundo.
+O conserto é **estabilizar o nome no tempo** (mesma tríade + mesmo baixo = mesmo
+acorde), não mexer no limiar da barra.

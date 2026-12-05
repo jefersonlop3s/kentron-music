@@ -1,21 +1,120 @@
 {
   "_nota": "Validacao das inversoes pelo dono, 2026-12-04 (ouvindo os clipes de ~/Music/kentron-inversoes). Cada ponto: acorde, baixo e barra julgados separadamente.",
   "pontos": [
-    {"faixa": "Abraça-me", "t": "0:05", "motor": "Em/G", "acorde": "ok", "baixo": "ok", "barra": "ok", "dono": "é E, baixo passa G-A-B-E; acertou"},
-    {"faixa": "Abraça-me", "t": "0:07", "motor": "D/A", "acorde": "errado", "baixo": "ok", "barra": "errado", "dono": "não ouço D/A; soa Am, talvez o D entre sem soar maior"},
-    {"faixa": "Abraça-me", "t": "0:11", "motor": "C/E", "acorde": "ok", "baixo": "ok", "barra": "ok", "dono": "sim, é onde termina o anterior e vai até aqui"},
-    {"faixa": "Abraça-me", "t": "0:13", "motor": "Am/C", "acorde": "ok", "baixo": "ok", "barra": "ok", "dono": "acertou; o solo é guitarra no timbre e na regiao grave soa como baixo"},
-    {"faixa": "Eu Sou Livre", "t": "1:41", "motor": "Em/G", "acorde": "ambiguo", "baixo": "ok", "barra": "ok", "dono": "pode ser Em7 passando a G ou um G6; precisa de provas"},
-    {"faixa": "Eu Sou Livre", "t": "2:04", "motor": "Am7/G", "acorde": "ok", "baixo": "ok", "barra": "ok", "dono": "certo, culmina no C"},
-    {"faixa": "Eu Sou Livre", "t": "2:12", "motor": "C/G", "acorde": "ok", "baixo": "errado", "barra": "errado", "dono": "a linha do baixo nao tem este G; ouve C (riff tonica-quinta)"},
-    {"faixa": "Eu Sou Livre", "t": "2:43", "motor": "Dm/F", "acorde": "ok", "baixo": "ok", "barra": "ok", "dono": "acertou o F; e Dm mesmo, dizer F seria justo"},
-    {"faixa": "Ressuscita", "t": "0:00", "motor": "E7/D", "acorde": "duvidoso", "baixo": "ok", "barra": "duvidoso", "dono": "baixo em D certissimo; E7 pode ser engano de escala (pentatonica de Bm); na igreja tocam em C"},
-    {"faixa": "Ressuscita", "t": "0:29", "motor": "A/Db", "acorde": "ok", "baixo": "ok", "barra": "ok", "dono": "Bm com passagem para A/C# (A/Db) finalizando em D"},
-    {"faixa": "Ressuscita", "t": "0:42", "motor": "A/Db", "acorde": "ok", "baixo": "ok", "barra": "ok", "dono": "idem acima"},
-    {"faixa": "Ressuscita", "t": "0:43", "motor": "Gbm/Db", "acorde": "errado", "baixo": "ok", "barra": "errado", "dono": "nao ouve F#m aqui; revisar"}
+    {
+      "faixa": "Abraça-me",
+      "t": "0:05",
+      "motor": "Em/G",
+      "acorde": "ok",
+      "baixo": "ok",
+      "barra": "ok",
+      "dono": "é E, baixo passa G-A-B-E; acertou"
+    },
+    {
+      "faixa": "Abraça-me",
+      "t": "0:07",
+      "motor": "D/A",
+      "acorde": "errado",
+      "baixo": "ok",
+      "barra": "errado",
+      "dono": "não ouço D/A; soa Am, talvez o D entre sem soar maior"
+    },
+    {
+      "faixa": "Abraça-me",
+      "t": "0:11",
+      "motor": "C/E",
+      "acorde": "ok",
+      "baixo": "ok",
+      "barra": "ok",
+      "dono": "sim, é onde termina o anterior e vai até aqui"
+    },
+    {
+      "faixa": "Abraça-me",
+      "t": "0:13",
+      "motor": "Am/C",
+      "acorde": "ok",
+      "baixo": "ok",
+      "barra": "ok",
+      "dono": "acertou; o solo é guitarra no timbre e na regiao grave soa como baixo"
+    },
+    {
+      "faixa": "Eu Sou Livre",
+      "t": "1:41",
+      "motor": "Em/G",
+      "acorde": "ambiguo",
+      "baixo": "ok",
+      "barra": "ok",
+      "dono": "pode ser Em7 passando a G ou um G6; precisa de provas"
+    },
+    {
+      "faixa": "Eu Sou Livre",
+      "t": "2:04",
+      "motor": "Am7/G",
+      "acorde": "ok",
+      "baixo": "ok",
+      "barra": "ok",
+      "dono": "certo, culmina no C"
+    },
+    {
+      "faixa": "Eu Sou Livre",
+      "t": "2:12",
+      "motor": "C/G",
+      "acorde": "ok",
+      "baixo": "errado",
+      "barra": "errado",
+      "dono": "a linha do baixo nao tem este G; ouve C (riff tonica-quinta)"
+    },
+    {
+      "faixa": "Eu Sou Livre",
+      "t": "2:43",
+      "motor": "Dm/F",
+      "acorde": "ok",
+      "baixo": "ok",
+      "barra": "ok",
+      "dono": "acertou o F; e Dm mesmo, dizer F seria justo"
+    },
+    {
+      "faixa": "Ressuscita",
+      "t": "0:00",
+      "motor": "E7/D",
+      "acorde": "duvidoso",
+      "baixo": "ok",
+      "barra": "duvidoso",
+      "dono": "baixo em D certissimo; E7 pode ser engano de escala (pentatonica de Bm); na igreja tocam em C"
+    },
+    {
+      "faixa": "Ressuscita",
+      "t": "0:29",
+      "motor": "A/Db",
+      "acorde": "ok",
+      "baixo": "ok",
+      "barra": "ok",
+      "dono": "Bm com passagem para A/C# (A/Db) finalizando em D"
+    },
+    {
+      "faixa": "Ressuscita",
+      "t": "0:42",
+      "motor": "A/Db",
+      "acorde": "ok",
+      "baixo": "ok",
+      "barra": "ok",
+      "dono": "idem acima"
+    },
+    {
+      "faixa": "Ressuscita",
+      "t": "0:43",
+      "motor": "Gbm/Db",
+      "acorde": "errado",
+      "baixo": "ok",
+      "barra": "errado",
+      "dono": "pode ser A/C# com o F# (6a) no agudo; medido: F# fraco (0,38), E forte (0,37-0,60) -> A/C#; e o motor escreveu A/Db em 0:29 e 0:42 e virou Gbm/Db em 0:43 (instabilidade de 1 s)",
+      "medicao": "croma: C# 1,0 | A 0,79 | E 0,37-0,60 | F# 0,38 (some nas pontas) -> triade de A inteira, F# fraco",
+      "veredito_medido": "A/C# (nao F#m): F#m exigiria F# forte; A6 exigiria a 6a provada; A/C# e o que as notas provam"
+    }
   ],
   "medido_no_audio": {
     "Eu Sou Livre 1:41": "croma G 1,0 · E 0,53 · B 0,50 · D 0,47 -> G6/Em7 e leitura legitima",
-    "Eu Sou Livre 2:12": "graves: 129 Hz (C3) 45,1 dB · 97 Hz (G2) 42,6 dB -> G existe mas nao domina"
+    "Eu Sou Livre 2:12": "graves: 129 Hz (C3) 45,1 dB · 97 Hz (G2) 42,6 dB -> G existe mas nao domina",
+    "Ressuscita 0:43": "C# 1,0 | A 0,79 | E 0,37-0,60 | F# 0,38 -> A/C# (F#m nao sustentado)"
   }
 }
