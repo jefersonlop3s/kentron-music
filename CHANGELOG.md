@@ -1,4 +1,13 @@
 # Changelog
+## [status] Inversão validada de ouvido: o baixo acerta 11/12, o acorde erra (2026-12-04)
+
+O dono ouviu **12 barras** escritas pelo motor (clipes em `~/Music/kentron-inversoes`) e julgou **acorde, baixo e barra** separadamente (`tools/bench/verdade_inversoes.json`).
+
+**Medido:** o **baixo** (a nota da barra) acertou **11/12 (92%)**; a **barra** inteira, **7/12 (58%)** — 8/12 contando a ambígua. Os erros são de tipos diferentes: **acorde errado** (`D/A` que é `Am`; `Gbm/Db` que não é `F#m`) — o GAP do croma, não a inversão; **baixo do arranjo** (`C/G` em 2:12: o `G` de 97 Hz está 2,5 dB abaixo do `C3`, o dono não o ouve no baixo); e **acorde duvidoso** (`E7/D`, engano de escala).
+
+**Duas dúvidas do dono, medidas:** `Em/G` × `G6` — o croma tem **D 0,47**, então `G6` é leitura legítima e a barra esconde a nota; `C/G` — o `G` existe mas não domina.
+
+[Insight](docs/insights/2026-12-04-inversao-o-baixo-acerta-o-acorde-erra.md). **Próximo:** exigir **dominância** do baixo na banda grave e **extensão provada pelo croma**; o acorde segue no GAP do croma.
 ## [feat] Textura por trecho no relatório (2026-12-04)
 
 A fração percussiva validada pelos rótulos do dono (Spearman 0,95) entra no **relatório**, agora **por trecho**: `textura: [{inicio_s, fim_s, percussiva, rotulo}]`, com `G`/`A`/`S` pelos cortes medidos (≥28% G, <18% S) e o HPSS reaproveitando a mesma STFT (`Spectrogram::harmonico`, 9×17).

@@ -3203,3 +3203,14 @@ que muda de textura: *Eu Sou Livre* 4 G · 33 A · 2 S; *Abraça-me* 48 S de 51.
 
 **Validado contra a bancada** nas 14 faixas: **Pearson 0,952**, erro médio **2,2
 pp**. Custo 8,5 → 13,2 s (HPSS duas vezes; otimização pendente).
+
+## 2026-12-04 · A inversão validada de ouvido
+
+Doze barras do motor, julgadas pelo dono em três coisas separadas. **O baixo acertou
+11/12 (92%)**; a barra inteira, 7/12 (8/12 com a ambígua). Os erros são **de
+acorde** (`D/A` que é `Am`, `Gbm/Db` que não é `F#m`), **de baixo do arranjo**
+(`C/G` a 2:12 — o `G` 2,5 dB abaixo do `C3`) e **de escala** (`E7/D`).
+
+A dúvida `Em/G` × `G6` foi medida: o croma tem **D 0,47** — `G6` é legítimo, e a
+barra esconde a nota. **Próximo:** dominância do baixo no grave e extensão provada
+pelo croma; o acorde continua no GAP do croma.
