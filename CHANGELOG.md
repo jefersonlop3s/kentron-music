@@ -1,4 +1,11 @@
 # Changelog
+## [feat] Textura por trecho no relatório (2026-12-04)
+
+A fração percussiva validada pelos rótulos do dono (Spearman 0,95) entra no **relatório**, agora **por trecho**: `textura: [{inicio_s, fim_s, percussiva, rotulo}]`, com `G`/`A`/`S` pelos cortes medidos (≥28% G, <18% S) e o HPSS reaproveitando a mesma STFT (`Spectrogram::harmonico`, 9×17).
+
+**Validado no motor contra a bancada** (14 faixas, 60 s do meio): a média ponderada das seções reproduz a medida com **Pearson 0,952**, erro médio **2,2 pp** (máx 5,3). É o que mostra a peça que **muda de textura** — a *Eu Sou Livre* sai com 4 trechos G, 33 A e 2 S; *Abraça-me* com 48 S de 51.
+
+**Custo:** 8,5 s → **13,2 s** por arquivo de 393 s (HPSS calculado duas vezes — a `melody` já o calcula; fica como otimização pendente). Testes novos: tom sustentado × ruído golpeado, e sem seções.
 ## [feat] Textura é eixo, não classe — a fração percussiva mede (Spearman 0,95) (2026-12-04)
 
 O dono rotulou as 14 faixas (`tools/bench/verdade_textura.json`) e o rótulo derrubou o desenho: *"blues muitas vezes não tem como ser só um rótulo"* — textura é **eixo** (golpeado ↔ sustentado), com peças nos dois lados.

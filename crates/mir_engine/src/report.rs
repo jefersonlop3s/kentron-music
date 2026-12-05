@@ -121,6 +121,9 @@ pub struct Report {
     /// não há evidência para decidir — ver `crate::compasso`.
     pub compasso: crate::compasso::Compasso,
     pub sections: Vec<Section>,
+    /// Textura **por trecho**: fração de energia percussiva (HPSS) e rótulo
+    /// G/A/S. Validada contra os rótulos do dono (Spearman 0,95, n=14).
+    pub textura: Vec<crate::textura::TexturaTrecho>,
     /// Cauda do download (vinheta do canal + prévia de outra música). Quando
     /// `cortada`, a análise já **não** incluiu a cauda: duração, seções e
     /// tonalidade são só da música (2026-11-29).

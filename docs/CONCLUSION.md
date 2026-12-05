@@ -3194,3 +3194,12 @@ anteriores mediam **evento**; esta mede **regime** — e é o que o rótulo desc
 
 [Insight](insights/2026-12-04-textura-e-eixo-nao-classe.md). Próximo: publicar a
 fração **por trecho** (a peça que muda de textura) e levá-la à tela.
+
+## 2026-12-04 · Textura por trecho no relatório
+
+A fração percussiva — validada pelos rótulos do dono (Spearman 0,95) — entra no
+relatório **por trecho** (`G`/`A`/`S` com os cortes medidos). É o que mostra a peça
+que muda de textura: *Eu Sou Livre* 4 G · 33 A · 2 S; *Abraça-me* 48 S de 51.
+
+**Validado contra a bancada** nas 14 faixas: **Pearson 0,952**, erro médio **2,2
+pp**. Custo 8,5 → 13,2 s (HPSS duas vezes; otimização pendente).

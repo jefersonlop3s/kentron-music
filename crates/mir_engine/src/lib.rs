@@ -46,6 +46,7 @@ pub mod spectrum;
 pub mod stems;
 pub mod stems_onnx;
 pub mod structure;
+pub mod textura;
 pub mod tonality;
 pub mod uso;
 pub mod wav;
@@ -369,6 +370,7 @@ pub fn analyze_com_com_audio(
         if total > 0.0 { com_terca / total } else { 0.0 }
     };
 
+    let textura = textura::medir(spectro, audio.taxa, &sections);
     report::Report {
         audio: report::AudioInfo {
             taxa: audio.taxa,
@@ -393,6 +395,7 @@ pub fn analyze_com_com_audio(
         percussao: bumbo_caixa,
         stems,
         compasso,
+        textura,
         sections,
         cauda,
     }
