@@ -1,4 +1,9 @@
 # Changelog
+## [status] `Gbm/Db`: estabilização e desempate de relativos medidos e revertidos (2026-12-04)
+
+Duas tentativas de consertar o `Gbm/Db` do 0:43: **estabilizar o nome no tempo** (trecho curto entre vizinhos iguais) e **desempatar relativos por raiz+terça** (A × F#m). Nenhuma pegou o caso — os vizinhos do trecho são `A/Db` e `D`, e o par relativo não está entre os dois primeiros no quadro — e a primeira **moveu a tonalidade** do *Ressuscita* (`Bm` → `Em`), o que é pior que o erro original. Ambas **revertidas**.
+
+**Fica registrado:** o erro está no **croma/template** do trecho, o mesmo lugar do `Bm7`/`G/B`. Sem a guitarra, o conserto seguro que resta é a **dominância do baixo** (o `C/G` do 2:12) — mexe só na barra, não realimenta a tonalidade.
 ## [status] O `Gbm/Db` do 0:43 é `A/C#` — e o erro é instabilidade de 1 s (2026-12-04)
 
 O dono levantou a hipótese de o `Gbm/Db` ser **`A/C#` com o F# (6ª) no agudo**. Medido no croma: **C# 1,0 · A 0,79 · E 0,37–0,60 · F# 0,38** (e o F# some nas pontas do trecho). A tríade de A está inteira; o F# não sustenta `F#m`, e a 6ª não está provada: o acorde é **`A/C#`**.

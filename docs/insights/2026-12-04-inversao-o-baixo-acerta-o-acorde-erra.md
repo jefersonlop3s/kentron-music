@@ -73,3 +73,23 @@ motor escreveu **`A/Db`** e virou `Gbm/Db` só no bloco de **1 s** em 0:43. É
 **instabilidade temporal** — a mesma harmonia nomeada de dois jeitos em um segundo.
 O conserto é **estabilizar o nome no tempo** (mesma tríade + mesmo baixo = mesmo
 acorde), não mexer no limiar da barra.
+
+## Duas tentativas de conserto, medidas e revertidas
+
+**1. Estabilizar o nome no tempo** (trecho curto entre dois vizinhos iguais adota o
+nome deles). Não pegou o caso — os vizinhos do 0:43 são `A/Db` e `D`, **diferentes**
+— e ainda **moveu a tonalidade fundida** do *Ressuscita* de `Bm` para `Em` (o
+`ciclo` e a `cadência` mudaram junto). Revertida.
+
+**2. Desempate de relativos por raiz+terça** (A × F#m). Pela sustentação que o
+próprio motor publica no trecho, A venceria (A 0,36 + C# 0,89 = **1,25** × F#m
+0,20 + 0,36 = **0,56**), mas o trecho **continuou `Gbm`** — o par relativo não está
+entre os dois primeiros naquele quadro — e com a mudança o tom voltou a `Bm`
+(efeito colateral de mexer no ranking global). Revertida.
+
+**Conclusão:** o `Gbm/Db` do 0:43 **não se conserta** por regra local de
+estabilização nem por desempate de relativo. A decisão está no **croma/template** do
+trecho — o mesmo lugar do `Bm7`/`G/B`. O baixo (C#) continua certo; o nome, errado.
+
+**O que sobra sem a guitarra, e é seguro:** a **dominância do baixo** (o `C/G` do
+2:12) — mexe só na barra, não na tonica/qualidade, então não realimenta a tonalidade.
