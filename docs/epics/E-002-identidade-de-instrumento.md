@@ -189,3 +189,18 @@ pelo `pyin` e travava uma oitava abaixo nos takes reais (C4 → 131 Hz, com o 13
 a −44,7 dB e o 262 a 0 dB). A fundamental passou a vir do **primeiro pico forte do
 espectro médio** (≥15% do máximo em 40–2000 Hz) — a tabela acima já é com a
 correção.
+
+### A assinatura centroide × f0 **depende da cadeia** — a pedaleira achata (2026-12-06)
+
+A mesma guitarra (Cort CR300, EMG ativos) gravada com **pedaleira** (overdrive + reverb + delay), escala diatônica em C, E2→C5 (17 notas): o expoente cai para **0,18** (R² 0,81), contra **0,86** na mesma guitarra por **AmpliTube limpo** e **0,85** do violão acústico. O patch `Steel` dá 0,01.
+
+| cadeia | expoente |
+|---|---|
+| violão acústico (natural) | 0,85 |
+| guitarra + AmpliTube limpo | 0,86 |
+| **guitarra + pedaleira (drive/reverb/delay)** | **0,18** |
+| sampler `Steel` | 0,01 |
+
+**Leitura:** o expoente **não é só do instrumento — é da cadeia**. O overdrive/compressão satura o espectro e o centroide deixa de acompanhar a altura; a assinatura separa **natural × processado**, não **instrumento × instrumento**. O critério (d) continua valendo para som natural (o patch é plano), mas **não** identifica instrumento através de processamento pesado.
+
+**Qualidade do material:** o take `O_que_aconteceu_aqui_com_bust.wav` tem **48.708 amostras em 1,0** (pico 1,00, RMS 0,33) — é o boost que o dono suspeitou; **não serve de referência** e fica registrado como exemplo de take estourado.

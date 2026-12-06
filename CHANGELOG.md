@@ -1,4 +1,11 @@
 # Changelog
+## [status] A assinatura centroide × f0 depende da cadeia: a pedaleira achata (2026-12-06)
+
+A mesma guitarra com **pedaleira** (overdrive + reverb + delay), escala C E2→C5: expoente **0,18** (R² 0,81), contra **0,86** no AmpliTube limpo e **0,85** do violão. O patch `Steel` fica em 0,01.
+
+**Correção da claim anterior:** o expoente **não é só do instrumento — é da cadeia**. Overdrive/compressão satura o espectro e o centroide para de acompanhar a altura; a assinatura separa **natural × processado**, não **instrumento × instrumento**. O critério (d) vale para som natural; não identifica instrumento sob processamento pesado.
+
+**Material:** `O_que_aconteceu_aqui_com_bust.wav` tem **48.708 amostras em 1,0** (pico 1,00, RMS 0,33) — o boost que o dono suspeitou; **não serve de referência**.
 ## [fix] O nome do tom também usa a grafia prática: `Bm`, não `Cbm` (2026-12-06)
 
 A medição com guitarra expôs o nome `Cbm` (a mesma classe de `Bm`) na tabela da bancada. O motor já devolvia `Bm`; a **bancada** imprimia o enarmônico teórico. Correção nos dois: `chords::nome_do_tom` usa a `Grafia.pratica` (testado: `Bm`, `Db`, `G`) e a bancada normaliza `Cb/Fb/E#/B#` na impressão.
