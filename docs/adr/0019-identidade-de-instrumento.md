@@ -1,6 +1,6 @@
 # ADR-0019: Identidade de instrumento — rastreador de pitch, ataque e a saída abstinente
 
-**Status**: **Aceito quanto à DIREÇÃO** (2026-11-29). **Emenda de 2026-12-06**: o material chegou e foi medido (violão real, guitarra limpa e com pedaleira, sampler); a identidade continua **não implementada** — agora não por falta de material, mas por **falta de feature**. A regra de produto da emenda aguarda o aceite do dono.
+**Status**: **Aceito quanto à DIREÇÃO** (2026-11-29). **Emenda de 2026-12-06**: o material chegou e foi medido (violão real, guitarra limpa e com pedaleira, sampler); a identidade continua **não implementada** — agora não por falta de material, mas por **falta de feature**. **Emenda aceita pelo dono em 2026-12-06** — a regra de produto está fechada.
 **Data**: 2026-11-29
 **Repositório(s) afetado(s)**: `app-music` (`crates/mir_engine`)
 

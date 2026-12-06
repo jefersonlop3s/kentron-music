@@ -3254,3 +3254,13 @@ completa: `Acidentes`/`Grafia` no motor, `Opts`, funções novas na ponte (as an
 delegam em bemóis), tela de Ajustes e `ajustes.json` preservando as outras chaves.
 
 **Validação:** 195 Rust, 198 Flutter, clippy, `verificar_l10n` e `check_arb` limpos.
+
+## 2026-12-06 · ADR-0019 emendada e aceita: identidade fora do produto
+
+Com o material medido (violão real, guitarra limpa, guitarra com pedaleira,
+sampler), a emenda da ADR-0019 foi **aceita pelo dono**: o expoente centroide × f0
+separa **natural × processado** (0,85–0,86 × 0,18/0,01) e **não** instrumento; a
+regra de produto é **abster** em violão × guitarra limpa e informar **"guitarra
+elétrica com efeito"** na processada. A identidade continua **fora do produto — por
+falta de feature, não de material**; o critério que mudaria a decisão está
+declarado na ADR (separar o par limpo com margem, ≥3 notas, ≥2 gravações).
