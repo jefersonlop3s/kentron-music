@@ -204,3 +204,12 @@ A mesma guitarra (Cort CR300, EMG ativos) gravada com **pedaleira** (overdrive +
 **Leitura:** o expoente **não é só do instrumento — é da cadeia**. O overdrive/compressão satura o espectro e o centroide deixa de acompanhar a altura; a assinatura separa **natural × processado**, não **instrumento × instrumento**. O critério (d) continua valendo para som natural (o patch é plano), mas **não** identifica instrumento através de processamento pesado.
 
 **Qualidade do material:** o take `O_que_aconteceu_aqui_com_bust.wav` tem **48.708 amostras em 1,0** (pico 1,00, RMS 0,33) — é o boost que o dono suspeitou; **não serve de referência** e fica registrado como exemplo de take estourado.
+
+**Decaimento por harmônico: medido e instável (2026-12-06).** A hipótese física — o
+violão amortece os agudos mais rápido, o sampler sustenta o loop — apareceu no C4
+(violão −1,4 dB/s por harmônico × sampler +1,0; h5/h6 do violão a −9,5/−15,0 contra
+−3,2/−1,2 do patch) e **quebrou no C5** (violão **+0,3**, sampler C6 **−6,2** com h1
+em **+22,5 dB/s**). O estimador (fit de dB por harmônico em notas de 1,0–1,4 s, com
+batimento de cordas iguais e quadros acima de −25 dB) pega o ataque, não o
+decaimento. **Não é feature ainda** — precisa de rastreador de parcial com janela
+longa e remoção do batimento.

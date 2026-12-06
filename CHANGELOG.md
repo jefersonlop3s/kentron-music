@@ -1,4 +1,7 @@
 # Changelog
+## [status] Decaimento por harmônico: medido e instável — não é feature ainda (2026-12-06)
+
+A hipótese física (o violão amortece os agudos mais rápido que o loop do sampler) apareceu no **C4**: violão −1,4 dB/s por harmônico × sampler +1,0, com h5/h6 do violão a −9,5/−15,0 contra −3,2/−1,2 do patch. E **quebrou no C5** (violão **+0,3**; sampler C6 **−6,2**, com h1 em **+22,5 dB/s**). O estimador pega o ataque e o batimento das cordas iguais — precisa de rastreador de parcial com janela longa. **Não entra como feature.**
 ## [status] A assinatura centroide × f0 depende da cadeia: a pedaleira achata (2026-12-06)
 
 A mesma guitarra com **pedaleira** (overdrive + reverb + delay), escala C E2→C5: expoente **0,18** (R² 0,81), contra **0,86** no AmpliTube limpo e **0,85** do violão. O patch `Steel` fica em 0,01.
