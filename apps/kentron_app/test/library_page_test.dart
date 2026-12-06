@@ -1,0 +1,91 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kentron_app/main.dart';
+import 'package:kentron_app/src/rust/bridge.dart';
+import 'package:kentron_app/src/stage/library_page.dart';
+import 'package:kentron_app/src/stage/song_reader_page.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// A **Biblioteca** é o núcleo do produto: lista as obras e abre a cifra delas.
+///
+/// O teste é **hermético**: injeta a lista (o disco não é tocado e a ponte não
+/// é chamada) — a persistência real é provada no `bridge_test`, que grava e lê
+/// com o `cdylib` de verdade. Aqui se prova a tela: o que ela mostra e para onde
+/// leva.
+SongSummary _obra(
+  String id,
+  String titulo, {
+  String? artista,
+  bool audio = false,
+}) => SongSummary(
+  id: id,
+  title: titulo,
+  titulo: titulo,
+  artist: artista,
+  core: 'kentron_ffi',
+  sections: 0,
+  chords: const <String>[],
+  temGravacao: audio,
+);
+
+void main() {
+  late Directory temp;
+
+  setUp(() async {
+    temp = await Directory.systemTemp.createTemp('kentron-biblioteca');
+    definirBibliotecaDirParaTeste(temp.path);
+  });
+
+  tearDown(() async {
+    definirBibliotecaDirParaTeste(null);
+    if (temp.existsSync()) await temp.delete(recursive: true);
+  });
+
+  Future<void> montar(WidgetTester tester, List<SongSummary> obras) async {
+    await tester.pumpWidget(
+      KentronApp(
+        locale: const Locale('pt'),
+        home: LibraryPage(listar: ({required String baseDir}) async => obras),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('lista as obras salvas na biblioteca', (tester) async {
+    await montar(tester, [
+      _obra('alfa', 'Alfa', artista: 'Banda'),
+      _obra('beta', 'Beta'),
+    ]);
+
+    expect(find.text('Alfa'), findsWidgets);
+    expect(find.text('Beta'), findsWidgets);
+    expect(find.text('Banda'), findsWidgets);
+  });
+
+  testWidgets('a biblioteca vazia não quebra', (tester) async {
+    await montar(tester, const <SongSummary>[]);
+
+    expect(find.byType(LibraryPage), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('tocar a obra abre o leitor de cifra', (tester) async {
+    await montar(tester, [_obra('alfa', 'Alfa')]);
+
+    await tester.tap(find.text('Alfa').first);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SongReaderPage), findsOneWidget);
+  });
+
+  testWidgets('a obra com gravação mostra o ícone de áudio', (tester) async {
+    await montar(tester, [
+      _obra('com-audio', 'Com Áudio', audio: true),
+      _obra('sem-audio', 'Sem Áudio'),
+    ]);
+
+    expect(find.byIcon(Icons.album), findsOneWidget);
+    expect(find.byIcon(Icons.music_note), findsOneWidget);
+  });
+}

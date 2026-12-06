@@ -1,7 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/main.dart';
-import 'package:kentron_app/src/preview/preview_root.dart';
-import 'package:kentron_app/src/stage/home_page.dart';
 import 'package:kentron_app/src/stage/menu_principal.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -68,24 +66,9 @@ void main() {
     expect(noMenu('Importar áudio'), findsOneWidget);
     expect(noMenu('Agenda'), findsOneWidget);
     expect(noMenu('Ajustes'), findsOneWidget);
-    expect(noMenu('Prévia de telas'), findsOneWidget);
-  });
-
-  testWidgets('o menu abre a prévia de telas por cima', (tester) async {
-    await tester.pumpWidget(const KentronApp(locale: Locale('pt')));
-    await abrirMenu(tester);
-
-    await tester.tap(
-      find.descendant(
-        of: find.byType(MenuPrincipal),
-        matching: find.text('Prévia de telas'),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.byType(PreviewRoot), findsOneWidget);
-    // Por cima: a home continua na pilha (a prévia é ferramenta, não destino).
-    expect(find.byType(HomePage, skipOffstage: false), findsOneWidget);
+    // Ferramenta de desenvolvimento não entra no produto (0.1.0): o menu de
+    // topo leva só às telas que funcionam com dado real.
+    expect(noMenu('Prévia de telas'), findsNothing);
   });
 
   testWidgets('o item do destino atual só fecha o menu', (tester) async {

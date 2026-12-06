@@ -15,7 +15,10 @@ export 'package:kentron_app/src/stage/biblioteca_dir.dart';
 
 /// Tela da biblioteca local: lista as cifras salvas e permite abri-las.
 class LibraryPage extends StatefulWidget {
-  const LibraryPage({super.key});
+  const LibraryPage({super.key, this.listar = listarBiblioteca});
+
+  /// A leitura da biblioteca; os testes injetam uma lista (sem tocar o disco).
+  final Future<List<SongSummary>> Function({required String baseDir}) listar;
 
   @override
   State<LibraryPage> createState() => _LibraryPageState();
@@ -35,7 +38,7 @@ class _LibraryPageState extends State<LibraryPage> {
   Future<void> _recarregar() async {
     setState(() { _carregando = true; _erro = null; });
     try {
-      final musicas = await listarBiblioteca(baseDir: bibliotecaDir());
+      final musicas = await widget.listar(baseDir: bibliotecaDir());
       if (!mounted) return;
       setState(() { _musicas = musicas; _carregando = false; });
     } on Object catch (e) {

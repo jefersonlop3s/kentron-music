@@ -38,6 +38,8 @@
 
 - [x] **Clique e BPM no Estudo — ENTREGUE (2026-12-06).** BPM nasce com o detectado; o play segue o pedido (`pedido/detectado`, 0,5–2,0×, trava de tom); `−`/`+`, `÷2`, `×2` e o clique (relógio de 5 ms interpolando a posição; batida na mídia com o BPM detectado). 4 testes do `Metronomo`, testes de tela, **204 Flutter**. **Validado pelo ouvido do dono (2026-12-06):** *"BPM perfeito.. subindo, descendo.. sem dores"* — clique no tempo, ×2/÷2 juntos, sem offset. **Release:** a **0.1.0** sai quando **todas as telas do que existe** estiverem 100% funcionais (decisão do dono, 2026-12-06).
 
+- [x] **Auditoria de telas para a 0.1.0 — em andamento (2026-12-06).** 12 telas levantadas; a **Biblioteca** ganhou `listar` injetável + 4 testes de tela (lista/vazia/abre o leitor/ícone de áudio) e a **Prévia** (mock) saiu do menu. **207 testes Flutter**, analyze limpo. **Falta:** smoke manual das 11 telas no app macOS, versão `0.1.0` nos dois manifestos, entrada de release e tag (ato do dono).
+
 ## 🔒 Segurança
 
 - [x] **Achado 1 (alta) — CORRIGIDO (2026-12-01): a ponte não validava o `id` na construção de caminho (path traversal).** [Relatório](audit/relatorio-auditoria-seguranca.pdf) · `crates/kentron_ffi/src/bridge.rs:372,417,476`. As funções de biblioteca (`salvar_na_biblioteca`, `carregar_da_biblioteca`, `remover_da_biblioteca`) juntavam o `id` ao diretório-base **sem** o guard `id_de_arquivo`. **Fix (P1):** o guard — agora documentado como **guard único** da ponte — é aplicado às três funções, com **3 testes de contenção** (id com `..`/`/` recusado; a sentinela fora do base sobrevive). `cargo test -p kentron_ffi` **41 verdes**. Registro em [CONCLUSION](CONCLUSION.md).

@@ -1,4 +1,9 @@
 # Changelog
+## [test] Biblioteca provada e prévia fora do produto (2026-12-06)
+
+**Biblioteca:** 4 testes de tela com a lista **injetada** (hermética, o disco não é tocado; a persistência real segue provada no `bridge_test`): lista obras/artista, biblioteca vazia não quebra, tocar a obra abre o leitor, obra com gravação mostra o ícone de áudio. A tela ganhou `listar` injetável (padrão: a ponte), no mesmo padrão do player do Estudo.
+
+**Prévia de telas:** saiu do **menu de topo** — é ferramenta de desenvolvimento e não entra na 0.1.0. O código e os testes da prévia continuam (o design ainda a usa), mas nenhuma rota do produto leva a ela.
 ## [status] Clique e BPM validados pelo ouvido do dono (2026-12-06)
 
 Teste real no app (macOS desktop): *"BPM perfeito.. subindo, descendo.. sem dores"* — o clique entra no tempo, e `×2`/`÷2` mantêm música e clique juntos, com a trava de tom. **O limite declarado foi fechado**: a latência de áudio não precisou de offset.

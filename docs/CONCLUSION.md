@@ -3275,3 +3275,13 @@ interpola a posição de mídia e conta a batida com o BPM detectado.
 **Provas:** 4 testes do `Metronomo`, testes de tela do BPM e do clique, **204
 Flutter**, analyze/l10n/ARB limpos. **Limite:** a latência de áudio do clique não
 foi medida aqui — validação pelo ouvido.
+
+## 2026-12-06 · Auditoria de telas para a 0.1.0
+
+Levantamento das telas existentes (12): Início, Biblioteca, Importação, Estudo,
+Leitor de cifra, Dicionário, Palco/Projeção, Agenda, Ajustes, Uso, Transcrição e
+Prévia. A **Biblioteca** era o buraco: núcleo do produto sem teste próprio. Ganhou
+`listar` injetável e 4 testes de tela (lista, vazia, abre o leitor, ícone de
+áudio); a persistência real continua no `bridge_test`. A **Prévia** (mock) saiu do
+menu: ferramenta de desenvolvimento não entra na release. **207 testes Flutter**,
+analyze limpo. Falta o smoke manual das 11 telas no app macOS e a versão 0.1.0.

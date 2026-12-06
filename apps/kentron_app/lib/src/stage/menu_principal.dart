@@ -1,6 +1,4 @@
 import 'package:core_l10n/core_l10n.dart';
-import 'package:kentron_app/src/design/kentron_theme.dart';
-import 'package:kentron_app/src/preview/preview_root.dart';
 import 'package:kentron_app/src/stage/agenda_page.dart';
 import 'package:kentron_app/src/stage/ajustes_page.dart';
 import 'package:kentron_app/src/stage/audio_import_page.dart';
@@ -40,19 +38,6 @@ class MenuPrincipal extends StatelessWidget {
     if (destino == telaAtual) return;
     navigator.pushReplacement(
       MaterialPageRoute<void>(builder: (_) => _telaDe(destino)),
-    );
-  }
-
-  void _abrirPrevia(BuildContext context) {
-    final navigator = Navigator.of(context);
-    navigator.pop();
-    navigator.push(
-      MaterialPageRoute<void>(
-        builder: (_) => Theme(
-          data: KentronTheme.dark(),
-          child: const PreviewRoot(),
-        ),
-      ),
     );
   }
 
@@ -117,12 +102,6 @@ class MenuPrincipal extends StatelessWidget {
               rotulo: l10n.navSettings,
               selecionado: telaAtual == TelaPrincipal.ajustes,
               aoTocar: () => _irPara(context, TelaPrincipal.ajustes),
-            ),
-            _ItemDoMenu(
-              icone: Icons.science_outlined,
-              rotulo: l10n.settingsPreviewEntry,
-              selecionado: false,
-              aoTocar: () => _abrirPrevia(context),
             ),
           ],
         ),
