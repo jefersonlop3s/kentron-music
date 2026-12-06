@@ -165,3 +165,27 @@ violão e uma guitarra; a guitarra passou pelo AmpliTube (a modelagem colore, ma
 fonte é corda real). O piano tem só 2 pontos — não entra na conclusão. O expoente
 descreve a **família de cordas pulsadas**; sopros, vozes e percussão ainda não têm
 medição.
+
+### Ataque e decaimento por nota: o ataque não separa; o decaimento separa pulsado de sustentado (2026-12-06)
+
+Medido com `timbre_de_nota.py` (ataque 10–90% e queda em dB/s) nas mesmas notas:
+
+| nota | violão real | guitarra real (AmpliTube) | sampler `Steel` | sampler `Berlin` |
+|---|---|---|---|---|
+| C3 | (tomada curta — HNR 0,15, inválida) | 13,8 ms · −13,7 dB/s | — | — |
+| C4 | **8,0 ms · −10,3 dB/s** | **8,7 · −9,3** | 9,3 · **−3,9** | 6,7 · −4,0 |
+| C5 | **4,4 · −22,4** | 16,0 · −11,7 | — | — |
+| C3 segurada | — | **19,6 · −3,5** | — | — |
+
+**O ataque não separa nada** (4–20 ms em todos — inclusive no sampler). **O
+decaimento separa o pulsado do sustentado**: violão real −10 a −22 dB/s, guitarra
+−9 a −14 (e **−3,5** na nota segurada). **Mas não separa real de sampler**: o patch
+`Steel` decai a −3,9 dB/s, mais devagar que o violão real — o release/loop do
+sampler. **A separação real × sampler continua sendo o expoente centroide × f0**
+(0,85 × 0,01), não o envelope.
+
+**Correção de ferramenta (2026-12-06):** o `timbre_de_nota.py` lia a fundamental
+pelo `pyin` e travava uma oitava abaixo nos takes reais (C4 → 131 Hz, com o 130 Hz
+a −44,7 dB e o 262 a 0 dB). A fundamental passou a vir do **primeiro pico forte do
+espectro médio** (≥15% do máximo em 40–2000 Hz) — a tabela acima já é com a
+correção.

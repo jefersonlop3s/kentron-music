@@ -60,6 +60,22 @@ def medir(caminho: str) -> dict:
     fim_timbre = min(fim, inicio + int(0.5 * sr / hop))
     trecho = S[:, inicio:fim_timbre]
 
+    # A fundamental vem do **primeiro pico forte** do espectro médio, não do
+    # pyin: nos takes reais o pyin travava uma oitava abaixo nos quadros fracos
+    # (C4 de violão real → 131 Hz, com o 130 Hz a -44,7 dB e o 262 a 0 dB).
+    media = S.mean(axis=1)
+    banda = (freqs >= 40) & (freqs <= 2000)
+    pico_max = float(media[banda].max()) if banda.any() else 0.0
+    fundamental = float("nan")
+    for k in range(1, len(media) - 1):
+        if (
+            banda[k]
+            and media[k] > media[k - 1]
+            and media[k] >= media[k + 1]
+            and media[k] >= 0.15 * pico_max
+        ):
+            fundamental = float(freqs[k])
+            break
     f0, vflag, _ = librosa.pyin(
         y, fmin=60, fmax=1200, sr=sr, frame_length=4096, hop_length=hop
     )
@@ -67,7 +83,7 @@ def medir(caminho: str) -> dict:
     voz = [i for i in voz if inicio <= i < fim] or voz
     if not voz:
         return {"arquivo": os.path.basename(caminho), "erro": "sem altura"}
-    f0m = float(np.median([f0[i] for i in voz]))
+    f0m = fundamental if np.isfinite(fundamental) else float(np.median([f0[i] for i in voz]))
     midi = 69 + 12 * math.log2(f0m / 440.0)
 
     # pico de cada parcial em cada quadro, relativo a h1

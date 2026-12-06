@@ -1,4 +1,9 @@
 # Changelog
+## [status] Ataque e decaimento por nota: o ataque não separa, o decaimento separa pulsado × sustentado (2026-12-06)
+
+Mesmas notas (C3/C4/C5) nas três famílias. **Ataque: 4–20 ms em todos** — não separa nem real de sampler. **Decaimento: violão real −10 a −22 dB/s; guitarra −9 a −14 (−3,5 na nota segurada); sampler `Steel` −3,9** — separa **pulsado × sustentado**, mas **não real × sampler** (o release do patch sustenta mais que o violão). A separação real × sampler segue no **expoente centroide × f0** (0,85 × 0,01).
+
+**Correção de ferramenta:** o `timbre_de_nota.py` travava a fundamental uma oitava abaixo nos takes reais (C4 → 131 Hz, com 130 Hz a −44,7 dB e 262 Hz a 0 dB). A fundamental agora vem do **primeiro pico forte do espectro médio**; a tomada curta de C3 do violão ficou inválida (HNR 0,15) e está declarada.
 ## [feat] A assinatura que atravessa instrumentos: real cresce com a altura, patch não (2026-12-06)
 
 O expoente de `log(centroide) × log(f0)`, por nota, mede o que o centroide isolado não: **violão real 0,85** (R² 0,97) e **guitarra real** (Cort CR300, EMG ativos, via AmpliTube 5) **0,86** (R² 0,99) — duas gravações e cadeias diferentes convergindo. O **patch `Steel String` dá 0,01** (plano). É a primeira feature que se mantém entre instrumentos diferentes **e** separa real de sampler (critério (d) do E-002).
