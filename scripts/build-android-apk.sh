@@ -10,6 +10,7 @@ set -euo pipefail
 RAIZ="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 FLUTTER="${FLUTTER:-flutter}"
 
+cd "$RAIZ/apps/kentron_app"
 exec "$FLUTTER" build apk --release \
   --target-platform android-arm64,android-x64 \
-  "$@" --project-dir "$RAIZ/apps/kentron_app"
+  "$@"

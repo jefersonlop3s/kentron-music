@@ -40,7 +40,7 @@
 
 - [x] **Auditoria de telas para a 0.1.0 — em andamento (2026-12-06).** 12 telas levantadas; a **Biblioteca** ganhou `listar` injetável + 4 testes de tela (lista/vazia/abre o leitor/ícone de áudio) e a **Prévia** (mock) saiu do menu. **207 testes Flutter**, analyze limpo. **Falta:** smoke manual das 11 telas no app macOS, versão `0.1.0` nos dois manifestos, entrada de release e tag (ato do dono).
 
-- [x] **APK Android instalado e rodando — arm64 + x86_64 (2026-12-06).** O build falhava por pin sem armv7 e por `ort-sys` sem binário armv7; a emenda da ADR-0008 fixa os ABIs, o build vai por `scripts/build-android-apk.sh` e o gate `verificar_toolchain.py` prende pin × script. **Aceite do dono pendente** para a emenda (32 bits fora). APK release (45 MB) instalado no Motorola Edge 50 Neo.
+- [x] **APK Android instalado e rodando — arm64 + x86_64 (2026-12-06).** O build falhava por pin sem armv7 e por `ort-sys` sem binário armv7; a emenda da ADR-0008 fixa os ABIs, o build vai por `scripts/build-android-apk.sh` e o gate `verificar_toolchain.py` prende pin × script. **Emenda aceita pelo dono (2026-12-06)** — 32 bits fora. APK release (45 MB) instalado no Motorola Edge 50 Neo. **Rede no release:** `INTERNET` faltava no manifesto de produção (só o debug a tinha); o download do peso do separador morria no APK instalado. Corrigido + teste do manifesto.
 
 ## 🔒 Segurança
 

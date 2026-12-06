@@ -3294,3 +3294,12 @@ Android = **arm64 + x86_64**, build por `scripts/build-android-apk.sh` — com o
 gate `tools/verificar_toolchain.py` (provado em 4 casos) no `ci-local` e no
 `pre-push`. APK release de 45 MB instalado e aberto no **Motorola Edge 50 Neo**
 (arm64-v8a). O repertório (67 MP3 + 263 M4A) foi copiado para o aparelho.
+
+## 2026-12-06 · O separador pode baixar: release Android ganhou rede
+
+O manifesto de release não declarava `INTERNET` — o download do peso do
+separador (ADR-0027) existia, estava ligado à importação, e morria só no APK
+instalado (o debug declara a permissão e escondia o defeito). A permissão entra
+no manifesto principal e um teste lê o manifesto de produção. A emenda de ABIs
+da ADR-0008 foi aceita (arm64 + x86_64) e o `build-android-apk.sh` corrigido
+(`--project-dir` não existe no Flutter).

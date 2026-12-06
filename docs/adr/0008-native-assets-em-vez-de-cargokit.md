@@ -1,6 +1,6 @@
 # ADR-0008 · Empacotamento do Rust: Native Assets em vez de Cargokit
 
-- **Status:** **aceito** (2026-11-20); **emenda de 2026-12-06 (ABIs Android) — aguardando o aceite do dono** — decisão do dono do projeto; adotado a partir do commit `bb44789` (branch `spike/native-assets`), com iOS e Android buildando e **rodando** sem CocoaPods e sem o aviso de SPM
+- **Status:** **aceito** (2026-11-20); **emenda de 2026-12-06 (ABIs Android) aceita pelo dono em 2026-12-06** — decisão do dono do projeto; adotado a partir do commit `bb44789` (branch `spike/native-assets`), com iOS e Android buildando e **rodando** sem CocoaPods e sem o aviso de SPM
 - **Decisão do plano:** continuação da ADR-0007 (ponte Rust ↔ Flutter)
 
 ## Contexto
@@ -74,7 +74,7 @@ Migrar o empacotamento do Rust para o backend **Native Assets**, eliminando o pl
    aparelho (Motorola Edge 50 Neo, arm64-v8a): instalado por `adb install -r`,
    tela inicial desenhada.
 
-**Decisão:** o Android do produto suporta **arm64-v8a** (aparelho) e
+**Decisão (aceita pelo dono em 2026-12-06):** o Android do produto suporta **arm64-v8a** (aparelho) e
 **x86_64** (emulador). **armv7 sai do escopo** enquanto o runtime dos stems for
 o `ort`; não é escolha de produto, é limite da dependência. O build passa a ser
 `scripts/build-android-apk.sh` (declara os dois ABIs); o pin lista

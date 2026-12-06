@@ -1,4 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- O download do peso do separador (ADR-0027) e dos modelos de
+         transcrição é do app. Sem esta permissão, o release falha em rede
+         enquanto o debug funciona — o manifesto de debug já a declara. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="kentron_app"
         android:name="${applicationName}"

@@ -1,4 +1,11 @@
 # Changelog
+## [fix] Release Android com rede: o download do separador funciona (2026-12-06)
+
+O manifesto de **release** não declarava `INTERNET` (só o de debug). O código do download do peso (ADR-0027: progresso, `Range`, sha256 conferido pela ponte) já estava ligado à importação, mas no APK instalado qualquer requisição morria — o debug escondia o defeito. `uses-permission INTERNET` entra no manifesto principal; o teste `manifest_android_test.dart` lê o manifesto de produção e reprova se a permissão sumir.
+
+**Também:** a emenda de ABIs da ADR-0008 foi **aceita pelo dono** (arm64 + x86_64; 32 bits fora), e o `scripts/build-android-apk.sh` foi corrigido — ele passava `--project-dir` ao Flutter, opção que não existe (o build tem de rodar dentro de `apps/kentron_app`). O script agora é o caminho de release e builda os dois ABIs.
+
+**Provas:** teste do manifesto, APK release (arm64+x64) instalado por `adb install -r`, permissão conferida em `dumpsys package`.
 ## [build] Android: arm64 + x86_64, o APK que roda no aparelho (2026-12-06)
 
 O `flutter build apk --release` falhava **duas vezes**: o `rust-toolchain.toml` não listava `armv7-linux-androideabi` (o Flutter pede armv7+arm64+x64 por padrão) e, listado, o **`ort-sys` não publica binário para armv7** (o ONNX Runtime dos stems só tem `aarch64` e `x86_64` para Android).
