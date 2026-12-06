@@ -1,4 +1,9 @@
 # Changelog
+## [status] A escala real fica como referência — com a condição do instrumento declarada (2026-12-06)
+
+A escala C3→C5 do violão real foi salva em `~/Music/kentron-amostras/violao_real_escala_C3-C5_antes_luthier.wav`. **Condição declarada:** o violão precisa de luthier (ação/truss rod), a afinação está **+19 cents global** (consistente em C3/C4/C5 — corda/tuner) e a **intonação residual é 0 a ±10 cents** (resolução do `pyin`): a intonação está boa, o defeito não aparece na altura. A mesma escala **depois do ajuste** será um antes × depois do estado do instrumento.
+
+**Correção de premissa:** o sampler da IK é a referência do **patch**, não "base real" — no mesmo C4 ele mede centroide 2380 × 1452 do violão e o brilho do patch não varia com a altura. A base acústica é a escala real; o sampler é o contraexemplo do critério (d).
 ## [status] Violão real × sampler no mesmo registro: o que separa é o centroide **com a altura** (2026-12-06)
 
 Escala C3→C5 em violão real (cordas de aço, material próprio — obrigado) contra o patch `Steel String` nas mesmas notas, medido por quadro.

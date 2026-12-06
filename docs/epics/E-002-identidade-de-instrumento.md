@@ -125,3 +125,20 @@ mesma armadilha do centroide isolado (F7), agora com o número do próprio patch
 **Limite:** uma tomada de cada, um violão, um patch, sem controle de microfone
 (nem de sala) — a assinatura "centroide × registro" é o que a medição sustenta; o
 valor absoluto do centroide não identifica ninguém sozinho.
+
+**Condição do instrumento da referência (2026-12-06):** o violão real usado na
+escala é o do dono, e **precisa de luthier** (ação/truss rod — não mensurável por
+áudio). O que a medição mostra: **afinação global +19 cents** (consistente em C3,
+C4 e C5 — é a corda/tuner, não a escala) e **intonação residual de 0 a ±10 cents**
+(o ±10 é a resolução do `pyin`). Ou seja, **a intonação está boa**; o defeito que
+ele aponta não aparece na altura. A tomada foi salva como
+`~/Music/kentron-amostras/violao_real_escala_C3-C5_antes_luthier.wav` — a mesma
+escala regravada **depois do ajuste** vira um antes × depois do **estado do
+instrumento** (mesma sala, mesmo gesto), que é o controle que falta para separar
+instrumento de sala/microfone.
+
+**E o sampler não é "base real":** o `Steel String` é referência do **patch**; no
+mesmo C4 ele mede centroide **2380** contra **1452** do violão real, e o centroide
+do patch **não varia com a altura** (2380 em C4, 2400 em C6) enquanto o do real
+varia (959 → 1452 → 3112 de C3 a C5). A base **acústica** é a escala real; o
+sampler é o contraexemplo do critério (d).
