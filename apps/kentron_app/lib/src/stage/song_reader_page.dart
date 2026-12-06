@@ -348,7 +348,10 @@ class _SongReaderPageState extends State<SongReaderPage> {
     if (cifra == null) {
       return const Center(child: CircularProgressIndicator());
     }
-    final cor = _palco ? _paperWhite : _slateInk;
+    // `_palco` liga o fundo de papel escuro (fundo _slateInk) e a letra clara.
+    // No modo normal o fundo é o do tema escuro: a letra tem de ser `onSurface`,
+    // não `_slateInk` — a letra ficava quase preta sobre preto (E2E de 2026-12-06).
+    final cor = _palco ? _paperWhite : Theme.of(context).colorScheme.onSurface;
     final tom = cifra.key;
     final tempo = cifra.time;
     return Column(

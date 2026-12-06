@@ -3312,3 +3312,13 @@ disco; dá para baixar outro modelo e remover o instalado (confirmação + guard
 pasta); a transcrição recebe o **caminho do modelo em uso** e a tela diz qual
 transcreveu. **215 testes Flutter**, analyze/l10n/ARB limpos. Escopo global
 declarado (não por obra).
+
+## 2026-12-06 · E2E com capturas no macOS — 5 defeitos corrigidos
+
+`integration_test` no app real (acervo de verdade, núcleo pela ponte) capturou
+**12 telas** e encontrou: letra da cifra **ilegível** (cor do fundo como cor do
+texto), linha só de acordes virando **seção** (`[Bb][C][F]`), acordes com
+`5/2/6` virando seção, **rótulos de máquina** na cifra (`introducao`) e cabeçalho
+da Biblioteca truncado/errado. Todos corrigidos com testes; a fixture dourada da
+cifra foi atualizada para o rótulo legível. **216 testes Flutter** e Rust
+verdes. [Relatório](insights/2026-12-06-e2e-capturas-e-defeitos.md).

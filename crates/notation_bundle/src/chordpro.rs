@@ -172,26 +172,19 @@ impl ChordProParser {
         Ok(Song { metadata, sections })
     }
 
+    /// Um **único** bloco `[Nome]` ocupando a linha inteira — é o que
+    /// distingue o nome de seção de uma linha só de acordes.
+    ///
+    /// A versão anterior contava colchetes sem exigir um bloco só: `[Bb][C][F]`
+    /// passava como "um bloco", o conteúdo `Bb][C][F` não era acorde e a linha
+    /// virava **seção** — a cifra mostrava `Bb][C][F` como título e perdia os
+    /// acordes (visto no E2E de 2026-12-06).
     fn is_single_block(s: &str) -> bool {
-        let mut bracket_count = 0;
-        let mut text_found = false;
-
-        for c in s.chars() {
-            if c == '[' {
-                if bracket_count != 0 {
-                    return false;
-                }
-                bracket_count += 1;
-            } else if c == ']' {
-                bracket_count -= 1;
-                if bracket_count < 0 {
-                    return false;
-                }
-            } else if bracket_count == 0 {
-                text_found = true;
-            }
+        if !(s.starts_with('[') && s.ends_with(']')) || s.len() < 2 {
+            return false;
         }
-        bracket_count == 0 && !text_found
+        let interno = &s[1..s.len() - 1];
+        !interno.contains('[') && !interno.contains(']')
     }
 
     fn is_chord(s: &str) -> bool {
@@ -211,7 +204,10 @@ impl ChordProParser {
             return false;
         }
 
-        let allowed = "AGCEGBDFagcegbdf#b♭♯m majdimaugsu/791113+-";
+        // `5`/`2`/`4`/`6`/`8`/`0` faltavam: uma linha só `[A5]`, `[Asus2]` ou
+        // `[C6]` não era reconhecida como acorde e virava **nome de seção**
+        // (o E2E de 2026-12-06 pegou o caso irmão `[Bb][C][F]`).
+        let allowed = "AGCEGBDFagcegbdf#b♭♯majdiminugsu/0123456789+-";
         content.chars().all(|c| allowed.contains(c))
     }
 
@@ -330,6 +326,44 @@ mod tests {
         assert_eq!(song.sections[0].lines[0].chords[0].position, 0);
         assert_eq!(song.sections[0].lines[0].chords[1].chord, "G");
         assert_eq!(song.sections[0].lines[0].chords[1].position, 7);
+    }
+
+    #[test]
+    fn uma_linha_so_de_acordes_nao_vira_secao() {
+        // `[Bb][C][F]` é uma linha de três acordes — não o nome de uma seção.
+        // O E2E de 2026-12-06 mostrou a cifra exibindo `Bb][C][F` como título.
+        let song = ChordProParser::parse("{title: X}\n\n[Verse]\n[Bb][C][F]\n")
+            .expect("fixture should parse");
+        let secao = &song.sections[0];
+        assert_eq!(secao.name.as_deref(), Some("Verse"));
+        assert_eq!(secao.lines.len(), 1);
+        assert_eq!(secao.lines[0].text, "");
+        let acordes: Vec<&str> = secao.lines[0]
+            .chords
+            .iter()
+            .map(|c| c.chord.as_str())
+            .collect();
+        assert_eq!(acordes, vec!["Bb", "C", "F"]);
+    }
+
+    #[test]
+    fn acorde_unico_com_extensao_nao_vira_secao() {
+        // `A5`, `Asus2` e `C6` são acordes; antes, `5`/`2`/`6` não estavam na
+        // lista de caracteres e a linha virava seção (mesma classe do caso
+        // `[Bb][C][F]` que o E2E de 2026-12-06 mostrou).
+        for acorde in ["A5", "Asus2", "C6", "Fmaj7", "C7b5"] {
+            let input = format!("{{title: X}}\n\n[{acorde}]\n");
+            let song = ChordProParser::parse(&input).expect("fixture should parse");
+            assert_eq!(song.sections[0].name, None, "{acorde} virou seção");
+            assert_eq!(song.sections[0].lines[0].chords[0].chord, acorde);
+        }
+    }
+
+    #[test]
+    fn nome_de_secao_com_um_bloco_continua_sendo_secao() {
+        let song = ChordProParser::parse("{title: X}\n\n[Chorus 1]\n[C]la\n")
+            .expect("fixture should parse");
+        assert_eq!(song.sections[0].name.as_deref(), Some("Chorus 1"));
     }
 
     #[test]

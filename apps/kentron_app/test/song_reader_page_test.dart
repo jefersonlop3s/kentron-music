@@ -1,6 +1,7 @@
 import 'package:core_l10n/core_l10n.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
+import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/stage/chord_line.dart';
 import 'package:kentron_app/src/stage/projection_page.dart';
 import 'package:kentron_app/src/stage/song_reader_page.dart';
@@ -41,6 +42,8 @@ Future<SongDetail> _transpor(String _, String toKey) async => SongDetail(
 Future<List<String>> _tons() async => const <String>['C', 'D', 'E'];
 
 Widget _montar(Widget filho) => MaterialApp(
+  // O produto é escuro; o teste da cor da letra depende do tema real.
+  theme: KentronTheme.dark(),
   locale: const Locale('en'),
   localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
     CoreL10n.delegate,
@@ -90,6 +93,29 @@ void main() {
     expect(find.text('Verse'), findsOneWidget);
     expect(find.text('C      G'), findsOneWidget);
     expect(find.text('Santo, santo'), findsOneWidget);
+  });
+
+  testWidgets('a letra é clara sobre o fundo escuro do tema', (tester) async {
+    // O E2E de 2026-12-06 mostrou a letra quase preta sobre o fundo escuro:
+    // o modo normal usava a cor do fundo (`_slateInk`) como cor do texto.
+    await tester.pumpWidget(
+      _montar(
+        const SongReaderPage(
+          input: 'ignorado',
+          ler: _ler,
+          transpor: _transpor,
+          tons: _tons,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final letra = tester.widget<Text>(find.text('Santo, santo'));
+    expect(
+      letra.style!.color!.computeLuminance(),
+      greaterThan(0.5),
+      reason: 'letra escura sobre fundo escuro é ilegível',
+    );
   });
 
   testWidgets('transpõe quando o músico troca o tom', (tester) async {

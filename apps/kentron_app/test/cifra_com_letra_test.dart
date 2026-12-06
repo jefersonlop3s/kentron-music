@@ -154,7 +154,8 @@ void main() {
       ),
       findsOneWidget,
     );
-    // A seção carrega o papel inferido do áudio — nuance, não decoração.
-    expect(find.textContaining('introducao'), findsWidgets);
+    // A seção carrega o papel inferido do áudio — em português legível na
+    // cifra (o código usa `introducao`; a cifra mostra `introdução`).
+    expect(find.textContaining('introdução'), findsWidgets);
   });
 }

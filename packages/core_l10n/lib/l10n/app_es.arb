@@ -86,7 +86,7 @@
   "audioImportAvancado": "modo avanzado",
   "audioImportBassLine": "línea del bajo",
   "audioImportTexture": "textura por sección",
-  "ajustesAcidentes": "alteraciones de las cifras",
+  "ajustesAcidentes": "Alteraciones de las cifras",
   "ajustesAcidentesBemois": "bemoles (Eb, Ab, Bb)",
   "ajustesAcidentesSustenidos": "sostenidos (D#, G#, A#)",
   "ajustesAcidentesAjuda": "vale para las notas fuera de la escala del tono; dentro de ella manda la armadura",
@@ -422,8 +422,8 @@
   "libraryColBpm": "BPM",
   "libraryColKey": "Tono",
   "libraryColPreferredKey": "Tono pref.",
-  "libraryColAttach": "Anexar audio",
-  "libraryColActions": "Biblioteca",
+  "libraryColAttach": "Anexar",
+  "libraryColActions": "Acciones",
   "obraSugerirDoArquivo": "Sugerir del archivo",
   "cifraSalvaNaObra": "Cifra guardada en la obra"
 }

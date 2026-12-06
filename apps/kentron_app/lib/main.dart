@@ -30,7 +30,7 @@ Future<void> main() async {
 
   // Restauração: com música na biblioteca, o app abre nela — é o acervo que o
   // usuário quer ver. Sem nada, a tela inicial explica o primeiro passo.
-  final Widget telaInicial = await _telaInicialComRestauracao();
+  final Widget telaInicial = await telaInicialComRestauracao();
   // O idioma escolhido em Ajustes é lido **antes** do primeiro quadro, senão a
   // tela nasceria no idioma do sistema e trocaria na frente do usuário.
   final idiomas = ControleDeIdioma(await carregarIdioma());
@@ -38,7 +38,7 @@ Future<void> main() async {
 }
 
 /// Decide a tela inicial: LibraryPage (se há dados) ou HomePage (vazio).
-Future<Widget> _telaInicialComRestauracao() async {
+Future<Widget> telaInicialComRestauracao() async {
   try {
     final musicas = await listarBiblioteca(baseDir: bibliotecaDir());
     if (musicas.isNotEmpty) {

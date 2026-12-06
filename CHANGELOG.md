@@ -1,4 +1,15 @@
 # Changelog
+## [fix] E2E com capturas no macOS: cinco defeitos de tela corrigidos (2026-12-06)
+
+O `integration_test` do app real no macOS (acervo de verdade) gerou **12 capturas** e achou cinco defeitos de produto — todos corrigidos com prova:
+
+1. **Letra da cifra ilegível**: o modo normal usava a cor do fundo (`_slateInk`) como cor do texto. Agora `onSurface`, com teste de luminância.
+2. **Linha só de acordes virava seção**: `[Bb][C][F]` era aceito como nome de seção (`is_single_block` contava vários blocos). Agora exige um bloco único; teste no `notation_bundle`.
+3. **Acorde único com 5/2/6 virava seção**: `[A5]`, `[Asus2]`, `[C6]` — a lista de caracteres de acorde não tinha `0–8`. Corrigida e testada.
+4. **Rótulo de máquina na cifra**: `A · introducao` / `B · secao_repetida` → `papel_legivel` (`introdução`, `seção repetida`, `refrão (candidato)`); fixture dourada atualizada.
+5. **Cabeçalho truncado/errado** na Biblioteca: `Ane…`/`Bibl…` → ícone de anexo com tooltip e coluna "Ações"; título de Ajustes em caixa de título.
+
+Dois defeitos eram do **teste** (drawer não fechava; menu da obra é `more_horiz`) e foram corrigidos. **216 testes Flutter**, testes Rust do parser/gerador e `clippy -D warnings` verdes. Relatório: [insight](docs/insights/2026-12-06-e2e-capturas-e-defeitos.md). Capturas em `apps/kentron_app/build/e2e/` (não versionadas).
 ## [feat] O modelo da transcrição é escolhido, persiste e é dito (2026-12-06)
 
 O GAP de 2026-12-02 está fechado: o seletor de modelo do Whisper **não some** mais depois do primeiro download, a escolha **persiste** no `ajustes.json` (`modelo_whisper`, preservando idioma e acidentes), dá para **baixar outro** e **remover** o instalado (com confirmação e recusa de caminho fora de `whisper/`), e a transcrição usa **o modelo em uso** — o caminho vai explícito ao `whisper-cli`, não "o primeiro `.bin` da pasta". O resultado mostra **"Transcrito com <rótulo>"** e o host loga o modelo.

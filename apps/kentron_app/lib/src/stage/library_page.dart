@@ -400,7 +400,11 @@ class _LibraryPageState extends State<LibraryPage> {
             _CelulaDeCabecalho(l10n.libraryColBpm, alinhamento: TextAlign.center),
             _CelulaDeCabecalho(l10n.libraryColKey, alinhamento: TextAlign.center),
             _CelulaDeCabecalho(l10n.libraryColPreferredKey, alinhamento: TextAlign.center),
-            _CelulaDeCabecalho(l10n.libraryColAttach, alinhamento: TextAlign.center),
+            _CelulaDeCabecalho(
+              l10n.libraryColAttach,
+              alinhamento: TextAlign.center,
+              icone: Icons.attach_file,
+            ),
             _CelulaDeCabecalho(l10n.libraryColActions, alinhamento: TextAlign.center),
           ],
         ),
@@ -568,26 +572,40 @@ Future<String> carregarCifraDaBiblioteca({required String baseDir, required Stri
 
 /// O cabeçalho de uma coluna: texto menor, sem borda.
 class _CelulaDeCabecalho extends StatelessWidget {
-  const _CelulaDeCabecalho(this.texto, {this.alinhamento = TextAlign.start});
+  const _CelulaDeCabecalho(
+    this.texto, {
+    this.alinhamento = TextAlign.start,
+    this.icone,
+  });
 
   final String texto;
   final TextAlign alinhamento;
+
+  /// Coluna estreita (ex.: anexar áudio) mostra um ícone com o texto no
+  /// tooltip: o rótulo por extenso não cabe e saía como "Ane..." (E2E de
+  /// 2026-12-06).
+  final IconData? icone;
 
   @override
   Widget build(BuildContext context) {
     final cores = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-      child: Text(
-        texto,
-        textAlign: alinhamento,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-          color: cores.onSurfaceVariant,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
+      child: icone == null
+          ? Text(
+              texto,
+              textAlign: alinhamento,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: cores.onSurfaceVariant,
+                fontWeight: FontWeight.w600,
+              ),
+            )
+          : Tooltip(
+              message: texto,
+              child: Icon(icone, size: 14, color: cores.onSurfaceVariant),
+            ),
     );
   }
 }

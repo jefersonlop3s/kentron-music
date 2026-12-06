@@ -28,6 +28,25 @@ pub struct Ficha {
     pub ano_corrente: u16,
 }
 
+/// O papel do trecho em português legível para a cifra do músico.
+///
+/// O analisador usa nomes de máquina (`secao_repetida`, `refrao_candidato`,
+/// `interludio_candidato`); a cifra salva mostrava esses rótulos crus (visto no
+/// E2E de 2026-12-06). A análise continua com os nomes dela — só a **cifra**
+/// fala a língua do músico.
+fn papel_legivel(papel: &str) -> String {
+    match papel {
+        "introducao" => "introdução",
+        "secao_repetida" => "seção repetida",
+        "refrao_candidato" => "refrão (candidato)",
+        "interludio_candidato" => "interlúdio (candidato)",
+        "final" => "final",
+        "tema" => "tema",
+        outro => outro,
+    }
+    .to_owned()
+}
+
 /// Monta a cifra com letra e acordes.
 ///
 /// A procedência viaja na cifra em **dois eixos** (ADR-0012): `lyrics_source` +
@@ -130,7 +149,7 @@ pub fn montar(relatorio: &Report, alinhadas: &[LinhaAlinhada], ficha: &Ficha) ->
             fim += 1;
         }
         let grupo = &alinhadas[inicio..fim];
-        let nome = format!("{} · {}", grupo[0].trecho, grupo[0].papel);
+        let nome = format!("{} · {}", grupo[0].trecho, papel_legivel(&grupo[0].papel));
         sections.push(Section {
             name: Some(nome),
             lines: grupo
@@ -670,6 +689,14 @@ mod testes_da_grade {
 #[cfg(test)]
 mod testes_da_cifra_de_acordes {
     use super::*;
+
+    #[test]
+    fn o_papel_do_trecho_aparece_em_portugues_legivel() {
+        assert_eq!(papel_legivel("secao_repetida"), "seção repetida");
+        assert_eq!(papel_legivel("refrao_candidato"), "refrão (candidato)");
+        assert_eq!(papel_legivel("introducao"), "introdução");
+        assert_eq!(papel_legivel("desconhecido"), "desconhecido");
+    }
 
     #[test]
     fn monta_o_chordpro_com_secoes_e_sem_repetir_vizinho() {

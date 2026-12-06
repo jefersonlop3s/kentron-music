@@ -364,7 +364,7 @@
   "audioImportAvancado": "advanced mode",
   "audioImportBassLine": "bass line",
   "audioImportTexture": "texture by section",
-  "ajustesAcidentes": "chord accidentals",
+  "ajustesAcidentes": "Chord accidentals",
   "ajustesAcidentesBemois": "flats (Eb, Ab, Bb)",
   "ajustesAcidentesSustenidos": "sharps (D#, G#, A#)",
   "ajustesAcidentesAjuda": "applies to notes outside the key scale; inside it the key signature rules",
@@ -928,8 +928,8 @@
   "libraryColBpm": "BPM",
   "libraryColKey": "Key",
   "libraryColPreferredKey": "Pref. key",
-  "libraryColAttach": "Attach audio",
-  "libraryColActions": "Library",
+  "libraryColAttach": "Attach",
+  "libraryColActions": "Actions",
   "obraSugerirDoArquivo": "Suggest from file",
   "cifraSalvaNaObra": "Chart saved to the work"
 }
