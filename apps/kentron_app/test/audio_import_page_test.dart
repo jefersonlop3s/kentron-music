@@ -19,6 +19,7 @@ ResumoAnalise _resumo({
   bool consenso = true,
   List<TrechoAcorde>? acordes,
   List<NotaLinhaBaixo>? linhaBaixo,
+  List<TexturaTrechoResumo>? textura,
 }) => ResumoAnalise(
   duracaoS: 210,
   taxa: 44100,
@@ -68,6 +69,7 @@ ResumoAnalise _resumo({
   dynamics: const DynamicsResumo(lufs: -14, lraLu: 6, picoDbfs: -1),
   baixo: const <BaixoTrecho>[],
   linhaBaixo: linhaBaixo ?? const <NotaLinhaBaixo>[],
+  textura: textura ?? const <TexturaTrechoResumo>[],
   motor: 'mir_engine 0.1.0-alpha.1',
   hashEntrada: 'a' * 64,
   metadados: const <String, String>{},
@@ -303,6 +305,45 @@ void main() {
 
     expect(find.text('linha do baixo'), findsOneWidget);
     expect(find.text('E2 · G2'), findsOneWidget);
+  });
+
+  testWidgets('mostra a textura por trecho quando o motor entrega', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(
+        escolher: () async => '/tmp/musica.wav',
+        analisar: (_) => Stream<ProgressoAnalise>.fromIterable(
+          <ProgressoAnalise>[
+            _concluido(
+              resumo: _resumo(
+                textura: const <TexturaTrechoResumo>[
+                  TexturaTrechoResumo(
+                    inicioS: 0,
+                    fimS: 20,
+                    percussiva: 0.07,
+                    rotulo: 'S',
+                  ),
+                  TexturaTrechoResumo(
+                    inicioS: 20,
+                    fimS: 40,
+                    percussiva: 0.3,
+                    rotulo: 'G',
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Escolher arquivo de áudio'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('textura por trecho'), findsOneWidget);
+    expect(find.text('0:00 S 7%'), findsOneWidget);
+    expect(find.text('0:20 G 30%'), findsOneWidget);
   });
 
   testWidgets('cancelar a seleção não dispara análise', (tester) async {
@@ -635,6 +676,7 @@ void main() {
                 dynamics: const DynamicsResumo(lufs: -12, lraLu: 4, picoDbfs: -1),
                 baixo: const <BaixoTrecho>[],
       linhaBaixo: const <NotaLinhaBaixo>[],
+      textura: const <TexturaTrechoResumo>[],
                 motor: 'mir_engine 0.1.0-alpha.1',
                 hashEntrada: 'b' * 64,
                 metadados: const <String, String>{},
@@ -770,6 +812,7 @@ void main() {
       dynamics: const DynamicsResumo(lufs: -14, lraLu: 6, picoDbfs: -1),
       baixo: const <BaixoTrecho>[],
       linhaBaixo: const <NotaLinhaBaixo>[],
+      textura: const <TexturaTrechoResumo>[],
       motor: 'mir_engine de mentira',
       hashEntrada: 'a' * 64,
       metadados: const <String, String>{

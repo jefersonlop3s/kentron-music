@@ -1771,6 +1771,27 @@ class _ResumoDaAnalise extends StatelessWidget {
             ),
           ),
         ],
+        if (resumo.textura.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 16),
+          Text(
+            l10n.audioImportTexture,
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 6,
+            runSpacing: 4,
+            children: <Widget>[
+              for (final trecho in resumo.textura.take(12))
+                _TexturaDoTrecho(trecho: trecho),
+              if (resumo.textura.length > 12)
+                Text(
+                  '… +${resumo.textura.length - 12}',
+                  style: estilo.bodySmall,
+                ),
+            ],
+          ),
+        ],
         _Metrica(
           rotulo: l10n.audioImportSections,
           valor: '${resumo.secoes.length}',
@@ -1778,6 +1799,37 @@ class _ResumoDaAnalise extends StatelessWidget {
         const SizedBox(height: 12),
         Text('${l10n.appCore}: ${resumo.motor}', style: estilo.labelSmall),
       ],
+    );
+  }
+}
+
+/// Um trecho de textura: o tempo, o rótulo G/A/S e a fração percussiva.
+class _TexturaDoTrecho extends StatelessWidget {
+  const _TexturaDoTrecho({required this.trecho});
+
+  final TexturaTrechoResumo trecho;
+
+  @override
+  Widget build(BuildContext context) {
+    final cores = Theme.of(context).colorScheme;
+    final cor = switch (trecho.rotulo) {
+      'G' => cores.error,
+      'S' => cores.primary,
+      _ => cores.secondary,
+    };
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border.all(color: cor.withValues(alpha: 0.5)),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        child: Text(
+          '${_minutoSegundo(trecho.inicioS)} ${trecho.rotulo} '
+          '${(trecho.percussiva * 100).round()}%',
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(color: cor),
+        ),
+      ),
     );
   }
 }

@@ -3236,3 +3236,12 @@ mexer no resto do tom.
 **Medido:** *Vem Me Buscar* (Gb) `Cbmaj7 → Bmaj7`; **regressão nas 14: 0 tons, 0
 contagens, 0 barras**. Teste novo. **Aberto:** preferência de acidentes para as
 notas fora da escala.
+
+## 2026-12-06 · A textura por trecho na tela
+
+A fração percussiva por seção (validada com Spearman 0,95 pelos rótulos do dono)
+passou a aparecer no cartão da análise: um chip por trecho com tempo, rótulo
+G/A/S e percentual. Texto nos três ARBs, teste de widget novo.
+
+**Validação:** `flutter analyze` limpo, **194 testes Flutter**, **195 + 88 Rust**,
+clippy e `verificar_l10n` limpos.

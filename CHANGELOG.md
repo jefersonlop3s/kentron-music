@@ -1,4 +1,9 @@
 # Changelog
+## [feat] A textura por trecho na tela (2026-12-06)
+
+O motor publica a **textura por trecho** desde a noite passada (fração percussiva do HPSS + rótulo G/A/S, validada pelos rótulos do dono com Spearman 0,95) e ela não aparecia. Agora o cartão da análise mostra **"textura por trecho"**: um chip por seção com o tempo, o rótulo e a fração percussiva (`0:00 S 7%`), até 12 chips (o resto vira `… +N`). Texto nos três ARBs; teste de widget novo.
+
+**Validação:** `flutter analyze` limpo · **194 testes Flutter** · **195 Rust + 88 da ponte** · clippy `-D warnings` · gate `verificar_l10n` limpo.
 ## [status] Dominância do baixo pela linha: medido e neutro — o erro é do detector (2026-12-06)
 
 Tentei dar a **nota da linha do baixo** (gated) como autoridade do baixo no trecho de acorde, com fallback para a maioria de quadros. **Medido:** o `C/G` do *Eu Sou Livre* 2:12 **não mudou** (a própria linha lê `G2` com 0,60 — o dono ouve `C`); as barras ficaram em **47 × 48**, 13 e 20; os tons, iguais. **Revertido.**

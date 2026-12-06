@@ -2330,6 +2330,20 @@ impl SseDecode for Vec<crate::bridge::SongSummary> {
     }
 }
 
+impl SseDecode for Vec<crate::bridge::TexturaTrechoResumo> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::bridge::TexturaTrechoResumo>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<crate::bridge::TrechoAcorde> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -2697,6 +2711,7 @@ impl SseDecode for crate::bridge::ResumoAnalise {
         let mut var_dynamics = <crate::bridge::DynamicsResumo>::sse_decode(deserializer);
         let mut var_baixo = <Vec<crate::bridge::BaixoTrecho>>::sse_decode(deserializer);
         let mut var_linhaBaixo = <Vec<crate::bridge::NotaLinhaBaixo>>::sse_decode(deserializer);
+        let mut var_textura = <Vec<crate::bridge::TexturaTrechoResumo>>::sse_decode(deserializer);
         let mut var_motor = <String>::sse_decode(deserializer);
         let mut var_hashEntrada = <String>::sse_decode(deserializer);
         let mut var_metadados =
@@ -2719,6 +2734,7 @@ impl SseDecode for crate::bridge::ResumoAnalise {
             dynamics: var_dynamics,
             baixo: var_baixo,
             linha_baixo: var_linhaBaixo,
+            textura: var_textura,
             motor: var_motor,
             hash_entrada: var_hashEntrada,
             metadados: var_metadados,
@@ -2856,6 +2872,22 @@ impl SseDecode for crate::bridge::Stems {
             hash_modelo: var_hashModelo,
             separador: var_separador,
             cacheado: var_cacheado,
+        };
+    }
+}
+
+impl SseDecode for crate::bridge::TexturaTrechoResumo {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_inicioS = <f32>::sse_decode(deserializer);
+        let mut var_fimS = <f32>::sse_decode(deserializer);
+        let mut var_percussiva = <f32>::sse_decode(deserializer);
+        let mut var_rotulo = <String>::sse_decode(deserializer);
+        return crate::bridge::TexturaTrechoResumo {
+            inicio_s: var_inicioS,
+            fim_s: var_fimS,
+            percussiva: var_percussiva,
+            rotulo: var_rotulo,
         };
     }
 }
@@ -3704,6 +3736,7 @@ impl flutter_rust_bridge::IntoDart for crate::bridge::ResumoAnalise {
             self.dynamics.into_into_dart().into_dart(),
             self.baixo.into_into_dart().into_dart(),
             self.linha_baixo.into_into_dart().into_dart(),
+            self.textura.into_into_dart().into_dart(),
             self.motor.into_into_dart().into_dart(),
             self.hash_entrada.into_into_dart().into_dart(),
             self.metadados.into_into_dart().into_dart(),
@@ -3845,6 +3878,29 @@ impl flutter_rust_bridge::IntoDart for crate::bridge::Stems {
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::bridge::Stems {}
 impl flutter_rust_bridge::IntoIntoDart<crate::bridge::Stems> for crate::bridge::Stems {
     fn into_into_dart(self) -> crate::bridge::Stems {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::bridge::TexturaTrechoResumo {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.inicio_s.into_into_dart().into_dart(),
+            self.fim_s.into_into_dart().into_dart(),
+            self.percussiva.into_into_dart().into_dart(),
+            self.rotulo.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::bridge::TexturaTrechoResumo
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::bridge::TexturaTrechoResumo>
+    for crate::bridge::TexturaTrechoResumo
+{
+    fn into_into_dart(self) -> crate::bridge::TexturaTrechoResumo {
         self
     }
 }
@@ -4441,6 +4497,16 @@ impl SseEncode for Vec<crate::bridge::SongSummary> {
     }
 }
 
+impl SseEncode for Vec<crate::bridge::TexturaTrechoResumo> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::bridge::TexturaTrechoResumo>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<crate::bridge::TrechoAcorde> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -4720,6 +4786,7 @@ impl SseEncode for crate::bridge::ResumoAnalise {
         <crate::bridge::DynamicsResumo>::sse_encode(self.dynamics, serializer);
         <Vec<crate::bridge::BaixoTrecho>>::sse_encode(self.baixo, serializer);
         <Vec<crate::bridge::NotaLinhaBaixo>>::sse_encode(self.linha_baixo, serializer);
+        <Vec<crate::bridge::TexturaTrechoResumo>>::sse_encode(self.textura, serializer);
         <String>::sse_encode(self.motor, serializer);
         <String>::sse_encode(self.hash_entrada, serializer);
         <std::collections::HashMap<String, String>>::sse_encode(self.metadados, serializer);
@@ -4802,6 +4869,16 @@ impl SseEncode for crate::bridge::Stems {
         <String>::sse_encode(self.hash_modelo, serializer);
         <String>::sse_encode(self.separador, serializer);
         <bool>::sse_encode(self.cacheado, serializer);
+    }
+}
+
+impl SseEncode for crate::bridge::TexturaTrechoResumo {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <f32>::sse_encode(self.inicio_s, serializer);
+        <f32>::sse_encode(self.fim_s, serializer);
+        <f32>::sse_encode(self.percussiva, serializer);
+        <String>::sse_encode(self.rotulo, serializer);
     }
 }
 

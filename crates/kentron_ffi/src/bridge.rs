@@ -124,6 +124,21 @@ pub struct BaixoTrecho {
     pub cifra: Option<String>,
 }
 
+/// A **textura** de um trecho (fração percussiva do HPSS e o rótulo G/A/S).
+///
+/// Validada contra os rótulos do dono em 2026-12-04 (Spearman 0,95, n=14): a
+/// fração percussiva é um **eixo**, não uma classe — uma peça tem golpes e
+/// sustentação ao mesmo tempo, e uma que começa sustentada pode terminar golpeada.
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct TexturaTrechoResumo {
+    pub inicio_s: f32,
+    pub fim_s: f32,
+    /// Fração da energia que está na componente percussiva (0 a 1).
+    pub percussiva: f32,
+    /// `G` (golpeada) · `A` (articulada) · `S` (sustentada).
+    pub rotulo: String,
+}
+
 /// Uma nota da **linha do baixo** (a corrida por quadro, não o trecho de acorde).
 ///
 /// É a leitura que o músico quer do baixo: o que ele toca e por quanto tempo,
@@ -229,6 +244,10 @@ pub struct ResumoAnalise {
     /// salvas antes do campo.
     #[serde(default)]
     pub linha_baixo: Vec<NotaLinhaBaixo>,
+    /// A **textura por trecho** (fração percussiva + rótulo G/A/S). `default`
+    /// preserva as análises salvas antes do campo.
+    #[serde(default)]
+    pub textura: Vec<TexturaTrechoResumo>,
     /// Qual núcleo respondeu, no formato `mir_engine <versão>`.
     pub motor: String,
     /// **sha256 do arquivo analisado** — o que liga a análise à entrada (F1.3).
@@ -541,6 +560,16 @@ fn resumo_de_analise(
             lra_lu: relatorio.dynamics.lra_lu as f32,
             pico_dbfs: relatorio.dynamics.pico_amostra_dbfs as f32,
         },
+        textura: relatorio
+            .textura
+            .iter()
+            .map(|trecho| TexturaTrechoResumo {
+                inicio_s: trecho.inicio_s,
+                fim_s: trecho.fim_s,
+                percussiva: trecho.percussiva,
+                rotulo: trecho.rotulo.clone(),
+            })
+            .collect(),
         linha_baixo: relatorio
             .linha_baixo
             .iter()
@@ -4027,6 +4056,7 @@ mod tests {
             },
             baixo: Vec::new(),
             linha_baixo: Vec::new(),
+            textura: Vec::new(),
             motor: "mir_engine teste".to_owned(),
             hash_entrada: "a".repeat(64),
             metadados: std::collections::HashMap::new(),

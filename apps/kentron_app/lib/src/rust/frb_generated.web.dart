@@ -218,6 +218,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<SongSummary> dco_decode_list_song_summary(dynamic raw);
 
   @protected
+  List<TexturaTrechoResumo> dco_decode_list_textura_trecho_resumo(dynamic raw);
+
+  @protected
   List<TrechoAcorde> dco_decode_list_trecho_acorde(dynamic raw);
 
   @protected
@@ -312,6 +315,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Stems dco_decode_stems(dynamic raw);
+
+  @protected
+  TexturaTrechoResumo dco_decode_textura_trecho_resumo(dynamic raw);
 
   @protected
   TonalidadeResumo dco_decode_tonalidade_resumo(dynamic raw);
@@ -579,6 +585,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<SongSummary> sse_decode_list_song_summary(SseDeserializer deserializer);
 
   @protected
+  List<TexturaTrechoResumo> sse_decode_list_textura_trecho_resumo(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<TrechoAcorde> sse_decode_list_trecho_acorde(
     SseDeserializer deserializer,
   );
@@ -693,6 +704,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Stems sse_decode_stems(SseDeserializer deserializer);
+
+  @protected
+  TexturaTrechoResumo sse_decode_textura_trecho_resumo(
+    SseDeserializer deserializer,
+  );
 
   @protected
   TonalidadeResumo sse_decode_tonalidade_resumo(SseDeserializer deserializer);
@@ -1046,6 +1062,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_textura_trecho_resumo(
+    List<TexturaTrechoResumo> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_trecho_acorde(
     List<TrechoAcorde> self,
     SseSerializer serializer,
@@ -1182,6 +1204,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_stems(Stems self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_textura_trecho_resumo(
+    TexturaTrechoResumo self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_tonalidade_resumo(

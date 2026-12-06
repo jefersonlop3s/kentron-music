@@ -36,6 +36,7 @@ ResumoAnalise _resumo() => ResumoAnalise(
   dynamics: const DynamicsResumo(lufs: -14, lraLu: 6, picoDbfs: -1),
   baixo: const <BaixoTrecho>[],
   linhaBaixo: const <NotaLinhaBaixo>[],
+  textura: const <TexturaTrechoResumo>[],
   motor: 'mir_engine de mentira',
   hashEntrada: 'a' * 64,
   metadados: const <String, String>{},

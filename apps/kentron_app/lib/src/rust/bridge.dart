@@ -8,7 +8,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `biblioteca_atual`, `caixa_de_titulo`, `caminho_da_analise`, `caminho_do_modelo_whisper`, `caminho_dos_pesos`, `chordpro_da_analise`, `com_time`, `compor_titulo`, `conferir_modelo_whisper`, `conferir_pesos`, `descrever_modelo`, `detail`, `disponivel_bytes_impl`, `disponivel_bytes`, `evento`, `execucao_da_entrada`, `forcar_compasso`, `gravar_agenda`, `gravar_cifra_no_bundle`, `hash_do_arquivo`, `id_da_gravacao`, `id_de_arquivo`, `indice_atual`, `key_note`, `ler_agendas`, `origem_da_terca`, `palavras_da_transcricao`, `promover_pesos`, `resumo_de_analise`, `separar_com_separador`, `slug_do_titulo`, `song_key`, `stems_do_diretorio`, `summary_da_obra`, `summary_do_bundle`, `summary`, `titulo_de_exibicao`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `AnaliseNoDisco`, `ManifestStems`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
 
 /// Analisa um arquivo de áudio do usuário e devolve o resumo musical.
 ///
@@ -2024,6 +2024,10 @@ class ResumoAnalise {
   /// salvas antes do campo.
   final List<NotaLinhaBaixo> linhaBaixo;
 
+  /// A **textura por trecho** (fração percussiva + rótulo G/A/S). `default`
+  /// preserva as análises salvas antes do campo.
+  final List<TexturaTrechoResumo> textura;
+
   /// Qual núcleo respondeu, no formato `mir_engine <versão>`.
   final String motor;
 
@@ -2055,6 +2059,7 @@ class ResumoAnalise {
     required this.dynamics,
     required this.baixo,
     required this.linhaBaixo,
+    required this.textura,
     required this.motor,
     required this.hashEntrada,
     required this.metadados,
@@ -2079,6 +2084,7 @@ class ResumoAnalise {
       dynamics.hashCode ^
       baixo.hashCode ^
       linhaBaixo.hashCode ^
+      textura.hashCode ^
       motor.hashCode ^
       hashEntrada.hashCode ^
       metadados.hashCode;
@@ -2105,6 +2111,7 @@ class ResumoAnalise {
           dynamics == other.dynamics &&
           baixo == other.baixo &&
           linhaBaixo == other.linhaBaixo &&
+          textura == other.textura &&
           motor == other.motor &&
           hashEntrada == other.hashEntrada &&
           metadados == other.metadados;
@@ -2433,6 +2440,43 @@ class Stems {
           hashModelo == other.hashModelo &&
           separador == other.separador &&
           cacheado == other.cacheado;
+}
+
+/// A **textura** de um trecho (fração percussiva do HPSS e o rótulo G/A/S).
+///
+/// Validada contra os rótulos do dono em 2026-12-04 (Spearman 0,95, n=14): a
+/// fração percussiva é um **eixo**, não uma classe — uma peça tem golpes e
+/// sustentação ao mesmo tempo, e uma que começa sustentada pode terminar golpeada.
+class TexturaTrechoResumo {
+  final double inicioS;
+  final double fimS;
+
+  /// Fração da energia que está na componente percussiva (0 a 1).
+  final double percussiva;
+
+  /// `G` (golpeada) · `A` (articulada) · `S` (sustentada).
+  final String rotulo;
+
+  const TexturaTrechoResumo({
+    required this.inicioS,
+    required this.fimS,
+    required this.percussiva,
+    required this.rotulo,
+  });
+
+  @override
+  int get hashCode =>
+      inicioS.hashCode ^ fimS.hashCode ^ percussiva.hashCode ^ rotulo.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TexturaTrechoResumo &&
+          runtimeType == other.runtimeType &&
+          inicioS == other.inicioS &&
+          fimS == other.fimS &&
+          percussiva == other.percussiva &&
+          rotulo == other.rotulo;
 }
 
 /// O centro tonal por perfil (ADR-0014), com a segunda opção e a fragilidade.
