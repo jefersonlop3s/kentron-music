@@ -1,4 +1,9 @@
 # Changelog
+## [status] Dominância do baixo pela linha: medido e neutro — o erro é do detector (2026-12-06)
+
+Tentei dar a **nota da linha do baixo** (gated) como autoridade do baixo no trecho de acorde, com fallback para a maioria de quadros. **Medido:** o `C/G` do *Eu Sou Livre* 2:12 **não mudou** (a própria linha lê `G2` com 0,60 — o dono ouve `C`); as barras ficaram em **47 × 48**, 13 e 20; os tons, iguais. **Revertido.**
+
+**O que isso ensina:** o problema não é a agregação (maioria × linha), é o **detector**: ele acredita que a fundamental de 97 Hz é a nota. Corrigir exige separar a fonte (E-002) ou um detector de baixo que prefira a fundamental dominante da banda — não escolher entre as duas leituras erradas.
 ## [status] Decaimento por harmônico: medido e instável — não é feature ainda (2026-12-06)
 
 A hipótese física (o violão amortece os agudos mais rápido que o loop do sampler) apareceu no **C4**: violão −1,4 dB/s por harmônico × sampler +1,0, com h5/h6 do violão a −9,5/−15,0 contra −3,2/−1,2 do patch. E **quebrou no C5** (violão **+0,3**; sampler C6 **−6,2**, com h1 em **+22,5 dB/s**). O estimador pega o ataque e o batimento das cordas iguais — precisa de rastreador de parcial com janela longa. **Não entra como feature.**
