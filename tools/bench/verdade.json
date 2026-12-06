@@ -1,11 +1,74 @@
 [
-  {"slug": "fernandinho-faz-chover-cd-uma-nova-historia", "tonica": 2, "modo": "maior", "fonte": "dono: intro Bm-G-D-A, G9 antes da voz"},
-  {"slug": "10-joe-bonamassa-when-she-dances-lyrics-mp3", "tonica": 0, "modo": "maior", "fonte": "cifra C; Am aceitável (dualidade de blues)"},
-  {"slug": "rendido-estou-cd-extraordinario-amor-de-deus-aline-barros", "tonica": 2, "modo": "maior", "fonte": "cifra D (D Bm A G)"},
-  {"slug": "17-beth-joe-i-love-you-more-than-you-ll-ever-know-live-in-amsterdam-mp3", "tonica": 0, "modo": "menor", "fonte": "cifra Cm (Cm7 Gm7 Ab7 G7)"},
-  {"slug": "30-beth-joe-close-to-my-fire-live-from-amsterdam-mp3", "tonica": 7, "modo": "menor", "fonte": "cifra Gm (Gm Dm Cm)"},
-  {"slug": "agnus-dei-david-quinlan-dvd-no-infinito-deste-amor", "tonica": 0, "modo": "maior", "fonte": "cifra C (I IV V ii vi)"},
-  {"slug": "29-joe-bonamassa-mountain-climbing-official-music-video-mp3", "tonica": 7, "modo": "menor", "fonte": "cifra Gm (Dm F Gm, drop D)"},
-  {"slug": "24-joe-bonamassa-redemption-official-music-video-mp3", "tonica": 2, "modo": "menor", "fonte": "cifra Dm (Dm F G Bb C); D aceitável"},
-  {"slug": "08-joe-bonamassa-official-still-water-live-at-radio-city-music-hall-mp3", "tonica": 7, "modo": "maior", "fonte": "cifra G (G C Em Am B)"}
+  {
+    "slug": "fernandinho-faz-chover-cd-uma-nova-historia",
+    "tonica": 2,
+    "modo": "maior",
+    "fonte": "dono: intro Bm-G-D-A, G9 antes da voz"
+  },
+  {
+    "slug": "10-joe-bonamassa-when-she-dances-lyrics-mp3",
+    "tonica": 0,
+    "modo": "maior",
+    "fonte": "cifra C; Am aceitável (dualidade de blues)"
+  },
+  {
+    "slug": "rendido-estou-cd-extraordinario-amor-de-deus-aline-barros",
+    "tonica": 2,
+    "modo": "maior",
+    "fonte": "cifra D (D Bm A G)"
+  },
+  {
+    "slug": "17-beth-joe-i-love-you-more-than-you-ll-ever-know-live-in-amsterdam-mp3",
+    "tonica": 0,
+    "modo": "menor",
+    "fonte": "cifra Cm (Cm7 Gm7 Ab7 G7)"
+  },
+  {
+    "slug": "30-beth-joe-close-to-my-fire-live-from-amsterdam-mp3",
+    "tonica": 7,
+    "modo": "menor",
+    "fonte": "cifra Gm (Gm Dm Cm)"
+  },
+  {
+    "slug": "agnus-dei-david-quinlan-dvd-no-infinito-deste-amor",
+    "tonica": 0,
+    "modo": "maior",
+    "fonte": "cifra C (I IV V ii vi)"
+  },
+  {
+    "slug": "29-joe-bonamassa-mountain-climbing-official-music-video-mp3",
+    "tonica": 7,
+    "modo": "menor",
+    "fonte": "cifra Gm (Dm F Gm, drop D)"
+  },
+  {
+    "slug": "24-joe-bonamassa-redemption-official-music-video-mp3",
+    "tonica": 2,
+    "modo": "menor",
+    "fonte": "cifra Dm (Dm F G Bb C); D aceitável"
+  },
+  {
+    "slug": "08-joe-bonamassa-official-still-water-live-at-radio-city-music-hall-mp3",
+    "tonica": 7,
+    "modo": "maior",
+    "fonte": "cifra G (G C Em Am B)"
+  },
+  {
+    "slug": "guitarra-teste-livre-g",
+    "tonica": 7,
+    "modo": "maior",
+    "fonte": "dono: take de guitarra em G, com brincadeiras em A"
+  },
+  {
+    "slug": "guitarra-teste-livre2-g",
+    "tonica": 7,
+    "modo": "maior",
+    "fonte": "dono: take de guitarra em G, com brincadeiras em A"
+  },
+  {
+    "slug": "guitarra-teste3-bm",
+    "tonica": 11,
+    "modo": "menor",
+    "fonte": "dono: take de guitarra que inicia em Bm"
+  }
 ]

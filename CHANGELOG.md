@@ -1,4 +1,9 @@
 # Changelog
+## [status] A verdade de tonalidade cresce para 12 obras — guitarra solo derruba os métodos (2026-12-06)
+
+Os três takes de guitarra elétrica do dono entraram como verdade (`verdade.json`): dois em **G** (com brincadeiras em **A**) e um iniciando em **Bm**, com as análises salvas em `~/Documents/kentron-gabaritos/_json/`.
+
+**Medido (`medir_verdade.py`, 12 obras):** motor **0,600** (7,2/12) · ciclo **0,642** (7,7/12) · cadência **0,792** (9,5/12) · diatônico **0,558** (6,7/12) · **voto 0,833** (10,0/12). Os dois takes em G saem **D** no motor e no ciclo — o **erro de quinta** de sempre; o de Bm sai **Cbm** no voto (a mesma classe, escrita pelo enarmônico). O material novo é **mais difícil** que o repertório cantado: guitarra solo, sem voz nem baixo, e as brincadeiras em A puxam a evidência para o V.
 ## [status] Ataque e decaimento por nota: o ataque não separa, o decaimento separa pulsado × sustentado (2026-12-06)
 
 Mesmas notas (C3/C4/C5) nas três famílias. **Ataque: 4–20 ms em todos** — não separa nem real de sampler. **Decaimento: violão real −10 a −22 dB/s; guitarra −9 a −14 (−3,5 na nota segurada); sampler `Steel` −3,9** — separa **pulsado × sustentado**, mas **não real × sampler** (o release do patch sustenta mais que o violão). A separação real × sampler segue no **expoente centroide × f0** (0,85 × 0,01).
