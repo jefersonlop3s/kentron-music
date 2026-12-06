@@ -100,3 +100,28 @@ O épico **não se resolve por parâmetro**: exige decisão registrada, porque t
 **Dependências:** E-001 (F3–F7) como base de evidência · biblioteca própria (a instalar — espaço; obrigado) · ADR-0019 (a escrever). A **taxonomia de textura** já aceita (E-001 F3.5) segue valendo **independentemente** deste épico.
 
 **O que NÃO depende deste épico:** a **textura de naipe** (linha de seção × bloco de acorde) e a **detecção de cauda** — ambas entregues, validadas e em uso.
+
+### Violão **real** × sampler, no mesmo registro (2026-12-06)
+
+Escala de C maior em violão real (cordas de aço, C3→C5) e o patch `Steel String`
+do sampler nas mesmas notas. Medido por quadro (STFT 2048/512, 22 kHz):
+
+| nota | real: centroide | real: >1 kHz | real: >3 kHz | sampler: centroide | sampler: >1 kHz | sampler: >3 kHz |
+|---|---|---|---|---|---|---|
+| C3 | **959** | 5% | 0% | — | — | — |
+| C4 | **1452** | 12% | 1% | **2380** | 11% | 6% |
+| C5 (real) / C6 (sampler) | **3112** | 84% | 22% | **2400** | 86% | 11% |
+
+**O que separa:** o **centroide do violão real escala com a altura** (959 → 1452 →
+3112, ×3,2 de C3 a C5), enquanto o do **sampler fica preso** (2380 → 2400, ×1,008).
+É a assinatura física: o instrumento muda de corda/corpo com o registro; o patch
+mantém o brilho. No mesmo C4, o patch é **1,6× mais brilhante** (2380 × 1452) e tem
+mais energia acima de 3 kHz (6% × 1%).
+
+**O que NÃO separa:** a **fatia >1 kHz por si** — no mesmo patch ela vai de **8%
+(soma) / 11% (quadro) em C4** a **86% em C6**: é **registro**, não instrumento. É a
+mesma armadilha do centroide isolado (F7), agora com o número do próprio patch.
+
+**Limite:** uma tomada de cada, um violão, um patch, sem controle de microfone
+(nem de sala) — a assinatura "centroide × registro" é o que a medição sustenta; o
+valor absoluto do centroide não identifica ninguém sozinho.

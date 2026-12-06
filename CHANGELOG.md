@@ -1,4 +1,13 @@
 # Changelog
+## [status] Violão real × sampler no mesmo registro: o que separa é o centroide **com a altura** (2026-12-06)
+
+Escala C3→C5 em violão real (cordas de aço, material próprio — obrigado) contra o patch `Steel String` nas mesmas notas, medido por quadro.
+
+**Separa:** o centroide do real **escala com a altura** (C3 **959** · C4 **1452** · C5 **3112**, ×3,2) e o do sampler fica **preso** (C4 **2380** · C6 **2400**, ×1,008). No mesmo C4 o patch é **1,6× mais brilhante** e tem mais energia acima de 3 kHz (6% × 1%).
+
+**Não separa:** a **fatia >1 kHz isolada** — no mesmo patch vai de **11% em C4** a **86% em C6**: é registro, não instrumento (a armadilha do F7, agora com o número do patch).
+
+**Limite:** uma tomada de cada, um violão, um patch, sem controle de microfone/sala. Registro no [E-002](docs/epics/E-002-identidade-de-instrumento.md); a assinatura sustentada é **centroide × registro**, não o centroide sozinho.
 ## [feat] A cifra não grava `Cb`: a grafia prática do enarmônico (2026-12-05)
 
 O dono, com a literatura na mão: na **partitura** o 4º grau de Gb é `Cb` (a armadura manda), mas **na cifra** o músico lê `Bmaj7`, não `Cbmaj7`. Decisão: a análise guarda a grafia teórica e a **cifra exibe a prática**.
