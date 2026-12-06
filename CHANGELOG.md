@@ -1,4 +1,7 @@
 # Changelog
+## [status] Clique e BPM validados pelo ouvido do dono (2026-12-06)
+
+Teste real no app (macOS desktop): *"BPM perfeito.. subindo, descendo.. sem dores"* — o clique entra no tempo, e `×2`/`÷2` mantêm música e clique juntos, com a trava de tom. **O limite declarado foi fechado**: a latência de áudio não precisou de offset.
 ## [feat] O clique e o BPM que manda no play (2026-12-06)
 
 O Estudo ganhou **andamento**: o BPM nasce com o **detectado** e o play segue o BPM **pedido** — a velocidade é `pedido / detectado` (trava 0,5–2,0×), no `setSpeed` que preserva o tom. Controles: `−`/`+` (1 BPM), `÷2`, `×2` e o **clique**.
