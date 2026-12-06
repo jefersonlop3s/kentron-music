@@ -92,10 +92,23 @@ impl Melodia {
 /// Extrai a classe de altura da melodia, quadro a quadro.
 #[must_use]
 pub fn extrair(spectro: &Spectrogram, taxa: u32) -> Melodia {
-    let hz_por_bin = taxa as f32 / spectro.janela as f32;
     // A altura vem da componente **harmônica**, não do mix: a bateria fora do
     // sinal é o que impede o vibrato de virar nota. Ver `Spectrogram::harmonico`.
     let harmonico = spectro.harmonico(JANELA_TEMPO_HPSS, JANELA_FREQ_HPSS);
+    extrair_com_harmonico(spectro, taxa, &harmonico)
+}
+
+/// Como [`extrair`], reaproveitando a matriz harmônica já calculada.
+///
+/// O HPSS é a parte cara da análise e a **textura por trecho** usa a mesma
+/// matriz (9×17): calcular uma vez para as duas evita varrer a música duas vezes.
+#[must_use]
+pub fn extrair_com_harmonico(
+    spectro: &Spectrogram,
+    taxa: u32,
+    harmonico: &[Vec<f32>],
+) -> Melodia {
+    let hz_por_bin = taxa as f32 / spectro.janela as f32;
     let classes = harmonico
         .iter()
         .map(|mags| classe_do_quadro(mags, hz_por_bin))

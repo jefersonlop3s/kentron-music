@@ -1,4 +1,9 @@
 # Changelog
+## [perf] O HPSS é calculado uma vez: 13,2 s → 8,65 s por arquivo (2026-12-06)
+
+A `melody` e a `textura` por trecho calculavam a **mesma** matriz harmônica (HPSS 9×17) cada uma — a parte cara da análise ia duas vezes. Agora o `lib` calcula uma vez e passa às duas (`extrair_com_harmonico`, `medir_com_harmonico`), com as assinaturas antigas preservadas para os testes.
+
+**Medido** (arquivo de 393 s, release): **13,2 s → 8,65 s** (−34%); saída idêntica (22 trechos de textura com os mesmos valores, 844 notas na linha do baixo).
 ## [feat] A textura por trecho na tela (2026-12-06)
 
 O motor publica a **textura por trecho** desde a noite passada (fração percussiva do HPSS + rótulo G/A/S, validada pelos rótulos do dono com Spearman 0,95) e ela não aparecia. Agora o cartão da análise mostra **"textura por trecho"**: um chip por seção com o tempo, o rótulo e a fração percussiva (`0:00 S 7%`), até 12 chips (o resto vira `… +N`). Texto nos três ARBs; teste de widget novo.

@@ -164,7 +164,10 @@ pub fn analyze_com_com_audio(
     let chroma = spectro.chroma(audio.taxa);
     // A melodia é extraída antes dos acordes: ela arbitra a terça que o croma
     // perdeu na mixagem (ADR-0014, bloco 3).
-    let melodia = melody::extrair(spectro, audio.taxa);
+    // HPSS calculado **uma vez**: a melodia e a textura por trecho usam a mesma
+    // matriz 9×17 (medido: 13,2 s → ~8 s por arquivo de 393 s).
+    let harmonico = spectro.harmonico(9, 17);
+    let melodia = melody::extrair_com_harmonico(spectro, audio.taxa, &harmonico);
     let mut chords = chords::detect_com_melodia(&chroma, Some(&melodia));
     let melodia_trechos: Vec<report::MelodiaSegment> = chords
         .iter()
@@ -402,7 +405,7 @@ pub fn analyze_com_com_audio(
         if total > 0.0 { com_terca / total } else { 0.0 }
     };
 
-    let textura = textura::medir(spectro, audio.taxa, &sections);
+    let textura = textura::medir_com_harmonico(spectro, audio.taxa, &sections, &harmonico);
     report::Report {
         audio: report::AudioInfo {
             taxa: audio.taxa,

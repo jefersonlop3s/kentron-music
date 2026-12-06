@@ -39,6 +39,21 @@ pub fn medir(spectro: &Spectrogram, taxa: u32, secoes: &[Section]) -> Vec<Textur
     }
     let (janela_tempo, janela_freq) = (9usize, 17usize);
     let harmonico = spectro.harmonico(janela_tempo, janela_freq);
+    medir_com_harmonico(spectro, taxa, secoes, &harmonico)
+}
+
+/// Como [`medir`], reaproveitando a matriz harmônica já calculada (a `melody`
+/// usa a mesma 9×17).
+#[must_use]
+pub fn medir_com_harmonico(
+    spectro: &Spectrogram,
+    taxa: u32,
+    secoes: &[Section],
+    harmonico: &[Vec<f32>],
+) -> Vec<TexturaTrecho> {
+    if spectro.quadros.is_empty() || secoes.is_empty() || harmonico.len() != spectro.quadros.len() {
+        return Vec::new();
+    }
     let fps = spectro.quadros_por_segundo(taxa);
     if fps <= 0.0 {
         return Vec::new();
