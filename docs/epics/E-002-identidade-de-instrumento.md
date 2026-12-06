@@ -142,3 +142,26 @@ mesmo C4 ele mede centroide **2380** contra **1452** do violão real, e o centro
 do patch **não varia com a altura** (2380 em C4, 2400 em C6) enquanto o do real
 varia (959 → 1452 → 3112 de C3 a C5). A base **acústica** é a escala real; o
 sampler é o contraexemplo do critério (d).
+
+### A assinatura que atravessa instrumentos: centroide cresce com a altura (2026-12-06)
+
+O expoente da reta `log(centroide) × log(f0)` — medido por nota — separa o **instrumento real** do **patch**:
+
+| caso | notas | expoente | R² |
+|---|---|---|---|
+| violão real (C3/C4/C5) | 3 | **0,85** | 0,97 |
+| guitarra real (Cort CR300, EMG ativos, AmpliTube 5) | 3 | **0,86** | 0,99 |
+| sampler `Steel String` (C4/C6) | 2 | **0,01** | — |
+| sampler `Berlin` (piano, C4/C5) | 2 | 0,42 | — |
+
+**Dois instrumentos reais, gravações e cadeias diferentes** (violão acústico × guitarra
+com captação ativa passando por modelagem de ampli) **convergem em 0,85–0,86**; o
+patch de violão fica **plano** (0,01). É a primeira feature desta frente que (i) se
+mantém entre **instrumentos diferentes** e (ii) separa **real de sampler** — o
+critério (d) do épico.
+
+**Limite:** 3 pontos por instrumento real (C3, C4, C5), uma tomada de cada, um
+violão e uma guitarra; a guitarra passou pelo AmpliTube (a modelagem colore, mas a
+fonte é corda real). O piano tem só 2 pontos — não entra na conclusão. O expoente
+descreve a **família de cordas pulsadas**; sopros, vozes e percussão ainda não têm
+medição.

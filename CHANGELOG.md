@@ -1,4 +1,9 @@
 # Changelog
+## [feat] A assinatura que atravessa instrumentos: real cresce com a altura, patch não (2026-12-06)
+
+O expoente de `log(centroide) × log(f0)`, por nota, mede o que o centroide isolado não: **violão real 0,85** (R² 0,97) e **guitarra real** (Cort CR300, EMG ativos, via AmpliTube 5) **0,86** (R² 0,99) — duas gravações e cadeias diferentes convergindo. O **patch `Steel String` dá 0,01** (plano). É a primeira feature que se mantém entre instrumentos diferentes **e** separa real de sampler (critério (d) do E-002).
+
+**Limite:** 3 pontos por instrumento (C3/C4/C5), uma tomada de cada, um violão e uma guitarra; piano com 2 pontos fora da conclusão; a guitarra passa por modelagem de ampli. Registro no [E-002](docs/epics/E-002-identidade-de-instrumento.md).
 ## [status] A escala real fica como referência — com a condição do instrumento declarada (2026-12-06)
 
 A escala C3→C5 do violão real foi salva em `~/Music/kentron-amostras/violao_real_escala_C3-C5_antes_luthier.wav`. **Condição declarada:** o violão precisa de luthier (ação/truss rod), a afinação está **+19 cents global** (consistente em C3/C4/C5 — corda/tuner) e a **intonação residual é 0 a ±10 cents** (resolução do `pyin`): a intonação está boa, o defeito não aparece na altura. A mesma escala **depois do ajuste** será um antes × depois do estado do instrumento.
