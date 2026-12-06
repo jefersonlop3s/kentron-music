@@ -9,6 +9,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/main.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
+import 'package:kentron_app/src/stage/clique_player.dart';
 import 'package:kentron_app/src/stage/player_engine.dart';
 import 'package:kentron_app/src/stage/study_page.dart';
 import 'package:material_ui/material_ui.dart';
@@ -78,12 +79,31 @@ class MotorDuble implements PlayerEngine {
   }
 }
 
-Widget _app(List<MotorDuble> motores, {double? bpm = 96}) => KentronApp(
+class CliqueDuble implements CliquePlayer {
+  bool preparado = false;
+  int toques = 0;
+
+  @override
+  Future<void> preparar() async => preparado = true;
+
+  @override
+  void tocar() => toques++;
+
+  @override
+  Future<void> liberar() async {}
+}
+
+Widget _app(
+  List<MotorDuble> motores, {
+  double? bpm = 96,
+  CliquePlayer? clique,
+}) => KentronApp(
       locale: const Locale('pt'),
       home: StudyPage(
         titulo: 'Espelhos Mágicos',
         mix: '/tmp/mix.wav',
         bpm: bpm,
+        cliquePlayer: clique,
         criarEngine: (_) {
           final motor = MotorDuble();
           motores.add(motor);
@@ -169,15 +189,29 @@ void main() {
     expect(motor.chamadas.where((c) => c == 'tocar').length, 1);
   });
 
-  testWidgets('a velocidade vai para o player único', (tester) async {
+  testWidgets('o BPM manda na velocidade: ×2 vira 2,0×', (tester) async {
     final motores = <MotorDuble>[];
-    await tester.pumpWidget(_app(motores));
+    await tester.pumpWidget(_app(motores, bpm: 96));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('0.8×'));
+    await tester.tap(find.text('×2'));
     await tester.pumpAndSettle();
 
-    expect(motores.single.ultimaVelocidade, 0.8);
+    // 192 / 96 = 2,0 — o time-stretch preserva o tom
+    expect(motores.single.ultimaVelocidade, 2.0);
+    expect(find.text('192 BPM'), findsOneWidget);
+  });
+
+  testWidgets('÷2 divide o andamento e a velocidade', (tester) async {
+    final motores = <MotorDuble>[];
+    await tester.pumpWidget(_app(motores, bpm: 96));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('÷2'));
+    await tester.pumpAndSettle();
+
+    expect(motores.single.ultimaVelocidade, 0.5);
+    expect(find.text('48 BPM'), findsOneWidget);
   });
 
   testWidgets('o loop A-B é do player único', (tester) async {
@@ -212,13 +246,26 @@ void main() {
     expect(find.byType(CircleAvatar), findsNothing);
   });
 
+  testWidgets('o clique liga e prepara o player do metrônomo', (tester) async {
+    final motores = <MotorDuble>[];
+    final clique = CliqueDuble();
+    await tester.pumpWidget(_app(motores, clique: clique));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('clique do metrônomo'));
+    await tester.pumpAndSettle();
+
+    expect(clique.preparado, isTrue);
+  });
+
   testWidgets('sem BPM, a tela não inventa andamento', (tester) async {
     final motores = <MotorDuble>[];
     await tester.pumpWidget(_app(motores, bpm: null));
     await tester.pumpAndSettle();
 
     expect(find.text('96 BPM'), findsNothing);
-    expect(find.text('o motor não decidiu'), findsOneWidget);
+    // o aviso aparece no pulso e no controle de andamento
+    expect(find.text('o motor não decidiu'), findsWidgets);
   });
 
   testWidgets('a tela diz que o laboratório de stems está fora', (tester) async {

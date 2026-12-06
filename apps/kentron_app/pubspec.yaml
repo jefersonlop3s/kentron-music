@@ -47,6 +47,9 @@ flutter:
   # no build — no web o ícone vira "tofu" (quadrado). Medido em 2026-11-21 no
   # rodapé da projeção (chevron), achado pela prova de navegador.
   uses-material-design: true
+  assets:
+    # O clique do metrônomo (40 ms, 1,2 kHz): gerado no projeto, sem dependência.
+    - assets/click.wav
 
   # Fontes do design (pacote Acoustic Precision do brief, ADR-0024): IBM Plex
   # Sans/Serif + JetBrains Mono, licença SIL OFL 1.1 (ver assets/fonts/).

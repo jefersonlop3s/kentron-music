@@ -3264,3 +3264,14 @@ regra de produto é **abster** em violão × guitarra limpa e informar **"guitar
 elétrica com efeito"** na processada. A identidade continua **fora do produto — por
 falta de feature, não de material**; o critério que mudaria a decisão está
 declarado na ADR (separar o par limpo com margem, ≥3 notas, ≥2 gravações).
+
+## 2026-12-06 · O clique e o BPM que manda no play
+
+O Estudo ganhou **andamento**: o BPM nasce com o detectado e o play segue o
+pedido (`velocidade = pedido / detectado`, 0,5–2,0×, com trava de tom); `−`/`+`,
+`÷2`, `×2` e o **clique**. O clique é agendado por um relógio de 5 ms que
+interpola a posição de mídia e conta a batida com o BPM detectado.
+
+**Provas:** 4 testes do `Metronomo`, testes de tela do BPM e do clique, **204
+Flutter**, analyze/l10n/ARB limpos. **Limite:** a latência de áudio do clique não
+foi medida aqui — validação pelo ouvido.

@@ -3,11 +3,11 @@ import 'dart:async';
 import 'package:core_l10n/core_l10n.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/cifra_renderizada.dart';
+import 'package:kentron_app/src/stage/clique_player.dart';
+import 'package:kentron_app/src/stage/metronomo.dart';
 import 'package:kentron_app/src/stage/player_engine.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// As velocidades do estudo (com trava de tom) — do mais rápido ao mais lento.
-const velocidadesDeEstudo = <double>[1.0, 0.9, 0.8, 0.75];
 
 /// Cria o motor real (`just_audio`) do estudo. Função de topo para a tela
 /// receber um dublê nos testes — o default toca som de verdade.
@@ -31,6 +31,7 @@ class StudyPage extends StatefulWidget {
     required this.mix,
     this.bpm,
     this.cifra,
+    this.cliquePlayer,
     this.criarEngine = criarEngineJustAudio,
   });
 
@@ -52,6 +53,9 @@ class StudyPage extends StatefulWidget {
   /// transporte — é o que o músico espera da tela (dono, 2026-12-02).
   final SongDetail? cifra;
 
+  /// O clique do metrônomo; os testes injetam um dublê (sem som).
+  final CliquePlayer? cliquePlayer;
+
   /// Cria o player único; os testes injetam um dublê (sem som).
   final PlayerEngine Function(String caminho) criarEngine;
 
@@ -66,7 +70,14 @@ class _StudyPageState extends State<StudyPage> {
   bool _tocando = false;
   Duration _posicao = Duration.zero;
   Duration? _duracao;
-  double _velocidade = 1.0;
+  /// O andamento **pedido** (o play segue este BPM; a velocidade é derivada).
+  /// `null` quando o motor abstém do andamento.
+  double? _bpmEfetivo;
+
+  bool _cliqueLigado = false;
+  Metronomo? _metronomo;
+  RelogioDoClique? _relogio;
+  CliquePlayer? _cliquePlayer;
   Duration? _loopA;
   Duration? _loopB;
   String? _erro;
@@ -74,6 +85,9 @@ class _StudyPageState extends State<StudyPage> {
   @override
   void initState() {
     super.initState();
+    // O andamento pedido nasce com o detectado — e **antes** do build, senão o
+    // controle de BPM e o clique nascem desabilitados.
+    _bpmEfetivo = widget.bpm;
     unawaited(_inicializar());
   }
 
@@ -105,9 +119,20 @@ class _StudyPageState extends State<StudyPage> {
     for (final assinatura in _assinaturas) {
       unawaited(assinatura.cancel());
     }
+    _relogio?.parar();
+    unawaited(_cliquePlayer?.liberar());
     unawaited(_player?.pausar());
     unawaited(_player?.liberar());
     super.dispose();
+  }
+
+  /// A velocidade que faz a gravação soar no BPM pedido: `pedido / detectado`.
+  /// O `setSpeed` do player preserva o tom (time-stretch).
+  double get _fatorDeVelocidade {
+    final detectado = widget.bpm;
+    final pedido = _bpmEfetivo;
+    if (detectado == null || detectado <= 0 || pedido == null) return 1.0;
+    return (pedido / detectado).clamp(0.5, 2.0);
   }
 
   Future<void> _alternarPlay() async {
@@ -115,19 +140,58 @@ class _StudyPageState extends State<StudyPage> {
     if (motor == null) return;
     if (_tocando) {
       await motor.pausar();
+      _relogio?.parar();
+      _metronomo?.parar();
       if (mounted) setState(() => _tocando = false);
       return;
     }
-    await motor.definirVelocidade(_velocidade);
+    await motor.definirVelocidade(_fatorDeVelocidade);
     await motor.tocar();
     if (mounted) setState(() => _tocando = true);
+    _ligarCliqueSePreciso();
   }
 
-  Future<void> _buscar(Duration posicao) async => _player?.buscar(posicao);
+  /// O relógio do clique: só existe quando o clique está ligado e tocando.
+  void _ligarCliqueSePreciso() {
+    final bpm = widget.bpm;
+    if (!_cliqueLigado || bpm == null || bpm <= 0) return;
+    _metronomo ??= Metronomo(aoClique: () => _cliquePlayer?.tocar());
+    final metronomo = _metronomo!;
+    metronomo
+      ..sincronizar(_posicao, bpm)
+      ..definirVelocidade(_fatorDeVelocidade);
+    _relogio ??= RelogioDoClique(aoTick: () => metronomo.aoTick(bpm));
+    _relogio!.iniciar();
+  }
 
-  Future<void> _mudarVelocidade(double fator) async {
-    setState(() => _velocidade = fator);
-    await _player?.definirVelocidade(fator);
+  Future<void> _alternarClique(bool ligado) async {
+    if (ligado) {
+      _cliquePlayer ??= widget.cliquePlayer ?? JustAudioClique();
+      await _cliquePlayer!.preparar();
+    }
+    if (mounted) setState(() => _cliqueLigado = ligado);
+    if (!ligado) {
+      _relogio?.parar();
+      _metronomo?.parar();
+      return;
+    }
+    if (_tocando) _ligarCliqueSePreciso();
+  }
+
+  Future<void> _definirBpm(double bpm) async {
+    final novo = bpm.clamp(30.0, 300.0);
+    setState(() => _bpmEfetivo = novo);
+    await _player?.definirVelocidade(_fatorDeVelocidade);
+    _metronomo
+      ?..sincronizar(_posicao, widget.bpm ?? 0)
+      ..definirVelocidade(_fatorDeVelocidade);
+  }
+
+  Future<void> _buscar(Duration posicao) async {
+    await _player?.buscar(posicao);
+    _metronomo
+      ?..sincronizar(posicao, widget.bpm ?? 0)
+      ..definirVelocidade(_fatorDeVelocidade);
   }
 
   Future<void> _marcarLoopA() async {
@@ -181,7 +245,8 @@ class _StudyPageState extends State<StudyPage> {
             tocando: _tocando,
             posicao: _posicao,
             duracao: _duracao,
-            velocidade: _velocidade,
+            bpmEfetivo: _bpmEfetivo,
+            cliqueLigado: _cliqueLigado,
             loopA: _loopA,
             loopB: _loopB,
             batidaCorrente: _batidaCorrente,
@@ -189,7 +254,8 @@ class _StudyPageState extends State<StudyPage> {
             time: widget.cifra?.time,
             aoAlternarPlay: _alternarPlay,
             aoBuscar: _buscar,
-            aoMudarVelocidade: _mudarVelocidade,
+            aoDefinirBpm: _definirBpm,
+            aoAlternarClique: _alternarClique,
             aoMarcarA: _marcarLoopA,
             aoMarcarB: _marcarLoopB,
             aoLimparLoop: _limparLoop,
@@ -220,7 +286,8 @@ class _Transporte extends StatelessWidget {
     required this.tocando,
     required this.posicao,
     required this.duracao,
-    required this.velocidade,
+    required this.bpmEfetivo,
+    required this.cliqueLigado,
     required this.loopA,
     required this.loopB,
     required this.batidaCorrente,
@@ -228,7 +295,8 @@ class _Transporte extends StatelessWidget {
     this.time,
     required this.aoAlternarPlay,
     required this.aoBuscar,
-    required this.aoMudarVelocidade,
+    required this.aoDefinirBpm,
+    required this.aoAlternarClique,
     required this.aoMarcarA,
     required this.aoMarcarB,
     required this.aoLimparLoop,
@@ -238,7 +306,8 @@ class _Transporte extends StatelessWidget {
   final bool tocando;
   final Duration posicao;
   final Duration? duracao;
-  final double velocidade;
+  final double? bpmEfetivo;
+  final bool cliqueLigado;
   final Duration? loopA;
   final Duration? loopB;
   final int? batidaCorrente;
@@ -246,7 +315,8 @@ class _Transporte extends StatelessWidget {
   final String? time;
   final VoidCallback aoAlternarPlay;
   final ValueChanged<Duration> aoBuscar;
-  final ValueChanged<double> aoMudarVelocidade;
+  final ValueChanged<double> aoDefinirBpm;
+  final ValueChanged<bool> aoAlternarClique;
   final VoidCallback aoMarcarA;
   final VoidCallback aoMarcarB;
   final VoidCallback aoLimparLoop;
@@ -264,15 +334,14 @@ class _Transporte extends StatelessWidget {
           children: <Widget>[
             _Pulso(batida: batidaCorrente),
             const SizedBox(width: 8),
-            Text(
-              // O compasso aparece **só quando é conhecido**: o do motor
-              // confiável ou o que o usuário indicou (`{time}` da obra).
-              [
-                if (bpm != null) '${bpm!.round()} BPM' else l10n.audioImportNoReading,
-                if (time != null) time,
-              ].join(' · '),
-              style: Theme.of(context).textTheme.labelLarge,
-            ),
+            if (time != null)
+              Text(
+                // O compasso aparece **só quando é conhecido**: o do motor
+                // confiável ou o que o usuário indicou (`{time}` da obra). O
+                // BPM fica no controle de andamento, abaixo — um lugar só.
+                time!,
+                style: Theme.of(context).textTheme.labelLarge,
+              ),
           ],
         ),
         Slider(
@@ -291,17 +360,45 @@ class _Transporte extends StatelessWidget {
               onPressed: aoAlternarPlay,
             ),
             const SizedBox(width: 8),
-            Text(l10n.studySpeed),
+            Text(l10n.studyTempo),
             const SizedBox(width: 8),
-            for (final fator in velocidadesDeEstudo)
-              Padding(
-                padding: const EdgeInsets.only(right: 4),
-                child: ChoiceChip(
-                  label: Text('$fator×'),
-                  selected: velocidade == fator,
-                  onSelected: (_) => aoMudarVelocidade(fator),
-                ),
-              ),
+            IconButton(
+              tooltip: l10n.studyBpmMenos,
+              icon: const Icon(Icons.remove),
+              onPressed: bpmEfetivo == null
+                  ? null
+                  : () => aoDefinirBpm((bpmEfetivo! - 1).roundToDouble()),
+            ),
+            Text(
+              bpmEfetivo == null
+                  ? l10n.audioImportNoReading
+                  : '${bpmEfetivo!.round()} BPM',
+            ),
+            IconButton(
+              tooltip: l10n.studyBpmMais,
+              icon: const Icon(Icons.add),
+              onPressed: bpmEfetivo == null
+                  ? null
+                  : () => aoDefinirBpm((bpmEfetivo! + 1).roundToDouble()),
+            ),
+            TextButton(
+              onPressed: bpmEfetivo == null
+                  ? null
+                  : () => aoDefinirBpm(bpmEfetivo! / 2),
+              child: const Text('÷2'),
+            ),
+            TextButton(
+              onPressed: bpmEfetivo == null
+                  ? null
+                  : () => aoDefinirBpm(bpmEfetivo! * 2),
+              child: const Text('×2'),
+            ),
+            IconButton(
+              tooltip: l10n.studyClick,
+              isSelected: cliqueLigado,
+              icon: Icon(cliqueLigado ? Icons.volume_up : Icons.volume_off),
+              onPressed: bpm == null ? null : () => aoAlternarClique(!cliqueLigado),
+            ),
           ],
         ),
         const SizedBox(height: 8),

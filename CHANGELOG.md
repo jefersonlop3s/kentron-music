@@ -1,4 +1,13 @@
 # Changelog
+## [feat] O clique e o BPM que manda no play (2026-12-06)
+
+O Estudo ganhou **andamento**: o BPM nasce com o **detectado** e o play segue o BPM **pedido** — a velocidade é `pedido / detectado` (trava 0,5–2,0×), no `setSpeed` que preserva o tom. Controles: `−`/`+` (1 BPM), `÷2`, `×2` e o **clique**.
+
+**O clique** (`assets/click.wav`, 40 ms/1,2 kHz, gerado no projeto) é agendado por um **relógio de 5 ms** que **interpola** a posição de mídia entre as atualizações do player (~200 ms no `just_audio`) e conta a batida na posição de mídia com o BPM detectado — mudar a velocidade muda o intervalo em tempo de relógio (`60 / BPM efetivo`), não a batida na gravação. `sincronizar` em play, seek e troca de BPM; `definirVelocidade` congela a posição decorrida (sem reescalar o passado).
+
+**Provas:** 4 testes unitários do `Metronomo` (batida por segundo, primeiro tique não clica, velocidade muda o intervalo, parado não clica) e testes de tela (×2 → 2,0× e 192 BPM; ÷2 → 0,5× e 48 BPM; clique prepara o player; sem BPM, controle desabilitado). **204 testes Flutter**, `flutter analyze` limpo, `verificar_l10n` e `check_arb` limpos.
+
+**Limite declarado:** a **latência de áudio** do clique não foi medida nesta sessão (sem saída de som aqui) — a lógica está provada; o ouvido do dono valida o tempo real.
 ## [feat] Preferência de acidentes: `bemóis` × `sustenidos` para fora da escala (2026-12-06)
 
 A armadura decide as sete notas do tom; **fora dela** (empréstimo/dominante secundária) a escrita era fixa em bemóis. Agora é **escolha do usuário**, com padrão bemóis para não mexer no que está salvo.
