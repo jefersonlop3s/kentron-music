@@ -171,11 +171,7 @@ pub fn estimar(acordes: &[ChordSegment], secoes: &[Section]) -> Option<Estimativ
     Some(Estimativa {
         tonica,
         menor,
-        nome: format!(
-            "{}{}",
-            crate::chords::nome_da_classe(tonica),
-            if menor { "m" } else { "" }
-        ),
+        nome: crate::chords::nome_do_tom(tonica, menor),
         forca,
         margem,
         mediante,

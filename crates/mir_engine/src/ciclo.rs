@@ -13,7 +13,7 @@
 
 use serde::Serialize;
 
-use crate::chords::{ChordSegment, Qualidade, nome_da_classe};
+use crate::chords::{ChordSegment, Qualidade};
 
 /// Um tom estimado pelo ciclo, com a força e a margem sobre o segundo.
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -159,7 +159,7 @@ pub fn estimar(acordes: &[ChordSegment]) -> Option<Estimativa> {
     Some(Estimativa {
         tonica,
         menor,
-        nome: format!("{}{}", nome_da_classe(tonica), if menor { "m" } else { "" }),
+        nome: crate::chords::nome_do_tom(tonica, menor),
         forca,
         margem: forca - concorrente,
         mediante,

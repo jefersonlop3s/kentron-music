@@ -384,6 +384,17 @@ pub fn nome(tonica: usize, qualidade: Qualidade) -> String {
     format!("{}{}", nome_da_classe(tonica), qualidade.sufixo())
 }
 
+/// O nome do **tom** na grafia prática: `Bm`, não `Cbm` (a mesma regra da cifra).
+#[must_use]
+pub fn nome_do_tom(tonica: usize, menor: bool) -> String {
+    let grafia = Grafia {
+        tom: tonica,
+        menor,
+        pratica: true,
+    };
+    format!("{}{}", grafia.classe(tonica), if menor { "m" } else { "" })
+}
+
 /// Como [`nome`], com a grafia da **escala do tom**.
 #[must_use]
 pub fn nome_com(tonica: usize, qualidade: Qualidade, grafia: Grafia) -> String {

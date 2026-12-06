@@ -1,4 +1,9 @@
 # Changelog
+## [fix] O nome do tom também usa a grafia prática: `Bm`, não `Cbm` (2026-12-06)
+
+A medição com guitarra expôs o nome `Cbm` (a mesma classe de `Bm`) na tabela da bancada. O motor já devolvia `Bm`; a **bancada** imprimia o enarmônico teórico. Correção nos dois: `chords::nome_do_tom` usa a `Grafia.pratica` (testado: `Bm`, `Db`, `G`) e a bancada normaliza `Cb/Fb/E#/B#` na impressão.
+
+**Medido:** a tabela das 12 obras passa a mostrar `Bm` no lugar de `Cbm`; **MIREX inalterado** (as métricas usam classes, não nomes): motor 0,600 · ciclo 0,642 · cadência 0,792 · diatônico 0,558 · **voto 0,833**.
 ## [status] A verdade de tonalidade cresce para 12 obras — guitarra solo derruba os métodos (2026-12-06)
 
 Os três takes de guitarra elétrica do dono entraram como verdade (`verdade.json`): dois em **G** (com brincadeiras em **A**) e um iniciando em **Bm**, com as análises salvas em `~/Documents/kentron-gabaritos/_json/`.

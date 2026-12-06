@@ -269,7 +269,10 @@ def fundir(cands):
 def nome(t, modo):
     a = armadura(t, modo)
     bemol = min(a) <= 3 and len([x for x in a if x in (1, 3, 6, 8, 10)]) > len([x for x in a if x in (2, 4, 7, 9, 11)])
-    return (NOTAS[t] if not bemol else NOTAS[t].replace('#', 'b')) + ('' if modo == 'maior' else 'm')
+    base = NOTAS[t] if not bemol else NOTAS[t].replace('#', 'b')
+    # a mesma normalização prática da cifra: a bancada não imprime Cb/Fb
+    base = {'Cb': 'B', 'Fb': 'E', 'E#': 'F', 'B#': 'C'}.get(base, base)
+    return base + ('' if modo == 'maior' else 'm')
 
 
 def motor_do_json(d):
