@@ -98,6 +98,21 @@ if [ "$REFS_TOTAL" -gt 0 ] && [ "$REFS_DELETE" -eq "$REFS_TOTAL" ]; then
     exit 0
 fi
 
+# Stdin VAZIO não é "nada a verificar": medido em 2026-12-06, o wrapper `rtk`
+# fecha o stdin do hook e os gates escopados passaram a ver `RANGE` vazio —
+# um teste que nem compilava foi empurrado com "✅ flutter (0s)". Sem refs
+# lidos, a faixa cai para o que o HEAD tem além da `origin/main`; nunca para
+# "nada".
+if [ "$REFS_TOTAL" -eq 0 ]; then
+    base=$(git merge-base HEAD origin/main 2>/dev/null || true)
+    if [ -n "$base" ]; then
+        RANGE="$base..HEAD"
+    else
+        base=$(git rev-list --max-parents=0 HEAD 2>/dev/null | tail -1 || true)
+        [ -n "$base" ] && RANGE="$base..HEAD"
+    fi
+fi
+
 CHANGED_FILES=''
 if [ -n "$RANGE" ]; then
     CHANGED_FILES=$(git diff --name-only --diff-filter=ACMR "$RANGE" 2>/dev/null || true)
@@ -587,6 +602,18 @@ if [ -f "tools/check_arb.py" ]; then
             FAILED+=("arb")
         elif ! python3 tools/check_arb.py; then
             FAILED+=("arb")
+        fi
+    fi
+fi
+
+if [ -f "tools/verificar_toolchain.py" ]; then
+    if skipped toolchain; then
+        echo -e "${YELLOW}⏭  toolchain: pulado (HARNESS_SKIP)${NC}"
+    else
+        if ! precisa_de python3 "https://www.python.org/downloads/"; then
+            FAILED+=("toolchain")
+        elif ! python3 tools/verificar_toolchain.py; then
+            FAILED+=("toolchain")
         fi
     fi
 fi

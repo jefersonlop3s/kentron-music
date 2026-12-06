@@ -55,7 +55,7 @@ após corrigir o `LibraryPath` quebrado. **Primeira medição controlada feita**
 mesma nota (C4), mesmo gesto, Berlin Grand Piano × Steel String F: o **centroide**
 dá **772 Hz × 2257 Hz** (2,9×) e, uma oitava acima, **892 Hz × 2149 Hz** (2,4×); o
 **HNR não separa** (1,00 × 0,92/0,97). O que antes matava o centroide era o controle
-(altura e instrumento variando juntos), não a feature. [Medição](insights/2026-12-04-timbre-de-violao-e-piano-a-mesma-nota.md),
+(altura e instrumento variando juntos), não a feature. [Medição](../insights/2026-12-04-timbre-de-violao-e-piano-a-mesma-nota.md),
 medidor em `tools/bench/timbre_de_nota.py`. **Controle negativo executado e
 reprovado para o centroide:** quatro pads do Sigma Centauri chegam a **2082 Hz em
 C6**, a 3% do violão (2149) — o brilho sobe com a altura e o centroide mede
@@ -78,7 +78,7 @@ C6**, a 3% do violão (2149) — o brilho sobe com a altura e o centroide mede
 quadro e separa **o que** modula: no órgão, o wheel no **máximo** dá **14–15
 cents a 6 Hz** (altura) e no **zero** dá **tremolo de 0,35–0,42** (amplitude);
 no **centro**, modulação desligada (≤0,4 cents, ≤0,06). Provado em sintéticos:
-30 cents @5,5 Hz → **20,5 cents @5,6 Hz**; nota estável → **0,0**. [Medição](insights/2026-12-04-modulacao-de-orgao-zero-centro-maximo.md).
+30 cents @5,5 Hz → **20,5 cents @5,6 Hz**; nota estável → **0,0**. [Medição](../insights/2026-12-04-modulacao-de-orgao-zero-centro-maximo.md).
 
 ## Aceite (para o dia em que houver material e ADR)
 

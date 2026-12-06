@@ -1,6 +1,6 @@
 # ADR-0008 · Empacotamento do Rust: Native Assets em vez de Cargokit
 
-- **Status:** **aceito** (2026-11-20) — decisão do dono do projeto; adotado a partir do commit `bb44789` (branch `spike/native-assets`), com iOS e Android buildando e **rodando** sem CocoaPods e sem o aviso de SPM
+- **Status:** **aceito** (2026-11-20); **emenda de 2026-12-06 (ABIs Android) — aguardando o aceite do dono** — decisão do dono do projeto; adotado a partir do commit `bb44789` (branch `spike/native-assets`), com iOS e Android buildando e **rodando** sem CocoaPods e sem o aviso de SPM
 - **Decisão do plano:** continuação da ADR-0007 (ponte Rust ↔ Flutter)
 
 ## Contexto
@@ -56,3 +56,35 @@ Migrar o empacotamento do Rust para o backend **Native Assets**, eliminando o pl
 - ADR-0007 (mecanismo da ponte) e sua emenda.
 - Doc upstream (no repositório do `flutter_rust_bridge`, não neste): `manual/integrate/03-native-assets` e `manual/integrate/05-migrate-cargokit-to-native-assets` (PR #3285).
 - Spike local: branch `spike/native-assets`, com builds e execução medidos em 2026-11-20.
+
+
+## Emenda 2026-12-06 — ABIs Android: arm64 e x86_64 (32 bits fora)
+
+**Medido (build real, `flutter build apk --release`):**
+
+1. Sem `--target-platform`, o Flutter pede **armv7 + arm64 + x64**. O
+   `native_toolchain_rust` abortou antes de compilar porque
+   `rust-toolchain.toml` não listava `armv7-linux-androideabi`
+   (`RustValidationException`).
+2. Listado o alvo, o build **de novo** falhou:
+   `ort-sys@2.0.0-rc.15: no prebuilt binaries available for target
+   armv7-linux-androideabi` — o `dist.tsv` do ONNX Runtime publica só
+   `aarch64-linux-android` e `x86_64-linux-android` para Android.
+3. Com `--target-platform android-arm64`, o APK compilou e **rodou** no
+   aparelho (Motorola Edge 50 Neo, arm64-v8a): instalado por `adb install -r`,
+   tela inicial desenhada.
+
+**Decisão:** o Android do produto suporta **arm64-v8a** (aparelho) e
+**x86_64** (emulador). **armv7 sai do escopo** enquanto o runtime dos stems for
+o `ort`; não é escolha de produto, é limite da dependência. O build passa a ser
+`scripts/build-android-apk.sh` (declara os dois ABIs); o pin lista
+`aarch64-linux-android` e `x86_64-linux-android` — **nunca** armv7, que
+prometeria um ABI que quebra no build. O gate `tools/verificar_toolchain.py`
+(no `ci-local` e no `pre-push`) compara pin (raiz e crate) × script, e a prova
+`scripts/prova-verificar-toolchain.sh` cobre os dois sentidos (4 casos).
+
+**Consequência:** aparelhos 32-bit não são suportados nesta stack; o Google Play
+exige 64 bits desde 2019, então a perda prática é aparelho antigo/emulador x86.
+**Critério de revisão:** se o `ort` publicar armv7 (ou o runtime dos stems for
+trocado por um que publique), a emenda é revista e o ABI volta ao script e ao
+pin.

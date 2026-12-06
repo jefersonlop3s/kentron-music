@@ -1,4 +1,15 @@
 # Changelog
+## [build] Android: arm64 + x86_64, o APK que roda no aparelho (2026-12-06)
+
+O `flutter build apk --release` falhava **duas vezes**: o `rust-toolchain.toml` não listava `armv7-linux-androideabi` (o Flutter pede armv7+arm64+x64 por padrão) e, listado, o **`ort-sys` não publica binário para armv7** (o ONNX Runtime dos stems só tem `aarch64` e `x86_64` para Android).
+
+**Decisão (emenda da ADR-0008, aguardando aceite):** Android suporta **arm64-v8a** (aparelho) e **x86_64** (emulador); **armv7 sai do escopo** por limite da dependência, não por escolha. O build passa por **`scripts/build-android-apk.sh`** (declara `--target-platform android-arm64,android-x64`); o pin lista os dois alvos e **nunca** armv7.
+
+**Gate:** `tools/verificar_toolchain.py` compara pin (raiz × crate) com o script e recusa armv7; prova nos dois sentidos em `scripts/prova-verificar-toolchain.sh` (4 casos). Roda no `ci-local` e no `pre-push`.
+
+**Medido:** APK release (45 MB) instalado por `adb install -r` e **rodando** no Motorola Edge 50 Neo (arm64-v8a) — tela inicial desenhada. No caminho, os 67 MP3 (763 MB) e os 263 M4A do repertório (4,2 GB) foram copiados para `/sdcard/Music/Kentron/`.
+
+**Gate que mentia (achado no mesmo dia):** o wrapper `rtk git push` fecha o stdin do hook; sem refs lidos, `RANGE` ficava vazio e os gates escopados imprimiam "nada no push" — um teste que **nem compilava** foi empurrado com `✅ flutter (0s)`. O hook agora cai para `merge-base(HEAD, origin/main)..HEAD` quando não há refs; a próxima seção prova que o gate roda de verdade.
 ## [test] Biblioteca provada e prévia fora do produto (2026-12-06)
 
 **Biblioteca:** 4 testes de tela com a lista **injetada** (hermética, o disco não é tocado; a persistência real segue provada no `bridge_test`): lista obras/artista, biblioteca vazia não quebra, tocar a obra abre o leitor, obra com gravação mostra o ícone de áudio. A tela ganhou `listar` injetável (padrão: a ponte), no mesmo padrão do player do Estudo.

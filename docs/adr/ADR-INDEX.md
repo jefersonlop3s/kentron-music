@@ -12,7 +12,7 @@ Status: Proposto → Aceito | Rejeitado | Descontinuado | Substituído. **O acei
 | ADR-0005 | Escopo da R1: ChordPro primeiro; MusicXML/ATEX em R1.1 | Rejeitado | 2026-11-20 | kentron-music |
 | ADR-0006 | Song Bundle v1: formato de persistência e primeira dependência externa | Aceito | 2026-11-20 | kentron-music |
 | ADR-0007 | Ponte Rust ↔ Flutter: mecanismo e alvo do primeiro incremento | Aceito | 2026-11-20 | kentron-music |
-| ADR-0008 | Empacotamento do Rust: Native Assets em vez de Cargokit | Aceito | 2026-11-20 | kentron-music |
+| ADR-0008 | Empacotamento do Rust: Native Assets em vez de Cargokit | Aceito · **emenda 2026-12-06:** Android só arm64+x86_64 (o `ort-sys` não publica armv7); build por `scripts/build-android-apk.sh`, gate `verificar_toolchain.py` — **aguardando aceite** | 2026-11-20 · emenda 2026-12-06 | kentron-music |
 | ADR-0009 | Portão inicial da R1: alpha assistido antes do piloto de culto | Aceito, emendado pela ADR-0010 | 2026-11-21 | kentron-music |
 | ADR-0010 | Piloto automatizado antes do uso ao vivo | Aceito | 2026-11-21 | kentron-music |
 | ADR-0011 | MIR: primeiro incremento da análise de áudio | Aceito | 2026-11-21 | kentron-music |

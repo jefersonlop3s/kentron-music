@@ -10,5 +10,9 @@ targets = [
     "aarch64-apple-ios",
     "aarch64-apple-ios-sim",
     "aarch64-linux-android",
+    # ABIs Android suportados (emenda 2026-12-06 da ADR-0008): o ONNX Runtime
+    # não publica binário para armv7, então 32 bits sai do escopo. O gate
+    # `tools/verificar_toolchain.py` compara esta lista com o build script.
+    "x86_64-linux-android",
     "x86_64-apple-ios",
 ]

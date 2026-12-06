@@ -103,11 +103,7 @@ pub fn extrair(spectro: &Spectrogram, taxa: u32) -> Melodia {
 /// O HPSS é a parte cara da análise e a **textura por trecho** usa a mesma
 /// matriz (9×17): calcular uma vez para as duas evita varrer a música duas vezes.
 #[must_use]
-pub fn extrair_com_harmonico(
-    spectro: &Spectrogram,
-    taxa: u32,
-    harmonico: &[Vec<f32>],
-) -> Melodia {
+pub fn extrair_com_harmonico(spectro: &Spectrogram, taxa: u32, harmonico: &[Vec<f32>]) -> Melodia {
     let hz_por_bin = taxa as f32 / spectro.janela as f32;
     let classes = harmonico
         .iter()

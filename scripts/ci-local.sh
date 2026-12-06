@@ -88,6 +88,13 @@ cargo deny check
 step "i18n: paridade de ARBs"
 python3 tools/check_arb.py
 
+step "Android: toolchain × ABIs suportados + prova nos dois sentidos"
+# Medido em 2026-12-06: o rust-toolchain.toml não listava armv7 e o build
+# abortou; listado, o ort-sys não tem binário para armv7. O gate prende a lista
+# de alvos ao ABI que o build script pede.
+python3 tools/verificar_toolchain.py
+bash scripts/prova-verificar-toolchain.sh
+
 step "Docs: referências entre .md (verificar_refs.py)"
 # Estava FORA de toda a bateria até 2026-11-26 (medido: nenhuma referência ao
 # script em `ci-local.sh`, nos hooks ou no harness) — e é justamente ele que

@@ -11,6 +11,12 @@ import 'package:path_provider/path_provider.dart';
 /// usam o mesmo caminho em vez de repetir a regra. Vive num arquivo próprio para
 /// a `library_page` e a `audio_import_page` compartilharem sem depender uma da outra.
 String? _bibliotecaDirCache;
+
+/// Fixa o diretório da biblioteca nos **testes** (sem tocar em `~/.kentron`).
+@visibleForTesting
+void definirBibliotecaDirParaTeste(String? dir) {
+  _bibliotecaDirCache = dir;
+}
 String? _raizDoAppCache;
 
 /// A **raiz de dados do app**, no lugar que cada sistema espera:

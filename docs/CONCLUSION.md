@@ -3285,3 +3285,12 @@ Prévia. A **Biblioteca** era o buraco: núcleo do produto sem teste próprio. G
 áudio); a persistência real continua no `bridge_test`. A **Prévia** (mock) saiu do
 menu: ferramenta de desenvolvimento não entra na release. **207 testes Flutter**,
 analyze limpo. Falta o smoke manual das 11 telas no app macOS e a versão 0.1.0.
+
+## 2026-12-06 · Android: APK arm64 instalado e rodando
+
+O build Android estava quebrado em dois elos: pin sem armv7 (Native Assets
+aborta) e `ort-sys` sem binário armv7. A decisão ficou na emenda da ADR-0008 —
+Android = **arm64 + x86_64**, build por `scripts/build-android-apk.sh` — com o
+gate `tools/verificar_toolchain.py` (provado em 4 casos) no `ci-local` e no
+`pre-push`. APK release de 45 MB instalado e aberto no **Motorola Edge 50 Neo**
+(arm64-v8a). O repertório (67 MP3 + 263 M4A) foi copiado para o aparelho.

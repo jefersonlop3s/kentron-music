@@ -42,12 +42,17 @@ erros com assinatura própria, todos abaixo.
   silenciável por `flutter config --no-enable-swift-package-manager` (medido:
   build verde e aviso presente). Saída: sem plugin, por build hooks.
 - **`The rust-toolchain.toml does not include the target 'armv7-linux-androideabi'`**
-  em `flutter build apk` **sem** `--target-platform` → o APK debug padrão monta
-  todas as ABIs e o pin lista só as quatro que o produto usa. Não "conserte"
-  acrescentando ABIs ao pin sem provar que cada uma linka: o produto é
-  **arm64** (commit de ABI única), então o build explícito é
-  `flutter build apk --debug --target-platform android-arm64`. Medido em
-  2026-12-01.
+  em `flutter build apk` **sem** `--target-platform` → o Flutter pede armv7 +
+  arm64 + x64 por padrão. A tentação é listar armv7 no pin; **não faça**: o
+  `ort-sys` (ONNX Runtime dos stems) **não publica binário para armv7**
+  (`build/download/dist.tsv`), e o build falha depois com
+  `no prebuilt binaries available for target armv7-linux-androideabi` — dois
+  ciclos perdidos em 2026-12-06. O produto é **arm64 (aparelho) + x86_64
+  (emulador)**: use `scripts/build-android-apk.sh`, que passa
+  `--target-platform android-arm64,android-x64`; o pin lista os dois alvos e o
+  gate `tools/verificar_toolchain.py` prende a lista ao script (prova em
+  `scripts/prova-verificar-toolchain.sh`). `flutter run -d android` compila só
+  o ABI do aparelho e não precisa da flag.
 - **`DuplicateRelativeFileException: 2 files found with path 'lib/<abi>/libkentron_ffi.so'`**
   depois de trocar a ABI do build → sobra do build anterior em
   `build/app/generated/jniLibs`. `flutter clean` resolve; não é defeito do hook.
