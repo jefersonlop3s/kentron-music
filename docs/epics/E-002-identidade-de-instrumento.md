@@ -213,3 +213,9 @@ em **+22,5 dB/s**). O estimador (fit de dB por harmônico em notas de 1,0–1,4 
 batimento de cordas iguais e quadros acima de −25 dB) pega o ataque, não o
 decaimento. **Não é feature ainda** — precisa de rastreador de parcial com janela
 longa e remoção do batimento.
+
+**Emenda da ADR-0019 (2026-12-06):** com o material medido, a ADR registra que o
+expoente centroide × f0 separa **natural × processado** (0,85–0,86 × 0,18/0,01) e
+**não** instrumento; a regra de produto é **abster** em violão × guitarra limpa e
+dizer **"guitarra elétrica com efeito"** na processada. O critério que mudaria a
+decisão está declarado lá (separar o par limpo com margem, ≥3 notas, ≥2 gravações).

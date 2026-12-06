@@ -1,6 +1,6 @@
 # ADR-0019: Identidade de instrumento — rastreador de pitch, ataque e a saída abstinente
 
-**Status**: **Aceito quanto à DIREÇÃO** — implementação **bloqueada por material** (biblioteca de orquestra/piano reais, sala com vários microfones, a instalar)
+**Status**: **Aceito quanto à DIREÇÃO** (2026-11-29). **Emenda de 2026-12-06**: o material chegou e foi medido (violão real, guitarra limpa e com pedaleira, sampler); a identidade continua **não implementada** — agora não por falta de material, mas por **falta de feature**. A regra de produto da emenda aguarda o aceite do dono.
 **Data**: 2026-11-29
 **Repositório(s) afetado(s)**: `app-music` (`crates/mir_engine`)
 
@@ -46,3 +46,25 @@ Duas forças ficam contra qualquer atalho: (a) **um rótulo não é o objeto** �
 - **Evidência medida**: `docs/epics/E-001-registro-do-evento-e-alinhamento-metrico.md` — seções **F3.5** (textura), **F3.7** (vibrato reprovado), **F4/F5** (planicidade falsificada), **F6** (alta frequência), **F7** (controle perfeito com 136 loops).
 - **ADRs relacionadas**: **ADR-0014** (emenda de escopo: a melodia por classe fica; o rastreador é peça nova) · **ADR-0017** (o precedente para “modelo no motor”: licença dos pesos, tamanho e portão).
 - **Implementação**: **não iniciada** — bloqueada por material.
+
+
+## Emenda 2026-12-06 — o material chegou; o que ele mediu
+
+**Material (próprio, obrigado):** escala C3→C5 no **violão de aço** (condição declarada: afinação +19 cents global, intonação ±10 cents, precisa de luthier), a **mesma escala** na guitarra **Cort CR300** (2 humbuckers EMG ativos) por **AmpliTube limpo** e por **pedaleira** (overdrive + reverb + delay), e o patch `Steel String` do sampler nas mesmas notas.
+
+| feature (por nota) | resultado | lê o quê |
+|---|---|---|
+| **expoente centroide × f0** | violão **0,85** · guitarra AmpliTube **0,86** · guitarra+pedaleira **0,18** · patch **0,01** | **natural × processado**; não instrumento |
+| ataque (10–90%) | **4–20 ms** em todos | nada |
+| decaimento global (dB/s) | violão −10 a −22 · guitarra −9 a −14 (−3,5 segurada) · patch −3,9 | pulsado × sustentado; não real × sampler |
+| decaimento por harmônico | **instável** (C4 sim, C5 não) | — (não é feature) |
+| formante do corpo (100–400 Hz) | **sem diferença** entre violão e guitarra | — |
+
+**O que a medição decide:**
+
+1. **A direção de 2026-11-29 se mantém.** Nenhuma estatística de espectro vira rótulo de instrumento; os eixos seguem como **descritores**.
+2. **O expoente centroide × f0 é descritor de CADEIA, não de instrumento.** Ele separa natural (0,85–0,86) de processado/patch (0,18/0,01), mas **não** separa violão de guitarra limpa (0,85 × 0,86).
+3. **Regra de produto (dono, 2026-12-06):** violão × guitarra **limpa** → o motor **aponta a indefinição** (abstenção); guitarra **processada** → informa **"guitarra elétrica com efeito"**. O que se afirma é o **efeito/cadeia** — o que a evidência sustenta —, nunca a identidade do instrumento.
+4. **O critério que mudaria a decisão:** uma feature que separe **violão × guitarra limpa com margem**, em **≥3 notas** e **≥2 gravações por instrumento**, mantendo a abstenção; se for por modelo, passa pela **ADR-0017** (licença dos pesos, tamanho, portão).
+
+**Consequência:** a identidade de instrumento continua **fora do produto** — o que entra é o descritor de cadeia. O épico [E-002](../epics/E-002-identidade-de-instrumento.md) fica aberto no caso **acústico × elétrico limpo**, com o material e os controles já registrados.
