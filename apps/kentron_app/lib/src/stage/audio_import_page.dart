@@ -9,6 +9,7 @@ import 'package:kentron_app/src/stage/biblioteca_dir.dart';
 import 'package:kentron_app/src/stage/chord_dictionary_page.dart';
 import 'package:kentron_app/src/stage/cifra_renderizada.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
+import 'package:kentron_app/src/stage/grafia.dart';
 import 'package:kentron_app/src/stage/menu_principal.dart';
 import 'package:kentron_app/src/stage/modelo_do_whisper.dart';
 import 'package:kentron_app/src/stage/pesos_do_separador.dart';
@@ -35,8 +36,15 @@ Future<String?> escolherAudio() async {
 
 /// A análise do motor em streaming. Existe como função de topo para a tela poder
 /// receber um dublê nos testes — o default é a ponte de verdade (F1.1b).
-Stream<ProgressoAnalise> analisarAudio(String caminho) =>
-    analisarAudioComProgresso(caminho: caminho);
+Stream<ProgressoAnalise> analisarAudio(String caminho) async* {
+  // A preferência de acidentes é lida no momento de analisar: vale para a
+  // próxima análise, sem reiniciar o app.
+  final acidentes = await carregarAcidentes();
+  yield* analisarAudioComProgressoComGrafia(
+    caminho: caminho,
+    acidentes: acidentes.chave,
+  );
+}
 
 /// Salva a análise (chave = **hash do conteúdo**, ADR-0025). Função de topo para
 /// a tela receber um dublê nos testes.

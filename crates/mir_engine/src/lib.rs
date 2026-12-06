@@ -75,6 +75,9 @@ pub struct Opts {
     /// ler a vinheta e a prévia como música. O **medley** é protegido dentro de
     /// `cauda::detectar` — vão + trecho longo é marcado, não cortado.
     pub manter_cauda: bool,
+    /// Grafia das notas **fora** da escala do tom (`Eb` × `D#`). Dentro da
+    /// escala a armadura manda.
+    pub acidentes: crate::chords::Acidentes,
 }
 
 impl Default for Opts {
@@ -84,6 +87,7 @@ impl Default for Opts {
             salto: 1024,
             trecho_minimo_s: 15.0,
             manter_cauda: false,
+            acidentes: crate::chords::Acidentes::Bemois,
         }
     }
 }
@@ -352,6 +356,7 @@ pub fn analyze_com_com_audio(
             tom: tom.tom.tonica,
             menor: tom.tom.menor,
             pratica: true,
+            acidentes: opts.acidentes,
         };
         for trecho in &mut chords {
             trecho.acorde = chords::nome_com(trecho.tonica, trecho.qualidade_simplificada, grafia);

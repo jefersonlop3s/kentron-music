@@ -209,8 +209,19 @@ const ESCALAS: [[&str; 7]; 12] = [
     ["B", "C#", "D#", "E", "F#", "G#", "A#"],
 ];
 
+/// Como escrever a nota **fora da escala** do tom (a tecla preta de empréstimo):
+/// `Eb` ou `D#`. Dentro da escala a armadura decide, sempre.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Acidentes {
+    /// `Eb`, `Ab`, `Bb` (o padrão do motor e do repertório salvo).
+    #[default]
+    Bemois,
+    /// `D#`, `G#`, `A#`.
+    Sustenidos,
+}
+
 /// A grafia de uma classe de altura **no tom**: a escala manda; fora dela, a
-/// convenção de bemóis (a mesma que o resto do motor usa).
+/// preferência do usuário (bemóis × sustenidos).
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Grafia {
     /// Classe da tônica do tom (0 = C).
@@ -225,6 +236,8 @@ pub struct Grafia {
     /// `Bmaj7` (dono, 2026-12-04). A grafia teórica continua disponível com
     /// `pratica: false`.
     pub pratica: bool,
+    /// Grafia das notas fora da escala.
+    pub acidentes: Acidentes,
 }
 
 /// O enarmônico simples de um nome que a cifra não deve carregar.
@@ -265,9 +278,17 @@ impl Grafia {
                 };
             }
         }
-        TONICAS[classe % 12]
+        match self.acidentes {
+            Acidentes::Bemois => TONICAS[classe % 12],
+            Acidentes::Sustenidos => SUSTENIDAS[classe % 12],
+        }
     }
 }
+
+/// Nomes com **sustenido** (para a preferência do usuário, fora da escala).
+const SUSTENIDAS: [&str; 12] = [
+    "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B",
+];
 
 const TONICAS: [&str; 12] = [
     "C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B",
@@ -391,6 +412,7 @@ pub fn nome_do_tom(tonica: usize, menor: bool) -> String {
         tom: tonica,
         menor,
         pratica: true,
+        acidentes: Acidentes::Bemois,
     };
     format!("{}{}", grafia.classe(tonica), if menor { "m" } else { "" })
 }

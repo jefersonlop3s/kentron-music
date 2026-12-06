@@ -3245,3 +3245,12 @@ G/A/S e percentual. Texto nos três ARBs, teste de widget novo.
 
 **Validação:** `flutter analyze` limpo, **194 testes Flutter**, **195 + 88 Rust**,
 clippy e `verificar_l10n` limpos.
+
+## 2026-12-06 · Preferência de acidentes
+
+Dentro da escala a armadura manda (entregue antes); **fora** dela a escrita virou
+**escolha do usuário** (`bemóis` × `sustenidos`), com padrão bemóis. Cadeia
+completa: `Acidentes`/`Grafia` no motor, `Opts`, funções novas na ponte (as antigas
+delegam em bemóis), tela de Ajustes e `ajustes.json` preservando as outras chaves.
+
+**Validação:** 195 Rust, 198 Flutter, clippy, `verificar_l10n` e `check_arb` limpos.

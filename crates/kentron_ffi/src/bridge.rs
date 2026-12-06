@@ -273,6 +273,28 @@ pub struct ResumoAnalise {
 /// Arquivo inexistente, formato fora da matriz do Symphonia e análise que falhe
 /// devolvem mensagem legível — o Dart recebe exceção, nunca um resumo parcial.
 pub fn analisar_audio(caminho: String) -> Result<ResumoAnalise, String> {
+    analisar_audio_com_grafia(caminho, "bemois".to_owned())
+}
+
+/// As opções da análise, com a **grafia das notas fora da escala** escolhida pelo
+/// usuário (`bemois` ou `sustenidos`). Dentro da escala a armadura manda.
+fn opts_com_grafia(acidentes: &str) -> mir_engine::Opts {
+    let mut opts = mir_engine::Opts::default();
+    if acidentes.eq_ignore_ascii_case("sustenidos") {
+        opts.acidentes = mir_engine::chords::Acidentes::Sustenidos;
+    }
+    opts
+}
+
+/// Como [`analisar_audio`], com a preferência de acidentes do usuário.
+///
+/// # Errors
+///
+/// As mesmas de [`analisar_audio`].
+pub fn analisar_audio_com_grafia(
+    caminho: String,
+    acidentes: String,
+) -> Result<ResumoAnalise, String> {
     let caminho = caminho.trim();
     let path = std::path::Path::new(caminho);
     if !path.is_file() {
@@ -280,7 +302,7 @@ pub fn analisar_audio(caminho: String) -> Result<ResumoAnalise, String> {
     }
     let hash = hash_do_arquivo(caminho)?;
     let audio = mir_engine::decode::abrir(path)?;
-    let relatorio = mir_engine::analyze(&audio, &mir_engine::Opts::default());
+    let relatorio = mir_engine::analyze(&audio, &opts_com_grafia(&acidentes));
     Ok(resumo_de_analise(&relatorio, hash, audio.metadados))
 }
 
@@ -317,6 +339,15 @@ pub struct ProgressoAnalise {
 /// a tela não precisa de uma segunda chamada. Fechar o stream no Dart não
 /// interrompe a análise: o aviso se perde, o trabalho termina.
 pub fn analisar_audio_com_progresso(caminho: String, sink: StreamSink<ProgressoAnalise>) {
+    analisar_audio_com_progresso_com_grafia(caminho, "bemois".to_owned(), sink);
+}
+
+/// Como [`analisar_audio_com_progresso`], com a preferência de acidentes.
+pub fn analisar_audio_com_progresso_com_grafia(
+    caminho: String,
+    acidentes: String,
+    sink: StreamSink<ProgressoAnalise>,
+) {
     let emitir =
         |etapa: EtapaAnalise, fracao: f32, resumo: Option<ResumoAnalise>, erro: Option<String>| {
             // Se o Dart fechou o stream, a análise segue; só o aviso se perde.
@@ -355,7 +386,7 @@ pub fn analisar_audio_com_progresso(caminho: String, sink: StreamSink<ProgressoA
         }
     };
     emitir(EtapaAnalise::Analisar, 0.4, None, None);
-    let relatorio = mir_engine::analyze(&audio, &mir_engine::Opts::default());
+    let relatorio = mir_engine::analyze(&audio, &opts_com_grafia(&acidentes));
     emitir(
         EtapaAnalise::Concluida,
         1.0,

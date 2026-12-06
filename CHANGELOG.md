@@ -1,4 +1,11 @@
 # Changelog
+## [feat] Preferência de acidentes: `bemóis` × `sustenidos` para fora da escala (2026-12-06)
+
+A armadura decide as sete notas do tom; **fora dela** (empréstimo/dominante secundária) a escrita era fixa em bemóis. Agora é **escolha do usuário**, com padrão bemóis para não mexer no que está salvo.
+
+**Cadeia completa:** `chords::Acidentes` + `Grafia.acidentes` no motor (dentro da escala nada muda; testado: em D maior o Bb é `Bb` ou `A#`, e o F# continua `F#`) · `Opts.acidentes` · `analisar_audio_com_grafia` e `analisar_audio_com_progresso_com_grafia` na ponte (os nomes antigos delegam em bemóis) · tela **Ajustes** com a escolha, gravada em `ajustes.json` sem apagar as outras chaves · a análise lê a preferência no momento de analisar.
+
+**Validação:** **195 Rust** · **198 Flutter** (4 testes novos de persistência: ausente, salvar/ler, preservar `idioma`, arquivo corrompido) · clippy `-D warnings` · `verificar_l10n` e `check_arb` limpos.
 ## [perf] O HPSS é calculado uma vez: 13,2 s → 8,65 s por arquivo (2026-12-06)
 
 A `melody` e a `textura` por trecho calculavam a **mesma** matriz harmônica (HPSS 9×17) cada uma — a parte cara da análise ia duas vezes. Agora o `lib` calcula uma vez e passa às duas (`extrair_com_harmonico`, `medir_com_harmonico`), com as assinaturas antigas preservadas para os testes.
