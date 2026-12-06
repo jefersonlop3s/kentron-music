@@ -252,6 +252,9 @@ class AudioImportPage extends StatefulWidget {
     this.diagnosticoMemoria = carregarDiagnosticoDeMemoria,
     this.modelosWhisper = modelosDoWhisper,
     this.baixarModeloWhisper = baixarModeloDoWhisper,
+    this.carregarModelo = carregarModeloEscolhido,
+    this.salvarModelo = salvarModeloEscolhido,
+    this.removerModelo = removerModeloDoWhisper,
     this.escolherStems = escolherPacoteDeStems,
     this.importarStems = importarPacoteDeStems,
   });
@@ -337,7 +340,7 @@ class AudioImportPage extends StatefulWidget {
   medirAfinacao;
 
   /// Roda a transcrição **experimental** (F4.3). Default: `whisper-cli` local.
-  final Future<String> Function(String caminhoAudio) transcrever;
+  final Future<String> Function(String caminhoAudio, {String? caminhoModelo}) transcrever;
 
   /// Diz se o `whisper-cli` está disponível. Default: o caminho do runbook.
   final bool Function() verWhisper;
@@ -372,6 +375,11 @@ class AudioImportPage extends StatefulWidget {
     void Function(ProgressoDoModelo)? aoProgredir,
   })
   baixarModeloWhisper;
+
+  /// Lê/grava/remove o **modelo em uso** (persistido no `ajustes.json`).
+  final Future<String?> Function() carregarModelo;
+  final Future<void> Function(String?) salvarModelo;
+  final Future<void> Function(ModeloWhisper modelo) removerModelo;
 
   /// Escolha do pacote de stems (multi-seleção). Default: `file_selector`.
   final Future<List<String>?> Function() escolherStems;
@@ -420,6 +428,7 @@ class _AudioImportPageState extends State<AudioImportPage> {
   String? _erroTranscricao;
   List<ModeloWhisper> _modelosWhisper = <ModeloWhisper>[];
   String? _modeloEscolhido;
+  String? _modeloTranscritor;
   bool _baixandoModelo = false;
   ProgressoDoModelo? _progressoModelo;
   String? _erroModelo;
@@ -433,16 +442,17 @@ class _AudioImportPageState extends State<AudioImportPage> {
   late final bool _desktop = widget.ehDesktop();
   late final bool _binarioWhisper = widget.verWhisper();
 
-  /// O modelo instalado (o primeiro do catálogo que confere) — a transcrição
-  /// usa **esse**, e sem nenhum o botão diz o que falta.
-  ModeloWhisper? get _modeloInstalado {
+  /// O modelo **em uso**: o escolhido, quando está instalado. Sem escolha
+  /// instalada, a transcrição fica desligada — o app não troca de modelo por
+  /// conta própria.
+  ModeloWhisper? get _modeloEmUso {
     for (final m in _modelosWhisper) {
-      if (m.instalado) return m;
+      if (m.id == _modeloEscolhido && m.instalado) return m;
     }
     return null;
   }
 
-  bool get _whisperDisponivel => _binarioWhisper && _modeloInstalado != null;
+  bool get _whisperDisponivel => _binarioWhisper && _modeloEmUso != null;
 
   @override
   void initState() {
@@ -453,15 +463,74 @@ class _AudioImportPageState extends State<AudioImportPage> {
   Future<void> _carregarModelos() async {
     try {
       final modelos = await widget.modelosWhisper();
+      if (modelos.isEmpty) return;
+      final salvo = await widget.carregarModelo();
       if (!mounted) return;
-      setState(() {
-        _modelosWhisper = modelos;
-        _modeloEscolhido ??= modelos
+      final instalados = modelos.where((m) => m.instalado).toList();
+      String escolhido;
+      if (salvo != null && instalados.any((m) => m.id == salvo)) {
+        escolhido = salvo;
+      } else if (instalados.isNotEmpty) {
+        escolhido = instalados.first.id;
+      } else {
+        escolhido = modelos
             .firstWhere((m) => m.padrao, orElse: () => modelos.first)
             .id;
+      }
+      setState(() {
+        _modelosWhisper = modelos;
+        _modeloEscolhido = escolhido;
       });
     } on Object {
       // Sem catálogo a tela segue sem a seção; a transcrição falha alto.
+    }
+  }
+
+  /// Troca o modelo em uso e **persiste** (a próxima abertura usa o mesmo).
+  Future<void> _escolherModelo(String? id) async {
+    if (id == null) return;
+    setState(() => _modeloEscolhido = id);
+    try {
+      await widget.salvarModelo(id);
+    } on Object catch (erro) {
+      if (mounted) setState(() => _erroModelo = '$erro');
+    }
+  }
+
+  /// Remove o modelo em uso, com confirmação — apagar 181 MB–1,5 GB não é
+  /// acidente que se desfaça com um toque.
+  Future<void> _removerModelo() async {
+    final modelo = _modeloEmUso;
+    if (modelo == null) return;
+    final l10n = CoreL10n.of(context);
+    final confirmou = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.modeloWhisperRemover),
+        content: Text(l10n.modeloWhisperRemoverConfirmar(modelo.rotulo)),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l10n.acaoCancelar),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l10n.modeloWhisperRemover),
+          ),
+        ],
+      ),
+    );
+    if (confirmou != true || !mounted) return;
+    try {
+      await widget.removerModelo(modelo);
+      await _carregarModelos();
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(l10n.modeloWhisperRemovido)));
+      }
+    } on Object catch (erro) {
+      if (mounted) setState(() => _erroModelo = '$erro');
     }
   }
 
@@ -574,12 +643,22 @@ class _AudioImportPageState extends State<AudioImportPage> {
     setState(() {
       _transcrevendo = true;
       _erroTranscricao = null;
+      _modeloTranscritor = null;
     });
     try {
-      final texto = await widget.transcrever(caminho);
+      final modelo = _modeloEmUso;
+      // A escolha explícita manda; o `whisper-cli` recebe o caminho, não deixa
+      // o núcleo escolher "o primeiro da pasta".
+      final texto = await widget.transcrever(
+        caminho,
+        caminhoModelo: modelo?.caminho,
+      );
       if (!mounted) return;
       _transcricao.text = texto;
       _transcricao.selection = TextSelection.collapsed(offset: texto.length);
+      setState(() => _modeloTranscritor = modelo?.rotulo);
+      // O log do host diz qual modelo produziu o texto (atribuição do erro).
+      debugPrint('whisper: ${modelo?.rotulo ?? 'modelo padrão'} (${modelo?.caminho ?? 'disco'})');
     } on Object catch (erro) {
       if (!mounted) return;
       setState(() => _erroTranscricao = '$erro');
@@ -1109,6 +1188,14 @@ class _AudioImportPageState extends State<AudioImportPage> {
                 border: const OutlineInputBorder(),
               ),
             ),
+            if (_modeloTranscritor != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  l10n.modeloWhisperUsado(_modeloTranscritor!),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
             const SizedBox(height: 8),
             // O **modelo da transcrição** (F4.3): catálogo com o small como
             // padrão — o de melhor erro medido — e o download na pasta de dados
@@ -1118,78 +1205,88 @@ class _AudioImportPageState extends State<AudioImportPage> {
                 l10n.modeloWhisperTitulo,
                 style: Theme.of(context).textTheme.titleSmall,
               ),
-              if (_modeloInstalado == null) ...<Widget>[
-                const SizedBox(height: 4),
-                DropdownButtonFormField<String>(
-                  initialValue: _modeloEscolhido,
-                  isExpanded: true,
-                  decoration: InputDecoration(
-                    isDense: true,
-                    helperText: l10n.modeloWhisperDica,
-                    helperMaxLines: 2,
-                  ),
-                  items: <DropdownMenuItem<String>>[
-                    for (final m in _modelosWhisper)
-                      DropdownMenuItem<String>(
-                        value: m.id,
-                        child: Text(
-                          '${m.rotulo} · ${(m.bytes.toInt() / 1000000).round()} MB'
-                          '${m.instalado ? ' · ${l10n.modeloWhisperInstalado}' : ''}',
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                  ],
-                  onChanged: _baixandoModelo
-                      ? null
-                      : (id) => setState(() => _modeloEscolhido = id),
+              const SizedBox(height: 4),
+              DropdownButtonFormField<String>(
+                initialValue: _modeloEscolhido,
+                isExpanded: true,
+                decoration: InputDecoration(
+                  isDense: true,
+                  helperText: l10n.modeloWhisperEscolhaDica,
+                  helperMaxLines: 2,
                 ),
-                if (_baixandoModelo) ...<Widget>[
-                  const SizedBox(height: 6),
-                  LinearProgressIndicator(value: _progressoModelo?.fracao),
-                  if (_progressoModelo != null)
-                    Text(
-                      l10n.modeloWhisperBaixando(
-                        (_progressoModelo!.recebidos / 1000000).round(),
-                        (_progressoModelo!.total / 1000000).round(),
-                      ),
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                ] else
-                  Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: FilledButton.tonalIcon(
-                      onPressed: () {
-                        final escolhido = _modelosWhisper.firstWhere(
-                          (m) => m.id == _modeloEscolhido,
-                          orElse: () => _modelosWhisper.first,
-                        );
-                        _baixarModelo(escolhido);
-                      },
-                      icon: const Icon(Icons.download_outlined, size: 18),
-                      label: Text(
-                        l10n.modeloWhisperBaixar(
-                          ((_modelosWhisper
-                                      .firstWhere(
-                                        (m) => m.id == _modeloEscolhido,
-                                        orElse: () => _modelosWhisper.first,
-                                      )
-                                      .bytes
-                                      .toInt()) /
-                                  1000000)
-                              .round(),
-                        ),
+                items: <DropdownMenuItem<String>>[
+                  for (final m in _modelosWhisper)
+                    DropdownMenuItem<String>(
+                      value: m.id,
+                      child: Text(
+                        '${m.rotulo} · ${(m.bytes.toInt() / 1000000).round()} MB'
+                        '${m.instalado ? ' · ${l10n.modeloWhisperInstalado}' : ''}'
+                        '${m.id == _modeloEmUso?.id ? ' · ${l10n.modeloWhisperEmUso}' : ''}',
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
+                ],
+                onChanged: _baixandoModelo ? null : _escolherModelo,
+              ),
+              if (_baixandoModelo) ...<Widget>[
+                const SizedBox(height: 6),
+                LinearProgressIndicator(value: _progressoModelo?.fracao),
+                if (_progressoModelo != null)
+                  Text(
+                    l10n.modeloWhisperBaixando(
+                      (_progressoModelo!.recebidos / 1000000).round(),
+                      (_progressoModelo!.total / 1000000).round(),
+                    ),
+                    style: Theme.of(context).textTheme.bodySmall,
                   ),
-                if (_erroModelo != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: Text(
-                      '${l10n.modeloWhisperFalhou}: $_erroModelo',
-                      style: TextStyle(color: cores.error, fontSize: 12),
+              ] else if (_modeloEmUso == null) ...<Widget>[
+                const SizedBox(height: 6),
+                FilledButton.tonalIcon(
+                  onPressed: () {
+                    final escolhido = _modelosWhisper.firstWhere(
+                      (m) => m.id == _modeloEscolhido,
+                      orElse: () => _modelosWhisper.first,
+                    );
+                    _baixarModelo(escolhido);
+                  },
+                  icon: const Icon(Icons.download_outlined, size: 18),
+                  label: Text(
+                    l10n.modeloWhisperBaixar(
+                      ((_modelosWhisper
+                                  .firstWhere(
+                                    (m) => m.id == _modeloEscolhido,
+                                    orElse: () => _modelosWhisper.first,
+                                  )
+                                  .bytes
+                                  .toInt()) /
+                              1000000)
+                          .round(),
                     ),
                   ),
+                ),
+              ] else ...<Widget>[
+                Row(
+                  children: <Widget>[
+                    Icon(Icons.check_circle_outline, size: 16, color: cores.primary),
+                    const SizedBox(width: 6),
+                    Text(l10n.modeloWhisperEmUso),
+                    const Spacer(),
+                    TextButton.icon(
+                      onPressed: _removerModelo,
+                      icon: const Icon(Icons.delete_outline, size: 18),
+                      label: Text(l10n.modeloWhisperRemover),
+                    ),
+                  ],
+                ),
               ],
+              if (_erroModelo != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(
+                    '${l10n.modeloWhisperFalhou}: $_erroModelo',
+                    style: TextStyle(color: cores.error, fontSize: 12),
+                  ),
+                ),
             ],
             const SizedBox(height: 8),
             // A transcrição experimental (F4.3): só desktop, com `whisper-cli`

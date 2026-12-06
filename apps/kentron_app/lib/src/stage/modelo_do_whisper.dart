@@ -1,7 +1,9 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
+import 'package:kentron_app/src/stage/idioma.dart' show arquivoDeAjustes;
 
 /// O **modelo do Whisper**: catálogo, download com retomada e instalação.
 ///
@@ -26,6 +28,65 @@ Future<bool> modeloDoWhisperInstalado(String id) async {
 /// O caminho canônico de um modelo (existe ou não).
 String caminhoDoModeloWhisper(ModeloWhisper modelo) =>
     '${raizDoApp()}/whisper/${modelo.arquivo}';
+
+/// A chave do modelo em uso no `ajustes.json` — a mesma preferência do idioma e
+/// dos acidentes, para não criar um arquivo por escolha.
+const chaveModeloWhisperEmUso = 'modelo_whisper';
+
+/// Lê o **modelo em uso** salvo. Ausente/ilegível devolve `null` (o app então
+/// mostra os modelos instalados e não inventa escolha).
+Future<String?> carregarModeloEscolhido({String? raiz}) async {
+  final arquivo = arquivoDeAjustes(raiz: raiz);
+  if (!arquivo.existsSync()) return null;
+  try {
+    final json = jsonDecode(await arquivo.readAsString());
+    if (json is! Map<String, dynamic>) return null;
+    final valor = json[chaveModeloWhisperEmUso];
+    return valor is String && valor.isNotEmpty ? valor : null;
+  } on Object {
+    return null;
+  }
+}
+
+/// Grava o modelo em uso **preservando as outras chaves** do `ajustes.json`.
+/// `null`/vazio remove a chave (nenhum modelo em uso).
+Future<void> salvarModeloEscolhido(String? id, {String? raiz}) async {
+  final arquivo = arquivoDeAjustes(raiz: raiz);
+  Map<String, dynamic> json = <String, dynamic>{};
+  if (arquivo.existsSync()) {
+    try {
+      final lido = jsonDecode(await arquivo.readAsString());
+      if (lido is Map<String, dynamic>) json = lido;
+    } on Object {
+      // arquivo corrompido: a gravação recomeça o mapa, sem derrubar o app
+    }
+  }
+  if (id == null || id.isEmpty) {
+    json.remove(chaveModeloWhisperEmUso);
+  } else {
+    json[chaveModeloWhisperEmUso] = id;
+  }
+  await arquivo.parent.create(recursive: true);
+  await arquivo.writeAsString(const JsonEncoder.withIndent('  ').convert(json));
+}
+
+/// Remove um modelo instalado (o arquivo e o parcial, se houver). Só apaga
+/// dentro da pasta `whisper/` — um caminho inesperado falha alto em vez de
+/// apagar arquivo do usuário. Se o removido era o modelo em uso, a escolha é
+/// limpa junto (não se guarda preferência por um arquivo que não existe).
+Future<void> removerModeloDoWhisper(ModeloWhisper modelo, {String? raiz}) async {
+  final caminho = File(modelo.caminho);
+  final pasta = Directory('${raiz ?? raizDoApp()}/whisper').absolute.path;
+  if (!caminho.absolute.path.startsWith('$pasta/')) {
+    throw StateError('recusado: ${caminho.path} não está em $pasta');
+  }
+  if (await caminho.exists()) await caminho.delete();
+  final parcial = File('${caminho.path}.part');
+  if (await parcial.exists()) await parcial.delete();
+  if (await carregarModeloEscolhido(raiz: raiz) == modelo.id) {
+    await salvarModeloEscolhido(null, raiz: raiz);
+  }
+}
 
 /// O progresso do download, em bytes.
 class ProgressoDoModelo {

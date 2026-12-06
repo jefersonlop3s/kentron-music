@@ -790,6 +790,28 @@
   "modeloWhisperBaixando": "{recebidos} of {total} MB",
   "modeloWhisperFalhou": "Could not download the model",
   "modeloWhisperDica": "The default is small: best measured error with a fraction of the memory.",
+  "modeloWhisperEmUso": "in use",
+  "modeloWhisperRemover": "Remove model",
+  "modeloWhisperRemoverConfirmar": "Remove {rotulo}? If it is in use, transcription has no model until another is downloaded.",
+  "modeloWhisperRemovido": "Model removed.",
+  "modeloWhisperUsado": "Transcribed with {rotulo}.",
+  "modeloWhisperEscolhaDica": "Transcription uses the model in use; the choice is saved.",
+  "@modeloWhisperRemoverConfirmar": {
+    "description": "Confirmation before deleting a downloaded speech model.",
+    "placeholders": {
+      "rotulo": {
+        "type": "String"
+      }
+    }
+  },
+  "@modeloWhisperUsado": {
+    "description": "Says which speech model produced the transcription.",
+    "placeholders": {
+      "rotulo": {
+        "type": "String"
+      }
+    }
+  },
   "@modeloWhisperBaixar": {
     "description": "Button that downloads the speech model.",
     "placeholders": {

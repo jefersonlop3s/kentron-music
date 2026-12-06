@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -214,5 +215,69 @@ void main() {
       isTrue,
       reason: 'erro que não é de conteúdo preserva os bytes baixados',
     );
+  });
+
+  test('a escolha do modelo persiste e preserva as outras chaves', () async {
+    final ajustes = File('${raiz.path}/ajustes.json');
+    await ajustes.writeAsString('{"idioma": "pt", "acidentes": "sustenidos"}');
+
+    await salvarModeloEscolhido('medium-q5_0', raiz: raiz.path);
+    expect(await carregarModeloEscolhido(raiz: raiz.path), 'medium-q5_0');
+
+    // As preferências vizinhas continuam lá.
+    final lido = jsonDecode(await ajustes.readAsString()) as Map<String, dynamic>;
+    expect(lido['idioma'], 'pt');
+    expect(lido['acidentes'], 'sustenidos');
+
+    // `null` limpa a escolha, sem apagar o resto.
+    await salvarModeloEscolhido(null, raiz: raiz.path);
+    expect(await carregarModeloEscolhido(raiz: raiz.path), isNull);
+    final depois = jsonDecode(await ajustes.readAsString()) as Map<String, dynamic>;
+    expect(depois['idioma'], 'pt');
+  });
+
+  test('remover apaga o arquivo e limpa a escolha quando era o modelo em uso',
+      () async {
+    final pasta = Directory('${raiz.path}/whisper')..createSync(recursive: true);
+    final arquivo = File('${pasta.path}/ggml-teste.bin')..writeAsBytesSync(conteudo);
+    final m = ModeloWhisper(
+      id: 'teste',
+      rotulo: 'Teste',
+      nota: 'teste',
+      url: '',
+      sha256: 'a' * 64,
+      bytes: BigInt.from(conteudo.length),
+      arquivo: 'ggml-teste.bin',
+      instalado: true,
+      padrao: true,
+      caminho: arquivo.path,
+    );
+    await salvarModeloEscolhido('teste', raiz: raiz.path);
+
+    await removerModeloDoWhisper(m, raiz: raiz.path);
+
+    expect(arquivo.existsSync(), isFalse);
+    expect(await carregarModeloEscolhido(raiz: raiz.path), isNull);
+  });
+
+  test('remover recusa caminho fora da pasta whisper', () async {
+    final fora = File('${raiz.path}/outro.bin')..writeAsBytesSync(conteudo);
+    final m = ModeloWhisper(
+      id: 'x',
+      rotulo: 'X',
+      nota: '',
+      url: '',
+      sha256: 'a' * 64,
+      bytes: BigInt.from(conteudo.length),
+      arquivo: 'outro.bin',
+      instalado: true,
+      padrao: false,
+      caminho: fora.path,
+    );
+    await expectLater(
+      removerModeloDoWhisper(m, raiz: raiz.path),
+      throwsA(isA<StateError>()),
+    );
+    expect(fora.existsSync(), isTrue, reason: 'nada do usuário foi apagado');
   });
 }

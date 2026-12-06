@@ -3303,3 +3303,12 @@ instalado (o debug declara a permissão e escondia o defeito). A permissão entr
 no manifesto principal e um teste lê o manifesto de produção. A emenda de ABIs
 da ADR-0008 foi aceita (arm64 + x86_64) e o `build-android-apk.sh` corrigido
 (`--project-dir` não existe no Flutter).
+
+## 2026-12-06 · Modelo da transcrição selecionável (GAP fechado)
+
+O seletor do Whisper passou a existir em qualquer estado, com `instalado` e `em
+uso`; a escolha vive no `ajustes.json` (`modelo_whisper`) e é validada contra o
+disco; dá para baixar outro modelo e remover o instalado (confirmação + guarda de
+pasta); a transcrição recebe o **caminho do modelo em uso** e a tela diz qual
+transcreveu. **215 testes Flutter**, analyze/l10n/ARB limpos. Escopo global
+declarado (não por obra).

@@ -1,4 +1,9 @@
 # Changelog
+## [feat] O modelo da transcrição é escolhido, persiste e é dito (2026-12-06)
+
+O GAP de 2026-12-02 está fechado: o seletor de modelo do Whisper **não some** mais depois do primeiro download, a escolha **persiste** no `ajustes.json` (`modelo_whisper`, preservando idioma e acidentes), dá para **baixar outro** e **remover** o instalado (com confirmação e recusa de caminho fora de `whisper/`), e a transcrição usa **o modelo em uso** — o caminho vai explícito ao `whisper-cli`, não "o primeiro `.bin` da pasta". O resultado mostra **"Transcrito com <rótulo>"** e o host loga o modelo.
+
+**Provas:** 7 testes do serviço (persistência, remoção, guarda de caminho) e 4 de tela (seletor sempre visível/com `em uso`, escolha persistida, modelo escolhido na transcrição, remoção confirmada). **215 testes Flutter**, analyze/l10n/ARB limpos. **Limite:** escolha global (não por obra) — declarado.
 ## [fix] Release Android com rede: o download do separador funciona (2026-12-06)
 
 O manifesto de **release** não declarava `INTERNET` (só o de debug). O código do download do peso (ADR-0027: progresso, `Range`, sha256 conferido pela ponte) já estava ligado à importação, mas no APK instalado qualquer requisição morria — o debug escondia o defeito. `uses-permission INTERNET` entra no manifesto principal; o teste `manifest_android_test.dart` lê o manifesto de produção e reprova se a permissão sumir.

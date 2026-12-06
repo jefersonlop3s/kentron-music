@@ -114,13 +114,16 @@ Widget _app({
   Future<AfinacaoResumo> Function(String, List<double>)? medirAfinacao,
   bool Function()? ehDesktop,
   bool Function()? verWhisper,
-  Future<String> Function(String)? transcrever,
+  Future<String> Function(String, {String? caminhoModelo})? transcrever,
   Future<PesosInfo> Function()? informacoesPesos,
   Future<PesosInfo> Function(void Function(ProgressoDoDownload))? baixarPesos,
   Future<String?> Function()? escolherPesos,
   Future<PesosInfo> Function(String)? instalarPesos,
   Future<MemoriaParaSeparar> Function()? diagnosticoMemoria,
   Future<List<ModeloWhisper>> Function()? modelosWhisper,
+  Future<String?> Function()? carregarModelo,
+  Future<void> Function(String?)? salvarModelo,
+  Future<void> Function(ModeloWhisper)? removerModelo,
   Future<List<String>?> Function()? escolherStems,
   Future<Stems> Function(String, List<String>)? importarStems,
   Future<SongSummary> Function(String, {String titulo, String? tom, String? rotulo})?
@@ -189,7 +192,9 @@ Widget _app({
     // F4.3: a transcrição é dublada; sem whisper, o botão fica desligado.
     ehDesktop: ehDesktop ?? () => true,
     verWhisper: verWhisper ?? () => false,
-    transcrever: transcrever ?? (_) async => 'letra transcrita',
+    transcrever:
+        transcrever ??
+        (_, {String? caminhoModelo}) async => 'letra transcrita',
     // ADR-0027: por padrão o peso está instalado — as suítes antigas existem
     // para a separação, não para o download.
     informacoesPesos:
@@ -231,6 +236,9 @@ Widget _app({
             caminho: '/tmp/whisper/ggml-small-q5_1.bin',
           ),
         ],
+    carregarModelo: carregarModelo ?? () async => null,
+    salvarModelo: salvarModelo ?? (_) async {},
+    removerModelo: removerModelo ?? (_) async {},
     escolherStems: escolherStems ?? () async => null,
     importarStems:
         importarStems ??
@@ -1459,7 +1467,7 @@ void main() {
         escolher: () async => '/tmp/musica.wav',
         analisar: (_) => Stream<ProgressoAnalise>.value(_concluido(resumo: _resumo())),
         verWhisper: () => true,
-        transcrever: (caminho) async {
+        transcrever: (caminho, {String? caminhoModelo}) async {
           chamadas.add(caminho);
           return 'Santo, santo, santo';
         },
@@ -1493,7 +1501,7 @@ void main() {
         escolher: () async => '/tmp/musica.wav',
         analisar: (_) => Stream<ProgressoAnalise>.value(_concluido(resumo: _resumo())),
         verWhisper: () => true,
-        transcrever: (_) async {
+        transcrever: (_, {String? caminhoModelo}) async {
           rodou = true;
           return 'não devia rodar';
         },
@@ -1561,5 +1569,129 @@ void main() {
       find.widgetWithText(OutlinedButton, 'Transcrever (experimental)'),
     );
     expect(botao.onPressed, isNull, reason: 'no mobile a transcrição não roda');
+  });
+
+  /// Dois modelos instalados: é o cenário do GAP (small + medium).
+  List<ModeloWhisper> doisModelos() => <ModeloWhisper>[
+    ModeloWhisper(
+      id: 'small-q5_1',
+      rotulo: 'Small (q5_1)',
+      nota: 'padrão',
+      url: '',
+      sha256: 'a' * 64,
+      bytes: BigInt.from(190085487),
+      arquivo: 'ggml-small-q5_1.bin',
+      instalado: true,
+      padrao: true,
+      caminho: '/tmp/whisper/ggml-small-q5_1.bin',
+    ),
+    ModeloWhisper(
+      id: 'medium-q5_0',
+      rotulo: 'Medium (q5_0)',
+      nota: 'mais preciso',
+      url: 'https://exemplo/ggml-medium-q5_0.bin',
+      sha256: 'b' * 64,
+      bytes: BigInt.from(539000000),
+      arquivo: 'ggml-medium-q5_0.bin',
+      instalado: true,
+      padrao: false,
+      caminho: '/tmp/whisper/ggml-medium-q5_0.bin',
+    ),
+  ];
+
+  Future<void> abrirComModelos(
+    WidgetTester tester, {
+    Future<String?> Function()? carregarModelo,
+    Future<void> Function(String?)? salvarModelo,
+    Future<void> Function(ModeloWhisper)? removerModelo,
+    Future<String> Function(String, {String? caminhoModelo})? transcrever,
+  }) async {
+    tester.view.physicalSize = const Size(1200, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      _app(
+        escolher: () async => '/tmp/musica.wav',
+        analisar: (_) =>
+            Stream<ProgressoAnalise>.value(_concluido(resumo: _resumo())),
+        verWhisper: () => true,
+        modelosWhisper: () async => doisModelos(),
+        carregarModelo: carregarModelo ?? () async => 'small-q5_1',
+        salvarModelo: salvarModelo ?? (_) async {},
+        removerModelo: removerModelo ?? (_) async {},
+        transcrever:
+            transcrever ??
+            (_, {String? caminhoModelo}) async => 'letra transcrita',
+      ),
+    );
+    await tester.tap(find.text('Escolher arquivo de áudio'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('o seletor de modelo aparece sempre e marca o em uso', (
+    tester,
+  ) async {
+    await abrirComModelos(tester);
+
+    // O GAP: antes o seletor sumia depois de instalar o primeiro modelo.
+    expect(find.byType(DropdownButtonFormField<String>), findsOneWidget);
+    expect(find.textContaining('em uso'), findsWidgets);
+    expect(find.textContaining('Small (q5_1)'), findsWidgets);
+  });
+
+  testWidgets('escolher outro modelo persiste a escolha', (tester) async {
+    final salvos = <String?>[];
+    await abrirComModelos(
+      tester,
+      carregarModelo: () async => 'small-q5_1',
+      salvarModelo: (id) async => salvos.add(id),
+    );
+
+    await tester.tap(find.byType(DropdownButtonFormField<String>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Medium (q5_0)').last);
+    await tester.pumpAndSettle();
+
+    expect(salvos, <String?>['medium-q5_0']);
+  });
+
+  testWidgets('a transcrição usa o modelo em uso e diz qual foi', (tester) async {
+    String? usado;
+    await abrirComModelos(
+      tester,
+      carregarModelo: () async => 'medium-q5_0',
+      transcrever: (caminho, {String? caminhoModelo}) async {
+        usado = caminhoModelo;
+        return 'Santo, santo';
+      },
+    );
+
+    await tester.tap(find.text('Transcrever (experimental)'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Transcrever'));
+    await tester.pumpAndSettle();
+
+    expect(usado, '/tmp/whisper/ggml-medium-q5_0.bin');
+    expect(find.textContaining('Transcrito com Medium'), findsOneWidget);
+  });
+
+  testWidgets('remover o modelo em uso pede confirmação e chama o removedor', (
+    tester,
+  ) async {
+    final removidos = <String>[];
+    await abrirComModelos(
+      tester,
+      carregarModelo: () async => 'medium-q5_0',
+      removerModelo: (m) async => removidos.add(m.id),
+    );
+
+    await tester.tap(find.text('Remover modelo'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Remover Medium (q5_0)?'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Remover modelo'));
+    await tester.pumpAndSettle();
+
+    expect(removidos, <String>['medium-q5_0']);
   });
 }

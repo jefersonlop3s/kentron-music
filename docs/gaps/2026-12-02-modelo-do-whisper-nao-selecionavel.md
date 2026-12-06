@@ -3,7 +3,7 @@
 **Data:** 2026-12-02
 **Origem:** Dono: *"a escolha de qual llm usar não é selecionável… depois do primeiro uso, o que marcou, fica; gostaria de opção pra baixar um segundo modelo e poder escolher na transcrição"*
 **Severidade:** **Média** — a transcrição funciona, mas o usuário não controla o modelo (e o modelo muda o resultado)
-**Status:** **aberto**
+**Status:** **fechado em 2026-12-06** — os cinco requisitos entregues e provados (ver o fecho no fim)
 
 ---
 
@@ -36,3 +36,17 @@ Com **dois modelos instalados** (small + medium): escolher o medium, **fechar e 
 ## Por que não foi feito junto
 
 O catálogo e o download foram entregues como **primeira instalação** (o caso que desbloqueava a transcrição); a escolha persistente ficou de fora do contrato daquela entrega. É requisito novo do dono (2026-12-02) e entra como fase própria.
+
+## Fecho 2026-12-06 — o seletor existe, persiste e diz quem transcreveu
+
+| requisito | como ficou |
+|---|---|
+| **1. seletor sempre visível** | o dropdown aparece com **qualquer** estado (antes só sem modelo instalado); cada item diz tamanho, `instalado` e **`em uso`** |
+| **2. escolha persistente** | gravada em `ajustes.json` (`modelo_whisper`), preservando idioma/acidentes; lida no start e validada contra o disco (modelo salvo que sumiu não é usado) |
+| **3. baixar outro/remover** | escolher um modelo **não instalado** mostra o botão de download (com o tamanho); o instalado tem **Remover modelo**, com confirmação e recusa de caminho fora de `whisper/` |
+| **4. dizer qual transcreveu** | o `whisper-cli` recebe o **caminho do modelo em uso** (não "o primeiro `.bin`"), a tela mostra **"Transcrito com <rótulo>"** e o host loga `whisper: <rótulo> (<caminho>)` |
+| **5. escopo** | **global com última escolha** — o modelo depende do material/hardware, não da obra |
+
+**Provas:** 7 testes do serviço (persistência preservando chaves, remoção limpa a escolha, recusa fora da pasta) e 4 de tela (seletor sempre visível/marca o em uso, escolha persiste, transcrição usa o caminho escolhido e diz o rótulo, remoção pede confirmação). **215 testes Flutter**, `flutter analyze` limpo, `check_arb` e `verificar_l10n` limpos.
+
+**Limite declarado:** a escolha é **global**; escolha por obra não entrou (não foi pedida e o modelo não depende da música). O download de um segundo modelo continua sendo o mesmo caminho já provado (retomada + sha256 no núcleo).
