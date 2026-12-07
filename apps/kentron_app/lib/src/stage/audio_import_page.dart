@@ -144,12 +144,19 @@ Future<String> cifraComGradeDaLetra(
   String letra,
   String titulo, {
   String? compasso,
-}) => cifraComGrade(
-  caminho: caminho,
-  letra: letra,
-  titulo: titulo,
-  compasso: compasso,
-);
+}) async {
+  // A **mesma** preferência de acidentes da análise: sem isto a cifra gerada
+  // reanalisava com o padrão (bemóis) e escrevia `Db5` num tom de G com o
+  // usuário em sustenidos (aparelho, 2026-12-06).
+  final acidentes = await carregarAcidentes();
+  return cifraComGrade(
+    caminho: caminho,
+    letra: letra,
+    titulo: titulo,
+    compasso: compasso,
+    acidentes: acidentes.chave,
+  );
+}
 
 /// Salva na obra o **ChordPro gerado com a letra** — a notação que o leitor e o
 /// Estudo desenham.

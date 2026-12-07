@@ -109,6 +109,7 @@ abstract class RustLibApi extends BaseApi {
     required String letra,
     required String titulo,
     String? compasso,
+    required String acidentes,
   });
 
   Future<DadosDaObra> crateBridgeDadosDaObra({
@@ -526,6 +527,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     required String letra,
     required String titulo,
     String? compasso,
+    required String acidentes,
   }) {
     return handler.executeNormal(
       NormalTask(
@@ -535,6 +537,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_String(letra, serializer);
           sse_encode_String(titulo, serializer);
           sse_encode_opt_String(compasso, serializer);
+          sse_encode_String(acidentes, serializer);
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
@@ -547,7 +550,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: sse_decode_String,
         ),
         constMeta: kCrateBridgeCifraComGradeConstMeta,
-        argValues: [caminho, letra, titulo, compasso],
+        argValues: [caminho, letra, titulo, compasso, acidentes],
         apiImpl: this,
       ),
     );
@@ -555,7 +558,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   TaskConstMeta get kCrateBridgeCifraComGradeConstMeta => const TaskConstMeta(
     debugName: "cifra_com_grade",
-    argNames: ["caminho", "letra", "titulo", "compasso"],
+    argNames: ["caminho", "letra", "titulo", "compasso", "acidentes"],
   );
 
   @override

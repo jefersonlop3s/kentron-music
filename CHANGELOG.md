@@ -1,4 +1,9 @@
 # Changelog
+## [fix] A cifra respeita a preferência de acidentes ao ser gerada (2026-12-06)
+
+A tela de importação analisava com a preferência do usuário, mas o botão **"Ver cifra com grade"** chamava `cifra_com_grade`, que **reanalisava com `Opts::default()`** — em sustenidos, um acorde fora da escala saía `Db5` num tom de G (visto no aparelho). A ponte passou a receber `acidentes` e usa `opts_com_grafia`, a mesma regra da análise; bindings do FRB regenerados; chamadas dos testes E2E atualizadas.
+
+**Provas:** 88 testes da ponte, 224 Flutter, `analyze` limpo. O `Db5` da captura vira `C#5` na próxima geração de cifra (obras já salvas precisam ser regeradas).
 ## [fix] Leitura no celular: acordes, compasso, cópia da letra e pauta (2026-12-06)
 
 Cinco ajustes do uso real no aparelho:

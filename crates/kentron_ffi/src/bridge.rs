@@ -2444,6 +2444,7 @@ pub fn cifra_com_grade(
     letra: String,
     titulo: String,
     compasso: Option<String>,
+    acidentes: String,
 ) -> Result<String, String> {
     let letra = mir_engine::lyrics::do_usuario(&letra, None)
         .map_err(|erro| format!("letra inválida: {erro}"))?;
@@ -2452,9 +2453,13 @@ pub fn cifra_com_grade(
         return Err(format!("arquivo não encontrado: {caminho}"));
     }
     let audio = mir_engine::decode::abrir(path)?;
+    // A preferência de acidentes do usuário vale aqui **também**: esta função
+    // reanalisa o áudio para gerar a cifra e usava `Opts::default()` — com a
+    // preferência em sustenidos a cifra saía `Db5` em G (visto no aparelho,
+    // 2026-12-06). A análise da tela já usava `opts_com_grafia`; a geração não.
     let (mut relatorio, alinhadas) = mir_engine::analyze_com_letra(
         &audio,
-        &mir_engine::Opts::default(),
+        &opts_com_grafia(&acidentes),
         Some(&letra),
         None,
         None,
@@ -5778,6 +5783,7 @@ mod tests {
             "Santo santo\nSanto santo".to_owned(),
             "Teste".to_owned(),
             None,
+            "bemois".to_owned(),
         )
         .expect("gerar a cifra com grade");
         assert!(cifra.contains("{title: Teste}"), "{cifra}");

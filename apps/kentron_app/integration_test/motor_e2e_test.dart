@@ -111,6 +111,7 @@ void main() {
       caminho: audio.path,
       letra: 'Santo santo\nSenhor Deus',
       titulo: 'Prova em dispositivo',
+      acidentes: 'bemois',
     );
     expect(cifra, contains('{title: Prova em dispositivo}'));
     expect(cifra, contains('Santo santo'));

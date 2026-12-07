@@ -580,11 +580,13 @@ Future<String> cifraComGrade({
   required String letra,
   required String titulo,
   String? compasso,
+  required String acidentes,
 }) => RustLib.instance.api.crateBridgeCifraComGrade(
   caminho: caminho,
   letra: letra,
   titulo: titulo,
   compasso: compasso,
+  acidentes: acidentes,
 );
 
 /// Mede a **afinação** da gravação contra os alvos (Hz) da afinação escolhida

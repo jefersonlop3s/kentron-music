@@ -105,6 +105,7 @@ void main() {
       caminho: audio.path,
       letra: 'linha um\nlinha dois',
       titulo: 'Prova real em dispositivo',
+      acidentes: 'bemois',
     );
     expect(cifra, contains('{title: Prova real em dispositivo}'));
   });

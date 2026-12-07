@@ -3350,3 +3350,10 @@ compasso junto da escolha do arquivo; **copiar letra** em um clique; pauta com
 **8vb** (oitava deslocada até a mediana caber) e **toque abre a Partitura**
 (placeholder honesto). **224 testes Flutter**. Em aberto: letra no tempo do canto
 e precisão dos acordes.
+
+## 2026-12-06 · A cifra gerada respeita a preferência de acidentes
+
+`cifra_com_grade` reanalisava com `Opts::default()` e escrevia `Db5` num tom de
+G mesmo com o usuário em sustenidos. A ponte recebe `acidentes` e usa a mesma
+grafia da análise; binding regenerado. Obra já salva precisa ser regerada para
+a grafia nova.

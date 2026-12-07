@@ -299,6 +299,7 @@ fn wire__crate__bridge__cifra_com_grade_impl(
             let api_letra = <String>::sse_decode(&mut deserializer);
             let api_titulo = <String>::sse_decode(&mut deserializer);
             let api_compasso = <Option<String>>::sse_decode(&mut deserializer);
+            let api_acidentes = <String>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, String>((move || {
@@ -307,6 +308,7 @@ fn wire__crate__bridge__cifra_com_grade_impl(
                         api_letra,
                         api_titulo,
                         api_compasso,
+                        api_acidentes,
                     )?;
                     std::result::Result::Ok(output_ok)
                 })())
