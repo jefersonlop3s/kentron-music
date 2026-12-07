@@ -4,6 +4,8 @@
 Com o binário do `whisper-cli` no lugar e o **modelo ainda baixando** (o FP16 em 277/1625 MB), a tela dizia *"whisper-cli não encontrado neste computador"* — o dono leu como binário ausente. Agora são duas mensagens: sem binário (`transcricaoSemWhisper`) × sem modelo (`transcricaoSemModelo`). Teste cobre os dois.
 
 Registro da pesquisa e do plano de avaliação em [insight](docs/insights/2026-12-07-transcricao-musical-pesquisa-e-plano.md): large-v3-turbo FP16 em teste, re-medição vocal separado × mix, e modelos especialistas como spike com runtime novo.
+
+**Dependências (segurança):** `serde_json` 1.0.154 → **1.0.157** (RUSTSEC-2026-0649 e RUSTSEC-2026-0650) e `pin-project-lite` 0.2.18 → **0.2.19** (crate *yanked*); `cargo deny` volta a passar.
 ## [feat] A letra passa a cair no tempo do canto (2026-12-06)
 
 O `whisper-cli` passou a rodar com **`-ojf`** e o app junta os subtokens em **palavras com o segundo** em que foram cantadas (`PalavraTempo` na ponte). A geração da cifra recebe essa lista e o núcleo (`aderencia::alinhar_por_tempos`) faz o casamento global letra ↔ transcrição: cada linha herda o tempo da **primeira/última palavra casada** e o **trecho** que contém esse instante; linha sem par mantém o alinhamento por energia — nunca desaparece. A tela guarda as palavras da transcrição e as envia ao botão "Ver cifra com grade".
