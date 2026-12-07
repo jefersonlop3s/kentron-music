@@ -63,6 +63,10 @@ List<String> argumentosDoWhisper(String caminhoAudio, String caminhoModelo) {
   final modelo = File(caminhoModelo).absolute.path;
   // `-sns` (suppress non-speech) é **obrigatório** em voz cantada: sem ele o
   // modelo devolve `[música] [música] …` (medido, não hipótese — nota §2).
+  //
+  // **Sem `-nt`**: medido em 2026-12-06 no JSON (`-ojf`), o `-nt` (no
+  // timestamps) deixa **todos os offsets iguais** ao início do trecho — o
+  // timestamp que a cifra precisa some. O texto vem do JSON, não do stdout.
   return <String>[
     '-m',
     modelo,
@@ -71,7 +75,6 @@ List<String> argumentosDoWhisper(String caminhoAudio, String caminhoModelo) {
     '-l',
     'pt',
     '-np',
-    '-nt',
     '-sns',
   ];
 }
@@ -124,19 +127,41 @@ Future<ResultadoTranscricao> transcreverComWhisper(
       throw Exception('whisper-cli falhou (${resultado.exitCode})'
           '${stderr.isEmpty ? '' : ': $stderr'}');
     }
-    final texto = resultado.stdout.toString().trim();
+    final stdoutTexto = resultado.stdout.toString().trim();
     final json = File('${saida.path}.json');
     if (!json.existsSync()) {
       // O texto vale por si; sem JSON não há tempo, e a cifra cai na energia.
-      return (texto: texto, palavras: const <PalavraTempo>[]);
+      return (texto: stdoutTexto, palavras: const <PalavraTempo>[]);
     }
+    final conteudo = json.readAsStringSync();
+    final texto = textoDoJsonDoWhisper(conteudo);
     return (
-      texto: texto,
-      palavras: palavrasDoJsonDoWhisper(json.readAsStringSync()),
+      texto: texto.isEmpty ? stdoutTexto : texto,
+      palavras: palavrasDoJsonDoWhisper(conteudo),
     );
   } finally {
     if (pasta.existsSync()) pasta.deleteSync(recursive: true);
   }
+}
+
+/// O texto cantado, **sem os carimbos de tempo** que o stdout traria.
+String textoDoJsonDoWhisper(String textoJson) {
+  final Object? lido;
+  try {
+    lido = jsonDecode(textoJson);
+  } on FormatException {
+    return '';
+  }
+  if (lido is! Map<String, dynamic>) return '';
+  final segmentos = lido['transcription'];
+  if (segmentos is! List) return '';
+  final partes = <String>[];
+  for (final segmento in segmentos) {
+    if (segmento is! Map<String, dynamic>) continue;
+    final texto = segmento['text'];
+    if (texto is String && texto.trim().isNotEmpty) partes.add(texto.trim());
+  }
+  return partes.join(' ').trim();
 }
 
 /// Junta os tokens do JSON do whisper (`-ojf`) em **palavras com tempo**.

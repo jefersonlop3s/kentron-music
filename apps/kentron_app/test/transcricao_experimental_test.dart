@@ -27,7 +27,9 @@ void main() {
     final args = argumentosDoWhisper('/tmp/musica.wav', '/tmp/modelo.bin');
     expect(args, contains('-sns'));
     expect(args, contains('-np'));
-    expect(args, contains('-nt'));
+    // `-nt` **zera os offsets** no JSON do whisper (medido 2026-12-06): sem
+    // ele, o timestamp das palavras existe; o texto vem do JSON.
+    expect(args, isNot(contains('-nt')));
     expect(args[args.indexOf('-l') + 1], 'pt');
   });
 
