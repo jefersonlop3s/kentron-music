@@ -1,6 +1,6 @@
 # ADR-0031 · Separador de vocal para a transcrição: BS-RoFormer
 
-- **Status:** **Proposto** (2026-12-07) — decisão do dono pendente.
+- **Status:** **Aceito pelo dono em 2026-12-07** — o portão medido da decisão é a régua; o spike do candidato começa por ele.
 - **Decisão do plano:** responde à pesquisa do dono sobre transcrição musical e
   ao achado medido de que o separador atual **estraga** o vocal. Não altera a
   [ADR-0017](0017-separacao-de-bateria-por-modelo.md) (a separação de bateria
@@ -81,3 +81,27 @@ pior que não separar.
 - [ ] Download/instalação com retomada e hash (ADR-0027) e tela que diga o custo.
 - [ ] Transcrição com timestamps (ADR do timestamp, 2026-12-06) usando o vocal
       aprovado; fallback para o mix quando o separador não estiver instalado.
+
+## Spike 2026-12-07 — o portão de licença mudou o candidato
+
+**BS-RoFormer (viperx) — ONNX disponível, licença não.** Existe
+`xycld/BS-RoFormer-ONNX` (MIT **na conversão**), com fp32 ~615 MB e uint8
+~158 MB; o checkpoint é o `model_bs_roformer_ep_317_sdr_12.9755` (viperx),
+distribuído via `TRvlvr/model_repo`, que **não tem arquivo de licença**. O
+`port-bs-roformer-onnx` (projeto que exporta RoFormer para ONNX) **recusa
+redistribuir** esses pesos e diz por quê: “no one has granted redistribution
+rights for those weights”. O MIT do repositório ONNX não é uma concessão do
+autor dos pesos. **Reprovado no portão de licença.**
+
+**Mel-Band RoFormer (Kim) — o candidato limpo.** `musetric/vocal-separation-roformer-onnx`
+(e o re-upload `silverdaw/mel-band-roformer-vocals-onnx`), **MIT** declarado
+pelos autores dos pesos (KimberleyJensen/SYH99999), SDR de vocal **10,98 dB** no
+multisong, ONNX com grafo de ~5 MB + pesos fp16 ~707 MB, STFT no host
+(`n_fft=2048`, hop 441, janela Hann periódica, centro reflect, quadro de 1101
+frames ≈ 11 s, overlap-add de 8 s). Mesma família RoFormer, licença verificável.
+
+**Proposta de emenda (aguardando o dono):** trocar o candidato de BS-RoFormer
+para **Mel-Band RoFormer (Kim)**. O resto da ADR não muda — o portão continua
+(3 gravações, erro menor que o mix, ≥10% relativo, ONNX, memória, download com
+hash). Se o dono exigir o BS, é preciso aceitar por escrito a ambiguidade da
+licença dos pesos, o que este projeto não faz por padrão.

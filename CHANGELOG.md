@@ -1,7 +1,7 @@
 # Changelog
-## [adr] Separador de vocal: BS-RoFormer proposto, com portão medido (2026-12-07)
+## [adr] Separador de vocal: BS-RoFormer aceito, com portão medido (2026-12-07)
 
-A [ADR-0031](docs/adr/0031-separador-de-vocal-bs-roformer.md) registra o que a medição decidiu: o vocal do `htdemucs_6s` **não serve para ASR** (normalizado ou não), e o mix + `large-v3-turbo` FP16 é o fallback que entrega letra. O BS-RoFormer só entra se passar 3 gravações com erro de palavra **menor que o mix** (margem ≥10% relativa e sem perder em nenhuma), em ONNX, com licença e memória medidas (ADR-0028) e download com hash (ADR-0027). O separador atual continua nos stems do Estudo, não na transcrição.
+A [ADR-0031](docs/adr/0031-separador-de-vocal-bs-roformer.md) foi **aceita pelo dono** e registra o que a medição decidiu: o vocal do `htdemucs_6s` **não serve para ASR** (normalizado ou não), e o mix + `large-v3-turbo` FP16 é o fallback que entrega letra. O BS-RoFormer só entra se passar 3 gravações com erro de palavra **menor que o mix** (margem ≥10% relativa e sem perder em nenhuma), em ONNX, com licença e memória medidas (ADR-0028) e download com hash (ADR-0027). O separador atual continua nos stems do Estudo, não na transcrição.
 
 **Também:** a regra do dono `Em7/G = G6` está fixada em teste (`com_baixo(4, MenorSete, 55) = G6`); no clipe da verdade, o acorde sobre o baixo G é `Em` (sem o D), então `Em/G` está correto — o `Em7` é um transiente de 0,15 s com baixo Eb.
 

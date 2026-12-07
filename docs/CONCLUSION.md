@@ -3374,3 +3374,9 @@ com `large-v3-turbo` FP16 entrega a letra em 2,6 s/30 s. A ADR-0031 propõe o
 BS-RoFormer **se** vencer 3 gravações contra o mix, em ONNX, com licença e
 memória medidas. O separador atual fica nos stems. A regra `Em7/G = G6` está em
 teste; no clipe, o acorde é `Em` sem o D → `Em/G`.
+
+## 2026-12-07 · ADR-0031 aceita
+
+O dono aceitou a ADR-0031: o BS-RoFormer entra **se** vencer o portão medido (3
+gravações, erro de palavra menor que o mix, ≥10% relativo, ONNX, licença e
+memória); até lá, o mix + `large-v3-turbo` FP16 é o caminho da letra.
