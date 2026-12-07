@@ -1,4 +1,15 @@
 # Changelog
+## [fix] Leitura no celular: acordes, compasso, cópia da letra e pauta (2026-12-06)
+
+Cinco ajustes do uso real no aparelho:
+
+1. **Acordes adjacentes colados** (`Asus2Em`, `EmC`): o renderizador só separava quando a coluna da letra separava. Agora há sempre um espaço entre acordes; teste com `Asus2`+`Em`.
+2. **Compasso no topo**: o seletor 3/4 · 4/4 · 6/8 saiu do fim da tela e fica **junto da escolha do arquivo**.
+3. **Copiar letra para transcrição em um clique**: botão novo na seção "Letra e aderência" (habilitado ao digitar; o teste pegou o botão nascendo morto).
+4. **Pauta de fá em uma linha**: quando a linha do baixo está abaixo da pauta (G1/A1), o desenho **desloca a oitava** até a mediana cair na pauta e marca **`8vb`** — antes sete linhas suplementares faziam uma segunda "linha" ilegível.
+5. **Tocar na pauta abre a Partitura**: a tela `ScorePage` é o destino do gesto e diz o que existe hoje (a cifra com grade) — a pauta completa é R1.1.
+
+**Provas:** 224 testes Flutter, teste do deslocamento de oitava (G1→+7, G3→−7), teste de cópia e de navegação para a partitura. **Em aberto (registrado no PENDING):** alinhar a letra ao **tempo do canto** (ASR com timestamps) e a precisão dos acordes — não é ajuste de tela.
 ## [fix] Biblioteca em cartões no celular e build Android repetível (2026-12-06)
 
 No **aparelho** (411 dp), a tabela de 10 colunas da Biblioteca truncava título, artista e cabeçalhos (`David Quin…`, `T…`, `To…`). Abaixo de **720 dp** cada obra agora é um **cartão** (`ListTile`): título, artista · BPM · tom, anexar e o mesmo menu de ações; no desktop a tabela continua. Teste de tela em 400×800 prova que não há `Table` e que tocar o cartão abre o leitor.

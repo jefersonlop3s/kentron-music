@@ -65,6 +65,16 @@ void main() {
       );
     });
 
+    test('acorde adjacente ganha espaço (Asus2 + Em não viram Asus2Em)', () {
+      expect(
+        chordLine(const <ChordMark>[
+          ChordMark(position: 0, chord: 'Asus2'),
+          ChordMark(position: 5, chord: 'Em'),
+        ]),
+        'Asus2 Em',
+      );
+    });
+
     test('empurra acorde que invadiria o anterior', () {
       expect(
         chordLine(const <ChordMark>[

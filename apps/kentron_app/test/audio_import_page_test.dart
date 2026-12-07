@@ -7,7 +7,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/main.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
+import 'package:kentron_app/src/stage/bass_chart.dart';
 import 'package:kentron_app/src/stage/pesos_do_separador.dart';
+import 'package:kentron_app/src/stage/score_page.dart';
 import 'package:kentron_app/src/stage/audio_import_page.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -404,7 +406,8 @@ void main() {
     await tester.tap(find.text('Escolher arquivo de áudio'));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('o motor não decidiu'), findsOneWidget);
+    // Aparece no cartão da análise e no seletor de compasso (topo).
+    expect(find.textContaining('o motor não decidiu'), findsWidgets);
   });
 
   testWidgets('sem consenso, a tela mostra as duas leituras, não uma', (
@@ -982,10 +985,22 @@ void main() {
     expect(find.text('Separador de stems'), findsOneWidget);
     expect(find.textContaining('download de 136 MB'), findsOneWidget);
 
+    await tester.scrollUntilVisible(
+      find.text('Baixar separador (136 MB)'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Baixar separador (136 MB)'));
     await tester.pumpAndSettle();
 
     expect(instalado, isTrue);
+    await tester.scrollUntilVisible(
+      find.text('Separador instalado'),
+      -200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
     expect(find.text('Separador instalado'), findsOneWidget);
 
     // A lista é longa: o botão de separar fica abaixo da dobra.
@@ -1035,6 +1050,12 @@ void main() {
     await tester.tap(find.text('Escolher arquivo de áudio'));
     await tester.pumpAndSettle();
 
+    await tester.scrollUntilVisible(
+      find.text('Memória insuficiente agora para separar localmente.'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
     expect(
       find.text('Memória insuficiente agora para separar localmente.'),
       findsOneWidget,
@@ -1043,9 +1064,10 @@ void main() {
       find.textContaining('memória insuficiente agora'),
       findsOneWidget,
     );
+    // O aviso está **depois** do botão; para lê-lo, volta-se a subir.
     await tester.scrollUntilVisible(
       find.text('Separar stems'),
-      200,
+      -200,
       scrollable: find.byType(Scrollable).first,
     );
     await tester.pumpAndSettle();
@@ -1201,6 +1223,12 @@ void main() {
 
     await tester.tap(find.text('Escolher arquivo de áudio'));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Baixar separador (136 MB)'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Baixar separador (136 MB)'));
     await tester.pumpAndSettle();
 
@@ -1224,6 +1252,12 @@ void main() {
     );
 
     await tester.tap(find.text('Escolher arquivo de áudio'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Separar stems'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Separar stems'));
     await tester.pumpAndSettle();
@@ -1252,6 +1286,12 @@ void main() {
     );
 
     await tester.tap(find.text('Escolher arquivo de áudio'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Separar stems'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Separar stems'));
     await tester.pumpAndSettle();
@@ -1309,6 +1349,12 @@ void main() {
     final campos = find.byType(TextField);
     await tester.enterText(campos.at(0), 'Santo, santo'); // letra
     await tester.enterText(campos.at(1), 'santo santo'); // transcrição
+    await tester.scrollUntilVisible(
+      find.text('Medir aderência'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Medir aderência'));
     await tester.pumpAndSettle();
 
@@ -1348,6 +1394,12 @@ void main() {
     final campos = find.byType(TextField);
     await tester.enterText(campos.at(0), 'Santo, santo');
     await tester.enterText(campos.at(1), 'santo santo');
+    await tester.scrollUntilVisible(
+      find.text('Medir aderência'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Medir aderência'));
     await tester.pumpAndSettle();
 
@@ -1390,6 +1442,12 @@ void main() {
     final campos = find.byType(TextField);
     await tester.enterText(campos.at(0), 'Santo, santo');
     await tester.enterText(campos.at(1), 'santo santo');
+    await tester.scrollUntilVisible(
+      find.text('Medir aderência'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Medir aderência'));
     await tester.pumpAndSettle();
 
@@ -1430,6 +1488,12 @@ void main() {
     final campos = find.byType(TextField);
     await tester.enterText(campos.at(0), 'Santo, santo');
     await tester.enterText(campos.at(1), 'santo santo');
+    await tester.scrollUntilVisible(
+      find.text('Medir aderência'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Medir aderência'));
     await tester.pumpAndSettle();
 
@@ -1778,5 +1842,81 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(removidos, <String>['medium-q5_0']);
+  });
+
+  testWidgets('copiar a letra preenche a transcrição em um clique', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        escolher: () async => '/tmp/musica.wav',
+        analisar: (_) => Stream<ProgressoAnalise>.value(_concluido(resumo: _resumo())),
+      ),
+    );
+    await tester.tap(find.text('Escolher arquivo de áudio'));
+    await tester.pumpAndSettle();
+
+    // A seção "Letra e aderência" fica abaixo; rola até o campo da letra.
+    await tester.scrollUntilVisible(
+      find.text('Letra (do usuário)'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    final campoLetra = find.ancestor(
+      of: find.text('Letra (do usuário)'),
+      matching: find.byType(TextField),
+    );
+    await tester.enterText(campoLetra.first, 'Santo, santo, santo');
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Copiar letra para transcrição'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Copiar letra para transcrição'));
+    await tester.pumpAndSettle();
+
+    final campoTranscricao = find.ancestor(
+      of: find.text('Transcrição (do ASR ou colada)'),
+      matching: find.byType(TextField),
+    );
+    final transcricao = tester.widget<TextField>(campoTranscricao.first);
+    expect(transcricao.controller!.text, 'Santo, santo, santo');
+  });
+
+  testWidgets('tocar na pauta do baixo abre a partitura', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        escolher: () async => '/tmp/musica.wav',
+        analisar: (_) => Stream<ProgressoAnalise>.value(
+          _concluido(
+            resumo: _resumo(
+              linhaBaixo: <NotaLinhaBaixo>[
+                const NotaLinhaBaixo(
+                  inicioS: 0,
+                  fimS: 1,
+                  midi: 31,
+                  nota: 'G1',
+                  confianca: 0.9,
+                  sustentacao: 0.8,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Escolher arquivo de áudio'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byType(BassChart),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(BassChart));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ScorePage), findsOneWidget);
   });
 }

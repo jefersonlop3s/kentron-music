@@ -13,6 +13,7 @@ import 'package:kentron_app/src/stage/grafia.dart';
 import 'package:kentron_app/src/stage/menu_principal.dart';
 import 'package:kentron_app/src/stage/modelo_do_whisper.dart';
 import 'package:kentron_app/src/stage/pesos_do_separador.dart';
+import 'package:kentron_app/src/stage/score_page.dart';
 import 'package:kentron_app/src/stage/study_page.dart';
 import 'package:kentron_app/src/stage/titulo_da_gravacao.dart';
 import 'package:kentron_app/src/stage/transcricao_experimental.dart';
@@ -1025,6 +1026,28 @@ class _AudioImportPageState extends State<AudioImportPage> {
             icon: const Icon(Icons.audio_file_outlined),
             label: Text(l10n.audioImportPick),
           ),
+          const SizedBox(height: 12),
+          // O compasso fica **junto da escolha do arquivo** (dono, 2026-12-06):
+          // é decisão de leitura, não etapa final; o motor propõe, o músico decide.
+          Row(
+            children: <Widget>[
+              Text(l10n.audioImportTime),
+              const SizedBox(width: 12),
+              DropdownButton<String?>(
+                value: _compassoEscolhido,
+                onChanged: (valor) =>
+                    setState(() => _compassoEscolhido = valor),
+                items: <DropdownMenuItem<String?>>[
+                  DropdownMenuItem<String?>(
+                    value: null,
+                    child: Text(l10n.audioImportNoReading),
+                  ),
+                  for (final nome in const <String>['3/4', '4/4', '6/8'])
+                    DropdownMenuItem<String?>(value: nome, child: Text(nome)),
+                ],
+              ),
+            ],
+          ),
           const SizedBox(height: 24),
           if (_rodando) _ProgressoDeAnalise(evento: _progresso, l10n: l10n),
           if (_erro != null)
@@ -1213,6 +1236,33 @@ class _AudioImportPageState extends State<AudioImportPage> {
               ),
             ),
             const SizedBox(height: 8),
+            // Copiar a letra para a transcrição em **um clique**: é o caminho
+            // para medir a aderência quando a fonte é a própria letra (dono,
+            // 2026-12-06).
+            ValueListenableBuilder<TextEditingValue>(
+              valueListenable: _letra,
+              builder: (context, valor, _) => Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  // O botão nasce desabilitado; **digitar** na letra precisa
+                  // reabilitá-lo — sem a escuta, ele ficava morto até outro
+                  // rebuild (achado pelo teste, 2026-12-06).
+                  onPressed: valor.text.trim().isEmpty
+                      ? null
+                      : () {
+                          final texto = _letra.text;
+                          setState(() {
+                            _transcricao.text = texto;
+                            _transcricao.selection = TextSelection.collapsed(
+                              offset: texto.length,
+                            );
+                          });
+                        },
+                  icon: const Icon(Icons.content_copy, size: 18),
+                  label: Text(l10n.aderenciaCopiarLetra),
+                ),
+              ),
+            ),
             TextField(
               controller: _transcricao,
               minLines: 1,
@@ -1382,28 +1432,6 @@ class _AudioImportPageState extends State<AudioImportPage> {
                   style: TextStyle(color: cores.error),
                 ),
               ),
-            const SizedBox(height: 12),
-            // O **compasso indicado** (GAP de 2026-12-02): o motor propõe, o
-            // músico decide. A escolha vai para a grade da cifra e para o `{time}`.
-            Row(
-              children: <Widget>[
-                Text(l10n.audioImportTime),
-                const SizedBox(width: 12),
-                DropdownButton<String?>(
-                  value: _compassoEscolhido,
-                  onChanged: (valor) =>
-                      setState(() => _compassoEscolhido = valor),
-                  items: <DropdownMenuItem<String?>>[
-                    DropdownMenuItem<String?>(
-                      value: null,
-                      child: Text(l10n.audioImportNoReading),
-                    ),
-                    for (final nome in const <String>['3/4', '4/4', '6/8'])
-                      DropdownMenuItem<String?>(value: nome, child: Text(nome)),
-                  ],
-                ),
-              ],
-            ),
             if (_salvouCifra)
               Padding(
                 padding: const EdgeInsets.only(top: 4),
@@ -1907,6 +1935,9 @@ class _ResumoDaAnalise extends StatelessWidget {
             ],
             duracao: Duration(
               milliseconds: (resumo.duracaoS * 1000).round(),
+            ),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const ScorePage()),
             ),
           ),
         ],

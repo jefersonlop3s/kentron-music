@@ -15,6 +15,7 @@ class BassChart extends StatelessWidget {
     required this.trechos,
     required this.duracao,
     this.resumo,
+    this.onTap,
   });
 
   final List<BaixoTrecho> trechos;
@@ -24,6 +25,9 @@ class BassChart extends StatelessWidget {
 
   /// O resumo já localizado das notas (ex.: `E2 · G2 · A2`); `null` esconde.
   final String? resumo;
+
+  /// Toque na pauta — o gesto leva à partitura (que ainda não existe).
+  final VoidCallback? onTap;
 
   /// A altura do desenho da pauta.
   static const double altura = 120;
@@ -40,21 +44,44 @@ class BassChart extends StatelessWidget {
   /// de baixo da pauta: `0` = sobre a linha; `1` = no espaço logo acima.
   static int meiosEspacos(int midi) => diatonico(midi) - diatonico(43);
 
+  /// Quantos passos diatônicos deslocar para a **mediana** cair na pauta.
+  ///
+  /// `G1` (a linha do baixo real) fica 7 passos abaixo: desenhar no lugar
+  /// literal virava uma segunda linha de notas ilegível (dono, 2026-12-06).
+  /// O deslocamento é múltiplo de 7 (uma oitava) e a tela marca `8vb`/`8va`.
+  static int deslocamentoDaOitava(List<int> midis) {
+    if (midis.isEmpty) return 0;
+    final meios = midis.map(meiosEspacos).toList()..sort();
+    final mediana = meios[meios.length ~/ 2];
+    var deslocamento = 0;
+    while (mediana + deslocamento < 0) {
+      deslocamento += 7;
+    }
+    while (mediana + deslocamento > 6) {
+      deslocamento -= 7;
+    }
+    return deslocamento;
+  }
+
   @override
   Widget build(BuildContext context) {
     final cores = Theme.of(context).colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        SizedBox(
-          height: altura,
-          width: double.infinity,
-          child: CustomPaint(
-            painter: _PautaDoBaixo(
-              trechos: trechos,
-              duracao: duracao,
-              tinta: cores.onSurface.withValues(alpha: 0.55),
-              nota: cores.primary,
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: SizedBox(
+            height: altura,
+            width: double.infinity,
+            child: CustomPaint(
+              painter: _PautaDoBaixo(
+                trechos: trechos,
+                duracao: duracao,
+                tinta: cores.onSurface.withValues(alpha: 0.55),
+                nota: cores.primary,
+              ),
             ),
           ),
         ),
@@ -120,12 +147,30 @@ class _PautaDoBaixo extends CustomPainter {
     if (trechos.isEmpty) return;
     final totalS = math.max(duracao.inMicroseconds / 1e6, 0.001);
 
+    // A linha do baixo pode estar **abaixo** da pauta (G1/A1): desenhar no
+    // lugar literal exigia sete linhas suplementares e virava uma segunda
+    // "linha" ilegível (dono, 2026-12-06). Desloca a **oitava** até a mediana
+    // cair na pauta e marca `8vb` — a altura dita continua na lista de notas.
+    final deslocamento = BassChart.deslocamentoDaOitava(
+      trechos.map((t) => t.midi).toList(),
+    );
+    if (deslocamento != 0) {
+      final marca = TextPainter(
+        text: TextSpan(
+          text: deslocamento > 0 ? '8vb' : '8va',
+          style: TextStyle(color: tinta, fontSize: 10, fontFamily: 'monospace'),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      marca.paint(canvas, Offset(largura - marca.width - 4, _base + 4));
+    }
+
     for (final trecho in trechos) {
       if (trecho.fimS <= trecho.inicioS) continue;
       final x1 = (trecho.inicioS / totalS).clamp(0.0, 1.0) * largura;
       final x2 = (trecho.fimS / totalS).clamp(0.0, 1.0) * largura;
       final larguraDaNota = math.max(x2 - x1, 6.0);
-      final meio = BassChart.meiosEspacos(trecho.midi);
+      final meio = BassChart.meiosEspacos(trecho.midi) + deslocamento;
       final y = _base - meio * (espaco / 2);
 
       // Linhas suplementares: a nota fora da pauta precisa delas para ser lida.

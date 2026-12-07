@@ -16,7 +16,13 @@ String chordLine(List<ChordMark> marks) {
   final buffer = StringBuffer();
   var coluna = 0;
   for (final mark in ordenados) {
-    final alvo = mark.position < coluna ? coluna + 1 : mark.position;
+    // Acorde que começa na coluna onde o anterior terminou precisa de **um
+    // espaço**: `Asus2` + `Em` na coluna 5 viravam `Asus2Em` (visto no aparelho,
+    // 2026-12-06). Só há separação quando a letra separa; sem letra, o acorde
+    // nunca pode colar no anterior.
+    final alvo = (coluna > 0 && mark.position <= coluna)
+        ? coluna + 1
+        : mark.position;
     if (alvo > coluna) {
       buffer.write(''.padRight(alvo - coluna));
     }

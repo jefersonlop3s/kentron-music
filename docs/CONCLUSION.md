@@ -3340,3 +3340,13 @@ repetível: limpa `merged_jni_libs` (duplicava `libapp.so`) e o
 `GeneratedPluginRegistrant.java` (citava o `integration_test` do E2E). APK
 instalado e aberto no Motorola. **Tonalidade prática:** o estimador nomeava
 `Dbm` (só bemóis); agora usa a grafia do tom e diz `C#m`.
+
+## 2026-12-06 · Leitura no celular: acordes, compasso, cópia e pauta
+
+No aparelho, acordes adjacentes saíam colados (`Asus2Em`), o compasso ficava no
+fim da tela, não havia cópia da letra para a transcrição e a pauta de fá do
+baixo (G1/A1) virava duas linhas ilegíveis. Corrigidos: espaço entre acordes;
+compasso junto da escolha do arquivo; **copiar letra** em um clique; pauta com
+**8vb** (oitava deslocada até a mediana caber) e **toque abre a Partitura**
+(placeholder honesto). **224 testes Flutter**. Em aberto: letra no tempo do canto
+e precisão dos acordes.
