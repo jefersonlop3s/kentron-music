@@ -1,4 +1,11 @@
 # Changelog
+## [fix] Biblioteca em cartões no celular e build Android repetível (2026-12-06)
+
+No **aparelho** (411 dp), a tabela de 10 colunas da Biblioteca truncava título, artista e cabeçalhos (`David Quin…`, `T…`, `To…`). Abaixo de **720 dp** cada obra agora é um **cartão** (`ListTile`): título, artista · BPM · tom, anexar e o mesmo menu de ações; no desktop a tabela continua. Teste de tela em 400×800 prova que não há `Table` e que tocar o cartão abre o leitor.
+
+**Tonalidade prática:** a Biblioteca no aparelho mostrava **`Dbm`** — o estimador de tonalidade nomeava com a tabela só de bemóis, e D♭ menor é chave teórica (oito bemóis). Agora usa a **grafia prática do tom** (a mesma da cifra): pc 1 menor = **`C#m`**; teste novo no estimador.
+
+**Dois bloqueios do build de release** achados ao instalar: (a) build repetido duplicava `libapp.so` em `mergeReleaseNativeLibs`; (b) o `GeneratedPluginRegistrant.java` (gerado) ficou citando o plugin do `integration_test` depois do E2E de desktop e o javac do release falhou. `scripts/build-android-apk.sh` agora limpa `merged_jni_libs` e o registrante antes de buildar; o APK release foi construído, instalado e aberto no Motorola (Biblioteca em cartões).
 ## [fix] A guarda de memória diz a verdade e oferece "Verificar de novo" (2026-12-06)
 
 O dono viu, num aparelho de **8 GB**, a mensagem *"este aparelho não consegue separar localmente"* — e leu como incapacidade permanente. Não era: o aparelho tem 7,6 GB e **2,49 GB disponíveis naquele momento** (com 2,78 GB de swap livre); a guarda exige **4 GB livres** e já separou nesse mesmo tipo de aparelho com 5,7 GB livres (medido em 2026-12-01). Dois defeitos corrigidos:

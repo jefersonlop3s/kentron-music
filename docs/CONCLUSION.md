@@ -3330,3 +3330,13 @@ localmente" — falso: o mesmo tipo de aparelho separa com 5,7 GB livres. A recu
 agora diz "memória insuficiente **agora**", com o número, e a tela ganhou
 **"Verificar de novo"** (relê o diagnóstico sem reimportar). Teste Rust proíbe a
 frase de incapacidade; teste de tela cobre as duas leituras.
+
+## 2026-12-06 · Biblioteca em cartões no celular
+
+No aparelho (411 dp) a tabela de 10 colunas truncava título e cabeçalhos. Abaixo
+de 720 dp cada obra virou **cartão** (título, artista · BPM · tom, anexar, menu);
+no desktop a tabela fica. Teste em 400×800. O build de release também ficou
+repetível: limpa `merged_jni_libs` (duplicava `libapp.so`) e o
+`GeneratedPluginRegistrant.java` (citava o `integration_test` do E2E). APK
+instalado e aberto no Motorola. **Tonalidade prática:** o estimador nomeava
+`Dbm` (só bemóis); agora usa a grafia do tom e diz `C#m`.

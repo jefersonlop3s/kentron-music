@@ -367,6 +367,17 @@ class _LibraryPageState extends State<LibraryPage> {
     }
 
     final l10n = CoreL10n.of(context);
+    // Celular: cartões. A tabela de 10 colunas fica ilegível abaixo de ~720 dp
+    // (medido no aparelho em 2026-12-06).
+    if (MediaQuery.sizeOf(context).width < 720) {
+      return RefreshIndicator(
+        onRefresh: _recarregar,
+        child: ListView.builder(
+          itemCount: _musicas.length,
+          itemBuilder: (context, indice) => _obraCompacta(context, indice, l10n),
+        ),
+      );
+    }
     // **Tabela sem bordas** (decisão do dono, 2026-12-02): uma linha por obra,
     // colunas legíveis — o badge "áudio" que ficava **na frente do título** saiu;
     // o estado de gravação virou o ícone da primeira coluna.
@@ -428,6 +439,136 @@ class _LibraryPageState extends State<LibraryPage> {
     );
   }
 
+  /// Abre a obra: com gravação e sem cifra, vai ao Estudo; senão, ao Palco.
+  void _abrirObra(int indice) {
+    final musica = _musicas[indice];
+    if (musica.sections == 0 && musica.temGravacao) {
+      _abrirEstudo(musica);
+    } else {
+      _abrirModoPalco(indice);
+    }
+  }
+
+  void _acaoDaObra(int indice, String acao) {
+    final musica = _musicas[indice];
+    switch (acao) {
+      case 'estudo':
+        _abrirEstudo(musica);
+      case 'palco':
+        _abrirModoPalco(indice);
+      case 'cifra':
+        _gerarCifra(musica);
+      case 'renomear':
+        _editarDados(musica);
+      case 'relocalizar':
+        _relocalizar(musica);
+      case 'remover':
+        _removerCifra(musica.id);
+    }
+  }
+
+  /// O menu de ações da obra — o mesmo na tabela (desktop) e no cartão (celular).
+  PopupMenuButton<String> _menuDaObra(int indice, CoreL10n l10n) {
+    final musica = _musicas[indice];
+    return PopupMenuButton<String>(
+      tooltip: l10n.libraryColActions,
+      onSelected: (acao) => _acaoDaObra(indice, acao),
+      itemBuilder: (context) => <PopupMenuEntry<String>>[
+        if (musica.temGravacao)
+          PopupMenuItem<String>(
+            value: 'estudo',
+            child: ListTile(
+              leading: const Icon(Icons.graphic_eq),
+              title: Text(l10n.obraAbrirEstudo),
+            ),
+          ),
+        if (musica.temGravacao && musica.sections == 0)
+          PopupMenuItem<String>(
+            value: 'cifra',
+            child: ListTile(
+              leading: const Icon(Icons.auto_awesome_outlined),
+              title: Text(l10n.obraGerarCifra),
+            ),
+          ),
+        if (musica.temGravacao)
+          PopupMenuItem<String>(
+            value: 'relocalizar',
+            child: ListTile(
+              leading: const Icon(Icons.drive_file_move_outline),
+              title: Text(l10n.obraRelocalizar),
+            ),
+          ),
+        if (musica.sections > 0)
+          PopupMenuItem<String>(
+            value: 'palco',
+            child: ListTile(
+              leading: const Icon(Icons.visibility),
+              title: Text(l10n.agendaOpenInStage),
+            ),
+          ),
+        PopupMenuItem<String>(
+          value: 'renomear',
+          child: ListTile(
+            leading: const Icon(Icons.edit_outlined),
+            title: Text(l10n.obraEditarDados),
+          ),
+        ),
+        PopupMenuItem<String>(
+          value: 'remover',
+          child: ListTile(
+            leading: const Icon(Icons.delete_outline),
+            title: Text(l10n.obraRemover),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// No celular (largura < 720), a tabela de 10 colunas não cabe: cada obra
+  /// vira um cartão com título, artista/BPM/tom e as mesmas ações. O E2E no
+  /// aparelho (2026-12-06) mostrou os títulos e cabeçalhos truncados.
+  Widget _obraCompacta(BuildContext context, int indice, CoreL10n l10n) {
+    final musica = _musicas[indice];
+    final cores = Theme.of(context).colorScheme;
+    final titulo = musica.titulo.isNotEmpty ? musica.titulo : musica.title;
+    final detalhes = <String>[
+      if ((musica.artist ?? musica.interprete ?? '').trim().isNotEmpty)
+        musica.artist ?? musica.interprete!,
+      if (musica.bpm != null) '${musica.bpm!.round()} BPM',
+      if ((musica.key ?? '').trim().isNotEmpty) musica.key!,
+    ].join(' · ');
+    return ListTile(
+      leading: IconButton(
+        tooltip: musica.temGravacao ? l10n.libraryHasAudio : l10n.navLibrary,
+        onPressed: () => _abrirObra(indice),
+        icon: Icon(
+          musica.temGravacao ? Icons.album : Icons.music_note,
+          color: musica.temGravacao ? cores.primary : cores.onSurfaceVariant,
+        ),
+      ),
+      title: Text(
+        titulo.isEmpty ? '(sem título)' : titulo,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+      subtitle: detalhes.isEmpty
+          ? null
+          : Text(detalhes, maxLines: 1, overflow: TextOverflow.ellipsis),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          IconButton(
+            tooltip: l10n.libraryColAttach,
+            onPressed: () => _anexarAudio(indice),
+            icon: const Icon(Icons.audio_file_outlined, size: 20),
+          ),
+          _menuDaObra(indice, l10n),
+        ],
+      ),
+      onTap: () => _abrirObra(indice),
+    );
+  }
+
   /// Uma linha da tabela da biblioteca: uma obra, sem bordas.
   ///
   /// É `TableRow`, não `Widget`: o `Table` só aceita linhas de verdade — um widget
@@ -437,30 +578,6 @@ class _LibraryPageState extends State<LibraryPage> {
       final cores = Theme.of(context).colorScheme;
       final estilo = Theme.of(context).textTheme;
       final titulo = musica.titulo.isNotEmpty ? musica.titulo : musica.title;
-      void abrir() {
-        if (musica.sections == 0 && musica.temGravacao) {
-          _abrirEstudo(musica);
-        } else {
-          _abrirModoPalco(indice);
-        }
-      }
-
-      void aoEscolherAcao(String acao) {
-        switch (acao) {
-          case 'estudo':
-            _abrirEstudo(musica);
-          case 'palco':
-            _abrirModoPalco(indice);
-          case 'cifra':
-            _gerarCifra(musica);
-          case 'renomear':
-            _editarDados(musica);
-          case 'relocalizar':
-            _relocalizar(musica);
-          case 'remover':
-            _removerCifra(musica.id);
-        }
-      }
 
       Widget celula(String? valor, {TextAlign alinhamento = TextAlign.start}) =>
           Padding(
@@ -482,7 +599,7 @@ class _LibraryPageState extends State<LibraryPage> {
         children: <Widget>[
           IconButton(
             tooltip: musica.temGravacao ? l10n.libraryHasAudio : l10n.navLibrary,
-            onPressed: abrir,
+            onPressed: () => _abrirObra(indice),
             icon: Icon(
               musica.temGravacao ? Icons.album : Icons.music_note,
               size: 20,
@@ -490,7 +607,7 @@ class _LibraryPageState extends State<LibraryPage> {
             ),
           ),
           InkWell(
-            onTap: abrir,
+            onTap: () => _abrirObra(indice),
             child: celula(titulo.isEmpty ? '(sem título)' : titulo),
           ),
           celula(musica.artist ?? musica.interprete),
@@ -507,60 +624,7 @@ class _LibraryPageState extends State<LibraryPage> {
               icon: const Icon(Icons.audio_file_outlined, size: 20),
             ),
           ),
-          Center(
-            child: PopupMenuButton<String>(
-              tooltip: l10n.libraryColActions,
-              onSelected: aoEscolherAcao,
-              itemBuilder: (context) => <PopupMenuEntry<String>>[
-                if (musica.temGravacao)
-                  PopupMenuItem<String>(
-                    value: 'estudo',
-                    child: ListTile(
-                      leading: const Icon(Icons.graphic_eq),
-                      title: Text(l10n.obraAbrirEstudo),
-                    ),
-                  ),
-                if (musica.temGravacao && musica.sections == 0)
-                  PopupMenuItem<String>(
-                    value: 'cifra',
-                    child: ListTile(
-                      leading: const Icon(Icons.auto_awesome_outlined),
-                      title: Text(l10n.obraGerarCifra),
-                    ),
-                  ),
-                if (musica.temGravacao)
-                  PopupMenuItem<String>(
-                    value: 'relocalizar',
-                    child: ListTile(
-                      leading: const Icon(Icons.drive_file_move_outline),
-                      title: Text(l10n.obraRelocalizar),
-                    ),
-                  ),
-                if (musica.sections > 0)
-                  PopupMenuItem<String>(
-                    value: 'palco',
-                    child: ListTile(
-                      leading: const Icon(Icons.visibility),
-                      title: Text(l10n.agendaOpenInStage),
-                    ),
-                  ),
-                PopupMenuItem<String>(
-                  value: 'renomear',
-                  child: ListTile(
-                    leading: const Icon(Icons.edit_outlined),
-                    title: Text(l10n.obraEditarDados),
-                  ),
-                ),
-                PopupMenuItem<String>(
-                  value: 'remover',
-                  child: ListTile(
-                    leading: const Icon(Icons.delete_outline),
-                    title: Text(l10n.obraRemover),
-                  ),
-                ),
-              ],
-            ),
-          ),
+          Center(child: _menuDaObra(indice, l10n)),
         ],
       );
   }

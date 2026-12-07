@@ -88,4 +88,26 @@ void main() {
     expect(find.byIcon(Icons.album), findsOneWidget);
     expect(find.byIcon(Icons.music_note), findsOneWidget);
   });
+
+  testWidgets('no celular a biblioteca vira cartões, não tabela', (tester) async {
+    // Medido no aparelho (2026-12-06): a tabela de 10 colunas truncava título e
+    // cabeçalho. Abaixo de 720 dp, cada obra vira um cartão.
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await montar(tester, [
+      _obra('alfa', 'Alfa', artista: 'Banda'),
+      _obra('beta', 'Beta'),
+    ]);
+
+    expect(find.byType(Table), findsNothing);
+    expect(find.byType(ListTile), findsNWidgets(2));
+    expect(find.text('Alfa'), findsOneWidget);
+    expect(find.textContaining('Banda'), findsOneWidget);
+
+    await tester.tap(find.text('Alfa'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SongReaderPage), findsOneWidget);
+  });
 }

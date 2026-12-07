@@ -37,6 +37,13 @@ erros com assinatura própria, todos abaixo.
   `crate-type`. O cargokit usava o `.a` **se existisse** (`if (staticLibs.isNotEmpty)`)
   e só exigia Framework quando não existia; lido no código da ferramenta, não por
   tentativa e erro.
+- **`package dev.flutter.plugins.integration_test does not exist`** no build
+  **release** do Android (2026-12-06): `GeneratedPluginRegistrant.java` (gerado,
+  não versionado) ficou citando o plugin do `integration_test` depois de rodar o
+  E2E de desktop; o Gradle não o regenerou e o javac falhou. O build de release
+  (`scripts/build-android-apk.sh`) apaga esse arquivo antes de buildar — o
+  Flutter o reescreve para o build de produção. Diagnóstico: o erro aponta o
+  registrante, não o código do app.
 - **`Unsupported class file major version 71`** → JDK errado (27 em vez de 21).
 - **Aviso de SPM em todo build de iOS** → ainda há plugin no caminho. Não é
   silenciável por `flutter config --no-enable-swift-package-manager` (medido:

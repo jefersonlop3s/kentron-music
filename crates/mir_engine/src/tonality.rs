@@ -177,25 +177,23 @@ pub fn analisar(chroma: &Chroma) -> Tonalidade {
     let (melhor, tonica, modo) = candidatos[0];
     let (segunda_corr, segunda_tonica, segunda_modo) = candidatos[1];
     let margem = (melhor - segunda_corr).max(0.0);
-    let sufixo = if modo == Modo::Menor { "m" } else { "" };
-    let segunda_sufixo = if segunda_modo == Modo::Menor { "m" } else { "" };
+    // O nome sai pela **grafia prática do tom** (a mesma da cifra): pc 1 menor é
+    // `C#m`, não `Dbm` (D♭ menor tem oito bemóis, é chave teórica). O estimador
+    // usava `TONICAS` (só bemol) e a Biblioteca mostrava `Dbm` (2026-12-06).
+    let nome = chords::nome_do_tom(tonica, modo == Modo::Menor);
+    let segunda = chords::nome_do_tom(segunda_tonica, segunda_modo == Modo::Menor);
     Tonalidade {
-        nome: Some(format!("{}{sufixo}", chords::nome_da_classe(tonica))),
+        nome: Some(nome),
         correlacao: melhor,
         margem,
-        segunda_nome: Some(format!(
-            "{}{}",
-            chords::nome_da_classe(segunda_tonica),
-            segunda_sufixo
-        )),
+        segunda_nome: Some(segunda.clone()),
         segunda_correlacao: segunda_corr,
         classes_presentes,
         regra: format!(
             "perfil de Krumhansl–Schmuckler ({}) em 24 candidatos: correlação {melhor:.3}, \
-             margem {margem:.3} sobre {}{} ({segunda_corr:.3})",
+             margem {margem:.3} sobre {} ({segunda_corr:.3})",
             modo.nome(),
-            chords::nome_da_classe(segunda_tonica),
-            segunda_sufixo
+            segunda
         ),
     }
 }
@@ -245,6 +243,22 @@ mod tests {
             (7, 2.5),
         ]));
         assert_eq!(tonalidade.rotulo(), "Am", "regra: {}", tonalidade.regra);
+    }
+
+    #[test]
+    fn menor_em_cs_vira_cs_menor_e_nao_reb_menor() {
+        // Dó# menor natural: C# D# E F# G# A B. A chave teórica relativa (D♭
+        // menor) tem oito bemóis; a prática é C#m (2026-12-06).
+        let tonalidade = analisar(&croma(&[
+            (1, 6.0),
+            (3, 3.0),
+            (4, 4.6),
+            (6, 3.4),
+            (8, 4.4),
+            (9, 3.0),
+            (11, 2.6),
+        ]));
+        assert_eq!(tonalidade.rotulo(), "C#m", "regra: {}", tonalidade.regra);
     }
 
     #[test]
