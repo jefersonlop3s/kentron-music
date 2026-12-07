@@ -65,3 +65,27 @@ No Android, texto colado segue no alinhamento por energia.
 (MIT) empata com o mix neste trecho.** O mix + large continua o caminho do
 produto; separar só se justifica em mixagem densa e com um modelo que vença o
 portão. Modelos baixados apenas para teste local, fora do app.
+
+## SenseVoice (FunAudioLLM) — avaliado: não é candidato para o repertório
+
+- **Línguas do checkpoint liberado:** mandarim, cantonês, **inglês**, japonês e
+  coreano. Os “50+ idiomas” são resultado de **pesquisa** do paper; a release
+  v1.0.0 diz explicitamente que isso **não** é a lista do SenseVoiceSmall
+  publicado. **Português não está** — logo não transcreve o repertório.
+- **Licença:** o **código** é MIT; os **pesos** seguem o **FunASR Model Open
+  Source License** (não Apache 2.0), e a redistribuição do ONNX int8 tem
+  **questão de licença aberta** (issue #3715: o `LICENSE` do artefato aponta para
+  uma seção de README, sem versão imutável). Não passaria no portão de licença
+  como o BS.
+- **Runtime:** ONNX via `sherpa-onnx`, com binding **Dart/Flutter** e suporte a
+  Android/macOS; int8 **228 MB**, não-autoregressivo (o paper alega ~70 ms/10 s
+  e 5–15× o Whisper).
+- **Timestamps:** o CTC entrega **timestamp por token** no JSON do sherpa-onnx —
+  bom para alinhamento, mas em fala de 16 kHz mono, com limite de ~30 s por
+  chamada.
+- **Música:** detecta **evento** (`<|BGM|>`, palmas, risada) e emoção; é modelo de
+  **fala**, não de letra cantada. Não há evidência de transcrição de canto.
+
+**Conclusão:** não substitui o Whisper no produto (sem pt-BR e licença dos pesos
+não resolvida). Fica como candidato a **detector de idioma/evento** — ou para
+letras em inglês — se a licença do artefato for esclarecida.
