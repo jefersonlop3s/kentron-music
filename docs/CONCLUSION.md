@@ -3380,3 +3380,11 @@ teste; no clipe, o acorde é `Em` sem o D → `Em/G`.
 O dono aceitou a ADR-0031: o BS-RoFormer entra **se** vencer o portão medido (3
 gravações, erro de palavra menor que o mix, ≥10% relativo, ONNX, licença e
 memória); até lá, o mix + `large-v3-turbo` FP16 é o caminho da letra.
+
+## 2026-12-07 · WER com a verdade das letras
+
+Com as 11 letras em PDF, o WER real no trecho de 30 s: **BS 0,113** (sem
+perder), **Mel 0,117** (perde em 2), **mix 0,134**, **ft 0,145**. O BS passaria
+no portão, mas é o viperx sem licença; o **MIMO BS (MIT)** é o candidato
+licenciado, e o **SCNet (MIT, 12,9 MB)** o próximo teste. 4 janelas
+instrumentais não têm letra e o Whisper alucinou — falta gate vocal.

@@ -158,3 +158,27 @@ com português)** é candidato de **ASR**, não desta ADR; entra em spike própr
 **Fila de teste revista:** SCNet int8 (12,9 MB) → MIMO BS (export ONNX) →
 Mel-Band → Demucs ft. O portão (3 gravações, erro de palavra menor que o mix,
 licença, memória, download com hash) **não muda**.
+
+## WER com a verdade das letras (2026-12-07, 9 faixas)
+
+Com as **11 letras em PDF** do dono como verdade (`~/Music/Letras`), o trecho de
+30 s foi alinhado e o WER medido contra a letra — não contra o mix:
+
+| pipeline | WER médio (9) | perde em |
+|---|---|---|
+| **BS (viperx)** | **0,113** | **nenhuma** |
+| **Mel-Band (MIT)** | 0,117 | 08, 15 |
+| mix + large | 0,134 | — (régua) |
+| htdemucs_ft | 0,145 | 05, 08, 11, 13, 15 |
+
+**O BS passaria no portão de qualidade** (ganha em 11/12/15, não perde em
+nenhuma), **mas é o viperx sem licença**. O Mel-Band (MIT) chega perto, mas
+**perde em 2** — não cumpre “sem perder em nenhuma”. O ft é o pior.
+
+**Consequência:** o caminho licenciado com o perfil do BS é o **MIMO BS (Sony,
+MIT)**; o **SCNet (MIT, 12,9 MB)** é o teste barato seguinte. O mix+large deixa
+de ser o teto: separar **pode** melhorar a letra, e agora há número.
+
+**Limites:** 9 faixas; 01 é medley com verdade incompleta; 14 é falha do
+separador; 4 janelas instrumentais não têm letra (Whisper alucinou — precisa de
+gate de presença vocal).

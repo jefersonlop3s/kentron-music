@@ -1,4 +1,7 @@
 # Changelog
+## [medido] WER com a verdade das letras: BS 0,113 · Mel 0,117 · mix 0,134 · ft 0,145 (2026-12-07)
+
+As **11 letras em PDF** (`~/Music/Letras`) viraram a régua. No trecho de 30 s, o **BS (viperx)** é o melhor e **não perde em nenhuma** das 9 faixas válidas; o **Mel-Band (MIT)** chega perto, mas perde em 2; o **ft** é o pior. O **mix + large** (0,134) deixa de ser o teto. Como o BS não tem licença, o **MIMO BS (Sony, MIT)** é o candidato licenciado; o **SCNet (MIT, 12,9 MB)** é o próximo teste. **4 janelas instrumentais** não têm letra e o Whisper alucinou — falta gate de presença vocal. Relatório: [insight](docs/insights/2026-12-07-wer-com-verdade-11-letras.md).
 ## [adr] Separador de vocal: BS-RoFormer aceito, com portão medido (2026-12-07)
 
 A [ADR-0031](docs/adr/0031-separador-de-vocal-bs-roformer.md) foi **aceita pelo dono** e registra o que a medição decidiu: o vocal do `htdemucs_6s` **não serve para ASR** (normalizado ou não), e o mix + `large-v3-turbo` FP16 é o fallback que entrega letra. O BS-RoFormer só entra se passar 3 gravações com erro de palavra **menor que o mix** (margem ≥10% relativa e sem perder em nenhuma), em ONNX, com licença e memória medidas (ADR-0028) e download com hash (ADR-0027). O separador atual continua nos stems do Estudo, não na transcrição.
