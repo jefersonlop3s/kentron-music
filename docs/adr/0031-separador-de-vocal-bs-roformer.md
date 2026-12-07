@@ -134,3 +134,27 @@ local** (não entram no app/APK).
 **Consequência prática:** para mixagens limpas, separar não paga; o teto do BS
 existe, mas custa licença e tempo. A decisão do app continua **mix + large**;
 o BS fica como instrumento de medição local.
+
+## Revisão 2026-12-07 — candidatos licenciados que a pesquisa trouxe
+
+A rejeição acima vale para o **viperx** (pesos sem licença). A revisão da
+pesquisa do dono achou dois candidatos licenciados que mudam a fila:
+
+1. **MIMO BS-RoFormer (Sony, MIT)** — `SonyResearch/mimo-audio-separation`,
+   MIT com checkpoints no release oficial (arXiv 2609.07226, 07/09/2026).
+   SDR reportado 11,62/19,04 (Large) e 12,29 com remoção de ruído no paper;
+   **não reproduzido aqui**. É PyTorch; exige export ONNX para o app. É o
+   **BS-RoFormer licenciado** que faltava — o viperx continua reprovado.
+2. **SCNet (MIT, confirmado por escrito)** — `starrytong/SCNet` issue #35
+   (17/07/2026) confirma MIT dos pesos, redistribuição e ONNX. `audiojs/scnet`
+   oferece **int8 12,9 MB** (base) / 45,1 MB (large), 4 stems, STFT 4096/1024
+   sem janela, 11 s, 25% overlap. É o menor candidato de todos e o único com
+   ONNX pronto — **testar primeiro**, inclusive para a feature “só voz”.
+
+**Qwen3-ASR (Apache 2.0, 30 idiomas com português, canto/BGM e ForcedAligner
+com português)** é candidato de **ASR**, não desta ADR; entra em spike próprio
+(comparar com o Whisper large em pt-BR cantado e timestamps).
+
+**Fila de teste revista:** SCNet int8 (12,9 MB) → MIMO BS (export ONNX) →
+Mel-Band → Demucs ft. O portão (3 gravações, erro de palavra menor que o mix,
+licença, memória, download com hash) **não muda**.
