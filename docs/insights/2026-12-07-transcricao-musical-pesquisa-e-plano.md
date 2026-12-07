@@ -59,6 +59,7 @@ No Android, texto colado segue no alinhamento por energia.
 | Demucs 6s | 136 MB | — | “O que é isso?” / “A CIDADE NO BRASIL” |
 | Mel-Band (Kim, MIT) | 712 MB | 71,4 s | igual ao mix |
 | BS-RoFormer uint8 | 158 MB | 163,5 s | “perdidos”, “morreste” (corrige) |
+| **Demucs htdemucs_ft (2 stems)** | ~330 MB | 93,4 s | “pedidos”, “morre e se vivo” |
 | BS fp32 | 615 MB | (port: 687 s CPU/196 s) | SDR 12,9 |
 
 **O BS ganha no texto, mas não tem licença e é 5,5× tempo real; o Mel-Band

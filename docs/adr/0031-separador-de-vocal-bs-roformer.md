@@ -118,6 +118,7 @@ local** (não entram no app/APK).
 | Demucs 6s | 136 MB | — | “O que é isso?” (small) / “A CIDADE NO BRASIL” (large) |
 | **Mel-Band (Kim, MIT)** | 712 MB | **71,4 s** (2,4× tempo real) | igual ao mix (“pedidos”, “morres”) |
 | **BS-RoFormer uint8** | 158 MB | **163,5 s** (5,5×) | **“perdidos”, “morreste”** — corrige os 2 erros |
+| **Demucs `htdemucs_ft` (2 stems)** | ~330 MB (4 modelos fine-tuned) | **93,4 s** (3,1×) | “pedidos”, “morre e se vivo” — não melhora |
 | BS fp32 | 615 MB | (port: 85–91 s GPU; 687 s CPU em 196 s) | SDR 12,9 (não rodado aqui) |
 
 **Veredito do portão nesta gravação:**
@@ -126,6 +127,8 @@ local** (não entram no app/APK).
 - **Mel-Band**: licença limpa, mas **empata** com o mix (não é “erro menor”) →
   **não passa** neste ponto; só se vencer em mixes densos (as 3 gravações).
 - **Demucs 6s**: reprovado (vocal inutilizável para ASR).
+- **Demucs `htdemucs_ft` (2 stems, MIT)**: o modo 2-stems não salva — texto
+  pior que o mix no mesmo ponto; 93,4 s/30 s. Licença limpa, mas **sem ganho**.
 - **Mix + large**: melhor custo/benefício e o caminho do produto.
 
 **Consequência prática:** para mixagens limpas, separar não paga; o teto do BS
