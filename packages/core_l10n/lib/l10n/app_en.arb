@@ -441,6 +441,7 @@
   "transcricaoContinuar": "Transcribe",
   "transcricaoCancelar": "Cancel",
   "transcricaoDesktopOnly": "Available only on desktop.",
+  "transcricaoSemModelo": "Download a model to transcribe (the download is above).",
   "transcricaoSemWhisper": "whisper-cli was not found on this computer.",
   "afinacaoTitle": "Tuning",
   "afinacaoMeasure": "Measure tuning",

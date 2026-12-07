@@ -1421,7 +1421,13 @@ class _AudioImportPageState extends State<AudioImportPage> {
               Padding(
                 padding: const EdgeInsets.only(top: 4),
                 child: Text(
-                  l10n.transcricaoSemWhisper,
+                  // A mensagem diz **o que falta**: sem o binário é uma coisa;
+                  // com o binário e o modelo ainda baixando é outra (o dono viu
+                  // "whisper-cli não encontrado" com o binário no lugar e o
+                  // modelo em 277/1625 MB, 2026-12-07).
+                  _binarioWhisper
+                      ? l10n.transcricaoSemModelo
+                      : l10n.transcricaoSemWhisper,
                   style: TextStyle(color: cores.onSurfaceVariant, fontSize: 12),
                 ),
               ),

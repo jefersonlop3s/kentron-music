@@ -1986,4 +1986,48 @@ void main() {
     expect(recebidas.map((p) => p.texto), <String>['Santo', 'santo']);
     expect(recebidas.first.inicioS, 12.0);
   });
+
+  testWidgets('sem modelo instalado a mensagem fala do modelo, não do binário', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(
+        escolher: () async => '/tmp/musica.wav',
+        analisar: (_) =>
+            Stream<ProgressoAnalise>.value(_concluido(resumo: _resumo())),
+        verWhisper: () => true,
+        modelosWhisper: () async => <ModeloWhisper>[
+          ModeloWhisper(
+            id: 'large-v3-turbo',
+            rotulo: 'Large v3 turbo (fp16)',
+            nota: 'artefato',
+            url: 'https://exemplo/modelo.bin',
+            sha256: 'c' * 64,
+            bytes: BigInt.from(1625000000),
+            arquivo: 'ggml-large-v3-turbo.bin',
+            instalado: false,
+            padrao: false,
+            caminho: '/tmp/whisper/ggml-large-v3-turbo.bin',
+          ),
+        ],
+      ),
+    );
+    await tester.tap(find.text('Escolher arquivo de áudio'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Transcrever (experimental)'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Baixe um modelo para transcrever (o download está acima).'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('whisper-cli não encontrado neste computador.'),
+      findsNothing,
+    );
+  });
 }

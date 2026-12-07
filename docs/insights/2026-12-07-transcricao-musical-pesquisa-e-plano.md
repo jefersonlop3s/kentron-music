@@ -1,0 +1,44 @@
+# Transcrição musical: o que a pesquisa propõe × o que medimos (2026-12-07)
+
+**Origem:** pesquisa do dono sobre modelos abertos de letra cantada e o pedido de
+avaliar o pipeline (separar vocal → ASR → alinhamento). O que já existe no app e
+o que foi medido localmente.
+
+## O que já está no app
+
+- **`whisper.cpp` + catálogo de modelos** (`small-q5_1`, `medium-q5_0`,
+  `large-v3-turbo-q5_0`, `large-v3-turbo` FP16) com download retomável e sha256.
+  O dono está baixando o **large-v3-turbo FP16 (1,6 GB)** para avaliar.
+- **Timestamps de palavra** (2026-12-06): `-ojf` + parser de subtokens; a cifra
+  alinha a linha ao segundo da palavra (sem `-nt`, que zerava os offsets).
+- **Separação local** (Demucs `htdemucs_6s`, 136 MB) com os seis stems e o
+  `vocals.wav` — hoje usada para o Estudo/baixo, **não** para a transcrição.
+
+## O que medimos hoje (material local)
+
+- **`-nt` zera os offsets** no JSON do whisper: com ele, todos os tokens ficam no
+  início do trecho. Sem ele, os tempos avançam (30,7 s → 31,9 s → …). O app
+  passou a rodar sem `-nt` e a tirar o texto do JSON.
+- **O `small-q5_1` transcreve o trecho cantado**, mas erra palavras (“Nenuma”,
+  “Levacia”, “morre seguido”) e inventa o final (“Música Música”). A aderência
+  cai para **36%** — o número está medindo o erro do ASR, não o alinhamento.
+- O binário do whisper **existe**; a mensagem “whisper-cli não encontrado” era
+  mostrada quando o **modelo** ainda estava baixando (277/1625 MB). Corrigida:
+  sem binário × sem modelo são mensagens diferentes.
+
+## Plano medido (o que falta)
+
+1. **Testar o large-v3-turbo FP16** (download em curso) no mesmo trecho, com a
+   mesma letra, e comparar cobertura/erro de palavra contra o q5.
+2. **Testar o vocal separado**: rodar o separador no host, transcrever
+   `vocals.wav` × mix com o **mesmo** modelo e comparar. A decisão anterior
+   (“separar não paga”, 2026-11-25) foi com outra medição; a pesquisa do dono e
+   o GAP dos stems pedem a re-medição, não a reversão no chute.
+3. **Modelos especialistas** (Whisper-Lyrics/fine-tunes, Canary, Qwen2-Audio,
+   SenseVoice, BS-RoFormer) exigem **runtime novo** (além de `whisper.cpp`):
+   candidatos a spike/ADR, com licença, tamanho e custo de memória medidos antes.
+4. **Alinhamento de palavra**: o `-ojf` já dá o tempo; WhisperX/stable-ts
+   (alinhamento forçado) é o próximo nível se o token timestamp não bastar.
+
+**Limite atual:** a transcrição é **desktop** (o `whisper-cli` é binário do host).
+No Android, texto colado segue no alinhamento por energia.

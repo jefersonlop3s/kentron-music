@@ -154,6 +154,7 @@
   "transcricaoContinuar": "Transcrever",
   "transcricaoCancelar": "Cancelar",
   "transcricaoDesktopOnly": "Disponível só no computador (desktop).",
+  "transcricaoSemModelo": "Baixe um modelo para transcrever (o download está acima).",
   "transcricaoSemWhisper": "whisper-cli não encontrado neste computador.",
   "afinacaoTitle": "Afinação",
   "afinacaoMeasure": "Medir afinação",
