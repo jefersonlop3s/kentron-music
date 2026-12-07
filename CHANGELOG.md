@@ -1,4 +1,9 @@
 # Changelog
+## [feat] A letra passa a cair no tempo do canto (2026-12-06)
+
+O `whisper-cli` passou a rodar com **`-ojf`** e o app junta os subtokens em **palavras com o segundo** em que foram cantadas (`PalavraTempo` na ponte). A geração da cifra recebe essa lista e o núcleo (`aderencia::alinhar_por_tempos`) faz o casamento global letra ↔ transcrição: cada linha herda o tempo da **primeira/última palavra casada** e o **trecho** que contém esse instante; linha sem par mantém o alinhamento por energia — nunca desaparece. A tela guarda as palavras da transcrição e as envia ao botão "Ver cifra com grade".
+
+**Provas:** parser do JSON real do whisper (subtokens, pontuação, `[_EOT_]`), teste do núcleo (linha 1 em 12,0 s, linha 2 em 13,0 s, trecho B), teste de tela (as palavras chegam ao gerador), **227 Flutter**, 88 da ponte, clippy. **Limite declarado:** a transcrição é **de desktop**; no Android, com texto colado (sem tempos), a cifra usa o alinhamento por energia de antes. Alinhar à **batida** (e não só ao trecho) e medir nas gravações reais é o próximo passo.
 ## [fix] A cifra respeita a preferência de acidentes ao ser gerada (2026-12-06)
 
 A tela de importação analisava com a preferência do usuário, mas o botão **"Ver cifra com grade"** chamava `cifra_com_grade`, que **reanalisava com `Opts::default()`** — em sustenidos, um acorde fora da escala saía `Db5` num tom de G (visto no aparelho). A ponte passou a receber `acidentes` e usa `opts_com_grafia`, a mesma regra da análise; bindings do FRB regenerados; chamadas dos testes E2E atualizadas.

@@ -30,4 +30,26 @@ void main() {
     expect(args, contains('-nt'));
     expect(args[args.indexOf('-l') + 1], 'pt');
   });
+
+  test('junta subtokens em palavras com o segundo de cada uma', () {
+    // Forma real do JSON do whisper.cpp (`-ojf`): offsets em ms, palavra nova
+    // quando o token começa com espaço, pontuação cola, especial sai.
+    const json = '{"transcription":[{"tokens":['
+        '{"text":" E","offsets":{"from":870,"to":3000}},'
+        '{"text":" aí","offsets":{"from":3000,"to":4000}},'
+        '{"text":"!","offsets":{"from":4000,"to":4100}},'
+        '{"text":"[_EOT_]","offsets":{"from":4100,"to":4100}}'
+        ']}]}';
+    final palavras = palavrasDoJsonDoWhisper(json);
+    expect(palavras.map((p) => p.texto).toList(), <String>['E', 'aí!']);
+    expect(palavras[0].inicioS, closeTo(0.87, 0.001));
+    expect(palavras[0].fimS, closeTo(3.0, 0.001));
+    expect(palavras[1].inicioS, closeTo(3.0, 0.001));
+    expect(palavras[1].fimS, closeTo(4.1, 0.001));
+  });
+
+  test('JSON inválido não derruba a transcrição: devolve sem tempos', () {
+    expect(palavrasDoJsonDoWhisper('não é json'), isEmpty);
+    expect(palavrasDoJsonDoWhisper('{}'), isEmpty);
+  });
 }

@@ -135,6 +135,89 @@ pub struct PalavraAsr {
     pub fim_s: f32,
 }
 
+/// Alinha as linhas da letra ao **tempo das palavras transcritas** (2026-12-06).
+///
+/// A transcrição com timestamps diz **quando** cada palavra foi cantada. O
+/// casamento letra ↔ transcrição é o mesmo Needleman-Wunsch da aderência; a
+/// linha herda o tempo da **primeira** e da **última** palavra casada e recebe
+/// o trecho que contém esse instante. Linha sem nenhuma palavra casada mantém o
+/// alinhamento por energia (`base`) — nunca desaparece nem inventa tempo.
+#[must_use]
+pub fn alinhar_por_tempos(
+    letra: &Letra,
+    palavras_asr: &[PalavraAsr],
+    secoes: &[crate::structure::Section],
+    base: &[crate::lyrics::LinhaAlinhada],
+) -> Vec<crate::lyrics::LinhaAlinhada> {
+    if base.is_empty() || palavras_asr.is_empty() {
+        return base.to_vec();
+    }
+
+    // Palavras da letra e de qual **linha** cada uma veio.
+    let mut linha_de: Vec<usize> = Vec::new();
+    let mut letra_palavras: Vec<String> = Vec::new();
+    for (indice, linha) in letra.linhas.iter().enumerate() {
+        for palavra in palavras(linha) {
+            linha_de.push(indice);
+            letra_palavras.push(palavra);
+        }
+    }
+    if letra_palavras.is_empty() {
+        return base.to_vec();
+    }
+
+    // A transcrição também é quebrada em palavras (a pontuação não cola).
+    let mut asr_palavras: Vec<String> = Vec::new();
+    let mut asr_tempos: Vec<(f32, f32)> = Vec::new();
+    for p in palavras_asr {
+        for palavra in palavras(&p.texto) {
+            asr_palavras.push(palavra);
+            asr_tempos.push((p.inicio_s, p.fim_s));
+        }
+    }
+    if asr_palavras.is_empty() {
+        return base.to_vec();
+    }
+
+    let pares = casar(&letra_palavras, &asr_palavras);
+    let mut tempos: Vec<Option<(f32, f32)>> = vec![None; base.len()];
+    for (i, j) in pares {
+        let Some(linha) = linha_de.get(i).copied() else {
+            continue;
+        };
+        let Some(&(inicio, fim)) = asr_tempos.get(j) else {
+            continue;
+        };
+        if linha >= tempos.len() {
+            continue;
+        }
+        tempos[linha] = Some(match tempos[linha] {
+            None => (inicio, fim.max(inicio)),
+            Some((a, b)) => (a.min(inicio), b.max(fim)),
+        });
+    }
+
+    let mut saida = base.to_vec();
+    for (indice, tempo) in tempos.into_iter().enumerate() {
+        let Some((inicio, fim)) = tempo else {
+            continue;
+        };
+        let Some(linha) = saida.get_mut(indice) else {
+            continue;
+        };
+        linha.inicio_s = inicio;
+        linha.fim_s = fim;
+        if let Some(secao) = secoes
+            .iter()
+            .find(|s| inicio >= s.inicio_s && inicio < s.fim_s)
+        {
+            linha.trecho = secao.rotulo.clone();
+            linha.papel = secao.papel.clone();
+        }
+    }
+    saida
+}
+
 /// O que a transcrição entregou de uma linha da letra.
 #[derive(Debug, Clone, Serialize)]
 pub struct LinhaMedida {
@@ -264,7 +347,7 @@ fn semelhanca(a: &str, b: &str) -> f32 {
 /// Devolve os pares `(índice na letra, índice na transcrição)` que **casaram**
 /// acima de [`LIMIAR_DE_SEMELHANCA`]. Erro no começo custa uma palavra, não o
 /// alinhamento inteiro — é o que separa esta função do cursor guloso.
-fn casar(letra: &[String], asr: &[String]) -> Vec<(usize, usize)> {
+pub(crate) fn casar(letra: &[String], asr: &[String]) -> Vec<(usize, usize)> {
     const GAP: f32 = -0.45;
     const TROCA: f32 = -0.55;
     let (n, m) = (letra.len(), asr.len());
@@ -530,6 +613,76 @@ mod tests {
                 texto: (*w).to_owned(),
                 inicio_s: i as f32,
                 fim_s: i as f32 + 0.9,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_linha_herda_o_tempo_das_palavras_transcritas() {
+        let l = letra("Santo santo\nÉ o Senhor");
+        // Base por energia: tempos errados, de propósito.
+        let base = vec![
+            crate::lyrics::LinhaAlinhada {
+                indice: 0,
+                inicio_s: 1.0,
+                fim_s: 2.0,
+                texto: "Santo santo".to_owned(),
+                trecho: "A".to_owned(),
+                papel: "introducao".to_owned(),
+                lufs_medio: 0.0,
+                repetida: false,
+                confianca: 0.5,
+            },
+            crate::lyrics::LinhaAlinhada {
+                indice: 1,
+                inicio_s: 3.0,
+                fim_s: 4.0,
+                texto: "É o Senhor".to_owned(),
+                trecho: "A".to_owned(),
+                papel: "introducao".to_owned(),
+                lufs_medio: 0.0,
+                repetida: false,
+                confianca: 0.5,
+            },
+        ];
+        let secoes = vec![
+            crate::structure::Section {
+                inicio_s: 0.0,
+                fim_s: 10.0,
+                rotulo: "A".to_owned(),
+                papel: "introducao".to_owned(),
+                energia_relativa: 1.0,
+            },
+            crate::structure::Section {
+                inicio_s: 10.0,
+                fim_s: 20.0,
+                rotulo: "B".to_owned(),
+                papel: "refrao_candidato".to_owned(),
+                energia_relativa: 1.2,
+            },
+        ];
+        let palavras_asr = asr_times(&[
+            ("santo", 12.0, 12.4),
+            ("santo", 12.5, 12.9),
+            ("e", 13.0, 13.1),
+            ("o", 13.1, 13.2),
+            ("senhor", 13.2, 13.8),
+        ]);
+        let alinhadas = alinhar_por_tempos(&l, &palavras_asr, &secoes, &base);
+        assert_eq!(alinhadas[0].inicio_s, 12.0);
+        assert_eq!(alinhadas[0].fim_s, 12.9);
+        assert_eq!(alinhadas[0].trecho, "B");
+        assert_eq!(alinhadas[1].inicio_s, 13.0);
+        assert_eq!(alinhadas[1].fim_s, 13.8);
+    }
+
+    fn asr_times(itens: &[(&str, f32, f32)]) -> Vec<PalavraAsr> {
+        itens
+            .iter()
+            .map(|(texto, inicio, fim)| PalavraAsr {
+                texto: (*texto).to_owned(),
+                inicio_s: *inicio,
+                fim_s: *fim,
             })
             .collect()
     }

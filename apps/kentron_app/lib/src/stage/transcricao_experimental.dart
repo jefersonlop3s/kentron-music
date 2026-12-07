@@ -1,6 +1,8 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
 
 /// O **`whisper-cli`** do host, no caminho do runbook. O dono constrói o
@@ -74,13 +76,20 @@ List<String> argumentosDoWhisper(String caminhoAudio, String caminhoModelo) {
   ];
 }
 
+/// O texto transcrito **e** as palavras com o segundo em que foram cantadas.
+typedef ResultadoTranscricao = ({String texto, List<PalavraTempo> palavras});
+
 /// Roda **um passe** de transcrição sobre o áudio como veio — o mix, não a voz
 /// separada (a nota técnica mediu que separar a voz **não paga**; §4).
 ///
 /// O texto devolvido é **ponto de partida**, nunca letra final: a conferência
 /// humana é obrigatória antes de qualquer uso (termo §7.6). Erros são legíveis
 /// e falham em voz alta, sem silêncio.
-Future<String> transcreverComWhisper(
+///
+/// Com `-ojf` o whisper grava o JSON com **os tokens e os offsets**; o parser
+/// junta os subtokens em palavras e devolve o segundo de cada uma — é o que
+/// permite a cifra alinhar a letra ao que se canta (2026-12-06).
+Future<ResultadoTranscricao> transcreverComWhisper(
   String caminhoAudio, {
   String? caminhoWhisper,
   String? caminhoModelo,
@@ -100,14 +109,92 @@ Future<String> transcreverComWhisper(
   if (!File(audio).existsSync()) {
     throw Exception('áudio não encontrado em $audio');
   }
-  final resultado = await Process.run(binario, argumentosDoWhisper(
-    caminhoAudio,
-    modelo,
-  ));
-  if (resultado.exitCode != 0) {
-    final stderr = resultado.stderr.toString().trim();
-    throw Exception('whisper-cli falhou (${resultado.exitCode})'
-        '${stderr.isEmpty ? '' : ': $stderr'}');
+  final pasta = Directory.systemTemp.createTempSync('kentron-whisper-');
+  try {
+    final saida = File('${pasta.path}/transcricao');
+    final resultado = await Process.run(binario, <String>[
+      ...argumentosDoWhisper(caminhoAudio, modelo),
+      '-oj',
+      '-ojf',
+      '-of',
+      saida.path,
+    ]);
+    if (resultado.exitCode != 0) {
+      final stderr = resultado.stderr.toString().trim();
+      throw Exception('whisper-cli falhou (${resultado.exitCode})'
+          '${stderr.isEmpty ? '' : ': $stderr'}');
+    }
+    final texto = resultado.stdout.toString().trim();
+    final json = File('${saida.path}.json');
+    if (!json.existsSync()) {
+      // O texto vale por si; sem JSON não há tempo, e a cifra cai na energia.
+      return (texto: texto, palavras: const <PalavraTempo>[]);
+    }
+    return (
+      texto: texto,
+      palavras: palavrasDoJsonDoWhisper(json.readAsStringSync()),
+    );
+  } finally {
+    if (pasta.existsSync()) pasta.deleteSync(recursive: true);
   }
-  return resultado.stdout.toString().trim();
+}
+
+/// Junta os tokens do JSON do whisper (`-ojf`) em **palavras com tempo**.
+///
+/// No whisper cada palavra começa com um token que traz o espaço (`" E"`);
+/// pontuação e subtokens continuam a palavra. Tokens especiais (`[_EOT_]`,
+/// `[_BEG_]`) e offsets negativos ficam de fora. Os offsets do JSON são em ms.
+List<PalavraTempo> palavrasDoJsonDoWhisper(String textoJson) {
+  final Object? lido;
+  try {
+    lido = jsonDecode(textoJson);
+  } on FormatException {
+    return const <PalavraTempo>[];
+  }
+  if (lido is! Map<String, dynamic>) return const <PalavraTempo>[];
+  final segmentos = lido['transcription'];
+  if (segmentos is! List) return const <PalavraTempo>[];
+
+  final palavras = <PalavraTempo>[];
+  for (final segmento in segmentos) {
+    if (segmento is! Map<String, dynamic>) continue;
+    final tokens = segmento['tokens'];
+    if (tokens is! List) continue;
+    String? atual;
+    var inicio = 0.0;
+    var fim = 0.0;
+    void fechar() {
+      final limpa = atual?.trim() ?? '';
+      if (limpa.isNotEmpty) {
+        palavras.add(PalavraTempo(
+          texto: limpa,
+          inicioS: inicio / 1000.0,
+          fimS: fim / 1000.0,
+        ));
+      }
+      atual = null;
+    }
+
+    for (final token in tokens) {
+      if (token is! Map<String, dynamic>) continue;
+      final bruto = token['text'];
+      if (bruto is! String || bruto.isEmpty || bruto.startsWith('[')) continue;
+      final offsets = token['offsets'];
+      if (offsets is! Map) continue;
+      final de = (offsets['from'] as num?)?.toDouble() ?? -1;
+      final ate = (offsets['to'] as num?)?.toDouble() ?? -1;
+      if (de < 0 || ate < 0) continue;
+      if (bruto.startsWith(' ')) {
+        fechar();
+        atual = bruto.trim();
+        inicio = de;
+        fim = ate;
+      } else {
+        atual = '${atual ?? ''}$bruto';
+        fim = ate;
+      }
+    }
+    fechar();
+  }
+  return palavras;
 }

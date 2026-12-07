@@ -10,6 +10,7 @@ import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/bass_chart.dart';
 import 'package:kentron_app/src/stage/pesos_do_separador.dart';
 import 'package:kentron_app/src/stage/score_page.dart';
+import 'package:kentron_app/src/stage/transcricao_experimental.dart';
 import 'package:kentron_app/src/stage/audio_import_page.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -111,12 +112,14 @@ Widget _app({
   Future<String> Function(
     String, String, String, {
     String? compasso,
+    List<PalavraTempo> palavras,
   })?
   cifraComGrade,
   Future<AfinacaoResumo> Function(String, List<double>)? medirAfinacao,
   bool Function()? ehDesktop,
   bool Function()? verWhisper,
-  Future<String> Function(String, {String? caminhoModelo})? transcrever,
+  Future<ResultadoTranscricao> Function(String, {String? caminhoModelo})?
+  transcrever,
   Future<PesosInfo> Function()? informacoesPesos,
   Future<PesosInfo> Function(void Function(ProgressoDoDownload))? baixarPesos,
   Future<String?> Function()? escolherPesos,
@@ -188,7 +191,10 @@ Widget _app({
     medir: medir ?? (_, _, _) async => throw StateError('medir não injetado'),
     cifraComGrade:
         cifraComGrade ??
-        (_, _, _, {compasso}) async => throw StateError('grade não injetada'),
+        (_, _, _, {
+          String? compasso,
+          List<PalavraTempo> palavras = const <PalavraTempo>[],
+        }) async => throw StateError('grade não injetada'),
     medirAfinacao:
         medirAfinacao ?? (_, _) async => throw StateError('afinação não injetada'),
     // F4.3: a transcrição é dublada; sem whisper, o botão fica desligado.
@@ -196,7 +202,8 @@ Widget _app({
     verWhisper: verWhisper ?? () => false,
     transcrever:
         transcrever ??
-        (_, {String? caminhoModelo}) async => 'letra transcrita',
+        (_, {String? caminhoModelo}) async =>
+            (texto: 'letra transcrita', palavras: const <PalavraTempo>[]),
     // ADR-0027: por padrão o peso está instalado — as suítes antigas existem
     // para a separação, não para o download.
     informacoesPesos:
@@ -1515,7 +1522,11 @@ void main() {
         analisar: (_) => Stream<ProgressoAnalise>.fromIterable(
           <ProgressoAnalise>[_concluido(resumo: _resumo())],
         ),
-        cifraComGrade: (caminho, letra, titulo, {compasso}) async {
+        cifraComGrade:
+            (caminho, letra, titulo, {
+              compasso,
+              List<PalavraTempo> palavras = const <PalavraTempo>[],
+            }) async {
           expect(letra, contains('Santo'));
           return '{title: Teste}\n[C]Santo, [G]santo';
         },
@@ -1618,7 +1629,7 @@ void main() {
         verWhisper: () => true,
         transcrever: (caminho, {String? caminhoModelo}) async {
           chamadas.add(caminho);
-          return 'Santo, santo, santo';
+          return (texto: 'Santo, santo, santo', palavras: const <PalavraTempo>[]);
         },
       ),
     );
@@ -1652,7 +1663,7 @@ void main() {
         verWhisper: () => true,
         transcrever: (_, {String? caminhoModelo}) async {
           rodou = true;
-          return 'não devia rodar';
+          return (texto: 'não devia rodar', palavras: const <PalavraTempo>[]);
         },
       ),
     );
@@ -1753,7 +1764,8 @@ void main() {
     Future<String?> Function()? carregarModelo,
     Future<void> Function(String?)? salvarModelo,
     Future<void> Function(ModeloWhisper)? removerModelo,
-    Future<String> Function(String, {String? caminhoModelo})? transcrever,
+    Future<ResultadoTranscricao> Function(String, {String? caminhoModelo})?
+  transcrever,
   }) async {
     tester.view.physicalSize = const Size(1200, 2400);
     tester.view.devicePixelRatio = 1.0;
@@ -1770,7 +1782,8 @@ void main() {
         removerModelo: removerModelo ?? (_) async {},
         transcrever:
             transcrever ??
-            (_, {String? caminhoModelo}) async => 'letra transcrita',
+            (_, {String? caminhoModelo}) async =>
+            (texto: 'letra transcrita', palavras: const <PalavraTempo>[]),
       ),
     );
     await tester.tap(find.text('Escolher arquivo de áudio'));
@@ -1811,7 +1824,7 @@ void main() {
       carregarModelo: () async => 'medium-q5_0',
       transcrever: (caminho, {String? caminhoModelo}) async {
         usado = caminhoModelo;
-        return 'Santo, santo';
+        return (texto: 'Santo, santo', palavras: const <PalavraTempo>[]);
       },
     );
 
@@ -1918,5 +1931,59 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(ScorePage), findsOneWidget);
+  });
+
+  testWidgets('as palavras com tempo da transcrição vão para a cifra', (
+    tester,
+  ) async {
+    var recebidas = const <PalavraTempo>[];
+    await tester.pumpWidget(
+      _app(
+        escolher: () async => '/tmp/musica.wav',
+        analisar: (_) =>
+            Stream<ProgressoAnalise>.value(_concluido(resumo: _resumo())),
+        verWhisper: () => true,
+        transcrever: (_, {String? caminhoModelo}) async => (
+          texto: 'Santo santo',
+          palavras: const <PalavraTempo>[
+            PalavraTempo(texto: 'Santo', inicioS: 12.0, fimS: 12.4),
+            PalavraTempo(texto: 'santo', inicioS: 12.5, fimS: 12.9),
+          ],
+        ),
+        cifraComGrade:
+            (caminho, letra, titulo, {
+              String? compasso,
+              List<PalavraTempo> palavras = const <PalavraTempo>[],
+            }) async {
+              recebidas = palavras;
+              return '{title: Teste}';
+            },
+        lerCifra: (_) async => throw StateError('sem leitura no teste'),
+      ),
+    );
+    await tester.tap(find.text('Escolher arquivo de áudio'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Transcrever (experimental)'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Transcrever (experimental)'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Transcrever'));
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.text('Ver cifra com grade'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ver cifra com grade'));
+    await tester.pumpAndSettle();
+
+    expect(recebidas.map((p) => p.texto), <String>['Santo', 'santo']);
+    expect(recebidas.first.inicioS, 12.0);
   });
 }

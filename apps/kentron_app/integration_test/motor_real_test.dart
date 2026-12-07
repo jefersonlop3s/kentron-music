@@ -106,6 +106,7 @@ void main() {
       letra: 'linha um\nlinha dois',
       titulo: 'Prova real em dispositivo',
       acidentes: 'bemois',
+      palavras: const <PalavraTempo>[],
     );
     expect(cifra, contains('{title: Prova real em dispositivo}'));
   });

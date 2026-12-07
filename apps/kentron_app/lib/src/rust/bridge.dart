@@ -8,7 +8,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `biblioteca_atual`, `caixa_de_titulo`, `caminho_da_analise`, `caminho_do_modelo_whisper`, `caminho_dos_pesos`, `chordpro_da_analise`, `com_time`, `compor_titulo`, `conferir_modelo_whisper`, `conferir_pesos`, `descrever_modelo`, `detail`, `disponivel_bytes_impl`, `disponivel_bytes`, `evento`, `execucao_da_entrada`, `forcar_compasso`, `gravar_agenda`, `gravar_cifra_no_bundle`, `hash_do_arquivo`, `id_da_gravacao`, `id_de_arquivo`, `indice_atual`, `key_note`, `ler_agendas`, `opts_com_grafia`, `origem_da_terca`, `palavras_da_transcricao`, `promover_pesos`, `resumo_de_analise`, `separar_com_separador`, `slug_do_titulo`, `song_key`, `stems_do_diretorio`, `summary_da_obra`, `summary_do_bundle`, `summary`, `titulo_de_exibicao`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `AnaliseNoDisco`, `ManifestStems`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
 
 /// Analisa um arquivo de áudio do usuário e devolve o resumo musical.
 ///
@@ -581,12 +581,14 @@ Future<String> cifraComGrade({
   required String titulo,
   String? compasso,
   required String acidentes,
+  required List<PalavraTempo> palavras,
 }) => RustLib.instance.api.crateBridgeCifraComGrade(
   caminho: caminho,
   letra: letra,
   titulo: titulo,
   compasso: compasso,
   acidentes: acidentes,
+  palavras: palavras,
 );
 
 /// Mede a **afinação** da gravação contra os alvos (Hz) da afinação escolhida
@@ -834,7 +836,6 @@ class AcordeComPosicoes {
           motivo == other.motivo;
 }
 
-/// O resumo da aderência da letra à transcrição (E-005 F4.2).
 class AderenciaResumo {
   final int palavrasLetra;
   final int casadas;
@@ -1784,6 +1785,35 @@ class ObraDoRelatorio {
           versoes == other.versoes &&
           veredito == other.veredito &&
           publica == other.publica;
+}
+
+/// O resumo da aderência da letra à transcrição (E-005 F4.2).
+/// Uma palavra transcrita **com o segundo em que foi cantada**.
+///
+/// É o que o whisper entrega (`-ojf`) e o que permite a cifra alinhar a letra
+/// ao que se canta, em vez de só à energia do trecho (2026-12-06).
+class PalavraTempo {
+  final String texto;
+  final double inicioS;
+  final double fimS;
+
+  const PalavraTempo({
+    required this.texto,
+    required this.inicioS,
+    required this.fimS,
+  });
+
+  @override
+  int get hashCode => texto.hashCode ^ inicioS.hashCode ^ fimS.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PalavraTempo &&
+          runtimeType == other.runtimeType &&
+          texto == other.texto &&
+          inicioS == other.inicioS &&
+          fimS == other.fimS;
 }
 
 /// O estado do peso do separador, para a tela decidir o que oferecer (ADR-0027).

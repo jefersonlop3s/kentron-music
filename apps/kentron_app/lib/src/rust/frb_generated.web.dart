@@ -188,6 +188,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<ObraDoRelatorio> dco_decode_list_obra_do_relatorio(dynamic raw);
 
   @protected
+  List<PalavraTempo> dco_decode_list_palavra_tempo(dynamic raw);
+
+  @protected
   List<PosicaoAcorde> dco_decode_list_posicao_acorde(dynamic raw);
 
   @protected
@@ -276,6 +279,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int? dco_decode_opt_box_autoadd_u_8(dynamic raw);
+
+  @protected
+  PalavraTempo dco_decode_palavra_tempo(dynamic raw);
 
   @protected
   PesosInfo dco_decode_pesos_info(dynamic raw);
@@ -549,6 +555,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<PalavraTempo> sse_decode_list_palavra_tempo(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<PosicaoAcorde> sse_decode_list_posicao_acorde(
     SseDeserializer deserializer,
   );
@@ -663,6 +674,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int? sse_decode_opt_box_autoadd_u_8(SseDeserializer deserializer);
+
+  @protected
+  PalavraTempo sse_decode_palavra_tempo(SseDeserializer deserializer);
 
   @protected
   PesosInfo sse_decode_pesos_info(SseDeserializer deserializer);
@@ -1005,6 +1019,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_palavra_tempo(
+    List<PalavraTempo> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_posicao_acorde(
     List<PosicaoAcorde> self,
     SseSerializer serializer,
@@ -1156,6 +1176,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_box_autoadd_u_8(int? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_palavra_tempo(PalavraTempo self, SseSerializer serializer);
 
   @protected
   void sse_encode_pesos_info(PesosInfo self, SseSerializer serializer);

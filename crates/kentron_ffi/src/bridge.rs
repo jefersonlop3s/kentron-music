@@ -2363,6 +2363,17 @@ pub fn gerar_click(
 // que a letra não lista — fala, vocalização, outro idioma) — mais o **aviso** de
 // letra incompleta. O motor decide; a ponte só adapta.
 
+/// Uma palavra transcrita **com o segundo em que foi cantada**.
+///
+/// É o que o whisper entrega (`-ojf`) e o que permite a cifra alinhar a letra
+/// ao que se canta, em vez de só à energia do trecho (2026-12-06).
+#[derive(Debug, Clone)]
+pub struct PalavraTempo {
+    pub texto: String,
+    pub inicio_s: f32,
+    pub fim_s: f32,
+}
+
 /// O resumo da aderência da letra à transcrição (E-005 F4.2).
 #[derive(Debug, Clone)]
 pub struct AderenciaResumo {
@@ -2445,6 +2456,7 @@ pub fn cifra_com_grade(
     titulo: String,
     compasso: Option<String>,
     acidentes: String,
+    palavras: Vec<PalavraTempo>,
 ) -> Result<String, String> {
     let letra = mir_engine::lyrics::do_usuario(&letra, None)
         .map_err(|erro| format!("letra inválida: {erro}"))?;
@@ -2457,13 +2469,22 @@ pub fn cifra_com_grade(
     // reanalisa o áudio para gerar a cifra e usava `Opts::default()` — com a
     // preferência em sustenidos a cifra saía `Db5` em G (visto no aparelho,
     // 2026-12-06). A análise da tela já usava `opts_com_grafia`; a geração não.
-    let (mut relatorio, alinhadas) = mir_engine::analyze_com_letra(
-        &audio,
-        &opts_com_grafia(&acidentes),
-        Some(&letra),
-        None,
-        None,
-    );
+    let opts = opts_com_grafia(&acidentes);
+    // Com o tempo das palavras transcritas, a letra cai no **segundo cantado**
+    // (e no trecho dele); sem elas, o alinhamento por energia de sempre.
+    let (mut relatorio, alinhadas) = if palavras.is_empty() {
+        mir_engine::analyze_com_letra(&audio, &opts, Some(&letra), None, None)
+    } else {
+        let tempos: Vec<mir_engine::aderencia::PalavraAsr> = palavras
+            .iter()
+            .map(|p| mir_engine::aderencia::PalavraAsr {
+                texto: p.texto.clone(),
+                inicio_s: p.inicio_s,
+                fim_s: p.fim_s,
+            })
+            .collect();
+        mir_engine::analyze_com_letra_e_tempos(&audio, &opts, &letra, &tempos, None, None)
+    };
     // O **usuário** indicou o compasso: a grade passa a ser a dele (é a decisão
     // do músico; o motor só propunha). Sem isso a cifra não cai na batida.
     let compasso_indicado = compasso
@@ -5784,6 +5805,7 @@ mod tests {
             "Teste".to_owned(),
             None,
             "bemois".to_owned(),
+            Vec::new(),
         )
         .expect("gerar a cifra com grade");
         assert!(cifra.contains("{title: Teste}"), "{cifra}");

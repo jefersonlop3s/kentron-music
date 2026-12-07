@@ -112,6 +112,7 @@ void main() {
       letra: 'Santo santo\nSenhor Deus',
       titulo: 'Prova em dispositivo',
       acidentes: 'bemois',
+      palavras: const <PalavraTempo>[],
     );
     expect(cifra, contains('{title: Prova em dispositivo}'));
     expect(cifra, contains('Santo santo'));

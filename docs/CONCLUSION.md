@@ -3357,3 +3357,12 @@ e precisão dos acordes.
 G mesmo com o usuário em sustenidos. A ponte recebe `acidentes` e usa a mesma
 grafia da análise; binding regenerado. Obra já salva precisa ser regerada para
 a grafia nova.
+
+## 2026-12-06 · A letra cai no tempo do canto
+
+O whisper passou a entregar **palavras com segundo** (`-ojf`), e a cifra usa
+isso: `aderencia::alinhar_por_tempos` casa a letra com a transcrição, a linha
+herda o tempo da primeira/última palavra e o trecho correspondente; sem par, o
+alinhamento por energia permanece. **227 testes Flutter**, 88 da ponte, clippy.
+Limite: a transcrição é desktop; no Android (texto colado) o fallback é a
+energia. Próximo: alinhar à batida e medir nas gravações.

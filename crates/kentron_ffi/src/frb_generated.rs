@@ -300,6 +300,7 @@ fn wire__crate__bridge__cifra_com_grade_impl(
             let api_titulo = <String>::sse_decode(&mut deserializer);
             let api_compasso = <Option<String>>::sse_decode(&mut deserializer);
             let api_acidentes = <String>::sse_decode(&mut deserializer);
+            let api_palavras = <Vec<crate::bridge::PalavraTempo>>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, String>((move || {
@@ -309,6 +310,7 @@ fn wire__crate__bridge__cifra_com_grade_impl(
                         api_titulo,
                         api_compasso,
                         api_acidentes,
+                        api_palavras,
                     )?;
                     std::result::Result::Ok(output_ok)
                 })())
@@ -2303,6 +2305,18 @@ impl SseDecode for Vec<crate::bridge::ObraDoRelatorio> {
     }
 }
 
+impl SseDecode for Vec<crate::bridge::PalavraTempo> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::bridge::PalavraTempo>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<crate::bridge::PosicaoAcorde> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -2672,6 +2686,20 @@ impl SseDecode for Option<u8> {
         } else {
             return None;
         }
+    }
+}
+
+impl SseDecode for crate::bridge::PalavraTempo {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_texto = <String>::sse_decode(deserializer);
+        let mut var_inicioS = <f32>::sse_decode(deserializer);
+        let mut var_fimS = <f32>::sse_decode(deserializer);
+        return crate::bridge::PalavraTempo {
+            texto: var_texto,
+            inicio_s: var_inicioS,
+            fim_s: var_fimS,
+        };
     }
 }
 
@@ -3699,6 +3727,25 @@ impl flutter_rust_bridge::IntoIntoDart<crate::bridge::ObraDoRelatorio>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::bridge::PalavraTempo {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.texto.into_into_dart().into_dart(),
+            self.inicio_s.into_into_dart().into_dart(),
+            self.fim_s.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::bridge::PalavraTempo {}
+impl flutter_rust_bridge::IntoIntoDart<crate::bridge::PalavraTempo>
+    for crate::bridge::PalavraTempo
+{
+    fn into_into_dart(self) -> crate::bridge::PalavraTempo {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::bridge::PesosInfo {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -4495,6 +4542,16 @@ impl SseEncode for Vec<crate::bridge::ObraDoRelatorio> {
     }
 }
 
+impl SseEncode for Vec<crate::bridge::PalavraTempo> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::bridge::PalavraTempo>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<crate::bridge::PosicaoAcorde> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -4789,6 +4846,15 @@ impl SseEncode for Option<u8> {
         if let Some(value) = self {
             <u8>::sse_encode(value, serializer);
         }
+    }
+}
+
+impl SseEncode for crate::bridge::PalavraTempo {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.texto, serializer);
+        <f32>::sse_encode(self.inicio_s, serializer);
+        <f32>::sse_encode(self.fim_s, serializer);
     }
 }
 

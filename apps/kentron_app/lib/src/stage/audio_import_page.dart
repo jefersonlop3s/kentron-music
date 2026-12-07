@@ -144,6 +144,7 @@ Future<String> cifraComGradeDaLetra(
   String letra,
   String titulo, {
   String? compasso,
+  List<PalavraTempo> palavras = const <PalavraTempo>[],
 }) async {
   // A **mesma** preferência de acidentes da análise: sem isto a cifra gerada
   // reanalisava com o padrão (bemóis) e escrevia `Db5` num tom de G com o
@@ -155,6 +156,7 @@ Future<String> cifraComGradeDaLetra(
     titulo: titulo,
     compasso: compasso,
     acidentes: acidentes.chave,
+    palavras: palavras,
   );
 }
 
@@ -333,6 +335,7 @@ class AudioImportPage extends StatefulWidget {
     String letra,
     String titulo, {
     String? compasso,
+    List<PalavraTempo> palavras,
   })
   cifraComGrade;
 
@@ -348,7 +351,11 @@ class AudioImportPage extends StatefulWidget {
   medirAfinacao;
 
   /// Roda a transcrição **experimental** (F4.3). Default: `whisper-cli` local.
-  final Future<String> Function(String caminhoAudio, {String? caminhoModelo}) transcrever;
+  final Future<ResultadoTranscricao> Function(
+    String caminhoAudio, {
+    String? caminhoModelo,
+  })
+  transcrever;
 
   /// Diz se o `whisper-cli` está disponível. Default: o caminho do runbook.
   final bool Function() verWhisper;
@@ -437,6 +444,7 @@ class _AudioImportPageState extends State<AudioImportPage> {
   List<ModeloWhisper> _modelosWhisper = <ModeloWhisper>[];
   String? _modeloEscolhido;
   String? _modeloTranscritor;
+  List<PalavraTempo> _palavrasTranscritas = const <PalavraTempo>[];
   bool _baixandoModelo = false;
   ProgressoDoModelo? _progressoModelo;
   String? _erroModelo;
@@ -657,14 +665,20 @@ class _AudioImportPageState extends State<AudioImportPage> {
       final modelo = _modeloEmUso;
       // A escolha explícita manda; o `whisper-cli` recebe o caminho, não deixa
       // o núcleo escolher "o primeiro da pasta".
-      final texto = await widget.transcrever(
+      final resultado = await widget.transcrever(
         caminho,
         caminhoModelo: modelo?.caminho,
       );
       if (!mounted) return;
-      _transcricao.text = texto;
-      _transcricao.selection = TextSelection.collapsed(offset: texto.length);
-      setState(() => _modeloTranscritor = modelo?.rotulo);
+      _transcricao.text = resultado.texto;
+      _transcricao.selection = TextSelection.collapsed(
+        offset: resultado.texto.length,
+      );
+      setState(() {
+        _modeloTranscritor = modelo?.rotulo;
+        // O tempo das palavras cantadas segue para a geração da cifra.
+        _palavrasTranscritas = resultado.palavras;
+      });
       // O log do host diz qual modelo produziu o texto (atribuição do erro).
       debugPrint('whisper: ${modelo?.rotulo ?? 'modelo padrão'} (${modelo?.caminho ?? 'disco'})');
     } on Object catch (erro) {
@@ -693,6 +707,7 @@ class _AudioImportPageState extends State<AudioImportPage> {
             ? _gravacaoSalva!.titulo
             : (widget.versaoId ?? 'obra'),
         compasso: _compassoEscolhido,
+        palavras: _palavrasTranscritas,
       );
       // O ChordPro é **lido** e desenhado como o músico lê (acorde na sílaba),
       // não despejado como texto cru na tela (dono, 2026-12-02).

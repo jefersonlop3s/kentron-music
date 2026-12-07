@@ -110,6 +110,7 @@ abstract class RustLibApi extends BaseApi {
     required String titulo,
     String? compasso,
     required String acidentes,
+    required List<PalavraTempo> palavras,
   });
 
   Future<DadosDaObra> crateBridgeDadosDaObra({
@@ -528,6 +529,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     required String titulo,
     String? compasso,
     required String acidentes,
+    required List<PalavraTempo> palavras,
   }) {
     return handler.executeNormal(
       NormalTask(
@@ -538,6 +540,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_String(titulo, serializer);
           sse_encode_opt_String(compasso, serializer);
           sse_encode_String(acidentes, serializer);
+          sse_encode_list_palavra_tempo(palavras, serializer);
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
@@ -550,7 +553,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: sse_decode_String,
         ),
         constMeta: kCrateBridgeCifraComGradeConstMeta,
-        argValues: [caminho, letra, titulo, compasso, acidentes],
+        argValues: [caminho, letra, titulo, compasso, acidentes, palavras],
         apiImpl: this,
       ),
     );
@@ -558,7 +561,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   TaskConstMeta get kCrateBridgeCifraComGradeConstMeta => const TaskConstMeta(
     debugName: "cifra_com_grade",
-    argNames: ["caminho", "letra", "titulo", "compasso", "acidentes"],
+    argNames: [
+      "caminho",
+      "letra",
+      "titulo",
+      "compasso",
+      "acidentes",
+      "palavras",
+    ],
   );
 
   @override
@@ -2410,6 +2420,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<PalavraTempo> dco_decode_list_palavra_tempo(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_palavra_tempo).toList();
+  }
+
+  @protected
   List<PosicaoAcorde> dco_decode_list_posicao_acorde(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_posicao_acorde).toList();
@@ -2636,6 +2652,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   int? dco_decode_opt_box_autoadd_u_8(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_u_8(raw);
+  }
+
+  @protected
+  PalavraTempo dco_decode_palavra_tempo(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return PalavraTempo(
+      texto: dco_decode_String(arr[0]),
+      inicioS: dco_decode_f_32(arr[1]),
+      fimS: dco_decode_f_32(arr[2]),
+    );
   }
 
   @protected
@@ -3587,6 +3616,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<PalavraTempo> sse_decode_list_palavra_tempo(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <PalavraTempo>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_palavra_tempo(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
   List<PosicaoAcorde> sse_decode_list_posicao_acorde(
     SseDeserializer deserializer,
   ) {
@@ -3964,6 +4007,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     } else {
       return null;
     }
+  }
+
+  @protected
+  PalavraTempo sse_decode_palavra_tempo(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_texto = sse_decode_String(deserializer);
+    var var_inicioS = sse_decode_f_32(deserializer);
+    var var_fimS = sse_decode_f_32(deserializer);
+    return PalavraTempo(texto: var_texto, inicioS: var_inicioS, fimS: var_fimS);
   }
 
   @protected
@@ -4895,6 +4947,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_list_palavra_tempo(
+    List<PalavraTempo> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_palavra_tempo(item, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_list_posicao_acorde(
     List<PosicaoAcorde> self,
     SseSerializer serializer,
@@ -5241,6 +5305,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     if (self != null) {
       sse_encode_box_autoadd_u_8(self, serializer);
     }
+  }
+
+  @protected
+  void sse_encode_palavra_tempo(PalavraTempo self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.texto, serializer);
+    sse_encode_f_32(self.inicioS, serializer);
+    sse_encode_f_32(self.fimS, serializer);
   }
 
   @protected

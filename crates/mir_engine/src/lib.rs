@@ -456,10 +456,51 @@ pub fn analyze_com_letra(
     drums_path: Option<&Path>,
     audio_path: Option<&Path>,
 ) -> (report::Report, Vec<lyrics::LinhaAlinhada>) {
+    analyze_com_letra_impl(audio, opts, letra, None, drums_path, audio_path)
+}
+
+/// Como [`analyze_com_letra`], mas com o **tempo das palavras transcritas**.
+///
+/// A transcrição (whisper) diz quando cada palavra foi cantada; a linha da
+/// letra herda esse tempo e cai no trecho certo. Sem palavra casada, a linha
+/// mantém o alinhamento por energia — o comportamento antigo, nunca um vazio.
+#[must_use]
+pub fn analyze_com_letra_e_tempos(
+    audio: &Audio,
+    opts: &Opts,
+    letra: &lyrics::Letra,
+    palavras: &[aderencia::PalavraAsr],
+    drums_path: Option<&Path>,
+    audio_path: Option<&Path>,
+) -> (report::Report, Vec<lyrics::LinhaAlinhada>) {
+    analyze_com_letra_impl(
+        audio,
+        opts,
+        Some(letra),
+        Some(palavras),
+        drums_path,
+        audio_path,
+    )
+}
+
+fn analyze_com_letra_impl(
+    audio: &Audio,
+    opts: &Opts,
+    letra: Option<&lyrics::Letra>,
+    palavras: Option<&[aderencia::PalavraAsr]>,
+    drums_path: Option<&Path>,
+    audio_path: Option<&Path>,
+) -> (report::Report, Vec<lyrics::LinhaAlinhada>) {
     let spectro = spectrum::Spectrogram::new(audio, opts.janela, opts.salto);
     let relatorio = analyze_com_com_audio(audio, opts, &spectro, drums_path, audio_path);
     let alinhadas = letra.map_or_else(Vec::new, |letra| {
-        lyrics::alinhar(&relatorio, letra, &spectro, audio.taxa)
+        let base = lyrics::alinhar(&relatorio, letra, &spectro, audio.taxa);
+        match palavras {
+            Some(palavras) if !palavras.is_empty() => {
+                aderencia::alinhar_por_tempos(letra, palavras, &relatorio.sections, &base)
+            }
+            _ => base,
+        }
     });
     (relatorio, alinhadas)
 }
