@@ -5,6 +5,8 @@ Com o binário do `whisper-cli` no lugar e o **modelo ainda baixando** (o FP16 e
 
 Registro da pesquisa e do plano de avaliação em [insight](docs/insights/2026-12-07-transcricao-musical-pesquisa-e-plano.md): large-v3-turbo FP16 em teste, re-medição vocal separado × mix, e modelos especialistas como spike com runtime novo.
 
+**Medição de 2026-12-07 (mix × vocal, mesmo trecho):** o `large-v3-turbo` FP16 transcreve 30 s em **2,6 s** (Metal) com a letra quase perfeita; o vocal do `htdemucs_6s` (RMS −25,5 dB, normalizado) devolve “O que é isso?” no small e “A CIDADE NO BRASIL” no large — **o separador atual não serve para ASR**. O caminho é o mix com o modelo grande; separar exige BS-RoFormer (spike).
+
 **Dependências (segurança):** `serde_json` 1.0.154 → **1.0.157** (RUSTSEC-2026-0649 e RUSTSEC-2026-0650) e `pin-project-lite` 0.2.18 → **0.2.19** (crate *yanked*); `cargo deny` volta a passar.
 ## [feat] A letra passa a cair no tempo do canto (2026-12-06)
 

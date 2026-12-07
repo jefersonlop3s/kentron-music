@@ -22,6 +22,14 @@ o que foi medido localmente.
 - **O `small-q5_1` transcreve o trecho cantado**, mas erra palavras (“Nenuma”,
   “Levacia”, “morre seguido”) e inventa o final (“Música Música”). A aderência
   cai para **36%** — o número está medindo o erro do ASR, não o alinhamento.
+- **`large-v3-turbo` FP16 (1,55 GB), mesmo trecho:** 30 s em **2,6 s** (Metal) e
+  a letra **quase perfeita** — “De todo lugar, pedidos virão / Em uma só voz,
+  livres vamos cantar / Levas-te à cruz, morres e vivo estás / …”. Restam
+  “pedidos” (Perdidos) e “morres” (morreste).
+- **Vocal do Demucs 6s, medido:** RMS **−25,5 dB** contra **−11,1 dB** do mix
+  (normalizado +14 dB, sem melhora). Com o small: “O que é isso?”; com o
+  **large**: “A CIDADE NO BRASIL”. O stem de vocal do `htdemucs_6s` **não serve
+  para ASR** — o gargalo é o separador, não o modelo.
 - O binário do whisper **existe**; a mensagem “whisper-cli não encontrado” era
   mostrada quando o **modelo** ainda estava baixando (277/1625 MB). Corrigida:
   sem binário × sem modelo são mensagens diferentes.
