@@ -105,3 +105,29 @@ para **Mel-Band RoFormer (Kim)**. O resto da ADR não muda — o portão continu
 (3 gravações, erro menor que o mix, ≥10% relativo, ONNX, memória, download com
 hash). Se o dono exigir o BS, é preciso aceitar por escrito a ambiguidade da
 licença dos pesos, o que este projeto não faz por padrão.
+
+## Medição local de 2026-12-07 (BS × Mel-Band × Demucs × mix)
+
+Mesmo trecho de 30 s da mesma faixa; ASR `large-v3-turbo` FP16; inferência na
+CPU do Mac (sem GPU para os separadores). Modelos baixados **só para teste
+local** (não entram no app/APK).
+
+| pipeline | peso | inferência (30 s) | texto do ASR |
+|---|---|---|---|
+| mix (sem separador) | — | — | “**pedidos**”, “**morres**” (2 erros) |
+| Demucs 6s | 136 MB | — | “O que é isso?” (small) / “A CIDADE NO BRASIL” (large) |
+| **Mel-Band (Kim, MIT)** | 712 MB | **71,4 s** (2,4× tempo real) | igual ao mix (“pedidos”, “morres”) |
+| **BS-RoFormer uint8** | 158 MB | **163,5 s** (5,5×) | **“perdidos”, “morreste”** — corrige os 2 erros |
+| BS fp32 | 615 MB | (port: 85–91 s GPU; 687 s CPU em 196 s) | SDR 12,9 (não rodado aqui) |
+
+**Veredito do portão nesta gravação:**
+- **BS**: melhor texto, mas **sem licença** → local-only, **reprovado no produto**;
+  o tempo (5,5×) também pesa no aparelho.
+- **Mel-Band**: licença limpa, mas **empata** com o mix (não é “erro menor”) →
+  **não passa** neste ponto; só se vencer em mixes densos (as 3 gravações).
+- **Demucs 6s**: reprovado (vocal inutilizável para ASR).
+- **Mix + large**: melhor custo/benefício e o caminho do produto.
+
+**Consequência prática:** para mixagens limpas, separar não paga; o teto do BS
+existe, mas custa licença e tempo. A decisão do app continua **mix + large**;
+o BS fica como instrumento de medição local.

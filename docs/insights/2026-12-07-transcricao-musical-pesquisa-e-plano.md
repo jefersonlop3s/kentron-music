@@ -50,3 +50,18 @@ o que foi medido localmente.
 
 **Limite atual:** a transcrição é **desktop** (o `whisper-cli` é binário do host).
 No Android, texto colado segue no alinhamento por energia.
+
+## Comparativo medido dos separadores (2026-12-07, CPU do Mac)
+
+| pipeline | peso | inferência 30 s | texto (ASR large FP16) |
+|---|---|---|---|
+| mix | — | — | “pedidos”, “morres” |
+| Demucs 6s | 136 MB | — | “O que é isso?” / “A CIDADE NO BRASIL” |
+| Mel-Band (Kim, MIT) | 712 MB | 71,4 s | igual ao mix |
+| BS-RoFormer uint8 | 158 MB | 163,5 s | “perdidos”, “morreste” (corrige) |
+| BS fp32 | 615 MB | (port: 687 s CPU/196 s) | SDR 12,9 |
+
+**O BS ganha no texto, mas não tem licença e é 5,5× tempo real; o Mel-Band
+(MIT) empata com o mix neste trecho.** O mix + large continua o caminho do
+produto; separar só se justifica em mixagem densa e com um modelo que vença o
+portão. Modelos baixados apenas para teste local, fora do app.
