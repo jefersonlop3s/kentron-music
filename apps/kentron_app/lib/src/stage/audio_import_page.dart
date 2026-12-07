@@ -901,6 +901,16 @@ class _AudioImportPageState extends State<AudioImportPage> {
     }
   }
 
+  /// Relê a memória: a recusa é do **momento** (apps abertos), não do aparelho.
+  Future<void> _verificarMemoria() async {
+    try {
+      final memoria = await widget.diagnosticoMemoria();
+      if (mounted) setState(() => _memoria = memoria);
+    } on Object catch (erro) {
+      if (mounted) setState(() => _erroPesos = '$erro');
+    }
+  }
+
   /// Baixa o peso com progresso **e** o instala (a ponte confere o sha256).
   Future<void> _baixarPesos() async {
     setState(() {
@@ -1080,7 +1090,6 @@ class _AudioImportPageState extends State<AudioImportPage> {
             const SizedBox(height: 20),
             _PesosDoSeparador(
               pesos: _pesos,
-              memoria: _memoria,
               erro: _erroPesos,
               baixando: _baixandoPesos,
               progresso: _progressoPesos,
@@ -1099,6 +1108,31 @@ class _AudioImportPageState extends State<AudioImportPage> {
               icon: const Icon(Icons.graphic_eq, size: 18),
               label: Text(l10n.audioImportSeparate),
             ),
+            // O aviso é da **separação local**, não do download: o cartão do
+            // peso acima continua sempre liberado (baixar 136 MB não precisa de
+            // RAM). Ficava lá e o dono leu como "não posso baixar" (2026-12-06).
+            if (_memoria != null && !_memoria!.pode)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      l10n.separacaoIncompativelLocal,
+                      style: TextStyle(color: cores.error),
+                    ),
+                    if (_memoria!.motivo != null)
+                      Text(
+                        _memoria!.motivo!,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    TextButton(
+                      onPressed: _verificarMemoria,
+                      child: Text(l10n.separacaoVerificarDeNovo),
+                    ),
+                  ],
+                ),
+              ),
             if (_separando)
               const Padding(
                 padding: EdgeInsets.only(top: 8),
@@ -1976,7 +2010,6 @@ class _Metrica extends StatelessWidget {
 class _PesosDoSeparador extends StatelessWidget {
   const _PesosDoSeparador({
     required this.pesos,
-    required this.memoria,
     required this.erro,
     required this.baixando,
     required this.progresso,
@@ -1986,7 +2019,6 @@ class _PesosDoSeparador extends StatelessWidget {
   });
 
   final PesosInfo? pesos;
-  final MemoriaParaSeparar? memoria;
   final String? erro;
   final bool baixando;
   final ProgressoDoDownload? progresso;
@@ -2057,24 +2089,6 @@ class _PesosDoSeparador extends StatelessWidget {
             ],
           ),
         ],
-        if (memoria != null && !memoria!.pode)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  l10n.separacaoIncompativelLocal,
-                  style: TextStyle(color: cores.error),
-                ),
-                if (memoria!.motivo != null)
-                  Text(
-                    memoria!.motivo!,
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-              ],
-            ),
-          ),
         if (erro != null)
           Padding(
             padding: const EdgeInsets.only(top: 8),

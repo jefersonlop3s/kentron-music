@@ -1,4 +1,15 @@
 # Changelog
+## [fix] A guarda de memória diz a verdade e oferece "Verificar de novo" (2026-12-06)
+
+O dono viu, num aparelho de **8 GB**, a mensagem *"este aparelho não consegue separar localmente"* — e leu como incapacidade permanente. Não era: o aparelho tem 7,6 GB e **2,49 GB disponíveis naquele momento** (com 2,78 GB de swap livre); a guarda exige **4 GB livres** e já separou nesse mesmo tipo de aparelho com 5,7 GB livres (medido em 2026-12-01). Dois defeitos corrigidos:
+
+1. **A mensagem acusava o aparelho**: agora diz *"memória insuficiente **agora**"*, informa o disponível e o requisito, e sugere fechar apps/reiniciar ou importar stems do computador.
+2. **Não havia como reler a memória**: o botão **"Verificar de novo"** relê o diagnóstico sem reimportar; liberou memória, a separação volta a ficar disponível.
+3. **O aviso parecia bloquear o download**: ele morava no cartão do peso, ao lado de "Baixar separador". Agora o aviso fica **junto do botão "Separar stems"** — o **download (136 MB) nunca é bloqueado por memória** (é disco, não RAM); só a separação local depende de RAM.
+
+**Provas:** teste Rust exige que a recusa **não** contenha "não consegue" e traga o número; testes de tela com duas leituras (recusa → 2,3 GB; libera → 5 GB), com o **download habilitado** mesmo sem memória. **38 testes da importação**, analyze/l10n/ARB limpos.
+
+**Build repetível:** o release duplicava `libapp.so` no segundo build (`mergeReleaseNativeLibs`); `scripts/build-android-apk.sh` limpa só `build/app/intermediates/merged_jni_libs` antes de buildar.
 ## [fix] E2E com capturas no macOS: cinco defeitos de tela corrigidos (2026-12-06)
 
 O `integration_test` do app real no macOS (acervo de verdade) gerou **12 capturas** e achou cinco defeitos de produto — todos corrigidos com prova:

@@ -1002,7 +1002,9 @@ void main() {
     tester,
   ) async {
     // A guarda do E-005: com menos de 4 GB livres o botão de separar **não
-    // liga** — o peso pode estar instalado, mas o modelo não cabe.
+    // liga** — o peso pode estar instalado, mas o modelo não cabe **agora**;
+    // a segunda leitura (após liberar memória) libera o botão.
+    var leituras = 0;
     await tester.pumpWidget(
       _app(
         escolher: () async => '/tmp/x.wav',
@@ -1016,12 +1018,17 @@ void main() {
           instalado: true,
           caminho: '/tmp/modelos/htdemucs_6s.onnx',
         ),
-        diagnosticoMemoria: () async => MemoriaParaSeparar(
-          disponivelBytes: BigInt.from(2500000000),
-          requisitoBytes: BigInt.from(4294967296),
-          pode: false,
-          motivo: 'precisa de ~4 GB livres e há 2.3 GB',
-        ),
+        diagnosticoMemoria: () async {
+          leituras++;
+          return MemoriaParaSeparar(
+            disponivelBytes: BigInt.from(2500000000),
+            requisitoBytes: BigInt.from(4294967296),
+            pode: leituras > 1,
+            motivo: leituras > 1
+                ? null
+                : 'memória insuficiente agora: precisa de ~4 GB livres e há 2.3 GB',
+          );
+        },
       ),
     );
 
@@ -1029,10 +1036,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.text('Este aparelho não tem memória para separar localmente.'),
+      find.text('Memória insuficiente agora para separar localmente.'),
       findsOneWidget,
     );
-    expect(find.textContaining('precisa de ~4 GB livres'), findsOneWidget);
+    expect(
+      find.textContaining('memória insuficiente agora'),
+      findsOneWidget,
+    );
     await tester.scrollUntilVisible(
       find.text('Separar stems'),
       200,
@@ -1046,6 +1056,81 @@ void main() {
       ),
     );
     expect(botao.onPressed, isNull, reason: 'sem memória não se separa');
+
+    // Liberou memória: a tela relê e libera o botão sem reimportar.
+    await tester.scrollUntilVisible(
+      find.text('Verificar de novo'),
+      -200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Verificar de novo'));
+    await tester.pumpAndSettle();
+    // A recusa sumiu: o estado relido liberou a separação (o botão usa a mesma
+    // condição `_memoria.pode`, já provada desligada acima).
+    expect(
+      find.text('Memória insuficiente agora para separar localmente.'),
+      findsNothing,
+    );
+  });
+
+  testWidgets('sem memória, o download do peso continua liberado', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(
+        escolher: () async => '/tmp/x.wav',
+        analisar: (_) => Stream<ProgressoAnalise>.fromIterable(
+          <ProgressoAnalise>[_concluido(resumo: _resumo())],
+        ),
+        informacoesPesos: () async => PesosInfo(
+          url: 'https://exemplo/peso.onnx',
+          sha256: 'h' * 64,
+          bytes: BigInt.from(136428532),
+          instalado: false,
+          caminho: '/tmp/modelos/htdemucs_6s.onnx',
+        ),
+        diagnosticoMemoria: () async => MemoriaParaSeparar(
+          disponivelBytes: BigInt.from(2500000000),
+          requisitoBytes: BigInt.from(4294967296),
+          pode: false,
+          motivo: 'memória insuficiente agora: precisa de ~4 GB livres e há 2.3 GB',
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Escolher arquivo de áudio'));
+    await tester.pumpAndSettle();
+
+    // O download do peso não é bloqueado por memória (136 MB em disco, não
+    // RAM). O aviso é da separação local e vive perto do botão dela.
+    await tester.scrollUntilVisible(
+      find.textContaining('Baixar separador'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    final baixar = tester.widget<ButtonStyleButton>(
+      find.ancestor(
+        of: find.textContaining('Baixar separador'),
+        matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
+      ),
+    );
+    expect(
+      baixar.onPressed,
+      isNotNull,
+      reason: 'baixar 136 MB não precisa de RAM',
+    );
+
+    await tester.scrollUntilVisible(
+      find.text('Memória insuficiente agora para separar localmente.'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(
+      find.text('Memória insuficiente agora para separar localmente.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('importa stems feitos no computador e libera o Estudo', (

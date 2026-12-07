@@ -3322,3 +3322,11 @@ texto), linha só de acordes virando **seção** (`[Bb][C][F]`), acordes com
 da Biblioteca truncado/errado. Todos corrigidos com testes; a fixture dourada da
 cifra foi atualizada para o rótulo legível. **216 testes Flutter** e Rust
 verdes. [Relatório](insights/2026-12-06-e2e-capturas-e-defeitos.md).
+
+## 2026-12-06 · Guarda de memória: recusa do momento, não do aparelho
+
+Num 8 GB com 2,49 GB livres, a mensagem dizia "este aparelho não consegue separar
+localmente" — falso: o mesmo tipo de aparelho separa com 5,7 GB livres. A recusa
+agora diz "memória insuficiente **agora**", com o número, e a tela ganhou
+**"Verificar de novo"** (relê o diagnóstico sem reimportar). Teste Rust proíbe a
+frase de incapacidade; teste de tela cobre as duas leituras.

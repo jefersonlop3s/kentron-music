@@ -491,6 +491,7 @@
     "description": "Label before the engine/build identifier shown for provenance."
   },
   "audioImportSeparate": "Separate stems",
+  "separacaoVerificarDeNovo": "Check again",
   "audioImportStemsReady": "Stems ready",
   "audioImportCached": "from cache",
   "audioImportSeparated": "just separated",
@@ -530,7 +531,7 @@
       }
     }
   },
-  "separacaoIncompativelLocal": "This device does not have enough memory to separate locally.",
+  "separacaoIncompativelLocal": "Not enough memory right now to separate locally.",
   "stemsImportar": "Import stems made on the computer…",
   "stemsImportarDica": "Pick the six WAVs and manifest.json — the check refuses stems from another recording.",
   "stemsImportarFalhou": "Could not import the stems",

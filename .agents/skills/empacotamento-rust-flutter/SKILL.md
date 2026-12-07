@@ -53,6 +53,14 @@ erros com assinatura própria, todos abaixo.
   gate `tools/verificar_toolchain.py` prende a lista ao script (prova em
   `scripts/prova-verificar-toolchain.sh`). `flutter run -d android` compila só
   o ABI do aparelho e não precisa da flag.
+- **`2 files found with path 'lib/arm64-v8a/libapp.so'`** em build **repetido** do
+  release (2026-12-06): o Gradle duplica `libapp.so` entre
+  `merged_jni_libs/…/mergeReleaseJniLibFolders/out` e
+  `…/out/copyJniLibsflutterBuildRelease`; acontece no segundo build sem mudar
+  ABI. `flutter clean` resolve, mas recompila o Rust à toa. O caminho de release
+  (`scripts/build-android-apk.sh`) apaga só
+  `build/app/intermediates/merged_jni_libs` antes de buildar — repetível sem
+  limpeza total.
 - **`DuplicateRelativeFileException: 2 files found with path 'lib/<abi>/libkentron_ffi.so'`**
   depois de trocar a ABI do build → sobra do build anterior em
   `build/app/generated/jniLibs`. `flutter clean` resolve; não é defeito do hook.

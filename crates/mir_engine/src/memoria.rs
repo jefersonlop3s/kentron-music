@@ -54,10 +54,16 @@ pub fn avaliar(disponivel_bytes: Option<u64>) -> DiagnosticoMemoria {
         };
     };
     let pode = disponivel >= REQUISITO_SEPARACAO_BYTES;
+    // A recusa é do **momento**, não do aparelho: num 8 GB a memória livre
+    // varia com os apps abertos e a separação já rodou nele com 5,7 GB livres
+    // (medido em 2026-12-01). Dizer "este aparelho não consegue" era falso — o
+    // dono viu a mensagem num aparelho de 8 GB e leu como incapacidade
+    // permanente (2026-12-06).
     let motivo = (!pode).then(|| {
         format!(
-            "este aparelho não consegue separar localmente: a separação precisa de \
-             ~{} GB livres e há {:.1} GB — a execução local é incompatível aqui",
+            "memória insuficiente agora: a separação precisa de ~{} GB livres e há \
+             {:.1} GB — feche outros apps ou reinicie e verifique de novo (ou \
+             importe stems feitos no computador)",
             REQUISITO_SEPARACAO_BYTES / (1024 * 1024 * 1024),
             disponivel as f64 / (1024.0 * 1024.0 * 1024.0),
         )
@@ -95,9 +101,13 @@ mod tests {
         let d = avaliar(Some(3_500 * 1024 * 1024));
         assert!(!d.pode);
         let motivo = d.mensagem().expect("recusa tem motivo");
-        assert!(motivo.contains("incompatível"), "{motivo}");
+        assert!(motivo.contains("agora"), "{motivo}");
         assert!(motivo.contains("4 GB"), "{motivo}");
         assert!(motivo.contains("3.4 GB"), "{motivo}");
+        assert!(
+            !motivo.contains("não consegue"),
+            "a recusa é do momento, não do aparelho: {motivo}"
+        );
     }
 
     #[test]
