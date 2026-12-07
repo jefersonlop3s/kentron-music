@@ -1360,6 +1360,13 @@ mod tests {
             Some("Ebsus2"),
             "Bbsus4 com Eb no baixo é Ebsus2"
         );
+        // O caso do dono (2026-12-07): Em7 (E-G-B-D) com G no baixo é G6
+        // (G-B-D-E), não `Em7/G` — o baixo na terça renomeia o conjunto.
+        assert_eq!(
+            com_baixo(4, Qualidade::MenorSete, 55).as_deref(),
+            Some("G6"),
+            "Em7 com G no baixo é G6"
+        );
         assert_eq!(
             nome_pelo_baixo(2, Qualidade::MenorSete, 41),
             Some((5, Qualidade::Seis)),

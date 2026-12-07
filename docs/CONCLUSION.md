@@ -3366,3 +3366,11 @@ herda o tempo da primeira/última palavra e o trecho correspondente; sem par, o
 alinhamento por energia permanece. **227 testes Flutter**, 88 da ponte, clippy.
 Limite: a transcrição é desktop; no Android (texto colado) o fallback é a
 energia. Próximo: alinhar à batida e medir nas gravações.
+
+## 2026-12-07 · ADR-0031: o separador de vocal entra com portão, não por fé
+
+Medido: o vocal do `htdemucs_6s` não serve para ASR (normalizado ou não); o mix
+com `large-v3-turbo` FP16 entrega a letra em 2,6 s/30 s. A ADR-0031 propõe o
+BS-RoFormer **se** vencer 3 gravações contra o mix, em ONNX, com licença e
+memória medidas. O separador atual fica nos stems. A regra `Em7/G = G6` está em
+teste; no clipe, o acorde é `Em` sem o D → `Em/G`.
