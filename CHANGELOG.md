@@ -1,4 +1,15 @@
 # Changelog
+## [medir] Overdrive × distorção não se separam; o fuzz sim (2026-12-08)
+
+Vídeo com a **mesma música e guitarra** nos três efeitos, com a explicação
+transcrita. HF > 2 kHz: **overdrive 0,117 · distorção 0,108** — o mesmo número, e
+o apresentador diz que "a linha é bem difícil de entender"; **fuzz 0,199** (~1,8×
+acima, mais agudo), coerente com "mais distorcido, mas mais claro".
+
+**Consequência:** a classe 3 ("com efeito") é **uma classe só** — overdrive e
+distorção não se separam de forma confiável. O fuzz é o único separável dentro
+dela.
+
 ## [medir] O rótulo falado erra: "distorção" medida tem menos agudo que o chorus (2026-12-08)
 
 Vídeo de 61 s que **nomeia** os efeitos; fala transcrita com tempo e trechos

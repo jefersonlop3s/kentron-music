@@ -138,3 +138,29 @@ está errado (ou o efeito é suave de propósito).
 treino. Se um classificador for treinado com os nomes que o vídeo diz, ele aprende
 **a fala do demonstrador**, não o som. O material rotulado para o E-002 tem de ser
 **medido** (como os pares limpo × processado), não nomeado.
+
+## Música + explicação: overdrive, distorção e fuzz (2026-12-08)
+
+Vídeo de 61,6 s, **a mesma música e a mesma guitarra** com os três efeitos, e a
+explicação por cima. Transcrição (pt): *"mesma música, mesma guitarra e três
+distorções diferentes: overdrive, distorção e fuzz"*; *"a linha entre o overdrive
+e a distorção é bem difícil de entender"*; *"fuzz: mais distorcido que o pedal de
+distorção, mas mais claro"*.
+
+Medido por trecho (música + fala misturadas):
+
+| trecho | > 2 kHz | centroide |
+|---|---|---|
+| **overdrive** (0–18 s) | **0,117** | 859 Hz |
+| **distorção** (18–43 s) | **0,108** | 776 Hz |
+| **fuzz** (43–61,6 s) | **0,199** | 1035 Hz |
+
+**Overdrive e distorção medem o mesmo** (0,117 × 0,108) — exatamente o que o
+apresentador diz ser "difícil de entender". O **fuzz é distinto** (0,199, ~1,8×
+acima) e mais agudo, coerente com "mais distorcido, mas mais claro".
+
+**Consequência para o modelo:** a classe 3 ("com efeito") é **uma classe só** —
+overdrive e distorção não se separam de forma confiável nem na mesma guitarra. O
+**fuzz**, sim, é o separável dentro da classe 3. Não é preciso distinguir OD ×
+distorção para o produto; se um dia for, o critério seria o fuzz (HF alto + mais
+"cru"), não a magnitude do OD × distorção.

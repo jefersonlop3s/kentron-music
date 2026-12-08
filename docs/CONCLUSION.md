@@ -3677,3 +3677,9 @@ No vídeo que nomeia os efeitos, o trecho dito "DISTORÇÃO" mede HF 0,057 — m
 escuro que o chorus (0,136) e que o overdrive medido (0,166). A orelha do dono
 estava certa, o rótulo não. Lição: rótulo falado não é verdade de treino; o
 material do E-002 tem de ser medido.
+
+## 2026-12-08 · Overdrive × distorção não se separam; o fuzz sim
+
+Mesma música/guitarra nos três efeitos: HF > 2 kHz overdrive 0,117 · distorção
+0,108 (iguais — o apresentador diz que a linha é difusa) · fuzz 0,199 (~1,8×,
+mais agudo). A classe 3 é uma classe só; o fuzz é o separável dentro dela.
