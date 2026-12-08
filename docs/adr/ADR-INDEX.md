@@ -42,4 +42,4 @@ Status: Proposto → Aceito | Rejeitado | Descontinuado | Substituído. **O acei
 
 | ADR-0031 | Separador de vocal para a transcrição: BS-RoFormer | **Aceito pelo dono em 2026-12-07** — o vocal do `htdemucs_6s` **não serve para ASR** (medido: “O que é isso?” no small, “A CIDADE NO BRASIL” no large, mesmo normalizado); o mix + large FP16 é o fallback; adota BS-RoFormer **se** passar 3 gravações com erro menor que o mix (≥10% relativo), ONNX, licença e memória medidas (ADR-0028), download com hash (ADR-0027) | 2026-12-07 | kentron-music |
 
-**Próximo número livre**: ADR-0032.
+**Próximo número livre**: ADR-0033.
