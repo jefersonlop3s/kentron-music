@@ -1,4 +1,13 @@
 # Changelog
+## [medido] Spike do alinhador de sílaba: Qwen3-ForcedAligner funciona (2026-12-08)
+
+O alinhador alinha **sílaba a sílaba** (transcript com espaços; hífen junta) e
+põe o acorde na sílaba cantada (13: 16,02 em “quan”; 18,48 em “zão”), com
+diferença de **10–200 ms** ao split proporcional. Custo: 0,6B, 294 s de carga
+inicial (MPS), ~1 s/30 s; runtime Transformers — **desktop**, como o MIMO.
+Veredito: viável, ganho fino; **não integrar agora**; reavaliar com o desktop
+pós-R1. ADR-0032.
+
 ## [medido] Sílaba escrita × subtokens do ASR: 39% de diferença (2026-12-08)
 
 As sílabas escritas e os subtokens do whisper diferem em **89 de 231** palavras

@@ -3480,3 +3480,9 @@ atualizada. Mapa: [sessão](insights/2026-12-08-sessao-aprendizados.md).
 Medido: 142/231 iguais, 89 diferentes (39%); “Quando” 1 subtoken × 2 sílabas;
 “Parece” 1 × 3. Os subtokens são BPE, não sílabas. A grade escrita manda; a
 sílaba cantada exigiria um alinhador próprio.
+
+## 2026-12-08 · Spike do alinhador de sílaba
+
+O Qwen3-ForcedAligner-0.6B alinha a sílaba (como palavra separada) e põe o
+acorde na sílaba cantada (13: 16,02 em “quan”; 18,48 em “zão”), a 10–200 ms do
+split. Custo 0,6B/desktop; veredito: viável, ganho fino, não integrar agora.

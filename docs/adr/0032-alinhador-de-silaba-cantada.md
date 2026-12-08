@@ -69,3 +69,17 @@ o que falta é a **grade cantada**.
 
 Não é o **separador** (ADR-0031); não é o **gate vocal** (a razão vocal/mix);
 não é o **idioma por p_min**. É só a **grade cantada** da sílaba.
+
+## Spike 2026-12-08 — o que o Qwen3-ForcedAligner provou
+
+- **Funciona por sílaba**: o transcript com **espaços** (“quan do na da …”)
+  alinha sílaba a sílaba; o **hífen** é juntado como palavra.
+- Na 13, o acorde cai na sílaba cantada: 16,02 em “quan” (não no meio do split);
+  18,48 em “zão”; a diferença ao split é de **10–200 ms** (o “ra” 0,16 × 0,48; o
+  “es” 0,08 × 0,20).
+- **Custo**: 0,6B; **294 s** de carregamento inicial (MPS, cache frio), depois
+  **~1 s** + **0,7–1,4 s** de inferência por 30 s; runtime **Transformers** —
+  **desktop**, como o MIMO.
+- **Veredito**: a direção é viável e melhora a 13; o ganho sobre o split é
+  **fino**. **Não integrar agora**: o runtime é do mesmo tipo do MIMO; reavaliar
+  quando o desktop (pós-R1) entrar. O split proporcional continua o padrão.
