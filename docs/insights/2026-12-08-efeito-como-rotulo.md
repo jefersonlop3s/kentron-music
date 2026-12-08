@@ -164,3 +164,33 @@ overdrive e distorção não se separam de forma confiável nem na mesma guitarr
 **fuzz**, sim, é o separável dentro da classe 3. Não é preciso distinguir OD ×
 distorção para o produto; se um dia for, o critério seria o fuzz (HF alto + mais
 "cru"), não a magnitude do OD × distorção.
+
+## Quatro pedais, mesma guitarra e mesma mão: a feature certa é o centroide (2026-12-08)
+
+Vídeo de 149,7 s: **PSR Custom 24, mesmo guitarrista, mesmo amp**, quatro pedais
+BOSS em sequência — **boost, overdrive, distorção, fuzz** — com narração entre as
+demonstrações. Medido **só nos intervalos sem fala** (fala: 27–35, 57–67, 81–88,
+111–121 s):
+
+| trecho | > 2 kHz | **centroide** | rms |
+|---|---|---|---|
+| boost (35–57 s) | 0,0236 | **722 Hz** | 0,105 |
+| overdrive (67–81 s) | 0,0339 | **681 Hz** | 0,117 |
+| distorção (88–111 s) | 0,0263 | **516 Hz** | 0,110 |
+| fuzz (121–149 s) | 0,0355 | **425 Hz** | 0,091 |
+
+**O HF > 2 kHz não ordena o ganho** (boost 0,024 · distorção 0,026 · OD 0,034 ·
+fuzz 0,036 — quase todos iguais). **O centroide ordena**: 722 → 681 → 516 → 425 —
+quanto mais saturação, **mais escuro** (harmônicos de baixa ordem, compressão e,
+no fuzz, o caráter fechado). É o oposto do que as tomadas anteriores sugeriam
+(onde a "distorção" aparecia 17× mais brilhante) — e mostra que **o HF era a
+feature errada**: ele mede o timbre/registro, não o ganho.
+
+**Consequência para a classe 3:** o cue relativo deve ser o **centroide**
+(queda com o ganho) + o **decaimento** (compressão), não a energia > 2 kHz. E
+continua **relativo**: entre tomadas, o centroide também varia com registro e
+timbre.
+
+**De passagem:** a transcrição **alucinou** no trecho de fuzz (121–149 s): passou
+a repetir *"the end of the day is a lot of the time"* — o ASR inventando texto
+sobre música instrumental, o mesmo modo de falha que o gate vocal trata.

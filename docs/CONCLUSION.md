@@ -3683,3 +3683,9 @@ material do E-002 tem de ser medido.
 Mesma música/guitarra nos três efeitos: HF > 2 kHz overdrive 0,117 · distorção
 0,108 (iguais — o apresentador diz que a linha é difusa) · fuzz 0,199 (~1,8×,
 mais agudo). A classe 3 é uma classe só; o fuzz é o separável dentro dela.
+
+## 2026-12-08 · A feature do efeito é o centroide, não o HF
+
+Quatro pedais na mesma guitarra/mão/amp: HF não ordena o ganho (0,024–0,036);
+centroide ordena (722 → 681 → 516 → 425 Hz, mais ganho = mais escuro). O HF era
+a feature errada; o cue relativo da classe 3 é centroide + decaimento.

@@ -1,4 +1,15 @@
 # Changelog
+## [corrigir] A feature do efeito é o centroide, não o HF (2026-12-08)
+
+Quatro pedais BOSS (boost, OD, distorção, fuzz) na **mesma PSR Custom 24, mesmo
+guitarrista e amp**, medidos só nos intervalos sem fala. **O HF > 2 kHz não ordena
+o ganho** (0,024 · 0,026 · 0,034 · 0,036); **o centroide ordena: 722 → 681 → 516
+→ 425 Hz** — mais saturação, mais escuro. O HF era a feature errada (mede
+timbre/registro); o cue relativo da classe 3 é **centroide + decaimento**.
+
+De passagem: a transcrição alucinou no trecho de fuzz ("the end of the day…"
+repetido) — ASR inventando sobre instrumental.
+
 ## [medir] Overdrive × distorção não se separam; o fuzz sim (2026-12-08)
 
 Vídeo com a **mesma música e guitarra** nos três efeitos, com a explicação
