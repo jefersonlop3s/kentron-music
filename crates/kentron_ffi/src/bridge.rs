@@ -2122,8 +2122,14 @@ pub fn separar_stems(base_dir: String, caminho: String) -> Result<Stems, String>
         // a leitura de 130 MB, e a conferência de sha256 fica no mesmo lugar em
         // que o modelo é usado.
         conferir_pesos(&pesos)?;
-        let audio = mir_engine::decode::abrir(std::path::Path::new(caminho_audio))?;
-        mir_engine::stems_onnx::separar_para_diretorio(&audio, &pesos, destino)
+        let (audio, estereo) =
+            mir_engine::decode::abrir_estereo(std::path::Path::new(caminho_audio))?;
+        mir_engine::stems_onnx::separar_para_diretorio_estereo(
+            &audio,
+            estereo.as_deref(),
+            &pesos,
+            destino,
+        )
     })
 }
 

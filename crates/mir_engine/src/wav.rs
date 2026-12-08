@@ -242,7 +242,7 @@ pub fn ler(bytes: &[u8]) -> Result<Audio, String> {
     if canais == 0 || taxa == 0 {
         return Err("fmt com canais ou taxa zerados".to_owned());
     }
-    let mono = decodificar(dados, formato, canais, bits)?;
+    let (mono, estereo) = decodificar_estereo(dados, formato, canais, bits)?;
     Ok(Audio {
         metadados: HashMap::new(),
         taxa,
@@ -251,8 +251,63 @@ pub fn ler(bytes: &[u8]) -> Result<Audio, String> {
     })
 }
 
-/// Decodifica PCM e mistura para mono.
+/// Lê o WAV **e** devolve os canais intercalados quando há dois (para o
+/// separador de stems, que foi treinado em estéreo). O `Audio` continua mono;
+/// o `Option<Vec<f32>>` é o L,R,L,R… — `None` quando não há estéreo.
+pub fn ler_estereo(bytes: &[u8]) -> Result<(Audio, Option<Vec<f32>>), String> {
+    let audio = ler(bytes)?;
+    // Reaproveita o cabeçalho já validado pelo `ler`: só o `data` interessa.
+    let mut pos = 12;
+    let mut fmt: Option<(u16, u16, u32, u16)> = None;
+    let mut dados: Option<&[u8]> = None;
+    while pos + 8 <= bytes.len() {
+        let id = &bytes[pos..pos + 4];
+        let tamanho = u32::from_le_bytes(bytes[pos + 4..pos + 8].try_into().unwrap()) as usize;
+        let inicio = pos + 8;
+        let fim = (inicio + tamanho).min(bytes.len());
+        let corpo = &bytes[inicio..fim];
+        match id {
+            b"fmt " if corpo.len() >= 16 => {
+                let formato = u16::from_le_bytes(corpo[0..2].try_into().unwrap());
+                let canais = u16::from_le_bytes(corpo[2..4].try_into().unwrap());
+                let taxa = u32::from_le_bytes(corpo[4..8].try_into().unwrap());
+                let bits = u16::from_le_bytes(corpo[14..16].try_into().unwrap());
+                fmt = Some((formato, canais, taxa, bits));
+            }
+            b"data" => dados = Some(corpo),
+            _ => {}
+        }
+        pos = inicio + tamanho + (tamanho % 2);
+    }
+    let (formato_efetivo, canais, _, bits) = fmt.ok_or_else(|| "bloco fmt ausente".to_owned())?;
+    let dados = dados.ok_or_else(|| "bloco data ausente".to_owned())?;
+    let (_, estereo) = decodificar_estereo(dados, formato_efetivo, canais, bits)?;
+    Ok((audio, estereo))
+}
+
+/// Decodifica PCM e devolve **(mono, canais intercalados)**.
+///
+/// O mono é a média dos canais (o resto do motor assume mono). O segundo item
+/// é `Some` só quando há **dois** canais — é o que o separador estéreo usa.
+fn decodificar_pcm(
+    dados: &[u8],
+    formato: u16,
+    canais: u16,
+    bits: u16,
+) -> Result<(Vec<f32>, Option<Vec<f32>>), String> {
+    decodificar_estereo(dados, formato, canais, bits)
+}
+
 fn decodificar(dados: &[u8], formato: u16, canais: u16, bits: u16) -> Result<Vec<f32>, String> {
+    Ok(decodificar_estereo(dados, formato, canais, bits)?.0)
+}
+
+fn decodificar_estereo(
+    dados: &[u8],
+    formato: u16,
+    canais: u16,
+    bits: u16,
+) -> Result<(Vec<f32>, Option<Vec<f32>>), String> {
     let bytes_por_amostra = match (formato, bits) {
         (1, 8) => 1,
         (1, 16) => 2,
@@ -267,13 +322,14 @@ fn decodificar(dados: &[u8], formato: u16, canais: u16, bits: u16) -> Result<Vec
     }
     let quadros = dados.len() / passo;
     let mut mono = Vec::with_capacity(quadros);
+    let mut estereo = if canais == 2 { Some(Vec::with_capacity(quadros * 2)) } else { None };
     for q in 0..quadros {
         let base = q * passo;
         let mut soma = 0.0f32;
         for c in 0..usize::from(canais) {
             let i = base + c * bytes_por_amostra;
             let a = &dados[i..i + bytes_por_amostra];
-            soma += match (formato, bits) {
+            let valor = match (formato, bits) {
                 (1, 8) => (f32::from(a[0]) - 128.0) / 128.0,
                 (1, 16) => f32::from(i16::from_le_bytes(a.try_into().unwrap())) / 32_768.0,
                 (1, 24) => {
@@ -286,10 +342,12 @@ fn decodificar(dados: &[u8], formato: u16, canais: u16, bits: u16) -> Result<Vec
                 (3, 32) => f32::from_le_bytes(a.try_into().unwrap()),
                 _ => 0.0,
             };
+            soma += valor;
+            if let Some(e) = estereo.as_mut() { e.push(valor); }
         }
         mono.push(soma / f32::from(canais));
     }
-    Ok(mono)
+    Ok((mono, estereo))
 }
 
 #[cfg(test)]

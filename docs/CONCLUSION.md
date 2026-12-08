@@ -3491,3 +3491,10 @@ split. Custo 0,6B/desktop; veredito: viável, ganho fino, não integrar agora.
 
 SCNet 4 no MUSDB 7 s: drums 5,7–7,2 · bass 3,6–8,5 · other −1,2–5,0 · vocals
 8,7–9,3. O vocal é o forte, o baixo é variável, o other é o fraco. O **Demucs 6** no mesmo teste saiu **inválido** (vocals 0,0002, guitar 0,0924, piano 0,0002; SDR −17 a −38): stem no lugar errado. **Paridade:** o app dá correlação 0 com a referência StemSplit (defeito de chunking/overlap-add); o mono explica o piano (0,0005 × 0,0365) e parte do other; drums/bass/vocals/guitar 0,88–0,97. Falta o SI-SDR e o conserto da paridade; as famílias seguem como pesquisa.
+
+## 2026-12-08 · Estéreo no separador; paridade ainda 0
+
+O motor passou a levar o estéreo ao separador (`ler_estereo`, `abrir_estereo`,
+`preparar_audio`, `separar_para_diretorio_estereo`; ponte e CLI). A paridade com
+a referência StemSplit segue 0 — o `stems_onnx` tem outro defeito de saída
+(mapeamento/overlap-add). Próximo: isolar com 1 chunk.

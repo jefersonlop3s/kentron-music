@@ -33,11 +33,18 @@ use crate::wav::{self, Audio};
 /// Arquivo ilegível, formato fora da matriz e decodificação quebrada devolvem
 /// mensagem legível dizendo o que falhou.
 pub fn abrir(caminho: &Path) -> Result<Audio, String> {
+    Ok(abrir_estereo(caminho)?.0)
+}
+
+/// Como [`abrir`], mas devolve também os **canais intercalados** quando o
+/// arquivo é estéreo — o separador de stems foi treinado em estéreo e o motor
+/// só usa mono no resto.
+pub fn abrir_estereo(caminho: &Path) -> Result<(Audio, Option<Vec<f32>>), String> {
     let bytes = std::fs::read(caminho).map_err(|erro| format!("{caminho:?}: {erro}"))?;
     if eh_wav(&bytes) {
-        return wav::ler(&bytes);
+        return wav::ler_estereo(&bytes);
     }
-    decodificar(&bytes, caminho.extension().and_then(|ext| ext.to_str()))
+    decodificar_estereo(&bytes, caminho.extension().and_then(|ext| ext.to_str()))
 }
 
 /// Um arquivo é WAV quando o cabeçalho diz isso — não quando o nome diz.
@@ -56,6 +63,14 @@ fn eh_wav(bytes: &[u8]) -> bool {
 /// Formato não reconhecido, faixa sem taxa, códec não suportado e fluxo que não
 /// produz amostra nenhuma devolvem erro com o motivo.
 pub fn decodificar(bytes: &[u8], extensao: Option<&str>) -> Result<Audio, String> {
+    Ok(decodificar_estereo(bytes, extensao)?.0)
+}
+
+/// Como [`decodificar`], mas devolve os canais intercalados quando há dois.
+pub fn decodificar_estereo(
+    bytes: &[u8],
+    extensao: Option<&str>,
+) -> Result<(Audio, Option<Vec<f32>>), String> {
     let fonte = MediaSourceStream::new(Box::new(Cursor::new(bytes.to_vec())), Default::default());
     let mut dica = Hint::new();
     if let Some(ext) = extensao {
@@ -97,6 +112,7 @@ pub fn decodificar(bytes: &[u8], extensao: Option<&str>) -> Result<Audio, String
         .map_err(|erro| format!("códec não suportado: {erro}"))?;
 
     let mut amostras: Vec<f32> = Vec::new();
+    let mut estereo: Option<Vec<f32>> = None;
     loop {
         let pacote = match formato.next_packet() {
             Ok(pacote) => pacote,
@@ -119,9 +135,18 @@ pub fn decodificar(bytes: &[u8], extensao: Option<&str>) -> Result<Audio, String
                     AudioBuffer::<f32>::new(decodificado.capacity() as u64, especificacao);
                 decodificado.convert(&mut buffer);
                 let quantos = especificacao.channels.count().max(1);
+                if quantos == 2 && estereo.is_none() {
+                    estereo = Some(Vec::with_capacity(buffer.frames() * 2));
+                }
                 for quadro in 0..buffer.frames() {
                     let soma: f32 = (0..quantos).map(|canal| buffer.chan(canal)[quadro]).sum();
                     amostras.push(soma / quantos as f32);
+                    if quantos == 2 {
+                        if let Some(e) = estereo.as_mut() {
+                            e.push(buffer.chan(0)[quadro]);
+                            e.push(buffer.chan(1)[quadro]);
+                        }
+                    }
                 }
             }
             // Pacote corrompido no meio não derruba a análise inteira: pula.
@@ -132,12 +157,15 @@ pub fn decodificar(bytes: &[u8], extensao: Option<&str>) -> Result<Audio, String
     if amostras.is_empty() {
         return Err("o arquivo não produziu amostra nenhuma".to_owned());
     }
-    Ok(Audio {
-        metadados,
-        taxa,
-        canais: u16::try_from(canais).unwrap_or(u16::MAX),
-        amostras,
-    })
+    Ok((
+        Audio {
+            metadados,
+            taxa,
+            canais: u16::try_from(canais).unwrap_or(u16::MAX),
+            amostras,
+        },
+        estereo,
+    ))
 }
 
 #[cfg(test)]

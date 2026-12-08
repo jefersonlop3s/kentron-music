@@ -101,3 +101,21 @@ troca os stems). **Não** usar o Demucs 6 como régua até resolver.
 - O **Demucs 6 inválido** no MUSDB vinha, portanto, de **dois** fatores: o mono
   (piano) e o `stems_onnx` (alinhamento). A **régua** (guitarra/piano) só existe
   depois da paridade.
+
+## Fix do estéreo (2026-12-08) — entregue; a paridade do `stems_onnx` não
+
+**O que entrou:** `wav::ler_estereo` (devolve os canais intercalados quando há
+dois), `decode::abrir_estereo`/`decodificar_estereo`, `preparar_audio(audio,
+estereo)` usando os canais reais, `stems_onnx::separar_para_diretorio_estereo`,
+a ponte e o `mir --stems onnx` passando o estéreo. O `Audio` continua mono; o
+resto do motor não muda.
+
+**O que **não** mudou:** a correlação app × referência continua **0** em todos os
+stems; o piano segue 0,0007. Nomear a entrada (`"mix"`) também não mudou. **O
+`stems_onnx` tem um defeito próprio na saída** (mapeamento/overlap-add), além do
+mono. O estéreo removeu a causa do **piano** na referência (0,0005 × 0,0365), mas
+o app ainda não reproduz a referência.
+
+**Próximo:** depurar a saída do `stems_onnx` (o `saida["stems"]` — o
+`dims`/`n_s`/`n_c`/`off`; o overlap-add) com um clipe de 1 chunk (7,8 s) para
+isolar do chunking; só depois a régua do Demucs 6.

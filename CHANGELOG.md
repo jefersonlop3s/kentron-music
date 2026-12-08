@@ -1,4 +1,14 @@
 # Changelog
+## [feito/corrigir] Estéreo no separador; paridade do stems_onnx ainda 0 (2026-12-08)
+
+O motor passou a preservar o **estéreo** para o separador (`wav::ler_estereo`,
+`decode::abrir_estereo`, `preparar_audio` com os canais,
+`stems_onnx::separar_para_diretorio_estereo`; ponte e `mir --stems onnx`). O
+`Audio` continua mono. A **paridade app × referência StemSplit segue 0** em
+todos os stems (piano 0,0007); nomear a entrada `mix` não mudou — há **outro**
+defeito na saída do `stems_onnx` (mapeamento/overlap-add). Próximo: isolar com 1
+chunk.
+
 ## [medido] Separador de instrumentos: SCNet 4 no MUSDB18 (2026-12-08)
 
 SDR por stem (3 faixas do MUSDB 7 s): **drums 5,7–7,2 · bass 3,6–8,5 · other

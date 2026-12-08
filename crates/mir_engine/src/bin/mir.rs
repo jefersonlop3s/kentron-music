@@ -645,8 +645,10 @@ fn main() -> ExitCode {
             let tmp = std::path::Path::new("/tmp")
                 .join("kentron-stems")
                 .join(stem_name);
-            let stems =
-                match mir_engine::stems_onnx::separar_para_diretorio(&audio, &model_path, &tmp) {
+            let (audio_est, estereo) = mir_engine::decode::abrir_estereo(&caminho)
+                .unwrap_or_else(|_| (audio.clone(), None));
+            let stems = match mir_engine::stems_onnx::separar_para_diretorio_estereo(
+                &audio_est, estereo.as_deref(), &model_path, &tmp) {
                     Ok(stems) => stems,
                     Err(erro) => {
                         eprintln!("erro na separação ONNX: {erro}");

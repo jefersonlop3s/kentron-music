@@ -47,7 +47,7 @@ fn criar_janela(overlap: usize) -> Vec<f32> {
     w
 }
 
-fn preparar_audio(audio: &Audio) -> Result<Vec<Vec<f32>>, String> {
+fn preparar_audio(audio: &Audio, estereo: Option<&[f32]>) -> Result<Vec<Vec<f32>>, String> {
     if audio.amostras.is_empty() {
         return Err("áudio vazio".to_owned());
     }
@@ -72,6 +72,16 @@ fn preparar_audio(audio: &Audio) -> Result<Vec<Vec<f32>>, String> {
     // 10 s e o canal 1 com os últimos — a análise comparava materiais
     // diferentes. O estéreo verdadeiro se perde antes disto, no `decode`, e
     // recuperá-lo é outra frente.
+    // O separador foi treinado em **estéreo**; se o decode preservou os canais,
+    // eles vão na entrada (mesma forma, sem custo de memória/CPU).
+    if let Some(e) = estereo {
+        let n = amostras.len();
+        if e.len() >= n * 2 {
+            let l: Vec<f32> = e.iter().step_by(2).take(n).copied().collect();
+            let r: Vec<f32> = e.iter().skip(1).step_by(2).take(n).copied().collect();
+            return Ok(vec![l, r]);
+        }
+    }
     Ok(vec![amostras.clone(), amostras])
 }
 
@@ -110,7 +120,18 @@ pub fn separar_para_diretorio(
     model_path: &Path,
     diretorio: &Path,
 ) -> Result<Vec<String>, String> {
-    let canais = preparar_audio(audio)?;
+    separar_para_diretorio_estereo(audio, None, model_path, diretorio)
+}
+
+/// Como [`separar_para_diretorio`], com os **canais intercalados** opcionais
+/// (o `decode::abrir_estereo`) — é o caminho do app.
+pub fn separar_para_diretorio_estereo(
+    audio: &Audio,
+    estereo: Option<&[f32]>,
+    model_path: &Path,
+    diretorio: &Path,
+) -> Result<Vec<String>, String> {
+    let canais = preparar_audio(audio, estereo)?;
     let total = canais[0].len();
     if total == 0 {
         return Err("áudio vazio".to_owned());
@@ -180,7 +201,7 @@ pub fn separar_para_diretorio(
         ))
         .map_err(|e| e.to_string())?;
 
-        let saida = sess.run(ort::inputs![entrada]).map_err(|e| e.to_string())?;
+        let saida = sess.run(ort::inputs!["mix" => entrada]).map_err(|e| e.to_string())?;
 
         let (dims, dados) = saida["stems"]
             .try_extract_tensor::<f32>()
