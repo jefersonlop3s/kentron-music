@@ -648,13 +648,17 @@ fn main() -> ExitCode {
             let (audio_est, estereo) = mir_engine::decode::abrir_estereo(&caminho)
                 .unwrap_or_else(|_| (audio.clone(), None));
             let stems = match mir_engine::stems_onnx::separar_para_diretorio_estereo(
-                &audio_est, estereo.as_deref(), &model_path, &tmp) {
-                    Ok(stems) => stems,
-                    Err(erro) => {
-                        eprintln!("erro na separação ONNX: {erro}");
-                        return ExitCode::FAILURE;
-                    }
-                };
+                &audio_est,
+                estereo.as_deref(),
+                &model_path,
+                &tmp,
+            ) {
+                Ok(stems) => stems,
+                Err(erro) => {
+                    eprintln!("erro na separação ONNX: {erro}");
+                    return ExitCode::FAILURE;
+                }
+            };
             // Manifesto **autocontido**: o pacote de stems sai do host com a
             // identidade da entrada e do modelo, para o app poder importá-lo e
             // **verificar** que os stems são daquela gravação e daquele modelo

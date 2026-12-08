@@ -201,7 +201,9 @@ pub fn separar_para_diretorio_estereo(
         ))
         .map_err(|e| e.to_string())?;
 
-        let saida = sess.run(ort::inputs!["mix" => entrada]).map_err(|e| e.to_string())?;
+        let saida = sess
+            .run(ort::inputs!["mix" => entrada])
+            .map_err(|e| e.to_string())?;
 
         let (dims, dados) = saida["stems"]
             .try_extract_tensor::<f32>()
@@ -310,7 +312,7 @@ mod tests {
         // canal levando um pedaço diferente da música.
         let mut audio = audio_sint(44_100, 2.0);
         audio.canais = 2; // estéreo na origem, decodificado para mono
-        let canais = preparar_audio(&audio).expect("preparar");
+        let canais = preparar_audio(&audio, None).expect("preparar");
         assert_eq!(canais.len(), 2);
         assert_eq!(
             canais[0].len(),

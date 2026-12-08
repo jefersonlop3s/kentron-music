@@ -242,7 +242,7 @@ pub fn ler(bytes: &[u8]) -> Result<Audio, String> {
     if canais == 0 || taxa == 0 {
         return Err("fmt com canais ou taxa zerados".to_owned());
     }
-    let (mono, estereo) = decodificar_estereo(dados, formato, canais, bits)?;
+    let (mono, _estereo) = decodificar_estereo(dados, formato, canais, bits)?;
     Ok(Audio {
         metadados: HashMap::new(),
         taxa,
@@ -285,19 +285,8 @@ pub fn ler_estereo(bytes: &[u8]) -> Result<(Audio, Option<Vec<f32>>), String> {
     Ok((audio, estereo))
 }
 
-/// Decodifica PCM e devolve **(mono, canais intercalados)**.
-///
-/// O mono é a média dos canais (o resto do motor assume mono). O segundo item
-/// é `Some` só quando há **dois** canais — é o que o separador estéreo usa.
-fn decodificar_pcm(
-    dados: &[u8],
-    formato: u16,
-    canais: u16,
-    bits: u16,
-) -> Result<(Vec<f32>, Option<Vec<f32>>), String> {
-    decodificar_estereo(dados, formato, canais, bits)
-}
-
+/// Decodifica PCM e mistura para mono (o resto do motor assume mono).
+#[allow(dead_code)]
 fn decodificar(dados: &[u8], formato: u16, canais: u16, bits: u16) -> Result<Vec<f32>, String> {
     Ok(decodificar_estereo(dados, formato, canais, bits)?.0)
 }
@@ -322,7 +311,11 @@ fn decodificar_estereo(
     }
     let quadros = dados.len() / passo;
     let mut mono = Vec::with_capacity(quadros);
-    let mut estereo = if canais == 2 { Some(Vec::with_capacity(quadros * 2)) } else { None };
+    let mut estereo = if canais == 2 {
+        Some(Vec::with_capacity(quadros * 2))
+    } else {
+        None
+    };
     for q in 0..quadros {
         let base = q * passo;
         let mut soma = 0.0f32;
@@ -343,7 +336,9 @@ fn decodificar_estereo(
                 _ => 0.0,
             };
             soma += valor;
-            if let Some(e) = estereo.as_mut() { e.push(valor); }
+            if let Some(e) = estereo.as_mut() {
+                e.push(valor);
+            }
         }
         mono.push(soma / f32::from(canais));
     }
