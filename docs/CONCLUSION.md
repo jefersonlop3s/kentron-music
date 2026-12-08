@@ -3629,3 +3629,12 @@ ausência não prova nada. Mas a primeira medição não fecha: `pyin` falha em
 polifonia (nylon e guitarra ao vivo deram zero notas) e a resolução é de ~10
 cents. Fica registrado o que valida: notas monofônicas com vibrato/bend e um
 estimador de F0 fino.
+
+## 2026-12-08 · Bend/vibrato: a excursão de altura separa por 2,5×
+
+A terceira tentativa mede a **excursão de altura** por nota (p5–p95 em cents).
+Guitarras 54–84 cents e violão nylon com solo 56, contra piano 22 (acústico
+alemão e Berlin Grand) e violão de aço sem vibrato 6,4. É física, não produção;
+o piano não é zero por batimento de uníssono. Por nota há sobreposição — a
+decisão é pela mediana do arquivo/stem, com limiar proposto <35 teclado · >45
+corda · 35–45 abster.

@@ -75,6 +75,17 @@ As classes descrevem o **envelope** (`Curto`, `Medio`, `Sustentado`,
   solo** — erro de método. O gate **não** está retirado: está **medido só para
   piano × violão** e **não medido para guitarra**. Falta uma **guitarra solo**
   (limpa e com amp sim) para fechar a classe.
+- **Bend/vibrato MEDIDO (2026-12-08):** a **excursão de altura** por nota
+  (p5–p95 em cents, F0 por autocorrelação com interpolação parabólica) separa por
+  **2,5× na mediana**: guitarras **54–84 cents** (limpa, com efeitos OD+delay,
+  blues Cort), violão **nylon com solo 56**, contra **piano 22** (acústico alemão
+  e SampleTank Berlin) e **violão de aço sem vibrato 6,4**. É **física**, não
+  produção (a mão dobra a corda; o martelo não), e o piano não é zero por causa
+  do batimento das cordas em uníssono. **Por nota há sobreposição** (31% do piano
+  passa de 50 cents): a decisão é pela **mediana do arquivo/stem**. Limiar
+  proposto: **<35 cents ⇒ teclado; >45 ⇒ corda; 35–45 ⇒ abster** (a validar com
+  mais arquivos). É a primeira feature do épico que **não depende da mão**
+  enquanto *ruído* — depende da mão enquanto *modulação*, que o piano não tem.
 - **A exceção é o nylon (2026-12-08):** violão real de **nylon**, dedo, solo
   (`8 de nov`) dá **0,0001** — faixa do piano. A separação vale para **aço/
   eletrificado**; nylon exige **abstenção**. Indício de nylon: pouca energia

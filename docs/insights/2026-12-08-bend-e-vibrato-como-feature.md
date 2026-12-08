@@ -14,45 +14,44 @@ produção), a modulação de altura é **imune a ruído, sala e microfone**.
 Isso é **especificidade alta, sensibilidade variável** — o que serve a um gate
 que nunca quer chamar guitarra de piano. Não serve para afirmar "é piano".
 
-## A primeira medição: inconclusiva, e por que
+## As três tentativas (2026-12-08)
 
-Tentativa em 2026-12-08 (desvio de F0 dentro da nota, p90 em cents, `pyin` com
-`frame_length=1024`, hop 128, `vprob>0,5`):
+**1ª — `pyin`, vibrato periódico:** inconclusiva. Falha em polifonia (nylon e
+guitarra ao vivo deram **zero** notas) e a resolução sai em degraus de ~10 cents
+(o pedal faz o `pyin` saltar de nota).
 
-| material | notas medidas | desvio p90 (mediana) |
-|---|---|---|
-| piano SampleTank `AUD` | 6 | 84,0 cents |
-| piano SampleTank `Harmonia` | 12 | 13,0 cents |
-| piano acústico alemão (filho) | 1 | 10,0 cents |
-| piano Berlin Grand (reel) | 17 | 10,0 cents |
-| violão steel (escala real) | 24 | **0,0 cents** |
-| violão nylon (`8 de nov`) | **0** | — |
-| guitarras/violões reais | 1 | 58,0 cents |
-| guitarra `PTT` | 3 | 10,0 cents |
-| guitarra ao vivo (banda) | **0** | — |
+**2ª — nota isolada + periodicidade 4,5–7,5 Hz:** separa cordas (43–67%) do
+controle de aço (20%), mas **exclui o piano** (com pedal não existe nota isolada)
+e **rejeita os bends** (são monotônicos, não periódicos) — a guitarra blues deu
+**0%**.
 
-**Não serve para decidir**, por três defeitos de instrumento:
+**3ª — excursão de altura (p5–p95 em cents, sem exigir periodicidade):** é a que
+decide. Estimador de F0 por autocorrelação com interpolação parabólica (~1 cent),
+janela de 0,5 s, ataque descartado (30 ms):
 
-1. **`pyin` falha em material polifônico** — poucas notas passam do `vprob>0,5`,
-   e as que passam são as mais confiáveis do trecho, não as representativas.
-   O violão nylon e a guitarra ao vivo deram **zero** notas medidas.
-2. **Resolução grosseira**: os valores saem em degraus de ~10 cents — não dá para
-   separar "sem vibrato" (0–5) de "vibrato leve" (15–30).
-3. **O pedal do piano** produz notas sobrepostas; o `pyin` salta entre elas (os
-   84 cents do `AUD` são salto de nota, não modulação).
+| material | notas | excursão mediana | notas > 50 cents |
+|---|---|---|---|
+| guitarra LIMPA (Strat Tagima) | 100 | **57,6 cents** | 53% |
+| guitarra com efeitos (OD+delay) | 52 | **84,2 cents** | 73% |
+| violão NYLON + solo (*November Rain*) | 95 | **56,0 cents** | 53% |
+| guitarra blues (Cort CR300) | 88 | **54,4 cents** | 53% |
+| **piano acústico alemão** | 78 | **22,5 cents** | 31% |
+| **piano SampleTank Berlin Grand** | 97 | **22,1 cents** | 31% |
+| violão de aço SEM vibrato (escala) | 34 | **6,4 cents** | 9% |
 
-**O que a escala de aço mostrou, e é coerente:** 0,0 cents — uma escala sem
-vibrato tem altura estável. É o comportamento esperado; não é prova de nada.
+**Cordas 54–84 cents × piano 22 cents** — separação de **2,5× na mediana**, e o
+violão sem vibrato fica em 6,4. **Por nota há sobreposição** (31% das notas de
+piano passam de 50 cents, por pedal/polifonia); a decisão é pela **mediana do
+arquivo/stem**, como no ataque.
 
-## O que validaria a feature
+## Por que esta feature é diferente
 
-- **Material monofônico**: notas isoladas (uma de cada vez, sem acordes), com
-  **vibrato** em algumas e **bend** em 2–3, gravadas no violão/guitarra.
-- **Estimador de F0 fino**: autocorrelação com **interpolação parabólica** (ou
-  cepstro) — resolução de ~1 cent, não 10; e só em quadros com F0 estável.
-- **Critério**: detectar vibrato em 5 de 5 notas com vibrato e não detectar em
-  5 de 5 notas sem — se detectar, "corda"; se não, **abster**.
+- **É física, não produção**: a mão dobra e vibra a corda; o martelo não. Não
+  depende de ruído, sala, microfone ou pedal.
+- **O piano tem 22 cents reais** (cordas em uníssono levemente desafinadas dão
+  batimento; o sample reproduz), e é por isso que ele não é zero.
+- **De mão única, mas com número**: vibrato/bend **amplo** ⇒ corda; **estreito**
+  ⇒ provavelmente piano; no meio, **abster**.
 
-**O nylon não pode mais ser gravado** (o dono não tem mais o instrumento). O
-material que resta para a classe é o violão de aço e a guitarra — que é o caso
-de banda, o do produto.
+**Proposta de limiar** (a validar com mais arquivos): mediana de excursão
+**< 35 cents** ⇒ teclado; **> 45 cents** ⇒ corda; **35–45** ⇒ abstenção.

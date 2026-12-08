@@ -1,4 +1,20 @@
 # Changelog
+## [medir] Bend/vibrato: a excursão de altura separa corda de piano por 2,5× (2026-12-08)
+
+Terceira tentativa, e a que decide: **excursão de altura** por nota (p5–p95 em
+cents, estimador de F0 por autocorrelação com interpolação parabólica). Guitarras
+**54–84 cents** (limpa, efeitos OD+delay, blues Cort), violão **nylon com solo
+56**; **piano 22** (acústico alemão e SampleTank Berlin) e violão de aço **sem
+vibrato 6,4**.
+
+É **física, não produção** — a mão dobra a corda, o martelo não — e o piano não é
+zero por causa do batimento das cordas em uníssono. Por nota há sobreposição (31%
+do piano > 50 cents): a decisão é pela **mediana do arquivo/stem**. Limiar
+proposto: **<35 teclado · >45 corda · 35–45 abster**.
+
+As duas tentativas anteriores falharam no instrumento: `pyin` em polifonia e o
+critério de periodicidade (que exclui o piano com pedal e rejeita bends).
+
 ## [medir] Bend e vibrato: a ideia é de mão única; a primeira medição é inconclusiva (2026-12-08)
 
 A observação do dono (piano não dobra corda; guitarra vibra) é uma feature
