@@ -3577,3 +3577,12 @@ C3 12×). A feature sobrevive à separação nos stems (`piano` 0,0013 × `guita
 0,0275), mas o vocal também cai do lado ruidoso (0,0078): mede ataque tonal ×
 ruidoso, não "guitarra". Acorde não funciona (dedo 0,0918 × palheta 0,0686).
 Falta piano acústico cru no mesmo mic para tirar o confundidor de produção.
+
+## 2026-12-08 · Uso real: a feature sobrevive ao celular; dois reels reprovam no piso
+
+Quatro gravações do dono (Instagram). O piano solo no celular mantém a flatness
+do ataque em 0,0001 (146 notas, 27 registros) — o celular não destrói o ataque
+tonal quando o piso é baixo. O piano real antigo e o piano+violão foram
+reprovados pela **precondição**: piso de ruído a 1–2 dB do RMS (SNR ~1–2 dB).
+Fica a regra de medir o piso antes; e faltam o violão por celular e um piano
+acústico cru.

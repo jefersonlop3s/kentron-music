@@ -70,3 +70,30 @@ significar o transiente. **A feature vale para nota isolada, não para acorde.**
   decaimento** (o que media articulação).
 - **Não é identidade fechada**: falta piano acústico cru, e acorde exige outra
   medida (onset por corda / fluxo espectral).
+
+## Material de uso real (Instagram, 2026-12-08)
+
+Quatro gravações do dono, baixadas dos reels (44,1 kHz). Antes de medir, o
+**piso de ruído** (percentil 10 do RMS em quadros de 50 ms) — a precondição:
+
+| gravação | duração | RMS | piso de ruído | SNR | veredito |
+|---|---|---|---|---|---|
+| piano solo (SampleTank, *Ousado Amor*) | 42,3 s | −17,0 dBFS | **−28,7 dBFS** | ~12 dB | **usável** |
+| banda inteira (guitarra do dono) | 131,0 s | −13,8 dBFS | −16,9 dBFS | ~3 dB | fora de escopo (sem exposição por nota) |
+| **piano real, antigo** (filho gravou) | 41,7 s | −14,2 dBFS | **−15,1 dBFS** | **~1 dB** | **inutilizável** |
+| piano + violão sem mixagem | 81,7 s | −15,2 dBFS | −16,9 dBFS | ~2 dB | inutilizável (ruído + mistura) |
+
+**O piano real está dominado por ruído:** o piso fica 1 dB abaixo do RMS — não
+existe ataque medível. A regra que sai disto: **medir o piso antes da feature**;
+com SNR abaixo de ~6 dB, não se mede (e não se publica número).
+
+### O piano solo em celular mantém a feature
+
+146 notas detectadas na gravação de celular, mediana de flatness do ataque
+**0,0001** em 27 registros (C2 a D5) — praticamente o mesmo da biblioteca direta
+(0,0001–0,0013) e **muito abaixo** do violão na mesma cadeia (0,006–0,045). Ou
+seja: a cadeia de celular, quando o piso é baixo, **não destrói** o ataque tonal.
+
+**O que isso fecha:** a robustez do lado do piano a gravação real por celular.
+**O que continua aberto:** o **violão gravado por celular** (não existe no
+acervo) e o **piano acústico cru** — a gravação antiga não serve por ruído.

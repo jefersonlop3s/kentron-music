@@ -1,4 +1,16 @@
 # Changelog
+## [medir] Material de uso real: a feature sobrevive ao celular; dois reels reprovam no piso (2026-12-08)
+
+Quatro gravações do dono do Instagram. **Piano solo (SampleTank, celular):** 146
+notas, flatness do ataque **0,0001** — a cadeia de celular não destrói o ataque
+tonal quando o piso é baixo (SNR ~12 dB). **Piano real antigo** e
+**piano+violão sem mixagem:** reprovados pela **precondição** — piso de ruído a
+1–2 dB do RMS (SNR ~1–2 dB), sem ataque medível. **Banda inteira:** fora de
+escopo (sem exposição por nota).
+
+**Regra nova de método:** medir o piso de ruído **antes** da feature; SNR abaixo
+de ~6 dB não se mede.
+
 ## [medir] Transiente de ataque na mesma cadeia: piano × violão (2026-12-08)
 
 Captura controlada: SampleTank (piano) **pelo alto-falante do notebook** e violão
