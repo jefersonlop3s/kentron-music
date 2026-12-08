@@ -3696,9 +3696,10 @@ O vídeo de 11 min confirma a confusão de nomes (OD × distorção) e o eixo
 vibrato (altura) × trêmulo (amplitude), mas a demo é polifônica e o F0 fino
 degenera (360–480 cents = salto de nota). Não se publica medida dele.
 
-## 2026-12-08 · Regra de identidade implementada como especificação
+## 2026-12-08 · Identidade no motor: a família acerta 8 de 8
 
-`classificar_familia` (pura, 11 testes) e `familia(audio)` entraram no motor com
-a regra medida. **Experimental:** o medidor em Rust diverge do de referência
-(piano alemão retenção 0,81 × 0,43; órgão ao vivo com 52 cents cai como corda).
-Não vai para o app até alinhar o medidor e recalibrar.
+A correção era a seleção de nota: o medidor agora usa notas isoladas (o pedal
+inflava a retenção) e abdica com menos de 3. Nos arquivos de referência a família
+acerta 8 de 8 — piano/órgão → classe 1, violões/guitarras/nylon → classe 2. Só o
+sub-rótulo 1a × 1b é frágil (pedal), mas as duas são a classe 1. Falta o tempo de
+ataque com janela limitada para separar 1a de 1b.

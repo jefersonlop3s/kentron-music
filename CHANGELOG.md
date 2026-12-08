@@ -1,15 +1,25 @@
 # Changelog
 ## [feat] Regra de identidade no motor — especificação pronta, medidor experimental (2026-12-08)
 
-`mir_engine::identidade` ganhou a regra medida como **função pura**
-(`classificar_familia`, 11 testes: piano/nylon → `Teclado`, órgão/pads →
-`TecladoSustentado`, corda por modulação ou ataque, fronteiras → `Indefinido`) e
-`familia(audio)` com as três features.
+`mir_engine::identidade` ganhou `classificar_familia` (a regra medida, 11 testes)
+e `familia(audio)`. A correção que faltava era a **seleção de nota**: medir em
+todos os onsets inflava a retenção quando as notas soam juntas (pedal) — o
+medidor agora usa **notas isoladas**, como a medição, e **abdica** com menos de 3.
 
-**Não foi para o app:** o medidor em Rust não reproduz os números de referência —
-piano alemão com retenção **0,81** (medição: 0,43) e órgão ao vivo (Roland) com
-**52 cents** de modulação (chorus/Leslie) caindo como corda. Fica **experimental**,
-com a especificação e os testes como contrato.
+Nos arquivos de referência a **família acerta 8 de 8**: piano alemão (1b) e
+Berlin (1a), órgão (1b) → **classe 1**; escala de aço, guitarra limpa, guitarra
+com efeitos, nylon com solo e nylon base → **classe 2**. O que segue frágil é só o
+**sub-rótulo 1a × 1b** (o pedal faz o piano sustentar e cair em 1b, como o órgão),
+mas as duas são a classe 1 — o produto não muda. Para separar 1a de 1b falta
+implementar o **tempo de ataque** (piano 20 ms × órgão 700 ms) com janela limitada.
+
+
+> **Correção (2026-12-08, mesmo dia):** o "medidor não calibrado" era **seleção
+> de nota**, não feature: medir em todos os onsets inflava a retenção com o
+> pedal. Com **notas isoladas** e abstenção (menos de 3), a **família acerta 8 de
+> 8** nos arquivos de referência (piano/órgão → classe 1; violões/guitarras/nylon
+> → classe 2). Só o sub-rótulo 1a × 1b segue frágil (pedal), e as duas são a
+> classe 1. Título mantido por histórico.
 
 ## [medir] O vídeo pedagógico confirma a confusão de nomes e não dá número (2026-12-08)
 

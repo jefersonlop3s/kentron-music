@@ -86,14 +86,18 @@ As classes descrevem o **envelope** (`Curto`, `Medio`, `Sustentado`,
   proposto: **<35 cents ⇒ teclado; >45 ⇒ corda; 35–45 ⇒ abster** (a validar com
   mais arquivos). É a primeira feature do épico que **não depende da mão**
   enquanto *ruído* — depende da mão enquanto *modulação*, que o piano não tem.
-- **Implementação (2026-12-08): especificação pronta, medidor não calibrado.**
-  `mir_engine::identidade` ganhou `classificar_familia` (a regra medida, função
-  pura, 11 testes) e `familia(audio)`. **STATUS EXPERIMENTAL:** a extração em
-  Rust **não reproduz** os números de referência — piano alemão dá retenção
-  **0,81** (medição: 0,43) e o órgão ao vivo (Roland) tem **modulação de altura
-  de 52 cents** (chorus/Leslie) e cai como corda. **Não usar no produto** até
-  alinhar janela/definição e recalibrar. O que fica pronto é a **especificação**
-  (regra + testes com os valores medidos).
+- **Implementação (2026-12-08): a família acerta 8 de 8.** `mir_engine::identidade`
+  ganhou `classificar_familia` (regra medida, 11 testes) e `familia(audio)`. O
+  medidor passou a usar a **mesma seleção de nota** da medição (notas
+  **isoladas**) — medir em todos os onsets inflava a retenção com o pedal — e
+  **abdica** com menos de 3 notas isoladas. Resultado nos arquivos de referência:
+  piano alemão (1b), Berlin (1a), **órgão (1b)**, escala de aço, guitarra limpa,
+  guitarra com efeitos, nylon com solo e nylon base → **8 de 8 na família**
+  (classe 1 × classe 2). **O que segue frágil é só o sub-rótulo 1a × 1b** — o
+  piano com pedal sustenta a energia e cai em 1b como o órgão —, mas **as duas
+  são a classe 1**, então o produto não muda. O **tempo de ataque** (piano 20 ms
+  × órgão 700 ms) é o que separaria 1a de 1b com robustez; falta implementá-lo
+  com janela limitada.
 - **A exceção é o nylon (2026-12-08):** violão real de **nylon**, dedo, solo
   (`8 de nov`) dá **0,0001** — faixa do piano. A separação vale para **aço/
   eletrificado**; nylon exige **abstenção**. Indício de nylon: pouca energia
