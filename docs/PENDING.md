@@ -54,7 +54,7 @@
 
 - [ ] **Integrar o SCNet na feature “só voz” (decisão de 2026-12-07).** Peso à parte com URL/sha256 no `models/MANIFEST.toml`, execução via `ort` em `stems_onnx`, STFT 4096/1024, 11 s, 25% overlap; fallback sem o peso e teste nos dois sentidos. Não toca a transcrição.
 
-- [ ] **ASR alucina em janela instrumental (dono, 2026-12-07).** No lote de 15, **4 janelas sem vocal** (03, 06, 07, 09) fizeram o Whisper large devolver “A CIDADE NO BRASIL”/“Música” — e essas 4 não têm PDF de letra. **Próximo:** gate de **presença vocal** (a análise já mede frases vocais) antes de transcrever; e/ou testar o **Qwen3-ASR** (Apache, canto/BGM) no spike — **já testado: 1.7B 0,250 e 0.6B 0,393** na 15, não resolve; o gate vocal continua sendo o caminho. Sem isso, a transcrição de um trecho instrumental mente.
+- [ ] **ASR alucina em janela instrumental (dono, 2026-12-07).** No lote de 15, **4 janelas sem vocal** (03, 06, 07, 09) fizeram o Whisper large devolver “A CIDADE NO BRASIL”/“Música” — e essas 4 não têm PDF de letra. **Próximo:** gate de **presença vocal** (a análise já mede frases vocais) antes de transcrever; e/ou testar o **Qwen3-ASR** (Apache, canto/BGM) no spike — **já testado: 1.7B 0,250 e 0.6B 0,393** na 15, não resolve; o gate vocal continua sendo o caminho. O **ensemble de janelas deslocadas** (hipótese do dono, 2026-12-08) foi testado no MIMO e no Whisper: não pagou nas 9 (oráculo de 1 palavra) e o padding de silêncio alucina; ver [insight](insights/2026-12-08-ensemble-janelas-deslocadas.md). Próximo teste, se houver, é chunk-split de 30 s **depois** do gate vocal. Sem isso, a transcrição de um trecho instrumental mente.
 
 ## 🔒 Segurança
 
