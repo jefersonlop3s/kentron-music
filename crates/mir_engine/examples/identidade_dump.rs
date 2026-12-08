@@ -20,6 +20,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     for caminho in caminhos {
         let audio = mir_engine::decode::abrir(std::path::Path::new(&caminho))?;
         let d = mir_engine::identidade::distribuicao(&audio);
+        let v = mir_engine::identidade::familia(&audio);
+        println!(
+            "   família {:?} · ataque {:.4} · modulação {:.0} cents · retenção {:.2}",
+            v.familia, v.ataque, v.modulacao, v.retencao
+        );
         if std::env::var_os("KENTRON_NOTAS").is_some() {
             for n in mir_engine::identidade::notas_isoladas(&audio) {
                 println!(

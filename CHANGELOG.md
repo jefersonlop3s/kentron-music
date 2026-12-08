@@ -1,4 +1,16 @@
 # Changelog
+## [feat] Regra de identidade no motor — especificação pronta, medidor experimental (2026-12-08)
+
+`mir_engine::identidade` ganhou a regra medida como **função pura**
+(`classificar_familia`, 11 testes: piano/nylon → `Teclado`, órgão/pads →
+`TecladoSustentado`, corda por modulação ou ataque, fronteiras → `Indefinido`) e
+`familia(audio)` com as três features.
+
+**Não foi para o app:** o medidor em Rust não reproduz os números de referência —
+piano alemão com retenção **0,81** (medição: 0,43) e órgão ao vivo (Roland) com
+**52 cents** de modulação (chorus/Leslie) caindo como corda. Fica **experimental**,
+com a especificação e os testes como contrato.
+
 ## [medir] O vídeo pedagógico confirma a confusão de nomes e não dá número (2026-12-08)
 
 Vídeo de 11 min que explica as diferenças de nomes: confirma o problema medido

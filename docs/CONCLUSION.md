@@ -3695,3 +3695,10 @@ a feature errada; o cue relativo da classe 3 é centroide + decaimento.
 O vídeo de 11 min confirma a confusão de nomes (OD × distorção) e o eixo
 vibrato (altura) × trêmulo (amplitude), mas a demo é polifônica e o F0 fino
 degenera (360–480 cents = salto de nota). Não se publica medida dele.
+
+## 2026-12-08 · Regra de identidade implementada como especificação
+
+`classificar_familia` (pura, 11 testes) e `familia(audio)` entraram no motor com
+a regra medida. **Experimental:** o medidor em Rust diverge do de referência
+(piano alemão retenção 0,81 × 0,43; órgão ao vivo com 52 cents cai como corda).
+Não vai para o app até alinhar o medidor e recalibrar.

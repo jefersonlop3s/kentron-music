@@ -354,4 +354,398 @@ mod tests {
         assert_eq!(classificar(0.3, 0.10), Classe::Curto);
         assert_eq!(classificar(0.10, 0.02), Classe::Percussivo);
     }
+
+    // ── Família do instrumento ──────────────────────────────────────────
+
+    #[test]
+    fn a_regra_medida_classifica_os_casos_reais() {
+        // (ataque, modulação em cents, retenção) — valores medidos em 2026-12-08.
+        assert_eq!(classificar_familia(0.0017, 22.0, 0.45), Familia::Teclado); // alemão de cauda
+        assert_eq!(classificar_familia(0.0001, 22.0, 0.50), Familia::Teclado); // Berlin Grand
+        assert_eq!(
+            classificar_familia(0.0210, 0.0, 0.89),
+            Familia::TecladoSustentado
+        ); // órgão
+        assert_eq!(classificar_familia(0.0043, 6.4, 0.50), Familia::Corda); // violão de aço
+        assert_eq!(classificar_familia(0.0001, 56.0, 0.40), Familia::Corda); // nylon com vibrato
+        assert_eq!(classificar_familia(0.0025, 20.0, 0.45), Familia::Indefinido); // fronteira de ataque
+        assert_eq!(classificar_familia(0.0010, 40.0, 0.45), Familia::Indefinido); // fronteira de modulação
+    }
+
+    /// Tom com decaimento, opcionalmente com vibrato (cents) e ruído de ataque.
+    fn tom(dur_s: f32, tau: f32, vibrato_cents: f32, vibrato_hz: f32, ruido_ataque: f32) -> Audio {
+        let taxa = 44_100u32;
+        let n = (taxa as f32 * dur_s) as usize;
+        let mut fase = 0.0f32;
+        let mut semente = 1u32;
+        let amostras = (0..n)
+            .map(|i| {
+                let t = i as f32 / taxa as f32;
+                let fase_nota = t % 0.5;
+                let env = (-fase_nota / tau).exp();
+                let desvio =
+                    vibrato_cents * (2.0 * std::f32::consts::PI * vibrato_hz * fase_nota).sin();
+                let f = 261.6 * 2.0f32.powf(desvio / 1200.0);
+                fase += 2.0 * std::f32::consts::PI * f / taxa as f32;
+                let mut v = 0.4 * env * fase.sin();
+                if fase_nota < 0.02 && ruido_ataque > 0.0 {
+                    semente = semente.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                    let r = (semente >> 8) as f32 / 16_777_216.0 - 0.5;
+                    v += ruido_ataque * r;
+                }
+                v
+            })
+            .collect::<Vec<f32>>();
+        Audio {
+            metadados: HashMap::new(),
+            taxa,
+            canais: 1,
+            amostras,
+        }
+    }
+
+    #[test]
+    fn vibrato_vira_corda_mesmo_com_ataque_limpo() {
+        let v = familia(&tom(3.0, 0.35, 60.0, 5.5, 0.0));
+        assert!(
+            v.modulacao > MODULACAO_CORDA,
+            "modulação medida: {}",
+            v.modulacao
+        );
+        assert_eq!(v.familia, Familia::Corda);
+    }
+
+    #[test]
+    fn teclado_limpo_nao_vira_corda() {
+        let v = familia(&tom(3.0, 0.35, 0.0, 0.0, 0.0));
+        assert!(v.ataque < ATAQUE_TECLADO, "ataque medido: {}", v.ataque);
+        assert!(
+            v.modulacao <= MODULACAO_AMBIGUA,
+            "modulação: {}",
+            v.modulacao
+        );
+        assert_eq!(v.familia, Familia::Teclado);
+    }
+
+    #[test]
+    fn ataque_ruidoso_vira_corda() {
+        let v = familia(&tom(3.0, 0.35, 0.0, 0.0, 0.6));
+        assert!(v.ataque > ATAQUE_CORDA, "ataque medido: {}", v.ataque);
+        assert_eq!(v.familia, Familia::Corda);
+    }
+
+    #[test]
+    fn sustentado_vira_teclado_sustentado() {
+        let v = familia(&tom(3.0, 50.0, 0.0, 0.0, 0.0));
+        assert!(
+            v.retencao >= RETENCAO_SUSTENTADO,
+            "retenção: {}",
+            v.retencao
+        );
+        assert_eq!(v.familia, Familia::TecladoSustentado);
+    }
+}
+
+// ── Família do instrumento (2026-12-08) ───────────────────────────────────
+//
+// **STATUS: EXPERIMENTAL E NÃO CALIBRADO.** A regra abaixo é a **medida em
+// Python** (2026-12-08), e os limiares dela estão corretos para aquela medição.
+// Mas a **extração em Rust não reproduz** os números de referência — rodando nos
+// mesmos arquivos:
+//
+// - piano alemão de cauda: retenção **0,81** aqui × **0,43** na medição;
+// - órgão ao vivo (Roland): **modulação 52 cents** (o chorus/Leslie modula a
+//   altura) e cai como `Corda`, quando a medição o põe em `TecladoSustentado`.
+//
+// Ou seja: **não usar no produto** até alinhar o medidor (janela/definição) e
+// recalibrar os limiares nos valores do Rust. A função pura
+// [`classificar_familia`] e os testes com os valores **medidos** ficam como a
+// especificação a ser cumprida; o `familia()` é o andaime.
+
+//
+// A regra é a **medida** nesta sessão, não uma heurística nova:
+//
+// - **modulação de altura** (bend/vibrato) > 45 cents  ⇒ corda. É física: a mão
+//   dobra a corda, o martelo não. Guitarra limpa, com efeitos, blues e violão
+//   nylon com solo deram 54–84 cents; piano deu 22 (batimento de uníssono).
+// - **retenção em 300 ms** ≥ 0,70 ⇒ teclado sustentado (órgão/pads). O órgão é
+//   **ruidoso** no ataque (0,021), então quem o separa do piano é o envelope.
+// - **ataque** (flatness 0–20 ms) > 0,0028 ⇒ corda (aço/eletrificado); o piano e
+//   o nylon sem vibrato ficam em 0,0000–0,0022.
+//
+// **Abstenção** nas fronteiras (ataque 0,0022–0,0028; modulação 35–45). O nylon
+// **tocando base** (sem vibrato) cai como teclado — é o gap aceito e declarado.
+//
+// **O que este módulo NÃO decide:** "com efeito" (classe 3). O efeito é
+// **relativo** à própria gravação (o centroide cai e a nota segura), e não tem
+// limiar absoluto — comparar tomadas diferentes mede o timbre, não o ganho.
+
+/// Família do instrumento, com a abstenção como valor de primeira classe.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Familia {
+    /// Classe 1a: ataque tonal e sem modulação — piano, nylon sem vibrato.
+    Teclado,
+    /// Classe 1b: sustenta (retenção ≥ 0,70) — órgão, pads.
+    TecladoSustentado,
+    /// Classe 2: corda — modulação de altura ou ataque ruidoso.
+    Corda,
+    /// Nenhuma fronteira passou com folga: o motor **não afirma**.
+    Indefinido,
+}
+
+/// O veredito com as evidências que o sustentam (auditável).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Veredito {
+    pub familia: Familia,
+    /// Flatness do ataque (0–20 ms), mediana das notas.
+    pub ataque: f32,
+    /// Excursão de altura por nota (p5–p95, cents), mediana.
+    pub modulacao: f32,
+    /// Retenção de RMS em 300 ms, mediana.
+    pub retencao: f32,
+}
+
+/// Fronteiras medidas (2026-12-08). Ficam públicas para o teste e a auditoria.
+pub const MODULACAO_CORDA: f32 = 45.0;
+pub const MODULACAO_AMBIGUA: f32 = 35.0;
+pub const ATAQUE_CORDA: f32 = 0.0028;
+pub const ATAQUE_TECLADO: f32 = 0.0022;
+pub const RETENCAO_SUSTENTADO: f32 = 0.70;
+
+/// Decide a família a partir das três features (função pura — testável).
+#[must_use]
+pub fn classificar_familia(ataque: f32, modulacao: f32, retencao: f32) -> Familia {
+    if modulacao >= MODULACAO_CORDA {
+        return Familia::Corda;
+    }
+    if retencao >= RETENCAO_SUSTENTADO {
+        return Familia::TecladoSustentado;
+    }
+    if ataque > ATAQUE_CORDA {
+        return Familia::Corda;
+    }
+    if modulacao <= MODULACAO_AMBIGUA && ataque <= ATAQUE_TECLADO {
+        return Familia::Teclado;
+    }
+    Familia::Indefinido
+}
+
+/// Mede as três features de um áudio e devolve a família com a evidência.
+#[must_use]
+pub fn familia(audio: &Audio) -> Veredito {
+    let medidas = notas_isoladas(audio);
+    let ataque = ataque_mediano(audio, &medidas);
+    let modulacao = modulacao_mediana(audio, &medidas);
+    let retencao = if medidas.is_empty() {
+        0.0
+    } else {
+        let mut v: Vec<f32> = medidas.iter().map(|n| n.retencao_300ms).collect();
+        mediana(&mut v)
+    };
+    Veredito {
+        familia: classificar_familia(ataque, modulacao, retencao),
+        ataque,
+        modulacao,
+        retencao,
+    }
+}
+
+fn mediana_de(valores: &mut [f32]) -> f32 {
+    if valores.is_empty() {
+        return 0.0;
+    }
+    valores.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+    valores[valores.len() / 2]
+}
+
+/// Flatness de potência entre 200 Hz e 8 kHz (0 = tom puro, 1 = ruído branco).
+fn flatness(amostras: &[f32], taxa: u32) -> f32 {
+    use rustfft::FftPlanner;
+    use rustfft::num_complex::Complex;
+    let n = amostras.len();
+    if n < 64 {
+        return 0.0;
+    }
+    let mut buffer: Vec<Complex<f32>> = amostras
+        .iter()
+        .enumerate()
+        .map(|(i, v)| {
+            let janela = 0.5 - 0.5 * (2.0 * std::f32::consts::PI * i as f32 / n as f32).cos();
+            Complex::new(v * janela, 0.0)
+        })
+        .collect();
+    FftPlanner::<f32>::new()
+        .plan_fft_forward(n)
+        .process(&mut buffer);
+    let mut potencias: Vec<f32> = Vec::with_capacity(n / 2);
+    let mut soma_log = 0.0f32;
+    let mut soma = 0.0f32;
+    for (k, bin) in buffer.iter().enumerate().take(n / 2).skip(1) {
+        let hz = k as f32 * taxa as f32 / n as f32;
+        if !(200.0..=8000.0).contains(&hz) {
+            continue;
+        }
+        let p = bin.norm_sqr() + 1e-20;
+        potencias.push(p);
+        soma_log += p.ln();
+        soma += p;
+    }
+    if potencias.is_empty() || soma <= 0.0 {
+        return 0.0;
+    }
+    ((soma_log / potencias.len() as f32).exp()) / (soma / potencias.len() as f32)
+}
+
+fn ataque_mediano(audio: &Audio, notas: &[Nota]) -> f32 {
+    let mut valores: Vec<f32> = Vec::new();
+    for nota in notas {
+        let inicio = (nota.inicio_s * audio.taxa as f32) as usize;
+        let fim = (inicio + (JANELA_PICO_S * audio.taxa as f32) as usize).min(audio.amostras.len());
+        if fim <= inicio + 8 {
+            continue;
+        }
+        let pico = inicio
+            + audio.amostras[inicio..fim]
+                .iter()
+                .enumerate()
+                .max_by(|a, b| {
+                    a.1.abs()
+                        .partial_cmp(&b.1.abs())
+                        .unwrap_or(std::cmp::Ordering::Equal)
+                })
+                .map_or(0, |(i, _)| i);
+        let janela = (0.02 * audio.taxa as f32) as usize;
+        let fim_janela = (pico + janela).min(audio.amostras.len());
+        if fim_janela <= pico + 32 {
+            continue;
+        }
+        valores.push(flatness(&audio.amostras[pico..fim_janela], audio.taxa));
+    }
+    mediana_de(&mut valores)
+}
+
+/// F0 de um quadro por autocorrelação normalizada, com interpolação parabólica
+/// do pico (resolução de ~1 cent, contra os ~10 cents do `pyin`).
+fn f0_do_quadro(quadro: &[f32], taxa: u32) -> Option<f32> {
+    use rustfft::FftPlanner;
+    use rustfft::num_complex::Complex;
+    let n = quadro.len();
+    let media = quadro.iter().sum::<f32>() / n as f32;
+    let mut buffer: Vec<Complex<f32>> = quadro
+        .iter()
+        .enumerate()
+        .map(|(i, v)| {
+            let janela = 0.5 - 0.5 * (2.0 * std::f32::consts::PI * i as f32 / n as f32).cos();
+            Complex::new((v - media) * janela, 0.0)
+        })
+        .collect();
+    FftPlanner::<f32>::new()
+        .plan_fft_forward(n)
+        .process(&mut buffer);
+    for v in buffer.iter_mut() {
+        *v = Complex::new(v.norm_sqr(), 0.0);
+    }
+    let mut auto = buffer.clone();
+    // Autocorrelação = IFFT de |X|² (real).
+    let mut plano = FftPlanner::<f32>::new();
+    let inversa = plano.plan_fft_inverse(n);
+    inversa.process(&mut auto);
+    if auto[0].re <= 0.0 {
+        return None;
+    }
+    let norm = auto[0].re;
+    let minimo = (taxa as f32 / 1300.0).max(2.0) as usize;
+    let maximo = ((taxa as f32 / 70.0) as usize).min(n - 2);
+    if maximo <= minimo + 2 {
+        return None;
+    }
+    let mut melhor = minimo;
+    let mut valor = f32::MIN;
+    for (k, bin) in auto.iter().enumerate().take(maximo).skip(minimo) {
+        let v = bin.re / norm;
+        if v > valor {
+            valor = v;
+            melhor = k;
+        }
+    }
+    if valor < 0.6 {
+        return None;
+    }
+    let (a, b, c) = (auto[melhor - 1].re, auto[melhor].re, auto[melhor + 1].re);
+    let denom = a - 2.0 * b + c;
+    let delta = if denom.abs() > 1e-12 {
+        0.5 * (a - c) / denom
+    } else {
+        0.0
+    };
+    let lag = melhor as f32 + delta.clamp(-0.5, 0.5);
+    if lag <= 0.0 {
+        None
+    } else {
+        Some(taxa as f32 / lag)
+    }
+}
+
+fn modulacao_mediana(audio: &Audio, notas: &[Nota]) -> f32 {
+    let n_quadro = 2048usize;
+    let salto = 256usize;
+    let mut valores: Vec<f32> = Vec::new();
+    for nota in notas {
+        let inicio = (nota.inicio_s * audio.taxa as f32) as usize;
+        let fim_pico =
+            (inicio + (JANELA_PICO_S * audio.taxa as f32) as usize).min(audio.amostras.len());
+        if fim_pico <= inicio + 8 {
+            continue;
+        }
+        let pico = inicio
+            + audio.amostras[inicio..fim_pico]
+                .iter()
+                .enumerate()
+                .max_by(|a, b| {
+                    a.1.abs()
+                        .partial_cmp(&b.1.abs())
+                        .unwrap_or(std::cmp::Ordering::Equal)
+                })
+                .map_or(0, |(i, _)| i);
+        let fim = (pico + (0.5 * audio.taxa as f32) as usize).min(audio.amostras.len());
+        if fim <= pico + n_quadro {
+            continue;
+        }
+        let mut f0s: Vec<f32> = Vec::new();
+        let mut posicao = pico;
+        while posicao + n_quadro <= fim {
+            if let Some(f0) = f0_do_quadro(&audio.amostras[posicao..posicao + n_quadro], audio.taxa)
+            {
+                f0s.push(f0);
+            }
+            posicao += salto;
+        }
+        if f0s.len() < 10 {
+            continue;
+        }
+        let mut ordenados = f0s.clone();
+        ordenados.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+        let centro = ordenados[ordenados.len() / 2];
+        if centro < 60.0 {
+            continue;
+        }
+        let mut cents: Vec<f32> = f0s
+            .iter()
+            .map(|f| 1200.0 * (f / centro).log2())
+            .filter(|c| c.abs() < 250.0)
+            .collect();
+        if cents.len() < 10 {
+            continue;
+        }
+        // Descarta o ataque (30 ms) e mede a excursão p5–p95.
+        let descarte = (0.03 * audio.taxa as f32 / salto as f32) as usize;
+        if cents.len() > descarte + 5 {
+            cents.drain(..descarte);
+        }
+        cents.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+        let p5 = cents[cents.len() / 20];
+        let p95 = cents[cents.len() - 1 - cents.len() / 20];
+        valores.push(p95 - p5);
+    }
+    mediana_de(&mut valores)
 }

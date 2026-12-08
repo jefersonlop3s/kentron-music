@@ -86,6 +86,14 @@ As classes descrevem o **envelope** (`Curto`, `Medio`, `Sustentado`,
   proposto: **<35 cents ⇒ teclado; >45 ⇒ corda; 35–45 ⇒ abster** (a validar com
   mais arquivos). É a primeira feature do épico que **não depende da mão**
   enquanto *ruído* — depende da mão enquanto *modulação*, que o piano não tem.
+- **Implementação (2026-12-08): especificação pronta, medidor não calibrado.**
+  `mir_engine::identidade` ganhou `classificar_familia` (a regra medida, função
+  pura, 11 testes) e `familia(audio)`. **STATUS EXPERIMENTAL:** a extração em
+  Rust **não reproduz** os números de referência — piano alemão dá retenção
+  **0,81** (medição: 0,43) e o órgão ao vivo (Roland) tem **modulação de altura
+  de 52 cents** (chorus/Leslie) e cai como corda. **Não usar no produto** até
+  alinhar janela/definição e recalibrar. O que fica pronto é a **especificação**
+  (regra + testes com os valores medidos).
 - **A exceção é o nylon (2026-12-08):** violão real de **nylon**, dedo, solo
   (`8 de nov`) dá **0,0001** — faixa do piano. A separação vale para **aço/
   eletrificado**; nylon exige **abstenção**. Indício de nylon: pouca energia
