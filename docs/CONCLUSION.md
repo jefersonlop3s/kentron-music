@@ -3578,11 +3578,12 @@ C3 12×). A feature sobrevive à separação nos stems (`piano` 0,0013 × `guita
 ruidoso, não "guitarra". Acorde não funciona (dedo 0,0918 × palheta 0,0686).
 Falta piano acústico cru no mesmo mic para tirar o confundidor de produção.
 
-## 2026-12-08 · Uso real: a feature sobrevive ao celular; dois reels reprovam no piso
+## 2026-12-08 · Uso real: o piano acústico real fica na faixa da biblioteca
 
-Quatro gravações do dono (Instagram). O piano solo no celular mantém a flatness
-do ataque em 0,0001 (146 notas, 27 registros) — o celular não destrói o ataque
-tonal quando o piso é baixo. O piano real antigo e o piano+violão foram
-reprovados pela **precondição**: piso de ruído a 1–2 dB do RMS (SNR ~1–2 dB).
-Fica a regra de medir o piso antes; e faltam o violão por celular e um piano
-acústico cru.
+Sete gravações do dono. O primeiro veredito ("piano real e piano+violão
+inutilizáveis") era **erro de método**: percentil de RMS não estima ruído em
+música contínua. Pelo mínimo espectral, todas têm SNR 10,9–24,8 dB e são
+usáveis. O **piano acústico real** dá flatness do ataque **0,0017**, junto da
+biblioteca (0,0001–0,0022): piano < violões (0,0043) < guitarra (0,0104) < órgão
+(0,0210). Por nota há sobreposição; a decisão é pela mediana do stem, com
+abstenção 0,0028–0,0035. Falta mais de um arquivo por classe.

@@ -1,4 +1,20 @@
 # Changelog
+## [corrigir] O piso de ruído em música contínua e o piano real na mesma faixa (2026-12-08)
+
+O primeiro veredito sobre os reels ("piano real e piano+violão inutilizáveis")
+era **erro de método**: o percentil 10 do RMS só estima ruído quando há silêncio.
+Pelo **mínimo espectral por bin**, as sete gravações têm SNR **10,9–24,8 dB** — todas
+usáveis.
+
+Com isso, o **piano acústico real** (celular, gravado pelo filho) entra na medição:
+flatness do ataque **0,0017**, junto da biblioteca (0,0001–0,0022) — o confundidor
+de produção é menor do que se supunha. Ordem por mediana: **piano 0,0017 < violões
+0,0043 < guitarra 0,0104 < órgão 0,0210**; a mistura piano+violão (0,0390) não se
+atribui. Por nota há sobreposição (p90 do piano 0,0047 > p10 dos violões 0,0011):
+a decisão é pela **mediana do arquivo/stem**, com abstenção 0,0028–0,0035.
+
+**Falta:** mais de um arquivo por classe para virar constante do motor.
+
 ## [medir] Material de uso real: a feature sobrevive ao celular; dois reels reprovam no piso (2026-12-08)
 
 Quatro gravações do dono do Instagram. **Piano solo (SampleTank, celular):** 146

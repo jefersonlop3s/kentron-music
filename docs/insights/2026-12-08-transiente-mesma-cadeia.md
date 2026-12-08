@@ -73,27 +73,59 @@ significar o transiente. **A feature vale para nota isolada, não para acorde.**
 
 ## Material de uso real (Instagram, 2026-12-08)
 
-Quatro gravações do dono, baixadas dos reels (44,1 kHz). Antes de medir, o
-**piso de ruído** (percentil 10 do RMS em quadros de 50 ms) — a precondição:
+Sete gravações do dono, baixadas dos reels (44,1 kHz).
 
-| gravação | duração | RMS | piso de ruído | SNR | veredito |
-|---|---|---|---|---|---|
-| piano solo (SampleTank, *Ousado Amor*) | 42,3 s | −17,0 dBFS | **−28,7 dBFS** | ~12 dB | **usável** |
-| banda inteira (guitarra do dono) | 131,0 s | −13,8 dBFS | −16,9 dBFS | ~3 dB | fora de escopo (sem exposição por nota) |
-| **piano real, antigo** (filho gravou) | 41,7 s | −14,2 dBFS | **−15,1 dBFS** | **~1 dB** | **inutilizável** |
-| piano + violão sem mixagem | 81,7 s | −15,2 dBFS | −16,9 dBFS | ~2 dB | inutilizável (ruído + mistura) |
+### Correção de método: o piso de ruído
 
-**O piano real está dominado por ruído:** o piso fica 1 dB abaixo do RMS — não
-existe ataque medível. A regra que sai disto: **medir o piso antes da feature**;
-com SNR abaixo de ~6 dB, não se mede (e não se publica número).
+A primeira versão usou o **percentil 10 do RMS** como piso. Isso só vale quando a
+gravação tem **silêncio**: em música contínua o percentil é a passagem mais baixa
+da música, não o ruído — e o veredito saiu **errado** ("piano real e piano+violão
+inutilizáveis"). O estimador correto é o **mínimo estatístico por bin de
+frequência** (percentil 10 do espectro ao longo do tempo). Refeito:
 
-### O piano solo em celular mantém a feature
+| gravação | SNR (mínimo espectral) |
+|---|---|
+| piano solo (SampleTank, celular) | 24,8 dB |
+| piano real (filho gravou) | **14,7 dB** |
+| piano + violão sem mixagem | 15,5 dB |
+| banda inteira (guitarra) | 13,7 dB |
+| guitarra ao vivo (solo + banda) | 12,6 dB |
+| teclado/órgão ao vivo (Roland) | 10,9 dB |
+| violões (3) | 14,5 dB |
 
-146 notas detectadas na gravação de celular, mediana de flatness do ataque
-**0,0001** em 27 registros (C2 a D5) — praticamente o mesmo da biblioteca direta
-(0,0001–0,0013) e **muito abaixo** do violão na mesma cadeia (0,006–0,045). Ou
-seja: a cadeia de celular, quando o piso é baixo, **não destrói** o ataque tonal.
+**Todas são usáveis** (SNR ≥ 10,9 dB). A regra que fica: medir o piso pelo
+**mínimo espectral**, não pelo RMS; e em música contínua não existe "silêncio"
+para estimar.
 
-**O que isso fecha:** a robustez do lado do piano a gravação real por celular.
-**O que continua aberto:** o **violão gravado por celular** (não existe no
-acervo) e o **piano acústico cru** — a gravação antiga não serve por ruído.
+### Flatness do ataque por material
+
+| material | notas | mediana | p10–p90 |
+|---|---|---|---|
+| SampleTank direto / pelo mic | — | 0,0001–0,0022 | — |
+| **piano REAL acústico (celular)** | 171 | **0,0017** | 0,0007–0,0047 |
+| violão (mesma cadeia do mic) | — | 0,0058–0,0175 | — |
+| **violões (3, ao vivo)** | 988 | **0,0043** | 0,0011–0,0136 |
+| **guitarra ao vivo (solo + banda)** | 420 | **0,0104** | 0,0020–0,0442 |
+| **teclado/órgão ao vivo (Roland)** | 907 | **0,0210** | 0,0048–0,0680 |
+| piano + violão (misturado) | 336 | 0,0390 | 0,0100–0,1205 |
+
+**O piano acústico real cai junto da biblioteca (0,0017)** — o confundidor de
+produção é menor do que eu temia. E a ordem é estável: **piano < violões <
+guitarra < órgão**.
+
+**O limite é a sobreposição por nota:** o p90 do piano (0,0047) passa o p10 dos
+violões (0,0011). A separação vale pela **mediana do arquivo/stem**, não por nota
+isolada:
+
+| classe | mediana | decisão |
+|---|---|---|
+| piano (acústico, biblioteca, stem) | 0,0001–0,0022 | **teclado/piano** |
+| violões / guitarra / órgão | 0,0043–0,0275 | **não-piano** |
+| fronteira | 0,0028–0,0035 | **abster** |
+
+A margem é apertada contra os violões (0,0043 × 0,0022 = ~2×) e folgada contra a
+guitarra (12×). Para virar constante do motor, falta **mais de um arquivo por
+classe** — hoje é 1 por instrumento.
+
+**A mistura piano+violão não se atribui** (0,0390): sem separação, a feature mede
+os dois juntos. É o mesmo motivo pelo qual ela é aplicada a **stem**, não ao mix.

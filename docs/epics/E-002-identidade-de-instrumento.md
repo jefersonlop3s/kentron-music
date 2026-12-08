@@ -56,12 +56,17 @@ As classes descrevem o **envelope** (`Curto`, `Medio`, `Sustentado`,
   "guitarra". **Acorde não funciona** (dedo 0,0918 × palheta 0,0686): a medida é
   de nota isolada. Falta **piano acústico cru** no mesmo mic (o SampleTank é
   biblioteca) para tirar o confundidor de produção.
-- **Uso real (2026-12-08):** quatro reels do dono. O **piano solo em celular**
-  mantém a feature (flatness **0,0001**, 146 notas) — o celular não destrói o
-  ataque tonal quando o piso é baixo. O **piano real antigo** e o
-  **piano+violão** foram **reprovados pela precondição**: piso de ruído a 1–2 dB
-  do RMS (SNR ~1–2 dB). Regra: medir o piso antes; SNR < 6 dB não se mede. Falta
-  o **violão por celular**.
+- **Uso real (2026-12-08, sete reels):** o piano solo em celular mantém a
+  feature (0,0001, 146 notas). O piso de ruído **não** pode ser estimado por
+  percentil de RMS em música contínua (o primeiro veredito, "inutilizável", era
+  **erro de método**); pelo **mínimo espectral** as sete gravações têm SNR
+  **10,9–24,8 dB** e todas são usáveis. Flatness mediana: **piano acústico real
+  0,0017** (junto da biblioteca), **violões 0,0043**, **guitarra 0,0104**,
+  **órgão 0,0210**; a mistura piano+violão (0,0390) não se atribui. A ordem
+  piano < violões < guitarra < órgão é estável, mas **por nota há sobreposição**
+  (p90 do piano 0,0047 > p10 dos violões 0,0011): vale a **mediana do
+  arquivo/stem**, com faixa de abstenção 0,0028–0,0035. Falta **mais de um
+  arquivo por classe** para virar constante.
 - **O que fica para o épico:** o módulo é **gate de articulação** (percussão,
   curto, médio, sustentado, "não sei"). Para piano × violão faltam features
   **invariantes ao toque** — transiente de ataque e **inarmonicidade** — e
