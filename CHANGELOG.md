@@ -1,4 +1,11 @@
 # Changelog
+## [decisão] SCNet é o separador da feature “só voz” (2026-12-07)
+
+O **SCNet base int8** (MIT, 12,9 MB, ONNX) foi aprovado para a feature **“só
+voz”**: 4,7 s/30 s, 10× menor que o `htdemucs_6s` (136 MB) e o único testado que
+não falha na 14. **Não entra na transcrição** (WER 0,138 × 0,134 do mix); o
+Demucs 6-stem continua para guitarra/piano. Registro na ADR-0031.
+
 ## [medido] MIMO BS 0,116 · SCNet 0,138 · Qwen3-ASR 0,250/0,393 (2026-12-07)
 
 O **MIMO BS Large (Sony, MIT)** fecha o WER nas 11 letras em **0,116** — a 0,003

@@ -196,3 +196,25 @@ de ser o teto: separar **pode** melhorar a letra, e agora há número.
 **Limites:** 9 faixas; 01 é medley com verdade incompleta; 14 é falha do
 separador; 4 janelas instrumentais não têm letra (Whisper alucinou — precisa de
 gate de presença vocal).
+
+## Decisão: SCNet é o separador da feature “só voz” (2026-12-07)
+
+O dono aprovou o **SCNet base int8** (MIT, 12,9 MB, ONNX, 4 stems) como o
+separador da **feature “só voz”** — escuta e estudo, **não transcrição**.
+
+**Por quê:**
+- **4,7 s/30 s** e **12,9 MB**, contra **136 MB** do `htdemucs_6s` que o app
+  baixa hoje; é 10× menor e o único separador testado que **não falha na 14**
+  (0,222 × 1,0 dos demais).
+- **Não entra no texto:** WER 0,138 × 0,134 do mix. A transcrição continua no
+  **mix + Whisper large**, porque nenhum separador licenciado passou no portão
+  (o MIMO perde na 08; o BS não tem licença).
+
+**Escopo:** o SCNet **não substitui** o Demucs 6-stem — guitarra e piano
+continuam vindo do `htdemucs_6s`. O SCNet é o caminho leve para “só voz”.
+
+**Requisitos de integração (os mesmos das ADR-0027/0028):** peso baixado à
+parte com URL e sha256 no `models/MANIFEST.toml`, execução via `ort` (o motor já
+usa em `stems_onnx`), fallback explícito se o peso faltar, e teste nos dois
+sentidos (com e sem o arquivo). O STFT do SCNet é 4096/1024, 11 s, 25% de
+overlap — o mesmo contrato do ONNX medido.
