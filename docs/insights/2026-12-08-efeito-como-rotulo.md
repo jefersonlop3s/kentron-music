@@ -44,3 +44,38 @@ registro (ex.: 4 compassos em C4–C5, 10 s limpo + 10 s com OD+delay). Com isso
 - **A regra de produto existente** (*guitarra processada → "com efeito"*) tem
   base física; o que falta é separar o efeito do **timbre base** — e isso exige o
   par na mesma frase.
+
+## O par controlado (mesma tomada, pedal ligado/desligado) — 2026-12-08
+
+Gravação de 18,9 s com **clean e overdrive na mesma tomada**, corte em ~9,5 s
+(SNR 15,6 dB; 2 amostras no teto, desprezível). Por nota (mediana):
+
+| feature | limpa (0–9,3 s) | overdrive (9,7–18,9 s) | razão |
+|---|---|---|---|
+| **energia > 2 kHz** | **0,0318** | **0,1659** | **5,2×** |
+| cauda (300–550 ms) | 0,943 | 0,982 | — |
+| crest | 3,01 | 4,04 | 1,3× |
+
+**O overdrive confirma o efeito na mesma tomada: 5,2× mais energia > 2 kHz** —
+sem mudar o registro, o violão, a sala ou o microfone. É a confirmação que faltava
+do lado do efeito. A **cauda não separa** (as duas metades já soam ~0,95 — a
+guitarra sustenta); o **crest** sobe 34% (não é o esperado de compressão, mas é
+consistente com o ataque mais duro).
+
+### O limite que o par também mostra
+
+O efeito é detectável **dentro da mesma tomada/timbre**, mas **não em absoluto**:
+a toma processada dos reels de ontem deu **0,0079** — *menor* que a limpa limpa
+desta tomada (**0,0318**). Ou seja: **a variação entre tomadas é maior que o
+efeito**. Um limiar absoluto de "com efeito" (ex.: HF > 0,05) erraria nas duas
+pontas.
+
+**Consequência:** o rótulo "guitarra com efeito" precisa de **contexto** — a
+distribuição do HF daquele instrumento naquela gravação (o efeito aparece como
+salto), ou de um **modelo treinado** com pares limpo/processado. Não é uma
+constante de uma linha, como o ataque e a modulação foram.
+
+**O que fica medido:** o efeito **existe e é grande** (5–20×), e a regra de
+produto (*processada → "com efeito"*) tem base física. O que **não** fica é um
+limiar absoluto — e isso é uma diferença real entre a classe 3 e as classes 1/2,
+que têm limiar medido.

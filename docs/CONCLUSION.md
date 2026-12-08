@@ -3655,3 +3655,10 @@ usa modulação > 45 cents → corda (o nylon com vibrato acerta), retenção �
 1b, ataque > 0,0028 → corda; senão piano; fronteira 0,0022–0,0028 → abster. Gaps
 aceitos: nylon base = piano; classe 2 fundida; classe 3 a confirmar; pads não
 medidos.
+
+## 2026-12-08 · Classe 3: efeito confirmado (5,2×), sem limiar absoluto
+
+Clean × overdrive na mesma tomada: HF > 2 kHz 0,0318 → 0,1659 (5,2×), cauda não
+separa. O efeito existe e é grande, mas não vira limiar absoluto — a toma
+processada dos reels (0,0079) é mais escura que a limpa desta tomada (0,0318). O
+rótulo exige contexto ou modelo treinado com pares.

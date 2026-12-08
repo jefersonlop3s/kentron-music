@@ -1,4 +1,12 @@
 # Changelog
+## [medir] Classe 3: clean × overdrive na mesma tomada confirma 5,2× — sem limiar absoluto (2026-12-08)
+
+Par controlado (mesma tomada, corte em 9,5 s): energia > 2 kHz **0,0318 → 0,1659
+(5,2×)**; cauda não separa; crest +34%. O efeito está confirmado. **Mas não há
+limiar absoluto:** a toma processada dos reels dá **0,0079**, menor que a limpa
+desta tomada (0,0318) — a variação entre tomadas supera o efeito. O rótulo exige
+contexto (salto na distribuição daquela gravação) ou modelo treinado com pares.
+
 ## [decidir] Modelo de classes do produto: 3 classes, com a regra medida (2026-12-08)
 
 Decisão do dono (piano/nylon · guitarra limpa/violão de aço · guitarra com
