@@ -149,7 +149,8 @@ o BS fica como instrumento de medição local.
 > **vocal isolado do 6s em 6 de 6** — e aceitou os dois defeitos que apontou
 > (ruído no início de *Meus Passos*; público em *Tudo é Teu*), por ser *"o mais
 > barato perto dos demais"*. Para o **texto**, a auditoria por palavra empata com
-> o mix (2 para a voz, 2 para o mix, 5 empates) e o **WER não foi refeito**.
+> o mix — e o WER foi refeito (2026-12-08, instrumento explícito e validado):
+> **voz 0,166 × mix 0,162**, voz melhor em 2, mix em 1, 6 empates.
 > **Consequência de produto:** o "só voz" do R1 **não precisa de modelo novo** —
 > os 136 MB já no app bastam, e são o candidato mais barato (Mel 712 MB/105 s;
 > MIMO 68 MB, 3,7 GiB, desktop; SCNet julgado pior na escuta). No aparelho a

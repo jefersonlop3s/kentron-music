@@ -1,4 +1,22 @@
 # Changelog
+## [medir] WER do vocal corrigido: empata com o mix; timbres definem identidade, não separação (2026-12-08)
+
+**WER (9 letras):** instrumento explícito — o trecho cantado é **dado** (linha do
+PDF + repetição), não extraído por algoritmo (o extrator esticava a referência
+quando o mix repetia uma linha). Validado: 4 de 9 valores do mix batem com a
+tabela de 2026-12-07. Resultado: **voz 0,166 × mix 0,162** — voz melhor em 2
+(04, 11), mix melhor em 1 (08), 6 empates. **Não há ganho de texto**; o produto
+transcreve o **mix** e oferece o **isolado para ouvir**.
+
+**Timbres importados (E-002):** com `piano_C4`, `violao_C4/C6`, `orgao_C4` e
+`metal_C4`, as features **espectrais** colocam piano e violão no mesmo ponto
+(centroide 423 × 413 Hz, flatness 0, harmonicidade 0,91) — **não separam**. O que
+separa é o **envelope**: em 100 ms o piano retém **0,83** e o violão **0,31**; em
+300 ms, 0,43 × 0,15; órgão e guitarra com efeito são sustentados (0,88–0,95).
+Conclusão: timbre importado define **identidade e abstenção** de um stem já
+separado, e **supervisão** para um separador multi-target — **não** separa o mix
+(features descrevem fonte isolada).
+
 ## [medir] GAP dos stems revisado: dois dos três sintomas eram nossos (2026-12-08)
 
 Com o layout da entrada corrigido, o material do GAP de 2026-12-02 foi remedido:

@@ -2,6 +2,27 @@
 
 **Aberto em 2026-11-29 por decisão do dono** — *“registre para um futuro e seguimos… deixamos um épico próprio de melhoria com ADR própria no futuro.”* A frente foi **aberta e fechada dentro do E-001** (seções F3–F7) com **cinco reprovações medidas**; este épico guarda **o que ficou provado**, **o material que fecha** e **a decisão (ADR) que falta**.
 
+## Medição de 2026-12-08 — o que os timbres importados decidem
+
+Com `piano_C4`, `violao_C4`, `violao_C6`, `orgao_C4` e `metal_C4`:
+
+- **Espectro não separa o par:** piano e violão dão **centroide 423 × 413 Hz**,
+  flatness 0 nos dois, harmonicidade 0,91 nos dois. Nenhuma feature espectral
+  distingue os dois na mesma nota.
+- **Envelope separa:** em 100 ms o piano retém **0,83** da energia de pico e o
+  violão **0,31**; em 300 ms, 0,43 × 0,15. Órgão e guitarra com efeito formam
+  uma terceira classe — sustentados (0,88–0,95) com ataque lento (440–700 ms).
+- **Nos stems corrigidos**, a vizinhança espectral é ambígua (o próprio vocal cai
+  perto de uma amostra de violão), porque um stem é polifônico: falta **envelope
+  por nota** (segmentar onsets) para decidir.
+- **Consequência para o épico:** timbre define **identidade e abstenção** de um
+  stem já separado, e serve de **supervisão** a um separador multi-target. Ele
+  **não separa o mix** — features descrevem fonte isolada. O material atual (5
+  amostras, uma nota cada) serve para demonstrar a margem, não para validar
+  classificador.
+
+Ver [insight](../insights/2026-12-08-timbres-importados-identidade-ou-separacao.md).
+
 ## Objetivo
 
 Dizer **qual instrumento** soa em cada trecho — **família** (arco, sopro/metal, teclado, cordas dedilhadas, percussão) e, quando possível, o instrumento — para que a **cifra** escolha entre **acorde** e **linha de seção**, a **partitura** saiba **quem toca** e o **registro do evento** ganhe o naipe. **Sem isso**, a partitura mentiria sobre o instrumento — e foi por isso que a frente existiu.

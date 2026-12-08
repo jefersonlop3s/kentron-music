@@ -3544,3 +3544,14 @@ guitarra × piano 0,270 — identidade de instrumento (E-002), com abstenção n
 mixer do Estudo deixa de estar bloqueado pelo bug. Comparar stems com o mix exige
 alinhar: o decode do mp3 difere do ffmpeg por 23 ms (encoder delay não cortado;
 correlação 1,0000 no mesmo lag).
+
+## 2026-12-08 · WER do vocal corrigido e o papel dos timbres importados
+
+O WER com o vocal do 6-stem corrigido empata com o mix (voz 0,166 × 0,162; voz
+melhor em 2, mix em 1, 6 empates), medido com trecho **fixado como dado** e
+validado contra a tabela de 2026-12-07 (4 de 9 exatos). Consequência: transcrever
+o mix e oferecer o isolado para ouvir. Nos timbres importados, as features
+espectrais colocam piano e violão no mesmo ponto (centroide 423 × 413 Hz) e não os
+separam; o **envelope** separa (piano retém 0,83 em 100 ms, o violão 0,31).
+Timbre define **identidade/abstenção** e serve de **supervisão** a um separador
+multi-target — não separa o mix.
