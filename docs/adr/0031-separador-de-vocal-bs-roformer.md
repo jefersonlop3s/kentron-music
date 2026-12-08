@@ -220,3 +220,89 @@ parte com URL e sha256 no `models/MANIFEST.toml`, execução via `ort` (o motor 
 usa em `stems_onnx`), fallback explícito se o peso faltar, e teste nos dois
 sentidos (com e sem o arquivo). O STFT do SCNet é 4096/1024, 11 s, 25% de
 overlap — o mesmo contrato do ONNX medido.
+
+## Decisão: MIMO como opção, condicionado ao desempenho (2026-12-08)
+
+O dono decidiu **adicionar o MIMO como opção** do produto, com uma condição
+explícita: **só se o desempenho fechar**. O BS continua fora — **sem licença,
+não entra**.
+
+### Qual MIMO
+
+O **MIMO BS-RoFormer small** (Sony, MIT, 16,3 M, janela de 4 s) com **2
+iterações** — não o large (71,4 M, 8 s). A curva nas 9 faixas válidas:
+
+| variante | WER (9) | erros/254 | tempo/30 s (MPS) |
+|---|---|---|---|
+| **small, 2 iter** | **0,114** | **29** | **~9 s** |
+| large, 3 iter | 0,116 | 29 | 41 s |
+| large, 1 iter | 0,132 | 33 | 14 s |
+| small, 1 iter | 0,156 | 40 | ~5 s |
+| small, 3 iter | 0,122 | 31 | ~14 s |
+| mix + large | 0,134 | 34 | — |
+| BS (viperx, sem licença) | 0,112 | 28 | 400–577 s |
+
+O **small com 2 iterações empata com o large 3** (29 erros em 254) e custa
+**1/4,5** do tempo. O large não se paga. O perfil de erro do small2 é o mesmo
+do MIMO: **perde só na 08** (0,111 × 0,056 do mix; “Restless” → “Rest of”);
+ganha em 10, 11, 12 e 15; empata no resto.
+
+### O runtime do produto (ONNX), não o PyTorch
+
+O ONNX foi exportado do backbone (STFT mascarado; o iSTFT fica no Rust, que já
+tem `rustfft`). No **ONNX Runtime CPU** (o runtime do app):
+
+- **22,7 s para 30 s** (0,76× tempo real), 2 iterações, 68 MB fp32;
+- **paridade com o PyTorch**: correlação **0,99977** e **WER 0,071** na 15;
+- 25% de overlap **não ganhou tempo**; **int8** (20,4 MB) ficou **mais lento**
+  (27 s);
+- **CoreML EP travou >30 min** para 30 s — inviável neste grafo;
+- memória: a medir (guarda da ADR-0028).
+
+### Portão de desempenho (o que decide)
+
+- **Desktop:** ≤ **1×** a duração (30 s de áudio em ≤ 30 s) e memória dentro da
+  ADR-0028. O small2 **passa** (22,7 s).
+- **Mobile:** ainda **não medido** (celular offline). Se ficar acima de **3×** a
+  duração ou estourar a memória, **o MIMO não entra no mobile** — fica o SCNet
+  (4,7 s/30 s, 12,9 MB) como “só voz”.
+- **Large:** fora do produto (41 s/30 s e 285 MB não se justificam).
+
+### Forma do produto (se o portão fechar)
+
+1. **SCNet** continua o separador **padrão** de “só voz” (rápido, 12,9 MB).
+2. **MIMO small2** é a opção **“qualidade”**, **desktop primeiro**, com o custo
+   e a licença MIT declarados na UI.
+3. **Transcrição continua no mix** — nenhum separador licenciado passou no
+   portão “sem perder em nenhuma”; o MIMO perde na 08.
+4. Peso **ONNX exportado por nós** (MIT), baixado à parte com URL/sha256 no
+   `models/MANIFEST.toml`; sem o peso, a opção não aparece (fallback explícito).
+
+### O que falta antes de codar
+
+- Medir **mobile** (NNAPI/CPU) quando o aparelho reconectar; sem isso, MIMO é
+  desktop-only.
+- Definir **quem hospeda** o ONNX exportado (release do projeto ou CDN) e o
+  hash — a ADR-0027 exige origem e sha256.
+- Implementar o iSTFT/wrapper em Rust com teste nos dois sentidos (com e sem o
+  peso) e provar o WER do caminho Rust contra o PyTorch.
+
+### Resultado do portão (2026-12-08): não fecha para o R1
+
+Medido no **ONNX Runtime CPU**, o mesmo runtime do app, nas 9 faixas:
+
+| caminho | WER (9) | tempo/30 s | RSS pico (mesmo harness) | peso |
+|---|---|---|---|---|
+| **MIMO small2 (ONNX)** | 0,136 (13 fora da borda) | **22,7 s** | **3,7 GiB** | 68 MB |
+| MIMO small2 (PyTorch) | 0,114 | ~9 s (MPS) | — | 68 MB |
+| large3 (PyTorch) | 0,116 | 41 s (MPS) | — | 285 MB |
+| **SCNet (ONNX)** | 0,138 | **4,2 s** | **2,5 GiB** | 12,9 MB |
+| Demucs 6-stem (já no app) | — | ~0,8× | ~4,1 GiB | 136 MB |
+
+- **Qualidade:** o small2 é BS-level (0,114 PyTorch; 0,136 no ONNX por **uma faixa**, a 13, onde a borda final repete a primeira linha). Fora a 13, o ONNX fica em 0,114.
+- **Custo:** 5,4× o SCNet e +1,2 GiB. Não é um caminho leve; é da mesma classe do Demucs que o app já roda (0,8× e ~4,1 GiB), mas com **2 stems** em vez de 6.
+- **CoreML EP:** travou >30 min para 30 s — inviável. **int8** (20,4 MB) ficou mais lento (27 s). **25% overlap** não ganhou tempo.
+- **Borda final:** o último chunk é instável — na 13 o padding dá 0,267 e o chunk alinhado ao fim dá 0,067; na 15 é o contrário. Precisa de estratégia (ex.: fundir os dois últimos chunks ou tratar a borda), e isso ainda não está resolvido.
+- **Mobile:** não medido (aparelho offline). Com 3,7 GiB no Mac e o piso de 4 GiB da ADR-0028, o risco é alto; a guarda recusaria a maioria dos aparelhos de 6 GB.
+
+**Veredito:** o **R1 é Android/iOS/Web** e o portão **não fecha** para ele. O MIMO small2 fica como **candidato pós-R1/desktop** (ADR-0015), atrás de (a) medição no celular, (b) correção da borda e (c) hospedagem do ONNX. O R1 mantém **SCNet para “só voz”** e **mix para transcrição** — o MIMO não entra no R1. A decisão de tê-lo como opção continua registrada; ela não foi revertida, apenas **não cumpre o portão atual**.

@@ -3396,3 +3396,21 @@ do BS sem licença, com licença. Roda em MPS a **50 s/30 s** (1140 s em CPU). O
 **SCNet (MIT, 12,9 MB)** faz **4,7 s/30 s** e **0,138**; é o único que não falha
 na 14, então é o candidato da feature “só voz”. O **Qwen3-ASR-1.7B** (0,250) e o
 **0.6B** (0,393) perdem do Whisper large (0,107) no trecho cantado — não entram.
+
+## 2026-12-08 · MIMO small2: opção condicionada ao desempenho
+
+A curva nas 9 faixas mostrou que o **small com 2 iterações** empata com o large
+3 (0,114 × 0,116) e custa 1/4,5. No ONNX CPU do app: **22,7 s/30 s**, 68 MB,
+paridade 0,99977 e WER 0,071 na 15. **Desktop passa** no portão ≤1×; **mobile
+não medido**; CoreML EP travou >30 min e int8 ficou mais lento. O large está
+fora; o BS continua fora (sem licença). O import de vocal isolado ficou
+registrado como insight, não decisão.
+
+## 2026-12-08 · MIMO small2: qualidade de BS, custo alto; fora do R1
+
+O small2 tem WER 0,114 (PyTorch) / 0,136 (ONNX, 13 na borda), empatando com o
+large3 e a uma palavra do BS, mas custa **22,7 s/30 s** e **3,7 GiB** no ONNX
+CPU, contra **4,2 s/2,5 GiB** do SCNet. CoreML EP travou >30 min, int8 ficou
+mais lento e a borda final é instável. O portão **não fecha para o R1**
+(Android/iOS/Web); o MIMO fica como candidato pós-R1/desktop. R1: SCNet em “só
+voz” e mix na transcrição. O large está fora; o BS segue fora (sem licença).

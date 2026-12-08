@@ -1,4 +1,15 @@
 # Changelog
+## [medido] MIMO small2: qualidade de BS, custo de Demucs, fora do R1 (2026-12-08)
+
+O **MIMO BS-RoFormer small (Sony, MIT, 16,3 M)** com **2 iterações** empata com
+o large 3 (WER 0,114 × 0,116 nas 9) e custa 1/4,5 do tempo. Mas no **ONNX
+Runtime CPU** (runtime do app) são **22,7 s/30 s** e **3,7 GiB**, contra
+**SCNet 4,2 s/2,5 GiB**; CoreML EP travou >30 min, int8 ficou mais lento e a
+borda final é instável (13). O portão **não fecha para o R1** (Android/iOS/Web):
+o MIMO fica como **candidato pós-R1/desktop**, e o R1 mantém **SCNet** em “só
+voz” e **mix** na transcrição. O large está fora (41 s/30 s, 285 MB); o BS segue
+fora (sem licença). Detalhes na ADR-0031.
+
 ## [decisão] SCNet é o separador da feature “só voz” (2026-12-07)
 
 O **SCNet base int8** (MIT, 12,9 MB, ONNX) foi aprovado para a feature **“só
