@@ -1,4 +1,15 @@
 # Changelog
+## [medir] O rótulo falado erra: "distorção" medida tem menos agudo que o chorus (2026-12-08)
+
+Vídeo de 61 s que **nomeia** os efeitos; fala transcrita com tempo e trechos
+medidos. O trecho dito **"DISTORÇÃO"** (14,5–25,5 s) mede **HF > 2 kHz 0,057** —
+**mais escuro** que o **COROS** (0,136) e que o overdrive medido (0,166): é faixa
+de OD leve. A orelha do dono estava certa; o rótulo, não.
+
+**Lição de método:** rótulo falado não é verdade de treino — um classificador
+treinado com os nomes do vídeo aprende a fala do demonstrador, não o som. O
+material do E-002 tem de ser **medido**, não nomeado.
+
 ## [medir] Distortion 17× contra 5,2× do overdrive; o decaimento vira 2ª marca (2026-12-08)
 
 Segunda tomada (clean+reverb × distortion, 19,2 s): energia > 2 kHz **0,0070 →

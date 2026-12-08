@@ -3670,3 +3670,10 @@ distorção segura a nota (decaimento −0,5 × −2,3 dB em 300 ms). A reverb n
 mede pela cauda. **Correção:** a tomada tem dois guitarristas (mesmo modelo, Les
 Paul Studio) e a outra tomada é outra guitarra/mão — "17× × 5,2×" não compara
 overdrive × distorção; vale só dentro de cada tomada.
+
+## 2026-12-08 · O rótulo falado erra: "distorção" medida é OD leve
+
+No vídeo que nomeia os efeitos, o trecho dito "DISTORÇÃO" mede HF 0,057 — mais
+escuro que o chorus (0,136) e que o overdrive medido (0,166). A orelha do dono
+estava certa, o rótulo não. Lição: rótulo falado não é verdade de treino; o
+material do E-002 tem de ser medido.

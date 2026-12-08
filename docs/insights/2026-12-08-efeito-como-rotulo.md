@@ -113,3 +113,28 @@ supera o efeito). O que esta tomada acrescenta é o **decaimento** como segunda
 marca. **Overdrive × distorção não se compara** entre estas tomadas — guitarra e
 mão diferentes: para isso seria preciso o mesmo guitarrista, na mesma guitarra,
 com os três pedais.
+
+## O rótulo falado × o som medido (2026-12-08)
+
+O dono: *"o camarada fala distorção, mas soa quase como um overdrive"*. O vídeo
+tem 61 s e **nomeia** os efeitos; a fala foi transcrita com tempo e os trechos
+medidos:
+
+| trecho (o que ele **diz**) | duração | energia > 2 kHz | decay 100–400 ms |
+|---|---|---|---|
+| **COROS** | 3,5–13,5 s | **0,136** | +0,4 dB |
+| **"DISTORÇÃO"** | 14,5–25,5 s | **0,057** | −0,3 dB |
+| DELAY | 26,5–30 s | 0,0035 | +1,1 dB |
+| TRÊMOLO | 48,5–60 s | 0,0016 | −2,4 dB |
+
+Referências medidas antes: **clean 0,007 · overdrive 0,166 · distortion 0,119**.
+
+**O trecho que ele chama de "distorção" (0,057) é mais escuro que o próprio
+trecho de chorus (0,136) e que o overdrive medido (0,166)** — está na faixa de um
+overdrive leve, não de distorção. A orelha do dono estava certa; o **rótulo**
+está errado (ou o efeito é suave de propósito).
+
+**A lição de método é maior que o caso:** rótulo falado **não** é verdade de
+treino. Se um classificador for treinado com os nomes que o vídeo diz, ele aprende
+**a fala do demonstrador**, não o som. O material rotulado para o E-002 tem de ser
+**medido** (como os pares limpo × processado), não nomeado.
