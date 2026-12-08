@@ -3645,3 +3645,13 @@ Mesma Strat, mesmo guitarrista, limpa × OD+delay+reverb: o overdrive gera 20× 
 energia acima de 2 kHz (0,0004 → 0,0079) e a reverb estende a cauda em 30%. O
 delay não foi pego pelo eco. A toma limpa é escuríssima, então parte da diferença
 pode ser registro; falta o par na mesma frase com o pedal ligado/desligado.
+
+## 2026-12-08 · Modelo de classes: 3 classes com regra medida
+
+Decisão do dono confrontada com as medições: piano/nylon (1a), teclado sustentado
+— órgão/pads (1b, separado do piano pelo **envelope**, não pelo ataque), corda
+(2, guitarra limpa/violão de aço juntos por abstenção) e com efeito (3). A regra
+usa modulação > 45 cents → corda (o nylon com vibrato acerta), retenção ≥ 0,70 →
+1b, ataque > 0,0028 → corda; senão piano; fronteira 0,0022–0,0028 → abster. Gaps
+aceitos: nylon base = piano; classe 2 fundida; classe 3 a confirmar; pads não
+medidos.

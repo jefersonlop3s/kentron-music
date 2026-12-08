@@ -1,4 +1,18 @@
 # Changelog
+## [decidir] Modelo de classes do produto: 3 classes, com a regra medida (2026-12-08)
+
+Decisão do dono (piano/nylon · guitarra limpa/violão de aço · guitarra com
+efeito) confrontada com as medições. Duas correções: o **órgão não é ataque
+limpo** (0,021 — ele se separa do piano pelo **envelope**: sustenta 0,88–1,07 em
+300 ms contra 0,34–0,62), e o **nylon com vibrato cai na classe 2** (modulação
+56 cents), que é o certo.
+
+Regra: modulação > 45 cents → corda; retenção ≥ 0,70 → teclado sustentado
+(órgão/pads); ataque > 0,0028 ou agudos 20× → corda/efeito; senão → piano/nylon
+sem vibrato; fronteira 0,0022–0,0028 → abstenção. Gaps aceitos: nylon base =
+piano; classe 2 junta guitarra limpa e violão de aço; classe 3 depende do par
+controlado. Pads não medidos.
+
 ## [medir] "Guitarra com efeito": o overdrive deixa 20× mais harmônicos (2026-12-08)
 
 Par controlado — mesma Strat (Tagima Stela), mesmo guitarrista: limpa × reverb +
