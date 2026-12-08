@@ -3621,3 +3621,11 @@ O `8 de nov` — violão real de nylon, dedo, solo — dá 0,0001, a faixa do pi
 separação piano × violão vale para aço/eletrificado (0,0030–0,0058); nylon exige
 abstenção. Um indício de nylon existe (pouca energia acima de 2 kHz: 0,0044 ×
 0,036–0,165), mas o sampler cai no meio (0,0124) — não é detector validado.
+
+## 2026-12-08 · Bend/vibrato: mão única, primeira medição inconclusiva
+
+A ideia do dono é boa e imune a ruído — presença de bend/vibrato prova corda;
+ausência não prova nada. Mas a primeira medição não fecha: `pyin` falha em
+polifonia (nylon e guitarra ao vivo deram zero notas) e a resolução é de ~10
+cents. Fica registrado o que valida: notas monofônicas com vibrato/bend e um
+estimador de F0 fino.

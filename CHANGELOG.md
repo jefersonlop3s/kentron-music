@@ -1,4 +1,17 @@
 # Changelog
+## [medir] Bend e vibrato: a ideia é de mão única; a primeira medição é inconclusiva (2026-12-08)
+
+A observação do dono (piano não dobra corda; guitarra vibra) é uma feature
+**imune a ruído**: presença de bend/vibrato ⇒ instrumento de corda; **ausência
+não conclui** (piano e guitarra sem vibrato são iguais por ela). Serve de gate,
+não de identidade.
+
+A primeira medição **não fecha**: com `pyin` em material polifônico, nylon e
+guitarra ao vivo deram **zero** notas medidas, e a resolução saiu em degraus de
+~10 cents (o pedal do piano faz o `pyin` saltar de nota). A escala de aço deu
+0,0 cents — coerente, sem vibrato. Para validar: notas **monofônicas** com
+vibrato/bend e estimador de F0 por autocorrelação com interpolação parabólica.
+
 ## [medir] O violão de nylon quebra a separação — e a abstenção cobre (2026-12-08)
 
 O `8 de nov 16.10` é violão real de **nylon**, dedo, solo — e dá **0,0001**, a
