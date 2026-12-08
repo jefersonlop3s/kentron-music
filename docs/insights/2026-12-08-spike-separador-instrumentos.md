@@ -41,3 +41,25 @@ referência isolada: drums/bass/other/vocals). SDR via `mir_eval`, mono, 3 faixa
 1. Rodar o **Demucs 6** no mesmo MUSDB 7 s e comparar o SDR por stem.
 2. Se o `other` for o gargalo, o spike das **famílias** (multi-target) é o único
    caminho — sem promessa de modelo aberto.
+
+## Demucs 6 no mesmo teste — **inválido** (2026-12-08)
+
+O `htdemucs_6s` (o do app) no MUSDB 7 s devolveu stems **quebrados**:
+
+| faixa | vocals RMS | guitar RMS | piano RMS |
+|---|---|---|---|
+| AM Contra | **0,0002** | 0,0124 | 0,0002 |
+| Al James | 0,0547 | 0,0035 | 0,0002 |
+| Angels | **0,0043** | **0,0924** | 0,0002 |
+
+O SDR foi **−17 a −38** — não é “pior que o SCNet”, é **stem no lugar errado**
+(voz na guitarra, piano mudo). É a mesma família do achado de 2026-12-02 (os
+stems não isolam: piano −48,7 LUFS, voz no baixo, guitarra↔piano). **A
+comparação Demucs 6 × SCNet 4 no MUSDB 7 s não vale** com esse modelo; o número
+do SCNet 4 (drums 5,7–7,2 · bass 3,6–8,5 · other −1,2–5,0 · vocals 8,7–9,3)
+permanece o único válido.
+
+**Consequência:** para o spike dos instrumentos, o **SCNet 4** é a referência
+medida; o Demucs 6 precisa de uma execução correta (o modelo de 6 stems no app
+pode estar com o peso/precisão errado, ou o `stems_onnx` no clipe de 6,8 s
+troca os stems). **Não** usar o Demucs 6 como régua até resolver.
