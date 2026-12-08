@@ -3,7 +3,38 @@
 **Data:** 2026-12-02
 **Origem:** Uso real do dono: *"canal do piano não toca; a guitarra toca o piano; o baixo é a voz bem grave; a voz é a voz grave e lenta"*
 **Severidade:** **Alta** para o Estudo por instrumento (tablatura/partitura); **nenhuma** para o player da gravação
-**Status:** **aberto** — o Estudo voltou a tocar **só a gravação**; a separação fica parqueada
+**Status:** **aberto, reduzido (revisão de 2026-12-08)** — o defeito de **software**
+(piano mudo, voz no baixo) era o layout da entrada e está **fechado**; o defeito de
+**modelo** (guitarra ↔ piano) **continua**. O Estudo segue tocando **só a gravação**
+até a decisão de produto sobre o mixer.
+
+> **Revisão de 2026-12-08 — dois dos três sintomas eram NOSSOS.**
+> O `stems_onnx` montava o segmento do modelo **intercalado** (`L,R,L,R…`) num tensor
+> `[1,2,N]`, que é **planar**: cada canal levava metade de L e metade de R. Corrigido
+> em `4900932`, o mesmo material foi remedido:
+>
+> | medida | antes (2026-12-02/03) | depois (2026-12-08) |
+> |---|---|---|
+> | piano (*Tudo é Teu*) | **−71,4 dB**, centroide 2807 Hz | **−26,5 dB**, centroide **479 Hz** |
+> | piano (*Um Lugar*) | −48,7 LUFS (≈30 dB abaixo de tudo) | **−44,2 dB**, ≤250 Hz 0,61 |
+> | bass (*Tudo é Teu*) | centroide **378 Hz** | **114 Hz**, ≤250 Hz **1,00** |
+> | bass × vocals | "voz bem grave" (de ouvido) | **0,005** (*Tudo é Teu*) · **0,004** (*Um Lugar*) |
+> | soma dos 6 stems × mix | — | **19,89 dB** (*Tudo é Teu*) · **24,47 dB** (*Um Lugar*, WAV 44,1k) |
+> | **guitar × piano** | **0,28** | **0,270** |
+>
+> - **Fechado (software):** o piano tem conteúdo e o baixo não carrega a voz; os seis
+>   stems **particionam o mix** (SDR ~20–24 dB) e o maior vazamento entre pares é
+>   **0,27** (guitarra × piano); todos os outros ≤ 0,16.
+> - **Continua (modelo):** **guitarra × piano 0,270** — o `htdemucs_6s` não separa
+>   identidade de instrumento nessa região, e o MUSDB **não tem verdade** para
+>   guitarra/piano (moram dentro de "other"). É o **E-002** (identidade de instrumento).
+> - **Nota de método:** comparar stems com o mix exige **alinhar** — o nosso decode do
+>   mp3 difere do ffmpeg por **1.105 amostras (23 ms)**, o *encoder delay* que o ffmpeg
+>   corta e nós não (correlação **1,0000** com o ffmpeg no mesmo lag; não é defeito do
+>   separador). Fica registrado como desvio pequeno de linha de tempo.
+> - **O que isto desbloqueia:** o F3.2/F3.4 (mixer do Estudo) deixa de estar bloqueado
+>   pelo **bug**; o que resta é o rótulo guitarra/piano, que a UI pode declarar com
+>   abstenção (é a mesma regra do produto para violão × guitarra limpa).
 
 ---
 

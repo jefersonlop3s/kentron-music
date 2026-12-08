@@ -1,4 +1,19 @@
 # Changelog
+## [medir] GAP dos stems revisado: dois dos três sintomas eram nossos (2026-12-08)
+
+Com o layout da entrada corrigido, o material do GAP de 2026-12-02 foi remedido:
+o **piano** sai de **−71,4 dB** para **−26,5 dB** (com centroide 479 Hz, não
+silêncio) e o **baixo** deixa de carregar a voz (**bass × vocals 0,005**, ≤250 Hz
+1,00). Os seis stems **reconstroem o mix** (SDR **19,89 dB** no *Tudo é Teu*,
+**24,47 dB** no *Um Lugar*). **O que continua** é de modelo: **guitarra × piano
+0,270** (era 0,28) — identidade de instrumento é o E-002, e a UI declara abstenção.
+Isso desbloqueia o mixer do Estudo (F3.2/F3.4), parado pelo bug.
+
+**Método:** comparar stems com o mix exige alinhar — o nosso decode do mp3 difere
+do ffmpeg por **1.105 amostras (23 ms)**, o *encoder delay* que o ffmpeg corta
+(correlação **1,0000** no mesmo lag). Novo `examples/audio_dump` despeja a
+decodificação nativa para essa conferência.
+
 ## [decidir] Escuta cega: o vocal do 6-stem corrigido vence o mix em 6/6 (2026-12-08)
 
 6 trechos de 30 s, A/B com **nível equalizado** (mesmo RMS), rótulos sorteados

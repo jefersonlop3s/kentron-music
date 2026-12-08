@@ -3533,3 +3533,14 @@ ruído da *Meus Passos* e o público da *Tudo é Teu* porque o 6-stem é o mais
 barato dos candidatos. O "só voz" do R1 fica no modelo de 136 MB já no app; no
 aparelho a ADR-0028 segue mandando (4,15 GiB de PSS, guarda de 4 GiB). Para o
 texto a auditoria por palavra empata com o mix e o WER não foi refeito.
+
+## 2026-12-08 · GAP dos stems: dois dos três sintomas eram software
+
+O GAP de 2026-12-02 dizia "piano quase mudo, voz vazada no baixo, guitarra↔piano".
+Corrigido o layout da entrada, o piano vai de −71,4 para −26,5 dB, o baixo deixa de
+carregar a voz (bass × vocals 0,005) e os seis stems reconstroem o mix (19,89 dB no
+*Tudo é Teu*, 24,47 dB no *Um Lugar*). Continua, como propriedade do modelo,
+guitarra × piano 0,270 — identidade de instrumento (E-002), com abstenção na UI. O
+mixer do Estudo deixa de estar bloqueado pelo bug. Comparar stems com o mix exige
+alinhar: o decode do mp3 difere do ffmpeg por 23 ms (encoder delay não cortado;
+correlação 1,0000 no mesmo lag).

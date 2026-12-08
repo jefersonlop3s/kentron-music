@@ -40,6 +40,14 @@ Levantar o **motor de áudio até o app**: importar a gravação do usuário, an
 > mudo, voz vazada no baixo, guitarra↔piano; [GAP](../gaps/2026-12-02-stems-nao-isolam-instrumento.md)).
 > O Estudo toca **só a gravação** (F3.1 + F3.3). O código da separação e do mixdown
 > fica parqueado; o retorno do mixer depende de um modelo que isole.
+>
+> **Revisão de 2026-12-08:** metade daquela frase era **defeito nosso**, não do
+> modelo. O `stems_onnx` montava o segmento **intercalado** num tensor planar
+> (corrigido em `4900932`); remedido, o piano tem conteúdo (−71,4 → −26,5 dB), o
+> baixo não carrega a voz (bass × vocals 0,005) e os seis stems reconstroem o mix
+> (SDR ~20–24 dB). **O que continua:** guitarra × piano (0,27) — identidade de
+> instrumento é o **E-002**, e a UI declara abstenção nessa faixa. O retorno do
+> mixer ao Estudo deixa de estar bloqueado pelo bug.
 
 - [x] **F3.1 — o player *(entregue 2026-12-01)*** — `apps/kentron_app/lib/src/stage/player_engine.dart` (`PlayerEngine` abstrato + `JustAudioEngine`) e a tela de **Estudo**: play/pause/seek, **time-stretch com trava de tom** pela via validada no **spike** — `just_audio` MIT, `setSpeed` a **1,0×/0,9×/0,8×/0,75×** (a plataforma preserva a altura) — e **loop A-B**. Um motor por **stem**, tocados juntos (o primeiro é o mestre da posição). **Medido:** `flutter test` **126 verdes** (4 novos do Estudo, motor dublado).
 - [x] **F3.2 — o mixer *(entregue 2026-12-01)*** — cada stem (Voz, Bateria, Baixo, Guitarras, Piano, Outros) com **fader + mute + solo**; o volume efetivo zera no mute e quando outro canal está em solo.
