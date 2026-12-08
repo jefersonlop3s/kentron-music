@@ -3710,3 +3710,11 @@ O E-002 fica com o estado consolidado (3 classes, features, 8 de 8 na família,
 gaps declarados). A lição da sessão virou regra de skill: **a seleção do material
 faz o número** (a divergência Rust × Python era seleção, não feature) e **rótulo
 de origem não é verdade de treino**.
+
+## 2026-12-08 · 12 pesquisas triadas; três viram spike
+
+As pesquisas do dono foram salvas e triadas. Três valem ação: LC-Beating (MIT,
+batida/downbeat online para o compasso e o ao vivo), LSCoT-ASR (o padrão
+estrutural do prompt, não o conteúdo) e MusicJudge (seis dimensões no teste
+cego). As demais são fora de escopo ou referência futura. Nenhuma foi implantada
+sem reproduzir no nosso material.

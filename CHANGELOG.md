@@ -1,4 +1,16 @@
 # Changelog
+## [docs] 12 pesquisas oficiais triadas; três viram spike (2026-12-08)
+
+As 12 pesquisas trazidas pelo dono foram salvas em texto
+(`docs/insights/2026-12-08-papers/`) e triadas contra o motor. **Três valem
+ação:** **LC-Beating** (MIT) — rastreador online de batida/downbeat com latência
+controlada para o `compasso` e o palco ao vivo; **LSCoT-ASR** — o **padrão
+estrutural** do prompt reduz CER e contexto rico piora, a testar no WER das 9
+letras; **MusicJudge** — seis dimensões para o teste cego. **Fora de escopo:**
+geração de áudio/vídeo/dança, turn-taking e codecs adversariais; LDP como
+referência futura. Nenhuma foi implantada — a regra de entrada (licença,
+reprodução no nosso material, gap medido) continua valendo.
+
 ## [docs] Estado consolidado do E-002 e a lição da seleção de material (2026-12-08)
 
 Novo [estado consolidado](../docs/insights/2026-12-08-identidade-de-instrumento-estado.md)
