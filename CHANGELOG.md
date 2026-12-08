@@ -1,4 +1,14 @@
 # Changelog
+## [corrigir] Os rótulos derrubam o gate do ataque: a feature mede a mão (2026-12-08)
+
+Com as classes rotuladas pelo dono, a flatness do ataque **se sobrepõe**:
+guitarra **0,0001–0,0104** (reel novo 0,0001), violão **0,0001–0,0062** (`8 de
+nov`, dedo, 0,0001), piano **0,0000–0,0022**. O limiar (0,0028–0,0035) chamaria
+guitarra e violão dedo de piano. **A feature mede ruído de ataque — técnica,
+processamento e captação —, não instrumento**; o "gate de identidade" está
+**retirado**. Fica a precondição (SNR) e o material rotulado (10 arquivos) como
+**supervisão** de um classificador, que exige mais de 1–2 arquivos por classe.
+
 ## [medir] Lote de 35 gravações: o violão de sampler mantém o ataque do instrumento (2026-12-08)
 
 Material do dono em `~/Downloads/`, **10 arquivos baixados em 2026-12-08** (os outros 25 são de 21/11 — mixes já usados no WER, fora do lote), convertidos a 48 kHz. O ponto que fecha o confundidor: **`violão_sampleTank` = 0,0030** contra

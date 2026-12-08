@@ -67,6 +67,14 @@ As classes descrevem o **envelope** (`Curto`, `Medio`, `Sustentado`,
   (p90 do piano 0,0047 > p10 dos violões 0,0011): vale a **mediana do
   arquivo/stem**, com faixa de abstenção 0,0028–0,0035. Falta **mais de um
   arquivo por classe** para virar constante.
+- **O gate foi DERRUBADO (2026-12-08, rótulos do dono):** com as classes
+  rotuladas, a flatness do ataque **se sobrepõe** — guitarra **0,0001–0,0104**,
+  violão **0,0001–0,0062**, piano **0,0000–0,0022**. Uma guitarra (reel novo) e um
+  violão dedo (`8 de nov`) dão 0,0001, na faixa do piano. A feature mede **ruído
+  de ataque** (técnica, processamento, captação), não instrumento — a mesma
+  lição do envelope (mede a mão). **O "gate de identidade" está retirado.** O
+  material rotulado (10 arquivos) vira **supervisão** para um classificador, que
+  exige mais de 1–2 arquivos por classe e validação por arquivo.
 - **O que fica para o épico:** o módulo é **gate de articulação** (percussão,
   curto, médio, sustentado, "não sei"). Para piano × violão faltam features
   **invariantes ao toque** — transiente de ataque e **inarmonicidade** — e

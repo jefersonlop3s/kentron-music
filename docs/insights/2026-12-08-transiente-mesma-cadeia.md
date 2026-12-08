@@ -1,5 +1,9 @@
 # Transiente de ataque na MESMA cadeia: piano × violão (2026-12-08)
 
+**Status (corrigido em 2026-12-08):** a flatness do ataque **não identifica
+instrumento** — o lote rotulado derrubou o gate (seção final). O que resta é a
+**precondição** (medir SNR) e o material rotulado para **supervisão**.
+
 **Objetivo:** testar o ruído de ataque sem o confundidor de produção — as duas
 classes passando pelo **mesmo microfone, mesma sala, mesmo ganho**.
 
@@ -174,3 +178,38 @@ de piano; **abdica**. É o comportamento desenhado.
   Precisam de rótulo; sem ele não entram como classe.
 - **`100percent_SampleTank4` também dá 0,0030** — se for demo multi-instrumento,
   sai da classe de piano; se for piano, entra na faixa do violão.
+
+## Correção (2026-12-08): o lote rotulado derruba o gate
+
+Os rótulos do dono mudaram a leitura. Com eles, a flatness do ataque por
+**classe**:
+
+| classe | arquivo | flatness |
+|---|---|---|
+| piano SampleTank (pedal) | `AUD-20220415` | 0,0000 |
+| piano SampleTank (pedal) | `Harmonia_20220207` | 0,0000 |
+| piano (alemão de cauda) | reel *Ousado Amor* | 0,0017 |
+| piano SampleTank | captura de ontem | 0,0001–0,0022 |
+| **guitarra (base + solo)** | **reel `CsxMwNHAlFJ`** | **0,0001** |
+| **violão real, dedo** | **`8 de nov 16.10`** | **0,0001** |
+| violão SampleTank | `violão_sampleTank` | 0,0030 |
+| violão + órgão SampleTank | `100percent_SampleTank4` | 0,0030 |
+| violão real (mesma cadeia) | captura de ontem | 0,0043–0,0058 |
+| guitarras/violões reais | `Guitarras, violões reais…` | 0,0062 |
+| guitarra ao vivo | reel live | 0,0104 |
+| voz / mix | `PTT`, `Necessito` | 0,019–0,024 |
+| banda (loop+órgão+baixo+guitarra) | `Project 1` | 0,079 |
+
+**As faixas se sobrepõem:** guitarra **0,0001–0,0104**, violão **0,0001–0,0062**,
+piano **0,0000–0,0022**. O limiar (0,0028–0,0035) chamaria a guitarra do reel novo
+(0,0001) e o violão dedo (0,0001) de **piano**.
+
+**Conclusão:** a flatness do ataque mede **ruído de ataque** — técnica (polpa do
+dedo × unha × palheta), processamento (amp sim, pedal) e captação — **não** o
+instrumento. É a mesma lição do envelope: **a feature mede a mão**. O "gate de
+identidade" está **retirado**; o que fica é a precondição e o material rotulado.
+
+**O que o lote vale de verdade:** são **10 arquivos rotulados** (piano, violão,
+guitarra, órgão, voz, banda) — exatamente a **supervisão** que um classificador
+precisa. Com 1–2 por classe ainda não dá para treinar/validar; com mais arquivos
+por classe, sim, com **validação por arquivo** (deixar um fora).

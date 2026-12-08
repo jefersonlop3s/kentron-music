@@ -3597,3 +3597,12 @@ Ele cai **na faixa de abstenção**, e o gate abdica. Ordem confirmada em arquiv
 independentes (piano < violão < guitarra/voz ≪ mix), com margem piano × violão de
 1,4×. Duas gravações muito tonais (0,0000) precisam de rótulo (provável
 sintético/MIDI).
+
+## 2026-12-08 · Os rótulos derrubam o gate do ataque
+
+Com as classes rotuladas, a flatness do ataque se sobrepõe: guitarra 0,0001–0,0104,
+violão 0,0001–0,0062, piano 0,0000–0,0022 — uma guitarra (reel novo) e um violão
+dedo (`8 de nov`) dão 0,0001, na faixa do piano. A feature mede **ruído de
+ataque** (técnica, processamento, captação), não instrumento; o gate está
+retirado. Ficam a precondição e o material rotulado como supervisão para um
+classificador, que exige mais arquivos por classe e validação por arquivo.
