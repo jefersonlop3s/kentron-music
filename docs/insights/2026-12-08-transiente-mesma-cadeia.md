@@ -114,7 +114,7 @@ para estimar.
 | **teclado/órgão ao vivo (Roland)** | 907 | **0,0210** | 0,0048–0,0680 |
 | piano + violão (misturado) | 336 | 0,0390 | 0,0100–0,1205 |
 
-**O piano acústico real — um alemão de cauda — cai junto da biblioteca (0,0017)** — o confundidor de
+**O piano acústico real — alemão de cauda, na gravação do filho — cai junto da biblioteca (0,0017)** — o confundidor de
 produção é menor do que eu temia. E a ordem é estável: **piano < violões <
 guitarra < órgão**.
 
@@ -189,9 +189,10 @@ que é **instrumento sozinho**:
 
 | material | solo? | flatness |
 |---|---|---|
+| piano SampleTank 4 — Berlin Grand (reel *Ousado Amor*) | **solo** | 0,0001 |
 | piano SampleTank (pedal) — `AUD`, `Harmonia` | **solo** | 0,0000 |
-| piano acústico (alemão de cauda) | **solo** | 0,0017 |
-| piano SampleTank (captura) | **solo** | 0,0001–0,0022 |
+| **piano acústico alemão de cauda** (gravação do filho) | **solo** | **0,0017** |
+| piano SampleTank (captura de ontem) | **solo** | 0,0001–0,0022 |
 | violão SampleTank | **solo** | 0,0030 |
 | violão real (captura C3–C5, mesma cadeia) | **solo** | 0,0043–0,0058 |
 | guitarra — reel com backtrack neosoul | **mix** | 0,0001 |

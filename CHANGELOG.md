@@ -1,4 +1,12 @@
 # Changelog
+## [corrigir] Atribuição do piano: Ousado Amor é SampleTank Berlin Grand; o acústico é a gravação do filho (2026-12-08)
+
+Correção de rótulo: o reel *Ousado Amor* é **SampleTank 4 (Berlin Grand Piano
+Natural)** — piano **amostrado** (flatness 0,0001). O **piano acústico alemão de
+cauda** é a **gravação antiga do filho** (flatness 0,0017). As duas ficam na mesma
+faixa (piano 0,0000–0,0022), então a conclusão não muda — mas a atribuição estava
+trocada e agora está explícita nos registros.
+
 ## [corrigir] O gate do ataque não está derrubado: a guitarra só aparece em mix (2026-12-08)
 
 A correção anterior comparou **mix com solo**: o reel novo tem **backtrack**
