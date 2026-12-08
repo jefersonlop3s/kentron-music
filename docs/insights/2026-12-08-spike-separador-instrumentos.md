@@ -63,3 +63,41 @@ permanece o único válido.
 medida; o Demucs 6 precisa de uma execução correta (o modelo de 6 stems no app
 pode estar com o peso/precisão errado, ou o `stems_onnx` no clipe de 6,8 s
 troca os stems). **Não** usar o Demucs 6 como régua até resolver.
+
+## Paridade e estéreo — o que separou bug de limite (2026-12-08)
+
+**Referência** (`StemSplitio` `infer.py`, estéreo real, overlap 25%) × **app**
+(`stems_onnx`, mono duplicado), no mesmo clipe de 30 s (`bench15/15`):
+
+| stem | ref RMS | app RMS | correlação |
+|---|---|---|---|
+| drums | 0,1470 | 0,1468 | **−0,002** |
+| bass | 0,1189 | 0,0667 | **−0,017** |
+| other | 0,0171 | 0,0533 | **0,005** |
+| vocals | 0,1034 | 0,0536 | **0,003** |
+| guitar | 0,1003 | 0,0698 | **−0,011** |
+| piano | 0,0476 | **0,0004** | 0,004 |
+
+**Correlação ~0 em tudo**: o app **não** é a referência. Não é só o mono.
+
+**Estéreo × mono na mesma referência** (isola o efeito do mono):
+
+| stem | estéreo RMS | mono RMS | corr |
+|---|---|---|---|
+| drums | 0,1373 | 0,1310 | 0,966 |
+| bass | 0,1188 | 0,1308 | 0,965 |
+| other | 0,0162 | 0,0179 | **0,172** |
+| vocals | 0,0920 | 0,0849 | 0,931 |
+| guitar | 0,0938 | 0,0985 | 0,880 |
+| **piano** | **0,0365** | **0,0005** | **0,277** |
+
+**Leitura:**
+- O **mono explica o piano** (0,0005 × 0,0365) e parte do `other`; drums/bass/
+  vocals/guitar ficam próximos (0,88–0,97). O estéreo real é ganho **barato** e
+  necessário.
+- O **app tem um defeito próprio** (correlação 0 com a referência): o
+  `stems_onnx` (chunking/overlap-add/mono) não reproduz a referência. É o
+  primeiro conserto, antes de culpar o modelo.
+- O **Demucs 6 inválido** no MUSDB vinha, portanto, de **dois** fatores: o mono
+  (piano) e o `stems_onnx` (alinhamento). A **régua** (guitarra/piano) só existe
+  depois da paridade.

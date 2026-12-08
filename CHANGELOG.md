@@ -3,7 +3,7 @@
 
 SDR por stem (3 faixas do MUSDB 7 s): **drums 5,7–7,2 · bass 3,6–8,5 · other
 −1,2–5,0 · vocals 8,7–9,3**. O vocal é o forte, o baixo é variável, o **other**
-(teclado/sopro/cordas) é o fraco. O **Demucs 6** no mesmo teste saiu **inválido** (vocals 0,0002, guitar 0,0924, piano 0,0002; SDR −17 a −38) — stem no lugar errado. Falta o SI-SDR e uma execução correta do Demucs 6; as famílias seguem sem modelo aberto.
+(teclado/sopro/cordas) é o fraco. O **Demucs 6** no mesmo teste saiu **inválido** (vocals 0,0002, guitar 0,0924, piano 0,0002; SDR −17 a −38) — stem no lugar errado. **Paridade:** o app dá correlação 0 com a referência StemSplit (defeito de chunking/overlap-add); o mono explica o piano (0,0005 × 0,0365) e parte do other; drums/bass/vocals/guitar 0,88–0,97. Falta o SI-SDR e o conserto da paridade; as famílias seguem sem modelo aberto.
 
 ## [medido] Spike do alinhador de sílaba: Qwen3-ForcedAligner funciona (2026-12-08)
 
