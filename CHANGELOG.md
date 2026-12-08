@@ -1,4 +1,12 @@
 # Changelog
+## [feito] Acorde por sílaba: renderer não quebra mais a cifra (2026-12-08)
+
+O `sheet` já posicionava o acorde na sílaba; o `CifraRenderizada` quebrava a
+linha de acordes e a de letra em pontos diferentes. Agora a cifra **não quebra**
+(`softWrap: false`) e rola na horizontal, mantendo o acorde na coluna da sílaba
+— inclusive a 13 (5 acordes num subtoken, 32 chars) e a 11/15 (frases com 10–11
+ataques, linha de 271 chars). Teste de widget novo; analyze limpo.
+
 ## [feito] Gate de presença vocal no app (2026-12-08)
 
 `gate_vocal.dart` usa o **`mixarStems` + o vocal do `htdemucs_ft` já

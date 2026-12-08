@@ -3458,3 +3458,10 @@ segmento (08→pt, 11→en). 7 testes do arquivo, 231 Flutter, analyze limpo.
 `gate_vocal.dart` (Dart) usa o `mixarStems` + o vocal do ft instalado: a razão
 vocal/mix rejeita a 03 e a tela avisa “Instrumental”, sem ASR. 5 testes unit +
 1 de widget; 237 Flutter; ci-local verde.
+
+## 2026-12-08 · Acorde por sílaba e o renderer
+
+A medição mostrou os acordes dentro da palavra (a 13: 5 num subtoken; a 11/15:
+frases com 10–11 ataques; linha até 271 chars). O `sheet` já posicionava na
+sílaba; o `CifraRenderizada` quebrava os dois `Text` em pontos diferentes. Agora
+não quebra e rola na horizontal; teste de widget novo.

@@ -26,36 +26,42 @@ class CifraRenderizada extends StatelessWidget {
   Widget build(BuildContext context) {
     final cores = Theme.of(context).colorScheme;
     if (cifra.sections.isEmpty) {
-      return Text(
-        '—',
-        style: _mono.copyWith(color: cores.onSurfaceVariant),
-      );
+      return Text('—', style: _mono.copyWith(color: cores.onSurfaceVariant));
     }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: Text(
-            cifra.artist == null
-                ? cifra.title
-                : '${cifra.title} · ${cifra.artist}',
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-        ),
-        for (final secao in cifra.sections) ...<Widget>[
+    // A cifra é uma **régua de caracteres**: o acorde fica na coluna da sílaba.
+    // Se cada `Text` quebrar por conta própria, a linha de acordes e a de letra
+    // quebram em pontos diferentes e o acorde sai de cima da sílaba. Por isso a
+    // cifra **não quebra** (`softWrap: false`) e rola na horizontal; é o que
+    // mantém a frase densa ("orchestra attack") legível.
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
           Padding(
-            padding: const EdgeInsets.only(top: 12, bottom: 4),
+            padding: const EdgeInsets.only(bottom: 8),
             child: Text(
-              secao.name ?? '',
-              style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                color: cores.primary,
-              ),
+              cifra.artist == null
+                  ? cifra.title
+                  : '${cifra.title} · ${cifra.artist}',
+              style: Theme.of(context).textTheme.titleMedium,
             ),
           ),
-          for (final linha in secao.lines) _LinhaDaCifra(linha: linha, mono: _mono),
+          for (final secao in cifra.sections) ...<Widget>[
+            Padding(
+              padding: const EdgeInsets.only(top: 12, bottom: 4),
+              child: Text(
+                secao.name ?? '',
+                style: Theme.of(
+                  context,
+                ).textTheme.labelLarge?.copyWith(color: cores.primary),
+              ),
+            ),
+            for (final linha in secao.lines)
+              _LinhaDaCifra(linha: linha, mono: _mono),
+          ],
         ],
-      ],
+      ),
     );
   }
 }
@@ -76,9 +82,17 @@ class _LinhaDaCifra extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           if (acordes.isNotEmpty)
-            Text(acordes, style: mono.copyWith(color: cores.tertiary)),
+            Text(
+              acordes,
+              softWrap: false,
+              style: mono.copyWith(color: cores.tertiary),
+            ),
           if (linha.text.isNotEmpty)
-            Text(linha.text, style: mono.copyWith(color: cores.onSurface)),
+            Text(
+              linha.text,
+              softWrap: false,
+              style: mono.copyWith(color: cores.onSurface),
+            ),
         ],
       ),
     );
