@@ -3638,3 +3638,10 @@ alemão e Berlin Grand) e violão de aço sem vibrato 6,4. É física, não prod
 o piano não é zero por batimento de uníssono. Por nota há sobreposição — a
 decisão é pela mediana do arquivo/stem, com limiar proposto <35 teclado · >45
 corda · 35–45 abster.
+
+## 2026-12-08 · "Guitarra com efeito": 20× mais harmônicos no par controlado
+
+Mesma Strat, mesmo guitarrista, limpa × OD+delay+reverb: o overdrive gera 20× mais
+energia acima de 2 kHz (0,0004 → 0,0079) e a reverb estende a cauda em 30%. O
+delay não foi pego pelo eco. A toma limpa é escuríssima, então parte da diferença
+pode ser registro; falta o par na mesma frase com o pedal ligado/desligado.

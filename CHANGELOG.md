@@ -1,4 +1,13 @@
 # Changelog
+## [medir] "Guitarra com efeito": o overdrive deixa 20× mais harmônicos (2026-12-08)
+
+Par controlado — mesma Strat (Tagima Stela), mesmo guitarrista: limpa × reverb +
+delay + overdrive. O effect deixa marca medível: **energia > 2 kHz 20× maior**
+(0,0004 → 0,0079) e cauda (reverb) +30%; o delay não foi detectado pelo eco de
+envelope. **Confundidor:** a toma limpa é escuríssima (mais escura que o nylon),
+então parte da diferença pode ser registro/tom. Para fechar: uma tomada com o
+pedal desligado/ligado na mesma frase.
+
 ## [medir] Bend/vibrato: a excursão de altura separa corda de piano por 2,5× (2026-12-08)
 
 Terceira tentativa, e a que decide: **excursão de altura** por nota (p5–p95 em
