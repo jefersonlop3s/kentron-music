@@ -3588,9 +3588,9 @@ biblioteca (0,0001–0,0022): piano < violões (0,0043) < guitarra (0,0104) < ó
 (0,0210). Por nota há sobreposição; a decisão é pela mediana do stem, com
 abstenção 0,0028–0,0035. Falta mais de um arquivo por classe.
 
-## 2026-12-08 · Lote de 35: o violão de sampler não vira piano
+## 2026-12-08 · Lote de 10: o violão de sampler não vira piano
 
-Trinta e cinco gravações do dono. O violão **amostrado** dá 0,0030 — mantém o
+Dez gravações do dono (baixadas em 2026-12-08). O violão **amostrado** dá 0,0030 — mantém o
 ataque ruidoso do instrumento (0,0043 no real) e não herda a limpeza da
 biblioteca (0,0001–0,0022 no piano); a hipótese "biblioteca × instrumento" cai.
 Ele cai **na faixa de abstenção**, e o gate abdica. Ordem confirmada em arquivos

@@ -130,44 +130,47 @@ classe** — hoje é 1 por instrumento.
 **A mistura piano+violão não se atribui** (0,0390): sem separação, a feature mede
 os dois juntos. É o mesmo motivo pelo qual ela é aplicada a **stem**, não ao mix.
 
-## Lote de 35 gravações do dono (2026-12-08)
+## Lote de 10 gravações do dono (baixadas em 2026-12-08)
 
-Arquivos em `~/Downloads/` (opus/mp3/m4a), convertidos a 48 kHz mono. Medidos
-SNR (mínimo espectral) e flatness mediana do ataque:
+Arquivos em `~/Downloads/` com data de **2026-12-08** (18:22–18:36), convertidos
+a 48 kHz mono. SNR (mínimo espectral) e flatness mediana do ataque:
 
-| # | arquivo | SNR | notas | flatness |
-|---|---|---|---|---|
-| 34 | **`violão_sampleTank`** | 35,2 dB | 190 | **0,0030** |
-| 13 | **`Guitarras, violões reais, bateria…`** | 25,5 dB | 384 | **0,0062** |
-| 35 | `voz e violão real` | 22,9 dB | 687 | 0,0227 |
-| 02 | `100percent_SampleTank4` | 42,4 dB | 341 | 0,0030 |
-| 04 | `AUD-20220415-WA0009` | 22,4 dB | 499 | **0,0000** |
-| 14 | `Harmonia_20220207` | 27,2 dB | 410 | **0,0000** |
-| 03 | `8 de nov 16.10` | 27,6 dB | 184 | 0,0001 |
-| 17–30 | Oficina G3 (13 faixas) | 14–22 dB | 935–1556 | **0,071–0,204** |
-| 05–12, 15, 31, 33 | David Quinlan (11 faixas) | 13–24 dB | 410–3409 | 0,016–0,152 |
-| 32 | `Project 1` | 11,7 dB | 1116 | 0,079 |
+| arquivo | SNR | notas | flatness |
+|---|---|---|---|
+| `violão_sampleTank` | 35,2 dB | 190 | **0,0030** |
+| `Guitarras, violões reais, bateria loop…` | 25,5 dB | 384 | **0,0062** |
+| `voz e violão real` | 22,9 dB | 687 | 0,0227 |
+| `Necessito do seu amor - IBG - Jeferson Lopes` | 14,2 dB | 1140 | 0,0244 |
+| `100percent_SampleTank4` | 42,4 dB | 341 | 0,0030 |
+| `Project 1` | 11,7 dB | 1116 | 0,0790 |
+| `AUD-20220415-WA0009` | 22,4 dB | 499 | **0,0000** |
+| `Harmonia_20220207_21h09m` | 27,2 dB | 410 | **0,0000** |
+| `8 de nov 16.10` | 27,6 dB | 184 | 0,0001 |
+| `PTT-20220513-WA0065` (opus) | 19,7 dB | 389 | 0,0192 |
+
+> **Nota de escopo:** os outros 25 arquivos de `~/Downloads` são de **2026-11-21**
+> (mixes de Oficina G3 e David Quinlan, já usados no WER) — **não** fazem parte
+> deste lote. Servem só de contexto: como mix, dão 0,016–0,204, o que confirma
+> que a feature não se aplica ao mix.
 
 ### O achado: o violão de sampler não vira "piano"
 
 **`violão_sampleTank` = 0,0030** — contra **0,0001–0,0022 do piano** (biblioteca e
-alemão de cauda) e **0,0043 do violão real**. Ou seja: um violão **amostrado**
-mantém o ataque ruidoso do instrumento, **não** herda a limpeza da biblioteca.
-Isso derruba a hipótese "a feature mede biblioteca × instrumento": ela mede o
-**instrumento**, com a biblioteca reduzindo um pouco (0,0030 × 0,0043).
+alemão de cauda, medidos antes) e **0,0043 do violão real**. Um violão
+**amostrado** mantém o ataque ruidoso do instrumento, **não** herda a limpeza da
+biblioteca: a hipótese "a feature mede biblioteca × instrumento" cai. A
+biblioteca reduz um pouco (0,0030 × 0,0043), mas não zera.
 
-**Mas o violão amostrado cai dentro da faixa de abstenção** (0,0028–0,0035). É
-exatamente o comportamento desenhado: o gate não o chama de piano — **abdica**.
+**Mas ele cai dentro da faixa de abstenção** (0,0028–0,0035) — o gate não o chama
+de piano; **abdica**. É o comportamento desenhado.
 
-### O que o lote confirma e o que ele não resolve
+### O que o lote confirma e o que não resolve
 
 - **Confirma a ordem em arquivos independentes**: piano (0,0000–0,0022) < violão
-  (0,0030–0,0062) < guitarra/voz (0,010–0,023) ≪ mix (0,02–0,20).
-- **O mix não se mede**: as 13 faixas de rock dão 0,071–0,204 — é a banda, não
-  um instrumento. A feature é para **stem**, não para o mix (coerente com o que
-  já se sabia).
-- **`AUD-20220415` e `Harmonia` dão 0,0000** com harmonicidade 0,84/0,61 —
-  tonalidade altíssima e ataque sem ruído: provavelmente **sintético/MIDI**, não
-  gravação acústica. Precisam de rótulo antes de entrar como classe.
-- **A margem piano × violão é apertada**: 0,0022 × 0,0030 = **1,4×**. A banda de
-  abstenção salva o caso, mas o limiar não é folgado.
+  (0,0030–0,0062) < guitarra/voz (0,010–0,024) ≪ mix (≥0,016).
+- **A margem piano × violão é apertada**: 0,0022 × 0,0030 = **1,4×**.
+- **Dois arquivos dão 0,0000** (`AUD-20220415`, `Harmonia`) com harmonicidade
+  0,84 e 0,61 — tonais demais, ataque sem ruído: provavelmente **sintético/MIDI**.
+  Precisam de rótulo; sem ele não entram como classe.
+- **`100percent_SampleTank4` também dá 0,0030** — se for demo multi-instrumento,
+  sai da classe de piano; se for piano, entra na faixa do violão.

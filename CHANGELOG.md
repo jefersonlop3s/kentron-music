@@ -1,8 +1,7 @@
 # Changelog
 ## [medir] Lote de 35 gravações: o violão de sampler mantém o ataque do instrumento (2026-12-08)
 
-Material do dono em `~/Downloads/` (opus/mp3/m4a), 35 arquivos, convertidos a
-48 kHz. O ponto que fecha o confundidor: **`violão_sampleTank` = 0,0030** contra
+Material do dono em `~/Downloads/`, **10 arquivos baixados em 2026-12-08** (os outros 25 são de 21/11 — mixes já usados no WER, fora do lote), convertidos a 48 kHz. O ponto que fecha o confundidor: **`violão_sampleTank` = 0,0030** contra
 **0,0001–0,0022 do piano** e **0,0043 do violão real** — um violão **amostrado**
 mantém o ataque ruidoso do instrumento, não herda a limpeza da biblioteca. E cai
 **dentro da faixa de abstenção** (0,0028–0,0035): o gate abdica em vez de chamar
@@ -12,6 +11,10 @@ Ordem confirmada em arquivos independentes: piano (0,0000–0,0022) < violão
 (0,0030–0,0062) < guitarra/voz (0,010–0,023) ≪ mix (0,02–0,20). A margem piano ×
 violão é **1,4×** (apertada). **`AUD-20220415` e `Harmonia` dão 0,0000** com
 harmonicidade 0,84/0,61 — provavelmente sintético/MIDI, precisam de rótulo.
+
+> **Correção (mesmo dia):** o lote é de **10 arquivos baixados em 2026-12-08**;
+> os outros 25 de `~/Downloads` são de **21/11** (mixes já usados no WER) e ficam
+> só como contexto. Título mantido por histórico — o número correto é 10.
 
 ## [corrigir] O piso de ruído em música contínua e o piano real na mesma faixa (2026-12-08)
 
