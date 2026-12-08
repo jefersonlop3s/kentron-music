@@ -3474,3 +3474,9 @@ vocal por razão (o ft basta), idioma por p_min, cifra na sílaba e renderer sem
 quebra. Skills novas: `teste-cego-de-audio`, `gate-vocal-e-instrumental`,
 `cifra-acorde-por-silaba`, `separador-onnx-em-rust`; `medicao-sem-autoengano`
 atualizada. Mapa: [sessão](insights/2026-12-08-sessao-aprendizados.md).
+
+## 2026-12-08 · Sílaba escrita × subtokens do ASR
+
+Medido: 142/231 iguais, 89 diferentes (39%); “Quando” 1 subtoken × 2 sílabas;
+“Parece” 1 × 3. Os subtokens são BPE, não sílabas. A grade escrita manda; a
+sílaba cantada exigiria um alinhador próprio.

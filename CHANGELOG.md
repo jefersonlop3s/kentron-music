@@ -1,4 +1,12 @@
 # Changelog
+## [medido] Sílaba escrita × subtokens do ASR: 39% de diferença (2026-12-08)
+
+As sílabas escritas e os subtokens do whisper diferem em **89 de 231** palavras
+(39%); “Quando” é **1** subtoken × **2** sílabas, “Parece” **1 × 3**. Os
+subtokens são **BPE/fonéticos**, não sílabas. Decisão: **a grade escrita manda**;
+não carregar subtokens como sílabas; a sílaba cantada exigiria um alinhador
+próprio.
+
 ## [feito] Acorde por sílaba: renderer não quebra mais a cifra (2026-12-08)
 
 O `sheet` já posicionava o acorde na sílaba; o `CifraRenderizada` quebrava a
