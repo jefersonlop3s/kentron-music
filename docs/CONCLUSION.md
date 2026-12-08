@@ -3614,3 +3614,10 @@ evidência de guitarra é mix. Só com material solo, piano (0,0000–0,0022) ×
 (0,0030–0,0058) se separa por 1,4–2,6×. A sobreposição anterior comparava mix com
 solo — erro de método. O gate está medido só para piano × violão e **indeterminado
 para guitarra**; falta uma guitarra solo.
+
+## 2026-12-08 · O violão de nylon quebra a separação
+
+O `8 de nov` — violão real de nylon, dedo, solo — dá 0,0001, a faixa do piano. A
+separação piano × violão vale para aço/eletrificado (0,0030–0,0058); nylon exige
+abstenção. Um indício de nylon existe (pouca energia acima de 2 kHz: 0,0044 ×
+0,036–0,165), mas o sampler cai no meio (0,0124) — não é detector validado.

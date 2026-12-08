@@ -200,8 +200,21 @@ que é **instrumento sozinho**:
 | guitarra — reel ao vivo (banda) | **mix** | 0,0104 |
 | guitarra/órgão/baixo/loop — `Project 1` | **mix** | 0,0790 |
 
-**Em material solo, piano (0,0000–0,0022) × violão (0,0030–0,0058) se separa**
-— margem **1,4–2,6×**, apertada mas consistente.
+**Em material solo, piano (0,0000–0,0022) × violão de aço/eletrificado
+(0,0030–0,0058) se separa** — margem **1,4–2,6×**, apertada mas consistente.
+
+**A exceção declarada é o violão de nylon.** O `8 de nov 16.10` — violão real,
+**cordas de nylon**, dedo, solo — dá **0,0001**, dentro da faixa do piano. Não é
+erro de medição: é o nylon (ataque macio) somado ao toque de quem também toca
+piano. **A separação piano × violão não vale para nylon.** Em banda/popular o
+nylon é raro (estudo e peça clássica), mas quando aparece o gate tem de **abdicar**,
+não afirmar.
+
+**Um indício de nylon existe, e é só indício:** o material escuro tem pouca
+energia acima de 2 kHz — `8 de nov` **0,0044**, `violão_sampleTank` 0,0124,
+violões de aço **0,036–0,165**, guitarra ao vivo 0,042. A ordem é a esperada, mas
+o sampler cai no meio e o valor depende do registro e da unha — **não é detector
+validado**; serve, no máximo, para acionar a abstenção.
 
 **Guitarra não foi medida isolada.** Os 0,0001 a 0,0790 vêm de mixes, e o
 conteúdo do mix (backtrack, voz, banda) domina o ataque — inclusive o reel com

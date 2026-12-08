@@ -75,6 +75,11 @@ As classes descrevem o **envelope** (`Curto`, `Medio`, `Sustentado`,
   solo** — erro de método. O gate **não** está retirado: está **medido só para
   piano × violão** e **não medido para guitarra**. Falta uma **guitarra solo**
   (limpa e com amp sim) para fechar a classe.
+- **A exceção é o nylon (2026-12-08):** violão real de **nylon**, dedo, solo
+  (`8 de nov`) dá **0,0001** — faixa do piano. A separação vale para **aço/
+  eletrificado**; nylon exige **abstenção**. Indício de nylon: pouca energia
+  acima de 2 kHz (0,0044 no nylon × 0,036–0,165 nos violões de aço), mas o
+  sampler cai no meio (0,0124) — **não é detector validado**.
 - **O que fica para o épico:** o módulo é **gate de articulação** (percussão,
   curto, médio, sustentado, "não sei"). Para piano × violão faltam features
   **invariantes ao toque** — transiente de ataque e **inarmonicidade** — e

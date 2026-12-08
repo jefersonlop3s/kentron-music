@@ -1,4 +1,15 @@
 # Changelog
+## [medir] O violão de nylon quebra a separação — e a abstenção cobre (2026-12-08)
+
+O `8 de nov 16.10` é violão real de **nylon**, dedo, solo — e dá **0,0001**, a
+faixa do piano. Não é erro: é o ataque macio do nylon somado ao toque de quem
+também toca piano. **A separação piano × violão vale para aço/eletrificado**
+(0,0030–0,0058); **nylon exige abstenção**.
+
+Indício de nylon (baixa energia >2 kHz): nylon 0,0044 × violões de aço 0,036–0,165
+— mas o violão de sampler fica no meio (0,0124), então **não é detector
+validado**; serve para acionar a abstenção, não para afirmar.
+
 ## [corrigir] Atribuição do piano: Ousado Amor é SampleTank Berlin Grand; o acústico é a gravação do filho (2026-12-08)
 
 Correção de rótulo: o reel *Ousado Amor* é **SampleTank 4 (Berlin Grand Piano
