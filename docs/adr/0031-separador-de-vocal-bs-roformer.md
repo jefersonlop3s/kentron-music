@@ -179,6 +179,8 @@ nenhuma), **mas é o viperx sem licença**. O Mel-Band (MIT) chega perto, mas
 
 **Consequência:** o **MIMO BS Large (Sony, MIT)** foi medido nas 11 faixas:
 **0,116**, praticamente o Mel (0,117) e a **0,003 do BS** — **com licença**.
+Em palavras, é **1 erro a mais em 254** (29 × 28): ganha 2 na 11, perde 2 na 08
+e 1 na 15. O portão “sem perder em nenhuma” reprova por **uma frase** na 08.
 Ganha do mix em 11/12/15, perde só em 08 e empata na 10; na 14 falha como
 Mel/BS. Custo: **50 s/30 s em MPS** (1140 s em CPU; o código oficial é
 CUDA-only, mas roda em MPS com `ACCELERATE_USE_MPS_DEVICE=1`, vocal com

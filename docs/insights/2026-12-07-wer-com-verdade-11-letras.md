@@ -38,7 +38,11 @@ trecho). O mix é a régua de 0 erro possível; a verdade é o PDF.
   cumpre “sem perder em nenhuma”.
 - O **ft** é o pior (0,145) e perde em 05/08/11/13/15.
 - O **MIMO BS Large (Sony, MIT, 71,4M)** é **0,116** — praticamente o Mel
-  (0,117) e a **0,003 do BS**, mas **com licença**. Ganha do mix em 11 (0,147 ×
+  (0,117) e a **0,003 do BS**, mas **com licença**. Em palavras: **29 erros em
+  254** contra **28 do BS** — **uma palavra** de diferença. O MIMO ganha 2 na
+  11 (“A part” × “A power”), perde 2 na 08 (“Restless” virou “Rest of”) e 1 na
+  15 (“livres” virou “vivos”); nas outras 6 empata. O portão “sem perder em
+  nenhuma” reprova por causa de **uma frase** na 08, não por qualidade média. Ganha do mix em 11 (0,147 ×
   0,265), 12 (0,182 × 0,242) e 15 (0,071 × 0,107); **perde só em 08**
   (0,111 × 0,056) e empata na 10. Na 14 falha como Mel/BS (1,0). Custo:
   **50 s/30 s em MPS** (1140 s em CPU; o código oficial é CUDA-only, mas o
