@@ -3689,3 +3689,9 @@ mais agudo). A classe 3 é uma classe só; o fuzz é o separável dentro dela.
 Quatro pedais na mesma guitarra/mão/amp: HF não ordena o ganho (0,024–0,036);
 centroide ordena (722 → 681 → 516 → 425 Hz, mais ganho = mais escuro). O HF era
 a feature errada; o cue relativo da classe 3 é centroide + decaimento.
+
+## 2026-12-08 · Vídeo pedagógico: confirma o conceito, não dá número
+
+O vídeo de 11 min confirma a confusão de nomes (OD × distorção) e o eixo
+vibrato (altura) × trêmulo (amplitude), mas a demo é polifônica e o F0 fino
+degenera (360–480 cents = salto de nota). Não se publica medida dele.

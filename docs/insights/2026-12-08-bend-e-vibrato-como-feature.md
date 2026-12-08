@@ -55,3 +55,19 @@ arquivo/stem**, como no ataque.
 
 **Proposta de limiar** (a validar com mais arquivos): mediana de excursão
 **< 35 cents** ⇒ teclado; **> 45 cents** ⇒ corda; **35–45** ⇒ abstenção.
+
+## O vídeo pedagógico (2026-12-08): sem número novo
+
+Vídeo de 11 min que organiza as famílias (saturação, dinâmica, modulação) e
+explica a confusão de nomes — *"nem todo mundo entende a diferença entre
+overdrive e distortion"*, *"entre vibrato e trêmulo"*. Ele **confirma o problema**
+que medimos (OD 0,117 × distorção 0,108; o rótulo falado erra), mas **não dá
+número**: a seção de demonstração é polifônica o bastante para o estimador fino
+de F0 degenerar — a "modulação" medida sai **360–480 cents em todas as janelas**,
+o que é **salto de nota**, não vibrato. É o mesmo modo de falha da primeira
+tentativa, e a mesma regra: **não publicar número de material que o medidor não
+sustenta**.
+
+**O que ele vale:** a distinção conceitual que interessa à feature — **vibrato é
+modulação de altura, trêmulo é modulação de amplitude** — e a confirmação de que
+a confusão de nomes é real e não é do nosso medidor.

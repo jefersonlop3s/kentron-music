@@ -1,4 +1,12 @@
 # Changelog
+## [medir] O vídeo pedagógico confirma a confusão de nomes e não dá número (2026-12-08)
+
+Vídeo de 11 min que explica as diferenças de nomes: confirma o problema medido
+(overdrive 0,117 × distorção 0,108; rótulo falado erra) e o eixo que interessa
+(vibrato = altura, trêmulo = amplitude). **Não dá número:** a seção de demo é
+polifônica e o estimador fino de F0 degenera (360–480 cents em todas as janelas =
+salto de nota, não vibrato). Não se publica medida dele.
+
 ## [corrigir] A feature do efeito é o centroide, não o HF (2026-12-08)
 
 Quatro pedais BOSS (boost, OD, distorção, fuzz) na **mesma PSR Custom 24, mesmo
