@@ -1,4 +1,13 @@
 # Changelog
+## [medir] Distortion 17× contra 5,2× do overdrive; o decaimento vira 2ª marca (2026-12-08)
+
+Segunda tomada controlada (clean+reverb × distortion, 19,2 s): energia > 2 kHz
+**0,0070 → 0,1192 (17×)** — a distorção é mais forte que o overdrive (5,2×), como
+a física prevê. Aparece uma segunda marca: a distorção **segura a nota**
+(decaimento **−0,5 × −2,3 dB** em 300 ms; crest −10%) — compressão. A **reverb
+não se mede pela cauda** (0,947 × 1,019): a guitarra já sustenta. O limite do
+limiar absoluto permanece.
+
 ## [medir] Classe 3: clean × overdrive na mesma tomada confirma 5,2× — sem limiar absoluto (2026-12-08)
 
 Par controlado (mesma tomada, corte em 9,5 s): energia > 2 kHz **0,0318 → 0,1659

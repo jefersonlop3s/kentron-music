@@ -79,3 +79,30 @@ constante de uma linha, como o ataque e a modulação foram.
 produto (*processada → "com efeito"*) tem base física. O que **não** fica é um
 limiar absoluto — e isso é uma diferença real entre a classe 3 e as classes 1/2,
 que têm limiar medido.
+
+## Segunda tomada: clean+reverb × distortion (2026-12-08)
+
+19,2 s, SNR 33,3 dB. A tomada tem três trechos: **clean + reverb** (≈0–9,6 s),
+um trecho grave (≈10–12,4 s, HF 0,0008) e **distortion** (≈12,4–19,2 s).
+
+| feature | clean + reverb | distortion | razão |
+|---|---|---|---|
+| **energia > 2 kHz** | **0,0070** | **0,1192** | **17×** |
+| cauda (300–600 ms) | 0,947 | 1,019 | — |
+| **decaimento 100→400 ms** | **−2,3 dB** | **−0,5 dB** | 4,6× mais lento |
+| crest | 3,38 | 3,05 | −10% |
+
+**A distorção é mais forte que o overdrive**: **17×** contra **5,2×** de energia
+acima de 2 kHz — coerente com a física (mais clipping, mais harmônicos). E
+apareceu uma segunda marca: a distorção **segura a nota** (decai −0,5 dB contra
+−2,3 dB em 300 ms) — compressão. O crest cai 10%, também na direção da
+compressão.
+
+**A reverb não se mede pela cauda**: 0,947 × 1,019 — a guitarra já sustenta, e o
+decay natural cobre o da reverb. Para medir reverb seria preciso uma nota curta
+(palm mute) ou medir a difusão espectral do rabo, não a energia.
+
+**O limite continua o mesmo:** sem limiar absoluto (a variação entre tomadas
+supera o efeito). O que esta tomada acrescenta é o **decaimento** como segunda
+marca — e a distinção overdrive × distorção por **magnitude** (5,2× × 17×), que
+com dois pares é indício, não limiar.

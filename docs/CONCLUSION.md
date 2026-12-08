@@ -3662,3 +3662,10 @@ Clean × overdrive na mesma tomada: HF > 2 kHz 0,0318 → 0,1659 (5,2×), cauda 
 separa. O efeito existe e é grande, mas não vira limiar absoluto — a toma
 processada dos reels (0,0079) é mais escura que a limpa desta tomada (0,0318). O
 rótulo exige contexto ou modelo treinado com pares.
+
+## 2026-12-08 · Distortion 17× × overdrive 5,2×; decaimento como segunda marca
+
+Clean+reverb × distortion no mesmo take: HF > 2 kHz 0,0070 → 0,1192 (17×), contra
+5,2× do overdrive — a distorção é mais forte. A distorção também segura a nota
+(decaimento −0,5 × −2,3 dB em 300 ms). A reverb não se mede pela cauda (a
+guitarra já sustenta). O limite do limiar absoluto permanece.
