@@ -3663,9 +3663,10 @@ separa. O efeito existe e é grande, mas não vira limiar absoluto — a toma
 processada dos reels (0,0079) é mais escura que a limpa desta tomada (0,0318). O
 rótulo exige contexto ou modelo treinado com pares.
 
-## 2026-12-08 · Distortion 17× × overdrive 5,2×; decaimento como segunda marca
+## 2026-12-08 · Distorção: 17× dentro da tomada; comparação com overdrive inválida
 
-Clean+reverb × distortion no mesmo take: HF > 2 kHz 0,0070 → 0,1192 (17×), contra
-5,2× do overdrive — a distorção é mais forte. A distorção também segura a nota
-(decaimento −0,5 × −2,3 dB em 300 ms). A reverb não se mede pela cauda (a
-guitarra já sustenta). O limite do limiar absoluto permanece.
+Clean+reverb × distortion no mesmo take: HF > 2 kHz 0,0070 → 0,1192 (17×); a
+distorção segura a nota (decaimento −0,5 × −2,3 dB em 300 ms). A reverb não se
+mede pela cauda. **Correção:** a tomada tem dois guitarristas (mesmo modelo, Les
+Paul Studio) e a outra tomada é outra guitarra/mão — "17× × 5,2×" não compara
+overdrive × distorção; vale só dentro de cada tomada.

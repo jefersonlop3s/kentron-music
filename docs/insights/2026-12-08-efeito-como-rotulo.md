@@ -92,11 +92,17 @@ um trecho grave (≈10–12,4 s, HF 0,0008) e **distortion** (≈12,4–19,2 s).
 | **decaimento 100→400 ms** | **−2,3 dB** | **−0,5 dB** | 4,6× mais lento |
 | crest | 3,38 | 3,05 | −10% |
 
-**A distorção é mais forte que o overdrive**: **17×** contra **5,2×** de energia
-acima de 2 kHz — coerente com a física (mais clipping, mais harmônicos). E
+**Dentro da tomada, o efeito é grande: 17×** de energia acima de 2 kHz. E
 apareceu uma segunda marca: a distorção **segura a nota** (decai −0,5 dB contra
-−2,3 dB em 300 ms) — compressão. O crest cai 10%, também na direção da
-compressão.
+−2,3 dB em 300 ms) — compressão; o crest cai 10%, na mesma direção.
+
+> **Correção (2026-12-08, informação do dono):** esta tomada tem **dois
+> guitarristas**, os dois com **Gibson Les Paul Studio** — o modelo é o mesmo,
+> mas **a mão é diferente**. E a comparação "distorção 17× × overdrive 5,2×" que
+> eu escrevi é **inválida**: são tomadas com **guitarras e guitarristas
+> diferentes** (a outra é outra guitarra/outra mão). O que vale é **dentro** de
+> cada tomada (5,2× e 17×), não entre elas. É o mesmo erro de comparar condições
+> diferentes — o terceiro nesta sessão.
 
 **A reverb não se mede pela cauda**: 0,947 × 1,019 — a guitarra já sustenta, e o
 decay natural cobre o da reverb. Para medir reverb seria preciso uma nota curta
@@ -104,5 +110,6 @@ decay natural cobre o da reverb. Para medir reverb seria preciso uma nota curta
 
 **O limite continua o mesmo:** sem limiar absoluto (a variação entre tomadas
 supera o efeito). O que esta tomada acrescenta é o **decaimento** como segunda
-marca — e a distinção overdrive × distorção por **magnitude** (5,2× × 17×), que
-com dois pares é indício, não limiar.
+marca. **Overdrive × distorção não se compara** entre estas tomadas — guitarra e
+mão diferentes: para isso seria preciso o mesmo guitarrista, na mesma guitarra,
+com os três pedais.
