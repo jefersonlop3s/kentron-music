@@ -1,4 +1,15 @@
 # Changelog
+## [medir] O vocal do 6-stem corrigido: escuta, auditoria e custo (2026-12-08)
+
+O fix do layout **não custa nada** (mesmo 136 MB, pico 2,64 GiB no host para 30 s;
+no aparelho a ADR-0028 já fixou 4,15 GiB de PSS e a guarda de 4 GiB). O texto do
+vocal **deixou de ser lixo**: auditoria palavra a palavra nas 9 letras (mesmo
+ASR, `-tp 0.4`) dá **2 faixas para a voz** (04 remove alucinação, 13 acerta
+“Quando”), **2 para o mix** (08 e 15), **5 empates** — empata com o mix e às
+vezes corrige, mas não é ganho sistemático. O **WER não foi reproduzido** e não
+se publica número novo; a escuta cega (mix × voz, nível equalizado, rótulos
+sorteados) está em `~/Music/kentron-6s/`.
+
 ## [corrigir] Paridade do separador: a entrada ia intercalada num tensor planar (2026-12-08)
 
 O `stems_onnx` montava o segmento do modelo **intercalado** (`L,R,L,R,…`) e

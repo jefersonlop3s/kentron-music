@@ -192,3 +192,44 @@ e o **mix + large** (custo) não dependem disto. O que **cai** é a premissa "o
 vocal do 6s é inutilizável" — e com ela a leitura de que separar não paga. O
 **WER das 9 letras com o vocal do 6s corrigido** ainda **não** foi medido (a
 régua antiga, `ft 0,145`, é de outro modelo — `htdemucs_ft`, não o 6s do app).
+
+## O custo do fix é zero; a pergunta é a escuta (2026-12-08)
+
+**O fix não custa nada:** mesmo modelo (136 MB), mesmo download, mesma memória.
+Medido no host, build corrigido, clipe de 30 s: **pico de 2,64 GiB**
+(2.836.987.904 bytes de RSS máximo) e **24,9 s** de CLI completo (sob carga de
+ASR, então é teto de tempo). No aparelho nada muda: a ADR-0028 já mediu
+**4,15 GiB de PSS** e **136 s para 168 s** de áudio, com a guarda de **4 GiB
+livres**. Ou seja: **o mobile ganha a qualidade que estava quebrada, não o
+custo** — quem decide continua sendo a RAM disponível.
+
+**Escuta preparada** (nível equalizado, RMS igual, rótulos sorteados 3/3):
+`~/Music/kentron-6s/` — `escutar.html` (pares A/B), `ouvir/` (mix × voz com
+nome), `instrumentos/` (os 6 stems de 08 e 11) e `mapa.json` (abra **depois**
+de ouvir).
+
+**Auditoria palavra a palavra** (9 letras, `large-v3-turbo`, `-tp 0.4`, mesmo
+ASR nos dois braços, conferida contra o PDF):
+
+| # | a voz corrigiu | o mix estava certo | veredito |
+|---|---|---|---|
+| 02 | — | — | empate (“Quanta” × “Quanto a”) |
+| 04 | **removeu “Amor” alucinado no início** | — | **voz** |
+| 05 | — | — | empate (ambos erram “cared”: “came” × “can't”) |
+| 08 | — | **“Restless night… wind sing”** (a voz virou “I'm a massive knife”) | **mix** |
+| 10 | — | — | idênticos |
+| 11 | **“part of my life”** (o mix: “power”) | “But still” (a voz: “What is still”) | empate técnico |
+| 12 | — | — | idênticos |
+| 13 | **“Quando”** (o mix: “Onde”) | — | **voz** |
+| 15 | — | **“Mandaste Jesus”** (a voz: “Levaste Jesus”) | **mix** |
+
+**Não há ganho sistemático** — 2 para a voz, 2 para o mix, 5 empates. O que
+muda de verdade é que o texto **deixou de ser lixo**: antes o caminho devolvia
+stem trocado; agora ele empata com o mix e, em duas faixas, corrige.
+
+**Limite declarado:** o WER de 2026-12-07 **não foi reproduzido** nesta sessão
+(o harness daquele dia não ficou salvo) e o instrumento refeito não fecha os
+mesmos absolutos — então **não se publica WER novo**. O que fica medido é o
+**SDR no MUSDB** (vocals 9,33), esta **auditoria por palavra** e a **escuta**,
+que é o critério de "só voz" (skill `teste-cego-de-audio`). Refazer o WER com o
+harness documentado é tarefa separada, registrada na PENDING.

@@ -3512,3 +3512,13 @@ modelo de 6 stems distribuindo o material; guitarra/piano não têm ground truth
 Fica aberto o WER das 9 letras com o vocal do 6s corrigido — a ADR-0031 tinha
 medido "vocal inutilizável" no caminho quebrado, e a re-checagem qualitativa em
 4 clipes dá texto utilizável, empatando ou corrigindo o mix.
+
+## 2026-12-08 · O vocal do 6-stem corrigido: escuta, auditoria e custo
+
+Mesmo modelo (136 MB), pico de 2,64 GiB no host para 30 s — o fix do layout não
+custa nada; no aparelho a ADR-0028 segue mandando (4,15 GiB de PSS, guarda de
+4 GiB). Auditoria palavra a palavra nas 9 letras: a voz corrige 04 e 13, o mix
+está certo em 08 e 15, e as outras 5 empatam. O texto deixou de ser lixo (antes
+era stem trocado), mas não há ganho sistemático sobre o mix. O WER de 2026-12-07
+não foi reproduzido — não se publica número; a escuta cega do par mix × voz é o
+critério de "só voz" e está em `~/Music/kentron-6s/`.
