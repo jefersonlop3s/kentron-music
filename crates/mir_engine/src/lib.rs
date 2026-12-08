@@ -29,6 +29,7 @@ pub mod fichas;
 pub mod fonte;
 pub mod fusao;
 pub mod hash;
+pub mod identidade;
 pub mod lyrics;
 pub mod melody;
 pub mod memoria;

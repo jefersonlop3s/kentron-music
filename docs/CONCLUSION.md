@@ -3555,3 +3555,14 @@ espectrais colocam piano e violão no mesmo ponto (centroide 423 × 413 Hz) e n�
 separam; o **envelope** separa (piano retém 0,83 em 100 ms, o violão 0,31).
 Timbre define **identidade/abstenção** e serve de **supervisão** a um separador
 multi-target — não separa o mix.
+
+## 2026-12-08 · Envelope por nota: gate validado, identidade piano × violão não
+
+O motor ganhou `identidade`: onset → pico → retenção em +100/+300 ms, com
+abstenção e filtro de notas isoladas. Valida nas 5 amostras importadas (piano →
+Tecla, violão → Dedilhado, órgão/metal → Sustentado) e na bateria (28 de 39
+percussivo), mas **reprova fora da amostra**: a escala real de violão cai como
+Tecla em 11 de 13, porque o decaimento depende de como se toca. Nos stems
+separados não resolve — o vazamento guitarra↔piano (0,27) carrega os dois. O
+módulo fica como gate (percussão, sustentado, "não sei"); o par exige features
+invariantes ao toque e material real de piano.

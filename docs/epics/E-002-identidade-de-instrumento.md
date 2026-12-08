@@ -21,6 +21,26 @@ Com `piano_C4`, `violao_C4`, `violao_C6`, `orgao_C4` e `metal_C4`:
   amostras, uma nota cada) serve para demonstrar a margem, não para validar
   classificador.
 
+### O envelope por nota (implementado e testado fora da amostra)
+
+`mir_engine::identidade` mede onset → pico → retenção em +100/+300 ms, com
+abstenção a menos de 0,04 da fronteira e filtro de **notas isoladas** (≥350 ms).
+
+- **Passa:** as 5 amostras importadas (piano → `Tecla` 0,83/0,43; violão →
+  `Dedilhado` 0,31/0,15; órgão/metal → `Sustentado` ≥0,88) e o stem de bateria
+  (**28 de 39 `Percussivo`**).
+- **Reprova fora da amostra:** a **escala real de violão** (13 notas que soam
+  ~2 s cada) cai **`Tecla`** em 11 de 13. A feature depende de **como se toca**,
+  não só do instrumento; a calibração de uma nota curta não generaliza.
+- **Nos stems** não fecha: guitarra do *Tudo é Teu* dá 8 tecla / 6 sustentado /
+  2 dedilhado — o vazamento guitarra↔piano (0,27) carrega os dois.
+- **O que fica para o épico:** o módulo serve de **gate** (percussão,
+  sustentado, "não sei"), não de identidade piano × violão. Para esse par faltam
+  features **invariantes ao toque** — transiente de ataque e **inarmonicidade** —
+  e **material real de piano/teclado** (hoje só existe uma nota C4 importada).
+
+Ver [envelope por nota](../insights/2026-12-08-envelope-por-nota.md).
+
 Ver [insight](../insights/2026-12-08-timbres-importados-identidade-ou-separacao.md).
 
 ## Objetivo

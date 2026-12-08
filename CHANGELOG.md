@@ -1,4 +1,22 @@
 # Changelog
+## [feat] Envelope por nota no motor — gate validado, identidade piano × violão não (2026-12-08)
+
+Novo `mir_engine::identidade`: onset (o detector existente) → pico em 80 ms →
+retenção em +100/+300 ms → classe com **abstenção**, e `notas_isoladas` (sem
+outro ataque a menos de 350 ms) para não medir sobreposição. 5 testes com
+ataque/decaimento sintéticos calibrados pelas amostras reais.
+
+**Passa:** piano → `Tecla` (0,83/0,43), violão → `Dedilhado` (0,31/0,15),
+órgão/metal → `Sustentado` ≥0,88 — 5 de 5; e o stem de bateria do *Tudo é Teu*
+dá **28 de 39 `Percussivo`**.
+
+**Reprova fora da amostra:** a escala real de violão (13 notas de ~2 s) cai
+`Tecla` em 11 de 13 — a feature depende de **como se toca**, não só do
+instrumento. Nos stems separados não resolve (guitarra: 8 tecla / 6 sustentado /
+2 dedilhado), por causa do vazamento guitarra↔piano (0,27). Fica como **gate**
+(percussão, sustentado, "não sei"); o par piano × violão exige features
+invariantes ao toque (transiente, inarmonicidade) e material real de piano.
+
 ## [medir] WER do vocal corrigido: empata com o mix; timbres definem identidade, não separação (2026-12-08)
 
 **WER (9 letras):** instrumento explícito — o trecho cantado é **dado** (linha do
