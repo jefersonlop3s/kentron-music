@@ -17,6 +17,36 @@ instrumento. Nos stems separados não resolve (guitarra: 8 tecla / 6 sustentado 
 (percussão, sustentado, "não sei"); o par piano × violão exige features
 invariantes ao toque (transiente, inarmonicidade) e material real de piano.
 
+> **Correção (2026-12-08, mesma sessão):** as classes foram **renomeadas para o
+> envelope** (`Curto`, `Medio`), porque `Tecla`/`Dedilhado` afirmavam instrumento.
+> O experimento controlado no SampleTank (mesmo piano: legato 12/13 `Medio`,
+> staccato 13/13 `Curto`) mostrou que o decaimento mede a **articulação**. Ver a
+> entrada seguinte.
+
+## [feat] Envelope por nota — mede articulação; e WAV 24 bits extensible (2026-12-08)
+
+Novo `mir_engine::identidade`: onset (o detector existente) → pico em 80 ms →
+retenção em +100/+300 ms → classe com **abstenção**, e `notas_isoladas` (sem
+outro ataque a menos de 350 ms) para não medir sobreposição. As classes descrevem
+o **envelope** — `Curto`, `Medio`, `Sustentado`, `Percussivo`, `Indefinido` — e
+não o instrumento. Ataque limitado a 250 ms (nota sobre sustain voltava segundos).
+
+**Passa:** piano → `Medio` (0,83/0,43), violão → `Curto` (0,31/0,15), órgão/metal
+→ `Sustentado` ≥0,88 (5 de 5); bateria do *Tudo é Teu* → **28 de 39
+`Percussivo`**.
+
+**Decide a articulação, não o instrumento:** captura controlada no **SampleTank
+4** (mesmo piano; saída múltipla alto-falantes+BlackHole, 48 kHz/24 bits):
+**legato → 12 de 13 `Medio`; staccato → 13 de 13 `Curto`**. A escala real de
+violão cai `Medio` em 11 de 13. Nos stems não resolve (guitarra: 8 medio / 6
+sustentado / 2 curto; vazamento 0,27).
+
+**Corrigido no caminho:** `wav::ler_estereo` recusava **WAV extensible de 24
+bits** (o formato que DAW grava) porque não lia o GUID `0xFFFE`; o `ler` já
+tratava. Teste `ler_estereo_aceita_extensivel_24_bits`. Sem isso, nenhuma captura
+de 24 bits entrava no separador.
+
+
 ## [medir] WER do vocal corrigido: empata com o mix; timbres definem identidade, não separação (2026-12-08)
 
 **WER (9 letras):** instrumento explícito — o trecho cantado é **dado** (linha do

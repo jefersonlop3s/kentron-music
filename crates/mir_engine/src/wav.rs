@@ -272,7 +272,17 @@ pub fn ler_estereo(bytes: &[u8]) -> Result<(Audio, Option<Vec<f32>>), String> {
                 let canais = u16::from_le_bytes(corpo[2..4].try_into().unwrap());
                 let taxa = u32::from_le_bytes(corpo[4..8].try_into().unwrap());
                 let bits = u16::from_le_bytes(corpo[14..16].try_into().unwrap());
-                fmt = Some((formato, canais, taxa, bits));
+                // WAVE_FORMAT_EXTENSIBLE (0xFFFE): o formato real vem no GUID.
+                // Sem isto, todo WAV 24 bits gravado por DAW (que sai extensible)
+                // morria com "formato 65534 não suportado" — medido em
+                // 2026-12-08 na captura do SampleTank. O `ler` já tratava; o
+                // caminho do separador, não.
+                let efetivo = if formato == 0xFFFE && corpo.len() >= 26 {
+                    u16::from_le_bytes(corpo[24..26].try_into().unwrap())
+                } else {
+                    formato
+                };
+                fmt = Some((efetivo, canais, taxa, bits));
             }
             b"data" => dados = Some(corpo),
             _ => {}
@@ -463,5 +473,63 @@ mod tests {
         let lido = ler_arquivo(&caminho).expect("ler");
         assert_eq!(lido.canais, 2);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// WAVE_FORMAT_EXTENSIBLE 24 bits — o formato que sai de DAW/captura. O
+    /// caminho do separador (`ler_estereo`) ignorava o GUID e recusava o
+    /// arquivo; medido em 2026-12-08 na captura do SampleTank.
+    fn wav_extensivel_24_estereo() -> Vec<u8> {
+        let quadros: [[i32; 2]; 4] = [[100, -100], [200, -200], [300, -300], [400, -400]];
+        let mut dados = Vec::new();
+        for [l, r] in quadros {
+            for v in [l, r] {
+                dados.extend_from_slice(&v.to_le_bytes()[..3]);
+            }
+        }
+        let mut fmt = Vec::new();
+        fmt.extend_from_slice(&0xFFFEu16.to_le_bytes()); // extensible
+        fmt.extend_from_slice(&2u16.to_le_bytes()); // canais
+        fmt.extend_from_slice(&44_100u32.to_le_bytes()); // taxa
+        fmt.extend_from_slice(&(44_100u32 * 6).to_le_bytes()); // bytes/s
+        fmt.extend_from_slice(&6u16.to_le_bytes()); // block align
+        fmt.extend_from_slice(&24u16.to_le_bytes()); // bits
+        fmt.extend_from_slice(&22u16.to_le_bytes()); // cbSize
+        fmt.extend_from_slice(&24u16.to_le_bytes()); // valid bits
+        fmt.extend_from_slice(&3u32.to_le_bytes()); // channel mask
+        fmt.extend_from_slice(&[0x01, 0x00]); // SubFormat = PCM
+        fmt.extend_from_slice(&[0x00; 14]);
+
+        let mut bytes = Vec::new();
+        bytes.extend_from_slice(b"RIFF");
+        bytes.extend_from_slice(&(4 + 8 + fmt.len() as u32 + 8 + dados.len() as u32).to_le_bytes());
+        bytes.extend_from_slice(b"WAVEfmt ");
+        bytes.extend_from_slice(&(fmt.len() as u32).to_le_bytes());
+        bytes.extend_from_slice(&fmt);
+        bytes.extend_from_slice(b"data");
+        bytes.extend_from_slice(&(dados.len() as u32).to_le_bytes());
+        bytes.extend_from_slice(&dados);
+        bytes
+    }
+
+    #[test]
+    fn ler_estereo_aceita_extensivel_24_bits() {
+        let bytes = wav_extensivel_24_estereo();
+        let (audio, estereo) = ler_estereo(&bytes).expect("extensível 24 bits deve ler");
+        let estereo = estereo.expect("estéreo preservado");
+
+        assert_eq!(audio.amostras.len(), 4);
+        assert_eq!(estereo.len(), 8, "4 quadros × 2 canais");
+        // +100/2^23 ≈ +0.0000119 no canal 0 e -100 no canal 1; o mono é a média.
+        assert!(
+            (estereo[0] - 100.0 / 8_388_608.0).abs() < 1e-9,
+            "{}",
+            estereo[0]
+        );
+        assert!(
+            (estereo[1] + 100.0 / 8_388_608.0).abs() < 1e-9,
+            "{}",
+            estereo[1]
+        );
+        assert!(audio.amostras[0].abs() < 1e-9, "mono devia zerar");
     }
 }

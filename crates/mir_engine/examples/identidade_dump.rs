@@ -15,11 +15,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     println!(
         "{:>28} {:>5} {:>6} {:>5} {:>6} {:>4} {:>4} {:>7} {:>7}",
-        "arquivo", "notas", "dedil", "tecla", "sust", "perc", "ind", "ret100", "ret300"
+        "arquivo", "notas", "curto", "medio", "sust", "perc", "ind", "ret100", "ret300"
     );
     for caminho in caminhos {
         let audio = mir_engine::decode::abrir(std::path::Path::new(&caminho))?;
         let d = mir_engine::identidade::distribuicao(&audio);
+        if std::env::var_os("KENTRON_NOTAS").is_some() {
+            for n in mir_engine::identidade::notas_isoladas(&audio) {
+                println!(
+                    "   {:7.2}s  ret100 {:.2}  ret300 {:.2}  ataque {:4.0} ms  {:?}",
+                    n.inicio_s, n.retencao_100ms, n.retencao_300ms, n.ataque_ms, n.classe
+                );
+            }
+        }
         let nome = std::path::Path::new(&caminho)
             .file_name()
             .map(|n| {
@@ -36,8 +44,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         println!(
             "{nome:>28} {:>5} {:>6} {:>5} {:>6} {:>4} {:>4} {:>7.2} {:>7.2}",
             d.notas,
-            d.dedilhado,
-            d.tecla,
+            d.curto,
+            d.medio,
             d.sustentado,
             d.percussivo,
             d.indefinido,

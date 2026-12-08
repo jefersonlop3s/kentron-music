@@ -1,28 +1,29 @@
-//! Envelope por nota — decaimento medido por evento, com **abstenção**.
+//! Envelope por nota — **decaimento** por evento, com abstenção.
 //!
 //! # O que está provado (2026-12-08)
 //!
 //! - **Percussão × fontes com altura:** funciona. No stem de bateria do *Tudo é
 //!   Teu*, 28 de 39 notas isoladas saem `Percussivo` (retenção 0,12 em 100 ms).
 //! - **Sustentado:** órgão e guitarra com efeito, nas amostras importadas, dão
-//!   retenção ≥ 0,88 em 300 ms e saem `Sustentado` (2/2 e 1/1).
-//! - **Amostra isolada de uma nota:** piano → `Tecla` (0,83/0,43), violão →
-//!   `Dedilhado` (0,31/0,15) — 5 de 5 corretos.
+//!   retenção ≥ 0,88 em 300 ms e saem `Sustentado`.
+//! - **Amostra isolada de uma nota:** piano → `Medio` (0,83/0,43), violão →
+//!   `Curto` (0,31/0,15) — 5 de 5 corretos.
 //!
-//! # O que **não** está provado — e por isso o par abdica
+//! # O que **não** está provado — a classe é do envelope, não do instrumento
 //!
-//! A separação `Tecla` × `Dedilhado` foi calibrada em **uma nota** por
-//! instrumento e **reprova fora da amostra**: uma escala real de violão em que
-//! cada nota soa ~2 s (τ longo) dá **0,68 em 100 ms e 0,48 em 300 ms — cai como
-//! `Tecla`**. O decaimento relativo ao pico depende de **como se toca** (nota
-//! deixada soar, reverb, palheta), não só do instrumento. Nos stems separados o
-//! quadro também não fecha (o de guitarra do *Tudo é Teu*: 8 tecla, 6 sustentado,
-//! 2 dedilhado), e a causa é o vazamento guitarra↔piano já medido (0,27).
+//! **Experimento controlado (SampleTank 4, o MESMO instrumento):** a passagem
+//! *legato* deu **13 de 13 `Medio`** e a *staccato* deu **13 de 13 `Curto`**.
+//! O mesmo piano muda de classe com a **articulação**.
 //!
-//! **Consequência de produto:** este módulo serve ao **gate** (percussivo,
-//! sustentado, "não sei") e **não decide** piano × violão. Para decidir esse par
-//! faltam features que não dependam da mão — transiente de ataque e
-//! **inarmonicidade** — e **material real de piano** para testar fora da amostra.
+//! Some-se a escala real de violão (notas deixadas soar ~2 s), que caiu como
+//! `Medio` em **11 de 13**: o decaimento relativo ao pico depende da **mão**.
+//! E nos stems separados o quadro não fecha (guitarra do *Tudo é Teu*: 8 médio /
+//! 6 sustentado / 2 curto) por causa do vazamento guitarra↔piano (0,27).
+//!
+//! **Consequência de produto:** este módulo mede a **articulação** — curto,
+//! médio, sustentado, percussivo — e devolve `Indefinido` perto da fronteira.
+//! Ele **não identifica instrumento**: piano × violão exige features invariantes
+//! ao toque (transiente de ataque, inarmonicidade) e material de piano acústico.
 //!
 //! O que ele **não** faz em nenhum caso: separar o mix. O envelope descreve uma
 //! fonte; num mix ele mede a mistura.
@@ -50,20 +51,24 @@ pub const FOLGA_ISOLADA_S: f32 = 0.35;
 
 /// Fronteiras de decisão e a margem de **abstenção** em volta delas.
 const RET_300_SUSTENTADO: f32 = 0.70; // ≥: sustentado
-const RET_300_TECLA: f32 = 0.30; // ≥: tecla (piano)
+const RET_300_MEDIO: f32 = 0.30; // ≥: médio (piano legato)
 const RET_100_PERCUSSIVO: f32 = 0.15; // <: percussivo
 /// Margem de **abstenção** em volta das fronteiras que separam fontes com
-/// altura (dedilhado × tecla × sustentado). A percussão é outro fenômeno e
+/// altura (curto × médio × sustentado). A percussão é outro fenômeno e
 /// não tem banda de abstenção.
 const MARGEM: f32 = 0.04;
 
 /// O que o envelope de uma nota diz sobre o instrumento.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Classe {
-    /// Decai rápido e não retorna: corda dedilhada (violão, guitarra).
-    Dedilhado,
-    /// Sustenta por centenas de ms e decai devagar: tecla (piano).
-    Tecla,
+    /// Decaimento curto: nota que não fica (staccato, corda pinçada).
+    ///
+    /// **Não** é "violão": o mesmo piano tocado staccato cai aqui (medido em
+    /// 2026-12-08, 13 de 13 no SampleTank).
+    Curto,
+    /// Decaimento médio: sustenta centenas de ms e cai (piano legato, nota
+    /// deixada soar).
+    Medio,
     /// Praticamente não decai: órgão, pad, guitarra com efeito/sustentada.
     Sustentado,
     /// Quase não retém nada no primeiro 100 ms: percussão.
@@ -93,8 +98,8 @@ pub struct Nota {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Distribuicao {
     pub notas: usize,
-    pub dedilhado: usize,
-    pub tecla: usize,
+    pub curto: usize,
+    pub medio: usize,
     pub sustentado: usize,
     pub percussivo: usize,
     pub indefinido: usize,
@@ -129,15 +134,15 @@ fn classificar(ret100: f32, ret300: f32) -> Classe {
     if ret100 < RET_100_PERCUSSIVO {
         return Classe::Percussivo;
     }
-    if (ret300 - RET_300_SUSTENTADO).abs() < MARGEM || (ret300 - RET_300_TECLA).abs() < MARGEM {
+    if (ret300 - RET_300_SUSTENTADO).abs() < MARGEM || (ret300 - RET_300_MEDIO).abs() < MARGEM {
         return Classe::Indefinido;
     }
     if ret300 >= RET_300_SUSTENTADO {
         Classe::Sustentado
-    } else if ret300 >= RET_300_TECLA {
-        Classe::Tecla
+    } else if ret300 >= RET_300_MEDIO {
+        Classe::Medio
     } else {
-        Classe::Dedilhado
+        Classe::Curto
     }
 }
 
@@ -201,9 +206,14 @@ fn notas_internas(audio: &Audio, apenas_isoladas: bool) -> Vec<Nota> {
         let ret100 = env[pico_idx + a100] / pico;
         let ret300 = env[pico_idx + a300] / pico;
 
-        // Ataque: do último quadro em que o envelope estava em 10% do pico.
+        // Ataque: do último quadro em que o envelope estava em 10% do pico,
+        // **limitado a 250 ms** — sem o limite, uma nota que soa sobre o sustain
+        // da anterior faz a busca voltar segundos (medido em 2026-12-08: ataque
+        // de 7.860 ms no piano legato do SampleTank).
+        let limite = (0.25 / PASSO_S) as usize;
+        let inicio_busca = pico_idx.saturating_sub(limite);
         let mut antes = pico_idx;
-        while antes > 0 && env[antes] > 0.1 * pico {
+        while antes > inicio_busca && env[antes] > 0.1 * pico {
             antes -= 1;
         }
         let ataque_ms = (pico_idx - antes) as f32 * PASSO_S * 1000.0;
@@ -229,8 +239,8 @@ pub fn distribuicao(audio: &Audio) -> Distribuicao {
     let contar = |alvo: Classe| medidas.iter().filter(|n| n.classe == alvo).count();
     Distribuicao {
         notas: medidas.len(),
-        dedilhado: contar(Classe::Dedilhado),
-        tecla: contar(Classe::Tecla),
+        curto: contar(Classe::Curto),
+        medio: contar(Classe::Medio),
         sustentado: contar(Classe::Sustentado),
         percussivo: contar(Classe::Percussivo),
         indefinido: contar(Classe::Indefinido),
@@ -255,17 +265,17 @@ mod tests {
         }
     }
 
-    /// Dedilhado: τ = 90 ms reproduz a amostra medida (retenção 0,31 em 100 ms
+    /// Curto: τ = 90 ms reproduz a amostra medida (retenção 0,31 em 100 ms
     /// e 0,036 em 300 ms) — violão C4 de 2026-12-08.
-    fn dedilhado(dur: f32) -> Audio {
+    fn curto(dur: f32) -> Audio {
         audio_de(dur, |t| {
             let fase = t % 0.5;
             0.5 * (-fase / 0.09).exp() * (2.0 * std::f32::consts::PI * 261.6 * t).sin()
         })
     }
 
-    /// Tecla: τ = 350 ms reproduz o piano medido (0,83 em 100 ms, 0,42 em 300 ms).
-    fn tecla(dur: f32) -> Audio {
+    /// Médio: τ = 350 ms reproduz o piano medido (0,83 em 100 ms, 0,42 em 300 ms).
+    fn medio(dur: f32) -> Audio {
         audio_de(dur, |t| {
             let fase = t % 0.5;
             0.5 * (-fase / 0.35).exp() * (2.0 * std::f32::consts::PI * 261.6 * t).sin()
@@ -281,10 +291,10 @@ mod tests {
     }
 
     #[test]
-    fn dedilhado_decai_rapido() {
-        let d = distribuicao(&dedilhado(4.0));
+    fn curto_decai_rapido() {
+        let d = distribuicao(&curto(4.0));
         assert!(d.notas >= 5, "esperava várias notas, veio {}", d.notas);
-        assert!(d.dedilhado > d.notas / 2, "dedilhado: {d:?}");
+        assert!(d.curto > d.notas / 2, "curto: {d:?}");
         assert!(
             d.mediana_100ms < 0.6,
             "retenção 100 ms alta: {}",
@@ -293,27 +303,39 @@ mod tests {
     }
 
     #[test]
-    fn tecla_sustenta_mais_que_o_dedilhado() {
-        let dedo = distribuicao(&dedilhado(4.0));
-        let tecla = distribuicao(&tecla(4.0));
+    fn medio_sustenta_mais_que_o_curto() {
+        let rapido = distribuicao(&curto(4.0));
+        let longo = distribuicao(&medio(4.0));
         assert!(
-            tecla.mediana_300ms > dedo.mediana_300ms + 0.15,
-            "tecla 300 ms {:.3} devia passar o dedilhado {:.3}",
-            tecla.mediana_300ms,
-            dedo.mediana_300ms
+            longo.mediana_300ms > rapido.mediana_300ms + 0.15,
+            "médio 300 ms {:.3} devia passar o curto {:.3}",
+            longo.mediana_300ms,
+            rapido.mediana_300ms
         );
         assert!(
-            tecla.tecla + tecla.sustentado > tecla.notas / 2,
-            "tecla: {tecla:?}"
+            longo.medio + longo.sustentado > longo.notas / 2,
+            "médio: {longo:?}"
         );
+    }
+
+    #[test]
+    fn ataque_nao_volta_alem_de_250_ms() {
+        // Nota que soa sobre o sustain de outra: a busca do piso de 10% não pode
+        // voltar segundos (medido no SampleTank legato, 2026-12-08).
+        let audio = audio_de(3.0, |t| {
+            0.4 * (0.6 + 0.4 * (t * 3.0).sin()) * (2.0 * std::f32::consts::PI * 261.6 * t).sin()
+        });
+        for n in notas(&audio) {
+            assert!(n.ataque_ms <= 250.0, "ataque fora do limite: {n:?}");
+        }
     }
 
     #[test]
     fn sustentado_nao_decai() {
         // Envelope constante tem pouca novidade: o onset pode não aparecer. Se
-        // aparecer, tem de ser sustentado — nunca dedilhado.
+        // aparecer, tem de ser sustentado — nunca curto.
         for n in notas(&sustentado(3.0)) {
-            assert_ne!(n.classe, Classe::Dedilhado, "{n:?}");
+            assert_ne!(n.classe, Classe::Curto, "{n:?}");
         }
     }
 
@@ -328,8 +350,8 @@ mod tests {
         // ret300 exatamente na fronteira tecla/sustentado (0,70) fica indefinida.
         assert_eq!(classificar(0.8, 0.71), Classe::Indefinido);
         assert_eq!(classificar(0.8, 0.80), Classe::Sustentado);
-        assert_eq!(classificar(0.9, 0.40), Classe::Tecla);
-        assert_eq!(classificar(0.3, 0.10), Classe::Dedilhado);
+        assert_eq!(classificar(0.9, 0.40), Classe::Medio);
+        assert_eq!(classificar(0.3, 0.10), Classe::Curto);
         assert_eq!(classificar(0.10, 0.02), Classe::Percussivo);
     }
 }

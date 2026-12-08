@@ -3556,13 +3556,14 @@ separam; o **envelope** separa (piano retém 0,83 em 100 ms, o violão 0,31).
 Timbre define **identidade/abstenção** e serve de **supervisão** a um separador
 multi-target — não separa o mix.
 
-## 2026-12-08 · Envelope por nota: gate validado, identidade piano × violão não
+## 2026-12-08 · Envelope por nota mede a articulação, não o instrumento
 
 O motor ganhou `identidade`: onset → pico → retenção em +100/+300 ms, com
-abstenção e filtro de notas isoladas. Valida nas 5 amostras importadas (piano →
-Tecla, violão → Dedilhado, órgão/metal → Sustentado) e na bateria (28 de 39
-percussivo), mas **reprova fora da amostra**: a escala real de violão cai como
-Tecla em 11 de 13, porque o decaimento depende de como se toca. Nos stems
-separados não resolve — o vazamento guitarra↔piano (0,27) carrega os dois. O
-módulo fica como gate (percussão, sustentado, "não sei"); o par exige features
-invariantes ao toque e material real de piano.
+abstenção, notas isoladas e classes de envelope (`Curto`, `Medio`, `Sustentado`,
+`Percussivo`). Valida nas 5 amostras importadas e na bateria (28 de 39
+percussivo). O experimento controlado no SampleTank (o mesmo piano) fecha a
+questão: **legato → 12 de 13 `Medio`; staccato → 13 de 13 `Curto`** — o
+decaimento mede a mão, não o instrumento. A escala real de violão cai `Medio` em
+11 de 13. Nos stems não resolve (vazamento guitarra↔piano 0,27). O módulo fica
+como gate de articulação; piano × violão exige transiente/inarmonicidade e piano
+acústico. De passagem, `ler_estereo` passou a aceitar WAV extensible de 24 bits.
