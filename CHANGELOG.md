@@ -1,4 +1,12 @@
 # Changelog
+## [medido] Teste cego do “só voz”: SCNet último; Mel e MIMO no topo (2026-12-08)
+
+3 trechos × 5 candidatas, nível equalizado, às cegas: **Mel 1,33 · MIMO 1,67 ·
+ft 3,67 · mix 4,00 · SCNet 4,33**. O dono prefere o **mix** ao isolado distorcido
+onde o SCNet falha. O WER não previu a escuta. Revisão proposta: **SCNet fora do
+default** (preview/gate), **Mel/MIMO** como qualidade desktop, **R1 no mix + ft**;
+“só voz” de qualidade pós-R1. Detalhes no insight e na ADR-0031.
+
 ## [correção] 27,7 s é ponto, não regra; a cauda instrumental insere palavras (2026-12-08)
 
 O dono apontou o furo estatístico: o offset de 27,7 s varia por música e foi

@@ -357,3 +357,30 @@ catálogo. Confirmado pelos dados:
   desktop (22,7 s/30 s, 3,7 GiB contra SCNet 4,2 s/2,5 GiB) e o R1 com
   SCNet+mix. O **ganho de qualidade** do MIMO sobre o mix (0,116 × 0,134) está
   dentro do IC; não é ele que sustenta a decisão, é o custo/licença.
+
+### Teste cego do “só voz” (2026-12-08): o SCNet não é o default de escuta
+
+3 trechos × 5 candidatas licenciadas, nível equalizado, às cegas, com o dono:
+
+| média | modelo |
+|---|---|
+| **1,33** | **Mel-Band (MIT, 712 MB)** |
+| **1,67** | **MIMO small2 (MIT, 68 MB)** |
+| 3,67 | htdemucs_ft (já no app) |
+| 4,00 | mix (controle) |
+| **4,33** | **SCNet (MIT, 12,9 MB)** |
+
+O dono: *“em alguns casos, é preferível para mim o instrumental de fundo que um
+ruído distorcido”*. O SCNet ficou em último em 2 de 3; o mix ganha dele onde o
+isolado distorce. **O WER não previu a escuta** (SCNet 0,138 × Mel 0,117 × MIMO
+0,116).
+
+**Revisão proposta (decisão do dono pendente):**
+1. O **SCNet sai do default de “só voz”**; fica como **preview barato com aviso**
+   e como **gate** (razão vocal/mix na 03).
+2. **Mel** (1º) e **MIMO** (2º) são as opções de qualidade, **desktop**; o MIMO
+   é o compromisso (68 MB, 22,7 s/30 s, 3,7 GiB); o Mel é 712 MB/105 s.
+3. **R1 mobile:** sem modelo novo que ganhe; o R1 fica no **mix + htdemucs_ft**
+   existente (3,67), e o “só voz” de qualidade é **pós-R1/desktop**.
+4. A UI oferece **“original” (mix)** ao lado de “isolado”; onde o isolado
+   distorce, o original é melhor.

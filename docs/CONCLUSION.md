@@ -3432,3 +3432,11 @@ quero ir” e a 13 em “mim”; os “Jesus!”/“Quanto” são inserções n
 O 27,7 reduz a alucinação da 13 de 4 para 1, mas não recupera a letra. O fix é
 o gate/trim vocal; a seleção por p_min é fallback. O MIMO desktop se sustenta
 no custo/licença, não no WER.
+
+## 2026-12-08 · Teste cego do “só voz”
+
+O dono ouviu 3 trechos × 5 candidatas às cegas: **Mel 1,33 · MIMO 1,67 · ft
+3,67 · mix 4,00 · SCNet 4,33**. “Prefiro o instrumental de fundo a um ruído
+distorcido” explica o SCNet em último. O WER não previu. Proposta: SCNet fora
+do default (preview/gate); Mel/MIMO qualidade desktop; R1 no mix + ft; “só voz”
+de qualidade pós-R1. Decisão do dono pendente.
