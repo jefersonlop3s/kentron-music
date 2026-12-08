@@ -86,7 +86,7 @@ frequência** (percentil 10 do espectro ao longo do tempo). Refeito:
 | gravação | SNR (mínimo espectral) |
 |---|---|
 | piano solo (SampleTank, celular) | 24,8 dB |
-| piano real (filho gravou) | **14,7 dB** |
+| piano acústico real (alemão de cauda, filho gravou) | **14,7 dB** |
 | piano + violão sem mixagem | 15,5 dB |
 | banda inteira (guitarra) | 13,7 dB |
 | guitarra ao vivo (solo + banda) | 12,6 dB |
@@ -102,14 +102,14 @@ para estimar.
 | material | notas | mediana | p10–p90 |
 |---|---|---|---|
 | SampleTank direto / pelo mic | — | 0,0001–0,0022 | — |
-| **piano REAL acústico (celular)** | 171 | **0,0017** | 0,0007–0,0047 |
+| **piano acústico real (alemão de cauda, celular)** | 171 | **0,0017** | 0,0007–0,0047 |
 | violão (mesma cadeia do mic) | — | 0,0058–0,0175 | — |
 | **violões (3, ao vivo)** | 988 | **0,0043** | 0,0011–0,0136 |
 | **guitarra ao vivo (solo + banda)** | 420 | **0,0104** | 0,0020–0,0442 |
 | **teclado/órgão ao vivo (Roland)** | 907 | **0,0210** | 0,0048–0,0680 |
 | piano + violão (misturado) | 336 | 0,0390 | 0,0100–0,1205 |
 
-**O piano acústico real cai junto da biblioteca (0,0017)** — o confundidor de
+**O piano acústico real — um alemão de cauda — cai junto da biblioteca (0,0017)** — o confundidor de
 produção é menor do que eu temia. E a ordem é estável: **piano < violões <
 guitarra < órgão**.
 

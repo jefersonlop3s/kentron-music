@@ -6,7 +6,7 @@ era **erro de método**: o percentil 10 do RMS só estima ruído quando há sil�
 Pelo **mínimo espectral por bin**, as sete gravações têm SNR **10,9–24,8 dB** — todas
 usáveis.
 
-Com isso, o **piano acústico real** (celular, gravado pelo filho) entra na medição:
+Com isso, o **piano acústico real (alemão de cauda)** — celular, gravado pelo filho — entra na medição:
 flatness do ataque **0,0017**, junto da biblioteca (0,0001–0,0022) — o confundidor
 de produção é menor do que se supunha. Ordem por mediana: **piano 0,0017 < violões
 0,0043 < guitarra 0,0104 < órgão 0,0210**; a mistura piano+violão (0,0390) não se

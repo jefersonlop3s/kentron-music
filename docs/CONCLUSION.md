@@ -3583,7 +3583,7 @@ Falta piano acústico cru no mesmo mic para tirar o confundidor de produção.
 Sete gravações do dono. O primeiro veredito ("piano real e piano+violão
 inutilizáveis") era **erro de método**: percentil de RMS não estima ruído em
 música contínua. Pelo mínimo espectral, todas têm SNR 10,9–24,8 dB e são
-usáveis. O **piano acústico real** dá flatness do ataque **0,0017**, junto da
+usáveis. O **piano acústico real (alemão de cauda)** dá flatness do ataque **0,0017**, junto da
 biblioteca (0,0001–0,0022): piano < violões (0,0043) < guitarra (0,0104) < órgão
 (0,0210). Por nota há sobreposição; a decisão é pela mediana do stem, com
 abstenção 0,0028–0,0035. Falta mais de um arquivo por classe.

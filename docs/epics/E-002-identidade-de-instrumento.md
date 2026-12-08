@@ -60,7 +60,7 @@ As classes descrevem o **envelope** (`Curto`, `Medio`, `Sustentado`,
   feature (0,0001, 146 notas). O piso de ruído **não** pode ser estimado por
   percentil de RMS em música contínua (o primeiro veredito, "inutilizável", era
   **erro de método**); pelo **mínimo espectral** as sete gravações têm SNR
-  **10,9–24,8 dB** e todas são usáveis. Flatness mediana: **piano acústico real
+  **10,9–24,8 dB** e todas são usáveis. Flatness mediana: **piano acústico real (alemão de cauda)
   0,0017** (junto da biblioteca), **violões 0,0043**, **guitarra 0,0104**,
   **órgão 0,0210**; a mistura piano+violão (0,0390) não se atribui. A ordem
   piano < violões < guitarra < órgão é estável, mas **por nota há sobreposição**
