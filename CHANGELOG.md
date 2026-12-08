@@ -1,4 +1,14 @@
 # Changelog
+## [corrigir] O gate do ataque não está derrubado: a guitarra só aparece em mix (2026-12-08)
+
+A correção anterior comparou **mix com solo**: o reel novo tem **backtrack**
+(neosoul), o `PTT` tem voz e o `Guitarras, violões reais…` tem loop de bateria e
+vozes. Refeito só com material **solo**: piano **0,0000–0,0022** × violão
+**0,0030–0,0058** — separação de **1,4–2,6×** (apertada, consistente). Para
+**guitarra** não há gravação solo; os 0,0001–0,0790 vêm de mixes e o conteúdo do
+mix domina. O gate fica **indeterminado para guitarra** — não retirado. Falta uma
+**guitarra solo** (limpa e com amp sim).
+
 ## [corrigir] Os rótulos derrubam o gate do ataque: a feature mede a mão (2026-12-08)
 
 Com as classes rotuladas pelo dono, a flatness do ataque **se sobrepõe**:

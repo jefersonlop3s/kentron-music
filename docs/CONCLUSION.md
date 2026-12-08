@@ -3606,3 +3606,11 @@ dedo (`8 de nov`) dão 0,0001, na faixa do piano. A feature mede **ruído de
 ataque** (técnica, processamento, captação), não instrumento; o gate está
 retirado. Ficam a precondição e o material rotulado como supervisão para um
 classificador, que exige mais arquivos por classe e validação por arquivo.
+
+## 2026-12-08 · 2ª correção: o gate não está derrubado — a guitarra só aparece em mix
+
+O reel novo tem backtrack, o `PTT` tem voz e o "Guitarras…" tem loop: toda a
+evidência de guitarra é mix. Só com material solo, piano (0,0000–0,0022) × violão
+(0,0030–0,0058) se separa por 1,4–2,6×. A sobreposição anterior comparava mix com
+solo — erro de método. O gate está medido só para piano × violão e **indeterminado
+para guitarra**; falta uma guitarra solo.
