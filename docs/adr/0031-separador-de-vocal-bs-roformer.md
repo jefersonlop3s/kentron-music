@@ -135,6 +135,18 @@ local** (não entram no app/APK).
 existe, mas custa licença e tempo. A decisão do app continua **mix + large**;
 o BS fica como instrumento de medição local.
 
+> **Correção de medição (2026-12-08) — o "Demucs 6s reprovado" estava errado.**
+> A linha "Demucs 6s: reprovado (vocal inutilizável para ASR)" saiu do **caminho
+> quebrado** do app: o `stems_onnx` montava o segmento **intercalado** num tensor
+> `[1,2,N]` planar, e a saída tinha **correlação 0** com a referência. Corrigido
+> (paridade **1,0000**, SDR 58–77 dB), o vocal do 6-stem transcreve **texto
+> utilizável** e empata ou corrige o mix em re-checagem qualitativa (4 clipes).
+> O "A CIDADE NO BRASIL" vinha das janelas **sem letra** (ASR sobre silêncio), que
+> o gate vocal rejeita. **O que muda na decisão:** a premissa "separar não paga"
+> volta a ser **indeterminada** até o **WER das 9 letras com o vocal corrigido**
+> (a régua `ft 0,145` é do `htdemucs_ft`, não do 6s do app). Nada muda no
+> veredito do **BS** (licença) nem no custo do mix + large.
+
 ## Revisão 2026-12-07 — candidatos licenciados que a pesquisa trouxe
 
 A rejeição acima vale para o **viperx** (pesos sem licença). A revisão da

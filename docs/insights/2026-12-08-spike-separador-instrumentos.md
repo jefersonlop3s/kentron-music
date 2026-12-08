@@ -119,3 +119,76 @@ o app ainda não reproduz a referência.
 **Próximo:** depurar a saída do `stems_onnx` (o `saida["stems"]` — o
 `dims`/`n_s`/`n_c`/`off`; o overlap-add) com um clipe de 1 chunk (7,8 s) para
 isolar do chunking; só depois a régua do Demucs 6.
+
+## Causa raiz da paridade 0 — o layout da **entrada** (2026-12-08)
+
+O `stems_onnx` montava o segmento **intercalado** (`L,R,L,R,…`) num tensor
+declarado `[1, 2, N]`, que é **planar** (`L` inteiro, depois `R` inteiro). O canal
+0 recebia `L,R,L,R…` da primeira metade e o canal 1 a metade seguinte — o modelo
+rodava em material trocado, e a saída saía com **correlação 0** mesmo com o
+modelo e a extração corretos.
+
+**Prova (2026-12-08):** o mesmo buffer de entrada despejado pelo Rust
+(`examples/stems_dump`) e alimentado no `numpy` deu saída **corr 1,0000** com a
+do app nos seis stems; e o dump da entrada mostrou `maxdiff 0,0` contra o
+arquivo (o áudio estava certo, o **layout** não).
+
+**Fix:** `montar_chunk` monta a entrada planar (teste
+`a_entrada_do_modelo_e_planar_por_canal`, que falha se voltar a intercalar).
+Um clipe de **1 chunk** (7,8 s) também dava 0 antes: não era o overlap-add.
+
+**Paridade depois do fix** (app = `mir --stems onnx`, referência = `infer.py` do
+StemSplit, estéreo real, overlap 25%):
+
+| material | corr | SDR |
+|---|---|---|
+| clipe 7,8 s (1 segmento efetivo) | **1,0000** nos 6 stems | **69–79 dB** (`other` 23,6 dB: RMS 0,0003, ruído de quantização) |
+| clipe 30 s (chunking completo) | **1,0000** nos 6 stems | **58–77 dB** |
+
+## A régua do Demucs 6 — agora válida (MUSDB-HQ, 8 faixas × 7 s)
+
+Antes: `vocals 0,0002` (inválido). Depois do fix, SDR/SI-SDR por stem contra o
+ground truth do MUSDB (drums/bass/other/vocals):
+
+| stem | SDR médio | SI-SDR médio | SDR min..max |
+|---|---|---|---|
+| drums | **7,56** | 6,76 | 5,73..9,57 |
+| bass | **8,35** | 7,67 | 1,88..14,10 |
+| other | **0,27** | −11,68 | 0,00..0,82 |
+| vocals | **9,33** | 8,71 | 5,88..11,68 |
+| other+guitar+piano | **4,28** | 0,96 | 0,34..6,67 |
+
+**Leitura:**
+- O modelo **é válido**: drums/bass/vocals ficam na faixa conhecida de um
+  Demucs no MUSDB (7–9 dB), e o vocal é o melhor stem.
+- O **`other` baixo (0,27) não é defeito**: o modelo de **6 stems** quebra o
+  "other" do MUSDB em **other + guitar + piano**. A **soma** `other+guitar+piano`
+  reaparece a **4,28 dB** — o conteúdo está lá, só distribuído. Medido em 3
+  faixas: guitarra+piano carregam **89% e 100%** do RMS do "other" em duas delas;
+  na primeira (AM Contra) o modelo **perdeu** o material (`soma` 0,34) — falha
+  do modelo, não do pipeline.
+- **Limite que fica:** para **guitarra e piano sozinhos** o MUSDB **não tem
+  ground truth** (eles moram dentro de "other"). A régua do Demucs 6 existe para
+  drums/bass/vocals; para guitarra/piano o máximo que se mede é a soma. A
+  abstenção do produto (violão × guitarra limpa) segue justificada.
+
+## A consequência na ADR-0031: "Demucs 6s reprovado" foi medido quebrado
+
+A ADR-0031 registra **"Demucs 6s: reprovado (vocal inutilizável para ASR)"**
+("O que é isso?" / "A CIDADE NO BRASIL"). Aquela medição saiu do **caminho
+quebrado** (entrada intercalada), não do modelo.
+
+**Re-checagem qualitativa (2026-12-08, `whisper-cli` large-v3-turbo, 4 clipes,
+uma passada cada):** o vocal do 6-stem agora transcreve **texto utilizável** e
+**empata ou corrige** o mix — 05 "I cared" × "came" (erro do mix), 08
+"leave my **home**" × "Leave my **own**" e "**owner** of the valley" ×
+"corner", 11 "**part** of my life" × "power" (a leitura que o MIMO também fez),
+15 igual ao mix em uma palavra ("vindo" × "vivo"). A alucinação "A CIDADE NO
+BRASIL" vinha das janelas **sem letra** (03/06/07/09) — ASR sobre silêncio, que
+o **gate vocal** já rejeita.
+
+**O que isso muda e o que não muda:** o veredito da ADR sobre o **BS** (licença)
+e o **mix + large** (custo) não dependem disto. O que **cai** é a premissa "o
+vocal do 6s é inutilizável" — e com ela a leitura de que separar não paga. O
+**WER das 9 letras com o vocal do 6s corrigido** ainda **não** foi medido (a
+régua antiga, `ft 0,145`, é de outro modelo — `htdemucs_ft`, não o 6s do app).

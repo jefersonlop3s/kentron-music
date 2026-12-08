@@ -85,6 +85,25 @@ fn preparar_audio(audio: &Audio, estereo: Option<&[f32]>) -> Result<Vec<Vec<f32>
     Ok(vec![amostras.clone(), amostras])
 }
 
+/// Monta a entrada do modelo para um segmento: **(canais, amostras), planar**.
+///
+/// O modelo declara `mix` como `[1, 2, N]` — a memória é canal 0 inteiro e
+/// depois canal 1 inteiro. O buffer do *overlap-add* é intercalado por amostra,
+/// e a versão anterior montava a entrada no mesmo intercalado: o canal 0 levava
+/// `L,R,L,R,…` da primeira metade e o canal 1 a metade seguinte. Medido em
+/// 2026-12-08: com a entrada errada, a saída dava **correlação 0** com a
+/// referência do StemSplit; alimentando o mesmo buffer em `numpy`, a saída do
+/// app batia 1,0000 com a do `numpy` — o modelo e a saída estavam certos, só a
+/// entrada não.
+fn montar_chunk(canais: &[Vec<f32>], start: usize, clen: usize) -> Vec<f32> {
+    let mut chunk = vec![0.0f32; N_AMOSTRAS * N_CANAIS];
+    for i in 0..clen {
+        chunk[i] = canais[0][start + i];
+        chunk[N_AMOSTRAS + i] = canais[1].get(start + i).copied().unwrap_or(0.0);
+    }
+    chunk
+}
+
 /// O ambiente do `ort` — **um por processo**.
 ///
 /// A biblioteca proíbe criar dois (`only one environment is allowed per
@@ -188,11 +207,7 @@ pub fn separar_para_diretorio_estereo(
         let clen = end - start;
         let ultimo = chunk_idx + 1 == n_chunks;
 
-        let mut chunk = vec![0.0f32; n];
-        for i in 0..clen {
-            chunk[i * N_CANAIS] = canais[0][start + i];
-            chunk[i * N_CANAIS + 1] = canais[1].get(start + i).copied().unwrap_or(0.0);
-        }
+        let chunk = montar_chunk(&canais, start, clen);
 
         use ort::value::TensorRef;
         let entrada = TensorRef::from_array_view((
@@ -320,6 +335,32 @@ mod tests {
             "entrada do modelo saiu pela metade"
         );
         assert_eq!(canais[0], canais[1]);
+    }
+
+    #[test]
+    fn a_entrada_do_modelo_e_planar_por_canal() {
+        // O modelo declara `mix` como (1,2,N): canal 0 inteiro, depois canal 1.
+        // Com a entrada intercalada, cada canal recebe metade de L e metade de
+        // R e a separação inteira sai trocada (medido em 2026-12-08).
+        let l: Vec<f32> = (0..N_AMOSTRAS).map(|i| i as f32).collect();
+        let r: Vec<f32> = (0..N_AMOSTRAS).map(|i| -(i as f32)).collect();
+        let canais = vec![l.clone(), r.clone()];
+        let chunk = montar_chunk(&canais, 0, N_AMOSTRAS);
+        assert_eq!(chunk.len(), N_AMOSTRAS * N_CANAIS);
+        assert_eq!(&chunk[..N_AMOSTRAS], l.as_slice(), "canal 0 deslocado");
+        assert_eq!(&chunk[N_AMOSTRAS..], r.as_slice(), "canal 1 deslocado");
+
+        // Segmento que começa no meio: os canais seguem contínuos e o canal 1
+        // começa exatamente em `N_AMOSTRAS`, mesmo com segmento curto.
+        let chunk = montar_chunk(&canais, 100, 10);
+        assert_eq!(chunk[0], l[100]);
+        assert_eq!(chunk[9], l[109]);
+        assert_eq!(chunk[N_AMOSTRAS], r[100]);
+        assert_eq!(chunk[N_AMOSTRAS + 9], r[109]);
+        assert_eq!(
+            chunk[10], 0.0,
+            "canal 0 não pode transbordar para o canal 1"
+        );
     }
 
     #[test]

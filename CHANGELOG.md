@@ -1,4 +1,21 @@
 # Changelog
+## [corrigir] Paridade do separador: a entrada ia intercalada num tensor planar (2026-12-08)
+
+O `stems_onnx` montava o segmento do modelo **intercalado** (`L,R,L,R,…`) e
+declarava o tensor como `[1,2,N]` — que é **planar**. Cada canal levava metade
+de L e metade de R, e a separação inteira saía com **correlação 0** com a
+referência (`vocals 0,0006`, `piano 0,0007`). O modelo e a extração estavam
+certos: alimentando o mesmo buffer em `numpy`, a saída batia **1,0000**.
+
+**Fix:** `montar_chunk` monta a entrada planar, com teste que reprova se voltar
+a intercalar. **Depois:** corr **1,0000** nos 6 stems e **SDR 58–77 dB** no
+clipe de 30 s contra a referência StemSplit; no MUSDB-HQ o Demucs 6 vira régua
+válida (**drums 7,56 · bass 8,35 · vocals 9,33** SDR; `other+guitar+piano`
+4,28; guitarra/piano não têm ground truth no MUSDB). A ADR-0031 dizia "Demucs 6s
+reprovado (vocal inutilizável)" — fora medido no caminho quebrado; o vocal
+corrigido transcreve texto utilizável. O WER das 9 letras com esse vocal fica
+aberto.
+
 ## [feito/corrigir] Estéreo no separador; paridade do stems_onnx ainda 0 (2026-12-08)
 
 O motor passou a preservar o **estéreo** para o separador (`wav::ler_estereo`,

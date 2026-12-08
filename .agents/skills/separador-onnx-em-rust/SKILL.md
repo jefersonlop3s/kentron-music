@@ -53,6 +53,25 @@ claro: **small2 = 22,7 s/30 s e 3,7 GiB**; **large3 = 155 s/30 s e 9,4 GiB**.
 - O `make_audio_batch` oficial cria **15 chunks** (o último em 28 s, com
   padding); omitir o último chunk deixa a última palavra errada.
 
+## O layout do tensor de entrada (custou uma sessão inteira)
+
+- O `mix` do htdemucs 6s é `[1, 2, N]` **planar**: canal 0 inteiro e depois
+  canal 1 inteiro. O buffer do *overlap-add* é **intercalado** por amostra
+  (`L,R,L,R…`); copiar esse buffer direto para o tensor manda **metade de L e
+  metade de R** para cada canal.
+- **Sintoma:** funciona, não estoura e devolve 6 stems com amplitude plausível
+  — mas com **correlação 0** contra a referência e um stem quase silencioso
+  (o `piano` em 0,0007). Parece "modelo ruim"; é layout.
+- **Como isolar em 10 minutos:** despeje a **entrada** e a **saída** cruas
+  (`examples/stems_dump.rs`), rode o numpy no mesmo buffer e compare. Se a
+  entrada bate 0,0 de diferença e a saída bate 1,0000, o modelo e a extração
+  estão certos e o erro é a montagem.
+- **Teste de regressão:** monte com `chunk[i] = canal0[i]`,
+  `chunk[N + i] = canal1[i]` e prove que o canal 0 não transborda para o canal 1
+  (um segmento curto não pode escrever em `N`).
+- **Não confunda com o mono:** mono duplicado custa o `piano` (0,0005 × 0,0365
+  na referência), mas não zera a correlação; são dois defeitos distintos.
+
 ## Custo medido (30 s)
 
 | variante | WER (9) | tempo | memória | peso |

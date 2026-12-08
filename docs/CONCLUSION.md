@@ -3498,3 +3498,17 @@ O motor passou a levar o estéreo ao separador (`ler_estereo`, `abrir_estereo`,
 `preparar_audio`, `separar_para_diretorio_estereo`; ponte e CLI). A paridade com
 a referência StemSplit segue 0 — o `stems_onnx` tem outro defeito de saída
 (mapeamento/overlap-add). Próximo: isolar com 1 chunk.
+
+## 2026-12-08 · Paridade do separador fechada (a causa era o layout da entrada)
+
+O `stems_onnx` montava o segmento **intercalado** num tensor `[1,2,N]`, que é
+planar: cada canal recebia metade de L e metade de R. Alimentando o mesmo buffer
+em numpy a saída batia 1,0000 — modelo e extração estavam certos. Com
+`montar_chunk` planar e teste de regressão, a paridade contra a referência
+StemSplit dá **corr 1,0000** nos 6 stems e **SDR 58–77 dB** (30 s; 69–79 dB em
+7,8 s). O Demucs 6 vira **régua válida** no MUSDB-HQ: drums 7,56 · bass 8,35 ·
+vocals 9,33 SDR, e a soma other+guitar+piano 4,28 (o `other` sozinho, 0,27, é o
+modelo de 6 stems distribuindo o material; guitarra/piano não têm ground truth).
+Fica aberto o WER das 9 letras com o vocal do 6s corrigido — a ADR-0031 tinha
+medido "vocal inutilizável" no caminho quebrado, e a re-checagem qualitativa em
+4 clipes dá texto utilizável, empatando ou corrigindo o mix.
