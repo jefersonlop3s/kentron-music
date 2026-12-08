@@ -1,4 +1,18 @@
 # Changelog
+## [decidir] Escuta cega: o vocal do 6-stem corrigido vence o mix em 6/6 (2026-12-08)
+
+6 trechos de 30 s, A/B com **nível equalizado** (mesmo RMS), rótulos sorteados
+3/3 numa página servida em `127.0.0.1` com o mapa **só no servidor** (403 antes
+do envio). O dono escolheu o **vocal isolado em todos os 6** (p ≈ 1,6% se não
+houvesse preferência) e aceitou os defeitos que apontou — ruído no início de
+*Meus Passos*, público em *Tudo é Teu* — por ser o mais barato perto dos demais.
+
+**Consequência de produto:** o "só voz" do R1 **não precisa de modelo novo**; os
+136 MB já no app bastam (Mel 712 MB; MIMO desktop 3,7 GiB; SCNet pior na escuta).
+No aparelho a ADR-0028 continua mandando (4,15 GiB de PSS, guarda de 4 GiB).
+Para o **texto** nada muda: a auditoria por palavra empata com o mix, e o WER
+segue não refeito.
+
 ## [medir] O vocal do 6-stem corrigido: escuta, auditoria e custo (2026-12-08)
 
 O fix do layout **não custa nada** (mesmo 136 MB, pico 2,64 GiB no host para 30 s;

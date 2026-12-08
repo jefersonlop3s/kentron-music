@@ -3522,3 +3522,14 @@ está certo em 08 e 15, e as outras 5 empatam. O texto deixou de ser lixo (antes
 era stem trocado), mas não há ganho sistemático sobre o mix. O WER de 2026-12-07
 não foi reproduzido — não se publica número; a escuta cega do par mix × voz é o
 critério de "só voz" e está em `~/Music/kentron-6s/`.
+
+## 2026-12-08 · Escuta cega: o 6-stem corrigido vence o mix em 6/6
+
+Com o layout da entrada corrigido, a escuta refez a pergunta que a rodada de
+2026-11-30 tinha respondido sobre material trocado: 6 trechos de 30 s em pares
+A/B, nível equalizado, rótulos sorteados 3/3 e mapa só no servidor. O dono
+escolheu o **vocal isolado em 6 de 6** (≈1,6% de chance por sorte), aceitando o
+ruído da *Meus Passos* e o público da *Tudo é Teu* porque o 6-stem é o mais
+barato dos candidatos. O "só voz" do R1 fica no modelo de 136 MB já no app; no
+aparelho a ADR-0028 segue mandando (4,15 GiB de PSS, guarda de 4 GiB). Para o
+texto a auditoria por palavra empata com o mix e o WER não foi refeito.

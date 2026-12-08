@@ -142,9 +142,18 @@ o BS fica como instrumento de medição local.
 > (paridade **1,0000**, SDR 58–77 dB), o vocal do 6-stem transcreve **texto
 > utilizável** e empata ou corrige o mix em re-checagem qualitativa (4 clipes).
 > O "A CIDADE NO BRASIL" vinha das janelas **sem letra** (ASR sobre silêncio), que
-> o gate vocal rejeita. **O que muda na decisão:** a premissa "separar não paga"
-> volta a ser **indeterminada** até o **WER das 9 letras com o vocal corrigido**
-> (a régua `ft 0,145` é do `htdemucs_ft`, não do 6s do app). Nada muda no
+> o gate vocal rejeita.
+>
+> **A escuta decidiu (2026-12-08).** Em 6 trechos de 30 s, A/B com **nível
+> equalizado** e rótulos sorteados 3/3 (mapa só no servidor), o dono escolheu o
+> **vocal isolado do 6s em 6 de 6** — e aceitou os dois defeitos que apontou
+> (ruído no início de *Meus Passos*; público em *Tudo é Teu*), por ser *"o mais
+> barato perto dos demais"*. Para o **texto**, a auditoria por palavra empata com
+> o mix (2 para a voz, 2 para o mix, 5 empates) e o **WER não foi refeito**.
+> **Consequência de produto:** o "só voz" do R1 **não precisa de modelo novo** —
+> os 136 MB já no app bastam, e são o candidato mais barato (Mel 712 MB/105 s;
+> MIMO 68 MB, 3,7 GiB, desktop; SCNet julgado pior na escuta). No aparelho a
+> ADR-0028 continua mandando (4,15 GiB de PSS, guarda de 4 GiB). Nada muda no
 > veredito do **BS** (licença) nem no custo do mix + large.
 
 ## Revisão 2026-12-07 — candidatos licenciados que a pesquisa trouxe

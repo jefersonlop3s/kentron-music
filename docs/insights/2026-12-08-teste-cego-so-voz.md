@@ -51,3 +51,43 @@ de separação — o teste cego era necessário.
 1 ouvinte (o dono), 3 trechos de 30 s, nível equalizado. Mel × MIMO (1,33 ×
 1,67) é próximo; SCNet último é o sinal claro. Não é uma população; é a
 preferência do dono, que é o critério do produto.
+
+## Segunda rodada (2026-12-08) — o 6-stem **corrigido** vence 6/6
+
+A rodada anterior julgou o caminho **quebrado** do app (entrada intercalada num
+tensor planar): o "ft" e o mix foram ranqueados sobre stems trocados. Corrigido
+o layout, a pergunta voltou a ser só de escuta — e agora com **mix × voz**, não
+com cinco versões.
+
+**Desenho:** 6 trechos de 30 s (02, 05, 08, 11, 12, 15), **A/B** com **nível
+equalizado** (mesmo RMS), rótulos sorteados **3/3** numa página servida em
+`127.0.0.1`, com o mapa **só no servidor** (403 antes do envio). Ouvinte: o dono.
+
+**Resultado: a voz isolada foi escolhida nos 6 de 6.**
+
+| # | escolha | era | 
+|---|---|---|
+| 02 Há Beleza | B | **voz** |
+| 05 The Great Flood | B | **voz** |
+| 08 Quarryman's Lament | A | **voz** |
+| 11 Better | A | **voz** |
+| 12 Meus Passos | A | **voz** |
+| 15 Tudo é Teu | B | **voz** |
+
+**O dono registrou dois defeitos e os aceitou:** ruído no início de *Meus
+Passos* e gritos de público em *Tudo é Teu* — *"mesmo com o ruído, é aceitável
+para o motor e com menor custo perto dos demais"*.
+
+**Leitura:**
+- **6/6** com sorteio 3/3: se não houvesse preferência, a chance de acertar
+  tudo por sorte é **1/64 ≈ 1,6%**. É sinal, com **um** ouvinte e 6 estímulos.
+- O "convém separar?" muda de lado **na escuta**: a rodada anterior dizia
+  "onde o isolado distorce, o mix é melhor" — era o modelo rodando em material
+  trocado. Corrigido, o mix perde em todos os trechos.
+- **Custo:** 136 MB já no app, pico de 2,64 GiB no host — **o mais barato** dos
+  candidatos (Mel 712 MB/105 s; MIMO 68 MB mas 3,7 GiB e desktop; SCNet 12,9 MB
+  e avaliado como pior na escuta).
+- **Limites:** 1 ouvinte, 6 estímulos escolhidos por mim (viés de seleção —
+  skill `conjunto-de-teste-de-fora`); as 3 janelas **sem letra** não entraram,
+  porque "só voz" não é o uso delas. Para o **texto**, a auditoria por palavra
+  continua empatada com o mix (2 faixas para a voz, 2 para o mix, 5 empates).
