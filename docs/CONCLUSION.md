@@ -3486,3 +3486,9 @@ sílaba cantada exigiria um alinhador próprio.
 O Qwen3-ForcedAligner-0.6B alinha a sílaba (como palavra separada) e põe o
 acorde na sílaba cantada (13: 16,02 em “quan”; 18,48 em “zão”), a 10–200 ms do
 split. Custo 0,6B/desktop; veredito: viável, ganho fino, não integrar agora.
+
+## 2026-12-08 · Separador de instrumentos: braço 1
+
+SCNet 4 no MUSDB 7 s: drums 5,7–7,2 · bass 3,6–8,5 · other −1,2–5,0 · vocals
+8,7–9,3. O vocal é o forte, o baixo é variável, o other é o fraco. Falta o
+Demucs 6 no mesmo teste; as famílias seguem como pesquisa.

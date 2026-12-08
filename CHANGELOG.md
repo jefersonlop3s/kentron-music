@@ -1,4 +1,11 @@
 # Changelog
+## [medido] Separador de instrumentos: SCNet 4 no MUSDB18 (2026-12-08)
+
+SDR por stem (3 faixas do MUSDB 7 s): **drums 5,7–7,2 · bass 3,6–8,5 · other
+−1,2–5,0 · vocals 8,7–9,3**. O vocal é o forte, o baixo é variável, o **other**
+(teclado/sopro/cordas) é o fraco. Falta o Demucs 6 no mesmo teste; as famílias
+seguem sem modelo aberto.
+
 ## [medido] Spike do alinhador de sílaba: Qwen3-ForcedAligner funciona (2026-12-08)
 
 O alinhador alinha **sílaba a sílaba** (transcript com espaços; hífen junta) e
