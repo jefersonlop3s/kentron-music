@@ -306,3 +306,26 @@ Medido no **ONNX Runtime CPU**, o mesmo runtime do app, nas 9 faixas:
 - **Mobile:** não medido (aparelho offline). Com 3,7 GiB no Mac e o piso de 4 GiB da ADR-0028, o risco é alto; a guarda recusaria a maioria dos aparelhos de 6 GB.
 
 **Veredito:** o **R1 é Android/iOS/Web** e o portão **não fecha** para ele. O MIMO small2 fica como **candidato pós-R1/desktop** (ADR-0015), atrás de (a) medição no celular, (b) correção da borda e (c) hospedagem do ONNX. O R1 mantém **SCNet para “só voz”** e **mix para transcrição** — o MIMO não entra no R1. A decisão de tê-lo como opção continua registrada; ela não foi revertida, apenas **não cumpre o portão atual**.
+
+### Decisão do dono (2026-12-08): desktop-only, com a borda corrigida
+
+O dono decidiu: **MIMO não vai para mobile; vai para o desktop**. O R1
+(Android/iOS/Web) segue com **SCNet** em “só voz” e **mix** na transcrição; a
+hospedagem do ONNX fica para **depois da R1**.
+
+**Correção da borda (feita e medida):** o último chunk começa em **N − 2,3 s**
+(27,7 s num clipe de 30 s), com padding até 4 s, em vez do chunk padding da
+grade oficial (28 s); o cross-fade é o **bartlett oficial**. Nas 9 faixas o
+resultado é **0,114 (29 erros em 254)** — idêntico ao PyTorch small2, **sem
+regressão**: a 13 sai de 0,267 (repetia a primeira linha) para **0,067**; a 12
+mantém “Jesus!” (0,152); a 15 mantém “Mandaste Jesus” (0,071). Offsets 27,8/27,9
+falham; 27,5 conserta a 13 e quebra a 12. Receita e evidência no
+[insight](../insights/2026-12-08-mimo-desktop-e-borda.md).
+
+**Candidato desktop:** small2 (16,3 M), **22,7 s/30 s** e **3,7 GiB** no ONNX
+CPU, 68 MB. O large3 é fallback de qualidade (0,116), mas **155 s/30 s** e
+**9,4 GiB** — não é padrão. CoreML EP e int8 seguem inviáveis (travou >30 min;
+int8 27 s).
+
+**Pós-R1:** implementar o iSTFT/wrapper/chunking em Rust (`rustfft`), com o
+**0,114** como régua, e decidir a hospedagem (ADR-0027) do ONNX exportado.

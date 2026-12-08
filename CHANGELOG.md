@@ -1,4 +1,14 @@
 # Changelog
+## [medido] MIMO desktop-only: borda corrigida, 0,114 nas 9 (2026-12-08)
+
+O dono decidiu **desktop-only** (mobile fora; R1 segue SCNet + mix). A borda
+final foi corrigida: o último chunk começa em **N − 2,3 s** (27,7 s para 30 s),
+com cross-fade bartlett oficial. Nas 9: **0,114 (29/254)**, idêntico ao PyTorch;
+a 13 sai de 0,267 (repetia a primeira linha) para **0,067**, sem perder 12/15.
+Custo desktop: **22,7 s/30 s** e **3,7 GiB**; o large (155 s/9,4 GiB) fica como
+fallback. Hospedagem do ONNX: depois da R1. Receita no
+[insight](docs/insights/2026-12-08-mimo-desktop-e-borda.md).
+
 ## [medido] MIMO small2: qualidade de BS, custo de Demucs, fora do R1 (2026-12-08)
 
 O **MIMO BS-RoFormer small (Sony, MIT, 16,3 M)** com **2 iterações** empata com

@@ -3414,3 +3414,11 @@ CPU, contra **4,2 s/2,5 GiB** do SCNet. CoreML EP travou >30 min, int8 ficou
 mais lento e a borda final é instável. O portão **não fecha para o R1**
 (Android/iOS/Web); o MIMO fica como candidato pós-R1/desktop. R1: SCNet em “só
 voz” e mix na transcrição. O large está fora; o BS segue fora (sem licença).
+
+## 2026-12-08 · MIMO desktop-only; borda corrigida
+
+O dono decidiu MIMO **desktop-only** (mobile fora; R1 segue SCNet + mix). A
+borda final foi corrigida com o último chunk em **N − 2,3 s** e cross-fade
+bartlett oficial: nas 9, **0,114 (29/254)**, paridade com o PyTorch; a 13 sai de
+0,267 para 0,067, sem perder 12/15. Custo desktop: 22,7 s/30 s e 3,7 GiB; o
+large fica como fallback (155 s/9,4 GiB). Hospedagem do ONNX depois da R1.
