@@ -3447,3 +3447,8 @@ O dono confirmou: SCNet fora do default (preview/gate); Mel/MIMO qualidade
 desktop; R1 no mix + ft; UI com “original”. O gate da 03 funciona no ft já
 instalado. No idioma, o auto/en piora a 08 e melhora a 11; o p_min escolhe por
 música (08→pt, 11→en) com duas passadas de ASR.
+
+## 2026-12-08 · Transcrição escolhe o idioma pelo p_min
+
+`transcreverComWhisper` roda pt/en/es e escolhe pelo menor p do último
+segmento (08→pt, 11→en). 7 testes do arquivo, 231 Flutter, analyze limpo.

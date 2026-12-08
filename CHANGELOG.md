@@ -1,4 +1,10 @@
 # Changelog
+## [feito] Transcrição escolhe o idioma pelo p_min (2026-12-08)
+
+`transcreverComWhisper` roda **pt, en e es** e escolhe pelo **menor p do último
+segmento** — o `-l auto`/`-l en` erra a 08 (0,056 → 0,306) e acerta a 11
+(0,265 → 0,235). Testes do arquivo 7/7; **231 Flutter**; analyze limpo.
+
 ## [medido] Revisão confirmada; gate no ft; idioma por p_min (2026-12-08)
 
 O dono confirmou a revisão do “só voz”: **SCNet fora do default** (preview/gate),

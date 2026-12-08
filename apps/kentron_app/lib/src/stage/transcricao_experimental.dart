@@ -14,8 +14,7 @@ const String caminhoWhisperPadrao = '/tmp/whisper.cpp/build/bin/whisper-cli';
 /// app — `~/.kentron/whisper/` no Unix, `%APPDATA%\kentron\whisper` no Windows,
 /// o diretório privado no mobile. Antes era `/tmp/whisper.cpp/models/`, que o
 /// sistema apaga (foi o `Exception: modelo não encontrado` do uso real).
-String get caminhoModeloPadrao =>
-    '${raizDoApp()}/whisper/ggml-small-q5_1.bin';
+String get caminhoModeloPadrao => '${raizDoApp()}/whisper/ggml-small-q5_1.bin';
 
 /// A transcrição experimental é **de desktop**: o `whisper-cli` é um binário do
 /// host, não roda no mobile. No web, `dart:io` nem existe.
@@ -27,13 +26,14 @@ bool ehPlataformaDesktop() =>
 String? modeloInstaladoNoDisco() {
   final pasta = Directory('${raizDoApp()}/whisper');
   if (!pasta.existsSync()) return null;
-  final arquivos = pasta
-      .listSync()
-      .whereType<File>()
-      .map((f) => f.path)
-      .where((p) => p.endsWith('.bin'))
-      .toList()
-    ..sort();
+  final arquivos =
+      pasta
+          .listSync()
+          .whereType<File>()
+          .map((f) => f.path)
+          .where((p) => p.endsWith('.bin'))
+          .toList()
+        ..sort();
   return arquivos.isEmpty ? null : arquivos.first;
 }
 
@@ -58,7 +58,11 @@ bool faltaModeloWhisper() =>
 /// apontou). Um caminho absoluto nunca começa com `-`; o que vem do seletor de
 /// arquivo já é absoluto, e o relativo é resolvido contra o diretório corrente.
 /// Existe como função pura para o teste provar o **sentido negativo**.
-List<String> argumentosDoWhisper(String caminhoAudio, String caminhoModelo) {
+List<String> argumentosDoWhisper(
+  String caminhoAudio,
+  String caminhoModelo, {
+  String lingua = 'pt',
+}) {
   final audio = File(caminhoAudio).absolute.path;
   final modelo = File(caminhoModelo).absolute.path;
   // `-sns` (suppress non-speech) é **obrigatório** em voz cantada: sem ele o
@@ -67,23 +71,17 @@ List<String> argumentosDoWhisper(String caminhoAudio, String caminhoModelo) {
   // **Sem `-nt`**: medido em 2026-12-06 no JSON (`-ojf`), o `-nt` (no
   // timestamps) deixa **todos os offsets iguais** ao início do trecho — o
   // timestamp que a cifra precisa some. O texto vem do JSON, não do stdout.
-  return <String>[
-    '-m',
-    modelo,
-    '-f',
-    audio,
-    '-l',
-    'pt',
-    '-np',
-    '-sns',
-  ];
+  return <String>['-m', modelo, '-f', audio, '-l', lingua, '-np', '-sns'];
 }
+
+const List<String> linguagensDaTranscricao = <String>['pt', 'en', 'es'];
 
 /// O texto transcrito **e** as palavras com o segundo em que foram cantadas.
 typedef ResultadoTranscricao = ({String texto, List<PalavraTempo> palavras});
 
-/// Roda **um passe** de transcrição sobre o áudio como veio — o mix, não a voz
-/// separada (a nota técnica mediu que separar a voz **não paga**; §4).
+/// Roda **um passe por idioma** (pt/en/es) e escolhe pelo **p_min** do último
+/// segmento — o `-l auto`/`-l en` erra a 08 (0,056 → 0,306) e acerta a 11
+/// (0,265 → 0,235); o p_min escolhe por música (medido 2026-12-08).
 ///
 /// O texto devolvido é **ponto de partida**, nunca letra final: a conferência
 /// humana é obrigatória antes de qualquer uso (termo §7.6). Erros são legíveis
@@ -98,10 +96,9 @@ Future<ResultadoTranscricao> transcreverComWhisper(
   String? caminhoModelo,
 }) async {
   final binario = File(caminhoWhisper ?? caminhoWhisperPadrao).absolute.path;
-  final modelo =
-      File(caminhoModelo ?? modeloInstaladoNoDisco() ?? caminhoModeloPadrao)
-          .absolute
-          .path;
+  final modelo = File(
+    caminhoModelo ?? modeloInstaladoNoDisco() ?? caminhoModeloPadrao,
+  ).absolute.path;
   final audio = File(caminhoAudio).absolute.path;
   if (!File(binario).existsSync()) {
     throw Exception('whisper-cli não encontrado em $binario');
@@ -114,31 +111,45 @@ Future<ResultadoTranscricao> transcreverComWhisper(
   }
   final pasta = Directory.systemTemp.createTempSync('kentron-whisper-');
   try {
-    final saida = File('${pasta.path}/transcricao');
-    final resultado = await Process.run(binario, <String>[
-      ...argumentosDoWhisper(caminhoAudio, modelo),
-      '-oj',
-      '-ojf',
-      '-of',
-      saida.path,
-    ]);
-    if (resultado.exitCode != 0) {
-      final stderr = resultado.stderr.toString().trim();
-      throw Exception('whisper-cli falhou (${resultado.exitCode})'
-          '${stderr.isEmpty ? '' : ': $stderr'}');
+    var melhorTexto = '';
+    var melhoresPalavras = <PalavraTempo>[];
+    var melhorP = -1.0;
+    for (final lingua in linguagensDaTranscricao) {
+      final saida = File('${pasta.path}/transcricao_$lingua');
+      final resultado = await Process.run(binario, <String>[
+        ...argumentosDoWhisper(caminhoAudio, modelo, lingua: lingua),
+        '-oj',
+        '-ojf',
+        '-of',
+        saida.path,
+      ]);
+      if (resultado.exitCode != 0) {
+        final stderr = resultado.stderr.toString().trim();
+        throw Exception(
+          'whisper-cli falhou em $lingua (${resultado.exitCode})'
+          '${stderr.isEmpty ? '' : ': $stderr'}',
+        );
+      }
+      final stdoutTexto = resultado.stdout.toString().trim();
+      final json = File('${saida.path}.json');
+      var texto = stdoutTexto;
+      var palavras = <PalavraTempo>[];
+      var pMin = 0.0;
+      if (json.existsSync()) {
+        final conteudo = json.readAsStringSync();
+        final doJson = textoDoJsonDoWhisper(conteudo);
+        if (doJson.isNotEmpty) texto = doJson;
+        palavras = palavrasDoJsonDoWhisper(conteudo);
+        pMin = pMinimoDoJsonDoWhisper(conteudo);
+      }
+      // Ties ficam com o primeiro (pt): o laço só troca com p_min maior.
+      if (pMin > melhorP) {
+        melhorP = pMin;
+        melhorTexto = texto;
+        melhoresPalavras = palavras;
+      }
     }
-    final stdoutTexto = resultado.stdout.toString().trim();
-    final json = File('${saida.path}.json');
-    if (!json.existsSync()) {
-      // O texto vale por si; sem JSON não há tempo, e a cifra cai na energia.
-      return (texto: stdoutTexto, palavras: const <PalavraTempo>[]);
-    }
-    final conteudo = json.readAsStringSync();
-    final texto = textoDoJsonDoWhisper(conteudo);
-    return (
-      texto: texto.isEmpty ? stdoutTexto : texto,
-      palavras: palavrasDoJsonDoWhisper(conteudo),
-    );
+    return (texto: melhorTexto, palavras: melhoresPalavras);
   } finally {
     if (pasta.existsSync()) pasta.deleteSync(recursive: true);
   }
@@ -162,6 +173,41 @@ String textoDoJsonDoWhisper(String textoJson) {
     if (texto is String && texto.trim().isNotEmpty) partes.add(texto.trim());
   }
   return partes.join(' ').trim();
+}
+
+/// O menor `p` entre os tokens do **último segmento com texto** — o critério
+/// que escolhe o idioma por música (2026-12-08: 08→pt, 0,497 × 0,132; 11→en,
+/// 0,254 × 0,093). JSON inválido ou sem `p` devolve 0, e o primeiro idioma
+/// (pt) vence no empate.
+double pMinimoDoJsonDoWhisper(String textoJson) {
+  final Object? lido;
+  try {
+    lido = jsonDecode(textoJson);
+  } on FormatException {
+    return 0.0;
+  }
+  if (lido is! Map<String, dynamic>) return 0.0;
+  final segmentos = lido['transcription'];
+  if (segmentos is! List) return 0.0;
+  Map<String, dynamic>? ultimo;
+  for (final segmento in segmentos) {
+    if (segmento is! Map<String, dynamic>) continue;
+    final texto = segmento['text'];
+    if (texto is String && texto.trim().isNotEmpty) ultimo = segmento;
+  }
+  if (ultimo == null) return 0.0;
+  final tokens = ultimo['tokens'];
+  if (tokens is! List) return 0.0;
+  var minimo = double.infinity;
+  for (final token in tokens) {
+    if (token is! Map<String, dynamic>) continue;
+    final bruto = token['text'];
+    if (bruto is! String || bruto.isEmpty || bruto.startsWith('[')) continue;
+    final p = token['p'];
+    if (p is! num) continue;
+    if (p.toDouble() < minimo) minimo = p.toDouble();
+  }
+  return minimo.isFinite ? minimo : 0.0;
 }
 
 /// Junta os tokens do JSON do whisper (`-ojf`) em **palavras com tempo**.
@@ -191,11 +237,13 @@ List<PalavraTempo> palavrasDoJsonDoWhisper(String textoJson) {
     void fechar() {
       final limpa = atual?.trim() ?? '';
       if (limpa.isNotEmpty) {
-        palavras.add(PalavraTempo(
-          texto: limpa,
-          inicioS: inicio / 1000.0,
-          fimS: fim / 1000.0,
-        ));
+        palavras.add(
+          PalavraTempo(
+            texto: limpa,
+            inicioS: inicio / 1000.0,
+            fimS: fim / 1000.0,
+          ),
+        );
       }
       atual = null;
     }

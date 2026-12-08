@@ -17,7 +17,11 @@ void main() {
     final modelo = args[1];
     final audio = args[3];
 
-    expect(audio, File('-f.wav').absolute.path, reason: 'o áudio vira absoluto');
+    expect(
+      audio,
+      File('-f.wav').absolute.path,
+      reason: 'o áudio vira absoluto',
+    );
     expect(modelo, File('-modelo.bin').absolute.path, reason: 'o modelo idem');
     expect(audio.startsWith('-'), isFalse, reason: 'o caminho não injeta flag');
     expect(modelo.startsWith('-'), isFalse);
@@ -36,7 +40,8 @@ void main() {
   test('junta subtokens em palavras com o segundo de cada uma', () {
     // Forma real do JSON do whisper.cpp (`-ojf`): offsets em ms, palavra nova
     // quando o token começa com espaço, pontuação cola, especial sai.
-    const json = '{"transcription":[{"tokens":['
+    const json =
+        '{"transcription":[{"tokens":['
         '{"text":" E","offsets":{"from":870,"to":3000}},'
         '{"text":" aí","offsets":{"from":3000,"to":4000}},'
         '{"text":"!","offsets":{"from":4000,"to":4100}},'
@@ -53,5 +58,62 @@ void main() {
   test('JSON inválido não derruba a transcrição: devolve sem tempos', () {
     expect(palavrasDoJsonDoWhisper('não é json'), isEmpty);
     expect(palavrasDoJsonDoWhisper('{}'), isEmpty);
+  });
+
+  test('o idioma é parâmetro; o padrão continua pt', () {
+    final padrao = argumentosDoWhisper('/tmp/musica.wav', '/tmp/modelo.bin');
+    expect(padrao[padrao.indexOf('-l') + 1], 'pt');
+    final en = argumentosDoWhisper(
+      '/tmp/musica.wav',
+      '/tmp/modelo.bin',
+      lingua: 'en',
+    );
+    expect(en[en.indexOf('-l') + 1], 'en');
+  });
+
+  test('p_min é o menor p do último segmento com texto', () {
+    const json =
+        '{"transcription":['
+        '{"text":"a","tokens":[{"text":" a","p":0.5,"offsets":{"from":0,"to":1}}]},'
+        '{"text":"b","tokens":[{"text":" b","p":0.9,"offsets":{"from":2,"to":3}},'
+        '{"text":" c","p":0.2,"offsets":{"from":4,"to":5}}]}'
+        ']}';
+    expect(pMinimoDoJsonDoWhisper(json), closeTo(0.2, 1e-9));
+    expect(pMinimoDoJsonDoWhisper('não é json'), 0.0);
+    expect(pMinimoDoJsonDoWhisper('{}'), 0.0);
+  });
+
+  test('escolhe o idioma pelo p_min (fake do whisper-cli)', () async {
+    if (Platform.isWindows) return; // o fake é um sh; o alvo é Unix
+    final dir = Directory.systemTemp.createTempSync('kentron-whisper-teste-');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final audio = File('${dir.path}/a.wav')..writeAsStringSync('');
+    final modelo = File('${dir.path}/m.bin')..writeAsStringSync('');
+    final script = File('${dir.path}/whisper-fake.sh')
+      ..writeAsStringSync(r'''#!/bin/sh
+lingua=pt; out=
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -l) lingua="$2"; shift 2;;
+    -of) out="$2"; shift 2;;
+    *) shift;;
+  esac
+done
+case "$lingua" in
+  en) p=0.9; txt="english line";;
+  es) p=0.2; txt="linea";;
+  *) p=0.1; txt="palavras";;
+esac
+printf '{"transcription":[{"text":"%s","tokens":[{"text":" %s","p":%s,"offsets":{"from":0,"to":1000}}]}]}' "$txt" "$txt" "$p" > "$out.json"
+echo "$txt"
+''');
+    await Process.run('chmod', <String>['+x', script.path]);
+    final r = await transcreverComWhisper(
+      audio.path,
+      caminhoWhisper: script.path,
+      caminhoModelo: modelo.path,
+    );
+    expect(r.texto, 'english line');
+    expect(r.palavras, isNotEmpty);
   });
 }
