@@ -79,3 +79,43 @@ entrava no separador.
 - **O que não se afirma:** que o envelope seja inútil — ele separa percussão e
   sustentado e é o que mediu a articulação. O que ele **não** faz é decidir o
   instrumento.
+
+## 7. O transiente de ataque (2026-12-08): mede produção, não instrumento
+
+Ideia testada: o **ruído do martelo** (piano) contra o **ruído da palheta/dedo**
+(violão). Medido em C4 (mesma nota) e nas duas escalas, com o ataque de 0–20 ms:
+
+| material | flatness do ataque | 2–8 kHz transiente/sustentação |
+|---|---|---|
+| `piano_C4` (biblioteca) | **0,0004** | −9,4 dB |
+| `violao_C4` (gravação do dono) | **0,0350** | −12,1 dB |
+| `violao_C6` | 0,0083 | −4,7 dB |
+| `metal_C4` (guitarra com efeito) | 0,0001 | −13,5 dB |
+| `orgao_C4` | 0,0669 | +3,7 dB |
+| **SampleTank** (escala, 4 notas) | **0,0000–0,0014** | −6,4 a −2,5 dB |
+| **violão real** (escala, 4 notas) | **0,0001–0,0694** | −6,5 a +2,6 dB |
+
+**O piano é o mais *limpo*, não o mais ruidoso.** O violão tem 15 dB mais clique
+em C4 e chega a flatness 0,07 na escala; o SampleTank fica em ≤ 0,0014. Duas
+fontes independentes repetem o padrão (biblioteca e gravação), então não é acaso
+de uma amostra.
+
+**Por que isso não decide o instrumento:** o pianos amostrados são **bibliotecas
+processadas** (martelo limpo, EQ, sem sala) e o violão foi gravado **cru** (mic
+USB, sala, dedo/corda). A feature mede a **cadeia de produção** antes de medir o
+instrumento. E a direção contraria a intuição: usar “ruído de ataque” como
+detector de piano daria **falso negativo** justamente no piano de biblioteca.
+
+**O que isso exige para ser testável:** as duas classes na **mesma cadeia** —
+mesmo microfone, mesma sala, mesmo ganho. Na prática: tocar o SampleTank **pelo
+alto-falante** e gravar com o mesmo microfone do violão, nas mesmas notas. Sem
+isso, qualquer número de transiente compara produção, não instrumento.
+
+**Hipótese do dono ainda não testada (e plausível para piano acústico):** o ruído
+de martelo se destacar mais nos **extremos** (C2/C6) que no meio. As amostras de
+biblioteca não permitem testar (o martelo vem limpo), e não há piano acústico no
+acervo.
+
+> **Feito no mesmo dia:** a captura na **mesma cadeia** (piano pelo alto-falante,
+> violão no mesmo microfone) fecha o que esta seção pede — ver
+> [`2026-12-08-transiente-mesma-cadeia.md`](2026-12-08-transiente-mesma-cadeia.md).

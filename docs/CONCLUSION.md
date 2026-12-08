@@ -3567,3 +3567,13 @@ decaimento mede a mão, não o instrumento. A escala real de violão cai `Medio`
 11 de 13. Nos stems não resolve (vazamento guitarra↔piano 0,27). O módulo fica
 como gate de articulação; piano × violão exige transiente/inarmonicidade e piano
 acústico. De passagem, `ler_estereo` passou a aceitar WAV extensible de 24 bits.
+
+## 2026-12-08 · Transiente na mesma cadeia: piano × violão separa por 12–88×
+
+Com as duas classes no mesmo microfone, sala e ganho (piano do SampleTank pelo
+alto-falante, violão acústico direto), a flatness do ataque (0–20 ms) separa em
+todos os registros comparáveis: piano ≤0,0022 × violão 0,0048–0,045 (C4 88×,
+C3 12×). A feature sobrevive à separação nos stems (`piano` 0,0013 × `guitar`
+0,0275), mas o vocal também cai do lado ruidoso (0,0078): mede ataque tonal ×
+ruidoso, não "guitarra". Acorde não funciona (dedo 0,0918 × palheta 0,0686).
+Falta piano acústico cru no mesmo mic para tirar o confundidor de produção.

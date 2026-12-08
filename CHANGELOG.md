@@ -1,4 +1,20 @@
 # Changelog
+## [medir] Transiente de ataque na mesma cadeia: piano × violão (2026-12-08)
+
+Captura controlada: SampleTank (piano) **pelo alto-falante do notebook** e violão
+acústico, os dois pelo **mesmo microfone/sala/ganho** (48 kHz/24 bits) — o piano
+tem um estágio a mais (alto-falante) e ainda assim é o mais limpo, então o viés
+age contra o resultado.
+
+**Flatness do ataque (0–20 ms):** piano ≤ 0,0022 × violão 0,0048–0,045 em todos
+os registros comparáveis — **C4 88×, C3 12×**. **Sobrevive aos stems** do *Tudo é
+Teu*: `piano` 0,0013 × `guitar` 0,0275 (20×). Mas `vocals` 0,0078 também cai do
+lado ruidoso: a feature mede **ataque tonal × ruidoso**, não "guitarra".
+
+**Limites declarados:** o SampleTank é biblioteca (martelo limpo) — falta piano
+acústico cru no mesmo mic; **acorde não funciona** (dó maior dedo 0,0918 ×
+palheta 0,0686); uma amostra por classe/registro.
+
 ## [feat] Envelope por nota no motor — gate validado, identidade piano × violão não (2026-12-08)
 
 Novo `mir_engine::identidade`: onset (o detector existente) → pico em 80 ms →

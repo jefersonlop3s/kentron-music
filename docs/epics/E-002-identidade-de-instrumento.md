@@ -39,6 +39,23 @@ As classes descrevem o **envelope** (`Curto`, `Medio`, `Sustentado`,
   instrumento.
 - **Nos stems** não fecha: guitarra do *Tudo é Teu* dá 8 medio / 6 sustentado /
   2 curto (vazamento guitarra↔piano, 0,27).
+- **Transiente de ataque (2026-12-08):** testado como discriminador, **não
+  separa** — o piano de biblioteca é o *mais limpo* (flatness 0,0004) e o violão
+  cru o mais ruidoso (0,035; até 0,07 na escala). A feature mede **produção**
+  (biblioteca × gravação crua), não instrumento; e a direção é oposta à intuição.
+  Para testar (inclusive a hipótese do dono de que o martelo se destaca nos
+  extremos) é preciso as duas classes na **mesma cadeia** — mesmo mic, sala e
+  ganho, com o SampleTank saindo pelo alto-falante.
+- **Transiente na MESMA cadeia (2026-12-08, o avanço):** piano do SampleTank
+  **pelo alto-falante + microfone do notebook** × violão **no mesmo microfone**.
+  A **flatness do ataque** (0–20 ms) separa em todos os registros comparáveis:
+  piano ≤ 0,0022 × violão 0,0048–0,045 (**C4: 88×**; C3: 12×). E **sobrevive aos
+  stems**: `piano` 0,0013 × `guitar` 0,0275 (20×). Mas o **vocal** também cai do
+  lado ruidoso (0,0078) — a feature mede **ataque tonal × ataque ruidoso**, o que
+  basta para separar piano de guitarra entre stems e **não** para dizer
+  "guitarra". **Acorde não funciona** (dedo 0,0918 × palheta 0,0686): a medida é
+  de nota isolada. Falta **piano acústico cru** no mesmo mic (o SampleTank é
+  biblioteca) para tirar o confundidor de produção.
 - **O que fica para o épico:** o módulo é **gate de articulação** (percussão,
   curto, médio, sustentado, "não sei"). Para piano × violão faltam features
   **invariantes ao toque** — transiente de ataque e **inarmonicidade** — e
