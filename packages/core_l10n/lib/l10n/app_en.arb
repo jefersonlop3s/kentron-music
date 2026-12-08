@@ -498,6 +498,7 @@
   "audioImportSeparate": "Separate stems",
   "separacaoVerificarDeNovo": "Check again",
   "audioImportStemsReady": "Stems ready",
+  "audioImportInstrumental": "Instrumental: no voice to transcribe",
   "audioImportCached": "from cache",
   "audioImportSeparated": "just separated",
   "audioImportSeparateFailed": "Could not separate the stems",

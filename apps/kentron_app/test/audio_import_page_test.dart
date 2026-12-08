@@ -12,6 +12,7 @@ import 'package:kentron_app/src/stage/pesos_do_separador.dart';
 import 'package:kentron_app/src/stage/score_page.dart';
 import 'package:kentron_app/src/stage/transcricao_experimental.dart';
 import 'package:kentron_app/src/stage/audio_import_page.dart';
+import 'package:kentron_app/src/stage/gate_vocal.dart';
 import 'package:material_ui/material_ui.dart';
 
 ResumoAnalise _resumo({
@@ -46,20 +47,22 @@ ResumoAnalise _resumo({
   cadencia: cadencia,
   consenso: consenso,
   tercaCobertura: 0.7,
-  acordes: acordes ?? const <TrechoAcorde>[
-    TrechoAcorde(
-      inicioS: 0,
-      fimS: 2,
-      acorde: 'G',
-      acordeAvancado: 'G',
-      extensoes: <ExtensaoResumo>[],
-      micro: false,
-      confianca: 0.8,
-      origemTerca: 'croma',
-      grau: 0,
-      diatonico: true,
-    ),
-  ],
+  acordes:
+      acordes ??
+      const <TrechoAcorde>[
+        TrechoAcorde(
+          inicioS: 0,
+          fimS: 2,
+          acorde: 'G',
+          acordeAvancado: 'G',
+          extensoes: <ExtensaoResumo>[],
+          micro: false,
+          confianca: 0.8,
+          origemTerca: 'croma',
+          grau: 0,
+          diatonico: true,
+        ),
+      ],
   secoes: const <SecaoAnalise>[
     SecaoAnalise(
       inicioS: 0,
@@ -110,7 +113,9 @@ Widget _app({
   Future<String> Function(String, double, int, double)? gerarClick,
   Future<AderenciaResumo> Function(String, String, String)? medir,
   Future<String> Function(
-    String, String, String, {
+    String,
+    String,
+    String, {
     String? compasso,
     List<PalavraTempo> palavras,
   })?
@@ -120,6 +125,7 @@ Widget _app({
   bool Function()? verWhisper,
   Future<ResultadoTranscricao> Function(String, {String? caminhoModelo})?
   transcrever,
+  Future<ResultadoGate> Function(Stems, String)? avaliarVoz,
   Future<PesosInfo> Function()? informacoesPesos,
   Future<PesosInfo> Function(void Function(ProgressoDoDownload))? baixarPesos,
   Future<String?> Function()? escolherPesos,
@@ -131,7 +137,12 @@ Widget _app({
   Future<void> Function(ModeloWhisper)? removerModelo,
   Future<List<String>?> Function()? escolherStems,
   Future<Stems> Function(String, List<String>)? importarStems,
-  Future<SongSummary> Function(String, {String titulo, String? tom, String? rotulo})?
+  Future<SongSummary> Function(
+    String, {
+    String titulo,
+    String? tom,
+    String? rotulo,
+  })?
   salvarGravacao,
   Future<SongSummary> Function(String, ResumoAnalise)? salvarCifra,
   Future<SongDetail> Function(String)? lerCifra,
@@ -154,18 +165,24 @@ Widget _app({
     salvar: salvar ?? (_, _) async {},
     anexar: anexar ?? (_, _) async {},
     salvarCifra:
-        salvarCifra ??
-        (_, __) async => throw StateError('cifra não injetada'),
+        salvarCifra ?? (_, __) async => throw StateError('cifra não injetada'),
     lerCifra:
         lerCifra ??
         (_) async => throw StateError('leitura da cifra não injetada'),
     editarDados:
         editarDados ??
-        (id, {required titulo, artista, album, ano, faixa, tomPreferido}) async =>
-            SongSummary(
+        (
+          id, {
+          required titulo,
+          artista,
+          album,
+          ano,
+          faixa,
+          tomPreferido,
+        }) async => SongSummary(
           id: id,
           title: titulo,
-            titulo: titulo,
+          titulo: titulo,
           key: null,
           artist: artista,
           sections: 0,
@@ -178,7 +195,7 @@ Widget _app({
         (caminho, {titulo = '', tom, rotulo}) async => SongSummary(
           id: 'gravacao',
           title: titulo.isEmpty ? 'gravação' : titulo,
-            titulo: titulo.isEmpty ? 'gravação' : titulo,
+          titulo: titulo.isEmpty ? 'gravação' : titulo,
           key: tom,
           artist: null,
           sections: 0,
@@ -187,16 +204,23 @@ Widget _app({
           temGravacao: true,
         ),
     separar: separar ?? (_) async => throw StateError('separar não injetado'),
+    avaliarVoz:
+        avaliarVoz ??
+        (_, __) async => const ResultadoGate(presente: true, fracao: 1),
     gerarClick: gerarClick ?? (_, _, _, _) async => '/tmp/click.wav',
     medir: medir ?? (_, _, _) async => throw StateError('medir não injetado'),
     cifraComGrade:
         cifraComGrade ??
-        (_, _, _, {
+        (
+          _,
+          _,
+          _, {
           String? compasso,
           List<PalavraTempo> palavras = const <PalavraTempo>[],
         }) async => throw StateError('grade não injetada'),
     medirAfinacao:
-        medirAfinacao ?? (_, _) async => throw StateError('afinação não injetada'),
+        medirAfinacao ??
+        (_, _) async => throw StateError('afinação não injetada'),
     // F4.3: a transcrição é dublada; sem whisper, o botão fica desligado.
     ehDesktop: ehDesktop ?? () => true,
     verWhisper: verWhisper ?? () => false,
@@ -216,11 +240,11 @@ Widget _app({
           caminho: '/tmp/modelos/htdemucs_6s.onnx',
         ),
     baixarPesos:
-        baixarPesos ??
-        (_) async => throw StateError('download não injetado'),
+        baixarPesos ?? (_) async => throw StateError('download não injetado'),
     escolherPesos: escolherPesos ?? () async => null,
     instalarPesos:
-        instalarPesos ?? (_) async => throw StateError('instalação não injetada'),
+        instalarPesos ??
+        (_) async => throw StateError('instalação não injetada'),
     diagnosticoMemoria:
         diagnosticoMemoria ??
         () async => MemoriaParaSeparar(
@@ -260,17 +284,16 @@ void main() {
     await tester.pumpWidget(
       _app(
         escolher: () async => '/tmp/musica.wav',
-        analisar: (_) => Stream<ProgressoAnalise>.fromIterable(
-          <ProgressoAnalise>[
-            const ProgressoAnalise(
-              etapa: EtapaAnalise.decodificar,
-              fracao: 0.1,
-              resumo: null,
-              erro: null,
-            ),
-            _concluido(resumo: _resumo()),
-          ],
-        ),
+        analisar: (_) =>
+            Stream<ProgressoAnalise>.fromIterable(<ProgressoAnalise>[
+              const ProgressoAnalise(
+                etapa: EtapaAnalise.decodificar,
+                fracao: 0.1,
+                resumo: null,
+                erro: null,
+              ),
+              _concluido(resumo: _resumo()),
+            ]),
       ),
     );
 
@@ -288,32 +311,31 @@ void main() {
     await tester.pumpWidget(
       _app(
         escolher: () async => '/tmp/musica.wav',
-        analisar: (_) => Stream<ProgressoAnalise>.fromIterable(
-          <ProgressoAnalise>[
-            _concluido(
-              resumo: _resumo(
-                linhaBaixo: const <NotaLinhaBaixo>[
-                  NotaLinhaBaixo(
-                    inicioS: 1,
-                    fimS: 1.4,
-                    midi: 40,
-                    nota: 'E2',
-                    confianca: 0.6,
-                    sustentacao: 0.7,
-                  ),
-                  NotaLinhaBaixo(
-                    inicioS: 1.4,
-                    fimS: 1.9,
-                    midi: 43,
-                    nota: 'G2',
-                    confianca: 0.5,
-                    sustentacao: 0.6,
-                  ),
-                ],
+        analisar: (_) =>
+            Stream<ProgressoAnalise>.fromIterable(<ProgressoAnalise>[
+              _concluido(
+                resumo: _resumo(
+                  linhaBaixo: const <NotaLinhaBaixo>[
+                    NotaLinhaBaixo(
+                      inicioS: 1,
+                      fimS: 1.4,
+                      midi: 40,
+                      nota: 'E2',
+                      confianca: 0.6,
+                      sustentacao: 0.7,
+                    ),
+                    NotaLinhaBaixo(
+                      inicioS: 1.4,
+                      fimS: 1.9,
+                      midi: 43,
+                      nota: 'G2',
+                      confianca: 0.5,
+                      sustentacao: 0.6,
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
-        ),
+            ]),
       ),
     );
 
@@ -330,28 +352,27 @@ void main() {
     await tester.pumpWidget(
       _app(
         escolher: () async => '/tmp/musica.wav',
-        analisar: (_) => Stream<ProgressoAnalise>.fromIterable(
-          <ProgressoAnalise>[
-            _concluido(
-              resumo: _resumo(
-                textura: const <TexturaTrechoResumo>[
-                  TexturaTrechoResumo(
-                    inicioS: 0,
-                    fimS: 20,
-                    percussiva: 0.07,
-                    rotulo: 'S',
-                  ),
-                  TexturaTrechoResumo(
-                    inicioS: 20,
-                    fimS: 40,
-                    percussiva: 0.3,
-                    rotulo: 'G',
-                  ),
-                ],
+        analisar: (_) =>
+            Stream<ProgressoAnalise>.fromIterable(<ProgressoAnalise>[
+              _concluido(
+                resumo: _resumo(
+                  textura: const <TexturaTrechoResumo>[
+                    TexturaTrechoResumo(
+                      inicioS: 0,
+                      fimS: 20,
+                      percussiva: 0.07,
+                      rotulo: 'S',
+                    ),
+                    TexturaTrechoResumo(
+                      inicioS: 20,
+                      fimS: 40,
+                      percussiva: 0.3,
+                      rotulo: 'G',
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
-        ),
+            ]),
       ),
     );
 
@@ -381,7 +402,9 @@ void main() {
     expect(chamou, isFalse);
   });
 
-  testWidgets('a falha do motor aparece na tela com a mensagem', (tester) async {
+  testWidgets('a falha do motor aparece na tela com a mensagem', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       _app(
         escolher: () async => '/tmp/musica.wav',
@@ -404,9 +427,10 @@ void main() {
     await tester.pumpWidget(
       _app(
         escolher: () async => '/tmp/musica.wav',
-        analisar: (_) => Stream<ProgressoAnalise>.fromIterable(
-          <ProgressoAnalise>[_concluido(resumo: _resumo(batidas: 0, confiavel: false))],
-        ),
+        analisar: (_) =>
+            Stream<ProgressoAnalise>.fromIterable(<ProgressoAnalise>[
+              _concluido(resumo: _resumo(batidas: 0, confiavel: false)),
+            ]),
       ),
     );
 
@@ -437,17 +461,16 @@ void main() {
     await tester.pumpWidget(
       _app(
         escolher: () async => '/tmp/musica.wav',
-        analisar: (_) => Stream<ProgressoAnalise>.fromIterable(
-          <ProgressoAnalise>[
-            _concluido(
-              resumo: _resumo(
-                ciclo: ciclo,
-                cadencia: cadencia,
-                consenso: false,
+        analisar: (_) =>
+            Stream<ProgressoAnalise>.fromIterable(<ProgressoAnalise>[
+              _concluido(
+                resumo: _resumo(
+                  ciclo: ciclo,
+                  cadencia: cadencia,
+                  consenso: false,
+                ),
               ),
-            ),
-          ],
-        ),
+            ]),
       ),
     );
 
@@ -467,48 +490,47 @@ void main() {
     await tester.pumpWidget(
       _app(
         escolher: () async => '/tmp/musica.wav',
-        analisar: (_) => Stream<ProgressoAnalise>.fromIterable(
-          <ProgressoAnalise>[
-            _concluido(
-              resumo: _resumo(
-                acordes: const <TrechoAcorde>[
-                  TrechoAcorde(
-                    inicioS: 0,
-                    fimS: 2,
-                    acorde: 'Dm',
-                    acordeAvancado: 'Dm',
-                    extensoes: <ExtensaoResumo>[],
-                    micro: false,
-                    confianca: 0.9,
-                    origemTerca: 'croma',
-                    grau: 0,
-                    diatonico: true,
-                  ),
-                  TrechoAcorde(
-                    inicioS: 2,
-                    fimS: 4,
-                    acorde: 'B',
-                    acordeAvancado: 'B7',
-                    extensoes: <ExtensaoResumo>[
-                      ExtensaoResumo(
-                        classe: 5,
-                        grau: 7,
-                        sustentacao: 0.2,
-                        noBaixo: false,
-                        sobrevive: false,
-                      ),
-                    ],
-                    micro: true,
-                    confianca: 0.8,
-                    origemTerca: 'croma',
-                    grau: 9,
-                    diatonico: false,
-                  ),
-                ],
+        analisar: (_) =>
+            Stream<ProgressoAnalise>.fromIterable(<ProgressoAnalise>[
+              _concluido(
+                resumo: _resumo(
+                  acordes: const <TrechoAcorde>[
+                    TrechoAcorde(
+                      inicioS: 0,
+                      fimS: 2,
+                      acorde: 'Dm',
+                      acordeAvancado: 'Dm',
+                      extensoes: <ExtensaoResumo>[],
+                      micro: false,
+                      confianca: 0.9,
+                      origemTerca: 'croma',
+                      grau: 0,
+                      diatonico: true,
+                    ),
+                    TrechoAcorde(
+                      inicioS: 2,
+                      fimS: 4,
+                      acorde: 'B',
+                      acordeAvancado: 'B7',
+                      extensoes: <ExtensaoResumo>[
+                        ExtensaoResumo(
+                          classe: 5,
+                          grau: 7,
+                          sustentacao: 0.2,
+                          noBaixo: false,
+                          sobrevive: false,
+                        ),
+                      ],
+                      micro: true,
+                      confianca: 0.8,
+                      origemTerca: 'croma',
+                      grau: 9,
+                      diatonico: false,
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
-        ),
+            ]),
       ),
     );
 
@@ -524,48 +546,47 @@ void main() {
     await tester.pumpWidget(
       _app(
         escolher: () async => '/tmp/musica.wav',
-        analisar: (_) => Stream<ProgressoAnalise>.fromIterable(
-          <ProgressoAnalise>[
-            _concluido(
-              resumo: _resumo(
-                acordes: const <TrechoAcorde>[
-                  TrechoAcorde(
-                    inicioS: 0,
-                    fimS: 2,
-                    acorde: 'Dm',
-                    acordeAvancado: 'Dm',
-                    extensoes: <ExtensaoResumo>[],
-                    micro: false,
-                    confianca: 0.9,
-                    origemTerca: 'croma',
-                    grau: 0,
-                    diatonico: true,
-                  ),
-                  TrechoAcorde(
-                    inicioS: 2,
-                    fimS: 4,
-                    acorde: 'B',
-                    acordeAvancado: 'B7',
-                    extensoes: <ExtensaoResumo>[
-                      ExtensaoResumo(
-                        classe: 5,
-                        grau: 7,
-                        sustentacao: 0.2,
-                        noBaixo: false,
-                        sobrevive: false,
-                      ),
-                    ],
-                    micro: true,
-                    confianca: 0.8,
-                    origemTerca: 'croma',
-                    grau: 9,
-                    diatonico: false,
-                  ),
-                ],
+        analisar: (_) =>
+            Stream<ProgressoAnalise>.fromIterable(<ProgressoAnalise>[
+              _concluido(
+                resumo: _resumo(
+                  acordes: const <TrechoAcorde>[
+                    TrechoAcorde(
+                      inicioS: 0,
+                      fimS: 2,
+                      acorde: 'Dm',
+                      acordeAvancado: 'Dm',
+                      extensoes: <ExtensaoResumo>[],
+                      micro: false,
+                      confianca: 0.9,
+                      origemTerca: 'croma',
+                      grau: 0,
+                      diatonico: true,
+                    ),
+                    TrechoAcorde(
+                      inicioS: 2,
+                      fimS: 4,
+                      acorde: 'B',
+                      acordeAvancado: 'B7',
+                      extensoes: <ExtensaoResumo>[
+                        ExtensaoResumo(
+                          classe: 5,
+                          grau: 7,
+                          sustentacao: 0.2,
+                          noBaixo: false,
+                          sobrevive: false,
+                        ),
+                      ],
+                      micro: true,
+                      confianca: 0.8,
+                      origemTerca: 'croma',
+                      grau: 9,
+                      diatonico: false,
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
-        ),
+            ]),
       ),
     );
 
@@ -616,47 +637,55 @@ void main() {
     expect(find.text('Análise salva'), findsOneWidget);
     expect(anexadaVersao, 'espelhos-1996');
     expect(anexadoCaminho, '/tmp/espelhos.wav');
-    expect(find.textContaining('Anexada à versão: espelhos-1996'), findsOneWidget);
-  });
-
-  testWidgets('sem versão, a gravação é salva na biblioteca (não se perde ao fechar)', (
-    tester,
-  ) async {
-    // O defeito do uso real (2026-12-01): só a análise ia para o cache; a
-    // biblioteca continuava vazia e o import morria ao fechar o app.
-    String? tituloSalvo;
-    String? tomSalvo;
-    await tester.pumpWidget(
-      _app(
-        escolher: () async => '/tmp/Espelhos Mágicos.wav',
-        analisar: (_) => Stream<ProgressoAnalise>.fromIterable(
-          <ProgressoAnalise>[_concluido(resumo: _resumo())],
-        ),
-        salvarGravacao: (caminho, {titulo = '', tom, rotulo}) async {
-          tituloSalvo = titulo;
-          tomSalvo = tom;
-          return SongSummary(
-            id: 'espelhos-magicos-1234abcd',
-            title: titulo,
-            titulo: titulo,
-            key: tom,
-            artist: null,
-            sections: 0,
-            chords: const <String>[],
-            core: 'falso',
-            temGravacao: true,
-          );
-        },
-      ),
+    expect(
+      find.textContaining('Anexada à versão: espelhos-1996'),
+      findsOneWidget,
     );
-
-    await tester.tap(find.text('Escolher arquivo de áudio'));
-    await tester.pumpAndSettle();
-
-    expect(tituloSalvo, 'Espelhos Mágicos', reason: 'o título vem do arquivo');
-    expect(tomSalvo, 'G', reason: 'o tom vem do motor, não da tela');
-    expect(find.text('Na biblioteca: Espelhos Mágicos'), findsOneWidget);
   });
+
+  testWidgets(
+    'sem versão, a gravação é salva na biblioteca (não se perde ao fechar)',
+    (tester) async {
+      // O defeito do uso real (2026-12-01): só a análise ia para o cache; a
+      // biblioteca continuava vazia e o import morria ao fechar o app.
+      String? tituloSalvo;
+      String? tomSalvo;
+      await tester.pumpWidget(
+        _app(
+          escolher: () async => '/tmp/Espelhos Mágicos.wav',
+          analisar: (_) => Stream<ProgressoAnalise>.fromIterable(
+            <ProgressoAnalise>[_concluido(resumo: _resumo())],
+          ),
+          salvarGravacao: (caminho, {titulo = '', tom, rotulo}) async {
+            tituloSalvo = titulo;
+            tomSalvo = tom;
+            return SongSummary(
+              id: 'espelhos-magicos-1234abcd',
+              title: titulo,
+              titulo: titulo,
+              key: tom,
+              artist: null,
+              sections: 0,
+              chords: const <String>[],
+              core: 'falso',
+              temGravacao: true,
+            );
+          },
+        ),
+      );
+
+      await tester.tap(find.text('Escolher arquivo de áudio'));
+      await tester.pumpAndSettle();
+
+      expect(
+        tituloSalvo,
+        'Espelhos Mágicos',
+        reason: 'o título vem do arquivo',
+      );
+      expect(tomSalvo, 'G', reason: 'o tom vem do motor, não da tela');
+      expect(find.text('Na biblioteca: Espelhos Mágicos'), findsOneWidget);
+    },
+  );
 
   testWidgets('sem decisão de tom, a gravação é salva sem tom inventado', (
     tester,
@@ -665,43 +694,46 @@ void main() {
     await tester.pumpWidget(
       _app(
         escolher: () async => '/tmp/avulso.wav',
-        analisar: (_) => Stream<ProgressoAnalise>.fromIterable(
-          <ProgressoAnalise>[
-            _concluido(
-              resumo: ResumoAnalise(
-                duracaoS: 90,
-                taxa: 44100,
-                afinacaoCents: 0,
-                bpm: 90,
-                compasso: const CompassoResumo(
-                  batidas: 4,
-                  nomeSugerido: '4/4',
-                  compassoS: 2.6,
-                  confiavel: true,
-                  avisoDeNivel: null,
+        analisar: (_) =>
+            Stream<ProgressoAnalise>.fromIterable(<ProgressoAnalise>[
+              _concluido(
+                resumo: ResumoAnalise(
+                  duracaoS: 90,
+                  taxa: 44100,
+                  afinacaoCents: 0,
+                  bpm: 90,
+                  compasso: const CompassoResumo(
+                    batidas: 4,
+                    nomeSugerido: '4/4',
+                    compassoS: 2.6,
+                    confiavel: true,
+                    avisoDeNivel: null,
+                  ),
+                  tonalidade: const TonalidadeResumo(
+                    nome: '—',
+                    segundaNome: null,
+                    correlacao: 0,
+                    margem: 0,
+                    fragil: true,
+                  ),
+                  consenso: true,
+                  tercaCobertura: 0.7,
+                  acordes: const <TrechoAcorde>[],
+                  secoes: const <SecaoAnalise>[],
+                  dynamics: const DynamicsResumo(
+                    lufs: -12,
+                    lraLu: 4,
+                    picoDbfs: -1,
+                  ),
+                  baixo: const <BaixoTrecho>[],
+                  linhaBaixo: const <NotaLinhaBaixo>[],
+                  textura: const <TexturaTrechoResumo>[],
+                  motor: 'mir_engine 0.1.0-alpha.1',
+                  hashEntrada: 'b' * 64,
+                  metadados: const <String, String>{},
                 ),
-                tonalidade: const TonalidadeResumo(
-                  nome: '—',
-                  segundaNome: null,
-                  correlacao: 0,
-                  margem: 0,
-                  fragil: true,
-                ),
-                consenso: true,
-  tercaCobertura: 0.7,
-        acordes: const <TrechoAcorde>[],
-                secoes: const <SecaoAnalise>[],
-                dynamics: const DynamicsResumo(lufs: -12, lraLu: 4, picoDbfs: -1),
-                baixo: const <BaixoTrecho>[],
-      linhaBaixo: const <NotaLinhaBaixo>[],
-      textura: const <TexturaTrechoResumo>[],
-                motor: 'mir_engine 0.1.0-alpha.1',
-                hashEntrada: 'b' * 64,
-                metadados: const <String, String>{},
               ),
-            ),
-          ],
-        ),
+            ]),
         salvarGravacao: (caminho, {titulo = '', tom, rotulo}) async {
           tomSalvo = tom;
           return SongSummary(
@@ -760,17 +792,18 @@ void main() {
         analisar: (_) => Stream<ProgressoAnalise>.fromIterable(
           <ProgressoAnalise>[_concluido(resumo: _resumo())],
         ),
-        salvarGravacao: (caminho, {titulo = '', tom, rotulo}) async => SongSummary(
-          id: 'lugar-1234abcd',
-          title: titulo,
-            titulo: titulo,
-          key: tom,
-          artist: null,
-          sections: 0,
-          chords: const <String>[],
-          core: 'falso',
-          temGravacao: true,
-        ),
+        salvarGravacao: (caminho, {titulo = '', tom, rotulo}) async =>
+            SongSummary(
+              id: 'lugar-1234abcd',
+              title: titulo,
+              titulo: titulo,
+              key: tom,
+              artist: null,
+              sections: 0,
+              chords: const <String>[],
+              core: 'falso',
+              temGravacao: true,
+            ),
         salvarCifra: (id, resumo) async {
           idDaCifra = id;
           resumoDaCifra = resumo;
@@ -792,7 +825,11 @@ void main() {
     await tester.tap(find.text('Escolher arquivo de áudio'));
     await tester.pumpAndSettle();
 
-    expect(idDaCifra, 'lugar-1234abcd', reason: 'a cifra vai para a obra salva');
+    expect(
+      idDaCifra,
+      'lugar-1234abcd',
+      reason: 'a cifra vai para a obra salva',
+    );
     expect(resumoDaCifra?.bpm, 128.5, reason: 'usa a análise que já rodou');
     expect(find.text('Na biblioteca: lugar'), findsOneWidget);
   });
@@ -824,8 +861,8 @@ void main() {
         fragil: false,
       ),
       consenso: true,
-  tercaCobertura: 0.7,
-        acordes: const <TrechoAcorde>[],
+      tercaCobertura: 0.7,
+      acordes: const <TrechoAcorde>[],
       secoes: const <SecaoAnalise>[],
       dynamics: const DynamicsResumo(lufs: -14, lraLu: 6, picoDbfs: -1),
       baixo: const <BaixoTrecho>[],
@@ -861,22 +898,30 @@ void main() {
           );
         },
         editarDados:
-            (id, {required titulo, artista, album, ano, faixa, tomPreferido}) async {
-          artistaSalvo = artista;
-          albumSalvo = album;
-          anoSalvo = ano;
-          return SongSummary(
-            id: id,
-            title: 'Fernandinho, Faz Chover (Uma Nova História, 2015)',
-            titulo: 'FAZ CHOVER',
-            key: 'G',
-            artist: artista,
-            sections: 0,
-            chords: const <String>[],
-            core: 'falso',
-            temGravacao: true,
-          );
-        },
+            (
+              id, {
+              required titulo,
+              artista,
+              album,
+              ano,
+              faixa,
+              tomPreferido,
+            }) async {
+              artistaSalvo = artista;
+              albumSalvo = album;
+              anoSalvo = ano;
+              return SongSummary(
+                id: id,
+                title: 'Fernandinho, Faz Chover (Uma Nova História, 2015)',
+                titulo: 'FAZ CHOVER',
+                key: 'G',
+                artist: artista,
+                sections: 0,
+                chords: const <String>[],
+                core: 'falso',
+                temGravacao: true,
+              );
+            },
       ),
     );
 
@@ -888,29 +933,34 @@ void main() {
     expect(albumSalvo, 'Uma Nova História');
     expect(anoSalvo, 2015);
     expect(
-      find.text('Na biblioteca: Fernandinho, Faz Chover (Uma Nova História, 2015)'),
+      find.text(
+        'Na biblioteca: Fernandinho, Faz Chover (Uma Nova História, 2015)',
+      ),
       findsOneWidget,
     );
   });
 
-  testWidgets('falha ao gerar a cifra não desfaz a gravação salva', (tester) async {
+  testWidgets('falha ao gerar a cifra não desfaz a gravação salva', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       _app(
         escolher: () async => '/tmp/lugar.wav',
         analisar: (_) => Stream<ProgressoAnalise>.fromIterable(
           <ProgressoAnalise>[_concluido(resumo: _resumo())],
         ),
-        salvarGravacao: (caminho, {titulo = '', tom, rotulo}) async => SongSummary(
-          id: 'lugar-1234abcd',
-          title: titulo,
-            titulo: titulo,
-          key: tom,
-          artist: null,
-          sections: 0,
-          chords: const <String>[],
-          core: 'falso',
-          temGravacao: true,
-        ),
+        salvarGravacao: (caminho, {titulo = '', tom, rotulo}) async =>
+            SongSummary(
+              id: 'lugar-1234abcd',
+              title: titulo,
+              titulo: titulo,
+              key: tom,
+              artist: null,
+              sections: 0,
+              chords: const <String>[],
+              core: 'falso',
+              temGravacao: true,
+            ),
         salvarCifra: (_, __) async => throw Exception('cifra falhou'),
       ),
     );
@@ -918,10 +968,16 @@ void main() {
     await tester.tap(find.text('Escolher arquivo de áudio'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Na biblioteca: lugar'), findsOneWidget,
-        reason: 'sem editar os dados, o título fica o cru da gravação');
-    expect(find.textContaining('cifra falhou'), findsNothing,
-        reason: 'a cifra pode ser gerada depois; a gravação já está salva');
+    expect(
+      find.text('Na biblioteca: lugar'),
+      findsOneWidget,
+      reason: 'sem editar os dados, o título fica o cru da gravação',
+    );
+    expect(
+      find.textContaining('cifra falhou'),
+      findsNothing,
+      reason: 'a cifra pode ser gerada depois; a gravação já está salva',
+    );
   });
 
   testWidgets('falha ao salvar a análise aparece na tela', (tester) async {
@@ -938,7 +994,10 @@ void main() {
     await tester.tap(find.text('Escolher arquivo de áudio'));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('Não foi possível salvar a análise'), findsOneWidget);
+    expect(
+      find.textContaining('Não foi possível salvar a análise'),
+      findsOneWidget,
+    );
     expect(find.textContaining('disco cheio'), findsOneWidget);
   });
 
@@ -1067,10 +1126,7 @@ void main() {
       find.text('Memória insuficiente agora para separar localmente.'),
       findsOneWidget,
     );
-    expect(
-      find.textContaining('memória insuficiente agora'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('memória insuficiente agora'), findsOneWidget);
     // O aviso está **depois** do botão; para lê-lo, volta-se a subir.
     await tester.scrollUntilVisible(
       find.text('Separar stems'),
@@ -1123,7 +1179,8 @@ void main() {
           disponivelBytes: BigInt.from(2500000000),
           requisitoBytes: BigInt.from(4294967296),
           pode: false,
-          motivo: 'memória insuficiente agora: precisa de ~4 GB livres e há 2.3 GB',
+          motivo:
+              'memória insuficiente agora: precisa de ~4 GB livres e há 2.3 GB',
         ),
       ),
     );
@@ -1239,10 +1296,7 @@ void main() {
     await tester.tap(find.text('Baixar separador (136 MB)'));
     await tester.pumpAndSettle();
 
-    expect(
-      find.textContaining('a origem respondeu 404'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('a origem respondeu 404'), findsOneWidget);
   });
 
   testWidgets('separa os stems e mostra separador, cache e hash do modelo', (
@@ -1369,53 +1423,54 @@ void main() {
     expect(find.textContaining('Linhas derrubadas: 0'), findsOneWidget);
   });
 
-  testWidgets('o aviso da letra diz a causa: conteúdo fora da letra (E-001 F2)', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(1200, 4000);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      _app(
-        escolher: () async => '/tmp/x.wav',
-        analisar: (_) => Stream<ProgressoAnalise>.fromIterable(
-          <ProgressoAnalise>[_concluido(resumo: _resumo())],
+  testWidgets(
+    'o aviso da letra diz a causa: conteúdo fora da letra (E-001 F2)',
+    (tester) async {
+      tester.view.physicalSize = const Size(1200, 4000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        _app(
+          escolher: () async => '/tmp/x.wav',
+          analisar: (_) => Stream<ProgressoAnalise>.fromIterable(
+            <ProgressoAnalise>[_concluido(resumo: _resumo())],
+          ),
+          medir: (_, __, ___) async => const AderenciaResumo(
+            palavrasLetra: 8,
+            casadas: 8,
+            cobertura: 1.0,
+            foraDaLetra: 12,
+            foraDaLetraEmBloco: 12,
+            repeticoes: 0,
+            linhasDerrubadas: 0,
+            diagnostico: 'conteudo_fora',
+            avisoLetraIncompleta: true,
+            fonte: 'voz',
+          ),
         ),
-        medir: (_, __, ___) async => const AderenciaResumo(
-          palavrasLetra: 8,
-          casadas: 8,
-          cobertura: 1.0,
-          foraDaLetra: 12,
-          foraDaLetraEmBloco: 12,
-          repeticoes: 0,
-          linhasDerrubadas: 0,
-          diagnostico: 'conteudo_fora',
-          avisoLetraIncompleta: true,
-          fonte: 'voz',
-        ),
-      ),
-    );
+      );
 
-    await tester.tap(find.text('Escolher arquivo de áudio'));
-    await tester.pumpAndSettle();
-    final campos = find.byType(TextField);
-    await tester.enterText(campos.at(0), 'Santo, santo');
-    await tester.enterText(campos.at(1), 'santo santo');
-    await tester.scrollUntilVisible(
-      find.text('Medir aderência'),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Medir aderência'));
-    await tester.pumpAndSettle();
+      await tester.tap(find.text('Escolher arquivo de áudio'));
+      await tester.pumpAndSettle();
+      final campos = find.byType(TextField);
+      await tester.enterText(campos.at(0), 'Santo, santo');
+      await tester.enterText(campos.at(1), 'santo santo');
+      await tester.scrollUntilVisible(
+        find.text('Medir aderência'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Medir aderência'));
+      await tester.pumpAndSettle();
 
-    expect(
-      find.textContaining('A gravação canta trechos que a letra não lista'),
-      findsOneWidget,
-    );
-    expect(find.textContaining('Fora da letra: 12'), findsOneWidget);
-  });
+      expect(
+        find.textContaining('A gravação canta trechos que a letra não lista'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Fora da letra: 12'), findsOneWidget);
+    },
+  );
 
   testWidgets('o aviso separa "outra versão" de "conteúdo fora" (E-001 F2)', (
     tester,
@@ -1523,13 +1578,16 @@ void main() {
           <ProgressoAnalise>[_concluido(resumo: _resumo())],
         ),
         cifraComGrade:
-            (caminho, letra, titulo, {
+            (
+              caminho,
+              letra,
+              titulo, {
               compasso,
               List<PalavraTempo> palavras = const <PalavraTempo>[],
             }) async {
-          expect(letra, contains('Santo'));
-          return '{title: Teste}\n[C]Santo, [G]santo';
-        },
+              expect(letra, contains('Santo'));
+              return '{title: Teste}\n[C]Santo, [G]santo';
+            },
         lerCifra: (_) async => const SongDetail(
           title: 'Teste',
           key: 'C',
@@ -1625,11 +1683,15 @@ void main() {
     await tester.pumpWidget(
       _app(
         escolher: () async => '/tmp/musica.wav',
-        analisar: (_) => Stream<ProgressoAnalise>.value(_concluido(resumo: _resumo())),
+        analisar: (_) =>
+            Stream<ProgressoAnalise>.value(_concluido(resumo: _resumo())),
         verWhisper: () => true,
         transcrever: (caminho, {String? caminhoModelo}) async {
           chamadas.add(caminho);
-          return (texto: 'Santo, santo, santo', palavras: const <PalavraTempo>[]);
+          return (
+            texto: 'Santo, santo, santo',
+            palavras: const <PalavraTempo>[],
+          );
         },
       ),
     );
@@ -1642,13 +1704,56 @@ void main() {
 
     // O aviso do termo §7.6 aparece antes de qualquer execução.
     expect(find.text('Transcrição experimental'), findsOneWidget);
-    expect(find.textContaining('conferência humana é obrigatória'), findsOneWidget);
+    expect(
+      find.textContaining('conferência humana é obrigatória'),
+      findsOneWidget,
+    );
 
     await tester.tap(find.text('Transcrever'));
     await tester.pumpAndSettle();
 
     expect(chamadas, <String>['/tmp/musica.wav']);
     expect(find.text('Santo, santo, santo'), findsOneWidget);
+  });
+
+  testWidgets('instrumental não transcreve e avisa (gate vocal)', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final chamadas = <String>[];
+    await tester.pumpWidget(
+      _app(
+        escolher: () async => '/tmp/musica.wav',
+        analisar: (_) =>
+            Stream<ProgressoAnalise>.value(_concluido(resumo: _resumo())),
+        verWhisper: () => true,
+        separar: (_) async => stemsFalsos(),
+        avaliarVoz: (_, __) async =>
+            const ResultadoGate(presente: false, fracao: 0.002),
+        transcrever: (caminho, {String? caminhoModelo}) async {
+          chamadas.add(caminho);
+          return (
+            texto: 'não devia transcrever',
+            palavras: const <PalavraTempo>[],
+          );
+        },
+      ),
+    );
+
+    await tester.tap(find.text('Escolher arquivo de áudio'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Separar stems'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Transcrever (experimental)'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Transcrever'));
+    await tester.pumpAndSettle();
+
+    // O gate desliga a transcrição e a tela diz por quê.
+    expect(chamadas, isEmpty);
+    expect(find.textContaining('Instrumental'), findsOneWidget);
   });
 
   testWidgets('cancelar o aviso não roda a transcrição (F4.3)', (tester) async {
@@ -1659,7 +1764,8 @@ void main() {
     await tester.pumpWidget(
       _app(
         escolher: () async => '/tmp/musica.wav',
-        analisar: (_) => Stream<ProgressoAnalise>.value(_concluido(resumo: _resumo())),
+        analisar: (_) =>
+            Stream<ProgressoAnalise>.value(_concluido(resumo: _resumo())),
         verWhisper: () => true,
         transcrever: (_, {String? caminhoModelo}) async {
           rodou = true;
@@ -1688,7 +1794,8 @@ void main() {
     await tester.pumpWidget(
       _app(
         escolher: () async => '/tmp/musica.wav',
-        analisar: (_) => Stream<ProgressoAnalise>.value(_concluido(resumo: _resumo())),
+        analisar: (_) =>
+            Stream<ProgressoAnalise>.value(_concluido(resumo: _resumo())),
         ehDesktop: () => true,
         verWhisper: () => false,
       ),
@@ -1716,7 +1823,8 @@ void main() {
     await tester.pumpWidget(
       _app(
         escolher: () async => '/tmp/musica.wav',
-        analisar: (_) => Stream<ProgressoAnalise>.value(_concluido(resumo: _resumo())),
+        analisar: (_) =>
+            Stream<ProgressoAnalise>.value(_concluido(resumo: _resumo())),
         ehDesktop: () => false,
       ),
     );
@@ -1765,7 +1873,8 @@ void main() {
     Future<void> Function(String?)? salvarModelo,
     Future<void> Function(ModeloWhisper)? removerModelo,
     Future<ResultadoTranscricao> Function(String, {String? caminhoModelo})?
-  transcrever,
+    transcrever,
+    Future<ResultadoGate> Function(Stems, String)? avaliarVoz,
   }) async {
     tester.view.physicalSize = const Size(1200, 2400);
     tester.view.devicePixelRatio = 1.0;
@@ -1783,7 +1892,7 @@ void main() {
         transcrever:
             transcrever ??
             (_, {String? caminhoModelo}) async =>
-            (texto: 'letra transcrita', palavras: const <PalavraTempo>[]),
+                (texto: 'letra transcrita', palavras: const <PalavraTempo>[]),
       ),
     );
     await tester.tap(find.text('Escolher arquivo de áudio'));
@@ -1817,7 +1926,9 @@ void main() {
     expect(salvos, <String?>['medium-q5_0']);
   });
 
-  testWidgets('a transcrição usa o modelo em uso e diz qual foi', (tester) async {
+  testWidgets('a transcrição usa o modelo em uso e diz qual foi', (
+    tester,
+  ) async {
     String? usado;
     await abrirComModelos(
       tester,
@@ -1857,11 +1968,14 @@ void main() {
     expect(removidos, <String>['medium-q5_0']);
   });
 
-  testWidgets('copiar a letra preenche a transcrição em um clique', (tester) async {
+  testWidgets('copiar a letra preenche a transcrição em um clique', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       _app(
         escolher: () async => '/tmp/musica.wav',
-        analisar: (_) => Stream<ProgressoAnalise>.value(_concluido(resumo: _resumo())),
+        analisar: (_) =>
+            Stream<ProgressoAnalise>.value(_concluido(resumo: _resumo())),
       ),
     );
     await tester.tap(find.text('Escolher arquivo de áudio'));
@@ -1951,7 +2065,10 @@ void main() {
           ],
         ),
         cifraComGrade:
-            (caminho, letra, titulo, {
+            (
+              caminho,
+              letra,
+              titulo, {
               String? compasso,
               List<PalavraTempo> palavras = const <PalavraTempo>[],
             }) async {
@@ -1987,47 +2104,48 @@ void main() {
     expect(recebidas.first.inicioS, 12.0);
   });
 
-  testWidgets('sem modelo instalado a mensagem fala do modelo, não do binário', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      _app(
-        escolher: () async => '/tmp/musica.wav',
-        analisar: (_) =>
-            Stream<ProgressoAnalise>.value(_concluido(resumo: _resumo())),
-        verWhisper: () => true,
-        modelosWhisper: () async => <ModeloWhisper>[
-          ModeloWhisper(
-            id: 'large-v3-turbo',
-            rotulo: 'Large v3 turbo (fp16)',
-            nota: 'artefato',
-            url: 'https://exemplo/modelo.bin',
-            sha256: 'c' * 64,
-            bytes: BigInt.from(1625000000),
-            arquivo: 'ggml-large-v3-turbo.bin',
-            instalado: false,
-            padrao: false,
-            caminho: '/tmp/whisper/ggml-large-v3-turbo.bin',
-          ),
-        ],
-      ),
-    );
-    await tester.tap(find.text('Escolher arquivo de áudio'));
-    await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.text('Transcrever (experimental)'),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.pumpAndSettle();
+  testWidgets(
+    'sem modelo instalado a mensagem fala do modelo, não do binário',
+    (tester) async {
+      await tester.pumpWidget(
+        _app(
+          escolher: () async => '/tmp/musica.wav',
+          analisar: (_) =>
+              Stream<ProgressoAnalise>.value(_concluido(resumo: _resumo())),
+          verWhisper: () => true,
+          modelosWhisper: () async => <ModeloWhisper>[
+            ModeloWhisper(
+              id: 'large-v3-turbo',
+              rotulo: 'Large v3 turbo (fp16)',
+              nota: 'artefato',
+              url: 'https://exemplo/modelo.bin',
+              sha256: 'c' * 64,
+              bytes: BigInt.from(1625000000),
+              arquivo: 'ggml-large-v3-turbo.bin',
+              instalado: false,
+              padrao: false,
+              caminho: '/tmp/whisper/ggml-large-v3-turbo.bin',
+            ),
+          ],
+        ),
+      );
+      await tester.tap(find.text('Escolher arquivo de áudio'));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('Transcrever (experimental)'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
 
-    expect(
-      find.text('Baixe um modelo para transcrever (o download está acima).'),
-      findsOneWidget,
-    );
-    expect(
-      find.text('whisper-cli não encontrado neste computador.'),
-      findsNothing,
-    );
-  });
+      expect(
+        find.text('Baixe um modelo para transcrever (o download está acima).'),
+        findsOneWidget,
+      );
+      expect(
+        find.text('whisper-cli não encontrado neste computador.'),
+        findsNothing,
+      );
+    },
+  );
 }

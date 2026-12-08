@@ -175,6 +175,7 @@
   "audioImportSeparate": "Separar stems",
   "separacaoVerificarDeNovo": "Comprobar de nuevo",
   "audioImportStemsReady": "Stems listos",
+  "audioImportInstrumental": "Instrumental: sin voz para transcribir",
   "audioImportCached": "desde caché",
   "audioImportSeparated": "separado ahora",
   "audioImportSeparateFailed": "No se pudieron separar los stems",

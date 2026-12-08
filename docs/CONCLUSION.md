@@ -3452,3 +3452,9 @@ música (08→pt, 11→en) com duas passadas de ASR.
 
 `transcreverComWhisper` roda pt/en/es e escolhe pelo menor p do último
 segmento (08→pt, 11→en). 7 testes do arquivo, 231 Flutter, analyze limpo.
+
+## 2026-12-08 · Gate de presença vocal no app
+
+`gate_vocal.dart` (Dart) usa o `mixarStems` + o vocal do ft instalado: a razão
+vocal/mix rejeita a 03 e a tela avisa “Instrumental”, sem ASR. 5 testes unit +
+1 de widget; 237 Flutter; ci-local verde.

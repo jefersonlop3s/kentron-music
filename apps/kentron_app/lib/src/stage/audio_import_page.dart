@@ -9,6 +9,7 @@ import 'package:kentron_app/src/stage/biblioteca_dir.dart';
 import 'package:kentron_app/src/stage/chord_dictionary_page.dart';
 import 'package:kentron_app/src/stage/cifra_renderizada.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
+import 'package:kentron_app/src/stage/gate_vocal.dart';
 import 'package:kentron_app/src/stage/grafia.dart';
 import 'package:kentron_app/src/stage/menu_principal.dart';
 import 'package:kentron_app/src/stage/modelo_do_whisper.dart';
@@ -253,6 +254,7 @@ class AudioImportPage extends StatefulWidget {
     this.salvarCifraTexto = salvarCifraTextoNaBiblioteca,
     this.medirAfinacao = medirAfinacaoDaGravacao,
     this.transcrever = transcreverComWhisper,
+    this.avaliarVoz = avaliarVozDoStems,
     this.verWhisper = whisperDisponivel,
     this.ehDesktop = ehPlataformaDesktop,
     this.informacoesPesos = carregarInformacoesDosPesos,
@@ -356,6 +358,10 @@ class AudioImportPage extends StatefulWidget {
     String? caminhoModelo,
   })
   transcrever;
+
+  /// Decide se há voz para transcrever (gate por razão vocal/mix). Default: o
+  /// mixdown do Estudo + o vocal do `htdemucs_ft` já instalado.
+  final Future<ResultadoGate> Function(Stems, String) avaliarVoz;
 
   /// Diz se o `whisper-cli` está disponível. Default: o caminho do runbook.
   final bool Function() verWhisper;
@@ -662,6 +668,18 @@ class _AudioImportPageState extends State<AudioImportPage> {
       _modeloTranscritor = null;
     });
     try {
+      final stems = _stems;
+      if (stems != null) {
+        final gate = await widget.avaliarVoz(stems, caminho);
+        if (!gate.presente) {
+          if (!mounted) return;
+          setState(
+            () =>
+                _erroTranscricao = CoreL10n.of(context).audioImportInstrumental,
+          );
+          return;
+        }
+      }
       final modelo = _modeloEmUso;
       // A escolha explícita manda; o `whisper-cli` recebe o caminho, não deixa
       // o núcleo escolher "o primeiro da pasta".
@@ -680,7 +698,9 @@ class _AudioImportPageState extends State<AudioImportPage> {
         _palavrasTranscritas = resultado.palavras;
       });
       // O log do host diz qual modelo produziu o texto (atribuição do erro).
-      debugPrint('whisper: ${modelo?.rotulo ?? 'modelo padrão'} (${modelo?.caminho ?? 'disco'})');
+      debugPrint(
+        'whisper: ${modelo?.rotulo ?? 'modelo padrão'} (${modelo?.caminho ?? 'disco'})',
+      );
     } on Object catch (erro) {
       if (!mounted) return;
       setState(() => _erroTranscricao = '$erro');
@@ -1373,7 +1393,11 @@ class _AudioImportPageState extends State<AudioImportPage> {
               ] else ...<Widget>[
                 Row(
                   children: <Widget>[
-                    Icon(Icons.check_circle_outline, size: 16, color: cores.primary),
+                    Icon(
+                      Icons.check_circle_outline,
+                      size: 16,
+                      color: cores.primary,
+                    ),
                     const SizedBox(width: 6),
                     Text(l10n.modeloWhisperEmUso),
                     const Spacer(),
@@ -1961,12 +1985,10 @@ class _ResumoDaAnalise extends StatelessWidget {
                   cifra: null,
                 ),
             ],
-            duracao: Duration(
-              milliseconds: (resumo.duracaoS * 1000).round(),
-            ),
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const ScorePage()),
-            ),
+            duracao: Duration(milliseconds: (resumo.duracaoS * 1000).round()),
+            onTap: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute<void>(builder: (_) => const ScorePage())),
           ),
         ],
         if (resumo.textura.isNotEmpty) ...<Widget>[

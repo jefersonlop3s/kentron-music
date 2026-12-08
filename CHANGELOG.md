@@ -1,4 +1,12 @@
 # Changelog
+## [feito] Gate de presença vocal no app (2026-12-08)
+
+`gate_vocal.dart` usa o **`mixarStems` + o vocal do `htdemucs_ft` já
+instalado**: a razão vocal/mix rejeita a 03 (fração 0,002 × 0,44–0,52 nas
+vozes) e a tela avisa “Instrumental: sem voz para transcrever”, sem rodar o
+ASR. Sem tocar a ponte FFI. 5 testes unit + 1 de widget; **237 Flutter**;
+analyze limpo; `ci-local` verde.
+
 ## [feito] Transcrição escolhe o idioma pelo p_min (2026-12-08)
 
 `transcreverComWhisper` roda **pt, en e es** e escolhe pelo **menor p do último
