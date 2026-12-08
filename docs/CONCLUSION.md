@@ -3440,3 +3440,10 @@ O dono ouviu 3 trechos × 5 candidatas às cegas: **Mel 1,33 · MIMO 1,67 · ft
 distorcido” explica o SCNet em último. O WER não previu. Proposta: SCNet fora
 do default (preview/gate); Mel/MIMO qualidade desktop; R1 no mix + ft; “só voz”
 de qualidade pós-R1. Decisão do dono pendente.
+
+## 2026-12-08 · Revisão confirmada; gate no ft; idioma por p_min
+
+O dono confirmou: SCNet fora do default (preview/gate); Mel/MIMO qualidade
+desktop; R1 no mix + ft; UI com “original”. O gate da 03 funciona no ft já
+instalado. No idioma, o auto/en piora a 08 e melhora a 11; o p_min escolhe por
+música (08→pt, 11→en) com duas passadas de ASR.

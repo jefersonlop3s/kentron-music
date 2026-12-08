@@ -1,4 +1,12 @@
 # Changelog
+## [medido] Revisão confirmada; gate no ft; idioma por p_min (2026-12-08)
+
+O dono confirmou a revisão do “só voz”: **SCNet fora do default** (preview/gate),
+**Mel/MIMO** qualidade desktop, **R1 no mix + htdemucs_ft**, UI com “original”.
+O gate da 03 funciona no **ft já instalado** (p90 0,003 × 0,75–0,95). No idioma,
+`-l auto`/`-l en` **piora a 08** (0,056 → 0,306) e melhora a 11 (0,265 → 0,235);
+**p_min** escolhe o idioma por música (08→pt, 11→en), duas passadas de ASR.
+
 ## [medido] Teste cego do “só voz”: SCNet último; Mel e MIMO no topo (2026-12-08)
 
 3 trechos × 5 candidatas, nível equalizado, às cegas: **Mel 1,33 · MIMO 1,67 ·

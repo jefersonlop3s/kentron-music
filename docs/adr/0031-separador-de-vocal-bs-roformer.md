@@ -375,7 +375,7 @@ ruído distorcido”*. O SCNet ficou em último em 2 de 3; o mix ganha dele onde
 isolado distorce. **O WER não previu a escuta** (SCNet 0,138 × Mel 0,117 × MIMO
 0,116).
 
-**Revisão proposta (decisão do dono pendente):**
+**Revisão confirmada pelo dono (2026-12-08):**
 1. O **SCNet sai do default de “só voz”**; fica como **preview barato com aviso**
    e como **gate** (razão vocal/mix na 03).
 2. **Mel** (1º) e **MIMO** (2º) são as opções de qualidade, **desktop**; o MIMO
