@@ -1,6 +1,6 @@
 # ADR-0032 — Alinhador de sílaba cantada (proposta)
 
-Status: **Proposta** (2026-12-08). Aguarda o dono.
+Status: **Aceito pelo dono em 2026-12-08** (a **direção**: o alinhador por sílaba é viável; **não integrar agora**; reavaliar com o desktop pós-R1. O split proporcional continua o padrão).
 Repositórios/contratos afetados: `crates/mir_engine` (`lyrics::silabas`,
 `sheet`), `crates/kentron_ffi` (ponte do `PalavraTempo`/tempos), o app
 (`CifraRenderizada`), e o pipeline de ASR (Whisper/Qwen3-ForcedAligner).
