@@ -20,6 +20,10 @@ Um placar de trials é um instrumento, e instrumento descalibrado mente com a me
 9. **Mudou o número de classes, o conjunto ou a forma do prompt: os baselines viraram história.** Menos classes é tarefa mais fácil.
 10. **Medir o agente de ponta a ponta**: o harness de medição tem de fazer o que o usuário faria (responder diálogos, parar no prazo), senão mede o próprio travamento. Confira quem escreveu cada turno antes de acreditar num placar por turno. Placar de tool-calling num papel não transfere para outro.
 11. **Desempenho**: compare decode com decode e prefill com prefill; cache de prefixo e throttling térmico são variáveis experimentais — controle ou registre.
+12. **Métrica de texto não mede escuta.** O WER achava o SCNet o “melhor custo” (0,138) e o teste cego o pôs **último** (4,33); o Mel (0,117) ganhou o ouvido. Antes de escolher modelo para **ouvir**, rode um [teste cego de áudio](skill:teste-cego-de-audio) com nível equalizado e o dono como ouvinte.
+13. **A verdade pode estar incompleta — e aí a métrica pune o acerto.** Os PDFs são a **letra oficial**, não a performance: o “Quanto” da 13 e o “Jesus!” da 12 são **ad-libs cantados** (razão vocal alta); o WER contra o PDF os conta como inserção. A 01 é um medley com verdade parcial. Antes de “corrigir” o número, pergunte **o que é a verdade** (letra oficial? performance? trecho?) e registre a incompletude.
+14. **Ajustar e medir no mesmo conjunto é overfit.** O 27,7 s foi escolhido nas mesmas 9 faixas em que foi medido, com sensibilidade de **0,2 s** (27,5 conserta a 13 e quebra a 12). O número é um **ponto**, não uma regra; para generalizar, holdout com músicas que não participaram da escolha.
+15. **Amostra de conveniência não é o catálogo.** As 9 faixas (com PDF e vocal válido) deram **0,114 ± 0,06 (IC95)**, sd 0,078; a diferença BS 0,112 × MIMO 0,116 × Mel 0,117 é **ruído**, e o “catálogo total” não foi medido. Diga o que a amostra é (e não é) antes de ordenar modelos por 0,003; 1 ouvinte decide o produto, não representa o público.
 
 ## Higiene de processo
 

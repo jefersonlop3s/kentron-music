@@ -103,6 +103,10 @@ Transversais (carregar sempre): `vies-de-plausibilidade`, `disciplina-de-validac
 | `lote-nao-e-sequencia` | antes de agrupar comandos dependentes num mesmo lote |
 | `toolchain-unica` | ao ver aviso de duplicata no doctor ou gate que reprova só num contexto |
 | `hinario-e-dominio-publico` | ao ingerir ficha de hinário, ao decidir se um hino pode ter letra no app e ao avaliar a camada de tradução brasileira |
+| `teste-cego-de-audio` | ao decidir qualidade de áudio (separador, “só voz”) e antes de escolher modelo por WER/SDR |
+| `gate-vocal-e-instrumental` | quando o ASR alucinar em instrumental, janela sem PDF, e antes de cortar/mascarar a cauda |
+| `cifra-acorde-por-silaba` | ao mexer na cifra/renderer e quando o acorde aparecer fora da sílaba |
+| `separador-onnx-em-rust` | ao exportar separador de áudio para ONNX/ORT e ao lidar com a borda do chunk |
 | `ocr-em-digitalizacao` | quando o dado só existe em PDF escaneado (sem camada de texto) |
 | `relatorio-de-status` | quando o usuário perguntar "qual o status do projeto", "status", "como está o projeto", "progresso", ou qualquer variação |
 | `alfa-assistido-em-flutter-web` | ao planejar teste E2E de Flutter web — o canvas esconde seletores DOM; prefira `flutter test` nativo ou coordenadas de clique |

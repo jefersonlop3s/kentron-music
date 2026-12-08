@@ -3465,3 +3465,12 @@ A medição mostrou os acordes dentro da palavra (a 13: 5 num subtoken; a 11/15:
 frases com 10–11 ataques; linha até 271 chars). O `sheet` já posicionava na
 sílaba; o `CifraRenderizada` quebrava os dois `Text` em pontos diferentes. Agora
 não quebra e rola na horizontal; teste de widget novo.
+
+## 2026-12-08 · Sessão: skills e o mapa dos aprendizados
+
+A sessão fechou com: WER real (BS 0,112 · MIMO 0,114 · Mel 0,117 · mix 0,134 ·
+SCNet 0,138 · ft 0,145; **0,114 ± 0,06**), teste cego (SCNet **último**), gate
+vocal por razão (o ft basta), idioma por p_min, cifra na sílaba e renderer sem
+quebra. Skills novas: `teste-cego-de-audio`, `gate-vocal-e-instrumental`,
+`cifra-acorde-por-silaba`, `separador-onnx-em-rust`; `medicao-sem-autoengano`
+atualizada. Mapa: [sessão](insights/2026-12-08-sessao-aprendizados.md).

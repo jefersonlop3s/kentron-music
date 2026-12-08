@@ -1,0 +1,80 @@
+---
+name: separador-onnx-em-rust
+description: Como portar um separador de áudio (BS-RoFormer/MIMO, Demucs) para ONNX e rodar no Rust/ORT sem perder a saída — o STFT complexo que o exporter não aceita, o STFT mascarado + iSTFT no Rust (rustfft), o chunk 4 s/50%, o chunk final N−2,3 s, as 2 iterações com consistência, o small2 × large3 e o custo (3,7 GiB/22,7 s × 155 s/9,4 GiB). Carregar ao exportar modelo de áudio para ONNX/ORT, quando o exporter falhar no STFT/ISTFT, e ao lidar com a borda do chunk.
+---
+
+# Separador de áudio em ONNX + Rust
+
+Caso de origem (2026-12-08): o **MIMO BS-RoFormer** (Sony, MIT) era PyTorch
+CUDA-only e o TorchScript exporter **não tem `istft`/`view_as_complex`**. O
+caminho que funcionou entregou a qualidade de BS (WER **0,114**) e o custo ficou
+claro: **small2 = 22,7 s/30 s e 3,7 GiB**; **large3 = 155 s/30 s e 9,4 GiB**.
+
+## O export que não funciona
+
+- `torch.onnx.export` (TorchScript) do `BSRoformer.forward` falha em
+  `STFT does not currently support complex types` e depois em
+  `view_as_complex`.
+- `dynamo=True` falha na decomposição do grafo (hyper_connections/rotary).
+- O PyTorch oficial exige CUDA (`assert torch.cuda.is_available()`); no Mac,
+  patchear **só no clone de teste** (remover o assert) e rodar em MPS/CPU.
+
+## O export que funciona
+
+1. `torch.stft(..., return_complex=False)` (o exporter tem `STFT` para real,
+   não para complexo).
+2. Multiplicar a máscara em **real/imag** (sem `view_as_complex`):
+   `re = a_re*m_re − a_im*m_im`, `im = a_re*m_im + a_im*m_re`.
+3. `return_spec=True` no forward: devolver o **STFT mascarado**
+   `(b, n_src, n_ch, f, t, 2)` em vez de fazer o iSTFT.
+4. **iSTFT no Rust** (`rustfft`): Hann 2048/512, `center=True`, janela
+   periódica, overlap-add, dividir pela soma dos quadrados da janela.
+5. `flash_attn=False` na config (atenção por `einsum`, exportável).
+6. Exportar só o **backbone**; o wrapper MIMO (normalização, iterações,
+   consistência) fica no host.
+
+## O wrapper (domínio da onda)
+
+- Normalizar cada chunk por `1/max|chunk|`; entrada `(1, 2, 2, L)` =
+  `(mix/2)` repetido nas 2 fontes.
+- Por iteração: `y = backbone(x, t)`; consistência
+  `x = y + (sum(x) − sum(y))/2`; `t = 0` e `0,5` (2 iterações).
+- Re-escalar por `1/scale`; fonte 0 = vocais.
+
+## Chunking e a borda
+
+- Janela **4 s**, **50%** de overlap; grade oficial
+  `ceil(max(N−overlap,0)/shift)+1`.
+- **A borda:** o último chunk começa em **N − 2,3 s** (27,7 s em 30 s), com
+  padding até 4 s — não no chunk padding da grade (28 s). As palavras finais
+  ficam no **meio** da janela. Cross-fade **bartlett** oficial.
+- **27,7 é ponto, não regra**: 27,8/27,9 falham; 27,5 conserta a 13 e quebra a
+  12. A cauda pode ser **ad-lib** (canto real) — não cortar sem a letra.
+- O `make_audio_batch` oficial cria **15 chunks** (o último em 28 s, com
+  padding); omitir o último chunk deixa a última palavra errada.
+
+## Custo medido (30 s)
+
+| variante | WER (9) | tempo | memória | peso |
+|---|---|---|---|---|
+| **small2** | **0,114** | **22,7 s** (ORT CPU) | **3,7 GiB** | 68 MB |
+| large3 | 0,116 | 155 s (ORT CPU) | 9,4 GiB | 290 MB |
+| **SCNet** (comparação) | 0,138 | **4,2 s** | 2,5 GiB | 12,9 MB |
+| Demucs 6-stem (já no app) | — | ~0,8× | ~4,1 GiB | 136 MB |
+
+- **CoreML EP travou >30 min** para 30 s — inviável no grafo.
+- **int8** (20,4 MB) ficou **mais lento** (27 s); **25% overlap** sem ganho.
+- O small2 é o compromisso; o large não se paga. **Mobile**: 3,7 GiB no Mac
+  torna o small2 desktop-only na prática.
+
+## Regras
+
+1. **O exporter não faz iSTFT**: devolver o STFT mascarado e fazer o iSTFT no
+   Rust é o caminho; não tente `view_as_complex`.
+2. **A janela maior reduz a sensibilidade da borda** (o large3 é robusto onde o
+   small2 oscila), mas custa 7× — meça antes.
+3. **O chunk final é um parâmetro**, não uma constante mágica: meça offsets e
+   valide em holdout; a cauda pode ser canto.
+4. **Memória é gate**: 3,7 GiB no Mac; no aparelho, a guarda da ADR-0028 decide.
+5. **Licença dos pesos** antes do port: o viperx não tem; o MIMO/Mel/SCNet têm
+   (MIT). Sem licença, fica no laboratório.
