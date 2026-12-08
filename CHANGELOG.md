@@ -1,4 +1,15 @@
 # Changelog
+## [docs] Estado consolidado do E-002 e a lição da seleção de material (2026-12-08)
+
+Novo [estado consolidado](../docs/insights/2026-12-08-identidade-de-instrumento-estado.md)
+do E-002: a decisão de 3 classes, as features com os números, a regra
+implementada (8 de 8 na família), os gaps e os próximos passos.
+
+**A lição virou regra de skill** (`medicao-sem-autoengano`): **a seleção do
+material faz o número** (0,43 em notas isoladas × 0,84 em todos os onsets; a
+divergência Rust × Python era seleção) e **rótulo de origem não é verdade de
+treino** (o vídeo que dizia "distorção" mediu OD leve).
+
 ## [feat] Regra de identidade no motor — especificação pronta, medidor experimental (2026-12-08)
 
 `mir_engine::identidade` ganhou `classificar_familia` (a regra medida, 11 testes)

@@ -3703,3 +3703,10 @@ inflava a retenção) e abdica com menos de 3. Nos arquivos de referência a fam
 acerta 8 de 8 — piano/órgão → classe 1, violões/guitarras/nylon → classe 2. Só o
 sub-rótulo 1a × 1b é frágil (pedal), mas as duas são a classe 1. Falta o tempo de
 ataque com janela limitada para separar 1a de 1b.
+
+## 2026-12-08 · Estado consolidado do E-002 e a lição da seleção
+
+O E-002 fica com o estado consolidado (3 classes, features, 8 de 8 na família,
+gaps declarados). A lição da sessão virou regra de skill: **a seleção do material
+faz o número** (a divergência Rust × Python era seleção, não feature) e **rótulo
+de origem não é verdade de treino**.
