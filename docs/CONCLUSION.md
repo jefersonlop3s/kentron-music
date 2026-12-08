@@ -3422,3 +3422,13 @@ borda final foi corrigida com o último chunk em **N − 2,3 s** e cross-fade
 bartlett oficial: nas 9, **0,114 (29/254)**, paridade com o PyTorch; a 13 sai de
 0,267 para 0,067, sem perder 12/15. Custo desktop: 22,7 s/30 s e 3,7 GiB; o
 large fica como fallback (155 s/9,4 GiB). Hospedagem do ONNX depois da R1.
+
+## 2026-12-08 · Correção: 27,7 s é ponto, não regra
+
+O offset de 27,7 s foi escolhido nas mesmas 9 faixas e varia por música. As 9
+são amostra de conveniência: WER 0,114 ± 0,06 (IC95), sd 0,078; BS 0,112 ×
+MIMO 0,116 × Mel 0,117 é ruído. A verdade das caudas: a 12 termina em “eu não
+quero ir” e a 13 em “mim”; os “Jesus!”/“Quanto” são inserções no instrumental.
+O 27,7 reduz a alucinação da 13 de 4 para 1, mas não recupera a letra. O fix é
+o gate/trim vocal; a seleção por p_min é fallback. O MIMO desktop se sustenta
+no custo/licença, não no WER.

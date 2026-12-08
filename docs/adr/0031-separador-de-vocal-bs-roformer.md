@@ -329,3 +329,31 @@ int8 27 s).
 
 **Pós-R1:** implementar o iSTFT/wrapper/chunking em Rust (`rustfft`), com o
 **0,114** como régua, e decidir a hospedagem (ADR-0027) do ONNX exportado.
+
+### Limite estatístico e a verdade das caudas (2026-12-08)
+
+O dono levantou o furo: o **27,7 s varia por música** e a média não representa o
+catálogo. Confirmado pelos dados:
+
+- As 9 faixas são uma **amostra de conveniência** (as que têm PDF e vocal
+  válido), não uma amostra do catálogo. WER 0,114, **sd 0,078, SEM 0,026,
+  IC95 ≈ [0,054; 0,174]**. A diferença BS 0,112 × MIMO 0,116 × Mel 0,117 é
+  **ruído**; a ordenação de 0,113 a 0,145 não é estatisticamente distinguível.
+- O **27,7 s é um ponto medido**, não uma regra: 27,5/27,7/27,8/27,9 trocam
+  palavras; o ótimo depende do conteúdo. A "palavra no meio da janela" é
+  heurística, não lei.
+- **A verdade das caudas:** a 12 termina em **“eu não quero ir”** — o “Jesus!”
+  do chunk de 28 s e o “E aí” do 27,5 são **inserções**; a 13 termina em
+  **“mim”** — o “Quanto” do 27,7 e o “Quando nada tem razão” do 28 s são
+  **inserções**. Ou seja: o 27,7 reduz a alucinação da 13 de 4 para 1 palavra,
+  mas **não recupera a letra**. A 15 (“Mandaste Jesus”) é a exceção em que a
+  cauda é canto de verdade.
+- **O fix real é o gate/trim de presença vocal:** cortar a cauda instrumental
+  antes do ASR (ou descartar palavras depois da última frase vocal). É o item
+  aberto do PENDING; a seleção por confiança (p_min) escolhe 27,8 na 13
+  (0,748 × 0,221 do 28 s), mas ainda insere uma palavra — é fallback, não
+  solução.
+- **O que continua válido:** a decisão do BS (sem licença), o custo do MIMO
+  desktop (22,7 s/30 s, 3,7 GiB contra SCNet 4,2 s/2,5 GiB) e o R1 com
+  SCNet+mix. O **ganho de qualidade** do MIMO sobre o mix (0,116 × 0,134) está
+  dentro do IC; não é ele que sustenta a decisão, é o custo/licença.

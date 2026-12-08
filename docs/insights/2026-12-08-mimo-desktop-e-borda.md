@@ -74,3 +74,18 @@ quebra a 12. O ponto é sensível; 27,7 é o medido.
   contra este (0,114).
 - Hospedagem do ONNX (decisão pós-R1; ADR-0027 exige URL e sha256).
 - Teste nos dois sentidos (com e sem o peso) no desktop.
+
+## Limite estatístico (2026-12-08): 27,7 s é ponto, não regra
+
+- As 9 faixas são amostra de conveniência; WER 0,114, **sd 0,078, SEM 0,026,
+  IC95 ≈ [0,054; 0,174]**. BS 0,112 × MIMO 0,116 × Mel 0,117 é ruído; a
+  ordenação não é estatisticamente robusta. O catálogo total não foi medido.
+- O **27,7 s** foi escolhido nas mesmas faixas que medi (12/13/15) e é sensível
+  a 0,2 s; o ótimo varia por conteúdo. Não é regra de produto.
+- **Verdade das caudas:** a 12 termina em “eu não quero ir” (o “Jesus!” é
+  inserção); a 13 em “mim” (o “Quanto” é inserção). O 27,7 troca 4 palavras
+  alucinadas por 1, mas não recupera a letra. O fix é o **gate/trim vocal**.
+- A seleção por **p_min** do último segmento escolhe 27,8 na 13 (0,748 × 0,221
+  do 28 s) e evita a repetição, mas ainda insere — é fallback.
+- Para generalizar: holdout com mais músicas anotadas e o gate vocal primeiro;
+  a média só vale com amostra que represente o catálogo.

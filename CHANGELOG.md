@@ -1,4 +1,15 @@
 # Changelog
+## [correção] 27,7 s é ponto, não regra; a cauda instrumental insere palavras (2026-12-08)
+
+O dono apontou o furo estatístico: o offset de 27,7 s varia por música e foi
+escolhido nas mesmas 9 faixas. Confirmado: as 9 são amostra de conveniência,
+WER **0,114 ± 0,06 (IC95)**, sd 0,078 — BS 0,112 × MIMO 0,116 × Mel 0,117 é
+ruído. A verdade das caudas: a 12 termina em “eu não quero ir” e a 13 em “mim”;
+os “Jesus!” e “Quanto” são **inserções** no instrumental. O 27,7 reduz a
+alucinação da 13 de 4 para 1, mas não recupera a letra. O fix é o **gate/trim
+vocal**; a seleção por p_min é fallback. O que sustenta o MIMO desktop é o
+custo/licença, não o ganho de WER. Detalhes na ADR-0031 e nos insights.
+
 ## [medido] MIMO desktop-only: borda corrigida, 0,114 nas 9 (2026-12-08)
 
 O dono decidiu **desktop-only** (mobile fora; R1 segue SCNet + mix). A borda
