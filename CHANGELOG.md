@@ -1,4 +1,14 @@
 # Changelog
+## [medido] MIMO BS 0,116 · SCNet 0,138 · Qwen3-ASR 0,250/0,393 (2026-12-07)
+
+O **MIMO BS Large (Sony, MIT)** fecha o WER nas 11 letras em **0,116** — a 0,003
+do BS sem licença (0,113), com licença e **50 s/30 s em MPS** (1140 s em CPU).
+O **SCNet (MIT, 12,9 MB)** dá **0,138** em **4,7 s/30 s** e é o único que não
+falha na 14, então serve à feature “só voz”, não ao texto. No ASR, o
+**Qwen3-ASR-1.7B** deu **0,250** e o **0.6B 0,393** na 15, contra **0,107** do
+Whisper large no mix — nenhum substitui o Whisper em pt cantado. Relatório:
+[WER](docs/insights/2026-12-07-wer-com-verdade-11-letras.md).
+
 ## [medido] WER com a verdade das letras: BS 0,113 · Mel 0,117 · mix 0,134 · ft 0,145 (2026-12-07)
 
 As **11 letras em PDF** (`~/Music/Letras`) viraram a régua. No trecho de 30 s, o **BS (viperx)** é o melhor e **não perde em nenhuma** das 9 faixas válidas; o **Mel-Band (MIT)** chega perto, mas perde em 2; o **ft** é o pior. O **mix + large** (0,134) deixa de ser o teto. Como o BS não tem licença, o **MIMO BS (Sony, MIT)** é o candidato licenciado; o **SCNet (MIT, 12,9 MB)** é o próximo teste. **4 janelas instrumentais** não têm letra e o Whisper alucinou — falta gate de presença vocal. Relatório: [insight](docs/insights/2026-12-07-wer-com-verdade-11-letras.md).

@@ -3388,3 +3388,11 @@ perder), **Mel 0,117** (perde em 2), **mix 0,134**, **ft 0,145**. O BS passaria
 no portão, mas é o viperx sem licença; o **MIMO BS (MIT)** é o candidato
 licenciado, e o **SCNet (MIT, 12,9 MB)** o próximo teste. 4 janelas
 instrumentais não têm letra e o Whisper alucinou — falta gate vocal.
+
+## 2026-12-07 · MIMO BS, SCNet e Qwen3-ASR medidos
+
+O **MIMO BS Large (Sony, MIT)** fecha em **0,116** nas 9 faixas válidas — a 0,003
+do BS sem licença, com licença. Roda em MPS a **50 s/30 s** (1140 s em CPU). O
+**SCNet (MIT, 12,9 MB)** faz **4,7 s/30 s** e **0,138**; é o único que não falha
+na 14, então é o candidato da feature “só voz”. O **Qwen3-ASR-1.7B** (0,250) e o
+**0.6B** (0,393) perdem do Whisper large (0,107) no trecho cantado — não entram.

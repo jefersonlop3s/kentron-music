@@ -170,13 +170,27 @@ Com as **11 letras em PDF** do dono como verdade (`~/Music/Letras`), o trecho de
 | **Mel-Band (MIT)** | 0,117 | 08, 15 |
 | mix + large | 0,134 | — (régua) |
 | htdemucs_ft | 0,145 | 05, 08, 11, 13, 15 |
+| **SCNet (MIT, 12,9 MB)** | 0,138 | 08, 11, 15 (mas é o único que não falha na 14) |
+| **MIMO BS Large (Sony, MIT, 71,4M)** | **0,116** | 08 (empata na 10) |
 
 **O BS passaria no portão de qualidade** (ganha em 11/12/15, não perde em
 nenhuma), **mas é o viperx sem licença**. O Mel-Band (MIT) chega perto, mas
 **perde em 2** — não cumpre “sem perder em nenhuma”. O ft é o pior.
 
-**Consequência:** o caminho licenciado com o perfil do BS é o **MIMO BS (Sony,
-MIT)**; o **SCNet (MIT, 12,9 MB)** é o teste barato seguinte. O mix+large deixa
+**Consequência:** o **MIMO BS Large (Sony, MIT)** foi medido nas 11 faixas:
+**0,116**, praticamente o Mel (0,117) e a **0,003 do BS** — **com licença**.
+Ganha do mix em 11/12/15, perde só em 08 e empata na 10; na 14 falha como
+Mel/BS. Custo: **50 s/30 s em MPS** (1140 s em CPU; o código oficial é
+CUDA-only, mas roda em MPS com `ACCELERATE_USE_MPS_DEVICE=1`, vocal com
+correlação 0,9996 contra o CPU). É **o candidato ao texto com licença**.
+
+O **SCNet (MIT, 12,9 MB)** foi medido: **4,7 s/30 s** (15 faixas em 70 s),
+não melhora o WER (0,138 × 0,134 do mix), mas é **o único que não falha na 14**
+(0,222 × 1,0 dos demais) — candidato da **feature “só voz”**, não do texto.
+
+**ASR:** o **Qwen3-ASR-1.7B** (Apache, 3,4 GB) deu **0,250** na 15 e o **0.6B**
+deu **0,393**, contra **0,107 do Whisper large** no mix. Nenhum substitui o
+Whisper em português cantado; o runtime também é outro (Transformers). O mix+large deixa
 de ser o teto: separar **pode** melhorar a letra, e agora há número.
 
 **Limites:** 9 faixas; 01 é medley com verdade incompleta; 14 é falha do
