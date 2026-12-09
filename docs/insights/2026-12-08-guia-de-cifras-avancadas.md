@@ -1,6 +1,6 @@
 # Guia de cifras avançadas × nosso motor (2026-12-08)
 
-**Material:** `guia_de_padr_es_e_sintaxe_para_cifras_avan_adas.md`. Ele compara os
+**Material:** [o guia](2026-12-08-guia-de-cifras-avancadas-fonte.md) (salvo aqui para leitura). Ele compara os
 formatos (ChordPro, Nashville, lead sheet, iReal, MusicXML) e propõe uma
 **convenção híbrida** de chart de estúdio: andamento, compasso, *feel*, seções com
 **energia/dinâmica/instrumentação**, e ataques (`^` push, `>` acento, `<>` let
