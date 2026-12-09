@@ -154,7 +154,17 @@ generalizar, gravar mais no mesmo sampler não adianta.
 ## 7. Critério de sucesso do lote
 
 O teste que decide é o de **generalização entre gravações**: treinar nas
-gravações antigas e validar em **outra** gravação da mesma classe. Hoje:
+gravações antigas e validar em **outra** gravação da mesma classe. Ele está
+em [`scripts/medir-transferencia.py`](../../scripts/medir-transferencia.py) — o
+**código de saída é o critério**: `0` quando a validação passa de 0 dB, `1`
+quando não, `2` quando não há como medir.
+
+```bash
+scripts/medir-transferencia.py --dados ~/Music/kentron-amostras/lote-2027-01 \
+    --A orgao --B piano --passos 1500
+```
+
+Hoje:
 
 | | modelo | mix | oráculo |
 |---|---|---|---|

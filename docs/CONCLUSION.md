@@ -3815,3 +3815,11 @@ da Apple não serve por licença. O plano de coleta ganhou o protocolo de render
 ressalva: biblioteca de samples em geral não autoriza treinar nem redistribuir,
 então o SampleTank prova o método localmente; o modelo publicável exige gravação
 própria ou dataset licenciado.
+
+## 2026-12-09 · O teste que decide virou ferramenta
+
+`scripts/medir-transferencia.py` reproduz o teste entre gravações com as quatro
+decisões de método que tornaram o número honesto (split por arquivo, RMS,
+magnitude, máscaras independentes) e usa o código de saída como critério do lote
+(0 = transfere, 1 = não, 2 = não mediu). No material atual: treino +8,89 dB e
+validação −4,37 dB.

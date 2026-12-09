@@ -1,4 +1,14 @@
 # Changelog
+## [feat] Teste de transferência entre gravações como ferramenta do projeto (2026-12-09)
+
+`scripts/medir-transferencia.py` tira o teste que decide do `/tmp` e o deixa
+reproduzível: duas classes, split por **arquivo**, nível por RMS, perda em
+magnitude, máscaras independentes. O **código de saída é o critério de aceite do
+lote** — `0` quando a validação passa de 0 dB, `1` quando não, `2` quando não há
+como medir — e `--autoteste` prova a métrica (invariância a ganho, oráculo,
+máscara nula). Rodado no material atual: treino **+8,89 dB** e validação
+**−4,37 dB** em 400 passos, reproduzindo o achado do PoC.
+
 ## [docs] SampleTank: o órgão existe (1 nota), o protocolo de render e o risco de licença (2026-12-09)
 
 Verificação do material: `orgao_C4.wav` **é** a nota de órgão do SampleTank — não
