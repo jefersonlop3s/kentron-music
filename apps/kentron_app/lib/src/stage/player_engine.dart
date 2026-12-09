@@ -1,3 +1,5 @@
+import 'dart:io' show Platform;
+
 import 'package:just_audio/just_audio.dart';
 
 /// O estado do player, para a tela reagir.
@@ -32,6 +34,15 @@ abstract class PlayerEngine {
   /// Loop A-B (F3.1). `null` em ambos desliga o recorte.
   Future<void> definirLoop(Duration? inicio, Duration? fim);
 
+  /// Liga/desliga o realce de presença **no próprio player**, quando a
+  /// plataforma tem efeito nativo. Onde não há — iOS e web (o
+  /// `DarwinAudioEffect` do `just_audio` é mixin vazio, medido em 2026-12-09) —
+  /// devolve `false` e o realce tem de vir do render do núcleo.
+  ///
+  /// Devolve `true` só quando o efeito foi **de fato** aplicado: a tela usa isso
+  /// para não mostrar um toggle ligado que não faz nada.
+  Future<bool> definirPresenca({required bool ativa, required double db});
+
   /// Posição corrente, para a barra de progresso.
   Stream<Duration> get posicao;
 
@@ -46,10 +57,53 @@ abstract class PlayerEngine {
 }
 
 /// A implementação real, sobre o `just_audio`.
+///
+/// O equalizador nativo do Android entra no pipeline **já na construção**: o
+/// `just_audio` só aceita efeitos no `AudioPipeline` do `AudioPlayer`.
 class JustAudioEngine implements PlayerEngine {
-  JustAudioEngine([AudioPlayer? player]) : _player = player ?? AudioPlayer();
+  JustAudioEngine([AudioPlayer? player]) : this._(player, AndroidEqualizer());
+
+  JustAudioEngine._(AudioPlayer? player, AndroidEqualizer equalizador)
+      : _equalizador = equalizador,
+        _player = player ??
+            AudioPlayer(
+              audioPipeline:
+                  AudioPipeline(androidAudioEffects: [equalizador]),
+            );
 
   final AudioPlayer _player;
+  final AndroidEqualizer _equalizador;
+
+  /// As bandas do equalizador são **do aparelho** — a curva que sai delas não é
+  /// a de 1,2–5 kHz que o dono validou. Por isso este caminho é opção explícita
+  /// na tela, e o padrão é o render do núcleo.
+  @override
+  Future<bool> definirPresenca({required bool ativa, required double db}) async {
+    if (!Platform.isAndroid) {
+      return false;
+    }
+    if (!ativa) {
+      await _equalizador.setEnabled(false);
+      return false;
+    }
+    final parametros = await _equalizador.parameters;
+    var aplicou = false;
+    for (final banda in parametros.bands) {
+      final sobrepoe = banda.lowerFrequency <= 5000 && banda.upperFrequency >= 1200;
+      if (!sobrepoe) {
+        continue;
+      }
+      await banda.setGain(
+        db.clamp(parametros.minDecibels, parametros.maxDecibels),
+      );
+      aplicou = true;
+    }
+    if (!aplicou) {
+      return false;
+    }
+    await _equalizador.setEnabled(true);
+    return true;
+  }
 
   @override
   Future<void> abrir(String caminho) => _player.setFilePath(caminho);

@@ -77,6 +77,36 @@ void main() {
     expect(motor.volume, closeTo(0.473, 0.01));
   });
 
+  testWidgets('com presença ligada, o teclado toca o render do núcleo', (
+    tester,
+  ) async {
+    final motor = _MotorFake();
+    final render = <(String, String, double)>[];
+    await tester.pumpWidget(
+      _montar(
+        GruposDeStems(
+          grupos: _grupos(),
+          motor: () => motor,
+          renderPresenca: (entrada, saida, db) async {
+            render.add((entrada, saida, db));
+            return saida;
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(SwitchListTile));
+    await tester.pumpAndSettle();
+    // O teclado é o quarto botão de play.
+    await tester.tap(find.byIcon(Icons.play_circle_outline).at(3));
+    await tester.pumpAndSettle();
+    expect(render, hasLength(1), reason: 'só o teclado tem presença');
+    expect(render.single.$1, '/cache/teclado.wav');
+    expect(render.single.$2, '/cache/teclado_presenca.wav');
+    expect(render.single.$3, 6.0);
+    expect(motor.chamadas.first, 'abrir:/cache/teclado_presenca.wav');
+  });
+
   testWidgets('avisa quando o stem de cordas contém teclado', (tester) async {
     // O aviso vem medido da ponte; a tela o apresenta em vez de prometer corda.
     await tester.pumpWidget(
@@ -117,6 +147,12 @@ class _MotorFake implements PlayerEngine {
 
   @override
   Future<void> definirLoop(Duration? inicio, Duration? fim) async {}
+
+  @override
+  Future<bool> definirPresenca({required bool ativa, required double db}) async {
+    chamadas.add('presenca:$ativa:$db');
+    return false;
+  }
 
   @override
   Stream<Duration> get posicao => const Stream.empty();

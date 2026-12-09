@@ -444,5 +444,8 @@
   "stemsMudo": "mudo",
   "stemsOuvirMesmoAssim": "Ouvir mesmo assim",
   "stemsAvisoTeclado": "Teclados não detectados: esta stem é vazamento de corda/voz.",
-  "stemsPresenca": "de presença ao ouvir"
+  "stemsPresenca": "de presença ao ouvir",
+  "stemsPresencaTitulo": "Presença de escuta",
+  "stemsPresencaNota": "Realça 1,2–5 kHz e não altera o arquivo do stem.",
+  "stemsPresencaEqSistema": "Usar o EQ do sistema (Android)"
 }

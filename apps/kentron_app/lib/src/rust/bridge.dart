@@ -423,6 +423,32 @@ Future<AnaliseSalva?> lerAnalise({
 /// entregues **como estão** — bateria, baixo e voz não se tocam. O `bass` **não**
 /// entra no teclado: a variante que somava baixo recuperava 1,4 dB num piano e
 /// foi recusada.
+/// Aplica a **presença de escuta** do teclado (ADR-0033, item 6) e grava
+/// `saida`.
+///
+/// O arquivo do stem continua **cru**: o realce vai para um arquivo ao lado
+/// (`<stem>_presenca.wav`), que o player abre no lugar do cru quando o toggle
+/// está ligado na tela. `ganho_db` é o ganho no centro da banda de 1,2–5 kHz —
+/// o A/B de escuta validou **+6 dB** (3/3 com teclado), e o valor vem do
+/// `Grupos::presenca_teclado_db`.
+///
+/// Fica na ponte (e não no app) porque o `just_audio` **não tem EQ no iOS** —
+/// `DarwinAudioEffect` é mixin vazio (medido em 2026-12-09). O render no núcleo
+/// vale nos três alvos e é provado por teste.
+///
+/// # Errors
+///
+/// Decodificação não suportada ou falha de escrita.
+Future<void> aplicarPresenca({
+  required String entrada,
+  required String saida,
+  required double ganhoDb,
+}) => RustLib.instance.api.crateBridgeAplicarPresenca(
+  entrada: entrada,
+  saida: saida,
+  ganhoDb: ganhoDb,
+);
+
 Future<Grupos> agruparStems({required Stems stems}) =>
     RustLib.instance.api.crateBridgeAgruparStems(stems: stems);
 

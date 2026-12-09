@@ -1,6 +1,7 @@
 import 'package:core_l10n/core_l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'dart:io' show Platform;
 import 'dart:math' as math;
 
 import '../rust/bridge.dart';
@@ -19,12 +20,22 @@ import 'player_engine.dart';
 /// cordas contém teclado, a tela avisa. O ganho e a presença de escuta vêm
 /// medidos da ponte e não alteram o arquivo.
 class GruposDeStems extends StatefulWidget {
-  const GruposDeStems({super.key, required this.grupos, this.motor});
+  const GruposDeStems({
+    super.key,
+    required this.grupos,
+    this.motor,
+    this.renderPresenca,
+  });
 
   final Grupos grupos;
 
   /// Fábrica do motor de áudio — os testes injetam um dublê que não toca som.
   final PlayerEngine Function()? motor;
+
+  /// Render da presença no **núcleo** (`aplicarPresenca`). Os testes injetam
+  /// para não escrever disco; em produção vai direto para a ponte.
+  final Future<String> Function(String entrada, String saida, double db)?
+      renderPresenca;
 
   @override
   State<GruposDeStems> createState() => _GruposDeStemsState();
@@ -35,6 +46,8 @@ class _GruposDeStemsState extends State<GruposDeStems> {
   late final PlayerEngine _motor;
   int? _tocando;
   bool _pausado = false;
+  bool _presenca = false;
+  bool _eqNativo = false;
 
   @override
   void initState() {
@@ -48,6 +61,36 @@ class _GruposDeStemsState extends State<GruposDeStems> {
   void dispose() {
     _motor.liberar();
     super.dispose();
+  }
+
+  /// Render da presença quando não há dublê: é a ponte Rust que grava o WAV.
+  static Future<String> _renderNoNucleo(
+    String entrada,
+    String saida,
+    double db,
+  ) async {
+    await aplicarPresenca(entrada: entrada, saida: saida, ganhoDb: db);
+    return saida;
+  }
+
+  /// O arquivo que o player abre: o **cru**, ou o render com a presença ao lado.
+  ///
+  /// O render é o caminho que vale nos três alvos (o `just_audio` não tem EQ no
+  /// iOS); o equalizador do sistema, no Android, é opção explícita e não muda o
+  /// arquivo.
+  Future<String> _fonte(String caminho, double presencaDb) async {
+    if (!_presenca || presencaDb <= 0) {
+      return caminho;
+    }
+    if (_eqNativo && Platform.isAndroid) {
+      return caminho;
+    }
+    final saida = caminho.replaceFirst(
+      RegExp(r'\.wav$', caseSensitive: false),
+      '_presenca.wav',
+    );
+    final render = widget.renderPresenca ?? _renderNoNucleo;
+    return render(caminho, saida, presencaDb);
   }
 
   /// Toca o stem `indice`. Um motor só: abrir troca a fonte.
@@ -68,7 +111,24 @@ class _GruposDeStemsState extends State<GruposDeStems> {
         _pausado = false;
       });
     }
-    await _motor.abrir(caminho);
+    // A presença é só do teclado (índice 3) — o A/B que a validou foi o dele.
+    final presencaDb =
+        indice == 3 ? widget.grupos.presencaTecladoDb : 0.0;
+    final querNativo =
+        _presenca && presencaDb > 0 && _eqNativo && Platform.isAndroid;
+    final fonte = await _fonte(caminho, presencaDb);
+    await _motor.abrir(fonte);
+    final nativo = querNativo
+        ? await _motor.definirPresenca(ativa: true, db: presencaDb)
+        : false;
+    if (querNativo && !nativo && mounted) {
+      // O aparelho não tem efeito aplicável: a tela reflete isso em vez de
+      // mostrar um toggle ligado que não faz nada.
+      setState(() => _eqNativo = false);
+    }
+    if (!querNativo || !nativo) {
+      await _motor.definirPresenca(ativa: false, db: 0);
+    }
     await _motor.definirVolume(volume);
     await _motor.tocar();
   }
@@ -151,14 +211,27 @@ class _GruposDeStemsState extends State<GruposDeStems> {
           ),
         if (g.avisoCordas != null)
           _Aviso(tema: tema, texto: l10n.stemsAvisoCordas),
-        if (g.presencaTecladoDb > 0)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Text(
-              '${l10n.stemsPresenca}: +${g.presencaTecladoDb.toStringAsFixed(0)} dB',
-              style: tema.textTheme.bodySmall,
+        if (g.presencaTecladoDb > 0) ...[
+          SwitchListTile(
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            value: _presenca,
+            onChanged: (v) => setState(() => _presenca = v),
+            title: Text(
+              '${l10n.stemsPresencaTitulo} '
+              '+${g.presencaTecladoDb.toStringAsFixed(0)} dB',
             ),
+            subtitle: Text(l10n.stemsPresencaNota),
           ),
+          if (_presenca && Platform.isAndroid)
+            CheckboxListTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              value: _eqNativo,
+              onChanged: (v) => setState(() => _eqNativo = v ?? false),
+              title: Text(l10n.stemsPresencaEqSistema),
+            ),
+        ],
       ],
     );
   }

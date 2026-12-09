@@ -58,6 +58,12 @@ class MotorDuble implements PlayerEngine {
   Future<void> definirLoop(Duration? inicio, Duration? fim) async =>
       chamadas.add('loop:$inicio-$fim');
 
+  @override
+  Future<bool> definirPresenca({required bool ativa, required double db}) async {
+    chamadas.add('presenca:$ativa');
+    return false;
+  }
+
   void publicarPosicao(Duration quando) => _posicao.add(quando);
 
   void publicarDuracao(Duration quando) => _duracao.add(quando);

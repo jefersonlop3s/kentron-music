@@ -1,4 +1,17 @@
 # Changelog
+## [feat] Presença de escuta aplicada no motor, com toggle na tela (2026-12-09)
+
+O A/B validou +6 dB em 1,2–5 kHz e faltava **aplicar** — o `just_audio` não tem
+EQ no iOS (`DarwinAudioEffect` é mixin vazio, medido hoje). `mir_engine::presenca`
+é um peaking de um estágio (centro 2 449 Hz, largura 2,06 oitavas) com **estéreo
+preservado**, ganho 0 intacto e pico limitado em 0,98; `aplicar_presenca` na ponte
+grava `<stem>_presenca.wav` ao lado e o stem continua **cru** (ADR-0033). Medido
+no `11/teclado.wav` por banda de oitava: **+0,0 (125 Hz), +0,5 (500), +2,0 (1k),
++4,9 (2k), +5,1 (4k), +0,3 (16k)**. Na tela é um **toggle** que só aparece com
+teclado detectado, e o player abre o render. **Android** ganha também a opção do
+**EQ do sistema** — explícita e **não medida** (as bandas são do aparelho). 8
+testes novos (5 de filtro, 1 da ponte, 1 de widget, + dublês).
+
 ## [docs] Harmonix Set: régua de andamento, compasso e estrutura (2026-12-09)
 
 Avaliados os links do dono: **`harmonyset.github.io` é outro dataset** (vídeo ×

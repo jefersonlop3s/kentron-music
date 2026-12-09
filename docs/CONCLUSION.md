@@ -4082,3 +4082,10 @@ música). O Harmonix Set (912 faixas) tem batidas/downbeats, compasso, segmentos
 funcionais e metadados — anotações MIT, áudio não distribuído. Serve de régua para
 fronteiras de estrutura, BPM e compasso; não mede acorde nem stem. O dataset
 `m-a-p` é áudio sintetizado sem licença: não usar.
+
+## 2026-12-09 · Presença de escuta aplicada no motor
+
+`mir_engine::presenca`: peaking de um estágio (2 449 Hz, 2,06 oitavas), estéreo
+preservado, pico limitado; a ponte grava `<stem>_presenca.wav` e o stem fica cru.
+Medido no `11/teclado.wav`: +2,0 (1k), +4,9 (2k), +5,1 (4k), +0 no grave. Toggle
+na tela, player abre o render; no Android, EQ do sistema como opção não medida.

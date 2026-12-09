@@ -1936,6 +1936,30 @@ fn ganhos_de_escuta(niveis: [f64; 5]) -> Ganhos {
 /// entregues **como estão** — bateria, baixo e voz não se tocam. O `bass` **não**
 /// entra no teclado: a variante que somava baixo recuperava 1,4 dB num piano e
 /// foi recusada.
+/// Aplica a **presença de escuta** do teclado (ADR-0033, item 6) e grava
+/// `saida`.
+///
+/// O arquivo do stem continua **cru**: o realce vai para um arquivo ao lado
+/// (`<stem>_presenca.wav`), que o player abre no lugar do cru quando o toggle
+/// está ligado na tela. `ganho_db` é o ganho no centro da banda de 1,2–5 kHz —
+/// o A/B de escuta validou **+6 dB** (3/3 com teclado), e o valor vem do
+/// `Grupos::presenca_teclado_db`.
+///
+/// Fica na ponte (e não no app) porque o `just_audio` **não tem EQ no iOS** —
+/// `DarwinAudioEffect` é mixin vazio (medido em 2026-12-09). O render no núcleo
+/// vale nos três alvos e é provado por teste.
+///
+/// # Errors
+///
+/// Decodificação não suportada ou falha de escrita.
+pub fn aplicar_presenca(entrada: String, saida: String, ganho_db: f64) -> Result<(), String> {
+    mir_engine::presenca::aplicar_em_arquivo(
+        std::path::Path::new(&entrada),
+        std::path::Path::new(&saida),
+        ganho_db as f32,
+    )
+}
+
 pub fn agrupar_stems(stems: Stems) -> Result<Grupos, String> {
     let dir = std::path::PathBuf::from(&stems.diretorio);
     agrupar_em(&dir, &stems)
@@ -6251,6 +6275,63 @@ mod tests {
         std::fs::write(&caminho, manifesto.to_string()).expect("manifesto");
         arquivos.push(caminho.to_string_lossy().into_owned());
         arquivos
+    }
+
+    /// O render da presença é o caminho que vale nos três alvos (o `just_audio`
+    /// não tem EQ no iOS), então ele é provado **pelo arquivo**: estéreo
+    /// preservado, banda de presença para cima e grave intacto.
+    #[test]
+    fn presenca_grava_arquivo_ao_lado_com_a_banda_para_cima() {
+        let scratch = Scratch::new("presenca");
+        let entrada = scratch.path().join("teclado.wav");
+        let taxa = 44_100u32;
+        let n = taxa as usize / 2;
+        let mut intercalado = Vec::with_capacity(n * 2);
+        for i in 0..n {
+            let t = i as f32 / taxa as f32;
+            intercalado.push(0.3 * (2.0 * std::f32::consts::PI * 3_000.0 * t).sin());
+            intercalado.push(0.3 * (2.0 * std::f32::consts::PI * 200.0 * t).sin());
+        }
+        let audio = mir_engine::wav::Audio {
+            metadados: std::collections::HashMap::new(),
+            amostras: intercalado,
+            taxa,
+            canais: 2,
+        };
+        mir_engine::wav::escrever(&audio, &entrada).expect("stem");
+
+        let saida = scratch.path().join("teclado_presenca.wav");
+        aplicar_presenca(
+            entrada.to_string_lossy().into_owned(),
+            saida.to_string_lossy().into_owned(),
+            f64::from(mir_engine::presenca::PRESENCA_DB),
+        )
+        .expect("presença");
+
+        assert!(saida.is_file(), "o arquivo de presença devia existir");
+        let (_, estereo) = mir_engine::decode::abrir_estereo(&saida).expect("ler a presença");
+        let intercalado = estereo.expect("o estéreo tem de sobreviver ao render");
+        let rms = |canal: usize| -> f32 {
+            let corpo: Vec<f32> = intercalado
+                .iter()
+                .skip(canal)
+                .step_by(2)
+                .skip(2_205)
+                .copied()
+                .collect();
+            (corpo.iter().map(|v| v * v).sum::<f32>() / corpo.len() as f32).sqrt()
+        };
+        let referencia = 0.3 / std::f32::consts::SQRT_2;
+        assert!(
+            rms(0) > referencia * 1.3,
+            "o esquerdo (3 kHz) devia subir: {:.3} × {referencia:.3}",
+            rms(0)
+        );
+        assert!(
+            (rms(1) - referencia).abs() < referencia * 0.15,
+            "o direito (200 Hz) devia ficar: {:.3} × {referencia:.3}",
+            rms(1)
+        );
     }
 
     #[test]
