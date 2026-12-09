@@ -105,3 +105,46 @@ as URLs do YouTube), e o pacote do `m-a-p` é reconstrução sintética sem lice
 O caminho pela regra do projeto: pegar o áudio **localmente** (mede, não embarca)
 para uma **amostra estratificada de ~30 faixas**, rodar `mir --json` e a régua.
 Até lá o que existe é a **régua provada** — não um placar.
+
+## 9. Como baixar e medir (o áudio é seu, o número é nosso)
+
+A seleção está em [`tools/fixtures/harmonix/selecao.tsv`](../../tools/fixtures/harmonix/selecao.tsv):
+**30 faixas**, com **alinhamento ≥ 0,973** entre o YouTube e o áudio anotado
+(o `youtube_alignment_scores.csv` do próprio conjunto), duração 100–330 s, e a
+cobertura que o 4/4 não ensina: **6|8 ×2, 6|4 ×2, 3|4 ×2, 2|4 ×1** e 23 em 4|4,
+com BPM de 59 a 237 e 10 gêneros.
+
+**Baixar** (o nome do arquivo **tem de ser o id** — é ele que casa com a
+anotação):
+
+```bash
+mkdir -p ~/Music/harmonix && cd ~/Music/harmonix
+while IFS=$'\t' read -r faixa compasso bpm dur genero alinhamento url; do
+  [ "$faixa" = "faixa" ] && continue
+  yt-dlp -x --audio-format mp3 --audio-quality 0 -o "${faixa}.%(ext)s" "$url" \
+    || echo "FALHOU $faixa"
+done < /caminho/para/kentron-music/tools/fixtures/harmonix/selecao.tsv
+```
+
+**m4a serve** — medido: o motor decodifica AAC (duração exata, BPM e compasso
+calculados) e o render da presença mantém **estéreo**. O `1 canal` que o
+relatório imprime num m4a é o **cabeçalho do MP4**, não o áudio decodificado; a
+análise usa mono, então a medida não muda. Pode trocar `--audio-format mp3` por
+`--audio-format m4a` (ou omitir, que o `yt-dlp` guarda o container de origem) —
+o `scripts/medir-harmonix.sh` procura `mp3, m4a, wav, flac, opus, webm, ogg`.
+
+**Medir:**
+
+```bash
+git clone --depth 1 https://github.com/urinieto/harmonixset ~/harmonixset
+./scripts/medir-harmonix.sh --audio ~/Music/harmonix --harmonix ~/harmonixset/dataset
+```
+
+O script roda `mir --json` em cada faixa presente, guarda em `/tmp/harmonix-rel`
+e chama a régua em **modo lote**, que imprime por faixa (F de fronteiras, BPM
+com a dobra, compasso) e o resumo: **F médio de fronteiras, BPM acertado,
+compasso acertado, F de batidas e de downbeats, e a distribuição das dobras**.
+Faixa sem áudio é pulada, e o resumo diz quantas entraram.
+
+**Custo medido:** 6,5 min de áudio em **9 s** de motor (~43× tempo real) — as 30
+faixas medem em poucos minutos.

@@ -1,4 +1,16 @@
 # Changelog
+## [tool] Harmonix: seleção de 30 faixas, modo lote e m4a medido (2026-12-09)
+
+A régua ganhou o lado prático: `tools/fixtures/harmonix/selecao.tsv` traz **30
+faixas** com **alinhamento ≥ 0,973** entre o YouTube e o áudio anotado, cobrindo
+o que o 4|4 não ensina (**6|8 ×2, 6|4 ×2, 3|4 ×2, 2|4 ×1**, BPM 59–237, 10
+gêneros); `scripts/medir-harmonix.sh` roda o motor por faixa e a régua em **modo
+lote** (F médio de fronteiras, BPM com dobra, compasso, batidas e downbeats). O
+`--lote` pula faixa sem anotação e sai 2 sem nada medido — provado no
+`ci-local`. **m4a medido:** o motor decodifica AAC (duração exata) e o render da
+presença preserva estéreo; o "1 canal" do relatório é o cabeçalho do MP4. Custo:
+6,5 min de áudio em **9 s**.
+
 ## [tool] Régua do Harmonix Set: estrutura, BPM, compasso e batida (2026-12-09)
 
 Andamento, compasso e estrutura só tinham régua no **nosso** material. O

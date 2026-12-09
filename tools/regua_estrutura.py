@@ -29,6 +29,7 @@ comando sai **2** em vez de inventar. O leitor é provado por `--autoteste` e
 pelas fixtures em `tools/fixtures/harmonix/`.
 
   uso: tools/regua_estrutura.py --harmonix DIR --faixa NOME --relatorio R.json
+       tools/regua_estrutura.py --harmonix DIR --lote DIR_DE_RELATORIOS
        tools/regua_estrutura.py --autoteste
 
 Sai 0 quando as três medidas foram calculadas, 2 quando falta arquivo.
@@ -278,6 +279,69 @@ def avaliar_conjunto(harmonix: Path, faixa: str, relatorio: Path) -> int:
     return 0
 
 
+def resumo_lote(harmonix: Path, relatorios: Path) -> int:
+    """Avalia todos os `<id>.json` do diretório contra o conjunto e resume."""
+    avaliados: list[tuple[str, dict[str, object]]] = []
+    for json_arquivo in sorted(relatorios.glob("*.json")):
+        faixa = json_arquivo.stem
+        segmentos = harmonix / "segments" / f"{faixa}.txt"
+        meta = ler_meta(harmonix / "metadata.csv", faixa)
+        if meta is None or not segmentos.is_file():
+            print(f"  · {faixa}: sem anotação no conjunto — pulada")
+            continue
+        try:
+            dados = json.loads(json_arquivo.read_text())
+        except json.JSONDecodeError as erro:
+            print(f"  · {faixa}: relatório inválido ({erro}) — pulada")
+            continue
+        resultado = avaliar(
+            dados,
+            segmentos,
+            meta,
+            harmonix / "beats_and_downbeats" / f"{faixa}.txt",
+        )
+        avaliados.append((faixa, resultado))
+        f = resultado["fronteiras"]
+        b = resultado["bpm"]
+        c = resultado["compasso"]
+        print(
+            f"  {faixa:<26} F {f['f']:.2f}  BPM {b['estimado']:6.1f}/{b['referencia']:.0f}"
+            f" ({'ok' if b['acertou'] else 'errou'}{'' if b['dobra'] == 1.0 else f', {b['dobra']:g}×'})"
+            f"  compasso {c['estimado']}/{c['referencia']} {'ok' if c['acertou'] else 'errou'}"
+        )
+
+    if not avaliados:
+        print(
+            f"nada a medir: nenhum relatório de faixa anotada em {relatorios}",
+            file=sys.stderr,
+        )
+        return 2
+
+    def media(valor: object) -> float:
+        numeros = [v for v in valor if isinstance(v, (int, float))]  # type: ignore[union-attr]
+        return sum(numeros) / len(numeros) if numeros else 0.0
+
+    f_fronteira = media([r["fronteiras"]["f"] for _, r in avaliados])
+    bpm_ok = sum(1 for _, r in avaliados if r["bpm"]["acertou"])
+    compasso_ok = sum(1 for _, r in avaliados if r["compasso"]["acertou"])
+    com_batida = [(n, r) for n, r in avaliados if "batidas" in r]
+    f_batida = media([r["batidas"]["f"] for _, r in com_batida])
+    f_down = media([r["downbeats"]["f"] for _, r in com_batida])
+    dobras: dict[float, int] = {}
+    for _, r in avaliados:
+        dobras[r["bpm"]["dobra"]] = dobras.get(r["bpm"]["dobra"], 0) + 1
+    print(
+        f"\n{len(avaliados)} faixa(s) · F fronteiras {f_fronteira:.2f} · "
+        f"BPM {bpm_ok}/{len(avaliados)} · compasso {compasso_ok}/{len(avaliados)}"
+        + (f" · F batidas {f_batida:.2f} · F downbeats {f_down:.2f}" if com_batida else "")
+    )
+    print(
+        "dobras do BPM: "
+        + ", ".join(f"{d:g}× em {n}" for d, n in sorted(dobras.items()))
+    )
+    return 0
+
+
 def autoteste() -> int:
     """As três medidas nos **dois sentidos**, com anotação e relatório de verdade."""
     falhas = 0
@@ -403,11 +467,16 @@ def main() -> int:
     ap.add_argument("--harmonix", help="diretório do conjunto (segments/, beats_and_downbeats/, metadata.csv)")
     ap.add_argument("--faixa", help="nome da faixa no conjunto (ex.: 0004_abc)")
     ap.add_argument("--relatorio", help="JSON do motor: mir <audio> --json")
+    ap.add_argument("--lote", help="diretório de relatórios `<faixa>.json` a avaliar em conjunto")
     ap.add_argument("--autoteste", action="store_true", help="mede a régua nos dois sentidos")
     args = ap.parse_args()
 
     if args.autoteste:
         return autoteste()
+    if args.lote:
+        if not args.harmonix:
+            ap.error("--lote exige --harmonix")
+        return resumo_lote(Path(args.harmonix), Path(args.lote))
     if not (args.harmonix and args.faixa and args.relatorio):
         ap.error("informe --harmonix, --faixa e --relatorio (ou use --autoteste)")
     return avaliar_conjunto(Path(args.harmonix), args.faixa, Path(args.relatorio))

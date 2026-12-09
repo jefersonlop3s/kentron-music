@@ -152,7 +152,14 @@ pub fn aplicar_em_arquivo(entrada: &Path, saida: &Path, ganho_db: f32) -> Result
             };
             aplicar(&audio, ganho_db)
         }
-        None => aplicar(&mono, ganho_db),
+        // Sem o segundo canal, `mono.amostras` é **mono por definição**, mas
+        // `mono.canais` carrega o número do arquivo (5.1 entra como 6). Filtrar
+        // com esse número intercalaria um vetor mono e escreveria o arquivo
+        // errado — então o canal é fixado em 1 aqui.
+        None => {
+            let so_mono = Audio { canais: 1, ..mono };
+            aplicar(&so_mono, ganho_db)
+        }
     };
     crate::wav::escrever(&processado, saida)
 }

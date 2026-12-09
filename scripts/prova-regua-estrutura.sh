@@ -66,6 +66,23 @@ if [ "$rc" -eq 2 ]; then ok "sem relatório sai 2"; else erro "sem relatório de
 rc=$?
 if [ "$rc" -eq 2 ]; then ok "faixa desconhecida sai 2"; else erro "faixa desconhecida devia sair 2, veio $rc"; fi
 
+# 6) modo lote: resume as faixas presentes e pula as que não têm anotação
+mkdir -p "$tmp/rel"
+cp "$tmp/exato.json" "$tmp/rel/0004_abc.json"
+cp "$tmp/exato.json" "$tmp/rel/9999_nao_existe.json"
+saida="$("${TOOL[@]}" --harmonix "$FIX" --lote "$tmp/rel" 2>&1)"
+rc=$?
+if [ "$rc" -eq 0 ]; then ok "lote: sai 0 com uma faixa anotada"; else erro "lote devia sair 0, veio $rc"; fi
+if grep -q "1 faixa(s) · F fronteiras 1.00" <<<"$saida"; then ok "lote: resumo com F 1,00"; else erro "resumo errado: $saida"; fi
+if grep -q "9999_nao_existe: sem anotação" <<<"$saida"; then ok "lote: pula faixa sem anotação"; else erro "não pulou a faixa sem anotação: $saida"; fi
+
+# 7) lote sem nenhuma faixa anotada NÃO inventa: sai 2
+mkdir -p "$tmp/rel_vazio"
+cp "$tmp/exato.json" "$tmp/rel_vazio/9999_nao_existe.json"
+"${TOOL[@]}" --harmonix "$FIX" --lote "$tmp/rel_vazio" >/dev/null 2>&1
+rc=$?
+if [ "$rc" -eq 2 ]; then ok "lote vazio sai 2"; else erro "lote vazio devia sair 2, veio $rc"; fi
+
 if [ "$falhas" -ne 0 ]; then
   echo "PROVA DA RÉGUA REPROVOU" >&2
   exit 1

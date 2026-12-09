@@ -4103,3 +4103,9 @@ bloqueado pelo material — a ferramenta de chegada está pronta.
 dobra declarada), compasso, batidas (±70 ms) e downbeats derivados. Provada nos
 dois sentidos (23 + 10 checagens, no ci-local), com fixture real MIT. O número
 real espera áudio: o conjunto não distribui, e o pacote sintético não tem licença.
+
+## 2026-12-09 · Harmonix: seleção, modo lote e m4a
+
+Seleção de 30 faixas (alinhamento ≥0,973, com 6|8/6|4/3|4/2|4), `--lote` na
+régua e `scripts/medir-harmonix.sh`. m4a decodifica (AAC) e a presença preserva
+estéreo. Falta o áudio: o loop de download está no insight.
