@@ -2372,8 +2372,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Grupos dco_decode_grupos(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 7)
-      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
+    if (arr.length != 9)
+      throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
     return Grupos(
       drums: dco_decode_String(arr[0]),
       baixo: dco_decode_String(arr[1]),
@@ -2381,7 +2381,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       teclado: dco_decode_String(arr[3]),
       cordas: dco_decode_String(arr[4]),
       avisoCordas: dco_decode_opt_String(arr[5]),
-      ganhos: dco_decode_ganhos(arr[6]),
+      avisoTeclado: dco_decode_opt_String(arr[6]),
+      presencaTecladoDb: dco_decode_f_32(arr[7]),
+      ganhos: dco_decode_ganhos(arr[8]),
     );
   }
 
@@ -3495,6 +3497,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_teclado = sse_decode_String(deserializer);
     var var_cordas = sse_decode_String(deserializer);
     var var_avisoCordas = sse_decode_opt_String(deserializer);
+    var var_avisoTeclado = sse_decode_opt_String(deserializer);
+    var var_presencaTecladoDb = sse_decode_f_32(deserializer);
     var var_ganhos = sse_decode_ganhos(deserializer);
     return Grupos(
       drums: var_drums,
@@ -3503,6 +3507,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       teclado: var_teclado,
       cordas: var_cordas,
       avisoCordas: var_avisoCordas,
+      avisoTeclado: var_avisoTeclado,
+      presencaTecladoDb: var_presencaTecladoDb,
       ganhos: var_ganhos,
     );
   }
@@ -4888,6 +4894,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.teclado, serializer);
     sse_encode_String(self.cordas, serializer);
     sse_encode_opt_String(self.avisoCordas, serializer);
+    sse_encode_opt_String(self.avisoTeclado, serializer);
+    sse_encode_f_32(self.presencaTecladoDb, serializer);
     sse_encode_ganhos(self.ganhos, serializer);
   }
 

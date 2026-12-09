@@ -440,5 +440,9 @@
   "stemsTeclado": "Teclados",
   "stemsCordas": "Cuerdas",
   "stemsAvisoCordas": "El stem de cuerdas contiene contenido de teclado (un piano brillante es un cordófono como la guitarra).",
-  "stemsVerCinco": "Ver los cinco stems"
+  "stemsVerCinco": "Ver los cinco stems",
+  "stemsMudo": "silenciado",
+  "stemsOuvirMesmoAssim": "Escuchar igualmente",
+  "stemsAvisoTeclado": "Teclados no detectados: esta stem es fuga de cuerdas/voz.",
+  "stemsPresenca": "de presencia al escuchar"
 }

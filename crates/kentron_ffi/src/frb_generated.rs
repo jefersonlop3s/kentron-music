@@ -2166,6 +2166,8 @@ impl SseDecode for crate::bridge::Grupos {
         let mut var_teclado = <String>::sse_decode(deserializer);
         let mut var_cordas = <String>::sse_decode(deserializer);
         let mut var_avisoCordas = <Option<String>>::sse_decode(deserializer);
+        let mut var_avisoTeclado = <Option<String>>::sse_decode(deserializer);
+        let mut var_presencaTecladoDb = <f32>::sse_decode(deserializer);
         let mut var_ganhos = <crate::bridge::Ganhos>::sse_decode(deserializer);
         return crate::bridge::Grupos {
             drums: var_drums,
@@ -2174,6 +2176,8 @@ impl SseDecode for crate::bridge::Grupos {
             teclado: var_teclado,
             cordas: var_cordas,
             aviso_cordas: var_avisoCordas,
+            aviso_teclado: var_avisoTeclado,
+            presenca_teclado_db: var_presencaTecladoDb,
             ganhos: var_ganhos,
         };
     }
@@ -3716,6 +3720,8 @@ impl flutter_rust_bridge::IntoDart for crate::bridge::Grupos {
             self.teclado.into_into_dart().into_dart(),
             self.cordas.into_into_dart().into_dart(),
             self.aviso_cordas.into_into_dart().into_dart(),
+            self.aviso_teclado.into_into_dart().into_dart(),
+            self.presenca_teclado_db.into_into_dart().into_dart(),
             self.ganhos.into_into_dart().into_dart(),
         ]
         .into_dart()
@@ -4509,6 +4515,8 @@ impl SseEncode for crate::bridge::Grupos {
         <String>::sse_encode(self.teclado, serializer);
         <String>::sse_encode(self.cordas, serializer);
         <Option<String>>::sse_encode(self.aviso_cordas, serializer);
+        <Option<String>>::sse_encode(self.aviso_teclado, serializer);
+        <f32>::sse_encode(self.presenca_teclado_db, serializer);
         <crate::bridge::Ganhos>::sse_encode(self.ganhos, serializer);
     }
 }

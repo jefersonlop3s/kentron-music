@@ -6,7 +6,7 @@
 import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `agrupar_em`, `aviso_de_cordas`, `aviso_por_familia`, `biblioteca_atual`, `caixa_de_titulo`, `caminho_da_analise`, `caminho_do_modelo_whisper`, `caminho_dos_pesos`, `chordpro_da_analise`, `com_time`, `compor_titulo`, `conferir_modelo_whisper`, `conferir_pesos`, `descrever_modelo`, `detail`, `disponivel_bytes_impl`, `disponivel_bytes`, `evento`, `execucao_da_entrada`, `forcar_compasso`, `ganhos_de_escuta`, `gravar_agenda`, `gravar_cifra_no_bundle`, `hash_do_arquivo`, `id_da_gravacao`, `id_de_arquivo`, `indice_atual`, `key_note`, `ler_agendas`, `lufs_do_arquivo`, `opts_com_grafia`, `origem_da_terca`, `palavras_da_transcricao`, `promover_pesos`, `resumo_de_analise`, `separar_com_separador`, `slug_do_titulo`, `song_key`, `stems_do_diretorio`, `summary_da_obra`, `summary_do_bundle`, `summary`, `titulo_de_exibicao`
+// These functions are ignored because they are not marked as `pub`: `agrupar_em`, `aviso_de_cordas`, `aviso_de_teclado`, `aviso_por_familia`, `biblioteca_atual`, `caixa_de_titulo`, `caminho_da_analise`, `caminho_do_modelo_whisper`, `caminho_dos_pesos`, `chordpro_da_analise`, `com_time`, `compor_titulo`, `conferir_modelo_whisper`, `conferir_pesos`, `descrever_modelo`, `detail`, `disponivel_bytes_impl`, `disponivel_bytes`, `evento`, `execucao_da_entrada`, `familia_do_arquivo`, `forcar_compasso`, `ganhos_de_escuta`, `gravar_agenda`, `gravar_cifra_no_bundle`, `hash_do_arquivo`, `id_da_gravacao`, `id_de_arquivo`, `indice_atual`, `key_note`, `ler_agendas`, `lufs_do_arquivo`, `opts_com_grafia`, `origem_da_terca`, `palavras_da_transcricao`, `promover_pesos`, `resumo_de_analise`, `separar_com_separador`, `slug_do_titulo`, `song_key`, `stems_do_diretorio`, `summary_da_obra`, `summary_do_bundle`, `summary`, `titulo_de_exibicao`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `AnaliseNoDisco`, `ManifestStems`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
 
@@ -1618,6 +1618,15 @@ class Grupos {
   /// `ig_Clm`, centroide 957 Hz × 922 Hz da guitarra, 80,2% em `guitar`).
   final String? avisoCordas;
 
+  /// `Some` quando o stem de teclado **não é teclado**: a regra de identidade
+  /// leu `Corda` (é vazamento de corda/voz, não teclado). A tela entrega o stem
+  /// **mudo por padrão**, com opção de ouvir mesmo assim.
+  final String? avisoTeclado;
+
+  /// Realce de **presença** de escuta para o teclado, em dB (0 quando não há
+  /// teclado). Aplicado ao ouvir, nunca ao arquivo.
+  final double presencaTecladoDb;
+
   /// Ganho de **escuta** por stem, em dB — para ouvir os cinco no mesmo nível.
   /// **Não** altera os arquivos: é preset de audição, com portão de conteúdo
   /// e teto, medido em LUFS (ADR-0033).
@@ -1630,6 +1639,8 @@ class Grupos {
     required this.teclado,
     required this.cordas,
     this.avisoCordas,
+    this.avisoTeclado,
+    required this.presencaTecladoDb,
     required this.ganhos,
   });
 
@@ -1641,6 +1652,8 @@ class Grupos {
       teclado.hashCode ^
       cordas.hashCode ^
       avisoCordas.hashCode ^
+      avisoTeclado.hashCode ^
+      presencaTecladoDb.hashCode ^
       ganhos.hashCode;
 
   @override
@@ -1654,6 +1667,8 @@ class Grupos {
           teclado == other.teclado &&
           cordas == other.cordas &&
           avisoCordas == other.avisoCordas &&
+          avisoTeclado == other.avisoTeclado &&
+          presencaTecladoDb == other.presencaTecladoDb &&
           ganhos == other.ganhos;
 }
 

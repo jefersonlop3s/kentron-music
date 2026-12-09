@@ -1,4 +1,16 @@
 # Changelog
+## [feat] Portão do teclado por identidade e presença de escuta (2026-12-09)
+
+O dono corrigiu a leitura: "teclado baixo" era **volume e definição**. A/B em
+**nível igual** (mesmo LUFS): +6 dB em 1,2–5 kHz **melhorou em 3/3** músicas com
+teclado (05, 11, 15); nas **sem** teclado (08, 13) o realce só levantou vazamento.
+Daí o portão: quando a regra de identidade lê **`Corda`** no stem de teclado, ele é
+vazamento de corda/voz e a tela o entrega **mudo por padrão**, com aviso e "ouvir
+mesmo assim". **`Indefinido` não conta como ausência** (o órgão real mede assim) —
+regra medida: 08/13 `Corda` (sem teclado), 05 `Indefinido`, 11/15 `Teclado`.
+`presenca_teclado_db` (6 dB) só quando detectado. Arquivos seguem crus; ganho e
+presença são presets de escuta. Testes e ci-local verdes.
+
 ## [feat] Ganho de escuta por stem, com portão e teto (2026-12-09)
 
 A ponte calcula, por stem, um **ganho de escuta** a partir do **LUFS**: o mais

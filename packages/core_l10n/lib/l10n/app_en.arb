@@ -946,5 +946,9 @@
   "stemsTeclado": "Keyboards",
   "stemsCordas": "Strings",
   "stemsAvisoCordas": "The strings stem contains keyboard content (a bright piano is a chordophone like the guitar).",
-  "stemsVerCinco": "See the five stems"
+  "stemsVerCinco": "See the five stems",
+  "stemsMudo": "muted",
+  "stemsOuvirMesmoAssim": "Listen anyway",
+  "stemsAvisoTeclado": "No keyboards detected: this stem is strings/vocal bleed.",
+  "stemsPresenca": "of presence on playback"
 }

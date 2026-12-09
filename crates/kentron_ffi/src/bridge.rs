@@ -1870,6 +1870,13 @@ pub struct Grupos {
     /// guitarra são **cordofones**: um piano brilhante cai em `guitar` (medido:
     /// `ig_Clm`, centroide 957 Hz × 922 Hz da guitarra, 80,2% em `guitar`).
     pub aviso_cordas: Option<String>,
+    /// `Some` quando o stem de teclado **não é teclado**: a regra de identidade
+    /// leu `Corda` (é vazamento de corda/voz, não teclado). A tela entrega o stem
+    /// **mudo por padrão**, com opção de ouvir mesmo assim.
+    pub aviso_teclado: Option<String>,
+    /// Realce de **presença** de escuta para o teclado, em dB (0 quando não há
+    /// teclado). Aplicado ao ouvir, nunca ao arquivo.
+    pub presenca_teclado_db: f32,
     /// Ganho de **escuta** por stem, em dB — para ouvir os cinco no mesmo nível.
     /// **Não** altera os arquivos: é preset de audição, com portão de conteúdo
     /// e teto, medido em LUFS (ADR-0033).
@@ -1960,6 +1967,9 @@ fn agrupar_em(dir: &std::path::Path, stems: &Stems) -> Result<Grupos, String> {
             .map_err(|erro| format!("erro ao copiar o stem de cordas: {erro}"))?;
     }
     let aviso_cordas = aviso_de_cordas(&cordas);
+    let familia_teclado = familia_do_arquivo(&teclado);
+    let aviso_teclado = aviso_de_teclado(familia_teclado);
+    let presenca_teclado_db = if aviso_teclado.is_some() { 0.0 } else { 6.0 };
     let ganhos = ganhos_de_escuta([
         lufs_do_arquivo(std::path::Path::new(&stems.bateria)),
         lufs_do_arquivo(std::path::Path::new(&stems.baixo)),
@@ -1974,6 +1984,8 @@ fn agrupar_em(dir: &std::path::Path, stems: &Stems) -> Result<Grupos, String> {
         teclado: teclado.to_string_lossy().into_owned(),
         cordas: cordas.to_string_lossy().into_owned(),
         aviso_cordas,
+        aviso_teclado,
+        presenca_teclado_db,
         ganhos,
     })
 }
@@ -1985,9 +1997,21 @@ fn aviso_por_familia(familia: mir_engine::identidade::Familia) -> Option<String>
         .then(|| "o stem de cordas contém conteúdo de teclado (piano brilhante ou pad)".to_owned())
 }
 
-fn aviso_de_cordas(caminho: &std::path::Path) -> Option<String> {
+fn familia_do_arquivo(caminho: &std::path::Path) -> Option<mir_engine::identidade::Familia> {
     let audio = mir_engine::decode::abrir(caminho).ok()?;
-    aviso_por_familia(mir_engine::identidade::familia(&audio).familia)
+    Some(mir_engine::identidade::familia(&audio).familia)
+}
+
+fn aviso_de_cordas(caminho: &std::path::Path) -> Option<String> {
+    aviso_por_familia(familia_do_arquivo(caminho)?)
+}
+
+/// O teclado **não** é teclado quando a regra lê `Corda`: é vazamento de corda
+/// ou de voz. `Indefinido` **não** conta como ausência — o órgão real mediu
+/// `Indefinido` e é teclado (medido em 2026-12-09, música 05).
+fn aviso_de_teclado(familia: Option<mir_engine::identidade::Familia>) -> Option<String> {
+    matches!(familia, Some(mir_engine::identidade::Familia::Corda))
+        .then(|| "teclados não detectados: esta stem é vazamento de corda/voz".to_owned())
 }
 
 /// O núcleo, com o separador **injetável** (em produção, o `stems_onnx`; nos
@@ -4781,6 +4805,17 @@ mod tests {
             listar_agenda(base).expect("a agenda segue legível").len() == 1,
             "a obra continua na biblioteca e o evento continua lendo"
         );
+    }
+
+    #[test]
+    fn teclado_so_e_mudo_quando_a_familia_e_corda() {
+        use mir_engine::identidade::Familia;
+        assert!(aviso_de_teclado(Some(Familia::Corda)).is_some());
+        // Indefinido é teclado ambíguo (o órgão real mediu assim), não ausência.
+        assert!(aviso_de_teclado(Some(Familia::Indefinido)).is_none());
+        assert!(aviso_de_teclado(Some(Familia::Teclado)).is_none());
+        assert!(aviso_de_teclado(Some(Familia::TecladoSustentado)).is_none());
+        assert!(aviso_de_teclado(None).is_none());
     }
 
     #[test]

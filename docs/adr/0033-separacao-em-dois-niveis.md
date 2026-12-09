@@ -132,7 +132,17 @@ superclasse para uma máscara por bin, não falta de passos.
    violão × guitarra.
 4. **A regra de identidade continua abstendo** dentro do “teclado” onde não
    decide — não se inventa 1a/1b para cumprir promessa.
-5. **Níveis de escuta (emenda de 2026-12-09)**: os arquivos são entregues
+5. **Portão de identidade do teclado (emenda de 2026-12-09)**: quando a regra de
+   identidade lê **`Corda`** no stem de teclado, ele é **vazamento de corda/voz**,
+   não teclado — a tela entrega a stem **muda por padrão**, com opção "ouvir mesmo
+   assim" e aviso. **`Indefinido` não conta como ausência**: o órgão real mediu
+   `Indefinido` e é teclado. Medido nas 5 músicas validadas: `08` e `13` (sem
+   teclado) leem `Corda`; `05` lê `Indefinido`; `11` e `15` leem `Teclado`.
+6. **Presença de escuta no teclado**: +6 dB em 1,2–5 kHz **quando o teclado é
+   detectado**. A/B em **nível igual** (mesmo LUFS): melhorou em **3/3** músicas
+   com teclado (`05`, `11`, `15`); nas sem teclado o realce só levantou vazamento
+   — por isso o portão vem **antes**. É preset de escuta, não altera o arquivo.
+7. **Níveis de escuta (emenda de 2026-12-09)**: os arquivos são entregues
    **crus**. A ponte calcula, por stem, um **ganho de escuta** em dB — nível
    medido em LUFS, o mais forte fica em 0 e os outros sobem até ele, com
    **teto de +12 dB** e **portão de −50 LUFS** (stem em silêncio não é

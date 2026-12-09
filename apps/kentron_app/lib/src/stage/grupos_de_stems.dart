@@ -8,13 +8,31 @@ import '../rust/bridge.dart';
 ///
 /// Bateria, baixo e voz vêm **como o separador os entrega** — não se tocam.
 /// `teclado` é a soma `piano + other` (órgão, piano, pads, strings) e `cordas`
-/// é a guitarra/violão. Quando o stem de cordas contém teclado, a tela **avisa**:
-/// piano e guitarra são cordofones, e um piano brilhante cai no stem de guitarra
-/// (medido: `ig_Clm`, centroide 957 Hz × 922 Hz da guitarra).
-class GruposDeStems extends StatelessWidget {
+/// é a guitarra/violão.
+///
+/// **Portões medidos:** (a) quando o stem de teclado **não é teclado** — a regra
+/// de identidade leu `Corda`, é vazamento de corda/voz — a tela o entrega
+/// **mudo por padrão**, com a opção de ouvir e um aviso; (b) quando o stem de
+/// cordas contém teclado, a tela avisa. O ganho e a presença de escuta vêm
+/// medidos da ponte e não alteram o arquivo.
+class GruposDeStems extends StatefulWidget {
   const GruposDeStems({super.key, required this.grupos});
 
   final Grupos grupos;
+
+  @override
+  State<GruposDeStems> createState() => _GruposDeStemsState();
+}
+
+class _GruposDeStemsState extends State<GruposDeStems> {
+  late bool _ouvirTeclado;
+
+  @override
+  void initState() {
+    super.initState();
+    // Sem teclado detectado, começa mudo; o dono pode pedir para ouvir.
+    _ouvirTeclado = widget.grupos.avisoTeclado == null;
+  }
 
   /// `+10 dB` — o ganho de escuta, com uma casa.
   static String _db(double valor) =>
@@ -23,14 +41,18 @@ class GruposDeStems extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = CoreL10n.of(context);
-    // Ganho de **escuta** medido na ponte (nível em LUFS, com portão e teto).
-    // Não altera o arquivo: é o volume a aplicar ao ouvir.
+    final g = widget.grupos;
+    final tecladoMudo = g.avisoTeclado != null && !_ouvirTeclado;
     final linhas = <(String, String, double)>[
-      (l10n.stemsBateria, grupos.drums, grupos.ganhos.drums),
-      (l10n.stemsBaixo, grupos.baixo, grupos.ganhos.baixo),
-      (l10n.stemsVoz, grupos.voz, grupos.ganhos.voz),
-      (l10n.stemsTeclado, grupos.teclado, grupos.ganhos.teclado),
-      (l10n.stemsCordas, grupos.cordas, grupos.ganhos.cordas),
+      (l10n.stemsBateria, g.drums, g.ganhos.drums),
+      (l10n.stemsBaixo, g.baixo, g.ganhos.baixo),
+      (l10n.stemsVoz, g.voz, g.ganhos.voz),
+      (
+        tecladoMudo ? '${l10n.stemsTeclado} — ${l10n.stemsMudo}' : l10n.stemsTeclado,
+        g.teclado,
+        g.ganhos.teclado,
+      ),
+      (l10n.stemsCordas, g.cordas, g.ganhos.cordas),
     ];
     final tema = Theme.of(context);
     return Column(
@@ -49,30 +71,74 @@ class GruposDeStems extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
             ),
           ),
-        if (grupos.avisoCordas != null)
-          Container(
-            width: double.infinity,
-            margin: const EdgeInsets.only(top: 8),
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: tema.colorScheme.errorContainer,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+        if (g.avisoTeclado != null)
+          _Aviso(
+            tema: tema,
+            texto: l10n.stemsAvisoTeclado,
+            acao: Row(
               children: [
-                Icon(Icons.warning_amber_rounded, color: tema.colorScheme.onErrorContainer),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    l10n.stemsAvisoCordas,
-                    style: TextStyle(color: tema.colorScheme.onErrorContainer),
-                  ),
+                Checkbox(
+                  value: _ouvirTeclado,
+                  onChanged: (v) => setState(() => _ouvirTeclado = v ?? false),
+                ),
+                Text(
+                  l10n.stemsOuvirMesmoAssim,
+                  style: TextStyle(color: tema.colorScheme.onErrorContainer),
                 ),
               ],
             ),
           ),
+        if (g.avisoCordas != null)
+          _Aviso(tema: tema, texto: l10n.stemsAvisoCordas),
+        if (g.presencaTecladoDb > 0)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              '${l10n.stemsPresenca}: +${g.presencaTecladoDb.toStringAsFixed(0)} dB',
+              style: tema.textTheme.bodySmall,
+            ),
+          ),
       ],
+    );
+  }
+}
+
+class _Aviso extends StatelessWidget {
+  const _Aviso({required this.tema, required this.texto, this.acao});
+
+  final ThemeData tema;
+  final String texto;
+  final Widget? acao;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: tema.colorScheme.errorContainer,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.warning_amber_rounded, color: tema.colorScheme.onErrorContainer),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  texto,
+                  style: TextStyle(color: tema.colorScheme.onErrorContainer),
+                ),
+              ),
+            ],
+          ),
+          if (acao != null) acao!,
+        ],
+      ),
     );
   }
 }

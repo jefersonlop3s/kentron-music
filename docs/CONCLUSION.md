@@ -4014,3 +4014,10 @@ a usar os intervalos dos estudos.
 A ponte calcula o ganho de escuta de cada stem pelo LUFS (o mais forte = 0,
 outros sobem, teto +12 dB, portão −50 LUFS) sem alterar os arquivos; a tela
 mostra o ganho. Motivado pela validação (teclado 11–36 dB abaixo do mix).
+
+## 2026-12-09 · Portão do teclado por identidade, e presença que melhora 3/3
+
+O A/B em nível igual mostrou que +6 dB em 1,2–5 kHz melhora em 3/3 músicas com
+teclado e só levanta vazamento nas sem teclado (08, 13). O portão passa a ser por
+identidade: `Corda` no stem de teclado ⇒ mudo por padrão, com aviso e opção de
+ouvir; `Indefinido` não conta (o órgão mede assim). Presença só quando detectado.
