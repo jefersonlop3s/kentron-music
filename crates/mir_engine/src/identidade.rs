@@ -52,6 +52,26 @@ pub const FOLGA_ISOLADA_S: f32 = 0.35;
 /// Mínimo de notas isoladas para medir a família (menos que isso = abstenção).
 pub const MINIMO_NOTAS: usize = 3;
 
+/// Subida mínima, por quadro de 10 ms e relativa ao pico, para o ataque contar
+/// como **instantâneo**.
+///
+/// Medido na bancada de onset (2026-12-09): ataque real sobe **23%** (piano com
+/// pedal, o pior caso) a **100%** (percussão) por quadro; **modulação de
+/// amplitude** (tremolo de 2 e 5 Hz) sobe só **6–11%**. 18% fica entre os dois.
+const SUBIDA_ATAQUE: f32 = 0.18;
+
+/// Abaixo desta fração do pico o quadro conta como **quieto**.
+///
+/// É a segunda dimensão que separa um ataque lento de modulação: o pad sobe do
+/// **silêncio**; o tremolo oscila **sobre um nível alto** e nunca fica quieto.
+const PISO_QUIETO: f32 = 0.10;
+
+/// Busca máxima para trás do início de um ataque lento (o pad de 400 ms).
+const BUSCA_SUBIDA_S: f32 = 0.50;
+
+/// Subida mínima, em quadros, para o ataque lento não ser ruído de quadro.
+const MIN_SUBIDA_QUADROS: usize = 3;
+
 /// Fronteiras de decisão e a margem de **abstenção** em volta delas.
 const RET_300_SUSTENTADO: f32 = 0.70; // ≥: sustentado
 const RET_300_MEDIO: f32 = 0.30; // ≥: médio (piano legato)
@@ -173,6 +193,38 @@ pub fn notas_isoladas(audio: &Audio) -> Vec<Nota> {
     notas_internas(audio, true)
 }
 
+/// Instante do ataque, a partir do pico de novidade.
+///
+/// Devolve `None` quando o candidato **não é ataque**, e é o filtro que a
+/// bancada de onset exigiu em 2026-12-09:
+///
+/// - **ataque instantâneo** (subida ≥ [`SUBIDA_ATAQUE`] num quadro): o instante
+///   é o do próprio pico de novidade — piano, violão, percussão;
+/// - **ataque lento** (subida menor): só conta se **vier de um nível quieto**
+///   (abaixo de [`PISO_QUIETO`]), e então o instante é o **início da subida**,
+///   não o pico — é o caso do pad que sobe em 400 ms;
+/// - **modulação de amplitude** sobre nível alto (tremolo, leslie): subida
+///   pequena e **sem** quadro quieto antes — não é ataque, e reportá-lo
+///   inventaria uma nota a cada ciclo do tremolo.
+fn instante_do_ataque(env: &[f32], pico_s: f32) -> Option<f32> {
+    let indice = ((pico_s / PASSO_S).round() as usize).min(env.len().saturating_sub(1));
+    let pico = env[indice];
+    if pico <= f32::EPSILON {
+        return None;
+    }
+    let anterior = if indice > 0 { env[indice - 1] } else { 0.0 };
+    if (pico - anterior) / pico >= SUBIDA_ATAQUE {
+        return Some(pico_s);
+    }
+    let limite = (BUSCA_SUBIDA_S / PASSO_S).round() as usize;
+    let de = indice.saturating_sub(limite);
+    let quieto = (de..indice).rev().find(|&k| env[k] < PISO_QUIETO * pico)?;
+    if indice - quieto < MIN_SUBIDA_QUADROS {
+        return None;
+    }
+    Some(quieto as f32 * PASSO_S)
+}
+
 fn notas_internas(audio: &Audio, apenas_isoladas: bool) -> Vec<Nota> {
     let env = envelope(audio);
     if env.len() < 4 {
@@ -188,20 +240,45 @@ fn notas_internas(audio: &Audio, apenas_isoladas: bool) -> Vec<Nota> {
     let a100 = (0.10 / PASSO_S).round() as usize;
     let a300 = (0.30 / PASSO_S).round() as usize;
 
+    // Resolve o instante de ataque de cada pico de novidade. Picos que resolvem
+    // para o **mesmo instante** são a mesma nota: o ripple do envelope de um som
+    // sustentado produz vários picos numa subida só, e tratá-los como notas
+    // separadas fazia-os colidir no filtro de isolamento (medido em 2026-12-09:
+    // o pad de 400 ms dava 16 "notas" em 0,01 s e **nenhuma** sobrevivia).
+    let mut ataques: Vec<(f32, usize)> = Vec::new();
+    for (inicio_s, _) in onsets.iter().copied() {
+        let Some(instante) = instante_do_ataque(&env, inicio_s) else {
+            continue;
+        };
+        let bruto = (inicio_s / PASSO_S).round() as usize;
+        if let Some(ultimo) = ataques.last_mut() {
+            if instante - ultimo.0 < PASSO_S / 2.0 {
+                // Mesmo ataque: guarda o pico de novidade **mais forte** (o
+                // último bruto), para a janela do pico cobrir a subida.
+                ultimo.1 = bruto;
+                continue;
+            }
+        }
+        ataques.push((instante, bruto));
+    }
+
     let mut saida = Vec::new();
-    for (indice_onset, (inicio_s, _)) in onsets.iter().copied().enumerate() {
+    for (indice_onset, (inicio_ataque_s, pico_novidade)) in ataques.iter().copied().enumerate() {
         if apenas_isoladas {
-            let proximo = onsets.get(indice_onset + 1).map(|(t, _)| *t);
-            let folga = proximo.map_or(f32::INFINITY, |t| t - inicio_s);
+            let proximo = ataques.get(indice_onset + 1).map(|(t, _)| *t);
+            let folga = proximo.map_or(f32::INFINITY, |t| t - inicio_ataque_s);
             if folga < FOLGA_ISOLADA_S {
                 continue;
             }
         }
-        let inicio = (inicio_s / PASSO_S).round() as usize;
+        let inicio = (inicio_ataque_s / PASSO_S).round() as usize;
         if inicio >= env.len() {
             continue;
         }
-        let fim_pico = (inicio + janela_pico).min(env.len());
+        // A janela do pico cobre a subida: num ataque lento o pico de amplitude
+        // fica **depois** do pico de novidade, e sem isso a retenção sairia
+        // maior que 1 (medido no `orgao_C4`, 1,06).
+        let fim_pico = (inicio.max(pico_novidade) + janela_pico).min(env.len());
         let (pico_idx, pico) =
             (inicio..fim_pico)
                 .map(|i| (i, env[i]))
@@ -231,7 +308,7 @@ fn notas_internas(audio: &Audio, apenas_isoladas: bool) -> Vec<Nota> {
         let ataque_ms = (pico_idx - antes) as f32 * PASSO_S * 1000.0;
 
         saida.push(Nota {
-            inicio_s,
+            inicio_s: inicio_ataque_s,
             pico,
             retencao_100ms: ret100,
             retencao_300ms: ret300,
@@ -350,6 +427,56 @@ mod tests {
         // aparecer, tem de ser sustentado — nunca curto.
         for n in notas(&sustentado(3.0)) {
             assert_ne!(n.classe, Classe::Curto, "{n:?}");
+        }
+    }
+
+    #[test]
+    fn tremolo_sobre_nivel_alto_nao_vira_nota() {
+        // Nota sustentada com modulação de amplitude de 2 Hz a 15% de
+        // profundidade. O envelope oscila **sobre um nível alto**, e cada ciclo
+        // passava por ataque: a identidade media a modulação como se fosse
+        // decaimento de nota. Medido na bancada de onset: a subida é de 6–11%
+        // por quadro (o ataque real é 23–100%) e não existe quadro quieto antes.
+        let audio = audio_de(4.0, |t| {
+            0.3 * (0.85 + 0.15 * (2.0 * std::f32::consts::PI * 2.0 * t).sin())
+                * (2.0 * std::f32::consts::PI * 220.0 * t).sin()
+        });
+        let notas = notas_isoladas(&audio);
+        assert!(
+            notas.is_empty(),
+            "tremolo não tem ataque; veio {:?}",
+            notas.iter().map(|n| n.inicio_s).collect::<Vec<_>>()
+        );
+    }
+
+    #[test]
+    fn ataque_lento_e_reportado_no_inicio_da_subida() {
+        // Pad que sobe em 400 ms e cala por 1 s, a cada 2,5 s. O pico de
+        // novidade fica no meio da subida; o **onset** tem de ir para o começo
+        // dela (era reportado 400 ms tarde, no fim da rampa).
+        let audio = audio_de(10.0, |t| {
+            let local = t % 2.5;
+            let env = if local < 0.4 {
+                local / 0.4
+            } else if local < 1.5 {
+                1.0
+            } else {
+                0.0
+            };
+            0.3 * env * (2.0 * std::f32::consts::PI * 220.0 * t).sin()
+        });
+        let inicios: Vec<f32> = notas_isoladas(&audio).iter().map(|n| n.inicio_s).collect();
+        assert_eq!(
+            inicios.len(),
+            4,
+            "quatro notas de pad, uma por subida: {inicios:?}"
+        );
+        for (i, esperado) in [0.0, 2.5, 5.0, 7.5].iter().enumerate() {
+            assert!(
+                (inicios[i] - esperado).abs() <= 0.10,
+                "nota {i} devia estar em {esperado:.2} s, veio {:.2} s",
+                inicios[i]
+            );
         }
     }
 

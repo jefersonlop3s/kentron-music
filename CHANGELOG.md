@@ -1,4 +1,20 @@
 # Changelog
+## [fix] Detector de onset: bancada de 1/6 para 7/7, e a bancada vira gate (2026-12-09)
+
+Os cinco casos que falhavam não eram falta de feature nova — eram quatro
+defeitos: (a) o instante do ataque era o **pico** da novidade, não o início da
+subida (o pad de 400 ms era reportado 480 ms tarde); (b) picos de ripple do
+envelope viravam "notas" e colidiam no filtro de isolamento (o pad dava 16 notas
+em 0,01 s e nenhuma sobrevivia); (c) **tremolo** passava por ataque em cada
+ciclo; (d) a nota na **borda do arquivo** não tem subida observável e passou a
+não ser pedida. A regra nova usa **duas dimensões**: subida ≥18% por quadro
+separa ataque (23–100%) de modulação (6–11%), e o ataque lento só conta se vier
+de **nível quieto**. A bancada agora roda no `ci-local` (código de saída como
+critério) — antes não rodava em lugar nenhum. Identidade nos stems validados:
+**5/5** contra a escuta (05 corrigido de `Indefinido` para `Teclado`; 08/11/13/15
+iguais), nenhuma das outras 15 stems mudou de família. A **1b segue bloqueada**:
+`medir_features` mede o ataque **amostra a amostra** e dá 0 ms em qualquer nota.
+
 ## [docs] Licenças dos modelos candidatos: nenhum peso é adotável (2026-12-09)
 
 Pesquisa do item COBRAR, por fonte primária (API do Hugging Face e do GitHub):

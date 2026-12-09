@@ -4049,3 +4049,13 @@ Checadas as fichas primárias: BS-RoFormer SW `unknown`, Mega 53 e becruily sem
 licença, SAM Audio `other` e gated; o MSST é MIT só no código. O htdemucs que já
 embarcamos é MIT nos pesos e no código. Os candidatos ficam para medir localmente;
 o produto segue com modelo próprio (dado do dono) ou um licenciado futuro.
+
+## 2026-12-09 · Detector de onset medido: 1/6 → 7/7 e identidade 5/5
+
+Os cinco casos que falhavam eram quatro defeitos (instante do ataque no pico da
+novidade; ripple virando nota; tremolo passando por ataque; nota de borda sem
+subida observável), não falta de feature. A regra de duas dimensões — subida
+≥18% por quadro e origem em nível quieto — separa ataque de modulação com margem
+de 2,1×. A bancada virou gate no `ci-local`. Nos stems validados a identidade
+ficou 5/5 contra a escuta (05 de `Indefinido` para `Teclado`). A 1b continua
+bloqueada pela medição de ataque amostra a amostra em `medir_features`.

@@ -82,6 +82,13 @@ cargo clippy --workspace --all-targets -- -D warnings
 step "Rust: testes"
 cargo test --workspace
 
+step "Rust: bancada de onset (detector × 7 casos rotulados)"
+# Estava FORA de toda a bateria até 2026-12-09 — e é ela que separa ataque de
+# modulação, subida lenta de tremolo e nota de borda de ataque. Bancada que
+# ninguém roda não protege nada: aqui ela passa a valer, com código de saída
+# como critério (falha = caso fora do esperado).
+cargo run -q --release -p mir_engine --example onset_banco
+
 step "Licenças e fontes (cargo deny)"
 cargo deny check
 

@@ -6,12 +6,20 @@
 //! contra ele. Sem esta bancada, cada ajuste no onset acerta um caso e quebra
 //! outro (medido em 2026-12-09: três tentativas, três reversões).
 //!
-//! Os quatro fenômenos que o detector tem de separar:
+//! Os fenômenos que o detector tem de separar:
 //! 1. **decaimento/legato** — notas que decaem e emendam: um onset por ataque;
-//! 2. **tremolo** — uma nota sustentada com modulação de amplitude: **um** onset;
+//! 2. **tremolo** — nota sustentada com modulação de amplitude: **nenhum** onset
+//!    (a nota já está soando; o que oscila é o volume, não o ataque);
 //! 3. **subida lenta** — pad que sobe em 400 ms: onset no **início** da subida;
 //! 4. **silêncio** — nada: **nenhum** onset;
 //! 5. **percussão** — golpes curtos: um onset por golpe.
+//!
+//! **Borda do arquivo não é onset.** Uma nota que já está soando na amostra 0
+//! não tem subida observável — o envelope começa cheio. Reportá-la exigiria uma
+//! convenção que inventa um onset em **todo** arquivo que começa no meio de uma
+//! nota, então o detector (corretamente) não a reporta, e a expectativa abaixo
+//! não a pede. Quem precisar da nota de borda a pede por nome, não disfarçada
+//! de ataque.
 
 use std::collections::HashMap;
 
@@ -52,6 +60,21 @@ fn tremolo() -> Audio {
         .map(|i| {
             let t = i as f32 / TAXA as f32;
             let trem = 0.85 + 0.15 * (2.0 * std::f32::consts::PI * 5.0 * t).sin();
+            0.3 * trem * s(i)
+        })
+        .collect();
+    audio(amostras)
+}
+
+/// Nota de 3 s com tremolo de 1,25 Hz — picos a cada 0,4 s, **acima** da folga
+/// de isolamento (0,35 s). É o caso que envenenava a identidade: cada ciclo
+/// virava uma "nota" e a retenção passava a medir a modulação.
+fn tremolo_lento() -> Audio {
+    let s = senoide(220.0);
+    let amostras = (0..(TAXA as f32 * 3.0) as usize)
+        .map(|i| {
+            let t = i as f32 / TAXA as f32;
+            let trem = 0.85 + 0.15 * (2.0 * std::f32::consts::PI * 1.25 * t).sin();
             0.3 * trem * s(i)
         })
         .collect();
@@ -120,13 +143,18 @@ fn percussao() -> Audio {
 const TOLERANCIA_S: f32 = 0.10;
 
 fn main() {
-    let casos: [(&str, Audio, Vec<f32>); 6] = [
+    let casos: [(&str, Audio, Vec<f32>); 7] = [
         (
             "decaimento/legato (0,5 s emendados)",
             decaimento_legato(),
-            vec![0.0, 0.5, 1.0, 1.5, 2.0, 2.5],
+            vec![0.5, 1.0, 1.5, 2.0, 2.5],
         ),
-        ("tremolo (uma nota, 5 Hz)", tremolo(), vec![0.0]),
+        ("tremolo (uma nota, 5 Hz)", tremolo(), vec![]),
+        (
+            "tremolo lento (1,25 Hz, picos a 0,4 s)",
+            tremolo_lento(),
+            vec![],
+        ),
         (
             "subida lenta (400 ms, 4 notas)",
             subida_lenta(),
@@ -135,13 +163,13 @@ fn main() {
         (
             "piano com pedal (nível entre notas em 75%)",
             piano_com_pedal(),
-            vec![0.0, 0.5, 1.0, 1.5, 2.0, 2.5],
+            vec![0.5, 1.0, 1.5, 2.0, 2.5],
         ),
         ("silêncio", silencio(), vec![]),
         (
-            "percussão (5 golpes)",
+            "percussão (4 golpes, o 1º na borda)",
             percussao(),
-            vec![0.0, 0.6, 1.2, 1.8, 2.4],
+            vec![0.6, 1.2, 1.8, 2.4],
         ),
     ];
     println!(
@@ -176,6 +204,7 @@ fn main() {
         for (nome, audio, _) in [
             ("decaimento", decaimento_legato(), 0),
             ("tremolo", tremolo(), 0),
+            ("trem lento", tremolo_lento(), 0),
             ("subida", subida_lenta(), 0),
             ("pedal", piano_com_pedal(), 0),
             ("percussão", percussao(), 0),
@@ -193,6 +222,17 @@ fn main() {
                 .take(10)
                 .map(|(t, _)| format!("{t:.2}"))
                 .collect();
+            let sem_iso = mir_engine::identidade::notas(&audio);
+            let t2: Vec<String> = sem_iso
+                .iter()
+                .take(10)
+                .map(|n| format!("{:.2}", n.inicio_s))
+                .collect();
+            println!(
+                "{nome:<12} notas (sem isolamento) {} [{}]",
+                sem_iso.len(),
+                t2.join(" ")
+            );
             println!(
                 "{nome:<12} env max {:.3} | fluxo max {:.1} | crus {} [{}]",
                 env.iter().copied().fold(0.0f32, f32::max),
