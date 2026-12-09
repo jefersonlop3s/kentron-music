@@ -3733,3 +3733,11 @@ O guia confirma o que já temos (acorde na sílaba, metadados, validação de
 compasso) e nomeia o que falta: articulação do acorde (push/acento/let ring/
 stop), energia/dinâmica/instrumentação por seção e JSON de linha do tempo. O
 motor já mede os ingredientes; falta carregá-los na cifra.
+
+## 2026-12-08 · Atalhos do E-002: loudness 0,995; a regra escapa
+
+O teste de atalhos (RMS AUC 0,995, silêncio 0,974) mostrou que o dataset separa
+mais por loudness/silêncio que pela flatness do ataque (0,815) — qualquer
+classificador treinado nele aprenderia o atalho. A regra implementada escapa por
+construção (features invariantes à escala/razão). Para treinar: normalizar e
+validar por arquivo.

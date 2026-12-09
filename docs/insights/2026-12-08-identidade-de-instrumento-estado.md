@@ -83,3 +83,30 @@ guitarra limpa, com efeitos, nylon com solo e nylon base → **classe 2**.
 4. **Pesquisas oficiais** — o dono vai trazer; avaliar contra o que está medido:
    licença dos pesos, reprodutibilidade, e se a feature proposta sobrevive ao
    material real (as três classes acima são o crivo).
+
+## 7. O teste de atalhos (2026-12-08) — e por que a regra escapa
+
+Inspirado no *Right for the Wrong Reasons*: antes de confiar no material rotulado,
+testar se **propriedades triviais** separam as classes (o modelo aprenderia o
+atalho, não o timbre). Janelas de 3 s, classe 1 (5 arquivos) × classe 2 (6):
+
+| feature | AUC | leitura |
+|---|---|---|
+| **RMS (loudness)** | **0,995** | **atalho quase perfeito** — a classe 1 é mais alta |
+| **fração de silêncio** | **0,026** (= 0,974 invertido) | **atalho** — a classe 2 tem mais silêncio |
+| centroide | 0,388 | fraco |
+| **flatness do ataque** | **0,815** | a nossa feature — mais fraca que o atalho **neste dataset** |
+
+**Com loudness normalizada** (cada janela ÷ RMS) e **só janelas com som**
+(silêncio ≤ 50%): a flatness do ataque **mantém AUC 0,815**; o silêncio residual
+continua separando (0,026).
+
+**Conclusão:**
+- O **dataset está confundido**: loudness e silêncio separam mais que o timbre.
+  Qualquer **classificador treinado** nele aprende o atalho — é o alerta do paper,
+  e ele se aplica ao nosso material.
+- A **regra implementada escapa por construção**: usa flatness (invariante à
+  escala), modulação (altura) e retenção (razão) — **nenhuma** olha loudness ou
+  silêncio absolutos. Por isso o 8/8 não é o atalho.
+- Para **treinar** um modelo no futuro: normalizar loudness, igualar a fração de
+  silêncio por classe e **validar por arquivo** — senão o número mente.

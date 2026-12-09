@@ -1,4 +1,14 @@
 # Changelog
+## [medir] Teste de atalhos do E-002: loudness separa 0,995; a regra escapa (2026-12-08)
+
+Janelas de 3 s, classe 1 × 2: **RMS AUC 0,995** e **fração de silêncio 0,974**
+separam **mais** que a flatness do ataque (0,815) — o dataset está confundido e
+qualquer classificador treinado nele aprenderia o atalho. **A regra do motor
+escapa por construção**: usa flatness (invariante à escala), modulação de altura
+e retenção (razão) — nenhuma olha loudness/silêncio absolutos. Com loudness
+normalizada, a flatness mantém AUC 0,815. Para treinar modelo: normalizar
+loudness, igualar silêncio por classe e validar por arquivo.
+
 ## [docs] Guia de cifras avançadas confrontado com o motor (2026-12-08)
 
 O material do dono (ChordPro, Nashville, lead sheet, JSON por tempo) foi
