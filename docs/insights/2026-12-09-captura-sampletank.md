@@ -88,3 +88,19 @@ não só no ataque).
 silêncio depois de cada acorde** (não 1 s). Com o gap maior que o horizonte, o
 pico é o ataque da nota medida e a cauda é dela — aí o número compara órgão ×
 piano sem ambiguidade.
+
+### 4.1 A causa raiz: o tremolo do tonewheel cria onsets falsos
+
+A tomada com o padrão certo (7 acordes de ~4,4 s, silêncio mediano de 6,0 s)
+mostrou por que o horizonte longo não mede: o tonewheel tem **tremolo**
+(modulação 21 cents; envelope oscilando 0,67–0,97) e o detector de onset — que
+usa fluxo positivo — dispara nas **subidas do tremolo**. Os "onsets" caem no
+**fim** de cada nota (ex.: 182,86 s = 178,48 s + 4,4 s), e o "pico" passa a ser
+a cauda: 6 das 7 notas medem `ret100 ≈ 0,04`, artefato.
+
+A nota que escapou (245,10 s) mede `ret1s 0,89` — consistente com sustentação.
+**Mas o horizonte de 1 s não separa do piano com pedal**, cujo `ret1s` é
+0,78–0,88. O candidato de 1 s também falha; o que resta é corrigir o detector
+(exigir um **degrau de energia** no onset, não só um pico de fluxo) ou trocar a
+feature para decaimento espectral. Nenhuma das duas foi feita — e sem isso o 1b
+continua **não decidível**.

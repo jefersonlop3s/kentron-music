@@ -1,4 +1,14 @@
 # Changelog
+## [medir] O tremolo do tonewheel cria onsets falsos e bloqueia o 1b (2026-12-09)
+
+A tomada com o padrão correto (7 acordes de 4,4 s, 6 s de silêncio) mostrou a
+causa: o tonewheel tem tremolo (21 cents, envelope 0,67–0,97) e o detector de
+fluxo positivo dispara nas **subidas do tremolo**, não no ataque — os "onsets"
+caem 4,4 s depois do início, no fim da nota. Só a nota que escapou mede direito
+(`ret1s 0,89`), e mesmo assim **1 s não separa** do piano com pedal
+(`ret1s` 0,78–0,88). O 1b segue não decidível; as saídas são exigir degrau de
+energia no onset ou trocar a feature para decaimento espectral.
+
 ## [feat] Retenção em 1 s e 2 s no motor (1b), com o limite do material medido (2026-12-09)
 
 `Nota` ganhou `retencao_1000ms`/`retencao_2000ms` (`Option`), testados em notas

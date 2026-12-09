@@ -3862,3 +3862,11 @@ O motor mede retenção em 1 s e 2 s (Option), com teste sintético que separa
 sustentado de decaído. No material real a medida não vale: as notas estão a ~1 s
 e o horizonte cai na nota seguinte (razões > 1 e zeros). A tomada que resolve
 precisa de 3–4 s de silêncio depois de cada acorde — e é ela que decide o 1b.
+
+## 2026-12-09 · Tremolo do tonewheel: onsets falsos bloqueiam o 1b
+
+Com o padrão de gravação correto, a causa apareceu: o detector de onset dispara
+nas subidas do tremolo do tonewheel, e os "onsets" caem no fim das notas. A nota
+medida corretamente dá ret1s 0,89, mas o piano com pedal dá 0,78–0,88 — 1 s
+também não separa. O 1b continua não decidível; faltam o degrau de energia no
+onset ou uma feature de decaimento espectral.
