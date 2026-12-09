@@ -16,12 +16,20 @@ renderizada.
 ## [medir] Spike do CLAPSep: rodou, não separou — o checkpoint não carrega inteiro (2026-12-08)
 
 Ambiente e pesos prontos (CLAP 2,35 GB CC0, `best_model.ckpt` 178 MB), 20 s de
-`Project 1` com os stems do Demucs como régua. As consultas `organ` e `guitar`
-devolveram o **mesmo sinal** (corr 0,877), cada uma ~0,58 do mix (corr 0,86) —
-máscara ~constante, **não separou**. **Causa:** o checkpoint não carrega inteiro
-(256 chaves fora do CLAP faltando, inclusive `audio_branch.*` do topo e
-`resampler.kernel`); o `strict=False` escondeu. É defeito de carregamento, não
-evidência contra a ideia. Próximo: mapear as chaves e só então medir.
+`Project 1` com os stems do Demucs como régua. **O carregamento está correto**
+(correção da primeira leitura): o checkpoint é LoRA + decoder, a base vem do CLAP
+e os módulos de STFT/resampler são fixos — as 256 chaves "faltando" eram a base
+do CLAP. **A máscara varia** (média 0,177, desvio 0,167): o modelo separa. **No
+`Project 1` o resultado é fraco** — as saídas de `organ` e `guitar` ficam próximas
+do mix (0,86–0,95) e entre si (0,81), fora de distribuição. Próximo: material
+in-domain (órgão/piano sozinhos) ou o `evaluation/` oficial.
+
+> **Correção (2026-12-08, mesmo dia):** o "não carrega inteiro" era **leitura
+> errada**: as 256 chaves ausentes são a **base do CLAP** (carregada do arquivo
+> dela) e os `stft`/`istft`/`resampler` fixos. **O modelo carrega e a máscara
+> varia** (média 0,177, desvio 0,167). No `Project 1` a separação é **fraca**
+> (organ × guitar 0,81; saídas 0,86–0,95 com o mix) — fora de distribuição.
+> Título mantido por histórico.
 
 ## [medir] Teste de atalhos do E-002: loudness separa 0,995; a regra escapa (2026-12-08)
 

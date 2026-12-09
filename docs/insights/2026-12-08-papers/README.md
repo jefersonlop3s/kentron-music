@@ -136,25 +136,25 @@ material; alvo = **órgão/pads/guitarra por consulta de texto**, o gap das
 famílias. Material de teste: `Project 1` (loop + órgão SampleTank + baixo +
 guitarra distorcida) e o *Tudo é Teu* (piano + guitarra).
 
-## Spike do CLAPSep: rodou, não separou — e a causa é o carregamento (2026-12-08)
+## Spike do CLAPSep: o modelo carrega e separa; no nosso material, fraco (2026-12-08)
 
-Ambiente montado (torch 2.15 + `laion_clap` + `torchlibrosa` + `loralib`),
-CLAP (2,35 GB, CC0) e `best_model.ckpt` (178 MB) baixados, 20 s de `Project 1`
-(órgão SampleTank + guitarra distorcida + loop + baixo) e os stems do Demucs do
-mesmo trecho como régua.
+Ambiente montado (torch 2.15 + `laion_clap` + `torchlibrosa` + `loralib`), CLAP
+(2,35 GB, CC0) e `best_model.ckpt` (178 MB), 20 s de `Project 1` (órgão
+SampleTank + guitarra distorcida + loop + baixo).
 
-**Resultado:** as consultas `organ` e `guitar` devolveram praticamente o **mesmo
-sinal** — correlação entre as duas saídas **0,877**; cada uma com **~0,58 da
-energia do mix** e correlação **0,86** com o mix. Ou seja: **máscara ~constante;
-não separou**.
+**O carregamento está correto** (correção da primeira leitura): o checkpoint é
+**LoRA (36 A + 36 B) + decoder (156)**; a base vem do CLAP e `stft`/`istft`/
+`resampler` são analíticos. As 256 chaves "faltando" eram a **base do CLAP**
+(carregada do arquivo dela), não peso ausente. **A máscara varia** — média 0,177,
+desvio **0,167**, min 0,001, max 0,999. O modelo **separa**.
 
-**Causa medida:** o checkpoint **não carrega inteiro** —
-`load_state_dict(..., strict=False)` deixou **256 chaves fora do CLAP**
-faltando, inclusive `audio_branch.spectrogram_extractor.*` (o ramo de áudio do
-topo) e `resampler.kernel`. O modelo roda com parte dos pesos aleatória.
+**O resultado no nosso material é fraco:** as saídas de `organ` e `guitar` ficam
+**próximas do mix** (corr **0,86–0,95**) e **próximas entre si** (corr **0,81**).
+Ou seja: a consulta condiciona a máscara, mas neste trecho (demo denso, guitarra
+distorcida + órgão + loop) a separação não isola o alvo.
 
-**O que isso é e o que não é:** é **defeito de carregamento** do nosso spike (o
-`strict=False` escondeu), **não** evidência contra a ideia nem contra o paper.
-Próximo passo: mapear as chaves (o checkpoint tem prefixos `audio_branch`,
-`clap_model`, `decoder_model`; o modelo tem também `istft`, `resampler`, `stft`)
-e só então medir. Enquanto não carregar inteiro, **não se publica número**.
+**Leitura honesta:** não é bug de carregamento; é **fora de distribuição** (o
+modelo foi avaliado em AudioCaps/MUSIC21, não em demo denso de celular). Próximo
+teste justo: material in-domain — órgão/piano **sozinhos** misturados com um
+acompanhamento simples — ou o `evaluation/` oficial. Só então mede-se o gap das
+famílias.

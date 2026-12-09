@@ -3742,16 +3742,10 @@ classificador treinado nele aprenderia o atalho. A regra implementada escapa por
 construção (features invariantes à escala/razão). Para treinar: normalizar e
 validar por arquivo.
 
-## 2026-12-08 · Spike do CLAPSep: não separou (checkpoint incompleto)
+## 2026-12-08 · Spike do CLAPSep: carrega e separa; fraco no nosso material
 
-O spike rodou com os pesos licenciados, mas as consultas organ e guitar
-devolveram o mesmo sinal (corr 0,877; ~0,58 do mix) — máscara constante. Causa:
-o checkpoint não carrega inteiro (256 chaves faltando, strict=False escondeu).
-Defeito de carregamento; próximo passo é mapear as chaves antes de medir.
-
-## 2026-12-08 · Tempo de ataque, abstenção do órgão e parser de cifra
-
-O tempo de subida (limite 250 ms) separa 1a de 1b e devolve o piano com pedal a
-1a; o órgão com roda/distorção (ataque rápido + 52 cents) passa a abster — 6
-acertos e 1 abstenção. O parser de cifra aceita `^`, `>`, `<>`, `X` (limpa antes
-de validar); a articulação ainda não é guardada nem renderizada.
+Correção da primeira leitura: o checkpoint é LoRA + decoder, a base vem do CLAP e
+os módulos de STFT/resampler são fixos — **o modelo carrega** (máscara média
+0,177, desvio 0,167). No `Project 1`, porém, as saídas de organ e guitar ficam
+próximas do mix (0,86–0,95) e entre si (0,81) — fora de distribuição. Próximo:
+material in-domain ou o evaluation oficial.
