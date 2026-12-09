@@ -1,4 +1,15 @@
 # Changelog
+## [docs] Licenças dos modelos candidatos: nenhum peso é adotável (2026-12-09)
+
+Pesquisa do item COBRAR, por fonte primária (API do Hugging Face e do GitHub):
+**BS-RoFormer SW** é `license: unknown` (o insight afirmava CC-BY-NC-SA; a ficha
+não confirma — e `unknown` também não entra); **Mega 53** e **`becruily`** não
+declaram licença; **SAM Audio** é `license: other` e **gated manual**; o **MSST**
+é MIT no **código**, não nos pesos. **Nenhum é adotável.** O que já embarcamos —
+**htdemucs_6s ONNX + Demucs** — é **MIT nos dois**. Caminho do produto: modelo
+próprio com dado do dono, ou um licenciado futuro; os candidatos ficam para medir
+localmente (e a MoisesDB como régua, uso não comercial).
+
 ## [docs] MoisesDB: o paper valida o desenho por papel (2026-12-09)
 
 Lido o paper da MoisesDB (arXiv 2307.15913) por observação, sem copiar código nem

@@ -4042,3 +4042,10 @@ O paper da MoisesDB critica o agrupamento por produção física (MedleyDB) e ag
 por papel — a mesma decisão da ADR-0033 — confirma a árvore de dois níveis, dá os
 nomes do nível 2 e o protocolo de SDR em 4/5/6 com oráculos. Paper CC BY 4.0;
 dataset de uso não comercial: régua, não produto.
+
+## 2026-12-09 · Licenças dos modelos candidatos: nenhum adotável
+
+Checadas as fichas primárias: BS-RoFormer SW `unknown`, Mega 53 e becruily sem
+licença, SAM Audio `other` e gated; o MSST é MIT só no código. O htdemucs que já
+embarcamos é MIT nos pesos e no código. Os candidatos ficam para medir localmente;
+o produto segue com modelo próprio (dado do dono) ou um licenciado futuro.
