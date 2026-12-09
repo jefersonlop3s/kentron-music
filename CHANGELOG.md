@@ -1,4 +1,16 @@
 # Changelog
+## [docs] ADR-0033 proposta: nível 1 teclado × cordas (2026-12-09)
+
+Decisão estrutural do separador em **dois níveis**: nível 1 entrega **teclado ×
+cordas** (órgão/piano/pads/strings × guitarra/violão de aço) e não promete
+instrumento dentro do grupo. Fundamento medido: o **agrupamento dos stems do
+`htdemucs_6s`** (teclado = piano+other+bass; cordas = guitar) dá **+12,75/+16,02**
+(pad+violão), **+7,69/+7,82** (órgão+guitarra), **+5,75/+8,03** e **+11,05/+11,28**
+(pianos) e **−1,66** num piano (`ig_Clm`); e um modelo treinado do zero **não**
+aprende as classes mescladas (2500 passos: treino +0,95, validação −6,62, oráculo
++21,59). Nível 2 = o 1b e o violão × guitarra, condicionado a dado. **Status:
+proposto — aguarda o dono.**
+
 ## [medir] Três tentativas de consertar o ataque, três reversões (2026-12-09)
 
 O conserto do ataque falhou três vezes, cada uma por um motivo diferente e cada
