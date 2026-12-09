@@ -23,30 +23,52 @@ tecladista; guitarra e violão de aço são “cordas”. Entregar **teclado × 
 é honesto — não promete identificar cada instrumento — e a subdivisão fica para
 depois.
 
-**Duas medições decidem o desenho:**
+**A medição principal é por fonte isolada, não por pares.** Medir com pares
+escolhidos por nós é vulnerável a **viés de seleção**: parear um órgão **com
+efeitos** com guitarra testa o caso que a própria taxonomia do produto declara
+ambíguo (classe 3 / abstenção do E-002), não o desenho. A medida que não depende
+do pareamento é separar **cada fonte sozinha** e ver para qual grupo a energia
+dela vai:
 
-1. **O separador que já está no app já faz o agrupamento.** O `htdemucs_6s`
-   separa `guitar` e `piano`, e o que não tem classe nele (órgão, pad, strings)
-   cai em `other` (ADR-0017). Agrupando `teclado = piano + other + bass` e
-   `cordas = guitar`, medido em misturas sintéticas com verdade conhecida:
+| fonte isolada | esperado | teclado (`piano+other`) | cordas (`guitar`) | |
+|---|---|---|---|---|
+| piano `ig_C8` | teclado | **88,7%** | 7,7% | ✔ |
+| piano `sampletank` | teclado | **98,1%** | 1,5% | ✔ |
+| piano `extremos` | teclado | **89,2%** | 3,6% | ✔ |
+| **piano `ig_Clm`** | teclado | **5,3%** | **80,2%** | **✘** |
+| órgão tonewheel | teclado | **99,6%** | 0,2% | ✔ |
+| pad do YouTube (strings) | teclado | **98,9%** | 0,1% | ✔ |
+| pad `Sigma Centauri` | teclado | **75,9%** | 23,2% | ✔ (vaza 23%) |
+| guitarra limpa `ig_Cmjs` | cordas | 2,0% | **96,1%** | ✔ |
+| guitarra bend `ig_Cmk` | cordas | 17,1% | **82,4%** | ✔ (vaza 17%) |
+| violão escala | cordas | 0,9% | **93,5%** | ✔ |
+| violão mic | cordas | 0,6% | **80,2%** | ✔ |
 
-   | mistura | teclado | mix | oráculo | cordas | mix | oráculo |
-   |---|---|---|---|---|---|---|
-   | pad + violão | **+12,75** | −2,02 | +13,43 | **+16,02** | +1,98 | +15,49 |
-   | órgão + guitarra | **+7,69** | −0,29 | +11,07 | **+7,82** | +0,33 | +11,41 |
-   | piano `ig_C8` + guitarra | **+5,75** | +0,36 | +12,91 | **+8,03** | −0,19 | +12,61 |
-   | piano `extremos` + guitarra | **+11,05** | +0,14 | +12,35 | **+11,28** | −0,12 | +12,20 |
-   | piano `sampletank` + guitarra | +0,03 | −1,47 | +22,78 | **+17,02** | +1,50 | +24,28 |
-   | piano `ig_Clm` + guitarra | **−1,66** | +0,46 | +12,29 | +3,61 | −0,27 | +11,87 |
+**10 de 11 fontes atribuídas corretamente.** A única falha é **um piano**
+(`ig_Clm`): 80,2% da energia dele cai em `cordas`. Não é o pareamento — é aquela
+gravação.
 
-   A variante `teclado = piano + other + bass` foi medida: recupera 1,4 dB no
-   `ig_Clm` (−1,66 → −0,29) e **não muda** os outros casos. Foi **rejeitada**:
-   tirar energia do `bass` para o teclado estraga um stem que já está bom.
+**Medição secundária: misturas com verdade conhecida.** Confirma o desenho e
+localiza a falha do piano, mas **não** serve como evidência contra ele quando o
+par é intrinsecamente ambíguo:
 
-2. **Um modelo treinado do zero não aprende as classes mescladas.** Com
-   piano+órgão no “teclado” e guitarra no “cordas”, 2500 passos deram treino
-   **+0,95 dB** (oráculo +21,59) e validação **−6,62 dB**. Não é falta de passos:
-   é a incoerência interna do superclasse para uma máscara por bin.
+| mistura | teclado | mix | oráculo | cordas | mix | oráculo |
+|---|---|---|---|---|---|---|
+| pad + violão | **+12,75** | −2,02 | +13,43 | **+16,02** | +1,98 | +15,49 |
+| piano `ig_C8` + guitarra | **+5,75** | +0,36 | +12,91 | **+8,03** | −0,19 | +12,61 |
+| piano `extremos` + guitarra | **+11,05** | +0,14 | +12,35 | **+11,28** | −0,12 | +12,20 |
+| piano `sampletank` + guitarra | +0,03 | −1,47 | +22,78 | **+17,02** | +1,50 | +24,28 |
+| piano `ig_Clm` + guitarra | **−1,66** | +0,46 | +12,29 | +3,61 | −0,27 | +11,87 |
+| **órgão (com efeito) + guitarra** | +7,69 | −0,29 | +11,07 | +7,82 | +0,33 | +11,41 |
+
+A última linha é o caso **ambíguo por definição** (órgão com efeitos ≈ guitarra
+com efeito): ela não decide o desenho, e a atribuição por fonte mostra o órgão
+indo **99,6%** para o teclado quando medido sozinho.
+
+**Um modelo treinado do zero não aprende as classes mescladas.** Com
+piano+órgão no “teclado” e guitarra no “cordas”, 2500 passos deram treino
+**+0,95 dB** (oráculo +21,59) e validação **−6,62 dB**: é a incoerência interna do
+superclasse para uma máscara por bin, não falta de passos.
 
 ## Decisão
 
@@ -62,7 +84,8 @@ depois.
    | `teclado` | `piano + other` |
 
    **Bateria, baixo e voz não se tocam**: já estão bons, e o `bass` **não** entra
-   no teclado. Nenhum peso novo, nenhuma licença nova (ADR-0017 e ADR-0027
+   no teclado — a variante que somava `bass` recuperava 1,4 dB no `ig_Clm`
+   (−1,66 → −0,29) e foi **recusada**, porque tiraria energia do baixo. Nenhum peso novo, nenhuma licença nova (ADR-0017 e ADR-0027
    permanecem).
 2. **A promessa do produto passa a ser “teclado × cordas”** — sem afirmar
    instrumento dentro do grupo.

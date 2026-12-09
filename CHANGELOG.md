@@ -1,4 +1,16 @@
 # Changelog
+## [docs] ADR-0033: evidência corrigida — atribuição por fonte, não por pares (2026-12-09)
+
+O dono apontou **viés de seleção** na evidência: parear órgão **com efeitos** com
+guitarra testa o caso que a taxonomia do produto declara ambíguo (classe 3), não
+o desenho. A ADR passou a medir **cada fonte isolada** e para onde a energia dela
+vai: **10 de 11 corretas** — pianos 88,7/98,1/89,2%, órgão **99,6%**, pads
+98,9/75,9%, guitarras 96,1/82,4%, violões 93,5/80,2%. A única falha é **uma
+gravação de piano** (`ig_Clm`: 5,3% teclado × 80,2% cordas). As misturas com
+verdade conhecida ficam como medida **secundária**, e a linha órgão+guitarra
+marcada como o caso ambíguo. Também corrigido um número de stems velhos (o pad
+`Sigma` é 75,9% teclado, não 96% guitarra).
+
 ## [docs] ADR-0033 emendada: cinco stems, e o baixo não entra no teclado (2026-12-09)
 
 O dono corrigiu a emenda: os stems entregues são **cinco** — `drums`, `bass`,

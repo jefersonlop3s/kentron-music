@@ -3929,3 +3929,11 @@ em 6 misturas sintéticas (5 positivas; um piano falha) — e não um modelo nov
 porque o modelo treinado não aprendeu as classes mescladas (treino +0,95,
 validação −6,62 em 2500 passos). O nível 2 fica condicionado a dado. Proposta
 aguardando o dono.
+
+## 2026-12-09 · Evidência corrigida: atribuição por fonte, não por pares
+
+O pareamento órgão-com-efeito + guitarra era viés de seleção: mede o caso que a
+taxonomia já declara ambíguo. Medindo cada fonte sozinha, 10 de 11 vão para o
+grupo certo (órgão 99,6%; guitarras 96,1/82,4%; violões 93,5/80,2%) e a única
+falha é uma gravação de piano (`ig_Clm`, 80,2% em cordas). As misturas ficam como
+medida secundária.

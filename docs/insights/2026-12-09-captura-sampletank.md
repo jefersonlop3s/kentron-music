@@ -243,11 +243,24 @@ misturas sintéticas com verdade conhecida (20 s, RMS equalizado):
 | órgão + guitarra | **+7,69** | −0,29 | +11,07 | **+7,82** | +0,33 | +11,41 |
 | piano + guitarra | **−1,66** (−0,29 com `+bass`) | +0,46 | +12,29 | +3,61 | −0,27 | +11,87 |
 
-**Leitura:** o nível grosseiro é **entregável quando o teclado é pad/órgão/strings**
-— os dois chegam perto do oráculo. **Falha quando o teclado é piano**, e a causa
-está medida: no stem do Demucs, **65,2% da energia vai para `guitar`** e só 19,0%
-para `piano` — o separador confunde piano com guitarra. Incluir `bass` no grupo
-recupera pouco (−1,66 → −0,29); não é o agrupamento, é o separador.
+**Correção de método (dono, 2026-12-09):** parear fontes escolhidas por nós é
+vulnerável a **viés de seleção** — parear um **órgão com efeitos** com guitarra
+testa o caso que a taxonomia do produto já declara ambíguo (classe 3 / abstenção),
+não o desenho. A medida que não depende do pareamento é **cada fonte sozinha**:
+
+| fonte isolada | esperado | teclado | cordas | |
+|---|---|---|---|---|
+| piano `ig_C8` · `sampletank` · `extremos` | teclado | 88,7 · 98,1 · 89,2% | 7,7 · 1,5 · 3,6% | ✔ |
+| **piano `ig_Clm`** | teclado | **5,3%** | **80,2%** | **✘** |
+| órgão tonewheel | teclado | **99,6%** | 0,2% | ✔ |
+| pad YouTube · pad `Sigma` | teclado | 98,9 · 75,9% | 0,1 · 23,2% | ✔ |
+| guitarra `Cmjs` · `Cmk` | cordas | 2,0 · 17,1% | 96,1 · 82,4% | ✔ |
+| violão escala · mic | cordas | 0,9 · 0,6% | 93,5 · 80,2% | ✔ |
+
+**10 de 11 fontes corretas.** A falha é **uma gravação de piano** (`ig_Clm`), não
+o desenho; o órgão sozinho vai **99,6%** para o teclado, então o par
+órgão+guitarra mede o caso ambíguo, não a arquitetura. O `pad Sigma` vaza 23% e a
+guitarra bend 17% — declarados, não escondidos.
 
 **O agrupamento é em cinco stems, com baixo intocado:** `drums`, `bass`,
 `vocals` (inalterados), `cordas = guitar` e `teclado = piano + other`. A
