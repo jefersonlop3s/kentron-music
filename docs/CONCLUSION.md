@@ -4028,3 +4028,10 @@ Com verdade conhecida, o refino dá +0,49 dB no piano e perde 1,2–1,56 dB na
 guitarra; o guia de 2 s preenche buracos no tempo, e o nosso defeito é filtragem.
 O teste de nulidade impresso é vacuidade (soma o erro de volta); a real é
 −47,1 dBFS. Pesos propostos são NC. Ficam a presença e o ganho por stem.
+
+## 2026-12-09 · Player dos cinco stems, ganho relativo e teclado bloqueado
+
+A tela toca cada stem com motor injetável; o ganho vira atenuação relativa (o
+mais forte em 1,0); o teclado fica bloqueado enquanto não detectado, com opção de
+ouvir. A presença (+6 dB) fica declarada como pendente de EQ. O item de pesquisa
+de modelos/licenças ficou marcado para cobrar.

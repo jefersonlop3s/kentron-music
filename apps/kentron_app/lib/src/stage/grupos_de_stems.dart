@@ -1,7 +1,10 @@
 import 'package:core_l10n/core_l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'dart:math' as math;
+
 import '../rust/bridge.dart';
+import 'player_engine.dart';
 
 /// Os **cinco stems** do produto (ADR-0033): bateria, baixo, voz, teclado e
 /// cordas.
@@ -16,9 +19,12 @@ import '../rust/bridge.dart';
 /// cordas contém teclado, a tela avisa. O ganho e a presença de escuta vêm
 /// medidos da ponte e não alteram o arquivo.
 class GruposDeStems extends StatefulWidget {
-  const GruposDeStems({super.key, required this.grupos});
+  const GruposDeStems({super.key, required this.grupos, this.motor});
 
   final Grupos grupos;
+
+  /// Fábrica do motor de áudio — os testes injetam um dublê que não toca som.
+  final PlayerEngine Function()? motor;
 
   @override
   State<GruposDeStems> createState() => _GruposDeStemsState();
@@ -26,13 +32,52 @@ class GruposDeStems extends StatefulWidget {
 
 class _GruposDeStemsState extends State<GruposDeStems> {
   late bool _ouvirTeclado;
+  late final PlayerEngine _motor;
+  int? _tocando;
+  bool _pausado = false;
 
   @override
   void initState() {
     super.initState();
     // Sem teclado detectado, começa mudo; o dono pode pedir para ouvir.
     _ouvirTeclado = widget.grupos.avisoTeclado == null;
+    _motor = (widget.motor ?? JustAudioEngine.new)();
   }
+
+  @override
+  void dispose() {
+    _motor.liberar();
+    super.dispose();
+  }
+
+  /// Toca o stem `indice`. Um motor só: abrir troca a fonte.
+  Future<void> _alternar(int indice, String caminho, double volume) async {
+    if (_tocando == indice) {
+      if (_pausado) {
+        await _motor.tocar();
+        if (mounted) setState(() => _pausado = false);
+      } else {
+        await _motor.pausar();
+        if (mounted) setState(() => _pausado = true);
+      }
+      return;
+    }
+    if (mounted) {
+      setState(() {
+        _tocando = indice;
+        _pausado = false;
+      });
+    }
+    await _motor.abrir(caminho);
+    await _motor.definirVolume(volume);
+    await _motor.tocar();
+  }
+
+  /// O stem mais forte toca em 1,0; os outros entram atenuados pela diferença
+  /// de LUFS — é o preset de escuta do ADR-0033 (ganho positivo vira atenuação
+  /// relativa, que o `just_audio` aceita).
+  static double _volume(double ganho, double maior) =>
+      math.pow(10, (ganho - maior) / 20).toDouble().clamp(0.0, 1.0);
 
   /// `+10 dB` — o ganho de escuta, com uma casa.
   static String _db(double valor) =>
@@ -55,22 +100,38 @@ class _GruposDeStemsState extends State<GruposDeStems> {
       (l10n.stemsCordas, g.cordas, g.ganhos.cordas),
     ];
     final tema = Theme.of(context);
+    final maior = linhas.map((l) => l.$3).reduce(math.max);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(l10n.stemsCincoTitulo, style: tema.textTheme.titleMedium),
         const SizedBox(height: 4),
-        for (final (rotulo, caminho, ganho) in linhas)
-          ListTile(
-            dense: true,
-            contentPadding: EdgeInsets.zero,
-            title: Text(ganho > 0 ? '$rotulo · ${_db(ganho)}' : rotulo),
-            subtitle: Text(
-              caminho,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
+        for (var i = 0; i < linhas.length; i++)
+          Builder(builder: (context) {
+            final (rotulo, caminho, ganho) = linhas[i];
+            final mudo = i == 3 && tecladoMudo;
+            return ListTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              leading: IconButton(
+                tooltip: mudo ? l10n.stemsAvisoTeclado : l10n.stemsOuvirMesmoAssim,
+                icon: Icon(
+                  _tocando == i && !_pausado
+                      ? Icons.pause_circle_outline
+                      : Icons.play_circle_outline,
+                ),
+                onPressed: mudo
+                    ? null
+                    : () => _alternar(i, caminho, _volume(ganho, maior)),
+              ),
+              title: Text(ganho > 0 ? '$rotulo · ${_db(ganho)}' : rotulo),
+              subtitle: Text(
+                caminho,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            );
+          }),
         if (g.avisoTeclado != null)
           _Aviso(
             tema: tema,

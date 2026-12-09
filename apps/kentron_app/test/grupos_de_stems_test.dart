@@ -2,6 +2,7 @@ import 'package:core_l10n/core_l10n.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/grupos_de_stems.dart';
+import 'package:kentron_app/src/stage/player_engine.dart';
 import 'package:material_ui/material_ui.dart';
 
 Grupos _grupos({String? aviso}) => Grupos(
@@ -62,6 +63,20 @@ void main() {
     expect(find.text('Ouvir mesmo assim'), findsOneWidget);
   });
 
+  testWidgets('tocar o baixo abre o arquivo e aplica o volume relativo', (tester) async {
+    final motor = _MotorFake();
+    await tester.pumpWidget(
+      _montar(GruposDeStems(grupos: _grupos(), motor: () => motor)),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.play_circle_outline).at(1));
+    await tester.pumpAndSettle();
+    expect(motor.chamadas.first, 'abrir:/cache/bass.wav');
+    expect(motor.chamadas, contains('tocar'));
+    // Baixo +3,5 dB com o mais forte em +10 dB: 10^((3,5−10)/20) ≈ 0,47.
+    expect(motor.volume, closeTo(0.473, 0.01));
+  });
+
   testWidgets('avisa quando o stem de cordas contém teclado', (tester) async {
     // O aviso vem medido da ponte; a tela o apresenta em vez de prometer corda.
     await tester.pumpWidget(
@@ -72,3 +87,48 @@ void main() {
     expect(find.textContaining('contém conteúdo de teclado'), findsOneWidget);
   });
 }
+
+
+/// Dublê do motor: registra o que a tela pediu, sem tocar som.
+class _MotorFake implements PlayerEngine {
+  final chamadas = <String>[];
+  double? volume;
+
+  @override
+  Future<void> abrir(String caminho) async => chamadas.add('abrir:$caminho');
+
+  @override
+  Future<void> tocar() async => chamadas.add('tocar');
+
+  @override
+  Future<void> pausar() async => chamadas.add('pausar');
+
+  @override
+  Future<void> buscar(Duration posicao) async {}
+
+  @override
+  Future<void> definirVelocidade(double fator) async {}
+
+  @override
+  Future<void> definirVolume(double v) async {
+    volume = v;
+    chamadas.add('volume:$v');
+  }
+
+  @override
+  Future<void> definirLoop(Duration? inicio, Duration? fim) async {}
+
+  @override
+  Stream<Duration> get posicao => const Stream.empty();
+
+  @override
+  Stream<Duration?> get duracao => const Stream.empty();
+
+  @override
+  Stream<EstadoPlayer> get estado => const Stream.empty();
+
+  @override
+  Future<void> liberar() async {}
+}
+
+void mainMotor() {}

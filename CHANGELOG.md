@@ -1,4 +1,15 @@
 # Changelog
+## [feat] Player dos cinco stems com ganho relativo e teclado bloqueado (2026-12-09)
+
+A tela dos cinco stems agora **toca**: um motor `just_audio` injetável (os testes
+usam dublê), o stem mais forte em 1,0 e os outros atenuados pela diferença de
+LUFS — o ganho positivo vira atenuação relativa, que o player aceita. O teclado
+**não toca** enquanto o portão o dá como não detectado (o checkbox "ouvir mesmo
+assim" libera). Teste verifica o caminho aberto e o volume relativo (baixo +3,5 dB
+⇒ 0,47). A **presença (+6 dB) ainda não é aplicada**: o `just_audio` não tem EQ;
+fica declarada. Também registrado o item **COBRAR** de pesquisa de modelos e
+licenciamentos.
+
 ## [medir] Refino por resíduo: não melhora no nosso material e custa SDR (2026-12-09)
 
 Avaliado o `refinar_stems.py` do insight (resíduo + máscaras de Wiener + guia de
