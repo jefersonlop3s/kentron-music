@@ -1,4 +1,17 @@
 # Changelog
+## [docs] SampleTank: o órgão existe (1 nota), o protocolo de render e o risco de licença (2026-12-09)
+
+Verificação do material: `orgao_C4.wav` **é** a nota de órgão do SampleTank — não
+se perdeu, falta cobertura. As duas demos são piano+guitarra (106 s) e violão
+(168 s, este aproveitável); o loop `Rise Up Organ.caf` é da Apple e não serve
+(licença de produção, não de treino). O plano ganhou o protocolo de render —
+**gap ≥ 0,5 s**, sem reverb, velocity fixa, nota sustentada ≥ 3 s, patch seco ×
+com efeito — e a ressalva que importa: **EULA de biblioteca de samples em geral
+proíbe treinar e redistribuir**, então pesos treinados no SampleTank são
+provavelmente não publicáveis; ele prova o método, não entrega o produto. O
+experimento habilitado é entre **patches** (B3 seco × Leslie); a transferência
+para o Roland real continua aberta.
+
 ## [feat] Cifra: articulação guardada, escrita de volta e preservada na transposição (2026-12-09)
 
 O `ChordPlacement` passou a carregar `articulacao: Option<Articulacao>` (`Push`,

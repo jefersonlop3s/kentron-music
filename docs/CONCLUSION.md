@@ -3805,3 +3805,13 @@ validação entre gravações passar de 0 dB.
 devolve a marca e a transposição a preserva — antes `^`, `>` e `<>` eram perdidos
 em silêncio ao reabrir o arquivo. A cifra renderizada pelo app segue sem a marca,
 porque é gerada da análise e não de ChordPro importado.
+
+## 2026-12-09 · SampleTank: o órgão existe, e há um risco de licença
+
+Confirmado que `orgao_C4.wav` é a nota de órgão do SampleTank (uma nota); as
+demos são piano+guitarra e violão (esta aproveitável, 168 s), e o loop de órgão
+da Apple não serve por licença. O plano de coleta ganhou o protocolo de render
+(gap ≥ 0,5 s, sem reverb, velocity fixa, sustentação ≥ 3 s, seco × efeito). A
+ressalva: biblioteca de samples em geral não autoriza treinar nem redistribuir,
+então o SampleTank prova o método localmente; o modelo publicável exige gravação
+própria ou dataset licenciado.

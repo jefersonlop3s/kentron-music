@@ -78,7 +78,80 @@ Na chegada, cada arquivo passa por
 A ferramenta sai **2** quando não consegue medir — ela não inventa veredito.
 Prova nos dois sentidos: `scripts/prova-triagem-amostras.sh` (roda no `ci-local`).
 
-## 6. Critério de sucesso do lote
+## 6. Render do SampleTank (proposta do dono, 2026-12-09)
+
+O dono propôs gerar o que falta no próprio SampleTank 4 — oitavas `C2`–`C5`,
+escala diatônica maior e cromática semitom a semitom. **É o caminho certo para
+cobrir registro rápido**, e há duas ressalvas honestas antes de investir tempo.
+
+### 6.1 O que já existe (verificado, não perdido)
+
+| arquivo | o que é | serve? |
+|---|---|---|
+| `orgao_C4.wav` | **1 nota** de órgão do SampleTank, 4,9 s | é o órgão que existe; falta cobertura |
+| `piano_C4`, `violao_C4`, `violao_C6`, `metal_C4` | 1 nota cada | alvo válido, não evidência de família |
+| `~/Downloads/100percent_SampleTank4.mp3` | demo **piano + guitarra** (46%/44% nos stems), 106 s | não é órgão |
+| `~/Downloads/violão_sampleTank.mp3` | demo de **violão** (95% do stem), 168 s | **mais uma gravação de violão** — mover para as amostras |
+| `Loops/01 Hip Hop/ Rise Up Organ.caf` | loop da Apple | **não usar**: licença de produção musical, não de treino |
+
+### 6.2 Duas ressalvas que mudam o plano
+
+1. **Licença (bloqueia o produto, não a pesquisa).** O SampleTank é uma
+   biblioteca de samples; EULAs desse tipo em geral **proíbem treinar modelos**
+   e redistribuir o material. Um peso treinado nesses samples é derivado deles —
+   provavelmente **não publicável** sem autorização da IK Multimedia. A EULA não
+   está na máquina (verifiquei o bundle); **tratar como risco a confirmar** antes
+   de qualquer release. Pela regra do projeto ("sem licença, não entra no
+   produto"), o SampleTank serve para **provar o método localmente**; o modelo
+   publicável precisa de gravação própria ou de dataset licenciado.
+2. **Domínio.** O PoC mediu que o modelo aprende a **gravação**. SampleTank é um
+   domínio só (mesmo motor, mesma cadeia); um modelo treinado nele pode
+   generalizar entre *patches* e **não** para o órgão Roland real. Isso é
+   **medível** — e é justamente o experimento que o render habilita (§6.4).
+
+### 6.3 Protocolo de render (para o material ser utilizável)
+
+Por instrumento, **um arquivo por escala**, com estas exigências:
+
+- **Silêncio entre notas ≥ 0,5 s.** A regra de identidade segmenta notas isoladas
+  com gap ≥ 0,35 s; sem o silêncio, o arquivo não é analisável.
+- **Sem reverb, sem delay, sem arpejador.** Reverb borra o gap e o ataque — e o
+  ataque é a feature que separa as famílias.
+- **Velocity fixa e declarada** (ex.: 100). Camadas de velocity mudam o timbre.
+- **Nota sustentada por ≥ 3 s** no órgão/pad (é o que mede retenção); nas cordas,
+  deixe decair naturalmente.
+- **Sem modulação** (roda/Leslie/vibrato) no patch "seco"; a versão modulada é
+  uma gravação **separada** e rotulada como efeito.
+- Mono ou estéreo, 44,1 ou 48 kHz, WAV 16/24 bits — a triagem lê os dois.
+
+| instrumento | patch "seco" | patch "com efeito" |
+|---|---|---|
+| órgão | B3 sem Leslie | B3 com Leslie |
+| pad/cordas | strings/pad | — |
+| piano | acústico | — |
+| violão | nylon | aço |
+| guitarra | limpa | OD/distorção |
+
+Escalas por arquivo: **notas C2, C3, C4, C5** (3 s cada), **maior diatônica
+C2–C5** e **cromática C2–C5** (semitom a semitom). Nome:
+`<instrumento>_<patch>_<tipo>_<registro>.wav`, na pasta do §4.
+
+### 6.4 O experimento que isso habilita (e o que ele NÃO prova)
+
+Com dois patches do mesmo instrumento (B3 seco × B3 com Leslie):
+
+- **treinar no seco, validar no Leslie** mede generalização **entre patches**
+  dentro do domínio;
+- **validar no Roland real** mediria transferência **entre domínios** — mas o
+  Roland gravado é mix (75,9%), então **essa metade continua aberta** até haver
+  uma gravação limpa do órgão real.
+
+**O que o SampleTank não resolve:** provar que o modelo serve para o instrumento
+real. Ele resolve a pergunta anterior: *o pipeline aprende identidade de
+instrumento quando o domínio é consistente?* Se nem entre patches ele
+generalizar, gravar mais no mesmo sampler não adianta.
+
+## 7. Critério de sucesso do lote
 
 O teste que decide é o de **generalização entre gravações**: treinar nas
 gravações antigas e validar em **outra** gravação da mesma classe. Hoje:
