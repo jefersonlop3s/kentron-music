@@ -124,6 +124,14 @@ step "Segurança: auditoria por entrega + prova no sentido negativo"
 python3 tools/auditoria_seguranca.py
 bash scripts/prova-auditoria-seguranca.sh
 
+step "Amostras de treino: mix não entra como fonte + prova no sentido negativo"
+# Lição de 2026-12-09: o PoC treinou com uma música inteira chamada de "órgão".
+# A triagem mede a fração de bateria+baixo+voz nos stems; aqui roda a decisão e a
+# prova (aceita fonte isolada, reprova mix, marca a faixa suspeita, não inventa
+# medida sem stems e não muda com stem panoramizado).
+python3 tools/triagem_amostras.py --autoteste
+bash scripts/prova-triagem-amostras.sh
+
 step "l10n: string de interface nasce no ARB + prova no sentido negativo"
 # Padrão de 2026-12-01: código NOVO não hardcoda texto de UI. O gate é escopado
 # ao diff no `pre-push`; aqui roda o relatório da dívida (F7) e a prova dos dois

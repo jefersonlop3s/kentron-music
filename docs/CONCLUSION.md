@@ -3788,3 +3788,13 @@ todos os 22 arquivos pela fração de banda dos stems (mixes 53,8–82,8%, fonte
 validação em outra gravação dá **+11,80 dB no treino e −1,67 dB na validação**:
 com alvo correto, o modelo decora a gravação e não transfere o instrumento.
 Órgão sustentado não existe no acervo — o próximo passo é coleta, por classe.
+
+## 2026-12-09 · Triagem de amostras e plano de coleta
+
+A lição do PoC virou mecanismo: `tools/triagem_amostras.py` reprova mix como
+fonte de treino pela fração de bateria+baixo+voz dos stems, com prova nos dois
+sentidos no `ci-local` (que pegou um defeito real: RMS que lia só o canal
+esquerdo). O plano de coleta define 6 gravações por instrumento, com registros e
+captações variados, sem backtrack nem reverb, com rótulo pelo caminho; órgão
+sustentado é a prioridade, porque não existe. O lote estará cumprido quando a
+validação entre gravações passar de 0 dB.

@@ -1,4 +1,20 @@
 # Changelog
+## [feat] Triagem de amostras de treino: mix não entra como fonte (2026-12-09)
+
+`tools/triagem_amostras.py` mecaniza a lição do dia — o PoC treinou com uma música
+inteira chamada de "órgão". Ele mede a fração de bateria+baixo+voz nos stems
+(aceita **< 15%**, suspeita 15–40%, **mix ≥ 40%**, nota única < 10 s) e sai **2**
+quando não consegue medir. Calibrado em 22 arquivos (mixes 53,8–82,8%, fontes
+0,5–19,2%), com o falso positivo documentado (nota aguda pinçada = 92,4%).
+Prova nos dois sentidos em `scripts/prova-triagem-amostras.sh`, ligada ao
+`ci-local`, incluindo o defeito que a própria prova pegou: RMS por amostra lia só
+o canal esquerdo do estéreo e submedia stem panoramizado 2,4×.
+
+[Plano de coleta](docs/insights/2026-12-09-plano-de-coleta.md): 6 gravações por
+instrumento (3 registros, 2 captações), sem backtrack, reverb ou normalização por
+pico, rótulo pelo caminho; **órgão sustentado é prioridade** (não existe no
+acervo). Critério de sucesso do lote: validação entre gravações > 0 dB.
+
 ## [medir] Triagem por stems: 5 dos 22 são música inteira; o modelo não transfere (2026-12-09)
 
 O dono ouviu os 5 arquivos ambíguos: **4 são música inteira** e 1 é guitarra com

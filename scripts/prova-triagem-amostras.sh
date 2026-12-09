@@ -1,0 +1,128 @@
+#!/usr/bin/env bash
+# Prova tools/triagem_amostras.py nos DOIS sentidos (skills `prova-vira-gate` e
+# `disciplina-de-validacao`). A lição que ele mecaniza: em 2026-12-09 o PoC
+# treinou com um arquivo que era MÚSICA INTEIRA chamado de "órgão". A triagem
+# tem de reprovar mix e liberar fonte isolada — e não pode inventar medida.
+set -uo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT" || exit 1
+TOOL=(python3 tools/triagem_amostras.py)
+falhas=0
+ok()   { printf '✅ %s\n' "$1"; }
+erro() { printf '❌ %s\n' "$1" >&2; falhas=1; }
+
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+
+# 1) a tabela de decisão nos dois sentidos
+"${TOOL[@]}" --autoteste || erro "autoteste da decisão reprovou"
+
+# 2) áudio e stems sintéticos: o nível de cada stem é o que decide
+mkdir -p "$tmp/audio" "$tmp/stems"
+cat > "$tmp/fazer.py" <<'PY'
+import math, struct, sys, wave
+from pathlib import Path
+
+audio_dir, stems_dir = Path(sys.argv[1]), Path(sys.argv[2])
+SR = 8000
+
+
+def wav(caminho, amp, dur, freq=220.0, canal="mono"):
+    caminho.parent.mkdir(parents=True, exist_ok=True)
+    n = int(SR * dur)
+    amostras = [int(amp * 32767 * math.sin(2 * math.pi * freq * i / SR)) for i in range(n)]
+    with wave.open(str(caminho), "wb") as w:
+        if canal == "mono":
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(SR)
+            w.writeframes(struct.pack("<%dh" % n, *amostras))
+        else:
+            # estéreo com TODA a energia no canal direito: é o caso que fez o
+            # RMS por amostra (passo par) ler só o esquerdo e submedir 2,4×.
+            w.setnchannels(2)
+            w.setsampwidth(2)
+            w.setframerate(SR)
+            inter = [v for a in amostras for v in (0, a)]
+            w.writeframes(struct.pack("<%dh" % (2 * n), *inter))
+
+
+# (nome, duração, níveis por stem) — níveis derivados das medições reais
+casos = {
+    "isolada":   (30.0, {"drums": 0.01, "bass": 0.01, "vocals": 0.005, "other": 0.05,
+                         "guitar": 0.50, "piano": 0.02}),   # banda ~4,5%
+    "musica":    (30.0, {"drums": 0.40, "bass": 0.30, "vocals": 0.30, "other": 0.20}),
+    "suspeita":  (30.0, {"drums": 0.10, "bass": 0.05, "vocals": 0.05, "guitar": 0.50,
+                         "piano": 0.30}),                   # banda ~20%
+    "nota":      (4.9,  {"drums": 0.01, "bass": 0.005, "vocals": 0.002, "guitar": 0.50}),
+}
+for nome, (dur, niveis) in casos.items():
+    wav(audio_dir / f"{nome}.wav", 0.5, dur)
+    for stem, amp in niveis.items():
+        wav(stems_dir / nome / f"{stem}.wav", amp, dur)
+
+# o MESMO material de "isolada", com os stems panoramizados à direita
+wav(audio_dir / "isolada_est.wav", 0.5, 30.0)
+for stem, amp in casos["isolada"][1].items():
+    wav(stems_dir / "isolada_est" / f"{stem}.wav", amp, 30.0, canal="estereo")
+PY
+python3 "$tmp/fazer.py" "$tmp/audio" "$tmp/stems" || erro "não gerou as fixtures"
+
+rodar() { "${TOOL[@]}" "$tmp/audio/$1.wav" --stems-dir "$tmp/stems" --sem-identidade 2>&1; }
+
+# 3) NEGATIVO: fonte isolada tem de PASSAR (senão a triagem barra material bom)
+saida="$(rodar isolada)"; rc=$?
+if [ "$rc" -eq 0 ] && grep -q "\[aceita\]" <<<"$saida"; then
+  ok "aceitou a fonte isolada (4,5% de banda)"
+else
+  erro "reprovou fonte isolada — falso positivo: $saida"
+fi
+
+# 4) POSITIVO: música inteira tem de REPROVAR — o caso `ig_ChAQawXgOVN`
+saida="$(rodar musica)"; rc=$?
+if [ "$rc" -eq 1 ] && grep -q "\[mix\]" <<<"$saida"; then
+  ok "reprovou a música inteira como fonte (75,9% no caso real)"
+else
+  erro "LIBEROU música inteira como fonte: $saida"
+fi
+
+# 5) POSITIVO: a faixa 15–40% não pode ser aceita em silêncio
+saida="$(rodar suspeita)"; rc=$?
+if [ "$rc" -eq 1 ] && grep -q "\[suspeita\]" <<<"$saida"; then
+  ok "marcou a faixa 15–40% como suspeita"
+else
+  erro "aceitou em silêncio um arquivo na faixa suspeita: $saida"
+fi
+
+# 6) nota única não vira evidência de família (e não trava o uso como alvo)
+saida="$(rodar nota)"; rc=$?
+if [ "$rc" -eq 1 ] && grep -q "\[nota única\]" <<<"$saida"; then
+  ok "marcou nota única (4,9 s) como alvo, não como fonte"
+else
+  erro "não distinguiu nota única: $saida"
+fi
+
+# 7) SEM MEDIDA: sem stems não pode devolver veredito (sai 2, não 0)
+saida="$("${TOOL[@]}" "$tmp/audio/isolada.wav" --stems-dir "$tmp/vazio" --sem-identidade 2>&1)"; rc=$?
+if [ "$rc" -eq 2 ] && grep -q "não mediu" <<<"$saida"; then
+  ok "sem stems, saiu 2 (não mediu) em vez de aceitar"
+else
+  erro "sem stems, devolveu veredito (rc=$rc): $saida"
+fi
+
+# 8) REGRESSÃO: stem panoramizado não pode mudar a fração de banda. O RMS por
+#    amostra (passo par sobre estéreo intercalado) lia só o canal esquerdo e
+#    submedia a bateria 2,4× — foi o que quase aceitou um arquivo suspeito.
+mono="$("${TOOL[@]}" "$tmp/audio/isolada.wav" --stems-dir "$tmp/stems" --sem-identidade --tsv 2>/dev/null | awk -F'\t' '$1=="isolada.wav"{print $4}')"
+est="$("${TOOL[@]}" "$tmp/audio/isolada_est.wav" --stems-dir "$tmp/stems" --sem-identidade --tsv 2>/dev/null | awk -F'\t' '$1=="isolada_est.wav"{print $4}')"
+if python3 -c "import sys; a,b=float(sys.argv[1]),float(sys.argv[2]); sys.exit(0 if abs(a-b)<1.0 else 1)" "$mono" "$est"; then
+  ok "stem panoramizado à direita mede o mesmo (mono $mono% × estéreo $est%)"
+else
+  erro "panoramização mudou a fração de banda: mono $mono% × estéreo $est%"
+fi
+
+if [ "$falhas" -ne 0 ]; then
+  printf '\n❌ triagem de amostras: prova REPROVOU\n' >&2
+  exit 1
+fi
+printf '\n✅ triagem de amostras: prova nos dois sentidos passou\n'
