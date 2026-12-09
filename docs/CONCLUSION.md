@@ -3768,3 +3768,13 @@ lote entrega método e referência, não modelo.
 Oráculo +15,6 dB (órgão+guitarra), +13,1 (piano+violão), +9,0 (órgão+piano);
 Demucs 6s negativo (−7,9 e −2,0). Há espaço medido para modelo próprio
 (sintético → ONNX), com validação em música real.
+
+## 2026-12-09 · PoC do modelo próprio: aprende a gravação, não o instrumento
+
+22 arquivos rotulados (17 confirmados, 5 sem instrumento confirmado) com
+manifesto e calibração; o tempo de subida real é 0–1 ms e a cadeia de gravação
+varia mais que o instrumento (mesmo piano: 584 × 1238 Hz). O PoC, depois de
+corrigir quatro defeitos de medição, dá **+9,56 dB dentro de uma gravação**
+(oráculo +13,15) e **~0 dB entre gravações**; `GroupNorm`, aumento por semitons e
+máscara condicionada na classe não mudaram. O limite é o número de gravações, não
+a arquitetura — o motor deve abster até haver mais material isolado.

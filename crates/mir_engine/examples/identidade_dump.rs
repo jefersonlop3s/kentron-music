@@ -22,8 +22,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let d = mir_engine::identidade::distribuicao(&audio);
         let v = mir_engine::identidade::familia(&audio);
         println!(
-            "   família {:?} · ataque {:.4} · modulação {:.0} cents · retenção {:.2}",
-            v.familia, v.ataque, v.modulacao, v.retencao
+            "   família {:?} · ataque_ms {:.0} · flatness_ataque {:.4} · modulação {:.0} cents · retenção {:.2}",
+            v.familia, v.ataque_ms, v.ataque, v.modulacao, v.retencao
         );
         if std::env::var_os("KENTRON_NOTAS").is_some() {
             for n in mir_engine::identidade::notas_isoladas(&audio) {
@@ -35,16 +35,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         let nome = std::path::Path::new(&caminho)
             .file_name()
-            .map(|n| {
-                n.to_string_lossy()
-                    .chars()
-                    .rev()
-                    .take(28)
-                    .collect::<String>()
-                    .chars()
-                    .rev()
-                    .collect::<String>()
-            })
+            .map(|n| n.to_string_lossy().into_owned())
             .unwrap_or_default();
         println!(
             "{nome:>28} {:>5} {:>6} {:>5} {:>6} {:>4} {:>4} {:>7.2} {:>7.2}",

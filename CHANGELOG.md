@@ -1,4 +1,23 @@
 # Changelog
+## [medir] PoC do modelo próprio: +9,56 dB dentro da gravação, ~0 entre gravações (2026-12-09)
+
+Rotulados **22 arquivos** com evidência medida (**17 confirmados**, 5 sem
+instrumento confirmado e fora do treino), com manifesto e calibração de timbre.
+Dois achados de medição: o campo `ataque` do dump era a **flatness do ataque**
+(não o tempo de subida, que em material real é 0–1 ms) e **a cadeia de gravação
+varia mais que o instrumento** (mesmo piano: 584 Hz na linha × 1238 Hz no
+microfone).
+
+O PoC nas fontes isoladas corrigiu **quatro defeitos de medição** — validação
+contra o instrumento errado, violão 13 dB abaixo por normalização de pico,
+`softmax` forçando as classes a competir e L1 gasta em bins de baixa energia.
+Depois delas: **+9,56 dB** em recortes novos dos **mesmos** arquivos (oráculo
++13,15) e **~0 dB** entre arquivos diferentes. `GroupNorm`, aumento por semitons
+e **máscara condicionada na classe** (estilo CLAPSep) não mudaram o resultado:
+**o limite é o número de gravações, não a arquitetura.** O modelo próprio segue
+viável, mas exige mais gravações isoladas por instrumento; com o material de
+hoje o motor deve **abster**.
+
 ## [medir] Modelo próprio para as famílias: teto +15,6 dB, piso −7,9 (2026-12-08)
 
 Medido em misturas sintéticas das nossas fontes (verdade conhecida): o **oráculo**
