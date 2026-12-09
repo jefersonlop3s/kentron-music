@@ -3970,3 +3970,10 @@ A bancada (`examples/onset_banco.rs`) mede cinco casos rotulados contra os tempo
 esperados. Hoje falham quatro: falta a nota em 0,0, o tremolo não gera onset e a
 subida lenta marca a soltura (1,48 em vez de 0,0). O silêncio acerta. É o
 instrumento para corrigir o detector com medida, não com tentativa.
+
+## 2026-12-09 · A bancada ganha o pedal, e a tentativa é revertida
+
+A correção por salto de nível passou 5/5 na bancada e regrediu o piano real (7
+notas em 41 s, ataque 250 ms). O caso ausente era o pedal; ele entrou na bancada
+e agora a próxima tentativa tem o limite certo (salto ≤ 25%) e a linha de base
+real como regressão.

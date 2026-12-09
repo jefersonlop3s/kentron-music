@@ -77,6 +77,22 @@ fn subida_lenta() -> Audio {
     audio(amostras)
 }
 
+/// Piano com pedal: notas isoladas a cada 0,5 s, mas o nível **entre** elas fica
+/// em 75% do pico (a cauda do pedal). É o caso real que derrubou a tentativa de
+/// 2026-12-09: o ataque sobe só 25%, então "salto de 35%" não o pega.
+fn piano_com_pedal() -> Audio {
+    let s = senoide(220.0);
+    let n = (TAXA as f32 * 3.0) as usize;
+    let amostras = (0..n)
+        .map(|i| {
+            let local = (i as f32 / TAXA as f32) % 0.5;
+            let env = 0.75 + 0.25 * (-local / 0.05).exp();
+            0.28 * env * s(i)
+        })
+        .collect();
+    audio(amostras)
+}
+
 /// Silêncio digital.
 fn silencio() -> Audio {
     audio(vec![0.0; (TAXA as f32 * 2.0) as usize])
@@ -104,7 +120,7 @@ fn percussao() -> Audio {
 const TOLERANCIA_S: f32 = 0.10;
 
 fn main() {
-    let casos: [(&str, Audio, Vec<f32>); 5] = [
+    let casos: [(&str, Audio, Vec<f32>); 6] = [
         (
             "decaimento/legato (0,5 s emendados)",
             decaimento_legato(),
@@ -115,6 +131,11 @@ fn main() {
             "subida lenta (400 ms, 4 notas)",
             subida_lenta(),
             vec![0.0, 2.5, 5.0, 7.5],
+        ),
+        (
+            "piano com pedal (nível entre notas em 75%)",
+            piano_com_pedal(),
+            vec![0.0, 0.5, 1.0, 1.5, 2.0, 2.5],
         ),
         ("silêncio", silencio(), vec![]),
         (
@@ -156,6 +177,7 @@ fn main() {
             ("decaimento", decaimento_legato(), 0),
             ("tremolo", tremolo(), 0),
             ("subida", subida_lenta(), 0),
+            ("pedal", piano_com_pedal(), 0),
             ("percussão", percussao(), 0),
         ] {
             let passo = (0.01 * TAXA as f32) as usize;

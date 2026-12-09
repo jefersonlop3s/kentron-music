@@ -1,4 +1,14 @@
 # Changelog
+## [medir] Bancada ganha o caso do pedal — e a tentativa de correção é revertida (2026-12-09)
+
+A bancada de onset ganhou o sexto caso, **piano com pedal** (o nível entre notas
+fica em 75% e o ataque sobe 25%). A tentativa de correção — onsets por **salto de
+nível** (≥35% do máximo local) ou vindas do silêncio — passou **5/5** na bancada
+e **regrediu o material real**: `ig_Clm` caiu de 94 para **7 notas em 41 s** e
+mediu **ataque 250 ms** num piano de martelo. Revertida. O pedal era exatamente o
+caso ausente; com ele na bancada, a próxima tentativa precisa de salto **≤ 25%**
+e da linha de base real como regressão.
+
 ## [tool] Bancada do detector de onset: cinco casos rotulados (2026-12-09)
 
 `crates/mir_engine/examples/onset_banco.rs` gera cinco casos com **tempos**
