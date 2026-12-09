@@ -4035,3 +4035,10 @@ A tela toca cada stem com motor injetável; o ganho vira atenuação relativa (o
 mais forte em 1,0); o teclado fica bloqueado enquanto não detectado, com opção de
 ouvir. A presença (+6 dB) fica declarada como pendente de EQ. O item de pesquisa
 de modelos/licenças ficou marcado para cobrar.
+
+## 2026-12-09 · MoisesDB valida o desenho por papel
+
+O paper da MoisesDB critica o agrupamento por produção física (MedleyDB) e agrupa
+por papel — a mesma decisão da ADR-0033 — confirma a árvore de dois níveis, dá os
+nomes do nível 2 e o protocolo de SDR em 4/5/6 com oráculos. Paper CC BY 4.0;
+dataset de uso não comercial: régua, não produto.

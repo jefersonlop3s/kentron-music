@@ -1,4 +1,17 @@
 # Changelog
+## [docs] MoisesDB: o paper valida o desenho por papel (2026-12-09)
+
+Lido o paper da MoisesDB (arXiv 2307.15913) por observação, sem copiar código nem
+dados. Três achados: (a) o paper **critica** o agrupamento por **produção física**
+do MedleyDB (a "drum machine" cai junto com o "electric piano") e agrupa por
+**papel** — a mesma decisão da ADR-0033; (b) confirma a **árvore de dois níveis**
+e dá os **nomes do nível 2** (guitarra acústica/limpa/distorcida; piano
+acústico/elétrico; cordas friccionadas e sopros em "outros"), que é a árvore que o
+dono descreveu; (c) o protocolo de medição é **SDR por stem em 4/5/6
+granularidades**, com oráculos IBM/IRM/MWF — o mesmo teto que usamos. **Licença:**
+paper CC BY 4.0, **dataset de uso não comercial** ⇒ medição, não produto. Nada
+muda na promessa do nível 1; o nível 2 ganha régua, não modelo.
+
 ## [feat] Player dos cinco stems com ganho relativo e teclado bloqueado (2026-12-09)
 
 A tela dos cinco stems agora **toca**: um motor `just_audio` injetável (os testes
