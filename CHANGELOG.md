@@ -31,6 +31,12 @@ in-domain (órgão/piano sozinhos) ou o `evaluation/` oficial.
 > (organ × guitar 0,81; saídas 0,86–0,95 com o mix) — fora de distribuição.
 > Título mantido por histórico.
 
+> **Resultado com verdade controlada (2026-12-08):** órgão solo + guitarra solo,
+> 20 s cada, misturados. A consulta `organ` devolve o órgão (corr 0,81; o outro
+> −13,9 dB) mas **não melhora o mix** (0,862); a consulta `guitar` **falha**
+> (devolve o órgão; −15,4 dB contra a guitarra). O modelo roda, mas **não separa**
+> o nosso material (fora de distribuição). **Gap das famílias continua aberto.**
+
 ## [medir] Teste de atalhos do E-002: loudness separa 0,995; a regra escapa (2026-12-08)
 
 Janelas de 3 s, classe 1 × 2: **RMS AUC 0,995** e **fração de silêncio 0,974**

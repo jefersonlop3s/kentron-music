@@ -3749,3 +3749,10 @@ os módulos de STFT/resampler são fixos — **o modelo carrega** (máscara méd
 0,177, desvio 0,167). No `Project 1`, porém, as saídas de organ e guitar ficam
 próximas do mix (0,86–0,95) e entre si (0,81) — fora de distribuição. Próximo:
 material in-domain ou o evaluation oficial.
+
+## 2026-12-08 · CLAPSep com verdade controlada: não separa o nosso material
+
+Órgão solo + guitarra solo misturados (20 s cada): a consulta organ devolve o
+órgão (corr 0,81) mas não melhora o mix (0,862); a consulta guitar falha (devolve
+o órgão; −15,4 dB). O modelo roda, mas não separa o nosso material (fora de
+distribuição). O gap das famílias continua aberto.

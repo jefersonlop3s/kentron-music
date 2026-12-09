@@ -158,3 +158,28 @@ modelo foi avaliado em AudioCaps/MUSIC21, não em demo denso de celular). Próxi
 teste justo: material in-domain — órgão/piano **sozinhos** misturados com um
 acompanhamento simples — ou o `evaluation/` oficial. Só então mede-se o gap das
 famílias.
+
+### O teste com verdade controlada: o CLAPSep não separa o nosso material
+
+Mistura **controlada**: 20 s do **órgão solo** (Roland, `ig_ChAQawXgOVN`) + 20 s
+da **guitarra limpa** (`ig_Cmjs4QRBE59`), 32 kHz, mesma duração — a verdade é
+conhecida. Consultas `organ` e `guitar`:
+
+| consulta | SI-SDR vs a verdade | corr vs a verdade | SI-SDR vs o outro |
+|---|---|---|---|
+| `organ` | **+2,89 dB** | **0,81** | −13,87 dB |
+| `guitar` | **−15,39 dB** | **0,17** | +4,70 dB |
+
+**A referência do próprio mix:** `corr(órgão, mix) = 0,862` e
+`corr(guitarra, mix) = 0,522`.
+
+**Leitura:**
+- A consulta `organ` devolve o órgão (corr 0,81, o outro −13,9 dB) — **mas não
+  melhora o mix** (0,81 × 0,862): o mix já é, em boa parte, o órgão.
+- A consulta `guitar` **falha**: devolve o órgão (+4,70 dB) e não a guitarra
+  (−15,39 dB).
+- **Veredito do spike:** o modelo roda (máscara varia), mas **não separa** o
+  nosso material — que é fora de distribuição (reels de celular; o paper avalia em
+  AudioCaps/MUSIC21). **O gap das famílias continua aberto**, e não há número a
+  publicar em favor da ideia. Para decidir, o caminho é o `evaluation/` oficial
+  nos benchmarks dele — não o nosso material.
