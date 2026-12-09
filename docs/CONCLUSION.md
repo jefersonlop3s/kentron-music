@@ -3950,3 +3950,10 @@ Piano é cordofone com harmônicos; o `ig_Clm` é o mais brilhante (957 Hz × 92
 da guitarra). O conteúdo que vaza para `cordas` se identifica como **Teclado**
 (retenção 0,98; 15 cents) contra **Corda** de uma guitarra real (0,54; 60) — o app
 pode avisar em vez de entregar contaminado.
+
+## 2026-12-09 · Nível 1 implementado na ponte (cinco stems + guarda)
+
+`agrupar_stems` entrega drums/bass/vocals inalterados, cordas = guitar e teclado =
+piano+other, com guarda medida no stem de cordas (família Teclado ⇒ aviso). Testes
+de agrupamento (soma piano+other) e da guarda nos dois sentidos; bindings
+regerados; ci-local verde. Falta a UI.

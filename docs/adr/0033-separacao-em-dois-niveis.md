@@ -1,6 +1,6 @@
 # ADR-0033: Separação em dois níveis — nível 1 “teclado × cordas”
 
-**Status**: Proposto
+**Status**: **Aceito pelo dono em 2026-12-09** — implementado na ponte (`agrupar_stems`): cinco stems + guarda medida do stem de cordas
 **Data**: 2026-12-09
 **Repositório(s) afetado(s)**: kentron-music
 

@@ -6,9 +6,9 @@
 import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `biblioteca_atual`, `caixa_de_titulo`, `caminho_da_analise`, `caminho_do_modelo_whisper`, `caminho_dos_pesos`, `chordpro_da_analise`, `com_time`, `compor_titulo`, `conferir_modelo_whisper`, `conferir_pesos`, `descrever_modelo`, `detail`, `disponivel_bytes_impl`, `disponivel_bytes`, `evento`, `execucao_da_entrada`, `forcar_compasso`, `gravar_agenda`, `gravar_cifra_no_bundle`, `hash_do_arquivo`, `id_da_gravacao`, `id_de_arquivo`, `indice_atual`, `key_note`, `ler_agendas`, `opts_com_grafia`, `origem_da_terca`, `palavras_da_transcricao`, `promover_pesos`, `resumo_de_analise`, `separar_com_separador`, `slug_do_titulo`, `song_key`, `stems_do_diretorio`, `summary_da_obra`, `summary_do_bundle`, `summary`, `titulo_de_exibicao`
+// These functions are ignored because they are not marked as `pub`: `agrupar_em`, `aviso_de_cordas`, `aviso_por_familia`, `biblioteca_atual`, `caixa_de_titulo`, `caminho_da_analise`, `caminho_do_modelo_whisper`, `caminho_dos_pesos`, `chordpro_da_analise`, `com_time`, `compor_titulo`, `conferir_modelo_whisper`, `conferir_pesos`, `descrever_modelo`, `detail`, `disponivel_bytes_impl`, `disponivel_bytes`, `evento`, `execucao_da_entrada`, `forcar_compasso`, `gravar_agenda`, `gravar_cifra_no_bundle`, `hash_do_arquivo`, `id_da_gravacao`, `id_de_arquivo`, `indice_atual`, `key_note`, `ler_agendas`, `opts_com_grafia`, `origem_da_terca`, `palavras_da_transcricao`, `promover_pesos`, `resumo_de_analise`, `separar_com_separador`, `slug_do_titulo`, `song_key`, `stems_do_diretorio`, `summary_da_obra`, `summary_do_bundle`, `summary`, `titulo_de_exibicao`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `AnaliseNoDisco`, `ManifestStems`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
 
 /// Analisa um arquivo de áudio do usuário e devolve o resumo musical.
 ///
@@ -416,6 +416,20 @@ Future<AnaliseSalva?> lerAnalise({
   required String baseDir,
   required String hash,
 }) => RustLib.instance.api.crateBridgeLerAnalise(baseDir: baseDir, hash: hash);
+
+/// Agrupa os seis stems nos **cinco** do produto (ADR-0033).
+///
+/// `teclado = piano + other` e `cordas = guitar`; `drums`, `bass` e `vocals` são
+/// entregues **como estão** — bateria, baixo e voz não se tocam. O `bass` **não**
+/// entra no teclado: a variante que somava baixo recuperava 1,4 dB num piano e
+/// foi recusada.
+Future<Grupos> agruparStems({
+  required String baseDir,
+  required String caminhoAudio,
+}) => RustLib.instance.api.crateBridgeAgruparStems(
+  baseDir: baseDir,
+  caminhoAudio: caminhoAudio,
+);
 
 /// Diz se este aparelho tem memória para separar **antes** de tentar.
 ///
@@ -836,6 +850,7 @@ class AcordeComPosicoes {
           motivo == other.motivo;
 }
 
+/// O resumo da aderência da letra à transcrição (E-005 F4.2).
 class AderenciaResumo {
   final int palavrasLetra;
   final int casadas;
@@ -1553,6 +1568,55 @@ class GravacaoDaVersao {
           existe == other.existe;
 }
 
+/// Os **cinco stems do produto** (ADR-0033), com o aviso medido do stem de
+/// cordas.
+class Grupos {
+  final String drums;
+  final String baixo;
+  final String voz;
+
+  /// `piano + other` — o que o tecladista toca (órgão, piano, pads, strings).
+  final String teclado;
+
+  /// `guitar` — guitarra e violão.
+  final String cordas;
+
+  /// `Some` quando o stem de cordas contém conteúdo de teclado. Piano e
+  /// guitarra são **cordofones**: um piano brilhante cai em `guitar` (medido:
+  /// `ig_Clm`, centroide 957 Hz × 922 Hz da guitarra, 80,2% em `guitar`).
+  final String? avisoCordas;
+
+  const Grupos({
+    required this.drums,
+    required this.baixo,
+    required this.voz,
+    required this.teclado,
+    required this.cordas,
+    this.avisoCordas,
+  });
+
+  @override
+  int get hashCode =>
+      drums.hashCode ^
+      baixo.hashCode ^
+      voz.hashCode ^
+      teclado.hashCode ^
+      cordas.hashCode ^
+      avisoCordas.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is Grupos &&
+          runtimeType == other.runtimeType &&
+          drums == other.drums &&
+          baixo == other.baixo &&
+          voz == other.voz &&
+          teclado == other.teclado &&
+          cordas == other.cordas &&
+          avisoCordas == other.avisoCordas;
+}
+
 /// O veredito da **guarda de memória** para a separação local (E-005).
 ///
 /// O separador custa ~3 GB de *working set* (é o modelo, não o arquivo) e no
@@ -1787,7 +1851,6 @@ class ObraDoRelatorio {
           publica == other.publica;
 }
 
-/// O resumo da aderência da letra à transcrição (E-005 F4.2).
 /// Uma palavra transcrita **com o segundo em que foi cantada**.
 ///
 /// É o que o whisper entrega (`-ojf`) e o que permite a cifra alinhar a letra

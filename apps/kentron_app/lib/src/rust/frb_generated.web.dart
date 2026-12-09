@@ -137,6 +137,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   GravacaoDaVersao dco_decode_gravacao_da_versao(dynamic raw);
 
   @protected
+  Grupos dco_decode_grupos(dynamic raw);
+
+  @protected
   int dco_decode_i_32(dynamic raw);
 
   @protected
@@ -480,6 +483,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   GravacaoDaVersao sse_decode_gravacao_da_versao(SseDeserializer deserializer);
+
+  @protected
+  Grupos sse_decode_grupos(SseDeserializer deserializer);
 
   @protected
   int sse_decode_i_32(SseDeserializer deserializer);
@@ -921,6 +927,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     GravacaoDaVersao self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_grupos(Grupos self, SseSerializer serializer);
 
   @protected
   void sse_encode_i_32(int self, SseSerializer serializer);

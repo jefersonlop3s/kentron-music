@@ -1855,6 +1855,83 @@ fn stems_do_diretorio(diretorio: &std::path::Path, hash_entrada: &str, cacheado:
     }
 }
 
+/// Os **cinco stems do produto** (ADR-0033), com o aviso medido do stem de
+/// cordas.
+#[derive(Debug, Clone)]
+pub struct Grupos {
+    pub drums: String,
+    pub baixo: String,
+    pub voz: String,
+    /// `piano + other` — o que o tecladista toca (órgão, piano, pads, strings).
+    pub teclado: String,
+    /// `guitar` — guitarra e violão.
+    pub cordas: String,
+    /// `Some` quando o stem de cordas contém conteúdo de teclado. Piano e
+    /// guitarra são **cordofones**: um piano brilhante cai em `guitar` (medido:
+    /// `ig_Clm`, centroide 957 Hz × 922 Hz da guitarra, 80,2% em `guitar`).
+    pub aviso_cordas: Option<String>,
+}
+
+/// Agrupa os seis stems nos **cinco** do produto (ADR-0033).
+///
+/// `teclado = piano + other` e `cordas = guitar`; `drums`, `bass` e `vocals` são
+/// entregues **como estão** — bateria, baixo e voz não se tocam. O `bass` **não**
+/// entra no teclado: a variante que somava baixo recuperava 1,4 dB num piano e
+/// foi recusada.
+pub fn agrupar_stems(base_dir: String, caminho_audio: String) -> Result<Grupos, String> {
+    let stems = separar_stems(base_dir, caminho_audio)?;
+    let dir = std::path::PathBuf::from(&stems.diretorio);
+    agrupar_em(&dir, &stems)
+}
+
+fn agrupar_em(dir: &std::path::Path, stems: &Stems) -> Result<Grupos, String> {
+    let teclado = dir.join("teclado.wav");
+    let cordas = dir.join("cordas.wav");
+    if !teclado.is_file() {
+        let canais = [
+            mir_engine::mixdown::CanalMix {
+                caminho: std::path::PathBuf::from(&stems.piano),
+                ganho: 1.0,
+            },
+            mir_engine::mixdown::CanalMix {
+                caminho: std::path::PathBuf::from(&stems.outros),
+                ganho: 1.0,
+            },
+        ];
+        // Grava num temporário e renomeia: um agrupamento interrompido não pode
+        // virar um WAV "cacheado" pela metade.
+        let temporario = teclado.with_extension("wav.part");
+        mir_engine::mixdown::mixar(&canais, &temporario)?;
+        std::fs::rename(&temporario, &teclado)
+            .map_err(|erro| format!("erro ao promover {}: {erro}", teclado.display()))?;
+    }
+    if !cordas.is_file() {
+        std::fs::copy(&stems.guitarra, &cordas)
+            .map_err(|erro| format!("erro ao copiar o stem de cordas: {erro}"))?;
+    }
+    let aviso_cordas = aviso_de_cordas(&cordas);
+    Ok(Grupos {
+        drums: stems.bateria.clone(),
+        baixo: stems.baixo.clone(),
+        voz: stems.voz.clone(),
+        teclado: teclado.to_string_lossy().into_owned(),
+        cordas: cordas.to_string_lossy().into_owned(),
+        aviso_cordas,
+    })
+}
+
+/// O aviso a partir da família medida. Função **pura**, provada nos dois sentidos.
+fn aviso_por_familia(familia: mir_engine::identidade::Familia) -> Option<String> {
+    use mir_engine::identidade::Familia;
+    matches!(familia, Familia::Teclado | Familia::TecladoSustentado)
+        .then(|| "o stem de cordas contém conteúdo de teclado (piano brilhante ou pad)".to_owned())
+}
+
+fn aviso_de_cordas(caminho: &std::path::Path) -> Option<String> {
+    let audio = mir_engine::decode::abrir(caminho).ok()?;
+    aviso_por_familia(mir_engine::identidade::familia(&audio).familia)
+}
+
 /// O núcleo, com o separador **injetável** (em produção, o `stems_onnx`; nos
 /// testes, um dublê — os pesos de 136 MB não entram no repositório).
 fn separar_com_separador<F>(base_dir: &str, caminho: &str, separar: F) -> Result<Stems, String>
@@ -4646,6 +4723,61 @@ mod tests {
             listar_agenda(base).expect("a agenda segue legível").len() == 1,
             "a obra continua na biblioteca e o evento continua lendo"
         );
+    }
+
+    #[test]
+    fn aviso_de_cordas_so_quando_a_familia_e_teclado() {
+        use mir_engine::identidade::Familia;
+        assert!(aviso_por_familia(Familia::Teclado).is_some());
+        assert!(aviso_por_familia(Familia::TecladoSustentado).is_some());
+        assert!(aviso_por_familia(Familia::Corda).is_none());
+        assert!(aviso_por_familia(Familia::Indefinido).is_none());
+    }
+
+    #[test]
+    fn agrupamento_entrega_cinco_stems_e_soma_piano_com_other() {
+        let scratch = Scratch::new("grupos");
+        let dir = scratch.path().join("stems");
+        std::fs::create_dir_all(&dir).expect("criar stems");
+        let escrever = |nome: &str, amplitude: f32| {
+            let caminho = dir.join(format!("{nome}.wav"));
+            mir_engine::wav::escrever(
+                &mir_engine::wav::Audio {
+                    taxa: 44_100,
+                    canais: 1,
+                    amostras: vec![amplitude; 4410],
+                    metadados: std::collections::HashMap::new(),
+                },
+                &caminho,
+            )
+            .expect("escrever stem");
+            caminho.to_string_lossy().into_owned()
+        };
+        let piano = escrever("piano", 0.2);
+        let outros = escrever("other", 0.3);
+        let guitarra = escrever("guitar", 0.5);
+        let stems = Stems {
+            diretorio: dir.to_string_lossy().into_owned(),
+            voz: escrever("vocals", 0.1),
+            bateria: escrever("drums", 0.1),
+            baixo: escrever("bass", 0.1),
+            outros,
+            guitarra,
+            piano,
+            hash_entrada: "entrada".to_owned(),
+            hash_modelo: "modelo".to_owned(),
+            separador: SEPARADOR.to_owned(),
+            cacheado: true,
+        };
+        let grupos = agrupar_em(&dir, &stems).expect("agrupar");
+        let teclado = mir_engine::wav::ler_arquivo(std::path::Path::new(&grupos.teclado))
+            .expect("ler teclado");
+        // piano 0,2 + other 0,3 = 0,5 por amostra — a soma, não só um dos dois.
+        assert!((teclado.amostras[0] - 0.5).abs() < 0.01);
+        assert!(std::path::Path::new(&grupos.cordas).is_file());
+        assert_eq!(grupos.drums, stems.bateria);
+        assert_eq!(grupos.baixo, stems.baixo);
+        assert_eq!(grupos.voz, stems.voz);
     }
 
     #[test]

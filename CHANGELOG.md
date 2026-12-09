@@ -1,4 +1,15 @@
 # Changelog
+## [feat] Nível 1 do separador na ponte: cinco stems + guarda do piano (2026-12-09)
+
+`agrupar_stems(base_dir, caminho)` entrega os **cinco stems** da ADR-0033 —
+`drums`, `bass`, `vocals` inalterados, `cordas = guitar`, `teclado = piano +
+other` — e a **guarda medida**: aplica a regra de identidade ao stem de cordas e
+devolve `aviso_cordas` quando ele contém teclado (piano brilhante é cordofone,
+como a guitarra; medido: `ig_Clm` 80,2% em `guitar`, e o stem mede Teclado com
+retenção 0,98). O agrupamento grava num temporário e renomeia, como o mixdown.
+Bindings FRB 2.13 regerados; `cargo fmt` no gerado; `ci-local` verde (238 Flutter).
+**Falta** a UI apresentar os cinco grupos.
+
 ## [docs] A falha do piano é acústica — e detectável pelo stem (2026-12-09)
 
 O dono explicou: piano é cordofone de martelos e tem harmônicos, como a guitarra.
