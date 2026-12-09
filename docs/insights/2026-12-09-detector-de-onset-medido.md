@@ -81,7 +81,37 @@ verdade de escuta: `ig_CiakjxsgY3v` (é uma **mix**, onde a família não é por
 e `yt_dist_soa_od` (`Corda` → `Indefinido`, amostra que o próprio rótulo já
 marcava como duvidosa).
 
-## 6. O que isso **não** resolve
+## 6. A 1b: medida e **refutada** como "falta de tempo de ataque"
+
+O registro dizia que faltava "o tempo de ataque com janela limitada para separar
+1a de 1b". A causa estava certa — `medir_features` media o ataque **amostra a
+amostra** (comparava `amostras[antes] > 0,1 × amostras[pico]`, **uma** amostra
+com outra) e dava 0 ms em tudo. Corrigido para usar o ataque por quadro da
+própria nota, e a busca passou a parar na **planície** (antes, qualquer envelope
+plano voltava até o limite e lia 250 ms).
+
+**Corrigido, o número continua 0 ms em todos os arquivos reais** — e agora isso
+tem explicação: com quadro de 10 ms o ataque **colapsa na quantização**, e o
+órgão de tonewheel (sem *swell*) ataca de uma vez, como o piano. O ataque global
+(`ataque::ataque_ms`, o que mediu 579 ms) devolve `None` na maioria dos arquivos
+e é ruidoso no resto:
+
+| arquivo | ataque global |
+|---|---|
+| `orgao_tonewheel_take1` | 884,0 ms |
+| `ig_C8ztYqzxbhV` (piano) | 162,5 ms |
+| `pad_strings_youtube_120s` | 143,3 ms |
+| `captura_piano_extremos_digital` | 46,7 ms |
+| `captura_violao_mic` | 29,3 ms |
+| `violao_real_escala` | 5,1 ms |
+| `ig_Clm` (piano), órgãos, pads, stems | **`None`** |
+
+**Veredito:** o **ataque não separa 1a de 1b** neste material — nem por nota, nem
+global. E a distinção é **cosmética**: as duas são **classe 1** (teclado), com o
+mesmo portão, o mesmo ganho e a mesma presença. Se algum dia importar, a feature
+teria de ser a **curva de decaimento** (exponencial × plana), não o ataque.
+
+## 7. O que isso **não** resolve
 
 - **A 1b continua bloqueada**, e o bloqueio agora tem nome: `medir_features`
   mede o tempo de ataque **amostra a amostra** (`audio.amostras[antes] > 0.1 *

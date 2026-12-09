@@ -1,4 +1,39 @@
 # Changelog
+## [docs] Harmonix Set: régua de andamento, compasso e estrutura (2026-12-09)
+
+Avaliados os links do dono: **`harmonyset.github.io` é outro dataset** (vídeo ×
+música). O **Harmonix Set** tem 912 faixas com **batidas/downbeats**, **compasso**,
+**segmentos funcionais** e metadados (BPM, `Time Signature`) — e **não tem
+acordes, stems nem instrumentos**. **Anotações em MIT** (pode virar fixture);
+**áudio não é distribuído** (mels sob acordo + URLs do YouTube). O
+`m-a-p/harmonixset_bigvgan` é áudio **sintetizado** sem licença ⇒ não usar. Uso:
+régua de **fronteiras de estrutura**, **BPM** e **compasso**, em amostra, com
+áudio medido localmente. Nosso `structure.rs` rotula por repetição (A/B/C), não
+por função — o que se compara é a **fronteira**.
+
+## [medir] Nível 2: com o material de hoje não generaliza (2026-12-09)
+
+Medida a subdivisão com validação por **gravação de fora** (600 passos, o mesmo
+medidor dos testes de transferência): **teclado** (piano × pad) treina **+11,51
+dB** e valida **−9,61 dB**; **cordas** (guitarra × violão) treina **+14,67 dB** e
+valida **−4,10 dB**. Controle (mix) ≈ 0 e oráculo **+12,8–13,0 dB**, então a
+informação existe — falta dado. As duas validações ficam **abaixo do controle**:
+com 2–3 gravações por classe o modelo decora a gravação. Não se promete
+subclasse no produto; o caminho é o E-002 (coleta). Cordas friccionadas não têm
+gravação no material.
+
+## [medir] 1a × 1b: o ataque não separa — e a medição estava quebrada (2026-12-09)
+
+O registro dizia que faltava "tempo de ataque com janela limitada". O defeito era
+real: `medir_features` media o ataque **amostra a amostra** (uma amostra contra
+outra) e dava **0 ms em tudo**. Corrigido para o ataque por quadro da nota, com a
+busca parando na **planície** (antes, envelope plano voltava até o limite e lia
+250 ms). Corrigido, o número continua **0 ms em todo o material real** — quadro de
+10 ms colapsa o ataque, e o tonewheel ataca de uma vez. O ataque **global** é
+`None` na maioria e ruidoso no resto (884 ms no órgão × 162 ms num piano). **O
+ataque não separa 1a de 1b**, e a distinção é cosmética: as duas são classe 1,
+mesmo portão, mesmo ganho, mesma presença.
+
 ## [fix] Detector de onset: bancada de 1/6 para 7/7, e a bancada vira gate (2026-12-09)
 
 Os cinco casos que falhavam não eram falta de feature nova — eram quatro

@@ -1,0 +1,77 @@
+# Harmonix Set × HarmonySet: o que é aproveitável (2026-12-09)
+
+**Pedido do dono:** avaliar quatro links. **Um deles não é o dataset que o nome
+sugere** — e essa é a primeira coisa a separar.
+
+## 1. Dois conjuntos diferentes com nome parecido
+
+| link | o que é | serve? |
+|---|---|---|
+| `github.com/urinieto/harmonixset` | **Harmonix Set** — batidas, downbeats e estrutura **funcional** de 912 faixas de pop | **sim** — régua para andamento, compasso e estrutura |
+| `harmonyset.github.io` | **HarmonySet** — alinhamento semântico **vídeo × música** e sincronização temporal | **não** — não temos vídeo no roadmap |
+
+## 2. O que o Harmonix Set tem (e o que **não** tem)
+
+**Tem**, por faixa:
+
+- **batidas e downbeats** com `beat_position_in_bar` e `bar_number` — compasso
+  explícito em cada batida;
+- **segmentos funcionais** com rótulo humano: `intro`, `verse`, `chorus`,
+  `bridge`, `pre-chorus`, `outro`, `silence`, `end`;
+- **metadados**: BPM, `Time Signature` (`4|4`…), `Ratio Bars in 4`, gênero,
+  MusicBrainz/AcoustID.
+
+**Não tem**: acordes, stems, instrumentos, letra. **Nada disso.**
+
+## 3. Licença (o ponto que decide o uso)
+
+- **Anotações e código: MIT** (`LICENSE` do repositório, © 2019 Oriol Nieto). É a
+  licença mais permissiva do lote pesquisado hoje — pode entrar como **fixture**
+  no repositório, não só como medição.
+- **Áudio: NÃO é distribuído.** O repositório publica só **espectrogramas mel**
+  (~1,2 GB), sob um **acordo de pesquisa** que o usuário precisa aceitar, mais as
+  **URLs do YouTube** das faixas. O áudio original é obra de terceiros.
+- **`m-a-p/harmonixset_bigvgan`** (Hugging Face): o `.jsonl` é só a **verdade de
+  estrutura** com os splits (`test`/`val`); o `.zip` de 8,5 GB é **áudio
+  sintetizado** a partir dos mels com BigVGAN — **sem licença declarada** na
+  ficha (`region:us`). **Não usar**: áudio reconstruído de obra alheia e sem
+  licença é o pior dos dois mundos.
+
+## 4. O que isso resolve no nosso motor
+
+| o que medimos | régua hoje | o que o Harmonix dá |
+|---|---|---|
+| **andamento (BPM)** | nosso material | BPM humano por faixa |
+| **compasso / 5/4** | nosso material | `Time Signature` e posição na batida |
+| **batida / downbeat** | **nenhuma** | 912 faixas anotadas |
+| **estrutura** | nosso material, rótulo A/B/C | **fronteiras + função humana** |
+| acordes | validação do dono | **nada** |
+| stems / identidade | MoisesDB, nosso material | **nada** |
+
+**Cuidado de método:** o nosso `structure.rs` rotula por **repetição** (A, B, C —
+"rótulo não é semântica", diz o módulo), e o Harmonix rotula por **função**
+(verso/refrão). Não são a mesma grandeza. O que se compara honestamente é a
+**fronteira**: F-medida de fronteiras contra as humanas. Comparar "A" com
+"chorus" mediria o vocabulário, não o detector.
+
+## 5. O limite de transferência (declarado antes de medir)
+
+As 912 faixas são **pop ocidental** do jogo Harmonix (R&B, hip-hop, pop). O nosso
+repertório é **gospel/CCM/hinário**. O vocabulário estrutural (intro/verso/refrão/
+ponte) é o mesmo; a **distribuição** não. Então o número do Harmonix é um piso de
+referência, não o número do produto — medir nos dois é o protocolo.
+
+## 6. Veredito
+
+**Aproveitável, e no lugar certo:** é a **régua que falta** para andamento,
+compasso, batida e **fronteiras de estrutura** — e a única do lote com licença
+**MIT**, o que permite versionar as anotações como fixture.
+
+**Como usar**, quando entrar na fila: amostra estratificada de ~30 faixas (não as
+912), áudio obtido **localmente pela regra de sempre** (YouTube mede, não embarca;
+ou os mels sob o acordo de pesquisa), e o medidor devolve **F-medida de
+fronteiras + erro de BPM + acerto de compasso**. Nada disso toca o produto: as
+anotações são verdade de teste, não peso.
+
+**O que não fazer:** citar o Harmonix como se medisse acorde ou stem (não mede), e
+usar o zip do `m-a-p` como áudio de teste (é reconstrução sintética, sem licença).

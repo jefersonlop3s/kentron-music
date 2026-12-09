@@ -4059,3 +4059,26 @@ subida observável), não falta de feature. A regra de duas dimensões — subid
 de 2,1×. A bancada virou gate no `ci-local`. Nos stems validados a identidade
 ficou 5/5 contra a escuta (05 de `Indefinido` para `Teclado`). A 1b continua
 bloqueada pela medição de ataque amostra a amostra em `medir_features`.
+
+## 2026-12-09 · 1a × 1b: medição consertada, hipótese refutada
+
+`medir_features` media o ataque amostra a amostra e dava 0 ms em tudo; corrigido
+para o ataque por quadro, com a busca parando na planície. Corrigido, o ataque
+continua 0 ms no material real (quadro de 10 ms; tonewheel ataca de uma vez), e o
+ataque global é None na maioria. O ataque não separa 1a de 1b — e a distinção é
+cosmética, porque as duas são classe 1.
+
+## 2026-12-09 · Nível 2 medido: não generaliza com o material de hoje
+
+Validação por gravação de fora: teclado +11,51 dB no treino e −9,61 na validação;
+cordas +14,67 e −4,10. Controle ≈ 0, oráculo +12,8–13,0: a informação existe,
+falta dado. Com 2–3 gravações por classe o modelo decora a gravação. Não se
+promete subclasse; o caminho é o E-002.
+
+## 2026-12-09 · Harmonix Set: régua de andamento, compasso e estrutura
+
+Avaliado o material do dono: `harmonyset.github.io` é outro conjunto (vídeo ×
+música). O Harmonix Set (912 faixas) tem batidas/downbeats, compasso, segmentos
+funcionais e metadados — anotações MIT, áudio não distribuído. Serve de régua para
+fronteiras de estrutura, BPM e compasso; não mede acorde nem stem. O dataset
+`m-a-p` é áudio sintetizado sem licença: não usar.
