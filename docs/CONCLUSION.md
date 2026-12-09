@@ -3855,3 +3855,10 @@ Violão × guitarra limpa: validação −1,68 dB (validação no arquivo suspei
 (órgão × piano) deu +6,08 e +3,14 com o mesmo procedimento. A dificuldade é a
 distância de timbre, não o número de gravações — e a abstenção da regra passa a
 ser confirmada por dois caminhos independentes: a regra e o separador.
+
+## 2026-12-09 · Retenção em 1 s e 2 s: implementada, e o limite do material
+
+O motor mede retenção em 1 s e 2 s (Option), com teste sintético que separa
+sustentado de decaído. No material real a medida não vale: as notas estão a ~1 s
+e o horizonte cai na nota seguinte (razões > 1 e zeros). A tomada que resolve
+precisa de 3–4 s de silêncio depois de cada acorde — e é ela que decide o 1b.

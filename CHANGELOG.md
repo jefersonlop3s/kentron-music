@@ -1,4 +1,15 @@
 # Changelog
+## [feat] Retenção em 1 s e 2 s no motor (1b), com o limite do material medido (2026-12-09)
+
+`Nota` ganhou `retencao_1000ms`/`retencao_2000ms` (`Option`), testados em notas
+sintéticas de 3 s + 1 s de silêncio: sustentado > 0,8 em 1 s e 2 s, decaído
+< 0,5 em 1 s. O objetivo era o 1b, que 300 ms não separa (órgão 0,90 × piano com
+pedal 0,94). **No material real a medição não vale:** as notas estão a ~1 s uma
+da outra e o horizonte cai na nota seguinte — aparecem razões acima de 1 (1,14 ·
+1,16 · 1,27) e zeros alternados, porque o detector de onset dispara também na
+soltura. A tomada que resolve precisa de **3–4 s de silêncio depois de cada
+acorde**.
+
 ## [medir] O par próximo não transfere: a abstenção fica confirmada por dois caminhos (2026-12-09)
 
 Violão × guitarra limpa, aquele par em que a regra **abstém**: treino +11,67 dB

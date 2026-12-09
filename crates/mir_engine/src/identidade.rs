@@ -91,6 +91,11 @@ pub struct Nota {
     pub retencao_100ms: f32,
     /// RMS em +300 ms / pico.
     pub retencao_300ms: f32,
+    /// RMS em +1000 ms / pico. `None` quando a nota não tem 1 s de cauda
+    /// suficiente — o horizonte de 300 ms não separa órgão de piano com pedal.
+    pub retencao_1000ms: Option<f32>,
+    /// RMS em +2000 ms / pico. `None` quando falta cauda.
+    pub retencao_2000ms: Option<f32>,
     /// Tempo do piso (10% do pico) até o pico, em ms.
     pub ataque_ms: f32,
     /// Classe decidida (ou [`Classe::Indefinido`]).
@@ -208,6 +213,10 @@ fn notas_internas(audio: &Audio, apenas_isoladas: bool) -> Vec<Nota> {
         }
         let ret100 = env[pico_idx + a100] / pico;
         let ret300 = env[pico_idx + a300] / pico;
+        let a1000 = (1.0 / PASSO_S).round() as usize;
+        let a2000 = (2.0 / PASSO_S).round() as usize;
+        let ret1000 = (pico_idx + a1000 < env.len()).then(|| env[pico_idx + a1000] / pico);
+        let ret2000 = (pico_idx + a2000 < env.len()).then(|| env[pico_idx + a2000] / pico);
 
         // Ataque: do último quadro em que o envelope estava em 10% do pico,
         // **limitado a 250 ms** — sem o limite, uma nota que soa sobre o sustain
@@ -226,6 +235,8 @@ fn notas_internas(audio: &Audio, apenas_isoladas: bool) -> Vec<Nota> {
             pico,
             retencao_100ms: ret100,
             retencao_300ms: ret300,
+            retencao_1000ms: ret1000,
+            retencao_2000ms: ret2000,
             ataque_ms,
             classe: classificar(ret100, ret300),
         });
@@ -420,6 +431,54 @@ mod tests {
             canais: 1,
             amostras,
         }
+    }
+
+    /// Notas de 3 s com 1 s de silêncio; `tau` `None` = sustentado (plano),
+    /// `Some` = decaimento exponencial. Serve aos horizontes de 1 s e 2 s.
+    fn teclado_longo(dur_s: f32, tau: Option<f32>) -> Audio {
+        let taxa = 44_100u32;
+        let n = (taxa as f32 * dur_s) as usize;
+        let periodo = 4.0f32;
+        let mut fase = 0.0f32;
+        let amostras = (0..n)
+            .map(|i| {
+                let t = i as f32 / taxa as f32;
+                let local = t % periodo;
+                let env = if local >= 3.0 {
+                    0.0
+                } else {
+                    tau.map_or(1.0, |tau| (-local / tau).exp())
+                };
+                fase += 2.0 * std::f32::consts::PI * 220.0 / taxa as f32;
+                0.3 * env * fase.sin()
+            })
+            .collect::<Vec<f32>>();
+        Audio {
+            metadados: HashMap::new(),
+            taxa,
+            canais: 1,
+            amostras,
+        }
+    }
+
+    fn mediana_de(notas: &[Nota], campo: fn(&Nota) -> Option<f32>) -> f32 {
+        let mut valores: Vec<f32> = notas.iter().filter_map(campo).collect();
+        mediana(&mut valores)
+    }
+
+    #[test]
+    fn retencao_longa_separa_sustentado_de_decaido() {
+        // O horizonte de 300 ms não separa órgão de piano com pedal (0,90 × 0,94);
+        // em 1 s o sustentado continua plano e o decaído já caiu.
+        let sustentado = notas_isoladas(&teclado_longo(12.0, None));
+        let decaido = notas_isoladas(&teclado_longo(12.0, Some(0.5)));
+        assert!(!sustentado.is_empty() && !decaido.is_empty());
+        let s1 = mediana_de(&sustentado, |n| n.retencao_1000ms);
+        let d1 = mediana_de(&decaido, |n| n.retencao_1000ms);
+        let s2 = mediana_de(&sustentado, |n| n.retencao_2000ms);
+        assert!(s1 > 0.8, "sustentado em 1 s: {s1}");
+        assert!(d1 < 0.5, "decaído em 1 s: {d1}");
+        assert!(s2 > 0.8, "sustentado em 2 s: {s2}");
     }
 
     #[test]

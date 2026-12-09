@@ -27,8 +27,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         );
         if std::env::var_os("KENTRON_NOTAS").is_some() {
             for n in mir_engine::identidade::notas_isoladas(&audio) {
+                let r1 = n
+                    .retencao_1000ms
+                    .map_or("—".to_owned(), |v| format!("{v:.2}"));
+                let r2 = n
+                    .retencao_2000ms
+                    .map_or("—".to_owned(), |v| format!("{v:.2}"));
                 println!(
-                    "   {:7.2}s  ret100 {:.2}  ret300 {:.2}  ataque {:4.0} ms  {:?}",
+                    "   {:7.2}s  ret100 {:.2}  ret300 {:.2}  ret1s {r1:>4}  ret2s {r2:>4}  ataque {:4.0} ms  {:?}",
                     n.inicio_s, n.retencao_100ms, n.retencao_300ms, n.ataque_ms, n.classe
                 );
             }

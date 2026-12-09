@@ -68,3 +68,23 @@ Ou seja: o patch não é percussivo por natureza; os acordes "curtos" foram
   tonewheel, valida no sustentado) e **+3,14 dB** (o inverso), contra **−1,67 dB**
   antes do lote. Limites: mesmo patch nos dois lados, duas dobras, par
   timbrísticamente distante (órgão × piano).
+
+## 4. Horizontes de 1 s e 2 s: implementados, mas o material não sustenta a medição
+
+O motor passou a medir **retenção em 1 s e 2 s** (`retencao_1000ms` /
+`retencao_2000ms`, `Option` — nota sem cauda devolve `None`), para atacar o
+problema de 1b: 300 ms não separa órgão (0,90) de piano com pedal (0,94).
+O teste sintético prova o instrumento: notas de 3 s + 1 s de silêncio, plano dá
+> 0,8 em 1 s e em 2 s, decaimento exponencial dá < 0,5 em 1 s.
+
+**No material real a medição não é confiável — e o motivo é medido:** as notas
+estão a ~1 s uma da outra, então o horizonte de 1–2 s **cai na nota seguinte**.
+Nos arquivos de hoje aparecem razões **acima de 1** (1,14 · 1,16 · 1,27) e zeros
+alternados — assinatura de que o "pico" de referência e o instante medido
+pertencem a notas diferentes (o detector de onset dispara também na **soltura**,
+não só no ataque).
+
+**O que o material precisa para a medição valer:** uma tomada com **3–4 s de
+silêncio depois de cada acorde** (não 1 s). Com o gap maior que o horizonte, o
+pico é o ataque da nota medida e a cauda é dela — aí o número compara órgão ×
+piano sem ambiguidade.
