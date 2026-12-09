@@ -53,3 +53,6 @@ __pycache__/
 # Fica fora do git de proposito (o metodo vive em scripts/ e docs/; o dado e efemero e
 # reproduzivel) -- mas no disco do projeto, nao no /tmp do sistema.
 tmp/
+
+# Artefatos temporários de validação no navegador (não versionar)
+scratch/
