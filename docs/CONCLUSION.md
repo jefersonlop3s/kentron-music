@@ -3992,3 +3992,11 @@ celular é o pior teste. Medido: o órgão do Roland vai para o `bass` (picos
 59–113 Hz) e o teclado sai mudo; o ataque da guitarra é preservado no arquivo
 isolado, então a perda nas misturas vem do mix denso. A validação justa com
 estúdio/ao vivo foi apresentada.
+
+## 2026-12-09 · Nível 1 validado em estúdio/ao vivo: 5/5 boas
+
+Com o par verificado (corr 0,996–0,999), o dono deu 5/5 boas; bateria, baixo e
+voz separados perfeitamente e violão solo melhor que no mix. O defeito é corte +
+nível: guitarra passa reta, piano perde 2–16 kHz, órgão perde 1–4 kHz, e o
+teclado fica 11–36 dB abaixo do mix. Próximo: ganho por stem com portão de
+conteúdo.

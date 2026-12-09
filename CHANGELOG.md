@@ -1,4 +1,15 @@
 # Changelog
+## [medir] Validação justa em estúdio/ao vivo: 5/5 boas, e o defeito é corte + nível (2026-12-09)
+
+Par verificado (corr mix × soma dos stems **0,996–0,999**) nas 5 músicas de
+estúdio/ao vivo: o dono deu **5/5 boas**, com bateria, baixo e voz "separados
+perfeitamente" e o violão solo "melhor que na mix". O defeito apontado —
+**cortes de frequência e nível do teclado** — foi medido: a **guitarra passa
+reta** (≤0,5 dB por oitava), o **piano perde 2–16 kHz** (−4 a −6 dB) e o **órgão
+perde 1–4 kHz** (−10 dB) ganhando 22 dB nos graves (o que o joga no `bass`); o
+teclado fica **11–36 dB abaixo do mix** e o baixo −4 a −7 dB. Próximo: ganho por
+stem com **portão de conteúdo** e, se preciso, curva por instrumento — medida.
+
 ## [medir] Validação do nível 1 nas 5 músicas de celular: 1 boa, 3 parciais, 1 ruim (2026-12-09)
 
 O dono ouviu mix + 5 stems das 5 músicas reais e concluiu — com apoio do dado —

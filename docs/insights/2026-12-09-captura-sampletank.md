@@ -347,3 +347,37 @@ testes possíveis para divisão/separação"*.
    denso**, compatível com o ataque ir para `drums`/`other` (a triagem já media
    bateria 9–21% em tomadas de guitarra). Fica como hipótese a medir, não como
    causa fechada.
+
+## 13. Estudo de frequência por oitava e nível por stem (2026-12-09)
+
+Pedido do dono: *"vale um estudo de frequências por região (oitavas) e por
+instrumento"*. Medido nas fontes isoladas — energia do stem ÷ energia da fonte,
+por banda de oitava, normalizada pela razão global (negativo = cortado):
+
+| fonte | 63–125 | 250–500 | 1k–2k | 2k–4k | 4k–8k | 8k–16k |
+|---|---|---|---|---|---|---|
+| guitarra limpa (`ig_Cmjs`) | +0,1 | −0,1 | 0,0 | 0,0 | +0,1 | −0,5 |
+| violão escala | **−5,0** | 0,0 | 0,0 | 0,0 | 0,0 | 0,0 |
+| piano `C8` | −1,2 | +0,6 | +1,0 | +0,6 | **−3,7** | **−3,8** |
+| piano `Clm` | +9,8 | −0,7 | +7,7 | **−4,3** | **−4,6** | **−5,7** |
+| órgão tonewheel | +22,3 | +1,2 | **−10,0** | **−6,0** | −2,2 | +1,8 |
+
+**A guitarra passa reta** — nenhum corte acima de 0,5 dB. O **piano perde os
+agudos** (2–16 kHz) e o **órgão perde o médio** (1–4 kHz), onde mora a definição;
+o órgão ainda ganha 22 dB nos graves (é o que o joga no `bass`).
+
+**Nível de cada stem relativo ao mix, nas 5 músicas validadas:**
+
+| música | baixo | bateria | voz | teclado | cordas |
+|---|---|---|---|---|---|
+| 05 | −4,5 | −6,1 | −6,1 | **−17,7** | −14,8 |
+| 08 | −7,2 | −8,1 | −3,7 | **−19,1** | −9,4 |
+| 11 | −4,1 | −6,0 | −8,7 | **−13,2** | −13,9 |
+| 13 | −11,0 | −16,3 | −1,7 | **−36,0** | −8,9 |
+| 15 | −3,4 | −16,0 | −4,9 | **−11,3** | −19,7 |
+
+**Consequência de produto:** o "teclado inaudível" é **nível + corte**, não um
+bug do agrupamento. O caminho é (a) **ganho por stem** com **portão de conteúdo**
+(não amplificar stem vazio — a `StemDinamica::tem_conteudo` já existe, −50 LUFS),
+e (b) **curva de correção por instrumento** só se o ganho não bastar — e aí
+medida, porque boost de banda também amplifica artefato.
