@@ -139,6 +139,14 @@ step "Amostras de treino: mix não entra como fonte + prova no sentido negativo"
 python3 tools/triagem_amostras.py --autoteste
 bash scripts/prova-triagem-amostras.sh
 
+step "Amostras de treino: chegada do lote (formato, nível, nome) + prova negativa"
+# A triagem responde "é fonte isolada?"; esta responde a pergunta de ARQUIVO, que
+# não depende de modelo: pasta/nome do plano de coleta, taxa, canais, duração,
+# clip e nível. Mecaniza os defeitos do lote anterior (tomada curta passando por
+# família, arquivo 13 dB abaixo por normalização por pico).
+python3 tools/ingerir_lote.py --autoteste
+bash scripts/prova-ingerir-lote.sh
+
 step "l10n: string de interface nasce no ARB + prova no sentido negativo"
 # Padrão de 2026-12-01: código NOVO não hardcoda texto de UI. O gate é escopado
 # ao diff no `pre-push`; aqui roda o relatório da dívida (F7) e a prova dos dois

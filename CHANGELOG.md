@@ -1,4 +1,16 @@
 # Changelog
+## [tool] Ingestão do lote de amostras: o gate de chegada do E-002 (2026-12-09)
+
+Faltava mecanismo de chegada: o lote anterior entrou sem conferência. O
+`tools/ingerir_lote.py` confere **pasta e nome** da convenção do plano, WAV PCM,
+44,1/48 kHz, mono/estéreo, **≥ 10 s**, **pico ≤ −3 dBFS**, clip digital e **RMS
+≥ −50 dBFS**; escreve `manifest.tsv` (o rótulo vem do caminho) e sai **1** com
+arquivo reprovado, **2** sem WAV para medir. É complementar à triagem, que
+responde a pergunta musical. Prova nos dois sentidos em
+`scripts/prova-ingerir-lote.sh` (lote limpo passa; nome, taxa, duração, pico,
+clip e silêncio reprovam; lote vazio sai 2), no `ci-local`. O E-002 segue
+bloqueado pelo **material**, não pela ferramenta.
+
 ## [feat] Presença de escuta aplicada no motor, com toggle na tela (2026-12-09)
 
 O A/B validou +6 dB em 1,2–5 kHz e faltava **aplicar** — o `just_audio` não tem

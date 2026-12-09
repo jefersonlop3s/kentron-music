@@ -65,8 +65,16 @@ nomes acima. Assim o rótulo é o **caminho**, não uma planilha que se desatual
 
 ## 5. Critério de aceite (medido, não combinado)
 
-Na chegada, cada arquivo passa por
-[`tools/triagem_amostras.py`](../../tools/triagem_amostras.py):
+Na chegada, cada arquivo passa por **dois** gates, em ordem:
+
+1. **`tools/ingerir_lote.py`** — a pergunta de **arquivo**, que não precisa de
+   modelo: pasta e nome do plano (§4), WAV PCM, 44,1/48 kHz, mono ou estéreo,
+   ≥ 10 s, pico ≤ −3 dBFS, nada de clip digital e RMS ≥ −50 dBFS. Ele escreve
+   `manifest.tsv` no lote e sai **1** se qualquer arquivo reprovar (**2** se não
+   houver WAV). Prova nos dois sentidos em `scripts/prova-ingerir-lote.sh`, que
+   roda no `ci-local`.
+2. **`tools/triagem_amostras.py`** — a pergunta **musical** (é fonte isolada ou
+   mix?):
 
 | veredito | regra | o que fazer |
 |---|---|---|

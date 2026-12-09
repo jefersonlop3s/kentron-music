@@ -4089,3 +4089,10 @@ fronteiras de estrutura, BPM e compasso; não mede acorde nem stem. O dataset
 preservado, pico limitado; a ponte grava `<stem>_presenca.wav` e o stem fica cru.
 Medido no `11/teclado.wav`: +2,0 (1k), +4,9 (2k), +5,1 (4k), +0 no grave. Toggle
 na tela, player abre o render; no Android, EQ do sistema como opção não medida.
+
+## 2026-12-09 · Gate de chegada do lote de amostras (E-002)
+
+`tools/ingerir_lote.py` confere o container (nome/pasta do plano, WAV PCM,
+44,1/48 kHz, mono/estéreo, ≥ 10 s, pico ≤ −3 dBFS, clip e RMS), escreve o
+manifesto e sai 1/2. Prova nos dois sentidos no `ci-local`. O E-002 continua
+bloqueado pelo material — a ferramenta de chegada está pronta.
