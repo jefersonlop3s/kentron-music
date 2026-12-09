@@ -42,11 +42,14 @@ Ou seja: o patch não é percussivo por natureza; os acordes "curtos" foram
    teclado** — o trecho sustentado mede `ataque_ms 0` com retenção 0,90. A
    subida lenta existe em pad sintético, não no material do dono.
 2. A retenção **não separa** órgão sustentado de **piano com pedal**: 0,90 ×
-   0,94. Foi exatamente por isso que a retenção saiu do critério de 1b em
+   0,94. O 0,94 é do `ig_Clm-63TgcdF` — **do lote anterior (2026-12-08), não
+   desta sessão**; aqui não se gravou piano com pedal. A comparação é entre
+   material de datas diferentes, e é válida porque o que se compara é a feature,
+   não a sessão. Foi exatamente por isso que a retenção saiu do critério de 1b em
    2026-12-08 — e agora o outro lado do par apareceu.
 3. **Candidato a feature, ainda não medido de forma confiável:** o
-   comportamento em **1–3 s** (o órgão fica plano por 3 s; o piano com pedal
-   decai). A tentativa de medir isso hoje com um script rápido deu resultado
+   comportamento em **1–3 s** (o órgão fica plano por 3 s; o piano com pedal do
+   lote anterior decai). A tentativa de medir isso hoje com um script rápido deu resultado
    inválido (0 onsets num arquivo, divisão por pico minúsculo no outro) e **não
    entra como número**.
 
