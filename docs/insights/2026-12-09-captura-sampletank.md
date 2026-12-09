@@ -1,0 +1,63 @@
+# Captura do SampleTank: o que entrou e o que ela revelou (2026-12-09)
+
+**Objetivo:** material de órgão/pad — a única classe sem gravação sustentada —
+para o separador e para a regra de identidade.
+
+**Método que funcionou:** o SampleTank standalone **não grava áudio**. O som dele
+segue a **saída padrão do sistema**; com um dispositivo agregado
+(`Kentron Captura` = BlackHole + caixas) e a captura do BlackHole em 48 kHz, o
+áudio chega ao disco. O laço foi provado antes da sessão: um som do sistema
+(`afplay Glass.aiff`) entrou na captura com pico 0,31. Um dispositivo só de
+saída (`Kentron Captura`) **não** pode ser gravado — quem entrega os dados é o
+BlackHole.
+
+## 1. O que entrou (três tomadas, todas aceitas pela triagem)
+
+| arquivo | duração | banda | família pela regra | retenção 300 ms |
+|---|---|---|---|---|
+| `capturas/orgao_tonewheel_take1.wav` | 97 s | 0,3% | Indefinido | 0,08 |
+| `capturas/pad_sigma_centauri_take1.wav` | 195 s | 0,9% | Teclado (1a) | 0,63 |
+| `capturas/sustentado_take1.wav` | 69 s | 0,1% | Indefinido | 0,12 |
+
+Nenhuma é mix (a triagem reprova mix); todas servem de fonte. O nível ficou entre
+−4 e −2 dBFS de pico, sem clip.
+
+## 2. O que a captura revelou (e o que ela derrubou)
+
+**O tonewheel sustenta — mas só quando a tecla fica presa.** Medido no mesmo
+patch, mesma altura (A3 nos dois casos):
+
+| nota | envelope | retenção 300 ms |
+|---|---|---|
+| 12,3 s | cai a 0,12 em 100 ms e a **0,01 em 250 ms** | 0,05 (solto cedo) |
+| 41,1 s | **fica em 0,6–0,9 por 3 s** | **0,90** (sustentado) |
+
+Ou seja: o patch não é percussivo por natureza; os acordes "curtos" foram
+**soltos antes**. O trecho sustentado extraído dá **família Teclado, retenção
+0,90** — é o primeiro exemplar real de teclado sustentado do acervo.
+
+**A regra de 1b está aberta, e agora com o motivo medido:**
+
+1. `1b` só é alcançado por `ataque_ms ≥ 200`, e **órgão/pad real ataca como
+   teclado** — o trecho sustentado mede `ataque_ms 0` com retenção 0,90. A
+   subida lenta existe em pad sintético, não no material do dono.
+2. A retenção **não separa** órgão sustentado de **piano com pedal**: 0,90 ×
+   0,94. Foi exatamente por isso que a retenção saiu do critério de 1b em
+   2026-12-08 — e agora o outro lado do par apareceu.
+3. **Candidato a feature, ainda não medido de forma confiável:** o
+   comportamento em **1–3 s** (o órgão fica plano por 3 s; o piano com pedal
+   decai). A tentativa de medir isso hoje com um script rápido deu resultado
+   inválido (0 onsets num arquivo, divisão por pico minúsculo no outro) e **não
+   entra como número**.
+
+**O pad `Sigma Centauri` ataca como teclado** (o dono confirmou) e decai
+(0,87 em 0,5 s → 0,40 em 1,0 s): é material da classe 1, não o exemplar de 1b.
+
+## 3. Consequência para o produto
+
+- **A classe 1 (piano/órgão/pad) está coberta** com três timbres distintos.
+- **1b (sustentado) não é decidível pelas features atuais.** Sem uma feature de
+  decaimento em segundos, o motor deve continuar dizendo 1a/Indefinido — e a
+  abstenção é preferível a afirmar "sustentado" com 0,90 × 0,94 de margem.
+- **Para o separador**, o material novo é o que faltava: 97 s de órgão + 69 s de
+  órgão sustentado + 195 s de pad, todos limpos.

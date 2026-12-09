@@ -1,4 +1,15 @@
 # Changelog
+## [medir] Captura do SampleTank: 3 tomadas limpas e o 1b que não fecha (2026-12-09)
+
+O standalone não grava; com o agregado `Kentron Captura` (BlackHole + caixas) e
+captura do BlackHole a 48 kHz entraram **órgão tonewheel 97 s**, **pad 195 s** e
+**sustentado 69 s**, todas aceitas pela triagem (0,1–0,9% de banda). O tonewheel
+**sustenta quando a tecla fica presa** (mesma altura: 0,05 solto cedo × 0,90
+sustentado). A regra de **1b fica aberta com o motivo medido**: 1b exige ataque
+≥ 200 ms e órgão/pad real ataca como teclado (0 ms, retenção 0,90), enquanto a
+retenção não separa órgão de piano com pedal (0,90 × 0,94). Candidato para medir
+com honestidade: o decaimento em 1–3 s.
+
 ## [feat] MIDI de acordes e como gravar a saída do plugin no Reaper (2026-12-09)
 
 `scripts/gerar-midi-amostras.py` ganhou `acordes_C_maior.mid` — as 7 tríades

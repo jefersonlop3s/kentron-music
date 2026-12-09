@@ -3831,3 +3831,12 @@ fração de bateria+baixo+voz aprova um mix sem seção rítmica. O separador ta
 revelou que o órgão cai no stem "piano", porque o htdemucs_6s não tem classe de
 órgão. A triagem passou a reprovar quando piano e guitarra dominam juntos
 (≥ 25% cada), com prova nos dois sentidos.
+
+## 2026-12-09 · Captura do SampleTank: método, material e o 1b que não fecha
+
+Descobrimos como capturar (agregado BlackHole + caixas, laço provado) e entraram
+três tomadas limpas: tonewheel 97 s, pad 195 s e sustentado 69 s. O tonewheel
+sustenta quando a tecla fica presa (0,90), mas a subclasse 1b não é decidível:
+órgão e pad atacam como teclado, e a retenção não separa órgão de piano com
+pedal (0,90 × 0,94). O decaimento em 1–3 s é o candidato, ainda não medido de
+forma confiável.
