@@ -1,4 +1,15 @@
 # Changelog
+## [feat] MIDI de acordes e como gravar a saída do plugin no Reaper (2026-12-09)
+
+`scripts/gerar-midi-amostras.py` ganhou `acordes_C_maior.mid` — as 7 tríades
+diatônicas em C3, C4 e C2, 21 acordes, 2 s cada com 0,75 s de silêncio. Acorde é
+o material que o separador precisa (polifonia): as escalas servem à regra de
+identidade, que exige notas isoladas. O gerador passou a **conferir o que
+escreveu** (`--verificar`), porque já produziu um MIDI corrompido — evento vazio
+com delta vira *running status*. O plano de coleta documenta o detalhe que
+silencia a gravação: numa pista com plugin, o modo é **`Record: output
+(stereo)`**, não `input`.
+
 ## [fix] Triagem: mix de dois instrumentos sem seção rítmica passava como fonte (2026-12-09)
 
 Correção do dono: `100percent_SampleTank4.mp3` é **violão + órgão** gravados em

@@ -156,13 +156,30 @@ Escalas por arquivo: **notas C2, C3, C4, C5**, **maior diatônica C2–C5** e
 | `notas_C2_C3_C4_C5.mid` | 4 | 11 s |
 | `maior_C2-C5.mid` | 22 | 60 s |
 | `cromatica_C2-C5.mid` | 37 | 102 s |
+| `acordes_C_maior.mid` | 21 acordes (7 tríades em C3, C4 e C2) | 58 s |
 
-Cada nota dura **2 s** e o silêncio entre elas é **0,75 s** (verificado: ataque a
-cada 2,75 s), velocity fixa 100, 120 BPM. O render é: carregar o MIDI no DAW,
-escolher o patch no SampleTank, gravar. Os três arquivos servem para **todos** os
-patches — troca o instrumento e renderiza de novo.
+Cada nota (ou acorde) dura **2 s** e o silêncio entre eventos é **0,75 s**
+(verificado: ataque a cada 2,75 s), velocity fixa 100, 120 BPM. O gerador
+confere o que escreveu com `--verificar` — ele já produziu um arquivo corrompido
+uma vez (evento vazio com delta vira *running status*).
 
-### 6.4 O experimento que isso habilita (e o que ele NÃO prova)
+**Acorde é o material que o separador precisa** (polifonia de verdade); as
+escalas servem à regra de identidade, que precisa de notas isoladas.
+
+### 6.4 Como gravar no Reaper (o detalhe que silencia a gravação)
+
+Numa pista com o SampleTank, o áudio vem do **plugin**, não de uma entrada —
+então o modo de gravação tem de ser **`Record: output (stereo)`**. Com
+`Record: input` a gravação sai em silêncio.
+
+- projeto em 48 kHz / 24 bits, master sem efeito, clique desligado;
+- sem reverb, sem Leslie, sem drive nesta primeira leva (o patch é o rótulo);
+- **carregar o MIDI** e gravar a saída (não precisa tocar) **ou** tocar à mão:
+  3 notas por acorde, segurar 2 s, soltar, **esperar 0,5 s**, próximo acorde;
+- um arquivo por patch; nome `orgao_tonewheel_<patch>_acordes.wav`;
+- o mesmo patch também nos `notas_C2_C3_C4_C5.mid` (é o que mede retenção).
+
+### 6.5 O experimento que isso habilita (e o que ele NÃO prova)
 
 Com dois patches do mesmo instrumento (B3 seco × B3 com Leslie):
 
