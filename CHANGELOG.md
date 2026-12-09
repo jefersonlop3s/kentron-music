@@ -1,4 +1,22 @@
 # Changelog
+## [docs] Guia de cifras avançadas confrontado com o motor (2026-12-08)
+
+O material do dono (ChordPro, Nashville, lead sheet, JSON por tempo) foi
+confrontado com o nosso modelo. **Já temos** o essencial: acorde **na sílaba**
+(`ChordPlacement {position, chord}`), metadados e validação de compasso (mais
+estrita que o guia). **Faltam três coisas**, e o guia nomeia bem: **articulação
+do acorde** (`push`, acento, let ring, stop), **energia/dinâmica/instrumentação
+por seção** e **JSON de linha do tempo**. Adotar os dois primeiros (pequenos; a
+análise já mede onsets, dinâmica e seções); o JSON quando houver consumo.
+
+## [docs] Licenças do lote de pesquisa: ChainSep sem licença; CLAPSep é o caminho (2026-12-08)
+
+Checadas as licenças: **ChainSep não tem licença** (estudo local, como o BS);
+**CLAPSep é MIT** (a base do ChainSep) e os **pesos CLAP são CC0** — é o caminho
+licenciado para a separação por consulta de texto; **M0TET é MIT**. O spike do
+ChainSep começou pelo CLAPSep (2,5 GB), com o alvo das **famílias**
+(órgão/pads/guitarra por consulta).
+
 ## [docs] Varredura das listas recentes: ChainSep e M0TET mudam o mapa (2026-12-08)
 
 As listas `cs.SD` e `cs.MM` do dia (84 entradas) foram lidas e guardadas. Oito

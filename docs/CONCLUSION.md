@@ -3726,3 +3726,10 @@ mapa: ChainSep (separação iterativa por consulta de texto) para o gap das
 famílias sem modelo aberto, e M0TET (multi-pitch com voicing) para
 chords/melody. Right for the Wrong Reasons vira gate de avaliação do E-002
 (atalhos de duração/silêncio/loudness).
+
+## 2026-12-08 · Guia de cifras avançadas: o que falta é contrato de dados
+
+O guia confirma o que já temos (acorde na sílaba, metadados, validação de
+compasso) e nomeia o que falta: articulação do acorde (push/acento/let ring/
+stop), energia/dinâmica/instrumentação por seção e JSON de linha do tempo. O
+motor já mede os ingredientes; falta carregá-los na cifra.
