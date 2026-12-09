@@ -285,3 +285,36 @@ cordas e para 3 dos 4 pianos; **piano × guitarra** fica fora **naquela gravaç�
 (`ig_Clm`) até o separador melhorar. O nível 2 (subdividir teclado; subdividir
 cordas) é exatamente o que ficou em aberto no §9 e depende de dado — não de
 arquitetura.
+
+## 11. O salto de nível não separa ataque de sustain — medido (2026-12-09)
+
+**A pergunta do dono:** *"Você escolheu 35% com base em quê?"* — e a resposta é:
+**não havia base**. Os 35% (e o plano seguinte de 25%) foram escolhidos para
+separar os casos **sintéticos** da bancada, não medidos em material real. É
+ajuste à própria bancada — circular.
+
+Medido agora, o salto de 30 ms (relativo ao máximo local em ±1,5 s), nos **picos
+de envelope** (ataques) × no **resto** (sustain/tremolo):
+
+| arquivo | ataque p50 / p90 | resto p99 / máx |
+|---|---|---|
+| piano `ig_Clm` | 0,17 / **0,32** | 0,28 / **0,46** |
+| piano `ig_C8` | 0,18 / 0,45 | 0,39 / 0,73 |
+| guitarra `ig_Cmjs` | 0,24 / 0,80 | 0,39 / 0,95 |
+| violão escala | 0,75 / 0,96 | 0,39 / 0,88 |
+| pad YouTube | 0,04 / 0,10 | 0,14 / 0,24 |
+| shimmer (tremolo) | 0,07 / 0,16 | 0,19 / 0,37 |
+
+**Leitura:** no piano, o salto típico do ataque fica **abaixo** do máximo do
+sustain (0,32 × 0,46) — as distribuições se sobrepõem e **nenhum limiar separa**.
+No pad, o ataque salta **menos** que o sustain (0,10 × 0,24): um limiar perderia a
+nota e dispararia no tremolo. O órgão tem envelope plano e **não produz pico** (o
+"pico" degenera em 19.439 quadros).
+
+**Consequência:** o problema do onset **não é limiar** — a feature de salto de
+nível **não separa** as classes no material real. O 35% e o 25% ficam
+**retirados**, e a bancada continua como especificação (o pedal, o tremolo e a
+subida lenta seguem sendo casos que uma solução futura tem de atender). A saída
+não é mais um parâmetro: é outra feature (padrão espectral do ataque) ou um
+detector treinado — e isso tem de ser medido contra esta tabela, não contra o
+sintético.

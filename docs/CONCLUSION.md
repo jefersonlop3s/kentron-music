@@ -3977,3 +3977,10 @@ A correção por salto de nível passou 5/5 na bancada e regrediu o piano real (
 notas em 41 s, ataque 250 ms). O caso ausente era o pedal; ele entrou na bancada
 e agora a próxima tentativa tem o limite certo (salto ≤ 25%) e a linha de base
 real como regressão.
+
+## 2026-12-09 · O salto de nível foi refutado — e o 35% era sem base
+
+O dono perguntou a base dos 35%: não havia. Medido no material real, o salto de
+30 ms no ataque do piano (p90 0,32) fica abaixo do máximo do sustain (0,46), e no
+pad o ataque salta menos que o sustain (0,10 × 0,24). Nenhum limiar separa: o
+problema é a feature, não o parâmetro. O 35% e o plano de 25% ficam retirados.

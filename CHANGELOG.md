@@ -1,4 +1,15 @@
 # Changelog
+## [medir] O salto de nível não separa ataque de sustain — o 35% é retirado (2026-12-09)
+
+O dono perguntou em que baseei os 35%: **em nada** — foram escolhidos para separar
+os casos sintéticos da bancada. Medido no material real (salto de 30 ms nos picos
+de envelope × no resto), as distribuições **se sobrepõem**: piano ataque p90
+**0,32** × sustain máx **0,46**; pad ataque 0,10 × sustain 0,24; órgão sem pico
+(19.439 "picos" num envelope plano). **Nenhum limiar separa** — o problema é a
+feature, não o parâmetro. O 35% e o plano de 25% ficam retirados; a bancada
+continua como especificação e a saída passa a ser outra feature (padrão espectral
+do ataque) ou detector treinado, medido contra a tabela real.
+
 ## [medir] Bancada ganha o caso do pedal — e a tentativa de correção é revertida (2026-12-09)
 
 A bancada de onset ganhou o sexto caso, **piano com pedal** (o nível entre notas
