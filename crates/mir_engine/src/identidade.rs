@@ -295,14 +295,24 @@ fn notas_internas(audio: &Audio, apenas_isoladas: bool) -> Vec<Nota> {
         let ret1000 = (pico_idx + a1000 < env.len()).then(|| env[pico_idx + a1000] / pico);
         let ret2000 = (pico_idx + a2000 < env.len()).then(|| env[pico_idx + a2000] / pico);
 
-        // Ataque: do último quadro em que o envelope estava em 10% do pico,
-        // **limitado a 250 ms** — sem o limite, uma nota que soa sobre o sustain
-        // da anterior faz a busca voltar segundos (medido em 2026-12-08: ataque
-        // de 7.860 ms no piano legato do SampleTank).
+        // Ataque: do último quadro em que o envelope estava em 10% do pico **e
+        // ainda subia**, limitado a 250 ms.
+        //
+        // O "ainda subia" é o que separa ataque de sustain. Sem ele, uma nota
+        // que **já está soando** (pedal, órgão, qualquer envelope plano) faz a
+        // busca voltar até o limite e lê **250 ms de ataque em tudo** — medido
+        // em 2026-12-09: o piano com pedal caía em 1b e um teclado de envelope
+        // plano também. O limite de 250 ms existe porque, sem ele, a nota que
+        // soa sobre o sustain da anterior faz a busca voltar segundos (medido
+        // em 2026-12-08: 7.860 ms no piano legato do SampleTank).
+        const SUBIDA_MIN_QUADRO: f32 = 0.005;
         let limite = (0.25 / PASSO_S) as usize;
         let inicio_busca = pico_idx.saturating_sub(limite);
         let mut antes = pico_idx;
-        while antes > inicio_busca && env[antes] > 0.1 * pico {
+        while antes > inicio_busca
+            && env[antes] > 0.1 * pico
+            && env[antes] < env[antes + 1] * (1.0 - SUBIDA_MIN_QUADRO)
+        {
             antes -= 1;
         }
         let ataque_ms = (pico_idx - antes) as f32 * PASSO_S * 1000.0;
@@ -847,15 +857,17 @@ fn medir_features(audio: &Audio) -> Option<(f32, f32, f32, f32)> {
         if fim_ataque > pico + 32 {
             ataques.push(flatness(&audio.amostras[pico..fim_ataque], audio.taxa));
         }
-        // Tempo de subida, **limitado a 250 ms**: a busca do piso de 10% não
-        // pode voltar segundos (medido: 20.000 ms sem limite).
-        let limite = (0.25 * audio.taxa as f32) as usize;
-        let mut antes = pico;
-        let inicio_busca = pico.saturating_sub(limite);
-        while antes > inicio_busca && audio.amostras[antes] > 0.1 * audio.amostras[pico] {
-            antes -= 1;
-        }
-        ataques_ms.push((pico - antes) as f32 * 1000.0 / audio.taxa as f32);
+        // Tempo de subida: vem do envelope por quadro da própria nota, que já
+        // é medido em [`notas_internas`] com o piso de 10% e o limite de 250 ms.
+        //
+        // **A implementação anterior media isto amostra a amostra** — comparava
+        // `amostras[antes] > 0,1 × amostras[pico]`, ou seja, **uma** amostra com
+        // outra, e como uma senoide cruza o zero, a busca parava no primeiro
+        // passo: dava **0 ms em qualquer nota**, inclusive no órgão (579 ms). A
+        // regra `ataque_ms >= ATAQUE_LENTO_MS` nunca disparava, e um órgão com
+        // vibrato caía em `Corda` pelo ramo da modulação — com o teclado mutado
+        // por engano (medido em 2026-12-09).
+        ataques_ms.push(nota.ataque_ms);
         if let Some(m) = modulacao_da_nota(audio, pico) {
             modulacoes.push(m);
         }
