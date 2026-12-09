@@ -3762,3 +3762,9 @@ distribuição). O gap das famílias continua aberto.
 M0TET é NC nos pesos, LC-Beating não publica checkpoints, ChainSep não tem
 licença; o único limpo (CLAPSep MIT + CLAP CC0) não separou o nosso material. O
 lote entrega método e referência, não modelo.
+
+## 2026-12-08 · Modelo próprio para as famílias: teto medido, piso negativo
+
+Oráculo +15,6 dB (órgão+guitarra), +13,1 (piano+violão), +9,0 (órgão+piano);
+Demucs 6s negativo (−7,9 e −2,0). Há espaço medido para modelo próprio
+(sintético → ONNX), com validação em música real.

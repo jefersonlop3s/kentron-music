@@ -201,3 +201,34 @@ Os três candidatos de modelo caíram por motivos diferentes:
 licença é o resultado mais valioso. Para o gap das famílias, o caminho segue:
 **CLAPSep (licença limpa) testado in-domain** nos benchmarks do paper, ou modelo
 próprio; para batida online, **treinar o LC-Beating** com base licenciada.
+
+## Modelo próprio para as famílias: o teto e o piso (2026-12-08)
+
+**Pergunta do dono:** "ou modelo próprio — temos como ter?" Medido em misturas
+**sintéticas** das nossas fontes solo (10 s, 32/44,1 kHz), com a verdade conhecida:
+
+| mistura | **oráculo** (máscara de Wiener com a verdade) | **mix** | **Demucs 6s** (melhor stem) |
+|---|---|---|---|
+| órgão + guitarra | **+15,6 dB** | +3,4 | **−7,9** |
+| piano + violão | **+13,1 dB** | +3,4 | **−2,0** |
+| órgão + piano | **+9,0 dB** | −0,3 | — |
+
+- **O teto existe e é grande**: há **9–16 dB** a ganhar separando essas fontes.
+- **O piso é negativo**: o Demucs 6s **não isola** órgão (−7,9 dB) nem piano
+  (−2,0) nessas misturas — o mix é melhor. Ele não serve de base para as
+  famílias.
+
+**Logo: sim, dá para ter modelo próprio — e o espaço é medido.** O que ele exige:
+
+1. **Dados**: as fontes solo que já temos (órgão, piano, violão, guitarra) +
+   as do dono; **misturas sintéticas** (recortes aleatórios e soma) dão milhares
+   de pares (mistura, alvo) sem custo.
+2. **Modelo**: um preditor de máscara pequeno (U-Net sobre a magnitude), treinado
+   nas misturas sintéticas e exportado para **ONNX** (o motor já roda ORT).
+3. **Custo**: treino no Mac (MPS) — horas, não semanas, para um modelo pequeno;
+   o resultado é **nosso** (dados do dono, código nosso).
+4. **Risco declarado**: mistura sintética **não** é gravação real; a validação
+   final é em música real, com a régua do oráculo como teto.
+
+**O que não é:** não é o ChainSep (sem licença) nem o M0TET (pesos NC); é modelo
+próprio, com a licença limpa por construção.

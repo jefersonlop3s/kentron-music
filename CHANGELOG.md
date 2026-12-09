@@ -1,4 +1,13 @@
 # Changelog
+## [medir] Modelo próprio para as famílias: teto +15,6 dB, piso −7,9 (2026-12-08)
+
+Medido em misturas sintéticas das nossas fontes (verdade conhecida): o **oráculo**
+(máscara de Wiener) dá **+15,6 dB** (órgão+guitarra), **+13,1** (piano+violão) e
+**+9,0** (órgão+piano); o **Demucs 6s não isola** nenhuma (−7,9 e −2,0 — pior que
+o mix). **Há espaço medido para modelo próprio**: fontes solo → misturas
+sintéticas → U-Net de máscara → ONNX; treino em horas no Mac; validação final em
+música real, com o oráculo como teto. Licença limpa por construção.
+
 ## [docs] Licenças do lote: M0TET é NC e LC-Beating não tem pesos (2026-12-08)
 
 Checagem final dos candidatos de modelo: **M0TET** tem código MIT mas **pesos
