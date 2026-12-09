@@ -1,4 +1,15 @@
 # Changelog
+## [medir] Validação do nível 1 nas 5 músicas de celular: 1 boa, 3 parciais, 1 ruim (2026-12-09)
+
+O dono ouviu mix + 5 stems das 5 músicas reais e concluiu — com apoio do dado —
+que **gravação de celular é o pior teste para separação**. Dois defeitos
+medidos: no `ig_ChAQawXgOVN` o **órgão caiu no `bass`** (picos 59–113 Hz iguais
+aos do órgão; `piano+other` ~1%), então o **teclado sai mudo** e o cordas carrega
+o órgão — é o Demucs sem classe de órgão; e o **ataque da guitarra** é preservado
+no arquivo isolado (crest 11,5 × 11,3), então a perda ouvida nas misturas vem do
+mix denso, não do stem (hipótese a medir). A validação justa — estúdio e ao vivo
+(05, 08, 11, 13, 15) — foi apresentada em página para ouvir.
+
 ## [medir] O salto de nível não separa ataque de sustain — o 35% é retirado (2026-12-09)
 
 O dono perguntou em que baseei os 35%: **em nada** — foram escolhidos para separar

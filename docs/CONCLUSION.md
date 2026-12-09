@@ -3984,3 +3984,11 @@ O dono perguntou a base dos 35%: não havia. Medido no material real, o salto de
 30 ms no ataque do piano (p90 0,32) fica abaixo do máximo do sustain (0,46), e no
 pad o ataque salta menos que o sustain (0,10 × 0,24). Nenhum limiar separa: o
 problema é a feature, não o parâmetro. O 35% e o plano de 25% ficam retirados.
+
+## 2026-12-09 · Validação do nível 1: celular é o pior caso, e o órgão cai no baixo
+
+O dono deu 1 boa, 3 parciais e 1 ruim nas 5 músicas de celular e concluiu que
+celular é o pior teste. Medido: o órgão do Roland vai para o `bass` (picos
+59–113 Hz) e o teclado sai mudo; o ataque da guitarra é preservado no arquivo
+isolado, então a perda nas misturas vem do mix denso. A validação justa com
+estúdio/ao vivo foi apresentada.

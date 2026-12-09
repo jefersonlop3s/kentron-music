@@ -318,3 +318,32 @@ subida lenta seguem sendo casos que uma solução futura tem de atender). A saí
 não é mais um parâmetro: é outra feature (padrão espectral do ataque) ou um
 detector treinado — e isso tem de ser medido contra esta tabela, não contra o
 sintético.
+
+## 12. Validação do dono nas 5 músicas de celular (2026-12-09)
+
+O dono ouviu as 5 músicas reais (as de celular) com o mix e os cinco stems e
+respondeu:
+
+| música | nota | o que ele ouviu |
+|---|---|---|
+| `ig_ChAQawXgOVN` (órgão Roland) | **parcial** | cordas sem definição e **com órgão**; **teclado/órgão mudo** |
+| `ig_Cgn1NaIgArM` | boa | órgão no teclado e guitarra separada; **ataque da guitarra fraco**; baixo vazio (celular) |
+| `ig_CiakjxsgY3v` | parcial | baixo mudo; teclado quase sumindo; cordas com distorção que **não é efeito de guitarra** |
+| `ig_CtF0jf5ghvn` | **ruim** | sem bateria completa, sem baixo, muita reverberação; vazamento de graves para o teclado; cordas agudas e indistinguíveis |
+| `ig_CtFzV2nAjLf` | parcial | a melhor; bateria nítida, baixo audível, voz bem separada; **guitarra sem ataque** |
+
+**Conclusão do dono, que o dado apoia:** *"gravações de celular são os piores
+testes possíveis para divisão/separação"*.
+
+**Dois defeitos medidos a partir disso:**
+
+1. **O órgão foi para o `bass`.** No `ig_ChAQawXgOVN`, o stem `bass` tem picos em
+   **59–113 Hz** — idênticos aos do órgão original — e `piano+other` fica em
+   ~1%: por isso o **teclado sai mudo** e o cordas "tem órgão". Não é o
+   agrupamento; é o Demucs sem classe de órgão.
+2. **O ataque da guitarra.** No arquivo **isolado** (`ig_Cmjs`), o stem de
+   guitarra preserva o crest (11,5 × 11,3 do original) — o ataque **não** é
+   removido ali. O que o dono ouviu nas misturas é perda de ataque **no mix
+   denso**, compatível com o ataque ir para `drums`/`other` (a triagem já media
+   bateria 9–21% em tomadas de guitarra). Fica como hipótese a medir, não como
+   causa fechada.
