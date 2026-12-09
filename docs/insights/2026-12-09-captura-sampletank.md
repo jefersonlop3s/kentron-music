@@ -249,7 +249,14 @@ está medida: no stem do Demucs, **65,2% da energia vai para `guitar`** e só 19
 para `piano` — o separador confunde piano com guitarra. Incluir `bass` no grupo
 recupera pouco (−1,66 → −0,29); não é o agrupamento, é o separador.
 
+**O agrupamento é em cinco stems, com baixo intocado:** `drums`, `bass`,
+`vocals` (inalterados), `cordas = guitar` e `teclado = piano + other`. A
+variante que somava `bass` ao teclado recuperava 1,4 dB no `ig_Clm` (−1,66 →
+−0,29) e foi **recusada**: tirar energia do baixo para o teclado estraga um stem
+que já está bom.
+
 **Consequência para a decisão:** o nível 1 pode ser prometido para pad/órgão/
-cordas; **piano × guitarra** fica fora até o separador melhorar (ou até um modelo
-treinado resolver). O nível 2 (subdividir teclado; subdividir cordas) é
-exatamente o que ficou em aberto no §9 e depende de dado — não de arquitetura.
+cordas e para 3 dos 4 pianos; **piano × guitarra** fica fora **naquela gravação**
+(`ig_Clm`) até o separador melhorar. O nível 2 (subdividir teclado; subdividir
+cordas) é exatamente o que ficou em aberto no §9 e depende de dado — não de
+arquitetura.

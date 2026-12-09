@@ -1,4 +1,13 @@
 # Changelog
+## [docs] ADR-0033 emendada: cinco stems, e o baixo não entra no teclado (2026-12-09)
+
+O dono corrigiu a emenda: os stems entregues são **cinco** — `drums`, `bass`,
+`vocals` (inalterados), `cordas = guitar` e `teclado = piano + other`. Somar
+`bass` ao teclado recuperava 1,4 dB no piano (`ig_Clm`, −1,66 → −0,29) e foi
+**recusado**: energia do baixo não se move para o teclado. Bateria, baixo e voz
+não se tocam. O resíduo de piano que cai no baixo (~10% no `ig_Clm`) fica
+declarado como preço de manter o baixo limpo.
+
 ## [docs] ADR-0033 proposta: nível 1 teclado × cordas (2026-12-09)
 
 Decisão estrutural do separador em **dois níveis**: nível 1 entrega **teclado ×

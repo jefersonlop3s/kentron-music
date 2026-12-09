@@ -39,6 +39,10 @@ depois.
    | piano `sampletank` + guitarra | +0,03 | −1,47 | +22,78 | **+17,02** | +1,50 | +24,28 |
    | piano `ig_Clm` + guitarra | **−1,66** | +0,46 | +12,29 | +3,61 | −0,27 | +11,87 |
 
+   A variante `teclado = piano + other + bass` foi medida: recupera 1,4 dB no
+   `ig_Clm` (−1,66 → −0,29) e **não muda** os outros casos. Foi **rejeitada**:
+   tirar energia do `bass` para o teclado estraga um stem que já está bom.
+
 2. **Um modelo treinado do zero não aprende as classes mescladas.** Com
    piano+órgão no “teclado” e guitarra no “cordas”, 2500 passos deram treino
    **+0,95 dB** (oráculo +21,59) e validação **−6,62 dB**. Não é falta de passos:
@@ -47,8 +51,18 @@ depois.
 ## Decisão
 
 1. **Nível 1 é o agrupamento dos stems do separador existente**, não um modelo
-   novo: `teclado = piano + other + bass`, `cordas = guitar`; `drums` e `vocals`
-   seguem como hoje. Nenhum peso novo, nenhuma licença nova (ADR-0017 e ADR-0027
+   novo, em **cinco stems**:
+
+   | stem entregue | origem no `htdemucs_6s` |
+   |---|---|
+   | `drums` | `drums` — **inalterado** |
+   | `bass` | `bass` — **inalterado** |
+   | `vocals` | `vocals` — **inalterado** |
+   | `cordas` | `guitar` |
+   | `teclado` | `piano + other` |
+
+   **Bateria, baixo e voz não se tocam**: já estão bons, e o `bass` **não** entra
+   no teclado. Nenhum peso novo, nenhuma licença nova (ADR-0017 e ADR-0027
    permanecem).
 2. **A promessa do produto passa a ser “teclado × cordas”** — sem afirmar
    instrumento dentro do grupo.
@@ -72,6 +86,10 @@ ao que o dado sustenta.
   limitação fica declarada até haver uma medida de confiança por faixa.
 - **O nível 1 herda o teto do Demucs**: não se promete mais do que o separador
   existente entrega, e o agrupamento não conserta o que ele confunde.
+- **Resíduo de piano no `bass` não é recuperado.** No `ig_Clm`, ~10% da energia
+  do piano cai no stem de baixo; trazer isso para o teclado melhoraria o número
+  (−1,66 → −0,29) e foi **recusado**, porque o baixo é entregue como está e não
+  se mexe nele. É o preço declarado de manter o baixo limpo.
 - **O modelo próprio não é o caminho para o nível 1** (treino +0,95 e validação
   −6,62 com 2500 passos); ele continua candidato ao nível 2, com dado licenciado.
 - **Nada do material SampleTank/YouTube entra em peso publicável**: servem para

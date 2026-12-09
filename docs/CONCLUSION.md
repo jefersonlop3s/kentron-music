@@ -3922,7 +3922,9 @@ linha de base atual como regressão.
 
 ## 2026-12-09 · ADR-0033 proposta: separação em dois níveis
 
-O nível 1 (teclado × cordas) é o agrupamento dos stems do `htdemucs_6s`, medido
+O nível 1 (teclado × cordas) é o agrupamento dos stems do `htdemucs_6s` em cinco
+stems — `drums`, `bass` e `vocals` inalterados, `cordas = guitar`,
+`teclado = piano + other` (o `bass` não entra no teclado) —, medido
 em 6 misturas sintéticas (5 positivas; um piano falha) — e não um modelo novo,
 porque o modelo treinado não aprendeu as classes mescladas (treino +0,95,
 validação −6,62 em 2500 passos). O nível 2 fica condicionado a dado. Proposta
