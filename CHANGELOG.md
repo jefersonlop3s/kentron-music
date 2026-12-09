@@ -1,4 +1,16 @@
 # Changelog
+## [medir] 1b é inalcançável: a família mede o ataque amostra a amostra (2026-12-09)
+
+Ao atacar o detector apareceu um defeito maior: `medir_features` caminha
+**amostra a amostra** comparando com `0,1 ×` o valor de uma única amostra no pico.
+Uma senoide cruza zero a cada meio período, então o ataque mede **~0 em qualquer
+nota real** — e a condição `≥ 200 ms ⇒ 1b` **nunca dispara**. O caminho por quadro
+(`notas_isoladas`) mede 250 ms, mas não é o que a família usa. A tentativa de
+correção (ataque por quadro + onsets por histerese) funcionou no sintético
+(swell → 250 ms, 1b) e **regrediu** o material real (`ig_Clm` virou 1b com
+retenção 0,00, porque o limiar era 12% do máximo do **arquivo**) — revertida. A
+próxima tentativa tem desenho e linha de base declarados.
+
 ## [docs] Fecho das medições do dia e o detector de onset como bloqueio do 1b (2026-12-09)
 
 Registradas as sondas que **não** deram base: centroide (órgão 1,37 × piano 0,86

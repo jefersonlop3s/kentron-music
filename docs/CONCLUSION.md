@@ -3901,3 +3901,12 @@ Nenhuma das sondas de feature separa órgão de piano com pedal de forma confiá
 é o detector de onset: um pad de subida 400 ms gera onsets na soltura. A correção
 tem critério declarado (release e tremolo sem onset; ataque real no início da
 subida) e material próprio para prova.
+
+## 2026-12-09 · A subclasse 1b é inalcançável no código atual
+
+A família mede o ataque amostra a amostra contra 0,1×uma amostra do pico, e uma
+senoide cruza zero a cada meio período: o ataque mede ~0 em qualquer nota, e a
+condição ≥200 ms nunca dispara. A correção por quadro foi tentada, passou no
+sintético e regrediu o piano real (1b com retenção 0,00) por usar limiar global;
+foi revertida. O próximo desenho usa limiar local e uma linha de base de
+regressão (ig_Clm = 1a com 0,94).

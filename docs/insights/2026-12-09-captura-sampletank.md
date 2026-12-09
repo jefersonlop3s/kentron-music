@@ -173,3 +173,30 @@ com 6 s de silêncio — o melhor material de órgão do acervo).
 
 Só depois disso faz sentido discutir o critério de 1b — e com uma única
 implementação de ataque (10%→90% em 1 s), testada em piano, pad e tonewheel.
+
+## 8. A subclasse 1b é inalcançável em áudio real (diagnóstico de 2026-12-09)
+
+Ao atacar o detector apareceu um defeito maior que o onset: **a família mede o
+ataque amostra a amostra**, comparando cada amostra com `0,1 ×` o valor de **uma
+única amostra** no pico (`medir_features`). Uma senoide cruza zero a cada meio
+período, então a caminhada para no primeiro cruzamento e o ataque mede **~0 em
+qualquer nota**. O caminho por quadro (`notas_isoladas`), que mede 250 ms nos
+casos reais, não é o que a família usa.
+
+**Consequência:** a condição `ataque_ms ≥ 200 ⇒ 1b` **nunca dispara** em áudio
+real. A subclasse 1b é, hoje, código inalcançável — e os testes dela passam
+valores sintéticos direto na função, não medem áudio.
+
+**Tentativa de correção (revertida):** trocar para o ataque por quadro e onsets
+por histerese de nível. No sintético funcionou (swell de 400 ms → ataque 250 ms,
+**1b**), mas **regrediu o material real**: com limiar de **12% do máximo do
+arquivo**, notas mais baixas não disparam, e `ig_Clm` (piano com pedal) virou 1b
+com retenção 0,00. Revertido — não se deixa regressão no código.
+
+**Desenho da próxima tentativa, com o que aprendeu:**
+
+1. ataque **por quadro** (uma implementação só), nunca amostra a amostra;
+2. onset com limiar **local** (máximo móvel da própria nota, não do arquivo);
+3. **linha de base de regressão** antes de medir o novo: `ig_Clm` tem de
+   continuar **1a com retenção ~0,94**; o pad do YouTube, 1b; release e tremolo
+   não podem gerar onset.
