@@ -200,3 +200,27 @@ com retenção 0,00. Revertido — não se deixa regressão no código.
 3. **linha de base de regressão** antes de medir o novo: `ig_Clm` tem de
    continuar **1a com retenção ~0,94**; o pad do YouTube, 1b; release e tremolo
    não podem gerar onset.
+
+## 9. Três tentativas, três reversões — e o que isso ensina
+
+| tentativa | sintético | material real / testes |
+|---|---|---|
+| ataque por quadro + histerese com 12% do **máximo do arquivo** | swell → 250 ms, **1b** | `ig_Clm` vira 1b com retenção 0,00 — **revertida** |
+| histerese com 15%/8% do **máximo local** (±1,5 s) | — | 3 testes de `tom` quebram (a histerese não re-arma em nota que decai para 24%) — **revertida** |
+| só trocar o ataque da família por `nota.ataque_ms` (por quadro) | — | 3 testes quebram: o ataque é medido **para trás do pico**, então numa nota legato ele caminha para dentro da nota anterior (250 ms) — **revertida** |
+
+**A lição:** o ataque não é uma medida independente. Ele depende do **início da
+nota**, e o início vem do detector de onset. As três abordagens falharam por
+tentar consertar o ataque sem consertar o onset — e o onset tem que acertar ao
+mesmo tempo:
+
+- nota que decai (piano legato, `tom`): re-armar para a próxima;
+- sweep contínuo (tremolo): **não** re-armar;
+- subida lenta (pad): marcar o **início** da subida;
+- silêncio: nenhum onset.
+
+Nenhuma heurística de um parâmetro atende aos quatro. **A próxima etapa é uma
+bancada de teste do onset, não mais um ajuste:** um conjunto com os quatro casos
+rotulados (o tonewheel longo tem 7 notas com 6 s de silêncio; o pad do YouTube,
+sustentação; o piano legato e o `tom`, decaimento) e a linha de base atual
+(`ig_Clm` = 1a com retenção ~0,94) como regressão obrigatória.

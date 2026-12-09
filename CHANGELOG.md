@@ -1,4 +1,16 @@
 # Changelog
+## [medir] Três tentativas de consertar o ataque, três reversões (2026-12-09)
+
+O conserto do ataque falhou três vezes, cada uma por um motivo diferente e cada
+uma revertida: (1) histerese com máximo **do arquivo** fez o piano com pedal
+virar 1b com retenção 0,00; (2) histerese com máximo **local** não re-arma em
+nota que decai a 24% e quebra 3 testes; (3) usar `nota.ataque_ms` quebra os
+mesmos testes porque o ataque é medido **para trás do pico** e caminha para a
+nota anterior. **Lição:** o ataque depende do início da nota, e o início vem do
+onset. Nenhuma heurística de um parâmetro atende decaimento, tremolo, subida
+lenta e silêncio — a próxima etapa é uma **bancada de onset** com os quatro
+casos rotulados e a linha de base atual como regressão.
+
 ## [medir] 1b é inalcançável: a família mede o ataque amostra a amostra (2026-12-09)
 
 Ao atacar o detector apareceu um defeito maior: `medir_features` caminha

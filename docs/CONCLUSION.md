@@ -3910,3 +3910,12 @@ condição ≥200 ms nunca dispara. A correção por quadro foi tentada, passou 
 sintético e regrediu o piano real (1b com retenção 0,00) por usar limiar global;
 foi revertida. O próximo desenho usa limiar local e uma linha de base de
 regressão (ig_Clm = 1a com 0,94).
+
+## 2026-12-09 · Três tentativas de consertar o ataque, três reversões
+
+Cada tentativa caiu por um motivo diferente (máximo do arquivo, máximo local, e
+o ataque medido para trás do pico), sempre quebrando ou o piano com pedal ou os
+testes de decaimento. O ataque depende do início da nota, e o início vem do
+onset — que precisa acertar decaimento, tremolo, subida lenta e silêncio ao mesmo
+tempo. O próximo passo é uma bancada de onset com os quatro casos rotulados e a
+linha de base atual como regressão.
