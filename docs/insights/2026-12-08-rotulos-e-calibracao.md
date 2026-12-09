@@ -5,8 +5,10 @@ rotulando por família e instrumento; se possível calibrar o timbre, rotular."*
 
 **O que foi feito:** 22 arquivos de `~/Music/kentron-amostras/` rotulados com a
 evidência **medida** (`identidade_dump` + centroide/flatness com portão de
-energia), separados em **17 confirmados** e **5 sem instrumento confirmado**. O
-manifesto legível por máquina é
+energia) e, nos 5 em que a medida abstinha, **ouvidos pelo dono**. Depois, todos
+passaram por uma triagem de stems (§5), que encontrou mixes onde a medida não
+via. Resultado: **6 arquivos de piano, 4 de guitarra, 5 de violão, 1 nota de
+órgão, 5 mixes e 1 guitarra com backtrack**. O manifesto legível por máquina é
 [`2026-12-08-rotulos-amostras.tsv`](2026-12-08-rotulos-amostras.tsv).
 
 ---
@@ -72,19 +74,60 @@ mas limita o uso: para calibrar por nota é preciso uma **variante da regra para
 nota única**, ainda não escrita. Os cinco continuam válidos como **alvo de
 treino** (uma nota de piano é piano), só não como evidência de família.
 
-## 4. Os cinco arquivos sem instrumento confirmado
+## 4. Os cinco arquivos: quatro são música inteira (resposta do dono)
 
-Medidos como Corda/Indefinido, mas o instrumento não é o mesmo do rótulo de
-nenhum grupo. Ficam **fora do treino** até o dono dizer o que são:
+O dono ouviu os três trechos de cada um e respondeu:
 
-| arquivo | medida | hipótese |
+| arquivo | rótulo do dono | o que ele descreveu |
 |---|---|---|
-| `ig_Ceew2sdAFXj` | Corda, flatness 0,006, retenção 0,41, 14 notas indefinidas | guitarra ou violão? |
-| `ig_Cgn1NaIgArM` | Corda, retenção 0,84, 33 notas sustentadas | guitarra com sustain? |
-| `ig_CiakjxsgY3v` | Indefinido, flatness **0,084**, retenção 0,96 | pad/sintetizador? |
-| `ig_CtF0jf5ghvn` | Indefinido, retenção 0,74, modulação 54 | órgão/pad? |
-| `ig_CtFzV2nAjLf` | Corda, flatness 0,050, modulação 35 | guitarra? mix? |
+| `ig_Ceew2sdAFXj` | **guitarra limpa** | reverb leve, **com backtrack instrumental ao fundo** |
+| `ig_Cgn1NaIgArM` | **mix** | cover (Papo de Loki / banda Resgate): órgão sustentado, bateria com caixa e prato, guitarra distorcida |
+| `ig_CiakjxsgY3v` | **mix** | voz e bateria; teclado, violão e guitarra; solo de guitarra |
+| `ig_CtF0jf5ghvn` | **mix** | voz, caixa e pratos, três violões de aço |
+| `ig_CtFzV2nAjLf` | **mix** | bateria, voz, teclado e guitarra distorcida |
 
-**Por que não chutar:** os cinco estão exatamente na fronteira em que a regra
-abstém (modulação alta com retenção alta). Rotulá-los por palpite contaminaria o
-treino com o erro que o motor evita.
+**Quatro de cinco são música inteira** — e o quinto tem acompanhamento atrás
+da guitarra, então o alvo está contaminado. **Nenhum dos cinco serve de fonte
+isolada**, e a abstenção da regra estava apontando exatamente isso: os quatro
+mixes caíram em *Indefinido* ou com retenção alta (0,68–0,96), que é o que uma
+mistura de instrumentos produz.
+
+## 5. Triagem por stems: quatro arquivos "isolados" não eram
+
+O separador de 6 stems serve de **detector de mistura**: em música inteira, os
+stems de bateria, baixo e voz carregam energia; em fonte isolada, ficam vazios.
+Medido em 22 arquivos, com a fração `(drums+bass+vocals)/total` dos stems:
+
+| arquivo | bateria+baixo+voz | veredito |
+|---|---|---|
+| **mixes rotulados pelo dono** | **53,8% a 82,8%** (mediana 66,9%) | — |
+| `ig_CiakjxsgY3v` · `ig_CtFzV2nAjLf` · `ig_Cgn1NaIgArM` · `ig_CtF0jf5ghvn` | 71,9 · 82,8 · 61,9 · 53,8 | **mix** ✔ confere com o ouvido |
+| `ig_Ceew2sdAFXj` | 9,9 | guitarra + backtrack ✔ confere |
+| **`ig_ChAQawXgOVN`** ("órgão Roland") | **75,9** | **mix** — estava no treino como fonte |
+| **`ig_Cktl3vngLJ6`** ("violão nylon") | **21,9** (bateria 21,1) | **suspeito** — precisa do ouvido |
+| `ig_Clm-63TgcdF` · `ig_C8ztYqzxbhV` | 14,6 · 3,6 | piano isolado |
+| `ig_Cmjs4QRBE59` · `ig_CmkBsu6BXyx` · `ig_CsxMwNHAlFJ` | 1,9 · 0,6 · 2,9 | guitarra isolada |
+| `captura_piano_extremos_digital` · `_mic` · `sampletank` | 7,2 · 15,0 · 0,5 | piano isolado |
+| `captura_violao_mic` · `violao_real_escala` | 19,2 · 5,7 | violão isolado |
+| `metal_C4` · `orgao_C4` | 0,5 · 5,6 | nota única isolada |
+
+**Duas correções que valem mais que a tabela:**
+
+1. **O "órgão Roland" é música inteira.** Ele era o **único** órgão do treino do
+   PoC — ou seja, a classe "órgão" treinou com uma música completa como alvo. O
+   resultado de 4 classes **não é evidência de generalização**; é um experimento
+   com alvo errado.
+2. **O "violão nylon" é suspeito** (21,9%, com 21,1% de bateria): pode ser
+   violão com percussão ou um trecho de música.
+
+**Limite do detector, medido:** `violao_C6` marca **92,4%** — uma nota aguda
+pinçada é atribuída a bateria. A triagem vale para material **sustentado e
+polifônico**; nota única não é entrada válida (e já estava fora do PoC por
+duração < 4 s).
+
+**O que sobra de fonte isolada de verdade:** piano 5 arquivos, guitarra 4, violão
+3 (+2 notas) e **órgão apenas 1 nota de 4,9 s**. Para um separador de 4 classes,
+**não existe gravação sustentada de órgão** — esse é o bloqueio concreto, e é
+mais específico que "falta dado".
+
+

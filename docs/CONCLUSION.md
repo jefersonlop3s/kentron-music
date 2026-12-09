@@ -3778,3 +3778,13 @@ corrigir quatro defeitos de medição, dá **+9,56 dB dentro de uma gravação**
 (oráculo +13,15) e **~0 dB entre gravações**; `GroupNorm`, aumento por semitons e
 máscara condicionada na classe não mudaram. O limite é o número de gravações, não
 a arquitetura — o motor deve abster até haver mais material isolado.
+
+## 2026-12-09 · Triagem por stems: o acervo é menor do que parecia
+
+A escuta do dono mostrou que 4 dos 5 ambíguos são música inteira. A triagem de
+todos os 22 arquivos pela fração de banda dos stems (mixes 53,8–82,8%, fontes
+0,5–19,2%) achou duas correções: o "órgão Roland", único órgão do treino, é mix
+(75,9%), e o "violão nylon" é suspeito (21,9%). O teste limpo de 2 classes com
+validação em outra gravação dá **+11,80 dB no treino e −1,67 dB na validação**:
+com alvo correto, o modelo decora a gravação e não transfere o instrumento.
+Órgão sustentado não existe no acervo — o próximo passo é coleta, por classe.

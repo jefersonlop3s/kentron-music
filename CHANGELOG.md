@@ -1,4 +1,20 @@
 # Changelog
+## [medir] Triagem por stems: 5 dos 22 são música inteira; o modelo não transfere (2026-12-09)
+
+O dono ouviu os 5 arquivos ambíguos: **4 são música inteira** e 1 é guitarra com
+*backtrack*. Triagem de todos os 22 pela fração de bateria+baixo+voz dos stems:
+mixes rotulados **53,8–82,8%**, fontes isoladas 0,5–19,2%. Duas correções:
+**`ig_ChAQawXgOVN` ("órgão Roland") é mix (75,9%)** — era o único órgão do treino
+do PoC — e `ig_Cktl3vngLJ6` ("violão nylon") é suspeito (21,9%). Limite do
+detector: nota aguda pinçada (`violao_C6`) mede 92,4%, então ele vale para
+material sustentado.
+
+Teste limpo de 2 classes (piano × guitarra, só arquivos <15% de banda, validação
+em outra gravação): **treino +11,80 dB** (oráculo +16,84) × **validação −1,67 dB**
+(mix 0,01). Com alvo correto, o modelo continua **decorando a gravação** em vez de
+transferir o instrumento. **Órgão sustentado não existe no acervo** (1 nota de
+4,9 s): é o bloqueio concreto por classe, e o próximo passo é coleta.
+
 ## [medir] PoC do modelo próprio: +9,56 dB dentro da gravação, ~0 entre gravações (2026-12-09)
 
 Rotulados **22 arquivos** com evidência medida (**17 confirmados**, 5 sem
