@@ -224,3 +224,32 @@ bancada de teste do onset, não mais um ajuste:** um conjunto com os quatro caso
 rotulados (o tonewheel longo tem 7 notas com 6 s de silêncio; o pad do YouTube,
 sustentação; o piano legato e o `tom`, decaimento) e a linha de base atual
 (`ig_Clm` = 1a com retenção ~0,94) como regressão obrigatória.
+
+## 10. Separação em dois níveis: o agrupamento medido (2026-12-09)
+
+**Proposta do dono:** o separador entrega **"teclado" × "cordas"** — órgão,
+piano, pads e strings são todos do tecladista; guitarra e violão de aço são
+"cordas". A subdivisão dentro de cada grupo fica para depois. É honesto porque
+não promete identificar cada instrumento.
+
+**Como medir sem treinar nada:** o `htdemucs_6s` já separa `guitar` e `piano`, e
+o que não tem classe nele (órgão, pad, strings) cai em `other`. Então
+`teclado = piano + other` (opcionalmente `+ bass`) e `cordas = guitar`. Medido em
+misturas sintéticas com verdade conhecida (20 s, RMS equalizado):
+
+| mistura | teclado (piano+other) | mix | oráculo | cordas | mix | oráculo |
+|---|---|---|---|---|---|---|
+| pad + violão | **+12,75** | −2,02 | +13,43 | **+16,02** | +1,98 | +15,49 |
+| órgão + guitarra | **+7,69** | −0,29 | +11,07 | **+7,82** | +0,33 | +11,41 |
+| piano + guitarra | **−1,66** (−0,29 com `+bass`) | +0,46 | +12,29 | +3,61 | −0,27 | +11,87 |
+
+**Leitura:** o nível grosseiro é **entregável quando o teclado é pad/órgão/strings**
+— os dois chegam perto do oráculo. **Falha quando o teclado é piano**, e a causa
+está medida: no stem do Demucs, **65,2% da energia vai para `guitar`** e só 19,0%
+para `piano` — o separador confunde piano com guitarra. Incluir `bass` no grupo
+recupera pouco (−1,66 → −0,29); não é o agrupamento, é o separador.
+
+**Consequência para a decisão:** o nível 1 pode ser prometido para pad/órgão/
+cordas; **piano × guitarra** fica fora até o separador melhorar (ou até um modelo
+treinado resolver). O nível 2 (subdividir teclado; subdividir cordas) é
+exatamente o que ficou em aberto no §9 e depende de dado — não de arquitetura.
