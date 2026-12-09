@@ -1,4 +1,13 @@
 # Changelog
+## [medir] Par próximo com 3 guitarras: +1,53 e −1,52 — fronteira, não virada (2026-12-09)
+
+Com as tomadas do Reaper de 6/12 (3 guitarras no treino em vez de 2), o par
+violão × guitarra deu **+1,53 dB** numa dobra e **−1,52 dB** na invertida —
+média ≈ 0. Mais gravações moveram o par de claramente negativo (−1,68 e −3,97)
+para a **fronteira**, sem cruzar de forma confiável. O par distante (órgão ×
+piano) segue com 2/2 dobras positivas. A diferença entre os pares continua sendo
+a distância de timbre; o volume importa, mas o par próximo precisa de mais.
+
 ## [fix] Triagem recalibrada: voz, não banda (falso positivo em guitarra solo) (2026-12-09)
 
 A triagem reprovava tomadas **solo de guitarra** (43–52,9% de "banda"). A causa,

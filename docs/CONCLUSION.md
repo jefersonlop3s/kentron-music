@@ -3878,3 +3878,10 @@ no stem de baixo e o ataque no de bateria. A voz separa (mixes 17,2–51,3%,
 fontes 0,0–3,2%) e virou o critério, com faixa de abstenção em 4–8% e a regra de
 duo sem voz. `ig_Cktl3vngLJ6` voltou a fonte e as tomadas do Reaper passaram a
 fonte.
+
+## 2026-12-09 · Par próximo: +1,53 e −1,52, fronteira
+
+Com 3 guitarras no treino (tomadas do Reaper de 6/12), o par violão × guitarra
+deu +1,53 numa dobra e −1,52 na invertida. Mais gravações moveram o par de
+claramente negativo para a fronteira, sem cruzar de forma confiável. O par
+distante segue positivo nas duas dobras.

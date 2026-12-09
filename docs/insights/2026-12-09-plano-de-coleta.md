@@ -235,13 +235,22 @@ fontes limpas):
 |---|---|---|---|---|
 | órgão × piano (distante) | tonewheel → sustentado | +10,76 | **+6,08** | +14,13 |
 | órgão × piano | sustentado → tonewheel | +13,47 | **+3,14** | +10,86 |
-| violão × guitarra (próximo) | val = `ig_Cktl` (suspeito) | +11,67 | **−1,68** | +13,67 |
-| violão × guitarra | val = `captura_violao_mic` (limpo) | +14,66 | **−3,97** | +13,06 |
+| violão × guitarra (próximo) | val = `ig_Cktl` (2 guitarras) | +11,67 | **−1,68** | +13,67 |
+| violão × guitarra | val = `captura_violao_mic` (2 guitarras) | +14,66 | **−3,97** | +13,06 |
+| violão × guitarra | val = `Teste3` (**3** guitarras do Reaper) | +8,31 | **+1,53** | +14,43 |
+| violão × guitarra | val = `Escala_C_major_guitarra` (**3** guitarras) | +7,23 | **−1,52** | +17,70 |
 
-O treino vai a +14,66 dB e a validação fica em **−3,97**: o modelo aprende as
-gravações e não a diferença de timbre. **A dificuldade é a distância de timbre**,
-não o número absoluto de gravações — com o par distante, duas tomadas bastaram;
-com o par próximo, duas de violão e três de guitarra não bastam.
+As quatro dobras contam uma história mais fina que "é o timbre" ou "é o número":
+
+- com **2** gravações de guitarra: **−1,68** e **−3,97** (claramente abaixo);
+- com **3** (as tomadas do Reaper de 6/12): **+1,53** e **−1,52** — **média ≈ 0**.
+
+Ou seja: mais gravações **moveram** o par próximo de "claramente negativo" para
+a **fronteira**, mas não o fizeram cruzar de forma confiável. O par distante
+segue com **2/2 dobras positivas** (+3,14 e +6,08). **A diferença entre os pares
+continua sendo a distância de timbre; o volume de gravações importa, mas o par
+próximo precisa de mais do que o distante para cruzar o zero** — e isso não está
+estabelecido com duas dobras de cada lado.
 
 **Consequência de produto:** a **abstenção** da regra (violão × guitarra limpa)
 fica confirmada por **dois caminhos independentes** — a regra de timbre e o
