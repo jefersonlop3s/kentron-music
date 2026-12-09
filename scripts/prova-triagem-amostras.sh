@@ -49,17 +49,20 @@ def wav(caminho, amp, dur, freq=220.0, canal="mono"):
 
 # (nome, duração, níveis por stem) — níveis derivados das medições reais
 casos = {
-    "isolada":   (30.0, {"drums": 0.01, "bass": 0.01, "vocals": 0.005, "other": 0.05,
-                         "guitar": 0.50, "piano": 0.02}),   # banda ~4,5%
+    # Fonte com o grave da guitarra caindo no stem "bass" (34-52% medido): a
+    # regra antiga reprovava isto. Voz baixa tem de bastar para aceitar.
+    "isolada":   (30.0, {"drums": 0.02, "bass": 0.50, "vocals": 0.001, "other": 0.02,
+                         "guitar": 0.50, "piano": 0.02}),
+    # Canção: voz alta
     "musica":    (30.0, {"drums": 0.40, "bass": 0.30, "vocals": 0.30, "other": 0.20}),
+    # Faixa ambígua de voz (4-8%)
     "suspeita":  (30.0, {"drums": 0.10, "bass": 0.05, "vocals": 0.05, "guitar": 0.50,
-                         "piano": 0.30}),                   # banda ~20%
-    "nota":      (4.9,  {"drums": 0.01, "bass": 0.005, "vocals": 0.002, "guitar": 0.50}),
-    # violão + órgão: mix SEM seção rítmica, que a fração de banda não pega
-    "duo":       (30.0, {"drums": 0.01, "bass": 0.01, "vocals": 0.01, "other": 0.06,
+                         "piano": 0.30}),
+    "nota":      (4.9,  {"drums": 0.01, "bass": 0.005, "vocals": 0.001, "guitar": 0.50}),
+    # Duo instrumental sem voz: dois stems melódicos dominantes
+    "duo":       (30.0, {"drums": 0.01, "bass": 0.01, "vocals": 0.001, "other": 0.02,
                          "piano": 0.44, "guitar": 0.46}),
-    # piano sozinho: o segundo stem melódico fica baixo
-    "piano_so":  (30.0, {"drums": 0.01, "bass": 0.01, "vocals": 0.005, "other": 0.03,
+    "piano_so":  (30.0, {"drums": 0.01, "bass": 0.01, "vocals": 0.001, "other": 0.03,
                          "piano": 0.80, "guitar": 0.05}),
 }
 for nome, (dur, niveis) in casos.items():
@@ -79,7 +82,7 @@ rodar() { "${TOOL[@]}" "$tmp/audio/$1.wav" --stems-dir "$tmp/stems" --sem-identi
 # 3) NEGATIVO: fonte isolada tem de PASSAR (senão a triagem barra material bom)
 saida="$(rodar isolada)"; rc=$?
 if [ "$rc" -eq 0 ] && grep -q "\[aceita\]" <<<"$saida"; then
-  ok "aceitou a fonte isolada (4,5% de banda)"
+  ok "aceitou a fonte com graves no stem \"bass\" e voz baixa"
 else
   erro "reprovou fonte isolada — falso positivo: $saida"
 fi
@@ -87,7 +90,7 @@ fi
 # 4) POSITIVO: música inteira tem de REPROVAR — o caso `ig_ChAQawXgOVN`
 saida="$(rodar musica)"; rc=$?
 if [ "$rc" -eq 1 ] && grep -q "\[mix\]" <<<"$saida"; then
-  ok "reprovou a música inteira como fonte (75,9% no caso real)"
+  ok "reprovou a canção (voz alta)"
 else
   erro "LIBEROU música inteira como fonte: $saida"
 fi
@@ -95,7 +98,7 @@ fi
 # 5) POSITIVO: a faixa 15–40% não pode ser aceita em silêncio
 saida="$(rodar suspeita)"; rc=$?
 if [ "$rc" -eq 1 ] && grep -q "\[suspeita\]" <<<"$saida"; then
-  ok "marcou a faixa 15–40% como suspeita"
+  ok "marcou a faixa de voz ambígua (4-8%) como suspeita"
 else
   erro "aceitou em silêncio um arquivo na faixa suspeita: $saida"
 fi
@@ -120,7 +123,7 @@ fi
 #    Foi o `100percent_SampleTank4` (violão + órgão), que a fração de banda aceitou.
 saida="$(rodar duo)"; rc=$?
 if [ "$rc" -eq 1 ] && grep -q "\[mix\]" <<<"$saida"; then
-  ok "reprovou o mix de dois instrumentos (sem seção rítmica)"
+  ok "reprovou o duo instrumental sem voz (dois stems melódicos)"
 else
   erro "ACEITOU violão + órgão como fonte: $saida"
 fi

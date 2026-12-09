@@ -7,7 +7,7 @@ captura_sampletank_piano.wav	piano	Teclado	piano_sampletank	nome+medido	125.2	0	
 piano_C4.wav	piano	Teclado	piano_sampletank	nome	3.6	0	0.0000	0	0.00	623	0.0000	0.5	
 ig_ChAQawXgOVN.wav	mix	?	mix	stems+dono	219.6	1	0.0247	52	0.75	1515	0.0000	75.9	MUSICA INTEIRA (75,9% banda) — era o unico "orgao" do treino do PoC
 orgao_C4.wav	orgao	Teclado	orgao_roland	nome	4.9	0	0.0000	0	0.00	999	0.0000	5.6	
-ig_Cktl3vngLJ6.wav	violao	Corda	violao_nylon	stems-suspeito	102.7	0	0.0035	41	0.26	1924	0.0002	21.9	stems: 21,9% banda (21,1% bateria) — suspeito
+ig_Cktl3vngLJ6.wav	violao	Corda	violao_nylon	stems+voz	102.7	0	0.0035	41	0.26	1924	0.0002	21.9	voz 0,6% => fonte; a banda de 21,9% e o ataque da guitarra no stem de bateria
 violao_real_escala_C3-C5_antes_luthier.wav	violao	Corda	violao_escala	medido	27.2	0	0.0134	7	0.48	2084	0.0002	5.7	
 captura_violao_mic.wav	violao	Corda	violao_captura	medido	132.4	0	0.0073	64	0.38	1475	0.0000	19.2	
 violao_C4.wav	violao	Corda	violao_escala	nome	2.8	0	0.0000	0	0.00	1139	0.0000	8.5	

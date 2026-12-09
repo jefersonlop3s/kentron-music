@@ -3870,3 +3870,11 @@ nas subidas do tremolo do tonewheel, e os "onsets" caem no fim das notas. A nota
 medida corretamente dá ret1s 0,89, mas o piano com pedal dá 0,78–0,88 — 1 s
 também não separa. O 1b continua não decidível; faltam o degrau de energia no
 onset ou uma feature de decaimento espectral.
+
+## 2026-12-09 · Triagem recalibrada: voz, não banda
+
+A soma de banda reprovava guitarra solo, porque o separador joga as cordas graves
+no stem de baixo e o ataque no de bateria. A voz separa (mixes 17,2–51,3%,
+fontes 0,0–3,2%) e virou o critério, com faixa de abstenção em 4–8% e a regra de
+duo sem voz. `ig_Cktl3vngLJ6` voltou a fonte e as tomadas do Reaper passaram a
+fonte.

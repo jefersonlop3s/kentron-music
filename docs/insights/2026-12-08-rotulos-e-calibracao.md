@@ -130,4 +130,31 @@ duração < 4 s).
 **não existe gravação sustentada de órgão** — esse é o bloqueio concreto, e é
 mais específico que "falta dado".
 
+## 6. Recalibração da triagem: voz, não banda (2026-12-09)
+
+A triagem foi calibrada na **soma de banda** (`drums+bass+vocals`). Com o material
+novo ela **reprovou tomadas solo de guitarra** (43%, 50,8%, 52,2%, 52,9%) — falso
+positivo. A causa, medida por stem: o separador joga as **cordas graves da
+guitarra no stem "bass"** (34–52%) e o ataque em "drums". A soma de banda não
+distingue guitarra de música.
+
+O que separa é a **voz**:
+
+| conjunto | votos de voz (stem `vocals`) |
+|---|---|
+| mixes rotulados (5) | **17,2% – 51,3%** (mediana 35,9%) |
+| fontes (25 arquivos, incl. as guitarras do Reaper) | **0,0% – 3,2%** |
+| duo instrumental (violão + órgão, SampleTank) | 0,0% — pego por piano 49,5% + guitarra 47,4% |
+
+**Regra atual:** voz ≥ 8% ⇒ mix; voz 4–8% ⇒ suspeita (nenhum arquivo caiu aí);
+piano e guitarra ambos ≥ 25% ⇒ mix (duo sem voz); < 10 s ⇒ nota única.
+
+**Reclassificações:** `ig_Cktl3vngLJ6` (o "violão nylon" marcado como suspeito)
+passa a **fonte** — voz 0,6%; os 21,9% de banda eram o **ataque da guitarra** no
+stem de bateria. As 8 tomadas do Reaper (6/12) passam a **fonte**.
+
+**Limites declarados:** um mix **instrumental** com bateria e baixo e sem voz
+passaria como fonte (não há caso no acervo); e a triagem vale para material
+sustentado, não para nota única (nota aguda pinçada engana o separador).
+
 

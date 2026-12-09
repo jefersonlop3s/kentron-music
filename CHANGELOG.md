@@ -1,4 +1,15 @@
 # Changelog
+## [fix] Triagem recalibrada: voz, não banda (falso positivo em guitarra solo) (2026-12-09)
+
+A triagem reprovava tomadas **solo de guitarra** (43–52,9% de "banda"). A causa,
+medida por stem: o separador joga as cordas graves da guitarra no stem `bass`
+(34–52%) e o ataque em `drums`. A **voz** separa de verdade: mixes 17,2–51,3%,
+fontes 0,0–3,2%. A regra passa a ser voz ≥ 8% ⇒ mix; 4–8% ⇒ suspeita; piano e
+guitarra ambos ≥ 25% ⇒ duo; < 10 s ⇒ nota única. **Reclassificados:**
+`ig_Cktl3vngLJ6` vira fonte (voz 0,6%; a banda era o ataque) e as 8 tomadas do
+Reaper passam a fonte. Prova nos dois sentidos atualizada, incluindo o caso que a
+versão antiga reprovava (guitarra com 50% em `bass` e voz baixa).
+
 ## [medir] O tremolo do tonewheel cria onsets falsos e bloqueia o 1b (2026-12-09)
 
 A tomada com o padrão correto (7 acordes de 4,4 s, 6 s de silêncio) mostrou a

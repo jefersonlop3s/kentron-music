@@ -6,16 +6,27 @@ A lição de 2026-12-09 (skill `conjunto-de-teste-de-fora`): o PoC treinou com
 bateria+baixo+voz nos stems). Alvo contaminado não se descobre olhando a pasta —
 descobre-se medindo. Este comando é a medida.
 
-Regra: a fração `(drums + bass + vocals) / total` dos stems do separador diz se
-o arquivo é fonte ou mix. Calibração medida em 2026-12-09 (22 arquivos):
+Regra: o que separa mix de fonte é o stem de **voz**, não a soma de banda.
+Recalibrado em 2026-12-09 depois de a primeira versão reprovar tomadas solo de
+guitarra (falso positivo):
 
-    mixes rotulados pelo dono   53,8% – 82,8%   (mediana 66,9%)
-    fontes isoladas             0,5% – 19,2%
-    falso positivo conhecido    nota aguda pinçada (`violao_C6`) = 92,4%
+    mixes (5 rotulados + 1 duo)   voz 17,2% – 51,3%   mediana 35,9%
+    fontes (25 arquivos)          voz 0,0% – 3,2%
+    duo sem voz                   piano 47% + guitarra 49%
 
-Por isso o limite de aceite é **< 15%**, a faixa 15–40% é **suspeita** (ouvir) e
-`> 40%` é **mix**. E por isso **nota única não é evidência de família**: a regra
-de identidade exige ≥ 3 notas isoladas, e o detector de mix erra em nota pinçada.
+A soma `drums+bass+vocals` **não serve**: o separador joga as cordas graves da
+guitarra no stem "bass" (34–52%) e o ataque em "drums", então uma guitarra solo
+parecia mix. A regra atual:
+
+    voz ≥ 8%                      → mix (canção com seção rítmica)
+    voz 4% – 8%                   → suspeita (ouvir; nenhum arquivo caiu aí)
+    piano e guitarra ambos ≥ 25%  → mix (duo instrumental, sem voz)
+    duração < 10 s                → nota única (alvo válido, não evidência)
+
+Limites declarados: um mix **instrumental** com bateria/baixo e sem voz passaria
+como fonte (não há caso no acervo); e nota aguda pinçada engana o separador
+(`violao_C6` = 92% de "bateria"), por isso a triagem vale para material
+sustentado, não para nota única.
 
   uso: tools/triagem_amostras.py <arquivo.wav> [...] [--stems-dir DIR]
        tools/triagem_amostras.py --lote <dir> [--stems-dir DIR]
@@ -43,9 +54,9 @@ MIR = RAIZ / "target" / "release" / "mir"
 DUMP = RAIZ / "target" / "release" / "examples" / "identidade_dump"
 STEMS_PADRAO = Path("/tmp/kentron-stems")
 
-# Fronteiras da calibração de 2026-12-09 (ver docstring).
-ACEITA = 15.0
-MIX = 40.0
+# Fronteiras da calibração de 2026-12-09 (ver docstring): voz, não banda.
+VOZ_MIX = 8.0
+VOZ_SUSPEITA = 4.0
 # Dois stems melódicos acima disto, juntos, são dois instrumentos. Medido em
 # 2026-12-09: o mix violão+órgão dá piano 44% e guitarra 46%; nas fontes limpas o
 # segundo stem nunca passa de 17%.
@@ -137,22 +148,19 @@ def veredito(fracoes_stems: dict[str, float] | None, duracao: float) -> tuple[st
     """Decide o que fazer com o arquivo. Devolve (rótulo, razão)."""
     if fracoes_stems is None:
         return "não mediu", "sem stems em disco e sem --separar"
-    banda = sum(fracoes_stems.get(s, 0.0) for s in ("drums", "bass", "vocals"))
-    pct = banda * 100
-    if banda >= MIX / 100:
-        return "mix", f"{pct:.1f}% de bateria+baixo+voz — não serve de fonte (serve de validação)"
-    if banda >= ACEITA / 100:
-        return "suspeita", f"{pct:.1f}% de banda na faixa 15–40% — ouvir antes de aceitar"
-    # Um mix SEM seção rítmica escapa da fração de banda — foi o caso de
-    # `100percent_SampleTank4` (violão + órgão, 46%/44%), aceito como "isolado".
-    # Dois stems melódicos dominantes juntos ⇒ dois instrumentos.
+    voz = fracoes_stems.get("vocals", 0.0)
+    if voz >= VOZ_MIX / 100:
+        return "mix", f"voz {voz*100:.1f}% — canção com seção rítmica; serve de validação, não de fonte"
+    if voz >= VOZ_SUSPEITA / 100:
+        return "suspeita", f"voz {voz*100:.1f}% entre 4% e 8% — ouvir antes de aceitar"
+    # Duo instrumental sem voz: dois stems melódicos dominantes juntos.
     piano, guitarra = fracoes_stems.get("piano", 0.0), fracoes_stems.get("guitar", 0.0)
     if piano >= DOIS_INSTRUMENTOS / 100 and guitarra >= DOIS_INSTRUMENTOS / 100:
         return "mix", (f"piano {piano*100:.0f}% e guitarra {guitarra*100:.0f}% dominam juntos "
-                       "— mix de dois instrumentos, mesmo sem bateria/baixo/voz")
+                       "— mix de dois instrumentos, sem voz")
     if duracao < DURACAO_MINIMA_S:
-        return "nota única", f"{pct:.1f}% de banda, mas só {duracao:.1f}s — alvo válido, não evidência de família"
-    return "aceita", f"{pct:.1f}% de banda e {duracao:.1f}s"
+        return "nota única", f"só {duracao:.1f}s — alvo válido, não evidência de família"
+    return "aceita", f"voz {voz*100:.1f}% e {duracao:.1f}s"
 
 
 def instrumento_do_caminho(caminho: Path) -> str:
@@ -169,21 +177,21 @@ def separar(caminho: Path) -> None:
 
 def autoteste() -> int:
     """Prova a tabela de decisão nos dois sentidos, sem áudio."""
-    def fr(banda, piano=0.0, guitarra=0.0):
-        return {"drums": banda / 3, "bass": banda / 3, "vocals": banda / 3,
-                "piano": piano, "guitar": guitarra}
+    def fr(voz, piano=0.0, guitarra=0.0, bateria=0.0, baixo=0.0):
+        return {"vocals": voz, "piano": piano, "guitar": guitarra,
+                "drums": bateria, "bass": baixo}
 
     casos = [
         (fr(0.005), 60.0, "aceita"),
-        (fr(0.149), 60.0, "aceita"),
-        (fr(0.15), 60.0, "suspeita"),
-        (fr(0.39), 60.0, "suspeita"),
-        (fr(0.40), 60.0, "mix"),
-        (fr(0.03, piano=0.44, guitarra=0.46), 60.0, "mix"),   # violão + órgão
-        (fr(0.03, piano=0.80, guitarra=0.04), 60.0, "aceita"), # piano sozinho
-        (fr(0.00, piano=0.17, guitarra=0.82), 60.0, "aceita"), # guitarra sozinha
-        (fr(0.924), 2.2, "mix"),          # violao_C6 medido: nota aguda vira "bateria"
-        (fr(0.005), 4.9, "nota única"),   # orgao_C4
+        (fr(0.032), 60.0, "aceita"),                      # fonte medida com mais voz
+        (fr(0.04), 60.0, "suspeita"),
+        (fr(0.08), 60.0, "mix"),
+        (fr(0.47, bateria=0.18, baixo=0.09), 60.0, "mix"), # canção
+        (fr(0.001, bateria=0.0, baixo=0.52, guitarra=0.46), 60.0, "aceita"), # guitarra com graves no "baixo"
+        (fr(0.000, piano=0.495, guitarra=0.474), 60.0, "mix"),   # duo sem voz
+        (fr(0.000, piano=0.87, guitarra=0.08), 60.0, "aceita"),  # piano sozinho
+        (fr(0.000, piano=0.17, guitarra=0.82), 60.0, "aceita"),  # guitarra sozinha
+        (fr(0.005), 4.9, "nota única"),                   # orgao_C4
         (None, 60.0, "não mediu"),
     ]
     falhas = 0
@@ -239,7 +247,7 @@ def main() -> int:
         familia, medidas = ("?", "?") if args.sem_identidade else identidade(caminho)
         instrumento = instrumento_do_caminho(caminho)
         if args.tsv:
-            banda_txt = "?" if fracoes_stems is None else f"{sum(fracoes_stems.get(s, 0.0) for s in ('drums', 'bass', 'vocals')) * 100:.1f}"
+            banda_txt = "?" if fracoes_stems is None else f"{fracoes_stems.get('vocals', 0.0) * 100:.1f}"
             linhas.append(f"{caminho.name}\t{instrumento}\t{dur:.1f}\t{banda_txt}\t{familia}\t{rotulo}\t{medidas}")
         else:
             print(f"\n{caminho.name}  [{rotulo}]")
@@ -250,7 +258,7 @@ def main() -> int:
             pior = max(pior, 2 if rotulo == "não mediu" else 1)
 
     if args.tsv:
-        print("arquivo\tinstrumento\tduracao_s\tbanda_pct\tfamilia\tveredito\tmedidas")
+        print("arquivo\tinstrumento\tduracao_s\tvoz_pct\tfamilia\tveredito\tmedidas")
         print("\n".join(linhas))
         aceitos = sum(1 for l in linhas if l.split("\t")[5] == "aceita")
         print(f"\n{aceitos}/{len(linhas)} aceito(s) como fonte isolada", file=sys.stderr)
