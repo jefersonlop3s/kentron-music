@@ -227,9 +227,27 @@ as duas positivas:
 Antes do lote (piano × guitarra, sem órgão): **−1,67 dB**. A diferença é o
 material: o órgão tinha **zero** gravações sustentadas; agora tem duas tomadas.
 
+**O par próximo não transfere — e isso era esperado.** Violão × guitarra limpa,
+as duas dobras rodadas (uma com a validação no arquivo suspeito, outra só com
+fontes limpas):
+
+| par | dobra | treino | validação | oráculo |
+|---|---|---|---|---|
+| órgão × piano (distante) | tonewheel → sustentado | +10,76 | **+6,08** | +14,13 |
+| órgão × piano | sustentado → tonewheel | +13,47 | **+3,14** | +10,86 |
+| violão × guitarra (próximo) | val = `ig_Cktl` (suspeito) | +11,67 | **−1,68** | +13,67 |
+| violão × guitarra | val = `captura_violao_mic` (limpo) | +14,66 | **−3,97** | +13,06 |
+
+O treino vai a +14,66 dB e a validação fica em **−3,97**: o modelo aprende as
+gravações e não a diferença de timbre. **A dificuldade é a distância de timbre**,
+não o número absoluto de gravações — com o par distante, duas tomadas bastaram;
+com o par próximo, duas de violão e três de guitarra não bastam.
+
+**Consequência de produto:** a **abstenção** da regra (violão × guitarra limpa)
+fica confirmada por **dois caminhos independentes** — a regra de timbre e o
+separador treinado. Ela deixa de ser limitação da regra e passa a ser o estado
+medido do material.
+
 **Limites declarados:** treino e validação do órgão são o **mesmo patch**
 (performances diferentes), então é transferência entre **tomadas**, não entre
-instrumentos; são **duas** dobras, sem intervalo de confiança; e o par órgão ×
-piano é timbrísticamente distante — o par difícil (violão × guitarra limpa)
-continua sem teste. Não há número mágico de gravações: duas tomadas por classe
-já mudaram o sinal.
+instrumentos; são **duas** dobras por par, sem intervalo de confiança.

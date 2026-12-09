@@ -1,4 +1,15 @@
 # Changelog
+## [medir] O par próximo não transfere: a abstenção fica confirmada por dois caminhos (2026-12-09)
+
+Violão × guitarra limpa, aquele par em que a regra **abstém**: treino +11,67 dB
+e validação **−1,68**; refeito só com fontes limpas, treino +14,66 e validação
+**−3,97**. O treino alto com validação negativa mostra que o modelo aprende as
+gravações, não a diferença de timbre — e o par distante (órgão × piano) tinha
+dado **+6,08** e **+3,14** com o mesmo procedimento. A dificuldade é a
+**distância de timbre**: com o par distante, duas tomadas bastaram; com o par
+próximo, duas de violão e três de guitarra não bastam. A abstenção da regra deixa
+de ser limitação da regra e passa a ser o estado medido do material.
+
 ## [medir] O primeiro lote destrava a transferência: +6,08 e +3,14 dB (2026-12-09)
 
 Com as duas tomadas de órgão do SampleTank (97 s percussivo e 69 s sustentado) e

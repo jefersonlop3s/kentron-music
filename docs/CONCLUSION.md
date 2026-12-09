@@ -3847,3 +3847,11 @@ Duas tomadas de órgão do SampleTank bastaram para o teste entre gravações vi
 positivo nas duas dobras: +6,08 dB e +3,14 dB, contra −1,67 dB antes do lote. O
 critério do plano de coleta está cumprido, com limites declarados: mesmo patch
 nos dois lados do órgão, duas dobras e um par timbrísticamente distante.
+
+## 2026-12-09 · O par próximo não transfere, e a abstenção fica confirmada
+
+Violão × guitarra limpa: validação −1,68 dB (validação no arquivo suspeito) e
+−3,97 dB (só fontes limpas), com treino em +11,67 e +14,66. O par distante
+(órgão × piano) deu +6,08 e +3,14 com o mesmo procedimento. A dificuldade é a
+distância de timbre, não o número de gravações — e a abstenção da regra passa a
+ser confirmada por dois caminhos independentes: a regra e o separador.
