@@ -1,4 +1,17 @@
 # Changelog
+## [medir] Confronto dos estudos de frequência: a minha tabela não declarava a grandeza (2026-12-09)
+
+Recebidos dois estudos e o script `bandas_oitava.py`. O script passa nos quatro
+sinais de teste (**4/4**: senoide, rosa, branco, gate) e o método dele corrige a
+minha tabela em quatro pontos (bandas, referência única, gate, potência somada).
+A crítica central procede: a minha tabela era **diferença** (stem ÷ fonte),
+lida como perfil da fonte — a guitarra "0 dB até 8 kHz" era ausência de corte, e
+o perfil real cai **39 dB até 8 kHz**. Com o método certo: guitarra **±0,7 dB**
+(nada a compensar), órgão **−12 dB em 1 kHz** e **+13,5 dB em 31,5 Hz** (o
+"+22,3" era inflação da minha normalização), piano `Clm` 20 dB baixo com agudos
+cortados e `C8` fiel. A curva por instrumento passa a usar os intervalos dos
+estudos; a compensação por stem é pequena e específica.
+
 ## [medir] Validação justa em estúdio/ao vivo: 5/5 boas, e o defeito é corte + nível (2026-12-09)
 
 Par verificado (corr mix × soma dos stems **0,996–0,999**) nas 5 músicas de

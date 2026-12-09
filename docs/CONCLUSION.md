@@ -4000,3 +4000,11 @@ voz separados perfeitamente e violão solo melhor que no mix. O defeito é corte
 nível: guitarra passa reta, piano perde 2–16 kHz, órgão perde 1–4 kHz, e o
 teclado fica 11–36 dB abaixo do mix. Próximo: ganho por stem com portão de
 conteúdo.
+
+## 2026-12-09 · Os estudos de frequência corrigem a minha tabela
+
+O script `bandas_oitava.py` passa 4/4 e o método é melhor. A crítica central
+procede: a minha tabela era **diferença**, não perfil, e não declarava isso. Com
+o método certo, a guitarra é fiel (±0,7 dB), o órgão perde 12 dB em 1 kHz e o
+"+22,3 dB" de grave era inflação (absoluto +13,5). A curva por instrumento passa
+a usar os intervalos dos estudos.
