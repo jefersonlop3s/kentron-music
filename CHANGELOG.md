@@ -1,4 +1,15 @@
 # Changelog
+## [docs] A falha do piano é acústica — e detectável pelo stem (2026-12-09)
+
+O dono explicou: piano é cordofone de martelos e tem harmônicos, como a guitarra.
+A medição confirma: o `ig_Clm` é o piano mais **brilhante** (centroide 957 Hz, contra
+922 Hz da guitarra e 638/633 Hz dos pianos que funcionam). Mas o conteúdo
+mal-atribuído **se identifica**: a regra de identidade no stem `guitar` desse
+piano diz **Teclado** (retenção 0,98; modulação 15), enquanto o de uma guitarra
+real diz **Corda** (0,54; 60). O app pode **avisar** (“o stem de cordas contém
+conteúdo de teclado”) em vez de entregar contaminado; o limite da guarda (guitarra
+escura/com reverb lendo como Teclado) ainda não foi medido e fica declarado.
+
 ## [docs] ADR-0033: completude da classe — dois instrumentos juntos (2026-12-09)
 
 O dono apontou o caso que faltava: **órgão + piano** (mesmo músico ou dois) tem de

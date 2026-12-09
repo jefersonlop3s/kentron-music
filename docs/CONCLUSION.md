@@ -3943,3 +3943,10 @@ medida secundária.
 Órgão + piano somados caem no `teclado` (+16,16 dB contra a soma, 0,9% de
 vazamento); guitarra + violão somados caem em `cordas` (+27,63 dB, 0,4% de
 vazamento). A classe absorve o conjunto que o músico toca, não um instrumento.
+
+## 2026-12-09 · O piano que falha é acústica, e o vazamento é detectável
+
+Piano é cordofone com harmônicos; o `ig_Clm` é o mais brilhante (957 Hz × 922 Hz
+da guitarra). O conteúdo que vaza para `cordas` se identifica como **Teclado**
+(retenção 0,98; 15 cents) contra **Corda** de uma guitarra real (0,54; 60) — o app
+pode avisar em vez de entregar contaminado.

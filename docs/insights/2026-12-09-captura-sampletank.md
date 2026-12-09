@@ -257,8 +257,14 @@ não o desenho. A medida que não depende do pareamento é **cada fonte sozinha*
 | guitarra `Cmjs` · `Cmk` | cordas | 2,0 · 17,1% | 96,1 · 82,4% | ✔ |
 | violão escala · mic | cordas | 0,9 · 0,6% | 93,5 · 80,2% | ✔ |
 
-**10 de 11 fontes corretas.** A falha é **uma gravação de piano** (`ig_Clm`), não
-o desenho; o órgão sozinho vai **99,6%** para o teclado, então o par
+**10 de 11 fontes corretas.** A falha é **uma gravação de piano** (`ig_Clm`), e a
+causa é acústica, como o dono apontou: piano e guitarra são **cordofones com
+harmônicos**, e o `ig_Clm` é o piano mais **brilhante** do acervo (centroide
+957 Hz × 922 Hz da guitarra e 638/633 Hz dos pianos que funcionam). O conteúdo
+mal-atribuído **se identifica**: a regra aplicada ao stem `guitar` desse piano diz
+**Teclado** (retenção 0,98; modulação 15), enquanto o de uma guitarra real diz
+**Corda** (0,54; 60). Isso permite o app **avisar** em vez de entregar
+contaminado. A falha não é o desenho; o órgão sozinho vai **99,6%** para o teclado, então o par
 órgão+guitarra mede o caso ambíguo, não a arquitetura. O `pad Sigma` vaza 23% e a
 guitarra bend 17% — declarados, não escondidos.
 

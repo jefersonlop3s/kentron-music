@@ -61,6 +61,25 @@ duas fontes:
 É o que sustenta a abstração por **papel**: a classe não é “um instrumento”, é o
 conjunto que o músico toca — e o agrupamento o carrega inteiro.
 
+**A falha do piano é detectável, e isso muda a consequência.** O `ig_Clm` é o
+piano mais **brilhante** do acervo (centroide 957 Hz, contra 922 Hz da guitarra
+`ig_Cmjs` e 638/633 Hz dos pianos que funcionam): piano e guitarra são ambos
+cordofones com harmônicos, e o separador agrupa por acústica. Mas o **conteúdo
+mal-atribuído se identifica**: a regra de identidade aplicada ao stem `guitar`
+desse piano diz **Teclado** (retenção 0,98; modulação 15 cents), enquanto o stem
+`guitar` de uma guitarra real diz **Corda** (retenção 0,54; modulação 60 cents).
+
+| stem medido | família | retenção | modulação |
+|---|---|---|---|
+| `guitar` do piano `ig_Clm` | **Teclado** | 0,98 | 15 cents |
+| `guitar` de guitarra real (`ig_Cmjs`) | **Corda** | 0,54 | 60 cents |
+| `piano` de piano correto (`ig_C8`) | Teclado | 0,48 | 15 cents |
+
+**Consequência:** o app não precisa entregar o stem contaminado em silêncio —
+pode **avisar** (“o stem de cordas contém conteúdo de teclado”) usando a regra que
+já tem. O limite dessa guarda (uma guitarra escura/com reverb pode ler como
+Teclado) ainda **não foi medido** e fica declarado.
+
 **Medição secundária: misturas com verdade conhecida.** Confirma o desenho e
 localiza a falha do piano, mas **não** serve como evidência contra ele quando o
 par é intrinsecamente ambíguo:
