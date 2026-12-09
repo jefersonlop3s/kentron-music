@@ -116,3 +116,45 @@ avaliação engana** (atalhos e referência corrompida) — o mesmo eixo das li�
 sessão (seleção de material, rótulo falado, condições diferentes). O crivo do
 E-002 deve incluir a checagem de **atalhos** (duração, silêncio, loudness) no
 material rotulado.
+
+## Licenças checadas (2026-12-08)
+
+| peça | licença | veredito |
+|---|---|---|
+| **ChainSep** (`asip-cslt/ChainSep`) | **NENHUMA** (`license: null`) | **estudo local apenas** — não entra no produto |
+| **CLAPSep** (`Aisaka0v0/CLAPSep`, a base do ChainSep) | **MIT** | **caminho licenciado** para a separação por consulta |
+| Pesos **CLAP** (`lukewys/laion_clap`) | **CC0-1.0** | livre |
+| **M0TET** (`Junst/M0TET`) | **MIT** | spike permitido |
+
+**Consequência:** o ChainSep (o paper) é **estudo local**; a **ideia** (ordem
+fácil→difícil, contexto dos eventos já separados) pode ser implementada sobre o
+**CLAPSep (MIT)** com os **pesos CLAP (CC0)**. É o mesmo padrão do BS-RoFormer:
+o paper orienta, a implementação licenciada é nossa.
+
+**Spike iniciado:** CLAPSep (CLAP + `best_model.ckpt`, 2,5 GB) rodando no nosso
+material; alvo = **órgão/pads/guitarra por consulta de texto**, o gap das
+famílias. Material de teste: `Project 1` (loop + órgão SampleTank + baixo +
+guitarra distorcida) e o *Tudo é Teu* (piano + guitarra).
+
+## Spike do CLAPSep: rodou, não separou — e a causa é o carregamento (2026-12-08)
+
+Ambiente montado (torch 2.15 + `laion_clap` + `torchlibrosa` + `loralib`),
+CLAP (2,35 GB, CC0) e `best_model.ckpt` (178 MB) baixados, 20 s de `Project 1`
+(órgão SampleTank + guitarra distorcida + loop + baixo) e os stems do Demucs do
+mesmo trecho como régua.
+
+**Resultado:** as consultas `organ` e `guitar` devolveram praticamente o **mesmo
+sinal** — correlação entre as duas saídas **0,877**; cada uma com **~0,58 da
+energia do mix** e correlação **0,86** com o mix. Ou seja: **máscara ~constante;
+não separou**.
+
+**Causa medida:** o checkpoint **não carrega inteiro** —
+`load_state_dict(..., strict=False)` deixou **256 chaves fora do CLAP**
+faltando, inclusive `audio_branch.spectrogram_extractor.*` (o ramo de áudio do
+topo) e `resampler.kernel`. O modelo roda com parte dos pesos aleatória.
+
+**O que isso é e o que não é:** é **defeito de carregamento** do nosso spike (o
+`strict=False` escondeu), **não** evidência contra a ideia nem contra o paper.
+Próximo passo: mapear as chaves (o checkpoint tem prefixos `audio_branch`,
+`clap_model`, `decoder_model`; o modelo tem também `istft`, `resampler`, `stft`)
+e só então medir. Enquanto não carregar inteiro, **não se publica número**.

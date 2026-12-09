@@ -3741,3 +3741,10 @@ mais por loudness/silêncio que pela flatness do ataque (0,815) — qualquer
 classificador treinado nele aprenderia o atalho. A regra implementada escapa por
 construção (features invariantes à escala/razão). Para treinar: normalizar e
 validar por arquivo.
+
+## 2026-12-08 · Spike do CLAPSep: não separou (checkpoint incompleto)
+
+O spike rodou com os pesos licenciados, mas as consultas organ e guitar
+devolveram o mesmo sinal (corr 0,877; ~0,58 do mix) — máscara constante. Causa:
+o checkpoint não carrega inteiro (256 chaves faltando, strict=False escondeu).
+Defeito de carregamento; próximo passo é mapear as chaves antes de medir.

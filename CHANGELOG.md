@@ -1,4 +1,14 @@
 # Changelog
+## [medir] Spike do CLAPSep: rodou, não separou — o checkpoint não carrega inteiro (2026-12-08)
+
+Ambiente e pesos prontos (CLAP 2,35 GB CC0, `best_model.ckpt` 178 MB), 20 s de
+`Project 1` com os stems do Demucs como régua. As consultas `organ` e `guitar`
+devolveram o **mesmo sinal** (corr 0,877), cada uma ~0,58 do mix (corr 0,86) —
+máscara ~constante, **não separou**. **Causa:** o checkpoint não carrega inteiro
+(256 chaves fora do CLAP faltando, inclusive `audio_branch.*` do topo e
+`resampler.kernel`); o `strict=False` escondeu. É defeito de carregamento, não
+evidência contra a ideia. Próximo: mapear as chaves e só então medir.
+
 ## [medir] Teste de atalhos do E-002: loudness separa 0,995; a regra escapa (2026-12-08)
 
 Janelas de 3 s, classe 1 × 2: **RMS AUC 0,995** e **fração de silêncio 0,974**
