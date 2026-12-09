@@ -76,10 +76,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
 }
 
 abstract class RustLibApi extends BaseApi {
-  Future<Grupos> crateBridgeAgruparStems({
-    required String baseDir,
-    required String caminhoAudio,
-  });
+  Future<Grupos> crateBridgeAgruparStems({required Stems stems});
 
   Future<ResumoAnalise> crateBridgeAnalisarAudio({required String caminho});
 
@@ -314,16 +311,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   });
 
   @override
-  Future<Grupos> crateBridgeAgruparStems({
-    required String baseDir,
-    required String caminhoAudio,
-  }) {
+  Future<Grupos> crateBridgeAgruparStems({required Stems stems}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(baseDir, serializer);
-          sse_encode_String(caminhoAudio, serializer);
+          sse_encode_box_autoadd_stems(stems, serializer);
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
@@ -336,16 +329,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: sse_decode_String,
         ),
         constMeta: kCrateBridgeAgruparStemsConstMeta,
-        argValues: [baseDir, caminhoAudio],
+        argValues: [stems],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateBridgeAgruparStemsConstMeta => const TaskConstMeta(
-    debugName: "agrupar_stems",
-    argNames: ["baseDir", "caminhoAudio"],
-  );
+  TaskConstMeta get kCrateBridgeAgruparStemsConstMeta =>
+      const TaskConstMeta(debugName: "agrupar_stems", argNames: ["stems"]);
 
   @override
   Future<ResumoAnalise> crateBridgeAnalisarAudio({required String caminho}) {
@@ -2119,6 +2110,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  Stems dco_decode_box_autoadd_stems(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_stems(raw);
+  }
+
+  @protected
   int dco_decode_box_autoadd_u_16(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as int;
@@ -3216,6 +3213,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_resumo_analise(deserializer));
+  }
+
+  @protected
+  Stems sse_decode_box_autoadd_stems(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_stems(deserializer));
   }
 
   @protected
@@ -4636,6 +4639,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_resumo_analise(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_stems(Stems self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_stems(self, serializer);
   }
 
   @protected

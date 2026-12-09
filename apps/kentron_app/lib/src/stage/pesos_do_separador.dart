@@ -207,3 +207,8 @@ Future<PesosInfo> _instalarOuLimpar(
 /// duas precisam da mesma chamada.
 Future<Stems> separarStemsNaBiblioteca(String caminho) =>
     separarStems(baseDir: bibliotecaDir(), caminho: caminho);
+
+/// Agrupa os seis stems nos **cinco** do produto (ADR-0033). Função de topo
+/// pelo mesmo motivo de `separarStemsNaBiblioteca`: a tela recebe um dublê nos
+/// testes sem trocar a ponte.
+Future<Grupos> agruparStemsNaBiblioteca(Stems stems) => agruparStems(stems: stems);

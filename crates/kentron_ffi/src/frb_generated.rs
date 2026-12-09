@@ -69,12 +69,11 @@ fn wire__crate__bridge__agrupar_stems_impl(
             };
             let mut deserializer =
                 flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_base_dir = <String>::sse_decode(&mut deserializer);
-            let api_caminho_audio = <String>::sse_decode(&mut deserializer);
+            let api_stems = <crate::bridge::Stems>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, String>((move || {
-                    let output_ok = crate::bridge::agrupar_stems(api_base_dir, api_caminho_audio)?;
+                    let output_ok = crate::bridge::agrupar_stems(api_stems)?;
                     std::result::Result::Ok(output_ok)
                 })())
             }

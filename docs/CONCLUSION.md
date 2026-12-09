@@ -3957,3 +3957,9 @@ pode avisar em vez de entregar contaminado.
 piano+other, com guarda medida no stem de cordas (família Teclado ⇒ aviso). Testes
 de agrupamento (soma piano+other) e da guarda nos dois sentidos; bindings
 regerados; ci-local verde. Falta a UI.
+
+## 2026-12-09 · Tela dos cinco stems e o limite da guarda
+
+A tela apresenta os cinco stems e o aviso do stem de cordas (três ARBs, dois
+testes de widget). A guarda tem limite medido: 1 de 7 guitarras com efeito lê
+`Teclado` (chorus+reverb+delay) e geraria falso aviso; é aviso, não bloqueio.

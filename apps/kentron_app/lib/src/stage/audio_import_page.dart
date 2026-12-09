@@ -10,6 +10,7 @@ import 'package:kentron_app/src/stage/chord_dictionary_page.dart';
 import 'package:kentron_app/src/stage/cifra_renderizada.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
 import 'package:kentron_app/src/stage/gate_vocal.dart';
+import 'package:kentron_app/src/stage/grupos_de_stems.dart';
 import 'package:kentron_app/src/stage/grafia.dart';
 import 'package:kentron_app/src/stage/menu_principal.dart';
 import 'package:kentron_app/src/stage/modelo_do_whisper.dart';
@@ -247,6 +248,7 @@ class AudioImportPage extends StatefulWidget {
     this.salvarCifra = salvarCifraDaAnaliseNaBiblioteca,
     this.editarDados = editarDadosDaObraNaBiblioteca,
     this.separar = separarStemsNaBiblioteca,
+    this.agrupar = agruparStemsNaBiblioteca,
     this.gerarClick = gerarClickNaBiblioteca,
     this.medir = medirAderenciaDaLetra,
     this.cifraComGrade = cifraComGradeDaLetra,
@@ -313,6 +315,9 @@ class AudioImportPage extends StatefulWidget {
 
   /// Separação de stems. Default: a ponte (F2.1); os testes injetam um dublê.
   final Future<Stems> Function(String caminho) separar;
+
+  /// Agrupa os seis stems nos cinco do produto (ADR-0033).
+  final Future<Grupos> Function(Stems) agrupar;
 
   /// Gera a trilha de click (metrônomo, F3.3). Default: a ponte.
   final Future<String> Function(
@@ -427,6 +432,7 @@ class _AudioImportPageState extends State<AudioImportPage> {
   String? _erroGravacao;
   bool _separando = false;
   Stems? _stems;
+  Grupos? _grupos;
   String? _erroStems;
   final TextEditingController _letra = TextEditingController();
   final TextEditingController _transcricao = TextEditingController();
@@ -902,6 +908,20 @@ class _AudioImportPageState extends State<AudioImportPage> {
     }
   }
 
+  /// Agrupa os seis stems nos cinco do produto (ADR-0033), sob demanda.
+  Future<void> _agrupar() async {
+    final stems = _stems;
+    if (stems == null) return;
+    try {
+      final grupos = await widget.agrupar(stems);
+      if (!mounted) return;
+      setState(() => _grupos = grupos);
+    } catch (erro) {
+      if (!mounted) return;
+      setState(() => _erroStems = '$erro');
+    }
+  }
+
   /// Separa os stems (F2.1) — o motor separa uma vez e serve do cache depois.
   Future<void> _separar(String caminho) async {
     setState(() {
@@ -1259,6 +1279,20 @@ class _AudioImportPageState extends State<AudioImportPage> {
                   label: Text(l10n.studyGo),
                   onPressed: () => _abrirEstudo(l10n),
                 ),
+              ),
+            if (_stems != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: OutlinedButton.icon(
+                  icon: const Icon(Icons.layers),
+                  label: Text(l10n.stemsVerCinco),
+                  onPressed: _agrupar,
+                ),
+              ),
+            if (_grupos != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: GruposDeStems(grupos: _grupos!),
               ),
           ],
           if (_resumo != null) ...<Widget>[

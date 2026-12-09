@@ -1878,8 +1878,7 @@ pub struct Grupos {
 /// entregues **como estão** — bateria, baixo e voz não se tocam. O `bass` **não**
 /// entra no teclado: a variante que somava baixo recuperava 1,4 dB num piano e
 /// foi recusada.
-pub fn agrupar_stems(base_dir: String, caminho_audio: String) -> Result<Grupos, String> {
-    let stems = separar_stems(base_dir, caminho_audio)?;
+pub fn agrupar_stems(stems: Stems) -> Result<Grupos, String> {
     let dir = std::path::PathBuf::from(&stems.diretorio);
     agrupar_em(&dir, &stems)
 }

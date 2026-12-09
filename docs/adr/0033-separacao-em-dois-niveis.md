@@ -77,8 +77,14 @@ desse piano diz **Teclado** (retenção 0,98; modulação 15 cents), enquanto o 
 
 **Consequência:** o app não precisa entregar o stem contaminado em silêncio —
 pode **avisar** (“o stem de cordas contém conteúdo de teclado”) usando a regra que
-já tem. O limite dessa guarda (uma guitarra escura/com reverb pode ler como
-Teclado) ainda **não foi medido** e fica declarado.
+já tem.
+
+**O limite da guarda, medido (7 tomadas do Reaper):** 1 de 7 guitarras **com
+efeito** lê `Teclado` e geraria **falso aviso** — a de **chorus + reverb + delay**
+(`01-261206_1501`, flatness 0,0019, modulação 21 cents). As outras seis (clean,
+overdrive, distorção, reverb 70s, delay sujo) leem `Corda` ou `Indefinido`.
+**Taxa de falso aviso: 1/7** nesta amostra; o aviso é informativo, não bloqueia, e
+refinar a guarda (segunda feature) é trabalho de nível 2.
 
 **Medição secundária: misturas com verdade conhecida.** Confirma o desenho e
 localiza a falha do piano, mas **não** serve como evidência contra ele quando o

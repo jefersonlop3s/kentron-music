@@ -75,6 +75,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ResumoAnalise dco_decode_box_autoadd_resumo_analise(dynamic raw);
 
   @protected
+  Stems dco_decode_box_autoadd_stems(dynamic raw);
+
+  @protected
   int dco_decode_box_autoadd_u_16(dynamic raw);
 
   @protected
@@ -421,6 +424,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ResumoAnalise sse_decode_box_autoadd_resumo_analise(
     SseDeserializer deserializer,
   );
+
+  @protected
+  Stems sse_decode_box_autoadd_stems(SseDeserializer deserializer);
 
   @protected
   int sse_decode_box_autoadd_u_16(SseDeserializer deserializer);
@@ -841,6 +847,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     ResumoAnalise self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_box_autoadd_stems(Stems self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_u_16(int self, SseSerializer serializer);

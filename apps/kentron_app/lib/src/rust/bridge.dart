@@ -423,13 +423,8 @@ Future<AnaliseSalva?> lerAnalise({
 /// entregues **como estão** — bateria, baixo e voz não se tocam. O `bass` **não**
 /// entra no teclado: a variante que somava baixo recuperava 1,4 dB num piano e
 /// foi recusada.
-Future<Grupos> agruparStems({
-  required String baseDir,
-  required String caminhoAudio,
-}) => RustLib.instance.api.crateBridgeAgruparStems(
-  baseDir: baseDir,
-  caminhoAudio: caminhoAudio,
-);
+Future<Grupos> agruparStems({required Stems stems}) =>
+    RustLib.instance.api.crateBridgeAgruparStems(stems: stems);
 
 /// Diz se este aparelho tem memória para separar **antes** de tentar.
 ///

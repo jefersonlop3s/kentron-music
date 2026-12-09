@@ -432,5 +432,13 @@
   "libraryColAttach": "Anexar",
   "libraryColActions": "Ações",
   "obraSugerirDoArquivo": "Sugerir do arquivo",
-  "cifraSalvaNaObra": "Cifra salva na obra"
+  "cifraSalvaNaObra": "Cifra salva na obra",
+  "stemsCincoTitulo": "Os cinco stems",
+  "stemsBateria": "Bateria",
+  "stemsBaixo": "Baixo",
+  "stemsVoz": "Voz",
+  "stemsTeclado": "Teclado",
+  "stemsCordas": "Cordas",
+  "stemsAvisoCordas": "O stem de cordas contém conteúdo de teclado (piano brilhante é cordofone como a guitarra).",
+  "stemsVerCinco": "Ver os cinco stems"
 }

@@ -1,4 +1,14 @@
 # Changelog
+## [feat] Tela dos cinco stems e o limite da guarda medido (2026-12-09)
+
+A tela `GruposDeStems` apresenta os **cinco stems** (bateria, baixo, voz, teclado,
+cordas) e o **aviso** do stem de cordas, com chaves nos três ARBs e testes de
+widget (sem aviso / com aviso). A ponte ganhou `agrupar_stems(stems)` e o helper
+`agruparStemsNaBiblioteca`, no padrão das funções de topo injetáveis. **Limite da
+guarda medido:** 1 de 7 guitarras com efeito lê `Teclado` (chorus + reverb +
+delay) e geraria falso aviso; as outras seis leem `Corda`/`Indefinido`. O aviso é
+informativo, não bloqueia.
+
 ## [feat] Nível 1 do separador na ponte: cinco stems + guarda do piano (2026-12-09)
 
 `agrupar_stems(base_dir, caminho)` entrega os **cinco stems** da ADR-0033 —

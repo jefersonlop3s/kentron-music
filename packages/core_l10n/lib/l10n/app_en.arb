@@ -938,5 +938,13 @@
   "libraryColAttach": "Attach",
   "libraryColActions": "Actions",
   "obraSugerirDoArquivo": "Suggest from file",
-  "cifraSalvaNaObra": "Chart saved to the work"
+  "cifraSalvaNaObra": "Chart saved to the work",
+  "stemsCincoTitulo": "The five stems",
+  "stemsBateria": "Drums",
+  "stemsBaixo": "Bass",
+  "stemsVoz": "Vocals",
+  "stemsTeclado": "Keyboards",
+  "stemsCordas": "Strings",
+  "stemsAvisoCordas": "The strings stem contains keyboard content (a bright piano is a chordophone like the guitar).",
+  "stemsVerCinco": "See the five stems"
 }
