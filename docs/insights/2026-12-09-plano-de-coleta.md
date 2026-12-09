@@ -74,6 +74,7 @@ Na chegada, cada arquivo passa por
 | **suspeita** | 15–40% | ouvir antes; se for fonte, registrar |
 | **mix** | **≥ 40%** | não entra como fonte (serve de validação) |
 | **nota única** | < 10 s | alvo válido, não evidência de família |
+| **mix (dois instrumentos)** | piano e guitarra ambos ≥ 25% | não entra — pega o mix sem seção rítmica |
 
 A ferramenta sai **2** quando não consegue medir — ela não inventa veredito.
 Prova nos dois sentidos: `scripts/prova-triagem-amostras.sh` (roda no `ci-local`).
@@ -90,9 +91,20 @@ cobrir registro rápido**, e há duas ressalvas honestas antes de investir tempo
 |---|---|---|
 | `orgao_C4.wav` | **1 nota** de órgão do SampleTank, 4,9 s | é o órgão que existe; falta cobertura |
 | `piano_C4`, `violao_C4`, `violao_C6`, `metal_C4` | 1 nota cada | alvo válido, não evidência de família |
-| `~/Downloads/100percent_SampleTank4.mp3` | demo **piano + guitarra** (46%/44% nos stems), 106 s | não é órgão |
+| `~/Downloads/100percent_SampleTank4.mp3` | **violão + órgão**, pistas separadas no Reaper (46%/44% nos stems), 106 s | **é mix** — o "piano" de 44% **é o órgão** |
 | `~/Downloads/violão_sampleTank.mp3` | demo de **violão** (95% do stem), 168 s | **mais uma gravação de violão** — mover para as amostras |
 | `Loops/01 Hip Hop/ Rise Up Organ.caf` | loop da Apple | **não usar**: licença de produção musical, não de treino |
+
+**Correção do dono (2026-12-09), e o que ela ensina:** o arquivo é **violão +
+órgão** gravados em pistas diferentes no Reaper. O separador de 6 stems **não
+tem classe de órgão**, então ele cai no stem "piano" — foi por isso que a
+medição leu "piano 44% + guitarra 46%" e eu chamei de demo de piano. Duas
+consequências: (a) **o órgão não é separável pelo Demucs 6s** (ele o mistura com
+piano), o que reforça a abstenção da regra de família; (b) a triagem tinha um
+**falso aceite** — um mix sem bateria/baixo/voz passava como "isolado" (2,9% de
+banda). O detector ganhou a regra dos **dois stems melódicos**: piano e guitarra
+ambos ≥ 25% ⇒ mix de dois instrumentos. Com ela, o arquivo é reprovado e as
+fontes limpas continuam aceitas (o segundo stem nelas nunca passa de 17%).
 
 ### 6.2 Duas ressalvas que mudam o plano
 

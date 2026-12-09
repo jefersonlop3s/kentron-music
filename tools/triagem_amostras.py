@@ -46,6 +46,10 @@ STEMS_PADRAO = Path("/tmp/kentron-stems")
 # Fronteiras da calibração de 2026-12-09 (ver docstring).
 ACEITA = 15.0
 MIX = 40.0
+# Dois stems melódicos acima disto, juntos, são dois instrumentos. Medido em
+# 2026-12-09: o mix violão+órgão dá piano 44% e guitarra 46%; nas fontes limpas o
+# segundo stem nunca passa de 17%.
+DOIS_INSTRUMENTOS = 25.0
 # Abaixo disto o arquivo é uma nota, não uma performance — serve de alvo, não de
 # evidência de família (a regra exige ≥ 3 notas isoladas).
 DURACAO_MINIMA_S = 10.0
@@ -95,8 +99,8 @@ def duracao_s(caminho: Path) -> float:
         return w.getnframes() / float(w.getframerate())
 
 
-def fracao_banda(pasta_stems: Path) -> float | None:
-    """(drums+bass+vocals)/total dos stems presentes; None quando não há stems."""
+def fracoes(pasta_stems: Path) -> dict[str, float] | None:
+    """Fração de cada stem no total; None quando não há stems."""
     if not pasta_stems.is_dir():
         return None
     valores = {}
@@ -109,8 +113,7 @@ def fracao_banda(pasta_stems: Path) -> float | None:
     total = sum(valores.values())
     if total <= 0:
         return None
-    banda = sum(valores.get(s, 0.0) for s in ("drums", "bass", "vocals"))
-    return banda / total
+    return {k: v / total for k, v in valores.items()}
 
 
 def identidade(caminho: Path) -> tuple[str, str]:
@@ -130,15 +133,23 @@ def identidade(caminho: Path) -> tuple[str, str]:
     return "?", "?"
 
 
-def veredito(banda: float | None, duracao: float) -> tuple[str, str]:
+def veredito(fracoes_stems: dict[str, float] | None, duracao: float) -> tuple[str, str]:
     """Decide o que fazer com o arquivo. Devolve (rótulo, razão)."""
-    if banda is None:
+    if fracoes_stems is None:
         return "não mediu", "sem stems em disco e sem --separar"
+    banda = sum(fracoes_stems.get(s, 0.0) for s in ("drums", "bass", "vocals"))
     pct = banda * 100
     if banda >= MIX / 100:
         return "mix", f"{pct:.1f}% de bateria+baixo+voz — não serve de fonte (serve de validação)"
     if banda >= ACEITA / 100:
         return "suspeita", f"{pct:.1f}% de banda na faixa 15–40% — ouvir antes de aceitar"
+    # Um mix SEM seção rítmica escapa da fração de banda — foi o caso de
+    # `100percent_SampleTank4` (violão + órgão, 46%/44%), aceito como "isolado".
+    # Dois stems melódicos dominantes juntos ⇒ dois instrumentos.
+    piano, guitarra = fracoes_stems.get("piano", 0.0), fracoes_stems.get("guitar", 0.0)
+    if piano >= DOIS_INSTRUMENTOS / 100 and guitarra >= DOIS_INSTRUMENTOS / 100:
+        return "mix", (f"piano {piano*100:.0f}% e guitarra {guitarra*100:.0f}% dominam juntos "
+                       "— mix de dois instrumentos, mesmo sem bateria/baixo/voz")
     if duracao < DURACAO_MINIMA_S:
         return "nota única", f"{pct:.1f}% de banda, mas só {duracao:.1f}s — alvo válido, não evidência de família"
     return "aceita", f"{pct:.1f}% de banda e {duracao:.1f}s"
@@ -158,19 +169,26 @@ def separar(caminho: Path) -> None:
 
 def autoteste() -> int:
     """Prova a tabela de decisão nos dois sentidos, sem áudio."""
+    def fr(banda, piano=0.0, guitarra=0.0):
+        return {"drums": banda / 3, "bass": banda / 3, "vocals": banda / 3,
+                "piano": piano, "guitar": guitarra}
+
     casos = [
-        (0.005, 60.0, "aceita"),
-        (0.149, 60.0, "aceita"),
-        (0.15, 60.0, "suspeita"),
-        (0.39, 60.0, "suspeita"),
-        (0.40, 60.0, "mix"),
-        (0.924, 2.2, "mix"),          # violao_C6 medido: nota aguda vira "bateria"
-        (0.005, 4.9, "nota única"),   # orgao_C4
+        (fr(0.005), 60.0, "aceita"),
+        (fr(0.149), 60.0, "aceita"),
+        (fr(0.15), 60.0, "suspeita"),
+        (fr(0.39), 60.0, "suspeita"),
+        (fr(0.40), 60.0, "mix"),
+        (fr(0.03, piano=0.44, guitarra=0.46), 60.0, "mix"),   # violão + órgão
+        (fr(0.03, piano=0.80, guitarra=0.04), 60.0, "aceita"), # piano sozinho
+        (fr(0.00, piano=0.17, guitarra=0.82), 60.0, "aceita"), # guitarra sozinha
+        (fr(0.924), 2.2, "mix"),          # violao_C6 medido: nota aguda vira "bateria"
+        (fr(0.005), 4.9, "nota única"),   # orgao_C4
         (None, 60.0, "não mediu"),
     ]
     falhas = 0
-    for banda, dur, esperado in casos:
-        obtido, _ = veredito(banda, dur)
+    for fracoes_caso, dur, esperado in casos:
+        obtido, _ = veredito(fracoes_caso, dur)
         if obtido != esperado:
             print(f"❌ banda={banda} dur={dur}: esperado {esperado}, obtido {obtido}")
             falhas += 1
@@ -211,17 +229,17 @@ def main() -> int:
             separar(caminho)
         pasta = args.stems_dir / caminho.stem
         try:
-            banda = fracao_banda(pasta)
+            fracoes_stems = fracoes(pasta)
             dur = duracao_s(caminho)
         except (wave.Error, ValueError, OSError) as erro:
             print(f"{caminho.name}\tnão mediu\t{erro}")
             pior = max(pior, 2)
             continue
-        rotulo, razao = veredito(banda, dur)
+        rotulo, razao = veredito(fracoes_stems, dur)
         familia, medidas = ("?", "?") if args.sem_identidade else identidade(caminho)
         instrumento = instrumento_do_caminho(caminho)
         if args.tsv:
-            banda_txt = "?" if banda is None else f"{banda * 100:.1f}"
+            banda_txt = "?" if fracoes_stems is None else f"{sum(fracoes_stems.get(s, 0.0) for s in ('drums', 'bass', 'vocals')) * 100:.1f}"
             linhas.append(f"{caminho.name}\t{instrumento}\t{dur:.1f}\t{banda_txt}\t{familia}\t{rotulo}\t{medidas}")
         else:
             print(f"\n{caminho.name}  [{rotulo}]")

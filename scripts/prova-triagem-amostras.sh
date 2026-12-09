@@ -55,6 +55,12 @@ casos = {
     "suspeita":  (30.0, {"drums": 0.10, "bass": 0.05, "vocals": 0.05, "guitar": 0.50,
                          "piano": 0.30}),                   # banda ~20%
     "nota":      (4.9,  {"drums": 0.01, "bass": 0.005, "vocals": 0.002, "guitar": 0.50}),
+    # violão + órgão: mix SEM seção rítmica, que a fração de banda não pega
+    "duo":       (30.0, {"drums": 0.01, "bass": 0.01, "vocals": 0.01, "other": 0.06,
+                         "piano": 0.44, "guitar": 0.46}),
+    # piano sozinho: o segundo stem melódico fica baixo
+    "piano_so":  (30.0, {"drums": 0.01, "bass": 0.01, "vocals": 0.005, "other": 0.03,
+                         "piano": 0.80, "guitar": 0.05}),
 }
 for nome, (dur, niveis) in casos.items():
     wav(audio_dir / f"{nome}.wav", 0.5, dur)
@@ -110,7 +116,24 @@ else
   erro "sem stems, devolveu veredito (rc=$rc): $saida"
 fi
 
-# 8) REGRESSÃO: stem panoramizado não pode mudar a fração de banda. O RMS por
+# 8) POSITIVO: mix de dois instrumentos sem bateria/baixo/voz tem de REPROVAR.
+#    Foi o `100percent_SampleTank4` (violão + órgão), que a fração de banda aceitou.
+saida="$(rodar duo)"; rc=$?
+if [ "$rc" -eq 1 ] && grep -q "\[mix\]" <<<"$saida"; then
+  ok "reprovou o mix de dois instrumentos (sem seção rítmica)"
+else
+  erro "ACEITOU violão + órgão como fonte: $saida"
+fi
+
+# 9) NEGATIVO: um instrumento só, mesmo com o outro stem presente e baixo, PASSA
+saida="$(rodar piano_so)"; rc=$?
+if [ "$rc" -eq 0 ] && grep -q "\[aceita\]" <<<"$saida"; then
+  ok "aceitou piano sozinho (80% piano, 5% guitarra)"
+else
+  erro "reprovou fonte legítima por causa do segundo stem baixo: $saida"
+fi
+
+# 10) REGRESSÃO: stem panoramizado não pode mudar a fração de banda. O RMS por
 #    amostra (passo par sobre estéreo intercalado) lia só o canal esquerdo e
 #    submedia a bateria 2,4× — foi o que quase aceitou um arquivo suspeito.
 mono="$("${TOOL[@]}" "$tmp/audio/isolada.wav" --stems-dir "$tmp/stems" --sem-identidade --tsv 2>/dev/null | awk -F'\t' '$1=="isolada.wav"{print $4}')"

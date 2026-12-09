@@ -1,4 +1,16 @@
 # Changelog
+## [fix] Triagem: mix de dois instrumentos sem seção rítmica passava como fonte (2026-12-09)
+
+Correção do dono: `100percent_SampleTank4.mp3` é **violão + órgão** gravados em
+pistas separadas no Reaper, não uma demo de piano. O separador de 6 stems não tem
+classe de órgão, então ele cai no stem "piano" — a medição leu 44% piano + 46%
+guitarra. Isso expôs um **falso aceite** da triagem: a fração de bateria+baixo+voz
+(2,9%) aprovava um mix de dois instrumentos. A ferramenta ganhou a regra dos
+**dois stems melódicos** (piano e guitarra ambos ≥ 25% ⇒ mix): o arquivo agora é
+reprovado e as fontes limpas seguem aceitas (nelas o segundo stem não passa de
+17%). Prova nova nos dois sentidos: o mix violão+órgão reprova e o piano sozinho
+(80%/5%) passa.
+
 ## [feat] MIDI do roteiro de captura, com o silêncio que a análise exige (2026-12-09)
 
 `scripts/gerar-midi-amostras.py` gera os três MIDI do plano de coleta (notas

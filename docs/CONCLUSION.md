@@ -3823,3 +3823,11 @@ decisões de método que tornaram o número honesto (split por arquivo, RMS,
 magnitude, máscaras independentes) e usa o código de saída como critério do lote
 (0 = transfere, 1 = não, 2 = não mediu). No material atual: treino +8,89 dB e
 validação −4,37 dB.
+
+## 2026-12-09 · A triagem tinha um falso aceite: mix de dois instrumentos
+
+A correção do dono (o mp3 é violão + órgão, em pistas separadas) mostrou que a
+fração de bateria+baixo+voz aprova um mix sem seção rítmica. O separador também
+revelou que o órgão cai no stem "piano", porque o htdemucs_6s não tem classe de
+órgão. A triagem passou a reprovar quando piano e guitarra dominam juntos
+(≥ 25% cada), com prova nos dois sentidos.
