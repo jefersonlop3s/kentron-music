@@ -1,4 +1,14 @@
 # Changelog
+## [tool] Bancada do detector de onset: cinco casos rotulados (2026-12-09)
+
+`crates/mir_engine/examples/onset_banco.rs` gera cinco casos com **tempos**
+esperados — decaimento/legato, tremolo (uma nota), subida lenta de 400 ms,
+silêncio e percussão — e mede o detector contra eles (tolerância 100 ms).
+Primeira execução: **quatro falham** — falta a nota que começa em 0,0
+(decaimento e percussão), o **tremolo não gera onset** (0 de 1) e a subida lenta
+marca a **soltura** (1,48 em vez de 0,0). O silêncio acerta. É o instrumento que
+faltava para corrigir o onset sem repetir as três reversões de hoje.
+
 ## [feat] Tela dos cinco stems e o limite da guarda medido (2026-12-09)
 
 A tela `GruposDeStems` apresenta os **cinco stems** (bateria, baixo, voz, teclado,

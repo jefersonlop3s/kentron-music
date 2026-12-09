@@ -3963,3 +3963,10 @@ regerados; ci-local verde. Falta a UI.
 A tela apresenta os cinco stems e o aviso do stem de cordas (três ARBs, dois
 testes de widget). A guarda tem limite medido: 1 de 7 guitarras com efeito lê
 `Teclado` (chorus+reverb+delay) e geraria falso aviso; é aviso, não bloqueio.
+
+## 2026-12-09 · Bancada do onset: quatro casos falham, e agora com tempo esperado
+
+A bancada (`examples/onset_banco.rs`) mede cinco casos rotulados contra os tempos
+esperados. Hoje falham quatro: falta a nota em 0,0, o tremolo não gera onset e a
+subida lenta marca a soltura (1,48 em vez de 0,0). O silêncio acerta. É o
+instrumento para corrigir o detector com medida, não com tentativa.
