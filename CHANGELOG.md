@@ -1,4 +1,14 @@
 # Changelog
+## [feat] Cifra: articulação guardada, escrita de volta e preservada na transposição (2026-12-09)
+
+O `ChordPlacement` passou a carregar `articulacao: Option<Articulacao>` (`Push`,
+`Acento`, `LetRing`). O parser preenche a partir de `[^Em7]`, `[>G]` e
+`[Am9<>]`; o writer **devolve a marca** — antes o arquivo do usuário reabria sem
+`^`, `>` e `<>`, perda silenciosa no round-trip. A transposição agora **preserva**
+a articulação em vez de zerá-la. Testes: ida e volta, acorde sem marca e
+transposição. A cifra **renderizada pelo app** continua sem a marca, porque nasce
+da análise (tempo + acorde), não de ChordPro importado.
+
 ## [feat] Triagem de amostras de treino: mix não entra como fonte (2026-12-09)
 
 `tools/triagem_amostras.py` mecaniza a lição do dia — o PoC treinou com uma música

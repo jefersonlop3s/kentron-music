@@ -154,6 +154,7 @@ fn section_with_chords_only_no_lyrics_round_trips() {
                 chords: vec![ChordPlacement {
                     position: 0,
                     chord: "C".to_owned(),
+                    articulacao: None,
                 }],
                 text: String::new(),
             }],
@@ -171,6 +172,7 @@ fn many_sections_round_trip() {
                 chords: vec![ChordPlacement {
                     position: 0,
                     chord: if i % 2 == 0 { "C" } else { "G" }.to_owned(),
+                    articulacao: None,
                 }],
                 text: format!("Line {i}"),
             }],
@@ -189,6 +191,7 @@ fn line_with_chord_at_every_position_round_trips() {
         chords.push(ChordPlacement {
             position: i,
             chord: ["C", "D", "E", "F", "G", "A", "B", "C", "D", "E"][i].to_owned(),
+            articulacao: None,
         });
     }
     assert_parse_round_trip(&Song {
@@ -216,6 +219,7 @@ fn chord_past_end_appears_at_text_length_after_round_trip() {
                 chords: vec![ChordPlacement {
                     position: 99,
                     chord: "G7".to_owned(),
+                    articulacao: None,
                 }],
                 text: "short".to_owned(),
             }],
@@ -248,6 +252,7 @@ fn empty_lines_are_skipped_by_parser_but_no_chords_is_fine() {
                     chords: vec![ChordPlacement {
                         position: 0,
                         chord: "Am".to_owned(),
+                        articulacao: None,
                     }],
                     text: "Chord here".to_owned(),
                 },
@@ -378,6 +383,7 @@ fn section_without_name_round_trips() {
                 chords: vec![ChordPlacement {
                     position: 0,
                     chord: "C".to_owned(),
+                    articulacao: None,
                 }],
                 text: "lyric".to_owned(),
             }],

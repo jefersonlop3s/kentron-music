@@ -60,6 +60,18 @@ não estava no charset e a linha virava nome de seção (o caso irmão do
 `[Bb][C][F]` do E2E de 2026-12-06). Testes `articulacao_nao_quebra_a_cifra` e
 `stop_nao_vira_acorde`.
 
-**Ainda não:** a articulação **não é guardada** no modelo (o `ChordPlacement`
-segue `{position, chord}`) e o renderer não a mostra. O contrato
+**Agora é guardada (2026-12-09).** O `ChordPlacement` passou a carregar
+`articulacao: Option<Articulacao>` (`Push`, `Acento`, `LetRing`), e o parser
+preenche: `[^Em7]` → `Push`, `[>G]` → `Acento`, `[Am9<>]` → `LetRing`. O writer
+**devolve a marca**, então o arquivo do usuário não perde mais `^`, `>` e `<>`
+ao reabrir — antes era perda silenciosa no round-trip. A transposição também
+**preserva** a articulação (ela recria cada acorde; antes zerava o campo).
+Testes: `articulacao_e_guardada_e_escrita_de_volta`,
+`acorde_sem_marca_continua_sem_articulacao`, `transpor_preserva_a_articulacao`.
+
+**O que continua de fora:** a cifra **renderizada pelo app** nasce da análise
+(tempo + acorde), não de um ChordPro importado — ela não tem como mostrar uma
+articulação que ninguém anotou. Mostrar a marca na tela vale quando houver
+importação de ChordPro com edição; aí o modelo do `sheet` precisa carregá-la.
+Energia/dinâmica por seção continua pendente.
 (`articulacao` no evento, + energia/instrumentação por seção) é o próximo passo.

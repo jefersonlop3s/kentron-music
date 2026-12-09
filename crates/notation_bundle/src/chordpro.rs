@@ -105,11 +105,26 @@ pub struct Line {
     pub text: String,
 }
 
+/// A articulação anotada no acorde — a notação brasileira de cifra
+/// (guia de cifras avançadas, 2026-12-08).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Articulacao {
+    /// `[^C]` — antecipa o acorde (push).
+    Push,
+    /// `[>C]` — acentua o ataque.
+    Acento,
+    /// `[C<>]` — deixa soar (let ring).
+    LetRing,
+}
+
 /// The position and value of a chord within a line.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ChordPlacement {
     pub position: usize,
     pub chord: String,
+    /// `None` quando o acorde não traz marca. Guardar a articulação é o que
+    /// impede um arquivo do usuário de perder `^`, `>` e `<>` ao reabrir.
+    pub articulacao: Option<Articulacao>,
 }
 
 pub struct ChordProParser;
@@ -227,13 +242,14 @@ impl ChordProParser {
                     }
                     chord_val.push(chars.next().unwrap());
                 }
-                let limpo = limpar_articulacao(&chord_val);
+                let (limpo, articulacao) = separar_articulacao(&chord_val);
                 if limpo.is_empty() {
                     continue; // `[X]` é stop, não acorde
                 }
                 chords.push(ChordPlacement {
                     position: current_pos,
                     chord: limpo,
+                    articulacao,
                 });
             } else {
                 text.push(c);
@@ -245,27 +261,30 @@ impl ChordProParser {
     }
 }
 
-/// Remove a marca de **articulação** do texto do acorde (guia de cifras
-/// avançadas, 2026-12-08): `^` (push/antecipação), `>` (acento), `<>` (let ring,
-/// no fim) e `X` (stop). Sem isto, `[^Em7]` não era acorde — o `^` não estava no
-/// charset e a linha virava **nome de seção** (o E2E de 2026-12-06 pegou o caso
-/// irmão `[Bb][C][F]`). A articulação ainda **não** é guardada no modelo; o
-/// contrato (`Articulacao` no evento) é o próximo passo, junto com o renderer.
-fn limpar_articulacao(texto: &str) -> String {
+/// Separa a marca de **articulação** do texto do acorde: `^` (push), `>`
+/// (acento) e `<>` (let ring, no fim). `[X]` é stop: sobra string vazia e o
+/// chamador o descarta — stop não é acorde.
+fn separar_articulacao(texto: &str) -> (String, Option<Articulacao>) {
     let mut t = texto.trim();
-    for marca in ["^", ">", "<>"] {
+    let mut articulacao = None;
+    for (marca, valor) in [("^", Articulacao::Push), (">", Articulacao::Acento)] {
         if let Some(resto) = t.strip_prefix(marca) {
             t = resto.trim();
+            articulacao = Some(valor);
             break;
         }
     }
-    if let Some(resto) = t.strip_suffix("<>") {
-        t = resto.trim();
+    if articulacao.is_none() {
+        if let Some(resto) = t.strip_suffix("<>") {
+            t = resto.trim();
+            articulacao = Some(Articulacao::LetRing);
+        }
     }
     if let Some(resto) = t.strip_prefix('X') {
         t = resto.trim();
+        articulacao = None;
     }
-    t.to_owned()
+    (t.to_owned(), articulacao)
 }
 
 /// Serializes a song back to ChordPro text.
@@ -318,22 +337,30 @@ fn write_line(line: &Line) -> String {
     let mut next = 0;
     for (position, character) in line.text.chars().enumerate() {
         while next < chords.len() && chords[next].position <= position {
-            push_chord(&mut out, &chords[next].chord);
+            push_chord(&mut out, chords[next]);
             next += 1;
         }
         out.push(character);
     }
     while next < chords.len() {
-        push_chord(&mut out, &chords[next].chord);
+        push_chord(&mut out, chords[next]);
         next += 1;
     }
 
     out
 }
 
-fn push_chord(out: &mut String, chord: &str) {
+fn push_chord(out: &mut String, placement: &ChordPlacement) {
     out.push('[');
-    out.push_str(chord);
+    match placement.articulacao {
+        Some(Articulacao::Push) => out.push('^'),
+        Some(Articulacao::Acento) => out.push('>'),
+        Some(Articulacao::LetRing) | None => {}
+    }
+    out.push_str(&placement.chord);
+    if placement.articulacao == Some(Articulacao::LetRing) {
+        out.push_str("<>");
+    }
     out.push(']');
 }
 
@@ -535,6 +562,7 @@ mod tests {
                     chords: vec![ChordPlacement {
                         position: 99,
                         chord: "C".to_owned(),
+                        articulacao: None,
                     }],
                     text: "abc".to_owned(),
                 }],
@@ -554,6 +582,26 @@ mod tests {
         assert_eq!(linhas[1].chords[0].chord, "Am9");
         assert_eq!(linhas[2].chords[0].chord, "G");
         assert_eq!(linhas[0].text, "Quan-do");
+    }
+
+    #[test]
+    fn articulacao_e_guardada_e_escrita_de_volta() {
+        // Antes de 2026-12-09 a marca era descartada: o arquivo do usuário
+        // reabria sem `^`, `>` e `<>` — perda silenciosa no round-trip.
+        let fonte = "[^Em7]Quan-do\n[Am9<>]o som\n[>G]vem\n";
+        let song = ChordProParser::parse(fonte).expect("parse");
+        let linhas = &song.sections[0].lines;
+        assert_eq!(linhas[0].chords[0].articulacao, Some(Articulacao::Push));
+        assert_eq!(linhas[1].chords[0].articulacao, Some(Articulacao::LetRing));
+        assert_eq!(linhas[2].chords[0].articulacao, Some(Articulacao::Acento));
+        assert_eq!(write(&song), format!("\n{fonte}"));
+    }
+
+    #[test]
+    fn acorde_sem_marca_continua_sem_articulacao() {
+        let song = ChordProParser::parse("[C]a\n").expect("parse");
+        assert_eq!(song.sections[0].lines[0].chords[0].articulacao, None);
+        assert_eq!(write(&song), "\n[C]a\n");
     }
 
     #[test]

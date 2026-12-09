@@ -81,6 +81,28 @@ fn transpose_and_render_nashville_uses_the_target_key() {
 }
 
 #[test]
+fn transpor_preserva_a_articulacao() {
+    // A transposição recria cada `ChordPlacement`; antes de 2026-12-09 ela
+    // devolvia `articulacao: None` e apagava `^`, `>` e `<>` do arquivo.
+    let song = ChordProParser::parse("[^C]a\n[G<>]b\n[>Am]c\n").expect("parse");
+    let out = HarmonyEngine::transpose(&song, KEY_C, KEY_D).expect("transpose");
+    let arts: Vec<_> = out.sections[0]
+        .lines
+        .iter()
+        .map(|l| l.chords[0].articulacao)
+        .collect();
+    assert_eq!(
+        arts,
+        [
+            Some(notation_bundle::chordpro::Articulacao::Push),
+            Some(notation_bundle::chordpro::Articulacao::LetRing),
+            Some(notation_bundle::chordpro::Articulacao::Acento),
+        ]
+    );
+    assert_eq!(first_line_chords(&out), ["D"]);
+}
+
+#[test]
 fn invalid_chord_reports_a_parse_error() {
     let song = Song {
         metadata: HashMap::new(),
@@ -90,6 +112,7 @@ fn invalid_chord_reports_a_parse_error() {
                 chords: vec![ChordPlacement {
                     position: 0,
                     chord: "H7".into(),
+                    articulacao: None,
                 }],
                 text: "texto".into(),
             }],

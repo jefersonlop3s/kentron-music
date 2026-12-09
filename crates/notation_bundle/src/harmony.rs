@@ -120,6 +120,8 @@ fn map_chords(
                 chords.push(ChordPlacement {
                     position: placement.position,
                     chord: transform(&placement.chord)?,
+                    // Transpor não pode APAGAR a articulação do usuário.
+                    articulacao: placement.articulacao,
                 });
             }
             lines.push(Line {

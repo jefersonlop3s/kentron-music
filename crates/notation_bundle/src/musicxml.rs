@@ -939,6 +939,7 @@ impl ScorePartParser {
                             line_chords.push(ChordPlacement {
                                 position: 0,
                                 chord: chord_names[i].clone(),
+                                articulacao: None,
                             });
                         }
                     }
@@ -957,6 +958,7 @@ impl ScorePartParser {
                 chord_line.push(ChordPlacement {
                     position: text.len(),
                     chord: chord.clone(),
+                    articulacao: None,
                 });
                 text.push(' ');
             }

@@ -3798,3 +3798,10 @@ esquerdo). O plano de coleta define 6 gravações por instrumento, com registros
 captações variados, sem backtrack nem reverb, com rótulo pelo caminho; órgão
 sustentado é a prioridade, porque não existe. O lote estará cumprido quando a
 validação entre gravações passar de 0 dB.
+
+## 2026-12-09 · Cifra: a articulação sobrevive à ida e volta
+
+`ChordPlacement` ganhou `articulacao` (`Push`, `Acento`, `LetRing`), o writer
+devolve a marca e a transposição a preserva — antes `^`, `>` e `<>` eram perdidos
+em silêncio ao reabrir o arquivo. A cifra renderizada pelo app segue sem a marca,
+porque é gerada da análise e não de ChordPro importado.

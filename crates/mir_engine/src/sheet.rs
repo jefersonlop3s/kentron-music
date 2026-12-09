@@ -438,6 +438,7 @@ fn acordes_no_intervalo(relatorio: &Report, inicio_s: f32, fim_s: f32) -> Vec<Ch
         colocados.push(ChordPlacement {
             position: position - (nome.chars().count() + 1),
             chord: nome.clone(),
+            articulacao: None,
         });
         anterior = nome;
     }
@@ -573,6 +574,7 @@ fn acordes_da_linha(relatorio: &Report, linha: &LinhaAlinhada) -> Vec<ChordPlace
         colocados.push(ChordPlacement {
             position: inicios[indice].min(limite),
             chord: acorde,
+            articulacao: None,
         });
     }
     colocados

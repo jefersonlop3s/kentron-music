@@ -326,6 +326,7 @@ pub fn parse(input: &str) -> Result<Song, String> {
         chord_placements.push(ChordPlacement {
             position: 0,
             chord: first_chord.clone(),
+            articulacao: None,
         });
     }
 
