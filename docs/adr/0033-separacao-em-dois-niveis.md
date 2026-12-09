@@ -132,6 +132,13 @@ superclasse para uma máscara por bin, não falta de passos.
    violão × guitarra.
 4. **A regra de identidade continua abstendo** dentro do “teclado” onde não
    decide — não se inventa 1a/1b para cumprir promessa.
+5. **Níveis de escuta (emenda de 2026-12-09)**: os arquivos são entregues
+   **crus**. A ponte calcula, por stem, um **ganho de escuta** em dB — nível
+   medido em LUFS, o mais forte fica em 0 e os outros sobem até ele, com
+   **teto de +12 dB** e **portão de −50 LUFS** (stem em silêncio não é
+   amplificado). O app aplica o ganho **ao ouvir**; o arquivo não muda. Motivo:
+   na validação o **teclado ficou 11–36 dB abaixo do mix** e o baixo 4–7 dB
+   abaixo — o dono pediu "um pouco mais alto" para o baixo.
 
 ## Consequências
 
@@ -147,6 +154,9 @@ ao que o dado sustenta.
   limitação fica declarada até haver uma medida de confiança por faixa.
 - **O nível 1 herda o teto do Demucs**: não se promete mais do que o separador
   existente entrega, e o agrupamento não conserta o que ele confunde.
+- **O ganho de escuta tem limite.** Um stem com conteúdo logo acima do piso
+  (ex.: −49 LUFS) sobe até o teto de 12 dB e pode amplificar artefato de
+  extração; o teto é o que evita amplificar um stem quase vazio.
 - **Resíduo de piano no `bass` não é recuperado.** No `ig_Clm`, ~10% da energia
   do piano cai no stem de baixo; trazer isso para o teclado melhoraria o número
   (−1,66 → −0,29) e foi **recusado**, porque o baixo é entregue como está e não

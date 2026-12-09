@@ -2109,6 +2109,24 @@ impl SseDecode for f32 {
     }
 }
 
+impl SseDecode for crate::bridge::Ganhos {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_drums = <f32>::sse_decode(deserializer);
+        let mut var_baixo = <f32>::sse_decode(deserializer);
+        let mut var_voz = <f32>::sse_decode(deserializer);
+        let mut var_teclado = <f32>::sse_decode(deserializer);
+        let mut var_cordas = <f32>::sse_decode(deserializer);
+        return crate::bridge::Ganhos {
+            drums: var_drums,
+            baixo: var_baixo,
+            voz: var_voz,
+            teclado: var_teclado,
+            cordas: var_cordas,
+        };
+    }
+}
+
 impl SseDecode for crate::bridge::GolpePeca {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -2148,6 +2166,7 @@ impl SseDecode for crate::bridge::Grupos {
         let mut var_teclado = <String>::sse_decode(deserializer);
         let mut var_cordas = <String>::sse_decode(deserializer);
         let mut var_avisoCordas = <Option<String>>::sse_decode(deserializer);
+        let mut var_ganhos = <crate::bridge::Ganhos>::sse_decode(deserializer);
         return crate::bridge::Grupos {
             drums: var_drums,
             baixo: var_baixo,
@@ -2155,6 +2174,7 @@ impl SseDecode for crate::bridge::Grupos {
             teclado: var_teclado,
             cordas: var_cordas,
             aviso_cordas: var_avisoCordas,
+            ganhos: var_ganhos,
         };
     }
 }
@@ -3628,6 +3648,25 @@ impl flutter_rust_bridge::IntoIntoDart<crate::bridge::ExtensaoResumo>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::bridge::Ganhos {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.drums.into_into_dart().into_dart(),
+            self.baixo.into_into_dart().into_dart(),
+            self.voz.into_into_dart().into_dart(),
+            self.teclado.into_into_dart().into_dart(),
+            self.cordas.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::bridge::Ganhos {}
+impl flutter_rust_bridge::IntoIntoDart<crate::bridge::Ganhos> for crate::bridge::Ganhos {
+    fn into_into_dart(self) -> crate::bridge::Ganhos {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::bridge::GolpePeca {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -3677,6 +3716,7 @@ impl flutter_rust_bridge::IntoDart for crate::bridge::Grupos {
             self.teclado.into_into_dart().into_dart(),
             self.cordas.into_into_dart().into_dart(),
             self.aviso_cordas.into_into_dart().into_dart(),
+            self.ganhos.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -4430,6 +4470,17 @@ impl SseEncode for f32 {
     }
 }
 
+impl SseEncode for crate::bridge::Ganhos {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <f32>::sse_encode(self.drums, serializer);
+        <f32>::sse_encode(self.baixo, serializer);
+        <f32>::sse_encode(self.voz, serializer);
+        <f32>::sse_encode(self.teclado, serializer);
+        <f32>::sse_encode(self.cordas, serializer);
+    }
+}
+
 impl SseEncode for crate::bridge::GolpePeca {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -4458,6 +4509,7 @@ impl SseEncode for crate::bridge::Grupos {
         <String>::sse_encode(self.teclado, serializer);
         <String>::sse_encode(self.cordas, serializer);
         <Option<String>>::sse_encode(self.aviso_cordas, serializer);
+        <crate::bridge::Ganhos>::sse_encode(self.ganhos, serializer);
     }
 }
 

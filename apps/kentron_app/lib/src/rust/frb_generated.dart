@@ -2327,6 +2327,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  Ganhos dco_decode_ganhos(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return Ganhos(
+      drums: dco_decode_f_32(arr[0]),
+      baixo: dco_decode_f_32(arr[1]),
+      voz: dco_decode_f_32(arr[2]),
+      teclado: dco_decode_f_32(arr[3]),
+      cordas: dco_decode_f_32(arr[4]),
+    );
+  }
+
+  @protected
   GolpePeca dco_decode_golpe_peca(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -2357,8 +2372,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Grupos dco_decode_grupos(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 6)
-      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    if (arr.length != 7)
+      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
     return Grupos(
       drums: dco_decode_String(arr[0]),
       baixo: dco_decode_String(arr[1]),
@@ -2366,6 +2381,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       teclado: dco_decode_String(arr[3]),
       cordas: dco_decode_String(arr[4]),
       avisoCordas: dco_decode_opt_String(arr[5]),
+      ganhos: dco_decode_ganhos(arr[6]),
     );
   }
 
@@ -3430,6 +3446,23 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  Ganhos sse_decode_ganhos(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_drums = sse_decode_f_32(deserializer);
+    var var_baixo = sse_decode_f_32(deserializer);
+    var var_voz = sse_decode_f_32(deserializer);
+    var var_teclado = sse_decode_f_32(deserializer);
+    var var_cordas = sse_decode_f_32(deserializer);
+    return Ganhos(
+      drums: var_drums,
+      baixo: var_baixo,
+      voz: var_voz,
+      teclado: var_teclado,
+      cordas: var_cordas,
+    );
+  }
+
+  @protected
   GolpePeca sse_decode_golpe_peca(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_tempoS = sse_decode_f_32(deserializer);
@@ -3462,6 +3495,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_teclado = sse_decode_String(deserializer);
     var var_cordas = sse_decode_String(deserializer);
     var var_avisoCordas = sse_decode_opt_String(deserializer);
+    var var_ganhos = sse_decode_ganhos(deserializer);
     return Grupos(
       drums: var_drums,
       baixo: var_baixo,
@@ -3469,6 +3503,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       teclado: var_teclado,
       cordas: var_cordas,
       avisoCordas: var_avisoCordas,
+      ganhos: var_ganhos,
     );
   }
 
@@ -4815,6 +4850,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_ganhos(Ganhos self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_f_32(self.drums, serializer);
+    sse_encode_f_32(self.baixo, serializer);
+    sse_encode_f_32(self.voz, serializer);
+    sse_encode_f_32(self.teclado, serializer);
+    sse_encode_f_32(self.cordas, serializer);
+  }
+
+  @protected
   void sse_encode_golpe_peca(GolpePeca self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_f_32(self.tempoS, serializer);
@@ -4843,6 +4888,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.teclado, serializer);
     sse_encode_String(self.cordas, serializer);
     sse_encode_opt_String(self.avisoCordas, serializer);
+    sse_encode_ganhos(self.ganhos, serializer);
   }
 
   @protected

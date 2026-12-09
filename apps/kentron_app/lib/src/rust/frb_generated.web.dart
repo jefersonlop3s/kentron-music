@@ -134,6 +134,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   double dco_decode_f_32(dynamic raw);
 
   @protected
+  Ganhos dco_decode_ganhos(dynamic raw);
+
+  @protected
   GolpePeca dco_decode_golpe_peca(dynamic raw);
 
   @protected
@@ -483,6 +486,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   double sse_decode_f_32(SseDeserializer deserializer);
+
+  @protected
+  Ganhos sse_decode_ganhos(SseDeserializer deserializer);
 
   @protected
   GolpePeca sse_decode_golpe_peca(SseDeserializer deserializer);
@@ -927,6 +933,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_f_32(double self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_ganhos(Ganhos self, SseSerializer serializer);
 
   @protected
   void sse_encode_golpe_peca(GolpePeca self, SseSerializer serializer);

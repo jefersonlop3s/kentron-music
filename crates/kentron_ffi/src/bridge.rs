@@ -1870,6 +1870,57 @@ pub struct Grupos {
     /// guitarra são **cordofones**: um piano brilhante cai em `guitar` (medido:
     /// `ig_Clm`, centroide 957 Hz × 922 Hz da guitarra, 80,2% em `guitar`).
     pub aviso_cordas: Option<String>,
+    /// Ganho de **escuta** por stem, em dB — para ouvir os cinco no mesmo nível.
+    /// **Não** altera os arquivos: é preset de audição, com portão de conteúdo
+    /// e teto, medido em LUFS (ADR-0033).
+    pub ganhos: Ganhos,
+}
+
+/// Ganho de escuta por stem, em dB. `0,0` = sem alteração (já no alvo, ou o
+/// stem está abaixo do piso de silêncio).
+#[derive(Debug, Clone, Copy)]
+pub struct Ganhos {
+    pub drums: f32,
+    pub baixo: f32,
+    pub voz: f32,
+    pub teclado: f32,
+    pub cordas: f32,
+}
+
+/// Teto do ganho de escuta: um stem quase mudo não é amplificado 30 dB (isso
+/// levantaria artefato de extração junto com o conteúdo).
+const GANHO_MAX_DB: f32 = 12.0;
+
+/// LUFS integrado do arquivo; `-120` quando não dá para ler.
+fn lufs_do_arquivo(caminho: &std::path::Path) -> f64 {
+    mir_engine::wav::ler_arquivo(caminho).map_or(-120.0, |audio| {
+        mir_engine::dynamics::analyze(&audio.amostras, audio.taxa).lufs_integrado
+    })
+}
+
+/// Calcula os ganhos de escuta a partir dos LUFS: o mais forte fica em 0 dB e os
+/// outros sobem até ele, com **teto** e **portão** (`SILENCIO_LUFS`).
+fn ganhos_de_escuta(niveis: [f64; 5]) -> Ganhos {
+    let silencio = mir_engine::stems::SILENCIO_LUFS;
+    let alvo = niveis
+        .iter()
+        .copied()
+        .filter(|l| *l > silencio)
+        .fold(-120.0f64, f64::max);
+    let ganho = |l: f64| -> f32 {
+        if l <= silencio {
+            0.0
+        } else {
+            ((alvo - l) as f32).clamp(0.0, GANHO_MAX_DB)
+        }
+    };
+    Ganhos {
+        drums: ganho(niveis[0]),
+        baixo: ganho(niveis[1]),
+        voz: ganho(niveis[2]),
+        teclado: ganho(niveis[3]),
+        cordas: ganho(niveis[4]),
+    }
 }
 
 /// Agrupa os seis stems nos **cinco** do produto (ADR-0033).
@@ -1909,6 +1960,13 @@ fn agrupar_em(dir: &std::path::Path, stems: &Stems) -> Result<Grupos, String> {
             .map_err(|erro| format!("erro ao copiar o stem de cordas: {erro}"))?;
     }
     let aviso_cordas = aviso_de_cordas(&cordas);
+    let ganhos = ganhos_de_escuta([
+        lufs_do_arquivo(std::path::Path::new(&stems.bateria)),
+        lufs_do_arquivo(std::path::Path::new(&stems.baixo)),
+        lufs_do_arquivo(std::path::Path::new(&stems.voz)),
+        lufs_do_arquivo(&teclado),
+        lufs_do_arquivo(&cordas),
+    ]);
     Ok(Grupos {
         drums: stems.bateria.clone(),
         baixo: stems.baixo.clone(),
@@ -1916,6 +1974,7 @@ fn agrupar_em(dir: &std::path::Path, stems: &Stems) -> Result<Grupos, String> {
         teclado: teclado.to_string_lossy().into_owned(),
         cordas: cordas.to_string_lossy().into_owned(),
         aviso_cordas,
+        ganhos,
     })
 }
 
@@ -4721,6 +4780,25 @@ mod tests {
         assert!(
             listar_agenda(base).expect("a agenda segue legível").len() == 1,
             "a obra continua na biblioteca e o evento continua lendo"
+        );
+    }
+
+    #[test]
+    fn ganhos_de_escuta_nivelam_com_portao_e_teto() {
+        // Níveis: bateria −10 (o mais forte), baixo −30, voz −60 (silêncio),
+        // teclado −20, cordas −15.
+        let g = ganhos_de_escuta([-10.0, -30.0, -60.0, -20.0, -15.0]);
+        assert_eq!(g.drums, 0.0);
+        assert_eq!(g.baixo, 12.0); // −20 dB de diferença, limitado ao teto
+        assert_eq!(g.voz, 0.0); // abaixo do piso de silêncio: não amplifica
+        assert_eq!(g.teclado, 10.0);
+        assert_eq!(g.cordas, 5.0);
+
+        // Tudo em silêncio: nenhum ganho (o portão manda).
+        let z = ganhos_de_escuta([-120.0; 5]);
+        assert_eq!(
+            (z.drums, z.baixo, z.voz, z.teclado, z.cordas),
+            (0.0, 0.0, 0.0, 0.0, 0.0)
         );
     }
 

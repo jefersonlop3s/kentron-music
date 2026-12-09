@@ -1,4 +1,14 @@
 # Changelog
+## [feat] Ganho de escuta por stem, com portão e teto (2026-12-09)
+
+A ponte calcula, por stem, um **ganho de escuta** a partir do **LUFS**: o mais
+forte fica em 0 dB e os outros sobem até ele, com **teto de +12 dB** e **portão
+de −50 LUFS** (stem em silêncio não é amplificado). Os **arquivos continuam
+crus** — o ganho é prescrito para ouvir, não gravado. Motivo medido: na
+validação o **teclado ficou 11–36 dB abaixo do mix** e o baixo 4–7 dB. A tela dos
+cinco stems mostra o ganho ao lado do stem (`Teclado · +10,0 dB`). ADR-0033
+emendada; teste do cálculo e dois de widget; bindings regerados.
+
 ## [medir] Confronto dos estudos de frequência: a minha tabela não declarava a grandeza (2026-12-09)
 
 Recebidos dois estudos e o script `bandas_oitava.py`. O script passa nos quatro

@@ -4008,3 +4008,9 @@ procede: a minha tabela era **diferença**, não perfil, e não declarava isso. 
 o método certo, a guitarra é fiel (±0,7 dB), o órgão perde 12 dB em 1 kHz e o
 "+22,3 dB" de grave era inflação (absoluto +13,5). A curva por instrumento passa
 a usar os intervalos dos estudos.
+
+## 2026-12-09 · Ganho de escuta por stem (LUFS, portão e teto)
+
+A ponte calcula o ganho de escuta de cada stem pelo LUFS (o mais forte = 0,
+outros sobem, teto +12 dB, portão −50 LUFS) sem alterar os arquivos; a tela
+mostra o ganho. Motivado pela validação (teclado 11–36 dB abaixo do mix).

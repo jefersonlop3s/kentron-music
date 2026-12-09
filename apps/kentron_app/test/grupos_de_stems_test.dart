@@ -11,6 +11,13 @@ Grupos _grupos({String? aviso}) => Grupos(
       teclado: '/cache/teclado.wav',
       cordas: '/cache/cordas.wav',
       avisoCordas: aviso,
+      ganhos: const Ganhos(
+        drums: 0,
+        baixo: 3.5,
+        voz: 0,
+        teclado: 10,
+        cordas: 0,
+      ),
     );
 
 Widget _montar(Widget filho) => MaterialApp(
@@ -28,8 +35,11 @@ void main() {
     await tester.pumpWidget(_montar(GruposDeStems(grupos: _grupos())));
     await tester.pumpAndSettle();
     for (final rotulo in <String>['Bateria', 'Baixo', 'Voz', 'Teclado', 'Cordas']) {
-      expect(find.text(rotulo), findsOneWidget, reason: 'faltou "$rotulo"');
+      expect(find.textContaining(rotulo), findsOneWidget, reason: 'faltou "$rotulo"');
     }
+    // O ganho de escuta medido aparece no stem que precisa subir.
+    expect(find.textContaining('+10,0 dB'), findsOneWidget);
+    expect(find.textContaining('+3,5 dB'), findsOneWidget);
     expect(find.byIcon(Icons.warning_amber_rounded), findsNothing);
   });
 

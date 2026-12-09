@@ -6,9 +6,9 @@
 import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `agrupar_em`, `aviso_de_cordas`, `aviso_por_familia`, `biblioteca_atual`, `caixa_de_titulo`, `caminho_da_analise`, `caminho_do_modelo_whisper`, `caminho_dos_pesos`, `chordpro_da_analise`, `com_time`, `compor_titulo`, `conferir_modelo_whisper`, `conferir_pesos`, `descrever_modelo`, `detail`, `disponivel_bytes_impl`, `disponivel_bytes`, `evento`, `execucao_da_entrada`, `forcar_compasso`, `gravar_agenda`, `gravar_cifra_no_bundle`, `hash_do_arquivo`, `id_da_gravacao`, `id_de_arquivo`, `indice_atual`, `key_note`, `ler_agendas`, `opts_com_grafia`, `origem_da_terca`, `palavras_da_transcricao`, `promover_pesos`, `resumo_de_analise`, `separar_com_separador`, `slug_do_titulo`, `song_key`, `stems_do_diretorio`, `summary_da_obra`, `summary_do_bundle`, `summary`, `titulo_de_exibicao`
+// These functions are ignored because they are not marked as `pub`: `agrupar_em`, `aviso_de_cordas`, `aviso_por_familia`, `biblioteca_atual`, `caixa_de_titulo`, `caminho_da_analise`, `caminho_do_modelo_whisper`, `caminho_dos_pesos`, `chordpro_da_analise`, `com_time`, `compor_titulo`, `conferir_modelo_whisper`, `conferir_pesos`, `descrever_modelo`, `detail`, `disponivel_bytes_impl`, `disponivel_bytes`, `evento`, `execucao_da_entrada`, `forcar_compasso`, `ganhos_de_escuta`, `gravar_agenda`, `gravar_cifra_no_bundle`, `hash_do_arquivo`, `id_da_gravacao`, `id_de_arquivo`, `indice_atual`, `key_note`, `ler_agendas`, `lufs_do_arquivo`, `opts_com_grafia`, `origem_da_terca`, `palavras_da_transcricao`, `promover_pesos`, `resumo_de_analise`, `separar_com_separador`, `slug_do_titulo`, `song_key`, `stems_do_diretorio`, `summary_da_obra`, `summary_do_bundle`, `summary`, `titulo_de_exibicao`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `AnaliseNoDisco`, `ManifestStems`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
 
 /// Analisa um arquivo de áudio do usuário e devolve o resumo musical.
 ///
@@ -1496,6 +1496,43 @@ class ExtensaoResumo {
           sobrevive == other.sobrevive;
 }
 
+/// Ganho de escuta por stem, em dB. `0,0` = sem alteração (já no alvo, ou o
+/// stem está abaixo do piso de silêncio).
+class Ganhos {
+  final double drums;
+  final double baixo;
+  final double voz;
+  final double teclado;
+  final double cordas;
+
+  const Ganhos({
+    required this.drums,
+    required this.baixo,
+    required this.voz,
+    required this.teclado,
+    required this.cordas,
+  });
+
+  @override
+  int get hashCode =>
+      drums.hashCode ^
+      baixo.hashCode ^
+      voz.hashCode ^
+      teclado.hashCode ^
+      cordas.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is Ganhos &&
+          runtimeType == other.runtimeType &&
+          drums == other.drums &&
+          baixo == other.baixo &&
+          voz == other.voz &&
+          teclado == other.teclado &&
+          cordas == other.cordas;
+}
+
 /// Um golpe de bateria identificado no stem (F3.4).
 class GolpePeca {
   /// Instante do golpe, em segundos.
@@ -1581,6 +1618,11 @@ class Grupos {
   /// `ig_Clm`, centroide 957 Hz × 922 Hz da guitarra, 80,2% em `guitar`).
   final String? avisoCordas;
 
+  /// Ganho de **escuta** por stem, em dB — para ouvir os cinco no mesmo nível.
+  /// **Não** altera os arquivos: é preset de audição, com portão de conteúdo
+  /// e teto, medido em LUFS (ADR-0033).
+  final Ganhos ganhos;
+
   const Grupos({
     required this.drums,
     required this.baixo,
@@ -1588,6 +1630,7 @@ class Grupos {
     required this.teclado,
     required this.cordas,
     this.avisoCordas,
+    required this.ganhos,
   });
 
   @override
@@ -1597,7 +1640,8 @@ class Grupos {
       voz.hashCode ^
       teclado.hashCode ^
       cordas.hashCode ^
-      avisoCordas.hashCode;
+      avisoCordas.hashCode ^
+      ganhos.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1609,7 +1653,8 @@ class Grupos {
           voz == other.voz &&
           teclado == other.teclado &&
           cordas == other.cordas &&
-          avisoCordas == other.avisoCordas;
+          avisoCordas == other.avisoCordas &&
+          ganhos == other.ganhos;
 }
 
 /// O veredito da **guarda de memória** para a separação local (E-005).

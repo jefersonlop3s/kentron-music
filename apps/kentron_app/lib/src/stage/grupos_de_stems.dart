@@ -16,15 +16,21 @@ class GruposDeStems extends StatelessWidget {
 
   final Grupos grupos;
 
+  /// `+10 dB` — o ganho de escuta, com uma casa.
+  static String _db(double valor) =>
+      '${valor >= 0 ? '+' : ''}${valor.toStringAsFixed(1).replaceAll('.', ',')} dB';
+
   @override
   Widget build(BuildContext context) {
     final l10n = CoreL10n.of(context);
-    final linhas = <(String, String)>[
-      (l10n.stemsBateria, grupos.drums),
-      (l10n.stemsBaixo, grupos.baixo),
-      (l10n.stemsVoz, grupos.voz),
-      (l10n.stemsTeclado, grupos.teclado),
-      (l10n.stemsCordas, grupos.cordas),
+    // Ganho de **escuta** medido na ponte (nível em LUFS, com portão e teto).
+    // Não altera o arquivo: é o volume a aplicar ao ouvir.
+    final linhas = <(String, String, double)>[
+      (l10n.stemsBateria, grupos.drums, grupos.ganhos.drums),
+      (l10n.stemsBaixo, grupos.baixo, grupos.ganhos.baixo),
+      (l10n.stemsVoz, grupos.voz, grupos.ganhos.voz),
+      (l10n.stemsTeclado, grupos.teclado, grupos.ganhos.teclado),
+      (l10n.stemsCordas, grupos.cordas, grupos.ganhos.cordas),
     ];
     final tema = Theme.of(context);
     return Column(
@@ -32,11 +38,11 @@ class GruposDeStems extends StatelessWidget {
       children: [
         Text(l10n.stemsCincoTitulo, style: tema.textTheme.titleMedium),
         const SizedBox(height: 4),
-        for (final (rotulo, caminho) in linhas)
+        for (final (rotulo, caminho, ganho) in linhas)
           ListTile(
             dense: true,
             contentPadding: EdgeInsets.zero,
-            title: Text(rotulo),
+            title: Text(ganho > 0 ? '$rotulo · ${_db(ganho)}' : rotulo),
             subtitle: Text(
               caminho,
               maxLines: 1,
