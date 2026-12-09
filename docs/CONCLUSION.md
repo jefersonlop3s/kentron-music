@@ -3748,3 +3748,10 @@ O spike rodou com os pesos licenciados, mas as consultas organ e guitar
 devolveram o mesmo sinal (corr 0,877; ~0,58 do mix) — máscara constante. Causa:
 o checkpoint não carrega inteiro (256 chaves faltando, strict=False escondeu).
 Defeito de carregamento; próximo passo é mapear as chaves antes de medir.
+
+## 2026-12-08 · Tempo de ataque, abstenção do órgão e parser de cifra
+
+O tempo de subida (limite 250 ms) separa 1a de 1b e devolve o piano com pedal a
+1a; o órgão com roda/distorção (ataque rápido + 52 cents) passa a abster — 6
+acertos e 1 abstenção. O parser de cifra aceita `^`, `>`, `<>`, `X` (limpa antes
+de validar); a articulação ainda não é guardada nem renderizada.

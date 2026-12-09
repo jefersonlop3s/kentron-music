@@ -1,4 +1,18 @@
 # Changelog
+## [feat] Tempo de ataque (1a×1b), abstenção do órgão e parser de cifra (2026-12-08)
+
+**Motor:** o tempo de subida do envelope (10%→pico, **limitado a 250 ms**) passa
+a separar 1a de 1b — subida ≥ 200 ms ⇒ teclado sustentado (órgão 700 ms × piano
+20 ms), o que devolve o **piano com pedal** para 1a. E a observação do dono
+fechou o órgão: o Roland tem **roda/distorção** — ataque rápido + 52 cents de
+modulação — e agora o motor **abdica** (modulação alta com retenção ≥ 0,60;
+guitarras medidas param em 0,54). Na referência: **6 acertos e 1 abstenção**.
+
+**Cifra:** o parser limpa a articulação antes de validar (`[^Em7]`→`Em7`,
+`[>G]`→`G`, `[Am9<>]`→`Am9`, `[X]`→stop), com testes — antes `[^Em7]` não era
+acorde e virava nome de seção. A articulação ainda não é guardada no modelo nem
+renderizada.
+
 ## [medir] Spike do CLAPSep: rodou, não separou — o checkpoint não carrega inteiro (2026-12-08)
 
 Ambiente e pesos prontos (CLAP 2,35 GB CC0, `best_model.ckpt` 178 MB), 20 s de

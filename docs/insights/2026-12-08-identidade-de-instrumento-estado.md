@@ -110,3 +110,28 @@ continua separando (0,026).
   silêncio absolutos. Por isso o 8/8 não é o atalho.
 - Para **treinar** um modelo no futuro: normalizar loudness, igualar a fração de
   silêncio por classe e **validar por arquivo** — senão o número mente.
+
+## 8. O tempo de ataque e a abstenção do órgão (2026-12-08)
+
+Implementado o **tempo de subida** (10%→pico, **limitado a 250 ms**) como a
+feature que separa 1a de 1b. Regra: **subida ≥ 200 ms ⇒ 1b** (órgão/pad; a
+amostra dá 700 ms, o piano 20 ms). Isso corrige o caso que a retenção enganava:
+o **piano com pedal** sustenta (retenção 0,94) mas tem ataque rápido → **1a**.
+
+**A observação do dono fechou o caso do órgão:** o Roland tem **distorção,
+modulação e roda** — ataque rápido *e* modulação de 52 cents, como uma guitarra.
+Medido: retenção 0,75, modulação 52, ataque 0,0247. O motor agora **abdica**
+(modulação alta **com** retenção ≥ 0,60 é ambígua: guitarra com sustain × órgão
+com Leslie); as guitarras medidas param em 0,54.
+
+**Resultado nos arquivos de referência:**
+
+| material | família |
+|---|---|
+| piano alemão (com pedal) | **1a** ✔ (antes caía em 1b) |
+| piano Berlin | **1a** ✔ |
+| **órgão Roland (roda/distorção)** | **Indefinido** ✔ (abstenção honesta) |
+| escala de aço, guitarra limpa, com efeitos, nylon com solo | **2** ✔ (4/4) |
+
+Isto é o que o dado sustenta: **6 acertos e 1 abstenção** — em vez de forçar o
+órgão na classe 2.

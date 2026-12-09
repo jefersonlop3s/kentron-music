@@ -363,16 +363,31 @@ mod tests {
     #[test]
     fn a_regra_medida_classifica_os_casos_reais() {
         // (ataque, modulação em cents, retenção) — valores medidos em 2026-12-08.
-        assert_eq!(classificar_familia(0.0017, 22.0, 0.45), Familia::Teclado); // alemão de cauda
-        assert_eq!(classificar_familia(0.0001, 22.0, 0.50), Familia::Teclado); // Berlin Grand
         assert_eq!(
-            classificar_familia(0.0210, 0.0, 0.89),
+            classificar_familia(0.0017, 22.0, 0.45, 20.0),
+            Familia::Teclado
+        ); // alemão de cauda
+        assert_eq!(
+            classificar_familia(0.0001, 22.0, 0.50, 20.0),
+            Familia::Teclado
+        ); // Berlin Grand
+        assert_eq!(
+            classificar_familia(0.0210, 0.0, 0.89, 700.0),
             Familia::TecladoSustentado
         ); // órgão
-        assert_eq!(classificar_familia(0.0043, 6.4, 0.50), Familia::Corda); // violão de aço
-        assert_eq!(classificar_familia(0.0001, 56.0, 0.40), Familia::Corda); // nylon com vibrato
-        assert_eq!(classificar_familia(0.0025, 20.0, 0.45), Familia::Indefinido); // fronteira de ataque
-        assert_eq!(classificar_familia(0.0010, 40.0, 0.45), Familia::Indefinido); // fronteira de modulação
+        assert_eq!(classificar_familia(0.0043, 6.4, 0.50, 20.0), Familia::Corda); // violão de aço
+        assert_eq!(
+            classificar_familia(0.0001, 56.0, 0.40, 20.0),
+            Familia::Corda
+        ); // nylon com vibrato
+        assert_eq!(
+            classificar_familia(0.0025, 20.0, 0.45, 20.0),
+            Familia::Indefinido
+        ); // fronteira de ataque
+        assert_eq!(
+            classificar_familia(0.0010, 40.0, 0.45, 20.0),
+            Familia::Indefinido
+        ); // fronteira de modulação
     }
 
     /// Tom com decaimento, opcionalmente com vibrato (cents) e ruído de ataque.
@@ -503,6 +518,8 @@ pub struct Veredito {
     pub modulacao: f32,
     /// Retenção de RMS em 300 ms, mediana.
     pub retencao: f32,
+    /// Tempo de subida do envelope (10%→pico), mediana, limitado a 250 ms.
+    pub ataque_ms: f32,
 }
 
 /// Fronteiras medidas (2026-12-08). Ficam públicas para o teste e a auditoria.
@@ -511,17 +528,26 @@ pub const MODULACAO_AMBIGUA: f32 = 35.0;
 pub const ATAQUE_CORDA: f32 = 0.0028;
 pub const ATAQUE_TECLADO: f32 = 0.0022;
 pub const RETENCAO_SUSTENTADO: f32 = 0.70;
+/// Ataque lento (≥) = teclado sustentado: órgão 700 ms × piano 20 ms (medido).
+pub const ATAQUE_LENTO_MS: f32 = 200.0;
 
 /// Decide a família a partir das três features (função pura — testável).
 #[must_use]
-pub fn classificar_familia(ataque: f32, modulacao: f32, retencao: f32) -> Familia {
-    // A **sustentação vem primeiro**: o órgão ao vivo tem vibrato de altura
-    // (chorus/Leslie, 52 cents medidos) e cairia como corda; o que o separa é
-    // sustentar (0,64–1,07) — as guitarras medidas ficam em 0,22–0,52.
-    if retencao >= RETENCAO_SUSTENTADO {
+pub fn classificar_familia(ataque: f32, modulacao: f32, retencao: f32, ataque_ms: f32) -> Familia {
+    // A **subida lenta** separa o teclado sustentado (órgão/pad, 440–700 ms) do
+    // piano (20 ms) — e é mais robusta que a retenção, que o pedal engana.
+    // O órgão ao vivo tem vibrato (52 cents), então vem antes da modulação.
+    if ataque_ms >= ATAQUE_LENTO_MS {
         return Familia::TecladoSustentado;
     }
     if modulacao >= MODULACAO_CORDA {
+        // Modulação **alta** com **sustentação** alta é ambíguo: guitarra com
+        // sustain × órgão com Leslie/roda (o Roland medido dá 52 cents e
+        // retenção 0,75 — ataque rápido e distorção, como o dono apontou).
+        // As guitarras medidas param em 0,54 de retenção.
+        if retencao >= 0.60 {
+            return Familia::Indefinido;
+        }
         return Familia::Corda;
     }
     if ataque > ATAQUE_CORDA {
@@ -543,11 +569,12 @@ pub fn classificar_familia(ataque: f32, modulacao: f32, retencao: f32) -> Famili
 #[must_use]
 pub fn familia(audio: &Audio) -> Veredito {
     match medir_features(audio) {
-        Some((ataque, modulacao, retencao)) => Veredito {
-            familia: classificar_familia(ataque, modulacao, retencao),
+        Some((ataque, modulacao, retencao, ataque_ms)) => Veredito {
+            familia: classificar_familia(ataque, modulacao, retencao, ataque_ms),
             ataque,
             modulacao,
             retencao,
+            ataque_ms,
         },
         None => {
             // Sem nota isolada, o envelope global ainda diz uma coisa: se a
@@ -576,6 +603,7 @@ pub fn familia(audio: &Audio) -> Veredito {
                 ataque: 0.0,
                 modulacao: 0.0,
                 retencao: 0.0,
+                ataque_ms: 0.0,
             }
         }
     }
@@ -589,7 +617,7 @@ pub fn familia(audio: &Audio) -> Veredito {
 /// todos os onsets e 0,43 nas isoladas (medido em 2026-12-08). Com menos de
 /// [`MINIMO_NOTAS`] notas isoladas, o material **não permite** medir, e a
 /// resposta é a abstenção — não um número inventado.
-fn medir_features(audio: &Audio) -> Option<(f32, f32, f32)> {
+fn medir_features(audio: &Audio) -> Option<(f32, f32, f32, f32)> {
     let medidas = notas_isoladas(audio);
     if medidas.len() < MINIMO_NOTAS {
         return None;
@@ -597,6 +625,7 @@ fn medir_features(audio: &Audio) -> Option<(f32, f32, f32)> {
     let mut ataques = Vec::new();
     let mut modulacoes = Vec::new();
     let mut retencoes = Vec::new();
+    let mut ataques_ms = Vec::new();
     let janela = (0.01 * audio.taxa as f32) as usize;
     for nota in &medidas {
         let inicio = (nota.inicio_s * audio.taxa as f32) as usize;
@@ -632,6 +661,15 @@ fn medir_features(audio: &Audio) -> Option<(f32, f32, f32)> {
         if fim_ataque > pico + 32 {
             ataques.push(flatness(&audio.amostras[pico..fim_ataque], audio.taxa));
         }
+        // Tempo de subida, **limitado a 250 ms**: a busca do piso de 10% não
+        // pode voltar segundos (medido: 20.000 ms sem limite).
+        let limite = (0.25 * audio.taxa as f32) as usize;
+        let mut antes = pico;
+        let inicio_busca = pico.saturating_sub(limite);
+        while antes > inicio_busca && audio.amostras[antes] > 0.1 * audio.amostras[pico] {
+            antes -= 1;
+        }
+        ataques_ms.push((pico - antes) as f32 * 1000.0 / audio.taxa as f32);
         if let Some(m) = modulacao_da_nota(audio, pico) {
             modulacoes.push(m);
         }
@@ -643,6 +681,7 @@ fn medir_features(audio: &Audio) -> Option<(f32, f32, f32)> {
         mediana_de(&mut ataques),
         mediana_de(&mut modulacoes),
         mediana_de(&mut retencoes),
+        mediana_de(&mut ataques_ms),
     ))
 }
 

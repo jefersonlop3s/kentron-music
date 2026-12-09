@@ -227,9 +227,13 @@ impl ChordProParser {
                     }
                     chord_val.push(chars.next().unwrap());
                 }
+                let limpo = limpar_articulacao(&chord_val);
+                if limpo.is_empty() {
+                    continue; // `[X]` é stop, não acorde
+                }
                 chords.push(ChordPlacement {
                     position: current_pos,
-                    chord: chord_val,
+                    chord: limpo,
                 });
             } else {
                 text.push(c);
@@ -239,6 +243,29 @@ impl ChordProParser {
 
         Line { chords, text }
     }
+}
+
+/// Remove a marca de **articulação** do texto do acorde (guia de cifras
+/// avançadas, 2026-12-08): `^` (push/antecipação), `>` (acento), `<>` (let ring,
+/// no fim) e `X` (stop). Sem isto, `[^Em7]` não era acorde — o `^` não estava no
+/// charset e a linha virava **nome de seção** (o E2E de 2026-12-06 pegou o caso
+/// irmão `[Bb][C][F]`). A articulação ainda **não** é guardada no modelo; o
+/// contrato (`Articulacao` no evento) é o próximo passo, junto com o renderer.
+fn limpar_articulacao(texto: &str) -> String {
+    let mut t = texto.trim();
+    for marca in ["^", ">", "<>"] {
+        if let Some(resto) = t.strip_prefix(marca) {
+            t = resto.trim();
+            break;
+        }
+    }
+    if let Some(resto) = t.strip_suffix("<>") {
+        t = resto.trim();
+    }
+    if let Some(resto) = t.strip_prefix('X') {
+        t = resto.trim();
+    }
+    t.to_owned()
 }
 
 /// Serializes a song back to ChordPro text.
@@ -515,5 +542,23 @@ mod tests {
         };
 
         assert_eq!(write(&song), "\nabc[C]\n");
+    }
+
+    #[test]
+    fn articulacao_nao_quebra_a_cifra() {
+        // Guia de cifras avançadas (2026-12-08): `^` push, `>` acento, `<>` let
+        // ring. Sem a limpeza, `[^Em7]` não era acorde e a linha virava seção.
+        let song = ChordProParser::parse("[^Em7]Quan-do\n[Am9<>]o som\n[>G]vem\n").expect("parse");
+        let linhas = &song.sections[0].lines;
+        assert_eq!(linhas[0].chords[0].chord, "Em7");
+        assert_eq!(linhas[1].chords[0].chord, "Am9");
+        assert_eq!(linhas[2].chords[0].chord, "G");
+        assert_eq!(linhas[0].text, "Quan-do");
+    }
+
+    #[test]
+    fn stop_nao_vira_acorde() {
+        let song = ChordProParser::parse("silencio [X] total\n").expect("parse");
+        assert!(song.sections[0].lines[0].chords.is_empty());
     }
 }

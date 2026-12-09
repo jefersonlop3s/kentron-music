@@ -50,3 +50,16 @@ seções) — o que falta é o **contrato de dados** para carregar isso.
 Implementar a **articulação no evento** e a **seção com energia/dinâmica** — os
 dois pequenos — e deixar o JSON para quando houver consumo (sincronia/avaliação).
 Nada disso depende dos papers nem do separador: pode rodar em paralelo.
+
+## Implementado (2026-12-08): o parser aceita as marcas
+
+O parser ChordPro passou a **limpar a articulação** antes de validar o acorde:
+`[^Em7]` → `Em7` (push), `[>G]` → `G` (acento), `[Am9<>]` → `Am9` (let ring),
+`[X]` → stop (não vira acorde). Sem isso, `[^Em7]` **não era acorde** — o `^`
+não estava no charset e a linha virava nome de seção (o caso irmão do
+`[Bb][C][F]` do E2E de 2026-12-06). Testes `articulacao_nao_quebra_a_cifra` e
+`stop_nao_vira_acorde`.
+
+**Ainda não:** a articulação **não é guardada** no modelo (o `ChordPlacement`
+segue `{position, chord}`) e o renderer não a mostra. O contrato
+(`articulacao` no evento, + energia/instrumentação por seção) é o próximo passo.
