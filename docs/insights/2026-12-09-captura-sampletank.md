@@ -141,3 +141,35 @@ do tremolo/soltura**, não no início da nota.
 ataque**. O caminho é uma única implementação de ataque (subida de 10%→90% do
 máximo da nota, em 1 s, com o onset tirado da subida de RMS), com teste em piano
 (rápido), pad (lento) e tonewheel (rápido e sustentado).
+
+## 7. O que ficou aberto no fim do dia
+
+**Sondas que não deram base:**
+
+- **Centroide** (evolução espectral): tonewheel 1,37 (sobe) × piano com pedal 0,86,
+  pad do YouTube 0,91, pad Sigma 0,90 — separa, mas com **n=1** no órgão e por
+  margem pequena. Não é base para regra.
+- **Retenção em 1 s/2 s**: o pad *infla* (até 1,7), o piano com pedal segura em
+  0,78–1,16. Os dois sustentam; não separa.
+- **Subida lenta**: identifica o pad (~400 ms) e não o órgão (ataque de teclado,
+  0–1 ms). Como a classe 1b de produto é órgão/pad, o ataque sozinho não basta.
+
+**O bloqueio real é o detector de onset.** Um pad sintético com subida de 400 ms
+e release suave de 200 ms produziu onsets em **1,99 s** (a soltura), e a réplica
+da própria fórmula em Python acha os picos na subida. Ou seja: o onset que
+alimenta ataque e retenção pode estar no instante errado — e toda feature
+derivada herda o erro.
+
+**Material que fica salvo e limpo:** `capturas/pad_strings_youtube_120s.wav`
+(pad sem tremolo, fonte) e `capturas/orgao_tonewheel_longa.wav` (7 notas de 4,4 s
+com 6 s de silêncio — o melhor material de órgão do acervo).
+
+**Critério para a correção do detector (próxima tarefa de código):**
+
+1. um **release** não pode gerar onset;
+2. **tremolo** não pode gerar onset;
+3. um **ataque real**, mesmo lento (subida de 400 ms), gera onset **no início da
+   subida**, não no meio nem no pico.
+
+Só depois disso faz sentido discutir o critério de 1b — e com uma única
+implementação de ataque (10%→90% em 1 s), testada em piano, pad e tonewheel.

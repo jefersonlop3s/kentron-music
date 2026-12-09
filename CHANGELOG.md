@@ -1,4 +1,16 @@
 # Changelog
+## [docs] Fecho das medições do dia e o detector de onset como bloqueio do 1b (2026-12-09)
+
+Registradas as sondas que **não** deram base: centroide (órgão 1,37 × piano 0,86
+e pads 0,90, com n=1), retenção em 1–2 s (o pad infla, o piano com pedal segura)
+e subida lenta (pega o pad, não o órgão, que ataca como teclado). O bloqueio real
+é o **detector de onset**: um pad sintético de subida 400 ms gera onsets na
+**soltura** (1,99 s), e a réplica da fórmula em Python acha os picos na subida —
+ataque e retenção herdam o erro. A correção fica com critério declarado: release
+não gera onset, tremolo não gera onset, ataque real (mesmo lento) gera onset no
+início da subida. Material salvo: `pad_strings_youtube_120s.wav` e
+`orgao_tonewheel_longa.wav`.
+
 ## [medir] Strings sem tremolo (YouTube) e por que o 1b não fecha (2026-12-09)
 
 Medidos os três backing tracks indicados: o *String Pad Key of C* (`yNsvKbxlnLk`)

@@ -3893,3 +3893,11 @@ cents) e virou material de medição. O 1b não fecha porque a família usa um
 caminho com janela de pico de 80 ms, e mesmo os horizontes longos não separam:
 o pad infla e o piano com pedal segura. O que separa é o tempo de subida, que o
 onset por fluxo não mede.
+
+## 2026-12-09 · Fecho das medições: o bloqueio do 1b é o detector de onset
+
+Nenhuma das sondas de feature separa órgão de piano com pedal de forma confiável
+(centroide n=1, retenção 1–2 s empata, subida lenta não pega o órgão). O bloqueio
+é o detector de onset: um pad de subida 400 ms gera onsets na soltura. A correção
+tem critério declarado (release e tremolo sem onset; ataque real no início da
+subida) e material próprio para prova.
