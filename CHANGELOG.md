@@ -1,4 +1,13 @@
 # Changelog
+## [docs] Varredura das listas recentes: ChainSep e M0TET mudam o mapa (2026-12-08)
+
+As listas `cs.SD` e `cs.MM` do dia (84 entradas) foram lidas e guardadas. Oito
+tocam o motor; **dois mudam o mapa**: **ChainSep** (separação iterativa guiada por
+texto) ataca o gap das **famílias** sem modelo aberto (órgão/pads/strings), e
+**M0TET** (multi-pitch com voicing) dá vozes simultâneas ao `chords`/`melody`.
+**Right for the Wrong Reasons** vira **gate de avaliação** do E-002: checar
+atalhos de duração/silêncio/loudness no material rotulado.
+
 ## [docs] 12 pesquisas oficiais triadas; três viram spike (2026-12-08)
 
 As 12 pesquisas trazidas pelo dono foram salvas em texto

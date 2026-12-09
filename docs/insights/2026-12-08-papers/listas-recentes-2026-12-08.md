@@ -1,0 +1,91 @@
+# Listas recentes do arXiv (snapshot 2026-12-08)
+
+Fonte: `/list/cs.SD/recent` e `/list/cs.MM/recent`. Guardado como registro do que existia na data.
+
+## cs.SD (50)
+- `2612.11383` AVCache: Cross-Modal-Aware Diffusion Caching for Fast Audio-Video Generation
+- `2612.11348` MusicJudge: A Benchmark for Music Aesthetic Evaluation of Human-Created and AI-Generated Vocal and Instrumental Music
+- `2612.11193` Adversarial Vulnerabilities of Neural Audio Codecs in Waveform Reconstruction and Downstream Tasks
+- `2612.10648` ACMAudio: Navigating Reference-Induced Desynchronization in Audio-Conditioned Video-to-Audio Generation
+- `2612.10640` Pikaia Chord: Strictly Causal Cross-Architecture Stereo Transformers for Full-Duplex Turn-Taking
+- `2612.10637` SONATINE: Spatial Audio Understanding via Tool-Integrated Reasoning in Audio LLMs
+- `2612.10594` AccentGrad: Diffusion-Based Accent Conversion with Density Ratio Guidance and Phonetic Embedding Conversion
+- `2612.10578` Lightweight Structured Chain-of-Thought Learning for Low-Resource Taiwanese Hokkien ASR
+- `2612.10556` MovingShip:An event-level underwater acoustic dataset of vessel passages with linked trajectories
+- `2612.10512` BERT-Based Regression Model for Enhanced Blood Pressure Prediction using Speech Signals
+- `2612.10498` Continual Multilingual Automatic Speech Recognition Expansion via Identity-Guided Acoustic Modulation
+- `2612.10491` Modality-Decoupled Activation Steering for Hallucination Reduction in Audio-Visual Large Language Models
+- `2612.10455` Who Is AI Singing As? Singer-Timbre Misuse Detection in AI Music
+- `2612.10371` Do Vowels Last Longer in Older Speakers? A Cross-Sectional Study Across Languages
+- `2612.10316` Cloak: Acoustic Jailbreak Beats Test-Time Defenses in Large Audio-Language Models
+- `2612.10275` One Voice, Unlimited Singing: Zero-Shot Speech-Based Singing Voice Cloning
+- `2612.09442` Mnemotif: Theme-Centric Cognitive Augmentation for Agentic Melody Development in DAWs
+- `2612.08872` LyCodec: Scaling Neural Audio Codecs for High-Bitrate Music Streaming with Coordinated Band Modeling
+- `2612.08680` M0TET: Role-agnostic Multi-pitch Estimation for Vocal Ensembles
+- `2612.08475` Spero-1: An open-weight English text-to-speech system with zero-MOS post-training, defect-gated synthesis, and lossless Triton serving
+- `2612.08287` Saidzoda-Tajik-MarbleNet-VAD: A Voice Activity Detector with 89.2K Parameters for Tajik Read Speech
+- `2612.08113` WavNAF: Learning Wave Propagation Priors for Neural Acoustic Fields
+- `2612.08110` AVHB-Net: Hierarchical Cross-Modal Discrimination of Adjacent Feeding Intensity Levels for Precision Aquaculture
+- `2612.08104` Do We Need Autoregression for Token-Based Speech Enhancement?
+- `2612.08004` RailVaani: An Optimized Bilingual ASR Pipeline for Entity-Rich Railway Announcements
+- `2612.11176` OmniDeBERTa: Replacing Modality Towers with One Efficient Encoder that Embeds, Decides and Writes across Text, Images and Speech
+- `2612.11144` Equal ε, Unequal Exposure: Re-identification Disparities in LDP for Music
+- `2612.10622` Which Sounds Should Be Seen? Class-Conditional Audio-Visual Pre-Screening for Speech and Music Models
+- `2612.10365` Omni-H3-AV: Scaling Universal Audio-Video Restoration to Infinite Horizons
+- `2612.10289` Plan, Then Dance: Editable Energy Allocation for Music-Driven Dance Generation
+- `2612.10157` Roger? Probabilistic Certificates for Safety-Critical ATC Speech Recognition
+- `2612.09929` Beyond One-Sided Likelihoods: Multimodal Conditional Typicality Flows for Causal One-Class Audio-Visual Forensics
+- `2612.09564` RoomSFX: Compositional Video-to-Audio Generation with Vision-Grounded Room Impulse Responses and Editable Stems
+- `2612.08536` HalluFDB: Benchmarking Hallucinations and Interactive Behavior in Full-Duplex Models
+- `2612.08116` SplatSound: Synchronized Audio-Visual Scenes with 3D Gaussian Splatting
+- `2612.07711` Q-MUSE: Auditing Semantic Leakage from 5 Hz Sensor Interfaces with Measurement-Aware Uncertainty
+- `2612.07640` The Corrupted Yardstick: Clean References Can Mislead Head Attribution under Audio-Pipeline Corruption
+- `2612.07092` Post-hoc FX Registration and Rendered Verification for Audio Effect Transfer
+- `2612.07089` Right for the Wrong Reasons: Trivial Shortcuts in Audio Deepfake Datasets
+- `2612.07074` LC-Beating: An Online System for Beat and Downbeat Tracking using Latency-Controlled Mechanism
+- `2612.06959` ChainSep: Iterative Sound Separation by Leveraging Aggregated Acoustic Information
+- `2612.06721` Rethinking Text-First Pretraining for Audio Language Models
+- `2612.06349` Why Do Audio Deepfake Detectors Fail Out-of-Distribution? A Mechanistic Analysis Across Languages and Generators
+- `2612.06339` Diffugue: Discrete Diffusion Language Modeling for Symbolic Music Representation and Generation
+- `2612.07804` VoXtream3: Efficient Streaming Multilingual TTS
+- `2612.06997` DAR-Dub: A Multi-Agent Director-Actor-Reviewer Framework for Scenario-level Emotionally Consistent Movie Dubbing
+- `2612.05889` When the Output Goes Silent: Diagnosing Temporal Readout Mismatch in Streaming Sortformer
+- `2612.05869` TurnBench (v1) Can Be Solved Without Predicting Turn-Taking: Lessons for Turn-Taking Benchmarks
+- `2612.05689` Long-Form Joint Speech and Gesture Synthesis from Text with Diffusion Forcing
+- `2612.04554` Differentiating a Biophysically Plausible Model of the Auditory System
+
+## cs.MM (34)
+- `2612.10622` Which Sounds Should Be Seen? Class-Conditional Audio-Visual Pre-Screening for Speech and Music Models
+- `2612.11348` MusicJudge: A Benchmark for Music Aesthetic Evaluation of Human-Created and AI-Generated Vocal and Instrumental Music
+- `2612.11123` GeoWeave: Aligned Cross-View Benchmark and Method for 3D City Scene Generation
+- `2612.11122` AcePlayer: A Generalist 3D Game Player via Action-Conditioned Embedding Prediction of Scene Dynamics
+- `2612.11121` Later-Use Memory: Attention While Watching Decides What a Streaming Video Model Keeps
+- `2612.11119` Practical Acceleration of Personalized Lip-Sync Video Generation: A Single-Subject Systems Case Study
+- `2612.10873` Learning Editorial Decisions as Executable Caption Programs for Unscripted Entertainment
+- `2612.10795` Aperture: A Zero-Streaming Edge-Cloud System for Open-World Video Queries
+- `2612.09564` RoomSFX: Compositional Video-to-Audio Generation with Vision-Grounded Room Impulse Responses and Editable Stems
+- `2612.09463` NativeTouch: Native Tactile Alignment with the MLLM Hierarchical Perceptual Interface
+- `2612.09183` An Empirical Measurement Study of ECN and L4S for WebRTC
+- `2612.09040` GlyphFix: A Mixed-Initiative Workflow for Localized Text Repair in AI-Generated Videos
+- `2612.09004` 3DGS Compression Framework: A Tutorial for the curious
+- `2612.08975` CultureLens: Steerable Human-AI Video Storytelling with Cultural Transcreation Strategies
+- `2612.08940` GVC-LR: Loss-Resilient Generative Video Compression at Ultra-Low Bitrates
+- `2612.08640` Unbind, Edit, Then Rebind: On Adaptive Editing for Composed Image Retrieval
+- `2612.08177` ClipFactor: Generative Video Compression with Shared Appearance and Compact Motion Latents
+- `2612.06997` DAR-Dub: A Multi-Agent Director-Actor-Reviewer Framework for Scenario-level Emotionally Consistent Movie Dubbing
+- `2612.07389` Conferencing Tokens: Learning Compact Human Representations for Video Communication
+- `2612.07235` Trade-off Experiments in Efficient Blind Video Quality Assessment: An Analysis on Sampling Strategies across CPU and GPU
+- `2612.06762` Catch Unauthorized Identity Synthesis Anywhere: Non-Intrusive Watermarking for Traceability of Reference Identity in AI-Generated Portraits
+- `2612.05718` Flow-Matching-Based Wireless Video Transmission With Late-Information Integration
+- `2612.05562` REMAIN: Remembering Past the Context in Streaming Egocentric Video
+- `2612.05248` CoTAC: Codec-Prior-Guided Token Triage and Compression for Streaming Video Understanding
+- `2612.04507` WikiVideoQA: Linking Videos to Encyclopedic Knowledge
+- `2612.04449` D-FCGS++: Enhanced Feedforward Compression of Dynamic Gaussian Splatting for Streamable Free-Viewpoint Videos
+- `2612.04324` Rebalance to Retrieve: Closed-Loop Semantic Supplementation for Image-Text Matching
+- `2612.03930` On Anti-Collusion Codes with Partial Traceability for Multimedia Fingerprinting
+- `2612.03656` MedInstructBench: Vision-Audio-Language Benchmark Towards Procedural Step Segmentation and Captioning in Medical Instructional Videos
+- `2612.02544` LatentDuet: Streaming Autoregressive Video with Edge Generation and Cloud Corrections
+- `2612.01295` Recall Before Glimpse: A Memory-based Device-Cloud Collaborative System for Online Video Understanding on Mobile Devices
+- `2612.00084` DramaFlow: A State-Driven Multi-Agent Pipeline for Industrial Short-Drama Video Production
+- `2612.01613` Mureka-Synth: Unified Zero-Shot Synthesis of Singing Voices and Instruments
+- `2612.00383` Decision-Tree-Based LFNST Index Prediction Using Boundary-Residual Hypotheses in VVC

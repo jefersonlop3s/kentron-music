@@ -82,3 +82,37 @@ integrar.
 - **9 (LDP):** referência de privacidade — se um dia exportarmos dados musicais.
 - **10 (codecs adversariais):** o produto é local-first; o modelo de ameaça não
   inclui ataque adversarial em codec.
+
+## Varredura das listas recentes (cs.SD e cs.MM, 2026-12-08)
+
+As duas listas do dia foram lidas (**84 entradas**, com repetições entre elas) e
+guardadas em [`listas-recentes-2026-12-08.md`](listas-recentes-2026-12-08.md).
+**Oito** tocam o motor além das 12 do lote anterior:
+
+| arXiv | paper | o que serve | veredito |
+|---|---|---|---|
+| 2612.06959 | **ChainSep** — separação **iterativa** guiada por texto (ordem fácil→difícil) | o buraco das **famílias** (órgão/pads/strings) que nenhum stem aberto cobre: separar por **consulta** | **spike prioritário** (checar código/licença) |
+| 2612.08680 | **M0TET** — multi-pitch para **ensembles vocais** (5 slots, trajetória + voicing + timbre) | `melody`/`chords`/`baixo`: hoje são monofônicos/classe; multi-pitch daria **vozes simultâneas** e voicing | **spike** (checar licença) |
+| 2612.07089 | **Right for the Wrong Reasons** — atalhos triviais (duração, silêncio, loudness) em datasets de áudio | **nosso E-002**: o classificador pode aprender loudness/duração em vez de timbre — checar atalhos no material rotulado | **gate de avaliação** |
+| 2612.07640 | **The Corrupted Yardstick** — referência limpa engana sob corrupção de codec/banda/reamostragem | avaliação: nossos WER/testes passam por codec e reamostragem | **referência de método** |
+| 2612.07092 | **Post-hoc FX Registration** — cadeia de efeitos executável, verificada por render | classe 3 ("com efeito"): detectar/reproduzir a **cadeia** | referência |
+| 2612.06339 | **Diffugue** — difusão discreta com **ABC** + BPE para música simbólica | representação simbólica da partitura (R1.1 MusicXML/ATEX) | referência |
+| 2612.10622 | **Which Sounds Should Be Seen** — pré-triagem de fala/voz/instrumento/ambiente | o gate vocal (pré-seleção antes do ASR) | referência |
+| 2612.08104 | **Do We Need Autoregression…** — enhancement NAR × AR | "só voz": enhancement ≠ separação; baixa prioridade | referência |
+
+**Os dois que mudam o mapa:**
+
+- **ChainSep** ataca o gap declarado mais duro — **famílias sem modelo aberto**
+  (órgão/pads/sopro/cordas). Se a separação por consulta de texto funcionar no
+  nosso material, deixa de ser "pesquisa sem modelo" e vira **stem sob demanda**.
+  Spike: licença, código, e um teste com "organ"/"piano"/"guitar" nas nossas
+  faixas.
+- **M0TET** dá o que o motor não tem: **várias alturas simultâneas com voicing**.
+  Hoje `chords` dá o acorde e `melody` a classe de altura; um multi-pitch
+  resolveria voicing e segunda voz.
+
+**O que a lista reforça (método):** dois dos oito papers são sobre **como a
+avaliação engana** (atalhos e referência corrompida) — o mesmo eixo das lições da
+sessão (seleção de material, rótulo falado, condições diferentes). O crivo do
+E-002 deve incluir a checagem de **atalhos** (duração, silêncio, loudness) no
+material rotulado.

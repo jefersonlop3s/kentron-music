@@ -3718,3 +3718,11 @@ batida/downbeat online para o compasso e o ao vivo), LSCoT-ASR (o padrão
 estrutural do prompt, não o conteúdo) e MusicJudge (seis dimensões no teste
 cego). As demais são fora de escopo ou referência futura. Nenhuma foi implantada
 sem reproduzir no nosso material.
+
+## 2026-12-08 · Listas recentes: ChainSep e M0TET mudam o mapa
+
+A varredura das listas cs.SD/cs.MM (84 entradas) achou 8 relevantes; dois mudam o
+mapa: ChainSep (separação iterativa por consulta de texto) para o gap das
+famílias sem modelo aberto, e M0TET (multi-pitch com voicing) para
+chords/melody. Right for the Wrong Reasons vira gate de avaliação do E-002
+(atalhos de duração/silêncio/loudness).
