@@ -147,6 +147,14 @@ step "Amostras de treino: chegada do lote (formato, nível, nome) + prova negati
 python3 tools/ingerir_lote.py --autoteste
 bash scripts/prova-ingerir-lote.sh
 
+step "Régua do Harmonix Set: fronteiras, BPM, compasso e batida + prova negativa"
+# Andamento, compasso e estrutura só tinham régua no NOSSO material. O Harmonix
+# Set (anotações MIT) é a verdade externa; a régua mede fronteira (F com ±3 s),
+# BPM (com dobra), compasso e batida (F com ±70 ms) — e sai 2 quando falta
+# áudio/anotação, em vez de inventar número.
+python3 tools/regua_estrutura.py --autoteste
+bash scripts/prova-regua-estrutura.sh
+
 step "l10n: string de interface nasce no ARB + prova no sentido negativo"
 # Padrão de 2026-12-01: código NOVO não hardcoda texto de UI. O gate é escopado
 # ao diff no `pre-push`; aqui roda o relatório da dívida (F7) e a prova dos dois

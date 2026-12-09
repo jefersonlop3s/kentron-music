@@ -1,4 +1,19 @@
 # Changelog
+## [tool] Régua do Harmonix Set: estrutura, BPM, compasso e batida (2026-12-09)
+
+Andamento, compasso e estrutura só tinham régua no **nosso** material. O
+`tools/regua_estrutura.py` compara o relatório do motor (`mir <audio> --json`)
+com as anotações **MIT** do Harmonix Set: **fronteiras** (F com ±3 s — compara
+fronteira, não rótulo: o nosso A/B/C é repetição, o deles é função), **BPM** (4%,
+com a **dobra declarada**), **compasso** (numerador de `Time Signature`),
+**batidas** (±70 ms) e **downbeats** derivados do compasso. Provado nos dois
+sentidos: 23 checagens no `--autoteste` e 10 em
+`scripts/prova-regua-estrutura.sh` (no `ci-local`); idêntico dá F 1,00, deslocado
+10 s zera, sem relatório sai 2. Fixture real em `tools/fixtures/harmonix/`.
+**Falta o áudio** — o conjunto não o distribui, e o pacote do `m-a-p` é
+reconstrução sintética sem licença: o número real espera ~30 faixas obtidas
+localmente.
+
 ## [tool] Ingestão do lote de amostras: o gate de chegada do E-002 (2026-12-09)
 
 Faltava mecanismo de chegada: o lote anterior entrou sem conferência. O

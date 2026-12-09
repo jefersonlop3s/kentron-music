@@ -75,3 +75,33 @@ anotações são verdade de teste, não peso.
 
 **O que não fazer:** citar o Harmonix como se medisse acorde ou stem (não mede), e
 usar o zip do `m-a-p` como áudio de teste (é reconstrução sintética, sem licença).
+
+## 7. A régua implementada (2026-12-09)
+
+`tools/regua_estrutura.py` consome o **relatório JSON do motor** (`mir <audio>
+--json`) e o conjunto no layout original, e mede cinco coisas:
+
+| medida | comparação | tolerância | por que assim |
+|---|---|---|---|
+| **fronteiras de estrutura** | `sections[].inicio_s` × segmentos anotados | **±3 s** | a janela da avaliação de estrutura; o rótulo não se compara (A/B/C é repetição, o conjunto é função) |
+| **BPM** | `tempo.bpm` × `metadata.BPM` | **4%**, com dobra | 94 lido como 188 é oitava, não erro — a dobra fica **declarada** (`0,5×`, `1×`, `2×`) |
+| **compasso** | `compasso.batidas_por_compasso` × numerador de `Time Signature` | exato | `4\|4` → 4 |
+| **batidas** | `tempo.batidas_s` × anotações | **±70 ms** | janela padrão de avaliação de batida |
+| **downbeats** | derivados do compasso (`inicio_s` + k × `compasso_s`, só onde há batida detectada) × posição 1 | ±70 ms | **não** é detector próprio — o número diz isso |
+
+**Provado nos dois sentidos:** `--autoteste` (23 checagens) e
+`scripts/prova-regua-estrutura.sh` (10 checagens, no `ci-local`): relatório
+idêntico pontua **F 1,00** nas cinco medidas; deslocado 10 s zera as fronteiras;
+sem relatório ou faixa fora do conjunto sai **2** — a régua não inventa número.
+
+**Fixture real e MIT:** `tools/fixtures/harmonix/` traz os segmentos completos da
+faixa `0004_abc` (*ABC*, Jackson 5), 12 das 280 batidas e a linha de metadados —
+o suficiente para o **leitor**, não para medir a faixa.
+
+## 8. O que falta para o número real
+
+**Áudio.** O conjunto **não distribui** o áudio (só mels sob acordo de pesquisa e
+as URLs do YouTube), e o pacote do `m-a-p` é reconstrução sintética sem licença.
+O caminho pela regra do projeto: pegar o áudio **localmente** (mede, não embarca)
+para uma **amostra estratificada de ~30 faixas**, rodar `mir --json` e a régua.
+Até lá o que existe é a **régua provada** — não um placar.

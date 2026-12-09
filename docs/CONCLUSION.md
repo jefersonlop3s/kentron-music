@@ -4096,3 +4096,10 @@ na tela, player abre o render; no Android, EQ do sistema como opção não medid
 44,1/48 kHz, mono/estéreo, ≥ 10 s, pico ≤ −3 dBFS, clip e RMS), escreve o
 manifesto e sai 1/2. Prova nos dois sentidos no `ci-local`. O E-002 continua
 bloqueado pelo material — a ferramenta de chegada está pronta.
+
+## 2026-12-09 · Régua do Harmonix Set implementada
+
+`tools/regua_estrutura.py` mede fronteiras de estrutura (F ±3 s), BPM (4% com
+dobra declarada), compasso, batidas (±70 ms) e downbeats derivados. Provada nos
+dois sentidos (23 + 10 checagens, no ci-local), com fixture real MIT. O número
+real espera áudio: o conjunto não distribui, e o pacote sintético não tem licença.

@@ -1,0 +1,417 @@
+#!/usr/bin/env python3
+"""Régua do Harmonix Set: fronteiras de estrutura, BPM e compasso.
+
+O projeto mede andamento, compasso e estrutura **no próprio material**, sem
+verdade externa. O [Harmonix Set](https://github.com/urinieto/harmonixset)
+(© 2019 Oriol Nieto, **MIT**) tem 912 faixas de pop com batidas, downbeats,
+compasso e **segmentos funcionais** anotados à mão — é a régua que falta.
+
+O que se compara aqui, e **só** isto:
+
+1. **Fronteiras de estrutura** — F-medida com tolerância (padrão **3 s**, a
+   janela da avaliação de estrutura). O motor rotula por **repetição** (A, B, C)
+   e o conjunto por **função** (verso/refrão): comparar rótulo com rótulo mediria
+   vocabulário, não detector. A fronteira é a grandeza comum.
+2. **BPM** — erro relativo com **dobra** declarada: acertar 94 como 188 não é
+   erro de andamento, é oitava; por isso o teste aceita ×1, ×2 e ÷2 e diz qual.
+3. **Compasso** — `batidas_por_compasso` do motor contra o numerador do
+   `Time Signature` (ex.: `4|4` → 4).
+4. **Batidas e downbeats** — F-medida com **±70 ms** (a janela padrão de
+   avaliação de batida). Os downbeats do motor são **derivados** do compasso
+   (`inicio_s` + k × `compasso_s`), não de um detector próprio — o número diz
+   isso.
+
+Entradas: o relatório JSON do motor (`mir <audio> --json`) e o conjunto no
+layout original (`segments/`, `beats_and_downbeats/`, `metadata.csv`).
+
+**O áudio não vem no conjunto.** Sem o par áudio + anotação não há número: o
+comando sai **2** em vez de inventar. O leitor é provado por `--autoteste` e
+pelas fixtures em `tools/fixtures/harmonix/`.
+
+  uso: tools/regua_estrutura.py --harmonix DIR --faixa NOME --relatorio R.json
+       tools/regua_estrutura.py --autoteste
+
+Sai 0 quando as três medidas foram calculadas, 2 quando falta arquivo.
+Só depende da biblioteca padrão: roda no `ci-local`.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import sys
+import tempfile
+from pathlib import Path
+
+TOLERANCIA_S = 3.0
+TOLERANCIA_BATIDA_S = 0.07
+TOLERANCIA_BPM = 0.04  # 4%: a mesma faixa dos testes de andamento
+DOBRAS = (0.5, 1.0, 2.0)
+
+
+def ler_segmentos(caminho: Path) -> list[tuple[float, str]]:
+    """`[(t, rótulo)]`. O `end` final não é fronteira de estrutura — é o fim."""
+    segmentos: list[tuple[float, str]] = []
+    for linha in caminho.read_text().splitlines():
+        partes = linha.split()
+        if len(partes) < 2:
+            continue
+        rotulo = " ".join(partes[1:])
+        if rotulo == "end":
+            continue
+        segmentos.append((float(partes[0]), rotulo))
+    return segmentos
+
+
+def ler_batidas(caminho: Path) -> list[tuple[float, int, int]]:
+    """`[(t, posição_no_compasso, compasso)]`."""
+    batidas: list[tuple[float, int, int]] = []
+    for linha in caminho.read_text().splitlines():
+        partes = linha.split()
+        if len(partes) < 3:
+            continue
+        batidas.append((float(partes[0]), int(partes[1]), int(partes[2])))
+    return batidas
+
+
+def ler_meta(caminho: Path, faixa: str) -> dict[str, str] | None:
+    with caminho.open(newline="") as arquivo:
+        for linha in csv.DictReader(arquivo):
+            if linha.get("File") == faixa:
+                return dict(linha)
+    return None
+
+
+def fronteiras(tempos: list[float]) -> list[float]:
+    """Fronteiras para avaliação: sem o 0,0 (início do arquivo)."""
+    return sorted(t for t in tempos if t > 1e-6)
+
+
+def f_medida(
+    referencia: list[float], estimada: list[float], tolerancia: float = TOLERANCIA_S
+) -> tuple[float, float, float, int]:
+    """F-medida de fronteiras com tolerância.
+
+    Uma fronteira estimada acerta se estiver a ≤ `tolerancia` de uma de
+    referência; cada fronteira de referência só pode ser usada uma vez. Devolve
+    `(precisao, revocacao, f, acertos)`.
+    """
+    livre = list(referencia)
+    acertos = 0
+    for e in estimada:
+        perto = [r for r in livre if abs(r - e) <= tolerancia]
+        if perto:
+            livre.remove(min(perto, key=lambda r: abs(r - e)))
+            acertos += 1
+    precisao = acertos / len(estimada) if estimada else 0.0
+    revocacao = acertos / len(referencia) if referencia else 0.0
+    f = (
+        2 * precisao * revocacao / (precisao + revocacao)
+        if (precisao + revocacao) > 0
+        else 0.0
+    )
+    return precisao, revocacao, f, acertos
+
+
+def comparar_bpm(estimado: float, referencia: float) -> tuple[bool, float, float]:
+    """`(acertou, erro_relativo, dobra)`. A dobra que minimiza o erro é aplicada."""
+    melhor = (float("inf"), 1.0)
+    for dobra in DOBRAS:
+        erro = abs(estimado / (referencia * dobra) - 1.0)
+        if erro < melhor[0]:
+            melhor = (erro, dobra)
+    erro, dobra = melhor
+    return erro <= TOLERANCIA_BPM, erro, dobra
+
+
+def numerador_compasso(texto: str) -> int | None:
+    """`4|4` → 4; `3|4` → 3; vazio → None."""
+    if "|" in texto:
+        try:
+            return int(texto.split("|")[0])
+        except ValueError:
+            return None
+    return None
+
+
+def downbeats_do_compasso(relatorio: dict) -> list[float]:
+    """Downbeats **derivados** do compasso: as batidas que caem no início do ciclo.
+
+    Não é detector próprio: parte das batidas que o motor já detectou e marca as
+    que estão a ≤ 70 ms de `inicio_s + k × compasso_s`. Assim não aparece um
+    downbeat fantasma depois da última batida (medido no autoteste: derivar só
+    pelo período criava um a mais no fim e derrubava a F para 0,80).
+    """
+    c = relatorio.get("compasso") or {}
+    inicio = c.get("inicio_s")
+    periodo = c.get("compasso_s")
+    batidas = [float(t) for t in (relatorio.get("tempo") or {}).get("batidas_s") or []]
+    if inicio is None or not periodo or periodo <= 0 or not batidas:
+        return []
+    inicio = float(inicio)
+    periodo = float(periodo)
+    saida = []
+    for t in batidas:
+        ciclo = round((t - inicio) / periodo)
+        if abs(t - (inicio + ciclo * periodo)) <= TOLERANCIA_BATIDA_S:
+            saida.append(t)
+    return saida
+
+
+def avaliar(
+    relatorio: dict,
+    segmentos: Path,
+    meta: dict[str, str],
+    batidas: Path | None = None,
+) -> dict[str, object]:
+    secao = relatorio.get("sections") or []
+    inicios = [float(s.get("inicio_s", 0.0)) for s in secao]
+    referencia = fronteiras([t for t, _ in ler_segmentos(segmentos)])
+    estimada = fronteiras(inicios)
+    precisao, revocacao, f, acertos = f_medida(referencia, estimada)
+
+    bpm_ref = float(meta.get("BPM", "nan"))
+    bpm_est = float((relatorio.get("tempo") or {}).get("bpm", "nan"))
+    bpm_ok, bpm_erro, bpm_dobra = comparar_bpm(bpm_est, bpm_ref)
+
+    compasso_ref = numerador_compasso(meta.get("Time Signature", ""))
+    compasso_est = (relatorio.get("compasso") or {}).get("batidas_por_compasso")
+
+    resultado: dict[str, object] = {
+        "fronteiras": {
+            "referencia": len(referencia),
+            "estimadas": len(estimada),
+            "acertos": acertos,
+            "precisao": precisao,
+            "revocacao": revocacao,
+            "f": f,
+            "tolerancia_s": TOLERANCIA_S,
+        },
+        "bpm": {
+            "referencia": bpm_ref,
+            "estimado": bpm_est,
+            "erro_relativo": bpm_erro,
+            "dobra": bpm_dobra,
+            "acertou": bpm_ok,
+        },
+        "compasso": {
+            "referencia": compasso_ref,
+            "estimado": compasso_est,
+            "acertou": compasso_ref is not None and compasso_est == compasso_ref,
+        },
+    }
+
+    if batidas is not None and batidas.is_file():
+        anotadas = ler_batidas(batidas)
+        ref_batidas = [t for t, _, _ in anotadas]
+        ref_down = [t for t, pos, _ in anotadas if pos == 1]
+        est_batidas = [float(t) for t in (relatorio.get("tempo") or {}).get("batidas_s") or []]
+        est_down = downbeats_do_compasso(relatorio)
+        _, _, f_bat, acertos_bat = f_medida(ref_batidas, est_batidas, TOLERANCIA_BATIDA_S)
+        _, _, f_down, acertos_down = f_medida(ref_down, est_down, TOLERANCIA_BATIDA_S)
+        resultado["batidas"] = {
+            "referencia": len(ref_batidas),
+            "estimadas": len(est_batidas),
+            "acertos": acertos_bat,
+            "f": f_bat,
+        }
+        resultado["downbeats"] = {
+            "referencia": len(ref_down),
+            "estimados": len(est_down),
+            "acertos": acertos_down,
+            "f": f_down,
+            "derivado_do_compasso": True,
+        }
+    return resultado
+
+
+def imprimir(resultado: dict[str, object]) -> None:
+    f = resultado["fronteiras"]  # type: ignore[assignment]
+    b = resultado["bpm"]  # type: ignore[assignment]
+    c = resultado["compasso"]  # type: ignore[assignment]
+    print(
+        f"fronteiras: F {f['f']:.2f} "
+        f"(precisão {f['precisao']:.2f} × revocação {f['revocacao']:.2f}, "
+        f"{f['acertos']}/{f['referencia']} com ±{f['tolerancia_s']:.0f} s, "
+        f"{f['estimadas']} estimadas)"
+    )
+    print(
+        f"BPM: motor {b['estimado']:.1f} · anotação {b['referencia']:.0f} · "
+        f"erro {b['erro_relativo'] * 100:.1f}% · dobra {b['dobra']:g}× · "
+        f"{'acertou' if b['acertou'] else 'errou'}"
+    )
+    print(
+        f"compasso: motor {c['estimado']} · anotação {c['referencia']} · "
+        f"{'acertou' if c['acertou'] else 'errou'}"
+    )
+    if "batidas" in resultado:
+        bat = resultado["batidas"]
+        down = resultado["downbeats"]
+        print(
+            f"batidas: F {bat['f']:.2f} ({bat['acertos']}/{bat['referencia']} com "
+            f"±{TOLERANCIA_BATIDA_S * 1000:.0f} ms, {bat['estimadas']} estimadas)"
+        )
+        print(
+            f"downbeats: F {down['f']:.2f} ({down['acertos']}/{down['referencia']}; "
+            "derivados do compasso)"
+        )
+
+
+def avaliar_conjunto(harmonix: Path, faixa: str, relatorio: Path) -> int:
+    segmentos = harmonix / "segments" / f"{faixa}.txt"
+    meta_csv = harmonix / "metadata.csv"
+    for caminho in (segmentos, meta_csv, relatorio):
+        if not caminho.is_file():
+            print(f"ERRO: falta {caminho} — sem isso não há número", file=sys.stderr)
+            return 2
+    meta = ler_meta(meta_csv, faixa)
+    if meta is None:
+        print(f"ERRO: a faixa {faixa} não está em {meta_csv}", file=sys.stderr)
+        return 2
+    try:
+        dados = json.loads(relatorio.read_text())
+    except json.JSONDecodeError as erro:
+        print(f"ERRO: relatório inválido: {erro}", file=sys.stderr)
+        return 2
+    imprimir(avaliar(dados, segmentos, meta, harmonix / "beats_and_downbeats" / f"{faixa}.txt"))
+    return 0
+
+
+def autoteste() -> int:
+    """As três medidas nos **dois sentidos**, com anotação e relatório de verdade."""
+    falhas = 0
+    checagens = 0
+
+    def checar(nome: str, obtido: object, esperado: object) -> None:
+        nonlocal falhas, checagens
+        checagens += 1
+        if obtido != esperado:
+            falhas += 1
+            print(f"✘ {nome}: esperado {esperado!r}, veio {obtido!r}")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        raiz = Path(tmp)
+        anotacao = raiz / "segments.txt"
+        anotacao.write_text(
+            "0.0 intro\n10.0 verse\n30.0 chorus\n50.0 verse\n70.0 chorus\n90.0 end\n"
+        )
+        ref = fronteiras([t for t, _ in ler_segmentos(anotacao)])
+        checar("leitor descarta o início e o fim", ref, [10.0, 30.0, 50.0, 70.0])
+
+        def relatorio(inicios: list[float], bpm: float, compasso: int) -> dict:
+            return {
+                "sections": [{"inicio_s": t} for t in inicios],
+                "tempo": {"bpm": bpm},
+                "compasso": {"batidas_por_compasso": compasso},
+            }
+
+        meta = {"BPM": "120", "Time Signature": "4|4"}
+
+        # 1) idêntico acerta tudo
+        r = avaliar(relatorio([0.0, 10.0, 30.0, 50.0, 70.0], 120.0, 4), anotacao, meta)
+        checar("idêntico: F", r["fronteiras"]["f"], 1.0)
+        checar("idêntico: BPM", r["bpm"]["acertou"], True)
+        checar("idêntico: compasso", r["compasso"]["acertou"], True)
+
+        # 2) deslocamento dentro da tolerância ainda acerta
+        r = avaliar(relatorio([0.0, 12.0, 32.0, 52.0, 68.0], 120.0, 4), anotacao, meta)
+        checar("±2 s: F", r["fronteiras"]["f"], 1.0)
+
+        # 3) deslocamento fora da tolerância não acerta
+        r = avaliar(relatorio([0.0, 14.0, 34.0, 54.0, 74.0], 120.0, 4), anotacao, meta)
+        checar("±4 s: F", r["fronteiras"]["f"], 0.0)
+
+        # 4) oitava não é erro de andamento — mas fica declarada
+        r = avaliar(relatorio([0.0, 10.0], 240.0, 4), anotacao, meta)
+        checar("dobro do BPM acerta", r["bpm"]["acertou"], True)
+        checar("dobro do BPM declara a dobra", r["bpm"]["dobra"], 2.0)
+        r = avaliar(relatorio([0.0, 10.0], 60.0, 4), anotacao, meta)
+        checar("metade do BPM acerta", r["bpm"]["acertou"], True)
+        checar("metade do BPM declara a dobra", r["bpm"]["dobra"], 0.5)
+
+        # 5) erro real de andamento não acerta
+        r = avaliar(relatorio([0.0, 10.0], 100.0, 4), anotacao, meta)
+        checar("BPM 6,7% fora erra", r["bpm"]["acertou"], False)
+
+        # 6) compasso errado não acerta
+        r = avaliar(relatorio([0.0, 10.0], 120.0, 3), anotacao, meta)
+        checar("compasso 3 × 4 erra", r["compasso"]["acertou"], False)
+
+        # 7) batidas e downbeats, nos dois sentidos
+        beats = raiz / "beats.txt"
+        beats.write_text(
+            "\n".join(
+                f"{t:.3f}\t{pos}\t{1 + i // 4}" for i, (t, pos) in enumerate(
+                    [(0.5 + 0.5 * k, 1 + k % 4) for k in range(8)]
+                )
+            )
+        )
+        exato = [0.5 + 0.5 * k for k in range(8)]
+        r = avaliar(
+            {
+                "sections": [{"inicio_s": 0.0}],
+                "tempo": {"bpm": 120.0, "batidas_s": exato},
+                "compasso": {"batidas_por_compasso": 4, "inicio_s": 0.5, "compasso_s": 2.0},
+                "audio": {"duracao_s": 4.5},
+            },
+            anotacao,
+            meta,
+            beats,
+        )
+        checar("batidas: F idêntica", r["batidas"]["f"], 1.0)
+        checar("downbeats: F idêntica", r["downbeats"]["f"], 1.0)
+        r = avaliar(
+            {
+                "sections": [{"inicio_s": 0.0}],
+                "tempo": {"bpm": 120.0, "batidas_s": [t + 0.2 for t in exato]},
+                "compasso": {"batidas_por_compasso": 4, "inicio_s": 0.7, "compasso_s": 2.0},
+                "audio": {"duracao_s": 4.7},
+            },
+            anotacao,
+            meta,
+            beats,
+        )
+        checar("batidas 200 ms fora: F 0", r["batidas"]["f"], 0.0)
+        checar("downbeats 200 ms fora: F 0", r["downbeats"]["f"], 0.0)
+
+        # 8) as fixtures reais do Harmonix são lidas
+        fixture = Path(__file__).resolve().parent / "fixtures" / "harmonix"
+        segs = ler_segmentos(fixture / "segments" / "0004_abc.txt")
+        checar("fixture: segmentos (sem o end)", len(segs), 9)
+        checar("fixture: primeira fronteira", segs[1][0], 2.666656)
+        batidas = ler_batidas(fixture / "beats_and_downbeats" / "0004_abc.txt")
+        checar("fixture: batidas", len(batidas), 12)
+        checar("fixture: downbeats", sum(1 for _, pos, _ in batidas if pos == 1), 3)
+        linha = ler_meta(fixture / "metadata.csv", "0004_abc")
+        checar("fixture: BPM", linha["BPM"] if linha else None, "94")
+        checar("fixture: compasso", numerador_compasso(linha["Time Signature"]) if linha else None, 4)
+        # identidade contra a própria anotação: 1,0
+        r = avaliar(relatorio([t for t, _ in segs], 94.0, 4),
+                    fixture / "segments" / "0004_abc.txt", linha or {})
+        checar("fixture: F contra si mesma", r["fronteiras"]["f"], 1.0)
+
+    if falhas == 0:
+        print(f"autoteste: {checagens} checagens, todas como esperado")
+    return 1 if falhas else 0
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    ap.add_argument("--harmonix", help="diretório do conjunto (segments/, beats_and_downbeats/, metadata.csv)")
+    ap.add_argument("--faixa", help="nome da faixa no conjunto (ex.: 0004_abc)")
+    ap.add_argument("--relatorio", help="JSON do motor: mir <audio> --json")
+    ap.add_argument("--autoteste", action="store_true", help="mede a régua nos dois sentidos")
+    args = ap.parse_args()
+
+    if args.autoteste:
+        return autoteste()
+    if not (args.harmonix and args.faixa and args.relatorio):
+        ap.error("informe --harmonix, --faixa e --relatorio (ou use --autoteste)")
+    return avaliar_conjunto(Path(args.harmonix), args.faixa, Path(args.relatorio))
+
+
+if __name__ == "__main__":
+    sys.exit(main())
