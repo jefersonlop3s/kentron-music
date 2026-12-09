@@ -214,5 +214,22 @@ Hoje:
 | validação (outra gravação) | **−1,67 dB** | +0,01 | +13,13 |
 
 **O lote funciona quando a validação passar de 0 dB** — ou seja, quando separar
-uma gravação nova for melhor que não fazer nada. Não há número mágico de
-gravações: o primeiro lote é o teste, e o resultado dele dimensiona o segundo.
+uma gravação nova for melhor que não fazer nada.
+
+**Resultado do primeiro lote (2026-12-09, órgão × piano): cumprido.** Duas dobras,
+as duas positivas:
+
+| dobra | treino | validação | oráculo |
+|---|---|---|---|
+| treina tonewheel → valida sustentado | +10,76 dB | **+6,08 dB** | +14,13 |
+| treina sustentado → valida tonewheel | +13,47 dB | **+3,14 dB** | +10,86 |
+
+Antes do lote (piano × guitarra, sem órgão): **−1,67 dB**. A diferença é o
+material: o órgão tinha **zero** gravações sustentadas; agora tem duas tomadas.
+
+**Limites declarados:** treino e validação do órgão são o **mesmo patch**
+(performances diferentes), então é transferência entre **tomadas**, não entre
+instrumentos; são **duas** dobras, sem intervalo de confiança; e o par órgão ×
+piano é timbrísticamente distante — o par difícil (violão × guitarra limpa)
+continua sem teste. Não há número mágico de gravações: duas tomadas por classe
+já mudaram o sinal.

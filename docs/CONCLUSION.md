@@ -3840,3 +3840,10 @@ sustenta quando a tecla fica presa (0,90), mas a subclasse 1b não é decidível
 órgão e pad atacam como teclado, e a retenção não separa órgão de piano com
 pedal (0,90 × 0,94). O decaimento em 1–3 s é o candidato, ainda não medido de
 forma confiável.
+
+## 2026-12-09 · O primeiro lote destrava a transferência
+
+Duas tomadas de órgão do SampleTank bastaram para o teste entre gravações virar
+positivo nas duas dobras: +6,08 dB e +3,14 dB, contra −1,67 dB antes do lote. O
+critério do plano de coleta está cumprido, com limites declarados: mesmo patch
+nos dois lados do órgão, duas dobras e um par timbrísticamente distante.

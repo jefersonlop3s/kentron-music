@@ -62,5 +62,9 @@ Ou seja: o patch não é percussivo por natureza; os acordes "curtos" foram
 - **1b (sustentado) não é decidível pelas features atuais.** Sem uma feature de
   decaimento em segundos, o motor deve continuar dizendo 1a/Indefinido — e a
   abstenção é preferível a afirmar "sustentado" com 0,90 × 0,94 de margem.
-- **Para o separador**, o material novo é o que faltava: 97 s de órgão + 69 s de
-  órgão sustentado + 195 s de pad, todos limpos.
+- **Para o separador, o material novo destravou a transferência.** Com as duas
+  tomadas de órgão (97 s percussivo + 69 s sustentado) e três de piano, o teste
+  entre gravações virou **positivo em duas dobras**: **+6,08 dB** (treina no
+  tonewheel, valida no sustentado) e **+3,14 dB** (o inverso), contra **−1,67 dB**
+  antes do lote. Limites: mesmo patch nos dois lados, duas dobras, par
+  timbrísticamente distante (órgão × piano).

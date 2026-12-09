@@ -1,4 +1,15 @@
 # Changelog
+## [medir] O primeiro lote destrava a transferência: +6,08 e +3,14 dB (2026-12-09)
+
+Com as duas tomadas de órgão do SampleTank (97 s percussivo e 69 s sustentado) e
+três de piano, o teste entre gravações virou **positivo nas duas dobras**:
+**+6,08 dB** (treina no tonewheel, valida no sustentado) e **+3,14 dB** (o
+inverso), contra **−1,67 dB** antes do lote. O critério do plano de coleta
+(validação > 0) está cumprido. **Limites:** treino e validação do órgão são o
+mesmo patch (performances diferentes), são duas dobras sem intervalo de
+confiança, e o par órgão × piano é timbrísticamente distante — o par difícil
+(violão × guitarra limpa) continua sem teste.
+
 ## [medir] Captura do SampleTank: 3 tomadas limpas e o 1b que não fecha (2026-12-09)
 
 O standalone não grava; com o agregado `Kentron Captura` (BlackHole + caixas) e
