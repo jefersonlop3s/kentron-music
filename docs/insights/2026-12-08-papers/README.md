@@ -124,7 +124,8 @@ material rotulado.
 | **ChainSep** (`asip-cslt/ChainSep`) | **NENHUMA** (`license: null`) | **estudo local apenas** — não entra no produto |
 | **CLAPSep** (`Aisaka0v0/CLAPSep`, a base do ChainSep) | **MIT** | **caminho licenciado** para a separação por consulta |
 | Pesos **CLAP** (`lukewys/laion_clap`) | **CC0-1.0** | livre |
-| **M0TET** (`Junst/M0TET`) | **MIT** | spike permitido |
+| **M0TET** (`Junst/M0TET`) | código **MIT**, **pesos CC-BY-NC-4.0** | **fora do produto** (regra: nada NC) — estudo local |
+| **LC-Beating** (`meteroad/LC-beating`) | código **MIT**, **sem checkpoint** (só treino) | **bloqueado** — exigiria treinar em base licenciada |
 
 **Consequência:** o ChainSep (o paper) é **estudo local**; a **ideia** (ordem
 fácil→difícil, contexto dos eventos já separados) pode ser implementada sobre o
@@ -183,3 +184,20 @@ conhecida. Consultas `organ` e `guitar`:
   AudioCaps/MUSIC21). **O gap das famílias continua aberto**, e não há número a
   publicar em favor da ideia. Para decidir, o caminho é o `evaluation/` oficial
   nos benchmarks dele — não o nosso material.
+
+## O veredito do lote: nenhum modelo adotável (2026-12-08)
+
+Os três candidatos de modelo caíram por motivos diferentes:
+
+| paper | código | pesos | veredito |
+|---|---|---|---|
+| **CLAPSep** (base do ChainSep) | MIT | **CLAP CC0** | **licença limpa** — mas **não separa** o nosso material (verdade controlada) |
+| **ChainSep** | **sem licença** | — | estudo local |
+| **M0TET** | MIT | **CC-BY-NC-4.0** | **fora do produto** (regra do projeto) |
+| **LC-Beating** | MIT | **não publicados** (só treino) | bloqueado |
+
+**Conclusão:** o lote **não entrega modelo pronto** para o motor. O que ele entrega
+é **método e referência** — e a decisão de **não** adotar peso NC nem peso sem
+licença é o resultado mais valioso. Para o gap das famílias, o caminho segue:
+**CLAPSep (licença limpa) testado in-domain** nos benchmarks do paper, ou modelo
+próprio; para batida online, **treinar o LC-Beating** com base licenciada.

@@ -1,4 +1,13 @@
 # Changelog
+## [docs] Licenças do lote: M0TET é NC e LC-Beating não tem pesos (2026-12-08)
+
+Checagem final dos candidatos de modelo: **M0TET** tem código MIT mas **pesos
+CC-BY-NC-4.0** (fora do produto, regra do projeto); **LC-Beating** é MIT **sem
+checkpoint** (só o treino); **ChainSep** não tem licença; o único de licença
+limpa é o **CLAPSep (MIT + CLAP CC0)**, que **não separou** o nosso material no
+teste com verdade. **O lote não entrega modelo adotável** — entrega método e
+referência, e evita adotar peso NC.
+
 ## [feat] Tempo de ataque (1a×1b), abstenção do órgão e parser de cifra (2026-12-08)
 
 **Motor:** o tempo de subida do envelope (10%→pico, **limitado a 250 ms**) passa

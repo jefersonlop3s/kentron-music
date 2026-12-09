@@ -3756,3 +3756,9 @@ material in-domain ou o evaluation oficial.
 órgão (corr 0,81) mas não melhora o mix (0,862); a consulta guitar falha (devolve
 o órgão; −15,4 dB). O modelo roda, mas não separa o nosso material (fora de
 distribuição). O gap das famílias continua aberto.
+
+## 2026-12-08 · Licenças do lote: nenhum modelo adotável
+
+M0TET é NC nos pesos, LC-Beating não publica checkpoints, ChainSep não tem
+licença; o único limpo (CLAPSep MIT + CLAP CC0) não separou o nosso material. O
+lote entrega método e referência, não modelo.
