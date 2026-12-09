@@ -3937,3 +3937,9 @@ taxonomia já declara ambíguo. Medindo cada fonte sozinha, 10 de 11 vão para o
 grupo certo (órgão 99,6%; guitarras 96,1/82,4%; violões 93,5/80,2%) e a única
 falha é uma gravação de piano (`ig_Clm`, 80,2% em cordas). As misturas ficam como
 medida secundária.
+
+## 2026-12-09 · A classe por papel é completa: dois instrumentos juntos
+
+Órgão + piano somados caem no `teclado` (+16,16 dB contra a soma, 0,9% de
+vazamento); guitarra + violão somados caem em `cordas` (+27,63 dB, 0,4% de
+vazamento). A classe absorve o conjunto que o músico toca, não um instrumento.

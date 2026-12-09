@@ -1,4 +1,12 @@
 # Changelog
+## [docs] ADR-0033: completude da classe — dois instrumentos juntos (2026-12-09)
+
+O dono apontou o caso que faltava: **órgão + piano** (mesmo músico ou dois) tem de
+cair no teclado. Medido com o agrupamento, contra a **soma** das duas fontes:
+teclado (órgão+piano) **+16,16 dB** com **0,9%** de vazamento para cordas; cordas
+(guitarra+violão) **+27,63 dB** com **0,4%** para teclado. É o que sustenta a
+abstração por papel: a classe carrega o conjunto inteiro, não um instrumento.
+
 ## [docs] ADR-0033: evidência corrigida — atribuição por fonte, não por pares (2026-12-09)
 
 O dono apontou **viés de seleção** na evidência: parear órgão **com efeitos** com

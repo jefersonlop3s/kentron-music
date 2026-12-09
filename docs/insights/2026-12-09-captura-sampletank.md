@@ -268,6 +268,12 @@ variante que somava `bass` ao teclado recuperava 1,4 dB no `ig_Clm` (−1,66 →
 −0,29) e foi **recusada**: tirar energia do baixo para o teclado estraga um stem
 que já está bom.
 
+**Completude da classe (dois instrumentos juntos):** somando **órgão + piano**, o
+stem `teclado` (piano+other) devolve **+16,16 dB** contra a soma das duas fontes,
+com **0,9%** de vazamento para `cordas`; somando **guitarra + violão**, o stem
+`cordas` devolve **+27,63 dB**, com **0,4%** para `teclado`. A classe por papel
+carrega o conjunto inteiro, não um instrumento.
+
 **Consequência para a decisão:** o nível 1 pode ser prometido para pad/órgão/
 cordas e para 3 dos 4 pianos; **piano × guitarra** fica fora **naquela gravação**
 (`ig_Clm`) até o separador melhorar. O nível 2 (subdividir teclado; subdividir

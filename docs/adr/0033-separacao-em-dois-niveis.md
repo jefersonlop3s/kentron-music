@@ -48,6 +48,19 @@ dela vai:
 (`ig_Clm`): 80,2% da energia dele cai em `cordas`. Não é o pareamento — é aquela
 gravação.
 
+**Completude da classe: dois instrumentos ao mesmo tempo.** A classe tem de
+absorver **todos** os instrumentos dela — inclusive quando soam juntos (mesmo
+músico ou dois). Medido com o agrupamento, comparando o grupo com a **soma** das
+duas fontes:
+
+| caso | grupo vs soma | vazamento para o outro grupo |
+|---|---|---|
+| **órgão + piano** (ambos teclado) | **+16,16 dB** | **0,9%** da energia |
+| **guitarra + violão** (ambos cordas) | **+27,63 dB** | **0,4%** da energia |
+
+É o que sustenta a abstração por **papel**: a classe não é “um instrumento”, é o
+conjunto que o músico toca — e o agrupamento o carrega inteiro.
+
 **Medição secundária: misturas com verdade conhecida.** Confirma o desenho e
 localiza a falha do piano, mas **não** serve como evidência contra ele quando o
 par é intrinsecamente ambíguo:
