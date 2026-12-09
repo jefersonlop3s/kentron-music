@@ -150,6 +150,37 @@ fn main() {
             querido.join(" ")
         );
     }
+    if std::env::var_os("DEPURAR").is_some() {
+        println!("\n--- depuração: fluxo e onsets crus ---");
+        for (nome, audio, _) in [
+            ("decaimento", decaimento_legato(), 0),
+            ("tremolo", tremolo(), 0),
+            ("subida", subida_lenta(), 0),
+            ("percussão", percussao(), 0),
+        ] {
+            let passo = (0.01 * TAXA as f32) as usize;
+            let env: Vec<f32> = audio
+                .amostras
+                .chunks(passo)
+                .map(|b| (b.iter().map(|v| v * v).sum::<f32>() / b.len() as f32).sqrt())
+                .collect();
+            let fluxo = mir_engine::onset::fluxo_espectral(&env);
+            let crus = mir_engine::onset::detectar(&fluxo, 1.0 / 0.01);
+            let tempos: Vec<String> = crus
+                .iter()
+                .take(10)
+                .map(|(t, _)| format!("{t:.2}"))
+                .collect();
+            println!(
+                "{nome:<12} env max {:.3} | fluxo max {:.1} | crus {} [{}]",
+                env.iter().copied().fold(0.0f32, f32::max),
+                fluxo.iter().copied().fold(0.0f32, f32::max),
+                crus.len(),
+                tempos.join(" ")
+            );
+        }
+    }
+
     println!("\n{falhas} caso(s) fora do esperado");
     if falhas > 0 {
         std::process::exit(1);
