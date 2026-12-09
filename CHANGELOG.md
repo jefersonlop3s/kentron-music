@@ -1,4 +1,13 @@
 # Changelog
+## [feat] MIDI do roteiro de captura, com o silêncio que a análise exige (2026-12-09)
+
+`scripts/gerar-midi-amostras.py` gera os três MIDI do plano de coleta (notas
+C2–C5, maior diatônica, cromática semitom a semitom) com **2 s de nota e 0,75 s
+de silêncio** entre elas, velocity fixa 100 — o gap é requisito da regra de
+identidade (≥ 0,35 s), sem ele o arquivo não é analisável. Verificado: 22 notas,
+ataque a cada 2,75 s. Os arquivos vão para
+`~/Music/kentron-amostras/roteiro-midi/` e servem para todos os patches.
+
 ## [feat] Teste de transferência entre gravações como ferramenta do projeto (2026-12-09)
 
 `scripts/medir-transferencia.py` tira o teste que decide do `/tmp` e o deixa

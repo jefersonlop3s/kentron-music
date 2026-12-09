@@ -132,9 +132,23 @@ Por instrumento, **um arquivo por escala**, com estas exigências:
 | violão | nylon | aço |
 | guitarra | limpa | OD/distorção |
 
-Escalas por arquivo: **notas C2, C3, C4, C5** (3 s cada), **maior diatônica
-C2–C5** e **cromática C2–C5** (semitom a semitom). Nome:
+Escalas por arquivo: **notas C2, C3, C4, C5**, **maior diatônica C2–C5** e
+**cromática C2–C5** (semitom a semitom). Nome:
 `<instrumento>_<patch>_<tipo>_<registro>.wav`, na pasta do §4.
+
+**Os MIDI já estão prontos** — `scripts/gerar-midi-amostras.py` escreve em
+`~/Music/kentron-amostras/roteiro-midi/`:
+
+| arquivo | notas | duração |
+|---|---|---|
+| `notas_C2_C3_C4_C5.mid` | 4 | 11 s |
+| `maior_C2-C5.mid` | 22 | 60 s |
+| `cromatica_C2-C5.mid` | 37 | 102 s |
+
+Cada nota dura **2 s** e o silêncio entre elas é **0,75 s** (verificado: ataque a
+cada 2,75 s), velocity fixa 100, 120 BPM. O render é: carregar o MIDI no DAW,
+escolher o patch no SampleTank, gravar. Os três arquivos servem para **todos** os
+patches — troca o instrumento e renderiza de novo.
 
 ### 6.4 O experimento que isso habilita (e o que ele NÃO prova)
 
