@@ -4021,3 +4021,10 @@ O A/B em nível igual mostrou que +6 dB em 1,2–5 kHz melhora em 3/3 músicas c
 teclado e só levanta vazamento nas sem teclado (08, 13). O portão passa a ser por
 identidade: `Corda` no stem de teclado ⇒ mudo por padrão, com aviso e opção de
 ouvir; `Indefinido` não conta (o órgão mede assim). Presença só quando detectado.
+
+## 2026-12-09 · Refino por resíduo: avaliado e não adotado
+
+Com verdade conhecida, o refino dá +0,49 dB no piano e perde 1,2–1,56 dB na
+guitarra; o guia de 2 s preenche buracos no tempo, e o nosso defeito é filtragem.
+O teste de nulidade impresso é vacuidade (soma o erro de volta); a real é
+−47,1 dBFS. Pesos propostos são NC. Ficam a presença e o ganho por stem.

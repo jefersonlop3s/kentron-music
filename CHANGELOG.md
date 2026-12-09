@@ -1,4 +1,16 @@
 # Changelog
+## [medir] Refino por resíduo: não melhora no nosso material e custa SDR (2026-12-09)
+
+Avaliado o `refinar_stems.py` do insight (resíduo + máscaras de Wiener + guia de
+2 s, prometendo +3 dB) com **verdade conhecida** (piano + guitarra isolados):
+melhor ajuste (`λ=0`) dá **+0,49 dB** no piano e **perde 1,2–1,56 dB** na
+guitarra. O guia longo preenche **buracos no tempo**, mas o nosso defeito é
+**filtragem** (piano perde 2–16 kHz); e a re-mascaragem é **limitada pelo guia**.
+O **teste de nulidade impresso é vacuidade** — o script soma o erro de volta em
+`outros`; a nulidade real é **−47,1 dBFS**. Os pesos propostos (BS-RoFormer SW)
+são **CC-BY-NC-SA** ⇒ pesquisa, não produto. Para o nosso defeito valem a
+presença (+6 dB, 3/3) e o ganho; o ganho real viria de separador melhor.
+
 ## [feat] Portão do teclado por identidade e presença de escuta (2026-12-09)
 
 O dono corrigiu a leitura: "teclado baixo" era **volume e definição**. A/B em
