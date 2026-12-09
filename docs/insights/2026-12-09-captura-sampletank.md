@@ -104,3 +104,40 @@ A nota que escapou (245,10 s) mede `ret1s 0,89` — consistente com sustentaçã
 (exigir um **degrau de energia** no onset, não só um pico de fluxo) ou trocar a
 feature para decaimento espectral. Nenhuma das duas foi feita — e sem isso o 1b
 continua **não decidível**.
+
+## 5. Strings sem tremolo: material do YouTube (2026-12-09)
+
+O dono indicou três backing tracks em dó. Medidos:
+
+| vídeo | duração | família | modulação | retenção 300 ms |
+|---|---|---|---|---|
+| `PbhuEDrLS3Q` — *Pad e Pads em C Maior* | 5:01 | Teclado | 19 cents | 0,52 |
+| `ON3ECcNGaWg` — *Pad em C / Worship Pad Shimmer* | 10:00 | Indefinido | **48 cents** | 0,79 |
+| `yNsvKbxlnLk` — *String Pad Key of C* | 10:30 | Teclado | **18 cents** | **0,93** |
+
+O terceiro é o **strings sem tremolo** que faltava: triagem **aceita** (voz 0%;
+`other` 98,8% — um só instrumento) e retenção alta com modulação baixa. Guardei
+120 s em `capturas/pad_strings_youtube_120s.wav`. O "shimmer" tem 48 cents — é
+modulação por definição, não serve.
+
+**Licença:** são backing tracks de YouTube, com direitos. Servem para **medir**
+(o que este documento faz), **não** para treinar peso publicável — a mesma regra
+do SampleTank, e aqui com menos margem ainda.
+
+## 6. Por que o 1b ainda não fecha (e não é o horizonte)
+
+O motor tem **dois caminhos de medição**: `familia()` chama `medir_features`, que
+recalcula ataque/retenção a partir dos onsets das notas (janela de pico de
+**80 ms**); o dump por nota usa `notas_isoladas`, onde estão `ret1000`/`ret2000`.
+A decisão de família **não vê** os horizontes longos que eu acrescentei.
+
+Mesmo que visse, não resolveria: o pad **infla** (ret1s 0,4–1,7 — ele cresce, não
+decai) e o piano com pedal fica em 0,78–1,16. Os dois seguram; o que os separa é
+o **tempo de subida do ataque** (piano < 20 ms, pad ~400 ms), e esse número o
+motor não mede de forma confiável porque o detector de onset dispara no **fluxo
+do tremolo/soltura**, não no início da nota.
+
+**Conclusão:** 1b não é um problema de horizonte de retenção — é de **medição do
+ataque**. O caminho é uma única implementação de ataque (subida de 10%→90% do
+máximo da nota, em 1 s, com o onset tirado da subida de RMS), com teste em piano
+(rápido), pad (lento) e tonewheel (rápido e sustentado).

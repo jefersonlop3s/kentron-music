@@ -3885,3 +3885,11 @@ Com 3 guitarras no treino (tomadas do Reaper de 6/12), o par violão × guitarra
 deu +1,53 numa dobra e −1,52 na invertida. Mais gravações moveram o par de
 claramente negativo para a fronteira, sem cruzar de forma confiável. O par
 distante segue positivo nas duas dobras.
+
+## 2026-12-09 · Strings sem tremolo, e o 1b é ataque, não horizonte
+
+O *String Pad Key of C* do YouTube é fonte limpa (retenção 0,93, modulação 18
+cents) e virou material de medição. O 1b não fecha porque a família usa um
+caminho com janela de pico de 80 ms, e mesmo os horizontes longos não separam:
+o pad infla e o piano com pedal segura. O que separa é o tempo de subida, que o
+onset por fluxo não mede.

@@ -1,4 +1,16 @@
 # Changelog
+## [medir] Strings sem tremolo (YouTube) e por que o 1b não fecha (2026-12-09)
+
+Medidos os três backing tracks indicados: o *String Pad Key of C* (`yNsvKbxlnLk`)
+é fonte limpa (voz 0%, `other` 98,8%) com retenção 0,93 e modulação 18 cents —
+o strings sem tremolo que faltava (120 s em `capturas/`). O "shimmer" tem 48
+cents e não serve. **Licença:** YouTube = medir, não treinar peso publicável.
+**Diagnóstico do 1b:** o motor tem dois caminhos (família usa `medir_features`
+com janela de pico de 80 ms; o dump usa `notas_isoladas` com os horizontes
+longos) e a família não vê os horizontes; mesmo vendo, não separaria — o pad
+**infla** (ret1s até 1,7) e o piano com pedal segura em 0,8. O que separa é o
+**tempo de subida do ataque**, que o onset atual (fluxo) não mede.
+
 ## [medir] Par próximo com 3 guitarras: +1,53 e −1,52 — fronteira, não virada (2026-12-09)
 
 Com as tomadas do Reaper de 6/12 (3 guitarras no treino em vez de 2), o par
