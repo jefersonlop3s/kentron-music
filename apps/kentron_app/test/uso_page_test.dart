@@ -198,6 +198,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Could not load the usage report'), findsOneWidget);
+    await tester.tap(find.byType(ExpansionTile).first);
+    await tester.pumpAndSettle();
     expect(find.textContaining('missing file: library.json'), findsOneWidget);
     // O vazio não pode aparecer no lugar do erro.
     expect(
@@ -231,6 +233,8 @@ void main() {
       find.text('Não foi possível carregar o relatório de uso'),
       findsOneWidget,
     );
+    await tester.tap(find.byType(ExpansionTile).first);
+    await tester.pumpAndSettle();
     expect(find.textContaining('missing file'), findsOneWidget);
   });
 }

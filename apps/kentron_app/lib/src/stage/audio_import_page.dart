@@ -1121,7 +1121,7 @@ class _AudioImportPageState extends State<AudioImportPage> {
           if (_erro != null)
             AreaDeErro(
               mensagem: l10n.audioImportFailed,
-              erro: _erro!,
+              detalheTecnico: _erro!,
               onTentarNovamente: _importar,
             ),
           if (_resumo != null) _ResumoDaAnalise(resumo: _resumo!, l10n: l10n),
@@ -2230,11 +2230,14 @@ class _PesosDoSeparador extends StatelessWidget {
           ),
         ],
         if (erro != null)
+          // Mesmo caminho do resto: a frase humana fica visível e o texto do
+          // núcleo vai para "Detalhes técnicos" (visto no retrato de
+          // 2026-12-10 — `Bad state: flutter_rust_bridge…` ocupava a tela).
           Padding(
             padding: const EdgeInsets.only(top: 8),
-            child: Text(
-              '${l10n.pesosBaixarFalhou}: $erro',
-              style: TextStyle(color: cores.error),
+            child: AreaDeErro(
+              mensagem: l10n.pesosBaixarFalhou,
+              detalheTecnico: erro,
             ),
           ),
       ],

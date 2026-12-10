@@ -4182,3 +4182,10 @@ não existirem no motor/telas — cada um é feature, não rádio.
 Cartão de evento com bloco de data em mono e etiquetas; monograma na biblioteca
 com borda dourada para áudio; barra esconde o destino abaixo de 430 px. A troca
 de ListTile por cartão perdeu o onTap e o teste pegou.
+
+## 2026-12-10 · Erro técnico recolhido com parâmetro próprio
+
+`AreaDeErro` separou `erro` (validação, visível) de `detalheTecnico` (recolhido).
+Importação, uso e a seção do separador passaram a usar o recolhido; agenda e
+editor seguem visíveis. O primeiro recolhimento escondeu validação e 8 testes
+pegaram.

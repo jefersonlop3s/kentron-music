@@ -7,8 +7,10 @@ import 'package:material_ui/material_ui.dart';
 /// Carrega o relatório de uso pelo núcleo (`mir_engine::uso`). Função de topo
 /// porque a tela a recebe por injeção: dublê nos testes herméticos, ponte no
 /// app real.
-Future<RelatorioDeUso> carregarRelatorioDeUso(String baseDir, int anoCorrente) =>
-    relatorioDeUso(baseDir: baseDir, anoCorrente: anoCorrente);
+Future<RelatorioDeUso> carregarRelatorioDeUso(
+  String baseDir,
+  int anoCorrente,
+) => relatorioDeUso(baseDir: baseDir, anoCorrente: anoCorrente);
 
 /// O ano corrente do relógio do aparelho.
 ///
@@ -104,7 +106,7 @@ class _UsoPageState extends State<UsoPage> {
           padding: const EdgeInsets.all(24),
           child: AreaDeErro(
             mensagem: l10n.usoLoadFailed,
-            erro: _erro!,
+            detalheTecnico: _erro!,
             onTentarNovamente: _recarregar,
           ),
         ),

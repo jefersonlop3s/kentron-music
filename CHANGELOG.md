@@ -1,4 +1,16 @@
 # Changelog
+## [fix] Erro técnico recolhido, sem esconder a validação (2026-12-10)
+
+O print da importação mostrava `Bad state: flutter_rust_bridge…` na tela. A
+primeira tentativa recolheu **tudo** no `AreaDeErro` e escondeu a **validação**
+do editor de agenda (8 testes reprovaram) — faltava separar os dois donos.
+`AreaDeErro` ganhou `detalheTecnico` (recolhido em "Detalhes técnicos", mono 11)
+ao lado de `erro` (visível, para validação). Importação e uso passaram o texto do
+núcleo pelo novo parâmetro; agenda e editor seguem visíveis. Achado no caminho: a
+seção do separador desenhava o próprio `erro` e virou o segundo caminho do mesmo
+problema — agora usa o `AreaDeErro`. Os testes que provavam o texto do núcleo
+passaram a abrir o detalhe.
+
 ## [feat] Agenda com bloco de data e biblioteca com monograma (2026-12-10)
 
 A agenda mostra a **data** primeiro (bloco mono `13/12` + ano), com o nome e as

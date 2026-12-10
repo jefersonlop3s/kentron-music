@@ -10,15 +10,22 @@ class AreaDeErro extends StatelessWidget {
   const AreaDeErro({
     super.key,
     required this.mensagem,
-    required this.erro,
+    this.erro,
+    this.detalheTecnico,
     this.onTentarNovamente,
   });
 
   /// O que falhou, já localizado (ex.: `agendaLoadFailed`).
   final String mensagem;
 
-  /// A mensagem do núcleo, como ela veio — sem tradução e sem resumo.
-  final String erro;
+  /// Mensagem **curta e legível** (validação, aviso). Fica visível.
+  final String? erro;
+
+  /// O texto do núcleo, como veio — **recolhido**. É para suporte, não para o
+  /// músico: `Bad state: flutter_rust_bridge…` não pode ocupar a tela (visto no
+  /// retrato da importação em 2026-12-10). Separado de [erro] porque o mesmo
+  /// widget serve à validação do editor de agenda, que **tem** de ficar visível.
+  final String? detalheTecnico;
 
   /// Recarrega, quando a tela tem um caminho de recarga. Sem ele, o botão não
   /// aparece: botão que não faz nada é pior que botão ausente.
@@ -39,19 +46,39 @@ class AreaDeErro extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(mensagem, textAlign: TextAlign.center),
-          // **Visível**, não recolhido: este widget também carrega mensagem de
-          // **validação** (o editor de agenda passa "dê um nome ao evento" por
-          // aqui). Recolher tudo escondeu a validação e os testes de agenda
-          // pegaram (2026-12-10). Separar técnico de validação exige um
-          // parâmetro próprio — fica registrado, não improvisado.
-          Text(
-            erro,
-            style: TextStyle(
-              fontSize: 12,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
+          if (erro != null)
+            Text(
+              erro!,
+              style: TextStyle(
+                fontSize: 12,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+              textAlign: TextAlign.center,
             ),
-            textAlign: TextAlign.center,
-          ),
+          if (detalheTecnico != null)
+            Theme(
+              data: Theme.of(
+                context,
+              ).copyWith(dividerColor: Colors.transparent),
+              child: ExpansionTile(
+                tilePadding: EdgeInsets.zero,
+                childrenPadding: const EdgeInsets.only(bottom: 4),
+                title: Text(
+                  l10n.erroDetalhesTecnicos,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                children: <Widget>[
+                  Text(
+                    detalheTecnico!,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontFamily: 'JetBrainsMono',
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                ],
+              ),
+            ),
           if (onTentarNovamente != null) ...<Widget>[
             const SizedBox(height: 16),
             FilledButton(

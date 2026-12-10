@@ -176,3 +176,22 @@ como palavra: `David Quinlan · áudio`.
 **Barra responsiva.** Em 390 px, marca + destino + ações não cabem: `/ Bibliot…`
 e `/ Agenda do cul…` saíam truncados. O kit passou a mostrar o destino só a partir
 de **430 px** — no telefone fica marca + ações, sem texto cortado.
+
+## 12. Erro técnico recolhido — com o parâmetro que separa validação (2026-12-10)
+
+O print da importação mostrava `Bad state: flutter_rust_bridge…` ocupando a tela.
+A primeira tentativa recolheu **tudo** dentro do `AreaDeErro` e escondeu a
+**validação** do editor de agenda (8 testes reprovaram). Faltava o parâmetro:
+
+- `AreaDeErro(mensagem, erro:)` — `erro` **visível**, para validação e aviso;
+- `AreaDeErro(mensagem, detalheTecnico:)` — texto do núcleo **recolhido** em
+  "Detalhes técnicos", mono 11.
+
+A importação e o uso passaram o texto do núcleo por `detalheTecnico`; agenda e
+editor seguem no `erro` visível. Achado no caminho: a seção do **separador**
+desenhava o próprio `erro` com `'${pesosBaixarFalhou}: $erro'` — um segundo
+caminho para o mesmo problema; agora usa o `AreaDeErro` também.
+
+Os testes que provavam o texto do núcleo passaram a **abrir** o detalhe
+(`find.byType(ExpansionTile)`) — a asserção continua provando que a mensagem
+existe, só não finge que ela é a primeira coisa que o músico lê.

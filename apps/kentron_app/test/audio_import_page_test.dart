@@ -420,6 +420,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Não foi possível analisar o áudio'), findsOneWidget);
+    // O texto do núcleo é para suporte: **recolhido** (2026-12-10). Ele continua
+    // na tela, atrás de "Detalhes técnicos" — e o teste abre para provar.
+    await tester.tap(find.byType(ExpansionTile).first);
+    await tester.pumpAndSettle();
     expect(find.textContaining('formato não reconhecido'), findsOneWidget);
   });
 
@@ -1303,6 +1307,14 @@ void main() {
     await tester.tap(find.text('Baixar separador (136 MB)'));
     await tester.pumpAndSettle();
 
+    // O motivo do núcleo é para suporte: **recolhido** (2026-12-10).
+    await tester.scrollUntilVisible(
+      find.byType(ExpansionTile).last,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.byType(ExpansionTile).last);
+    await tester.pumpAndSettle();
     expect(find.textContaining('a origem respondeu 404'), findsOneWidget);
   });
 
