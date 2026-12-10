@@ -55,10 +55,10 @@ Fonte da verdade: os épicos em [`docs/epics/`](epics/README.md). **O mapa de re
 
 ### R1-A · Cifra local utilizável
 - [x] Parser ChordPro e modelo canônico com testes dourados.
-- [ ] Fixtures de parser para acordes invertidos, `6/9` e acidentes duplos (a nomeação já os cobre).
+- [x] Fixtures de parser para acordes invertidos, `6/9` e acidentes duplos — **acharam 3 defeitos** (barra lida como baixo, raiz de um acidente só, classe sem acidente duplo), corrigidos. Ver [fixtures](insights/2026-12-10-fixtures-de-acordes.md).
 - [x] Biblioteca local, setlists e Song Bundle versionado com exportação/restauração. Modelo em memória (`bundle`) e persistência (`bundle_store`, ADR-0006) entregues: diretório com `meta.json` + `song.cho`, índice da biblioteca, setlists, `schema_version` com migração e exportação por cópia. Falta empacotar `score.musicxml`/`tabs/*.atex` e o contêiner único (v1.1).
 - [x] Transposição e renderização nos quatro sistemas (29 testes, incluindo acordes invertidos, `6/9` e acidentes duplos).
-- [ ] Testes de propriedade e regressão ampliada.
+- [x] Testes de propriedade e regressão ampliada — ida-e-volta preserva a **classe** e a raiz transposta preserva a classe nas 12 raízes.
 
 ### R1.1 · Formatos estendidos (entregue 2026-11-24)
 
