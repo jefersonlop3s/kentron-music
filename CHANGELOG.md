@@ -1,4 +1,13 @@
 # Changelog
+## [medir] R1-D: paridade de l10n medida nos três idiomas (2026-12-10)
+
+Auditoria dos ARBs: **474 mensagens** em pt/en/es (paridade exata), **0
+placeholders divergentes**, **0 vazios**; as 8 mensagens iguais entre pt e en são
+nomes próprios (`DADGAD`, `OBS`, `Holyrics`). **Falso positivo recusado:** o `en`
+tem 112 chaves `@` (metadado de placeholder) ausentes nos outros dois — é
+metadado, não texto, e o `check_arb` as filtra. A revisão por **falante nativo**
+segue aberta: é o que nenhum script faz.
+
 ## [fix] R1-A: fixtures de acordes acham três defeitos e são corrigidos (2026-12-10)
 
 As fixtures de inversão, `6/9` e acidente duplo **acharam** o que a frase "a

@@ -4208,3 +4208,9 @@ As fixtures de inversão/6-9/acidente duplo acharam três defeitos (barra lida c
 baixo, raiz de um acidente só, classe sem acidente duplo) — todos corrigidos.
 Propriedades: ida-e-volta preserva a classe; a raiz transposta preserva a classe.
 Fica aberto: semântica de `6/9` e a grafia neutra de `com_baixo`.
+
+## 2026-12-10 · R1-D: paridade de l10n medida
+
+474 mensagens nos três idiomas, 0 placeholders divergentes, 0 vazios. O "112
+chaves só no en" eram metadados `@`, não texto — recusado como defeito. A revisão
+nativa segue aberta.
