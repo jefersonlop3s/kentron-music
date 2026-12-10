@@ -1,4 +1,18 @@
 # Changelog
+## [fix] Estrutura: sai a grade de 15 s, entra auto-similaridade de Foote (F 0,28→0,33)
+
+O placar das 26 faixas do Harmonix revelou que o detector cortava **na grade do
+parâmetro**: intervalo mediano de ~15,2 s entre seções em 23 de 26 faixas, com
+`trecho_minimo_s = 15` e limiar global. Trocado o critério: novidade de **matriz
+de auto-similaridade** (croma normalizado + energia em 7 bandas, escala de 1 s) e
+**kernel de tabuleiro de Foote** (±8 s, **proporcional** ao material — fixo, um
+clipe de 16 s ficava com zero fronteira). Resultado: **F 0,33** (era 0,28) e
+desvio do corte mais próximo com **mediana +0,5 s** (antes 5,5 s). O limite agora
+é **precisão**: 31% dos cortes a ≤3 s da fronteira, o resto espúrio. Registrado
+também o que a régua mostrou e **não** foi resolvido: BPM 21/26 com os 5 erros em
+razão **4:3/3:4** (dobra métrica é decisão, não ajuste) e compasso 16/26 com
+**meio compasso** na maioria.
+
 ## [medir] Harmonix, primeiro número real: estrutura F 0,19 (2026-12-09)
 
 Uma faixa baixada (`0362_crazygirl`, 6|8, 200 s) para validar a cadeia: **BPM

@@ -4115,3 +4115,10 @@ estéreo. Falta o áudio: o loop de download está no insight.
 `0362_crazygirl` (6|8): BPM ok, compasso ok após a régua usar semínimas, mas
 fronteiras F 0,19 (segmentação em período fixo de ~15,5 s) e batidas F 0,17. O
 gargalo da estrutura é o detector; o do andamento era unidade.
+
+## 2026-12-09 · Estrutura: grade de 15 s fora, Foote dentro (F 0,28→0,33)
+
+A régua mostrou a grade (`trecho_minimo_s = 15` com limiar global: ~15,2 s de
+intervalo em 23/26 faixas). Trocada por auto-similaridade + kernel de Foote
+proporcional: F 0,33, desvio mediano +0,5 s. O limite é precisão (31% a ≤3 s).
+BPM 21/26 com erros em razão 4:3/3:4; compasso 16/26 com meio compasso.

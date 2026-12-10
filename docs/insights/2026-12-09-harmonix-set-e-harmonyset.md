@@ -182,3 +182,46 @@ para validar a cadeia inteira — e o resultado já mostra onde o motor erra:
 **unidade** (resolvida); o da estrutura é o **detector**, que hoje mede
 periodicidade de energia e não fronteira musical. As 29 faixas restantes dizem se
 isso é sistemático.
+
+## 11. O placar das 26 faixas, e a primeira correção do detector (2026-12-09)
+
+26 das 30 faixas baixadas e medidas (4 sem áudio — vídeo removido). Placar:
+
+| medida | antes | depois da correção |
+|---|---|---|
+| **fronteiras de estrutura (F)** | **0,28** | **0,33** |
+| BPM | 21/26 | 21/26 |
+| compasso | 16/26 | 16/26 |
+| batidas (F) | 0,31 | 0,31 |
+| downbeats (F) | 0,05 | 0,05 |
+
+### O que a régua pegou (e o que cada número significa)
+
+1. **A "grade de 15 s" era o parâmetro.** O intervalo mediano entre seções do
+   motor era **~15,2 s em 23 das 26 faixas** (CV 0,00 em algumas) — com
+   `trecho_minimo_s = 15` e limiar global, o corte era "o primeiro pico depois de
+   15 s". Isso não é música: é a grade.
+2. **Tirar a grade não melhorou nada** (F 0,27 numa tentativa com
+   `1 − cos` de croma). Medido o desvio: mediana **5,5 s** do corte mais próximo
+   à fronteira — o motor cortava **perto**, não **no** ponto.
+3. **O que melhorou foi o método**: matriz de **auto-similaridade** (croma
+   normalizado + energia em 7 bandas, escala de 1 s) e **kernel de tabuleiro de
+   Foote** (±8 s, proporcional ao material). A F foi a **0,33**, e o desvio
+   passou a **mediana +0,5 s** — quando acerta, acerta no lugar.
+4. **O limite agora é precisão, não desvio:** 31% dos cortes caem a ≤3 s da
+   fronteira e o resto é corte espúrio **dentro** de seção (41% a ≤5 s). Não há
+   viés sistemático para corrigir com deslocamento constante — isso seria
+   ajustar ao conjunto de teste.
+
+### O que **não** foi resolvido (declarado)
+
+- **F 0,33 é fraco**, e melhorar exige outra classe de método (novidade
+  aprendida/embeddings), não mais um parâmetro. Não vou vender 0,33 como bom.
+- **BPM 21/26**: os 5 erros são **razão 4:3 e 3:4** (96↔128, 95↔126, 101↔136,
+  137↔92) — não é oitava, então a dobra de ×2/×0,5 não alcança. Se for para
+  tratar, tem de ser uma dobra **métrica** declarada (3:4), e decidida com o
+  dono, porque 3:4 é uma relação musical real (hemíola), não um erro de leitura.
+- **Compasso 16/26**: os erros são 2 ou 3 onde a verdade é 4 — o motor pega
+  **meio compasso** na maioria. `5/4` numa faixa 4|4 (0330) é erro puro.
+- **Downbeats F 0,05** — derivados do compasso, e o compasso erra em 10/26; o
+  número baixo é consequência, não medida independente.

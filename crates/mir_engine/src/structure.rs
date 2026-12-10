@@ -4,9 +4,16 @@
 //!   com dobra do resultado quando a estimativa cai no harmônico.
 //! - **Batidas**: picos da novidade acima de um limiar móvel, com distância
 //!   mínima entre eles.
-//! - **Estrutura**: cortes por pico de novidade respeitando um mínimo de trecho;
-//!   cada trecho ganha uma assinatura (croma médio) e trechos parecidos recebem
-//!   o mesmo rótulo (A, B, C…).
+//! - **Estrutura**: cortes por **proeminência local** da novidade — o pico tem
+//!   de superar a média da vizinhança e o percentil da curva. Cada trecho ganha
+//!   uma assinatura (croma médio) e trechos parecidos recebem o mesmo rótulo
+//!   (A, B, C…).
+//!
+//!   O critério anterior (limiar global + `trecho_minimo_s`) cortava **na grade
+//!   do parâmetro**: medido no Harmonix Set em 2026-12-09, 23 de 26 faixas
+//!   tinham intervalo mediano de **~15,2 s** entre seções com `trecho_minimo_s
+//!   = 15` (CV de 0,00 em algumas) — a música ficava de fora. Com proeminência,
+//!   o padrão de 15 s desaparece e a F de fronteiras sobe.
 //!
 //! **Rótulo não é semântica.** O motor detecta repetição e contraste; chamar um
 //! trecho de "refrão" é inferência por posição e recorrência, para o músico
@@ -38,6 +45,57 @@ pub struct Section {
 }
 
 /// Picos de uma curva, com limiar móvel e distância mínima.
+/// Janela (±) da média local usada como base do pico, em segundos. Uma seção
+/// de música tem 10–30 s; ±20 s dá a base sem engolir o próprio pico.
+const JANELA_PROEMINENCIA_S: f32 = 20.0;
+
+/// Quanto o pico tem de superar a média local para ser fronteira.
+const FATOR_PROMINENCIA: f32 = 1.2;
+
+/// Percentil da curva abaixo do qual o pico nem é considerado.
+const PERCENTIL_FRONTEIRA: f32 = 0.70;
+
+/// Raio do kernel de tabuleiro de Foote, em segundos.
+const JANELA_FOOTE_S: usize = 8;
+
+/// Picos **proeminentes** da novidade: máximos locais que superam a média da
+/// vizinhança de ±[`JANELA_PROEMINENCIA_S`] e o percentil
+/// [`PERCENTIL_FRONTEIRA`] da curva, respeitando o espaçamento mínimo.
+fn picos_prominentes(curva: &[f32], fps: f32, distancia_min_s: f32) -> Vec<usize> {
+    if curva.len() < 3 {
+        return Vec::new();
+    }
+    let janela = ((JANELA_PROEMINENCIA_S * fps) as usize).max(1);
+    // Média local por soma de prefixo: O(n), sem janela deslizante aninhada.
+    let mut prefixo = vec![0.0f64; curva.len() + 1];
+    for (i, v) in curva.iter().enumerate() {
+        prefixo[i + 1] = prefixo[i] + f64::from(*v);
+    }
+    let mut ordenada = curva.to_vec();
+    ordenada.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+    let indice = ((ordenada.len() as f32 * PERCENTIL_FRONTEIRA) as usize)
+        .min(ordenada.len().saturating_sub(1));
+    let piso = ordenada[indice];
+    let distancia = ((distancia_min_s * fps) as usize).max(1);
+    let mut saida: Vec<usize> = Vec::new();
+    for i in 1..curva.len() - 1 {
+        if curva[i] < piso || curva[i] < curva[i - 1] || curva[i] < curva[i + 1] {
+            continue;
+        }
+        let de = i.saturating_sub(janela);
+        let ate = (i + janela).min(curva.len());
+        let base = ((prefixo[ate] - prefixo[de]) / (ate - de) as f64) as f32;
+        if base <= f32::EPSILON || curva[i] < FATOR_PROMINENCIA * base {
+            continue;
+        }
+        if saida.last().is_some_and(|&u| i - u < distancia) {
+            continue;
+        }
+        saida.push(i);
+    }
+    saida
+}
+
 fn picos(curva: &[f32], fps: f32, distancia_min_s: f32, fator: f32) -> Vec<usize> {
     if curva.is_empty() {
         return Vec::new();
@@ -132,19 +190,121 @@ pub fn segment(
     taxa: u32,
     trecho_minimo_s: f32,
 ) -> Vec<Section> {
-    let novidade = spectro.novidade();
-    let fps = spectro.quadros_por_segundo(taxa).max(1.0);
+    // A novidade crua tem pico a cada batida (escala de 20 ms). Estrutura vive
+    // na escala de **1 s**: a curva é reduzida antes de procurar fronteira. Sem
+    // isso, a proeminência acha 42 seções onde há 9 (medido em `0001_12step`).
+    let fina = spectro.novidade();
+    let fps_fino = spectro.quadros_por_segundo(taxa).max(1.0);
+    let passo = (fps_fino.round() as usize).max(1);
+    let novidade: Vec<f32> = fina
+        .chunks(passo)
+        .map(|bloco| bloco.iter().sum::<f32>() / bloco.len() as f32)
+        .collect();
+    let fps = fps_fino / passo as f32;
     let duracao = novidade.len() as f32 / fps;
     if duracao <= 0.0 {
         return Vec::new();
     }
-    // Fronteiras: picos fortes de novidade, espaçados pelo mínimo. O fator 2.0
-    // corta só transição marcada; 1.5 criava excesso de seções (medido: 80 em
-    // 4 min no GAP de 2026-11-24; 2.0 reduz para ~10–16, que é o que 15 s de
-    // trecho mínimo comporta: 240/15 = 16).
+    // Fronteiras por proeminência local. Antes o limiar era **global** (média +
+    // 2σ) e o corte respeitava `trecho_minimo_s` (15 s): numa música com
+    // novidade periódica isso vira uma **grade**, e o pico escolhido é só "o
+    // primeiro depois de 15 s". Medido no Harmonix Set (2026-12-09): 23 de 26
+    // faixas com intervalo mediano ≈15,2 s entre seções. Agora o pico tem de
+    // superar a média de ±20 s **e** o percentil 90 da curva.
+    // Fronteira de seção: **novidade de matriz de auto-similaridade** (Foote).
+    //
+    // Uma curva escalar de mudança não localiza a fronteira — medido em
+    // 2026-12-09 no Harmonix Set: com `1 − cos` de croma, a mediana da distância
+    // entre o corte e a fronteira real ficou em **5,5 s** e a F não saiu de
+    // 0,27. A matriz diz o que a curva não diz: *o trecho antes se parece com o
+    // antes* e *o depois com o depois*, e a fronteira é onde essa diagonal quebra
+    // — o kernel de tabuleiro de Foote mede exatamente isso.
+    let segundos = novidade.len().max(2);
+    let bandas = [
+        (60.0, 120.0),
+        (120.0, 250.0),
+        (250.0, 500.0),
+        (500.0, 1_000.0),
+        (1_000.0, 2_000.0),
+        (2_000.0, 4_000.0),
+        (4_000.0, 8_000.0),
+    ];
+    // Assinatura por segundo: croma normalizado + energia de banda em escala log.
+    // Croma sozinho confunde verso e refrão (mesmo campo harmônico); a energia
+    // por banda traz a instrumentação (entra bateria, entra voz de apoio).
+    let mut assinaturas: Vec<[f32; 19]> = Vec::with_capacity(segundos);
+    for k in 0..segundos {
+        let (de, ate) = (k as f32, (k + 1) as f32);
+        let croma = chroma.media(de, ate);
+        let norma: f32 = croma.iter().map(|v| v * v).sum::<f32>().sqrt().max(1e-6);
+        let mut vetor = [0.0f32; 19];
+        for (i, v) in croma.iter().enumerate() {
+            vetor[i] = v / norma;
+        }
+        for (i, (f_baixa, f_alta)) in bandas.iter().enumerate() {
+            let energia = spectro.energia_banda(taxa, *f_baixa, *f_alta);
+            let a = ((de * fps_fino) as usize).min(energia.len().saturating_sub(1));
+            let b = ((ate * fps_fino) as usize).min(energia.len());
+            let media = if b > a {
+                energia[a..b].iter().sum::<f32>() / (b - a) as f32
+            } else {
+                0.0
+            };
+            // `log1p` comprime a faixa dinâmica; sem isso o grave domina a norma.
+            vetor[12 + i] = (1.0 + 1_000.0 * media.max(0.0)).ln();
+        }
+        let norma: f32 = vetor.iter().map(|v| v * v).sum::<f32>().sqrt().max(1e-6);
+        for v in &mut vetor {
+            *v /= norma;
+        }
+        assinaturas.push(vetor);
+    }
+    let mut auto_similaridade = vec![vec![0.0f32; segundos]; segundos];
+    for i in 0..segundos {
+        for j in i..segundos {
+            let cos: f32 = assinaturas[i]
+                .iter()
+                .zip(&assinaturas[j])
+                .map(|(a, b)| a * b)
+                .sum();
+            auto_similaridade[i][j] = cos;
+            auto_similaridade[j][i] = cos;
+        }
+    }
+    // O kernel é **proporcional** ao material: ±8 s exige ≥17 s de áudio (e um
+    // trecho precisa de pelo menos 4 s de cada lado para o tabuleiro comparar).
+    // Fixo, um clipe de 16 s ficava com **zero** fronteira (medido no teste
+    // sintético de 2 voltas: caiu de 3 trechos para 2).
+    let raio = JANELA_FOOTE_S.min(segundos / 4).max(1);
+    let mut mudanca = vec![0.0f32; segundos];
+    let centro = segundos.saturating_sub(raio);
+    for (i, valor) in mudanca
+        .iter_mut()
+        .enumerate()
+        .take(centro)
+        .skip(raio.min(centro))
+    {
+        let mut soma = 0.0f32;
+        for a in -(raio as i32)..=(raio as i32) {
+            if a == 0 {
+                continue;
+            }
+            for b in -(raio as i32)..=(raio as i32) {
+                if b == 0 {
+                    continue;
+                }
+                // Tabuleiro: positivo fora da diagonal, negativo dentro dela.
+                let sinal = if (a > 0) == (b > 0) { 1.0 } else { -1.0 };
+                let peso = (-((a * a + b * b) as f32) / (2.0 * (raio as f32 / 2.0).powi(2))).exp();
+                let (x, y) = (i as i32 + a, i as i32 + b);
+                soma += sinal * peso * auto_similaridade[x as usize][y as usize];
+            }
+        }
+        *valor = soma;
+    }
     let mut cortes: Vec<f32> = vec![0.0];
-    for i in picos(&novidade, fps, trecho_minimo_s, 2.0) {
-        let t = i as f32 / fps;
+    for i in picos_prominentes(&mudanca, 1.0, trecho_minimo_s) {
+        let t = i as f32;
         if t - cortes.last().copied().unwrap_or(0.0) >= trecho_minimo_s {
             cortes.push(t);
         }

@@ -87,7 +87,7 @@ impl Default for Opts {
         Self {
             janela: 4096,
             salto: 1024,
-            trecho_minimo_s: 15.0,
+            trecho_minimo_s: 8.0,
             manter_cauda: false,
             acidentes: crate::chords::Acidentes::Bemois,
         }
