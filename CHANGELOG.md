@@ -1,4 +1,17 @@
 # Changelog
+## [docs] Frente do motor pausada por material; skills atualizadas com as lições da régua (2026-12-09)
+
+O dono pausou a frente do motor até a gravação do E-002 (sexta à noite ou sábado
+de manhã): as **36 tomadas** são o que destrava identidade, nível 2 e estrutura,
+e sem elas não há próximo passo de engenharia nas três (as três fecharam com
+"teto é dado"). Fica pendente uma decisão independente de material: a **dobra
+métrica 3:4** para os 5 erros de BPM. A frente ativa passa a ser **UI/identidade
+do app**. Duas skills foram atualizadas com o que a régua ensinou: regras **18–22**
+em `medicao-sem-autoengano` (grade no valor do parâmetro; rótulo de região infla
+positivos; cada curva pede a regra da sua escala; compare na mesma unidade; o
+modelo linear não exprime "mudou") e a **quinta classe de ataque** em
+`refute-o-proprio-diagnostico` ("o erro é convenção" — o caso do compasso 2×4).
+
 ## [feat] A tela mostra o nível métrico ambíguo: "2/4 ou 4/4" (2026-12-09)
 
 O motor passou a declarar `nivel_ambiguo` e a tela não via: com a leitura frágil

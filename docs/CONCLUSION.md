@@ -4141,3 +4141,11 @@ não método — fica pronto para o E-002.
 
 `nivel_ambiguo_batidas` na ponte e "2/4 ou 4/4" na importação, em vez de "sem
 leitura". A ambiguidade que o motor declara passou a ser visível.
+
+## 2026-12-09 · Frente do motor pausada; skills colhem as lições da régua
+
+Pausa até a gravação do E-002 (36 tomadas). Identidade, nível 2 e estrutura
+fecharam com "teto é dado", sem próximo passo de engenharia. Duas skills
+atualizadas: 5 regras novas de medição (grade no parâmetro, rótulo de região,
+escala da regra de pico, unidade, interação na feature) e a classe "o erro é
+convenção". Frente ativa passa a ser a UI.

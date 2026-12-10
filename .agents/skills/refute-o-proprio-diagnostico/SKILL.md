@@ -14,7 +14,7 @@ diagnóstico está errado — se não provar, fechamos; se provar, fazemos mais 
 rodada"*. **Seis contra-argumentos foram testados. Dois venceram — contra o
 próprio autor — e os dois viraram correção publicada.**
 
-## As quatro classes de ataque, e o que cada uma já encontrou
+## As cinco classes de ataque, e o que cada uma já encontrou
 
 1. **A métrica é vazia — ela não consegue falhar.** *"A resposta certa está dentro
    da oferta em 10 de 10"* parecia um resultado e não media nada: a oferta era
@@ -37,6 +37,16 @@ próprio autor — e os dois viraram correção publicada.**
    terços** — a premissa era falsa e a conclusão seguia de pé **por outro motivo**.
    **Teste: liste as premissas e meça cada uma. Premissa falsa com conclusão certa
    é a mais perigosa — ela contamina o próximo raciocínio.**
+
+5. **O "erro" é convenção, e o alvo é o instrumento.** O diagnóstico era "o motor
+   erra o compasso por **meio compasso** em 6 de 10 faixas", e a correção óbvia
+   seria preferir 4. Medido: **2/4 e 4/4 descrevem o mesmo sinal** quando o acento
+   cai a cada dois tempos — o conjunto é **97,6% `4|4` por convenção**, e o motor
+   já listava o dobro como alternativa com escore dentro da margem. Forçar 4
+   acertaria a planilha, não o som. **Teste: antes de corrigir o motor, pergunte
+   se o alvo é medição ou convenção — e se o próprio motor já declara a
+   ambiguidade.** O conserto virou **visibilidade** (`nivel_ambiguo`), não mudança
+   de decisão. Ver [medição](../docs/insights/2026-12-09-harmonix-set-e-harmonyset.md) §12.
 
 ## O que fazer quando uma vence
 
