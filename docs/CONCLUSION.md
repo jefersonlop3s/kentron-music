@@ -4109,3 +4109,9 @@ real espera áudio: o conjunto não distribui, e o pacote sintético não tem li
 Seleção de 30 faixas (alinhamento ≥0,973, com 6|8/6|4/3|4/2|4), `--lote` na
 régua e `scripts/medir-harmonix.sh`. m4a decodifica (AAC) e a presença preserva
 estéreo. Falta o áudio: o loop de download está no insight.
+
+## 2026-12-09 · Harmonix: primeiro número real em uma faixa
+
+`0362_crazygirl` (6|8): BPM ok, compasso ok após a régua usar semínimas, mas
+fronteiras F 0,19 (segmentação em período fixo de ~15,5 s) e batidas F 0,17. O
+gargalo da estrutura é o detector; o do andamento era unidade.

@@ -14,8 +14,12 @@ O que se compara aqui, e **só** isto:
    vocabulário, não detector. A fronteira é a grandeza comum.
 2. **BPM** — erro relativo com **dobra** declarada: acertar 94 como 188 não é
    erro de andamento, é oitava; por isso o teste aceita ×1, ×2 e ÷2 e diz qual.
-3. **Compasso** — `batidas_por_compasso` do motor contra o numerador do
-   `Time Signature` (ex.: `4|4` → 4).
+3. **Compasso** — `batidas_por_compasso` do motor contra o **comprimento do
+   compasso em semínimas** (`numerador × 4 / denominador`: `4|4` → 4, `6|8` → 3).
+   A unidade importa: a batida do motor é a **semínima** (medido em 2026-12-09 no
+   `0362_crazygirl`: `periodo_s` 0,793 s = 75,7 por minuto, e `bpm` 151,3 = o
+   **dobro** — o conjunto conta colcheias no 6|8). Comparar 3 com 6 seria
+   comparar unidades diferentes.
 4. **Batidas e downbeats** — F-medida com **±70 ms** (a janela padrão de
    avaliação de batida). Os downbeats do motor são **derivados** do compasso
    (`inicio_s` + k × `compasso_s`), não de um detector próprio — o número diz
@@ -126,14 +130,21 @@ def comparar_bpm(estimado: float, referencia: float) -> tuple[bool, float, float
     return erro <= TOLERANCIA_BPM, erro, dobra
 
 
-def numerador_compasso(texto: str) -> int | None:
-    """`4|4` → 4; `3|4` → 3; vazio → None."""
-    if "|" in texto:
-        try:
-            return int(texto.split("|")[0])
-        except ValueError:
-            return None
-    return None
+def compasso_em_seminimas(texto: str) -> int | None:
+    """Comprimento do compasso **em semínimas**: `4|4` → 4, `3|4` → 3, `6|8` → 3.
+
+    É a unidade da batida do motor. `6|8` tem 6 colcheias = 3 semínimas; comparar
+    6 com 3 seria comparar colcheia com semínima.
+    """
+    if "|" not in texto:
+        return None
+    try:
+        numerador, denominador = (int(p) for p in texto.split("|", 1))
+    except ValueError:
+        return None
+    if denominador <= 0:
+        return None
+    return numerador * 4 // denominador
 
 
 def downbeats_do_compasso(relatorio: dict) -> list[float]:
@@ -176,7 +187,7 @@ def avaliar(
     bpm_est = float((relatorio.get("tempo") or {}).get("bpm", "nan"))
     bpm_ok, bpm_erro, bpm_dobra = comparar_bpm(bpm_est, bpm_ref)
 
-    compasso_ref = numerador_compasso(meta.get("Time Signature", ""))
+    compasso_ref = compasso_em_seminimas(meta.get("Time Signature", ""))
     compasso_est = (relatorio.get("compasso") or {}).get("batidas_por_compasso")
 
     resultado: dict[str, object] = {
@@ -198,6 +209,7 @@ def avaliar(
         },
         "compasso": {
             "referencia": compasso_ref,
+            "assinatura": meta.get("Time Signature", ""),
             "estimado": compasso_est,
             "acertou": compasso_ref is not None and compasso_est == compasso_ref,
         },
@@ -398,7 +410,14 @@ def autoteste() -> int:
         r = avaliar(relatorio([0.0, 10.0], 100.0, 4), anotacao, meta)
         checar("BPM 6,7% fora erra", r["bpm"]["acertou"], False)
 
-        # 6) compasso errado não acerta
+        # 6) compasso: a unidade é a semínima — 6|8 vale 3, não 6
+        checar("6|8 em semínimas", compasso_em_seminimas("6|8"), 3)
+        checar("3|4 em semínimas", compasso_em_seminimas("3|4"), 3)
+        checar("6|4 em semínimas", compasso_em_seminimas("6|4"), 6)
+        r = avaliar(relatorio([0.0, 10.0], 120.0, 3), anotacao, {"BPM": "240", "Time Signature": "6|8"})
+        checar("3 batidas acertam 6|8", r["compasso"]["acertou"], True)
+
+        # 7) compasso errado não acerta
         r = avaliar(relatorio([0.0, 10.0], 120.0, 3), anotacao, meta)
         checar("compasso 3 × 4 erra", r["compasso"]["acertou"], False)
 
@@ -449,7 +468,7 @@ def autoteste() -> int:
         checar("fixture: downbeats", sum(1 for _, pos, _ in batidas if pos == 1), 3)
         linha = ler_meta(fixture / "metadata.csv", "0004_abc")
         checar("fixture: BPM", linha["BPM"] if linha else None, "94")
-        checar("fixture: compasso", numerador_compasso(linha["Time Signature"]) if linha else None, 4)
+        checar("fixture: compasso", compasso_em_seminimas(linha["Time Signature"]) if linha else None, 4)
         # identidade contra a própria anotação: 1,0
         r = avaliar(relatorio([t for t, _ in segs], 94.0, 4),
                     fixture / "segments" / "0004_abc.txt", linha or {})

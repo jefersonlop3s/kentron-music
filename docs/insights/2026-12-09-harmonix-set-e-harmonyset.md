@@ -148,3 +148,37 @@ Faixa sem áudio é pulada, e o resumo diz quantas entraram.
 
 **Custo medido:** 6,5 min de áudio em **9 s** de motor (~43× tempo real) — as 30
 faixas medem em poucos minutos.
+
+## 10. Primeiro número real (1 faixa, 2026-12-09)
+
+Baixada **uma** faixa (`0362_crazygirl`, Country 6|8, 200 s, alinhamento 0,995)
+para validar a cadeia inteira — e o resultado já mostra onde o motor erra:
+
+| medida | motor | anotação | resultado |
+|---|---|---|---|
+| BPM | 151,3 | 150 | **acertou** |
+| compasso | 3 | `6|8` = 3 semínimas | **acertou** (a unidade foi corrigida — ver abaixo) |
+| fronteiras de estrutura | **13** seções | 9 fronteiras | **F 0,19** |
+| batidas | 394 | 466 | **F 0,17** |
+| downbeats | derivados | 117 | **F 0,00** |
+
+**O que o número diz (n = 1, não é tendência):**
+
+1. **Estrutura: o motor corta num período fixo.** As 13 seções caem a cada
+   **15,5 s** (21,3 · 36,8 · 52,2 · 67,8 · 83,2 · 98,8 · 114,2 …), enquanto as
+   fronteiras musicais estão a 10 · 29 · 52,9 · 72 · 91 · 110 · 128 · 147 · 185 s.
+   Ele está medindo **regularidade de energia**, não mudança de seção — e as duas
+   coincidem só duas vezes.
+2. **Compasso: a unidade estava errada na régua, não no motor.** O motor diz 3 e
+   o `6|8` tem **3 semínimas** por compasso. A batida do motor é a semínima
+   (`periodo_s` 0,793 s = 75,7/min; o `bpm` de 151,3 é o dobro — o conjunto conta
+   colcheias no 6|8). Comparar 3 com o numerador 6 comparava colcheia com
+   semínima; a régua passou a usar `numerador × 4 / denominador`.
+3. **Batida: F 0,17** com 394 detectadas contra 466 anotadas — o detector acha
+   quase o dobro de batidas onde deveria (e a confiança do compasso foi **0,14**,
+   o próprio motor duvidando).
+
+**Leitura honesta:** a régua já pagou o custo. O gargalo do andamento/compasso é
+**unidade** (resolvida); o da estrutura é o **detector**, que hoje mede
+periodicidade de energia e não fronteira musical. As 29 faixas restantes dizem se
+isso é sistemático.

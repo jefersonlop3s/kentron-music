@@ -1,4 +1,14 @@
 # Changelog
+## [medir] Harmonix, primeiro número real: estrutura F 0,19 (2026-12-09)
+
+Uma faixa baixada (`0362_crazygirl`, 6|8, 200 s) para validar a cadeia: **BPM
+151,3/150 ok**; **compasso 3/3 ok** depois de a régua passar a comparar o
+compasso em **semínimas** (`numerador × 4 / denominador` — `6|8` = 3; comparar
+com 6 comparava colcheia com semínima); **fronteiras F 0,19** (13 seções do motor
+a cada ~15,5 s contra 9 fronteiras musicais) e **batidas F 0,17** (394 contra
+466, confiança do compasso 0,14). O gargalo da estrutura é o **detector** (mede
+periodicidade de energia, não fronteira musical); o do andamento era **unidade**.
+
 ## [tool] Harmonix: seleção de 30 faixas, modo lote e m4a medido (2026-12-09)
 
 A régua ganhou o lado prático: `tools/fixtures/harmonix/selecao.tsv` traz **30
