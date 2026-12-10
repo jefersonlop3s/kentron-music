@@ -319,20 +319,35 @@ fn com_barras(texto: &str, barras: &[usize]) -> String {
     saida
 }
 
+/// Quantos bytes a **raiz** de um nome de acorde ocupa: a letra e **todos** os
+/// acidentes que a seguem (`F##` = 3, `Bbb` = 3, `C#` = 2, `D` = 1).
+///
+/// Antes o código assumia **um** acidente e `F##` era lido como `F#` + sufixo
+/// `#` — o acidente duplo virava ruído no sufixo (medido nas fixtures de
+/// 2026-12-10: `F##` transposto por 0 saía `Gb#`).
+fn tamanho_da_raiz(nome: &str) -> usize {
+    let bytes = nome.as_bytes();
+    let mut n = 1usize;
+    while n < bytes.len() && (bytes[n] == b'#' || bytes[n] == b'b') {
+        n += 1;
+    }
+    n
+}
+
 /// Acordes de um intervalo qualquer, já sem repetir vizinho.
 /// O nome **transposto** pelo grau: a raiz e o baixo da barra mudam de classe; a
 /// qualidade fica. `D9/F#` (grau 0 em D) em C vira **`C9/E`**.
 #[must_use]
 pub fn transpor_nome(nome: &str, grau: u8, de: usize, para: usize) -> String {
     let novo = (para + usize::from(grau)) % 12;
-    let bytes = nome.as_bytes();
-    let raiz_len = if bytes.len() >= 2 && (bytes[1] == b'#' || bytes[1] == b'b') {
-        2
-    } else {
-        1
-    };
+    let raiz_len = tamanho_da_raiz(nome);
     let resto = &nome[raiz_len.min(nome.len())..];
-    if let Some((qualidade, baixo)) = resto.split_once('/') {
+    // A barra é **baixo** só quando o que vem depois dela é nota. Em `C6/9` o
+    // `9` é sufixo, e tratá-lo como baixo virava `D6/D` (medido nas fixtures).
+    let barra = resto
+        .split_once('/')
+        .filter(|(_, baixo)| crate::chords::classe_do_nome(baixo).is_some());
+    if let Some((qualidade, baixo)) = barra {
         let classe_baixo = crate::chords::classe_do_nome(baixo).unwrap_or(0);
         let grau_baixo = (classe_baixo + 12 - de % 12) % 12;
         let novo_baixo = (para + grau_baixo) % 12;
@@ -355,12 +370,7 @@ pub fn transpor_nome(nome: &str, grau: u8, de: usize, para: usize) -> String {
 /// como o músico lê.
 #[must_use]
 pub fn transpor_por_intervalo(nome: &str, delta: usize) -> String {
-    let bytes = nome.as_bytes();
-    let raiz_len = if bytes.len() >= 2 && (bytes[1] == b'#' || bytes[1] == b'b') {
-        2
-    } else {
-        1
-    };
+    let raiz_len = tamanho_da_raiz(nome);
     let classe = crate::chords::classe_do_nome(&nome[..raiz_len.min(nome.len())]).unwrap_or(0);
     transpor_nome(nome, classe as u8, 0, delta % 12)
 }

@@ -669,15 +669,29 @@ pub fn qualidade_simplificada(
 #[must_use]
 pub fn classe_do_nome(nome: &str) -> Option<usize> {
     // A tela escreve bemol; o músico digita sustenido no editor de tom — os dois
-    // são a mesma classe (`F#` = `Gb`).
-    match nome {
-        "C#" => Some(1),
-        "D#" => Some(3),
-        "F#" => Some(6),
-        "G#" => Some(8),
-        "A#" => Some(10),
-        _ => TONICAS.iter().position(|n| *n == nome),
+    // são a mesma classe (`F#` = `Gb`). E o acidente pode ser **duplo** (`Bbb`,
+    // `F##`): as fixtures da R1-A (2026-12-10) mostraram que a tabela de nomes
+    // não os lia, e a transposição caía em C.
+    let mut chars = nome.chars();
+    let base = match chars.next()? {
+        'C' => 0i32,
+        'D' => 2,
+        'E' => 4,
+        'F' => 5,
+        'G' => 7,
+        'A' => 9,
+        'B' => 11,
+        _ => return None,
+    };
+    let mut acidente = 0i32;
+    for c in chars {
+        match c {
+            '#' => acidente += 1,
+            'b' => acidente -= 1,
+            _ => return None,
+        }
     }
+    Some((((base + acidente) % 12 + 12) % 12) as usize)
 }
 
 /// Nome da classe de altura na convenção da tela: bemóis nas teclas pretas.

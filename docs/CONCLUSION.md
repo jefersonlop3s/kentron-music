@@ -4201,3 +4201,10 @@ seções fica etapa a etapa, com o motor verde a cada passo.
 Seis ordens (artista, música, tom, andamento, compasso, ensaio) com vazios no fim
 e 7 testes. "Tom na banda" não existe no modelo — usa o original, declarado. No
 fluxo, Voltar mantém o estado da etapa.
+
+## 2026-12-10 · R1-A: fixtures de acordes e propriedades
+
+As fixtures de inversão/6-9/acidente duplo acharam três defeitos (barra lida como
+baixo, raiz de um acidente só, classe sem acidente duplo) — todos corrigidos.
+Propriedades: ida-e-volta preserva a classe; a raiz transposta preserva a classe.
+Fica aberto: semântica de `6/9` e a grafia neutra de `com_baixo`.

@@ -1,4 +1,17 @@
 # Changelog
+## [fix] R1-A: fixtures de acordes acham três defeitos e são corrigidos (2026-12-10)
+
+As fixtures de inversão, `6/9` e acidente duplo **acharam** o que a frase "a
+nomeação já os cobre" escondia: `C6/9` transposto virava **`D6/D`** (a barra era
+lida como baixo sem checar a nota); `F##` virava **`Gb#`** (`raiz_len` assumia um
+acidente); e `classe_do_nome` não lia acidente duplo — `Bbb` caía em C e a
+transposição mentia. Consertado: `tamanho_da_raiz` consome todos os acidentes, a
+barra só é baixo quando o trecho é nota, e `classe_do_nome` lê acidente duplo.
+Testes de **propriedade**: ida-e-volta preserva a **classe** (a respellagem é
+contrato) e a transposição preserva a classe da raiz nas 12 raízes. Fica aberto: o
+motor não tem qualidade `6/9`; `com_baixo` sem grafia devolve o bemol (`D/Gb`), e
+o produto usa `com_baixo_com`.
+
 ## [feat] Biblioteca ordenável e Voltar para revisão nas etapas (2026-12-10)
 
 `ordem_da_biblioteca.dart` + menu na barra: **artista** (desempate por título),
