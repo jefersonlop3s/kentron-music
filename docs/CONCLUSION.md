@@ -4214,3 +4214,9 @@ Fica aberto: semântica de `6/9` e a grafia neutra de `com_baixo`.
 474 mensagens nos três idiomas, 0 placeholders divergentes, 0 vazios. O "112
 chaves só no en" eram metadados `@`, não texto — recusado como defeito. A revisão
 nativa segue aberta.
+
+## 2026-12-10 · R1-D: gate de versão nos três lugares
+
+`tools/verificar_versao.py` compara Cargo.toml, pubspec (sem `+build`) e a
+constante da tela; sai 1 na divergência e 2 sem leitura. Provado no negativo nos
+arquivos reais e no `ci-local`. MusicXML/ATEX marcados como entregues no R1.1.

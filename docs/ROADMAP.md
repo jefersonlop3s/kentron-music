@@ -97,7 +97,7 @@ Fonte da verdade: os épicos em [`docs/epics/`](epics/README.md). **O mapa de re
 - [x] Duas rodadas consecutivas simuladas (substituem os "dois cultos" como espera) — o roteiro roda as duas e compara o hash do pixel entre elas.
 - [x] Nenhuma perda de dados, crash bloqueante ou falha de projeção: 2 testes de piloto (leitor → projetar → avançar/voltar 1 seção; navegar 3 seções sem perder estado), 54 testes Flutter, 187 Rust — todos verdes.
 - [ ] pt-BR, en-US e es-419 revisados por falantes nativos — em paralelo, não como portão de calendário.
-- [ ] MusicXML e ATEX ficam para R1.1, depois do S5 — sequência de execução; o escopo de formatos da ADR-0002 permanece integral (ADR-0005 rejeitada).
+- [x] MusicXML e ATEX — **entregues no R1.1** (partwise/timewise, MXL, backup/forward; ATEX/GPIF, 128 testes). O escopo de formatos da ADR-0002 permanece integral (ADR-0005 rejeitada).
 
 **Depois da release:** o uso ao vivo em culto acontece e realimenta a próxima release; **não** bloqueia a publicação.
 

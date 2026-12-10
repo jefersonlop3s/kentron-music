@@ -1,4 +1,15 @@
 # Changelog
+## [tool] R1-D: gate de versão entre os três lugares (2026-12-10)
+
+A versão semântica existe em `Cargo.toml`, `pubspec.yaml` e na constante que a
+tela mostra — e **nenhum** conferia o outro; o `AGENTS` pedia conferência manual.
+`tools/verificar_versao.py` normaliza o `+build` do Flutter, compara as três
+fontes e sai **1** na divergência, **2** quando não consegue ler. Provado no
+sentido negativo **nos arquivos reais** (`_versao` mudada para `0.1.0-alpha.2`
+reprovou nomeando as três) e no `ci-local`. O item de **MusicXML/ATEX** do R1-D
+foi marcado como entregue no **R1.1** (8/8, 128 testes). Segue aberto: revisão por
+falante nativo e matriz do Holyrics.
+
 ## [medir] R1-D: paridade de l10n medida nos três idiomas (2026-12-10)
 
 Auditoria dos ARBs: **474 mensagens** em pt/en/es (paridade exata), **0

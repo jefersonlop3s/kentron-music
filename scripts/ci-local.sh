@@ -102,6 +102,13 @@ step "Android: toolchain × ABIs suportados + prova nos dois sentidos"
 python3 tools/verificar_toolchain.py
 bash scripts/prova-verificar-toolchain.sh
 
+step "Release: a versão semântica é a mesma nos três lugares (R1-D)"
+# O AGENTS diz "conferida nos dois manifestos antes de qualquer push de versão" —
+# conferência manual é prosa. Cargo.toml (núcleo), pubspec.yaml (app) e a
+# constante que a tela mostra podem divergir em silêncio; este gate as une.
+python3 tools/verificar_versao.py --autoteste
+python3 tools/verificar_versao.py
+
 step "Docs: referências entre .md (verificar_refs.py)"
 # Estava FORA de toda a bateria até 2026-11-26 (medido: nenhuma referência ao
 # script em `ci-local.sh`, nos hooks ou no harness) — e é justamente ele que
