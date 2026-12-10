@@ -28,7 +28,7 @@ validação XML). O arquivo é o mesmo que a projeção consome; a matriz valida
 
 | consumidor | versão | SO | importa | renderiza acordes | navega seções | ressalvas | veredito |
 |---|---|---|---|---|---|---|---|
-| Holyrics | **não instalado** (instalador presente: `Holyrics-setup-64.exe`, 213 MB) | Windows 11 10.0.28000 | — | — | — | a instalação silenciosa (`/VERYSILENT` e `/S`) não instala em sessão SSH — exige desktop interativo | — |
+| Holyrics | **2.30.0** (`C:\Holyrics\Holyrics.exe`, instalado pelo dono em 2026-12-10) | Windows 11 10.0.28000 | *(medindo)* | *(medindo)* | *(medindo)* | instalador não instala por SSH — precisou do desktop | *(pendente do import)* |
 | OpenLP | *(não medido)* | — | — | — | — | — | — |
 
 ## Por que está vazio, e o que falta
@@ -71,3 +71,16 @@ linha é preenchida e o item do R1-B fecha com medição.
 **Próximo passo (exige tela):** rodar o instalador **no console da VM** (duplo
 clique) ou por tarefa interativa (`schtasks /it`). Depois disso, a coleta da
 versão e o teste do XML são automatizáveis pelo mesmo caminho.
+
+## Coleta de 2026-12-10, 20:53
+
+- **Versão fixada: Holyrics 2.30.0** (`C:\Holyrics\Holyrics.exe`, 18,6 MB; processo
+  em execução). O instalador silencioso não funciona por SSH — o dono instalou
+  pelo desktop.
+- **XML de teste entregue na máquina**: `kentron-amostra.xml` (523 bytes) gerado
+  por `cargo run -p notation_bundle --example openlyrics_amostra` — cifra com
+  duas seções, acordes e duas estrofes. Está em
+  `C:\Users\Jeferson\OneDrive\Desktop\kentron-amostra.xml` para arrastar
+  para o Holyrics.
+- **O que falta para a linha fechar:** o resultado do import (abriu? acordes?
+  navegou as seções?).

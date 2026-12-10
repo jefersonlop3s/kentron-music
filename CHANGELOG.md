@@ -1,4 +1,12 @@
 # Changelog
+## [medir] Holyrics 2.30.0 na VM; XML de teste entregue (2026-12-10)
+
+Versão fixada por medição: **Holyrics 2.30.0** em `C:\Holyrics\Holyrics.exe`
+(processo em execução). O instalador silencioso não funciona por SSH — o dono
+instalou pelo desktop. Gerado o **XML de teste** (`examples/openlyrics_amostra`,
+cifra com duas seções e acordes) e copiado para a área de trabalho da VM, pronto
+para o import. Falta o resultado: abriu, renderizou acordes, navegou as seções.
+
 ## [medir] Matriz do Holyrics: VM medida, app não instalado, e o contorno do sandbox (2026-12-10)
 
 A VM responde (`windows11`, Windows **10.0.28000.0**) e o SSH entra — **pelo
