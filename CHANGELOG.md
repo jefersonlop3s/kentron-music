@@ -1,4 +1,12 @@
 # Changelog
+## [docs] R1-B: protocolo da matriz de Holyrics, com a medição bloqueada (2026-12-10)
+
+Documentada a matriz de compatibilidade (versão fixada, importa o XML, renderiza
+acordes, navega seções, ressalvas, veredito) com a regra **linha só entra com a
+versão medida** — as linhas estão vazias porque a coleta exige o Holyrics na VM e
+a sessão de engenharia **não alcança** `192.168.6.0/24` (rota de rejeição + túnel
+do runtime). Os comandos de coleta estão no insight, prontos para colar a saída.
+
 ## [tool] R1-D: gate de versão entre os três lugares (2026-12-10)
 
 A versão semântica existe em `Cargo.toml`, `pubspec.yaml` e na constante que a
