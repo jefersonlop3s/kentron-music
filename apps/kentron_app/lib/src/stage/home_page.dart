@@ -56,22 +56,16 @@ class HomePage extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
-                        Row(
+                        // O que o músico ganha ao importar, em etiquetas: o
+                        // motor lê **tom, andamento e compasso** — é a
+                        // promessa concreta da tela, não adjetivo.
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
                           children: <Widget>[
-                            const Icon(
-                              Icons.audio_file_outlined,
-                              size: 18,
-                              color: KentronColors.primary,
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                l10n.homeLead,
-                                style: KentronType.bodyMd.copyWith(
-                                  color: KentronColors.onSurfaceVariant,
-                                ),
-                              ),
-                            ),
+                            KentronTag(l10n.audioImportBpm),
+                            KentronTag(l10n.audioImportKey),
+                            KentronTag(l10n.audioImportTime),
                           ],
                         ),
                         const SizedBox(height: 12),

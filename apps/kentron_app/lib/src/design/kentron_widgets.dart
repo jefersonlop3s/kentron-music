@@ -212,8 +212,11 @@ class KentronMetric extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
+        // **Sem** `toUpperCase`: o rótulo é texto do ARB, e transformá-lo no
+        // código quebra a tradução (o teste pegou 'fora do tom' × 'FORA DO TOM'
+        // em 2026-12-10). O ar de "ficha" vem do mono e do espaçamento.
         Text(
-          rotulo.toUpperCase(),
+          rotulo,
           style: KentronType.labelSm.copyWith(
             fontSize: 10,
             letterSpacing: 0.8,
@@ -255,6 +258,42 @@ class KentronEmptyMark extends StatelessWidget {
       ),
       alignment: Alignment.center,
       child: Icon(icone, size: 30, color: KentronColors.primary),
+    );
+  }
+}
+
+/// Etiqueta pequena: o que o motor lê, o estado de uma obra, o modo da tela.
+/// Mono em caixa alta, borda sutil — a "ficha técnica" do design.
+class KentronTag extends StatelessWidget {
+  const KentronTag(this.texto, {super.key, this.destaque = false});
+
+  final String texto;
+  final bool destaque;
+
+  @override
+  Widget build(BuildContext context) {
+    final cor = destaque
+        ? KentronColors.secondary
+        : KentronColors.onSurfaceVariant;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: KentronColors.surfaceContainer,
+        borderRadius: BorderRadius.circular(4),
+        border: Border.all(
+          color: destaque
+              ? KentronColors.secondaryContainer
+              : KentronColors.borderSubtle,
+        ),
+      ),
+      child: Text(
+        texto.toUpperCase(),
+        style: KentronType.labelSm.copyWith(
+          fontSize: 10,
+          letterSpacing: 0.6,
+          color: cor,
+        ),
+      ),
     );
   }
 }

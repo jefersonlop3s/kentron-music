@@ -1,4 +1,19 @@
 # Changelog
+## [feat] Retratos das telas: o ciclo de design com o print na mão (2026-12-10)
+
+Criado o harness `test/telas_retrato_test.dart` (390×844, fontes do app e
+`MaterialIcons` carregadas, PNG em `test/goldens/`, opt-in por
+`--dart-define=RETRATO=true`; nenhum áudio toca). O ciclo com o retrato pegou o
+que a leitura de código não pegava: **ícones em quadrado** (fonte de ícones não
+carregada), **importação em branco** (faltava tocar o botão) e o **cartão do
+início repetindo o corpo**. Corrigido nas três telas: início com barra do kit,
+marco e etiquetas **andamento · tom · compasso**; biblioteca com barra do kit e
+tooltips no ARB; importação com métricas em **cartões**, compasso manual
+rotulado **automático** (era "o motor não decidiu", contradizendo o `4/4`) e
+"Na biblioteca: <obra>". Gaps medidos ficam registrados: erro técnico cru na
+cara do músico, hierarquia de seção, largura dos cartões e ajustes fora do
+harness.
+
 ## [feat] Identidade visual: o kit da prévia vira kit do produto (2026-12-10)
 
 O dono apontou o app como genérico perto dos mocks. A causa não era o tema (já

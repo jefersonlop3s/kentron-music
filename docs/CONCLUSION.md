@@ -4156,3 +4156,10 @@ O tema já era do produto; o kit de widgets estava preso na prévia. Criado
 `src/design/kentron_widgets.dart` e adotado em início, menu e ajustes. Os testes
 pegaram o botão de menu perdido e o rótulo duplicado. Fila: importação,
 biblioteca, agenda.
+
+## 2026-12-10 · Retratos das telas e a primeira rodada do ciclo
+
+Harness de retrato (390×844, fontes + ícones, opt-in) e correções nas três
+telas. O print pegou o que o código não dizia: ícones em quadrado, importação em
+branco e texto duplicado. Gaps restantes registrados (erro técnico cru,
+hierarquia de seção, largura dos cartões, ajustes fora do harness).

@@ -955,5 +955,8 @@
   "stemsPresencaNota": "Boosts 1.2–5 kHz and does not change the stem file.",
   "stemsPresencaEqSistema": "Use the system EQ (Android)",
   "audioImportCompassoAlternativa": "{a} or {b}",
-  "@audioImportCompassoAlternativa": {"placeholders": {"a": {"type": "String"}, "b": {"type": "String"}}}
+  "@audioImportCompassoAlternativa": {"placeholders": {"a": {"type": "String"}, "b": {"type": "String"}}},
+  "bibliotecaAdicionar": "Add chord chart",
+  "bibliotecaRecarregar": "Reload",
+  "audioImportCompassoAuto": "automatic"
 }

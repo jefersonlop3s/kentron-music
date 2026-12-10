@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:core_l10n/core_l10n.dart';
+import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/afinacoes.dart';
@@ -1074,7 +1075,7 @@ class _AudioImportPageState extends State<AudioImportPage> {
     final cores = Theme.of(context).colorScheme;
     return Scaffold(
       drawer: const MenuPrincipal(telaAtual: TelaPrincipal.importar),
-      appBar: AppBar(title: Text(l10n.audioImportTitle)),
+      appBar: KentronAppBar(subtitle: l10n.audioImportTitle),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: <Widget>[
@@ -1100,9 +1101,13 @@ class _AudioImportPageState extends State<AudioImportPage> {
                 onChanged: (valor) =>
                     setState(() => _compassoEscolhido = valor),
                 items: <DropdownMenuItem<String?>>[
+                  // `null` aqui é a escolha **automática** ("o motor propõe"),
+                  // não a abstenção do motor: o texto antigo dizia "o motor não
+                  // decidiu" ao lado do cartão que dizia 4/4 — contradição
+                  // vista no retrato de 2026-12-10.
                   DropdownMenuItem<String?>(
                     value: null,
-                    child: Text(l10n.audioImportNoReading),
+                    child: Text(l10n.audioImportCompassoAuto),
                   ),
                   for (final nome in const <String>['3/4', '4/4', '6/8'])
                     DropdownMenuItem<String?>(value: nome, child: Text(nome)),
@@ -1898,14 +1903,24 @@ class _ResumoDaAnalise extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        _Metrica(
-          rotulo: l10n.audioImportBpm,
-          valor: '${resumo.bpm.toStringAsFixed(1)} BPM',
+        // As três leituras do motor **lado a lado**, em cartões: é o que o
+        // músico procura primeiro (andamento, tom, compasso). A linha
+        // rótulo/valor de antes obrigava a ler em coluna e não tinha cara de
+        // instrumento (retrato de 2026-12-10).
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: <Widget>[
+            _Leitura(
+              rotulo: l10n.audioImportBpm,
+              valor: '${resumo.bpm.toStringAsFixed(1)} BPM',
+            ),
+            _Leitura(rotulo: l10n.audioImportKey, valor: tom),
+            _Leitura(rotulo: l10n.audioImportTime, valor: compassoTexto),
+            if (foraDoTom > 0)
+              _Leitura(rotulo: l10n.audioImportForaDoTom, valor: '$foraDoTom'),
+          ],
         ),
-        _Metrica(rotulo: l10n.audioImportKey, valor: tom),
-        _Metrica(rotulo: l10n.audioImportTime, valor: compassoTexto),
-        if (foraDoTom > 0)
-          _Metrica(rotulo: l10n.audioImportForaDoTom, valor: '$foraDoTom'),
         // **Modo avançado** (ADR-0030): o nome **completo**, as extensões com a
         // evidência de sustentação, o **grau** e a marca de empréstimo. O nome
         // simplificado fica na coluna da esquerda; o avançado ao lado, quando
@@ -2055,7 +2070,7 @@ class _ResumoDaAnalise extends StatelessWidget {
             ],
           ),
         ],
-        _Metrica(
+        _Leitura(
           rotulo: l10n.audioImportSections,
           valor: '${resumo.secoes.length}',
         ),
@@ -2106,23 +2121,20 @@ String _resumoDaLinha(ResumoAnalise resumo) {
   return notas.join(' · ');
 }
 
-class _Metrica extends StatelessWidget {
-  const _Metrica({required this.rotulo, required this.valor});
+/// Uma leitura do motor num cartão pequeno — a "ficha" da gravação.
+class _Leitura extends StatelessWidget {
+  const _Leitura({required this.rotulo, required this.valor});
 
   final String rotulo;
   final String valor;
 
   @override
   Widget build(BuildContext context) {
-    final estilo = Theme.of(context).textTheme;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          SizedBox(width: 110, child: Text(rotulo, style: estilo.labelMedium)),
-          Expanded(child: Text(valor, style: estilo.bodyLarge)),
-        ],
+    return SizedBox(
+      width: 164,
+      child: KentronCard(
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+        child: KentronMetric(rotulo: rotulo, valor: valor),
       ),
     );
   }

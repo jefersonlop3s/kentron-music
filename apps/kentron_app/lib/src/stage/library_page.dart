@@ -1,4 +1,5 @@
 import 'package:core_l10n/core_l10n.dart';
+import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/agenda_page.dart';
 import 'package:kentron_app/src/stage/audio_import_page.dart';
@@ -305,18 +306,26 @@ class _LibraryPageState extends State<LibraryPage> {
     final CoreL10n l10n = CoreL10n.of(context);
     return Scaffold(
       drawer: const MenuPrincipal(telaAtual: TelaPrincipal.biblioteca),
-      appBar: AppBar(
-        title: Text(l10n.navLibrary),
+      appBar: KentronAppBar(
+        subtitle: l10n.navLibrary,
         actions: <Widget>[
           IconButton(
             tooltip: l10n.navAgenda,
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(builder: (_) => const AgendaPage()),
             ),
-            icon: const Icon(Icons.event_note),
+            icon: const Icon(Icons.event_note, size: 20),
           ),
-          IconButton(tooltip: 'Adicionar cifra', onPressed: _adicionarCifra, icon: const Icon(Icons.add)),
-          IconButton(tooltip: 'Recarregar', onPressed: _recarregar, icon: const Icon(Icons.refresh)),
+          IconButton(
+            tooltip: l10n.bibliotecaAdicionar,
+            onPressed: _adicionarCifra,
+            icon: const Icon(Icons.add, size: 20),
+          ),
+          IconButton(
+            tooltip: l10n.bibliotecaRecarregar,
+            onPressed: _recarregar,
+            icon: const Icon(Icons.refresh, size: 20),
+          ),
         ],
       ),
       body: _buildBody(),

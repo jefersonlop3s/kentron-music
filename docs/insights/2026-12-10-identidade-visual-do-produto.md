@@ -51,3 +51,48 @@ foram corrigidos antes do commit.
    decisão de produto, não de estilo, e fica fora até existir palco.
 4. **Regra a valer**: nenhuma tela nova sem o kit; se um estilo não existe no
    kit, ele entra no kit antes de entrar na tela (a mesma regra da prévia).
+
+## 5. O ciclo com retrato (2026-12-10): o que a tela mostrou e o olho não via
+
+Instrumento: `test/telas_retrato_test.dart` renderiza as telas reais em 390×844
+com as **fontes do app e a fonte de ícones** carregadas, e grava PNG em
+`test/goldens/` (`flutter test --dart-define=RETRATO=true --update-goldens`).
+Roda só quando pedido: golden depende da máquina e não pode ser portão. Nenhum
+áudio toca.
+
+**O primeiro retrato acertou três coisas que eu não teria visto lendo o código:**
+
+1. **Todo ícone virava quadrado vazado** — a fonte `MaterialIcons` não estava
+   carregada no harness. Um "design review" sem ela é cego; corrigido antes de
+   qualquer julgamento.
+2. **A tela de importação saiu em branco**: o retrato capturava o estado vazio.
+   Só depois de **tocar** em "Escolher arquivo" o motor aparece.
+3. **O cartão do início repetia o texto do corpo**, e a biblioteca abria com a
+   barra genérica do Material — as duas "viagens" que o dono apontava, agora
+   visíveis.
+
+## 6. O que mudou nesta rodada, tela a tela
+
+| tela | antes | depois |
+|---|---|---|
+| **início** | `AppBar('Kentron')`, ícone solto, botão solto | marca + barra do kit, marco em caixa, manchete em serifa, cartão de destaque com as etiquetas **andamento · tom · compasso** |
+| **biblioteca** | `AppBar` padrão com 3 ícones e 2 tooltips hardcoded | barra do kit com `/ Biblioteca`, tooltips no ARB |
+| **importação** | barra padrão, métricas em linha rótulo/valor, contradição "o motor não decidiu" ao lado do cartão `4/4` | barra do kit, métricas em **cartões** (Andamento · Tom · Compasso), compasso manual rotulado **automático**, "Análise salva · Na biblioteca: <obra>" |
+
+## 7. Gaps medidos, ainda abertos (não maquiar)
+
+1. **Erro técnico cru na cara do músico.** O retrato da importação termina com
+   `Não foi possível preparar o separador: Bad state: flutter_rust_bridge has not
+   been initialized…`. A mensagem humana existe; o **detalhe técnico** não pode
+   ter o mesmo peso. Precisa de um "detalhes técnicos" recolhido.
+2. **Hierarquia de seção**: "modo avançado" e "Separador de stems" ainda são
+   `Text` solto; devem ser `KentronSectionTitle` (mono) como no kit.
+3. **Cartões de leitura**: 164 px dão 2 por linha e o terceiro sozinho; três de
+   ~112 px cabem lado a lado e leem como painel.
+4. **Ajustes** não entrou no harness: a tela lê arquivo via `path_provider` e
+   pendurou o `pumpAndSettle` (10 min). Precisa de diretório injetado como as
+   outras.
+5. **Não feito nesta rodada**: importar as músicas de `~/Music/MP3` de verdade,
+   confrontar transcrições com `letras.mus.br`, e a bateria de usabilidade com
+   áudio real. O harness hoje usa resumo **fixture**; é o próximo passo, e ele
+   exige a ponte (não roda em teste hermético).
