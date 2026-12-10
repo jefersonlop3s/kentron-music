@@ -225,3 +225,45 @@ isso é sistemático.
   **meio compasso** na maioria. `5/4` numa faixa 4|4 (0330) é erro puro.
 - **Downbeats F 0,05** — derivados do compasso, e o compasso erra em 10/26; o
   número baixo é consequência, não medida independente.
+
+## 12. Compasso: os 10 "erros" eram 6 de nível, e o motor agora declara (2026-12-09)
+
+Placar: **16/26 exatos**. Lido o detalhe, a maior parte não é erro de leitura:
+
+| caso | motor | anotação | razão | margem | o motor sabia? |
+|---|---|---|---|---|---|
+| 0091, 0276 | 3 | `6|4` (6) | **2,00** | 0,092 / 0,011 | não declarava |
+| 0340, 0342, 0751, 0834 | 2 | `4|4` (4) | **2,00** | 0,005–0,035 | **sim** — o 4 era 2ª alternativa |
+| 0071 | 2 | `3|4` (3) | 1,50 | 0,017 | **sim** — o 4 era 2ª alternativa |
+| **0330** | **5** | `4|4` (4) | 0,80 | 0,000 | não — erro puro |
+| **0383, 0711** | **3** | `4|4` (4) | 1,33 | **0,150 / 0,169** | não — erro confiante |
+
+**O que os números dizem:**
+
+1. **Seis erros são "metade da barra"** (razão exata 2,00). O áudio **não separa**
+   2/4 de 4/4 numa música com acento a cada dois tempos — a mudança de harmonia
+   a cada dois tempos descreve as duas. Forçar o motor a preferir 4 seria adotar
+   a convenção do conjunto (97,6% das faixas são `4|4`), não medir o áudio.
+2. **Cinco dos seis casos o motor já sabia** e não dizia: `alternativas` listava
+   o dobro com escore dentro da margem (0,005 a 0,035).
+3. **Os erros de verdade são 3** (0330 dizendo 5 numa 4/4; 0383 e 0711 dizendo 3
+   numa 4/4 **com margem alta** — aí ele está confiante e errado).
+
+**O que foi entregue:** o campo **`nivel_ambiguo`** no `Compasso` — quando o
+dobro (ou o triplo) da barra fica a menos de `MARGEM_MINIMA` de escore, o
+relatório passa a dizer "barra 2, mas 4 batidas ficam a 0,005 — nível métrico
+ambíguo". Não muda a decisão; torna a ambiguidade **visível** para a camada de
+cima (e para o placar). Medido: **5/26** faixas agora se declaram ambíguas, e são
+exatamente as cinco em que o dobro empatava.
+
+**Placar revisitado, com a métrica certa:** **16/26 exatos · 22/26 no mesmo nível
+métrico · 5 declaram ambiguidade · 3 desacordos reais**. A régua passou a imprimir
+os três números, porque "compasso 16/26" sozinho mentia sobre o que o motor faz.
+
+## 13. Kernel do Foote: sondado, não é a alavanca (2026-12-09)
+
+A hipótese era que ±8 s borrasse seções de 10 s (metade destas faixas). Medido
+com **±4 s**: **F 0,32** contra **0,33** do ±8 s. Pior, e dentro do ruído. O
+tamanho do kernel **não** é o que limita a F — o que limita é a **novidade**
+(combinação croma + bandas, sem aprendizado). A sonda está registrada na
+constante, para ninguém repetir a ideia achando que é nova.

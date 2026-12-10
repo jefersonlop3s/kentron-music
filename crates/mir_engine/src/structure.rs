@@ -56,6 +56,9 @@ const FATOR_PROMINENCIA: f32 = 1.2;
 const PERCENTIL_FRONTEIRA: f32 = 0.70;
 
 /// Raio do kernel de tabuleiro de Foote, em segundos.
+///
+/// **Sondado em 2026-12-09**: ±4 s (0,32) não bate o ±8 s (0,33) no Harmonix
+/// Set — o tamanho do kernel não é a alavanca da F; o que limita é a novidade.
 const JANELA_FOOTE_S: usize = 8;
 
 /// Picos **proeminentes** da novidade: máximos locais que superam a média da

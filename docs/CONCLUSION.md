@@ -4122,3 +4122,10 @@ A régua mostrou a grade (`trecho_minimo_s = 15` com limiar global: ~15,2 s de
 intervalo em 23/26 faixas). Trocada por auto-similaridade + kernel de Foote
 proporcional: F 0,33, desvio mediano +0,5 s. O limite é precisão (31% a ≤3 s).
 BPM 21/26 com erros em razão 4:3/3:4; compasso 16/26 com meio compasso.
+
+## 2026-12-09 · Compasso: ambiguidade de nível declarada, decisão intacta
+
+6 dos 10 erros de compasso no Harmonix eram razão 2,00 (metade da barra) e em 5
+o dobro já empatava nas alternativas. Forçar 4 seria convenção, não medida: a
+decisão ficou e o `Compasso` ganhou `nivel_ambiguo` (5/26 declaram). Placar: 16
+exatos, 22 no mesmo nível, 3 desacordos reais. Kernel ±4 s = 0,32 × 0,33 do ±8 s.

@@ -1,4 +1,16 @@
 # Changelog
+## [medir] Compasso: 6 dos 10 "erros" eram nível, e agora o motor declara (2026-12-09)
+
+Lido o placar do Harmonix: **6 dos 10** erros de compasso são **razão exata
+2,00** (metade da barra) e em **5** o dobro já estava nas alternativas com escore
+dentro da margem (0,005–0,035) — o motor sabia e não dizia. Forçar 4 seria adotar
+a convenção do conjunto (97,6% `4|4`), não medir o áudio, então **a decisão ficou
+como está** e o `Compasso` ganhou **`nivel_ambiguo`**, que declara o empate
+(medido em **5/26**). Placar revisitado: **16/26 exatos · 22/26 no mesmo nível
+métrico · 5 declaram ambiguidade · 3 desacordos reais**. A régua passou a
+imprimir os três números. **Kernel do Foote sondado:** ±4 s = **0,32** contra
+0,33 do ±8 s — não é a alavanca; registrado na constante para não repetir.
+
 ## [fix] Estrutura: sai a grade de 15 s, entra auto-similaridade de Foote (F 0,28→0,33)
 
 O placar das 26 faixas do Harmonix revelou que o detector cortava **na grade do

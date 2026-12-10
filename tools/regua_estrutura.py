@@ -119,6 +119,23 @@ def f_medida(
     return precisao, revocacao, f, acertos
 
 
+def nivel_do_compasso(estimado: object, referencia: int | None) -> str:
+    """`exato` | `mesmo nível` | `outro`.
+
+    **Mesmo nível** é quando a barra medida é a anotada ou um múltiplo inteiro
+    dela (2 × 4): o áudio não separa 2/4 de 4/4 com acento a cada dois tempos, e
+    o motor declara a ambiguidade em `nivel_ambiguo`. Não conta como acerto do
+    nome — conta como **nível** certo, e aparece separado.
+    """
+    if not isinstance(estimado, int) or not referencia:
+        return "outro"
+    if estimado == referencia:
+        return "exato"
+    if referencia % estimado == 0 or estimado % referencia == 0:
+        return "mesmo nível"
+    return "outro"
+
+
 def comparar_bpm(estimado: float, referencia: float) -> tuple[bool, float, float]:
     """`(acertou, erro_relativo, dobra)`. A dobra que minimiza o erro é aplicada."""
     melhor = (float("inf"), 1.0)
@@ -210,6 +227,8 @@ def avaliar(
         "compasso": {
             "referencia": compasso_ref,
             "assinatura": meta.get("Time Signature", ""),
+            "nivel": nivel_do_compasso(compasso_est, compasso_ref),
+            "ambiguo": bool((relatorio.get("compasso") or {}).get("nivel_ambiguo")),
             "estimado": compasso_est,
             "acertou": compasso_ref is not None and compasso_est == compasso_ref,
         },
@@ -257,6 +276,8 @@ def imprimir(resultado: dict[str, object]) -> None:
     print(
         f"compasso: motor {c['estimado']} · anotação {c['referencia']} · "
         f"{'acertou' if c['acertou'] else 'errou'}"
+        + ("" if c["nivel"] == "exato" else f" ({c['nivel']})")
+        + (" · motor declara ambiguidade de nível" if c["ambiguo"] else "")
     )
     if "batidas" in resultado:
         bat = resultado["batidas"]
@@ -336,6 +357,10 @@ def resumo_lote(harmonix: Path, relatorios: Path) -> int:
     f_fronteira = media([r["fronteiras"]["f"] for _, r in avaliados])
     bpm_ok = sum(1 for _, r in avaliados if r["bpm"]["acertou"])
     compasso_ok = sum(1 for _, r in avaliados if r["compasso"]["acertou"])
+    compasso_nivel = sum(
+        1 for _, r in avaliados if r["compasso"]["nivel"] in ("exato", "mesmo nível")
+    )
+    ambiguos = sum(1 for _, r in avaliados if r["compasso"]["ambiguo"])
     com_batida = [(n, r) for n, r in avaliados if "batidas" in r]
     f_batida = media([r["batidas"]["f"] for _, r in com_batida])
     f_down = media([r["downbeats"]["f"] for _, r in com_batida])
@@ -345,6 +370,7 @@ def resumo_lote(harmonix: Path, relatorios: Path) -> int:
     print(
         f"\n{len(avaliados)} faixa(s) · F fronteiras {f_fronteira:.2f} · "
         f"BPM {bpm_ok}/{len(avaliados)} · compasso {compasso_ok}/{len(avaliados)}"
+        f" (nível {compasso_nivel}/{len(avaliados)}, ambiguidade declarada em {ambiguos})"
         + (f" · F batidas {f_batida:.2f} · F downbeats {f_down:.2f}" if com_batida else "")
     )
     print(
@@ -420,6 +446,10 @@ def autoteste() -> int:
         # 7) compasso errado não acerta
         r = avaliar(relatorio([0.0, 10.0], 120.0, 3), anotacao, meta)
         checar("compasso 3 × 4 erra", r["compasso"]["acertou"], False)
+        checar("3 é meio nível de 6", nivel_do_compasso(3, 6), "mesmo nível")
+        checar("2 é meio nível de 4", nivel_do_compasso(2, 4), "mesmo nível")
+        checar("5 não é nível de 4", nivel_do_compasso(5, 4), "outro")
+        checar("4 é exato de 4", nivel_do_compasso(4, 4), "exato")
 
         # 7) batidas e downbeats, nos dois sentidos
         beats = raiz / "beats.txt"

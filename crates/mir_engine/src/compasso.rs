@@ -118,6 +118,16 @@ pub struct Compasso {
     /// `regra`; aqui ele vem **estruturado** para quem precisa decidir o que
     /// fazer (a cifra usa isto para saber se pode desenhar a grade).
     pub aviso_de_nivel: Option<String>,
+    /// **Ambiguidade do nível da barra**: o dobro (ou o triplo) de batidas
+    /// explica os acentos quase tão bem quanto a barra escolhida.
+    ///
+    /// É o buraco que o aviso de nível não cobre: nele `tempo.bpm` e a grade
+    /// divergem; aqui eles **concordam** e o que está em jogo é só o tamanho da
+    /// barra (2 × 4 numa música de 4/4 com acento a cada dois tempos). Medido no
+    /// Harmonix Set em 2026-12-09: **6 dos 10** erros de compasso eram razão
+    /// exata 2,00, e em 5 deles o dobro já estava entre as alternativas com
+    /// escore dentro da margem — o motor sabia, mas o relatório não dizia.
+    pub nivel_ambiguo: Option<String>,
 }
 
 /// Em quantas partes o ciclo se dobra — **a decisão que separa `6/8` de `3/4`**.
@@ -997,6 +1007,7 @@ pub fn analisar(spectro: &Spectrogram, taxa: u32, tempo: &Tempo) -> Compasso {
         bandas: PerfilBandas::default(),
         regra,
         aviso_de_nivel: None,
+        nivel_ambiguo: None,
         forcado: false,
     };
     if tempo.bpm <= 0.0 || tempo.batidas_s.is_empty() {
@@ -1226,6 +1237,7 @@ pub fn analisar(spectro: &Spectrogram, taxa: u32, tempo: &Tempo) -> Compasso {
             .unwrap_or(fase)
     };
     let aviso = aviso_de_consistencia(tempo.bpm, periodo);
+    let nivel_ambiguo = ambiguidade_de_nivel(melhor_m, escore, &por_compasso);
     let aviso_na_regra = aviso.clone().unwrap_or_default();
     Compasso {
         batidas_por_compasso: melhor_m,
@@ -1317,7 +1329,33 @@ pub fn analisar(spectro: &Spectrogram, taxa: u32, tempo: &Tempo) -> Compasso {
             }
         ),
         aviso_de_nivel: aviso,
+        nivel_ambiguo,
     }
+}
+
+/// Diz quando o **dobro** (ou o triplo) da barra explica os acentos quase tão
+/// bem quanto a barra escolhida.
+///
+/// Não muda a decisão — o áudio não separa 2 de 4 (a mudança de harmonia a cada
+/// dois tempos descreve as duas). O que ele faz é **tornar a ambiguidade
+/// visível**, para a camada de cima dizer "2 ou 4" em vez de fingir certeza.
+fn ambiguidade_de_nivel(melhor_m: u8, escore: f32, por_compasso: &[(u8, f32)]) -> Option<String> {
+    if melhor_m == 0 {
+        return None;
+    }
+    for fator in [2u8, 3u8] {
+        let alvo = melhor_m.saturating_mul(fator);
+        if let Some((_, rival)) = por_compasso.iter().find(|(m, _)| *m == alvo) {
+            let diferenca = escore - rival;
+            if diferenca <= MARGEM_MINIMA {
+                return Some(format!(
+                    "barra {melhor_m}, mas {alvo} batidas ficam a {diferenca:.3} de escore \
+                     — nível métrico ambíguo (a mudança de harmonia não separa os dois)"
+                ));
+            }
+        }
+    }
+    None
 }
 
 #[cfg(test)]
@@ -1487,6 +1525,24 @@ mod tests {
         };
         let spectro = Spectrogram::new(&audio, 4096, 1024);
         analisar(&spectro, TAXA, tempo)
+    }
+
+    #[test]
+    fn a_ambiguidade_de_nivel_aparece_quando_o_dobro_empata() {
+        // Medido no Harmonix (2026-12-09): `0340_backintime` — barra 2 com 4
+        // batidas a 0,005 de escore. O motor não deve trocar a barra (o áudio não
+        // separa 2 de 4), mas **tem** de dizer que o dobro empata.
+        let por_compasso = [(2u8, 0.052f32), (4, 0.047), (5, 0.026)];
+        let aviso = ambiguidade_de_nivel(2, 0.052, &por_compasso).expect("devia avisar");
+        assert!(aviso.contains("4 batidas"), "{aviso}");
+        // Fora da margem, não há ambiguidade a declarar.
+        let separado = [(2u8, 0.500f32), (4, 0.100)];
+        assert!(ambiguidade_de_nivel(2, 0.500, &separado).is_none());
+        // Sem o dobro entre as alternativas, nada a dizer.
+        let sem_dobro = [(3u8, 0.300f32), (5, 0.290)];
+        assert!(ambiguidade_de_nivel(3, 0.300, &sem_dobro).is_none());
+        // Barra indeterminada não tem nível a discutir.
+        assert!(ambiguidade_de_nivel(0, 0.0, &por_compasso).is_none());
     }
 
     #[test]
