@@ -1,4 +1,15 @@
 # Changelog
+## [feat] Ajustes ganha Sobre e Privacidade; os outros eixos do mock têm motivo (2026-12-10)
+
+O mock de settings tem quatro blocos (cinco eixos de i18n, diagnóstico, instância,
+sobre) e o produto só tinha **dois** eixos reais. Conferido no código antes de
+copiar: notação Latina/Alemã/Nashville (o renderer só tem acidentes), idioma da
+letra, projeção bilíngue e fuso **não existem** — entrariam como opção morta.
+Entraram as duas seções que o produto **sabe** responder: **Sobre** (versão
+`0.1.0-alpha.1` numa constante única, núcleo, plataforma, licença Apache 2.0) e
+**Privacidade** ("a análise roda no seu aparelho; nada é enviado"). Cada eixo
+fora ficou registrado com o que exigiria.
+
 ## [feat] Ajustes e agenda no ciclo de retratos; l10n e validação corrigidas (2026-12-10)
 
 Segunda rodada do ciclo de design: **ajustes** e **agenda** entraram no harness

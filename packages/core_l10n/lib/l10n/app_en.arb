@@ -959,5 +959,12 @@
   "bibliotecaAdicionar": "Add chord chart",
   "bibliotecaRecarregar": "Reload",
   "audioImportCompassoAuto": "automatic",
-  "erroDetalhesTecnicos": "Technical details"
+  "erroDetalhesTecnicos": "Technical details",
+  "ajustesSobre": "About",
+  "ajustesVersao": "Version",
+  "ajustesNucleo": "Core",
+  "ajustesPlataforma": "Platform",
+  "ajustesLicenca": "License",
+  "ajustesPrivacidade": "Privacy",
+  "ajustesPrivacidadeTexto": "Analysis runs on your device. Nothing is uploaded."
 }

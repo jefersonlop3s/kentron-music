@@ -126,3 +126,36 @@ culto" ele truncava (`/ Agenda do cul…`), e o print mostrou.
 3. **Importação**: "detalhes técnicos" recolhido — com o parâmetro próprio que
    separe validação de erro do núcleo.
 4. **Leitor/estudo**: não entraram no harness ainda.
+
+## 10. Ajustes: o que o mock pede e o que o produto sabe responder (2026-12-10)
+
+O mock de settings tem **quatro blocos**: cinco eixos de i18n (interface,
+**notação**, **idioma da letra**, **modo de projeção**, **fuso**), diagnóstico do
+motor (telemetria, cache), instância (reiniciar onboarding) e **sobre**.
+
+O produto só tinha **dois** eixos reais: idioma da interface e acidentes. Antes
+de copiar o mock, a regra do próprio projeto: **opção morta é pior que opção
+ausente**. Conferido no código:
+
+| bloco do mock | o produto tem? | decisão |
+|---|---|---|
+| idioma da interface | **sim** (`ControleDeIdioma`) | já existia |
+| acidentes (bemóis/sustenidos) | **sim** (`grafia.dart`) | já existia |
+| **notação** (comum/Latina/Alemã/Nashville) | **não** — o renderer só tem acidentes | **fora** até o motor suportar |
+| **idioma da letra** | não há letra traduzida por obra | **fora** |
+| **modo de projeção** (bilíngue × mono) | não há camada bilíngue | **fora** |
+| **fuso** (local × UTC) | a agenda usa data local; sem conversão | **fora** |
+| diagnóstico do motor | há pesos do separador e Whisper, mas por tela | **próximo**, com injeção |
+| reiniciar onboarding | não há onboarding no produto | **fora** |
+| **sobre** | versão, núcleo, plataforma e licença são **fatos** | **entrou** |
+| **privacidade** | "nada é enviado" já é a promessa do import | **entrou** |
+
+**Entregue:** seções **Sobre** (Versão `0.1.0-alpha.1`, Núcleo `kentron_ffi`,
+Plataforma, Licença Apache 2.0) e **Privacidade** ("a análise roda no seu
+aparelho; nada é enviado"), com a versão numa **constante única** que se atualiza
+junto do `pubspec`.
+
+**O que falta, e o que cada um exige:** notação (o motor precisa gerar cifra em
+Latina/Alemã/Nashville), idioma da letra (camada de tradução por obra), projeção
+bilíngue (layout de duas linhas) e fuso (conversão na agenda). Nenhum é "só mais
+um rádio" — cada um é uma feature.

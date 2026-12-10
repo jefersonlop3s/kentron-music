@@ -4170,3 +4170,9 @@ Barra do kit em ajustes e agenda (com `/ Agenda`), kickers mono e cartões de 11
 Os testes pegaram dois erros de método: `toUpperCase()` no código quebra a busca
 pelo texto do ARB (retirado) e `AreaDeErro` serve validação além de erro técnico
 (recolher escondeu 8 testes; revertido).
+
+## 2026-12-10 · Ajustes: Sobre e Privacidade; os eixos do mock com motivo
+
+Dois eixos reais existiam; entraram Sobre (versão/núcleo/plataforma/licença) e
+Privacidade. Notação, idioma da letra, projeção bilíngue e fuso ficaram fora por
+não existirem no motor/telas — cada um é feature, não rádio.

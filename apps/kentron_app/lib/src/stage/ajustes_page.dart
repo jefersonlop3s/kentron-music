@@ -4,6 +4,8 @@ import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:kentron_app/src/stage/grafia.dart';
 import 'package:kentron_app/src/stage/idioma.dart';
 import 'package:kentron_app/src/stage/menu_principal.dart';
+import 'dart:io' show Platform;
+
 import 'package:material_ui/material_ui.dart';
 
 /// A tela de **Ajustes**: hoje, o idioma da interface.
@@ -38,7 +40,9 @@ class _AjustesPageState extends State<AjustesPage> {
     setState(() => _acidentes = valor);
     try {
       await salvarAcidentes(valor);
-      mensageiro.showSnackBar(SnackBar(content: Text(l10n.ajustesAcidentesSalvo)));
+      mensageiro.showSnackBar(
+        SnackBar(content: Text(l10n.ajustesAcidentesSalvo)),
+      );
     } on Object catch (erro) {
       // Fail-loud: diz que não gravou (vale só nesta sessão) e volta o seletor
       setState(() => _acidentes = anterior);
@@ -140,6 +144,89 @@ class _AjustesPageState extends State<AjustesPage> {
               ],
             ),
           ),
+          // **Sobre** e **Privacidade**: as duas seções que o mock pede e o
+          // produto **sabe** responder. As outras do mock (sistema de notação,
+          // idioma da letra, modo de projeção, fuso) dependem de motor/tela que
+          // ainda não existem — viram opção morta se entrarem agora.
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 24, 16, 4),
+            child: KentronSectionTitle(l10n.ajustesSobre),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: KentronCard(
+              child: Column(
+                children: <Widget>[
+                  _Linha(rotulo: l10n.ajustesVersao, valor: _versao),
+                  _Linha(rotulo: l10n.ajustesNucleo, valor: 'kentron_ffi'),
+                  _Linha(
+                    rotulo: l10n.ajustesPlataforma,
+                    valor: Platform.operatingSystem,
+                  ),
+                  _Linha(rotulo: l10n.ajustesLicenca, valor: 'Apache 2.0'),
+                ],
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 24, 16, 4),
+            child: KentronSectionTitle(l10n.ajustesPrivacidade),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: KentronCard(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  const Icon(
+                    Icons.lock_outline,
+                    size: 18,
+                    color: KentronColors.primary,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      l10n.ajustesPrivacidadeTexto,
+                      style: KentronType.bodyMd.copyWith(
+                        color: KentronColors.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 24),
+        ],
+      ),
+    );
+  }
+}
+
+/// A versão do app, num lugar só. Bump junto com `pubspec.yaml` (o gate de
+/// release confere os dois manifestos, não esta constante).
+const String _versao = '0.1.0-alpha.1';
+
+/// Rótulo e valor de uma linha de ficha (Sobre).
+class _Linha extends StatelessWidget {
+  const _Linha({required this.rotulo, required this.valor});
+
+  final String rotulo;
+  final String valor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: Text(
+              rotulo,
+              style: KentronType.labelSm.copyWith(color: KentronColors.outline),
+            ),
+          ),
+          Text(valor, style: KentronType.notationMd),
         ],
       ),
     );

@@ -453,5 +453,12 @@
   "bibliotecaAdicionar": "Adicionar cifra",
   "bibliotecaRecarregar": "Recarregar",
   "audioImportCompassoAuto": "automático",
-  "erroDetalhesTecnicos": "Detalhes técnicos"
+  "erroDetalhesTecnicos": "Detalhes técnicos",
+  "ajustesSobre": "Sobre",
+  "ajustesVersao": "Versão",
+  "ajustesNucleo": "Núcleo",
+  "ajustesPlataforma": "Plataforma",
+  "ajustesLicenca": "Licença",
+  "ajustesPrivacidade": "Privacidade",
+  "ajustesPrivacidadeTexto": "A análise roda no seu aparelho. Nada é enviado."
 }
