@@ -953,5 +953,7 @@
   "stemsPresenca": "of presence on playback",
   "stemsPresencaTitulo": "Listening presence",
   "stemsPresencaNota": "Boosts 1.2–5 kHz and does not change the stem file.",
-  "stemsPresencaEqSistema": "Use the system EQ (Android)"
+  "stemsPresencaEqSistema": "Use the system EQ (Android)",
+  "audioImportCompassoAlternativa": "{a} or {b}",
+  "@audioImportCompassoAlternativa": {"placeholders": {"a": {"type": "String"}, "b": {"type": "String"}}}
 }

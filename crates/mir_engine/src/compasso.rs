@@ -128,6 +128,10 @@ pub struct Compasso {
     /// exata 2,00, e em 5 deles o dobro já estava entre as alternativas com
     /// escore dentro da margem — o motor sabia, mas o relatório não dizia.
     pub nivel_ambiguo: Option<String>,
+    /// A **outra** barra que empata, em batidas (o dobro ou o triplo de
+    /// `batidas_por_compasso`). Estruturado para a tela dizer "2 ou 4" sem
+    /// parsear o texto de [`Compasso::nivel_ambiguo`].
+    pub nivel_ambiguo_batidas: Option<u8>,
 }
 
 /// Em quantas partes o ciclo se dobra — **a decisão que separa `6/8` de `3/4`**.
@@ -1008,6 +1012,7 @@ pub fn analisar(spectro: &Spectrogram, taxa: u32, tempo: &Tempo) -> Compasso {
         regra,
         aviso_de_nivel: None,
         nivel_ambiguo: None,
+        nivel_ambiguo_batidas: None,
         forcado: false,
     };
     if tempo.bpm <= 0.0 || tempo.batidas_s.is_empty() {
@@ -1237,7 +1242,14 @@ pub fn analisar(spectro: &Spectrogram, taxa: u32, tempo: &Tempo) -> Compasso {
             .unwrap_or(fase)
     };
     let aviso = aviso_de_consistencia(tempo.bpm, periodo);
-    let nivel_ambiguo = ambiguidade_de_nivel(melhor_m, escore, &por_compasso);
+    let ambiguidade = ambiguidade_de_nivel(melhor_m, escore, &por_compasso);
+    let nivel_ambiguo_batidas = ambiguidade.map(|(m, _)| m);
+    let nivel_ambiguo = ambiguidade.map(|(m, diferenca)| {
+        format!(
+            "barra {melhor_m}, mas {m} batidas ficam a {diferenca:.3} de escore \
+             — nível métrico ambíguo (a mudança de harmonia não separa os dois)"
+        )
+    });
     let aviso_na_regra = aviso.clone().unwrap_or_default();
     Compasso {
         batidas_por_compasso: melhor_m,
@@ -1330,6 +1342,7 @@ pub fn analisar(spectro: &Spectrogram, taxa: u32, tempo: &Tempo) -> Compasso {
         ),
         aviso_de_nivel: aviso,
         nivel_ambiguo,
+        nivel_ambiguo_batidas,
     }
 }
 
@@ -1339,7 +1352,11 @@ pub fn analisar(spectro: &Spectrogram, taxa: u32, tempo: &Tempo) -> Compasso {
 /// Não muda a decisão — o áudio não separa 2 de 4 (a mudança de harmonia a cada
 /// dois tempos descreve as duas). O que ele faz é **tornar a ambiguidade
 /// visível**, para a camada de cima dizer "2 ou 4" em vez de fingir certeza.
-fn ambiguidade_de_nivel(melhor_m: u8, escore: f32, por_compasso: &[(u8, f32)]) -> Option<String> {
+fn ambiguidade_de_nivel(
+    melhor_m: u8,
+    escore: f32,
+    por_compasso: &[(u8, f32)],
+) -> Option<(u8, f32)> {
     if melhor_m == 0 {
         return None;
     }
@@ -1348,10 +1365,7 @@ fn ambiguidade_de_nivel(melhor_m: u8, escore: f32, por_compasso: &[(u8, f32)]) -
         if let Some((_, rival)) = por_compasso.iter().find(|(m, _)| *m == alvo) {
             let diferenca = escore - rival;
             if diferenca <= MARGEM_MINIMA {
-                return Some(format!(
-                    "barra {melhor_m}, mas {alvo} batidas ficam a {diferenca:.3} de escore \
-                     — nível métrico ambíguo (a mudança de harmonia não separa os dois)"
-                ));
+                return Some((alvo, diferenca));
             }
         }
     }
@@ -1533,8 +1547,10 @@ mod tests {
         // batidas a 0,005 de escore. O motor não deve trocar a barra (o áudio não
         // separa 2 de 4), mas **tem** de dizer que o dobro empata.
         let por_compasso = [(2u8, 0.052f32), (4, 0.047), (5, 0.026)];
-        let aviso = ambiguidade_de_nivel(2, 0.052, &por_compasso).expect("devia avisar");
-        assert!(aviso.contains("4 batidas"), "{aviso}");
+        let (alternativa, diferenca) =
+            ambiguidade_de_nivel(2, 0.052, &por_compasso).expect("devia avisar");
+        assert_eq!(alternativa, 4);
+        assert!((diferenca - 0.005).abs() < 1e-6);
         // Fora da margem, não há ambiguidade a declarar.
         let separado = [(2u8, 0.500f32), (4, 0.100)];
         assert!(ambiguidade_de_nivel(2, 0.500, &separado).is_none());

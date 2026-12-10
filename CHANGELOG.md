@@ -1,4 +1,12 @@
 # Changelog
+## [feat] A tela mostra o nível métrico ambíguo: "2/4 ou 4/4" (2026-12-09)
+
+O motor passou a declarar `nivel_ambiguo` e a tela não via: com a leitura frágil
+por nível (2 × 4), a importação dizia "sem leitura", escondendo o que o motor
+sabia. A ponte leva `nivel_ambiguo_batidas` (estruturado, sem parsear texto) e a
+tela compõe **"2/4 ou 4/4"**. Regra de l10n respeitada (chave nova nos três
+ARBs). Teste de widget no caminho real da importação; bindings regerados.
+
 ## [medir] Novidade aprendida: 0,31 contra 0,33 do DSP — o teto é dado (2026-12-09)
 
 Testada a hipótese de que aprender o peso das features moveria a F de estrutura.

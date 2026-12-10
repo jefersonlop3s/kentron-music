@@ -1963,12 +1963,14 @@ impl SseDecode for crate::bridge::CompassoResumo {
         let mut var_compassoS = <f32>::sse_decode(deserializer);
         let mut var_confiavel = <bool>::sse_decode(deserializer);
         let mut var_avisoDeNivel = <Option<String>>::sse_decode(deserializer);
+        let mut var_nivelAmbiguoBatidas = <Option<u32>>::sse_decode(deserializer);
         return crate::bridge::CompassoResumo {
             batidas: var_batidas,
             nome_sugerido: var_nomeSugerido,
             compasso_s: var_compassoS,
             confiavel: var_confiavel,
             aviso_de_nivel: var_avisoDeNivel,
+            nivel_ambiguo_batidas: var_nivelAmbiguoBatidas,
         };
     }
 }
@@ -2787,6 +2789,17 @@ impl SseDecode for Option<u16> {
     }
 }
 
+impl SseDecode for Option<u32> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<u32>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for Option<u64> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -3476,6 +3489,7 @@ impl flutter_rust_bridge::IntoDart for crate::bridge::CompassoResumo {
             self.compasso_s.into_into_dart().into_dart(),
             self.confiavel.into_into_dart().into_dart(),
             self.aviso_de_nivel.into_into_dart().into_dart(),
+            self.nivel_ambiguo_batidas.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -4399,6 +4413,7 @@ impl SseEncode for crate::bridge::CompassoResumo {
         <f32>::sse_encode(self.compasso_s, serializer);
         <bool>::sse_encode(self.confiavel, serializer);
         <Option<String>>::sse_encode(self.aviso_de_nivel, serializer);
+        <Option<u32>>::sse_encode(self.nivel_ambiguo_batidas, serializer);
     }
 }
 
@@ -5022,6 +5037,16 @@ impl SseEncode for Option<u16> {
         <bool>::sse_encode(self.is_some(), serializer);
         if let Some(value) = self {
             <u16>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<u32> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <u32>::sse_encode(value, serializer);
         }
     }
 }

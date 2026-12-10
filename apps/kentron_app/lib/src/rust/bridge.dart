@@ -1134,12 +1134,17 @@ class CompassoResumo {
   /// Aviso de nível (a barra pode estar na oitava/composto), quando houver.
   final String? avisoDeNivel;
 
+  /// A **outra** barra que empata (o dobro ou o triplo de `batidas`), quando o
+  /// nível métrico é ambíguo. A tela diz "2 ou 4" em vez de "sem leitura".
+  final int? nivelAmbiguoBatidas;
+
   const CompassoResumo({
     required this.batidas,
     this.nomeSugerido,
     required this.compassoS,
     required this.confiavel,
     this.avisoDeNivel,
+    this.nivelAmbiguoBatidas,
   });
 
   @override
@@ -1148,7 +1153,8 @@ class CompassoResumo {
       nomeSugerido.hashCode ^
       compassoS.hashCode ^
       confiavel.hashCode ^
-      avisoDeNivel.hashCode;
+      avisoDeNivel.hashCode ^
+      nivelAmbiguoBatidas.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1159,7 +1165,8 @@ class CompassoResumo {
           nomeSugerido == other.nomeSugerido &&
           compassoS == other.compassoS &&
           confiavel == other.confiavel &&
-          avisoDeNivel == other.avisoDeNivel;
+          avisoDeNivel == other.avisoDeNivel &&
+          nivelAmbiguoBatidas == other.nivelAmbiguoBatidas;
 }
 
 /// O confronto tônica × quinta × quarta, no formato da tela.

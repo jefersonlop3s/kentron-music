@@ -1882,8 +1882,17 @@ class _ResumoDaAnalise extends StatelessWidget {
     // Quantos acordes ficaram **fora do tom** (empréstimo/dominante secundária):
     // é o "porquê harmônico" que a estrutura em graus trouxe ao relatório.
     final foraDoTom = resumo.acordes.where((a) => a.diatonico == false).length;
+    // Nível métrico ambíguo (2 × 4): o motor sabe as duas barras e a tela dizia
+    // "sem leitura", escondendo o que ele sabe. Agora mostra "2 ou 4" — a
+    // ambiguidade é a informação, não a ausência dela.
+    final alternativa = compasso.nivelAmbiguoBatidas;
     final compassoTexto = compasso.batidas == 0 || !compasso.confiavel
-        ? l10n.audioImportNoReading
+        ? (alternativa != null
+              ? l10n.audioImportCompassoAlternativa(
+                  '${compasso.batidas}/4',
+                  '$alternativa/4',
+                )
+              : l10n.audioImportNoReading)
         : (compasso.nomeSugerido ?? '${compasso.batidas}/4');
 
     return Column(

@@ -18,6 +18,7 @@ import 'package:material_ui/material_ui.dart';
 ResumoAnalise _resumo({
   int batidas = 4,
   bool confiavel = true,
+  int? nivelAmbiguoBatidas,
   EstimativaResumo? ciclo,
   EstimativaResumo? cadencia,
   bool consenso = true,
@@ -35,6 +36,7 @@ ResumoAnalise _resumo({
     compassoS: 1.9,
     confiavel: confiavel,
     avisoDeNivel: null,
+    nivelAmbiguoBatidas: nivelAmbiguoBatidas,
   ),
   tonalidade: const TonalidadeResumo(
     nome: 'G',
@@ -2148,4 +2150,26 @@ void main() {
       );
     },
   );
+
+  testWidgets('nível métrico ambíguo aparece como "2/4 ou 4/4"', (tester) async {
+    // Medido no Harmonix (2026-12-09): o motor sabe que 4 batidas empatam com 2,
+    // mas a leitura é frágil e a tela mostrava "sem leitura" — escondia o que ele
+    // sabia. A ambiguidade é a informação.
+    await tester.pumpWidget(
+      _app(
+        escolher: () async => '/tmp/musica.wav',
+        analisar: (_) => Stream<ProgressoAnalise>.fromIterable(<ProgressoAnalise>[
+          _concluido(
+            resumo: _resumo(batidas: 2, confiavel: false, nivelAmbiguoBatidas: 4),
+          ),
+        ]),
+      ),
+    );
+    await tester.tap(find.text('Escolher arquivo de áudio'));
+    await tester.pumpAndSettle();
+    await tester.pumpAndSettle();
+    expect(find.textContaining('ou'), findsWidgets);
+    expect(find.textContaining('4/4'), findsWidgets);
+  });
+
 }

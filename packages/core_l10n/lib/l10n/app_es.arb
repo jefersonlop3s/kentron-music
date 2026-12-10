@@ -447,5 +447,7 @@
   "stemsPresenca": "de presencia al escuchar",
   "stemsPresencaTitulo": "Presencia de escucha",
   "stemsPresencaNota": "Realza 1,2–5 kHz y no cambia el archivo del stem.",
-  "stemsPresencaEqSistema": "Usar el EQ del sistema (Android)"
+  "stemsPresencaEqSistema": "Usar el EQ del sistema (Android)",
+  "audioImportCompassoAlternativa": "{a} o {b}",
+  "@audioImportCompassoAlternativa": {"placeholders": {"a": {"type": "String"}, "b": {"type": "String"}}}
 }

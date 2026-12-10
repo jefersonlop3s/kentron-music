@@ -4136,3 +4136,8 @@ Protocolo honesto (features do motor, LOO por faixa, ±3 s): a novidade aprendid
 chega a 0,31 e não supera o DSP. Dois defeitos pegos no caminho (rótulo de ±3 s
 inflando positivos; regra de pico de outra escala). Com 26 faixas o teto é dado,
 não método — fica pronto para o E-002.
+
+## 2026-12-09 · Nível métrico ambíguo chega à tela
+
+`nivel_ambiguo_batidas` na ponte e "2/4 ou 4/4" na importação, em vez de "sem
+leitura". A ambiguidade que o motor declara passou a ser visível.

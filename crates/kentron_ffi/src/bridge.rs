@@ -32,6 +32,9 @@ pub struct CompassoResumo {
     pub confiavel: bool,
     /// Aviso de nível (a barra pode estar na oitava/composto), quando houver.
     pub aviso_de_nivel: Option<String>,
+    /// A **outra** barra que empata (o dobro ou o triplo de `batidas`), quando o
+    /// nível métrico é ambíguo. A tela diz "2 ou 4" em vez de "sem leitura".
+    pub nivel_ambiguo_batidas: Option<u32>,
 }
 
 /// O centro tonal por perfil (ADR-0014), com a segunda opção e a fragilidade.
@@ -525,6 +528,7 @@ fn resumo_de_analise(
             compasso_s: compasso.compasso_s,
             confiavel: compasso.grade_confiavel(),
             aviso_de_nivel: compasso.aviso_de_nivel.clone(),
+            nivel_ambiguo_batidas: compasso.nivel_ambiguo_batidas.map(u32::from),
         },
         tonalidade: TonalidadeResumo {
             nome: tonalidade.rotulo().to_owned(),
@@ -4236,6 +4240,7 @@ mod tests {
                 compasso_s: 1.57,
                 confiavel: true,
                 aviso_de_nivel: None,
+                nivel_ambiguo_batidas: None,
             },
             tonalidade: TonalidadeResumo {
                 nome: "D".to_owned(),

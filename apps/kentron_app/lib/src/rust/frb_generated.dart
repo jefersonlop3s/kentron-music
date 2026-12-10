@@ -2164,6 +2164,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  int dco_decode_box_autoadd_u_32(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as int;
+  }
+
+  @protected
   BigInt dco_decode_box_autoadd_u_64(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_u_64(raw);
@@ -2215,14 +2221,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   CompassoResumo dco_decode_compasso_resumo(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 5)
-      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
     return CompassoResumo(
       batidas: dco_decode_u_32(arr[0]),
       nomeSugerido: dco_decode_opt_String(arr[1]),
       compassoS: dco_decode_f_32(arr[2]),
       confiavel: dco_decode_bool(arr[3]),
       avisoDeNivel: dco_decode_opt_String(arr[4]),
+      nivelAmbiguoBatidas: dco_decode_opt_box_autoadd_u_32(arr[5]),
     );
   }
 
@@ -2761,6 +2768,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  int? dco_decode_opt_box_autoadd_u_32(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_u_32(raw);
+  }
+
+  @protected
   BigInt? dco_decode_opt_box_autoadd_u_64(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_u_64(raw);
@@ -3294,6 +3307,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  int sse_decode_box_autoadd_u_32(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_u_32(deserializer));
+  }
+
+  @protected
   BigInt sse_decode_box_autoadd_u_64(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_u_64(deserializer));
@@ -3337,12 +3356,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_compassoS = sse_decode_f_32(deserializer);
     var var_confiavel = sse_decode_bool(deserializer);
     var var_avisoDeNivel = sse_decode_opt_String(deserializer);
+    var var_nivelAmbiguoBatidas = sse_decode_opt_box_autoadd_u_32(deserializer);
     return CompassoResumo(
       batidas: var_batidas,
       nomeSugerido: var_nomeSugerido,
       compassoS: var_compassoS,
       confiavel: var_confiavel,
       avisoDeNivel: var_avisoDeNivel,
+      nivelAmbiguoBatidas: var_nivelAmbiguoBatidas,
     );
   }
 
@@ -4160,6 +4181,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  int? sse_decode_opt_box_autoadd_u_32(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_u_32(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
   BigInt? sse_decode_opt_box_autoadd_u_64(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -4749,6 +4781,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_32(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_u_64(BigInt self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_u_64(self, serializer);
@@ -4795,6 +4833,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_f_32(self.compassoS, serializer);
     sse_encode_bool(self.confiavel, serializer);
     sse_encode_opt_String(self.avisoDeNivel, serializer);
+    sse_encode_opt_box_autoadd_u_32(self.nivelAmbiguoBatidas, serializer);
   }
 
   @protected
@@ -5492,6 +5531,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self != null, serializer);
     if (self != null) {
       sse_encode_box_autoadd_u_16(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_u_32(int? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_u_32(self, serializer);
     }
   }
 
