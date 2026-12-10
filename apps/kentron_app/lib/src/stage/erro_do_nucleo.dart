@@ -39,10 +39,17 @@ class AreaDeErro extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(mensagem, textAlign: TextAlign.center),
-          const SizedBox(height: 8),
+          // **Visível**, não recolhido: este widget também carrega mensagem de
+          // **validação** (o editor de agenda passa "dê um nome ao evento" por
+          // aqui). Recolher tudo escondeu a validação e os testes de agenda
+          // pegaram (2026-12-10). Separar técnico de validação exige um
+          // parâmetro próprio — fica registrado, não improvisado.
           Text(
             erro,
-            style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
+            style: TextStyle(
+              fontSize: 12,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
             textAlign: TextAlign.center,
           ),
           if (onTentarNovamente != null) ...<Widget>[

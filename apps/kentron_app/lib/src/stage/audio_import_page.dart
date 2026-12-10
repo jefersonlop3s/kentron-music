@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:core_l10n/core_l10n.dart';
+import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
@@ -1931,7 +1932,7 @@ class _ResumoDaAnalise extends StatelessWidget {
             childrenPadding: const EdgeInsets.only(bottom: 8),
             title: Text(
               l10n.audioImportAvancado,
-              style: Theme.of(context).textTheme.bodyMedium,
+              style: KentronType.labelSm.copyWith(letterSpacing: 1.4),
             ),
             children: <Widget>[
               for (final a in resumo.acordes)
@@ -2131,7 +2132,7 @@ class _Leitura extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: 164,
+      width: 112,
       child: KentronCard(
         padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
         child: KentronMetric(rotulo: rotulo, valor: valor),
@@ -2179,7 +2180,10 @@ class _PesosDoSeparador extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Text(l10n.pesosTitulo, style: Theme.of(context).textTheme.titleSmall),
+        Text(
+          l10n.pesosTitulo,
+          style: KentronType.labelSm.copyWith(letterSpacing: 1.4),
+        ),
         const SizedBox(height: 4),
         if (instalado)
           Row(

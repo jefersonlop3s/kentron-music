@@ -96,3 +96,33 @@ Roda só quando pedido: golden depende da máquina e não pode ser portão. Nenh
    confrontar transcrições com `letras.mus.br`, e a bateria de usabilidade com
    áudio real. O harness hoje usa resumo **fixture**; é o próximo passo, e ele
    exige a ponte (não roda em teste hermético).
+
+## 8. Segunda rodada: ajustes e agenda no ciclo (2026-12-10)
+
+As duas telas entraram no harness. **Ajustes** ganhou a barra do kit e as seções
+como kicker mono (`KentronSectionTitle`). **Agenda** ganhou a barra com
+`/ Agenda` — o subtítulo é o **destino**, não o título longo: com "Agenda do
+culto" ele truncava (`/ Agenda do cul…`), e o print mostrou.
+
+**Dois aprendizados que os testes pegaram, e que são de método:**
+
+1. **`toUpperCase()` no código é dívida de l10n.** `KentronSectionTitle` e
+   `KentronMetric` transformavam o texto do ARB em caixa alta — e o teste que
+   procura "Idioma da interface" (e "fora do tom") deixou de achar. O ar de
+   "ficha" vem do **mono + espaçamento**, não de mudar o texto. Retirado dos dois.
+2. **`AreaDeErro` serve dois donos** — erro técnico do núcleo e **mensagem de
+   validação** (o editor de agenda passa "dê um nome ao evento" por ele).
+   Recolher o detalhe técnico escondeu a validação e **oito testes de agenda
+   reprovaram**. Revertido: separar técnico de validação exige um parâmetro
+   próprio, e isso ficou registrado em vez de improvisado.
+
+## 9. Fila da identidade (o que ainda não passou pelo ciclo)
+
+1. **Agenda**: a linha ainda é `ListTile`; a data é o dado que o músico procura e
+   está no subtítulo. Vira cartão com bloco de data em mono + contagem de músicas
+   em etiqueta.
+2. **Biblioteca**: cabeçalho de seção com contagem e indicador de "tem gravação"
+   legível (hoje são dois ícones crípticos).
+3. **Importação**: "detalhes técnicos" recolhido — com o parâmetro próprio que
+   separe validação de erro do núcleo.
+4. **Leitor/estudo**: não entraram no harness ainda.

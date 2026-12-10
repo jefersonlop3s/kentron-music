@@ -452,5 +452,6 @@
   "@audioImportCompassoAlternativa": {"placeholders": {"a": {"type": "String"}, "b": {"type": "String"}}},
   "bibliotecaAdicionar": "Adicionar cifra",
   "bibliotecaRecarregar": "Recarregar",
-  "audioImportCompassoAuto": "automático"
+  "audioImportCompassoAuto": "automático",
+  "erroDetalhesTecnicos": "Detalhes técnicos"
 }

@@ -958,5 +958,6 @@
   "@audioImportCompassoAlternativa": {"placeholders": {"a": {"type": "String"}, "b": {"type": "String"}}},
   "bibliotecaAdicionar": "Add chord chart",
   "bibliotecaRecarregar": "Reload",
-  "audioImportCompassoAuto": "automatic"
+  "audioImportCompassoAuto": "automatic",
+  "erroDetalhesTecnicos": "Technical details"
 }

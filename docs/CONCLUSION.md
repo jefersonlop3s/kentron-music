@@ -4163,3 +4163,10 @@ Harness de retrato (390×844, fontes + ícones, opt-in) e correções nas três
 telas. O print pegou o que o código não dizia: ícones em quadrado, importação em
 branco e texto duplicado. Gaps restantes registrados (erro técnico cru,
 hierarquia de seção, largura dos cartões, ajustes fora do harness).
+
+## 2026-12-10 · Ajustes e agenda no ciclo; l10n e validação corrigidas
+
+Barra do kit em ajustes e agenda (com `/ Agenda`), kickers mono e cartões de 112.
+Os testes pegaram dois erros de método: `toUpperCase()` no código quebra a busca
+pelo texto do ARB (retirado) e `AreaDeErro` serve validação além de erro técnico
+(recolher escondeu 8 testes; revertido).

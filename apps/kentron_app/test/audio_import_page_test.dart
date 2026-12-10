@@ -1010,6 +1010,11 @@ void main() {
   ) async {
     // ADR-0027: sem o peso, a separação não roda — a tela diz QUANTO vai baixar
     // e só baixa sob comando. Estado falso até o primeiro clique.
+    // A tela ganhou os cartões de leitura (2026-12-10) e a seção do separador
+    // saiu da dobra em 800×600 — o `ListView` não a constrói fora da viewport.
+    tester.view.physicalSize = const Size(1200, 4000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
     var instalado = false;
     ButtonStyleButton botaoSeparar() => tester.widget<ButtonStyleButton>(
       find.ancestor(

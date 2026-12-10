@@ -145,7 +145,7 @@ class KentronSectionTitle extends StatelessWidget {
         children: <Widget>[
           Expanded(
             child: Text(
-              titulo.toUpperCase(),
+              titulo,
               style: KentronType.labelSm.copyWith(
                 letterSpacing: 1.4,
                 color: KentronColors.outline,
@@ -287,7 +287,7 @@ class KentronTag extends StatelessWidget {
         ),
       ),
       child: Text(
-        texto.toUpperCase(),
+        texto,
         style: KentronType.labelSm.copyWith(
           fontSize: 10,
           letterSpacing: 0.6,

@@ -1,4 +1,5 @@
 import 'package:core_l10n/core_l10n.dart';
+import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:kentron_app/src/stage/grafia.dart';
 import 'package:kentron_app/src/stage/idioma.dart';
@@ -78,10 +79,7 @@ class _AjustesPageState extends State<AjustesPage> {
         children: <Widget>[
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
-            child: Text(
-              l10n.idiomaTitulo,
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
+            child: KentronSectionTitle(l10n.idiomaTitulo),
           ),
           RadioGroup<Locale?>(
             groupValue: controle?.value,
@@ -114,7 +112,7 @@ class _AjustesPageState extends State<AjustesPage> {
             padding: const EdgeInsets.fromLTRB(16, 24, 16, 4),
             child: Text(
               l10n.ajustesAcidentes,
-              style: Theme.of(context).textTheme.titleMedium,
+              style: KentronType.labelSm.copyWith(letterSpacing: 1.4),
             ),
           ),
           Padding(

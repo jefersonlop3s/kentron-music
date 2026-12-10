@@ -1,4 +1,19 @@
 # Changelog
+## [feat] Ajustes e agenda no ciclo de retratos; l10n e validação corrigidas (2026-12-10)
+
+Segunda rodada do ciclo de design: **ajustes** e **agenda** entraram no harness
+de retrato e ganharam a barra do kit; ajustes com seções em kicker mono; agenda
+com `/ Agenda` (o título longo truncava em `/ Agenda do cul…`, visto no print).
+"modo avançado" e "Separador de stems" viraram kicker, e os cartões de leitura
+foram a 112 px (três por linha). **Dois defeitos que os testes pegaram e que são
+de método:** `toUpperCase()` no código é dívida de l10n — `KentronSectionTitle` e
+`KentronMetric` transformavam o texto do ARB e a busca por "Idioma da interface"
+e "fora do tom" deixou de achar (retirado dos dois); e `AreaDeErro` serve **dois
+donos** — erro técnico e **mensagem de validação** —, então recolher o detalhe
+técnico escondeu a validação e **8 testes de agenda** reprovaram (revertido; o
+parâmetro próprio ficou registrado). Também: o teste do separador passou a usar
+viewport alta, porque os cartões novos empurraram a seção para fora da dobra.
+
 ## [feat] Retratos das telas: o ciclo de design com o print na mão (2026-12-10)
 
 Criado o harness `test/telas_retrato_test.dart` (390×844, fontes do app e

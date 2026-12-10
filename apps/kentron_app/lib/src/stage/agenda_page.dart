@@ -1,4 +1,5 @@
 import 'package:core_l10n/core_l10n.dart';
+import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/agenda_editor_page.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
@@ -212,13 +213,13 @@ class _AgendaPageState extends State<AgendaPage> {
     final l10n = CoreL10n.of(context);
     return Scaffold(
       drawer: const MenuPrincipal(telaAtual: TelaPrincipal.agenda),
-      appBar: AppBar(
-        title: Text(l10n.agendaTitle),
+      appBar: KentronAppBar(
+        subtitle: l10n.navAgenda,
         actions: <Widget>[
           IconButton(
             tooltip: l10n.agendaRepeatPrevious,
             onPressed: _repetirAnterior,
-            icon: const Icon(Icons.copy_all),
+            icon: const Icon(Icons.copy_all, size: 20),
           ),
           IconButton(
             tooltip: l10n.usoTitle,

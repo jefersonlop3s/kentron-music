@@ -11,7 +11,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/main.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
+import 'package:kentron_app/src/stage/agenda_page.dart';
+import 'package:kentron_app/src/stage/ajustes_page.dart';
 import 'package:kentron_app/src/stage/audio_import_page.dart';
+import 'package:kentron_app/src/stage/idioma.dart';
 import 'package:kentron_app/src/stage/home_page.dart';
 import 'package:kentron_app/src/stage/library_page.dart';
 import 'package:material_ui/material_ui.dart';
@@ -165,6 +168,69 @@ void main() {
     await expectLater(
       find.byType(LibraryPage),
       matchesGoldenFile('goldens/tela_biblioteca.png'),
+      skip: !_rodar,
+    );
+  });
+
+  testWidgets('ajustes', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    final controle = ControleDeIdioma(
+      const Locale('pt'),
+      salvar: (_) async {},
+    );
+    await tester.pumpWidget(
+      KentronApp(idiomas: controle, home: const AjustesPage()),
+    );
+    await tester.pumpAndSettle();
+    await expectLater(
+      find.byType(AjustesPage),
+      matchesGoldenFile('goldens/tela_ajustes.png'),
+      skip: !_rodar,
+    );
+  });
+
+  testWidgets('agenda', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    final eventos = <EventoAgenda>[
+      const EventoAgenda(
+        id: 'culto-domingo',
+        nome: 'Culto de domingo',
+        data: '2026-12-13',
+        tipo: 'culto',
+        execucoes: <ExecucaoAgenda>[
+          ExecucaoAgenda(songId: '1', titulo: 'Eu Sou Livre', tom: 'G'),
+          ExecucaoAgenda(songId: '4', titulo: 'Ousado Amor', tom: 'E'),
+          ExecucaoAgenda(songId: '2', titulo: 'Nada Mais', tom: 'C'),
+        ],
+        core: 'kentron_ffi 0.0.0',
+      ),
+      const EventoAgenda(
+        id: 'ensaio-quarta',
+        nome: 'Ensaio de quarta',
+        data: '2026-12-16',
+        tipo: 'ensaio',
+        execucoes: <ExecucaoAgenda>[
+          ExecucaoAgenda(songId: '3', titulo: 'Incondicional', tom: 'D'),
+        ],
+        core: 'kentron_ffi 0.0.0',
+      ),
+    ];
+    await tester.pumpWidget(
+      _app(
+        AgendaPage(
+          carregarAgenda: (_) async => eventos,
+          diretorioBase: '/tmp',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await expectLater(
+      find.byType(AgendaPage),
+      matchesGoldenFile('goldens/tela_agenda.png'),
       skip: !_rodar,
     );
   });
