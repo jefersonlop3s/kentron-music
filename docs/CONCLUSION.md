@@ -4189,3 +4189,9 @@ de ListTile por cartão perdeu o onTap e o teste pegou.
 Importação, uso e a seção do separador passaram a usar o recolhido; agenda e
 editor seguem visíveis. O primeiro recolhimento escondeu validação e 8 testes
 pegaram.
+
+## 2026-12-10 · Fluxo em etapas: mecanismo e mapa
+
+`PassosDeFluxo` entregue e testado (a trava é o Continuar desabilitado). Mapa da
+importação em 5 etapas documentado, com as condições de cada uma. A migração das
+seções fica etapa a etapa, com o motor verde a cada passo.

@@ -1,4 +1,15 @@
 # Changelog
+## [feat] Fluxo em etapas: o mecanismo e o mapa (2026-12-10)
+
+Decisão do dono: telas em **etapas**, não rolagem (exceto cifra e transmissão de
+letra). Entregue o widget `PassosDeFluxo` — caminho no topo, corpo da etapa e
+Voltar/Continuar com `podeAvancar` —, com teste que prova a trava (*etapa
+incompleta não avança*). Documentado o mapa da importação: **1 Arquivo →
+2 Separação → 3 Letra → 4 Cifra → 5 Pronto** (biblioteca + Estudo), com as
+condições de cada travamento. A movimentação das seções da importação
+(~2.000 linhas, ponte sob teste) fica como incremento seguinte, etapa a etapa,
+para que a quebra seja visível na hora.
+
 ## [fix] Erro técnico recolhido, sem esconder a validação (2026-12-10)
 
 O print da importação mostrava `Bad state: flutter_rust_bridge…` na tela. A

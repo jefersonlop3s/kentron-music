@@ -301,3 +301,127 @@ class KentronTag extends StatelessWidget {
     );
   }
 }
+
+/// Um fluxo **em etapas**, não em rolagem: cabeçalho com os passos, corpo da
+/// etapa e rodapé com voltar/continuar.
+///
+/// O desenho vem do dono (2026-12-10): uma tela que precisa rolar para baixo
+/// esconde o próximo passo. Cada etapa mostra **só o que ela resolve**, e a
+/// seguinte só abre com a anterior concluída (`podeAvancar`).
+class PassosDeFluxo extends StatelessWidget {
+  const PassosDeFluxo({
+    super.key,
+    required this.rotulos,
+    required this.atual,
+    required this.child,
+    this.podeAvancar = true,
+    this.aoVoltar,
+    this.aoAvancar,
+    this.rotuloAvancar,
+  });
+
+  final List<String> rotulos;
+  final int atual;
+  final Widget child;
+
+  /// `false` desabilita o Continuar: etapa incompleta não avança.
+  final bool podeAvancar;
+  final VoidCallback? aoVoltar;
+  final VoidCallback? aoAvancar;
+  final String? rotuloAvancar;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: <Widget>[
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+          child: Row(
+            children: <Widget>[
+              for (var i = 0; i < rotulos.length; i++) ...<Widget>[
+                _Marca(indice: i, atual: atual),
+                if (i < rotulos.length - 1)
+                  Expanded(
+                    child: Container(
+                      height: 1,
+                      margin: const EdgeInsets.symmetric(horizontal: 6),
+                      color: i < atual
+                          ? KentronColors.primaryContainer
+                          : KentronColors.borderSubtle,
+                    ),
+                  ),
+              ],
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              '${atual + 1}/${rotulos.length} · ${rotulos[atual]}',
+              style: KentronType.labelSm.copyWith(letterSpacing: 1.2),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ),
+        const SizedBox(height: 4),
+        Expanded(child: child),
+        SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+            child: Row(
+              children: <Widget>[
+                if (aoVoltar != null)
+                  TextButton(
+                    onPressed: aoVoltar,
+                    child: Text(
+                      MaterialLocalizations.of(context).backButtonTooltip,
+                    ),
+                  ),
+                const Spacer(),
+                FilledButton(
+                  onPressed: podeAvancar ? aoAvancar : null,
+                  child: Text(rotuloAvancar ?? '›'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// A bolinha de um passo: cheia (concluído/atual) ou vazia (futuro).
+class _Marca extends StatelessWidget {
+  const _Marca({required this.indice, required this.atual});
+
+  final int indice;
+  final int atual;
+
+  @override
+  Widget build(BuildContext context) {
+    final feito = indice < atual;
+    final agora = indice == atual;
+    return Container(
+      width: 22,
+      height: 22,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: feito || agora
+            ? KentronColors.primaryContainer
+            : KentronColors.surfaceContainer,
+        border: Border.all(
+          color: agora ? KentronColors.secondary : KentronColors.borderSubtle,
+        ),
+      ),
+      alignment: Alignment.center,
+      child: Text(
+        feito ? '✓' : '${indice + 1}',
+        style: KentronType.labelSm.copyWith(fontSize: 10),
+      ),
+    );
+  }
+}
