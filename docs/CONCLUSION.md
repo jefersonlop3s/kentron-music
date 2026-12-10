@@ -4176,3 +4176,9 @@ pelo texto do ARB (retirado) e `AreaDeErro` serve validação além de erro téc
 Dois eixos reais existiam; entraram Sobre (versão/núcleo/plataforma/licença) e
 Privacidade. Notação, idioma da letra, projeção bilíngue e fuso ficaram fora por
 não existirem no motor/telas — cada um é feature, não rádio.
+
+## 2026-12-10 · Agenda com data primeiro; biblioteca com monograma
+
+Cartão de evento com bloco de data em mono e etiquetas; monograma na biblioteca
+com borda dourada para áudio; barra esconde o destino abaixo de 430 px. A troca
+de ListTile por cartão perdeu o onTap e o teste pegou.

@@ -1,4 +1,13 @@
 # Changelog
+## [feat] Agenda com bloco de data e biblioteca com monograma (2026-12-10)
+
+A agenda mostra a **data** primeiro (bloco mono `13/12` + ano), com o nome e as
+etiquetas `culto`/`3 músicas` — era subtítulo em quarto lugar. O cartão perdeu o
+`onTap` na troca de `ListTile` e o teste pegou; `InkWell` devolvido. A biblioteca
+trocou o `IconButton` críptico por **monograma** (borda dourada quando há áudio) e
+a gravação virou palavra no subtítulo. A barra passou a esconder o destino abaixo
+de **430 px**: em telefone ele saía truncado (`/ Bibliot…`).
+
 ## [feat] Ajustes ganha Sobre e Privacidade; os outros eixos do mock têm motivo (2026-12-10)
 
 O mock de settings tem quatro blocos (cinco eixos de i18n, diagnóstico, instância,

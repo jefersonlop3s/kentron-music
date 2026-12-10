@@ -159,3 +159,20 @@ junto do `pubspec`.
 Latina/Alemã/Nashville), idioma da letra (camada de tradução por obra), projeção
 bilíngue (layout de duas linhas) e fuso (conversão na agenda). Nenhum é "só mais
 um rádio" — cada um é uma feature.
+
+## 11. Agenda e biblioteca: o dado que o músico procura primeiro (2026-12-10)
+
+**Agenda.** A data — *"quando é?"* — estava no subtítulo, em quarto lugar. A
+linha virou **cartão** com bloco de data em mono (`13/12` + ano), o nome do
+evento e as etiquetas `culto` / `3 músicas`. E o `ListTile` tinha o `onTap`; o
+cartão **não** — a troca perdeu o toque e o teste de agenda pegou antes do
+commit. `InkWell` devolvido.
+
+**Biblioteca.** O `IconButton` da esquerda abria a obra (a mesma ação do toque na
+linha) e usava ícone críptico (álbum × nota) para dizer "tem gravação". Virou
+**monograma** com borda dourada quando há áudio, e a gravação entrou no subtítulo
+como palavra: `David Quinlan · áudio`.
+
+**Barra responsiva.** Em 390 px, marca + destino + ações não cabem: `/ Bibliot…`
+e `/ Agenda do cul…` saíam truncados. O kit passou a mostrar o destino só a partir
+de **430 px** — no telefone fica marca + ações, sem texto cortado.

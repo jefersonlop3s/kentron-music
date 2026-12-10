@@ -103,7 +103,11 @@ class KentronAppBar extends StatelessWidget implements PreferredSizeWidget {
                 },
               ),
               const KentronLogo(),
-              if (subtitle != null) ...<Widget>[
+              // Em tela estreita (telefone) a marca + as ações já ocupam a
+              // barra: o destino entra só quando há largura para ele. Sem isso
+              // ele sai truncado ("/ Bibliot…", visto no retrato de 2026-12-10).
+              if (subtitle != null &&
+                  MediaQuery.sizeOf(context).width >= 430) ...<Widget>[
                 const SizedBox(width: 10),
                 // A barra é **decorativa** e separada do texto: assim o nome da
                 // tela continua sendo um texto próprio (o teste de widget o

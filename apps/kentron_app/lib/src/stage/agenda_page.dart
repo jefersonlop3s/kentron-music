@@ -1,4 +1,5 @@
 import 'package:core_l10n/core_l10n.dart';
+import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/agenda_editor_page.dart';
@@ -39,11 +40,7 @@ typedef RepetirEvento =
 /// Abre um setlist no Modo Palco: o leitor carrega cada obra **pelo id** e o
 /// diretório base diz de onde; a ordem é a da agenda.
 Widget abrirSetlistNoPalco(List<String> ids, String diretorio) =>
-    SongReaderPage(
-      input: '',
-      idsBiblioteca: ids,
-      diretorioBase: diretorio,
-    );
+    SongReaderPage(input: '', idsBiblioteca: ids, diretorioBase: diretorio);
 
 /// Abre o editor de evento de verdade (o que chama a ponte na montagem para os
 /// tons). Injetável para o teste de widget da agenda não depender de FFI.
@@ -203,9 +200,11 @@ class _AgendaPageState extends State<AgendaPage> {
   }
 
   void _abrirRelatorio() {
-    Navigator.of(
-      context,
-    ).push(MaterialPageRoute<void>(builder: (_) => UsoPage(diretorioBase: _diretorio)));
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => UsoPage(diretorioBase: _diretorio),
+      ),
+    );
   }
 
   @override
@@ -285,6 +284,46 @@ class _AgendaPageState extends State<AgendaPage> {
 }
 
 /// Uma linha da agenda: nome do evento e, abaixo, data, tipo e nº de músicas.
+/// Bloco de data: `dd/MM` em mono e o ano embaixo. Sem data, um calendário
+/// discreto — nunca um vazio que parece erro.
+class _BlocoDeData extends StatelessWidget {
+  const _BlocoDeData({required this.data, required this.semData});
+
+  final String? data;
+  final String semData;
+
+  @override
+  Widget build(BuildContext context) {
+    final partes = (data ?? '').split('-');
+    final temData = partes.length == 3;
+    return Container(
+      width: 52,
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      decoration: BoxDecoration(
+        color: KentronColors.surfaceContainer,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: KentronColors.borderSubtle),
+      ),
+      child: Column(
+        children: <Widget>[
+          if (temData) ...<Widget>[
+            Text(
+              '${partes[2]}/${partes[1]}',
+              style: KentronType.notationMd.copyWith(fontSize: 15),
+            ),
+            Text(partes[0], style: KentronType.labelSm.copyWith(fontSize: 9)),
+          ] else
+            const Icon(
+              Icons.event_busy_outlined,
+              size: 18,
+              color: KentronColors.outline,
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 class _EventoDaAgenda extends StatelessWidget {
   const _EventoDaAgenda({
     required this.evento,
@@ -301,41 +340,59 @@ class _EventoDaAgenda extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final total = evento.execucoes.length;
-    final detalhe = <String>[
-      evento.data ?? l10n.agendaNoDate,
-      evento.tipo ?? l10n.agendaNoType,
-      l10n.setlistSongCount(total),
-    ].join(' · ');
-    return ListTile(
-      leading: Icon(_iconeDoTipo(evento.tipo)),
-      title: Text(evento.nome),
-      subtitle: Text(detalhe),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          IconButton(
-            tooltip: l10n.agendaEditEvent,
-            onPressed: onEditar,
-            icon: const Icon(Icons.edit_outlined),
+    // A **data** é o que o músico procura primeiro ("quando é?"), e estava no
+    // subtítulo, em quarto lugar. Vira bloco à esquerda, em mono — o mesmo peso
+    // que a cifra dá ao compasso.
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      // O cartão **tem de abrir**: a troca de `ListTile` por cartão perdeu o
+      // `onTap` e o teste de agenda pegou (2026-12-10).
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: () => onAbrir(evento),
+        child: KentronCard(
+          padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+          child: Row(
+            children: <Widget>[
+              _BlocoDeData(data: evento.data, semData: l10n.agendaNoDate),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      evento.nome,
+                      style: KentronType.titleMd,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      children: <Widget>[
+                        if ((evento.tipo ?? '').isNotEmpty)
+                          KentronTag(evento.tipo!),
+                        KentronTag(l10n.setlistSongCount(total)),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                tooltip: l10n.agendaEditEvent,
+                onPressed: onEditar,
+                icon: const Icon(Icons.edit_outlined, size: 18),
+              ),
+              Icon(
+                Icons.chevron_right,
+                size: 18,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ],
           ),
-          const Icon(Icons.chevron_right),
-        ],
+        ),
       ),
-      // Sem música não há setlist a abrir: o toque fica inerte em vez de abrir
-      // um leitor sem cifra. Editar continua disponível — é como se acrescenta
-      // música a um evento que nasceu vazio.
-      onTap: total == 0 ? null : () => onAbrir(evento),
     );
-  }
-}
-
-IconData _iconeDoTipo(String? tipo) {
-  switch (tipo) {
-    case 'culto':
-      return Icons.church;
-    case 'ensaio':
-      return Icons.graphic_eq;
-    default:
-      return Icons.event;
   }
 }

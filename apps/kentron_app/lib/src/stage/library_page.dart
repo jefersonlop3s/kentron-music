@@ -1,4 +1,5 @@
 import 'package:core_l10n/core_l10n.dart';
+import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/agenda_page.dart';
@@ -37,14 +38,24 @@ class _LibraryPageState extends State<LibraryPage> {
   }
 
   Future<void> _recarregar() async {
-    setState(() { _carregando = true; _erro = null; });
+    setState(() {
+      _carregando = true;
+      _erro = null;
+    });
     try {
       final musicas = await widget.listar(baseDir: bibliotecaDir());
       if (!mounted) return;
-      setState(() { _musicas = musicas; _carregando = false; });
+      setState(() {
+        _musicas = musicas;
+        _carregando = false;
+      });
     } on Object catch (e) {
       if (!mounted) return;
-      setState(() { _musicas = <SongSummary>[]; _carregando = false; _erro = e.toString(); });
+      setState(() {
+        _musicas = <SongSummary>[];
+        _carregando = false;
+        _erro = e.toString();
+      });
     }
   }
 
@@ -56,11 +67,17 @@ class _LibraryPageState extends State<LibraryPage> {
       final id = resumo.title.isNotEmpty
           ? resumo.title.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '-')
           : 'cifra-${DateTime.now().millisecondsSinceEpoch}';
-      await salvarNaBiblioteca(baseDir: bibliotecaDir(), id: id, chordpro: chordpro);
+      await salvarNaBiblioteca(
+        baseDir: bibliotecaDir(),
+        id: id,
+        chordpro: chordpro,
+      );
       await _recarregar();
     } on Object catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Erro: $e')));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Erro: $e')));
     }
   }
 
@@ -76,14 +93,21 @@ class _LibraryPageState extends State<LibraryPage> {
             controller: controller,
             maxLines: 10,
             decoration: const InputDecoration(
-              hintText: 'Cole o ChordPro aqui...\n{title: Nome}\n{key: C}\n\n[Verse]\n[C]Letra...',
+              hintText:
+                  'Cole o ChordPro aqui...\n{title: Nome}\n{key: C}\n\n[Verse]\n[C]Letra...',
               border: OutlineInputBorder(),
             ),
           ),
         ),
         actions: <Widget>[
-          TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancelar')),
-          FilledButton(onPressed: () => Navigator.of(context).pop(controller.text), child: const Text('Salvar')),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(controller.text),
+            child: const Text('Salvar'),
+          ),
         ],
       ),
     );
@@ -116,7 +140,9 @@ class _LibraryPageState extends State<LibraryPage> {
     try {
       final gravacao = await gravacaoDaObra(obra.id);
       if (gravacao == null) {
-        mensageiro.showSnackBar(SnackBar(content: Text(l10n.estudoSemGravacao)));
+        mensageiro.showSnackBar(
+          SnackBar(content: Text(l10n.estudoSemGravacao)),
+        );
         return;
       }
       final salva = await lerAnalise(
@@ -169,9 +195,7 @@ class _LibraryPageState extends State<LibraryPage> {
       caminhoDaGravacao = null;
     }
     if (!mounted) return;
-    final tomPreferido = TextEditingController(
-      text: dados.tomPreferido ?? '',
-    );
+    final tomPreferido = TextEditingController(text: dados.tomPreferido ?? '');
     final salvar = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -204,7 +228,9 @@ class _LibraryPageState extends State<LibraryPage> {
             ),
             TextField(
               controller: tomPreferido,
-              decoration: InputDecoration(labelText: l10n.obraCampoTomPreferido),
+              decoration: InputDecoration(
+                labelText: l10n.obraCampoTomPreferido,
+              ),
             ),
           ],
         ),
@@ -283,7 +309,9 @@ class _LibraryPageState extends State<LibraryPage> {
       await _recarregar();
     } on Object catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Erro: $e')));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Erro: $e')));
     }
   }
 
@@ -311,9 +339,9 @@ class _LibraryPageState extends State<LibraryPage> {
         actions: <Widget>[
           IconButton(
             tooltip: l10n.navAgenda,
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const AgendaPage()),
-            ),
+            onPressed: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute<void>(builder: (_) => const AgendaPage())),
             icon: const Icon(Icons.event_note, size: 20),
           ),
           IconButton(
@@ -344,11 +372,24 @@ class _LibraryPageState extends State<LibraryPage> {
             children: <Widget>[
               const Icon(Icons.error_outline, size: 48),
               const SizedBox(height: 12),
-              const Text('Não foi possível carregar a biblioteca.', textAlign: TextAlign.center),
+              const Text(
+                'Não foi possível carregar a biblioteca.',
+                textAlign: TextAlign.center,
+              ),
               const SizedBox(height: 8),
-              Text(_erro!, style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant), textAlign: TextAlign.center),
+              Text(
+                _erro!,
+                style: TextStyle(
+                  fontSize: 12,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+                textAlign: TextAlign.center,
+              ),
               const SizedBox(height: 16),
-              FilledButton(onPressed: _recarregar, child: const Text('Tentar novamente')),
+              FilledButton(
+                onPressed: _recarregar,
+                child: const Text('Tentar novamente'),
+              ),
             ],
           ),
         ),
@@ -364,11 +405,21 @@ class _LibraryPageState extends State<LibraryPage> {
             children: <Widget>[
               const Icon(Icons.library_music, size: 64),
               const SizedBox(height: 16),
-              Text('Nenhuma cifra na biblioteca.', style: Theme.of(context).textTheme.titleMedium),
+              Text(
+                'Nenhuma cifra na biblioteca.',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
               const SizedBox(height: 8),
-              const Text('Adicione cifras colando texto ChordPro.', textAlign: TextAlign.center),
+              const Text(
+                'Adicione cifras colando texto ChordPro.',
+                textAlign: TextAlign.center,
+              ),
               const SizedBox(height: 24),
-              FilledButton.icon(onPressed: _adicionarCifra, icon: const Icon(Icons.add), label: const Text('Adicionar cifra')),
+              FilledButton.icon(
+                onPressed: _adicionarCifra,
+                icon: const Icon(Icons.add),
+                label: const Text('Adicionar cifra'),
+              ),
             ],
           ),
         ),
@@ -383,7 +434,8 @@ class _LibraryPageState extends State<LibraryPage> {
         onRefresh: _recarregar,
         child: ListView.builder(
           itemCount: _musicas.length,
-          itemBuilder: (context, indice) => _obraCompacta(context, indice, l10n),
+          itemBuilder: (context, indice) =>
+              _obraCompacta(context, indice, l10n),
         ),
       );
     }
@@ -415,17 +467,35 @@ class _LibraryPageState extends State<LibraryPage> {
             _CelulaDeCabecalho(l10n.libraryColTitle),
             _CelulaDeCabecalho(l10n.libraryColArtist),
             _CelulaDeCabecalho(l10n.libraryColAlbum),
-            _CelulaDeCabecalho(l10n.libraryColTrack, alinhamento: TextAlign.center),
-            _CelulaDeCabecalho(l10n.libraryColYear, alinhamento: TextAlign.center),
-            _CelulaDeCabecalho(l10n.libraryColBpm, alinhamento: TextAlign.center),
-            _CelulaDeCabecalho(l10n.libraryColKey, alinhamento: TextAlign.center),
-            _CelulaDeCabecalho(l10n.libraryColPreferredKey, alinhamento: TextAlign.center),
+            _CelulaDeCabecalho(
+              l10n.libraryColTrack,
+              alinhamento: TextAlign.center,
+            ),
+            _CelulaDeCabecalho(
+              l10n.libraryColYear,
+              alinhamento: TextAlign.center,
+            ),
+            _CelulaDeCabecalho(
+              l10n.libraryColBpm,
+              alinhamento: TextAlign.center,
+            ),
+            _CelulaDeCabecalho(
+              l10n.libraryColKey,
+              alinhamento: TextAlign.center,
+            ),
+            _CelulaDeCabecalho(
+              l10n.libraryColPreferredKey,
+              alinhamento: TextAlign.center,
+            ),
             _CelulaDeCabecalho(
               l10n.libraryColAttach,
               alinhamento: TextAlign.center,
               icone: Icons.attach_file,
             ),
-            _CelulaDeCabecalho(l10n.libraryColActions, alinhamento: TextAlign.center),
+            _CelulaDeCabecalho(
+              l10n.libraryColActions,
+              alinhamento: TextAlign.center,
+            ),
           ],
         ),
         for (var indice = 0; indice < _musicas.length; indice++)
@@ -442,9 +512,7 @@ class _LibraryPageState extends State<LibraryPage> {
 
     return RefreshIndicator(
       onRefresh: _recarregar,
-      child: ListView(
-        children: <Widget>[conteudo],
-      ),
+      child: ListView(children: <Widget>[conteudo]),
     );
   }
 
@@ -538,7 +606,6 @@ class _LibraryPageState extends State<LibraryPage> {
   /// aparelho (2026-12-06) mostrou os títulos e cabeçalhos truncados.
   Widget _obraCompacta(BuildContext context, int indice, CoreL10n l10n) {
     final musica = _musicas[indice];
-    final cores = Theme.of(context).colorScheme;
     final titulo = musica.titulo.isNotEmpty ? musica.titulo : musica.title;
     final detalhes = <String>[
       if ((musica.artist ?? musica.interprete ?? '').trim().isNotEmpty)
@@ -546,13 +613,29 @@ class _LibraryPageState extends State<LibraryPage> {
       if (musica.bpm != null) '${musica.bpm!.round()} BPM',
       if ((musica.key ?? '').trim().isNotEmpty) musica.key!,
     ].join(' · ');
+    // O `IconButton` da esquerda abria a obra — a mesma ação do toque na linha,
+    // com um ícone críptico (álbum × nota) para dizer "tem gravação". Vira
+    // **monograma** (identidade) e a gravação vira **etiqueta** legível.
+    final inicial = titulo.trim().isEmpty
+        ? '?'
+        : titulo.trim().characters.first;
     return ListTile(
-      leading: IconButton(
-        tooltip: musica.temGravacao ? l10n.libraryHasAudio : l10n.navLibrary,
-        onPressed: () => _abrirObra(indice),
-        icon: Icon(
-          musica.temGravacao ? Icons.album : Icons.music_note,
-          color: musica.temGravacao ? cores.primary : cores.onSurfaceVariant,
+      leading: Container(
+        width: 36,
+        height: 36,
+        decoration: BoxDecoration(
+          color: KentronColors.surfaceContainer,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(
+            color: musica.temGravacao
+                ? KentronColors.secondaryContainer
+                : KentronColors.borderSubtle,
+          ),
+        ),
+        alignment: Alignment.center,
+        child: Text(
+          inicial.toUpperCase(),
+          style: KentronType.titleMd.copyWith(fontSize: 15),
         ),
       ),
       title: Text(
@@ -560,9 +643,14 @@ class _LibraryPageState extends State<LibraryPage> {
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
-      subtitle: detalhes.isEmpty
-          ? null
-          : Text(detalhes, maxLines: 1, overflow: TextOverflow.ellipsis),
+      subtitle: Text(
+        [
+          if (detalhes.isNotEmpty) detalhes,
+          if (musica.temGravacao) l10n.libraryHasAudio,
+        ].join(detalhes.isEmpty ? '' : ' · '),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
@@ -583,65 +671,67 @@ class _LibraryPageState extends State<LibraryPage> {
   /// É `TableRow`, não `Widget`: o `Table` só aceita linhas de verdade — um widget
   /// não pode devolver uma.
   TableRow _linhaDaBiblioteca(BuildContext context, int indice, CoreL10n l10n) {
-      final musica = _musicas[indice];
-      final cores = Theme.of(context).colorScheme;
-      final estilo = Theme.of(context).textTheme;
-      final titulo = musica.titulo.isNotEmpty ? musica.titulo : musica.title;
+    final musica = _musicas[indice];
+    final cores = Theme.of(context).colorScheme;
+    final estilo = Theme.of(context).textTheme;
+    final titulo = musica.titulo.isNotEmpty ? musica.titulo : musica.title;
 
-      Widget celula(String? valor, {TextAlign alinhamento = TextAlign.start}) =>
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
-            child: Text(
-              (valor == null || valor.trim().isEmpty) ? '—' : valor,
-              textAlign: alinhamento,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: estilo.bodyMedium,
-            ),
-          );
+    Widget celula(String? valor, {TextAlign alinhamento = TextAlign.start}) =>
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+          child: Text(
+            (valor == null || valor.trim().isEmpty) ? '—' : valor,
+            textAlign: alinhamento,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: estilo.bodyMedium,
+          ),
+        );
 
-      return TableRow(
-        decoration: BoxDecoration(
-          color: indice.isEven ? cores.surfaceContainerLow : null,
-          borderRadius: BorderRadius.circular(6),
+    return TableRow(
+      decoration: BoxDecoration(
+        color: indice.isEven ? cores.surfaceContainerLow : null,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      children: <Widget>[
+        IconButton(
+          tooltip: musica.temGravacao ? l10n.libraryHasAudio : l10n.navLibrary,
+          onPressed: () => _abrirObra(indice),
+          icon: Icon(
+            musica.temGravacao ? Icons.album : Icons.music_note,
+            size: 20,
+            color: musica.temGravacao ? cores.primary : cores.onSurfaceVariant,
+          ),
         ),
-        children: <Widget>[
-          IconButton(
-            tooltip: musica.temGravacao ? l10n.libraryHasAudio : l10n.navLibrary,
-            onPressed: () => _abrirObra(indice),
-            icon: Icon(
-              musica.temGravacao ? Icons.album : Icons.music_note,
-              size: 20,
-              color: musica.temGravacao ? cores.primary : cores.onSurfaceVariant,
-            ),
+        InkWell(
+          onTap: () => _abrirObra(indice),
+          child: celula(titulo.isEmpty ? '(sem título)' : titulo),
+        ),
+        celula(musica.artist ?? musica.interprete),
+        celula(musica.album),
+        celula(musica.faixa?.toString(), alinhamento: TextAlign.center),
+        celula(musica.ano?.toString(), alinhamento: TextAlign.center),
+        celula(musica.bpm?.round().toString(), alinhamento: TextAlign.center),
+        celula(musica.key, alinhamento: TextAlign.center),
+        celula(musica.tomPreferido, alinhamento: TextAlign.center),
+        Center(
+          child: IconButton(
+            tooltip: l10n.libraryColAttach,
+            onPressed: () => _anexarAudio(indice),
+            icon: const Icon(Icons.audio_file_outlined, size: 20),
           ),
-          InkWell(
-            onTap: () => _abrirObra(indice),
-            child: celula(titulo.isEmpty ? '(sem título)' : titulo),
-          ),
-          celula(musica.artist ?? musica.interprete),
-          celula(musica.album),
-          celula(musica.faixa?.toString(), alinhamento: TextAlign.center),
-          celula(musica.ano?.toString(), alinhamento: TextAlign.center),
-          celula(musica.bpm?.round().toString(), alinhamento: TextAlign.center),
-          celula(musica.key, alinhamento: TextAlign.center),
-          celula(musica.tomPreferido, alinhamento: TextAlign.center),
-          Center(
-            child: IconButton(
-              tooltip: l10n.libraryColAttach,
-              onPressed: () => _anexarAudio(indice),
-              icon: const Icon(Icons.audio_file_outlined, size: 20),
-            ),
-          ),
-          Center(child: _menuDaObra(indice, l10n)),
-        ],
-      );
+        ),
+        Center(child: _menuDaObra(indice, l10n)),
+      ],
+    );
   }
 }
 
 /// Lê uma cifra da biblioteca pelo índice na lista.
-Future<String> carregarCifraDaBiblioteca({required String baseDir, required String id}) =>
-    carregarDaBiblioteca(baseDir: baseDir, id: id);
+Future<String> carregarCifraDaBiblioteca({
+  required String baseDir,
+  required String id,
+}) => carregarDaBiblioteca(baseDir: baseDir, id: id);
 
 /// O cabeçalho de uma coluna: texto menor, sem borda.
 class _CelulaDeCabecalho extends StatelessWidget {

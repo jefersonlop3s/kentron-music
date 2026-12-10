@@ -133,9 +133,17 @@ void main() {
 
     expect(pedido, '/tmp/biblioteca');
     expect(find.text('Culto da manhã'), findsOneWidget);
-    expect(find.text('2026-11-22 · culto · 2 songs'), findsOneWidget);
+    // O desenho de 2026-12-10 separa o que estava numa linha só: a **data** vira
+    // bloco (dd/MM) e o tipo e a contagem viram etiquetas. A asserção segue o
+    // desenho, não o texto concatenado de antes.
+    expect(find.text('22/11'), findsOneWidget);
+    expect(find.text('culto'), findsOneWidget);
+    expect(find.textContaining('2 songs'), findsWidgets);
     expect(find.text('Ensaio de quinta'), findsOneWidget);
-    expect(find.text('no date · no type · 1 song'), findsOneWidget);
+    // Sem data, o bloco mostra o calendário vazio (não um texto); o tipo some e
+    // fica só a contagem.
+    expect(find.byIcon(Icons.event_busy_outlined), findsOneWidget);
+    expect(find.textContaining('1 song'), findsWidgets);
   });
 
   testWidgets('o toque abre o setlist no Modo Palco, pelo id da agenda', (
