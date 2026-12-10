@@ -267,3 +267,37 @@ com **±4 s**: **F 0,32** contra **0,33** do ±8 s. Pior, e dentro do ruído. O
 tamanho do kernel **não** é o que limita a F — o que limita é a **novidade**
 (combinação croma + bandas, sem aprendizado). A sonda está registrada na
 constante, para ninguém repetir a ideia achando que é nova.
+
+## 14. Novidade aprendida: não supera o DSP com 26 faixas (2026-12-09)
+
+A pergunta que sobrava era se **aprender** o peso das features moveria a F de
+0,33. Protocolo, para não medir engano:
+
+- features **as do motor** (`examples/estrutura_dump`: 12 de croma + 7 de banda
+  por segundo, normalizadas);
+- validação **por faixa** (leave-one-out) — validar por segundo dentro da mesma
+  faixa vaza, porque a mesma batida aparece dos dois lados;
+- métrica **a mesma** da régua: F de fronteiras com **±3 s**;
+- regressão logística, features de **dois lados** (8 s antes, 8 s depois, e
+  `|antes − depois|` — sem a terceira parte um modelo linear só exprime "alto",
+  nunca "**mudou**"; foi o primeiro erro que a medição pegou).
+
+**Resultado: F 0,31** (LOO, 26 faixas) contra **0,33** do DSP. Não supera.
+
+**Dois defeitos do experimento que a régua pegou no caminho** (registrados porque
+custaram rodadas):
+
+1. **Rótulo de ±3 s marcava 35% dos segundos** como fronteira numa faixa de 10
+   seções — o modelo aprendia "quase tudo é fronteira" e o F ia a **0,03** com
+   zero picos em metade das faixas. Fronteira é **ponto**; a tolerância de 3 s é
+   da avaliação, não do rótulo.
+2. **Regra de pico da curva errada:** `1,5 × média local` é do Foote (curva
+   linear, pode ser negativa). Numa **probabilidade** (0–1) ela rejeita pico por
+   construção — com limiar absoluto de 0,5, a mesma medida subiu de **0,08 para
+   0,31**. Comparar métodos exige dar a cada curva a regra de pico da sua escala.
+
+**Veredito:** com 26 faixas o teto é **dado**, não método — a mesma parede do
+nível 2 (+11,5 no treino, −9,6 na validação) e do PoC do modelo próprio. A linha
+de novidade aprendida fica **fechada até o E-002**: quando houver mais material,
+o protocolo está pronto e é reprodutível (`tools/novidade_aprendida.py` +
+`examples/estrutura_dump`).

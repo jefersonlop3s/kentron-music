@@ -1,4 +1,15 @@
 # Changelog
+## [medir] Novidade aprendida: 0,31 contra 0,33 do DSP — o teto é dado (2026-12-09)
+
+Testada a hipótese de que aprender o peso das features moveria a F de estrutura.
+Features as do motor (`examples/estrutura_dump`), validação **por faixa** (LOO,
+26 faixas) e a mesma métrica (±3 s): **F 0,31** contra **0,33** do DSP. Dois
+defeitos do experimento pegos pela régua: rótulo de ±3 s inflava 35% dos segundos
+como fronteira (F 0,03) e a regra de pico do Foote aplicada a uma probabilidade
+rejeita pico por construção (0,08 → 0,31 com limiar absoluto). Veredito: com 26
+faixas o teto é **dado**, não método — mesma parede do nível 2. Protocolo
+reprodutível fica pronto para o E-002.
+
 ## [medir] Compasso: 6 dos 10 "erros" eram nível, e agora o motor declara (2026-12-09)
 
 Lido o placar do Harmonix: **6 dos 10** erros de compasso são **razão exata

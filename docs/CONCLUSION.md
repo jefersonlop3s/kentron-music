@@ -4129,3 +4129,10 @@ BPM 21/26 com erros em razão 4:3/3:4; compasso 16/26 com meio compasso.
 o dobro já empatava nas alternativas. Forçar 4 seria convenção, não medida: a
 decisão ficou e o `Compasso` ganhou `nivel_ambiguo` (5/26 declaram). Placar: 16
 exatos, 22 no mesmo nível, 3 desacordos reais. Kernel ±4 s = 0,32 × 0,33 do ±8 s.
+
+## 2026-12-09 · Novidade aprendida: 0,31 × 0,33 do DSP
+
+Protocolo honesto (features do motor, LOO por faixa, ±3 s): a novidade aprendida
+chega a 0,31 e não supera o DSP. Dois defeitos pegos no caminho (rótulo de ±3 s
+inflando positivos; regra de pico de outra escala). Com 26 faixas o teto é dado,
+não método — fica pronto para o E-002.

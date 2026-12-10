@@ -155,6 +155,13 @@ step "Régua do Harmonix Set: fronteiras, BPM, compasso e batida + prova negativ
 python3 tools/regua_estrutura.py --autoteste
 bash scripts/prova-regua-estrutura.sh
 
+step "Estrutura: novidade aprendida — prova do experimento (sentido negativo)"
+# O experimento completo (26 faixas, LOO) leva ~5 min e não roda aqui; o que roda
+# é o autoteste que prova a avaliação nos dois sentidos (sinal separável pontua
+# alto, ruído não inventa fronteira) — para o medidor não apodrecer sem ninguém
+# notar.
+python3 tools/novidade_aprendida.py --autoteste
+
 step "l10n: string de interface nasce no ARB + prova no sentido negativo"
 # Padrão de 2026-12-01: código NOVO não hardcoda texto de UI. O gate é escopado
 # ao diff no `pre-push`; aqui roda o relatório da dívida (F7) e a prova dos dois
