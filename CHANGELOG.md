@@ -1,4 +1,17 @@
 # Changelog
+## [feat] Identidade visual: o kit da prévia vira kit do produto (2026-12-10)
+
+O dono apontou o app como genérico perto dos mocks. A causa não era o tema (já
+promovido): o **kit de widgets** ficou preso na prévia e cada tela montou o seu
+`AppBar`/cartão/métrica. Novo `src/design/kentron_widgets.dart` — `KentronLogo`,
+`KentronAppBar` (marca, `/ destino` em mono, `DrawerButton`), `KentronSectionTitle`,
+`KentronCard` (com `destaque`), `KentronMetric`, `KentronEmptyMark` — adotado no
+**início** (estado vazio com marco, manchete em serifa e cartão de destaque),
+**menu principal** e **ajustes**. Os testes pegaram duas regressões do caminho:
+a barra própria perdia o **botão do menu** e o cartão duplicava o rótulo.
+Listadas as "viagens" restantes (métricas ad-hoc da importação, listas padrão de
+biblioteca/agenda) e a regra: tela nova não entra sem o kit.
+
 ## [docs] Frente do motor pausada por material; skills atualizadas com as lições da régua (2026-12-09)
 
 O dono pausou a frente do motor até a gravação do E-002 (sexta à noite ou sábado

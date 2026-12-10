@@ -1,0 +1,260 @@
+import 'package:material_ui/material_ui.dart';
+
+import 'kentron_theme.dart';
+
+/// O kit visual do **produto** — os mesmos tokens da prévia (ADR-0024), agora
+/// como widgets reutilizáveis.
+///
+/// O tema (`KentronTheme`) já era do produto, mas cada tela montava o seu
+/// `AppBar`, os seus cartões e as suas métricas à mão: o resultado era um app
+/// genérico em volta de um tema bom (medido em 2026-12-10 — `home_page` era um
+/// `AppBar(title: Text('Kentron'))` com uma coluna centralizada). A regra aqui é
+/// a mesma da prévia: **nenhum estilo solto na tela** — se existe nesta classe, a
+/// tela usa; se não existe, não deve existir na tela.
+
+/// A marca: caixa esmeralda com o glifo de onda, o nome e o ponto dourado.
+class KentronLogo extends StatelessWidget {
+  const KentronLogo({super.key, this.compact = false});
+
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Container(
+          width: 28,
+          height: 28,
+          decoration: BoxDecoration(
+            color: KentronColors.primaryContainer,
+            borderRadius: BorderRadius.circular(6),
+          ),
+          alignment: Alignment.center,
+          child: const Icon(
+            Icons.graphic_eq,
+            size: 18,
+            color: KentronColors.primary,
+          ),
+        ),
+        if (!compact) ...<Widget>[
+          const SizedBox(width: 10),
+          Text(
+            'Kentron',
+            style: KentronType.titleMd.copyWith(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(width: 6),
+          // O ponto dourado é a assinatura; texto de tagline não entra no
+          // código (só a marca é exceção à regra do ARB).
+          Container(
+            width: 5,
+            height: 5,
+            margin: const EdgeInsets.only(top: 8),
+            decoration: const BoxDecoration(
+              color: KentronColors.secondary,
+              shape: BoxShape.circle,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// A barra de topo do produto: marca, o **destino atual** em mono e as ações.
+///
+/// Substitui o `AppBar(title: Text('Kentron'))` que cada tela repetia. O
+/// subtítulo é o `/ destino` da prévia — em mono, discreto, elidido.
+class KentronAppBar extends StatelessWidget implements PreferredSizeWidget {
+  const KentronAppBar({super.key, this.subtitle, this.actions});
+
+  final String? subtitle;
+  final List<Widget>? actions;
+
+  @override
+  Size get preferredSize => const Size.fromHeight(56);
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(
+        color: KentronColors.surfaceAlt,
+        border: Border(bottom: BorderSide(color: KentronColors.borderSubtle)),
+      ),
+      child: SafeArea(
+        bottom: false,
+        child: SizedBox(
+          height: 56,
+          child: Row(
+            children: <Widget>[
+              // O menu hambúrguer mora aqui: o `AppBar` do Material o desenhava
+              // sozinho, e trocar a barra sem trazê-lo deixou a navegação sem
+              // porta (o teste de widget pegou em 2026-12-10).
+              Builder(
+                builder: (context) {
+                  final temMenu = Scaffold.of(context).hasDrawer;
+                  if (!temMenu) {
+                    return const SizedBox(width: 12);
+                  }
+                  // `DrawerButton` é o botão padrão do Material (e é o tipo que
+                  // os testes e a acessibilidade esperam); desenhá-lo à mão dava
+                  // um ícone parecido e nenhum `DrawerButton`.
+                  return const DrawerButton();
+                },
+              ),
+              const KentronLogo(),
+              if (subtitle != null) ...<Widget>[
+                const SizedBox(width: 10),
+                // A barra é **decorativa** e separada do texto: assim o nome da
+                // tela continua sendo um texto próprio (o teste de widget o
+                // procura inteiro, e a pessoa também lê melhor).
+                const Text('/', style: KentronType.labelSm),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    subtitle!,
+                    style: KentronType.labelSm,
+                    overflow: TextOverflow.ellipsis,
+                    softWrap: false,
+                  ),
+                ),
+              ] else
+                const Spacer(),
+              ...?actions,
+              const SizedBox(width: 4),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Rótulo de seção: mono, caixa alta, espaçado — o "kicker" do design.
+class KentronSectionTitle extends StatelessWidget {
+  const KentronSectionTitle(this.titulo, {super.key, this.trailing});
+
+  final String titulo;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: Text(
+              titulo.toUpperCase(),
+              style: KentronType.labelSm.copyWith(
+                letterSpacing: 1.4,
+                color: KentronColors.outline,
+              ),
+            ),
+          ),
+          if (trailing != null) trailing!,
+        ],
+      ),
+    );
+  }
+}
+
+/// Cartão padrão: superfície baixa, borda sutil, raio 10.
+class KentronCard extends StatelessWidget {
+  const KentronCard({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(16),
+    this.destaque = false,
+  });
+
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+
+  /// Borda esmeralda: o cartão de **ação principal** da tela.
+  final bool destaque;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: padding,
+      decoration: BoxDecoration(
+        color: KentronColors.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: destaque
+              ? KentronColors.primaryContainer
+              : KentronColors.borderSubtle,
+        ),
+      ),
+      child: child,
+    );
+  }
+}
+
+/// Métrica: rótulo mono em caixa alta, valor em mono grande, detalhe opcional.
+class KentronMetric extends StatelessWidget {
+  const KentronMetric({
+    super.key,
+    required this.rotulo,
+    required this.valor,
+    this.detalhe,
+    this.cor,
+  });
+
+  final String rotulo;
+  final String valor;
+  final String? detalhe;
+  final Color? cor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(
+          rotulo.toUpperCase(),
+          style: KentronType.labelSm.copyWith(
+            fontSize: 10,
+            letterSpacing: 0.8,
+            color: KentronColors.outline,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          valor,
+          style: KentronType.notationMd.copyWith(
+            color: cor ?? KentronColors.textPrimary,
+          ),
+        ),
+        if (detalhe != null) ...<Widget>[
+          const SizedBox(height: 2),
+          Text(detalhe!, style: KentronType.labelSm.copyWith(fontSize: 10)),
+        ],
+      ],
+    );
+  }
+}
+
+/// O marco dos estados vazios: glifo em caixa, para a tela de primeiro uso não
+/// ser um ícone solto no meio do nada.
+class KentronEmptyMark extends StatelessWidget {
+  const KentronEmptyMark({super.key, required this.icone});
+
+  final IconData icone;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 64,
+      height: 64,
+      decoration: BoxDecoration(
+        color: KentronColors.surfaceContainer,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: KentronColors.borderSubtle),
+      ),
+      alignment: Alignment.center,
+      child: Icon(icone, size: 30, color: KentronColors.primary),
+    );
+  }
+}

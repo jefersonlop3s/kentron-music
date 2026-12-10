@@ -1,4 +1,6 @@
 import 'package:core_l10n/core_l10n.dart';
+import 'package:kentron_app/src/design/kentron_theme.dart';
+import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:kentron_app/src/stage/agenda_page.dart';
 import 'package:kentron_app/src/stage/ajustes_page.dart';
 import 'package:kentron_app/src/stage/audio_import_page.dart';
@@ -58,18 +60,9 @@ class MenuPrincipal extends StatelessWidget {
         child: ListView(
           padding: EdgeInsets.zero,
           children: <Widget>[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
-              child: Row(
-                children: <Widget>[
-                  Icon(Icons.graphic_eq, color: cores.primary, size: 28),
-                  const SizedBox(width: 12),
-                  Text(
-                    'Kentron',
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                ],
-              ),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(20, 24, 20, 12),
+              child: KentronLogo(),
             ),
             Divider(color: cores.outlineVariant),
             _ItemDoMenu(
@@ -126,9 +119,15 @@ class _ItemDoMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListTile(
-      leading: Icon(icone),
-      title: Text(rotulo),
+      leading: Icon(icone, size: 20),
+      title: Text(rotulo, style: KentronType.labelMd),
       selected: selecionado,
+      selectedColor: KentronColors.primary,
+      textColor: KentronColors.onSurfaceVariant,
+      selectedTileColor: KentronColors.surfaceContainer,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+      dense: true,
       onTap: aoTocar,
     );
   }

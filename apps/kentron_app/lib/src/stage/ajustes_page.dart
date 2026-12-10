@@ -1,4 +1,5 @@
 import 'package:core_l10n/core_l10n.dart';
+import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:kentron_app/src/stage/grafia.dart';
 import 'package:kentron_app/src/stage/idioma.dart';
 import 'package:kentron_app/src/stage/menu_principal.dart';
@@ -72,7 +73,7 @@ class _AjustesPageState extends State<AjustesPage> {
     final controle = IdiomaScope.maybeOf(context);
     return Scaffold(
       drawer: const MenuPrincipal(telaAtual: TelaPrincipal.ajustes),
-      appBar: AppBar(title: Text(l10n.navSettings)),
+      appBar: KentronAppBar(subtitle: l10n.navSettings),
       body: ListView(
         children: <Widget>[
           Padding(
