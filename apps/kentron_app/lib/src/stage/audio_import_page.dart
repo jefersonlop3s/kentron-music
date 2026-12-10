@@ -1070,6 +1070,45 @@ class _AudioImportPageState extends State<AudioImportPage> {
     );
   }
 
+  /// Etapa 1 do fluxo: **arquivo**. Aviso de privacidade, a escolha do áudio e o
+  /// compasso manual — que é decisão de leitura, não etapa final (dono,
+  /// 2026-12-06). Extraído do corpo da página em 2026-12-10 para que a etapa
+  /// possa ser montada sozinha, sem arrastar a rolagem inteira.
+  List<Widget> _etapaArquivo(CoreL10n l10n) => <Widget>[
+    Text(l10n.audioImportHint, style: Theme.of(context).textTheme.bodyMedium),
+    const SizedBox(height: 16),
+    FilledButton.icon(
+      onPressed: _rodando ? null : _importar,
+      icon: const Icon(Icons.audio_file_outlined),
+      label: Text(l10n.audioImportPick),
+    ),
+    const SizedBox(height: 12),
+    // O compasso fica **junto da escolha do arquivo** (dono, 2026-12-06):
+    // é decisão de leitura, não etapa final; o motor propõe, o músico decide.
+    Row(
+      children: <Widget>[
+        Text(l10n.audioImportTime),
+        const SizedBox(width: 12),
+        DropdownButton<String?>(
+          value: _compassoEscolhido,
+          onChanged: (valor) => setState(() => _compassoEscolhido = valor),
+          items: <DropdownMenuItem<String?>>[
+            // `null` aqui é a escolha **automática** ("o motor propõe"),
+            // não a abstenção do motor: o texto antigo dizia "o motor não
+            // decidiu" ao lado do cartão que dizia 4/4 — contradição
+            // vista no retrato de 2026-12-10.
+            DropdownMenuItem<String?>(
+              value: null,
+              child: Text(l10n.audioImportCompassoAuto),
+            ),
+            for (final nome in const <String>['3/4', '4/4', '6/8'])
+              DropdownMenuItem<String?>(value: nome, child: Text(nome)),
+          ],
+        ),
+      ],
+    ),
+  ];
+
   @override
   Widget build(BuildContext context) {
     final CoreL10n l10n = CoreL10n.of(context);
@@ -1080,42 +1119,10 @@ class _AudioImportPageState extends State<AudioImportPage> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: <Widget>[
-          Text(
-            l10n.audioImportHint,
-            style: Theme.of(context).textTheme.bodyMedium,
-          ),
-          const SizedBox(height: 16),
-          FilledButton.icon(
-            onPressed: _rodando ? null : _importar,
-            icon: const Icon(Icons.audio_file_outlined),
-            label: Text(l10n.audioImportPick),
-          ),
-          const SizedBox(height: 12),
-          // O compasso fica **junto da escolha do arquivo** (dono, 2026-12-06):
-          // é decisão de leitura, não etapa final; o motor propõe, o músico decide.
-          Row(
-            children: <Widget>[
-              Text(l10n.audioImportTime),
-              const SizedBox(width: 12),
-              DropdownButton<String?>(
-                value: _compassoEscolhido,
-                onChanged: (valor) =>
-                    setState(() => _compassoEscolhido = valor),
-                items: <DropdownMenuItem<String?>>[
-                  // `null` aqui é a escolha **automática** ("o motor propõe"),
-                  // não a abstenção do motor: o texto antigo dizia "o motor não
-                  // decidiu" ao lado do cartão que dizia 4/4 — contradição
-                  // vista no retrato de 2026-12-10.
-                  DropdownMenuItem<String?>(
-                    value: null,
-                    child: Text(l10n.audioImportCompassoAuto),
-                  ),
-                  for (final nome in const <String>['3/4', '4/4', '6/8'])
-                    DropdownMenuItem<String?>(value: nome, child: Text(nome)),
-                ],
-              ),
-            ],
-          ),
+          // Etapa 1 (**Arquivo**) isolada: o texto, a escolha do áudio e o
+          // compasso manual. O resto do fluxo fica nas etapas seguintes, e esta
+          // lista é o que a etapa 1 desenha quando o fluxo em etapas entrar.
+          ..._etapaArquivo(l10n),
           const SizedBox(height: 24),
           if (_rodando) _ProgressoDeAnalise(evento: _progresso, l10n: l10n),
           if (_erro != null)
