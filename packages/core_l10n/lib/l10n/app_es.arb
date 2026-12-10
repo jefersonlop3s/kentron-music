@@ -460,5 +460,10 @@
   "ajustesPlataforma": "Plataforma",
   "ajustesLicenca": "Licencia",
   "ajustesPrivacidade": "Privacidad",
-  "ajustesPrivacidadeTexto": "El análisis corre en tu dispositivo. Nada se envía."
+  "ajustesPrivacidadeTexto": "El análisis corre en tu dispositivo. Nada se envía.",
+  "comumCancelar": "Cancelar",
+  "comumSalvar": "Guardar",
+  "comumTentarNovamente": "Intentar de nuevo",
+  "comumErro": "Error: {detalhe}",
+  "@comumErro": {"placeholders": {"detalhe": {"type": "String"}}}
 }

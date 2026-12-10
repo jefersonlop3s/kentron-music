@@ -966,5 +966,10 @@
   "ajustesPlataforma": "Platform",
   "ajustesLicenca": "License",
   "ajustesPrivacidade": "Privacy",
-  "ajustesPrivacidadeTexto": "Analysis runs on your device. Nothing is uploaded."
+  "ajustesPrivacidadeTexto": "Analysis runs on your device. Nothing is uploaded.",
+  "comumCancelar": "Cancel",
+  "comumSalvar": "Save",
+  "comumTentarNovamente": "Try again",
+  "comumErro": "Error: {detalhe}",
+  "@comumErro": {"placeholders": {"detalhe": {"type": "String"}}}
 }

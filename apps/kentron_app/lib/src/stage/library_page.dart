@@ -75,18 +75,20 @@ class _LibraryPageState extends State<LibraryPage> {
       await _recarregar();
     } on Object catch (e) {
       if (!mounted) return;
+      final l10n = CoreL10n.of(context);
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text('Erro: $e')));
+      ).showSnackBar(SnackBar(content: Text(l10n.comumErro('$e'))));
     }
   }
 
   Future<String?> _mostrarDialogoDeEntrada() {
+    final l10n = CoreL10n.of(context);
     final controller = TextEditingController();
     return showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Adicionar cifra'),
+        title: Text(l10n.bibliotecaAdicionar),
         content: SizedBox(
           width: double.maxFinite,
           child: TextField(
@@ -102,11 +104,11 @@ class _LibraryPageState extends State<LibraryPage> {
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancelar'),
+            child: Text(l10n.comumCancelar),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(controller.text),
-            child: const Text('Salvar'),
+            child: Text(l10n.comumSalvar),
           ),
         ],
       ),
@@ -309,9 +311,10 @@ class _LibraryPageState extends State<LibraryPage> {
       await _recarregar();
     } on Object catch (e) {
       if (!mounted) return;
+      final l10n = CoreL10n.of(context);
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text('Erro: $e')));
+      ).showSnackBar(SnackBar(content: Text(l10n.comumErro('$e'))));
     }
   }
 
@@ -361,6 +364,7 @@ class _LibraryPageState extends State<LibraryPage> {
   }
 
   Widget _buildBody() {
+    final l10n = CoreL10n.of(context);
     if (_carregando) return const Center(child: CircularProgressIndicator());
 
     if (_erro != null) {
@@ -388,7 +392,7 @@ class _LibraryPageState extends State<LibraryPage> {
               const SizedBox(height: 16),
               FilledButton(
                 onPressed: _recarregar,
-                child: const Text('Tentar novamente'),
+                child: Text(l10n.comumTentarNovamente),
               ),
             ],
           ),
@@ -418,7 +422,7 @@ class _LibraryPageState extends State<LibraryPage> {
               FilledButton.icon(
                 onPressed: _adicionarCifra,
                 icon: const Icon(Icons.add),
-                label: const Text('Adicionar cifra'),
+                label: Text(l10n.bibliotecaAdicionar),
               ),
             ],
           ),
@@ -426,7 +430,6 @@ class _LibraryPageState extends State<LibraryPage> {
       );
     }
 
-    final l10n = CoreL10n.of(context);
     // Celular: cartões. A tabela de 10 colunas fica ilegível abaixo de ~720 dp
     // (medido no aparelho em 2026-12-06).
     if (MediaQuery.sizeOf(context).width < 720) {

@@ -460,5 +460,10 @@
   "ajustesPlataforma": "Plataforma",
   "ajustesLicenca": "Licença",
   "ajustesPrivacidade": "Privacidade",
-  "ajustesPrivacidadeTexto": "A análise roda no seu aparelho. Nada é enviado."
+  "ajustesPrivacidadeTexto": "A análise roda no seu aparelho. Nada é enviado.",
+  "comumCancelar": "Cancelar",
+  "comumSalvar": "Salvar",
+  "comumTentarNovamente": "Tentar novamente",
+  "comumErro": "Erro: {detalhe}",
+  "@comumErro": {"placeholders": {"detalhe": {"type": "String"}}}
 }
