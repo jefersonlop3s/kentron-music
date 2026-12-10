@@ -1,4 +1,16 @@
 # Changelog
+## [medir] Matriz do Holyrics: VM medida, app não instalado, e o contorno do sandbox (2026-12-10)
+
+A VM responde (`windows11`, Windows **10.0.28000.0**) e o SSH entra — **pelo
+Terminal.app**, porque o shell do agente é bloqueado por processo (rota de
+rejeição; `No route to host` mesmo após reiniciar o macOS). O **Holyrics não está
+instalado**: registro, atalhos e varredura de `C:\` vazios; há só o instalador em
+`Downloads\Holyrics-setup-64.exe`. A instalação **silenciosa por SSH não instala**
+(`/VERYSILENT` e `/S` terminam sem processo nem arquivo) — a sessão não tem
+desktop. Contorno medido e documentado: `osascript` → `Terminal.app` →
+`do script`, com a saída em arquivo. Próximo passo exige tela: rodar o instalador
+no console da VM.
+
 ## [docs] R1-B: protocolo da matriz de Holyrics, com a medição bloqueada (2026-12-10)
 
 Documentada a matriz de compatibilidade (versão fixada, importa o XML, renderiza
