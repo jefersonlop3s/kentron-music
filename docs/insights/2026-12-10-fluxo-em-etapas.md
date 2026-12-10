@@ -60,3 +60,27 @@ etapa que quebrar tem de ser visível na hora.
   mesmo `PassosDeFluxo` serve; a diferença é que não há trava — é paginação.
 - **Cifra e transmissão de letra** ficam como estão, por decisão do dono: cifra
   **é** rolagem (a música inteira), e a letra se lê acompanhando o áudio.
+
+## 6. Voltar para revisão (pedido do dono, 2026-12-10)
+
+Avançar **não apaga** o que veio antes: `PassosDeFluxo` já recebe `aoVoltar`, e a
+tela guarda o estado de cada etapa (arquivo escolhido, análise, stems, letra). O
+"Voltar" leva à etapa anterior **com o conteúdo dela preservado** — revisar é
+parte do fluxo, não um recomeço. A única etapa sem volta é a 1 (não há para onde).
+
+## 7. Biblioteca: ordenação (pedido do dono, 2026-12-10)
+
+`ordem_da_biblioteca.dart` + menu de ordenação na barra:
+
+- **artista** (desempate por título), **música**, **tom original**, **andamento**
+  (numérico, não texto), **compasso** e **ensaio** (artista → tom → andamento →
+  compasso → título).
+- **Obra sem tom/andamento/compasso vai para o fim** em toda ordem — obra
+  incompleta não pode abrir a lista.
+- **"Tom na banda" não existe no modelo da biblioteca**: o tom da banda vive na
+  **execução da agenda** (`ExecucaoAgenda.tom`), que é por evento. A ordem por tom
+  usa o **original**, e isso está dito no código e na tela — em vez de inventar um
+  campo que ninguém preenche.
+
+7 testes provam as ordens, incluindo "não altera a lista original" e o
+desempate do ensaio.

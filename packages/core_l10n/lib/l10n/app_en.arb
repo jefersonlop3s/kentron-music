@@ -971,5 +971,12 @@
   "comumSalvar": "Save",
   "comumTentarNovamente": "Try again",
   "comumErro": "Error: {detalhe}",
-  "@comumErro": {"placeholders": {"detalhe": {"type": "String"}}}
+  "@comumErro": {"placeholders": {"detalhe": {"type": "String"}}},
+  "bibliotecaOrdenar": "Sort by",
+  "ordemArtista": "Artist",
+  "ordemMusica": "Song",
+  "ordemTom": "Original key",
+  "ordemAndamento": "Tempo (BPM)",
+  "ordemCompasso": "Time signature",
+  "ordemEnsaio": "Rehearsal: artist · key · tempo · meter"
 }

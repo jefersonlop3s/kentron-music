@@ -1,6 +1,7 @@
 import 'package:core_l10n/core_l10n.dart';
 import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/design/kentron_widgets.dart';
+import 'package:kentron_app/src/stage/ordem_da_biblioteca.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/agenda_page.dart';
 import 'package:kentron_app/src/stage/audio_import_page.dart';
@@ -27,6 +28,16 @@ class LibraryPage extends StatefulWidget {
 }
 
 class _LibraryPageState extends State<LibraryPage> {
+  OrdemDaBiblioteca _ordem = OrdemDaBiblioteca.artista;
+
+  String _rotuloDaOrdem(CoreL10n l10n, OrdemDaBiblioteca o) => switch (o) {
+    OrdemDaBiblioteca.artista => l10n.ordemArtista,
+    OrdemDaBiblioteca.musica => l10n.ordemMusica,
+    OrdemDaBiblioteca.tom => l10n.ordemTom,
+    OrdemDaBiblioteca.andamento => l10n.ordemAndamento,
+    OrdemDaBiblioteca.compasso => l10n.ordemCompasso,
+    OrdemDaBiblioteca.ensaio => l10n.ordemEnsaio,
+  };
   List<SongSummary> _musicas = <SongSummary>[];
   bool _carregando = true;
   String? _erro;
@@ -46,7 +57,7 @@ class _LibraryPageState extends State<LibraryPage> {
       final musicas = await widget.listar(baseDir: bibliotecaDir());
       if (!mounted) return;
       setState(() {
-        _musicas = musicas;
+        _musicas = ordenarObras(musicas, _ordem);
         _carregando = false;
       });
     } on Object catch (e) {
@@ -346,16 +357,40 @@ class _LibraryPageState extends State<LibraryPage> {
               context,
             ).push(MaterialPageRoute<void>(builder: (_) => const AgendaPage())),
             icon: const Icon(Icons.event_note, size: 20),
+            visualDensity: VisualDensity.compact,
+            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+            padding: EdgeInsets.zero,
           ),
           IconButton(
             tooltip: l10n.bibliotecaAdicionar,
             onPressed: _adicionarCifra,
             icon: const Icon(Icons.add, size: 20),
+            visualDensity: VisualDensity.compact,
+            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+            padding: EdgeInsets.zero,
+          ),
+          PopupMenuButton<OrdemDaBiblioteca>(
+            tooltip: l10n.bibliotecaOrdenar,
+            icon: const Icon(Icons.sort, size: 20),
+            onSelected: (valor) => setState(() {
+              _ordem = valor;
+              _musicas = ordenarObras(_musicas, valor);
+            }),
+            itemBuilder: (context) => <PopupMenuEntry<OrdemDaBiblioteca>>[
+              for (final o in OrdemDaBiblioteca.values)
+                PopupMenuItem<OrdemDaBiblioteca>(
+                  value: o,
+                  child: Text(_rotuloDaOrdem(l10n, o)),
+                ),
+            ],
           ),
           IconButton(
             tooltip: l10n.bibliotecaRecarregar,
             onPressed: _recarregar,
             icon: const Icon(Icons.refresh, size: 20),
+            visualDensity: VisualDensity.compact,
+            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+            padding: EdgeInsets.zero,
           ),
         ],
       ),

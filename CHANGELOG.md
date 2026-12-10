@@ -1,4 +1,16 @@
 # Changelog
+## [feat] Biblioteca ordenável e Voltar para revisão nas etapas (2026-12-10)
+
+`ordem_da_biblioteca.dart` + menu na barra: **artista** (desempate por título),
+**música**, **tom original**, **andamento** (numérico), **compasso** e **ensaio**
+(artista → tom → andamento → compasso). Obra sem tom/andamento/compasso vai para
+o **fim**; 7 testes provam as ordens e que a lista original não muda. **"Tom na
+banda" não existe no modelo da biblioteca** — o tom da banda é o da **execução na
+agenda**, por evento; a ordem por tom usa o original, declarado na tela em vez de
+inventar campo vazio. As ações da barra foram compactadas para caber a quarta.
+No fluxo em etapas, **Voltar preserva o estado** de cada etapa (revisão, não
+recomeço).
+
 ## [feat] Fluxo em etapas: o mecanismo e o mapa (2026-12-10)
 
 Decisão do dono: telas em **etapas**, não rolagem (exceto cifra e transmissão de

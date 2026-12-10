@@ -465,5 +465,12 @@
   "comumSalvar": "Salvar",
   "comumTentarNovamente": "Tentar novamente",
   "comumErro": "Erro: {detalhe}",
-  "@comumErro": {"placeholders": {"detalhe": {"type": "String"}}}
+  "@comumErro": {"placeholders": {"detalhe": {"type": "String"}}},
+  "bibliotecaOrdenar": "Ordenar por",
+  "ordemArtista": "Artista",
+  "ordemMusica": "Música",
+  "ordemTom": "Tonalidade original",
+  "ordemAndamento": "Andamento (BPM)",
+  "ordemCompasso": "Compasso",
+  "ordemEnsaio": "Ensaio: artista · tom · andamento · compasso"
 }

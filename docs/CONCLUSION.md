@@ -4195,3 +4195,9 @@ pegaram.
 `PassosDeFluxo` entregue e testado (a trava é o Continuar desabilitado). Mapa da
 importação em 5 etapas documentado, com as condições de cada uma. A migração das
 seções fica etapa a etapa, com o motor verde a cada passo.
+
+## 2026-12-10 · Biblioteca ordenável; Voltar preserva a etapa
+
+Seis ordens (artista, música, tom, andamento, compasso, ensaio) com vazios no fim
+e 7 testes. "Tom na banda" não existe no modelo — usa o original, declarado. No
+fluxo, Voltar mantém o estado da etapa.
