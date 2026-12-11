@@ -4334,3 +4334,9 @@ ID e o redirect registrado. O link de perfil não autoriza a API.
 Contatos do Android com escolha explícita viram membros com papéis; convite por
 e-mail = pacote da agenda + banda (foto, não roster vivo). Spotify/Deezer sem
 OAuth: o "Ouvir" abre o link; `pkce.dart` removido.
+
+## 2026-12-10 · Ideias parkeadas como insight
+
+Contatos/convite, sessão ao vivo, playlist nas plataformas (cancelada), ID3,
+MusicXML, conta e histórico de escalas ficam documentados como futuro — fora da
+fila. A fila: telas, cifra, estudo, tabela, backup e pacote de agenda.

@@ -1,4 +1,15 @@
 # Changelog
+## [docs] Ideias parkeadas como insight; a fila fica com o que é de agora (2026-12-10)
+
+Decisão do dono: o que é burocrático **fica como insight**, não como fila.
+Registradas num documento único, com desenho e limite: banda por **contatos do
+Android** e **convite por e-mail**, **sessão ao vivo**, **playlist nas
+plataformas** (cancelada: só link), **ID3**, **MusicXML**, **conta/permissão** e
+**histórico de escalas**. O `PENDING` perdeu os quatro blocos parkeados e ganhou um
+registro só, apontando para o insight. **A fila continua:** telas funcionais, cifra
+correta, estudo no celular, tabela do evento, backup (ADR-0034) e o pacote de
+compartilhar agenda.
+
 ## [docs] Banda por contatos e convite por e-mail; Spotify só link (2026-12-10)
 
 Duas decisões do dono. **(1) Spotify/Deezer sem OAuth e sem API**: o "Ouvir" abre o
