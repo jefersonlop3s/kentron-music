@@ -4313,3 +4313,8 @@ link, sem servidor. Idempotência por evento × plataforma; limites são de cont
 
 `links_de_audio.dart`: link exato da obra ou busca por título+artista, 5 testes.
 YouTube sem OAuth; Spotify/Deezer quando houver app registrado.
+
+## 2026-12-10 · Compartilhar agenda e a tabela
+
+Backup e compartilhar agenda são features distintas. O pacote do evento leva
+ordem, tons, cifras e links; a tabela agenda × cifra × áudio é a playlist.

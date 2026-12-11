@@ -1,4 +1,15 @@
 # Changelog
+## [docs] Compartilhar agenda: o pacote do evento e a tabela (2026-12-10)
+
+Separadas duas features que estavam juntas: **Backup** (dados do dono,
+restauração — ADR-0034) e **Compartilhar agenda** (um evento para a banda). O
+pacote do evento leva a **ordem**, os **tons do culto**, as **cifras** e os
+**links de áudio** (que já viajam no metadado) — e **não** leva stems, áudio
+pesado, acervo inteiro, tokens ou modelos. Importar **adiciona** o evento e as
+obras faltantes, com conflito que pergunta. E a agenda vira **tabela** — `# |
+música | tom | cifra | áudio | ouvir` — que **é** a playlist do que será executado
+e a entrada da playlist nas plataformas.
+
 ## [feat] Resolução dos links de áudio (YouTube só link; Spotify/Deezer depois) (2026-12-10)
 
 Decisão do dono: **YouTube só link clicável, sem OAuth**; Spotify e Deezer terão
