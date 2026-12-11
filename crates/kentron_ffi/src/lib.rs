@@ -16,4 +16,5 @@
 #[allow(unsafe_code)]
 mod frb_generated;
 
+pub mod agenda_ics;
 pub mod bridge;

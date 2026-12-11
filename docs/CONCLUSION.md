@@ -4269,3 +4269,9 @@ ADR-0002 — decisão formal pendente (release inclui R2 × portão na R2).
 Job to be done: acabar com a troca de cifra por conta própria no culto. Mínimo:
 sessão na mesma rede, líder → seguidores, com fallback e setlist da agenda; sem
 conta/nuvem/merge. Estudo segue offline. Cifra correta é pré-requisito.
+
+## 2026-12-10 · ICS da agenda e o desenho do backup
+
+`agenda_ics` com 5 testes (VEVENT por evento, repertório, sem data fora, escape,
+data inválida). Backup desenhado com a regra do dono: só "backup"/"restaurar",
+stems opcionais, manifesto com hash, conflito que pergunta.

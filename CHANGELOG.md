@@ -1,4 +1,17 @@
 # Changelog
+## [feat] ICS da agenda no núcleo; backup e restauração com o nome certo (2026-12-10)
+
+`agenda_ics` no núcleo: `.ics` (RFC 5545) com **um VEVENT por evento**, repertório
+na descrição com tom, `UID` estável, escape de `, ; \` e quebra, **evento sem data
+fora** e **data inválida não vira compromisso** — 5 testes. Desenho do **backup**
+registrado com a restrição do dono como primeira regra: a feature diz **"Backup"**
+e **"Restaurar"**, nunca "compartilhar"/"exportar acervo" — é cópia dos dados do
+próprio usuário, não canal de redistribuição (mesma regra da ADR-0012). Conteúdo
+por **seleção**: texto marcado por padrão, **stems opcionais por obra** com o
+tamanho ao lado e **total estimado antes de gerar** — um recorte só de texto fica
+em centenas de KB, e é isso que o torna prático de carregar. `.zip` com manifesto e hash, restauração com **conflito
+que pergunta** e sem apagar o que ficou de fora.
+
 ## [docs] Sync ao vivo: o problema é a troca de cifra, não o compartilhamento (2026-12-10)
 
 O dono precisou o job to be done: no culto **cada músico troca a cifra por conta

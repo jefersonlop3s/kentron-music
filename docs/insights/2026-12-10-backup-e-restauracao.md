@@ -1,0 +1,97 @@
+# Backup e restauração — com o nome certo (2026-12-10)
+
+## 1. A restrição que vem antes do desenho
+
+> *"Este backup, principalmente, não pode ser entendível como cópia não
+> autorizada: a feature precisa declarar apenas backup e restauração de dados."*
+
+Isso é **regra de produto**, e ela governa nome, texto, ícone e manual:
+
+- O nome é **"Backup"** e **"Restaurar"**. **Nunca** "compartilhar", "enviar para a
+  banda", "exportar acervo", "sincronizar músicas".
+- O texto diz o que é: **uma cópia dos dados do próprio usuário**, para ele
+  mesmo — outro aparelho dele ou o mesmo após perda/troca.
+- A UI não sugere distribuição nem convida a passar o arquivo adiante. Quem
+  restaurar em outro aparelho é **o dono dos dados**, não "um membro recebendo".
+- O arquivo é o dado do usuário (títulos, cifras que **ele** criou/importou,
+  agenda, stems gerados a partir do áudio dele). O Kentron **não** distribui obra
+  de terceiro: a regra de licença continua a mesma (ADR-0012 e a lição das duas
+  letras removidas em 2026-11-27).
+
+**Por que isso importa:** o app já carrega cifra/letra de origem declarada. Um
+"compartilhar" com nome de compartilhamento vira, na prática, um canal de
+redistribuição — e é exatamente o que o projeto evita desde a primeira letra
+removida do repositório.
+
+## 2. Seleção por item — o recorte é do usuário (decisão de 2026-12-10)
+
+> *"O backup pode ser realizado por seleção, não precisa ser tudo."*
+> *"É uma forma rápida de compartilhar conteúdo sem ficar preso a gigabytes."*
+
+O backup **não é o acervo inteiro**: o usuário marca **obras**, **eventos da
+agenda** e, **por obra**, se quer os **stems**.
+
+- **Padrão sensato:** tudo que é **texto** (cifras, fichas, agenda) marcado;
+  **stems desmarcados** — eles são o peso (centenas de MB por música).
+- **Total estimado antes de gerar:** a tela soma o que está marcado e mostra o
+  tamanho. O usuário decide com o número na frente.
+- **Leveza é o ponto:** um recorte só de texto de um repertório inteiro fica na
+  casa de **centenas de KB** — cabe num anexo e viaja em segundos. O que
+  transforma em gigabytes é o áudio separado, e ele é **opcional por obra**.
+- **O manifesto registra a seleção:** o `.zip` diz o que foi incluído, com o hash
+  de cada arquivo. A restauração aplica **só o que veio**; o que não veio naquele
+  recorte **fica como está** na biblioteca.
+- **Restauração também por seleção:** dá para trazer um evento sem as obras, ou
+  três obras sem os stems — e o que não veio não é tocado.
+
+## 3. O que o backup contém
+
+| conteúdo | inclui? | por quê |
+|---|---|---|
+| cifras (`.cho`, bundles) | **sim** | é o trabalho do usuário |
+| agenda | **sim** | idem |
+| metadados/fichas | **sim** | idem |
+| **stems** | **opcional** | são grandes (centenas de MB por música); o usuário escolhe |
+| modelo/ONNX, caches | **não** | não é dado do usuário; reinstalável |
+| áudio original | **não por padrão** | é obra de terceiro; o áudio do usuário entra só se ele marcar |
+
+**Decisão de tamanho:** um ZIP com stems de um repertório inteiro passa de
+**gigabytes**; por isso os stems são **opcionais por obra**, com o tamanho ao lado
+de cada uma e o total estimado antes de gerar.
+
+## 4. O formato
+
+- `.zip` com **manifesto** (`manifest.json`): versão do esquema, data, contagem de
+  obras/eventos, e o **hash** de cada arquivo incluído.
+- Restauração **por manifesto**: confere hash, e diz o que vai substituir.
+- **Conflito:** obra com o mesmo `id` → o padrão é **perguntar** (manter a nova ×
+  manter a local); nunca sobrescrever em silêncio. Sem `id`, entra como nova.
+- **Nada de sobrescrever a biblioteca inteira**: restaura o que veio, preserva o
+  que ficou de fora — senão restaurar um backup antigo apaga trabalho novo.
+
+## 5. O que já existe e o que falta
+
+| peça | estado |
+|---|---|
+| `export_bundle` / `import_bundle` (bundle_store) | ✅ existe, para **um** bundle |
+| biblioteca em diretório com `library.json` | ✅ |
+| agenda em disco | ✅ |
+| **arquivo único de backup com manifesto** | ❌ falta |
+| **restauração com conflito explícito** | ❌ falta |
+| **tela de backup/restauração** | ❌ falta |
+| hash por arquivo | ✅ `hash::hash_arquivo` existe |
+
+## 6. Ordem de implementação
+
+1. **Catálogo de seleção**: `backup::selecionar(base_dir) -> catálogo` (obras,
+   eventos, stems e **tamanho de cada**), para a tela montar as caixas.
+2. **Formato**: `backup::criar(base_dir, destino, seleção) -> manifest` e
+   `backup::restaurar(arquivo, base_dir) -> relatório` (com conflitos).
+3. **Teste** com uma biblioteca de fixture: backup → apagar → restaurar → acervo
+   igual (hash a hash), **recorte parcial** que não toca o que ficou de fora, e
+   conflito que **pergunta** em vez de sobrescrever.
+4. **FFI + tela** com as caixas, o **total estimado** e o texto da regra (só
+   "backup"/"restaurar").
+5. **Agenda no calendário do aparelho**: `.ics` — já implementado no núcleo
+   (`agenda_ics`, 5 testes: um VEVENT por evento, repertório na descrição,
+   evento sem data fora, escape RFC 5545, data inválida não vira compromisso).
