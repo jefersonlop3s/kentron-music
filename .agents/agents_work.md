@@ -320,7 +320,8 @@ A sessão `cline/3ff0f` foi encerrada e está em "Concluído recentemente".
 - **Tela** — `BackupPage` no menu: categorias com tamanho, texto/agenda marcados e stems/áudio desmarcados, total estimado, arquivo em `<raiz>/backups/backup-AAAA-MM-DD-HHMMSS.zip`, Restaurar listando a pasta com prévia e conflito por interruptor. **6 testes de tela + 4 da seleção pura**; l10n pt/en/es (+ variantes pt_PT) e ponte regerada.
 - **Auditoria** — `docs/audit/2026-12-11-backup-e-restauracao.pdf`: o ZIP é entrada não confiável, o tamanho declarado passou a ser conferido e a extração para no limite (achado **médio corrigido**); gate `--entrega` presente, 0 bloqueantes.
 - **Decisões registradas** — link do áudio na obra (e no backup, sempre), playlist só por link (OAuth **cancelado**, `pkce.dart` removido), compartilhar agenda ≠ backup, modelo de membros/papéis, convites por e-mail como pacote, ideias parkeadas como insight.
-- **Bateria** — `./scripts/ci-local.sh` e pre-push verdes em cada push; `flutter test` 269.
+- **Bateria** — `./scripts/ci-local.sh` e pre-push verdes em cada push; `flutter test` 275.
+- **Incremento (2026-12-11, `1992438`)** — **agenda no calendário**: `agenda_ics` na ponte + botão na agenda (diálogo no desktop, `<raiz>/exports/` no celular); **"Ouvir"** no leitor: `links_da_obra` + folha YouTube/Deezer/Spotify com link exato ou busca, `url_launcher` sem OAuth. 5 testes novos; build macOS e APK arm64 verdes. Atualização: 2026-12-11 10:20 (UTC).
 
 **Aberto:** `.ics` na tela da agenda; botão **"Ouvir"** na agenda/leitor (`url_launcher`); pacote de **compartilhar agenda**; **agenda v3** (membros/escala); **sessão ao vivo** (parqueada).
 
