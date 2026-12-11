@@ -94,6 +94,12 @@ Dar ao dono a **prévia navegável de todas as telas do brief** — no idioma vi
      - a **contagem de compasso** deve mostrar os **acordes andando na linha do tempo** — uma visão do **agora e do que vem** —, e o que hoje está em **dois blocos/quadros** deve virar **um só**;
      - **abaixo**, o espaço total é da **cifra com a letra** — hoje ela aparece com espaço mínimo. *(ajuste)*
 
+  **Revisão em curso — fase 3 (2026-12-11).** Palco (performance e cues) e Ajustes:
+
+  7. **"Band Performance" não é do músico que executa.** O painel de nós (quem está conectado, latência, timbre) é **dado do maestro**, não do ato de tocar; pode ser um **quadro pequeno ou botão** aberto sob demanda. Como está, **toma o espaço da cifra**. E a cifra **não pode exigir rolagem** para ver o que vem abaixo: ela é o centro do ensaio e da apresentação. *(ajuste)*
+  8. **"Minister Quick Cues" (cues do maestro):** devem existir em **telas grandes**, quando há **maestro/diretor musical** no ensaio ou na apresentação (modo palco) — em **tela dividida** no tablet/desktop deitado, **nunca abaixo da cifra** como no mock. Em telas estreitas, o cue não compete com a cifra: fica no modo maestro, não na tela do músico. *(ajuste + decisão de layout)*
+  9. **Ajustes × menu hambúrguer:** o dono pediu para **extrair o melhor** do mock de Settings. Proposta a validar: **Ajustes continua destino do menu** (não vira tela de topo na barra), com os eixos que já têm lastro — **idioma** (existe), **sistema de notação** (os 4 perfis, agora em radios), **idioma da letra**, **projeção/telão**, **fuso** — mais **diagnóstico do motor** (com o aviso de fixture), **reiniciar onboarding** e **sobre**. O que é diagnóstico não sobe para a barra. *(decisão pendente)*
+
   **Pendente:** o dono continua a revisão das demais famílias e fecha com **"pronto"**; só então os ajustes viram implementação.
 - [ ] **F8.2** Cada tela ligada ao dado real (E-005/E-006) sai da prévia no mesmo commit (critério da ADR-0024 §4).
   - [x] **Importação de áudio — saiu *(2026-12-01)***, com a **E-005 F1.2**: `preview/screens/audio_import_screen.dart` removida; a galeria foi renumerada e o importador da biblioteca da prévia deixou de empurrar a tela.
