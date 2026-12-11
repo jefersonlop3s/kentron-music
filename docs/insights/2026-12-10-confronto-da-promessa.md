@@ -50,16 +50,41 @@ prática é dura:
    portão estar aberto — e os limites medidos nele (estrutura F 0,33, 1b, nível 2)
    passam a ser **dívida de produto**, registrada, não assunto do R4.
 
+## 3b. Correção do dono (2026-12-10): o portão pressupõe telas funcionais
+
+> *"Sem telas funcionais, não tem o que ter de portão. Ele acontecerá, mas não
+> como está."*
+
+Isso muda a **leitura do portão**, não a promessa: o critério "uma igreja usa no
+culto, offline" **não é avaliável** enquanto as telas não estiverem funcionais —
+levar ao culto um app com tela pela metade não mede o produto, mede a obra. E o
+dono declara que o portão **acontecerá, mas não na forma atual** — a forma será
+redefinida quando as telas fecharem.
+
+**Consequência de prioridade:** a frente agora é **telas funcionais**, e o portão
+espera. O que está aberto nelas, medido nesta sessão:
+
+| tela | o que falta para ser funcional |
+|---|---|
+| importação | fluxo em **etapas** (etapa 1 extraída; 2–5 pendentes), "detalhes técnicos" recolhido |
+| biblioteca | cabeçalho de seção com contagem; indicador de áudio legível |
+| leitor / estudo | não passaram pelo ciclo de retrato; estudo com player e stems |
+| ajustes | diagnóstico de modelos (separador/Whisper) |
+| agenda | cartão com data (feito); falta o resto do ciclo |
+| geral | presença +6 dB só no motor — **não** no player (o `just_audio` não tem EQ) |
+
 ## 4. O que a promessa exige agora
 
 Em ordem, e sem MIR no caminho:
 
-1. **Revisão nativa pt/en/es** (o único item de R1-R1-D que falta e não depende de
-   terceiro; precisa de falante).
-2. **Portão da igreja**: uma equipe de mídia usa o app **offline** num culto e
-   relata. É o critério que a ADR escreveu e que **nenhum commit substitui**.
-3. **Publicação** (faixa fechada da Play, 12×14) — só depois do portão.
-4. **MIR volta ao lugar que a ADR lhe deu**: experimento, até o portão fechar.
+1. **Telas funcionais** — a frente ativa, por decisão do dono. O portão não é
+   avaliável antes disso.
+2. **Revisão nativa pt/en/es** — não depende de terceiro além do falante.
+3. **Portão**, **em forma a redefinir** quando as telas fecharem (o dono já
+   declarou que não será como está).
+4. **Publicação** (Play, 12×14) — depois do portão.
+5. **MIR**: produto, com a dívida medida (F 0,33, 1b, nível 2) registrada e
+   atacada quando as telas estiverem de pé.
 
 ## 5. O que mudou com a emenda do MIR (2026-12-10)
 

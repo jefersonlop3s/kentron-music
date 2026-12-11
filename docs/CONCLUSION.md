@@ -4251,3 +4251,9 @@ informado, amostra antes do emissor. Candidato a skill.
 A integração virou skill. O confronto: engenharia do R1 entregue; portão (igreja
 no culto, Play 12×14) não cumprido; nenhuma release; MIR ocupou a frente embora
 fosse experimento. Prioridade: revisão nativa → igreja → publicação → MIR.
+
+## 2026-12-10 · O portão pressupõe telas funcionais
+
+Decisão do dono: sem telas funcionais não há o que avaliar no portão; ele
+acontecerá, em forma a redefinir. Prioridade: telas → revisão nativa → portão
+redefinido → publicação.

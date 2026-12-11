@@ -1,4 +1,13 @@
 # Changelog
+## [docs] O portão pressupõe telas funcionais (decisão do dono, 2026-12-10)
+
+*"Sem telas funcionais, não tem o que ter de portão. Ele acontecerá, mas não como
+está."* O critério "igreja no culto, offline" **não é avaliável** antes das telas —
+levar ao culto uma tela pela metade mede a obra, não o produto. Prioridade
+corrigida: **telas funcionais** (importação em etapas, leitor/estudo, biblioteca,
+ajustes, presença no player) → revisão nativa → **portão em forma a redefinir** →
+publicação. O MIR segue produto, com a dívida medida.
+
 ## [docs] Emenda: o MIR é produto, não experimento (decisão do dono, 2026-12-10)
 
 O confronto da promessa tratava o MIR como experimento que "ocupou a frente". O
