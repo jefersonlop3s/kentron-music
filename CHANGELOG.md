@@ -1,4 +1,17 @@
 # Changelog
+## [docs] Banda por contatos e convite por e-mail; Spotify só link (2026-12-10)
+
+Duas decisões do dono. **(1) Spotify/Deezer sem OAuth e sem API**: o "Ouvir" abre o
+link no app oficial (celular) ou na web (desktop); o `pkce.dart` foi **removido**
+(código sem uso — recuperável em `ee4c85f`) e a "playlist" continua sendo a
+**tabela do evento**. **(2) Banda a partir de contatos do Android**: `READ_CONTACTS`
+com **escolha explícita**, contato vira `Membro` com **vários papéis**, e o
+**convite por e-mail é o pacote da agenda + banda** (membros, papéis, cifras,
+links), enviado pelo **compartilhamento do sistema** — sem SMTP próprio. Quem
+recebe abre no Kentron e vê **quem toca o quê**. Sem servidor, o convite é uma
+**foto**: mudou a banda, reenviar; **roster vivo** e **RSVP** dependem da sessão ao
+vivo.
+
 ## [feat] PKCE do Spotify pronto, esperando o Client ID (2026-12-10)
 
 `lib/src/stage/pkce.dart`: `code_verifier` de 64 caracteres no alfabeto da RFC,

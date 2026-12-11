@@ -4328,3 +4328,9 @@ o pacote de agenda leva a escala. Destrava a visão do músico e a coluna "quem"
 
 Verifier, challenge S256, URL com state, troca e refresh — 5 testes. Falta o Client
 ID e o redirect registrado. O link de perfil não autoriza a API.
+
+## 2026-12-10 · Banda por contatos e convite; Spotify só link
+
+Contatos do Android com escolha explícita viram membros com papéis; convite por
+e-mail = pacote da agenda + banda (foto, não roster vivo). Spotify/Deezer sem
+OAuth: o "Ouvir" abre o link; `pkce.dart` removido.
