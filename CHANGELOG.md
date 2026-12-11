@@ -1,4 +1,16 @@
 # Changelog
+## [docs] O link do áudio é metadado da obra (2026-12-10)
+
+Pedido do dono: a obra aponta o **áudio equivalente**, e o link viaja com a cifra,
+com a agenda e — quando o áudio é do usuário — **dentro do arquivo**. Convenção
+declarada: `{audio_youtube|audio_deezer|audio_spotify}` (o equivalente público) e
+`{audio_gravacao}` (a gravação **do acervo**), que **já funcionam** porque
+`Song.metadata` é mapa aberto. No **MusicXML**, o ponto é
+`<miscellaneous-field name="kentron-audio-…">` (norma) — falta **ler** na
+importação. No **ID3**, `WOAS`/`WOAF` são **lidos** quando existem e **escritos só
+sob comando explícito**: o Kentron não reescreve o arquivo do usuário em silêncio.
+Sem URL, "Ouvir" cai na busca por título+artista.
+
 ## [docs] Correção: o grátis é "ouvir a música", não criar playlist (2026-12-10)
 
 O dono precisou o pedido: **a playlist é a lista do evento** — o membro recebe a

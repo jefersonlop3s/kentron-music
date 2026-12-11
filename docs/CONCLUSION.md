@@ -4292,3 +4292,9 @@ Correção do dono: o grátis é a lista do evento — cada obra da agenda ganha
 "Ouvir" (busca da plataforma, sem conta/API). Quem tem áudio usa o player; quem
 não tem ouve fora e segue na cifra. Criar playlist com OAuth fica como
 conveniência futura, não requisito.
+
+## 2026-12-10 · Link do áudio como metadado da obra
+
+Convenção `audio_*` (público) + `audio_gravacao` (acervo) no ChordPro, que já
+funciona; MusicXML lê `miscellaneous-field`; ID3 lê WOAS/WOAF e só escreve sob
+comando. Sem link, o "Ouvir" cai na busca.
