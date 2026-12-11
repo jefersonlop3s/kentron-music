@@ -40,6 +40,8 @@ O músico pode estar **fora do sync** (leitura atrasada, olhando a cifra) e prec
 
 **Regra de estado:** `Sincronizado` (segue o líder) · `Livre` (desligado, anda sozinho) · `Pausado` (congelado). Cada botão só aparece no estado em que faz sentido; o músico nunca toca num botão que não muda nada.
 
+**Núcleo de rede entregue (2026-12-11):** protocolo `{estado, ACK}` (sem cifra/letra), transporte multicast UDP TTL 1, líder publica a 1 Hz + mudança e conta ACK, seguidor ignora `seq` atrasado e responde; botão **Rede** no leitor (**Publicar/Entrar/Desligar**) e **"N em sync" / "sem sync"**. **Testes:** 5 do protocolo/papéis, 2 do leitor e E2E em macOS/Android/iOS (transporte injetado). **Falta:** a prova de **dois aparelhos numa LAN real** (o teste multicast está `skip` no ambiente do agente; roda no Terminal do dono).
+
 **Sessão local entregue (2026-12-11):** `SessaoDePalco` com **posição canônica** e **posição local**; o leitor mostra os controles (Pausar, Desligar sync, ReSync, Retomar com sync) e a barra Anterior/Próxima. **Testes:** 6 unitários da sessão, 2 de tela do leitor, 3 de usabilidade (celular/tablet/desktop) e **1 E2E na plataforma** rodado em **macOS, Android (emulador) e iOS (simulador)** — os três verdes. **Falta:** o mesh (posição do líder por rede) e o ACK.
 
 ### F3 · Master Clock e cues (crate `stage_clock`)

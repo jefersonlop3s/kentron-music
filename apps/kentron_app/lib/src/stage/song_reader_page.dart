@@ -1,4 +1,6 @@
 import 'package:core_l10n/core_l10n.dart';
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
@@ -7,6 +9,7 @@ import 'package:kentron_app/src/stage/links_de_audio.dart';
 import 'package:kentron_app/src/stage/projection_link.dart';
 import 'package:kentron_app/src/stage/projection_page.dart';
 import 'package:kentron_app/src/stage/sessao_de_palco.dart';
+import 'package:kentron_app/src/stage/sessao_mesh.dart';
 import 'package:kentron_app/src/stage/sistemas_de_notacao.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -71,6 +74,8 @@ class SongReaderPage extends StatefulWidget {
     this.abrirUrl = abrirUrlExterna,
     this.carregarSistemaDeNotacao = carregarSistema,
     this.sessao,
+    this.abrirTransporte = TransporteMulticast.abrir,
+    this.intervaloRede = const Duration(seconds: 1),
   });
 
   /// A cifra em ChordPro, como veio do arquivo ou do exemplo.
@@ -121,6 +126,14 @@ class SongReaderPage extends StatefulWidget {
   /// de autonomia (pausar, desligar sync, reSync) e a barra anda a sessão.
   final SessaoDePalco? sessao;
 
+  /// Como o transporte da rede é aberto. Injetável: o teste usa um par em
+  /// memória; o app usa o multicast da ADR-0035.
+  final Future<TransporteDeSessao> Function() abrirTransporte;
+
+  /// O intervalo do snapshot do líder (1 Hz no app; longo no teste, para o
+  /// timer não impedir a tela de assentar).
+  final Duration intervaloRede;
+
   @override
   State<SongReaderPage> createState() => _SongReaderPageState();
 }
@@ -132,6 +145,13 @@ class _SongReaderPageState extends State<SongReaderPage> {
   bool _palco = false;
   bool _trocandoTom = false;
   SistemaDeNotacao _sistema = SistemaDeNotacao.common;
+
+  /// A rede da sessão: líder publica, seguidor acompanha (ADR-0035).
+  TransporteDeSessao? _transporte;
+  PublicadorDeSessao? _publicador;
+  SeguidorDeSessao? _seguidor;
+  final String _deviceId = DateTime.now().microsecondsSinceEpoch.toString();
+  int _emSyncVisto = -1;
   late int _indiceBiblioteca =
       widget.sessao?.local ?? widget.indiceNaBiblioteca;
 
@@ -309,7 +329,124 @@ class _SongReaderPageState extends State<SongReaderPage> {
   @override
   void dispose() {
     widget.sessao?.removeListener(_aoMudarSessao);
+    _publicador?.dispose();
+    _seguidor?.dispose();
+    unawaited(_transporte?.fechar() ?? Future<void>.value());
     super.dispose();
+  }
+
+  /// Publica esta sessão (líder) ou entra na sessão da banda (seguidor).
+  Future<void> _ligarRede({required bool lider}) async {
+    final sessao = widget.sessao;
+    if (sessao == null) return;
+    try {
+      final transporte = await widget.abrirTransporte();
+      if (!mounted) {
+        await transporte.fechar();
+        return;
+      }
+      setState(() => _transporte = transporte);
+      if (lider) {
+        final publicador = PublicadorDeSessao(
+          transporte: transporte,
+          sessao: sessao,
+          device: _deviceId,
+          intervalo: widget.intervaloRede,
+        );
+        // Redesenha só quando a **contagem de ACK** muda: o snapshot de 1 Hz
+        // não pode virar frame a cada segundo (o teste de tela não assentaria).
+        publicador.addListener(() {
+          final emSync = publicador.emSync;
+          if (emSync == _emSyncVisto) return;
+          _emSyncVisto = emSync;
+          if (mounted) setState(() {});
+        });
+        setState(() => _publicador = publicador);
+      } else {
+        final seguidor = SeguidorDeSessao(
+          transporte: transporte,
+          device: _deviceId,
+        );
+        seguidor.addListener(() {
+          if (mounted) _aplicarRede(seguidor.ultima);
+        });
+        setState(() => _seguidor = seguidor);
+      }
+    } on Object catch (erro) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('${CoreL10n.of(context).sessaoSemSync}: $erro')),
+      );
+    }
+  }
+
+  void _aplicarRede(MensagemDeSessao? mensagem) {
+    final sessao = widget.sessao;
+    if (mensagem == null || sessao == null) return;
+    final indice = _idsDaLista().indexOf(mensagem.musica ?? '');
+    if (indice < 0) {
+      // A obra do líder não está neste aparelho: não abre a música errada.
+      setState(() {});
+      return;
+    }
+    sessao.aplicarRemoto(indice, pausado: mensagem.pausado);
+    setState(() {});
+  }
+
+  List<String> _idsDaLista() =>
+      widget.idsBiblioteca ??
+      (widget.biblioteca
+              ?.map((SongSummary obra) => obra.id)
+              .toList(growable: false) ??
+          const <String>[]);
+
+  Future<void> _desligarRede() async {
+    _publicador?.dispose();
+    _publicador = null;
+    _seguidor?.dispose();
+    _seguidor = null;
+    await _transporte?.fechar();
+    _transporte = null;
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _menuDaRede() async {
+    final l10n = CoreL10n.of(context);
+    await showDialog<void>(
+      context: context,
+      builder: (dialogo) => AlertDialog(
+        title: Text(l10n.sessaoRede),
+        content: Text(l10n.sessaoRedeAjuda),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () {
+              Navigator.of(dialogo).pop();
+              _ligarRede(lider: true);
+            },
+            child: Text(l10n.sessaoPublicar),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.of(dialogo).pop();
+              _ligarRede(lider: false);
+            },
+            child: Text(l10n.sessaoEntrar),
+          ),
+          if (_transporte != null)
+            TextButton(
+              onPressed: () {
+                Navigator.of(dialogo).pop();
+                _desligarRede();
+              },
+              child: Text(l10n.sessaoDesligarRede),
+            ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogo).pop(),
+            child: Text(l10n.acaoCancelar),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _transporPara(String tom) async {
@@ -547,6 +684,22 @@ class _SongReaderPageState extends State<SongReaderPage> {
                 Text(
                   _rotuloDaSessao(l10n, widget.sessao!.estado),
                   style: _mono.copyWith(color: cor, fontSize: 11),
+                ),
+                if (_publicador != null)
+                  Text(
+                    l10n.sessaoEmSync(_publicador!.emSync),
+                    style: _mono.copyWith(color: cor, fontSize: 11),
+                  ),
+                if (_seguidor != null)
+                  Text(
+                    _seguidor!.ultima == null
+                        ? l10n.sessaoSemSync
+                        : l10n.sessaoEmSync(1),
+                    style: _mono.copyWith(color: cor, fontSize: 11),
+                  ),
+                TextButton(
+                  onPressed: _menuDaRede,
+                  child: Text(l10n.sessaoRede),
                 ),
                 if (widget.sessao!.sincronizado) ...<Widget>[
                   TextButton(

@@ -4438,3 +4438,14 @@ O mesh é o próximo degrau.
 
 O mesh da sessão é estrutural: ADR-0035 fixa UDP multicast, payload sem conteúdo,
 ACK e fallback local; aguarda aceite do dono para implementar.
+
+## 2026-12-11 · ADR-0022 e ADR-0035 aceitas
+
+O dono aceitou as duas: Matrix/R2 (com Spike S4) e a sessão LAN (UDP multicast,
+sem conta). O mesh começa pela ADR-0035.
+
+## 2026-12-11 · Sessão na rede (núcleo)
+
+Protocolo estado/ACK sem conteúdo, multicast UDP TTL 1, líder publica e conta
+ACK, seguidor aplica (respeitando livre/pausado) e responde; botão Rede no leitor.
+E2E em macOS/Android/iOS. Falta a prova de dois aparelhos na LAN real.

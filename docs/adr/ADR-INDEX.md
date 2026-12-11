@@ -27,7 +27,7 @@ Status: Proposto → Aceito | Rejeitado | Descontinuado | Substituído. **O acei
 
 | ADR-0020 | Design das telas: as seis telas do app e o onboarding | **Substituído pela ADR-0023** (2026-12-01) — nunca aceito; absorvido pelo inventário do brief | 2026-11-29 | kentron-music |
 | ADR-0021 | Estágios de entrega: build de desenvolvimento, alpha e release | Aceito | 2026-11-29 | kentron-music |
-| ADR-0022 | Identidade, sincronização e backup: Matrix, SSO e contas de grupo (R2) | **Proposto** — aguarda aceite do dono; execução no R2; emendado com sync LAN e QR | 2026-11-30 | kentron-music |
+| ADR-0022 | Identidade, sincronização e backup: Matrix, SSO e contas de grupo (R2) | **Aceito pelo dono em 2026-12-11** — Synapse+MAS, SSO, E2EE+key backup, LWW+merge, papéis, LAN por Iroh; execução no R2 (portão Spike S4) | 2026-11-30 · aceito 2026-12-11 | kentron-music |
 | ADR-0023 | Inventário de telas e navegação do app (as 11 famílias do brief) | **Aceito** pelo dono (2026-12-01); substitui a ADR-0020 | 2026-11-30 | kentron-music |
 | ADR-0024 | Prévia de telas em mock (execução do inventário antes da integração) | **Aceito** — por instrução direta do dono (esta sessão) | 2026-11-30 | kentron-music |
 | ADR-0025 | Vínculo áudio ↔ obra: a versão é a unidade, a obra é o agrupador | **Aceito** pelo dono em 2026-12-01 (revisado no mesmo dia: a redação de lista plana caiu com os casos *Espelhos Mágicos* / *Ousado Amor*) | 2026-12-01 | kentron-music |
@@ -46,6 +46,6 @@ Status: Proposto → Aceito | Rejeitado | Descontinuado | Substituído. **O acei
 | ADR-0033 | Separação em dois níveis — nível 1 “teclado × cordas” | **Aceito pelo dono em 2026-12-09** — agrupar os stems do `htdemucs_6s` em **5 stems** (drums, bass, vocals inalterados; cordas = guitar; teclado = piano+other) em vez de prometer instrumento; medido em 6 misturas sintéticas (5 positivas, `ig_Clm` falha); o modelo do zero **não** aprende as classes mescladas (treino +0,95; validação −6,62 em 2500 passos); nível 2 condicionado a dado; **implementado** na ponte (`agrupar_stems`, cinco stems + guarda do stem de cordas) | 2026-12-09 | kentron-music |
 | ADR-0034 | Backup e restauração (por seleção) e agenda no calendário do aparelho | **Aceito pelo dono em 2026-12-10** — a feature diz só "Backup"/"Restaurar" (nunca compartilhar: ADR-0012); seleção por obra/evento, stems opcionais com total estimado; `.zip` com manifesto e hash; restauração do recorte (não apaga o que ficou de fora) e conflito que pergunta; `.ics` com um VEVENT por evento, dia inteiro, repertório na descrição e data inválida fora — `agenda_ics` com 5 testes | 2026-12-10 | kentron-music |
 
-| ADR-0035 | Sessão ao vivo na LAN: líder → seguidores, sem conta | **Proposto** — aguarda aceite do dono; UDP multicast TTL 1, payload sem conteúdo, ACK e fallback local; substitui a parte LAN da ADR-0022 no escopo da sessão | 2026-12-11 | kentron-music |
+| ADR-0035 | Sessão ao vivo na LAN: líder → seguidores, sem conta | **Aceito pelo dono em 2026-12-11** — UDP multicast TTL 1, payload sem conteúdo, ACK, fallback local; substitui a parte LAN da ADR-0022 no escopo da sessão | 2026-12-11 | kentron-music |
 
 **Próximo número livre**: ADR-0036.

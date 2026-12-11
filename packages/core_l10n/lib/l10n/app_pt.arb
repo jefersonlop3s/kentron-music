@@ -569,5 +569,12 @@
   "sessaoRetomar": "Retomar",
   "sessaoRetomarSync": "Retomar com sync",
   "sessaoDesligarSync": "Desligar sync",
-  "sessaoReSync": "ReSync com a banda"
+  "sessaoReSync": "ReSync com a banda",
+  "sessaoRede": "Rede",
+  "sessaoPublicar": "Publicar esta sessão",
+  "sessaoEntrar": "Entrar na sessão da banda",
+  "sessaoDesligarRede": "Desligar rede",
+  "sessaoEmSync": "{n} em sync",
+  "sessaoSemSync": "sem sync",
+  "sessaoRedeAjuda": "Na mesma rede, o líder publica a posição e os seguidores acompanham. Sem rede, a sessão continua local."
 }

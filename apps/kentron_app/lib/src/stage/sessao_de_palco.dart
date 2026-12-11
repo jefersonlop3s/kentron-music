@@ -82,4 +82,24 @@ class SessaoDePalco extends ChangeNotifier {
     _estado = EstadoDaSessao.sincronizado;
     notifyListeners();
   }
+
+  /// Atualiza só a posição da **banda** (usado pelo seguidor da rede quando o
+  /// músico está **livre**: ele não é puxado, mas sabe onde a banda está).
+  void registrarCanonica(int indice) {
+    if (indice < 0 || indice >= _musicas.length) return;
+    _canonico = indice;
+    notifyListeners();
+  }
+
+  /// Aplica a posição que veio do líder: a canônica sempre; a leitura só no
+  /// estado **sincronizado** (livre e pausado mantêm a autonomia do músico).
+  void aplicarRemoto(int indice, {bool pausado = false}) {
+    if (indice < 0 || indice >= _musicas.length) return;
+    _canonico = indice;
+    if (_estado == EstadoDaSessao.sincronizado) {
+      _local = indice;
+      _estado = pausado ? EstadoDaSessao.pausado : EstadoDaSessao.sincronizado;
+    }
+    notifyListeners();
+  }
 }

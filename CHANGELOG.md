@@ -1,4 +1,26 @@
 # Changelog
+## [feat] Sessão na rede: protocolo, multicast e ACK (ADR-0035) (2026-12-11)
+
+O **mesh** da sessão começou pelo núcleo testável: `MensagemDeSessao`
+(estado/ACK, versão 1, **sem cifra/letra**), `TransporteDeSessao` com um par
+**em memória** (testes) e o **multicast UDP** real (TTL 1, best-effort),
+`PublicadorDeSessao` (snapshot a 1 Hz + mudança, contagem de ACK) e
+`SeguidorDeSessao` (ignora `seq` atrasado, responde ACK). No leitor, o botão
+**Rede** abre o diálogo **Publicar / Entrar / Desligar**; o seguidor aplica a
+posição do líder (respeitando **Livre/Pausado**) e a tela mostra **"N em sync"**
+ou **"sem sync"**. **Testes:** 5 do protocolo/papéis, 2 do leitor (publica e
+aplica), **E2E em macOS, Android e iOS** com transporte injetado — os três
+verdes; `flutter test` **317**. **Aberto:** a prova de **dois aparelhos numa LAN
+real** (o teste multicast existe, mas o ambiente do agente não tem rota de LAN —
+medido; o dono roda `integration_test/mesh_multicast_test.dart` no Terminal).
+
+## [docs] ADR-0022 e ADR-0035 aceitas (2026-12-11)
+
+O dono aceitou **ambas**. ADR-0022 (identidade/Matrix/backup) com as
+recomendações da tabela — execução no R2, portão Spike S4. ADR-0035 (sessão ao
+vivo na LAN) com **UDP multicast TTL 1**, sem criptografia no v1, opt-in,
+contagem "N em sync" e a sessão LAN na R2. A implementação do mesh começa.
+
 ## [docs] ADR-0035 proposta: sessão ao vivo na LAN, sem conta (2026-12-11)
 
 A sessão **local** está entregue; o **mesh** é estrutural e não se implementa sem

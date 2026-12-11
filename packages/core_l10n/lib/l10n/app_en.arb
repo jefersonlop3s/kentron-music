@@ -1151,5 +1151,19 @@
   "sessaoRetomar": "Resume",
   "sessaoRetomarSync": "Resume with sync",
   "sessaoDesligarSync": "Turn off sync",
-  "sessaoReSync": "ReSync with the band"
+  "sessaoReSync": "ReSync with the band",
+  "sessaoRede": "Network",
+  "sessaoPublicar": "Publish this session",
+  "sessaoEntrar": "Join the band session",
+  "sessaoDesligarRede": "Turn off network",
+  "sessaoEmSync": "{n} in sync",
+  "@sessaoEmSync": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "sessaoSemSync": "not synced",
+  "sessaoRedeAjuda": "On the same network, the leader publishes the position and followers follow. Without network, the session stays local."
 }

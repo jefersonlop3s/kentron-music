@@ -1,6 +1,6 @@
 # ADR-0035 · Sessão ao vivo na LAN: líder → seguidores, sem conta
 
-- **Status:** **proposto** (2026-12-11) — aguardando aceite do dono.
+- **Status:** **ACEITO pelo dono em 2026-12-11** — com as recomendações: **UDP multicast** TTL 1 no v1 (Iroh no plano persistente), **sem criptografia no v1** (só ids/posição; PSK com o ingresso), **opt-in** na rede no v1 (PIN/QR depois), **contagem "N em sync"** no v1 (lista com identidade depois) e a **sessão LAN na R2**.
 - **Substitui, no escopo da sessão ao vivo, a parte LAN da [ADR-0022](0022-identidade-sincronizacao-e-backup.md).** A ADR-0022 continua valendo para identidade, Matrix, backup e chat (R2).
 - **Gatilho:** é a próxima etapa da E-006 (controles de autonomia já entregues em local). Não é ADR preventiva: a execução começa com o aceite.
 - **Requisito do dono (2026-12-10):** *"sessão na mesma rede, líder → seguidores, `{música, seção}`, com fallback local; sem conta, nuvem, servidor ou merge — todos leem"*.
@@ -52,3 +52,13 @@ O usuário decidiu: **rede local, líder → seguidores, sem servidor**. Esta AD
 - **Dois aparelhos reais na mesma rede**: líder publica, seguidor aplica em < 200 ms; ACK chega; pausa/retomada e reSync refletem.
 - **Rede com isolamento**: o seguidor mostra "sem sync" e a sessão local continua.
 - **Testes:** unitários do payload/estado, widget da UI de sync e E2E em **macOS, Android e iOS** (como os controles locais).
+
+
+## Implementação (2026-12-11)
+
+- **Protocolo:** `sessao_mesh.dart` — `MensagemDeSessao` (estado/ACK, `v=1`), sem cifra/letra, `seq` para idempotência.
+- **Transporte:** `TransporteDeSessao` com par em memória (testes) e `TransporteMulticast` (UDP, TTL 1, best-effort; erro de rota não derruba a sessão).
+- **Papéis:** `PublicadorDeSessao` (snapshot 1 Hz + mudança, conta ACK por dispositivo) e `SeguidorDeSessao` (ignora `seq` atrasado, responde ACK).
+- **Tela:** botão **Rede** no leitor → **Publicar / Entrar / Desligar**; o seguidor aplica a posição respeitando **Livre/Pausado**; "N em sync" / "sem sync".
+- **Testes:** 5 do protocolo/papéis, 2 do leitor e **E2E em macOS, Android e iOS** (transporte injetado).
+- **Aberto (medição exigida):** dois aparelhos na mesma rede — o teste `integration_test/mesh_multicast_test.dart` está `skip` neste ambiente (sem rota de LAN) e deve ser rodado no Terminal do dono; a prova de ACK/posição real é o aceite.

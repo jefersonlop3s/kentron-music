@@ -8,6 +8,7 @@ import 'package:integration_test/integration_test.dart';
 import 'package:kentron_app/main.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/sessao_de_palco.dart';
+import 'package:kentron_app/src/stage/sessao_mesh.dart';
 import 'package:kentron_app/src/stage/sistemas_de_notacao.dart';
 import 'package:kentron_app/src/stage/song_reader_page.dart';
 import 'package:material_ui/material_ui.dart';
@@ -88,5 +89,50 @@ void main() {
     expect(sessao.local, 0);
     expect(find.text('Sincronizado'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a rede publica e conta o ACK (transporte injetado)', (tester) async {
+    final (ladoLider, ladoSeguidor) = TransporteEmMemoria.par();
+    final recebidas = <String>[];
+    ladoSeguidor.recebidas.listen(recebidas.add);
+    final sessao = SessaoDePalco(musicas: const <String>['santo']);
+    await tester.pumpWidget(
+      KentronApp(
+        locale: const Locale('pt'),
+        home: SongReaderPage(
+          input: '',
+          ler: _ler,
+          transpor: _transpor,
+          tons: () async => const <String>['C', 'D'],
+          idsBiblioteca: const <String>['santo'],
+          diretorioBase: '/tmp/biblioteca',
+          carregarCifra: (String _, String __) async =>
+              '{title: Santo}\n[C]Santo\n',
+          carregarSistemaDeNotacao: () async => SistemaDeNotacao.common,
+          sessao: sessao,
+          abrirTransporte: () async => ladoLider,
+          intervaloRede: const Duration(hours: 1),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Rede'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Publicar esta sessão'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(recebidas, isNotEmpty, reason: 'o líder publicou');
+
+    final estado = MensagemDeSessao.decodificar(recebidas.last)!;
+    ladoSeguidor.enviar(
+      MensagemDeSessao.ack(
+        sessao: estado.sessao,
+        device: 'seguidor',
+        seq: estado.seq,
+      ).codificar(),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('1 em sync'), findsOneWidget);
   });
 }
