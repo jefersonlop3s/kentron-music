@@ -56,6 +56,8 @@ agenda** e, **por obra**, se quer os **stems**.
 | **stems** | **opcional** | são grandes (centenas de MB por música); o usuário escolhe |
 | modelo/ONNX, caches | **não** | não é dado do usuário; reinstalável |
 | áudio original | **por seleção** (padrão desmarcado **por tamanho**) | é **dado do usuário**; a responsabilidade pelo conteúdo é dele |
+| **links de áudio** (`audio_*`) | **sempre** | são **metadado da cifra** (`song.cho`) — não pesam e não podem se perder |
+| **ID3 gravado** no áudio | **só com o áudio** | vive no arquivo; a fonte do link continua no `song.cho` |
 
 **Decisão de tamanho:** um ZIP com stems de um repertório inteiro passa de
 **gigabytes**; por isso os stems são **opcionais por obra**, com o tamanho ao lado

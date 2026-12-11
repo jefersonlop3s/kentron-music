@@ -1,4 +1,13 @@
 # Changelog
+## [docs] Os links de áudio entram no backup sempre (2026-12-10)
+
+Por construção: `audio_youtube`, `audio_deezer`, `audio_spotify` e
+`audio_gravacao` são **metadado da cifra** (`song.cho`), que entra em **todo**
+backup — sem custo de tamanho e sem poderem se perder. O **ID3 gravado** vive no
+arquivo de áudio e só acompanha quando o **áudio** é selecionado; sem perda,
+porque a fonte do link continua no `song.cho`. Registrado na ADR-0034 (decisão 4)
+e nos dois insights.
+
 ## [docs] O link do áudio é metadado da obra (2026-12-10)
 
 Pedido do dono: a obra aponta o **áudio equivalente**, e o link viaja com a cifra,

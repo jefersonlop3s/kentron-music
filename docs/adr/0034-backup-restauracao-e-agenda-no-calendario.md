@@ -38,11 +38,17 @@ no calendário do celular, e a equipe de mídia não vê o evento na agenda comu
    ONNX e caches (reinstaláveis). **O áudio original entra por seleção** — é dado
    do usuário, e **a responsabilidade pelo conteúdo é dele**; o padrão é
    desmarcado **por tamanho**, não por licença.
-4. **Restauração aplica só o recorte que veio.** O que não veio fica como está —
+4. **Os links de áudio fazem parte do backup** — e sem custo: `audio_youtube`,
+   `audio_deezer`, `audio_spotify` e `audio_gravacao` são **metadado da cifra**
+   (`song.cho`), que entra **sempre**. Consequência: o link **sobrevive** mesmo num
+   backup só de texto. O que **não** entra junto é o **ID3 gravado no arquivo de
+   áudio**: essa escrita vive no arquivo, e o arquivo só vai no ZIP se o **áudio**
+   for selecionado — sem perda, porque a **fonte** do link continua no `song.cho`.
+5. **Restauração aplica só o recorte que veio.** O que não veio fica como está —
    restaurar um backup antigo **não apaga** trabalho novo.
-5. **Conflito pergunta**: obra com o mesmo `id` → a tela oferece manter a local ou
+6. **Conflito pergunta**: obra com o mesmo `id` → a tela oferece manter a local ou
    a do arquivo; **nunca sobrescreve em silêncio**. Sem `id`, entra como nova.
-6. **Agenda no calendário do aparelho**: exportação **`.ics`** (iCalendar RFC
+7. **Agenda no calendário do aparelho**: exportação **`.ics`** (iCalendar RFC
    5545), um `VEVENT` por evento, `DTSTART;VALUE=DATE` (dia inteiro, sem fuso — a
    agenda não tem hora), repertório com tom na descrição, `UID` **estável** para
    não duplicar em importações repetidas. Evento **sem data** fica fora; **data

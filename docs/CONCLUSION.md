@@ -4298,3 +4298,8 @@ conveniência futura, não requisito.
 Convenção `audio_*` (público) + `audio_gravacao` (acervo) no ChordPro, que já
 funciona; MusicXML lê `miscellaneous-field`; ID3 lê WOAS/WOAF e só escreve sob
 comando. Sem link, o "Ouvir" cai na busca.
+
+## 2026-12-10 · Links de áudio no backup
+
+`audio_*` entram sempre (metadado do song.cho); ID3 só com o áudio selecionado, e
+a fonte do link fica na cifra.

@@ -66,3 +66,13 @@ e o backup já cobre o original, então o usuário tem de onde voltar.
    edição do link no leitor.
 
 **O que não entra:** baixar o áudio do link, e escrever tag sem o usuário pedir.
+
+## 6. O link no backup (2026-12-10)
+
+- **`audio_*` viajam sempre**: são metadado do `song.cho`, que entra em **todo**
+  backup, sem custo de tamanho.
+- **`audio_gravacao`** aponta para a gravação **do acervo**; se o áudio não for
+  selecionado, a restauração degrada para **"obra sem áudio"** e o link público
+  continua lá.
+- **ID3 gravado** acompanha **o arquivo de áudio**, e só entra no ZIP quando o
+  áudio é selecionado — sem perda, porque a **fonte** do link é a cifra.
