@@ -1,4 +1,14 @@
 # Changelog
+## [security] Auditoria da entrega de backup: achado médio corrigido (2026-12-11)
+
+O ZIP é entrada **não confiável** e a primeira versão conferia o hash, mas **não o
+tamanho**: um arquivo poderia declarar 1 byte no manifesto e expandir até encher o
+disco. Agora `conferir` compara o tamanho lido com o declarado e
+`extrair_verificado` **aborta e apaga o parcial** ao passar do limite. Caminho
+suspeito (`..`, absoluto) já era recusado; o teste prova os dois lados. Relatório
+em `docs/audit/2026-12-11-backup-e-restauracao.pdf`; gate com **0 bloqueantes e 0
+avisos**.
+
 ## [feat] Backup e Restaurar na tela (ADR-0034, passo 4) (2026-12-10)
 
 `BackupPage` (menu → **Backup**): catálogo por categoria com **tamanho de cada

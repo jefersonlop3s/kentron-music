@@ -4362,3 +4362,8 @@ local sem decisão). 11 testes; falta a tela.
 `BackupPage` com seleção por item e total estimado, geração em
 `<raiz>/backups/` com data no nome, restauração pela pasta com prévia e conflito
 que pergunta; áudio restaurado religado pelo hash. 10 testes novos.
+
+## 2026-12-11 · Auditoria da entrega de backup
+
+ZIP não confiável: tamanho do manifesto conferido e extração limitada ao declarado
+(achado médio corrigido); 15 testes no módulo. Relatório em `docs/audit/`.

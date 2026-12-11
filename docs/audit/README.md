@@ -9,6 +9,9 @@ desse escopo; o antigo `docs/security-audit/` fica como ponteiro para cá.
 - **Gerador:** `gerar_relatorio.py` nesta pasta — regenere o PDF com ele (venv isolado: `reportlab` + `matplotlib`).
 - **Achados acionáveis** viram issues (seção final do PDF) e, se abertos, entram no [PENDING](../PENDING.md).
 - **Sem segredos** no relatório: só evidência (`arquivo:linha`) e método.
+- **Relatórios por entrega:** `relatorio-auditoria-seguranca.pdf` (2026-12-01, IDOR da biblioteca) e
+  `2026-12-11-backup-e-restauracao.pdf` (ADR-0034: ZIP não confiável, contenção e conflito) — o gerador
+  de cada um está ao lado, com a data no nome.
 
 O **gate** `tools/auditoria_seguranca.py` roda no `ci-local.sh` e no `pre-push` (`gate_seguranca`); com
 `--entrega` ele exige que o relatório exista.

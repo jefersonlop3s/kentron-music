@@ -584,10 +584,18 @@ pub fn ler_manifesto(arquivo: &Path) -> Result<Manifesto, String> {
     Ok(manifesto)
 }
 
-/// O sha256 do conteúdo de uma entrada do ZIP, sem extrair para disco.
-fn sha256_da_entrada(zip: &mut ZipArchive<std::fs::File>, nome: &str) -> Result<String, String> {
+/// O sha256 **e o tamanho** do conteúdo de uma entrada do ZIP, sem extrair para
+/// disco.
+///
+/// O tamanho declarado no manifesto é conferido junto: um ZIP que expande mais
+/// do que declarou é lixo (ou bomba) e não pode ser restaurado.
+fn sha256_da_entrada(
+    zip: &mut ZipArchive<std::fs::File>,
+    nome: &str,
+) -> Result<(String, u64), String> {
     let mut entrada = zip.by_name(nome).map_err(|e| format!("{nome}: {e}"))?;
     let mut hasher = Sha256::new();
+    let mut total = 0u64;
     let mut bloco = vec![0u8; 64 * 1024];
     loop {
         let lidos = entrada
@@ -596,9 +604,10 @@ fn sha256_da_entrada(zip: &mut ZipArchive<std::fs::File>, nome: &str) -> Result<
         if lidos == 0 {
             break;
         }
+        total += lidos as u64;
         hasher.update(&bloco[..lidos]);
     }
-    Ok(format!("{:x}", hasher.finalize()))
+    Ok((format!("{:x}", hasher.finalize()), total))
 }
 
 /// Confere o backup **contra a biblioteca** sem escrever nada.
@@ -625,14 +634,14 @@ pub fn conferir(base_dir: &Path, arquivo: &Path) -> Result<PreviaDaRestauracao, 
 
     for entrada in &manifesto.itens {
         caminho_seguro(&entrada.caminho)?;
-        let recebido = match sha256_da_entrada(&mut zip, &entrada.caminho) {
-            Ok(sha) => sha,
+        let (recebido, tamanho_recebido) = match sha256_da_entrada(&mut zip, &entrada.caminho) {
+            Ok(par) => par,
             Err(_) => {
                 previa.corrompidos.push(entrada.caminho.clone());
                 continue;
             }
         };
-        if recebido != entrada.sha256 {
+        if recebido != entrada.sha256 || tamanho_recebido != entrada.bytes {
             previa.corrompidos.push(entrada.caminho.clone());
             continue;
         }
@@ -676,6 +685,7 @@ fn extrair_verificado(
     let mut saida =
         std::fs::File::create(destino).map_err(|e| format!("{}: {e}", destino.display()))?;
     let mut hasher = Sha256::new();
+    let mut escritos = 0u64;
     let mut bloco = vec![0u8; 64 * 1024];
     loop {
         let lidos = origem
@@ -683,6 +693,17 @@ fn extrair_verificado(
             .map_err(|e| format!("{}: {e}", entrada.caminho))?;
         if lidos == 0 {
             break;
+        }
+        escritos += lidos as u64;
+        // A entrada pode expandir mais do que o manifesto declarou: parar antes
+        // de encher o disco é o limite que o tamanho declarado impõe.
+        if escritos > entrada.bytes {
+            drop(saida);
+            let _ = std::fs::remove_file(destino);
+            return Err(format!(
+                "{}: expande além do tamanho declarado — arquivo descartado",
+                entrada.caminho
+            ));
         }
         hasher.update(&bloco[..lidos]);
         saida
@@ -1091,6 +1112,24 @@ mod testes_da_restauracao {
         let erro = aplicar(&destino, &zip, &[]).expect_err("tem de recusar");
         assert!(erro.contains("corrompido"), "{erro}");
         assert!(!destino.join("obra-a/song.cho").exists(), "nada escrito");
+    }
+
+    #[test]
+    fn tamanho_maior_que_o_declarado_e_corrompido() {
+        let s = Scratch::novo("tamanho");
+        let zip = s.0.join("bomba.zip");
+        let sha = mir_engine::hash::hash_bytes(b"0123456789");
+        let mut manifesto = manifesto_de("obra-a/song.cho", &sha);
+        // O manifesto declara 1 byte; a entrada expande para 10 — bomba ou lixo.
+        manifesto.itens[0].bytes = 1;
+        zip_manual(
+            &zip,
+            Some(&manifesto),
+            &[("obra-a/song.cho", b"0123456789")],
+        );
+        let previa = conferir(&s.0.join("novo"), &zip).expect("conferir");
+        assert_eq!(previa.corrompidos, vec!["obra-a/song.cho".to_owned()]);
+        assert!(!previa.pode_aplicar());
     }
 
     #[test]
