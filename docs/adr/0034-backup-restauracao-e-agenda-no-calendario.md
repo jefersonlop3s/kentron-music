@@ -35,8 +35,9 @@ no calendário do celular, e a equipe de mídia não vê o evento na agenda comu
    música). A tela mostra o **total estimado antes de gerar**.
 3. **Formato**: um `.zip` com **manifesto** (`manifest.json`): versão do esquema,
    data, o que foi incluído e o **hash** de cada arquivo. **Não entram** modelo
-   ONNX e caches (reinstaláveis); **áudio original não entra por padrão** (obra de
-   terceiro).
+   ONNX e caches (reinstaláveis). **O áudio original entra por seleção** — é dado
+   do usuário, e **a responsabilidade pelo conteúdo é dele**; o padrão é
+   desmarcado **por tamanho**, não por licença.
 4. **Restauração aplica só o recorte que veio.** O que não veio fica como está —
    restaurar um backup antigo **não apaga** trabalho novo.
 5. **Conflito pergunta**: obra com o mesmo `id` → a tela oferece manter a local ou
@@ -70,6 +71,9 @@ no calendário do celular, e a equipe de mídia não vê o evento na agenda comu
 - **Risco assumido:** o arquivo, por ser leve, é fácil de repassar. A mitigação é
   a da decisão 1 — **o produto não chama isso de compartilhar e não distribui
   nada**; o conteúdo de terceiro segue a regra de origem declarada (ADR-0012).
+  **O áudio original é dado do usuário**, incluível no backup, e a
+  responsabilidade pelo que ele guarda e leva é dele — o produto não decide por
+  ele.
 - **Fora de escopo:** sincronização entre membros (sessão ao vivo) é outra
   decisão, registrada em [sync ao vivo](../insights/2026-12-10-sync-ao-vivo-na-banda.md);
   esta ADR **não** a cobre.

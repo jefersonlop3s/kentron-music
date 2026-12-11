@@ -4280,3 +4280,8 @@ stems opcionais, manifesto com hash, conflito que pergunta.
 
 Formaliza o nome (só backup/restaurar), a seleção por item, o `.zip` com manifesto
 e hash, a restauração do recorte com conflito que pergunta, e o `.ics` da agenda.
+
+## 2026-12-10 · Emenda: áudio original é dado do usuário
+
+Pode ser backupeado; padrão desmarcado por tamanho, não por licença. A
+responsabilidade pelo conteúdo é do usuário.

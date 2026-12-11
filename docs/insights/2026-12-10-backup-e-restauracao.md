@@ -38,6 +38,8 @@ agenda** e, **por obra**, se quer os **stems**.
 - **Leveza é o ponto:** um recorte só de texto de um repertório inteiro fica na
   casa de **centenas de KB** — cabe num anexo e viaja em segundos. O que
   transforma em gigabytes é o áudio separado, e ele é **opcional por obra**.
+- **Áudio original é dado do usuário** e pode entrar no backup (decisão de
+  2026-12-10) — desmarcado por padrão por **tamanho**, não por licença.
 - **O manifesto registra a seleção:** o `.zip` diz o que foi incluído, com o hash
   de cada arquivo. A restauração aplica **só o que veio**; o que não veio naquele
   recorte **fica como está** na biblioteca.
@@ -53,7 +55,7 @@ agenda** e, **por obra**, se quer os **stems**.
 | metadados/fichas | **sim** | idem |
 | **stems** | **opcional** | são grandes (centenas de MB por música); o usuário escolhe |
 | modelo/ONNX, caches | **não** | não é dado do usuário; reinstalável |
-| áudio original | **não por padrão** | é obra de terceiro; o áudio do usuário entra só se ele marcar |
+| áudio original | **por seleção** (padrão desmarcado **por tamanho**) | é **dado do usuário**; a responsabilidade pelo conteúdo é dele |
 
 **Decisão de tamanho:** um ZIP com stems de um repertório inteiro passa de
 **gigabytes**; por isso os stems são **opcionais por obra**, com o tamanho ao lado

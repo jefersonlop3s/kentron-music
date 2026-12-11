@@ -1,4 +1,11 @@
 # Changelog
+## [docs] Emenda na ADR-0034: o áudio original é dado do usuário (2026-12-10)
+
+Correção de fundamento, não de opção: o áudio original **pode** entrar no backup —
+é **dado do usuário**, e a responsabilidade pelo conteúdo é dele. O padrão segue
+desmarcado **por tamanho**, não por licença. Atualizados a ADR-0034, o desenho do
+backup e o `PENDING`.
+
 ## [docs] ADR-0034 aceita: backup por seleção e agenda no calendário (2026-12-10)
 
 O dono aceitou a **ADR-0034**, que formaliza o que estava só em insight: a
