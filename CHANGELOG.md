@@ -1,4 +1,15 @@
 # Changelog
+## [docs] Playlist nas plataformas: grátis em dinheiro, não em cadastro (2026-12-10)
+
+Analisado o pedido. As três APIs são gratuitas, mas exigem **app registrado e
+OAuth** (Spotify/Deezer com PKCE; YouTube com verificação do Google para escopos
+de playlist — sem ela, 100 usuários em *testing*). O problema maior é o **casamento
+da música** (título/artista × versões), que exige **revisão por faixa**. Proposto
+em dois incrementos: **(1) offline e grátis** — `.m3u`/`.csv` do repertório com
+título, artista, tom e ordem + **links de busca** nas três; **(2)** criação real via
+OAuth PKCE, começando por **Spotify e Deezer**, com o **YouTube** depois da
+verificação. Nada de baixar áudio e nada de token no repositório.
+
 ## [docs] Emenda na ADR-0034: o áudio original é dado do usuário (2026-12-10)
 
 Correção de fundamento, não de opção: o áudio original **pode** entrar no backup —

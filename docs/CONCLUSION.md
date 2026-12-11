@@ -4285,3 +4285,9 @@ e hash, a restauração do recorte com conflito que pergunta, e o `.ics` da agen
 
 Pode ser backupeado; padrão desmarcado por tamanho, não por licença. A
 responsabilidade pelo conteúdo é do usuário.
+
+## 2026-12-10 · Playlist nas plataformas: dois incrementos
+
+Grátis em dinheiro, não em cadastro (OAuth + app registrado; YouTube exige
+verificação). Incremento 1 offline: repertório em .m3u/.csv com links de busca.
+Incremento 2: OAuth PKCE, Spotify/Deezer primeiro.
