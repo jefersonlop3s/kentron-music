@@ -37,7 +37,7 @@ prática, **R1 + R2 + parte do R3**.
 
 ## 3. A consequência de escopo (e ela precisa de decisão formal)
 
-A [ADR-0002](adr/0002-primeira-release-cifra-e-projecao.md) define o R1 como
+A [ADR-0002](../adr/0002-primeira-release-cifra-e-projecao.md) define o R1 como
 **"sem rede"**. O que o dono acabou de pedir **contradiz essa frase** — não por
 capricho, por produto: sem rede não há banda, e sem banda o app é um leitor de
 cifra pessoal.
