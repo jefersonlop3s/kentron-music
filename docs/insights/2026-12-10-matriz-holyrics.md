@@ -84,3 +84,28 @@ versão e o teste do XML são automatizáveis pelo mesmo caminho.
   para o Holyrics.
 - **O que falta para a linha fechar:** o resultado do import (abriu? acordes?
   navegou as seções?).
+
+## Resultado do import (2026-12-10, 21:0x)
+
+1. **O XML do Kentron é válido**: `xmllint --noout` passa; 523 bytes; `<title>`,
+   `<author>`, `<key>` e dois `<verse>` com `<lines>`.
+2. **O Holyrics não abre por arrastar**: o arquivo fica na área de trabalho, o app
+   não reage, e o log (`C:\Holyrics\logs`) **não registra nada** — nem erro. É
+   recusa silenciosa, o que é pior que erro: não diz o que aceita.
+3. **Holyrics é Java** (`lib/`, `Holyrics-plugin.jar`, `config.properties`) e a
+   **API local está desligada** (`api_server.txt`: `enabled: false`).
+4. **O que não se conclui:** que o Holyrics não suporte OpenLyrics. O que está
+   medido é que **não importa por arrastar**. O suporte, se existir, está no
+   menu de importação dele — e isso ninguém aqui testou.
+
+**Próximo passo, dois caminhos:**
+
+- **A) testar o import nativo**: no Holyrics, procurar "Importar" e ver os
+  formatos listados (a tela diz o que aceita — mais rápido que adivinhar).
+- **B) ligar a API local** (`config.properties` / configurações do app) e
+  importar por HTTP: aí a matriz fica automatizável e o Kentron pode empurrar a
+  música sem passar pelo sistema de arquivos.
+
+**Implicação de produto, se o A confirmar que só aceita `.txt`/`.pro`:** o R1-B
+precisa de um **adaptador de exportação** (o OpenLyrics é a norma, mas o
+consumidor real é quem decide). Isso vira item de escopo, não defeito.

@@ -1,4 +1,13 @@
 # Changelog
+## [medir] Holyrics 2.30.0 não importa o OpenLyrics por arrastar (2026-12-10)
+
+Medido: o XML do Kentron é **válido** (`xmllint`), mas o Holyrics **ignora** o
+arquivo ao arrastar — nenhuma janela e **nenhuma linha no log**, recusa silenciosa.
+O app é Java e a **API local está desligada**. Não se conclui que ele não suporte
+OpenLyrics: o medido é que **não importa por arrastar**. Próximo: ver os formatos
+no menu Importar ou ligar a API e importar por HTTP. Se só aceitar `.txt`/`.pro`,
+o R1-B precisa de **adaptador de exportação** (escopo, não defeito).
+
 ## [medir] Holyrics 2.30.0 na VM; XML de teste entregue (2026-12-10)
 
 Versão fixada por medição: **Holyrics 2.30.0** em `C:\Holyrics\Holyrics.exe`
