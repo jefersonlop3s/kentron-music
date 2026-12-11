@@ -459,6 +459,41 @@ class _SongReaderPageState extends State<SongReaderPage> {
             ),
           ),
         ),
+        // A **barra da playlist**: o músico pode estar fora do sync da banda e
+        // precisa andar a cifra sozinho (pedido do dono, 2026-12-11). Fica no
+        // rodapé, fina, para não roubar o espaço da cifra.
+        if (_mostraNavegacao)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 0, 8, 6),
+            child: Row(
+              children: <Widget>[
+                TextButton.icon(
+                  onPressed: _temAnterior ? _anterior : null,
+                  icon: Icon(Icons.chevron_left, color: cor),
+                  label: Text(
+                    l10n.stagePreviousSong,
+                    style: _mono.copyWith(color: cor, fontSize: 12),
+                  ),
+                ),
+                Expanded(
+                  child: Center(
+                    child: Text(
+                      '${_indiceBiblioteca + 1} / $_total',
+                      style: _mono.copyWith(color: cor, fontSize: 12),
+                    ),
+                  ),
+                ),
+                TextButton.icon(
+                  onPressed: _temProxima ? _proxima : null,
+                  icon: Icon(Icons.chevron_right, color: cor),
+                  label: Text(
+                    l10n.stageNextSong,
+                    style: _mono.copyWith(color: cor, fontSize: 12),
+                  ),
+                ),
+              ],
+            ),
+          ),
       ],
     );
   }

@@ -1,4 +1,14 @@
 # Changelog
+## [feat] Barra da playlist no leitor: andar a cifra sem sync (2026-12-11)
+
+Pedido do dono: o músico pode estar **fora do sync** da banda e precisa andar a
+playlist sozinho. O leitor ganha uma **barra no rodapé** com **Anterior / Próxima**
+e o contador, funcionando com a ordem da agenda/ensaio — **mesmo sem sessão**.
+Os controles de sync (**Pausar/Retomar**, **Desligar Sync**, **ReSync**, **Retomar
+com sync geral**) ficam no contrato da **E-006 F2.6** com os três estados
+(Sincronizado · Livre · Pausado): só existem com sessão, para não virarem botão
+morto. **1 teste novo**; `flutter test` **299**.
+
 ## [feat] Os quatro sistemas de notação no Ajustes real (2026-12-11)
 
 Delta (e) da revisão F8.1. O **Ajustes** ganha **Sistema de notação** em radios —

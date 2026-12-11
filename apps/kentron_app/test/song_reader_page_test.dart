@@ -494,12 +494,12 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('1 / 2'), findsOneWidget);
+    expect(find.text('1 / 2'), findsWidgets);
     await tester.tap(find.byTooltip('Next'));
     await tester.pumpAndSettle();
 
     expect(pedidos, <String>['santo', 'arranjo-coral']);
-    expect(find.text('2 / 2'), findsOneWidget);
+    expect(find.text('2 / 2'), findsWidgets);
   });
 
   testWidgets('transpõe a obra aberta do disco, não o input vazio', (
@@ -624,5 +624,37 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Dó'), findsWidgets);
+  });
+
+  testWidgets('a barra da playlist avança e volta a obra', (tester) async {
+    final pedidos = <String>[];
+    await tester.pumpWidget(
+      _montar(
+        SongReaderPage(
+          input: '',
+          ler: _ler,
+          transpor: _transpor,
+          tons: _tons,
+          idsBiblioteca: const <String>['santo', 'arranjo-coral'],
+          diretorioBase: '/tmp/biblioteca',
+          carregarCifra: (String _, String id) async {
+            pedidos.add(id);
+            return '{title: Santo}\n[C]x\n';
+          },
+          carregarSistemaDeNotacao: () async => SistemaDeNotacao.common,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('1 / 2'), findsWidgets);
+
+    await tester.tap(find.widgetWithText(TextButton, 'Next'));
+    await tester.pumpAndSettle();
+    expect(pedidos, <String>['santo', 'arranjo-coral']);
+    expect(find.text('2 / 2'), findsWidgets);
+
+    await tester.tap(find.widgetWithText(TextButton, 'Previous'));
+    await tester.pumpAndSettle();
+    expect(pedidos, <String>['santo', 'arranjo-coral', 'santo']);
   });
 }

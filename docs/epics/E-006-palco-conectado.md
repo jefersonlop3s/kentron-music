@@ -28,6 +28,18 @@ Entregar o **palco ao vivo conectado**: a banda executa o setlist na rede local,
 - [ ] **F2.4** Payload de cifras/tom compacto (a prévia mostra "142 KB para 18 cânones") + assinatura/integridade do pacote.
 - [ ] **F2.5** Modo avião/cache: cifra atual e próximos N compassos em cache local; reconexão silenciosa.
 
+### F2.6 · Autonomia do músico no palco (dono, 2026-12-11)
+
+O músico pode estar **fora do sync** (leitura atrasada, olhando a cifra) e precisa de controle próprio. Os botões só existem **com sessão** — sem sessão não há botão morto, e o estado é dito: **Sincronizado · Livre · Pausado**.
+
+- [x] **F2.6a — andar na playlist sem sync** *(entregue 2026-12-11, local)*: barra **Anterior / Próxima** no rodapé do leitor, com o contador; funciona com a ordem da agenda/ensaio, mesmo sem sessão. **Medido:** 1 teste de tela.
+- [ ] **F2.6b — Pausar/Retomar**: pausa o **Master Clock** e a posição para o músico; a cifra congela onde ele está. Retomar volta de onde pausou (com contagem regressiva, quando houver sessão).
+- [ ] **F2.6c — Desligar Sync**: o músico **sai** do sync e passa a navegar livre (Anterior/Próxima locais); o app **para de seguir** a posição da sessão e diz "Livre".
+- [ ] **F2.6d — ReSync com a banda**: pede a posição atual ao líder (ACK) e volta a seguir; sem resposta, diz **"sem sessão"** — não finge que voltou.
+- [ ] **F2.6e — Retomar com sync geral**: o líder retoma a sessão para **todos** (a decisão é dele, o "todos concordarem" é social); os seguidores recebem a contagem e voltam juntos.
+
+**Regra de estado:** `Sincronizado` (segue o líder) · `Livre` (desligado, anda sozinho) · `Pausado` (congelado). Cada botão só aparece no estado em que faz sentido; o músico nunca toca num botão que não muda nada.
+
 ### F3 · Master Clock e cues (crate `stage_clock`)
 - [ ] **F3.1** Master Clock autoritativo (BPM, fórmula, compasso, subdivisão, drift) com tap tempo e correção de drift (meta do dono: < 0,5 ms/30 min).
 - [ ] **F3.2** Protocolo de cues ([1]–[6] + modulação/tempo): banda completa, repetir refrão, só teclado/pad, a capella, ponte direta, espontâneo/vamp, corte seco; contagem regressiva por tempo (downbeat countdown) e **ACK por nó** na tela.

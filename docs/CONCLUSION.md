@@ -4415,3 +4415,9 @@ escala. 4 testes. Assignment por música fica para o próximo incremento.
 Ajustes com Common/Latino/Alemão/Nashville (radios, persistido). A conversão é de
 exibição: baixo convertido, Nashville pelo tom; sem tom, não inventa. Aplicado no
 leitor, Estudo e importação. 8 testes.
+
+## 2026-12-11 · Barra da playlist e contrato de autonomia
+
+O leitor ganha Anterior/Próxima no rodapé (funciona sem sessão). Pausar, Desligar
+Sync, ReSync e Retomar com sync ficam no contrato da E-006 F2.6, com os estados
+Sincronizado/Livre/Pausado — sem botão morto.
