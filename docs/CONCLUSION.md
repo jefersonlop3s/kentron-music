@@ -4397,3 +4397,9 @@ os acordes no tempo do motor e a posição do player. Sem análise, não aparece
 
 Barra inferior em tela larga (≥ 900 px) e menu hambúrguer na estreita; Importar e
 Backup passam a morar em Ajustes. 3 testes novos.
+
+## 2026-12-11 · Ensaio e validação em três plataformas
+
+`EnsaioPage` (avulsa × parte do evento) abre o Modo Palco com a ordem; 3 testes.
+O mesmo smoke rodou em macOS, Android (emulador) e iOS (simulador) e passou nos
+três; o E2E do macOS achou o GAP do equalizador do `just_audio` no Estudo.

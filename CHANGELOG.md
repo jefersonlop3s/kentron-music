@@ -1,4 +1,22 @@
 # Changelog
+## [feat] Tela de ensaio (avulsa × parte do evento) e validação em 3 plataformas (2026-12-11)
+
+Delta (c) da revisão F8.1, no que o produto já tem: **`EnsaioPage`** — a sessão
+parte de um **evento da agenda** (o ensaio marcado horas antes, com as mesmas
+músicas) ou é **avulsa**, escolhendo as obras na biblioteca; as duas abrem o
+**Modo Palco** com a ordem. Entrada pela **Agenda** (ação "Ensaio"). A sessão é
+local e transitória: a sessão ao vivo (E-006) ainda não existe e a tela não finge
+que existe. **3 testes de tela.**
+
+**Validação cruzada (mesmo teste, três plataformas):** `smoke_plataforma_test`
+rodou em **macOS**, **Android (emulador)** e **iOS (simulador iPhone 18 Pro)** —
+abre, navega (menu na estreita; a barra em ≥ 900 px é provada no teste de widget
+a 1200), encontra **Importar/Backup em Ajustes** e abre o **Ensaio** pela Agenda.
+Os três passaram. O E2E do macOS **achou um GAP real**: `just_audio` dispara
+`MissingPluginException` do equalizador ao abrir o Estudo
+([GAP](docs/gaps/2026-12-11-just-audio-equalizador-macos.md)); o passo é pulado
+no macOS com mensagem explícita até a medição.
+
 ## [feat] Navegação responsiva e Importar/Backup dentro de Ajustes (2026-12-11)
 
 Delta (a) da revisão F8.1. **Tela larga (≥ 900 px):** a navegação de topo vira

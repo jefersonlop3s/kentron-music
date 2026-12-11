@@ -539,5 +539,14 @@
   "stageNodesButton": "Nós",
   "acaoFechar": "Fechar",
   "settingsInApp": "No app real",
-  "settingsAccess": "Acesso rápido"
+  "settingsAccess": "Acesso rápido",
+  "navEnsaio": "Ensaio",
+  "ensaioExplicacao": "Um ensaio pode partir de um evento da agenda — marcado horas antes, com as mesmas músicas — ou ser avulso.",
+  "ensaioPartirDoEvento": "Partir de um evento",
+  "ensaioAvulso": "Ensaio avulso",
+  "ensaioSemEventos": "Nenhum evento na agenda — o ensaio pode ser avulso.",
+  "ensaioSemMusicas": "A biblioteca está vazia — importe uma obra primeiro.",
+  "ensaioIniciar": "Iniciar ensaio",
+  "ensaioIniciarCom": "Iniciar ensaio ({n})",
+  "ensaioFalhou": "Não foi possível abrir o ensaio."
 }

@@ -539,5 +539,14 @@
   "stageNodesButton": "Nodos",
   "acaoFechar": "Cerrar",
   "settingsInApp": "En la app",
-  "settingsAccess": "Acceso rápido"
+  "settingsAccess": "Acceso rápido",
+  "navEnsaio": "Ensayo",
+  "ensaioExplicacao": "Un ensayo puede partir de un evento de la agenda — marcado horas antes, con las mismas canciones — o ser independiente.",
+  "ensaioPartirDoEvento": "Partir de un evento",
+  "ensaioAvulso": "Ensayo independiente",
+  "ensaioSemEventos": "No hay eventos en la agenda — el ensayo puede ser independiente.",
+  "ensaioSemMusicas": "La biblioteca está vacía — importa una obra primero.",
+  "ensaioIniciar": "Iniciar ensayo",
+  "ensaioIniciarCom": "Iniciar ensayo ({n})",
+  "ensaioFalhou": "No se pudo abrir el ensayo."
 }

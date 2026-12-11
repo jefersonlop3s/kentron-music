@@ -4,6 +4,7 @@ import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/agenda_editor_page.dart';
 import 'package:kentron_app/src/stage/agenda_ics_export.dart';
+import 'package:kentron_app/src/stage/ensaio_page.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
 import 'package:kentron_app/src/stage/menu_principal.dart';
 import 'package:kentron_app/src/stage/library_page.dart';
@@ -254,6 +255,15 @@ class _AgendaPageState extends State<AgendaPage> {
       appBar: KentronAppBar(
         subtitle: l10n.navAgenda,
         actions: <Widget>[
+          IconButton(
+            tooltip: l10n.navEnsaio,
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => EnsaioPage(diretorioBase: _diretorio),
+              ),
+            ),
+            icon: const Icon(Icons.groups_outlined, size: 20),
+          ),
           IconButton(
             tooltip: l10n.agendaExportCalendar,
             onPressed: _eventos.isEmpty ? null : _exportarCalendario,

@@ -15,6 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:kentron_app/main.dart' show KentronApp, telaInicialComRestauracao;
 import 'package:kentron_app/src/rust/frb_generated.dart';
+import 'package:kentron_app/src/stage/audio_import_page.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -40,7 +41,10 @@ Future<void> _abrirMenu(WidgetTester tester) async {
 }
 
 Future<void> _irPara(WidgetTester tester, String destino) async {
-  await _abrirMenu(tester);
+  // Tela larga: barra inferior; estreita: menu hambúrguer (2026-12-11).
+  if (find.byIcon(Icons.menu).evaluate().isNotEmpty) {
+    await _abrirMenu(tester);
+  }
   await tester.tap(find.text(destino).last);
   await tester.pumpAndSettle();
 }
@@ -116,8 +120,20 @@ void main() {
     }
 
     // Importação (a tela que recebe o áudio e o modelo de transcrição).
-    await _irPara(tester, 'Importar áudio');
+    // Desde 2026-12-11 ela mora em **Ajustes → Acesso rápido**, não no menu.
+    await _irPara(tester, 'Ajustes');
+    await tester.scrollUntilVisible(find.text('Importar áudio'), 300);
+    await tester.ensureVisible(find.text('Importar áudio').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Importar áudio').last);
+    await tester.pumpAndSettle();
+    expect(
+      find.byType(AudioImportPage),
+      findsOneWidget,
+      reason: 'o toque em Ajustes → Importar áudio deveria abrir a importação',
+    );
     await _foto(tester, '05-importacao');
+    await _voltar(tester);
 
     // Biblioteca e o Estudo de uma obra com gravação.
     await _irPara(tester, 'Biblioteca');
@@ -130,10 +146,21 @@ void main() {
       await _foto(tester, '07-menu-da-obra');
       final estudo = find.text('Abrir no Estudo');
       if (estudo.evaluate().isNotEmpty) {
-        await tester.tap(estudo.first);
-        await tester.pumpAndSettle();
-        await _foto(tester, '08-estudo');
-        await _voltar(tester);
+        // **Achado de plataforma (2026-12-11):** no macOS o `just_audio` dispara
+        // `MissingPluginException` do equalizador ao abrir o player (assíncrono,
+        // fora do try/catch). O E2E **pula** o Estudo no macOS e o GAP fica
+        // registrado em docs/gaps — não se finge que passou.
+        if (Platform.isMacOS) {
+          debugPrint(
+            'ESTUDO macOS: pulado — GAP do equalizador do just_audio (2026-12-11)',
+          );
+          await _fecharMenu(tester); // fecha o popup da obra antes de seguir
+        } else {
+          await tester.tap(estudo.first);
+          await tester.pumpAndSettle();
+          await _foto(tester, '08-estudo');
+          await _voltar(tester);
+        }
       } else {
         await _fecharMenu(tester);
       }

@@ -1114,5 +1114,21 @@
   "stageNodesButton": "Nodes",
   "acaoFechar": "Close",
   "settingsInApp": "In the app",
-  "settingsAccess": "Quick access"
+  "settingsAccess": "Quick access",
+  "navEnsaio": "Rehearsal",
+  "ensaioExplicacao": "A rehearsal can start from a schedule event — booked hours before, with the same songs — or be standalone.",
+  "ensaioPartirDoEvento": "Start from an event",
+  "ensaioAvulso": "Standalone rehearsal",
+  "ensaioSemEventos": "No events in the schedule — the rehearsal can be standalone.",
+  "ensaioSemMusicas": "The library is empty — import a work first.",
+  "ensaioIniciar": "Start rehearsal",
+  "ensaioIniciarCom": "Start rehearsal ({n})",
+  "@ensaioIniciarCom": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "ensaioFalhou": "Could not open the rehearsal."
 }
