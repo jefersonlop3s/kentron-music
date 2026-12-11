@@ -1,4 +1,16 @@
 # Changelog
+## [feat] Backup: ZIP64 com manifesto e restauração que pergunta (ADR-0034, passos 2–3) (2026-12-10)
+
+`backup::criar` gera o **ZIP64** com `manifest.json` primeiro (esquema, data,
+programa e **sha256 por arquivo**), `deflate` só no texto e `store` no áudio e no
+que já é comprimido. `backup::conferir` lê o manifesto e compara com a biblioteca,
+separando `novos`/`iguais`/`conflitos`/`corrompidos` sem escrever nada;
+`backup::aplicar` extrai **conferindo o hash durante a escrita**, **recusa backup
+corrompido** (nada parcial), **mantém o local** quando o conflito não foi decidido,
+e aceita restauração num diretório que ainda não existe. Caminho do manifesto com
+`..`/absoluto é **erro** (ZIP é entrada não confiável). **11 testes** no módulo;
+dependência nova: `zip` 2 (MIT). Falta só a tela.
+
 ## [docs] Backup: ZIP64 com deflate só no texto, store no áudio (2026-12-10)
 
 O container é **ZIP** porque abre nativo nos quatro sistemas — backup que exige o

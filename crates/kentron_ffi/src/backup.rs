@@ -233,3 +233,757 @@ mod tests {
         assert_eq!(total, 70, "obra 55 + agenda 15");
     }
 }
+
+// ─────────────────────────────────────────────── geração do arquivo (passo 2)
+
+use std::io::{Read, Write};
+
+use serde::Deserialize;
+use zip::write::SimpleFileOptions;
+use zip::{CompressionMethod, ZipArchive, ZipWriter};
+
+/// Versão do esquema do **manifesto** — sobe quando o formato mudar.
+pub const ESQUEMA: u32 = 1;
+
+/// Uma entrada do manifesto: o que foi incluído, com o hash do conteúdo.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EntradaDoManifesto {
+    pub caminho: String,
+    pub bytes: u64,
+    pub sha256: String,
+    /// `deflate` · `store` — como o arquivo foi gravado.
+    pub metodo: String,
+}
+
+/// O manifesto do backup. É o que a restauração lê **antes** de escrever.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Manifesto {
+    pub esquema: u32,
+    pub criado_em: String,
+    pub programa: String,
+    pub itens: Vec<EntradaDoManifesto>,
+}
+
+/// Áudio PCM e o que já é comprimido vão **sem compressão**: deflate tira 5–15%
+/// do PCM e custa minutos de CPU por GB (ADR-0034, emenda de formato).
+fn metodo_de(nome: &str) -> CompressionMethod {
+    let minusculo = nome.to_ascii_lowercase();
+    let comprimido = minusculo.ends_with(".mp3")
+        || minusculo.ends_with(".m4a")
+        || minusculo.ends_with(".ogg")
+        || minusculo.ends_with(".opus")
+        || minusculo.ends_with(".flac")
+        || minusculo.ends_with(".onnx")
+        || minusculo.ends_with(".wav");
+    if comprimido {
+        CompressionMethod::Stored
+    } else {
+        CompressionMethod::Deflated
+    }
+}
+
+/// Os arquivos de um item do catálogo (um arquivo ou a árvore de um diretório).
+fn arquivos_de(base: &Path, item: &ItemDeBackup) -> Vec<PathBuf> {
+    let raiz = base.join(&item.caminho_relativo);
+    if raiz.is_file() {
+        return vec![raiz];
+    }
+    let mut saida = Vec::new();
+    fn andar(dir: &Path, saida: &mut Vec<PathBuf>) {
+        if let Ok(entradas) = std::fs::read_dir(dir) {
+            for e in entradas.filter_map(Result::ok) {
+                let caminho = e.path();
+                if caminho.is_dir() {
+                    andar(&caminho, saida);
+                } else {
+                    saida.push(caminho);
+                }
+            }
+        }
+    }
+    andar(&raiz, &mut saida);
+    saida.sort();
+    saida
+}
+
+fn sha256_de(caminho: &Path) -> Result<String, String> {
+    mir_engine::hash::hash_arquivo(caminho)
+}
+
+/// Cria o backup **do recorte** em `destino`.
+///
+/// `marcados` são os `caminho_relativo` do catálogo ([`selecionar`]). O
+/// `manifest.json` entra **primeiro** no ZIP e leva o hash de cada arquivo — é o
+/// que permite a restauração conferir o que recebeu.
+///
+/// # Errors
+///
+/// Diretório ausente, item marcado que não existe, ou falha de escrita.
+pub fn criar(base_dir: &Path, destino: &Path, marcados: &[String]) -> Result<Manifesto, String> {
+    let itens = selecionar(base_dir)?;
+    let escolhidos: Vec<&ItemDeBackup> = itens
+        .iter()
+        .filter(|i| marcados.iter().any(|m| m == &i.caminho_relativo))
+        .collect();
+    if escolhidos.is_empty() {
+        return Err("nenhum item marcado — o backup sairia vazio".to_owned());
+    }
+
+    let mut entradas = Vec::new();
+    for item in &escolhidos {
+        for arquivo in arquivos_de(base_dir, item) {
+            let nome = arquivo
+                .strip_prefix(base_dir)
+                .map_err(|_| format!("fora da biblioteca: {}", arquivo.display()))?
+                .to_string_lossy()
+                .replace('\\', "/");
+            entradas.push((nome, arquivo));
+        }
+    }
+    let mut manifesto = Manifesto {
+        esquema: ESQUEMA,
+        criado_em: "1970-01-01T00:00:00Z".to_owned(),
+        programa: format!("kentron_ffi {}", env!("CARGO_PKG_VERSION")),
+        itens: Vec::new(),
+    };
+    for (nome, arquivo) in &entradas {
+        let bytes = std::fs::metadata(arquivo).map(|m| m.len()).unwrap_or(0);
+        manifesto.itens.push(EntradaDoManifesto {
+            caminho: nome.clone(),
+            bytes,
+            sha256: sha256_de(arquivo)?,
+            metodo: if metodo_de(nome) == CompressionMethod::Stored {
+                "store".to_owned()
+            } else {
+                "deflate".to_owned()
+            },
+        });
+    }
+    manifesto.criado_em = agora_utc();
+
+    let arquivo_saida =
+        std::fs::File::create(destino).map_err(|e| format!("{}: {e}", destino.display()))?;
+    let mut zip = ZipWriter::new(arquivo_saida);
+
+    let json = serde_json::to_string_pretty(&manifesto).map_err(|e| format!("manifesto: {e}"))?;
+    zip.start_file(
+        "manifest.json",
+        SimpleFileOptions::default().compression_method(CompressionMethod::Deflated),
+    )
+    .map_err(|e| format!("manifesto no zip: {e}"))?;
+    zip.write_all(json.as_bytes())
+        .map_err(|e| format!("manifesto: {e}"))?;
+
+    for (nome, arquivo) in &entradas {
+        let metodo = metodo_de(nome);
+        let opcoes = SimpleFileOptions::default()
+            .compression_method(metodo)
+            .large_file(
+                std::fs::metadata(arquivo).map(|m| m.len()).unwrap_or(0) >= 4 * 1024 * 1024 * 1024,
+            );
+        zip.start_file(nome, opcoes)
+            .map_err(|e| format!("{nome}: {e}"))?;
+        let mut entrada =
+            std::fs::File::open(arquivo).map_err(|e| format!("{}: {e}", arquivo.display()))?;
+        let mut buffer = vec![0u8; 64 * 1024];
+        loop {
+            let lidos = entrada
+                .read(&mut buffer)
+                .map_err(|e| format!("{nome}: {e}"))?;
+            if lidos == 0 {
+                break;
+            }
+            zip.write_all(&buffer[..lidos])
+                .map_err(|e| format!("{nome}: {e}"))?;
+        }
+    }
+    zip.finish().map_err(|e| format!("fechar zip: {e}"))?;
+    Ok(manifesto)
+}
+
+/// `AAAA-MM-DDTHH:MM:SSZ` sem dependência de crate de data.
+fn agora_utc() -> String {
+    let agora = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    let dias = agora / 86_400;
+    let segundos = agora % 86_400;
+    // Algoritmo civil-from-days (Howard Hinnant), sem tabela de meses.
+    let z = dias as i64 + 719_468;
+    let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365;
+    let mut ano = yoe + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let dia = doy - (153 * mp + 2) / 5 + 1;
+    let mes = if mp < 10 { mp + 3 } else { mp - 9 };
+    if mes <= 2 {
+        ano += 1;
+    }
+    format!(
+        "{ano:04}-{mes:02}-{dia:02}T{:02}:{:02}:{:02}Z",
+        segundos / 3600,
+        (segundos % 3600) / 60,
+        segundos % 60
+    )
+}
+
+// ───────────────────────────────────────────── restauração (passo 3)
+
+use sha2::{Digest, Sha256};
+
+/// Um arquivo que **existe localmente e difere** do backup: a restauração não
+/// sobrescreve sem o usuário decidir (ADR-0034, decisão 5 — "conflito pergunta").
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Conflito {
+    pub caminho: String,
+    /// Hash do arquivo que está na biblioteca agora.
+    pub sha256_local: String,
+    /// Hash do arquivo que veio no backup.
+    pub sha256_recebido: String,
+}
+
+/// O que a restauração faria — a tela mostra isto **antes** de aplicar.
+///
+/// `corrompidos` são entradas cujo conteúdo não confere com o hash do manifesto:
+/// um backup danificado. A aplicação **falha** se houver qualquer uma (nada de
+/// restaurar meia biblioteca em silêncio).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct PreviaDaRestauracao {
+    pub total: usize,
+    /// Não existem na biblioteca — entram sem perguntar.
+    pub novos: Vec<String>,
+    /// Já são idênticos — nem são reescritos.
+    pub iguais: Vec<String>,
+    /// Existem e diferem — **perguntar** antes de substituir.
+    pub conflitos: Vec<Conflito>,
+    /// O conteúdo no ZIP não bate com o hash do manifesto.
+    pub corrompidos: Vec<String>,
+}
+
+impl PreviaDaRestauracao {
+    /// `true` quando o backup pode ser aplicado: nada corrompido.
+    #[must_use]
+    pub fn pode_aplicar(&self) -> bool {
+        self.corrompidos.is_empty()
+    }
+}
+
+/// O que a aplicação fez — o relatório para a tela.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct ResultadoDaRestauracao {
+    pub escritos: Vec<String>,
+    /// Conflitos que o usuário escolheu manter locais.
+    pub mantidos: Vec<String>,
+    pub iguais: usize,
+}
+
+/// Normaliza o caminho do manifesto e **recusa o que sairia da biblioteca**.
+///
+/// O ZIP é entrada não confiável: `../` ou caminho absoluto viraria escrita fora
+/// do diretório do usuário. A recusa é erro, não aviso — o backup é rejeitado.
+fn caminho_seguro(nome: &str) -> Result<PathBuf, String> {
+    use std::path::Component;
+    let caminho = Path::new(nome);
+    if caminho.is_absolute() {
+        return Err(format!("caminho absoluto no backup: {nome}"));
+    }
+    for componente in caminho.components() {
+        match componente {
+            Component::Normal(_) | Component::CurDir => {}
+            _ => return Err(format!("caminho suspeito no backup: {nome}")),
+        }
+    }
+    Ok(caminho.to_path_buf())
+}
+
+/// Lê o `manifest.json` do ZIP e confere o esquema.
+///
+/// # Errors
+///
+/// ZIP ilegível, sem manifesto, manifesto inválido ou de esquema mais novo.
+pub fn ler_manifesto(arquivo: &Path) -> Result<Manifesto, String> {
+    let f = std::fs::File::open(arquivo).map_err(|e| format!("{}: {e}", arquivo.display()))?;
+    let mut zip =
+        ZipArchive::new(f).map_err(|e| format!("{}: não é um backup: {e}", arquivo.display()))?;
+    let mut entrada = zip.by_name("manifest.json").map_err(|_| {
+        format!(
+            "{}: sem manifest.json — não é um backup do Kentron",
+            arquivo.display()
+        )
+    })?;
+    let mut texto = String::new();
+    entrada
+        .read_to_string(&mut texto)
+        .map_err(|e| format!("manifesto: {e}"))?;
+    let manifesto: Manifesto =
+        serde_json::from_str(&texto).map_err(|e| format!("manifesto inválido: {e}"))?;
+    if manifesto.esquema > ESQUEMA {
+        return Err(format!(
+            "backup de esquema {} — este app entende até {ESQUEMA}",
+            manifesto.esquema
+        ));
+    }
+    Ok(manifesto)
+}
+
+/// O sha256 do conteúdo de uma entrada do ZIP, sem extrair para disco.
+fn sha256_da_entrada(zip: &mut ZipArchive<std::fs::File>, nome: &str) -> Result<String, String> {
+    let mut entrada = zip.by_name(nome).map_err(|e| format!("{nome}: {e}"))?;
+    let mut hasher = Sha256::new();
+    let mut bloco = vec![0u8; 64 * 1024];
+    loop {
+        let lidos = entrada
+            .read(&mut bloco)
+            .map_err(|e| format!("{nome}: {e}"))?;
+        if lidos == 0 {
+            break;
+        }
+        hasher.update(&bloco[..lidos]);
+    }
+    Ok(format!("{:x}", hasher.finalize()))
+}
+
+/// Confere o backup **contra a biblioteca** sem escrever nada.
+///
+/// `base_dir` pode não existir (restauração num aparelho novo): nesse caso tudo é
+/// `novo`. Um arquivo local ilegível conta como **conflito** — melhor perguntar do
+/// que presumir que é igual.
+///
+/// # Errors
+///
+/// ZIP ilegível/sem manifesto, esquema novo demais, ou caminho suspeito.
+pub fn conferir(base_dir: &Path, arquivo: &Path) -> Result<PreviaDaRestauracao, String> {
+    let manifesto = ler_manifesto(arquivo)?;
+    let f = std::fs::File::open(arquivo).map_err(|e| format!("{}: {e}", arquivo.display()))?;
+    let mut zip = ZipArchive::new(f).map_err(|e| format!("{}: {e}", arquivo.display()))?;
+
+    let mut previa = PreviaDaRestauracao {
+        total: manifesto.itens.len(),
+        novos: Vec::new(),
+        iguais: Vec::new(),
+        conflitos: Vec::new(),
+        corrompidos: Vec::new(),
+    };
+
+    for entrada in &manifesto.itens {
+        caminho_seguro(&entrada.caminho)?;
+        let recebido = match sha256_da_entrada(&mut zip, &entrada.caminho) {
+            Ok(sha) => sha,
+            Err(_) => {
+                previa.corrompidos.push(entrada.caminho.clone());
+                continue;
+            }
+        };
+        if recebido != entrada.sha256 {
+            previa.corrompidos.push(entrada.caminho.clone());
+            continue;
+        }
+        let destino = base_dir.join(&entrada.caminho);
+        if !destino.is_file() {
+            previa.novos.push(entrada.caminho.clone());
+            continue;
+        }
+        match mir_engine::hash::hash_arquivo(&destino) {
+            Ok(local) if local == entrada.sha256 => previa.iguais.push(entrada.caminho.clone()),
+            Ok(local) => previa.conflitos.push(Conflito {
+                caminho: entrada.caminho.clone(),
+                sha256_local: local,
+                sha256_recebido: entrada.sha256.clone(),
+            }),
+            Err(_) => previa.conflitos.push(Conflito {
+                caminho: entrada.caminho.clone(),
+                sha256_local: "ilegível".to_owned(),
+                sha256_recebido: entrada.sha256.clone(),
+            }),
+        }
+    }
+    Ok(previa)
+}
+
+/// Extrai uma entrada conferindo o hash **durante a escrita**.
+///
+/// Conteúdo que não bate é descartado e vira erro: um arquivo danificado no disco
+/// é pior que a ausência dele.
+fn extrair_verificado(
+    zip: &mut ZipArchive<std::fs::File>,
+    entrada: &EntradaDoManifesto,
+    destino: &Path,
+) -> Result<(), String> {
+    let mut origem = zip
+        .by_name(&entrada.caminho)
+        .map_err(|e| format!("{}: {e}", entrada.caminho))?;
+    if let Some(pai) = destino.parent() {
+        std::fs::create_dir_all(pai).map_err(|e| format!("{}: {e}", pai.display()))?;
+    }
+    let mut saida =
+        std::fs::File::create(destino).map_err(|e| format!("{}: {e}", destino.display()))?;
+    let mut hasher = Sha256::new();
+    let mut bloco = vec![0u8; 64 * 1024];
+    loop {
+        let lidos = origem
+            .read(&mut bloco)
+            .map_err(|e| format!("{}: {e}", entrada.caminho))?;
+        if lidos == 0 {
+            break;
+        }
+        hasher.update(&bloco[..lidos]);
+        saida
+            .write_all(&bloco[..lidos])
+            .map_err(|e| format!("{}: {e}", destino.display()))?;
+    }
+    drop(saida);
+    let sha = format!("{:x}", hasher.finalize());
+    if sha != entrada.sha256 {
+        let _ = std::fs::remove_file(destino);
+        return Err(format!(
+            "{}: hash não confere ao extrair — arquivo descartado",
+            entrada.caminho
+        ));
+    }
+    Ok(())
+}
+
+/// Aplica o backup: escreve os `novos` e os conflitos listados em `substituir`;
+/// **mantém** os demais conflitos.
+///
+/// A biblioteca recebe **só o recorte que veio**: áudio que não está no backup
+/// simplesmente não aparece, e a obra fica "sem áudio" — estado válido (ADR-0034,
+/// decisão 4).
+///
+/// # Errors
+///
+/// Backup corrompido (nada é escrito — a conferência é feita antes), caminho
+/// suspeito, ou falha de disco ao escrever.
+pub fn aplicar(
+    base_dir: &Path,
+    arquivo: &Path,
+    substituir: &[String],
+) -> Result<ResultadoDaRestauracao, String> {
+    let previa = conferir(base_dir, arquivo)?;
+    if !previa.pode_aplicar() {
+        return Err(format!(
+            "backup corrompido em {} arquivo(s): {} — nada foi restaurado",
+            previa.corrompidos.len(),
+            previa.corrompidos.join(", ")
+        ));
+    }
+
+    let manifesto = ler_manifesto(arquivo)?;
+    let f = std::fs::File::open(arquivo).map_err(|e| format!("{}: {e}", arquivo.display()))?;
+    let mut zip = ZipArchive::new(f).map_err(|e| format!("{}: {e}", arquivo.display()))?;
+
+    let escrever = |caminho: &str| {
+        previa.novos.iter().any(|n| n == caminho) || substituir.iter().any(|s| s == caminho)
+    };
+    let mut resultado = ResultadoDaRestauracao {
+        escritos: Vec::new(),
+        mantidos: Vec::new(),
+        iguais: previa.iguais.len(),
+    };
+
+    for entrada in &manifesto.itens {
+        if previa.iguais.iter().any(|i| i == &entrada.caminho) {
+            continue;
+        }
+        if !escrever(&entrada.caminho) {
+            resultado.mantidos.push(entrada.caminho.clone());
+            continue;
+        }
+        let destino = base_dir.join(caminho_seguro(&entrada.caminho)?);
+        extrair_verificado(&mut zip, entrada, &destino)?;
+        resultado.escritos.push(entrada.caminho.clone());
+    }
+    Ok(resultado)
+}
+
+#[cfg(test)]
+mod testes_do_zip {
+    use super::*;
+
+    struct Scratch(PathBuf);
+    impl Scratch {
+        fn novo(nome: &str) -> Self {
+            let base = std::env::temp_dir()
+                .join(format!("kentron-backup-zip-{}-{nome}", std::process::id()));
+            let _ = std::fs::remove_dir_all(&base);
+            std::fs::create_dir_all(&base).expect("scratch");
+            Self(base)
+        }
+    }
+    impl Drop for Scratch {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+    fn escrever(caminho: &Path, bytes: usize) {
+        std::fs::create_dir_all(caminho.parent().expect("pai")).expect("dir");
+        std::fs::write(caminho, vec![b'x'; bytes]).expect("arquivo");
+    }
+
+    #[test]
+    fn gera_zip_com_manifesto_e_hash_e_metodo_por_arquivo() {
+        let s = Scratch::novo("gerar");
+        let base = &s.0;
+        escrever(&base.join("obra-a").join("song.cho"), 200);
+        escrever(&base.join("obra-a").join("meta.json"), 10);
+        escrever(&base.join("setlists").join("culto.json"), 20);
+        escrever(&base.join("stems").join("h1").join("drums.wav"), 1000);
+
+        let destino = s.0.join("backup.zip");
+        let manifesto = criar(
+            base,
+            &destino,
+            &[
+                "obra-a".to_owned(),
+                "setlists/culto.json".to_owned(),
+                "stems/h1".to_owned(),
+            ],
+        )
+        .expect("criar");
+
+        assert_eq!(manifesto.esquema, ESQUEMA);
+        assert_eq!(manifesto.itens.len(), 4, "3 arquivos de texto + 1 stem");
+        assert!(
+            manifesto
+                .itens
+                .iter()
+                .any(|i| i.caminho.ends_with("drums.wav") && i.metodo == "store"),
+            "wav tem de ir sem compressão"
+        );
+        assert!(
+            manifesto
+                .itens
+                .iter()
+                .any(|i| i.caminho.ends_with("song.cho") && i.metodo == "deflate"),
+            "texto comprime"
+        );
+        assert!(
+            manifesto.itens.iter().all(|i| i.sha256.len() == 64),
+            "hash por arquivo"
+        );
+
+        // O ZIP abre e contém o manifesto e os arquivos.
+        let arquivo = std::fs::File::open(&destino).expect("abrir");
+        let mut leitor = zip::ZipArchive::new(arquivo).expect("zip");
+        assert!(leitor.by_name("manifest.json").is_ok(), "manifesto no zip");
+        assert!(leitor.by_name("obra-a/song.cho").is_ok());
+        assert!(leitor.by_name("stems/h1/drums.wav").is_ok());
+    }
+
+    #[test]
+    fn recorte_vazio_e_erro() {
+        let s = Scratch::novo("vazio");
+        escrever(&s.0.join("obra-a").join("song.cho"), 10);
+        assert!(criar(&s.0, &s.0.join("b.zip"), &[]).is_err());
+    }
+}
+
+#[cfg(test)]
+mod testes_da_restauracao {
+    use std::io::Write as _;
+
+    use super::*;
+
+    struct Scratch(PathBuf);
+
+    impl Scratch {
+        fn novo(nome: &str) -> Self {
+            let base = std::env::temp_dir()
+                .join(format!("kentron-restaura-{}-{nome}", std::process::id()));
+            let _ = std::fs::remove_dir_all(&base);
+            std::fs::create_dir_all(&base).expect("scratch");
+            Self(base)
+        }
+    }
+
+    impl Drop for Scratch {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    fn escrever(caminho: &Path, dados: &[u8]) {
+        std::fs::create_dir_all(caminho.parent().expect("pai")).expect("dir");
+        std::fs::write(caminho, dados).expect("arquivo");
+    }
+
+    fn biblioteca(base: &Path) {
+        escrever(&base.join("obra-a").join("song.cho"), b"letra da obra a");
+        escrever(&base.join("obra-a").join("meta.json"), b"{\"tom\":\"G\"}");
+        escrever(&base.join("setlists").join("culto.json"), b"[]");
+        escrever(
+            &base.join("stems").join("h1").join("drums.wav"),
+            &[7u8; 512],
+        );
+    }
+
+    /// ZIP escrito à mão: serve para simular backup **danificado** (hash errado,
+    /// caminho suspeito, manifesto ausente), que o `criar` nunca produz.
+    fn zip_manual(arquivo: &Path, manifesto: Option<&Manifesto>, arquivos: &[(&str, &[u8])]) {
+        let f = std::fs::File::create(arquivo).expect("criar zip");
+        let mut zip = ZipWriter::new(f);
+        if let Some(m) = manifesto {
+            zip.start_file("manifest.json", SimpleFileOptions::default())
+                .expect("manifesto");
+            zip.write_all(serde_json::to_string(m).expect("json").as_bytes())
+                .expect("manifesto");
+        }
+        for (nome, dados) in arquivos {
+            zip.start_file(*nome, SimpleFileOptions::default())
+                .expect("entrada");
+            zip.write_all(dados).expect("entrada");
+        }
+        zip.finish().expect("fechar");
+    }
+
+    fn manifesto_de(caminho: &str, sha: &str) -> Manifesto {
+        Manifesto {
+            esquema: ESQUEMA,
+            criado_em: "2026-12-10T00:00:00Z".to_owned(),
+            programa: "teste".to_owned(),
+            itens: vec![EntradaDoManifesto {
+                caminho: caminho.to_owned(),
+                bytes: 3,
+                sha256: sha.to_owned(),
+                metodo: "store".to_owned(),
+            }],
+        }
+    }
+
+    #[test]
+    fn backup_e_restaurado_em_biblioteca_nova() {
+        let s = Scratch::novo("nova");
+        let origem = s.0.join("origem");
+        biblioteca(&origem);
+        let zip = s.0.join("backup.zip");
+        let manifesto = criar(
+            &origem,
+            &zip,
+            &[
+                "obra-a".to_owned(),
+                "setlists/culto.json".to_owned(),
+                "stems/h1".to_owned(),
+            ],
+        )
+        .expect("criar");
+
+        let destino = s.0.join("aparelho-novo");
+        assert!(
+            !destino.exists(),
+            "restaura num diretório que ainda não existe"
+        );
+        let previa = conferir(&destino, &zip).expect("conferir");
+        assert!(previa.pode_aplicar());
+        assert_eq!(previa.total, manifesto.itens.len());
+        assert_eq!(previa.novos.len(), manifesto.itens.len());
+
+        let r = aplicar(&destino, &zip, &[]).expect("aplicar");
+        assert_eq!(r.escritos.len(), manifesto.itens.len());
+        assert!(r.mantidos.is_empty());
+        assert_eq!(
+            std::fs::read(destino.join("obra-a").join("song.cho")).expect("song"),
+            b"letra da obra a"
+        );
+        assert_eq!(
+            std::fs::read(destino.join("stems/h1/drums.wav"))
+                .expect("wav")
+                .len(),
+            512
+        );
+    }
+
+    #[test]
+    fn restaurar_sobre_a_mesma_biblioteca_nao_reescreve() {
+        let s = Scratch::novo("mesma");
+        let base = s.0.join("b");
+        biblioteca(&base);
+        let zip = s.0.join("backup.zip");
+        let manifesto = criar(&base, &zip, &["obra-a".to_owned()]).expect("criar");
+
+        let previa = conferir(&base, &zip).expect("conferir");
+        assert!(previa.novos.is_empty());
+        assert!(previa.conflitos.is_empty());
+        assert_eq!(previa.iguais.len(), manifesto.itens.len());
+
+        let r = aplicar(&base, &zip, &[]).expect("aplicar");
+        assert!(r.escritos.is_empty(), "nada a reescrever");
+        assert_eq!(r.iguais, manifesto.itens.len());
+    }
+
+    #[test]
+    fn conflito_pergunta_e_so_substitui_quando_marcado() {
+        let s = Scratch::novo("conflito");
+        let base = s.0.join("b");
+        biblioteca(&base);
+        let zip = s.0.join("backup.zip");
+        criar(&base, &zip, &["obra-a".to_owned()]).expect("criar");
+
+        // O usuário editou a cifra depois do backup: existe e difere.
+        escrever(&base.join("obra-a").join("song.cho"), b"letra nova e maior");
+        let previa = conferir(&base, &zip).expect("conferir");
+        assert_eq!(previa.conflitos.len(), 1, "{previa:?}");
+        assert_eq!(previa.conflitos[0].caminho, "obra-a/song.cho");
+
+        let r = aplicar(&base, &zip, &[]).expect("manter");
+        assert_eq!(r.mantidos, vec!["obra-a/song.cho".to_owned()]);
+        assert_eq!(
+            std::fs::read(base.join("obra-a/song.cho")).expect("local"),
+            b"letra nova e maior",
+            "sem decisão, a local é preservada"
+        );
+
+        let r = aplicar(&base, &zip, &["obra-a/song.cho".to_owned()]).expect("substituir");
+        assert_eq!(r.escritos, vec!["obra-a/song.cho".to_owned()]);
+        assert_eq!(
+            std::fs::read(base.join("obra-a/song.cho")).expect("volta"),
+            b"letra da obra a",
+            "decidido, a recebida substitui"
+        );
+    }
+
+    #[test]
+    fn backup_corrompido_nao_e_aplicado() {
+        let s = Scratch::novo("corrompido");
+        let zip = s.0.join("ruim.zip");
+        let sha_de_outro = mir_engine::hash::hash_bytes(b"outro conteudo");
+        zip_manual(
+            &zip,
+            Some(&manifesto_de("obra-a/song.cho", &sha_de_outro)),
+            &[("obra-a/song.cho", b"abc")],
+        );
+
+        let destino = s.0.join("novo");
+        let previa = conferir(&destino, &zip).expect("conferir");
+        assert_eq!(previa.corrompidos, vec!["obra-a/song.cho".to_owned()]);
+        assert!(!previa.pode_aplicar());
+        let erro = aplicar(&destino, &zip, &[]).expect_err("tem de recusar");
+        assert!(erro.contains("corrompido"), "{erro}");
+        assert!(!destino.join("obra-a/song.cho").exists(), "nada escrito");
+    }
+
+    #[test]
+    fn caminho_que_sai_da_biblioteca_e_recusado() {
+        let s = Scratch::novo("traversal");
+        let zip = s.0.join("mau.zip");
+        let sha = mir_engine::hash::hash_bytes(b"abc");
+        zip_manual(
+            &zip,
+            Some(&manifesto_de("../fora.txt", &sha)),
+            &[("../fora.txt", b"abc")],
+        );
+        let erro = conferir(&s.0.join("novo"), &zip).expect_err("recusar");
+        assert!(erro.contains("suspeito"), "{erro}");
+    }
+
+    #[test]
+    fn zip_sem_manifesto_nao_e_backup() {
+        let s = Scratch::novo("semmanifesto");
+        let zip = s.0.join("solto.zip");
+        zip_manual(&zip, None, &[("obra-a/song.cho", b"abc")]);
+        let erro = ler_manifesto(&zip).expect_err("sem manifesto");
+        assert!(erro.contains("sem manifest.json"), "{erro}");
+    }
+}

@@ -4350,3 +4350,9 @@ testes. Falta o ZIP com manifesto e a restauração com conflito.
 
 `store` para áudio e já-comprimido; deflate para texto; ZIP64 obrigatório.
 Rejeitados FLAC/Opus (muda o dado) e 7z. Criptografia opcional, não padrão.
+
+## 2026-12-10 · Backup: ZIP64 e restauração com conflito
+
+`criar` (manifesto com sha256 por arquivo, deflate só no texto, store no áudio) e
+`conferir`/`aplicar` (prévia, hash durante a extração, recusa corrompido, mantém o
+local sem decisão). 11 testes; falta a tela.
