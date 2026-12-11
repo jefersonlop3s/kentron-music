@@ -4421,3 +4421,9 @@ leitor, Estudo e importação. 8 testes.
 O leitor ganha Anterior/Próxima no rodapé (funciona sem sessão). Pausar, Desligar
 Sync, ReSync e Retomar com sync ficam no contrato da E-006 F2.6, com os estados
 Sincronizado/Livre/Pausado — sem botão morto.
+
+## 2026-12-11 · Equalizador do just_audio: GAP resolvido
+
+O defeito era nosso: o `AndroidEqualizer` era criado em toda plataforma. Agora só
+no Android; o player no macOS toca (posição 1500 ms, sem erro) e o E2E captura o
+Estudo de novo.

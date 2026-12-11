@@ -58,35 +58,49 @@ abstract class PlayerEngine {
 
 /// A implementação real, sobre o `just_audio`.
 ///
-/// O equalizador nativo do Android entra no pipeline **já na construção**: o
-/// `just_audio` só aceita efeitos no `AudioPipeline` do `AudioPlayer`.
+/// O equalizador nativo entra no pipeline **já na construção** (o `just_audio`
+/// só aceita efeitos no `AudioPipeline`) — mas **só no Android**: o
+/// `AndroidEqualizer` chama métodos que o darwin não implementa e, fora do
+/// Android, virava `MissingPluginException` ao abrir o player (medido no macOS
+/// em 2026-12-11 — `docs/gaps/2026-12-11-just-audio-equalizador-macos.md`).
 class JustAudioEngine implements PlayerEngine {
-  JustAudioEngine([AudioPlayer? player]) : this._(player, AndroidEqualizer());
+  /// Cria o motor real. No Android o equalizador entra no pipeline; nas demais
+  /// plataformas o player é construído **sem** ele.
+  factory JustAudioEngine([AudioPlayer? player]) {
+    if (player != null) return JustAudioEngine._(player, null);
+    if (Platform.isAndroid) {
+      final equalizador = AndroidEqualizer();
+      return JustAudioEngine._(
+        AudioPlayer(
+          audioPipeline: AudioPipeline(androidAudioEffects: [equalizador]),
+        ),
+        equalizador,
+      );
+    }
+    return JustAudioEngine._(AudioPlayer(), null);
+  }
 
-  JustAudioEngine._(AudioPlayer? player, AndroidEqualizer equalizador)
+  JustAudioEngine._(AudioPlayer? player, AndroidEqualizer? equalizador)
       : _equalizador = equalizador,
-        _player = player ??
-            AudioPlayer(
-              audioPipeline:
-                  AudioPipeline(androidAudioEffects: [equalizador]),
-            );
+        _player = player!;
 
   final AudioPlayer _player;
-  final AndroidEqualizer _equalizador;
+  final AndroidEqualizer? _equalizador;
 
   /// As bandas do equalizador são **do aparelho** — a curva que sai delas não é
   /// a de 1,2–5 kHz que o dono validou. Por isso este caminho é opção explícita
   /// na tela, e o padrão é o render do núcleo.
   @override
   Future<bool> definirPresenca({required bool ativa, required double db}) async {
-    if (!Platform.isAndroid) {
+    final equalizador = _equalizador;
+    if (!Platform.isAndroid || equalizador == null) {
       return false;
     }
     if (!ativa) {
-      await _equalizador.setEnabled(false);
+      await equalizador.setEnabled(false);
       return false;
     }
-    final parametros = await _equalizador.parameters;
+    final parametros = await equalizador.parameters;
     var aplicou = false;
     for (final banda in parametros.bands) {
       final sobrepoe = banda.lowerFrequency <= 5000 && banda.upperFrequency >= 1200;
@@ -101,7 +115,7 @@ class JustAudioEngine implements PlayerEngine {
     if (!aplicou) {
       return false;
     }
-    await _equalizador.setEnabled(true);
+    await equalizador.setEnabled(true);
     return true;
   }
 

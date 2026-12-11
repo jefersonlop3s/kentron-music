@@ -1,4 +1,15 @@
 # Changelog
+## [fix] O equalizador do `just_audio` só entra no Android (2026-12-11)
+
+O GAP do Estudo no macOS era **nosso**: o `JustAudioEngine` criava um
+`AndroidEqualizer` em **toda** plataforma e o punha no `AudioPipeline`; no darwin
+o método `androidEqualizerGetParameters` não existe e virava
+`MissingPluginException` (assíncrono) ao abrir o player. Agora o equalizador só é
+criado **no Android**; nas outras plataformas o `AudioPlayer` nasce sem ele e
+`definirPresenca` devolve `false` (o realce segue vindo do render do núcleo).
+**Medido:** teste de áudio na plataforma (WAV gerado) — posição **1500 ms**,
+`erro=null` — e o **E2E do macOS** completo, com a captura `08-estudo` de volta.
+
 ## [feat] Barra da playlist no leitor: andar a cifra sem sync (2026-12-11)
 
 Pedido do dono: o músico pode estar **fora do sync** da banda e precisa andar a

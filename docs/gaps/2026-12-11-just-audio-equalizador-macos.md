@@ -5,7 +5,8 @@
 do macOS falhou ao abrir o **Estudo** de uma obra com gravação.
 **Severidade:** média — o Estudo é tela de produto; o erro é **assíncrono** e a
 extensão do impacto (se o áudio ainda toca) não foi medida.
-**Status:** aberto — o E2E **pula** o Estudo no macOS e o achado fica registrado.
+**Status:** **RESOLVIDO em 2026-12-11** — a causa era **nossa**, não do plugin (ver
+abaixo). O E2E do macOS voltou a abrir e capturar o Estudo.
 
 ## Evidência
 
@@ -47,3 +48,21 @@ O E2E do macOS **pula** o passo do Estudo com mensagem explícita
 (`ESTUDO macOS: pulado — GAP do equalizador do just_audio (2026-12-11)`) — o
 resto do roteiro (menu, leitor, palco, importação, biblioteca, agenda, uso,
 ajustes, início) roda e é capturado. Nada é declarado verde além do que rodou.
+
+
+## Resolução (2026-12-11)
+
+**Medição:** `integration_test/estudo_audio_plataforma_test.dart` no macOS — o
+player real abriu um WAV gerado, tocou e a posição chegou a **1500 ms** com
+**`erro=null`**. O áudio toca.
+
+**Causa raiz:** o defeito era do Kentron, não do `just_audio`. O
+`JustAudioEngine` construía um **`AndroidEqualizer` em toda plataforma** e o
+punha no `AudioPipeline`; no darwin, o método `androidEqualizerGetParameters`
+não existe e virava `MissingPluginException`.
+
+**Correção:** o equalizador só é criado e entra no pipeline **no Android**
+(`Platform.isAndroid`); nas demais plataformas o `AudioPlayer` é construído sem
+ele, e `definirPresenca` devolve `false` onde não há efeito (o realce continua
+vindo do render do núcleo). **Prova:** o teste de medição (posição anda, sem
+erro) e o **E2E do macOS** completo, com a captura `08-estudo` de volta.

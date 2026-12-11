@@ -146,21 +146,13 @@ void main() {
       await _foto(tester, '07-menu-da-obra');
       final estudo = find.text('Abrir no Estudo');
       if (estudo.evaluate().isNotEmpty) {
-        // **Achado de plataforma (2026-12-11):** no macOS o `just_audio` dispara
-        // `MissingPluginException` do equalizador ao abrir o player (assíncrono,
-        // fora do try/catch). O E2E **pula** o Estudo no macOS e o GAP fica
-        // registrado em docs/gaps — não se finge que passou.
-        if (Platform.isMacOS) {
-          debugPrint(
-            'ESTUDO macOS: pulado — GAP do equalizador do just_audio (2026-12-11)',
-          );
-          await _fecharMenu(tester); // fecha o popup da obra antes de seguir
-        } else {
-          await tester.tap(estudo.first);
-          await tester.pumpAndSettle();
-          await _foto(tester, '08-estudo');
-          await _voltar(tester);
-        }
+        // O GAP do equalizador no macOS foi **resolvido** (2026-12-11): o
+        // `AndroidEqualizer` só entra no pipeline no Android. O Estudo abre e é
+        // capturado em todas as plataformas.
+        await tester.tap(estudo.first);
+        await tester.pumpAndSettle();
+        await _foto(tester, '08-estudo');
+        await _voltar(tester);
       } else {
         await _fecharMenu(tester);
       }
