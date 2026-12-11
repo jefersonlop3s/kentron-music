@@ -526,5 +526,18 @@
   "ouvirBusca": "búsqueda por título y artista",
   "ouvirAbrirFalhou": "No se pudo abrir el enlace.",
   "stagePreviousSong": "Anterior",
-  "stageNextSong": "Siguiente"
+  "stageNextSong": "Siguiente",
+  "agendaParticipants": "Participantes",
+  "agendaPlaylist": "Playlist",
+  "bandSessionTitle": "Sesión",
+  "bandSessionStandalone": "Ensayo independiente",
+  "bandSessionLinked": "Parte del evento",
+  "bandSessionLinkedDetail": "Ensayo {horario} antes del evento · mismas canciones",
+  "stageNow": "Ahora",
+  "stageAfter": "Después",
+  "stageYou": "Tú",
+  "stageNodesButton": "Nodos",
+  "acaoFechar": "Cerrar",
+  "settingsInApp": "En la app",
+  "settingsAccess": "Acceso rápido"
 }

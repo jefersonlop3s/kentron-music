@@ -76,33 +76,38 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const SizedBox(height: 8),
           _Eixo(
             eixo: kI18nAxes[1],
-            child: Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: <Widget>[
-                for (final (indice, notacao) in <String>[
-                  CoreL10n.of(context).settingsNotationCommon,
-                  CoreL10n.of(context).settingsNotationLatin,
-                  CoreL10n.of(context).settingsNotationGerman,
-                  'Nashville (NNS)',
-                ].indexed)
-                  ChoiceChip(
-                    label: Text(
-                      notacao,
-                      style: KentronType.labelSm.copyWith(
-                        color: KentronColors.textPrimary,
-                        fontSize: 11,
+            // Radios, não chips (revisão do dono, 2026-12-11): a escolha de
+            // notação é uma só e o radio diz isso; os chips pareciam múltipla.
+            child: RadioGroup<int>(
+              groupValue: _notacao,
+              onChanged: (indice) {
+                if (indice != null) setState(() => _notacao = indice);
+              },
+              child: Material(
+                type: MaterialType.transparency,
+                child: Column(
+                  children: <Widget>[
+                    for (final (indice, notacao) in <String>[
+                      CoreL10n.of(context).settingsNotationCommon,
+                      CoreL10n.of(context).settingsNotationLatin,
+                      CoreL10n.of(context).settingsNotationGerman,
+                      'Nashville (NNS)',
+                    ].indexed)
+                      RadioListTile<int>(
+                        value: indice,
+                        contentPadding: EdgeInsets.zero,
+                        dense: true,
+                        title: Text(
+                          notacao,
+                          style: KentronType.labelSm.copyWith(
+                            color: KentronColors.textPrimary,
+                            fontSize: 12,
+                          ),
+                        ),
                       ),
-                    ),
-                    selected: _notacao == indice,
-                    selectedColor: KentronColors.primaryContainer.withValues(
-                      alpha: 0.5,
-                    ),
-                    backgroundColor: KentronColors.surfaceContainer,
-                    side: const BorderSide(color: KentronColors.borderSubtle),
-                    onSelected: (_) => setState(() => _notacao = indice),
-                  ),
-              ],
+                  ],
+                ),
+              ),
             ),
           ),
           const SizedBox(height: 8),
@@ -178,7 +183,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const SizedBox(height: 14),
           SectionTitle(
             CoreL10n.of(context).settingsEngineDiag,
-            trailing: const Pill('online / saudável', color: KentronColors.primary),
+            trailing: const Pill(
+              'online / saudável',
+              color: KentronColors.primary,
+            ),
           ),
           const SizedBox(height: 8),
           PreviewCard(
@@ -213,13 +221,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                     ),
                     OutlinedButton.icon(
-                      onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            CoreL10n.of(context).settingsClearCachePreview,
+                      onPressed: () =>
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                CoreL10n.of(context).settingsClearCachePreview,
+                              ),
+                            ),
                           ),
-                        ),
-                      ),
                       icon: const Icon(
                         Icons.cleaning_services_outlined,
                         size: 14,
@@ -241,6 +250,40 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       'telemetria acima é fixture rotulada — nenhum número é medição do motor',
                 ),
               ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          // Importar e Backup moram em **Ajustes**, não na navegação de topo
+          // (decisão do dono, 2026-12-11). A prévia não finge as telas reais:
+          // aponta que elas já existem no app.
+          SectionTitle(CoreL10n.of(context).settingsAccess),
+          const SizedBox(height: 8),
+          PreviewCard(
+            padding: EdgeInsets.zero,
+            child: Material(
+              type: MaterialType.transparency,
+              child: Column(
+                children: <Widget>[
+                  for (final (icone, rotulo) in <(IconData, String)>[
+                    (
+                      Icons.audio_file_outlined,
+                      CoreL10n.of(context).audioImportTitle,
+                    ),
+                    (
+                      Icons.settings_backup_restore,
+                      CoreL10n.of(context).navBackup,
+                    ),
+                  ])
+                    ListTile(
+                      leading: Icon(icone, color: KentronColors.primary),
+                      title: Text(rotulo, style: KentronType.labelMd),
+                      trailing: Pill(
+                        CoreL10n.of(context).settingsInApp,
+                        color: KentronColors.outline,
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
           const SizedBox(height: 14),

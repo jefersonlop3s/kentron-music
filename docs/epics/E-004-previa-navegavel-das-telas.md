@@ -1,6 +1,6 @@
 # E-004 · Prévia navegável das telas (mock)
 
-**Aberto em 2026-11-30** por instrução do dono (*"Implemente, como mocks, TODAS as telas de como o App deverá ser"*). A decisão está na [ADR-0024](../adr/0024-previa-de-telas-em-mock.md) (aceita); o inventário que ela executa está na [ADR-0023](../adr/0023-inventario-de-telas-e-navegacao.md) (aceita em 2026-12-01). Estado: **em execução** — F1–F6 desta sessão entregues; F7 (l10n) e F8 (revisão) abertas.
+**Aberto em 2026-11-30** por instrução do dono (*"Implemente, como mocks, TODAS as telas de como o App deverá ser"*). A decisão está na [ADR-0024](../adr/0024-previa-de-telas-em-mock.md) (aceita); o inventário que ela executa está na [ADR-0023](../adr/0023-inventario-de-telas-e-navegacao.md) (aceita em 2026-12-01). Estado: **em execução** — F1–F7 entregues; **F8.1 fechada em 2026-12-11** com a revisão do dono; F8.2 segue para as famílias cujo dado real ainda não existe (E-006/R3).
 
 ## Objetivo
 
@@ -60,7 +60,7 @@ Dar ao dono a **prévia navegável de todas as telas do brief** — no idioma vi
 - [x] **F7.2 — terminologia decidida com o dono (2026-12-01):** compasso → **measure** (en) / **compás** (es); e, **na dúvida, o termo em inglês** também no espanhol — `cue`, `stem`, `setlist`, `fader`, `grid`, `barre` não são traduzidos às cegas. Confirmados: `cifra → chord chart`, `setlist → repertorio` fica **em inglês** por decisão do dono (ele não é falante de espanhol e não quer termo inventado). Motivo declarado: *"Nem com o uso do Google translate, resolvi"* — melhor jargão que o músico reconhece do que tradução duvidosa.
 
 ### F8 · Revisão e remoção *(aberta)*
-- [~] **F8.1** Dono revisa a prévia tela a tela (ADR-0023 aceita/revisada com o que a revisão apontar). **Nota:** a revisão agora é sobre **6** famílias — as outras cinco já são produto. **Instrumento preparado em 2026-12-11** (abaixo); a revisão é do dono.
+- [x] **F8.1 — CONCLUÍDA (2026-12-11).** Dono revisou a prévia tela a tela, em três fases, e fechou com **"PRONTO"**. As anotações abaixo foram implementadas no mock no mesmo dia; os deltas que dependem de motor/rede/produto foram para o [PENDING](../PENDING.md). **Nota:** a revisão foi sobre as **6** famílias em mock — as outras cinco já são produto.
 
   **Como rodar:** `flutter run -t lib/main_preview.dart -d macos` (ou o aparelho). A primeira tela é o **índice** com as 6 famílias e um atalho para cada estado; o botão de idioma no topo troca pt/en/es na hora.
 
@@ -100,7 +100,15 @@ Dar ao dono a **prévia navegável de todas as telas do brief** — no idioma vi
   8. **"Minister Quick Cues" (cues do maestro):** devem existir em **telas grandes**, quando há **maestro/diretor musical** no ensaio ou na apresentação (modo palco) — em **tela dividida** no tablet/desktop deitado, **nunca abaixo da cifra** como no mock. Em telas estreitas, o cue não compete com a cifra: fica no modo maestro, não na tela do músico. *(ajuste + decisão de layout)*
   9. **Ajustes × menu hambúrguer:** o dono pediu para **extrair o melhor** do mock de Settings. Proposta a validar: **Ajustes continua destino do menu** (não vira tela de topo na barra), com os eixos que já têm lastro — **idioma** (existe), **sistema de notação** (os 4 perfis, agora em radios), **idioma da letra**, **projeção/telão**, **fuso** — mais **diagnóstico do motor** (com o aviso de fixture), **reiniciar onboarding** e **sobre**. O que é diagnóstico não sobe para a barra. *(decisão pendente)*
 
-  **Pendente:** o dono continua a revisão das demais famílias e fecha com **"pronto"**; só então os ajustes viram implementação.
+  **Fechamento (2026-12-11) — "PRONTO".** Decisões do dono:
+  - **Navegação:** `Importar/Backup/Ajustes` ficam em **Ajustes/Configurações**; a barra inferior é de **tablet/tela larga** e o menu hambúrguer cobre a estreita — **sem destino duplicado**.
+  - **Ensaio:** pode ser **avulso** ou **parte de um evento** da agenda, marcado **horas antes** (ensaio/passagem de som) com **as mesmas músicas** do setlist.
+  - **Palco:** a cifra é o centro; cue/compasso/BPM/próximo num **bloco só**; a contagem mostra os **acordes andando** (agora + depois); **uma linha** do músico com instrumento, timbre e pressão sonora; "Band Performance" vira **botão** (dado do maestro); cues só em **tela larga e dividida**, nunca abaixo da cifra.
+  - **Ajustes:** extrair o melhor do mock (5 eixos, diagnóstico, reiniciar onboarding, sobre) e manter os secundários ali.
+
+  **Implementado no mock (2026-12-11):** notação em **radios** (onboarding e Ajustes); passo 2 sem o "colar" (não existe no app); passo 3 com **participantes e playlist**; banda com **sessão avulsa × parte do evento**; palco redesenhado (cabeçalho único, acordes agora/depois, linha do músico, nós sob demanda, cues em split na largura); navegação responsiva (barra ≥ 700 px, menu abaixo); Ajustes com acesso a Importar/Backup. **Testes:** `preview_test` verde; `flutter test` 276.
+
+  **Deltas para o produto** (no PENDING): navegação real (barra/hambúrguer + secundários em Ajustes), redesenho do leitor/Modo Palco na mesma hierarquia, **sessão de ensaio** ligada (ou não) ao evento, **participantes/escala** (agenda v3) e os **4 sistemas de notação** no Ajustes real (hoje há só acidentes).
 - [ ] **F8.2** Cada tela ligada ao dado real (E-005/E-006) sai da prévia no mesmo commit (critério da ADR-0024 §4).
   - [x] **Importação de áudio — saiu *(2026-12-01)***, com a **E-005 F1.2**: `preview/screens/audio_import_screen.dart` removida; a galeria foi renumerada e o importador da biblioteca da prévia deixou de empurrar a tela.
   - [x] **Auditoria e remoção das telas já ligadas ao real *(2026-12-01)*** — com a E-005 entregue, saíram **cinco** telas: **biblioteca**, **estudo**, **dicionário de acordes**, **agenda** e o **leitor clássico** (`library_screen`, `study_screen`, `chord_dictionary_screen`, `agenda_screen`, `reader_screen`). O índice agora lista **6 famílias** em mock (onboarding, banda, palco, workstation, projeção & FOH, ajustes) e um cartão **"Já no app, com dado real"** nomeia as que saíram; as abas do shell mostram um aviso honesto no lugar do mock (a barra de 5 abas continua sendo o desenho — ADR-0023). **O que o mock tinha e a tela real ainda não tem foi para o PENDING** (deltas medidos), em vez de se perder junto. **Medido:** `flutter test` **156** (a prévia tem 6 testes, incluindo a guarda de conteúdo) e a superfície do F7 caiu de **632 para 350** literais. **Restam no mock:** onboarding (sem tela real), banda e palco (E-006), workstation (desktop), FOH (R3.3) e ajustes (sem tela real).

@@ -56,6 +56,7 @@ class PreviewTopBar extends StatelessWidget {
     this.onGallery,
     this.onSettings,
     this.onClose,
+    this.onMenu,
   });
 
   final String? subtitle;
@@ -70,6 +71,10 @@ class PreviewTopBar extends StatelessWidget {
   /// cima do app) — como fonte do OBS não existe "voltar".
   final VoidCallback? onClose;
 
+  /// Abre o menu — só em tela estreita, onde a barra inferior não cabe
+  /// (revisão do dono, 2026-12-11).
+  final VoidCallback? onMenu;
+
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -79,6 +84,13 @@ class PreviewTopBar extends StatelessWidget {
         bottom: false,
         child: Row(
           children: <Widget>[
+            if (onMenu != null)
+              IconButton(
+                tooltip: CoreL10n.of(context).menuTitle,
+                visualDensity: VisualDensity.compact,
+                onPressed: onMenu,
+                icon: const Icon(Icons.menu, size: 20),
+              ),
             const KentronLogo(),
             if (subtitle != null) ...<Widget>[
               const SizedBox(width: 8),

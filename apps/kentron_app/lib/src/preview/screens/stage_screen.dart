@@ -2,12 +2,19 @@ import 'package:core_l10n/core_l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../mock_data.dart';
+import '../models.dart';
 import '../../design/kentron_theme.dart';
 import '../widgets/common.dart';
-import 'workstation_screen.dart';
 
-/// Palco ao vivo (mobile) da prévia — cue ativo, HUD de acorde, grade
-/// harmônica, banda em execução e cues rápidos (brief: `palco_ao_vivo_*`).
+/// Palco ao vivo (mobile) da prévia — a **cifra é o centro**.
+///
+/// Redesenho de 2026-12-11 (revisão do dono, E-004 F8.1):
+/// - cue, compasso, BPM e "o que vem" vivem **num bloco só**, de uma linha;
+/// - a contagem mostra os **acordes andando** — o agora e o depois;
+/// - uma linha diz o que **o músico** precisa (instrumento, timbre, pressão);
+/// - o painel de nós ("Band Performance") sai da tela do músico e vira botão;
+/// - os cues do maestro só existem em **tela larga**, em **tela dividida** —
+///   nunca abaixo da cifra.
 class StageScreen extends StatefulWidget {
   const StageScreen({super.key, this.cenarioInicial = 0});
 
@@ -20,7 +27,7 @@ class StageScreen extends StatefulWidget {
 class _StageScreenState extends State<StageScreen> {
   late int _cenario = widget.cenarioInicial;
 
-  /// Banda em execução do cenário (detalhe por instrumento, como no brief).
+  /// Banda em execução — dado do **maestro**, aberto sob demanda.
   static const List<(String, String, String, String)> _banda =
       <(String, String, String, String)>[
         (
@@ -55,259 +62,431 @@ class _StageScreenState extends State<StageScreen> {
         ),
       ];
 
+  /// A linha do músico: o que **ele** precisa saber agora (instrumento, timbre,
+  /// pressão). Varia com o cenário porque o ensaio muda de papel.
+  String _notaDoMusico(String id) => switch (id) {
+    'solo-guitarra' => 'Guitarra · drive + delay · SPL 94 dB (subindo)',
+    'breakdown-teclado' => 'Teclado · pad só · SPL 78 dB (descendo)',
+    'modo-aviao' => 'Teclado · pad + strings · SPL 86 dB (estável)',
+    _ => 'Teclado · pad + strings · SPL 88 dB (subindo)',
+  };
+
+  String _acorde(ChordEvent c) =>
+      '${c.root}${c.extension}${c.bass != null ? '/${c.bass}' : ''}';
+
   @override
   Widget build(BuildContext context) {
+    final t = CoreL10n.of(context);
     final cenario = kStageScenarios[_cenario];
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-      children: <Widget>[
-        SizedBox(
-          height: 36,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: kStageScenarios.length,
-            separatorBuilder: (_, index) => const SizedBox(width: 6),
-            itemBuilder: (context, index) => ChoiceChip(
-              label: Text(
-                kStageScenarios[index].label,
-                style: KentronType.labelSm.copyWith(
-                  color: KentronColors.textPrimary,
-                  fontSize: 11,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final largo = constraints.maxWidth >= 900;
+        return Column(
+          children: <Widget>[
+            _faixaDeCenarios(t),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+              child: _cabecalho(t, cenario),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: _faixaDeAcordes(t, cenario),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: _linhaDoMusico(t, cenario),
+            ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    Expanded(child: _cifra(t, cenario)),
+                    if (largo) ...<Widget>[
+                      const SizedBox(width: 12),
+                      SizedBox(width: 300, child: _cuesDoMaestro(t)),
+                    ],
+                  ],
                 ),
               ),
-              selected: _cenario == index,
-              selectedColor: KentronColors.secondary.withValues(alpha: 0.25),
-              backgroundColor: KentronColors.surfaceContainer,
-              side: const BorderSide(color: KentronColors.borderSubtle),
-              onSelected: (_) => setState(() => _cenario = index),
+            ),
+            _rodape(t),
+          ],
+        );
+      },
+    );
+  }
+
+  /// O seletor de cenários é a ferramenta de revisão — fica fino, no topo.
+  Widget _faixaDeCenarios(CoreL10n t) {
+    return SizedBox(
+      height: 34,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        itemCount: kStageScenarios.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 6),
+        itemBuilder: (context, index) => ChoiceChip(
+          label: Text(
+            kStageScenarios[index].label,
+            style: KentronType.labelSm.copyWith(
+              color: KentronColors.textPrimary,
+              fontSize: 11,
             ),
           ),
+          selected: _cenario == index,
+          selectedColor: KentronColors.secondary.withValues(alpha: 0.25),
+          backgroundColor: KentronColors.surfaceContainer,
+          side: const BorderSide(color: KentronColors.borderSubtle),
+          onSelected: (_) => setState(() => _cenario = index),
         ),
-        const SizedBox(height: 4),
-        Row(
-          children: <Widget>[
-            PreviewNotice(text: CoreL10n.of(context).stageDemoNote),
-          ],
-        ),
-        const SizedBox(height: 10),
-        CueBanner(cue: cenario.cue),
-        const SizedBox(height: 12),
-        PreviewCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+      ),
+    );
+  }
+
+  /// Um bloco só: cue + compasso + BPM + o que vem. É o que o músico lê de
+  /// relance; o resto do espaço é da cifra.
+  Widget _cabecalho(CoreL10n t, StageScenario cenario) {
+    final cue = cenario.cue;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+      decoration: BoxDecoration(
+        color: KentronColors.secondary.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: KentronColors.secondary, width: 1.2),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
             children: <Widget>[
-              Row(
-                children: <Widget>[
-                  const Pill(
-                    'Faixa 01/05 · Bondade de Deus',
-                    color: KentronColors.primary,
+              Expanded(
+                child: Text(
+                  t.cueBanner(cue.targetBar, cue.emitter),
+                  style: KentronType.labelSm.copyWith(
+                    color: KentronColors.secondary,
+                    letterSpacing: 0.8,
                   ),
-                  const Spacer(),
-                  TextButton.icon(
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const WorkstationScreen(),
+                ),
+              ),
+              Text(
+                cue.countDown,
+                style: KentronType.labelSm.copyWith(
+                  color: KentronColors.textPrimary,
+                ),
+              ),
+              IconButton(
+                tooltip: t.stageNodesButton,
+                visualDensity: VisualDensity.compact,
+                icon: const Icon(
+                  Icons.hub_outlined,
+                  size: 18,
+                  color: KentronColors.primary,
+                ),
+                onPressed: () => _abrirNos(t),
+              ),
+            ],
+          ),
+          Text(
+            cue.title.toUpperCase(),
+            style: KentronType.headlineSm.copyWith(
+              color: KentronColors.secondary,
+              fontSize: 18,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: Text(
+                  '${cenario.bpm.toStringAsFixed(0)} BPM · ${cenario.timeSignature} · '
+                  '${t.stageMeasureHud(cenario.bar)} de ${cenario.totalBars} · '
+                  '${cenario.dynamicMark}',
+                  style: KentronType.labelSm.copyWith(fontSize: 11),
+                ),
+              ),
+              Flexible(
+                child: Text(
+                  t.stageNextMove(cenario.nextMove),
+                  textAlign: TextAlign.right,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: KentronType.labelSm.copyWith(
+                    fontSize: 10,
+                    color: KentronColors.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// A contagem com os acordes andando: **agora** e **depois**, no mesmo bloco.
+  Widget _faixaDeAcordes(CoreL10n t, StageScenario cenario) {
+    final atual = cenario.lyricPhrases.isEmpty
+        ? null
+        : cenario.lyricPhrases.first.chords.firstOrNull;
+    final depois = cenario.lyricPhrases.length > 1
+        ? cenario.lyricPhrases[1].chords.take(3).toList()
+        : (cenario.lyricPhrases.isNotEmpty
+              ? cenario.lyricPhrases.first.chords.skip(1).take(3).toList()
+              : const <ChordEvent>[]);
+    return PreviewCard(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      child: Wrap(
+        spacing: 10,
+        runSpacing: 6,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: <Widget>[
+          const Pill(
+            'Faixa 01/05 · Bondade de Deus',
+            color: KentronColors.primary,
+          ),
+          Text(
+            t.stageNow.toUpperCase(),
+            style: KentronType.labelSm.copyWith(
+              color: KentronColors.outline,
+              letterSpacing: 1.0,
+              fontSize: 10,
+            ),
+          ),
+          if (atual != null)
+            Text(
+              _acorde(atual),
+              style: KentronType.notationDisplay.copyWith(
+                fontSize: 30,
+                color: KentronColors.secondary,
+              ),
+            ),
+          const SizedBox(width: 8),
+          Text(
+            'M${cenario.bar} · ${cenario.transposeLabel}',
+            style: KentronType.labelSm.copyWith(fontSize: 10),
+          ),
+          const Icon(
+            Icons.arrow_forward,
+            size: 14,
+            color: KentronColors.outline,
+          ),
+          Text(
+            t.stageAfter.toUpperCase(),
+            style: KentronType.labelSm.copyWith(
+              color: KentronColors.outline,
+              letterSpacing: 1.0,
+              fontSize: 10,
+            ),
+          ),
+          const SizedBox(width: 8),
+          for (final acorde in depois)
+            Text(
+              _acorde(acorde),
+              style: KentronType.labelMd.copyWith(
+                color: KentronColors.primary,
+                fontSize: 13,
+              ),
+            ),
+          Text(
+            cenario.capo,
+            style: KentronType.labelSm.copyWith(fontSize: 10),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Uma linha: instrumento que entra, timbre e pressão sonora.
+  Widget _linhaDoMusico(CoreL10n t, StageScenario cenario) {
+    return Row(
+      children: <Widget>[
+        const Icon(Icons.mic_none, size: 14, color: KentronColors.primary),
+        const SizedBox(width: 6),
+        Text(
+          '${t.stageYou}: ',
+          style: KentronType.labelSm.copyWith(
+            color: KentronColors.outline,
+            fontSize: 10,
+          ),
+        ),
+        Expanded(
+          child: Text(
+            _notaDoMusico(cenario.id),
+            style: KentronType.labelSm.copyWith(fontSize: 11),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// A cifra — o centro. Sem moldura pesada; letra grande, acorde na sílaba.
+  Widget _cifra(CoreL10n t, StageScenario cenario) {
+    return PreviewCard(
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+      child: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Row(
+              children: <Widget>[
+                Pill(
+                  '[ ${cenario.sectionTitle} ]',
+                  color: KentronColors.secondary,
+                ),
+                const Spacer(),
+                const PreviewNotice(text: kExampleLyricNotice),
+              ],
+            ),
+            const SizedBox(height: 10),
+            for (final linha in cenario.lyricPhrases) ...<Widget>[
+              Wrap(
+                spacing: 22,
+                children: <Widget>[
+                  for (final acorde in linha.chords)
+                    Text(
+                      _acorde(acorde),
+                      style: KentronType.labelMd.copyWith(
+                        color: KentronColors.secondary,
+                        fontSize: 15,
                       ),
                     ),
-                    icon: const Icon(
-                      Icons.open_in_full,
-                      size: 14,
-                      color: KentronColors.onSurfaceVariant,
-                    ),
-                    label: Text(
-                      'Workstation',
-                      style: KentronType.labelSm.copyWith(fontSize: 10),
-                    ),
-                  ),
                 ],
               ),
-              const SizedBox(height: 8),
-              Row(
-                children: <Widget>[
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+              const SizedBox(height: 2),
+              Text(
+                linha.lyrics,
+                style: KentronType.bodyLg.copyWith(fontSize: 21, height: 1.35),
+              ),
+              if (linha.beatLabels != null)
+                Text(
+                  linha.beatLabels!.join('  ·  '),
+                  style: KentronType.labelSm.copyWith(fontSize: 10),
+                ),
+              const SizedBox(height: 14),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Cues do maestro: **tela larga** e **tela dividida**, nunca abaixo da cifra.
+  Widget _cuesDoMaestro(CoreL10n t) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Row(
+          children: <Widget>[
+            Expanded(
+              child: Text(
+                t.stageCuesTitle,
+                style: KentronType.labelSm.copyWith(
+                  letterSpacing: 1.2,
+                  color: KentronColors.outline,
+                ),
+              ),
+            ),
+            const PreviewNotice(text: 'P2P'),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Expanded(
+          child: GridView.count(
+            crossAxisCount: 2,
+            mainAxisSpacing: 6,
+            crossAxisSpacing: 6,
+            childAspectRatio: 2.1,
+            children: <Widget>[
+              for (final (tecla, rotulo, sub) in kCueHotkeys)
+                InkWell(
+                  onTap: () => ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(t.stageCueFired(tecla, rotulo)),
+                    ),
+                  ),
+                  borderRadius: BorderRadius.circular(8),
+                  child: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: KentronColors.surfaceContainer,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: KentronColors.borderSubtle),
+                    ),
+                    child: Row(
                       children: <Widget>[
                         Text(
-                          '${cenario.bpm.toStringAsFixed(0)} BPM · ${cenario.timeSignature} composto',
-                          style: KentronType.labelMd.copyWith(fontSize: 13),
+                          tecla,
+                          style: KentronType.labelSm.copyWith(
+                            color: KentronColors.secondary,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
-                        Text(
-                          'Relé: Lucas Silveira (mestre) · drift 0.00 ms',
-                          style: KentronType.labelSm.copyWith(fontSize: 10),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: <Widget>[
+                              Text(
+                                rotulo,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: KentronType.labelSm.copyWith(
+                                  color: KentronColors.textPrimary,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              Text(
+                                sub,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: KentronType.labelSm.copyWith(
+                                  fontSize: 9,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ],
                     ),
                   ),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: <Widget>[
-                      Text(
-                        CoreL10n.of(context).stageMeasureHud(cenario.bar),
-                        style: KentronType.labelMd.copyWith(
-                          color: KentronColors.secondary,
-                          fontSize: 13,
-                        ),
-                      ),
-                      Text(
-                        'de ${cenario.totalBars} · ${cenario.dynamicMark}',
-                        style: KentronType.labelSm.copyWith(fontSize: 10),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: <Widget>[
-                  for (var pulso = 1; pulso <= 6; pulso++) ...<Widget>[
-                    Expanded(
-                      child: Container(
-                        height: 6,
-                        margin: const EdgeInsets.only(right: 4),
-                        decoration: BoxDecoration(
-                          color: pulso == 1
-                              ? KentronColors.secondary
-                              : KentronColors.primaryContainer.withValues(
-                                  alpha: 0.5,
-                                ),
-                          borderRadius: BorderRadius.circular(3),
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-              const SizedBox(height: 4),
-              Text(
-                '1 (downbeat ${cenario.dynamicMark}) · 2 · 3 · 4 · 5 · 6',
-                style: KentronType.labelSm.copyWith(fontSize: 9),
-              ),
+                ),
             ],
           ),
         ),
-        const SizedBox(height: 12),
-        PreviewCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Row(
-                children: <Widget>[
-                  Pill(
-                    'Grau IV · tom de ${cenario.keyLabel}',
-                    color: KentronColors.secondary,
-                  ),
-                  const Spacer(),
-                  Text(
-                    cenario.transposeLabel,
-                    style: KentronType.labelSm.copyWith(
-                      color: KentronColors.primary,
-                      fontSize: 11,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: <Widget>[
-                  Text(
-                    'Eb',
-                    style: KentronType.notationDisplay.copyWith(
-                      fontSize: 52,
-                      color: KentronColors.secondary,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: Text(
-                      'add9',
-                      style: KentronType.labelMd.copyWith(
-                        color: KentronColors.secondary,
-                        fontSize: 16,
-                      ),
-                    ),
-                  ),
-                  const Spacer(),
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: Text(
-                      cenario.capo,
-                      style: KentronType.labelSm.copyWith(fontSize: 11),
-                    ),
-                  ),
-                ],
-              ),
-              Text(
-                '[ Mi bemol maior · acorde de explosão ]',
-                style: KentronType.labelSm.copyWith(
-                  color: KentronColors.primary,
-                  fontSize: 11,
-                  letterSpacing: 0.6,
-                ),
-              ),
-            ],
-          ),
+        const SizedBox(height: 6),
+        Row(
+          children: <Widget>[
+            _ExtraPill(
+              icone: Icons.power_settings_new,
+              label: t.stageHoldFermata,
+            ),
+            const SizedBox(width: 6),
+            _ExtraPill(
+              icone: Icons.all_inclusive,
+              label: t.stageOpenSpontaneous,
+            ),
+            const SizedBox(width: 6),
+            _ExtraPill(icone: Icons.content_cut, label: t.stageHardCut),
+          ],
         ),
-        const SizedBox(height: 12),
-        PreviewCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Row(
-                children: <Widget>[
-                  Pill(
-                    '[ ${cenario.sectionTitle} ]',
-                    color: KentronColors.secondary,
-                  ),
-                  const Spacer(),
-                  const PreviewNotice(text: kExampleLyricNotice),
-                ],
-              ),
-              const SizedBox(height: 10),
-              for (final linha in cenario.lyricPhrases) ...<Widget>[
-                ChordLyricLine(linha, highlight: true),
-                const SizedBox(height: 10),
-              ],
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: KentronColors.surfaceContainer,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Row(
-                  children: <Widget>[
-                    const Icon(
-                      Icons.skip_next,
-                      size: 16,
-                      color: KentronColors.secondary,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        CoreL10n.of(context).stageNextMove(cenario.nextMove),
-                        style: KentronType.labelSm.copyWith(fontSize: 11),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        SectionTitle(
-          CoreL10n.of(context).stageBandTitle,
-          trailing: Pill(
-            CoreL10n.of(context).stageNodesConnected(5, 5),
-            color: KentronColors.primary,
-          ),
-        ),
-        const SizedBox(height: 8),
-        PreviewCard(
-          padding: const EdgeInsets.all(12),
-          child: Column(
+      ],
+    );
+  }
+
+  void _abrirNos(CoreL10n t) {
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: KentronColors.surfaceContainerLow,
+        title: Text(t.stageBandTitle),
+        content: SizedBox(
+          width: 420,
+          child: ListView(
+            shrinkWrap: true,
             children: <Widget>[
               for (final (nome, instrumento, detalhe, latencia) in _banda)
                 Padding(
@@ -315,12 +494,6 @@ class _StageScreenState extends State<StageScreen> {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      const Icon(
-                        Icons.graphic_eq,
-                        size: 16,
-                        color: KentronColors.primary,
-                      ),
-                      const SizedBox(width: 10),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -361,130 +534,44 @@ class _StageScreenState extends State<StageScreen> {
             ],
           ),
         ),
-        const SizedBox(height: 12),
-        SectionTitle(
-          CoreL10n.of(context).stageCuesTitle,
-          trailing: const PreviewNotice(text: 'disparo P2P imediato'),
-        ),
-        const SizedBox(height: 8),
-        GridView.count(
-          crossAxisCount: 2,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 8,
-          crossAxisSpacing: 8,
-          childAspectRatio: 2.6,
-          children: <Widget>[
-            for (final (tecla, rotulo, sub) in kCueHotkeys)
-              InkWell(
-                onTap: () => ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      CoreL10n.of(context).stageCueFired(tecla, rotulo),
-                    ),
-                  ),
-                ),
-                borderRadius: BorderRadius.circular(8),
-                child: Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: KentronColors.surfaceContainer,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: KentronColors.borderSubtle),
-                  ),
-                  child: Row(
-                    children: <Widget>[
-                      Container(
-                        width: 26,
-                        height: 26,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: KentronColors.secondary.withValues(
-                            alpha: 0.16,
-                          ),
-                          borderRadius: BorderRadius.circular(5),
-                        ),
-                        child: Text(
-                          tecla,
-                          style: KentronType.labelSm.copyWith(
-                            color: KentronColors.secondary,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: <Widget>[
-                            Text(
-                              rotulo,
-                              style: KentronType.labelSm.copyWith(
-                                color: KentronColors.textPrimary,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            Text(
-                              sub,
-                              style: KentronType.labelSm.copyWith(fontSize: 9),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        Row(
-          children: <Widget>[
-            _ExtraPill(
-              icone: Icons.power_settings_new,
-              label: CoreL10n.of(context).stageHoldFermata,
-            ),
-            const SizedBox(width: 6),
-            _ExtraPill(
-              icone: Icons.all_inclusive,
-              label: CoreL10n.of(context).stageOpenSpontaneous,
-            ),
-            const SizedBox(width: 6),
-            _ExtraPill(
-              icone: Icons.content_cut,
-              label: CoreL10n.of(context).stageHardCut,
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Row(
-          children: <Widget>[
-            const Icon(
-              Icons.battery_5_bar,
-              size: 14,
-              color: KentronColors.primary,
-            ),
-            const SizedBox(width: 6),
-            Text(
-              'WakeLock ativo · bateria 85%',
-              style: KentronType.labelSm.copyWith(fontSize: 10),
-            ),
-            const Spacer(),
-            const Icon(
-              Icons.wifi_tethering,
-              size: 14,
-              color: KentronColors.primary,
-            ),
-            const SizedBox(width: 6),
-            Text(
-              CoreL10n.of(context).stageLocalP2p,
-              style: KentronType.labelSm.copyWith(fontSize: 10),
-            ),
-          ],
-        ),
-      ],
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(t.acaoFechar),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _rodape(CoreL10n t) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+      child: Row(
+        children: <Widget>[
+          const Icon(
+            Icons.battery_5_bar,
+            size: 14,
+            color: KentronColors.primary,
+          ),
+          const SizedBox(width: 6),
+          Text(
+            'WakeLock ativo · bateria 85%',
+            style: KentronType.labelSm.copyWith(fontSize: 10),
+          ),
+          const Spacer(),
+          const Icon(
+            Icons.wifi_tethering,
+            size: 14,
+            color: KentronColors.primary,
+          ),
+          const SizedBox(width: 6),
+          Text(
+            t.stageLocalP2p,
+            style: KentronType.labelSm.copyWith(fontSize: 10),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -502,7 +589,7 @@ class _ExtraPill extends StatelessWidget {
         borderRadius: BorderRadius.circular(8),
         onTap: () {},
         child: Container(
-          height: 40,
+          height: 34,
           decoration: BoxDecoration(
             color: KentronColors.surfaceContainer,
             borderRadius: BorderRadius.circular(8),
@@ -511,12 +598,12 @@ class _ExtraPill extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: <Widget>[
-              Icon(icone, size: 14, color: KentronColors.onSurfaceVariant),
-              const SizedBox(width: 6),
+              Icon(icone, size: 13, color: KentronColors.onSurfaceVariant),
+              const SizedBox(width: 4),
               Flexible(
                 child: Text(
                   label,
-                  style: KentronType.labelSm.copyWith(fontSize: 11),
+                  style: KentronType.labelSm.copyWith(fontSize: 10),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),

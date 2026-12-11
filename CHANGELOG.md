@@ -1,4 +1,18 @@
 # Changelog
+## [preview] Revisão F8.1 fechada: o mock segue as decisões do dono (2026-12-11)
+
+O dono revisou as 6 famílias em três fases e fechou com **"PRONTO"**. O mock foi
+ajustado no mesmo dia: **notação em radios** (onboarding e Ajustes — os cartões
+estouravam a janela), passo 2 **sem o "colar"** (não existe no app), passo 3 com
+**participantes e playlist**, banda com **sessão avulsa × parte do evento** (o
+ensaio pode ser marcado horas antes, com o mesmo setlist), **palco redesenhado**
+(cue + compasso + BPM + próximo num bloco só; contagem com os **acordes agora e
+depois**; **uma linha do músico** com instrumento, timbre e pressão; "Band
+Performance" sob demanda; cues só em **tela larga e dividida**), **navegação
+responsiva** (barra ≥ 700 px, menu hambúrguer abaixo) e **Ajustes** com acesso a
+Importar/Backup. `flutter test` **276**. Os deltas para o produto ficaram no
+PENDING.
+
 ## [feat] O .ics compartilha no celular e o roteiro da revisão da E-004 (2026-12-11)
 
 O `.ics` da agenda não fica mais só na pasta no celular: depois de gravar em

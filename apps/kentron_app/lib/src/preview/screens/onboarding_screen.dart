@@ -237,48 +237,32 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           ),
         ),
         const SizedBox(height: 8),
-        GridView.count(
-          crossAxisCount: 2,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 8,
-          crossAxisSpacing: 8,
-          childAspectRatio: 2.3,
-          children: <Widget>[
-            for (final sistema in NotationSystem.values)
-              InkWell(
-                borderRadius: BorderRadius.circular(8),
-                onTap: () => setState(() => _notacao = sistema),
-                child: Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: KentronColors.surfaceContainer,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(
-                      color: _notacao == sistema
-                          ? KentronColors.primary
-                          : KentronColors.borderSubtle,
+        // Radios, não cartões (revisão do dono, 2026-12-11): ocupa menos espaço
+        // e a escolha fica mais fluida — os cartões estouravam a janela.
+        RadioGroup<NotationSystem>(
+          groupValue: _notacao,
+          onChanged: (sistema) {
+            if (sistema != null) setState(() => _notacao = sistema);
+          },
+          child: Column(
+            children: <Widget>[
+              for (final sistema in NotationSystem.values)
+                RadioListTile<NotationSystem>(
+                  value: sistema,
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(
+                    _nomeDaNotacao(sistema),
+                    style: KentronType.titleMd.copyWith(fontSize: 14),
+                  ),
+                  subtitle: Text(
+                    sistema.example,
+                    style: KentronType.labelSm.copyWith(
+                      color: KentronColors.primary,
                     ),
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: <Widget>[
-                      Text(
-                        _nomeDaNotacao(sistema),
-                        style: KentronType.titleMd.copyWith(fontSize: 14),
-                      ),
-                      Text(
-                        sistema.example,
-                        style: KentronType.labelSm.copyWith(
-                          color: KentronColors.primary,
-                        ),
-                      ),
-                    ],
-                  ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
         const SizedBox(height: 16),
         PreviewCard(
@@ -314,11 +298,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         Icons.graphic_eq,
         _t.onboardingMethodAudio,
         _t.onboardingMethodAudioDetail,
-      ),
-      (
-        Icons.content_paste,
-        _t.onboardingMethodPaste,
-        _t.onboardingMethodPasteDetail,
       ),
     ];
     return Column(
@@ -440,6 +419,54 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               ),
               KeyValueRow(label: _t.onboardingWhen, value: kAgendaEventWhen),
               KeyValueRow(label: _t.onboardingWhere, value: kAgendaEventWhere),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        SectionTitle(_t.agendaParticipants),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: <Widget>[
+            for (final pessoa in kAgendaTeam)
+              Pill(pessoa, color: KentronColors.onSurfaceVariant),
+          ],
+        ),
+        const SizedBox(height: 12),
+        SectionTitle(_t.agendaPlaylist),
+        const SizedBox(height: 6),
+        PreviewCard(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            children: <Widget>[
+              for (final musica in kSetlist.take(3))
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Row(
+                    children: <Widget>[
+                      Text(
+                        '${musica.position}.',
+                        style: KentronType.labelSm.copyWith(
+                          color: KentronColors.outline,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          musica.title,
+                          style: KentronType.bodyMd.copyWith(fontSize: 13),
+                        ),
+                      ),
+                      Text(
+                        musica.key,
+                        style: KentronType.labelSm.copyWith(
+                          color: KentronColors.primary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
             ],
           ),
         ),

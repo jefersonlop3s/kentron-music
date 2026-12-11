@@ -21,6 +21,12 @@ class PreviewShell extends StatefulWidget {
 class PreviewShellState extends State<PreviewShell> {
   int _aba = 0;
 
+  /// A barra inferior é de **tablet/tela larga**; na estreita ela vira menu
+  /// (revisão do dono, 2026-12-11). O corte é de desenho, não de plataforma.
+  static const double _corteDaBarra = 700;
+
+  final GlobalKey<ScaffoldState> _scaffold = GlobalKey<ScaffoldState>();
+
   /// Os rótulos vêm do ARB (F7); a ordem é a das 5 abas.
   List<String> _subtitulos(CoreL10n t) => <String>[
     t.navLibrary,
@@ -43,12 +49,17 @@ class PreviewShellState extends State<PreviewShell> {
 
   @override
   Widget build(BuildContext context) {
+    final t = CoreL10n.of(context);
+    final largo = MediaQuery.sizeOf(context).width >= _corteDaBarra;
     return Scaffold(
+      key: _scaffold,
       backgroundColor: KentronColors.surface,
+      drawer: largo ? null : _menuDaPrevia(t),
       body: Column(
         children: <Widget>[
           PreviewTopBar(
             subtitle: _subtitulos(CoreL10n.of(context))[_aba],
+            onMenu: largo ? null : () => _scaffold.currentState?.openDrawer(),
             // A prévia é ferramenta: aberta por cima do app, precisa de saída.
             onClose: Navigator.of(context).canPop()
                 ? () => Navigator.of(context).pop()
@@ -83,7 +94,80 @@ class PreviewShellState extends State<PreviewShell> {
           ),
         ],
       ),
-      bottomNavigationBar: PreviewNav(index: _aba, onSelect: irParaAba),
+      bottomNavigationBar: largo
+          ? PreviewNav(index: _aba, onSelect: irParaAba)
+          : null,
+    );
+  }
+
+  /// Menu da tela estreita: os mesmos 5 destinos da barra + Ajustes. Os
+  /// secundários (Importar, Backup, Ajustes) moram em **Ajustes/Configurações**,
+  /// não na navegação de topo (decisão do dono, 2026-12-11).
+  Widget _menuDaPrevia(CoreL10n t) {
+    final destinos = <(IconData, String)>[
+      (Icons.library_music_outlined, t.navLibrary),
+      (Icons.headphones_outlined, t.navStudy),
+      (Icons.hub_outlined, t.navBand),
+      (Icons.event_note_outlined, t.navAgenda),
+      (Icons.slideshow_outlined, t.navStage),
+    ];
+    return Drawer(
+      backgroundColor: KentronColors.surfaceAlt,
+      child: SafeArea(
+        child: ListView(
+          children: <Widget>[
+            const Padding(
+              padding: EdgeInsets.fromLTRB(20, 20, 20, 12),
+              child: KentronLogo(),
+            ),
+            for (final (indice, (icone, rotulo)) in destinos.indexed)
+              ListTile(
+                leading: Icon(
+                  icone,
+                  color: _aba == indice
+                      ? KentronColors.primary
+                      : KentronColors.onSurfaceVariant,
+                ),
+                title: Text(
+                  rotulo,
+                  style: KentronType.labelMd.copyWith(
+                    color: _aba == indice
+                        ? KentronColors.primary
+                        : KentronColors.textPrimary,
+                  ),
+                ),
+                selected: _aba == indice,
+                onTap: () {
+                  irParaAba(indice);
+                  Navigator.of(context).pop();
+                },
+              ),
+            const Divider(),
+            ListTile(
+              leading: const Icon(
+                Icons.settings_outlined,
+                color: KentronColors.onSurfaceVariant,
+              ),
+              title: Text(
+                t.settingsTitle,
+                style: KentronType.labelMd.copyWith(
+                  color: KentronColors.textPrimary,
+                ),
+              ),
+              onTap: () {
+                Navigator.of(context).pop();
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => SettingsScreen(
+                      onReiniciarOnboarding: reiniciarOnboarding,
+                    ),
+                  ),
+                );
+              },
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

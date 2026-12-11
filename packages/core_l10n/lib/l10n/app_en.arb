@@ -1094,5 +1094,25 @@
   "ouvirBusca": "search by title and artist",
   "ouvirAbrirFalhou": "Could not open the link.",
   "stagePreviousSong": "Previous",
-  "stageNextSong": "Next"
+  "stageNextSong": "Next",
+  "agendaParticipants": "Participants",
+  "agendaPlaylist": "Playlist",
+  "bandSessionTitle": "Session",
+  "bandSessionStandalone": "Standalone rehearsal",
+  "bandSessionLinked": "Part of the event",
+  "bandSessionLinkedDetail": "Rehearsal {horario} before the event · same songs",
+  "@bandSessionLinkedDetail": {
+    "placeholders": {
+      "horario": {
+        "type": "String"
+      }
+    }
+  },
+  "stageNow": "Now",
+  "stageAfter": "Next",
+  "stageYou": "You",
+  "stageNodesButton": "Nodes",
+  "acaoFechar": "Close",
+  "settingsInApp": "In the app",
+  "settingsAccess": "Quick access"
 }

@@ -20,6 +20,11 @@ class _BandScreenState extends State<BandScreen> {
   bool _sincronizarNotas = true;
   bool _failoverDemo = false;
 
+  /// O ensaio pode ser avulso **ou** parte de um evento da agenda (revisão do
+  /// dono, 2026-12-11): parte do evento é o ensaio marcado horas antes, com as
+  /// mesmas músicas do setlist.
+  bool _sessaoVinculada = true;
+
   @override
   Widget build(BuildContext context) {
     const nodes = kMeshNodes;
@@ -44,6 +49,38 @@ class _BandScreenState extends State<BandScreen> {
               const Text(
                 'Ensaio geral · salão principal',
                 style: KentronType.headlineSm,
+              ),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 6,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: <Widget>[
+                  Text(
+                    CoreL10n.of(context).bandSessionTitle,
+                    style: KentronType.labelSm.copyWith(
+                      color: KentronColors.outline,
+                    ),
+                  ),
+                  ChoiceChip(
+                    label: Text(CoreL10n.of(context).bandSessionStandalone),
+                    selected: !_sessaoVinculada,
+                    onSelected: (_) =>
+                        setState(() => _sessaoVinculada = false),
+                  ),
+                  ChoiceChip(
+                    label: Text(CoreL10n.of(context).bandSessionLinked),
+                    selected: _sessaoVinculada,
+                    onSelected: (_) => setState(() => _sessaoVinculada = true),
+                  ),
+                  if (_sessaoVinculada)
+                    Text(
+                      CoreL10n.of(context).bandSessionLinkedDetail('18:30'),
+                      style: KentronType.labelSm.copyWith(
+                        color: KentronColors.primary,
+                      ),
+                    ),
+                ],
               ),
               const SizedBox(height: 4),
               Row(

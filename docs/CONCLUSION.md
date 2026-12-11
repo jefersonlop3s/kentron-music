@@ -4379,3 +4379,11 @@ ou busca, abrindo no app externo. 5 testes novos.
 `share_plus` leva o `.ics` à folha do sistema (Calendário/e-mail/Drive) no celular;
 desktop segue com o diálogo de salvar. A E-004 ganhou o roteiro da revisão das 6
 famílias em mock — falta a resposta do dono.
+
+## 2026-12-11 · Revisão F8.1 fechada
+
+O dono revisou a prévia em três fases e fechou com "PRONTO". O mock passou a
+seguir as decisões: cifra no centro do palco, cabeçalho único, acordes agora/depois,
+linha do músico, nós sob demanda, cues em split na tela larga, navegação
+responsiva, notação em radios e sessão de ensaio avulsa × parte do evento.
+Deltas de produto no PENDING.
