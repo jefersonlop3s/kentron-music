@@ -85,6 +85,15 @@ Dar ao dono a **prévia navegável de todas as telas do brief** — no idioma vi
   2. **Passo 2 — importar repertório:** está **aderente** à tela real de importação de áudio; o pedido é **refinar para os dois casarem** e **remover o que não fizer sentido** (o passo 2 é mock e a importação real já existe). *(ajuste)*
   3. **Passo 3 — "Next Service":** é **a nossa agenda** — evento (nome/quando/onde), **participantes** e **playlist**. No mock só o cabeçalho do evento aparece; a revisão pede que a agenda, os participantes (membros/escala, agenda v3) e a playlist (setlist/tabela agenda × cifra × link) estejam representados. *(ajuste + delta)*
 
+  **Revisão em curso — fase 2 (2026-12-11).** Navegação, banda e palco:
+
+  4. **Navegação — barra inferior × menu hambúrguer.** A barra de baixo (Library, Study, Band, Schedule, Stage) **funciona bem em tablets e telas maiores**; falta **definir como ela se encaixa com o menu hambúrguer**. Direção registrada: barra inferior nas telas largas, hambúrguer nas estreitas — **sem duplicar destinos**. **Decisão pendente do dono:** quais destinos vivem na barra (o brief tem 5; o app real tem 6 — Início, Biblioteca, Importar, Agenda, Backup, Ajustes) e onde ficam os secundários (Importar/Backup/Ajustes).
+  5. **Banda — a tela antes do play.** A tela de "ensaio geral" (topologia, QR, nós) é **boa**, mas o ensaio **pode ser um ensaio marcado ou não estar ligado a um evento da agenda** — a sessão não pode depender do evento. Pedido: mais **usual**, com informação **mais contundente** e **menos espaço**, cabendo numa tela **sem rolar** para o que cabe junto. *(ajuste + delta: "sessão de ensaio independente da agenda")*
+  6. **Palco — a cifra é o ponto principal e está sem espaço.** As informações são boas, mas:
+     - o que é de uma linha (ex.: o modo "maestro" com as sutilezas da música) deve ocupar **menos espaço**;
+     - a **contagem de compasso** deve mostrar os **acordes andando na linha do tempo** — uma visão do **agora e do que vem** —, e o que hoje está em **dois blocos/quadros** deve virar **um só**;
+     - **abaixo**, o espaço total é da **cifra com a letra** — hoje ela aparece com espaço mínimo. *(ajuste)*
+
   **Pendente:** o dono continua a revisão das demais famílias e fecha com **"pronto"**; só então os ajustes viram implementação.
 - [ ] **F8.2** Cada tela ligada ao dado real (E-005/E-006) sai da prévia no mesmo commit (critério da ADR-0024 §4).
   - [x] **Importação de áudio — saiu *(2026-12-01)***, com a **E-005 F1.2**: `preview/screens/audio_import_screen.dart` removida; a galeria foi renumerada e o importador da biblioteca da prévia deixou de empurrar a tela.
