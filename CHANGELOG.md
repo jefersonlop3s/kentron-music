@@ -1,4 +1,16 @@
 # Changelog
+## [docs] Skill `integrar-com-consumidor` e o confronto da promessa do produto (2026-12-10)
+
+A lição da integração virou **skill** (arquivo do alvo como contrato, medido ×
+informado, amostra antes do emissor, um comando para shell alheio). E o confronto
+da **promessa**: a ADR-0002 promete um R1 que *"uma igreja piloto usa no culto,
+offline"*, com **teste fechado da Play (12×14) durante o R1**. Está entregue toda
+a **engenharia** — inclusive a exportação para o Holyrics, validada hoje — mas
+**não** o portão: nenhuma igreja usou, nenhum teste da Play começou, a revisão
+nativa não foi feita e **não há release publicada**. E o MIR, prometido como
+experimento que não bloqueia o R1, **ocupou a frente**. Prioridade que a promessa
+impõe: revisão nativa → portão da igreja → publicação → só então MIR.
+
 ## [docs] O processo da integração com o Holyrics, com os enganos declarados (2026-12-10)
 
 Documentado o caminho até fechar o R1-B, incluindo o que **não** funcionou:

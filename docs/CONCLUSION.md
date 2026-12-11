@@ -4245,3 +4245,9 @@ cifra fica no Kentron. R1-B: 5/5.
 Quatro enganos (arrasto, norma, caminho chutado, PowerShell no cmd) e o método que
 funcionou: export do próprio alvo como contrato, versão do executável, medido ×
 informado, amostra antes do emissor. Candidato a skill.
+
+## 2026-12-10 · Skill `integrar-com-consumidor` e o confronto da promessa
+
+A integração virou skill. O confronto: engenharia do R1 entregue; portão (igreja
+no culto, Play 12×14) não cumprido; nenhuma release; MIR ocupou a frente embora
+fosse experimento. Prioridade: revisão nativa → igreja → publicação → MIR.
