@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
 
 /// Como o `.ics` é entregue ao usuário. Injetável: o teste da tela não abre
@@ -17,10 +18,11 @@ String nomeDoIcs(DateTime quando) {
 /// Salva o `.ics` onde o usuário escolher.
 ///
 /// No **desktop** o diálogo nativo de salvar abre (`file_selector`); no
-/// **celular** (onde o diálogo de salvar não está implementado) o arquivo vai
-/// para `<raiz do app>/exports/` e a tela diz o caminho — importar no calendário
-/// fica a um toque no gerenciador de arquivos. Ser transparente sobre isso é
-/// melhor que um botão que não faz nada.
+/// **celular** (onde o diálogo de salvar não está implementado) o arquivo é
+/// gravado em `<raiz do app>/exports/` e a **folha de compartilhamento** do
+/// sistema abre já com ele — dali o usuário manda para o Calendário, o e-mail ou
+/// o Drive. Nota: no **iPad** a folha exige âncora (`sharePositionOrigin`); o
+/// escopo atual são iPhone e Android.
 Future<String?> salvarIcsPadrao(String conteudo) async {
   final nome = nomeDoIcs(DateTime.now());
   final temDialogo = Platform.isMacOS || Platform.isLinux || Platform.isWindows;
@@ -39,5 +41,13 @@ Future<String?> salvarIcsPadrao(String conteudo) async {
     ..createSync(recursive: true);
   final arquivo = File('${pasta.path}/$nome');
   await arquivo.writeAsString(conteudo);
+  // Compartilhar é o caminho do celular para o calendário/e-mail; o arquivo
+  // continua na pasta (o usuário pode reenviar depois).
+  await SharePlus.instance.share(
+    ShareParams(
+      files: <XFile>[XFile(arquivo.path, mimeType: 'text/calendar')],
+      subject: nome,
+    ),
+  );
   return arquivo.path;
 }

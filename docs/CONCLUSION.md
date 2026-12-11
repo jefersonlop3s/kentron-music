@@ -4373,3 +4373,9 @@ ZIP não confiável: tamanho do manifesto conferido e extração limitada ao dec
 `agenda_ics` na ponte + botão de exportação na agenda (diálogo no desktop,
 `<raiz>/exports/` no celular); `links_da_obra` + "Ouvir" no leitor com link exato
 ou busca, abrindo no app externo. 5 testes novos.
+
+## 2026-12-11 · .ics compartilhado no celular; roteiro da F8.1
+
+`share_plus` leva o `.ics` à folha do sistema (Calendário/e-mail/Drive) no celular;
+desktop segue com o diálogo de salvar. A E-004 ganhou o roteiro da revisão das 6
+famílias em mock — falta a resposta do dono.

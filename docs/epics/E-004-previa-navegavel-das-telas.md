@@ -60,7 +60,24 @@ Dar ao dono a **prévia navegável de todas as telas do brief** — no idioma vi
 - [x] **F7.2 — terminologia decidida com o dono (2026-12-01):** compasso → **measure** (en) / **compás** (es); e, **na dúvida, o termo em inglês** também no espanhol — `cue`, `stem`, `setlist`, `fader`, `grid`, `barre` não são traduzidos às cegas. Confirmados: `cifra → chord chart`, `setlist → repertorio` fica **em inglês** por decisão do dono (ele não é falante de espanhol e não quer termo inventado). Motivo declarado: *"Nem com o uso do Google translate, resolvi"* — melhor jargão que o músico reconhece do que tradução duvidosa.
 
 ### F8 · Revisão e remoção *(aberta)*
-- [ ] **F8.1** Dono revisa a prévia tela a tela (ADR-0023 aceita/revisada com o que a revisão apontar). **Nota:** a revisão agora é sobre **6** famílias — as outras cinco já são produto.
+- [~] **F8.1** Dono revisa a prévia tela a tela (ADR-0023 aceita/revisada com o que a revisão apontar). **Nota:** a revisão agora é sobre **6** famílias — as outras cinco já são produto. **Instrumento preparado em 2026-12-11** (abaixo); a revisão é do dono.
+
+  **Como rodar:** `flutter run -t lib/main_preview.dart -d macos` (ou o aparelho). A primeira tela é o **índice** com as 6 famílias e um atalho para cada estado; o botão de idioma no topo troca pt/en/es na hora.
+
+  **O que julgar, família a família** (marque na conversa: *aprovado* × *ajustar o quê*):
+
+  | # | família | telas/estados | pergunta central |
+  |---|---|---|---|
+  | 1 | **Onboarding** | fluxo completo (boas-vindas → importar repertório → agenda & licença) | a ordem e o texto preparam quem instala o app pela primeira vez? |
+  | 2 | **Banda (P2P)** | aba Banda: topologia, nós com ACK, ingresso por QR, chave da sala, failover | o líder entende quem está conectado e o que fazer quando cai? |
+  | 3 | **Palco ao vivo** | 12 estados; atalhos para verso, refrão/clímax, solo, breakdown, failover, modo avião | em cada estado, o cue e o contraste são lidos de longe? |
+  | 4 | **Workstation (desktop)** | split maestro 40% + cifra 60%, cue disparado, foco stand (palco e partitura) | a proporção e os controles servem ao tecladista/regente? |
+  | 5 | **Projeção & FOH** | monitor de projeção, transmissão bilíngue, túneis Holyrics/OBS, telemetria (LUFS) | dá para operar projeção e som sem sair da tela? |
+  | 6 | **Ajustes & Diagnóstico** | 5 eixos de i18n, telemetria do motor, cache, reiniciar onboarding, sobre | o que dá para ajustar e o que é diagnóstico está claro? |
+
+  **Fora da revisão:** as 5 famílias que já viraram produto (biblioteca, estudo, dicionário, agenda, leitor) — revisá-las é uso real, não prévia; e as funções que dependem da E-006 (P2P) e da R3 (FOH) estão no mock como **alvo**, não como entrega.
+
+  **Registro da revisão:** cada resposta vira (a) aprovação da família, (b) ajuste com o desenho, ou (c) delta levado ao PENDING quando o ajuste depende de motor/rede. As famílias aprovadas permitem fechar a F8.1 e revisar a ADR-0023 com o que a revisão apontar.
 - [ ] **F8.2** Cada tela ligada ao dado real (E-005/E-006) sai da prévia no mesmo commit (critério da ADR-0024 §4).
   - [x] **Importação de áudio — saiu *(2026-12-01)***, com a **E-005 F1.2**: `preview/screens/audio_import_screen.dart` removida; a galeria foi renumerada e o importador da biblioteca da prévia deixou de empurrar a tela.
   - [x] **Auditoria e remoção das telas já ligadas ao real *(2026-12-01)*** — com a E-005 entregue, saíram **cinco** telas: **biblioteca**, **estudo**, **dicionário de acordes**, **agenda** e o **leitor clássico** (`library_screen`, `study_screen`, `chord_dictionary_screen`, `agenda_screen`, `reader_screen`). O índice agora lista **6 famílias** em mock (onboarding, banda, palco, workstation, projeção & FOH, ajustes) e um cartão **"Já no app, com dado real"** nomeia as que saíram; as abas do shell mostram um aviso honesto no lugar do mock (a barra de 5 abas continua sendo o desenho — ADR-0023). **O que o mock tinha e a tela real ainda não tem foi para o PENDING** (deltas medidos), em vez de se perder junto. **Medido:** `flutter test` **156** (a prévia tem 6 testes, incluindo a guarda de conteúdo) e a superfície do F7 caiu de **632 para 350** literais. **Restam no mock:** onboarding (sem tela real), banda e palco (E-006), workstation (desktop), FOH (R3.3) e ajustes (sem tela real).

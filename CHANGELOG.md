@@ -1,4 +1,17 @@
 # Changelog
+## [feat] O .ics compartilha no celular e o roteiro da revisão da E-004 (2026-12-11)
+
+O `.ics` da agenda não fica mais só na pasta no celular: depois de gravar em
+`<raiz>/exports/`, o app abre a **folha de compartilhamento** do sistema com o
+arquivo (`share_plus`, BSD-3) — dali o usuário manda para o Calendário, o e-mail
+ou o Drive. No desktop o diálogo de salvar continua. **Ressalva declarada:** no
+iPad a folha exige âncora (`sharePositionOrigin`); o escopo atual são iPhone e
+Android. **E-004 F8.1:** o [épico](docs/epics/E-004-previa-navegavel-das-telas.md)
+ganhou o **roteiro da revisão do dono** — como rodar a prévia, a tabela das 6
+famílias em mock com telas/estados e a pergunta central de cada uma, o que fica
+fora e como a resposta vira aprovação/ajuste/delta. F7 já estava fechada (0
+string de interface fora do ARB).
+
 ## [feat] Agenda no calendário e "Ouvir" na obra (2026-12-11)
 
 Duas ações que fecham o ciclo **obra → link → agenda**. **(1) `.ics`:** a ponte
