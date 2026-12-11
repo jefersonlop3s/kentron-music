@@ -4427,3 +4427,9 @@ Sincronizado/Livre/Pausado — sem botão morto.
 O defeito era nosso: o `AndroidEqualizer` era criado em toda plataforma. Agora só
 no Android; o player no macOS toca (posição 1500 ms, sem erro) e o E2E captura o
 Estudo de novo.
+
+## 2026-12-11 · Sessão local do palco
+
+`SessaoDePalco` (canônica × local) com Pausar, Desligar sync, ReSync e Retomar no
+leitor; 6 testes da sessão, 2 de tela, 3 de usabilidade e E2E em macOS/Android/iOS.
+O mesh é o próximo degrau.

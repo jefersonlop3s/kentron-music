@@ -1143,5 +1143,13 @@
   "ajustesSistemaGermanExemplo": "C, D, E, H (B)",
   "ajustesSistemaNashvilleExemplo": "1, 4, 5, b7 (from the work key)",
   "ajustesSistemaSalvo": "Notation system saved.",
-  "ajustesSistemaFalhou": "Could not save the notation system"
+  "ajustesSistemaFalhou": "Could not save the notation system",
+  "sessaoSincronizada": "Synced",
+  "sessaoLivre": "Free",
+  "sessaoPausada": "Paused",
+  "sessaoPausar": "Pause",
+  "sessaoRetomar": "Resume",
+  "sessaoRetomarSync": "Resume with sync",
+  "sessaoDesligarSync": "Turn off sync",
+  "sessaoReSync": "ReSync with the band"
 }

@@ -33,12 +33,14 @@ Entregar o **palco ao vivo conectado**: a banda executa o setlist na rede local,
 O músico pode estar **fora do sync** (leitura atrasada, olhando a cifra) e precisa de controle próprio. Os botões só existem **com sessão** — sem sessão não há botão morto, e o estado é dito: **Sincronizado · Livre · Pausado**.
 
 - [x] **F2.6a — andar na playlist sem sync** *(entregue 2026-12-11, local)*: barra **Anterior / Próxima** no rodapé do leitor, com o contador; funciona com a ordem da agenda/ensaio, mesmo sem sessão. **Medido:** 1 teste de tela.
-- [ ] **F2.6b — Pausar/Retomar**: pausa o **Master Clock** e a posição para o músico; a cifra congela onde ele está. Retomar volta de onde pausou (com contagem regressiva, quando houver sessão).
-- [ ] **F2.6c — Desligar Sync**: o músico **sai** do sync e passa a navegar livre (Anterior/Próxima locais); o app **para de seguir** a posição da sessão e diz "Livre".
-- [ ] **F2.6d — ReSync com a banda**: pede a posição atual ao líder (ACK) e volta a seguir; sem resposta, diz **"sem sessão"** — não finge que voltou.
-- [ ] **F2.6e — Retomar com sync geral**: o líder retoma a sessão para **todos** (a decisão é dele, o "todos concordarem" é social); os seguidores recebem a contagem e voltam juntos.
+- [x] **F2.6b — Pausar/Retomar** *(local entregue 2026-12-11)*: a canônica congela; a leitura local pode andar; **Retomar com sync** volta à canônica e sincroniza. **Falta:** congelar o Master Clock e a contagem regressiva do mesh.
+- [x] **F2.6c — Desligar Sync** *(local entregue 2026-12-11)*: o músico passa a **Livre**; anda a playlist e a canônica fica onde a banda está. **Falta:** o líder remoto.
+- [x] **F2.6d — ReSync** *(local entregue 2026-12-11)*: volta à posição canônica e sincroniza. **Falta:** pedir a posição ao líder (ACK) e dizer "sem sessão" quando ele não responde.
+- [x] **F2.6e — Retomar com sync** *(local entregue 2026-12-11)*: retoma e volta à canônica. **Falta:** o "para todos" (os seguidores recebem a contagem pelo mesh).
 
 **Regra de estado:** `Sincronizado` (segue o líder) · `Livre` (desligado, anda sozinho) · `Pausado` (congelado). Cada botão só aparece no estado em que faz sentido; o músico nunca toca num botão que não muda nada.
+
+**Sessão local entregue (2026-12-11):** `SessaoDePalco` com **posição canônica** e **posição local**; o leitor mostra os controles (Pausar, Desligar sync, ReSync, Retomar com sync) e a barra Anterior/Próxima. **Testes:** 6 unitários da sessão, 2 de tela do leitor, 3 de usabilidade (celular/tablet/desktop) e **1 E2E na plataforma** rodado em **macOS, Android (emulador) e iOS (simulador)** — os três verdes. **Falta:** o mesh (posição do líder por rede) e o ACK.
 
 ### F3 · Master Clock e cues (crate `stage_clock`)
 - [ ] **F3.1** Master Clock autoritativo (BPM, fórmula, compasso, subdivisão, drift) com tap tempo e correção de drift (meta do dono: < 0,5 ms/30 min).

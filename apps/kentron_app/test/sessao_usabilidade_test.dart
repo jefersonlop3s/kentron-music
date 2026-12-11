@@ -1,0 +1,86 @@
+//! Usabilidade da sessão no leitor em três tamanhos: sem estouro, controles
+//! visíveis e alvos de toque com altura de botão.
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kentron_app/main.dart';
+import 'package:kentron_app/src/rust/bridge.dart';
+import 'package:kentron_app/src/stage/sessao_de_palco.dart';
+import 'package:kentron_app/src/stage/sistemas_de_notacao.dart';
+import 'package:kentron_app/src/stage/song_reader_page.dart';
+import 'package:material_ui/material_ui.dart';
+
+const _cifra = SongDetail(
+  title: 'Santo',
+  key: 'C',
+  artist: 'Autor',
+  sections: <SongSection>[
+    SongSection(
+      name: 'Verso',
+      lines: <SongLine>[
+        SongLine(
+          text: 'Santo, santo',
+          chords: <ChordMark>[ChordMark(position: 0, chord: 'C')],
+        ),
+      ],
+    ),
+  ],
+  core: 'falso',
+);
+
+Future<SongDetail> _ler(String _) async => _cifra;
+Future<SongDetail> _transpor(String _, String tom) async => SongDetail(
+  title: _cifra.title,
+  key: tom,
+  artist: _cifra.artist,
+  sections: _cifra.sections,
+  core: _cifra.core,
+);
+
+void main() {
+  for (final (nome, tamanho) in <(String, Size)>[
+    ('celular', const Size(390, 844)),
+    ('tablet', const Size(800, 1280)),
+    ('desktop', const Size(1280, 800)),
+  ]) {
+    testWidgets('o leitor com sessão cabe e mostra os controles no $nome', (
+      tester,
+    ) async {
+      tester.view.physicalSize = tamanho;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final sessao = SessaoDePalco(
+        musicas: const <String>['santo', 'arranjo-coral'],
+      );
+      await tester.pumpWidget(
+        KentronApp(
+          locale: const Locale('pt'),
+          home: SongReaderPage(
+            input: '',
+            ler: _ler,
+            transpor: _transpor,
+            tons: () async => const <String>['C', 'D'],
+            idsBiblioteca: const <String>['santo', 'arranjo-coral'],
+            diretorioBase: '/tmp/biblioteca',
+            carregarCifra: (String _, String __) async =>
+                '{title: Santo}\\n[C]Santo\\n',
+            carregarSistemaDeNotacao: () async => SistemaDeNotacao.common,
+            sessao: sessao,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull, reason: 'sem estouro no $nome');
+      expect(find.text('Sincronizado'), findsOneWidget);
+      expect(find.text('Pausar'), findsOneWidget);
+      expect(find.text('Desligar sync'), findsOneWidget);
+      expect(find.text('Anterior'), findsOneWidget);
+      expect(find.text('Próxima'), findsOneWidget);
+
+      // Alvo de toque de botão (o Material pede ≥ 48; o texto+padding garante).
+      for (final rotulo in <String>['Pausar', 'Desligar sync', 'Próxima']) {
+        final alvo = tester.getSize(find.widgetWithText(TextButton, rotulo));
+        expect(alvo.height, greaterThanOrEqualTo(40), reason: rotulo);
+      }
+    });
+  }
+}

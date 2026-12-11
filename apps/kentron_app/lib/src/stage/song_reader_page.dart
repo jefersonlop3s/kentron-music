@@ -6,6 +6,7 @@ import 'package:kentron_app/src/stage/chord_line.dart';
 import 'package:kentron_app/src/stage/links_de_audio.dart';
 import 'package:kentron_app/src/stage/projection_link.dart';
 import 'package:kentron_app/src/stage/projection_page.dart';
+import 'package:kentron_app/src/stage/sessao_de_palco.dart';
 import 'package:kentron_app/src/stage/sistemas_de_notacao.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -69,6 +70,7 @@ class SongReaderPage extends StatefulWidget {
     this.lerLinks = lerLinksDaObraDoNucleo,
     this.abrirUrl = abrirUrlExterna,
     this.carregarSistemaDeNotacao = carregarSistema,
+    this.sessao,
   });
 
   /// A cifra em ChordPro, como veio do arquivo ou do exemplo.
@@ -115,6 +117,10 @@ class SongReaderPage extends StatefulWidget {
   /// O sistema de notação (Ajustes). Injetável para o teste ser hermético.
   final Future<SistemaDeNotacao> Function() carregarSistemaDeNotacao;
 
+  /// A sessão do palco (E-006 F2.6). Quando existe, o leitor mostra os controles
+  /// de autonomia (pausar, desligar sync, reSync) e a barra anda a sessão.
+  final SessaoDePalco? sessao;
+
   @override
   State<SongReaderPage> createState() => _SongReaderPageState();
 }
@@ -126,7 +132,8 @@ class _SongReaderPageState extends State<SongReaderPage> {
   bool _palco = false;
   bool _trocandoTom = false;
   SistemaDeNotacao _sistema = SistemaDeNotacao.common;
-  late int _indiceBiblioteca = widget.indiceNaBiblioteca;
+  late int _indiceBiblioteca =
+      widget.sessao?.local ?? widget.indiceNaBiblioteca;
 
   /// ChordPro da obra aberta por último: é dele que a transposição parte.
   ///
@@ -137,6 +144,7 @@ class _SongReaderPageState extends State<SongReaderPage> {
   @override
   void initState() {
     super.initState();
+    widget.sessao?.addListener(_aoMudarSessao);
     widget.carregarSistemaDeNotacao().then((valor) {
       if (mounted) setState(() => _sistema = valor);
     });
@@ -252,6 +260,11 @@ class _SongReaderPageState extends State<SongReaderPage> {
   }
 
   void _anterior() {
+    final sessao = widget.sessao;
+    if (sessao != null) {
+      sessao.anterior();
+      return;
+    }
     if (!_temAnterior) return;
     setState(() {
       _indiceBiblioteca -= 1;
@@ -262,6 +275,11 @@ class _SongReaderPageState extends State<SongReaderPage> {
   }
 
   void _proxima() {
+    final sessao = widget.sessao;
+    if (sessao != null) {
+      sessao.proxima();
+      return;
+    }
     if (!_temProxima) return;
     setState(() {
       _indiceBiblioteca += 1;
@@ -269,6 +287,29 @@ class _SongReaderPageState extends State<SongReaderPage> {
       _erro = null;
     });
     _carregarDaLista(_indiceBiblioteca);
+  }
+
+  /// A sessão pediu outra posição (ou mudou de estado): carrega a obra e
+  /// redesenha os controles.
+  void _aoMudarSessao() {
+    if (!mounted) return;
+    final sessao = widget.sessao!;
+    if (sessao.local != _indiceBiblioteca) {
+      setState(() {
+        _indiceBiblioteca = sessao.local;
+        _cifra = null;
+        _erro = null;
+      });
+      _carregarDaLista(_indiceBiblioteca);
+    } else {
+      setState(() {});
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.sessao?.removeListener(_aoMudarSessao);
+    super.dispose();
   }
 
   Future<void> _transporPara(String tom) async {
@@ -494,9 +535,56 @@ class _SongReaderPageState extends State<SongReaderPage> {
               ],
             ),
           ),
+        if (widget.sessao != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+            child: Wrap(
+              spacing: 6,
+              runSpacing: 2,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: <Widget>[
+                Icon(Icons.hub_outlined, size: 14, color: cor),
+                Text(
+                  _rotuloDaSessao(l10n, widget.sessao!.estado),
+                  style: _mono.copyWith(color: cor, fontSize: 11),
+                ),
+                if (widget.sessao!.sincronizado) ...<Widget>[
+                  TextButton(
+                    onPressed: widget.sessao!.pausar,
+                    child: Text(l10n.sessaoPausar),
+                  ),
+                  TextButton(
+                    onPressed: widget.sessao!.desligarSync,
+                    child: Text(l10n.sessaoDesligarSync),
+                  ),
+                ] else if (widget.sessao!.livre) ...<Widget>[
+                  TextButton(
+                    onPressed: widget.sessao!.pausar,
+                    child: Text(l10n.sessaoPausar),
+                  ),
+                  TextButton(
+                    onPressed: widget.sessao!.reSync,
+                    child: Text(l10n.sessaoReSync),
+                  ),
+                ] else ...<Widget>[
+                  TextButton(
+                    onPressed: widget.sessao!.retomar,
+                    child: Text(l10n.sessaoRetomarSync),
+                  ),
+                ],
+              ],
+            ),
+          ),
       ],
     );
   }
+
+  String _rotuloDaSessao(CoreL10n l10n, EstadoDaSessao estado) =>
+      switch (estado) {
+        EstadoDaSessao.sincronizado => l10n.sessaoSincronizada,
+        EstadoDaSessao.livre => l10n.sessaoLivre,
+        EstadoDaSessao.pausado => l10n.sessaoPausada,
+      };
 }
 
 /// Uma seção: o nome entre colchetes e as linhas com acorde sobre a letra.

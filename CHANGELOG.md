@@ -1,4 +1,17 @@
 # Changelog
+## [feat] Sessão local do palco: pausar, desligar sync, reSync e retomar (2026-12-11)
+
+A **E-006 F2.6** chega no primeiro degrau: uma **sessão local** (`SessaoDePalco`)
+com **posição canônica** (a da banda) e **posição local** (a leitura do músico).
+No leitor: **Pausar** (a canônica congela), **Desligar sync** (passa a **Livre** e
+anda sozinho), **ReSync** (volta à posição da banda) e **Retomar com sync** — com
+o estado visível (**Sincronizado · Livre · Pausado**) e a barra Anterior/Próxima.
+A sessão nasce ao abrir o evento/ensaio. **Ainda é local**: o mesh (posição do
+líder por rede e ACK) é o próximo degrau. **Testes:** 6 da sessão, 2 do leitor,
+**3 de usabilidade** (celular/tablet/desktop, sem estouro e alvos de toque) e
+**E2E na plataforma rodado em macOS, Android (emulador) e iOS (simulador)** — os
+três verdes. `flutter test` **308**.
+
 ## [fix] O equalizador do `just_audio` só entra no Android (2026-12-11)
 
 O GAP do Estudo no macOS era **nosso**: o `JustAudioEngine` criava um

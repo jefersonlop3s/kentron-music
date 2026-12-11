@@ -4,6 +4,7 @@ import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/stage/chord_line.dart';
 import 'package:kentron_app/src/stage/projection_page.dart';
+import 'package:kentron_app/src/stage/sessao_de_palco.dart';
 import 'package:kentron_app/src/stage/sistemas_de_notacao.dart';
 import 'package:kentron_app/src/stage/song_reader_page.dart';
 import 'package:material_ui/material_ui.dart';
@@ -656,5 +657,76 @@ void main() {
     await tester.tap(find.widgetWithText(TextButton, 'Previous'));
     await tester.pumpAndSettle();
     expect(pedidos, <String>['santo', 'arranjo-coral', 'santo']);
+  });
+
+  testWidgets('a sessão mostra os controles e pausa/retoma com sync', (
+    tester,
+  ) async {
+    final sessao = SessaoDePalco(
+      musicas: const <String>['santo', 'arranjo-coral'],
+    );
+    await tester.pumpWidget(
+      _montar(
+        SongReaderPage(
+          input: '',
+          ler: _ler,
+          transpor: _transpor,
+          tons: _tons,
+          idsBiblioteca: const <String>['santo', 'arranjo-coral'],
+          diretorioBase: '/tmp/biblioteca',
+          carregarCifra: (String _, String __) async => '{title: Santo}\n[C]x\n',
+          carregarSistemaDeNotacao: () async => SistemaDeNotacao.common,
+          sessao: sessao,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Synced'), findsOneWidget);
+
+    await tester.tap(find.text('Pause'));
+    await tester.pumpAndSettle();
+    expect(find.text('Paused'), findsOneWidget);
+
+    await tester.tap(find.text('Resume with sync'));
+    await tester.pumpAndSettle();
+    expect(find.text('Synced'), findsOneWidget);
+  });
+
+  testWidgets('desligar sync libera a leitura e o reSync volta à banda', (
+    tester,
+  ) async {
+    final sessao = SessaoDePalco(
+      musicas: const <String>['santo', 'arranjo-coral'],
+    );
+    await tester.pumpWidget(
+      _montar(
+        SongReaderPage(
+          input: '',
+          ler: _ler,
+          transpor: _transpor,
+          tons: _tons,
+          idsBiblioteca: const <String>['santo', 'arranjo-coral'],
+          diretorioBase: '/tmp/biblioteca',
+          carregarCifra: (String _, String __) async => '{title: Santo}\n[C]x\n',
+          carregarSistemaDeNotacao: () async => SistemaDeNotacao.common,
+          sessao: sessao,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Turn off sync'));
+    await tester.pumpAndSettle();
+    expect(find.text('Free'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(TextButton, 'Next'));
+    await tester.pumpAndSettle();
+    expect(sessao.local, 1);
+    expect(sessao.canonico, 0, reason: 'a banda ficou onde estava');
+
+    await tester.tap(find.text('ReSync with the band'));
+    await tester.pumpAndSettle();
+    expect(sessao.local, 0);
+    expect(find.text('Synced'), findsOneWidget);
   });
 }

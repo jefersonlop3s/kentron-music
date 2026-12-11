@@ -8,6 +8,7 @@ import 'package:kentron_app/src/stage/ensaio_page.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
 import 'package:kentron_app/src/stage/menu_principal.dart';
 import 'package:kentron_app/src/stage/library_page.dart';
+import 'package:kentron_app/src/stage/sessao_de_palco.dart';
 import 'package:kentron_app/src/stage/song_reader_page.dart';
 import 'package:kentron_app/src/stage/uso_page.dart';
 import 'package:material_ui/material_ui.dart';
@@ -45,7 +46,13 @@ typedef RepetirEvento =
 /// Abre um setlist no Modo Palco: o leitor carrega cada obra **pelo id** e o
 /// diretório base diz de onde; a ordem é a da agenda.
 Widget abrirSetlistNoPalco(List<String> ids, String diretorio) =>
-    SongReaderPage(input: '', idsBiblioteca: ids, diretorioBase: diretorio);
+    SongReaderPage(
+      input: '',
+      idsBiblioteca: ids,
+      diretorioBase: diretorio,
+      // A sessão nasce com a ordem do evento/ensaio; é local até o mesh (E-006).
+      sessao: SessaoDePalco(musicas: ids),
+    );
 
 /// Abre o editor de evento de verdade (o que chama a ponte na montagem para os
 /// tons). Injetável para o teste de widget da agenda não depender de FFI.

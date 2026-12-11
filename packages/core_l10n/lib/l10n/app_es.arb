@@ -561,5 +561,13 @@
   "ajustesSistemaGermanExemplo": "C, D, E, H (Si)",
   "ajustesSistemaNashvilleExemplo": "1, 4, 5, b7 (por el tono de la obra)",
   "ajustesSistemaSalvo": "Sistema de notación guardado.",
-  "ajustesSistemaFalhou": "No se pudo guardar el sistema de notación"
+  "ajustesSistemaFalhou": "No se pudo guardar el sistema de notación",
+  "sessaoSincronizada": "Sincronizado",
+  "sessaoLivre": "Libre",
+  "sessaoPausada": "Pausado",
+  "sessaoPausar": "Pausar",
+  "sessaoRetomar": "Reanudar",
+  "sessaoRetomarSync": "Reanudar con sync",
+  "sessaoDesligarSync": "Desconectar sync",
+  "sessaoReSync": "ReSync con la banda"
 }
