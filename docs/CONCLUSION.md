@@ -4275,3 +4275,8 @@ conta/nuvem/merge. Estudo segue offline. Cifra correta é pré-requisito.
 `agenda_ics` com 5 testes (VEVENT por evento, repertório, sem data fora, escape,
 data inválida). Backup desenhado com a regra do dono: só "backup"/"restaurar",
 stems opcionais, manifesto com hash, conflito que pergunta.
+
+## 2026-12-10 · ADR-0034 aceita (backup por seleção + ICS)
+
+Formaliza o nome (só backup/restaurar), a seleção por item, o `.zip` com manifesto
+e hash, a restauração do recorte com conflito que pergunta, e o `.ics` da agenda.

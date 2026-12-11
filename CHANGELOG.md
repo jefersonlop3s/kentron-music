@@ -1,4 +1,15 @@
 # Changelog
+## [docs] ADR-0034 aceita: backup por seleção e agenda no calendário (2026-12-10)
+
+O dono aceitou a **ADR-0034**, que formaliza o que estava só em insight: a
+feature se chama **"Backup"/"Restaurar"** (nunca compartilhar — ADR-0012);
+**seleção** por obra/evento com stems opcionais e total estimado; `.zip` com
+**manifesto e hash**; restauração do **recorte** (não apaga o que ficou de fora) e
+**conflito que pergunta**; e o **`.ics`** com um VEVENT por evento, dia inteiro,
+repertório na descrição e data inválida fora. Alternativas rejeitadas e riscos
+registrados (o arquivo leve é fácil de repassar; a mitigação é não chamar de
+compartilhar e não distribuir nada).
+
 ## [feat] ICS da agenda no núcleo; backup e restauração com o nome certo (2026-12-10)
 
 `agenda_ics` no núcleo: `.ics` (RFC 5545) com **um VEVENT por evento**, repertório

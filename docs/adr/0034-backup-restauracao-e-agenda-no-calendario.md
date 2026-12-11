@@ -1,0 +1,83 @@
+# ADR-0034: Backup e restauração (por seleção) e agenda no calendário do aparelho
+
+**Status**: **Aceito pelo dono em 2026-12-10**
+**Data**: 2026-12-10
+**Repositório(s) afetado(s)**: kentron-music
+
+## Contexto
+
+O acervo do usuário (cifras, agenda, fichas, stems gerados do áudio dele) vive
+**só no aparelho**. Trocar de celular, perder o aparelho ou querer levar o acervo
+para outro dispositivo **hoje não tem caminho** — e o `bundle_store` só sabe
+exportar **um** bundle.
+
+Duas pressões puxam em direções opostas:
+
+1. **Portabilidade**: o usuário precisa levar o próprio trabalho consigo.
+2. **Licença**: o Kentron carrega cifra/letra de origem declarada; qualquer coisa
+   com nome de "compartilhar" vira, na prática, canal de redistribuição — o que o
+   projeto evita desde as duas letras removidas do repositório (2026-11-27,
+   ADR-0012).
+
+Além disso, o compromisso da agenda **vive só no app**: o músico não tem o culto
+no calendário do celular, e a equipe de mídia não vê o evento na agenda comum.
+
+## Decisão
+
+1. **A feature se chama "Backup" e "Restaurar"** — e nada mais. Nome, texto e
+   ícone não usam "compartilhar", "enviar para a banda", "exportar acervo" ou
+   "sincronizar músicas". O que existe é **cópia dos dados do próprio usuário**,
+   para ele mesmo (outro aparelho dele, ou o mesmo após perda/troca). O app **não
+   hospeda nem distribui** conteúdo; o arquivo sai da máquina do usuário.
+2. **O backup é por seleção, não "tudo"**: o usuário marca **obras**, **eventos**
+   e, **por obra**, se quer os **stems**. Padrão: texto (cifras, fichas, agenda)
+   marcado; **stems desmarcados** — são eles que pesam (centenas de MB por
+   música). A tela mostra o **total estimado antes de gerar**.
+3. **Formato**: um `.zip` com **manifesto** (`manifest.json`): versão do esquema,
+   data, o que foi incluído e o **hash** de cada arquivo. **Não entram** modelo
+   ONNX e caches (reinstaláveis); **áudio original não entra por padrão** (obra de
+   terceiro).
+4. **Restauração aplica só o recorte que veio.** O que não veio fica como está —
+   restaurar um backup antigo **não apaga** trabalho novo.
+5. **Conflito pergunta**: obra com o mesmo `id` → a tela oferece manter a local ou
+   a do arquivo; **nunca sobrescreve em silêncio**. Sem `id`, entra como nova.
+6. **Agenda no calendário do aparelho**: exportação **`.ics`** (iCalendar RFC
+   5545), um `VEVENT` por evento, `DTSTART;VALUE=DATE` (dia inteiro, sem fuso — a
+   agenda não tem hora), repertório com tom na descrição, `UID` **estável** para
+   não duplicar em importações repetidas. Evento **sem data** fica fora; **data
+   inválida não vira compromisso**.
+
+## Alternativas rejeitadas
+
+- **Backup sempre completo**: um ZIP com stems de um repertório passa de
+  gigabytes; o usuário pagaria o custo do que não quer.
+- **"Compartilhar acervo"**: transformaria o app em canal de redistribuição de
+  cifra/letra de origem declarada — colide com a ADR-0012.
+- **Sincronização como forma de backup** (R2): acopla portabilidade a rede, e
+  portabilidade tem de funcionar **offline**, hoje.
+- **Restauração que substitui a biblioteca**: um backup antigo apagaria trabalho
+  novo; rejeitado.
+- **`.ics` com hora**: a agenda não tem hora; inventar uma criaria compromisso no
+  horário errado.
+
+## Consequências
+
+- **Ganho:** o acervo deixa de ser refém de um aparelho; um recorte só de texto
+  fica na casa de **centenas de KB** e viaja em segundos; e o culto aparece no
+  calendário que a equipe já usa.
+- **Custo:** um formato a versionar (manifesto), uma tela com seleção e conflito, e
+  a responsabilidade de manter o esquema estável entre versões.
+- **Risco assumido:** o arquivo, por ser leve, é fácil de repassar. A mitigação é
+  a da decisão 1 — **o produto não chama isso de compartilhar e não distribui
+  nada**; o conteúdo de terceiro segue a regra de origem declarada (ADR-0012).
+- **Fora de escopo:** sincronização entre membros (sessão ao vivo) é outra
+  decisão, registrada em [sync ao vivo](../insights/2026-12-10-sync-ao-vivo-na-banda.md);
+  esta ADR **não** a cobre.
+
+## Referências
+
+- [Backup e restauração — desenho](../insights/2026-12-10-backup-e-restauracao.md)
+- [ADR-0006](0006-persistencia-da-biblioteca.md) — persistência local
+- [ADR-0012](0012-letra-e-dominio-publico.md) — letra e domínio público
+- [ADR-0022](0022-identidade-sincronizacao-e-backup.md) — identidade, sincronização e backup (R2)
+- Núcleo: `agenda_ics` (5 testes) e `bundle_store::export_bundle`/`import_bundle`
