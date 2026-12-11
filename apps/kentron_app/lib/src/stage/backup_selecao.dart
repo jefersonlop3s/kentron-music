@@ -1,0 +1,66 @@
+import 'package:kentron_app/src/rust/bridge.dart';
+
+/// As categorias que o catálogo do núcleo usa (ADR-0034).
+///
+/// O `caminho` de cada item é a **chave** da seleção: é o que o manifesto
+/// registra e o que a restauração compara.
+const String categoriaTexto = 'texto';
+const String categoriaAgenda = 'agenda';
+const String categoriaStem = 'stem';
+const String categoriaAudio = 'audio';
+
+const List<String> categoriasDoBackup = <String>[
+  categoriaTexto,
+  categoriaAgenda,
+  categoriaStem,
+  categoriaAudio,
+];
+
+/// O padrão da ADR-0034: **texto e agenda marcados**, stems e áudio (o peso)
+/// desmarcados. O usuário decide o que pesa; o que é leve não se perde por
+/// esquecimento.
+Set<String> selecaoPadrao(List<ItemDeBackupVisto> itens) => <String>{
+  for (final item in itens)
+    if (item.categoria == categoriaTexto || item.categoria == categoriaAgenda)
+      item.caminho,
+};
+
+/// O "total estimado antes de gerar" — soma só do que está marcado.
+///
+/// O núcleo expõe `u64` como `BigInt`, então a soma não perde precisão no Dart.
+BigInt totalMarcado(List<ItemDeBackupVisto> itens, Set<String> marcados) =>
+    itens
+        .where((item) => marcados.contains(item.caminho))
+        .fold(BigInt.zero, (soma, item) => soma + item.bytes);
+
+/// Tamanho legível para a tela. Sem casa decimal quando o número é inteiro
+/// (`12 MB`), com uma quando não é (`1.4 MB`) — o ponto é técnico e neutro.
+String formatarBytes(BigInt bytes) {
+  if (bytes < BigInt.from(1024)) return '${bytes.toInt()} B';
+  final b = bytes.toDouble();
+  if (b < 1024 * 1024) return '${(b / 1024).round()} KB';
+  if (b < 1024 * 1024 * 1024) {
+    final valor = b / (1024 * 1024);
+    final inteiro = valor.round();
+    return (valor - inteiro).abs() < 0.05
+        ? '$inteiro MB'
+        : '${valor.toStringAsFixed(1)} MB';
+  }
+  final valor = b / (1024 * 1024 * 1024);
+  final inteiro = valor.round();
+  return (valor - inteiro).abs() < 0.05
+      ? '$inteiro GB'
+      : '${valor.toStringAsFixed(1)} GB';
+}
+
+/// O nome do arquivo do backup: `backup-AAAA-MM-DD-HHMMSS.zip`.
+///
+/// A data entra no **nome** porque o usuário vive com vários backups na pasta e
+/// `backup.zip` sobrescreveria o anterior sem perguntar.
+String nomeDoBackup(DateTime quando) {
+  String dois(int n) => n.toString().padLeft(2, '0');
+  final data =
+      '${quando.year}-${dois(quando.month)}-${dois(quando.day)}'
+      '-${dois(quando.hour)}${dois(quando.minute)}${dois(quando.second)}';
+  return 'backup-$data.zip';
+}

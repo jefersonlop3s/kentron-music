@@ -449,7 +449,16 @@
   "stemsPresencaNota": "Realça 1,2–5 kHz e não altera o arquivo do stem.",
   "stemsPresencaEqSistema": "Usar o EQ do sistema (Android)",
   "audioImportCompassoAlternativa": "{a} ou {b}",
-  "@audioImportCompassoAlternativa": {"placeholders": {"a": {"type": "String"}, "b": {"type": "String"}}},
+  "@audioImportCompassoAlternativa": {
+    "placeholders": {
+      "a": {
+        "type": "String"
+      },
+      "b": {
+        "type": "String"
+      }
+    }
+  },
   "bibliotecaAdicionar": "Adicionar cifra",
   "bibliotecaRecarregar": "Recarregar",
   "audioImportCompassoAuto": "automático",
@@ -465,12 +474,45 @@
   "comumSalvar": "Salvar",
   "comumTentarNovamente": "Tentar novamente",
   "comumErro": "Erro: {detalhe}",
-  "@comumErro": {"placeholders": {"detalhe": {"type": "String"}}},
+  "@comumErro": {
+    "placeholders": {
+      "detalhe": {
+        "type": "String"
+      }
+    }
+  },
   "bibliotecaOrdenar": "Ordenar por",
   "ordemArtista": "Artista",
   "ordemMusica": "Música",
   "ordemTom": "Tonalidade original",
   "ordemAndamento": "Andamento (BPM)",
   "ordemCompasso": "Compasso",
-  "ordemEnsaio": "Ensaio: artista · tom · andamento · compasso"
+  "ordemEnsaio": "Ensaio: artista · tom · andamento · compasso",
+  "navBackup": "Backup",
+  "backupExplicacao": "Escolha o que entra no arquivo. Obras e agenda são leves; stems e áudio original pesam.",
+  "backupIncluir": "Incluir no backup",
+  "backupCategoriaTexto": "Obras e cifras",
+  "backupCategoriaAgenda": "Agenda",
+  "backupCategoriaStem": "Stems",
+  "backupCategoriaAudio": "Áudio original",
+  "backupTotal": "Total estimado: {tamanho}",
+  "backupGerar": "Backup",
+  "backupGerando": "Gerando…",
+  "backupGerado": "Backup criado: {caminho}",
+  "backupFalhou": "Não foi possível criar o backup.",
+  "backupRestaurar": "Restaurar",
+  "backupRestaurarAjuda": "Escolha um backup desta pasta. Num aparelho novo, copie o arquivo para cá antes.",
+  "backupSemArquivos": "Nenhum backup nesta pasta ainda.",
+  "backupConferir": "Conferir",
+  "backupPrevResumo": "{novos} novos · {iguais} iguais · {conflitos} conflitos",
+  "backupCorrompido": "Backup danificado: {n} arquivo(s) não conferem. Nada será restaurado.",
+  "backupConflitoManter": "Manter local",
+  "backupConflitoSubstituir": "Substituir pela versão do backup",
+  "backupAplicar": "Restaurar",
+  "backupRestaurado": "{n} arquivo(s) restaurado(s).",
+  "backupReligados": "{n} gravação(ões) religada(s) ao áudio.",
+  "backupNaoReligados": "{n} obra(s) sem religar — abra a obra e relocalize o áudio.",
+  "backupRestaurarFalhou": "Não foi possível restaurar.",
+  "backupConferirFalhou": "Não foi possível conferir o backup.",
+  "backupSemItens": "Nada na biblioteca ainda — importe uma obra para poder fazer backup."
 }

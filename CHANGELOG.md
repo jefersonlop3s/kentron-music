@@ -1,4 +1,18 @@
 # Changelog
+## [feat] Backup e Restaurar na tela (ADR-0034, passo 4) (2026-12-10)
+
+`BackupPage` (menu → **Backup**): catálogo por categoria com **tamanho de cada
+item**, **texto e agenda marcados por padrão** e **stems/áudio desmarcados** (o
+peso), **total estimado** antes de gerar. O arquivo vai para
+`<raiz do app>/backups/backup-AAAA-MM-DD-HHMMSS.zip` (data no nome: não sobrescreve
+o anterior). **Restaurar** lista essa pasta — num aparelho novo o usuário copia o
+`.zip` para cá —, mostra a **prévia** (novos · iguais · conflitos · corrompidos) e
+**só substitui o conflito marcado**; backup danificado não deixa aplicar. O áudio
+vem no recorte `audio/<obra>/` e a gravação é **religada pelo hash** (ADR-0025)
+quando o caminho antigo não existe. **10 testes novos** (4 da seleção pura + 6 da
+tela); l10n nos três idiomas (pt/en/es) com as variantes pt_PT dos termos
+`ficheiro`.
+
 ## [feat] Backup: ZIP64 com manifesto e restauração que pergunta (ADR-0034, passos 2–3) (2026-12-10)
 
 `backup::criar` gera o **ZIP64** com `manifest.json` primeiro (esquema, data,

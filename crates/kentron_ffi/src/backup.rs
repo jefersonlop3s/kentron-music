@@ -26,6 +26,10 @@ pub struct ItemDeBackup {
     pub nome: String,
     /// Caminho relativo à biblioteca — é o que o manifesto registra.
     pub caminho_relativo: String,
+    /// Para o **áudio**, que vive fora da biblioteca: o caminho de origem no
+    /// disco do usuário. `None` quando o arquivo já está dentro de `base_dir`
+    /// (ou quando o item é um diretório da biblioteca).
+    pub origem: Option<String>,
     /// Tamanho em bytes (soma dos arquivos, quando é diretório).
     pub bytes: u64,
 }
@@ -91,8 +95,39 @@ pub fn selecionar(base_dir: &Path) -> Result<Vec<ItemDeBackup>, String> {
                 categoria: "texto".to_owned(),
                 nome: nome_dir.clone(),
                 caminho_relativo: relativo(base_dir, &caminho),
+                origem: None,
                 bytes: tamanho(&caminho),
             });
+            // A gravação (áudio) é **referenciada** pelo meta.json e vive fora da
+            // biblioteca (ADR-0025). No backup ela passa a ter lugar próprio:
+            // `audio/<obra>/<arquivo>`, e a origem fica registrada para copiar.
+            if let Ok(bundle) = notation_bundle::bundle_store::load_bundle(&caminho) {
+                if let Some(gravacao) = bundle.versao().gravacao() {
+                    let origem = Path::new(gravacao.caminho());
+                    if origem.is_file() {
+                        let (rel, fonte) = match origem.strip_prefix(base_dir) {
+                            Ok(dentro) => (dentro.to_string_lossy().replace('\\', "/"), None),
+                            Err(_) => {
+                                let arquivo = origem
+                                    .file_name()
+                                    .map(|n| n.to_string_lossy().into_owned())
+                                    .unwrap_or_else(|| format!("{nome_dir}.audio"));
+                                (
+                                    format!("audio/{nome_dir}/{arquivo}"),
+                                    Some(gravacao.caminho().to_owned()),
+                                )
+                            }
+                        };
+                        itens.push(ItemDeBackup {
+                            categoria: "audio".to_owned(),
+                            nome: nome_dir.clone(),
+                            caminho_relativo: rel,
+                            origem: fonte,
+                            bytes: std::fs::metadata(origem).map(|m| m.len()).unwrap_or(0),
+                        });
+                    }
+                }
+            }
         }
     }
 
@@ -112,6 +147,7 @@ pub fn selecionar(base_dir: &Path) -> Result<Vec<ItemDeBackup>, String> {
                 categoria: "agenda".to_owned(),
                 nome: entrada.file_name().to_string_lossy().into_owned(),
                 caminho_relativo: relativo(base_dir, &caminho),
+                origem: None,
                 bytes: tamanho(&caminho),
             });
         }
@@ -133,6 +169,7 @@ pub fn selecionar(base_dir: &Path) -> Result<Vec<ItemDeBackup>, String> {
                 categoria: "stem".to_owned(),
                 nome: entrada.file_name().to_string_lossy().into_owned(),
                 caminho_relativo: relativo(base_dir, &caminho),
+                origem: None,
                 bytes: tamanho(&caminho),
             });
         }
@@ -329,8 +366,21 @@ pub fn criar(base_dir: &Path, destino: &Path, marcados: &[String]) -> Result<Man
         return Err("nenhum item marcado — o backup sairia vazio".to_owned());
     }
 
-    let mut entradas = Vec::new();
+    let mut entradas: Vec<(String, PathBuf)> = Vec::new();
     for item in &escolhidos {
+        // Áudio referenciado: um arquivo, arquivado em `audio/<obra>/<arquivo>`
+        // (o nome já está em `caminho_relativo`) e lido da **origem** no disco.
+        if let Some(origem) = item.origem.as_deref() {
+            let origem = PathBuf::from(origem);
+            if !origem.is_file() {
+                return Err(format!(
+                    "áudio marcado não existe mais: {} — desmarque ou relocalize",
+                    origem.display()
+                ));
+            }
+            entradas.push((item.caminho_relativo.clone(), origem));
+            continue;
+        }
         for arquivo in arquivos_de(base_dir, item) {
             let nome = arquivo
                 .strip_prefix(base_dir)
@@ -478,6 +528,11 @@ pub struct ResultadoDaRestauracao {
     /// Conflitos que o usuário escolheu manter locais.
     pub mantidos: Vec<String>,
     pub iguais: usize,
+    /// Obras cuja gravação foi **religada** ao áudio restaurado.
+    pub religados: Vec<String>,
+    /// Obras com áudio restaurado que **não** puderam ser religadas (a gravação
+    /// continua apontando para o caminho antigo); a tela diz quais.
+    pub nao_religados: Vec<String>,
 }
 
 /// Normaliza o caminho do manifesto e **recusa o que sairia da biblioteca**.
@@ -646,6 +701,59 @@ fn extrair_verificado(
     Ok(())
 }
 
+/// O que aconteceu ao tentar religar a gravação de uma obra restaurada.
+enum Relink {
+    /// O `meta.json` agora aponta para o áudio restaurado.
+    Feito,
+    /// A gravação continua válida no caminho antigo — nada a fazer.
+    JaApunta,
+    /// Restauramos áudio da obra, mas nenhum arquivo bate com o hash da gravação.
+    NaoEncontrado,
+    /// A obra restaurada não tem gravação declarada.
+    SemGravacao,
+}
+
+/// Religa a gravação de uma obra ao áudio que veio no backup.
+///
+/// Só age quando o caminho antigo **não existe** (aparelho novo): nesse caso,
+/// procura em `audio/<obra>/` o arquivo cujo sha256 é o da gravação — a
+/// identidade do vínculo é o hash, não o nome (ADR-0025) — e reescreve o
+/// `meta.json`. Arquivo com hash diferente **não** é religado.
+fn religar_audio(base_dir: &Path, id: &str) -> Result<Relink, String> {
+    let dir = base_dir.join(id);
+    let bundle =
+        notation_bundle::bundle_store::load_bundle(&dir).map_err(|e| format!("{id}: {e}"))?;
+    let Some(gravacao) = bundle.versao().gravacao() else {
+        return Ok(Relink::SemGravacao);
+    };
+    if Path::new(gravacao.caminho()).is_file() {
+        return Ok(Relink::JaApunta);
+    }
+    let pasta = base_dir.join("audio").join(id);
+    let Ok(entradas) = std::fs::read_dir(&pasta) else {
+        return Ok(Relink::NaoEncontrado);
+    };
+    for entrada in entradas.filter_map(Result::ok) {
+        let caminho = entrada.path();
+        if !caminho.is_file() {
+            continue;
+        }
+        if mir_engine::hash::hash_arquivo(&caminho)? != gravacao.hash() {
+            continue;
+        }
+        let mut nova =
+            notation_bundle::bundle::Gravacao::nova(gravacao.hash(), caminho.to_string_lossy());
+        if let Some(rotulo) = gravacao.rotulo() {
+            nova = nova.com_rotulo(rotulo);
+        }
+        let versao = bundle.versao().clone().com_gravacao(nova);
+        notation_bundle::bundle_store::save_bundle(&dir, &bundle.com_versao(versao), None)
+            .map_err(|e| format!("{id}: {e}"))?;
+        return Ok(Relink::Feito);
+    }
+    Ok(Relink::NaoEncontrado)
+}
+
 /// Aplica o backup: escreve os `novos` e os conflitos listados em `substituir`;
 /// **mantém** os demais conflitos.
 ///
@@ -682,6 +790,8 @@ pub fn aplicar(
         escritos: Vec::new(),
         mantidos: Vec::new(),
         iguais: previa.iguais.len(),
+        religados: Vec::new(),
+        nao_religados: Vec::new(),
     };
 
     for entrada in &manifesto.itens {
@@ -695,6 +805,25 @@ pub fn aplicar(
         let destino = base_dir.join(caminho_seguro(&entrada.caminho)?);
         extrair_verificado(&mut zip, entrada, &destino)?;
         resultado.escritos.push(entrada.caminho.clone());
+    }
+
+    // O áudio restaurado fica em `audio/<obra>/`; se a gravação ainda aponta para
+    // um caminho que não existe (aparelho novo), religa pelo hash.
+    let mut obras: Vec<&str> = resultado
+        .escritos
+        .iter()
+        .filter_map(|c| c.strip_prefix("audio/"))
+        .filter_map(|resto| resto.split('/').next())
+        .collect();
+    obras.sort_unstable();
+    obras.dedup();
+    for id in obras {
+        match religar_audio(base_dir, id) {
+            Ok(Relink::Feito) => resultado.religados.push(id.to_owned()),
+            Ok(Relink::NaoEncontrado) => resultado.nao_religados.push(id.to_owned()),
+            Ok(Relink::JaApunta | Relink::SemGravacao) => {}
+            Err(_) => resultado.nao_religados.push(id.to_owned()),
+        }
     }
     Ok(resultado)
 }
@@ -985,5 +1114,145 @@ mod testes_da_restauracao {
         zip_manual(&zip, None, &[("obra-a/song.cho", b"abc")]);
         let erro = ler_manifesto(&zip).expect_err("sem manifesto");
         assert!(erro.contains("sem manifest.json"), "{erro}");
+    }
+}
+
+#[cfg(test)]
+mod testes_do_audio_no_backup {
+    use super::*;
+
+    struct Scratch(PathBuf);
+
+    impl Scratch {
+        fn novo(nome: &str) -> Self {
+            let base = std::env::temp_dir().join(format!(
+                "kentron-audio-backup-{}-{nome}",
+                std::process::id()
+            ));
+            let _ = std::fs::remove_dir_all(&base);
+            std::fs::create_dir_all(&base).expect("scratch");
+            Self(base)
+        }
+    }
+
+    impl Drop for Scratch {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    fn escrever(caminho: &Path, dados: &[u8]) {
+        std::fs::create_dir_all(caminho.parent().expect("pai")).expect("dir");
+        std::fs::write(caminho, dados).expect("arquivo");
+    }
+
+    /// Cria a obra **pelo modelo real** (`SongBundle` + `Gravacao`), não por JSON
+    /// à mão: o teste vale enquanto o contrato do `meta.json` valer.
+    fn obra_com_gravacao(base: &Path, id: &str, audio: &Path) {
+        use notation_bundle::bundle::{Gravacao, SongBundle, SongId, Versao};
+        let song =
+            notation_bundle::chordpro::ChordProParser::parse("{title: Santo}\n[G]San[Em]to\n")
+                .expect("cifra");
+        let hash = mir_engine::hash::hash_arquivo(audio).expect("hash do áudio");
+        let versao = Versao::nova().com_gravacao(Gravacao::nova(hash, audio.to_string_lossy()));
+        let bundle = SongBundle::new(SongId::new(id).expect("id"), song)
+            .expect("bundle")
+            .com_versao(versao);
+        notation_bundle::bundle_store::save_bundle(&base.join(id), &bundle, None)
+            .expect("salvar obra");
+    }
+
+    #[test]
+    fn catalogo_lista_o_audio_fora_da_biblioteca() {
+        let s = Scratch::novo("catalogo");
+        let base = s.0.join("lib");
+        let audio = s.0.join("fora").join("gravacao.wav");
+        escrever(&audio, &[9u8; 300]);
+        obra_com_gravacao(&base, "obra-a", &audio);
+
+        let itens = selecionar(&base).expect("catálogo");
+        let audio_item = itens
+            .iter()
+            .find(|i| i.categoria == "audio")
+            .unwrap_or_else(|| panic!("faltou o áudio: {itens:?}"));
+        assert_eq!(audio_item.caminho_relativo, "audio/obra-a/gravacao.wav");
+        assert_eq!(
+            audio_item.origem.as_deref(),
+            Some(audio.to_str().expect("utf-8"))
+        );
+        assert_eq!(audio_item.bytes, 300);
+    }
+
+    #[test]
+    fn backup_leva_o_audio_e_a_restauracao_religa_pelo_hash() {
+        let s = Scratch::novo("religa");
+        let base = s.0.join("lib");
+        let audio = s.0.join("fora").join("gravacao.wav");
+        escrever(&audio, &[9u8; 300]);
+        let esperado = mir_engine::hash::hash_arquivo(&audio).expect("hash");
+        obra_com_gravacao(&base, "obra-a", &audio);
+
+        let zip = s.0.join("backup.zip");
+        criar(
+            &base,
+            &zip,
+            &["obra-a".to_owned(), "audio/obra-a/gravacao.wav".to_owned()],
+        )
+        .expect("criar");
+
+        // No aparelho novo o áudio original não existe: é o caso que pede religar.
+        std::fs::remove_file(&audio).expect("apagar original");
+        let novo = s.0.join("aparelho-novo");
+        let r = aplicar(&novo, &zip, &[]).expect("aplicar");
+        assert_eq!(r.religados, vec!["obra-a".to_owned()], "{r:?}");
+
+        let restaurado = novo.join("audio").join("obra-a").join("gravacao.wav");
+        assert_eq!(
+            std::fs::read(&restaurado).expect("áudio restaurado").len(),
+            300
+        );
+        let bundle = notation_bundle::bundle_store::load_bundle(&novo.join("obra-a"))
+            .expect("meta restaurado");
+        let gravacao = bundle.versao().gravacao().expect("gravação");
+        assert_eq!(gravacao.caminho(), restaurado.to_string_lossy());
+        assert_eq!(gravacao.hash(), esperado);
+    }
+
+    #[test]
+    fn sem_o_audio_o_backup_e_valido_e_a_obra_fica_sem_audio() {
+        let s = Scratch::novo("sem-audio");
+        let base = s.0.join("lib");
+        let audio = s.0.join("fora").join("gravacao.wav");
+        escrever(&audio, &[9u8; 300]);
+        obra_com_gravacao(&base, "obra-a", &audio);
+
+        let zip = s.0.join("backup.zip");
+        let manifesto = criar(&base, &zip, &["obra-a".to_owned()]).expect("criar");
+        assert!(
+            manifesto
+                .itens
+                .iter()
+                .all(|i| !i.caminho.starts_with("audio/")),
+            "só texto: {}",
+            manifesto.itens.len()
+        );
+
+        // O aparelho novo não tem o áudio original: a obra degrada para "sem áudio"
+        // (decisão 4 da ADR), sem inventar arquivo nem religar à toa.
+        std::fs::remove_file(&audio).expect("apagar original");
+        let novo = s.0.join("aparelho-novo");
+        let r = aplicar(&novo, &zip, &[]).expect("aplicar");
+        assert!(r.religados.is_empty());
+        assert!(
+            r.nao_religados.is_empty(),
+            "não havia áudio a religar: {r:?}"
+        );
+        let bundle =
+            notation_bundle::bundle_store::load_bundle(&novo.join("obra-a")).expect("meta");
+        let caminho = bundle.versao().gravacao().expect("gravação").caminho();
+        assert!(
+            !Path::new(caminho).exists(),
+            "continua apontando o caminho antigo"
+        );
     }
 }

@@ -3542,6 +3542,159 @@ fn key_note(key: &str) -> Result<Note, String> {
         .map_err(|_| format!("tom inválido: {key}"))
 }
 
+// ── Backup e restauração (ADR-0034) ────────────────────────────────────────
+//
+// A tela não lê disco: ela pede o catálogo, o total do recorte, a prévia de
+// restauração e o relatório. Nome de produto: **Backup** e **Restaurar** —
+// nunca "compartilhar" ou "exportar acervo" (ADR-0034, decisão 1).
+
+/// Uma linha do catálogo do backup, como a tela vê.
+#[derive(Debug, Clone)]
+pub struct ItemDeBackupVisto {
+    /// `texto` · `agenda` · `stem` · `audio`.
+    pub categoria: String,
+    pub nome: String,
+    /// Caminho relativo à biblioteca — é o que se marca.
+    pub caminho: String,
+    pub bytes: u64,
+}
+
+/// Um conflito: existe localmente e difere do backup.
+#[derive(Debug, Clone)]
+pub struct ConflitoVisto {
+    pub caminho: String,
+    pub sha256_local: String,
+    pub sha256_recebido: String,
+}
+
+/// A prévia da restauração — o que a tela mostra **antes** de aplicar.
+#[derive(Debug, Clone)]
+pub struct PreviaDaRestauracaoVista {
+    pub total: u32,
+    pub novos: Vec<String>,
+    pub iguais: Vec<String>,
+    pub conflitos: Vec<ConflitoVisto>,
+    pub corrompidos: Vec<String>,
+    /// `false` quando o backup está danificado: a tela não deixa aplicar.
+    pub pode_aplicar: bool,
+}
+
+/// O que a restauração fez.
+#[derive(Debug, Clone)]
+pub struct ResultadoDaRestauracaoVisto {
+    pub escritos: Vec<String>,
+    pub mantidos: Vec<String>,
+    pub iguais: u32,
+    /// Obras religadas ao áudio restaurado (pelo hash da gravação).
+    pub religados: Vec<String>,
+    /// Obras com áudio restaurado que ficaram sem religar.
+    pub nao_religados: Vec<String>,
+}
+
+/// O recorte gerado: quantos arquivos, quanto pesa, quando foi criado.
+#[derive(Debug, Clone)]
+pub struct ResumoDoBackupVisto {
+    pub arquivos: u32,
+    pub bytes: u64,
+    pub criado_em: String,
+}
+
+/// Lista o que dá para incluir no backup, **com o tamanho de cada item**.
+///
+/// # Errors
+///
+/// Diretório da biblioteca ausente.
+pub fn backup_selecionar(base_dir: String) -> Result<Vec<ItemDeBackupVisto>, String> {
+    let itens = crate::backup::selecionar(std::path::Path::new(&base_dir))?;
+    Ok(itens
+        .into_iter()
+        .map(|i| ItemDeBackupVisto {
+            categoria: i.categoria,
+            nome: i.nome,
+            caminho: i.caminho_relativo,
+            bytes: i.bytes,
+        })
+        .collect())
+}
+
+/// Gera o backup do recorte em `destino` (`.zip`).
+///
+/// # Errors
+///
+/// Recorte vazio, item ausente ou falha de escrita.
+pub fn backup_criar(
+    base_dir: String,
+    destino: String,
+    marcados: Vec<String>,
+) -> Result<ResumoDoBackupVisto, String> {
+    let manifesto = crate::backup::criar(
+        std::path::Path::new(&base_dir),
+        std::path::Path::new(&destino),
+        &marcados,
+    )?;
+    Ok(ResumoDoBackupVisto {
+        arquivos: u32::try_from(manifesto.itens.len()).unwrap_or(u32::MAX),
+        bytes: manifesto.itens.iter().map(|i| i.bytes).sum(),
+        criado_em: manifesto.criado_em,
+    })
+}
+
+/// Confere o backup contra a biblioteca **sem escrever nada**.
+///
+/// # Errors
+///
+/// ZIP ilegível, sem manifesto, esquema novo demais ou caminho suspeito.
+pub fn backup_conferir(
+    base_dir: String,
+    arquivo: String,
+) -> Result<PreviaDaRestauracaoVista, String> {
+    let previa = crate::backup::conferir(
+        std::path::Path::new(&base_dir),
+        std::path::Path::new(&arquivo),
+    )?;
+    let pode_aplicar = previa.pode_aplicar();
+    Ok(PreviaDaRestauracaoVista {
+        total: u32::try_from(previa.total).unwrap_or(u32::MAX),
+        novos: previa.novos,
+        iguais: previa.iguais,
+        conflitos: previa
+            .conflitos
+            .into_iter()
+            .map(|c| ConflitoVisto {
+                caminho: c.caminho,
+                sha256_local: c.sha256_local,
+                sha256_recebido: c.sha256_recebido,
+            })
+            .collect(),
+        corrompidos: previa.corrompidos,
+        pode_aplicar,
+    })
+}
+
+/// Aplica o backup; `substituir` são os conflitos que o usuário decidiu trocar.
+///
+/// # Errors
+///
+/// Backup corrompido (nada é escrito), caminho suspeito ou falha de disco.
+pub fn backup_aplicar(
+    base_dir: String,
+    arquivo: String,
+    substituir: Vec<String>,
+) -> Result<ResultadoDaRestauracaoVisto, String> {
+    let r = crate::backup::aplicar(
+        std::path::Path::new(&base_dir),
+        std::path::Path::new(&arquivo),
+        &substituir,
+    )?;
+    Ok(ResultadoDaRestauracaoVisto {
+        escritos: r.escritos,
+        mantidos: r.mantidos,
+        iguais: u32::try_from(r.iguais).unwrap_or(u32::MAX),
+        religados: r.religados,
+        nao_religados: r.nao_religados,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

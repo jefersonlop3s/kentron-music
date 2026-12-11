@@ -4356,3 +4356,9 @@ Rejeitados FLAC/Opus (muda o dado) e 7z. Criptografia opcional, não padrão.
 `criar` (manifesto com sha256 por arquivo, deflate só no texto, store no áudio) e
 `conferir`/`aplicar` (prévia, hash durante a extração, recusa corrompido, mantém o
 local sem decisão). 11 testes; falta a tela.
+
+## 2026-12-10 · Backup e Restaurar na tela
+
+`BackupPage` com seleção por item e total estimado, geração em
+`<raiz>/backups/` com data no nome, restauração pela pasta com prévia e conflito
+que pergunta; áudio restaurado religado pelo hash. 10 testes novos.

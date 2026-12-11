@@ -15,5 +15,8 @@
   "screensIndex": "Índice de ecrãs",
   "settingsPreviewEntry": "Prévia de ecrãs",
   "fohMainScreen": "Ecrã principal",
-  "fohProjectionLive": "Projeção ao vivo · OBS e ecrã"
+  "fohProjectionLive": "Projeção ao vivo · OBS e ecrã",
+  "backupRestaurarAjuda": "Escolha um backup desta pasta. Num aparelho novo, copie o ficheiro para cá antes.",
+  "backupCorrompido": "Backup danificado: {n} ficheiro(s) não conferem. Nada será restaurado.",
+  "backupRestaurado": "{n} ficheiro(s) restaurado(s)."
 }

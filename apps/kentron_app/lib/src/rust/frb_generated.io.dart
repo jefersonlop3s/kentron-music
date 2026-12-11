@@ -102,6 +102,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CompassoResumo dco_decode_compasso_resumo(dynamic raw);
 
   @protected
+  ConflitoVisto dco_decode_conflito_visto(dynamic raw);
+
+  @protected
   ConfrontoResumo dco_decode_confronto_resumo(dynamic raw);
 
   @protected
@@ -153,6 +156,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int dco_decode_i_32(dynamic raw);
 
   @protected
+  ItemDeBackupVisto dco_decode_item_de_backup_visto(dynamic raw);
+
+  @protected
   List<String> dco_decode_list_String(dynamic raw);
 
   @protected
@@ -171,6 +177,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<ChordMark> dco_decode_list_chord_mark(dynamic raw);
 
   @protected
+  List<ConflitoVisto> dco_decode_list_conflito_visto(dynamic raw);
+
+  @protected
   List<CordaAfinada> dco_decode_list_corda_afinada(dynamic raw);
 
   @protected
@@ -187,6 +196,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<GolpePeca> dco_decode_list_golpe_peca(dynamic raw);
+
+  @protected
+  List<ItemDeBackupVisto> dco_decode_list_item_de_backup_visto(dynamic raw);
 
   @protected
   List<ModeloWhisper> dco_decode_list_modelo_whisper(dynamic raw);
@@ -309,6 +321,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PosicaoAcorde dco_decode_posicao_acorde(dynamic raw);
 
   @protected
+  PreviaDaRestauracaoVista dco_decode_previa_da_restauracao_vista(dynamic raw);
+
+  @protected
   ProgressoAnalise dco_decode_progresso_analise(dynamic raw);
 
   @protected
@@ -318,7 +333,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RelatorioDeUso dco_decode_relatorio_de_uso(dynamic raw);
 
   @protected
+  ResultadoDaRestauracaoVisto dco_decode_resultado_da_restauracao_visto(
+    dynamic raw,
+  );
+
+  @protected
   ResumoAnalise dco_decode_resumo_analise(dynamic raw);
+
+  @protected
+  ResumoDoBackupVisto dco_decode_resumo_do_backup_visto(dynamic raw);
 
   @protected
   SecaoAnalise dco_decode_secao_analise(dynamic raw);
@@ -465,6 +488,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CompassoResumo sse_decode_compasso_resumo(SseDeserializer deserializer);
 
   @protected
+  ConflitoVisto sse_decode_conflito_visto(SseDeserializer deserializer);
+
+  @protected
   ConfrontoResumo sse_decode_confronto_resumo(SseDeserializer deserializer);
 
   @protected
@@ -516,6 +542,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int sse_decode_i_32(SseDeserializer deserializer);
 
   @protected
+  ItemDeBackupVisto sse_decode_item_de_backup_visto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<String> sse_decode_list_String(SseDeserializer deserializer);
 
   @protected
@@ -536,6 +567,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<ChordMark> sse_decode_list_chord_mark(SseDeserializer deserializer);
+
+  @protected
+  List<ConflitoVisto> sse_decode_list_conflito_visto(
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<CordaAfinada> sse_decode_list_corda_afinada(
@@ -564,6 +600,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<GolpePeca> sse_decode_list_golpe_peca(SseDeserializer deserializer);
+
+  @protected
+  List<ItemDeBackupVisto> sse_decode_list_item_de_backup_visto(
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<ModeloWhisper> sse_decode_list_modelo_whisper(
@@ -722,6 +763,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PosicaoAcorde sse_decode_posicao_acorde(SseDeserializer deserializer);
 
   @protected
+  PreviaDaRestauracaoVista sse_decode_previa_da_restauracao_vista(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   ProgressoAnalise sse_decode_progresso_analise(SseDeserializer deserializer);
 
   @protected
@@ -733,7 +779,17 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RelatorioDeUso sse_decode_relatorio_de_uso(SseDeserializer deserializer);
 
   @protected
+  ResultadoDaRestauracaoVisto sse_decode_resultado_da_restauracao_visto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   ResumoAnalise sse_decode_resumo_analise(SseDeserializer deserializer);
+
+  @protected
+  ResumoDoBackupVisto sse_decode_resumo_do_backup_visto(
+    SseDeserializer deserializer,
+  );
 
   @protected
   SecaoAnalise sse_decode_secao_analise(SseDeserializer deserializer);
@@ -906,6 +962,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_conflito_visto(ConflitoVisto self, SseSerializer serializer);
+
+  @protected
   void sse_encode_confronto_resumo(
     ConfrontoResumo self,
     SseSerializer serializer,
@@ -975,6 +1034,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_i_32(int self, SseSerializer serializer);
 
   @protected
+  void sse_encode_item_de_backup_visto(
+    ItemDeBackupVisto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_String(List<String> self, SseSerializer serializer);
 
   @protected
@@ -1004,6 +1069,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_chord_mark(
     List<ChordMark> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_conflito_visto(
+    List<ConflitoVisto> self,
     SseSerializer serializer,
   );
 
@@ -1040,6 +1111,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_golpe_peca(
     List<GolpePeca> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_item_de_backup_visto(
+    List<ItemDeBackupVisto> self,
     SseSerializer serializer,
   );
 
@@ -1242,6 +1319,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_posicao_acorde(PosicaoAcorde self, SseSerializer serializer);
 
   @protected
+  void sse_encode_previa_da_restauracao_vista(
+    PreviaDaRestauracaoVista self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_progresso_analise(
     ProgressoAnalise self,
     SseSerializer serializer,
@@ -1260,7 +1343,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_resultado_da_restauracao_visto(
+    ResultadoDaRestauracaoVisto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_resumo_analise(ResumoAnalise self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_resumo_do_backup_visto(
+    ResumoDoBackupVisto self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_secao_analise(SecaoAnalise self, SseSerializer serializer);

@@ -449,7 +449,16 @@
   "stemsPresencaNota": "Realza 1,2–5 kHz y no cambia el archivo del stem.",
   "stemsPresencaEqSistema": "Usar el EQ del sistema (Android)",
   "audioImportCompassoAlternativa": "{a} o {b}",
-  "@audioImportCompassoAlternativa": {"placeholders": {"a": {"type": "String"}, "b": {"type": "String"}}},
+  "@audioImportCompassoAlternativa": {
+    "placeholders": {
+      "a": {
+        "type": "String"
+      },
+      "b": {
+        "type": "String"
+      }
+    }
+  },
   "bibliotecaAdicionar": "Agregar cifra",
   "bibliotecaRecarregar": "Recargar",
   "audioImportCompassoAuto": "automático",
@@ -465,12 +474,45 @@
   "comumSalvar": "Guardar",
   "comumTentarNovamente": "Intentar de nuevo",
   "comumErro": "Error: {detalhe}",
-  "@comumErro": {"placeholders": {"detalhe": {"type": "String"}}},
+  "@comumErro": {
+    "placeholders": {
+      "detalhe": {
+        "type": "String"
+      }
+    }
+  },
   "bibliotecaOrdenar": "Ordenar por",
   "ordemArtista": "Artista",
   "ordemMusica": "Canción",
   "ordemTom": "Tonalidad original",
   "ordemAndamento": "Tempo (BPM)",
   "ordemCompasso": "Compás",
-  "ordemEnsaio": "Ensayo: artista · tonalidad · tempo · compás"
+  "ordemEnsaio": "Ensayo: artista · tonalidad · tempo · compás",
+  "navBackup": "Backup",
+  "backupExplicacao": "Elige lo que va en el archivo. Obras y agenda son ligeras; stems y audio original pesan.",
+  "backupIncluir": "Incluir en la copia de seguridad",
+  "backupCategoriaTexto": "Obras y cifras",
+  "backupCategoriaAgenda": "Agenda",
+  "backupCategoriaStem": "Stems",
+  "backupCategoriaAudio": "Audio original",
+  "backupTotal": "Total estimado: {tamanho}",
+  "backupGerar": "Copia de seguridad",
+  "backupGerando": "Generando…",
+  "backupGerado": "Copia creada: {caminho}",
+  "backupFalhou": "No se pudo crear la copia de seguridad.",
+  "backupRestaurar": "Restaurar",
+  "backupRestaurarAjuda": "Elige una copia de esta carpeta. En un dispositivo nuevo, copia el archivo aquí antes.",
+  "backupSemArquivos": "Todavía no hay copias en esta carpeta.",
+  "backupConferir": "Comprobar",
+  "backupPrevResumo": "{novos} nuevos · {iguais} idénticos · {conflitos} conflictos",
+  "backupCorrompido": "Copia dañada: {n} archivo(s) no coinciden. No se restaurará nada.",
+  "backupConflitoManter": "Mantener local",
+  "backupConflitoSubstituir": "Sustituir por la versión de la copia",
+  "backupAplicar": "Restaurar",
+  "backupRestaurado": "{n} archivo(s) restaurado(s).",
+  "backupReligados": "{n} grabación(es) reenlazada(s) al audio.",
+  "backupNaoReligados": "{n} obra(s) sin reenlazar — abre la obra y reubica el audio.",
+  "backupRestaurarFalhou": "No se pudo restaurar.",
+  "backupConferirFalhou": "No se pudo comprobar la copia.",
+  "backupSemItens": "Todavía no hay nada en la biblioteca — importa una obra para hacer una copia."
 }

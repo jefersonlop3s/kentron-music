@@ -955,7 +955,16 @@
   "stemsPresencaNota": "Boosts 1.2–5 kHz and does not change the stem file.",
   "stemsPresencaEqSistema": "Use the system EQ (Android)",
   "audioImportCompassoAlternativa": "{a} or {b}",
-  "@audioImportCompassoAlternativa": {"placeholders": {"a": {"type": "String"}, "b": {"type": "String"}}},
+  "@audioImportCompassoAlternativa": {
+    "placeholders": {
+      "a": {
+        "type": "String"
+      },
+      "b": {
+        "type": "String"
+      }
+    }
+  },
   "bibliotecaAdicionar": "Add chord chart",
   "bibliotecaRecarregar": "Reload",
   "audioImportCompassoAuto": "automatic",
@@ -971,12 +980,100 @@
   "comumSalvar": "Save",
   "comumTentarNovamente": "Try again",
   "comumErro": "Error: {detalhe}",
-  "@comumErro": {"placeholders": {"detalhe": {"type": "String"}}},
+  "@comumErro": {
+    "placeholders": {
+      "detalhe": {
+        "type": "String"
+      }
+    }
+  },
   "bibliotecaOrdenar": "Sort by",
   "ordemArtista": "Artist",
   "ordemMusica": "Song",
   "ordemTom": "Original key",
   "ordemAndamento": "Tempo (BPM)",
   "ordemCompasso": "Time signature",
-  "ordemEnsaio": "Rehearsal: artist · key · tempo · meter"
+  "ordemEnsaio": "Rehearsal: artist · key · tempo · meter",
+  "navBackup": "Backup",
+  "backupExplicacao": "Choose what goes into the file. Works and schedule are light; stems and original audio are heavy.",
+  "backupIncluir": "Include in backup",
+  "backupCategoriaTexto": "Works and charts",
+  "backupCategoriaAgenda": "Schedule",
+  "backupCategoriaStem": "Stems",
+  "backupCategoriaAudio": "Original audio",
+  "backupTotal": "Estimated total: {tamanho}",
+  "@backupTotal": {
+    "placeholders": {
+      "tamanho": {
+        "type": "String"
+      }
+    }
+  },
+  "backupGerar": "Backup",
+  "backupGerando": "Creating…",
+  "backupGerado": "Backup created: {caminho}",
+  "@backupGerado": {
+    "placeholders": {
+      "caminho": {
+        "type": "String"
+      }
+    }
+  },
+  "backupFalhou": "Could not create the backup.",
+  "backupRestaurar": "Restore",
+  "backupRestaurarAjuda": "Pick a backup from this folder. On a new device, copy the file here first.",
+  "backupSemArquivos": "No backups in this folder yet.",
+  "backupConferir": "Check",
+  "backupPrevResumo": "{novos} new · {iguais} identical · {conflitos} conflicts",
+  "@backupPrevResumo": {
+    "placeholders": {
+      "novos": {
+        "type": "int"
+      },
+      "iguais": {
+        "type": "int"
+      },
+      "conflitos": {
+        "type": "int"
+      }
+    }
+  },
+  "backupCorrompido": "Damaged backup: {n} file(s) do not match. Nothing will be restored.",
+  "@backupCorrompido": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "backupConflitoManter": "Keep local",
+  "backupConflitoSubstituir": "Replace with backup version",
+  "backupAplicar": "Restore",
+  "backupRestaurado": "{n} file(s) restored.",
+  "@backupRestaurado": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "backupReligados": "{n} recording(s) re-linked to the audio.",
+  "@backupReligados": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "backupNaoReligados": "{n} work(s) not re-linked — open the work and relocate the audio.",
+  "@backupNaoReligados": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "backupRestaurarFalhou": "Could not restore.",
+  "backupConferirFalhou": "Could not check the backup.",
+  "backupSemItens": "Nothing in the library yet — import a work to make a backup."
 }

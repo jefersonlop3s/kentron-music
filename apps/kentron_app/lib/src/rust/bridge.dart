@@ -8,7 +8,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `agrupar_em`, `aviso_de_cordas`, `aviso_de_teclado`, `aviso_por_familia`, `biblioteca_atual`, `caixa_de_titulo`, `caminho_da_analise`, `caminho_do_modelo_whisper`, `caminho_dos_pesos`, `chordpro_da_analise`, `com_time`, `compor_titulo`, `conferir_modelo_whisper`, `conferir_pesos`, `descrever_modelo`, `detail`, `disponivel_bytes_impl`, `disponivel_bytes`, `evento`, `execucao_da_entrada`, `familia_do_arquivo`, `forcar_compasso`, `ganhos_de_escuta`, `gravar_agenda`, `gravar_cifra_no_bundle`, `hash_do_arquivo`, `id_da_gravacao`, `id_de_arquivo`, `indice_atual`, `key_note`, `ler_agendas`, `lufs_do_arquivo`, `opts_com_grafia`, `origem_da_terca`, `palavras_da_transcricao`, `promover_pesos`, `resumo_de_analise`, `separar_com_separador`, `slug_do_titulo`, `song_key`, `stems_do_diretorio`, `summary_da_obra`, `summary_do_bundle`, `summary`, `titulo_de_exibicao`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `AnaliseNoDisco`, `ManifestStems`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
 
 /// Analisa um arquivo de áudio do usuário e devolve o resumo musical.
 ///
@@ -829,6 +829,57 @@ Future<void> anexarGravacao({
   rotulo: rotulo,
 );
 
+/// Lista o que dá para incluir no backup, **com o tamanho de cada item**.
+///
+/// # Errors
+///
+/// Diretório da biblioteca ausente.
+Future<List<ItemDeBackupVisto>> backupSelecionar({required String baseDir}) =>
+    RustLib.instance.api.crateBridgeBackupSelecionar(baseDir: baseDir);
+
+/// Gera o backup do recorte em `destino` (`.zip`).
+///
+/// # Errors
+///
+/// Recorte vazio, item ausente ou falha de escrita.
+Future<ResumoDoBackupVisto> backupCriar({
+  required String baseDir,
+  required String destino,
+  required List<String> marcados,
+}) => RustLib.instance.api.crateBridgeBackupCriar(
+  baseDir: baseDir,
+  destino: destino,
+  marcados: marcados,
+);
+
+/// Confere o backup contra a biblioteca **sem escrever nada**.
+///
+/// # Errors
+///
+/// ZIP ilegível, sem manifesto, esquema novo demais ou caminho suspeito.
+Future<PreviaDaRestauracaoVista> backupConferir({
+  required String baseDir,
+  required String arquivo,
+}) => RustLib.instance.api.crateBridgeBackupConferir(
+  baseDir: baseDir,
+  arquivo: arquivo,
+);
+
+/// Aplica o backup; `substituir` são os conflitos que o usuário decidiu trocar.
+///
+/// # Errors
+///
+/// Backup corrompido (nada é escrito), caminho suspeito ou falha de disco.
+Future<ResultadoDaRestauracaoVisto> backupAplicar({
+  required String baseDir,
+  required String arquivo,
+  required List<String> substituir,
+}) => RustLib.instance.api.crateBridgeBackupAplicar(
+  baseDir: baseDir,
+  arquivo: arquivo,
+  substituir: substituir,
+);
+
 /// O acorde no dicionário: as notas que o formam e as posições no braço.
 class AcordeComPosicoes {
   final String acorde;
@@ -1167,6 +1218,32 @@ class CompassoResumo {
           confiavel == other.confiavel &&
           avisoDeNivel == other.avisoDeNivel &&
           nivelAmbiguoBatidas == other.nivelAmbiguoBatidas;
+}
+
+/// Um conflito: existe localmente e difere do backup.
+class ConflitoVisto {
+  final String caminho;
+  final String sha256Local;
+  final String sha256Recebido;
+
+  const ConflitoVisto({
+    required this.caminho,
+    required this.sha256Local,
+    required this.sha256Recebido,
+  });
+
+  @override
+  int get hashCode =>
+      caminho.hashCode ^ sha256Local.hashCode ^ sha256Recebido.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ConflitoVisto &&
+          runtimeType == other.runtimeType &&
+          caminho == other.caminho &&
+          sha256Local == other.sha256Local &&
+          sha256Recebido == other.sha256Recebido;
 }
 
 /// O confronto tônica × quinta × quarta, no formato da tela.
@@ -1705,6 +1782,38 @@ class Grupos {
           ganhos == other.ganhos;
 }
 
+/// Uma linha do catálogo do backup, como a tela vê.
+class ItemDeBackupVisto {
+  /// `texto` · `agenda` · `stem` · `audio`.
+  final String categoria;
+  final String nome;
+
+  /// Caminho relativo à biblioteca — é o que se marca.
+  final String caminho;
+  final BigInt bytes;
+
+  const ItemDeBackupVisto({
+    required this.categoria,
+    required this.nome,
+    required this.caminho,
+    required this.bytes,
+  });
+
+  @override
+  int get hashCode =>
+      categoria.hashCode ^ nome.hashCode ^ caminho.hashCode ^ bytes.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ItemDeBackupVisto &&
+          runtimeType == other.runtimeType &&
+          categoria == other.categoria &&
+          nome == other.nome &&
+          caminho == other.caminho &&
+          bytes == other.bytes;
+}
+
 /// O veredito da **guarda de memória** para a separação local (E-005).
 ///
 /// O separador custa ~3 GB de *working set* (é o modelo, não o arquivo) e no
@@ -2087,6 +2196,48 @@ class PosicaoAcorde {
           dedos == other.dedos;
 }
 
+/// A prévia da restauração — o que a tela mostra **antes** de aplicar.
+class PreviaDaRestauracaoVista {
+  final int total;
+  final List<String> novos;
+  final List<String> iguais;
+  final List<ConflitoVisto> conflitos;
+  final List<String> corrompidos;
+
+  /// `false` quando o backup está danificado: a tela não deixa aplicar.
+  final bool podeAplicar;
+
+  const PreviaDaRestauracaoVista({
+    required this.total,
+    required this.novos,
+    required this.iguais,
+    required this.conflitos,
+    required this.corrompidos,
+    required this.podeAplicar,
+  });
+
+  @override
+  int get hashCode =>
+      total.hashCode ^
+      novos.hashCode ^
+      iguais.hashCode ^
+      conflitos.hashCode ^
+      corrompidos.hashCode ^
+      podeAplicar.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PreviaDaRestauracaoVista &&
+          runtimeType == other.runtimeType &&
+          total == other.total &&
+          novos == other.novos &&
+          iguais == other.iguais &&
+          conflitos == other.conflitos &&
+          corrompidos == other.corrompidos &&
+          podeAplicar == other.podeAplicar;
+}
+
 /// Um evento da análise por streaming: progresso e o desfecho.
 ///
 /// O **último** evento traz `etapa = Concluida` e, em `resumo`/`erro`, o
@@ -2180,6 +2331,46 @@ class RelatorioDeUso {
           semFicha == other.semFicha &&
           obras == other.obras &&
           core == other.core;
+}
+
+/// O que a restauração fez.
+class ResultadoDaRestauracaoVisto {
+  final List<String> escritos;
+  final List<String> mantidos;
+  final int iguais;
+
+  /// Obras religadas ao áudio restaurado (pelo hash da gravação).
+  final List<String> religados;
+
+  /// Obras com áudio restaurado que ficaram sem religar.
+  final List<String> naoReligados;
+
+  const ResultadoDaRestauracaoVisto({
+    required this.escritos,
+    required this.mantidos,
+    required this.iguais,
+    required this.religados,
+    required this.naoReligados,
+  });
+
+  @override
+  int get hashCode =>
+      escritos.hashCode ^
+      mantidos.hashCode ^
+      iguais.hashCode ^
+      religados.hashCode ^
+      naoReligados.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ResultadoDaRestauracaoVisto &&
+          runtimeType == other.runtimeType &&
+          escritos == other.escritos &&
+          mantidos == other.mantidos &&
+          iguais == other.iguais &&
+          religados == other.religados &&
+          naoReligados == other.naoReligados;
 }
 
 /// O que a tela de importação mostra depois de analisar um arquivo.
@@ -2320,6 +2511,31 @@ class ResumoAnalise {
           motor == other.motor &&
           hashEntrada == other.hashEntrada &&
           metadados == other.metadados;
+}
+
+/// O recorte gerado: quantos arquivos, quanto pesa, quando foi criado.
+class ResumoDoBackupVisto {
+  final int arquivos;
+  final BigInt bytes;
+  final String criadoEm;
+
+  const ResumoDoBackupVisto({
+    required this.arquivos,
+    required this.bytes,
+    required this.criadoEm,
+  });
+
+  @override
+  int get hashCode => arquivos.hashCode ^ bytes.hashCode ^ criadoEm.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ResumoDoBackupVisto &&
+          runtimeType == other.runtimeType &&
+          arquivos == other.arquivos &&
+          bytes == other.bytes &&
+          criadoEm == other.criadoEm;
 }
 
 /// Uma seção da estrutura (`rotulo` é repetição; `papel` é inferência).

@@ -4,18 +4,13 @@ import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:kentron_app/src/stage/agenda_page.dart';
 import 'package:kentron_app/src/stage/ajustes_page.dart';
 import 'package:kentron_app/src/stage/audio_import_page.dart';
+import 'package:kentron_app/src/stage/backup_page.dart';
 import 'package:kentron_app/src/stage/home_page.dart';
 import 'package:kentron_app/src/stage/library_page.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Os destinos de **topo** do app — a navegação que mora no [MenuPrincipal].
-enum TelaPrincipal {
-  inicio,
-  biblioteca,
-  importar,
-  agenda,
-  ajustes,
-}
+enum TelaPrincipal { inicio, biblioteca, importar, agenda, backup, ajustes }
 
 /// O menu principal, no canto superior esquerdo de toda tela de topo.
 ///
@@ -48,6 +43,7 @@ class MenuPrincipal extends StatelessWidget {
     TelaPrincipal.biblioteca => const LibraryPage(),
     TelaPrincipal.importar => const AudioImportPage(),
     TelaPrincipal.agenda => const AgendaPage(),
+    TelaPrincipal.backup => const BackupPage(),
     TelaPrincipal.ajustes => const AjustesPage(),
   };
 
@@ -88,6 +84,12 @@ class MenuPrincipal extends StatelessWidget {
               rotulo: l10n.navAgenda,
               selecionado: telaAtual == TelaPrincipal.agenda,
               aoTocar: () => _irPara(context, TelaPrincipal.agenda),
+            ),
+            _ItemDoMenu(
+              icone: Icons.settings_backup_restore,
+              rotulo: l10n.navBackup,
+              selecionado: telaAtual == TelaPrincipal.backup,
+              aoTocar: () => _irPara(context, TelaPrincipal.backup),
             ),
             Divider(color: cores.outlineVariant),
             _ItemDoMenu(

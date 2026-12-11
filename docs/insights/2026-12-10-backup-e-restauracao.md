@@ -140,3 +140,18 @@ compressor não conserta escolha — a tela com o **total estimado** conserta.
 **Não por padrão.** Um ZIP com senha é fácil de perder (senha esquecida = backup
 perdido) e o ganho é limitado num arquivo que o usuário controla. Se entrar, entra
 como **opção explícita**, com aviso de que sem a senha não há restauração.
+
+## 7. A tela (entregue em 2026-12-10)
+
+- **Onde o arquivo vai:** `<raiz do app>/backups/backup-AAAA-MM-DD-HHMMSS.zip`.
+  A data no nome é o que impede o backup de hoje apagar o de ontem.
+- **Restaurar lista a pasta** — sem plugin de seletor de arquivo: num aparelho
+  novo, o usuário copia o `.zip` para essa pasta (Finder, gerenciador de arquivos)
+  e toca em **Conferir**. O diálogo nativo de "salvar como" fica para quando
+  houver plugin; a lista resolve o fluxo de hoje sem dependência nova.
+- **A prévia é obrigatória:** novos · iguais · conflitos · corrompidos, com o
+  **aplicar bloqueado** quando há corrompido. Conflito tem interruptor por
+  arquivo: desmarcado = **manter local**; marcado = **substituir**.
+- **Áudio:** entra como `audio/<obra>/<arquivo>`; na restauração, a gravação do
+  `meta.json` é **religada pelo sha256** quando o caminho antigo não existe
+  (é o `relocalizar` automático), e a tela diz quantas obras ficaram sem religar.
