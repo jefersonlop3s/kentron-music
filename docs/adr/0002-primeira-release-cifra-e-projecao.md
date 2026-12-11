@@ -1,6 +1,6 @@
 # ADR-0002 · Primeira release pública: cifra, palco local e projeção (R1)
 
-- **Status:** aceita (2026-11-18); a emenda de formatos proposta na [ADR-0005](0005-escopo-da-r1.md) foi **rejeitada** (2026-11-20) — o escopo desta ADR permanece integral. O **portão de release** é emendado pela [ADR-0010](0010-piloto-automatizado-antes-do-uso-ao-vivo.md): piloto automatizado, com o uso ao vivo como passo seguinte
+- **Status:** aceita (2026-11-18); a emenda de formatos proposta na [ADR-0005](0005-escopo-da-r1.md) foi **rejeitada** (2026-11-20) — o escopo desta ADR permanece integral. O **portão de release** é emendado pela [ADR-0010](0010-piloto-automatizado-antes-do-uso-ao-vivo.md): piloto automatizado, com o uso ao vivo como passo seguinte. **Emenda de 2026-12-10 (decisão do dono): o MIR deixa de ser experimento** — ver abaixo
 - **Decisão do plano:** D2
 
 ## Contexto
@@ -12,6 +12,22 @@ O motor de análise de áudio (MIR) é o diferencial do produto, mas é a parte 
 A primeira release pública é o **R1**: leitor `.cho` / `.musicxml` / `.atex`, transposição, notação em 4 sistemas, setlist local, estilos, exportação OpenLyrics/Holyrics e Browser Source do OBS (controle manual), idiomas da faixa 1 (pt-BR, en-US, es-419). Sem rede.
 
 O MIR entra como **experimento no desktop** assim que o spike S1 (MIR no aparelho) passar, sem bloquear o R1.
+
+**Emenda de 2026-12-10 — o MIR deixou de ser experimento (decisão do dono).** A
+frase acima descrevia o MIR como experimento que não bloqueia o R1. A decisão do
+dono muda o status: *"MIR não é mais experimento, passamos do experimento faz
+tempo. Ele foi necessidade para o modo cifra × estudo."* — ou seja, o MIR **é o que
+sustenta** a leitura da cifra em dois modos (simples e estudo, com player e
+stems), e por isso é **escopo de produto**, não spike.
+
+Consequências da emenda:
+
+- O MIR entra na **promessa do R1** como funcionalidade, não como experimento
+  lateral — e os limites medidos dele (estrutura F 0,33, 1b refutado, nível 2
+  dependente de material) são **dívida de produto conhecida**, registrada no
+  `PENDING`, não "assunto do R4".
+- **O portão não muda**: continua sendo a igreja no culto, offline. O MIR ser
+  produto não adia o portão; ele apenas deixa de ser desvio de foco.
 
 ## Consequências
 

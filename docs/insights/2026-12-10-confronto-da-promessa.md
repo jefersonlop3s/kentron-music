@@ -32,7 +32,7 @@ Confronto entre a **promessa escrita** e o **estado medido**. As fontes são
 | **sem rede** | ✅ | local-first; nenhuma dependência de servidor |
 | **igreja piloto usa no culto** | ❌ **não aconteceu** | o ensaio operacional está *"pronto, não executado"*; o piloto foi **automatizado** (VM + OBS), não uma igreja |
 | **teste fechado da Play (12×14)** | ❌ **não começou** | nenhuma publicação; versão `0.1.0-alpha.1` nos manifestos |
-| **MIR como experimento que não bloqueia o R1** | ⚠️ **cumpriu a letra, não o espírito** | o MIR **não bloqueou** o código do R1 — mas consumiu a maior parte do esforço e virou produto (nível 1 validado) **antes** de o R1 passar no portão |
+| **MIR** | ✅ **produto, por decisão do dono (2026-12-10)** | *"MIR não é mais experimento… foi necessidade para o modo cifra × estudo"* — emenda na ADR-0002: o MIR sustenta a cifra em dois modos e é **escopo**, não spike. Os limites medidos dele são **dívida de produto**, não desvio |
 
 ## 3. O veredito do confronto
 
@@ -44,9 +44,11 @@ prática é dura:
    `0.1.0-alpha.1` nos manifestos e **nada publicado**.
 2. **O teste fechado da Play não começou** — e ele deveria ter começado *durante*
    o R1, não depois.
-3. **O MIR andou mais que o portão.** A ADR previu o MIR como experimento que
-   **não bloqueia**; ele não bloqueou o código, mas **ocupou a frente** enquanto o
-   portão (igreja, loja, revisão nativa) seguia aberto.
+3. **O MIR não é desvio — é produto.** Correção do dono em 2026-12-10, com
+   emenda na ADR-0002: o MIR deixou de ser experimento porque **sustenta o modo
+   cifra × estudo** (player, stems, tom, andamento). Ele **não é a causa** de o
+   portão estar aberto — e os limites medidos nele (estrutura F 0,33, 1b, nível 2)
+   passam a ser **dívida de produto**, registrada, não assunto do R4.
 
 ## 4. O que a promessa exige agora
 
@@ -59,13 +61,16 @@ Em ordem, e sem MIR no caminho:
 3. **Publicação** (faixa fechada da Play, 12×14) — só depois do portão.
 4. **MIR volta ao lugar que a ADR lhe deu**: experimento, até o portão fechar.
 
-## 5. O que **não** é dívida da promessa
+## 5. O que mudou com a emenda do MIR (2026-12-10)
 
-- **Nível 2 dos stems, estrutura (F 0,33), 1b**: são R4, e o R4 é **depois** do
-  R1. O que existe ali é **experimento medido**, com os limites declarados — não
-  promessa quebrada.
-- **R2/R3/R5**: nunca prometidos para esta release.
+- **O MIR é promessa**, e os limites dele são **dívida de produto** com nome:
+  estrutura **F 0,33**, **1b refutado** (ataque não separa), **nível 2** travado
+  por material. Isso entra no `PENDING` como dívida de produto — não como "R4
+  depois".
+- **O que continua fora da promessa:** **R2/R3/R5** (rede, palco, lojas), nunca
+  prometidos para esta release.
+- **O portão não muda:** igreja no culto, offline. A emenda **não adia** o portão.
 
 **Conclusão em uma frase:** prometemos um R1 que uma igreja usa no culto, offline;
-entregamos **a engenharia do R1 e um MIR a mais** — falta o que só o uso real
-prova.
+entregamos **a engenharia do R1 — com o MIR como parte dela, por decisão de
+escopo** — e falta o que só o uso real prova: **o portão**.

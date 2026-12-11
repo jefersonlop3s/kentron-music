@@ -1,4 +1,15 @@
 # Changelog
+## [docs] Emenda: o MIR é produto, não experimento (decisão do dono, 2026-12-10)
+
+O confronto da promessa tratava o MIR como experimento que "ocupou a frente". O
+dono corrigiu: *"MIR não é mais experimento, passamos do experimento faz tempo.
+Ele foi necessidade para o modo cifra × estudo."* Emenda registrada na
+**ADR-0002**: o MIR **sustenta a cifra em dois modos** (simples e estudo, com
+player e stems) e é **escopo de produto**. Consequência: os limites medidos nele —
+estrutura **F 0,33**, **1b refutado**, **nível 2 travado por material** — passam a
+ser **dívida de produto registrada**, não assunto do R4. **O portão não muda**:
+igreja no culto, offline; a emenda não adia o portão.
+
 ## [docs] Skill `integrar-com-consumidor` e o confronto da promessa do produto (2026-12-10)
 
 A lição da integração virou **skill** (arquivo do alvo como contrato, medido ×
