@@ -22,7 +22,13 @@ class HomePage extends StatelessWidget {
     final CoreL10n l10n = CoreL10n.of(context);
     return Scaffold(
       appBar: const KentronAppBar(),
-      drawer: const MenuPrincipal(telaAtual: TelaPrincipal.inicio),
+      // Barra em tela larga; menu hambúrguer na estreita (2026-12-11).
+      drawer: telaLarga(context)
+          ? null
+          : const MenuPrincipal(telaAtual: TelaPrincipal.inicio),
+      bottomNavigationBar: telaLarga(context)
+          ? const BarraPrincipal(telaAtual: TelaPrincipal.inicio)
+          : null,
       body: Center(
         // Rolável: em tela baixa (o teste roda em 800×600) a coluna nova passa
         // e estourava 36 px; o estado vazio não pode depender da altura.

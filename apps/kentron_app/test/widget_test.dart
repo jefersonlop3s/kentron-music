@@ -63,9 +63,11 @@ void main() {
     );
     expect(noMenu('Início'), findsOneWidget);
     expect(noMenu('Biblioteca'), findsOneWidget);
-    expect(noMenu('Importar áudio'), findsOneWidget);
     expect(noMenu('Agenda'), findsOneWidget);
     expect(noMenu('Ajustes'), findsOneWidget);
+    // Secundários: moram em **Ajustes** (decisão do dono, 2026-12-11).
+    expect(noMenu('Importar áudio'), findsNothing);
+    expect(noMenu('Backup'), findsNothing);
     // Ferramenta de desenvolvimento não entra no produto (0.1.0): o menu de
     // topo leva só às telas que funcionam com dado real.
     expect(noMenu('Prévia de telas'), findsNothing);

@@ -7,7 +7,6 @@ import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/backup_selecao.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
-import 'package:kentron_app/src/stage/menu_principal.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A tela de **Backup** e **Restaurar** (ADR-0034).
@@ -242,7 +241,6 @@ class _BackupPageState extends State<BackupPage> {
   Widget build(BuildContext context) {
     final l10n = CoreL10n.of(context);
     return Scaffold(
-      drawer: const MenuPrincipal(telaAtual: TelaPrincipal.backup),
       appBar: KentronAppBar(
         subtitle: l10n.navBackup,
         actions: <Widget>[

@@ -1,4 +1,15 @@
 # Changelog
+## [feat] Navegação responsiva e Importar/Backup dentro de Ajustes (2026-12-11)
+
+Delta (a) da revisão F8.1. **Tela larga (≥ 900 px):** a navegação de topo vira
+**barra inferior** (`BarraPrincipal` — Início, Biblioteca, Agenda, Ajustes);
+**tela estreita:** o **menu hambúrguer** de sempre, sem barra. **Importar** e
+**Backup** saíram da navegação de topo e passaram a morar em **Ajustes** (seção
+"Acesso rápido"), como o dono decidiu. Os destinos da barra são os que **existem
+hoje**; Estudo, Banda e Palco entram nela quando virarem destino de topo. **3
+testes novos** (barra em tela larga, ausência na estreita, entradas em Ajustes);
+`flutter test` **284**.
+
 ## [feat] Leitor com cabeçalho de uma linha e "agora × depois" no Estudo (2026-12-11)
 
 O delta (b) da revisão F8.1 começou pelo que o dado real sustenta. **Leitor/Modo

@@ -99,4 +99,24 @@ void main() {
     File('${raiz.path}/ajustes.json').writeAsStringSync('{ isto não é json');
     expect(await carregarIdioma(raiz: raiz.path), isNull);
   });
+
+  testWidgets('Importar e Backup moram em Ajustes, não na navegação de topo', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final controle = ControleDeIdioma(
+      const Locale('pt'),
+      salvar: (_) async {},
+    );
+    await tester.pumpWidget(
+      KentronApp(idiomas: controle, home: const AjustesPage()),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Acesso rápido'), findsOneWidget);
+    expect(find.text('Importar áudio'), findsOneWidget);
+    expect(find.text('Backup'), findsOneWidget);
+  });
 }

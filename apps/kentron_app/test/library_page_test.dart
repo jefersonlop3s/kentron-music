@@ -110,4 +110,24 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(SongReaderPage), findsOneWidget);
   });
+
+  testWidgets('em tela larga a navegação vira barra inferior', (tester) async {
+    tester.view.physicalSize = const Size(1200, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await montar(tester, const <SongSummary>[]);
+
+    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.text('Início'), findsOneWidget);
+    expect(find.text('Agenda'), findsOneWidget);
+  });
+
+  testWidgets('em tela estreita não há barra inferior', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await montar(tester, const <SongSummary>[]);
+
+    expect(find.byType(NavigationBar), findsNothing);
+  });
 }

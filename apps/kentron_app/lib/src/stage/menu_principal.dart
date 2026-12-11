@@ -3,14 +3,32 @@ import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:kentron_app/src/stage/agenda_page.dart';
 import 'package:kentron_app/src/stage/ajustes_page.dart';
-import 'package:kentron_app/src/stage/audio_import_page.dart';
-import 'package:kentron_app/src/stage/backup_page.dart';
 import 'package:kentron_app/src/stage/home_page.dart';
 import 'package:kentron_app/src/stage/library_page.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Os destinos de **topo** do app — a navegação que mora no [MenuPrincipal].
-enum TelaPrincipal { inicio, biblioteca, importar, agenda, backup, ajustes }
+/// Os destinos de **topo** do app — a navegação que mora no [MenuPrincipal]
+/// (tela estreita) e na [BarraPrincipal] (tela larga).
+///
+/// **Importar** e **Backup** saíram da navegação de topo (decisão do dono,
+/// 2026-12-11): são secundários e moram em **Ajustes**.
+enum TelaPrincipal { inicio, biblioteca, agenda, ajustes }
+
+/// Largura a partir da qual a navegação de topo vira **barra inferior** — o
+/// mesmo corte do desenho da prévia (2026-12-11).
+const double larguraDaBarra = 900;
+
+/// `true` quando a tela comporta a barra inferior (tablet/desktop).
+bool telaLarga(BuildContext context) =>
+    MediaQuery.sizeOf(context).width >= larguraDaBarra;
+
+/// A tela de um destino de topo.
+Widget telaPrincipalDe(TelaPrincipal destino) => switch (destino) {
+  TelaPrincipal.inicio => const HomePage(),
+  TelaPrincipal.biblioteca => const LibraryPage(),
+  TelaPrincipal.agenda => const AgendaPage(),
+  TelaPrincipal.ajustes => const AjustesPage(),
+};
 
 /// O menu principal, no canto superior esquerdo de toda tela de topo.
 ///
@@ -34,18 +52,9 @@ class MenuPrincipal extends StatelessWidget {
     navigator.pop();
     if (destino == telaAtual) return;
     navigator.pushReplacement(
-      MaterialPageRoute<void>(builder: (_) => _telaDe(destino)),
+      MaterialPageRoute<void>(builder: (_) => telaPrincipalDe(destino)),
     );
   }
-
-  static Widget _telaDe(TelaPrincipal destino) => switch (destino) {
-    TelaPrincipal.inicio => const HomePage(),
-    TelaPrincipal.biblioteca => const LibraryPage(),
-    TelaPrincipal.importar => const AudioImportPage(),
-    TelaPrincipal.agenda => const AgendaPage(),
-    TelaPrincipal.backup => const BackupPage(),
-    TelaPrincipal.ajustes => const AjustesPage(),
-  };
 
   @override
   Widget build(BuildContext context) {
@@ -74,22 +83,10 @@ class MenuPrincipal extends StatelessWidget {
               aoTocar: () => _irPara(context, TelaPrincipal.biblioteca),
             ),
             _ItemDoMenu(
-              icone: Icons.audio_file_outlined,
-              rotulo: l10n.audioImportTitle,
-              selecionado: telaAtual == TelaPrincipal.importar,
-              aoTocar: () => _irPara(context, TelaPrincipal.importar),
-            ),
-            _ItemDoMenu(
               icone: Icons.event_note_outlined,
               rotulo: l10n.navAgenda,
               selecionado: telaAtual == TelaPrincipal.agenda,
               aoTocar: () => _irPara(context, TelaPrincipal.agenda),
-            ),
-            _ItemDoMenu(
-              icone: Icons.settings_backup_restore,
-              rotulo: l10n.navBackup,
-              selecionado: telaAtual == TelaPrincipal.backup,
-              aoTocar: () => _irPara(context, TelaPrincipal.backup),
             ),
             Divider(color: cores.outlineVariant),
             _ItemDoMenu(
@@ -131,6 +128,61 @@ class _ItemDoMenu extends StatelessWidget {
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
       dense: true,
       onTap: aoTocar,
+    );
+  }
+}
+
+
+/// A navegação de topo em **barra inferior**, para tablet/tela larga
+/// (decisão do dono, 2026-12-11). Os secundários (Importar, Backup) não entram:
+/// moram em Ajustes.
+class BarraPrincipal extends StatelessWidget {
+  const BarraPrincipal({super.key, required this.telaAtual});
+
+  final TelaPrincipal telaAtual;
+
+  static const List<TelaPrincipal> _destinos = <TelaPrincipal>[
+    TelaPrincipal.inicio,
+    TelaPrincipal.biblioteca,
+    TelaPrincipal.agenda,
+    TelaPrincipal.ajustes,
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = CoreL10n.of(context);
+    final indice = _destinos.indexOf(telaAtual);
+    return NavigationBar(
+      selectedIndex: indice < 0 ? 0 : indice,
+      onDestinationSelected: (escolhido) {
+        final destino = _destinos[escolhido];
+        if (destino == telaAtual) return;
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute<void>(builder: (_) => telaPrincipalDe(destino)),
+        );
+      },
+      destinations: <NavigationDestination>[
+        NavigationDestination(
+          icon: const Icon(Icons.home_outlined),
+          selectedIcon: const Icon(Icons.home),
+          label: l10n.navHome,
+        ),
+        NavigationDestination(
+          icon: const Icon(Icons.library_music_outlined),
+          selectedIcon: const Icon(Icons.library_music),
+          label: l10n.navLibrary,
+        ),
+        NavigationDestination(
+          icon: const Icon(Icons.event_note_outlined),
+          selectedIcon: const Icon(Icons.event_note),
+          label: l10n.navAgenda,
+        ),
+        NavigationDestination(
+          icon: const Icon(Icons.settings_outlined),
+          selectedIcon: const Icon(Icons.settings),
+          label: l10n.navSettings,
+        ),
+      ],
     );
   }
 }

@@ -1,6 +1,8 @@
 import 'package:core_l10n/core_l10n.dart';
 import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/design/kentron_widgets.dart';
+import 'package:kentron_app/src/stage/audio_import_page.dart';
+import 'package:kentron_app/src/stage/backup_page.dart';
 import 'package:kentron_app/src/stage/grafia.dart';
 import 'package:kentron_app/src/stage/idioma.dart';
 import 'package:kentron_app/src/stage/menu_principal.dart';
@@ -77,7 +79,13 @@ class _AjustesPageState extends State<AjustesPage> {
     final CoreL10n l10n = CoreL10n.of(context);
     final controle = IdiomaScope.maybeOf(context);
     return Scaffold(
-      drawer: const MenuPrincipal(telaAtual: TelaPrincipal.ajustes),
+      // Barra em tela larga; menu hambúrguer na estreita (2026-12-11).
+      drawer: telaLarga(context)
+          ? null
+          : const MenuPrincipal(telaAtual: TelaPrincipal.ajustes),
+      bottomNavigationBar: telaLarga(context)
+          ? const BarraPrincipal(telaAtual: TelaPrincipal.ajustes)
+          : null,
       appBar: KentronAppBar(subtitle: l10n.navSettings),
       body: ListView(
         children: <Widget>[
@@ -193,6 +201,51 @@ class _AjustesPageState extends State<AjustesPage> {
                     ),
                   ),
                 ],
+              ),
+            ),
+          ),
+          // **Importar** e **Backup** moram aqui, não na navegação de topo
+          // (decisão do dono, 2026-12-11).
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 24, 16, 4),
+            child: KentronSectionTitle(l10n.settingsAccess),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: KentronCard(
+              padding: EdgeInsets.zero,
+              child: Material(
+                type: MaterialType.transparency,
+                child: Column(
+                  children: <Widget>[
+                    ListTile(
+                      leading: const Icon(
+                        Icons.audio_file_outlined,
+                        color: KentronColors.primary,
+                      ),
+                      title: Text(l10n.audioImportTitle),
+                      trailing: const Icon(Icons.chevron_right, size: 18),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const AudioImportPage(),
+                        ),
+                      ),
+                    ),
+                    ListTile(
+                      leading: const Icon(
+                        Icons.settings_backup_restore,
+                        color: KentronColors.primary,
+                      ),
+                      title: Text(l10n.navBackup),
+                      trailing: const Icon(Icons.chevron_right, size: 18),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const BackupPage(),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

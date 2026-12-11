@@ -347,7 +347,13 @@ class _LibraryPageState extends State<LibraryPage> {
   Widget build(BuildContext context) {
     final CoreL10n l10n = CoreL10n.of(context);
     return Scaffold(
-      drawer: const MenuPrincipal(telaAtual: TelaPrincipal.biblioteca),
+      // Barra em tela larga; menu hambúrguer na estreita (2026-12-11).
+      drawer: telaLarga(context)
+          ? null
+          : const MenuPrincipal(telaAtual: TelaPrincipal.biblioteca),
+      bottomNavigationBar: telaLarga(context)
+          ? const BarraPrincipal(telaAtual: TelaPrincipal.biblioteca)
+          : null,
       appBar: KentronAppBar(
         subtitle: l10n.navLibrary,
         actions: <Widget>[

@@ -4392,3 +4392,8 @@ Deltas de produto no PENDING.
 
 Tom e compasso na mesma linha no leitor; no Estudo, a faixa do agora × depois lê
 os acordes no tempo do motor e a posição do player. Sem análise, não aparece.
+
+## 2026-12-11 · Navegação responsiva
+
+Barra inferior em tela larga (≥ 900 px) e menu hambúrguer na estreita; Importar e
+Backup passam a morar em Ajustes. 3 testes novos.

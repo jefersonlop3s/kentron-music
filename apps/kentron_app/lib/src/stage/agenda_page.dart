@@ -244,7 +244,13 @@ class _AgendaPageState extends State<AgendaPage> {
   Widget build(BuildContext context) {
     final l10n = CoreL10n.of(context);
     return Scaffold(
-      drawer: const MenuPrincipal(telaAtual: TelaPrincipal.agenda),
+      // Barra em tela larga; menu hambúrguer na estreita (2026-12-11).
+      drawer: telaLarga(context)
+          ? null
+          : const MenuPrincipal(telaAtual: TelaPrincipal.agenda),
+      bottomNavigationBar: telaLarga(context)
+          ? const BarraPrincipal(telaAtual: TelaPrincipal.agenda)
+          : null,
       appBar: KentronAppBar(
         subtitle: l10n.navAgenda,
         actions: <Widget>[
