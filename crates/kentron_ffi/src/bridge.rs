@@ -2979,6 +2979,13 @@ pub fn garantir_biblioteca(base_dir: String) -> Result<(), String> {
     Ok(())
 }
 
+/// Um participante do evento: nome e papéis (vários).
+#[derive(Debug, Clone)]
+pub struct ParticipanteAgenda {
+    pub nome: String,
+    pub papeis: Vec<String>,
+}
+
 /// Um evento da agenda: a playlist do culto, do ensaio ou do evento.
 #[derive(Debug, Clone)]
 pub struct EventoAgenda {
@@ -2994,6 +3001,8 @@ pub struct EventoAgenda {
     /// `execucoes.len()`** — a contagem não é um campo à parte para não poder
     /// divergir da lista que a tela desenha.
     pub execucoes: Vec<ExecucaoAgenda>,
+    /// Quem toca neste evento, com os papéis de cada um (escala da v3).
+    pub participantes: Vec<ParticipanteAgenda>,
     /// Qual núcleo respondeu, no formato `kentron_ffi <versão>`.
     pub core: String,
 }
@@ -3079,12 +3088,22 @@ fn evento(agenda: &Setlist, library: &Library) -> Result<EventoAgenda, String> {
         })
         .collect();
 
+    let participantes = agenda
+        .participantes()
+        .iter()
+        .map(|pessoa| ParticipanteAgenda {
+            nome: pessoa.nome().to_owned(),
+            papeis: pessoa.papeis().to_vec(),
+        })
+        .collect();
+
     Ok(EventoAgenda {
         id: agenda.id().as_str().to_owned(),
         nome: agenda.name().to_owned(),
         data: agenda.data().map(str::to_owned),
         tipo: agenda.tipo().map(str::to_owned),
         execucoes,
+        participantes,
         core: format!("{} {}", env!("CARGO_PKG_NAME"), env!("CARGO_PKG_VERSION")),
     })
 }
@@ -3130,6 +3149,7 @@ pub fn salvar_evento_agenda(
     data: Option<String>,
     tipo: Option<String>,
     execucoes: Vec<EntradaAgenda>,
+    participantes: Vec<ParticipanteAgenda>,
 ) -> Result<EventoAgenda, String> {
     let path: &std::path::Path = base_dir.as_ref();
     let id = id_de_arquivo(&id)?;
@@ -3146,6 +3166,16 @@ pub fn salvar_evento_agenda(
     if let Some(tipo) = tipo {
         agenda = agenda.com_tipo(tipo);
     }
+    let mut lista = Vec::with_capacity(participantes.len());
+    for pessoa in participantes {
+        let mut participante = notation_bundle::bundle::Participante::novo(pessoa.nome)
+            .map_err(|erro| format!("participante inválido: {erro} ({})", erro.message_key()))?;
+        for papel in pessoa.papeis {
+            participante = participante.com_papel(papel);
+        }
+        lista.push(participante);
+    }
+    agenda = agenda.com_participantes(lista);
     for (indice, entrada) in execucoes.iter().enumerate() {
         agenda
             .push_execucao(&library, execucao_da_entrada(entrada)?)
@@ -3227,6 +3257,9 @@ pub fn repetir_ultimo_evento(
     if let Some(data) = data {
         nova = nova.com_data(data);
     }
+    // A escala do evento anterior vem junto: é o mesmo grupo, no mesmo tipo de
+    // evento. O líder ajusta o que mudou no editor.
+    nova = nova.com_participantes(anterior.participantes().to_vec());
 
     for execucao in anterior.entries() {
         // `load_setlist` já garantiu que a obra existe na biblioteca.
@@ -5234,6 +5267,7 @@ mod tests {
                 entrada("santo", None, None),
                 entrada("arranjo-coral", Some("versão do coral"), Some("D")),
             ],
+            vec![],
         )
         .expect("gravar o evento");
 
@@ -5281,6 +5315,7 @@ mod tests {
             Some("2026-11-29".to_owned()),
             Some("culto".to_owned()),
             vec![entrada("santo", None, None)],
+            vec![],
         )
         .expect("primeira gravação");
         salvar_evento_agenda(
@@ -5290,6 +5325,7 @@ mod tests {
             Some("2026-11-30".to_owned()),
             Some("culto".to_owned()),
             vec![entrada("santo", None, None), entrada("hino-3", None, None)],
+            vec![],
         )
         .expect("atualizar o mesmo id");
 
@@ -5297,6 +5333,36 @@ mod tests {
         assert_eq!(eventos.len(), 1, "o mesmo id não vira dois eventos");
         assert_eq!(eventos[0].data.as_deref(), Some("2026-11-30"));
         assert_eq!(eventos[0].execucoes.len(), 2);
+    }
+
+    #[test]
+    fn a_agenda_guarda_os_participantes_pela_ponte() {
+        let scratch = Scratch::new("agenda-participantes");
+        biblioteca(scratch.path());
+
+        let evento = salvar_evento_agenda(
+            scratch.base_dir(),
+            "culto".to_owned(),
+            "Culto".to_owned(),
+            Some("2026-12-13".to_owned()),
+            Some("culto".to_owned()),
+            vec![entrada("santo", None, None)],
+            vec![ParticipanteAgenda {
+                nome: "Jeferson".to_owned(),
+                papeis: vec!["teclado".to_owned(), "violão".to_owned()],
+            }],
+        )
+        .expect("salvar evento");
+        assert_eq!(evento.participantes.len(), 1);
+
+        let lista = listar_agenda(scratch.base_dir()).expect("listar");
+        assert_eq!(lista.len(), 1);
+        assert_eq!(lista[0].participantes[0].nome, "Jeferson");
+        assert_eq!(
+            lista[0].participantes[0].papeis,
+            ["teclado", "violão"],
+            "papéis na ordem declarada"
+        );
     }
 
     #[test]
@@ -5311,6 +5377,7 @@ mod tests {
             None,
             None,
             vec![entrada("fantasma", None, None)],
+            vec![],
         )
         .expect_err("obra fora da biblioteca não pode ser gravada");
         assert!(erro.contains("fantasma"), "o erro nomeia a obra: {erro}");
@@ -5340,6 +5407,7 @@ mod tests {
             None,
             None,
             vec![entrada("santo", None, None), entrada("santo", None, None)],
+            vec![],
         )
         .expect_err("obra repetida no mesmo evento deve reprovar");
         assert!(erro.contains("setlist.entry.duplicate"), "{erro}");
@@ -5358,6 +5426,7 @@ mod tests {
             None,
             None,
             Vec::new(),
+            vec![],
         )
         .expect_err("evento sem nome deve reprovar");
         assert!(erro.contains("setlist.name.empty"), "{erro}");
@@ -5376,6 +5445,7 @@ mod tests {
                 None,
                 None,
                 Vec::new(),
+                vec![],
             )
             .expect_err("id que não é nome de arquivo deve reprovar");
             assert!(
@@ -5402,6 +5472,7 @@ mod tests {
             None,
             None,
             Vec::new(),
+            vec![],
         )
         .expect_err("sem índice não há biblioteca onde pendurar a agenda");
         assert!(erro.contains("biblioteca"), "{erro}");
@@ -5464,6 +5535,7 @@ mod tests {
                 entrada("santo", Some("versão do coral"), Some("D")),
                 entrada("sem-tom", None, Some("G")),
             ],
+            vec![],
         )
         .expect("evento anterior");
         let antes = std::fs::read_to_string(scratch.path().join("setlists/culto-1.json"))
@@ -5553,6 +5625,7 @@ mod tests {
             Some("2026-11-22".to_owned()),
             Some("culto".to_owned()),
             vec![entrada("santo", None, None)],
+            vec![],
         )
         .expect("evento anterior");
 
@@ -5589,6 +5662,7 @@ mod tests {
             Some("2026-11-22".to_owned()),
             Some("culto".to_owned()),
             vec![entrada("santo", None, None), entrada("hino-3", None, None)],
+            vec![],
         )
         .expect("primeiro evento");
         salvar_evento_agenda(
@@ -5601,6 +5675,7 @@ mod tests {
                 entrada("santo", Some("versão do coral"), None),
                 entrada("sem-ficha", None, None),
             ],
+            vec![],
         )
         .expect("segundo evento");
 
@@ -5671,6 +5746,7 @@ mod tests {
             Some("2026-11-22".to_owned()),
             Some("culto".to_owned()),
             Vec::new(),
+            vec![],
         )
         .expect("evento sem execução");
 

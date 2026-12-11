@@ -4403,3 +4403,9 @@ Backup passam a morar em Ajustes. 3 testes novos.
 `EnsaioPage` (avulsa × parte do evento) abre o Modo Palco com a ordem; 3 testes.
 O mesmo smoke rodou em macOS, Android (emulador) e iOS (simulador) e passou nos
 três; o E2E do macOS achou o GAP do equalizador do `just_audio` no Estudo.
+
+## 2026-12-11 · Agenda v3: participantes
+
+O evento guarda participantes e papéis (aditivo no JSON; agenda antiga lê sem
+escala). Editor, cartão do evento e ensaio mostram quem toca; repetir leva a
+escala. 4 testes. Assignment por música fica para o próximo incremento.

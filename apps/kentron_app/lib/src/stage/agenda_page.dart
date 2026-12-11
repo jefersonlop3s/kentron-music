@@ -430,6 +430,17 @@ class _EventoDaAgenda extends StatelessWidget {
                         KentronTag(l10n.setlistSongCount(total)),
                       ],
                     ),
+                    if (evento.participantes.isNotEmpty) ...<Widget>[
+                      const SizedBox(height: 4),
+                      Text(
+                        evento.participantes
+                            .map((ParticipanteAgenda pessoa) => pessoa.nome)
+                            .join(' · '),
+                        style: KentronType.labelSm.copyWith(fontSize: 10),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
                   ],
                 ),
               ),

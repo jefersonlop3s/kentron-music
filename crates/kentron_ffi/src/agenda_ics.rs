@@ -104,6 +104,7 @@ mod tests {
                 versao: None,
                 tom: Some("G".to_owned()),
             }],
+            participantes: Vec::new(),
             core: "kentron_ffi 0.0.0".to_owned(),
         }
     }

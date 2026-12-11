@@ -8,7 +8,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `agrupar_em`, `aviso_de_cordas`, `aviso_de_teclado`, `aviso_por_familia`, `biblioteca_atual`, `caixa_de_titulo`, `caminho_da_analise`, `caminho_do_modelo_whisper`, `caminho_dos_pesos`, `chordpro_da_analise`, `com_time`, `compor_titulo`, `conferir_modelo_whisper`, `conferir_pesos`, `descrever_modelo`, `detail`, `disponivel_bytes_impl`, `disponivel_bytes`, `evento`, `execucao_da_entrada`, `familia_do_arquivo`, `forcar_compasso`, `ganhos_de_escuta`, `gravar_agenda`, `gravar_cifra_no_bundle`, `hash_do_arquivo`, `id_da_gravacao`, `id_de_arquivo`, `indice_atual`, `key_note`, `ler_agendas`, `lufs_do_arquivo`, `opts_com_grafia`, `origem_da_terca`, `palavras_da_transcricao`, `promover_pesos`, `resumo_de_analise`, `separar_com_separador`, `slug_do_titulo`, `song_key`, `stems_do_diretorio`, `summary_da_obra`, `summary_do_bundle`, `summary`, `titulo_de_exibicao`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `AnaliseNoDisco`, `ManifestStems`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
 
 /// Analisa um arquivo de áudio do usuário e devolve o resumo musical.
 ///
@@ -738,6 +738,7 @@ Future<EventoAgenda> salvarEventoAgenda({
   String? data,
   String? tipo,
   required List<EntradaAgenda> execucoes,
+  required List<ParticipanteAgenda> participantes,
 }) => RustLib.instance.api.crateBridgeSalvarEventoAgenda(
   baseDir: baseDir,
   id: id,
@@ -745,6 +746,7 @@ Future<EventoAgenda> salvarEventoAgenda({
   data: data,
   tipo: tipo,
   execucoes: execucoes,
+  participantes: participantes,
 );
 
 /// Repete a agenda anterior: duplica **o último evento** com as versões e tons
@@ -1508,6 +1510,9 @@ class EventoAgenda {
   /// divergir da lista que a tela desenha.
   final List<ExecucaoAgenda> execucoes;
 
+  /// Quem toca neste evento, com os papéis de cada um (escala da v3).
+  final List<ParticipanteAgenda> participantes;
+
   /// Qual núcleo respondeu, no formato `kentron_ffi <versão>`.
   final String core;
 
@@ -1517,6 +1522,7 @@ class EventoAgenda {
     this.data,
     this.tipo,
     required this.execucoes,
+    required this.participantes,
     required this.core,
   });
 
@@ -1527,6 +1533,7 @@ class EventoAgenda {
       data.hashCode ^
       tipo.hashCode ^
       execucoes.hashCode ^
+      participantes.hashCode ^
       core.hashCode;
 
   @override
@@ -1539,6 +1546,7 @@ class EventoAgenda {
           data == other.data &&
           tipo == other.tipo &&
           execucoes == other.execucoes &&
+          participantes == other.participantes &&
           core == other.core;
 }
 
@@ -2134,6 +2142,25 @@ class PalavraTempo {
           texto == other.texto &&
           inicioS == other.inicioS &&
           fimS == other.fimS;
+}
+
+/// Um participante do evento: nome e papéis (vários).
+class ParticipanteAgenda {
+  final String nome;
+  final List<String> papeis;
+
+  const ParticipanteAgenda({required this.nome, required this.papeis});
+
+  @override
+  int get hashCode => nome.hashCode ^ papeis.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ParticipanteAgenda &&
+          runtimeType == other.runtimeType &&
+          nome == other.nome &&
+          papeis == other.papeis;
 }
 
 /// O estado do peso do separador, para a tela decidir o que oferecer (ADR-0027).

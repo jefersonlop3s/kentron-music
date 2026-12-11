@@ -35,8 +35,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::bundle::{
-    BundleError, Execucao, Gravacao, Library, Setlist, SetlistId, SongBundle, SongId, Tablatura,
-    Versao,
+    BundleError, Execucao, Gravacao, Library, Participante, Setlist, SetlistId, SongBundle, SongId,
+    Tablatura, Versao,
 };
 use crate::chordpro::{self, ChordProParser};
 
@@ -233,6 +233,17 @@ struct SetlistFile {
     #[serde(default)]
     tipo: Option<String>,
     entries: Vec<ExecucaoFile>,
+    /// Aditivo desde 2026-12-11: agenda antiga (sem o campo) lê como sem escala.
+    #[serde(default)]
+    participantes: Vec<ParticipanteFile>,
+}
+
+/// Um participante no arquivo da agenda.
+#[derive(Debug, Serialize, Deserialize)]
+struct ParticipanteFile {
+    nome: String,
+    #[serde(default)]
+    papeis: Vec<String>,
 }
 
 /// Uma execução no arquivo da agenda.
@@ -688,6 +699,14 @@ pub fn save_setlist(path: &Path, setlist: &Setlist) -> Result<(), StoreError> {
                 tom: entrada.tom().map(str::to_owned),
             })
             .collect(),
+        participantes: setlist
+            .participantes()
+            .iter()
+            .map(|pessoa| ParticipanteFile {
+                nome: pessoa.nome().to_owned(),
+                papeis: pessoa.papeis().to_vec(),
+            })
+            .collect(),
     };
     write_json(path, &file)
 }
@@ -716,7 +735,18 @@ pub fn load_setlist(path: &Path, library: &Library) -> Result<Setlist, StoreErro
         }
         setlist.push_execucao(library, execucao)?;
     }
-    Ok(setlist)
+    let participantes: Vec<Participante> = file
+        .participantes
+        .into_iter()
+        .map(|pessoa| {
+            let mut participante = Participante::novo(pessoa.nome)?;
+            for papel in pessoa.papeis {
+                participante = participante.com_papel(papel);
+            }
+            Ok(participante)
+        })
+        .collect::<Result<Vec<_>, BundleError>>()?;
+    Ok(setlist.com_participantes(participantes))
 }
 
 /// Reads every agenda of a bundle directory (`<dir>/setlists/*.json`).

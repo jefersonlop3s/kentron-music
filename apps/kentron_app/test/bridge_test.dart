@@ -426,7 +426,8 @@ void main() {
         EntradaAgenda(songId: 'santo', versao: 'versão do coral', tom: 'D'),
         EntradaAgenda(songId: 'hino-3'),
       ],
-    );
+    
+      participantes: <ParticipanteAgenda>[],);
 
     expect(gravado.id, 'culto-1');
     expect(gravado.core, startsWith('kentron_ffi '));
@@ -462,7 +463,8 @@ void main() {
         id: 'culto-1',
         nome: 'Culto da manhã',
         execucoes: const <EntradaAgenda>[EntradaAgenda(songId: 'fantasma')],
-      ),
+      
+      participantes: <ParticipanteAgenda>[],),
       throwsA(predicate((Object erro) => '$erro'.contains('fantasma'))),
     );
     // Nada foi gravado: a leitura seguinte continua sendo "sem agenda".
@@ -488,7 +490,8 @@ void main() {
       execucoes: const <EntradaAgenda>[
         EntradaAgenda(songId: 'santo', versao: 'versão do coral', tom: 'D'),
       ],
-    );
+    
+      participantes: <ParticipanteAgenda>[],);
 
     final novo = await repetirUltimoEvento(
       baseDir: dir.path,
@@ -551,7 +554,8 @@ void main() {
         EntradaAgenda(songId: 'santo'),
         EntradaAgenda(songId: 'hino-3'),
       ],
-    );
+    
+      participantes: <ParticipanteAgenda>[],);
     await salvarEventoAgenda(
       baseDir: dir.path,
       id: 'culto-2',
@@ -562,7 +566,8 @@ void main() {
         EntradaAgenda(songId: 'santo', versao: 'versão do coral'),
         EntradaAgenda(songId: 'sem-ficha'),
       ],
-    );
+    
+      participantes: <ParticipanteAgenda>[],);
 
     final relatorio = await relatorioDeUso(baseDir: dir.path, anoCorrente: 2026);
 

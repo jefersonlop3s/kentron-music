@@ -219,6 +219,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<PalavraTempo> dco_decode_list_palavra_tempo(dynamic raw);
 
   @protected
+  List<ParticipanteAgenda> dco_decode_list_participante_agenda(dynamic raw);
+
+  @protected
   List<PosicaoAcorde> dco_decode_list_posicao_acorde(dynamic raw);
 
   @protected
@@ -313,6 +316,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PalavraTempo dco_decode_palavra_tempo(dynamic raw);
+
+  @protected
+  ParticipanteAgenda dco_decode_participante_agenda(dynamic raw);
 
   @protected
   PesosInfo dco_decode_pesos_info(dynamic raw);
@@ -638,6 +644,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<ParticipanteAgenda> sse_decode_list_participante_agenda(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<PosicaoAcorde> sse_decode_list_posicao_acorde(
     SseDeserializer deserializer,
   );
@@ -758,6 +769,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PalavraTempo sse_decode_palavra_tempo(SseDeserializer deserializer);
+
+  @protected
+  ParticipanteAgenda sse_decode_participante_agenda(
+    SseDeserializer deserializer,
+  );
 
   @protected
   PesosInfo sse_decode_pesos_info(SseDeserializer deserializer);
@@ -1160,6 +1176,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_participante_agenda(
+    List<ParticipanteAgenda> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_posicao_acorde(
     List<PosicaoAcorde> self,
     SseSerializer serializer,
@@ -1317,6 +1339,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_palavra_tempo(PalavraTempo self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_participante_agenda(
+    ParticipanteAgenda self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_pesos_info(PesosInfo self, SseSerializer serializer);

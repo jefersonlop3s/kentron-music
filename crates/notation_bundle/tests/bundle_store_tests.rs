@@ -8,7 +8,9 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
 
-use notation_bundle::bundle::{Library, Setlist, SetlistId, SongBundle, SongId, Tablatura};
+use notation_bundle::bundle::{
+    Library, Participante, Setlist, SetlistId, SongBundle, SongId, Tablatura,
+};
 use notation_bundle::bundle_store::{
     self, LIBRARY_FILE, MANIFEST_FILE, MUSICXML_FILE, SCHEMA_VERSION, SONG_FILE, StoreError,
     TABLATURE_DIR, caminho_da_tablatura,
@@ -266,6 +268,44 @@ fn setlist_round_trips_and_refuses_a_dangling_entry() {
 
     let error = bundle_store::load_setlist(&path, &without_santo).expect_err("must fail");
     assert_eq!(error.message_key(), "setlist.song.missing");
+}
+
+#[test]
+fn agenda_guarda_participantes_e_le_agenda_antiga_sem_eles() {
+    let scratch = Scratch::new("participantes");
+    let root = scratch.path();
+    let mut library = Library::new();
+    let obra = bundle("santo", "Santo");
+    bundle_store::save_bundle(&root.join("santo"), &obra, None).expect("save bundle");
+    library.add(obra).expect("add");
+
+    let pessoa = Participante::novo("Jeferson")
+        .expect("nome")
+        .com_papel("teclado")
+        .com_papel("violão");
+    let mut setlist = Setlist::new(SetlistId::new("domingo").expect("id"), "Domingo")
+        .expect("setlist")
+        .com_participantes(vec![pessoa]);
+    setlist
+        .push(&library, SongId::new("santo").expect("id"))
+        .expect("push");
+
+    let path = root.join("domingo.json");
+    bundle_store::save_setlist(&path, &setlist).expect("save");
+    let loaded = bundle_store::load_setlist(&path, &library).expect("load");
+    assert_eq!(loaded.participantes().len(), 1);
+    assert_eq!(loaded.participantes()[0].nome(), "Jeferson");
+    assert_eq!(loaded.participantes()[0].papeis(), ["teclado", "violão"]);
+
+    // Agenda antiga (sem o campo) lê como **sem escala** — não é erro.
+    let texto = fs::read_to_string(&path).expect("read");
+    let mut json: serde_json::Value = serde_json::from_str(&texto).expect("json");
+    json.as_object_mut()
+        .expect("objeto")
+        .remove("participantes");
+    fs::write(&path, serde_json::to_string(&json).expect("json")).expect("write");
+    let antiga = bundle_store::load_setlist(&path, &library).expect("load antiga");
+    assert!(antiga.participantes().is_empty());
 }
 
 #[test]

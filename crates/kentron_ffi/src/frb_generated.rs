@@ -1853,6 +1853,8 @@ fn wire__crate__bridge__salvar_evento_agenda_impl(
             let api_data = <Option<String>>::sse_decode(&mut deserializer);
             let api_tipo = <Option<String>>::sse_decode(&mut deserializer);
             let api_execucoes = <Vec<crate::bridge::EntradaAgenda>>::sse_decode(&mut deserializer);
+            let api_participantes =
+                <Vec<crate::bridge::ParticipanteAgenda>>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, String>((move || {
@@ -1863,6 +1865,7 @@ fn wire__crate__bridge__salvar_evento_agenda_impl(
                         api_data,
                         api_tipo,
                         api_execucoes,
+                        api_participantes,
                     )?;
                     std::result::Result::Ok(output_ok)
                 })())
@@ -2346,6 +2349,8 @@ impl SseDecode for crate::bridge::EventoAgenda {
         let mut var_data = <Option<String>>::sse_decode(deserializer);
         let mut var_tipo = <Option<String>>::sse_decode(deserializer);
         let mut var_execucoes = <Vec<crate::bridge::ExecucaoAgenda>>::sse_decode(deserializer);
+        let mut var_participantes =
+            <Vec<crate::bridge::ParticipanteAgenda>>::sse_decode(deserializer);
         let mut var_core = <String>::sse_decode(deserializer);
         return crate::bridge::EventoAgenda {
             id: var_id,
@@ -2353,6 +2358,7 @@ impl SseDecode for crate::bridge::EventoAgenda {
             data: var_data,
             tipo: var_tipo,
             execucoes: var_execucoes,
+            participantes: var_participantes,
             core: var_core,
         };
     }
@@ -2742,6 +2748,20 @@ impl SseDecode for Vec<crate::bridge::PalavraTempo> {
         let mut ans_ = Vec::with_capacity(len_ as usize);
         for idx_ in 0..len_ {
             ans_.push(<crate::bridge::PalavraTempo>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::bridge::ParticipanteAgenda> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::bridge::ParticipanteAgenda>::sse_decode(
+                deserializer,
+            ));
         }
         return ans_;
     }
@@ -3140,6 +3160,18 @@ impl SseDecode for crate::bridge::PalavraTempo {
             texto: var_texto,
             inicio_s: var_inicioS,
             fim_s: var_fimS,
+        };
+    }
+}
+
+impl SseDecode for crate::bridge::ParticipanteAgenda {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_nome = <String>::sse_decode(deserializer);
+        let mut var_papeis = <Vec<String>>::sse_decode(deserializer);
+        return crate::bridge::ParticipanteAgenda {
+            nome: var_nome,
+            papeis: var_papeis,
         };
     }
 }
@@ -4041,6 +4073,7 @@ impl flutter_rust_bridge::IntoDart for crate::bridge::EventoAgenda {
             self.data.into_into_dart().into_dart(),
             self.tipo.into_into_dart().into_dart(),
             self.execucoes.into_into_dart().into_dart(),
+            self.participantes.into_into_dart().into_dart(),
             self.core.into_into_dart().into_dart(),
         ]
         .into_dart()
@@ -4347,6 +4380,27 @@ impl flutter_rust_bridge::IntoIntoDart<crate::bridge::PalavraTempo>
     for crate::bridge::PalavraTempo
 {
     fn into_into_dart(self) -> crate::bridge::PalavraTempo {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::bridge::ParticipanteAgenda {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.nome.into_into_dart().into_dart(),
+            self.papeis.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::bridge::ParticipanteAgenda
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::bridge::ParticipanteAgenda>
+    for crate::bridge::ParticipanteAgenda
+{
+    fn into_into_dart(self) -> crate::bridge::ParticipanteAgenda {
         self
     }
 }
@@ -5010,6 +5064,7 @@ impl SseEncode for crate::bridge::EventoAgenda {
         <Option<String>>::sse_encode(self.data, serializer);
         <Option<String>>::sse_encode(self.tipo, serializer);
         <Vec<crate::bridge::ExecucaoAgenda>>::sse_encode(self.execucoes, serializer);
+        <Vec<crate::bridge::ParticipanteAgenda>>::sse_encode(self.participantes, serializer);
         <String>::sse_encode(self.core, serializer);
     }
 }
@@ -5307,6 +5362,16 @@ impl SseEncode for Vec<crate::bridge::PalavraTempo> {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <crate::bridge::PalavraTempo>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::bridge::ParticipanteAgenda> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::bridge::ParticipanteAgenda>::sse_encode(item, serializer);
         }
     }
 }
@@ -5624,6 +5689,14 @@ impl SseEncode for crate::bridge::PalavraTempo {
         <String>::sse_encode(self.texto, serializer);
         <f32>::sse_encode(self.inicio_s, serializer);
         <f32>::sse_encode(self.fim_s, serializer);
+    }
+}
+
+impl SseEncode for crate::bridge::ParticipanteAgenda {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.nome, serializer);
+        <Vec<String>>::sse_encode(self.papeis, serializer);
     }
 }
 

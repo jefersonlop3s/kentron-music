@@ -311,6 +311,7 @@ abstract class RustLibApi extends BaseApi {
     String? data,
     String? tipo,
     required List<EntradaAgenda> execucoes,
+    required List<ParticipanteAgenda> participantes,
   });
 
   Future<SongSummary> crateBridgeSalvarGravacaoNaBiblioteca({
@@ -2066,6 +2067,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     String? data,
     String? tipo,
     required List<EntradaAgenda> execucoes,
+    required List<ParticipanteAgenda> participantes,
   }) {
     return handler.executeNormal(
       NormalTask(
@@ -2077,6 +2079,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_opt_String(data, serializer);
           sse_encode_opt_String(tipo, serializer);
           sse_encode_list_entrada_agenda(execucoes, serializer);
+          sse_encode_list_participante_agenda(participantes, serializer);
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
@@ -2089,7 +2092,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: sse_decode_String,
         ),
         constMeta: kCrateBridgeSalvarEventoAgendaConstMeta,
-        argValues: [baseDir, id, nome, data, tipo, execucoes],
+        argValues: [baseDir, id, nome, data, tipo, execucoes, participantes],
         apiImpl: this,
       ),
     );
@@ -2098,7 +2101,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TaskConstMeta get kCrateBridgeSalvarEventoAgendaConstMeta =>
       const TaskConstMeta(
         debugName: "salvar_evento_agenda",
-        argNames: ["baseDir", "id", "nome", "data", "tipo", "execucoes"],
+        argNames: [
+          "baseDir",
+          "id",
+          "nome",
+          "data",
+          "tipo",
+          "execucoes",
+          "participantes",
+        ],
       );
 
   @override
@@ -2599,15 +2610,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   EventoAgenda dco_decode_evento_agenda(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 6)
-      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    if (arr.length != 7)
+      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
     return EventoAgenda(
       id: dco_decode_String(arr[0]),
       nome: dco_decode_String(arr[1]),
       data: dco_decode_opt_String(arr[2]),
       tipo: dco_decode_opt_String(arr[3]),
       execucoes: dco_decode_list_execucao_agenda(arr[4]),
-      core: dco_decode_String(arr[5]),
+      participantes: dco_decode_list_participante_agenda(arr[5]),
+      core: dco_decode_String(arr[6]),
     );
   }
 
@@ -2862,6 +2874,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<ParticipanteAgenda> dco_decode_list_participante_agenda(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_participante_agenda).toList();
+  }
+
+  @protected
   List<PosicaoAcorde> dco_decode_list_posicao_acorde(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_posicao_acorde).toList();
@@ -3106,6 +3124,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       texto: dco_decode_String(arr[0]),
       inicioS: dco_decode_f_32(arr[1]),
       fimS: dco_decode_f_32(arr[2]),
+    );
+  }
+
+  @protected
+  ParticipanteAgenda dco_decode_participante_agenda(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return ParticipanteAgenda(
+      nome: dco_decode_String(arr[0]),
+      papeis: dco_decode_list_String(arr[1]),
     );
   }
 
@@ -3837,6 +3867,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_data = sse_decode_opt_String(deserializer);
     var var_tipo = sse_decode_opt_String(deserializer);
     var var_execucoes = sse_decode_list_execucao_agenda(deserializer);
+    var var_participantes = sse_decode_list_participante_agenda(deserializer);
     var var_core = sse_decode_String(deserializer);
     return EventoAgenda(
       id: var_id,
@@ -3844,6 +3875,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       data: var_data,
       tipo: var_tipo,
       execucoes: var_execucoes,
+      participantes: var_participantes,
       core: var_core,
     );
   }
@@ -4253,6 +4285,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<ParticipanteAgenda> sse_decode_list_participante_agenda(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <ParticipanteAgenda>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_participante_agenda(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
   List<PosicaoAcorde> sse_decode_list_posicao_acorde(
     SseDeserializer deserializer,
   ) {
@@ -4650,6 +4696,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_inicioS = sse_decode_f_32(deserializer);
     var var_fimS = sse_decode_f_32(deserializer);
     return PalavraTempo(texto: var_texto, inicioS: var_inicioS, fimS: var_fimS);
+  }
+
+  @protected
+  ParticipanteAgenda sse_decode_participante_agenda(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_nome = sse_decode_String(deserializer);
+    var var_papeis = sse_decode_list_String(deserializer);
+    return ParticipanteAgenda(nome: var_nome, papeis: var_papeis);
   }
 
   @protected
@@ -5407,6 +5463,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_String(self.data, serializer);
     sse_encode_opt_String(self.tipo, serializer);
     sse_encode_list_execucao_agenda(self.execucoes, serializer);
+    sse_encode_list_participante_agenda(self.participantes, serializer);
     sse_encode_String(self.core, serializer);
   }
 
@@ -5740,6 +5797,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
       sse_encode_palavra_tempo(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_participante_agenda(
+    List<ParticipanteAgenda> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_participante_agenda(item, serializer);
     }
   }
 
@@ -6108,6 +6177,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.texto, serializer);
     sse_encode_f_32(self.inicioS, serializer);
     sse_encode_f_32(self.fimS, serializer);
+  }
+
+  @protected
+  void sse_encode_participante_agenda(
+    ParticipanteAgenda self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.nome, serializer);
+    sse_encode_list_String(self.papeis, serializer);
   }
 
   @protected

@@ -207,7 +207,8 @@ void main() {
           ExecucaoAgenda(songId: '2', titulo: 'Nada Mais', tom: 'C'),
         ],
         core: 'kentron_ffi 0.0.0',
-      ),
+      
+        participantes: <ParticipanteAgenda>[],),
       const EventoAgenda(
         id: 'ensaio-quarta',
         nome: 'Ensaio de quarta',
@@ -217,7 +218,8 @@ void main() {
           ExecucaoAgenda(songId: '3', titulo: 'Incondicional', tom: 'D'),
         ],
         core: 'kentron_ffi 0.0.0',
-      ),
+      
+        participantes: <ParticipanteAgenda>[],),
     ];
     await tester.pumpWidget(
       _app(

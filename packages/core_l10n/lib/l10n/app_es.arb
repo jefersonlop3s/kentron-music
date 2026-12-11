@@ -548,5 +548,10 @@
   "ensaioSemMusicas": "La biblioteca está vacía — importa una obra primero.",
   "ensaioIniciar": "Iniciar ensayo",
   "ensaioIniciarCom": "Iniciar ensayo ({n})",
-  "ensaioFalhou": "No se pudo abrir el ensayo."
+  "ensaioFalhou": "No se pudo abrir el ensayo.",
+  "agendaAddParticipant": "Añadir participante",
+  "agendaParticipantName": "Nombre",
+  "agendaParticipantRoles": "Roles (teclado, voz…)",
+  "agendaNoParticipants": "Todavía no hay participantes en este evento.",
+  "comumExcluir": "Eliminar"
 }

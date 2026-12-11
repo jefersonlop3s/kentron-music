@@ -26,7 +26,8 @@ EventoAgenda _evento(String id, String nome, List<String> ids) => EventoAgenda(
       ExecucaoAgenda(songId: songId, titulo: songId),
   ],
   core: 'falso',
-);
+
+  participantes: <ParticipanteAgenda>[],);
 
 void main() {
   Future<List<String>> montar(

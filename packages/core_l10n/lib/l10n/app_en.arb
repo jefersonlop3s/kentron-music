@@ -1130,5 +1130,10 @@
       }
     }
   },
-  "ensaioFalhou": "Could not open the rehearsal."
+  "ensaioFalhou": "Could not open the rehearsal.",
+  "agendaAddParticipant": "Add participant",
+  "agendaParticipantName": "Name",
+  "agendaParticipantRoles": "Roles (keys, vocals…)",
+  "agendaNoParticipants": "No participants in this event yet.",
+  "comumExcluir": "Delete"
 }

@@ -80,6 +80,8 @@ pub enum BundleError {
     MissingTitle,
     /// The setlist name is empty or whitespace-only.
     EmptySetlistName,
+    /// The participant name is empty or whitespace-only.
+    EmptyParticipantName,
     /// The library already holds a song with this identifier.
     DuplicateSong(SongId),
     /// The setlist already holds this song.
@@ -100,6 +102,7 @@ impl BundleError {
             Self::EmptyId => "bundle.id.empty",
             Self::MissingTitle => "bundle.title.missing",
             Self::EmptySetlistName => "setlist.name.empty",
+            Self::EmptyParticipantName => "setlist.participant.name.empty",
             Self::DuplicateSong(_) => "bundle.song.duplicate",
             Self::DuplicateSetlistEntry(_) => "setlist.entry.duplicate",
             Self::MissingSong(_) => "setlist.song.missing",
@@ -115,6 +118,7 @@ impl fmt::Display for BundleError {
             Self::EmptyId => write!(f, "identifier must not be empty"),
             Self::MissingTitle => write!(f, "song has no title in its metadata"),
             Self::EmptySetlistName => write!(f, "setlist name must not be empty"),
+            Self::EmptyParticipantName => write!(f, "participant name must not be empty"),
             Self::DuplicateSong(id) => write!(f, "song id already in library: {id}"),
             Self::DuplicateSetlistEntry(id) => write!(f, "song already in setlist: {id}"),
             Self::MissingSong(id) => write!(f, "song not in library: {id}"),
@@ -638,6 +642,60 @@ impl Execucao {
     }
 }
 
+/// Um **participante** do evento: quem toca e em que papéis (vários).
+///
+/// O evento é a unidade da escala (decisão do dono, 2026-12-10/11): o mesmo
+/// músico pode ter mais de um papel, e o mesmo papel pode ter mais de uma
+/// pessoa. O modelo não proíbe — a banda real não proíbe.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Participante {
+    nome: String,
+    papeis: Vec<String>,
+}
+
+impl Participante {
+    /// Cria um participante com nome não vazio.
+    ///
+    /// # Errors
+    ///
+    /// Nome vazio ou só espaços.
+    pub fn novo(nome: impl Into<String>) -> Result<Self, BundleError> {
+        let nome = nome.into();
+        let nome = nome.trim();
+        if nome.is_empty() {
+            return Err(BundleError::EmptyParticipantName);
+        }
+        Ok(Self {
+            nome: nome.to_owned(),
+            papeis: Vec::new(),
+        })
+    }
+
+    /// Declara um papel (teclado, violão, voz, som, projeção…). Vazio não entra;
+    /// repetido não duplica.
+    #[must_use]
+    pub fn com_papel(mut self, papel: impl Into<String>) -> Self {
+        let papel = papel.into();
+        let papel = papel.trim();
+        if !papel.is_empty() && !self.papeis.iter().any(|p| p.eq_ignore_ascii_case(papel)) {
+            self.papeis.push(papel.to_owned());
+        }
+        self
+    }
+
+    /// O nome exibido.
+    #[must_use]
+    pub fn nome(&self) -> &str {
+        &self.nome
+    }
+
+    /// Os papéis, na ordem declarada.
+    #[must_use]
+    pub fn papeis(&self) -> &[String] {
+        &self.papeis
+    }
+}
+
 /// A **agenda de um evento**: a playlist do culto, do ensaio ou do evento, com
 /// data e tipo.
 ///
@@ -651,6 +709,7 @@ pub struct Setlist {
     data: Option<String>,
     tipo: Option<String>,
     entries: Vec<Execucao>,
+    participantes: Vec<Participante>,
 }
 
 impl Setlist {
@@ -666,6 +725,7 @@ impl Setlist {
             data: None,
             tipo: None,
             entries: Vec::new(),
+            participantes: Vec::new(),
         })
     }
 
@@ -719,6 +779,19 @@ impl Setlist {
     #[must_use]
     pub fn entries(&self) -> &[Execucao] {
         &self.entries
+    }
+
+    /// Os participantes do evento, na ordem declarada.
+    #[must_use]
+    pub fn participantes(&self) -> &[Participante] {
+        &self.participantes
+    }
+
+    /// Declara os participantes do evento (substitui a lista).
+    #[must_use]
+    pub fn com_participantes(mut self, participantes: Vec<Participante>) -> Self {
+        self.participantes = participantes;
+        self
     }
 
     /// Appends a song without a declared version.

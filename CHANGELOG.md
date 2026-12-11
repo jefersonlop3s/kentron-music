@@ -1,4 +1,17 @@
 # Changelog
+## [feat] Agenda v3: participantes e papéis no evento (2026-12-11)
+
+Delta (d) da revisão F8.1. O **evento da agenda** passa a carregar os
+**participantes** e os **papéis** de cada um (vários por pessoa, várias pessoas por
+papel — a banda real não proíbe): `Participante` no núcleo (`bundle.rs`), campo
+**aditivo** no `setlists/*.json` (`serde(default)` — agenda antiga lê como sem
+escala), ponte `ParticipanteAgenda` no `EventoAgenda` e no
+`salvar_evento_agenda`. O **editor** ganha a seção de participantes (nome +
+papéis), o **cartão do evento** e a **tela de ensaio** mostram quem toca, e
+**repetir evento** leva a escala junto. **Per-song assignment** (o solo desta
+música) fica para o próximo incremento — declarado. **4 testes** (round-trip,
+compatibilidade com agenda antiga, ponte, editor); `flutter test` **288**.
+
 ## [feat] Tela de ensaio (avulsa × parte do evento) e validação em 3 plataformas (2026-12-11)
 
 Delta (c) da revisão F8.1, no que o produto já tem: **`EnsaioPage`** — a sessão

@@ -13,6 +13,7 @@ typedef SalvarEvento =
       String? data,
       String? tipo,
       required List<EntradaAgenda> execucoes,
+      required List<ParticipanteAgenda> participantes,
     });
 
 /// Assinatura de quem lista a biblioteca para o seletor de obra.
@@ -28,6 +29,7 @@ Future<EventoAgenda> salvarEventoNoNucleo({
   String? data,
   String? tipo,
   required List<EntradaAgenda> execucoes,
+  required List<ParticipanteAgenda> participantes,
 }) => salvarEventoAgenda(
   baseDir: baseDir,
   id: id,
@@ -35,6 +37,7 @@ Future<EventoAgenda> salvarEventoNoNucleo({
   data: data,
   tipo: tipo,
   execucoes: execucoes,
+  participantes: participantes,
 );
 
 /// Lista as obras da biblioteca para escolher. O erro do núcleo sobe para a
@@ -105,6 +108,7 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
   late final TextEditingController _data;
   String? _tipo;
   final List<_ExecucaoEditavel> _execucoes = <_ExecucaoEditavel>[];
+  final List<_ParticipanteEditavel> _participantes = <_ParticipanteEditavel>[];
   List<String> _tons = const <String>[];
   bool _salvando = false;
   String? _erro;
@@ -131,6 +135,15 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
         ),
       );
     }
+    for (final ParticipanteAgenda pessoa
+        in evento?.participantes ?? const <ParticipanteAgenda>[]) {
+      _participantes.add(
+        _ParticipanteEditavel(
+          nome: TextEditingController(text: pessoa.nome),
+          papeis: TextEditingController(text: pessoa.papeis.join(', ')),
+        ),
+      );
+    }
     _carregarTons();
   }
 
@@ -140,6 +153,10 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
     _data.dispose();
     for (final _ExecucaoEditavel execucao in _execucoes) {
       execucao.versao.dispose();
+    }
+    for (final _ParticipanteEditavel pessoa in _participantes) {
+      pessoa.nome.dispose();
+      pessoa.papeis.dispose();
     }
     super.dispose();
   }
@@ -202,6 +219,24 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
     setState(() => _execucoes.removeAt(indice).versao.dispose());
   }
 
+  void _adicionarParticipante() {
+    setState(() {
+      _participantes.add(
+        _ParticipanteEditavel(
+          nome: TextEditingController(),
+          papeis: TextEditingController(),
+        ),
+      );
+    });
+  }
+
+  void _removerParticipante(int indice) {
+    final _ParticipanteEditavel pessoa = _participantes.removeAt(indice);
+    pessoa.nome.dispose();
+    pessoa.papeis.dispose();
+    setState(() {});
+  }
+
   Future<void> _salvar() async {
     final CoreL10n l10n = CoreL10n.of(context);
     final String nome = _nome.text.trim();
@@ -234,6 +269,19 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
                 songId: execucao.songId,
                 versao: _textoOuNulo(execucao.versao.text),
                 tom: execucao.tom,
+              ),
+            )
+            .toList(growable: false),
+        participantes: _participantes
+            .where((_ParticipanteEditavel pessoa) => pessoa.nome.text.trim().isNotEmpty)
+            .map(
+              (_ParticipanteEditavel pessoa) => ParticipanteAgenda(
+                nome: pessoa.nome.text.trim(),
+                papeis: pessoa.papeis.text
+                    .split(',')
+                    .map((String papel) => papel.trim())
+                    .where((String papel) => papel.isNotEmpty)
+                    .toList(growable: false),
               ),
             )
             .toList(growable: false),
@@ -341,6 +389,59 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
               onPressed: _adicionarExecucao,
               icon: const Icon(Icons.playlist_add),
               label: Text(l10n.agendaAddExecution),
+            ),
+          ),
+          const SizedBox(height: 20),
+          Text(
+            l10n.agendaParticipants,
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
+          const SizedBox(height: 8),
+          if (_participantes.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Text(l10n.agendaNoParticipants),
+            ),
+          for (int indice = 0; indice < _participantes.length; indice++)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(
+                children: <Widget>[
+                  Expanded(
+                    flex: 2,
+                    child: TextField(
+                      controller: _participantes[indice].nome,
+                      decoration: InputDecoration(
+                        labelText: l10n.agendaParticipantName,
+                        isDense: true,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    flex: 3,
+                    child: TextField(
+                      controller: _participantes[indice].papeis,
+                      decoration: InputDecoration(
+                        labelText: l10n.agendaParticipantRoles,
+                        isDense: true,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: l10n.comumExcluir,
+                    onPressed: () => _removerParticipante(indice),
+                    icon: const Icon(Icons.delete_outline, size: 18),
+                  ),
+                ],
+              ),
+            ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: _adicionarParticipante,
+              icon: const Icon(Icons.person_add_alt),
+              label: Text(l10n.agendaAddParticipant),
             ),
           ),
           if (_erro != null)
@@ -610,3 +711,12 @@ String _formatarData(DateTime data) =>
     '${data.year.toString().padLeft(4, '0')}-'
     '${data.month.toString().padLeft(2, '0')}-'
     '${data.day.toString().padLeft(2, '0')}';
+
+
+/// Um participante em edição: nome e papéis (texto separado por vírgula).
+class _ParticipanteEditavel {
+  _ParticipanteEditavel({required this.nome, required this.papeis});
+
+  final TextEditingController nome;
+  final TextEditingController papeis;
+}

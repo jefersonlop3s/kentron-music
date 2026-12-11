@@ -42,6 +42,7 @@ class SalvarEspiao {
   String? data;
   String? tipo;
   List<EntradaAgenda>? execucoes;
+  List<ParticipanteAgenda>? participantes;
   Object? erro;
   int chamadas = 0;
 
@@ -52,6 +53,7 @@ class SalvarEspiao {
     String? data,
     String? tipo,
     required List<EntradaAgenda> execucoes,
+    required List<ParticipanteAgenda> participantes,
   }) async {
     chamadas++;
     this.baseDir = baseDir;
@@ -60,6 +62,7 @@ class SalvarEspiao {
     this.data = data;
     this.tipo = tipo;
     this.execucoes = execucoes;
+    this.participantes = participantes;
     final Object? falha = erro;
     if (falha != null) throw falha;
     return EventoAgenda(
@@ -68,6 +71,7 @@ class SalvarEspiao {
       data: data,
       tipo: tipo,
       execucoes: const <ExecucaoAgenda>[],
+      participantes: <ParticipanteAgenda>[],
       core: 'falso 0.0.0',
     );
   }
@@ -116,7 +120,8 @@ const eventoNaAgenda = EventoAgenda(
     ),
   ],
   core: 'falso 0.0.0',
-);
+
+  participantes: <ParticipanteAgenda>[],);
 
 Future<void> _abrirEditor(WidgetTester tester, Widget editor, {void Function(EventoAgenda?)? aoVoltar}) async {
   await tester.pumpWidget(_montar(editor, aoVoltar: aoVoltar));
@@ -171,6 +176,16 @@ void main() {
     await tester.tap(find.text('D').last);
     await tester.pumpAndSettle();
 
+    await tester.scrollUntilVisible(
+      find.text('Save event'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.scrollUntilVisible(
+      find.text('Save event'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.text('Save event'));
     await tester.pumpAndSettle();
 
@@ -215,6 +230,16 @@ void main() {
     // A obra está em `E` na biblioteca: é o tom que a execução já traz.
     await tester.tap(find.text('Santo (arranjo do coral)'));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Save event'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.scrollUntilVisible(
+      find.text('Save event'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.text('Save event'));
     await tester.pumpAndSettle();
 
@@ -238,6 +263,16 @@ void main() {
       ),
     );
 
+    await tester.scrollUntilVisible(
+      find.text('Save event'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.scrollUntilVisible(
+      find.text('Save event'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.text('Save event'));
     await tester.pumpAndSettle();
 
@@ -267,6 +302,16 @@ void main() {
       find.widgetWithText(TextField, 'Date'),
       '29/11/2026',
     );
+    await tester.scrollUntilVisible(
+      find.text('Save event'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.scrollUntilVisible(
+      find.text('Save event'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.text('Save event'));
     await tester.pumpAndSettle();
 
@@ -293,6 +338,16 @@ void main() {
     await tester.enterText(
       find.widgetWithText(TextField, 'Event name'),
       'Culto da noite',
+    );
+    await tester.scrollUntilVisible(
+      find.text('Save event'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.scrollUntilVisible(
+      find.text('Save event'),
+      300,
+      scrollable: find.byType(Scrollable).first,
     );
     await tester.tap(find.text('Save event'));
     await tester.pumpAndSettle();
@@ -331,6 +386,16 @@ void main() {
     expect(find.text('Santo'), findsOneWidget);
     expect(find.text('versão do coral'), findsOneWidget);
 
+    await tester.scrollUntilVisible(
+      find.text('Save event'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.scrollUntilVisible(
+      find.text('Save event'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.text('Save event'));
     await tester.pumpAndSettle();
 
@@ -360,6 +425,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('No song in this event yet.'), findsOneWidget);
 
+    await tester.scrollUntilVisible(
+      find.text('Save event'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.scrollUntilVisible(
+      find.text('Save event'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.text('Save event'));
     await tester.pumpAndSettle();
 
@@ -453,5 +528,46 @@ void main() {
 
     expect(find.text('The library has no chord chart yet.'), findsOneWidget);
     expect(find.text('No song with this title.'), findsNothing);
+  });
+
+  testWidgets('participantes chegam ao núcleo com os papéis', (tester) async {
+    final espiao = SalvarEspiao();
+    await _abrirEditor(
+      tester,
+      AgendaEditorPage(
+        diretorioBase: '/tmp/biblioteca',
+        carregarBiblioteca: _biblioteca,
+        tons: _tons,
+        relogio: () => DateTime.utc(2026, 11, 27),
+        salvar: espiao.chamar,
+      ),
+    );
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Event name'),
+      'Culto',
+    );
+    final rolagem = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(
+      find.text('Add participant'),
+      300,
+      scrollable: rolagem,
+    );
+    await tester.tap(find.text('Add participant'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'Name'), 'Jeferson');
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Roles (keys, vocals…)'),
+      'teclado, violão',
+    );
+    await tester.scrollUntilVisible(
+      find.text('Save event'),
+      300,
+      scrollable: rolagem,
+    );
+    await tester.tap(find.text('Save event'));
+    await tester.pumpAndSettle();
+
+    expect(espiao.participantes!.single.nome, 'Jeferson');
+    expect(espiao.participantes!.single.papeis, <String>['teclado', 'violão']);
   });
 }

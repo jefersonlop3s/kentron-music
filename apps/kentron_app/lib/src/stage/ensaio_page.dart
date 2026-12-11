@@ -133,6 +133,20 @@ class _EnsaioPageState extends State<EnsaioPage> {
                                     '${l10n.setlistSongCount(evento.execucoes.length)}',
                                     style: KentronType.labelSm,
                                   ),
+                                  if (evento.participantes.isNotEmpty)
+                                    Text(
+                                      evento.participantes
+                                          .map(
+                                            (ParticipanteAgenda pessoa) =>
+                                                pessoa.nome,
+                                          )
+                                          .join(' · '),
+                                      style: KentronType.labelSm.copyWith(
+                                        fontSize: 10,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
                                 ],
                               ),
                             ),

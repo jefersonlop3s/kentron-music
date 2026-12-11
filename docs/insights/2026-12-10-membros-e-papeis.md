@@ -71,3 +71,15 @@ banda real não proíbe.
 **Conclusão:** sem isso, a rede sincroniza música para ninguém em particular. Com
 isso, o pacote de agenda já entrega **"o que tocar, como tocar, em que tom, onde
 ouvir e quem toca"** — antes de existir um único byte de rede.
+
+## 6. O que entrou no produto (2026-12-11)
+
+- **`Participante`** no núcleo: `nome` + **vários papéis** (sem duplicata, sem
+  vazio), guardado no **evento** (`setlists/*.json`) como campo **aditivo** —
+  agenda antiga lê como "sem escala", sem migração destrutiva.
+- **Ponte**: `ParticipanteAgenda` no `EventoAgenda` e no `salvar_evento_agenda`;
+  **repetir evento** leva a escala junto.
+- **Tela**: o editor tem a seção de participantes (nome + papéis separados por
+  vírgula); o cartão do evento e a tela de ensaio mostram quem toca.
+- **Falta (declarado)**: o **assignment por música** (exceção do solo) e o
+  substituto. O evento é a unidade; a música é o próximo incremento.
