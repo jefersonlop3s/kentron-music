@@ -1,4 +1,13 @@
 # Changelog
+## [feat] Resolução dos links de áudio (YouTube só link; Spotify/Deezer depois) (2026-12-10)
+
+Decisão do dono: **YouTube só link clicável, sem OAuth**; Spotify e Deezer terão
+OAuth (PKCE) quando os apps estiverem registrados. Entregue a base sem plugin e
+sem cadastro: `links_de_audio.dart` resolve **link exato** da obra
+(`audio_youtube|deezer|spotify`) quando existe e cai na **busca por título+artista**
+quando não — 5 testes (exato ganha, vazio é ausência, acento/espaço codificados,
+título vazio ainda gera busca). É a base do botão "Ouvir" e da futura playlist.
+
 ## [docs] Playlist na conta do usuário, sem servidor nosso (2026-12-10)
 
 Insight do dono: com o link da obra, a agenda gera a playlist **na conta do

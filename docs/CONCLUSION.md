@@ -4308,3 +4308,8 @@ a fonte do link fica na cifra.
 
 PKCE no aparelho, token no cofre, URL da playlist no metadado do evento: abrir é
 link, sem servidor. Idempotência por evento × plataforma; limites são de conta.
+
+## 2026-12-10 · Links de áudio resolvidos (YouTube só link)
+
+`links_de_audio.dart`: link exato da obra ou busca por título+artista, 5 testes.
+YouTube sem OAuth; Spotify/Deezer quando houver app registrado.

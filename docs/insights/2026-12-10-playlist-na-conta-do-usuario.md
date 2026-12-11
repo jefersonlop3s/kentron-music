@@ -79,3 +79,17 @@ a cada ensaio encheria a conta de playlists quase iguais.
 O que falta não é engenharia de infraestrutura — é **registrar os apps** (você),
 escolher **quais plataformas primeiro** (Spotify e Deezer são self-service;
 YouTube depende de verificação) e implementar o **casamento com revisão**.
+
+## 7. Ordem decidida pelo dono (2026-12-10)
+
+> *"Comece pelo mais barato, Spotify e Deezer… YouTube não vamos implementar o
+> OAuth agora não: apenas links que podem ser clicáveis para abrir no app."*
+
+- **YouTube**: **só link** — sem OAuth, sem playlist. Clicável, abre no app dele.
+- **Spotify e Deezer**: OAuth (PKCE) para playlist na conta, **quando** o app
+  estiver registrado (o `client_id` é do dono; sem ele não há o que testar).
+- **Entregue agora, sem plugin e sem cadastro**: a **resolução dos links** —
+  `lib/src/stage/links_de_audio.dart` — link exato da obra quando existe
+  (`audio_youtube|deezer|spotify`), busca por título+artista quando não — 5 testes
+  (exato ganha, vazio conta como ausência, acento/espaço codificados, título vazio
+  ainda gera busca). É a base do botão "Ouvir" e da geração de playlist.
