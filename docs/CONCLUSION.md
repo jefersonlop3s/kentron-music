@@ -4318,3 +4318,8 @@ YouTube sem OAuth; Spotify/Deezer quando houver app registrado.
 
 Backup e compartilhar agenda são features distintas. O pacote do evento leva
 ordem, tons, cifras e links; a tabela agenda × cifra × áudio é a playlist.
+
+## 2026-12-10 · Modelo de membros e papéis
+
+`Membro` (vários papéis) e `Atribuição` por evento (exceção por música); agenda v3;
+o pacote de agenda leva a escala. Destrava a visão do músico e a coluna "quem".

@@ -1,4 +1,16 @@
 # Changelog
+## [docs] Membros, instrumentos e funções: o modelo antes da rede (2026-12-10)
+
+O app conhecia **obra** e **evento**, não **gente**. Modelo local preparado:
+`Membro` com **vários papéis** (teclado, violão, voz, som, projeção) e `Atribuição`
+por evento — com exceção por música (solo) —, permitindo vários papéis por membro e
+vários membros por papel. A **agenda sobe para a v3** (v1/v2 leem com campo
+ausente) e o **pacote de agenda** leva a escala. Destrava **offline**: coluna
+"quem" na tabela, a visão do músico ("neste culto você toca teclado e violão"),
+escala com substituto e filtro "só as músicas em que eu toco". Decisões deixadas
+para a implementação: escala por evento × por música, substituto como segundo
+membro × campo, e membro **sem** app.
+
 ## [docs] Compartilhar agenda: o pacote do evento e a tabela (2026-12-10)
 
 Separadas duas features que estavam juntas: **Backup** (dados do dono,
