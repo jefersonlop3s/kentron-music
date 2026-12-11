@@ -9,7 +9,9 @@ separando `novos`/`iguais`/`conflitos`/`corrompidos` sem escrever nada;
 corrompido** (nada parcial), **mantém o local** quando o conflito não foi decidido,
 e aceita restauração num diretório que ainda não existe. Caminho do manifesto com
 `..`/absoluto é **erro** (ZIP é entrada não confiável). **11 testes** no módulo;
-dependência nova: `zip` 2 (MIT). Falta só a tela.
+dependência nova: **`zip` 9** com `deflate-flate2-zlib-rs` (backend puro-Rust) — o
+2.6.1 em cache foi **reprovado pelo trivy** (CVE-2026-115905, crítica; corrigido em
+9.0.5) e trocado. Falta só a tela.
 
 ## [docs] Backup: ZIP64 com deflate só no texto, store no áudio (2026-12-10)
 

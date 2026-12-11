@@ -17,7 +17,7 @@ publish.workspace = true
 crate-type = ["lib", "cdylib", "staticlib"]
 
 [dependencies]
-zip = { version = "2", default-features = false, features = ["deflate"] }
+zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 # A `version` aqui não é enfeite: `deny.toml` usa `wildcards = "deny"`, e uma
 # dependência de caminho sem versão é lida como wildcard pelo cargo-deny.
 notation_bundle = { path = "../notation_bundle", version = "0.1.0-alpha.1" }
