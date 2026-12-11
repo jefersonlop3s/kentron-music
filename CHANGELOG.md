@@ -1,4 +1,13 @@
 # Changelog
+## [medir] OpenLP por arrastar também não abre no Holyrics (2026-12-10)
+
+A variante OpenLP (`version="1.0"`, sem namespace, `<verse type="verse">`) foi
+gerada pelo mesmo exportador e não aparece nem abre por arrasto — descarta
+namespace/versão como causa. Restam, em ordem de valor: o **filtro do menu
+Importar** (lista as extensões aceitas), **um arquivo exportado pelo próprio
+Holyrics** (a verdade do esquema, que vira fixture do adaptador) e a **API local**
+(desligada). O exportador do Kentron está pronto nas duas formas.
+
 ## [feat] Adaptador OpenLP: o formato que o Holyrics abre (2026-12-10)
 
 O Holyrics 2.30.0 não importa OpenLyrics (medido: XML válido, app ignora, log sem

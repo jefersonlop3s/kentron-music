@@ -161,3 +161,28 @@ produto gera, e **o consumidor ainda não confirmou**.
 **Evidência de apoio:** varredura de strings no `Holyrics-plugin.jar` não achou
 `openlyrics` em lugar nenhum — coerente com o formato ser o do OpenLP, não o da
 norma.
+
+## O OpenLP por arrastar também não abre (2026-12-10)
+
+A variante OpenLP (`kentron-openlp.xml`: `version="1.0"`, sem namespace,
+`<verse type="verse">`) foi gerada pelo mesmo exportador e colocada na área de
+trabalho da VM. **O app não a exibe e não a abre** — mesmo comportamento do
+OpenLyrics.
+
+**O que isso descarta:** que o problema seja só o *namespace* ou a versão do
+envelope. O conteúdo e o formato já estão na forma do OpenLP, e o arrasto não é o
+caminho.
+
+**O que resta, em ordem de valor:**
+
+1. **o filtro do menu Importar** — a janela de importação do Holyrics lista as
+   extensões que ele aceita; é a resposta definitiva, e é uma olhada;
+2. **um arquivo exportado pelo próprio Holyrics** (Biblioteca → Exportar): é a
+   **verdade do esquema** — extensão, estrutura, como ele guarda seção e acorde.
+   Com esse arquivo, o adaptador é implementado **contra o consumidor**, com ele
+   como fixture de teste, e não contra a nossa suposição.
+3. a **API local** (hoje desligada) como caminho de importação programática.
+
+**Nada disso é código nosso.** O exportador do Kentron está pronto nas duas
+formas; o que falta é o consumidor dizer o que aceita — e o teste que ele mesmo
+gera.
