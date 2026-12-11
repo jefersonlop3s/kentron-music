@@ -28,36 +28,44 @@ Sem isso, a playlist é gerada com a versão errada — e o músico descobre no 
 Isso é o mesmo tipo de erro que o projeto já mediu em identidade: **nome não é
 identidade**.
 
-## 3. O que dá para entregar **hoje, sem conta e sem cadastro**
+## 3. O que o dono quis dizer (correção de 2026-12-10)
 
-**Incremento 1 — o repertório como lista pronta para levar (offline, grátis):**
+> *"Grátis é construção de playlist por listas de eventos. O músico recebe a
+> agenda e a lista de músicas/cifras. Quem tem o áudio e stems é tranquilo, e quem
+> não tem? Precisa de alguma forma ouvir a música e acompanhar com a cifra que ele
+> recebeu."*
 
-- um arquivo do repertório (`.m3u`/`.csv`) com **título, artista, tom e ordem**;
-- **links de busca** por faixa em cada plataforma (`youtube.com/results?search_query=…`,
-  `deezer.com/search/…`, `open.spotify.com/search/…`);
-- **copiar a lista** para colar onde o usuário quiser.
+Ou seja: **não é criar playlist na plataforma com OAuth**. É o caminho inverso,
+e é o que importa no culto:
 
-Isso resolve a dor real do culto — *"passa a lista pro pessoal"* — **sem OAuth, sem
-app registrado, sem rede no app**.
+- o líder monta a **agenda** (músicas, ordem, tons);
+- o membro **recebe a agenda e as cifras**;
+- quem **tem** o áudio/stems usa o player do app;
+- quem **não tem** precisa **ouvir a música** e **acompanhar a cifra que recebeu**.
 
-**Incremento 2 — criação de verdade (por plataforma, opt-in):**
+**A resposta grátis é por música**: cada obra da agenda ganha **"Ouvir"**, que abre
+a busca da plataforma com `título + artista` — no app do usuário, sem conta, sem
+API, sem playlist a criar. Ele ouve, volta ao Kentron e segue na cifra.
 
-- OAuth **PKCE** (sem segredo no código — a regra de segredos do projeto),
-  app registrado **pelo dono** em cada plataforma;
-- tela de **revisão do casamento** (candidato escolhido por faixa);
-- criação e retorno do **link da playlist**;
-- **Deezer/Spotify primeiro** (OAuth direto); **YouTube depois**, porque depende da
-  verificação.
+**Por que não criar a playlist**: criar exige OAuth e casamento revisado; e o que
+o membro precisa é **ouvir esta música agora**, não uma playlist de 12 faixas com
+três versões erradas. O "Ouvir" resolve o caso dele sem cadastro nenhum.
+
+**Incremento 2 (futuro, opcional):** criar playlist nas plataformas continua
+possível — OAuth PKCE, app registrado pelo dono, revisão do casamento por faixa —
+mas **não é o que este pedido pede**, e fica como conveniência para o líder, não
+como requisito do membro.
 
 ## 4. Recomendação
 
-1. **Fazer o incremento 1 agora** — é barato, offline e resolve 80% do uso ("manda
-   a lista").
-2. **Não prometer criação automática** antes de existir o casamento revisado: uma
-   playlist com a versão errada é pior que uma lista de links.
-3. **Só então** o incremento 2, começando por **Spotify e Deezer** (OAuth
-   self-service) e deixando o **YouTube** para quando houver verificação — a cota é
-   grátis, o processo não é instantâneo.
+1. **Entregar o "Ouvir" por música na agenda** — barato, offline, sem conta, e é
+   exatamente a necessidade do membro sem áudio.
+2. **No leitor, o mesmo botão**: com a cifra aberta, "Ouvir" abre a busca da
+   plataforma escolhida, para acompanhar tocando.
+3. **A lista exportável** (`.m3u`/`.csv` com título, artista, tom e ordem) continua
+   útil para quem quer levar o repertório — e serve de "busca em lote".
+4. **Criar playlist com OAuth** fica como conveniência futura, **não** como
+   requisito: quem tem a agenda tem o que precisa.
 
 ## 5. O que **não** entra
 

@@ -4288,6 +4288,7 @@ responsabilidade pelo conteúdo é do usuário.
 
 ## 2026-12-10 · Playlist nas plataformas: dois incrementos
 
-Grátis em dinheiro, não em cadastro (OAuth + app registrado; YouTube exige
-verificação). Incremento 1 offline: repertório em .m3u/.csv com links de busca.
-Incremento 2: OAuth PKCE, Spotify/Deezer primeiro.
+Correção do dono: o grátis é a lista do evento — cada obra da agenda ganha
+"Ouvir" (busca da plataforma, sem conta/API). Quem tem áudio usa o player; quem
+não tem ouve fora e segue na cifra. Criar playlist com OAuth fica como
+conveniência futura, não requisito.

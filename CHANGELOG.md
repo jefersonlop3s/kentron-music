@@ -1,4 +1,14 @@
 # Changelog
+## [docs] Correção: o grátis é "ouvir a música", não criar playlist (2026-12-10)
+
+O dono precisou o pedido: **a playlist é a lista do evento** — o membro recebe a
+agenda e as cifras; quem tem áudio usa o player, **quem não tem precisa ouvir e
+acompanhar a cifra**. A resposta grátis é por música: **"Ouvir"** na obra abre a
+**busca da plataforma** com título + artista, **sem conta, sem API, sem rede no
+Kentron**. Complemento: lista `.m3u`/`.csv` com título, artista, tom e ordem.
+**Criar playlist com OAuth** (PKCE, app registrado, revisão por faixa) fica como
+**conveniência futura**, não requisito — e não é o que este pedido pede.
+
 ## [docs] Playlist nas plataformas: grátis em dinheiro, não em cadastro (2026-12-10)
 
 Analisado o pedido. As três APIs são gratuitas, mas exigem **app registrado e
