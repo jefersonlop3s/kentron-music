@@ -4303,3 +4303,8 @@ comando. Sem link, o "Ouvir" cai na busca.
 
 `audio_*` entram sempre (metadado do song.cho); ID3 só com o áudio selecionado, e
 a fonte do link fica na cifra.
+
+## 2026-12-10 · Playlist na conta do usuário
+
+PKCE no aparelho, token no cofre, URL da playlist no metadado do evento: abrir é
+link, sem servidor. Idempotência por evento × plataforma; limites são de conta.

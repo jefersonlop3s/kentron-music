@@ -1,4 +1,15 @@
 # Changelog
+## [docs] Playlist na conta do usuário, sem servidor nosso (2026-12-10)
+
+Insight do dono: com o link da obra, a agenda gera a playlist **na conta do
+usuário**, e o link é dele. **É possível sem API do app**: OAuth **PKCE** roda no
+aparelho, o token fica no cofre do sistema e o Kentron guarda só a **URL no
+metadado do evento** (`playlist_*`) — abrir é link puro, sobrevive a reinstalar e
+não depende da banda. **Idempotência**: existindo a URL, a ação vira "atualizar".
+Os limites (Spotify dev 25 usuários; YouTube com verificação, 100 em *testing*)
+são de **conta**, e cabem numa igreja. O ponto continua sendo o **casamento**:
+link da obra dá o id; sem link, busca + revisão por faixa.
+
 ## [docs] Os links de áudio entram no backup sempre (2026-12-10)
 
 Por construção: `audio_youtube`, `audio_deezer`, `audio_spotify` e
