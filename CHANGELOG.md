@@ -1,4 +1,15 @@
 # Changelog
+## [docs] Sync ao vivo: o problema é a troca de cifra, não o compartilhamento (2026-12-10)
+
+O dono precisou o job to be done: no culto **cada músico troca a cifra por conta
+própria** e o momento é interrompido por logística de tela. **Rede para a banda;
+estudo é offline e pessoal.** Isso **reduz** o escopo: o primeiro incremento é
+**uma sessão na mesma rede, líder → seguidores**, publicando `{música, seção}`,
+com **fallback** para navegação local e o repertório vindo do **setlist da
+agenda** que já existe — **sem** conta, nuvem, servidor ou merge (todos estão
+lendo, ninguém editando). Inexistente hoje: sessão entre aparelhos, identidade de
+líder e descoberta na rede. Pré-requisito mantido: **cifra correta**.
+
 ## [docs] O portão passou a ser multi-usuário — e isso contradiz o "sem rede" (2026-12-10)
 
 Decisão do dono: o produto precisa de **rede, compartilhamento entre membros,

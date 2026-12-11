@@ -4263,3 +4263,9 @@ redefinido → publicação.
 Rede, compartilhamento, sync, cifras corretas, estudo, agenda e membros em uso:
 3 dos 7 itens não existem, 2 têm defeito medido. Contradiz o "sem rede" da
 ADR-0002 — decisão formal pendente (release inclui R2 × portão na R2).
+
+## 2026-12-10 · Sync ao vivo reduz o escopo de rede
+
+Job to be done: acabar com a troca de cifra por conta própria no culto. Mínimo:
+sessão na mesma rede, líder → seguidores, com fallback e setlist da agenda; sem
+conta/nuvem/merge. Estudo segue offline. Cifra correta é pré-requisito.
