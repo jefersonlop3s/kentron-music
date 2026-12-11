@@ -3,6 +3,7 @@ import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/agenda_editor_page.dart';
+import 'package:kentron_app/src/stage/agenda_ics_export.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
 import 'package:kentron_app/src/stage/menu_principal.dart';
 import 'package:kentron_app/src/stage/library_page.dart';
@@ -27,6 +28,9 @@ Future<EventoAgenda> repetirAgendaNoNucleo({
   nome: nome,
   data: data,
 );
+
+/// Gera o `.ics` pelo núcleo. Função de topo pela mesma razão das demais.
+Future<String> gerarIcsDoNucleo(String baseDir) => agendaIcs(baseDir: baseDir);
 
 /// Assinatura de quem repete o evento anterior: ponte no app, dublê no teste.
 typedef RepetirEvento =
@@ -64,6 +68,8 @@ class AgendaPage extends StatefulWidget {
     this.abrirEditor = abrirEditorDoNucleo,
     this.repetir = repetirAgendaNoNucleo,
     this.relogio = agora,
+    this.gerarIcs = gerarIcsDoNucleo,
+    this.salvarIcs = salvarIcsPadrao,
   });
 
   /// De onde vem a agenda. Default: núcleo Rust.
@@ -86,6 +92,11 @@ class AgendaPage extends StatefulWidget {
 
   /// O relógio do id do evento repetido. Injetável para o teste ser determinístico.
   final DateTime Function() relogio;
+
+  /// Como o `.ics` é gerado (núcleo) e entregue (diálogo/arquivo). Injetáveis
+  /// para o teste da tela não tocar em FFI nem abrir diálogo do sistema.
+  final Future<String> Function(String baseDir) gerarIcs;
+  final SalvarIcs salvarIcs;
 
   @override
   State<AgendaPage> createState() => _AgendaPageState();
@@ -199,6 +210,28 @@ class _AgendaPageState extends State<AgendaPage> {
     }
   }
 
+  /// Exporta a agenda inteira no formato que o calendário do aparelho importa.
+  ///
+  /// O texto vem do núcleo (`.ics` de verdade); a tela só escolhe onde gravar.
+  /// Cancelar o diálogo não é erro: nada é dito, nada é gravado.
+  Future<void> _exportarCalendario() async {
+    final l10n = CoreL10n.of(context);
+    final mensageiro = ScaffoldMessenger.of(context);
+    try {
+      final conteudo = await widget.gerarIcs(_diretorio);
+      final caminho = await widget.salvarIcs(conteudo);
+      if (caminho == null || !mounted) return;
+      mensageiro.showSnackBar(
+        SnackBar(content: Text(l10n.agendaExportCalendarDone(caminho))),
+      );
+    } on Object catch (erro) {
+      if (!mounted) return;
+      mensageiro.showSnackBar(
+        SnackBar(content: Text('${l10n.agendaExportCalendarFailed} $erro')),
+      );
+    }
+  }
+
   void _abrirRelatorio() {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -215,6 +248,11 @@ class _AgendaPageState extends State<AgendaPage> {
       appBar: KentronAppBar(
         subtitle: l10n.navAgenda,
         actions: <Widget>[
+          IconButton(
+            tooltip: l10n.agendaExportCalendar,
+            onPressed: _eventos.isEmpty ? null : _exportarCalendario,
+            icon: const Icon(Icons.calendar_month_outlined, size: 20),
+          ),
           IconButton(
             tooltip: l10n.agendaRepeatPrevious,
             onPressed: _repetirAnterior,

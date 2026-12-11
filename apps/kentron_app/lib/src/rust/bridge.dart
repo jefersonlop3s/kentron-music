@@ -8,7 +8,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `agrupar_em`, `aviso_de_cordas`, `aviso_de_teclado`, `aviso_por_familia`, `biblioteca_atual`, `caixa_de_titulo`, `caminho_da_analise`, `caminho_do_modelo_whisper`, `caminho_dos_pesos`, `chordpro_da_analise`, `com_time`, `compor_titulo`, `conferir_modelo_whisper`, `conferir_pesos`, `descrever_modelo`, `detail`, `disponivel_bytes_impl`, `disponivel_bytes`, `evento`, `execucao_da_entrada`, `familia_do_arquivo`, `forcar_compasso`, `ganhos_de_escuta`, `gravar_agenda`, `gravar_cifra_no_bundle`, `hash_do_arquivo`, `id_da_gravacao`, `id_de_arquivo`, `indice_atual`, `key_note`, `ler_agendas`, `lufs_do_arquivo`, `opts_com_grafia`, `origem_da_terca`, `palavras_da_transcricao`, `promover_pesos`, `resumo_de_analise`, `separar_com_separador`, `slug_do_titulo`, `song_key`, `stems_do_diretorio`, `summary_da_obra`, `summary_do_bundle`, `summary`, `titulo_de_exibicao`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `AnaliseNoDisco`, `ManifestStems`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
 
 /// Analisa um arquivo de áudio do usuário e devolve o resumo musical.
 ///
@@ -879,6 +879,28 @@ Future<ResultadoDaRestauracaoVisto> backupAplicar({
   arquivo: arquivo,
   substituir: substituir,
 );
+
+/// Gera o **iCalendar** (`.ics`) de toda a agenda local.
+///
+/// O arquivo é o que o calendário do aparelho importa; a tela grava o texto no
+/// destino que o usuário escolher. Evento sem data fica de fora (decisão do
+/// gerador), não vira compromisso no dia errado.
+///
+/// # Errors
+///
+/// Diretório da biblioteca ausente ou agenda ilegível.
+Future<String> agendaIcs({required String baseDir}) =>
+    RustLib.instance.api.crateBridgeAgendaIcs(baseDir: baseDir);
+
+/// Lê os links de áudio de uma obra da biblioteca.
+///
+/// # Errors
+///
+/// `id` que não serve de nome de arquivo ou bundle ilegível.
+Future<LinksDaObra> linksDaObra({
+  required String baseDir,
+  required String id,
+}) => RustLib.instance.api.crateBridgeLinksDaObra(baseDir: baseDir, id: id);
 
 /// O acorde no dicionário: as notas que o formam e as posições no braço.
 class AcordeComPosicoes {
@@ -1812,6 +1834,44 @@ class ItemDeBackupVisto {
           nome == other.nome &&
           caminho == other.caminho &&
           bytes == other.bytes;
+}
+
+/// Os links de áudio declarados na obra (`{audio_*}`).
+///
+/// São **metadado da cifra** — viajam no `song.cho` e no backup. O botão
+/// "Ouvir" usa o link exato quando existe e cai na busca por título+artista
+/// quando não (a busca é da tela, não do núcleo).
+class LinksDaObra {
+  /// `{audio_youtube}` — normalmente só link, sem API (decisão do dono).
+  final String? youtube;
+
+  /// `{audio_deezer}`.
+  final String? deezer;
+
+  /// `{audio_spotify}`.
+  final String? spotify;
+
+  /// `{audio_gravacao}` — a gravação **do acervo**, não o equivalente público.
+  final String? gravacao;
+
+  const LinksDaObra({this.youtube, this.deezer, this.spotify, this.gravacao});
+
+  static Future<LinksDaObra> default_() =>
+      RustLib.instance.api.crateBridgeLinksDaObraDefault();
+
+  @override
+  int get hashCode =>
+      youtube.hashCode ^ deezer.hashCode ^ spotify.hashCode ^ gravacao.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is LinksDaObra &&
+          runtimeType == other.runtimeType &&
+          youtube == other.youtube &&
+          deezer == other.deezer &&
+          spotify == other.spotify &&
+          gravacao == other.gravacao;
 }
 
 /// O veredito da **guarda de memória** para a separação local (E-005).

@@ -1075,5 +1075,24 @@
   },
   "backupRestaurarFalhou": "Could not restore.",
   "backupConferirFalhou": "Could not check the backup.",
-  "backupSemItens": "Nothing in the library yet — import a work to make a backup."
+  "backupSemItens": "Nothing in the library yet — import a work to make a backup.",
+  "agendaExportCalendar": "Export to calendar",
+  "agendaExportCalendarDone": "Schedule exported: {caminho}",
+  "@agendaExportCalendarDone": {
+    "placeholders": {
+      "caminho": {
+        "type": "String"
+      }
+    }
+  },
+  "agendaExportCalendarFailed": "Could not export the schedule.",
+  "ouvirTitulo": "Listen",
+  "ouvirYoutube": "YouTube",
+  "ouvirDeezer": "Deezer",
+  "ouvirSpotify": "Spotify",
+  "ouvirExato": "work link",
+  "ouvirBusca": "search by title and artist",
+  "ouvirAbrirFalhou": "Could not open the link.",
+  "stagePreviousSong": "Previous",
+  "stageNextSong": "Next"
 }

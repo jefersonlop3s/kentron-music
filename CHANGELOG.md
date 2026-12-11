@@ -1,4 +1,16 @@
 # Changelog
+## [feat] Agenda no calendário e "Ouvir" na obra (2026-12-11)
+
+Duas ações que fecham o ciclo **obra → link → agenda**. **(1) `.ics`:** a ponte
+expõe `agenda_ics` (o gerador do núcleo com 5 testes) e a agenda ganha
+**"Exportar para o calendário"** — no desktop o diálogo nativo salva o arquivo;
+no celular ele vai para `<raiz>/exports/` e a tela diz o caminho. **(2) "Ouvir":**
+`links_da_obra` lê os `audio_*` do `song.cho` (id com contenção) e o leitor abre
+uma folha com **YouTube/Deezer/Spotify** — usa o **link exato** quando a obra tem
+e cai na **busca por título+artista** quando não, abrindo no app oficial via
+`url_launcher` (sem OAuth, sem API — decisão de 2026-12-10). **5 testes novos**
+(2 da agenda, 2 do leitor, 1 da folha); `flutter test` **275**.
+
 ## [security] Auditoria da entrega de backup: achado médio corrigido (2026-12-11)
 
 O ZIP é entrada **não confiável** e a primeira versão conferia o hash, mas **não o

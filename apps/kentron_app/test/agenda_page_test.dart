@@ -60,7 +60,9 @@ Widget _montar(Widget filho) => MaterialApp(
 );
 
 void main() {
-  testWidgets('mostra o indicador enquanto o núcleo não responde', (tester) async {
+  testWidgets('mostra o indicador enquanto o núcleo não responde', (
+    tester,
+  ) async {
     final resposta = Completer<List<EventoAgenda>>();
     await tester.pumpWidget(
       _montar(
@@ -79,7 +81,9 @@ void main() {
     expect(find.byType(CircularProgressIndicator), findsNothing);
   });
 
-  testWidgets('vazio: biblioteca sem agenda é o estado sem eventos', (tester) async {
+  testWidgets('vazio: biblioteca sem agenda é o estado sem eventos', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       _montar(
         AgendaPage(
@@ -116,7 +120,9 @@ void main() {
     expect(find.text('No events in the agenda yet.'), findsNothing);
   });
 
-  testWidgets('lista os eventos com data, tipo e número de músicas', (tester) async {
+  testWidgets('lista os eventos com data, tipo e número de músicas', (
+    tester,
+  ) async {
     String? pedido;
     await tester.pumpWidget(
       _montar(
@@ -207,7 +213,8 @@ void main() {
       _montar(
         AgendaPage(
           diretorioBase: '/tmp/biblioteca',
-          carregarAgenda: (String _) => _agenda(const <EventoAgenda>[_semMusica]),
+          carregarAgenda: (String _) =>
+              _agenda(const <EventoAgenda>[_semMusica]),
           abrirSetlist: (List<String> _, String __) {
             abriu = true;
             return const Scaffold(body: Text('Modo Palco'));
@@ -237,7 +244,8 @@ void main() {
         supportedLocales: CoreL10n.supportedLocales,
         home: AgendaPage(
           diretorioBase: '/tmp/biblioteca',
-          carregarAgenda: (String _) async => throw StateError('sem library.json'),
+          carregarAgenda: (String _) async =>
+              throw StateError('sem library.json'),
         ),
       ),
     );
@@ -473,5 +481,61 @@ void main() {
     // Falha de ação não é agenda vazia: a lista continua na tela.
     expect(find.text('Culto da manhã'), findsOneWidget);
     expect(find.text('No events in the agenda yet.'), findsNothing);
+  });
+
+  testWidgets('exporta a agenda em .ics e diz onde gravou', (tester) async {
+    String? diretorioPedido;
+    String? conteudoSalvo;
+    await tester.pumpWidget(
+      _montar(
+        AgendaPage(
+          diretorioBase: '/tmp/biblioteca',
+          carregarAgenda: (String _) => _agenda(const <EventoAgenda>[_culto]),
+          gerarIcs: (String base) async {
+            diretorioPedido = base;
+            return 'BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n';
+          },
+          salvarIcs: (String conteudo) async {
+            conteudoSalvo = conteudo;
+            return '/tmp/agenda.ics';
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.calendar_month_outlined));
+    await tester.pumpAndSettle();
+
+    expect(diretorioPedido, '/tmp/biblioteca');
+    expect(conteudoSalvo, contains('BEGIN:VCALENDAR'));
+    expect(
+      find.textContaining('Schedule exported: /tmp/agenda.ics'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('cancelar o diálogo não grava nem mente', (tester) async {
+    var salvou = false;
+    await tester.pumpWidget(
+      _montar(
+        AgendaPage(
+          diretorioBase: '/tmp/biblioteca',
+          carregarAgenda: (String _) => _agenda(const <EventoAgenda>[_culto]),
+          gerarIcs: (String _) async => 'BEGIN:VCALENDAR',
+          salvarIcs: (String _) async {
+            salvou = true;
+            return null;
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.calendar_month_outlined));
+    await tester.pumpAndSettle();
+
+    expect(salvou, isTrue);
+    expect(find.byType(SnackBar), findsNothing);
   });
 }

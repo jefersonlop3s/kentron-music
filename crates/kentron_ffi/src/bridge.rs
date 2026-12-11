@@ -3695,6 +3695,64 @@ pub fn backup_aplicar(
     })
 }
 
+// ── Agenda no calendário e links de áudio da obra (2026-12-11) ─────────────
+
+/// Gera o **iCalendar** (`.ics`) de toda a agenda local.
+///
+/// O arquivo é o que o calendário do aparelho importa; a tela grava o texto no
+/// destino que o usuário escolher. Evento sem data fica de fora (decisão do
+/// gerador), não vira compromisso no dia errado.
+///
+/// # Errors
+///
+/// Diretório da biblioteca ausente ou agenda ilegível.
+pub fn agenda_ics(base_dir: String) -> Result<String, String> {
+    let eventos = listar_agenda(base_dir)?;
+    Ok(crate::agenda_ics::gerar(&eventos))
+}
+
+/// Os links de áudio declarados na obra (`{audio_*}`).
+///
+/// São **metadado da cifra** — viajam no `song.cho` e no backup. O botão
+/// "Ouvir" usa o link exato quando existe e cai na busca por título+artista
+/// quando não (a busca é da tela, não do núcleo).
+#[derive(Debug, Clone, Default)]
+pub struct LinksDaObra {
+    /// `{audio_youtube}` — normalmente só link, sem API (decisão do dono).
+    pub youtube: Option<String>,
+    /// `{audio_deezer}`.
+    pub deezer: Option<String>,
+    /// `{audio_spotify}`.
+    pub spotify: Option<String>,
+    /// `{audio_gravacao}` — a gravação **do acervo**, não o equivalente público.
+    pub gravacao: Option<String>,
+}
+
+/// Lê os links de áudio de uma obra da biblioteca.
+///
+/// # Errors
+///
+/// `id` que não serve de nome de arquivo ou bundle ilegível.
+pub fn links_da_obra(base_dir: String, id: String) -> Result<LinksDaObra, String> {
+    let id = id_de_arquivo(&id)?;
+    let dir = std::path::Path::new(&base_dir).join(&id);
+    let bundle = notation_bundle::bundle_store::load_bundle(&dir)
+        .map_err(|erro| format!("erro ao carregar a obra {id}: {erro}"))?;
+    let metadados = &bundle.song().metadata;
+    let pegar = |chave: &str| {
+        metadados
+            .get(chave)
+            .map(|valor| valor.trim().to_owned())
+            .filter(|valor| !valor.is_empty())
+    };
+    Ok(LinksDaObra {
+        youtube: pegar("audio_youtube"),
+        deezer: pegar("audio_deezer"),
+        spotify: pegar("audio_spotify"),
+        gravacao: pegar("audio_gravacao"),
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -6565,5 +6623,37 @@ mod tests {
         )
         .expect_err("pacote sem um stem deve ser recusado");
         assert!(erro.contains("piano.wav"), "{erro}");
+    }
+
+    #[test]
+    fn links_da_obra_le_os_audio_do_metadado() {
+        let scratch = Scratch::new("links-da-obra");
+        biblioteca(scratch.path());
+        let fonte = "{title: Santo}\n{audio_youtube: https://youtu.be/x}\n{audio_spotify: https://open.spotify.com/track/y}\n{audio_gravacao: /tmp/a.wav}\n[C]texto\n";
+        let song = ChordProParser::parse(fonte).expect("fixture");
+        let bundle = SongBundle::new(SongId::new("santo").expect("id"), song).expect("bundle");
+        notation_bundle::bundle_store::save_bundle(&scratch.path().join("santo"), &bundle, None)
+            .expect("salvar");
+
+        let links = links_da_obra(scratch.base_dir(), "santo".to_owned()).expect("links");
+        assert_eq!(links.youtube.as_deref(), Some("https://youtu.be/x"));
+        assert_eq!(
+            links.spotify.as_deref(),
+            Some("https://open.spotify.com/track/y")
+        );
+        assert_eq!(links.gravacao.as_deref(), Some("/tmp/a.wav"));
+        assert_eq!(links.deezer, None, "ausente não vira string vazia");
+
+        assert!(links_da_obra(scratch.base_dir(), "../fora".to_owned()).is_err());
+    }
+
+    #[test]
+    fn agenda_ics_exporta_o_vcalendar_do_nucleo() {
+        let scratch = Scratch::new("agenda-ics-ponte");
+        biblioteca(scratch.path());
+        let ics = agenda_ics(scratch.base_dir()).expect("ics");
+        assert!(ics.contains("BEGIN:VCALENDAR"), "{ics}");
+        assert!(ics.contains("END:VCALENDAR"), "{ics}");
+        assert!(ics.contains("PRODID:-//Kentron"), "{ics}");
     }
 }

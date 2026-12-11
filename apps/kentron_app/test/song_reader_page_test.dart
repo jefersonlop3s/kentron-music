@@ -226,7 +226,9 @@ void main() {
 
   // ── Piloto: fluxo completo sem crash ──────────────────────────────
 
-  testWidgets('piloto: leitor → projetar → avançar → voltar sem crash', (tester) async {
+  testWidgets('piloto: leitor → projetar → avançar → voltar sem crash', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       _montar(
         const SongReaderPage(
@@ -261,22 +263,27 @@ void main() {
     title: 'Três Seções',
     key: 'C',
     sections: <SongSection>[
-      SongSection(name: 'Intro', lines: <SongLine>[
-        SongLine(text: 'Intro', chords: <ChordMark>[]),
-      ]),
-      SongSection(name: 'Verse', lines: <SongLine>[
-        SongLine(text: 'Verso', chords: <ChordMark>[]),
-      ]),
-      SongSection(name: 'Chorus', lines: <SongLine>[
-        SongLine(text: 'Refrão', chords: <ChordMark>[]),
-      ]),
+      SongSection(
+        name: 'Intro',
+        lines: <SongLine>[SongLine(text: 'Intro', chords: <ChordMark>[])],
+      ),
+      SongSection(
+        name: 'Verse',
+        lines: <SongLine>[SongLine(text: 'Verso', chords: <ChordMark>[])],
+      ),
+      SongSection(
+        name: 'Chorus',
+        lines: <SongLine>[SongLine(text: 'Refrão', chords: <ChordMark>[])],
+      ),
     ],
     core: 'falso',
   );
 
   Future<SongDetail> lerTres(String _) async => cifraTres;
 
-  testWidgets('piloto: navega entre 3 seções sem perder estado ou crashar', (tester) async {
+  testWidgets('piloto: navega entre 3 seções sem perder estado ou crashar', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       _montar(
         SongReaderPage(
@@ -325,7 +332,8 @@ void main() {
   // dubles aqui carregam uma cifra de verdade e o leitor de mentira recusa
   // cifra vazia, exatamente como o núcleo (`parse_song`).
 
-  const chordproDoDisco = '{title: Santo}\n{key: C}\n\n[Verse]\n[C]Santo, santo\n';
+  const chordproDoDisco =
+      '{title: Santo}\n{key: C}\n\n[Verse]\n[C]Santo, santo\n';
 
   Future<SongDetail> lerComoONucleo(String input) async {
     if (input.trim().isEmpty) throw StateError('cifra vazia: nada para ler');
@@ -335,37 +343,49 @@ void main() {
   Future<String> carregarCifraDeMentira(String baseDir, String id) async =>
       chordproDoDisco;
 
-  testWidgets('abre a música única da biblioteca em vez de recusar o input vazio', (
-    tester,
-  ) async {
-    String? pedido;
-    Future<String> carregarEspiao(String baseDir, String id) async {
-      pedido = '$baseDir|$id';
-      return chordproDoDisco;
-    }
+  testWidgets(
+    'abre a música única da biblioteca em vez de recusar o input vazio',
+    (tester) async {
+      String? pedido;
+      Future<String> carregarEspiao(String baseDir, String id) async {
+        pedido = '$baseDir|$id';
+        return chordproDoDisco;
+      }
 
-    await tester.pumpWidget(
-      _montar(
-        SongReaderPage(
-          input: '',
-          ler: lerComoONucleo,
-          transpor: _transpor,
-          tons: _tons,
-          biblioteca: const <SongSummary>[
-            SongSummary(id: 'santo', title: 'Santo',
-            titulo: 'Santo', sections: 1, chords: <String>[], core: 'falso', temGravacao: false),
-          ],
-          diretorioBase: '/tmp/biblioteca',
-          carregarCifra: carregarEspiao,
+      await tester.pumpWidget(
+        _montar(
+          SongReaderPage(
+            input: '',
+            ler: lerComoONucleo,
+            transpor: _transpor,
+            tons: _tons,
+            biblioteca: const <SongSummary>[
+              SongSummary(
+                id: 'santo',
+                title: 'Santo',
+                titulo: 'Santo',
+                sections: 1,
+                chords: <String>[],
+                core: 'falso',
+                temGravacao: false,
+              ),
+            ],
+            diretorioBase: '/tmp/biblioteca',
+            carregarCifra: carregarEspiao,
+          ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
 
-    expect(pedido, '/tmp/biblioteca|santo', reason: 'o id vem do resumo da biblioteca');
-    expect(find.text('Santo'), findsOneWidget);
-    expect(find.textContaining('Could not load'), findsNothing);
-  });
+      expect(
+        pedido,
+        '/tmp/biblioteca|santo',
+        reason: 'o id vem do resumo da biblioteca',
+      );
+      expect(find.text('Santo'), findsOneWidget);
+      expect(find.textContaining('Could not load'), findsNothing);
+    },
+  );
 
   testWidgets('usa o id do resumo em vez do slug do título', (tester) async {
     // O título NÃO é o id: `Santo (arranjo do coral)` é a obra `arranjo-coral`.
@@ -387,7 +407,7 @@ void main() {
             SongSummary(
               id: 'arranjo-coral',
               title: 'Santo (arranjo do coral)',
-            titulo: 'Santo (arranjo do coral)',
+              titulo: 'Santo (arranjo do coral)',
               sections: 1,
               chords: <String>[],
               core: 'falso',
@@ -402,7 +422,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(pedido, 'arranjo-coral');
-    expect(pedido, isNot('santo-arranjo-do-coral-'), reason: 'o slug erraria a obra');
+    expect(
+      pedido,
+      isNot('santo-arranjo-do-coral-'),
+      reason: 'o slug erraria a obra',
+    );
   });
 
   testWidgets('usa o id informado pela agenda em vez do slug do título', (
@@ -426,7 +450,7 @@ void main() {
             SongSummary(
               id: '',
               title: 'Santo (arranjo do coral)',
-            titulo: 'Santo (arranjo do coral)',
+              titulo: 'Santo (arranjo do coral)',
               sections: 1,
               chords: <String>[],
               core: 'falso',
@@ -445,7 +469,9 @@ void main() {
     expect(find.text('Santo'), findsOneWidget);
   });
 
-  testWidgets('navega para a próxima obra da lista pelo id dela', (tester) async {
+  testWidgets('navega para a próxima obra da lista pelo id dela', (
+    tester,
+  ) async {
     final pedidos = <String>[];
     Future<String> carregarEspiao(String baseDir, String id) async {
       pedidos.add(id);
@@ -468,14 +494,16 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('1 / 2'), findsOneWidget);
-    await tester.tap(find.byTooltip('Próxima'));
+    await tester.tap(find.byTooltip('Next'));
     await tester.pumpAndSettle();
 
     expect(pedidos, <String>['santo', 'arranjo-coral']);
     expect(find.text('2 / 2'), findsOneWidget);
   });
 
-  testWidgets('transpõe a obra aberta do disco, não o input vazio', (tester) async {
+  testWidgets('transpõe a obra aberta do disco, não o input vazio', (
+    tester,
+  ) async {
     String? fonteDoPedido;
     Future<SongDetail> transporEspiao(String input, String toKey) async {
       fonteDoPedido = input;
@@ -502,6 +530,79 @@ void main() {
     await tester.tap(find.text('D').last);
     await tester.pumpAndSettle();
 
-    expect(fonteDoPedido, chordproDoDisco, reason: 'transpõe o que está na tela');
+    expect(
+      fonteDoPedido,
+      chordproDoDisco,
+      reason: 'transpõe o que está na tela',
+    );
+  });
+
+  testWidgets('Ouvir usa o link da obra quando existe', (tester) async {
+    Uri? aberto;
+    await tester.pumpWidget(
+      _montar(
+        SongReaderPage(
+          input: '',
+          idsBiblioteca: const <String>['santo'],
+          diretorioBase: '/tmp/biblioteca',
+          carregarCifra: (String _, String __) async =>
+              '{title: Santo}\n[C]x\n',
+          ler: _ler,
+          transpor: _transpor,
+          tons: _tons,
+          lerLinks: (String _, String __) async =>
+              const LinksDaObra(youtube: 'https://youtu.be/exato'),
+          abrirUrl: (Uri url) async {
+            aberto = url;
+            return true;
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.play_circle_outline));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Listen'), findsOneWidget);
+    expect(find.text('work link'), findsOneWidget, reason: 'YouTube tem link');
+    await tester.tap(find.text('YouTube'));
+    await tester.pumpAndSettle();
+
+    expect(aberto.toString(), 'https://youtu.be/exato');
+  });
+
+  testWidgets('sem link, Ouvir cai na busca por título e artista', (
+    tester,
+  ) async {
+    Uri? aberto;
+    await tester.pumpWidget(
+      _montar(
+        SongReaderPage(
+          input: '',
+          idsBiblioteca: const <String>['santo'],
+          diretorioBase: '/tmp/biblioteca',
+          carregarCifra: (String _, String __) async =>
+              '{title: Santo}\n[C]x\n',
+          ler: _ler,
+          transpor: _transpor,
+          tons: _tons,
+          lerLinks: (String _, String __) async => const LinksDaObra(),
+          abrirUrl: (Uri url) async {
+            aberto = url;
+            return true;
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.play_circle_outline));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('YouTube'));
+    await tester.pumpAndSettle();
+
+    expect(aberto.toString(), contains('search_query='));
+    expect(aberto.toString(), contains('Santo'));
   });
 }

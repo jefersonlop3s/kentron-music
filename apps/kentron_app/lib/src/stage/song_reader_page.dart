@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/chord_line.dart';
+import 'package:kentron_app/src/stage/links_de_audio.dart';
 import 'package:kentron_app/src/stage/projection_link.dart';
 import 'package:kentron_app/src/stage/projection_page.dart';
 import 'package:material_ui/material_ui.dart';
@@ -46,6 +47,10 @@ Future<String> lerCifraDaBiblioteca(String baseDir, String id) =>
 /// fica hermético nos testes e o mesmo código serve ao app real.
 ///
 /// Quando [biblioteca] é fornecida, o leitor exibe botões de navegação
+/// Lê os links de áudio da obra pelo núcleo (função de topo para injeção).
+Future<LinksDaObra> lerLinksDaObraDoNucleo(String baseDir, String id) =>
+    linksDaObra(baseDir: baseDir, id: id);
+
 /// (anterior/próxima) na AppBar para trocar de música sem voltar à lista.
 class SongReaderPage extends StatefulWidget {
   const SongReaderPage({
@@ -60,6 +65,8 @@ class SongReaderPage extends StatefulWidget {
     this.diretorioBase,
     this.carregarCifra = lerCifraDaBiblioteca,
     this.idsBiblioteca,
+    this.lerLinks = lerLinksDaObraDoNucleo,
+    this.abrirUrl = abrirUrlExterna,
   });
 
   /// A cifra em ChordPro, como veio do arquivo ou do exemplo.
@@ -97,6 +104,12 @@ class SongReaderPage extends StatefulWidget {
   /// Quando nulo, o id continua saindo do título, como antes.
   final List<String>? idsBiblioteca;
 
+  /// De onde vêm os links de áudio da obra (`{audio_*}`). Default: núcleo.
+  final Future<LinksDaObra> Function(String baseDir, String id) lerLinks;
+
+  /// Como o link escolhido é aberto. Injetável para o teste não usar canal.
+  final AbrirUrl abrirUrl;
+
   @override
   State<SongReaderPage> createState() => _SongReaderPageState();
 }
@@ -122,7 +135,8 @@ class _SongReaderPageState extends State<SongReaderPage> {
   }
 
   /// Quantas obras a lista que abriu o leitor traz (biblioteca ou agenda).
-  int get _total => widget.idsBiblioteca?.length ?? widget.biblioteca?.length ?? 0;
+  int get _total =>
+      widget.idsBiblioteca?.length ?? widget.biblioteca?.length ?? 0;
 
   /// Com lista, a cifra vem do disco: `input` vazio não é cifra.
   bool get _carregaDaLista => _total > 0;
@@ -133,6 +147,34 @@ class _SongReaderPageState extends State<SongReaderPage> {
   bool get _temAnterior => _mostraNavegacao && _indiceBiblioteca > 0;
 
   bool get _temProxima => _mostraNavegacao && _indiceBiblioteca < _total - 1;
+
+  /// Abre a escolha de onde ouvir a obra aberta.
+  ///
+  /// O link vem do **metadado da obra**; sem link, a folha cai na busca por
+  /// título+artista — quem não tem o áudio ouve o mesmo que a banda.
+  Future<void> _ouvir() async {
+    final l10n = CoreL10n.of(context);
+    final id = _idDaObra(_indiceBiblioteca);
+    final base = widget.diretorioBase;
+    final cifra = _cifra;
+    if (id == null || base == null || cifra == null) return;
+    try {
+      final links = await widget.lerLinks(base, id);
+      if (!mounted) return;
+      await escolherOndeOuvir(
+        context,
+        titulo: cifra.title,
+        artista: cifra.artist,
+        links: links,
+        abrir: widget.abrirUrl,
+      );
+    } on Object catch (erro) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('${l10n.comumErro}: $erro')));
+    }
+  }
 
   Future<void> _carregarAtual() async {
     if (_carregaDaLista) {
@@ -242,9 +284,7 @@ class _SongReaderPageState extends State<SongReaderPage> {
     final cifra = _cifra;
     if (cifra == null) return;
     Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => ProjectionPage(song: cifra),
-      ),
+      MaterialPageRoute<void>(builder: (_) => ProjectionPage(song: cifra)),
     );
   }
 
@@ -259,9 +299,9 @@ class _SongReaderPageState extends State<SongReaderPage> {
       );
       await Clipboard.setData(ClipboardData(text: link.toString()));
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.stageProjectionLinkCopied)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.stageProjectionLinkCopied)));
     } on PublicacaoBloqueada catch (bloqueio) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -298,13 +338,13 @@ class _SongReaderPageState extends State<SongReaderPage> {
                   if (_temAnterior)
                     IconButton(
                       icon: const Icon(Icons.chevron_left),
-                      tooltip: 'Anterior',
+                      tooltip: l10n.stagePreviousSong,
                       onPressed: _anterior,
                     ),
                   if (_temProxima)
                     IconButton(
                       icon: const Icon(Icons.chevron_right),
-                      tooltip: 'Próxima',
+                      tooltip: l10n.stageNextSong,
                       onPressed: _proxima,
                     ),
                 ],
@@ -321,6 +361,13 @@ class _SongReaderPageState extends State<SongReaderPage> {
                 ),
               ),
             ),
+          IconButton(
+            tooltip: l10n.ouvirTitulo,
+            onPressed: _cifra == null || _idDaObra(_indiceBiblioteca) == null
+                ? null
+                : _ouvir,
+            icon: const Icon(Icons.play_circle_outline),
+          ),
           IconButton(
             tooltip: l10n.stageProject,
             onPressed: _cifra == null ? null : _abrirProjecao,
@@ -378,17 +425,17 @@ class _SongReaderPageState extends State<SongReaderPage> {
             ],
           ),
         ),
-          if (tempo != null && tempo.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
-              child: Row(
-                children: <Widget>[
-                  Text('${l10n.stageTime}: ', style: _mono.copyWith(color: cor)),
-                  Text(tempo, style: _mono.copyWith(color: _vibrantGold)),
-                ],
-              ),
+        if (tempo != null && tempo.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+            child: Row(
+              children: <Widget>[
+                Text('${l10n.stageTime}: ', style: _mono.copyWith(color: cor)),
+                Text(tempo, style: _mono.copyWith(color: _vibrantGold)),
+              ],
             ),
-          if (_trocandoTom) const LinearProgressIndicator(minHeight: 2),
+          ),
+        if (_trocandoTom) const LinearProgressIndicator(minHeight: 2),
         Expanded(
           child: SingleChildScrollView(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
@@ -432,7 +479,8 @@ class _SecaoDaCifra extends StatelessWidget {
                 ),
               ),
             ),
-          for (final linha in secao.lines) _LinhaDaCifra(linha: linha, cor: cor),
+          for (final linha in secao.lines)
+            _LinhaDaCifra(linha: linha, cor: cor),
         ],
       ),
     );

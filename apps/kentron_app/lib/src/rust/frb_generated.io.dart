@@ -159,6 +159,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ItemDeBackupVisto dco_decode_item_de_backup_visto(dynamic raw);
 
   @protected
+  LinksDaObra dco_decode_links_da_obra(dynamic raw);
+
+  @protected
   List<String> dco_decode_list_String(dynamic raw);
 
   @protected
@@ -545,6 +548,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ItemDeBackupVisto sse_decode_item_de_backup_visto(
     SseDeserializer deserializer,
   );
+
+  @protected
+  LinksDaObra sse_decode_links_da_obra(SseDeserializer deserializer);
 
   @protected
   List<String> sse_decode_list_String(SseDeserializer deserializer);
@@ -1038,6 +1044,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     ItemDeBackupVisto self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_links_da_obra(LinksDaObra self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_String(List<String> self, SseSerializer serializer);

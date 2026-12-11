@@ -514,5 +514,17 @@
   "backupNaoReligados": "{n} obra(s) sem religar — abra a obra e relocalize o áudio.",
   "backupRestaurarFalhou": "Não foi possível restaurar.",
   "backupConferirFalhou": "Não foi possível conferir o backup.",
-  "backupSemItens": "Nada na biblioteca ainda — importe uma obra para poder fazer backup."
+  "backupSemItens": "Nada na biblioteca ainda — importe uma obra para poder fazer backup.",
+  "agendaExportCalendar": "Exportar para o calendário",
+  "agendaExportCalendarDone": "Agenda exportada: {caminho}",
+  "agendaExportCalendarFailed": "Não foi possível exportar a agenda.",
+  "ouvirTitulo": "Ouvir",
+  "ouvirYoutube": "YouTube",
+  "ouvirDeezer": "Deezer",
+  "ouvirSpotify": "Spotify",
+  "ouvirExato": "link da obra",
+  "ouvirBusca": "busca por título e artista",
+  "ouvirAbrirFalhou": "Não foi possível abrir o link.",
+  "stagePreviousSong": "Anterior",
+  "stageNextSong": "Próxima"
 }

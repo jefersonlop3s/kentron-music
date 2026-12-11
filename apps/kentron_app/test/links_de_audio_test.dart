@@ -1,7 +1,10 @@
 //! Resolução dos links de áudio (2026-12-10): o link exato da obra ganha; a busca
 //! por título+artista é o plano B e nunca falha.
+import 'package:core_l10n/core_l10n.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/links_de_audio.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   test('sem link: as três plataformas caem na busca', () {
@@ -40,6 +43,63 @@ void main() {
   test('acento e espaço são codificados', () {
     final l = resolverLinks(titulo: 'Coração', artista: 'Oficina G3');
     expect(l.youtube, contains('Cora%C3%A7%C3%A3o'));
+  });
+
+  test('os audio_* do núcleo viram metadado só quando existem', () {
+    final meta = metadadosDosLinks(
+      const LinksDaObra(youtube: ' https://youtu.be/x ', gravacao: ''),
+    );
+    expect(meta, <String, String>{chaveYoutube: 'https://youtu.be/x'});
+  });
+
+  testWidgets('a folha mostra o link exato e cai na busca no que falta', (
+    tester,
+  ) async {
+    final abertos = <Uri>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('pt'),
+        localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+          CoreL10n.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
+        supportedLocales: CoreL10n.supportedLocales,
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => escolherOndeOuvir(
+              context,
+              titulo: 'Santo',
+              artista: 'Autor',
+              links: const LinksDaObra(
+                spotify: 'https://open.spotify.com/track/abc',
+              ),
+              abrir: (uri) async {
+                abertos.add(uri);
+                return true;
+              },
+            ),
+            child: const Text('abrir'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('abrir'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('link da obra'),
+      findsOneWidget,
+      reason: 'Spotify veio da obra',
+    );
+    expect(
+      find.text('busca por título e artista'),
+      findsNWidgets(2),
+      reason: 'YouTube e Deezer não têm link: busca',
+    );
+
+    await tester.tap(find.text('Spotify'));
+    await tester.pumpAndSettle();
+    expect(abertos.single.toString(), 'https://open.spotify.com/track/abc');
   });
 
   test('título vazio ainda gera busca válida', () {

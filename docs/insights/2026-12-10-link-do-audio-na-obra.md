@@ -76,3 +76,15 @@ e o backup já cobre o original, então o usuário tem de onde voltar.
   continua lá.
 - **ID3 gravado** acompanha **o arquivo de áudio**, e só entra no ZIP quando o
   áudio é selecionado — sem perda, porque a **fonte** do link é a cifra.
+
+## 7. O botão na tela (entregue em 2026-12-11)
+
+- **`links_da_obra`** na ponte lê `audio_youtube|deezer|spotify|gravacao` do
+  `song.cho` (id validado como nome de arquivo). É o único caminho: a tela não
+  varre metadata por conta própria.
+- **"Ouvir" no leitor** abre uma folha com as três plataformas. Cada linha diz se
+  é **link da obra** ou **busca por título e artista** — o usuário sabe o que vai
+  abrir antes de tocar. O link abre no **app oficial** (celular) ou navegador
+  (desktop) via `url_launcher`, sem OAuth e sem API.
+- **Falta:** editar o link no leitor (hoje só por ChordPro/importação) e ler
+  MusicXML/ID3.

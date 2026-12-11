@@ -4367,3 +4367,9 @@ que pergunta; áudio restaurado religado pelo hash. 10 testes novos.
 
 ZIP não confiável: tamanho do manifesto conferido e extração limitada ao declarado
 (achado médio corrigido); 15 testes no módulo. Relatório em `docs/audit/`.
+
+## 2026-12-11 · Agenda no calendário e "Ouvir"
+
+`agenda_ics` na ponte + botão de exportação na agenda (diálogo no desktop,
+`<raiz>/exports/` no celular); `links_da_obra` + "Ouvir" no leitor com link exato
+ou busca, abrindo no app externo. 5 testes novos.

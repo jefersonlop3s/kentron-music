@@ -1,3 +1,9 @@
+import 'package:core_l10n/core_l10n.dart';
+import 'package:kentron_app/src/design/kentron_theme.dart';
+import 'package:kentron_app/src/rust/bridge.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
+
 /// Onde ouvir a obra — e a resposta para quem **não** tem o áudio nem os stems.
 ///
 /// O desenho (2026-12-10): a obra carrega os links do "áudio equivalente"
@@ -66,8 +72,11 @@ LinksDeAudio resolverLinks({
     chaveSpotify,
     'https://open.spotify.com/search/$codificada',
   );
-  final exato = <String>[chaveYoutube, chaveDeezer, chaveSpotify]
-      .any((c) => (meta[c] ?? '').trim().isNotEmpty);
+  final exato = <String>[
+    chaveYoutube,
+    chaveDeezer,
+    chaveSpotify,
+  ].any((c) => (meta[c] ?? '').trim().isNotEmpty);
 
   return LinksDeAudio(
     youtube: youtube,
@@ -75,4 +84,119 @@ LinksDeAudio resolverLinks({
     spotify: spotify,
     exato: exato,
   );
+}
+
+// ── A escolha de onde ouvir (UI) ──────────────────────────────────────────
+
+/// Os `audio_*` do núcleo no formato de metadado que [resolverLinks] entende.
+Map<String, String> metadadosDosLinks(LinksDaObra links) => <String, String>{
+  if ((links.youtube ?? '').trim().isNotEmpty)
+    chaveYoutube: links.youtube!.trim(),
+  if ((links.deezer ?? '').trim().isNotEmpty) chaveDeezer: links.deezer!.trim(),
+  if ((links.spotify ?? '').trim().isNotEmpty)
+    chaveSpotify: links.spotify!.trim(),
+};
+
+/// Como o link é aberto. Injetável para o teste não depender de canal de
+/// plataforma (o app real abre no app oficial).
+typedef AbrirUrl = Future<bool> Function(Uri url);
+
+/// Abre o link **fora** do app: app oficial no celular, navegador no desktop.
+Future<bool> abrirUrlExterna(Uri url) =>
+    launchUrl(url, mode: LaunchMode.externalApplication);
+
+/// Mostra as três plataformas e abre a escolhida.
+///
+/// O link **exato da obra** ganha; sem ele, a linha mostra que é
+/// [CoreL10n.ouvirBusca] — o usuário sabe se está abrindo a faixa certa ou uma
+/// busca. Abrir é só redirecionar: nenhuma API, nenhuma conta (decisão do dono,
+/// 2026-12-10).
+Future<void> escolherOndeOuvir(
+  BuildContext context, {
+  required String titulo,
+  String? artista,
+  LinksDaObra? links,
+  AbrirUrl abrir = abrirUrlExterna,
+}) async {
+  final l10n = CoreL10n.of(context);
+  final mensageiro = ScaffoldMessenger.of(context);
+  final resolved = resolverLinks(
+    titulo: titulo,
+    artista: artista,
+    metadados: links == null ? null : metadadosDosLinks(links),
+  );
+  final exatoYoutube = (links?.youtube ?? '').trim().isNotEmpty;
+  final exatoDeezer = (links?.deezer ?? '').trim().isNotEmpty;
+  final exatoSpotify = (links?.spotify ?? '').trim().isNotEmpty;
+
+  Future<void> abrirEscolhido(BuildContext folha, String url) async {
+    Navigator.of(folha).pop();
+    final abriu = await abrir(Uri.parse(url));
+    if (!abriu) {
+      mensageiro.showSnackBar(SnackBar(content: Text(l10n.ouvirAbrirFalhou)));
+    }
+  }
+
+  await showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    builder: (folha) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          ListTile(
+            title: Text(l10n.ouvirTitulo, style: KentronType.titleMd),
+            subtitle: Text(
+              titulo,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          _OpcaoDeAudio(
+            icone: Icons.smart_display_outlined,
+            nome: l10n.ouvirYoutube,
+            detalhe: exatoYoutube ? l10n.ouvirExato : l10n.ouvirBusca,
+            aoTocar: () => abrirEscolhido(folha, resolved.youtube),
+          ),
+          _OpcaoDeAudio(
+            icone: Icons.graphic_eq,
+            nome: l10n.ouvirDeezer,
+            detalhe: exatoDeezer ? l10n.ouvirExato : l10n.ouvirBusca,
+            aoTocar: () => abrirEscolhido(folha, resolved.deezer),
+          ),
+          _OpcaoDeAudio(
+            icone: Icons.headphones_outlined,
+            nome: l10n.ouvirSpotify,
+            detalhe: exatoSpotify ? l10n.ouvirExato : l10n.ouvirBusca,
+            aoTocar: () => abrirEscolhido(folha, resolved.spotify),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _OpcaoDeAudio extends StatelessWidget {
+  const _OpcaoDeAudio({
+    required this.icone,
+    required this.nome,
+    required this.detalhe,
+    required this.aoTocar,
+  });
+
+  final IconData icone;
+  final String nome;
+  final String detalhe;
+  final VoidCallback aoTocar;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      leading: Icon(icone, color: KentronColors.primary),
+      title: Text(nome),
+      subtitle: Text(detalhe),
+      trailing: const Icon(Icons.open_in_new, size: 18),
+      onTap: aoTocar,
+    );
+  }
 }
