@@ -1135,5 +1135,13 @@
   "agendaParticipantName": "Name",
   "agendaParticipantRoles": "Roles (keys, vocals…)",
   "agendaNoParticipants": "No participants in this event yet.",
-  "comumExcluir": "Delete"
+  "comumExcluir": "Delete",
+  "ajustesSistemaNotacao": "Notation system",
+  "ajustesSistemaNotacaoAjuda": "How chords appear in the chart. The stored chart does not change — only the display.",
+  "ajustesSistemaCommonExemplo": "C, D, E, F, G",
+  "ajustesSistemaLatinExemplo": "Dó, Ré, Mi, Fá, Sol",
+  "ajustesSistemaGermanExemplo": "C, D, E, H (B)",
+  "ajustesSistemaNashvilleExemplo": "1, 4, 5, b7 (from the work key)",
+  "ajustesSistemaSalvo": "Notation system saved.",
+  "ajustesSistemaFalhou": "Could not save the notation system"
 }

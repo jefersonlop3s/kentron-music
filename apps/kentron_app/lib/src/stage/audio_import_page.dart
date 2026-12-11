@@ -10,6 +10,7 @@ import 'package:kentron_app/src/stage/bass_chart.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
 import 'package:kentron_app/src/stage/chord_dictionary_page.dart';
 import 'package:kentron_app/src/stage/cifra_renderizada.dart';
+import 'package:kentron_app/src/stage/sistemas_de_notacao.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
 import 'package:kentron_app/src/stage/gate_vocal.dart';
 import 'package:kentron_app/src/stage/grupos_de_stems.dart';
@@ -422,6 +423,7 @@ class AudioImportPage extends StatefulWidget {
 class _AudioImportPageState extends State<AudioImportPage> {
   ProgressoAnalise? _progresso;
   ResumoAnalise? _resumo;
+  SistemaDeNotacao _sistema = SistemaDeNotacao.common;
   String? _erro;
   bool _rodando = false;
   String? _caminho;
@@ -486,6 +488,9 @@ class _AudioImportPageState extends State<AudioImportPage> {
   @override
   void initState() {
     super.initState();
+    carregarSistema().then((valor) {
+      if (mounted) setState(() => _sistema = valor);
+    });
     if (_desktop) unawaited(_carregarModelos());
   }
 
@@ -1553,7 +1558,10 @@ class _AudioImportPageState extends State<AudioImportPage> {
                   color: Theme.of(context).cardColor,
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: CifraRenderizada(cifra: _cifraDetalhe!),
+                child: CifraRenderizada(
+                  cifra: _cifraDetalhe!,
+                  sistema: _sistema,
+                ),
               )
             else if (_cifra != null)
               // Ponte indisponível para ler o ChordPro: mostra o texto, mas diz

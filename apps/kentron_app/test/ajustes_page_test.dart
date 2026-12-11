@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/main.dart';
 import 'package:kentron_app/src/stage/ajustes_page.dart';
 import 'package:kentron_app/src/stage/idioma.dart';
+import 'package:kentron_app/src/stage/sistemas_de_notacao.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// O seletor de idioma (pedido do dono, 2026-12-01): a escolha vale na hora e
@@ -118,5 +119,34 @@ void main() {
     expect(find.text('Acesso rápido'), findsOneWidget);
     expect(find.text('Importar áudio'), findsOneWidget);
     expect(find.text('Backup'), findsOneWidget);
+  });
+
+  testWidgets('escolher o sistema de notação grava a escolha', (tester) async {
+    final salvos = <SistemaDeNotacao>[];
+    final controle = ControleDeIdioma(
+      const Locale('pt'),
+      salvar: (_) async {},
+    );
+    await tester.pumpWidget(
+      KentronApp(
+        idiomas: controle,
+        home: AjustesPage(
+          carregarSistemaDeNotacao: () async => SistemaDeNotacao.common,
+          salvarSistemaDeNotacao: (valor) async => salvos.add(valor),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.text('Latino'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Latino'));
+    await tester.pumpAndSettle();
+
+    expect(salvos, <SistemaDeNotacao>[SistemaDeNotacao.latin]);
+    expect(find.text('Sistema de notação salvo.'), findsOneWidget);
   });
 }

@@ -4,6 +4,7 @@ import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/stage/chord_line.dart';
 import 'package:kentron_app/src/stage/projection_page.dart';
+import 'package:kentron_app/src/stage/sistemas_de_notacao.dart';
 import 'package:kentron_app/src/stage/song_reader_page.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -604,5 +605,24 @@ void main() {
 
     expect(aberto.toString(), contains('search_query='));
     expect(aberto.toString(), contains('Santo'));
+  });
+
+  testWidgets('o sistema de notação escolhido troca o nome do acorde', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _montar(
+        SongReaderPage(
+          input: '{title: Santo}\n[C]Santo\n',
+          ler: _ler,
+          transpor: _transpor,
+          tons: _tons,
+          carregarSistemaDeNotacao: () async => SistemaDeNotacao.latin,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Dó'), findsWidgets);
   });
 }

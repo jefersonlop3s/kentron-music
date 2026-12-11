@@ -1,5 +1,6 @@
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/chord_line.dart';
+import 'package:kentron_app/src/stage/sistemas_de_notacao.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A cifra **desenhada como o músico lê**: o acorde em cima da sílaba, a letra
@@ -10,9 +11,16 @@ import 'package:material_ui/material_ui.dart';
 /// em 2026-12-02. O leitor (`SongReaderPage`) e o Estudo passam a desenhar por
 /// aqui, com o mesmo estilo.
 class CifraRenderizada extends StatelessWidget {
-  const CifraRenderizada({super.key, required this.cifra});
+  const CifraRenderizada({
+    super.key,
+    required this.cifra,
+    this.sistema = SistemaDeNotacao.common,
+  });
 
   final SongDetail cifra;
+
+  /// O sistema de notação escolhido no Ajustes (exibição; a cifra não muda).
+  final SistemaDeNotacao sistema;
 
   /// A fonte da cifra: monoespaçada, porque coluna de caractere é coluna de
   /// texto no alinhamento acorde↔sílaba.
@@ -58,7 +66,12 @@ class CifraRenderizada extends StatelessWidget {
               ),
             ),
             for (final linha in secao.lines)
-              _LinhaDaCifra(linha: linha, mono: _mono),
+              _LinhaDaCifra(
+                linha: linha,
+                mono: _mono,
+                sistema: sistema,
+                tom: cifra.key,
+              ),
           ],
         ],
       ),
@@ -67,15 +80,28 @@ class CifraRenderizada extends StatelessWidget {
 }
 
 class _LinhaDaCifra extends StatelessWidget {
-  const _LinhaDaCifra({required this.linha, required this.mono});
+  const _LinhaDaCifra({
+    required this.linha,
+    required this.mono,
+    required this.sistema,
+    required this.tom,
+  });
 
   final SongLine linha;
   final TextStyle mono;
+  final SistemaDeNotacao sistema;
+  final String? tom;
 
   @override
   Widget build(BuildContext context) {
     final cores = Theme.of(context).colorScheme;
-    final acordes = chordLine(linha.chords);
+    final acordes = chordLine(<ChordMark>[
+      for (final ChordMark acorde in linha.chords)
+        ChordMark(
+          position: acorde.position,
+          chord: nomeDoAcorde(acorde.chord, sistema, tom: tom),
+        ),
+    ]);
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: Column(

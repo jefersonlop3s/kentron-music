@@ -6,6 +6,7 @@ import 'package:kentron_app/src/stage/chord_line.dart';
 import 'package:kentron_app/src/stage/links_de_audio.dart';
 import 'package:kentron_app/src/stage/projection_link.dart';
 import 'package:kentron_app/src/stage/projection_page.dart';
+import 'package:kentron_app/src/stage/sistemas_de_notacao.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Tokens do DESIGN.md usados no Modo Palco.
@@ -67,6 +68,7 @@ class SongReaderPage extends StatefulWidget {
     this.idsBiblioteca,
     this.lerLinks = lerLinksDaObraDoNucleo,
     this.abrirUrl = abrirUrlExterna,
+    this.carregarSistemaDeNotacao = carregarSistema,
   });
 
   /// A cifra em ChordPro, como veio do arquivo ou do exemplo.
@@ -110,6 +112,9 @@ class SongReaderPage extends StatefulWidget {
   /// Como o link escolhido é aberto. Injetável para o teste não usar canal.
   final AbrirUrl abrirUrl;
 
+  /// O sistema de notação (Ajustes). Injetável para o teste ser hermético.
+  final Future<SistemaDeNotacao> Function() carregarSistemaDeNotacao;
+
   @override
   State<SongReaderPage> createState() => _SongReaderPageState();
 }
@@ -120,6 +125,7 @@ class _SongReaderPageState extends State<SongReaderPage> {
   Object? _erro;
   bool _palco = false;
   bool _trocandoTom = false;
+  SistemaDeNotacao _sistema = SistemaDeNotacao.common;
   late int _indiceBiblioteca = widget.indiceNaBiblioteca;
 
   /// ChordPro da obra aberta por último: é dele que a transposição parte.
@@ -131,6 +137,9 @@ class _SongReaderPageState extends State<SongReaderPage> {
   @override
   void initState() {
     super.initState();
+    widget.carregarSistemaDeNotacao().then((valor) {
+      if (mounted) setState(() => _sistema = valor);
+    });
     _carregarAtual();
   }
 
@@ -440,7 +449,12 @@ class _SongReaderPageState extends State<SongReaderPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 for (final secao in cifra.sections)
-                  _SecaoDaCifra(secao: secao, cor: cor),
+                  _SecaoDaCifra(
+                    secao: secao,
+                    cor: cor,
+                    sistema: _sistema,
+                    tom: cifra.key,
+                  ),
               ],
             ),
           ),
@@ -452,10 +466,17 @@ class _SongReaderPageState extends State<SongReaderPage> {
 
 /// Uma seção: o nome entre colchetes e as linhas com acorde sobre a letra.
 class _SecaoDaCifra extends StatelessWidget {
-  const _SecaoDaCifra({required this.secao, required this.cor});
+  const _SecaoDaCifra({
+    required this.secao,
+    required this.cor,
+    required this.sistema,
+    required this.tom,
+  });
 
   final SongSection secao;
   final Color cor;
+  final SistemaDeNotacao sistema;
+  final String? tom;
 
   @override
   Widget build(BuildContext context) {
@@ -477,7 +498,12 @@ class _SecaoDaCifra extends StatelessWidget {
               ),
             ),
           for (final linha in secao.lines)
-            _LinhaDaCifra(linha: linha, cor: cor),
+            _LinhaDaCifra(
+              linha: linha,
+              cor: cor,
+              sistema: sistema,
+              tom: tom,
+            ),
         ],
       ),
     );
@@ -486,14 +512,29 @@ class _SecaoDaCifra extends StatelessWidget {
 
 /// Uma linha: acordes na linha de cima, letra embaixo.
 class _LinhaDaCifra extends StatelessWidget {
-  const _LinhaDaCifra({required this.linha, required this.cor});
+  const _LinhaDaCifra({
+    required this.linha,
+    required this.cor,
+    required this.sistema,
+    required this.tom,
+  });
 
   final SongLine linha;
   final Color cor;
+  final SistemaDeNotacao sistema;
+  final String? tom;
 
   @override
   Widget build(BuildContext context) {
-    final acordes = chordLine(linha.chords);
+    // A cifra guardada é Common; o nome exibido é derivado do sistema escolhido
+    // (Nashville usa o tom da obra). A posição na sílaba não muda.
+    final acordes = chordLine(<ChordMark>[
+      for (final ChordMark acorde in linha.chords)
+        ChordMark(
+          position: acorde.position,
+          chord: nomeDoAcorde(acorde.chord, sistema, tom: tom),
+        ),
+    ]);
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
       child: Column(

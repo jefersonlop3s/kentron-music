@@ -5,6 +5,7 @@ import 'package:kentron_app/src/stage/audio_import_page.dart';
 import 'package:kentron_app/src/stage/backup_page.dart';
 import 'package:kentron_app/src/stage/grafia.dart';
 import 'package:kentron_app/src/stage/idioma.dart';
+import 'package:kentron_app/src/stage/sistemas_de_notacao.dart';
 import 'package:kentron_app/src/stage/menu_principal.dart';
 import 'dart:io' show Platform;
 
@@ -17,7 +18,16 @@ import 'package:material_ui/material_ui.dart';
 /// gravada em `<pasta de dados do app>/ajustes.json`, então sobrevive a fechar o
 /// app. "Seguir o sistema" é o padrão — e é o que respeita o idioma do aparelho.
 class AjustesPage extends StatefulWidget {
-  const AjustesPage({super.key});
+  const AjustesPage({
+    super.key,
+    this.carregarSistemaDeNotacao = carregarSistema,
+    this.salvarSistemaDeNotacao = salvarSistema,
+  });
+
+  /// Persistência do sistema de notação — injetável para o teste não tocar na
+  /// pasta real do usuário.
+  final Future<SistemaDeNotacao> Function() carregarSistemaDeNotacao;
+  final Future<void> Function(SistemaDeNotacao) salvarSistemaDeNotacao;
 
   @override
   State<AjustesPage> createState() => _AjustesPageState();
@@ -26,12 +36,16 @@ class AjustesPage extends StatefulWidget {
 class _AjustesPageState extends State<AjustesPage> {
   bool _salvando = false;
   Acidentes _acidentes = Acidentes.bemoides;
+  SistemaDeNotacao _sistema = SistemaDeNotacao.common;
 
   @override
   void initState() {
     super.initState();
     carregarAcidentes().then((valor) {
       if (mounted) setState(() => _acidentes = valor);
+    });
+    widget.carregarSistemaDeNotacao().then((valor) {
+      if (mounted) setState(() => _sistema = valor);
     });
   }
 
@@ -50,6 +64,25 @@ class _AjustesPageState extends State<AjustesPage> {
       setState(() => _acidentes = anterior);
       mensageiro.showSnackBar(
         SnackBar(content: Text('${l10n.ajustesAcidentesFalhou}: $erro')),
+      );
+    }
+  }
+
+  Future<void> _escolherSistema(SistemaDeNotacao valor) async {
+    final l10n = CoreL10n.of(context);
+    final mensageiro = ScaffoldMessenger.of(context);
+    final anterior = _sistema;
+    setState(() => _sistema = valor);
+    try {
+      await widget.salvarSistemaDeNotacao(valor);
+      mensageiro.showSnackBar(
+        SnackBar(content: Text(l10n.ajustesSistemaSalvo)),
+      );
+    } on Object catch (erro) {
+      // Fail-loud: diz que não gravou (vale só nesta sessão) e volta o seletor.
+      setState(() => _sistema = anterior);
+      mensageiro.showSnackBar(
+        SnackBar(content: Text('${l10n.ajustesSistemaFalhou}: $erro')),
       );
     }
   }
@@ -149,6 +182,49 @@ class _AjustesPageState extends State<AjustesPage> {
                   value: Acidentes.sustenidos,
                   title: Text(l10n.ajustesAcidentesSustenidos),
                 ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 24, 16, 4),
+            child: Text(
+              l10n.ajustesSistemaNotacao,
+              style: KentronType.labelSm.copyWith(letterSpacing: 1.4),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Text(
+              l10n.ajustesSistemaNotacaoAjuda,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
+          RadioGroup<SistemaDeNotacao>(
+            groupValue: _sistema,
+            onChanged: (valor) {
+              if (valor != null) _escolherSistema(valor);
+            },
+            child: Column(
+              children: <Widget>[
+                for (final (sistema, exemplo) in <(SistemaDeNotacao, String)>[
+                  (SistemaDeNotacao.common, l10n.ajustesSistemaCommonExemplo),
+                  (SistemaDeNotacao.latin, l10n.ajustesSistemaLatinExemplo),
+                  (SistemaDeNotacao.german, l10n.ajustesSistemaGermanExemplo),
+                  (
+                    SistemaDeNotacao.nashville,
+                    l10n.ajustesSistemaNashvilleExemplo,
+                  ),
+                ])
+                  RadioListTile<SistemaDeNotacao>(
+                    value: sistema,
+                    title: Text(switch (sistema) {
+                      SistemaDeNotacao.common => l10n.notationCommon,
+                      SistemaDeNotacao.latin => l10n.notationLatin,
+                      SistemaDeNotacao.german => l10n.notationGerman,
+                      SistemaDeNotacao.nashville => l10n.notationNashville,
+                    }),
+                    subtitle: Text(exemplo),
+                  ),
               ],
             ),
           ),

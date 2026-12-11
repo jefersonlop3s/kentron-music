@@ -5,6 +5,7 @@ import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/stage/acordes_no_tempo.dart';
 import 'package:kentron_app/src/stage/cifra_renderizada.dart';
+import 'package:kentron_app/src/stage/sistemas_de_notacao.dart';
 import 'package:kentron_app/src/stage/clique_player.dart';
 import 'package:kentron_app/src/stage/metronomo.dart';
 import 'package:kentron_app/src/stage/player_engine.dart';
@@ -89,6 +90,7 @@ class _StudyPageState extends State<StudyPage> {
   Duration? _loopA;
   Duration? _loopB;
   String? _erro;
+  SistemaDeNotacao _sistema = SistemaDeNotacao.common;
 
   @override
   void initState() {
@@ -96,6 +98,9 @@ class _StudyPageState extends State<StudyPage> {
     // O andamento pedido nasce com o detectado — e **antes** do build, senão o
     // controle de BPM e o clique nascem desabilitados.
     _bpmEfetivo = widget.bpm;
+    carregarSistema().then((valor) {
+      if (mounted) setState(() => _sistema = valor);
+    });
     unawaited(_inicializar());
   }
 
@@ -278,7 +283,7 @@ class _StudyPageState extends State<StudyPage> {
           ],
           const SizedBox(height: 24),
           if (widget.cifra != null) ...<Widget>[
-            CifraRenderizada(cifra: widget.cifra!),
+            CifraRenderizada(cifra: widget.cifra!, sistema: _sistema),
             const SizedBox(height: 24),
           ],
           // Fail-loud do que **não** está no produto: o laboratório de stems

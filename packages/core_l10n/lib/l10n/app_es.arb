@@ -553,5 +553,13 @@
   "agendaParticipantName": "Nombre",
   "agendaParticipantRoles": "Roles (teclado, voz…)",
   "agendaNoParticipants": "Todavía no hay participantes en este evento.",
-  "comumExcluir": "Eliminar"
+  "comumExcluir": "Eliminar",
+  "ajustesSistemaNotacao": "Sistema de notación",
+  "ajustesSistemaNotacaoAjuda": "Cómo aparecen los acordes en la cifra. La cifra guardada no cambia — solo la visualización.",
+  "ajustesSistemaCommonExemplo": "C, D, E, F, G",
+  "ajustesSistemaLatinExemplo": "Dó, Ré, Mi, Fá, Sol",
+  "ajustesSistemaGermanExemplo": "C, D, E, H (Si)",
+  "ajustesSistemaNashvilleExemplo": "1, 4, 5, b7 (por el tono de la obra)",
+  "ajustesSistemaSalvo": "Sistema de notación guardado.",
+  "ajustesSistemaFalhou": "No se pudo guardar el sistema de notación"
 }

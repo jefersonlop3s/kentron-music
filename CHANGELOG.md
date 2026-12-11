@@ -1,4 +1,15 @@
 # Changelog
+## [feat] Os quatro sistemas de notação no Ajustes real (2026-12-11)
+
+Delta (e) da revisão F8.1. O **Ajustes** ganha **Sistema de notação** em radios —
+Common, Latino, Alemão e Nashville — gravado em `ajustes.json` **preservando as
+outras chaves** (idioma, acidentes). A cifra **guardada não muda**: o nome
+exibido é derivado (`sistemas_de_notacao.dart`), com o **baixo** convertido e
+**Nashville pelo tom da obra** (sem tom, o nome fica como está — o app não
+inventa a tônica). Aplicado no **leitor**, no **Estudo** e na **cifra da
+importação** (`CifraRenderizada` recebe o sistema). **8 testes** (conversão,
+persistência, Ajustes, leitor); `flutter test` **298**.
+
 ## [feat] Agenda v3: participantes e papéis no evento (2026-12-11)
 
 Delta (d) da revisão F8.1. O **evento da agenda** passa a carregar os

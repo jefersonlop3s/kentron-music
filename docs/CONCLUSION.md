@@ -4409,3 +4409,9 @@ três; o E2E do macOS achou o GAP do equalizador do `just_audio` no Estudo.
 O evento guarda participantes e papéis (aditivo no JSON; agenda antiga lê sem
 escala). Editor, cartão do evento e ensaio mostram quem toca; repetir leva a
 escala. 4 testes. Assignment por música fica para o próximo incremento.
+
+## 2026-12-11 · Sistemas de notação
+
+Ajustes com Common/Latino/Alemão/Nashville (radios, persistido). A conversão é de
+exibição: baixo convertido, Nashville pelo tom; sem tom, não inventa. Aplicado no
+leitor, Estudo e importação. 8 testes.
