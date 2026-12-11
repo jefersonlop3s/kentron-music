@@ -4323,3 +4323,8 @@ ordem, tons, cifras e links; a tabela agenda × cifra × áudio é a playlist.
 
 `Membro` (vários papéis) e `Atribuição` por evento (exceção por música); agenda v3;
 o pacote de agenda leva a escala. Destrava a visão do músico e a coluna "quem".
+
+## 2026-12-10 · PKCE do Spotify pronto
+
+Verifier, challenge S256, URL com state, troca e refresh — 5 testes. Falta o Client
+ID e o redirect registrado. O link de perfil não autoriza a API.

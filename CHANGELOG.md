@@ -1,4 +1,15 @@
 # Changelog
+## [feat] PKCE do Spotify pronto, esperando o Client ID (2026-12-10)
+
+`lib/src/stage/pkce.dart`: `code_verifier` de 64 caracteres no alfabeto da RFC,
+`challenge` S256 **sem padding**, URL de autorização com `state` e escopos
+`playlist-modify-private|public`, corpo da troca e do `refresh` — **5 testes**.
+**Não há segredo**: PKCE existe justamente para o app público. O que falta é do
+lado da conta: **Client ID** de um app em `developer.spotify.com` e o **redirect**
+registrado (`kentron://callback` ou loopback no desktop), mais o retorno do deep
+link na plataforma. **O link do perfil do Spotify não serve para a API** — é página
+pública e não autoriza nada.
+
 ## [docs] Membros, instrumentos e funções: o modelo antes da rede (2026-12-10)
 
 O app conhecia **obra** e **evento**, não **gente**. Modelo local preparado:

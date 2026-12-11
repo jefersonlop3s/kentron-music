@@ -93,3 +93,22 @@ YouTube depende de verificação) e implementar o **casamento com revisão**.
   (`audio_youtube|deezer|spotify`), busca por título+artista quando não — 5 testes
   (exato ganha, vazio conta como ausência, acento/espaço codificados, título vazio
   ainda gera busca). É a base do botão "Ouvir" e da geração de playlist.
+
+## 8. O que é preciso do lado da conta (e o que **não** é)
+
+O dono mandou o **link do perfil** do Spotify
+(`open.spotify.com/user/…`). Ele **não serve para a API**: é uma página pública,
+não autoriza nada. O que a criação de playlist exige:
+
+1. **Client ID** — de um app criado em `developer.spotify.com/dashboard` (grátis,
+   modo Development, 25 usuários).
+2. **Redirect URI registrado** nesse app, batendo exatamente com o do aplicativo:
+   `kentron://callback` (esquema próprio, celular) ou
+   `http://127.0.0.1:PORTA/callback` (desktop).
+3. Nada de **client secret**: PKCE existe para não precisar.
+
+**Pronto do nosso lado (2026-12-10):** `lib/src/stage/pkce.dart` — geração do
+`code_verifier` (64 chars, alfabeto da RFC), `challenge` S256 sem padding, URL de
+autorização com `state`, corpo da troca e do `refresh`, e os escopos
+`playlist-modify-private|public`. **5 testes.** Falta o `client_id` e o retorno do
+deep link na plataforma.
