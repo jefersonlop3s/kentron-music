@@ -4232,3 +4232,10 @@ executar (JSON para biblioteca × PPTX para projeção).
 O Holyrics abre OpenLP XML (envelope: v1.0, sem namespace, verse tipado).
 `export_openlp` implementado sobre o mesmo gerador, com teste e `--openlp` no
 exemplo. Falta a confirmação visual no app.
+
+## 2026-12-10 · R1-B fecha com o JSON do Holyrics
+
+Import real pelo caminho Música → Importar → Outros, formato `.json` (o `.mufl` é
+serialização Java; `.txt` perde seções). `holyrics::export_json` implementado do
+esquema exportado pelo próprio app, com 4 testes. O modelo dele não tem acorde: a
+cifra fica no Kentron. R1-B: 5/5.

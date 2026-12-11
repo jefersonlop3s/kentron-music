@@ -77,7 +77,7 @@ Fonte da verdade: os épicos em [`docs/epics/`](epics/README.md). **O mapa de re
 
 ### R1-B · Projeção manual
 - [x] Exportação OpenLyrics com validação XML: módulo `openlyrics::export` no `notation_bundle` gera XML a partir do modelo `Song` (8 testes).
-- [ ] Matriz de compatibilidade com versões fixadas de Holyrics e outros consumidores.
+- [x] Matriz de compatibilidade — **Holyrics 2.30.0**, import pelo caminho **Música → Importar → Outros** com `.json` (`holyrics::export_json`, 4 testes). O `.mufl` é serialização Java (não geramos) e o `.txt` perde seções. O modelo dele **não tem acorde**: cifra fica no Kentron. Ver [matriz](insights/2026-12-10-matriz-holyrics.md).
 - [x] Bootstrap de projeção por URL (`?projecao=<base64url do ChordPro>`) e botão "Copiar link de projeção" no leitor, sem `obs-websocket`.
 - [x] Provar o Browser Source dentro do OBS: `scripts/piloto-obs.sh` abre a projeção no Browser Source por `obs-websocket`, captura a fonte e reprova quando a tela fica chapada. Aprovado em duas rodadas (353/354 cores, σ≈19,5) e a prova negativa reprovou a URL morta.
 - [x] Paginação intra-seção: seções longas são divididas automaticamente em sub-páginas (6 linhas/página). Acentos e pseudolocalização testados (12 testes Flutter, 8 Rust).

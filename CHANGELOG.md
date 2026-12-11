@@ -1,4 +1,16 @@
 # Changelog
+## [feat] R1-B fecha: exportação JSON para o Holyrics (2026-12-10)
+
+O caminho real é **Música → Importar → Outros** (arrastar não faz nada — explica
+os "não abre"). O dono exportou três músicas pelo app e elas são o contrato:
+`.mufl` é **serialização Java** (não geramos), `.txt` perde seções e **`.json`** é
+o modelo `Music`. Import validado com `kentron-holyrics.json`. Entregue
+`holyrics::export_json` com o esquema copiado do arquivo **dele** — `title`,
+`artist`, `key`, `time_sig`, `lyrics.paragraphs` — e 4 testes (chaves, um
+parágrafo por seção, escape, id estável). **Limite do consumidor:** o modelo não
+tem campo de acorde; a cifra fica no Kentron e ele recebe letra e ordem das
+seções. **R1-B fica 5/5.**
+
 ## [medir] OpenLP por arrastar também não abre no Holyrics (2026-12-10)
 
 A variante OpenLP (`version="1.0"`, sem namespace, `<verse type="verse">`) foi

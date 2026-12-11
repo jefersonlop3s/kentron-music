@@ -186,3 +186,30 @@ caminho.
 **Nada disso é código nosso.** O exportador do Kentron está pronto nas duas
 formas; o que falta é o consumidor dizer o que aceita — e o teste que ele mesmo
 gera.
+
+## Fechado: o formato é o JSON dele, e o import funciona (2026-12-10)
+
+O dono exportou **três** músicas pelo próprio Holyrics — e essas exportações são o
+contrato:
+
+| arquivo | por dentro | decisão |
+|---|---|---|
+| `.mufl` | **serialização Java** (`com.limagiran.holyrics.model.Music`) | **não** geramos: dependeria de serialização Java |
+| `.json` | modelo `Music` (título, artista, tom, BPM, compasso, `lyrics.paragraphs`) | **é o alvo** |
+| `.txt` | `Título:` / `Artista:` + letra | alternativa, mas **perde seções** |
+
+E o caminho de importação é **Música → Importar → Outros** — arrastar não faz
+nada, o que explica todos os "não abre" anteriores.
+
+**Import validado pelo dono**: o `kentron-holyrics.json` (920 bytes, montado no
+esquema dele) **entrou** na biblioteca. Com isso o item do R1-B fecha com medição
+— versão 2.30.0, arquivo importado.
+
+**Implementado:** `holyrics::export_json(&Song) -> String`, com o esquema copiado
+do arquivo **dele** e 4 testes (chaves do modelo, um parágrafo por seção, escape
+de aspas/quebras, id estável). O exemplo ganhou `--holyrics`.
+
+**Limite declarado, e é do consumidor:** o modelo `Music` **não tem campo de
+acorde**. O Holyrics projeta **letra** com a ordem das seções; a **cifra
+executável continua no Kentron**. Exportar cifra para ele não é possível neste
+formato — e não é defeito nosso.
