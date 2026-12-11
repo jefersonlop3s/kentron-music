@@ -4239,3 +4239,9 @@ Import real pelo caminho Música → Importar → Outros, formato `.json` (o `.m
 serialização Java; `.txt` perde seções). `holyrics::export_json` implementado do
 esquema exportado pelo próprio app, com 4 testes. O modelo dele não tem acorde: a
 cifra fica no Kentron. R1-B: 5/5.
+
+## 2026-12-10 · Processo da integração com consumidor documentado
+
+Quatro enganos (arrasto, norma, caminho chutado, PowerShell no cmd) e o método que
+funcionou: export do próprio alvo como contrato, versão do executável, medido ×
+informado, amostra antes do emissor. Candidato a skill.

@@ -1,4 +1,15 @@
 # Changelog
+## [docs] O processo da integração com o Holyrics, com os enganos declarados (2026-12-10)
+
+Documentado o caminho até fechar o R1-B, incluindo o que **não** funcionou:
+arrastar (duas tentativas), presumir a norma, chutar `C:\Program Files\Holyrics`
+e mandar PowerShell para o `cmd`. O método que funciona: **versão do executável**,
+**caminho de import do menu do alvo**, **arquivo de exemplo exportado pelo próprio
+alvo como contrato**, **medido × informado separados**, amostra mínima importada
+**antes** do emissor, e reuso do gerador existente. Registrado também o contorno
+de rede (`osascript` → Terminal, saída em arquivo) e o limite (instalador exige
+desktop). Candidato a skill `integrar-com-consumidor`.
+
 ## [feat] R1-B fecha: exportação JSON para o Holyrics (2026-12-10)
 
 O caminho real é **Música → Importar → Outros** (arrastar não faz nada — explica
