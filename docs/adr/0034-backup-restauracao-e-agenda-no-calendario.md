@@ -77,7 +77,7 @@ no calendário do celular, e a equipe de mídia não vê o evento na agenda comu
 ## Referências
 
 - [Backup e restauração — desenho](../insights/2026-12-10-backup-e-restauracao.md)
-- [ADR-0006](0006-persistencia-da-biblioteca.md) — persistência local
-- [ADR-0012](0012-letra-e-dominio-publico.md) — letra e domínio público
+- [ADR-0006](0006-song-bundle-v1.md) — persistência local
+- [ADR-0012](0012-letra-fonte-alinhamento-e-limites.md) — letra e domínio público
 - [ADR-0022](0022-identidade-sincronizacao-e-backup.md) — identidade, sincronização e backup (R2)
 - Núcleo: `agenda_ics` (5 testes) e `bundle_store::export_bundle`/`import_bundle`
