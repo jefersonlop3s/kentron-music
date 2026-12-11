@@ -62,3 +62,25 @@ O usuário decidiu: **rede local, líder → seguidores, sem servidor**. Esta AD
 - **Tela:** botão **Rede** no leitor → **Publicar / Entrar / Desligar**; o seguidor aplica a posição respeitando **Livre/Pausado**; "N em sync" / "sem sync".
 - **Testes:** 5 do protocolo/papéis, 2 do leitor e **E2E em macOS, Android e iOS** (transporte injetado).
 - **Aberto (medição exigida):** dois aparelhos na mesma rede — o teste `integration_test/mesh_multicast_test.dart` está `skip` neste ambiente (sem rota de LAN) e deve ser rodado no Terminal do dono; a prova de ACK/posição real é o aceite.
+
+
+## Emenda proposta (2026-12-11) — transporte medido
+
+A validação com duas máquinas reais (host macOS × **VM Windows 11**, mesma /24 —
+[medição](../insights/2026-12-11-mesh-medido-broadcast-vence-multicast.md))
+mostrou que **multicast e unicast UDP não passam** do host para a VM
+(`No route to host`, com `ping` de 4,3 ms) e que **broadcast passa nos dois
+sentidos** (estado + ACK). A decisão de transporte do v1 **não sobrevive à
+medição**. Emenda:
+
+- **v1 envia em broadcast** da sub-rede (`192.168.6.255:40485` no caso medido, ou
+  `255.255.255.255` no link local); o receptor escuta na mesma porta. Payload,
+  `seq`, ACK e estados **não mudam**.
+- **Multicast fica opcional**, quando a rede suportar (o transporte já existe no
+  código).
+- **Firewall:** no Windows o app precisa da regra inbound UDP 40485; no macOS, do
+  gate de rede local. Entra no onboarding da sessão.
+- **Risco:** broadcast é ruído para a sub-rede (pacote pequeno, 1 Hz); AP
+  isolation continua bloqueando e o fallback local cobre.
+
+**Status da emenda:** **proposta** — aguarda aceite do dono.

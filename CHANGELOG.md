@@ -1,4 +1,13 @@
 # Changelog
+## [docs] Mesh medido na LAN real: broadcast entrega, multicast não (2026-12-11)
+
+A validação da ADR-0035 foi feita com duas máquinas reais na mesma sub-rede (macOS
+`192.168.6.130` × **VM Windows 11** `192.168.6.240`). **Multicast e unicast UDP
+falham** (`No route to host`, com `ping` de 4,3 ms); **broadcast
+`192.168.6.255:40485` entrega o estado e o ACK** nos dois sentidos. A premissa de
+transporte do v1 **não sobrevive** — emenda proposta: **v1 em broadcast**,
+multicast opcional. Ver [medição](docs/insights/2026-12-11-mesh-medido-broadcast-vence-multicast.md).
+
 ## [feat] Sessão na rede: protocolo, multicast e ACK (ADR-0035) (2026-12-11)
 
 O **mesh** da sessão começou pelo núcleo testável: `MensagemDeSessao`

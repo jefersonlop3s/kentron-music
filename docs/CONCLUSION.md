@@ -4449,3 +4449,8 @@ sem conta). O mesh começa pela ADR-0035.
 Protocolo estado/ACK sem conteúdo, multicast UDP TTL 1, líder publica e conta
 ACK, seguidor aplica (respeitando livre/pausado) e responde; botão Rede no leitor.
 E2E em macOS/Android/iOS. Falta a prova de dois aparelhos na LAN real.
+
+## 2026-12-11 · Mesh medido: broadcast vence o multicast
+
+Host macOS × VM Windows 11 na mesma /24: multicast/unicast falham; broadcast
+entrega estado e ACK. Emenda da ADR-0035 proposta (v1 em broadcast).
