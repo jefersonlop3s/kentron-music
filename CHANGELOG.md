@@ -1,4 +1,14 @@
 # Changelog
+## [feat] Backup: catálogo de seleção com tamanho (ADR-0034, passo 1) (2026-12-10)
+
+`crates/kentron_ffi/src/backup.rs`: `selecionar(base_dir)` lê o **layout real** e
+devolve o catálogo — `texto` por obra, `agenda` por evento e `stem` por hash, cada
+um com **tamanho em bytes** —, mais `total_dos(marcados)` para o "total estimado
+antes de gerar". **3 testes:** soma por categoria (meta+cho+musicxml, stems
+somados), **diretório ausente é erro** × **biblioteca vazia é válida**, e o total
+do recorte. Sem dependência nova; o `.zip` (com `zip`) e a restauração com conflito
+vêm depois.
+
 ## [docs] Ideias parkeadas como insight; a fila fica com o que é de agora (2026-12-10)
 
 Decisão do dono: o que é burocrático **fica como insight**, não como fila.

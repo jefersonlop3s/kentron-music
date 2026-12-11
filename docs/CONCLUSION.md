@@ -4340,3 +4340,8 @@ OAuth: o "Ouvir" abre o link; `pkce.dart` removido.
 Contatos/convite, sessão ao vivo, playlist nas plataformas (cancelada), ID3,
 MusicXML, conta e histórico de escalas ficam documentados como futuro — fora da
 fila. A fila: telas, cifra, estudo, tabela, backup e pacote de agenda.
+
+## 2026-12-10 · Backup: catálogo de seleção
+
+`backup::selecionar` com tamanho por item (texto/agenda/stem) e `total_dos`; 3
+testes. Falta o ZIP com manifesto e a restauração com conflito.
