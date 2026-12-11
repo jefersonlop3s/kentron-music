@@ -4257,3 +4257,9 @@ fosse experimento. Prioridade: revisão nativa → igreja → publicação → M
 Decisão do dono: sem telas funcionais não há o que avaliar no portão; ele
 acontecerá, em forma a redefinir. Prioridade: telas → revisão nativa → portão
 redefinido → publicação.
+
+## 2026-12-10 · O portão passou a ser multi-usuário
+
+Rede, compartilhamento, sync, cifras corretas, estudo, agenda e membros em uso:
+3 dos 7 itens não existem, 2 têm defeito medido. Contradiz o "sem rede" da
+ADR-0002 — decisão formal pendente (release inclui R2 × portão na R2).

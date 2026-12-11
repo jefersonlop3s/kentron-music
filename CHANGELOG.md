@@ -1,4 +1,15 @@
 # Changelog
+## [docs] O portão passou a ser multi-usuário — e isso contradiz o "sem rede" (2026-12-10)
+
+Decisão do dono: o produto precisa de **rede, compartilhamento entre membros,
+cifras corretas, estudo, sync, agenda e membros em uso**. Confronto: **3 dos 7
+itens não existem** (rede — crates planejados; compartilhamento; sync), **2 têm
+defeito medido** (cifra: baixo 11/12 mas acorde erra, `Bm7→G/B` bloqueado; estudo:
+5/5 em estúdio × **1/5 no celular**) e 2 existem locais. É **R1 + R2 + parte do
+R3**, e a ADR-0002 dizia "sem rede" — **decisão formal pendente**: (A) a primeira
+release inclui rede, ou (B) o R1 fica offline e o portão multi-usuário é o da R2.
+Ordem: telas → cifra correta → estudo no celular → rede/sync → adoção.
+
 ## [docs] O portão pressupõe telas funcionais (decisão do dono, 2026-12-10)
 
 *"Sem telas funcionais, não tem o que ter de portão. Ele acontecerá, mas não como
