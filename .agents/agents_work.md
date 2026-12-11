@@ -307,6 +307,23 @@ A sessão `cline/3ff0f` foi encerrada e está em "Concluído recentemente".
 
 ## 🟢 Concluído recentemente
 
+### opencode/backup-e-restauracao — ADR-0034 entregue: núcleo, tela e auditoria
+- **Início**: 2026-12-10 (sessão contínua) · **Última atualização**: 2026-12-11 03:34 (UTC)
+- **Repositórios**: `app-music` (`main` = `f48873e`, `--ff-only`) · **Branches**: nenhuma (todas integradas e apagadas) · **Worktrees**: nenhum
+- **Demanda**: decisões do dono sobre backup/restauração, agenda, links de áudio, membros e playlist — e a entrega da ADR-0034.
+- **Paths sob edição**: nenhum (entregue).
+- **Status**: concluído e publicado. · **PRs**: nenhum (merge local `--ff-only`; push é ato do dono).
+
+**Feito (8 commits + fechamentos documentais):**
+- **Backup (ADR-0034)** — `backup::selecionar/criar/conferir/aplicar` no núcleo: catálogo com tamanho, **ZIP64** com `manifest.json` e sha256 por arquivo, `deflate` só no texto e `store` no áudio, contenção de `..`/absoluto, prévia de restauração (novos/iguais/conflitos/corrompidos), conflito que pergunta e religação da gravação **pelo hash**. **15 testes.**
+- **Dependências** — `zip` 9 (`deflate-flate2-zlib-rs`): o 2.6.1 em cache foi reprovado pelo **trivy** (CVE crítica) no push; `serde` 1.0.228 porque 1.0.229 estava **yanked** (deny).
+- **Tela** — `BackupPage` no menu: categorias com tamanho, texto/agenda marcados e stems/áudio desmarcados, total estimado, arquivo em `<raiz>/backups/backup-AAAA-MM-DD-HHMMSS.zip`, Restaurar listando a pasta com prévia e conflito por interruptor. **6 testes de tela + 4 da seleção pura**; l10n pt/en/es (+ variantes pt_PT) e ponte regerada.
+- **Auditoria** — `docs/audit/2026-12-11-backup-e-restauracao.pdf`: o ZIP é entrada não confiável, o tamanho declarado passou a ser conferido e a extração para no limite (achado **médio corrigido**); gate `--entrega` presente, 0 bloqueantes.
+- **Decisões registradas** — link do áudio na obra (e no backup, sempre), playlist só por link (OAuth **cancelado**, `pkce.dart` removido), compartilhar agenda ≠ backup, modelo de membros/papéis, convites por e-mail como pacote, ideias parkeadas como insight.
+- **Bateria** — `./scripts/ci-local.sh` e pre-push verdes em cada push; `flutter test` 269.
+
+**Aberto:** `.ics` na tela da agenda; botão **"Ouvir"** na agenda/leitor (`url_launcher`); pacote de **compartilhar agenda**; **agenda v3** (membros/escala); **sessão ao vivo** (parqueada).
+
 ### opencode/e005-fechamento — E-005 fechado: F5.2, F3.4 e F4.3 (os três resíduos)
 - **Início**: 2026-12-01 14:50 (UTC) · **Última atualização**: 2026-12-01 17:10 (UTC)
 - **Repositórios**: `kentron-music` (`main` = `63f0683`, `--ff-only`) · **Branches**: `feat/e005-f5.2-dicionario`, `feat/e005-f3.4-grade`, `feat/e005-f4.3-transcricao`, `fix/e005-f4.3-argv` (integradas; **não apagadas** — remoção é do dono) · **Worktrees**: nenhum
