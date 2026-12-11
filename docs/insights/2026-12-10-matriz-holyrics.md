@@ -138,3 +138,26 @@ exportação"** — e há duas rotas com custos diferentes:
 pede **ADR antes de executar**, não commit direto. A recomendação é **JSON** se o
 objetivo for biblioteca, e PPTX só se houver demanda real de projeção por
 PowerPoint.
+
+## A rota que o dono apontou: **OpenLP XML** (2026-12-10)
+
+O Holyrics abre o **XML do OpenLP**, que é o mesmo documento do OpenLyrics com
+**três diferenças de envelope**:
+
+| OpenLyrics 0.9 (norma) | OpenLP (o que o Holyrics abre) |
+|---|---|
+| `<song xmlns="…" version="0.9">` | `<song version="1.0">` — **sem namespace** |
+| `<verse name="Verse">` | `<verse name="Verse" type="verse">` |
+
+**Implementado:** `openlyrics::export_openlp(&Song) -> String` — um único
+gerador, com o envelope convertido, para não haver duas fontes que divergem.
+Teste novo cobre: `version="1.0"`, ausência de `xmlns` e `<verse type="verse">`.
+O exemplo `openlyrics_amostra --openlp` gera o arquivo direto.
+
+**O que ainda falta medir:** abrir o `kentron-openlp.xml` no Holyrics e ver se
+renderiza seções e acordes. Até essa resposta, a linha é ⚠️ — a rota existe, o
+produto gera, e **o consumidor ainda não confirmou**.
+
+**Evidência de apoio:** varredura de strings no `Holyrics-plugin.jar` não achou
+`openlyrics` em lugar nenhum — coerente com o formato ser o do OpenLP, não o da
+norma.

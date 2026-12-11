@@ -1,4 +1,14 @@
 # Changelog
+## [feat] Adaptador OpenLP: o formato que o Holyrics abre (2026-12-10)
+
+O Holyrics 2.30.0 não importa OpenLyrics (medido: XML válido, app ignora, log sem
+registro), mas abre o **XML do OpenLP** — o mesmo documento com três diferenças de
+envelope: `version="1.0"`, **sem namespace** e `<verse type="verse">`. Entregue
+`openlyrics::export_openlp` sobre o **mesmo** gerador (uma fonte só, sem
+divergência), com teste que cobre as três diferenças, e a opção `--openlp` no
+exemplo. A varredura de strings do `Holyrics-plugin.jar` não achou `openlyrics` —
+coerente. Falta abrir o arquivo no Holyrics e confirmar seções e acordes.
+
 ## [medir] Holyrics não importa OpenLyrics — o R1-B vira adaptador (2026-12-10)
 
 Veredito com as duas origens separadas: **medido** — XML válido (`xmllint`), 523

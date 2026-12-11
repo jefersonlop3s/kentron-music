@@ -132,10 +132,77 @@ fn xml_escape_attr(out: &mut String, text: &str) {
         }
     }
 }
+/// Exporta no **XML do OpenLP** — o "legado" que o Holyrics abre.
+///
+/// O OpenLyrics 0.9 (norma) **não é importado** pelo Holyrics 2.30.0 (medido em
+/// 2026-12-10: XML válido, app ignora, log sem registro). O formato que ele
+/// aceita é o do **OpenLP**, que é quase o mesmo documento com três diferenças:
+/// **sem `namespace`**, `version="1.0"` e `<verse type="…">`.
+///
+/// Em vez de um segundo gerador (que divergiria do primeiro), este é o mesmo
+/// documento com o envelope convertido — a cifra, as seções e as linhas são as de
+/// [`export`].
+#[must_use]
+pub fn export_openlp(song: &Song) -> String {
+    let openlyrics = export(song).unwrap_or_default();
+    let sem_namespace = {
+        // Remove `xmlns="…"` do elemento raiz, preservando o resto do cabeçalho.
+        let mut saida = String::with_capacity(openlyrics.len());
+        let mut resto = openlyrics.as_str();
+        if let Some(ini) = resto.find("xmlns=\"") {
+            if let Some(fim) = resto[ini..]
+                .find('"')
+                .and_then(|_| resto[ini + 7..].find('"').map(|f| ini + 7 + f + 1))
+            {
+                saida.push_str(&resto[..ini]);
+                resto = &resto[fim..];
+            }
+        }
+        saida.push_str(resto);
+        saida
+    };
+    // Tirar o namespace deixa `<song  version=…>` com espaço duplo: normaliza.
+    let com_versao = sem_namespace
+        .replace("<song  ", "<song ")
+        .replace("version=\"0.9\"", "version=\"1.0\"");
+    // `<verse name="X">` → `<verse name="X" type="verse">`
+    let mut final_ = String::with_capacity(com_versao.len());
+    let mut resto = com_versao.as_str();
+    while let Some(ini) = resto.find("<verse name=\"") {
+        final_.push_str(&resto[..ini]);
+        let depois = &resto[ini + 13..];
+        if let Some(fim) = depois.find('"') {
+            final_.push_str(&resto[ini..ini + 13 + fim + 1]);
+            final_.push_str(" type=\"verse\"");
+            resto = &depois[fim + 1..];
+        } else {
+            final_.push_str(resto);
+            return final_;
+        }
+    }
+    final_.push_str(resto);
+    final_
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::chordpro::ChordProParser;
+
+    #[test]
+    fn exports_openlp_sem_namespace_e_com_verso_tipado() {
+        let input = "{title: Santo}\n{key: C}\n{artist: Banda}\n\n[Verse]\n[C]Santo, [G]santo\n";
+        let song = ChordProParser::parse(input).expect("parse");
+        let xml = export_openlp(&song);
+        assert!(xml.contains("<song version=\"1.0\">"), "{xml}");
+        assert!(!xml.contains("xmlns="), "OpenLP não usa namespace: {xml}");
+        assert!(
+            xml.contains("<verse name=\"Verse\" type=\"verse\">"),
+            "{xml}"
+        );
+        assert!(xml.contains("<title>Santo</title>"), "{xml}");
+        assert!(xml.contains("[C]") || xml.contains("Santo"), "{xml}");
+    }
 
     #[test]
     fn exports_a_basic_song() {

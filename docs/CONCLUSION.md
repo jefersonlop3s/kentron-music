@@ -4226,3 +4226,9 @@ arquivos reais e no `ci-local`. MusicXML/ATEX marcados como entregues no R1.1.
 Feedback de 2.30.0 com XML válido é ignorado; os formatos dele são JSON/MUF/PPTX
 (informado pelo dono). O item vira adaptador de exportação, com ADR antes de
 executar (JSON para biblioteca × PPTX para projeção).
+
+## 2026-12-10 · Adaptador OpenLP para o Holyrics
+
+O Holyrics abre OpenLP XML (envelope: v1.0, sem namespace, verse tipado).
+`export_openlp` implementado sobre o mesmo gerador, com teste e `--openlp` no
+exemplo. Falta a confirmação visual no app.
