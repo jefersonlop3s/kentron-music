@@ -67,6 +67,7 @@ O músico pode estar **fora do sync** (leitura atrasada, olhando a cifra) e prec
 ## Dependências
 
 - **ADR-0022** aceita (identidade/sync) antes de F2; **spike S4** (Matrix/Push) do ROADMAP.
+- **Sessão ao vivo:** [ADR-0035](../adr/0035-sessao-ao-vivo-na-lan.md) **proposta** (2026-12-11) — UDP multicast, sem conta; substitui a parte LAN da ADR-0022 no escopo da sessão. **Aguardando aceite do dono.**
 - **S2** (sincronia de tempo) antes de F3.
 - **E-005** para a harmonia/grade reais no palco.
 - **Rede física do dono** (Wi-Fi sem internet, dispositivos da banda) para medir os números do checklist.

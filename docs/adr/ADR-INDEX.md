@@ -46,4 +46,6 @@ Status: Proposto → Aceito | Rejeitado | Descontinuado | Substituído. **O acei
 | ADR-0033 | Separação em dois níveis — nível 1 “teclado × cordas” | **Aceito pelo dono em 2026-12-09** — agrupar os stems do `htdemucs_6s` em **5 stems** (drums, bass, vocals inalterados; cordas = guitar; teclado = piano+other) em vez de prometer instrumento; medido em 6 misturas sintéticas (5 positivas, `ig_Clm` falha); o modelo do zero **não** aprende as classes mescladas (treino +0,95; validação −6,62 em 2500 passos); nível 2 condicionado a dado; **implementado** na ponte (`agrupar_stems`, cinco stems + guarda do stem de cordas) | 2026-12-09 | kentron-music |
 | ADR-0034 | Backup e restauração (por seleção) e agenda no calendário do aparelho | **Aceito pelo dono em 2026-12-10** — a feature diz só "Backup"/"Restaurar" (nunca compartilhar: ADR-0012); seleção por obra/evento, stems opcionais com total estimado; `.zip` com manifesto e hash; restauração do recorte (não apaga o que ficou de fora) e conflito que pergunta; `.ics` com um VEVENT por evento, dia inteiro, repertório na descrição e data inválida fora — `agenda_ics` com 5 testes | 2026-12-10 | kentron-music |
 
-**Próximo número livre**: ADR-0034.
+| ADR-0035 | Sessão ao vivo na LAN: líder → seguidores, sem conta | **Proposto** — aguarda aceite do dono; UDP multicast TTL 1, payload sem conteúdo, ACK e fallback local; substitui a parte LAN da ADR-0022 no escopo da sessão | 2026-12-11 | kentron-music |
+
+**Próximo número livre**: ADR-0036.

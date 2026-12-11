@@ -4433,3 +4433,8 @@ Estudo de novo.
 `SessaoDePalco` (canônica × local) com Pausar, Desligar sync, ReSync e Retomar no
 leitor; 6 testes da sessão, 2 de tela, 3 de usabilidade e E2E em macOS/Android/iOS.
 O mesh é o próximo degrau.
+
+## 2026-12-11 · ADR-0035 proposta (sessão LAN)
+
+O mesh da sessão é estrutural: ADR-0035 fixa UDP multicast, payload sem conteúdo,
+ACK e fallback local; aguarda aceite do dono para implementar.

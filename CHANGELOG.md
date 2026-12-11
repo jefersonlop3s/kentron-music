@@ -1,4 +1,12 @@
 # Changelog
+## [docs] ADR-0035 proposta: sessão ao vivo na LAN, sem conta (2026-12-11)
+
+A sessão **local** está entregue; o **mesh** é estrutural e não se implementa sem
+aceite. A ADR-0035 fixa o transporte mínimo para a decisão do dono: **UDP
+multicast TTL 1**, payload `{sessão, música, posição, pausa}` **sem cifra/letra**,
+ACK e fallback local — **sem conta, Matrix ou servidor**. Decisões pendentes:
+transporte, criptografia do v1, ingresso, ACK e se a sessão LAN entra na R2.
+
 ## [feat] Sessão local do palco: pausar, desligar sync, reSync e retomar (2026-12-11)
 
 A **E-006 F2.6** chega no primeiro degrau: uma **sessão local** (`SessaoDePalco`)

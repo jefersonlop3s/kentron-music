@@ -1,0 +1,54 @@
+# ADR-0035 · Sessão ao vivo na LAN: líder → seguidores, sem conta
+
+- **Status:** **proposto** (2026-12-11) — aguardando aceite do dono.
+- **Substitui, no escopo da sessão ao vivo, a parte LAN da [ADR-0022](0022-identidade-sincronizacao-e-backup.md).** A ADR-0022 continua valendo para identidade, Matrix, backup e chat (R2).
+- **Gatilho:** é a próxima etapa da E-006 (controles de autonomia já entregues em local). Não é ADR preventiva: a execução começa com o aceite.
+- **Requisito do dono (2026-12-10):** *"sessão na mesma rede, líder → seguidores, `{música, seção}`, com fallback local; sem conta, nuvem, servidor ou merge — todos leem"*.
+
+## Contexto
+
+O Kentron já tem a **sessão local** (`SessaoDePalco`: posição canônica × local, pausar, desligar sync, reSync, retomar — E-006 F2.6, 2026-12-11). Falta o **mesh**: a posição da banda sair do aparelho do líder e chegar aos seguidores na mesma rede.
+
+A ADR-0022 propõe **Matrix** (persistente, internet) + **Iroh** (LAN, efêmero) e está **proposta, sem aceite**, com portão **Spike S4** (Matrix/Push no iOS). Para a **sessão ao vivo** o plano Matrix não é necessário: o que circula é um **estado efêmero** (`{sessão, música, seção, pausa}`), sem conta, sem histórico e sem escrita no acervo. O Iroh, porém, é uma dependência nova e um crate a criar.
+
+O usuário decidiu: **rede local, líder → seguidores, sem servidor**. Esta ADR fixa o **transporte mínimo** para essa decisão, sem arrastar Matrix/identidade.
+
+## Decisão
+
+1. **Transporte: UDP multicast no link local** (grupo privado, TTL 1), pacotes pequenos e **best-effort**.
+   - **Por quê:** zero dependência nova (o `dart:io` já tem `RawDatagramSocket`), funciona em Android, iOS e macOS (com a permissão de rede local do iOS/macOS), latência de milissegundos e nenhum servidor.
+   - **Alternativa rejeitada agora:** Iroh (ADR-0022) — mais robusto (QUIC, NAT, identidade), mas é crate/dependência nova e o Spike S4 continua aberto; fica para o plano persistente.
+   - **Alternativa rejeitada:** TCP — exige servidor/serviço e não descobre; o estado é um datagrama.
+   - **Alternativa rejeitada:** BLE como transporte — throughput insuficiente; fica para pareamento/descoberta numa fase futura.
+2. **Papéis:** **líder** (publica o estado) e **seguidor** (escuta, aplica e responde ACK). O líder é o aparelho que **inicia a sessão** (Ensaio/Agenda). **Sem conta**: a identidade é um `device_id` efêmero na sessão; não há login nem permissão de servidor.
+3. **Payload (v1):** `{v, sessao, lider, seq, musica_id, indice, secao?, pausado, emitido_em}`.
+   - **Snapshot a 1 Hz** + **evento imediato** em mudança (música, seção, pausa); o seguidor **ignora `seq` atrasado** (idempotência).
+   - **Sem cifra/letra no pacote** — só ids e posição; o conteúdo vem do pacote de agenda local. Isso mantém o pacote pequeno e não redistribui conteúdo.
+4. **ACK:** o seguidor responde `{sessao, device, seq}` ao líder; a tela do líder mostra **quantos estão em sync** e quem ficou para trás. Sem ACK, o seguidor é mostrado **"sem sync"** — não se finge que chegou.
+5. **Fallback e autonomia:** sem rede a **sessão local** continua (já entregue). **Desligar sync** no seguidor para de aplicar o estado; **ReSync** pede um snapshot ao líder; **Retomar com sync geral** = o líder publica `pausado: false` e os seguidores voltam juntos.
+6. **Segurança (v1, declarada):** rede local confiável (mesma Wi-Fi), **opt-in explícito** para entrar na sessão, TTL 1 (não sai do link), **nenhum segredo no repositório**. **Sem criptografia no v1** — o que circula é id/posição, não a cifra. PSK por QR e ingressão autenticada ficam para a fase de ingresso (ADR-0022), sem bloquear o ensaio.
+7. **Plataformas:** Android, iOS e macOS. **Web fica fora** (não faz LAN), como a ADR-0022 já declara.
+8. **Fora do escopo:** Matrix, conta/SSO, chat, cloud, merge de biblioteca, backup. A LAN **não** cria um segundo formato de verdade: ela só move a posição da sessão.
+
+## Consequências
+
+- **Ganho:** a banda sincroniza no ensaio/culto **sem internet, conta ou servidor**; o músico mantém autonomia (já entregue).
+- **Custo:** implementar o socket multicast nos três alvos, a permissão de rede local (iOS 14+/macOS), o ACK e a UI de "quem está em sync"; testar em rede real (dois aparelhos).
+- **Risco:** multicast pode ser bloqueado em redes com isolamento de clientes (AP isolation); o fallback local cobre, e a tela diz "sem sync". Sem criptografia no v1, quem está na mesma rede vê ids/posição (declarado).
+- **Reversibilidade:** o payload é versionado (`v`); trocar o transporte por Iroh/QUIC não muda a UX nem o estado da sessão.
+
+## Pontos que o dono decide
+
+| Ponto | Opções | Recomendação |
+|---|---|---|
+| **Transporte da sessão** | UDP multicast (v1) · Iroh já | **UDP multicast**; Iroh no plano persistente |
+| **Criptografia do v1** | sem (só ids/posição) · PSK por QR já | **sem** no v1; PSK com o ingresso |
+| **Ingresso na sessão** | aberto na rede (opt-in) · PIN/QR já | **opt-in** no v1; PIN/QR na fase de ingresso |
+| **ACK na tela** | contagem "N em sync" · lista nominal | **contagem** no v1; lista com a identidade (ADR-0022) |
+| **Release** | a sessão LAN entra na R2 (com o mesh) · fica para a R3 | **R2**, como ponte para o palco conectado |
+
+## Validação exigida (ao implementar)
+
+- **Dois aparelhos reais na mesma rede**: líder publica, seguidor aplica em < 200 ms; ACK chega; pausa/retomada e reSync refletem.
+- **Rede com isolamento**: o seguidor mostra "sem sync" e a sessão local continua.
+- **Testes:** unitários do payload/estado, widget da UI de sync e E2E em **macOS, Android e iOS** (como os controles locais).
