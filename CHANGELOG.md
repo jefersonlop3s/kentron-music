@@ -1,4 +1,14 @@
 # Changelog
+## [feat] Leitor com cabeçalho de uma linha e "agora × depois" no Estudo (2026-12-11)
+
+O delta (b) da revisão F8.1 começou pelo que o dado real sustenta. **Leitor/Modo
+Palco:** tom e compasso passam a viver na **mesma linha** — o cabeçalho encolhe e
+o espaço é da cifra. **Estudo:** a faixa do **agora × depois** usa os **acordes no
+tempo** do relatório do motor (`TrechoAcorde`) e a posição do player: mostra o
+acorde que soa e a **próxima mudança** com os segundos que faltam
+(`acordes_no_tempo.dart`, 4 testes + 1 de tela). Sem análise, a faixa **não
+aparece** — o motor abstém e a tela não inventa. `flutter test` **281**.
+
 ## [preview] Revisão F8.1 fechada: o mock segue as decisões do dono (2026-12-11)
 
 O dono revisou as 6 famílias em três fases e fechou com **"PRONTO"**. O mock foi

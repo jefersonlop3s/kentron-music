@@ -143,6 +143,7 @@ Future<void> abrirEstudoDaObra(
         mix: caminho,
         bpm: resumo?.bpm,
         cifra: cifra,
+        acordes: resumo?.acordes ?? const <TrechoAcorde>[],
       ),
     ),
   );

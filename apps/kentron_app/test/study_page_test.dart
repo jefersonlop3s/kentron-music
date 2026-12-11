@@ -52,14 +52,18 @@ class MotorDuble implements PlayerEngine {
   }
 
   @override
-  Future<void> definirVolume(double volume) async => chamadas.add('vol:$volume');
+  Future<void> definirVolume(double volume) async =>
+      chamadas.add('vol:$volume');
 
   @override
   Future<void> definirLoop(Duration? inicio, Duration? fim) async =>
       chamadas.add('loop:$inicio-$fim');
 
   @override
-  Future<bool> definirPresenca({required bool ativa, required double db}) async {
+  Future<bool> definirPresenca({
+    required bool ativa,
+    required double db,
+  }) async {
     chamadas.add('presenca:$ativa');
     return false;
   }
@@ -104,19 +108,31 @@ Widget _app(
   double? bpm = 96,
   CliquePlayer? clique,
 }) => KentronApp(
-      locale: const Locale('pt'),
-      home: StudyPage(
-        titulo: 'Espelhos Mágicos',
-        mix: '/tmp/mix.wav',
-        bpm: bpm,
-        cliquePlayer: clique,
-        criarEngine: (_) {
-          final motor = MotorDuble();
-          motores.add(motor);
-          return motor;
-        },
-      ),
-    );
+  locale: const Locale('pt'),
+  home: StudyPage(
+    titulo: 'Espelhos Mágicos',
+    mix: '/tmp/mix.wav',
+    bpm: bpm,
+    cliquePlayer: clique,
+    criarEngine: (_) {
+      final motor = MotorDuble();
+      motores.add(motor);
+      return motor;
+    },
+  ),
+);
+
+TrechoAcorde _trecho(double inicio, double fim, String acorde) => TrechoAcorde(
+  inicioS: inicio,
+  fimS: fim,
+  acorde: acorde,
+  confianca: 1,
+  origemTerca: 'template',
+  diatonico: true,
+  acordeAvancado: acorde,
+  extensoes: const <ExtensaoResumo>[],
+  micro: false,
+);
 
 SongDetail _cifra() => const SongDetail(
   title: 'Agnus Dei',
@@ -164,7 +180,11 @@ void main() {
     expect(find.text('Verso'), findsOneWidget);
     expect(find.text('Santo, santo'), findsOneWidget);
     expect(find.text('C      G'), findsOneWidget, reason: 'o acorde na coluna');
-    expect(find.textContaining('{title:'), findsNothing, reason: 'nada de ChordPro cru');
+    expect(
+      find.textContaining('{title:'),
+      findsNothing,
+      reason: 'nada de ChordPro cru',
+    );
   });
 
   testWidgets('abre a gravação num player só', (tester) async {
@@ -274,7 +294,9 @@ void main() {
     expect(find.text('o motor não decidiu'), findsWidgets);
   });
 
-  testWidgets('a tela diz que o laboratório de stems está fora', (tester) async {
+  testWidgets('a tela diz que o laboratório de stems está fora', (
+    tester,
+  ) async {
     final motores = <MotorDuble>[];
     await tester.pumpWidget(_app(motores));
     await tester.pumpAndSettle();
@@ -283,5 +305,34 @@ void main() {
       find.textContaining('laboratório de stems está fora'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('mostra o acorde de agora e o que vem pelo tempo do motor', (
+    tester,
+  ) async {
+    final motores = <MotorDuble>[];
+    await tester.pumpWidget(
+      KentronApp(
+        locale: const Locale('pt'),
+        home: StudyPage(
+          titulo: 'Agnus Dei',
+          mix: '/tmp/mix.wav',
+          acordes: <TrechoAcorde>[_trecho(0, 4, 'Dm'), _trecho(4, 8, 'Bb')],
+          criarEngine: (_) {
+            final motor = MotorDuble();
+            motores.add(motor);
+            return motor;
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Dm'), findsOneWidget, reason: 'o acorde do segundo 0');
+    expect(find.textContaining('Bb · 4.0 s'), findsOneWidget);
+
+    motores.first.publicarPosicao(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(find.text('Bb'), findsWidgets, reason: 'o acorde andou no tempo');
   });
 }

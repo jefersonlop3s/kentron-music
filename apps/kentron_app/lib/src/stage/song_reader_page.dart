@@ -404,8 +404,10 @@ class _SongReaderPageState extends State<SongReaderPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
+        // Tom e compasso na **mesma linha** (revisão do dono, 2026-12-11): o
+        // cabeçalho encolhe e o espaço que sobra é da cifra.
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
           child: Row(
             children: <Widget>[
               Text('${l10n.stageKey}: ', style: _mono.copyWith(color: cor)),
@@ -422,19 +424,14 @@ class _SongReaderPageState extends State<SongReaderPage> {
                         if (t != null) _transporPara(t);
                       },
               ),
-            ],
-          ),
-        ),
-        if (tempo != null && tempo.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
-            child: Row(
-              children: <Widget>[
+              if (tempo != null && tempo.isNotEmpty) ...<Widget>[
+                const SizedBox(width: 20),
                 Text('${l10n.stageTime}: ', style: _mono.copyWith(color: cor)),
                 Text(tempo, style: _mono.copyWith(color: _vibrantGold)),
               ],
-            ),
+            ],
           ),
+        ),
         if (_trocandoTom) const LinearProgressIndicator(minHeight: 2),
         Expanded(
           child: SingleChildScrollView(

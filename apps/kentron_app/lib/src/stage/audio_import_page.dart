@@ -1065,6 +1065,7 @@ class _AudioImportPageState extends State<AudioImportPage> {
           mix: caminho,
           bpm: resumo?.bpm,
           cifra: cifra,
+          acordes: resumo?.acordes ?? const <TrechoAcorde>[],
         ),
       ),
     );

@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:core_l10n/core_l10n.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
+import 'package:kentron_app/src/design/kentron_theme.dart';
+import 'package:kentron_app/src/stage/acordes_no_tempo.dart';
 import 'package:kentron_app/src/stage/cifra_renderizada.dart';
 import 'package:kentron_app/src/stage/clique_player.dart';
 import 'package:kentron_app/src/stage/metronomo.dart';
@@ -31,6 +33,7 @@ class StudyPage extends StatefulWidget {
     required this.mix,
     this.bpm,
     this.cifra,
+    this.acordes = const <TrechoAcorde>[],
     this.cliquePlayer,
     this.criarEngine = criarEngineJustAudio,
   });
@@ -52,6 +55,11 @@ class StudyPage extends StatefulWidget {
   /// A **cifra da obra**, quando existe: o Estudo mostra a cifra embaixo do
   /// transporte — é o que o músico espera da tela (dono, 2026-12-02).
   final SongDetail? cifra;
+
+  /// Os **acordes no tempo** do relatório do motor: alimentam a faixa do
+  /// "agora × depois" (revisão do dono, 2026-12-11). Vazio = o motor absteve;
+  /// a faixa não aparece e a tela não inventa acorde.
+  final List<TrechoAcorde> acordes;
 
   /// O clique do metrônomo; os testes injetam um dublê (sem som).
   final CliquePlayer? cliquePlayer;
@@ -260,6 +268,14 @@ class _StudyPageState extends State<StudyPage> {
             aoMarcarB: _marcarLoopB,
             aoLimparLoop: _limparLoop,
           ),
+          if (widget.acordes.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 12),
+            _FaixaDoAgora(
+              acordes: widget.acordes,
+              posicao: _posicao,
+              l10n: l10n,
+            ),
+          ],
           const SizedBox(height: 24),
           if (widget.cifra != null) ...<Widget>[
             CifraRenderizada(cifra: widget.cifra!),
@@ -453,4 +469,71 @@ String _mmss(Duration d) {
   final minutos = d.inMinutes;
   final segundos = d.inSeconds % 60;
   return '$minutos:${segundos.toString().padLeft(2, '0')}';
+}
+
+
+/// A faixa do **agora × depois**: o acorde que soa e a próxima mudança, lidos
+/// do relatório do motor pelo tempo do player. É a contagem que o dono pediu
+/// (2026-12-11) — o acorde anda na linha do tempo, num bloco só.
+class _FaixaDoAgora extends StatelessWidget {
+  const _FaixaDoAgora({
+    required this.acordes,
+    required this.posicao,
+    required this.l10n,
+  });
+
+  final List<TrechoAcorde> acordes;
+  final Duration posicao;
+  final CoreL10n l10n;
+
+  @override
+  Widget build(BuildContext context) {
+    final segundos = posicao.inMilliseconds / 1000.0;
+    final agora = acordeEm(acordes, segundos);
+    final depois = proximoAcorde(acordes, segundos);
+    if (agora == null && depois == null) return const SizedBox.shrink();
+    final cores = Theme.of(context).colorScheme;
+    return Row(
+      children: <Widget>[
+        Text(
+          l10n.stageNow.toUpperCase(),
+          style: KentronType.labelSm.copyWith(
+            color: cores.onSurfaceVariant,
+            letterSpacing: 1.0,
+            fontSize: 10,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Text(
+          agora?.acorde ?? '—',
+          style: KentronType.notationMd.copyWith(
+            color: cores.secondary,
+            fontSize: 24,
+          ),
+        ),
+        const SizedBox(width: 16),
+        const Icon(Icons.arrow_forward, size: 14, color: KentronColors.outline),
+        const SizedBox(width: 8),
+        Text(
+          l10n.stageAfter.toUpperCase(),
+          style: KentronType.labelSm.copyWith(
+            color: cores.onSurfaceVariant,
+            letterSpacing: 1.0,
+            fontSize: 10,
+          ),
+        ),
+        const SizedBox(width: 8),
+        if (depois != null)
+          Text(
+            '${depois.acorde.acorde} · ${depois.faltamS.toStringAsFixed(1)} s',
+            style: KentronType.labelMd.copyWith(
+              color: cores.primary,
+              fontSize: 13,
+            ),
+          )
+        else
+          Text('—', style: KentronType.labelMd.copyWith(color: cores.outline)),
+      ],
+    );
+  }
 }

@@ -4387,3 +4387,8 @@ seguir as decisões: cifra no centro do palco, cabeçalho único, acordes agora/
 linha do músico, nós sob demanda, cues em split na tela larga, navegação
 responsiva, notação em radios e sessão de ensaio avulsa × parte do evento.
 Deltas de produto no PENDING.
+
+## 2026-12-11 · Leitor de uma linha e "agora × depois"
+
+Tom e compasso na mesma linha no leitor; no Estudo, a faixa do agora × depois lê
+os acordes no tempo do motor e a posição do player. Sem análise, não aparece.
