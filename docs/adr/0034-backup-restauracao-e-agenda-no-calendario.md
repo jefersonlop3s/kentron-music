@@ -33,7 +33,10 @@ no calendário do celular, e a equipe de mídia não vê o evento na agenda comu
    e, **por obra**, se quer os **stems**. Padrão: texto (cifras, fichas, agenda)
    marcado; **stems desmarcados** — são eles que pesam (centenas de MB por
    música). A tela mostra o **total estimado antes de gerar**.
-3. **Formato**: um `.zip` com **manifesto** (`manifest.json`): versão do esquema,
+3. **Formato**: um `.zip` **ZIP64** (backups com stems passam de 4 GB), com
+   **método por arquivo** — `deflate` para texto e **`store` para áudio e para o
+   que já é comprimido** (PCM não comprime e custa CPU por GB) — e **manifesto**
+   (`manifest.json`): versão do esquema,
    data, o que foi incluído e o **hash** de cada arquivo. **Não entram** modelo
    ONNX e caches (reinstaláveis). **O áudio original entra por seleção** — é dado
    do usuário, e **a responsabilidade pelo conteúdo é dele**; o padrão é

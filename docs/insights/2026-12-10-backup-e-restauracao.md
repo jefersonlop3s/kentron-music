@@ -99,3 +99,44 @@ de cada uma e o total estimado antes de gerar.
 5. **Agenda no calendário do aparelho**: `.ics` — já implementado no núcleo
    (`agenda_ics`, 5 testes: um VEVENT por evento, repertório na descrição,
    evento sem data fora, escape RFC 5545, data inválida não vira compromisso).
+
+## 6. Formatos: ZIP, mas com o método certo por arquivo (2026-12-10)
+
+**O container é ZIP**, e ele é o certo por um motivo simples: **abre nativo** em
+Windows, macOS, Android e iOS. Um backup que exige o app para ser lido não é
+backup — é formato proprietário. Mas "ZIP" não decide a **compressão**, e é aí que
+a escolha importa:
+
+| conteúdo | método | por quê |
+|---|---|---|
+| **texto** (`song.cho`, `meta.json`, `setlists`, `library.json`) | **deflate** | comprime 3–8×; é o grosso do valor e o mínimo do tamanho |
+| **áudio** (`.wav` das gravações e stems) | **store** (sem compressão) | PCM **não comprime**: deflate tira 5–15% e **custa minutos de CPU** por GB. Comprimir aqui é queimar bateria por nada |
+| **já comprimido** (`.mp3`, `.m4a`, `.ogg`, `.onnx`) | **store** | recomprimir não reduz e pode até crescer |
+
+**ZIP64 é obrigatório**, não opcional: um backup com stems passa de 4 GB, e o ZIP
+clássico não representa isso — o arquivo sairia corrompido. O crate `zip` trata
+ZIP64 sozinho quando o tamanho exige.
+
+### O que **não** fazer
+
+- **Transcodificar para FLAC/Opus para "economizar"**: FLAC cortaria ~50% do WAV,
+  mas **muda o dado**. Backup que altera o áudio não é backup — é conversão. Se o
+  usuário tem o áudio, o backup guarda o áudio **como está**.
+- **7z/LZMA**: comprime melhor texto, mas (a) não abre nativo em todo lugar, (b) é
+  lento na geração, (c) o ganho real está no áudio, que não comprime.
+- **Comprimir tudo com deflate "por simetria"**: em 1 GB de stems, isso é tempo de
+  CPU e bateria sem ganho — e o arquivo fica quase do mesmo tamanho.
+- **Dividir em volumes** (`.zip.001`): complica o usuário e não resolve nada que a
+  seleção por item já não resolva.
+
+### O ganho real não está no compressor
+
+Se o backup está grande, o problema é a **seleção**, não o formato: stems são
+centenas de MB por música, e a ADR já os deixa **opcionais por obra**. O
+compressor não conserta escolha — a tela com o **total estimado** conserta.
+
+### Criptografia
+
+**Não por padrão.** Um ZIP com senha é fácil de perder (senha esquecida = backup
+perdido) e o ganho é limitado num arquivo que o usuário controla. Se entrar, entra
+como **opção explícita**, com aviso de que sem a senha não há restauração.

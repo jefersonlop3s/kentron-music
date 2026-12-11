@@ -1,4 +1,15 @@
 # Changelog
+## [docs] Backup: ZIP64 com deflate só no texto, store no áudio (2026-12-10)
+
+O container é **ZIP** porque abre nativo nos quatro sistemas — backup que exige o
+app não é backup. Mas o **método é por arquivo**: `deflate` para texto (3–8×) e
+**`store` para áudio e para o que já é comprimido** — PCM não comprime e custa
+minutos de CPU por GB. **ZIP64 é obrigatório** (backup com stems passa de 4 GB).
+**Rejeitados:** transcodificar para FLAC/Opus (muda o dado; backup não é
+conversão), 7z/LZMA (não abre nativo, lento, ganho no áudio é nulo), comprimir tudo
+por simetria e dividir em volumes. Criptografia **não** por padrão. Registrado na
+ADR-0034 e no insight.
+
 ## [feat] Backup: catálogo de seleção com tamanho (ADR-0034, passo 1) (2026-12-10)
 
 `crates/kentron_ffi/src/backup.rs`: `selecionar(base_dir)` lê o **layout real** e

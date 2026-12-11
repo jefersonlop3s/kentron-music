@@ -4345,3 +4345,8 @@ fila. A fila: telas, cifra, estudo, tabela, backup e pacote de agenda.
 
 `backup::selecionar` com tamanho por item (texto/agenda/stem) e `total_dos`; 3
 testes. Falta o ZIP com manifesto e a restauração com conflito.
+
+## 2026-12-10 · Backup: ZIP64, deflate só no texto
+
+`store` para áudio e já-comprimido; deflate para texto; ZIP64 obrigatório.
+Rejeitados FLAC/Opus (muda o dado) e 7z. Criptografia opcional, não padrão.
