@@ -4220,3 +4220,9 @@ nativa segue aberta.
 `tools/verificar_versao.py` compara Cargo.toml, pubspec (sem `+build`) e a
 constante da tela; sai 1 na divergência e 2 sem leitura. Provado no negativo nos
 arquivos reais e no `ci-local`. MusicXML/ATEX marcados como entregues no R1.1.
+
+## 2026-12-10 · Holyrics: OpenLyrics não é importável; R1-B vira adaptador
+
+Feedback de 2.30.0 com XML válido é ignorado; os formatos dele são JSON/MUF/PPTX
+(informado pelo dono). O item vira adaptador de exportação, com ADR antes de
+executar (JSON para biblioteca × PPTX para projeção).

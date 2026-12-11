@@ -109,3 +109,32 @@ versão e o teste do XML são automatizáveis pelo mesmo caminho.
 **Implicação de produto, se o A confirmar que só aceita `.txt`/`.pro`:** o R1-B
 precisa de um **adaptador de exportação** (o OpenLyrics é a norma, mas o
 consumidor real é quem decide). Isso vira item de escopo, não defeito.
+
+## Veredito fechado (2026-12-10)
+
+**O Holyrics 2.30.0 não consome OpenLyrics.** O arquivo é válido, chega íntegro e
+o app **ignora** — e o dono confirmou o motivo: os formatos de importação dele
+são **JSON, MUF e PPTX**, não XML OpenLyrics.
+
+Duas origens de evidência, separadas de propósito:
+
+- **medido por mim**: XML válido (`xmllint`), 523 bytes, app Java, log sem
+  registro, API local desligada, versão 2.30.0 lida do executável;
+- **informado pelo dono**: a lista de formatos que o Holyrics aceita.
+
+## Consequência de escopo
+
+O **OpenLyrics continua sendo o formato de intercâmbio do Kentron** (norma,
+legível, testado), mas ele **não é o que o consumidor real aceita**. O item do
+R1-B deixa de ser "provar compatibilidade" e passa a ser **"adaptador de
+exportação"** — e há duas rotas com custos diferentes:
+
+| rota | serve para | custo | risco |
+|---|---|---|---|
+| **JSON** (pack/API do Holyrics) | levar a música para a **biblioteca** dele, com seções e acordes | médio: mapear o esquema dele | esquema não documentado; pode mudar entre versões |
+| **PPTX** | **projetar** (o Holyrics já projeta; o PPTX é para quem usa PowerPoint/OBS) | alto: layout, paginação, fontes | não leva a cifra executável, só a imagem |
+
+**Decisão estrutural** (novo formato de exportação) — pela regra do projeto, isso
+pede **ADR antes de executar**, não commit direto. A recomendação é **JSON** se o
+objetivo for biblioteca, e PPTX só se houver demanda real de projeção por
+PowerPoint.

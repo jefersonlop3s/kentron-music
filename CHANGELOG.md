@@ -1,4 +1,14 @@
 # Changelog
+## [medir] Holyrics não importa OpenLyrics — o R1-B vira adaptador (2026-12-10)
+
+Veredito com as duas origens separadas: **medido** — XML válido (`xmllint`), 523
+bytes, app Java, log sem registro, API desligada, versão 2.30.0 do executável;
+**informado pelo dono** — os formatos de import do Holyrics são **JSON, MUF e
+PPTX**. O OpenLyrics continua sendo o intercâmbio do Kentron, mas **não é o que o
+consumidor aceita**: o item do R1-B passa a **adaptador de exportação**, e a
+escolha entre **JSON** (biblioteca) e **PPTX** (projeção) é **estrutural — ADR
+antes de executar**, com custo e risco de cada rota registrados.
+
 ## [medir] Holyrics 2.30.0 não importa o OpenLyrics por arrastar (2026-12-10)
 
 Medido: o XML do Kentron é **válido** (`xmllint`), mas o Holyrics **ignora** o
