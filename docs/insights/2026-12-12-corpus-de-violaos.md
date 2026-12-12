@@ -4,8 +4,8 @@
 **O que mudou:** além dos 30 WAV do primeiro lote, a pasta ganhou **77 arquivos
 `.m4a`** (262 min, 257,7 MB) — em boa parte **violões reais de aço e nylon**,
 Yamaha, em demonstrações solo. É o maior conjunto de violão real que o E-002 já
-teve. **Não é material bruto**: são registros **próprios do dono**, publicados no
-YouTube, em AAC 127 kbps, 44,1 kHz.
+teve. **Não é material bruto**: são registros **próprios do dono**, em AAC 127 kbps,
+44,1 kHz.
 
 ---
 
@@ -163,8 +163,8 @@ de licença).
 ## 5. Procedência e uso
 
 **O material é próprio do dono** — ele confirmou em 2026-12-12: *“o material
-público é meu próprio material”*. Está publicado no YouTube, em AAC 127 kbps; a
-titularidade é a declaração do dono.
+público é meu próprio material”*. A fonte é AAC 127 kbps; a titularidade é a
+declaração do dono.
 
 **Política de uso (decisão do dono, 2026-12-12):** **não se publicam dados nem
 nomes de obras**; o corpus serve **apenas para treino**, com amostras do dono. O

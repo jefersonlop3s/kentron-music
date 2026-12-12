@@ -1,5 +1,5 @@
 # Changelog
-## [medido] Corpus de violões do YouTube: 53 demos solo, nylon × aço, e a régua externa (2026-12-12)
+## [medido] Corpus de violões: 52 demos solo, nylon × aço, e a régua externa (2026-12-12)
 
 A pasta `kentron-registros/` ganhou **77 m4a** (262 min): **52 demonstrações solo**
 de violão — nylon e aço, cru × amp, **stroke × arpejo**, transacoustic, silent,

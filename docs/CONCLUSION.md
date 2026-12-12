@@ -4537,7 +4537,7 @@ Master comprimido (LRA 1,1; sem janela < −40 dBFS; hum 60 Hz +9 dB no quieto);
 cents/0,87) contra `Corda` na cadeia limpa (20/0,39); percussão e acordes do
 motor não são confiáveis nessa cadeia. Caso de borda, não fonte.
 
-## 2026-12-12 · Corpus de violões do YouTube
+## 2026-12-12 · Corpus de violões
 
 77 m4a (262 min): 52 violões solo (nylon/aço, cru/amp, stroke/arpejo) + 1 mix,
 13 falas e 5 piano (3 solo, 2 mix). Validação de 58: `Corda` 37/37 cordas e 0/3
