@@ -122,15 +122,14 @@ Dois testes, com o código de saída do `medir-transferencia.py`:
 
 ## 5. Triagem musical (fonte × mix)
 
-A triagem roda o separador de 6 stems e mede a fração de voz. Como o material é
-guitarra solo, o esperado é **aceita**; o resultado por arquivo está em
-`/tmp/triagem-lote-cordas.log` (a execução completa leva ~20 min para as 24
-faixas). O que já se sabe:
+A triagem rodou o separador de 6 stems nas 24 faixas: **24/24 aceitas**, **0
+mix**, **0 suspeita**; a fração de voz ficou entre **0,0% e 0,8%** (guitarra
+solo). A distribuição de família é a mesma do §3 (15 `Teclado`, 6 `Indefinido`,
+3 `Corda`), inclusive na progressão limpa (voz 0,0%, `Teclado`).
 
-- a primeira faixa (progressão limpa) deu **aceita**, voz **0,0%**, e a família
-  medida **Teclado** — a mesma falha do §3;
-- a triagem **não** transforma o material em identidade: ela só diz que é fonte
-  isolada, não que instrumento é.
+A triagem confirma o que ela mede — **fonte isolada** — e não transforma o
+material em identidade: ela não diz que instrumento é, e a família que ela
+imprime é a regra do §3.
 
 ## 6. O que este material prova — e o que não prova
 

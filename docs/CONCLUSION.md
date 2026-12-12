@@ -4518,7 +4518,7 @@ conteúdo e nomes exatos, gates de chegada e critério de transferência.
 
 ## 2026-12-12 · Material das cordas medido
 
-24/24 no gate de chegada; a identidade falseia `Teclado` em 6/8 notas limpas e a
+24/24 no gate de chegada e 24/24 na triagem (0 mix); a identidade falseia `Teclado` em 6/8 notas limpas e a
 mesma guitarra muda com registro/captador; distorção vira `Corda` pelo efeito. O
 separador não separa OD × distorção no mesmo conteúdo (+0,37 dB). Decisão na
 ADR-0019.
