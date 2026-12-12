@@ -112,7 +112,7 @@ Fonte da verdade: os épicos em [`docs/epics/`](epics/README.md). **O mapa de re
 ## 🌐 R2 · Banda Conectada
 **Objetivo:** Sincronização de estado e comunicação entre músicos.
 **Portão de Entrada:** Spike S4 (Matrix e Push no iOS).
-**Decisão estrutural:** [ADR-0022](adr/0022-identidade-sincronizacao-e-backup.md) — proposta, aguardando aceite do dono.
+**Decisão estrutural:** [ADR-0022](adr/0022-identidade-sincronizacao-e-backup.md) — **aceita em 2026-12-11**; a sessão ao vivo da LAN segue a [ADR-0035](adr/0035-sessao-ao-vivo-na-lan.md), também aceita e com o transporte **entregue e medido** (broadcast).
 **Contrato de UX e aceite do palco conectado:** [E-006](epics/E-006-palco-conectado.md) — telas de Banda P2P/Agenda-sync do brief e os números do checklist do dono (ACK < 2 ms, failover < 800 ms, modo avião).
 **Fila:** **4º na ordem de execução vigente** (acima) — depende da **ADR-0022 aceita**, do spike S4 e do crate `band_mesh` (a criar).
 

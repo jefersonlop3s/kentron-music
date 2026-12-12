@@ -9,7 +9,7 @@
 
 O Kentron já tem a **sessão local** (`SessaoDePalco`: posição canônica × local, pausar, desligar sync, reSync, retomar — E-006 F2.6, 2026-12-11). Falta o **mesh**: a posição da banda sair do aparelho do líder e chegar aos seguidores na mesma rede.
 
-A ADR-0022 propõe **Matrix** (persistente, internet) + **Iroh** (LAN, efêmero) e está **proposta, sem aceite**, com portão **Spike S4** (Matrix/Push no iOS). Para a **sessão ao vivo** o plano Matrix não é necessário: o que circula é um **estado efêmero** (`{sessão, música, seção, pausa}`), sem conta, sem histórico e sem escrita no acervo. O Iroh, porém, é uma dependência nova e um crate a criar.
+A ADR-0022 (**aceita em 2026-12-11**) propõe **Matrix** (persistente, internet) + **Iroh** (LAN, efêmero), com portão **Spike S4** (Matrix/Push no iOS). Para a **sessão ao vivo** o plano Matrix não é necessário: o que circula é um **estado efêmero** (`{sessão, música, seção, pausa}`), sem conta, sem histórico e sem escrita no acervo. O Iroh, porém, é uma dependência nova e um crate a criar.
 
 O usuário decidiu: **rede local, líder → seguidores, sem servidor**. Esta ADR fixa o **transporte mínimo** para essa decisão, sem arrastar Matrix/identidade.
 

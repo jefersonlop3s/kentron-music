@@ -844,7 +844,7 @@ Ou seja: **40 trechos em 23.558 (0,17%, um em 590) ficam sem explicação.** **N
 - [ ] **Compasso e downbeat:** o motor tem batida, não barra. É pré-requisito do baixo por compasso, da leitura nos tempos 1 e 3 (ADR-0014) e do discriminador de relativa maior/menor — croma idêntico não desempata tônica.
 
 ## 🌐 R2+ (backlog)
-- [ ] **ADR-0022 — identidade, sincronização e backup (proposta em 2026-11-30).** Aceite do dono pendente; a execução é R2, depois do R1-D. Doze pontos abertos na ADR: homeserver, provedor de SSO, destino e escopo do backup, E2EE, conflito, papéis, aba "Conta", transporte LAN, papel do Bluetooth, ingresso por QR e build web.
+- [ ] **ADR-0022 — identidade, sincronização e backup (ACEITA em 2026-12-11; execução no R2, depois do R1-D).** A sessão ao vivo da LAN saiu por ADR própria (**ADR-0035**, entregue: broadcast medido); o que falta é a parte persistente (Matrix/SSO/backup/chat) e os spikes. Doze pontos abertos na ADR: homeserver, provedor de SSO, destino e escopo do backup, E2EE, conflito, papéis, aba "Conta", transporte LAN, papel do Bluetooth, ingresso por QR e build web.
 - [ ] Spike S4 (Matrix/Push iOS).
 - [ ] Spike S2 (sincronia de tempo).
 - [ ] Spike S1 (MIR on-device).
