@@ -41,6 +41,16 @@ classe acústica que faltava) e **2 cadeias de efeito** de guitarra.
 | `Material_Compressor_EQ_Band_Phaser_Ampli_Clean.wav` | cadeia **compressor + EQ + phaser + amp limpo** | 288,9 s | −4,3 | dual mono (0,999) |
 | `Material_Compressor_Distortion_EQ_Band_Phaser_Ampli_Clean.wav` | a mesma cadeia com **distorção** | 334,3 s | **−2,6** | dual mono (0,999) |
 
+**Análise completa do arquivo com distorção/phaser:** em
+[Análise do material distortion/phaser](2026-12-12-analise-do-material-distortion-phaser.md).
+Resumo: o gate reprova por pico (−2,6 dBFS), mas o defeito maior é o
+**master comprimido** — LRA 1,1 LU, **nenhuma janela < −40 dBFS** (a mais baixa
+−33,1), hum de 60 Hz **+9 dB** no trecho mais quieto, e o “vocal” de 4,4% é
+**vazamento** da guitarra (similaridade espectral 0,769; a cadeia limpa tem
+−67,9 dBFS nesse stem). A regra o lê como `Indefinido` (modulação 48; retenção
+0,87); a cadeia limpa é `Corda` (20; 0,39). O arquivo é **caso de borda**, não
+fonte de treino.
+
 **Informado pelo dono (2026-12-12):** o violão é de **aço** e foi gravado **direto
 em linha (DI), sem amplificador**; as duas gravações de violão são **escalas em um
 arquivo e os acordes em C maior** no outro. As primeiras levas de guitarra foram

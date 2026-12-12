@@ -1,4 +1,19 @@
 # Changelog
+## [medido] Análise completa do material com distorção/phaser (2026-12-12)
+
+O arquivo `Material_Compressor_Distortion_EQ_Band_Phaser_Ampli_Clean.wav` foi
+analisado por inteiro. **Não há clip, DC nem clique**; o gate reprova por pico
+(−2,6 dBFS), mas o defeito de fonte é o **master comprimido**: LRA **1,1 LU**,
+**0 de 668 janelas abaixo de −40 dBFS** (a mais baixa −33,1), hum de 60 Hz **+9 dB**
+no trecho mais quieto e **4,4% de “voz” que é vazamento** da guitarra (similaridade
+espectral 0,769; a cadeia limpa tem −67,9 dBFS no stem vocal). A regra de
+identidade lê `Indefinido` (modulação 48; retenção 0,87), contra `Corda` na cadeia
+limpa (20; 0,39): o compressor sobe a retenção e o phaser/distorção sobe a
+modulação. O motor também não analisa a cadeia: 593 bumbos e 467 caixas numa
+guitarra solo, acordes com 2–8% de confiança. É **caso de borda**, não fonte de
+treino; atenuar não recupera a dinâmica. Análise em
+[`docs/insights/2026-12-12-analise-do-material-distortion-phaser.md`](docs/insights/2026-12-12-analise-do-material-distortion-phaser.md).
+
 ## [medido] Os 4 materiais novos: violão entra como Corda, guitarra limpa continua Teclado (2026-12-12)
 
 O dono acrescentou **4 arquivos** na mesma pasta: **2 de violão** (notas e acordes)

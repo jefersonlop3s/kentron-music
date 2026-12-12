@@ -4529,3 +4529,10 @@ Violão entra como `Corda` (notas 0,0047; acordes 0,0918); guitarra limpa contin
 `Teclado`; cadeia limpa `Corda`, com distorção `Indefinido`. Gate: 1/4 (3 por
 nível/clip; violões com R mudo). Sem limiar único para violão × guitarra × piano
 (piano real 0,0074 entre 0,0025 e 0,0146).
+
+## 2026-12-12 · Análise do material com distorção/phaser
+
+Master comprimido (LRA 1,1; sem janela < −40 dBFS; hum 60 Hz +9 dB no quieto);
+4,4% de “voz” é vazamento (similaridade 0,769). Identidade `Indefinido` (48
+cents/0,87) contra `Corda` na cadeia limpa (20/0,39); percussão e acordes do
+motor não são confiáveis nessa cadeia. Caso de borda, não fonte.
