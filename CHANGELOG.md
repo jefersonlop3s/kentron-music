@@ -1,4 +1,19 @@
 # Changelog
+## [medido] Correção do baseline: normalização por gravação leva nylon × aço a 96–100% (2026-12-12)
+
+O 90,9% do baseline anterior era **sem normalização** e não era o teste certo: ele
+media canal/sala/nível junto com o instrumento, e o primeiro cross-estilo (sem
+normalizar) caía para 7/18. Com **z-score das features dentro de cada gravação** e
+teste balanceado (nylon de fora incluído), o cross-estilo e o cross-modelo dão:
+**stroke→arpejo 96,0% / 97,2 balanceada** (aço 17/18, nylon 7/7); **arpejo→stroke
+100% / 100%**; **L→FG 95,7% / 96,9%** (15/16, 7/7); **FG→L 100% / 100%** (22/22,
+7/7). O material existente **resolve nylon × aço**; o que faltava era normalização,
+não mais material. O modelo tem de ser **não linear** (a regressão logística no
+mesmo conjunto prevê tudo como aço, balanced 0,50); Random Forest é o protótipo.
+**Piano 0/5** e **guitarra limpa 7/9** (uma guitarra/cadeia) continuam fora;
+violão × guitarra limpa segue abstinente. Medição em
+[`docs/insights/2026-12-12-baseline-identidade-corpus.md`](docs/insights/2026-12-12-baseline-identidade-corpus.md).
+
 ## [medido] Baseline de identidade no corpus de 58: nylon × aço 90,9%; piano 0/3 (2026-12-12)
 
 Primeiro baseline **aprendido** (não regra) no corpus: 58 gravações, 14.150 notas

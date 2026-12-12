@@ -4558,3 +4558,10 @@ produto.
 58 gravações, 14.150 notas, RF com validação por gravação: nylon × aço 90,9%
 (38/41, 12/14); 3 classes 87,9%, mas piano 0/3. Material resolve nylon × aço como
 protótipo; piano × cordas e violão × guitarra limpa seguem abstinentes.
+
+## 2026-12-12 · Baseline corrigido por normalização por gravação
+
+O 90,9% bruto era o teste errado; com z-score por gravação e teste balanceado,
+nylon × aço fica **96–100%** (stroke→arpejo 96,0%; arpejo→stroke 100%; L→FG
+95,7%; FG→L 100%; 7/7 nylon de fora). Modelo não linear (RF/ONNX). Piano 0/5 e
+guitarra limpa 7/9 de uma guitarra seguem fora; abstenção no resto.

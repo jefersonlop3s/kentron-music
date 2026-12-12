@@ -27,7 +27,7 @@ régua para a próxima feature.
 
 | tarefa | acurácia por gravação | acerto por classe |
 |---|---|---|
-| **nylon × aço** (55) | **90,9%** | aço **38/41** · nylon **12/14** |
+| **nylon × aço** (55, **sem normalização**) | **90,9%** | aço **38/41** · nylon **12/14** |
 | **3 classes** (58) | 87,9% | aço 38/41 · nylon 13/14 · **piano 0/3** |
 | **piano × cordas** (58) | 87,9% | cordas 51/55 · **piano 0/3** |
 
@@ -40,21 +40,49 @@ régua para a próxima feature.
 - **A acurácia de 3 classes é enganosa:** 87,9% é quase todo aço/nylon; o piano
   fica em 0%. Não apresentar 87,9% como “identidade resolvida”.
 
+## 3. O teste que decide: normalização por gravação
+
+O 90,9% acima foi medido **sem normalizar** e não é o teste certo: ele mistura
+canal, sala e nível com o instrumento. O teste correto é **cross-estilo e
+cross-modelo com o teste balanceado** (nylon de fora incluído) e cada feature
+**normalizada dentro da própria gravação** (z-score das notas do arquivo), o que
+remove o offset de captação. Resultado:
+
+| teste | acurácia | balanceada | nylon | aço |
+|---|---|---|---|---|
+| **stroke → arpejo** (teste: arpejo + 7 nylon de fora) | **96,0%** | **97,2%** | 7/7 | 17/18 |
+| **arpejo → stroke** (teste: stroke + 7 nylon de fora) | **100%** | **100%** | 7/7 | 19/19 |
+| **L series → FG/FS** (teste: FG + 7 nylon de fora) | **95,7%** | **96,9%** | 7/7 | 15/16 |
+| **FG/FS → L series** (teste: L + 7 nylon de fora) | **100%** | **100%** | 7/7 | 22/22 |
+
+- **O material existente resolve nylon × aço**: o modelo generaliza para um
+  **estilo** que não viu e para uma **série de modelos** que não viu, acertando
+  também os 7 nylon de fora. O 90,9% bruto era o número errado; o cross
+  balanceado é **96–100%**.
+- **A normalização é a peça que faltava** — não mais material. Sem ela, o
+  cross-estilo caía (7/18 num sentido); com ela, sobe para 17/18 e 19/19.
+- **O modelo tem de ser não linear:** uma regressão logística no mesmo conjunto
+  prevê tudo como aço (balanced 0,50); Random Forest é o protótipo que funciona.
+  Isso importa para o produto: o descritor precisa de um modelo (RF/ONNX/MLP),
+  não de uma fórmula linear.
+- **O que continua fora:** piano **0/5** e guitarra limpa **7/9** (as 9 gravações
+  são de **uma** guitarra/cadeia); o par violão × guitarra limpa segue
+  **abstinente** até haver gravações independentes.
+
 ## O que o resultado significa
 
-1. **O material existente é suficiente para nylon × aço** — com duas ressalvas:
-   o nylon inclui elétrico/transacoustic (efeito), e o aço inclui stroke e
-   arpejo. O próximo teste tem de ser **cross-estilo** (treinar no stroke, testar
-   no arpejo) e **cross-modelo** (treinar na L series, testar na FG/FS); se o
-   número cair, o modelo aprendeu a gravação, não o instrumento.
+1. **O material existente é suficiente para nylon × aço.** O cross-estilo e o
+   cross-modelo, com normalização por gravação e teste balanceado, dão **96–100%**
+   — inclusive nos nylon de fora. A ressalva é de **escopo**: é material (nylon ×
+   aço), não família (violão × guitarra limpa); e o modelo é não linear.
 2. **Piano × cordas não está resolvido** porque faltam **gravações de piano**:
    3 vídeos curtos não são uma classe. Para o produto, a abstenção é a resposta
    correta; para treinar, precisa de **≥6 gravações de piano** na mesma cadeia
    (ou o sampler e o piano real antigos, que somam 3 arquivos e ainda é pouco).
-3. **Violão × guitarra limpa não foi testado**: o corpus não tem guitarra
-   elétrica limpa em quantidade (o lote 1 tem 8 notas + 1 progressão de **uma**
-   guitarra/cadeia). Sem ≥6 gravações limpas em cadeias diferentes, o modelo
-   aprende a guitarra, não o instrumento. A ADR-0019 já manda **abster** nesse par.
+3. **Violão × guitarra limpa não está resolvido**: o corpus tem 9 arquivos
+   limpos de **uma** guitarra/cadeia; o modelo acerta 7/9, mas aprende a guitarra,
+   não a identidade. Sem ≥6 gravações limpas em cadeias diferentes, a ADR-0019
+   manda **abster** nesse par.
 4. **Guitarra com efeito** é o caso que a ADR-0019 resolve por **descritor de
    cadeia**: o efeito é o rótulo; não precisa de identidade de instrumento.
 
@@ -62,10 +90,10 @@ régua para a próxima feature.
 
 ### O que dá para fazer agora
 
-- **Nylon × aço como descritor de material**, não como identidade de família:
-  treinar com validação por gravação, testar cross-estilo e cross-modelo, e só
-  então decidir se entra no motor. Se a validação externa ficar ≥80% e o
-  cross-estilo não desabar, é um ganho real; se cair, o corpus não basta.
+- **Nylon × aço como descritor de material** — o cross balanceado passou
+  (96–100%). Implementar exige um **modelo não linear** (RF/ONNX/MLP) e a
+  **normalização por gravação** no motor, com a **ADR-0017** (licença/tamanho/
+  portão) e a **ADR-0019** (saída + abstenção). Não é uma fórmula linear.
 - **Abstenção** no resto: a regra de 2026-12-12 (37 `Corda` / 1 `Teclado` / 19
   `Indefinido`; 0 cordas → `Teclado`) já impede o falso “teclado” em corda.
 
@@ -73,23 +101,25 @@ régua para a próxima feature.
 
 | pergunta | material que falta | por quê |
 |---|---|---|
-| **piano × cordas** | **≥6 gravações de piano** (idealmente acústico, na mesma cadeia) | hoje 3 gravações/77 notas; o modelo não aprende a classe |
-| **violão × guitarra limpa** | **≥6 gravações de guitarra limpa** (DI e amp, modelos diferentes) | o corpus só tem uma guitarra/cadeia; a feature espectral se sobrepõe |
-| **nylon cru × nylon com efeito** | **nylon cru** em mais registros/gestos | o nylon do corpus é muito elétrico/transacoustic |
-| **validação externa** | gravações que **não** entraram no treino | o corpus é o mesmo que calibrou a regra; sem teste de fora o número mente |
+| **piano × cordas** | **≥6 gravações de piano** (idealmente acústico, na mesma cadeia) | hoje 5 gravações (3 do corpus + 2 antigas); o modelo não aprende a classe |
+| **violão × guitarra limpa** | **≥6 gravações de guitarra limpa** (DI e amp, modelos diferentes) | o corpus só tem uma guitarra/cadeia; 7/9 não é identidade |
+| **nylon × aço** | **nada** — o material existente passou no cross balanceado | 96–100% com normalização por gravação |
+| **validação externa** | gravações que **não** entraram no treino | o cross já usa estilo/modelo de fora; falta um lote independente |
 
 ### O caminho técnico, em ordem
 
-1. **Cross-estilo e cross-modelo** no nylon × aço (treinar no stroke, testar no
-   arpejo; treinar na L series, testar na FG/FS). Só assim o 90,9% vira
-   evidência de instrumento, não de gravação.
-2. **Balancear as notas por gravação** (cap por arquivo) para o arquivo denso
-   (1.801 notas) não dominar o treino; repetir a validação.
-3. **Adicionar as gravações que faltam** (piano, guitarra limpa) e repetir o
-   mesmo protocolo; sem elas, a classe não existe.
-4. Se o modelo passar, implementar como **descritor** no motor, com a **ADR-0017**
-   (licença/tamanho/portão) e a **ADR-0019** (saída + abstenção); se não passar,
-   o material existente **não** resolve a identidade e a abstenção continua.
+1. **Nylon × aço está resolvido como protótipo** (96–100% cross balanceado com
+   normalização por gravação). O próximo passo é **implementar o descritor**:
+   features + normalização por gravação + modelo não linear (RF/ONNX/MLP), sob
+   **ADR-0017** e **ADR-0019**, com abstenção fora da confiança.
+2. **Piano e guitarra limpa** continuam fora: 5 gravações de piano e 9 de uma
+   guitarra não sustentam a classe; sem gravações independentes, a abstenção é a
+   resposta.
+3. **Validação externa:** o cross já usa estilo/modelo de fora; falta um lote que
+   nunca entrou no treino (idealmente as 36 tomadas do runbook) para dizer o
+   número final.
+4. **Não** usar o mesmo corpus como treino e validação; o 96–100% é cross dentro
+   do corpus, não prova externa.
 
 ## O que não prometer
 
@@ -98,6 +128,8 @@ régua para a próxima feature.
   90,9% é **calibração**, não prova externa.
 - **Não** chamar nylon × aço de “violão × guitarra”: é **material**, não família;
   a guitarra limpa não está no experimento.
+- **Não** dizer que o piano ou a guitarra limpa estão resolvidos: 0/5 e 7/9 de
+  uma guitarra.
 - **Não** publicar dados nem nomes de obras; o corpus é material próprio do dono,
   para treino interno, rótulo de instrumento (cover/interpretação só com
   referência, sem publicar o nome).

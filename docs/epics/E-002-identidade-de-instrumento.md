@@ -201,11 +201,14 @@ Esse material é **decisivo**, e por três razões que **nenhum** material anter
 > referência). A fonte é AAC lossy — o lote próprio segue melhor pelo áudio limpo,
 > não por licença. Catálogo em
 > [Corpus de violões](../insights/2026-12-12-corpus-de-violaos.md).
-> **Baseline aprendido (2026-12-12):** 14.150 notas, Random Forest com validação
-> por gravação: **nylon × aço 90,9%** (38/41 e 12/14); 3 classes 87,9%, mas
-> **piano 0/3** — o piano não é uma classe com 3 gravações/77 notas. O material
-> resolve **nylon × aço** como protótipo; **piano × cordas** e **violão ×
-> guitarra limpa** continuam abstinentes. Medição em
+> **Baseline aprendido e corrigido (2026-12-12):** 14.150 notas, Random Forest
+> com validação por gravação. O 90,9% bruto era **sem normalização** e não o teste
+> certo; com **normalização por gravação** e teste balanceado, o cross-estilo e o
+> cross-modelo dão **96–100%** (stroke→arpejo 96,0%; arpejo→stroke 100%; L→FG
+> 95,7%; FG→L 100%; 7/7 nylon de fora em todos). **Nylon × aço está resolvido
+> como protótipo**; o modelo é **não linear** (RF/ONNX), não uma fórmula. **Piano
+> 0/5** e **guitarra limpa 7/9** (uma guitarra/cadeia) continuam fora — abstenção.
+> Medição em
 > [Baseline de identidade](../insights/2026-12-12-baseline-identidade-corpus.md).
 
 **Material instalado (2026-12-04, obrigado):** a biblioteca está no disco
