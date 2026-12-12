@@ -4476,3 +4476,8 @@ copiado para o Mac. Falta assinatura/instalador e a validação visual do dono.
 
 A `KentronAppBar` mostra Voltar em rota empilhada (Importar/Backup/Ensaio); o
 desktop não tinha saída. 1 teste do kit.
+
+## 2026-12-11 · Higiene dos registros
+
+PENDING atualizado (sessão LAN e Windows no estado real); 32 itens abertos de
+ASR movidos de R0 para R4; CHANGELOG da "R1 completa" emendado.

@@ -1,4 +1,14 @@
 # Changelog
+## [docs] Higiene dos registros: PENDING, CHANGELOG e R0→R4 (2026-12-11)
+
+O `PENDING` voltou a dizer a verdade: a **sessão LAN** deixou de ser "proposta"
+(ADR-0035 aceita + núcleo + broadcast medido) e o **Windows** deixou de ser "build
+em andamento" (debug/release + testes na VM). Os **32 itens abertos de
+ASR/transcrição** que estavam no bloco **R0** foram movidos para o **R4** — são
+pesquisa, não entrega de R0; os `[x]` ficam como registro histórico. O
+`CHANGELOG` da "R1 completa" ganhou a **emenda** apontando o que falta (revisão
+nativa, release).
+
 ## [fix] Voltar no desktop: a barra do kit mostra a seta em rota empilhada (2026-12-11)
 
 Bug do dono: ao abrir **Importar música** no desktop **não havia como voltar** —
@@ -3719,6 +3729,12 @@ Encontrado ao tentar o push do spike de ASR — cujo diff é docs + um `.py`, **
 | Módulos novos | — | `musicxml.rs`, `atex.rs`, `stems.rs`, `pecas.rs` |
 
 ## [release] R1 completa — da fundação ao piloto (2026-11-24)
+
+> **Emenda de 2026-12-11:** esta entrada é **histórica** — "R1 completa" era o
+> estado de 24/11. Desde então entraram itens que **não** estão fechados: a
+> **revisão nativa** pt-BR/en-US/es-419 (R1-D), o "app sobreviver a fechar/reabrir"
+> no piloto e a primeira **release publicada**. O estado vigente é o do
+> `ROADMAP`/`PENDING`; a R1 está **entregue como produto local**, não publicada.
 
 ### Alpha assistido simulado
 
