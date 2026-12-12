@@ -170,6 +170,19 @@ Esse material é **decisivo**, e por três razões que **nenhum** material anter
 > microfone; e a (e) é a abstenção do nylon. A parte de piano/orquestra do
 > material original **não** entra neste lote e continua aberta.
 
+> **Material entregue e medido (2026-12-12):** 26 arquivos, **24 aceitos** no
+> gate de chegada (8 notas limpas, 1 progressão limpa, 15 efeitos; 2 avulsos fora).
+> A regra de identidade **falhou** no material: **6 de 8 notas limpas viraram
+> `Teclado`**, e a mesma guitarra mudou de família com registro e captador
+> (grave/braço `Indefinido`, médio/ambos `Corda`, agudo/qualquer `Teclado`). Só a
+> **distorção com os dois captadores** virou `Corda` — o efeito, não o instrumento.
+> A faixa da guitarra limpa (flatness 0,0000–0,0035; modulação 2–15 cents) contém
+> a do piano de sampler (0,0001) e a do piano real (0,0024); o violão real fica
+> acima (0,0073–0,0134). O separador **não** separa overdrive × distorção no mesmo
+> conteúdo (+0,37 dB de validação × +0,03 do mix; oráculo +8,32). ⇒ A regra atual
+> **não pode ser gate de produto para guitarra limpa**: ela falseia `Teclado` onde
+> devia abster. Medição completa em [Material das cordas medido](../insights/2026-12-12-material-das-cordas-medido.md).
+
 **Material instalado (2026-12-04, obrigado):** a biblioteca está no disco
 (`/Users/Shared/IK Multimedia`, ~5,7 GB) e o SampleTank voltou a carregar os timbres
 após corrigir o `LibraryPath` quebrado. **Primeira medição controlada feita** —

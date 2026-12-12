@@ -1,4 +1,19 @@
 # Changelog
+## [medido] Material das cordas: 24/24 no gate e a identidade falha na guitarra limpa (2026-12-12)
+
+O dono entregou 26 arquivos (guitarras e violões; **sem violão** neste lote). O
+lote derivado passou **24/24** no gate de chegada. A regra de identidade
+(`mir_engine::identidade`) **falseia `Teclado` em 6 de 8 notas limpas**; a mesma
+guitarra muda de família com registro e captador, e só a distorção com os dois
+captadores vira `Corda` — o efeito, não o instrumento. A faixa da guitarra limpa
+(flatness 0,0000–0,0035; modulação 2–15 cents) contém a do piano de sampler e a do
+piano real; o violão real fica acima. O separador **não separa** overdrive ×
+distorção no mesmo conteúdo (+0,37 dB de validação × +0,03 do mix; oráculo
++8,32); o +6,55 dB do par limpa × efeito era **conteúdo** (notas × acordes). ⇒ A
+regra atual não pode ser gate de produto para guitarra limpa; a decisão é da
+ADR-0019. Medição em
+[`docs/insights/2026-12-12-material-das-cordas-medido.md`](docs/insights/2026-12-12-material-das-cordas-medido.md).
+
 ## [docs] Roteiro das 36 tomadas de guitarras e violões (E-002) (2026-12-12)
 
 Correção de escopo do dono: o material do E-002 é de **guitarras e violões**, não

@@ -4515,3 +4515,10 @@ música"; ponte recusa nome fora da escala do evento. 3 testes Rust, 1 de tela e
 Correção do escopo do material (guitarras/violões, não piano/orquestra) e runbook
 das 36 tomadas: 4 classes × 3 registros × 3 gestos, duas captações simultâneas,
 conteúdo e nomes exatos, gates de chegada e critério de transferência.
+
+## 2026-12-12 · Material das cordas medido
+
+24/24 no gate de chegada; a identidade falseia `Teclado` em 6/8 notas limpas e a
+mesma guitarra muda com registro/captador; distorção vira `Corda` pelo efeito. O
+separador não separa OD × distorção no mesmo conteúdo (+0,37 dB). Decisão na
+ADR-0019.
