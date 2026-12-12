@@ -1,12 +1,13 @@
 # Changelog
 ## [medido] Corpus de violões do YouTube: 53 demos solo, nylon × aço, e a régua externa (2026-12-12)
 
-A pasta `kentron-registros/` ganhou **77 m4a** (262 min): **53 demonstrações solo**
+A pasta `kentron-registros/` ganhou **77 m4a** (262 min): **52 demonstrações solo**
 de violão — nylon e aço, cru × amp, **stroke × arpejo**, transacoustic, silent,
-nylon elétrico —, **13 falas/aulas** e **5 piano/teclado**. Amostra de 18
+nylon elétrico —, **13 falas/aulas**, **1 mix** (02, amp com piano) e **5
+piano/teclado**. Amostra de 18
 convertida para WAV: a regra é **específica** (`Corda` em **7/7** instrumentos de
-corda; **0/5** pianos), mas **não é sensível** — os **2 nylon CGX122MS** (cru e no
-amp) viram **`Teclado`**, e o **mesmo** LL56/FG5 muda de `Corda` no stroke para
+corda; **0/5** pianos), mas **não é sensível** — o **nylon CGX122MS cru e solo** (01) vira **`Teclado`** (o 02 é mix; também dá
+`Teclado`), e o **mesmo** LL56/FG5 muda de `Corda` no stroke para
 `Indefinido` no arpejo. `Teclado` contém piano, nylon e guitarra limpa: é o falso
 positivo que a ADR-0019 tem de resolver. O corpus é **validação externa**, não
 treino: são vídeos do YouTube em AAC, e a regra do projeto não permite treinar

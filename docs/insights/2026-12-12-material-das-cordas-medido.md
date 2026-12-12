@@ -42,9 +42,9 @@ classe acústica que faltava) e **2 cadeias de efeito** de guitarra.
 | `Material_Compressor_Distortion_EQ_Band_Phaser_Ampli_Clean.wav` | a mesma cadeia com **distorção** | 334,3 s | **−2,6** | dual mono (0,999) |
 
 **Corpus de violões do YouTube (revisão de 2026-12-12):** a pasta ganhou **77
-m4a** (262 min) — **53 demonstrações solo de violão** (nylon e aço, cru × amp,
-stroke × arpejo), **13 falas/aulas** e **5 piano/teclado** (3 solo; 2 mix que a
-triagem pegou). Amostra de 18: a regra
+m4a** (262 min) — **52 demonstrações solo de violão** (nylon e aço, cru × amp,
+stroke × arpejo), **13 falas/aulas**, **1 mix** (02) e **5 piano/teclado** (3 solo;
+2 mix que a triagem pegou). Amostra de 18: a regra
 dá `Corda` em **7/7** instrumentos de corda, mas **2 nylon viram `Teclado`** e o
 mesmo violão muda de `Corda` (stroke) para `Indefinido` (arpejo); **0/5 pianos
 viram `Corda`**. O corpus serve de **validação externa**, não de treino (licença

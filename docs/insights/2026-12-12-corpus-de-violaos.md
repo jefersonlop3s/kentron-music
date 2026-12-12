@@ -14,7 +14,7 @@ teve. **Não é material bruto**: são vídeos do YouTube em AAC 127 kbps, 44,1 
 |---|---|---|
 | raiz | **30 WAV** | o material bruto do E-002: 8 notas limpas, 1 progressão limpa, 15 efeitos, 2 avulsos + **4 novos** (2 violão de aço em DI, 2 cadeias phaser) |
 | `amostras_violões/` | **4 m4a** | 3 violões nylon (C45, CG122MC, CGX122MC em DI) + 1 guitarra lead (Valère Coignet) |
-| `amostras_violões/ヤマハアコースティックギター関連動画まとめ/` | **66 m4a** | **53 demonstrações solo** de violão (nylon e aço) + **13 falas/aulas/voice** |
+| `amostras_violões/ヤマハアコースティックギター関連動画まとめ/` | **66 m4a** | **52 demonstrações solo** de violão (nylon e aço) + **13 falas/aulas/voice** + **1 mix** (02, amp com piano) |
 | `amostras_pianos_teclados/` | **5 m4a** | escalas cromáticas em piano/teclado — a **classe negativa** que faltava |
 | `diferenças/` | **2 m4a** | 1 guitarra (Pablo Cardona) + 1 duplicata do Valère |
 
@@ -28,7 +28,7 @@ passam no `ingerir_lote.py` (que exige WAV PCM); para analisar, é preciso conve
 
 | grupo | arquivos | conteúdo |
 |---|---|---|
-| CGX122MS (tampo spruce) | 01, 02 | mesmo violão **cru** e **no amp** |
+| CGX122MS (tampo spruce) | 01, 02 | 01 **cru, solo** (voz 0,3%); 02 **no amp, mix** (piano 38% + guitarra 50%) — a triagem pegou o backing |
 | CGX122MC (tampo cedro) | 04 (+ raiz `Yamaha Japan` cru) | cru e no amp |
 | CG-TA / transacoustic nylon | 07, 52, 67 | demo solo |
 | Nylon elétrico NCX/NTX/CGX | 49, 50, 51, 54 | demo solo |
@@ -73,8 +73,8 @@ Converti 18 arquivos para WAV (44,1 kHz/16 bits, derivado) e rodei
 
 | arquivo | tipo | família | flatness | modulação | retenção |
 |---|---|---|---|---|---|
-| 01 CGX122MS cru | nylon | **Teclado** | 0,0002 | 11 | 0,53 |
-| 02 CGX122MS amp | nylon | **Teclado** | 0,0002 | 10 | 0,54 |
+| 01 CGX122MS cru, solo | nylon | **Teclado** | 0,0002 | 11 | 0,53 |
+| 02 CGX122MS amp, **mix** | nylon | **Teclado** | 0,0002 | 10 | 0,54 |
 | 09 LL56 stroke | aço | **Corda** | 0,0772 | 13 | 0,42 |
 | 10 LL56 arpejo | aço | **Indefinido** | 0,0023 | 7 | 0,68 |
 | 28 FG5 stroke | aço | **Corda** | 0,0182 | 9 | 0,48 |
@@ -95,18 +95,18 @@ Converti 18 arquivos para WAV (44,1 kHz/16 bits, derivado) e rodei
 **Contagem:** 7 `Corda`, 5 `Teclado`, 6 `Indefinido` em 18.
 - `Corda` **7 de 7 são instrumentos de corda** — a classe é **específica**: nenhum
   piano virou `Corda`.
-- Mas a **recall é baixa**: dos 12 violões, **7** são `Corda`; **2 nylon viraram
-  `Teclado`** e **3** são `Indefinido`.
+- Mas a **recall é baixa**: dos 12 violões, **7** são `Corda`; o **nylon solo 01**
+  vira `Teclado` (e o 02, que é mix, também) e **3** são `Indefinido`.
 - **As 5 faixas de piano não viraram `Corda`** (3 `Teclado`, 2 `Indefinido`) —
   mesmo as 2 que a triagem marcou como mix. A classe negativa funciona para provar
   que `Corda` não é um chute; para a régua limpa, usar as **3 solo**.
-- **O nylon é o furo previsto:** o CGX122MS cru e no amp, os dois, dão `Teclado`.
-  O nylon só vira `Corda` quando há **modulação/efeito** (elétrico 71 cents;
-  transacoustic 52–96 cents) — ou seja, o rótulo está medindo o efeito, não a
-  corda.
-- **O toque muda o rótulo:** o mesmo LL56 e o mesmo FG5 são `Corda` no **stroke**
-  e `Indefinido` no **arpejo** (flatness 0,0772 → 0,0023; 0,0182 → 0,0023). A
-  invariância ao toque, que o aceite (b)/(c) pede, **não se sustenta**.
+- **O nylon é o furo previsto:** o CGX122MS **cru e solo** (01, voz 0,3%) dá
+  `Teclado`; o 02 (amp) também, mas é **mix**. O nylon só vira `Corda` quando há
+  **modulação/efeito** (elétrico 71 cents; transacoustic 52–96 cents) — ou seja,
+  o rótulo está medindo o efeito, não a corda.
+- **O toque muda o rótulo (agora em fonte solo):** o LL56 stroke (09) é `Corda`
+  e o arpejo (10) é `Indefinido` — os dois passaram na triagem com **0,0% e 0,1%
+  de voz**. A invariância ao toque, que o aceite (b)/(c) pede, **não se sustenta**.
 
 ## 4. O que isso significa para o E-002
 
@@ -140,7 +140,8 @@ nova — tudo local, sem publicar o áudio.
 
 1. **Converter o conjunto solo para WAV** (48 kHz/24 bits, derivado) e rodar a
    identidade e a triagem por grupo: nylon × aço, cru × amp, stroke × arpejo,
-   transacoustic × silent. São 53 demonstrações solo + 5 piano; ~3 h de áudio.
+   transacoustic × silent. São **52 demonstrações solo** (o 02 é mix) + **3
+   piano solo**; ~3 h de áudio.
 2. **Usar os 3 piano solo como classe negativa** na validação da nova regra:
    medir quantos violões caem em `Teclado` e quantos pianos caem em `Corda` (hoje:
    0/5 no conjunto, 0/3 solo). Os 2 mix (Digo com voz; Eneas piano+guitarra)
