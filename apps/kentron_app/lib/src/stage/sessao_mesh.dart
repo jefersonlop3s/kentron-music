@@ -374,8 +374,14 @@ class SeguidorDeSessao extends ChangeNotifier {
   late final StreamSubscription<String> _assinatura;
   MensagemDeSessao? _ultima;
   int _ultimoSeq = -1;
+  DateTime? _ultimaEm;
 
   MensagemDeSessao? get ultima => _ultima;
+
+  /// Quando a última mensagem chegou — a tela usa isto para dizer **"sem sync"**
+  /// quando o líder para de publicar.
+  DateTime? get ultimaEm => _ultimaEm;
+
   bool get emSync => _ultima != null;
 
   void _aoReceber(String texto) {
@@ -385,6 +391,7 @@ class SeguidorDeSessao extends ChangeNotifier {
     if (mensagem.seq <= _ultimoSeq) return; // atrasado: ignora
     _ultimoSeq = mensagem.seq;
     _ultima = mensagem;
+    _ultimaEm = DateTime.now();
     transporte.enviar(
       MensagemDeSessao.ack(
         sessao: mensagem.sessao,

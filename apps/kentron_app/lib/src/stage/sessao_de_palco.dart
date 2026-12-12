@@ -91,15 +91,19 @@ class SessaoDePalco extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Aplica a posição que veio do líder: a canônica sempre; a leitura só no
-  /// estado **sincronizado** (livre e pausado mantêm a autonomia do músico).
+  /// Aplica a posição que veio do líder: a canônica sempre; a leitura em
+  /// **sincronizado** e em **pausado** — a pausa/retomada do líder é a **sync
+  /// geral** ("retomar com todos"). Só o estado **Livre** mantém a autonomia:
+  /// quem desligou o sync não é puxado de volta.
   void aplicarRemoto(int indice, {bool pausado = false}) {
     if (indice < 0 || indice >= _musicas.length) return;
     _canonico = indice;
-    if (_estado == EstadoDaSessao.sincronizado) {
-      _local = indice;
-      _estado = pausado ? EstadoDaSessao.pausado : EstadoDaSessao.sincronizado;
+    if (_estado == EstadoDaSessao.livre) {
+      notifyListeners();
+      return;
     }
+    _local = indice;
+    _estado = pausado ? EstadoDaSessao.pausado : EstadoDaSessao.sincronizado;
     notifyListeners();
   }
 }

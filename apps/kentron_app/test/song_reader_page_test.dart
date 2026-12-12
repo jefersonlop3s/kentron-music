@@ -828,4 +828,126 @@ void main() {
     await ladoLider.fechar();
     await ladoSeguidor.fechar();
   });
+
+  testWidgets('sem mensagem do líder por um tempo, o seguidor diz "sem sync"', (
+    tester,
+  ) async {
+    final (ladoLider, ladoSeguidor) = TransporteEmMemoria.par();
+    final sessao = SessaoDePalco(musicas: const <String>['santo']);
+    await tester.pumpWidget(
+      _montar(
+        SongReaderPage(
+          input: '',
+          ler: _ler,
+          transpor: _transpor,
+          tons: _tons,
+          idsBiblioteca: const <String>['santo'],
+          diretorioBase: '/tmp/biblioteca',
+          carregarCifra: (String _, String __) async =>
+              '{title: Santo}\n[C]x\n',
+          carregarSistemaDeNotacao: () async => SistemaDeNotacao.common,
+          sessao: sessao,
+          abrirTransporte: () async => ladoSeguidor,
+          intervaloRede: const Duration(hours: 1),
+          tempoSemSync: const Duration(milliseconds: 400),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Network'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Join the band session'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.text('not synced'), findsOneWidget, reason: 'sem mensagem');
+
+    ladoLider.enviar(
+      MensagemDeSessao.estado(
+        sessao: 's1',
+        lider: 'lider',
+        seq: 1,
+        musica: 'santo',
+        indice: 0,
+      ).codificar(),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('1 in sync'), findsOneWidget);
+
+    // O líder para de publicar: o timeout devolve "sem sync". O relógio da
+    // checagem é o real (`DateTime.now`), então o teste deixa o tempo passar de
+    // verdade e depois dispara o timer com o `pump`.
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 500)),
+    );
+    await tester.pump(const Duration(milliseconds: 1500));
+    expect(find.text('not synced'), findsOneWidget);
+
+    ladoLider.enviar(
+      MensagemDeSessao.estado(
+        sessao: 's1',
+        lider: 'lider',
+        seq: 2,
+        musica: 'santo',
+        indice: 0,
+      ).codificar(),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('1 in sync'), findsOneWidget);
+  });
+
+  testWidgets('a retomada do líder volta o seguidor pausado para sincronizado', (
+    tester,
+  ) async {
+    final (ladoLider, ladoSeguidor) = TransporteEmMemoria.par();
+    final sessao = SessaoDePalco(musicas: const <String>['santo']);
+    await tester.pumpWidget(
+      _montar(
+        SongReaderPage(
+          input: '',
+          ler: _ler,
+          transpor: _transpor,
+          tons: _tons,
+          idsBiblioteca: const <String>['santo'],
+          diretorioBase: '/tmp/biblioteca',
+          carregarCifra: (String _, String __) async =>
+              '{title: Santo}\n[C]x\n',
+          carregarSistemaDeNotacao: () async => SistemaDeNotacao.common,
+          sessao: sessao,
+          abrirTransporte: () async => ladoSeguidor,
+          intervaloRede: const Duration(hours: 1),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Network'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Join the band session'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    ladoLider.enviar(
+      MensagemDeSessao.estado(
+        sessao: 's1',
+        lider: 'lider',
+        seq: 1,
+        musica: 'santo',
+        indice: 0,
+        pausado: true,
+      ).codificar(),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('Paused'), findsOneWidget);
+
+    ladoLider.enviar(
+      MensagemDeSessao.estado(
+        sessao: 's1',
+        lider: 'lider',
+        seq: 2,
+        musica: 'santo',
+        indice: 0,
+      ).codificar(),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('Synced'), findsOneWidget, reason: 'retomou com todos');
+  });
 }

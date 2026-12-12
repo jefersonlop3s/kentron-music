@@ -64,4 +64,23 @@ void main() {
     s.proxima();
     expect(s.local, 0);
   });
+
+  test('a retomada do líder também tira o seguidor da pausa (sync geral)', () {
+    final s = _sessao();
+    s.aplicarRemoto(1, pausado: true);
+    expect(s.estado, EstadoDaSessao.pausado);
+    expect(s.local, 1);
+
+    s.aplicarRemoto(1);
+    expect(s.estado, EstadoDaSessao.sincronizado, reason: 'retomou com todos');
+    expect(s.local, 1);
+  });
+
+  test('quem desligou o sync não é puxado pela posição do líder', () {
+    final s = _sessao()..desligarSync();
+    s.aplicarRemoto(2);
+    expect(s.estado, EstadoDaSessao.livre);
+    expect(s.local, 0, reason: 'a leitura local manda');
+    expect(s.canonico, 2, reason: 'mas ele sabe onde a banda está');
+  });
 }

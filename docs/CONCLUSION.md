@@ -4481,3 +4481,8 @@ desktop não tinha saída. 1 teste do kit.
 
 PENDING atualizado (sessão LAN e Windows no estado real); 32 itens abertos de
 ASR movidos de R0 para R4; CHANGELOG da "R1 completa" emendado.
+
+## 2026-12-11 · Sessão: sem-sync por timeout e retomada geral
+
+O seguidor mostra "sem sync" após 3 s sem mensagem; a retomada do líder tira o
+pausado da pausa (sync geral), e só o Livre mantém a autonomia. 4 testes.

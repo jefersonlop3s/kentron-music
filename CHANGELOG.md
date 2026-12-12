@@ -1,4 +1,13 @@
 # Changelog
+## [feat] Sessão: "sem sync" por timeout e retomada geral do líder (2026-12-11)
+
+Dois furos do F2.6 fechados. O **seguidor** diz **"sem sync"** quando o líder para
+de publicar (3 s por padrão, injetável) — antes só dizia antes da primeira
+mensagem. E a **retomada do líder** (`pausado: false`) tira o seguidor pausado da
+pausa: é a **sync geral** ("retomar com todos"); só o estado **Livre** mantém a
+autonomia e não é puxado. **4 testes novos** (2 da sessão, 2 do leitor);
+`flutter test` **323**.
+
 ## [docs] Higiene dos registros: PENDING, CHANGELOG e R0→R4 (2026-12-11)
 
 O `PENDING` voltou a dizer a verdade: a **sessão LAN** deixou de ser "proposta"

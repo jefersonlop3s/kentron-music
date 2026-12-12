@@ -76,6 +76,7 @@ class SongReaderPage extends StatefulWidget {
     this.sessao,
     this.abrirTransporte = TransporteBroadcast.abrir,
     this.intervaloRede = const Duration(seconds: 1),
+    this.tempoSemSync = const Duration(seconds: 3),
   });
 
   /// A cifra em ChordPro, como veio do arquivo ou do exemplo.
@@ -134,6 +135,10 @@ class SongReaderPage extends StatefulWidget {
   /// timer não impedir a tela de assentar).
   final Duration intervaloRede;
 
+  /// Sem mensagem do líder por este tempo, o seguidor diz **"sem sync"** — não
+  /// segue mostrando "em sync" com a sessão morta.
+  final Duration tempoSemSync;
+
   @override
   State<SongReaderPage> createState() => _SongReaderPageState();
 }
@@ -150,6 +155,8 @@ class _SongReaderPageState extends State<SongReaderPage> {
   TransporteDeSessao? _transporte;
   PublicadorDeSessao? _publicador;
   SeguidorDeSessao? _seguidor;
+  Timer? _relogioRede;
+  bool _semSync = false;
   final String _deviceId = DateTime.now().microsecondsSinceEpoch.toString();
   int _emSyncVisto = -1;
   late int _indiceBiblioteca =
@@ -329,6 +336,7 @@ class _SongReaderPageState extends State<SongReaderPage> {
   @override
   void dispose() {
     widget.sessao?.removeListener(_aoMudarSessao);
+    _relogioRede?.cancel();
     _publicador?.dispose();
     _seguidor?.dispose();
     unawaited(_transporte?.fechar() ?? Future<void>.value());
@@ -370,7 +378,18 @@ class _SongReaderPageState extends State<SongReaderPage> {
         seguidor.addListener(() {
           if (mounted) _aplicarRede(seguidor.ultima);
         });
-        setState(() => _seguidor = seguidor);
+        _relogioRede = Timer.periodic(const Duration(seconds: 1), (_) {
+          if (!mounted) return;
+          final ultimaEm = seguidor.ultimaEm;
+          final semSync =
+              ultimaEm == null ||
+              DateTime.now().difference(ultimaEm) > widget.tempoSemSync;
+          if (semSync != _semSync) setState(() => _semSync = semSync);
+        });
+        setState(() {
+          _seguidor = seguidor;
+          _semSync = true;
+        });
       }
     } on Object catch (erro) {
       if (!mounted) return;
@@ -390,7 +409,9 @@ class _SongReaderPageState extends State<SongReaderPage> {
       return;
     }
     sessao.aplicarRemoto(indice, pausado: mensagem.pausado);
-    setState(() {});
+    // Mensagem nova = em sync de novo (o relógio do timeout só volta a marcar
+    // "sem sync" se o líder parar de publicar).
+    setState(() => _semSync = false);
   }
 
   List<String> _idsDaLista() =>
@@ -401,10 +422,13 @@ class _SongReaderPageState extends State<SongReaderPage> {
           const <String>[]);
 
   Future<void> _desligarRede() async {
+    _relogioRede?.cancel();
+    _relogioRede = null;
     _publicador?.dispose();
     _publicador = null;
     _seguidor?.dispose();
     _seguidor = null;
+    _semSync = false;
     await _transporte?.fechar();
     _transporte = null;
     if (mounted) setState(() {});
@@ -692,9 +716,7 @@ class _SongReaderPageState extends State<SongReaderPage> {
                   ),
                 if (_seguidor != null)
                   Text(
-                    _seguidor!.ultima == null
-                        ? l10n.sessaoSemSync
-                        : l10n.sessaoEmSync(1),
+                    _semSync ? l10n.sessaoSemSync : l10n.sessaoEmSync(1),
                     style: _mono.copyWith(color: cor, fontSize: 11),
                   ),
                 TextButton(
