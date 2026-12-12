@@ -4454,3 +4454,8 @@ E2E em macOS/Android/iOS. Falta a prova de dois aparelhos na LAN real.
 
 Host macOS × VM Windows 11 na mesma /24: multicast/unicast falham; broadcast
 entrega estado e ACK. Emenda da ADR-0035 proposta (v1 em broadcast).
+
+## 2026-12-11 · Alvo Windows
+
+`windows/` criado (Flutter 3.50.1), runner Kentron Music Hub, `just_audio_windows`.
+A VM Windows 11 prepara VS Build Tools, Flutter e Rust 1.97.1; build em andamento.

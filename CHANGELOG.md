@@ -1,4 +1,14 @@
 # Changelog
+## [feat] Alvo Windows criado; build na VM em preparação (2026-12-11)
+
+O dono pediu a versão Windows (a máquina dele é macOS; a VM Windows 11 é LAN). O
+alvo `windows/` foi criado com `flutter create --platforms=windows` (Flutter
+3.50.1), com o runner renomeado para **Kentron Music Hub** e `just_audio_windows`
+adicionado para o Estudo tocar no Windows. A VM (12,8 GB RAM, 164 GB livres,
+Rust 1.99 MSVC e rustup) recebe o **VS Build Tools (VCTools)**, o **Flutter
+3.50.1** e o **toolchain 1.97.1**; o workspace é copiado por tar/SSH. **Build em
+andamento** — o resultado e as correções entram no próximo commit.
+
 ## [docs] Mesh medido na LAN real: broadcast entrega, multicast não (2026-12-11)
 
 A validação da ADR-0035 foi feita com duas máquinas reais na mesma sub-rede (macOS
