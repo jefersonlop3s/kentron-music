@@ -1,6 +1,6 @@
 # ADR-0019: Identidade de instrumento — rastreador de pitch, ataque e a saída abstinente
 
-**Status**: **Aceito quanto à DIREÇÃO** (2026-11-29). **Emenda de 2026-12-06**: o material chegou e foi medido (violão real, guitarra limpa e com pedaleira, sampler); a identidade continua **não implementada** — agora não por falta de material, mas por **falta de feature**. **Emenda aceita pelo dono em 2026-12-06** — a regra de produto está fechada.
+**Status**: **Aceito quanto à DIREÇÃO** (2026-11-29). **Emenda de 2026-12-06**: o material chegou e foi medido (violão real, guitarra limpa e com pedaleira, sampler); a identidade continua **não implementada** — agora não por falta de material, mas por **falta de feature**. **Emenda aceita pelo dono em 2026-12-06** — a regra de produto está fechada. **Emenda de 2026-12-12:** o corpus de 58 (55 violões + 3 piano) calibrou a **abstenção** da decisão 4 e a regra foi **aplicada ao motor**: `Teclado` só com evidência forte; 0 cordas → `Teclado`, 0 piano → `Corda`; 19 dos 58 abstêm.
 **Data**: 2026-11-29
 **Repositório(s) afetado(s)**: `app-music` (`crates/mir_engine`)
 
@@ -68,3 +68,44 @@ Duas forças ficam contra qualquer atalho: (a) **um rótulo não é o objeto** �
 4. **O critério que mudaria a decisão:** uma feature que separe **violão × guitarra limpa com margem**, em **≥3 notas** e **≥2 gravações por instrumento**, mantendo a abstenção; se for por modelo, passa pela **ADR-0017** (licença dos pesos, tamanho, portão).
 
 **Consequência:** a identidade de instrumento continua **fora do produto** — o que entra é o descritor de cadeia. O épico [E-002](../epics/E-002-identidade-de-instrumento.md) fica aberto no caso **acústico × elétrico limpo**, com o material e os controles já registrados.
+
+
+## Emenda 2026-12-12 — o corpus de 58 calibra a abstenção
+
+**Status:** aplicada ao motor no escopo da **decisão 4** (saída abstinente). A
+direção de 2026-11-29 e a regra de produto de 2026-12-06 continuam; esta emenda
+só calibra a fronteira do `Teclado`.
+
+**Corpus:** 55 violões (41 de aço, 14 de nylon) + 3 piano solo = **58 arquivos**,
+material **próprio do dono**; sem publicar dados nem nomes de obras; o rótulo é
+**instrumento** (cover/interpretação só com referência, e o nome não sai). O
+conjunto derivado e o manifesto são locais.
+
+**O que a regra anterior fazia (2026-12-08):** 37 `Corda` · **13 `Teclado`** · 8
+`Indefinido`; **12 dos 13 `Teclado` eram cordas** (7 arpejos de aço + 5 nylon).
+O nylon cru e o arpejo caíam no balde do ataque baixo; o produto chamava corda de
+teclado.
+
+**A regra aplicada (2026-12-12):**
+
+- `TecladoSustentado` se `ataque_ms ≥ 200` (inalterado);
+- `Corda` se `modulação ≥ 45` e `retenção < 0,60`, ou `ataque > 0,0028`
+  (inalterado);
+- **`Teclado` só com evidência forte:** `ataque ≤ 0,0005` **e** `modulação ≤ 8`
+  **e** `retenção ≤ 0,60`;
+- **`Indefinido` no resto** — a decisão 4 em prática.
+
+**Resultado medido no corpus:** **37 `Corda` · 1 `Teclado` · 19 `Indefinido`**;
+**0 cordas → `Teclado`** e **0 piano → `Corda`**. O recall de teclado cai para
+**1/3** (2 pianos abstêm) e 19 arquivos abstêm: o preço declarado de não mentir.
+
+**Limite conhecido:** o piano real no microfone antigo (ataque 0,0074) cai em
+`Corda` pelo ramo do ataque ruidoso; ele não está neste corpus e é o alvo da
+próxima feature (inarmonicidade/decaimento de parciais), não de um ajuste de
+limiar. Se a feature for um modelo, passa pela **ADR-0017** (licença, tamanho e
+portão).
+
+**Consequência para o produto:** a regra de 2026-12-06 — **violão × guitarra
+limpa = abstenção**; guitarra processada = “guitarra elétrica com efeito” — passa
+a ser honrada pelo motor no que ele mede. A **identidade do instrumento continua
+fora do produto**; o que mudou é que o motor **não chama mais corda de teclado**.

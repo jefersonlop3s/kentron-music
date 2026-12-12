@@ -44,10 +44,12 @@ classe acústica que faltava) e **2 cadeias de efeito** de guitarra.
 **Corpus de violões (revisão de 2026-12-12):** a pasta ganhou **77 m4a** (262
 min): **52 demonstrações solo de violão** (nylon e aço, cru × amp, stroke ×
 arpejo), **13 falas/aulas**, **1 mix** (02) e **5 piano/teclado** (3 solo; 2 mix
-que a triagem pegou). Validação completa de **58** (55 violões + 3 piano): **37
-`Corda`** (37/37 cordas; **0/3 piano**), **13 `Teclado`** — **12 deles cordas** (7
-arpejos de aço + 5 nylon) — e **8 `Indefinido`**. Os **19 strokes de aço são todos
-`Corda`**; o nylon cru vira `Teclado` e o nylon com efeito vira `Corda`. **Material
+que a triagem pegou). Validação completa de **58** (55 violões + 3 piano). **Regra anterior
+(2026-12-08):** 37 `Corda` / **13 `Teclado`** / 8 `Indefinido`; **12 dos 13
+`Teclado` eram cordas**. **Regra abstinente (2026-12-12, aplicada):** **37
+`Corda` / 1 `Teclado` / 19 `Indefinido`**; **0 cordas → `Teclado`** e **0 piano →
+`Corda`**. Os 19 strokes de aço seguem `Corda`; o nylon cru e o arpejo agora
+**abstêm**; o nylon com efeito vira `Corda`. **Material
 próprio do dono** (publicado), **treino interno**; não se publicam dados nem
 nomes de obras; o rótulo é instrumento x (cover/interpretação só com referência).
 A fonte é AAC lossy, então o lote próprio segue melhor pelo áudio. Catálogo em

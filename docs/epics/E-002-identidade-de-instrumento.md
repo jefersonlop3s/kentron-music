@@ -190,10 +190,12 @@ Esse material é **decisivo**, e por três razões que **nenhum** material anter
 > Medição completa em [Material das cordas medido](../insights/2026-12-12-material-das-cordas-medido.md).
 > **Corpus de validação (2026-12-12):** 77 m4a de violões reais (**52
 > solo**, 1 mix, nylon e aço, cru × amp, stroke × arpejo) + 5 piano (3 solo, 2
-> mix). Validação completa de **58** (55 violões + 3 piano): **37 `Corda`** (37/37
-> cordas; **0/3 piano**), **13 `Teclado`** — mas **12 dos 13 são cordas** (7 arpejos
-> de aço + 5 nylon) — e **8 `Indefinido`**. Os **19 strokes de aço são todos
-> `Corda`**; o nylon cru vira `Teclado` e o nylon com efeito vira `Corda`. O material é
+> mix). **Regra anterior (2026-12-08):** 37 `Corda` / **13 `Teclado`** / 8
+> `Indefinido`; **12 dos 13 `Teclado` eram cordas** (7 arpejos de aço + 5 nylon).
+> **Regra abstinente aplicada (2026-12-12):** **37 `Corda` / 1 `Teclado` / 19
+> `Indefinido`**; **0 cordas → `Teclado`** e **0 piano → `Corda`**. Os 19 strokes
+> de aço seguem `Corda`; o nylon cru e o arpejo agora **abstêm**, não viram
+> teclado. O recall de teclado cai para 1/3 (2 pianos abstêm). O material é
 > **próprio do dono** (publicado), para **treino interno**; não se publicam dados
 > nem nomes de obras (rótulo = instrumento x; cover/interpretação só com
 > referência). A fonte é AAC lossy — o lote próprio segue melhor pelo áudio limpo,
@@ -239,7 +241,7 @@ no **centro**, modulação desligada (≤0,4 cents, ≤0,06). Provado em sintét
 - **(d) controle negativo obrigatório:** um **sampler da mesma família** deve ser rotulado **sintético**, **não** como o instrumento acústico — o teste do “rótulo ≠ objeto”;
 - **(e) abstenção:** sem evidência, o motor **não inventa** instrumento — como já faz com a inversão do baixo e o compasso.
 
-## A ADR que falta (ADR-0019, **a escrever**)
+## A ADR (ADR-0019, aceita quanto à direção; emenda 2026-12-12 aplicada)
 
 O épico **não se resolve por parâmetro**: exige decisão registrada, porque toca o **motor** e o **produto**:
 
@@ -248,7 +250,16 @@ O épico **não se resolve por parâmetro**: exige decisão registrada, porque t
 3. **Qual é a SAÍDA e seu escopo:** família × instrumento × confiança × **abstenção** — e onde entra na **cifra**, na **partitura** e no **registro** (a cifra já escolhe acorde × linha pelo sinal de textura);
 4. **O limite declarado:** a identidade é do **som gravado** (com sala, microfone e produção), **não** da partitura da obra; e o motor **não** afirma instrumento que não pode provar.
 
-**Dependências:** E-001 (F3–F7) como base de evidência · **as 36 tomadas de guitarras e violões** ([roteiro](../runbooks/2026-12-12-gravacao-das-cordas.md), correção de 2026-12-12) · ADR-0019 (a escrever). A **taxonomia de textura** já aceita (E-001 F3.5) segue valendo **independentemente** deste épico.
+**Emenda 2026-12-12 — aplicada:** o corpus de 58 (55 violões + 3 piano) calibrou
+a **abstenção** da decisão 4. `Teclado` só com ataque ≤ 0,0005, modulação ≤ 8
+cents e retenção ≤ 0,60; `Corda` mantém os ramos fortes; o resto é `Indefinido`.
+No corpus: **37 `Corda`, 1 `Teclado`, 19 `Indefinido`; 0 cordas → `Teclado`, 0
+piano → `Corda`.** A identidade **continua fora do produto**; o que mudou é que o
+motor não chama mais corda de teclado. O limite conhecido é o piano real no
+microfone (ataque 0,0074 → `Corda`): o alvo da próxima feature é
+inarmonicidade/decaimento, não um limiar.
+
+**Dependências:** E-001 (F3–F7) como base de evidência · **as 36 tomadas de guitarras e violões** ([roteiro](../runbooks/2026-12-12-gravacao-das-cordas.md), correção de 2026-12-12) · **ADR-0019** (aceita; emenda 2026-12-12 aplicada ao motor). A **taxonomia de textura** já aceita (E-001 F3.5) segue valendo **independentemente** deste épico.
 
 **O que NÃO depende deste épico:** a **textura de naipe** (linha de seção × bloco de acorde) e a **detecção de cauda** — ambas entregues, validadas e em uso.
 

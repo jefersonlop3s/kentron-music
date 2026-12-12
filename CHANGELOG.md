@@ -1,4 +1,20 @@
 # Changelog
+## [feat] Identidade instrumento: regra abstinente calibrada pelo corpus de 58 (2026-12-12)
+
+A regra de família do motor foi alinhada à **ADR-0019** (decisão 4: a abstenção é
+resultado legítimo). O corpus de **58** (55 violões + 3 piano) mostrou que a faixa
+antiga de `Teclado` (ataque ≤ 0,0022, modulação ≤ 35) continha **nylon cru** e
+**arpejo de aço**: 13 `Teclado`, dos quais **12 eram cordas**. A regra nova exige
+**evidência forte** de teclado — ataque ≤ 0,0005, modulação ≤ 8 cents e retenção
+≤ 0,60 — e devolve `Indefinido` no resto; os ramos de `Corda` não mudaram. No
+corpus: **37 `Corda` / 1 `Teclado` / 19 `Indefinido`**, **0 cordas → `Teclado`** e
+**0 piano → `Corda`**. O recall de teclado cai para **1/3** (2 pianos abstêm); o
+piano real no microfone antigo (ataque 0,0074) ainda cai em `Corda` — limite
+conhecido, alvo da próxima feature (inarmonicidade/decaimento), não de limiar. A
+identidade **continua fora do produto**; o motor apenas deixou de chamar corda de
+teclado. Testes: `corpus_de_58_nao_chama_corda_de_teclado` + os casos reais
+atualizados; `cargo test -p mir_engine` verde.
+
 ## [medido] Corpus de violões: 52 demos solo, nylon × aço, e a régua externa (2026-12-12)
 
 A pasta `kentron-registros/` ganhou **77 m4a** (262 min): **52 demonstrações solo**

@@ -513,12 +513,12 @@ mod tests {
         // (ataque, modulação em cents, retenção) — valores medidos em 2026-12-08.
         assert_eq!(
             classificar_familia(0.0017, 22.0, 0.45, 20.0),
-            Familia::Teclado
-        ); // alemão de cauda
+            Familia::Indefinido
+        ); // alemão de cauda: a faixa é nylon/arpejo no corpus; abstém
         assert_eq!(
             classificar_familia(0.0001, 22.0, 0.50, 20.0),
-            Familia::Teclado
-        ); // Berlin Grand
+            Familia::Indefinido
+        ); // Berlin Grand: modulação 22 > 8; abstém
         assert_eq!(
             classificar_familia(0.0210, 0.0, 0.89, 700.0),
             Familia::TecladoSustentado
@@ -536,6 +536,35 @@ mod tests {
             classificar_familia(0.0010, 40.0, 0.45, 20.0),
             Familia::Indefinido
         ); // fronteira de modulação
+    }
+
+    #[test]
+    fn corpus_de_58_nao_chama_corda_de_teclado() {
+        // Valores medidos no corpus de 2026-12-12 (55 violões + 3 piano).
+        // Nylon cru e arpejo de aço caem na faixa do piano; a regra abstém.
+        assert_eq!(
+            classificar_familia(0.0002, 11.0, 0.53, 20.0),
+            Familia::Indefinido,
+            "nylon cru"
+        );
+        assert_eq!(
+            classificar_familia(0.0023, 7.0, 0.68, 20.0),
+            Familia::Indefinido,
+            "arpejo de aço"
+        );
+        assert_eq!(
+            classificar_familia(0.0191, 19.0, 0.53, 20.0),
+            Familia::Corda,
+            "stroke de aço"
+        );
+        assert_eq!(
+            classificar_familia(0.0000, 4.0, 0.36, 20.0),
+            Familia::Teclado,
+            "piano de sampler (evidência forte)"
+        );
+        // Fora deste corpus: o piano real no microfone tem ataque ruidoso
+        // (0,0074) e cai em `Corda` pelo ramo do ataque — limite conhecido da
+        // feature, que o próximo trabalho tem de resolver; não é um dos 58.
     }
 
     /// Tom com decaimento, opcionalmente com vibrato (cents) e ruído de ataque.
@@ -694,13 +723,17 @@ mod tests {
 /// Família do instrumento, com a abstenção como valor de primeira classe.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Familia {
-    /// Classe 1a: ataque tonal e sem modulação — piano, nylon sem vibrato.
+    /// Classe 1a: **evidência forte** de ataque tonal, sem modulação e sem
+    /// sustain. Nylon cru e arpejo de aço caem em `Indefinido` (corpus de 58,
+    /// 2026-12-12); `Teclado` não é mais o balde do ataque baixo.
     Teclado,
     /// Classe 1b: sustenta (retenção ≥ 0,70) — órgão, pads.
     TecladoSustentado,
     /// Classe 2: corda — modulação de altura ou ataque ruidoso.
     Corda,
-    /// Nenhuma fronteira passou com folga: o motor **não afirma**.
+    /// Nenhuma fronteira passou com folga: o motor **não afirma**. Inclui o
+    /// nylon cru, o arpejo de aço e o piano real no microfone — a faixa em que
+    /// a evidência não separa (corpus de 58, 2026-12-12).
     Indefinido,
 }
 
@@ -720,12 +753,23 @@ pub struct Veredito {
 
 /// Fronteiras medidas (2026-12-08). Ficam públicas para o teste e a auditoria.
 pub const MODULACAO_CORDA: f32 = 45.0;
+/// Faixa histórica de ambiguidade; a regra de 2026-12-12 usa
+/// [`MODULACAO_TECLADO`] para exigir evidência forte de teclado.
 pub const MODULACAO_AMBIGUA: f32 = 35.0;
 pub const ATAQUE_CORDA: f32 = 0.0028;
+/// Limite histórico de teclado; a regra de 2026-12-12 usa
+/// [`ATAQUE_TECLADO_FORTE`] (o corpus mostrou nylon/arpejo na faixa antiga).
 pub const ATAQUE_TECLADO: f32 = 0.0022;
 pub const RETENCAO_SUSTENTADO: f32 = 0.70;
 /// Ataque lento (≥) = teclado sustentado: órgão 700 ms × piano 20 ms (medido).
 pub const ATAQUE_LENTO_MS: f32 = 200.0;
+/// Fronteiras **fortes** de teclado (2026-12-12): o corpus de 58 (55 violões +
+/// 3 piano) mostrou que a faixa antiga (até 0,0022) contém **nylon cru** e
+/// **arpejo de aço**; `Teclado` só com ataque quase sem ruído, modulação baixa e
+/// retenção curta. Caso contrário, o resultado é `Indefinido`.
+pub const ATAQUE_TECLADO_FORTE: f32 = 0.0005;
+pub const MODULACAO_TECLADO: f32 = 8.0;
+pub const RETENCAO_TECLADO: f32 = 0.60;
 
 /// Decide a família a partir das três features (função pura — testável).
 #[must_use]
@@ -749,7 +793,16 @@ pub fn classificar_familia(ataque: f32, modulacao: f32, retencao: f32, ataque_ms
     if ataque > ATAQUE_CORDA {
         return Familia::Corda;
     }
-    if modulacao <= MODULACAO_AMBIGUA && ataque <= ATAQUE_TECLADO {
+    // **Teclado exige evidência forte (2026-12-12).** A fronteira antiga
+    // (`ataque ≤ 0,0022` e `modulação ≤ 35`) chamava de teclado o nylon cru
+    // (0,0002/11 cents), o arpejo de aço (0,0023/7) e o piano real no microfone
+    // (0,0024/8). A faixa é compartilhada; o motor **abstém** em vez de afirmar
+    // teclado. Só o ataque quase sem ruído, sem modulação e com retenção curta
+    // (o piano de sampler, 0,0000–0,0001/4–8/0,31–0,37) passa.
+    if ataque <= ATAQUE_TECLADO_FORTE
+        && modulacao <= MODULACAO_TECLADO
+        && retencao <= RETENCAO_TECLADO
+    {
         return Familia::Teclado;
     }
     Familia::Indefinido

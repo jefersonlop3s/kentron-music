@@ -116,25 +116,43 @@ rodei a identidade em **58 arquivos**: 41 de aço, 14 de nylon e 3 de piano solo
 
 | grupo | n | `Corda` | `Teclado` | `Indefinido` | flatness p50 |
 |---|---|---|---|---|---|
+**Regra anterior (2026-12-08):**
+
+| grupo | n | `Corda` | `Teclado` | `Indefinido` | flatness p50 |
+|---|---|---|---|---|---|
 | **aço — stroke** | 19 | **19** | 0 | 0 | **0,0191** |
 | **aço — arpejo** | 18 | 6 | **7** | 5 | 0,0023 |
 | **nylon** (cru, amp, efeito) | 14 | 8 | **5** | 1 | 0,0018 |
 | **piano solo** | 3 | **0** | 1 | 2 | 0,0003 |
 | **total** | **58** | **37** | **13** | **8** | — |
 
-- **`Corda` é 37/37 instrumentos de corda; nenhum piano (0/3).** A classe é
-  **específica**.
-- **Mas 12 dos 13 `Teclado` são cordas**, não teclado: **7 arpejos de aço + 5
-  nylon**. O único teclado de verdade é 1 dos 3 pianos. `Teclado` é o rótulo
-  errado para corda — o falso positivo que a ADR-0019 tem de resolver.
-- **Todos os 19 strokes de aço são `Corda`; nenhum arpejo chega ao p50 do
-  stroke** (máximo 0,0040 × 0,0191). O rótulo está medindo **articulação**, não
-  instrumento: o mesmo violão muda de família entre stroke e arpejo.
-- **Nylon cru/amp → `Teclado`** (flatness 0,0002–0,0008); **nylon com
-  efeito/modulação → `Corda`** (elétrico/transacoustic/silent, modulação 52–71).
-  O rótulo segue o **efeito**, não a corda.
-- O piano solo confirma a especificidade: **0/3 `Corda`**; 2 `Indefinido`, 1
-  `Teclado`.
+**Mas 12 dos 13 `Teclado` eram cordas** (7 arpejos de aço + 5 nylon); o único
+teclado era 1 dos 3 pianos. O `Teclado` era o balde do ataque baixo, não um
+diagnóstico de teclado.
+
+**Regra abstinente (2026-12-12, aplicada ao motor):**
+
+| grupo | n | `Corda` | `Teclado` | `Indefinido` |
+|---|---|---|---|---|
+| aço | 41 | 29 | **0** | **12** |
+| nylon | 14 | 8 | **0** | **6** |
+| piano | 3 | **0** | 1 | 2 |
+| **total** | **58** | **37** | **1** | **19** |
+
+- **0 cordas → `Teclado`; 0 piano → `Corda`.** O falso positivo de `Teclado` em
+  corda **desapareceu**.
+- O custo está declarado: o **recall de teclado cai para 1/3** (2 pianos abstêm)
+  e **19 dos 58** ficam `Indefinido` — o que a ADR-0019 aceita como resultado
+  legítimo (“sem evidência, o motor não afirma”).
+- **`Corda` continua 37/37 cordas; nenhum piano (0/3).** A especificidade se
+  mantém.
+- **A faixa que o novo `Teclado` exige** é ataque ≤ 0,0005, modulação ≤ 8 cents
+  e retenção ≤ 0,60; o piano de sampler passa, o nylon cru (0,0002/11) e o
+  arpejo de aço (0,0023/7) **não**.
+- **Limite conhecido:** o piano real no microfone antigo (0,0074 de flatness)
+  cai em `Corda` pelo ramo do ataque ruidoso; ele não está neste corpus de 58 e
+  é o próximo alvo da feature (inarmonicidade/decaimento), não um ajuste de
+  limiar.
 
 O conjunto derivado está em `~/Music/kentron-amostras/validacao-violaos/`
 (58 WAV, 44,1 kHz/24 bits, 1,1 GB, `manifest.tsv` com grupo e título). Ele é
@@ -147,13 +165,14 @@ de licença).
    modelos diferentes, cru × amp, stroke × arpejo, transacoustic, silent, nylon
    elétrico — e uma classe negativa de piano/teclado. A validação completa (58)
    está no §3.1.
-2. **A regra atual é específica, mas não sensível:** quando diz `Corda`, acerta
-   (37/37); quando o violão é nylon cru ou toca arpejo, ela **não diz `Corda`** —
-   diz `Teclado` (12/13 das vezes, em cordas) ou `Indefinido`. O produto precisa
-   **abster**, não inventar teclado.
-3. **`Teclado` é o rótulo perigoso:** ele contém piano, **nylon**, **guitarra
-   limpa** e **7 arpejos de aço**. É o falso positivo que o E-002 tem de resolver
-   (ADR-0019).
+2. **A regra abstinente (2026-12-12) é específica e abstém:** quando diz
+   `Corda`, acerta (37/37); quando o violão é nylon cru ou toca arpejo, ela
+   **não inventa `Teclado`** — devolve `Indefinido` (0 cordas → `Teclado`). O
+   produto ganhou a abstenção que a ADR-0019 já pedia.
+3. **`Teclado` deixou de ser o balde:** na regra anterior ele continha piano,
+   **nylon**, **guitarra limpa** e **7 arpejos de aço**; na regra abstinente, só
+   1 piano com evidência forte. O que resta é a **cobertura**: 19 `Indefinido`
+   (nylon/arpejo/piano no microfone) que uma feature nova pode recuperar.
 4. **O toque e a produção dominam:** **19/19 strokes são `Corda`**; os arpejos
    se dividem. Cru × amp, phaser × distorção — o rótulo segue a articulação/efeito,
    não o instrumento.

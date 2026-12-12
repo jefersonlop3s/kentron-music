@@ -4544,3 +4544,11 @@ motor não são confiáveis nessa cadeia. Caso de borda, não fonte.
 pianos; 13 `Teclado`, 12 deles cordas (7 arpejos de aço + 5 nylon); 19/19 strokes
 `Corda`; nylon cru `Teclado`, nylon com efeito `Corda`. Material **próprio do dono** (publicado), treino interno; dados/nomes de obras não
 publicados (rótulo = instrumento; cover/interpretação com referência). AAC lossy.
+
+## 2026-12-12 · Identidade: regra abstinente calibrada pelo corpus
+
+A regra de família foi alinhada à ADR-0019 (abstenção como resultado). No corpus
+de 58: 37 `Corda` / 1 `Teclado` / 19 `Indefinido`; 0 cordas → `Teclado`; 0 piano
+→ `Corda` (antes: 13 `Teclado`, 12 cordas). Recall de teclado 1/3; piano real no
+microfone (0,0074) ainda vira `Corda` — próximo alvo. Identidade segue fora do
+produto.
