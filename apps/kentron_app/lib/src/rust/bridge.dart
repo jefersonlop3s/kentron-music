@@ -923,6 +923,43 @@ Future<LinksDaObra> linksDaObra({
   required String id,
 }) => RustLib.instance.api.crateBridgeLinksDaObra(baseDir: baseDir, id: id);
 
+/// Grava os links de áudio da obra (`{audio_youtube}`, `{audio_deezer}`,
+/// `{audio_spotify}`) no metadado — a **edição no leitor**.
+///
+/// `None` ou texto vazio **remove** a chave. O `audio_gravacao` não é tocado:
+/// ele aponta para a gravação do acervo, não para o equivalente público. O
+/// round-trip carrega o bundle, troca só a `Song` e salva — assim a MusicXML, a
+/// tablatura, as tags e a versão continuam onde estavam.
+///
+/// # Errors
+///
+/// `id` que não serve de nome de arquivo, bundle ilegível ou falha ao salvar.
+Future<LinksDaObra> definirLinksDaObra({
+  required String baseDir,
+  required String id,
+  String? youtube,
+  String? deezer,
+  String? spotify,
+}) => RustLib.instance.api.crateBridgeDefinirLinksDaObra(
+  baseDir: baseDir,
+  id: id,
+  youtube: youtube,
+  deezer: deezer,
+  spotify: spotify,
+);
+
+/// Lê os links oficiais do **arquivo de áudio** (ID3v2 `WOAS`/`WOAF`).
+///
+/// O host decide a plataforma; arquivo sem tag devolve os campos vazios. O
+/// Kentron **só lê** o arquivo do usuário — escrever tag é ação explícita e não
+/// está aqui.
+///
+/// # Errors
+///
+/// Arquivo ilegível no disco.
+Future<LinksDaObra> linksDoAudio({required String caminho}) =>
+    RustLib.instance.api.crateBridgeLinksDoAudio(caminho: caminho);
+
 /// O acorde no dicionário: as notas que o formam e as posições no braço.
 class AcordeComPosicoes {
   final String acorde;

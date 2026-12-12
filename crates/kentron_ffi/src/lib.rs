@@ -19,3 +19,4 @@ mod frb_generated;
 pub mod agenda_ics;
 pub mod backup;
 pub mod bridge;
+pub mod id3;

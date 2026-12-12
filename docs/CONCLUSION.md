@@ -4497,3 +4497,9 @@ celular.
 
 Inno Setup empacota o release (17,8 MB); instala, abre e desinstala na VM. Sem
 assinatura (Authenticode é do dono).
+
+## 2026-12-12 · Links de áudio: edição e leitura
+
+Editar `audio_*` no leitor (vazio remove, `audio_gravacao` intacto), MusicXML
+`miscellaneous-field` e ID3v2 `WOAS`/`WOAF` roteados por host. 9 testes + E2E
+macOS. Escrever ID3 continua pendente (ação explícita futura).

@@ -57,13 +57,10 @@ e o backup já cobre o original, então o usuário tem de onde voltar.
 ## 5. O que falta (ordem)
 
 1. **Convenção + documentação** (esta): três chaves, `audio_gravacao` separado.
-2. **MusicXML: ler** `miscellaneous-field` na importação → `Song.metadata`
-   (pequeno, testável; hoje o parser ignora).
-3. **ID3: ler** `WOAS`/`WOAF`/`COMM` na importação do áudio → preencher
-   `audio_*` quando o arquivo já traz.
+2. ~~**MusicXML: ler** `miscellaneous-field`~~ — **entregue (2026-12-12):** `kentron-audio-*`/`audio_*` viram metadado; campo alheio é ignorado.
+3. ~~**ID3: ler** `WOAS`/`WOAF`~~ — **entregue (2026-12-12):** leitor próprio de ID3v2 (v2.2/2.3/2.4) roteia por host; `COMM` fica de fora.
 4. **ID3: escrever** sob comando explícito (nunca automático).
-5. **UI**: "Ouvir" usa o link da obra quando existe; senão, busca. E o campo de
-   edição do link no leitor.
+5. ~~**UI**: "Ouvir" usa o link da obra; campo de edição~~ — **entregue (2026-12-11/12):** folha "Ouvir" + **Editar links** (vazio remove) e **Ler do arquivo de áudio**.
 
 **O que não entra:** baixar o áudio do link, e escrever tag sem o usuário pedir.
 

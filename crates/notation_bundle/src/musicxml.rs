@@ -598,6 +598,10 @@ impl ScorePartParser {
         let mut in_root = false;
         let mut _in_kind = false;
         let mut in_bass = false;
+        // `<miscellaneous-field name="...">` — o ponto de extensão da norma, onde
+        // o Kentron lê os `audio_*` que o exportador gravou na partitura.
+        let mut in_misc_field = false;
+        let mut misc_field_name = String::new();
         let mut reader_p = Reader::from_str(&self.input);
         let mut buf_p = Vec::new();
 
@@ -705,6 +709,17 @@ impl ScorePartParser {
                             in_lyric = true;
                             text.clear();
                         }
+                        "miscellaneous-field" => {
+                            in_misc_field = true;
+                            misc_field_name = e
+                                .attributes()
+                                .filter_map(Result::ok)
+                                .find(|a| a.key.as_ref() == b"name")
+                                .and_then(|a| a.unescape_value().ok())
+                                .unwrap_or_default()
+                                .to_string();
+                            text.clear();
+                        }
                         "syllabic" if in_lyric => {
                             text.clear();
                         }
@@ -739,6 +754,17 @@ impl ScorePartParser {
                             self.metadata
                                 .entry("composer".to_owned())
                                 .or_insert_with(|| text.trim().to_owned());
+                        }
+                        "miscellaneous-field" if in_misc_field => {
+                            let valor = text.trim().to_owned();
+                            if !valor.is_empty() {
+                                if let Some(chave) = audio_key_do_campo(&misc_field_name) {
+                                    self.metadata.insert(chave.to_owned(), valor);
+                                }
+                            }
+                            in_misc_field = false;
+                            misc_field_name.clear();
+                            text.clear();
                         }
                         "part" => {
                             in_target = false;
@@ -988,6 +1014,24 @@ impl ScorePartParser {
     }
 }
 
+/// O campo `<miscellaneous-field>` vira metadado quando o nome é um `audio_*`.
+///
+/// Aceita a convenção do Kentron (`kentron-audio-youtube`, `audio_youtube`) e a
+/// forma curta (`youtube`); qualquer outro campo é ignorado — a norma é aberta e
+/// não se adivinha o significado do que não é nosso. O hífen e o sublinhado são
+/// a mesma separação: exportadores escrevem das duas formas.
+fn audio_key_do_campo(nome: &str) -> Option<&'static str> {
+    let normalizado = nome.trim().to_lowercase().replace('-', "_");
+    let curto = normalizado.strip_prefix("kentron_").unwrap_or(&normalizado);
+    match curto {
+        "audio_youtube" | "youtube" => Some("audio_youtube"),
+        "audio_deezer" | "deezer" => Some("audio_deezer"),
+        "audio_spotify" | "spotify" => Some("audio_spotify"),
+        "audio_gravacao" | "gravacao" => Some("audio_gravacao"),
+        _ => None,
+    }
+}
+
 // ---------------------------------------------------------------------------
 // ATEX — placeholder for ASCII-tab export
 // ---------------------------------------------------------------------------
@@ -1049,6 +1093,48 @@ mod tests {
         let line = &song.sections[0].lines[0];
         assert!(!line.chords.is_empty());
         assert_eq!(line.chords[0].chord, "C");
+    }
+
+    #[test]
+    fn miscellaneous_field_vira_metadado_de_audio() {
+        let com_campos = r#"<?xml version="1.0" encoding="UTF-8"?>
+<score-partwise version="4.0">
+  <work><work-title>Santo</work-title></work>
+  <identification>
+    <miscellaneous>
+      <miscellaneous-field name="kentron-audio-youtube">https://youtu.be/x</miscellaneous-field>
+      <miscellaneous-field name="audio_spotify">https://open.spotify.com/track/y</miscellaneous-field>
+      <miscellaneous-field name="dificuldade">media</miscellaneous-field>
+    </miscellaneous>
+  </identification>
+  <part-list>
+    <score-part id="P1"><part-name>Melodia</part-name></score-part>
+  </part-list>
+  <part id="P1">
+    <measure number="1">
+      <attributes><divisions>1</divisions><key><fifths>0</fifths></key>
+        <time><beats>4</beats><beat-type>4</beat-type></time></attributes>
+      <harmony><root><root-step>C</root-step></root><kind>major</kind></harmony>
+      <note><pitch><step>C</step><octave>4</octave></pitch><duration>4</duration></note>
+    </measure>
+  </part>
+</score-partwise>"#;
+        let song = parse(com_campos).expect("score com campos");
+        assert_eq!(
+            song.metadata.get("audio_youtube").map(String::as_str),
+            Some("https://youtu.be/x"),
+            "a convenção kentron-audio-* vira audio_*"
+        );
+        assert_eq!(
+            song.metadata.get("audio_spotify").map(String::as_str),
+            Some("https://open.spotify.com/track/y"),
+            "a forma direta também"
+        );
+        assert!(
+            !song.metadata.contains_key("dificuldade"),
+            "campo alheio não é adivinhado: {:#?}",
+            song.metadata
+        );
     }
 
     #[test]

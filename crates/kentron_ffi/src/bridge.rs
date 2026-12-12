@@ -3821,6 +3821,66 @@ pub fn links_da_obra(base_dir: String, id: String) -> Result<LinksDaObra, String
     })
 }
 
+/// Grava os links de áudio da obra (`{audio_youtube}`, `{audio_deezer}`,
+/// `{audio_spotify}`) no metadado — a **edição no leitor**.
+///
+/// `None` ou texto vazio **remove** a chave. O `audio_gravacao` não é tocado:
+/// ele aponta para a gravação do acervo, não para o equivalente público. O
+/// round-trip carrega o bundle, troca só a `Song` e salva — assim a MusicXML, a
+/// tablatura, as tags e a versão continuam onde estavam.
+///
+/// # Errors
+///
+/// `id` que não serve de nome de arquivo, bundle ilegível ou falha ao salvar.
+pub fn definir_links_da_obra(
+    base_dir: String,
+    id: String,
+    youtube: Option<String>,
+    deezer: Option<String>,
+    spotify: Option<String>,
+) -> Result<LinksDaObra, String> {
+    let id = id_de_arquivo(&id)?;
+    let dir = std::path::Path::new(&base_dir).join(&id);
+    let bundle = notation_bundle::bundle_store::load_bundle(&dir)
+        .map_err(|erro| format!("erro ao carregar a obra {id}: {erro}"))?;
+    let mut song = bundle.song().clone();
+    let mut aplicar = |chave: &str, valor: Option<String>| {
+        let limpo = valor
+            .map(|texto| texto.trim().to_owned())
+            .filter(|texto| !texto.is_empty());
+        match limpo {
+            Some(link) => {
+                song.metadata.insert(chave.to_owned(), link);
+            }
+            None => {
+                song.metadata.remove(chave);
+            }
+        }
+    };
+    aplicar("audio_youtube", youtube);
+    aplicar("audio_deezer", deezer);
+    aplicar("audio_spotify", spotify);
+    let bundle = bundle
+        .com_song(song)
+        .map_err(|erro| format!("obra inválida: {erro}"))?;
+    notation_bundle::bundle_store::save_bundle(&dir, &bundle, None)
+        .map_err(|erro| format!("erro ao salvar os links: {erro}"))?;
+    links_da_obra(base_dir, id)
+}
+
+/// Lê os links oficiais do **arquivo de áudio** (ID3v2 `WOAS`/`WOAF`).
+///
+/// O host decide a plataforma; arquivo sem tag devolve os campos vazios. O
+/// Kentron **só lê** o arquivo do usuário — escrever tag é ação explícita e não
+/// está aqui.
+///
+/// # Errors
+///
+/// Arquivo ilegível no disco.
+pub fn links_do_audio(caminho: String) -> Result<LinksDaObra, String> {
+    crate::id3::ler_links(std::path::Path::new(&caminho))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -3964,6 +4024,25 @@ mod tests {
     static COUNTER: AtomicU32 = AtomicU32::new(0);
 
     /// Diretório único sob o temp do sistema, removido ao cair.
+    /// Fixtures do bundle: partitura e tablatura que a edição de link **não**
+    /// pode descartar.
+    const MUSICXML_SANTO: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
+<score-partwise version="4.0">
+  <work><work-title>Santo</work-title></work>
+  <part-list><score-part id="P1"><part-name>Melodia</part-name></score-part></part-list>
+  <part id="P1"><measure number="1">
+    <attributes><divisions>1</divisions><key><fifths>0</fifths></key>
+      <time><beats>4</beats><beat-type>4</beat-type></time></attributes>
+    <harmony><root><root-step>C</root-step></root><kind>major</kind></harmony>
+    <note><pitch><step>C</step><octave>4</octave></pitch><duration>4</duration></note>
+  </measure></part>
+</score-partwise>"#;
+
+    const ATEX_SOLO: &str = r#"<GPIF>
+<Score><Title>Santo</Title></Score>
+<Track><Name>solo</Name></Track>
+</GPIF>"#;
+
     struct Scratch(PathBuf);
 
     impl Scratch {
@@ -5368,6 +5447,112 @@ mod tests {
         assert_eq!(eventos.len(), 1, "o mesmo id não vira dois eventos");
         assert_eq!(eventos[0].data.as_deref(), Some("2026-11-30"));
         assert_eq!(eventos[0].execucoes.len(), 2);
+    }
+
+    #[test]
+    fn edita_os_links_de_audio_sem_perder_o_resto_do_bundle() {
+        let scratch = Scratch::new("links-edicao");
+        biblioteca(scratch.path());
+        // A obra guarda partitura e tablatura: editar o link não pode perdê-las.
+        let tab =
+            notation_bundle::bundle::Tablatura::nova("solo", ATEX_SOLO).expect("tab de fixture");
+        let dir = scratch.path().join("santo");
+        let bundle = notation_bundle::bundle_store::load_bundle(&dir).expect("bundle");
+        let bundle = bundle
+            .com_musicxml(MUSICXML_SANTO)
+            .com_tablatura(tab)
+            .expect("tab válida");
+        notation_bundle::bundle_store::save_bundle(&dir, &bundle, None).expect("salvar");
+
+        let links = definir_links_da_obra(
+            scratch.base_dir(),
+            "santo".to_owned(),
+            Some("https://youtu.be/x".to_owned()),
+            None,
+            Some("  https://open.spotify.com/track/y  ".to_owned()),
+        )
+        .expect("gravar links");
+        assert_eq!(links.youtube.as_deref(), Some("https://youtu.be/x"));
+        assert_eq!(
+            links.spotify.as_deref(),
+            Some("https://open.spotify.com/track/y"),
+            "o espaço em volta não entra"
+        );
+        assert_eq!(links.deezer, None);
+
+        let recarregado = notation_bundle::bundle_store::load_bundle(&dir).expect("reler");
+        assert!(
+            recarregado.musicxml().is_some(),
+            "a partitura continua no bundle"
+        );
+        assert_eq!(
+            recarregado.tabs().len(),
+            1,
+            "a tablatura continua no bundle"
+        );
+        assert!(
+            recarregado.song().metadata.contains_key("key"),
+            "os outros metadados continuam"
+        );
+
+        // Vazio remove a chave: o botão que apaga o link precisa apagar.
+        let links = definir_links_da_obra(
+            scratch.base_dir(),
+            "santo".to_owned(),
+            Some("   ".to_owned()),
+            None,
+            None,
+        )
+        .expect("apagar links");
+        assert_eq!(links.youtube, None, "vazio remove");
+        assert_eq!(links.spotify, None, "None remove");
+    }
+
+    #[test]
+    fn le_os_links_do_id3_do_arquivo_de_audio() {
+        let scratch = Scratch::new("links-id3");
+        let mut corpo = Vec::new();
+        for (id, url) in [
+            ("WOAS", "https://www.youtube.com/watch?v=abc"),
+            ("WOAF", "https://www.deezer.com/track/1"),
+        ] {
+            corpo.extend_from_slice(id.as_bytes());
+            corpo.extend_from_slice(&(url.len() as u32).to_be_bytes());
+            corpo.extend_from_slice(&[0, 0]);
+            corpo.extend_from_slice(url.as_bytes());
+        }
+        let mut mp3 = b"ID3\x03\x00\x00".to_vec();
+        let mut tamanho = corpo.len();
+        let mut sync = [0u8; 4];
+        for slot in sync.iter_mut().rev() {
+            *slot = (tamanho & 0x7F) as u8;
+            tamanho >>= 7;
+        }
+        mp3.extend_from_slice(&sync);
+        mp3.extend_from_slice(&corpo);
+        let caminho = scratch.path().join("audio.mp3");
+        std::fs::write(&caminho, mp3).expect("gravar mp3 de fixture");
+
+        let links = links_do_audio(caminho.to_string_lossy().into_owned()).expect("ler id3");
+        assert_eq!(
+            links.youtube.as_deref(),
+            Some("https://www.youtube.com/watch?v=abc")
+        );
+        assert_eq!(
+            links.deezer.as_deref(),
+            Some("https://www.deezer.com/track/1")
+        );
+        assert!(
+            links_do_audio(
+                scratch
+                    .path()
+                    .join("nao-existe.mp3")
+                    .to_string_lossy()
+                    .into_owned()
+            )
+            .is_err(),
+            "arquivo ausente é erro, não silêncio"
+        );
     }
 
     #[test]

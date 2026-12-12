@@ -451,6 +451,25 @@ impl SongBundle {
         }
     }
 
+    /// Substitui a música preservando id, tags, partitura, tablaturas e versão.
+    ///
+    /// O caminho da **edição de metadado**: quem só muda `{audio_*}` (ou outro
+    /// campo) não pode perder a MusicXML, a tablatura nem a versão que o bundle
+    /// já carrega — por isso a troca é do `Song`, não do bundle.
+    ///
+    /// # Errors
+    ///
+    /// A música nova precisa manter o título (a mesma exigência de [`Self::new`]).
+    pub fn com_song(mut self, song: Song) -> Result<Self, BundleError> {
+        match song.metadata.get("title") {
+            Some(title) if !title.trim().is_empty() => {
+                self.song = song;
+                Ok(self)
+            }
+            _ => Err(BundleError::MissingTitle),
+        }
+    }
+
     /// Declara a partitura MusicXML da obra. Fonte em branco não declara nada.
     ///
     /// Guardada verbatim: o bundle é o lugar onde o arquivo fica, e reescrevê-lo a

@@ -580,5 +580,11 @@
   "comumVoltar": "Voltar",
   "bibliotecaImportarCifra": "Importar cifra",
   "bibliotecaImportarFeito": "{titulo} importada.",
-  "bibliotecaImportarFalhou": "Não foi possível importar a cifra."
+  "bibliotecaImportarFalhou": "Não foi possível importar a cifra.",
+  "ouvirEditarLinks": "Editar links",
+  "linksTitulo": "Links da obra",
+  "linksLerDoArquivo": "Ler do arquivo de áudio",
+  "linksNenhumNoArquivo": "O arquivo não traz link do YouTube, Deezer ou Spotify.",
+  "linksSalvos": "Links salvos.",
+  "linksAjuda": "O link exato da obra evita abrir a versão ao vivo ou um cover."
 }

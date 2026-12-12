@@ -575,6 +575,124 @@ void main() {
     expect(aberto.toString(), 'https://youtu.be/exato');
   });
 
+  testWidgets('Editar links grava pelo núcleo e o vazio remove', (
+    tester,
+  ) async {
+    Map<String, String?>? gravado;
+    await tester.pumpWidget(
+      _montar(
+        SongReaderPage(
+          input: '',
+          idsBiblioteca: const <String>['santo'],
+          diretorioBase: '/tmp/biblioteca',
+          carregarCifra: (String _, String __) async =>
+              '{title: Santo}\n[C]x\n',
+          ler: _ler,
+          transpor: _transpor,
+          tons: _tons,
+          lerLinks: (String _, String __) async =>
+              const LinksDaObra(youtube: 'https://youtu.be/antigo'),
+          salvarLinks:
+              ({
+                required String baseDir,
+                required String id,
+                String? youtube,
+                String? deezer,
+                String? spotify,
+              }) async {
+                gravado = <String, String?>{
+                  'base': baseDir,
+                  'id': id,
+                  'youtube': youtube,
+                  'deezer': deezer,
+                  'spotify': spotify,
+                };
+                return LinksDaObra(
+                  youtube: youtube,
+                  deezer: deezer,
+                  spotify: spotify,
+                );
+              },
+          escolherArquivoAudio: () async => null,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.play_circle_outline));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Edit links'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Edit links'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Song links'), findsOneWidget);
+    final campos = find.byType(TextField);
+    expect(
+      tester.widget<TextField>(campos.at(0)).controller!.text,
+      'https://youtu.be/antigo',
+    );
+    await tester.enterText(campos.at(0), '');
+    await tester.enterText(campos.at(2), 'https://open.spotify.com/track/novo');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(gravado?['id'], 'santo');
+    expect(gravado?['youtube'], '', reason: 'campo vazio apaga o link');
+    expect(gravado?['spotify'], 'https://open.spotify.com/track/novo');
+    expect(find.text('Links saved.'), findsOneWidget);
+  });
+
+  testWidgets('Ler do arquivo de áudio preenche o link do ID3', (tester) async {
+    String? caminhoLido;
+    await tester.pumpWidget(
+      _montar(
+        SongReaderPage(
+          input: '',
+          idsBiblioteca: const <String>['santo'],
+          diretorioBase: '/tmp/biblioteca',
+          carregarCifra: (String _, String __) async =>
+              '{title: Santo}\n[C]x\n',
+          ler: _ler,
+          transpor: _transpor,
+          tons: _tons,
+          lerLinks: (String _, String __) async =>
+              const LinksDaObra(youtube: 'https://youtu.be/antigo'),
+          escolherArquivoAudio: () async => '/tmp/audio.mp3',
+          lerLinksDoArquivo: (String caminho) async {
+            caminhoLido = caminho;
+            return const LinksDaObra(
+              deezer: 'https://www.deezer.com/track/id3',
+            );
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.play_circle_outline));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Edit links'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Edit links'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Read from audio file'));
+    await tester.pumpAndSettle();
+
+    expect(caminhoLido, '/tmp/audio.mp3');
+    final campos = find.byType(TextField);
+    expect(
+      tester.widget<TextField>(campos.at(1)).controller!.text,
+      'https://www.deezer.com/track/id3',
+      reason: 'o WOAS/WOAF do arquivo preenche o campo',
+    );
+    expect(
+      tester.widget<TextField>(campos.at(0)).controller!.text,
+      'https://youtu.be/antigo',
+      reason: 'o que o arquivo não traz não é apagado',
+    );
+  });
+
   testWidgets('sem link, Ouvir cai na busca por título e artista', (
     tester,
   ) async {
@@ -675,7 +793,8 @@ void main() {
           tons: _tons,
           idsBiblioteca: const <String>['santo', 'arranjo-coral'],
           diretorioBase: '/tmp/biblioteca',
-          carregarCifra: (String _, String __) async => '{title: Santo}\n[C]x\n',
+          carregarCifra: (String _, String __) async =>
+              '{title: Santo}\n[C]x\n',
           carregarSistemaDeNotacao: () async => SistemaDeNotacao.common,
           sessao: sessao,
         ),
@@ -708,7 +827,8 @@ void main() {
           tons: _tons,
           idsBiblioteca: const <String>['santo', 'arranjo-coral'],
           diretorioBase: '/tmp/biblioteca',
-          carregarCifra: (String _, String __) async => '{title: Santo}\n[C]x\n',
+          carregarCifra: (String _, String __) async =>
+              '{title: Santo}\n[C]x\n',
           carregarSistemaDeNotacao: () async => SistemaDeNotacao.common,
           sessao: sessao,
         ),
@@ -747,7 +867,8 @@ void main() {
           tons: _tons,
           idsBiblioteca: const <String>['santo', 'arranjo-coral'],
           diretorioBase: '/tmp/biblioteca',
-          carregarCifra: (String _, String __) async => '{title: Santo}\n[C]x\n',
+          carregarCifra: (String _, String __) async =>
+              '{title: Santo}\n[C]x\n',
           carregarSistemaDeNotacao: () async => SistemaDeNotacao.common,
           sessao: sessao,
           abrirTransporte: () async => ladoLider,
@@ -895,59 +1016,60 @@ void main() {
     expect(find.text('1 in sync'), findsOneWidget);
   });
 
-  testWidgets('a retomada do líder volta o seguidor pausado para sincronizado', (
-    tester,
-  ) async {
-    final (ladoLider, ladoSeguidor) = TransporteEmMemoria.par();
-    final sessao = SessaoDePalco(musicas: const <String>['santo']);
-    await tester.pumpWidget(
-      _montar(
-        SongReaderPage(
-          input: '',
-          ler: _ler,
-          transpor: _transpor,
-          tons: _tons,
-          idsBiblioteca: const <String>['santo'],
-          diretorioBase: '/tmp/biblioteca',
-          carregarCifra: (String _, String __) async =>
-              '{title: Santo}\n[C]x\n',
-          carregarSistemaDeNotacao: () async => SistemaDeNotacao.common,
-          sessao: sessao,
-          abrirTransporte: () async => ladoSeguidor,
-          intervaloRede: const Duration(hours: 1),
+  testWidgets(
+    'a retomada do líder volta o seguidor pausado para sincronizado',
+    (tester) async {
+      final (ladoLider, ladoSeguidor) = TransporteEmMemoria.par();
+      final sessao = SessaoDePalco(musicas: const <String>['santo']);
+      await tester.pumpWidget(
+        _montar(
+          SongReaderPage(
+            input: '',
+            ler: _ler,
+            transpor: _transpor,
+            tons: _tons,
+            idsBiblioteca: const <String>['santo'],
+            diretorioBase: '/tmp/biblioteca',
+            carregarCifra: (String _, String __) async =>
+                '{title: Santo}\n[C]x\n',
+            carregarSistemaDeNotacao: () async => SistemaDeNotacao.common,
+            sessao: sessao,
+            abrirTransporte: () async => ladoSeguidor,
+            intervaloRede: const Duration(hours: 1),
+          ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Network'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Join the band session'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 50));
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Network'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Join the band session'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
 
-    ladoLider.enviar(
-      MensagemDeSessao.estado(
-        sessao: 's1',
-        lider: 'lider',
-        seq: 1,
-        musica: 'santo',
-        indice: 0,
-        pausado: true,
-      ).codificar(),
-    );
-    await tester.pump(const Duration(milliseconds: 100));
-    expect(find.text('Paused'), findsOneWidget);
+      ladoLider.enviar(
+        MensagemDeSessao.estado(
+          sessao: 's1',
+          lider: 'lider',
+          seq: 1,
+          musica: 'santo',
+          indice: 0,
+          pausado: true,
+        ).codificar(),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('Paused'), findsOneWidget);
 
-    ladoLider.enviar(
-      MensagemDeSessao.estado(
-        sessao: 's1',
-        lider: 'lider',
-        seq: 2,
-        musica: 'santo',
-        indice: 0,
-      ).codificar(),
-    );
-    await tester.pump(const Duration(milliseconds: 100));
-    expect(find.text('Synced'), findsOneWidget, reason: 'retomou com todos');
-  });
+      ladoLider.enviar(
+        MensagemDeSessao.estado(
+          sessao: 's1',
+          lider: 'lider',
+          seq: 2,
+          musica: 'santo',
+          indice: 0,
+        ).codificar(),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('Synced'), findsOneWidget, reason: 'retomou com todos');
+    },
+  );
 }

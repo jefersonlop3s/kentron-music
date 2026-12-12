@@ -56,6 +56,25 @@ Future<String> lerCifraDaBiblioteca(String baseDir, String id) =>
 Future<LinksDaObra> lerLinksDaObraDoNucleo(String baseDir, String id) =>
     linksDaObra(baseDir: baseDir, id: id);
 
+/// Grava os links editados no metadado da obra (função de topo para injeção).
+Future<LinksDaObra> salvarLinksDaObraNoNucleo({
+  required String baseDir,
+  required String id,
+  String? youtube,
+  String? deezer,
+  String? spotify,
+}) => definirLinksDaObra(
+  baseDir: baseDir,
+  id: id,
+  youtube: youtube,
+  deezer: deezer,
+  spotify: spotify,
+);
+
+/// Lê os links oficiais do arquivo de áudio (ID3v2). Função de topo para injeção.
+Future<LinksDaObra> lerLinksDoArquivoDeAudio(String caminho) =>
+    linksDoAudio(caminho: caminho);
+
 /// (anterior/próxima) na AppBar para trocar de música sem voltar à lista.
 class SongReaderPage extends StatefulWidget {
   const SongReaderPage({
@@ -71,6 +90,9 @@ class SongReaderPage extends StatefulWidget {
     this.carregarCifra = lerCifraDaBiblioteca,
     this.idsBiblioteca,
     this.lerLinks = lerLinksDaObraDoNucleo,
+    this.salvarLinks = salvarLinksDaObraNoNucleo,
+    this.lerLinksDoArquivo = lerLinksDoArquivoDeAudio,
+    this.escolherArquivoAudio = escolherArquivoDeAudio,
     this.abrirUrl = abrirUrlExterna,
     this.carregarSistemaDeNotacao = carregarSistema,
     this.sessao,
@@ -116,6 +138,22 @@ class SongReaderPage extends StatefulWidget {
 
   /// De onde vêm os links de áudio da obra (`{audio_*}`). Default: núcleo.
   final Future<LinksDaObra> Function(String baseDir, String id) lerLinks;
+
+  /// Onde os links editados são gravados. Default: núcleo.
+  final Future<LinksDaObra> Function({
+    required String baseDir,
+    required String id,
+    String? youtube,
+    String? deezer,
+    String? spotify,
+  })
+  salvarLinks;
+
+  /// Lê o ID3v2 do arquivo de áudio (`WOAS`/`WOAF`). Default: núcleo.
+  final Future<LinksDaObra> Function(String caminho) lerLinksDoArquivo;
+
+  /// O seletor do arquivo de áudio. Injetável para o teste ser hermético.
+  final Future<String?> Function() escolherArquivoAudio;
 
   /// Como o link escolhido é aberto. Injetável para o teste não usar canal.
   final AbrirUrl abrirUrl;
@@ -211,12 +249,61 @@ class _SongReaderPageState extends State<SongReaderPage> {
         artista: cifra.artist,
         links: links,
         abrir: widget.abrirUrl,
+        aoEditar: () => _editarLinks(id, base, links),
       );
     } on Object catch (erro) {
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text('${l10n.comumErro}: $erro')));
+    }
+  }
+
+  /// Edita os `{audio_*}` da obra aberta e grava pelo núcleo.
+  ///
+  /// O campo vazio **remove** o link; "Ler do arquivo" preenche a partir do ID3
+  /// do áudio do usuário. Nada é escrito no arquivo de áudio — só no `song.cho`.
+  Future<void> _editarLinks(
+    String id,
+    String base,
+    LinksDaObra atuais,
+  ) async {
+    final l10n = CoreL10n.of(context);
+    final mensageiro = ScaffoldMessenger.of(context);
+    final editado = await editarLinksDeAudio(
+      context,
+      atuais: atuais,
+      lerDoArquivo: _lerLinksDoArquivo,
+    );
+    if (editado == null || !mounted) return;
+    try {
+      await widget.salvarLinks(
+        baseDir: base,
+        id: id,
+        youtube: editado.youtube,
+        deezer: editado.deezer,
+        spotify: editado.spotify,
+      );
+      if (!mounted) return;
+      mensageiro.showSnackBar(SnackBar(content: Text(l10n.linksSalvos)));
+    } on Object catch (erro) {
+      if (!mounted) return;
+      mensageiro.showSnackBar(SnackBar(content: Text(l10n.comumErro(erro.toString()))));
+    }
+  }
+
+  /// Escolhe um áudio e lê os links do ID3; `null` quando cancela ou falha.
+  Future<LinksDaObra?> _lerLinksDoArquivo() async {
+    final caminho = await widget.escolherArquivoAudio();
+    if (caminho == null || !mounted) return null;
+    try {
+      return await widget.lerLinksDoArquivo(caminho);
+    } on Object catch (erro) {
+      if (!mounted) return null;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(CoreL10n.of(context).comumErro(erro.toString()))));
+      return null;
     }
   }
 

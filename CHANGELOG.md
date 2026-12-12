@@ -1,4 +1,19 @@
 # Changelog
+## [feat] Links de áudio: edição no leitor e leitura de MusicXML/ID3 (2026-12-12)
+
+Fecha os itens 2, 3 e 5 do desenho do link na obra. **Edição:** a folha "Ouvir"
+ganha **Editar links** — três campos (YouTube/Deezer/Spotify) gravados pelo
+núcleo (`definir_links_da_obra`), campo vazio **remove** o link, e o
+`audio_gravacao` não é tocado. O round-trip troca só a `Song` (`SongBundle::
+com_song`): MusicXML, tablatura, tags e versão continuam no bundle (provado em
+teste Rust). **Leitura:** o parser MusicXML lê `<miscellaneous-field>` com nome
+`kentron-audio-*`/`audio_*` (campo alheio é ignorado, não adivinhado) e o novo
+leitor de **ID3v2** (`WOAS`/`WOAF`, v2.2/2.3/2.4) roteia por host para
+`audio_youtube`/`audio_spotify`/`audio_deezer`; o diálogo tem **Ler do arquivo de
+áudio**. O arquivo do usuário **nunca** é escrito. Testes: 3 do ID3, 1 do
+MusicXML, 2 da ponte, 2 de tela e 1 E2E macOS com o núcleo real. `flutter test`
+**328**.
+
 ## [feat] Instalador Windows (Inno Setup) medido na VM (2026-12-12)
 
 `windows/installer/kentron.iss` + `build.ps1`: empacota o release num

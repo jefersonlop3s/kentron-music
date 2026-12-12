@@ -1176,5 +1176,11 @@
       }
     }
   },
-  "bibliotecaImportarFalhou": "Could not import the chart."
+  "bibliotecaImportarFalhou": "Could not import the chart.",
+  "ouvirEditarLinks": "Edit links",
+  "linksTitulo": "Song links",
+  "linksLerDoArquivo": "Read from audio file",
+  "linksNenhumNoArquivo": "The file has no YouTube, Deezer or Spotify link.",
+  "linksSalvos": "Links saved.",
+  "linksAjuda": "The exact song link avoids the live version or a cover."
 }

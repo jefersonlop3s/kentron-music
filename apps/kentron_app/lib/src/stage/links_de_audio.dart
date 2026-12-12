@@ -1,4 +1,5 @@
 import 'package:core_l10n/core_l10n.dart';
+import 'package:file_selector/file_selector.dart';
 import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:material_ui/material_ui.dart';
@@ -117,6 +118,7 @@ Future<void> escolherOndeOuvir(
   String? artista,
   LinksDaObra? links,
   AbrirUrl abrir = abrirUrlExterna,
+  Future<void> Function()? aoEditar,
 }) async {
   final l10n = CoreL10n.of(context);
   final mensageiro = ScaffoldMessenger.of(context);
@@ -141,36 +143,52 @@ Future<void> escolherOndeOuvir(
     context: context,
     showDragHandle: true,
     builder: (folha) => SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          ListTile(
-            title: Text(l10n.ouvirTitulo, style: KentronType.titleMd),
-            subtitle: Text(
-              titulo,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+      // Rolável: com a opção de editar são quatro linhas, e a folha não pode
+      // estourar em tela baixa (medido no teste, 2026-12-12).
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            ListTile(
+              title: Text(l10n.ouvirTitulo, style: KentronType.titleMd),
+              subtitle: Text(
+                titulo,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
-          ),
-          _OpcaoDeAudio(
-            icone: Icons.smart_display_outlined,
-            nome: l10n.ouvirYoutube,
-            detalhe: exatoYoutube ? l10n.ouvirExato : l10n.ouvirBusca,
-            aoTocar: () => abrirEscolhido(folha, resolved.youtube),
-          ),
-          _OpcaoDeAudio(
-            icone: Icons.graphic_eq,
-            nome: l10n.ouvirDeezer,
-            detalhe: exatoDeezer ? l10n.ouvirExato : l10n.ouvirBusca,
-            aoTocar: () => abrirEscolhido(folha, resolved.deezer),
-          ),
-          _OpcaoDeAudio(
-            icone: Icons.headphones_outlined,
-            nome: l10n.ouvirSpotify,
-            detalhe: exatoSpotify ? l10n.ouvirExato : l10n.ouvirBusca,
-            aoTocar: () => abrirEscolhido(folha, resolved.spotify),
-          ),
-        ],
+            _OpcaoDeAudio(
+              icone: Icons.smart_display_outlined,
+              nome: l10n.ouvirYoutube,
+              detalhe: exatoYoutube ? l10n.ouvirExato : l10n.ouvirBusca,
+              aoTocar: () => abrirEscolhido(folha, resolved.youtube),
+            ),
+            _OpcaoDeAudio(
+              icone: Icons.graphic_eq,
+              nome: l10n.ouvirDeezer,
+              detalhe: exatoDeezer ? l10n.ouvirExato : l10n.ouvirBusca,
+              aoTocar: () => abrirEscolhido(folha, resolved.deezer),
+            ),
+            _OpcaoDeAudio(
+              icone: Icons.headphones_outlined,
+              nome: l10n.ouvirSpotify,
+              detalhe: exatoSpotify ? l10n.ouvirExato : l10n.ouvirBusca,
+              aoTocar: () => abrirEscolhido(folha, resolved.spotify),
+            ),
+            if (aoEditar != null)
+              ListTile(
+                leading: const Icon(
+                  Icons.edit_outlined,
+                  color: KentronColors.primary,
+                ),
+                title: Text(l10n.ouvirEditarLinks),
+                onTap: () {
+                  Navigator.of(folha).pop();
+                  aoEditar();
+                },
+              ),
+          ],
+        ),
       ),
     ),
   );
@@ -199,4 +217,189 @@ class _OpcaoDeAudio extends StatelessWidget {
       onTap: aoTocar,
     );
   }
+}
+
+// ── Edição dos links (UI) ─────────────────────────────────────────────────
+
+/// Os três campos preenchidos na edição — o que a tela devolve.
+typedef LinksEditados = ({String youtube, String deezer, String spotify});
+
+/// Abre a **edição** dos links da obra; `null` quando o usuário cancela.
+///
+/// [lerDoArquivo] aparece como "Ler do arquivo de áudio": lê o ID3v2 do arquivo
+/// do usuário (`WOAS`/`WOAF`) e preenche o que encontrar. Ler nunca grava no
+/// arquivo — o Kentron não reescreve mídia do usuário em silêncio.
+Future<LinksEditados?> editarLinksDeAudio(
+  BuildContext context, {
+  required LinksDaObra? atuais,
+  Future<LinksDaObra?> Function()? lerDoArquivo,
+}) {
+  final l10n = CoreL10n.of(context);
+  final mensageiro = ScaffoldMessenger.of(context);
+  return showDialog<LinksEditados>(
+    context: context,
+    builder: (dialogo) => _DialogoDeLinks(
+      atuais: atuais,
+      lerDoArquivo: lerDoArquivo,
+      l10n: l10n,
+      mensageiro: mensageiro,
+    ),
+  );
+}
+
+/// O diálogo em si: dono dos `TextEditingController`s (o pai não pode descartá-los
+/// antes da animação de saída — foi o defeito medido no teste de 2026-12-12).
+class _DialogoDeLinks extends StatefulWidget {
+  const _DialogoDeLinks({
+    required this.atuais,
+    required this.lerDoArquivo,
+    required this.l10n,
+    required this.mensageiro,
+  });
+
+  final LinksDaObra? atuais;
+  final Future<LinksDaObra?> Function()? lerDoArquivo;
+  final CoreL10n l10n;
+  final ScaffoldMessengerState mensageiro;
+
+  @override
+  State<_DialogoDeLinks> createState() => _DialogoDeLinksState();
+}
+
+class _DialogoDeLinksState extends State<_DialogoDeLinks> {
+  late final TextEditingController _youtube = TextEditingController(
+    text: widget.atuais?.youtube ?? '',
+  );
+  late final TextEditingController _deezer = TextEditingController(
+    text: widget.atuais?.deezer ?? '',
+  );
+  late final TextEditingController _spotify = TextEditingController(
+    text: widget.atuais?.spotify ?? '',
+  );
+
+  @override
+  void dispose() {
+    _youtube.dispose();
+    _deezer.dispose();
+    _spotify.dispose();
+    super.dispose();
+  }
+
+  Future<void> _lerDoArquivo() async {
+    final leitor = widget.lerDoArquivo;
+    if (leitor == null) return;
+    final doArquivo = await leitor();
+    if (!mounted || doArquivo == null) return;
+    setState(() {
+      if ((doArquivo.youtube ?? '').trim().isNotEmpty) {
+        _youtube.text = doArquivo.youtube!;
+      }
+      if ((doArquivo.deezer ?? '').trim().isNotEmpty) {
+        _deezer.text = doArquivo.deezer!;
+      }
+      if ((doArquivo.spotify ?? '').trim().isNotEmpty) {
+        _spotify.text = doArquivo.spotify!;
+      }
+    });
+    final achou = <String>[
+      doArquivo.youtube ?? '',
+      doArquivo.deezer ?? '',
+      doArquivo.spotify ?? '',
+    ].any((link) => link.trim().isNotEmpty);
+    if (!achou) {
+      widget.mensageiro.showSnackBar(
+        SnackBar(content: Text(widget.l10n.linksNenhumNoArquivo)),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = widget.l10n;
+    return AlertDialog(
+      title: Text(l10n.linksTitulo),
+      content: SizedBox(
+        width: double.maxFinite,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(
+                l10n.linksAjuda,
+                style: KentronType.bodyMd.copyWith(
+                  color: KentronColors.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _youtube,
+                keyboardType: TextInputType.url,
+                decoration: InputDecoration(
+                  labelText: l10n.ouvirYoutube,
+                  hintText: 'https://youtu.be/...',
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: _deezer,
+                keyboardType: TextInputType.url,
+                decoration: InputDecoration(
+                  labelText: l10n.ouvirDeezer,
+                  hintText: 'https://www.deezer.com/track/...',
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: _spotify,
+                keyboardType: TextInputType.url,
+                decoration: InputDecoration(
+                  labelText: l10n.ouvirSpotify,
+                  hintText: 'https://open.spotify.com/track/...',
+                ),
+              ),
+              if (widget.lerDoArquivo != null) ...<Widget>[
+                const SizedBox(height: 12),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: _lerDoArquivo,
+                    icon: const Icon(Icons.audio_file_outlined, size: 18),
+                    label: Text(l10n.linksLerDoArquivo),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.comumCancelar),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop((
+            youtube: _youtube.text.trim(),
+            deezer: _deezer.text.trim(),
+            spotify: _spotify.text.trim(),
+          )),
+          child: Text(l10n.comumSalvar),
+        ),
+      ],
+    );
+  }
+}
+
+/// Abre o seletor do **arquivo de áudio** para ler o ID3. Injetável no teste.
+Future<String?> escolherArquivoDeAudio() async {
+  final arquivo = await openFile(
+    acceptedTypeGroups: <XTypeGroup>[
+      const XTypeGroup(
+        label: 'Áudio',
+        extensions: <String>['mp3', 'm4a', 'aac', 'flac', 'ogg', 'wav'],
+      ),
+    ],
+  );
+  return arquivo?.path;
 }
