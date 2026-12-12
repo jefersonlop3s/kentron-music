@@ -1187,5 +1187,8 @@
   "agendaScaleEvento": "Event roster",
   "agendaScaleAjuda": "Pick who plays each role in this song. Unmarked roles use the event roster.",
   "agendaScaleSemEscala": "Add the event participants to assign this song.",
-  "agendaScaleVazio": "Nobody marked: the event roster applies."
+  "agendaScaleVazio": "Nobody marked: the event roster applies.",
+  "linksDicaYoutube": "https://youtu.be/...",
+  "linksDicaDeezer": "https://www.deezer.com/track/...",
+  "linksDicaSpotify": "https://open.spotify.com/track/..."
 }

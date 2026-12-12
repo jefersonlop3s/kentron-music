@@ -591,5 +591,8 @@
   "agendaScaleEvento": "Escala del evento",
   "agendaScaleAjuda": "Marca quién toca cada papel en esta canción. Sin marcas, vale la escala del evento.",
   "agendaScaleSemEscala": "Registra los participantes del evento para escalar esta canción.",
-  "agendaScaleVazio": "Nadie marcado: vale la escala del evento."
+  "agendaScaleVazio": "Nadie marcado: vale la escala del evento.",
+  "linksDicaYoutube": "https://youtu.be/...",
+  "linksDicaDeezer": "https://www.deezer.com/track/...",
+  "linksDicaSpotify": "https://open.spotify.com/track/..."
 }

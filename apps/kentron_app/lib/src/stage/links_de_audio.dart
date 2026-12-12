@@ -337,7 +337,7 @@ class _DialogoDeLinksState extends State<_DialogoDeLinks> {
                 keyboardType: TextInputType.url,
                 decoration: InputDecoration(
                   labelText: l10n.ouvirYoutube,
-                  hintText: 'https://youtu.be/...',
+                  hintText: l10n.linksDicaYoutube,
                 ),
               ),
               const SizedBox(height: 8),
@@ -346,7 +346,7 @@ class _DialogoDeLinksState extends State<_DialogoDeLinks> {
                 keyboardType: TextInputType.url,
                 decoration: InputDecoration(
                   labelText: l10n.ouvirDeezer,
-                  hintText: 'https://www.deezer.com/track/...',
+                  hintText: l10n.linksDicaDeezer,
                 ),
               ),
               const SizedBox(height: 8),
@@ -355,7 +355,7 @@ class _DialogoDeLinksState extends State<_DialogoDeLinks> {
                 keyboardType: TextInputType.url,
                 decoration: InputDecoration(
                   labelText: l10n.ouvirSpotify,
-                  hintText: 'https://open.spotify.com/track/...',
+                  hintText: l10n.linksDicaSpotify,
                 ),
               ),
               if (widget.lerDoArquivo != null) ...<Widget>[
