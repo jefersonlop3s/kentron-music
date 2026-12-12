@@ -82,8 +82,9 @@ class MensagemDeSessao {
       final sessao = json['sessao'];
       final device = json['device'];
       final seq = json['seq'];
-      if (tipo is! String || sessao is! String || device is! String)
+      if (tipo is! String || sessao is! String || device is! String) {
         return null;
+      }
       if (seq is! int) return null;
       if (tipo == 'estado') {
         final musica = json['musica'];
