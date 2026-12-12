@@ -1,4 +1,18 @@
 # Changelog
+## [medido] 17 pianos fecham a classe: 19/22 e 3 classes em 88,3% (2026-12-12)
+
+O dono acrescentou `amostras_pianos_teclados/pianos/`: 17 gravações, só piano
+(covers/interpretações; rótulo `piano`, sem publicar dados nem nomes de obras).
+Com os 5 antigos, **22 gravações de piano** e o mesmo protocolo (normalização por
+gravação, Random Forest, validação por gravação): **piano 19/22**; 3 classes
+**88,3% / 84,3% balanceada** (aço 39/41, nylon 10/14); 4 classes 87,2%
+(guitarra limpa 7/9). O 0/5 anterior era **tamanho de classe**, não falta de
+feature. A confusão residual (2 piano→aço, 1→nylon; 2 aço→nylon, 4 nylon→aço) é
+a faixa de **abstenção**. O material de piano e de nylon × aço está completo;
+o que falta é **guitarra limpa independente** para o par violão × guitarra limpa
+e um lote externo para a prova final. Medição em
+[`docs/insights/2026-12-12-baseline-identidade-corpus.md`](docs/insights/2026-12-12-baseline-identidade-corpus.md).
+
 ## [medido] Correção do baseline: normalização por gravação leva nylon × aço a 96–100% (2026-12-12)
 
 O 90,9% do baseline anterior era **sem normalização** e não era o teste certo: ele

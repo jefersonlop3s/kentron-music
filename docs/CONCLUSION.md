@@ -4565,3 +4565,10 @@ O 90,9% bruto era o teste errado; com z-score por gravação e teste balanceado,
 nylon × aço fica **96–100%** (stroke→arpejo 96,0%; arpejo→stroke 100%; L→FG
 95,7%; FG→L 100%; 7/7 nylon de fora). Modelo não linear (RF/ONNX). Piano 0/5 e
 guitarra limpa 7/9 de uma guitarra seguem fora; abstenção no resto.
+
+## 2026-12-12 · 17 pianos fecham a classe
+
+22 gravações de piano (17 novas) com normalização por gravação e RF: piano 19/22;
+3 classes 88,3% / 84,3% balanceada; 4 classes 87,2% (guitarra limpa 7/9). O 0/5
+era tamanho de classe. Piano e nylon × aço completos; falta guitarra limpa
+independente e lote externo.

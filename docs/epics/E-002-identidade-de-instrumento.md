@@ -206,8 +206,10 @@ Esse material é **decisivo**, e por três razões que **nenhum** material anter
 > certo; com **normalização por gravação** e teste balanceado, o cross-estilo e o
 > cross-modelo dão **96–100%** (stroke→arpejo 96,0%; arpejo→stroke 100%; L→FG
 > 95,7%; FG→L 100%; 7/7 nylon de fora em todos). **Nylon × aço está resolvido
-> como protótipo**; o modelo é **não linear** (RF/ONNX), não uma fórmula. **Piano
-> 0/5** e **guitarra limpa 7/9** (uma guitarra/cadeia) continuam fora — abstenção.
+> como protótipo**; o modelo é **não linear** (RF/ONNX), não uma fórmula. Com os **17 pianos novos**
+> (22 gravações), **piano 19/22** e 3 classes **88,3% / 84,3% balanceada**: a
+> classe de piano está resolvida como protótipo. **Guitarra limpa 7/9** (uma
+> guitarra/cadeia) continua fora — abstenção no par violão × guitarra limpa.
 > Medição em
 > [Baseline de identidade](../insights/2026-12-12-baseline-identidade-corpus.md).
 

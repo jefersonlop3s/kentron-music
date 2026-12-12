@@ -69,6 +69,35 @@ remove o offset de captação. Resultado:
   são de **uma** guitarra/cadeia); o par violão × guitarra limpa segue
   **abstinente** até haver gravações independentes.
 
+## 4. Os 17 pianos novos: a classe que faltava
+
+O dono acrescentou `amostras_pianos_teclados/pianos/`: **17 gravações, só piano**
+(204,7 min; uma compilação de 147 min foi truncada em 15 min para a análise, e
+cada arquivo contribui com no máximo 200 notas). São **covers/interpretações**;
+o rótulo é `piano`; nenhum nome de obra é publicado; a referência fica só no
+manifesto local, se houver.
+
+Com os 17 novos + os 5 antigos (**22 gravações de piano**), o mesmo protocolo
+(normalização por gravação, Random Forest, validação por gravação):
+
+| tarefa | acurácia | balanceada | piano | nylon | aço | guitarra limpa |
+|---|---|---|---|---|---|---|
+| **3 classes** | **88,3%** | **84,3%** | **19/22** | 10/14 | 39/41 | — |
+| **4 classes** | 87,2% | 82,7% | **19/22** | 10/14 | 39/41 | 7/9 |
+
+- **O piano agora funciona:** 19 de 22 gravações certas (86,4% de recall). O 0/5
+  anterior era **tamanho de classe**, não falta de feature; com 22 gravações o
+  modelo aprende.
+- **O que ainda confunde:** 2 piano viram aço e 1 vira nylon; 2 aço viram nylon e
+  4 nylon viram aço. É a faixa de **abstenção** que o produto deve usar; o modelo
+  não precisa ser onisciente.
+- **Guitarra limpa continua em 7/9** — e as 9 são de **uma** guitarra/cadeia. O
+  par violão × guitarra limpa **não** está resolvido; para isso faltam gravações
+  independentes, não mais piano.
+- **O material de piano e de nylon × aço está completo.** O que falta é
+  **guitarra limpa independente** (se o dono quiser fechar esse par) e um lote
+  **externo** para a prova final.
+
 ## O que o resultado significa
 
 1. **O material existente é suficiente para nylon × aço.** O cross-estilo e o
@@ -101,7 +130,7 @@ remove o offset de captação. Resultado:
 
 | pergunta | material que falta | por quê |
 |---|---|---|
-| **piano × cordas** | **≥6 gravações de piano** (idealmente acústico, na mesma cadeia) | hoje 5 gravações (3 do corpus + 2 antigas); o modelo não aprende a classe |
+| **piano × cordas** | **nada** — 22 gravações, 19/22 | o material novo resolveu a classe |
 | **violão × guitarra limpa** | **≥6 gravações de guitarra limpa** (DI e amp, modelos diferentes) | o corpus só tem uma guitarra/cadeia; 7/9 não é identidade |
 | **nylon × aço** | **nada** — o material existente passou no cross balanceado | 96–100% com normalização por gravação |
 | **validação externa** | gravações que **não** entraram no treino | o cross já usa estilo/modelo de fora; falta um lote independente |
@@ -112,9 +141,9 @@ remove o offset de captação. Resultado:
    normalização por gravação). O próximo passo é **implementar o descritor**:
    features + normalização por gravação + modelo não linear (RF/ONNX/MLP), sob
    **ADR-0017** e **ADR-0019**, com abstenção fora da confiança.
-2. **Piano e guitarra limpa** continuam fora: 5 gravações de piano e 9 de uma
-   guitarra não sustentam a classe; sem gravações independentes, a abstenção é a
-   resposta.
+2. **Piano entrou** (22 gravações; 19/22; 3 classes 88,3%). **Guitarra limpa**
+   continua fora: 9 gravações de uma guitarra; sem gravações independentes, a
+   abstenção é a resposta para o par violão × guitarra limpa.
 3. **Validação externa:** o cross já usa estilo/modelo de fora; falta um lote que
    nunca entrou no treino (idealmente as 36 tomadas do runbook) para dizer o
    número final.
@@ -128,8 +157,9 @@ remove o offset de captação. Resultado:
   90,9% é **calibração**, não prova externa.
 - **Não** chamar nylon × aço de “violão × guitarra”: é **material**, não família;
   a guitarra limpa não está no experimento.
-- **Não** dizer que o piano ou a guitarra limpa estão resolvidos: 0/5 e 7/9 de
-  uma guitarra.
+- **Não** dizer que a guitarra limpa está resolvida: 7/9 de uma guitarra. O
+  piano **está** resolvido como protótipo (19/22), com abstenção na faixa de
+  confusão.
 - **Não** publicar dados nem nomes de obras; o corpus é material próprio do dono,
   para treino interno, rótulo de instrumento (cover/interpretação só com
   referência, sem publicar o nome).
