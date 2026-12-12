@@ -577,5 +577,8 @@
   "sessaoEmSync": "{n} en sync",
   "sessaoSemSync": "sin sync",
   "sessaoRedeAjuda": "En la misma red, el líder publica la posición y los seguidores acompañan. Sin red, la sesión sigue local.",
-  "comumVoltar": "Volver"
+  "comumVoltar": "Volver",
+  "bibliotecaImportarCifra": "Importar cifra",
+  "bibliotecaImportarFeito": "{titulo} importada.",
+  "bibliotecaImportarFalhou": "No se pudo importar la cifra."
 }

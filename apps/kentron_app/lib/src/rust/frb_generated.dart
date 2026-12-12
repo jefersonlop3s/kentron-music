@@ -64,7 +64,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -1012004035;
+  int get rustContentHash => -1715708509;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -320,6 +320,12 @@ abstract class RustLibApi extends BaseApi {
     required String titulo,
     String? tom,
     String? rotulo,
+  });
+
+  Future<void> crateBridgeSalvarMusicxmlNaBiblioteca({
+    required String baseDir,
+    required String id,
+    required String fonte,
   });
 
   Future<void> crateBridgeSalvarNaBiblioteca({
@@ -2154,6 +2160,43 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
+  Future<void> crateBridgeSalvarMusicxmlNaBiblioteca({
+    required String baseDir,
+    required String id,
+    required String fonte,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(baseDir, serializer);
+          sse_encode_String(id, serializer);
+          sse_encode_String(fonte, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 53,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateBridgeSalvarMusicxmlNaBibliotecaConstMeta,
+        argValues: [baseDir, id, fonte],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateBridgeSalvarMusicxmlNaBibliotecaConstMeta =>
+      const TaskConstMeta(
+        debugName: "salvar_musicxml_na_biblioteca",
+        argNames: ["baseDir", "id", "fonte"],
+      );
+
+  @override
   Future<void> crateBridgeSalvarNaBiblioteca({
     required String baseDir,
     required String id,
@@ -2169,7 +2212,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 53,
+            funcId: 54,
             port: port_,
           );
         },
@@ -2204,7 +2247,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 54,
+            funcId: 55,
             port: port_,
           );
         },
@@ -2238,7 +2281,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 55,
+            funcId: 56,
             port: port_,
           );
         },

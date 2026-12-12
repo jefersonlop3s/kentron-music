@@ -877,6 +877,41 @@ pub fn salvar_na_biblioteca(base_dir: String, id: String, chordpro: String) -> R
     Ok(())
 }
 
+/// Importa uma cifra **MusicXML** para a biblioteca.
+///
+/// A partitura é **guardada verbatim** (`score.musicxml`) e o parser do núcleo
+/// cria o `Song` (título, seções, acordes) — o mesmo `SongBundle` que o leitor
+/// desenha. O `id` é o mesmo guard das outras escritas (`id_de_arquivo`).
+///
+/// # Errors
+///
+/// XML inválido, id que não serve de diretório, ou falha ao gravar o bundle/índice.
+pub fn salvar_musicxml_na_biblioteca(
+    base_dir: String,
+    id: String,
+    fonte: String,
+) -> Result<(), String> {
+    let id = id_de_arquivo(&id)?;
+    let song = musicxml::parse(&fonte).map_err(|erro| format!("MusicXML inválido: {erro}"))?;
+    let song_id =
+        notation_bundle::bundle::SongId::new(&id).map_err(|erro| format!("id inválido: {erro}"))?;
+    let bundle = notation_bundle::bundle::SongBundle::new(song_id.clone(), song)
+        .map_err(|erro| format!("bundle inválido: {erro}"))?
+        .com_musicxml(fonte);
+
+    let path: &std::path::Path = base_dir.as_ref();
+    notation_bundle::bundle_store::save_bundle(&path.join(&id), &bundle, None)
+        .map_err(|erro| format!("erro ao salvar: {erro}"))?;
+    let mut library = indice_atual(path)?;
+    library.remove(&song_id);
+    library
+        .add(bundle)
+        .map_err(|erro| format!("erro ao indexar a obra: {erro}"))?;
+    notation_bundle::bundle_store::save_library(path, &library)
+        .map_err(|erro| format!("erro ao salvar o índice: {erro}"))?;
+    Ok(())
+}
+
 /// O `id` de uma gravação avulsa: `<slug do título>-<8 primeiros do sha256>`.
 ///
 /// O hash no id faz o **mesmo áudio cair sempre na mesma versão** (reimportar
@@ -5333,6 +5368,47 @@ mod tests {
         assert_eq!(eventos.len(), 1, "o mesmo id não vira dois eventos");
         assert_eq!(eventos[0].data.as_deref(), Some("2026-11-30"));
         assert_eq!(eventos[0].execucoes.len(), 2);
+    }
+
+    #[test]
+    fn importa_musicxml_para_a_biblioteca() {
+        let scratch = Scratch::new("musicxml-import");
+        biblioteca(scratch.path());
+        let fonte = r#"<?xml version="1.0" encoding="UTF-8"?>
+<score-partwise version="4.0">
+  <work><work-title>Santo</work-title></work>
+  <part-list>
+    <score-part id="P1"><part-name>Santo</part-name></score-part>
+  </part-list>
+  <part id="P1">
+    <measure number="1">
+      <attributes><divisions>1</divisions><key><fifths>0</fifths></key>
+        <time><beats>4</beats><beat-type>4</beat-type></time></attributes>
+      <harmony><root><root-step>C</root-step></root><kind>major</kind></harmony>
+      <note><pitch><step>C</step><octave>4</octave></pitch><duration>4</duration></note>
+    </measure>
+  </part>
+</score-partwise>
+"#;
+        salvar_musicxml_na_biblioteca(scratch.base_dir(), "partitura".to_owned(), fonte.to_owned())
+            .expect("importar MusicXML");
+
+        let lista = listar_biblioteca(scratch.base_dir()).expect("listar");
+        assert!(
+            lista.iter().any(|obra| obra.id == "partitura"),
+            "a obra importada entra no índice: {lista:?}"
+        );
+        assert!(
+            scratch
+                .path()
+                .join("partitura")
+                .join("score.musicxml")
+                .is_file(),
+            "a fonte MusicXML é guardada verbatim"
+        );
+        let chordpro =
+            carregar_da_biblioteca(scratch.base_dir(), "partitura".to_owned()).expect("ler");
+        assert!(chordpro.contains("Santo"), "{chordpro}");
     }
 
     #[test]

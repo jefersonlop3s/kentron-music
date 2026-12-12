@@ -150,6 +150,25 @@ Future<void> salvarNaBiblioteca({
   chordpro: chordpro,
 );
 
+/// Importa uma cifra **MusicXML** para a biblioteca.
+///
+/// A partitura é **guardada verbatim** (`score.musicxml`) e o parser do núcleo
+/// cria o `Song` (título, seções, acordes) — o mesmo `SongBundle` que o leitor
+/// desenha. O `id` é o mesmo guard das outras escritas (`id_de_arquivo`).
+///
+/// # Errors
+///
+/// XML inválido, id que não serve de diretório, ou falha ao gravar o bundle/índice.
+Future<void> salvarMusicxmlNaBiblioteca({
+  required String baseDir,
+  required String id,
+  required String fonte,
+}) => RustLib.instance.api.crateBridgeSalvarMusicxmlNaBiblioteca(
+  baseDir: baseDir,
+  id: id,
+  fonte: fonte,
+);
+
 /// Salva uma **gravação importada** como versão da biblioteca, **mesmo sem
 /// notação** — o caso que o dono cobrou em 2026-12-01: *"ao importar um áudio,
 /// ele deve ser salvo, mesmo que eu não tenha separado stems. Fecho o app e perco

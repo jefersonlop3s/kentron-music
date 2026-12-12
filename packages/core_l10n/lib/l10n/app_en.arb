@@ -1166,5 +1166,15 @@
   },
   "sessaoSemSync": "not synced",
   "sessaoRedeAjuda": "On the same network, the leader publishes the position and followers follow. Without network, the session stays local.",
-  "comumVoltar": "Back"
+  "comumVoltar": "Back",
+  "bibliotecaImportarCifra": "Import chart",
+  "bibliotecaImportarFeito": "{titulo} imported.",
+  "@bibliotecaImportarFeito": {
+    "placeholders": {
+      "titulo": {
+        "type": "String"
+      }
+    }
+  },
+  "bibliotecaImportarFalhou": "Could not import the chart."
 }

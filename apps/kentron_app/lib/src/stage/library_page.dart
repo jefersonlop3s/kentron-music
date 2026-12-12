@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:core_l10n/core_l10n.dart';
+import 'package:file_selector/file_selector.dart';
 import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:kentron_app/src/stage/ordem_da_biblioteca.dart';
@@ -17,11 +20,73 @@ import 'package:material_ui/material_ui.dart';
 export 'package:kentron_app/src/stage/biblioteca_dir.dart';
 
 /// Tela da biblioteca local: lista as cifras salvas e permite abri-las.
+/// Um arquivo escolhido para importar: caminho no disco e nome exibido.
+typedef ArquivoDeCifraEscolhido = ({String caminho, String nome});
+
+/// Abre o seletor de arquivo (ChordPro ou MusicXML). Função de topo para o teste
+/// injetar um arquivo sem abrir diálogo.
+Future<ArquivoDeCifraEscolhido?> escolherCifraParaImportar() async {
+  final arquivo = await openFile(
+    acceptedTypeGroups: <XTypeGroup>[
+      const XTypeGroup(
+        label: 'Cifra',
+        extensions: <String>['cho', 'pro', 'txt', 'xml', 'musicxml'],
+      ),
+    ],
+  );
+  if (arquivo == null) return null;
+  return (caminho: arquivo.path, nome: arquivo.name);
+}
+
+/// Lê o texto do arquivo escolhido (UTF-8). Injetável no teste.
+Future<String> lerArquivoDeCifra(String caminho) =>
+    File(caminho).readAsString();
+
+/// O título da obra importada — o parser do núcleo decide (ChordPro ou MusicXML).
+Future<String> tituloDeCifra(
+  String texto, {
+  required bool musicXml,
+}) async {
+  final resumo = musicXml
+      ? await parseMusicxml(input: texto)
+      : await parseSong(input: texto);
+  return resumo.title;
+}
+
 class LibraryPage extends StatefulWidget {
-  const LibraryPage({super.key, this.listar = listarBiblioteca});
+  const LibraryPage({
+    super.key,
+    this.listar = listarBiblioteca,
+    this.escolherArquivo = escolherCifraParaImportar,
+    this.lerArquivo = lerArquivoDeCifra,
+    this.salvarCifra = salvarNaBiblioteca,
+    this.salvarMusicXml = salvarMusicxmlNaBiblioteca,
+    this.tituloDe = tituloDeCifra,
+  });
 
   /// A leitura da biblioteca; os testes injetam uma lista (sem tocar o disco).
   final Future<List<SongSummary>> Function({required String baseDir}) listar;
+
+  /// O seletor, a leitura e as duas gravações — injetáveis para o teste ser
+  /// hermético (sem diálogo, sem disco, sem ponte).
+  final Future<ArquivoDeCifraEscolhido?> Function() escolherArquivo;
+  final Future<String> Function(String caminho) lerArquivo;
+  final Future<void> Function({
+    required String baseDir,
+    required String id,
+    required String chordpro,
+  })
+  salvarCifra;
+  final Future<void> Function({
+    required String baseDir,
+    required String id,
+    required String fonte,
+  })
+  salvarMusicXml;
+
+  /// O título do arquivo (o id nasce dele). Injetável para o teste não chamar o
+  /// parser do núcleo.
+  final Future<String> Function(String texto, {required bool musicXml}) tituloDe;
 
   @override
   State<LibraryPage> createState() => _LibraryPageState();
@@ -91,6 +156,80 @@ class _LibraryPageState extends State<LibraryPage> {
         context,
       ).showSnackBar(SnackBar(content: Text(l10n.comumErro('$e'))));
     }
+  }
+
+  /// Importa uma cifra **do arquivo**: ChordPro (`.cho/.pro/.txt`) ou MusicXML
+  /// (`.xml/.musicxml`). O id nasce do título (ou do nome do arquivo) e **não
+  /// sobrescreve** uma obra existente: ganha sufixo `-2`, `-3`…
+  Future<void> _importarCifra() async {
+    final escolhido = await widget.escolherArquivo();
+    if (escolhido == null || !mounted) return;
+    final l10n = CoreL10n.of(context);
+    final mensageiro = ScaffoldMessenger.of(context);
+    try {
+      final texto = await widget.lerArquivo(escolhido.caminho);
+      if (texto.trim().isEmpty) {
+        throw StateError('arquivo vazio');
+      }
+      final minusculo = escolhido.nome.toLowerCase();
+      final ehMusicXml =
+          minusculo.endsWith('.xml') || minusculo.endsWith('.musicxml');
+      final titulo = await widget.tituloDe(texto, musicXml: ehMusicXml);
+      final base = _slug(
+        titulo.isNotEmpty
+            ? titulo
+            : escolhido.nome.replaceAll(RegExp(r'\.[^.]+$'), ''),
+      );
+      final id = _idUnico(base.isEmpty ? 'cifra' : base);
+      final diretorio = bibliotecaDir();
+      if (ehMusicXml) {
+        await widget.salvarMusicXml(
+          baseDir: diretorio,
+          id: id,
+          fonte: texto,
+        );
+      } else {
+        await widget.salvarCifra(
+          baseDir: diretorio,
+          id: id,
+          chordpro: texto,
+        );
+      }
+      await _recarregar();
+      if (!mounted) return;
+      mensageiro.showSnackBar(
+        SnackBar(
+          content: Text(
+            l10n.bibliotecaImportarFeito(
+              titulo.isNotEmpty ? titulo : escolhido.nome,
+            ),
+          ),
+        ),
+      );
+    } on Object catch (erro) {
+      if (!mounted) return;
+      mensageiro.showSnackBar(
+        SnackBar(
+          content: Text('${l10n.bibliotecaImportarFalhou} $erro'),
+        ),
+      );
+    }
+  }
+
+  String _slug(String texto) => texto
+      .toLowerCase()
+      .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
+      .replaceAll(RegExp(r'^-+|-+$'), '');
+
+  /// Um id que ainda não existe na biblioteca (não sobrescreve em silêncio).
+  String _idUnico(String base) {
+    final existentes = _musicas.map((SongSummary obra) => obra.id).toSet();
+    if (!existentes.contains(base)) return base;
+    for (var sufixo = 2; sufixo < 100; sufixo++) {
+      final candidato = '$base-$sufixo';
+      if (!existentes.contains(candidato)) return candidato;
+    }
+    return '$base-${DateTime.now().millisecondsSinceEpoch}';
   }
 
   Future<String?> _mostrarDialogoDeEntrada() {
@@ -367,13 +506,30 @@ class _LibraryPageState extends State<LibraryPage> {
             constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
             padding: EdgeInsets.zero,
           ),
-          IconButton(
+          // Um só "+" com as duas entradas: colar (o caminho antigo) e importar
+          // do arquivo. Dois ícones estouravam a barra no celular (medido no
+          // teste de 2026-12-12).
+          PopupMenuButton<String>(
             tooltip: l10n.bibliotecaAdicionar,
-            onPressed: _adicionarCifra,
-            icon: const Icon(Icons.add, size: 20),
-            visualDensity: VisualDensity.compact,
-            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
             padding: EdgeInsets.zero,
+            icon: const Icon(Icons.add, size: 20),
+            onSelected: (valor) {
+              if (valor == 'importar') {
+                _importarCifra();
+              } else {
+                _adicionarCifra();
+              }
+            },
+            itemBuilder: (context) => <PopupMenuEntry<String>>[
+              PopupMenuItem<String>(
+                value: 'colar',
+                child: Text(l10n.bibliotecaAdicionar),
+              ),
+              PopupMenuItem<String>(
+                value: 'importar',
+                child: Text(l10n.bibliotecaImportarCifra),
+              ),
+            ],
           ),
           PopupMenuButton<OrdemDaBiblioteca>(
             tooltip: l10n.bibliotecaOrdenar,

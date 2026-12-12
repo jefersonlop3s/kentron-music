@@ -115,7 +115,11 @@ class KentronAppBar extends StatelessWidget implements PreferredSizeWidget {
                   return const DrawerButton();
                 },
               ),
-              const KentronLogo(),
+              // Em tela estreita, a marca vira o glifo (sem o nome): com as
+              // ações do produto a barra não cabe (medido em 390 px, 2026-12-12).
+              KentronLogo(
+                compact: MediaQuery.sizeOf(context).width < 430,
+              ),
               // Em tela estreita (telefone) a marca + as ações já ocupam a
               // barra: o destino entra só quando há largura para ele. Sem isso
               // ele sai truncado ("/ Bibliot…", visto no retrato de 2026-12-10).

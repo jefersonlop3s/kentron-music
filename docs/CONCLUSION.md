@@ -4486,3 +4486,9 @@ ASR movidos de R0 para R4; CHANGELOG da "R1 completa" emendado.
 
 O seguidor mostra "sem sync" após 3 s sem mensagem; a retomada do líder tira o
 pausado da pausa (sync geral), e só o Livre mantém a autonomia. 4 testes.
+
+## 2026-12-12 · Importar cifra do arquivo
+
+A Biblioteca importa ChordPro e MusicXML; id do título sem sobrescrever; ponte
+`salvar_musicxml_na_biblioteca`. 3 testes de tela + 1 da ponte. Logo compacto no
+celular.

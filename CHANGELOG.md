@@ -1,4 +1,17 @@
 # Changelog
+## [feat] Importar cifra do arquivo (ChordPro e MusicXML) (2026-12-12)
+
+Delta (a) da revisão F8.1: a **Biblioteca** ganha **Importar cifra** no menu do
+"+" — escolhe um arquivo **ChordPro** (`.cho/.pro/.txt`) ou **MusicXML**
+(`.xml/.musicxml`), lê, e grava pelo núcleo (`salvar_na_biblioteca` ou
+`salvar_musicxml_na_biblioteca`, este novo na ponte, com a partitura guardada
+verbatim). O **id** nasce do título (ou do nome do arquivo) e **não sobrescreve**
+obra existente: ganha `-2`, `-3`… O título é lido pelo parser do núcleo
+(injetável no teste). **3 testes** (ChordPro, MusicXML, falha fail-loud) + 1 teste
+Rust da ponte. No caminho, a barra no celular deixou de estourar (0,75 px): o
+logo vira **compacto** abaixo de 430 px e o "+" virou **um menu** com colar e
+importar. `flutter test` **326**.
+
 ## [feat] Sessão: "sem sync" por timeout e retomada geral do líder (2026-12-11)
 
 Dois furos do F2.6 fechados. O **seguidor** diz **"sem sync"** quando o líder para
