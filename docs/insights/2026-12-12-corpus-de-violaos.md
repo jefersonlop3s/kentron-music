@@ -108,33 +108,67 @@ Converti 18 arquivos para WAV (44,1 kHz/16 bits, derivado) e rodei
   e o arpejo (10) é `Indefinido` — os dois passaram na triagem com **0,0% e 0,1%
   de voz**. A invariância ao toque, que o aceite (b)/(c) pede, **não se sustenta**.
 
+## 3.1 Validação completa: 55 violões + 3 piano
+
+Depois da amostra, converti **todo** o conjunto solo para WAV (44,1 kHz/24 bits) e
+rodei a identidade em **58 arquivos**: 41 de aço, 14 de nylon e 3 de piano solo.
+
+| grupo | n | `Corda` | `Teclado` | `Indefinido` | flatness p50 |
+|---|---|---|---|---|---|
+| **aço — stroke** | 19 | **19** | 0 | 0 | **0,0191** |
+| **aço — arpejo** | 18 | 6 | **7** | 5 | 0,0023 |
+| **nylon** (cru, amp, efeito) | 14 | 8 | **5** | 1 | 0,0018 |
+| **piano solo** | 3 | **0** | 1 | 2 | 0,0003 |
+| **total** | **58** | **37** | **13** | **8** | — |
+
+- **`Corda` é 37/37 instrumentos de corda; nenhum piano (0/3).** A classe é
+  **específica**.
+- **Mas 12 dos 13 `Teclado` são cordas**, não teclado: **7 arpejos de aço + 5
+  nylon**. O único teclado de verdade é 1 dos 3 pianos. `Teclado` é o rótulo
+  errado para corda — o falso positivo que a ADR-0019 tem de resolver.
+- **Todos os 19 strokes de aço são `Corda`; nenhum arpejo chega ao p50 do
+  stroke** (máximo 0,0040 × 0,0191). O rótulo está medindo **articulação**, não
+  instrumento: o mesmo violão muda de família entre stroke e arpejo.
+- **Nylon cru/amp → `Teclado`** (flatness 0,0002–0,0008); **nylon com
+  efeito/modulação → `Corda`** (elétrico/transacoustic/silent, modulação 52–71).
+  O rótulo segue o **efeito**, não a corda.
+- O piano solo confirma a especificidade: **0/3 `Corda`**; 2 `Indefinido`, 1
+  `Teclado`.
+
+O conjunto derivado está em `~/Music/kentron-amostras/validacao-violaos/`
+(58 WAV, 44,1 kHz/24 bits, 1,1 GB, `manifest.tsv` com grupo e título). Ele é
+**validação**, não lote de treino: a fonte é AAC 127 kbps.
+
 ## 4. O que isso significa para o E-002
 
 1. **O corpus é a validação externa que faltava:** violões reais, nylon e aço,
    modelos diferentes, cru × amp, stroke × arpejo, transacoustic, silent, nylon
-   elétrico — e uma classe negativa de piano/teclado.
-2. **A regra atual é específica, mas não sensível:** quando diz `Corda`, acerta;
-   quando o violão é nylon ou toca arpejo, ela **não diz `Corda`** — diz `Teclado`
-   ou `Indefinido`. O produto precisa **abster**, não inventar teclado.
-3. **`Teclado` é o rótulo perigoso:** ele contém piano, **nylon** e **guitarra
-   limpa**. É o falso positivo que o E-002 tem de resolver (ADR-0019).
-4. **O toque e a produção dominam:** stroke × arpejo, cru × amp, phaser ×
-   distorção — o rótulo segue a articulação/efeito, não o instrumento.
+   elétrico — e uma classe negativa de piano/teclado. A validação completa (58)
+   está no §3.1.
+2. **A regra atual é específica, mas não sensível:** quando diz `Corda`, acerta
+   (37/37); quando o violão é nylon cru ou toca arpejo, ela **não diz `Corda`** —
+   diz `Teclado` (12/13 das vezes, em cordas) ou `Indefinido`. O produto precisa
+   **abster**, não inventar teclado.
+3. **`Teclado` é o rótulo perigoso:** ele contém piano, **nylon**, **guitarra
+   limpa** e **7 arpejos de aço**. É o falso positivo que o E-002 tem de resolver
+   (ADR-0019).
+4. **O toque e a produção dominam:** **19/19 strokes são `Corda`**; os arpejos
+   se dividem. Cru × amp, phaser × distorção — o rótulo segue a articulação/efeito,
+   não o instrumento.
 5. **A classe negativa de piano é útil:** 0/5 viraram `Corda`; ela mede o falso
    positivo de `Teclado` e a fronteira da abstenção.
 
-## 5. Licença e procedência (importante)
+## 5. Licença e procedência
 
 Os 77 m4a são **vídeos do YouTube** (Yamaha e canais de terceiros), baixados em
-AAC. Pela regra do projeto — *“sem licença, não entra no produto”* — eles servem
-para **pesquisa e validação externa**, **não** para treinar um modelo que vá ser
-publicado, nem para redistribuir. Um peso treinado nesse áudio é derivado de
-material de terceiros. Se o objetivo for **treinar** o modelo publicável, o
-material precisa ser **gravação própria** (o lote do dono) ou dataset licenciado.
-
-O que o corpus pode fazer sem risco: **medir** a regra, **provar** falsos
-positivos/negativos, **calibrar** a faixa de abstenção e **testar** uma feature
-nova — tudo local, sem publicar o áudio.
+AAC 127 kbps. **Decisão do dono (2026-12-12): o material é público e pode ser
+usado.** Fica registrado o pressuposto — a base é a declaração do dono; a
+verificação de licença **por vídeo** não foi feita. A ressalva técnica é outra:
+AAC é **lossy** e são masters de vídeo, então um modelo treinado neles aprende a
+**compressão/fonte**, não o instrumento cru; para **validação** o corpus é
+excelente, para **treino** o lote próprio (runbook) continua sendo o material
+limpo. Se o treino com o corpus for adiante, o risco/licença fica **nomeado** e é
+decisão do dono.
 
 ## 6. O que fazer com ele (próximo passo)
 
@@ -148,8 +182,9 @@ nova — tudo local, sem publicar o áudio.
    validam a triagem.
 3. **Usar as 13 falas/aulas** para validar o gate vocal/triagem (elas têm voz;
    as demonstrações solo não).
-4. **Não treinar/publicar com o YouTube.** Se o dono quiser treinar, o caminho é
-   gravar o lote próprio (o runbook das 36 tomadas) ou licenciar um dataset.
+4. **Se treinar com o corpus (decisão do dono de 2026-12-12),** usar o conjunto
+   derivado e declarar a fonte AAC/masters; para o modelo publicável, o lote
+   próprio (runbook) continua sendo o material limpo.
 5. **Levar o corpus para a ADR-0019** como o conjunto de validação externa que
    decide entre abstenção, feature nova (inarmonicidade/decaimento) ou modelo.
 

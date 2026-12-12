@@ -4,14 +4,15 @@
 A pasta `kentron-registros/` ganhou **77 m4a** (262 min): **52 demonstrações solo**
 de violão — nylon e aço, cru × amp, **stroke × arpejo**, transacoustic, silent,
 nylon elétrico —, **13 falas/aulas**, **1 mix** (02, amp com piano) e **5
-piano/teclado**. Amostra de 18
-convertida para WAV: a regra é **específica** (`Corda` em **7/7** instrumentos de
-corda; **0/5** pianos), mas **não é sensível** — o **nylon CGX122MS cru e solo** (01) vira **`Teclado`** (o 02 é mix; também dá
-`Teclado`), e o **mesmo** LL56/FG5 muda de `Corda` no stroke para
-`Indefinido` no arpejo. `Teclado` contém piano, nylon e guitarra limpa: é o falso
-positivo que a ADR-0019 tem de resolver. O corpus é **validação externa**, não
-treino: são vídeos do YouTube em AAC, e a regra do projeto não permite treinar
-modelo publicável com material de terceiros. Catálogo em
+piano/teclado**. Validação completa de **58**
+arquivos (55 violões + 3 piano): a regra é **específica** (`Corda` em **37/37**
+instrumentos de corda; **0/3** pianos), mas **não é sensível** — **13 `Teclado`**,
+dos quais **12 são cordas** (7 arpejos de aço + 5 nylon); **19/19 strokes de aço
+são `Corda`**, e o nylon cru vira `Teclado` enquanto o nylon com efeito vira
+`Corda`. `Teclado` contém piano, nylon, guitarra limpa e arpejos: é o falso
+positivo que a ADR-0019 tem de resolver. O dono declarou o material **público e
+autorizou o uso**; a fonte é AAC 127 kbps (lossy), então o corpus é **validação**
+— para treino, o lote próprio continua melhor. Catálogo em
 [`docs/insights/2026-12-12-corpus-de-violaos.md`](docs/insights/2026-12-12-corpus-de-violaos.md).
 
 ## [medido] Análise completa do material com distorção/phaser (2026-12-12)

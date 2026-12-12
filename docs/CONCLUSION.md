@@ -4540,6 +4540,7 @@ motor não são confiáveis nessa cadeia. Caso de borda, não fonte.
 ## 2026-12-12 · Corpus de violões do YouTube
 
 77 m4a (262 min): 52 violões solo (nylon/aço, cru/amp, stroke/arpejo) + 1 mix,
-13 falas e 5 piano (3 solo, 2 mix). Amostra: `Corda` 7/7 cordas, 0/5 pianos; nylon solo 01 `Teclado`; stroke
-`Corda` × arpejo `Indefinido`. Validação externa, não treino (licença de
-terceiros).
+13 falas e 5 piano (3 solo, 2 mix). Validação de 58: `Corda` 37/37 cordas e 0/3
+pianos; 13 `Teclado`, 12 deles cordas (7 arpejos de aço + 5 nylon); 19/19 strokes
+`Corda`; nylon cru `Teclado`, nylon com efeito `Corda`. Dono autorizou o uso
+(material declarado público; AAC lossy — validação).

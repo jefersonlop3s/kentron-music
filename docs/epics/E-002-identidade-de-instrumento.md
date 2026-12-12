@@ -188,11 +188,14 @@ Esse material é **decisivo**, e por três razões que **nenhum** material anter
 > (+0,37 dB × +0,03 do mix). ⇒ A regra atual **não pode ser gate de produto para
 > guitarra limpa**: falseia `Teclado` onde devia abster; a decisão é da ADR-0019.
 > Medição completa em [Material das cordas medido](../insights/2026-12-12-material-das-cordas-medido.md).
-> **Corpus de validação (2026-12-12):** 77 m4a de violões reais (YouTube; 53 solo,
-> nylon e aço, cru × amp, stroke × arpejo) + 5 piano. Amostra de 18: `Corda` em
-> **7/7** instrumentos de corda, mas **nylon solo 01 → `Teclado`** e o mesmo violão muda
-> de `Corda` (stroke) para `Indefinido` (arpejo); **0/5 pianos → `Corda`**. É
-> validação externa, **não** treino (licença de terceiros) — catálogo em
+> **Corpus de validação (2026-12-12):** 77 m4a de violões reais (YouTube; **52
+> solo**, 1 mix, nylon e aço, cru × amp, stroke × arpejo) + 5 piano (3 solo, 2
+> mix). Validação completa de **58** (55 violões + 3 piano): **37 `Corda`** (37/37
+> cordas; **0/3 piano**), **13 `Teclado`** — mas **12 dos 13 são cordas** (7 arpejos
+> de aço + 5 nylon) — e **8 `Indefinido`**. Os **19 strokes de aço são todos
+> `Corda`**; o nylon cru vira `Teclado` e o nylon com efeito vira `Corda`. O dono
+> declarou o material público e autorizou o uso; a fonte é AAC lossy (validação;
+> para treino, o lote próprio segue melhor). Catálogo em
 > [Corpus de violões](../insights/2026-12-12-corpus-de-violaos.md).
 
 **Material instalado (2026-12-04, obrigado):** a biblioteca está no disco
