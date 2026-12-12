@@ -48,6 +48,12 @@ recortes da mesma.
 - **Sem clipar** (pico em −3 dBFS ou menos) e **sem normalizar por pico**: a
   normalização por pico foi um dos defeitos do PoC (o violão entrava 13 dB abaixo).
 
+> **Nota de 2026-12-12:** o lote do E-002 é de **guitarras e violões**; ele usa
+> quatro das seis pastas abaixo (`violao_nylon`, `violao_aco`, `guitarra_limpa`,
+> `guitarra_efeito`). O roteiro exato das 36 tomadas — conteúdo, registros, gestos,
+> captações e nomes — está em [Gravação das cordas](../runbooks/2026-12-12-gravacao-das-cordas.md).
+> As pastas `piano` e `orgao` continuam válidas para um lote futuro.
+
 ## 4. Convenção de pasta (o rótulo vem do caminho)
 
 ```text

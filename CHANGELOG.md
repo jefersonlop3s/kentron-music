@@ -1,4 +1,15 @@
 # Changelog
+## [docs] Roteiro das 36 tomadas de guitarras e violões (E-002) (2026-12-12)
+
+Correção de escopo do dono: o material do E-002 é de **guitarras e violões**, não
+piano/orquestra. Novo runbook
+([`docs/runbooks/2026-12-12-gravacao-das-cordas.md`](docs/runbooks/2026-12-12-gravacao-das-cordas.md))
+fixa **4 classes × 3 registros × 3 gestos = 36 tomadas**, com duas captações
+simultâneas, o conteúdo exato de cada tomada (12 notas, 4 acordes, frase), nomes
+de arquivo, cadeia, checklist, log e o critério de sucesso (transferência entre
+gravações > 0 dB). O plano de coleta e o E-002 apontam para o runbook; o
+piano/orquestra do material original **não** entra neste lote e continua aberto.
+
 ## [feat] Agenda v3: escala por música (assignment) (2026-12-12)
 
 O evento declara **quem toca e em que papéis** (escala geral); agora a agenda sabe

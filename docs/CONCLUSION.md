@@ -4509,3 +4509,9 @@ macOS. Escrever ID3 continua pendente (ação explícita futura).
 `Execucao.atribuicoes` (papel → nomes) aditivo no JSON; editor com "Escala desta
 música"; ponte recusa nome fora da escala do evento. 3 testes Rust, 1 de tela e
 1 E2E macOS.
+
+## 2026-12-12 · Roteiro das 36 tomadas (E-002, guitarras e violões)
+
+Correção do escopo do material (guitarras/violões, não piano/orquestra) e runbook
+das 36 tomadas: 4 classes × 3 registros × 3 gestos, duas captações simultâneas,
+conteúdo e nomes exatos, gates de chegada e critério de transferência.

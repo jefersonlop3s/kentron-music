@@ -159,6 +159,17 @@ Esse material é **decisivo**, e por três razões que **nenhum** material anter
 2. **Vários microfones da MESMA nota, na mesma sala** ⇒ dá para **separar o que é do instrumento do que é da sala/microfone** — o confundidor que **nunca** foi controlado nesta frente;
 3. **Real, não sampler** ⇒ **o rótulo é o objeto**: um violino de orquestra gravado em Berlim **é** uma corda friccionada (F7 mostrou que o “strings” de um sampler **não** é).
 
+> **Correção do dono (2026-12-12):** o material desta frente são **guitarras e
+> violões** — não piano/orquestra. As 36 tomadas do lote são **4 classes × 3
+> registros × 3 gestos**, com duas captações simultâneas onde houver equipamento:
+> o roteiro completo (notas, acordes, frase, nomes, cadeia, checklist e critério)
+> está em [Gravação das cordas para o E-002](../runbooks/2026-12-12-gravacao-das-cordas.md).
+> O que isso muda: a aceitação (a) passa a ser provada com **nylon × aço ×
+> guitarra limpa × guitarra com efeito** no mesmo registro; a (b) e a (c) usam os
+> 3 registros e as 2 captações; o controle negativo (d) é o SampleTank no mesmo
+> microfone; e a (e) é a abstenção do nylon. A parte de piano/orquestra do
+> material original **não** entra neste lote e continua aberta.
+
 **Material instalado (2026-12-04, obrigado):** a biblioteca está no disco
 (`/Users/Shared/IK Multimedia`, ~5,7 GB) e o SampleTank voltou a carregar os timbres
 após corrigir o `LibraryPath` quebrado. **Primeira medição controlada feita** —
@@ -207,7 +218,7 @@ O épico **não se resolve por parâmetro**: exige decisão registrada, porque t
 3. **Qual é a SAÍDA e seu escopo:** família × instrumento × confiança × **abstenção** — e onde entra na **cifra**, na **partitura** e no **registro** (a cifra já escolhe acorde × linha pelo sinal de textura);
 4. **O limite declarado:** a identidade é do **som gravado** (com sala, microfone e produção), **não** da partitura da obra; e o motor **não** afirma instrumento que não pode provar.
 
-**Dependências:** E-001 (F3–F7) como base de evidência · biblioteca própria (a instalar — espaço; obrigado) · ADR-0019 (a escrever). A **taxonomia de textura** já aceita (E-001 F3.5) segue valendo **independentemente** deste épico.
+**Dependências:** E-001 (F3–F7) como base de evidência · **as 36 tomadas de guitarras e violões** ([roteiro](../runbooks/2026-12-12-gravacao-das-cordas.md), correção de 2026-12-12) · ADR-0019 (a escrever). A **taxonomia de textura** já aceita (E-001 F3.5) segue valendo **independentemente** deste épico.
 
 **O que NÃO depende deste épico:** a **textura de naipe** (linha de seção × bloco de acorde) e a **detecção de cauda** — ambas entregues, validadas e em uso.
 
