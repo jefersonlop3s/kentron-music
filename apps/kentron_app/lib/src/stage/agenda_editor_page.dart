@@ -132,6 +132,10 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
           titulo: execucao.titulo,
           versao: execucao.versao,
           tom: execucao.tom,
+          atribuicoes: <String, Set<String>>{
+            for (final AtribuicaoAgenda atribuicao in execucao.atribuicoes)
+              atribuicao.papel: atribuicao.nomes.toSet(),
+          },
         ),
       );
     }
@@ -237,6 +241,118 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
     setState(() {});
   }
 
+  /// Os nomes da escala do evento, em minúsculas, para filtrar atribuições.
+  Set<String> get _nomesDaEscala => _participantes
+      .map((_ParticipanteEditavel pessoa) => pessoa.nome.text.trim())
+      .where((String nome) => nome.isNotEmpty)
+      .map((String nome) => nome.toLowerCase())
+      .toSet();
+
+  /// Os papéis declarados hoje pelos participantes (união, sem repetir).
+  List<String> get _papeisDoEvento {
+    final papeis = <String>{};
+    for (final _ParticipanteEditavel pessoa in _participantes) {
+      for (final String papel in pessoa.papeis.text.split(',')) {
+        final limpo = papel.trim();
+        if (limpo.isNotEmpty) papeis.add(limpo);
+      }
+    }
+    final lista = papeis.toList()
+      ..sort(
+        (String a, String b) => a.toLowerCase().compareTo(b.toLowerCase()),
+      );
+    return lista;
+  }
+
+  /// Abre a escala **desta música**: para cada papel, quem toca nela.
+  Future<void> _editarEscala(int indice) async {
+    final l10n = CoreL10n.of(context);
+    final papeis = _papeisDoEvento;
+    final nomes = _participantes
+        .map((_ParticipanteEditavel pessoa) => pessoa.nome.text.trim())
+        .where((String nome) => nome.isNotEmpty)
+        .toList(growable: false);
+    if (papeis.isEmpty || nomes.isEmpty) {
+      setState(() => _erro = l10n.agendaScaleSemEscala);
+      return;
+    }
+    final selecao = <String, Set<String>>{
+      for (final MapEntry<String, Set<String>> entrada
+          in _execucoes[indice].atribuicoes.entries)
+        entrada.key: entrada.value.toSet(),
+    };
+    final confirmado = await showDialog<bool>(
+      context: context,
+      builder: (dialogo) => StatefulBuilder(
+        builder: (contexto, setDialogo) => AlertDialog(
+          title: Text(l10n.agendaExecutionScale),
+          content: SizedBox(
+            width: double.maxFinite,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    l10n.agendaScaleAjuda,
+                    style: Theme.of(contexto).textTheme.bodySmall,
+                  ),
+                  const SizedBox(height: 12),
+                  for (final String papel in papeis) ...<Widget>[
+                    Text(papel, style: Theme.of(contexto).textTheme.titleSmall),
+                    const SizedBox(height: 4),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      children: <Widget>[
+                        for (final String nome in nomes)
+                          FilterChip(
+                            label: Text(nome),
+                            selected: selecao[papel]?.contains(nome) ?? false,
+                            onSelected: (bool marcado) {
+                              setDialogo(() {
+                                final conjunto = selecao.putIfAbsent(
+                                  papel,
+                                  () => <String>{},
+                                );
+                                if (marcado) {
+                                  conjunto.add(nome);
+                                } else {
+                                  conjunto.remove(nome);
+                                }
+                              });
+                            },
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(dialogo).pop(false),
+              child: Text(l10n.comumCancelar),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogo).pop(true),
+              child: Text(l10n.comumSalvar),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (confirmado != true || !mounted) return;
+    setState(() {
+      _execucoes[indice].atribuicoes = <String, Set<String>>{
+        for (final MapEntry<String, Set<String>> entrada in selecao.entries)
+          if (entrada.value.isNotEmpty) entrada.key: entrada.value,
+      };
+    });
+  }
+
   Future<void> _salvar() async {
     final CoreL10n l10n = CoreL10n.of(context);
     final String nome = _nome.text.trim();
@@ -269,11 +385,36 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
                 songId: execucao.songId,
                 versao: _textoOuNulo(execucao.versao.text),
                 tom: execucao.tom,
+                // Só nomes que ainda estão na escala do evento: quem saiu da
+                // escala não deixa atribuição pendurada, e o núcleo também
+                // recusaria (fail-loud duplo).
+                atribuicoes: execucao.atribuicoes.entries
+                    .map(
+                      (MapEntry<String, Set<String>> entrada) =>
+                          AtribuicaoAgenda(
+                            papel: entrada.key,
+                            nomes: entrada.value
+                                .where(
+                                  (String nome) => _nomesDaEscala.contains(
+                                    nome.toLowerCase(),
+                                  ),
+                                )
+                                .toList(growable: false),
+                          ),
+                    )
+                    .where(
+                      (AtribuicaoAgenda atribuicao) =>
+                          atribuicao.nomes.isNotEmpty,
+                    )
+                    .toList(growable: false),
               ),
             )
             .toList(growable: false),
         participantes: _participantes
-            .where((_ParticipanteEditavel pessoa) => pessoa.nome.text.trim().isNotEmpty)
+            .where(
+              (_ParticipanteEditavel pessoa) =>
+                  pessoa.nome.text.trim().isNotEmpty,
+            )
             .map(
               (_ParticipanteEditavel pessoa) => ParticipanteAgenda(
                 nome: pessoa.nome.text.trim(),
@@ -382,6 +523,7 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
               onRemover: () => _removerExecucao(indice),
               onTom: (String? tom) =>
                   setState(() => _execucoes[indice].tom = _textoOuNulo(tom)),
+              onEscala: () => _editarEscala(indice),
             ),
           Align(
             alignment: Alignment.centerLeft,
@@ -521,9 +663,7 @@ class _SeletorDeObraState extends State<_SeletorDeObra> {
   List<SongSummary> get _visiveis {
     final String filtro = _filtro.text.trim().toLowerCase();
     return _obras
-        .where(
-          (SongSummary obra) => !widget.jaNoEvento.contains(obra.id),
-        )
+        .where((SongSummary obra) => !widget.jaNoEvento.contains(obra.id))
         .where(
           (SongSummary obra) =>
               filtro.isEmpty || obra.title.toLowerCase().contains(filtro),
@@ -536,7 +676,11 @@ class _SeletorDeObraState extends State<_SeletorDeObra> {
     final CoreL10n l10n = CoreL10n.of(context);
     return AlertDialog(
       title: Text(l10n.agendaPickSong),
-      content: SizedBox(width: double.maxFinite, height: 360, child: _corpo(l10n)),
+      content: SizedBox(
+        width: double.maxFinite,
+        height: 360,
+        child: _corpo(l10n),
+      ),
       actions: <Widget>[
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
@@ -610,7 +754,9 @@ class _ExecucaoEditavel {
     required this.titulo,
     String? versao,
     this.tom,
-  }) : versao = TextEditingController(text: versao ?? '');
+    Map<String, Set<String>>? atribuicoes,
+  }) : versao = TextEditingController(text: versao ?? ''),
+       atribuicoes = atribuicoes ?? <String, Set<String>>{};
 
   /// O id da obra na biblioteca — é ele que o núcleo grava na execução.
   final String songId;
@@ -623,6 +769,9 @@ class _ExecucaoEditavel {
 
   /// Tom declarado para o evento, ou `null` para "não declarado".
   String? tom;
+
+  /// A escala **desta música**: papel → nomes. Vazio = escala do evento.
+  Map<String, Set<String>> atribuicoes;
 }
 
 /// Uma execução na lista: obra, versão e o tom daquele evento.
@@ -633,6 +782,7 @@ class _LinhaDaExecucao extends StatelessWidget {
     required this.l10n,
     required this.onRemover,
     required this.onTom,
+    required this.onEscala,
   });
 
   final _ExecucaoEditavel execucao;
@@ -640,6 +790,7 @@ class _LinhaDaExecucao extends StatelessWidget {
   final CoreL10n l10n;
   final VoidCallback onRemover;
   final ValueChanged<String?> onTom;
+  final VoidCallback onEscala;
 
   @override
   Widget build(BuildContext context) {
@@ -700,6 +851,31 @@ class _LinhaDaExecucao extends StatelessWidget {
                 ),
               ],
             ),
+            const SizedBox(height: 4),
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: Text(
+                    execucao.atribuicoes.isEmpty
+                        ? l10n.agendaScaleEvento
+                        : execucao.atribuicoes.entries
+                              .map(
+                                (MapEntry<String, Set<String>> entrada) =>
+                                    '${entrada.key}: ${entrada.value.join(', ')}',
+                              )
+                              .join(' · '),
+                    style: Theme.of(context).textTheme.bodySmall,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                TextButton.icon(
+                  onPressed: onEscala,
+                  icon: const Icon(Icons.groups_outlined, size: 18),
+                  label: Text(l10n.agendaExecutionScale),
+                ),
+              ],
+            ),
           ],
         ),
       ),
@@ -711,7 +887,6 @@ String _formatarData(DateTime data) =>
     '${data.year.toString().padLeft(4, '0')}-'
     '${data.month.toString().padLeft(2, '0')}-'
     '${data.day.toString().padLeft(2, '0')}';
-
 
 /// Um participante em edição: nome e papéis (texto separado por vírgula).
 class _ParticipanteEditavel {

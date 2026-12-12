@@ -35,8 +35,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::bundle::{
-    BundleError, Execucao, Gravacao, Library, Participante, Setlist, SetlistId, SongBundle, SongId,
-    Tablatura, Versao,
+    Atribuicao, BundleError, Execucao, Gravacao, Library, Participante, Setlist, SetlistId,
+    SongBundle, SongId, Tablatura, Versao,
 };
 use crate::chordpro::{self, ChordProParser};
 
@@ -254,6 +254,17 @@ struct ExecucaoFile {
     versao: Option<String>,
     #[serde(default)]
     tom: Option<String>,
+    /// Aditivo desde 2026-12-12: agenda antiga (sem o campo) lê como sem recorte.
+    #[serde(default)]
+    atribuicoes: Vec<AtribuicaoFile>,
+}
+
+/// A escala de uma música no arquivo da agenda.
+#[derive(Debug, Serialize, Deserialize)]
+struct AtribuicaoFile {
+    papel: String,
+    #[serde(default)]
+    nomes: Vec<String>,
 }
 
 /// One migration step: upgrades the manifest of version `from` to `from + 1`.
@@ -697,6 +708,14 @@ pub fn save_setlist(path: &Path, setlist: &Setlist) -> Result<(), StoreError> {
                 song: entrada.song().as_str().to_owned(),
                 versao: entrada.versao().map(str::to_owned),
                 tom: entrada.tom().map(str::to_owned),
+                atribuicoes: entrada
+                    .atribuicoes()
+                    .iter()
+                    .map(|atribuicao| AtribuicaoFile {
+                        papel: atribuicao.papel().to_owned(),
+                        nomes: atribuicao.nomes().to_vec(),
+                    })
+                    .collect(),
             })
             .collect(),
         participantes: setlist
@@ -732,6 +751,13 @@ pub fn load_setlist(path: &Path, library: &Library) -> Result<Setlist, StoreErro
         }
         if let Some(tom) = entrada.tom {
             execucao = execucao.com_tom(tom);
+        }
+        for atribuicao in entrada.atribuicoes {
+            let mut nova = Atribuicao::nova(atribuicao.papel)?;
+            for nome in atribuicao.nomes {
+                nova = nova.com_nome(nome);
+            }
+            execucao = execucao.com_atribuicao(nova);
         }
         setlist.push_execucao(library, execucao)?;
     }

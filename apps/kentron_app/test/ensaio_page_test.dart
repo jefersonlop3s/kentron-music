@@ -23,11 +23,16 @@ EventoAgenda _evento(String id, String nome, List<String> ids) => EventoAgenda(
   tipo: 'culto',
   execucoes: <ExecucaoAgenda>[
     for (final songId in ids)
-      ExecucaoAgenda(songId: songId, titulo: songId),
+      ExecucaoAgenda(
+        songId: songId,
+        titulo: songId,
+        atribuicoes: const <AtribuicaoAgenda>[],
+      ),
   ],
   core: 'falso',
 
-  participantes: <ParticipanteAgenda>[],);
+  participantes: <ParticipanteAgenda>[],
+);
 
 void main() {
   Future<List<String>> montar(
@@ -92,7 +97,9 @@ void main() {
     expect(abertos.single.split(',').toSet(), <String>{'santo', 'outra'});
   });
 
-  testWidgets('sem evento e sem música, a tela diz o que fazer', (tester) async {
+  testWidgets('sem evento e sem música, a tela diz o que fazer', (
+    tester,
+  ) async {
     await montar(tester);
 
     expect(find.textContaining('Nenhum evento na agenda'), findsOneWidget);

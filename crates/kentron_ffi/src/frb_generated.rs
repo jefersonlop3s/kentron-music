@@ -2248,6 +2248,18 @@ impl SseDecode for crate::bridge::AnaliseSalva {
     }
 }
 
+impl SseDecode for crate::bridge::AtribuicaoAgenda {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_papel = <String>::sse_decode(deserializer);
+        let mut var_nomes = <Vec<String>>::sse_decode(deserializer);
+        return crate::bridge::AtribuicaoAgenda {
+            papel: var_papel,
+            nomes: var_nomes,
+        };
+    }
+}
+
 impl SseDecode for crate::bridge::BaixoTrecho {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -2415,10 +2427,12 @@ impl SseDecode for crate::bridge::EntradaAgenda {
         let mut var_songId = <String>::sse_decode(deserializer);
         let mut var_versao = <Option<String>>::sse_decode(deserializer);
         let mut var_tom = <Option<String>>::sse_decode(deserializer);
+        let mut var_atribuicoes = <Vec<crate::bridge::AtribuicaoAgenda>>::sse_decode(deserializer);
         return crate::bridge::EntradaAgenda {
             song_id: var_songId,
             versao: var_versao,
             tom: var_tom,
+            atribuicoes: var_atribuicoes,
         };
     }
 }
@@ -2486,11 +2500,13 @@ impl SseDecode for crate::bridge::ExecucaoAgenda {
         let mut var_titulo = <String>::sse_decode(deserializer);
         let mut var_versao = <Option<String>>::sse_decode(deserializer);
         let mut var_tom = <Option<String>>::sse_decode(deserializer);
+        let mut var_atribuicoes = <Vec<crate::bridge::AtribuicaoAgenda>>::sse_decode(deserializer);
         return crate::bridge::ExecucaoAgenda {
             song_id: var_songId,
             titulo: var_titulo,
             versao: var_versao,
             tom: var_tom,
+            atribuicoes: var_atribuicoes,
         };
     }
 }
@@ -2659,6 +2675,18 @@ impl SseDecode for Vec<crate::bridge::AcordeComPosicoes> {
         let mut ans_ = Vec::with_capacity(len_ as usize);
         for idx_ in 0..len_ {
             ans_.push(<crate::bridge::AcordeComPosicoes>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::bridge::AtribuicaoAgenda> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::bridge::AtribuicaoAgenda>::sse_decode(deserializer));
         }
         return ans_;
     }
@@ -3930,6 +3958,27 @@ impl flutter_rust_bridge::IntoIntoDart<crate::bridge::AnaliseSalva>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::bridge::AtribuicaoAgenda {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.papel.into_into_dart().into_dart(),
+            self.nomes.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::bridge::AtribuicaoAgenda
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::bridge::AtribuicaoAgenda>
+    for crate::bridge::AtribuicaoAgenda
+{
+    fn into_into_dart(self) -> crate::bridge::AtribuicaoAgenda {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::bridge::BaixoTrecho {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -4131,6 +4180,7 @@ impl flutter_rust_bridge::IntoDart for crate::bridge::EntradaAgenda {
             self.song_id.into_into_dart().into_dart(),
             self.versao.into_into_dart().into_dart(),
             self.tom.into_into_dart().into_dart(),
+            self.atribuicoes.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -4218,6 +4268,7 @@ impl flutter_rust_bridge::IntoDart for crate::bridge::ExecucaoAgenda {
             self.titulo.into_into_dart().into_dart(),
             self.versao.into_into_dart().into_dart(),
             self.tom.into_into_dart().into_dart(),
+            self.atribuicoes.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -5037,6 +5088,14 @@ impl SseEncode for crate::bridge::AnaliseSalva {
     }
 }
 
+impl SseEncode for crate::bridge::AtribuicaoAgenda {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.papel, serializer);
+        <Vec<String>>::sse_encode(self.nomes, serializer);
+    }
+}
+
 impl SseEncode for crate::bridge::BaixoTrecho {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -5147,6 +5206,7 @@ impl SseEncode for crate::bridge::EntradaAgenda {
         <String>::sse_encode(self.song_id, serializer);
         <Option<String>>::sse_encode(self.versao, serializer);
         <Option<String>>::sse_encode(self.tom, serializer);
+        <Vec<crate::bridge::AtribuicaoAgenda>>::sse_encode(self.atribuicoes, serializer);
     }
 }
 
@@ -5199,6 +5259,7 @@ impl SseEncode for crate::bridge::ExecucaoAgenda {
         <String>::sse_encode(self.titulo, serializer);
         <Option<String>>::sse_encode(self.versao, serializer);
         <Option<String>>::sse_encode(self.tom, serializer);
+        <Vec<crate::bridge::AtribuicaoAgenda>>::sse_encode(self.atribuicoes, serializer);
     }
 }
 
@@ -5315,6 +5376,16 @@ impl SseEncode for Vec<crate::bridge::AcordeComPosicoes> {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <crate::bridge::AcordeComPosicoes>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::bridge::AtribuicaoAgenda> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::bridge::AtribuicaoAgenda>::sse_encode(item, serializer);
         }
     }
 }

@@ -10,7 +10,7 @@ const obrasDaBiblioteca = <SongSummary>[
   SongSummary(
     id: 'santo',
     title: 'Santo',
-            titulo: 'Santo',
+    titulo: 'Santo',
     key: 'C',
     sections: 1,
     chords: <String>[],
@@ -20,7 +20,7 @@ const obrasDaBiblioteca = <SongSummary>[
   SongSummary(
     id: 'arranjo-coral',
     title: 'Santo (arranjo do coral)',
-            titulo: 'Santo (arranjo do coral)',
+    titulo: 'Santo (arranjo do coral)',
     key: 'E',
     sections: 1,
     chords: <String>[],
@@ -29,7 +29,8 @@ const obrasDaBiblioteca = <SongSummary>[
   ),
 ];
 
-Future<List<SongSummary>> _biblioteca(String baseDir) async => obrasDaBiblioteca;
+Future<List<SongSummary>> _biblioteca(String baseDir) async =>
+    obrasDaBiblioteca;
 
 Future<List<String>> _tons() async => const <String>['C', 'D', 'E'];
 
@@ -92,9 +93,10 @@ Widget _montar(Widget editor, {void Function(EventoAgenda?)? aoVoltar}) =>
           body: Center(
             child: TextButton(
               onPressed: () async {
-                final resultado = await Navigator.of(context).push<EventoAgenda>(
-                  MaterialPageRoute<EventoAgenda>(builder: (_) => editor),
-                );
+                final resultado = await Navigator.of(context)
+                    .push<EventoAgenda>(
+                      MaterialPageRoute<EventoAgenda>(builder: (_) => editor),
+                    );
                 aoVoltar?.call(resultado);
               },
               child: const Text('abrir editor'),
@@ -117,13 +119,19 @@ const eventoNaAgenda = EventoAgenda(
       titulo: 'Santo',
       versao: 'versão do coral',
       tom: 'D',
+      atribuicoes: <AtribuicaoAgenda>[],
     ),
   ],
   core: 'falso 0.0.0',
 
-  participantes: <ParticipanteAgenda>[],);
+  participantes: <ParticipanteAgenda>[],
+);
 
-Future<void> _abrirEditor(WidgetTester tester, Widget editor, {void Function(EventoAgenda?)? aoVoltar}) async {
+Future<void> _abrirEditor(
+  WidgetTester tester,
+  Widget editor, {
+  void Function(EventoAgenda?)? aoVoltar,
+}) async {
   await tester.pumpWidget(_montar(editor, aoVoltar: aoVoltar));
   await tester.pumpAndSettle();
   await tester.tap(find.text('abrir editor'));
@@ -251,7 +259,93 @@ void main() {
     expect(espiao.data, isNull, reason: 'data não informada não é inventada');
   });
 
-  testWidgets('sem nome a tela recusa antes de chamar o núcleo', (tester) async {
+  testWidgets('a escala desta música vai para o núcleo recortada', (
+    tester,
+  ) async {
+    final espiao = SalvarEspiao();
+    await _abrirEditor(
+      tester,
+      AgendaEditorPage(
+        diretorioBase: '/tmp/biblioteca',
+        carregarBiblioteca: _biblioteca,
+        tons: _tons,
+        relogio: () => DateTime.utc(2026, 11, 27, 19, 30, 5),
+        salvar: espiao.chamar,
+      ),
+    );
+
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Event name'),
+      'Culto da noite',
+    );
+    await tester.tap(find.text('Add song'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Santo'));
+    await tester.pumpAndSettle();
+
+    // A escala do evento: Ana e Bia no vocal.
+    await tester.scrollUntilVisible(
+      find.text('Add participant'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Add participant'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'Name').first, 'Ana');
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Roles (keys, vocals…)').first,
+      'voz',
+    );
+    await tester.scrollUntilVisible(
+      find.text('Add participant'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Add participant'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'Name').last, 'Bia');
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Roles (keys, vocals…)').last,
+      'voz',
+    );
+
+    // Nesta música, só a Ana canta.
+    await tester.scrollUntilVisible(
+      find.text("This song's roster"),
+      -300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text("This song's roster"));
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(of: find.byType(AlertDialog), matching: find.text('voz')),
+      findsOneWidget,
+    );
+    await tester.tap(find.widgetWithText(FilterChip, 'Ana'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await tester.pumpAndSettle();
+
+    // O resumo aparece no cartão da execução.
+    expect(find.text('voz: Ana'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.text('Save event'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Save event'));
+    await tester.pumpAndSettle();
+
+    final atribuicoes = espiao.execucoes!.single.atribuicoes;
+    expect(atribuicoes, hasLength(1));
+    expect(atribuicoes.single.papel, 'voz');
+    expect(atribuicoes.single.nomes, <String>['Ana']);
+  });
+
+  testWidgets('sem nome a tela recusa antes de chamar o núcleo', (
+    tester,
+  ) async {
     final espiao = SalvarEspiao();
     await _abrirEditor(
       tester,
@@ -315,55 +409,60 @@ void main() {
     await tester.tap(find.text('Save event'));
     await tester.pumpAndSettle();
 
-    expect(find.text('The date must be written as YYYY-MM-DD.'), findsOneWidget);
+    expect(
+      find.text('The date must be written as YYYY-MM-DD.'),
+      findsOneWidget,
+    );
     expect(espiao.chamadas, 0);
   });
 
-  testWidgets('a recusa do núcleo aparece na tela e o formulário continua ali', (
-    tester,
-  ) async {
-    final espiao = SalvarEspiao()..erro = StateError('obra usada na agenda: Santo');
-    EventoAgenda? devolvido;
-    await _abrirEditor(
-      tester,
-      AgendaEditorPage(
-        diretorioBase: '/tmp/biblioteca',
-        carregarBiblioteca: _biblioteca,
-        tons: _tons,
-        salvar: espiao.chamar,
-      ),
-      aoVoltar: (EventoAgenda? evento) => devolvido = evento,
-    );
+  testWidgets(
+    'a recusa do núcleo aparece na tela e o formulário continua ali',
+    (tester) async {
+      final espiao = SalvarEspiao()
+        ..erro = StateError('obra usada na agenda: Santo');
+      EventoAgenda? devolvido;
+      await _abrirEditor(
+        tester,
+        AgendaEditorPage(
+          diretorioBase: '/tmp/biblioteca',
+          carregarBiblioteca: _biblioteca,
+          tons: _tons,
+          salvar: espiao.chamar,
+        ),
+        aoVoltar: (EventoAgenda? evento) => devolvido = evento,
+      );
 
-    await tester.enterText(
-      find.widgetWithText(TextField, 'Event name'),
-      'Culto da noite',
-    );
-    await tester.scrollUntilVisible(
-      find.text('Save event'),
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.scrollUntilVisible(
-      find.text('Save event'),
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.tap(find.text('Save event'));
-    await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Event name'),
+        'Culto da noite',
+      );
+      await tester.scrollUntilVisible(
+        find.text('Save event'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.scrollUntilVisible(
+        find.text('Save event'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('Save event'));
+      await tester.pumpAndSettle();
 
-    expect(find.text('Could not save the event'), findsOneWidget);
-    expect(
-      find.textContaining('obra usada na agenda: Santo'),
-      findsOneWidget,
-      reason: 'a mensagem do núcleo vem inteira, sem resumo',
-    );
-    // O editor continua aberto com o que foi digitado: nada se perdeu.
-    expect(find.text('abrir editor'), findsNothing);
-    expect(find.text('Culto da noite'), findsOneWidget);
-    // E nada foi dado como salvo.
-    expect(devolvido, isNull);
-  });
+      expect(find.text('Could not save the event'), findsOneWidget);
+      expect(
+        find.textContaining('obra usada na agenda: Santo'),
+        findsOneWidget,
+        reason: 'a mensagem do núcleo vem inteira, sem resumo',
+      );
+      // O editor continua aberto com o que foi digitado: nada se perdeu.
+      expect(find.text('abrir editor'), findsNothing);
+      expect(find.text('Culto da noite'), findsOneWidget);
+      // E nada foi dado como salvo.
+      expect(devolvido, isNull);
+    },
+  );
 
   testWidgets('editar grava no id do evento e não cria outro', (tester) async {
     final espiao = SalvarEspiao();
@@ -408,7 +507,9 @@ void main() {
     expect(espiao.execucoes!.single.tom, 'D');
   });
 
-  testWidgets('remover a execução tira a obra do evento gravado', (tester) async {
+  testWidgets('remover a execução tira a obra do evento gravado', (
+    tester,
+  ) async {
     final espiao = SalvarEspiao();
     await _abrirEditor(
       tester,
@@ -441,7 +542,9 @@ void main() {
     expect(espiao.execucoes, isEmpty, reason: 'o evento fica sem execução');
   });
 
-  testWidgets('o seletor não oferece a obra que já está no evento', (tester) async {
+  testWidgets('o seletor não oferece a obra que já está no evento', (
+    tester,
+  ) async {
     await _abrirEditor(
       tester,
       AgendaEditorPage(
@@ -459,7 +562,10 @@ void main() {
     // `santo` já está no evento: o núcleo recusaria a execução repetida, então a
     // tela não a oferece — mas a outra obra continua ali.
     expect(
-      find.descendant(of: find.byType(AlertDialog), matching: find.text('Santo')),
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.text('Santo'),
+      ),
       findsNothing,
     );
     expect(find.text('Santo (arranjo do coral)'), findsOneWidget);

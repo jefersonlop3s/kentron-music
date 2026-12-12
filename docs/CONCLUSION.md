@@ -4503,3 +4503,9 @@ assinatura (Authenticode é do dono).
 Editar `audio_*` no leitor (vazio remove, `audio_gravacao` intacto), MusicXML
 `miscellaneous-field` e ID3v2 `WOAS`/`WOAF` roteados por host. 9 testes + E2E
 macOS. Escrever ID3 continua pendente (ação explícita futura).
+
+## 2026-12-12 · Agenda v3: escala por música
+
+`Execucao.atribuicoes` (papel → nomes) aditivo no JSON; editor com "Escala desta
+música"; ponte recusa nome fora da escala do evento. 3 testes Rust, 1 de tela e
+1 E2E macOS.

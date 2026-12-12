@@ -82,6 +82,8 @@ pub enum BundleError {
     EmptySetlistName,
     /// The participant name is empty or whitespace-only.
     EmptyParticipantName,
+    /// The role assigned to a song is empty or whitespace-only.
+    EmptyRoleName,
     /// The library already holds a song with this identifier.
     DuplicateSong(SongId),
     /// The setlist already holds this song.
@@ -103,6 +105,7 @@ impl BundleError {
             Self::MissingTitle => "bundle.title.missing",
             Self::EmptySetlistName => "setlist.name.empty",
             Self::EmptyParticipantName => "setlist.participant.name.empty",
+            Self::EmptyRoleName => "setlist.role.name.empty",
             Self::DuplicateSong(_) => "bundle.song.duplicate",
             Self::DuplicateSetlistEntry(_) => "setlist.entry.duplicate",
             Self::MissingSong(_) => "setlist.song.missing",
@@ -119,6 +122,7 @@ impl fmt::Display for BundleError {
             Self::MissingTitle => write!(f, "song has no title in its metadata"),
             Self::EmptySetlistName => write!(f, "setlist name must not be empty"),
             Self::EmptyParticipantName => write!(f, "participant name must not be empty"),
+            Self::EmptyRoleName => write!(f, "role name must not be empty"),
             Self::DuplicateSong(id) => write!(f, "song id already in library: {id}"),
             Self::DuplicateSetlistEntry(id) => write!(f, "song already in setlist: {id}"),
             Self::MissingSong(id) => write!(f, "song not in library: {id}"),
@@ -607,6 +611,7 @@ pub struct Execucao {
     song: SongId,
     versao: Option<String>,
     tom: Option<String>,
+    atribuicoes: Vec<Atribuicao>,
 }
 
 impl Execucao {
@@ -617,6 +622,7 @@ impl Execucao {
             song,
             versao: None,
             tom: None,
+            atribuicoes: Vec::new(),
         }
     }
 
@@ -658,6 +664,85 @@ impl Execucao {
     #[must_use]
     pub fn tom(&self) -> Option<&str> {
         self.tom.as_deref()
+    }
+
+    /// As atribuições **desta música** (papel → quem toca no evento).
+    #[must_use]
+    pub fn atribuicoes(&self) -> &[Atribuicao] {
+        &self.atribuicoes
+    }
+
+    /// Declara (ou substitui) a atribuição de um papel nesta execução.
+    ///
+    /// O mesmo papel não entra duas vezes: a segunda chamada o substitui — é o
+    /// que a tela faz quando o líder remarca "voz" para outra pessoa.
+    #[must_use]
+    pub fn com_atribuicao(mut self, atribuicao: Atribuicao) -> Self {
+        if let Some(existente) = self
+            .atribuicoes
+            .iter_mut()
+            .find(|a| a.papel.eq_ignore_ascii_case(&atribuicao.papel))
+        {
+            *existente = atribuicao;
+        } else {
+            self.atribuicoes.push(atribuicao);
+        }
+        self
+    }
+}
+
+/// A **escala de uma música**: o papel e quem o toca naquela execução.
+///
+/// O evento declara a escala geral (quem toca e em que papéis); a atribuição por
+/// música diz o recorte daquela obra — "nesta, o violão é do João". Vazio é a
+/// ausência de recorte: a música usa a escala do evento, e o relatório não
+/// inventa diferença onde não há.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Atribuicao {
+    papel: String,
+    nomes: Vec<String>,
+}
+
+impl Atribuicao {
+    /// Cria a atribuição de um papel com nome não vazio.
+    ///
+    /// # Errors
+    ///
+    /// Papel vazio ou só espaços.
+    pub fn nova(papel: impl Into<String>) -> Result<Self, BundleError> {
+        let papel = papel.into();
+        let papel = papel.trim();
+        if papel.is_empty() {
+            return Err(BundleError::EmptyRoleName);
+        }
+        Ok(Self {
+            papel: papel.to_owned(),
+            nomes: Vec::new(),
+        })
+    }
+
+    /// Acrescenta quem toca o papel nesta música. Vazio não entra; o mesmo nome
+    /// não duplica (a comparação ignora caixa, como nos papéis).
+    #[must_use]
+    pub fn com_nome(mut self, nome: impl Into<String>) -> Self {
+        let nome = nome.into();
+        let nome = nome.trim();
+        if !nome.is_empty() && !self.nomes.iter().any(|n| n.eq_ignore_ascii_case(nome)) {
+            self.nomes.push(nome.to_owned());
+        }
+        self
+    }
+
+    /// O papel atribuído (`voz`, `violão`, `teclado`…).
+    #[must_use]
+    pub fn papel(&self) -> &str {
+        &self.papel
+    }
+
+    /// Quem toca o papel nesta música, na ordem declarada.
+    #[must_use]
+    pub fn nomes(&self) -> &[String] {
+        &self.nomes
     }
 }
 

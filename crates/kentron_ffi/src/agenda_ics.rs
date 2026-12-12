@@ -103,6 +103,7 @@ mod tests {
                 titulo: "Eu Sou Livre".to_owned(),
                 versao: None,
                 tom: Some("G".to_owned()),
+                atribuicoes: Vec::new(),
             }],
             participantes: Vec::new(),
             core: "kentron_ffi 0.0.0".to_owned(),

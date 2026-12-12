@@ -2473,6 +2473,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  AtribuicaoAgenda dco_decode_atribuicao_agenda(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return AtribuicaoAgenda(
+      papel: dco_decode_String(arr[0]),
+      nomes: dco_decode_list_String(arr[1]),
+    );
+  }
+
+  @protected
   BaixoTrecho dco_decode_baixo_trecho(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -2697,12 +2709,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   EntradaAgenda dco_decode_entrada_agenda(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 3)
-      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
     return EntradaAgenda(
       songId: dco_decode_String(arr[0]),
       versao: dco_decode_opt_String(arr[1]),
       tom: dco_decode_opt_String(arr[2]),
+      atribuicoes: dco_decode_list_atribuicao_agenda(arr[3]),
     );
   }
 
@@ -2749,13 +2762,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ExecucaoAgenda dco_decode_execucao_agenda(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 4)
-      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
     return ExecucaoAgenda(
       songId: dco_decode_String(arr[0]),
       titulo: dco_decode_String(arr[1]),
       versao: dco_decode_opt_String(arr[2]),
       tom: dco_decode_opt_String(arr[3]),
+      atribuicoes: dco_decode_list_atribuicao_agenda(arr[4]),
     );
   }
 
@@ -2891,6 +2905,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   List<AcordeComPosicoes> dco_decode_list_acorde_com_posicoes(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_acorde_com_posicoes).toList();
+  }
+
+  @protected
+  List<AtribuicaoAgenda> dco_decode_list_atribuicao_agenda(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_atribuicao_agenda).toList();
   }
 
   @protected
@@ -3719,6 +3739,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  AtribuicaoAgenda sse_decode_atribuicao_agenda(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_papel = sse_decode_String(deserializer);
+    var var_nomes = sse_decode_list_String(deserializer);
+    return AtribuicaoAgenda(papel: var_papel, nomes: var_nomes);
+  }
+
+  @protected
   BaixoTrecho sse_decode_baixo_trecho(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_inicioS = sse_decode_f_32(deserializer);
@@ -3952,7 +3980,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_songId = sse_decode_String(deserializer);
     var var_versao = sse_decode_opt_String(deserializer);
     var var_tom = sse_decode_opt_String(deserializer);
-    return EntradaAgenda(songId: var_songId, versao: var_versao, tom: var_tom);
+    var var_atribuicoes = sse_decode_list_atribuicao_agenda(deserializer);
+    return EntradaAgenda(
+      songId: var_songId,
+      versao: var_versao,
+      tom: var_tom,
+      atribuicoes: var_atribuicoes,
+    );
   }
 
   @protected
@@ -4009,11 +4043,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_titulo = sse_decode_String(deserializer);
     var var_versao = sse_decode_opt_String(deserializer);
     var var_tom = sse_decode_opt_String(deserializer);
+    var var_atribuicoes = sse_decode_list_atribuicao_agenda(deserializer);
     return ExecucaoAgenda(
       songId: var_songId,
       titulo: var_titulo,
       versao: var_versao,
       tom: var_tom,
+      atribuicoes: var_atribuicoes,
     );
   }
 
@@ -4172,6 +4208,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var ans_ = <AcordeComPosicoes>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(sse_decode_acorde_com_posicoes(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<AtribuicaoAgenda> sse_decode_list_atribuicao_agenda(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <AtribuicaoAgenda>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_atribuicao_agenda(deserializer));
     }
     return ans_;
   }
@@ -5349,6 +5399,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_atribuicao_agenda(
+    AtribuicaoAgenda self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.papel, serializer);
+    sse_encode_list_String(self.nomes, serializer);
+  }
+
+  @protected
   void sse_encode_baixo_trecho(BaixoTrecho self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_f_32(self.inicioS, serializer);
@@ -5555,6 +5615,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.songId, serializer);
     sse_encode_opt_String(self.versao, serializer);
     sse_encode_opt_String(self.tom, serializer);
+    sse_encode_list_atribuicao_agenda(self.atribuicoes, serializer);
   }
 
   @protected
@@ -5599,6 +5660,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.titulo, serializer);
     sse_encode_opt_String(self.versao, serializer);
     sse_encode_opt_String(self.tom, serializer);
+    sse_encode_list_atribuicao_agenda(self.atribuicoes, serializer);
   }
 
   @protected
@@ -5715,6 +5777,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
       sse_encode_acorde_com_posicoes(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_atribuicao_agenda(
+    List<AtribuicaoAgenda> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_atribuicao_agenda(item, serializer);
     }
   }
 

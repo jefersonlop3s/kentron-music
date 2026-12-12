@@ -154,10 +154,28 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     final obras = <SongSummary>[
-      _obra('1', 'Eu Sou Livre', 'David Quinlan', audio: true, acordes: ['G', 'D', 'Em', 'C']),
-      _obra('2', 'Nada Mais', 'David Quinlan', audio: true, acordes: ['C', 'G', 'Am', 'F']),
+      _obra(
+        '1',
+        'Eu Sou Livre',
+        'David Quinlan',
+        audio: true,
+        acordes: ['G', 'D', 'Em', 'C'],
+      ),
+      _obra(
+        '2',
+        'Nada Mais',
+        'David Quinlan',
+        audio: true,
+        acordes: ['C', 'G', 'Am', 'F'],
+      ),
       _obra('3', 'Incondicional', 'Oficina G3', acordes: ['D', 'A', 'Bm', 'G']),
-      _obra('4', 'Ousado Amor', 'David Quinlan', audio: true, acordes: ['E', 'B', 'C#m', 'A']),
+      _obra(
+        '4',
+        'Ousado Amor',
+        'David Quinlan',
+        audio: true,
+        acordes: ['E', 'B', 'C#m', 'A'],
+      ),
       _obra('5', 'Meus Passos', 'Oficina G3', acordes: ['Am', 'F', 'C', 'G']),
       _obra('6', 'A Ele', 'Oficina G3', acordes: ['G', 'C', 'D']),
     ];
@@ -176,10 +194,7 @@ void main() {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
-    final controle = ControleDeIdioma(
-      const Locale('pt'),
-      salvar: (_) async {},
-    );
+    final controle = ControleDeIdioma(const Locale('pt'), salvar: (_) async {});
     await tester.pumpWidget(
       KentronApp(idiomas: controle, home: const AjustesPage()),
     );
@@ -202,31 +217,50 @@ void main() {
         data: '2026-12-13',
         tipo: 'culto',
         execucoes: <ExecucaoAgenda>[
-          ExecucaoAgenda(songId: '1', titulo: 'Eu Sou Livre', tom: 'G'),
-          ExecucaoAgenda(songId: '4', titulo: 'Ousado Amor', tom: 'E'),
-          ExecucaoAgenda(songId: '2', titulo: 'Nada Mais', tom: 'C'),
+          ExecucaoAgenda(
+            songId: '1',
+            titulo: 'Eu Sou Livre',
+            tom: 'G',
+            atribuicoes: <AtribuicaoAgenda>[],
+          ),
+          ExecucaoAgenda(
+            songId: '4',
+            titulo: 'Ousado Amor',
+            tom: 'E',
+            atribuicoes: <AtribuicaoAgenda>[],
+          ),
+          ExecucaoAgenda(
+            songId: '2',
+            titulo: 'Nada Mais',
+            tom: 'C',
+            atribuicoes: <AtribuicaoAgenda>[],
+          ),
         ],
         core: 'kentron_ffi 0.0.0',
-      
-        participantes: <ParticipanteAgenda>[],),
+
+        participantes: <ParticipanteAgenda>[],
+      ),
       const EventoAgenda(
         id: 'ensaio-quarta',
         nome: 'Ensaio de quarta',
         data: '2026-12-16',
         tipo: 'ensaio',
         execucoes: <ExecucaoAgenda>[
-          ExecucaoAgenda(songId: '3', titulo: 'Incondicional', tom: 'D'),
+          ExecucaoAgenda(
+            songId: '3',
+            titulo: 'Incondicional',
+            tom: 'D',
+            atribuicoes: <AtribuicaoAgenda>[],
+          ),
         ],
         core: 'kentron_ffi 0.0.0',
-      
-        participantes: <ParticipanteAgenda>[],),
+
+        participantes: <ParticipanteAgenda>[],
+      ),
     ];
     await tester.pumpWidget(
       _app(
-        AgendaPage(
-          carregarAgenda: (_) async => eventos,
-          diretorioBase: '/tmp',
-        ),
+        AgendaPage(carregarAgenda: (_) async => eventos, diretorioBase: '/tmp'),
       ),
     );
     await tester.pumpAndSettle();
@@ -253,13 +287,14 @@ void main() {
           salvarCifra: (_, _) async =>
               _obra('1', 'Eu Sou Livre', 'David Quinlan', audio: true),
           escolher: () async => '/tmp/musica.mp3',
-          analisar: (_) => Stream<ProgressoAnalise>.fromIterable(<ProgressoAnalise>[
-            ProgressoAnalise(
-              etapa: EtapaAnalise.concluida,
-              fracao: 1,
-              resumo: _resumo(),
-            ),
-          ]),
+          analisar: (_) =>
+              Stream<ProgressoAnalise>.fromIterable(<ProgressoAnalise>[
+                ProgressoAnalise(
+                  etapa: EtapaAnalise.concluida,
+                  fracao: 1,
+                  resumo: _resumo(),
+                ),
+              ]),
         ),
       ),
     );

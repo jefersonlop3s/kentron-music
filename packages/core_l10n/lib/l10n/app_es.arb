@@ -586,5 +586,10 @@
   "linksLerDoArquivo": "Leer del archivo de audio",
   "linksNenhumNoArquivo": "El archivo no trae enlace de YouTube, Deezer o Spotify.",
   "linksSalvos": "Enlaces guardados.",
-  "linksAjuda": "El enlace exacto de la obra evita la versión en vivo o un cover."
+  "linksAjuda": "El enlace exacto de la obra evita la versión en vivo o un cover.",
+  "agendaExecutionScale": "Escala de esta canción",
+  "agendaScaleEvento": "Escala del evento",
+  "agendaScaleAjuda": "Marca quién toca cada papel en esta canción. Sin marcas, vale la escala del evento.",
+  "agendaScaleSemEscala": "Registra los participantes del evento para escalar esta canción.",
+  "agendaScaleVazio": "Nadie marcado: vale la escala del evento."
 }

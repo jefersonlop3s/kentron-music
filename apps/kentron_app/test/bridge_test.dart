@@ -192,7 +192,11 @@ void main() {
           '{title: Santo}\n{key: C}\n{artist: Autor}\n\n[Verse]\n[C]Santo, [G]santo\n[Am]santo\n',
     );
 
-    expect(summary.title, 'Autor, Santo', reason: 'o título de exibição compõe');
+    expect(
+      summary.title,
+      'Autor, Santo',
+      reason: 'o título de exibição compõe',
+    );
     expect(summary.key, 'C');
     expect(summary.artist, 'Autor');
     expect(summary.sections, 1);
@@ -262,10 +266,10 @@ void main() {
     expect(detail.sections, hasLength(1));
     final linha = detail.sections.first.lines.first;
     expect(linha.text, 'Santo, santo');
-    expect(
-      linha.chords.map((ChordMark mark) => mark.chord).toList(),
-      <String>['C', 'G'],
-    );
+    expect(linha.chords.map((ChordMark mark) => mark.chord).toList(), <String>[
+      'C',
+      'G',
+    ]);
     expect(linha.chords.first.position, 0);
     expect(linha.chords.last.position, 7);
     expect(detail.core, startsWith('kentron_ffi '));
@@ -314,7 +318,11 @@ void main() {
   test('a biblioteca que o app salva fica listável e removível', () async {
     final dir = diretorioDeTeste();
 
-    await salvarNaBiblioteca(baseDir: dir.path, id: 'santo', chordpro: cifraCurta);
+    await salvarNaBiblioteca(
+      baseDir: dir.path,
+      id: 'santo',
+      chordpro: cifraCurta,
+    );
     await salvarNaBiblioteca(
       baseDir: dir.path,
       id: 'hino-3',
@@ -331,7 +339,11 @@ void main() {
 
   test('listar_agenda atravessa a ponte e devolve o evento do disco', () async {
     final dir = diretorioDeTeste();
-    await salvarNaBiblioteca(baseDir: dir.path, id: 'santo', chordpro: cifraCurta);
+    await salvarNaBiblioteca(
+      baseDir: dir.path,
+      id: 'santo',
+      chordpro: cifraCurta,
+    );
 
     // A agenda ainda não tem função de escrita na ponte (fica para o próximo
     // incremento): o teste grava o arquivo no formato que o núcleo lê
@@ -359,25 +371,36 @@ void main() {
     expect(culto.core, startsWith('kentron_ffi '));
   });
 
-  test('listar_agenda em pasta inexistente vira exceção, não lista vazia', () async {
-    final dir = diretorioDeTeste();
+  test(
+    'listar_agenda em pasta inexistente vira exceção, não lista vazia',
+    () async {
+      final dir = diretorioDeTeste();
 
-    await expectLater(
-      listarAgenda(baseDir: '${dir.path}/nao-existe'),
-      throwsA(predicate((Object erro) => '$erro'.contains('não existe'))),
-    );
-  });
+      await expectLater(
+        listarAgenda(baseDir: '${dir.path}/nao-existe'),
+        throwsA(predicate((Object erro) => '$erro'.contains('não existe'))),
+      );
+    },
+  );
 
   test('biblioteca sem agenda devolve zero eventos, e não erro', () async {
     final dir = diretorioDeTeste();
-    await salvarNaBiblioteca(baseDir: dir.path, id: 'santo', chordpro: cifraCurta);
+    await salvarNaBiblioteca(
+      baseDir: dir.path,
+      id: 'santo',
+      chordpro: cifraCurta,
+    );
 
     expect(await listarAgenda(baseDir: dir.path), isEmpty);
   });
 
   test('remover obra usada por um evento é recusado pela ponte', () async {
     final dir = diretorioDeTeste();
-    await salvarNaBiblioteca(baseDir: dir.path, id: 'santo', chordpro: cifraCurta);
+    await salvarNaBiblioteca(
+      baseDir: dir.path,
+      id: 'santo',
+      chordpro: cifraCurta,
+    );
     final setlists = Directory('${dir.path}/setlists')..createSync();
     File('${setlists.path}/culto-1.json').writeAsStringSync(
       '{"schema_version":2,"id":"culto-1","name":"Culto da manhã",'
@@ -400,7 +423,11 @@ void main() {
   test('listar biblioteca carrega o id da obra, não só o título', () async {
     final dir = diretorioDeTeste();
     // O id NÃO é o slug do título: é o que a agenda grava.
-    await salvarNaBiblioteca(baseDir: dir.path, id: 'hino-3', chordpro: cifraCurta);
+    await salvarNaBiblioteca(
+      baseDir: dir.path,
+      id: 'hino-3',
+      chordpro: cifraCurta,
+    );
 
     final musicas = await listarBiblioteca(baseDir: dir.path);
     expect(musicas.single.id, 'hino-3');
@@ -409,7 +436,11 @@ void main() {
 
   test('a agenda que o app grava é a agenda que ele lê', () async {
     final dir = diretorioDeTeste();
-    await salvarNaBiblioteca(baseDir: dir.path, id: 'santo', chordpro: cifraCurta);
+    await salvarNaBiblioteca(
+      baseDir: dir.path,
+      id: 'santo',
+      chordpro: cifraCurta,
+    );
     await salvarNaBiblioteca(
       baseDir: dir.path,
       id: 'hino-3',
@@ -423,11 +454,20 @@ void main() {
       data: '2026-11-22',
       tipo: 'culto',
       execucoes: const <EntradaAgenda>[
-        EntradaAgenda(songId: 'santo', versao: 'versão do coral', tom: 'D'),
-        EntradaAgenda(songId: 'hino-3'),
+        EntradaAgenda(
+          songId: 'santo',
+          versao: 'versão do coral',
+          tom: 'D',
+          atribuicoes: <AtribuicaoAgenda>[],
+        ),
+        EntradaAgenda(
+          songId: 'hino-3',
+          atribuicoes: <AtribuicaoAgenda>[],
+        ),
       ],
-    
-      participantes: <ParticipanteAgenda>[],);
+
+      participantes: <ParticipanteAgenda>[],
+    );
 
     expect(gravado.id, 'culto-1');
     expect(gravado.core, startsWith('kentron_ffi '));
@@ -443,7 +483,11 @@ void main() {
       'santo',
       'hino-3',
     ]);
-    expect(culto.execucoes.first.titulo, 'Santo', reason: 'o título vem do bundle');
+    expect(
+      culto.execucoes.first.titulo,
+      'Santo',
+      reason: 'o título vem do bundle',
+    );
     expect(culto.execucoes.first.versao, 'versão do coral');
     expect(culto.execucoes.first.tom, 'D');
     expect(
@@ -455,16 +499,26 @@ void main() {
 
   test('gravar evento com obra fora da biblioteca vira exceção', () async {
     final dir = diretorioDeTeste();
-    await salvarNaBiblioteca(baseDir: dir.path, id: 'santo', chordpro: cifraCurta);
+    await salvarNaBiblioteca(
+      baseDir: dir.path,
+      id: 'santo',
+      chordpro: cifraCurta,
+    );
 
     await expectLater(
       salvarEventoAgenda(
         baseDir: dir.path,
         id: 'culto-1',
         nome: 'Culto da manhã',
-        execucoes: const <EntradaAgenda>[EntradaAgenda(songId: 'fantasma')],
-      
-      participantes: <ParticipanteAgenda>[],),
+        execucoes: const <EntradaAgenda>[
+          EntradaAgenda(
+            songId: 'fantasma',
+            atribuicoes: <AtribuicaoAgenda>[],
+          ),
+        ],
+
+        participantes: <ParticipanteAgenda>[],
+      ),
       throwsA(predicate((Object erro) => '$erro'.contains('fantasma'))),
     );
     // Nada foi gravado: a leitura seguinte continua sendo "sem agenda".
@@ -488,10 +542,16 @@ void main() {
       data: '2026-11-22',
       tipo: 'culto',
       execucoes: const <EntradaAgenda>[
-        EntradaAgenda(songId: 'santo', versao: 'versão do coral', tom: 'D'),
+        EntradaAgenda(
+          songId: 'santo',
+          versao: 'versão do coral',
+          tom: 'D',
+          atribuicoes: <AtribuicaoAgenda>[],
+        ),
       ],
-    
-      participantes: <ParticipanteAgenda>[],);
+
+      participantes: <ParticipanteAgenda>[],
+    );
 
     final novo = await repetirUltimoEvento(
       baseDir: dir.path,
@@ -503,18 +563,29 @@ void main() {
     expect(novo.id, 'culto-2');
     expect(novo.tipo, 'culto', reason: 'o tipo vem do evento anterior');
     expect(novo.execucoes.single.songId, 'santo');
-    expect(novo.execucoes.single.tom, 'E', reason: 'o tom é o da biblioteca agora');
+    expect(
+      novo.execucoes.single.tom,
+      'E',
+      reason: 'o tom é o da biblioteca agora',
+    );
     expect(novo.execucoes.single.versao, 'versão do coral');
 
     // Os dois eventos estão no disco, e o anterior segue com o tom dele.
     final eventos = await listarAgenda(baseDir: dir.path);
-    expect(eventos.map((EventoAgenda e) => e.id), <String>['culto-1', 'culto-2']);
+    expect(eventos.map((EventoAgenda e) => e.id), <String>[
+      'culto-1',
+      'culto-2',
+    ]);
     expect(eventos.first.execucoes.single.tom, 'D');
   });
 
   test('repetir sem evento anterior vira exceção, não evento vazio', () async {
     final dir = diretorioDeTeste();
-    await salvarNaBiblioteca(baseDir: dir.path, id: 'santo', chordpro: cifraCurta);
+    await salvarNaBiblioteca(
+      baseDir: dir.path,
+      id: 'santo',
+      chordpro: cifraCurta,
+    );
 
     await expectLater(
       repetirUltimoEvento(
@@ -522,7 +593,9 @@ void main() {
         novoId: 'culto-2',
         nome: 'Culto da noite',
       ),
-      throwsA(predicate((Object erro) => '$erro'.contains('não há evento anterior'))),
+      throwsA(
+        predicate((Object erro) => '$erro'.contains('não há evento anterior')),
+      ),
     );
     expect(await listarAgenda(baseDir: dir.path), isEmpty);
   });
@@ -531,7 +604,11 @@ void main() {
 
   test('o relatório de uso chega com o uso e com as obras sem ficha', () async {
     final dir = diretorioDeTeste();
-    await salvarNaBiblioteca(baseDir: dir.path, id: 'santo', chordpro: cifraCurta);
+    await salvarNaBiblioteca(
+      baseDir: dir.path,
+      id: 'santo',
+      chordpro: cifraCurta,
+    );
     await salvarNaBiblioteca(
       baseDir: dir.path,
       id: 'hino-3',
@@ -551,11 +628,15 @@ void main() {
       data: '2026-11-22',
       tipo: 'culto',
       execucoes: const <EntradaAgenda>[
-        EntradaAgenda(songId: 'santo'),
-        EntradaAgenda(songId: 'hino-3'),
+        EntradaAgenda(songId: 'santo', atribuicoes: <AtribuicaoAgenda>[]),
+        EntradaAgenda(
+          songId: 'hino-3',
+          atribuicoes: <AtribuicaoAgenda>[],
+        ),
       ],
-    
-      participantes: <ParticipanteAgenda>[],);
+
+      participantes: <ParticipanteAgenda>[],
+    );
     await salvarEventoAgenda(
       baseDir: dir.path,
       id: 'culto-2',
@@ -563,23 +644,34 @@ void main() {
       data: '2026-11-29',
       tipo: 'culto',
       execucoes: const <EntradaAgenda>[
-        EntradaAgenda(songId: 'santo', versao: 'versão do coral'),
-        EntradaAgenda(songId: 'sem-ficha'),
+        EntradaAgenda(
+          songId: 'santo',
+          versao: 'versão do coral',
+          atribuicoes: <AtribuicaoAgenda>[],
+        ),
+        EntradaAgenda(
+          songId: 'sem-ficha',
+          atribuicoes: <AtribuicaoAgenda>[],
+        ),
       ],
-    
-      participantes: <ParticipanteAgenda>[],);
 
-    final relatorio = await relatorioDeUso(baseDir: dir.path, anoCorrente: 2026);
+      participantes: <ParticipanteAgenda>[],
+    );
+
+    final relatorio = await relatorioDeUso(
+      baseDir: dir.path,
+      anoCorrente: 2026,
+    );
 
     expect(relatorio.eventos, 2);
     expect(relatorio.execucoes, 4);
     expect(relatorio.obrasDistintas, 3);
     expect(relatorio.core, startsWith('kentron_ffi '));
-    expect(
-      relatorio.obras.map((ObraDoRelatorio o) => o.titulo),
-      <String>['Santo', 'Hino 3', 'Obra Sem Ficha'],
-      reason: 'mais cantada primeiro, depois por título',
-    );
+    expect(relatorio.obras.map((ObraDoRelatorio o) => o.titulo), <String>[
+      'Santo',
+      'Hino 3',
+      'Obra Sem Ficha',
+    ], reason: 'mais cantada primeiro, depois por título');
     final santo = relatorio.obras.first;
     expect(santo.execucoes, 2);
     expect(santo.publica, isTrue, reason: 'ficha do Cantor Cristão 09');
@@ -592,14 +684,17 @@ void main() {
     }
   });
 
-  test('relatório de uso sem biblioteca vira exceção, não relatório vazio', () async {
-    final dir = diretorioDeTeste();
+  test(
+    'relatório de uso sem biblioteca vira exceção, não relatório vazio',
+    () async {
+      final dir = diretorioDeTeste();
 
-    await expectLater(
-      relatorioDeUso(baseDir: dir.path, anoCorrente: 2026),
-      throwsA(predicate((Object erro) => '$erro'.contains('library.json'))),
-    );
-  });
+      await expectLater(
+        relatorioDeUso(baseDir: dir.path, anoCorrente: 2026),
+        throwsA(predicate((Object erro) => '$erro'.contains('library.json'))),
+      );
+    },
+  );
 
   // ── Áudio: a análise do motor pela ponte (E-005, F1) ────────────────────
   //
@@ -611,8 +706,8 @@ void main() {
     final dados = Uint8List(amostras * 2);
     final dv = ByteData.sublistView(dados);
     for (var i = 0; i < amostras; i++) {
-      final valor =
-          (0.5 * math.sin(2 * math.pi * 440.0 * i / taxa) * 32767).round();
+      final valor = (0.5 * math.sin(2 * math.pi * 440.0 * i / taxa) * 32767)
+          .round();
       dv.setInt16(i * 2, valor, Endian.little);
     }
     final out = Uint8List(44 + dados.length);
@@ -634,49 +729,58 @@ void main() {
     return out;
   }
 
-  test('analisar_audio atravessa a ponte e devolve o resumo do motor', () async {
-    final dir = diretorioDeTeste();
-    final arquivo = File('${dir.path}/senoide.wav')
-      ..writeAsBytesSync(wavDeSenoide(44_100, 44_100));
+  test(
+    'analisar_audio atravessa a ponte e devolve o resumo do motor',
+    () async {
+      final dir = diretorioDeTeste();
+      final arquivo = File('${dir.path}/senoide.wav')
+        ..writeAsBytesSync(wavDeSenoide(44_100, 44_100));
 
-    final resumo = await analisarAudio(caminho: arquivo.path);
+      final resumo = await analisarAudio(caminho: arquivo.path);
 
-    expect(resumo.duracaoS, closeTo(1.0, 0.05));
-    expect(resumo.taxa, 44_100);
-    expect(resumo.motor, startsWith('mir_engine '));
-  });
+      expect(resumo.duracaoS, closeTo(1.0, 0.05));
+      expect(resumo.taxa, 44_100);
+      expect(resumo.motor, startsWith('mir_engine '));
+    },
+  );
 
-  test('analisar_audio em arquivo inexistente vira exceção com o caminho', () async {
-    await expectLater(
-      analisarAudio(caminho: '/nao/existe/audio.wav'),
-      throwsA(predicate((Object erro) => '$erro'.contains('não encontrado'))),
-    );
-  });
+  test(
+    'analisar_audio em arquivo inexistente vira exceção com o caminho',
+    () async {
+      await expectLater(
+        analisarAudio(caminho: '/nao/existe/audio.wav'),
+        throwsA(predicate((Object erro) => '$erro'.contains('não encontrado'))),
+      );
+    },
+  );
 
   // ── Progresso por stream (E-005 F1.1b) ──────────────────────────────────
   //
   // O smoke test que o plano pediu: o evento PRECISA chegar ao Dart. Prova os
   // dois desfechos — sucesso (resumo no último evento) e falha (erro no último).
 
-  test('analisar_audio_com_progresso emite progresso e o resumo no fim', () async {
-    final dir = diretorioDeTeste();
-    final arquivo = File('${dir.path}/senoide.wav')
-      ..writeAsBytesSync(wavDeSenoide(44_100, 44_100));
+  test(
+    'analisar_audio_com_progresso emite progresso e o resumo no fim',
+    () async {
+      final dir = diretorioDeTeste();
+      final arquivo = File('${dir.path}/senoide.wav')
+        ..writeAsBytesSync(wavDeSenoide(44_100, 44_100));
 
-    final eventos = await analisarAudioComProgresso(
-      caminho: arquivo.path,
-    ).toList();
+      final eventos = await analisarAudioComProgresso(
+        caminho: arquivo.path,
+      ).toList();
 
-    expect(eventos, isNotEmpty);
-    expect(eventos.first.etapa, EtapaAnalise.decodificar);
-    expect(eventos.any((e) => e.etapa == EtapaAnalise.analisar), isTrue);
-    final ultimo = eventos.last;
-    expect(ultimo.etapa, EtapaAnalise.concluida);
-    expect(ultimo.fracao, 1.0);
-    expect(ultimo.erro, isNull);
-    expect(ultimo.resumo, isNotNull);
-    expect(ultimo.resumo!.motor, startsWith('mir_engine '));
-  });
+      expect(eventos, isNotEmpty);
+      expect(eventos.first.etapa, EtapaAnalise.decodificar);
+      expect(eventos.any((e) => e.etapa == EtapaAnalise.analisar), isTrue);
+      final ultimo = eventos.last;
+      expect(ultimo.etapa, EtapaAnalise.concluida);
+      expect(ultimo.fracao, 1.0);
+      expect(ultimo.erro, isNull);
+      expect(ultimo.resumo, isNotNull);
+      expect(ultimo.resumo!.motor, startsWith('mir_engine '));
+    },
+  );
 
   test('analisar_audio_com_progresso leva a falha no evento final', () async {
     final eventos = await analisarAudioComProgresso(

@@ -16,28 +16,39 @@ const _culto = EventoAgenda(
   data: '2026-11-22',
   tipo: 'culto',
   execucoes: <ExecucaoAgenda>[
-    ExecucaoAgenda(songId: 'santo', titulo: 'Santo'),
+    ExecucaoAgenda(
+      songId: 'santo',
+      titulo: 'Santo',
+      atribuicoes: <AtribuicaoAgenda>[],
+    ),
     ExecucaoAgenda(
       songId: 'arranjo-coral',
       titulo: 'Santo (arranjo do coral)',
       versao: 'versão do coral',
       tom: 'D',
+      atribuicoes: <AtribuicaoAgenda>[],
     ),
   ],
   core: 'falso 0.0.0',
 
-  participantes: <ParticipanteAgenda>[],);
+  participantes: <ParticipanteAgenda>[],
+);
 
 /// Evento sem data e sem tipo declarados: a tela diz o que falta.
 const _ensaio = EventoAgenda(
   id: 'ensaio-0',
   nome: 'Ensaio de quinta',
   execucoes: <ExecucaoAgenda>[
-    ExecucaoAgenda(songId: 'hino-3', titulo: 'Hino 3'),
+    ExecucaoAgenda(
+      songId: 'hino-3',
+      titulo: 'Hino 3',
+      atribuicoes: <AtribuicaoAgenda>[],
+    ),
   ],
   core: 'falso 0.0.0',
 
-  participantes: <ParticipanteAgenda>[],);
+  participantes: <ParticipanteAgenda>[],
+);
 
 /// Evento sem música: não há setlist a abrir no Modo Palco.
 const _semMusica = EventoAgenda(
@@ -48,7 +59,8 @@ const _semMusica = EventoAgenda(
   execucoes: <ExecucaoAgenda>[],
   core: 'falso 0.0.0',
 
-  participantes: <ParticipanteAgenda>[],);
+  participantes: <ParticipanteAgenda>[],
+);
 
 Future<List<EventoAgenda>> _agenda(List<EventoAgenda> eventos) async => eventos;
 
@@ -267,11 +279,16 @@ void main() {
     data: '2026-11-29',
     tipo: 'ensaio',
     execucoes: <ExecucaoAgenda>[
-      ExecucaoAgenda(songId: 'hino-3', titulo: 'Hino 3'),
+      ExecucaoAgenda(
+        songId: 'hino-3',
+        titulo: 'Hino 3',
+        atribuicoes: <AtribuicaoAgenda>[],
+      ),
     ],
     core: 'falso 0.0.0',
-  
-    participantes: <ParticipanteAgenda>[],);
+
+    participantes: <ParticipanteAgenda>[],
+  );
 
   testWidgets('o botão de novo evento abre o editor e a lista recarrega', (
     tester,

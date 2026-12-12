@@ -1182,5 +1182,10 @@
   "linksLerDoArquivo": "Read from audio file",
   "linksNenhumNoArquivo": "The file has no YouTube, Deezer or Spotify link.",
   "linksSalvos": "Links saved.",
-  "linksAjuda": "The exact song link avoids the live version or a cover."
+  "linksAjuda": "The exact song link avoids the live version or a cover.",
+  "agendaExecutionScale": "This song's roster",
+  "agendaScaleEvento": "Event roster",
+  "agendaScaleAjuda": "Pick who plays each role in this song. Unmarked roles use the event roster.",
+  "agendaScaleSemEscala": "Add the event participants to assign this song.",
+  "agendaScaleVazio": "Nobody marked: the event roster applies."
 }

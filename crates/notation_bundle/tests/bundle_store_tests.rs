@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
 
 use notation_bundle::bundle::{
-    Library, Participante, Setlist, SetlistId, SongBundle, SongId, Tablatura,
+    Atribuicao, Execucao, Library, Participante, Setlist, SetlistId, SongBundle, SongId, Tablatura,
 };
 use notation_bundle::bundle_store::{
     self, LIBRARY_FILE, MANIFEST_FILE, MUSICXML_FILE, SCHEMA_VERSION, SONG_FILE, StoreError,
@@ -306,6 +306,61 @@ fn agenda_guarda_participantes_e_le_agenda_antiga_sem_eles() {
     fs::write(&path, serde_json::to_string(&json).expect("json")).expect("write");
     let antiga = bundle_store::load_setlist(&path, &library).expect("load antiga");
     assert!(antiga.participantes().is_empty());
+}
+
+#[test]
+fn agenda_guarda_a_escala_de_cada_musica_e_le_agenda_antiga_sem_ela() {
+    let scratch = Scratch::new("atribuicoes");
+    let root = scratch.path();
+    let mut library = Library::new();
+    let obra = bundle("santo", "Santo");
+    bundle_store::save_bundle(&root.join("santo"), &obra, None).expect("save bundle");
+    library.add(obra).expect("add");
+
+    let execucao = Execucao::new(SongId::new("santo").expect("id"))
+        .com_atribuicao(
+            Atribuicao::nova("voz")
+                .expect("papel")
+                .com_nome("Ana")
+                .com_nome("Bia"),
+        )
+        .com_atribuicao(Atribuicao::nova("violão").expect("papel").com_nome("João"));
+    let mut setlist = Setlist::new(SetlistId::new("domingo").expect("id"), "Domingo")
+        .expect("setlist")
+        .com_participantes(vec![
+            Participante::novo("Ana").expect("nome").com_papel("voz"),
+            Participante::novo("Bia").expect("nome").com_papel("voz"),
+            Participante::novo("João")
+                .expect("nome")
+                .com_papel("violão"),
+        ]);
+    setlist
+        .push_execucao(&library, execucao)
+        .expect("execução com atribuições");
+
+    let path = root.join("domingo.json");
+    bundle_store::save_setlist(&path, &setlist).expect("save");
+    let loaded = bundle_store::load_setlist(&path, &library).expect("load");
+    let atribuicoes = loaded.entries()[0].atribuicoes();
+    assert_eq!(atribuicoes.len(), 2, "dois papéis nesta música");
+    assert_eq!(atribuicoes[0].papel(), "voz");
+    assert_eq!(atribuicoes[0].nomes(), ["Ana", "Bia"]);
+    assert_eq!(atribuicoes[1].papel(), "violão");
+    assert_eq!(atribuicoes[1].nomes(), ["João"]);
+
+    // Agenda antiga (sem o campo) lê como **sem recorte**: usa a escala do evento.
+    let texto = fs::read_to_string(&path).expect("read");
+    let mut json: serde_json::Value = serde_json::from_str(&texto).expect("json");
+    json["entries"][0]
+        .as_object_mut()
+        .expect("execução")
+        .remove("atribuicoes");
+    fs::write(&path, serde_json::to_string(&json).expect("json")).expect("write");
+    let antiga = bundle_store::load_setlist(&path, &library).expect("load antiga");
+    assert!(
+        antiga.entries()[0].atribuicoes().is_empty(),
+        "sem recorte não é erro"
+    );
 }
 
 #[test]

@@ -2989,6 +2989,18 @@ pub struct ExecucaoAgenda {
     /// Tom declarado para o evento, quando existe. É o tom **daquele culto**,
     /// não o tom original da cifra.
     pub tom: Option<String>,
+    /// A escala **desta música**: papel → quem toca (v3). Vazio = a música usa a
+    /// escala geral do evento.
+    pub atribuicoes: Vec<AtribuicaoAgenda>,
+}
+
+/// A escala de uma música da agenda: o papel e quem o toca naquela execução.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AtribuicaoAgenda {
+    /// `voz`, `violão`, `teclado`, `som`…
+    pub papel: String,
+    /// Os participantes escalados nesse papel nesta música.
+    pub nomes: Vec<String>,
 }
 
 /// Garante que a biblioteca existe: cria o diretório e um **índice vazio** na
@@ -3120,6 +3132,14 @@ fn evento(agenda: &Setlist, library: &Library) -> Result<EventoAgenda, String> {
             titulo: obra.title().to_owned(),
             versao: entrada.versao().map(str::to_owned),
             tom: entrada.tom().map(str::to_owned),
+            atribuicoes: entrada
+                .atribuicoes()
+                .iter()
+                .map(|atribuicao| AtribuicaoAgenda {
+                    papel: atribuicao.papel().to_owned(),
+                    nomes: atribuicao.nomes().to_vec(),
+                })
+                .collect(),
         })
         .collect();
 
@@ -3161,6 +3181,8 @@ pub struct EntradaAgenda {
     pub versao: Option<String>,
     /// Tom declarado para o evento, quando existe.
     pub tom: Option<String>,
+    /// A escala desta música (papel → nomes). Vazio = escala do evento.
+    pub atribuicoes: Vec<AtribuicaoAgenda>,
 }
 
 /// Grava um evento da agenda: cria, ou **atualiza** o evento que já usa o mesmo
@@ -3209,6 +3231,27 @@ pub fn salvar_evento_agenda(
             participante = participante.com_papel(papel);
         }
         lista.push(participante);
+    }
+    // A atribuição por música recorta a escala do evento: nome que não está
+    // nela é erro de digitação, não um músico novo — recusa em vez de gravar
+    // uma agenda que mente sobre quem toca.
+    let escala: Vec<String> = lista
+        .iter()
+        .map(|pessoa| pessoa.nome().to_lowercase())
+        .collect();
+    for (indice, entrada) in execucoes.iter().enumerate() {
+        for atribuicao in &entrada.atribuicoes {
+            for nome in &atribuicao.nomes {
+                if !escala.contains(&nome.trim().to_lowercase()) {
+                    return Err(format!(
+                        "execução {}: {:?} não está na escala do evento ({:?})",
+                        indice + 1,
+                        nome,
+                        atribuicao.papel
+                    ));
+                }
+            }
+        }
     }
     agenda = agenda.com_participantes(lista);
     for (indice, entrada) in execucoes.iter().enumerate() {
@@ -3349,6 +3392,14 @@ fn execucao_da_entrada(entrada: &EntradaAgenda) -> Result<Execucao, String> {
     }
     if let Some(tom) = &entrada.tom {
         execucao = execucao.com_tom(tom);
+    }
+    for atribuicao in &entrada.atribuicoes {
+        let mut nova = notation_bundle::bundle::Atribuicao::nova(&atribuicao.papel)
+            .map_err(|erro| format!("atribuição {:?}: {erro}", atribuicao.papel))?;
+        for nome in &atribuicao.nomes {
+            nova = nova.com_nome(nome);
+        }
+        execucao = execucao.com_atribuicao(nova);
     }
     Ok(execucao)
 }
@@ -5363,6 +5414,7 @@ mod tests {
             song_id: song_id.to_owned(),
             versao: versao.map(str::to_owned),
             tom: tom.map(str::to_owned),
+            atribuicoes: Vec::new(),
         }
     }
 
@@ -5624,6 +5676,64 @@ mod tests {
             ["teclado", "violão"],
             "papéis na ordem declarada"
         );
+    }
+
+    #[test]
+    fn a_agenda_guarda_a_escala_de_cada_musica_e_recusa_nome_fora_dela() {
+        let scratch = Scratch::new("agenda-atribuicoes");
+        biblioteca(scratch.path());
+
+        let mut com_escala = entrada("santo", None, None);
+        com_escala.atribuicoes = vec![AtribuicaoAgenda {
+            papel: "voz".to_owned(),
+            nomes: vec!["Ana".to_owned(), "Bia".to_owned()],
+        }];
+        let evento = salvar_evento_agenda(
+            scratch.base_dir(),
+            "culto".to_owned(),
+            "Culto".to_owned(),
+            None,
+            Some("culto".to_owned()),
+            vec![com_escala],
+            vec![
+                ParticipanteAgenda {
+                    nome: "Ana".to_owned(),
+                    papeis: vec!["voz".to_owned()],
+                },
+                ParticipanteAgenda {
+                    nome: "Bia".to_owned(),
+                    papeis: vec!["voz".to_owned()],
+                },
+            ],
+        )
+        .expect("salvar evento com escala por música");
+        assert_eq!(evento.execucoes[0].atribuicoes.len(), 1);
+
+        let lista = listar_agenda(scratch.base_dir()).expect("listar");
+        let atribuicao = &lista[0].execucoes[0].atribuicoes[0];
+        assert_eq!(atribuicao.papel, "voz");
+        assert_eq!(atribuicao.nomes, ["Ana", "Bia"]);
+
+        // Nome que não está na escala do evento é erro de digitação: recusa.
+        let mut fora = entrada("hino-3", None, None);
+        fora.atribuicoes = vec![AtribuicaoAgenda {
+            papel: "voz".to_owned(),
+            nomes: vec!["Ninguém".to_owned()],
+        }];
+        let erro = salvar_evento_agenda(
+            scratch.base_dir(),
+            "culto-2".to_owned(),
+            "Culto 2".to_owned(),
+            None,
+            None,
+            vec![fora],
+            vec![ParticipanteAgenda {
+                nome: "Ana".to_owned(),
+                papeis: vec!["voz".to_owned()],
+            }],
+        )
+        .expect_err("nome fora da escala não grava");
+        assert!(erro.contains("Ninguém"), "o erro nomeia quem: {erro}");
     }
 
     #[test]

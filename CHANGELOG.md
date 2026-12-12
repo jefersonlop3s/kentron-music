@@ -1,4 +1,16 @@
 # Changelog
+## [feat] Agenda v3: escala por música (assignment) (2026-12-12)
+
+O evento declara **quem toca e em que papéis** (escala geral); agora a agenda sabe
+o recorte de **cada música**: `Execucao.atribuicoes` (papel → nomes), persistido
+em `setlists/*.json` como campo **aditivo** — agenda antiga lê como "sem recorte"
+(usa a escala do evento), sem migração. No editor, cada execução ganha **Escala
+desta música**, com um chip por participante em cada papel e o resumo no cartão;
+sem marcação vale a escala do evento. A ponte recusa nome fora da escala
+(fail-loud contra digitação), e o editor filtra quem saiu da escala. Testes:
+round-trip do armazenamento (com agenda antiga), aceite/recusa na ponte, tela e
+E2E macOS com o núcleo real. `flutter test` **329**.
+
 ## [feat] Links de áudio: edição no leitor e leitura de MusicXML/ID3 (2026-12-12)
 
 Fecha os itens 2, 3 e 5 do desenho do link na obra. **Edição:** a folha "Ouvir"

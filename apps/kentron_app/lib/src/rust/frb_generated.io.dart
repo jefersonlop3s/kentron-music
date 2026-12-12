@@ -45,6 +45,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AnaliseSalva dco_decode_analise_salva(dynamic raw);
 
   @protected
+  AtribuicaoAgenda dco_decode_atribuicao_agenda(dynamic raw);
+
+  @protected
   BaixoTrecho dco_decode_baixo_trecho(dynamic raw);
 
   @protected
@@ -166,6 +169,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<AcordeComPosicoes> dco_decode_list_acorde_com_posicoes(dynamic raw);
+
+  @protected
+  List<AtribuicaoAgenda> dco_decode_list_atribuicao_agenda(dynamic raw);
 
   @protected
   List<BaixoTrecho> dco_decode_list_baixo_trecho(dynamic raw);
@@ -428,6 +434,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AnaliseSalva sse_decode_analise_salva(SseDeserializer deserializer);
 
   @protected
+  AtribuicaoAgenda sse_decode_atribuicao_agenda(SseDeserializer deserializer);
+
+  @protected
   BaixoTrecho sse_decode_baixo_trecho(SseDeserializer deserializer);
 
   @protected
@@ -563,6 +572,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<AcordeComPosicoes> sse_decode_list_acorde_com_posicoes(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<AtribuicaoAgenda> sse_decode_list_atribuicao_agenda(
     SseDeserializer deserializer,
   );
 
@@ -903,6 +917,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_analise_salva(AnaliseSalva self, SseSerializer serializer);
 
   @protected
+  void sse_encode_atribuicao_agenda(
+    AtribuicaoAgenda self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_baixo_trecho(BaixoTrecho self, SseSerializer serializer);
 
   @protected
@@ -1070,6 +1090,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_acorde_com_posicoes(
     List<AcordeComPosicoes> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_atribuicao_agenda(
+    List<AtribuicaoAgenda> self,
     SseSerializer serializer,
   );
 
