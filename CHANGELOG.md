@@ -1,4 +1,14 @@
 # Changelog
+## [feat] Mesh em broadcast: o app encontra o segundo nó na LAN (2026-12-11)
+
+A emenda da ADR-0035 foi **aceita e implementada**: `TransporteBroadcast` (UDP
+40485, broadcast da sub-rede, `/24` no v1) vira o transporte padrão do leitor;
+o multicast fica opcional. **Medido na LAN real** (Terminal do dono): o **app
+macOS** publicou `seq 1` e `seq 2`; a **VM Windows 11** (probe PowerShell, mesmo
+protocolo) recebeu e respondeu ACK; o app contou **`emSync=1`**. Teste:
+`integration_test/mesh_broadcast_test.dart`. **Falta:** o app nos dois nós (o
+build Windows está em preparação) e o teste de latência/ACK na UI.
+
 ## [feat] Alvo Windows criado; build na VM em preparação (2026-12-11)
 
 O dono pediu a versão Windows (a máquina dele é macOS; a VM Windows 11 é LAN). O

@@ -83,4 +83,6 @@ medição**. Emenda:
 - **Risco:** broadcast é ruído para a sub-rede (pacote pequeno, 1 Hz); AP
   isolation continua bloqueando e o fallback local cobre.
 
-**Status da emenda:** **proposta** — aguarda aceite do dono.
+**Status da emenda:** **ACEITA pelo dono em 2026-12-11** — v1 em **broadcast da sub-rede**; multicast opcional. O endereço de broadcast é derivado da interface (`/24` no v1; override por configuração quando o ingresso por QR existir — o endereço pode ir no QR).
+
+**Implementado e medido (2026-12-11):** `TransporteBroadcast` (UDP `40485`, broadcast da sub-rede, `/24`); `PublicadorDeSessao`/`SeguidorDeSessao` como antes. O teste **`integration_test/mesh_broadcast_test.dart`** rodou do Terminal do dono com o **app macOS (líder)** e o **probe PowerShell na VM Windows 11** (seguidor/ACK): a VM recebeu `seq 1` e `seq 2` e respondeu; o app contou **`emSync=1`**. A prova com o **app nos dois nós** depende do build Windows (em preparação).

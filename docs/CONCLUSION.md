@@ -4459,3 +4459,9 @@ entrega estado e ACK. Emenda da ADR-0035 proposta (v1 em broadcast).
 
 `windows/` criado (Flutter 3.50.1), runner Kentron Music Hub, `just_audio_windows`.
 A VM Windows 11 prepara VS Build Tools, Flutter e Rust 1.97.1; build em andamento.
+
+## 2026-12-11 · Mesh em broadcast medido
+
+`TransporteBroadcast` (v1) substitui o multicast como padrão. O app macOS publicou
+e a VM Windows 11 respondeu ACK (emSync=1). Falta o app nos dois nós (build
+Windows).

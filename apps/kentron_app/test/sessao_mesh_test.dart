@@ -1,4 +1,6 @@
 //! O protocolo e os papéis da sessão (ADR-0035), num par em memória.
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/src/stage/sessao_de_palco.dart';
 import 'package:kentron_app/src/stage/sessao_mesh.dart';
@@ -7,6 +9,15 @@ SessaoDePalco _sessao() =>
     SessaoDePalco(musicas: const <String>['a', 'b', 'c']);
 
 void main() {
+
+  test('o broadcast do v1 é o /24 da interface', () {
+    expect(
+      broadcast24(InternetAddress('192.168.6.130')),
+      '192.168.6.255',
+    );
+    expect(broadcast24(InternetAddress('10.0.0.42')), '10.0.0.255');
+  });
+
   test('o estado codifica e decodifica sem perder o que importa', () {
     final msg = MensagemDeSessao.estado(
       sessao: 's1',

@@ -44,12 +44,8 @@ class MensagemDeSessao {
     required String sessao,
     required String device,
     required int seq,
-  }) => MensagemDeSessao._(
-    tipo: 'ack',
-    sessao: sessao,
-    device: device,
-    seq: seq,
-  );
+  }) =>
+      MensagemDeSessao._(tipo: 'ack', sessao: sessao, device: device, seq: seq);
 
   final String tipo;
   final String sessao;
@@ -86,7 +82,8 @@ class MensagemDeSessao {
       final sessao = json['sessao'];
       final device = json['device'];
       final seq = json['seq'];
-      if (tipo is! String || sessao is! String || device is! String) return null;
+      if (tipo is! String || sessao is! String || device is! String)
+        return null;
       if (seq is! int) return null;
       if (tipo == 'estado') {
         final musica = json['musica'];
@@ -103,11 +100,7 @@ class MensagemDeSessao {
         );
       }
       if (tipo == 'ack') {
-        return MensagemDeSessao.ack(
-          sessao: sessao,
-          device: device,
-          seq: seq,
-        );
+        return MensagemDeSessao.ack(sessao: sessao, device: device, seq: seq);
       }
       return null;
     } on Object {
@@ -155,6 +148,95 @@ class TransporteEmMemoria implements TransporteDeSessao {
     _fechado = true;
     await _entrada.close();
   }
+}
+
+/// O transporte real do v1, **depois da medição** (ADR-0035, emenda aceita):
+/// **broadcast da sub-rede**. O endereço é derivado da interface (`/24` no v1);
+/// o multicast fica opcional para redes que o suportam.
+///
+/// Por que não multicast: na LAN medida (host macOS × VM Windows 11, mesma /24)
+/// o multicast devolveu `No route to host` e o **broadcast da sub-rede**
+/// entregou estado e ACK nos dois sentidos
+/// (`docs/insights/2026-12-11-mesh-medido-broadcast-vence-multicast.md`).
+class TransporteBroadcast implements TransporteDeSessao {
+  TransporteBroadcast._(this._socket, this._destinos);
+
+  static const int porta = 40485;
+  final RawDatagramSocket _socket;
+  final List<InternetAddress> _destinos;
+  final StreamController<String> _recebidas =
+      StreamController<String>.broadcast();
+
+  static Future<TransporteBroadcast> abrir() async {
+    final socket = await RawDatagramSocket.bind(
+      InternetAddress.anyIPv4,
+      porta,
+      reuseAddress: true,
+      reusePort: true,
+    );
+    socket.broadcastEnabled = true;
+    final destinos = await enderecosDeBroadcast();
+    final transporte = TransporteBroadcast._(socket, destinos);
+    socket.listen((evento) {
+      if (evento != RawSocketEvent.read) return;
+      final datagrama = socket.receive();
+      if (datagrama == null) return;
+      transporte._recebidas.add(
+        utf8.decode(datagrama.data, allowMalformed: true),
+      );
+    });
+    return transporte;
+  }
+
+  @override
+  void enviar(String dados) {
+    final bytes = utf8.encode(dados);
+    for (final destino in _destinos) {
+      try {
+        _socket.send(bytes, destino, porta);
+      } on Object {
+        // Best-effort: uma interface pode recusar; as outras continuam.
+      }
+    }
+  }
+
+  @override
+  Stream<String> get recebidas => _recebidas.stream;
+
+  @override
+  Future<void> fechar() async {
+    await _recebidas.close();
+    _socket.close();
+  }
+}
+
+/// O broadcast de uma interface IPv4 assumindo `/24` — a regra do v1.
+///
+/// O Dart não expõe a máscara; a medição mostrou que a rede do dono é `/24`. O
+/// override (e o endereço vindo no QR) entra com o ingresso autenticado.
+@visibleForTesting
+String broadcast24(InternetAddress endereco) {
+  final bytes = endereco.rawAddress;
+  return '${bytes[0]}.${bytes[1]}.${bytes[2]}.255';
+}
+
+/// Os endereços de broadcast das interfaces IPv4 não-loopback.
+@visibleForTesting
+Future<List<InternetAddress>> enderecosDeBroadcast() async {
+  final interfaces = await NetworkInterface.list(
+    type: InternetAddressType.IPv4,
+    includeLoopback: false,
+  );
+  final vistos = <String>{};
+  final saida = <InternetAddress>[];
+  for (final interface in interfaces) {
+    for (final endereco in interface.addresses) {
+      if (endereco.rawAddress.length != 4) continue;
+      final texto = broadcast24(endereco);
+      if (vistos.add(texto)) saida.add(InternetAddress(texto));
+    }
+  }
+  return saida;
 }
 
 /// O transporte real: **UDP multicast no link local** (ADR-0035), TTL 1.
@@ -282,10 +364,7 @@ class PublicadorDeSessao extends ChangeNotifier {
 /// O **seguidor**: aplica o estado mais novo (ignora `seq` atrasado), responde
 /// ACK e expõe a última mensagem. Sem mensagem, fica `null` — "sem sync".
 class SeguidorDeSessao extends ChangeNotifier {
-  SeguidorDeSessao({
-    required this.transporte,
-    required this.device,
-  }) {
+  SeguidorDeSessao({required this.transporte, required this.device}) {
     _assinatura = transporte.recebidas.listen(_aoReceber);
   }
 

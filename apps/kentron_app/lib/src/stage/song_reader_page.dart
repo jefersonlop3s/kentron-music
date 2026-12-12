@@ -74,7 +74,7 @@ class SongReaderPage extends StatefulWidget {
     this.abrirUrl = abrirUrlExterna,
     this.carregarSistemaDeNotacao = carregarSistema,
     this.sessao,
-    this.abrirTransporte = TransporteMulticast.abrir,
+    this.abrirTransporte = TransporteBroadcast.abrir,
     this.intervaloRede = const Duration(seconds: 1),
   });
 
