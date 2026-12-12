@@ -1,4 +1,13 @@
 # Changelog
+## [fix] Voltar no desktop: a barra do kit mostra a seta em rota empilhada (2026-12-11)
+
+Bug do dono: ao abrir **Importar música** no desktop **não havia como voltar** —
+o sistema não tem gesto/botão de voltar, e a `KentronAppBar` só desenhava o
+**menu** (quando havia drawer). Agora, se a rota **pode voltar**
+(`Navigator.canPop`), a barra mostra **Voltar** e volta; na raiz continua o menu.
+Vale para **Importar, Backup e Ensaio** (todas empilhadas) em todas as
+plataformas. **1 teste** do kit; `flutter test` **319**.
+
 ## [feat] Windows construído na VM: debug e release (2026-12-11)
 
 O alvo **Windows** foi construído na **VM Windows 11** (LAN): VS Build Tools

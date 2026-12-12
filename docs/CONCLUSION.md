@@ -4471,3 +4471,8 @@ Windows).
 Na VM Windows 11: VS Build Tools, Flutter 3.50.1, Rust 1.97.1 + alvo windows-msvc.
 Debug 149 s, release 559 s; sessão 2/2 e smoke 1/1 no app real. Pacote de 23,5 MB
 copiado para o Mac. Falta assinatura/instalador e a validação visual do dono.
+
+## 2026-12-11 · Voltar no desktop
+
+A `KentronAppBar` mostra Voltar em rota empilhada (Importar/Backup/Ensaio); o
+desktop não tinha saída. 1 teste do kit.

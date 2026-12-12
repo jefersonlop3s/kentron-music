@@ -1,3 +1,4 @@
+import 'package:core_l10n/core_l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'kentron_theme.dart';
@@ -92,6 +93,18 @@ class KentronAppBar extends StatelessWidget implements PreferredSizeWidget {
               // porta (o teste de widget pegou em 2026-12-10).
               Builder(
                 builder: (context) {
+                  final navigator = Navigator.of(context);
+                  // Rota empilhada (Importar, Backup, Ensaio): **voltar** é o
+                  // caminho de saída. Sem isto, no desktop não havia como
+                  // voltar — o sistema não tem gesto/botão de voltar (bug
+                  // reportado pelo dono em 2026-12-11).
+                  if (navigator.canPop()) {
+                    return IconButton(
+                      tooltip: CoreL10n.of(context).comumVoltar,
+                      onPressed: () => navigator.pop(),
+                      icon: const Icon(Icons.arrow_back),
+                    );
+                  }
                   final temMenu = Scaffold.of(context).hasDrawer;
                   if (!temMenu) {
                     return const SizedBox(width: 12);

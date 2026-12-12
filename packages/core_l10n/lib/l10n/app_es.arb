@@ -576,5 +576,6 @@
   "sessaoDesligarRede": "Desconectar la red",
   "sessaoEmSync": "{n} en sync",
   "sessaoSemSync": "sin sync",
-  "sessaoRedeAjuda": "En la misma red, el líder publica la posición y los seguidores acompañan. Sin red, la sesión sigue local."
+  "sessaoRedeAjuda": "En la misma red, el líder publica la posición y los seguidores acompañan. Sin red, la sesión sigue local.",
+  "comumVoltar": "Volver"
 }

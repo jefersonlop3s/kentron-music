@@ -1165,5 +1165,6 @@
     }
   },
   "sessaoSemSync": "not synced",
-  "sessaoRedeAjuda": "On the same network, the leader publishes the position and followers follow. Without network, the session stays local."
+  "sessaoRedeAjuda": "On the same network, the leader publishes the position and followers follow. Without network, the session stays local.",
+  "comumVoltar": "Back"
 }
