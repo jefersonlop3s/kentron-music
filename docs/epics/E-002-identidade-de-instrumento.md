@@ -201,6 +201,12 @@ Esse material é **decisivo**, e por três razões que **nenhum** material anter
 > referência). A fonte é AAC lossy — o lote próprio segue melhor pelo áudio limpo,
 > não por licença. Catálogo em
 > [Corpus de violões](../insights/2026-12-12-corpus-de-violaos.md).
+> **Baseline aprendido (2026-12-12):** 14.150 notas, Random Forest com validação
+> por gravação: **nylon × aço 90,9%** (38/41 e 12/14); 3 classes 87,9%, mas
+> **piano 0/3** — o piano não é uma classe com 3 gravações/77 notas. O material
+> resolve **nylon × aço** como protótipo; **piano × cordas** e **violão ×
+> guitarra limpa** continuam abstinentes. Medição em
+> [Baseline de identidade](../insights/2026-12-12-baseline-identidade-corpus.md).
 
 **Material instalado (2026-12-04, obrigado):** a biblioteca está no disco
 (`/Users/Shared/IK Multimedia`, ~5,7 GB) e o SampleTank voltou a carregar os timbres

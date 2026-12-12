@@ -4552,3 +4552,9 @@ de 58: 37 `Corda` / 1 `Teclado` / 19 `Indefinido`; 0 cordas → `Teclado`; 0 pia
 → `Corda` (antes: 13 `Teclado`, 12 cordas). Recall de teclado 1/3; piano real no
 microfone (0,0074) ainda vira `Corda` — próximo alvo. Identidade segue fora do
 produto.
+
+## 2026-12-12 · Baseline de identidade no corpus
+
+58 gravações, 14.150 notas, RF com validação por gravação: nylon × aço 90,9%
+(38/41, 12/14); 3 classes 87,9%, mas piano 0/3. Material resolve nylon × aço como
+protótipo; piano × cordas e violão × guitarra limpa seguem abstinentes.

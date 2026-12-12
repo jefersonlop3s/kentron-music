@@ -1,4 +1,18 @@
 # Changelog
+## [medido] Baseline de identidade no corpus de 58: nylon × aço 90,9%; piano 0/3 (2026-12-12)
+
+Primeiro baseline **aprendido** (não regra) no corpus: 58 gravações, 14.150 notas
+segmentadas por onset, 88 features de forma espectral, Random Forest com
+**validação por gravação** (leave-one-recording-out) e decisão por arquivo.
+**Nylon × aço: 90,9%** (aço 38/41; nylon 12/14). Nas 3 classes, 87,9%, mas
+**piano 0/3** — 3 gravações/77 notas não sustentam a classe. O material existente
+resolve **nylon × aço** como protótipo; **piano × cordas** e **violão × guitarra
+limpa** continuam abstinentes. O número é **calibração**, não validação externa:
+o próximo teste é cross-estilo (stroke × arpejo) e cross-modelo (L × FG/FS).
+Identidade segue fora do produto; a regra abstinente de 2026-12-12 permanece.
+Medição em
+[`docs/insights/2026-12-12-baseline-identidade-corpus.md`](docs/insights/2026-12-12-baseline-identidade-corpus.md).
+
 ## [feat] Identidade instrumento: regra abstinente calibrada pelo corpus de 58 (2026-12-12)
 
 A regra de família do motor foi alinhada à **ADR-0019** (decisão 4: a abstenção é
