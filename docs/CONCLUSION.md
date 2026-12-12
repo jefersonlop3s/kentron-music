@@ -4522,3 +4522,10 @@ conteúdo e nomes exatos, gates de chegada e critério de transferência.
 mesma guitarra muda com registro/captador; distorção vira `Corda` pelo efeito. O
 separador não separa OD × distorção no mesmo conteúdo (+0,37 dB). Decisão na
 ADR-0019.
+
+## 2026-12-12 · Os 4 materiais novos (violão e cadeias)
+
+Violão entra como `Corda` (notas 0,0047; acordes 0,0918); guitarra limpa continua
+`Teclado`; cadeia limpa `Corda`, com distorção `Indefinido`. Gate: 1/4 (3 por
+nível/clip; violões com R mudo). Sem limiar único para violão × guitarra × piano
+(piano real 0,0074 entre 0,0025 e 0,0146).

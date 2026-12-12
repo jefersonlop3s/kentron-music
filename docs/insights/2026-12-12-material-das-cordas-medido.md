@@ -29,6 +29,30 @@ medir com o que existe.
   (palheta × dedo) nos nomes; os captadores são performances separadas, não a
   mesma performance em duas captações.
 
+## 1.1 Os 4 materiais novos (mesma pasta, 15:14–15:35)
+
+Depois do primeiro lote, o dono acrescentou **4 arquivos**: **2 de violão** (a
+classe acústica que faltava) e **2 cadeias de efeito** de guitarra.
+
+| arquivo | conteúdo | duração | pico | canais |
+|---|---|---|---|---|
+| `Violão_E2.wav` | **notas** (143 eventos, 39% de silêncio, gap 1,42 s) | 225,8 s | **−0,9 dBFS** | áudio só no **L**; R a −83,9 |
+| `Violão_C_Am_Fmaj7_G.wav` | **acordes** (C · Am · Fmaj7 · G) | 120,7 s | **0,0 dBFS** (3 amostras no teto) | áudio só no **L**; R a −85,7 |
+| `Material_Compressor_EQ_Band_Phaser_Ampli_Clean.wav` | cadeia **compressor + EQ + phaser + amp limpo** | 288,9 s | −4,3 | dual mono (0,999) |
+| `Material_Compressor_Distortion_EQ_Band_Phaser_Ampli_Clean.wav` | a mesma cadeia com **distorção** | 334,3 s | **−2,6** | dual mono (0,999) |
+
+- Os dois violões têm o **canal direito praticamente mudo** (−84 dBFS): são
+  **mono no L**, não estéreo de dois microfones. Se a interface gravou dois
+  microfones, o segundo não chegou.
+- O violão de acordes tem **3 amostras no teto** (clip digital) e pico 0,0; o de
+  notas está a −0,9 dBFS (sem clip, mas sem headroom).
+- As duas cadeias são **progressões densas** (600–860 onsets, sem silêncio),
+  não escalas de notas; o par limpo × distorção é o mesmo material por cadeias
+  diferentes, mas em **performances separadas** (durações diferentes).
+- O `Violão_E2` é a **primeira gravação acústica** do E-002: a regra o lê como
+  **`Corda`** (flatness 0,0047; modulação 9; retenção 0,44; 82 notas). A
+  progressão de violão também: `Corda` (flatness 0,0918; 89 notas).
+
 ## 2. Gate de chegada (arquivo)
 
 O lote derivado foi montado com os nomes canônicos (o rótulo é o caminho) e
@@ -43,6 +67,23 @@ passou no gate:
 - os 2 avulsos ficaram **fora** do lote (um abaixo do piso de RMS; o outro sem
   rótulo e curto demais para o protocolo).
 - A triagem musical (fonte × mix) foi rodada no lote; o resultado está no §5.
+
+### 2.1 O gate nos 4 novos
+
+```text
+1 aceita(s), 3 reprovada(s)
+  ✘ violao_aco/violao_aco_chords_medio_02.wav: 3 amostras no teto (clip digital); pico -0.0 dBFS (> -3)
+  ✘ violao_aco/violao_aco_notas_grave_01.wav: pico -0.9 dBFS (> -3)
+  ✘ guitarra_efeito/guitarra_efeito_chaindist_04.wav: pico -2.6 dBFS (> -3)
+```
+
+- **Só a cadeia limpa passa** (−4,3 dBFS). Os três outros precisam ser
+  **regravados com pico em −6 dBFS** (ou menos); atenuar depois não recupera o
+  clip das 3 amostras nem o headroom perdido, e o lote oficial não os aceita.
+- Os 4 foram analisados **para diagnóstico** (as features de identidade são
+  invariantes a nível); eles **não** entram no lote de treino até a regravação.
+- O gate **não** olha o balanço dos canais: um estéreo com o R mudo passa como
+  "2 canais". Fica registrado como limitação do gate (o arquivo é mono no L).
 
 ## 3. A regra de identidade no material
 
@@ -102,6 +143,51 @@ violão real fica acima. Ou seja: a regra separa **violão de verdade** de
 guitarra limpa, mas **não separa guitarra limpa de teclado** — e escolhe
 `Teclado` em vez de abster. O aceite (e) — abstenção — **falha** no material.
 
+### 3.3 Os 4 novos na regra
+
+| arquivo | família | flatness | modulação | retenção | notas |
+|---|---|---|---|---|---|
+| violão, notas | **Corda** | 0,0047 | 9 cents | 0,44 | 82 |
+| violão, acordes | **Corda** | 0,0918 | 9 | 0,43 | 89 |
+| cadeia limpa (compressor/EQ/phaser/amp) | **Corda** | 0,0131 | 20 | 0,39 | 201 |
+| cadeia com distorção | **Indefinido** | 0,0257 | 48 | 0,87 | 283 |
+
+- O **violão é `Corda`** — a classe acústica que faltava finalmente tem
+  evidência; o par violão × guitarra limpa passa a existir.
+- Mas a **guitarra limpa continua `Teclado`** (§3): a regra distingue os dois
+  **com o rótulo errado** no segundo. O produto queria **abstenção** para
+  violão × guitarra limpa, e o que sai é `Corda` × `Teclado`.
+- A **cadeia limpa** (compressor + EQ + phaser + amp) vira `Corda`; a **cadeia
+  com distorção** vira `Indefinido` (modulação 48, retenção 0,87). O rótulo muda
+  com a **produção**, não com o instrumento — a distorção não é “mais corda” que
+  a limpa.
+
+### 3.4 A distribuição por nota (e por que um limiar não resolve)
+
+Flatness de ataque por nota (janela de 20 ms no onset, mesma escala do motor):
+
+| arquivo | p10 | **p50** | p90 |
+|---|---|---|---|
+| piano de sampler | 0,0001 | **0,0009** | 0,0061 |
+| piano acústico no microfone | 0,0009 | **0,0074** | 0,1217 |
+| guitarra limpa (E2) | 0,0002 | **0,0025** | 0,0154 |
+| violão (E2) | 0,0006 | **0,0146** | 0,1314 |
+| violão real (escala antiga) | 0,0003 | **0,0432** | 0,1430 |
+| violão no microfone (antigo) | 0,0012 | **0,0137** | 0,0816 |
+| cadeia limpa | 0,0007 | **0,0080** | 0,0386 |
+| cadeia com distorção | 0,0022 | **0,0209** | 0,0518 |
+
+- A **mediana** separa violão (0,0146) de guitarra limpa (0,0025) por **~6×** —
+  é o que sustenta o `Corda` do violão.
+- Mas o **piano real** fica em **0,0074**, *entre* os dois; o **p90 da guitarra**
+  (0,0154) cruza a **mediana do violão**; e o **p10 do violão** (0,0006) está na
+  faixa do piano de sampler. **Não existe um limiar único** que separe as três
+  classes: é a sobreposição que o épico já tinha medido, agora com o violão
+  presente.
+- A janela do **agregado** (pico, 20 ms) e a do **protocolo** (ataque, 20 ms)
+  não são a mesma; a escolha muda o rótulo da guitarra limpa. Qual é a certa é
+  decisão da **ADR-0019**, não um ajuste de limiar com 8 notas.
+
 ## 4. O teste de transferência (separador)
 
 Dois testes, com o código de saída do `medir-transferencia.py`:
@@ -143,41 +229,45 @@ imprime é a regra do §3.
    limpa é **falso positivo**, não abstenção.
 4. O separador **não separa overdrive × distorção** no mesmo conteúdo (+0,34 dB
    sobre o mix); o número alto do par limpa × efeito era conteúdo.
+5. O **violão** (notas e acordes) é lido como **`Corda`** — a classe acústica
+   finalmente tem evidência; o par violão × guitarra limpa existe.
 
 **Não prova:**
 
-- **violão × guitarra** — não há violão no material;
+- **violão × guitarra com o rótulo certo** — há **um** violão e **uma** guitarra;
+  o violão sai `Corda`, mas a guitarra limpa sai `Teclado` (falso positivo), e não
+  há ≥3 instrumentos reais no mesmo registro;
 - **registro agudo** — o arquivo “C5” soa C4–B4; não há C5–B5;
 - **invariância ao toque** — não há rótulo de palheta × dedo;
-- **invariância à captação** — não há DI + amp da mesma performance;
+- **invariância à captação** — os violões têm o **R mudo** (mono no L); não há
+  DI + amp da mesma performance;
 - **controle negativo do sampler na mesma cadeia** — não foi gravado neste lote;
-- **identidade de instrumento em geral** — há **uma** guitarra, não ≥3
-  instrumentos reais no mesmo registro.
+- **identidade de instrumento em geral** — há **dois** instrumentos (violão e
+  guitarra), não ≥3 no mesmo registro.
 
-## 7. O que os 2 próximos materiais precisam ter
+## 7. O que ainda falta (depois dos 4)
 
-Para os efeitos novos servirem ao E-002 (e não só ao separador):
-
-1. **Notas, não progressões.** O mesmo bloco de **12 notas cromáticas** por
-   registro (2 s de som + 1 s de silêncio), em **3 registros** (grave, médio,
-   agudo). As progressões de acordes já existem; o que falta é a nota isolada
-   com o efeito.
-2. **Vibrato/bend explícito.** Uma tomada por efeito com uma nota sustentada e
-   **bend/vibrato** de ~2 s. A modulação do material limpo é 2–15 cents; a
-   evidência de corda do épico (54–84 cents) veio de bends/vibrato — sem esse
-   gesto, a feature não tem sinal.
-3. **Duas captações da mesma performance:** DI + amp (ou pedal DI + amp),
-   simultâneas. Se só houver uma, declarar; sem isso não se mede invariância à
-   captação.
-4. **Referência limpa na mesma cadeia:** a mesma guitarra, sem pedal, nas mesmas
-   notas e registros.
-5. **Registro agudo de verdade:** C5–B5 **soando** (o “C5” atual soa C4–B4).
-6. **Rótulo no nome:** `palheta`/`dedo` e `braço`/`ponte`, como no runbook.
-7. **Se possível, um teclado/piano na mesma sala e cadeia** (mesmo que simples):
-   é o controle negativo que falta para calibrar o falso positivo “guitarra limpa
-   = Teclado”. Sem ele, a faixa de abstenção não tem o outro lado.
-8. **Violão:** não há nylon; se aparecer um violão de aço emprestado, 9 tomadas
-   dele fecham a metade acústica que o material não tem.
+1. **Regravar os 3 que o gate reprovou** — violão de notas, violão de acordes e
+   cadeia com distorção — com **pico em −6 dBFS** e **os dois canais** (ou mono
+   declarado). Atenuar depois não recupera o clip das 3 amostras do violão de
+   acordes nem o headroom; o lote oficial só aceita arquivo novo.
+2. **Violão em 3 registros e gestos.** Há **um** arquivo de notas (E2) e **um**
+   de acordes; o runbook pede 3 registros × 3 gestos por classe. O violão é de
+   **aço ou nylon?** O nome não diz; a energia >2 kHz (0,047 nas notas) fica na
+   fronteira — confirmar o material antes de rotular a classe.
+3. **Cadeias de efeito em notas, não em progressões.** As duas `Material_...`
+   são progressões densas (600–860 onsets), úteis ao separador, mas **não** à
+   identidade; falta a escala de 12 notas por registro **com cada cadeia**.
+4. **Referência limpa de verdade.** A cadeia “limpa” tem compressor + EQ +
+   phaser + amp; para isolar o efeito, falta a mesma guitarra **sem pedal**.
+5. **Vibrato/bend explícito** — a modulação do material limpo é 2–15 cents; a
+   evidência de corda do épico (54–84 cents) veio de bends/vibrato.
+6. **Registro agudo de verdade:** C5–B5 **soando** (o “C5” atual soa C4–B4).
+7. **Rótulo no nome:** `palheta`/`dedo` e `braço`/`ponte`, como no runbook.
+8. **Teclado/piano na mesma cadeia** (mesmo que simples): é o controle negativo
+   que falta para calibrar o falso positivo “guitarra limpa = Teclado”. O piano
+   real antigo (0,0074 de flatness) já mostra que ele cai **entre** guitarra e
+   violão; sem o controle na mesma cadeia, a faixa de abstenção não fecha.
 
 ## 8. Próximo passo (o que eu faço com isso)
 
@@ -187,7 +277,12 @@ Para os efeitos novos servirem ao E-002 (e não só ao separador):
   (b) feature nova (inarmonicidade/decaimento de parciais) que sobreviva ao DI
   limpo; (c) modelo; (d) usar a **fonte** (metadado/separador) em vez de prometer
   identidade pelo timbre.
-- Com os 2 materiais novos: rodar o gate, a identidade e o par de transferência
-  **com o mesmo conteúdo**; comparar com estas linhas de base.
+- Com os 4 novos, o **violão** entra como `Corda` e dá o outro lado que faltava;
+  mas a **guitarra limpa continua `Teclado`**, e o **piano real** (0,0074) cai
+  entre os dois. A sobreposição é a medida, não um acidente: nenhum limiar único
+  separa as três classes.
+- O próximo passo concreto é **regravar os 3** que o gate reprovou (violão de
+  notas, violão de acordes, cadeia com distorção) com pico em −6 dBFS e os dois
+  canais; depois, as **notas** com cada cadeia e os 3 registros do violão.
 - O que já está decidido: o rótulo atual **não** pode ser gate de produto para
   guitarra limpa; ele falseia `Teclado` onde deveria abster.

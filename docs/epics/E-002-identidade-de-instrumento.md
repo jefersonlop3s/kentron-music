@@ -170,18 +170,24 @@ Esse material é **decisivo**, e por três razões que **nenhum** material anter
 > microfone; e a (e) é a abstenção do nylon. A parte de piano/orquestra do
 > material original **não** entra neste lote e continua aberta.
 
-> **Material entregue e medido (2026-12-12):** 26 arquivos, **24 aceitos** no
-> gate de chegada (8 notas limpas, 1 progressão limpa, 15 efeitos; 2 avulsos fora).
-> A regra de identidade **falhou** no material: **6 de 8 notas limpas viraram
-> `Teclado`**, e a mesma guitarra mudou de família com registro e captador
-> (grave/braço `Indefinido`, médio/ambos `Corda`, agudo/qualquer `Teclado`). Só a
-> **distorção com os dois captadores** virou `Corda` — o efeito, não o instrumento.
-> A faixa da guitarra limpa (flatness 0,0000–0,0035; modulação 2–15 cents) contém
-> a do piano de sampler (0,0001) e a do piano real (0,0024); o violão real fica
-> acima (0,0073–0,0134). O separador **não** separa overdrive × distorção no mesmo
-> conteúdo (+0,37 dB de validação × +0,03 do mix; oráculo +8,32). ⇒ A regra atual
-> **não pode ser gate de produto para guitarra limpa**: ela falseia `Teclado` onde
-> devia abster. Medição completa em [Material das cordas medido](../insights/2026-12-12-material-das-cordas-medido.md).
+> **Material entregue e medido (2026-12-12):** 26 arquivos + **4 novos** (2 de
+> violão, 2 cadeias de efeito). No primeiro lote, **24 aceitos** no gate (8 notas
+> limpas, 1 progressão limpa, 15 efeitos; 2 avulsos fora). A regra **falhou** na
+> guitarra limpa: **6 de 8 notas viraram `Teclado`**, e a mesma guitarra mudou de
+> família com registro e captador; só a distorção com os dois captadores virou
+> `Corda` — o efeito, não o instrumento. Os **4 novos** mudam o quadro: o
+> **violão é `Corda`** (notas 0,0047; acordes 0,0918) e a cadeia limpa também
+> (0,0131), mas a **guitarra limpa continua `Teclado`** e a cadeia com distorção
+> vira `Indefinido` (modulação 48; retenção 0,87). O gate reprovou **3 dos 4**
+> novos por nível/clip (violão de notas −0,9; violão de acordes 0,0 com 3 amostras
+> no teto; distorção −2,6; só a cadeia limpa passou em −4,3), e os violões têm o
+> **canal R mudo** (mono no L). Por nota, a mediana do violão (0,0146) separa da
+> guitarra (0,0025), mas o **piano real** fica em 0,0074 e o p90 da guitarra
+> (0,0154) cruza a mediana do violão: **não há limiar único** para as três
+> classes. O separador **não** separa overdrive × distorção no mesmo conteúdo
+> (+0,37 dB × +0,03 do mix). ⇒ A regra atual **não pode ser gate de produto para
+> guitarra limpa**: falseia `Teclado` onde devia abster; a decisão é da ADR-0019.
+> Medição completa em [Material das cordas medido](../insights/2026-12-12-material-das-cordas-medido.md).
 
 **Material instalado (2026-12-04, obrigado):** a biblioteca está no disco
 (`/Users/Shared/IK Multimedia`, ~5,7 GB) e o SampleTank voltou a carregar os timbres

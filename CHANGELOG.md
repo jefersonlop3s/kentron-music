@@ -1,4 +1,22 @@
 # Changelog
+## [medido] Os 4 materiais novos: violão entra como Corda, guitarra limpa continua Teclado (2026-12-12)
+
+O dono acrescentou **4 arquivos** na mesma pasta: **2 de violão** (notas e acordes)
+e **2 cadeias de efeito** (compressor/EQ/phaser/amp limpo e com distorção). O gate
+de chegada aceitou **1 de 4**: o violão de notas (pico −0,9), o de acordes (pico
+0,0, 3 amostras no teto) e a cadeia com distorção (−2,6) precisam ser **regravados
+com pico em −6 dBFS**; só a cadeia limpa passou (−4,3). Os dois violões têm o
+**canal R mudo** (mono no L). A regra de identidade agora tem o outro lado: o
+**violão é `Corda`** (notas 0,0047; acordes 0,0918) e a cadeia limpa também
+(0,0131), mas a **guitarra limpa continua `Teclado`** e a cadeia com distorção vira
+`Indefinido` (modulação 48; retenção 0,87). Por nota, a mediana do violão (0,0146)
+separa da guitarra (0,0025), mas o **piano real** fica em 0,0074 e o p90 da
+guitarra (0,0154) cruza a mediana do violão: **não há limiar único** para as três
+classes. O separador não separa OD × distorção no mesmo conteúdo (+0,37 dB ×
++0,03). A regra atual não pode ser gate de produto para guitarra limpa; a decisão
+é da ADR-0019. Medição em
+[`docs/insights/2026-12-12-material-das-cordas-medido.md`](docs/insights/2026-12-12-material-das-cordas-medido.md).
+
 ## [medido] Material das cordas: 24/24 no gate e a identidade falha na guitarra limpa (2026-12-12)
 
 O dono entregou 26 arquivos (guitarras e violões; **sem violão** neste lote). O
