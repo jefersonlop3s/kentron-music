@@ -57,8 +57,14 @@ passam no `ingerir_lote.py` (que exige WAV PCM); para analisar, é preciso conve
 ### 2.4 Piano/teclado — a classe negativa
 
 5 vídeos curtos (10–34 s) de **escala cromática** em piano/teclado: Beth Tomlin,
-Digo Brites, Eneas Rezende, Is The Sheet Music e BPM Calc. São a **classe
-negativa real** que o E-002 não tinha (o piano de sampler não é a mesma cadeia).
+Digo Brites, Eneas Rezende, Is The Sheet Music e BPM Calc. A triagem mostrou que
+**nem todos são solo**:
+
+- **3 solo** (voz 0,1%): BPM Calc, Beth Tomlin, Is The Sheet Music — são a
+  **classe negativa real** que o E-002 não tinha;
+- **2 mix**: Digo Brites (voz 12,6%, canção com seção rítmica) e Eneas Rezende
+  (piano 66% + guitarra 32%, dois instrumentos sem voz). Servem para **validar a
+  triagem**, não como fonte.
 
 ## 3. O que a regra de identidade faz neste corpus (amostra de 18)
 
@@ -91,8 +97,9 @@ Converti 18 arquivos para WAV (44,1 kHz/16 bits, derivado) e rodei
   piano virou `Corda`.
 - Mas a **recall é baixa**: dos 12 violões, **7** são `Corda`; **2 nylon viraram
   `Teclado`** e **3** são `Indefinido`.
-- **As 5 faixas de piano não viraram `Corda`** (3 `Teclado`, 2 `Indefinido`): a
-  classe negativa funciona para provar que `Corda` não é um chute.
+- **As 5 faixas de piano não viraram `Corda`** (3 `Teclado`, 2 `Indefinido`) —
+  mesmo as 2 que a triagem marcou como mix. A classe negativa funciona para provar
+  que `Corda` não é um chute; para a régua limpa, usar as **3 solo**.
 - **O nylon é o furo previsto:** o CGX122MS cru e no amp, os dois, dão `Teclado`.
   O nylon só vira `Corda` quando há **modulação/efeito** (elétrico 71 cents;
   transacoustic 52–96 cents) — ou seja, o rótulo está medindo o efeito, não a
@@ -134,8 +141,10 @@ nova — tudo local, sem publicar o áudio.
 1. **Converter o conjunto solo para WAV** (48 kHz/24 bits, derivado) e rodar a
    identidade e a triagem por grupo: nylon × aço, cru × amp, stroke × arpejo,
    transacoustic × silent. São 53 demonstrações solo + 5 piano; ~3 h de áudio.
-2. **Usar os 5 piano como classe negativa** na validação da nova regra: medir
-   quantos violões caem em `Teclado` e quantos pianos caem em `Corda` (hoje: 0/5).
+2. **Usar os 3 piano solo como classe negativa** na validação da nova regra:
+   medir quantos violões caem em `Teclado` e quantos pianos caem em `Corda` (hoje:
+   0/5 no conjunto, 0/3 solo). Os 2 mix (Digo com voz; Eneas piano+guitarra)
+   validam a triagem.
 3. **Usar as 13 falas/aulas** para validar o gate vocal/triagem (elas têm voz;
    as demonstrações solo não).
 4. **Não treinar/publicar com o YouTube.** Se o dono quiser treinar, o caminho é
