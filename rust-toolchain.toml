@@ -15,4 +15,7 @@ targets = [
     # `tools/verificar_toolchain.py` compara esta lista com o build script.
     "x86_64-linux-android",
     "x86_64-apple-ios",
+    # Windows desktop (alvo do build na VM, 2026-12-11): o validador do
+    # native_toolchain_rust exige o alvo hospedeiro na lista.
+    "x86_64-pc-windows-msvc",
 ]
