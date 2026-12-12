@@ -55,3 +55,18 @@ para o Mac em `~/Downloads/kentron-windows-release.zip`.
 - **Validação visual/RDP** do dono (janela, fontes, áudio `just_audio_windows`).
 - **Duas máquinas no app**: o app Windows já é um segundo nó; falta o teste de
   sessão ao vivo com o app nas duas pontas (Mac × VM).
+
+
+## Instalador (2026-12-12)
+
+`windows/installer/kentron.iss` + `windows/installer/build.ps1` empacotam o build
+release num **Inno Setup 6** (`winget install JRSoftware.InnoSetup`). O script
+roda `flutter build windows --release` e o `ISCC` com `/DAppVersion`.
+
+**Medido na VM:** `KentronSetup-0.0.0.exe` de **17,8 MB**; instalação silenciosa
+em `C:\kentron-test` → `kentron_app.exe` presente e **vivo**; desinstalação
+silenciosa removeu o exe. Cópia em `~/Downloads/KentronSetup-0.0.0.exe`.
+
+**Sem assinatura:** o SmartScreen avisa; a assinatura Authenticode é do dono.
+O instalador é por usuário (`PrivilegesRequired=lowest`), com atalho no menu
+Iniciar e opção de área de trabalho.

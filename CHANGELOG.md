@@ -1,4 +1,12 @@
 # Changelog
+## [feat] Instalador Windows (Inno Setup) medido na VM (2026-12-12)
+
+`windows/installer/kentron.iss` + `build.ps1`: empacota o release num
+**KentronSetup-0.0.0.exe** de **17,8 MB** (Inno Setup 6, instalação por usuário).
+**Medido na VM:** instalação silenciosa → exe presente e **vivo**; desinstalação
+silenciosa removeu tudo. Cópia em `~/Downloads/KentronSetup-0.0.0.exe`. **Sem
+assinatura** — o SmartScreen avisa; o Authenticode é do dono.
+
 ## [feat] Importar cifra do arquivo (ChordPro e MusicXML) (2026-12-12)
 
 Delta (a) da revisão F8.1: a **Biblioteca** ganha **Importar cifra** no menu do

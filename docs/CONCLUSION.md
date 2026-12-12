@@ -4492,3 +4492,8 @@ pausado da pausa (sync geral), e só o Livre mantém a autonomia. 4 testes.
 A Biblioteca importa ChordPro e MusicXML; id do título sem sobrescrever; ponte
 `salvar_musicxml_na_biblioteca`. 3 testes de tela + 1 da ponte. Logo compacto no
 celular.
+
+## 2026-12-12 · Instalador Windows
+
+Inno Setup empacota o release (17,8 MB); instala, abre e desinstala na VM. Sem
+assinatura (Authenticode é do dono).
