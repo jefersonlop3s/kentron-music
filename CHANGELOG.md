@@ -10,9 +10,9 @@ instrumentos de corda; **0/3** pianos), mas **não é sensível** — **13 `Tecl
 dos quais **12 são cordas** (7 arpejos de aço + 5 nylon); **19/19 strokes de aço
 são `Corda`**, e o nylon cru vira `Teclado` enquanto o nylon com efeito vira
 `Corda`. `Teclado` contém piano, nylon, guitarra limpa e arpejos: é o falso
-positivo que a ADR-0019 tem de resolver. O dono declarou o material **público e
-autorizou o uso**; a fonte é AAC 127 kbps (lossy), então o corpus é **validação**
-— para treino, o lote próprio continua melhor. Catálogo em
+positivo que a ADR-0019 tem de resolver. O material é **próprio do dono** (publicado),
+com uso autorizado inclusive para treino; a fonte é AAC 127 kbps (lossy), então o
+lote próprio continua melhor pelo áudio limpo — não por licença. Catálogo em
 [`docs/insights/2026-12-12-corpus-de-violaos.md`](docs/insights/2026-12-12-corpus-de-violaos.md).
 
 ## [medido] Análise completa do material com distorção/phaser (2026-12-12)

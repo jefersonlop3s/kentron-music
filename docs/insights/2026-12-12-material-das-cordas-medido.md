@@ -41,14 +41,16 @@ classe acústica que faltava) e **2 cadeias de efeito** de guitarra.
 | `Material_Compressor_EQ_Band_Phaser_Ampli_Clean.wav` | cadeia **compressor + EQ + phaser + amp limpo** | 288,9 s | −4,3 | dual mono (0,999) |
 | `Material_Compressor_Distortion_EQ_Band_Phaser_Ampli_Clean.wav` | a mesma cadeia com **distorção** | 334,3 s | **−2,6** | dual mono (0,999) |
 
-**Corpus de violões do YouTube (revisão de 2026-12-12):** a pasta ganhou **77
-m4a** (262 min) — **52 demonstrações solo de violão** (nylon e aço, cru × amp,
-stroke × arpejo), **13 falas/aulas**, **1 mix** (02) e **5 piano/teclado** (3 solo;
-2 mix que a triagem pegou). Amostra de 18: a regra
-dá `Corda` em **7/7** instrumentos de corda, mas **2 nylon viram `Teclado`** e o
-mesmo violão muda de `Corda` (stroke) para `Indefinido` (arpejo); **0/5 pianos
-viram `Corda`**. O corpus serve de **validação externa**, não de treino (licença
-de terceiros). Catálogo em [Corpus de violões](2026-12-12-corpus-de-violaos.md).
+**Corpus de violões (revisão de 2026-12-12):** a pasta ganhou **77 m4a** (262
+min): **52 demonstrações solo de violão** (nylon e aço, cru × amp, stroke ×
+arpejo), **13 falas/aulas**, **1 mix** (02) e **5 piano/teclado** (3 solo; 2 mix
+que a triagem pegou). Validação completa de **58** (55 violões + 3 piano): **37
+`Corda`** (37/37 cordas; **0/3 piano**), **13 `Teclado`** — **12 deles cordas** (7
+arpejos de aço + 5 nylon) — e **8 `Indefinido`**. Os **19 strokes de aço são todos
+`Corda`**; o nylon cru vira `Teclado` e o nylon com efeito vira `Corda`. **Material
+próprio do dono** (publicado), uso autorizado inclusive para treino; a fonte é
+AAC lossy, então o lote próprio segue melhor pelo áudio. Catálogo em
+[Corpus de violões](2026-12-12-corpus-de-violaos.md).
 
 **Análise completa do arquivo com distorção/phaser:** em
 [Análise do material distortion/phaser](2026-12-12-analise-do-material-distortion-phaser.md).

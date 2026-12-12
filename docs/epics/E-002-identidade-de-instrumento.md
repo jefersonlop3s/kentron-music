@@ -193,9 +193,9 @@ Esse material é **decisivo**, e por três razões que **nenhum** material anter
 > mix). Validação completa de **58** (55 violões + 3 piano): **37 `Corda`** (37/37
 > cordas; **0/3 piano**), **13 `Teclado`** — mas **12 dos 13 são cordas** (7 arpejos
 > de aço + 5 nylon) — e **8 `Indefinido`**. Os **19 strokes de aço são todos
-> `Corda`**; o nylon cru vira `Teclado` e o nylon com efeito vira `Corda`. O dono
-> declarou o material público e autorizou o uso; a fonte é AAC lossy (validação;
-> para treino, o lote próprio segue melhor). Catálogo em
+> `Corda`**; o nylon cru vira `Teclado` e o nylon com efeito vira `Corda`. O material é
+> **próprio do dono** (publicado); uso autorizado, inclusive para treino. A fonte
+> é AAC lossy — o lote próprio segue melhor pelo áudio limpo, não por licença. Catálogo em
 > [Corpus de violões](../insights/2026-12-12-corpus-de-violaos.md).
 
 **Material instalado (2026-12-04, obrigado):** a biblioteca está no disco

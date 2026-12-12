@@ -4,7 +4,8 @@
 **O que mudou:** além dos 30 WAV do primeiro lote, a pasta ganhou **77 arquivos
 `.m4a`** (262 min, 257,7 MB) — em boa parte **violões reais de aço e nylon**,
 Yamaha, em demonstrações solo. É o maior conjunto de violão real que o E-002 já
-teve. **Não é material bruto**: são vídeos do YouTube em AAC 127 kbps, 44,1 kHz.
+teve. **Não é material bruto**: são registros **próprios do dono**, publicados no
+YouTube, em AAC 127 kbps, 44,1 kHz.
 
 ---
 
@@ -137,7 +138,8 @@ rodei a identidade em **58 arquivos**: 41 de aço, 14 de nylon e 3 de piano solo
 
 O conjunto derivado está em `~/Music/kentron-amostras/validacao-violaos/`
 (58 WAV, 44,1 kHz/24 bits, 1,1 GB, `manifest.tsv` com grupo e título). Ele é
-**validação**, não lote de treino: a fonte é AAC 127 kbps.
+**validação e candidato a treino**: a fonte é AAC 127 kbps (limitação técnica, não
+de licença).
 
 ## 4. O que isso significa para o E-002
 
@@ -158,17 +160,17 @@ O conjunto derivado está em `~/Music/kentron-amostras/validacao-violaos/`
 5. **A classe negativa de piano é útil:** 0/5 viraram `Corda`; ela mede o falso
    positivo de `Teclado` e a fronteira da abstenção.
 
-## 5. Licença e procedência
+## 5. Procedência e uso
 
-Os 77 m4a são **vídeos do YouTube** (Yamaha e canais de terceiros), baixados em
-AAC 127 kbps. **Decisão do dono (2026-12-12): o material é público e pode ser
-usado.** Fica registrado o pressuposto — a base é a declaração do dono; a
-verificação de licença **por vídeo** não foi feita. A ressalva técnica é outra:
-AAC é **lossy** e são masters de vídeo, então um modelo treinado neles aprende a
-**compressão/fonte**, não o instrumento cru; para **validação** o corpus é
-excelente, para **treino** o lote próprio (runbook) continua sendo o material
-limpo. Se o treino com o corpus for adiante, o risco/licença fica **nomeado** e é
-decisão do dono.
+**O material é próprio do dono** — ele confirmou em 2026-12-12: *“o material
+público é meu próprio material”*. Está publicado no YouTube, em AAC 127 kbps; a
+titularidade é a declaração do dono. **Uso autorizado, inclusive para treino e
+publicação** — não há bloqueio de licença de terceiros.
+
+A ressalva que fica é **técnica**: AAC é **lossy** e são masters de vídeo, então
+um modelo treinado neles aprende a **compressão/fonte**; para **validação** o
+corpus é excelente, e para **treino** o lote próprio (runbook) continua sendo o
+material limpo — por áudio, não por licença.
 
 ## 6. O que fazer com ele (próximo passo)
 
@@ -182,9 +184,9 @@ decisão do dono.
    validam a triagem.
 3. **Usar as 13 falas/aulas** para validar o gate vocal/triagem (elas têm voz;
    as demonstrações solo não).
-4. **Se treinar com o corpus (decisão do dono de 2026-12-12),** usar o conjunto
-   derivado e declarar a fonte AAC/masters; para o modelo publicável, o lote
-   próprio (runbook) continua sendo o material limpo.
+4. **Se treinar com o corpus (material próprio do dono, 2026-12-12),** usar o
+   conjunto derivado e declarar a fonte AAC/masters; o lote próprio (runbook)
+   continua preferível pelo áudio limpo, não por licença.
 5. **Levar o corpus para a ADR-0019** como o conjunto de validação externa que
    decide entre abstenção, feature nova (inarmonicidade/decaimento) ou modelo.
 
