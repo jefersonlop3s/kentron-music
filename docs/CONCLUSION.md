@@ -4465,3 +4465,9 @@ A VM Windows 11 prepara VS Build Tools, Flutter e Rust 1.97.1; build em andament
 `TransporteBroadcast` (v1) substitui o multicast como padrão. O app macOS publicou
 e a VM Windows 11 respondeu ACK (emSync=1). Falta o app nos dois nós (build
 Windows).
+
+## 2026-12-11 · Windows construído
+
+Na VM Windows 11: VS Build Tools, Flutter 3.50.1, Rust 1.97.1 + alvo windows-msvc.
+Debug 149 s, release 559 s; sessão 2/2 e smoke 1/1 no app real. Pacote de 23,5 MB
+copiado para o Mac. Falta assinatura/instalador e a validação visual do dono.

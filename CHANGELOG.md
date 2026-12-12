@@ -1,4 +1,16 @@
 # Changelog
+## [feat] Windows construído na VM: debug e release (2026-12-11)
+
+O alvo **Windows** foi construído na **VM Windows 11** (LAN): VS Build Tools
+(VCTools) via winget, **Flutter 3.50.1**, Rust **1.97.1** e o alvo
+`x86_64-pc-windows-msvc` na toolchain (o `native_toolchain_rust` o exige).
+**Debug** em 149 s e **release** em 559 s; o release ficou **vivo** ao abrir.
+**Testes na VM:** `sessao_plataforma_test` **2/2** e `smoke_plataforma_test`
+**1/1** com o **app real e o FFI** — a navegação foi **barra inferior**
+(`SMOKE navegação: barra`). Pacote de 23,5 MB em `~/Downloads/kentron-windows-release.zip`.
+Runbook: [build Windows na VM](docs/insights/2026-12-11-build-windows-na-vm.md).
+**Falta:** assinatura/instalador, validação visual/RDP e o app nas duas pontas.
+
 ## [feat] Mesh em broadcast: o app encontra o segundo nó na LAN (2026-12-11)
 
 A emenda da ADR-0035 foi **aceita e implementada**: `TransporteBroadcast` (UDP
