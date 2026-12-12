@@ -51,7 +51,7 @@ passam no `ingerir_lote.py` (que exige WAV PCM); para analisar, é preciso conve
 
 - **Falas/entrevistas:** 05, 08, 27, 44, 47, 60 (parte) — voz, sem guitarra solo;
 - **Aulas/seminários:** 45, 46, 57 — voz + guitarra;
-- **Voz + guitarra:** 06 (青葉市子), 48 (Marcelo Kimura "歌とギター");
+- **Voz + guitarra:** 06 e 48 (dois vídeos de canção com violão; sem publicar nomes);
 - **Troca de cordas:** 65, 66 — fala + guitarra;
 - **Valère Coignet** — guitarra lead (Vivaldi), não violão; duplicado em `diferenças/`.
 
@@ -164,8 +164,15 @@ de licença).
 
 **O material é próprio do dono** — ele confirmou em 2026-12-12: *“o material
 público é meu próprio material”*. Está publicado no YouTube, em AAC 127 kbps; a
-titularidade é a declaração do dono. **Uso autorizado, inclusive para treino e
-publicação** — não há bloqueio de licença de terceiros.
+titularidade é a declaração do dono.
+
+**Política de uso (decisão do dono, 2026-12-12):** **não se publicam dados nem
+nomes de obras**; o corpus serve **apenas para treino**, com amostras do dono. O
+rótulo de treino é **instrumento x**; se a amostra for **cover/interpretação da
+obra y**, ela entra como cover/interpretação **somente se houver referência**, e
+o nome da obra **não é publicado**. O `manifest.tsv` é local e não é
+redistribuído. Se o modelo for publicado, ele declara **apenas as classes de
+instrumento**, nunca obras ou amostras.
 
 A ressalva que fica é **técnica**: AAC é **lossy** e são masters de vídeo, então
 um modelo treinado neles aprende a **compressão/fonte**; para **validação** o
@@ -184,9 +191,11 @@ material limpo — por áudio, não por licença.
    validam a triagem.
 3. **Usar as 13 falas/aulas** para validar o gate vocal/triagem (elas têm voz;
    as demonstrações solo não).
-4. **Se treinar com o corpus (material próprio do dono, 2026-12-12),** usar o
-   conjunto derivado e declarar a fonte AAC/masters; o lote próprio (runbook)
-   continua preferível pelo áudio limpo, não por licença.
+4. **Treino interno (material próprio do dono):** usar o conjunto derivado com
+   rótulo de **instrumento**; se houver cover/interpretação, registrar a
+   referência **só no manifesto local**. Não publicar dados, amostras ou nomes de
+   obras; o modelo, se publicado, só declara as classes de instrumento. O lote
+   próprio (runbook) continua preferível pelo áudio limpo, não por licença.
 5. **Levar o corpus para a ADR-0019** como o conjunto de validação externa que
    decide entre abstenção, feature nova (inarmonicidade/decaimento) ou modelo.
 

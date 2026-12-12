@@ -48,8 +48,9 @@ que a triagem pegou). Validação completa de **58** (55 violões + 3 piano): **
 `Corda`** (37/37 cordas; **0/3 piano**), **13 `Teclado`** — **12 deles cordas** (7
 arpejos de aço + 5 nylon) — e **8 `Indefinido`**. Os **19 strokes de aço são todos
 `Corda`**; o nylon cru vira `Teclado` e o nylon com efeito vira `Corda`. **Material
-próprio do dono** (publicado), uso autorizado inclusive para treino; a fonte é
-AAC lossy, então o lote próprio segue melhor pelo áudio. Catálogo em
+próprio do dono** (publicado), **treino interno**; não se publicam dados nem
+nomes de obras; o rótulo é instrumento x (cover/interpretação só com referência).
+A fonte é AAC lossy, então o lote próprio segue melhor pelo áudio. Catálogo em
 [Corpus de violões](2026-12-12-corpus-de-violaos.md).
 
 **Análise completa do arquivo com distorção/phaser:** em
