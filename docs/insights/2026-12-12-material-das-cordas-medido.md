@@ -41,6 +41,13 @@ classe acústica que faltava) e **2 cadeias de efeito** de guitarra.
 | `Material_Compressor_EQ_Band_Phaser_Ampli_Clean.wav` | cadeia **compressor + EQ + phaser + amp limpo** | 288,9 s | −4,3 | dual mono (0,999) |
 | `Material_Compressor_Distortion_EQ_Band_Phaser_Ampli_Clean.wav` | a mesma cadeia com **distorção** | 334,3 s | **−2,6** | dual mono (0,999) |
 
+**Informado pelo dono (2026-12-12):** o violão é de **aço** e foi gravado **direto
+em linha (DI), sem amplificador**; as duas gravações de violão são **escalas em um
+arquivo e os acordes em C maior** no outro. As primeiras levas de guitarra foram
+feitas **na mesma performance**; as durações diferentes (108/212/60 s) não
+permitem confirmar isso pelo arquivo, então fica como informação, não como
+medida.
+
 - Os dois violões têm o **canal direito praticamente mudo** (−84 dBFS): são
   **mono no L**, não estéreo de dois microfones. Se a interface gravou dois
   microfones, o segundo não chegou.
@@ -154,6 +161,10 @@ guitarra limpa, mas **não separa guitarra limpa de teclado** — e escolhe
 
 - O **violão é `Corda`** — a classe acústica que faltava finalmente tem
   evidência; o par violão × guitarra limpa passa a existir.
+- **O violão foi DI, sem amplificador, e ainda assim é `Corda`**; a guitarra
+  limpa, também em DI, é `Teclado`. O que separa não é o amplificador: é o ataque
+  do piezo do violão, que tem mais ruído de contato que o captador da guitarra
+  limpa. O DI não “apaga” o violão.
 - Mas a **guitarra limpa continua `Teclado`** (§3): a regra distingue os dois
   **com o rótulo errado** no segundo. O produto queria **abstenção** para
   violão × guitarra limpa, e o que sai é `Corda` × `Teclado`.
@@ -213,6 +224,11 @@ mix**, **0 suspeita**; a fração de voz ficou entre **0,0% e 0,8%** (guitarra
 solo). A distribuição de família é a mesma do §3 (15 `Teclado`, 6 `Indefinido`,
 3 `Corda`), inclusive na progressão limpa (voz 0,0%, `Teclado`).
 
+**Lote 2 (os 4 novos):** 3 aceitas e 1 **suspeita** — a cadeia com distorção deu
+**voz 4,4%** (faixa 4–8%, “ouvir antes de aceitar”); o violão de notas 0,7%, o de
+acordes 0,0% e a cadeia limpa 0,5%. A distorção precisa de escuta antes de entrar;
+o violão está confirmado como fonte isolada.
+
 A triagem confirma o que ela mede — **fonte isolada** — e não transforma o
 material em identidade: ela não diz que instrumento é, e a família que ela
 imprime é a regra do §3.
@@ -247,10 +263,10 @@ imprime é a regra do §3.
 
 ## 7. O que ainda falta (depois dos 4)
 
-1. **Regravar os 3 que o gate reprovou** — violão de notas, violão de acordes e
-   cadeia com distorção — com **pico em −6 dBFS** e **os dois canais** (ou mono
-   declarado). Atenuar depois não recupera o clip das 3 amostras do violão de
-   acordes nem o headroom; o lote oficial só aceita arquivo novo.
+1. **Os 3 que o gate reprovou não serão regravados** (decisão do dono): eles
+   ficam como **diagnóstico** (canal L; as features são invariantes a nível) e
+   **não entram no lote oficial**. O material novo que o dono vai enviar é que
+   entra; o gate continua valendo para ele.
 2. **Violão em 3 registros e gestos.** Há **um** arquivo de notas (E2) e **um**
    de acordes; o runbook pede 3 registros × 3 gestos por classe. O violão é de
    **aço ou nylon?** O nome não diz; a energia >2 kHz (0,047 nas notas) fica na
