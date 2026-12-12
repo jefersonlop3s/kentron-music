@@ -41,6 +41,14 @@ classe acústica que faltava) e **2 cadeias de efeito** de guitarra.
 | `Material_Compressor_EQ_Band_Phaser_Ampli_Clean.wav` | cadeia **compressor + EQ + phaser + amp limpo** | 288,9 s | −4,3 | dual mono (0,999) |
 | `Material_Compressor_Distortion_EQ_Band_Phaser_Ampli_Clean.wav` | a mesma cadeia com **distorção** | 334,3 s | **−2,6** | dual mono (0,999) |
 
+**Corpus de violões do YouTube (revisão de 2026-12-12):** a pasta ganhou **77
+m4a** (262 min) — **53 demonstrações solo de violão** (nylon e aço, cru × amp,
+stroke × arpejo), **13 falas/aulas** e **5 piano/teclado**. Amostra de 18: a regra
+dá `Corda` em **7/7** instrumentos de corda, mas **2 nylon viram `Teclado`** e o
+mesmo violão muda de `Corda` (stroke) para `Indefinido` (arpejo); **0/5 pianos
+viram `Corda`**. O corpus serve de **validação externa**, não de treino (licença
+de terceiros). Catálogo em [Corpus de violões](2026-12-12-corpus-de-violaos.md).
+
 **Análise completa do arquivo com distorção/phaser:** em
 [Análise do material distortion/phaser](2026-12-12-analise-do-material-distortion-phaser.md).
 Resumo: o gate reprova por pico (−2,6 dBFS), mas o defeito maior é o

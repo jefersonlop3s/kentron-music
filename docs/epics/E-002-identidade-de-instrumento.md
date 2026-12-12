@@ -188,6 +188,12 @@ Esse material é **decisivo**, e por três razões que **nenhum** material anter
 > (+0,37 dB × +0,03 do mix). ⇒ A regra atual **não pode ser gate de produto para
 > guitarra limpa**: falseia `Teclado` onde devia abster; a decisão é da ADR-0019.
 > Medição completa em [Material das cordas medido](../insights/2026-12-12-material-das-cordas-medido.md).
+> **Corpus de validação (2026-12-12):** 77 m4a de violões reais (YouTube; 53 solo,
+> nylon e aço, cru × amp, stroke × arpejo) + 5 piano. Amostra de 18: `Corda` em
+> **7/7** instrumentos de corda, mas **2 nylon → `Teclado`** e o mesmo violão muda
+> de `Corda` (stroke) para `Indefinido` (arpejo); **0/5 pianos → `Corda`**. É
+> validação externa, **não** treino (licença de terceiros) — catálogo em
+> [Corpus de violões](../insights/2026-12-12-corpus-de-violaos.md).
 
 **Material instalado (2026-12-04, obrigado):** a biblioteca está no disco
 (`/Users/Shared/IK Multimedia`, ~5,7 GB) e o SampleTank voltou a carregar os timbres

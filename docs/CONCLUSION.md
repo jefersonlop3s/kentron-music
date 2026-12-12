@@ -4536,3 +4536,10 @@ Master comprimido (LRA 1,1; sem janela < −40 dBFS; hum 60 Hz +9 dB no quieto);
 4,4% de “voz” é vazamento (similaridade 0,769). Identidade `Indefinido` (48
 cents/0,87) contra `Corda` na cadeia limpa (20/0,39); percussão e acordes do
 motor não são confiáveis nessa cadeia. Caso de borda, não fonte.
+
+## 2026-12-12 · Corpus de violões do YouTube
+
+77 m4a (262 min): 53 violões solo (nylon/aço, cru/amp, stroke/arpejo), 13 falas e
+5 piano. Amostra: `Corda` 7/7 cordas, 0/5 pianos; nylon 2/2 `Teclado`; stroke
+`Corda` × arpejo `Indefinido`. Validação externa, não treino (licença de
+terceiros).

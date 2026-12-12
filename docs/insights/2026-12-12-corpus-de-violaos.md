@@ -1,0 +1,151 @@
+# Corpus de violões — revisão da pasta e subpastas (2026-12-12)
+
+**Fonte:** `~/Music/kentron-registros/`, revisada em 2026-12-12.
+**O que mudou:** além dos 30 WAV do primeiro lote, a pasta ganhou **77 arquivos
+`.m4a`** (262 min, 257,7 MB) — em boa parte **violões reais de aço e nylon**,
+Yamaha, em demonstrações solo. É o maior conjunto de violão real que o E-002 já
+teve. **Não é material bruto**: são vídeos do YouTube em AAC 127 kbps, 44,1 kHz.
+
+---
+
+## 1. O que existe
+
+| pasta | arquivos | o que é |
+|---|---|---|
+| raiz | **30 WAV** | o material bruto do E-002: 8 notas limpas, 1 progressão limpa, 15 efeitos, 2 avulsos + **4 novos** (2 violão de aço em DI, 2 cadeias phaser) |
+| `amostras_violões/` | **4 m4a** | 3 violões nylon (C45, CG122MC, CGX122MC em DI) + 1 guitarra lead (Valère Coignet) |
+| `amostras_violões/ヤマハアコースティックギター関連動画まとめ/` | **66 m4a** | **53 demonstrações solo** de violão (nylon e aço) + **13 falas/aulas/voice** |
+| `amostras_pianos_teclados/` | **5 m4a** | escalas cromáticas em piano/teclado — a **classe negativa** que faltava |
+| `diferenças/` | **2 m4a** | 1 guitarra (Pablo Cardona) + 1 duplicata do Valère |
+
+**Formato dos m4a:** AAC, 44,1 kHz, estéreo, ~127 kbps; total **262 min**. Não
+passam no `ingerir_lote.py` (que exige WAV PCM); para analisar, é preciso converter
+— e a conversão é uma **cópia derivada com perda**, não material bruto.
+
+## 2. Catálogo do que serve e do que não serve
+
+### 2.1 Violão solo — nylon (o que o dono disse que não tinha)
+
+| grupo | arquivos | conteúdo |
+|---|---|---|
+| CGX122MS (tampo spruce) | 01, 02 | mesmo violão **cru** e **no amp** |
+| CGX122MC (tampo cedro) | 04 (+ raiz `Yamaha Japan` cru) | cru e no amp |
+| CG-TA / transacoustic nylon | 07, 52, 67 | demo solo |
+| Nylon elétrico NCX/NTX/CGX | 49, 50, 51, 54 | demo solo |
+| Silent guitar SLG200NW | 53 | demo solo |
+| Nylon clássico (C45, CG122MC) | raiz | 2 demos solo (114 s e 26 s) |
+
+### 2.2 Violão solo — aço
+
+| grupo | arquivos | conteúdo |
+|---|---|---|
+| L series LL/LJ/LS 56/36/26 | 09–26 | **18** comparações: **stroke** e **arpejo** de cada modelo |
+| FG/FS Red Label (FG5…FSX3) | 28–43 | **16** comparações: stroke e arpejo |
+| TransAcoustic CSF-TA / LL-TA | 55, 56, 58, 59 | demos |
+| L series LL86/LL36 | 62, 63, 64 | comparações |
+| CSF small size | 61 | demo |
+| A series / CG-TA | 60, 67 | demo |
+
+### 2.3 O que **não** é fonte solo (13 na pasta japonesa + 2 na raiz)
+
+- **Falas/entrevistas:** 05, 08, 27, 44, 47, 60 (parte) — voz, sem guitarra solo;
+- **Aulas/seminários:** 45, 46, 57 — voz + guitarra;
+- **Voz + guitarra:** 06 (青葉市子), 48 (Marcelo Kimura "歌とギター");
+- **Troca de cordas:** 65, 66 — fala + guitarra;
+- **Valère Coignet** — guitarra lead (Vivaldi), não violão; duplicado em `diferenças/`.
+
+### 2.4 Piano/teclado — a classe negativa
+
+5 vídeos curtos (10–34 s) de **escala cromática** em piano/teclado: Beth Tomlin,
+Digo Brites, Eneas Rezende, Is The Sheet Music e BPM Calc. São a **classe
+negativa real** que o E-002 não tinha (o piano de sampler não é a mesma cadeia).
+
+## 3. O que a regra de identidade faz neste corpus (amostra de 18)
+
+Converti 18 arquivos para WAV (44,1 kHz/16 bits, derivado) e rodei
+`identidade_dump`. O resultado é o retrato que faltava:
+
+| arquivo | tipo | família | flatness | modulação | retenção |
+|---|---|---|---|---|---|
+| 01 CGX122MS cru | nylon | **Teclado** | 0,0002 | 11 | 0,53 |
+| 02 CGX122MS amp | nylon | **Teclado** | 0,0002 | 10 | 0,54 |
+| 09 LL56 stroke | aço | **Corda** | 0,0772 | 13 | 0,42 |
+| 10 LL56 arpejo | aço | **Indefinido** | 0,0023 | 7 | 0,68 |
+| 28 FG5 stroke | aço | **Corda** | 0,0182 | 9 | 0,48 |
+| 29 FG5 arpejo | aço | **Indefinido** | 0,0023 | 22 | 0,62 |
+| 49 NCX/NTX nylon elétrico | nylon | **Corda** | 0,0025 | 71 | 0,47 |
+| 52 CG-TA nylon | nylon | **Corda** | 0,0005 | 52 | 0,48 |
+| 55 CSF-TA | transacoustic | **Corda** | 0,0037 | 23 | 0,66 |
+| 58 CSF-TA intro | transacoustic | **Corda** | 0,0020 | 96 | 0,37 |
+| 62 LL86 stroke | aço | **Corda** | 0,0044 | 8 | 0,52 |
+| 67 CG-TA | nylon | **Indefinido** | 0,0022 | 27 | 0,67 |
+| Beth Tomlin, escala | piano | **Teclado** | 0,0000 | 4 | 0,36 |
+| Digo Brites, escala | piano | **Teclado** | 0,0000 | 15 | 0,31 |
+| Eneas Rezende, escala | piano | **Teclado** | 0,0006 | 3 | 0,64 |
+| BPM Calc | piano | **Indefinido** | 0,0003 | 52 | 0,97 |
+| Is The Sheet Music | piano | **Indefinido** | 0,0028 | 8 | 0,69 |
+| Pablo Cardona | guitarra | **Indefinido** | 0,0025 | 16 | 0,48 |
+
+**Contagem:** 7 `Corda`, 5 `Teclado`, 6 `Indefinido` em 18.
+- `Corda` **7 de 7 são instrumentos de corda** — a classe é **específica**: nenhum
+  piano virou `Corda`.
+- Mas a **recall é baixa**: dos 12 violões, **7** são `Corda`; **2 nylon viraram
+  `Teclado`** e **3** são `Indefinido`.
+- **As 5 faixas de piano não viraram `Corda`** (3 `Teclado`, 2 `Indefinido`): a
+  classe negativa funciona para provar que `Corda` não é um chute.
+- **O nylon é o furo previsto:** o CGX122MS cru e no amp, os dois, dão `Teclado`.
+  O nylon só vira `Corda` quando há **modulação/efeito** (elétrico 71 cents;
+  transacoustic 52–96 cents) — ou seja, o rótulo está medindo o efeito, não a
+  corda.
+- **O toque muda o rótulo:** o mesmo LL56 e o mesmo FG5 são `Corda` no **stroke**
+  e `Indefinido` no **arpejo** (flatness 0,0772 → 0,0023; 0,0182 → 0,0023). A
+  invariância ao toque, que o aceite (b)/(c) pede, **não se sustenta**.
+
+## 4. O que isso significa para o E-002
+
+1. **O corpus é a validação externa que faltava:** violões reais, nylon e aço,
+   modelos diferentes, cru × amp, stroke × arpejo, transacoustic, silent, nylon
+   elétrico — e uma classe negativa de piano/teclado.
+2. **A regra atual é específica, mas não sensível:** quando diz `Corda`, acerta;
+   quando o violão é nylon ou toca arpejo, ela **não diz `Corda`** — diz `Teclado`
+   ou `Indefinido`. O produto precisa **abster**, não inventar teclado.
+3. **`Teclado` é o rótulo perigoso:** ele contém piano, **nylon** e **guitarra
+   limpa**. É o falso positivo que o E-002 tem de resolver (ADR-0019).
+4. **O toque e a produção dominam:** stroke × arpejo, cru × amp, phaser ×
+   distorção — o rótulo segue a articulação/efeito, não o instrumento.
+5. **A classe negativa de piano é útil:** 0/5 viraram `Corda`; ela mede o falso
+   positivo de `Teclado` e a fronteira da abstenção.
+
+## 5. Licença e procedência (importante)
+
+Os 77 m4a são **vídeos do YouTube** (Yamaha e canais de terceiros), baixados em
+AAC. Pela regra do projeto — *“sem licença, não entra no produto”* — eles servem
+para **pesquisa e validação externa**, **não** para treinar um modelo que vá ser
+publicado, nem para redistribuir. Um peso treinado nesse áudio é derivado de
+material de terceiros. Se o objetivo for **treinar** o modelo publicável, o
+material precisa ser **gravação própria** (o lote do dono) ou dataset licenciado.
+
+O que o corpus pode fazer sem risco: **medir** a regra, **provar** falsos
+positivos/negativos, **calibrar** a faixa de abstenção e **testar** uma feature
+nova — tudo local, sem publicar o áudio.
+
+## 6. O que fazer com ele (próximo passo)
+
+1. **Converter o conjunto solo para WAV** (48 kHz/24 bits, derivado) e rodar a
+   identidade e a triagem por grupo: nylon × aço, cru × amp, stroke × arpejo,
+   transacoustic × silent. São 53 demonstrações solo + 5 piano; ~3 h de áudio.
+2. **Usar os 5 piano como classe negativa** na validação da nova regra: medir
+   quantos violões caem em `Teclado` e quantos pianos caem em `Corda` (hoje: 0/5).
+3. **Usar as 13 falas/aulas** para validar o gate vocal/triagem (elas têm voz;
+   as demonstrações solo não).
+4. **Não treinar/publicar com o YouTube.** Se o dono quiser treinar, o caminho é
+   gravar o lote próprio (o runbook das 36 tomadas) ou licenciar um dataset.
+5. **Levar o corpus para a ADR-0019** como o conjunto de validação externa que
+   decide entre abstenção, feature nova (inarmonicidade/decaimento) ou modelo.
+
+## 7. Resumo em uma linha
+
+**O corpus é ótimo para validar e péssimo para treinar:** ele mostra que a regra
+atual acerta quando diz `Corda` (7/7), mas **erra o nylon** (2/2 `Teclado`) e
+**muda com o toque** (stroke `Corda` × arpejo `Indefinido`), e que o piano não
+vira `Corda` (0/5) — o que dá à ADR-0019 a régua externa que faltava.
