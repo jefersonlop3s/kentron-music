@@ -4640,3 +4640,12 @@ O aço do dono brilha (centroide 2352–2554) e vira elétrica (0,41/0,33); o me
 piano no mic (0,418) e na saída digital (nylon 0,505) mostra o efeito da cadeia,
 mas o binário piano-first segura (0,670 × 0,531). O ataque metálico separa; o
 sustain não. O teste pareado fica para o momento apropriado.
+
+## 2026-12-13 · Descritor de material integrado ao app (bundle)
+
+Os dois ONNX (piano-first 4,26 MB + 4 classes 5,38 MB) são assets do app, sob a
+licença proprietária dos pesos. A ponte `classificar_material` roda os dois
+modelos em memória (um único ambiente ORT) e o import ganhou o botão
+**Identificar instrumento**: piano, violão ou guitarra elétrica, com abstenção e
+candidatos; nylon e aço são violão. Teste de integração com os pesos empacotados;
+`ci-local` verde.

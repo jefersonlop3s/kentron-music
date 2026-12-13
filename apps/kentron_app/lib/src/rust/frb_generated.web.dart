@@ -74,6 +74,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   GravacaoDaVersao dco_decode_box_autoadd_gravacao_da_versao(dynamic raw);
 
   @protected
+  MaterialDetalhe dco_decode_box_autoadd_material_detalhe(dynamic raw);
+
+  @protected
   PestanaAcorde dco_decode_box_autoadd_pestana_acorde(dynamic raw);
 
   @protected
@@ -242,6 +245,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Int32List dco_decode_list_prim_i_32_strict(dynamic raw);
 
   @protected
+  List<int> dco_decode_list_prim_u_8_loose(dynamic raw);
+
+  @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
 
   @protected
@@ -267,6 +273,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<VersaoDaObra> dco_decode_list_versao_da_obra(dynamic raw);
+
+  @protected
+  MaterialDetalhe dco_decode_material_detalhe(dynamic raw);
+
+  @protected
+  MaterialPublico dco_decode_material_publico(dynamic raw);
+
+  @protected
+  MaterialResumo dco_decode_material_resumo(dynamic raw);
 
   @protected
   MemoriaParaSeparar dco_decode_memoria_para_separar(dynamic raw);
@@ -303,6 +318,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   GravacaoDaVersao? dco_decode_opt_box_autoadd_gravacao_da_versao(dynamic raw);
+
+  @protected
+  MaterialDetalhe? dco_decode_opt_box_autoadd_material_detalhe(dynamic raw);
 
   @protected
   PestanaAcorde? dco_decode_opt_box_autoadd_pestana_acorde(dynamic raw);
@@ -467,6 +485,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   GravacaoDaVersao sse_decode_box_autoadd_gravacao_da_versao(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  MaterialDetalhe sse_decode_box_autoadd_material_detalhe(
     SseDeserializer deserializer,
   );
 
@@ -679,6 +702,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Int32List sse_decode_list_prim_i_32_strict(SseDeserializer deserializer);
 
   @protected
+  List<int> sse_decode_list_prim_u_8_loose(SseDeserializer deserializer);
+
+  @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
 
   @protected
@@ -714,6 +740,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<VersaoDaObra> sse_decode_list_versao_da_obra(
     SseDeserializer deserializer,
   );
+
+  @protected
+  MaterialDetalhe sse_decode_material_detalhe(SseDeserializer deserializer);
+
+  @protected
+  MaterialPublico sse_decode_material_publico(SseDeserializer deserializer);
+
+  @protected
+  MaterialResumo sse_decode_material_resumo(SseDeserializer deserializer);
 
   @protected
   MemoriaParaSeparar sse_decode_memoria_para_separar(
@@ -758,6 +793,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   GravacaoDaVersao? sse_decode_opt_box_autoadd_gravacao_da_versao(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  MaterialDetalhe? sse_decode_opt_box_autoadd_material_detalhe(
     SseDeserializer deserializer,
   );
 
@@ -957,6 +997,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_gravacao_da_versao(
     GravacaoDaVersao self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_material_detalhe(
+    MaterialDetalhe self,
     SseSerializer serializer,
   );
 
@@ -1234,6 +1280,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_prim_u_8_loose(List<int> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_prim_u_8_strict(
     Uint8List self,
     SseSerializer serializer,
@@ -1281,6 +1330,24 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_versao_da_obra(
     List<VersaoDaObra> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_material_detalhe(
+    MaterialDetalhe self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_material_publico(
+    MaterialPublico self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_material_resumo(
+    MaterialResumo self,
     SseSerializer serializer,
   );
 
@@ -1338,6 +1405,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_gravacao_da_versao(
     GravacaoDaVersao? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_material_detalhe(
+    MaterialDetalhe? self,
     SseSerializer serializer,
   );
 

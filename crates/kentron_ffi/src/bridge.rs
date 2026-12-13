@@ -2077,6 +2077,144 @@ fn aviso_de_teclado(familia: Option<mir_engine::identidade::Familia>) -> Option<
         .then(|| "teclados não detectados: esta stem é vazamento de corda/voz".to_owned())
 }
 
+/// O que o descritor de material afirma para o **músico** (ADR-0019, emenda
+/// 2026-12-13): `Violao` cobre nylon e aço; a subdivisão fica em `detalhe`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MaterialPublico {
+    Piano,
+    Violao,
+    Guitarra,
+    Indefinido,
+}
+
+/// O detalhe interno do violão, só quando o motor tem evidência forte.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MaterialDetalhe {
+    Nylon,
+    Aco,
+}
+
+/// O resultado do descritor de material para uma gravação.
+#[derive(Debug, Clone, PartialEq)]
+pub struct MaterialResumo {
+    pub publico: MaterialPublico,
+    pub detalhe: Option<MaterialDetalhe>,
+    /// Probabilidade média do binário **piano × corda**.
+    pub piano: f32,
+    /// Probabilidade média de **violão** (nylon + aço) no modelo de 4 classes.
+    pub violao: f32,
+    /// Probabilidade média de **guitarra elétrica** no modelo de 4 classes.
+    pub guitarra: f32,
+    /// A probabilidade da classe pública escolhida (ou a maior, se indefinido).
+    pub confianca: f32,
+    /// Quantas notas entraram na decisão.
+    pub notas: u32,
+}
+
+/// A regra pública **piano primeiro**: p(piano) ≥ 0,50 → piano; senão violão
+/// (nylon + aço) ou guitarra, com **abstenção** quando nenhum passa de 0,45.
+fn material_publico(p_piano: f32, p4: [f32; 4], notas: u32) -> MaterialResumo {
+    let p_violao = p4[0] + p4[2]; // aço + nylon
+    let p_guitarra = p4[1];
+    let maior = p_piano.max(p_violao).max(p_guitarra);
+    if p_piano >= 0.50 {
+        return MaterialResumo {
+            publico: MaterialPublico::Piano,
+            detalhe: None,
+            piano: p_piano,
+            violao: p_violao,
+            guitarra: p_guitarra,
+            confianca: p_piano,
+            notas,
+        };
+    }
+    if p_violao >= 0.45 && p_violao >= p_guitarra {
+        let detalhe = if p4[0] >= 0.45 && p4[0] >= p4[2] {
+            Some(MaterialDetalhe::Aco)
+        } else if p4[2] >= 0.45 {
+            Some(MaterialDetalhe::Nylon)
+        } else {
+            None
+        };
+        return MaterialResumo {
+            publico: MaterialPublico::Violao,
+            detalhe,
+            piano: p_piano,
+            violao: p_violao,
+            guitarra: p_guitarra,
+            confianca: p_violao,
+            notas,
+        };
+    }
+    if p_guitarra >= 0.45 {
+        return MaterialResumo {
+            publico: MaterialPublico::Guitarra,
+            detalhe: None,
+            piano: p_piano,
+            violao: p_violao,
+            guitarra: p_guitarra,
+            confianca: p_guitarra,
+            notas,
+        };
+    }
+    MaterialResumo {
+        publico: MaterialPublico::Indefinido,
+        detalhe: None,
+        piano: p_piano,
+        violao: p_violao,
+        guitarra: p_guitarra,
+        confianca: maior,
+        notas,
+    }
+}
+
+/// Classifica o **material** de uma gravação: piano, violão ou guitarra
+/// elétrica, com abstenção. Os modelos ONNX vêm **em memória** (o app os
+/// empacota como assets); a entrada é o arquivo já decodificado pelo núcleo.
+///
+/// # Errors
+///
+/// Arquivo inexistente/formato fora da matriz, nenhuma nota isolada ou modelo
+/// inválido devolvem mensagem legível.
+pub fn classificar_material(
+    caminho: String,
+    modelo_piano: Vec<u8>,
+    modelo_quatro: Vec<u8>,
+) -> Result<MaterialResumo, String> {
+    let audio = mir_engine::decode::abrir(std::path::Path::new(&caminho))?;
+    let notas = mir_engine::identidade::notas_isoladas(&audio);
+    if notas.is_empty() {
+        return Err("nenhuma nota isolada para classificar o material".to_owned());
+    }
+    let features: Vec<Vec<f32>> = notas
+        .iter()
+        .take(200)
+        .map(|nota| mir_engine::identidade_descritor::features_da_nota(&audio, nota.inicio_s, 0.6))
+        .collect();
+    let binario =
+        mir_engine::identidade_descritor::classificar_notas_bytes(&modelo_piano, &features)?;
+    let quatro =
+        mir_engine::identidade_descritor::classificar_notas_bytes(&modelo_quatro, &features)?;
+    if binario.is_empty() || quatro.is_empty() {
+        return Err("modelo devolveu nenhuma probabilidade".to_owned());
+    }
+    let total = binario.len() as f32;
+    let p_piano = binario
+        .iter()
+        .map(|v| v.probabilidades.get(1).copied().unwrap_or(0.0))
+        .sum::<f32>()
+        / total;
+    let mut p4 = [0.0f32; 4];
+    for (i, valor) in p4.iter_mut().enumerate() {
+        *valor = quatro
+            .iter()
+            .map(|v| v.probabilidades.get(i).copied().unwrap_or(0.0))
+            .sum::<f32>()
+            / total;
+    }
+    Ok(material_publico(p_piano, p4, binario.len() as u32))
+}
+
 /// O núcleo, com o separador **injetável** (em produção, o `stems_onnx`; nos
 /// testes, um dublê — os pesos de 136 MB não entram no repositório).
 fn separar_com_separador<F>(base_dir: &str, caminho: &str, separar: F) -> Result<Stems, String>
@@ -5243,6 +5381,78 @@ mod tests {
             listar_agenda(base).expect("a agenda segue legível").len() == 1,
             "a obra continua na biblioteca e o evento continua lendo"
         );
+    }
+
+    #[test]
+    fn classificar_material_acessa_os_pesos_empacotados() {
+        // Os dois ONNX viajam no app como assets; o teste prova que eles
+        // carregam em memória e que a ponte devolve uma classe pública válida.
+        // O áudio sintético NÃO prova acurácia (isso é o LOOCV do model card).
+        let piano = include_bytes!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../apps/kentron_app/assets/models/modelo_piano_preproc.onnx"
+        ));
+        let quatro = include_bytes!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../apps/kentron_app/assets/models/modelo_material_preproc.onnx"
+        ));
+        let scratch = Scratch::new("material");
+        let caminho = scratch.path().join("c5.wav");
+        let taxa = 22_050u32;
+        let mut amostras = Vec::new();
+        for _ in 0..3 {
+            for i in 0..(0.6 * taxa as f32) as usize {
+                let t = i as f32 / taxa as f32;
+                amostras.push(0.3 * (std::f32::consts::TAU * 523.25 * t).sin());
+            }
+            amostras.extend(std::iter::repeat_n(0.0, (0.3 * taxa as f32) as usize));
+        }
+        std::fs::write(&caminho, wav_pcm(&amostras, taxa)).expect("wav");
+        let resumo = classificar_material(
+            caminho.to_string_lossy().into_owned(),
+            piano.to_vec(),
+            quatro.to_vec(),
+        )
+        .expect("classificar material");
+        assert!(resumo.notas >= 1);
+        assert!((0.0..=1.0).contains(&resumo.piano));
+        assert!(matches!(
+            resumo.publico,
+            MaterialPublico::Piano
+                | MaterialPublico::Violao
+                | MaterialPublico::Guitarra
+                | MaterialPublico::Indefinido
+        ));
+    }
+
+    #[test]
+    fn material_publico_mapeia_os_limiares() {
+        let piano = material_publico(0.67, [0.0; 4], 10);
+        assert_eq!(piano.publico, MaterialPublico::Piano);
+        assert_eq!(piano.detalhe, None);
+        assert!((piano.confianca - 0.67).abs() < 1e-6);
+
+        // Violão: aço + nylon passam de 0,45; o detalhe exige 0,45 na subclasse.
+        let violao = material_publico(0.30, [0.05, 0.10, 0.45, 0.10], 10);
+        assert_eq!(violao.publico, MaterialPublico::Violao);
+        assert_eq!(violao.detalhe, Some(MaterialDetalhe::Nylon));
+        assert!((violao.violao - 0.50).abs() < 1e-6);
+        let sem_detalhe = material_publico(0.30, [0.20, 0.10, 0.30, 0.10], 10);
+        assert_eq!(sem_detalhe.publico, MaterialPublico::Violao);
+        assert_eq!(sem_detalhe.detalhe, None);
+        let aco = material_publico(0.30, [0.45, 0.10, 0.05, 0.10], 10);
+        assert_eq!(aco.detalhe, Some(MaterialDetalhe::Aco));
+
+        // Guitarra elétrica.
+        let guitarra = material_publico(0.30, [0.05, 0.50, 0.05, 0.10], 10);
+        assert_eq!(guitarra.publico, MaterialPublico::Guitarra);
+
+        // Abstenção: nem piano (0,50) nem violão/guitarra (0,45).
+        let indefinido = material_publico(0.49, [0.20, 0.10, 0.20, 0.10], 10);
+        assert_eq!(indefinido.publico, MaterialPublico::Indefinido);
+        assert!((indefinido.confianca - 0.49).abs() < 1e-6);
+        let empate = material_publico(0.30, [0.20, 0.20, 0.20, 0.10], 10);
+        assert_eq!(empate.publico, MaterialPublico::Indefinido);
     }
 
     #[test]

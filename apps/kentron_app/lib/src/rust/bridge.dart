@@ -6,9 +6,9 @@
 import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `agrupar_em`, `aviso_de_cordas`, `aviso_de_teclado`, `aviso_por_familia`, `biblioteca_atual`, `caixa_de_titulo`, `caminho_da_analise`, `caminho_do_modelo_whisper`, `caminho_dos_pesos`, `chordpro_da_analise`, `com_time`, `compor_titulo`, `conferir_modelo_whisper`, `conferir_pesos`, `descrever_modelo`, `detail`, `disponivel_bytes_impl`, `disponivel_bytes`, `evento`, `execucao_da_entrada`, `familia_do_arquivo`, `forcar_compasso`, `ganhos_de_escuta`, `gravar_agenda`, `gravar_cifra_no_bundle`, `hash_do_arquivo`, `id_da_gravacao`, `id_de_arquivo`, `indice_atual`, `key_note`, `ler_agendas`, `lufs_do_arquivo`, `opts_com_grafia`, `origem_da_terca`, `palavras_da_transcricao`, `promover_pesos`, `resumo_de_analise`, `separar_com_separador`, `slug_do_titulo`, `song_key`, `stems_do_diretorio`, `summary_da_obra`, `summary_do_bundle`, `summary`, `titulo_de_exibicao`
+// These functions are ignored because they are not marked as `pub`: `agrupar_em`, `aviso_de_cordas`, `aviso_de_teclado`, `aviso_por_familia`, `biblioteca_atual`, `caixa_de_titulo`, `caminho_da_analise`, `caminho_do_modelo_whisper`, `caminho_dos_pesos`, `chordpro_da_analise`, `com_time`, `compor_titulo`, `conferir_modelo_whisper`, `conferir_pesos`, `descrever_modelo`, `detail`, `disponivel_bytes_impl`, `disponivel_bytes`, `evento`, `execucao_da_entrada`, `familia_do_arquivo`, `forcar_compasso`, `ganhos_de_escuta`, `gravar_agenda`, `gravar_cifra_no_bundle`, `hash_do_arquivo`, `id_da_gravacao`, `id_de_arquivo`, `indice_atual`, `key_note`, `ler_agendas`, `lufs_do_arquivo`, `material_publico`, `opts_com_grafia`, `origem_da_terca`, `palavras_da_transcricao`, `promover_pesos`, `resumo_de_analise`, `separar_com_separador`, `slug_do_titulo`, `song_key`, `stems_do_diretorio`, `summary_da_obra`, `summary_do_bundle`, `summary`, `titulo_de_exibicao`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `AnaliseNoDisco`, `ManifestStems`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
 
 /// Analisa um arquivo de áudio do usuário e devolve o resumo musical.
 ///
@@ -470,6 +470,24 @@ Future<void> aplicarPresenca({
 
 Future<Grupos> agruparStems({required Stems stems}) =>
     RustLib.instance.api.crateBridgeAgruparStems(stems: stems);
+
+/// Classifica o **material** de uma gravação: piano, violão ou guitarra
+/// elétrica, com abstenção. Os modelos ONNX vêm **em memória** (o app os
+/// empacota como assets); a entrada é o arquivo já decodificado pelo núcleo.
+///
+/// # Errors
+///
+/// Arquivo inexistente/formato fora da matriz, nenhuma nota isolada ou modelo
+/// inválido devolvem mensagem legível.
+Future<MaterialResumo> classificarMaterial({
+  required String caminho,
+  required List<int> modeloPiano,
+  required List<int> modeloQuatro,
+}) => RustLib.instance.api.crateBridgeClassificarMaterial(
+  caminho: caminho,
+  modeloPiano: modeloPiano,
+  modeloQuatro: modeloQuatro,
+);
 
 /// Diz se este aparelho tem memória para separar **antes** de tentar.
 ///
@@ -1978,6 +1996,67 @@ class LinksDaObra {
           deezer == other.deezer &&
           spotify == other.spotify &&
           gravacao == other.gravacao;
+}
+
+/// O detalhe interno do violão, só quando o motor tem evidência forte.
+enum MaterialDetalhe { nylon, aco }
+
+/// O que o descritor de material afirma para o **músico** (ADR-0019, emenda
+/// 2026-12-13): `Violao` cobre nylon e aço; a subdivisão fica em `detalhe`.
+enum MaterialPublico { piano, violao, guitarra, indefinido }
+
+/// O resultado do descritor de material para uma gravação.
+class MaterialResumo {
+  final MaterialPublico publico;
+  final MaterialDetalhe? detalhe;
+
+  /// Probabilidade média do binário **piano × corda**.
+  final double piano;
+
+  /// Probabilidade média de **violão** (nylon + aço) no modelo de 4 classes.
+  final double violao;
+
+  /// Probabilidade média de **guitarra elétrica** no modelo de 4 classes.
+  final double guitarra;
+
+  /// A probabilidade da classe pública escolhida (ou a maior, se indefinido).
+  final double confianca;
+
+  /// Quantas notas entraram na decisão.
+  final int notas;
+
+  const MaterialResumo({
+    required this.publico,
+    this.detalhe,
+    required this.piano,
+    required this.violao,
+    required this.guitarra,
+    required this.confianca,
+    required this.notas,
+  });
+
+  @override
+  int get hashCode =>
+      publico.hashCode ^
+      detalhe.hashCode ^
+      piano.hashCode ^
+      violao.hashCode ^
+      guitarra.hashCode ^
+      confianca.hashCode ^
+      notas.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is MaterialResumo &&
+          runtimeType == other.runtimeType &&
+          publico == other.publico &&
+          detalhe == other.detalhe &&
+          piano == other.piano &&
+          violao == other.violao &&
+          guitarra == other.guitarra &&
+          confianca == other.confianca &&
+          notas == other.notas;
 }
 
 /// O veredito da **guarda de memória** para a separação local (E-005).

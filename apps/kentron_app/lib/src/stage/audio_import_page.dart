@@ -15,6 +15,7 @@ import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
 import 'package:kentron_app/src/stage/gate_vocal.dart';
 import 'package:kentron_app/src/stage/grupos_de_stems.dart';
 import 'package:kentron_app/src/stage/grafia.dart';
+import 'package:kentron_app/src/stage/material_da_gravacao.dart';
 import 'package:kentron_app/src/stage/modelo_do_whisper.dart';
 import 'package:kentron_app/src/stage/pesos_do_separador.dart';
 import 'package:kentron_app/src/stage/score_page.dart';
@@ -273,6 +274,7 @@ class AudioImportPage extends StatefulWidget {
     this.removerModelo = removerModeloDoWhisper,
     this.escolherStems = escolherPacoteDeStems,
     this.importarStems = importarPacoteDeStems,
+    this.classificar = classificarMaterialDaGravacao,
   });
 
   /// A versão (bundle) a que a gravação será anexada, quando houver.
@@ -416,6 +418,10 @@ class AudioImportPage extends StatefulWidget {
   final Future<Stems> Function(String caminhoAudio, List<String> arquivos)
   importarStems;
 
+  /// Identifica o **material** (piano/violão/guitarra) sob demanda. Default:
+  /// carrega os ONNX empacotados e chama a ponte; os testes injetam um dublê.
+  final Future<MaterialResumo> Function(String caminho) classificar;
+
   @override
   State<AudioImportPage> createState() => _AudioImportPageState();
 }
@@ -437,6 +443,9 @@ class _AudioImportPageState extends State<AudioImportPage> {
   Stems? _stems;
   Grupos? _grupos;
   String? _erroStems;
+  MaterialResumo? _material;
+  String? _erroMaterial;
+  bool _classificando = false;
   final TextEditingController _letra = TextEditingController();
   final TextEditingController _transcricao = TextEditingController();
   bool _medindo = false;
@@ -795,6 +804,9 @@ class _AudioImportPageState extends State<AudioImportPage> {
       _pesos = null;
       _erroPesos = null;
       _progressoPesos = null;
+      _material = null;
+      _erroMaterial = null;
+      _classificando = false;
     });
     await for (final evento in widget.analisar(caminho)) {
       if (!mounted) return;
@@ -814,6 +826,25 @@ class _AudioImportPageState extends State<AudioImportPage> {
       // O peso do separador só importa depois da análise: é quando separar
       // passa a ser uma opção na tela (ADR-0027).
       await _carregarPesos();
+    }
+  }
+
+  /// Identifica o material sob demanda (9,6 MB de pesos + dois ONNX): a
+  /// análise musical não espera por ele, e a falha não invalida a importação.
+  Future<void> _identificarMaterial() async {
+    final caminho = _caminho;
+    if (caminho == null || _classificando) return;
+    setState(() {
+      _classificando = true;
+      _erroMaterial = null;
+    });
+    try {
+      final resultado = await widget.classificar(caminho);
+      if (mounted) setState(() => _material = resultado);
+    } on Object catch (erro) {
+      if (mounted) setState(() => _erroMaterial = '$erro');
+    } finally {
+      if (mounted) setState(() => _classificando = false);
     }
   }
 
@@ -1187,6 +1218,14 @@ class _AudioImportPageState extends State<AudioImportPage> {
                     ? null
                     : TextStyle(color: cores.error),
               ),
+            ),
+          if (_resumo != null)
+            SecaoMaterial(
+              material: _material,
+              classificando: _classificando,
+              erro: _erroMaterial,
+              onIdentificar: _identificarMaterial,
+              l10n: l10n,
             ),
           if (_resumo != null && _caminho != null) ...<Widget>[
             const SizedBox(height: 20),

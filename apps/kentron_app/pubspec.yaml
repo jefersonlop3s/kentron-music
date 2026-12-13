@@ -53,6 +53,10 @@ flutter:
   assets:
     # O clique do metrônomo (40 ms, 1,2 kHz): gerado no projeto, sem dependência.
     - assets/click.wav
+    # Descritor de material (ADR-0017/ADR-0019): pesos próprios, Apache-2.0 do
+    # código e licença proprietária dos pesos (models/LICENSE); bundle, sem rede.
+    - assets/models/modelo_piano_preproc.onnx
+    - assets/models/modelo_material_preproc.onnx
 
   # Fontes do design (pacote Acoustic Precision do brief, ADR-0024): IBM Plex
   # Sans/Serif + JetBrains Mono, licença SIL OFL 1.1 (ver assets/fonts/).

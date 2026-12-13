@@ -97,8 +97,12 @@ motor ([ADR-0019, emenda 2026-12-13](../adr/0019-identidade-de-instrumento.md)).
 - **C5:** o piano no mic e o aço compartilham H2/H3; a captura digital do mesmo
   piano vira nylon no 4-class, mas o binário segura (0,531). Ver
   [C5](2026-12-13-c5-piano-aco-nylon.md).
-- **Integração:** o modelo está local, **não integrado** ao motor/tela; o
-  produto segue na regra abstinente.
+- **Integração (2026-12-13):** os dois ONNX viajam como **assets**
+  (`apps/kentron_app/assets/models/`), carregados por `rootBundle`; a ponte
+  `classificar_material` decodifica, extrai as 50 features e roda o binário + o
+  4-class. No **import**, o botão **Identificar instrumento** mostra piano,
+  violão ou guitarra elétrica, com abstenção e candidatos; nylon e aço são
+  **violão** (ADR-0019). Limiares: piano **0,50**; corda **0,45**.
 
 ## Implementação e licença
 
@@ -121,5 +125,5 @@ motor ([ADR-0019, emenda 2026-12-13](../adr/0019-identidade-de-instrumento.md)).
 - [x] determinismo e paridade ONNX × sklearn (**1,5e-7**);
 - [x] teste de features herméticas (sinal sintético; sem áudio de terceiro);
 - [x] abstenção declarada (limiar 0,45; ADR-0019);
-- [ ] **distribuição** (bundle/download) — pendente;
-- [ ] integração na tela/motor — pendente.
+- [x] **distribuição**: **bundle** no app (decisão do dono, 2026-12-13);
+- [x] integração na tela/motor (import, botão **Identificar instrumento**).

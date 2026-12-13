@@ -71,8 +71,10 @@ O gate de mix instrumental continua necessário (a triagem mede voz, não banda)
 - **Inferência ONNX em Rust:** `classificar_notas` via `ort`, mesmo padrão do
   `stems_onnx` (`PreferCPU`, sem arena/memory pattern).
 - **Prova de integração:** `cargo run --release --example identidade50 -- <audio.wav> <modelo50_preproc.onnx>`.
-- **Não integrado ao produto:** a chamada no motor/tela e o limiar de abstenção
-  dependem da ADR-0019; o motor segue na regra abstinente atual.
+- **Integrado como segundo estágio (2026-12-13):** o app usa o binário
+  piano-first e, quando a resposta é corda, este 4-class separa **violão ×
+  guitarra elétrica**; o detalhe nylon/aço só aparece com evidência forte. A
+  chamada é `classificar_material`, no import, com abstenção.
 
 ## Licença e distribuição
 

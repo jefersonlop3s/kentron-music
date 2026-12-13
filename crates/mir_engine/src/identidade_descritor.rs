@@ -244,38 +244,39 @@ pub fn features_da_nota(audio: &Audio, inicio_s: f32, duracao_s: f32) -> Vec<f32
 /// Classes na ordem do modelo (`modelo50_preproc.onnx`).
 pub const CLASSES: [&str; 4] = ["aco", "electric", "nylon", "piano"];
 
+/// Classes do modelo binário piano × corda (ordem das colunas do ONNX).
+pub const CLASSES_PIANO: [&str; 2] = ["corda", "piano"];
+
 /// Uma nota classificada pelo descritor.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct VereditoDaNota {
-    /// Probabilidades na ordem de [`CLASSES`].
-    pub probabilidades: [f32; 4],
+    /// Probabilidades na ordem de [`CLASSES`] (4 classes) ou de
+    /// [`CLASSES_PIANO`] (binário), conforme o modelo.
+    pub probabilidades: Vec<f32>,
     /// Índice da maior probabilidade.
     pub classe: usize,
 }
 
-/// Roda o `modelo50_preproc.onnx` num lote de notas **da mesma gravação**.
-///
-/// O modelo já contém a normalização z-score por gravação e o classificador; a
-/// entrada é `[n_notas, 50]` de features cruas (a ordem de [`features_da_nota`]).
-/// O chamador agrega as probabilidades por arquivo e aplica o limiar de
-/// abstenção da ADR-0019.
-///
-/// # Errors
-///
-/// Modelo ausente/ilegível, entrada vazia ou saída com forma inesperada.
-pub fn classificar_notas(
-    caminho_modelo: &std::path::Path,
-    notas: &[Vec<f32>],
-) -> Result<Vec<VereditoDaNota>, String> {
-    if notas.is_empty() {
-        return Err("nenhuma nota para classificar".to_owned());
-    }
-    if notas.iter().any(|n| n.len() != N_FEATURES) {
-        return Err(format!("feature com tamanho diferente de {N_FEATURES}"));
-    }
-    let env = ort::init().build().map_err(|e| format!("ort: {e}"))?;
-    use ort::session::{Session, builder::AutoDevicePolicy};
-    let mut sess = Session::builder(&env)
+/// Um único ambiente ORT por processo — o runtime recusa um segundo.
+fn ambiente() -> Result<&'static ort::environment::Environment, String> {
+    static AMBIENTE: std::sync::OnceLock<Option<ort::environment::Environment>> =
+        std::sync::OnceLock::new();
+    AMBIENTE
+        .get_or_init(|| ort::init().build().ok())
+        .as_ref()
+        .ok_or_else(|| "não foi possível inicializar o runtime do ONNX".to_owned())
+}
+
+/// Cria a sessão ORT com as opções medidas (CPU, sem arena/memory pattern).
+fn sessao_de<F>(carregar: F) -> Result<ort::session::Session, String>
+where
+    F: FnOnce(
+        &mut ort::session::builder::SessionBuilder,
+    ) -> Result<ort::session::Session, ort::Error>,
+{
+    let env = ambiente()?;
+    use ort::session::builder::AutoDevicePolicy;
+    let mut construtor = ort::session::Session::builder(env)
         .map_err(|e| e.to_string())?
         .with_intra_threads(2)
         .map_err(|e| e.to_string())?
@@ -284,9 +285,21 @@ pub fn classificar_notas(
         .with_execution_providers([ort::ep::CPU::default().with_arena_allocator(false).build()])
         .map_err(|e| e.to_string())?
         .with_memory_pattern(false)
-        .map_err(|e| e.to_string())?
-        .commit_from_file(caminho_modelo)
-        .map_err(|e| format!("carregar {}: {e}", caminho_modelo.display()))?;
+        .map_err(|e| e.to_string())?;
+    carregar(&mut construtor).map_err(|e| e.to_string())
+}
+
+/// Roda a sessão num lote de notas **da mesma gravação**.
+fn classificar_com_sessao(
+    sess: &mut ort::session::Session,
+    notas: &[Vec<f32>],
+) -> Result<Vec<VereditoDaNota>, String> {
+    if notas.is_empty() {
+        return Err("nenhuma nota para classificar".to_owned());
+    }
+    if notas.iter().any(|n| n.len() != N_FEATURES) {
+        return Err(format!("feature com tamanho diferente de {N_FEATURES}"));
+    }
     let mut flat = Vec::with_capacity(notas.len() * N_FEATURES);
     for nota in notas {
         flat.extend_from_slice(nota);
@@ -301,14 +314,17 @@ pub fn classificar_notas(
     let (dims, dados) = saida["probabilities"]
         .try_extract_tensor::<f32>()
         .map_err(|e| e.to_string())?;
-    if dims.len() != 2 || dims[1] != CLASSES.len() as i64 {
+    if dims.len() != 2 {
         return Err(format!("saída inesperada: {dims:?}"));
     }
     let n = dims[0] as usize;
+    let colunas = dims[1] as usize;
+    if colunas < 2 {
+        return Err(format!("saída inesperada: {dims:?}"));
+    }
     let mut vereditos = Vec::with_capacity(n);
     for i in 0..n {
-        let mut p = [0.0f32; 4];
-        p.copy_from_slice(&dados[i * 4..i * 4 + 4]);
+        let p: Vec<f32> = dados[i * colunas..(i + 1) * colunas].to_vec();
         let classe = p
             .iter()
             .enumerate()
@@ -320,6 +336,41 @@ pub fn classificar_notas(
         });
     }
     Ok(vereditos)
+}
+
+/// Roda o modelo de 4 classes (`modelo50_preproc.onnx`) num lote de notas **da
+/// mesma gravação**.
+///
+/// O modelo já contém a normalização z-score por gravação e o classificador; a
+/// entrada é `[n_notas, 50]` de features cruas (a ordem de [`features_da_nota`]).
+/// O chamador agrega as probabilidades por arquivo e aplica o limiar de
+/// abstenção da ADR-0019.
+///
+/// # Errors
+///
+/// Modelo ausente/ilegível, entrada vazia ou saída com forma inesperada.
+pub fn classificar_notas(
+    caminho_modelo: &std::path::Path,
+    notas: &[Vec<f32>],
+) -> Result<Vec<VereditoDaNota>, String> {
+    let mut sess = sessao_de(|b| b.commit_from_file(caminho_modelo))
+        .map_err(|e| format!("carregar {}: {e}", caminho_modelo.display()))?;
+    classificar_com_sessao(&mut sess, notas)
+}
+
+/// Como [`classificar_notas`], com o modelo em **memória** (o app empacota o
+/// ONNX como asset e o passa pela ponte, sem depender de caminho no disco).
+///
+/// # Errors
+///
+/// Bytes inválidos, entrada vazia ou saída com forma inesperada.
+pub fn classificar_notas_bytes(
+    modelo: &[u8],
+    notas: &[Vec<f32>],
+) -> Result<Vec<VereditoDaNota>, String> {
+    let mut sess = sessao_de(|b| b.commit_from_memory(modelo))
+        .map_err(|e| format!("carregar modelo em memória: {e}"))?;
+    classificar_com_sessao(&mut sess, notas)
 }
 
 #[cfg(test)]

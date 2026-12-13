@@ -132,33 +132,34 @@ approved_in     = "opção declarada (hardware com folga)"
 # Descritor de material (piano/nylon/aço/elétrica) — modelo próprio, treinado no
 # material do dono; dados de treino NÃO distribuídos; sem nomes de obras.
 # Gate da ADR-0017: tamanho, entrada/saída, licença e abstenção declarados.
-# Distribuição do peso (bundle × download) pendente de decisão do dono (ADR-0027).
+# Distribuição: **bundle** no app (`apps/kentron_app/assets/models/`); sem download.
 [[model]]
 id              = "identidade_material"
 purpose         = "descritor de material (piano, nylon, aço, elétrica) com abstenção"
 code_license    = "Apache-2.0"
 weights_license = "proprietary"   # modelo próprio; todos os direitos reservados; ver models/LICENSE
 source_url      = "local:docs/insights/2026-12-12-model-card-identidade.md"
-weights_url     = ""             # distribuição pendente (ADR-0027)
+weights_url     = ""             # bundle no app (sem download)
 sha256          = "fa3c3bedac2f88469fbc9fde2d01ea87a44b257a51efad15f3cd8aa1e1c7d9d2"
 bytes           = 5380580
 format          = "onnx"
-approved_in     = "ADR-0017 (gate de modelo; distribuição pendente)"
+approved_in     = "ADR-0017 (gate de modelo; bundle 2026-12-13)"
 # Input raw_features [n_notas, 50]; output probabilities [n_notas, 4] na ordem
 # aco, electric, nylon, piano. Normalização z-score por gravação dentro do grafo.
 
 # Estágio principal da identidade: piano x corda (decisão do dono, 2026-12-13).
 # Modelo próprio; dados de treino NÃO distribuídos; sem nomes de obras.
+# Distribuição: bundle no app (`apps/kentron_app/assets/models/`); sem download.
 [[model]]
 id              = "identidade_piano"
 purpose         = "piano primeiro: piano/teclado x corda (violão/guitarra), com abstenção"
 code_license    = "Apache-2.0"
 weights_license = "proprietary"   # modelo próprio; todos os direitos reservados; ver models/LICENSE
 source_url      = "local:docs/insights/2026-12-13-model-card-piano.md"
-weights_url     = ""             # distribuição pendente (ADR-0027)
+weights_url     = ""             # bundle no app (sem download)
 sha256          = "beb529407bd56865c9d01a4dcc3a8f2bd387083c4da9adc3add7075cfb95d690"
 bytes           = 4259265
 format          = "onnx"
-approved_in     = "ADR-0017 (gate de modelo; distribuição pendente)"
+approved_in     = "ADR-0017 (gate de modelo; bundle 2026-12-13)"
 # Input raw_features [n_notas, 50]; output probabilities [n_notas, 2] na ordem
 # corda, piano. Normalização z-score por gravação dentro do grafo.

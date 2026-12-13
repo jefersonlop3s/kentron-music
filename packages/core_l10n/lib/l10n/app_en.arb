@@ -311,6 +311,23 @@
   "@usoSemFicha": {
     "description": "Badge of one work in the report: the engine has no record for it, so it affirms neither public domain nor protected."
   },
+  "materialTitulo": "Instrument",
+  "materialIdentificar": "Identify instrument",
+  "materialPiano": "Piano",
+  "materialViolao": "Acoustic guitar",
+  "materialGuitarra": "Electric guitar",
+  "materialIndefinido": "Undetermined",
+  "materialDetalheNylon": "nylon",
+  "materialDetalheAco": "steel",
+  "materialCandidatos": "Possibilities: {lista}",
+  "@materialCandidatos": {
+    "placeholders": {
+      "lista": {
+        "type": "String"
+      }
+    }
+  },
+  "materialFalhou": "Could not identify the instrument.",
   "audioImportTitle": "Import audio",
   "@audioImportTitle": {
     "description": "Title of the audio import screen (E-005 F1.2)."

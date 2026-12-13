@@ -1,4 +1,16 @@
 # Changelog
+## [feat] Descritor de material integrado ao app (bundle) (2026-12-13)
+
+Os dois ONNX — piano-first **4.259.265 bytes** e 4 classes **5.380.580 bytes** —
+viajam como assets (`apps/kentron_app/assets/models/`), sob a licença
+proprietária dos pesos (`models/LICENSE`). A ponte ganhou
+**`classificar_material`**: decodifica, extrai as 50 features e roda os dois
+modelos **em memória** (um único ambiente ORT no processo). No **import**, o
+botão **Identificar instrumento** mostra piano, violão ou guitarra elétrica,
+com abstenção e candidatos; **nylon e aço são violão** (ADR-0019). Limiares:
+piano **0,50**, corda **0,45**. Um teste de integração carrega os pesos
+empacotados e roda a pipeline com áudio sintético; `ci-local` verde.
+
 ## [docs] C5: piano × aço × nylon medidos (2026-12-13)
 
 No C5 (~523 Hz), o piano no mic e o aço CSF-TA compartilham H2/H3; o nylon é o
