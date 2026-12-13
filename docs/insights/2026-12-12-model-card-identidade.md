@@ -103,6 +103,8 @@ O gate de mix instrumental continua necessário (a triagem mede voz, não banda)
 - **Violão × guitarra limpa:** a classe elétrica tem 14 gravações, mas o par
   limpo × acústico ainda não tem validação independente suficiente; a ADR-0019
   manda abster.
+- **Piso E2:** o produto não reivindica C2 para violão/guitarra (o 7 cordas é
+  manual de partitura); abaixo de E2 é baixo/contrabaixo.
 - **C5:** piano, aço e nylon se sobrepõem no C5 (~523 Hz); o aço brilhante pode
   virar elétrica e o piano digital vira nylon no 4-class. Ver
   [C5](2026-12-13-c5-piano-aco-nylon.md).

@@ -94,6 +94,9 @@ motor ([ADR-0019, emenda 2026-12-13](../adr/0019-identidade-de-instrumento.md)).
   mecanismo move a classe.
 - **Corda eletrificada:** o único falso positivo em 0,45 é a elétrica de braço;
   o estágio de corda ainda confunde nylon elétrico/transacoustic com aço.
+- **C2/C6 e o piso E2:** o produto não reivindica **C2** para violão/guitarra
+  (piso **E2**; abaixo é baixo/contrabaixo; o 7 cordas é manual de partitura). O
+  piano C2 continua piano; o C6 continua aceito (topo do violão de 6 cordas).
 - **C5:** o piano no mic e o aço compartilham H2/H3; a captura digital do mesmo
   piano vira nylon no 4-class, mas o binário segura (0,531). Ver
   [C5](2026-12-13-c5-piano-aco-nylon.md).

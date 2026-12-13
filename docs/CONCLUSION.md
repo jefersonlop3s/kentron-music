@@ -4658,3 +4658,11 @@ elétrica limpa < nylon < aço. O ataque do piano é consistente nos 17 covers
 (0,0011) e o C4/C5 é lacuna de feature (piano 0,0019 × aço 0,0138; o modelo diz
 nylon 0,60/0,65). Próximo: bloco de resíduo no descritor; as 36 tomadas para a
 técnica.
+
+## 2026-12-13 · Piso do produto: E2; C2 não é violão/guitarra
+
+Decisão do dono: o app é para bandas; C2 não é classe de violão/guitarra. O piso
+é E2 (82,41 Hz); abaixo é baixo/contrabaixo. O 7 cordas (C2/B1) é partitura
+manual, fora do dia a dia. O piano C2 continua piano; o C6 continua aceito
+(topo do violão de 6 cordas). Notas < E2 não contam como evidência de corda no
+`classificar_material`; só isso no arquivo → Indefinido. ADR-0019 emendada.

@@ -140,3 +140,27 @@ músico**.
 mostra **violão**. O sub-rótulo só aparece como detalhe quando o motor tem
 evidência forte, nunca como dúvida. A apresentação de candidatos (top-2/top-3)
 passa a valer para **piano × violão × guitarra**, não para as quatro classes.
+
+## Emenda 2026-12-13 — o piso do produto é E2; o C2 não é violão/guitarra
+
+**Status:** decisão do dono (2026-12-13). A direção de 2026-11-29, a taxonomia
+pública (nylon + aço = violão) e a abstenção continuam.
+
+**Decisão:** o app é para **bandas e grupos musicais**, não para orquestras ou
+peças clássicas de instrumentos fora do comum. No descritor de material:
+
+- o piso do **violão/guitarra** é **E2 (82,41 Hz)**; abaixo disso o registro é
+  **baixo/contrabaixo**;
+- **C2 (65,41 Hz) não é classe de violão/guitarra** no produto. O violão de
+  **7 cordas** (C2/B1) é caso de **partitura/manual**, fora do dia a dia; não
+  vira regra automática;
+- o **piano C2** continua piano (é o registro do piano; não é o baixo);
+- o **C6 (1.047 Hz)** continua aceito: é o **topo do violão de 6 cordas**; a
+  falta de amostra é **lacuna de coleta**, não regra;
+- no `classificar_material`, notas abaixo de E2 **não contam** como evidência de
+  violão/guitarra; se o arquivo só tiver isso, **Indefinido**; o baixo/contrabaixo
+  seguem no espaço deles.
+
+**Motivo:** o C2 do 7 cordas cai no registro do baixo/contrabaixo e mexeria com
+a stem de baixo — complicação desnecessária para o público do app. A correção
+técnica da pesquisa (o 7 cordas existe) é verdadeira, mas **não é de produto**.

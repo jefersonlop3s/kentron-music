@@ -1,4 +1,14 @@
 # Changelog
+## [docs] Piso do produto: violão/guitarra param em E2; C2 não é classe (2026-12-13)
+
+Decisão do dono: o app é para bandas; **C2 (65,41 Hz) não é violão/guitarra** no
+produto. O piso é **E2 (82,41 Hz)**; abaixo disso é **baixo/contrabaixo**. O
+violão de **7 cordas** (C2/B1) fica como **partitura/manual**, fora do dia a dia;
+não vira regra automática. O **piano C2** continua piano; o **C6 (1.047 Hz)**
+continua aceito (topo do violão de 6 cordas; a falta de amostra é lacuna de
+coleta). No `classificar_material`, notas < E2 não contam como evidência de
+corda; se o arquivo só tiver isso, **Indefinido**. ADR-0019 emendada.
+
 ## [docs] Resíduo de ataque medido: piano < elétrica < nylon < aço (2026-12-13)
 
 O ruído residual separa as classes melhor que a inarmonicidade: a flatness do
