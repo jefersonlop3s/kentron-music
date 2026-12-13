@@ -1,4 +1,14 @@
 # Changelog
+## [feat] Gate de mix no import: abstém em banda (2026-12-13)
+
+O import agora chama `triagem_de_mix` antes do descritor de material. O gate lê
+o cache de stems (`<base>/stems/<hash>/`) e aplica a regra medida: voz ≥ 8% ou
+bateria ≥ 5% ou piano+guitarra ≥ 25% → **mix**; voz 4–8% → **suspeita**; sem
+stems → `sem_stems`. Em mix/suspeita, a tela mostra a abstenção e **não**
+classifica — o descritor é de material, não de banda. Bindings FRB regerados,
+ARB nos três idiomas e teste do veredito com os valores medidos (bateria 22% →
+mix; solo 1% → aceita). `flutter analyze` limpo e **329 testes** do app verdes.
+
 ## [docs] Validação externa: Ana 14/15 violão; o mix não é do descritor (2026-12-13)
 
 O pipeline real do app (`notas_isoladas` + 50 features + ONNX + gate espectral)

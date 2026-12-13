@@ -79,6 +79,7 @@
   "materialDetalheAco": "aço",
   "materialCandidatos": "Possibilidades: {lista}",
   "materialFalhou": "Não foi possível identificar o instrumento.",
+  "materialMix": "Mix de banda — o descritor é de material",
   "audioImportTitle": "Importar áudio",
   "audioImportPick": "Escolher arquivo de áudio",
   "audioImportHint": "O motor lê o arquivo no seu aparelho. Nada é enviado.",

@@ -2198,6 +2198,119 @@ fn material_publico(p_piano: f32, p4: [f32; 4], notas: u32) -> MaterialResumo {
     }
 }
 
+/// O veredito do gate de mix (regra medida em 2026-12-09/12): voz ≥ 8% é
+/// canção com seção rítmica; bateria ≥ 5% é mix instrumental; piano e guitarra
+/// ≥ 25% juntos é duo instrumental. Devolve `(rótulo, razão)`.
+fn veredito_de_mix(voz: f32, bateria: f32, piano: f32, guitarra: f32) -> (String, String) {
+    if voz >= 0.08 {
+        (
+            "mix".to_owned(),
+            format!("voz {:.1}% — canção com seção rítmica", voz * 100.0),
+        )
+    } else if voz >= 0.04 {
+        (
+            "suspeita".to_owned(),
+            format!("voz {:.1}% — ouvir antes de aceitar", voz * 100.0),
+        )
+    } else if bateria >= 0.05 {
+        (
+            "mix".to_owned(),
+            format!("bateria {:.1}% — mix instrumental (banda)", bateria * 100.0),
+        )
+    } else if piano >= 0.25 && guitarra >= 0.25 {
+        (
+            "mix".to_owned(),
+            format!(
+                "piano {:.0}% e guitarra {:.0}% — mix de dois instrumentos",
+                piano * 100.0,
+                guitarra * 100.0
+            ),
+        )
+    } else {
+        (
+            "aceita".to_owned(),
+            format!("voz {:.1}% e bateria {:.1}%", voz * 100.0, bateria * 100.0),
+        )
+    }
+}
+
+fn rms_das_amostras(amostras: &[f32]) -> f32 {
+    if amostras.is_empty() {
+        return 0.0;
+    }
+    let passo = 8;
+    let mut soma = 0.0f64;
+    let mut contados = 0usize;
+    for v in amostras.iter().step_by(passo) {
+        soma += f64::from(*v) * f64::from(*v);
+        contados += 1;
+    }
+    if contados == 0 {
+        0.0
+    } else {
+        (soma / contados as f64).sqrt() as f32
+    }
+}
+
+/// Resultado do gate de mix por stems.
+#[derive(Debug, Clone)]
+pub struct TriagemDeMix {
+    /// `mix`, `suspeita`, `aceita` ou `sem_stems`.
+    pub rotulo: String,
+    pub razao: String,
+    pub voz: f32,
+    pub bateria: f32,
+    pub piano: f32,
+    pub guitarra: f32,
+}
+
+/// Gate de mix **por stems** (o único confiável: densidade/HPSS não separam).
+/// Lê o cache `<base_dir>/stems/<hash>/`; sem stems, devolve `sem_stems` — o
+/// descritor de material não deve julgar um mix sem evidência.
+///
+/// # Errors
+///
+/// Devolve erro quando o áudio não pode ser lido para o hash.
+pub fn triagem_de_mix(base_dir: String, caminho: String) -> Result<TriagemDeMix, String> {
+    let hash = hash_do_arquivo(&caminho)?;
+    let dir = std::path::Path::new(&base_dir).join("stems").join(&hash);
+    let nomes = ["drums", "bass", "vocals", "other", "guitar", "piano"];
+    let mut rms = [0.0f32; 6];
+    let mut algum = false;
+    for (i, nome) in nomes.iter().enumerate() {
+        let p = dir.join(format!("{nome}.wav"));
+        if p.exists() {
+            let audio = mir_engine::decode::abrir(&p)?;
+            rms[i] = rms_das_amostras(&audio.amostras);
+            algum = true;
+        }
+    }
+    let total: f32 = rms.iter().sum();
+    if !algum || total <= 0.0 {
+        return Ok(TriagemDeMix {
+            rotulo: "sem_stems".to_owned(),
+            razao: "sem stems no cache; o mix não foi medido".to_owned(),
+            voz: 0.0,
+            bateria: 0.0,
+            piano: 0.0,
+            guitarra: 0.0,
+        });
+    }
+    let voz = rms[2] / total;
+    let bateria = rms[0] / total;
+    let piano = rms[5] / total;
+    let guitarra = rms[4] / total;
+    let (rotulo, razao) = veredito_de_mix(voz, bateria, piano, guitarra);
+    Ok(TriagemDeMix {
+        rotulo,
+        razao,
+        voz,
+        bateria,
+        piano,
+        guitarra,
+    })
+}
+
 /// Classifica o **material** de uma gravação: piano, violão ou guitarra
 /// elétrica, com abstenção. Os modelos ONNX vêm **em memória** (o app os
 /// empacota como assets); a entrada é o arquivo já decodificado pelo núcleo.
@@ -5492,6 +5605,20 @@ mod tests {
                 | MaterialPublico::Guitarra
                 | MaterialPublico::Indefinido
         ));
+    }
+
+    #[test]
+    fn o_gate_de_mix_separa_banda_de_fonte() {
+        // Mix instrumental: bateria 22% (medido nos 4 mixes) -> mix.
+        assert_eq!(veredito_de_mix(0.02, 0.22, 0.10, 0.10).0, "mix");
+        // Canção: voz 17% -> mix.
+        assert_eq!(veredito_de_mix(0.17, 0.01, 0.05, 0.05).0, "mix");
+        // Duo instrumental: piano 44% e guitarra 46% -> mix.
+        assert_eq!(veredito_de_mix(0.01, 0.01, 0.44, 0.46).0, "mix");
+        // Fonte solo: bateria 1% e voz 2% -> aceita.
+        assert_eq!(veredito_de_mix(0.02, 0.01, 0.20, 0.30).0, "aceita");
+        // Voz entre 4% e 8% -> suspeita.
+        assert_eq!(veredito_de_mix(0.05, 0.01, 0.10, 0.10).0, "suspeita");
     }
 
     #[test]

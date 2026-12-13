@@ -64,7 +64,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 1420988931;
+  int get rustContentHash => -1080251515;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -358,6 +358,11 @@ abstract class RustLibApi extends BaseApi {
   Future<SongDetail> crateBridgeTransposeSong({
     required String input,
     required String toKey,
+  });
+
+  Future<TriagemDeMix> crateBridgeTriagemDeMix({
+    required String baseDir,
+    required String caminho,
   });
 }
 
@@ -2423,6 +2428,40 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     argNames: ["input", "toKey"],
   );
 
+  @override
+  Future<TriagemDeMix> crateBridgeTriagemDeMix({
+    required String baseDir,
+    required String caminho,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(baseDir, serializer);
+          sse_encode_String(caminho, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 60,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_triagem_de_mix,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateBridgeTriagemDeMixConstMeta,
+        argValues: [baseDir, caminho],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateBridgeTriagemDeMixConstMeta => const TaskConstMeta(
+    debugName: "triagem_de_mix",
+    argNames: ["baseDir", "caminho"],
+  );
+
   @protected
   AnyhowException dco_decode_AnyhowException(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
@@ -3681,6 +3720,22 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       acordeAvancado: dco_decode_String(arr[7]),
       extensoes: dco_decode_list_extensao_resumo(arr[8]),
       micro: dco_decode_bool(arr[9]),
+    );
+  }
+
+  @protected
+  TriagemDeMix dco_decode_triagem_de_mix(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return TriagemDeMix(
+      rotulo: dco_decode_String(arr[0]),
+      razao: dco_decode_String(arr[1]),
+      voz: dco_decode_f_32(arr[2]),
+      bateria: dco_decode_f_32(arr[3]),
+      piano: dco_decode_f_32(arr[4]),
+      guitarra: dco_decode_f_32(arr[5]),
     );
   }
 
@@ -5420,6 +5475,25 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  TriagemDeMix sse_decode_triagem_de_mix(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_rotulo = sse_decode_String(deserializer);
+    var var_razao = sse_decode_String(deserializer);
+    var var_voz = sse_decode_f_32(deserializer);
+    var var_bateria = sse_decode_f_32(deserializer);
+    var var_piano = sse_decode_f_32(deserializer);
+    var var_guitarra = sse_decode_f_32(deserializer);
+    return TriagemDeMix(
+      rotulo: var_rotulo,
+      razao: var_razao,
+      voz: var_voz,
+      bateria: var_bateria,
+      piano: var_piano,
+      guitarra: var_guitarra,
+    );
+  }
+
+  @protected
   int sse_decode_u_16(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return deserializer.buffer.getUint16();
@@ -6845,6 +6919,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.acordeAvancado, serializer);
     sse_encode_list_extensao_resumo(self.extensoes, serializer);
     sse_encode_bool(self.micro, serializer);
+  }
+
+  @protected
+  void sse_encode_triagem_de_mix(TriagemDeMix self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.rotulo, serializer);
+    sse_encode_String(self.razao, serializer);
+    sse_encode_f_32(self.voz, serializer);
+    sse_encode_f_32(self.bateria, serializer);
+    sse_encode_f_32(self.piano, serializer);
+    sse_encode_f_32(self.guitarra, serializer);
   }
 
   @protected

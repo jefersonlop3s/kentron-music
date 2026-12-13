@@ -70,12 +70,15 @@ class SecaoMaterial extends StatelessWidget {
     required this.classificando,
     required this.erro,
     required this.onIdentificar,
+    this.motivoMix,
     required this.l10n,
   });
 
   final MaterialResumo? material;
   final bool classificando;
   final String? erro;
+  /// Quando o gate de mix barra o áudio: a razão medida (bateria/voz).
+  final String? motivoMix;
   final VoidCallback onIdentificar;
   final CoreL10n l10n;
 
@@ -94,6 +97,11 @@ class SecaoMaterial extends StatelessWidget {
               padding: EdgeInsets.symmetric(vertical: 8),
               child: LinearProgressIndicator(),
             )
+          else if (motivoMix != null) ...<Widget>[
+            Text(l10n.materialMix, style: texto.titleMedium),
+            const SizedBox(height: 4),
+            Text(motivoMix!, style: texto.bodySmall),
+          ]
           else if (material != null) ...<Widget>[
             Text(
               rotuloDoMaterial(l10n, material!),

@@ -328,6 +328,7 @@
     }
   },
   "materialFalhou": "Could not identify the instrument.",
+  "materialMix": "Band mix — the descriptor is for material",
   "audioImportTitle": "Import audio",
   "@audioImportTitle": {
     "description": "Title of the audio import screen (E-005 F1.2)."

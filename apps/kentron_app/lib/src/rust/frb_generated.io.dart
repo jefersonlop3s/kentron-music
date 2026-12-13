@@ -404,6 +404,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TrechoAcorde dco_decode_trecho_acorde(dynamic raw);
 
   @protected
+  TriagemDeMix dco_decode_triagem_de_mix(dynamic raw);
+
+  @protected
   int dco_decode_u_16(dynamic raw);
 
   @protected
@@ -895,6 +898,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TrechoAcorde sse_decode_trecho_acorde(SseDeserializer deserializer);
+
+  @protected
+  TriagemDeMix sse_decode_triagem_de_mix(SseDeserializer deserializer);
 
   @protected
   int sse_decode_u_16(SseDeserializer deserializer);
@@ -1525,6 +1531,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_trecho_acorde(TrechoAcorde self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_triagem_de_mix(TriagemDeMix self, SseSerializer serializer);
 
   @protected
   void sse_encode_u_16(int self, SseSerializer serializer);

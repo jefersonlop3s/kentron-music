@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1420988931;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1080251515;
 
 // Section: executor
 
@@ -2174,6 +2174,40 @@ fn wire__crate__bridge__transpose_song_impl(
         },
     )
 }
+fn wire__crate__bridge__triagem_de_mix_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "triagem_de_mix",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_base_dir = <String>::sse_decode(&mut deserializer);
+            let api_caminho = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, String>((move || {
+                    let output_ok = crate::bridge::triagem_de_mix(api_base_dir, api_caminho)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
 
 // Section: dart2rust
 
@@ -3813,6 +3847,26 @@ impl SseDecode for crate::bridge::TrechoAcorde {
     }
 }
 
+impl SseDecode for crate::bridge::TriagemDeMix {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_rotulo = <String>::sse_decode(deserializer);
+        let mut var_razao = <String>::sse_decode(deserializer);
+        let mut var_voz = <f32>::sse_decode(deserializer);
+        let mut var_bateria = <f32>::sse_decode(deserializer);
+        let mut var_piano = <f32>::sse_decode(deserializer);
+        let mut var_guitarra = <f32>::sse_decode(deserializer);
+        return crate::bridge::TriagemDeMix {
+            rotulo: var_rotulo,
+            razao: var_razao,
+            voz: var_voz,
+            bateria: var_bateria,
+            piano: var_piano,
+            guitarra: var_guitarra,
+        };
+    }
+}
+
 impl SseDecode for u16 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -3946,6 +4000,7 @@ fn pde_ffi_dispatcher_primary_impl(
         57 => wire__crate__bridge__salvar_na_biblioteca_impl(port, ptr, rust_vec_len, data_len),
         58 => wire__crate__bridge__separar_stems_impl(port, ptr, rust_vec_len, data_len),
         59 => wire__crate__bridge__transpose_song_impl(port, ptr, rust_vec_len, data_len),
+        60 => wire__crate__bridge__triagem_de_mix_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -5160,6 +5215,28 @@ impl flutter_rust_bridge::IntoIntoDart<crate::bridge::TrechoAcorde>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::bridge::TriagemDeMix {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.rotulo.into_into_dart().into_dart(),
+            self.razao.into_into_dart().into_dart(),
+            self.voz.into_into_dart().into_dart(),
+            self.bateria.into_into_dart().into_dart(),
+            self.piano.into_into_dart().into_dart(),
+            self.guitarra.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::bridge::TriagemDeMix {}
+impl flutter_rust_bridge::IntoIntoDart<crate::bridge::TriagemDeMix>
+    for crate::bridge::TriagemDeMix
+{
+    fn into_into_dart(self) -> crate::bridge::TriagemDeMix {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::bridge::VersaoDaObra {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -6351,6 +6428,18 @@ impl SseEncode for crate::bridge::TrechoAcorde {
         <String>::sse_encode(self.acorde_avancado, serializer);
         <Vec<crate::bridge::ExtensaoResumo>>::sse_encode(self.extensoes, serializer);
         <bool>::sse_encode(self.micro, serializer);
+    }
+}
+
+impl SseEncode for crate::bridge::TriagemDeMix {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.rotulo, serializer);
+        <String>::sse_encode(self.razao, serializer);
+        <f32>::sse_encode(self.voz, serializer);
+        <f32>::sse_encode(self.bateria, serializer);
+        <f32>::sse_encode(self.piano, serializer);
+        <f32>::sse_encode(self.guitarra, serializer);
     }
 }
 

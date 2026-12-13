@@ -56,8 +56,12 @@ mas exige o separador (136 MB / ~4 GB), pesado para um gate de material.
 - O gate confiável é o **por stems** (já medido); ele só roda quando o app já
   separou (ou o usuário pediu a separação). Sem stems, o app **pergunta** ou
   abstém — não inventa material.
-- A validação **de material** (Ana) **passa**; a validação **de mix** fica
-  aberta até o gate por stems ser integrado ao fluxo de importação.
+- A validação **de material** (Ana) **passa**; o **gate de mix** foi
+  **integrado** ao import (2026-12-13): `triagem_de_mix(base_dir, caminho)` lê o
+  cache `<base>/stems/<hash>/`, aplica a regra medida (voz ≥ 8% ou bateria ≥ 5%
+  ou duo ≥ 25%) e devolve `mix`/`suspeita`/`aceita`/`sem_stems`. O import chama
+  a triagem **antes** do descritor; em `mix`/`suspeita`, mostra a abstenção e não
+  classifica. Sem stems, devolve `sem_stems` (não julga).
 
 ## Referências
 

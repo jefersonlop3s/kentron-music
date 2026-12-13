@@ -275,6 +275,7 @@ class AudioImportPage extends StatefulWidget {
     this.escolherStems = escolherPacoteDeStems,
     this.importarStems = importarPacoteDeStems,
     this.classificar = classificarMaterialDaGravacao,
+    this.triagem = triagemDeMix,
   });
 
   /// A versão (bundle) a que a gravação será anexada, quando houver.
@@ -421,6 +422,10 @@ class AudioImportPage extends StatefulWidget {
   /// Identifica o **material** (piano/violão/guitarra) sob demanda. Default:
   /// carrega os ONNX empacotados e chama a ponte; os testes injetam um dublê.
   final Future<MaterialResumo> Function(String caminho) classificar;
+  final Future<TriagemDeMix> Function({
+    required String baseDir,
+    required String caminho,
+  }) triagem;
 
   @override
   State<AudioImportPage> createState() => _AudioImportPageState();
@@ -445,6 +450,7 @@ class _AudioImportPageState extends State<AudioImportPage> {
   String? _erroStems;
   MaterialResumo? _material;
   String? _erroMaterial;
+  String? _motivoMix;
   bool _classificando = false;
   final TextEditingController _letra = TextEditingController();
   final TextEditingController _transcricao = TextEditingController();
@@ -806,6 +812,7 @@ class _AudioImportPageState extends State<AudioImportPage> {
       _progressoPesos = null;
       _material = null;
       _erroMaterial = null;
+      _motivoMix = null;
       _classificando = false;
     });
     await for (final evento in widget.analisar(caminho)) {
@@ -837,8 +844,18 @@ class _AudioImportPageState extends State<AudioImportPage> {
     setState(() {
       _classificando = true;
       _erroMaterial = null;
+      _motivoMix = null;
+      _material = null;
     });
     try {
+      final triagem = await widget.triagem(
+        baseDir: bibliotecaDir(),
+        caminho: caminho,
+      );
+      if (triagem.rotulo == 'mix' || triagem.rotulo == 'suspeita') {
+        if (mounted) setState(() => _motivoMix = triagem.razao);
+        return;
+      }
       final resultado = await widget.classificar(caminho);
       if (mounted) setState(() => _material = resultado);
     } on Object catch (erro) {
@@ -1224,6 +1241,7 @@ class _AudioImportPageState extends State<AudioImportPage> {
               material: _material,
               classificando: _classificando,
               erro: _erroMaterial,
+              motivoMix: _motivoMix,
               onIdentificar: _identificarMaterial,
               l10n: l10n,
             ),
