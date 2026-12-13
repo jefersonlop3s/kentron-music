@@ -4579,3 +4579,10 @@ Elétrica 7/9→12/14; nylon 10/14→12/15; piano 18/22; 3 classes 88,5%/85,6%;
 4 classes 87,0%/84,0%. Validação externa (Ana ao vivo) falhou: previsto piano.
 Mixes de banda passam na triagem (voz-only) e o modelo os chama de aço; falta
 detector de mix instrumental. Acurácia interna subiu; externa não provada.
+
+## 2026-12-12 · Ana em 15 cortes só de música
+
+15 trechos de 30 s, sem aplauso/fala, rótulo nylon: 1/15 nylon, 9 aço, 5 piano;
+treinar 10/testar 5: 0/5 nylon; os cortes no treino pioram as classes existentes
+(88,5%→84,8%). Cortar voz não resolve; o limite é timbre/sala ao vivo. Ana fica
+como validação externa.

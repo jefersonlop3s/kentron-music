@@ -126,6 +126,43 @@ mixes de guitarra + banda** (Little Wing, Messing around, Voodoo Child).
   banda. O modelo de identidade os chamou de **aço**. O gate precisa de um
   **detector de mix instrumental** (drums/bass) antes da identidade.
 
+## 6. Ana Vidovic: 15 cortes só de música — e o teste que não passa
+
+Cortei o concerto em **15 trechos de 30 s**, removendo aplausos/falas pelos
+intervalos de baixa harmonicidade e pico de ruído (flatness > 0,12 ou RMS < −45
+dBFS); cada trecho foi rotulado **`nylon`** e nomeado `nylon_ana_01…15` (sem nome
+de obra). O trecho de 2 min usado antes (5:00) já estava **dentro de música** —
+não era aplauso.
+
+**Modelo atual, sem treinar na Ana:**
+
+| previsão | trechos |
+|---|---|
+| `nylon` | **1/15** |
+| `aço` | 9/15 |
+| `piano` | 5/15 |
+
+A probabilidade de nylon ficou em **0,21–0,32**, sempre abaixo do vencedor; o
+trecho de 2 min também saiu `piano`.
+
+**Treinando com 10 cortes e testando nos 5 de fora (mesmo concerto):**
+
+| previsão nos 5 | resultado |
+|---|---|
+| `nylon` | **0/5** |
+| `aço` | 3/5 |
+| `piano` | 2/5 |
+
+E os **10 cortes no treino não melhoraram as classes existentes** (3/4 classes:
+88,5% → 84,8%; piano 18→17, nylon 12→11). Ou seja: **cortar voz/aplauso é
+necessário, mas não resolve**; o modelo não reconhece o **timbre/sala ao vivo** do
+violão clássico, e forçar o rótulo no treino não generaliza — só dilui.
+
+**O que a Ana é:** a **validação externa** que expõe o limite. Ela não deve entrar
+no treino para “fazer o número subir”; deve ficar como teste de fora. O caminho
+para o ao vivo é **domínio/representação** (mais gravações ao vivo, adaptação de
+domínio, features invariantes à sala), não mais cortes da mesma gravação.
+
 ## O que o resultado significa
 
 1. **O material existente é suficiente para nylon × aço.** O cross-estilo e o

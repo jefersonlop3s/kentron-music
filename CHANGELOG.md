@@ -1,4 +1,18 @@
 # Changelog
+## [medido] Ana em 15 cortes só de música: cortar voz não resolve o ao vivo (2026-12-12)
+
+Cortei o concerto da Ana Vidovic em **15 trechos de 30 s**, removendo
+aplausos/falas (flatness/RMS), rotulados `nylon`. O modelo atual (sem treinar na
+Ana) dá **1/15 `nylon`**, 9/15 `aço` e 5/15 `piano`; a probabilidade de nylon fica
+em 0,21–0,32. Treinando com 10 cortes e testando nos 5 de fora (mesmo concerto):
+**0/5 `nylon`** (3 aço, 2 piano). Os 10 cortes no treino **pioram** as classes
+existentes (3/4 classes 88,5% → 84,8%; piano 18→17, nylon 12→11). Conclusão:
+**cortar voz/aplauso é necessário, mas não resolve**; o limite é o **timbre/sala
+ao vivo**, não a fala. A Ana fica como **validação externa**, não treino; o caminho
+é domínio/representação (mais gravações ao vivo, adaptação de domínio), não mais
+cortes da mesma gravação. Medição em
+[`docs/insights/2026-12-12-baseline-identidade-corpus.md`](docs/insights/2026-12-12-baseline-identidade-corpus.md).
+
 ## [medido] Material novo de elétrica/nylon: recall interna sobe, validação externa falha (2026-12-12)
 
 O dono acrescentou **5 guitarra elétrica solo** (voz 0,0–0,1%), **Ilona (nylon,

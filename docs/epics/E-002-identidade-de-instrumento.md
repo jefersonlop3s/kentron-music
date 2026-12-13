@@ -220,6 +220,10 @@ Esse material é **decisivo**, e por três razões que **nenhum** material anter
 > Os mixes (drums/bass/guitar) passam na triagem porque ela mede **voz**, não
 > banda: o gate precisa de um **detector de mix instrumental**. A acurácia
 > interna subiu; a externa continua não provada — abstenção no produto.
+> **Ana em 15 cortes só de música (2026-12-12):** 1/15 `nylon`, 9/15 `aço`, 5/15
+> `piano`; treinar com 10 e testar 5: **0/5 `nylon`**. Cortar voz/aplauso não
+> resolve; o limite é o **timbre/sala ao vivo**. A Ana fica como **validação
+> externa**, não treino; o caminho é domínio/representação.
 
 **Material instalado (2026-12-04, obrigado):** a biblioteca está no disco
 (`/Users/Shared/IK Multimedia`, ~5,7 GB) e o SampleTank voltou a carregar os timbres
