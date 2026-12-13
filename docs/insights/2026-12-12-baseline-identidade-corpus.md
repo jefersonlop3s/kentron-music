@@ -123,8 +123,11 @@ mixes de guitarra + banda** (Little Wing, Messing around, Voodoo Child).
   Messing around são **guitarra + bateria + baixo** (stems: drums 35%, guitar
   34%, bass 30% no Little Wing; bass 36%, guitar 33%, drums 22% no Messing), mas
   a triagem os marcou **“aceita”** porque ela mede **voz** (0,0% e 1,7%), não
-  banda. O modelo de identidade os chamou de **aço**. O gate precisa de um
-  **detector de mix instrumental** (drums/bass) antes da identidade.
+  banda. O modelo de identidade os chamou de **aço**. O **detector de mix
+  instrumental** foi medido e implementado (2026-12-12) no `triagem_amostras.py`:
+  a fração do stem de **bateria** mede **22,1–36,0%** nos quatro mixes (inclui o
+  Watchtower) × **≤1,0%** em 44 fontes com stems; limiar **5%**, provado nos dois
+  sentidos. Falta levá-lo à identidade no produto.
 
 ## 6. Ana Vidovic: 15 cortes só de música — e o teste que não passa
 

@@ -20,13 +20,18 @@ parecia mix. A regra atual:
 
     voz ≥ 8%                      → mix (canção com seção rítmica)
     voz 4% – 8%                   → suspeita (ouvir; nenhum arquivo caiu aí)
+    bateria ≥ 5%                  → mix instrumental (banda sem voz)
     piano e guitarra ambos ≥ 25%  → mix (duo instrumental, sem voz)
     duração < 10 s                → nota única (alvo válido, não evidência)
 
-Limites declarados: um mix **instrumental** com bateria/baixo e sem voz passaria
-como fonte (não há caso no acervo); e nota aguda pinçada engana o separador
-(`violao_C6` = 92% de "bateria"), por isso a triagem vale para material
-sustentado, não para nota única.
+O mix **instrumental** sem voz tem regra própria (2026-12-12): a fração do stem
+de **bateria**. Nos quatro mixes rotulados (Little Wing, Messing around, Voodoo
+Child, All Along the Watchtower) ela mede **22,1% – 36,0%**; em 44 fontes solo
+(violões, guitarras, pianos, órgãos) o máximo é **1,0%** — três ordens de
+grandeza. O grave da guitarra pode cair no stem "bass" (até 96%), mas o stem
+`drums` fica ≤1% quando não há bateria de verdade. Limite restante: nota aguda
+pinçada engana o separador (`violao_C6` = 92% de "bateria"), por isso a triagem
+vale para material sustentado, não para nota única.
 
   uso: tools/triagem_amostras.py <arquivo.wav> [...] [--stems-dir DIR]
        tools/triagem_amostras.py --lote <dir> [--stems-dir DIR]
@@ -61,6 +66,11 @@ VOZ_SUSPEITA = 4.0
 # 2026-12-09: o mix violão+órgão dá piano 44% e guitarra 46%; nas fontes limpas o
 # segundo stem nunca passa de 17%.
 DOIS_INSTRUMENTOS = 25.0
+# Bateria do mix instrumental sem voz. Medido em 2026-12-12: os quatro mixes
+# rotulados dão 22,1%–36,0% no stem `drums`; as 44 fontes solo (violões,
+# guitarras, pianos, órgãos) dão no máximo 1,0%. O limiar em 5% fica 5× acima do
+# pior solo e 4,4× abaixo do mix mais discreto.
+BATERIA_MIX = 5.0
 # Abaixo disto o arquivo é uma nota, não uma performance — serve de alvo, não de
 # evidência de família (a regra exige ≥ 3 notas isoladas).
 DURACAO_MINIMA_S = 10.0
@@ -153,6 +163,12 @@ def veredito(fracoes_stems: dict[str, float] | None, duracao: float) -> tuple[st
         return "mix", f"voz {voz*100:.1f}% — canção com seção rítmica; serve de validação, não de fonte"
     if voz >= VOZ_SUSPEITA / 100:
         return "suspeita", f"voz {voz*100:.1f}% entre 4% e 8% — ouvir antes de aceitar"
+    # Mix instrumental sem voz: bateria de verdade domina o stem `drums`; nas
+    # fontes solo o ataque da guitarra/violão fica abaixo de 1%.
+    bateria = fracoes_stems.get("drums", 0.0)
+    if bateria >= BATERIA_MIX / 100:
+        return "mix", (f"bateria {bateria*100:.1f}% — mix instrumental (banda) "
+                       "sem voz; serve de validação, não de fonte")
     # Duo instrumental sem voz: dois stems melódicos dominantes juntos.
     piano, guitarra = fracoes_stems.get("piano", 0.0), fracoes_stems.get("guitar", 0.0)
     if piano >= DOIS_INSTRUMENTOS / 100 and guitarra >= DOIS_INSTRUMENTOS / 100:
@@ -191,6 +207,9 @@ def autoteste() -> int:
         (fr(0.000, piano=0.495, guitarra=0.474), 60.0, "mix"),   # duo sem voz
         (fr(0.000, piano=0.87, guitarra=0.08), 60.0, "aceita"),  # piano sozinho
         (fr(0.000, piano=0.17, guitarra=0.82), 60.0, "aceita"),  # guitarra sozinha
+        (fr(0.000, bateria=0.35, baixo=0.31, guitarra=0.34), 60.0, "mix"),  # Little Wing
+        (fr(0.017, bateria=0.22, baixo=0.36, guitarra=0.40), 60.0, "mix"),  # Messing around
+        (fr(0.001, bateria=0.0095, baixo=0.50, guitarra=0.48), 60.0, "aceita"),  # pior solo
         (fr(0.005), 4.9, "nota única"),                   # orgao_C4
         (None, 60.0, "não mediu"),
     ]
@@ -198,7 +217,7 @@ def autoteste() -> int:
     for fracoes_caso, dur, esperado in casos:
         obtido, _ = veredito(fracoes_caso, dur)
         if obtido != esperado:
-            print(f"❌ banda={banda} dur={dur}: esperado {esperado}, obtido {obtido}")
+            print(f"❌ frações={fracoes_caso} dur={dur}: esperado {esperado}, obtido {obtido}")
             falhas += 1
     if falhas:
         return 1

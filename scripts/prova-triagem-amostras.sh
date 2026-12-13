@@ -64,6 +64,14 @@ casos = {
                          "piano": 0.44, "guitar": 0.46}),
     "piano_so":  (30.0, {"drums": 0.01, "bass": 0.01, "vocals": 0.001, "other": 0.03,
                          "piano": 0.80, "guitar": 0.05}),
+    # Mix instrumental SEM voz: é o caso que a regra de voz aceitava (Little
+    # Wing, Voodoo Child, Messing around, Watchtower: drums 22,1-36,0% reais).
+    "banda_sem_voz": (30.0, {"drums": 0.35, "bass": 0.31, "vocals": 0.001,
+                             "other": 0.01, "guitar": 0.33}),
+    # Fonte solo com o ataque no stem de bateria (máximo real 0,95%): abaixo do
+    # limiar de 5%, tem de continuar aceita.
+    "solo_percussivo": (30.0, {"drums": 0.01, "bass": 0.50, "vocals": 0.001,
+                               "other": 0.01, "guitar": 0.48}),
 }
 for nome, (dur, niveis) in casos.items():
     wav(audio_dir / f"{nome}.wav", 0.5, dur)
@@ -136,7 +144,26 @@ else
   erro "reprovou fonte legítima por causa do segundo stem baixo: $saida"
 fi
 
-# 10) REGRESSÃO: stem panoramizado não pode mudar a fração de banda. O RMS por
+# 10) POSITIVO: mix instrumental sem voz tem de REPROVAR pela BATERIA, não pela
+#     voz. Foi o furo medido em 2026-12-12: os quatro mixes de banda medem
+#     22,1-36,0% de drums e a regra de voz (0,0-1,7%) os aceitava como fonte.
+saida="$(rodar banda_sem_voz)"; rc=$?
+if [ "$rc" -eq 1 ] && grep -q "\[mix\]" <<<"$saida" && grep -q "bateria" <<<"$saida"; then
+  ok "reprovou o mix instrumental sem voz pela fração de bateria"
+else
+  erro "LIBEROU mix instrumental (banda) como fonte: $saida"
+fi
+
+# 11) NEGATIVO: fonte solo com ataque no stem de bateria (até 1,0% medido)
+#     continua aceita — o limiar é 5%, não 0.
+saida="$(rodar solo_percussivo)"; rc=$?
+if [ "$rc" -eq 0 ] && grep -q "\[aceita\]" <<<"$saida"; then
+  ok "aceitou fonte solo com ataque no stem de bateria (1,0%)"
+else
+  erro "reprovou fonte solo por causa do ataque no stem de bateria: $saida"
+fi
+
+# 12) REGRESSÃO: stem panoramizado não pode mudar a fração de banda. O RMS por
 #    amostra (passo par sobre estéreo intercalado) lia só o canal esquerdo e
 #    submedia a bateria 2,4× — foi o que quase aceitou um arquivo suspeito.
 mono="$("${TOOL[@]}" "$tmp/audio/isolada.wav" --stems-dir "$tmp/stems" --sem-identidade --tsv 2>/dev/null | awk -F'\t' '$1=="isolada.wav"{print $4}')"

@@ -217,8 +217,10 @@ Esse material é **decisivo**, e por três razões que **nenhum** material anter
 > **elétrica 7/9 → 12/14**, **nylon 10/14 → 12/15**, piano 18/22; 3 classes
 > **88,5% / 85,6% balanceada**; 4 classes 87,0% / 84,0%. **A validação externa
 > falhou:** o nylon ao vivo da Ana foi previsto como **piano** (0,352 × 0,239).
-> Os mixes (drums/bass/guitar) passam na triagem porque ela mede **voz**, não
-> banda: o gate precisa de um **detector de mix instrumental**. A acurácia
+> Os mixes (drums/bass/guitar) passavam na triagem porque ela mede **voz**, não
+> banda; o **detector de mix instrumental** foi implementado (2026-12-12) pela
+> fração do stem de bateria (**22,1–36,0%** nos mixes × **≤1,0%** nas fontes,
+> limiar **5%**). A acurácia
 > interna subiu; a externa continua não provada — abstenção no produto.
 > **Ana em 15 cortes só de música (2026-12-12):** 1/15 `nylon`, 9/15 `aço`, 5/15
 > `piano`; treinar com 10 e testar 5: **0/5 `nylon`**. Cortar voz/aplauso não

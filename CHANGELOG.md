@@ -1,4 +1,16 @@
 # Changelog
+## [feat] Triagem reprova mix instrumental sem voz pela bateria (2026-12-12)
+
+O furo medido em 2026-12-12 — a triagem media **voz**, então guitarra + banda sem
+vocal (Little Wing, Messing around, Voodoo Child, All Along the Watchtower)
+passava como fonte — foi fechado. A fração do stem de **bateria** mede
+**22,1%–36,0%** nos quatro mixes e **≤1,0%** em 44 fontes com stems (violões,
+guitarras, pianos, órgãos); limiar **5%** em `tools/triagem_amostras.py`
+(`BATERIA_MIX`), com prova nos dois sentidos em
+`scripts/prova-triagem-amostras.sh` (mix reprova; fonte solo com ataque no stem
+de bateria continua aceita). O stem `bass` não serve para isso: o grave da
+guitarra o domina até 96%. A triagem segue no `ci-local`.
+
 ## [feat] Modelo de identidade em 50 features: 89,1% e ONNX de 5,38 MB (2026-12-12)
 
 O descritor foi reduzido de 88 para **50 features** (DCT cepstral 20 + 5

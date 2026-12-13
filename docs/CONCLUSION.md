@@ -4601,3 +4601,10 @@ por gravação no grafo; LOOCV 89,1%/87,5% (piano 18/22, nylon 12/15, aço 39/41
 elétrica 13/14); limiar 0,45 cobre 42,4% com 100%; Ana abstém, mix 0,433.
 Features em Rust + ORT provadas; model card e MANIFEST (ADR-0017); distribuição
 e integração pendentes.
+
+## 2026-12-12 · Triagem: mix instrumental sem voz reprovado pela bateria
+
+A triagem media voz e aceitava banda sem vocal. A fração do stem de bateria
+separa: **22,1–36,0%** nos 4 mixes × **≤1,0%** em 44 fontes com stems; limiar
+**5%** em `BATERIA_MIX`, prova nos dois sentidos no `ci-local`. O grave da
+guitarra no stem `bass` (até 96%) não engana a regra.
