@@ -179,11 +179,14 @@ a **C2** (65,41 Hz); violão em **DADGAD** ou um tom abaixo desce a **D2**
   abaixo; o **7 cordas C2/B1** continua **manual** (partitura), não regra;
 - o **piano** não tem piso de corda: A0–C8 continuam piano (o estimador cobre
   A0–C7; C8 está na faixa);
-- **não há bloqueio automático** por altura: o gate C2/E2 **não é aplicado**
-  enquanto não houver um detector de grave confiável. O modelo pitch-free
-  decide pelo timbre; uma guitarra em C **não é barrada**;
-- o **gate** só volta quando houver detector de nota grave com confiança **e**
-  material real afinado em C (Oficina G3) para medir.
+- o gate **não usa o YIN** (que erra subharmônico em material polifônico). Ele é
+  **espectral**: mede a fração de energia abaixo de **A1 (55 Hz)**. Um
+  baixo/contrabaixo tem energia real lá; a guitarra em **C2 (65,4)** e o violão
+  em **D2 (73,4)** não. Com corte 55 Hz e limiar 0,05, o gate remove a evidência
+  de corda só de baixo/contrabaixo e **não bloqueia a guitarra em C/Eb/D**;
+- a validação com **material real afinado em C** (Oficina G3) segue como
+  próximo passo, mas **não bloqueia** o uso: o modelo pitch-free decide pelo
+  timbre e o gate espectral não barra C2/D2.
 
 **Motivo:** o piso E2 nasceu do receio do 7 cordas C2/B1 mexer com a stem de
 baixo; mas o público do app toca guitarra em C/Eb/D. A medição mostrou que as

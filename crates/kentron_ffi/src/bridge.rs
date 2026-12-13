@@ -2219,20 +2219,27 @@ pub fn classificar_material(
     if binario.is_empty() || quatro.is_empty() {
         return Err("modelo devolveu nenhuma probabilidade".to_owned());
     }
-    let total = binario.len() as f32;
-    let p_piano = binario
+    // Gate de registro (conservador): um baixo tem energia real abaixo de A1
+    // (55 Hz); a guitarra em C2 (65,4) e o violão em D2 (73,4) não. A nota sem
+    // energia abaixo do corte mantém a evidência de corda — a guitarra em
+    // C/Eb/D e o violão em DADGAD/D não são bloqueados.
+    const CORTE_HZ: f32 = 55.0;
+    const LIMIAR_BAIXO: f32 = 0.05;
+    let evidencia_corda: Vec<bool> = notas
         .iter()
-        .map(|v| v.probabilidades.get(1).copied().unwrap_or(0.0))
-        .sum::<f32>()
-        / total;
-    let mut p4 = [0.0f32; 4];
-    for (i, valor) in p4.iter_mut().enumerate() {
-        *valor = quatro
-            .iter()
-            .map(|v| v.probabilidades.get(i).copied().unwrap_or(0.0))
-            .sum::<f32>()
-            / total;
-    }
+        .take(200)
+        .map(|nota| {
+            mir_engine::identidade_descritor::energia_abaixo(&amostras, nota.inicio_s, CORTE_HZ)
+                <= LIMIAR_BAIXO
+        })
+        .collect();
+    let probs_bin: Vec<Vec<f32>> = binario.iter().map(|v| v.probabilidades.clone()).collect();
+    let probs_qua: Vec<Vec<f32>> = quatro.iter().map(|v| v.probabilidades.clone()).collect();
+    let (p_piano, p4, _tem_corda) = mir_engine::identidade_descritor::agregar_com_gate(
+        &probs_bin,
+        &probs_qua,
+        &evidencia_corda,
+    );
     Ok(material_publico(p_piano, p4, binario.len() as u32))
 }
 

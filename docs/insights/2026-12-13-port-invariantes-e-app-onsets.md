@@ -121,9 +121,14 @@ reais — 4 gravações `violao_aco` e 1 piano ficariam `Indefinido`, e muitas
 outras perdem parte da evidência.
 
 O estimador é confiável em **notas isoladas monofônicas** (SampleTank:
-45/45 em E2–C6; A0–B6 = 75/75), não em material polifônico. O gate fica
-**adiado** até existir um detector de nota grave com confiança (ou material
-monofônico).
+45/45 em E2–C6; A0–B6 = 75/75), não em material polifônico.
+
+**Gate espectral (implementado no lugar do YIN):** mede a fração de energia
+abaixo de **55 Hz (A1)**. Um baixo/contrabaixo tem energia real lá; a guitarra
+em C2 (65,4) e o violão em D2 (73,4) não. Medido no corpus: violão aço ≤ 0,0013,
+elétrica ≤ 0,017; no sintético, C2 = 0,0002 e D2 = 0. Com corte 55 Hz e limiar
+0,05, o gate remove a evidência de corda só de baixo/contrabaixo e **não bloqueia
+a guitarra em C/Eb/D**. In-sample 92/92.
 
 ## 8. O piso E2 e a afinação abaixada (pergunta do dono)
 

@@ -382,6 +382,71 @@ pub fn classificar_notas_bytes(
     classificar_com_sessao(&mut sess, notas)
 }
 
+/// Fração da energia abaixo de `corte_hz` num quadro de 4096 a partir de
+/// `inicio_s` (30 ms após o onset). Serve ao gate de registro: um baixo tem
+/// energia real abaixo de C2; uma guitarra em C2 (65,4 Hz) não tem. Medido no
+/// corpus: violão aço ≤ 0,0013, elétrica ≤ 0,017, piano grave até 0,90.
+#[must_use]
+pub fn energia_abaixo(amostras: &[f32], inicio_s: f32, corte_hz: f32) -> f32 {
+    const N: usize = 4096;
+    let ini = ((inicio_s + 0.03) * TAXA as f32).max(0.0) as usize;
+    let fim = (ini + N).min(amostras.len());
+    if fim <= ini + 512 {
+        return 0.0;
+    }
+    let seg = &amostras[ini..fim];
+    let n = seg.len();
+    let mut buffer: Vec<Complex<f32>> = (0..n)
+        .map(|i| {
+            let janela = 0.5 - 0.5 * (2.0 * std::f32::consts::PI * i as f32 / n as f32).cos();
+            Complex::new(seg[i] * janela, 0.0)
+        })
+        .collect();
+    FftPlanner::<f32>::new()
+        .plan_fft_forward(n)
+        .process(&mut buffer);
+    let df = TAXA as f32 / n as f32;
+    let mut baixa = 0.0f32;
+    let mut total = 0.0f32;
+    for (k, c) in buffer.iter().enumerate().take(n / 2 + 1) {
+        let p = c.norm_sqr();
+        total += p;
+        if k as f32 * df < corte_hz {
+            baixa += p;
+        }
+    }
+    if total > 0.0 { baixa / total } else { 0.0 }
+}
+
+/// Agrega as probabilidades por nota aplicando o gate de registro:
+/// as classes de corda (aço, elétrica, nylon — índices 0, 1, 2) só somam notas
+/// com evidência de corda; o piano (índice 3) soma todas. Devolve a tripla
+/// `(p_piano, p4, tem_evidencia_de_corda)`.
+#[must_use]
+pub fn agregar_com_gate(
+    binario: &[Vec<f32>],
+    quatro: &[Vec<f32>],
+    evidencia_corda: &[bool],
+) -> (f32, [f32; 4], bool) {
+    let total = binario.len() as f32;
+    let p_piano = binario
+        .iter()
+        .map(|p| p.get(1).copied().unwrap_or(0.0))
+        .sum::<f32>()
+        / total;
+    let mut p4 = [0.0f32; 4];
+    for (i, valor) in p4.iter_mut().enumerate() {
+        *valor = quatro
+            .iter()
+            .enumerate()
+            .filter(|(j, _)| i == 3 || evidencia_corda.get(*j).copied().unwrap_or(false))
+            .map(|(_, p)| p.get(i).copied().unwrap_or(0.0))
+            .sum::<f32>()
+            / total;
+    }
+    (p_piano, p4, evidencia_corda.iter().any(|&c| c))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -405,6 +470,34 @@ mod tests {
             canais: 1,
             amostras,
         }
+    }
+
+    #[test]
+    fn energia_abaixo_nao_bloqueia_c2_nem_d2() {
+        let seno = |f: f32| -> Vec<f32> {
+            (0..4096)
+                .map(|i| (std::f32::consts::TAU * f * i as f32 / TAXA as f32).sin())
+                .collect()
+        };
+        // Baixo/contrabaixo (E1, A#1): bloqueia.
+        assert!(energia_abaixo(&seno(41.2), 0.0, 55.0) > 0.5);
+        assert!(energia_abaixo(&seno(58.3), 0.0, 55.0) > 0.05);
+        // Guitarra em C2 e violão em D2: NÃO bloqueia.
+        assert!(energia_abaixo(&seno(65.4), 0.0, 55.0) < 0.05);
+        assert!(energia_abaixo(&seno(73.4), 0.0, 55.0) < 0.05);
+    }
+
+    #[test]
+    fn o_gate_tira_a_corda_das_notas_sem_evidencia() {
+        let bin = vec![vec![0.9, 0.1], vec![0.2, 0.8]];
+        let qua = vec![vec![0.8, 0.1, 0.05, 0.05], vec![0.1, 0.1, 0.1, 0.7]];
+        let (pp, p4, tem) = agregar_com_gate(&bin, &qua, &[true, false]);
+        assert!(tem);
+        assert!((pp - 0.45).abs() < 1e-6);
+        assert!((p4[0] - 0.4).abs() < 1e-6);
+        assert!((p4[3] - 0.375).abs() < 1e-6);
+        let (_, _, tem2) = agregar_com_gate(&bin, &qua, &[false, false]);
+        assert!(!tem2);
     }
 
     #[test]

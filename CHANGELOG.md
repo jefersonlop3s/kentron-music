@@ -1,4 +1,14 @@
 # Changelog
+## [feat] Gate espectral (A1/55 Hz): a guitarra em C não é bloqueada (2026-12-13)
+
+O gate **pelo YIN** reprovou (50%, 46/92): ele erra o subharmônico em material
+polifônico e remove a evidência de violões reais. O **gate espectral** o
+substitui: mede a fração de energia abaixo de **A1 (55 Hz)**. Um
+baixo/contrabaixo tem energia real lá; a guitarra em **C2 (65,4)** e o violão
+em **D2 (73,4)** não. Com corte 55 Hz e limiar 0,05, o gate remove a evidência
+de corda só de baixo/contrabaixo e **não bloqueia a guitarra em C/Eb/D**
+(in-sample 92/92). Testes travam 41,2/58,3 (bloqueia) e 65,4/73,4 (não).
+
 ## [docs] Piso C2/D2: a guitarra afinada em C não é bloqueada (2026-12-13)
 
 Decisão do dono: o piso do produto desce de **E2** para **C2** na guitarra

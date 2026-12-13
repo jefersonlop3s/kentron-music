@@ -92,20 +92,18 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let bin = mir_engine::identidade_descritor::classificar_notas_bytes(&modelo_piano, &feats)?;
         let qua =
             mir_engine::identidade_descritor::classificar_notas_bytes(&modelo_material, &feats)?;
-        let n = bin.len() as f32;
-        let p_piano = bin
+        let evidencia: Vec<bool> = notas
             .iter()
-            .map(|v| v.probabilidades.get(1).copied().unwrap_or(0.0))
-            .sum::<f32>()
-            / n;
-        let mut p4 = [0.0f32; 4];
-        for (i, v) in p4.iter_mut().enumerate() {
-            *v = qua
-                .iter()
-                .map(|q| q.probabilidades.get(i).copied().unwrap_or(0.0))
-                .sum::<f32>()
-                / n;
-        }
+            .take(200)
+            .map(|nota| {
+                mir_engine::identidade_descritor::energia_abaixo(&amostras, nota.inicio_s, 55.0)
+                    <= 0.05
+            })
+            .collect();
+        let probs_bin: Vec<Vec<f32>> = bin.iter().map(|v| v.probabilidades.clone()).collect();
+        let probs_qua: Vec<Vec<f32>> = qua.iter().map(|v| v.probabilidades.clone()).collect();
+        let (p_piano, p4, _tem_corda) =
+            mir_engine::identidade_descritor::agregar_com_gate(&probs_bin, &probs_qua, &evidencia);
         let dec = publico(p_piano, p4);
         let real = rotulo(classe);
         if dec == real {
