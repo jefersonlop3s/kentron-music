@@ -171,6 +171,15 @@ pub fn features_da_nota(audio: &Audio, inicio_s: f32, duracao_s: f32) -> Vec<f32
     if trecho.is_empty() {
         return vec![0.0; N_FEATURES];
     }
+    features_do_trecho(trecho)
+}
+
+/// As 50 features de um trecho já na taxa [`TAXA`] (sem reamostrar).
+#[must_use]
+pub fn features_do_trecho(trecho: &[f32]) -> Vec<f32> {
+    if trecho.is_empty() {
+        return vec![0.0; N_FEATURES];
+    }
     let mag = stft_mag(trecho);
     if mag.is_empty() {
         return vec![0.0; N_FEATURES];

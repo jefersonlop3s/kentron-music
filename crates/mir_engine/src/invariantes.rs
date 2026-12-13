@@ -510,8 +510,14 @@ pub fn invariantes_da_nota(audio: &Audio, inicio_s: f32, midi: f32) -> [f32; 10]
     } else {
         crate::resample::reamostrar(&audio.amostras, audio.taxa, TAXA)
     };
+    invariantes_do_audio(&amostras, inicio_s, midi)
+}
+
+/// Os 10 invariantes de uma nota sobre amostras **já em [`TAXA`]** (sem reamostrar).
+#[must_use]
+pub fn invariantes_do_audio(amostras: &[f32], inicio_s: f32, midi: f32) -> [f32; 10] {
     let f0 = 440.0 * 2f32.powf((midi - 69.0) / 12.0);
-    let Some((_, b, nuse, parc)) = estimar_inarmonicidade(&amostras, f0, inicio_s, 0.6, 14, 0.03)
+    let Some((_, b, nuse, parc)) = estimar_inarmonicidade(amostras, f0, inicio_s, 0.6, 14, 0.03)
     else {
         return [f32::NAN; 10];
     };
@@ -527,8 +533,8 @@ pub fn invariantes_da_nota(audio: &Audio, inicio_s: f32, midi: f32) -> [f32; 10]
     };
     let nparc = nuse as f32;
     let ent = entalhe(&parc);
-    let dec = decaimento(&amostras, &parc, inicio_s, 0.6);
-    let (atk_ms, atk_flat) = ataque(&amostras, inicio_s);
+    let dec = decaimento(amostras, &parc, inicio_s, 0.6);
+    let (atk_ms, atk_flat) = ataque(amostras, inicio_s);
     [
         logb, desvio_h8, nparc, ent, dec[0], dec[1], dec[2], dec[3], atk_ms, atk_flat,
     ]
