@@ -1,0 +1,113 @@
+# Model card — piano primeiro: binário piano × corda (2026-12-13)
+
+**Modelo:** `identidade_piano` · **gate:** [ADR-0017](../adr/0017-separacao-de-bateria-por-modelo.md)
+· **decisão de produto:** piano como classe principal (dono, 2026-12-13);
+o descritor de 4 classes fica como **segundo estágio**
+([model card](2026-12-12-model-card-identidade.md)).
+
+## O que é
+
+O **primeiro estágio** da identidade: decide **piano/teclado × corda** (violão
+nylon, violão aço, guitarra elétrica) com **abstenção**. É o treino principal
+porque é a decisão que o produto precisa acertar sem falso alarme: o modelo
+quase nunca chama uma corda de piano; quando não tem certeza, abstém. Se a
+resposta for **corda**, o descritor de 4 classes pode subdividir — mas ele é
+secundário.
+
+| item | valor |
+|---|---|
+| classes | `corda` (0) · `piano` (1) |
+| features | **50** por nota (as mesmas do descritor) |
+| normalização | **z-score por gravação**, dentro do ONNX |
+| modelo | Random Forest **120 árvores**, profundidade 12, folha 4, `class_weight=balanced` |
+| artefato | `modelo_piano_preproc.onnx` — **4.259.265 bytes (4,26 MB)** |
+| sha256 | `beb529407bd56865c9d01a4dcc3a8f2bd387083c4da9adc3add7075cfb95d690` |
+| entrada ONNX | `raw_features` `[n_notas, 50]` float32, cruas da mesma gravação |
+| saída ONNX | `probabilities` `[n_notas, 2]` — coluna 0 `corda`, coluna 1 `piano` |
+| paridade ONNX × sklearn | **1,5e-7** (máx. abs.) |
+
+## Dados
+
+- **92 gravações / 13.543 notas** — piano **22** (3.468 notas), corda **70**
+  (10.075: aço 41, nylon 15, elétrica 14).
+- Material **próprio do dono**; treino interno. **Não se publicam dados nem nomes
+  de obras.** Rótulo = instrumento.
+- Os 17 covers de piano são **piano acústico real** (confirmado pelo dono em
+  2026-12-13); os 3 antigos e as 2 capturas completam a classe.
+
+## Métricas (LOOCV por gravação, decisão por arquivo)
+
+**AUC 0,9831** · acurácia 94,6% · balanceada 88,6% (no limiar 0,5).
+
+| limiar | piano (recall) | corda (recall) | precisão do piano |
+|---|---|---|---|
+| 0,40 | **21/22** | 65/70 | 21/26 |
+| **0,45** | **18/22** | **69/70** | **18/19** |
+| 0,50 | 17/22 | **70/70** | **17/17** |
+
+**Os 4 pianos que faltam em 0,45** (todos acústicos reais, no limite):
+
+| arquivo | p(piano) |
+|---|---|
+| `captura_piano_extremos_mic` | 0,374 |
+| `piano_16` (cover) | 0,400 |
+| `piano_14` (cover) | 0,410 |
+| `piano_57` | 0,411 |
+
+**O único falso positivo em 0,45:** `C_Am_Fmaj7_G_Braco_60bpm` (0,467) — a
+tomada de captador do braço, a mais escura. Em 0,50, **zero**.
+
+## Por que piano primeiro
+
+- O softmax de 4 classes **dilui** a decisão do piano; o binário devolve
+  `p(piano)` contínuo e uma porta limpa.
+- O erro perigoso — chamar uma corda de piano — é **1/70** em 0,45 e **0/70** em
+  0,50. O erro que sobra é o piano que abstém, que é seguro.
+- O estágio de corda **não perde** com a separação: o modelo de 3 classes nas
+  cordas dá 90,0%/86,9% (nylon 12/15, aço 39/41, elétrica 12/14); o de 4 classes
+  já dava 12/15, 39/41, 13/14. A hierarquia simplifica sem degradar.
+
+## Apresentação (decisão em aberto)
+
+- **p ≥ 0,45** → “piano” (rótulo único).
+- **0,30 ≤ p < 0,45** → “Indefinido — parece piano”; candidatos só se o estágio
+  de corda tiver evidência.
+- **p < 0,30** → “Indefinido”.
+- No estágio de corda, o top-2 cobre **48/53** dos arquivos abaixo de 0,45 e o
+  top-3 cobre **52/53**; as probabilidades **não são calibradas** (máx. mediana
+  0,43), então a tela mostra **nomes**, não porcentagens.
+
+## O que o modelo não prova
+
+- **Piano externo:** não há conjunto externo de piano. As 22 gravações são
+  covers/capturas do próprio corpus; a Ana é nylon e os mixes são banda. O AUC
+  0,983 é **calibração interna**, não prova de domínio.
+- **Pedal/região:** os 4 misses são pianos acústicos reais; falta o par
+  controlado (damper/una corda/prática × p/mf × 3 registros) para saber qual
+  mecanismo move a classe.
+- **Corda eletrificada:** o único falso positivo em 0,45 é a elétrica de braço;
+  o estágio de corda ainda confunde nylon elétrico/transacoustic com aço.
+- **Integração:** o modelo está local, **não integrado** ao motor/tela; o
+  produto segue na regra abstinente.
+
+## Implementação e licença
+
+- Features em Rust: `crates/mir_engine/src/identidade_descritor.rs` (teste
+  dourado sintético, tolerância 2%).
+- Inferência ORT: `classificar_notas` (o mesmo padrão do `stems_onnx`); a
+  entrada é o lote de notas **da mesma gravação**.
+- Artefato local: `~/Music/kentron-amostras/modelo-identidade/modelo_piano_preproc.onnx`
+  (+ `modelo_piano.joblib`, `metricas_piano.json`).
+- **Licença:** Apache-2.0 (modelo próprio; dados de treino não distribuídos).
+  Distribuição (bundle × download) **pendente** de decisão do dono (ADR-0027).
+
+## Checklist do gate (ADR-0017)
+
+- [x] licença de código e de pesos declarada (`models/MANIFEST.toml`);
+- [x] tamanho declarado (**4.259.265 bytes**);
+- [x] entrada/saída e formato (ONNX, `ort`);
+- [x] determinismo e paridade ONNX × sklearn (**1,5e-7**);
+- [x] teste de features herméticas (sinal sintético; sem áudio de terceiro);
+- [x] abstenção declarada (limiar 0,45; ADR-0019);
+- [ ] **distribuição** (bundle/download) — pendente;
+- [ ] integração na tela/motor — pendente.

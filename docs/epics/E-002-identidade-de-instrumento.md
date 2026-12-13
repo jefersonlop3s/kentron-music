@@ -233,6 +233,15 @@ Esse material é **decisivo**, e por três razões que **nenhum** material anter
 > Features em Rust (`identidade_descritor`) e inferência ORT provadas; o modelo
 > **não está integrado** (tela/motor + ADR-0019; distribuição ADR-0027). Model
 > card: [Identidade de material](../insights/2026-12-12-model-card-identidade.md).
+> **Piano primeiro (2026-12-13, decisão do dono):** o **treino principal** passa
+> a ser o piano — binário **piano × corda**, 50 features, RF 120 árvores, **AUC
+> 0,9831**; em 0,45, piano **18/22** e corda **69/70** (1 falso positivo, a
+> elétrica de braço); em 0,50, corda **70/70** e precisão **17/17**. ONNX
+> **4.259.265 bytes**, sha256 `beb52940…`, paridade 1,5e-7. O 4-classes fica como
+> **segundo estágio** (corda: 90,0%/86,9%). Os 4 misses são pianos acústicos
+> reais (captura de extremos + 2 covers + 1 antigo). Model card:
+> [Piano primeiro](../insights/2026-12-13-model-card-piano.md). **Não integrado**;
+> distribuição pendente (ADR-0027).
 
 **Material instalado (2026-12-04, obrigado):** a biblioteca está no disco
 (`/Users/Shared/IK Multimedia`, ~5,7 GB) e o SampleTank voltou a carregar os timbres

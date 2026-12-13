@@ -1,4 +1,18 @@
 # Changelog
+## [feat] Piano primeiro: binário piano × corda, AUC 0,983 (2026-12-13)
+
+Decisão do dono: o **treino principal** passa a ser o **piano**. O primeiro
+estágio da identidade virou um binário **piano × corda** (50 features, z-score
+por gravação, RF 120 árvores), com **AUC 0,9831**. Em 0,45: piano **18/22** e
+corda **69/70** (o único falso positivo é a elétrica de captador do braço, a
+mais escura); em 0,50: corda **70/70** e precisão do piano **17/17**. Os 4
+pianos que faltam são acústicos reais no limite (captura de extremos + 2 covers
++ 1 antigo). ONNX **4.259.265 bytes**, sha256 `beb52940…`, paridade 1,5e-7; o
+descritor de 4 classes fica como **segundo estágio** (corda: 90,0%/86,9%).
+Model card em `docs/insights/2026-12-13-model-card-piano.md`; entrada no
+`models/MANIFEST.toml` (ADR-0017). **Não integrado**; distribuição pendente
+(ADR-0027).
+
 ## [feat] Triagem reprova mix instrumental sem voz pela bateria (2026-12-12)
 
 O furo medido em 2026-12-12 — a triagem media **voz**, então guitarra + banda sem

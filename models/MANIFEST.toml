@@ -144,3 +144,19 @@ format          = "onnx"
 approved_in     = "ADR-0017 (gate de modelo; distribuição pendente)"
 # Input raw_features [n_notas, 50]; output probabilities [n_notas, 4] na ordem
 # aco, electric, nylon, piano. Normalização z-score por gravação dentro do grafo.
+
+# Estágio principal da identidade: piano x corda (decisão do dono, 2026-12-13).
+# Modelo próprio; dados de treino NÃO distribuídos; sem nomes de obras.
+[[model]]
+id              = "identidade_piano"
+purpose         = "piano primeiro: piano/teclado x corda (violão/guitarra), com abstenção"
+code_license    = "Apache-2.0"
+weights_license = "Apache-2.0"   # modelo próprio; dados de treino não distribuídos
+source_url      = "local:docs/insights/2026-12-13-model-card-piano.md"
+weights_url     = ""             # distribuição pendente (ADR-0027)
+sha256          = "beb529407bd56865c9d01a4dcc3a8f2bd387083c4da9adc3add7075cfb95d690"
+bytes           = 4259265
+format          = "onnx"
+approved_in     = "ADR-0017 (gate de modelo; distribuição pendente)"
+# Input raw_features [n_notas, 50]; output probabilities [n_notas, 2] na ordem
+# corda, piano. Normalização z-score por gravação dentro do grafo.

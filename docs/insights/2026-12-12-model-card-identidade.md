@@ -1,5 +1,10 @@
 # Model card — descritor de identidade de material (2026-12-12)
 
+> **Atualização 2026-12-13:** o **modelo principal** passa a ser o binário
+> [`identidade_piano`](2026-12-13-model-card-piano.md) (**piano × corda**, AUC
+> 0,983; 18/22 piano e 69/70 corda em 0,45). Este descritor de 4 classes fica
+> como **segundo estágio**, para subdividir a corda.
+
 **Modelo:** `identidade_material` · **gate:** [ADR-0017](../adr/0017-separacao-de-bateria-por-modelo.md)
 · **saída/abstenção:** [ADR-0019](../adr/0019-identidade-de-instrumento.md) (emenda 2026-12-12).
 

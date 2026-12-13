@@ -4608,3 +4608,12 @@ A triagem media voz e aceitava banda sem vocal. A fração do stem de bateria
 separa: **22,1–36,0%** nos 4 mixes × **≤1,0%** em 44 fontes com stems; limiar
 **5%** em `BATERIA_MIX`, prova nos dois sentidos no `ci-local`. O grave da
 guitarra no stem `bass` (até 96%) não engana a regra.
+
+## 2026-12-13 · Piano primeiro: binário piano × corda
+
+Decisão do dono: o treino principal é o piano. Binário piano × corda com 50
+features e RF 120 árvores: **AUC 0,9831**; em 0,45, piano **18/22** e corda
+**69/70** (1 falso positivo, a elétrica de braço); em 0,50, corda **70/70** e
+precisão **17/17**. ONNX **4.259.265 bytes**, sha256 `beb52940…`, paridade
+1,5e-7. O 4-classes fica como segundo estágio. Não integrado; distribuição
+pendente.
