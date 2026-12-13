@@ -32,7 +32,7 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Repositórios**: app-music · **Branches**: `opencode/port-invariantes` · **Worktrees**: nenhum
 - **Demanda**: portar o descritor v2 (88 brutas + 10 invariantes + F0/rel_f0) para o Rust e integrar no `classificar_material`, com o gate C2/E2.
 - **Paths sob edição**: `crates/mir_engine/src/invariantes.rs`, `crates/mir_engine/src/identidade_descritor.rs`, `crates/mir_engine/examples/*`, `crates/kentron_ffi/src/bridge.rs`, `models/MANIFEST.toml`, `apps/kentron_app/assets/models/**`
-- **Status**: concluído e integrado na `main` (`2897666`). Descritor **97,83% OOF**, pitch-free; pitch bend (D#2/D2/C#2/C2) no treino (8/8 in-sample, 11/12 OOF); gate espectral (A1/55 Hz); piso C2/D2; calibração pública ECE 0,010. **ADR-0036 aberta** com o protocolo das 4 notas (gravação futura). Falta: gravar as 4 notas e a validação externa.
+- **Status**: concluído e integrado na `main` (`1290232`). Descritor **97,83% OOF**, pitch-free; pitch bend (D#2/D2/C#2/C2); gate espectral (A1/55 Hz); piso C2/D2; calibração pública ECE 0,010. **Validação externa:** Ana **14/15 violão** (0 piano, 0 guitarra, 1 abstenção); mixes 2/3 violão (o descritor é de material; o gate de mix por stems não está integrado). **ADR-0036 aceita** (4 notas, não executar agora).
 - **PRs**: nenhum (push é ato do dono)
 
 ### opencode/e005-pesos-no-aparelho — os pesos do separador no aparelho (resíduo E-005)
