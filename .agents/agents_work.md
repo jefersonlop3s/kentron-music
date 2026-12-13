@@ -27,6 +27,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### agente/l10n-revisao-nativa — R1-D: revisão nativa pt/en/es + fechamento da E-004 F7/F8
+- **Início**: 2026-12-13 23:54 (UTC) · **Última atualização**: 2026-12-13 23:54 (UTC)
+- **Repositórios**: app-music · **Branches**: `claude/repo-analysis-setup-7f04db` · **Worktrees**: `.claude/worktrees/repo-analysis-setup-7f04db`
+- **Demanda**: ordem do dono (2026-12-13): concluir a revisão nativa pt/en/es (portão R1-D), corrigindo direto nos ARBs conforme `docs/runbooks/2026-12-13-revisao-nativa-l10n.md`, e fechar a F7 (l10n) e a F8 (revisão do dono) da E-004. O que for julgamento de falante nativo fica marcado para o dono confirmar; a F8.2 de banda/palco/FOH depende da E-006 e não é forçada.
+- **Paths sob edição**: os cinco ARBs de `packages/core_l10n/lib/l10n/`, `docs/runbooks/2026-12-13-revisao-nativa-l10n.md`, `docs/epics/E-004-previa-navegavel-das-telas.md`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `docs/ROADMAP.md` (só a linha do R1-D), `CHANGELOG.md`. Sobreposição de paths declarada em `opencode/e005-pesos-no-aparelho` (parada desde 2026-12-02, sem branch viva): não é conflito de trabalho em curso.
+- **Status**: em andamento. Achado de passagem, já corrigido e integrado (`ecf967c`): a `main` reprovava na guarda da ref (`documentation.py check`: 13 links mortos — 12 papers do arXiv e `docs/PENDING.md:59`), então nenhum commit com `.md` conseguia mover a `main` sem o escape; agora `broken=0` na árvore exportada.
+- **PRs**: nenhum (push é ato do dono)
+
 ### opencode/port-invariantes — invariantes e v2 no app
 - **Início**: 2026-12-13 18:52 (UTC) · **Última atualização**: 2026-12-13 19:05 (UTC)
 - **Repositórios**: app-music · **Branches**: `opencode/port-invariantes` · **Worktrees**: nenhum
