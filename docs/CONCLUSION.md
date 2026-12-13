@@ -4666,3 +4666,12 @@ Decisão do dono: o app é para bandas; C2 não é classe de violão/guitarra. O
 manual, fora do dia a dia. O piano C2 continua piano; o C6 continua aceito
 (topo do violão de 6 cordas). Notas < E2 não contam como evidência de corda no
 `classificar_material`; só isso no arquivo → Indefinido. ADR-0019 emendada.
+
+## 2026-12-13 · V2, V3 e o material novo
+
+O v2 (global + F0 + rel_f0 + balance + invariantes) deu **96,7%** público (piano
+21/22, violão 55/56, guitarra 0 erro; C2 0,938, C6 0,593); o v3 (102 features +
+isotônica) deu **95,65%** e ONNX 3,28 MB — não superou o v2. ECE 0,429 e 1
+piano→violão: a calibração por cadeia é o próximo gate. SampleTank cromático
+(A0–B7) e o material de violão/guitarra (dedos/unha/palheta; DI/amp/pedal; C6/20º)
+como controle de cadeia/registro. Skills atualizadas.

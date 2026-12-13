@@ -1,4 +1,16 @@
 # Changelog
+## [docs] V2 vence (96,7%), V3 testado (95,65%) e o material novo (2026-12-13)
+
+A receita da pesquisa 1 — **global + F0 + rel_f0 + balance + invariantes** — subiu o
+**acerto público de 56,5% para 96,7%** (piano 21/22, violão 55/56, guitarra 0 erro;
+C2 0,938, C6 0,593). O **v3** (102 features com B/AM/ataque + isotônica por oitava)
+deu **95,65%** e ONNX de **3.284.281 bytes** (`569cc7c3…`), **abaixo** do v2: o
+ganho está na normalização/altura/balance, não em mais feature. O **ECE 0,429** e o
+**1 piano→violão** deixam a **calibração por cadeia** como próximo gate. O
+**SampleTank cromático** (A0–B7) e o material de **violão/guitarra** (dedos/unha/
+palheta; DI/clean/fuzz/OD/distortion; C6 no 20º traste) entraram como **controle de
+cadeia/registro**. Skills atualizadas.
+
 ## [docs] Piso do produto: violão/guitarra param em E2; C2 não é classe (2026-12-13)
 
 Decisão do dono: o app é para bandas; **C2 (65,41 Hz) não é violão/guitarra** no

@@ -94,6 +94,7 @@ motor ([ADR-0019, emenda 2026-12-13](../adr/0019-identidade-de-instrumento.md)).
   mecanismo move a classe.
 - **Corda eletrificada:** o único falso positivo em 0,45 é a elétrica de braço;
   o estágio de corda ainda confunde nylon elétrico/transacoustic com aço.
+- **V2/V3 (2026-12-13):** o **v2** (global + F0 + rel_f0 + balance + invariantes) dá **96,7%** público (piano 21/22, violão 55/56, guitarra 0 erro; C2 0,938, C6 0,593); o **v3** (102 features + isotônica por oitava) dá **95,65%** e ONNX de **3,28 MB** (`569cc7c3…`). O **v2** é o candidato; a calibração por cadeia é o próximo gate. Ver [v2/v3](2026-12-13-v2-v3-e-material.md).
 - **C2/C6 e o piso E2:** o produto não reivindica **C2** para violão/guitarra
   (piso **E2**; abaixo é baixo/contrabaixo; o 7 cordas é manual de partitura). O
   piano C2 continua piano; o C6 continua aceito (topo do violão de 6 cordas).

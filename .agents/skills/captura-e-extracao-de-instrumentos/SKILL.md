@@ -65,3 +65,12 @@ multi-source/`n_src` do MIMO, o Mel-Band multi-target) ou modelo próprio.
 4. **Violão limpo × guitarra limpa = abstenção**; a processada é “com efeito”.
 5. **Stems por instrumento**: Demucs 6 para o que ele entrega; o resto é spike,
    não promessa.
+
+## Ataque/resíduo e a cadeia (2026-12-13)
+
+- **O ataque/resíduo separa piano × violão (AUC 0,93–0,98) e nylon × aço (0,71–0,75)**; a **inarmonicidade B** separa piano (3×10⁻⁴–1×10⁻³) de corda (3×10⁻⁵–7×10⁻⁵) — mas **não** nylon × aço (0,46), e **perde** no topo do sampler (C6/C7, nparc baixo).
+- **B** = `f_n = nF√(1 + B n²)`; **AM** = desvio do envelope (batimento). **B é invariante à cadeia** (EQ/amp/cab não movem a frequência); **AM e ataque variam** (amp/cab/pedal/chorus).
+- **Dedos/unha/palheta**: a unha **não é “mais ruído” simples** — no B4–A5 subiu o percussivo e baixou a flatness do ataque; no C5–C6 os pares deram idênticos (mesma performance). Palheta é a mais ruidosa no DI. O **mic do Mac** dobra o percussivo; o **DI é a referência**.
+- **Guitarra**: o amp/cab clean dobra o >4 kHz; o **distortion** é o mais agudo e cria onsets falsos (alinhar pelo onset do DI); o **fuzz** tem o ataque mais baixo; o **OD** fica no meio.
+- **C6**: no violão de 6 cordas é o **20º traste** (limite; soa parcial); o C6 é o topo documentado; acima é limite do instrumento. **C2 não é violão/guitarra no produto** (piso E2; 7 cordas é partitura manual).
+- **SampleTank cromático** (A0–B7): controle de registro/cadeia; o B acompanha o real até C5 e **falha no C6/C7** (nparc baixo). Não substitui a classe real.

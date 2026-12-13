@@ -47,3 +47,11 @@ Um placar de trials é um instrumento, e instrumento descalibrado mente com a me
 5. Capturar a forma bruta das falhas.
 6. Desdobrar por classe e origem.
 7. Registrar número, mecanismo dos erros e hipóteses refutadas.
+
+## O teto do z-score e o v2 (2026-12-13)
+
+- **O z-score por gravação era o teto**: o mesmo modelo com **global + F0 + rel_f0 + balance por (classe × oitava) + invariantes** subiu o **público de 56,5% para 96,7%** (piano 21/22, violão 55/56, guitarra 0 erro); C2 0,938 e C6 0,593.
+- **Mais feature não é mais acurácia**: o v3 com 102 features (invariantes + isotônica por oitava) deu **95,65%**, **abaixo** do v2. O ganho estava na normalização/altura/balance, não em mais sinal.
+- **Calibração é o próximo gate**: ECE 0,429; a isotônica por oitava **não** corrigiu (2 piano→violão). A calibração por **cadeia** (mic × digital × TA) é a hipótese.
+- **1 erro não é 0**: o aceite "piano→violão = 0" não fechou; registrar o erro e o arquivo, não arredondar.
+- **O número interno é o teto**: o 96,7% é GroupKFold por gravação; a Ana/mixes continuam a validação externa.
