@@ -32,7 +32,7 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Repositórios**: app-music · **Branches**: `opencode/port-invariantes` · **Worktrees**: nenhum
 - **Demanda**: portar o descritor v2 (88 brutas + 10 invariantes + F0/rel_f0) para o Rust e integrar no `classificar_material`, com o gate C2/E2.
 - **Paths sob edição**: `crates/mir_engine/src/invariantes.rs`, `crates/mir_engine/src/identidade_descritor.rs`, `crates/mir_engine/examples/*`, `crates/kentron_ffi/src/bridge.rs`, `models/MANIFEST.toml`, `apps/kentron_app/assets/models/**`
-- **Status**: concluído e integrado na `main` (`d73f8ea`). Descritor **97,83% OOF** (90/92), pitch-free (50 features + scaler global); o v2 completo (invariantes+F0+rel_f0) deu 96,74% e não supera. YIN portado (A0–C8; 45/45 em E2–C6). **Gate espectral (A1/55 Hz):** mede a energia abaixo de 55 Hz; baixo/contrabaixo bloqueia, **C2/D2 livres** (in-sample 92/92) — a guitarra em C/Eb/D **não é bloqueada**. Piso **C2/D2** na ADR-0019. Falta material real (Oficina G3) e calibração por cadeia.
+- **Status**: concluído e integrado na `main` (`9c6aec4`). Descritor **97,83% OOF** (90/92), pitch-free. **Pitch bend descendente** (D#2/D2/C#2/C2) entrou no treino: 8/8 in-sample e **11/12 no OOF** viram guitarra (só a escala de braço em C2 fica Indefinido); os 92 originais não regridem. Modelos: piano **2.811.842 B**, material **5.060.925 B**. **Gate espectral (A1/55 Hz)** e piso **C2/D2** na ADR-0019. Falta: gravar as 4 notas reais e a calibração por cadeia.
 - **PRs**: nenhum (push é ato do dono)
 
 ### opencode/e005-pesos-no-aparelho — os pesos do separador no aparelho (resíduo E-005)
