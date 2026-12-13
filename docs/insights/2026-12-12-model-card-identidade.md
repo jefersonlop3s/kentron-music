@@ -35,7 +35,8 @@ limiar.
 > OOF (90/92), 1 abstenção e 1 violão→piano** — contra **81,5%** do modelo antigo
 > no mesmo pipeline. O treino inclui **aumento por pitch bend descendente**
 > (D#2/D2/C#2/C2), e as versões desafinadas viram guitarra (8/8 in-sample;
-> 11/12 no OOF). O resultado in-sample (100%) não é generalização. Ver
+> 11/12 no OOF). **Calibração:** ECE público 0,131 → 0,010 (multinomial), só na
+> confiança exibida. O resultado in-sample (100%) não é generalização. Ver
 > [port e onsets](2026-12-13-port-invariantes-e-app-onsets.md). A receita v2
 > completa (F0/rel_f0/invariantes) fica pendente de um estimador de altura; o
 > gate C2/E2 depende dele.

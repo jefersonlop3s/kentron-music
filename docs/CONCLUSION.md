@@ -11,7 +11,8 @@
 - **Retreino nos onsets do app:** 11.362 notas; **global + balance por classe × oitava** (MIDI do YIN só no treino) dá **97,83% (90/92)**; a v2 completa (invariantes+F0+rel_f0) deu 96,74% e **não superou** o pitch-free.
 - **Modelos:** piano **2.811.842 B** (`054e49b8…`) e material **5.060.925 B** (`374e260f…`), scaler global no grafo; `classificar_material` normaliza por pico e reamostra **uma vez**. O treino inclui **aumento por pitch bend descendente** (D#2/D2/C#2/C2): as versões desafinadas viram guitarra (8/8 in-sample; 11/12 no OOF).
 - **Gate espectral:** energia abaixo de **A1 (55 Hz)** remove a evidência de corda de baixo/contrabaixo; **C2 (guitarra) e D2 (violão) ficam livres** (in-sample 92/92). O YIN foi descartado para o gate (subharmônico em polifônico).
-- **Decidido (dono, 2026-12-13):** piso **C2** (guitarra elétrica) e **D2** (violão) na ADR-0019, **sem bloqueio automático** (gate adiado); falta material real afinado em C (Oficina G3) e detector de grave confiável. Calibração por cadeia e validação externa seguem abertas.
+- **Decidido (dono, 2026-12-13):** piso **C2** (guitarra elétrica) e **D2** (violão) na ADR-0019; gate espectral (A1/55 Hz) e aumento por pitch bend (D#2/D2/C#2/C2) integrados.
+- **Calibração:** ECE 0,082 por nota / 0,100 por gravação; Platt do binário 0,008 e multinomial público 0,010, só na confiança exibida (decisão 97,83% intacta). Validação externa e as gravações reais das 4 notas seguem abertas.
 
 Ver [insight](insights/2026-12-13-port-invariantes-e-app-onsets.md) e [model card](insights/2026-12-12-model-card-identidade.md).
 

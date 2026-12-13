@@ -45,7 +45,9 @@ secundário.
 > O treino inclui **aumento por pitch bend descendente** (D#2/D2/C#2/C2): as
 > versões desafinadas são reconhecidas como guitarra (8/8 in-sample; 11/12 no
 > OOF — a escala de braço em C2 é a exceção). As gravações reais das 4 notas
-> ficam para a próxima coleta. A tabela abaixo é a medição histórica na tabela do extrator Python
+> ficam para a próxima coleta. **Calibração:** ECE 0,082 por nota / 0,100 por
+> gravação; Platt do binário 0,008 e multinomial público 0,010, aplicados só à
+> confiança exibida (a decisão de 97,83% não muda). A tabela abaixo é a medição histórica na tabela do extrator Python
 > (onsets diferentes), mantida como registro.
 
 **AUC 0,9831** · acurácia 94,6% · balanceada 88,6% (no limiar 0,5).

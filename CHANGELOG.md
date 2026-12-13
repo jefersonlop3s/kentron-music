@@ -1,4 +1,13 @@
 # Changelog
+## [feat] Calibração da confiança: ECE 0,131 → 0,010 (2026-12-13)
+
+O modelo atual já estava bem calibrado (**ECE 0,082 por nota** e **0,100 por
+gravação**; o v2 dava 0,429). A confiança pública (piano/violão/guitarra) foi
+calibrada por um **multinomial** sobre os 3 scores: ECE 0,131 → **0,010**
+(Brier 0,039 → 0,004); o binário piano por **Platt**: 0,100 → 0,008. A
+**decisão não muda** (97,83% OOF): as regras continuam nos scores crus; só a
+confiança exibida é calibrada (`calibrar_publico` na ponte, com teste).
+
 ## [feat] Aumento por pitch bend: as 4 notas abaixo de E2 viram guitarra (2026-12-13)
 
 O material de guitarra existente foi descido por **pitch bend** em 1–4 semitons

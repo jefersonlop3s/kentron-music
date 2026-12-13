@@ -159,6 +159,21 @@ descido por pitch bend em 1–4 semitons (D#2/D2/C#2/C2) e entrou no treino. Os
 enquanto não houver detector de grave confiável. A guitarra em C **não é
 bloqueada**. Ver [ADR-0019, emenda 2](../adr/0019-identidade-de-instrumento.md).
 
+## 9. Calibração (medida)
+
+O ECE do modelo atual é **0,082 por nota** e **0,100 por gravação** — o v2 dava
+0,429. A calibração melhora a confiança:
+
+- **binário piano** (Platt `a=2,2478, b=−0,1777`): ECE 0,100 → **0,008**;
+- **público 3 classes** (multinomial sobre os 3 scores): ECE 0,131 → **0,010**
+  (Brier 0,039 → 0,004).
+
+A **decisão não muda** (97,83% OOF): as regras continuam nos scores crus; só a
+**confiança exibida** é calibrada. O `calibrar_publico` está na ponte, com teste
+que prova a soma 1 e a classe dominante. O 4-class isolado também calibra
+(temperature T≈0,2: ECE 0,198 → 0,007), mas a confiança pública é o que a
+interface mostra.
+
 ## Próximo
 
 - **Estimador de altura** por nota (para F0/rel_f0/invariantes e o gate C2/E2).

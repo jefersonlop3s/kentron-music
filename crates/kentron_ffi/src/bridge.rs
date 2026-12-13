@@ -2113,6 +2113,36 @@ pub struct MaterialResumo {
 
 /// A regra pública **piano primeiro**: p(piano) ≥ 0,50 → piano; senão violão
 /// (nylon + aço) ou guitarra, com **abstenção** quando nenhum passa de 0,45.
+/// Calibração multinomial da confiança pública (piano/violão/guitarra),
+/// ajustada nos 92 arquivos OOF: ECE 0,131 → 0,010. A **decisão** continua nas
+/// regras de `material_publico` (scores crus); só a confiança exibida muda.
+/// Entrada: `[logit(p_piano), logit(p_violao), logit(p_guitarra)]`.
+fn calibrar_publico(p_piano: f32, p_violao: f32, p_guitarra: f32) -> [f32; 3] {
+    const W: [[f32; 3]; 3] = [
+        [1.077_891, -0.509_813, -0.170_959],
+        [-0.645_036, 0.871_554, -0.978_095],
+        [-0.432_854, -0.361_741, 1.149_054],
+    ];
+    const B: [f32; 3] = [0.353_129, -2.163_178, 1.810_05];
+    let logit = |v: f32| {
+        let v = v.clamp(1e-6, 1.0 - 1e-6);
+        (v / (1.0 - v)).ln()
+    };
+    let x = [logit(p_piano), logit(p_violao), logit(p_guitarra)];
+    let mut z = [0.0f32; 3];
+    for (i, zi) in z.iter_mut().enumerate() {
+        *zi = B[i] + (0..3).map(|j| W[i][j] * x[j]).sum::<f32>();
+    }
+    let max = z.iter().copied().fold(f32::NEG_INFINITY, f32::max);
+    let mut e = [0.0f32; 3];
+    let mut soma = 0.0f32;
+    for (i, ei) in e.iter_mut().enumerate() {
+        *ei = (z[i] - max).exp();
+        soma += *ei;
+    }
+    [e[0] / soma, e[1] / soma, e[2] / soma]
+}
+
 fn material_publico(p_piano: f32, p4: [f32; 4], notas: u32) -> MaterialResumo {
     let p_violao = p4[0] + p4[2]; // aço + nylon
     let p_guitarra = p4[1];
@@ -2240,7 +2270,18 @@ pub fn classificar_material(
         &probs_qua,
         &evidencia_corda,
     );
-    Ok(material_publico(p_piano, p4, binario.len() as u32))
+    let mut resumo = material_publico(p_piano, p4, binario.len() as u32);
+    let cal = calibrar_publico(p_piano, p4[0] + p4[2], p4[1]);
+    resumo.piano = cal[0];
+    resumo.violao = cal[1];
+    resumo.guitarra = cal[2];
+    resumo.confianca = match resumo.publico {
+        MaterialPublico::Piano => cal[0],
+        MaterialPublico::Violao => cal[1],
+        MaterialPublico::Guitarra => cal[2],
+        MaterialPublico::Indefinido => cal[0].max(cal[1]).max(cal[2]),
+    };
+    Ok(resumo)
 }
 
 /// O núcleo, com o separador **injetável** (em produção, o `stems_onnx`; nos
@@ -5451,6 +5492,17 @@ mod tests {
                 | MaterialPublico::Guitarra
                 | MaterialPublico::Indefinido
         ));
+    }
+
+    #[test]
+    fn a_calibracao_publica_soma_um_e_acompanha_a_classe() {
+        let piano = calibrar_publico(0.9, 0.05, 0.05);
+        assert!((piano.iter().sum::<f32>() - 1.0).abs() < 1e-4);
+        assert!(piano[0] > 0.8, "piano={piano:?}");
+        let violao = calibrar_publico(0.1, 0.85, 0.05);
+        assert!(violao[1] > 0.8, "violao={violao:?}");
+        let guitarra = calibrar_publico(0.05, 0.05, 0.9);
+        assert!(guitarra[2] > 0.8, "guitarra={guitarra:?}");
     }
 
     #[test]
