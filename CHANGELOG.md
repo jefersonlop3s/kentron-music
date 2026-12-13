@@ -1,4 +1,16 @@
 # Changelog
+## [docs] Resíduo de ataque medido: piano < elétrica < nylon < aço (2026-12-13)
+
+O ruído residual separa as classes melhor que a inarmonicidade: a flatness do
+ataque (30 ms), o percussivo e o resíduo harmônico >4 kHz dão **AUC 0,93–0,98**
+para piano × violão e **0,71–0,75** para nylon × aço; a inarmonicidade dá
+**0,459** (não separa). A ordem medida é **piano < elétrica limpa < nylon <
+aço**. O ataque do piano é consistente nos **17 covers de players diferentes**
+(flatness 0,0011), enquanto a inarmonicidade varia por piano/região. No **C4**,
+piano 0,0019 × aço 0,0138 — o modelo chama os dois de nylon (0,60/0,65): é
+**lacuna de feature**, não de dado. Registrado em
+`docs/insights/2026-12-13-residuo-de-ataque.md`.
+
 ## [feat] Descritor de material integrado ao app (bundle) (2026-12-13)
 
 Os dois ONNX — piano-first **4.259.265 bytes** e 4 classes **5.380.580 bytes** —

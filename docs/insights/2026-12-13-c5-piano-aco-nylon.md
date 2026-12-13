@@ -76,6 +76,8 @@ dono **0,0334 / 0,0672** · piano mic **0,0020** · piano digital **0,0030**.
 
 - **Não é um par controlado.** As amostras vêm de gravações/cadeias diferentes;
   o par **mic × digital do mesmo piano** é o único controle de cadeia.
+- O **ataque/resíduo** é o separador que o modelo não usa: ver
+  [resíduo de ataque](2026-12-13-residuo-de-ataque.md).
 - O **ataque/decaimento** medido por onset é ruidoso (o onset pode cair antes ou
   depois da nota); só a **flatness do ataque** e o **perfil harmônico** são
   estáveis o bastante para a leitura.

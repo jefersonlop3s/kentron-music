@@ -97,6 +97,9 @@ motor ([ADR-0019, emenda 2026-12-13](../adr/0019-identidade-de-instrumento.md)).
 - **C5:** o piano no mic e o aço compartilham H2/H3; a captura digital do mesmo
   piano vira nylon no 4-class, mas o binário segura (0,531). Ver
   [C5](2026-12-13-c5-piano-aco-nylon.md).
+- **Resíduo de ataque:** separa piano × violão (AUC 0,93–0,98) e nylon × aço
+  (0,71–0,75); o C4/C5 é lacuna de feature — o ataque distingue, mas as 50
+  features diluem a janela. Ver [resíduo](2026-12-13-residuo-de-ataque.md).
 - **Integração (2026-12-13):** os dois ONNX viajam como **assets**
   (`apps/kentron_app/assets/models/`), carregados por `rootBundle`; a ponte
   `classificar_material` decodifica, extrai as 50 features e roda o binário + o

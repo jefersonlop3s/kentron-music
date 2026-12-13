@@ -4649,3 +4649,12 @@ modelos em memória (um único ambiente ORT) e o import ganhou o botão
 **Identificar instrumento**: piano, violão ou guitarra elétrica, com abstenção e
 candidatos; nylon e aço são violão. Teste de integração com os pesos empacotados;
 `ci-local` verde.
+
+## 2026-12-13 · Resíduo de ataque: piano × nylon × aço
+
+O ataque/resíduo separa piano × violão (AUC 0,93–0,98) e nylon × aço
+(0,71–0,75); a inarmonicidade não separa nylon × aço (0,459). Ordem: piano <
+elétrica limpa < nylon < aço. O ataque do piano é consistente nos 17 covers
+(0,0011) e o C4/C5 é lacuna de feature (piano 0,0019 × aço 0,0138; o modelo diz
+nylon 0,60/0,65). Próximo: bloco de resíduo no descritor; as 36 tomadas para a
+técnica.

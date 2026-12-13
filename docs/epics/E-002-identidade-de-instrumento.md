@@ -248,6 +248,12 @@ Esse material é **decisivo**, e por três razões que **nenhum** material anter
 > binário piano-first segura (0,670 × 0,531). O ataque metálico separa; o sustain
 > não. Teste pareado no C5 fica para o momento apropriado.
 > [Medição](../insights/2026-12-13-c5-piano-aco-nylon.md).
+> **Resíduo de ataque (2026-12-13):** o ataque/resíduo separa piano × violão
+> (AUC 0,93–0,98) e nylon × aço (0,71–0,75); a inarmonicidade não separa
+> nylon × aço (0,459). Ordem piano < elétrica limpa < nylon < aço. O ataque do
+> piano é consistente nos 17 covers (0,0011); o C4/C5 é **lacuna de feature**
+> (piano 0,0019 × aço 0,0138; o modelo diz nylon). Próximo: bloco de
+> resíduo/ataque no descritor. [Medição](../insights/2026-12-13-residuo-de-ataque.md).
 
 **Material instalado (2026-12-04, obrigado):** a biblioteca está no disco
 (`/Users/Shared/IK Multimedia`, ~5,7 GB) e o SampleTank voltou a carregar os timbres
