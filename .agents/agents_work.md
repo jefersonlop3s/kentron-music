@@ -27,6 +27,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### opencode/port-invariantes — invariantes e v2 no app
+- **Início**: 2026-12-13 18:52 (UTC) · **Última atualização**: 2026-12-13 18:52 (UTC)
+- **Repositórios**: app-music · **Branches**: `opencode/port-invariantes` · **Worktrees**: nenhum
+- **Demanda**: portar o descritor v2 (88 brutas + 10 invariantes + F0/rel_f0) para o Rust e integrar no `classificar_material`, com o gate C2/E2.
+- **Paths sob edição**: `crates/mir_engine/src/invariantes.rs`, `crates/mir_engine/src/identidade_descritor.rs`, `crates/mir_engine/examples/*`, `crates/kentron_ffi/src/bridge.rs`, `models/MANIFEST.toml`, `apps/kentron_app/assets/models/**`
+- **Status**: em andamento — invariantes portados (9/10 batem o Python a ~1e-4; a flatness diverge pelo resampler). Tabela de 50+10 features gerada pelo Rust: global+balance 93,5% (sem F0), receita v2 completa 95,7% na tabela. **Bloqueio medido:** o app não tem altura (MIDI) por nota; a autocorrelação no onset erra oitava em ~40%. Falta decidir entre modelo sem F0 (pitch-free) e estimador de pitch.
+- **PRs**: nenhum (push é ato do dono)
+
 ### opencode/e005-pesos-no-aparelho — os pesos do separador no aparelho (resíduo E-005)
 - **Início**: 2026-12-01 17:34 (UTC) · **Última atualização**: 2026-12-02 04:10 (UTC)
 - **Repositórios**: app-music · **Branches**: as anteriores + `feat/e004-f7-1-onboarding` (a integrar) · **Worktrees**: nenhum
