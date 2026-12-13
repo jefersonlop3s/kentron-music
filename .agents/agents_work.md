@@ -307,6 +307,19 @@ A sessão `cline/3ff0f` foi encerrada e está em "Concluído recentemente".
 
 ## 🟢 Concluído recentemente
 
+### opencode/e002-gate-mix — descritor em Rust/ONNX e triagem de mix instrumental
+- **Início**: 2026-12-12 (sessão contínua) · **Última atualização**: 2026-12-13 01:33 (UTC)
+- **Repositórios**: `app-music` (`main` = `0276e9a`, `--ff-only`) · **Branches**: nenhuma (integrada e apagada) · **Worktrees**: nenhum
+- **Demanda**: avançar a E-002 — treinar/medir o descritor de material, portar para Rust + ONNX e fechar o furo da triagem (mix instrumental sem voz).
+- **Paths sob edição**: nenhum (entregue).
+- **Status**: concluído; **não publicado** (push é ato do dono). · **PRs**: nenhum.
+
+**Feito:**
+- **Modelo (50 features)** — 92 gravações/13.543 notas, z-score por gravação, RF 80 árvores em ONNX **5.380.580 bytes**; LOOCV **89,1%/87,5%** (piano 18/22, nylon 12/15, aço 39/41, elétrica 13/14). Limiar **0,45** cobre 42,4% com 100%; Ana externa abstém, mix 0,433. Model card + `models/MANIFEST.toml` (ADR-0017); distribuição pendente (ADR-0027).
+- **Rust + ONNX** — `mir_engine::identidade_descritor` (50 features; teste dourado sintético, tolerância 2%) e `classificar_notas` via ORT; prova `examples/identidade50`. **Não integrado ao produto** (tela/motor + ADR-0019).
+- **Triagem de mix instrumental** — a fração do stem de bateria separa: **22,1–36,0%** nos 4 mixes × **≤1,0%** em 44 fontes com stems; `BATERIA_MIX = 5%`, prova nos dois sentidos no `ci-local`. `./scripts/ci-local.sh` verde.
+- **Aberto**: domínio ao vivo (Ana), par piano × guitarra limpa independente, integração do descritor no produto (ADR-0019) e distribuição do peso (ADR-0027).
+
 ### opencode/backup-e-restauracao — ADR-0034 entregue: núcleo, tela e auditoria
 - **Início**: 2026-12-10 (sessão contínua) · **Última atualização**: 2026-12-11 03:34 (UTC)
 - **Repositórios**: `app-music` (`main` = `f48873e`, `--ff-only`) · **Branches**: nenhuma (todas integradas e apagadas) · **Worktrees**: nenhum
