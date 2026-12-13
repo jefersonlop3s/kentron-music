@@ -212,6 +212,14 @@ Esse material é **decisivo**, e por três razões que **nenhum** material anter
 > guitarra/cadeia) continua fora — abstenção no par violão × guitarra limpa.
 > Medição em
 > [Baseline de identidade](../insights/2026-12-12-baseline-identidade-corpus.md).
+> **Material novo (2026-12-12):** 5 elétricas solo (voz 0,0–0,1%) + Ilona nylon
+> (0,7%) + Ana Vidovic ao vivo (0,4%) + 3 mixes de banda. A recall interna subiu:
+> **elétrica 7/9 → 12/14**, **nylon 10/14 → 12/15**, piano 18/22; 3 classes
+> **88,5% / 85,6% balanceada**; 4 classes 87,0% / 84,0%. **A validação externa
+> falhou:** o nylon ao vivo da Ana foi previsto como **piano** (0,352 × 0,239).
+> Os mixes (drums/bass/guitar) passam na triagem porque ela mede **voz**, não
+> banda: o gate precisa de um **detector de mix instrumental**. A acurácia
+> interna subiu; a externa continua não provada — abstenção no produto.
 
 **Material instalado (2026-12-04, obrigado):** a biblioteca está no disco
 (`/Users/Shared/IK Multimedia`, ~5,7 GB) e o SampleTank voltou a carregar os timbres

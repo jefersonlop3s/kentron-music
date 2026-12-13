@@ -1,4 +1,21 @@
 # Changelog
+## [medido] Material novo de elétrica/nylon: recall interna sobe, validação externa falha (2026-12-12)
+
+O dono acrescentou **5 guitarra elétrica solo** (voz 0,0–0,1%), **Ilona (nylon,
+0,7%)**, **Ana Vidovic ao vivo (0,4%)** e **3 mixes de banda** (Little Wing,
+Messing around, Voodoo Child). Com o mesmo protocolo (normalização por gravação,
+Random Forest, validação por gravação): **elétrica 7/9 → 12/14**, **nylon 10/14 →
+12/15**, piano 18/22; 3 classes **88,5% / 85,6% balanceada**; 4 classes 87,0% /
+84,0%. **A validação externa falhou:** o concerto ao vivo da Ana (nylon, sala
+diferente) foi previsto como **piano** (0,352 × 0,239) — o cross interno é
+calibração, não prova externa. **Os mixes são um furo do gate:** Little Wing,
+Messing around e Voodoo Child têm drums/bass/guitar (ex.: 35% drums, 34% guitar,
+30% bass), mas a triagem os marca **“aceita”** porque mede **voz** (0–1,7%); o
+modelo de identidade os chama de aço. O gate precisa de um **detector de mix
+instrumental** antes da identidade. A acurácia interna subiu; a externa continua
+não provada — o produto segue em abstenção. Medição em
+[`docs/insights/2026-12-12-baseline-identidade-corpus.md`](docs/insights/2026-12-12-baseline-identidade-corpus.md).
+
 ## [medido] 17 pianos fecham a classe: 19/22 e 3 classes em 88,3% (2026-12-12)
 
 O dono acrescentou `amostras_pianos_teclados/pianos/`: 17 gravações, só piano

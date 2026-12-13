@@ -4572,3 +4572,10 @@ guitarra limpa 7/9 de uma guitarra seguem fora; abstenção no resto.
 3 classes 88,3% / 84,3% balanceada; 4 classes 87,2% (guitarra limpa 7/9). O 0/5
 era tamanho de classe. Piano e nylon × aço completos; falta guitarra limpa
 independente e lote externo.
+
+## 2026-12-12 · Material novo de elétrica/nylon e o furo do mix
+
+Elétrica 7/9→12/14; nylon 10/14→12/15; piano 18/22; 3 classes 88,5%/85,6%;
+4 classes 87,0%/84,0%. Validação externa (Ana ao vivo) falhou: previsto piano.
+Mixes de banda passam na triagem (voz-only) e o modelo os chama de aço; falta
+detector de mix instrumental. Acurácia interna subiu; externa não provada.

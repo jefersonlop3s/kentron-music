@@ -94,9 +94,37 @@ Com os 17 novos + os 5 antigos (**22 gravações de piano**), o mesmo protocolo
 - **Guitarra limpa continua em 7/9** — e as 9 são de **uma** guitarra/cadeia. O
   par violão × guitarra limpa **não** está resolvido; para isso faltam gravações
   independentes, não mais piano.
-- **O material de piano e de nylon × aço está completo.** O que falta é
-  **guitarra limpa independente** (se o dono quiser fechar esse par) e um lote
-  **externo** para a prova final.
+- **O material de piano e de nylon × aço está completo para calibração.** O
+  material novo melhorou a **recall interna** (elétrica 12/14, nylon 12/15), mas
+  a **validação externa** (Ana ao vivo) falhou e os **mixes** passaram no gate de
+  voz. O que falta é **lote externo/ao vivo** e um **gate de mix instrumental**,
+  não mais violão de estúdio.
+
+## 5. O material novo: elétrica, nylon e os mixes
+
+O dono acrescentou **5 guitarra elétrica** (Alexander Guitar, solo; triagem com
+voz 0,0–0,1%), **2 nylon** (Ilona, estúdio; Ana Vidovic, concerto ao vivo) e **3
+mixes de guitarra + banda** (Little Wing, Messing around, Voodoo Child).
+
+| tarefa | acurácia | balanceada | piano | nylon | aço | elétrica |
+|---|---|---|---|---|---|---|
+| 3 classes + Ilona | 88,5% | 85,6% | 18/22 | **12/15** | 39/41 | — |
+| 4 classes + elétrica nova | 87,0% | 84,0% | 18/22 | 11/15 | 39/41 | **12/14** |
+| cordas × elétrica (14) | 87,1% | 82,3% | — | 11/15 | 39/41 | 11/14 |
+
+- **A elétrica melhorou de 7/9 para 12/14** (+5) com as 5 gravações solo novas;
+  **o nylon melhorou de 10/14 para 12/15** (+2) com a Ilona. O piano oscilou
+  19/22 → 18/22 (ruído de uma gravação).
+- **A validação externa falhou:** o concerto da Ana Vidovic (nylon ao vivo, sala
+  diferente, 0,4% de voz) foi previsto como **piano** (0,352) contra nylon
+  (0,239). O cross dentro do corpus não generaliza para uma gravação ao vivo; o
+  número interno é **calibração**, não prova externa.
+- **Os mixes são um furo do gate, não material de identidade:** Little Wing e
+  Messing around são **guitarra + bateria + baixo** (stems: drums 35%, guitar
+  34%, bass 30% no Little Wing; bass 36%, guitar 33%, drums 22% no Messing), mas
+  a triagem os marcou **“aceita”** porque ela mede **voz** (0,0% e 1,7%), não
+  banda. O modelo de identidade os chamou de **aço**. O gate precisa de um
+  **detector de mix instrumental** (drums/bass) antes da identidade.
 
 ## O que o resultado significa
 
