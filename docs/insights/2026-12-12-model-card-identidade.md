@@ -31,8 +31,8 @@ limiar.
 
 > **Atualização 2026-12-13 (port + onsets do app):** o modelo foi retreinado
 > nos **onsets do próprio app** (`notas_isoladas`), não nos do extrator Python.
-> Com **global + balance**, a decisão pública de dois estágios dá **96,74%
-> OOF (89/92), 0 confusões e 3 abstenções** — contra **81,5%** do modelo antigo
+> Com **global + balance**, a decisão pública de dois estágios dá **97,83%
+> OOF (90/92), 1 abstenção e 1 violão→piano** — contra **81,5%** do modelo antigo
 > no mesmo pipeline. O resultado in-sample (100%) não é generalização. Ver
 > [port e onsets](2026-12-13-port-invariantes-e-app-onsets.md). A receita v2
 > completa (F0/rel_f0/invariantes) fica pendente de um estimador de altura; o

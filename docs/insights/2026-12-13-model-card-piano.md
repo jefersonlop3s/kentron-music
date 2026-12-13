@@ -20,8 +20,8 @@ secundário.
 | features | **50** por nota (as mesmas do descritor) |
 | normalização | **global** (mu/sd do treino), dentro do ONNX; a gravação é normalizada **por pico** antes das features |
 | modelo | Random Forest **120 árvores**, folha 1, balanceado por `sample_weight` (classe × oitava) |
-| artefato | `modelo_piano_preproc.onnx` — **2.393.001 bytes (2,39 MB)** |
-| sha256 | `2bb422e16e34764703f2daf9743bc65cad53a781d8ad6de3f575c5dc1edfd474` |
+| artefato | `modelo_piano_preproc.onnx` — **2.563.273 bytes (2,56 MB)** |
+| sha256 | `68f991daa5315b14f1b10ef0b5bc67c0b16293a664af31cd4a56ba881598688f` |
 | entrada ONNX | `raw_features` `[n_notas, 50]` float32, cruas da mesma gravação |
 | saída ONNX | `probabilities` `[n_notas, 2]` — coluna 0 `corda`, coluna 1 `piano` |
 | paridade ONNX × sklearn | **1,5e-7** (máx. abs.) |
@@ -39,9 +39,9 @@ secundário.
 
 > **Atualização 2026-12-13 (onsets do app):** o modelo foi retreinado nos onsets
 > do `notas_isoladas` e com normalização **global**. No pipeline real do app, o
-> OOF por gravação dá **96,74% (89/92)**: piano **20/22** (2 abstenções), violão
-> **56/56**, guitarra **13/14** (1 abstenção) — **0 confusões** entre as classes
-> públicas. A tabela abaixo é a medição histórica na tabela do extrator Python
+> OOF por gravação dá **97,83% (90/92)**: piano **22/22**, violão **55/56**
+> (1 violão→piano), guitarra **13/14** (1 abstenção). O MIDI do YIN entra **só
+> no peso de balanceamento** (classe × oitava); a inferência é pitch-free. A tabela abaixo é a medição histórica na tabela do extrator Python
 > (onsets diferentes), mantida como registro.
 
 **AUC 0,9831** · acurácia 94,6% · balanceada 88,6% (no limiar 0,5).

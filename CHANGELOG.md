@@ -1,4 +1,25 @@
 # Changelog
+## [feat] Modelo 97,83% OOF (balance por oitava) e gate C2/E2 adiado (2026-12-13)
+
+O **balance por classe × oitava** — usando o MIDI do YIN **só no treino** —
+sobe o OOF por gravação de **96,74% para 97,83% (90/92)**, com a inferência
+ainda **pitch-free** (50 features + scaler global). Modelos reempacotados:
+piano **2.563.273 B** (`68f991da…`), material **4.726.633 B** (`15c9820c…`).
+
+A receita **v2 completa** (50 + 10 invariantes + F0 + rel_f0) deu **96,74%**:
+**não supera** o pitch-free. O ganho está no balance, não em mais feature.
+
+O **gate C2/E2** (nota < E2 não conta como corda) foi implementado e
+**reprovou**: no pipeline real o acerto caiu para **50% (46/92)**, porque o
+YIN erra o subharmônico em material polifônico e remove a evidência de
+violões reais. Fica **adiado** até um detector de grave com confiança.
+
+**Pergunta do dono (afinação abaixada):** guitarra em C desce a **C2**;
+violão DADGAD/D desce a **D2**. A regra de produto pode descer o piso para
+C2/D2 (7 cordas C2/B1 manual), mas o gate precisa de material real afinado em
+C (Oficina G3) e de um detector confiável. Ver
+`docs/insights/2026-12-13-port-invariantes-e-app-onsets.md` §7–8.
+
 ## [feat] Invariantes no Rust e descritor retreinado nos onsets do app — 96,74% OOF (2026-12-13)
 
 Os **10 invariantes** do material (B, H8, nparc, entalhe, decaimento, AM, ataque)

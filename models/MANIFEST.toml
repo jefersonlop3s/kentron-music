@@ -140,15 +140,17 @@ code_license    = "Apache-2.0"
 weights_license = "proprietary"   # modelo próprio; todos os direitos reservados; ver models/LICENSE
 source_url      = "local:docs/insights/2026-12-12-model-card-identidade.md"
 weights_url     = ""             # bundle no app (sem download)
-sha256          = "88ef7d89c3fd38f4e63b0d1796e0666ee10ecd56ff5ab24297533edf5c122372"
-bytes           = 4686651
+sha256          = "15c9820c49372784703cc32b356d284a743e057dda88626a1b6a8c195c518962"
+bytes           = 4726633
 format          = "onnx"
 approved_in     = "ADR-0017 (gate de modelo; bundle 2026-12-13)"
 # Input raw_features [n_notas, 50]; output probabilities [n_notas, 4] na ordem
 # aco, electric, nylon, piano. Normalização **global** (mu/sd do treino) dentro do
 # grafo; o chamador normaliza a gravação por pico antes de extrair as features.
 # Treinado nos onsets do próprio app (`notas_isoladas`), não nos do extrator
-# Python: OOF por gravação 96,74% (89/92, 0 confusões, 3 abstenções).
+# Python: OOF por gravação 97,83% (90/92, 1 abstenção, 1 violão→piano). O
+# MIDI do YIN entra só no peso de balanceamento do treino (classe × oitava);
+# a inferência é pitch-free (50 features + scaler global).
 
 # Estágio principal da identidade: piano x corda (decisão do dono, 2026-12-13).
 # Modelo próprio; dados de treino NÃO distribuídos; sem nomes de obras.
@@ -160,12 +162,12 @@ code_license    = "Apache-2.0"
 weights_license = "proprietary"   # modelo próprio; todos os direitos reservados; ver models/LICENSE
 source_url      = "local:docs/insights/2026-12-13-model-card-piano.md"
 weights_url     = ""             # bundle no app (sem download)
-sha256          = "2bb422e16e34764703f2daf9743bc65cad53a781d8ad6de3f575c5dc1edfd474"
-bytes           = 2393001
+sha256          = "68f991daa5315b14f1b10ef0b5bc67c0b16293a664af31cd4a56ba881598688f"
+bytes           = 2563273
 format          = "onnx"
 approved_in     = "ADR-0017 (gate de modelo; bundle 2026-12-13)"
 # Input raw_features [n_notas, 50]; output probabilities [n_notas, 2] na ordem
 # corda, piano. Normalização **global** (mu/sd do treino) dentro do grafo; o
 # chamador normaliza a gravação por pico antes de extrair as features.
-# Treinado nos onsets do próprio app (`notas_isoladas`); OOF 96,74% na decisão
-# pública de dois estágios.
+# Treinado nos onsets do próprio app (`notas_isoladas`); OOF 97,83% na decisão
+# pública de dois estágios (balance por classe × oitava no treino).
