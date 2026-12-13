@@ -2,6 +2,9 @@
 //! por gravação. Uso: `avaliar_material <tabela.csv> <dir_audio> <piano.onnx> <material.onnx>`.
 
 use std::collections::HashMap;
+use std::io::Write;
+
+const TAXA: u32 = 22_050;
 
 fn publico(p_piano: f32, p4: [f32; 4]) -> &'static str {
     let p_violao = p4[0] + p4[2];
@@ -56,18 +59,35 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     let mut acertos = 0;
     let mut total = 0;
+    let mut out = std::io::stdout();
     for (g, classe) in &classes {
         let caminho = std::path::Path::new(dir).join(g);
         let audio = mir_engine::decode::abrir(&caminho)?;
+        let mut amostras = if audio.taxa == TAXA {
+            audio.amostras.clone()
+        } else {
+            mir_engine::resample::reamostrar(&audio.amostras, audio.taxa, TAXA)
+        };
+        let pico = amostras.iter().fold(0.0f32, |m, v| m.max(v.abs()));
+        if pico > 0.0 {
+            for v in &mut amostras {
+                *v /= pico;
+            }
+        }
         let notas = mir_engine::identidade::notas_isoladas(&audio);
         if notas.is_empty() {
-            println!("{g}\t{classe}\tsem_notas");
+            writeln!(out, "{g}\t{classe}\tsem_notas")?;
             continue;
         }
         let feats: Vec<Vec<f32>> = notas
             .iter()
             .take(200)
-            .map(|n| mir_engine::identidade_descritor::features_da_nota(&audio, n.inicio_s, 0.6))
+            .map(|n| {
+                let ini = (n.inicio_s * TAXA as f32).round().max(0.0) as usize;
+                let fim = (ini + (0.6 * TAXA as f32) as usize).min(amostras.len());
+                let trecho = if ini < fim { &amostras[ini..fim] } else { &[] };
+                mir_engine::identidade_descritor::features_do_trecho(trecho)
+            })
             .collect();
         let bin = mir_engine::identidade_descritor::classificar_notas_bytes(&modelo_piano, &feats)?;
         let qua =
@@ -92,12 +112,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             acertos += 1;
         }
         total += 1;
-        println!(
+        writeln!(
+            out,
             "{g}\t{classe}\t{dec}\tp_piano={p_piano:.3}\tp_violao={:.3}\tp_guitarra={:.3}\tnotas={}",
             p4[0] + p4[2],
             p4[1],
             bin.len()
-        );
+        )?;
+        out.flush()?;
     }
     eprintln!(
         "acerto publico {acertos}/{total} = {:.3}",

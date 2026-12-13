@@ -140,12 +140,15 @@ code_license    = "Apache-2.0"
 weights_license = "proprietary"   # modelo próprio; todos os direitos reservados; ver models/LICENSE
 source_url      = "local:docs/insights/2026-12-12-model-card-identidade.md"
 weights_url     = ""             # bundle no app (sem download)
-sha256          = "fa3c3bedac2f88469fbc9fde2d01ea87a44b257a51efad15f3cd8aa1e1c7d9d2"
-bytes           = 5380580
+sha256          = "88ef7d89c3fd38f4e63b0d1796e0666ee10ecd56ff5ab24297533edf5c122372"
+bytes           = 4686651
 format          = "onnx"
 approved_in     = "ADR-0017 (gate de modelo; bundle 2026-12-13)"
 # Input raw_features [n_notas, 50]; output probabilities [n_notas, 4] na ordem
-# aco, electric, nylon, piano. Normalização z-score por gravação dentro do grafo.
+# aco, electric, nylon, piano. Normalização **global** (mu/sd do treino) dentro do
+# grafo; o chamador normaliza a gravação por pico antes de extrair as features.
+# Treinado nos onsets do próprio app (`notas_isoladas`), não nos do extrator
+# Python: OOF por gravação 96,74% (89/92, 0 confusões, 3 abstenções).
 
 # Estágio principal da identidade: piano x corda (decisão do dono, 2026-12-13).
 # Modelo próprio; dados de treino NÃO distribuídos; sem nomes de obras.
@@ -157,9 +160,12 @@ code_license    = "Apache-2.0"
 weights_license = "proprietary"   # modelo próprio; todos os direitos reservados; ver models/LICENSE
 source_url      = "local:docs/insights/2026-12-13-model-card-piano.md"
 weights_url     = ""             # bundle no app (sem download)
-sha256          = "beb529407bd56865c9d01a4dcc3a8f2bd387083c4da9adc3add7075cfb95d690"
-bytes           = 4259265
+sha256          = "2bb422e16e34764703f2daf9743bc65cad53a781d8ad6de3f575c5dc1edfd474"
+bytes           = 2393001
 format          = "onnx"
 approved_in     = "ADR-0017 (gate de modelo; bundle 2026-12-13)"
 # Input raw_features [n_notas, 50]; output probabilities [n_notas, 2] na ordem
-# corda, piano. Normalização z-score por gravação dentro do grafo.
+# corda, piano. Normalização **global** (mu/sd do treino) dentro do grafo; o
+# chamador normaliza a gravação por pico antes de extrair as features.
+# Treinado nos onsets do próprio app (`notas_isoladas`); OOF 96,74% na decisão
+# pública de dois estágios.

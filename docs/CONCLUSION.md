@@ -1,5 +1,19 @@
 # Conclusões · Kentron Music Hub
 
+## R1 · Descritor de material: invariantes no Rust e onsets do app (2026-12-13)
+
+**Status:** 🟢 integrado no app; **96,74% OOF (89/92), 0 confusões públicas, 3 abstenções**.
+
+### Evidências
+- **Invariantes portados:** `crates/mir_engine/src/invariantes.rs`; golden do C4 do SampleTank com **9 de 10** features a ~1e−4 contra o Python. A `f_ataque_flatness` diverge **pelo resampler** (0,00643 nos dois quando o segmento do Rust é recalculado no Python).
+- **Bugs de porta travados por teste:** mediana par (entalhe 3,47 → 6,79) e `nparc` (9 → 7).
+- **O número antigo não valia no app:** o pipeline real (`notas_isoladas`) dava **81,5%** com o v1, não 94,6%; a tabela de treino usava os onsets do extrator Python.
+- **Retreino nos onsets do app:** 11.367 notas; **global + balance** dá **96,74% (89/92)**, sem confundir piano/violão/guitarra; as 3 falhas são abstenções.
+- **Modelos:** piano **2.393.001 B** (`2bb422e1…`) e material **4.686.651 B** (`88ef7d89…`), scaler global no grafo; `classificar_material` normaliza por pico e reamostra **uma vez** (antes, uma vez por nota).
+- **Pendente:** estimador de altura (F0/rel_f0/invariantes e gate **C2/E2**), calibração por cadeia e validação externa.
+
+Ver [insight](insights/2026-12-13-port-invariantes-e-app-onsets.md) e [model card](insights/2026-12-12-model-card-identidade.md).
+
 ## R0 · Fundação publicada (2026-11-19)
 
 **Status:** 🟢 Publicado na `main`; validação local e pipeline local concluídos.

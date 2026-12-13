@@ -22,12 +22,21 @@ limiar.
 |---|---|
 | classes | `aco` (aço) · `electric` (elétrica) · `nylon` · `piano` |
 | features | **50** por nota (DCT-II orto de 20 coeficientes do log-power + 5 escalares em média/desvio) |
-| normalização | **z-score por gravação**, dentro do ONNX |
+| normalização | **global** (mu/sd do treino), dentro do ONNX; a gravação é normalizada **por pico** antes das features |
 | modelo | Random Forest 80 árvores, profundidade 12, folha 5, `class_weight=balanced` |
 | artefato | `modelo50_preproc.onnx` — **5.380.580 bytes (5,38 MB)** |
 | sha256 | `fa3c3bedac2f88469fbc9fde2d01ea87a44b257a51efad15f3cd8aa1e1c7d9d2` |
 | entrada ONNX | `raw_features` `[n_notas, 50]` float32, features **cruas** da mesma gravação |
 | saída ONNX | `probabilities` `[n_notas, 4]` float32, na ordem `aco, electric, nylon, piano` |
+
+> **Atualização 2026-12-13 (port + onsets do app):** o modelo foi retreinado
+> nos **onsets do próprio app** (`notas_isoladas`), não nos do extrator Python.
+> Com **global + balance**, a decisão pública de dois estágios dá **96,74%
+> OOF (89/92), 0 confusões e 3 abstenções** — contra **81,5%** do modelo antigo
+> no mesmo pipeline. O resultado in-sample (100%) não é generalização. Ver
+> [port e onsets](2026-12-13-port-invariantes-e-app-onsets.md). A receita v2
+> completa (F0/rel_f0/invariantes) fica pendente de um estimador de altura; o
+> gate C2/E2 depende dele.
 
 ## Dados de treino
 

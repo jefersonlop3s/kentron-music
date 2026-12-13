@@ -1,4 +1,23 @@
 # Changelog
+## [feat] Invariantes no Rust e descritor retreinado nos onsets do app — 96,74% OOF (2026-12-13)
+
+Os **10 invariantes** do material (B, H8, nparc, entalhe, decaimento, AM, ataque)
+foram portados para `mir_engine::invariantes`; 9 batem o Python a ~1e−4 no golden
+do C4. A `f_ataque_flatness` diverge **pelo resampler** (provado recalculando o
+segmento do Rust no Python: 0,00643 nos dois). Dois bugs de porta travados por
+teste: a mediana par (entalhe 3,47 → 6,79) e o `nparc` (9 → 7).
+
+O ponto que o número antigo escondia: o app usa `notas_isoladas` e o modelo foi
+treinado nos onsets do extrator Python. No pipeline real, o v1 deu **81,5%**
+(4 piano→violão, 6 guitarra→violão), não os 94,6% da tabela. Retreinado nos
+**onsets do app** (11.367 notas), com **global + balance**, o OOF por gravação dá
+**96,74% (89/92), 0 confusões e 3 abstenções** — sem precisar de altura (MIDI).
+Os dois ONNX (piano 2.393.001 B, material 4.686.651 B) foram reempacotados com o
+scaler global dentro do grafo. O `classificar_material` passou a normalizar por
+pico e a reamostrar **uma vez** (antes reamostrava a gravação inteira por nota).
+O v2 completo (F0/rel_f0/invariantes) e o gate C2/E2 ficam pendentes de um
+estimador de altura. Ver `docs/insights/2026-12-13-port-invariantes-e-app-onsets.md`.
+
 ## [docs] V2 vence (96,7%), V3 testado (95,65%) e o material novo (2026-12-13)
 
 A receita da pesquisa 1 — **global + F0 + rel_f0 + balance + invariantes** — subiu o

@@ -18,10 +18,10 @@ secundário.
 |---|---|
 | classes | `corda` (0) · `piano` (1) |
 | features | **50** por nota (as mesmas do descritor) |
-| normalização | **z-score por gravação**, dentro do ONNX |
-| modelo | Random Forest **120 árvores**, profundidade 12, folha 4, `class_weight=balanced` |
-| artefato | `modelo_piano_preproc.onnx` — **4.259.265 bytes (4,26 MB)** |
-| sha256 | `beb529407bd56865c9d01a4dcc3a8f2bd387083c4da9adc3add7075cfb95d690` |
+| normalização | **global** (mu/sd do treino), dentro do ONNX; a gravação é normalizada **por pico** antes das features |
+| modelo | Random Forest **120 árvores**, folha 1, balanceado por `sample_weight` (classe × oitava) |
+| artefato | `modelo_piano_preproc.onnx` — **2.393.001 bytes (2,39 MB)** |
+| sha256 | `2bb422e16e34764703f2daf9743bc65cad53a781d8ad6de3f575c5dc1edfd474` |
 | entrada ONNX | `raw_features` `[n_notas, 50]` float32, cruas da mesma gravação |
 | saída ONNX | `probabilities` `[n_notas, 2]` — coluna 0 `corda`, coluna 1 `piano` |
 | paridade ONNX × sklearn | **1,5e-7** (máx. abs.) |
@@ -36,6 +36,13 @@ secundário.
   2026-12-13); os 3 antigos e as 2 capturas completam a classe.
 
 ## Métricas (LOOCV por gravação, decisão por arquivo)
+
+> **Atualização 2026-12-13 (onsets do app):** o modelo foi retreinado nos onsets
+> do `notas_isoladas` e com normalização **global**. No pipeline real do app, o
+> OOF por gravação dá **96,74% (89/92)**: piano **20/22** (2 abstenções), violão
+> **56/56**, guitarra **13/14** (1 abstenção) — **0 confusões** entre as classes
+> públicas. A tabela abaixo é a medição histórica na tabela do extrator Python
+> (onsets diferentes), mantida como registro.
 
 **AUC 0,9831** · acurácia 94,6% · balanceada 88,6% (no limiar 0,5).
 

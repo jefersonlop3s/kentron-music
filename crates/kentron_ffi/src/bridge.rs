@@ -2186,10 +2186,31 @@ pub fn classificar_material(
     if notas.is_empty() {
         return Err("nenhuma nota isolada para classificar o material".to_owned());
     }
+    // Reamostra UMA vez: `features_da_nota` reamostraria a gravação inteira por
+    // nota (até 200 vezes), o que dominava o custo do import.
+    const TAXA: u32 = mir_engine::identidade_descritor::TAXA;
+    let mut amostras = if audio.taxa == TAXA {
+        audio.amostras.clone()
+    } else {
+        mir_engine::resample::reamostrar(&audio.amostras, audio.taxa, TAXA)
+    };
+    // O modelo global foi treinado com a gravação normalizada por pico; sem isso
+    // o MFCC[0] (log-energia) sai fora da distribuição de treino.
+    let pico = amostras.iter().fold(0.0f32, |m, v| m.max(v.abs()));
+    if pico > 0.0 {
+        for v in &mut amostras {
+            *v /= pico;
+        }
+    }
     let features: Vec<Vec<f32>> = notas
         .iter()
         .take(200)
-        .map(|nota| mir_engine::identidade_descritor::features_da_nota(&audio, nota.inicio_s, 0.6))
+        .map(|nota| {
+            let ini = (nota.inicio_s * TAXA as f32).round().max(0.0) as usize;
+            let fim = (ini + (0.6 * TAXA as f32) as usize).min(amostras.len());
+            let trecho = if ini < fim { &amostras[ini..fim] } else { &[] };
+            mir_engine::identidade_descritor::features_do_trecho(trecho)
+        })
         .collect();
     let binario =
         mir_engine::identidade_descritor::classificar_notas_bytes(&modelo_piano, &features)?;
