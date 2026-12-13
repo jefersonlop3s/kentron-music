@@ -48,6 +48,45 @@ Juntando os **10 takes** (5 violão + 5 guitarra) ao corpus, sem o pitch bend:
 - A calibração pública foi **refeita** com o modelo novo: ECE **0,013**
   (coeficientes em `calibrar_publico`).
 
+## O teste do DI (só ele, com as duas funções)
+
+Rodando **só o DI** pelos dois ONNX:
+
+| modelo | decisão | p(piano) | p(guitarra) |
+|---|---|---|---|
+| pitch bend (antigo) | **piano** | 0,589 | 0,242 |
+| notas reais (atual, in-sample) | **guitarra** | 0,157 | 0,767 |
+
+O pitch bend **não** aferiu o DI (piano). O modelo atual acerta **in-sample**
+(viu o DI), mas no **OOF** (DI held out) ele volta a piano — 9/10. Testei também
+a receita **v2 completa** (50 + invariantes + F0 + rel_f0) no material real: o
+DI **continua piano** no OOF (9/10). Os invariantes **não fecham** o DI.
+
+## Por que o piano não separa do DI limpo
+
+O piano **soa** diferente, mas as features do modelo não capturam a diferença no
+DI limpo:
+
+| feature (mediana) | DI gtr | piano (corpus) | elétrica (corpus) |
+|---|---|---|---|
+| `f_ataque_flatness` | **0,000001** | 0,000011 | 0,000102 |
+| `f_decai_h1_db_s` | −3,10 | −4,96 | −3,13 |
+| `f_am_desvio_db` | 0,25 | 2,06 | 2,45 |
+| `f_centroid_mean` | 361 Hz | 790 Hz | 1.389 Hz |
+
+- O **ataque não separa**: o DI é **mais limpo** que o piano (1e−6 × 1e−5). A
+  `f_ataque_flatness` foi útil contra a guitarra **processada** (1e−4), não contra
+  o DI.
+- O **decaimento e o AM** diferem na **mediana** (DI mais lento e mais estável),
+  mas o **piano do corpus tem dispersão** que cobre o DI — não há corte limpo.
+- O **centroide** do DI é **mais escuro** (361 Hz) que o piano (790 Hz), mas o
+  MFCC do DI grave ainda se parece com o piano grave.
+
+**Conclusão:** o DI limpo é **lacuna de domínio**, não de regra. Fecha com **mais
+DI** (outras guitarras/captadores) — o modelo precisa ver o timbre do pickup cru
+em vários instrumentos — ou com um **especialista** "piano × DI limpo" treinado
+com o decaimento/AM e mais DI. Uma guitarra só não basta para generalizar.
+
 ## O DI limpo fica aberto
 
 O DI é o teste honesto: uma gravação **nova** de guitarra limpa (outro captador,
