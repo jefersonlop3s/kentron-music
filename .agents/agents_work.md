@@ -32,7 +32,7 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Repositórios**: app-music · **Branches**: `opencode/port-invariantes` · **Worktrees**: nenhum
 - **Demanda**: portar o descritor v2 (88 brutas + 10 invariantes + F0/rel_f0) para o Rust e integrar no `classificar_material`, com o gate C2/E2.
 - **Paths sob edição**: `crates/mir_engine/src/invariantes.rs`, `crates/mir_engine/src/identidade_descritor.rs`, `crates/mir_engine/examples/*`, `crates/kentron_ffi/src/bridge.rs`, `models/MANIFEST.toml`, `apps/kentron_app/assets/models/**`
-- **Status**: concluído e integrado na `main` (`289cea6`). Descritor **97,83% OOF**; **notas reais B1–E2** (violão+guitarra, 10 takes) no treino no lugar do pitch bend: material novo **9/10 OOF** (10/10 in-sample), calibração **0,013**. **Aberto:** o **DI limpo** (pickup cru) ainda vira piano (p 0,589); o amp/cab e os pedais passam. Gate de mix por stems integrado. Modelos: piano 2.786.983 B, material 5.361.869 B.
+- **Status**: concluído e integrado na `main` (`289cea6`). Descritor **97,83% OOF**; **notas reais B1–E2** (violão+guitarra, 10 takes) no treino no lugar do pitch bend: material novo **9/10 OOF** (10/10 in-sample), calibração **0,013**. **Aberto:** o **DI limpo** (pickup cru) vira piano no pitch bend (0,589) e no OOF, e o **v2 completo** também não fecha; o ataque não separa (DI 1e−6 × piano 1e−5), o decaimento/AM diferem mas o piano do corpus cobre. Fecha com mais DI ou especialista. Gate de mix por stems integrado. Modelos: piano 2.786.983 B, material 5.361.869 B.
 - **PRs**: nenhum (push é ato do dono)
 
 ### opencode/e005-pesos-no-aparelho — os pesos do separador no aparelho (resíduo E-005)
