@@ -52,6 +52,8 @@ Um placar de trials é um instrumento, e instrumento descalibrado mente com a me
 
 - **O z-score por gravação era o teto**: o mesmo modelo com **global + F0 + rel_f0 + balance por (classe × oitava) + invariantes** subiu o **público de 56,5% para 96,7%** (piano 21/22, violão 55/56, guitarra 0 erro); C2 0,938 e C6 0,593.
 - **Mais feature não é mais acurácia**: o v3 com 102 features (invariantes + isotônica por oitava) deu **95,65%**, **abaixo** do v2. O ganho estava na normalização/altura/balance, não em mais sinal.
-- **Calibração é o próximo gate**: ECE 0,429; a isotônica por oitava **não** corrigiu (2 piano→violão). A calibração por **cadeia** (mic × digital × TA) é a hipótese.
+- **O número da tabela não é o do app.** O mesmo descritor dava **94,6%** na tabela do extrator Python e **81,5%** no app (o app usa `notas_isoladas`, 48 onsets onde o extrator via 151). Retreinado nos onsets do app: **97,83%**. A seleção de onset é a feature que faltava; ver [modelo no pipeline do app](skill:modelo-no-pipeline-do-app).
+- **A calibração fechou no modelo atual**: ECE **0,082 por nota / 0,100 por gravação** (não os 0,429 do v2); Platt do binário 0,008 e multinomial público **0,010**, aplicados só à **confiança exibida** (a decisão de 97,83% não mudou). O ECE do antecessor não se herda.
+- **O v2 completo empata com o pitch-free no material real**: com as notas reais, os invariantes+F0+rel_f0 deram **96,74%** — o ganho está no **balance por classe × oitava**, não em mais feature.
+- **A validação externa separa**: o material (Ana, nylon ao vivo) deu **14/15 violão**; os **mixes** 2/3 violão — o descritor é de material, e o gate por stems (bateria ≥5%) abstém. O in-sample alto não substitui a Ana.
 - **1 erro não é 0**: o aceite "piano→violão = 0" não fechou; registrar o erro e o arquivo, não arredondar.
-- **O número interno é o teto**: o 96,7% é GroupKFold por gravação; a Ana/mixes continuam a validação externa.

@@ -43,6 +43,25 @@ distinção violão × guitarra. Regras que custaram medição.
   o **MIMO** é **2-stem** (vocals/accomp). Nenhum separa **órgão/pads/lead,
   sopro, cordas** — essas famílias não são stems abertos.
 
+## DI limpo × piano e o material abaixo de E2 (2026-12-13)
+
+- **O DI limpo é o caso extremo**: sem amp/cab, o pickup cru nas notas graves
+  tem ataque **mais limpo que o piano** (`ataque_flatness` 1e−6 × 1e−5) — a
+  feature de ataque **não separa**. O que separa é o **AM** (0,25 × 2,06) e o
+  **centroide** (361 × 790 Hz). A regra medida: `ataque < 1e−5` **e**
+  `centroide < 500` **e** `AM < 1,0`, fração ≥ 30% → guitarra; o piano (máx.
+  11,7%) e o violão (máx. 14,3%) ficam intactos. Ver
+  [guitarra B1–E2](../../../docs/insights/2026-12-13-guitarra-b1-e2-e-retreino.md).
+- **O material afinado abaixo de E2** (B1, C2, Db2, D2, Eb2, E2) é violão/
+  guitarra de verdade: o violão aço deu **5/5 violão** e a guitarra **4/5** no
+  modelo antigo (o DI era o erro); o retreino com as 10 notas reais fechou o
+  corpus (97,83%) e o material novo (9/10 OOF). O **B1** é reconhecido como
+  violão — a regra do 7 cordas manual é de taxonomia, não do material.
+- **O pitch por nota**: a autocorrelação erra a oitava (53/87 no SampleTank);
+  o **YIN** resolve (45/45 em E2–C6, 0 oitava). A faixa do piano é **A0–C8**
+  (27,5–4200 Hz); o YIN acerta A0–B6 (75/75). Em **polifonia** (acorde/arpejo)
+  o pitch é ambíguo e o gate por altura **não** serve — use o gate espectral.
+
 ## O que os separadores entregam (para escolher por instrumento)
 
 | modelo | stems | licença | custo | onde |
@@ -72,5 +91,5 @@ multi-source/`n_src` do MIMO, o Mel-Band multi-target) ou modelo próprio.
 - **B** = `f_n = nF√(1 + B n²)`; **AM** = desvio do envelope (batimento). **B é invariante à cadeia** (EQ/amp/cab não movem a frequência); **AM e ataque variam** (amp/cab/pedal/chorus).
 - **Dedos/unha/palheta**: a unha **não é “mais ruído” simples** — no B4–A5 subiu o percussivo e baixou a flatness do ataque; no C5–C6 os pares deram idênticos (mesma performance). Palheta é a mais ruidosa no DI. O **mic do Mac** dobra o percussivo; o **DI é a referência**.
 - **Guitarra**: o amp/cab clean dobra o >4 kHz; o **distortion** é o mais agudo e cria onsets falsos (alinhar pelo onset do DI); o **fuzz** tem o ataque mais baixo; o **OD** fica no meio.
-- **C6**: no violão de 6 cordas é o **20º traste** (limite; soa parcial); o C6 é o topo documentado; acima é limite do instrumento. **C2 não é violão/guitarra no produto** (piso E2; 7 cordas é partitura manual).
+- **C6**: no violão de 6 cordas é o **20º traste** (limite; soa parcial); o C6 é o topo documentado; acima é limite do instrumento. **O piso do produto é C2/D2** (guitarra em C2, violão em D2; ADR-0019, emenda 2 de 2026-12-13), não E2. O **7 cordas C2/B1** é manual (partitura), mas o **material** continua violão — o descritor reconhece o B1. O gate espectral é em **A1/55 Hz** (abaixo de C2) para não bloquear a guitarra em C.
 - **SampleTank cromático** (A0–B7): controle de registro/cadeia; o B acompanha o real até C5 e **falha no C6/C7** (nparc baixo). Não substitui a classe real.
