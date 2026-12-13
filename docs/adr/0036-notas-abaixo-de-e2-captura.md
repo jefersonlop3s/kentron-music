@@ -1,6 +1,6 @@
 # ADR-0036: As 4 notas abaixo de E2 (C2–D#2) — protocolo de captura e o que já sabemos
 
-**Status**: Proposto (a gravação é futura; o aceite vem quando o roteiro for executado)
+**Status**: Aceito pelo dono em 2026-12-13 (a gravação fica para quando o roteiro for executado; não agora)
 **Data**: 2026-12-13
 **Repositório(s) afetado(s)**: kentron-music
 

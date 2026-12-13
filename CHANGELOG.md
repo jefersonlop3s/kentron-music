@@ -1,4 +1,14 @@
 # Changelog
+## [docs] Validação externa: Ana 14/15 violão; o mix não é do descritor (2026-12-13)
+
+O pipeline real do app (`notas_isoladas` + 50 features + ONNX + gate espectral)
+classifica **14/15** cortes da Ana Vidovic (nylon ao vivo) como **violão** —
+0 piano, 0 guitarra, 1 abstenção — contra **1/15** do modelo antigo. Os
+**mixes de banda** dão 2/3 violão: o descritor é de **material**, não de mix;
+densidade de onsets e HPSS não separam, e o gate confiável (por stems, bateria
+≥5%) não está integrado ao import. A **ADR-0036** (as 4 notas) fica **aceita**,
+sem executar agora.
+
 ## [feat] Calibração da confiança: ECE 0,131 → 0,010 (2026-12-13)
 
 O modelo atual já estava bem calibrado (**ECE 0,082 por nota** e **0,100 por

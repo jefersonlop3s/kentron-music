@@ -48,6 +48,6 @@ Status: Proposto → Aceito | Rejeitado | Descontinuado | Substituído. **O acei
 
 | ADR-0035 | Sessão ao vivo na LAN: líder → seguidores, sem conta | **Aceito pelo dono em 2026-12-11**, com **emenda de transporte aceita** (medição: broadcast da sub-rede entrega, multicast não) — v1 em broadcast | 2026-12-11 | kentron-music |
 
-| ADR-0036 | As 4 notas abaixo de E2 (C2–D#2): protocolo de captura e o que já sabemos | **Proposto** — a gravação é futura; substitui o stopgap do pitch bend (11/12 OOF) e valida o C2 do braço; piso C2/D2 e gate espectral (A1/55 Hz) não mudam | 2026-12-13 | kentron-music |
+| ADR-0036 | As 4 notas abaixo de E2 (C2–D#2): protocolo de captura e o que já sabemos | **Aceito pelo dono em 2026-12-13** (não executar agora) — substitui o stopgap do pitch bend (11/12 OOF) e valida o C2 do braço; piso C2/D2 e gate espectral (A1/55 Hz) não mudam | 2026-12-13 | kentron-music |
 
 **Próximo número livre**: ADR-0037.
