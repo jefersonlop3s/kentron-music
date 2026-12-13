@@ -54,6 +54,8 @@ A sessão `cline/3ff0f` foi encerrada e está em "Concluído recentemente".
 
 ## 📌 Notas entre agentes
 
+- **R1-D1 · revisão nativa da l10n — delegada a outro agente especializado (2026-12-13).** O dono fará a leitura por falante nativo (pt-BR/en-US/es-419) com um agente especializado. Guia: `docs/runbooks/2026-12-13-revisao-nativa-l10n.md`. Escopo: **591 mensagens × 3**; as **9 variantes** já foram cobertas (`check_arb` verde); a revisão corrige **direto no ARB** e assina. O `R1-D` é o portão da R1; o **E-005 já está entregue**; a `F8.2` de banda/palco/FOH depende do **E-006/R3** (mock; faltam `band_mesh`/`stage_clock`/FOH).
+
 - **🔴 REMOTE RETIDO até o primeiro épico entregue (decisão do dono, 2026-12-01):** a `main` **local** integra por `--ff-only`, mas **NÃO se empurra** para `origin` — o `origin/main` fica **desincronizado de propósito**. Sem PR e sem publicação por conta própria; **o push é ato do dono**. Vale até o **primeiro épico** (hoje, a E-005) ser entregue. Registrado no `AGENTS.md` (item 7 de "Git, gates e release").
 - **Partição de paths feita para não haver colisão** (decidida em 2026-11-26, ao abrir as três frentes): `notation_bundle` é da `gates-verdes`; `mir_engine` é da `letra-ordem-cantada`; `kentron_ffi` + `apps/kentron_app` + `core_l10n` são da `agenda-no-app`. **Nenhum arquivo é compartilhado** — o `fmt` da `main` é pago em três pedaços, um por dono do crate.
 - **`docs/PENDING.md`, `docs/CONCLUSION.md` e `CHANGELOG.md` ficam com o integrador**: o `CHANGELOG` é reescrito por todas as sessões e o merge já apagou seções duas vezes (gate `.githooks/check_changelog.py`, 2026-11-26). Cada frente entrega o texto pronto no relatório; o integrador escreve nos três arquivos, uma frente por vez.
