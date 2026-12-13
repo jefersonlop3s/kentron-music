@@ -1,0 +1,96 @@
+# Model card — descritor de identidade de material (2026-12-12)
+
+**Modelo:** `identidade_material` · **gate:** [ADR-0017](../adr/0017-separacao-de-bateria-por-modelo.md)
+· **saída/abstenção:** [ADR-0019](../adr/0019-identidade-de-instrumento.md) (emenda 2026-12-12).
+
+## O que é
+
+Descritor de **material** — piano, violão nylon, violão aço e guitarra elétrica —
+com **abstenção**. Não é identidade de instrumento no produto: a ADR-0019 mantém
+a identidade fora até o par acústico × elétrico limpo passar. O modelo devolve
+probabilidades por nota; o chamador agrega por gravação e **abstém** abaixo do
+limiar.
+
+| item | valor |
+|---|---|
+| classes | `aco` (aço) · `electric` (elétrica) · `nylon` · `piano` |
+| features | **50** por nota (DCT-II orto de 20 coeficientes do log-power + 5 escalares em média/desvio) |
+| normalização | **z-score por gravação**, dentro do ONNX |
+| modelo | Random Forest 80 árvores, profundidade 12, folha 5, `class_weight=balanced` |
+| artefato | `modelo50_preproc.onnx` — **5.380.580 bytes (5,38 MB)** |
+| sha256 | `fa3c3bedac2f88469fbc9fde2d01ea87a44b257a51efad15f3cd8aa1e1c7d9d2` |
+| entrada ONNX | `raw_features` `[n_notas, 50]` float32, features **cruas** da mesma gravação |
+| saída ONNX | `probabilities` `[n_notas, 4]` float32, na ordem `aco, electric, nylon, piano` |
+
+## Dados de treino
+
+- **92 gravações / 13.543 notas**: piano **22**, nylon **15**, aço **41**,
+  elétrica **14**.
+- Material **próprio do dono**; treino interno. **Não se publicam dados nem nomes
+  de obras.** Covers/interpretações, quando houver, ficam com referência só local
+  e o nome não sai.
+- Fora do treino: a Ana Vidovic (15 cortes + 2 min), os mixes de banda e o
+  material de teste. Eles são **validação externa**, não treino.
+
+## Métricas (LOOCV por gravação, decisão por arquivo)
+
+**89,1% de acurácia · 87,5% balanceada.**
+
+| verdade \ previsto | aço | elétrica | nylon | piano |
+|---|---|---|---|---|
+| **aço** (41) | **39** | 0 | 2 | 0 |
+| **elétrica** (14) | 0 | **13** | 1 | 0 |
+| **nylon** (15) | 3 | 0 | **12** | 0 |
+| **piano** (22) | 2 | 0 | 2 | **18** |
+
+**Confiança × abstenção:**
+
+| limiar | cobertura | acurácia no coberto |
+|---|---|---|
+| 0,40 | 73,9% | 94,1% |
+| **0,45** | **42,4%** | **100%** |
+| 0,50 | 12,0% | 100% |
+
+**Validação externa:** Ana (nylon ao vivo, 16 cortes) — **2/16 acima de 0,40**;
+com **0,45, todos abstêm**. Mix Little Wing: `maxp` **0,433** — abstém em 0,45.
+O gate de mix instrumental continua necessário (a triagem mede voz, não banda).
+
+## Implementação
+
+- **Features em Rust:** `crates/mir_engine/src/identidade_descritor.rs`
+  (`features_da_nota`, 50 features; teste dourado sintético em
+  `tests/fixtures/identidade50.json`, tolerância **2%** — a diferença medida é
+  FFT/janela, não contrato).
+- **Inferência ONNX em Rust:** `classificar_notas` via `ort`, mesmo padrão do
+  `stems_onnx` (`PreferCPU`, sem arena/memory pattern).
+- **Prova de integração:** `cargo run --release --example identidade50 -- <audio.wav> <modelo50_preproc.onnx>`.
+- **Não integrado ao produto:** a chamada no motor/tela e o limiar de abstenção
+  dependem da ADR-0019; o motor segue na regra abstinente atual.
+
+## Licença e distribuição
+
+- **Código:** Apache-2.0 (projeto).
+- **Pesos:** modelo próprio, treinado em material do dono; **Apache-2.0**,
+  com a ressalva de que **os dados de treino não são distribuídos** e os nomes de
+  obras não são publicados. A **distribuição do peso** (bundle ou download) é
+  decisão do dono pela ADR-0027; hoje o artefato é local em
+  `~/Music/kentron-amostras/modelo-identidade/`.
+
+## Checklist do gate (ADR-0017)
+
+- [x] licença de código e de pesos declarada (`models/MANIFEST.toml`);
+- [x] tamanho declarado (**5.380.580 bytes**);
+- [x] entrada/saída e formato (ONNX, `ort`);
+- [x] determinismo: mesmo modelo e mesma entrada dão a mesma saída;
+- [x] teste de features herméticas (sinal sintético; sem áudio de terceiro);
+- [x] abstenção declarada (limiar 0,45; ADR-0019);
+- [ ] **distribuição** (bundle/download) — pendente de decisão do dono;
+- [ ] integração na tela/motor — pendente da ADR-0019 e do portão.
+
+## O que o modelo não prova
+
+- **Ao vivo/outra sala:** a Ana externa abstém em 0,45; o modelo é de estúdio.
+- **Violão × guitarra limpa:** a classe elétrica tem 14 gravações, mas o par
+  limpo × acústico ainda não tem validação independente suficiente; a ADR-0019
+  manda abster.
+- **Mix:** o descritor **não** é detector de mix; o gate de mix vem antes.

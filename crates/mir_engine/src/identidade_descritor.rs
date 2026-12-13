@@ -1,0 +1,374 @@
+//! Descritor de material (piano / nylon / aço / elétrica) — as 50 features do
+//! modelo treinado em 2026-12-12.
+//!
+//! O contrato é **exato** com o pré-processamento do treino (librosa):
+//! STFT 1024/256 com Hann periódica e `center=True`, `power_to_db(S²)` com
+//! `top_db=80`, DCT-II orto da primeira metade do espectro (20 coeficientes) e
+//! os cinco escalares (centroide, largura, rolloff 0,85, flatness e ZCR), com
+//! média e desvio por quadro. A normalização **por gravação** e o modelo ONNX
+//! ficam no `modelo50_preproc.onnx`; esta função devolve os 50 valores **crus**.
+//!
+//! O teste dourado (`identidade50.json`) foi gerado pelo mesmo código Python do
+//! treino sobre um sinal sintético (três senoides), sem material de terceiros.
+
+use rustfft::FftPlanner;
+use rustfft::num_complex::Complex;
+
+use crate::wav::Audio;
+
+/// Taxa do modelo (o treino foi feito em 22,05 kHz).
+pub const TAXA: u32 = 22_050;
+/// FFT e salto do treino.
+pub const N_FFT: usize = 1024;
+pub const HOP: usize = 256;
+/// Coeficientes cepstrais (DCT-II orto) e total de features.
+pub const N_MFCC: usize = 20;
+pub const N_FEATURES: usize = 50;
+
+/// Hann periódica, como `librosa.stft` (`fftbins=True`).
+fn hann(n: usize) -> Vec<f32> {
+    (0..n)
+        .map(|i| {
+            let x = std::f32::consts::PI * 2.0 * i as f32 / n as f32;
+            0.5 - 0.5 * x.cos()
+        })
+        .collect()
+}
+
+/// Magnitudes da STFT com `center=True` e padding de zeros.
+fn stft_mag(amostras: &[f32]) -> Vec<Vec<f32>> {
+    let pad = N_FFT / 2;
+    let mut padded = vec![0.0f32; pad];
+    padded.extend_from_slice(amostras);
+    padded.extend(std::iter::repeat_n(0.0f32, pad));
+    let frames = 1 + amostras.len() / HOP;
+    let janela = hann(N_FFT);
+    let mut planejador = FftPlanner::<f32>::new();
+    let fft = planejador.plan_fft_forward(N_FFT);
+    let mut saida = Vec::with_capacity(frames);
+    for f in 0..frames {
+        let inicio = f * HOP;
+        let mut buffer: Vec<Complex<f32>> = (0..N_FFT)
+            .map(|i| Complex::new(padded[inicio + i] * janela[i], 0.0))
+            .collect();
+        fft.process(&mut buffer);
+        saida.push(buffer[..N_FFT / 2 + 1].iter().map(|c| c.norm()).collect());
+    }
+    saida
+}
+
+fn media_desvio(valores: &[f32]) -> (f32, f32) {
+    if valores.is_empty() {
+        return (0.0, 0.0);
+    }
+    let media = valores.iter().sum::<f32>() / valores.len() as f32;
+    let var = valores
+        .iter()
+        .map(|v| (v - media) * (v - media))
+        .sum::<f32>()
+        / valores.len() as f32;
+    (media, var.sqrt())
+}
+
+fn power_to_db(mag: &[Vec<f32>]) -> Vec<Vec<f32>> {
+    let mut db: Vec<Vec<f32>> = mag
+        .iter()
+        .map(|quadro| {
+            quadro
+                .iter()
+                .map(|m| {
+                    let p = (m * m).max(1e-10);
+                    10.0 * p.log10()
+                })
+                .collect()
+        })
+        .collect();
+    let maximo = db
+        .iter()
+        .flat_map(|q| q.iter())
+        .copied()
+        .fold(f32::NEG_INFINITY, f32::max);
+    let piso = maximo - 80.0;
+    for quadro in &mut db {
+        for v in quadro.iter_mut() {
+            if *v < piso {
+                *v = piso;
+            }
+        }
+    }
+    db
+}
+
+/// DCT-II orto (scipy `norm='ortho'`) dos primeiros 20 coeficientes por quadro.
+fn dct20(quadro: &[f32]) -> Vec<f32> {
+    let n = quadro.len();
+    (0..N_MFCC)
+        .map(|k| {
+            let soma: f32 = quadro
+                .iter()
+                .enumerate()
+                .map(|(i, v)| {
+                    v * (std::f32::consts::PI / n as f32 * (i as f32 + 0.5) * k as f32).cos()
+                })
+                .sum();
+            let escala = if k == 0 {
+                (1.0 / n as f32).sqrt()
+            } else {
+                (2.0 / n as f32).sqrt()
+            };
+            soma * escala
+        })
+        .collect()
+}
+
+/// Frames de ZCR: padding de **borda** (librosa), frame 2048, salto 512.
+fn zcr_frames(amostras: &[f32]) -> Vec<f32> {
+    const FRAME: usize = 2048;
+    const HOP_ZCR: usize = 512;
+    let pad = FRAME / 2;
+    let mut padded = Vec::with_capacity(amostras.len() + FRAME);
+    padded.extend(std::iter::repeat_n(
+        amostras.first().copied().unwrap_or(0.0),
+        pad,
+    ));
+    padded.extend_from_slice(amostras);
+    padded.extend(std::iter::repeat_n(
+        amostras.last().copied().unwrap_or(0.0),
+        pad,
+    ));
+    let frames = 1 + amostras.len() / HOP_ZCR;
+    (0..frames)
+        .map(|f| {
+            let inicio = f * HOP_ZCR;
+            let quadro = &padded[inicio..inicio + FRAME];
+            let cruzamentos = quadro
+                .windows(2)
+                .filter(|par| par[0].is_sign_negative() != par[1].is_sign_negative())
+                .count();
+            cruzamentos as f32 / (FRAME - 1) as f32
+        })
+        .collect()
+}
+
+/// As 50 features cruas de um trecho de 0,6 s começando em `inicio_s`.
+///
+/// A taxa é convertida para [`TAXA`] quando necessário; trecho vazio devolve
+/// zeros (o chamador deve **abster**, não classificar silêncio).
+#[must_use]
+pub fn features_da_nota(audio: &Audio, inicio_s: f32, duracao_s: f32) -> Vec<f32> {
+    let amostras = if audio.taxa == TAXA {
+        audio.amostras.clone()
+    } else {
+        crate::resample::reamostrar(&audio.amostras, audio.taxa, TAXA)
+    };
+    let inicio = (inicio_s * TAXA as f32).round().max(0.0) as usize;
+    let fim = (inicio + (duracao_s * TAXA as f32).round() as usize).min(amostras.len());
+    let trecho = if inicio < fim {
+        &amostras[inicio..fim]
+    } else {
+        &[]
+    };
+    if trecho.is_empty() {
+        return vec![0.0; N_FEATURES];
+    }
+    let mag = stft_mag(trecho);
+    if mag.is_empty() {
+        return vec![0.0; N_FEATURES];
+    }
+    let db = power_to_db(&mag);
+    let ceps: Vec<Vec<f32>> = db.iter().map(|q| dct20(q)).collect();
+    let mut features = Vec::with_capacity(N_FEATURES);
+    for k in 0..N_MFCC {
+        let valores: Vec<f32> = ceps.iter().map(|q| q[k]).collect();
+        let (m, _) = media_desvio(&valores);
+        features.push(m);
+    }
+    for k in 0..N_MFCC {
+        let valores: Vec<f32> = ceps.iter().map(|q| q[k]).collect();
+        let (_, d) = media_desvio(&valores);
+        features.push(d);
+    }
+    let hz_por_bin = TAXA as f32 / N_FFT as f32;
+    let freqs: Vec<f32> = (0..mag[0].len()).map(|k| k as f32 * hz_por_bin).collect();
+    let mut centroides = Vec::new();
+    let mut larguras = Vec::new();
+    let mut rolloffs = Vec::new();
+    let mut flatnesses = Vec::new();
+    for quadro in &mag {
+        let total: f32 = quadro.iter().sum();
+        if total <= 0.0 {
+            centroides.push(0.0);
+            larguras.push(0.0);
+            rolloffs.push(0.0);
+            flatnesses.push(0.0);
+            continue;
+        }
+        let centroide = quadro.iter().zip(&freqs).map(|(m, f)| m * f).sum::<f32>() / total;
+        centroides.push(centroide);
+        let var = quadro
+            .iter()
+            .zip(&freqs)
+            .map(|(m, f)| m * (f - centroide) * (f - centroide))
+            .sum::<f32>()
+            / total;
+        larguras.push(var.sqrt());
+        let mut acumulado = 0.0;
+        let mut rolloff = 0.0;
+        for (m, f) in quadro.iter().zip(&freqs) {
+            acumulado += m;
+            if acumulado >= 0.85 * total {
+                rolloff = *f;
+                break;
+            }
+        }
+        rolloffs.push(rolloff);
+        let potencia: Vec<f32> = quadro.iter().map(|m| m * m).collect();
+        let aritmetica = potencia.iter().sum::<f32>() / potencia.len() as f32;
+        let geometrica =
+            (potencia.iter().map(|p| (p + 1e-10).ln()).sum::<f32>() / potencia.len() as f32).exp();
+        flatnesses.push(if aritmetica > 0.0 {
+            geometrica / aritmetica
+        } else {
+            0.0
+        });
+    }
+    let zcr = zcr_frames(trecho);
+    for valores in [&centroides, &larguras, &rolloffs, &flatnesses, &zcr] {
+        let (m, d) = media_desvio(valores);
+        features.push(m);
+        features.push(d);
+    }
+    features
+}
+
+/// Classes na ordem do modelo (`modelo50_preproc.onnx`).
+pub const CLASSES: [&str; 4] = ["aco", "electric", "nylon", "piano"];
+
+/// Uma nota classificada pelo descritor.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct VereditoDaNota {
+    /// Probabilidades na ordem de [`CLASSES`].
+    pub probabilidades: [f32; 4],
+    /// Índice da maior probabilidade.
+    pub classe: usize,
+}
+
+/// Roda o `modelo50_preproc.onnx` num lote de notas **da mesma gravação**.
+///
+/// O modelo já contém a normalização z-score por gravação e o classificador; a
+/// entrada é `[n_notas, 50]` de features cruas (a ordem de [`features_da_nota`]).
+/// O chamador agrega as probabilidades por arquivo e aplica o limiar de
+/// abstenção da ADR-0019.
+///
+/// # Errors
+///
+/// Modelo ausente/ilegível, entrada vazia ou saída com forma inesperada.
+pub fn classificar_notas(
+    caminho_modelo: &std::path::Path,
+    notas: &[Vec<f32>],
+) -> Result<Vec<VereditoDaNota>, String> {
+    if notas.is_empty() {
+        return Err("nenhuma nota para classificar".to_owned());
+    }
+    if notas.iter().any(|n| n.len() != N_FEATURES) {
+        return Err(format!("feature com tamanho diferente de {N_FEATURES}"));
+    }
+    let env = ort::init().build().map_err(|e| format!("ort: {e}"))?;
+    use ort::session::{Session, builder::AutoDevicePolicy};
+    let mut sess = Session::builder(&env)
+        .map_err(|e| e.to_string())?
+        .with_intra_threads(2)
+        .map_err(|e| e.to_string())?
+        .with_auto_device(AutoDevicePolicy::PreferCPU)
+        .map_err(|e| e.to_string())?
+        .with_execution_providers([ort::ep::CPU::default().with_arena_allocator(false).build()])
+        .map_err(|e| e.to_string())?
+        .with_memory_pattern(false)
+        .map_err(|e| e.to_string())?
+        .commit_from_file(caminho_modelo)
+        .map_err(|e| format!("carregar {}: {e}", caminho_modelo.display()))?;
+    let mut flat = Vec::with_capacity(notas.len() * N_FEATURES);
+    for nota in notas {
+        flat.extend_from_slice(nota);
+    }
+    use ort::value::TensorRef;
+    let entrada =
+        TensorRef::from_array_view((vec![notas.len() as i64, N_FEATURES as i64], flat.as_slice()))
+            .map_err(|e| e.to_string())?;
+    let saida = sess
+        .run(ort::inputs!["raw_features" => entrada])
+        .map_err(|e| e.to_string())?;
+    let (dims, dados) = saida["probabilities"]
+        .try_extract_tensor::<f32>()
+        .map_err(|e| e.to_string())?;
+    if dims.len() != 2 || dims[1] != CLASSES.len() as i64 {
+        return Err(format!("saída inesperada: {dims:?}"));
+    }
+    let n = dims[0] as usize;
+    let mut vereditos = Vec::with_capacity(n);
+    for i in 0..n {
+        let mut p = [0.0f32; 4];
+        p.copy_from_slice(&dados[i * 4..i * 4 + 4]);
+        let classe = p
+            .iter()
+            .enumerate()
+            .max_by(|a, b| a.1.partial_cmp(b.1).unwrap_or(std::cmp::Ordering::Equal))
+            .map_or(0, |(i, _)| i);
+        vereditos.push(VereditoDaNota {
+            probabilidades: p,
+            classe,
+        });
+    }
+    Ok(vereditos)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::HashMap;
+
+    fn audio_sintetico() -> Audio {
+        let taxa = TAXA;
+        let n = 13_230usize;
+        let amostras = (0..n)
+            .map(|i| {
+                let t = i as f32 / taxa as f32;
+                let tau = std::f32::consts::TAU;
+                0.5 * (tau * 220.0 * t).sin()
+                    + 0.25 * (tau * 440.0 * t + 0.7).sin()
+                    + 0.1 * (tau * 1320.0 * t + 1.3).sin()
+            })
+            .collect();
+        Audio {
+            metadados: HashMap::new(),
+            taxa,
+            canais: 1,
+            amostras,
+        }
+    }
+
+    #[test]
+    fn features_batem_com_o_dourado_do_treino() {
+        let esperado: Vec<f32> =
+            serde_json::from_str(include_str!("../tests/fixtures/identidade50.json"))
+                .expect("fixture");
+        let audio = audio_sintetico();
+        let obtido = features_da_nota(&audio, 0.0, 0.6);
+        assert_eq!(obtido.len(), N_FEATURES);
+        let mut maior = 0.0f32;
+        let mut onde = 0;
+        for (i, (a, b)) in esperado.iter().zip(&obtido).enumerate() {
+            let d = (a - b).abs() / a.abs().max(1.0);
+            if d > maior {
+                maior = d;
+                onde = i;
+            }
+        }
+        assert!(
+            maior < 2e-2,
+            "maior diferença relativa {maior} no índice {onde}: esperado {} obtido {}",
+            esperado[onde],
+            obtido[onde]
+        );
+    }
+}

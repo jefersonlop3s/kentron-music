@@ -1,4 +1,19 @@
 # Changelog
+## [feat] Modelo de identidade em 50 features: 89,1% e ONNX de 5,38 MB (2026-12-12)
+
+O descritor foi reduzido de 88 para **50 features** (DCT cepstral 20 + 5
+escalares, média/desvio), o que **melhorou** a validação e o tamanho: LOOCV por
+gravação **89,1% / 87,5% balanceada** (piano 18/22, nylon 12/15, aço 39/41,
+elétrica 13/14); ONNX com a normalização z-score por gravação dentro do grafo,
+**5.380.580 bytes**, sha256 `fa3c3bed…`. Limiar **0,45** cobre **42,4%** com
+**100%**; a Ana externa abstém inteira e o mix Little Wing fica em 0,433. As
+features foram portadas para **Rust** (`crates/mir_engine/src/identidade_descritor.rs`,
+teste dourado sintético com tolerância 2%) e a inferência ORT está em
+`classificar_notas`, com a prova `examples/identidade50`. Model card e entrada no
+`models/MANIFEST.toml` (ADR-0017): licença/tamanho/entrada/saída/abstenção
+declarados; **distribuição pendente** (ADR-0027) e **integração pendente**
+(tela/motor + ADR-0019). O produto segue na regra abstinente.
+
 ## [feat] Treino do descritor de identidade: 88,0% / 85,7% com abstenção (2026-12-12)
 
 Treinei o descritor no material próprio do dono (92 gravações, 13.543 notas;

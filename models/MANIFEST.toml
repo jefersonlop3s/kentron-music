@@ -126,3 +126,21 @@ sha256          = "1fc70f774d38eb169993ac391eea357ef47c88757ef72ee5943879b7e8e2b
 bytes           = 1624555275
 format          = "ggml"
 approved_in     = "opção declarada (hardware com folga)"
+
+# Descritor de material (piano/nylon/aço/elétrica) — modelo próprio, treinado no
+# material do dono; dados de treino NÃO distribuídos; sem nomes de obras.
+# Gate da ADR-0017: tamanho, entrada/saída, licença e abstenção declarados.
+# Distribuição do peso (bundle × download) pendente de decisão do dono (ADR-0027).
+[[model]]
+id              = "identidade_material"
+purpose         = "descritor de material (piano, nylon, aço, elétrica) com abstenção"
+code_license    = "Apache-2.0"
+weights_license = "Apache-2.0"   # modelo próprio; dados de treino não distribuídos
+source_url      = "local:docs/insights/2026-12-12-model-card-identidade.md"
+weights_url     = ""             # distribuição pendente (ADR-0027)
+sha256          = "fa3c3bedac2f88469fbc9fde2d01ea87a44b257a51efad15f3cd8aa1e1c7d9d2"
+bytes           = 5380580
+format          = "onnx"
+approved_in     = "ADR-0017 (gate de modelo; distribuição pendente)"
+# Input raw_features [n_notas, 50]; output probabilities [n_notas, 4] na ordem
+# aco, electric, nylon, piano. Normalização z-score por gravação dentro do grafo.

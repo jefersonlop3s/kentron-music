@@ -4593,3 +4593,11 @@ como validação externa.
 12,8 MB; LOOCV 88,0%/85,7% (piano 18/22, nylon 12/15, aço 39/41, elétrica 12/14).
 Limiar 0,45: cobertura 35,9%, 100%; Ana abstém, mix 0,433. Artefato local; não
 integrado (ONNX/features + ADR-0017/0019).
+
+## 2026-12-12 · Modelo de identidade em 50 features + Rust/ONNX
+
+50 features (DCT cepstral + escalares), RF 80 árvores, ONNX 5,38 MB com z-score
+por gravação no grafo; LOOCV 89,1%/87,5% (piano 18/22, nylon 12/15, aço 39/41,
+elétrica 13/14); limiar 0,45 cobre 42,4% com 100%; Ana abstém, mix 0,433.
+Features em Rust + ORT provadas; model card e MANIFEST (ADR-0017); distribuição
+e integração pendentes.
