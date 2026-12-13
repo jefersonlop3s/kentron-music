@@ -1,4 +1,13 @@
 # Changelog
+## [feat] Aumento por pitch bend: as 4 notas abaixo de E2 viram guitarra (2026-12-13)
+
+O material de guitarra existente foi descido por **pitch bend** em 1–4 semitons
+(D#2/D2/C#2/C2) e entrou no treino. Os **92 originais** ficam em **97,83% OOF**;
+as versões desafinadas viram **guitarra** (8/8 in-sample; **11/12 no OOF** — só
+a escala de braço em C2 fica `Indefinido`). Modelos: piano **2.811.842 B**
+(`054e49b8…`), material **5.060.925 B** (`374e260f…`). As gravações reais das 4
+notas ficam para a próxima coleta.
+
 ## [feat] Gate espectral (A1/55 Hz): a guitarra em C não é bloqueada (2026-12-13)
 
 O gate **pelo YIN** reprovou (50%, 46/92): ele erra o subharmônico em material

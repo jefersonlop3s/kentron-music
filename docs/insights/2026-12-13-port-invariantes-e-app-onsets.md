@@ -148,6 +148,12 @@ espectral em 108–781 Hz, não em 27–65 Hz). Então:
   polifônico) e de **material real afinado em C** (Oficina G3) para medir;
 - o **piano** não é gated: A0–C8 cobertos pelo YIN de faixa larga.
 
+**Aumento por pitch bend (stopgap):** o material de guitarra que já temos foi
+descido por pitch bend em 1–4 semitons (D#2/D2/C#2/C2) e entrou no treino. Os
+92 originais ficam em **97,83% OOF**; as versões desafinadas viram **guitarra**
+(8/8 in-sample; **11/12 no OOF** — só a escala de braço em C2 fica
+`Indefinido`). As gravações reais das 4 notas ficam para a próxima coleta.
+
 **Decidido (dono, 2026-12-13):** o piso desce para **C2** (guitarra elétrica) e
 **D2** (violão); o 7 cordas C2/B1 fica manual; o **gate não é aplicado**
 enquanto não houver detector de grave confiável. A guitarra em C **não é

@@ -24,8 +24,8 @@ limiar.
 | features | **50** por nota (DCT-II orto de 20 coeficientes do log-power + 5 escalares em média/desvio) |
 | normalização | **global** (mu/sd do treino), dentro do ONNX; a gravação é normalizada **por pico** antes das features |
 | modelo | Random Forest 80 árvores, profundidade 12, folha 5, `class_weight=balanced` |
-| artefato | `modelo50_preproc.onnx` — **5.380.580 bytes (5,38 MB)** |
-| sha256 | `fa3c3bedac2f88469fbc9fde2d01ea87a44b257a51efad15f3cd8aa1e1c7d9d2` |
+| artefato | `modelo_material_preproc.onnx` — **5.060.925 bytes (5,06 MB)** |
+| sha256 | `374e260f3d662681c58af5749c0cae14f8243210b49dd213f937685395035f0f` |
 | entrada ONNX | `raw_features` `[n_notas, 50]` float32, features **cruas** da mesma gravação |
 | saída ONNX | `probabilities` `[n_notas, 4]` float32, na ordem `aco, electric, nylon, piano` |
 
@@ -33,7 +33,9 @@ limiar.
 > nos **onsets do próprio app** (`notas_isoladas`), não nos do extrator Python.
 > Com **global + balance**, a decisão pública de dois estágios dá **97,83%
 > OOF (90/92), 1 abstenção e 1 violão→piano** — contra **81,5%** do modelo antigo
-> no mesmo pipeline. O resultado in-sample (100%) não é generalização. Ver
+> no mesmo pipeline. O treino inclui **aumento por pitch bend descendente**
+> (D#2/D2/C#2/C2), e as versões desafinadas viram guitarra (8/8 in-sample;
+> 11/12 no OOF). O resultado in-sample (100%) não é generalização. Ver
 > [port e onsets](2026-12-13-port-invariantes-e-app-onsets.md). A receita v2
 > completa (F0/rel_f0/invariantes) fica pendente de um estimador de altura; o
 > gate C2/E2 depende dele.

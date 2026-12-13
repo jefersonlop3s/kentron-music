@@ -9,7 +9,7 @@
 - **Bugs de porta travados por teste:** mediana par (entalhe 3,47 → 6,79) e `nparc` (9 → 7).
 - **O número antigo não valia no app:** o pipeline real (`notas_isoladas`) dava **81,5%** com o v1, não 94,6%; a tabela de treino usava os onsets do extrator Python.
 - **Retreino nos onsets do app:** 11.362 notas; **global + balance por classe × oitava** (MIDI do YIN só no treino) dá **97,83% (90/92)**; a v2 completa (invariantes+F0+rel_f0) deu 96,74% e **não superou** o pitch-free.
-- **Modelos:** piano **2.563.273 B** (`68f991da…`) e material **4.726.633 B** (`15c9820c…`), scaler global no grafo; `classificar_material` normaliza por pico e reamostra **uma vez**.
+- **Modelos:** piano **2.811.842 B** (`054e49b8…`) e material **5.060.925 B** (`374e260f…`), scaler global no grafo; `classificar_material` normaliza por pico e reamostra **uma vez**. O treino inclui **aumento por pitch bend descendente** (D#2/D2/C#2/C2): as versões desafinadas viram guitarra (8/8 in-sample; 11/12 no OOF).
 - **Gate espectral:** energia abaixo de **A1 (55 Hz)** remove a evidência de corda de baixo/contrabaixo; **C2 (guitarra) e D2 (violão) ficam livres** (in-sample 92/92). O YIN foi descartado para o gate (subharmônico em polifônico).
 - **Decidido (dono, 2026-12-13):** piso **C2** (guitarra elétrica) e **D2** (violão) na ADR-0019, **sem bloqueio automático** (gate adiado); falta material real afinado em C (Oficina G3) e detector de grave confiável. Calibração por cadeia e validação externa seguem abertas.
 
