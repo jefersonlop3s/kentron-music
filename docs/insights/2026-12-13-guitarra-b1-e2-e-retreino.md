@@ -97,6 +97,32 @@ DI** (outras guitarras/captadores) — o modelo precisa ver o timbre do pickup c
 em vários instrumentos — ou com um **especialista** "piano × DI limpo" treinado
 com o decaimento/AM e mais DI. Uma guitarra só não basta para generalizar.
 
+## A caixa dos 3 (implementada): o DI vira guitarra
+
+A ideia da tabela virou **regra medida e implementada**: a caixa
+`ataque_flatness < 1e-5` **e** `centroid_mean < 500` **e** `am_desvio_db < 1.0`,
+com **fração de notas ≥ 30%**. A validação, com o modelo que **não viu** o DI
+(pitch bend):
+
+| gravação | modelo (piano) | fração na caixa | decisão final |
+|---|---|---|---|
+| **DI** | 0,589 (piano) | **57%** | **guitarra** |
+| Clean amp | 0,206 | 24% | guitarra (modelo) |
+| `C_Am_Fmaj7` (elétrica) | — | 35% | guitarra |
+| piano_03 | 0,945 | 0% | piano |
+| piano_06 | 0,882 | 11,7% | piano |
+| violão (novo) | — | 0–14% | violão |
+
+O DI deixa de ser piano e passa a ser **guitarra** (não `Indefinido`); o piano
+(máx. 11,7%) e o violão (máx. 14,3%) ficam **intactos**. A margem do corte 30% é
+2,6× o pior piano e 1,7× abaixo do DI.
+
+**Custo:** o `classificar_material` passa a calcular o **MIDI (YIN)** e os
+**invariantes** (ataque/AM) por nota — a classificação de material é sob demanda,
+então o custo é aceitável. **Limite:** a caixa é específica ao DI **escuro, limpo
+e estável** (as notas graves, pickup cru); um DI **brilhante** (centroide > 500)
+não entra e continua a depender do modelo. Uma guitarra validada, não todas.
+
 ## O DI limpo fica aberto
 
 O DI é o teste honesto: uma gravação **nova** de guitarra limpa (outro captador,

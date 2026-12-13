@@ -102,9 +102,28 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             .collect();
         let probs_bin: Vec<Vec<f32>> = bin.iter().map(|v| v.probabilidades.clone()).collect();
         let probs_qua: Vec<Vec<f32>> = qua.iter().map(|v| v.probabilidades.clone()).collect();
-        let (p_piano, p4, _tem_corda) =
+        let (p_piano, p4, tem_corda) =
             mir_engine::identidade_descritor::agregar_com_gate(&probs_bin, &probs_qua, &evidencia);
-        let dec = publico(p_piano, p4);
+        let mut atk = Vec::new();
+        let mut cen = Vec::new();
+        let mut am = Vec::new();
+        for (i, nota) in notas.iter().take(200).enumerate() {
+            let Some(midi) = mir_engine::identidade::midi_do_audio(&amostras, nota.inicio_s) else {
+                continue;
+            };
+            let inv = mir_engine::invariantes::invariantes_do_audio(&amostras, nota.inicio_s, midi);
+            atk.push(inv[9]);
+            am.push(inv[7]);
+            cen.push(feats[i].get(40).copied().unwrap_or(f32::INFINITY));
+        }
+        let fracao = mir_engine::identidade_descritor::fracao_na_caixa_do_di(&atk, &cen, &am);
+        let dec = if fracao >= 0.30 {
+            "guitarra"
+        } else if tem_corda {
+            publico(p_piano, p4)
+        } else {
+            "indefinido"
+        };
         let real = rotulo(classe);
         if dec == real {
             acertos += 1;

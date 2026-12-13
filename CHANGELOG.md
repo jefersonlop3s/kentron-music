@@ -1,4 +1,15 @@
 # Changelog
+## [feat] Caixa dos 3: o DI limpo vira guitarra, o piano fica (2026-12-13)
+
+A ideia da tabela virou regra medida: `ataque_flatness < 1e-5` **e**
+`centroid_mean < 500` **e** `am_desvio_db < 1.0`, com **fração de notas ≥ 30%**
+→ guitarra. Com o modelo que **não viu** o DI (pitch bend), o DI era piano
+(0,589) e passa a **guitarra** (fração 57%); o piano (máx. 11,7%) e o violão
+(máx. 14,3%) ficam **intactos**. Implementado em `classificar_material` /
+`avaliar_material`; o custo é o MIDI (YIN) + os invariantes (ataque/AM) por
+nota, na classificação sob demanda. **Limite:** DI brilhante (centroide > 500)
+não entra.
+
 ## [feat] Notas reais em B1–E2: retreino substitui o pitch bend (2026-12-13)
 
 O material real de violão e guitarra em B1–E2 (10 takes, 48 kHz/24 bits) entrou

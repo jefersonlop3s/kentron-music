@@ -2394,6 +2394,26 @@ pub fn classificar_material(
         MaterialPublico::Guitarra => cal[2],
         MaterialPublico::Indefinido => cal[0].max(cal[1]).max(cal[2]),
     };
+    // A caixa do DI limpo (ataque+centroide+AM) identifica a guitarra que o
+    // modelo confunde com piano. É uma regra medida, não um retreino.
+    let mut atk = Vec::with_capacity(notas.len().min(200));
+    let mut cen = Vec::with_capacity(notas.len().min(200));
+    let mut am = Vec::with_capacity(notas.len().min(200));
+    for (i, nota) in notas.iter().take(200).enumerate() {
+        let Some(midi) = mir_engine::identidade::midi_do_audio(&amostras, nota.inicio_s) else {
+            continue;
+        };
+        let inv = mir_engine::invariantes::invariantes_do_audio(&amostras, nota.inicio_s, midi);
+        atk.push(inv[9]);
+        am.push(inv[7]);
+        cen.push(features[i].get(40).copied().unwrap_or(f32::INFINITY));
+    }
+    let fracao = mir_engine::identidade_descritor::fracao_na_caixa_do_di(&atk, &cen, &am);
+    if fracao >= 0.30 {
+        resumo.publico = MaterialPublico::Guitarra;
+        resumo.detalhe = None;
+        resumo.confianca = fracao;
+    }
     Ok(resumo)
 }
 

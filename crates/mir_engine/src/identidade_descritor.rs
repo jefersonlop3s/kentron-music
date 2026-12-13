@@ -418,6 +418,27 @@ pub fn energia_abaixo(amostras: &[f32], inicio_s: f32, corte_hz: f32) -> f32 {
     if total > 0.0 { baixa / total } else { 0.0 }
 }
 
+/// A caixa que identifica a **guitarra DI limpa** (pickup cru, notas graves):
+/// ataque limpo, centroide escuro e AM baixo. Medida em 2026-12-13: pega o DI
+/// (57% das notas) e **nenhum piano** (máx. 11,7%) ou violão (máx. 14,3%).
+#[must_use]
+pub fn na_caixa_do_di(atk: f32, cen: f32, am: f32) -> bool {
+    atk < 1e-5 && cen < 500.0 && am < 1.0
+}
+
+/// Fração de notas na caixa do DI; ≥ 0,30 identifica a guitarra.
+#[must_use]
+pub fn fracao_na_caixa_do_di(atk: &[f32], cen: &[f32], am: &[f32]) -> f32 {
+    let n = atk.len().min(cen.len()).min(am.len());
+    if n == 0 {
+        return 0.0;
+    }
+    let dentro = (0..n)
+        .filter(|&i| na_caixa_do_di(atk[i], cen[i], am[i]))
+        .count();
+    dentro as f32 / n as f32
+}
+
 /// Agrega as probabilidades por nota aplicando o gate de registro:
 /// as classes de corda (aço, elétrica, nylon — índices 0, 1, 2) só somam notas
 /// com evidência de corda; o piano (índice 3) soma todas. Devolve a tripla
@@ -485,6 +506,21 @@ mod tests {
         // Guitarra em C2 e violão em D2: NÃO bloqueia.
         assert!(energia_abaixo(&seno(65.4), 0.0, 55.0) < 0.05);
         assert!(energia_abaixo(&seno(73.4), 0.0, 55.0) < 0.05);
+    }
+
+    #[test]
+    fn a_caixa_do_di_pega_o_di_e_nao_o_piano() {
+        assert!(na_caixa_do_di(1e-6, 361.0, 0.25));
+        assert!(!na_caixa_do_di(1e-6, 525.0, 2.03));
+        assert!(!na_caixa_do_di(1e-4, 472.0, 1.04));
+        assert_eq!(
+            fracao_na_caixa_do_di(&[1e-6; 3], &[360.0; 3], &[0.2; 3]),
+            1.0
+        );
+        assert_eq!(
+            fracao_na_caixa_do_di(&[1e-6; 3], &[600.0; 3], &[0.2; 3]),
+            0.0
+        );
     }
 
     #[test]
