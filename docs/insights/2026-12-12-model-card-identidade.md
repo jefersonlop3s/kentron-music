@@ -3,7 +3,9 @@
 > **Atualização 2026-12-13:** o **modelo principal** passa a ser o binário
 > [`identidade_piano`](2026-12-13-model-card-piano.md) (**piano × corda**, AUC
 > 0,983; 18/22 piano e 69/70 corda em 0,45). Este descritor de 4 classes fica
-> como **segundo estágio**, para subdividir a corda.
+> como **segundo estágio**, para subdividir a corda. A projeção pública colapsa
+> nylon+aço em **violão**: 3 classes dão **94,6%** (87/92), com violão **56/56**
+> e os 5 erros todos → violão (ADR-0019, emenda 2026-12-13).
 
 **Modelo:** `identidade_material` · **gate:** [ADR-0017](../adr/0017-separacao-de-bateria-por-modelo.md)
 · **saída/abstenção:** [ADR-0019](../adr/0019-identidade-de-instrumento.md) (emenda 2026-12-12).
@@ -75,10 +77,11 @@ O gate de mix instrumental continua necessário (a triagem mede voz, não banda)
 ## Licença e distribuição
 
 - **Código:** Apache-2.0 (projeto).
-- **Pesos:** modelo próprio, treinado em material do dono; **Apache-2.0**,
-  com a ressalva de que **os dados de treino não são distribuídos** e os nomes de
-  obras não são publicados. A **distribuição do peso** (bundle ou download) é
-  decisão do dono pela ADR-0027; hoje o artefato é local em
+- **Pesos:** modelo próprio, treinado em material do dono; **proprietários —
+  todos os direitos reservados** ([`models/LICENSE`](../../models/LICENSE)).
+  A ressalva de que **os dados de treino não são distribuídos** e os nomes de
+  obras não são publicados permanece. A **distribuição do peso** (bundle ou
+  download) é decisão do dono pela ADR-0027; hoje o artefato é local em
   `~/Music/kentron-amostras/modelo-identidade/`.
 
 ## Checklist do gate (ADR-0017)

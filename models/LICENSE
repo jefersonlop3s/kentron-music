@@ -1,0 +1,18 @@
+# Licença dos pesos dos modelos de identidade de instrumento
+
+Copyright (c) 2026 Jeferson Lopes. **Todos os direitos reservados.**
+
+Os arquivos de pesos `identidade_piano` e `identidade_material` (artefatos ONNX
+listados em `models/MANIFEST.toml`) são propriedade do autor. Nenhuma permissão
+é concedida, por implicação ou de outra forma, para copiar, modificar, fundir,
+publicar, distribuir, sublicenciar ou vender os pesos fora do aplicativo
+Kentron, salvo autorização escrita do titular.
+
+O aplicativo pode distribuir os pesos como parte integrante do produto, para
+uso pessoal do usuário, sob os termos de uso do aplicativo.
+
+Os **dados de treino não são distribuídos** e não acompanham os pesos. Nenhum
+áudio, nome de obra ou metadado de treino integra os artefatos.
+
+O **código-fonte** do projeto permanece sob a Apache License 2.0 (ver `LICENSE`
+na raiz). Esta licença se aplica **apenas aos pesos** dos modelos de identidade.

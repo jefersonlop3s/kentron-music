@@ -4617,3 +4617,18 @@ features e RF 120 árvores: **AUC 0,9831**; em 0,45, piano **18/22** e corda
 precisão **17/17**. ONNX **4.259.265 bytes**, sha256 `beb52940…`, paridade
 1,5e-7. O 4-classes fica como segundo estágio. Não integrado; distribuição
 pendente.
+
+## 2026-12-13 · Pesos do descritor: licença proprietária
+
+Decisão do dono: `identidade_piano` e `identidade_material` são **proprietários —
+todos os direitos reservados** (`models/LICENSE`); o código segue Apache-2.0.
+`MANIFEST` com `weights_license = "proprietary"`, model cards e
+`THIRD_PARTY_NOTICES` atualizados, e a tela **Sobre** mostra “Modelos de IA:
+Proprietários”. Dados de treino não distribuídos; distribuição (bundle ×
+download) pendente.
+
+## 2026-12-13 · Taxonomia pública: nylon e aço são "violão"
+
+Decisão do dono: a tela mostra **violão** para nylon e aço; a subdivisão fica no
+motor. A projeção pública de 3 classes dá **94,6%** (87/92): piano 18/22, violão
+**56/56**, guitarra 13/14; os 5 erros são todos → violão. ADR-0019 emendada.

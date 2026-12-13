@@ -67,15 +67,22 @@ tomada de captador do braço, a mais escura. Em 0,50, **zero**.
   cordas dá 90,0%/86,9% (nylon 12/15, aço 39/41, elétrica 12/14); o de 4 classes
   já dava 12/15, 39/41, 13/14. A hierarquia simplifica sem degradar.
 
-## Apresentação (decisão em aberto)
+## Apresentação — taxonomia pública (2026-12-13)
 
-- **p ≥ 0,45** → “piano” (rótulo único).
-- **0,30 ≤ p < 0,45** → “Indefinido — parece piano”; candidatos só se o estágio
-  de corda tiver evidência.
-- **p < 0,30** → “Indefinido”.
-- No estágio de corda, o top-2 cobre **48/53** dos arquivos abaixo de 0,45 e o
-  top-3 cobre **52/53**; as probabilidades **não são calibradas** (máx. mediana
-  0,43), então a tela mostra **nomes**, não porcentagens.
+O dono decidiu que **nylon e aço são "violão"** na tela; a subdivisão fica no
+motor ([ADR-0019, emenda 2026-12-13](../adr/0019-identidade-de-instrumento.md)).
+
+- **p(piano) ≥ 0,50** → **piano** (17/22; 5 abstêm).
+- Abaixo disso, se a classe de corda tiver confiança **≥ 0,45** → **violão** ou
+  **guitarra elétrica**.
+- Sem confiança nas duas portas → **Indefinido**.
+- A projeção pública de 3 classes dá **94,6%** (87/92): piano 18/22, violão
+  **56/56**, guitarra 13/14. Os 5 erros públicos são todos **→ violão**; não há
+  violão→piano nem violão→guitarra. As 5 trocas nylon×aço **não aparecem**.
+- O top-2/top-3 medido (48/53 e 52/53) vale para **piano × violão × guitarra**;
+  não se mostram "nylon" e "aço" como hipóteses concorrentes. As probabilidades
+  **não são calibradas** (máx. mediana 0,43), então a tela mostra **nomes**, não
+  porcentagens.
 
 ## O que o modelo não prova
 
@@ -98,8 +105,10 @@ tomada de captador do braço, a mais escura. Em 0,50, **zero**.
   entrada é o lote de notas **da mesma gravação**.
 - Artefato local: `~/Music/kentron-amostras/modelo-identidade/modelo_piano_preproc.onnx`
   (+ `modelo_piano.joblib`, `metricas_piano.json`).
-- **Licença:** Apache-2.0 (modelo próprio; dados de treino não distribuídos).
-  Distribuição (bundle × download) **pendente** de decisão do dono (ADR-0027).
+- **Licença dos pesos:** **proprietária — todos os direitos reservados**
+  ([`models/LICENSE`](../../models/LICENSE)); o **código** é Apache-2.0. Os dados
+  de treino **não são distribuídos**. Distribuição (bundle × download)
+  **pendente** de decisão do dono (ADR-0027).
 
 ## Checklist do gate (ADR-0017)
 

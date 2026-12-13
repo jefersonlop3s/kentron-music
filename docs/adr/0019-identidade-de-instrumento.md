@@ -109,3 +109,34 @@ portão).
 limpa = abstenção**; guitarra processada = “guitarra elétrica com efeito” — passa
 a ser honrada pelo motor no que ele mede. A **identidade do instrumento continua
 fora do produto**; o que mudou é que o motor **não chama mais corda de teclado**.
+
+## Emenda 2026-12-13 — taxonomia pública: nylon e aço são "violão"
+
+**Status:** decisão do dono em 2026-12-13; aplica-se à **apresentação**, não ao
+motor. A decisão 4 (abstenção) e a direção de 2026-11-29 continuam.
+
+**Decisão:** para o músico, o que importa é **violão**; a distinção nylon × aço
+é detalhe interno do motor. A taxonomia pública fica:
+
+| rótulo público | o que cobre |
+|---|---|
+| `piano` | piano/teclado |
+| `violão` | violão nylon **ou** aço — inclusive quando o motor está ambíguo |
+| `guitarra elétrica` | guitarra elétrica (limpa ou processada) |
+| `Indefinido` | o motor não tem evidência suficiente |
+
+O motor **continua** com as 4 classes internas (`piano`, `nylon`, `aço`,
+`elétrica`) para diagnóstico, calibração e o segundo estágio; a projeção pública
+colapsa nylon+aço em **violão**.
+
+**Medido no corpus de 92 (LOOCV por gravação):** a projeção pública sobe a
+acurácia de **89,1%** (4 classes) para **94,6%** (3 classes): piano **18/22**,
+violão **56/56**, guitarra **13/14**. Os 5 erros públicos são todos **para
+violão** (4 piano→violão, 1 guitarra→violão); não há violão→piano nem
+violão→guitarra. A ambiguidade nylon × aço (5 trocas internas) **não chega ao
+músico**.
+
+**Consequência:** a tela não mostra "nylon" e "aço" como hipóteses concorrentes;
+mostra **violão**. O sub-rótulo só aparece como detalhe quando o motor tem
+evidência forte, nunca como dúvida. A apresentação de candidatos (top-2/top-3)
+passa a valer para **piano × violão × guitarra**, não para as quatro classes.

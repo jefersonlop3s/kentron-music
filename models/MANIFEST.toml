@@ -5,7 +5,9 @@
 # projeto pode ser MIT enquanto os pesos têm restrição (ex.: modelos do madmom são
 # CC BY-NC-SA 4.0 e NÃO podem entrar).
 #
-# Licenças aceitas para pesos: as mesmas do deny.toml. Nada de CC BY-NC*.
+# Licenças de pesos de TERCEIROS: as mesmas do deny.toml. Nada de CC BY-NC*.
+# Pesos PRÓPRIOS podem ser proprietários (todos os direitos reservados) — ver
+# `models/LICENSE`, que faz o carve-out em relação à Apache-2.0 do código.
 #
 # Exemplo (descomente e preencha ao adotar um modelo, depois do spike correspondente):
 #
@@ -135,7 +137,7 @@ approved_in     = "opção declarada (hardware com folga)"
 id              = "identidade_material"
 purpose         = "descritor de material (piano, nylon, aço, elétrica) com abstenção"
 code_license    = "Apache-2.0"
-weights_license = "Apache-2.0"   # modelo próprio; dados de treino não distribuídos
+weights_license = "proprietary"   # modelo próprio; todos os direitos reservados; ver models/LICENSE
 source_url      = "local:docs/insights/2026-12-12-model-card-identidade.md"
 weights_url     = ""             # distribuição pendente (ADR-0027)
 sha256          = "fa3c3bedac2f88469fbc9fde2d01ea87a44b257a51efad15f3cd8aa1e1c7d9d2"
@@ -151,7 +153,7 @@ approved_in     = "ADR-0017 (gate de modelo; distribuição pendente)"
 id              = "identidade_piano"
 purpose         = "piano primeiro: piano/teclado x corda (violão/guitarra), com abstenção"
 code_license    = "Apache-2.0"
-weights_license = "Apache-2.0"   # modelo próprio; dados de treino não distribuídos
+weights_license = "proprietary"   # modelo próprio; todos os direitos reservados; ver models/LICENSE
 source_url      = "local:docs/insights/2026-12-13-model-card-piano.md"
 weights_url     = ""             # distribuição pendente (ADR-0027)
 sha256          = "beb529407bd56865c9d01a4dcc3a8f2bd387083c4da9adc3add7075cfb95d690"

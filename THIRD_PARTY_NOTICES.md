@@ -63,7 +63,23 @@ IBM Plex (Sans, Serif) e JetBrains Mono, sob **SIL Open Font License 1.1**, com 
 
 ---
 
-## 3. O que **não** entra aqui
+## 3. Pesos próprios do descritor de identidade — proprietários
+
+Os pesos **`identidade_piano`** e **`identidade_material`** (ONNX, listados em
+`models/MANIFEST.toml`) são **próprios**, treinados em material do dono, e
+distribuídos sob **licença proprietária — todos os direitos reservados**
+([`models/LICENSE`](models/LICENSE)). O **código** do app continua Apache-2.0.
+
+- **dados de treino:** não distribuídos; nenhum áudio, nome de obra ou metadado
+  de treino acompanha os pesos;
+- **distribuição:** apenas como parte do app, sob os termos de uso; não há
+  redistribuição dos pesos fora do app sem autorização escrita;
+- **saída:** apenas classes de instrumento (piano, violão, guitarra elétrica) e
+  abstenção; o modelo não identifica obra.
+
+---
+
+## 4. O que **não** entra aqui
 
 - **Modelo de transcrição (`whisper.cpp` / GGML):** não é empacotado nem baixado pelo app — a transcrição experimental usa o binário e o modelo **instalados pelo usuário** no desktop. Nada é redistribuído.
 - **Conteúdo de terceiro (letras, áudio):** nunca entra no repositório nem no app (ADR-0012, ADR-0013).

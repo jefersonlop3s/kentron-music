@@ -248,6 +248,10 @@ class _AjustesPageState extends State<AjustesPage> {
                     valor: Platform.operatingSystem,
                   ),
                   _Linha(rotulo: l10n.ajustesLicenca, valor: 'Apache 2.0'),
+                  _Linha(
+                    rotulo: l10n.ajustesModelos,
+                    valor: l10n.ajustesModelosValor,
+                  ),
                 ],
               ),
             ),

@@ -1,4 +1,23 @@
 # Changelog
+## [docs] Taxonomia pública: nylon e aço são “violão” (2026-12-13)
+
+Decisão do dono: na tela, **nylon e aço são violão**; a subdivisão fica no
+motor. A projeção pública de 3 classes sobe a acurácia de **89,1%** (4 classes)
+para **94,6%** (87/92): piano 18/22, violão **56/56**, guitarra 13/14. Os 5 erros
+públicos são todos **→ violão**; a ambiguidade nylon×aço (5 trocas internas) não
+chega ao músico. [ADR-0019](docs/adr/0019-identidade-de-instrumento.md) emendada;
+o top-2/top-3 de candidatos passa a valer para piano × violão × guitarra.
+
+## [docs] Pesos do descritor: licença proprietária (2026-12-13)
+
+Decisão do dono: os pesos **`identidade_piano`** e **`identidade_material`**
+passam a **proprietários — todos os direitos reservados** ([`models/LICENSE`](models/LICENSE)),
+enquanto o **código** segue Apache-2.0. O `models/MANIFEST.toml` registra
+`weights_license = "proprietary"`; os model cards e o `THIRD_PARTY_NOTICES`
+declaram a licença; a tela **Sobre** mostra “Modelos de IA: Proprietários”.
+Dados de treino não distribuídos; sem nomes de obras. A distribuição
+(bundle × download) continua pendente (ADR-0027).
+
 ## [feat] Piano primeiro: binário piano × corda, AUC 0,983 (2026-12-13)
 
 Decisão do dono: o **treino principal** passa a ser o **piano**. O primeiro

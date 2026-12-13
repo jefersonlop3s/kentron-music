@@ -468,6 +468,8 @@
   "ajustesNucleo": "Núcleo",
   "ajustesPlataforma": "Plataforma",
   "ajustesLicenca": "Licencia",
+  "ajustesModelos": "Modelos de IA",
+  "ajustesModelosValor": "Propietarios",
   "ajustesPrivacidade": "Privacidad",
   "ajustesPrivacidadeTexto": "El análisis corre en tu dispositivo. Nada se envía.",
   "comumCancelar": "Cancelar",

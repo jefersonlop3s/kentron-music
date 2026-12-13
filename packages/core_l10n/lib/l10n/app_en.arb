@@ -974,6 +974,8 @@
   "ajustesNucleo": "Core",
   "ajustesPlataforma": "Platform",
   "ajustesLicenca": "License",
+  "ajustesModelos": "AI models",
+  "ajustesModelosValor": "Proprietary",
   "ajustesPrivacidade": "Privacy",
   "ajustesPrivacidadeTexto": "Analysis runs on your device. Nothing is uploaded.",
   "comumCancelar": "Cancel",
