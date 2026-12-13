@@ -18,5 +18,12 @@
   "fohProjectionLive": "Projeção ao vivo · OBS e ecrã",
   "backupRestaurarAjuda": "Escolha um backup desta pasta. Num aparelho novo, copie o ficheiro para cá antes.",
   "backupCorrompido": "Backup danificado: {n} ficheiro(s) não conferem. Nada será restaurado.",
-  "backupRestaurado": "{n} ficheiro(s) restaurado(s)."
+  "backupRestaurado": "{n} ficheiro(s) restaurado(s).",
+  "aderenciaLyrics": "Letra (do utilizador)",
+  "backupExplicacao": "Escolha o que entra no ficheiro. Obras e agenda são leves; stems e áudio original pesam.",
+  "linksLerDoArquivo": "Ler do ficheiro de áudio",
+  "linksNenhumNoArquivo": "O ficheiro não traz link do YouTube, Deezer ou Spotify.",
+  "obraSugerirDoArquivo": "Sugerir do ficheiro",
+  "stemsPresencaNota": "Realça 1,2–5 kHz e não altera o ficheiro do stem.",
+  "materialViolao": "Viola"
 }

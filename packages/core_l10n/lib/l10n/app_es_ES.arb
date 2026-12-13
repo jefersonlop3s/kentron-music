@@ -3,5 +3,7 @@
   "cueRepeatChorus": "Repetir estribillo",
   "gearMixingConsole": "Mesa de mezclas",
   "stemsImportar": "Importar stems hechos en el ordenador…",
-  "stemsImportados": "Stems importados del ordenador"
+  "stemsImportados": "Stems importados del ordenador",
+  "transcricaoDesktopOnly": "Disponible solo en ordenador (escritorio).",
+  "transcricaoSemWhisper": "whisper-cli no se encontró en este ordenador."
 }
