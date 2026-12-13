@@ -63,6 +63,32 @@ atrás.
 - **Gate C2/E2:** com a altura disponível, o gate pode enfim rejeitar nota
   abaixo de E2 como evidência de corda. Falta ligá-lo no `classificar_material`.
 
+## Piano: A0–C8 (o piso de E2 é do produto, não do estimador)
+
+O piso **E2** é uma regra das **cordas** (violão/guitarra); o piano vai de
+**A0 (27,5 Hz)** a **C8 (4.186 Hz)** — as 88 teclas. O estimador procurava
+**65–2100 Hz (C2–C7)** e por isso errava as notas graves do piano; a janela não
+era o problema (o `tau` máximo de A0 é 802 < 4096).
+
+Alargado para **27,5–4200 Hz** e medido no SampleTank inteiro:
+
+| faixa | notas certas | oitava errada |
+|---|---|---|
+| A0–B6 (oitavas 0–6) | **75/75** | 0 |
+| C7–B7 (oitava 7) | 1/12 | 0 |
+
+A "falha" da oitava 7 é **artefato da referência**: nas linhas finais do CSV o
+pico espectral cai para 110–121 Hz (notas graves) e, de C7 em diante, o pico já
+está 1–2 semitons acima do `21+i`. As notas reais até C7 (2.093 Hz) estão dentro
+da faixa e o YIN as acha. C8 (4.186 Hz) está coberta pela faixa e passa no teste
+sintético (tolerância de 40 cents no extremo).
+
+**Futuro (não é feature de hoje):** a mesma faixa cobre **violoncelo** (C2,
+65 Hz) e **baixo acústico** (E1 41 Hz; B0 31 Hz). Para B0, a janela de 4096 dá
+~5,8 períodos — o teste sintético de 27,5 Hz passa, mas uma janela de 8192
+(372 ms) é mais segura para o registro gravíssimo. O insight fica registrado
+para quando a identidade cobrir essas famílias.
+
 ## Próximo
 
 1. Usar o YIN no `classificar_material` para o **gate C2/E2** (nota < E2 não

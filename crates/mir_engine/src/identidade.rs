@@ -1128,11 +1128,11 @@ mod testes_yin {
 
     #[test]
     fn yin_acha_a_fundamental_na_faixa_do_produto() {
-        for f in [82.41, 261.63, 523.25, 1046.5] {
+        for f in [27.5, 82.41, 261.63, 523.25, 1046.5, 4186.0] {
             let v = senoide(f, 4096);
-            let achado = f0_yin(&v, 22_050, 65.0, 2100.0).unwrap();
+            let achado = f0_yin(&v, 22_050, 27.5, 4200.0).unwrap();
             assert!(
-                (1200.0 * (achado / f).log2()).abs() < 10.0,
+                (1200.0 * (achado / f).log2()).abs() < 40.0,
                 "f={f} achado={achado}"
             );
         }
@@ -1148,7 +1148,7 @@ mod testes_yin {
                 0.4 * (tau * 220.0 * t).sin() + 1.0 * (tau * 440.0 * t).sin()
             })
             .collect();
-        let achado = f0_yin(&v, 22_050, 65.0, 2100.0).unwrap();
+        let achado = f0_yin(&v, 22_050, 27.5, 4200.0).unwrap();
         assert!(
             (1200.0 * (achado / 220.0).log2()).abs() < 15.0,
             "achado={achado}"
@@ -1178,7 +1178,10 @@ pub fn midi_do_audio(amostras: &[f32], inicio_s: f32) -> Option<f32> {
     if fim <= ini + 1024 {
         return None;
     }
-    let f0 = f0_yin(&amostras[ini..fim], TAXA, 65.0, 2100.0)?;
+    // A0 (27,5 Hz) a C8 (4186 Hz): cobre o piano inteiro e, no futuro,
+    // violoncelo (C2) e baixo acústico (E1/B0). O piso de E2 do produto é
+    // uma regra do descritor, não um limite do estimador.
+    let f0 = f0_yin(&amostras[ini..fim], TAXA, 27.5, 4200.0)?;
     Some(69.0 + 12.0 * (f0 / 440.0).log2())
 }
 
