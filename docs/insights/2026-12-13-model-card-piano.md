@@ -20,8 +20,8 @@ secundário.
 | features | **50** por nota (as mesmas do descritor) |
 | normalização | **global** (mu/sd do treino), dentro do ONNX; a gravação é normalizada **por pico** antes das features |
 | modelo | Random Forest **120 árvores**, folha 1, balanceado por `sample_weight` (classe × oitava) |
-| artefato | `modelo_piano_preproc.onnx` — **2.811.842 bytes (2,81 MB)** |
-| sha256 | `054e49b8cf0f6a830344715669463a6ffdac54905a97fb5095651cc8a51997e9` |
+| artefato | `modelo_piano_preproc.onnx` — **2.786.983 bytes (2,79 MB)** |
+| sha256 | `40d1bcc223adbb3adee82bb5da1feca2969d68cfb0ab5437cb4fa7d56cdc8689` |
 | entrada ONNX | `raw_features` `[n_notas, 50]` float32, cruas da mesma gravação |
 | saída ONNX | `probabilities` `[n_notas, 2]` — coluna 0 `corda`, coluna 1 `piano` |
 | paridade ONNX × sklearn | **1,5e-7** (máx. abs.) |
@@ -42,12 +42,11 @@ secundário.
 > OOF por gravação dá **97,83% (90/92)**: piano **22/22**, violão **55/56**
 > (1 violão→piano), guitarra **13/14** (1 abstenção). O MIDI do YIN entra **só
 > no peso de balanceamento** (classe × oitava); a inferência é pitch-free.
-> O treino inclui **aumento por pitch bend descendente** (D#2/D2/C#2/C2): as
-> versões desafinadas são reconhecidas como guitarra (8/8 in-sample; 11/12 no
-> OOF — a escala de braço em C2 é a exceção). As gravações reais das 4 notas
-> ficam para a próxima coleta. **Calibração:** ECE 0,082 por nota / 0,100 por
-> gravação; Platt do binário 0,008 e multinomial público 0,010, aplicados só à
-> confiança exibida (a decisão de 97,83% não muda). A tabela abaixo é a medição histórica na tabela do extrator Python
+> **Atualização 2026-12-13 (notas reais):** o treino passou a usar as **notas
+> reais** de violão/guitarra em **B1–E2** (10 takes) no lugar do pitch bend. O
+> corpus fica em **97,83% OOF**; o material novo dá **9/10 no OOF** (o **DI
+> limpo** ainda vira piano — aberto) e **10/10 in-sample**. **Calibração:** ECE
+> público **0,013** (multinomial), só na confiança exibida; a decisão não muda. A tabela abaixo é a medição histórica na tabela do extrator Python
 > (onsets diferentes), mantida como registro.
 
 **AUC 0,9831** · acurácia 94,6% · balanceada 88,6% (no limiar 0,5).

@@ -1,4 +1,13 @@
 # Changelog
+## [feat] Notas reais em B1–E2: retreino substitui o pitch bend (2026-12-13)
+
+O material real de violão e guitarra em B1–E2 (10 takes, 48 kHz/24 bits) entrou
+no treino no lugar do pitch bend. O corpus fica em **97,83% OOF**; o material
+novo dá **9/10 OOF** (10/10 in-sample) e a calibração pública é refeita (ECE
+**0,013**). O **DI limpo** (pickup cru) ainda vira piano (p 0,589) — aberto; o
+amp/cab clean e os pedais passam. Modelos: piano **2.786.983 B** (`40d1bcc2…`),
+material **5.361.869 B** (`99bc0cf0…`).
+
 ## [docs] Violão em B1–E2: 5/5 violão no material novo (2026-12-13)
 
 O violão de aço afinado abaixo de E2 (DI + 4 MicMac, 44,1 kHz/24 bits) foi
