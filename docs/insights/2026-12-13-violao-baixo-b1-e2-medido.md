@@ -16,9 +16,17 @@ Em `~/Music/kentron-amostras/violao_capturas/`:
 | `Violão_D2-F2_MicMac_dedos_unhas_palheta.wav` | 46 s | mic do Mac |
 | `Violão_Dsustenido2-Fsustenido2_MicMac_dedos_unhas_palheta.wav` | 41 s | mic do Mac |
 
-44,1 kHz / 24 bits / 2 canais. O **C# (Db) foi pulado de propósito** (ninguém
-usa); o **B1** tem notas a mais. As do MicMac são mais individualizadas por
-faixa; o DI é o take contínuo.
+44,1 kHz / 24 bits / 2 canais. O **DI** cobre a faixa cromática **B1–E2**
+(B1, C2, Db2, D2, **Eb2**, E2); o **B1** tem notas a mais. As do MicMac são
+mais individualizadas por faixa (B1–F2, C2–E2, D2–F2, Eb2–F#2); o DI é o take
+contínuo. O rótulo "Db2" do nome do arquivo convive com o **Eb2**: a análise
+por nota do DI acha **37 (Db2), 39 (Eb2) e 40 (E2)** — o áudio tem a faixa
+inteira, independente do rótulo.
+
+**Distribuição por nota no DI** (71 notas isoladas, MIDI arredondado):
+B1 **4** · C2 **3** · Db2 **4** · D2 **10** · Eb2 **12** · E2 **15** · F2 **9** ·
+F#2 **7** · G2 **3**; dois outliers em 23 e dois em 54 (nota isolada/gesto fora
+da faixa).
 
 ## O que a medição deu
 
