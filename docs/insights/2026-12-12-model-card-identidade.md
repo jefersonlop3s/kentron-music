@@ -101,4 +101,7 @@ O gate de mix instrumental continua necessário (a triagem mede voz, não banda)
 - **Violão × guitarra limpa:** a classe elétrica tem 14 gravações, mas o par
   limpo × acústico ainda não tem validação independente suficiente; a ADR-0019
   manda abster.
+- **C5:** piano, aço e nylon se sobrepõem no C5 (~523 Hz); o aço brilhante pode
+  virar elétrica e o piano digital vira nylon no 4-class. Ver
+  [C5](2026-12-13-c5-piano-aco-nylon.md).
 - **Mix:** o descritor **não** é detector de mix; o gate de mix vem antes.

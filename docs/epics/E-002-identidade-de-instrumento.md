@@ -242,6 +242,12 @@ Esse material é **decisivo**, e por três razões que **nenhum** material anter
 > reais (captura de extremos + 2 covers + 1 antigo). Model card:
 > [Piano primeiro](../insights/2026-12-13-model-card-piano.md). **Não integrado**;
 > distribuição pendente (ADR-0027).
+> **C5 (2026-12-13):** o piano no mic e o aço CSF-TA compartilham H2/H3; o nylon
+> é o fora-da-curva. O aço do dono brilha e vira elétrica (0,41/0,33); o mesmo
+> piano no mic (0,418) e na saída digital (nylon 0,505) mostra a cadeia, mas o
+> binário piano-first segura (0,670 × 0,531). O ataque metálico separa; o sustain
+> não. Teste pareado no C5 fica para o momento apropriado.
+> [Medição](../insights/2026-12-13-c5-piano-aco-nylon.md).
 
 **Material instalado (2026-12-04, obrigado):** a biblioteca está no disco
 (`/Users/Shared/IK Multimedia`, ~5,7 GB) e o SampleTank voltou a carregar os timbres

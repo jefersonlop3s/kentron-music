@@ -4632,3 +4632,11 @@ download) pendente.
 Decisão do dono: a tela mostra **violão** para nylon e aço; a subdivisão fica no
 motor. A projeção pública de 3 classes dá **94,6%** (87/92): piano 18/22, violão
 **56/56**, guitarra 13/14; os 5 erros são todos → violão. ADR-0019 emendada.
+
+## 2026-12-13 · C5: piano × aço × nylon
+
+No C5, o piano-mic e o aço CSF-TA compartilham H2/H3; o nylon é o fora-da-curva.
+O aço do dono brilha (centroide 2352–2554) e vira elétrica (0,41/0,33); o mesmo
+piano no mic (0,418) e na saída digital (nylon 0,505) mostra o efeito da cadeia,
+mas o binário piano-first segura (0,670 × 0,531). O ataque metálico separa; o
+sustain não. O teste pareado fica para o momento apropriado.

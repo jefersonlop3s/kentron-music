@@ -1,4 +1,14 @@
 # Changelog
+## [docs] C5: piano × aço × nylon medidos (2026-12-13)
+
+No C5 (~523 Hz), o piano no mic e o aço CSF-TA compartilham H2/H3; o nylon é o
+fora-da-curva (escuro, H3 fraco). O aço do dono brilha (centroide 2352–2554,
+rolloff 4826–4930) e é chamado de **elétrica (0,41/0,33)**. A mesma performance
+de piano, **mic × digital**, muda o 4-class de piano (0,418) para **nylon
+(0,505)**; o binário piano-first segura (0,670 × 0,531). O ataque metálico
+separa (flatness 0,0069–0,067 no aço × 0,0026 nylon × 0,0020 piano); o sustain
+não. O teste pareado fica para o momento apropriado. Insight registrado.
+
 ## [docs] Taxonomia pública: nylon e aço são “violão” (2026-12-13)
 
 Decisão do dono: na tela, **nylon e aço são violão**; a subdivisão fica no
