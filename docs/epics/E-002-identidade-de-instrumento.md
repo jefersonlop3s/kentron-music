@@ -224,6 +224,13 @@ Esse material é **decisivo**, e por três razões que **nenhum** material anter
 > `piano`; treinar com 10 e testar 5: **0/5 `nylon`**. Cortar voz/aplauso não
 > resolve; o limite é o **timbre/sala ao vivo**. A Ana fica como **validação
 > externa**, não treino; o caminho é domínio/representação.
+> **Treino final (2026-12-12):** 92 gravações/13.543 notas, 88 features, z-score
+> por gravação, Random Forest 80 árvores (**12,8 MB**), LOOCV **88,0% / 85,7%
+> balanceada** (piano 18/22, nylon 12/15, aço 39/41, elétrica 12/14). Com limiar
+> **0,45**, cobre 35,9% com **100%**; a Ana externa abstém inteira e o mix fica
+> em 0,433. Artefato em `~/Music/kentron-amostras/modelo-identidade/`; **não
+> integrado** — falta ONNX/features + ADR-0017/0019. O produto segue na regra
+> abstinente.
 
 **Material instalado (2026-12-04, obrigado):** a biblioteca está no disco
 (`/Users/Shared/IK Multimedia`, ~5,7 GB) e o SampleTank voltou a carregar os timbres

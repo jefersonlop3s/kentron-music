@@ -1,4 +1,18 @@
 # Changelog
+## [feat] Treino do descritor de identidade: 88,0% / 85,7% com abstenção (2026-12-12)
+
+Treinei o descritor no material próprio do dono (92 gravações, 13.543 notas;
+piano 22, nylon 15, aço 41, elétrica 14), com 88 features e **z-score por
+gravação**. Modelo compacto: Random Forest **80 árvores**, profundidade 12, folha
+5, `class_weight=balanced`, **12,8 MB**; LOOCV por gravação **88,0% / 85,7%
+balanceada** (piano 18/22, nylon 12/15, aço 39/41, elétrica 12/14). Com limiar
+**0,45**, cobre **35,9%** com **100%** de acerto; a Ana externa (15 cortes + 2 min)
+**abstém inteira** e o mix Little Wing fica em 0,433. Artefato em
+`~/Music/kentron-amostras/modelo-identidade/` (`modelo.joblib`, `metricas.json`,
+`features.txt`), sem dados/nomes de obras. **Não integrado ao motor** — falta
+portar as 88 features e o modelo (ONNX) e passar pela ADR-0017/0019; o produto
+segue na regra abstinente (37 `Corda` / 1 `Teclado` / 19 `Indefinido`).
+
 ## [medido] Ana em 15 cortes só de música: cortar voz não resolve o ao vivo (2026-12-12)
 
 Cortei o concerto da Ana Vidovic em **15 trechos de 30 s**, removendo

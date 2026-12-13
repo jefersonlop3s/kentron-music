@@ -163,6 +163,48 @@ no treino para “fazer o número subir”; deve ficar como teste de fora. O cam
 para o ao vivo é **domínio/representação** (mais gravações ao vivo, adaptação de
 domínio, features invariantes à sala), não mais cortes da mesma gravação.
 
+## 7. O treino final (compacto, com abstenção)
+
+O treino foi feito no material próprio do dono, **sem a Ana e sem os mixes**
+(eles são validação externa):
+
+| item | valor |
+|---|---|
+| gravações / notas | **92 / 13.543** |
+| classes | piano **22** · nylon **15** · aço **41** · elétrica **14** |
+| features | **88** por nota (MFCC, contraste, croma, centroide, largura, rolloff, flatness, ZCR — média+desvio) |
+| normalização | **z-score por gravação** (todas as notas do arquivo) |
+| modelo | Random Forest **80 árvores**, profundidade 12, folha 5, `class_weight=balanced` |
+| tamanho | **12,8 MB** (`modelo.joblib`) |
+| LOOCV por gravação | **88,0%** · **85,7% balanceada** |
+
+**Confusão (linha = verdade):** piano 18/22 · nylon 12/15 · aço 39/41 · elétrica
+12/14. Os erros são 3 piano→nylon, 1 piano→aço; 3 nylon→aço; 2 aço→nylon;
+1 elétrica→nylon e 1→aço.
+
+**Confiança e abstenção:**
+
+| limiar | cobertura | acurácia no coberto |
+|---|---|---|
+| 0,40 | 66,3% | **98,4%** |
+| 0,45 | 35,9% | **100%** |
+| 0,50 | 6,5% | 100% |
+
+**Validação externa (Ana, 15 cortes + 2 min):** com limiar **0,40**, **14/16
+abstêm**; os 2 que passam são previstos como aço (errados). Com **0,45**, **todos
+abstêm**. **Mix Little Wing:** `maxp` **0,433** — abstém em 0,45; em 0,40 seria
+rotulado aço (por isso o gate de mix continua necessário).
+
+**Artefato:** `~/Music/kentron-amostras/modelo-identidade/` (`modelo.joblib`,
+`metricas.json`, `features.txt`), local e sem dados/nomes de obras. É um
+**descritor protótipo**, não integrado ao motor: falta portar as 88 features e o
+modelo (ONNX) e passar pela **ADR-0017** (licença/tamanho/portão) e **ADR-0019**
+(saída + abstenção). O produto segue na regra abstinente atual.
+
+**Recomendação:** usar **limiar 0,45** para o produto (100% no que cobre; 36% de
+cobertura) e manter o gate de mix; o 0,40 serve para pesquisa com mais cobertura,
+mas aceita os 2 erros da Ana. A decisão é da ADR-0019.
+
 ## O que o resultado significa
 
 1. **O material existente é suficiente para nylon × aço.** O cross-estilo e o

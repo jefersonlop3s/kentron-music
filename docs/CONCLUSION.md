@@ -4586,3 +4586,10 @@ detector de mix instrumental. Acurácia interna subiu; externa não provada.
 treinar 10/testar 5: 0/5 nylon; os cortes no treino pioram as classes existentes
 (88,5%→84,8%). Cortar voz não resolve; o limite é timbre/sala ao vivo. Ana fica
 como validação externa.
+
+## 2026-12-12 · Treino do descritor de identidade
+
+92 gravações/13.543 notas, 88 features, z-score por gravação, RF 80 árvores,
+12,8 MB; LOOCV 88,0%/85,7% (piano 18/22, nylon 12/15, aço 39/41, elétrica 12/14).
+Limiar 0,45: cobertura 35,9%, 100%; Ana abstém, mix 0,433. Artefato local; não
+integrado (ONNX/features + ADR-0017/0019).
