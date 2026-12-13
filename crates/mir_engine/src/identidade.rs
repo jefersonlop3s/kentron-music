@@ -1044,6 +1044,144 @@ fn f0_do_quadro(quadro: &[f32], taxa: u32) -> Option<f32> {
     }
 }
 
+/// F0 por **YIN** (de Cheveigné & Kawahara, 2002): função de diferença,
+/// normalização cumulativa e limiar absoluto. É o estimador que resolve o erro
+/// de oitava da autocorrelação (medido: 45/45 no SampleTank E2–C6 contra 53/87
+/// da autocorrelação).
+fn f0_yin(quadro: &[f32], taxa: u32, fmin: f32, fmax: f32) -> Option<f32> {
+    let n = quadro.len();
+    let tau_min = (taxa as f32 / fmax).floor().max(2.0) as usize;
+    let tau_max = (taxa as f32 / fmin).ceil() as usize;
+    if tau_max + 2 >= n || tau_max <= tau_min + 2 {
+        return None;
+    }
+    let w = n - tau_max;
+    let mut d = vec![0.0f32; tau_max + 1];
+    for (tau, valor) in d.iter_mut().enumerate().skip(1) {
+        let mut soma = 0.0f32;
+        for j in 0..w {
+            let diff = quadro[j] - quadro[j + tau];
+            soma += diff * diff;
+        }
+        *valor = soma;
+    }
+    // Normalização cumulativa: d'[tau] = d[tau] * tau / soma_{1..tau} d.
+    let mut dlinha = vec![1.0f32; tau_max + 1];
+    let mut acumulado = 0.0f32;
+    for tau in 1..=tau_max {
+        acumulado += d[tau];
+        dlinha[tau] = if acumulado > 0.0 {
+            d[tau] * tau as f32 / acumulado
+        } else {
+            1.0
+        };
+    }
+    const LIMIAR: f32 = 0.1;
+    let mut tau = tau_min;
+    let mut escolhido = None;
+    while tau <= tau_max {
+        if dlinha[tau] < LIMIAR {
+            while tau < tau_max && dlinha[tau + 1] < dlinha[tau] {
+                tau += 1;
+            }
+            escolhido = Some(tau);
+            break;
+        }
+        tau += 1;
+    }
+    let tau = escolhido.unwrap_or_else(|| {
+        let mut melhor = tau_min;
+        for t in tau_min..=tau_max {
+            if dlinha[t] < dlinha[melhor] {
+                melhor = t;
+            }
+        }
+        melhor
+    });
+    if tau <= 1 || tau >= tau_max {
+        return Some(taxa as f32 / tau as f32);
+    }
+    let (a, b, c) = (dlinha[tau - 1], dlinha[tau], dlinha[tau + 1]);
+    let denom = a - 2.0 * b + c;
+    let delta = if denom.abs() > 1e-9 {
+        0.5 * (a - c) / denom
+    } else {
+        0.0
+    };
+    let lag = tau as f32 + delta.clamp(-0.5, 0.5);
+    if lag > 0.0 {
+        Some(taxa as f32 / lag)
+    } else {
+        None
+    }
+}
+
+#[cfg(test)]
+mod testes_yin {
+    use super::*;
+
+    fn senoide(f: f32, n: usize) -> Vec<f32> {
+        (0..n)
+            .map(|i| (std::f32::consts::TAU * f * i as f32 / 22_050.0).sin())
+            .collect()
+    }
+
+    #[test]
+    fn yin_acha_a_fundamental_na_faixa_do_produto() {
+        for f in [82.41, 261.63, 523.25, 1046.5] {
+            let v = senoide(f, 4096);
+            let achado = f0_yin(&v, 22_050, 65.0, 2100.0).unwrap();
+            assert!(
+                (1200.0 * (achado / f).log2()).abs() < 10.0,
+                "f={f} achado={achado}"
+            );
+        }
+    }
+
+    #[test]
+    fn yin_nao_confunde_o_harmonico_com_a_fundamental() {
+        // 220 Hz fraco + 2º harmônico forte: a autocorrelação escolhia 440.
+        let v: Vec<f32> = (0..4096)
+            .map(|i| {
+                let t = i as f32 / 22_050.0;
+                let tau = std::f32::consts::TAU;
+                0.4 * (tau * 220.0 * t).sin() + 1.0 * (tau * 440.0 * t).sin()
+            })
+            .collect();
+        let achado = f0_yin(&v, 22_050, 65.0, 2100.0).unwrap();
+        assert!(
+            (1200.0 * (achado / 220.0).log2()).abs() < 15.0,
+            "achado={achado}"
+        );
+    }
+}
+
+/// MIDI estimado de uma nota pelo f0 em **sustentação** (30 ms após o onset),
+/// por autocorrelação. Baseline do estimador de altura por nota.
+#[must_use]
+pub fn midi_da_nota(audio: &Audio, inicio_s: f32) -> Option<f32> {
+    const TAXA: u32 = 22_050;
+    let amostras = if audio.taxa == TAXA {
+        audio.amostras.clone()
+    } else {
+        crate::resample::reamostrar(&audio.amostras, audio.taxa, TAXA)
+    };
+    midi_do_audio(&amostras, inicio_s)
+}
+
+/// MIDI estimado sobre amostras **já em 22 050 Hz** (sem reamostrar).
+#[must_use]
+pub fn midi_do_audio(amostras: &[f32], inicio_s: f32) -> Option<f32> {
+    const TAXA: u32 = 22_050;
+    let ini = ((inicio_s + 0.03) * TAXA as f32).max(0.0) as usize;
+    let fim = (ini + 4096).min(amostras.len());
+    if fim <= ini + 1024 {
+        return None;
+    }
+    let f0 = f0_yin(&amostras[ini..fim], TAXA, 65.0, 2100.0)?;
+    Some(69.0 + 12.0 * (f0 / 440.0).log2())
+}
+
 /// Excursão de altura de **uma nota** (p5–p95 em cents), a partir do pico.
 fn modulacao_da_nota(audio: &Audio, pico: usize) -> Option<f32> {
     let n_quadro = 2048usize;
