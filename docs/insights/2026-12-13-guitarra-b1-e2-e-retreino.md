@@ -82,6 +82,16 @@ DI limpo:
 - O **centroide** do DI é **mais escuro** (361 Hz) que o piano (790 Hz), mas o
   MFCC do DI grave ainda se parece com o piano grave.
 
+**O AM separa no nível da gravação (a ideia da tabela).** O decaimento **não**
+separa (o piano cobre a faixa do DI), mas o **AM** (`f_am_desvio_db`) sim: no
+nível da **gravação**, o DI tem mediana **0,249** e o piano tem o **mínimo
+0,951** (22 gravações); as outras guitarras ficam em 0,95–1,84. Um **veto de
+piano com AM < 0,7** atinge **só o DI** e **nenhum piano** do corpus — o DI
+passaria a **`Indefinido`** (a abstenção desejada), e o piano continuaria piano.
+O custo é computar o invariante de AM por nota no `classificar_material` (o
+modelo pitch-free não o usa). Fica como **correção cirúrgica** proposta; ainda
+não integrada.
+
 **Conclusão:** o DI limpo é **lacuna de domínio**, não de regra. Fecha com **mais
 DI** (outras guitarras/captadores) — o modelo precisa ver o timbre do pickup cru
 em vários instrumentos — ou com um **especialista** "piano × DI limpo" treinado
