@@ -1,4 +1,13 @@
 # Changelog
+## [docs] Violão em B1–E2: 5/5 violão no material novo (2026-12-13)
+
+O violão de aço afinado abaixo de E2 (DI + 4 MicMac, 44,1 kHz/24 bits) foi
+medido no pipeline real: **5/5 violão** (0,76–0,85), sem piano, guitarra ou
+abstenção. O gate espectral (A1/55) **não bloqueia** o B1 (61,7 Hz); o B1 está
+abaixo do piso C2 do produto, mas o material é violão. A observação de afinação
+fica registrada: em B1/C2/D2 as notas do traste podem subir um pouco, mas ao
+12º traste a sequência cromática está correta. O dono segue com a guitarra.
+
 ## [feat] Gate de mix no import: abstém em banda (2026-12-13)
 
 O import agora chama `triagem_de_mix` antes do descritor de material. O gate lê
