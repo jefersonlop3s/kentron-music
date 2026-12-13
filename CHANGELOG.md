@@ -1,4 +1,15 @@
 # Changelog
+## [docs] Piso C2/D2: a guitarra afinada em C não é bloqueada (2026-12-13)
+
+Decisão do dono: o piso do produto desce de **E2** para **C2** na guitarra
+elétrica (cobre Eb/D/C) e **D2** no violão (DADGAD e um tom abaixo); o 7 cordas
+C2/B1 fica manual. **Não há bloqueio automático** por altura: o gate C2/E2 não
+é aplicado enquanto não houver detector de grave confiável; o modelo pitch-free
+decide pelo timbre. A medição mostrou que as notas "< E2" do corpus atual são,
+em maioria, **erro de subharmônico** do pyin/YIN em material polifônico, não
+afinação abaixada — o material real (Oficina G3) é o que falta para medir e
+reabrir o gate. ADR-0019, emenda 2.
+
 ## [feat] Modelo 97,83% OOF (balance por oitava) e gate C2/E2 adiado (2026-12-13)
 
 O **balance por classe × oitava** — usando o MIDI do YIN **só no treino** —

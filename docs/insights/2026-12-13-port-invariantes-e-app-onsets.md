@@ -143,7 +143,10 @@ espectral em 108–781 Hz, não em 27–65 Hz). Então:
   polifônico) e de **material real afinado em C** (Oficina G3) para medir;
 - o **piano** não é gated: A0–C8 cobertos pelo YIN de faixa larga.
 
-**Decisão pendente do dono:** descer o piso para C2/D2 na ADR-0019.
+**Decidido (dono, 2026-12-13):** o piso desce para **C2** (guitarra elétrica) e
+**D2** (violão); o 7 cordas C2/B1 fica manual; o **gate não é aplicado**
+enquanto não houver detector de grave confiável. A guitarra em C **não é
+bloqueada**. Ver [ADR-0019, emenda 2](../adr/0019-identidade-de-instrumento.md).
 
 ## Próximo
 

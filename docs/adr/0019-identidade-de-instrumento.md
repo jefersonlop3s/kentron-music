@@ -164,3 +164,29 @@ peças clássicas de instrumentos fora do comum. No descritor de material:
 **Motivo:** o C2 do 7 cordas cai no registro do baixo/contrabaixo e mexeria com
 a stem de baixo — complicação desnecessária para o público do app. A correção
 técnica da pesquisa (o 7 cordas existe) é verdadeira, mas **não é de produto**.
+
+## Emenda 2026-12-13 (2) — o piso desce para C2/D2; a guitarra em C não é bloqueada
+
+**Status:** decisão do dono (2026-12-13). Substitui o piso **E2** da emenda
+anterior; a taxonomia pública e a abstenção continuam.
+
+**Decisão:** bandas afinam abaixo de E2 — guitarra elétrica em **Eb/D/C** desce
+a **C2** (65,41 Hz); violão em **DADGAD** ou um tom abaixo desce a **D2**
+(73,42 Hz). O piso E2 bloquearia essas gravações reais.
+
+- o piso da **guitarra elétrica** é **C2 (65,41 Hz)** — cobre Eb, D e C;
+- o piso do **violão** é **D2 (73,42 Hz)** — cobre DADGAD e afinação um tom
+  abaixo; o **7 cordas C2/B1** continua **manual** (partitura), não regra;
+- o **piano** não tem piso de corda: A0–C8 continuam piano (o estimador cobre
+  A0–C7; C8 está na faixa);
+- **não há bloqueio automático** por altura: o gate C2/E2 **não é aplicado**
+  enquanto não houver um detector de grave confiável. O modelo pitch-free
+  decide pelo timbre; uma guitarra em C **não é barrada**;
+- o **gate** só volta quando houver detector de nota grave com confiança **e**
+  material real afinado em C (Oficina G3) para medir.
+
+**Motivo:** o piso E2 nasceu do receio do 7 cordas C2/B1 mexer com a stem de
+baixo; mas o público do app toca guitarra em C/Eb/D. A medição mostrou que as
+notas "< E2" do corpus atual são, em maioria, **erro de subharmônico** do
+pyin/YIN em material polifônico (pico espectral em 108–781 Hz), não afinação
+abaixada — então o gate automático não tem base confiável hoje.
