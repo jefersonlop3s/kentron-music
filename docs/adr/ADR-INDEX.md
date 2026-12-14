@@ -50,4 +50,6 @@ Status: Proposto → Aceito | Rejeitado | Descontinuado | Substituído. **O acei
 
 | ADR-0036 | As 4 notas abaixo de E2 (C2–D#2): protocolo de captura e o que já sabemos | **Aceito pelo dono em 2026-12-13** (não executar agora) — substitui o stopgap do pitch bend (11/12 OOF) e valida o C2 do braço; piso C2/D2 e gate espectral (A1/55 Hz) não mudam | 2026-12-13 | kentron-music |
 
-**Próximo número livre**: ADR-0037.
+| ADR-0037 | Pareamento da banda por QR com aprovação do líder e sessão cifrada | **PROPOSTA** (2026-12-13) — aguarda o aceite do dono; se aceita, revisa a decisão 6 da ADR-0035 e o ticket de uso único da ADR-0022 | 2026-12-13 | kentron-music |
+
+**Próximo número livre**: ADR-0038.

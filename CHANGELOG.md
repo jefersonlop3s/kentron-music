@@ -1,4 +1,15 @@
 # Changelog
+## [docs] ADR-0037 (proposta): pareamento da banda por QR com aprovação do líder e sessão cifrada (2026-12-13)
+
+O dono pediu pareamento por Wi-Fi e Bluetooth com QR por banda e temporário,
+aprovação do líder, membro permanente até sair ou ser removido, e criptografia.
+A ADR-0037 propõe o desenho (handshake Noise XK, aprovação com código, chave de
+sessão por época, AEAD na sessão, unicast depois do pareamento, Bluetooth só para
+descoberta) e traz os pontos que o dono decide (P1 a P8). Se aceita, revisa a
+decisão 6 da ADR-0035 e refina o ingresso por QR da ADR-0022. ROADMAP (passo 5 e
+D5), E-006 (F5.11 a F5.15) e PENDING atualizados. Só documentação: nada
+implementado.
+
 ## [docs] ROADMAP corrigido e o alpha da banda mapeado de ponta a ponta (2026-12-13)
 
 O ROADMAP e a E-006 diziam que a ADR-0022 era proposta e que a rede não existia; as

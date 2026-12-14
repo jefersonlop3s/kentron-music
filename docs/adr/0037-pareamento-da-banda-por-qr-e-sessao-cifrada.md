@@ -1,0 +1,101 @@
+# ADR-0037: Pareamento da banda por QR com aprovação do líder e sessão cifrada
+
+**Status**: **PROPOSTA — aguarda o aceite do dono** (2026-12-13). Nada aqui está implementado.
+**Data**: 2026-12-13
+**Repositório(s) afetado(s)**: kentron-music
+**Épico**: [E-006 · F5](../epics/E-006-palco-conectado.md)
+**Se aceita, revisa:** a decisão 6 da [ADR-0035](0035-sessao-ao-vivo-na-lan.md) ("sem criptografia no v1", ingresso aberto na rede) e o "ticket de uso único" da emenda de 2026-11-30 da [ADR-0022](0022-identidade-sincronizacao-e-backup.md). O resto das duas continua valendo.
+
+## Contexto
+
+**Requisito do dono (2026-12-13):**
+
+1. pareamento por **Wi-Fi e Bluetooth**, funcional;
+2. a banda se conecta a partir de um **host** que mostra o **QR**; o QR é **por banda**;
+3. quem escaneia **ingressa com a aprovação do líder** que gerou o QR;
+4. o QR é **temporário**; quem já entrou fica **permanente** até **sair** ou ser **removido**;
+5. **criptografia**, "para não termos problemas com dados e com as lojas".
+
+**Leitura adotada do item 4:** escanear sozinho não faz ninguém membro; o que torna alguém permanente é a **aprovação** do líder. Se o dono quis outra coisa, esta ADR muda.
+
+**O que existe hoje (medido em 2026-12-13):**
+
+- A sessão da ADR-0035 trafega JSON **em claro** por broadcast UDP (`MensagemDeSessao.codificar` é um `jsonEncode`), e o seguidor aceita qualquer datagrama com `seq` maior, sem autenticar quem mandou. Qualquer aparelho na mesma rede lê e pode injetar posição; medido em [E-006 F5.3](../epics/E-006-palco-conectado.md): duas sessões na mesma rede se misturam e um líder novo é ignorado.
+- **Nenhuma criptografia declarada** no workspace Rust (o `Cargo.lock` só tem `sha2`, `getrandom` e `zeroize`, trazidos por outras dependências) e **nenhum pacote** de QR, câmera, Bluetooth ou cofre de chaves no `pubspec.yaml` do app.
+- Permissões: `AndroidManifest.xml` só com `INTERNET`; `Info.plist` sem nenhuma chave `NS*UsageDescription` (câmera, Bluetooth e rede local incluídas).
+- A ADR-0022 já aceitou "ingresso por QR com aprovação do admin" e "Bluetooth só para descoberta e pareamento", mas com **ticket de uso único**, pela via Iroh/Matrix, e sem implementação. A ADR-0035 deixou criptografia e ingresso "para a fase de ingresso".
+
+**Fatos externos que moldam o desenho** (consulta de 2026-12-13; **não é parecer jurídico** e o que vale é o que a Apple e a Google pedem na submissão):
+
+- **Apple, broadcast e multicast:** pela orientação da Apple nos [fóruns de desenvolvedores](https://developer.apple.com/forums/thread/663271), enviar ou receber multicast ou broadcast no iOS exige o entitlement `com.apple.developer.networking.multicast`, que a Apple precisa aprovar; UDP **unicast** não exige. Logo, o transporte por **broadcast** da ADR-0035 é um risco de loja no iOS.
+- **Apple, criptografia:** criptografia **dentro do sistema operacional** não pede documentação no App Store Connect; algoritmo padrão de mercado **fora** do SO pede ([export compliance](https://developer.apple.com/help/app-store-connect/reference/app-information/export-compliance-documentation-for-encryption/)); a declaração francesa vale só para distribuição na França. A chave `ITSAppUsesNonExemptEncryption` e as respostas são do dono da conta.
+- **Google Play:** o formulário [Data safety](https://support.google.com/googleplay/android-developer/answer/10787469) pergunta se os dados coletados vão cifrados em trânsito; "cifrado" é ilegível por qualquer intermediário, inclusive o desenvolvedor. Dado que fica entre os aparelhos e nunca chega ao desenvolvedor não é "coletado"; a resposta final é do dono.
+- **BLE no Flutter:** `flutter_blue_plus` é só central; para **anunciar** (papel de periférico) há `bluetooth_low_energy` e `ble_peripheral_plus`, cuja cobertura por plataforma **não foi confirmada**. O anúncio no iOS é limitado (nome local e UUID de serviço, sem dado de fabricante), no Android um nome longo estoura o anúncio, e **emulador não faz BLE**: o teste exige aparelho.
+
+## Decisão
+
+1. **Papéis.** Dois por banda: o **host** — o aparelho do líder que criou a banda; gera o QR, aprova e remove — e o **músico**. Por padrão o host também é o **líder da sessão** (quem publica a posição). Separar "líder da banda" de "líder da sessão" fica para depois (P3).
+2. **Identidade e chaves.** Cada aparelho gera no primeiro uso uma chave X25519. A banda tem um par Ed25519, criado no host, que assina a lista de membros. Chave privada **só no cofre do sistema** (Keychain no iOS e no macOS, Keystore no Android) — nunca no repositório, no log nem no Backup em claro (ADR-0034).
+3. **O QR.** Um por banda, com: versão, `band_id`, nome da banda, chave pública do host, um **token aleatório de 128 bits**, a **validade** e dicas de rota (endereço e porta; UUID do serviço Bluetooth).
+   - **Temporário:** vale até o prazo (padrão proposto: 10 minutos, escolhido pelo líder; P1); o líder pode **encerrar o convite** antes. Só **um convite ativo por banda**; gerar outro invalida o anterior.
+   - **Reutilizável dentro do prazo**, para a banda inteira escanear o mesmo QR (P2): cada leitura vira um **pedido pendente** que o líder aprova ou recusa; há limite de pedidos pendentes e de tentativas por token.
+   - **Não carrega segredo de acesso:** a foto do QR só dá direito a **pedir** entrada. A chave de sessão nunca está no QR.
+4. **Pareamento (Noise `XK`).** O músico escaneia e passa a conhecer a chave do host **por fora do ar**; o handshake é o padrão Noise `XK` (`Noise_XK_25519_ChaChaPoly_BLAKE2s`), sem alterar o padrão. O token e o nome do aparelho vão **dentro** do payload cifrado. Resultado: o músico autentica o host pelo QR (host falso não passa), o host conhece a chave do músico, e há sigilo e sigilo futuro. Os dois aparelhos mostram o mesmo **código de confirmação de 4 dígitos**, derivado do hash do handshake, para o líder aprovar o aparelho certo quando vários escaneiam juntos (P4).
+5. **Aprovação e permanência.** Aprovado, o host envia ao músico, pelo canal cifrado, a **credencial** (`band_id` e a lista de membros assinada pela chave da banda) e a **chave de sessão da banda** (256 bits, com número de **época**). O músico grava tudo no cofre e **a partir daí é permanente**: não expira e não depende do QR. Recusado, nada é gravado.
+6. **Sair e remover.**
+   - **Sair:** o músico apaga credencial e chaves e avisa o host, se ao alcance.
+   - **Remover:** o host marca o membro como removido, sobe a **época**, gera **nova chave de sessão** e a entrega a cada membro restante pelo canal individual. Quem foi removido guarda só as épocas antigas e **não lê nada novo**. Quem estava offline na troca recebe a chave nova no próximo contato com o host e fica "sem sync" até lá.
+7. **Sessão cifrada.** Os datagramas da ADR-0035 passam a ser cifrados com AEAD (XChaCha20-Poly1305) sob a chave da época; o cabeçalho (banda, época, remetente, id da execução e contador) é autenticado; o receptor descarta quem não decifra, época antiga e repetição, com **janela por remetente**. Isso fecha de raiz dois defeitos medidos (E-006 F5.3): duas bandas na mesma rede não se misturam (chaves diferentes) e um líder novo deixa de ser ignorado (contador por remetente, não global). O **ACK honesto** (a obra abre, ou o seguidor diz que falta) continua sendo outra correção.
+8. **Transportes.** O protocolo é **independente do transporte**: os mesmos bytes seguem por UDP ou por Bluetooth.
+   - **Wi-Fi (pareamento e sessão):** o host escuta numa porta própria enquanto o convite estiver ativo; o músico fala com o endereço do QR ou com o achado por descoberta na rede (Bonjour no iOS e no macOS, NSD no Android). Depois do pareamento o líder publica a sessão em **unicast** para cada membro (a banda é pequena), o que **dispensa o entitlement de multicast da Apple**. O broadcast da ADR-0035 vira opcional e, onde existir, cifrado. A permissão de **rede local** do iOS continua necessária (a confirmar no S8).
+   - **Bluetooth (descoberta e pareamento; não sessão):** o host anuncia um UUID de serviço enquanto o convite estiver ativo e o handshake Noise trafega por características GATT fragmentadas. Serve quando não há Wi-Fi em comum ou a rede isola clientes. A sessão por Bluetooth fica fora (limite de conexões e de vazão, como a ADR-0022 já registrou).
+9. **Lojas e dados** (o desenho para passar na submissão; as respostas são do dono). Textos de uso e permissões de **câmera**, **Bluetooth** e **rede local** no iOS; `CAMERA`, `BLUETOOTH_SCAN` (com `neverForLocation`), `BLUETOOTH_ADVERTISE`, `BLUETOOTH_CONNECT` e as de rede local no Android (as de Android 12+ já listadas na ADR-0022; a conferir na implementação). Declaração de criptografia no App Store Connect e no Data safety **antes da primeira submissão**. Nenhum servidor do projeto guarda dado da banda; o nome do aparelho do músico fica só nos aparelhos da banda. Para a LGPD, "exportar e apagar" é **sair da banda**. A Política de Privacidade, que o [termo de uso](../legal/termo-de-uso.md) (§12.1) ainda marca como **a criar**, precisa nascer já com a banda e o nome do aparelho.
+10. **Fora desta ADR:** Matrix e conta (a ADR-0022 segue valendo para o plano persistente; o convite online é outra emenda), Iroh, sessão por Bluetooth, mais de um host, sucessão do host e o web.
+
+## Alternativas rejeitadas
+
+- **Sem criptografia** (v1 da ADR-0035): rejeitada pelo dono.
+- **Segredo compartilhado (PSK) no QR:** a foto do QR vira acesso permanente — o que a própria ADR-0022 já rejeitava.
+- **Iroh agora:** QUIC com TLS e chave de nó resolveria o Wi-Fi, mas **não** o Bluetooth, traz um runtime assíncrono e dependências grandes ao núcleo Rust, e a ADR-0035 o adiou. Segue como caminho do plano persistente (P6).
+- **TLS com certificado autoassinado:** serve TCP, não UDP nem GATT.
+- **Nearby Connections (Google) e MultipeerConnectivity (Apple):** cada um numa plataforma só, e o primeiro depende dos Google Play Services (conflita com a F-Droid prevista para a R5).
+- **Criptografia pelas APIs de cada sistema:** evita a documentação de exportação na Apple, mas são **três implementações** do mesmo protocolo (Swift, Kotlin e Dart) — mais superfície de erro. Em aberto (P5).
+
+## Consequências
+
+- **Ganho:** a banda inteira cifrada, sem servidor nem conta; foto do QR inofensiva; membro permanente sem depender do QR; removido não lê o que vem depois; os dois defeitos de sessão (F5.3 a e b) saem pela raiz; no iOS, sem o entitlement de multicast se o unicast se provar.
+- **Custo:** uma biblioteca Noise e outra de AEAD no núcleo Rust (**candidatas**, não escolhidas: `snow` e `chacha20poly1305` — a passar no `cargo deny` e a medir em tamanho nos alvos); pacotes de QR, câmera, Bluetooth e cofre de chaves no app; permissões novas por plataforma; telas de convite, aprovação e membros.
+- **Riscos:**
+  - **O protocolo é nosso.** Mitigação: padrão Noise sem variações e biblioteca mantida, vetores de teste, testes negativos e **auditoria de segurança** (skill `auditoria-de-seguranca`) **antes** de entregar o alpha a qualquer testador.
+  - **Perda do aparelho do host:** a banda fica sem quem aprove ou remova. No alpha, recriar a banda; sucessão é P8.
+  - **Bluetooth multiplataforma não está provado** (S7).
+  - **Unicast pode falhar:** em rede com isolamento de clientes (o broadcast também falha) e, na medição de 2026-12-11, o unicast UDP **falhou do host macOS para a VM Windows** (`No route to host`, com `ping` de 4,3 ms; causa **não diagnosticada**). O S8 refaz a medida com celulares.
+- **Reversibilidade:** o protocolo é versionado (`v`); trocar o transporte por Iroh não muda a UX nem o modelo de banda.
+
+## Validação exigida (ao implementar)
+
+- **Spike S7 · Bluetooth:** o host anunciando e dois músicos, handshake completo, em **Android × Android, Android × iOS e iOS × iOS**, em aparelhos reais; tempo de pareamento medido.
+- **Spike S8 · Criptografia e rede:** a biblioteca Noise e a de AEAD no núcleo com `cargo deny` limpo, **tamanho do pacote** nos alvos arm64 Android e iOS e vetores de teste; **unicast UDP** entre três celulares na mesma Wi-Fi e numa Wi-Fi com isolamento (esperado: falhar dizendo "sem sync").
+- **Testes:** QR vencido, encerrado ou de outra banda recusado; QR reutilizado dentro do prazo gera pedidos separados; pedido recusado não grava nada; **removido não decifra a época nova** (negativo); pacote repetido ou de outra banda descartado; duas bandas na mesma rede não se misturam; fechar e reabrir mantém a banda.
+- **Lojas:** checklist do App Store Connect e do Data safety preenchido e guardado em `docs/` antes da primeira submissão; relatório da skill `auditoria-de-seguranca`.
+
+## Pontos que o dono decide
+
+| Ponto | Opções | Recomendação |
+|---|---|---|
+| **P1 · Validade do QR** | 5 min · 10 min · 1 h · 24 h | 10 min, escolhida pelo líder ao gerar (máximo 24 h) |
+| **P2 · QR reutilizável no prazo** | uso único (ADR-0022) · reutilizável, com aprovação por pedido | reutilizável: a banda inteira lê o mesmo QR e cada pedido é aprovado à parte |
+| **P3 · Host × líder da sessão** | o mesmo aparelho · separar (o admin delega a publicação) | o mesmo no alpha; separar na v1.1 |
+| **P4 · Como o líder reconhece quem pede** | nome do aparelho + código de 4 dígitos · só o nome | nome + código |
+| **P5 · Onde mora a criptografia** | núcleo Rust (uma implementação; pede documentação de exportação na Apple) · APIs de cada sistema (sem essa documentação, três implementações) | núcleo Rust |
+| **P6 · Iroh** | agora · depois (plano persistente) | depois |
+| **P7 · Broadcast no iOS** | dispensar, usando unicast · pedir o entitlement à Apple | dispensar; pedir só se o S8 mostrar que o unicast não serve |
+| **P8 · Perda do aparelho do host** | recriar a banda · transferir a banda a um membro antes · guardar cópia da chave da banda | recriar no alpha; transferência explícita na v1.1 |
+
+## Referências
+
+- [ADR-0022](0022-identidade-sincronizacao-e-backup.md) — identidade, Matrix e a emenda de ingresso por QR.
+- [ADR-0035](0035-sessao-ao-vivo-na-lan.md) — a sessão ao vivo que esta ADR cifra.
+- [ADR-0034](0034-backup-restauracao-e-agenda-no-calendario.md) — as chaves não entram no Backup em claro.
+- [Termo de uso](../legal/termo-de-uso.md) — §12.1 prevê a Política de Privacidade (a criar).
+- [E-006 · F5](../epics/E-006-palco-conectado.md) — as subtarefas do alpha da banda.

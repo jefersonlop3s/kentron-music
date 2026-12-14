@@ -28,19 +28,22 @@ Fonte da verdade: os épicos em [`docs/epics/`](epics/README.md). **O mapa de re
 
 **Requisito do dono (2026-12-13):** um alpha que **sustente a banda inteira com as cifras do evento** e seja **funcional de ponta a ponta**. *Alpha*, no sentido da [ADR-0021](adr/0021-estagios-de-entrega-build-alpha-release.md): pacote instalável `0.1.0-alpha.N` para testadores nomeados — **não é release**. O pedido **amplia** o R1-C da [ADR-0009](adr/0009-portao-inicial-da-r1-alpha-antes-do-piloto.md) (ensaio assistido de um leitor) para a **banda inteira em rede local**, o que puxa para dentro do alpha a **sessão LAN** que a [ADR-0035](adr/0035-sessao-ao-vivo-na-lan.md) pôs na R2. A emenda formal do portão (ADR-0009/0021) **aguarda o aceite do dono**; até lá este mapa é a fonte. As subtarefas e as medidas estão em [E-006 · F5](epics/E-006-palco-conectado.md).
 
+**Requisito adicional do dono (2026-12-13) — pareamento seguro:** a banda se conecta por **Wi-Fi e Bluetooth** a partir de um **host que mostra o QR**; o QR é **por banda e temporário**; quem escaneia entra **com a aprovação do líder**; quem entrou fica **permanente** até sair ou ser removido; tudo **criptografado**, "para não termos problemas com dados e com as lojas". Desenho na [ADR-0037](adr/0037-pareamento-da-banda-por-qr-e-sessao-cifrada.md) (**proposta**, aguarda aceite): ela revisa a decisão 6 da ADR-0035 (que dispensava criptografia no v1) e refina o ingresso por QR da ADR-0022.
+
 | # | Passo da banda | Hoje (medido em 2026-12-13) | O que falta | Subtarefa |
 |---|---|---|---|---|
 | 1 | Instalar o app em cada aparelho | ⚠️ Android: APK por script (sideload). iOS: sem caminho registrado. Desktop: depois da release da R1 (ADR-0015) | o dono diz quais aparelhos a banda tem; pacote por plataforma | F5.8 |
 | 2 | Ter a cifra certa do evento em cada aparelho | ❌ **sem decisão**: a sessão move só id e posição; marcar um evento no Backup não leva as músicas dele | **decisão D1** | F5.1 |
 | 3 | Montar o evento: ordem, tom, papéis | ✅ editor da agenda, "repetir último evento", `.ics` | — | E-006 F1 |
 | 4 | Abrir o evento no Modo Palco **no tom do evento** | ❌ o tom do evento não chega ao leitor (lido no código) | ligar `ExecucaoAgenda.tom` ao leitor, com teste | F5.2 |
-| 5 | Entrar na mesma sessão | ⚠️ Publicar/Entrar por broadcast UDP; o seguidor **não filtra por sessão** (duas sessões se misturam — medido); permissões de rede ausentes no iOS e no macOS Release | filtro por sessão; permissões | F5.3, F5.4 |
-| 6 | Todos na mesma música | ⚠️ por id; o ACK responde sem saber se tem a obra e o descarte é silencioso (medido) | ACK só quando a obra abre; "falta a música X" | F5.3 |
-| 7 | Trocar o líder se o aparelho cair | ❌ o seguidor **ignora líder novo** com `seq` menor (medido) | sessão nova reinicia o `seq`; troca manual funcionando | F5.3 |
-| 8 | A projeção acompanha | ❌ a projeção não lê a sessão; segue manual (R1-B, provada no OBS) | decidir se entra | F5.6 |
-| 9 | Provar com a banda numa LAN real | ❌ só o app macOS × um probe PowerShell (2026-12-11) | dois ou mais aparelhos rodando o app | F5.7 |
-| 10 | Ensaio do alpha (R1-C) | ❌ não executado | roteiro com critérios medíveis e execução | F5.9 |
-| 11 | Primeira abertura (biblioteca vazia) | ⚠️ importador do repertório e onboarding "aprovados, não implementados" | decidir o que entra (Restaurar pode bastar) | F5.10 |
+| 5 | **Parear:** o host mostra o QR, cada músico escaneia e o líder aprova | ❌ **nada existe**: sem leitor de QR, câmera, Bluetooth nem criptografia; a sessão trafega **em claro** | ADR-0037 (**proposta**): QR por banda e temporário, aprovação do líder, membro permanente até sair ou ser removido, sessão cifrada; spikes S7 (Bluetooth) e S8 (cripto e rede) | F5.11–F5.15 |
+| 6 | Entrar na mesma sessão | ⚠️ Publicar/Entrar por broadcast UDP; o seguidor **não filtra por sessão** (duas sessões se misturam — medido); permissões de rede ausentes no iOS e no macOS Release | filtro por sessão (a cifra por banda resolve de raiz); permissões | F5.3, F5.4, F5.12 |
+| 7 | Todos na mesma música | ⚠️ por id; o ACK responde sem saber se tem a obra e o descarte é silencioso (medido) | ACK só quando a obra abre; "falta a música X" | F5.3 |
+| 8 | Trocar o líder se o aparelho cair | ❌ o seguidor **ignora líder novo** com `seq` menor (medido) | sessão nova reinicia o `seq`; troca manual funcionando | F5.3 |
+| 9 | A projeção acompanha | ❌ a projeção não lê a sessão; segue manual (R1-B, provada no OBS) | decidir se entra | F5.6 |
+| 10 | Provar com a banda numa LAN real | ❌ só o app macOS × um probe PowerShell (2026-12-11) | dois ou mais aparelhos rodando o app | F5.7 |
+| 11 | Ensaio do alpha (R1-C) | ❌ não executado | roteiro com critérios medíveis e execução | F5.9 |
+| 12 | Primeira abertura (biblioteca vazia) | ⚠️ importador do repertório e onboarding "aprovados, não implementados" | decidir o que entra (Restaurar pode bastar) | F5.10 |
 
 ### Decisões do dono que destravam o alpha
 
@@ -49,9 +52,10 @@ Fonte da verdade: os épicos em [`docs/epics/`](epics/README.md). **O mapa de re
 | **D1 · Como a cifra do evento chega ao aparelho de cada músico** (F5.1) | **A.** Backup → Restaurar com "este evento e as músicas dele": offline, sem protocolo novo; o arquivo sai do aparelho do dono e a ADR-0034 continua valendo (dado do próprio usuário, sem "compartilhar") · **B.** o líder serve as cifras do evento aos seguidores na LAN: exige emenda à ADR-0035 §3 e à ADR-0034 e faz o app **distribuir** conteúdo (rever a ADR-0012) · **C.** acervo comum da banda por Matrix: exige homeserver, internet e o spike S4 (ADR-0022) | **A** para o alpha: é o único caminho que não cria protocolo nem muda a postura de licença; B só depois de medir A em ensaio |
 | **D2 · Que aparelhos entram** (F5.8) | só Android · Android + iOS · + notebooks | o que a banda tem; hoje só o Android tem pacote |
 | **D3 · O que o alpha exige da sessão** (F5.5, F5.6) | música + tom · + seção · + projeção | **música + tom**; seção e projeção depois |
+| **D5 · Pareamento seguro** (F5.11–F5.15) | aceitar a [ADR-0037](adr/0037-pareamento-da-banda-por-qr-e-sessao-cifrada.md) como está · aceitar com mudanças nos pontos P1–P8 · rejeitar | aceitar; as P1–P8 têm recomendação na própria ADR |
 | **D4 · O portão** (F5.9) | ensaio assistido com a banda inteira numa LAN real, com os números que o dono já escreveu (ACK < 2 ms; seguidor aplica em < 200 ms) | aceitar e emendar a ADR-0009 e a ADR-0021 |
 
-**Ordem proposta (aguarda aceite):** D1 → F5.2 → F5.3 → F5.4 → F5.1 (conforme a D1) → F5.7 → F5.8 → F5.9. As F5.2 a F5.4 **não dependem de decisão** e cada uma começa por um teste que reprova hoje.
+**Ordem proposta (aguarda aceite):** D1 e D5 → **spikes S7 e S8** (Bluetooth e cripto/rede, em aparelhos reais) → F5.2 → F5.11 e F5.12 (que absorvem a F5.3 a e b) → F5.3 c → F5.13 a F5.15 → F5.1 (conforme a D1) → F5.7 → F5.8 → F5.9. A **F5.2** e a **F5.3 c** não dependem de decisão e começam por um teste que reprova hoje; a **F5.3 a e b** e a **F5.4** dependem da D5 (se rejeitada, seguem como estão).
 
 **Fora do alpha (proposto):** Master Clock e cues, failover automático, FOH, Matrix, contas e chat. A **ordem de execução vigente (acima) não muda**: o alpha da banda é uma fatia da E-006, não um sétimo épico.
 
