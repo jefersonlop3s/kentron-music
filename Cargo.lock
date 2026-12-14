@@ -942,6 +942,7 @@ dependencies = [
 name = "kentron_ffi"
 version = "0.1.0-alpha.1"
 dependencies = [
+ "band_link",
  "flutter_rust_bridge",
  "mir_engine",
  "notation_bundle",

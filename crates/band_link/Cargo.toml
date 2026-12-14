@@ -1,6 +1,6 @@
 [package]
 name = "band_link"
-description = "O elo seguro da banda (ADR-0037): convite por QR, pareamento Noise XK com a aprovação do líder, credencial, sair/remover com troca de época e sessão AEAD."
+description = "O elo seguro da banda (ADR-0037): convite por QR, pareamento Noise XK com a aprovação do líder, credencial, sair/remover (apagam a chave do par) e sessão AEAD por par."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

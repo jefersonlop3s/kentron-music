@@ -24,6 +24,9 @@ notation_bundle = { path = "../notation_bundle", version = "0.1.0-alpha.1" }
 # O portão de publicação (`sheet::pode_publicar`) mora no motor: a ponte expõe
 # a regra em vez de copiá-la — o app pergunta, o motor decide.
 mir_engine = { path = "../mir_engine", version = "0.1.0-alpha.1" }
+# O elo seguro da banda (ADR-0037): a ponte expõe o pareamento e a sessão cifrada em objetos
+# opacos (`src/banda.rs`); o estado e as chaves ficam no Rust.
+band_link = { path = "../band_link", version = "0.1.0-alpha.1" }
 # Versão fixada igual à do gerador instalado: `flutter_rust_bridge_codegen`
 # 2.13.0 gera código casado com o crate 2.13.0.
 flutter_rust_bridge = "=2.13.0"
@@ -43,6 +46,9 @@ sha2 = "0.10"
 # e nada mais neste crate pode usar `unsafe` sem uma autorização explícita.
 [lints.rust]
 unsafe_code = "deny"
+# Os atributos `#[flutter_rust_bridge::frb(..)]` (usados em `src/banda.rs`) consultam este cfg
+# do gerador; sem declará-lo o rustc avisa `unexpected_cfgs` em cada atributo.
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(frb_expand)'] }
 
 [lints.clippy]
 all = { level = "warn", priority = -1 }

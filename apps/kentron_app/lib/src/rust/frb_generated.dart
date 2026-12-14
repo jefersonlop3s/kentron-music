@@ -3,6 +3,7 @@
 
 // ignore_for_file: unused_import, unused_element, unnecessary_import, duplicate_ignore, invalid_use_of_internal_member, annotate_overrides, non_constant_identifier_names, curly_braces_in_flow_control_structures, prefer_const_literals_to_create_immutables, unused_field
 
+import 'banda.dart';
 import 'bridge.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -64,7 +65,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -1080251515;
+  int get rustContentHash => 1684439258;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -76,6 +77,165 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
 }
 
 abstract class RustLibApi extends BaseApi {
+  AparelhoDaBanda crateBandaAparelhoDaBandaDoCofre({required List<int> bytes});
+
+  AparelhoDaBanda crateBandaAparelhoDaBandaGerar();
+
+  String crateBandaAparelhoDaBandaId({required AparelhoDaBanda that});
+
+  Uint8List crateBandaAparelhoDaBandaParaOCofre({
+    required AparelhoDaBanda that,
+  });
+
+  String crateBandaAparelhoDaBandaPublica({required AparelhoDaBanda that});
+
+  Uint8List crateBandaCifraDaSessaoSelar({
+    required CifraDaSessao that,
+    required List<int> claro,
+  });
+
+  String crateBandaFiliacaoDaBandaBandaId({required FiliacaoDaBanda that});
+
+  String crateBandaFiliacaoDaBandaBandaNome({required FiliacaoDaBanda that});
+
+  CifraDaSessao crateBandaFiliacaoDaBandaCifra({
+    required FiliacaoDaBanda that,
+    required AparelhoDaBanda aparelho,
+  });
+
+  FiliacaoDaBanda crateBandaFiliacaoDaBandaDoCofre({required List<int> bytes});
+
+  String crateBandaFiliacaoDaBandaHostId({required FiliacaoDaBanda that});
+
+  String crateBandaFiliacaoDaBandaHostPublica({required FiliacaoDaBanda that});
+
+  List<MembroVisto> crateBandaFiliacaoDaBandaMembros({
+    required FiliacaoDaBanda that,
+  });
+
+  Uint8List crateBandaFiliacaoDaBandaParaOCofre({
+    required FiliacaoDaBanda that,
+  });
+
+  ReceptorDaSessao crateBandaFiliacaoDaBandaReceptor({
+    required FiliacaoDaBanda that,
+  });
+
+  RecebidoDoMembro crateBandaHostDaBandaAbrir({
+    required HostDaBanda that,
+    required List<int> datagrama,
+  });
+
+  Uint8List crateBandaHostDaBandaAprovar({
+    required HostDaBanda that,
+    required String pedido,
+    required PlatformInt64 agora,
+  });
+
+  String crateBandaHostDaBandaBandaId({required HostDaBanda that});
+
+  ConviteGerado crateBandaHostDaBandaConvidar({
+    required HostDaBanda that,
+    required PlatformInt64 agora,
+    required PlatformInt64 validadeEmSegundos,
+    String? ip,
+    int? porta,
+  });
+
+  bool crateBandaHostDaBandaConviteAtivo({
+    required HostDaBanda that,
+    required PlatformInt64 agora,
+  });
+
+  HostDaBanda crateBandaHostDaBandaCriar({
+    required String bandaNome,
+    required String nomeDoAparelho,
+    required PlatformInt64 agora,
+  });
+
+  HostDaBanda crateBandaHostDaBandaDoCofre({required List<int> bytes});
+
+  void crateBandaHostDaBandaEncerrarConvite({required HostDaBanda that});
+
+  String crateBandaHostDaBandaId({required HostDaBanda that});
+
+  List<MembroVisto> crateBandaHostDaBandaMembros({required HostDaBanda that});
+
+  Uint8List crateBandaHostDaBandaParaOCofre({required HostDaBanda that});
+
+  List<PedidoVisto> crateBandaHostDaBandaPedidos({
+    required HostDaBanda that,
+    required PlatformInt64 agora,
+  });
+
+  ConexaoAberta crateBandaHostDaBandaReceberMensagem1({
+    required HostDaBanda that,
+    required List<int> mensagem1,
+    required PlatformInt64 agora,
+  });
+
+  EfeitoDaMensagem3 crateBandaHostDaBandaReceberMensagem3({
+    required HostDaBanda that,
+    required String conexao,
+    required List<int> mensagem3,
+    required PlatformInt64 agora,
+  });
+
+  Uint8List crateBandaHostDaBandaRecusar({
+    required HostDaBanda that,
+    required String pedido,
+    required PlatformInt64 agora,
+  });
+
+  void crateBandaHostDaBandaRemover({
+    required HostDaBanda that,
+    required String membro,
+  });
+
+  Uint8List crateBandaHostDaBandaSelarPara({
+    required HostDaBanda that,
+    required String membro,
+    required List<int> claro,
+  });
+
+  FiliacaoDaBanda? crateBandaMusicoEmEntradaFiliacao({
+    required MusicoEmEntrada that,
+  });
+
+  MusicoEmEntrada crateBandaMusicoEmEntradaIniciar({
+    required String convite,
+    required AparelhoDaBanda aparelho,
+    required String nome,
+    required PlatformInt64 agora,
+  });
+
+  Uint8List crateBandaMusicoEmEntradaMensagem1({required MusicoEmEntrada that});
+
+  Mensagem3 crateBandaMusicoEmEntradaReceberMensagem2({
+    required MusicoEmEntrada that,
+    required List<int> mensagem2,
+  });
+
+  TipoDeResposta crateBandaMusicoEmEntradaReceberResposta({
+    required MusicoEmEntrada that,
+    required List<int> bytes,
+  });
+
+  MusicoEmEntrada crateBandaMusicoEmEntradaRenovar({
+    required FiliacaoDaBanda filiacao,
+    required AparelhoDaBanda aparelho,
+  });
+
+  MusicoEmEntrada crateBandaMusicoEmEntradaSair({
+    required FiliacaoDaBanda filiacao,
+    required AparelhoDaBanda aparelho,
+  });
+
+  AbertoDoHost crateBandaReceptorDaSessaoAbrir({
+    required ReceptorDaSessao that,
+    required List<int> datagrama,
+  });
+
   Future<String> crateBridgeAgendaIcs({required String baseDir});
 
   Future<Grupos> crateBridgeAgruparStems({required Stems stems});
@@ -222,6 +382,8 @@ abstract class RustLibApi extends BaseApi {
     required String hash,
   });
 
+  ConviteLido crateBandaLerConvite({required String texto});
+
   Future<LinksDaObra> crateBridgeLinksDaObra({
     required String baseDir,
     required String id,
@@ -364,6 +526,59 @@ abstract class RustLibApi extends BaseApi {
     required String baseDir,
     required String caminho,
   });
+
+  RustArcIncrementStrongCountFnType
+  get rust_arc_increment_strong_count_AparelhoDaBanda;
+
+  RustArcDecrementStrongCountFnType
+  get rust_arc_decrement_strong_count_AparelhoDaBanda;
+
+  CrossPlatformFinalizerArg
+  get rust_arc_decrement_strong_count_AparelhoDaBandaPtr;
+
+  RustArcIncrementStrongCountFnType
+  get rust_arc_increment_strong_count_CifraDaSessao;
+
+  RustArcDecrementStrongCountFnType
+  get rust_arc_decrement_strong_count_CifraDaSessao;
+
+  CrossPlatformFinalizerArg
+  get rust_arc_decrement_strong_count_CifraDaSessaoPtr;
+
+  RustArcIncrementStrongCountFnType
+  get rust_arc_increment_strong_count_FiliacaoDaBanda;
+
+  RustArcDecrementStrongCountFnType
+  get rust_arc_decrement_strong_count_FiliacaoDaBanda;
+
+  CrossPlatformFinalizerArg
+  get rust_arc_decrement_strong_count_FiliacaoDaBandaPtr;
+
+  RustArcIncrementStrongCountFnType
+  get rust_arc_increment_strong_count_HostDaBanda;
+
+  RustArcDecrementStrongCountFnType
+  get rust_arc_decrement_strong_count_HostDaBanda;
+
+  CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_HostDaBandaPtr;
+
+  RustArcIncrementStrongCountFnType
+  get rust_arc_increment_strong_count_MusicoEmEntrada;
+
+  RustArcDecrementStrongCountFnType
+  get rust_arc_decrement_strong_count_MusicoEmEntrada;
+
+  CrossPlatformFinalizerArg
+  get rust_arc_decrement_strong_count_MusicoEmEntradaPtr;
+
+  RustArcIncrementStrongCountFnType
+  get rust_arc_increment_strong_count_ReceptorDaSessao;
+
+  RustArcDecrementStrongCountFnType
+  get rust_arc_decrement_strong_count_ReceptorDaSessao;
+
+  CrossPlatformFinalizerArg
+  get rust_arc_decrement_strong_count_ReceptorDaSessaoPtr;
 }
 
 class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
@@ -375,6 +590,1268 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   });
 
   @override
+  AparelhoDaBanda crateBandaAparelhoDaBandaDoCofre({required List<int> bytes}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_list_prim_u_8_loose(bytes, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 1)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData:
+              sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAparelhoDaBanda,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateBandaAparelhoDaBandaDoCofreConstMeta,
+        argValues: [bytes],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateBandaAparelhoDaBandaDoCofreConstMeta =>
+      const TaskConstMeta(
+        debugName: "AparelhoDaBanda_do_cofre",
+        argNames: ["bytes"],
+      );
+
+  @override
+  AparelhoDaBanda crateBandaAparelhoDaBandaGerar() {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 2)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData:
+              sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAparelhoDaBanda,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateBandaAparelhoDaBandaGerarConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateBandaAparelhoDaBandaGerarConstMeta =>
+      const TaskConstMeta(debugName: "AparelhoDaBanda_gerar", argNames: []);
+
+  @override
+  String crateBandaAparelhoDaBandaId({required AparelhoDaBanda that}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAparelhoDaBanda(
+            that,
+            serializer,
+          );
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 3)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateBandaAparelhoDaBandaIdConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateBandaAparelhoDaBandaIdConstMeta =>
+      const TaskConstMeta(debugName: "AparelhoDaBanda_id", argNames: ["that"]);
+
+  @override
+  Uint8List crateBandaAparelhoDaBandaParaOCofre({
+    required AparelhoDaBanda that,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAparelhoDaBanda(
+            that,
+            serializer,
+          );
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 4)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_prim_u_8_strict,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateBandaAparelhoDaBandaParaOCofreConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateBandaAparelhoDaBandaParaOCofreConstMeta =>
+      const TaskConstMeta(
+        debugName: "AparelhoDaBanda_para_o_cofre",
+        argNames: ["that"],
+      );
+
+  @override
+  String crateBandaAparelhoDaBandaPublica({required AparelhoDaBanda that}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAparelhoDaBanda(
+            that,
+            serializer,
+          );
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 5)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateBandaAparelhoDaBandaPublicaConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateBandaAparelhoDaBandaPublicaConstMeta =>
+      const TaskConstMeta(
+        debugName: "AparelhoDaBanda_publica",
+        argNames: ["that"],
+      );
+
+  @override
+  Uint8List crateBandaCifraDaSessaoSelar({
+    required CifraDaSessao that,
+    required List<int> claro,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCifraDaSessao(
+            that,
+            serializer,
+          );
+          sse_encode_list_prim_u_8_loose(claro, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 6)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_prim_u_8_strict,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateBandaCifraDaSessaoSelarConstMeta,
+        argValues: [that, claro],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateBandaCifraDaSessaoSelarConstMeta =>
+      const TaskConstMeta(
+        debugName: "CifraDaSessao_selar",
+        argNames: ["that", "claro"],
+      );
+
+  @override
+  String crateBandaFiliacaoDaBandaBandaId({required FiliacaoDaBanda that}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFiliacaoDaBanda(
+            that,
+            serializer,
+          );
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 7)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateBandaFiliacaoDaBandaBandaIdConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateBandaFiliacaoDaBandaBandaIdConstMeta =>
+      const TaskConstMeta(
+        debugName: "FiliacaoDaBanda_banda_id",
+        argNames: ["that"],
+      );
+
+  @override
+  String crateBandaFiliacaoDaBandaBandaNome({required FiliacaoDaBanda that}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFiliacaoDaBanda(
+            that,
+            serializer,
+          );
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 8)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateBandaFiliacaoDaBandaBandaNomeConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateBandaFiliacaoDaBandaBandaNomeConstMeta =>
+      const TaskConstMeta(
+        debugName: "FiliacaoDaBanda_banda_nome",
+        argNames: ["that"],
+      );
+
+  @override
+  CifraDaSessao crateBandaFiliacaoDaBandaCifra({
+    required FiliacaoDaBanda that,
+    required AparelhoDaBanda aparelho,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFiliacaoDaBanda(
+            that,
+            serializer,
+          );
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAparelhoDaBanda(
+            aparelho,
+            serializer,
+          );
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 9)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData:
+              sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCifraDaSessao,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateBandaFiliacaoDaBandaCifraConstMeta,
+        argValues: [that, aparelho],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateBandaFiliacaoDaBandaCifraConstMeta =>
+      const TaskConstMeta(
+        debugName: "FiliacaoDaBanda_cifra",
+        argNames: ["that", "aparelho"],
+      );
+
+  @override
+  FiliacaoDaBanda crateBandaFiliacaoDaBandaDoCofre({required List<int> bytes}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_list_prim_u_8_loose(bytes, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 10)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData:
+              sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFiliacaoDaBanda,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateBandaFiliacaoDaBandaDoCofreConstMeta,
+        argValues: [bytes],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateBandaFiliacaoDaBandaDoCofreConstMeta =>
+      const TaskConstMeta(
+        debugName: "FiliacaoDaBanda_do_cofre",
+        argNames: ["bytes"],
+      );
+
+  @override
+  String crateBandaFiliacaoDaBandaHostId({required FiliacaoDaBanda that}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFiliacaoDaBanda(
+            that,
+            serializer,
+          );
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 11)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateBandaFiliacaoDaBandaHostIdConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateBandaFiliacaoDaBandaHostIdConstMeta =>
+      const TaskConstMeta(
+        debugName: "FiliacaoDaBanda_host_id",
+        argNames: ["that"],
+      );
+
+  @override
+  String crateBandaFiliacaoDaBandaHostPublica({required FiliacaoDaBanda that}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFiliacaoDaBanda(
+            that,
+            serializer,
+          );
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 12)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateBandaFiliacaoDaBandaHostPublicaConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateBandaFiliacaoDaBandaHostPublicaConstMeta =>
+      const TaskConstMeta(
+        debugName: "FiliacaoDaBanda_host_publica",
+        argNames: ["that"],
+      );
+
+  @override
+  List<MembroVisto> crateBandaFiliacaoDaBandaMembros({
+    required FiliacaoDaBanda that,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFiliacaoDaBanda(
+            that,
+            serializer,
+          );
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 13)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_membro_visto,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateBandaFiliacaoDaBandaMembrosConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateBandaFiliacaoDaBandaMembrosConstMeta =>
+      const TaskConstMeta(
+        debugName: "FiliacaoDaBanda_membros",
+        argNames: ["that"],
+      );
+
+  @override
+  Uint8List crateBandaFiliacaoDaBandaParaOCofre({
+    required FiliacaoDaBanda that,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFiliacaoDaBanda(
+            that,
+            serializer,
+          );
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 14)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_prim_u_8_strict,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateBandaFiliacaoDaBandaParaOCofreConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateBandaFiliacaoDaBandaParaOCofreConstMeta =>
+      const TaskConstMeta(
+        debugName: "FiliacaoDaBanda_para_o_cofre",
+        argNames: ["that"],
+      );
+
+  @override
+  ReceptorDaSessao crateBandaFiliacaoDaBandaReceptor({
+    required FiliacaoDaBanda that,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFiliacaoDaBanda(
+            that,
+            serializer,
+          );
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 15)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData:
+              sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerReceptorDaSessao,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateBandaFiliacaoDaBandaReceptorConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateBandaFiliacaoDaBandaReceptorConstMeta =>
+      const TaskConstMeta(
+        debugName: "FiliacaoDaBanda_receptor",
+        argNames: ["that"],
+      );
+
+  @override
+  RecebidoDoMembro crateBandaHostDaBandaAbrir({
+    required HostDaBanda that,
+    required List<int> datagrama,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHostDaBanda(
+            that,
+            serializer,
+          );
+          sse_encode_list_prim_u_8_loose(datagrama, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 16)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_recebido_do_membro,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateBandaHostDaBandaAbrirConstMeta,
+        argValues: [that, datagrama],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateBandaHostDaBandaAbrirConstMeta => const TaskConstMeta(
+    debugName: "HostDaBanda_abrir",
+    argNames: ["that", "datagrama"],
+  );
+
+  @override
+  Uint8List crateBandaHostDaBandaAprovar({
+    required HostDaBanda that,
+    required String pedido,
+    required PlatformInt64 agora,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHostDaBanda(
+            that,
+            serializer,
+          );
+          sse_encode_String(pedido, serializer);
+          sse_encode_i_64(agora, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 17)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_prim_u_8_strict,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateBandaHostDaBandaAprovarConstMeta,
+        argValues: [that, pedido, agora],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateBandaHostDaBandaAprovarConstMeta =>
+      const TaskConstMeta(
+        debugName: "HostDaBanda_aprovar",
+        argNames: ["that", "pedido", "agora"],
+      );
+
+  @override
+  String crateBandaHostDaBandaBandaId({required HostDaBanda that}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHostDaBanda(
+            that,
+            serializer,
+          );
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 18)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateBandaHostDaBandaBandaIdConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateBandaHostDaBandaBandaIdConstMeta =>
+      const TaskConstMeta(
+        debugName: "HostDaBanda_banda_id",
+        argNames: ["that"],
+      );
+
+  @override
+  ConviteGerado crateBandaHostDaBandaConvidar({
+    required HostDaBanda that,
+    required PlatformInt64 agora,
+    required PlatformInt64 validadeEmSegundos,
+    String? ip,
+    int? porta,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHostDaBanda(
+            that,
+            serializer,
+          );
+          sse_encode_i_64(agora, serializer);
+          sse_encode_i_64(validadeEmSegundos, serializer);
+          sse_encode_opt_String(ip, serializer);
+          sse_encode_opt_box_autoadd_u_16(porta, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 19)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_convite_gerado,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateBandaHostDaBandaConvidarConstMeta,
+        argValues: [that, agora, validadeEmSegundos, ip, porta],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateBandaHostDaBandaConvidarConstMeta =>
+      const TaskConstMeta(
+        debugName: "HostDaBanda_convidar",
+        argNames: ["that", "agora", "validadeEmSegundos", "ip", "porta"],
+      );
+
+  @override
+  bool crateBandaHostDaBandaConviteAtivo({
+    required HostDaBanda that,
+    required PlatformInt64 agora,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHostDaBanda(
+            that,
+            serializer,
+          );
+          sse_encode_i_64(agora, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 20)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_bool,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateBandaHostDaBandaConviteAtivoConstMeta,
+        argValues: [that, agora],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateBandaHostDaBandaConviteAtivoConstMeta =>
+      const TaskConstMeta(
+        debugName: "HostDaBanda_convite_ativo",
+        argNames: ["that", "agora"],
+      );
+
+  @override
+  HostDaBanda crateBandaHostDaBandaCriar({
+    required String bandaNome,
+    required String nomeDoAparelho,
+    required PlatformInt64 agora,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(bandaNome, serializer);
+          sse_encode_String(nomeDoAparelho, serializer);
+          sse_encode_i_64(agora, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 21)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData:
+              sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHostDaBanda,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateBandaHostDaBandaCriarConstMeta,
+        argValues: [bandaNome, nomeDoAparelho, agora],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateBandaHostDaBandaCriarConstMeta => const TaskConstMeta(
+    debugName: "HostDaBanda_criar",
+    argNames: ["bandaNome", "nomeDoAparelho", "agora"],
+  );
+
+  @override
+  HostDaBanda crateBandaHostDaBandaDoCofre({required List<int> bytes}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_list_prim_u_8_loose(bytes, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 22)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData:
+              sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHostDaBanda,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateBandaHostDaBandaDoCofreConstMeta,
+        argValues: [bytes],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateBandaHostDaBandaDoCofreConstMeta =>
+      const TaskConstMeta(
+        debugName: "HostDaBanda_do_cofre",
+        argNames: ["bytes"],
+      );
+
+  @override
+  void crateBandaHostDaBandaEncerrarConvite({required HostDaBanda that}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHostDaBanda(
+            that,
+            serializer,
+          );
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 23)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateBandaHostDaBandaEncerrarConviteConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateBandaHostDaBandaEncerrarConviteConstMeta =>
+      const TaskConstMeta(
+        debugName: "HostDaBanda_encerrar_convite",
+        argNames: ["that"],
+      );
+
+  @override
+  String crateBandaHostDaBandaId({required HostDaBanda that}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHostDaBanda(
+            that,
+            serializer,
+          );
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 24)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateBandaHostDaBandaIdConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateBandaHostDaBandaIdConstMeta =>
+      const TaskConstMeta(debugName: "HostDaBanda_id", argNames: ["that"]);
+
+  @override
+  List<MembroVisto> crateBandaHostDaBandaMembros({required HostDaBanda that}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHostDaBanda(
+            that,
+            serializer,
+          );
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 25)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_membro_visto,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateBandaHostDaBandaMembrosConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateBandaHostDaBandaMembrosConstMeta =>
+      const TaskConstMeta(debugName: "HostDaBanda_membros", argNames: ["that"]);
+
+  @override
+  Uint8List crateBandaHostDaBandaParaOCofre({required HostDaBanda that}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHostDaBanda(
+            that,
+            serializer,
+          );
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 26)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_prim_u_8_strict,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateBandaHostDaBandaParaOCofreConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateBandaHostDaBandaParaOCofreConstMeta =>
+      const TaskConstMeta(
+        debugName: "HostDaBanda_para_o_cofre",
+        argNames: ["that"],
+      );
+
+  @override
+  List<PedidoVisto> crateBandaHostDaBandaPedidos({
+    required HostDaBanda that,
+    required PlatformInt64 agora,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHostDaBanda(
+            that,
+            serializer,
+          );
+          sse_encode_i_64(agora, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 27)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_pedido_visto,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateBandaHostDaBandaPedidosConstMeta,
+        argValues: [that, agora],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateBandaHostDaBandaPedidosConstMeta =>
+      const TaskConstMeta(
+        debugName: "HostDaBanda_pedidos",
+        argNames: ["that", "agora"],
+      );
+
+  @override
+  ConexaoAberta crateBandaHostDaBandaReceberMensagem1({
+    required HostDaBanda that,
+    required List<int> mensagem1,
+    required PlatformInt64 agora,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHostDaBanda(
+            that,
+            serializer,
+          );
+          sse_encode_list_prim_u_8_loose(mensagem1, serializer);
+          sse_encode_i_64(agora, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 28)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_conexao_aberta,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateBandaHostDaBandaReceberMensagem1ConstMeta,
+        argValues: [that, mensagem1, agora],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateBandaHostDaBandaReceberMensagem1ConstMeta =>
+      const TaskConstMeta(
+        debugName: "HostDaBanda_receber_mensagem1",
+        argNames: ["that", "mensagem1", "agora"],
+      );
+
+  @override
+  EfeitoDaMensagem3 crateBandaHostDaBandaReceberMensagem3({
+    required HostDaBanda that,
+    required String conexao,
+    required List<int> mensagem3,
+    required PlatformInt64 agora,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHostDaBanda(
+            that,
+            serializer,
+          );
+          sse_encode_String(conexao, serializer);
+          sse_encode_list_prim_u_8_loose(mensagem3, serializer);
+          sse_encode_i_64(agora, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 29)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_efeito_da_mensagem_3,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateBandaHostDaBandaReceberMensagem3ConstMeta,
+        argValues: [that, conexao, mensagem3, agora],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateBandaHostDaBandaReceberMensagem3ConstMeta =>
+      const TaskConstMeta(
+        debugName: "HostDaBanda_receber_mensagem3",
+        argNames: ["that", "conexao", "mensagem3", "agora"],
+      );
+
+  @override
+  Uint8List crateBandaHostDaBandaRecusar({
+    required HostDaBanda that,
+    required String pedido,
+    required PlatformInt64 agora,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHostDaBanda(
+            that,
+            serializer,
+          );
+          sse_encode_String(pedido, serializer);
+          sse_encode_i_64(agora, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 30)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_prim_u_8_strict,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateBandaHostDaBandaRecusarConstMeta,
+        argValues: [that, pedido, agora],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateBandaHostDaBandaRecusarConstMeta =>
+      const TaskConstMeta(
+        debugName: "HostDaBanda_recusar",
+        argNames: ["that", "pedido", "agora"],
+      );
+
+  @override
+  void crateBandaHostDaBandaRemover({
+    required HostDaBanda that,
+    required String membro,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHostDaBanda(
+            that,
+            serializer,
+          );
+          sse_encode_String(membro, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 31)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateBandaHostDaBandaRemoverConstMeta,
+        argValues: [that, membro],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateBandaHostDaBandaRemoverConstMeta =>
+      const TaskConstMeta(
+        debugName: "HostDaBanda_remover",
+        argNames: ["that", "membro"],
+      );
+
+  @override
+  Uint8List crateBandaHostDaBandaSelarPara({
+    required HostDaBanda that,
+    required String membro,
+    required List<int> claro,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHostDaBanda(
+            that,
+            serializer,
+          );
+          sse_encode_String(membro, serializer);
+          sse_encode_list_prim_u_8_loose(claro, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 32)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_prim_u_8_strict,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateBandaHostDaBandaSelarParaConstMeta,
+        argValues: [that, membro, claro],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateBandaHostDaBandaSelarParaConstMeta =>
+      const TaskConstMeta(
+        debugName: "HostDaBanda_selar_para",
+        argNames: ["that", "membro", "claro"],
+      );
+
+  @override
+  FiliacaoDaBanda? crateBandaMusicoEmEntradaFiliacao({
+    required MusicoEmEntrada that,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMusicoEmEntrada(
+            that,
+            serializer,
+          );
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 33)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData:
+              sse_decode_opt_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFiliacaoDaBanda,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateBandaMusicoEmEntradaFiliacaoConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateBandaMusicoEmEntradaFiliacaoConstMeta =>
+      const TaskConstMeta(
+        debugName: "MusicoEmEntrada_filiacao",
+        argNames: ["that"],
+      );
+
+  @override
+  MusicoEmEntrada crateBandaMusicoEmEntradaIniciar({
+    required String convite,
+    required AparelhoDaBanda aparelho,
+    required String nome,
+    required PlatformInt64 agora,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(convite, serializer);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAparelhoDaBanda(
+            aparelho,
+            serializer,
+          );
+          sse_encode_String(nome, serializer);
+          sse_encode_i_64(agora, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 34)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData:
+              sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMusicoEmEntrada,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateBandaMusicoEmEntradaIniciarConstMeta,
+        argValues: [convite, aparelho, nome, agora],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateBandaMusicoEmEntradaIniciarConstMeta =>
+      const TaskConstMeta(
+        debugName: "MusicoEmEntrada_iniciar",
+        argNames: ["convite", "aparelho", "nome", "agora"],
+      );
+
+  @override
+  Uint8List crateBandaMusicoEmEntradaMensagem1({
+    required MusicoEmEntrada that,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMusicoEmEntrada(
+            that,
+            serializer,
+          );
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 35)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_prim_u_8_strict,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateBandaMusicoEmEntradaMensagem1ConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateBandaMusicoEmEntradaMensagem1ConstMeta =>
+      const TaskConstMeta(
+        debugName: "MusicoEmEntrada_mensagem1",
+        argNames: ["that"],
+      );
+
+  @override
+  Mensagem3 crateBandaMusicoEmEntradaReceberMensagem2({
+    required MusicoEmEntrada that,
+    required List<int> mensagem2,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMusicoEmEntrada(
+            that,
+            serializer,
+          );
+          sse_encode_list_prim_u_8_loose(mensagem2, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 36)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_mensagem_3,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateBandaMusicoEmEntradaReceberMensagem2ConstMeta,
+        argValues: [that, mensagem2],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateBandaMusicoEmEntradaReceberMensagem2ConstMeta =>
+      const TaskConstMeta(
+        debugName: "MusicoEmEntrada_receber_mensagem2",
+        argNames: ["that", "mensagem2"],
+      );
+
+  @override
+  TipoDeResposta crateBandaMusicoEmEntradaReceberResposta({
+    required MusicoEmEntrada that,
+    required List<int> bytes,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMusicoEmEntrada(
+            that,
+            serializer,
+          );
+          sse_encode_list_prim_u_8_loose(bytes, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 37)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_tipo_de_resposta,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateBandaMusicoEmEntradaReceberRespostaConstMeta,
+        argValues: [that, bytes],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateBandaMusicoEmEntradaReceberRespostaConstMeta =>
+      const TaskConstMeta(
+        debugName: "MusicoEmEntrada_receber_resposta",
+        argNames: ["that", "bytes"],
+      );
+
+  @override
+  MusicoEmEntrada crateBandaMusicoEmEntradaRenovar({
+    required FiliacaoDaBanda filiacao,
+    required AparelhoDaBanda aparelho,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFiliacaoDaBanda(
+            filiacao,
+            serializer,
+          );
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAparelhoDaBanda(
+            aparelho,
+            serializer,
+          );
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 38)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData:
+              sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMusicoEmEntrada,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateBandaMusicoEmEntradaRenovarConstMeta,
+        argValues: [filiacao, aparelho],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateBandaMusicoEmEntradaRenovarConstMeta =>
+      const TaskConstMeta(
+        debugName: "MusicoEmEntrada_renovar",
+        argNames: ["filiacao", "aparelho"],
+      );
+
+  @override
+  MusicoEmEntrada crateBandaMusicoEmEntradaSair({
+    required FiliacaoDaBanda filiacao,
+    required AparelhoDaBanda aparelho,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFiliacaoDaBanda(
+            filiacao,
+            serializer,
+          );
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAparelhoDaBanda(
+            aparelho,
+            serializer,
+          );
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 39)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData:
+              sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMusicoEmEntrada,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateBandaMusicoEmEntradaSairConstMeta,
+        argValues: [filiacao, aparelho],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateBandaMusicoEmEntradaSairConstMeta =>
+      const TaskConstMeta(
+        debugName: "MusicoEmEntrada_sair",
+        argNames: ["filiacao", "aparelho"],
+      );
+
+  @override
+  AbertoDoHost crateBandaReceptorDaSessaoAbrir({
+    required ReceptorDaSessao that,
+    required List<int> datagrama,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerReceptorDaSessao(
+            that,
+            serializer,
+          );
+          sse_encode_list_prim_u_8_loose(datagrama, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 40)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_aberto_do_host,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateBandaReceptorDaSessaoAbrirConstMeta,
+        argValues: [that, datagrama],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateBandaReceptorDaSessaoAbrirConstMeta =>
+      const TaskConstMeta(
+        debugName: "ReceptorDaSessao_abrir",
+        argNames: ["that", "datagrama"],
+      );
+
+  @override
   Future<String> crateBridgeAgendaIcs({required String baseDir}) {
     return handler.executeNormal(
       NormalTask(
@@ -384,7 +1861,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 1,
+            funcId: 41,
             port: port_,
           );
         },
@@ -412,7 +1889,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 2,
+            funcId: 42,
             port: port_,
           );
         },
@@ -440,7 +1917,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 3,
+            funcId: 43,
             port: port_,
           );
         },
@@ -472,7 +1949,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 4,
+            funcId: 44,
             port: port_,
           );
         },
@@ -508,7 +1985,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             pdeCallFfi(
               generalizedFrbRustBinding,
               serializer,
-              funcId: 5,
+              funcId: 45,
               port: port_,
             );
           },
@@ -548,7 +2025,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             pdeCallFfi(
               generalizedFrbRustBinding,
               serializer,
-              funcId: 6,
+              funcId: 46,
               port: port_,
             );
           },
@@ -589,7 +2066,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 7,
+            funcId: 47,
             port: port_,
           );
         },
@@ -625,7 +2102,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 8,
+            funcId: 48,
             port: port_,
           );
         },
@@ -661,7 +2138,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 9,
+            funcId: 49,
             port: port_,
           );
         },
@@ -695,7 +2172,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 10,
+            funcId: 50,
             port: port_,
           );
         },
@@ -731,7 +2208,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 11,
+            funcId: 51,
             port: port_,
           );
         },
@@ -763,7 +2240,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 12,
+            funcId: 52,
             port: port_,
           );
         },
@@ -798,7 +2275,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 13,
+            funcId: 53,
             port: port_,
           );
         },
@@ -841,7 +2318,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 14,
+            funcId: 54,
             port: port_,
           );
         },
@@ -884,7 +2361,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 15,
+            funcId: 55,
             port: port_,
           );
         },
@@ -919,7 +2396,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 16,
+            funcId: 56,
             port: port_,
           );
         },
@@ -959,7 +2436,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 17,
+            funcId: 57,
             port: port_,
           );
         },
@@ -989,7 +2466,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 18,
+            funcId: 58,
             port: port_,
           );
         },
@@ -1021,7 +2498,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 19,
+            funcId: 59,
             port: port_,
           );
         },
@@ -1068,7 +2545,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 20,
+            funcId: 60,
             port: port_,
           );
         },
@@ -1116,7 +2593,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 21,
+            funcId: 61,
             port: port_,
           );
         },
@@ -1157,7 +2634,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 22,
+            funcId: 62,
             port: port_,
           );
         },
@@ -1191,7 +2668,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 23,
+            funcId: 63,
             port: port_,
           );
         },
@@ -1228,7 +2705,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 24,
+            funcId: 64,
             port: port_,
           );
         },
@@ -1258,7 +2735,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 25,
+            funcId: 65,
             port: port_,
           );
         },
@@ -1295,7 +2772,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 26,
+            funcId: 66,
             port: port_,
           );
         },
@@ -1330,7 +2807,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 27,
+            funcId: 67,
             port: port_,
           );
         },
@@ -1359,7 +2836,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 28,
+            funcId: 68,
             port: port_,
           );
         },
@@ -1391,7 +2868,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 29,
+            funcId: 69,
             port: port_,
           );
         },
@@ -1412,6 +2889,29 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   );
 
   @override
+  ConviteLido crateBandaLerConvite({required String texto}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(texto, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 70)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_convite_lido,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateBandaLerConviteConstMeta,
+        argValues: [texto],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateBandaLerConviteConstMeta =>
+      const TaskConstMeta(debugName: "ler_convite", argNames: ["texto"]);
+
+  @override
   Future<LinksDaObra> crateBridgeLinksDaObra({
     required String baseDir,
     required String id,
@@ -1425,7 +2925,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 30,
+            funcId: 71,
             port: port_,
           );
         },
@@ -1454,7 +2954,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 31,
+            funcId: 72,
             port: port_,
           );
         },
@@ -1482,7 +2982,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 32,
+            funcId: 73,
             port: port_,
           );
         },
@@ -1512,7 +3012,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 33,
+            funcId: 74,
             port: port_,
           );
         },
@@ -1542,7 +3042,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 34,
+            funcId: 75,
             port: port_,
           );
         },
@@ -1573,7 +3073,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 35,
+            funcId: 76,
             port: port_,
           );
         },
@@ -1607,7 +3107,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 36,
+            funcId: 77,
             port: port_,
           );
         },
@@ -1641,7 +3141,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 37,
+            funcId: 78,
             port: port_,
           );
         },
@@ -1677,7 +3177,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 38,
+            funcId: 79,
             port: port_,
           );
         },
@@ -1709,7 +3209,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 39,
+            funcId: 80,
             port: port_,
           );
         },
@@ -1737,7 +3237,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 40,
+            funcId: 81,
             port: port_,
           );
         },
@@ -1765,7 +3265,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 41,
+            funcId: 82,
             port: port_,
           );
         },
@@ -1797,7 +3297,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 42,
+            funcId: 83,
             port: port_,
           );
         },
@@ -1827,7 +3327,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 43,
+            funcId: 84,
             port: port_,
           );
         },
@@ -1855,7 +3355,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 44,
+            funcId: 85,
             port: port_,
           );
         },
@@ -1883,7 +3383,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 45,
+            funcId: 86,
             port: port_,
           );
         },
@@ -1915,7 +3415,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 46,
+            funcId: 87,
             port: port_,
           );
         },
@@ -1951,7 +3451,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 47,
+            funcId: 88,
             port: port_,
           );
         },
@@ -1986,7 +3486,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 48,
+            funcId: 89,
             port: port_,
           );
         },
@@ -2023,7 +3523,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 49,
+            funcId: 90,
             port: port_,
           );
         },
@@ -2061,7 +3561,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 50,
+            funcId: 91,
             port: port_,
           );
         },
@@ -2098,7 +3598,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 51,
+            funcId: 92,
             port: port_,
           );
         },
@@ -2134,7 +3634,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 52,
+            funcId: 93,
             port: port_,
           );
         },
@@ -2171,7 +3671,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 53,
+            funcId: 94,
             port: port_,
           );
         },
@@ -2216,7 +3716,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 54,
+            funcId: 95,
             port: port_,
           );
         },
@@ -2265,7 +3765,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 55,
+            funcId: 96,
             port: port_,
           );
         },
@@ -2302,7 +3802,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 56,
+            funcId: 97,
             port: port_,
           );
         },
@@ -2339,7 +3839,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 57,
+            funcId: 98,
             port: port_,
           );
         },
@@ -2374,7 +3874,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 58,
+            funcId: 99,
             port: port_,
           );
         },
@@ -2408,7 +3908,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 59,
+            funcId: 100,
             port: port_,
           );
         },
@@ -2442,7 +3942,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 60,
+            funcId: 101,
             port: port_,
           );
         },
@@ -2462,10 +3962,166 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     argNames: ["baseDir", "caminho"],
   );
 
+  RustArcIncrementStrongCountFnType
+  get rust_arc_increment_strong_count_AparelhoDaBanda => wire
+      .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAparelhoDaBanda;
+
+  RustArcDecrementStrongCountFnType
+  get rust_arc_decrement_strong_count_AparelhoDaBanda => wire
+      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAparelhoDaBanda;
+
+  RustArcIncrementStrongCountFnType
+  get rust_arc_increment_strong_count_CifraDaSessao => wire
+      .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCifraDaSessao;
+
+  RustArcDecrementStrongCountFnType
+  get rust_arc_decrement_strong_count_CifraDaSessao => wire
+      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCifraDaSessao;
+
+  RustArcIncrementStrongCountFnType
+  get rust_arc_increment_strong_count_FiliacaoDaBanda => wire
+      .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFiliacaoDaBanda;
+
+  RustArcDecrementStrongCountFnType
+  get rust_arc_decrement_strong_count_FiliacaoDaBanda => wire
+      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFiliacaoDaBanda;
+
+  RustArcIncrementStrongCountFnType
+  get rust_arc_increment_strong_count_HostDaBanda => wire
+      .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHostDaBanda;
+
+  RustArcDecrementStrongCountFnType
+  get rust_arc_decrement_strong_count_HostDaBanda => wire
+      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHostDaBanda;
+
+  RustArcIncrementStrongCountFnType
+  get rust_arc_increment_strong_count_MusicoEmEntrada => wire
+      .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMusicoEmEntrada;
+
+  RustArcDecrementStrongCountFnType
+  get rust_arc_decrement_strong_count_MusicoEmEntrada => wire
+      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMusicoEmEntrada;
+
+  RustArcIncrementStrongCountFnType
+  get rust_arc_increment_strong_count_ReceptorDaSessao => wire
+      .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerReceptorDaSessao;
+
+  RustArcDecrementStrongCountFnType
+  get rust_arc_decrement_strong_count_ReceptorDaSessao => wire
+      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerReceptorDaSessao;
+
   @protected
   AnyhowException dco_decode_AnyhowException(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return AnyhowException(raw as String);
+  }
+
+  @protected
+  AparelhoDaBanda
+  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAparelhoDaBanda(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return AparelhoDaBandaImpl.frbInternalDcoDecode(raw as List<dynamic>);
+  }
+
+  @protected
+  CifraDaSessao
+  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCifraDaSessao(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return CifraDaSessaoImpl.frbInternalDcoDecode(raw as List<dynamic>);
+  }
+
+  @protected
+  FiliacaoDaBanda
+  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFiliacaoDaBanda(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return FiliacaoDaBandaImpl.frbInternalDcoDecode(raw as List<dynamic>);
+  }
+
+  @protected
+  HostDaBanda
+  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHostDaBanda(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return HostDaBandaImpl.frbInternalDcoDecode(raw as List<dynamic>);
+  }
+
+  @protected
+  MusicoEmEntrada
+  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMusicoEmEntrada(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return MusicoEmEntradaImpl.frbInternalDcoDecode(raw as List<dynamic>);
+  }
+
+  @protected
+  ReceptorDaSessao
+  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerReceptorDaSessao(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return ReceptorDaSessaoImpl.frbInternalDcoDecode(raw as List<dynamic>);
+  }
+
+  @protected
+  AparelhoDaBanda
+  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAparelhoDaBanda(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return AparelhoDaBandaImpl.frbInternalDcoDecode(raw as List<dynamic>);
+  }
+
+  @protected
+  CifraDaSessao
+  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCifraDaSessao(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return CifraDaSessaoImpl.frbInternalDcoDecode(raw as List<dynamic>);
+  }
+
+  @protected
+  FiliacaoDaBanda
+  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFiliacaoDaBanda(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return FiliacaoDaBandaImpl.frbInternalDcoDecode(raw as List<dynamic>);
+  }
+
+  @protected
+  HostDaBanda
+  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHostDaBanda(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return HostDaBandaImpl.frbInternalDcoDecode(raw as List<dynamic>);
+  }
+
+  @protected
+  MusicoEmEntrada
+  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMusicoEmEntrada(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return MusicoEmEntradaImpl.frbInternalDcoDecode(raw as List<dynamic>);
+  }
+
+  @protected
+  ReceptorDaSessao
+  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerReceptorDaSessao(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return ReceptorDaSessaoImpl.frbInternalDcoDecode(raw as List<dynamic>);
   }
 
   @protected
@@ -2476,6 +4132,60 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         raw,
       ).map((e) => MapEntry(e.$1, e.$2)),
     );
+  }
+
+  @protected
+  AparelhoDaBanda
+  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAparelhoDaBanda(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return AparelhoDaBandaImpl.frbInternalDcoDecode(raw as List<dynamic>);
+  }
+
+  @protected
+  CifraDaSessao
+  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCifraDaSessao(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return CifraDaSessaoImpl.frbInternalDcoDecode(raw as List<dynamic>);
+  }
+
+  @protected
+  FiliacaoDaBanda
+  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFiliacaoDaBanda(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return FiliacaoDaBandaImpl.frbInternalDcoDecode(raw as List<dynamic>);
+  }
+
+  @protected
+  HostDaBanda
+  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHostDaBanda(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return HostDaBandaImpl.frbInternalDcoDecode(raw as List<dynamic>);
+  }
+
+  @protected
+  MusicoEmEntrada
+  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMusicoEmEntrada(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return MusicoEmEntradaImpl.frbInternalDcoDecode(raw as List<dynamic>);
+  }
+
+  @protected
+  ReceptorDaSessao
+  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerReceptorDaSessao(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return ReceptorDaSessaoImpl.frbInternalDcoDecode(raw as List<dynamic>);
   }
 
   @protected
@@ -2490,6 +4200,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   String dco_decode_String(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as String;
+  }
+
+  @protected
+  AbertoDoHost dco_decode_aberto_do_host(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return AbertoDoHost(
+      claro: dco_decode_list_prim_u_8_strict(arr[0]),
+      contador: dco_decode_i_64(arr[1]),
+    );
   }
 
   @protected
@@ -2589,6 +4311,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  FiliacaoDaBanda
+  dco_decode_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFiliacaoDaBanda(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFiliacaoDaBanda(
+      raw,
+    );
+  }
+
+  @protected
   AnaliseSalva dco_decode_box_autoadd_analise_salva(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_analise_salva(raw);
@@ -2628,6 +4361,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   MaterialDetalhe dco_decode_box_autoadd_material_detalhe(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_material_detalhe(raw);
+  }
+
+  @protected
+  PedidoVisto dco_decode_box_autoadd_pedido_visto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_pedido_visto(raw);
   }
 
   @protected
@@ -2725,6 +4464,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  ConexaoAberta dco_decode_conexao_aberta(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return ConexaoAberta(
+      conexao: dco_decode_String(arr[0]),
+      mensagem2: dco_decode_list_prim_u_8_strict(arr[1]),
+    );
+  }
+
+  @protected
   ConflitoVisto dco_decode_conflito_visto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -2746,6 +4497,34 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     return ConfrontoResumo(
       candidatos: dco_decode_list_candidato_resumo(arr[0]),
       ambiguo: dco_decode_bool(arr[1]),
+    );
+  }
+
+  @protected
+  ConviteGerado dco_decode_convite_gerado(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return ConviteGerado(
+      texto: dco_decode_String(arr[0]),
+      expiraEm: dco_decode_i_64(arr[1]),
+    );
+  }
+
+  @protected
+  ConviteLido dco_decode_convite_lido(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return ConviteLido(
+      bandaNome: dco_decode_String(arr[0]),
+      bandaId: dco_decode_String(arr[1]),
+      hostPublica: dco_decode_String(arr[2]),
+      expiraEm: dco_decode_i_64(arr[3]),
+      ip: dco_decode_opt_String(arr[4]),
+      porta: dco_decode_opt_box_autoadd_u_16(arr[5]),
     );
   }
 
@@ -2790,6 +4569,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       lufs: dco_decode_f_32(arr[0]),
       lraLu: dco_decode_f_32(arr[1]),
       picoDbfs: dco_decode_f_32(arr[2]),
+    );
+  }
+
+  @protected
+  EfeitoDaMensagem3 dco_decode_efeito_da_mensagem_3(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return EfeitoDaMensagem3(
+      pedido: dco_decode_opt_box_autoadd_pedido_visto(arr[0]),
+      resposta: dco_decode_opt_list_prim_u_8_strict(arr[1]),
     );
   }
 
@@ -2956,6 +4747,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  PlatformInt64 dco_decode_i_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dcoDecodeI64(raw);
+  }
+
+  @protected
   ItemDeBackupVisto dco_decode_item_de_backup_visto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -3074,6 +4871,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<MembroVisto> dco_decode_list_membro_visto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_membro_visto).toList();
+  }
+
+  @protected
   List<ModeloWhisper> dco_decode_list_modelo_whisper(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_modelo_whisper).toList();
@@ -3107,6 +4910,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   List<ParticipanteAgenda> dco_decode_list_participante_agenda(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_participante_agenda).toList();
+  }
+
+  @protected
+  List<PedidoVisto> dco_decode_list_pedido_visto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_pedido_visto).toList();
   }
 
   @protected
@@ -3225,6 +5034,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  MembroVisto dco_decode_membro_visto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return MembroVisto(
+      chave: dco_decode_String(arr[0]),
+      id: dco_decode_String(arr[1]),
+      nome: dco_decode_String(arr[2]),
+      ehHost: dco_decode_bool(arr[3]),
+      desde: dco_decode_i_64(arr[4]),
+    );
+  }
+
+  @protected
   MemoriaParaSeparar dco_decode_memoria_para_separar(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -3235,6 +5059,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       requisitoBytes: dco_decode_u_64(arr[1]),
       pode: dco_decode_bool(arr[2]),
       motivo: dco_decode_opt_String(arr[3]),
+    );
+  }
+
+  @protected
+  Mensagem3 dco_decode_mensagem_3(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return Mensagem3(
+      bytes: dco_decode_list_prim_u_8_strict(arr[0]),
+      codigo: dco_decode_String(arr[1]),
     );
   }
 
@@ -3308,6 +5144,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  FiliacaoDaBanda?
+  dco_decode_opt_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFiliacaoDaBanda(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null
+        ? null
+        : dco_decode_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFiliacaoDaBanda(
+            raw,
+          );
+  }
+
+  @protected
   AnaliseSalva? dco_decode_opt_box_autoadd_analise_salva(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_analise_salva(raw);
@@ -3350,6 +5199,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  PedidoVisto? dco_decode_opt_box_autoadd_pedido_visto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_pedido_visto(raw);
+  }
+
+  @protected
   PestanaAcorde? dco_decode_opt_box_autoadd_pestana_acorde(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_pestana_acorde(raw);
@@ -3386,6 +5241,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  Uint8List? dco_decode_opt_list_prim_u_8_strict(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_list_prim_u_8_strict(raw);
+  }
+
+  @protected
   PalavraTempo dco_decode_palavra_tempo(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -3407,6 +5268,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     return ParticipanteAgenda(
       nome: dco_decode_String(arr[0]),
       papeis: dco_decode_list_String(arr[1]),
+    );
+  }
+
+  @protected
+  PedidoVisto dco_decode_pedido_visto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return PedidoVisto(
+      id: dco_decode_String(arr[0]),
+      nome: dco_decode_String(arr[1]),
+      codigo: dco_decode_String(arr[2]),
+      chave: dco_decode_String(arr[3]),
     );
   }
 
@@ -3480,6 +5355,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       fracao: dco_decode_f_32(arr[1]),
       resumo: dco_decode_opt_box_autoadd_resumo_analise(arr[2]),
       erro: dco_decode_opt_String(arr[3]),
+    );
+  }
+
+  @protected
+  RecebidoDoMembro dco_decode_recebido_do_membro(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return RecebidoDoMembro(
+      membro: dco_decode_String(arr[0]),
+      claro: dco_decode_list_prim_u_8_strict(arr[1]),
+      contador: dco_decode_i_64(arr[2]),
     );
   }
 
@@ -3689,6 +5577,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  TipoDeResposta dco_decode_tipo_de_resposta(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return TipoDeResposta.values[raw as int];
+  }
+
+  @protected
   TonalidadeResumo dco_decode_tonalidade_resumo(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -3770,6 +5664,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  BigInt dco_decode_usize(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dcoDecodeU64(raw);
+  }
+
+  @protected
   VersaoDaObra dco_decode_versao_da_obra(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -3789,12 +5689,228 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  AparelhoDaBanda
+  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAparelhoDaBanda(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return AparelhoDaBandaImpl.frbInternalSseDecode(
+      sse_decode_usize(deserializer),
+      sse_decode_i_32(deserializer),
+    );
+  }
+
+  @protected
+  CifraDaSessao
+  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCifraDaSessao(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return CifraDaSessaoImpl.frbInternalSseDecode(
+      sse_decode_usize(deserializer),
+      sse_decode_i_32(deserializer),
+    );
+  }
+
+  @protected
+  FiliacaoDaBanda
+  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFiliacaoDaBanda(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return FiliacaoDaBandaImpl.frbInternalSseDecode(
+      sse_decode_usize(deserializer),
+      sse_decode_i_32(deserializer),
+    );
+  }
+
+  @protected
+  HostDaBanda
+  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHostDaBanda(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return HostDaBandaImpl.frbInternalSseDecode(
+      sse_decode_usize(deserializer),
+      sse_decode_i_32(deserializer),
+    );
+  }
+
+  @protected
+  MusicoEmEntrada
+  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMusicoEmEntrada(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return MusicoEmEntradaImpl.frbInternalSseDecode(
+      sse_decode_usize(deserializer),
+      sse_decode_i_32(deserializer),
+    );
+  }
+
+  @protected
+  ReceptorDaSessao
+  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerReceptorDaSessao(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return ReceptorDaSessaoImpl.frbInternalSseDecode(
+      sse_decode_usize(deserializer),
+      sse_decode_i_32(deserializer),
+    );
+  }
+
+  @protected
+  AparelhoDaBanda
+  sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAparelhoDaBanda(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return AparelhoDaBandaImpl.frbInternalSseDecode(
+      sse_decode_usize(deserializer),
+      sse_decode_i_32(deserializer),
+    );
+  }
+
+  @protected
+  CifraDaSessao
+  sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCifraDaSessao(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return CifraDaSessaoImpl.frbInternalSseDecode(
+      sse_decode_usize(deserializer),
+      sse_decode_i_32(deserializer),
+    );
+  }
+
+  @protected
+  FiliacaoDaBanda
+  sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFiliacaoDaBanda(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return FiliacaoDaBandaImpl.frbInternalSseDecode(
+      sse_decode_usize(deserializer),
+      sse_decode_i_32(deserializer),
+    );
+  }
+
+  @protected
+  HostDaBanda
+  sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHostDaBanda(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return HostDaBandaImpl.frbInternalSseDecode(
+      sse_decode_usize(deserializer),
+      sse_decode_i_32(deserializer),
+    );
+  }
+
+  @protected
+  MusicoEmEntrada
+  sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMusicoEmEntrada(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return MusicoEmEntradaImpl.frbInternalSseDecode(
+      sse_decode_usize(deserializer),
+      sse_decode_i_32(deserializer),
+    );
+  }
+
+  @protected
+  ReceptorDaSessao
+  sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerReceptorDaSessao(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return ReceptorDaSessaoImpl.frbInternalSseDecode(
+      sse_decode_usize(deserializer),
+      sse_decode_i_32(deserializer),
+    );
+  }
+
+  @protected
   Map<String, String> sse_decode_Map_String_String_None(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_list_record_string_string(deserializer);
     return Map.fromEntries(inner.map((e) => MapEntry(e.$1, e.$2)));
+  }
+
+  @protected
+  AparelhoDaBanda
+  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAparelhoDaBanda(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return AparelhoDaBandaImpl.frbInternalSseDecode(
+      sse_decode_usize(deserializer),
+      sse_decode_i_32(deserializer),
+    );
+  }
+
+  @protected
+  CifraDaSessao
+  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCifraDaSessao(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return CifraDaSessaoImpl.frbInternalSseDecode(
+      sse_decode_usize(deserializer),
+      sse_decode_i_32(deserializer),
+    );
+  }
+
+  @protected
+  FiliacaoDaBanda
+  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFiliacaoDaBanda(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return FiliacaoDaBandaImpl.frbInternalSseDecode(
+      sse_decode_usize(deserializer),
+      sse_decode_i_32(deserializer),
+    );
+  }
+
+  @protected
+  HostDaBanda
+  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHostDaBanda(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return HostDaBandaImpl.frbInternalSseDecode(
+      sse_decode_usize(deserializer),
+      sse_decode_i_32(deserializer),
+    );
+  }
+
+  @protected
+  MusicoEmEntrada
+  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMusicoEmEntrada(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return MusicoEmEntradaImpl.frbInternalSseDecode(
+      sse_decode_usize(deserializer),
+      sse_decode_i_32(deserializer),
+    );
+  }
+
+  @protected
+  ReceptorDaSessao
+  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerReceptorDaSessao(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return ReceptorDaSessaoImpl.frbInternalSseDecode(
+      sse_decode_usize(deserializer),
+      sse_decode_i_32(deserializer),
+    );
   }
 
   @protected
@@ -3810,6 +5926,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_list_prim_u_8_strict(deserializer);
     return utf8.decoder.convert(inner);
+  }
+
+  @protected
+  AbertoDoHost sse_decode_aberto_do_host(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_claro = sse_decode_list_prim_u_8_strict(deserializer);
+    var var_contador = sse_decode_i_64(deserializer);
+    return AbertoDoHost(claro: var_claro, contador: var_contador);
   }
 
   @protected
@@ -3917,6 +6041,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  FiliacaoDaBanda
+  sse_decode_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFiliacaoDaBanda(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFiliacaoDaBanda(
+      deserializer,
+    ));
+  }
+
+  @protected
   AnaliseSalva sse_decode_box_autoadd_analise_salva(
     SseDeserializer deserializer,
   ) {
@@ -3966,6 +6101,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_material_detalhe(deserializer));
+  }
+
+  @protected
+  PedidoVisto sse_decode_box_autoadd_pedido_visto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_pedido_visto(deserializer));
   }
 
   @protected
@@ -4058,6 +6201,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  ConexaoAberta sse_decode_conexao_aberta(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_conexao = sse_decode_String(deserializer);
+    var var_mensagem2 = sse_decode_list_prim_u_8_strict(deserializer);
+    return ConexaoAberta(conexao: var_conexao, mensagem2: var_mensagem2);
+  }
+
+  @protected
   ConflitoVisto sse_decode_conflito_visto(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_caminho = sse_decode_String(deserializer);
@@ -4076,6 +6227,33 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_candidatos = sse_decode_list_candidato_resumo(deserializer);
     var var_ambiguo = sse_decode_bool(deserializer);
     return ConfrontoResumo(candidatos: var_candidatos, ambiguo: var_ambiguo);
+  }
+
+  @protected
+  ConviteGerado sse_decode_convite_gerado(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_texto = sse_decode_String(deserializer);
+    var var_expiraEm = sse_decode_i_64(deserializer);
+    return ConviteGerado(texto: var_texto, expiraEm: var_expiraEm);
+  }
+
+  @protected
+  ConviteLido sse_decode_convite_lido(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_bandaNome = sse_decode_String(deserializer);
+    var var_bandaId = sse_decode_String(deserializer);
+    var var_hostPublica = sse_decode_String(deserializer);
+    var var_expiraEm = sse_decode_i_64(deserializer);
+    var var_ip = sse_decode_opt_String(deserializer);
+    var var_porta = sse_decode_opt_box_autoadd_u_16(deserializer);
+    return ConviteLido(
+      bandaNome: var_bandaNome,
+      bandaId: var_bandaId,
+      hostPublica: var_hostPublica,
+      expiraEm: var_expiraEm,
+      ip: var_ip,
+      porta: var_porta,
+    );
   }
 
   @protected
@@ -4125,6 +6303,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       lraLu: var_lraLu,
       picoDbfs: var_picoDbfs,
     );
+  }
+
+  @protected
+  EfeitoDaMensagem3 sse_decode_efeito_da_mensagem_3(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_pedido = sse_decode_opt_box_autoadd_pedido_visto(deserializer);
+    var var_resposta = sse_decode_opt_list_prim_u_8_strict(deserializer);
+    return EfeitoDaMensagem3(pedido: var_pedido, resposta: var_resposta);
   }
 
   @protected
@@ -4305,6 +6493,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   int sse_decode_i_32(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return deserializer.buffer.getInt32();
+  }
+
+  @protected
+  PlatformInt64 sse_decode_i_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getPlatformInt64();
   }
 
   @protected
@@ -4540,6 +6734,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<MembroVisto> sse_decode_list_membro_visto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <MembroVisto>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_membro_visto(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
   List<ModeloWhisper> sse_decode_list_modelo_whisper(
     SseDeserializer deserializer,
   ) {
@@ -4619,6 +6825,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var ans_ = <ParticipanteAgenda>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(sse_decode_participante_agenda(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<PedidoVisto> sse_decode_list_pedido_visto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <PedidoVisto>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_pedido_visto(deserializer));
     }
     return ans_;
   }
@@ -4814,6 +7032,23 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  MembroVisto sse_decode_membro_visto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_chave = sse_decode_String(deserializer);
+    var var_id = sse_decode_String(deserializer);
+    var var_nome = sse_decode_String(deserializer);
+    var var_ehHost = sse_decode_bool(deserializer);
+    var var_desde = sse_decode_i_64(deserializer);
+    return MembroVisto(
+      chave: var_chave,
+      id: var_id,
+      nome: var_nome,
+      ehHost: var_ehHost,
+      desde: var_desde,
+    );
+  }
+
+  @protected
   MemoriaParaSeparar sse_decode_memoria_para_separar(
     SseDeserializer deserializer,
   ) {
@@ -4828,6 +7063,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       pode: var_pode,
       motivo: var_motivo,
     );
+  }
+
+  @protected
+  Mensagem3 sse_decode_mensagem_3(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_bytes = sse_decode_list_prim_u_8_strict(deserializer);
+    var var_codigo = sse_decode_String(deserializer);
+    return Mensagem3(bytes: var_bytes, codigo: var_codigo);
   }
 
   @protected
@@ -4907,6 +7150,22 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
     if (sse_decode_bool(deserializer)) {
       return (sse_decode_String(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  FiliacaoDaBanda?
+  sse_decode_opt_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFiliacaoDaBanda(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFiliacaoDaBanda(
+        deserializer,
+      ));
     } else {
       return null;
     }
@@ -5000,6 +7259,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  PedidoVisto? sse_decode_opt_box_autoadd_pedido_visto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_pedido_visto(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
   PestanaAcorde? sse_decode_opt_box_autoadd_pestana_acorde(
     SseDeserializer deserializer,
   ) {
@@ -5070,6 +7342,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  Uint8List? sse_decode_opt_list_prim_u_8_strict(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_list_prim_u_8_strict(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
   PalavraTempo sse_decode_palavra_tempo(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_texto = sse_decode_String(deserializer);
@@ -5086,6 +7369,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_nome = sse_decode_String(deserializer);
     var var_papeis = sse_decode_list_String(deserializer);
     return ParticipanteAgenda(nome: var_nome, papeis: var_papeis);
+  }
+
+  @protected
+  PedidoVisto sse_decode_pedido_visto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_id = sse_decode_String(deserializer);
+    var var_nome = sse_decode_String(deserializer);
+    var var_codigo = sse_decode_String(deserializer);
+    var var_chave = sse_decode_String(deserializer);
+    return PedidoVisto(
+      id: var_id,
+      nome: var_nome,
+      codigo: var_codigo,
+      chave: var_chave,
+    );
   }
 
   @protected
@@ -5168,6 +7466,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       fracao: var_fracao,
       resumo: var_resumo,
       erro: var_erro,
+    );
+  }
+
+  @protected
+  RecebidoDoMembro sse_decode_recebido_do_membro(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_membro = sse_decode_String(deserializer);
+    var var_claro = sse_decode_list_prim_u_8_strict(deserializer);
+    var var_contador = sse_decode_i_64(deserializer);
+    return RecebidoDoMembro(
+      membro: var_membro,
+      claro: var_claro,
+      contador: var_contador,
     );
   }
 
@@ -5431,6 +7742,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  TipoDeResposta sse_decode_tipo_de_resposta(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return TipoDeResposta.values[inner];
+  }
+
+  @protected
   TonalidadeResumo sse_decode_tonalidade_resumo(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_nome = sse_decode_String(deserializer);
@@ -5523,6 +7841,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  BigInt sse_decode_usize(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getBigUint64();
+  }
+
+  @protected
   VersaoDaObra sse_decode_versao_da_obra(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_versao = sse_decode_String(deserializer);
@@ -5540,6 +7864,162 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void
+  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAparelhoDaBanda(
+    AparelhoDaBanda self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_usize(
+      (self as AparelhoDaBandaImpl).frbInternalSseEncode(move: true),
+      serializer,
+    );
+  }
+
+  @protected
+  void
+  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCifraDaSessao(
+    CifraDaSessao self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_usize(
+      (self as CifraDaSessaoImpl).frbInternalSseEncode(move: true),
+      serializer,
+    );
+  }
+
+  @protected
+  void
+  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFiliacaoDaBanda(
+    FiliacaoDaBanda self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_usize(
+      (self as FiliacaoDaBandaImpl).frbInternalSseEncode(move: true),
+      serializer,
+    );
+  }
+
+  @protected
+  void
+  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHostDaBanda(
+    HostDaBanda self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_usize(
+      (self as HostDaBandaImpl).frbInternalSseEncode(move: true),
+      serializer,
+    );
+  }
+
+  @protected
+  void
+  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMusicoEmEntrada(
+    MusicoEmEntrada self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_usize(
+      (self as MusicoEmEntradaImpl).frbInternalSseEncode(move: true),
+      serializer,
+    );
+  }
+
+  @protected
+  void
+  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerReceptorDaSessao(
+    ReceptorDaSessao self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_usize(
+      (self as ReceptorDaSessaoImpl).frbInternalSseEncode(move: true),
+      serializer,
+    );
+  }
+
+  @protected
+  void
+  sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAparelhoDaBanda(
+    AparelhoDaBanda self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_usize(
+      (self as AparelhoDaBandaImpl).frbInternalSseEncode(move: false),
+      serializer,
+    );
+  }
+
+  @protected
+  void
+  sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCifraDaSessao(
+    CifraDaSessao self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_usize(
+      (self as CifraDaSessaoImpl).frbInternalSseEncode(move: false),
+      serializer,
+    );
+  }
+
+  @protected
+  void
+  sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFiliacaoDaBanda(
+    FiliacaoDaBanda self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_usize(
+      (self as FiliacaoDaBandaImpl).frbInternalSseEncode(move: false),
+      serializer,
+    );
+  }
+
+  @protected
+  void
+  sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHostDaBanda(
+    HostDaBanda self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_usize(
+      (self as HostDaBandaImpl).frbInternalSseEncode(move: false),
+      serializer,
+    );
+  }
+
+  @protected
+  void
+  sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMusicoEmEntrada(
+    MusicoEmEntrada self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_usize(
+      (self as MusicoEmEntradaImpl).frbInternalSseEncode(move: false),
+      serializer,
+    );
+  }
+
+  @protected
+  void
+  sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerReceptorDaSessao(
+    ReceptorDaSessao self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_usize(
+      (self as ReceptorDaSessaoImpl).frbInternalSseEncode(move: false),
+      serializer,
+    );
+  }
+
+  @protected
   void sse_encode_Map_String_String_None(
     Map<String, String> self,
     SseSerializer serializer,
@@ -5547,6 +8027,84 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_list_record_string_string(
       self.entries.map((e) => (e.key, e.value)).toList(),
+      serializer,
+    );
+  }
+
+  @protected
+  void
+  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAparelhoDaBanda(
+    AparelhoDaBanda self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_usize(
+      (self as AparelhoDaBandaImpl).frbInternalSseEncode(move: null),
+      serializer,
+    );
+  }
+
+  @protected
+  void
+  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCifraDaSessao(
+    CifraDaSessao self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_usize(
+      (self as CifraDaSessaoImpl).frbInternalSseEncode(move: null),
+      serializer,
+    );
+  }
+
+  @protected
+  void
+  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFiliacaoDaBanda(
+    FiliacaoDaBanda self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_usize(
+      (self as FiliacaoDaBandaImpl).frbInternalSseEncode(move: null),
+      serializer,
+    );
+  }
+
+  @protected
+  void
+  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHostDaBanda(
+    HostDaBanda self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_usize(
+      (self as HostDaBandaImpl).frbInternalSseEncode(move: null),
+      serializer,
+    );
+  }
+
+  @protected
+  void
+  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMusicoEmEntrada(
+    MusicoEmEntrada self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_usize(
+      (self as MusicoEmEntradaImpl).frbInternalSseEncode(move: null),
+      serializer,
+    );
+  }
+
+  @protected
+  void
+  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerReceptorDaSessao(
+    ReceptorDaSessao self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_usize(
+      (self as ReceptorDaSessaoImpl).frbInternalSseEncode(move: null),
       serializer,
     );
   }
@@ -5572,6 +8130,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void sse_encode_String(String self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_list_prim_u_8_strict(utf8.encoder.convert(self), serializer);
+  }
+
+  @protected
+  void sse_encode_aberto_do_host(AbertoDoHost self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_list_prim_u_8_strict(self.claro, serializer);
+    sse_encode_i_64(self.contador, serializer);
   }
 
   @protected
@@ -5653,6 +8218,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void
+  sse_encode_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFiliacaoDaBanda(
+    FiliacaoDaBanda self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFiliacaoDaBanda(
+      self,
+      serializer,
+    );
+  }
+
+  @protected
   void sse_encode_box_autoadd_analise_salva(
     AnaliseSalva self,
     SseSerializer serializer,
@@ -5707,6 +8285,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_material_detalhe(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_pedido_visto(
+    PedidoVisto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_pedido_visto(self, serializer);
   }
 
   @protected
@@ -5796,6 +8383,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_conexao_aberta(ConexaoAberta self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.conexao, serializer);
+    sse_encode_list_prim_u_8_strict(self.mensagem2, serializer);
+  }
+
+  @protected
   void sse_encode_conflito_visto(ConflitoVisto self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.caminho, serializer);
@@ -5811,6 +8405,24 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_list_candidato_resumo(self.candidatos, serializer);
     sse_encode_bool(self.ambiguo, serializer);
+  }
+
+  @protected
+  void sse_encode_convite_gerado(ConviteGerado self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.texto, serializer);
+    sse_encode_i_64(self.expiraEm, serializer);
+  }
+
+  @protected
+  void sse_encode_convite_lido(ConviteLido self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.bandaNome, serializer);
+    sse_encode_String(self.bandaId, serializer);
+    sse_encode_String(self.hostPublica, serializer);
+    sse_encode_i_64(self.expiraEm, serializer);
+    sse_encode_opt_String(self.ip, serializer);
+    sse_encode_opt_box_autoadd_u_16(self.porta, serializer);
   }
 
   @protected
@@ -5843,6 +8455,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_f_32(self.lufs, serializer);
     sse_encode_f_32(self.lraLu, serializer);
     sse_encode_f_32(self.picoDbfs, serializer);
+  }
+
+  @protected
+  void sse_encode_efeito_da_mensagem_3(
+    EfeitoDaMensagem3 self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_opt_box_autoadd_pedido_visto(self.pedido, serializer);
+    sse_encode_opt_list_prim_u_8_strict(self.resposta, serializer);
   }
 
   @protected
@@ -5972,6 +8594,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void sse_encode_i_32(int self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putInt32(self);
+  }
+
+  @protected
+  void sse_encode_i_64(PlatformInt64 self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putPlatformInt64(self);
   }
 
   @protected
@@ -6173,6 +8801,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_list_membro_visto(
+    List<MembroVisto> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_membro_visto(item, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_list_modelo_whisper(
     List<ModeloWhisper> self,
     SseSerializer serializer,
@@ -6241,6 +8881,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
       sse_encode_participante_agenda(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_pedido_visto(
+    List<PedidoVisto> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_pedido_visto(item, serializer);
     }
   }
 
@@ -6440,6 +9092,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_membro_visto(MembroVisto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.chave, serializer);
+    sse_encode_String(self.id, serializer);
+    sse_encode_String(self.nome, serializer);
+    sse_encode_bool(self.ehHost, serializer);
+    sse_encode_i_64(self.desde, serializer);
+  }
+
+  @protected
   void sse_encode_memoria_para_separar(
     MemoriaParaSeparar self,
     SseSerializer serializer,
@@ -6449,6 +9111,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_u_64(self.requisitoBytes, serializer);
     sse_encode_bool(self.pode, serializer);
     sse_encode_opt_String(self.motivo, serializer);
+  }
+
+  @protected
+  void sse_encode_mensagem_3(Mensagem3 self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_list_prim_u_8_strict(self.bytes, serializer);
+    sse_encode_String(self.codigo, serializer);
   }
 
   @protected
@@ -6507,6 +9176,23 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self != null, serializer);
     if (self != null) {
       sse_encode_String(self, serializer);
+    }
+  }
+
+  @protected
+  void
+  sse_encode_opt_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFiliacaoDaBanda(
+    FiliacaoDaBanda? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFiliacaoDaBanda(
+        self,
+        serializer,
+      );
     }
   }
 
@@ -6596,6 +9282,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_opt_box_autoadd_pedido_visto(
+    PedidoVisto? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_pedido_visto(self, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_opt_box_autoadd_pestana_acorde(
     PestanaAcorde? self,
     SseSerializer serializer,
@@ -6662,6 +9361,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_opt_list_prim_u_8_strict(
+    Uint8List? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_list_prim_u_8_strict(self, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_palavra_tempo(PalavraTempo self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.texto, serializer);
@@ -6677,6 +9389,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.nome, serializer);
     sse_encode_list_String(self.papeis, serializer);
+  }
+
+  @protected
+  void sse_encode_pedido_visto(PedidoVisto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.id, serializer);
+    sse_encode_String(self.nome, serializer);
+    sse_encode_String(self.codigo, serializer);
+    sse_encode_String(self.chave, serializer);
   }
 
   @protected
@@ -6731,6 +9452,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_f_32(self.fracao, serializer);
     sse_encode_opt_box_autoadd_resumo_analise(self.resumo, serializer);
     sse_encode_opt_String(self.erro, serializer);
+  }
+
+  @protected
+  void sse_encode_recebido_do_membro(
+    RecebidoDoMembro self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.membro, serializer);
+    sse_encode_list_prim_u_8_strict(self.claro, serializer);
+    sse_encode_i_64(self.contador, serializer);
   }
 
   @protected
@@ -6894,6 +9626,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_tipo_de_resposta(
+    TipoDeResposta self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
   void sse_encode_tonalidade_resumo(
     TonalidadeResumo self,
     SseSerializer serializer,
@@ -6962,9 +9703,309 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_usize(BigInt self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putBigUint64(self);
+  }
+
+  @protected
   void sse_encode_versao_da_obra(VersaoDaObra self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.versao, serializer);
     sse_encode_u_32(self.vezes, serializer);
   }
+}
+
+@sealed
+class AparelhoDaBandaImpl extends RustOpaque implements AparelhoDaBanda {
+  // Not to be used by end users
+  AparelhoDaBandaImpl.frbInternalDcoDecode(List<dynamic> wire)
+    : super.frbInternalDcoDecode(wire, _kStaticData);
+
+  // Not to be used by end users
+  AparelhoDaBandaImpl.frbInternalSseDecode(BigInt ptr, int externalSizeOnNative)
+    : super.frbInternalSseDecode(ptr, externalSizeOnNative, _kStaticData);
+
+  static final _kStaticData = RustArcStaticData(
+    rustArcIncrementStrongCount:
+        RustLib.instance.api.rust_arc_increment_strong_count_AparelhoDaBanda,
+    rustArcDecrementStrongCount:
+        RustLib.instance.api.rust_arc_decrement_strong_count_AparelhoDaBanda,
+    rustArcDecrementStrongCountPtr:
+        RustLib.instance.api.rust_arc_decrement_strong_count_AparelhoDaBandaPtr,
+  );
+
+  /// O id de 64 bits do aparelho nos cabeçalhos da sessão, em hexadecimal.
+  String id() => RustLib.instance.api.crateBandaAparelhoDaBandaId(that: this);
+
+  /// **Segredo em claro** para o cofre do sistema (Keychain/Keystore). Nunca para log, preferência
+  /// ou arquivo comum.
+  Uint8List paraOCofre() =>
+      RustLib.instance.api.crateBandaAparelhoDaBandaParaOCofre(that: this);
+
+  /// A chave pública, em hexadecimal.
+  String publica() =>
+      RustLib.instance.api.crateBandaAparelhoDaBandaPublica(that: this);
+}
+
+@sealed
+class CifraDaSessaoImpl extends RustOpaque implements CifraDaSessao {
+  // Not to be used by end users
+  CifraDaSessaoImpl.frbInternalDcoDecode(List<dynamic> wire)
+    : super.frbInternalDcoDecode(wire, _kStaticData);
+
+  // Not to be used by end users
+  CifraDaSessaoImpl.frbInternalSseDecode(BigInt ptr, int externalSizeOnNative)
+    : super.frbInternalSseDecode(ptr, externalSizeOnNative, _kStaticData);
+
+  static final _kStaticData = RustArcStaticData(
+    rustArcIncrementStrongCount:
+        RustLib.instance.api.rust_arc_increment_strong_count_CifraDaSessao,
+    rustArcDecrementStrongCount:
+        RustLib.instance.api.rust_arc_decrement_strong_count_CifraDaSessao,
+    rustArcDecrementStrongCountPtr:
+        RustLib.instance.api.rust_arc_decrement_strong_count_CifraDaSessaoPtr,
+  );
+
+  Uint8List selar({required List<int> claro}) => RustLib.instance.api
+      .crateBandaCifraDaSessaoSelar(that: this, claro: claro);
+}
+
+@sealed
+class FiliacaoDaBandaImpl extends RustOpaque implements FiliacaoDaBanda {
+  // Not to be used by end users
+  FiliacaoDaBandaImpl.frbInternalDcoDecode(List<dynamic> wire)
+    : super.frbInternalDcoDecode(wire, _kStaticData);
+
+  // Not to be used by end users
+  FiliacaoDaBandaImpl.frbInternalSseDecode(BigInt ptr, int externalSizeOnNative)
+    : super.frbInternalSseDecode(ptr, externalSizeOnNative, _kStaticData);
+
+  static final _kStaticData = RustArcStaticData(
+    rustArcIncrementStrongCount:
+        RustLib.instance.api.rust_arc_increment_strong_count_FiliacaoDaBanda,
+    rustArcDecrementStrongCount:
+        RustLib.instance.api.rust_arc_decrement_strong_count_FiliacaoDaBanda,
+    rustArcDecrementStrongCountPtr:
+        RustLib.instance.api.rust_arc_decrement_strong_count_FiliacaoDaBandaPtr,
+  );
+
+  String bandaId() =>
+      RustLib.instance.api.crateBandaFiliacaoDaBandaBandaId(that: this);
+
+  String bandaNome() =>
+      RustLib.instance.api.crateBandaFiliacaoDaBandaBandaNome(that: this);
+
+  /// Quem sela o que este aparelho manda ao host (os ACKs). Só serve ao aparelho que está na
+  /// lista como músico.
+  CifraDaSessao cifra({required AparelhoDaBanda aparelho}) => RustLib
+      .instance
+      .api
+      .crateBandaFiliacaoDaBandaCifra(that: this, aparelho: aparelho);
+
+  /// O id do host nos cabeçalhos da sessão, em hexadecimal.
+  String hostId() =>
+      RustLib.instance.api.crateBandaFiliacaoDaBandaHostId(that: this);
+
+  /// A chave pública do host, em hexadecimal.
+  String hostPublica() =>
+      RustLib.instance.api.crateBandaFiliacaoDaBandaHostPublica(that: this);
+
+  List<MembroVisto> membros() =>
+      RustLib.instance.api.crateBandaFiliacaoDaBandaMembros(that: this);
+
+  /// **Segredo em claro** para o cofre do sistema.
+  Uint8List paraOCofre() =>
+      RustLib.instance.api.crateBandaFiliacaoDaBandaParaOCofre(that: this);
+
+  /// Quem abre o que o host manda a este aparelho: só aceita o host como remetente.
+  ReceptorDaSessao receptor() =>
+      RustLib.instance.api.crateBandaFiliacaoDaBandaReceptor(that: this);
+}
+
+@sealed
+class HostDaBandaImpl extends RustOpaque implements HostDaBanda {
+  // Not to be used by end users
+  HostDaBandaImpl.frbInternalDcoDecode(List<dynamic> wire)
+    : super.frbInternalDcoDecode(wire, _kStaticData);
+
+  // Not to be used by end users
+  HostDaBandaImpl.frbInternalSseDecode(BigInt ptr, int externalSizeOnNative)
+    : super.frbInternalSseDecode(ptr, externalSizeOnNative, _kStaticData);
+
+  static final _kStaticData = RustArcStaticData(
+    rustArcIncrementStrongCount:
+        RustLib.instance.api.rust_arc_increment_strong_count_HostDaBanda,
+    rustArcDecrementStrongCount:
+        RustLib.instance.api.rust_arc_decrement_strong_count_HostDaBanda,
+    rustArcDecrementStrongCountPtr:
+        RustLib.instance.api.rust_arc_decrement_strong_count_HostDaBandaPtr,
+  );
+
+  /// Abre um datagrama que chegou de um membro. Descarta (com erro) o de quem não é membro, o de
+  /// outra banda, o repetido e o que não decifra com a chave do par do remetente declarado.
+  RecebidoDoMembro abrir({required List<int> datagrama}) => RustLib.instance.api
+      .crateBandaHostDaBandaAbrir(that: this, datagrama: datagrama);
+
+  /// Aprova o pedido e devolve a resposta (já cifrada pelo canal do handshake) para o músico.
+  /// O estado durável mudou: grave `para_o_cofre`.
+  Uint8List aprovar({required String pedido, required PlatformInt64 agora}) =>
+      RustLib.instance.api.crateBandaHostDaBandaAprovar(
+        that: this,
+        pedido: pedido,
+        agora: agora,
+      );
+
+  String bandaId() =>
+      RustLib.instance.api.crateBandaHostDaBandaBandaId(that: this);
+
+  /// Gera o convite (só um ativo por banda: gerar outro invalida o anterior). `ip` e `porta` são
+  /// a rota que vai no QR (TCP no pareamento e UDP na sessão, o mesmo número de porta); sem eles o QR
+  /// não diz onde o host está e o músico não consegue entrar pela rede (o Bluetooth virá depois).
+  ConviteGerado convidar({
+    required PlatformInt64 agora,
+    required PlatformInt64 validadeEmSegundos,
+    String? ip,
+    int? porta,
+  }) => RustLib.instance.api.crateBandaHostDaBandaConvidar(
+    that: this,
+    agora: agora,
+    validadeEmSegundos: validadeEmSegundos,
+    ip: ip,
+    porta: porta,
+  );
+
+  bool conviteAtivo({required PlatformInt64 agora}) => RustLib.instance.api
+      .crateBandaHostDaBandaConviteAtivo(that: this, agora: agora);
+
+  void encerrarConvite() =>
+      RustLib.instance.api.crateBandaHostDaBandaEncerrarConvite(that: this);
+
+  /// O id deste aparelho (o host) nos cabeçalhos da sessão, em hexadecimal.
+  String id() => RustLib.instance.api.crateBandaHostDaBandaId(that: this);
+
+  List<MembroVisto> membros() =>
+      RustLib.instance.api.crateBandaHostDaBandaMembros(that: this);
+
+  /// **Segredo em claro** para o cofre do sistema. Chame depois de aprovar, remover ou sair.
+  Uint8List paraOCofre() =>
+      RustLib.instance.api.crateBandaHostDaBandaParaOCofre(that: this);
+
+  /// Os pedidos à espera do líder, do mais antigo ao mais novo.
+  List<PedidoVisto> pedidos({required PlatformInt64 agora}) => RustLib
+      .instance
+      .api
+      .crateBandaHostDaBandaPedidos(that: this, agora: agora);
+
+  /// A mensagem 1 do handshake. Devolve a conexão e a mensagem 2.
+  ConexaoAberta receberMensagem1({
+    required List<int> mensagem1,
+    required PlatformInt64 agora,
+  }) => RustLib.instance.api.crateBandaHostDaBandaReceberMensagem1(
+    that: this,
+    mensagem1: mensagem1,
+    agora: agora,
+  );
+
+  /// A mensagem 3. Só aqui o pedido nasce para o líder.
+  EfeitoDaMensagem3 receberMensagem3({
+    required String conexao,
+    required List<int> mensagem3,
+    required PlatformInt64 agora,
+  }) => RustLib.instance.api.crateBandaHostDaBandaReceberMensagem3(
+    that: this,
+    conexao: conexao,
+    mensagem3: mensagem3,
+    agora: agora,
+  );
+
+  /// Recusa o pedido: nada é gravado; a resposta vai ao músico.
+  Uint8List recusar({required String pedido, required PlatformInt64 agora}) =>
+      RustLib.instance.api.crateBandaHostDaBandaRecusar(
+        that: this,
+        pedido: pedido,
+        agora: agora,
+      );
+
+  /// Remove o membro: apaga a chave do par dele. O estado durável mudou: grave `para_o_cofre`.
+  void remover({required String membro}) => RustLib.instance.api
+      .crateBandaHostDaBandaRemover(that: this, membro: membro);
+
+  /// Sela um datagrama **para um membro**, com a chave do par dele. Quem não é membro não
+  /// recebe nada: o erro é `NaoEMembro`.
+  Uint8List selarPara({required String membro, required List<int> claro}) =>
+      RustLib.instance.api.crateBandaHostDaBandaSelarPara(
+        that: this,
+        membro: membro,
+        claro: claro,
+      );
+}
+
+@sealed
+class MusicoEmEntradaImpl extends RustOpaque implements MusicoEmEntrada {
+  // Not to be used by end users
+  MusicoEmEntradaImpl.frbInternalDcoDecode(List<dynamic> wire)
+    : super.frbInternalDcoDecode(wire, _kStaticData);
+
+  // Not to be used by end users
+  MusicoEmEntradaImpl.frbInternalSseDecode(BigInt ptr, int externalSizeOnNative)
+    : super.frbInternalSseDecode(ptr, externalSizeOnNative, _kStaticData);
+
+  static final _kStaticData = RustArcStaticData(
+    rustArcIncrementStrongCount:
+        RustLib.instance.api.rust_arc_increment_strong_count_MusicoEmEntrada,
+    rustArcDecrementStrongCount:
+        RustLib.instance.api.rust_arc_decrement_strong_count_MusicoEmEntrada,
+    rustArcDecrementStrongCountPtr:
+        RustLib.instance.api.rust_arc_decrement_strong_count_MusicoEmEntradaPtr,
+  );
+
+  /// A filiação que a resposta trouxe (`None` se não trouxe nenhuma).
+  FiliacaoDaBanda? filiacao() =>
+      RustLib.instance.api.crateBandaMusicoEmEntradaFiliacao(that: this);
+
+  /// A mensagem 1, para mandar ao host.
+  Uint8List mensagem1() =>
+      RustLib.instance.api.crateBandaMusicoEmEntradaMensagem1(that: this);
+
+  /// Lê a mensagem 2; devolve a mensagem 3 e o código de 4 dígitos que o líder vai ver.
+  Mensagem3 receberMensagem2({required List<int> mensagem2}) =>
+      RustLib.instance.api.crateBandaMusicoEmEntradaReceberMensagem2(
+        that: this,
+        mensagem2: mensagem2,
+      );
+
+  /// Lê a resposta do host. Se foi aprovado ou renovado, a filiação fica disponível em
+  /// [`MusicoEmEntrada::filiacao`].
+  TipoDeResposta receberResposta({required List<int> bytes}) => RustLib
+      .instance
+      .api
+      .crateBandaMusicoEmEntradaReceberResposta(that: this, bytes: bytes);
+}
+
+@sealed
+class ReceptorDaSessaoImpl extends RustOpaque implements ReceptorDaSessao {
+  // Not to be used by end users
+  ReceptorDaSessaoImpl.frbInternalDcoDecode(List<dynamic> wire)
+    : super.frbInternalDcoDecode(wire, _kStaticData);
+
+  // Not to be used by end users
+  ReceptorDaSessaoImpl.frbInternalSseDecode(
+    BigInt ptr,
+    int externalSizeOnNative,
+  ) : super.frbInternalSseDecode(ptr, externalSizeOnNative, _kStaticData);
+
+  static final _kStaticData = RustArcStaticData(
+    rustArcIncrementStrongCount:
+        RustLib.instance.api.rust_arc_increment_strong_count_ReceptorDaSessao,
+    rustArcDecrementStrongCount:
+        RustLib.instance.api.rust_arc_decrement_strong_count_ReceptorDaSessao,
+    rustArcDecrementStrongCountPtr: RustLib
+        .instance
+        .api
+        .rust_arc_decrement_strong_count_ReceptorDaSessaoPtr,
+  );
+
+  AbertoDoHost abrir({required List<int> datagrama}) => RustLib.instance.api
+      .crateBandaReceptorDaSessaoAbrir(that: this, datagrama: datagrama);
 }

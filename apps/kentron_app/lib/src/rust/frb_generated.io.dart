@@ -3,6 +3,7 @@
 
 // ignore_for_file: unused_import, unused_element, unnecessary_import, duplicate_ignore, invalid_use_of_internal_member, annotate_overrides, non_constant_identifier_names, curly_braces_in_flow_control_structures, prefer_const_literals_to_create_immutables, unused_field
 
+import 'banda.dart';
 import 'bridge.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -18,11 +19,143 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     required super.portManager,
   });
 
+  CrossPlatformFinalizerArg
+  get rust_arc_decrement_strong_count_AparelhoDaBandaPtr => wire
+      ._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAparelhoDaBandaPtr;
+
+  CrossPlatformFinalizerArg
+  get rust_arc_decrement_strong_count_CifraDaSessaoPtr => wire
+      ._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCifraDaSessaoPtr;
+
+  CrossPlatformFinalizerArg
+  get rust_arc_decrement_strong_count_FiliacaoDaBandaPtr => wire
+      ._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFiliacaoDaBandaPtr;
+
+  CrossPlatformFinalizerArg
+  get rust_arc_decrement_strong_count_HostDaBandaPtr => wire
+      ._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHostDaBandaPtr;
+
+  CrossPlatformFinalizerArg
+  get rust_arc_decrement_strong_count_MusicoEmEntradaPtr => wire
+      ._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMusicoEmEntradaPtr;
+
+  CrossPlatformFinalizerArg
+  get rust_arc_decrement_strong_count_ReceptorDaSessaoPtr => wire
+      ._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerReceptorDaSessaoPtr;
+
   @protected
   AnyhowException dco_decode_AnyhowException(dynamic raw);
 
   @protected
+  AparelhoDaBanda
+  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAparelhoDaBanda(
+    dynamic raw,
+  );
+
+  @protected
+  CifraDaSessao
+  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCifraDaSessao(
+    dynamic raw,
+  );
+
+  @protected
+  FiliacaoDaBanda
+  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFiliacaoDaBanda(
+    dynamic raw,
+  );
+
+  @protected
+  HostDaBanda
+  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHostDaBanda(
+    dynamic raw,
+  );
+
+  @protected
+  MusicoEmEntrada
+  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMusicoEmEntrada(
+    dynamic raw,
+  );
+
+  @protected
+  ReceptorDaSessao
+  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerReceptorDaSessao(
+    dynamic raw,
+  );
+
+  @protected
+  AparelhoDaBanda
+  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAparelhoDaBanda(
+    dynamic raw,
+  );
+
+  @protected
+  CifraDaSessao
+  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCifraDaSessao(
+    dynamic raw,
+  );
+
+  @protected
+  FiliacaoDaBanda
+  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFiliacaoDaBanda(
+    dynamic raw,
+  );
+
+  @protected
+  HostDaBanda
+  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHostDaBanda(
+    dynamic raw,
+  );
+
+  @protected
+  MusicoEmEntrada
+  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMusicoEmEntrada(
+    dynamic raw,
+  );
+
+  @protected
+  ReceptorDaSessao
+  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerReceptorDaSessao(
+    dynamic raw,
+  );
+
+  @protected
   Map<String, String> dco_decode_Map_String_String_None(dynamic raw);
+
+  @protected
+  AparelhoDaBanda
+  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAparelhoDaBanda(
+    dynamic raw,
+  );
+
+  @protected
+  CifraDaSessao
+  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCifraDaSessao(
+    dynamic raw,
+  );
+
+  @protected
+  FiliacaoDaBanda
+  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFiliacaoDaBanda(
+    dynamic raw,
+  );
+
+  @protected
+  HostDaBanda
+  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHostDaBanda(
+    dynamic raw,
+  );
+
+  @protected
+  MusicoEmEntrada
+  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMusicoEmEntrada(
+    dynamic raw,
+  );
+
+  @protected
+  ReceptorDaSessao
+  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerReceptorDaSessao(
+    dynamic raw,
+  );
 
   @protected
   RustStreamSink<ProgressoAnalise> dco_decode_StreamSink_progresso_analise_Sse(
@@ -31,6 +164,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   String dco_decode_String(dynamic raw);
+
+  @protected
+  AbertoDoHost dco_decode_aberto_do_host(dynamic raw);
 
   @protected
   AcordeComPosicoes dco_decode_acorde_com_posicoes(dynamic raw);
@@ -54,6 +190,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   bool dco_decode_bool(dynamic raw);
 
   @protected
+  FiliacaoDaBanda
+  dco_decode_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFiliacaoDaBanda(
+    dynamic raw,
+  );
+
+  @protected
   AnaliseSalva dco_decode_box_autoadd_analise_salva(dynamic raw);
 
   @protected
@@ -73,6 +215,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   MaterialDetalhe dco_decode_box_autoadd_material_detalhe(dynamic raw);
+
+  @protected
+  PedidoVisto dco_decode_box_autoadd_pedido_visto(dynamic raw);
 
   @protected
   PestanaAcorde dco_decode_box_autoadd_pestana_acorde(dynamic raw);
@@ -108,10 +253,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CompassoResumo dco_decode_compasso_resumo(dynamic raw);
 
   @protected
+  ConexaoAberta dco_decode_conexao_aberta(dynamic raw);
+
+  @protected
   ConflitoVisto dco_decode_conflito_visto(dynamic raw);
 
   @protected
   ConfrontoResumo dco_decode_confronto_resumo(dynamic raw);
+
+  @protected
+  ConviteGerado dco_decode_convite_gerado(dynamic raw);
+
+  @protected
+  ConviteLido dco_decode_convite_lido(dynamic raw);
 
   @protected
   CordaAfinada dco_decode_corda_afinada(dynamic raw);
@@ -121,6 +275,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   DynamicsResumo dco_decode_dynamics_resumo(dynamic raw);
+
+  @protected
+  EfeitoDaMensagem3 dco_decode_efeito_da_mensagem_3(dynamic raw);
 
   @protected
   EntradaAgenda dco_decode_entrada_agenda(dynamic raw);
@@ -160,6 +317,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int dco_decode_i_32(dynamic raw);
+
+  @protected
+  PlatformInt64 dco_decode_i_64(dynamic raw);
 
   @protected
   ItemDeBackupVisto dco_decode_item_de_backup_visto(dynamic raw);
@@ -213,6 +373,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<ItemDeBackupVisto> dco_decode_list_item_de_backup_visto(dynamic raw);
 
   @protected
+  List<MembroVisto> dco_decode_list_membro_visto(dynamic raw);
+
+  @protected
   List<ModeloWhisper> dco_decode_list_modelo_whisper(dynamic raw);
 
   @protected
@@ -229,6 +392,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<ParticipanteAgenda> dco_decode_list_participante_agenda(dynamic raw);
+
+  @protected
+  List<PedidoVisto> dco_decode_list_pedido_visto(dynamic raw);
 
   @protected
   List<PosicaoAcorde> dco_decode_list_posicao_acorde(dynamic raw);
@@ -282,7 +448,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   MaterialResumo dco_decode_material_resumo(dynamic raw);
 
   @protected
+  MembroVisto dco_decode_membro_visto(dynamic raw);
+
+  @protected
   MemoriaParaSeparar dco_decode_memoria_para_separar(dynamic raw);
+
+  @protected
+  Mensagem3 dco_decode_mensagem_3(dynamic raw);
 
   @protected
   ModeloWhisper dco_decode_modelo_whisper(dynamic raw);
@@ -298,6 +470,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   String? dco_decode_opt_String(dynamic raw);
+
+  @protected
+  FiliacaoDaBanda?
+  dco_decode_opt_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFiliacaoDaBanda(
+    dynamic raw,
+  );
 
   @protected
   AnaliseSalva? dco_decode_opt_box_autoadd_analise_salva(dynamic raw);
@@ -321,6 +499,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   MaterialDetalhe? dco_decode_opt_box_autoadd_material_detalhe(dynamic raw);
 
   @protected
+  PedidoVisto? dco_decode_opt_box_autoadd_pedido_visto(dynamic raw);
+
+  @protected
   PestanaAcorde? dco_decode_opt_box_autoadd_pestana_acorde(dynamic raw);
 
   @protected
@@ -339,10 +520,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int? dco_decode_opt_box_autoadd_u_8(dynamic raw);
 
   @protected
+  Uint8List? dco_decode_opt_list_prim_u_8_strict(dynamic raw);
+
+  @protected
   PalavraTempo dco_decode_palavra_tempo(dynamic raw);
 
   @protected
   ParticipanteAgenda dco_decode_participante_agenda(dynamic raw);
+
+  @protected
+  PedidoVisto dco_decode_pedido_visto(dynamic raw);
 
   @protected
   PesosInfo dco_decode_pesos_info(dynamic raw);
@@ -358,6 +545,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ProgressoAnalise dco_decode_progresso_analise(dynamic raw);
+
+  @protected
+  RecebidoDoMembro dco_decode_recebido_do_membro(dynamic raw);
 
   @protected
   (String, String) dco_decode_record_string_string(dynamic raw);
@@ -398,6 +588,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TexturaTrechoResumo dco_decode_textura_trecho_resumo(dynamic raw);
 
   @protected
+  TipoDeResposta dco_decode_tipo_de_resposta(dynamic raw);
+
+  @protected
   TonalidadeResumo dco_decode_tonalidade_resumo(dynamic raw);
 
   @protected
@@ -422,13 +615,124 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void dco_decode_unit(dynamic raw);
 
   @protected
+  BigInt dco_decode_usize(dynamic raw);
+
+  @protected
   VersaoDaObra dco_decode_versao_da_obra(dynamic raw);
 
   @protected
   AnyhowException sse_decode_AnyhowException(SseDeserializer deserializer);
 
   @protected
+  AparelhoDaBanda
+  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAparelhoDaBanda(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  CifraDaSessao
+  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCifraDaSessao(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  FiliacaoDaBanda
+  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFiliacaoDaBanda(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  HostDaBanda
+  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHostDaBanda(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  MusicoEmEntrada
+  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMusicoEmEntrada(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  ReceptorDaSessao
+  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerReceptorDaSessao(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  AparelhoDaBanda
+  sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAparelhoDaBanda(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  CifraDaSessao
+  sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCifraDaSessao(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  FiliacaoDaBanda
+  sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFiliacaoDaBanda(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  HostDaBanda
+  sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHostDaBanda(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  MusicoEmEntrada
+  sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMusicoEmEntrada(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  ReceptorDaSessao
+  sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerReceptorDaSessao(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   Map<String, String> sse_decode_Map_String_String_None(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  AparelhoDaBanda
+  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAparelhoDaBanda(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  CifraDaSessao
+  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCifraDaSessao(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  FiliacaoDaBanda
+  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFiliacaoDaBanda(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  HostDaBanda
+  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHostDaBanda(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  MusicoEmEntrada
+  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMusicoEmEntrada(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  ReceptorDaSessao
+  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerReceptorDaSessao(
     SseDeserializer deserializer,
   );
 
@@ -439,6 +743,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   String sse_decode_String(SseDeserializer deserializer);
+
+  @protected
+  AbertoDoHost sse_decode_aberto_do_host(SseDeserializer deserializer);
 
   @protected
   AcordeComPosicoes sse_decode_acorde_com_posicoes(
@@ -462,6 +769,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   bool sse_decode_bool(SseDeserializer deserializer);
+
+  @protected
+  FiliacaoDaBanda
+  sse_decode_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFiliacaoDaBanda(
+    SseDeserializer deserializer,
+  );
 
   @protected
   AnaliseSalva sse_decode_box_autoadd_analise_salva(
@@ -493,6 +806,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   MaterialDetalhe sse_decode_box_autoadd_material_detalhe(
     SseDeserializer deserializer,
   );
+
+  @protected
+  PedidoVisto sse_decode_box_autoadd_pedido_visto(SseDeserializer deserializer);
 
   @protected
   PestanaAcorde sse_decode_box_autoadd_pestana_acorde(
@@ -532,10 +848,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CompassoResumo sse_decode_compasso_resumo(SseDeserializer deserializer);
 
   @protected
+  ConexaoAberta sse_decode_conexao_aberta(SseDeserializer deserializer);
+
+  @protected
   ConflitoVisto sse_decode_conflito_visto(SseDeserializer deserializer);
 
   @protected
   ConfrontoResumo sse_decode_confronto_resumo(SseDeserializer deserializer);
+
+  @protected
+  ConviteGerado sse_decode_convite_gerado(SseDeserializer deserializer);
+
+  @protected
+  ConviteLido sse_decode_convite_lido(SseDeserializer deserializer);
 
   @protected
   CordaAfinada sse_decode_corda_afinada(SseDeserializer deserializer);
@@ -545,6 +870,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   DynamicsResumo sse_decode_dynamics_resumo(SseDeserializer deserializer);
+
+  @protected
+  EfeitoDaMensagem3 sse_decode_efeito_da_mensagem_3(
+    SseDeserializer deserializer,
+  );
 
   @protected
   EntradaAgenda sse_decode_entrada_agenda(SseDeserializer deserializer);
@@ -584,6 +914,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int sse_decode_i_32(SseDeserializer deserializer);
+
+  @protected
+  PlatformInt64 sse_decode_i_64(SseDeserializer deserializer);
 
   @protected
   ItemDeBackupVisto sse_decode_item_de_backup_visto(
@@ -659,6 +992,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<MembroVisto> sse_decode_list_membro_visto(SseDeserializer deserializer);
+
+  @protected
   List<ModeloWhisper> sse_decode_list_modelo_whisper(
     SseDeserializer deserializer,
   );
@@ -687,6 +1023,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<ParticipanteAgenda> sse_decode_list_participante_agenda(
     SseDeserializer deserializer,
   );
+
+  @protected
+  List<PedidoVisto> sse_decode_list_pedido_visto(SseDeserializer deserializer);
 
   @protected
   List<PosicaoAcorde> sse_decode_list_posicao_acorde(
@@ -752,9 +1091,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   MaterialResumo sse_decode_material_resumo(SseDeserializer deserializer);
 
   @protected
+  MembroVisto sse_decode_membro_visto(SseDeserializer deserializer);
+
+  @protected
   MemoriaParaSeparar sse_decode_memoria_para_separar(
     SseDeserializer deserializer,
   );
+
+  @protected
+  Mensagem3 sse_decode_mensagem_3(SseDeserializer deserializer);
 
   @protected
   ModeloWhisper sse_decode_modelo_whisper(SseDeserializer deserializer);
@@ -770,6 +1115,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   String? sse_decode_opt_String(SseDeserializer deserializer);
+
+  @protected
+  FiliacaoDaBanda?
+  sse_decode_opt_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFiliacaoDaBanda(
+    SseDeserializer deserializer,
+  );
 
   @protected
   AnaliseSalva? sse_decode_opt_box_autoadd_analise_salva(
@@ -803,6 +1154,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  PedidoVisto? sse_decode_opt_box_autoadd_pedido_visto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   PestanaAcorde? sse_decode_opt_box_autoadd_pestana_acorde(
     SseDeserializer deserializer,
   );
@@ -825,12 +1181,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int? sse_decode_opt_box_autoadd_u_8(SseDeserializer deserializer);
 
   @protected
+  Uint8List? sse_decode_opt_list_prim_u_8_strict(SseDeserializer deserializer);
+
+  @protected
   PalavraTempo sse_decode_palavra_tempo(SseDeserializer deserializer);
 
   @protected
   ParticipanteAgenda sse_decode_participante_agenda(
     SseDeserializer deserializer,
   );
+
+  @protected
+  PedidoVisto sse_decode_pedido_visto(SseDeserializer deserializer);
 
   @protected
   PesosInfo sse_decode_pesos_info(SseDeserializer deserializer);
@@ -848,6 +1210,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ProgressoAnalise sse_decode_progresso_analise(SseDeserializer deserializer);
+
+  @protected
+  RecebidoDoMembro sse_decode_recebido_do_membro(SseDeserializer deserializer);
 
   @protected
   (String, String) sse_decode_record_string_string(
@@ -894,6 +1259,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  TipoDeResposta sse_decode_tipo_de_resposta(SseDeserializer deserializer);
+
+  @protected
   TonalidadeResumo sse_decode_tonalidade_resumo(SseDeserializer deserializer);
 
   @protected
@@ -918,6 +1286,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_decode_unit(SseDeserializer deserializer);
 
   @protected
+  BigInt sse_decode_usize(SseDeserializer deserializer);
+
+  @protected
   VersaoDaObra sse_decode_versao_da_obra(SseDeserializer deserializer);
 
   @protected
@@ -927,8 +1298,134 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void
+  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAparelhoDaBanda(
+    AparelhoDaBanda self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
+  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCifraDaSessao(
+    CifraDaSessao self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
+  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFiliacaoDaBanda(
+    FiliacaoDaBanda self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
+  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHostDaBanda(
+    HostDaBanda self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
+  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMusicoEmEntrada(
+    MusicoEmEntrada self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
+  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerReceptorDaSessao(
+    ReceptorDaSessao self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
+  sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAparelhoDaBanda(
+    AparelhoDaBanda self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
+  sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCifraDaSessao(
+    CifraDaSessao self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
+  sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFiliacaoDaBanda(
+    FiliacaoDaBanda self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
+  sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHostDaBanda(
+    HostDaBanda self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
+  sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMusicoEmEntrada(
+    MusicoEmEntrada self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
+  sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerReceptorDaSessao(
+    ReceptorDaSessao self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_Map_String_String_None(
     Map<String, String> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
+  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAparelhoDaBanda(
+    AparelhoDaBanda self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
+  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCifraDaSessao(
+    CifraDaSessao self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
+  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFiliacaoDaBanda(
+    FiliacaoDaBanda self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
+  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHostDaBanda(
+    HostDaBanda self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
+  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMusicoEmEntrada(
+    MusicoEmEntrada self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
+  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerReceptorDaSessao(
+    ReceptorDaSessao self,
     SseSerializer serializer,
   );
 
@@ -940,6 +1437,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_String(String self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_aberto_do_host(AbertoDoHost self, SseSerializer serializer);
 
   @protected
   void sse_encode_acorde_com_posicoes(
@@ -975,6 +1475,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_bool(bool self, SseSerializer serializer);
 
   @protected
+  void
+  sse_encode_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFiliacaoDaBanda(
+    FiliacaoDaBanda self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_analise_salva(
     AnaliseSalva self,
     SseSerializer serializer,
@@ -1007,6 +1514,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_material_detalhe(
     MaterialDetalhe self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_pedido_visto(
+    PedidoVisto self,
     SseSerializer serializer,
   );
 
@@ -1056,6 +1569,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_conexao_aberta(ConexaoAberta self, SseSerializer serializer);
+
+  @protected
   void sse_encode_conflito_visto(ConflitoVisto self, SseSerializer serializer);
 
   @protected
@@ -1063,6 +1579,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     ConfrontoResumo self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_convite_gerado(ConviteGerado self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_convite_lido(ConviteLido self, SseSerializer serializer);
 
   @protected
   void sse_encode_corda_afinada(CordaAfinada self, SseSerializer serializer);
@@ -1073,6 +1595,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_dynamics_resumo(
     DynamicsResumo self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_efeito_da_mensagem_3(
+    EfeitoDaMensagem3 self,
     SseSerializer serializer,
   );
 
@@ -1126,6 +1654,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_i_32(int self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_i_64(PlatformInt64 self, SseSerializer serializer);
 
   @protected
   void sse_encode_item_de_backup_visto(
@@ -1224,6 +1755,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_membro_visto(
+    List<MembroVisto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_modelo_whisper(
     List<ModeloWhisper> self,
     SseSerializer serializer,
@@ -1256,6 +1793,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_participante_agenda(
     List<ParticipanteAgenda> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_pedido_visto(
+    List<PedidoVisto> self,
     SseSerializer serializer,
   );
 
@@ -1356,10 +1899,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_membro_visto(MembroVisto self, SseSerializer serializer);
+
+  @protected
   void sse_encode_memoria_para_separar(
     MemoriaParaSeparar self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_mensagem_3(Mensagem3 self, SseSerializer serializer);
 
   @protected
   void sse_encode_modelo_whisper(ModeloWhisper self, SseSerializer serializer);
@@ -1381,6 +1930,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_String(String? self, SseSerializer serializer);
+
+  @protected
+  void
+  sse_encode_opt_box_autoadd_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFiliacaoDaBanda(
+    FiliacaoDaBanda? self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_opt_box_autoadd_analise_salva(
@@ -1419,6 +1975,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_pedido_visto(
+    PedidoVisto? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_pestana_acorde(
     PestanaAcorde? self,
     SseSerializer serializer,
@@ -1443,6 +2005,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_opt_box_autoadd_u_8(int? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_list_prim_u_8_strict(
+    Uint8List? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_palavra_tempo(PalavraTempo self, SseSerializer serializer);
 
   @protected
@@ -1450,6 +2018,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     ParticipanteAgenda self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_pedido_visto(PedidoVisto self, SseSerializer serializer);
 
   @protected
   void sse_encode_pesos_info(PesosInfo self, SseSerializer serializer);
@@ -1469,6 +2040,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_progresso_analise(
     ProgressoAnalise self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_recebido_do_membro(
+    RecebidoDoMembro self,
     SseSerializer serializer,
   );
 
@@ -1524,6 +2101,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_tipo_de_resposta(
+    TipoDeResposta self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_tonalidade_resumo(
     TonalidadeResumo self,
     SseSerializer serializer,
@@ -1551,6 +2134,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_unit(void self, SseSerializer serializer);
 
   @protected
+  void sse_encode_usize(BigInt self, SseSerializer serializer);
+
+  @protected
   void sse_encode_versao_da_obra(VersaoDaObra self, SseSerializer serializer);
 }
 
@@ -1567,4 +2153,208 @@ class RustLibWire implements BaseWire {
   /// The symbols are looked up in [dynamicLibrary].
   RustLibWire(ffi.DynamicLibrary dynamicLibrary)
     : _lookup = dynamicLibrary.lookup;
+
+  void
+  rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAparelhoDaBanda(
+    ffi.Pointer<ffi.Void> ptr,
+  ) {
+    return _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAparelhoDaBanda(
+      ptr,
+    );
+  }
+
+  late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAparelhoDaBandaPtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
+        'frbgen_kentron_app_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAparelhoDaBanda',
+      );
+  late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAparelhoDaBanda =
+      _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAparelhoDaBandaPtr
+          .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
+
+  void
+  rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAparelhoDaBanda(
+    ffi.Pointer<ffi.Void> ptr,
+  ) {
+    return _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAparelhoDaBanda(
+      ptr,
+    );
+  }
+
+  late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAparelhoDaBandaPtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
+        'frbgen_kentron_app_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAparelhoDaBanda',
+      );
+  late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAparelhoDaBanda =
+      _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAparelhoDaBandaPtr
+          .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
+
+  void
+  rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCifraDaSessao(
+    ffi.Pointer<ffi.Void> ptr,
+  ) {
+    return _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCifraDaSessao(
+      ptr,
+    );
+  }
+
+  late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCifraDaSessaoPtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
+        'frbgen_kentron_app_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCifraDaSessao',
+      );
+  late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCifraDaSessao =
+      _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCifraDaSessaoPtr
+          .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
+
+  void
+  rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCifraDaSessao(
+    ffi.Pointer<ffi.Void> ptr,
+  ) {
+    return _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCifraDaSessao(
+      ptr,
+    );
+  }
+
+  late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCifraDaSessaoPtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
+        'frbgen_kentron_app_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCifraDaSessao',
+      );
+  late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCifraDaSessao =
+      _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCifraDaSessaoPtr
+          .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
+
+  void
+  rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFiliacaoDaBanda(
+    ffi.Pointer<ffi.Void> ptr,
+  ) {
+    return _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFiliacaoDaBanda(
+      ptr,
+    );
+  }
+
+  late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFiliacaoDaBandaPtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
+        'frbgen_kentron_app_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFiliacaoDaBanda',
+      );
+  late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFiliacaoDaBanda =
+      _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFiliacaoDaBandaPtr
+          .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
+
+  void
+  rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFiliacaoDaBanda(
+    ffi.Pointer<ffi.Void> ptr,
+  ) {
+    return _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFiliacaoDaBanda(
+      ptr,
+    );
+  }
+
+  late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFiliacaoDaBandaPtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
+        'frbgen_kentron_app_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFiliacaoDaBanda',
+      );
+  late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFiliacaoDaBanda =
+      _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFiliacaoDaBandaPtr
+          .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
+
+  void
+  rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHostDaBanda(
+    ffi.Pointer<ffi.Void> ptr,
+  ) {
+    return _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHostDaBanda(
+      ptr,
+    );
+  }
+
+  late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHostDaBandaPtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
+        'frbgen_kentron_app_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHostDaBanda',
+      );
+  late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHostDaBanda =
+      _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHostDaBandaPtr
+          .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
+
+  void
+  rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHostDaBanda(
+    ffi.Pointer<ffi.Void> ptr,
+  ) {
+    return _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHostDaBanda(
+      ptr,
+    );
+  }
+
+  late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHostDaBandaPtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
+        'frbgen_kentron_app_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHostDaBanda',
+      );
+  late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHostDaBanda =
+      _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerHostDaBandaPtr
+          .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
+
+  void
+  rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMusicoEmEntrada(
+    ffi.Pointer<ffi.Void> ptr,
+  ) {
+    return _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMusicoEmEntrada(
+      ptr,
+    );
+  }
+
+  late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMusicoEmEntradaPtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
+        'frbgen_kentron_app_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMusicoEmEntrada',
+      );
+  late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMusicoEmEntrada =
+      _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMusicoEmEntradaPtr
+          .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
+
+  void
+  rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMusicoEmEntrada(
+    ffi.Pointer<ffi.Void> ptr,
+  ) {
+    return _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMusicoEmEntrada(
+      ptr,
+    );
+  }
+
+  late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMusicoEmEntradaPtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
+        'frbgen_kentron_app_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMusicoEmEntrada',
+      );
+  late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMusicoEmEntrada =
+      _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMusicoEmEntradaPtr
+          .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
+
+  void
+  rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerReceptorDaSessao(
+    ffi.Pointer<ffi.Void> ptr,
+  ) {
+    return _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerReceptorDaSessao(
+      ptr,
+    );
+  }
+
+  late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerReceptorDaSessaoPtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
+        'frbgen_kentron_app_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerReceptorDaSessao',
+      );
+  late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerReceptorDaSessao =
+      _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerReceptorDaSessaoPtr
+          .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
+
+  void
+  rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerReceptorDaSessao(
+    ffi.Pointer<ffi.Void> ptr,
+  ) {
+    return _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerReceptorDaSessao(
+      ptr,
+    );
+  }
+
+  late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerReceptorDaSessaoPtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
+        'frbgen_kentron_app_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerReceptorDaSessao',
+      );
+  late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerReceptorDaSessao =
+      _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerReceptorDaSessaoPtr
+          .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
 }

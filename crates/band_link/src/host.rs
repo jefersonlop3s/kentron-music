@@ -67,6 +67,9 @@ pub struct PedidoVisivel {
     pub id: u64,
     pub nome: String,
     pub codigo: String,
+    /// A chave estática do aparelho que pede (já autenticada pelo handshake): é com ela que o
+    /// transporte liga o endereço de quem pediu ao membro que vai existir se o líder aprovar.
+    pub chave: [u8; 32],
 }
 
 /// Um datagrama aberto, com o membro de quem veio (a chave pública dele, já conferida pela chave
@@ -372,6 +375,7 @@ impl Host {
                     id,
                     nome: nome.clone(),
                     codigo: codigo.clone(),
+                    chave,
                 };
                 self.pendentes.push(Pendente {
                     id,
@@ -412,6 +416,7 @@ impl Host {
                 id: p.id,
                 nome: p.nome.clone(),
                 codigo: p.codigo.clone(),
+                chave: p.chave,
             })
             .collect()
     }
