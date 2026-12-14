@@ -1,0 +1,204 @@
+//! As mensagens que viajam **dentro** do Noise (ADR-0037, decisão 4 e refinamentos do S8).
+//!
+//! - Mensagem 1 do handshake (músico → host): a *intenção* (entrar, renovar ou sair). O token e o
+//!   nome do aparelho vão aqui, cifrados, nunca em claro.
+//! - Depois do handshake, no modo de transporte do Noise (host → músico): a *resposta*.
+
+use crate::{
+    codec::{Escritor, Leitor, nome_valido},
+    erro::Erro,
+    identidade::Segredo,
+};
+
+/// Amarra o handshake à banda e à versão: um handshake de outra banda não conclui.
+pub(crate) fn prologo(banda_id: &[u8; 16]) -> Vec<u8> {
+    let mut p = b"kentron-band/1".to_vec();
+    p.extend_from_slice(banda_id);
+    p
+}
+
+/// O maior payload que o handshake carrega (token, nome e folga).
+pub(crate) const MENSAGEM_MAX: usize = 512;
+
+/// Código de confirmação de 4 dígitos, derivado do hash do handshake: igual nos dois lados.
+pub(crate) fn codigo4(hash: &[u8]) -> String {
+    let n = u32::from_be_bytes([hash[0], hash[1], hash[2], hash[3]]) % 10_000;
+    format!("{n:04}")
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum Intencao {
+    /// Entrar na banda: precisa do token do convite e vira um pedido para o líder.
+    Ingresso { token: [u8; 16], nome: String },
+    /// Já é membro e quer a chave e a lista atuais (depois de uma remoção, por exemplo).
+    Renovacao,
+    /// Já é membro e está saindo.
+    Saida,
+}
+
+impl Intencao {
+    pub(crate) fn codificar(&self) -> Result<Vec<u8>, Erro> {
+        let mut e = Escritor::novo();
+        match self {
+            Intencao::Ingresso { token, nome } => {
+                e.u8(1).fixo(token);
+                e.texto(nome)?;
+            }
+            Intencao::Renovacao => {
+                e.u8(2);
+            }
+            Intencao::Saida => {
+                e.u8(3);
+            }
+        }
+        Ok(e.fim())
+    }
+
+    pub(crate) fn decodificar(bytes: &[u8]) -> Result<Self, Erro> {
+        let mut l = Leitor::novo(bytes);
+        let i = match l.u8()? {
+            1 => {
+                let token = l.fixo::<16>()?;
+                let nome = nome_valido(&l.texto()?, crate::banda::NOME_DO_APARELHO_MAX)?;
+                Intencao::Ingresso { token, nome }
+            }
+            2 => Intencao::Renovacao,
+            3 => Intencao::Saida,
+            _ => return Err(Erro::Protocolo("intenção desconhecida")),
+        };
+        l.fim()?;
+        Ok(i)
+    }
+}
+
+/// O que o host entrega a quem entrou ou renovou. O `Debug` não mostra a chave de sessão.
+#[derive(Debug)]
+pub(crate) struct Entrega {
+    pub(crate) epoca: u32,
+    pub(crate) chave: Segredo,
+    /// A credencial já codificada e assinada.
+    pub(crate) credencial: Vec<u8>,
+}
+
+#[derive(Debug)]
+pub(crate) enum RespostaDoHost {
+    Aprovado(Entrega),
+    Recusado,
+    Renovado(Entrega),
+    NaoMembro,
+    Saiu,
+}
+
+impl RespostaDoHost {
+    pub(crate) fn codificar(&self) -> Result<Vec<u8>, Erro> {
+        let mut e = Escritor::novo();
+        let entrega = |e: &mut Escritor, x: &Entrega| -> Result<(), Erro> {
+            e.u32(x.epoca).fixo(x.chave.expor());
+            e.bytes(&x.credencial)?;
+            Ok(())
+        };
+        match self {
+            RespostaDoHost::Aprovado(x) => {
+                e.u8(1);
+                entrega(&mut e, x)?;
+            }
+            RespostaDoHost::Recusado => {
+                e.u8(2);
+            }
+            RespostaDoHost::Renovado(x) => {
+                e.u8(3);
+                entrega(&mut e, x)?;
+            }
+            RespostaDoHost::NaoMembro => {
+                e.u8(4);
+            }
+            RespostaDoHost::Saiu => {
+                e.u8(5);
+            }
+        }
+        Ok(e.fim())
+    }
+
+    pub(crate) fn decodificar(bytes: &[u8]) -> Result<Self, Erro> {
+        let mut l = Leitor::novo(bytes);
+        let entrega = |l: &mut Leitor<'_>| -> Result<Entrega, Erro> {
+            Ok(Entrega {
+                epoca: l.u32()?,
+                chave: Segredo::novo(l.fixo::<32>()?),
+                credencial: l.bytes()?.to_vec(),
+            })
+        };
+        let r = match l.u8()? {
+            1 => RespostaDoHost::Aprovado(entrega(&mut l)?),
+            2 => RespostaDoHost::Recusado,
+            3 => RespostaDoHost::Renovado(entrega(&mut l)?),
+            4 => RespostaDoHost::NaoMembro,
+            5 => RespostaDoHost::Saiu,
+            _ => return Err(Erro::Protocolo("resposta desconhecida")),
+        };
+        l.fim()?;
+        Ok(r)
+    }
+}
+
+#[cfg(test)]
+mod testes {
+    use super::*;
+
+    #[test]
+    fn intencoes_ida_e_volta_e_malformadas() {
+        for i in [
+            Intencao::Ingresso {
+                token: [4; 16],
+                nome: "Violão do João".into(),
+            },
+            Intencao::Renovacao,
+            Intencao::Saida,
+        ] {
+            assert_eq!(Intencao::decodificar(&i.codificar().unwrap()).unwrap(), i);
+        }
+        assert!(Intencao::decodificar(&[]).is_err());
+        assert!(Intencao::decodificar(&[9]).is_err());
+        assert!(Intencao::decodificar(&[2, 0]).is_err(), "sobra");
+        // nome com caractere de controle ou vazio
+        let ruim = Intencao::Ingresso {
+            token: [0; 16],
+            nome: "a\u{7}b".into(),
+        };
+        assert!(Intencao::decodificar(&ruim.codificar().unwrap()).is_err());
+        let vazio = Intencao::Ingresso {
+            token: [0; 16],
+            nome: "  ".into(),
+        };
+        assert!(Intencao::decodificar(&vazio.codificar().unwrap()).is_err());
+    }
+
+    #[test]
+    fn respostas_ida_e_volta() {
+        let entrega = || Entrega {
+            epoca: 5,
+            chave: Segredo::novo([6; 32]),
+            credencial: vec![1, 2, 3],
+        };
+        for r in [
+            RespostaDoHost::Aprovado(entrega()),
+            RespostaDoHost::Recusado,
+            RespostaDoHost::Renovado(entrega()),
+            RespostaDoHost::NaoMembro,
+            RespostaDoHost::Saiu,
+        ] {
+            let bytes = r.codificar().unwrap();
+            let volta = RespostaDoHost::decodificar(&bytes).unwrap();
+            assert_eq!(volta.codificar().unwrap(), bytes);
+        }
+        assert!(RespostaDoHost::decodificar(&[]).is_err());
+        assert!(RespostaDoHost::decodificar(&[1, 0, 0]).is_err());
+        assert!(RespostaDoHost::decodificar(&[0]).is_err());
+    }
+
+    #[test]
+    fn codigo_de_4_digitos() {
+        assert_eq!(codigo4(&[0, 0, 0, 7, 9, 9]), "0007");
+        assert_eq!(codigo4(&[0xFF; 32]).len(), 4);
+    }
+}

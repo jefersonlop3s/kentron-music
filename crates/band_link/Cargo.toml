@@ -1,0 +1,25 @@
+[package]
+name = "band_link"
+description = "O elo seguro da banda (ADR-0037): convite por QR, pareamento Noise XK com a aprovação do líder, credencial, sair/remover com troca de época e sessão AEAD."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+# O Noise `XK` (`Noise_XK_25519_ChaChaPoly_BLAKE2s`) sem alterar o padrão. As duas
+# versões estão fixadas porque o fio não pode mudar em silêncio com um `cargo update`
+# (ver o teste de resposta conhecida em `sessao.rs`). Escolhidas no spike S8.
+snow = { version = "=0.10.3", default-features = false, features = ["default-resolver", "use-chacha20poly1305", "use-blake2", "use-curve25519", "use-getrandom", "std"] }
+chacha20poly1305 = { version = "=0.11.0", default-features = false, features = ["alloc"] }
+# A chave da banda assina a lista de membros (credencial).
+ed25519-dalek = { version = "3", default-features = false, features = ["alloc", "zeroize"] }
+sha2 = "0.11"
+getrandom = "0.4"
+zeroize = "1"
+subtle = "2"
+base64 = "0.23"
+
+[lints]
+workspace = true
