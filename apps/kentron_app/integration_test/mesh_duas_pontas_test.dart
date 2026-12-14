@@ -19,7 +19,8 @@
 //! - `PAPEL=seguidor`: só o seguidor. **Suba este primeiro**, no outro aparelho.
 //! - `PAPEL=lider`: só o líder, depois que o seguidor já estiver escutando.
 //!
-//! `VIA=broadcast` (o padrão, o transporte do v1) ou `VIA=multicast`.
+//! `VIA=broadcast` (o padrão, o transporte do v1), `VIA=multicast` ou
+//! `VIA=unicast` (o `TransporteUnicast`, que descobre o par pelo remetente).
 //! `SEGUNDOS` é o quanto cada ponta espera pela outra (padrão 90) e `JANELA` é
 //! a duração, em segundos, da medição dos estados periódicos (padrão 10).
 //!
@@ -30,6 +31,7 @@
 //!   flutter test integration_test/mesh_duas_pontas_test.dart -d macos \
 //!     --dart-define=PAPEL=lider
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_test/flutter_test.dart';
@@ -51,8 +53,36 @@ Future<TransporteDeSessao> _abrir() async {
       return TransporteBroadcast.abrir();
     case 'multicast':
       return TransporteMulticast.abrir();
+    case 'unicast':
+      return TransporteUnicast.abrir();
   }
-  throw ArgumentError.value(_via, 'VIA', 'use broadcast ou multicast');
+  throw ArgumentError.value(_via, 'VIA', 'use broadcast, multicast ou unicast');
+}
+
+/// A porta do seguidor quando os dois lados estão no mesmo aparelho.
+const int _portaDoSeguidorLocal = 40486;
+
+/// O transporte de cada lado quando líder e seguidor estão no **mesmo
+/// aparelho**. O unicast não divide a porta (o datagrama vai a um soquete só),
+/// então o seguidor escuta noutra e cada um já conhece o outro: aqui não há
+/// descoberta por broadcast (o seguidor, noutra porta, nem o ouviria); ela é
+/// o que o modo de dois aparelhos prova.
+Future<TransporteDeSessao> _abrirLocal({required bool lider}) async {
+  if (_via != 'unicast') return _abrir();
+  if (lider) {
+    return TransporteUnicast.abrir(
+      paresIniciais: <(InternetAddress, int)>[
+        (InternetAddress.loopbackIPv4, _portaDoSeguidorLocal),
+      ],
+    );
+  }
+  return TransporteUnicast.abrir(
+    porta: _portaDoSeguidorLocal,
+    destinosDeDescoberta: const <InternetAddress>[],
+    paresIniciais: <(InternetAddress, int)>[
+      (InternetAddress.loopbackIPv4, TransporteUnicast.portaPadrao),
+    ],
+  );
 }
 
 /// Envolve um transporte e anota **quando** cada estado saiu e cada ACK voltou.
@@ -281,8 +311,8 @@ void main() {
       }, timeout: const Timeout(folga));
     case '':
       testWidgets('líder e seguidor no mesmo aparelho', (tester) async {
-        final doLider = _Medido(await _abrir());
-        final doSeguidor = _Medido(await _abrir());
+        final doLider = _Medido(await _abrirLocal(lider: true));
+        final doSeguidor = _Medido(await _abrirLocal(lider: false));
         addTearDown(doLider.fechar);
         addTearDown(doSeguidor.fechar);
         await Future.wait(<Future<void>>[
