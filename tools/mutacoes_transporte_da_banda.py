@@ -6,9 +6,14 @@ que ao menos um teste reprove **por asserção** (erro de compilação não cont
 restaurado byte a byte depois de cada rodada e conferido por hash; ao final a suíte volta a ser
 verde.
 
-    python3 tools/mutacoes_transporte_da_banda.py
+    python3 tools/mutacoes_transporte_da_banda.py              # os três grupos
+    python3 tools/mutacoes_transporte_da_banda.py --grupo envio  # só um deles
+    python3 tools/mutacoes_transporte_da_banda.py --so "duas vezes"  # só as de nome com esse trecho
 
-Dois grupos:
+Três grupos:
+  - envio (`envio_udp.dart`, a fila que guarda o datagrama que o Windows adia): roda
+    `flutter test test/envio_udp_test.dart`; o soquete é simulado, então a prova vale em
+    qualquer sistema (a ligação da fila aos transportes só se exerce no Windows: ver o insight);
   - Dart (`transporte_da_banda.dart`, `pareamento_da_banda.dart`): roda
     `flutter test test/banda_pareamento_test.dart test/transporte_da_banda_test.dart
     test/banda_ancora_test.dart`, com a ponte
@@ -33,6 +38,7 @@ APP = RAIZ / 'apps' / 'kentron_app'
 DART = APP / 'lib' / 'src' / 'stage'
 RUST = RAIZ / 'crates' / 'kentron_ffi' / 'src'
 P, T, R = 'pareamento_da_banda.dart', 'transporte_da_banda.dart', 'banda.rs'
+E = 'envio_udp.dart'
 
 # (nome, grupo, arquivo, [(velho, novo), ...])
 MUT = [
@@ -62,7 +68,12 @@ MUT = [
  ('o pedido decidido por membro sem conexão deixa o aprovado na lista', 'dart', P,
   [('      if (aprovado) await _removerQuemNaoRecebeu(pedinte);', '')]),
  ('a decisão por membro ignora o pedido já decidido', 'dart', P,
-  [('    if (espera == null || espera.decidido) {\n      if (aprovado)', '    if (espera == null) {\n      if (aprovado)')]),
+  [('    if (espera.decidido) return false;\n    espera.decidido = true;\n    if (!aprovado) {', '    espera.decidido = true;\n    if (!aprovado) {')]),
+ ('a decisão repetida de um pedido já decidido tira o membro da lista', 'dart', P,
+  [('    if (espera.decidido) return false;\n    espera.decidido = true;\n    if (!aprovado) {', '    if (espera.decidido) {\n      if (aprovado) await _removerQuemNaoRecebeu(pedinte);\n      return false;\n    }\n    espera.decidido = true;\n    if (!aprovado) {')]),
+ ('o líder aprova duas vezes o mesmo pedido', 'dart', P,
+  [("    if (espera == null || espera.decidido) {\n      throw const ErroDePareamento(\n        'esse pedido não está mais esperando: peça para o músico escanear de novo',\n      );\n    }\n    espera.decidido = true;\n    final Uint8List resposta;",
+    "    if (espera == null) {\n      throw const ErroDePareamento(\n        'esse pedido não está mais esperando: peça para o músico escanear de novo',\n      );\n    }\n    espera.decidido = true;\n    final Uint8List resposta;")]),
  ('o modo de cópia não é reconhecido', 'dart', P,
   [('if (m1.length == 1 && m1[0] == modoDeCopia) {', 'if (false) {')]),
  # ---- transporte da sessão, Dart
@@ -90,7 +101,7 @@ MUT = [
  ('o ACK segue com o device que o membro escreveu (C-9)', 'dart', T,
   [("return jsonEncode(<String, dynamic>{...json, 'device': autor});", 'return texto;')]),
  ('o ACK não vai ao condutor membro', 'dart', T,
-  [('    if (condutor == null || condutor == autor) return;', '    return;')]),
+  [('    if (condutor == null || condutor == autor) return;', '    if (condutor == null || condutor == autor || autor.isNotEmpty) return;')]),
  ('a vigília nunca passa a condução adiante', 'dart', T,
   [('    if (_silencioDoCondutor.elapsed < _tolerancia) return;', '    return;')]),
  ('a vigília passa a condução sem esperar a tolerância', 'dart', T,
@@ -125,6 +136,57 @@ MUT = [
   [('    if (!_host.rebaixado()) return;\n    _rebaixada = true;', '    _rebaixada = true;')]),
  ('a sondagem da cópia não é periódica', 'dart', T,
   [('    _timerDaCopia = Timer.periodic(intervalo, (_) => unawaited(sondar()));', '')]),
+ # ---- a fila de envio UDP (o 0 do send que o Windows devolve)
+ ('um envio novo fura a fila que anda', 'envio', E,
+  [('      if (_fila.isEmpty) {\n        if (_enviar(bytes, endereco, porta) > 0) return true;', '      if (true) {\n        if (_enviar(bytes, endereco, porta) > 0) return true;')]),
+ ('o 0 nunca é adiado, nem no Windows', 'envio', E,
+  [('        if (!adiarZero) return false;', '        return false;')]),
+ ('o 0 é sempre adiado, até onde é falha do destino', 'envio', E,
+  [('        if (!adiarZero) return false;\n', '')]),
+ ('o teto da fila não vale', 'envio', E,
+  [('    if (_fila.length >= limite) {', '    if (false) {')]),
+ ('o teto descarta o mais novo', 'envio', E,
+  [('    if (_fila.length >= limite) {\n      _fila.removeFirst();', '    if (_fila.length >= limite) {\n      _fila.removeLast();')]),
+ ('enfileirar não pede o aviso de escrita', 'envio', E,
+  [('    _fila.add(_Pendente(bytes, endereco, porta)..recusado = recusado);\n    _pedirAviso();\n    return true;', '    _fila.add(_Pendente(bytes, endereco, porta)..recusado = recusado);\n    return true;')]),
+ ('o aviso não pede o próximo', 'envio', E,
+  [('        if (!primeiro || pendente.recusas < recusasAteFalhar) {\n          _pedirAviso();\n          return;', '        if (!primeiro || pendente.recusas < recusasAteFalhar) {\n          return;')]),
+ ('um 0 no meio da sequência condena o destino', 'envio', E,
+  [('        if (!primeiro || pendente.recusas < recusasAteFalhar) {', '        if (primeiro && pendente.recusas < recusasAteFalhar) {')]),
+ ('a recusa repetida nunca condena', 'envio', E,
+  [('        if (!primeiro || pendente.recusas < recusasAteFalhar) {', '        if (true) {')]),
+ ('a primeira recusa já condena', 'envio', E,
+  [('        if (!primeiro || pendente.recusas < recusasAteFalhar) {', '        if (!primeiro) {')]),
+ ('a recusa não é contada', 'envio', E,
+  [('        if (primeiro) pendente.recusas += 1;\n', '')]),
+ ('depois de um envio bom o próximo ainda conta como primeiro', 'envio', E,
+  [('        _fila.removeFirst();\n        primeiro = false;\n        continue;', '        _fila.removeFirst();\n        continue;')]),
+ ('a falha não avisa quem enviou', 'envio', E,
+  [('      _aoFalhar?.call(pendente.endereco, pendente.porta, pendente.bytes);\n', '')]),
+ ('a falha não é contada', 'envio', E,
+  [('      _falhas += 1;\n', '')]),
+ ('o que lança na fila vira recusa e não falha', 'envio', E,
+  [('      } on Object {\n        // Fica em -1: falha do destino.\n      }', '      } on Object {\n        escritos = 0;\n      }')]),
+ ('o envio direto que lança é adiado em vez de falhar', 'envio', E,
+  [('    } on Object {\n      return false;\n    }\n    _adiados += 1;', '    } on Object {\n      // engolido\n    }\n    _adiados += 1;')]),
+ ('limpar não limpa', 'envio', E,
+  [('  void limpar() => _fila.clear();', '  void limpar() {}')]),
+ ('o adiado não é contado', 'envio', E,
+  [('    _adiados += 1;\n', '')]),
+ ('o descartado não é contado', 'envio', E,
+  [('      _perdidos += 1;\n', '')]),
+ ('o soquete que cai não culpa ninguém', 'envio', E,
+  [('    if (_fila.isEmpty || !_fila.first.recusado) return;', '    return;')]),
+ ('o soquete que cai culpa até quem nunca foi recusado', 'envio', E,
+  [('    if (_fila.isEmpty || !_fila.first.recusado) return;', '    if (_fila.isEmpty) return;')]),
+ ('retomar não pede o aviso de escrita', 'envio', E,
+  [('    if (_fila.isNotEmpty) _pedirAviso();', '')]),
+ ('o envio direto recusado não vira suspeito', 'envio', E,
+  [('_Pendente(bytes, endereco, porta)..recusado = recusado', '_Pendente(bytes, endereco, porta)..recusado = false')]),
+ ('o recusado na tentativa da fila não vira suspeito', 'envio', E,
+  [('        pendente.recusado = true;\n', '')]),
+ ('enfileirar devolve falha', 'envio', E,
+  [('    _pedirAviso();\n    return true;\n  }\n\n  /// O soquete avisou', '    _pedirAviso();\n    return false;\n  }\n\n  /// O soquete avisou')]),
  # ---- o adaptador Rust
  ('o pedido sai com a chave do aparelho errada', 'rust', R,
   [('chave: hex(&p.chave),', 'chave: hex(&[0u8; 32]),')]),
@@ -161,11 +223,14 @@ MUT = [
   [('            condutor: c.map(|k| hex(&k)),', '            condutor: None,')]),
 ]
 
-DIRS = {'dart': DART, 'rust': RUST}
+DIRS = {'dart': DART, 'envio': DART, 'rust': RUST}
 
 
 def rodar(grupo):
-    if grupo == 'dart':
+    if grupo == 'envio':
+        cmd = ['flutter', 'test', 'test/envio_udp_test.dart']
+        cwd = APP
+    elif grupo == 'dart':
         cmd = ['flutter', 'test', 'test/banda_pareamento_test.dart', 'test/transporte_da_banda_test.dart', 'test/banda_ancora_test.dart']
         cwd = APP
     else:
@@ -176,15 +241,15 @@ def rodar(grupo):
 
 
 def reprovados(grupo, saida):
-    if grupo == 'dart':
-        # "00:03 +0 -1: <arquivo>: <teste> [E]"
-        achados = re.findall(r'^\S+ \+\d+ -\d+: .*?: (.+?) \[E\]$', saida, re.MULTILINE)
+    if grupo in ('dart', 'envio'):
+        # "00:03 +0 -1: <arquivo>: <teste> [E]"; com um arquivo só o Flutter omite "<arquivo>: "
+        achados = re.findall(r'^\S+ \+\d+ -\d+: (?:\S*\.dart: )?(.+?) \[E\]$', saida, re.MULTILINE)
         return sorted(set(achados))
     return sorted(set(re.findall(r'^test (\S+) \.\.\. FAILED', saida, re.MULTILINE)))
 
 
 def nao_compilou(grupo, saida):
-    if grupo == 'dart':
+    if grupo in ('dart', 'envio'):
         return 'Failed to load' in saida or ('Error: ' in saida and ' [E]' not in saida)
     return 'error[' in saida or 'could not compile' in saida
 
@@ -205,7 +270,12 @@ if '--ancoras' in sys.argv:
     print('âncoras:', 'ok' if not ruins else f'{ruins} ruim(ns)')
     sys.exit(1 if ruins else 0)
 
-for g in ('dart', 'rust'):
+GRUPOS = ('envio', 'dart', 'rust')
+SO = sys.argv[sys.argv.index('--so') + 1] if '--so' in sys.argv else ''
+if '--grupo' in sys.argv:
+    GRUPOS = (sys.argv[sys.argv.index('--grupo') + 1],)
+
+for g in GRUPOS:
     rc, saida = rodar(g)
     if rc != 0:
         print('BASE REPROVOU', g, saida[-2500:])
@@ -214,6 +284,8 @@ for g in ('dart', 'rust'):
 
 resultado = []
 for nome, grupo, arq, trocas in MUT:
+    if grupo not in GRUPOS or (SO and SO not in nome):
+        continue
     caminho = DIRS[grupo] / arq
     original = caminho.read_bytes()
     texto = original.decode()
@@ -239,7 +311,7 @@ for nome, grupo, arq, trocas in MUT:
     resultado.append((nome, 'PEGOU' if rc != 0 and falhos else 'ESCAPOU', falhos))
     print(f'{resultado[-1][1]:8} [{grupo}] {nome}  <- {len(falhos)} teste(s): {"; ".join(falhos[:2])}', flush=True)
 
-finais = [rodar(g)[0] for g in ('dart', 'rust')]
+finais = [rodar(g)[0] for g in GRUPOS]
 print('depois de restaurar:', 'verde' if not any(finais) else 'VERMELHO')
 ruins = [r for r in resultado if r[1] != 'PEGOU']
 print(f'{len(resultado) - len(ruins)}/{len(resultado)} mutações pegas; fora: {[r[0] for r in ruins]}')
