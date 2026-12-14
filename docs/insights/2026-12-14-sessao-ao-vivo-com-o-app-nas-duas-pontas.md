@@ -102,3 +102,5 @@ UDP cru (o eco num lado, o `ping` no outro; o `.ps1` pede `$modo`, `$difusao`, `
 python3 tools/spikes/s8-rede/rtt_udp.py eco 192.168.6.255 110
 python3 tools/spikes/s8-rede/rtt_udp.py ping 192.168.6.255 192.168.6.240 30
 ```
+
+**Atualização (2026-12-14):** o app ganhou o transporte unicast e o aceite de 200 ms foi refeito sobre ele, nos dois sentidos: [o unicast na sessão ao vivo](2026-12-14-transporte-unicast-da-sessao-ao-vivo.md).

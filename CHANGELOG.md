@@ -1,4 +1,20 @@
 # Changelog
+## [feat] O unicast na sessão ao vivo: o aceite de 200 ms passa nos dois sentidos, Mac × VM Windows 11 (2026-12-14)
+
+`TransporteUnicast` em `sessao_mesh.dart`: descobre as pontas por broadcast e publica em
+unicast para cada par (validade de 10 s, teto de 32); um envio que falha cai para
+broadcast e o soquete, que o Dart fecha sozinho depois dele, é reaberto. O
+`PublicadorDeSessao` ignora ACK com `seq` velho. A tela de leitura abre o unicast por
+padrão (`SongReaderPage.abrirTransporte`; o broadcast fica a uma linha de distância).
+`mesh_duas_pontas_test.dart` ganhou `VIA=unicast` e `VOLTAS=N` (83 mudanças por rodada) e
+um critério de confirmação (o ACK do estado ou de um mais novo; p95 de até 200 ms). Com o
+app nas duas pontas, o p95 foi de 30,2 a 40,1 ms (Mac liderando) e de 101,6 a 104,9 ms (VM
+liderando) no unicast; o broadcast com a VM liderando passou de 200 ms (p95 de 310,1 e
+314,6 ms). Provado no sentido negativo (oito mutações no transporte, três no critério, uma
+no padrão da tela). Achado: o soquete do Dart se fecha depois de um envio que falha
+(medido no macOS; sonda em `tools/spikes/s8-rede/envio_falho_do_soquete.dart`). ADR-0035
+ganha a emenda 2, que espera o aceite do dono.
+
 ## [test] A sessão ao vivo com o app nas duas pontas: Mac × VM Windows 11 (2026-12-14)
 
 Teste novo, `integration_test/mesh_duas_pontas_test.dart`, com três modos (líder e
