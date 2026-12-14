@@ -1,4 +1,15 @@
 # Changelog
+## [feat] Chave de sessão por par no pareamento da banda (ADR-0037, emenda 1 aceita pelo dono) (2026-12-14)
+
+O dono aceitou a emenda 1: o `band_link` troca a chave de grupo com época por uma chave
+**por par** host–membro, aleatória e entregue no canal do handshake. Fecha o A-1 da auditoria
+(um membro aprovado forjava o remetente, inclusive o do líder): quem sela como outro não decifra
+no destino. Remover apaga a chave do par e não muda nada para os demais; a credencial e a
+entrega perdem a época; fio e estados passam à versão 2. 71 testes, 38 mutações pegas,
+`cargo deny` limpo, auditoria refeita (0 críticos, altos e médios em aberto). **Custos
+registrados:** a troca de líder exige novo pareamento e o broadcast só pode descobrir, nunca
+levar estado cifrado (requisito do transporte). Continua sendo o núcleo: sem ponte FFI,
+transporte, telas, cofre nem Bluetooth.
 ## [feat] O núcleo do pareamento da banda por QR (`band_link`): convite, aprovação do líder, remoção com troca de época e sessão cifrada, em Rust (2026-12-14)
 
 Novo crate `crates/band_link` (ADR-0037, E-006 F5.11/F5.12): convite por QR, handshake Noise

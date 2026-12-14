@@ -1,6 +1,6 @@
 # ADR-0037: Pareamento da banda por QR com aprovação do líder e sessão cifrada
 
-**Status**: **ACEITA pelo dono em 2026-12-14**, com as recomendações de P1 a P8 (proposta em 2026-12-13). **Nada está implementado:** os spikes S7 e S8 vêm antes do código.
+**Status**: **ACEITA pelo dono em 2026-12-14**, com as recomendações de P1 a P8 (proposta em 2026-12-13). **Implementado até aqui só o núcleo Rust** (ver "Resultados da implementação do núcleo"); o resto segue em aberto. **Emenda 1 ACEITA pelo dono em 2026-12-14** ("Aceitar emenda 1"): chave de sessão **por par** host–membro, sem chave de grupo nem época — ver a seção "Emenda 1".
 **Data**: 2026-12-13
 **Repositório(s) afetado(s)**: kentron-music
 **Épico**: [E-006 · F5](../epics/E-006-palco-conectado.md)
@@ -33,6 +33,8 @@
 - **BLE no Flutter:** `flutter_blue_plus` é só central; para **anunciar** (papel de periférico) há `bluetooth_low_energy` e `ble_peripheral_plus`, cuja cobertura por plataforma **não foi confirmada**. O anúncio no iOS é limitado (nome local e UUID de serviço, sem dado de fabricante), no Android um nome longo estoura o anúncio, e **emulador não faz BLE**: o teste exige aparelho.
 
 ## Decisão
+
+> **Emendada em 2026-12-14 (Emenda 1, abaixo):** os itens 5, 6 e 7 passam a usar a chave de sessão **por par** host–membro, sem chave de grupo e sem época. O texto desses itens é o da decisão original, preservado; onde diferir, vale a Emenda 1.
 
 1. **Papéis.** Dois por banda: o **host** — o aparelho do líder que criou a banda; gera o QR, aprova e remove — e o **músico**. Por padrão o host também é o **líder da sessão** (quem publica a posição). Separar "líder da banda" de "líder da sessão" fica para depois (P3).
 2. **Identidade e chaves.** Cada aparelho gera no primeiro uso uma chave X25519. A banda tem um par Ed25519, criado no host, que assina a lista de membros. Chave privada **só no cofre do sistema** (Keychain no iOS e no macOS, Keystore no Android) — nunca no repositório, no log nem no Backup em claro (ADR-0034).
@@ -90,10 +92,37 @@
 
 ## Resultados da implementação do núcleo (2026-12-14)
 
+*Estado antes da Emenda 1: os números e a troca de época abaixo são os da primeira versão do núcleo; os de agora estão na Emenda 1.*
+
 - **O núcleo Rust está feito e provado sem aparelho** ([insight](../insights/2026-12-14-nucleo-do-pareamento-da-banda.md)): o crate `crates/band_link` (convite por QR, Noise `XK` com a chave do host vinda do QR, aprovação do líder com código de 4 dígitos, credencial assinada, sair/remover com troca de época, AEAD com janela por remetente), **65 testes**, **31 mutações** das regras de segurança todas pegas, resposta conhecida do fio recalculada por implementação independente, `cargo deny` limpo. **Escolha final das bibliotecas:** `snow` 0.10.3 e `chacha20poly1305` 0.11.0 (fixadas com `=`), `ed25519-dalek` 3.0.0 (a 2.2.0 puxa o `curve25519-dalek` 4.1.3, com o aviso RUSTSEC-2026-0620; a 3.0.0 usa o 5.1.0, que o `snow` já trazia) e `sha2` 0.11 — uma só versão da curva e do `digest` na árvore do crate.
 - **Refinamentos de implementação** (não mudam nenhuma decisão aceita): `band_id` autocertificado (hash da chave da banda), prólogo do Noise com o `band_id`, renovação e saída como handshakes do próprio membro (sem token), limites explícitos (10 min a 24 h; 8 pedidos; 64 inícios por convite; 32 membros), remoção atômica.
-- **Auditoria de segurança** ([relatório](../audit/2026-12-14-pareamento-da-banda.pdf)): 0 críticos, 0 altos, **1 média**. **A-1 — o remetente é uma alegação dentro da banda:** com a chave de época única (item 7 da Decisão), um membro aprovado forja o cabeçalho, inclusive o do líder. **Pede uma emenda a esta ADR — decisão do dono, ainda não tomada:** autenticar o que só o líder pode mandar (chave por par derivada na aprovação, ou assinatura do líder). Até lá o limite é **executável** (teste `limite_conhecido_o_remetente_e_uma_alegacao_dentro_da_banda`) e a sessão cifrada **não deve governar o palco**.
+- **Auditoria de segurança** ([relatório](../audit/2026-12-14-pareamento-da-banda.pdf)): 0 críticos, 0 altos, **1 média**. **A-1 — o remetente é uma alegação dentro da banda:** com a chave de época única (item 7 da Decisão), um membro aprovado forja o cabeçalho, inclusive o do líder. **Fechado pela Emenda 1** (abaixo, aceita pelo dono em 2026-12-14): a chave passou a ser por par e o teste do limite conhecido foi trocado por testes que provam a recusa da forja.
 - **Não feito:** ponte FFI, transporte do pareamento, ligação da cifra à sessão do app, telas, pacotes de QR/câmera/cofre, permissões, Bluetooth (S7) e rede em celulares (S8). A ADR continua aceita e **não implementada por inteiro**.
+
+## Emenda 1 (2026-12-14) — chave de sessão por par (host–membro)
+
+**Por quê.** A auditoria do núcleo ([relatório](../audit/2026-12-14-pareamento-da-banda.pdf)) achou o **A-1**: com a chave de época única do item 7, o AEAD prova "veio de alguém da banda", não "veio deste membro", e um membro aprovado forja o cabeçalho, inclusive o do líder. Como o v1 é uma **estrela em unicast com o host como líder** (P3; ADR-0035, emenda 2), a chave pode ser **por par**.
+
+**Decisão** (substitui os itens 5, 6 e 7 onde diferirem; o resto da ADR vale):
+
+1. **Uma chave por par.** Ao aprovar, o host gera uma chave de **256 bits aleatória e só daquele membro** e a entrega dentro do canal Noise da aprovação, junto com a credencial. Ela **não é derivada** do hash do handshake: esse hash é público para quem observa o handshake, então uma chave dele não seria segredo. Toda aprovação gera chave **nova** (quem sai e volta não reaproveita a velha).
+2. **A mesma chave vale nos dois sentidos do par** (o que o líder manda e o ACK do membro). O nonce de 24 bytes continua sendo remetente ‖ execução ‖ contador, e os dois lados têm remetentes diferentes, então não há nonce repetido. **Não há chave de grupo nem época:** a credencial e a entrega perdem o campo.
+3. **Quem confere o quê.** O host acha o membro **na lista** pelo remetente do cabeçalho e decifra com a chave do par dele; o músico só aceita o **host** como remetente. Um membro que sela como o líder, ou como outro membro, **não decifra no destino** (testado nos testes do host e da sessão, com chaves de teste; as chaves de par de verdade vêm de handshakes reais e saem **distintas por membro**, o que o teste de integração confere). A tela deixa de depender de remetente alegado: quem manda é quem decifra.
+4. **Sair e remover.** **Remover apaga a chave do par** (e o estado volátil dele) e sobe a versão da lista; o host deixa de selar para o removido e de abrir o que ele manda, e **os demais membros não trocam nada** — a chave de cada um é só dele. Sair é o mesmo apagamento, pedido pelo próprio músico. Renovar devolve a lista atual e a **mesma** chave do par.
+5. **Estado.** O host guarda **N chaves de par** (≤ 32) no estado durável, no mesmo cofre que já guarda a semente da banda; o músico guarda **só a dele**. Fio e formatos do estado passam à **versão 2** (nada tinha sido publicado, sem migração).
+
+**Consequências.**
+
+- **Ganho:** A-1 fechado; remover é só apagar uma chave (sem rodar chave para os outros); membro comprometido compromete **só o próprio par**, e não a banda.
+- **Custo 1 — troca de líder.** A ADR-0035 prevê "líder novo assume". Sem chave de grupo, quem assume não tem chave com ninguém: a troca passa a exigir **novo pareamento** (ou uma chave de grupo só para esse caso, que não existe). No v1 o host é o líder (P3) e a transferência é a v1.1 (P8); fica registrado como custo aceito.
+- **Custo 2 — o broadcast não leva estado cifrado.** Um datagrama é selado **para um membro**; um datagrama só não vale para N. O broadcast do transporte passa a servir **só à descoberta** (sem segredo), e a **semeadura dos pares** pelo pareamento (F5.14) vira requisito, não otimização. Quem tentar o broadcast com estado cifrado falha fechado (ninguém abre).
+- **Sem sigilo de encaminhamento** enquanto o par existir (a renovação não gira a chave): igual ao que havia, aceito pelo conteúdo do tráfego (posição e ACK); girar na renovação fica como melhoria.
+
+**Alternativas rejeitadas.** (a) **Assinatura Ed25519 do líder em cada datagrama:** 64 bytes e uma verificação por pacote, e só autentica um sentido (o ACK do membro continuaria sem autor). (b) **Chave de grupo mais chave por par só para o que o líder manda:** duas chaves, duas rotações e mais superfície, para ganhar a troca de líder que o v1 não usa. (c) **Derivar a chave do hash do handshake:** público.
+
+**Provas** ([insight](../insights/2026-12-14-nucleo-do-pareamento-da-banda.md)): **71 testes** do crate (42 unitários + 29 de integração), com a forja do líder e de outro membro recusada, removido que não fala nem ouve, quem ficou que segue sem renovar, aparelho que volta com chave nova e estado reaberto que mantém as chaves; **38 mutações** das regras de segurança, todas pegas; resposta conhecida do fio v2 recalculada por implementação independente; `cargo deny` limpo; auditoria refeita ([relatório](../audit/2026-12-14-pareamento-da-banda.pdf)): **0 críticos, 0 altos, 0 médios em aberto**, A-1 corrigido, A-10 novo (requisito do transporte).
+
+**Status da emenda:** **ACEITA pelo dono em 2026-12-14** ("Aceitar emenda 1"). A leitura que o dono aceitou, exposta no relatório da fatia anterior: a chave por par cobre **os dois sentidos**, **dispensa** a chave de grupo e a época, e custa a troca de líder sem novo pareamento. Implementada no núcleo no mesmo dia; **não tocou** a ponte FFI, o transporte, as telas nem o Bluetooth.
 
 ## Pontos decididos pelo dono (2026-12-14: aceitas as recomendações)
 
