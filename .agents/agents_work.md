@@ -27,6 +27,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### agente/pareamento-qr — Pareamento da banda por QR com aprovação do líder e sessão cifrada (ADR-0037, E-006 F5.11/F5.12)
+- **Início**: 2026-12-14 15:13 (UTC) · **Última atualização**: 2026-12-14 15:13 (UTC)
+- **Repositórios**: app-music · **Branches**: `claude/repo-analysis-setup-7f04db` · **Worktrees**: `.claude/worktrees/repo-analysis-setup-7f04db`
+- **Demanda**: o dono mandou implementar o pareamento por QR (ADR-0037, aceita). Primeiro corte: o **núcleo em Rust** (convite/QR, handshake Noise XK, aprovação, credencial, sair/remover com troca de época, sessão AEAD com janela anti-repetição por remetente) e seus testes negativos; depois a ponte FFI e a camada Dart; telas e BLE vêm em cortes seguintes.
+- **Paths sob edição**: `crates/band_link/**` (crate novo), `Cargo.lock`, `deny.toml` (se preciso), `docs/adr/0037-*.md`, `docs/epics/E-006-palco-conectado.md`, `docs/insights/2026-12-14-*.md`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`, `docs/audit/**`. Não toca `apps/kentron_app` neste corte.
+- **Status**: em andamento
+- **PRs**: nenhum (push é ato do dono)
+
 ### opencode/port-invariantes — invariantes e v2 no app
 - **Início**: 2026-12-13 18:52 (UTC) · **Última atualização**: 2026-12-13 19:05 (UTC)
 - **Repositórios**: app-music · **Branches**: `opencode/port-invariantes` · **Worktrees**: nenhum
