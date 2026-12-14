@@ -1,4 +1,11 @@
 # Changelog
+## [docs] Decisão do dono: tudo o que precisamos será entregue na V1 produtiva; "V2" não é a versão seguinte (2026-12-14)
+
+O dono não confirmou a minha leitura de "V2" como a versão seguinte à V1 produtiva e decidiu: **tudo o que precisamos será
+entregue na V1 produtiva; alpha é alpha, produção é produção**. O ROADMAP, a ADR-0037 e o PENDING deixam de definir "V2" (o
+vocabulário é só alpha, `0.1.0-alpha.N`, e V1 produtiva, `1.0.0`, da ADR-0021); a diretriz de entregar o máximo por estabilidade
+e por funções vale para a V1 produtiva. As entradas antigas deste arquivo que dizem "V2" nesse sentido ficam como histórico.
+Pediu também a resolução dos gaps achados na auditoria da fatia C.
 ## [feat] Autoridade, condutor e sucessão da âncora no `band_link` (fatia C da emenda 2 da ADR-0037) (2026-12-14)
 
 O núcleo da emenda 2, só em Rust e sem aparelho: capacidades por membro (aprovar, remover, conduzir, nomear) e comandos que a
