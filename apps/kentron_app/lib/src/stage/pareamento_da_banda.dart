@@ -50,9 +50,14 @@ const int modoDeCopia = 0xC0;
 
 /// O que o chamador pode mostrar: sempre uma frase, sem segredo.
 class ErroDePareamento implements Exception {
-  const ErroDePareamento(this.mensagem);
+  const ErroDePareamento(this.mensagem, {this.inalcancavel = false});
 
   final String mensagem;
+
+  /// O host **não respondeu à conexão** (fora do ar, outra rede): diferente de um
+  /// host que respondeu e recusou. Quem sonda a cópia do estado precisa distinguir
+  /// as duas coisas para saber se deixou de ser o sucessor.
+  final bool inalcancavel;
 
   @override
   String toString() => mensagem;
@@ -582,6 +587,7 @@ Future<RespostaDoHost> conversarComOHost({
   } on Object {
     throw ErroDePareamento(
       'não consegui falar com o host em ${endereco.address}:$porta',
+      inalcancavel: true,
     );
   }
   final quadros = _Quadros(socket);
@@ -681,6 +687,7 @@ Future<CopiaDaAncora?> pedirCopiaDaAncora({
   } on Object {
     throw ErroDePareamento(
       'não consegui falar com o host em ${endereco.address}:$porta',
+      inalcancavel: true,
     );
   }
   final quadros = _Quadros(socket);

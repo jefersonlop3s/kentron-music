@@ -127,6 +127,17 @@ class AncoraDaBanda implements TransporteDeSessao {
   Future<void> definirCondutor(String? membro) =>
       transporte.definirCondutor(membro);
 
+  /// Tira um membro da banda (apaga a chave do par dele e grava o estado).
+  Future<void> removerMembro(String membro) => transporte.removerMembro(membro);
+
+  /// Designa (ou, com `null`, desfaz) o sucessor.
+  Future<void> designarSucessor(String? membro) =>
+      transporte.designarSucessor(membro);
+
+  /// Dá capacidades (os bits da ponte) a um membro.
+  Future<void> conceder(String membro, int capacidades) =>
+      transporte.conceder(membro, capacidades);
+
   /// Liga o farol da sucessão (só a âncora **nova** o usa).
   void iniciarFarol({
     List<(InternetAddress, int)>? destinos,
@@ -161,6 +172,9 @@ class AncoraDaBanda implements TransporteDeSessao {
 /// A passagem é **manual** (o líder decide, na tela): isto não monitora nada.
 /// Quem chama grava o `host` novo no cofre ([aoPersistir]) e apaga a cópia.
 ///
+/// [aoCriarHost] recebe o `host` assumido assim que ele existe (antes de qualquer
+/// soquete abrir), para o chamador poder gravá-lo em [aoPersistir].
+///
 /// Os membros reencontram a âncora nova pelo farol: [AncoraDaBanda.iniciarFarol]
 /// é ligado aqui. A âncora **antiga**, se ainda estiver de pé, recebe a prova de
 /// geração em [enderecoDaAncoraAntiga] e para.
@@ -178,12 +192,16 @@ Future<AncoraDaBanda> assumirComoAncora({
   Duration toleranciaDoCondutor = const Duration(milliseconds: 500),
   Duration verificacaoDoCondutor = const Duration(milliseconds: 100),
   int Function() agora = agoraEmSegundos,
+  void Function(HostDaBanda host)? aoCriarHost,
 }) async {
   final novo = HostDaBanda.assumir(
     copia: copia,
     aparelho: aparelho,
     filiacao: filiacao,
   );
+  // O app precisa do `host` já aqui: o [aoPersistir] roda antes de a âncora
+  // voltar ao chamador, e é nele que o estado assumido vai ao cofre.
+  aoCriarHost?.call(novo);
   final ancora = await AncoraDaBanda.abrir(
     host: novo,
     porta: porta,

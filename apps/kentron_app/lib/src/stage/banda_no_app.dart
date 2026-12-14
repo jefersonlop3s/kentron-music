@@ -1,0 +1,920 @@
+/// A **banda no app** (ADR-0037, fatia E): o objeto que as telas usam.
+///
+/// Junta o que as fatias A a D entregaram (a ponte, o pareamento, a âncora, o
+/// membro, a sucessão) com o cofre do sistema, e esconde dos widgets os dois
+/// transportes e os segredos: a tela vê **papel**, **membros**, **pedidos** e um
+/// punhado de ações. Nada aqui desenha; tudo aqui é testável com a ponte real e
+/// soquetes no loopback.
+///
+/// O que ele garante:
+/// * o estado durável da banda só vai ao cofre (nunca a arquivo ou log); se o
+///   cofre não grava, a banda **não** é criada nem aceita (sem plano B);
+/// * a âncora e o membro reabrem do cofre ao abrir o app ([restaurar]); a âncora
+///   gira as chaves ao reabrir (A-4) e o membro renova ao abrir e a cada
+///   [intervaloDeRenovacao] (A-7);
+/// * o membro que o líder removeu, ou que outra âncora superou, apaga o que
+///   guardava e fica sabendo disso.
+library;
+
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:kentron_app/src/rust/banda.dart';
+import 'package:kentron_app/src/stage/ancora_da_banda.dart';
+import 'package:kentron_app/src/stage/cofre_da_banda.dart';
+import 'package:kentron_app/src/stage/pareamento_da_banda.dart';
+import 'package:kentron_app/src/stage/sessao_mesh.dart';
+import 'package:kentron_app/src/stage/transporte_da_banda.dart';
+
+/// O que este aparelho é na banda agora.
+enum PapelNaBanda {
+  /// Sem banda: pode criar uma ou entrar numa.
+  nenhum,
+
+  /// A âncora: guarda a chave da banda, retransmite e decide os pedidos.
+  ancora,
+
+  /// Um músico da banda de outra âncora.
+  membro,
+}
+
+/// O que acontece com este aparelho enquanto espera o líder decidir a entrada.
+class EntradaEmCurso {
+  const EntradaEmCurso({this.codigo});
+
+  /// O código de 4 dígitos que o líder confere neste aparelho (nasce depois do
+  /// handshake; antes disso é `null`).
+  final String? codigo;
+}
+
+/// Por que este aparelho saiu da banda **sem o músico ter pedido**.
+enum MotivoDaSaida {
+  /// O líder tirou este aparelho da banda.
+  removido,
+
+  /// Outra âncora assumiu a banda (sucessão): esta deixou de operar.
+  superada,
+}
+
+/// Os endereços IPv4 do aparelho na rede, os **privados primeiro**: é o que o QR
+/// leva ao músico. Vazio quando o aparelho não está em rede nenhuma.
+Future<List<InternetAddress>> enderecosLocaisDoAparelho() async {
+  final interfaces = await NetworkInterface.list(
+    type: InternetAddressType.IPv4,
+    includeLoopback: false,
+    includeLinkLocal: false,
+  );
+  final todos = <InternetAddress>[
+    for (final interface in interfaces) ...interface.addresses,
+  ];
+  todos.sort((a, b) {
+    final pa = enderecoPrivado(a) ? 0 : 1;
+    final pb = enderecoPrivado(b) ? 0 : 1;
+    return pa.compareTo(pb);
+  });
+  return todos;
+}
+
+/// `true` para 10.0.0.0/8, 172.16.0.0/12 e 192.168.0.0/16 (as redes de casa, de
+/// igreja e de palco).
+bool enderecoPrivado(InternetAddress endereco) {
+  final b = endereco.rawAddress;
+  if (b.length != 4) return false;
+  return b[0] == 10 ||
+      (b[0] == 172 && b[1] >= 16 && b[1] <= 31) ||
+      (b[0] == 192 && b[1] == 168);
+}
+
+/// Uma porta UDP livre agora (o músico diz ao host em qual vai escutar).
+Future<int> portaUdpLivreDoAparelho() async {
+  final soquete = await RawDatagramSocket.bind(InternetAddress.anyIPv4, 0);
+  final porta = soquete.port;
+  soquete.close();
+  return porta;
+}
+
+class BandaNoApp extends ChangeNotifier {
+  BandaNoApp({
+    required CofreDeSegredos cofre,
+    Future<List<InternetAddress>> Function() enderecosLocais =
+        enderecosLocaisDoAparelho,
+    int Function() agora = agoraEmSegundos,
+    this.portaDaAncora = TransporteDoLider.portaPadrao,
+    this.portaDoFarol = portaPadraoDoFarol,
+    this.intervaloDeRenovacao = const Duration(minutes: 10),
+    this.intervaloDaCopia = const Duration(seconds: 30),
+    this.intervaloDoPainel = const Duration(seconds: 1),
+    this.esperaDaAprovacao = const Duration(minutes: 10),
+    this.intervaloDeOla = const Duration(seconds: 3),
+    this.batidaDoCondutor = const Duration(milliseconds: 150),
+    this.toleranciaDoCondutor = const Duration(milliseconds: 500),
+    this.verificacaoDoCondutor = const Duration(milliseconds: 100),
+    this.destinosDoFarol,
+    this.intervaloDoFarol = const Duration(seconds: 1),
+    this.duracaoDoFarol = const Duration(seconds: 60),
+  }) : _cofre = cofre,
+       _enderecosLocais = enderecosLocais,
+       _agora = agora;
+
+  final CofreDeSegredos _cofre;
+  final Future<List<InternetAddress>> Function() _enderecosLocais;
+  final int Function() _agora;
+
+  /// A porta da âncora (UDP da sessão e TCP do pareamento; a do QR).
+  final int portaDaAncora;
+
+  /// A porta em que o membro escuta o farol da âncora nova (`null`: não escuta).
+  final int? portaDoFarol;
+
+  /// De quanto em quanto tempo o membro troca a chave do par (A-7).
+  final Duration intervaloDeRenovacao;
+
+  /// De quanto em quanto tempo o membro pede a cópia do estado da âncora. Quem
+  /// não é o sucessor recebe uma recusa e segue; quem é, recebe a cópia só se o
+  /// estado mudou.
+  final Duration intervaloDaCopia;
+
+  /// De quanto em quanto tempo o painel confere se algo mudou (membros, pedidos).
+  final Duration intervaloDoPainel;
+  final Duration esperaDaAprovacao;
+  final Duration intervaloDeOla;
+  final Duration batidaDoCondutor;
+  final Duration toleranciaDoCondutor;
+  final Duration verificacaoDoCondutor;
+
+  /// Para onde a âncora **nova** manda o farol depois de assumir (`null`: o
+  /// broadcast da rede na porta padrão). Só o teste muda.
+  final List<(InternetAddress, int)>? destinosDoFarol;
+  final Duration intervaloDoFarol;
+  final Duration duracaoDoFarol;
+
+  static const String _chaveDoAparelho = 'aparelho';
+  static const String _chaveDoEstado = 'estado';
+
+  PapelNaBanda _papel = PapelNaBanda.nenhum;
+  AparelhoDaBanda? _aparelho;
+  HostDaBanda? _host;
+  AncoraDaBanda? _ancora;
+  FiliacaoDaBanda? _filiacao;
+  TransporteDoMembro? _membro;
+  BandaGuardada? _guardada;
+  ConviteGerado? _convite;
+  EntradaEmCurso? _entrada;
+  MotivoDaSaida? _saida;
+  String? _erro;
+  bool _restaurada = false;
+  bool _fechada = false;
+  bool _assumindo = false;
+  String _nome = '';
+  List<MembroVisto> _membros = const <MembroVisto>[];
+  List<PedidoVisto> _pedidos = const <PedidoVisto>[];
+  String? _condutor;
+  String? _sucessor;
+  StreamSubscription<PedidoVisto>? _assinaturaDosPedidos;
+  Timer? _painel;
+  String _assinaturaDoPainel = '';
+  Future<void> _fila = Future<void>.value();
+
+  // ------------------------------------------------------------ o que a tela vê
+
+  PapelNaBanda get papel => _papel;
+
+  /// O estado já foi lido do cofre (antes disso a tela espera).
+  bool get restaurada => _restaurada;
+
+  /// O nome da banda (vazio sem banda).
+  String get nomeDaBanda => _nome;
+
+  /// Quem está na banda (a lista do host para a âncora; a da última renovação
+  /// para o membro).
+  List<MembroVisto> get membros => _membros;
+
+  /// Os pedidos de entrada que o líder pode decidir agora (só a âncora).
+  List<PedidoVisto> get pedidos => _pedidos;
+
+  /// A chave de quem conduz a sessão (`null`: a própria âncora).
+  String? get condutor => _condutor;
+
+  /// A chave do sucessor designado (a âncora a conhece; o membro só sabe se é ele).
+  String? get sucessor => _sucessor;
+
+  /// A chave pública deste aparelho (como a lista de membros o identifica).
+  String? get minhaChave => _aparelho?.publica();
+
+  /// Este aparelho guarda a cópia do estado da âncora e pode assumir.
+  bool get souSucessor =>
+      _papel == PapelNaBanda.membro && (_guardada?.copia != null);
+
+  /// Este aparelho publica a sessão agora: a âncora sem outro condutor, ou o
+  /// membro que a âncora fez condutor.
+  bool get possoPublicar => switch (_papel) {
+    PapelNaBanda.ancora => _condutor == null,
+    PapelNaBanda.membro => _membro?.souCondutor ?? false,
+    PapelNaBanda.nenhum => false,
+  };
+
+  /// O convite aberto (o QR), se há um e ainda vale.
+  ConviteGerado? get convite {
+    final c = _convite;
+    final host = _host;
+    if (c == null || host == null) return null;
+    return host.conviteAtivo(agora: _agora()) ? c : null;
+  }
+
+  /// Esperando o líder decidir a entrada deste aparelho.
+  EntradaEmCurso? get entrada => _entrada;
+
+  /// Por que o aparelho saiu da banda sem pedir (a tela avisa uma vez).
+  MotivoDaSaida? get saida => _saida;
+
+  /// A última falha, em uma frase sem segredo (a tela a mostra e [limparErro]).
+  String? get erro => _erro;
+
+  /// O transporte da sessão ao vivo (o que a leitura usa), se há banda.
+  TransporteDeSessao? get transporte => switch (_papel) {
+    PapelNaBanda.ancora => _ancora,
+    PapelNaBanda.membro => _membro,
+    PapelNaBanda.nenhum => null,
+  };
+
+  void limparErro() {
+    if (_erro == null) return;
+    _erro = null;
+    notifyListeners();
+  }
+
+  void reconhecerSaida() {
+    if (_saida == null) return;
+    _saida = null;
+    notifyListeners();
+  }
+
+  // ------------------------------------------------------------ ciclo de vida
+
+  /// Roda uma operação por vez: duas ações da tela não se atropelam.
+  Future<T> _exclusivo<T>(Future<T> Function() operacao) {
+    final concluida = Completer<T>();
+    _fila = _fila.then((_) async {
+      try {
+        concluida.complete(await operacao());
+      } on Object catch (erro, pilha) {
+        concluida.completeError(erro, pilha);
+      }
+    });
+    return concluida.future;
+  }
+
+  /// Lê o cofre e reabre a banda que este aparelho tinha: a âncora volta a
+  /// escutar (girando as chaves, porque a janela anti-repetição não sobrevive ao
+  /// app) e o membro volta a falar com ela. Sem estado guardado, fica sem banda.
+  Future<void> restaurar() => _exclusivo(() async {
+    if (_restaurada || _fechada) return;
+    try {
+      final bytes = await _cofre.ler(_chaveDoEstado);
+      if (bytes != null) {
+        final guardada = BandaGuardada.decodificar(bytes);
+        await _abrirGuardada(guardada);
+      }
+    } on ErroDeCofre catch (e) {
+      _erro = e.mensagem;
+    } on Object catch (e) {
+      _erro = 'a banda guardada não abriu: $e';
+    } finally {
+      _restaurada = true;
+      notifyListeners();
+    }
+  });
+
+  Future<AparelhoDaBanda> _garantirAparelho() async {
+    final existente = _aparelho;
+    if (existente != null) return existente;
+    final bytes = await _cofre.ler(_chaveDoAparelho);
+    final AparelhoDaBanda aparelho;
+    if (bytes != null) {
+      try {
+        aparelho = AparelhoDaBanda.doCofre(bytes: bytes);
+      } on Object {
+        throw const ErroDeCofre('a identidade guardada do aparelho não abriu');
+      }
+    } else {
+      aparelho = AparelhoDaBanda.gerar();
+      await _cofre.gravar(_chaveDoAparelho, aparelho.paraOCofre());
+    }
+    _aparelho = aparelho;
+    return aparelho;
+  }
+
+  Future<void> _abrirGuardada(BandaGuardada guardada) async {
+    final aparelho = await _garantirAparelho();
+    switch (guardada.papel) {
+      case PapelGuardado.ancora:
+        final host = HostDaBanda.doCofre(bytes: guardada.host!);
+        _nome = guardada.nome!;
+        await _abrirAncora(host, reaberturaDoCofre: true);
+      case PapelGuardado.membro:
+        final filiacao = FiliacaoDaBanda.doCofre(bytes: guardada.filiacao!);
+        _guardada = guardada;
+        await _abrirMembro(
+          filiacao: filiacao,
+          aparelho: aparelho,
+          endereco: InternetAddress(guardada.ip!),
+          porta: guardada.porta!,
+          renovarAoAbrir: true,
+        );
+    }
+  }
+
+  // ------------------------------------------------------------ a âncora
+
+  /// Cria a banda: este aparelho vira a âncora e o primeiro membro.
+  Future<void> criar({
+    required String nomeDaBanda,
+    required String nomeDoAparelho,
+  }) => _exclusivo(() async {
+    if (_papel != PapelNaBanda.nenhum || _entrada != null) {
+      throw const ErroDePareamento('este aparelho já está numa banda');
+    }
+    final nomeB = nomeDaBanda.trim();
+    final nomeA = nomeDoAparelho.trim();
+    if (nomeB.isEmpty || nomeA.isEmpty) {
+      throw const ErroDePareamento('a banda e o aparelho precisam de um nome');
+    }
+    await _garantirAparelho();
+    final host = HostDaBanda.criar(
+      bandaNome: nomeB,
+      nomeDoAparelho: nomeA,
+      agora: _agora(),
+    );
+    // Primeiro o cofre: se ele não grava, a banda não existe.
+    await _cofre.gravar(
+      _chaveDoEstado,
+      BandaGuardada.ancora(host: host.paraOCofre(), nome: nomeB).codificar(),
+    );
+    _nome = nomeB;
+    try {
+      await _abrirAncora(host, reaberturaDoCofre: false);
+    } on Object {
+      await _apagarEstado();
+      rethrow;
+    }
+    _saida = null;
+    notifyListeners();
+  });
+
+  Future<void> _abrirAncora(
+    HostDaBanda host, {
+    required bool reaberturaDoCofre,
+    AncoraDaBanda? jaAberta,
+  }) async {
+    _host = host;
+    final ancora =
+        jaAberta ??
+        await AncoraDaBanda.abrir(
+          host: host,
+          porta: portaDaAncora,
+          aoPersistir: _gravarHost,
+          aoRebaixar: _aoSerSuperada,
+          toleranciaDoCondutor: toleranciaDoCondutor,
+          verificacaoDoCondutor: verificacaoDoCondutor,
+          reaberturaDoCofre: reaberturaDoCofre,
+          agora: _agora,
+        );
+    _ancora = ancora;
+    _papel = PapelNaBanda.ancora;
+    _assinaturaDosPedidos = ancora.novosPedidos.listen((_) => _atualizar());
+    _iniciarPainel();
+    _atualizar(forcar: true);
+  }
+
+  /// A âncora manda gravar sempre que o estado durável mudou. Falha do cofre
+  /// **não** pode estourar na zona do transporte: vira o erro que a tela mostra.
+  Future<void> _gravarHost() async {
+    final host = _host;
+    if (host == null || (_papel != PapelNaBanda.ancora && !_assumindo)) return;
+    try {
+      await _cofre.gravar(
+        _chaveDoEstado,
+        BandaGuardada.ancora(host: host.paraOCofre(), nome: _nome).codificar(),
+      );
+    } on ErroDeCofre catch (e) {
+      _erro = e.mensagem;
+      notifyListeners();
+    }
+  }
+
+  void _aoSerSuperada() {
+    unawaited(
+      _exclusivo(() async {
+        if (_papel != PapelNaBanda.ancora) return;
+        // A banda tem outra âncora: o que este aparelho guardava está superado.
+        // Não se reabre do cofre uma âncora que já foi superada.
+        await _fecharTudo();
+        await _apagarEstado();
+        _saida = MotivoDaSaida.superada;
+        notifyListeners();
+      }),
+    );
+  }
+
+  /// O texto do QR: a banda, a rota `ip:porta` e um token de uso único. Gera um
+  /// convite **novo** a cada chamada; o anterior deixa de valer.
+  Future<ConviteGerado> convidar({int validadeEmSegundos = 600}) =>
+      _exclusivo(() async {
+        final host = _host;
+        if (_papel != PapelNaBanda.ancora || host == null) {
+          throw const ErroDePareamento('só a âncora convida');
+        }
+        final enderecos = await _enderecosLocais();
+        if (enderecos.isEmpty) {
+          throw const ErroDePareamento(
+            'o aparelho não está numa rede: ligue o Wi-Fi para convidar',
+          );
+        }
+        final convite = host.convidar(
+          agora: _agora(),
+          validadeEmSegundos: validadeEmSegundos,
+          ip: enderecos.first.address,
+          porta: _ancora!.porta,
+        );
+        _convite = convite;
+        await _gravarHost();
+        notifyListeners();
+        return convite;
+      });
+
+  /// Fecha o convite aberto: o QR para de valer na hora.
+  Future<void> encerrarConvite() => _exclusivo(() async {
+    _host?.encerrarConvite();
+    _convite = null;
+    await _gravarHost();
+    notifyListeners();
+  });
+
+  Future<void> aprovar(String pedidoId) => _exclusivo(() async {
+    await _ancoraOuErro().aprovar(pedidoId);
+    _atualizar(forcar: true);
+  });
+
+  Future<void> recusar(String pedidoId) => _exclusivo(() async {
+    await _ancoraOuErro().recusar(pedidoId);
+    _atualizar(forcar: true);
+  });
+
+  /// Tira um músico da banda (a chave do par dele é apagada).
+  Future<void> remover(String membro) => _exclusivo(() async {
+    await _ancoraOuErro().removerMembro(membro);
+    _atualizar(forcar: true);
+  });
+
+  /// Passa a condução a um músico (dando-lhe antes a capacidade de conduzir, se
+  /// não a tem) ou, com `null`, devolve à âncora.
+  Future<void> definirCondutor(String? membro) => _exclusivo(() async {
+    final ancora = _ancoraOuErro();
+    if (membro != null) {
+      final atual = _membros.where((m) => m.chave == membro).firstOrNull;
+      if (atual == null) {
+        throw const ErroDePareamento('esse músico não está na banda');
+      }
+      if (atual.capacidades & capacidadeConduzir == 0) {
+        await ancora.conceder(membro, capacidadeConduzir);
+      }
+    }
+    await ancora.definirCondutor(membro);
+    _atualizar(forcar: true);
+  });
+
+  /// Designa o músico que guarda a cópia do estado e pode assumir a banda (ou,
+  /// com `null`, desfaz). Trocar ou desfazer gira a chave de todos.
+  Future<void> designarSucessor(String? membro) => _exclusivo(() async {
+    await _ancoraOuErro().designarSucessor(membro);
+    _atualizar(forcar: true);
+  });
+
+  /// Desfaz a banda **neste aparelho** (a âncora para e apaga o que guardava): os
+  /// músicos ficam sem âncora e precisam de outra para continuar.
+  Future<void> encerrarBanda() => _exclusivo(() async {
+    if (_papel != PapelNaBanda.ancora) {
+      throw const ErroDePareamento('só a âncora encerra a banda');
+    }
+    await _fecharTudo();
+    await _apagarEstado();
+    notifyListeners();
+  });
+
+  AncoraDaBanda _ancoraOuErro() {
+    final ancora = _ancora;
+    if (_papel != PapelNaBanda.ancora || ancora == null || ancora.rebaixada) {
+      throw const ErroDePareamento('este aparelho não é a âncora da banda');
+    }
+    return ancora;
+  }
+
+  // ------------------------------------------------------------ o membro
+
+  /// Entra numa banda pelo texto do QR (ou colado). Devolve quando o líder
+  /// decide: aprovado, o aparelho vira membro e o transporte da sessão abre;
+  /// recusado ou sem resposta, a falha sobe como [ErroDePareamento].
+  Future<void> entrar({
+    required String convite,
+    required String nomeDoAparelho,
+  }) async {
+    if (_papel != PapelNaBanda.nenhum || _entrada != null) {
+      throw const ErroDePareamento('este aparelho já está numa banda');
+    }
+    final nome = nomeDoAparelho.trim();
+    if (nome.isEmpty) {
+      throw const ErroDePareamento('o aparelho precisa de um nome');
+    }
+    _entrada = const EntradaEmCurso();
+    _saida = null;
+    notifyListeners();
+    try {
+      final aparelho = await _garantirAparelho();
+      final portaUdp = await portaUdpLivreDoAparelho();
+      final resposta = await entrarNaBanda(
+        convite: convite,
+        aparelho: aparelho,
+        nome: nome,
+        portaUdp: portaUdp,
+        agora: _agora,
+        aoTerCodigo: (codigo) {
+          _entrada = EntradaEmCurso(codigo: codigo);
+          notifyListeners();
+        },
+        esperaDaAprovacao: esperaDaAprovacao,
+      );
+      final filiacao = resposta.filiacao;
+      if (resposta.tipo == TipoDeResposta.recusado) {
+        throw const ErroDePareamento('o líder recusou a entrada');
+      }
+      if (resposta.tipo != TipoDeResposta.aprovado || filiacao == null) {
+        throw const ErroDePareamento('o host respondeu algo que não entendi');
+      }
+      await _exclusivo(() async {
+        final guardada = BandaGuardada.membro(
+          filiacao: filiacao.paraOCofre(),
+          ip: resposta.endereco.address,
+          porta: resposta.porta,
+        );
+        try {
+          await _cofre.gravar(_chaveDoEstado, guardada.codificar());
+        } on Object {
+          // Aprovado no host, mas este aparelho não consegue guardar a chave:
+          // avisa o host que está saindo e entrega a falha.
+          await _avisarSaida(
+            filiacao,
+            aparelho,
+            resposta.endereco,
+            resposta.porta,
+          );
+          rethrow;
+        }
+        _guardada = guardada;
+        await _abrirMembro(
+          filiacao: filiacao,
+          aparelho: aparelho,
+          endereco: resposta.endereco,
+          porta: resposta.porta,
+          portaUdp: portaUdp,
+          renovarAoAbrir: false,
+        );
+      });
+    } finally {
+      _entrada = null;
+      notifyListeners();
+    }
+  }
+
+  Future<void> _abrirMembro({
+    required FiliacaoDaBanda filiacao,
+    required AparelhoDaBanda aparelho,
+    required InternetAddress endereco,
+    required int porta,
+    int portaUdp = 0,
+    required bool renovarAoAbrir,
+  }) async {
+    final membro = await TransporteDoMembro.abrir(
+      filiacao: filiacao,
+      aparelho: aparelho,
+      endereco: endereco,
+      portaDoHost: porta,
+      porta: portaUdp,
+      intervaloDeOla: intervaloDeOla,
+      batidaDoCondutor: batidaDoCondutor,
+      portaDoFarol: portaDoFarol,
+      intervaloDeRenovacao: intervaloDeRenovacao,
+      renovarAoAbrir: renovarAoAbrir,
+      aoRenovar: _aoRenovar,
+      aoSerRemovido: _aoSerRemovido,
+    );
+    _filiacao = filiacao;
+    _membro = membro;
+    _papel = PapelNaBanda.membro;
+    membro.sincronizarCopia(
+      aoReceber: _aoReceberCopia,
+      aoFalhar: _aoFalharACopia,
+      intervalo: intervaloDaCopia,
+    );
+    _iniciarPainel();
+    _atualizar(forcar: true);
+  }
+
+  /// A renovação trouxe a filiação nova (chave do par e lista novas): grava.
+  Future<void> _aoRenovar(Uint8List bytes) async {
+    final guardada = _guardada;
+    if (guardada == null || _papel != PapelNaBanda.membro) return;
+    try {
+      _filiacao = FiliacaoDaBanda.doCofre(bytes: bytes);
+      final nova = guardada.comFiliacao(bytes);
+      await _cofre.gravar(_chaveDoEstado, nova.codificar());
+      _guardada = nova;
+    } on ErroDeCofre catch (e) {
+      _erro = e.mensagem;
+    } on Object catch (e) {
+      _erro = 'a renovação da chave não foi guardada: $e';
+    }
+    _atualizar(forcar: true);
+  }
+
+  Future<void> _aoReceberCopia(CopiaDaAncora copia) async {
+    final guardada = _guardada;
+    if (guardada == null || _papel != PapelNaBanda.membro) return;
+    try {
+      final nova = guardada.comCopia(copia.paraOCofre());
+      await _cofre.gravar(_chaveDoEstado, nova.codificar());
+      _guardada = nova;
+    } on ErroDeCofre catch (e) {
+      _erro = e.mensagem;
+    }
+    _atualizar(forcar: true);
+  }
+
+  /// A sondagem da cópia não deu. Se a âncora **respondeu e recusou** e este
+  /// aparelho guardava uma cópia, ele deixou de ser o sucessor: apaga a cópia.
+  /// Se a âncora só não respondeu, nada muda (a cópia guardada continua valendo
+  /// para assumir justamente nesse caso).
+  void _aoFalharACopia(Object erro) {
+    final guardada = _guardada;
+    if (guardada == null || guardada.copia == null) return;
+    if (erro is ErroDePareamento && erro.inalcancavel) return;
+    unawaited(
+      _exclusivo(() async {
+        final atual = _guardada;
+        if (atual == null || atual.copia == null) return;
+        try {
+          final nova = atual.comCopia(null);
+          await _cofre.gravar(_chaveDoEstado, nova.codificar());
+          _guardada = nova;
+        } on ErroDeCofre catch (e) {
+          _erro = e.mensagem;
+        }
+        _atualizar(forcar: true);
+      }),
+    );
+  }
+
+  void _aoSerRemovido() {
+    unawaited(
+      _exclusivo(() async {
+        if (_papel != PapelNaBanda.membro) return;
+        await _fecharTudo();
+        await _apagarEstado();
+        _saida = MotivoDaSaida.removido;
+        notifyListeners();
+      }),
+    );
+  }
+
+  /// O membro sai da banda: avisa a âncora e apaga o que guardava, **de qualquer
+  /// jeito** (se a âncora está fora do ar, a saída vale só aqui).
+  Future<void> sair() => _exclusivo(() async {
+    if (_papel != PapelNaBanda.membro) {
+      throw const ErroDePareamento('este aparelho não é membro de uma banda');
+    }
+    final filiacao = _filiacao;
+    final guardada = _guardada;
+    final aparelho = _aparelho;
+    if (filiacao != null && guardada != null && aparelho != null) {
+      await _avisarSaida(
+        filiacao,
+        aparelho,
+        InternetAddress(guardada.ip!),
+        guardada.porta!,
+      );
+    }
+    await _fecharTudo();
+    await _apagarEstado();
+    notifyListeners();
+  });
+
+  Future<void> _avisarSaida(
+    FiliacaoDaBanda filiacao,
+    AparelhoDaBanda aparelho,
+    InternetAddress endereco,
+    int porta,
+  ) async {
+    try {
+      await conversarComOHost(
+        musico: MusicoEmEntrada.sair(filiacao: filiacao, aparelho: aparelho),
+        endereco: endereco,
+        porta: porta,
+        aparelho: aparelho,
+        limiteDoPasso: const Duration(seconds: 3),
+      );
+    } on Object {
+      // A âncora não respondeu: a saída vale neste aparelho; ela perceberá o
+      // silêncio. Quem chama apaga a filiação de qualquer jeito.
+    }
+  }
+
+  /// O sucessor **assume** a banda (manual): com a cópia que guarda, vira a
+  /// âncora e entrega a prova de geração à antiga. A passagem é decisão do líder
+  /// (ou de quem o substitui); isto não monitora nada.
+  Future<void> assumir() => _exclusivo(() async {
+    final guardada = _guardada;
+    final filiacao = _filiacao;
+    final aparelho = _aparelho;
+    final copiaBytes = guardada?.copia;
+    if (_papel != PapelNaBanda.membro ||
+        guardada == null ||
+        filiacao == null ||
+        aparelho == null ||
+        copiaBytes == null) {
+      throw const ErroDePareamento('este aparelho não guarda a cópia da banda');
+    }
+    final copia = CopiaDaAncora.doCofre(bytes: copiaBytes);
+    final nomeAntes = _nome;
+    _nome = filiacao.bandaNome();
+    final antiga = (InternetAddress(guardada.ip!), guardada.porta!);
+    final AncoraDaBanda ancora;
+    // O `assumirComoAncora` grava o estado assumido (o `aoPersistir`) antes de
+    // ligar o farol, que é como os membros reencontram a âncora; o transporte de
+    // membro só fecha depois que a âncora abriu: se ela não abre, o aparelho
+    // segue membro.
+    _assumindo = true;
+    try {
+      ancora = await assumirComoAncora(
+        copia: copia,
+        aparelho: aparelho,
+        filiacao: filiacao,
+        porta: portaDaAncora,
+        aoCriarHost: (host) => _host = host,
+        aoPersistir: _gravarHost,
+        aoRebaixar: _aoSerSuperada,
+        enderecoDaAncoraAntiga: antiga,
+        destinosDoFarol: destinosDoFarol,
+        intervaloDoFarol: intervaloDoFarol,
+        duracaoDoFarol: duracaoDoFarol,
+        toleranciaDoCondutor: toleranciaDoCondutor,
+        verificacaoDoCondutor: verificacaoDoCondutor,
+        agora: _agora,
+      );
+    } on Object {
+      _host = null;
+      _nome = nomeAntes;
+      // Se o cofre já recebeu o estado assumido mas a âncora não abriu, o que ele
+      // guarda é o de membro de volta (a cópia segue valendo).
+      try {
+        await _cofre.gravar(_chaveDoEstado, guardada.codificar());
+      } on ErroDeCofre catch (e) {
+        _erro = e.mensagem;
+      }
+      rethrow;
+    } finally {
+      _assumindo = false;
+    }
+    await _fecharMembro();
+    _guardada = null;
+    _filiacao = null;
+    // `assumirComoAncora` já mandou gravar o host (a âncora é a dona do estado).
+    await _abrirAncora(ancora.host, reaberturaDoCofre: false, jaAberta: ancora);
+    notifyListeners();
+  });
+
+  // ------------------------------------------------------------ painel
+
+  void _iniciarPainel() {
+    _painel?.cancel();
+    _painel = Timer.periodic(intervaloDoPainel, (_) => _atualizar());
+  }
+
+  void _atualizar({bool forcar = false}) {
+    if (_fechada) return;
+    List<MembroVisto> membros = const <MembroVisto>[];
+    List<PedidoVisto> pedidos = const <PedidoVisto>[];
+    String nome = '';
+    String? condutor;
+    String? sucessor;
+    try {
+      switch (_papel) {
+        case PapelNaBanda.ancora:
+          final host = _host;
+          final ancora = _ancora;
+          if (host == null || ancora == null) return;
+          membros = host.membros();
+          pedidos = ancora.pedidosVivos();
+          condutor = host.condutor();
+          sucessor = host.sucessor();
+          nome = _nome;
+        case PapelNaBanda.membro:
+          final filiacao = _filiacao;
+          if (filiacao == null) return;
+          membros = filiacao.membros();
+          condutor = _membro?.condutorAtual;
+          nome = filiacao.bandaNome();
+        case PapelNaBanda.nenhum:
+          break;
+      }
+    } on Object {
+      // O host foi superado ou fechado entre dois tiques: o próximo tique (ou a
+      // ação que o fechou) acerta a tela.
+      return;
+    }
+    final assinatura = [
+      _papel.name,
+      nome,
+      condutor ?? '',
+      sucessor ?? '',
+      _guardada?.copia != null ? 'c' : '-',
+      for (final m in membros) '${m.chave}:${m.nome}:${m.capacidades}',
+      '|',
+      for (final p in pedidos) p.id,
+    ].join(',');
+    if (!forcar && assinatura == _assinaturaDoPainel) return;
+    _assinaturaDoPainel = assinatura;
+    _nome = nome;
+    _membros = membros;
+    _pedidos = pedidos;
+    _condutor = condutor;
+    _sucessor = sucessor;
+    notifyListeners();
+  }
+
+  // ------------------------------------------------------------ fechar
+
+  Future<void> _fecharMembro() async {
+    final membro = _membro;
+    _membro = null;
+    await membro?.fechar();
+  }
+
+  Future<void> _fecharTudo() async {
+    _painel?.cancel();
+    _painel = null;
+    await _assinaturaDosPedidos?.cancel();
+    _assinaturaDosPedidos = null;
+    await _fecharMembro();
+    final ancora = _ancora;
+    _ancora = null;
+    await ancora?.fechar();
+    _host = null;
+    _filiacao = null;
+    _guardada = null;
+    _convite = null;
+    _papel = PapelNaBanda.nenhum;
+    _nome = '';
+    _membros = const <MembroVisto>[];
+    _pedidos = const <PedidoVisto>[];
+    _condutor = null;
+    _sucessor = null;
+    _assinaturaDoPainel = '';
+  }
+
+  /// Apaga a banda do cofre (a identidade do aparelho fica: ela não é da banda).
+  Future<void> _apagarEstado() async {
+    try {
+      await _cofre.apagar(_chaveDoEstado);
+    } on ErroDeCofre catch (e) {
+      _erro = e.mensagem;
+    }
+  }
+
+  /// Esquece a banda neste aparelho (o que o cofre guardava e o que está aberto),
+  /// sem avisar ninguém. É a saída de quem não consegue mais abrir a que tinha.
+  Future<void> esquecer() => _exclusivo(() async {
+    await _fecharTudo();
+    await _apagarEstado();
+    _erro = null;
+    notifyListeners();
+  });
+
+  /// Fecha o que está aberto **sem apagar** o que o cofre guarda: é o que
+  /// acontece quando o app fecha. A banda volta no próximo [restaurar].
+  Future<void> fechar() => _exclusivo(() async {
+    _fechada = true;
+    await _fecharTudo();
+  });
+
+  @override
+  void dispose() {
+    unawaited(fechar());
+    super.dispose();
+  }
+}
+
+/// Os bits de capacidade que a ponte usa.
+const int capacidadeAprovar = 1;
+const int capacidadeRemover = 2;
+const int capacidadeConduzir = 4;
+const int capacidadeNomear = 8;

@@ -367,6 +367,34 @@ class TransporteDoLider extends _TransporteUdp {
     _sincronizarCondutor();
   }
 
+  /// A decisão **deste** aparelho (a tela da âncora) de tirar [membro] da banda:
+  /// o mesmo efeito do comando `remover` de um membro com a capacidade. O `host`
+  /// apaga a chave do par, o estado vai ao cofre, a rota some e, se quem saiu
+  /// conduzia, a condução volta à âncora e todos ficam sabendo.
+  Future<void> removerMembro(String membro) async {
+    _host.remover(membro: membro);
+    await _persistir();
+    _esquecerQuemSaiu();
+    _sincronizarCondutor();
+  }
+
+  /// A âncora designa (ou, com `null`, desfaz) o sucessor. Trocar ou desfazer
+  /// gira as chaves de todos os pares; cada membro busca a nova renovando.
+  Future<void> designarSucessor(String? membro) async {
+    _host.designarSucessor(membro: membro);
+    await _persistir();
+  }
+
+  /// A âncora dá capacidades (os bits da ponte) a um membro.
+  Future<void> conceder(String membro, int capacidades) async {
+    _host.conceder(
+      membro: membro,
+      capacidades: capacidades,
+      agora: _agora(),
+    );
+    await _persistir();
+  }
+
   /// Manda o aviso de condutor a todos agora (o teste o usa para provar que o aviso
   /// em massa chega; em produção ele sai sozinho quando a condução muda).
   @visibleForTesting
