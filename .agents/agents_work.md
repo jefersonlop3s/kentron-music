@@ -27,6 +27,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### agente/adr-0037-compat-digest-ble — ADR-0037: compatibilidade (digest, BLE, aparelhos) e rota até a VM
+- **Início**: 2026-12-14 11:27 (UTC) · **Última atualização**: 2026-12-14 11:27 (UTC)
+- **Repositórios**: app-music · **Branches**: `claude/repo-analysis-setup-7f04db` · **Worktrees**: `.claude/worktrees/repo-analysis-setup-7f04db`
+- **Demanda**: o dono adotou o `bluetooth_low_energy` e pediu: (1) analisar a compatibilidade do `digest` (snow/chacha20poly1305 × sha2 0.10 do projeto) sem regressão; (2) garantir que o produto funciona nos aparelhos que declara, com segurança; (3) a falha de rota até a VM Windows precisa de terminal real.
+- **Paths sob edição**: `docs/insights/2026-12-14-spike-s8-cripto-e-rede.md`, novo insight de compatibilidade em `docs/insights/`, `docs/adr/0037-*.md`, `docs/runbooks/2026-12-14-spike-s7-bluetooth.md`, `docs/epics/E-006-palco-conectado.md`, `docs/ROADMAP.md`, `docs/PENDING.md`, `CHANGELOG.md`, `tools/spikes/s8-rede/**`. Medições só em cópia no scratchpad (nada em `crates/` nem `apps/`).
+- **Status**: em andamento
+
 
 ### opencode/port-invariantes — invariantes e v2 no app
 - **Início**: 2026-12-13 18:52 (UTC) · **Última atualização**: 2026-12-13 19:05 (UTC)
