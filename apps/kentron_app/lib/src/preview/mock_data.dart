@@ -1072,16 +1072,6 @@ const List<(String, String, String, String)> kNeckPositions =
 
 const List<I18nAxis> kI18nAxes = <I18nAxis>[
   I18nAxis(
-    index: '01',
-    title: 'Idioma da interface',
-    detail: 'Preferência local · pt-BR / en-US / es-419',
-  ),
-  I18nAxis(
-    index: '02',
-    title: 'Notação canônica de acordes',
-    detail: 'Common · Latino · Alemão · Nashville',
-  ),
-  I18nAxis(
     index: '03',
     title: 'Idioma padrão da letra',
     detail: 'Pacote da música · lyrics.pt-BR',

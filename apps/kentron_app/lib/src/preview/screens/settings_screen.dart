@@ -6,8 +6,12 @@ import '../models.dart';
 import '../../design/kentron_theme.dart';
 import '../widgets/common.dart';
 
-/// Ajustes & diagnóstico da prévia — 5 eixos de i18n, telemetria do motor,
-/// cache e gestão de instância (brief: `ajustes_diagn_stico_do_motor`).
+/// Ajustes & diagnóstico da prévia — **só o que o Ajustes real ainda não tem**
+/// (F8.2, ADR-0024 §4): os eixos 03–05 de i18n (idioma da letra, projeção e
+/// fuso), a telemetria do motor, o cache e a gestão de instância (brief:
+/// `ajustes_diagn_stico_do_motor`). Idioma da interface, sistema de notação,
+/// acesso rápido e Sobre já são produto (`stage/ajustes_page.dart`) e saíram
+/// daqui.
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key, this.onReiniciarOnboarding});
 
@@ -19,13 +23,11 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  String _idioma = 'pt-BR';
+  String _idiomaLetra = 'Português (Brasil)';
 
   /// A escolha guarda o **índice** da opção, não o rótulo: o texto vem do ARB e
   /// muda com o idioma — guardar a string faria a seleção "sumir" ao trocar de
   /// língua (F7 da E-004).
-  int _notacao = 0;
-  String _idiomaLetra = 'Português (Brasil)';
   int _projecao = 0;
   String _fuso = 'America/Sao_Paulo';
 
@@ -39,7 +41,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         children: <Widget>[
           Row(
             children: <Widget>[
-              const Pill('5 eixos i18n', color: KentronColors.secondary),
+              const Pill('3 eixos i18n', color: KentronColors.secondary),
               const SizedBox(width: 8),
               Pill(
                 CoreL10n.of(context).settingsEngine,
@@ -57,62 +59,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const SizedBox(height: 8),
           _Eixo(
             eixo: kI18nAxes[0],
-            child: Column(
-              children: <Widget>[
-                for (final idioma in <String>['pt-BR', 'en-US', 'es-419'])
-                  _OpcaoRadio(
-                    label: idioma == 'pt-BR'
-                        ? 'Português (Brasil)'
-                        : idioma == 'en-US'
-                        ? 'English (US)'
-                        : 'Español (Latinoamérica)',
-                    detalhe: idioma,
-                    selecionado: _idioma == idioma,
-                    onTap: () => setState(() => _idioma = idioma),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 8),
-          _Eixo(
-            eixo: kI18nAxes[1],
-            // Radios, não chips (revisão do dono, 2026-12-11): a escolha de
-            // notação é uma só e o radio diz isso; os chips pareciam múltipla.
-            child: RadioGroup<int>(
-              groupValue: _notacao,
-              onChanged: (indice) {
-                if (indice != null) setState(() => _notacao = indice);
-              },
-              child: Material(
-                type: MaterialType.transparency,
-                child: Column(
-                  children: <Widget>[
-                    for (final (indice, notacao) in <String>[
-                      CoreL10n.of(context).settingsNotationCommon,
-                      CoreL10n.of(context).settingsNotationLatin,
-                      CoreL10n.of(context).settingsNotationGerman,
-                      'Nashville (NNS)',
-                    ].indexed)
-                      RadioListTile<int>(
-                        value: indice,
-                        contentPadding: EdgeInsets.zero,
-                        dense: true,
-                        title: Text(
-                          notacao,
-                          style: KentronType.labelSm.copyWith(
-                            color: KentronColors.textPrimary,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          _Eixo(
-            eixo: kI18nAxes[2],
             child: Column(
               children: <Widget>[
                 _OpcaoRadio(
@@ -133,7 +79,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           const SizedBox(height: 8),
           _Eixo(
-            eixo: kI18nAxes[3],
+            eixo: kI18nAxes[1],
             child: Wrap(
               spacing: 8,
               children: <Widget>[
@@ -162,7 +108,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           const SizedBox(height: 8),
           _Eixo(
-            eixo: kI18nAxes[4],
+            eixo: kI18nAxes[2],
             child: Column(
               children: <Widget>[
                 _OpcaoRadio(
@@ -253,40 +199,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
           const SizedBox(height: 14),
-          // Importar e Backup moram em **Ajustes**, não na navegação de topo
-          // (decisão do dono, 2026-12-11). A prévia não finge as telas reais:
-          // aponta que elas já existem no app.
-          SectionTitle(CoreL10n.of(context).settingsAccess),
-          const SizedBox(height: 8),
-          PreviewCard(
-            padding: EdgeInsets.zero,
-            child: Material(
-              type: MaterialType.transparency,
-              child: Column(
-                children: <Widget>[
-                  for (final (icone, rotulo) in <(IconData, String)>[
-                    (
-                      Icons.audio_file_outlined,
-                      CoreL10n.of(context).audioImportTitle,
-                    ),
-                    (
-                      Icons.settings_backup_restore,
-                      CoreL10n.of(context).navBackup,
-                    ),
-                  ])
-                    ListTile(
-                      leading: Icon(icone, color: KentronColors.primary),
-                      title: Text(rotulo, style: KentronType.labelMd),
-                      trailing: Pill(
-                        CoreL10n.of(context).settingsInApp,
-                        color: KentronColors.outline,
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 14),
           SectionTitle(CoreL10n.of(context).settingsInstance),
           const SizedBox(height: 8),
           PreviewCard(
@@ -335,35 +247,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       fontSize: 11,
                     ),
                   ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-          const SectionTitle('Sobre'),
-          const SizedBox(height: 8),
-          PreviewCard(
-            child: Column(
-              children: <Widget>[
-                const KeyValueRow(
-                  label: 'Kentron Music Hub Engine',
-                  value: 'v0.1.0-alpha.1',
-                ),
-                KeyValueRow(
-                  label: CoreL10n.of(context).settingsBinaryTarget,
-                  value: CoreL10n.of(context).settingsPlatform,
-                ),
-                KeyValueRow(
-                  label: CoreL10n.of(context).settingsNotationBridge,
-                  value: 'notation_bundle (Rust/FFI)',
-                ),
-                const KeyValueRow(
-                  label: 'Licença',
-                  value: 'Apache 2.0 · open source',
-                ),
-                const KeyValueRow(
-                  label: 'Prévia de telas',
-                  value: 'ADR-0024 · dados de exemplo',
                 ),
               ],
             ),

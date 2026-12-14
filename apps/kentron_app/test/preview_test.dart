@@ -28,6 +28,12 @@ Widget _envolver(Widget child, {Locale? locale}) => MaterialApp(
   home: child,
 );
 
+/// Acha o texto sem olhar a caixa: o `SectionTitle` da prévia põe tudo em
+/// maiúsculas, e `find.text` exato daria falso negativo.
+Finder _rotulo(String texto) => find.byWidgetPredicate(
+  (w) => w is Text && (w.data ?? '').toLowerCase() == texto.toLowerCase(),
+);
+
 void main() {
   testWidgets('a prévia aberta por cima do app tem saída', (tester) async {
     // Ela é empurrada pelo menu; sem o fechar, o usuário não volta (2026-12-02).
@@ -199,6 +205,44 @@ void main() {
         tester.takeException(),
         isNull,
         reason: 'tela lançou exceção: ${entrada.key}',
+      );
+    }
+  });
+
+  testWidgets('o Ajustes da prévia só guarda o que o app real ainda não tem', (
+    tester,
+  ) async {
+    // F8.2 (ADR-0024 §4): a tela real (`stage/ajustes_page.dart`) já tem idioma,
+    // sistema de notação, acesso rápido e Sobre — isso saiu do mock. Ficam os
+    // eixos 03–05, o diagnóstico e o "reiniciar onboarding", que não existem no
+    // produto. Superfície alta de propósito: o ListView é preguiçoso e um
+    // `findsNothing` fora da janela passaria sem provar nada.
+    tester.view.physicalSize = const Size(800, 6000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(_envolver(const SettingsScreen()));
+    await tester.pump(const Duration(milliseconds: 50));
+
+    for (final fica in <String>[
+      'Idioma padrão da letra',
+      'Projeção & telão',
+      'Fuso & calendário (IANA)',
+      'Diagnóstico do motor MIR',
+      'Gestão da instância & onboarding',
+    ]) {
+      expect(_rotulo(fica), findsOneWidget, reason: 'devia seguir: $fica');
+    }
+    for (final saiu in <String>[
+      'Idioma da interface',
+      'Notação canônica de acordes',
+      'Acesso rápido',
+      'Sobre',
+    ]) {
+      expect(
+        _rotulo(saiu),
+        findsNothing,
+        reason: 'o app real já tem; devia sair do mock: $saiu',
       );
     }
   });
