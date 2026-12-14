@@ -2,9 +2,10 @@ import 'package:flutter/foundation.dart';
 
 /// O estado da **sessão de palco** para o músico (E-006 F2.6).
 ///
-/// Neste incremento a sessão é **local** — o líder é o próprio aparelho. Ela já
-/// tem a posição canônica, o desligar/reSync e a pausa; quando o mesh chegar, o
-/// `canonico` passa a vir do líder e os controles continuam os mesmos.
+/// A sessão é **local** — o líder é o próprio aparelho — e o mesh (ADR-0035) a
+/// alimenta: o seguidor aplica a posição do líder por `aplicarRemoto`, e os
+/// controles são os mesmos. Ela tem a posição canônica, o desligar/reSync e a
+/// pausa.
 enum EstadoDaSessao { sincronizado, livre, pausado }
 
 /// A sessão: a ordem das músicas, a posição **canônica** (a da banda) e a

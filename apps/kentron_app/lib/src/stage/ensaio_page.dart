@@ -12,9 +12,9 @@ import 'package:material_ui/material_ui.dart';
 /// marcado horas antes, com as mesmas músicas — ou ser **avulsa**, escolhendo as
 /// obras na biblioteca (decisão do dono, 2026-12-11).
 ///
-/// A sessão é **local e transitória** neste incremento: ela compõe a ordem e
-/// abre o Modo Palco. A sessão ao vivo (líder → seguidores) é a E-006 e ainda
-/// não existe; esta tela não finge que existe.
+/// A sessão desta tela é **local e transitória**: ela compõe a ordem e abre o
+/// Modo Palco. A sessão ao vivo (líder → seguidores, ADR-0035) já existe e é
+/// ligada no leitor (botão Rede); esta tela não a liga sozinha.
 class EnsaioPage extends StatefulWidget {
   const EnsaioPage({
     super.key,
