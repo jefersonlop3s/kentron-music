@@ -299,6 +299,9 @@ pub enum Controle {
     Copia(Vec<u8>),
     /// Da âncora para quem mandou o comando.
     Resposta(Resposta),
+    /// Da âncora para cada músico: quem conduz a sessão agora (`None`: a própria âncora). Chega
+    /// ao condutor novo (que passa a publicar) e ao antigo (que para), sem mexer em chave nenhuma.
+    Condutor(Option<[u8; 32]>),
 }
 
 impl Controle {
@@ -318,6 +321,10 @@ impl Controle {
             Controle::Resposta(r) => {
                 e.u8(3);
                 r.escrever(&mut e)?;
+            }
+            Controle::Condutor(c) => {
+                e.u8(4);
+                opcional(&mut e, c);
             }
         }
         Ok(e.fim())
@@ -340,6 +347,7 @@ impl Controle {
                 Controle::Copia(b.to_vec())
             }
             3 => Controle::Resposta(Resposta::ler(&mut l)?),
+            4 => Controle::Condutor(ler_opcional(&mut l)?),
             _ => return Err(Erro::Protocolo("controle desconhecido")),
         };
         l.fim()?;
@@ -441,6 +449,13 @@ mod testes {
             Controle::ler(&copia.codificar().unwrap()).unwrap(),
             Some(copia)
         );
+        for condutor in [None, Some(A)] {
+            let aviso = Controle::Condutor(condutor);
+            assert_eq!(
+                Controle::ler(&aviso.codificar().unwrap()).unwrap(),
+                Some(aviso)
+            );
+        }
         // o texto da sessão (JSON) e o vazio não são controle: voltam ao app
         assert_eq!(Controle::ler(br#"{"t":"ola","v":1}"#).unwrap(), None);
         assert_eq!(Controle::ler(&[]).unwrap(), None);
@@ -504,6 +519,15 @@ mod testes {
         assert!(Controle::ler(&mais).is_err());
         assert!(Controle::ler(&[MAGIA_DO_CONTROLE]).is_err());
         assert!(Controle::ler(&[MAGIA_DO_CONTROLE, 9, 0, 0]).is_err());
+        // o aviso do condutor cortado, com sobra ou com marcador de opcional inválido
+        let aviso = Controle::Condutor(Some(A)).codificar().unwrap();
+        for n in 1..aviso.len() {
+            assert!(Controle::ler(&aviso[..n]).is_err(), "aviso cortado em {n}");
+        }
+        let mut sobra = aviso.clone();
+        sobra.push(0);
+        assert!(Controle::ler(&sobra).is_err());
+        assert!(Controle::ler(&[MAGIA_DO_CONTROLE, 4, 2]).is_err());
         // cópia acima do teto
         assert!(Controle::Copia(vec![0; COPIA_MAX + 1]).codificar().is_err());
         let mut grande = vec![MAGIA_DO_CONTROLE, 2];

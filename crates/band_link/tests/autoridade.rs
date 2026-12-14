@@ -517,6 +517,81 @@ fn o_condutor_publica_a_ancora_reemite_e_so_ele_pode() {
 }
 
 #[test]
+fn o_condutor_que_some_passa_a_batuta_ao_proximo_que_pode_conduzir() {
+    let (mut host, ancora, mut ps) = banda(&["Baixo", "Teclado", "Violão", "Bateria"]);
+    let (a, b, c, d) = (ps[0].chave(), ps[1].chave(), ps[2].chave(), ps[3].chave());
+    for i in [0, 1, 3] {
+        dar(&mut host, &ancora, &ps[i], CONDUZIR); // o Violão não pode conduzir
+    }
+    host.definir_condutor(Some(a)).unwrap();
+
+    // o Baixo some: quem vem na lista e pode conduzir é o Teclado
+    assert_eq!(host.falhar_condutor(&[a]).unwrap(), Some(b));
+    assert_eq!(host.condutor(), Some(b));
+    // o Teclado some também: o Violão não pode conduzir, então é a Bateria
+    assert_eq!(host.falhar_condutor(&[a, b]).unwrap(), Some(d));
+    // só o Violão está de pé e não conduz: a condução volta à âncora, que publica de novo
+    assert_eq!(host.falhar_condutor(&[a, b, d]).unwrap(), None);
+    assert_eq!(host.condutor(), None);
+    assert_eq!(host.publicar(b"x").unwrap().len(), 4);
+    // sem condutor membro não há o que falhar
+    assert!(matches!(host.falhar_condutor(&[a]), Err(Erro::Condutor(_))));
+
+    // as chaves não mudaram: o Violão ainda abre o que a âncora sela para ele
+    let dg = host.selar_para(&c, b"{}").unwrap();
+    assert!(ps[2].r.abrir(&dg).is_ok());
+}
+
+#[test]
+fn o_condutor_so_falha_se_estiver_entre_os_ausentes() {
+    let (mut host, ancora, ps) = banda(&["Baixo", "Teclado"]);
+    let (a, b) = (ps[0].chave(), ps[1].chave());
+    dar(&mut host, &ancora, &ps[0], CONDUZIR);
+    dar(&mut host, &ancora, &ps[1], CONDUZIR);
+    host.definir_condutor(Some(a)).unwrap();
+    let antes = host.codificar().unwrap();
+    // o transporte viu o Teclado calar, mas quem conduz é o Baixo: nada muda
+    assert!(matches!(host.falhar_condutor(&[b]), Err(Erro::Condutor(_))));
+    assert!(matches!(host.falhar_condutor(&[]), Err(Erro::Condutor(_))));
+    assert_eq!(host.condutor(), Some(a));
+    assert_eq!(host.codificar().unwrap(), antes, "o estado não muda");
+}
+
+#[test]
+fn o_aviso_do_condutor_chega_a_cada_musico_selado_com_a_chave_dele() {
+    let (mut host, ancora, mut ps) = banda(&["Baixo", "Teclado", "Violão"]);
+    let (a, b) = (ps[0].chave(), ps[1].chave());
+    dar(&mut host, &ancora, &ps[0], CONDUZIR);
+    dar(&mut host, &ancora, &ps[1], CONDUZIR);
+    host.definir_condutor(Some(a)).unwrap();
+
+    let avisos = host.avisar_condutor().unwrap();
+    assert_eq!(avisos.len(), 3, "um por músico, o condutor inclusive");
+    for aviso in &avisos {
+        let p = ps.iter_mut().find(|p| p.chave() == aviso.membro).unwrap();
+        let claro = p.r.abrir(&aviso.datagrama).unwrap().claro;
+        assert_eq!(
+            Controle::ler(&claro).unwrap(),
+            Some(Controle::Condutor(Some(a)))
+        );
+    }
+    // o aviso selado para um não abre para outro
+    let para_o_baixo = avisos.iter().find(|s| s.membro == a).unwrap();
+    assert!(ps[1].r.abrir(&para_o_baixo.datagrama).is_err());
+
+    // depois do failover o aviso leva o condutor novo
+    host.falhar_condutor(&[a]).unwrap();
+    for aviso in host.avisar_condutor().unwrap() {
+        let p = ps.iter_mut().find(|p| p.chave() == aviso.membro).unwrap();
+        let claro = p.r.abrir(&aviso.datagrama).unwrap().claro;
+        assert_eq!(
+            Controle::ler(&claro).unwrap(),
+            Some(Controle::Condutor(Some(b)))
+        );
+    }
+}
+
+#[test]
 fn trocar_o_condutor_nao_mexe_nas_chaves() {
     let (mut host, ancora, mut ps) = banda(&["Baixo", "Teclado"]);
     let (a, b) = (ps[0].chave(), ps[1].chave());
@@ -890,6 +965,8 @@ fn a_ancora_antiga_se_rebaixa_quando_um_membro_traz_a_geracao_nova() {
     assert!(matches!(host.copia_para_sucessor(), Err(Erro::Superado)));
     assert!(matches!(host.designar_sucessor(None), Err(Erro::Superado)));
     assert!(matches!(host.definir_condutor(None), Err(Erro::Superado)));
+    assert!(matches!(host.falhar_condutor(&[a]), Err(Erro::Superado)));
+    assert!(matches!(host.avisar_condutor(), Err(Erro::Superado)));
     assert!(matches!(
         host.executar(&a, Comando::ListarPedidos, T0),
         Err(Erro::Superado)

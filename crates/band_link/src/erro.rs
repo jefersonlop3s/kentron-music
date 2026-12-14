@@ -39,6 +39,8 @@ pub enum Erro {
     Superado,
     /// A sucessão da âncora foi recusada (não há sucessor, não é este aparelho, cópia inválida).
     Sucessao(&'static str),
+    /// A passagem da condução não vale (o condutor não está ausente, ou não há condutor membro).
+    Condutor(&'static str),
 }
 
 impl fmt::Display for Erro {
@@ -61,6 +63,7 @@ impl fmt::Display for Erro {
             Erro::SemPermissao(m) => write!(f, "sem permissão: {m}"),
             Erro::Superado => f.write_str("esta âncora foi substituída por uma geração mais nova"),
             Erro::Sucessao(m) => write!(f, "sucessão recusada: {m}"),
+            Erro::Condutor(m) => write!(f, "condução recusada: {m}"),
         }
     }
 }

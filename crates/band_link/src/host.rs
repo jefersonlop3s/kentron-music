@@ -1026,6 +1026,38 @@ impl Host {
         Ok(())
     }
 
+    /// O condutor sumiu (o transporte viu o silêncio dele): a condução passa ao **próximo membro
+    /// com a capacidade de conduzir** que não esteja entre os `ausentes`, na ordem da lista, ou
+    /// volta à própria âncora se não houver nenhum. Só vale se o condutor atual é um membro **e**
+    /// está entre os `ausentes`: o transporte, que vê o silêncio, não decide quem ficou. As chaves
+    /// não mudam. Devolve o condutor novo (`None`: a âncora).
+    pub fn falhar_condutor(&mut self, ausentes: &[[u8; 32]]) -> Result<Option<[u8; 32]>, Erro> {
+        self.vivo()?;
+        let Some(atual) = self.condutor else {
+            return Err(Erro::Condutor("a âncora é quem conduz"));
+        };
+        if !ausentes.contains(&atual) {
+            return Err(Erro::Condutor("o condutor não está ausente"));
+        }
+        let proximo = self
+            .membros
+            .iter()
+            .filter(|m| m.papel == Papel::Musico && !ausentes.contains(&m.chave))
+            .map(|m| m.chave)
+            .find(|c| self.capacidades_de(c).contem(Capacidades::CONDUZIR));
+        self.condutor = proximo;
+        self.copia_velha = true;
+        Ok(proximo)
+    }
+
+    /// Avisa **cada músico** de quem conduz agora: um datagrama de controle por membro, selado
+    /// com a chave do par dele. O transporte o manda depois de trocar o condutor.
+    pub fn avisar_condutor(&mut self) -> Result<Vec<Selado>, Erro> {
+        self.vivo()?;
+        let aviso = Controle::Condutor(self.condutor).codificar()?;
+        self.difundir(&aviso, None)
+    }
+
     /// Designa (ou, com `None`, desfaz) o sucessor: o membro que guarda a cópia do estado para
     /// assumir a âncora. **Trocar ou desfazer gira as chaves de todos os pares**: quem deixa de
     /// ser o sucessor ficou com uma cópia que abre todo o tráfego.
