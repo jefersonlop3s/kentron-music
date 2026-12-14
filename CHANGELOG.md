@@ -1,4 +1,14 @@
 # Changelog
+## [l10n] Quatro julgamentos decididos: álbum, funções, anglo-americano e bateria (2026-12-13)
+
+Decisões do dono sobre o [guia](docs/runbooks/2026-12-13-revisao-nativa-l10n.md):
+a coluna da Biblioteca passa a "Álbum/Gravação" (es "Álbum/Grabación"), alinhada à
+fonte; na Agenda o pt diz **"Funções"** (e "cada função") no lugar de "Papéis", e a
+ajuda do es diz "rol" como o rótulo; o sistema `Common` vira **"Anglo-americano"**
+(pt) e **"Anglosajón"** (es); na bateria, pt Crash é "Prato de ataque" e es Crash é
+"Platillo crash" e Floor tom "Tom de piso" ("timbal" confundia com timbales). Nenhum
+teste citava esses textos. Oito dos 12 julgamentos estão decididos; restam 4.
+
 ## [l10n] Três julgamentos decididos: mix de banda, "limitação conhecida" e "tonalidade" (2026-12-13)
 
 Decisões do dono sobre o [guia](docs/runbooks/2026-12-13-revisao-nativa-l10n.md):
