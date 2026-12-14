@@ -1,4 +1,14 @@
 # Changelog
+## [l10n] Três julgamentos decididos: mix de banda, "limitação conhecida" e "tonalidade" (2026-12-13)
+
+Decisões do dono sobre o [guia](docs/runbooks/2026-12-13-revisao-nativa-l10n.md):
+`materialMix` deixa de falar em "descritor" e diz o resultado (pt "Não identificado
+— é um mix de banda"); o aviso do laboratório de stems troca o termo interno
+"GAP aberto" por **"limitação conhecida"**; e `audioImportForaDoTom` passa a
+"fora da tonalidade" / "fuera de la tonalidad". Uma asserção de
+`audio_import_page_test.dart` acompanhou (reprova com o texto antigo, provado).
+Quatro dos 12 julgamentos estão decididos; restam 8.
+
 ## [l10n] Sobre: "Modelos de IA" deixa de dizer "Proprietários" (2026-12-13)
 
 A linha **Modelos de IA** da tela Sobre dizia "Proprietários", o que só vale para

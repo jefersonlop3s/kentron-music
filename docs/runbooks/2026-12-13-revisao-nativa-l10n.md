@@ -112,9 +112,9 @@ foram atualizadas junto (`audio_import_page_test.dart`). Commit: `3249ec4`.
 
 | Chave | Observação |
 |---|---|
-| `materialMix` (3 idiomas) | "Mix de banda — o descritor é de material" é críptico para o usuário; o sentido é "só funciona com instrumento isolado". Muda o en (fonte), por isso não toquei. |
-| `audioImportForaDoTom` | pt "fora do tom" pode soar "desafinado"; es "fuera del tono" soa "fora de propósito". Proposta: "fora da tonalidade" / "fuera de la tonalidad". |
-| `studyStemsGap` (3 idiomas) | "(GAP aberto)" é termo interno de processo exposto na tela. |
+| `materialMix` (3 idiomas) | "Mix de banda — o descritor é de material" é críptico para o usuário; o sentido é "só funciona com instrumento isolado". Muda o en (fonte), por isso não toquei. **Decidido pelo dono em 2026-12-13:** pt "Não identificado — é um mix de banda", en "Not identified — this is a band mix", es "No identificado — es una mezcla de banda" (diz o resultado, não a regra; sai o termo interno "descritor"). |
+| `audioImportForaDoTom` | pt "fora do tom" pode soar "desafinado"; es "fuera del tono" soa "fora de propósito". Proposta: "fora da tonalidade" / "fuera de la tonalidad". **Decidido pelo dono em 2026-12-13:** os três vão para "tonalidade": pt "fora da tonalidade", es "fuera de la tonalidad" (en já era "outside the key"). Isto foge da tabela `tom/tono`, que vale para rótulos de campo; o pt do teste de tela foi atualizado. |
+| `studyStemsGap` (3 idiomas) | "(GAP aberto)" é termo interno de processo exposto na tela. **Decidido pelo dono em 2026-12-13:** o parêntese vira "(limitação conhecida)" (en "(known limitation)", es "(limitación conocida)"); sai o termo interno GAP. |
 | `ajustesModelosValor` | A tela Sobre diz que os modelos de IA são "Proprietários" (en "Proprietary"). `models/MANIFEST.toml` mede **9 entradas**: **7 com pesos MIT** (separadores `htdemucs_*` e os `whisper_*`) e **2 proprietárias** (`identidade_piano` e `identidade_material`, modelos próprios). O rótulo, como está, descreve só os dois próprios. É decisão de conteúdo (e do dono), não de tradução. **Decidido pelo dono em 2026-12-13** (o app embarca só os 2 modelos próprios; os 7 de terceiros são baixados da origem oficial no primeiro uso): o valor passa a **"Próprios e de terceiros"** (en "Own and third-party", es "Propios y de terceros"), sem gravar a licença no texto da tela. |
 | `libraryColAlbum` | en "Album/Recording"; pt e es "CD/Gravação". |
 | `agendaParticipantRoles`, `agendaScaleAjuda` | pt "papéis/papel" talvez deva ser "funções/função" (igreja); es "Roles". |
