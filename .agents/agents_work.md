@@ -318,7 +318,7 @@ A sessão `cline/3ff0f` foi encerrada e está em "Concluído recentemente".
 ## 🟢 Concluído recentemente
 
 ### agente/l10n-revisao-nativa — R1-D: revisão nativa pt/en/es + fechamento da E-004 F7/F8
-- **Início**: 2026-12-13 23:54 (UTC) · **Última atualização**: 2026-12-14 00:32 (UTC)
+- **Início**: 2026-12-13 23:54 (UTC) · **Última atualização**: 2026-12-14 00:47 (UTC)
 - **Repositórios**: `app-music` (`main` = `34f30b4` + este registro, `--ff-only`) · **Branches**: `claude/repo-analysis-setup-7f04db` (integrada na `main`; checkout em uso, não apaguei) · **Worktrees**: `.claude/worktrees/repo-analysis-setup-7f04db`
 - **Demanda**: ordem do dono (2026-12-13): concluir a revisão nativa pt/en/es (portão R1-D) corrigindo direto nos ARBs, e fechar a F7 (l10n) e a F8 (revisão do dono) da E-004.
 - **Paths sob edição**: nenhum (entregue).
@@ -332,7 +332,8 @@ A sessão `cline/3ff0f` foi encerrada e está em "Concluído recentemente".
 - **Aceite (`34f30b4`)** — "Confirmo a revisão": ROADMAP R1-D e E-004 F7.3 `[x]`, F7 fechada; limite escrito: sem leitura de falante nativo de en-US e es-419 registrada.
 - **Incremento (`822a1e7`, `5e898bf`) — 1º julgamento decidido:** Sobre → Modelos de IA: "Proprietários" → **"Próprios e de terceiros"** (en/es acompanham). Restam 11. Medido de passagem: os 5 retratos (`test/goldens/`) divergem com `RETRATO=true` **igual antes da revisão** (A/B com os ARBs de `66895bd`), então não vêm do texto.
 - **Incremento (`6e82eaa`, `84f1dcd`) — mais 3 julgamentos decididos:** `materialMix` → "Não identificado — é um mix de banda"; `studyStemsGap` "GAP aberto" → "limitação conhecida"; `audioImportForaDoTom` → "fora da tonalidade"/"fuera de la tonalidad". Total: 4 de 12; restam 8 no PENDING.
-- **Aberto**: **F8.2** (banda/palco/FOH/workstation dependem de E-006/R3; sem tela real de onboarding); os 8 julgamentos de conteúdo que restam do guia (resíduo no PENDING, decisão do dono).
+- **Incrementos (`e5e7046`, `5b191d4`, `7b2888f`, `72fdc95`) — os 12 julgamentos decididos pelo dono:** 11 mudaram o texto (Sobre/Modelos de IA, mix de banda, limitação conhecida, tonalidade, Álbum, Funções, Anglo-americano, bateria, Gravação anexada, Religar/Reenlazar, barré) e 1 ficou (`DADGAD / open`). Saiu do PENDING; 2 testes de tela acompanharam. Medido de passagem: os 5 retratos (`test/goldens/`) já divergiam antes da revisão (A/B com os ARBs de `66895bd`).
+- **Aberto**: **F8.2** (banda/palco/FOH/workstation dependem de E-006/R3; sem tela real de onboarding).
 
 ### opencode/e002-gate-mix — descritor em Rust/ONNX e triagem de mix instrumental
 - **Início**: 2026-12-12 (sessão contínua) · **Última atualização**: 2026-12-13 11:33 (UTC)
