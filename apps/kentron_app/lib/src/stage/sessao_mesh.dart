@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:kentron_app/src/stage/envio_udp.dart';
 import 'package:kentron_app/src/stage/sessao_de_palco.dart';
 
 /// O **protocolo** da sessão ao vivo (ADR-0035): estado e ACK, em JSON pequeno.
@@ -168,6 +169,13 @@ class TransporteBroadcast implements TransporteDeSessao {
   final StreamController<String> _recebidas =
       StreamController<String>.broadcast();
 
+  /// O envio com fila: o Windows adia o datagrama que segue a outro (`send`
+  /// devolve 0) e o de uma segunda interface se perdia (ver [FilaDeEnvio]).
+  late final FilaDeEnvio _envio = FilaDeEnvio(
+    enviar: (bytes, endereco, porta) => _socket.send(bytes, endereco, porta),
+    pedirAviso: () => _socket.writeEventsEnabled = true,
+  );
+
   static Future<TransporteBroadcast> abrir() async {
     final socket = await RawDatagramSocket.bind(
       InternetAddress.anyIPv4,
@@ -179,6 +187,10 @@ class TransporteBroadcast implements TransporteDeSessao {
     final destinos = await enderecosDeBroadcast();
     final transporte = TransporteBroadcast._(socket, destinos);
     socket.listen((evento) {
+      if (evento == RawSocketEvent.write) {
+        transporte._envio.aoPoderEscrever();
+        return;
+      }
       if (evento != RawSocketEvent.read) return;
       final datagrama = socket.receive();
       if (datagrama == null) return;
@@ -193,11 +205,8 @@ class TransporteBroadcast implements TransporteDeSessao {
   void enviar(String dados) {
     final bytes = utf8.encode(dados);
     for (final destino in _destinos) {
-      try {
-        _socket.send(bytes, destino, porta);
-      } on Object {
-        // Best-effort: uma interface pode recusar; as outras continuam.
-      }
+      // Best-effort: uma interface pode recusar; as outras continuam.
+      _envio.enviar(bytes, destino, porta);
     }
   }
 
@@ -206,6 +215,7 @@ class TransporteBroadcast implements TransporteDeSessao {
 
   @override
   Future<void> fechar() async {
+    _envio.limpar();
     await _recebidas.close();
     _socket.close();
   }
@@ -310,6 +320,27 @@ class TransporteUnicast implements TransporteDeSessao {
   bool _fechado = false;
   bool _pronto = true;
 
+  /// O envio com fila (ver [FilaDeEnvio]). O par que a fila dá por ruim sai da
+  /// lista, como o que lança, e o datagrama que ele não recebeu vai à descoberta
+  /// (no Windows isso chega depois dos avisos de escrita, não na hora do envio).
+  late final FilaDeEnvio _envio = FilaDeEnvio(
+    enviar: (bytes, endereco, porta) => _socket.send(bytes, endereco, porta),
+    pedirAviso: () => _socket.writeEventsEnabled = true,
+    aoFalhar: (endereco, porta, bytes) {
+      final antes = _pares.length;
+      _pares.removeWhere(
+        (_, par) =>
+            par.endereco.address == endereco.address && par.porta == porta,
+      );
+      // Só o par que falhou volta pela descoberta; a falha de um destino de
+      // descoberta não pode se realimentar.
+      if (_pares.length == antes || _fechado || !_pronto) return;
+      for (final destino in List<InternetAddress>.of(_destinos)) {
+        _envio.enviar(bytes, destino, _portaDeDescoberta);
+      }
+    },
+  );
+
   /// Abre o transporte na [porta] (a 40485 em produção).
   ///
   /// Os parâmetros além da porta existem para o teste: [portaDeDescoberta] e
@@ -391,6 +422,11 @@ class TransporteUnicast implements TransporteDeSessao {
         _socket = novo;
         _escutar(novo);
         _pronto = true;
+        // O datagrama que o soquete recusou por último é o culpado (sai da lista
+        // de pares e vai à descoberta); o resto da fila segue no soquete novo.
+        _envio
+          ..aoSoqueteCair()
+          ..retomar();
         return;
       } on Object {
         await Future<void>.delayed(const Duration(seconds: 1));
@@ -416,6 +452,10 @@ class TransporteUnicast implements TransporteDeSessao {
       _locais.contains(datagrama.address.address);
 
   void _aoLer(RawDatagramSocket socket, RawSocketEvent evento) {
+    if (evento == RawSocketEvent.write) {
+      if (identical(socket, _socket)) _envio.aoPoderEscrever();
+      return;
+    }
     if (evento != RawSocketEvent.read) return;
     for (
       var datagrama = socket.receive();
@@ -454,15 +494,12 @@ class TransporteUnicast implements TransporteDeSessao {
     _pares.removeWhere((_, par) => agora.difference(par.visto) > validadeDoPar);
   }
 
-  /// `true` se o datagrama saiu. O 0 (ou a exceção) é falha do destino: o
-  /// soquete do Dart vai cair no turno seguinte.
-  bool _enviarUm(List<int> bytes, InternetAddress endereco, int porta) {
-    try {
-      return _socket.send(bytes, endereco, porta) > 0;
-    } on Object {
-      return false;
-    }
-  }
+  /// `true` se o datagrama saiu **ou** ficou na fila esperando o soquete poder
+  /// escrever (no Windows o `send` seguido de outro devolve 0 sem falha
+  /// nenhuma). A exceção, ou a recusa repetida da fila, é falha do destino: o
+  /// soquete do Dart cai no turno seguinte.
+  bool _enviarUm(List<int> bytes, InternetAddress endereco, int porta) =>
+      _envio.enviar(bytes, endereco, porta);
 
   @override
   void enviar(String dados) {
@@ -504,6 +541,7 @@ class TransporteUnicast implements TransporteDeSessao {
   @override
   Future<void> fechar() async {
     _fechado = true;
+    _envio.limpar();
     await _recebidas.close();
     _socket.close();
   }
@@ -523,6 +561,12 @@ class TransporteMulticast implements TransporteDeSessao {
   final StreamController<String> _recebidas =
       StreamController<String>.broadcast();
 
+  /// O envio com fila (ver [FilaDeEnvio]).
+  late final FilaDeEnvio _envio = FilaDeEnvio(
+    enviar: (bytes, endereco, porta) => _socket.send(bytes, endereco, porta),
+    pedirAviso: () => _socket.writeEventsEnabled = true,
+  );
+
   static Future<TransporteMulticast> abrir() async {
     final socket = await RawDatagramSocket.bind(
       InternetAddress.anyIPv4,
@@ -537,6 +581,10 @@ class TransporteMulticast implements TransporteDeSessao {
     socket.joinMulticast(grupo);
     final transporte = TransporteMulticast._(socket, grupo, porta);
     socket.listen((evento) {
+      if (evento == RawSocketEvent.write) {
+        transporte._envio.aoPoderEscrever();
+        return;
+      }
       if (evento != RawSocketEvent.read) return;
       final datagrama = socket.receive();
       if (datagrama == null) return;
@@ -548,12 +596,9 @@ class TransporteMulticast implements TransporteDeSessao {
 
   @override
   void enviar(String dados) {
-    try {
-      _socket.send(utf8.encode(dados), _grupo, _porta);
-    } on Object {
-      // Best-effort (ADR-0035): a rede pode recusar o datagrama (sem rota,
-      // isolamento de clientes). O seguidor fica "sem sync"; nada quebra.
-    }
+    // Best-effort (ADR-0035): a rede pode recusar o datagrama (sem rota,
+    // isolamento de clientes). O seguidor fica "sem sync"; nada quebra.
+    _envio.enviar(utf8.encode(dados), _grupo, _porta);
   }
 
   @override
@@ -561,6 +606,7 @@ class TransporteMulticast implements TransporteDeSessao {
 
   @override
   Future<void> fechar() async {
+    _envio.limpar();
     await _recebidas.close();
     _socket.close();
   }

@@ -44,6 +44,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:kentron_app/src/rust/banda.dart';
+import 'package:kentron_app/src/stage/envio_udp.dart';
 import 'package:kentron_app/src/stage/pareamento_da_banda.dart';
 import 'package:kentron_app/src/stage/sessao_mesh.dart';
 
@@ -78,6 +79,14 @@ abstract class _TransporteUdp implements TransporteDeSessao {
 
   RawDatagramSocket _socket;
   final int _portaLocal;
+
+  /// O envio com fila: no Windows o soquete adia o datagrama que vem logo depois
+  /// de outro (`send` devolve 0) e ele precisa esperar o aviso de escrita.
+  late final FilaDeEnvio _envio = FilaDeEnvio(
+    enviar: (bytes, endereco, porta) => _socket.send(bytes, endereco, porta),
+    pedirAviso: () => _socket.writeEventsEnabled = true,
+    aoFalhar: (endereco, porta, _) => _aoEnvioQueFalhou(endereco, porta),
+  );
   final StreamController<String> _recebidas =
       StreamController<String>.broadcast();
   bool _fechado = false;
@@ -97,9 +106,16 @@ abstract class _TransporteUdp implements TransporteDeSessao {
 
   void _aoDatagrama(Datagram datagrama);
 
+  /// Um datagrama da fila foi recusado de vez: o destino é ruim.
+  void _aoEnvioQueFalhou(InternetAddress endereco, int porta) {}
+
   void _escutar(RawDatagramSocket socket) {
     socket.listen(
       (evento) {
+        if (evento == RawSocketEvent.write) {
+          if (identical(socket, _socket)) _envio.aoPoderEscrever();
+          return;
+        }
         if (evento != RawSocketEvent.read) return;
         for (
           var datagrama = socket.receive();
@@ -131,6 +147,11 @@ abstract class _TransporteUdp implements TransporteDeSessao {
         _socket = novo;
         _escutar(novo);
         _pronto = true;
+        // O datagrama que o soquete recusou por último é o culpado; o resto da
+        // fila segue no soquete novo.
+        _envio
+          ..aoSoqueteCair()
+          ..retomar();
         return;
       } on Object {
         await Future<void>.delayed(const Duration(seconds: 1));
@@ -138,15 +159,12 @@ abstract class _TransporteUdp implements TransporteDeSessao {
     }
   }
 
-  /// `false` se o envio falhou (o destino é ruim); `true` se saiu **ou** se o
-  /// soquete está caindo/reabrindo (este datagrama se perde, o próximo sai).
+  /// `false` se o envio falhou (o destino é ruim); `true` se saiu, se ficou na
+  /// fila esperando o soquete poder escrever **ou** se o soquete está
+  /// caindo/reabrindo (este datagrama se perde, o próximo sai).
   bool _enviarUm(List<int> bytes, InternetAddress endereco, int porta) {
     if (_fechado || !_pronto) return true;
-    try {
-      return _socket.send(bytes, endereco, porta) > 0;
-    } on Object {
-      return false;
-    }
+    return _envio.enviar(bytes, endereco, porta);
   }
 
   void _entregar(List<int> claro) {
@@ -160,6 +178,7 @@ abstract class _TransporteUdp implements TransporteDeSessao {
   @override
   Future<void> fechar() async {
     _fechado = true;
+    _envio.limpar();
     await _recebidas.close();
     _socket.close();
   }
@@ -304,6 +323,15 @@ class TransporteDoLider extends _TransporteUdp {
 
   /// Quantas vezes a vigília passou a condução adiante.
   int get failovers => _failovers;
+
+  /// O destino que a fila deu por ruim: esquece o endereço até o membro falar
+  /// de novo.
+  @override
+  void _aoEnvioQueFalhou(InternetAddress endereco, int porta) {
+    for (final rota in _rotas.values) {
+      if (rota.atual?.igual(endereco, porta) ?? false) rota.atual = null;
+    }
+  }
 
   /// Semeia o endereço de um membro (o que o pareamento viu): só vale para quem
   /// **está** na lista de membros e não é o próprio host. O primeiro datagrama
