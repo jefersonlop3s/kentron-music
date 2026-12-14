@@ -27,6 +27,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### agente/adr-0037-aceite-spikes — ADR-0037 aceita: registro do aceite e spikes S7/S8
+- **Início**: 2026-12-14 09:30 (UTC) · **Última atualização**: 2026-12-14 09:30 (UTC)
+- **Repositórios**: app-music · **Branches**: `claude/repo-analysis-setup-7f04db` · **Worktrees**: `.claude/worktrees/repo-analysis-setup-7f04db`
+- **Demanda**: o dono aceitou a ADR-0037 com as recomendações P1–P8 (2026-12-14). Registrar o aceite e começar pelos spikes: S8 (biblioteca de criptografia: licença, `cargo deny`, vetores, tamanho nos alvos) e S7/S8 em aparelho (roteiro, se não houver aparelho aqui).
+- **Paths sob edição**: `docs/adr/0037-*.md`, `docs/adr/ADR-INDEX.md`, `docs/adr/0035-*.md`, `docs/adr/0022-*.md`, `docs/ROADMAP.md`, `docs/epics/E-006-palco-conectado.md`, `docs/PENDING.md`, `CHANGELOG.md`, `docs/runbooks/2026-12-14-spike-s*.md`. Spike de código só no scratchpad da sessão (fora do repositório).
+- **Status**: em andamento
+- **PRs**: nenhum (push é ato do dono)
+
 
 ### opencode/port-invariantes — invariantes e v2 no app
 - **Início**: 2026-12-13 18:52 (UTC) · **Última atualização**: 2026-12-13 19:05 (UTC)
