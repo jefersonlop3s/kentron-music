@@ -27,14 +27,6 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### agente/alpha-banda-roadmap — ROADMAP corrigido e o caminho do alpha da banda (E-006 F5)
-- **Início**: 2026-12-14 01:38 (UTC) · **Última atualização**: 2026-12-14 01:38 (UTC)
-- **Repositórios**: app-music · **Branches**: `claude/repo-analysis-setup-7f04db` · **Worktrees**: este
-- **Demanda**: pedido do dono (2026-12-13): corrigir o ROADMAP e rever tudo o que liga os pontos para um alpha que sustente a banda inteira com as cifras do evento, de ponta a ponta. Só documentação e dois comentários de código; nenhuma mudança de comportamento do app.
-- **Paths sob edição**: `docs/ROADMAP.md`, `docs/epics/E-006-palco-conectado.md`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`, comentários em `apps/kentron_app/lib/src/stage/ensaio_page.dart` e `sessao_de_palco.dart`
-- **Status**: em andamento
-- **PRs**: nenhum (push é ato do dono)
-
 
 ### opencode/port-invariantes — invariantes e v2 no app
 - **Início**: 2026-12-13 18:52 (UTC) · **Última atualização**: 2026-12-13 19:05 (UTC)
@@ -325,6 +317,19 @@ A sessão `cline/3ff0f` foi encerrada e está em "Concluído recentemente".
 - **Status**: **encerrada pelo dono em 2026-11-29 — "não trabalharemos daqui"**; a demanda **segue aberta** e foi **liberada para outra sessão** (folha de decisões, item 12, 2026-11-27). · **PRs**: —
 
 ## 🟢 Concluído recentemente
+
+### agente/alpha-banda-roadmap — ROADMAP corrigido e o caminho do alpha da banda (E-006 F5)
+- **Início**: 2026-12-14 01:38 (UTC) · **Última atualização**: 2026-12-14 01:41 (UTC)
+- **Repositórios**: app-music · **Branches**: `claude/repo-analysis-setup-7f04db` · **Worktrees**: este
+- **Demanda**: pedido do dono (2026-12-13): corrigir o ROADMAP e rever tudo o que liga os pontos para um alpha que sustente a banda inteira com as cifras do evento, de ponta a ponta. Só documentação e dois comentários de código; nenhuma mudança de comportamento do app.
+- **Paths sob edição**: nenhum (entregue). Eram: `docs/ROADMAP.md`, `docs/epics/E-006-palco-conectado.md`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`, comentários em `apps/kentron_app/lib/src/stage/ensaio_page.dart` e `sessao_de_palco.dart`
+- **Status**: concluído e na `main`; **não publicado** (push é ato do dono). O alpha da banda **não está pronto**: aguarda decisões do dono
+- **PRs**: nenhum (push é ato do dono)
+
+**Feito (`314fac7`, `c515488`):**
+- ROADMAP e E-006 corrigidos (ADR-0022/0035 aceitas em 2026-12-11, sessão LAN entregue, R1-C não executada); seção "Alpha da banda" (11 passos, decisões D1–D4) e fase **E-006 F5** (F5.1–F5.10).
+- Medido: o seguidor ignora líder novo com `seq` menor, duas sessões na mesma rede se misturam, o ACK conta quem não tem a música; o tom do evento não chega ao leitor; permissões de rede ausentes em iOS e macOS Release (efeito não medido). Sem correção de código.
+- **Aberto, do dono:** D1 (como a cifra do evento chega a cada aparelho), D2 (aparelhos), D3 (música+tom ou mais), D4 (portão).
 
 ### agente/e004-f8-2-ajustes — E-004 F8.2: tira do mock de Ajustes o que a tela real já tem
 - **Início**: 2026-12-14 00:52 (UTC) · **Última atualização**: 2026-12-14 00:57 (UTC)
