@@ -437,10 +437,14 @@ class ServidorDePareamento {
     required bool aprovado,
   }) async {
     final espera = _esperas[pedidoId];
-    if (espera == null || espera.decidido) {
+    if (espera == null) {
       if (aprovado) await _removerQuemNaoRecebeu(pedinte);
       return false;
     }
+    // Outra decisão já está levando a resposta a este músico: ele pode estar
+    // recebendo a chave agora, e tirá-lo da lista aqui o desfaria. A entrega que
+    // começou primeiro é quem fecha o assunto, pela confirmação dele ou sem ela.
+    if (espera.decidido) return false;
     espera.decidido = true;
     if (!aprovado) {
       try {

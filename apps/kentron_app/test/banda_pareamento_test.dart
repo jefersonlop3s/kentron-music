@@ -267,6 +267,39 @@ void main() {
     },
   );
 
+  test('uma segunda decisão para um pedido que já está sendo entregue não tira o '
+      'membro', () async {
+    final aparelho = AparelhoDaBanda.gerar();
+    final novo = banda.servidor.novosPedidos.first;
+    final entrada = entrarNaBanda(
+      convite: banda.convite(),
+      aparelho: aparelho,
+      nome: 'Teclado',
+      portaUdp: await portaUdpLivre(),
+      aoTerCodigo: (_) {},
+    );
+    final pedido = await novo.timeout(const Duration(seconds: 5));
+    // O líder aprova (o pedido passa a ser dele) e, antes de a entrega acabar,
+    // chega uma segunda decisão para o mesmo pedido. A primeira é quem entrega;
+    // a segunda não pode tirar da lista quem está recebendo a chave.
+    final aprovando = banda.servidor.aprovar(pedido.id);
+    final duplicada = await banda.servidor.entregarDecisao(
+      pedidoId: pedido.id,
+      pedinte: pedido.chave,
+      resposta: Uint8List(0),
+      aprovado: true,
+    );
+    await aprovando;
+    final resposta = await entrada;
+    expect(duplicada, isFalse);
+    expect(resposta.filiacao, isNotNull, reason: 'a entrega original valeu');
+    expect(
+      banda.host.membros().map((m) => m.chave),
+      contains(pedido.chave),
+      reason: 'a segunda decisão não removeu quem recebeu a chave',
+    );
+  });
+
   test('lixo no fio fecha só aquela conexão; o pareamento segue', () async {
     // Um quadro que anuncia 4 GiB.
     final gigante = await _ClienteCru.conectar(banda.servidor.porta);
