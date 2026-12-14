@@ -1,9 +1,9 @@
 # Revisão nativa da l10n (pt-BR, en-US, es-419) — guia para o revisor
 
-**Status:** preparado em 2026-12-13. **A revisão linguística foi feita em
-2026-12-13** (ver *Resultado da revisão*, no fim). **O aceite do dono e a
-leitura de falante nativo seguem pendentes** — o item do R1-D **não está
-fechado**.
+**Status:** preparado em 2026-12-13. **A revisão linguística foi feita e
+aceita pelo dono em 2026-12-13** (ver *Resultado da revisão* e *Assinatura*, no
+fim): o item do R1-D está **fechado**. Sem leitura de falante nativo de en-US e
+es-419 registrada; os 12 julgamentos não aplicados seguem como decisão de conteúdo.
 
 ## Escopo (medido)
 
@@ -84,9 +84,10 @@ consistentes"**.
 **Quem e como.** Um agente de revisão leu as **591** mensagens lado a lado
 (en · pt · es) **no arquivo**, com a descrição de contexto (`@chave`) do en, e
 corrigiu **direto no ARB**. **Isto não é leitura de falante nativo**: é a
-leitura assistida que este guia prevê para o agente. O aceite do pt-BR é do dono;
-en-US e es-419 não têm falante declarado. Por isso o item do R1-D **continua
-aberto** (assinatura no fim).
+leitura assistida que este guia prevê para o agente. O aceite do pt-BR é do dono
+e foi dado (assinatura no fim); en-US e es-419 não têm falante declarado, então
+nelas o fechamento do item é **aceite do dono sobre a leitura do agente**, não
+leitura nativa.
 
 **Medido.** **104 valores** alterados em **88 chaves** (en 6 · pt 27 · es 71);
 **nenhuma chave criada ou removida** (591 por idioma, antes e depois) e
@@ -148,4 +149,8 @@ foram atualizadas junto (`audio_import_page_test.dart`). Commit: `3249ec4`.
 
 | Revisor | Data | Escopo | Aceite do dono |
 |---|---|---|---|
-| agente de revisão (leitura assistida) | 2026-12-13 | pt, en, es — 591 mensagens | **pendente** |
+| agente de revisão (leitura assistida) | 2026-12-13 | pt, en, es — 591 mensagens | **aceito** (dono, 2026-12-13: "Confirmo a revisão") |
+
+O aceite fecha o item do R1-D e a F7.3 da E-004. **Não decide** os 12 julgamentos
+da tabela acima: eles seguem abertos como decisão de conteúdo do dono, sem
+prazo, e não bloqueiam nada.

@@ -1,4 +1,13 @@
 # Changelog
+## [docs] R1-D e E-004 F7.3 fechados com o aceite do dono sobre a revisão da l10n (2026-12-13)
+
+O dono confirmou no chat a revisão linguística pt/en/es dos ARBs (104 valores em
+88 chaves, `3249ec4`): o item do R1-D no ROADMAP e a F7.3 da E-004 passam a `[x]`,
+e a **F7 (l10n) fecha**. Limite registrado: a leitura foi de agente, sem leitura
+de falante nativo de en-US nem de es-419. Os 12 julgamentos de conteúdo do
+[guia](docs/runbooks/2026-12-13-revisao-nativa-l10n.md) seguem com o dono (resíduo
+no PENDING). A E-004 continua aberta pela F8.2.
+
 ## [docs] Revisão linguística da l10n (R1-D): 104 correções nos ARBs, es-419 em tuteo (2026-12-13)
 
 Leitura das 591 mensagens em en, pt e es e correção direto nos ARBs: **es-419
