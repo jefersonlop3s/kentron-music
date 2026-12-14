@@ -1,6 +1,6 @@
 # ADR-0037: Pareamento da banda por QR com aprovação do líder e sessão cifrada
 
-**Status**: **ACEITA pelo dono em 2026-12-14**, com as recomendações de P1 a P8 (proposta em 2026-12-13). **Implementado até aqui só o núcleo Rust** (ver "Resultados da implementação do núcleo"); o resto segue em aberto. **Emenda 1 ACEITA pelo dono em 2026-12-14** ("Aceitar emenda 1"): chave de sessão **por par** host–membro, sem chave de grupo nem época — ver a seção "Emenda 1". **Emenda 2 PROPOSTA em 2026-12-14** (host, condutor e autoridade separados; sucessão do host): o dono mandou **subir P3 e P8**, que deixam de ser v1.1 e passam a vir **antes das telas**; o desenho aguarda o aceite — ver a seção "Emenda 2".
+**Status**: **ACEITA pelo dono em 2026-12-14**, com as recomendações de P1 a P8 (proposta em 2026-12-13). **Implementado até aqui só o núcleo Rust** (ver "Resultados da implementação do núcleo"); o resto segue em aberto. **Emenda 1 ACEITA pelo dono em 2026-12-14** ("Aceitar emenda 1"): chave de sessão **por par** host–membro, sem chave de grupo nem época — ver a seção "Emenda 1". **Emenda 2 ACEITA pelo dono em 2026-12-14** ("Aceitar emenda 2"; host, condutor e autoridade separados; sucessão do host): P3 e P8 deixam de ficar para depois do alpha e vêm **antes das telas** — ver a seção "Emenda 2"; a fatia C (núcleo Rust) está em implementação.
 **Data**: 2026-12-13
 **Repositório(s) afetado(s)**: kentron-music
 **Épico**: [E-006 · F5](../epics/E-006-palco-conectado.md)
@@ -101,7 +101,7 @@
 
 ## Emenda 1 (2026-12-14) — chave de sessão por par (host–membro)
 
-**Por quê.** A auditoria do núcleo ([relatório](../audit/2026-12-14-pareamento-da-banda.pdf)) achou o **A-1**: com a chave de época única do item 7, o AEAD prova "veio de alguém da banda", não "veio deste membro", e um membro aprovado forja o cabeçalho, inclusive o do líder. Como o v1 é uma **estrela em unicast com o host como líder** (P3; ADR-0035, emenda 2), a chave pode ser **por par**.
+**Por quê.** A auditoria do núcleo ([relatório](../audit/2026-12-14-pareamento-da-banda.pdf)) achou o **A-1**: com a chave de época única do item 7, o AEAD prova "veio de alguém da banda", não "veio deste membro", e um membro aprovado forja o cabeçalho, inclusive o do líder. Como o alpha é uma **estrela em unicast com o host como líder** (P3; ADR-0035, emenda 2), a chave pode ser **por par**.
 
 **Decisão** (substitui os itens 5, 6 e 7 onde diferirem; o resto da ADR vale):
 
@@ -114,11 +114,11 @@
 **Consequências.**
 
 - **Ganho:** A-1 fechado; remover é só apagar uma chave (sem rodar chave para os outros); membro comprometido compromete **só o próprio par**, e não a banda.
-- **Custo 1 — troca de líder.** A ADR-0035 prevê "líder novo assume". Sem chave de grupo, quem assume não tem chave com ninguém: a troca passa a exigir **novo pareamento** (ou uma chave de grupo só para esse caso, que não existe). No v1 o host é o líder (P3) e a transferência é a v1.1 (P8); fica registrado como custo aceito.
+- **Custo 1 — troca de líder.** A ADR-0035 prevê "líder novo assume". Sem chave de grupo, quem assume não tem chave com ninguém: a troca passa a exigir **novo pareamento** (ou uma chave de grupo só para esse caso, que não existe). No alpha o host é o líder (P3) e a transferência é depois do alpha (P8; **revistos pela emenda 2**); fica registrado como custo aceito.
 - **Custo 2 — o broadcast não leva estado cifrado.** Um datagrama é selado **para um membro**; um datagrama só não vale para N. O broadcast do transporte passa a servir **só à descoberta** (sem segredo), e a **semeadura dos pares** pelo pareamento (F5.14) vira requisito, não otimização. Quem tentar o broadcast com estado cifrado falha fechado (ninguém abre).
 - **Sem sigilo de encaminhamento** enquanto o par existir (a renovação não gira a chave): igual ao que havia, aceito pelo conteúdo do tráfego (posição e ACK); girar na renovação fica como melhoria.
 
-**Alternativas rejeitadas.** (a) **Assinatura Ed25519 do líder em cada datagrama:** 64 bytes e uma verificação por pacote, e só autentica um sentido (o ACK do membro continuaria sem autor). (b) **Chave de grupo mais chave por par só para o que o líder manda:** duas chaves, duas rotações e mais superfície, para ganhar a troca de líder que o v1 não usa. (c) **Derivar a chave do hash do handshake:** público.
+**Alternativas rejeitadas.** (a) **Assinatura Ed25519 do líder em cada datagrama:** 64 bytes e uma verificação por pacote, e só autentica um sentido (o ACK do membro continuaria sem autor). (b) **Chave de grupo mais chave por par só para o que o líder manda:** duas chaves, duas rotações e mais superfície, para ganhar a troca de líder que o alpha não usa. (c) **Derivar a chave do hash do handshake:** público.
 
 **Provas** ([insight](../insights/2026-12-14-nucleo-do-pareamento-da-banda.md)): **71 testes** do crate (42 unitários + 29 de integração), com a forja do líder e de outro membro recusada, removido que não fala nem ouve, quem ficou que segue sem renovar, aparelho que volta com chave nova e estado reaberto que mantém as chaves; **38 mutações** das regras de segurança, todas pegas; resposta conhecida do fio v2 recalculada por implementação independente; `cargo deny` limpo; auditoria refeita ([relatório](../audit/2026-12-14-pareamento-da-banda.pdf)): **0 críticos, 0 altos, 0 médios em aberto**, A-1 corrigido, A-10 novo (requisito do transporte).
 
@@ -134,7 +134,9 @@
 
 ## Emenda 2 (2026-12-14) — host, condutor e autoridade separados; sucessão do host (P3 e P8 sobem)
 
-**Status da emenda: PROPOSTA.** A **prioridade** é decisão do dono (2026-12-14, "Sim, subir P3 e P8", em resposta à pergunta de a liderança plural da [ADR-0038](0038-funcao-do-musico-perfil-evento-e-lider.md) empurrar os dois): **P3 e P8 deixam de ser v1.1 e passam a vir antes das telas de pareamento.** Ele acrescentou que quer **o máximo possível na V2**, por estabilidade e por funções (lida aqui como a R2 · Banda Conectada e o que o alpha da banda puxa; ele pode corrigir). O **desenho** abaixo é meu e **aguarda o aceite**; nada foi implementado.
+**Status da emenda: ACEITA pelo dono em 2026-12-14** ("Aceitar emenda 2"), como foi escrita. O núcleo **não nomeia cargos**: o sucessor é designado por quem tem a capacidade `Nomear`, e quem a recebe é o ponto 8 da [ADR-0038](0038-funcao-do-musico-perfil-evento-e-lider.md). A **prioridade** já era decisão dele ("Sim, subir P3 e P8", em resposta à pergunta de a liderança plural da ADR-0038 empurrar os dois): **P3 e P8 deixam de ficar para depois do alpha e vêm antes das telas de pareamento.** Ele pediu também **o máximo possível na V2**, por estabilidade e por funções. A implementação começa pela fatia C (abaixo).
+
+**Vocabulário de versões (correção do dono, 2026-12-14): a V1 produtiva é diferente de qualquer versão alpha.** Segundo a [ADR-0021](0021-estagios-de-entrega-build-alpha-release.md): **alpha** é `0.1.0-alpha.N`, para testadores nomeados; a **V1 produtiva** é a release pública `1.0.0`; a **V2** é a versão seguinte (leitura minha, a confirmar). Nesta ADR e na ADR-0038, os "v1" e "v1.1" que significavam "o primeiro corte" foram escritos antes da correção: leia **"o alpha"** e **"depois do alpha"**. **Nada que foi aceito "para o alpha" vale por padrão como decisão da V1 produtiva**, e eu tinha lido "V2" como a R2 mais o que o alpha puxa, o que estava errado.
 
 **Por que sobem.** Com vários líderes (ADR-0038), o aparelho que gera o QR, aprova e publica a sessão deixa de ser "o líder". E com 7 ou 8 aparelhos num evento, **um único aparelho do qual tudo depende** é o ponto de falha mais caro: sem o host, ninguém aprova, remove nem publica, e recriar a banda custa 7 escaneamentos e a identidade dela (P8, "recriar no alpha").
 
@@ -199,12 +201,12 @@ As telas de pareamento **passam a depender de C e D** (decisão do dono: P3 e P8
 |---|---|---|
 | **P1 · Validade do QR** | 5 min · 10 min · 1 h · 24 h | 10 min, escolhida pelo líder ao gerar (máximo 24 h) |
 | **P2 · QR reutilizável no prazo** | uso único (ADR-0022) · reutilizável, com aprovação por pedido | reutilizável: a banda inteira lê o mesmo QR e cada pedido é aprovado à parte |
-| **P3 · Host × líder da sessão** | o mesmo aparelho · separar (o admin delega a publicação) | o mesmo no alpha; separar na v1.1 — **revisto em 2026-12-14: sobe, antes das telas (emenda 2, proposta)** |
+| **P3 · Host × líder da sessão** | o mesmo aparelho · separar (o admin delega a publicação) | o mesmo no alpha; separar na v1.1 — **revisto em 2026-12-14: sobe, antes das telas (emenda 2, aceita)** |
 | **P4 · Como o líder reconhece quem pede** | nome do aparelho + código de 4 dígitos · só o nome | nome + código |
 | **P5 · Onde mora a criptografia** | núcleo Rust (uma implementação; pede documentação de exportação na Apple) · APIs de cada sistema (sem essa documentação, três implementações) | núcleo Rust |
 | **P6 · Iroh** | agora · depois (plano persistente) | depois |
 | **P7 · Broadcast no iOS** | dispensar, usando unicast · pedir o entitlement à Apple | dispensar; pedir só se o S8 mostrar que o unicast não serve |
-| **P8 · Perda do aparelho do host** | recriar a banda · transferir a banda a um membro antes · guardar cópia da chave da banda | recriar no alpha; transferência explícita na v1.1 — **revisto em 2026-12-14: sobe, antes das telas; a recomendação passa a ser o sucessor designado com cópia do estado (emenda 2, proposta)** |
+| **P8 · Perda do aparelho do host** | recriar a banda · transferir a banda a um membro antes · guardar cópia da chave da banda | recriar no alpha; transferência explícita na v1.1 — **revisto em 2026-12-14: sobe, antes das telas; a recomendação passa a ser o sucessor designado com cópia do estado (emenda 2, aceita)** |
 
 ## Referências
 

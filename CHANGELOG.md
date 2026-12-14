@@ -1,4 +1,12 @@
 # Changelog
+## [docs] Emenda 2 da ADR-0037 aceita pelo dono; a V1 produtiva é diferente de qualquer alpha (2026-12-14)
+
+O dono aceitou a emenda 2 ("Aceitar emenda 2"): host/âncora, condutor e autoridade separados e sucessão do host, com P3 e P8
+antes das telas; a implementação começa pela fatia C (núcleo Rust, E-006 F5.16). **Correção do dono:** a V1 produtiva é
+diferente de qualquer versão alpha. O vocabulário passa a ser o da ADR-0021 (alpha `0.1.0-alpha.N`, V1 produtiva `1.0.0`,
+V2 a seguinte, leitura a confirmar); os "v1" e "v1.1" das ADRs 0037 e 0038 que significavam "o alpha" e "depois do alpha"
+foram corrigidos, e o ROADMAP deixa de ler "V2" como a R2. Nada aceito "para o alpha" vale por padrão como decisão da V1
+produtiva. Nada implementado nesta entrada.
 ## [docs] Emenda 2 da ADR-0037 proposta: host, condutor e autoridade separados; sucessão do host (P3 e P8 sobem) (2026-12-14)
 
 A pedido do dono ("Sim, subir P3 e P8"), P3 (separar host e líder da sessão) e P8 (perda do aparelho do host) deixam de
