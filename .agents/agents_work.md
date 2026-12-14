@@ -318,14 +318,14 @@ A sessão `cline/3ff0f` foi encerrada e está em "Concluído recentemente".
 ## 🟢 Concluído recentemente
 
 ### agente/e2e-emulador-simulador — Ponta a ponta no emulador Android e no simulador iOS
-- **Início**: 2026-12-14 12:18 (UTC) · **Última atualização**: 2026-12-14 12:18 (UTC)
+- **Início**: 2026-12-14 12:18 (UTC) · **Última atualização**: 2026-12-14 12:28 (UTC)
 - **Repositórios**: app-music · **Branches**: `claude/repo-analysis-setup-7f04db` · **Worktrees**: `.claude/worktrees/repo-analysis-setup-7f04db`
 - **Demanda**: o dono pediu um teste ponta a ponta com os simuladores e emuladores de iOS e Android.
 - **Paths sob edição**: nenhum (entregue). Foram: `apps/kentron_app/integration_test/memoria_ios_test.dart`, `docs/insights/2026-12-14-e2e-*.md`, `docs/CONCLUSION.md`, `docs/PENDING.md`, `CHANGELOG.md`.
 - **Status**: concluído e na `main` (`fd4c970`); **não publicado** (push é ato do dono). Dispositivos encerrados.
 - **PRs**: nenhum
 
-**Feito:** 10 testes de integração passam em cada plataforma (Android 16 arm64 e iOS 27.2 arm64), com o núcleo Rust pela ponte. **Corrigido:** `memoria_ios_test` exigia número de uma API que devolve 0 no simulador. **Aberto, do dono:** tirar ou não o `skip` do `mesh_multicast_test` nas plataformas móveis; a API de memória do iOS e o pareamento dependem de aparelho físico e de código que o app ainda não tem.
+**Feito:** 10 testes de integração passam em cada plataforma (Android 16 arm64 e iOS 27.2 arm64), com o núcleo Rust pela ponte. **Corrigido:** `memoria_ios_test` exigia número de uma API que devolve 0 no simulador. **Depois (`313090a`):** o dono mandou tirar o `skip` do `mesh_multicast_test` nos móveis; passa no Android e no iOS, pula no macOS e reprova sem o ACK. **Aberto:** a API de memória do iOS e o pareamento dependem de aparelho físico e de código que o app ainda não tem; a prova de dois aparelhos na LAN (F5.7) segue aberta.
 
 ### agente/adr-0037-compat-digest-ble — ADR-0037: compatibilidade (digest, BLE, aparelhos) e rota até a VM
 - **Início**: 2026-12-14 11:27 (UTC) · **Última atualização**: 2026-12-14 11:43 (UTC)
