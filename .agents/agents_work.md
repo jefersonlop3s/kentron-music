@@ -27,14 +27,6 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### agente/adr-0037-aceite-spikes — ADR-0037 aceita: registro do aceite e spikes S7/S8
-- **Início**: 2026-12-14 09:30 (UTC) · **Última atualização**: 2026-12-14 09:30 (UTC)
-- **Repositórios**: app-music · **Branches**: `claude/repo-analysis-setup-7f04db` · **Worktrees**: `.claude/worktrees/repo-analysis-setup-7f04db`
-- **Demanda**: o dono aceitou a ADR-0037 com as recomendações P1–P8 (2026-12-14). Registrar o aceite e começar pelos spikes: S8 (biblioteca de criptografia: licença, `cargo deny`, vetores, tamanho nos alvos) e S7/S8 em aparelho (roteiro, se não houver aparelho aqui).
-- **Paths sob edição**: `docs/adr/0037-*.md`, `docs/adr/ADR-INDEX.md`, `docs/adr/0035-*.md`, `docs/adr/0022-*.md`, `docs/ROADMAP.md`, `docs/epics/E-006-palco-conectado.md`, `docs/PENDING.md`, `CHANGELOG.md`, `docs/runbooks/2026-12-14-spike-s*.md`. Spike de código só no scratchpad da sessão (fora do repositório).
-- **Status**: em andamento
-- **PRs**: nenhum (push é ato do dono)
-
 
 ### opencode/port-invariantes — invariantes e v2 no app
 - **Início**: 2026-12-13 18:52 (UTC) · **Última atualização**: 2026-12-13 19:05 (UTC)
@@ -325,6 +317,17 @@ A sessão `cline/3ff0f` foi encerrada e está em "Concluído recentemente".
 - **Status**: **encerrada pelo dono em 2026-11-29 — "não trabalharemos daqui"**; a demanda **segue aberta** e foi **liberada para outra sessão** (folha de decisões, item 12, 2026-11-27). · **PRs**: —
 
 ## 🟢 Concluído recentemente
+
+### agente/adr-0037-aceite-spikes — ADR-0037 aceita: registro do aceite e spikes S7/S8
+- **Início**: 2026-12-14 09:30 (UTC) · **Última atualização**: 2026-12-14 09:41 (UTC)
+- **Repositórios**: app-music · **Branches**: `claude/repo-analysis-setup-7f04db` · **Worktrees**: `.claude/worktrees/repo-analysis-setup-7f04db`
+- **Demanda**: o dono aceitou a ADR-0037 com as recomendações P1–P8 (2026-12-14). Registrar o aceite e começar pelos spikes: S8 (biblioteca de criptografia: licença, `cargo deny`, vetores, tamanho nos alvos) e S7/S8 em aparelho (roteiro, se não houver aparelho aqui).
+- **Paths sob edição**: nenhum (entregue). Eram: `docs/adr/0037-*.md`, `docs/adr/ADR-INDEX.md`, `docs/adr/0035-*.md`, `docs/adr/0022-*.md`, `docs/ROADMAP.md`, `docs/epics/E-006-palco-conectado.md`, `docs/PENDING.md`, `CHANGELOG.md`, `docs/runbooks/2026-12-14-spike-s*.md`. Spike de código só no scratchpad da sessão (fora do repositório).
+- **Status**: aceite registrado e S8 sem aparelho medido, ambos na `main`; **S7 e a rede do S8 NÃO feitos (sem aparelho)**; **não publicado** (push é ato do dono)
+- **PRs**: nenhum (push é ato do dono)
+
+**Feito (`f7b1f6a` aceite · `aaeee27` spikes):** ADR-0037 ACEITA e propagada (ADR-INDEX, ADR-0022/0035, ROADMAP D5, E-006, PENDING). S8 sem aparelho: `snow` e `chacha20poly1305` passam no `cargo deny` do projeto, nos vetores públicos e em 10 testes provados por mutação; ≈ 99 KB (iOS) e ≈ 110 KB (Android). Código em `tools/spikes` (fora do workspace). Roteiro do S7 escrito, **não executado**.
+**Aberto, do dono:** dizer quais aparelhos reais há (D2); com 1 Android e 1 iPhone o S7 começa. A rede do S8 e a falha de 2026-12-11 seguem sem medida.
 
 ### agente/adr-0037-pareamento — ADR-0037 (proposta): pareamento da banda por QR, aprovação do líder e sessão cifrada
 - **Início**: 2026-12-14 01:51 (UTC) · **Última atualização**: 2026-12-14 01:54 (UTC)
