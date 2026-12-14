@@ -87,6 +87,6 @@ medição**. Emenda:
 
 **Implementado e medido (2026-12-11):** `TransporteBroadcast` (UDP `40485`, broadcast da sub-rede, `/24`); `PublicadorDeSessao`/`SeguidorDeSessao` como antes. O teste **`integration_test/mesh_broadcast_test.dart`** rodou do Terminal do dono com o **app macOS (líder)** e o **probe PowerShell na VM Windows 11** (seguidor/ACK): a VM recebeu `seq 1` e `seq 2` e respondeu; o app contou **`emSync=1`**. A prova com o **app nos dois nós** depende do build Windows (em preparação).
 
-## Revisão proposta (2026-12-13)
+## Revisão (2026-12-14)
 
-A [ADR-0037](0037-pareamento-da-banda-por-qr-e-sessao-cifrada.md) (**proposta**) revisa a decisão 6: sessão cifrada por chave de banda, ingresso por QR com a aprovação do líder e unicast depois do pareamento, o que dispensaria o entitlement de multicast da Apple. **Vale o que está acima até o aceite dela.**
+A [ADR-0037](0037-pareamento-da-banda-por-qr-e-sessao-cifrada.md) (**aceita em 2026-12-14**) revisa a decisão 6: sessão cifrada por chave de banda, ingresso por QR com a aprovação do líder e unicast depois do pareamento, o que dispensaria o entitlement de multicast da Apple. **A decisão vale; o código ainda não a segue** (a sessão continua em claro até a F5.11 e a F5.12 do [E-006](../epics/E-006-palco-conectado.md)).

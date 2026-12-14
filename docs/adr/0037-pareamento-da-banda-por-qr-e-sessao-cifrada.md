@@ -1,10 +1,10 @@
 # ADR-0037: Pareamento da banda por QR com aprovação do líder e sessão cifrada
 
-**Status**: **PROPOSTA — aguarda o aceite do dono** (2026-12-13). Nada aqui está implementado.
+**Status**: **ACEITA pelo dono em 2026-12-14**, com as recomendações de P1 a P8 (proposta em 2026-12-13). **Nada está implementado:** os spikes S7 e S8 vêm antes do código.
 **Data**: 2026-12-13
 **Repositório(s) afetado(s)**: kentron-music
 **Épico**: [E-006 · F5](../epics/E-006-palco-conectado.md)
-**Se aceita, revisa:** a decisão 6 da [ADR-0035](0035-sessao-ao-vivo-na-lan.md) ("sem criptografia no v1", ingresso aberto na rede) e o "ticket de uso único" da emenda de 2026-11-30 da [ADR-0022](0022-identidade-sincronizacao-e-backup.md). O resto das duas continua valendo.
+**Revisa:** a decisão 6 da [ADR-0035](0035-sessao-ao-vivo-na-lan.md) ("sem criptografia no v1", ingresso aberto na rede) e o "ticket de uso único" da emenda de 2026-11-30 da [ADR-0022](0022-identidade-sincronizacao-e-backup.md). O resto das duas continua valendo.
 
 ## Contexto
 
@@ -16,7 +16,7 @@
 4. o QR é **temporário**; quem já entrou fica **permanente** até **sair** ou ser **removido**;
 5. **criptografia**, "para não termos problemas com dados e com as lojas".
 
-**Leitura adotada do item 4:** escanear sozinho não faz ninguém membro; o que torna alguém permanente é a **aprovação** do líder. Se o dono quis outra coisa, esta ADR muda.
+**Leitura adotada do item 4:** escanear sozinho não faz ninguém membro; o que torna alguém permanente é a **aprovação** do líder. O dono aceitou a ADR com essa leitura (2026-12-14).
 
 **O que existe hoje (medido em 2026-12-13):**
 
@@ -79,9 +79,9 @@
 - **Testes:** QR vencido, encerrado ou de outra banda recusado; QR reutilizado dentro do prazo gera pedidos separados; pedido recusado não grava nada; **removido não decifra a época nova** (negativo); pacote repetido ou de outra banda descartado; duas bandas na mesma rede não se misturam; fechar e reabrir mantém a banda.
 - **Lojas:** checklist do App Store Connect e do Data safety preenchido e guardado em `docs/` antes da primeira submissão; relatório da skill `auditoria-de-seguranca`.
 
-## Pontos que o dono decide
+## Pontos decididos pelo dono (2026-12-14: aceitas as recomendações)
 
-| Ponto | Opções | Recomendação |
+| Ponto | Opções | Decisão (a recomendação aceita) |
 |---|---|---|
 | **P1 · Validade do QR** | 5 min · 10 min · 1 h · 24 h | 10 min, escolhida pelo líder ao gerar (máximo 24 h) |
 | **P2 · QR reutilizável no prazo** | uso único (ADR-0022) · reutilizável, com aprovação por pedido | reutilizável: a banda inteira lê o mesmo QR e cada pedido é aprovado à parte |

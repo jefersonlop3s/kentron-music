@@ -95,9 +95,9 @@ O QR carrega um **ticket de ingresso**: URL do homeserver, ID do room, token de 
 - **Risco:** a LAN é um protocolo a mais para manter; o iOS não tem Wi-Fi Direct; o web fica de fora do sync LAN.
 - **Validação:** spike de LAN com dois aparelhos no mesmo Wi-Fi; QR online e offline; revogação de ticket; teste de merge LAN→Matrix.
 
-## Revisão proposta (2026-12-13)
+## Revisão (2026-12-14)
 
-A [ADR-0037](0037-pareamento-da-banda-por-qr-e-sessao-cifrada.md) (**proposta**) refina o ingresso offline por QR da emenda acima: o QR passa a ser **por banda, temporário e reutilizável dentro do prazo** (cada leitura vira um pedido que o líder aprova), com **membro permanente** depois da aprovação e criptografia Noise sobre o transporte da ADR-0035. O ingresso **online** (convite Matrix) não muda. **Vale o que está acima até o aceite dela.**
+A [ADR-0037](0037-pareamento-da-banda-por-qr-e-sessao-cifrada.md) (**aceita em 2026-12-14**) refina o ingresso offline por QR da emenda acima: o QR passa a ser **por banda, temporário e reutilizável dentro do prazo** (cada leitura vira um pedido que o líder aprova), com **membro permanente** depois da aprovação e criptografia Noise sobre o transporte da ADR-0035. O ingresso **online** (convite Matrix) não muda. **O ingresso por QR vale como a ADR-0037 o descreve; o resto desta ADR segue como está.**
 
 ## Referências
 

@@ -1,4 +1,15 @@
 # Changelog
+## [docs] ADR-0037 aceita pelo dono: pareamento da banda por QR e sessão cifrada (2026-12-14)
+
+O dono aceitou a ADR-0037 com as recomendações de P1 a P8 (QR de 10 minutos
+escolhido pelo líder e reutilizável com aprovação por pedido; host e líder da
+sessão no mesmo aparelho; nome e código de 4 dígitos; criptografia no núcleo
+Rust; Iroh depois; unicast em vez de pedir o entitlement de multicast; recriar a
+banda se o host se perder). A decisão 6 da ADR-0035 e o ticket de uso único da
+ADR-0022 ficam revisados. ROADMAP (D5 decidida), E-006, PENDING e ADR-INDEX
+atualizados. Só documentação: nada implementado; os spikes S7 e S8 vêm antes do
+código.
+
 ## [docs] ADR-0037 (proposta): pareamento da banda por QR com aprovação do líder e sessão cifrada (2026-12-13)
 
 O dono pediu pareamento por Wi-Fi e Bluetooth com QR por banda e temporário,
