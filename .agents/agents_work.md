@@ -27,14 +27,6 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### agente/adr-0037-compat-digest-ble — ADR-0037: compatibilidade (digest, BLE, aparelhos) e rota até a VM
-- **Início**: 2026-12-14 11:27 (UTC) · **Última atualização**: 2026-12-14 11:27 (UTC)
-- **Repositórios**: app-music · **Branches**: `claude/repo-analysis-setup-7f04db` · **Worktrees**: `.claude/worktrees/repo-analysis-setup-7f04db`
-- **Demanda**: o dono adotou o `bluetooth_low_energy` e pediu: (1) analisar a compatibilidade do `digest` (snow/chacha20poly1305 × sha2 0.10 do projeto) sem regressão; (2) garantir que o produto funciona nos aparelhos que declara, com segurança; (3) a falha de rota até a VM Windows precisa de terminal real.
-- **Paths sob edição**: `docs/insights/2026-12-14-spike-s8-cripto-e-rede.md`, novo insight de compatibilidade em `docs/insights/`, `docs/adr/0037-*.md`, `docs/runbooks/2026-12-14-spike-s7-bluetooth.md`, `docs/epics/E-006-palco-conectado.md`, `docs/ROADMAP.md`, `docs/PENDING.md`, `CHANGELOG.md`, `tools/spikes/s8-rede/**`. Medições só em cópia no scratchpad (nada em `crates/` nem `apps/`).
-- **Status**: em andamento
-
-
 ### opencode/port-invariantes — invariantes e v2 no app
 - **Início**: 2026-12-13 18:52 (UTC) · **Última atualização**: 2026-12-13 19:05 (UTC)
 - **Repositórios**: app-music · **Branches**: `opencode/port-invariantes` · **Worktrees**: nenhum
@@ -324,6 +316,17 @@ A sessão `cline/3ff0f` foi encerrada e está em "Concluído recentemente".
 - **Status**: **encerrada pelo dono em 2026-11-29 — "não trabalharemos daqui"**; a demanda **segue aberta** e foi **liberada para outra sessão** (folha de decisões, item 12, 2026-11-27). · **PRs**: —
 
 ## 🟢 Concluído recentemente
+
+### agente/adr-0037-compat-digest-ble — ADR-0037: compatibilidade (digest, BLE, aparelhos) e rota até a VM
+- **Início**: 2026-12-14 11:27 (UTC) · **Última atualização**: 2026-12-14 11:43 (UTC)
+- **Repositórios**: app-music · **Branches**: `claude/repo-analysis-setup-7f04db` · **Worktrees**: `.claude/worktrees/repo-analysis-setup-7f04db`
+- **Demanda**: o dono adotou o `bluetooth_low_energy` e pediu: (1) analisar a compatibilidade do `digest` (snow/chacha20poly1305 × sha2 0.10 do projeto) sem regressão; (2) garantir que o produto funciona nos aparelhos que declara, com segurança; (3) a falha de rota até a VM Windows precisa de terminal real.
+- **Paths sob edição**: nenhum (entregue). Eram: `docs/insights/2026-12-14-*.md`, `docs/adr/0037-*.md`, `docs/runbooks/2026-12-14-spike-s7-bluetooth.md`, `docs/epics/E-006-palco-conectado.md`, `docs/ROADMAP.md`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`, `tools/spikes/s8-rede/**`, `apps/kentron_app/hook/build.dart`, `apps/kentron_app/test/hook_ios_test.dart`.
+- **Status**: concluído e na `main`; **não publicado** (push é ato do dono). **Não feitos, por falta de aparelho físico:** S7 (BLE), rede entre celulares, cripto em celular, execução em iPhone físico.
+- **PRs**: nenhum (push é ato do dono)
+
+**Feito (`6486fce` · `662a10b` · `b39bc74`):** compatibilidade medida em cópias do workspace e do app reais: `digest` sem regressão (lock com os 180 pares, 576 testes iguais, `deny` limpo, ≈ +110 KB); pacotes de BLE, QR e cofre compilam com Android `minSdk` 24 e iOS 15.0; cripto roda em arm64 no emulador Android 16 e no simulador iOS 27.2; rota Mac → VM em terminal real: 18 de 18 datagramas, falha de 2026-12-11 não reproduziu (causa desconhecida). **Achado e corrigido:** o app de aparelho iOS não linkava no `HEAD` (hook sem o piso do iOS); teste novo trava o piso. Dispositivos encerrados (`adb devices` e `simctl booted` vazios).
+**Aberto, do dono:** D2 (quais aparelhos reais há) para o S7 e a rede do S8; decidir o ML Kit empacotado (+7,2 MB) ou Play Services; push da `main` (11+3 commits à frente do remoto).
 
 ### agente/adr-0037-aceite-spikes — ADR-0037 aceita: registro do aceite e spikes S7/S8
 - **Início**: 2026-12-14 09:30 (UTC) · **Última atualização**: 2026-12-14 09:41 (UTC)
