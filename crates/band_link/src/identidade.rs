@@ -205,6 +205,16 @@ pub fn id_do_aparelho(publica: &[u8; 32]) -> u64 {
 mod testes {
     use super::*;
 
+    /// O único `expect` de produção do crate (A-8 da auditoria) parseia uma
+    /// constante: este teste prova que ela é um nome de protocolo Noise válido e
+    /// que é o padrão XK de curva 25519, ChaChaPoly e BLAKE2s, sem alteração.
+    #[test]
+    fn o_nome_do_protocolo_noise_e_valido_e_e_o_do_padrao() {
+        assert_eq!(PROTOCOLO_NOISE, "Noise_XK_25519_ChaChaPoly_BLAKE2s");
+        let parametros = parametros();
+        assert_eq!(parametros.name, PROTOCOLO_NOISE);
+    }
+
     #[test]
     fn chaves_sao_distintas_e_ida_e_volta() {
         let (a, b) = (
