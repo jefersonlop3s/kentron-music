@@ -21,16 +21,22 @@ use chacha20poly1305::{
     aead::{Aead, KeyInit, Payload},
 };
 
+use std::sync::{
+    Arc,
+    atomic::{AtomicU32, Ordering},
+};
+
 use crate::{
     codec::aleatorio,
     erro::Erro,
     identidade::{Segredo, id_do_aparelho},
 };
 
-/// A versão do fio. Muda só com mudança de formato (a 2 tirou a época e passou a chave por par).
-pub const VERSAO_DO_FIO: u8 = 2;
-/// Bytes do cabeçalho: versão, banda, remetente, execução e contador.
-pub const CABECALHO: usize = 1 + 16 + 8 + 8 + 8;
+/// A versão do fio. Muda só com mudança de formato (a 2 tirou a época e passou a chave por par; a 3
+/// pôs a **geração** da âncora no cabeçalho, ADR-0037 emenda 2).
+pub const VERSAO_DO_FIO: u8 = 3;
+/// Bytes do cabeçalho: versão, banda, remetente, execução, contador e geração.
+pub const CABECALHO: usize = 1 + 16 + 8 + 8 + 8 + 4;
 /// A etiqueta de autenticação do Poly1305.
 pub const ETIQUETA: usize = 16;
 /// Quantos contadores recentes a janela lembra, por execução.
@@ -44,6 +50,8 @@ struct Cabecalho {
     remetente: u64,
     execucao: u64,
     contador: u64,
+    /// A geração da âncora que quem manda conhece (sobe a cada tomada, emenda 2).
+    geracao: u32,
 }
 
 impl Cabecalho {
@@ -54,6 +62,7 @@ impl Cabecalho {
         b[17..25].copy_from_slice(&self.remetente.to_be_bytes());
         b[25..33].copy_from_slice(&self.execucao.to_be_bytes());
         b[33..41].copy_from_slice(&self.contador.to_be_bytes());
+        b[41..45].copy_from_slice(&self.geracao.to_be_bytes());
         b
     }
 
@@ -76,6 +85,7 @@ impl Cabecalho {
             remetente: u64_em(17),
             execucao: u64_em(25),
             contador: u64_em(33),
+            geracao: u32::from_be_bytes([b[41], b[42], b[43], b[44]]),
         })
     }
 
@@ -104,6 +114,9 @@ pub struct Cifra {
     remetente: u64,
     execucao: u64,
     proximo: u64,
+    /// A geração que vai no cabeçalho. É compartilhada: o músico a divide com o receptor, e o que
+    /// o receptor aprende (uma âncora nova) passa a ir nos datagramas seguintes.
+    geracao: Arc<AtomicU32>,
 }
 
 impl Cifra {
@@ -120,7 +133,14 @@ impl Cifra {
             remetente: id_do_aparelho(remetente_publica),
             execucao: u64::from_be_bytes(aleatorio::<8>()?),
             proximo: 1,
+            geracao: Arc::new(AtomicU32::new(1)),
         })
+    }
+
+    /// Passa a usar `geracao` (compartilhada) no cabeçalho de cada datagrama.
+    pub fn com_geracao(mut self, geracao: Arc<AtomicU32>) -> Self {
+        self.geracao = geracao;
+        self
     }
 
     #[cfg(test)]
@@ -140,6 +160,7 @@ impl Cifra {
             remetente: self.remetente,
             execucao: self.execucao,
             contador,
+            geracao: self.geracao.load(Ordering::Acquire),
         };
         let cab = cabecalho.escrever();
         let cifrado = XChaCha20Poly1305::new(&Key::from(*self.chave.expor()))
@@ -175,6 +196,11 @@ pub enum ErroDaSessao {
     NaoDecifra,
     /// Já visto (ou velho demais para a janela).
     Repetido,
+    /// Veio de uma âncora de geração **mais velha** que a que este aparelho já viu: a âncora foi
+    /// substituída e esta ainda fala (emenda 2).
+    GeracaoAntiga,
+    /// Esta âncora foi substituída por uma geração mais nova e não opera mais (emenda 2).
+    Superado,
 }
 
 /// Um datagrama aberto.
@@ -183,6 +209,8 @@ pub struct Aberto {
     pub remetente: u64,
     pub execucao: u64,
     pub contador: u64,
+    /// A geração da âncora que o remetente conhecia (autenticada pelo cabeçalho).
+    pub geracao: u32,
     pub claro: Vec<u8>,
 }
 
@@ -231,6 +259,9 @@ pub struct Receptor {
     esperado: u64,
     /// execução → janela; a mais recente fica no fim.
     janelas: Vec<(u64, Janela)>,
+    /// Do lado do músico: a maior geração já vista, compartilhada com a cifra. Sem ela (o host)
+    /// o receptor não confere geração; quem confere é o host, que se rebaixa ao ver uma maior.
+    geracao: Option<Arc<AtomicU32>>,
 }
 
 impl Receptor {
@@ -241,7 +272,15 @@ impl Receptor {
             chave: chave.clone(),
             esperado: id_do_aparelho(esperado_publica),
             janelas: Vec::new(),
+            geracao: None,
         }
+    }
+
+    /// Faz o receptor recusar o que vier de uma âncora de geração **menor** que a já vista e
+    /// anotar (em `geracao`) a maior que ouvir.
+    pub fn com_geracao(mut self, geracao: Arc<AtomicU32>) -> Self {
+        self.geracao = Some(geracao);
+        self
     }
 
     pub fn abrir(&mut self, datagrama: &[u8]) -> Result<Aberto, ErroDaSessao> {
@@ -261,6 +300,13 @@ impl Receptor {
                 },
             )
             .map_err(|_| ErroDaSessao::NaoDecifra)?;
+        // A geração só vale depois de decifrar (o cabeçalho é autenticado, mas só aqui sabemos que
+        // quem mandou tem a chave do par): uma âncora velha que ainda fala é descartada.
+        if let Some(vista) = &self.geracao
+            && cabecalho.geracao < vista.load(Ordering::Acquire)
+        {
+            return Err(ErroDaSessao::GeracaoAntiga);
+        }
         // Só aqui a janela é tocada: quem não tem a chave não consegue envenená-la.
         let ix = match self
             .janelas
@@ -281,10 +327,14 @@ impl Receptor {
         }
         let usada = self.janelas.remove(ix);
         self.janelas.push(usada);
+        if let Some(vista) = &self.geracao {
+            vista.fetch_max(cabecalho.geracao, Ordering::AcqRel);
+        }
         Ok(Aberto {
             remetente: cabecalho.remetente,
             execucao: cabecalho.execucao,
             contador: cabecalho.contador,
+            geracao: cabecalho.geracao,
             claro,
         })
     }
@@ -481,6 +531,102 @@ mod testes {
     }
 
     #[test]
+    fn o_receptor_com_geracao_recusa_a_mais_velha_e_aprende_a_mais_nova() {
+        let k = Segredo::novo([7; 32]);
+        let vista = Arc::new(AtomicU32::new(1));
+        let mut r = Receptor::novo([1; 16], &k, &LIDER).com_geracao(vista.clone());
+        let ancora = |g: u32| {
+            Cifra::nova([1; 16], &k, &LIDER)
+                .unwrap()
+                .com_geracao(Arc::new(AtomicU32::new(g)))
+        };
+        let (mut g2, mut g3, mut g4) = (ancora(2), ancora(3), ancora(4));
+
+        assert_eq!(r.abrir(&g3.selar(b"a").unwrap()).unwrap().geracao, 3);
+        assert_eq!(vista.load(Ordering::Acquire), 3, "aprendeu a geração");
+        // uma âncora de geração mais velha, mesmo autêntica, é descartada e não ensina nada
+        assert_eq!(
+            r.abrir(&g2.selar(b"b").unwrap()),
+            Err(ErroDaSessao::GeracaoAntiga)
+        );
+        assert_eq!(vista.load(Ordering::Acquire), 3);
+        // a mesma geração segue sendo ouvida; a mais nova sobe a marca
+        assert!(r.abrir(&g3.selar(b"c").unwrap()).is_ok());
+        assert_eq!(r.abrir(&g4.selar(b"d").unwrap()).unwrap().geracao, 4);
+        assert_eq!(vista.load(Ordering::Acquire), 4);
+        assert_eq!(
+            r.abrir(&g3.selar(b"e").unwrap()),
+            Err(ErroDaSessao::GeracaoAntiga)
+        );
+    }
+
+    #[test]
+    fn a_geracao_forjada_nao_ensina_nada_ao_receptor() {
+        let k = Segredo::novo([7; 32]);
+        let vista = Arc::new(AtomicU32::new(1));
+        let mut r = Receptor::novo([1; 16], &k, &LIDER).com_geracao(vista.clone());
+        let mut c = Cifra::nova([1; 16], &k, &LIDER)
+            .unwrap()
+            .com_geracao(Arc::new(AtomicU32::new(2)));
+        let dg = c.selar(b"x").unwrap();
+        // alguém sem a chave sobe a geração no cabeçalho (bytes 41..45): a etiqueta não confere
+        let mut forjado = dg.clone();
+        forjado[41..45].copy_from_slice(&u32::MAX.to_be_bytes());
+        assert_eq!(r.abrir(&forjado), Err(ErroDaSessao::NaoDecifra));
+        assert_eq!(vista.load(Ordering::Acquire), 1);
+        // um datagrama de quem tem a chave de outro par também não conta
+        let outro = Segredo::novo([8; 32]);
+        let mut e = Cifra::nova([1; 16], &outro, &LIDER)
+            .unwrap()
+            .com_geracao(Arc::new(AtomicU32::new(9)));
+        assert_eq!(
+            r.abrir(&e.selar(b"x").unwrap()),
+            Err(ErroDaSessao::NaoDecifra)
+        );
+        assert_eq!(vista.load(Ordering::Acquire), 1);
+        // e o datagrama verdadeiro ainda abre: nada acima envenenou a janela
+        assert!(r.abrir(&dg).is_ok());
+    }
+
+    #[test]
+    fn sem_geracao_o_receptor_aceita_qualquer_uma_e_a_cifra_usa_a_compartilhada() {
+        let k = Segredo::novo([7; 32]);
+        // o lado do host não confere geração (ele próprio se rebaixa ao ver uma maior)
+        let mut r = Receptor::novo([1; 16], &k, &LIDER);
+        for g in [1, 5, 2] {
+            let mut c = Cifra::nova([1; 16], &k, &LIDER)
+                .unwrap()
+                .com_geracao(Arc::new(AtomicU32::new(g)));
+            assert_eq!(r.abrir(&c.selar(b"x").unwrap()).unwrap().geracao, g);
+        }
+        // a geração é compartilhada: o que o receptor do músico ouve vai no que a cifra manda
+        let vista = Arc::new(AtomicU32::new(1));
+        let mut do_membro = Cifra::nova([1; 16], &k, &MEMBRO)
+            .unwrap()
+            .com_geracao(vista.clone());
+        let mut ouve = Receptor::novo([1; 16], &k, &LIDER).com_geracao(vista.clone());
+        let mut confere = Receptor::novo([1; 16], &k, &MEMBRO);
+        assert_eq!(
+            confere
+                .abrir(&do_membro.selar(b"a").unwrap())
+                .unwrap()
+                .geracao,
+            1
+        );
+        let mut nova = Cifra::nova([1; 16], &k, &LIDER)
+            .unwrap()
+            .com_geracao(Arc::new(AtomicU32::new(5)));
+        ouve.abrir(&nova.selar(b"b").unwrap()).unwrap();
+        assert_eq!(
+            confere
+                .abrir(&do_membro.selar(b"c").unwrap())
+                .unwrap()
+                .geracao,
+            5
+        );
+    }
+
+    #[test]
     fn origem_sem_decifrar() {
         let (mut c, _) = par(3, 7);
         let dg = c.selar(b"x").unwrap();
@@ -494,7 +640,8 @@ mod testes {
     /// A resposta conhecida do fio: chave, banda, remetente, execução e contador fixos dão sempre
     /// os mesmos bytes. Se um `cargo update` mudar o fio em silêncio, este teste reprova. Os bytes
     /// esperados foram conferidos contra uma implementação independente (HChaCha20 e
-    /// ChaCha20-Poly1305 em Python), não contra esta.
+    /// ChaCha20-Poly1305 em Python), não contra esta. Fio 3 (emenda 2): a geração (`00000001`)
+    /// vai depois do contador, dentro dos dados autenticados.
     #[test]
     fn resposta_conhecida_do_fio() {
         let chave = Segredo::novo(core::array::from_fn(|i| i as u8));
@@ -508,5 +655,5 @@ mod testes {
         assert_eq!(hex, RESPOSTA_CONHECIDA, "o fio mudou");
     }
 
-    const RESPOSTA_CONHECIDA: &str = "02b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0a1a2a3a4a5a6a7a80102030405060708000000000000002ae6b165a55272c9adf308d520803a4bb8d88a7636b7aa10";
+    const RESPOSTA_CONHECIDA: &str = "03b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0a1a2a3a4a5a6a7a80102030405060708000000000000002a00000001e6b165a55272c97f78db808be582ec5dcc8d55e1d29524";
 }

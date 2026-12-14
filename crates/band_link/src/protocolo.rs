@@ -78,6 +78,8 @@ pub(crate) struct Entrega {
     pub(crate) chave: Segredo,
     /// A credencial já codificada e assinada.
     pub(crate) credencial: Vec<u8>,
+    /// A geração da âncora que entregou (ADR-0037, emenda 2): quem entra já nasce sabendo a atual.
+    pub(crate) geracao: u32,
 }
 
 #[derive(Debug)]
@@ -93,7 +95,7 @@ impl RespostaDoHost {
     pub(crate) fn codificar(&self) -> Result<Vec<u8>, Erro> {
         let mut e = Escritor::novo();
         let entrega = |e: &mut Escritor, x: &Entrega| -> Result<(), Erro> {
-            e.fixo(x.chave.expor());
+            e.fixo(x.chave.expor()).u32(x.geracao);
             e.bytes(&x.credencial)?;
             Ok(())
         };
@@ -124,6 +126,7 @@ impl RespostaDoHost {
         let entrega = |l: &mut Leitor<'_>| -> Result<Entrega, Erro> {
             Ok(Entrega {
                 chave: Segredo::novo(l.fixo::<32>()?),
+                geracao: l.u32()?,
                 credencial: l.bytes()?.to_vec(),
             })
         };
@@ -177,6 +180,7 @@ mod testes {
         let entrega = || Entrega {
             chave: Segredo::novo([6; 32]),
             credencial: vec![1, 2, 3],
+            geracao: 4,
         };
         for r in [
             RespostaDoHost::Aprovado(entrega()),

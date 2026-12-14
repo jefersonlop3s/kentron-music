@@ -33,6 +33,12 @@ pub enum Erro {
     EstadoInvalido(&'static str),
     /// O sistema não entregou entropia.
     Entropia,
+    /// Quem pediu não tem a capacidade que o comando exige (ADR-0037, emenda 2).
+    SemPermissao(&'static str),
+    /// Esta âncora foi substituída por uma geração mais nova e não opera mais.
+    Superado,
+    /// A sucessão da âncora foi recusada (não há sucessor, não é este aparelho, cópia inválida).
+    Sucessao(&'static str),
 }
 
 impl fmt::Display for Erro {
@@ -52,6 +58,9 @@ impl fmt::Display for Erro {
             Erro::HostNaoSai => f.write_str("o host não pode ser removido da própria banda"),
             Erro::EstadoInvalido(m) => write!(f, "estado guardado inválido: {m}"),
             Erro::Entropia => f.write_str("sem entropia do sistema"),
+            Erro::SemPermissao(m) => write!(f, "sem permissão: {m}"),
+            Erro::Superado => f.write_str("esta âncora foi substituída por uma geração mais nova"),
+            Erro::Sucessao(m) => write!(f, "sucessão recusada: {m}"),
         }
     }
 }

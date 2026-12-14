@@ -147,16 +147,23 @@ fn a_filiacao_e_o_host_sobrevivem_ao_cofre_e_o_membro_e_permanente() {
     assert_eq!(host.membros().len(), 2);
     assert_eq!(f.credencial(), &host.credencial().unwrap());
 
-    // sem convite nenhum (o volátil não sobreviveu) e muito depois do prazo: continua membro
-    assert!(!host.convite_ativo(T0 + 10 * VALIDADE_PADRAO));
-    assert!(matches!(
-        renovar(&mut host, &f, &aparelho, T0 + 10 * VALIDADE_PADRAO),
-        Resposta::Renovado(_)
-    ));
-    // e a sessão da banda reaberta ainda conversa com o membro reaberto, nos dois sentidos
+    // a sessão da banda reaberta ainda conversa com o membro reaberto, nos dois sentidos
     let dg = host.selar_para(aparelho.publica(), b"x").unwrap();
     assert!(f.receptor().abrir(&dg).is_ok());
     let ack = f.cifra(&aparelho).unwrap().selar(b"ack").unwrap();
+    assert_eq!(host.abrir(&ack).unwrap().membro, *aparelho.publica());
+
+    // sem convite nenhum (o volátil não sobreviveu) e muito depois do prazo: continua membro, e a
+    // renovação traz uma chave **nova** de par (emenda 2): a que o cofre tinha deixa de abrir
+    assert!(!host.convite_ativo(T0 + 10 * VALIDADE_PADRAO));
+    let Resposta::Renovado(nova) = renovar(&mut host, &f, &aparelho, T0 + 10 * VALIDADE_PADRAO)
+    else {
+        panic!("quem é membro devia renovar")
+    };
+    let dg = host.selar_para(aparelho.publica(), b"y").unwrap();
+    assert!(f.receptor().abrir(&dg).is_err(), "a chave velha não abre");
+    assert_eq!(nova.receptor().abrir(&dg).unwrap().claro, b"y");
+    let ack = nova.cifra(&aparelho).unwrap().selar(b"ack").unwrap();
     assert_eq!(host.abrir(&ack).unwrap().membro, *aparelho.publica());
 }
 
@@ -170,14 +177,14 @@ fn estado_adulterado_no_cofre_e_recusado() {
     for i in 0..bytes.len() {
         let mut ruim = bytes.clone();
         ruim[i] ^= 1;
-        // um bit virado na chave de sessão não muda a credencial: só aquele trecho (32 bytes)
-        // passa; todo o resto precisa ser recusado
+        // um bit virado na chave de sessão (32 bytes) ou na geração da âncora (4 bytes) não muda
+        // a credencial: só esses trechos passam; todo o resto precisa ser recusado
         if Filiacao::decodificar(&ruim).is_err() {
             recusadas += 1;
         }
     }
     assert!(
-        recusadas >= bytes.len() - 32,
+        recusadas >= bytes.len() - 36,
         "só {recusadas} de {} bytes viraram erro",
         bytes.len()
     );
@@ -617,7 +624,7 @@ fn remover_apaga_a_chave_do_par_e_o_removido_nao_fala_nem_ouve_mais() {
     assert_eq!(host.membros().len(), 2);
     assert_eq!(host.credencial().unwrap().versao, versao_antes + 1);
 
-    // quem ficou continua com a MESMA chave: não precisa renovar nada para seguir na sessão
+    // quem ficou continua com a MESMA chave: a remoção de um membro comum não gira a dos outros
     let dg = host
         .selar_para(a_ficou.publica(), b"depois da remocao")
         .unwrap();
@@ -649,14 +656,27 @@ fn remover_apaga_a_chave_do_par_e_o_removido_nao_fala_nem_ouve_mais() {
         renovar(&mut host, &f_saiu, &a_saiu, T0 + 1),
         Resposta::NaoMembro
     ));
-    // quem ficou renova a lista (sem o removido), com a mesma chave de sessão
+    // quem ficou renova a lista (sem o removido) e ganha uma chave de par **nova** (emenda 2):
+    // a antiga, que o sucessor poderia guardar numa cópia, deixa de abrir
     let Resposta::Renovado(nova) = renovar(&mut host, &f_ficou, &a_ficou, T0 + 1) else {
         panic!("quem ficou devia renovar")
     };
     assert_eq!(nova.credencial().membros.len(), 2);
     assert_eq!(
-        nova.receptor().abrir(&dg).unwrap().claro,
-        b"depois da remocao"
+        nova.receptor().abrir(&dg).err(),
+        Some(ErroDaSessao::NaoDecifra),
+        "o que foi selado com a chave velha não abre com a nova"
+    );
+    let depois = host
+        .selar_para(a_ficou.publica(), b"com a chave nova")
+        .unwrap();
+    assert_eq!(
+        nova.receptor().abrir(&depois).unwrap().claro,
+        b"com a chave nova"
+    );
+    assert_eq!(
+        f_ficou.receptor().abrir(&depois).err(),
+        Some(ErroDaSessao::NaoDecifra)
     );
 }
 

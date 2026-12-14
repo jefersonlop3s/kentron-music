@@ -6,15 +6,21 @@
 //! é gravado: reabrir o app encerra o convite e os pedidos, e quem estava pedindo escaneia de novo.
 
 use std::collections::{HashMap, VecDeque};
+use std::sync::{
+    Arc,
+    atomic::{AtomicU32, Ordering},
+};
 
 use snow::{Builder, HandshakeState, TransportState};
 
 use crate::{
+    autoridade::{Capacidades, Comando, Controle, Negativa, Resposta, ler_opcional, opcional},
     banda::{Credencial, MEMBROS_MAX, Membro, NOME_DO_APARELHO_MAX, Papel},
     codec::{Escritor, Leitor, aleatorio, iguais, nome_valido},
     convite::{Convite, NOME_DA_BANDA_MAX, Rota},
     erro::Erro,
     identidade::{ChaveDaBanda, ChaveDoAparelho, Segredo, id_do_aparelho, parametros},
+    musico::Filiacao,
     protocolo::{Entrega, Intencao, MENSAGEM_MAX, RespostaDoHost, codigo4, prologo},
     sessao::{Aberto, Cifra, ErroDaSessao, Receptor, origem_do},
 };
@@ -36,8 +42,9 @@ pub const VALIDADE_DO_PEDIDO: u64 = 600;
 /// Quantas chaves efêmeras recentes o host lembra para recusar repetição da mensagem 1.
 const EFEMERAS_LEMBRADAS: usize = 512;
 
-/// A 2 tirou a época e a chave de grupo e passou a guardar a chave de cada par (emenda 1).
-const VERSAO_DO_ESTADO: u8 = 2;
+/// A 2 tirou a época e a chave de grupo e passou a guardar a chave de cada par (emenda 1). A 3
+/// guarda a geração da âncora, as capacidades, o condutor e o sucessor (emenda 2).
+const VERSAO_DO_ESTADO: u8 = 3;
 
 struct ConviteAtivo {
     token: [u8; 16],
@@ -105,6 +112,19 @@ pub struct Host {
     andamento: HashMap<u64, EmAndamento>,
     pendentes: Vec<Pendente>,
     efemeras: VecDeque<[u8; 32]>,
+    /// A geração da âncora (emenda 2). Compartilhada com as cifras: vai no cabeçalho de cada
+    /// datagrama que sai.
+    geracao: Arc<AtomicU32>,
+    /// Volátil: esta âncora viu uma geração mais nova e foi substituída.
+    rebaixado: bool,
+    /// O que cada **músico** pode além de ouvir. A âncora tem tudo e não entra na tabela.
+    capacidades: HashMap<[u8; 32], Capacidades>,
+    /// Quem publica a posição da sessão (`None`: a própria âncora). Muda sem tocar nas chaves.
+    condutor: Option<[u8; 32]>,
+    /// Quem guarda a cópia do estado para assumir a âncora.
+    sucessor: Option<[u8; 32]>,
+    /// Volátil: o estado mudou desde a última cópia entregue ao sucessor.
+    copia_velha: bool,
 }
 
 impl Host {
@@ -133,6 +153,12 @@ impl Host {
             andamento: HashMap::new(),
             pendentes: Vec::new(),
             efemeras: VecDeque::new(),
+            geracao: Arc::new(AtomicU32::new(1)),
+            rebaixado: false,
+            capacidades: HashMap::new(),
+            condutor: None,
+            sucessor: None,
+            copia_velha: false,
         })
     }
 
@@ -161,9 +187,11 @@ impl Host {
     /// Sela um datagrama **para um membro**, com a chave do par dele (o host é o líder da sessão
     /// no alpha, P3; a sessão é uma estrela em unicast). Quem não é membro não recebe nada.
     pub fn selar_para(&mut self, membro: &[u8; 32], claro: &[u8]) -> Result<Vec<u8>, Erro> {
+        self.vivo()?;
         let chave = self.chaves.get(membro).ok_or(Erro::NaoEMembro)?;
         if !self.emissores.contains_key(membro) {
-            let cifra = Cifra::nova(self.banda.id(), chave, self.aparelho.publica())?;
+            let cifra = Cifra::nova(self.banda.id(), chave, self.aparelho.publica())?
+                .com_geracao(self.geracao.clone());
             self.emissores.insert(*membro, cifra);
         }
         self.emissores
@@ -176,6 +204,9 @@ impl Host {
     /// membro **na lista atual** e decifra com a chave **do par dele**. Quem saiu, foi removido ou
     /// nunca entrou dá [`ErroDaSessao::Desconhecido`]; quem finge ser outro não decifra.
     pub fn abrir(&mut self, datagrama: &[u8]) -> Result<Recebido, ErroDaSessao> {
+        if self.rebaixado {
+            return Err(ErroDaSessao::Superado);
+        }
         let (banda, remetente) = origem_do(datagrama)?;
         if banda != self.banda.id() {
             return Err(ErroDaSessao::OutraBanda);
@@ -192,6 +223,11 @@ impl Host {
             .entry(membro)
             .or_insert_with(|| Receptor::novo(banda, chave, &membro));
         let aberto = receptor.abrir(datagrama)?;
+        // Um membro que já viu uma geração mais nova que a minha: esta âncora foi substituída.
+        if aberto.geracao > self.geracao() {
+            self.rebaixado = true;
+            return Err(ErroDaSessao::Superado);
+        }
         Ok(Recebido { membro, aberto })
     }
 
@@ -204,6 +240,7 @@ impl Host {
         validade: u64,
         rotas: Vec<Rota>,
     ) -> Result<Convite, Erro> {
+        self.vivo()?;
         if validade == 0 || validade > VALIDADE_MAXIMA {
             return Err(Erro::ConviteInvalido("validade fora de 1 s a 24 h"));
         }
@@ -252,6 +289,7 @@ impl Host {
     /// Nada fica guardado se qualquer conferência falhar: convite inexistente, vencido ou de
     /// outro token, nome inválido, chave efêmera repetida, limite de pedidos ou de tentativas.
     pub fn receber_mensagem1(&mut self, msg1: &[u8], agora: u64) -> Result<(u64, Vec<u8>), Erro> {
+        self.vivo()?;
         self.limpar(agora);
         if msg1.len() < 32 || msg1.len() > MENSAGEM_MAX {
             return Err(Erro::Protocolo("mensagem 1 com tamanho impossível"));
@@ -338,6 +376,7 @@ impl Host {
         msg3: &[u8],
         agora: u64,
     ) -> Result<Efeito, Erro> {
+        self.vivo()?;
         self.limpar(agora);
         // A conexão é consumida mesmo se a mensagem 3 for ruim: não há segunda tentativa.
         let mut andamento = self
@@ -388,7 +427,11 @@ impl Host {
                 Ok(Efeito::Pedido(visivel))
             }
             Intencao::Renovacao => {
-                let resposta = if self.membros.iter().any(|m| m.chave == chave) {
+                let resposta = if self.eh_musico(&chave) {
+                    // Cada renovação **troca** a chave do par (emenda 2): o sucessor guarda uma
+                    // cópia com as chaves de agora, e a renovação é o que as faz envelhecer.
+                    let nova = Segredo::aleatorio()?;
+                    self.aplicar_chaves(vec![(chave, nova)]);
                     RespostaDoHost::Renovado(self.entrega(&chave)?)
                 } else {
                     RespostaDoHost::NaoMembro
@@ -424,6 +467,7 @@ impl Host {
     /// Aprova: o músico entra na lista (permanente), a lista sobe de versão e a resposta, com a
     /// credencial e a chave de sessão, sai cifrada pelo canal do handshake.
     pub fn aprovar(&mut self, pedido: u64, agora: u64) -> Result<Vec<u8>, Erro> {
+        self.vivo()?;
         self.limpar(agora);
         let ix = self
             .pendentes
@@ -463,12 +507,14 @@ impl Host {
         self.chaves.insert(chave, chave_do_par);
         self.emissores.remove(&chave);
         self.receptores.remove(&chave);
+        self.copia_velha = true;
         let resposta = RespostaDoHost::Aprovado(self.entrega(&chave)?);
         selar(&mut p.transporte, &resposta)
     }
 
     /// Recusa: **nada é gravado**; o músico recebe a recusa e o pedido some.
     pub fn recusar(&mut self, pedido: u64, agora: u64) -> Result<Vec<u8>, Erro> {
+        self.vivo()?;
         self.limpar(agora);
         let ix = self
             .pendentes
@@ -483,6 +529,7 @@ impl Host {
     /// que ele manda; o que ele guarda só abria o tráfego dele mesmo, e os demais membros não
     /// precisam trocar nada (a chave de cada um é só dele).
     pub fn remover(&mut self, chave: &[u8; 32]) -> Result<(), Erro> {
+        self.vivo()?;
         let ix = self
             .membros
             .iter()
@@ -496,12 +543,28 @@ impl Host {
             .versao
             .checked_add(1)
             .ok_or(Erro::Limite("versão da lista esgotada"))?;
+        // Quem guardava a cópia do estado tinha **todas** as chaves: se sai o sucessor, giram as
+        // dos demais.
+        let novas = if self.sucessor == Some(*chave) {
+            self.novas_chaves(Some(chave))?
+        } else {
+            Vec::new()
+        };
         self.membros.remove(ix);
         self.pendentes.retain(|p| &p.chave != chave);
         self.chaves.remove(chave);
         self.emissores.remove(chave);
         self.receptores.remove(chave);
         self.versao = versao;
+        self.capacidades.remove(chave);
+        if self.condutor == Some(*chave) {
+            self.condutor = None;
+        }
+        if self.sucessor == Some(*chave) {
+            self.sucessor = None;
+        }
+        self.aplicar_chaves(novas);
+        self.copia_velha = true;
         Ok(())
     }
 
@@ -509,6 +572,7 @@ impl Host {
         Ok(Entrega {
             chave: self.chaves.get(membro).ok_or(Erro::NaoEMembro)?.clone(),
             credencial: self.credencial()?.codificar()?,
+            geracao: self.geracao(),
         })
     }
 
@@ -520,6 +584,7 @@ impl Host {
         e.fixo(self.banda.semente().expor());
         e.texto(&self.banda_nome)?;
         e.u32(self.versao);
+        e.u32(self.geracao());
         let n = u8::try_from(self.membros.len()).map_err(|_| Erro::Limite("membros demais"))?;
         e.u8(n);
         for m in &self.membros {
@@ -532,8 +597,11 @@ impl Host {
             if m.papel == Papel::Musico {
                 let chave = self.chaves.get(&m.chave).ok_or(Erro::NaoEMembro)?;
                 e.fixo(chave.expor());
+                e.u8(self.capacidades_de(&m.chave).bits());
             }
         }
+        opcional(&mut e, &self.condutor);
+        opcional(&mut e, &self.sucessor);
         Ok(e.fim())
     }
 
@@ -548,12 +616,17 @@ impl Host {
         let banda_nome = nome_valido(&l.texto().map_err(ruim)?, NOME_DA_BANDA_MAX)
             .map_err(|_| Erro::EstadoInvalido("nome da banda"))?;
         let versao = l.u32().map_err(ruim)?;
+        let geracao = l.u32().map_err(ruim)?;
+        if geracao == 0 {
+            return Err(Erro::EstadoInvalido("geração zero"));
+        }
         let n = usize::from(l.u8().map_err(ruim)?);
         if n == 0 || n > MEMBROS_MAX {
             return Err(Erro::EstadoInvalido("quantidade de membros"));
         }
         let mut membros = Vec::with_capacity(n);
         let mut chaves = HashMap::new();
+        let mut capacidades = HashMap::new();
         for _ in 0..n {
             let chave = l.fixo::<32>().map_err(ruim)?;
             let desde = l.u64().map_err(ruim)?;
@@ -566,6 +639,11 @@ impl Host {
                 .map_err(|_| Erro::EstadoInvalido("nome de membro"))?;
             if papel == Papel::Musico {
                 chaves.insert(chave, Segredo::novo(l.fixo::<32>().map_err(ruim)?));
+                let c = Capacidades::de_bits(l.u8().map_err(ruim)?)
+                    .map_err(|_| Erro::EstadoInvalido("capacidades"))?;
+                if !c.vazia() {
+                    capacidades.insert(chave, c);
+                }
             }
             membros.push(Membro {
                 chave,
@@ -574,6 +652,8 @@ impl Host {
                 desde,
             });
         }
+        let condutor = ler_opcional(&mut l).map_err(ruim)?;
+        let sucessor = ler_opcional(&mut l).map_err(ruim)?;
         l.fim().map_err(ruim)?;
         let host_ok = membros
             .iter()
@@ -585,6 +665,24 @@ impl Host {
             return Err(Erro::EstadoInvalido(
                 "o host não bate com a chave do aparelho",
             ));
+        }
+        let musico = |k: &[u8; 32]| {
+            membros
+                .iter()
+                .any(|m| m.papel == Papel::Musico && &m.chave == k)
+        };
+        if let Some(c) = condutor
+            && (!musico(&c)
+                || !capacidades
+                    .get(&c)
+                    .is_some_and(|x: &Capacidades| x.contem(Capacidades::CONDUZIR)))
+        {
+            return Err(Erro::EstadoInvalido("o condutor não pode conduzir"));
+        }
+        if let Some(s) = sucessor
+            && !musico(&s)
+        {
+            return Err(Erro::EstadoInvalido("o sucessor não é músico da lista"));
         }
         Ok(Self {
             aparelho,
@@ -599,6 +697,13 @@ impl Host {
             andamento: HashMap::new(),
             pendentes: Vec::new(),
             efemeras: VecDeque::new(),
+            geracao: Arc::new(AtomicU32::new(geracao)),
+            rebaixado: false,
+            capacidades,
+            condutor,
+            sucessor,
+            // O que o cofre guardou pode estar atrás da cópia que o sucessor tem: manda de novo.
+            copia_velha: sucessor.is_some(),
         })
     }
 
@@ -610,6 +715,499 @@ impl Host {
     /// O identificador de 64 bits do host nos cabeçalhos da sessão.
     pub fn id(&self) -> u64 {
         id_do_aparelho(self.aparelho.publica())
+    }
+}
+
+/// Um datagrama selado para um membro, pronto para o transporte levar.
+#[derive(Debug)]
+pub struct Selado {
+    pub membro: [u8; 32],
+    pub datagrama: Vec<u8>,
+}
+
+/// O que a âncora fez com um comando.
+#[derive(Debug)]
+pub struct Executado {
+    /// O que a âncora devolve a quem mandou o comando (o transporte sela com `selar_para`).
+    pub resposta: Resposta,
+    /// Se o comando decidiu um pedido de entrada (aprovar ou recusar), a resposta que vai **a quem
+    /// pediu**, pelo canal do handshake que a âncora mantém aberto com ele.
+    pub ao_pedinte: Option<Vec<u8>>,
+}
+
+impl Executado {
+    /// Um comando recusado: a resposta diz só a categoria, sem detalhe que ajude a sondar.
+    pub fn negado(e: &Erro) -> Self {
+        Self {
+            resposta: Resposta::Negado(Negativa::de_erro(e)),
+            ao_pedinte: None,
+        }
+    }
+
+    fn feito() -> Self {
+        Self {
+            resposta: Resposta::Feito,
+            ao_pedinte: None,
+        }
+    }
+}
+
+/// A âncora, a autoridade, o condutor e o sucessor (ADR-0037, emenda 2).
+impl Host {
+    /// A geração da âncora: sobe a cada tomada pelo sucessor.
+    pub fn geracao(&self) -> u32 {
+        self.geracao.load(Ordering::Acquire)
+    }
+
+    /// Esta âncora viu uma geração mais nova e **não opera mais** (tudo recusa com `Superado`).
+    pub fn rebaixado(&self) -> bool {
+        self.rebaixado
+    }
+
+    /// O transporte conta aqui uma geração que ouviu de outro lugar: se for maior que a minha,
+    /// fui substituída.
+    pub fn observar_geracao(&mut self, vista: u32) {
+        if vista > self.geracao() {
+            self.rebaixado = true;
+        }
+    }
+
+    fn vivo(&self) -> Result<(), Erro> {
+        if self.rebaixado {
+            Err(Erro::Superado)
+        } else {
+            Ok(())
+        }
+    }
+
+    fn eh_host(&self, chave: &[u8; 32]) -> bool {
+        chave == self.aparelho.publica()
+    }
+
+    fn eh_musico(&self, chave: &[u8; 32]) -> bool {
+        self.membros
+            .iter()
+            .any(|m| m.papel == Papel::Musico && &m.chave == chave)
+    }
+
+    /// O que o membro pode: a âncora tem tudo e não perde nada; músico, o que a tabela diz;
+    /// quem não é membro, nada.
+    pub fn capacidades_de(&self, membro: &[u8; 32]) -> Capacidades {
+        if self.eh_host(membro) {
+            Capacidades::TUDO
+        } else if self.eh_musico(membro) {
+            self.capacidades
+                .get(membro)
+                .copied()
+                .unwrap_or(Capacidades::NENHUMA)
+        } else {
+            Capacidades::NENHUMA
+        }
+    }
+
+    /// Quem conduz a sessão agora: `None` é a própria âncora.
+    pub fn condutor(&self) -> Option<[u8; 32]> {
+        self.condutor
+    }
+
+    pub fn sucessor(&self) -> Option<[u8; 32]> {
+        self.sucessor
+    }
+
+    /// Há sucessor e a cópia dele ficou para trás do estado: mande outra
+    /// ([`Host::copia_para_sucessor`]).
+    pub fn precisa_de_copia(&self) -> bool {
+        self.sucessor.is_some() && self.copia_velha
+    }
+
+    fn exige(&self, de: &[u8; 32], cap: Capacidades, o_que: &'static str) -> Result<(), Erro> {
+        if self.capacidades_de(de).contem(cap) {
+            Ok(())
+        } else {
+            Err(Erro::SemPermissao(o_que))
+        }
+    }
+
+    /// `de` pode agir sobre `alvo`: a âncora, sobre qualquer um; os demais, só sobre quem tem
+    /// **estritamente menos** capacidades que eles (dois líderes iguais não mexem um no outro).
+    fn acima_de(&self, de: &[u8; 32], alvo: &[u8; 32]) -> bool {
+        if self.eh_host(de) {
+            return true;
+        }
+        let (a, b) = (self.capacidades_de(de), self.capacidades_de(alvo));
+        a.contem(b) && a != b
+    }
+
+    fn alvo_musico(&self, alvo: &[u8; 32]) -> Result<(), Erro> {
+        if self.eh_host(alvo) {
+            Err(Erro::SemPermissao("a âncora tem tudo e não se altera"))
+        } else if self.eh_musico(alvo) {
+            Ok(())
+        } else {
+            Err(Erro::NaoEMembro)
+        }
+    }
+
+    fn definir_capacidades(&mut self, membro: &[u8; 32], novas: Capacidades) {
+        if novas.vazia() {
+            self.capacidades.remove(membro);
+        } else {
+            self.capacidades.insert(*membro, novas);
+        }
+        self.copia_velha = true;
+    }
+
+    /// Executa o comando de um membro **depois de conferir a tabela**. `de` é a chave do membro
+    /// tal como `Recebido::membro` a entrega (já provada pela chave do par); a própria âncora
+    /// age passando a chave do aparelho dela.
+    pub fn executar(
+        &mut self,
+        de: &[u8; 32],
+        comando: Comando,
+        agora: u64,
+    ) -> Result<Executado, Erro> {
+        self.vivo()?;
+        if !self.eh_host(de) && !self.eh_musico(de) {
+            return Err(Erro::NaoEMembro);
+        }
+        match comando {
+            Comando::ListarPedidos => {
+                self.exige(de, Capacidades::APROVAR, "ver pedidos exige aprovar")?;
+                Ok(Executado {
+                    resposta: Resposta::Pedidos(self.pedidos(agora)),
+                    ao_pedinte: None,
+                })
+            }
+            Comando::Aprovar { pedido } => {
+                self.exige(de, Capacidades::APROVAR, "aprovar exige aprovar")?;
+                let ao_pedinte = self.aprovar(pedido, agora)?;
+                Ok(Executado {
+                    resposta: Resposta::Feito,
+                    ao_pedinte: Some(ao_pedinte),
+                })
+            }
+            Comando::Recusar { pedido } => {
+                self.exige(de, Capacidades::APROVAR, "recusar exige aprovar")?;
+                let ao_pedinte = self.recusar(pedido, agora)?;
+                Ok(Executado {
+                    resposta: Resposta::Feito,
+                    ao_pedinte: Some(ao_pedinte),
+                })
+            }
+            Comando::Remover { membro } => {
+                self.exige(de, Capacidades::REMOVER, "remover exige remover")?;
+                if self.eh_host(&membro) {
+                    return Err(Erro::HostNaoSai);
+                }
+                self.alvo_musico(&membro)?;
+                if !self.acima_de(de, &membro) {
+                    return Err(Erro::SemPermissao(
+                        "só se remove quem tem menos capacidades",
+                    ));
+                }
+                if self.sucessor == Some(membro) {
+                    self.exige(de, Capacidades::NOMEAR, "remover o sucessor exige nomear")?;
+                }
+                self.remover(&membro)?;
+                Ok(Executado::feito())
+            }
+            Comando::Conceder {
+                membro,
+                capacidades,
+            } => {
+                self.exige(de, Capacidades::NOMEAR, "conceder exige nomear")?;
+                self.alvo_musico(&membro)?;
+                if !self.capacidades_de(de).contem(capacidades) {
+                    return Err(Erro::SemPermissao("não se concede o que não se tem"));
+                }
+                if !self.acima_de(de, &membro) {
+                    return Err(Erro::SemPermissao(
+                        "só se concede a quem tem menos capacidades",
+                    ));
+                }
+                let novas = self.capacidades_de(&membro).uniao(capacidades);
+                self.definir_capacidades(&membro, novas);
+                Ok(Executado::feito())
+            }
+            Comando::Revogar {
+                membro,
+                capacidades,
+            } => {
+                self.alvo_musico(&membro)?;
+                // Abdicar do que se tem não pede permissão; tirar de outro pede.
+                if &membro != de {
+                    self.exige(de, Capacidades::NOMEAR, "revogar exige nomear")?;
+                    if !self.acima_de(de, &membro) {
+                        return Err(Erro::SemPermissao(
+                            "só se revoga de quem tem menos capacidades",
+                        ));
+                    }
+                }
+                let novas = self.capacidades_de(&membro).sem(capacidades);
+                self.definir_capacidades(&membro, novas);
+                if !novas.contem(Capacidades::CONDUZIR) && self.condutor == Some(membro) {
+                    self.condutor = None;
+                }
+                Ok(Executado::feito())
+            }
+            Comando::DefinirCondutor { membro } => {
+                // Quem nomeia define; o condutor atual também pode passar a batuta.
+                if !self.capacidades_de(de).contem(Capacidades::NOMEAR)
+                    && self.condutor != Some(*de)
+                {
+                    return Err(Erro::SemPermissao(
+                        "definir o condutor exige nomear (ou ser o condutor)",
+                    ));
+                }
+                self.definir_condutor(membro)?;
+                Ok(Executado::feito())
+            }
+            Comando::DesignarSucessor { membro } => {
+                self.exige(de, Capacidades::NOMEAR, "designar o sucessor exige nomear")?;
+                self.designar_sucessor(membro)?;
+                Ok(Executado::feito())
+            }
+        }
+    }
+
+    /// Como [`Host::executar`], mas um erro vira a resposta `Negado` para quem pediu.
+    pub fn tratar(&mut self, de: &[u8; 32], comando: Comando, agora: u64) -> Executado {
+        self.executar(de, comando, agora)
+            .unwrap_or_else(|e| Executado::negado(&e))
+    }
+
+    /// Passa a condução da sessão para o membro (que precisa ter a capacidade de conduzir) ou,
+    /// com `None`, de volta para a própria âncora. As chaves não mudam: só quem pode publicar.
+    pub fn definir_condutor(&mut self, membro: Option<[u8; 32]>) -> Result<(), Erro> {
+        self.vivo()?;
+        if let Some(m) = membro {
+            if !self.eh_musico(&m) {
+                return Err(Erro::NaoEMembro);
+            }
+            if !self.capacidades_de(&m).contem(Capacidades::CONDUZIR) {
+                return Err(Erro::SemPermissao(
+                    "quem conduz precisa da capacidade de conduzir",
+                ));
+            }
+        }
+        self.condutor = membro;
+        self.copia_velha = true;
+        Ok(())
+    }
+
+    /// Designa (ou, com `None`, desfaz) o sucessor: o membro que guarda a cópia do estado para
+    /// assumir a âncora. **Trocar ou desfazer gira as chaves de todos os pares**: quem deixa de
+    /// ser o sucessor ficou com uma cópia que abre todo o tráfego.
+    pub fn designar_sucessor(&mut self, membro: Option<[u8; 32]>) -> Result<(), Erro> {
+        self.vivo()?;
+        if let Some(m) = membro {
+            if self.eh_host(&m) {
+                return Err(Erro::Sucessao("a âncora não é o próprio sucessor"));
+            }
+            if !self.eh_musico(&m) {
+                return Err(Erro::Sucessao("o sucessor precisa ser membro da banda"));
+            }
+        }
+        if self.sucessor == membro {
+            return Ok(());
+        }
+        // Tudo o que pode falhar vem antes de qualquer mudança.
+        let novas = if self.sucessor.is_some() {
+            self.novas_chaves(None)?
+        } else {
+            Vec::new()
+        };
+        self.sucessor = membro;
+        self.aplicar_chaves(novas);
+        self.copia_velha = true;
+        Ok(())
+    }
+
+    fn novas_chaves(&self, excluindo: Option<&[u8; 32]>) -> Result<Vec<([u8; 32], Segredo)>, Erro> {
+        let mut v = Vec::new();
+        for m in self
+            .membros
+            .iter()
+            .filter(|m| m.papel == Papel::Musico && Some(&m.chave) != excluindo)
+        {
+            v.push((m.chave, Segredo::aleatorio()?));
+        }
+        Ok(v)
+    }
+
+    fn aplicar_chaves(&mut self, novas: Vec<([u8; 32], Segredo)>) {
+        for (membro, chave) in novas {
+            self.chaves.insert(membro, chave);
+            self.emissores.remove(&membro);
+            self.receptores.remove(&membro);
+        }
+        self.copia_velha = true;
+    }
+
+    /// Troca a chave de **todos** os pares. O que a chave velha abria deixa de abrir; cada
+    /// membro busca a nova renovando (pelo canal do handshake, que só ele abre).
+    pub fn girar_chaves(&mut self) -> Result<(), Erro> {
+        self.vivo()?;
+        let novas = self.novas_chaves(None)?;
+        self.aplicar_chaves(novas);
+        Ok(())
+    }
+
+    /// Troca a chave do par de **um** membro.
+    pub fn girar_chave(&mut self, membro: &[u8; 32]) -> Result<(), Erro> {
+        self.vivo()?;
+        self.alvo_musico(membro)?;
+        let nova = Segredo::aleatorio()?;
+        self.aplicar_chaves(vec![(*membro, nova)]);
+        Ok(())
+    }
+
+    fn difundir(&mut self, claro: &[u8], exceto: Option<&[u8; 32]>) -> Result<Vec<Selado>, Erro> {
+        let alvos: Vec<[u8; 32]> = self
+            .membros
+            .iter()
+            .filter(|m| m.papel == Papel::Musico && Some(&m.chave) != exceto)
+            .map(|m| m.chave)
+            .collect();
+        let mut saida = Vec::with_capacity(alvos.len());
+        for membro in alvos {
+            let datagrama = self.selar_para(&membro, claro)?;
+            saida.push(Selado { membro, datagrama });
+        }
+        Ok(saida)
+    }
+
+    /// A própria âncora publica (é a condutora): um datagrama selado para cada músico. Com outro
+    /// membro conduzindo, a âncora **não** publica.
+    pub fn publicar(&mut self, claro: &[u8]) -> Result<Vec<Selado>, Erro> {
+        self.vivo()?;
+        if self.condutor.is_some() {
+            return Err(Erro::SemPermissao("o condutor é outro membro"));
+        }
+        self.difundir(claro, None)
+    }
+
+    /// O condutor publicou: a âncora refaz o selo para cada um dos **outros** músicos, cada um
+    /// com a chave do próprio par. Quem não é o condutor não publica.
+    pub fn reemitir(&mut self, de: &[u8; 32], claro: &[u8]) -> Result<Vec<Selado>, Erro> {
+        self.vivo()?;
+        if self.condutor != Some(*de) {
+            return Err(Erro::SemPermissao("só o condutor publica"));
+        }
+        self.difundir(claro, Some(de))
+    }
+
+    /// A cópia do estado para o sucessor, selada com a chave do par dele. **É segredo**: tem a
+    /// chave de cada par, a do aparelho da âncora e a semente da banda. Maior que um datagrama
+    /// UDP: o transporte a leva por um canal com ordem (TCP).
+    pub fn copia_para_sucessor(&mut self) -> Result<Vec<u8>, Erro> {
+        self.vivo()?;
+        let sucessor = self
+            .sucessor
+            .ok_or(Erro::Sucessao("não há sucessor designado"))?;
+        let controle = Controle::Copia(self.codificar()?).codificar()?;
+        let selado = self.selar_para(&sucessor, &controle)?;
+        self.copia_velha = false;
+        Ok(selado)
+    }
+
+    /// Tira o membro da lista e apaga tudo dele (sem mexer na versão nem nas chaves dos outros).
+    fn expulsar(&mut self, chave: &[u8; 32]) {
+        if self.eh_host(chave) {
+            return;
+        }
+        self.membros.retain(|m| &m.chave != chave);
+        self.pendentes.retain(|p| &p.chave != chave);
+        self.chaves.remove(chave);
+        self.emissores.remove(chave);
+        self.receptores.remove(chave);
+        self.capacidades.remove(chave);
+        if self.condutor == Some(*chave) {
+            self.condutor = None;
+        }
+        if self.sucessor == Some(*chave) {
+            self.sucessor = None;
+        }
+    }
+
+    /// O sucessor assume a âncora a partir da cópia. A banda é a mesma (mesmo `band_id`, mesmas
+    /// chaves de par, mesmo aparelho-âncora na lista): para os membros só muda a **geração**,
+    /// que sobe. Confere que a cópia é desta banda, que **este** aparelho é o sucessor dela e
+    /// que não é mais velha que a geração que ele já viu; se a credencial que ele tem é mais
+    /// nova que a cópia, quem saiu da lista **não volta**.
+    ///
+    /// O lugar do sucessor na lista passa a ser o da âncora (com o nome dele) e a antiga âncora
+    /// não tem mais lugar: se voltar, vê a geração maior, se rebaixa e entra de novo por QR.
+    pub fn assumir(
+        copia: &[u8],
+        aparelho: &ChaveDoAparelho,
+        filiacao: &Filiacao,
+    ) -> Result<Self, Erro> {
+        let mut h = Self::decodificar(copia)
+            .map_err(|_| Erro::Sucessao("a cópia não é um estado válido"))?;
+        if h.banda.id() != filiacao.banda_id() || h.aparelho.publica() != filiacao.host_publica() {
+            return Err(Erro::Sucessao(
+                "a cópia é de outra banda ou de outra âncora",
+            ));
+        }
+        if h.sucessor != Some(*aparelho.publica()) {
+            return Err(Erro::Sucessao(
+                "este aparelho não é o sucessor designado na cópia",
+            ));
+        }
+        let vista = filiacao.geracao();
+        if h.geracao() < vista {
+            return Err(Erro::Sucessao(
+                "a cópia é de uma geração anterior à que já vimos",
+            ));
+        }
+        let credencial = filiacao.credencial();
+        if credencial.versao > h.versao {
+            let ausentes: Vec<[u8; 32]> = h
+                .membros
+                .iter()
+                .filter(|m| m.papel == Papel::Musico && credencial.membro(&m.chave).is_none())
+                .map(|m| m.chave)
+                .collect();
+            for chave in ausentes {
+                h.expulsar(&chave);
+            }
+            h.versao = credencial.versao;
+        }
+        let nome = h
+            .membros
+            .iter()
+            .find(|m| m.papel == Papel::Musico && &m.chave == aparelho.publica())
+            .map(|m| m.nome.clone())
+            .ok_or(Erro::Sucessao("este aparelho não está na lista da cópia"))?;
+        h.expulsar(aparelho.publica());
+        if let Some(m) = h.membros.iter_mut().find(|m| m.papel == Papel::Host) {
+            m.nome = nome;
+        }
+        h.sucessor = None;
+        h.versao = h
+            .versao
+            .checked_add(1)
+            .ok_or(Erro::Limite("versão da lista esgotada"))?;
+        let nova = h
+            .geracao()
+            .max(vista)
+            .checked_add(1)
+            .ok_or(Erro::Limite("geração esgotada"))?;
+        h.geracao.store(nova, Ordering::Release);
+        h.rebaixado = false;
+        h.copia_velha = false;
+        Ok(h)
+    }
+
+    /// O sucessor confere a cópia que recebeu **antes de guardá-la** (é o mesmo exame do
+    /// [`Host::assumir`], sem assumir).
+    pub fn conferir_copia(
+        copia: &[u8],
+        aparelho: &ChaveDoAparelho,
+        filiacao: &Filiacao,
+    ) -> Result<(), Erro> {
+        Self::assumir(copia, aparelho, filiacao).map(|_| ())
     }
 }
 
@@ -819,6 +1417,104 @@ mod testes {
                 .membro,
             B
         );
+    }
+
+    /// O estado de `com_dois_musicos` com as chaves dos pares conhecidas, para fabricar estados
+    /// inválidos sem depender da posição de cada campo.
+    fn estado_fabricado() -> (Host, Vec<u8>) {
+        let mut host = com_dois_musicos();
+        host.chaves.insert(A, Segredo::novo([0x5A; 32]));
+        host.chaves.insert(B, Segredo::novo([0x5B; 32]));
+        let bytes = host.codificar().unwrap();
+        (host, bytes)
+    }
+
+    fn posicao(bytes: &[u8], agulha: &[u8]) -> usize {
+        bytes
+            .windows(agulha.len())
+            .position(|w| w == agulha)
+            .expect("o trecho tem de estar no estado")
+    }
+
+    #[test]
+    fn o_estado_com_capacidade_que_nao_existe_e_recusado() {
+        let (_, mut bytes) = estado_fabricado();
+        // o byte logo depois da chave do par de A são as capacidades dele
+        let i = posicao(&bytes, &[0x5A; 32]) + 32;
+        assert_eq!(bytes[i], 0);
+        assert!(Host::decodificar(&bytes).is_ok());
+        for ruim in [16u8, 0x80, 0xFF] {
+            bytes[i] = ruim;
+            assert!(Host::decodificar(&bytes).is_err(), "bits {ruim:#x}");
+        }
+        bytes[i] = Capacidades::TUDO.bits();
+        let h = Host::decodificar(&bytes).unwrap();
+        assert_eq!(h.capacidades_de(&A), Capacidades::TUDO);
+        assert_eq!(h.capacidades_de(&B), Capacidades::NENHUMA);
+    }
+
+    #[test]
+    fn condutor_e_sucessor_invalidos_no_estado_sao_recusados() {
+        let (host, bytes) = estado_fabricado();
+        assert_eq!(
+            &bytes[bytes.len() - 2..],
+            &[0, 0],
+            "sem condutor e sem sucessor"
+        );
+        let corpo = bytes[..bytes.len() - 2].to_vec();
+        let com = |corpo: &[u8], condutor: Option<[u8; 32]>, sucessor: Option<[u8; 32]>| {
+            let mut v = corpo.to_vec();
+            for o in [condutor, sucessor] {
+                match o {
+                    None => v.push(0),
+                    Some(k) => {
+                        v.push(1);
+                        v.extend_from_slice(&k);
+                    }
+                }
+            }
+            v
+        };
+        let ancora = *host.aparelho.publica();
+
+        // sanidade do instrumento: um sucessor que é músico da lista passa
+        let h = Host::decodificar(&com(&corpo, None, Some(A))).unwrap();
+        assert_eq!(h.sucessor(), Some(A));
+        // sucessor: a âncora, ou alguém que não é da lista
+        assert!(Host::decodificar(&com(&corpo, None, Some(ancora))).is_err());
+        assert!(Host::decodificar(&com(&corpo, None, Some([9; 32]))).is_err());
+        // condutor sem a capacidade de conduzir, a âncora ou um desconhecido
+        assert!(Host::decodificar(&com(&corpo, Some(A), None)).is_err());
+        assert!(Host::decodificar(&com(&corpo, Some(ancora), None)).is_err());
+        assert!(Host::decodificar(&com(&corpo, Some([9; 32]), None)).is_err());
+        // com a capacidade, o condutor passa
+        let mut com_capacidade = corpo.clone();
+        let i = posicao(&com_capacidade, &[0x5A; 32]) + 32;
+        com_capacidade[i] = Capacidades::CONDUZIR.bits();
+        let h = Host::decodificar(&com(&com_capacidade, Some(A), None)).unwrap();
+        assert_eq!(h.condutor(), Some(A));
+        // marcador de opcional que não é 0 nem 1
+        let mut m = corpo.clone();
+        m.extend_from_slice(&[2, 0]);
+        assert!(Host::decodificar(&m).is_err());
+    }
+
+    #[test]
+    fn a_geracao_do_estado_vai_e_volta_e_zero_e_recusado() {
+        let (host, bytes) = estado_fabricado();
+        // versão do estado (1) + aparelho (2 + n) + semente (32) + nome (2 + 5) + versão da lista (4)
+        let i = 1 + 2 + host.aparelho.codificar().len() + 32 + 2 + "Banda".len() + 4;
+        assert_eq!(
+            &bytes[i..i + 4],
+            &1u32.to_be_bytes(),
+            "a geração 1 está onde se espera"
+        );
+        let mut sete = bytes.clone();
+        sete[i..i + 4].copy_from_slice(&7u32.to_be_bytes());
+        assert_eq!(Host::decodificar(&sete).unwrap().geracao(), 7);
+        let mut zero = bytes.clone();
+        zero[i..i + 4].copy_from_slice(&0u32.to_be_bytes());
+        assert!(Host::decodificar(&zero).is_err());
     }
 
     #[test]

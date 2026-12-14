@@ -5,6 +5,11 @@
 //! sessão **do par** dele com o host (ADR-0037, emenda 1). **Não depende do QR**: depois de aprovado, o músico é permanente até sair ou
 //! ser removido.
 
+use std::sync::{
+    Arc,
+    atomic::{AtomicU32, Ordering},
+};
+
 use snow::{Builder, HandshakeState, TransportState};
 
 use crate::{
@@ -17,8 +22,9 @@ use crate::{
     sessao::{Cifra, Receptor},
 };
 
-/// A 2 tirou a época: a chave de sessão é a do par (emenda 1).
-const VERSAO_DA_FILIACAO: u8 = 2;
+/// A 2 tirou a época: a chave de sessão é a do par (emenda 1). A 3 guarda a maior geração da
+/// âncora já vista (emenda 2).
+const VERSAO_DA_FILIACAO: u8 = 3;
 
 /// Quem o músico é na banda: o que o cofre guarda.
 #[derive(Clone)]
@@ -28,6 +34,9 @@ pub struct Filiacao {
     /// A chave de sessão do par host–este aparelho; ninguém mais a tem.
     chave: Segredo,
     credencial: Credencial,
+    /// A maior geração da âncora que este aparelho já viu. Compartilhada com a cifra e o
+    /// receptor que `cifra` e `receptor` entregam: o que o receptor ouve, a cifra passa a mandar.
+    geracao: Arc<AtomicU32>,
 }
 
 impl std::fmt::Debug for Filiacao {
@@ -57,6 +66,11 @@ impl Filiacao {
         &self.host_publica
     }
 
+    /// A maior geração da âncora vista até agora (sobe sozinha enquanto o receptor ouve).
+    pub fn geracao(&self) -> u32 {
+        self.geracao.load(Ordering::Acquire)
+    }
+
     /// Quem sela o que este aparelho manda ao host (os ACKs). Só serve para o aparelho que está na
     /// lista como músico: a chave do par e a identidade andam juntas.
     pub fn cifra(&self, aparelho: &ChaveDoAparelho) -> Result<Cifra, Erro> {
@@ -64,12 +78,14 @@ impl Filiacao {
             Some(m) if m.papel == Papel::Musico => {}
             _ => return Err(Erro::Credencial("este aparelho não está na lista")),
         }
-        Cifra::nova(self.banda_id, &self.chave, aparelho.publica())
+        Ok(Cifra::nova(self.banda_id, &self.chave, aparelho.publica())?
+            .com_geracao(self.geracao.clone()))
     }
 
     /// Quem abre o que o host manda a este aparelho: só aceita o host (o outro lado do par).
     pub fn receptor(&self) -> Receptor {
         Receptor::novo(self.banda_id, &self.chave, &self.host_publica)
+            .com_geracao(self.geracao.clone())
     }
 
     /// Para o cofre do sistema.
@@ -78,7 +94,8 @@ impl Filiacao {
         e.u8(VERSAO_DA_FILIACAO)
             .fixo(&self.banda_id)
             .fixo(&self.host_publica)
-            .fixo(self.chave.expor());
+            .fixo(self.chave.expor())
+            .u32(self.geracao());
         e.bytes(&self.credencial.codificar()?)?;
         Ok(e.fim())
     }
@@ -94,8 +111,12 @@ impl Filiacao {
         let banda_id = l.fixo::<16>().map_err(ruim)?;
         let host_publica = l.fixo::<32>().map_err(ruim)?;
         let chave = Segredo::novo(l.fixo::<32>().map_err(ruim)?);
+        let geracao = l.u32().map_err(ruim)?;
         let credencial = Credencial::decodificar(l.bytes().map_err(ruim)?)?;
         l.fim().map_err(ruim)?;
+        if geracao == 0 {
+            return Err(Erro::EstadoInvalido("geração zero"));
+        }
         if credencial.banda_id != banda_id
             || credencial.host().map(|h| h.chave) != Some(host_publica)
         {
@@ -106,6 +127,7 @@ impl Filiacao {
             host_publica,
             chave,
             credencial,
+            geracao: Arc::new(AtomicU32::new(geracao)),
         })
     }
 }
@@ -325,11 +347,17 @@ impl Musico {
         {
             return Err(Erro::Credencial("é mais velha que a que já temos"));
         }
+        // Uma âncora de geração mais velha que a já vista foi substituída: não entrega chave nova.
+        let vista = self.anterior.as_ref().map_or(0, Filiacao::geracao);
+        if e.geracao < vista {
+            return Err(Erro::Credencial("é de uma geração da âncora mais velha"));
+        }
         Ok(Filiacao {
             banda_id: self.banda_id,
             host_publica: self.host_publica,
             chave: e.chave,
             credencial,
+            geracao: Arc::new(AtomicU32::new(e.geracao.max(1))),
         })
     }
 }
@@ -361,6 +389,7 @@ mod testes {
         Entrega {
             chave: Segredo::novo([1; 32]),
             credencial: c.codificar().unwrap(),
+            geracao: 1,
         }
     }
 
@@ -442,6 +471,82 @@ mod testes {
         assert!(m.validar(entrega(&host)).is_ok());
     }
 
+    #[test]
+    fn a_filiacao_guarda_a_geracao_vista_e_zero_e_recusado() {
+        let mut host = Host::novo("Banda", "iPhone", T0).unwrap();
+        let convite = host.convidar(T0, 600, vec![]).unwrap();
+        let a = ChaveDoAparelho::gerar().unwrap();
+        let f = parear(&mut host, &convite, &a);
+        assert_eq!(
+            f.geracao(),
+            1,
+            "quem entra nasce sabendo a geração da âncora"
+        );
+
+        f.geracao.store(3, Ordering::Release);
+        let bytes = f.codificar().unwrap();
+        assert_eq!(Filiacao::decodificar(&bytes).unwrap().geracao(), 3);
+        // versão (1) + banda (16) + host (32) + chave do par (32): a geração vem em seguida
+        let i = 1 + 16 + 32 + 32;
+        assert_eq!(&bytes[i..i + 4], &3u32.to_be_bytes());
+        let mut zero = bytes.clone();
+        zero[i..i + 4].copy_from_slice(&0u32.to_be_bytes());
+        assert!(Filiacao::decodificar(&zero).is_err());
+        // a versão 2 da filiação (sem geração) não é lida como se fosse a 3
+        let mut velha = bytes.clone();
+        velha[0] = 2;
+        assert!(Filiacao::decodificar(&velha).is_err());
+    }
+
+    #[test]
+    fn a_copia_de_geracao_anterior_a_que_o_sucessor_ja_viu_nao_assume() {
+        use crate::autoridade::Controle;
+        let mut host = Host::novo("Banda", "iPhone", T0).unwrap();
+        let convite = host.convidar(T0, 600, vec![]).unwrap();
+        let a = ChaveDoAparelho::gerar().unwrap();
+        let f = parear(&mut host, &convite, &a);
+        host.designar_sucessor(Some(*a.publica())).unwrap();
+        let dg = host.copia_para_sucessor().unwrap();
+        let aberto = f.receptor().abrir(&dg).unwrap();
+        let Some(Controle::Copia(copia)) = Controle::ler(&aberto.claro).unwrap() else {
+            panic!("era para ser a cópia")
+        };
+        // a geração da cópia (1) é a que o sucessor viu: assume
+        assert!(Host::assumir(&copia, &a, &f).is_ok());
+        // o sucessor já ouviu uma âncora de geração 2: a cópia de geração 1 ficou para trás
+        f.geracao.store(2, Ordering::Release);
+        assert!(matches!(
+            Host::assumir(&copia, &a, &f),
+            Err(Erro::Sucessao(
+                "a cópia é de uma geração anterior à que já vimos"
+            ))
+        ));
+    }
+
+    #[test]
+    fn a_renovacao_nao_aceita_entrega_de_ancora_de_geracao_mais_velha() {
+        let mut host = Host::novo("Banda", "iPhone", T0).unwrap();
+        let convite = host.convidar(T0, 600, vec![]).unwrap();
+        let a = ChaveDoAparelho::gerar().unwrap();
+        let f = parear(&mut host, &convite, &a);
+        f.geracao.store(4, Ordering::Release);
+        let (m, _) = Musico::renovar(&f, &a).unwrap();
+
+        // uma âncora que já foi substituída (geração 3 < 4) não entrega chave nova
+        let mut velha = entrega(&host);
+        velha.geracao = 3;
+        assert!(matches!(
+            m.validar(velha),
+            Err(Erro::Credencial("é de uma geração da âncora mais velha"))
+        ));
+        // a mesma geração e a mais nova passam, e a filiação nova guarda a maior vista
+        for g in [4, 7] {
+            let mut ok = entrega(&host);
+            ok.geracao = g;
+            assert_eq!(m.validar(ok).unwrap().geracao(), g);
+        }
+    }
+
     /// Um host escrito à mão, que fala certo no canal Noise (tem a chave do QR) mas responde o
     /// que quiser: é o que uma implementação com defeito, ou maliciosa, poderia fazer.
     fn host_a_mao(
@@ -486,6 +591,7 @@ mod testes {
         let falsa = |h: &Host| Entrega {
             chave: Segredo::novo([2; 32]),
             credencial: h.credencial().unwrap().codificar().unwrap(),
+            geracao: 1,
         };
 
         #[derive(Clone, Copy)]
