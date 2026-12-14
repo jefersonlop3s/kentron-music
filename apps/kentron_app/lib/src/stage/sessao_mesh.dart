@@ -240,6 +240,275 @@ Future<List<InternetAddress>> enderecosDeBroadcast() async {
   return saida;
 }
 
+/// Um par conhecido do [TransporteUnicast]: de onde chegou um datagrama do
+/// protocolo, e quando foi a última vez.
+class _Par {
+  _Par(this.endereco, this.porta, this.visto);
+
+  final InternetAddress endereco;
+  final int porta;
+  DateTime visto;
+}
+
+/// O transporte **unicast com descoberta por broadcast** (ADR-0035, emenda 2).
+///
+/// **Por que:** a medição de 2026-12-14 (app nas duas pontas, Mac × VM Windows
+/// 11, mesma /24) entregou tudo, mas a volta do **broadcast** teve mediana de
+/// 172 a 327 ms contra 8 a 11 ms no **unicast**
+/// (`docs/insights/2026-12-14-sessao-ao-vivo-com-o-app-nas-duas-pontas.md`).
+/// A ADR-0037 já manda o líder falar em unicast com cada membro; este é o
+/// caminho **antes do pareamento**, sem endereço digitado.
+///
+/// **Como:** cada ponta guarda os **pares** de onde chegou um datagrama do
+/// protocolo e fala com eles em unicast. Quem ainda não conhece ninguém, e a
+/// cada [intervaloDeDescoberta], fala também em **broadcast**: é assim que o
+/// seguidor descobre o líder (pelo remetente do estado) e o líder descobre o
+/// seguidor (pelo remetente do ACK). O broadcast é também a **rede de
+/// segurança**: um par que não fala há [validadeDoPar] é esquecido, e se o
+/// envio a um par falha o datagrama sai por broadcast.
+///
+/// **Envio que falha fecha o soquete do Dart.** Medido (2026-12-14, macOS):
+/// qualquer `send` que falha (`EINVAL`, `EACCES`, `EADDRNOTAVAIL`) devolve 0 e,
+/// no turno seguinte, a stream do soquete dá `onError` e `onDone`; dali em
+/// diante o soquete **não envia nem recebe**. Por isso este transporte trata o
+/// 0 como falha do **destino** (esquece o par ou o endereço de broadcast, para
+/// não repetir) e **reabre o soquete na mesma porta** quando ele cai sozinho.
+///
+/// **Limites:** sem cifra nem autenticação (a ADR-0037 cobre); quem fala o
+/// protocolo de dentro da rede vira par, até [maximoDePares]; o seguidor só
+/// descobre o líder pelo broadcast, então numa Wi-Fi que isola clientes nada
+/// chega (o broadcast também não chegaria).
+class TransporteUnicast implements TransporteDeSessao {
+  TransporteUnicast._(
+    this._socket,
+    this._destinos,
+    this._portaDeDescoberta,
+    this._agora,
+  ) : _portaLocal = _socket.port;
+
+  static const int portaPadrao = 40485;
+
+  /// Quanto tempo um par sem dar notícia continua sendo endereço de envio.
+  static const Duration validadeDoPar = Duration(seconds: 10);
+
+  /// De quanto em quanto tempo o broadcast acompanha o unicast.
+  static const Duration intervaloDeDescoberta = Duration(seconds: 3);
+
+  /// O teto de pares guardados (a banda é pequena; isto limita só o abuso).
+  static const int maximoDePares = 32;
+
+  RawDatagramSocket _socket;
+  final int _portaLocal;
+  final List<InternetAddress> _destinos;
+  final int _portaDeDescoberta;
+  final DateTime Function() _agora;
+  final Map<String, _Par> _pares = <String, _Par>{};
+  final StreamController<String> _recebidas =
+      StreamController<String>.broadcast();
+  Set<String> _locais = <String>{};
+  DateTime? _ultimaDescoberta;
+  bool _fechado = false;
+  bool _pronto = true;
+
+  /// Abre o transporte na [porta] (a 40485 em produção).
+  ///
+  /// Os parâmetros além da porta existem para o teste: [portaDeDescoberta] e
+  /// [destinosDeDescoberta] dizem para onde vai o broadcast (a vazio, nenhum),
+  /// [paresIniciais] semeia pares conhecidos (dois transportes no mesmo
+  /// aparelho precisam de portas diferentes e de um semear o outro) e [agora]
+  /// troca o relógio.
+  static Future<TransporteUnicast> abrir({
+    int porta = portaPadrao,
+    int? portaDeDescoberta,
+    List<InternetAddress>? destinosDeDescoberta,
+    List<(InternetAddress, int)> paresIniciais =
+        const <(InternetAddress, int)>[],
+    DateTime Function() agora = DateTime.now,
+  }) async {
+    final socket = await _abrirSoquete(porta);
+    final transporte = TransporteUnicast._(
+      socket,
+      List<InternetAddress>.of(
+        destinosDeDescoberta ?? await enderecosDeBroadcast(),
+      ),
+      portaDeDescoberta ?? portaPadrao,
+      agora,
+    );
+    await transporte._atualizarLocais();
+    for (final (endereco, portaDoPar) in paresIniciais) {
+      transporte._registrar(endereco, portaDoPar);
+    }
+    transporte._escutar(socket);
+    return transporte;
+  }
+
+  static Future<RawDatagramSocket> _abrirSoquete(int porta) async {
+    final socket = await RawDatagramSocket.bind(
+      InternetAddress.anyIPv4,
+      porta,
+      reuseAddress: true,
+      reusePort: true,
+    );
+    socket.broadcastEnabled = true;
+    return socket;
+  }
+
+  /// A porta em que o soquete escuta (útil quando se abriu na porta 0).
+  int get portaLocal => _portaLocal;
+
+  /// Quantos pares o transporte conhece agora.
+  @visibleForTesting
+  int get totalDePares => _pares.length;
+
+  /// Acrescenta um par conhecido depois de aberto (só o teste precisa).
+  @visibleForTesting
+  void semearPar(InternetAddress endereco, int porta) =>
+      _registrar(endereco, porta);
+
+  void _escutar(RawDatagramSocket socket) {
+    socket.listen(
+      (evento) => _aoLer(socket, evento),
+      // O erro do envio que falhou chega aqui; o `onDone` que vem logo depois
+      // é quem reabre o soquete.
+      onError: (Object _) {},
+      onDone: () {
+        if (identical(socket, _socket)) unawaited(_reabrir());
+      },
+    );
+  }
+
+  /// O soquete caiu sozinho (um envio falhou): abre outro na mesma porta.
+  Future<void> _reabrir() async {
+    if (_fechado) return;
+    _pronto = false;
+    while (!_fechado) {
+      try {
+        final novo = await _abrirSoquete(_portaLocal);
+        if (_fechado) {
+          novo.close();
+          return;
+        }
+        _socket = novo;
+        _escutar(novo);
+        _pronto = true;
+        return;
+      } on Object {
+        await Future<void>.delayed(const Duration(seconds: 1));
+      }
+    }
+  }
+
+  Future<void> _atualizarLocais() async {
+    try {
+      final interfaces = await NetworkInterface.list(includeLoopback: true);
+      _locais = <String>{
+        for (final interface in interfaces)
+          for (final endereco in interface.addresses) endereco.address,
+      };
+    } on Object {
+      // Sem a lista, só o filtro de "fui eu" perde força; a sessão segue.
+    }
+  }
+
+  /// O broadcast volta para o próprio soquete: o remetente é esta ponta.
+  bool _ehPropria(Datagram datagrama) =>
+      datagrama.port == _portaLocal &&
+      _locais.contains(datagrama.address.address);
+
+  void _aoLer(RawDatagramSocket socket, RawSocketEvent evento) {
+    if (evento != RawSocketEvent.read) return;
+    for (
+      var datagrama = socket.receive();
+      datagrama != null;
+      datagrama = socket.receive()
+    ) {
+      final texto = utf8.decode(datagrama.data, allowMalformed: true);
+      // Só vira par quem fala o protocolo, e nunca esta ponta.
+      if (!_ehPropria(datagrama) &&
+          MensagemDeSessao.decodificar(texto) != null) {
+        _registrar(datagrama.address, datagrama.port);
+      }
+      if (!_recebidas.isClosed) _recebidas.add(texto);
+    }
+  }
+
+  void _registrar(InternetAddress endereco, int porta) {
+    final chave = '${endereco.address}:$porta';
+    final conhecido = _pares[chave];
+    if (conhecido != null) {
+      conhecido.visto = _agora();
+      return;
+    }
+    _podar();
+    if (_pares.length >= maximoDePares) {
+      final maisAntigo = _pares.entries
+          .reduce((a, b) => a.value.visto.isBefore(b.value.visto) ? a : b)
+          .key;
+      _pares.remove(maisAntigo);
+    }
+    _pares[chave] = _Par(endereco, porta, _agora());
+  }
+
+  void _podar() {
+    final agora = _agora();
+    _pares.removeWhere((_, par) => agora.difference(par.visto) > validadeDoPar);
+  }
+
+  /// `true` se o datagrama saiu. O 0 (ou a exceção) é falha do destino: o
+  /// soquete do Dart vai cair no turno seguinte.
+  bool _enviarUm(List<int> bytes, InternetAddress endereco, int porta) {
+    try {
+      return _socket.send(bytes, endereco, porta) > 0;
+    } on Object {
+      return false;
+    }
+  }
+
+  @override
+  void enviar(String dados) {
+    // Soquete caindo ou reabrindo: este datagrama se perde; o próximo sai.
+    if (_fechado || !_pronto) return;
+    final bytes = utf8.encode(dados);
+    final agora = _agora();
+    _podar();
+    final ultima = _ultimaDescoberta;
+    // Sem par, ou já na hora de a descoberta acompanhar o unicast.
+    var broadcast =
+        _pares.isEmpty ||
+        ultima == null ||
+        agora.difference(ultima) >= intervaloDeDescoberta;
+    final falhos = <String>[
+      for (final entrada in _pares.entries)
+        if (!_enviarUm(bytes, entrada.value.endereco, entrada.value.porta))
+          entrada.key,
+    ];
+    // O par que falhou sai da lista (volta se voltar a falar) e o datagrama
+    // vai por broadcast.
+    if (falhos.isNotEmpty) {
+      falhos.forEach(_pares.remove);
+      broadcast = true;
+    }
+    if (!broadcast) return;
+    _ultimaDescoberta = agora;
+    unawaited(_atualizarLocais());
+    // O endereço de broadcast que falha sai da lista, para não derrubar o
+    // soquete a cada descoberta.
+    _destinos.removeWhere(
+      (destino) => !_enviarUm(bytes, destino, _portaDeDescoberta),
+    );
+  }
+
+  @override
+  Stream<String> get recebidas => _recebidas.stream;
+
+  @override
+  Future<void> fechar() async {
+    _fechado = true;
+    await _recebidas.close();
+    _socket.close();
+  }
+}
+
 /// O transporte real: **UDP multicast no link local** (ADR-0035), TTL 1.
 class TransporteMulticast implements TransporteDeSessao {
   TransporteMulticast._(this._socket, this._grupo, this._porta);
@@ -349,6 +618,9 @@ class PublicadorDeSessao extends ChangeNotifier {
     final mensagem = MensagemDeSessao.decodificar(texto);
     if (mensagem == null || !mensagem.ehAck) return;
     if (mensagem.sessao != sessaoId) return;
+    // Fora de ordem (o ACK que o broadcast de descoberta carrega chega depois
+    // do que veio em unicast): o ACK de um estado antigo nunca recua o placar.
+    if (mensagem.seq <= (_acks[mensagem.device] ?? -1)) return;
     _acks[mensagem.device] = mensagem.seq;
     notifyListeners();
   }
