@@ -152,6 +152,8 @@ void main() {
     ('sem a confirmação de que a chave chegou', null),
     ('com a confirmação de forma errada', <int>[9, 0, 0]),
     ('com a confirmação curta demais', <int>[1]),
+    // o formato antigo, em claro, que qualquer um no caminho forjaria (A-12)
+    ('com a confirmação no formato antigo, em claro', <int>[1, 0x9c, 0x40]),
   ]) {
     test('$nome, o membro aprovado sai da lista', () async {
       await banda.fechar();
@@ -267,6 +269,7 @@ void main() {
           filiacao: membro.filiacao,
           aparelho: membro.aparelho,
         ),
+        aparelho: membro.aparelho,
         endereco: loopback,
         porta: banda.servidor.porta,
       );
@@ -279,6 +282,7 @@ void main() {
           filiacao: membro.filiacao,
           aparelho: membro.aparelho,
         ),
+        aparelho: membro.aparelho,
         endereco: loopback,
         porta: banda.servidor.porta,
       );
@@ -291,6 +295,7 @@ void main() {
           filiacao: membro.filiacao,
           aparelho: membro.aparelho,
         ),
+        aparelho: membro.aparelho,
         endereco: loopback,
         porta: banda.servidor.porta,
       );

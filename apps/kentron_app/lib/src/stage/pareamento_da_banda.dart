@@ -16,9 +16,18 @@
 ///
 /// **A confirmação de entrega** fecha o buraco que a aprovação deixaria: o host
 /// só considera o músico dentro da banda quando ele confirma que **recebeu** a
-/// chave (um quadro `[1][porta UDP]`). Sem a confirmação, o host **remove** o
-/// membro que acabou de criar, para o líder não ficar com alguém que nunca
-/// recebeu a chave do par.
+/// chave. A confirmação é um **datagrama selado com a chave do par** (o claro é a
+/// porta UDP, 2 bytes): só quem tem a chave que acabou de ser entregue a produz,
+/// e o host a abre como abre qualquer datagrama de membro (A-12 da auditoria: o
+/// quadro `[1][porta]` em claro deixava quem estivesse no caminho desviar o
+/// destino). Sem a confirmação, o host **remove** o membro que acabou de criar,
+/// para o líder não ficar com alguém que nunca recebeu a chave do par.
+///
+/// **O modo de cópia** serve o sucessor (ADR-0037, emenda 2): uma conexão cujo
+/// primeiro quadro é o byte [modoDeCopia] traz, no segundo, o pedido selado do
+/// sucessor; o host devolve a cópia do estado (selada para ele) **se o estado
+/// mudou**, ou um byte zero se está em dia. A cópia passa de um datagrama UDP, por
+/// isso vai por TCP.
 ///
 /// **O que este transporte não faz:** não decide nada (quem decide é o
 /// `band_link`), não guarda segredo (o estado durável sai pelo `aoPersistir`) e
@@ -34,6 +43,10 @@ import 'package:kentron_app/src/rust/banda.dart';
 /// O maior quadro aceito (a carga, sem os 4 bytes do comprimento): a credencial
 /// de uma banda cheia cabe com folga.
 const int quadroMaximo = 16 * 1024;
+
+/// O primeiro quadro (de um byte) de uma conexão que **pede a cópia** do estado.
+/// Nunca é o começo de um handshake: a mensagem 1 tem dezenas de bytes.
+const int modoDeCopia = 0xC0;
 
 /// O que o chamador pode mostrar: sempre uma frase, sem segredo.
 class ErroDePareamento implements Exception {
@@ -210,6 +223,7 @@ class ServidorDePareamento {
     this._esperaMaxima,
     this._esperaDoAck,
     this._maximoDeConexoes,
+    this._maximoPorEndereco,
   ) {
     _servidor.listen(_aceitar, onError: (Object _) {});
   }
@@ -224,6 +238,8 @@ class ServidorDePareamento {
   final Duration _esperaMaxima;
   final Duration _esperaDoAck;
   final int _maximoDeConexoes;
+  final int _maximoPorEndereco;
+  final Map<String, int> _porEndereco = <String, int>{};
   final Map<String, _Espera> _esperas = <String, _Espera>{};
   final Set<_Quadros> _abertas = <_Quadros>{};
   final StreamController<PedidoVisto> _novos =
@@ -249,6 +265,7 @@ class ServidorDePareamento {
     Duration esperaMaxima = const Duration(minutes: 10, seconds: 10),
     Duration esperaDoAck = const Duration(seconds: 5),
     int maximoDeConexoes = 24,
+    int maximoPorEndereco = 6,
   }) async {
     final servidor = await ServerSocket.bind(
       InternetAddress.anyIPv4,
@@ -265,6 +282,7 @@ class ServidorDePareamento {
       esperaMaxima,
       esperaDoAck,
       maximoDeConexoes,
+      maximoPorEndereco,
     );
   }
 
@@ -286,11 +304,26 @@ class ServidorDePareamento {
   int get conexoesAbertas => _abertas.length;
 
   void _aceitar(Socket socket) {
-    if (_fechado || _abertas.length >= _maximoDeConexoes) {
+    final origem = socket.remoteAddress.address;
+    if (_fechado ||
+        _abertas.length >= _maximoDeConexoes ||
+        (_porEndereco[origem] ?? 0) >= _maximoPorEndereco) {
+      // O teto por endereço (A-11 da auditoria) impede que um só aparelho da
+      // rede ocupe todas as conexões e deixe a banda sem renovar a chave.
       socket.destroy();
       return;
     }
-    unawaited(_atender(socket));
+    _porEndereco[origem] = (_porEndereco[origem] ?? 0) + 1;
+    unawaited(
+      _atender(socket).whenComplete(() {
+        final resto = (_porEndereco[origem] ?? 1) - 1;
+        if (resto <= 0) {
+          _porEndereco.remove(origem);
+        } else {
+          _porEndereco[origem] = resto;
+        }
+      }),
+    );
   }
 
   Future<void> _persistir() async {
@@ -305,6 +338,10 @@ class ServidorDePareamento {
     Timer? prazo;
     try {
       final m1 = await quadros.proximo(_limiteDoPasso);
+      if (m1.length == 1 && m1[0] == modoDeCopia) {
+        await _servirCopia(quadros, socket);
+        return;
+      }
       final aberta = _host.receberMensagem1(mensagem1: m1, agora: _agora());
       quadros.enviar(aberta.mensagem2);
       final m3 = await quadros.proximo(_limiteDoPasso);
@@ -352,6 +389,20 @@ class ServidorDePareamento {
     }
   }
 
+  /// O sucessor pediu a cópia do estado: o pedido (selado) vem no segundo quadro;
+  /// o host confere que é o sucessor designado e devolve a cópia, ou um zero se
+  /// está em dia. Quem não é o sucessor leva a conexão fechada, sem motivo.
+  Future<void> _servirCopia(_Quadros quadros, Socket socket) async {
+    final pedido = await quadros.proximo(_limiteDoPasso);
+    final copia = _host.copiaPara(pedido: pedido);
+    if (copia == null) {
+      quadros.enviar(Uint8List.fromList(<int>[0]));
+    } else {
+      quadros.enviar(Uint8List.fromList(<int>[1, ...copia]));
+    }
+    await socket.flush();
+  }
+
   /// O líder aprovou: o músico entra na lista (permanente), a chave do par vai
   /// por esta conexão e o membro só **fica** se o músico confirmar o recebimento.
   Future<void> aprovar(String pedidoId) async {
@@ -371,24 +422,74 @@ class ServidorDePareamento {
         'não foi possível aprovar (o pedido venceu ou a banda está cheia)',
       );
     }
+    await _entregarAprovacao(espera, resposta);
+  }
+
+  /// Quem decidiu foi **outro membro** (um comando aprovar ou recusar que a
+  /// âncora executou): a âncora já mexeu na lista e só falta levar [resposta] ao
+  /// músico que pediu, pela conexão que ele mantém aberta. Se ele já foi embora,
+  /// o membro aprovado é removido (ele nunca recebeu a chave) e o estado é
+  /// gravado. Devolve `true` se a entrega foi confirmada.
+  Future<bool> entregarDecisao({
+    required String pedidoId,
+    required String pedinte,
+    required Uint8List resposta,
+    required bool aprovado,
+  }) async {
+    final espera = _esperas[pedidoId];
+    if (espera == null || espera.decidido) {
+      if (aprovado) await _removerQuemNaoRecebeu(pedinte);
+      return false;
+    }
+    espera.decidido = true;
+    if (!aprovado) {
+      try {
+        espera.quadros.enviar(resposta);
+        await espera.socket.flush();
+      } on Object {
+        // O músico pode já ter ido embora; o pedido saiu do band_link do mesmo jeito.
+      } finally {
+        espera.terminar();
+      }
+      return true;
+    }
+    try {
+      await _entregarAprovacao(espera, resposta);
+      return true;
+    } on ErroDePareamento {
+      return false;
+    }
+  }
+
+  Future<void> _removerQuemNaoRecebeu(String chave) async {
+    try {
+      _host.remover(membro: chave);
+      await _persistir();
+    } on Object {
+      // Já removido.
+    }
+  }
+
+  Future<void> _entregarAprovacao(_Espera espera, Uint8List resposta) async {
     final int portaUdp;
     try {
       // O estado durável vai para o cofre **antes** de o músico agir sobre ele.
       await _persistir();
       espera.quadros.enviar(resposta);
       final ack = await espera.quadros.proximo(_esperaDoAck);
-      if (ack.length != 3 || ack[0] != 1) {
+      // A confirmação é um datagrama selado com a chave do par recém-criada: o
+      // autor vem da chave, não de uma alegação (A-12 da auditoria).
+      final confirmacao = _host.abrir(datagrama: ack);
+      if (confirmacao.membro != espera.pedido.chave ||
+          confirmacao.claro.length != 2) {
         throw const ErroDePareamento('confirmação inválida');
       }
-      portaUdp = ByteData.view(ack.buffer, ack.offsetInBytes).getUint16(1);
+      portaUdp = ByteData.view(
+        Uint8List.fromList(confirmacao.claro).buffer,
+      ).getUint16(0);
     } on Object {
       // Sem a confirmação o músico pode não ter a chave: o membro sai.
-      try {
-        _host.remover(membro: espera.pedido.chave);
-        await _persistir();
-      } on Object {
-        // Já removido.
-      }
+      await _removerQuemNaoRecebeu(espera.pedido.chave);
       espera.terminar();
       throw const ErroDePareamento(
         'o músico não confirmou o recebimento; ele foi removido e precisa '
@@ -417,6 +518,10 @@ class ServidorDePareamento {
       espera.terminar();
     }
   }
+
+  /// Para de aceitar conexões novas, **sem** derrubar as que estão em curso (um
+  /// pedido ainda esperando o líder decidir continua valendo).
+  Future<void> pararDeAceitar() => _servidor.close();
 
   Future<void> fechar() async {
     _fechado = true;
@@ -461,6 +566,7 @@ Future<RespostaDoHost> conversarComOHost({
   required MusicoEmEntrada musico,
   required InternetAddress endereco,
   required int porta,
+  required AparelhoDaBanda aparelho,
   int portaUdp = 0,
   void Function(String codigo)? aoTerCodigo,
   Duration limiteDoPasso = const Duration(seconds: 10),
@@ -485,10 +591,11 @@ Future<RespostaDoHost> conversarComOHost({
     final tipo = musico.receberResposta(bytes: bytes);
     final filiacao = musico.filiacao();
     if (filiacao != null) {
-      // A confirmação: sem ela o host remove o membro que acabou de criar.
-      final ack = Uint8List(3)..[0] = 1;
-      ByteData.view(ack.buffer).setUint16(1, portaUdp);
-      quadros.enviar(ack);
+      // A confirmação: sem ela o host remove o membro que acabou de criar. Vai
+      // selada com a chave do par que acabou de chegar, o claro é a porta UDP.
+      final porta2 = Uint8List(2);
+      ByteData.view(porta2.buffer).setUint16(0, portaUdp);
+      quadros.enviar(filiacao.cifra(aparelho: aparelho).selar(claro: porta2));
       await socket.flush();
     }
     return RespostaDoHost(
@@ -538,6 +645,7 @@ Future<RespostaDoHost> entrarNaBanda({
   }
   return conversarComOHost(
     musico: musico,
+    aparelho: aparelho,
     endereco: InternetAddress(ip),
     porta: porta,
     portaUdp: portaUdp,
@@ -545,4 +653,49 @@ Future<RespostaDoHost> entrarNaBanda({
     limiteDoPasso: limiteDoPasso,
     esperaDaAprovacao: esperaDaAprovacao,
   );
+}
+
+/// O **sucessor** pede ao host a cópia do estado (ADR-0037, emenda 2). A conexão
+/// abre com o quadro [modoDeCopia]; o segundo quadro é o pedido, selado com a
+/// chave do par (o claro é um byte: `1` força, `0` só pede se o estado mudou); a
+/// resposta é um quadro que começa com `0` (em dia: devolve `null`) ou com `1`
+/// seguido da cópia selada para este aparelho.
+///
+/// A cópia chega **opaca** ([CopiaDaAncora]): o chamador a grava no cofre com
+/// `paraOCofre()` e nunca a põe em log.
+Future<CopiaDaAncora?> pedirCopiaDaAncora({
+  required CifraDaSessao cifra,
+  required ReceptorDaSessao receptor,
+  required InternetAddress endereco,
+  required int porta,
+  bool forcar = false,
+  Duration limiteDoPasso = const Duration(seconds: 10),
+}) async {
+  final Socket socket;
+  try {
+    socket = await Socket.connect(endereco, porta, timeout: limiteDoPasso);
+  } on Object {
+    throw ErroDePareamento(
+      'não consegui falar com o host em ${endereco.address}:$porta',
+    );
+  }
+  final quadros = _Quadros(socket);
+  try {
+    quadros.enviar(Uint8List.fromList(<int>[modoDeCopia]));
+    quadros.enviar(
+      cifra.selar(claro: Uint8List.fromList(<int>[forcar ? 1 : 0])),
+    );
+    final resposta = await quadros.proximo(limiteDoPasso);
+    if (resposta.isEmpty) {
+      throw const ErroDePareamento('o host respondeu algo que não entendi');
+    }
+    if (resposta[0] == 0) return null;
+    return receptor.abrirCopia(datagrama: Uint8List.sublistView(resposta, 1));
+  } on ErroDePareamento {
+    rethrow;
+  } on Object {
+    throw const ErroDePareamento('o host respondeu algo que não entendi');
+  } finally {
+    await quadros.fechar();
+  }
 }
