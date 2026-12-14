@@ -1,4 +1,13 @@
 # Changelog
+## [ui] Prévia: o Ajustes do mock perde o que o app real já tem (E-004 F8.2) (2026-12-13)
+
+Pela ADR-0024 §4 a tela da prévia sai quando é ligada ao dado real. Do mock de
+Ajustes saíram os eixos de idioma e de notação, o acesso rápido e o Sobre (a tela
+real os tem, com teste); ficam os eixos 03–05, o diagnóstico/cache e o "reiniciar
+onboarding", que não existem no produto. Sete chaves do ARB ficaram sem uso e saíram
+(591 → 584). Teste novo fixa o corte e reprova com o mock anterior; `flutter test`
+330. Commit `f1cbe97`. A F8.2 continua aberta.
+
 ## [ui] Retratos das telas regerados (2026-12-13)
 
 Os 5 PNG de `apps/kentron_app/test/goldens/` divergiam do que o harness renderiza

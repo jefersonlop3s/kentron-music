@@ -1,5 +1,19 @@
 # Conclusões · Kentron Music Hub
 
+## E-004 F8.2 · Ajustes: a parte que já é produto saiu do mock (2026-12-13)
+
+**Status:** 🟡 parcial, de propósito; a **F8.2 segue aberta** (ver o que resta abaixo).
+
+### Evidências
+- **Corte (`f1cbe97`):** da `SettingsScreen` da prévia saíram os eixos 01 (idioma) e 02 (notação), o acesso rápido e o Sobre — a tela real `stage/ajustes_page.dart` os tem, com `ajustes_page_test.dart`. As duas entradas de `kI18nAxes` que ninguém mais usa saíram junto; 7 chaves `settings*` do ARB ficaram órfãs e foram removidas (591 → 584 por idioma), no mesmo commit (ADR-0024 §4).
+- **O que ficou como alvo (não existe no produto):** eixos 03 idioma da letra, 04 projeção & telão, 05 fuso & calendário; diagnóstico do motor com o cache; "reiniciar onboarding". Medido: nenhuma ocorrência de idioma da letra, projeção bilíngue ou limpeza de cache em `lib/` fora da prévia.
+- **Prova do corte:** teste novo em `preview_test.dart` que **reprova com o mock anterior** (rodado antes de editar a tela, falhando em "Idioma da interface") e passa depois. `flutter analyze` sem problemas; `flutter test` **330 passam**, 5 pulados (retratos), 0 falham; `check_arb` ok; `verificar_l10n --tudo` sem dívida.
+- **Regressão pega no caminho:** a pílula com texto novo estourava a linha em 42 px (RenderFlex); o teste de fumaça acusou e o rótulo voltou ao tamanho original. Uma primeira versão do teste novo também reprovava pelo motivo errado (`SectionTitle` põe o texto em maiúsculas); corrigida e refeita a prova negativa.
+- **Achado de passagem (registrado no PENDING):** 52 chaves do ARB sem uso no código, 7 delas já revisadas no R1-D.
+
+### O que resta da F8.2
+Banda, palco, workstation e FOH dependem de E-006/R3; o onboarding não tem tela real; o Ajustes mantém no mock o que não existe no produto. Nada disso sai sem a feature.
+
 ## R1-D · Revisão linguística da l10n pt/en/es: feita e aceita pelo dono (2026-12-13)
 
 **Status:** 🟢 revisão feita, integrada e **aceita pelo dono** (2026-12-13, no chat: "Confirmo a revisão"); o item do R1-D e a F7.3 da E-004 fecham. **Limite:** a leitura foi de agente e **não há registro de leitura de falante nativo de en-US nem de es-419**; o aceite é do dono (pt-BR).
