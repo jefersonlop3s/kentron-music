@@ -128,6 +128,17 @@ MUT = [
  ('controle com bytes sobrando é aceito', A, '        l.fim()?;\n        Ok(Some(c))', '        Ok(Some(c))'),
  ('entrega de âncora de geração mais velha é aceita', M, 'if e.geracao < vista {', 'if false && e.geracao < vista {'),
  ('a filiação ignora a geração da entrega', M, 'AtomicU32::new(e.geracao.max(1))', 'AtomicU32::new(1)'),
+ ('a intenção da mensagem 1 aceita preenchimento sujo', 'protocolo.rs', '        l.resto_e_zero()?;\n        Ok(i)', '        Ok(i)'),
+ ('resto_e_zero aceita qualquer byte', 'codec.rs', 'if self.dados[self.pos..].iter().all(|&b| b == 0) {', 'if true {'),
+ ('a intenção da mensagem 1 aceita outro tamanho', 'protocolo.rs', '        if bytes.len() != INTENCAO_FIXA {\n            return Err(Erro::Protocolo("a intenção não tem o tamanho fixo"));', '        if false && bytes.len() != INTENCAO_FIXA {\n            return Err(Erro::Protocolo("a intenção não tem o tamanho fixo"));'),
+ ('o músico manda a intenção sem preenchimento', M, '.write_message(&intencao.codificar_fixo()?, &mut msg1)', '.write_message(&intencao.codificar()?, &mut msg1)'),
+ ('falhar_condutor aceita condutor que não está ausente', H, 'if !ausentes.contains(&atual) {', 'if false && !ausentes.contains(&atual) {'),
+ ('falhar_condutor passa a condução a quem não pode conduzir', H, '            .find(|c| self.capacidades_de(c).contem(Capacidades::CONDUZIR));', '            .next();'),
+ ('falhar_condutor escolhe um ausente', H, '.filter(|m| m.papel == Papel::Musico && !ausentes.contains(&m.chave))', '.filter(|m| m.papel == Papel::Musico)'),
+ ('falhar_condutor ignora a âncora rebaixada', H, '        self.vivo()?;\n        let Some(atual) = self.condutor else {', '        let Some(atual) = self.condutor else {'),
+ ('o aviso do condutor leva o condutor errado', H, 'Controle::Condutor(self.condutor).codificar()?', 'Controle::Condutor(None).codificar()?'),
+ ('avisar_condutor ignora a âncora rebaixada', H, '        self.vivo()?;\n        let aviso = Controle::Condutor', '        let aviso = Controle::Condutor'),
+ ('o aviso do condutor é lido com opcional torto', A, '            4 => Controle::Condutor(ler_opcional(&mut l)?),', '            4 => Controle::Condutor(Some(l.fixo::<32>()?)),'),
 ]
 
 def preparar():
