@@ -6,7 +6,7 @@
 import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `de_hex`, `envio`, `erro`, `hex`, `instante`, `membros_vistos`, `novo`, `segundos`, `trava`
+// These functions are ignored because they are not marked as `pub`: `agir_como_ancora`, `de_hex`, `envio`, `erro`, `hex`, `instante`, `membros_vistos`, `novo`, `segundos`, `trava`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
 
 /// Monta o comando como bytes de controle, para o músico **selar** com a `CifraDaSessao`. Cada
@@ -125,7 +125,19 @@ abstract class HostDaBanda implements RustOpaqueInterface {
   /// O aviso "o condutor mudou", um datagrama selado para cada músico.
   List<EnvioSelado> avisarCondutor();
 
+  /// O aviso do condutor para **um** membro (quem acabou de aparecer num endereço novo, ou voltou
+  /// a falar depois de um silêncio, fica sabendo de quem conduz sem esperar o próximo aviso).
+  Uint8List avisarCondutorA({required String membro});
+
   String bandaId();
+
+  /// A âncora dá `capacidades` (bits: 1 aprovar, 2 remover, 4 conduzir, 8 nomear) a um músico.
+  /// Grave `para_o_cofre`.
+  void conceder({
+    required String membro,
+    required int capacidades,
+    required PlatformInt64 agora,
+  });
 
   /// Quem conduz a sessão (a chave do membro) ou `None` se é a própria âncora.
   String? condutor();
@@ -142,10 +154,11 @@ abstract class HostDaBanda implements RustOpaqueInterface {
 
   bool conviteAtivo({required PlatformInt64 agora});
 
-  /// O sucessor **pede** a cópia (um datagrama selado com a chave do par dele, mandado por TCP):
-  /// a âncora confere que quem pediu é o sucessor designado e devolve a cópia selada para ele.
-  /// Quem não é o sucessor recebe erro e nada mais.
-  Uint8List copiaPara({required List<int> pedido});
+  /// O sucessor **pede** a cópia (um datagrama selado com a chave do par dele, mandado por TCP,
+  /// com o primeiro byte `1` para forçar): a âncora confere que quem pediu é o sucessor designado
+  /// e devolve a cópia selada para ele **se o estado mudou desde a última** (ou se ele forçou);
+  /// em dia, devolve `None`. Quem não é o sucessor recebe erro e nada mais.
+  Uint8List? copiaPara({required List<int> pedido});
 
   /// Cria a banda: o aparelho vira host e único membro.
   static HostDaBanda criar({
@@ -239,6 +252,13 @@ abstract class HostDaBanda implements RustOpaqueInterface {
 
   /// Remove o membro: apaga a chave do par dele. O estado durável mudou: grave `para_o_cofre`.
   void remover({required String membro});
+
+  /// A âncora tira `capacidades` de um músico. Grave `para_o_cofre`.
+  void revogar({
+    required String membro,
+    required int capacidades,
+    required PlatformInt64 agora,
+  });
 
   /// Sela um datagrama **para um membro**, com a chave do par dele. Quem não é membro não
   /// recebe nada: o erro é `NaoEMembro`.
@@ -336,12 +356,24 @@ class AbertoDoHost {
 /// do handshake que o servidor de pareamento mantém aberto com ele.
 class AoPedinte {
   final String pedido;
+
+  /// A chave do aparelho que pediu para entrar (a do handshake).
+  final String pedinte;
+
+  /// `true` se o comando aprovou; `false` se recusou.
+  final bool aprovado;
   final Uint8List bytes;
 
-  const AoPedinte({required this.pedido, required this.bytes});
+  const AoPedinte({
+    required this.pedido,
+    required this.pedinte,
+    required this.aprovado,
+    required this.bytes,
+  });
 
   @override
-  int get hashCode => pedido.hashCode ^ bytes.hashCode;
+  int get hashCode =>
+      pedido.hashCode ^ pedinte.hashCode ^ aprovado.hashCode ^ bytes.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -349,6 +381,8 @@ class AoPedinte {
       other is AoPedinte &&
           runtimeType == other.runtimeType &&
           pedido == other.pedido &&
+          pedinte == other.pedinte &&
+          aprovado == other.aprovado &&
           bytes == other.bytes;
 }
 

@@ -211,6 +211,10 @@ pub struct EnvioSelado {
 #[derive(Debug, Clone)]
 pub struct AoPedinte {
     pub pedido: String,
+    /// A chave do aparelho que pediu para entrar (a do handshake).
+    pub pedinte: String,
+    /// `true` se o comando aprovou; `false` se recusou.
+    pub aprovado: bool,
     pub bytes: Vec<u8>,
 }
 
@@ -734,6 +738,8 @@ impl HostDaBanda {
             estado_mudou: false,
         };
         match Controle::ler(&r.aberto.claro).map_err(erro)? {
+            // A batida (claro vazio) só prova que o membro está vivo: nem vai ao app nem é reemitida.
+            None if r.aberto.claro.is_empty() => {}
             None => {
                 if host.condutor() == Some(membro) {
                     let selados = host.reemitir(&membro, &r.aberto.claro).map_err(erro)?;
@@ -742,16 +748,30 @@ impl HostDaBanda {
                 saida.sessao = Some(r.aberto.claro);
             }
             Some(Controle::Comando(comando)) => {
-                let pedido = match &comando {
-                    Comando::Aprovar { pedido } | Comando::Recusar { pedido } => Some(*pedido),
+                let agora = segundos(agora)?;
+                let (pedido, aprovado) = match &comando {
+                    Comando::Aprovar { pedido } => (Some(*pedido), true),
+                    Comando::Recusar { pedido } => (Some(*pedido), false),
+                    _ => (None, false),
+                };
+                // quem pediu, antes de o comando decidir o pedido (depois ele some da lista)
+                let pedinte = pedido.and_then(|p| {
+                    host.pedidos(agora)
+                        .into_iter()
+                        .find(|v| v.id == p)
+                        .map(|v| v.chave)
+                });
+                let feito = host.tratar(&membro, comando, agora);
+                saida.estado_mudou = feito.resposta == RespostaDoComando::Feito;
+                saida.ao_pedinte = match (feito.ao_pedinte, pedido, pedinte) {
+                    (Some(bytes), Some(p), Some(chave)) => Some(AoPedinte {
+                        pedido: hex(&p.to_be_bytes()),
+                        pedinte: hex(&chave),
+                        aprovado,
+                        bytes,
+                    }),
                     _ => None,
                 };
-                let feito = host.tratar(&membro, comando, segundos(agora)?);
-                saida.estado_mudou = feito.resposta == RespostaDoComando::Feito;
-                saida.ao_pedinte = feito.ao_pedinte.zip(pedido).map(|(bytes, p)| AoPedinte {
-                    pedido: hex(&p.to_be_bytes()),
-                    bytes,
-                });
                 let resposta = Controle::Resposta(feito.resposta)
                     .codificar()
                     .map_err(erro)?;
@@ -852,6 +872,18 @@ impl HostDaBanda {
         Ok(selados.into_iter().map(envio).collect())
     }
 
+    /// O aviso do condutor para **um** membro (quem acabou de aparecer num endereço novo, ou voltou
+    /// a falar depois de um silêncio, fica sabendo de quem conduz sem esperar o próximo aviso).
+    #[flutter_rust_bridge::frb(sync)]
+    pub fn avisar_condutor_a(&self, membro: String) -> Result<Vec<u8>, String> {
+        let mut host = trava(&self.inner)?;
+        let aviso = Controle::Condutor(host.condutor())
+            .codificar()
+            .map_err(erro)?;
+        host.selar_para(&de_hex::<32>(&membro)?, &aviso)
+            .map_err(erro)
+    }
+
     /// O membro que guarda a cópia do estado (o sucessor), se houver.
     #[flutter_rust_bridge::frb(sync)]
     pub fn sucessor(&self) -> Result<Option<String>, String> {
@@ -879,17 +911,22 @@ impl HostDaBanda {
         Ok(trava(&self.inner)?.precisa_de_copia())
     }
 
-    /// O sucessor **pede** a cópia (um datagrama selado com a chave do par dele, mandado por TCP):
-    /// a âncora confere que quem pediu é o sucessor designado e devolve a cópia selada para ele.
-    /// Quem não é o sucessor recebe erro e nada mais.
+    /// O sucessor **pede** a cópia (um datagrama selado com a chave do par dele, mandado por TCP,
+    /// com o primeiro byte `1` para forçar): a âncora confere que quem pediu é o sucessor designado
+    /// e devolve a cópia selada para ele **se o estado mudou desde a última** (ou se ele forçou);
+    /// em dia, devolve `None`. Quem não é o sucessor recebe erro e nada mais.
     #[flutter_rust_bridge::frb(sync)]
-    pub fn copia_para(&self, pedido: Vec<u8>) -> Result<Vec<u8>, String> {
+    pub fn copia_para(&self, pedido: Vec<u8>) -> Result<Option<Vec<u8>>, String> {
         let mut host = trava(&self.inner)?;
         let r = host.abrir(&pedido).map_err(erro)?;
         if host.sucessor() != Some(r.membro) {
             return Err("só o sucessor designado pede a cópia".into());
         }
-        host.copia_para_sucessor().map_err(erro)
+        let forcar = r.aberto.claro.first() == Some(&1);
+        if !forcar && !host.precisa_de_copia() {
+            return Ok(None);
+        }
+        host.copia_para_sucessor().map(Some).map_err(erro)
     }
 
     #[flutter_rust_bridge::frb(sync)]
@@ -1448,6 +1485,8 @@ mod testes {
             .ao_pedinte
             .expect("a resposta do handshake vai a quem pediu");
         assert_eq!(ao_pedinte.pedido, pedidos[0].id);
+        assert!(ao_pedinte.aprovado);
+        assert_eq!(ao_pedinte.pedinte, aparelho.publica());
         assert_eq!(
             musico.receber_resposta(ao_pedinte.bytes).unwrap(),
             TipoDeResposta::Aprovado
@@ -1513,6 +1552,28 @@ mod testes {
     }
 
     #[test]
+    fn a_batida_do_condutor_prova_vida_sem_ir_ao_app_nem_aos_outros() {
+        let (host, ps) = banda_de(&["Baixo", "Teclado"]);
+        host.conceder(ps[0].chave(), 4, AGORA).unwrap();
+        host.definir_condutor(Some(ps[0].chave())).unwrap();
+        let r = ps[0].manda(&host, Vec::new(), AGORA).unwrap();
+        assert_eq!(
+            r.membro,
+            ps[0].chave(),
+            "a batida é autenticada: o autor vem da chave"
+        );
+        assert!(r.sessao.is_none() && r.envios.is_empty() && !r.estado_mudou);
+        // o aviso dirigido chega só a quem foi chamado
+        let aviso = host.avisar_condutor_a(ps[1].chave()).unwrap();
+        let aberto = ps[1].filiacao.receptor().abrir(aviso.clone()).unwrap();
+        let lido = ler_controle(aberto.claro).unwrap();
+        assert_eq!(lido.tipo, TipoDeControle::Condutor);
+        assert_eq!(lido.condutor, Some(ps[0].chave()));
+        assert!(ps[0].filiacao.receptor().abrir(aviso).is_err());
+        assert!(host.avisar_condutor_a("00".repeat(32)).is_err());
+    }
+
+    #[test]
     fn um_membro_nao_manda_controle_que_so_a_ancora_manda() {
         let (host, ps) = banda_de(&["Baixo"]);
         let falso = Controle::Condutor(Some(de_hex::<32>(&ps[0].chave()).unwrap()))
@@ -1537,17 +1598,23 @@ mod testes {
         assert!(host.precisa_de_copia().unwrap());
 
         // só o sucessor designado recebe a cópia
-        let pedido_alheio = outro.cifra.selar(b"copia?".to_vec()).unwrap();
+        let pedido_alheio = outro.cifra.selar(vec![1]).unwrap();
         assert!(host.copia_para(pedido_alheio).is_err());
         // o sucessor pede (um datagrama selado com a chave do par dele) e abre a cópia
-        let pedido = sucessor.cifra.selar(b"copia?".to_vec()).unwrap();
-        let selada = host.copia_para(pedido).unwrap();
+        let pedido = sucessor.cifra.selar(vec![0]).unwrap();
+        let selada = host.copia_para(pedido).unwrap().expect("o estado mudou");
         let copia = sucessor
             .filiacao
             .receptor()
             .abrir_copia(selada)
             .expect("o sucessor abre a cópia");
         assert!(!copia.para_o_cofre().is_empty());
+        // em dia, a âncora não manda de novo; forçando, manda
+        assert!(!host.precisa_de_copia().unwrap());
+        let em_dia = sucessor.cifra.selar(vec![0]).unwrap();
+        assert!(host.copia_para(em_dia).unwrap().is_none());
+        let forcado = sucessor.cifra.selar(vec![1]).unwrap();
+        assert!(host.copia_para(forcado).unwrap().is_some());
         let nova = HostDaBanda::assumir(&copia, &sucessor.aparelho, &sucessor.filiacao).unwrap();
         assert_eq!(nova.geracao().unwrap(), host.geracao().unwrap() + 1);
         assert_eq!(nova.banda_id().unwrap(), host.banda_id().unwrap());
