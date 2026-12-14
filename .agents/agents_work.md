@@ -28,11 +28,11 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 ## 🔴 Em andamento
 
 ### agente/pareamento-qr — Pareamento da banda por QR com aprovação do líder e sessão cifrada (ADR-0037, E-006 F5.11/F5.12)
-- **Início**: 2026-12-14 15:13 (UTC) · **Última atualização**: 2026-12-14 15:50 (UTC)
+- **Início**: 2026-12-14 15:13 (UTC) · **Última atualização**: 2026-12-14 16:08 (UTC)
 - **Repositórios**: app-music · **Branches**: `claude/repo-analysis-setup-7f04db` · **Worktrees**: `.claude/worktrees/repo-analysis-setup-7f04db`
 - **Demanda**: o dono mandou implementar o pareamento por QR (ADR-0037, aceita). Primeiro corte: o **núcleo em Rust** (convite/QR, handshake Noise XK, aprovação, credencial, sair/remover que apagam a chave do par, sessão AEAD por par com janela anti-repetição) e seus testes negativos; depois a ponte FFI e a camada Dart; telas e BLE vêm em cortes seguintes. **Fatia A (núcleo Rust) entregue e integrada na `main`** (`4662752`, `62a98e6`, `a277a31`) e **emenda 1 da ADR-0037 (chave de sessão por par) aceita pelo dono e integrada** (`1836eb1`, `7b4d2f5`, `fb11ea4`): 71 testes, 38 mutações pegas, `cargo deny` limpo, auditoria refeita sem crítico, alto nem médio em aberto (A-1 corrigido; A-10 novo: o broadcast só descobre, a sessão por par só viaja em unicast, e a troca de líder exige novo pareamento). **Faltam** a ponte FFI, o transporte do pareamento em Dart + a semeadura dos pares do `TransporteUnicast`, a cifra na sessão do app, as telas, o cofre, as permissões e o BLE.
-- **Paths sob edição**: nenhum no momento (a fatia está integrada na `main`). A próxima fatia tocaria `crates/kentron_ffi/**`, `apps/kentron_app/**` (ponte, transporte Dart, telas) e a semeadura do `TransporteUnicast`.
-- **Status**: aguardando decisão do dono — o núcleo com a chave por par está na `main`; a próxima fatia (ponte FFI + transporte do pareamento em Dart com a semeadura dos pares) não foi iniciada e espera o dono mandar.
+- **Paths sob edição** (fatia B, a pedido do dono: "Prossiga"): `crates/kentron_ffi/**` (ponte do `band_link`), `crates/band_link/**` (só ajustes de API que a ponte exigir), `flutter_rust_bridge.yaml`, `apps/kentron_app/lib/src/rust/**` (bindings regerados), `apps/kentron_app/lib/src/stage/**` (transporte do pareamento e da sessão por par), `apps/kentron_app/test/**` e `integration_test/**` do pareamento, `docs/**` (ADR-0037, E-006, PENDING, CONCLUSION, insight, auditoria) e `CHANGELOG.md`. Não toca telas, pacotes de QR/câmera/cofre, permissões nem BLE.
+- **Status**: em andamento — fatia B: o dono mandou prosseguir com a **ponte FFI** do `band_link` e o **transporte do pareamento em Dart** (com a semeadura dos pares do unicast e o broadcast só para descobrir). Núcleo (fatia A + emenda 1) já está na `main`.
 - **PRs**: nenhum (push é ato do dono)
 
 ### opencode/port-invariantes — invariantes e v2 no app
