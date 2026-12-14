@@ -1,7 +1,7 @@
 //! Membros e credencial (ADR-0037, decisão 5).
 //!
-//! A credencial é a lista de membros **assinada pela chave da banda**, com a versão da lista e a
-//! época da chave de sessão. O músico a confere ao recebê-la: a assinatura vale, o `band_id` é o
+//! A credencial é a lista de membros **assinada pela chave da banda**, com a versão da lista. A
+//! chave de sessão **não** está nela: é uma por par e viaja só pelo canal do handshake. O músico a confere ao recebê-la: a assinatura vale, o `band_id` é o
 //! hash da chave pública que veio nela, ele próprio está na lista e o host também.
 
 use crate::{
@@ -85,13 +85,12 @@ pub struct Credencial {
     pub banda_publica: [u8; 32],
     /// Sobe a cada mudança na lista (entrada, saída, remoção).
     pub versao: u32,
-    /// A época da chave de sessão a que esta lista corresponde.
-    pub epoca: u32,
     pub membros: Vec<Membro>,
     pub assinatura: [u8; 64],
 }
 
-const VERSAO_DO_FORMATO: u8 = 1;
+/// A 2 tirou a época (a chave de sessão passou a ser por par: ADR-0037, emenda 1).
+const VERSAO_DO_FORMATO: u8 = 2;
 
 impl Credencial {
     /// Os bytes que a assinatura cobre: tudo, menos a própria assinatura.
@@ -100,8 +99,7 @@ impl Credencial {
         e.u8(VERSAO_DO_FORMATO)
             .fixo(&self.banda_id)
             .fixo(&self.banda_publica)
-            .u32(self.versao)
-            .u32(self.epoca);
+            .u32(self.versao);
         e.texto(&self.banda_nome)?;
         let n = u8::try_from(self.membros.len())
             .ok()
@@ -131,7 +129,6 @@ impl Credencial {
             let banda_id = l.fixo::<16>()?;
             let banda_publica = l.fixo::<32>()?;
             let versao = l.u32()?;
-            let epoca = l.u32()?;
             let banda_nome = nome_valido(&l.texto()?, NOME_DA_BANDA_MAX)
                 .map_err(|_| Erro::Credencial("nome da banda inválido"))?;
             let n = usize::from(l.u8()?);
@@ -149,7 +146,6 @@ impl Credencial {
                 banda_nome,
                 banda_publica,
                 versao,
-                epoca,
                 membros,
                 assinatura,
             })
@@ -203,18 +199,12 @@ pub(crate) mod testes {
     use super::*;
     use crate::identidade::ChaveDaBanda;
 
-    pub(crate) fn assinada(
-        banda: &ChaveDaBanda,
-        versao: u32,
-        epoca: u32,
-        membros: Vec<Membro>,
-    ) -> Credencial {
+    pub(crate) fn assinada(banda: &ChaveDaBanda, versao: u32, membros: Vec<Membro>) -> Credencial {
         let mut c = Credencial {
             banda_id: banda.id(),
             banda_nome: "Banda".into(),
             banda_publica: banda.publica(),
             versao,
-            epoca,
             membros,
             assinatura: [0; 64],
         };
@@ -237,7 +227,6 @@ pub(crate) mod testes {
         let c = assinada(
             &banda,
             3,
-            2,
             vec![membro(1, Papel::Host), membro(2, Papel::Musico)],
         );
         let lida = Credencial::decodificar(&c.codificar().unwrap()).unwrap();
@@ -252,7 +241,6 @@ pub(crate) mod testes {
         let banda = ChaveDaBanda::gerar().unwrap();
         let c = assinada(
             &banda,
-            1,
             1,
             vec![membro(1, Papel::Host), membro(2, Papel::Musico)],
         );
@@ -279,12 +267,12 @@ pub(crate) mod testes {
         let intrusa = ChaveDaBanda::gerar().unwrap();
         let membros = vec![membro(1, Papel::Host)];
         // assinada pela intrusa, mas dizendo ser da banda
-        let mut c = assinada(&intrusa, 1, 1, membros.clone());
+        let mut c = assinada(&intrusa, 1, membros.clone());
         c.banda_publica = banda.publica();
         c.banda_id = banda.id();
         assert!(Credencial::decodificar(&c.codificar().unwrap()).is_err());
         // band_id que não é o hash da chave (assinatura refeita pela própria intrusa)
-        let mut d = assinada(&intrusa, 1, 1, membros);
+        let mut d = assinada(&intrusa, 1, membros);
         d.banda_id = banda.id();
         d.assinatura = intrusa.assinar(&d.corpo().unwrap());
         assert!(Credencial::decodificar(&d.codificar().unwrap()).is_err());
@@ -298,7 +286,7 @@ pub(crate) mod testes {
             vec![membro(1, Papel::Host), membro(2, Papel::Host)],
             vec![membro(1, Papel::Host), membro(1, Papel::Musico)],
         ] {
-            let c = assinada(&banda, 1, 1, membros);
+            let c = assinada(&banda, 1, membros);
             assert!(Credencial::decodificar(&c.codificar().unwrap()).is_err());
         }
     }
@@ -314,7 +302,6 @@ pub(crate) mod testes {
             banda_nome: "Banda".into(),
             banda_publica: banda.publica(),
             versao: 1,
-            epoca: 1,
             membros,
             assinatura: [0; 64],
         };

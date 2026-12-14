@@ -1,7 +1,7 @@
 //! O host: o aparelho do líder, que cria a banda, gera o convite, aprova e remove
 //! (ADR-0037, decisões 1, 3, 4, 5 e 6).
 //!
-//! O estado **durável** (chaves, membros, época) sai de [`Host::codificar`] para o cofre do
+//! O estado **durável** (chaves, membros e a chave de cada par) sai de [`Host::codificar`] para o cofre do
 //! sistema. O estado **volátil** (convite ativo, handshakes em andamento, pedidos pendentes) nunca
 //! é gravado: reabrir o app encerra o convite e os pedidos, e quem estava pedindo escaneia de novo.
 
@@ -16,7 +16,7 @@ use crate::{
     erro::Erro,
     identidade::{ChaveDaBanda, ChaveDoAparelho, Segredo, id_do_aparelho, parametros},
     protocolo::{Entrega, Intencao, MENSAGEM_MAX, RespostaDoHost, codigo4, prologo},
-    sessao::{Cifra, Receptor},
+    sessao::{Aberto, Cifra, ErroDaSessao, Receptor, origem_do},
 };
 
 /// Validade do convite se o líder não escolher (P1): 10 minutos.
@@ -36,7 +36,8 @@ pub const VALIDADE_DO_PEDIDO: u64 = 600;
 /// Quantas chaves efêmeras recentes o host lembra para recusar repetição da mensagem 1.
 const EFEMERAS_LEMBRADAS: usize = 512;
 
-const VERSAO_DO_ESTADO: u8 = 1;
+/// A 2 tirou a época e a chave de grupo e passou a guardar a chave de cada par (emenda 1).
+const VERSAO_DO_ESTADO: u8 = 2;
 
 struct ConviteAtivo {
     token: [u8; 16],
@@ -68,6 +69,14 @@ pub struct PedidoVisivel {
     pub codigo: String,
 }
 
+/// Um datagrama aberto, com o membro de quem veio (a chave pública dele, já conferida pela chave
+/// do par: não é uma alegação).
+#[derive(Debug)]
+pub struct Recebido {
+    pub membro: [u8; 32],
+    pub aberto: Aberto,
+}
+
 /// O que a mensagem 3 produziu.
 #[derive(Debug)]
 pub enum Efeito {
@@ -83,8 +92,12 @@ pub struct Host {
     banda_nome: String,
     membros: Vec<Membro>,
     versao: u32,
-    epoca: u32,
-    chave: Segredo,
+    /// A chave de sessão de **cada par** host–membro, pela chave pública do membro. Cada
+    /// membro só tem a dele: ninguém consegue falar como outro (ADR-0037, emenda 1).
+    chaves: HashMap<[u8; 32], Segredo>,
+    /// Volátil: quem sela para cada membro e quem abre o que cada membro manda.
+    emissores: HashMap<[u8; 32], Cifra>,
+    receptores: HashMap<[u8; 32], Receptor>,
     convite: Option<ConviteAtivo>,
     andamento: HashMap<u64, EmAndamento>,
     pendentes: Vec<Pendente>,
@@ -92,7 +105,8 @@ pub struct Host {
 }
 
 impl Host {
-    /// Cria a banda: chave da banda, chave de sessão da época 1 e o host como único membro.
+    /// Cria a banda: chave da banda e o host como único membro (as chaves de sessão nascem na
+    /// aprovação de cada membro).
     pub fn novo(banda_nome: &str, nome_do_aparelho: &str, agora: u64) -> Result<Self, Erro> {
         let banda_nome = nome_valido(banda_nome, NOME_DA_BANDA_MAX)?;
         let nome = nome_valido(nome_do_aparelho, NOME_DO_APARELHO_MAX)?;
@@ -109,8 +123,9 @@ impl Host {
             banda_nome,
             membros,
             versao: 1,
-            epoca: 1,
-            chave: Segredo::aleatorio()?,
+            chaves: HashMap::new(),
+            emissores: HashMap::new(),
+            receptores: HashMap::new(),
             convite: None,
             andamento: HashMap::new(),
             pendentes: Vec::new(),
@@ -120,10 +135,6 @@ impl Host {
 
     pub fn banda_id(&self) -> [u8; 16] {
         self.banda.id()
-    }
-
-    pub fn epoca(&self) -> u32 {
-        self.epoca
     }
 
     pub fn membros(&self) -> &[Membro] {
@@ -137,7 +148,6 @@ impl Host {
             banda_nome: self.banda_nome.clone(),
             banda_publica: self.banda.publica(),
             versao: self.versao,
-            epoca: self.epoca,
             membros: self.membros.clone(),
             assinatura: [0; 64],
         };
@@ -145,18 +155,41 @@ impl Host {
         Ok(c)
     }
 
-    /// Quem publica a sessão (o host é o líder da sessão no alpha, P3).
-    pub fn cifra(&self) -> Result<Cifra, Erro> {
-        Cifra::nova(
-            self.banda.id(),
-            self.epoca,
-            &self.chave,
-            self.aparelho.publica(),
-        )
+    /// Sela um datagrama **para um membro**, com a chave do par dele (o host é o líder da sessão
+    /// no alpha, P3; a sessão é uma estrela em unicast). Quem não é membro não recebe nada.
+    pub fn selar_para(&mut self, membro: &[u8; 32], claro: &[u8]) -> Result<Vec<u8>, Erro> {
+        let chave = self.chaves.get(membro).ok_or(Erro::NaoEMembro)?;
+        if !self.emissores.contains_key(membro) {
+            let cifra = Cifra::nova(self.banda.id(), chave, self.aparelho.publica())?;
+            self.emissores.insert(*membro, cifra);
+        }
+        self.emissores
+            .get_mut(membro)
+            .ok_or(Erro::NaoEMembro)?
+            .selar(claro)
     }
 
-    pub fn receptor(&self) -> Receptor {
-        Receptor::novo(self.banda.id(), self.epoca, &self.chave)
+    /// Abre um datagrama que chegou de um membro. O cabeçalho diz de quem é; o host procura o
+    /// membro **na lista atual** e decifra com a chave **do par dele**. Quem saiu, foi removido ou
+    /// nunca entrou dá [`ErroDaSessao::Desconhecido`]; quem finge ser outro não decifra.
+    pub fn abrir(&mut self, datagrama: &[u8]) -> Result<Recebido, ErroDaSessao> {
+        let (banda, remetente) = origem_do(datagrama)?;
+        if banda != self.banda.id() {
+            return Err(ErroDaSessao::OutraBanda);
+        }
+        let membro = self
+            .membros
+            .iter()
+            .find(|m| m.papel == Papel::Musico && id_do_aparelho(&m.chave) == remetente)
+            .map(|m| m.chave)
+            .ok_or(ErroDaSessao::Desconhecido)?;
+        let chave = self.chaves.get(&membro).ok_or(ErroDaSessao::Desconhecido)?;
+        let receptor = self
+            .receptores
+            .entry(membro)
+            .or_insert_with(|| Receptor::novo(banda, chave, &membro));
+        let aberto = receptor.abrir(datagrama)?;
+        Ok(Recebido { membro, aberto })
     }
 
     /// Gera o convite. **Só um ativo por banda:** gerar outro invalida o anterior. Os pedidos que
@@ -352,7 +385,7 @@ impl Host {
             }
             Intencao::Renovacao => {
                 let resposta = if self.membros.iter().any(|m| m.chave == chave) {
-                    RespostaDoHost::Renovado(self.entrega()?)
+                    RespostaDoHost::Renovado(self.entrega(&chave)?)
                 } else {
                     RespostaDoHost::NaoMembro
                 };
@@ -403,10 +436,12 @@ impl Host {
             }
             None => {}
         }
+        // Tudo o que pode falhar vem antes de qualquer mudança.
         let versao = self
             .versao
             .checked_add(1)
             .ok_or(Erro::Limite("versão da lista esgotada"))?;
+        let chave_do_par = Segredo::aleatorio()?;
         let mut p = self.pendentes.remove(ix);
         match self.membros.iter_mut().find(|m| m.chave == chave) {
             Some(m) => m.nome = p.nome.clone(), // o mesmo aparelho voltou: só atualiza o nome
@@ -418,7 +453,12 @@ impl Host {
             }),
         }
         self.versao = versao;
-        let resposta = RespostaDoHost::Aprovado(self.entrega()?);
+        // Chave **nova** a cada aprovação: o mesmo aparelho que volta depois de sair não reaproveita
+        // a chave velha, e o que a velha abria deixa de abrir.
+        self.chaves.insert(chave, chave_do_par);
+        self.emissores.remove(&chave);
+        self.receptores.remove(&chave);
+        let resposta = RespostaDoHost::Aprovado(self.entrega(&chave)?);
         selar(&mut p.transporte, &resposta)
     }
 
@@ -434,8 +474,9 @@ impl Host {
         selar(&mut p.transporte, &RespostaDoHost::Recusado)
     }
 
-    /// Remove um membro e **troca a chave de sessão** (sobe a época). Quem foi removido guarda só
-    /// as épocas antigas e não lê nada novo; os demais recebem a chave nova ao renovar.
+    /// Remove um membro: **apaga a chave do par dele**. O host deixa de selar para ele e de aceitar o
+    /// que ele manda; o que ele guarda só abria o tráfego dele mesmo, e os demais membros não
+    /// precisam trocar nada (a chave de cada um é só dele).
     pub fn remover(&mut self, chave: &[u8; 32]) -> Result<(), Erro> {
         let ix = self
             .membros
@@ -445,41 +486,35 @@ impl Host {
         if self.membros[ix].papel == Papel::Host {
             return Err(Erro::HostNaoSai);
         }
-        // Tudo o que pode falhar vem antes de qualquer mudança: remover sem trocar a chave seria
-        // pior do que não remover.
+        // Tudo o que pode falhar vem antes de qualquer mudança.
         let versao = self
             .versao
             .checked_add(1)
             .ok_or(Erro::Limite("versão da lista esgotada"))?;
-        let epoca = self
-            .epoca
-            .checked_add(1)
-            .ok_or(Erro::Limite("época esgotada"))?;
-        let chave_nova = Segredo::aleatorio()?;
         self.membros.remove(ix);
         self.pendentes.retain(|p| &p.chave != chave);
+        self.chaves.remove(chave);
+        self.emissores.remove(chave);
+        self.receptores.remove(chave);
         self.versao = versao;
-        self.epoca = epoca;
-        self.chave = chave_nova;
         Ok(())
     }
 
-    fn entrega(&self) -> Result<Entrega, Erro> {
+    fn entrega(&self, membro: &[u8; 32]) -> Result<Entrega, Erro> {
         Ok(Entrega {
-            epoca: self.epoca,
-            chave: self.chave.clone(),
+            chave: self.chaves.get(membro).ok_or(Erro::NaoEMembro)?.clone(),
             credencial: self.credencial()?.codificar()?,
         })
     }
 
-    /// Para o cofre do sistema: chaves, membros e época. O volátil não entra.
+    /// Para o cofre do sistema: chaves, membros e a chave de cada par. O volátil não entra.
     pub fn codificar(&self) -> Result<Vec<u8>, Erro> {
         let mut e = Escritor::novo();
         e.u8(VERSAO_DO_ESTADO);
         e.bytes(&self.aparelho.codificar())?;
         e.fixo(self.banda.semente().expor());
         e.texto(&self.banda_nome)?;
-        e.u32(self.versao).u32(self.epoca).fixo(self.chave.expor());
+        e.u32(self.versao);
         let n = u8::try_from(self.membros.len()).map_err(|_| Erro::Limite("membros demais"))?;
         e.u8(n);
         for m in &self.membros {
@@ -489,6 +524,10 @@ impl Host {
                 Papel::Musico => 2,
             });
             e.texto(&m.nome)?;
+            if m.papel == Papel::Musico {
+                let chave = self.chaves.get(&m.chave).ok_or(Erro::NaoEMembro)?;
+                e.fixo(chave.expor());
+            }
         }
         Ok(e.fim())
     }
@@ -504,13 +543,12 @@ impl Host {
         let banda_nome = nome_valido(&l.texto().map_err(ruim)?, NOME_DA_BANDA_MAX)
             .map_err(|_| Erro::EstadoInvalido("nome da banda"))?;
         let versao = l.u32().map_err(ruim)?;
-        let epoca = l.u32().map_err(ruim)?;
-        let chave = Segredo::novo(l.fixo::<32>().map_err(ruim)?);
         let n = usize::from(l.u8().map_err(ruim)?);
         if n == 0 || n > MEMBROS_MAX {
             return Err(Erro::EstadoInvalido("quantidade de membros"));
         }
         let mut membros = Vec::with_capacity(n);
+        let mut chaves = HashMap::new();
         for _ in 0..n {
             let chave = l.fixo::<32>().map_err(ruim)?;
             let desde = l.u64().map_err(ruim)?;
@@ -521,6 +559,9 @@ impl Host {
             };
             let nome = nome_valido(&l.texto().map_err(ruim)?, NOME_DO_APARELHO_MAX)
                 .map_err(|_| Erro::EstadoInvalido("nome de membro"))?;
+            if papel == Papel::Musico {
+                chaves.insert(chave, Segredo::novo(l.fixo::<32>().map_err(ruim)?));
+            }
             membros.push(Membro {
                 chave,
                 nome,
@@ -546,8 +587,9 @@ impl Host {
             banda_nome,
             membros,
             versao,
-            epoca,
-            chave,
+            chaves,
+            emissores: HashMap::new(),
+            receptores: HashMap::new(),
             convite: None,
             andamento: HashMap::new(),
             pendentes: Vec::new(),
@@ -579,52 +621,153 @@ fn selar(t: &mut TransportState, resposta: &RespostaDoHost) -> Result<Vec<u8>, E
 #[cfg(test)]
 mod testes {
     use super::*;
-    use crate::sessao::{ErroDaSessao, Receptor};
 
     const T0: u64 = 1_000;
+    const A: [u8; 32] = [7; 32];
+    const B: [u8; 32] = [8; 32];
 
-    fn com_um_musico() -> (Host, [u8; 32]) {
+    /// Um host com os músicos A e B já na lista, cada um com a chave do próprio par.
+    fn com_dois_musicos() -> Host {
         let mut host = Host::novo("Banda", "iPhone", T0).unwrap();
-        let chave = [7u8; 32];
-        host.membros.push(Membro {
-            chave,
-            nome: "Baixo".into(),
-            papel: Papel::Musico,
-            desde: T0,
-        });
-        (host, chave)
+        for (chave, nome) in [(A, "Baixo"), (B, "Teclado")] {
+            host.membros.push(Membro {
+                chave,
+                nome: nome.into(),
+                papel: Papel::Musico,
+                desde: T0,
+            });
+            host.chaves.insert(chave, Segredo::aleatorio().unwrap());
+        }
+        host
+    }
+
+    /// O que o músico `quem` (com a chave do par `k`) faria: selar fingindo ser `remetente`.
+    fn selar_como(host: &Host, k: &Segredo, remetente: &[u8; 32], claro: &[u8]) -> Vec<u8> {
+        Cifra::nova(host.banda.id(), k, remetente)
+            .unwrap()
+            .selar(claro)
+            .unwrap()
     }
 
     #[test]
-    fn remover_troca_de_fato_a_chave_de_sessao() {
-        let (mut host, removido) = com_um_musico();
-        let chave_velha = host.chave.clone();
-        let epoca_velha = host.epoca;
-        host.remover(&removido).unwrap();
-        assert_eq!(host.epoca, epoca_velha + 1);
-        assert_ne!(host.chave.expor(), chave_velha.expor(), "a chave não mudou");
+    fn remover_apaga_de_fato_a_chave_do_par() {
+        let mut host = com_dois_musicos();
+        let k_a = host.chaves[&A].clone();
+        // antes: o host sela para A e abre o que A manda
+        assert!(host.selar_para(&A, b"x").is_ok());
+        assert_eq!(
+            host.abrir(&selar_como(&host, &k_a, &A, b"ack"))
+                .unwrap()
+                .membro,
+            A
+        );
 
-        // o removido guarda a chave velha: nem forçando a época nova ele decifra
-        let dg = host.cifra().unwrap().selar(b"depois da remocao").unwrap();
-        let mut forcado = Receptor::novo(host.banda.id(), host.epoca, &chave_velha);
-        assert_eq!(forcado.abrir(&dg).err(), Some(ErroDaSessao::NaoDecifra));
-        assert!(host.receptor().abrir(&dg).is_ok());
+        host.remover(&A).unwrap();
+        assert!(
+            !host.chaves.contains_key(&A),
+            "a chave do par continua guardada"
+        );
+        assert!(!host.emissores.contains_key(&A));
+        assert!(!host.receptores.contains_key(&A));
+        // depois: o host não sela mais para A e não aceita mais o que A manda, mesmo com a chave
+        assert_eq!(host.selar_para(&A, b"x").err(), Some(Erro::NaoEMembro));
+        assert_eq!(
+            host.abrir(&selar_como(&host, &k_a, &A, b"ack")).err(),
+            Some(ErroDaSessao::Desconhecido)
+        );
     }
 
     #[test]
-    fn contadores_esgotados_recusam_sem_mudar_nada() {
-        // remover: a época no teto não pode embrulhar para 0 nem deixar o membro removido sem a
-        // chave ter trocado
-        let (mut host, removido) = com_um_musico();
-        host.epoca = u32::MAX;
-        let chave = host.chave.clone();
-        assert!(matches!(host.remover(&removido), Err(Erro::Limite(_))));
-        assert_eq!(host.membros.len(), 2, "o membro continua na lista");
-        assert_eq!(host.epoca, u32::MAX);
-        assert_eq!(host.chave.expor(), chave.expor());
+    fn remover_um_nao_mexe_na_chave_dos_outros() {
+        let mut host = com_dois_musicos();
+        let k_b = host.chaves[&B].clone();
+        let dg = host.selar_para(&B, b"antes").unwrap();
+        host.remover(&A).unwrap();
+        // B continua com a mesma chave: o que ele tinha abre, e o que ele manda é aceito
+        assert_eq!(host.chaves[&B].expor(), k_b.expor());
+        let mut b_ouve = Receptor::novo(host.banda.id(), &k_b, host.aparelho.publica());
+        assert!(b_ouve.abrir(&dg).is_ok());
+        assert!(
+            b_ouve
+                .abrir(&host.selar_para(&B, b"depois").unwrap())
+                .is_ok()
+        );
+        assert_eq!(
+            host.abrir(&selar_como(&host, &k_b, &B, b"ack"))
+                .unwrap()
+                .membro,
+            B
+        );
+    }
+
+    #[test]
+    fn um_membro_nao_se_passa_por_outro_diante_do_host() {
+        // A-1 da auditoria, fechado pela emenda 1: A tem a chave do par dele e finge ser B. O
+        // host procura B na lista e decifra com a chave do par B: não abre.
+        let mut host = com_dois_musicos();
+        let k_a = host.chaves[&A].clone();
+        assert_eq!(
+            host.abrir(&selar_como(&host, &k_a, &B, b"ack de B")).err(),
+            Some(ErroDaSessao::NaoDecifra)
+        );
+        // finge ser o host (reflexão): o host não é um membro, então não há chave para tentar
+        let host_publica = *host.aparelho.publica();
+        assert_eq!(
+            host.abrir(&selar_como(&host, &k_a, &host_publica, b"eco"))
+                .err(),
+            Some(ErroDaSessao::Desconhecido)
+        );
+        // sendo A de verdade, abre
+        assert_eq!(
+            host.abrir(&selar_como(&host, &k_a, &A, b"ack"))
+                .unwrap()
+                .membro,
+            A
+        );
+    }
+
+    #[test]
+    fn o_host_nao_abre_o_que_e_de_outra_banda_nem_lixo() {
+        let mut host = com_dois_musicos();
+        let k_a = host.chaves[&A].clone();
+        let mut outra = Cifra::nova([0xEE; 16], &k_a, &A).unwrap();
+        assert_eq!(
+            host.abrir(&outra.selar(b"x").unwrap()).err(),
+            Some(ErroDaSessao::OutraBanda)
+        );
+        assert_eq!(host.abrir(&[1, 2, 3]).err(), Some(ErroDaSessao::Curto));
+        // o mesmo datagrama aberto duas vezes: a janela do par recusa a segunda
+        let dg = selar_como(&host, &k_a, &A, b"ack");
+        assert!(host.abrir(&dg).is_ok());
+        assert_eq!(host.abrir(&dg).err(), Some(ErroDaSessao::Repetido));
+    }
+
+    #[test]
+    fn selar_para_quem_nao_e_membro_e_recusado() {
+        let mut host = com_dois_musicos();
+        assert_eq!(
+            host.selar_para(&[9; 32], b"x").err(),
+            Some(Erro::NaoEMembro)
+        );
+        let propria = *host.aparelho.publica();
+        assert_eq!(
+            host.selar_para(&propria, b"x").err(),
+            Some(Erro::NaoEMembro)
+        );
+    }
+
+    #[test]
+    fn contador_esgotado_recusa_sem_mudar_nada() {
+        // remover: a versão no teto não pode embrulhar para 0 nem deixar o membro sem a chave
+        let mut host = com_dois_musicos();
+        host.versao = u32::MAX;
+        assert!(matches!(host.remover(&A), Err(Erro::Limite(_))));
+        assert_eq!(host.membros.len(), 3, "o membro continua na lista");
+        assert!(host.chaves.contains_key(&A), "e continua com a chave");
+        assert_eq!(host.versao, u32::MAX);
 
         // aprovar: a versão no teto recusa e o pedido continua à espera
-        let (mut host, _) = com_um_musico();
+        let mut host = com_dois_musicos();
         let mut p = crate::musico::Musico::iniciar(
             &host.convidar(T0, 60, vec![]).unwrap(),
             &crate::identidade::ChaveDoAparelho::gerar().unwrap(),
@@ -639,33 +782,55 @@ mod testes {
         };
         host.versao = u32::MAX;
         assert!(matches!(host.aprovar(pedido.id, T0), Err(Erro::Limite(_))));
-        assert_eq!(host.membros.len(), 2);
+        assert_eq!(host.membros.len(), 3);
+        assert_eq!(host.chaves.len(), 2, "nenhuma chave nova foi guardada");
         assert_eq!(host.pedidos(T0).len(), 1);
     }
 
     #[test]
-    fn o_estado_reaberto_nao_tem_convite_nem_pedidos() {
-        let (mut host, removido) = com_um_musico();
-        host.remover(&removido).unwrap(); // época 2: o que o cofre guarda não é o estado de fábrica
+    fn o_estado_reaberto_guarda_as_chaves_e_nao_tem_convite_nem_pedidos() {
+        let mut host = com_dois_musicos();
+        host.remover(&A).unwrap(); // o que o cofre guarda não é o estado de fábrica
         host.convidar(T0, 60, vec![]).unwrap();
         assert!(host.convite_ativo(T0));
-        let reaberto = Host::decodificar(&host.codificar().unwrap()).unwrap();
+        let mut reaberto = Host::decodificar(&host.codificar().unwrap()).unwrap();
         assert!(!reaberto.convite_ativo(T0), "o convite é volátil");
         assert_eq!(reaberto.membros, host.membros);
-        assert_eq!(reaberto.epoca, host.epoca);
-        assert_eq!(reaberto.epoca, 2);
         assert_eq!(reaberto.versao, host.versao);
-        assert_eq!(reaberto.chave.expor(), host.chave.expor());
+        assert_eq!(reaberto.chaves.len(), 1);
+        assert_eq!(reaberto.chaves[&B].expor(), host.chaves[&B].expor());
+        // e o host reaberto ainda conversa com o membro que ficou
+        let k_b = host.chaves[&B].clone();
+        let mut b_ouve = Receptor::novo(host.banda.id(), &k_b, host.aparelho.publica());
+        assert!(
+            b_ouve
+                .abrir(&reaberto.selar_para(&B, b"voltei").unwrap())
+                .is_ok()
+        );
+        assert_eq!(
+            reaberto
+                .abrir(&selar_como(&host, &k_b, &B, b"ack"))
+                .unwrap()
+                .membro,
+            B
+        );
     }
 
     #[test]
-    fn o_estado_do_host_com_host_trocado_e_recusado() {
-        let (host, _) = com_um_musico();
+    fn o_estado_do_host_com_host_trocado_ou_sem_chave_e_recusado() {
+        let host = com_dois_musicos();
         let mut bytes = host.codificar().unwrap();
         // a chave pública do aparelho (logo após a versão, o tamanho e a privada) deixa de bater
         // com a do membro host
         let pos = 1 + 2 + 1 + 32 + 5;
         bytes[pos] ^= 1;
         assert!(Host::decodificar(&bytes).is_err());
+        // estado cortado no meio das chaves dos pares
+        let inteiro = host.codificar().unwrap();
+        assert!(Host::decodificar(&inteiro[..inteiro.len() - 5]).is_err());
+        // membro sem chave guardada não se codifica
+        let mut sem = com_dois_musicos();
+        sem.chaves.remove(&B);
+        assert!(sem.codificar().is_err());
     }
 }

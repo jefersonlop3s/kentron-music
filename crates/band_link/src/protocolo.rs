@@ -74,7 +74,7 @@ impl Intencao {
 /// O que o host entrega a quem entrou ou renovou. O `Debug` não mostra a chave de sessão.
 #[derive(Debug)]
 pub(crate) struct Entrega {
-    pub(crate) epoca: u32,
+    /// A chave de sessão **deste par** (host–membro).
     pub(crate) chave: Segredo,
     /// A credencial já codificada e assinada.
     pub(crate) credencial: Vec<u8>,
@@ -93,7 +93,7 @@ impl RespostaDoHost {
     pub(crate) fn codificar(&self) -> Result<Vec<u8>, Erro> {
         let mut e = Escritor::novo();
         let entrega = |e: &mut Escritor, x: &Entrega| -> Result<(), Erro> {
-            e.u32(x.epoca).fixo(x.chave.expor());
+            e.fixo(x.chave.expor());
             e.bytes(&x.credencial)?;
             Ok(())
         };
@@ -123,7 +123,6 @@ impl RespostaDoHost {
         let mut l = Leitor::novo(bytes);
         let entrega = |l: &mut Leitor<'_>| -> Result<Entrega, Erro> {
             Ok(Entrega {
-                epoca: l.u32()?,
                 chave: Segredo::novo(l.fixo::<32>()?),
                 credencial: l.bytes()?.to_vec(),
             })
@@ -176,7 +175,6 @@ mod testes {
     #[test]
     fn respostas_ida_e_volta() {
         let entrega = || Entrega {
-            epoca: 5,
             chave: Segredo::novo([6; 32]),
             credencial: vec![1, 2, 3],
         };

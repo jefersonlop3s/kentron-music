@@ -21,7 +21,7 @@ pub enum Erro {
     Limite(&'static str),
     /// O nome (da banda ou do aparelho) está vazio, longo demais ou tem caractere de controle.
     NomeInvalido,
-    /// A credencial não confere (assinatura, banda, membros ou época).
+    /// A credencial não confere (assinatura, banda ou membros).
     Credencial(&'static str),
     /// O pedido não existe (ou venceu).
     PedidoInexistente,

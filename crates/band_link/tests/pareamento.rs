@@ -110,7 +110,6 @@ fn aprovado_vira_membro_com_credencial_e_chave() {
     assert!(host.pedidos(T0 + 5).is_empty());
     assert_eq!(f.banda_id(), host.banda_id());
     assert_eq!(f.banda_nome(), "Banda do Zé");
-    assert_eq!(f.epoca(), host.epoca());
     let nomes: Vec<_> = f
         .credencial()
         .membros
@@ -121,24 +120,17 @@ fn aprovado_vira_membro_com_credencial_e_chave() {
     // a credencial que o músico guarda é a que o host assina agora
     assert_eq!(f.credencial(), &host.credencial().unwrap());
 
-    // a sessão cifrada anda nos dois sentidos
-    let mut lider = host.cifra().unwrap();
+    // a sessão cifrada anda nos dois sentidos, cada lado com a chave do par
     let mut recebe = f.receptor();
-    assert_eq!(
-        recebe
-            .abrir(&lider.selar(b"posicao 4").unwrap())
-            .unwrap()
-            .claro,
-        b"posicao 4"
-    );
+    let dg = host.selar_para(e.aparelho.publica(), b"posicao 4").unwrap();
+    assert_eq!(recebe.abrir(&dg).unwrap().claro, b"posicao 4");
     let mut musico = f.cifra(&e.aparelho).unwrap();
-    let mut no_host = host.receptor();
+    let recebido = host.abrir(&musico.selar(b"ack 4").unwrap()).unwrap();
+    assert_eq!(recebido.aberto.claro, b"ack 4");
     assert_eq!(
-        no_host
-            .abrir(&musico.selar(b"ack 4").unwrap())
-            .unwrap()
-            .claro,
-        b"ack 4"
+        &recebido.membro,
+        e.aparelho.publica(),
+        "o host sabe de quem veio"
     );
 }
 
@@ -161,13 +153,11 @@ fn a_filiacao_e_o_host_sobrevivem_ao_cofre_e_o_membro_e_permanente() {
         renovar(&mut host, &f, &aparelho, T0 + 10 * VALIDADE_PADRAO),
         Resposta::Renovado(_)
     ));
-    // e a sessão da banda reaberta ainda conversa com o membro reaberto
-    let mut recebe = f.receptor();
-    assert!(
-        recebe
-            .abrir(&host.cifra().unwrap().selar(b"x").unwrap())
-            .is_ok()
-    );
+    // e a sessão da banda reaberta ainda conversa com o membro reaberto, nos dois sentidos
+    let dg = host.selar_para(aparelho.publica(), b"x").unwrap();
+    assert!(f.receptor().abrir(&dg).is_ok());
+    let ack = f.cifra(&aparelho).unwrap().selar(b"ack").unwrap();
+    assert_eq!(host.abrir(&ack).unwrap().membro, *aparelho.publica());
 }
 
 #[test]
@@ -578,81 +568,96 @@ fn banda_cheia_nao_aprova_e_o_pedido_continua() {
 }
 
 #[test]
-fn o_mesmo_aparelho_pedindo_de_novo_nao_duplica_o_membro() {
+fn o_mesmo_aparelho_pedindo_de_novo_nao_duplica_o_membro_e_ganha_chave_nova() {
     let mut host = novo_host();
     let convite = host.convidar(T0, 600, vec![]).unwrap();
     let ap = ChaveDoAparelho::gerar().unwrap();
+    let mut filiacoes = Vec::new();
     for nome in ["Baixo", "Baixo do João"] {
         let (mut m, msg1) = Musico::iniciar(&convite, &ap, nome, T0).unwrap();
         let (efeito, _) = handshake(&mut host, &mut m, &msg1, T0).unwrap();
         let bytes = host.aprovar(pedido(efeito).id, T0).unwrap();
-        assert!(matches!(
-            m.receber_resposta(&bytes),
-            Ok(Resposta::Aprovado(_))
-        ));
+        let Ok(Resposta::Aprovado(f)) = m.receber_resposta(&bytes) else {
+            panic!("devia ter sido aprovado")
+        };
+        // a sessão anda nos dois sentidos com a chave desta aprovação (e enche o estado volátil
+        // do host, que a aprovação seguinte tem de esquecer)
+        let dg = host.selar_para(ap.publica(), b"x").unwrap();
+        assert!(f.receptor().abrir(&dg).is_ok());
+        let ack = f.cifra(&ap).unwrap().selar(b"ack").unwrap();
+        assert_eq!(host.abrir(&ack).unwrap().membro, *ap.publica());
+        filiacoes.push(f);
     }
     assert_eq!(host.membros().len(), 2);
     assert_eq!(host.membros()[1].nome, "Baixo do João");
+
+    // a chave da segunda aprovação é outra: o que o host manda agora só abre com a filiação nova,
+    // e o que a filiação velha sela o host já não aceita
+    let dg = host.selar_para(ap.publica(), b"depois").unwrap();
+    assert!(filiacoes[1].receptor().abrir(&dg).is_ok());
+    assert_eq!(
+        filiacoes[0].receptor().abrir(&dg).err(),
+        Some(ErroDaSessao::NaoDecifra)
+    );
+    let velho = filiacoes[0].cifra(&ap).unwrap().selar(b"velho").unwrap();
+    assert_eq!(host.abrir(&velho).err(), Some(ErroDaSessao::NaoDecifra));
 }
 
 // ---------------------------------------------------------------- sair e remover
 
 #[test]
-fn remover_troca_a_epoca_e_o_removido_nao_le_o_que_vem_depois() {
+fn remover_apaga_a_chave_do_par_e_o_removido_nao_fala_nem_ouve_mais() {
     let mut host = novo_host();
     let convite = host.convidar(T0, 600, vec![]).unwrap();
     let (f_ficou, a_ficou) = parear(&mut host, &convite, "Fica", T0);
     let (f_saiu, a_saiu) = parear(&mut host, &convite, "Sai", T0);
-    let epoca_antes = host.epoca();
-    // o terceiro da lista (host, "Fica", "Sai") é quem sai
-    let chave_do_removido = f_saiu.credencial().membros[2].chave;
+    let versao_antes = host.credencial().unwrap().versao;
 
-    host.remover(&chave_do_removido).unwrap();
-    assert_eq!(host.epoca(), epoca_antes + 1);
+    host.remover(a_saiu.publica()).unwrap();
     assert_eq!(host.membros().len(), 2);
+    assert_eq!(host.credencial().unwrap().versao, versao_antes + 1);
 
-    // a banda publica na época nova: quem ainda tem a chave velha ouve "época nova", não o conteúdo
+    // quem ficou continua com a MESMA chave: não precisa renovar nada para seguir na sessão
     let dg = host
-        .cifra()
-        .unwrap()
-        .selar(b"segredo da epoca nova")
+        .selar_para(a_ficou.publica(), b"depois da remocao")
         .unwrap();
     assert_eq!(
-        f_ficou.receptor().abrir(&dg).err(),
-        Some(ErroDaSessao::EpocaNova {
-            recebida: epoca_antes + 1
-        })
+        f_ficou.receptor().abrir(&dg).unwrap().claro,
+        b"depois da remocao"
     );
-    assert_eq!(
-        f_saiu.receptor().abrir(&dg).err(),
-        Some(ErroDaSessao::EpocaNova {
-            recebida: epoca_antes + 1
-        })
-    );
+    let ack = f_ficou.cifra(&a_ficou).unwrap().selar(b"ack").unwrap();
+    assert_eq!(host.abrir(&ack).unwrap().membro, *a_ficou.publica());
 
-    // quem ficou renova e passa a ouvir
-    let Resposta::Renovado(nova) = renovar(&mut host, &f_ficou, &a_ficou, T0 + 1) else {
-        panic!("quem ficou devia renovar")
-    };
-    assert_eq!(nova.epoca(), epoca_antes + 1);
-    assert_eq!(nova.credencial().membros.len(), 2);
+    // o removido: o host não sela mais para ele e não aceita o que ele manda, mesmo com a chave
     assert_eq!(
-        nova.receptor().abrir(&dg).unwrap().claro,
-        b"segredo da epoca nova"
+        host.selar_para(a_saiu.publica(), b"x").err(),
+        Some(Erro::NaoEMembro)
     );
-
-    // o removido não renova: o host não o reconhece
-    assert!(matches!(
-        renovar(&mut host, &f_saiu, &a_saiu, T0 + 1),
-        Resposta::NaoMembro
-    ));
-    // e a banda não aceita o que o removido manda com a chave velha
     let velho = f_saiu
         .cifra(&a_saiu)
         .unwrap()
         .selar(b"sou eu de novo")
         .unwrap();
-    assert!(host.receptor().abrir(&velho).is_err());
+    assert_eq!(host.abrir(&velho).err(), Some(ErroDaSessao::Desconhecido));
+    // e a chave do par dele não abre o que o host manda a quem ficou
+    assert_eq!(
+        f_saiu.receptor().abrir(&dg).err(),
+        Some(ErroDaSessao::NaoDecifra)
+    );
+    // o removido não renova: o host não o reconhece
+    assert!(matches!(
+        renovar(&mut host, &f_saiu, &a_saiu, T0 + 1),
+        Resposta::NaoMembro
+    ));
+    // quem ficou renova a lista (sem o removido), com a mesma chave de sessão
+    let Resposta::Renovado(nova) = renovar(&mut host, &f_ficou, &a_ficou, T0 + 1) else {
+        panic!("quem ficou devia renovar")
+    };
+    assert_eq!(nova.credencial().membros.len(), 2);
+    assert_eq!(
+        nova.receptor().abrir(&dg).unwrap().claro,
+        b"depois da remocao"
+    );
 }
 
 #[test]
@@ -688,15 +693,19 @@ fn o_host_nao_se_remove_e_quem_nao_e_membro_nao_sai_da_lista() {
     let propria = host.membros()[0].chave;
     assert_eq!(host.remover(&propria).err(), Some(Erro::HostNaoSai));
     assert_eq!(host.remover(&[9; 32]).err(), Some(Erro::NaoEMembro));
-    assert_eq!(host.epoca(), 1, "recusas não trocam a chave");
+    assert_eq!(
+        host.credencial().unwrap().versao,
+        1,
+        "recusas não mexem na lista"
+    );
 }
 
 #[test]
-fn sair_apaga_o_membro_e_troca_a_chave() {
+fn sair_apaga_o_membro_e_a_chave_do_par() {
     let mut host = novo_host();
     let convite = host.convidar(T0, 600, vec![]).unwrap();
     let (f, ap) = parear(&mut host, &convite, "Baixo", T0);
-    let epoca_antes = host.epoca();
+    let versao_antes = host.credencial().unwrap().versao;
 
     let (mut m, msg1) = Musico::sair(&f, &ap).unwrap();
     let (efeito, _) = handshake(&mut host, &mut m, &msg1, T0 + 1).unwrap();
@@ -705,7 +714,14 @@ fn sair_apaga_o_membro_e_troca_a_chave() {
     };
     assert!(matches!(m.receber_resposta(&bytes), Ok(Resposta::Saiu)));
     assert_eq!(host.membros().len(), 1);
-    assert_eq!(host.epoca(), epoca_antes + 1);
+    assert_eq!(host.credencial().unwrap().versao, versao_antes + 1);
+    // a chave do par some: o host não sela mais para ele nem aceita o que ele manda
+    assert_eq!(
+        host.selar_para(ap.publica(), b"x").err(),
+        Some(Erro::NaoEMembro)
+    );
+    let ack = f.cifra(&ap).unwrap().selar(b"ack").unwrap();
+    assert_eq!(host.abrir(&ack).err(), Some(ErroDaSessao::Desconhecido));
     assert!(matches!(
         renovar(&mut host, &f, &ap, T0 + 2),
         Resposta::NaoMembro
@@ -737,7 +753,9 @@ fn quem_nunca_foi_membro_nao_sai_nem_renova_com_a_chave_de_outro() {
         2,
         "o ladrão não tirou ninguém da banda"
     );
-    assert_eq!(host.epoca(), 1);
+    assert_eq!(host.credencial().unwrap().versao, 2, "a lista não mexeu");
+    // a filiação roubada não vira cifra para o aparelho do ladrão: a chave e a identidade andam juntas
+    assert!(f.cifra(&ladrao).is_err());
 }
 
 // ---------------------------------------------------------------- a sessão entre bandas
@@ -748,11 +766,15 @@ fn duas_bandas_na_mesma_rede_nao_se_misturam() {
     let mut b = Host::novo("Banda B", "Líder B", T0).unwrap();
     let ca = a.convidar(T0, 600, vec![]).unwrap();
     let cb = b.convidar(T0, 600, vec![]).unwrap();
-    let (fa, _) = parear(&mut a, &ca, "Baixo A", T0);
-    let (fb, _) = parear(&mut b, &cb, "Baixo B", T0);
+    let (fa, aparelho_a) = parear(&mut a, &ca, "Baixo A", T0);
+    let (fb, aparelho_b) = parear(&mut b, &cb, "Baixo B", T0);
 
-    let dg_a = a.cifra().unwrap().selar(b"posicao da banda A").unwrap();
-    let dg_b = b.cifra().unwrap().selar(b"posicao da banda B").unwrap();
+    let dg_a = a
+        .selar_para(aparelho_a.publica(), b"posicao da banda A")
+        .unwrap();
+    let dg_b = b
+        .selar_para(aparelho_b.publica(), b"posicao da banda B")
+        .unwrap();
     assert!(fa.receptor().abrir(&dg_a).is_ok());
     assert!(fb.receptor().abrir(&dg_b).is_ok());
     assert_eq!(
@@ -766,23 +788,60 @@ fn duas_bandas_na_mesma_rede_nao_se_misturam() {
 }
 
 #[test]
-fn a_sessao_descarta_repeticao_e_o_lider_novo_continua_sendo_ouvido() {
+fn a_sessao_descarta_repeticao_e_a_execucao_nova_continua_sendo_ouvida() {
     let mut host = novo_host();
     let convite = host.convidar(T0, 600, vec![]).unwrap();
     let (f, ap) = parear(&mut host, &convite, "Baixo", T0);
     let mut recebe = f.receptor();
-    let mut lider = host.cifra().unwrap();
-    let dg = lider.selar(b"1").unwrap();
+    let dg = host.selar_para(ap.publica(), b"1").unwrap();
     assert!(recebe.abrir(&dg).is_ok());
     assert_eq!(recebe.abrir(&dg).err(), Some(ErroDaSessao::Repetido));
     for _ in 0..100 {
-        recebe.abrir(&lider.selar(b"x").unwrap()).unwrap();
+        recebe
+            .abrir(&host.selar_para(ap.publica(), b"x").unwrap())
+            .unwrap();
     }
-    // o músico vira o publicador: contador próprio, ouvido desde o primeiro datagrama
-    let mut novo_lider = f.cifra(&ap).unwrap();
+    // o músico reabre o app (outra execução, contador de volta a 1): continua sendo ouvido
     let aberto = host
-        .receptor()
-        .abrir(&novo_lider.selar(b"agora sou eu").unwrap())
+        .abrir(&f.cifra(&ap).unwrap().selar(b"voltei").unwrap())
         .unwrap();
-    assert_eq!(aberto.contador, 1);
+    assert_eq!(aberto.aberto.contador, 1);
+    let outra = host
+        .abrir(&f.cifra(&ap).unwrap().selar(b"de novo").unwrap())
+        .unwrap();
+    assert_eq!(outra.aberto.contador, 1, "cada execução tem o seu contador");
+}
+
+#[test]
+fn cada_membro_so_ouve_e_so_fala_com_a_chave_do_proprio_par() {
+    // A-1 da auditoria, fechado pela emenda 1: a chave de cada par é só dele.
+    let mut host = novo_host();
+    let convite = host.convidar(T0, 600, vec![]).unwrap();
+    let (f_a, ap_a) = parear(&mut host, &convite, "A", T0);
+    let (f_b, ap_b) = parear(&mut host, &convite, "B", T0);
+
+    // o que o host manda a A não abre no receptor de B (e vice-versa)
+    let para_a = host.selar_para(ap_a.publica(), b"so para A").unwrap();
+    let para_b = host.selar_para(ap_b.publica(), b"so para B").unwrap();
+    assert!(f_a.receptor().abrir(&para_a).is_ok());
+    assert!(f_b.receptor().abrir(&para_b).is_ok());
+    assert_eq!(
+        f_b.receptor().abrir(&para_a).err(),
+        Some(ErroDaSessao::NaoDecifra)
+    );
+    assert_eq!(
+        f_a.receptor().abrir(&para_b).err(),
+        Some(ErroDaSessao::NaoDecifra)
+    );
+    // o que A manda, o host atribui a A (não é uma alegação do cabeçalho)
+    let de_a = host
+        .abrir(&f_a.cifra(&ap_a).unwrap().selar(b"ack de A").unwrap())
+        .unwrap();
+    assert_eq!(&de_a.membro, ap_a.publica());
+    let de_b = host
+        .abrir(&f_b.cifra(&ap_b).unwrap().selar(b"ack de B").unwrap())
+        .unwrap();
+    assert_eq!(&de_b.membro, ap_b.publica());
+    // a filiação de A não vira cifra para o aparelho de B (a chave e a identidade andam juntas)
+    assert!(f_a.cifra(&ap_b).is_err());
 }

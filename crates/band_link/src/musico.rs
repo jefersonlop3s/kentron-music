@@ -2,7 +2,7 @@
 //! (ADR-0037, decisões 4, 5 e 6).
 //!
 //! A [`Filiacao`] é o que o músico guarda no cofre do sistema: a credencial assinada e a chave de
-//! sessão da época. **Não depende do QR**: depois de aprovado, o músico é permanente até sair ou
+//! sessão **do par** dele com o host (ADR-0037, emenda 1). **Não depende do QR**: depois de aprovado, o músico é permanente até sair ou
 //! ser removido.
 
 use snow::{Builder, HandshakeState, TransportState};
@@ -17,14 +17,15 @@ use crate::{
     sessao::{Cifra, Receptor},
 };
 
-const VERSAO_DA_FILIACAO: u8 = 1;
+/// A 2 tirou a época: a chave de sessão é a do par (emenda 1).
+const VERSAO_DA_FILIACAO: u8 = 2;
 
 /// Quem o músico é na banda: o que o cofre guarda.
 #[derive(Clone)]
 pub struct Filiacao {
     banda_id: [u8; 16],
     host_publica: [u8; 32],
-    epoca: u32,
+    /// A chave de sessão do par host–este aparelho; ninguém mais a tem.
     chave: Segredo,
     credencial: Credencial,
 }
@@ -33,8 +34,8 @@ impl std::fmt::Debug for Filiacao {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(
             f,
-            "Filiacao(banda={}, época={}, versão={})",
-            self.credencial.banda_nome, self.epoca, self.credencial.versao
+            "Filiacao(banda={}, versão={})",
+            self.credencial.banda_nome, self.credencial.versao
         )
     }
 }
@@ -48,10 +49,6 @@ impl Filiacao {
         &self.credencial.banda_nome
     }
 
-    pub fn epoca(&self) -> u32 {
-        self.epoca
-    }
-
     pub fn credencial(&self) -> &Credencial {
         &self.credencial
     }
@@ -60,12 +57,19 @@ impl Filiacao {
         &self.host_publica
     }
 
+    /// Quem sela o que este aparelho manda ao host (os ACKs). Só serve para o aparelho que está na
+    /// lista como músico: a chave do par e a identidade andam juntas.
     pub fn cifra(&self, aparelho: &ChaveDoAparelho) -> Result<Cifra, Erro> {
-        Cifra::nova(self.banda_id, self.epoca, &self.chave, aparelho.publica())
+        match self.credencial.membro(aparelho.publica()) {
+            Some(m) if m.papel == Papel::Musico => {}
+            _ => return Err(Erro::Credencial("este aparelho não está na lista")),
+        }
+        Cifra::nova(self.banda_id, &self.chave, aparelho.publica())
     }
 
+    /// Quem abre o que o host manda a este aparelho: só aceita o host (o outro lado do par).
     pub fn receptor(&self) -> Receptor {
-        Receptor::novo(self.banda_id, self.epoca, &self.chave)
+        Receptor::novo(self.banda_id, &self.chave, &self.host_publica)
     }
 
     /// Para o cofre do sistema.
@@ -74,13 +78,12 @@ impl Filiacao {
         e.u8(VERSAO_DA_FILIACAO)
             .fixo(&self.banda_id)
             .fixo(&self.host_publica)
-            .u32(self.epoca)
             .fixo(self.chave.expor());
         e.bytes(&self.credencial.codificar()?)?;
         Ok(e.fim())
     }
 
-    /// Lê e **reconfere** tudo (assinatura, banda, host, época): o cofre não é confiável a ponto
+    /// Lê e **reconfere** tudo (assinatura, banda, host): o cofre não é confiável a ponto
     /// de dispensar a conferência.
     pub fn decodificar(bytes: &[u8]) -> Result<Self, Erro> {
         let ruim = |_| Erro::EstadoInvalido("filiação cortada");
@@ -90,12 +93,10 @@ impl Filiacao {
         }
         let banda_id = l.fixo::<16>().map_err(ruim)?;
         let host_publica = l.fixo::<32>().map_err(ruim)?;
-        let epoca = l.u32().map_err(ruim)?;
         let chave = Segredo::novo(l.fixo::<32>().map_err(ruim)?);
         let credencial = Credencial::decodificar(l.bytes().map_err(ruim)?)?;
         l.fim().map_err(ruim)?;
         if credencial.banda_id != banda_id
-            || credencial.epoca != epoca
             || credencial.host().map(|h| h.chave) != Some(host_publica)
         {
             return Err(Erro::EstadoInvalido("a filiação não bate com a credencial"));
@@ -103,7 +104,6 @@ impl Filiacao {
         Ok(Self {
             banda_id,
             host_publica,
-            epoca,
             chave,
             credencial,
         })
@@ -310,9 +310,6 @@ impl Musico {
         if credencial.banda_id != self.banda_id {
             return Err(Erro::Credencial("é de outra banda"));
         }
-        if credencial.epoca != e.epoca {
-            return Err(Erro::Credencial("a época da chave não é a da lista"));
-        }
         if credencial.host().map(|h| h.chave) != Some(self.host_publica) {
             return Err(Erro::Credencial("o host da lista não é o do QR"));
         }
@@ -324,14 +321,13 @@ impl Musico {
         // acima exige igual ao do QR): uma credencial com outra chave de banda precisaria de uma
         // segunda pré-imagem de 128 bits. Por isso não há conferência separada da chave.
         if let Some(antes) = &self.anterior
-            && (credencial.versao < antes.credencial.versao || credencial.epoca < antes.epoca)
+            && credencial.versao < antes.credencial.versao
         {
             return Err(Erro::Credencial("é mais velha que a que já temos"));
         }
         Ok(Filiacao {
             banda_id: self.banda_id,
             host_publica: self.host_publica,
-            epoca: e.epoca,
             chave: e.chave,
             credencial,
         })
@@ -363,7 +359,6 @@ mod testes {
     fn entrega(host: &Host) -> Entrega {
         let c = host.credencial().unwrap();
         Entrega {
-            epoca: c.epoca,
             chave: Segredo::novo([1; 32]),
             credencial: c.codificar().unwrap(),
         }
@@ -406,14 +401,6 @@ mod testes {
         assert!(matches!(
             musico_de(&convite, &estranho).validar(entrega(&host)),
             Err(Erro::Credencial("este aparelho não está na lista"))
-        ));
-
-        // a época da chave não é a da lista
-        let mut torta = entrega(&host);
-        torta.epoca += 1;
-        assert!(matches!(
-            musico_de(&convite, &a).validar(torta),
-            Err(Erro::Credencial("a época da chave não é a da lista"))
         ));
 
         // credencial adulterada (um bit virado no nome do membro)
@@ -497,7 +484,6 @@ mod testes {
         let f = parear(&mut host, &convite, &a);
         let banda = host.banda_id();
         let falsa = |h: &Host| Entrega {
-            epoca: h.epoca(),
             chave: Segredo::novo([2; 32]),
             credencial: h.credencial().unwrap().codificar().unwrap(),
         };
