@@ -644,7 +644,7 @@ void main() {
     expect(anexadaVersao, 'espelhos-1996');
     expect(anexadoCaminho, '/tmp/espelhos.wav');
     expect(
-      find.textContaining('Anexada à versão: espelhos-1996'),
+      find.textContaining('Gravação anexada à versão: espelhos-1996'),
       findsOneWidget,
     );
   });

@@ -144,7 +144,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.textContaining('Não foi possível relocalizar a gravação'),
+      find.textContaining('Não foi possível religar a gravação'),
       findsOneWidget,
     );
     expect(find.textContaining('sha256 diverge'), findsOneWidget);
