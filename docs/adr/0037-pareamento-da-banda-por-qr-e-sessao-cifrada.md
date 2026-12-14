@@ -1,6 +1,6 @@
 # ADR-0037: Pareamento da banda por QR com aprovação do líder e sessão cifrada
 
-**Status**: **ACEITA pelo dono em 2026-12-14**, com as recomendações de P1 a P8 (proposta em 2026-12-13). **Implementado até aqui só o núcleo Rust** (ver "Resultados da implementação do núcleo"); o resto segue em aberto. **Emenda 1 ACEITA pelo dono em 2026-12-14** ("Aceitar emenda 1"): chave de sessão **por par** host–membro, sem chave de grupo nem época — ver a seção "Emenda 1". **Emenda 2 ACEITA pelo dono em 2026-12-14** ("Aceitar emenda 2"; host, condutor e autoridade separados; sucessão do host): P3 e P8 deixam de ficar para depois do alpha e vêm **antes das telas** — ver a seção "Emenda 2"; a fatia C (núcleo Rust) está em implementação.
+**Status**: **ACEITA pelo dono em 2026-12-14**, com as recomendações de P1 a P8 (proposta em 2026-12-13). **Implementado até aqui só o núcleo Rust** (ver "Resultados da implementação do núcleo"); o resto segue em aberto. **Emenda 1 ACEITA pelo dono em 2026-12-14** ("Aceitar emenda 1"): chave de sessão **por par** host–membro, sem chave de grupo nem época — ver a seção "Emenda 1". **Emenda 2 ACEITA pelo dono em 2026-12-14** ("Aceitar emenda 2"; host, condutor e autoridade separados; sucessão do host): P3 e P8 deixam de ficar para depois do alpha e vêm **antes das telas** — ver a seção "Emenda 2"; a **fatia C (núcleo Rust) está feita** (ver "Resultados da fatia C"); a D (transporte) e a E (telas) não.
 **Data**: 2026-12-13
 **Repositório(s) afetado(s)**: kentron-music
 **Épico**: [E-006 · F5](../epics/E-006-palco-conectado.md)
@@ -194,6 +194,14 @@ Testes **negativos**: membro que não é condutor publica (descartado); comando 
 | **E · telas** | pareamento, líderes, função (ADR-0038) e sucessor, já sobre o modelo certo | sim |
 
 As telas de pareamento **passam a depender de C e D** (decisão do dono: P3 e P8 antes das telas). Os **pacotes** de QR, câmera e cofre e as **permissões** continuam sendo decisão do dono, para a fatia E.
+
+## Resultados da fatia C (2026-12-14) — autoridade, condutor, geração e sucessão no núcleo
+
+- **Feito** ([insight](../insights/2026-12-14-autoridade-e-sucessao-da-banda.md); commits `bf117e6`, `2895fd6` e `053c5d1`): capacidades por membro e comandos que a âncora confere, condutor com reemissão selada por par, geração da âncora no cabeçalho autenticado (fio 3), sucessor com cópia do estado e tomada com geração maior, rotação da chave do par (a cada renovação e quando o sucessor é trocado, desfeito ou removido). Estado do host e filiação em versão 3.
+- **Provas:** o crate `band_link` foi de 71 para 126 testes (702 no workspace); **87 mutações** das regras, todas pegas (a primeira rodada deixou escapar 3, corrigidas); resposta conhecida do fio 3 recalculada fora do Rust; testes Dart de pareamento e transporte verdes contra o núcleo recompilado.
+- **Mudou em relação ao texto da emenda (ponto 6, "Geração"):** a âncora antiga **não** se rebaixa mais ao ver uma geração maior no cabeçalho, porque essa geração é a que quem manda escreve e **um membro sem capacidade nenhuma derrubava a âncora com um número inventado** (achado C-1 da auditoria, provado por teste vermelho antes da correção). Agora ela só se rebaixa diante de uma **prova assinada pela chave da banda** (`prova_de_geracao`/`observar_geracao`); a geração do cabeçalho é só dica ao transporte. Também: `renovar` agora **troca** a chave do par (antes devolvia a mesma), o que interrompe a sessão do membro até a troca de cifra e receptor, e a antiga âncora que volta não tem lugar de músico e entra de novo por QR.
+- **Auditoria** ([relatório](../audit/2026-12-14-autoridade-e-sucessao-da-banda.pdf)): 0 críticos e 0 altos; o médio **C-1 corrigido na entrega**; **1 médio em aberto, o C-4** (o sucessor leva a identidade da âncora e a semente da banda: decisão do dono entre manter e uma delegação assinada; um ex-sucessor hostil ainda assina provas de geração) e 1 baixo (C-5, cópia atrás da lista).
+- **Não provado:** o salto extra pela âncora (não medido), aparelho físico, rede, Bluetooth; relé, condutor em campo, sucessor e entrega da prova de geração à âncora antiga no transporte (fatia D).
 
 ## Pontos decididos pelo dono (2026-12-14: aceitas as recomendações)
 

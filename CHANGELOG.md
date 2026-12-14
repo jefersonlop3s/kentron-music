@@ -1,4 +1,13 @@
 # Changelog
+## [feat] Autoridade, condutor e sucessão da âncora no `band_link` (fatia C da emenda 2 da ADR-0037) (2026-12-14)
+
+O núcleo da emenda 2, só em Rust e sem aparelho: capacidades por membro (aprovar, remover, conduzir, nomear) e comandos que a
+âncora confere (sem escalada), condutor com reemissão selada por par, geração da âncora no cabeçalho autenticado do fio
+(versão 3), sucessor com cópia do estado e tomada com geração maior, e rotação da chave do par (a cada renovação e quando o
+sucessor muda ou sai). `band_link`: 71 para 126 testes; 87 mutações pegas. A auditoria achou, e a entrega corrigiu, que um
+membro derrubava a âncora com uma geração inventada no cabeçalho: o rebaixamento agora exige prova assinada pela chave da
+banda (muda o texto da emenda). Segue aberto o C-4: o sucessor leva a identidade da âncora. Transporte (fatia D) e telas (E)
+não feitos; o salto extra pela âncora não foi medido.
 ## [docs] Emenda 2 da ADR-0037 aceita pelo dono; a V1 produtiva é diferente de qualquer alpha (2026-12-14)
 
 O dono aceitou a emenda 2 ("Aceitar emenda 2"): host/âncora, condutor e autoridade separados e sucessão do host, com P3 e P8

@@ -15,7 +15,8 @@ desse escopo; o antigo `docs/security-audit/` fica como ponteiro para cá.
   `2026-12-14-pareamento-da-banda.pdf` (núcleo Rust do pareamento por QR, ADR-0037: chaves, handshake,
   sessão cifrada; **refeito depois da emenda 1**, chave por par, com o A-1 corrigido) e
   `2026-12-14-ponte-e-transporte-da-banda.pdf` (fatia B da ADR-0037: a ponte FFI do `band_link`, o pareamento em TCP e a sessão
-  cifrada em unicast por par; 0 crítico, alto e médio) — o gerador de cada um está ao lado, com a data no nome.
+  cifrada em unicast por par; 0 crítico, alto e médio) e
+  `2026-12-14-autoridade-e-sucessao-da-banda.pdf` (fatia C da emenda 2: autoridade, condutor, geração e sucessão no núcleo; 0 crítico e alto; 1 médio corrigido na entrega e **1 médio em aberto**) — o gerador de cada um está ao lado, com a data no nome.
 
 O **gate** `tools/auditoria_seguranca.py` roda no `ci-local.sh` e no `pre-push` (`gate_seguranca`); com
 `--entrega` ele exige que o relatório exista.
