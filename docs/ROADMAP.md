@@ -96,7 +96,7 @@ Fonte da verdade: os épicos em [`docs/epics/`](epics/README.md). **O mapa de re
 - [x] Piloto automatizado na VM Windows + OBS: projeção carregada por Browser Source, cifra aberta, projetada e navegada por seção — `scripts/piloto-obs.sh` prova o render dentro do OBS e a troca de seção mudando o pixel. **Aberto:** transposição dentro do OBS (a projeção não mostra acorde, então transpor não muda o pixel; é provada em `scripts/e2e-web.sh` e nos testes Rust) e o app sobreviver a fechar/reabrir.
 - [x] Duas rodadas consecutivas simuladas (substituem os "dois cultos" como espera) — o roteiro roda as duas e compara o hash do pixel entre elas.
 - [x] Nenhuma perda de dados, crash bloqueante ou falha de projeção: 2 testes de piloto (leitor → projetar → avançar/voltar 1 seção; navegar 3 seções sem perder estado), 54 testes Flutter, 187 Rust — todos verdes.
-- [ ] pt-BR, en-US e es-419 revisados por falantes nativos — em paralelo, não como portão de calendário.
+- [ ] pt-BR, en-US e es-419 revisados por falantes nativos — em paralelo, não como portão de calendário. **Estado (2026-12-13):** a revisão linguística foi feita por agente ([guia](runbooks/2026-12-13-revisao-nativa-l10n.md)); falta o aceite do dono e a leitura de falante nativo — o item segue aberto.
 - [x] MusicXML e ATEX — **entregues no R1.1** (partwise/timewise, MXL, backup/forward; ATEX/GPIF, 128 testes). O escopo de formatos da ADR-0002 permanece integral (ADR-0005 rejeitada).
 
 **Depois da release:** o uso ao vivo em culto acontece e realimenta a próxima release; **não** bloqueia a publicação.

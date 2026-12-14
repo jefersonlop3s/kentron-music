@@ -1,5 +1,20 @@
 # Conclusões · Kentron Music Hub
 
+## R1-D · Revisão linguística da l10n pt/en/es: feita; aceite do dono pendente (2026-12-13)
+
+**Status:** 🟡 revisão feita e integrada; **o item do R1-D não fecha** sem o aceite do dono e a leitura de falante nativo (en-US e es-419 não têm falante declarado).
+
+### Evidências
+- **Revisão:** 591 mensagens lidas lado a lado (en · pt · es); **104 valores em 88 chaves** corrigidos direto nos ARBs (en 6 · pt 27 · es 71), sem criar nem remover chave. Commit `3249ec4`.
+- **Decisões registradas no [guia](runbooks/2026-12-13-revisao-nativa-l10n.md):** es-419 em **tuteo**; no es, `cifra` (número) vira **`cifrado`** (24 chaves); `Tom/tono` nos rótulos de campo; "Ajustes" para Settings; `Vamp` volta ao jargão (colidia com "Espontâneo"); `ATEX/GPIF` (era "ATF"); en-US ("Analyzing").
+- **Julgamentos não aplicados:** 12, no guia (ex.: `materialMix` críptico, "(GAP aberto)" exposto na tela, "Proprietários" em `ajustesModelosValor`) — decisão do dono.
+- **Validação:** `check_arb` ok (5 arquivos), `verificar_l10n --tudo` sem dívida (e `--autoteste` ✅), `flutter gen-l10n` rc 0, `flutter analyze` sem problemas, `flutter test`: 329 passam, 5 pulados (os cinco retratos de `test/goldens/`, que só rodam com `RETRATO=true` e não foram regerados) e 0 falham. Na primeira rodada, sem o cdylib compilado, houve 1 falha de ambiente em `cifra_com_letra_test` ("cdylib ausente"); com `cargo build -p kentron_ffi` ela some.
+- **E-004:** F7.1 marcada como fechada (a medida atual é 0 literais fora do ARB); **F7.3** (aceite do dono) aberta; **F8.1** concluída desde 2026-12-11 e **F8.2** segue aberta — banda, palco, workstation e FOH dependem de E-006/R3, e não há tela real de onboarding.
+- **Achado de passagem (corrigido em `ecf967c`):** a `main` reprovava na guarda da ref (`documentation.py check`: 13 links mortos — 12 papers de `docs/insights/2026-12-08-papers/` e `docs/PENDING.md:59`), então nenhum commit com `.md` movia a `main` sem o escape nomeado. Medido em `839a459` e `1e8e1fa` (13 quebrados) e em `ecf967c` (0).
+
+### Limite
+Leitura não é prova: nenhum teste certifica naturalidade. O que foi provado é que o texto novo chega à tela e que a paridade se mantém.
+
 ## R1 · Descritor de material: invariantes no Rust e onsets do app (2026-12-13)
 
 **Status:** 🟢 integrado no app; **97,83% OOF (90/92)**, 1 violão→piano e 1 abstenção.

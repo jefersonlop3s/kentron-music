@@ -1,4 +1,22 @@
 # Changelog
+## [docs] Revisão linguística da l10n (R1-D): 104 correções nos ARBs, es-419 em tuteo (2026-12-13)
+
+Leitura das 591 mensagens em en, pt e es e correção direto nos ARBs: **es-419
+em tuteo** (o es misturava usted e tú), `cifra` → `cifrado` no es, calques e
+falsos amigos (pt "ingresso", es "No fue posible"/"relocalizar"/"igualmente"),
+gênero ("este stem"), en-US ("Analyzing"), `cueVamp` de volta a **Vamp** (colidia
+com "Espontâneo") e `ATF/GPIF` → **`ATEX/GPIF`**. Nenhuma chave criada ou
+removida; quatro asserções de teste atualizadas. **A leitura é de agente, não de
+falante nativo:** o R1-D segue aberto até o aceite do dono; 12 julgamentos ficaram
+para ele no [guia](docs/runbooks/2026-12-13-revisao-nativa-l10n.md). Commit `3249ec4`.
+
+## [docs] 13 links mortos corrigidos: a `main` volta a passar a guarda docrefs (2026-12-13)
+
+12 papers do arXiv linkavam o `__stdout.txt` do build, que nunca foi guardado, e
+`docs/PENDING.md:59` apontava a skill sem o `../`. Com 13 links quebrados a
+guarda da ref recusava qualquer avanço da `main` que tocasse `.md`. Corrigido em
+`ecf967c`: `broken=13` → `0` na árvore exportada.
+
 ## [feat] Caixa dos 3: o DI limpo vira guitarra, o piano fica (2026-12-13)
 
 A ideia da tabela virou regra medida: `ataque_flatness < 1e-5` **e**
