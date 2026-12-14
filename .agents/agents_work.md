@@ -27,14 +27,6 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### agente/mesh-duas-pontas — Sessão ao vivo com o app nas duas pontas (Mac × VM Windows)
-- **Início**: 2026-12-14 13:03 (UTC) · **Última atualização**: 2026-12-14 13:03 (UTC)
-- **Repositórios**: app-music · **Branches**: `claude/repo-analysis-setup-7f04db` · **Worktrees**: `.claude/worktrees/repo-analysis-setup-7f04db`
-- **Demanda**: o dono mandou medir o app em dois nós pela LAN (líder no Mac, seguidor na VM Windows 11), a medição que falta no E-006 F5.7 e na ADR-0035.
-- **Paths sob edição**: `apps/kentron_app/integration_test/mesh_duas_pontas_test.dart`, `docs/insights/2026-12-14-*.md`, `docs/adr/0035-sessao-ao-vivo-na-lan.md`, `docs/epics/E-006-palco-conectado.md`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`. Na VM: `C:\kentron-e2e` (novo, apagado ao fim) e uma regra de firewall temporária `kentron-e2e-tmp` (removida ao fim).
-- **Status**: em andamento
-- **PRs**: nenhum (push é ato do dono)
-
 ### opencode/port-invariantes — invariantes e v2 no app
 - **Início**: 2026-12-13 18:52 (UTC) · **Última atualização**: 2026-12-13 19:05 (UTC)
 - **Repositórios**: app-music · **Branches**: `opencode/port-invariantes` · **Worktrees**: nenhum
@@ -324,6 +316,16 @@ A sessão `cline/3ff0f` foi encerrada e está em "Concluído recentemente".
 - **Status**: **encerrada pelo dono em 2026-11-29 — "não trabalharemos daqui"**; a demanda **segue aberta** e foi **liberada para outra sessão** (folha de decisões, item 12, 2026-11-27). · **PRs**: —
 
 ## 🟢 Concluído recentemente
+
+### agente/mesh-duas-pontas — Sessão ao vivo com o app nas duas pontas (Mac × VM Windows)
+- **Início**: 2026-12-14 13:03 (UTC) · **Última atualização**: 2026-12-14 13:39 (UTC)
+- **Repositórios**: app-music · **Branches**: `claude/repo-analysis-setup-7f04db` · **Worktrees**: `.claude/worktrees/repo-analysis-setup-7f04db`
+- **Demanda**: o dono mandou medir o app em dois nós pela LAN (Mac e VM Windows 11), a medição que faltava no E-006 F5.7 e na ADR-0035.
+- **Paths sob edição**: nenhum (entregue). Foram: `apps/kentron_app/integration_test/mesh_duas_pontas_test.dart`, `tools/spikes/s8-rede/rtt_udp.*`, `docs/insights/2026-12-14-*.md`, ADR-0035 e ADR-0037, E-006, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`. Na VM: `C:\kentron-e2e` (criado e **apagado**; `C:\kentron` e `C:\kentron-build` intactos). **Nenhuma regra de firewall foi criada.**
+- **Status**: concluído e na `main` (`6742483`, `1ba3fef`, `2cb2451`); **não publicado** (push é ato do dono). Dispositivos encerrados; terminais fechados.
+- **PRs**: nenhum
+
+**Feito:** teste novo `mesh_duas_pontas_test.dart` (três modos: mesmo aparelho, líder, seguidor), provado no sentido negativo. Oito rodadas pela LAN com o app nas duas pontas: **nenhum ACK perdido**, mas a volta do **broadcast** passou de 200 ms em 2 das 4 rodadas (a VM liderando); o multicast, em nenhuma. O UDP cru (`rtt_udp.py` e `.ps1`) reproduz: broadcast com mediana de 172,5 e 326,7 ms, unicast de 7,7 e 10,8 ms. **Aberto:** a causa do atraso (hipótese DTIM, não testada); o aceite de 200 ms sobre o unicast da ADR-0037 (o app ainda não tem esse transporte); celulares e Wi-Fi com isolamento.
 
 ### agente/e2e-emulador-simulador — Ponta a ponta no emulador Android e no simulador iOS
 - **Início**: 2026-12-14 12:18 (UTC) · **Última atualização**: 2026-12-14 12:44 (UTC)
