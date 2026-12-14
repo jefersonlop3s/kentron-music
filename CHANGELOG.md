@@ -1,4 +1,16 @@
 # Changelog
+## [feat] Relé, condutor e sucessão no transporte da banda; o envio UDP deixa de perder datagramas no Windows (fatia D da emenda 2 da ADR-0037) (2026-12-14)
+
+A pedido do dono ("trabalhe na resolução dos gaps encontrados"; tudo o que precisamos será entregue na V1 produtiva): a âncora vira
+um objeto só (UDP da sessão e TCP do pareamento na mesma porta) e retransmite o que o condutor publica; o condutor passa ao
+próximo que pode conduzir quando cala (failover); a sucessão manual tem farol, prova de geração e cópia do estado em dia; a
+renovação troca a chave do par sem derrubar a sessão; o ACK leva o autor autenticado; o endereço de um membro só muda com dois
+datagramas seguidos; a mensagem 1 do handshake tem tamanho fixo. A auditoria achou, e a entrega corrigiu, que no Windows o
+`send` do UDP devolve 0 para o datagrama que vem logo depois de outro e o código esquecia o destino (582 de 900 envios medidos
+numa VM Windows 11; agora uma fila espera o aviso de escrita). Medição em dois aparelhos (Mac e VM Windows na mesma LAN, quatro
+rodadas): sem perda, relé com p95 de 14 a 18 ms, passagem do condutor de 388 a 600 ms. `band_link` com 133 testes;
+98 mutações do núcleo e 85 do transporte pegas. Seguem abertos: o C-4 (decidido: manter), o A-11
+(mitigado), as telas, o cofre e as permissões (fatia E) e oito aparelhos reais.
 ## [docs] Decisão do dono: tudo o que precisamos será entregue na V1 produtiva; "V2" não é a versão seguinte (2026-12-14)
 
 O dono não confirmou a minha leitura de "V2" como a versão seguinte à V1 produtiva e decidiu: **tudo o que precisamos será
