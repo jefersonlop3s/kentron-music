@@ -114,7 +114,7 @@ foram atualizadas junto (`audio_import_page_test.dart`). Commit: `3249ec4`.
 | `materialMix` (3 idiomas) | "Mix de banda — o descritor é de material" é críptico para o usuário; o sentido é "só funciona com instrumento isolado". Muda o en (fonte), por isso não toquei. |
 | `audioImportForaDoTom` | pt "fora do tom" pode soar "desafinado"; es "fuera del tono" soa "fora de propósito". Proposta: "fora da tonalidade" / "fuera de la tonalidad". |
 | `studyStemsGap` (3 idiomas) | "(GAP aberto)" é termo interno de processo exposto na tela. |
-| `ajustesModelosValor` | A tela Sobre diz que os modelos de IA são "Proprietários". As ADRs registram pesos com licença aberta (ex.: `htdemucs_6s`, MIT). Conferir se a afirmação é verdadeira. |
+| `ajustesModelosValor` | A tela Sobre diz que os modelos de IA são "Proprietários" (en "Proprietary"). `models/MANIFEST.toml` mede **9 entradas**: **7 com pesos MIT** (separadores `htdemucs_*` e os `whisper_*`) e **2 proprietárias** (`identidade_piano` e `identidade_material`, modelos próprios). O rótulo, como está, descreve só os dois próprios. É decisão de conteúdo (e do dono), não de tradução: não toquei. |
 | `libraryColAlbum` | en "Album/Recording"; pt e es "CD/Gravação". |
 | `agendaParticipantRoles`, `agendaScaleAjuda` | pt "papéis/papel" talvez deva ser "funções/função" (igreja); es "Roles". |
 | `notationCommon`, `settingsNotationCommon` | "Common" não foi traduzido em pt/es; Latino e Alemão foram. |
