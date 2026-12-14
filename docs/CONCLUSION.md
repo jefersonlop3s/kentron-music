@@ -1,5 +1,15 @@
 # Conclusões · Kentron Music Hub
 
+## iOS de aparelho volta a linkar: o hook passa o piso do iOS ao cargo (2026-12-14)
+
+**Status:** ✅ corrigido em `6486fce`; o app de aparelho **compila e linka**. **Não provado:** execução em iPhone físico, assinatura e instalação.
+
+**O que era.** `flutter build ios --release --no-codesign` reprovava no link do `kentron_ffi` para `aarch64-apple-ios`: `___chkstk_darwin` ficava indefinido nos objetos do ONNX Runtime (compilados para iOS 15.1) porque o hook não passava o piso do iOS ao cargo, que usava o padrão do alvo (iOS 10.0). Só o simulador arm64 tinha sido provado, e ele linka sem a variável.
+
+**Evidência (A/B, 2026-12-14).** Sem a variável o build falhou em três contextos (cópia limpa do `HEAD`, este checkout, `cargo build` direto); com `IPHONEOS_DEPLOYMENT_TARGET=15.0` o `Runner.app` de aparelho compila (53,6 MB) nos dois primeiros e o `cargo build` direto passa; `aarch64-apple-ios-sim` continua linkando. O teste `hook_ios_test.dart` trava a igualdade do piso do hook com o do projeto Xcode e reprova nos dois sentidos (piso 14.0 no hook; hook sem repassar a variável).
+
+**Origem.** Achado ao medir a compatibilidade da ADR-0037 com o app real: [insight](insights/2026-12-14-compatibilidade-da-adr-0037-digest-ble-e-aparelhos.md), item 6.
+
 ## ROADMAP corrigido e o alpha da banda mapeado de ponta a ponta (2026-12-13)
 
 **Status:** 🟡 diagnóstico e plano, **sem mudança de comportamento do app**. O alpha da banda **não está pronto**: este registro diz o que o ROADMAP afirmava errado e o que falta, com a medida.

@@ -1,4 +1,27 @@
 # Changelog
+## [docs] Compatibilidade da ADR-0037: digest, pacotes de BLE e aparelhos declarados (2026-12-14)
+
+Medida em cópias do workspace e do app reais: a criptografia da ADR-0037 não
+regride nada (o `Cargo.lock` mantém os 180 pares, 576 testes existentes passam
+iguais, `cargo deny` limpo com quatro avisos novos de duplicata, cerca de 110 KB
+a mais no `kentron_ffi`). `bluetooth_low_energy`, `mobile_scanner`, `qr_flutter`
+e `flutter_secure_storage` resolvem e compilam com Android `minSdk` 24 (arm64) e
+iOS 15.0. A cripto roda em arm64 no emulador Android 16 e no simulador iOS 27.2.
+A rota Mac → VM Windows, em terminal real, entregou 18 de 18 datagramas (a falha
+de 2026-12-11 não reproduziu; causa desconhecida). Do código do pacote de BLE:
+Android 7 a 11 pede localização, o host sem anúncio múltiplo não pode anunciar e
+o periférico no iOS não vê a conexão cair. Não medido: BLE em aparelho (S7),
+rede entre celulares, cripto em celular, execução em iPhone físico. Sondas em
+`tools/spikes/s8-rede`.
+
+## [fix] iOS de aparelho volta a linkar: o hook passa o piso do iOS ao cargo (2026-12-14)
+
+`flutter build ios --release --no-codesign` reprovava no link do `kentron_ffi`
+(`___chkstk_darwin` indefinido nos objetos do ONNX Runtime) porque o cargo usava
+o piso padrão do alvo, iOS 10.0. O hook passa `IPHONEOS_DEPLOYMENT_TARGET=15.0` e
+o teste `hook_ios_test.dart` trava a igualdade com o projeto Xcode. Compila o
+`Runner.app` de aparelho; execução em iPhone físico não provada.
+
 ## [docs] Spike S8 (ADR-0037): criptografia medida sem aparelho; roteiro do S7 (2026-12-14)
 
 O S8 que não precisa de aparelho foi feito: `snow` e `chacha20poly1305` passam no

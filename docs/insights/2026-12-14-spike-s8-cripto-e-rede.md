@@ -2,7 +2,7 @@
 
 **Data:** 2026-12-14. **Escopo:** a metade do S8 que roda numa máquina de desenvolvimento. **Questão:** as bibliotecas candidatas da [ADR-0037](../adr/0037-pareamento-da-banda-por-qr-e-sessao-cifrada.md) (`snow` para o handshake Noise `XK`, `chacha20poly1305` para a sessão) passam nos gates do projeto, reproduzem os vetores de teste, comportam-se como a ADR supõe e cabem no pacote?
 
-**Não medido (exige aparelho, ver [S7](../runbooks/2026-12-14-spike-s7-bluetooth.md) e o fim deste documento):** unicast UDP entre celulares, Wi-Fi com isolamento, handshake e AEAD **em celular**, tamanho no `kentron_ffi` **real**, e `cargo deny` no workspace **real**.
+**Não medido (exige aparelho, ver [S7](../runbooks/2026-12-14-spike-s7-bluetooth.md) e o fim deste documento):** unicast UDP entre celulares, Wi-Fi com isolamento, handshake e AEAD **em celular**, tamanho no `kentron_ffi` **real**, e `cargo deny` no workspace **real**. *(Atualização no mesmo dia: o tamanho no `kentron_ffi` real, o `deny` e as duplicatas no workspace real, a rota Mac → VM e a cripto em emulador/simulador foram medidos depois, no [insight de compatibilidade](2026-12-14-compatibilidade-da-adr-0037-digest-ble-e-aparelhos.md). Continuam sem medida os itens que só aparelho físico resolve.)*
 
 O código do spike está em [`tools/spikes/s8-cripto`](../../tools/spikes/s8-cripto) e [`tools/spikes/s8-tamanho`](../../tools/spikes/s8-tamanho): fora do workspace de propósito (cada um tem o seu `[workspace]`), com versões exatas, sem `Cargo.lock`, e não entram no app.
 
@@ -64,12 +64,13 @@ Limites: um `cdylib` de teste, não o `kentron_ffi`; sem LTO, como o workspace; 
 
 - Um datagrama UDP **unicast** enviado por um processo Python desta máquina ao **gateway**, ao **próprio Mac** e ao **localhost** (porta 40485) **não deu erro** no `sendto`. Isso **não diagnostica** a falha de 2026-12-11 (macOS → VM Windows, `No route to host` com `ping` funcionando) e `sendto` sem erro não prova entrega.
 - **Hipótese não testada:** a permissão de **rede local** do macOS do processo que enviou (`EHOSTUNREACH` é o sintoma conhecido quando ela falta). **O que a refutaria:** repetir o envio da mesma máquina à VM com um binário que tenha a permissão e outro que não tenha, com `tcpdump` na VM. Enquanto isso, o risco do unicast **continua aberto**.
+- **Atualização (2026-12-14, terminal real do dono):** a sonda do Mac à VM (`tools/spikes/s8-rede`) **não reproduziu** a falha: 18 de 18 datagramas chegaram (unicast em quatro variantes, broadcast e multicast) e o TCP local funcionou. A causa de 2026-12-11 segue **desconhecida**; a hipótese acima **não foi testada** (não se repetiu com e sem a permissão). Detalhes e limites no [insight de compatibilidade](2026-12-14-compatibilidade-da-adr-0037-digest-ble-e-aparelhos.md), item 7.
 
 ### 7. Pacotes Flutter que o S7 vai exercitar (metadados públicos do pub.dev em 2026-12-14; **não provados em aparelho**)
 
 | Pacote | Versão | Licença | Papéis | Plataformas declaradas |
 |---|---|---|---|---|
-| `bluetooth_low_energy` | 6.2.1 | MIT | central **e** periférico | Android, iOS, macOS, Windows, Linux (o periférico, pela tabela do README, em **quatro** das cinco: conferir quais) |
+| `bluetooth_low_energy` | 6.2.1 | MIT | central **e** periférico | Android, iOS, macOS, Windows, Linux (o periférico em **quatro** das cinco: **só o Linux não tem**, conferido no README em 2026-12-14) |
 | `universal_ble` | 3.4.2 | BSD-3-Clause | central e modo periférico | Android, iOS, macOS, Windows |
 | `ble_peripheral_plus` | 2.5.4 | MIT | só periférico | Android, iOS, macOS, Windows |
 | `flutter_blue_plus` | 2.3.17 | **licença própria: uso comercial pede licença paga** | só central | — |
@@ -80,14 +81,14 @@ Para a leitura do QR e o cofre de chaves, também no pub.dev: `mobile_scanner` 7
 
 ## Alternativas e crítica
 
-- **Aceitar `snow` + `chacha20poly1305` como estão (proposto).** Ganho: padrão sem variação, vetores públicos, licenças compatíveis, +50 KB compactados. Custo: duas versões de `digest` e afins no workspace. **O que refutaria:** o `cargo deny`/`cargo tree` do workspace real mostrar conflito de versão que não se resolva, ou o tamanho no `kentron_ffi` real passar muito do medido.
+- **Aceitar `snow` + `chacha20poly1305` como estão (proposto).** Ganho: padrão sem variação, vetores públicos, licenças compatíveis, +50 KB compactados. Custo: duas versões de `digest` e afins no workspace. **O que refutaria:** o `cargo deny`/`cargo tree` do workspace real mostrar conflito de versão que não se resolva, ou o tamanho no `kentron_ffi` real passar muito do medido. **Resultado (mesmo dia, em cópia do workspace real): não refutou** (nenhuma versão existente mudou; +≈110 KB; testes existentes iguais): [insight de compatibilidade](2026-12-14-compatibilidade-da-adr-0037-digest-ble-e-aparelhos.md).
 - **Usar só `chacha20poly1305` e escrever o handshake à mão.** Rejeitada: é exatamente o que a ADR-0037 evita ("padrão Noise sem variação").
 - **Medir o tamanho no `kentron_ffi` agora.** Seria mais fiel, mas exige mexer no `Cargo.toml` do workspace antes do aceite da implementação e compilar o núcleo inteiro (ONNX incluído) para dois alvos; fica para a F5.12.
 
 ## Encaminhamento
 
 - **O que o spike resolve:** as duas bibliotecas passam no `deny` do projeto e nos vetores públicos; o desenho da ADR se comporta como dito nos 10 testes; o custo de pacote é ≈ 100 KB.
-- **O que continua aberto:** unicast entre celulares e numa Wi-Fi com isolamento; handshake e AEAD em celular; duplicatas e tamanho no workspace real; a falha de 2026-12-11. Tudo isso exige aparelho: o S8 de rede só fecha com ele.
-- **Aparelhos nesta máquina (2026-12-14):** `flutter devices` lista só o macOS; nenhum Android conectado nem emulador/simulador ligado. Emulador não faz BLE.
+- **O que continua aberto:** unicast entre celulares e numa Wi-Fi com isolamento; handshake e AEAD em celular. Exigem aparelho: o S8 de rede só fecha com ele. (Duplicatas, tamanho e `deny` no workspace real, a cripto em emulador/simulador e a rota Mac → VM foram tratados no insight de compatibilidade; a causa da falha de 2026-12-11 segue desconhecida.)
+- **Aparelhos nesta máquina (2026-12-14):** `flutter devices` lista só o macOS; nenhum Android conectado. Existem o AVD `kentron` (Android 16 arm64) e simuladores iOS 27.2, **desligados** (usados depois para rodar a cripto, e encerrados). Emulador e simulador não fazem BLE e não são aparelho físico.
 - **Refinamentos que entram na implementação** (registrados na ADR-0037, seção "Resultados dos spikes"; nenhuma decisão aceita muda): o pedido só aparece depois da mensagem 3; chave efêmera repetida é descartada; a tela de aprovação manda conferir o código no aparelho de quem pede.
 - **Insight não decide:** a escolha final das bibliotecas e dos pacotes Flutter é da implementação (F5.11 a F5.14), com este documento como entrada.

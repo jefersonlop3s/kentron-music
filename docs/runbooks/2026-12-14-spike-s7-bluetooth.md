@@ -27,7 +27,7 @@ Uma pergunta, com resposta sim ou não por combinação de aparelhos: **o host c
 
 Um app Flutter mínimo **fora do `apps/kentron_app`** (num diretório descartável), com duas telas: **Host** e **Músico**. Pacotes candidatos, todos com licença permissiva (metadados do pub.dev em 2026-12-14; **nenhum provado em aparelho**):
 
-1. `bluetooth_low_energy` 6.2.1 (MIT): central **e** periférico no mesmo pacote. **Começar por ele.**
+1. `bluetooth_low_energy` 6.2.1 (MIT): central **e** periférico no mesmo pacote. **Começar por ele** (o dono considerou a escolha boa em 2026-12-14; o S7 é que a prova). Já se sabe, pelo [insight de compatibilidade](../insights/2026-12-14-compatibilidade-da-adr-0037-digest-ble-e-aparelhos.md), que ele resolve e **compila** no app real com `minSdk` 24 e iOS 15.0.
 2. `universal_ble` 3.4.2 (BSD-3-Clause): central e modo periférico. Plano B.
 3. **Não usar** `flutter_blue_plus`: a licença exige licença comercial para organização com fins lucrativos e o pacote é só central.
 
@@ -40,7 +40,7 @@ Um app Flutter mínimo **fora do `apps/kentron_app`** (num diretório descartáv
 
 **Permissões do app de teste** (nomes da ADR-0037, decisão 9; **a conferir** na documentação de cada pacote):
 
-- **Android:** `BLUETOOTH_SCAN` com `neverForLocation`, `BLUETOOTH_ADVERTISE` e `BLUETOOTH_CONNECT` (Android 12+); para Android 11 ou anterior, `BLUETOOTH`, `BLUETOOTH_ADMIN` e localização (`maxSdkVersion="30"`).
+- **Android:** `BLUETOOTH_SCAN` com `neverForLocation`, `BLUETOOTH_ADVERTISE` e `BLUETOOTH_CONNECT` (Android 12+); para Android 11 ou anterior, `BLUETOOTH`, `BLUETOOTH_ADMIN` e localização (`maxSdkVersion="30"`). **Conferido no código do pacote (2026-12-14):** o `authorize` do plugin pede, a partir da API 31, `BLUETOOTH_SCAN`+`BLUETOOTH_CONNECT` (central) e `BLUETOOTH_ADVERTISE`+`BLUETOOTH_CONNECT` (periférico); **abaixo da API 31 pede `ACCESS_COARSE_LOCATION` e `ACCESS_FINE_LOCATION` nos dois papéis**. O manifesto do plugin não declara permissão nenhuma: o app de teste declara. Declarar também `uses-feature android.hardware.bluetooth_le` com `required="false"`.
 - **iOS:** `NSBluetoothAlwaysUsageDescription` no `Info.plist`. Sem a chave, o app cai ao pedir Bluetooth.
 
 ## 4. Roteiro
@@ -66,6 +66,9 @@ Registrar, por combinação: aparelhos e versões de sistema, pacote e versão, 
 
 - O anúncio do iOS é limitado a nome local e UUID de serviço; dado de fabricante não vai.
 - O Android pode recusar o anúncio por permissão, por Bluetooth desligado ou por o aparelho não suportar anúncio (o suporte ao papel periférico depende do aparelho).
-- Cobertura do papel periférico por plataforma: as tabelas do README do `bluetooth_low_energy` mostram quatro das cinco plataformas para o periférico; **conferir qual falta** antes de contar com ela.
+- Cobertura do papel periférico por plataforma: **conferido** (README do pacote, 2026-12-14): Android, iOS, macOS e Windows têm; **só o Linux não tem**.
+- O plugin devolve `UNSUPPORTED` no estado do periférico se o aparelho não tem BLE ou `isMultipleAdvertisementSupported` é falso: **anotar, por aparelho de teste, o estado que o plugin informa** antes de tentar anunciar (é o que decide se o Bluetooth de host aparece na tela).
+- O periférico no iOS **não tem** `connectionStateChanged`, `getCentral` nem `disconnect` (README): em `iOS(host) × Android`, o host não vê a conexão cair nem a derruba; medir o tempo até a ausência de resposta ser percebida **pela aplicação**.
+- Android 7 a 11: a busca pede **localização** e, pela documentação do Android, o serviço de localização ligado para devolver resultados (**não medido**): incluir um aparelho dessa faixa, se houver, e registrar o pedido e a recusa.
 - Fragmentação por GATT é lenta no MTU mínimo (20 B úteis: 11 escritas para as 3 mensagens); o MTU negociado decide.
 - O limite de conexões simultâneas do host (a banda inteira escaneando ao mesmo tempo) **não está no escopo deste spike**: aqui é um músico por vez. Se o P2 (QR reutilizável) for usado como previsto, vale um segundo ensaio com 3 músicos chegando juntos.
