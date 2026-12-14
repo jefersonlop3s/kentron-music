@@ -862,11 +862,15 @@ fn a_ancora_antiga_se_rebaixa_quando_um_membro_traz_a_geracao_nova() {
     let mut nova = Host::assumir(&copia, &ps[2].a, &ps[2].f).unwrap();
     let (a, b) = (ps[0].chave(), ps[1].chave());
 
-    // A ouve a âncora nova e depois fala com a antiga: o cabeçalho traz a geração 2
+    // A ouve a âncora nova e depois fala com a antiga: o cabeçalho traz a geração 2, que é só dica
     let dg = nova.selar_para(&a, b"{}").unwrap();
     ps[0].r.abrir(&dg).unwrap();
     let ida = ps[0].c.selar(b"{\"t\":\"ack\"}").unwrap();
-    assert_eq!(host.abrir(&ida).unwrap_err(), ErroDaSessao::Superado);
+    let recebido = host.abrir(&ida).unwrap();
+    assert_eq!(recebido.aberto.geracao, 2);
+    assert!(!host.rebaixado(), "o cabeçalho sozinho não rebaixa");
+    // o que rebaixa é a prova que só a âncora nova (com a chave da banda) sabe fazer
+    host.observar_geracao(&nova.prova_de_geracao()).unwrap();
     assert!(host.rebaixado());
 
     // rebaixada, a antiga não opera mais: nada sai, nada entra, nada se decide
@@ -897,17 +901,80 @@ fn a_ancora_antiga_se_rebaixa_quando_um_membro_traz_a_geracao_nova() {
 }
 
 #[test]
-fn a_ancora_tambem_se_rebaixa_quando_o_transporte_conta_a_geracao_que_ouviu() {
-    let (mut host, _, ps) = banda(&["Baixo"]);
-    host.observar_geracao(1);
+fn um_membro_com_a_geracao_inventada_nao_derruba_a_ancora() {
+    use std::sync::{Arc, atomic::AtomicU32};
+    let (mut host, _, mut ps) = banda(&["Baixo", "Teclado"]);
+    // o app de um membro alterado sela com a chave do PRÓPRIO par e a geração que quiser
+    let mut inventada = ps[0]
+        .f
+        .cifra(&ps[0].a)
+        .unwrap()
+        .com_geracao(Arc::new(AtomicU32::new(u32::MAX)));
+    let dg = inventada.selar(b"{}").unwrap();
+    // a geração do cabeçalho é só dica para o transporte: o datagrama autêntico é aberto...
+    let recebido = host.abrir(&dg).unwrap();
+    assert_eq!(recebido.aberto.geracao, u32::MAX);
+    // ...e a âncora segue operando para todos (quem não tem capacidade não a desliga)
+    assert!(!host.rebaixado());
+    assert!(host.selar_para(&ps[1].chave(), b"x").is_ok());
+    assert!(host.abrir(&ps[1].c.selar(b"{}").unwrap()).is_ok());
+    assert!(host.convidar(T0, 600, vec![]).is_ok());
+}
+
+#[test]
+fn so_a_prova_assinada_pela_banda_rebaixa_a_ancora() {
+    let ComSucessor {
+        mut host,
+        ps,
+        copia,
+        ..
+    } = com_sucessor();
+    let mut ps = ps;
+    let nova = Host::assumir(&copia, &ps[2].a, &ps[2].f).unwrap();
+    let boa = nova.prova_de_geracao();
+    assert_eq!(boa.len(), 4 + 64);
+
+    // a mesma geração, e uma que não supera a minha, não rebaixam (prova verdadeira da geração 1)
+    host.observar_geracao(&host.prova_de_geracao()).unwrap();
     assert!(!host.rebaixado(), "a mesma geração não rebaixa");
-    host.observar_geracao(0);
-    assert!(!host.rebaixado(), "uma geração menor não rebaixa");
-    host.observar_geracao(2);
+
+    // um membro não tem a chave da banda: a geração que ele escreve vem com uma assinatura que não é
+    // da banda, e não vale
+    let mut de_membro = boa.clone();
+    de_membro[4..].copy_from_slice(&[7; 64]);
+    assert!(matches!(
+        host.observar_geracao(&de_membro),
+        Err(Erro::Sucessao(_))
+    ));
+    // a geração trocada depois de assinada não confere
+    let mut trocada = boa.clone();
+    trocada[3] = 99;
+    assert!(matches!(
+        host.observar_geracao(&trocada),
+        Err(Erro::Sucessao(_))
+    ));
+    // a prova de OUTRA banda, de geração maior e bem assinada pela chave dela, não vale aqui
+    let outra = com_sucessor();
+    let nova_da_outra = Host::assumir(&outra.copia, &outra.ps[2].a, &outra.ps[2].f).unwrap();
+    assert_eq!(nova_da_outra.geracao(), 2);
+    assert!(matches!(
+        host.observar_geracao(&nova_da_outra.prova_de_geracao()),
+        Err(Erro::Sucessao(_))
+    ));
+    assert!(!host.rebaixado());
+    // malformada: curta, com sobra
+    assert!(host.observar_geracao(&boa[..10]).is_err());
+    let mut longa = boa.clone();
+    longa.push(0);
+    assert!(host.observar_geracao(&longa).is_err());
+    assert!(!host.rebaixado(), "nenhuma delas mudou nada");
+
+    // a verdadeira rebaixa, e a antiga deixa de operar
+    host.observar_geracao(&boa).unwrap();
     assert!(host.rebaixado());
     assert!(
-        host.abrir(&ps[0].f.cifra(&ps[0].a).unwrap().selar(b"{}").unwrap())
-            .is_err()
+        host.abrir(&ps[0].c.selar(b"{}").unwrap()).is_err(),
+        "rebaixada, a âncora não abre mais nada"
     );
 }
 
@@ -1026,13 +1093,14 @@ fn trocar_ou_desfazer_o_sucessor_gira_as_chaves_mas_o_primeiro_nao() {
 #[test]
 fn o_sucessor_so_pode_ser_membro_e_nunca_a_ancora() {
     let (mut host, ancora, _) = banda(&["Baixo"]);
+    // cada recusa tem a sua razão: a âncora não é "membro" para suceder a si mesma
     assert!(matches!(
         host.designar_sucessor(Some(ancora)),
-        Err(Erro::Sucessao(_))
+        Err(Erro::Sucessao("a âncora não é o próprio sucessor"))
     ));
     assert!(matches!(
         host.designar_sucessor(Some([4; 32])),
-        Err(Erro::Sucessao(_))
+        Err(Erro::Sucessao("o sucessor precisa ser membro da banda"))
     ));
     assert_eq!(host.sucessor(), None);
     assert!(matches!(host.copia_para_sucessor(), Err(Erro::Sucessao(_))));

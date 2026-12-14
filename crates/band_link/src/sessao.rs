@@ -260,7 +260,8 @@ pub struct Receptor {
     /// execução → janela; a mais recente fica no fim.
     janelas: Vec<(u64, Janela)>,
     /// Do lado do músico: a maior geração já vista, compartilhada com a cifra. Sem ela (o host)
-    /// o receptor não confere geração; quem confere é o host, que se rebaixa ao ver uma maior.
+    /// o receptor não confere geração: a que um membro declara no cabeçalho é só dica para o
+    /// transporte (a âncora só se rebaixa diante de uma prova assinada pela banda).
     geracao: Option<Arc<AtomicU32>>,
 }
 
@@ -591,7 +592,7 @@ mod testes {
     #[test]
     fn sem_geracao_o_receptor_aceita_qualquer_uma_e_a_cifra_usa_a_compartilhada() {
         let k = Segredo::novo([7; 32]);
-        // o lado do host não confere geração (ele próprio se rebaixa ao ver uma maior)
+        // o lado do host não confere geração (a do cabeçalho de um membro é só dica)
         let mut r = Receptor::novo([1; 16], &k, &LIDER);
         for g in [1, 5, 2] {
             let mut c = Cifra::nova([1; 16], &k, &LIDER)

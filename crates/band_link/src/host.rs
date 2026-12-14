@@ -19,7 +19,7 @@ use crate::{
     codec::{Escritor, Leitor, aleatorio, iguais, nome_valido},
     convite::{Convite, NOME_DA_BANDA_MAX, Rota},
     erro::Erro,
-    identidade::{ChaveDaBanda, ChaveDoAparelho, Segredo, id_do_aparelho, parametros},
+    identidade::{ChaveDaBanda, ChaveDoAparelho, Segredo, id_do_aparelho, parametros, verificar},
     musico::Filiacao,
     protocolo::{Entrega, Intencao, MENSAGEM_MAX, RespostaDoHost, codigo4, prologo},
     sessao::{Aberto, Cifra, ErroDaSessao, Receptor, origem_do},
@@ -222,12 +222,11 @@ impl Host {
             .receptores
             .entry(membro)
             .or_insert_with(|| Receptor::novo(banda, chave, &membro));
+        // A geração do cabeçalho é a que QUEM MANDA declara: serve de dica ao transporte
+        // (`aberto.geracao`), mas **não** rebaixa a âncora, senão qualquer membro a derrubaria com um
+        // número inventado. O rebaixamento exige a prova assinada pela chave da banda
+        // ([`Host::observar_geracao`]).
         let aberto = receptor.abrir(datagrama)?;
-        // Um membro que já viu uma geração mais nova que a minha: esta âncora foi substituída.
-        if aberto.geracao > self.geracao() {
-            self.rebaixado = true;
-            return Err(ErroDaSessao::Superado);
-        }
         Ok(Recebido { membro, aberto })
     }
 
@@ -752,6 +751,14 @@ impl Executado {
     }
 }
 
+/// O que a banda assina para provar uma geração: separado por domínio de qualquer outra assinatura
+/// (credencial), com o id da banda e a geração.
+fn mensagem_da_geracao(banda: &[u8; 16], geracao: u32) -> Vec<u8> {
+    let mut e = Escritor::novo();
+    e.fixo(b"kentron-band/geracao/1").fixo(banda).u32(geracao);
+    e.fim()
+}
+
 /// A âncora, a autoridade, o condutor e o sucessor (ADR-0037, emenda 2).
 impl Host {
     /// A geração da âncora: sobe a cada tomada pelo sucessor.
@@ -764,12 +771,36 @@ impl Host {
         self.rebaixado
     }
 
-    /// O transporte conta aqui uma geração que ouviu de outro lugar: se for maior que a minha,
-    /// fui substituída.
-    pub fn observar_geracao(&mut self, vista: u32) {
+    /// A prova de que esta âncora está na geração atual: `[geração u32][assinatura da banda, 64]`.
+    /// Só quem tem a chave da banda (a âncora e o sucessor) a faz; nenhum membro a forja. A âncora
+    /// nova a entrega à antiga (o transporte, fatia D) para que ela pare.
+    pub fn prova_de_geracao(&self) -> Vec<u8> {
+        let geracao = self.geracao();
+        let assinatura = self
+            .banda
+            .assinar(&mensagem_da_geracao(&self.banda.id(), geracao));
+        let mut e = Escritor::novo();
+        e.u32(geracao).fixo(&assinatura);
+        e.fim()
+    }
+
+    /// O transporte entrega aqui a prova de uma geração que ouviu de outro lugar. Se a assinatura
+    /// da banda confere e a geração é maior que a minha, fui substituída e **não opero mais**.
+    /// Prova malformada, de outra banda, de membro (sem a chave da banda) ou de geração que não
+    /// supera a minha não muda nada.
+    pub fn observar_geracao(&mut self, prova: &[u8]) -> Result<(), Erro> {
+        let mut l = Leitor::novo(prova);
+        let vista = l.u32()?;
+        let assinatura = l.fixo::<64>()?;
+        l.fim()?;
+        let mensagem = mensagem_da_geracao(&self.banda.id(), vista);
+        if !verificar(&self.banda.publica(), &mensagem, &assinatura) {
+            return Err(Erro::Sucessao("a prova de geração não confere"));
+        }
         if vista > self.geracao() {
             self.rebaixado = true;
         }
+        Ok(())
     }
 
     fn vivo(&self) -> Result<(), Erro> {
@@ -1137,7 +1168,8 @@ impl Host {
     /// nova que a cópia, quem saiu da lista **não volta**.
     ///
     /// O lugar do sucessor na lista passa a ser o da âncora (com o nome dele) e a antiga âncora
-    /// não tem mais lugar: se voltar, vê a geração maior, se rebaixa e entra de novo por QR.
+    /// não tem mais lugar: se voltar, os membros a recusam (geração menor); ao receber a prova de
+    /// geração da âncora nova ([`Host::observar_geracao`]) ela para, e entra de novo por QR.
     pub fn assumir(
         copia: &[u8],
         aparelho: &ChaveDoAparelho,
@@ -1184,7 +1216,7 @@ impl Host {
         if let Some(m) = h.membros.iter_mut().find(|m| m.papel == Papel::Host) {
             m.nome = nome;
         }
-        h.sucessor = None;
+        // `expulsar` já tirou a designação (o sucessor era quem assumiu): a nova âncora designa o próximo.
         h.versao = h
             .versao
             .checked_add(1)

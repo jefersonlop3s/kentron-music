@@ -524,6 +524,33 @@ mod testes {
     }
 
     #[test]
+    fn a_copia_de_outra_banda_nao_assume_nem_com_o_mesmo_aparelho_de_sucessor() {
+        use crate::autoridade::Controle;
+        // o MESMO aparelho é membro das duas bandas e sucessor na segunda
+        let a = ChaveDoAparelho::gerar().unwrap();
+        let mut um = Host::novo("Banda um", "iPhone", T0).unwrap();
+        let convite_um = um.convidar(T0, 600, vec![]).unwrap();
+        let f_um = parear(&mut um, &convite_um, &a);
+        let mut dois = Host::novo("Banda dois", "Android", T0).unwrap();
+        let convite_dois = dois.convidar(T0, 600, vec![]).unwrap();
+        let f_dois = parear(&mut dois, &convite_dois, &a);
+        dois.designar_sucessor(Some(*a.publica())).unwrap();
+        let dg = dois.copia_para_sucessor().unwrap();
+        let aberto = f_dois.receptor().abrir(&dg).unwrap();
+        let Some(Controle::Copia(copia_dois)) = Controle::ler(&aberto.claro).unwrap() else {
+            panic!("era para ser a cópia")
+        };
+        // com a filiação certa assume; com a da outra banda, não (banda e âncora diferentes)
+        assert!(Host::assumir(&copia_dois, &a, &f_dois).is_ok());
+        assert!(matches!(
+            Host::assumir(&copia_dois, &a, &f_um),
+            Err(Erro::Sucessao(
+                "a cópia é de outra banda ou de outra âncora"
+            ))
+        ));
+    }
+
+    #[test]
     fn a_renovacao_nao_aceita_entrega_de_ancora_de_geracao_mais_velha() {
         let mut host = Host::novo("Banda", "iPhone", T0).unwrap();
         let convite = host.convidar(T0, 600, vec![]).unwrap();
