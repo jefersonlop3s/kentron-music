@@ -993,7 +993,7 @@
   "ajustesPlataforma": "Platform",
   "ajustesLicenca": "License",
   "ajustesModelos": "AI models",
-  "ajustesModelosValor": "Proprietary",
+  "ajustesModelosValor": "Own and third-party",
   "ajustesPrivacidade": "Privacy",
   "ajustesPrivacidadeTexto": "Analysis runs on your device. Nothing is uploaded.",
   "comumCancelar": "Cancel",
