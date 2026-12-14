@@ -27,6 +27,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### agente/mesh-duas-pontas — Sessão ao vivo com o app nas duas pontas (Mac × VM Windows)
+- **Início**: 2026-12-14 13:03 (UTC) · **Última atualização**: 2026-12-14 13:03 (UTC)
+- **Repositórios**: app-music · **Branches**: `claude/repo-analysis-setup-7f04db` · **Worktrees**: `.claude/worktrees/repo-analysis-setup-7f04db`
+- **Demanda**: o dono mandou medir o app em dois nós pela LAN (líder no Mac, seguidor na VM Windows 11), a medição que falta no E-006 F5.7 e na ADR-0035.
+- **Paths sob edição**: `apps/kentron_app/integration_test/mesh_duas_pontas_test.dart`, `docs/insights/2026-12-14-*.md`, `docs/adr/0035-sessao-ao-vivo-na-lan.md`, `docs/epics/E-006-palco-conectado.md`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`. Na VM: `C:\kentron-e2e` (novo, apagado ao fim) e uma regra de firewall temporária `kentron-e2e-tmp` (removida ao fim).
+- **Status**: em andamento
+- **PRs**: nenhum (push é ato do dono)
+
 ### opencode/port-invariantes — invariantes e v2 no app
 - **Início**: 2026-12-13 18:52 (UTC) · **Última atualização**: 2026-12-13 19:05 (UTC)
 - **Repositórios**: app-music · **Branches**: `opencode/port-invariantes` · **Worktrees**: nenhum
