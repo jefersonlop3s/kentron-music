@@ -88,6 +88,29 @@ void main() {
       expect(a.ancora.transporte.failovers, 0, reason: 'sem falso alarme');
     });
 
+    test(
+      'só quem conduz bate o ponto; quem entra depois já sabe quem conduz',
+      () async {
+        final c1 = await a.entrar('Teclado');
+        final c2 = await a.entrar('Baixo');
+        a.dar(c1, conduzirBit);
+        a.dar(c2, conduzirBit);
+        expect(c1.transporte.batendoPonto, isFalse);
+        await a.ancora.definirCondutor(c1.chave);
+        expect(await esperar(() => c1.transporte.batendoPonto), isTrue);
+        expect(c2.transporte.batendoPonto, isFalse);
+
+        // Quem chega depois do aviso em massa fica sabendo pelo primeiro "olá".
+        final tardio = await a.entrar('Violão');
+        expect(await sabeQueConduz(tardio, c1.chave), isTrue);
+
+        // Passada a condução, quem perdeu o posto para de bater.
+        await a.ancora.definirCondutor(c2.chave);
+        expect(await esperar(() => c2.transporte.batendoPonto), isTrue);
+        expect(await esperar(() => !c1.transporte.batendoPonto), isTrue);
+      },
+    );
+
     test('com outro membro conduzindo, a âncora não publica', () async {
       final c1 = await a.entrar('Teclado');
       final c2 = await a.entrar('Baixo');
@@ -176,6 +199,11 @@ void main() {
       expect(
         a.host.membros().map((m) => m.chave),
         isNot(contains(baixo.chave)),
+      );
+      expect(
+        a.ancora.transporte.destinoDe(baixo.chave),
+        isNull,
+        reason: 'quem saiu da lista perde o endereço',
       );
       expect(
         a.persistencias.last,
@@ -715,6 +743,16 @@ void main() {
         await Future<void>.delayed(const Duration(milliseconds: 300));
         expect(m.transporte.destinoDoHost, antes);
 
+        // Um farol da mesma banda, mas de geração que o membro já viu, não provoca sonda.
+        final antesDaGeracao = sondas.length;
+        intruso.send(
+          Uint8List.fromList(<int>[magiaDoFarol, ...bytesDoId, 0, 0, 0, 1]),
+          InternetAddress.loopbackIPv4,
+          m.portaDoFarol,
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 700));
+        expect(sondas.length, antesDaGeracao);
+
         // Um farol de outra banda nem provoca sonda.
         final antesDasSondas = sondas.length;
         final outraBanda = Uint8List.fromList(<int>[
@@ -728,6 +766,52 @@ void main() {
         intruso.send(outraBanda, InternetAddress.loopbackIPv4, m.portaDoFarol);
         await Future<void>.delayed(const Duration(milliseconds: 700));
         expect(sondas.length, antesDasSondas);
+      },
+    );
+  });
+
+  group('o endereço da âncora, para o membro, também não é desviado por um só '
+      '(A-12)', () {
+    test(
+      'o primeiro datagrama de outro lugar é candidato; o segundo move',
+      () async {
+        final m = await a.entrar(
+          'Baixo',
+          intervaloDeOla: const Duration(seconds: 30),
+        );
+        // Deixa o eco da âncora ao primeiro "olá" chegar: um datagrama do lugar de
+        // sempre desfaz qualquer candidato, e o teste precisa começar sem ruído.
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+        final original = m.transporte.destinoDoHost;
+        expect(original.$2, a.ancora.porta);
+        final desvio = await _soqueteCru();
+        extras.add(() async => desvio.close());
+        // Datagramas autênticos da âncora a este membro, reenviados de outro lugar.
+        Uint8List dasAncora() => a.host.selarPara(
+          membro: m.chave,
+          claro: Uint8List.fromList(utf8.encode('{"t":"estado","i":4}')),
+        );
+        desvio.send(
+          dasAncora(),
+          InternetAddress.loopbackIPv4,
+          m.transporte.portaLocal,
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+        expect(
+          m.transporte.destinoDoHost,
+          original,
+          reason: 'um só não desvia',
+        );
+        desvio.send(
+          dasAncora(),
+          InternetAddress.loopbackIPv4,
+          m.transporte.portaLocal,
+        );
+        expect(
+          await esperar(() => m.transporte.destinoDoHost.$2 == desvio.port),
+          isTrue,
+          reason: 'o segundo, seguido e do mesmo lugar, move',
+        );
       },
     );
   });

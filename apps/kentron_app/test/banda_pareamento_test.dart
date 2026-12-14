@@ -193,6 +193,80 @@ void main() {
     });
   }
 
+  // A confirmação é um datagrama **selado com a chave do par recém-criada**: o que
+  // vem selado por outro membro, ou com o claro de tamanho errado, não vale (A-12).
+  for (final (nome, quemSela) in <(String, String)>[
+    ('selada por outro membro', 'outro'),
+    ('com o claro de tamanho errado', 'proprio'),
+  ]) {
+    test('a confirmação $nome tira o membro aprovado da lista', () async {
+      await banda.fechar();
+      banda = await BandaDeTeste.abrir(
+        esperaDoAck: const Duration(milliseconds: 500),
+      );
+      final outro = await banda.parear('Outro');
+      final aparelho = AparelhoDaBanda.gerar();
+      final musico = MusicoEmEntrada.iniciar(
+        convite: banda.convite(),
+        aparelho: aparelho,
+        nome: 'Pedinte',
+        agora: agoraEmSegundos(),
+      );
+      final cliente = await _ClienteCru.conectar(banda.servidor.porta);
+      addTearDown(cliente.destruir);
+      final novo = banda.servidor.novosPedidos.first;
+      cliente.quadro(musico.mensagem1());
+      final m3 = musico.receberMensagem2(mensagem2: await cliente.ler());
+      cliente.quadro(m3.bytes);
+      final pedido = await novo;
+
+      final aprovacao = banda.servidor.aprovar(pedido.id);
+      musico.receberResposta(bytes: await cliente.ler());
+      final filiacao = musico.filiacao()!;
+      if (quemSela == 'outro') {
+        // Um selo válido, mas de outro membro, com a porta certa no claro.
+        final cifra = outro.filiacao.cifra(aparelho: outro.aparelho);
+        cliente.quadro(
+          cifra.selar(claro: Uint8List.fromList(<int>[0x9c, 0x40])),
+        );
+      } else {
+        final cifra = filiacao.cifra(aparelho: aparelho);
+        cliente.quadro(cifra.selar(claro: Uint8List.fromList(<int>[1, 2, 3])));
+      }
+
+      await expectLater(aprovacao, throwsA(isA<ErroDePareamento>()));
+      expect(
+        banda.host.membros().map((m) => m.chave),
+        isNot(contains(aparelho.publica())),
+        reason: 'sem confirmação válida o aprovado sai',
+      );
+      expect(banda.host.membros().length, 2, reason: 'só o líder e o Outro');
+    });
+  }
+
+  test(
+    'a decisão de um pedido que não está mais conectado remove o aprovado',
+    () async {
+      final membro = await banda.parear('Teclado');
+      expect(banda.host.membros().length, 2);
+      // Um comando de membro aprovou, mas o músico já tinha ido embora: o band_link
+      // o pôs na lista e o servidor não tem a conexão para entregar a chave.
+      final entregou = await banda.servidor.entregarDecisao(
+        pedidoId: '0000000000000001',
+        pedinte: membro.chave,
+        resposta: Uint8List(0),
+        aprovado: true,
+      );
+      expect(entregou, isFalse);
+      expect(
+        banda.host.membros().map((m) => m.chave),
+        isNot(contains(membro.chave)),
+        reason: 'quem nunca recebeu a chave não fica na lista',
+      );
+      expect(banda.persistencias.last, 1, reason: 'a remoção foi ao cofre');
+    },
+  );
+
   test('lixo no fio fecha só aquela conexão; o pareamento segue', () async {
     // Um quadro que anuncia 4 GiB.
     final gigante = await _ClienteCru.conectar(banda.servidor.porta);

@@ -683,6 +683,10 @@ class TransporteDoMembro extends _TransporteUdp {
   /// `null` se é a própria âncora.
   String? get condutorAtual => _condutor.chave;
 
+  /// O membro está batendo o ponto (só quem conduz bate).
+  @visibleForTesting
+  bool get batendoPonto => _timerDaBatida != null;
+
   /// `true` se este aparelho conduz: é ele quem publica a sessão, e a âncora a
   /// retransmite aos outros.
   bool get souCondutor => _condutor.chave == _minhaChave;
