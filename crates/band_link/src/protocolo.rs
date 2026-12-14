@@ -20,6 +20,11 @@ pub(crate) fn prologo(banda_id: &[u8; 16]) -> Vec<u8> {
 /// O maior payload que o handshake carrega (token, nome e folga).
 pub(crate) const MENSAGEM_MAX: usize = 512;
 
+/// O tamanho **fixo** do payload da mensagem 1 (A-6 da auditoria): ingresso, renovação e saída
+/// ocupam o mesmo número de bytes no fio, então quem só observa a rede não distingue as três
+/// (nem sabe o tamanho do nome). O maior ingresso tem 1 + 16 + 2 + 32 = 51 bytes.
+pub(crate) const INTENCAO_FIXA: usize = 64;
+
 /// Código de confirmação de 4 dígitos, derivado do hash do handshake: igual nos dois lados.
 pub(crate) fn codigo4(hash: &[u8]) -> String {
     let n = u32::from_be_bytes([hash[0], hash[1], hash[2], hash[3]]) % 10_000;
@@ -54,8 +59,38 @@ impl Intencao {
         Ok(e.fim())
     }
 
+    /// A intenção como vai na mensagem 1: [`INTENCAO_FIXA`] bytes, o resto preenchido com zeros.
+    pub(crate) fn codificar_fixo(&self) -> Result<Vec<u8>, Erro> {
+        let mut bytes = self.codificar()?;
+        if bytes.len() > INTENCAO_FIXA {
+            return Err(Erro::Protocolo("intenção maior que o tamanho fixo"));
+        }
+        bytes.resize(INTENCAO_FIXA, 0);
+        Ok(bytes)
+    }
+
+    /// Lê a intenção da mensagem 1: tem de ter exatamente [`INTENCAO_FIXA`] bytes, com o
+    /// preenchimento zerado.
+    pub(crate) fn decodificar_fixo(bytes: &[u8]) -> Result<Self, Erro> {
+        if bytes.len() != INTENCAO_FIXA {
+            return Err(Erro::Protocolo("a intenção não tem o tamanho fixo"));
+        }
+        let mut l = Leitor::novo(bytes);
+        let i = Self::ler(&mut l)?;
+        l.resto_e_zero()?;
+        Ok(i)
+    }
+
+    /// A forma sem preenchimento (só os testes a usam; o fio é sempre a fixa).
+    #[cfg(test)]
     pub(crate) fn decodificar(bytes: &[u8]) -> Result<Self, Erro> {
         let mut l = Leitor::novo(bytes);
+        let i = Self::ler(&mut l)?;
+        l.fim()?;
+        Ok(i)
+    }
+
+    fn ler(l: &mut Leitor<'_>) -> Result<Self, Erro> {
         let i = match l.u8()? {
             1 => {
                 let token = l.fixo::<16>()?;
@@ -66,7 +101,6 @@ impl Intencao {
             3 => Intencao::Saida,
             _ => return Err(Erro::Protocolo("intenção desconhecida")),
         };
-        l.fim()?;
         Ok(i)
     }
 }
@@ -146,6 +180,45 @@ impl RespostaDoHost {
 #[cfg(test)]
 mod testes {
     use super::*;
+
+    #[test]
+    fn a_intencao_da_mensagem_1_tem_tamanho_fixo_e_preenchimento_zerado() {
+        let todas = [
+            Intencao::Ingresso {
+                token: [7; 16],
+                nome: "x".repeat(crate::banda::NOME_DO_APARELHO_MAX),
+            },
+            Intencao::Ingresso {
+                token: [7; 16],
+                nome: "a".into(),
+            },
+            Intencao::Renovacao,
+            Intencao::Saida,
+        ];
+        for i in &todas {
+            let fixo = i.codificar_fixo().unwrap();
+            assert_eq!(fixo.len(), INTENCAO_FIXA);
+            assert_eq!(&Intencao::decodificar_fixo(&fixo).unwrap(), i);
+        }
+        let mut sujo = Intencao::Renovacao.codificar_fixo().unwrap();
+        sujo[INTENCAO_FIXA - 1] = 1;
+        assert!(
+            Intencao::decodificar_fixo(&sujo).is_err(),
+            "preenchimento sujo"
+        );
+        let curto = Intencao::Renovacao.codificar().unwrap();
+        assert!(
+            Intencao::decodificar_fixo(&curto).is_err(),
+            "sem o preenchimento"
+        );
+        let mut longo = Intencao::Renovacao.codificar_fixo().unwrap();
+        longo.push(0);
+        assert!(
+            Intencao::decodificar_fixo(&longo).is_err(),
+            "maior que o fixo"
+        );
+        assert!(Intencao::decodificar_fixo(&[]).is_err());
+    }
 
     #[test]
     fn intencoes_ida_e_volta_e_malformadas() {

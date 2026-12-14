@@ -242,7 +242,7 @@ impl Musico {
             .map_err(|_| Erro::Handshake)?;
         let mut msg1 = vec![0u8; MENSAGEM_MAX];
         let n = estado
-            .write_message(&intencao.codificar()?, &mut msg1)
+            .write_message(&intencao.codificar_fixo()?, &mut msg1)
             .map_err(|_| Erro::Handshake)?;
         msg1.truncate(n);
         Ok((

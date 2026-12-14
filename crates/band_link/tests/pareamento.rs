@@ -89,6 +89,22 @@ fn renovar(host: &mut Host, f: &Filiacao, a: &ChaveDoAparelho, agora: u64) -> Re
 // ---------------------------------------------------------------- o caminho feliz
 
 #[test]
+fn ingresso_renovacao_e_saida_tem_a_mesma_mensagem_1_no_fio() {
+    // A-6: quem só observa a rede não distingue as três (nem vê o tamanho do nome)
+    let mut host = novo_host();
+    let convite = host.convidar(T0, 600, vec![]).unwrap();
+    let a = ChaveDoAparelho::gerar().unwrap();
+    let (_, curto) = Musico::iniciar(&convite, &a, "Eu", T0).unwrap();
+    let (_, longo) = Musico::iniciar(&convite, &a, "Nome comprido de um aparelho", T0).unwrap();
+    let (f, ap) = parear(&mut host, &convite, "Baixo", T0);
+    let (_, renovacao) = Musico::renovar(&f, &ap).unwrap();
+    let (_, saida) = Musico::sair(&f, &ap).unwrap();
+    assert_eq!(curto.len(), longo.len(), "o nome não aparece no tamanho");
+    assert_eq!(curto.len(), renovacao.len(), "ingresso e renovação");
+    assert_eq!(curto.len(), saida.len(), "ingresso e saída");
+}
+
+#[test]
 fn aprovado_vira_membro_com_credencial_e_chave() {
     let mut host = novo_host();
     let convite = host.convidar(T0, VALIDADE_PADRAO, vec![]).unwrap();

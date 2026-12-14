@@ -312,7 +312,7 @@ impl Host {
         let n = estado
             .read_message(msg1, &mut lido)
             .map_err(|_| Erro::Handshake)?;
-        let intencao = Intencao::decodificar(&lido[..n])?;
+        let intencao = Intencao::decodificar_fixo(&lido[..n])?;
 
         if let Intencao::Ingresso { token, .. } = &intencao {
             let convite = self.convite.as_ref().ok_or(Erro::ConviteEncerrado)?;

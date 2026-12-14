@@ -113,6 +113,15 @@ impl<'a> Leitor<'a> {
         String::from_utf8(self.bytes()?.to_vec()).map_err(|_| Erro::Protocolo("texto não é UTF-8"))
     }
 
+    /// Exige que o que sobrou seja só preenchimento de zeros (mensagens de tamanho fixo).
+    pub(crate) fn resto_e_zero(&self) -> Result<(), Erro> {
+        if self.dados[self.pos..].iter().all(|&b| b == 0) {
+            Ok(())
+        } else {
+            Err(Erro::Protocolo("preenchimento com bytes que não são zero"))
+        }
+    }
+
     /// Exige que tudo tenha sido lido: sobra é mensagem adulterada ou de outra versão.
     pub(crate) fn fim(&self) -> Result<(), Erro> {
         if self.pos == self.dados.len() {
