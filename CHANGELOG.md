@@ -1,4 +1,14 @@
 # Changelog
+## [docs] Emenda 2 da ADR-0037 proposta: host, condutor e autoridade separados; sucessão do host (P3 e P8 sobem) (2026-12-14)
+
+A pedido do dono ("Sim, subir P3 e P8"), P3 (separar host e líder da sessão) e P8 (perda do aparelho do host) deixam de
+ser v1.1 e passam a vir **antes das telas** de pareamento; ele pediu também o máximo possível na V2. A emenda propõe
+separar **âncora** (guarda as chaves e retransmite), **condutor** (publica a posição, troca sem chaves) e **autoridade**
+(a tabela dos líderes da ADR-0038), manter a estrela da emenda 1 (sem chave de grupo), e um **sucessor** designado com
+cópia cifrada do estado e **geração**; girar a chave do par vira requisito. Alternativas rejeitadas: chave de grupo,
+malha completa, failover automático da âncora, recriar a banda. **O salto extra de rede não foi medido.** O ROADMAP
+ganha a diretriz e a lista de candidatos à V2, sem reordenação; E-006 ganha F5.16 e F5.17. Proposta: aguarda o aceite.
+Nada implementado.
 ## [docs] ADR-0038 ampliada: vários líderes, por grupo, por área e por evento (2026-12-14)
 
 O dono acrescentou que pode haver **mais de um líder**, que eles **variam** e que a variação também vale **a cada

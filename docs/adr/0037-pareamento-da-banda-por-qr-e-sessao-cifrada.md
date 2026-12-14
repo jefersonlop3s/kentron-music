@@ -1,6 +1,6 @@
 # ADR-0037: Pareamento da banda por QR com aprovação do líder e sessão cifrada
 
-**Status**: **ACEITA pelo dono em 2026-12-14**, com as recomendações de P1 a P8 (proposta em 2026-12-13). **Implementado até aqui só o núcleo Rust** (ver "Resultados da implementação do núcleo"); o resto segue em aberto. **Emenda 1 ACEITA pelo dono em 2026-12-14** ("Aceitar emenda 1"): chave de sessão **por par** host–membro, sem chave de grupo nem época — ver a seção "Emenda 1".
+**Status**: **ACEITA pelo dono em 2026-12-14**, com as recomendações de P1 a P8 (proposta em 2026-12-13). **Implementado até aqui só o núcleo Rust** (ver "Resultados da implementação do núcleo"); o resto segue em aberto. **Emenda 1 ACEITA pelo dono em 2026-12-14** ("Aceitar emenda 1"): chave de sessão **por par** host–membro, sem chave de grupo nem época — ver a seção "Emenda 1". **Emenda 2 PROPOSTA em 2026-12-14** (host, condutor e autoridade separados; sucessão do host): o dono mandou **subir P3 e P8**, que deixam de ser v1.1 e passam a vir **antes das telas**; o desenho aguarda o aceite — ver a seção "Emenda 2".
 **Data**: 2026-12-13
 **Repositório(s) afetado(s)**: kentron-music
 **Épico**: [E-006 · F5](../epics/E-006-palco-conectado.md)
@@ -132,18 +132,79 @@
 - **Provas:** 7 testes do adaptador Rust e 21 em Dart com a ponte real e soquetes de verdade (pareamento: entrada com código conferido, recusa, músico que some, entrega sem confirmação, lixo no fio, teto de conexões, convite encerrado, renovar/sair; sessão: seguir e confirmar, removido, forjado, repetido, selado para outro, membro fingindo ser o host, outra banda); **21 mutações** pegas; `cargo test --workspace` 647 verdes, `clippy -D warnings`, `cargo deny` e `flutter analyze` limpos.
 - **Não feito:** telas (líder e músico), leitor de QR, câmera, cofre do sistema, permissões, Bluetooth (S7), rede em celulares (S8), a descoberta do host por broadcast no caminho cifrado e **a adoção do transporte cifrado pela tela de leitura**. A ADR continua aceita e **não implementada por inteiro**.
 
+## Emenda 2 (2026-12-14) — host, condutor e autoridade separados; sucessão do host (P3 e P8 sobem)
+
+**Status da emenda: PROPOSTA.** A **prioridade** é decisão do dono (2026-12-14, "Sim, subir P3 e P8", em resposta à pergunta de a liderança plural da [ADR-0038](0038-funcao-do-musico-perfil-evento-e-lider.md) empurrar os dois): **P3 e P8 deixam de ser v1.1 e passam a vir antes das telas de pareamento.** Ele acrescentou que quer **o máximo possível na V2**, por estabilidade e por funções (lida aqui como a R2 · Banda Conectada e o que o alpha da banda puxa; ele pode corrigir). O **desenho** abaixo é meu e **aguarda o aceite**; nada foi implementado.
+
+**Por que sobem.** Com vários líderes (ADR-0038), o aparelho que gera o QR, aprova e publica a sessão deixa de ser "o líder". E com 7 ou 8 aparelhos num evento, **um único aparelho do qual tudo depende** é o ponto de falha mais caro: sem o host, ninguém aprova, remove nem publica, e recriar a banda custa 7 escaneamentos e a identidade dela (P8, "recriar no alpha").
+
+### Decisão proposta
+
+1. **Três coisas que o alpha junta num aparelho passam a ser separadas:**
+
+| Coisa | O que é | Muda? |
+|---|---|---|
+| **Âncora** (o host de hoje) | o **aparelho** que guarda a chave da banda e a chave de cada par, e **retransmite** a sessão. É técnico, não é uma pessoa | pode ser **trocado** (sucessão, ponto 5) |
+| **Condutor** (o "líder da sessão" da ADR-0035) | o **membro** que, agora, publica a posição (avançar, pausar) | pode **mudar a qualquer momento**, sem tocar em chaves (ponto 3) |
+| **Autoridade** (os líderes da ADR-0038) | **quem pode** aprovar entrada, remover, criar evento, definir função, nomear | uma **tabela** guardada na âncora (ponto 4) |
+
+2. **A estrela fica.** Cada membro continua com **uma só chave, a do par com a âncora** (emenda 1): ninguém fala como outro, remover é apagar uma chave, **não há chave de grupo nem época**. Nada do que está implementado precisa ser desfeito; o alpha atual é o **caso particular** em que âncora, condutor e líder são o mesmo aparelho.
+3. **P3 — a âncora é o relé.** O condutor manda a posição **à âncora**, selada com a chave do par dele; a âncora confere que quem mandou é o condutor, e **sela de novo para cada membro** (o que o `TransporteDoLider` já faz hoje). Os ACKs voltam à âncora, que informa ao condutor quantos estão em sincronia. Como a âncora está viva, **trocar de condutor não exige chave nova**: ela só passa a aceitar outro. Isso torna possível o failover do condutor em **menos de 800 ms** (F2.3, o número do dono) sem novo pareamento, o que a ADR-0037 dizia exigir novo pareamento ("Custo 1").
+4. **Autoridade.** A âncora guarda **quem tem qual liderança, com qual escopo** (ADR-0038). Um líder que não é a âncora age **mandando um comando selado à âncora**; ela sabe de quem veio (pela chave do par), confere a tabela e executa. Na aprovação de entrada, o pedido pendente e o código de 4 dígitos vão ao(s) líder(es) com a responsabilidade, e a decisão volta à âncora; **quem confere o código continua sendo uma pessoa**. Os membros confiam na **âncora**, que é a raiz de confiança desde o QR, **não** nos outros membros.
+5. **P8 — sucessor designado, com a cópia do estado.** A âncora mantém, **em um ou mais membros designados como sucessores**, uma **cópia cifrada do seu estado** (a mesma que `Host::codificar()` já produz para o cofre: a chave do aparelho, a semente da banda, os membros e a chave de cada par), atualizada a cada mudança de membros. Se a âncora some, o sucessor **assume com o mesmo `band_id` e as mesmas chaves** e os membros **não repareiam**. A **transferência planejada** ("passar o bastão") é o mesmo mecanismo, disparado de propósito com a âncora viva.
+6. **Geração.** O estado da banda ganha uma **geração**, que sobe a cada tomada. Os membros aceitam a **mais alta** e a âncora antiga, ao ver uma geração maior, **se rebaixa** e para de publicar. Isso contém o caso de a âncora velha voltar com a nova já de pé.
+7. **A tomada da âncora é manual no primeiro corte** (um toque, com confirmação, no aparelho do sucessor). O automático do **condutor** vale (ponto 3), porque a âncora está viva; o automático da **âncora** fica para depois de medir, porque uma queda de rede entre dois aparelhos vivos pode fazer os dois assumirem (**split-brain**).
+8. **Girar a chave do par vira requisito.** O sucessor tem cópia de **todas** as chaves; se ele sai da banda, é removido ou é perdido, as chaves dos demais precisam ser **giradas** (hoje `renovar` entrega a **mesma** chave; a emenda 1 deixou girar como melhoria). Sem rotação, designar sucessor é abrir mão de poder remover alguém com segurança.
+
+### O que o código de hoje já dá (conferido)
+
+- `Host::codificar()` já guarda tudo o que um sucessor precisa (`host.rs`: aparelho, semente da banda, membros e a chave de cada par); a cópia **não pede formato novo**, só o canal e a política.
+- A sessão tem **janela anti-repetição e contador por execução** (`sessao.rs`): uma âncora que assume abre uma **execução nova** e não colide com a da anterior.
+- O `TransporteDoLider` já **sela por membro** e já abre cada datagrama com `host.abrir`, que devolve **de qual membro veio**: é o embrião do relé, e permite à âncora **carimbar o autor do ACK** pela chave do par em vez de confiar no campo `device` do pacote (**fecharia o A-14** da auditoria).
+- **Não existe:** a tabela de autoridade, o relé com condutor, a cópia replicada ao sucessor, a geração, a rotação do par e a descoberta do sucessor pelos membros.
+
+### Alternativas rejeitadas
+
+- **Voltar à chave de grupo**, mesmo com assinatura por líder: reabre o A-1 (um membro fala como outro) ou obriga a **trocar a chave do grupo a cada remoção** (a época, que a emenda 1 tirou de propósito).
+- **Malha completa** (uma chave entre cada par de membros): com 8 membros são **28 pares** e, no teto de 32, **496**, cada um com o seu handshake, e deixa de haver uma raiz única de confiança.
+- **Failover automático da âncora desde já:** o split-brain acima.
+- **Recriar a banda** como sucessão: foi o padrão do alpha e é o custo que o dono quer tirar.
+
+### Consequências
+
+- **Ganhos:** a banda **sobrevive à perda do aparelho da âncora**; o condutor troca sem chaves e rápido; vários líderes sem tocar na criptografia do par; o relé fecha o A-14 por construção.
+- **Salto extra, não medido.** A posição passa a ir condutor → âncora → membros: **uma ida de rede a mais**. O aceite da ADR-0035 (volta < 200 ms) e o número do checklist do dono (ACK < 2 ms na LAN) precisam ser **medidos de novo**, com 2 nós e com 7 ou 8 (S8). Se o salto extra estourar, o condutor pode ser a própria âncora no show (o caso de hoje).
+- **A âncora é o aparelho mais exigido** (um celular servindo 7 ou 8 membros: bateria, rede, tela bloqueada). A decisão de **qual aparelho** é âncora (o celular de um líder ou um aparelho dedicado, como um tablet ou um computador de palco) fica com a banda; nada no desenho impede o dedicado.
+- **O sucessor tem confiança total** (cópia de todas as chaves; é um co-host): **quem pode designá-lo** é decisão a registrar (hipótese: o líder do grupo, com confirmação no aparelho do sucessor), e remover um sucessor **exige a rotação** do ponto 8.
+- **A cópia pode estar atrasada.** Se a âncora cai logo depois de aprovar alguém e antes de a cópia chegar, o membro novo some e escaneia de novo. Alternativa mais segura e mais lenta: a âncora só **confirma** a aprovação depois de a cópia chegar ao sucessor (quando há sucessor online).
+- **Descoberta do sucessor.** Os membros precisam saber onde procurá-lo (a âncora o anuncia pela sessão: "se eu sumir, procurem em X") e o sucessor aprende os endereços pelo "olá" dos membros; o broadcast de descoberta de IP continua **fora** (ADR-0037, Custo 2).
+
+### Validação exigida (ao implementar)
+
+Testes **negativos**: membro que não é condutor publica (descartado); comando de líder sem a responsabilidade (recusado); geração antiga rejeitada; âncora antiga se rebaixa; sucessor com cópia velha; chave girada invalida a antiga; remover sucessor gira os demais; ACK carimbado pelo par, não pelo campo do pacote. **Mutações** de cada regra. **Medição** do salto extra com a ponte real em dois nós (Mac × VM Windows) e a 8 aparelhos (S8). **Auditoria** refeita (toca segredos e FFI).
+
+### Fatias e ordem (proposta)
+
+| Fatia | O quê | Aparelho? |
+|---|---|---|
+| **C · núcleo (Rust)** | tabela de autoridade e comandos autorizados; geração; cópia do estado para o sucessor; rotação da chave do par | não |
+| **D · transporte (Dart)** | relé e condutor (handover manual e failover do condutor < 800 ms), sucessor e tomada manual, a medição do salto extra | só a medição final |
+| **E · telas** | pareamento, líderes, função (ADR-0038) e sucessor, já sobre o modelo certo | sim |
+
+As telas de pareamento **passam a depender de C e D** (decisão do dono: P3 e P8 antes das telas). Os **pacotes** de QR, câmera e cofre e as **permissões** continuam sendo decisão do dono, para a fatia E.
+
 ## Pontos decididos pelo dono (2026-12-14: aceitas as recomendações)
 
 | Ponto | Opções | Decisão (a recomendação aceita) |
 |---|---|---|
 | **P1 · Validade do QR** | 5 min · 10 min · 1 h · 24 h | 10 min, escolhida pelo líder ao gerar (máximo 24 h) |
 | **P2 · QR reutilizável no prazo** | uso único (ADR-0022) · reutilizável, com aprovação por pedido | reutilizável: a banda inteira lê o mesmo QR e cada pedido é aprovado à parte |
-| **P3 · Host × líder da sessão** | o mesmo aparelho · separar (o admin delega a publicação) | o mesmo no alpha; separar na v1.1 |
+| **P3 · Host × líder da sessão** | o mesmo aparelho · separar (o admin delega a publicação) | o mesmo no alpha; separar na v1.1 — **revisto em 2026-12-14: sobe, antes das telas (emenda 2, proposta)** |
 | **P4 · Como o líder reconhece quem pede** | nome do aparelho + código de 4 dígitos · só o nome | nome + código |
 | **P5 · Onde mora a criptografia** | núcleo Rust (uma implementação; pede documentação de exportação na Apple) · APIs de cada sistema (sem essa documentação, três implementações) | núcleo Rust |
 | **P6 · Iroh** | agora · depois (plano persistente) | depois |
 | **P7 · Broadcast no iOS** | dispensar, usando unicast · pedir o entitlement à Apple | dispensar; pedir só se o S8 mostrar que o unicast não serve |
-| **P8 · Perda do aparelho do host** | recriar a banda · transferir a banda a um membro antes · guardar cópia da chave da banda | recriar no alpha; transferência explícita na v1.1 |
+| **P8 · Perda do aparelho do host** | recriar a banda · transferir a banda a um membro antes · guardar cópia da chave da banda | recriar no alpha; transferência explícita na v1.1 — **revisto em 2026-12-14: sobe, antes das telas; a recomendação passa a ser o sucessor designado com cópia do estado (emenda 2, proposta)** |
 
 ## Referências
 
