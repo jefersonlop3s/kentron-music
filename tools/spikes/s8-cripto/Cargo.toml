@@ -1,0 +1,14 @@
+# Spike S8 da ADR-0037: mede o pareamento Noise XK e a sessão AEAD.
+# Fora do workspace de propósito: não entra no app, no `cargo deny` do projeto nem no CI.
+[package]
+name = "s8_cripto"
+version = "0.0.0"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+
+[workspace]
+
+[dependencies]
+chacha20poly1305 = { version = "=0.11.0", default-features = false, features = ["alloc"] }
+snow = { version = "=0.10.3", default-features = false, features = ["default-resolver", "use-chacha20poly1305", "use-blake2", "use-curve25519", "use-getrandom", "std"] }

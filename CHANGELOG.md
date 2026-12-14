@@ -1,4 +1,16 @@
 # Changelog
+## [docs] Spike S8 (ADR-0037): criptografia medida sem aparelho; roteiro do S7 (2026-12-14)
+
+O S8 que não precisa de aparelho foi feito: `snow` e `chacha20poly1305` passam no
+`cargo deny` do projeto, nos vetores públicos (Noise e Wycheproof) e em 10 testes
+do desenho da ADR-0037, que reprovam quando o código é quebrado de propósito; o
+acréscimo de pacote é de cerca de 99 KB no iOS e 110 KB no Android. Três achados
+entram na implementação: o pedido só aparece ao líder depois da mensagem 3, chave
+efêmera repetida é descartada e a tela de aprovação manda conferir o código no
+aparelho de quem pede. O S7 (Bluetooth) e a rede do S8 **não foram feitos**, sem
+aparelho: o roteiro do S7 está escrito e `flutter_blue_plus` fica fora por licença.
+Código do spike em `tools/spikes`, fora do workspace.
+
 ## [docs] ADR-0037 aceita pelo dono: pareamento da banda por QR e sessão cifrada (2026-12-14)
 
 O dono aceitou a ADR-0037 com as recomendações de P1 a P8 (QR de 10 minutos

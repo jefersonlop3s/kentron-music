@@ -79,6 +79,13 @@
 - **Testes:** QR vencido, encerrado ou de outra banda recusado; QR reutilizado dentro do prazo gera pedidos separados; pedido recusado não grava nada; **removido não decifra a época nova** (negativo); pacote repetido ou de outra banda descartado; duas bandas na mesma rede não se misturam; fechar e reabrir mantém a banda.
 - **Lojas:** checklist do App Store Connect e do Data safety preenchido e guardado em `docs/` antes da primeira submissão; relatório da skill `auditoria-de-seguranca`.
 
+## Resultados dos spikes (2026-12-14)
+
+- **S8, a parte que roda sem aparelho: feita** ([insight](../insights/2026-12-14-spike-s8-cripto-e-rede.md)). `snow` 0.10.3 e `chacha20poly1305` 0.11.0 (as duas `Apache-2.0 OR MIT`) passam nos dois critérios que esta ADR pôs: `cargo deny` do projeto limpo e tamanho medido nos alvos (≈ 99 KB no iOS e ≈ 110 KB no Android, ≈ 47 e 52 KB compactados, num `cdylib` de teste); passam também nos vetores públicos (Noise: 3 testes, com 1 vetor do protocolo escolhido em cada um de 2 arquivos; AEAD: 11 testes, com Wycheproof) e nos 10 testes do desenho (`tools/spikes/s8-cripto`). Handshake completo em ≈ 0,23 ms num Mac. **A escolha final das bibliotecas é da F5.12**, a confirmar no workspace real (duplicatas de `digest` e afins; tamanho no `kentron_ffi`).
+- **S8, a parte de rede: NÃO feita.** Unicast entre celulares e numa Wi-Fi com isolamento exigem aparelho. A falha de 2026-12-11 (macOS → VM Windows) segue **sem diagnóstico**.
+- **S7: NÃO feito.** Sem aparelho; o roteiro está em [runbooks](../runbooks/2026-12-14-spike-s7-bluetooth.md). `flutter_blue_plus` fica **fora** (a licença exige licença comercial); candidatos: `bluetooth_low_energy` (MIT) e `universal_ble` (BSD-3-Clause).
+- **Refinamentos de implementação** (nenhuma decisão aceita muda): (1) o pedido **só aparece ao líder depois da mensagem 3** do handshake, e o host descarta chave efêmera repetida por token (a mensagem 1 do Noise `XK` é repetível); (2) a tela de aprovação manda **conferir o código de 4 dígitos no aparelho de quem pede**, porque o nome do aparelho é livre e a foto do QR basta para criar um pedido; (3) o payload da mensagem 1 (token e nome) não tem sigilo futuro, aceitável porque o token vale minutos.
+
 ## Pontos decididos pelo dono (2026-12-14: aceitas as recomendações)
 
 | Ponto | Opções | Decisão (a recomendação aceita) |

@@ -1,0 +1,22 @@
+# Spike S8 da ADR-0037: um cdylib mínimo, com e sem a criptografia, para medir o acréscimo de tamanho.
+[package]
+name = "s8_tamanho"
+version = "0.0.0"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+
+[workspace]
+
+[lib]
+crate-type = ["cdylib"]
+
+[features]
+cripto = ["dep:s8_cripto"]
+
+[dependencies]
+s8_cripto = { path = "../s8-cripto", optional = true }
+
+# Igual ao perfil release do workspace do app (Cargo.toml da raiz): sem strip.
+[profile.release]
+strip = "none"
