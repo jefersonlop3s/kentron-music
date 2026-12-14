@@ -35,6 +35,15 @@ dependencies:
   url_launcher: ^6.3.2
   share_plus: ^13.3.1
   just_audio_windows: ^0.2.4
+  # Banda por QR (ADR-0037, fatia E). Os três são BSD-3 e foram resolvidos e
+  # compilados contra o `pubspec.lock` real no insight de compatibilidade de
+  # 2026-12-14. `mobile_scanner` lê o QR com a câmera (Android, iOS e macOS; no
+  # Windows e no Linux o músico cola o texto do convite). `qr_flutter` desenha o
+  # QR em Dart puro. `flutter_secure_storage` guarda as chaves da banda no
+  # Keychain/Keystore (Windows e Linux têm o seu cofre).
+  mobile_scanner: ^7.5.1
+  qr_flutter: ^4.1.0
+  flutter_secure_storage: ^11.2.0
 
 dev_dependencies:
   flutter_test:

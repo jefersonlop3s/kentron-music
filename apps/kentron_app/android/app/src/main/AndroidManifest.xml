@@ -3,6 +3,12 @@
          transcrição é do app. Sem esta permissão, o release falha em rede
          enquanto o debug funciona — o manifesto de debug já a declara. -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Banda por QR (ADR-0037): a câmera só lê o convite. A rede local da banda
+         (UDP unicast depois do pareamento) não pede permissão de execução no
+         Android; a câmera é opcional, quem não tem entra colando o texto. -->
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false"/>
     <application
         android:label="kentron_app"
         android:name="${applicationName}"

@@ -4,5 +4,15 @@
 <dict>
 	<key>com.apple.security.app-sandbox</key>
 	<true/>
+	<!-- Banda por QR (ADR-0037): o pareamento (TCP) e a sessão (UDP) falam com a
+	     rede local nos dois sentidos, e o QR é lido pela câmera. Sem estas chaves
+	     o Release sandboxed não abre soquete nenhum (o DebugProfile roda sem
+	     sandbox e não denuncia a falta). -->
+	<key>com.apple.security.network.client</key>
+	<true/>
+	<key>com.apple.security.network.server</key>
+	<true/>
+	<key>com.apple.security.device.camera</key>
+	<true/>
 </dict>
 </plist>

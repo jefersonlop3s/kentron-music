@@ -26,6 +26,10 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>A câmera lê o QR de convite da sua banda. Nada que ela vê é gravado nem enviado.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>O app conversa com os aparelhos da sua banda, na mesma rede Wi-Fi, para entrar na banda e sincronizar a cifra. Nada sai da rede local.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
