@@ -1,4 +1,14 @@
 # Changelog
+## [l10n] Sobre: "Modelos de IA" deixa de dizer "Proprietários" (2026-12-13)
+
+A linha **Modelos de IA** da tela Sobre dizia "Proprietários", o que só vale para
+os 2 modelos próprios embarcados (`identidade_piano`, `identidade_material`); os 7
+de terceiros (`htdemucs_*`, `whisper_*`) são baixados no primeiro uso e têm pesos
+MIT (`models/MANIFEST.toml`). Decidido pelo dono: **"Próprios e de terceiros"**
+(en "Own and third-party", es "Propios y de terceros"), sem gravar a licença no
+texto. Primeiro dos 12 julgamentos do
+[guia](docs/runbooks/2026-12-13-revisao-nativa-l10n.md); restam 11.
+
 ## [docs] R1-D e E-004 F7.3 fechados com o aceite do dono sobre a revisão da l10n (2026-12-13)
 
 O dono confirmou no chat a revisão linguística pt/en/es dos ARBs (104 valores em
