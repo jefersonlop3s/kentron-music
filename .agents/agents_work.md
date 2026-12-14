@@ -27,14 +27,6 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### agente/l10n-revisao-nativa — R1-D: revisão nativa pt/en/es + fechamento da E-004 F7/F8
-- **Início**: 2026-12-13 23:54 (UTC) · **Última atualização**: 2026-12-13 23:54 (UTC)
-- **Repositórios**: app-music · **Branches**: `claude/repo-analysis-setup-7f04db` · **Worktrees**: `.claude/worktrees/repo-analysis-setup-7f04db`
-- **Demanda**: ordem do dono (2026-12-13): concluir a revisão nativa pt/en/es (portão R1-D), corrigindo direto nos ARBs conforme `docs/runbooks/2026-12-13-revisao-nativa-l10n.md`, e fechar a F7 (l10n) e a F8 (revisão do dono) da E-004. O que for julgamento de falante nativo fica marcado para o dono confirmar; a F8.2 de banda/palco/FOH depende da E-006 e não é forçada.
-- **Paths sob edição**: os cinco ARBs de `packages/core_l10n/lib/l10n/`, `docs/runbooks/2026-12-13-revisao-nativa-l10n.md`, `docs/epics/E-004-previa-navegavel-das-telas.md`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `docs/ROADMAP.md` (só a linha do R1-D), `CHANGELOG.md`. Sobreposição de paths declarada em `opencode/e005-pesos-no-aparelho` (parada desde 2026-12-02, sem branch viva): não é conflito de trabalho em curso.
-- **Status**: em andamento. Achado de passagem, já corrigido e integrado (`ecf967c`): a `main` reprovava na guarda da ref (`documentation.py check`: 13 links mortos — 12 papers do arXiv e `docs/PENDING.md:59`), então nenhum commit com `.md` conseguia mover a `main` sem o escape; agora `broken=0` na árvore exportada.
-- **PRs**: nenhum (push é ato do dono)
-
 ### opencode/port-invariantes — invariantes e v2 no app
 - **Início**: 2026-12-13 18:52 (UTC) · **Última atualização**: 2026-12-13 19:05 (UTC)
 - **Repositórios**: app-music · **Branches**: `opencode/port-invariantes` · **Worktrees**: nenhum
@@ -324,6 +316,20 @@ A sessão `cline/3ff0f` foi encerrada e está em "Concluído recentemente".
 - **Status**: **encerrada pelo dono em 2026-11-29 — "não trabalharemos daqui"**; a demanda **segue aberta** e foi **liberada para outra sessão** (folha de decisões, item 12, 2026-11-27). · **PRs**: —
 
 ## 🟢 Concluído recentemente
+
+### agente/l10n-revisao-nativa — R1-D: revisão nativa pt/en/es + fechamento da E-004 F7/F8
+- **Início**: 2026-12-13 23:54 (UTC) · **Última atualização**: 2026-12-14 00:07 (UTC)
+- **Repositórios**: `app-music` (`main` = `61cdad6`, `--ff-only`) · **Branches**: `claude/repo-analysis-setup-7f04db` (integrada na `main`; checkout em uso, não apaguei) · **Worktrees**: `.claude/worktrees/repo-analysis-setup-7f04db`
+- **Demanda**: ordem do dono (2026-12-13): concluir a revisão nativa pt/en/es (portão R1-D) corrigindo direto nos ARBs, e fechar a F7 (l10n) e a F8 (revisão do dono) da E-004.
+- **Paths sob edição**: nenhum (entregue).
+- **Status**: concluído **em parte, sem fechar o R1-D**; **não publicado** (push é ato do dono). · **PRs**: nenhum.
+
+**Feito:**
+- **Revisão (`3249ec4`)** — 591 mensagens lidas em en·pt·es; **104 valores em 88 chaves** corrigidos direto nos ARBs (en 6 · pt 27 · es 71), sem criar nem remover chave; 4 asserções de teste atualizadas. es-419 em tuteo, `cifra`→`cifrado` no es, calques/falsos amigos, gênero, en-US, `Vamp`, `ATEX/GPIF`.
+- **Documentação (`26a571c`, `61cdad6`)** — guia com o resultado e **12 julgamentos não aplicados** para o dono; E-004 F7.1 marcada fechada e **F7.3** (aceite do dono) aberta; PENDING, ROADMAP, CONCLUSION e CHANGELOG.
+- **Achado de passagem (`ecf967c`)** — a `main` reprovava na guarda docrefs (13 links mortos); corrigido sem `HARNESS_SKIP`.
+- **Validação** — `check_arb` ok; `verificar_l10n --tudo` e `--autoteste` ✅; `flutter analyze` sem problemas; `flutter test` 329 passam, 5 pulados (retratos, só com `RETRATO=true`), 0 falham (a 1ª rodada teve 1 falha de ambiente: faltava compilar o `libkentron_ffi`).
+- **Aberto**: aceite do dono (pt-BR) e leitura de falante nativo de en-US e es-419 (R1-D e F7.3); **F8.2** (banda/palco/FOH/workstation dependem de E-006/R3; sem tela real de onboarding); os 12 julgamentos do guia.
 
 ### opencode/e002-gate-mix — descritor em Rust/ONNX e triagem de mix instrumental
 - **Início**: 2026-12-12 (sessão contínua) · **Última atualização**: 2026-12-13 11:33 (UTC)
