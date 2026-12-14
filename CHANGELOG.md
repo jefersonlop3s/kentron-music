@@ -1,4 +1,14 @@
 # Changelog
+## [ui] Retratos das telas regerados (2026-12-13)
+
+Os 5 PNG de `apps/kentron_app/test/goldens/` divergiam do que o harness renderiza
+(0,15% a 23,85% de pixels), **igual antes e depois da revisão de l10n** (A/B com os
+ARBs de `66895bd`), então a causa era o renderizador ou a fonte, não o texto.
+Regerados com `--update-goldens`; reproduzem em duas rodadas sem update na mesma
+máquina, e o modo padrão da suíte segue pulando os cinco (só rodam com
+`RETRATO=true`). Os PNG novos já mostram o texto revisado (ex.: "Anglo-americano"
+em Ajustes).
+
 ## [l10n] Os quatro últimos julgamentos decididos: anexada, religar, barré e DADGAD (2026-12-13)
 
 Fecha os 12 julgamentos do [guia](docs/runbooks/2026-12-13-revisao-nativa-l10n.md).
