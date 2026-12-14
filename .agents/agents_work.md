@@ -28,11 +28,11 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 ## 🔴 Em andamento
 
 ### agente/pareamento-qr — Pareamento da banda por QR com aprovação do líder e sessão cifrada (ADR-0037, E-006 F5.11/F5.12)
-- **Início**: 2026-12-14 15:13 (UTC) · **Última atualização**: 2026-12-14 15:13 (UTC)
+- **Início**: 2026-12-14 15:13 (UTC) · **Última atualização**: 2026-12-14 15:38 (UTC)
 - **Repositórios**: app-music · **Branches**: `claude/repo-analysis-setup-7f04db` · **Worktrees**: `.claude/worktrees/repo-analysis-setup-7f04db`
-- **Demanda**: o dono mandou implementar o pareamento por QR (ADR-0037, aceita). Primeiro corte: o **núcleo em Rust** (convite/QR, handshake Noise XK, aprovação, credencial, sair/remover com troca de época, sessão AEAD com janela anti-repetição por remetente) e seus testes negativos; depois a ponte FFI e a camada Dart; telas e BLE vêm em cortes seguintes.
-- **Paths sob edição**: `crates/band_link/**` (crate novo), `Cargo.lock`, `deny.toml` (se preciso), `docs/adr/0037-*.md`, `docs/epics/E-006-palco-conectado.md`, `docs/insights/2026-12-14-*.md`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`, `docs/audit/**`. Não toca `apps/kentron_app` neste corte.
-- **Status**: em andamento
+- **Demanda**: o dono mandou implementar o pareamento por QR (ADR-0037, aceita). Primeiro corte: o **núcleo em Rust** (convite/QR, handshake Noise XK, aprovação, credencial, sair/remover com troca de época, sessão AEAD com janela anti-repetição por remetente) e seus testes negativos; depois a ponte FFI e a camada Dart; telas e BLE vêm em cortes seguintes. **Fatia A (núcleo Rust) entregue e integrada na `main`** (`4662752`, `62a98e6`, `a277a31`): 65 testes, 31 mutações pegas, `cargo deny` limpo, auditoria sem crítico nem alto (1 média, A-1: o remetente da sessão é uma alegação entre membros). **Faltam** a ponte FFI, o transporte do pareamento em Dart + a semeadura dos pares do `TransporteUnicast`, a cifra na sessão do app, as telas, o cofre, as permissões e o BLE.
+- **Paths sob edição**: nenhum no momento (a fatia A está na `main`). A próxima fatia tocará `crates/kentron_ffi/**` (ponte), `apps/kentron_app/lib/src/**` (transporte, telas), `apps/kentron_app/pubspec.yaml` e `packages/core_l10n/**`.
+- **Status**: aguardando decisão do dono — emenda 1 da ADR-0037 para o A-1 (autenticar o que só o líder manda) e a ordem da próxima fatia; sem sessão trabalhando nisto agora.
 - **PRs**: nenhum (push é ato do dono)
 
 ### opencode/port-invariantes — invariantes e v2 no app
