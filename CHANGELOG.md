@@ -1,4 +1,14 @@
 # Changelog
+## [test] O teste de multicast da sessão ao vivo não pula mais em plataforma nenhuma (2026-12-14)
+
+O `mesh_multicast_test` perdeu o pulo do macOS e do Windows, por decisão do dono
+(antes se tinha tirado só dos móveis). Passa no emulador Android 16, no simulador
+iOS 27.2, no macOS e no Windows 11 (a VM, `flutter test -d windows`, build de 234,8 s
+na primeira vez); a mutação do ACK foi provada no Android e no iOS. Os dois soquetes
+continuam no mesmo aparelho: não é a prova de dois aparelhos da ADR-0035. O código
+foi copiado para um diretório novo da VM e apagado ao fim; os builds antigos de lá
+ficaram intactos.
+
 ## [test] O teste de multicast da sessão ao vivo deixa de pular nos móveis (2026-12-14)
 
 O `mesh_multicast_test` pulava em toda plataforma (`skip: true`) por o ambiente do
