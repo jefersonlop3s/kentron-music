@@ -27,14 +27,6 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### agente/sessao-unicast — Transporte unicast da sessão ao vivo e o aceite de 200 ms refeito (Mac × VM)
-- **Início**: 2026-12-14 13:44 (UTC) · **Última atualização**: 2026-12-14 13:44 (UTC)
-- **Repositórios**: app-music · **Branches**: `claude/repo-analysis-setup-7f04db` · **Worktrees**: `.claude/worktrees/repo-analysis-setup-7f04db`
-- **Demanda**: o dono mandou implementar o unicast na sessão (a medição de 2026-12-14 mostrou o broadcast com volta de 172 a 327 ms de mediana contra 8 a 11 ms no unicast) e refazer o aceite de 200 ms entre o Mac e a VM.
-- **Paths sob edição**: `apps/kentron_app/lib/src/stage/sessao_mesh.dart`, `apps/kentron_app/lib/src/stage/song_reader_page.dart`, `apps/kentron_app/test/sessao_mesh_test.dart`, `apps/kentron_app/integration_test/mesh_duas_pontas_test.dart`, `docs/adr/0035-sessao-ao-vivo-na-lan.md`, `docs/insights/2026-12-14-*.md`, `docs/epics/E-006-palco-conectado.md`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`. Na VM: `C:\kentron-e2e` (novo, apagado ao fim); nenhuma regra de firewall.
-- **Status**: em andamento
-- **PRs**: nenhum (push é ato do dono)
-
 ### opencode/port-invariantes — invariantes e v2 no app
 - **Início**: 2026-12-13 18:52 (UTC) · **Última atualização**: 2026-12-13 19:05 (UTC)
 - **Repositórios**: app-music · **Branches**: `opencode/port-invariantes` · **Worktrees**: nenhum
@@ -324,6 +316,17 @@ A sessão `cline/3ff0f` foi encerrada e está em "Concluído recentemente".
 - **Status**: **encerrada pelo dono em 2026-11-29 — "não trabalharemos daqui"**; a demanda **segue aberta** e foi **liberada para outra sessão** (folha de decisões, item 12, 2026-11-27). · **PRs**: —
 
 ## 🟢 Concluído recentemente
+
+### agente/sessao-unicast — Transporte unicast da sessão ao vivo e o aceite de 200 ms refeito (Mac × VM)
+- **Início**: 2026-12-14 13:44 (UTC) · **Última atualização**: 2026-12-14 14:37 (UTC)
+- **Repositórios**: app-music · **Branches**: `claude/repo-analysis-setup-7f04db` (publicada na `main` local; push é ato do dono) · **Worktrees**: `.claude/worktrees/repo-analysis-setup-7f04db`
+- **Demanda**: o dono mandou implementar o unicast na sessão e refazer o aceite de 200 ms entre o Mac e a VM Windows 11.
+- **Paths sob edição**: nenhum (entregue).
+- **Entregue** (commits `e88571b`, `5ffd3e6`, `0f87b6e`, `5d1f6ea`, `701a161`, `d036e58`, todos na `main` local): `TransporteUnicast` (descobre por broadcast, publica em unicast, reabre o soquete que o Dart fecha depois de um envio que falha), padrão da tela, `mesh_duas_pontas_test.dart` com `VIA=unicast` e `VOLTAS`, insight `docs/insights/2026-12-14-transporte-unicast-da-sessao-ao-vivo.md`, ADR-0035 emenda 2, E-006 F5.7/F5.14, PENDING, CONCLUSION e CHANGELOG. Com o app nas duas pontas (83 mudanças por rodada) o unicast passou nos 200 ms nos dois sentidos (p95 de 30,2 a 40,1 ms e de 101,6 a 104,9 ms) e o broadcast com a VM liderando reprovou (p95 de 310,1 e 314,6 ms). O critério do teste mudou no meio da medição; o insight diz por quê.
+- **Ficou aberto**: o aceite da emenda 2 pelo dono; celulares, Wi-Fi com isolamento e iOS físico sem entitlement; GAP novo em PENDING (`TransporteBroadcast` e `TransporteMulticast` não tratam o soquete que se fecha, não reproduzido nas classes).
+- **Máquinas**: VM limpa (`C:\kentron-e2e` e o tar apagados; `C:\kentron` e `C:\kentron-build` intactos; nenhuma regra de firewall); emulador Android e simulador iOS encerrados.
+- **Status**: concluído
+- **PRs**: nenhum (push é ato do dono)
 
 ### agente/mesh-duas-pontas — Sessão ao vivo com o app nas duas pontas (Mac × VM Windows)
 - **Início**: 2026-12-14 13:03 (UTC) · **Última atualização**: 2026-12-14 13:39 (UTC)
