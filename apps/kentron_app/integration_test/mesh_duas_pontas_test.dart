@@ -23,8 +23,12 @@
 //! `VIA=unicast` (o `TransporteUnicast`, que descobre o par pelo remetente).
 //! `SEGUNDOS` é o quanto cada ponta espera pela outra (padrão 90) e `JANELA` é
 //! a duração, em segundos, da medição dos estados periódicos (padrão 10).
-//! `VOLTAS` acrescenta ciclos de pausa e retomada (padrão 0): todas as mudanças
-//! entram na distribuição da volta, e **cada uma** tem de ficar abaixo de 200 ms.
+//! `VOLTAS` acrescenta ciclos de pausa e retomada (padrão 0). O que reprova: o
+//! **p95** da confirmação das mudanças acima de 200 ms, ou alguma mudança que
+//! só se confirma depois de 2 s. A confirmação de uma mudança é o primeiro ACK
+//! do estado dela **ou de um mais novo**: UDP perde datagrama, e o 1 Hz repõe
+//! o estado em ~1 s, então um datagrama perdido não é a mesma coisa que um
+//! seguidor lento. Com as três mudanças de sempre (VOLTAS=0), p95 é o máximo.
 //!
 //!   flutter test integration_test/mesh_duas_pontas_test.dart -d <aparelho>
 //!   # dois aparelhos, na mesma sub-rede (o seguidor primeiro):
@@ -34,6 +38,7 @@
 //!     --dart-define=PAPEL=lider
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_test/flutter_test.dart';
@@ -137,6 +142,21 @@ class _Medido implements TransporteDeSessao {
   @override
   Stream<String> get recebidas => _recebidas.stream;
 
+  /// Já houve ACK do estado `seq` **ou de um mais novo**? Um ACK de `M >= seq`
+  /// prova que o seguidor tem pelo menos o estado `seq`.
+  bool confirmou(int seq) => ackEm.keys.any((m) => m >= seq);
+
+  /// Do envio do estado `seq` até o primeiro ACK de `seq` ou de um mais novo,
+  /// em ms. Sem perda é a própria ida e volta; com um datagrama perdido é o
+  /// tempo até o 1 Hz seguinte repor o estado. `null` se ninguém confirmou.
+  double? confirmacaoMs(int seq) {
+    final saiu = enviadoEm[seq];
+    final confirmados = ackEm.entries.where((e) => e.key >= seq);
+    if (saiu == null || confirmados.isEmpty) return null;
+    final primeiro = confirmados.map((e) => e.value).reduce(math.min);
+    return (primeiro - saiu) / 1000.0;
+  }
+
   /// Ida e volta do estado `seq`, em ms; `null` se ainda não houve ACK.
   double? rttMs(int seq) {
     final saiu = enviadoEm[seq];
@@ -195,22 +215,24 @@ Future<void> _percorrer(
     reason: 'nenhum ACK em $_segundos s: o seguidor não respondeu',
   );
 
-  final medidas = <String, double?>{};
-  final mudancas = <double>[]; // a volta de cada mudança que teve ACK
-  var mudancasSemAck = 0;
+  final medidas = <String, double?>{}; // a ida e volta própria, das três
+  final seqs = <int>[]; // o seq de cada mudança
+  final confirmacoes = <double>[]; // até o 1º ACK de seq ou de um mais novo
+  var naoConfirmadas = 0;
   Future<void> mudar(String nome, void Function() acao) async {
     acao();
     final seq = publicador.seq; // a mudança publica na hora, com o seq novo
-    final voltou = await _ate(
-      () => transporte.ackEm.containsKey(seq),
+    seqs.add(seq);
+    final confirmou = await _ate(
+      () => transporte.confirmou(seq),
       const Duration(seconds: 5),
     );
-    final rtt = voltou ? transporte.rttMs(seq) : null;
-    medidas.putIfAbsent(nome, () => rtt);
-    if (rtt == null) {
-      mudancasSemAck += 1;
+    medidas.putIfAbsent(nome, () => transporte.rttMs(seq));
+    final confirmacao = confirmou ? transporte.confirmacaoMs(seq) : null;
+    if (confirmacao == null) {
+      naoConfirmadas += 1;
     } else {
-      mudancas.add(rtt);
+      confirmacoes.add(confirmacao);
     }
     // Deixa o ciclo do 1 Hz seguir sem encavalar a próxima mudança.
     await Future<void>.delayed(const Duration(milliseconds: 300));
@@ -241,43 +263,46 @@ Future<void> _percorrer(
     }
   }
   rtts.sort();
+  confirmacoes.sort();
+  // Mudanças cujo próprio estado ficou sem ACK (o datagrama ou o ACK se
+  // perdeu): a confirmação delas veio de um estado mais novo.
+  final semAckProprio = seqs.where((s) => !transporte.ackEm.containsKey(s));
+  double? pct(List<double> v, double q) =>
+      v.isEmpty ? null : v[((v.length - 1) * q).round()];
   String ms(double? v) => v == null ? 'sem ACK' : '${v.toStringAsFixed(1)} ms';
   debugPrint(
     'MEDICAO duas-pontas lider via=$_via '
     'proxima=${ms(medidas['proxima'])} pausa=${ms(medidas['pausa'])} '
     'retomada=${ms(medidas['retomada'])} '
-    'mudancas=${mudancas.length + mudancasSemAck} '
-    'mud_mediana=${mudancas.isEmpty ? '-' : ms((List<double>.of(mudancas)..sort())[mudancas.length ~/ 2])} '
-    'mud_p95=${mudancas.isEmpty ? '-' : ms((List<double>.of(mudancas)..sort())[((mudancas.length - 1) * 0.95).round()])} '
-    'mud_max=${mudancas.isEmpty ? '-' : ms(mudancas.reduce((a, b) => a > b ? a : b))} '
+    'mudancas=${seqs.length} mud_mediana=${ms(pct(confirmacoes, 0.5))} '
+    'mud_p95=${ms(pct(confirmacoes, 0.95))} mud_max=${ms(pct(confirmacoes, 1))} '
+    'sem_ack_proprio=${semAckProprio.length} '
     'periodicos=$confirmados/$enviados '
-    'rtt_min=${rtts.isEmpty ? '-' : ms(rtts.first)} '
-    'rtt_mediana=${rtts.isEmpty ? '-' : ms(rtts[rtts.length ~/ 2])} '
-    'rtt_p95=${rtts.isEmpty ? '-' : ms(rtts[((rtts.length - 1) * 0.95).round()])} '
-    'rtt_max=${rtts.isEmpty ? '-' : ms(rtts.last)}',
+    'rtt_min=${ms(pct(rtts, 0))} rtt_mediana=${ms(pct(rtts, 0.5))} '
+    'rtt_p95=${ms(pct(rtts, 0.95))} rtt_max=${ms(pct(rtts, 1))}',
   );
 
-  for (final nome in <String>['proxima', 'pausa', 'retomada']) {
-    final rtt = medidas[nome];
-    expect(rtt, isNotNull, reason: 'sem ACK para a mudança "$nome" em 5 s');
-    expect(
-      rtt!,
-      lessThanOrEqualTo(_tetoDoAckMs.toDouble()),
-      reason: 'a volta de "$nome" passou de $_tetoDoAckMs ms (ADR-0035)',
-    );
-  }
   expect(
-    mudancasSemAck,
+    naoConfirmadas,
     0,
-    reason: '$mudancasSemAck mudança(s) sem ACK em 5 s',
+    reason: '$naoConfirmadas mudança(s) sem confirmação em 5 s',
   );
-  final pior = mudancas.reduce((a, b) => a > b ? a : b);
+  final p95 = pct(confirmacoes, 0.95)!;
   expect(
-    pior,
+    p95,
     lessThanOrEqualTo(_tetoDoAckMs.toDouble()),
     reason:
-        'a pior volta entre ${mudancas.length} mudanças foi '
-        '${pior.toStringAsFixed(1)} ms, acima de $_tetoDoAckMs ms (ADR-0035)',
+        'o p95 da confirmação de ${confirmacoes.length} mudanças foi '
+        '${p95.toStringAsFixed(1)} ms, acima de $_tetoDoAckMs ms (ADR-0035)',
+  );
+  // Um datagrama perdido se repõe no 1 Hz seguinte: confirma em ~1 s, não em 5.
+  final pior = pct(confirmacoes, 1)!;
+  expect(
+    pior,
+    lessThanOrEqualTo(2000),
+    reason:
+        'a pior mudança só foi confirmada em ${pior.toStringAsFixed(1)} ms; '
+        'o 1 Hz devia repor o estado em ~1 s',
   );
   expect(confirmados, greaterThan(0), reason: 'nenhum periódico teve ACK');
 }
