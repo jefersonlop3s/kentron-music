@@ -318,12 +318,13 @@ A sessão `cline/3ff0f` foi encerrada e está em "Concluído recentemente".
 ## 🟢 Concluído recentemente
 
 ### agente/sessao-unicast — Transporte unicast da sessão ao vivo e o aceite de 200 ms refeito (Mac × VM)
-- **Início**: 2026-12-14 13:44 (UTC) · **Última atualização**: 2026-12-14 14:37 (UTC)
+- **Início**: 2026-12-14 13:44 (UTC) · **Última atualização**: 2026-12-14 15:10 (UTC)
 - **Repositórios**: app-music · **Branches**: `claude/repo-analysis-setup-7f04db` (publicada na `main` local; push é ato do dono) · **Worktrees**: `.claude/worktrees/repo-analysis-setup-7f04db`
 - **Demanda**: o dono mandou implementar o unicast na sessão e refazer o aceite de 200 ms entre o Mac e a VM Windows 11.
 - **Paths sob edição**: nenhum (entregue).
-- **Entregue** (commits `e88571b`, `5ffd3e6`, `0f87b6e`, `5d1f6ea`, `701a161`, `d036e58`, todos na `main` local): `TransporteUnicast` (descobre por broadcast, publica em unicast, reabre o soquete que o Dart fecha depois de um envio que falha), padrão da tela, `mesh_duas_pontas_test.dart` com `VIA=unicast` e `VOLTAS`, insight `docs/insights/2026-12-14-transporte-unicast-da-sessao-ao-vivo.md`, ADR-0035 emenda 2, E-006 F5.7/F5.14, PENDING, CONCLUSION e CHANGELOG. Com o app nas duas pontas (83 mudanças por rodada) o unicast passou nos 200 ms nos dois sentidos (p95 de 30,2 a 40,1 ms e de 101,6 a 104,9 ms) e o broadcast com a VM liderando reprovou (p95 de 310,1 e 314,6 ms). O critério do teste mudou no meio da medição; o insight diz por quê.
-- **Ficou aberto**: o aceite da emenda 2 pelo dono; celulares, Wi-Fi com isolamento e iOS físico sem entitlement; GAP novo em PENDING (`TransporteBroadcast` e `TransporteMulticast` não tratam o soquete que se fecha, não reproduzido nas classes).
+- **Entregue** (commits `e88571b`, `5ffd3e6`, `0f87b6e`, `5d1f6ea`, `701a161`, `d036e58`, `71b4f5c`, todos na `main` local): `TransporteUnicast` (descobre por broadcast, publica em unicast, reabre o soquete que o Dart fecha depois de um envio que falha), padrão da tela, `mesh_duas_pontas_test.dart` com `VIA=unicast` e `VOLTAS`, insight `docs/insights/2026-12-14-transporte-unicast-da-sessao-ao-vivo.md`, ADR-0035 emenda 2, E-006 F5.7/F5.14, PENDING, CONCLUSION e CHANGELOG. Com o app nas duas pontas (83 mudanças por rodada) o unicast passou nos 200 ms nos dois sentidos (p95 de 30,2 a 40,1 ms e de 101,6 a 104,9 ms) e o broadcast com a VM liderando reprovou (p95 de 310,1 e 314,6 ms). O critério do teste mudou no meio da medição; o insight diz por quê.
+- **Aceite**: o dono aceitou a emenda 2 da ADR-0035 em 2026-12-14 (registrado em `71b4f5c`).
+- **Ficou aberto**: celulares, Wi-Fi com isolamento e iOS físico sem entitlement; GAP novo em PENDING (`TransporteBroadcast` e `TransporteMulticast` não tratam o soquete que se fecha, não reproduzido nas classes).
 - **Máquinas**: VM limpa (`C:\kentron-e2e` e o tar apagados; `C:\kentron` e `C:\kentron-build` intactos; nenhuma regra de firewall); emulador Android e simulador iOS encerrados.
 - **Status**: concluído
 - **PRs**: nenhum (push é ato do dono)
