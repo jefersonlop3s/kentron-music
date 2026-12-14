@@ -27,6 +27,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### agente/sessao-unicast — Transporte unicast da sessão ao vivo e o aceite de 200 ms refeito (Mac × VM)
+- **Início**: 2026-12-14 13:44 (UTC) · **Última atualização**: 2026-12-14 13:44 (UTC)
+- **Repositórios**: app-music · **Branches**: `claude/repo-analysis-setup-7f04db` · **Worktrees**: `.claude/worktrees/repo-analysis-setup-7f04db`
+- **Demanda**: o dono mandou implementar o unicast na sessão (a medição de 2026-12-14 mostrou o broadcast com volta de 172 a 327 ms de mediana contra 8 a 11 ms no unicast) e refazer o aceite de 200 ms entre o Mac e a VM.
+- **Paths sob edição**: `apps/kentron_app/lib/src/stage/sessao_mesh.dart`, `apps/kentron_app/lib/src/stage/song_reader_page.dart`, `apps/kentron_app/test/sessao_mesh_test.dart`, `apps/kentron_app/integration_test/mesh_duas_pontas_test.dart`, `docs/adr/0035-sessao-ao-vivo-na-lan.md`, `docs/insights/2026-12-14-*.md`, `docs/epics/E-006-palco-conectado.md`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`. Na VM: `C:\kentron-e2e` (novo, apagado ao fim); nenhuma regra de firewall.
+- **Status**: em andamento
+- **PRs**: nenhum (push é ato do dono)
+
 ### opencode/port-invariantes — invariantes e v2 no app
 - **Início**: 2026-12-13 18:52 (UTC) · **Última atualização**: 2026-12-13 19:05 (UTC)
 - **Repositórios**: app-music · **Branches**: `opencode/port-invariantes` · **Worktrees**: nenhum
