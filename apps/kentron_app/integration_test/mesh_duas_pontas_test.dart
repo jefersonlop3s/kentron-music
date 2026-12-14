@@ -7,7 +7,9 @@
 //! reflita (próxima música, pausa e retomada) e exige o ACK de cada uma em até
 //! 200 ms (o "seguidor aplica em < 200 ms" do aceite: o ACK só sai depois de
 //! aplicar, então o tempo de ida e volta é um teto para a aplicação). Depois
-//! mede, por 10 s, quantos dos estados periódicos receberam ACK.
+//! mede, por `JANELA` segundos (padrão 10), quantos dos estados periódicos
+//! receberam ACK e como se distribui a volta (mínimo, mediana, p95 e máximo;
+//! só relatados, sem limite).
 //!
 //! Três modos, escolhidos por `--dart-define`:
 //!
@@ -18,7 +20,8 @@
 //! - `PAPEL=lider`: só o líder, depois que o seguidor já estiver escutando.
 //!
 //! `VIA=broadcast` (o padrão, o transporte do v1) ou `VIA=multicast`.
-//! `SEGUNDOS` é o quanto cada ponta espera pela outra (padrão 90).
+//! `SEGUNDOS` é o quanto cada ponta espera pela outra (padrão 90) e `JANELA` é
+//! a duração, em segundos, da medição dos estados periódicos (padrão 10).
 //!
 //!   flutter test integration_test/mesh_duas_pontas_test.dart -d <aparelho>
 //!   # dois aparelhos, na mesma sub-rede (o seguidor primeiro):
@@ -37,6 +40,7 @@ import 'package:kentron_app/src/stage/sessao_mesh.dart';
 const String _papel = String.fromEnvironment('PAPEL');
 const String _via = String.fromEnvironment('VIA', defaultValue: 'broadcast');
 const int _segundos = int.fromEnvironment('SEGUNDOS', defaultValue: 90);
+const int _janela = int.fromEnvironment('JANELA', defaultValue: 10);
 
 /// O teto de ida e volta por mudança (ADR-0035: seguidor aplica em < 200 ms).
 const int _tetoDoAckMs = 200;
@@ -172,9 +176,9 @@ Future<void> _percorrer(
   await mudar('pausa', sessao.pausar);
   await mudar('retomada', sessao.retomar);
 
-  // Os estados periódicos (1 Hz) por 10 s: quantos receberam ACK.
+  // Os estados periódicos (1 Hz) por `_janela` s: quantos receberam ACK.
   final primeiro = publicador.seq + 1;
-  await Future<void>.delayed(const Duration(seconds: 10));
+  await Future<void>.delayed(const Duration(seconds: _janela));
   final ultimo = publicador.seq;
   var enviados = 0;
   var confirmados = 0;
@@ -197,6 +201,7 @@ Future<void> _percorrer(
     'periodicos=$confirmados/$enviados '
     'rtt_min=${rtts.isEmpty ? '-' : ms(rtts.first)} '
     'rtt_mediana=${rtts.isEmpty ? '-' : ms(rtts[rtts.length ~/ 2])} '
+    'rtt_p95=${rtts.isEmpty ? '-' : ms(rtts[((rtts.length - 1) * 0.95).round()])} '
     'rtt_max=${rtts.isEmpty ? '-' : ms(rtts.last)}',
   );
 
@@ -259,7 +264,7 @@ Future<void> _conferir(_Medido transporte) async {
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  const folga = Duration(seconds: _segundos * 2 + 90);
+  const folga = Duration(seconds: _segundos * 2 + 90 + _janela);
 
   switch (_papel) {
     case 'lider':
