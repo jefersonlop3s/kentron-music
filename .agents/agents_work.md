@@ -27,6 +27,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### agente/adr-0037-pareamento — ADR-0037 (proposta): pareamento da banda por QR, aprovação do líder e sessão cifrada
+- **Início**: 2026-12-14 01:51 (UTC) · **Última atualização**: 2026-12-14 01:51 (UTC)
+- **Repositórios**: app-music · **Branches**: `claude/repo-analysis-setup-7f04db` · **Worktrees**: este
+- **Demanda**: requisito do dono (2026-12-13): pareamento por Wi-Fi/Bluetooth, QR por banda com aprovação do líder, QR temporário e membro permanente até sair/ser removido, tudo criptografado (dados e lojas). Só documentação: ADR proposta, ROADMAP, E-006 F5, PENDING, CHANGELOG. Nenhum código do app.
+- **Paths sob edição**: `docs/adr/0037-*.md`, `docs/adr/ADR-INDEX.md`, `docs/adr/0035-*.md` e `docs/adr/0022-*.md` (uma linha de revisão cada), `docs/ROADMAP.md`, `docs/epics/E-006-palco-conectado.md`, `docs/PENDING.md`, `CHANGELOG.md`
+- **Status**: em andamento
+- **PRs**: nenhum (push é ato do dono)
+
 
 ### opencode/port-invariantes — invariantes e v2 no app
 - **Início**: 2026-12-13 18:52 (UTC) · **Última atualização**: 2026-12-13 19:05 (UTC)
