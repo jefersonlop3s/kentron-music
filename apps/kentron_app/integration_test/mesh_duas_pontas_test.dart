@@ -23,6 +23,8 @@
 //! `VIA=unicast` (o `TransporteUnicast`, que descobre o par pelo remetente).
 //! `SEGUNDOS` é o quanto cada ponta espera pela outra (padrão 90) e `JANELA` é
 //! a duração, em segundos, da medição dos estados periódicos (padrão 10).
+//! `VOLTAS` acrescenta ciclos de pausa e retomada (padrão 0): todas as mudanças
+//! entram na distribuição da volta, e **cada uma** tem de ficar abaixo de 200 ms.
 //!
 //!   flutter test integration_test/mesh_duas_pontas_test.dart -d <aparelho>
 //!   # dois aparelhos, na mesma sub-rede (o seguidor primeiro):
@@ -43,6 +45,10 @@ const String _papel = String.fromEnvironment('PAPEL');
 const String _via = String.fromEnvironment('VIA', defaultValue: 'broadcast');
 const int _segundos = int.fromEnvironment('SEGUNDOS', defaultValue: 90);
 const int _janela = int.fromEnvironment('JANELA', defaultValue: 10);
+
+/// Quantos ciclos extras de pausa e retomada o líder faz depois das três
+/// mudanças de sempre (padrão 0). Mais mudanças dão a distribuição da volta.
+const int _voltas = int.fromEnvironment('VOLTAS', defaultValue: 0);
 
 /// O teto de ida e volta por mudança (ADR-0035: seguidor aplica em < 200 ms).
 const int _tetoDoAckMs = 200;
@@ -190,6 +196,8 @@ Future<void> _percorrer(
   );
 
   final medidas = <String, double?>{};
+  final mudancas = <double>[]; // a volta de cada mudança que teve ACK
+  var mudancasSemAck = 0;
   Future<void> mudar(String nome, void Function() acao) async {
     acao();
     final seq = publicador.seq; // a mudança publica na hora, com o seq novo
@@ -197,7 +205,13 @@ Future<void> _percorrer(
       () => transporte.ackEm.containsKey(seq),
       const Duration(seconds: 5),
     );
-    medidas[nome] = voltou ? transporte.rttMs(seq) : null;
+    final rtt = voltou ? transporte.rttMs(seq) : null;
+    medidas.putIfAbsent(nome, () => rtt);
+    if (rtt == null) {
+      mudancasSemAck += 1;
+    } else {
+      mudancas.add(rtt);
+    }
     // Deixa o ciclo do 1 Hz seguir sem encavalar a próxima mudança.
     await Future<void>.delayed(const Duration(milliseconds: 300));
   }
@@ -205,6 +219,10 @@ Future<void> _percorrer(
   await mudar('proxima', sessao.proxima);
   await mudar('pausa', sessao.pausar);
   await mudar('retomada', sessao.retomar);
+  for (var i = 0; i < _voltas; i++) {
+    await mudar('pausa', sessao.pausar);
+    await mudar('retomada', sessao.retomar);
+  }
 
   // Os estados periódicos (1 Hz) por `_janela` s: quantos receberam ACK.
   final primeiro = publicador.seq + 1;
@@ -228,6 +246,10 @@ Future<void> _percorrer(
     'MEDICAO duas-pontas lider via=$_via '
     'proxima=${ms(medidas['proxima'])} pausa=${ms(medidas['pausa'])} '
     'retomada=${ms(medidas['retomada'])} '
+    'mudancas=${mudancas.length + mudancasSemAck} '
+    'mud_mediana=${mudancas.isEmpty ? '-' : ms((List<double>.of(mudancas)..sort())[mudancas.length ~/ 2])} '
+    'mud_p95=${mudancas.isEmpty ? '-' : ms((List<double>.of(mudancas)..sort())[((mudancas.length - 1) * 0.95).round()])} '
+    'mud_max=${mudancas.isEmpty ? '-' : ms(mudancas.reduce((a, b) => a > b ? a : b))} '
     'periodicos=$confirmados/$enviados '
     'rtt_min=${rtts.isEmpty ? '-' : ms(rtts.first)} '
     'rtt_mediana=${rtts.isEmpty ? '-' : ms(rtts[rtts.length ~/ 2])} '
@@ -244,6 +266,19 @@ Future<void> _percorrer(
       reason: 'a volta de "$nome" passou de $_tetoDoAckMs ms (ADR-0035)',
     );
   }
+  expect(
+    mudancasSemAck,
+    0,
+    reason: '$mudancasSemAck mudança(s) sem ACK em 5 s',
+  );
+  final pior = mudancas.reduce((a, b) => a > b ? a : b);
+  expect(
+    pior,
+    lessThanOrEqualTo(_tetoDoAckMs.toDouble()),
+    reason:
+        'a pior volta entre ${mudancas.length} mudanças foi '
+        '${pior.toStringAsFixed(1)} ms, acima de $_tetoDoAckMs ms (ADR-0035)',
+  );
   expect(confirmados, greaterThan(0), reason: 'nenhum periódico teve ACK');
 }
 
@@ -294,7 +329,7 @@ Future<void> _conferir(_Medido transporte) async {
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  const folga = Duration(seconds: _segundos * 2 + 90 + _janela);
+  const folga = Duration(seconds: _segundos * 2 + 90 + _janela + _voltas * 8);
 
   switch (_papel) {
     case 'lider':
