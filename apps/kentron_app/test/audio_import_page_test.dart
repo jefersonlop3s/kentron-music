@@ -610,7 +610,7 @@ void main() {
     expect(find.text('+7'), findsOneWidget, reason: 'a extensão com evidência');
     expect(find.text('extensão sustentada'), findsOneWidget);
     expect(find.text('ornamento (cai)'), findsOneWidget);
-    expect(find.text('micro-acorde'), findsOneWidget);
+    expect(find.text('microacorde'), findsOneWidget);
   });
 
   // ── Persistência e vínculo (F1.3 / ADR-0025) ────────────────────────────
@@ -1343,12 +1343,12 @@ void main() {
     await tester.pumpAndSettle();
     // A tela ganhou o bloco de importação do host: o resultado fica abaixo da dobra.
     await tester.scrollUntilVisible(
-      find.textContaining('Stems prontas: htdemucs_6s'),
+      find.textContaining('Stems prontos: htdemucs_6s'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
 
-    expect(find.textContaining('Stems prontas: htdemucs_6s'), findsOneWidget);
+    expect(find.textContaining('Stems prontos: htdemucs_6s'), findsOneWidget);
     expect(find.textContaining('do cache'), findsOneWidget);
     // Com os stems prontos, o caminho para o Estudo aparece (F3).
     expect(find.text('Ir para o Estudo'), findsOneWidget);
@@ -1439,7 +1439,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Cobertura: 100%'), findsOneWidget);
-    expect(find.textContaining('Linhas derrubadas: 0'), findsOneWidget);
+    expect(find.textContaining('Linhas descartadas: 0'), findsOneWidget);
   });
 
   testWidgets(
@@ -1578,7 +1578,7 @@ void main() {
     await tester.tap(find.text('Medir aderência'));
     await tester.pumpAndSettle();
 
-    expect(find.text('A letra fecha com esta gravação.'), findsOneWidget);
+    expect(find.text('A letra corresponde a esta gravação.'), findsOneWidget);
     expect(find.textContaining('não fecha'), findsNothing);
   });
 

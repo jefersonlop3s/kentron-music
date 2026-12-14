@@ -341,7 +341,7 @@
   "@audioImportHint": {
     "description": "Reassurance that analysis is on-device and offline."
   },
-  "audioImportRunning": "Analysing…",
+  "audioImportRunning": "Analyzing…",
   "@audioImportRunning": {
     "description": "Progress label while the engine analyses."
   },
@@ -349,7 +349,7 @@
   "@audioImportStageDecode": {
     "description": "Progress stage: decoding the file (Symphonia)."
   },
-  "audioImportStageAnalyse": "Analysing",
+  "audioImportStageAnalyse": "Analyzing",
   "@audioImportStageAnalyse": {
     "description": "Progress stage: tempo, key, chords, structure, dynamics."
   },
@@ -357,7 +357,7 @@
   "@audioImportStageDone": {
     "description": "Progress stage: finished."
   },
-  "audioImportFailed": "Could not analyse the audio",
+  "audioImportFailed": "Could not analyze the audio",
   "@audioImportFailed": {
     "description": "Error title when the engine refuses the file, with the reason below."
   },
@@ -452,7 +452,7 @@
   "aderenciaCoverage": "Coverage",
   "aderenciaDropped": "Dropped lines",
   "aderenciaWarning": "The lyrics look incomplete on this recording",
-  "cifraComGrade": "View score with bars",
+  "cifraComGrade": "View chord chart with bars",
   "transcricaoTitle": "Experimental transcription",
   "transcricaoButton": "Transcribe (experimental)",
   "transcricaoWarning": "No guarantee of success: the result can be wrong without warning and the time varies per song (reference: about 1 minute). Human review is required before any use.",
@@ -586,9 +586,9 @@
   "onboardingLicenseTitle": "I declare the license for the content",
   "onboardingLicenseBody": "Charts and lyrics are my responsibility; the app records the provenance (ADR-0012).",
   "onboardingMethodFiles": "Import an existing repertoire",
-  "onboardingMethodFilesDetail": "ChordPro (.cho), MusicXML and ATF/GPIF",
+  "onboardingMethodFilesDetail": "ChordPro (.cho), MusicXML and ATEX/GPIF",
   "onboardingMethodAudio": "Import an audio track",
-  "onboardingMethodAudioDetail": "The MIR engine analyses BPM, key and measure",
+  "onboardingMethodAudioDetail": "The MIR engine analyzes BPM, key and measure",
   "onboardingMethodPaste": "Paste a chart or lyrics",
   "onboardingMethodPasteDetail": "Direct text parser, no file",
   "onboardingPathBand": "Create or join a band",
