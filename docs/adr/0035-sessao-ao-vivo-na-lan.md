@@ -61,7 +61,7 @@ O usuário decidiu: **rede local, líder → seguidores, sem servidor**. Esta AD
 - **Papéis:** `PublicadorDeSessao` (snapshot 1 Hz + mudança, conta ACK por dispositivo) e `SeguidorDeSessao` (ignora `seq` atrasado, responde ACK).
 - **Tela:** botão **Rede** no leitor → **Publicar / Entrar / Desligar**; o seguidor aplica a posição respeitando **Livre/Pausado**; "N em sync" / "sem sync".
 - **Testes:** 5 do protocolo/papéis, 2 do leitor e **E2E em macOS, Android e iOS** (transporte injetado).
-- **Aberto (medição exigida):** dois aparelhos na mesma rede — o teste `integration_test/mesh_multicast_test.dart` está `skip` neste ambiente (sem rota de LAN) e deve ser rodado no Terminal do dono; a prova de ACK/posição real é o aceite.
+- **Aberto (medição exigida):** dois aparelhos na mesma rede — o teste `integration_test/mesh_multicast_test.dart` está `skip` no macOS deste ambiente (sem rota de LAN) e deve ser rodado no Terminal do dono (nos móveis ele deixou de pular em 2026-12-14 e passa no emulador Android e no simulador iOS, mas com os dois soquetes no mesmo aparelho: **não** é a prova de dois aparelhos); a prova de ACK/posição real é o aceite.
 
 
 ## Emenda proposta (2026-12-11) — transporte medido

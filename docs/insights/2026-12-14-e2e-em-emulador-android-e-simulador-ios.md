@@ -14,10 +14,10 @@
 | `links_audio_plataforma_test` | 1 passou | 1 passou | links de áudio (`{audio_*}`, `WOAS`/`WOAF` do ID3) pelo núcleo real |
 | `agenda_escala_plataforma_test` | 1 passou | 1 passou | escala por música gravada e relida da agenda real |
 | `estudo_audio_plataforma_test` | 1 passou | 1 passou | o player real (`just_audio`) toca e a posição anda: **1505 ms** no Android, **1500 ms** no iOS |
-| `mesh_multicast_test` | **pulado** | **pulado** | `skip: true` fixo no código (ver 3) |
+| `mesh_multicast_test` | 1 passou | 1 passou | transporte UDP multicast real, os dois soquetes no mesmo aparelho: o líder publica, o seguidor aplica e devolve o ACK (ver 3); **pula no macOS** |
 | `memoria_ios_test` | não se aplica | **reprovou, corrigido** (ver 2) | a guarda de memória do iOS |
 
-Total sem o pulado e sem a memória: **10 testes passaram em cada plataforma**, nenhum reprovou. Antes, a página inicial do app foi aberta em cada aparelho com `flutter run` (modo debug): a primeira tela (boas-vindas e "Import audio") aparece igual nos dois. Não se percorreu a importação pela interface (o seletor de arquivos do sistema não foi conduzido); o caminho de importação e análise está coberto pelo `motor_e2e_test`.
+Total sem a memória: **11 testes passam em cada plataforma** (os 10 da primeira rodada mais o multicast, que o `skip` escondia), nenhum reprova. Antes, a página inicial do app foi aberta em cada aparelho com `flutter run` (modo debug): a primeira tela (boas-vindas e "Import audio") aparece igual nos dois. Não se percorreu a importação pela interface (o seletor de arquivos do sistema não foi conduzido); o caminho de importação e análise está coberto pelo `motor_e2e_test`.
 
 ## 2. Achado: o teste de memória do iOS nunca poderia passar no simulador
 
@@ -33,7 +33,7 @@ Quando o teste foi escrito (2026-12-01) o app nem abria o núcleo no simulador, 
 
 ## 3. A sessão ao vivo (multicast) roda nos dois, mas não entre os dois
 
-O `mesh_multicast_test` tem `skip: true` fixo, com o motivo de 2026-12-11: o ambiente do agente não alcançava a LAN. Uma cópia descartável sem o `skip`, executada no simulador iOS e no emulador Android, **passou nas duas**: o líder publicou, o seguidor aplicou o estado `s1` e devolveu o ACK (`emSync=1`), e a posição andou para `indice=1` depois de `proxima()`. É o transporte UDP multicast real (`TransporteMulticast`), mas com **os dois soquetes no mesmo processo, no mesmo aparelho virtual**. Isso **não** prova duas máquinas. O emulador Android roda atrás de uma rede virtual própria (NAT) e, segundo o comentário do próprio teste, pode bloquear multicast (**não medido aqui**); o app só tem o transporte multicast e broadcast, e o unicast (F5.14) não existe, então não montei um líder num aparelho e um seguidor no outro. A cópia foi apagada; o `skip` do repositório **não foi mudado** (decisão do dono, abaixo).
+O `mesh_multicast_test` tinha `skip: true` fixo, com o motivo de 2026-12-11: o ambiente do agente não alcançava a LAN. Sem o `skip`, no simulador iOS e no emulador Android, **passou nas duas**: o líder publicou, o seguidor aplicou o estado `s1` e devolveu o ACK (`emSync=1`), e a posição andou para `indice=1` depois de `proxima()`. É o transporte UDP multicast real (`TransporteMulticast`), mas com **os dois soquetes no mesmo processo, no mesmo aparelho virtual**. Isso **não** prova duas máquinas. O emulador Android roda atrás de uma rede virtual própria (NAT) e, segundo o comentário do próprio teste, pode bloquear multicast (**não medido aqui**); o app só tem o transporte multicast e broadcast, e o unicast (F5.14) não existe, então não montei um líder num aparelho e um seguidor no outro. **Decisão do dono (2026-12-14): tirar o `skip` nos móveis.** O teste agora pula só fora de Android e iOS (`skip: !movel`). **Provas:** passa nos dois aparelhos virtuais; **pula no macOS** ("All tests skipped", conferido); e **reprova se o ACK quebra**: removendo o envio do ACK do seguidor em `sessao_mesh.dart` (restaurado depois, sem diferença no git), o teste reprova nos dois com "ACK voltou" (esperado ≥ 1, recebido 0).
 
 ## 4. Não coberto
 
@@ -46,5 +46,5 @@ O `mesh_multicast_test` tem `skip: true` fixo, com o motivo de 2026-12-11: o amb
 
 ## Encaminhamento
 
-- **Decisão do dono:** tirar o `skip` do `mesh_multicast_test` só para Android e iOS (passa nos dois), mantendo o pulo no macOS, ou deixar como está.
+- O medido para a ADR-0035 continua sendo a **LAN real com dois aparelhos** (F5.7): o `mesh_multicast_test` nos móveis prova o transporte e o protocolo dentro de um aparelho, não a rede entre dois.
 - A guarda de memória do iOS e o Bluetooth continuam à espera de aparelho físico (a D2 do ROADMAP).

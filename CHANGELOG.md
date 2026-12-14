@@ -1,4 +1,13 @@
 # Changelog
+## [test] O teste de multicast da sessão ao vivo deixa de pular nos móveis (2026-12-14)
+
+O `mesh_multicast_test` pulava em toda plataforma (`skip: true`) por o ambiente do
+agente não alcançar a LAN. Agora pula só fora de Android e iOS: roda e passa no
+emulador Android 16 e no simulador iOS 27.2 (o líder publica, o seguidor aplica e
+devolve o ACK, e a posição anda), pula no macOS e reprova quando o ACK do seguidor
+é removido. Os dois soquetes ficam no mesmo aparelho virtual: não é a prova de dois
+aparelhos numa rede real, que a ADR-0035 ainda exige.
+
 ## [test] Ponta a ponta no emulador Android e no simulador iOS; teste de memória do iOS corrigido (2026-12-14)
 
 A suíte de integração do app real rodou no emulador Android 16 (arm64) e no

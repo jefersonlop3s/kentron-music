@@ -1,10 +1,14 @@
 //! Prova o **transporte real** (ADR-0035): dois sockets UDP multicast no mesmo
 //! host, líder publica e o seguidor aplica + responde ACK.
 //!
-//! Roda no macOS e no simulador iOS; o emulador Android pode bloquear multicast
-//! no host — a prova de dois **aparelhos** numa rede real é outra medição.
+//! Roda no **emulador Android e no simulador iOS** (medido em 2026-12-14: passa
+//! nos dois, com os dois soquetes no mesmo aparelho virtual) e **pula no macOS**,
+//! onde o agente não alcança a LAN. Isto **não** prova dois aparelhos numa rede
+//! real: essa é outra medição, exigida pela ADR-0035 e ainda aberta.
 //!
-//!   flutter test integration_test/mesh_multicast_test.dart -d macos
+//!   flutter test integration_test/mesh_multicast_test.dart -d <emulador|simulador>
+import 'dart:io' show Platform;
+
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -14,11 +18,15 @@ import 'package:kentron_app/src/stage/sessao_mesh.dart';
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  // Exige uma **LAN real** (duas interfaces/rotas). O ambiente do agente não
-  // alcança a LAN (medido em 2026-12-11: rota de rejeição + túnel); o dono roda
-  // este teste no Terminal dele. A prova de dois aparelhos é a medição exigida
-  // pela ADR-0035 e continua aberta.
-  testWidgets('o multicast entrega o estado e o ACK', skip: true, (tester) async {
+  // No macOS o teste exige uma **LAN real** (duas interfaces/rotas), e o
+  // ambiente do agente não a alcança (medido em 2026-12-11: rota de rejeição +
+  // túnel); o dono o roda no Terminal dele, tirando o pulo. Nos móveis o
+  // aparelho virtual tem a rede dele e o teste passa (2026-12-14). A prova de
+  // dois aparelhos é a medição exigida pela ADR-0035 e continua aberta.
+  final movel = Platform.isAndroid || Platform.isIOS;
+  testWidgets('o multicast entrega o estado e o ACK', skip: !movel, (
+    tester,
+  ) async {
     final lider = await TransporteMulticast.abrir();
     final seguidor = await TransporteMulticast.abrir();
     final sessao = SessaoDePalco(musicas: const <String>['a', 'b', 'c']);
