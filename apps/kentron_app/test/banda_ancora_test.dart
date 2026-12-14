@@ -743,7 +743,10 @@ void main() {
         await Future<void>.delayed(const Duration(milliseconds: 300));
         expect(m.transporte.destinoDoHost, antes);
 
-        // Um farol da mesma banda, mas de geração que o membro já viu, não provoca sonda.
+        // Um farol da mesma banda, mas de geração que o membro já viu, não provoca
+        // sonda. Antes, deixa passar o intervalo mínimo entre sondas (500 ms): sem
+        // isso o limite de ritmo calaria a sonda e o teste passaria sem a regra.
+        await Future<void>.delayed(const Duration(milliseconds: 700));
         final antesDaGeracao = sondas.length;
         intruso.send(
           Uint8List.fromList(<int>[magiaDoFarol, ...bytesDoId, 0, 0, 0, 1]),
