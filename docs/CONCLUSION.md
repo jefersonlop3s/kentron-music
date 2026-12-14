@@ -1,5 +1,11 @@
 # Conclusões · Kentron Music Hub
 
+## Ponta a ponta no emulador Android e no simulador iOS: o que existe passa; o teste de memória do iOS estava errado (2026-12-14)
+
+**Status:** 🟢 o app real e o núcleo Rust pela ponte rodam nos dois aparelhos virtuais; 🟡 **sem aparelho físico** e **sem pareamento**, que o app ainda não tem.
+
+**Medido** ([insight](insights/2026-12-14-e2e-em-emulador-android-e-simulador-ios.md)): 10 testes de integração passaram em cada plataforma (Android 16 arm64 e iOS 27.2 arm64), incluindo `motor_e2e_test` (Dart → FFI → Rust → disco) e o player real tocando (≈ 1,5 s de posição nos dois). **Achado corrigido:** `memoria_ios_test` exigia número de `os_proc_available_memory()`, que no simulador devolve `0` (provado com um programa C puro); o teste agora tem o ramo do simulador (`--dart-define=IOS_SIMULADOR=true`) e o estrito do aparelho, provados nos dois sentidos. **Aberto:** a API num iPhone físico; a sessão ao vivo entre dois aparelhos; `mesh_multicast_test` segue com `skip` (uma cópia sem ele passou nos dois, com os dois soquetes no mesmo aparelho).
+
 ## iOS de aparelho volta a linkar: o hook passa o piso do iOS ao cargo (2026-12-14)
 
 **Status:** ✅ corrigido em `6486fce`; o app de aparelho **compila e linka**. **Não provado:** execução em iPhone físico, assinatura e instalação.

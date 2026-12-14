@@ -1,4 +1,14 @@
 # Changelog
+## [test] Ponta a ponta no emulador Android e no simulador iOS; teste de memória do iOS corrigido (2026-12-14)
+
+A suíte de integração do app real rodou no emulador Android 16 (arm64) e no
+simulador iOS 27.2 (arm64): 10 testes passaram em cada, com o núcleo Rust pela
+ponte e o player tocando. O `memoria_ios_test` exigia número de
+`os_proc_available_memory()`, que no simulador devolve 0 (provado fora do app);
+agora o simulador usa `--dart-define=IOS_SIMULADOR=true` e o aparelho segue
+estrito. A API num iPhone físico, o pareamento (que o app ainda não tem) e a
+sessão ao vivo entre dois aparelhos não foram medidos.
+
 ## [docs] Compatibilidade da ADR-0037: digest, pacotes de BLE e aparelhos declarados (2026-12-14)
 
 Medida em cópias do workspace e do app reais: a criptografia da ADR-0037 não

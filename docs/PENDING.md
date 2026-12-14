@@ -500,7 +500,7 @@ Parser ChordPro, transposição e testes dourados já integrados à `main`; o re
 
 - [ ] Adicionar verificação de licenças para dependências Dart/Flutter no pipeline local (`cargo-deny` cobre apenas Rust).
 
-- [ ] Teste de fumaça do app Flutter em dispositivo real (Android/iOS).
+- [ ] Teste de fumaça do app Flutter em dispositivo real (Android/iOS). **Em emulador e simulador, feito em 2026-12-14** ([insight](insights/2026-12-14-e2e-em-emulador-android-e-simulador-ios.md)): 10 testes de integração passam no Android 16 arm64 e no iOS 27.2 arm64. **Falta o aparelho físico**, em particular `memoria_ios_test` sem o `define` do simulador (a API de memória do iOS devolve 0 no simulador).
 
 - [ ] Revisar traduções de es-419, pt-BR e en-US com falantes nativos.
 
