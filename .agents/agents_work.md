@@ -27,14 +27,6 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### agente/adr-0037-pareamento — ADR-0037 (proposta): pareamento da banda por QR, aprovação do líder e sessão cifrada
-- **Início**: 2026-12-14 01:51 (UTC) · **Última atualização**: 2026-12-14 01:51 (UTC)
-- **Repositórios**: app-music · **Branches**: `claude/repo-analysis-setup-7f04db` · **Worktrees**: este
-- **Demanda**: requisito do dono (2026-12-13): pareamento por Wi-Fi/Bluetooth, QR por banda com aprovação do líder, QR temporário e membro permanente até sair/ser removido, tudo criptografado (dados e lojas). Só documentação: ADR proposta, ROADMAP, E-006 F5, PENDING, CHANGELOG. Nenhum código do app.
-- **Paths sob edição**: `docs/adr/0037-*.md`, `docs/adr/ADR-INDEX.md`, `docs/adr/0035-*.md` e `docs/adr/0022-*.md` (uma linha de revisão cada), `docs/ROADMAP.md`, `docs/epics/E-006-palco-conectado.md`, `docs/PENDING.md`, `CHANGELOG.md`
-- **Status**: em andamento
-- **PRs**: nenhum (push é ato do dono)
-
 
 ### opencode/port-invariantes — invariantes e v2 no app
 - **Início**: 2026-12-13 18:52 (UTC) · **Última atualização**: 2026-12-13 19:05 (UTC)
@@ -325,6 +317,17 @@ A sessão `cline/3ff0f` foi encerrada e está em "Concluído recentemente".
 - **Status**: **encerrada pelo dono em 2026-11-29 — "não trabalharemos daqui"**; a demanda **segue aberta** e foi **liberada para outra sessão** (folha de decisões, item 12, 2026-11-27). · **PRs**: —
 
 ## 🟢 Concluído recentemente
+
+### agente/adr-0037-pareamento — ADR-0037 (proposta): pareamento da banda por QR, aprovação do líder e sessão cifrada
+- **Início**: 2026-12-14 01:51 (UTC) · **Última atualização**: 2026-12-14 01:54 (UTC)
+- **Repositórios**: app-music · **Branches**: `claude/repo-analysis-setup-7f04db` · **Worktrees**: este
+- **Demanda**: requisito do dono (2026-12-13): pareamento por Wi-Fi/Bluetooth, QR por banda com aprovação do líder, QR temporário e membro permanente até sair/ser removido, tudo criptografado (dados e lojas). Só documentação: ADR proposta, ROADMAP, E-006 F5, PENDING, CHANGELOG. Nenhum código do app.
+- **Paths sob edição**: nenhum (entregue). Eram: `docs/adr/0037-*.md`, `docs/adr/ADR-INDEX.md`, `docs/adr/0035-*.md` e `docs/adr/0022-*.md` (uma linha de revisão cada), `docs/ROADMAP.md`, `docs/epics/E-006-palco-conectado.md`, `docs/PENDING.md`, `CHANGELOG.md`
+- **Status**: ADR **proposta** entregue e na `main`; **aguarda o aceite do dono**; **não publicado** (push é ato do dono). Nada implementado
+- **PRs**: nenhum (push é ato do dono)
+
+**Feito (`0957d09`):** ADR-0037 (proposta) com handshake Noise XK, aprovação com código de 4 dígitos, membro permanente, troca de época ao remover, sessão cifrada, unicast depois do pareamento e Bluetooth só para descoberta/pareamento; pontos P1–P8 e spikes S7 (Bluetooth) e S8 (cripto e rede). Propagada em ADR-INDEX, ADR-0022/0035 (seção de revisão proposta), ROADMAP (passo 5, D5), E-006 (F5.11–F5.15), PENDING e CHANGELOG.
+**Aberto, do dono:** D5 (aceitar a ADR-0037) e P1–P8. Antes de qualquer código: spikes S7 e S8 em aparelhos reais.
 
 ### agente/alpha-banda-roadmap — ROADMAP corrigido e o caminho do alpha da banda (E-006 F5)
 - **Início**: 2026-12-14 01:38 (UTC) · **Última atualização**: 2026-12-14 01:41 (UTC)
