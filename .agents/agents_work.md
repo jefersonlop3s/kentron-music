@@ -318,18 +318,19 @@ A sessão `cline/3ff0f` foi encerrada e está em "Concluído recentemente".
 ## 🟢 Concluído recentemente
 
 ### agente/l10n-revisao-nativa — R1-D: revisão nativa pt/en/es + fechamento da E-004 F7/F8
-- **Início**: 2026-12-13 23:54 (UTC) · **Última atualização**: 2026-12-14 00:07 (UTC)
-- **Repositórios**: `app-music` (`main` = `61cdad6`, `--ff-only`) · **Branches**: `claude/repo-analysis-setup-7f04db` (integrada na `main`; checkout em uso, não apaguei) · **Worktrees**: `.claude/worktrees/repo-analysis-setup-7f04db`
+- **Início**: 2026-12-13 23:54 (UTC) · **Última atualização**: 2026-12-14 00:18 (UTC)
+- **Repositórios**: `app-music` (`main` = `34f30b4` + este registro, `--ff-only`) · **Branches**: `claude/repo-analysis-setup-7f04db` (integrada na `main`; checkout em uso, não apaguei) · **Worktrees**: `.claude/worktrees/repo-analysis-setup-7f04db`
 - **Demanda**: ordem do dono (2026-12-13): concluir a revisão nativa pt/en/es (portão R1-D) corrigindo direto nos ARBs, e fechar a F7 (l10n) e a F8 (revisão do dono) da E-004.
 - **Paths sob edição**: nenhum (entregue).
-- **Status**: concluído **em parte, sem fechar o R1-D**; **não publicado** (push é ato do dono). · **PRs**: nenhum.
+- **Status**: **concluído**: o dono confirmou a revisão no chat (2026-12-13) e o R1-D e a E-004 F7.3 fecharam (`34f30b4`); a F8.2 segue aberta; **não publicado** (push é ato do dono). · **PRs**: nenhum.
 
 **Feito:**
 - **Revisão (`3249ec4`)** — 591 mensagens lidas em en·pt·es; **104 valores em 88 chaves** corrigidos direto nos ARBs (en 6 · pt 27 · es 71), sem criar nem remover chave; 4 asserções de teste atualizadas. es-419 em tuteo, `cifra`→`cifrado` no es, calques/falsos amigos, gênero, en-US, `Vamp`, `ATEX/GPIF`.
 - **Documentação (`26a571c`, `61cdad6`)** — guia com o resultado e **12 julgamentos não aplicados** para o dono; E-004 F7.1 marcada fechada e **F7.3** (aceite do dono) aberta; PENDING, ROADMAP, CONCLUSION e CHANGELOG.
 - **Achado de passagem (`ecf967c`)** — a `main` reprovava na guarda docrefs (13 links mortos); corrigido sem `HARNESS_SKIP`.
 - **Validação** — `check_arb` ok; `verificar_l10n --tudo` e `--autoteste` ✅; `flutter analyze` sem problemas; `flutter test` 329 passam, 5 pulados (retratos, só com `RETRATO=true`), 0 falham (a 1ª rodada teve 1 falha de ambiente: faltava compilar o `libkentron_ffi`).
-- **Aberto**: aceite do dono (pt-BR) e leitura de falante nativo de en-US e es-419 (R1-D e F7.3); **F8.2** (banda/palco/FOH/workstation dependem de E-006/R3; sem tela real de onboarding); os 12 julgamentos do guia.
+- **Aceite (`34f30b4`)** — "Confirmo a revisão": ROADMAP R1-D e E-004 F7.3 `[x]`, F7 fechada; limite escrito: sem leitura de falante nativo de en-US e es-419 registrada.
+- **Aberto**: **F8.2** (banda/palco/FOH/workstation dependem de E-006/R3; sem tela real de onboarding); os 12 julgamentos de conteúdo do guia (resíduo no PENDING, decisão do dono).
 
 ### opencode/e002-gate-mix — descritor em Rust/ONNX e triagem de mix instrumental
 - **Início**: 2026-12-12 (sessão contínua) · **Última atualização**: 2026-12-13 11:33 (UTC)
