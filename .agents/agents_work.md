@@ -27,13 +27,6 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### agente/e004-f8-2-ajustes — E-004 F8.2: tira do mock de Ajustes o que a tela real já tem
-- **Início**: 2026-12-14 00:52 (UTC) · **Última atualização**: 2026-12-14 00:52 (UTC)
-- **Repositórios**: app-music · **Branches**: `claude/repo-analysis-setup-7f04db` · **Worktrees**: `.claude/worktrees/repo-analysis-setup-7f04db`
-- **Demanda**: ordem do dono (2026-12-13/14): avançar a F8.2 nas partes que já têm dado real (ADR-0024 §4). Só o Ajustes tem tela real equivalente; banda, palco, workstation e FOH dependem de E-006/R3 e o onboarding não tem tela real. **Corte decidido por mim (default):** sai do mock o que o `ajustes_page.dart` já cobre (eixos 01 idioma e 02 notação, acesso rápido, Sobre); ficam como alvo os eixos 03–05 (idioma da letra, projeção, fuso), o diagnóstico/cache e "reiniciar onboarding", que não existem no produto.
-- **Paths sob edição**: `apps/kentron_app/lib/src/preview/screens/settings_screen.dart`, `apps/kentron_app/lib/src/preview/mock_data.dart` (`kI18nAxes`), `apps/kentron_app/test/preview_test.dart`, chaves órfãs `settings*` nos ARBs de `packages/core_l10n/lib/l10n/`, `docs/epics/E-004-previa-navegavel-das-telas.md`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`.
-- **Status**: em andamento.
-- **PRs**: nenhum (push é ato do dono)
 
 ### opencode/port-invariantes — invariantes e v2 no app
 - **Início**: 2026-12-13 18:52 (UTC) · **Última atualização**: 2026-12-13 19:05 (UTC)
@@ -324,6 +317,19 @@ A sessão `cline/3ff0f` foi encerrada e está em "Concluído recentemente".
 - **Status**: **encerrada pelo dono em 2026-11-29 — "não trabalharemos daqui"**; a demanda **segue aberta** e foi **liberada para outra sessão** (folha de decisões, item 12, 2026-11-27). · **PRs**: —
 
 ## 🟢 Concluído recentemente
+
+### agente/e004-f8-2-ajustes — E-004 F8.2: tira do mock de Ajustes o que a tela real já tem
+- **Início**: 2026-12-14 00:52 (UTC) · **Última atualização**: 2026-12-14 00:57 (UTC)
+- **Repositórios**: app-music · **Branches**: `claude/repo-analysis-setup-7f04db` · **Worktrees**: `.claude/worktrees/repo-analysis-setup-7f04db`
+- **Demanda**: ordem do dono (2026-12-13/14): avançar a F8.2 nas partes que já têm dado real (ADR-0024 §4). Só o Ajustes tem tela real equivalente; banda, palco, workstation e FOH dependem de E-006/R3 e o onboarding não tem tela real. **Corte decidido por mim (default):** sai do mock o que o `ajustes_page.dart` já cobre (eixos 01 idioma e 02 notação, acesso rápido, Sobre); ficam como alvo os eixos 03–05 (idioma da letra, projeção, fuso), o diagnóstico/cache e "reiniciar onboarding", que não existem no produto.
+- **Paths sob edição**: nenhum (entregue). Eram: `apps/kentron_app/lib/src/preview/screens/settings_screen.dart`, `apps/kentron_app/lib/src/preview/mock_data.dart` (`kI18nAxes`), `apps/kentron_app/test/preview_test.dart`, chaves órfãs `settings*` nos ARBs de `packages/core_l10n/lib/l10n/`, `docs/epics/E-004-previa-navegavel-das-telas.md`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`.
+- **Status**: concluído **em parte, de propósito**; **não publicado** (push é ato do dono). A F8.2 segue aberta.
+- **PRs**: nenhum (push é ato do dono)
+
+**Feito:**
+- **Corte (`f1cbe97`)** — saíram do mock de Ajustes os eixos 01/02, o acesso rápido e o Sobre (a tela real os tem, com teste); `kI18nAxes` perdeu 2 entradas; 7 chaves `settings*` órfãs saíram do ARB (591 → 584). Teste novo em `preview_test.dart` que reprova com o mock anterior (provado). `flutter test` 330, `analyze` limpo. Regressão pega no caminho: pílula que estourava a linha em 42 px.
+- **Registros (`16cb12a`)** — E-004, PENDING, CONCLUSION, CHANGELOG. Achado: **52 chaves do ARB sem uso** (7 revisadas no R1-D) → item no PENDING, decisão do dono.
+- **Aberto**: banda, palco, workstation e FOH (E-006/R3); onboarding sem tela real; no Ajustes, eixos 03–05, diagnóstico/cache e "reiniciar onboarding" (sem produto).
 
 ### agente/l10n-revisao-nativa — R1-D: revisão nativa pt/en/es + fechamento da E-004 F7/F8
 - **Início**: 2026-12-13 23:54 (UTC) · **Última atualização**: 2026-12-14 00:50 (UTC)
