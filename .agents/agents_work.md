@@ -27,6 +27,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### agente/alpha-banda-roadmap — ROADMAP corrigido e o caminho do alpha da banda (E-006 F5)
+- **Início**: 2026-12-14 01:38 (UTC) · **Última atualização**: 2026-12-14 01:38 (UTC)
+- **Repositórios**: app-music · **Branches**: `claude/repo-analysis-setup-7f04db` · **Worktrees**: este
+- **Demanda**: pedido do dono (2026-12-13): corrigir o ROADMAP e rever tudo o que liga os pontos para um alpha que sustente a banda inteira com as cifras do evento, de ponta a ponta. Só documentação e dois comentários de código; nenhuma mudança de comportamento do app.
+- **Paths sob edição**: `docs/ROADMAP.md`, `docs/epics/E-006-palco-conectado.md`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`, comentários em `apps/kentron_app/lib/src/stage/ensaio_page.dart` e `sessao_de_palco.dart`
+- **Status**: em andamento
+- **PRs**: nenhum (push é ato do dono)
+
 
 ### opencode/port-invariantes — invariantes e v2 no app
 - **Início**: 2026-12-13 18:52 (UTC) · **Última atualização**: 2026-12-13 19:05 (UTC)
