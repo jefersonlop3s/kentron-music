@@ -1,6 +1,6 @@
 # E-006 · Palco conectado: regência por cues, mesh local e FOH
 
-**Aberto em 2026-11-30** pelo replanejamento do brief. Estado: **aceito pelo dono em 2026-12-01** — as telas existem na prévia ([E-004](E-004-previa-navegavel-das-telas.md)); a rede e o relógio de palco **não existem** (`band_mesh`, `stage_clock`, `trust_safety` são crates planejados; hoje o único `mir_*` real é o `mir_engine`). Este épico agrega o que a [R2](../ROADMAP.md) e a [R3](../ROADMAP.md) já apontam como direção, com o contrato de UX do brief e os números de aceite que o dono escreveu no checklist R1-D.
+**Aberto em 2026-11-30** pelo replanejamento do brief. Estado: **aceito pelo dono em 2026-12-01** — as telas existem na prévia ([E-004](E-004-previa-navegavel-das-telas.md)). **Corrigido em 2026-12-13:** a **sessão ao vivo na LAN existe** (protocolo, transporte por broadcast, líder e seguidor, ACK e o botão Rede no leitor — [ADR-0035](../adr/0035-sessao-ao-vivo-na-lan.md), em Dart, entregue em 2026-12-11); o que **não existe** é o relógio de palco, os cues, o failover e o FOH, e os crates `band_mesh`, `stage_clock` e `trust_safety` são planejados (hoje o único `mir_*` real é o `mir_engine`). **O alpha da banda é a fase F5 deste épico.** Este épico agrega o que a [R2](../ROADMAP.md) e a [R3](../ROADMAP.md) já apontam como direção, com o contrato de UX do brief e os números de aceite que o dono escreveu no checklist R1-D.
 
 ## Objetivo
 
@@ -8,7 +8,7 @@ Entregar o **palco ao vivo conectado**: a banda executa o setlist na rede local,
 
 ## Contratos e decisões de origem
 
-- **ADR-0022** (identidade, sincronização e backup — proposta): identidade por perfil/chave de dispositivo, sync por Matrix (estado) + Iroh (efêmero/LAN), ingresso por QR — sustentação da tela Banda.
+- **ADR-0022** (identidade, sincronização e backup — **aceita em 2026-12-11**; a sessão ao vivo na LAN segue a ADR-0035): identidade por perfil/chave de dispositivo, sync por Matrix (estado) + Iroh (efêmero/LAN), ingresso por QR — sustentação da tela Banda.
 - **ADR-0015** (desktop + palco por URL): a tela de projeção continua abrindo por URL (`?projecao=`/`?palco=`).
 - **Checklist R1-D do brief** (números do dono): ACK < 2 ms na LAN; failover de líder < 800 ms sem parar o Master Clock; descoberta < 1,5 s sem servidor; modo avião mantém a cifra e os próximos compassos em cache; fechar/reabrir restaura setlist/tom/posição.
 - **E-001** (rótulo de trecho/tempo da letra) alimenta a "frase litúrgica" e o próximo movimento no palco.
@@ -56,11 +56,34 @@ O músico pode estar **fora do sync** (leitura atrasada, olhando a cifra) e prec
 - [ ] **F4.3** Túneis de mídia: OpenLyrics/OpenLP (existe export), Holyrics (matriz de compatibilidade — pendência da R1-B) e OBS (obs-websocket fica para a R3.3 do ROADMAP — **não** antecipar sem spike).
 - [ ] **F4.4** Telemetria FOH (LUFS por linha, mutes, cenas) — depende do estado real do áudio no palco; **abstem** onde não mede.
 
+### F5 · Alpha da banda: o corte mínimo para a banda inteira ler o evento (requisito do dono, 2026-12-13)
+
+**Requisito do dono (2026-12-13):** um alpha que **sustente a banda inteira com as cifras do evento** e seja **funcional de ponta a ponta**. *Alpha*, no sentido da [ADR-0021](../adr/0021-estagios-de-entrega-build-alpha-release.md): pacote instalável `0.1.0-alpha.N` para testadores nomeados — **não é release**. O mapa passo a passo e as decisões do dono estão no [ROADMAP](../ROADMAP.md); aqui ficam as subtarefas, cada uma com a medida que a abriu.
+
+**Como foi medido (2026-12-13):** leitura do código com `grep` e **um teste descartável de três casos** (rodado com `flutter test`, três passaram, e o arquivo foi removido — não está no repositório; os casos estão descritos abaixo para refazer). Onde a medida é só leitura, a linha diz "lido, não exercitado".
+
+- [ ] **F5.1 · O conteúdo do evento em todos os aparelhos — DECISÃO DO DONO PENDENTE (D1 no ROADMAP).** A sessão da ADR-0035 move **só id e posição** (§3: "sem cifra/letra no pacote"; o conteúdo "vem do pacote de agenda local"). **Hoje não há caminho decidido para a cifra do evento chegar ao aparelho de cada músico.** O que existe é Backup/Restaurar ([ADR-0034](../adr/0034-backup-restauracao-e-agenda-no-calendario.md)), e ele **não acompanha o evento**: o catálogo é por item e a agenda é **um arquivo por evento** (`setlists/<evento>.json`, `crates/kentron_ffi/src/backup.rs`), sem vínculo com as obras dele — marcar o evento não leva as músicas. O padrão da tela (`selecaoPadrao`) marca **todo** o texto e **toda** a agenda, então o backup padrão as leva. Sem esta decisão o alpha não fecha.
+- [ ] **F5.2 · O tom do evento chega ao leitor.** `ExecucaoAgenda` tem `tom` (`bridge.rs`), mas `agenda_page.dart:156-157` e `ensaio_page.dart:158-160` repassam **só o `songId`**, e o `SongReaderPage` não tem parâmetro de tom por música (lido, não exercitado). O músico abre a obra no tom que ela tem salvo, **não** no que o evento definiu. Teste a escrever primeiro: evento com tom diferente do salvo na obra; reprova hoje.
+- [ ] **F5.3 · A sessão aguenta uma banda de verdade.** Três defeitos **medidos** em `SeguidorDeSessao`/`PublicadorDeSessao` (`sessao_mesh.dart`), com o transporte em memória:
+  - **(a) Líder novo é ignorado.** O seguidor compara só o `seq`. Depois do estado `seq 50` da sessão `s1` (música `b`), o estado `seq 1` da sessão `s2` (música `c`) **não mudou nada**: o seguidor seguiu em `musica=b sessao=s1`. Trocar o líder à mão (Publicar em outro aparelho) fica surdo até o `seq` do novo passar o do antigo; a 1 Hz, uma hora de sessão já são ~3 600.
+  - **(b) Duas sessões na mesma rede se misturam.** O seguidor que estava em `sala-1` (`seq 5`) passou para `sala-2` (`seq 6`) **sem ter entrado nela**: não há filtro por `sessao`.
+  - **(c) O ACK não diz a verdade.** O seguidor responde ACK antes de saber se tem a obra: o líder contou `emSync = 1` com um seguidor **sem a música**. E `_aplicarRede` (`song_reader_page.dart`) **descarta em silêncio** quando o id não está na lista (lido, não exercitado) — nem o seguidor nem o líder ficam sabendo. A ADR-0035 §4 diz o contrário: "não se finge que chegou".
+  - **Alvo:** o seguidor só segue a sessão em que entrou; líder novo assume (sessão nova reinicia o `seq`); ACK só quando a obra abre; o seguidor mostra **"falta esta música: X"** e o líder vê quem não tem. Cada item com teste que reprova hoje.
+- [ ] **F5.4 · Permissões de rede nas plataformas do alpha.** Medido nos arquivos — o **efeito** em aparelho e em build Release **não foi medido**: iOS `Info.plist` sem nenhuma chave `NS*UsageDescription` (rede local incluída); macOS `Release.entitlements` com sandbox **ligado** e **zero** chaves de rede (o `DebugProfile` roda sem sandbox e tem `network.server`); Android só `INTERNET`. A ADR-0035 já pede, no onboarding da sessão, a regra de firewall do Windows (UDP 40485) e o gate de rede local do macOS.
+- [ ] **F5.5 · A posição dentro da música (seção).** O protocolo tem o campo `secao`, mas o líder **não o preenche** (`publicar()`) e a `SessaoDePalco` não tem noção de seção: hoje a banda acompanha **a música**, não o ponto da cifra. Decidir se o alpha exige seção (D3).
+- [ ] **F5.6 · A projeção segue o líder.** `projection_page.dart` e `projection_bootstrap.dart` não leem a sessão (`grep -i 'sessao|SessaoDePalco|Seguidor'`: 0). No alpha a projeção segue **manual** (R1-B, provada no OBS) salvo decisão em contrário; o monitor de projeção é a F4.1.
+- [ ] **F5.7 · A prova em rede real, com o app nos aparelhos da banda.** O E2E em macOS, Android e iOS usa **transporte injetado**; a única prova em LAN real foi o **app macOS (líder) × um probe PowerShell** na VM Windows (2026-12-11); `mesh_multicast_test` está `skip`. **Nenhuma medição com dois ou mais aparelhos rodando o app.** É o aceite (a) deste épico.
+- [ ] **F5.8 · O pacote chega a cada aparelho.** Android: APK por `scripts/build-android-apk.sh` (sideload) — entregue. iOS: **nenhum caminho registrado** (TestFlight ou conta de desenvolvedor Apple: 0 ocorrências no PENDING). Desktop: macOS roda (E2E de 2026-12-11) e o Windows está "em preparação" (ADR-0035), mas a [ADR-0015](../adr/0015-alvos-desktop-e-tela-de-palco-por-url.md) põe os alvos desktop **depois** da release da R1 — alpha com notebook exige emenda. O dono diz quais aparelhos a banda tem (D2).
+- [ ] **F5.9 · Roteiro e execução do ensaio do alpha.** Roteiro por escrito com critérios medíveis, reaproveitando os números que o dono já escreveu — **ACK < 2 ms** (checklist R1-D) e **seguidor aplica em < 200 ms** (ADR-0035); descoberta e failover ficam fora do alpha — e execução com a banda. É o R1-C da [ADR-0009](../adr/0009-portao-inicial-da-r1-alpha-antes-do-piloto.md) redefinido para a banda inteira (D4).
+- [ ] **F5.10 · A primeira abertura.** A biblioteca nasce vazia; o importador do repertório (313 músicas) e o onboarding de 3 telas estão "aprovados, não implementados" ([PENDING](../PENDING.md)). Se a F5.1 for Backup/Restaurar, o **Restaurar** é a primeira abertura da banda; decidir o que mais entra.
+
+**Fora do alpha (proposto, aguarda aceite do dono):** Master Clock e cues (F3); failover automático (F2.3) — no alpha a troca de líder é **manual**, depois da F5.3; payload de cifras na LAN (F2.4), salvo a decisão D1; modo avião e cache além do que o app já faz offline (F2.5); FOH e telemetria (F4.4); Matrix, contas e chat (ADR-0022, R2 persistente).
+
 ## Mapa de integração (tela do brief → contrato → estado)
 
 | Tela (brief) | Contrato | Existe? |
 |---|---|---|
-| Banda P2P (topologia/QR/failover) | `band_mesh` (ADR-0022) | **não** — crate a criar |
+| Banda P2P (topologia/QR/failover) | sessão LAN (ADR-0035) + `band_mesh` (ADR-0022, plano persistente) | a **sessão LAN existe** (Dart: líder → seguidores, ACK); topologia, QR, failover e o crate `band_mesh` **não** |
 | Palco ao vivo (cue/HUD/banda) | `stage_clock` + `band_mesh` + `mir_engine` (grade) | grade **existe**; clock/mesh não |
 | Workstation / Foco stand | `stage_clock` + desktop (ADR-0015) | não |
 | Projeção & FOH | `projection_page` + OpenLyrics + OBS (R3.3) | projeção por URL **entregue**; FOH não |
@@ -68,8 +91,8 @@ O músico pode estar **fora do sync** (leitura atrasada, olhando a cifra) e prec
 
 ## Dependências
 
-- **ADR-0022** aceita (identidade/sync) antes de F2; **spike S4** (Matrix/Push) do ROADMAP.
-- **Sessão ao vivo:** [ADR-0035](../adr/0035-sessao-ao-vivo-na-lan.md) **proposta** (2026-12-11) — UDP multicast, sem conta; substitui a parte LAN da ADR-0022 no escopo da sessão. **Aguardando aceite do dono.**
+- **ADR-0022** aceita (2026-12-11) para identidade, Matrix e backup (o plano persistente da R2); o **spike S4** (Matrix/Push) barra **só** essa parte — **não** a sessão LAN da ADR-0035.
+- **Sessão ao vivo:** [ADR-0035](../adr/0035-sessao-ao-vivo-na-lan.md) **aceita pelo dono em 2026-12-11**, com a emenda do transporte por **broadcast** da sub-rede (também aceita; o multicast ficou opcional) — sem conta; substitui a parte LAN da ADR-0022 no escopo da sessão. Núcleo entregue (ver F2.6).
 - **S2** (sincronia de tempo) antes de F3.
 - **E-005** para a harmonia/grade reais no palco.
 - **Rede física do dono** (Wi-Fi sem internet, dispositivos da banda) para medir os números do checklist.
@@ -79,6 +102,7 @@ O músico pode estar **fora do sync** (leitura atrasada, olhando a cifra) e prec
 - **(a)** Dois dispositivos reais + projeção executam um setlist completo **offline**, com ACK, transposição sincronizada e failover medido (< 800 ms).
 - **(b)** Nenhum dado de terceiro trafega sem declaração (payload é a cifra do usuário; termo §6/§12.2).
 - **(c)** Os números do checklist R1-D rodados e publicados (latência média, drift, recuperação após fechamento).
+- **(d) Alpha da banda (F5):** a banda inteira, em aparelhos reais na mesma rede, lê o **mesmo setlist do evento, na mesma música e no tom do evento**, troca de líder à mão sem reiniciar a sessão, vê quem está sem a música, e nada se perde ao fechar e reabrir — medido em ensaio com a banda (F5.9).
 
 ## Referências
 

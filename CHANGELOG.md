@@ -1,4 +1,14 @@
 # Changelog
+## [docs] ROADMAP corrigido e o alpha da banda mapeado de ponta a ponta (2026-12-13)
+
+O ROADMAP e a E-006 diziam que a ADR-0022 era proposta e que a rede não existia; as
+ADRs 0022 e 0035 foram aceitas em 2026-12-11 e a sessão LAN está entregue. A R1-C
+deixa de constar como feita (o ensaio não rodou). Entram o mapa do alpha da banda
+(11 passos, 4 decisões do dono) e a fase F5 da E-006, com três defeitos da sessão
+medidos (líder novo ignorado, duas sessões se misturam, ACK sem a obra), o tom do
+evento que não chega ao leitor e as permissões de rede ausentes. Sem mudança de
+comportamento do app.
+
 ## [ui] Prévia: o Ajustes do mock perde o que o app real já tem (E-004 F8.2) (2026-12-13)
 
 Pela ADR-0024 §4 a tela da prévia sai quando é ligada ao dado real. Do mock de

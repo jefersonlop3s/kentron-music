@@ -1,5 +1,24 @@
 # Conclusões · Kentron Music Hub
 
+## ROADMAP corrigido e o alpha da banda mapeado de ponta a ponta (2026-12-13)
+
+**Status:** 🟡 diagnóstico e plano, **sem mudança de comportamento do app**. O alpha da banda **não está pronto**: este registro diz o que o ROADMAP afirmava errado e o que falta, com a medida.
+
+### O que estava errado nos registros
+- **ROADMAP:** a linha da E-006 dizia ADR-0022 "proposta, sem aceite" e a sessão LAN como "a criar". As ADRs 0022 e 0035 foram **aceitas em 2026-12-11** (cabeçalhos das duas) e a sessão LAN está entregue. A R1-C constava `[x]` com o ensaio **não executado** (PENDING: "resta o ensaio do alpha"; a ADR-0021 já listava essa dívida).
+- **E-006:** dizia que a rede "não existe" e a ADR-0035 "proposta, aguardando aceite".
+- **PENDING:** o item do sync dizia "inexistente: sessão entre aparelhos"; o onboarding dependia da ADR-0020, substituída pela ADR-0023.
+- **Código:** dois comentários (`ensaio_page.dart`, `sessao_de_palco.dart`) ainda diziam que a sessão ao vivo não existe.
+
+### Evidências (2026-12-13)
+- **Teste descartável de três casos**, rodado com `flutter test` ("All tests passed") e **removido** — não está no repositório; os casos estão descritos na E-006 F5.3 para refazer. Saídas: após o estado `seq 50` da sessão `s1`, o estado `seq 1` da sessão `s2` deixou o seguidor em `musica=b sessao=s1`; com um seguidor sem a música `x`, o líder contou `emSync = 1`; o seguidor da `sala-1` (`seq 5`) passou a `sala-2` (`seq 6`).
+- **Leitura do código (não exercitada):** `agenda_page.dart:156-157` e `ensaio_page.dart:158-160` repassam só o `songId`; `_aplicarRede` descarta em silêncio a obra ausente; `publicar()` não preenche `secao`; a projeção não referencia a sessão (`grep`: 0).
+- **Arquivos de plataforma:** `Info.plist` sem `NS*UsageDescription`; `Release.entitlements` do macOS com sandbox e zero chaves de rede; `AndroidManifest.xml` só com `INTERNET`.
+- **Backup:** a agenda é um arquivo por evento (`setlists/<evento>.json`) e as obras são itens à parte no catálogo (`backup.rs`).
+
+### O que não foi feito nem medido
+Nenhuma correção; nenhum aparelho real; o efeito das permissões em Release; e o caso do ACK foi medido na classe, não na tela. O alpha só fecha com a decisão D1 do dono e a prova em rede real (E-006 F5.7).
+
 ## E-004 F8.2 · Ajustes: a parte que já é produto saiu do mock (2026-12-13)
 
 **Status:** 🟡 parcial, de propósito; a **F8.2 segue aberta** (ver o que resta abaixo).

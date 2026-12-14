@@ -14,13 +14,46 @@ Fonte da verdade: os épicos em [`docs/epics/`](epics/README.md). **O mapa de re
 | Ordem | Épico | Por que nesta posição | Release |
 |---|---|---|---|
 | **1º** | [E-005 — Integração do motor no app](epics/E-005-integracao-do-motor-no-app.md) | A maior lacuna medida (*"motor forte, produto raso"*): o motor existe por CLI (24 módulos) e não chega à tela. **Sem bloqueio externo** — é o que transforma a base em produto. | R4 |
-| **2º** | [E-004 — Prévia navegável das telas](epics/E-004-previa-navegavel-das-telas.md) | F1–F7 entregues (**F7 — l10n, o portão para qualquer tela virar produto — fechou em 2026-12-13** com o aceite do dono); F8.1 (revisão do dono) fechada e **F8.2 (remoção) aberta**. É o alvo visual das integrações e sai tela a tela com E-005/E-006. | R1 |
+| **2º** | [E-004 — Prévia navegável das telas](epics/E-004-previa-navegavel-das-telas.md) | F1–F7 entregues (**F7 — l10n, o portão para qualquer tela virar produto — fechou em 2026-12-13** com o aceite do dono); F8.1 (revisão do dono) fechada e **F8.2 (remoção) aberta** — o Ajustes já perdeu o que o app real tem (2026-12-13); banda, palco, workstation e FOH dependem da E-006. É o alvo visual das integrações e sai tela a tela com E-005/E-006. | R1 |
 | **3º** | [E-001 — Registro do evento e alinhamento métrico](epics/E-001-registro-do-evento-e-alinhamento-metrico.md) | Em andamento (F1/F2/F2b/F2c entregues em `mir_engine`); alimenta a letra na cifra de E-005 e a etapa 5 da R4. | R4 |
-| **4º** | [E-006 — Palco conectado](epics/E-006-palco-conectado.md) | Endereça R2/R3, mas depende da **ADR-0022 (proposta, sem aceite)**, do spike S4 e do crate `band_mesh` (a criar) — custo alto e pré-requisitos abertos. | R2 · R3 |
+| **4º** | [E-006 — Palco conectado](epics/E-006-palco-conectado.md) | Endereça R2/R3. **ADR-0022 e ADR-0035 aceitas em 2026-12-11**; a **sessão LAN existe** (líder → seguidores, ACK, em Dart); faltam Master Clock, cues, failover e FOH (crates `stage_clock` e `band_mesh` ainda a criar), e o spike S4 só barra Matrix/Push. **O alpha da banda é uma fatia desta frente** — [E-006 · F5](epics/E-006-palco-conectado.md). | R2 · R3 |
 | **5º** | [E-003 — Design das telas](epics/E-003-design-das-telas.md) | Absorvido no escopo de telas por E-004 (a ADR-0020 foi substituída pela ADR-0023); encerra junto com a F7. | R1 |
 | **6º** | [E-002 — Identidade de instrumento](epics/E-002-identidade-de-instrumento.md) | **Bloqueado por material** (biblioteca própria a instalar — obrigado); exige a ADR-0019 (direção aceita). | R4 |
 
 **Ressalva de leitura:** a ordem é de **início de execução**; frentes longas (E-005, E-006) caminham em paralelo com frentes curtas (E-004 F7). As dependências que a sustentam estão declaradas em cada épico e reconfirmadas nas seções R2/R3/R4 abaixo.
+
+---
+
+## 🎯 Alpha da banda: o caminho de ponta a ponta
+
+**Requisito do dono (2026-12-13):** um alpha que **sustente a banda inteira com as cifras do evento** e seja **funcional de ponta a ponta**. *Alpha*, no sentido da [ADR-0021](adr/0021-estagios-de-entrega-build-alpha-release.md): pacote instalável `0.1.0-alpha.N` para testadores nomeados — **não é release**. O pedido **amplia** o R1-C da [ADR-0009](adr/0009-portao-inicial-da-r1-alpha-antes-do-piloto.md) (ensaio assistido de um leitor) para a **banda inteira em rede local**, o que puxa para dentro do alpha a **sessão LAN** que a [ADR-0035](adr/0035-sessao-ao-vivo-na-lan.md) pôs na R2. A emenda formal do portão (ADR-0009/0021) **aguarda o aceite do dono**; até lá este mapa é a fonte. As subtarefas e as medidas estão em [E-006 · F5](epics/E-006-palco-conectado.md).
+
+| # | Passo da banda | Hoje (medido em 2026-12-13) | O que falta | Subtarefa |
+|---|---|---|---|---|
+| 1 | Instalar o app em cada aparelho | ⚠️ Android: APK por script (sideload). iOS: sem caminho registrado. Desktop: depois da release da R1 (ADR-0015) | o dono diz quais aparelhos a banda tem; pacote por plataforma | F5.8 |
+| 2 | Ter a cifra certa do evento em cada aparelho | ❌ **sem decisão**: a sessão move só id e posição; marcar um evento no Backup não leva as músicas dele | **decisão D1** | F5.1 |
+| 3 | Montar o evento: ordem, tom, papéis | ✅ editor da agenda, "repetir último evento", `.ics` | — | E-006 F1 |
+| 4 | Abrir o evento no Modo Palco **no tom do evento** | ❌ o tom do evento não chega ao leitor (lido no código) | ligar `ExecucaoAgenda.tom` ao leitor, com teste | F5.2 |
+| 5 | Entrar na mesma sessão | ⚠️ Publicar/Entrar por broadcast UDP; o seguidor **não filtra por sessão** (duas sessões se misturam — medido); permissões de rede ausentes no iOS e no macOS Release | filtro por sessão; permissões | F5.3, F5.4 |
+| 6 | Todos na mesma música | ⚠️ por id; o ACK responde sem saber se tem a obra e o descarte é silencioso (medido) | ACK só quando a obra abre; "falta a música X" | F5.3 |
+| 7 | Trocar o líder se o aparelho cair | ❌ o seguidor **ignora líder novo** com `seq` menor (medido) | sessão nova reinicia o `seq`; troca manual funcionando | F5.3 |
+| 8 | A projeção acompanha | ❌ a projeção não lê a sessão; segue manual (R1-B, provada no OBS) | decidir se entra | F5.6 |
+| 9 | Provar com a banda numa LAN real | ❌ só o app macOS × um probe PowerShell (2026-12-11) | dois ou mais aparelhos rodando o app | F5.7 |
+| 10 | Ensaio do alpha (R1-C) | ❌ não executado | roteiro com critérios medíveis e execução | F5.9 |
+| 11 | Primeira abertura (biblioteca vazia) | ⚠️ importador do repertório e onboarding "aprovados, não implementados" | decidir o que entra (Restaurar pode bastar) | F5.10 |
+
+### Decisões do dono que destravam o alpha
+
+| Decisão | Opções | Recomendação |
+|---|---|---|
+| **D1 · Como a cifra do evento chega ao aparelho de cada músico** (F5.1) | **A.** Backup → Restaurar com "este evento e as músicas dele": offline, sem protocolo novo; o arquivo sai do aparelho do dono e a ADR-0034 continua valendo (dado do próprio usuário, sem "compartilhar") · **B.** o líder serve as cifras do evento aos seguidores na LAN: exige emenda à ADR-0035 §3 e à ADR-0034 e faz o app **distribuir** conteúdo (rever a ADR-0012) · **C.** acervo comum da banda por Matrix: exige homeserver, internet e o spike S4 (ADR-0022) | **A** para o alpha: é o único caminho que não cria protocolo nem muda a postura de licença; B só depois de medir A em ensaio |
+| **D2 · Que aparelhos entram** (F5.8) | só Android · Android + iOS · + notebooks | o que a banda tem; hoje só o Android tem pacote |
+| **D3 · O que o alpha exige da sessão** (F5.5, F5.6) | música + tom · + seção · + projeção | **música + tom**; seção e projeção depois |
+| **D4 · O portão** (F5.9) | ensaio assistido com a banda inteira numa LAN real, com os números que o dono já escreveu (ACK < 2 ms; seguidor aplica em < 200 ms) | aceitar e emendar a ADR-0009 e a ADR-0021 |
+
+**Ordem proposta (aguarda aceite):** D1 → F5.2 → F5.3 → F5.4 → F5.1 (conforme a D1) → F5.7 → F5.8 → F5.9. As F5.2 a F5.4 **não dependem de decisão** e cada uma começa por um teste que reprova hoje.
+
+**Fora do alpha (proposto):** Master Clock e cues, failover automático, FOH, Matrix, contas e chat. A **ordem de execução vigente (acima) não muda**: o alpha da banda é uma fatia da E-006, não um sétimo épico.
 
 ---
 
@@ -88,7 +121,7 @@ Fonte da verdade: os épicos em [`docs/epics/`](epics/README.md). **O mapa de re
 - [x] Setlist utilizável no Modo Palco (navegação entre músicas via LibraryPage).
 - [x] Modo projeção manual em tela cheia a partir do leitor: uma seção por vez, letra grande, avanço por toque, teclado ou rodapé.
 - [x] Projeção em segunda tela via URL (`?projecao=`). Provado com testes de widget (duas instâncias independentes) e com `piloto-obs.sh` (Browser Source do OBS).
-- [x] Alpha assistido: infraestrutura completa (LibraryPage + SongReaderPage + bundle_store + restauração). Pronto para execução do ensaio (ADR-0009) — pendente operacional, não de engenharia.
+- [ ] Alpha assistido **não executado**: a infraestrutura de leitura existe (LibraryPage + SongReaderPage + bundle_store + restauração), mas o ensaio da ADR-0009 não rodou — e o alpha que o dono pediu em 2026-12-13 é o da **banda inteira**, em *Alpha da banda* (acima). Constava `[x]` até 2026-12-13; a ADR-0021 já registrava essa dívida.
 - [x] Dados sobrevivem a fechar e reabrir o app (bundle restaurado). `main()` verifica se há biblioteca salva e abre na `LibraryPage` em vez da `HomeScreen` de exemplo.
 
 ### R1-D · Piloto automatizado e release (portão final, ADR-0010)
@@ -114,7 +147,7 @@ Fonte da verdade: os épicos em [`docs/epics/`](epics/README.md). **O mapa de re
 **Portão de Entrada:** Spike S4 (Matrix e Push no iOS).
 **Decisão estrutural:** [ADR-0022](adr/0022-identidade-sincronizacao-e-backup.md) — **aceita em 2026-12-11**; a sessão ao vivo da LAN segue a [ADR-0035](adr/0035-sessao-ao-vivo-na-lan.md), também aceita e com o transporte **entregue e medido** (broadcast).
 **Contrato de UX e aceite do palco conectado:** [E-006](epics/E-006-palco-conectado.md) — telas de Banda P2P/Agenda-sync do brief e os números do checklist do dono (ACK < 2 ms, failover < 800 ms, modo avião).
-**Fila:** **4º na ordem de execução vigente** (acima) — depende da **ADR-0022 aceita**, do spike S4 e do crate `band_mesh` (a criar).
+**Fila:** **4º na ordem de execução vigente** (acima). **Estado (2026-12-13):** a **sessão LAN** (líder → seguidores, ACK) está entregue em Dart, mas **sem prova em rede real com o app nos aparelhos** e com três defeitos medidos; identidade, Matrix, QR, chat e Trust & Safety **não começaram**; o spike S4 só barra a parte Matrix/Push. O que entra no alpha da banda está em *Alpha da banda* (acima).
 
 ### Etapas:
 1. **Identidade:** Perfis, chaves de dispositivo e convites por QR Code.
@@ -128,7 +161,7 @@ Fonte da verdade: os épicos em [`docs/epics/`](epics/README.md). **O mapa de re
 **Objetivo:** Regência em tempo real e sincronia de palco.
 **Portão de Entrada:** Spike S2 (Sincronia de Tempo/Bateria).
 **Contrato de UX:** [E-006](epics/E-006-palco-conectado.md) — cues [1]–[6], ACK, Master Clock, workstation e FOH (telas do brief).
-**Fila:** compartilha a **E-006** (4º na ordem de execução vigente, acima); o portão de entrada é o spike S2.
+**Fila:** compartilha a **E-006** (4º na ordem de execução vigente, acima); o portão de entrada é o spike S2. **Estado (2026-12-13):** Master Clock, cues e FOH **não começaram** (E-006 F3 e F4); o que existe é a autonomia local do músico (F2.6).
 
 ### Etapas:
 1. **Stage Clock:** Maestro manual, Sync de Start e auto-scroll por compasso.
