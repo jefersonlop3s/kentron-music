@@ -543,7 +543,7 @@ void main() {
     await tester.tap(find.text('Escolher arquivo de áudio'));
     await tester.pumpAndSettle();
 
-    expect(find.text('fora do tom'), findsOneWidget);
+    expect(find.text('fora da tonalidade'), findsOneWidget);
   });
 
   testWidgets('o modo avançado mostra o grau e marca o empréstimo', (

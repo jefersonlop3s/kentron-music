@@ -328,7 +328,7 @@
     }
   },
   "materialFalhou": "Could not identify the instrument.",
-  "materialMix": "Band mix — the descriptor is for material",
+  "materialMix": "Not identified — this is a band mix",
   "audioImportTitle": "Import audio",
   "@audioImportTitle": {
     "description": "Title of the audio import screen (E-005 F1.2)."
@@ -898,7 +898,7 @@
   "obraCifraGerada": "Chart generated from the recording",
   "obraCifraFalhou": "Could not generate the chart",
   "obraSemAnalise": "There is no saved analysis for this recording",
-  "studyStemsGap": "The stems lab is out of the Study: automatic separation does not isolate instruments (open GAP).",
+  "studyStemsGap": "The stems lab is out of the Study: automatic separation does not isolate instruments (known limitation).",
   "aderenciaFecha": "The lyrics match this recording.",
   "aderenciaConteudoFora": "The recording sings lines the lyrics do not list ({palavras} words in blocks) — check whether part of the lyrics is missing.",
   "aderenciaCoberturaBaixa": "Part of the lyrics was not found in this recording ({cobertura} coverage) — it may be another version, or the transcription failed.",
