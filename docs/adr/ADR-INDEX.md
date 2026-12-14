@@ -52,6 +52,6 @@ Status: Proposto → Aceito | Rejeitado | Descontinuado | Substituído. **O acei
 
 | ADR-0037 | Pareamento da banda por QR com aprovação do líder e sessão cifrada | **ACEITA** (2026-12-14) — revisa a decisão 6 da ADR-0035 (criptografia) e o ticket de uso único da ADR-0022; **emenda 1 aceita em 2026-12-14** (chave de sessão **por par** host–membro, sem chave de grupo nem época); só o núcleo Rust está implementado, spikes S7/S8 abertos | 2026-12-13 | kentron-music |
 
-| ADR-0038 | A função do músico na banda: o perfil dá o padrão, o evento define, o líder restringe | **PROPOSTO** (2026-12-14) — a regra é do dono; a redação e cinco pontos em aberto aguardam o aceite. Não muda a ADR-0037 | 2026-12-14 | kentron-music |
+| ADR-0038 | A função do músico e a liderança da banda: o perfil dá o padrão, o evento define, os líderes restringem | **PROPOSTO** (2026-12-14) — as regras são do dono (função em três níveis; **vários líderes**, por área, por grupo e por evento); a redação e nove pontos em aberto aguardam o aceite. **O que está implementado da ADR-0037 não muda, mas o host único não atende os vários líderes** (P3 e P8) | 2026-12-14 | kentron-music |
 
 **Próximo número livre**: ADR-0039.

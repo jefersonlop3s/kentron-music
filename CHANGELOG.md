@@ -1,4 +1,13 @@
 # Changelog
+## [docs] ADR-0038 ampliada: vários líderes, por grupo, por área e por evento (2026-12-14)
+
+O dono acrescentou que pode haver **mais de um líder**, que eles **variam** e que a variação também vale **a cada
+evento**: responsáveis por playlists, por agendas e eventos, por instrumentos harmônicos, percussivos e vocais ou
+corais, líder e vice do grupo, líder de louvor ou musical, líder e vice do evento. A ADR-0038 passa a tratar a
+**liderança** (permissão com escopo) como conceito separado da **função** (musical) e do **papel**, e registra, sem
+resolver, nove pontos em aberto. **Efeito declarado:** o que está implementado do pareamento não muda, mas o **host
+único** do alpha não atende os vários líderes; P3 e P8 da ADR-0037 (separar host e líder da sessão; sucessão do
+host), adiados para a v1.1, ficam em questão. Proposta: aguarda o aceite. Nada implementado.
 ## [docs] ADR-0038 proposta: a função do músico na banda (perfil, convite do evento e líder) (2026-12-14)
 
 O dono definiu a regra: a função de cada músico vem do **perfil** (uma ou mais funções, por instrumento), é
