@@ -68,6 +68,10 @@ DIRETORIOS_DO_BUNDLE = [
 ]
 
 PONTE = RAIZ / "crates/kentron_ffi/src/bridge.rs"
+# Todo módulo que o gerador da ponte lê (`rust_input` do flutter_rust_bridge.yaml) é superfície
+# exposta ao app: o inventário percorre **todos**, não só o `bridge.rs`. O `banda.rs` (pareamento
+# da banda, ADR-0037) entrou em 2026-12-14.
+PONTES = [PONTE, RAIZ / "crates/kentron_ffi/src/banda.rs"]
 OPENLYRICS = RAIZ / "crates/notation_bundle/src/openlyrics.rs"
 
 
@@ -121,16 +125,24 @@ def inventario_da_ponte() -> list[dict]:
     Não decide contenção (isso exige leitura); **lista a superfície** para o revisor e
     confirma que o guard `id_de_arquivo` existe. Sintaxe não decide intenção — é radar.
     """
-    if not PONTE.exists():
-        return []
-    texto = PONTE.read_text(encoding="utf-8", errors="replace")
     assinatura = re.compile(r"pub fn (\w+)\s*\(([^)]*)\)", re.DOTALL)
     itens = []
-    for m in assinatura.finditer(texto):
-        nome, params = m.group(1), m.group(2).replace("\n", " ")
-        if re.search(r"\b(caminho|base_dir|dir|path|id)\b", params):
-            linha = texto[: m.start()].count("\n") + 1
-            itens.append({"funcao": nome, "linha": linha, "params": " ".join(params.split())[:120]})
+    for ponte in PONTES:
+        if not ponte.exists():
+            continue
+        texto = ponte.read_text(encoding="utf-8", errors="replace")
+        for m in assinatura.finditer(texto):
+            nome, params = m.group(1), m.group(2).replace("\n", " ")
+            if re.search(r"\b(caminho|base_dir|dir|path|id)\b", params):
+                linha = texto[: m.start()].count("\n") + 1
+                itens.append(
+                    {
+                        "funcao": nome,
+                        "arquivo": ponte.name,
+                        "linha": linha,
+                        "params": " ".join(params.split())[:120],
+                    }
+                )
     return itens
 
 
