@@ -11,8 +11,9 @@ desse escopo; o antigo `docs/security-audit/` fica como ponteiro para cá.
 - **Sem segredos** no relatório: só evidência (`arquivo:linha`) e método.
 - **Relatórios por entrega:** `relatorio-auditoria-seguranca.pdf` (2026-12-01, IDOR da biblioteca),
   `2026-12-11-backup-e-restauracao.pdf` (ADR-0034: ZIP não confiável, contenção e conflito) e
-  `2026-12-13-integracao-material.pdf` (FFI `classificar_material`, assets e tela de import) — o gerador
-  de cada um está ao lado, com a data no nome.
+  `2026-12-13-integracao-material.pdf` (FFI `classificar_material`, assets e tela de import) e
+  `2026-12-14-pareamento-da-banda.pdf` (núcleo Rust do pareamento por QR, ADR-0037: chaves, handshake,
+  sessão cifrada) — o gerador de cada um está ao lado, com a data no nome.
 
 O **gate** `tools/auditoria_seguranca.py` roda no `ci-local.sh` e no `pre-push` (`gate_seguranca`); com
 `--entrega` ele exige que o relatório exista.
