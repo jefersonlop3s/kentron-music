@@ -23,6 +23,9 @@
 use std::net::Ipv4Addr;
 use std::sync::{Mutex, MutexGuard};
 
+use band_link::autoridade::{
+    Capacidades, Comando, Controle, Negativa, Resposta as RespostaDoComando,
+};
 use band_link::banda::Papel;
 use band_link::convite::{Convite, Rota};
 use band_link::host::{Efeito, Host, PedidoVisivel};
@@ -127,6 +130,9 @@ pub struct MembroVisto {
     pub nome: String,
     pub eh_host: bool,
     pub desde: i64,
+    /// As capacidades que o host guarda para este membro (bits: 1 aprovar, 2 remover, 4 conduzir,
+    /// 8 nomear). Só o `HostDaBanda` as conhece: na lista que o músico recebe vêm zeradas.
+    pub capacidades: u8,
 }
 
 /// O pedido que o líder vê. O nome é livre: a tela manda **conferir o código** no aparelho de
@@ -189,6 +195,226 @@ pub struct RecebidoDoMembro {
 pub struct AbertoDoHost {
     pub claro: Vec<u8>,
     pub contador: i64,
+    /// A geração da âncora que selou (autenticada pelo cabeçalho): sobe quando um sucessor assume.
+    pub geracao: i64,
+}
+
+/// Um datagrama já selado **para um membro**, que o transporte manda ao endereço dele.
+#[derive(Debug, Clone)]
+pub struct EnvioSelado {
+    pub membro: String,
+    pub datagrama: Vec<u8>,
+}
+
+/// A resposta de um comando de aprovar ou recusar que vai **a quem pediu a entrada**, pelo canal
+/// do handshake que o servidor de pareamento mantém aberto com ele.
+#[derive(Debug, Clone)]
+pub struct AoPedinte {
+    pub pedido: String,
+    pub bytes: Vec<u8>,
+}
+
+/// O que a âncora fez com um datagrama de membro: o autor (conferido pela chave do par), o texto
+/// da sessão (se não era controle), o que mandar a seguir e se o estado durável mudou.
+#[derive(Debug, Clone)]
+pub struct Recebimento {
+    pub membro: String,
+    pub contador: i64,
+    /// A geração que o membro declarou no cabeçalho: **só dica** (ele a escreve); não rebaixa a
+    /// âncora, que só obedece à prova assinada pela chave da banda.
+    pub geracao_declarada: i64,
+    /// O texto da sessão (JSON da ADR-0035) para o app; `None` se era um comando.
+    pub sessao: Option<Vec<u8>>,
+    /// Datagramas já selados: a resposta ao comando, ou a reemissão do condutor aos outros.
+    pub envios: Vec<EnvioSelado>,
+    pub ao_pedinte: Option<AoPedinte>,
+    /// O comando mudou o estado durável: grave `para_o_cofre`.
+    pub estado_mudou: bool,
+}
+
+/// A cópia do estado da âncora que o sucessor guarda. **Segredo** (chave de cada par, a do
+/// aparelho da âncora e a semente da banda): opaca, e só sai por [`CopiaDaAncora::para_o_cofre`].
+#[flutter_rust_bridge::frb(opaque)]
+pub struct CopiaDaAncora {
+    bytes: Vec<u8>,
+}
+
+impl CopiaDaAncora {
+    #[flutter_rust_bridge::frb(sync)]
+    pub fn do_cofre(bytes: Vec<u8>) -> Result<CopiaDaAncora, String> {
+        if bytes.is_empty() || bytes.len() > band_link::autoridade::COPIA_MAX {
+            return Err("a cópia do estado tem tamanho inválido".into());
+        }
+        Ok(Self { bytes })
+    }
+
+    /// **Segredo em claro** para o cofre do sistema.
+    #[flutter_rust_bridge::frb(sync)]
+    pub fn para_o_cofre(&self) -> Vec<u8> {
+        self.bytes.clone()
+    }
+}
+
+/// Os comandos que um membro manda à âncora (espelho de `band_link::autoridade::Comando`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TipoDeComando {
+    ListarPedidos,
+    Aprovar,
+    Recusar,
+    Remover,
+    Conceder,
+    Revogar,
+    DefinirCondutor,
+    DesignarSucessor,
+}
+
+/// Monta o comando como bytes de controle, para o músico **selar** com a `CifraDaSessao`. Cada
+/// tipo exige os seus argumentos (`pedido` para aprovar e recusar; `membro` para remover, conceder
+/// e revogar; `capacidades` para conceder e revogar); definir o condutor e designar o sucessor
+/// aceitam `membro` vazio (voltar à âncora, desfazer a designação).
+#[flutter_rust_bridge::frb(sync)]
+pub fn montar_comando(
+    tipo: TipoDeComando,
+    pedido: Option<String>,
+    membro: Option<String>,
+    capacidades: Option<u8>,
+) -> Result<Vec<u8>, String> {
+    let pedido = || -> Result<u64, String> {
+        let p = pedido.as_deref().ok_or("falta o pedido")?;
+        Ok(u64::from_be_bytes(de_hex::<8>(p)?))
+    };
+    let alvo =
+        || -> Result<[u8; 32], String> { de_hex::<32>(membro.as_deref().ok_or("falta o membro")?) };
+    let opcional =
+        || -> Result<Option<[u8; 32]>, String> { membro.as_deref().map(de_hex::<32>).transpose() };
+    let caps = || -> Result<Capacidades, String> {
+        Capacidades::de_bits(capacidades.ok_or("faltam as capacidades")?).map_err(erro)
+    };
+    let comando = match tipo {
+        TipoDeComando::ListarPedidos => Comando::ListarPedidos,
+        TipoDeComando::Aprovar => Comando::Aprovar { pedido: pedido()? },
+        TipoDeComando::Recusar => Comando::Recusar { pedido: pedido()? },
+        TipoDeComando::Remover => Comando::Remover { membro: alvo()? },
+        TipoDeComando::Conceder => Comando::Conceder {
+            membro: alvo()?,
+            capacidades: caps()?,
+        },
+        TipoDeComando::Revogar => Comando::Revogar {
+            membro: alvo()?,
+            capacidades: caps()?,
+        },
+        TipoDeComando::DefinirCondutor => Comando::DefinirCondutor {
+            membro: opcional()?,
+        },
+        TipoDeComando::DesignarSucessor => Comando::DesignarSucessor {
+            membro: opcional()?,
+        },
+    };
+    Controle::Comando(comando).codificar().map_err(erro)
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TipoDeControle {
+    /// Não é controle: é o texto da sessão (JSON da ADR-0035).
+    Sessao,
+    /// A resposta da âncora a um comando.
+    Resposta,
+    /// A cópia do estado (só chega por TCP; sai por `ReceptorDaSessao::abrir_copia`).
+    Copia,
+    /// Quem conduz a sessão agora.
+    Condutor,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ResultadoDoComando {
+    Feito,
+    Negado,
+    Pedidos,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MotivoDaNegativa {
+    SemPermissao,
+    Inexistente,
+    Invalido,
+    Superado,
+}
+
+#[derive(Debug, Clone)]
+pub struct RespostaLida {
+    pub resultado: ResultadoDoComando,
+    pub motivo: Option<MotivoDaNegativa>,
+    pub pedidos: Vec<PedidoVisto>,
+}
+
+/// O que um datagrama aberto pelo membro é: texto da sessão ou uma mensagem de controle da âncora.
+#[derive(Debug, Clone)]
+pub struct ControleLido {
+    pub tipo: TipoDeControle,
+    /// Para `Sessao`: o texto, inteiro.
+    pub sessao: Option<Vec<u8>>,
+    pub resposta: Option<RespostaLida>,
+    /// Para `Condutor`: a chave do membro que conduz (`None`: a própria âncora).
+    pub condutor: Option<String>,
+}
+
+/// Lê o que o `ReceptorDaSessao` abriu. Um controle malformado vira erro (o datagrama inteiro é
+/// descartado); a cópia **não** sai daqui: o tipo é `Copia` e os bytes ficam no Rust.
+#[flutter_rust_bridge::frb(sync)]
+pub fn ler_controle(claro: Vec<u8>) -> Result<ControleLido, String> {
+    let vazio = ControleLido {
+        tipo: TipoDeControle::Sessao,
+        sessao: None,
+        resposta: None,
+        condutor: None,
+    };
+    Ok(match Controle::ler(&claro).map_err(erro)? {
+        None => ControleLido {
+            sessao: Some(claro),
+            ..vazio
+        },
+        Some(Controle::Resposta(r)) => {
+            let (resultado, motivo, pedidos) = match r {
+                RespostaDoComando::Feito => (ResultadoDoComando::Feito, None, Vec::new()),
+                RespostaDoComando::Negado(n) => (
+                    ResultadoDoComando::Negado,
+                    Some(match n {
+                        Negativa::SemPermissao => MotivoDaNegativa::SemPermissao,
+                        Negativa::Inexistente => MotivoDaNegativa::Inexistente,
+                        Negativa::Invalido => MotivoDaNegativa::Invalido,
+                        Negativa::Superado => MotivoDaNegativa::Superado,
+                    }),
+                    Vec::new(),
+                ),
+                RespostaDoComando::Pedidos(p) => (
+                    ResultadoDoComando::Pedidos,
+                    None,
+                    p.into_iter().map(PedidoVisto::from).collect(),
+                ),
+            };
+            ControleLido {
+                tipo: TipoDeControle::Resposta,
+                resposta: Some(RespostaLida {
+                    resultado,
+                    motivo,
+                    pedidos,
+                }),
+                ..vazio
+            }
+        }
+        Some(Controle::Copia(_)) => ControleLido {
+            tipo: TipoDeControle::Copia,
+            ..vazio
+        },
+        Some(Controle::Condutor(c)) => ControleLido {
+            tipo: TipoDeControle::Condutor,
+            condutor: c.map(|k| hex(&k)),
+            ..vazio
+        },
+        Some(Controle::Comando(_)) => {
+            return Err("um comando não vem da âncora".into());
+        }
+    })
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -213,6 +439,7 @@ fn membros_vistos(membros: &[band_link::banda::Membro]) -> Vec<MembroVisto> {
             nome: m.nome.clone(),
             eh_host: m.papel == Papel::Host,
             desde: instante(m.desde),
+            capacidades: 0,
         })
         .collect()
 }
@@ -331,7 +558,16 @@ impl HostDaBanda {
 
     #[flutter_rust_bridge::frb(sync)]
     pub fn membros(&self) -> Result<Vec<MembroVisto>, String> {
-        Ok(membros_vistos(trava(&self.inner)?.membros()))
+        let host = trava(&self.inner)?;
+        let mut vistos = membros_vistos(host.membros());
+        for (visto, membro) in vistos.iter_mut().zip(host.membros()) {
+            visto.capacidades = if membro.papel == Papel::Host {
+                Capacidades::TUDO.bits()
+            } else {
+                host.capacidades_de(&membro.chave).bits()
+            };
+        }
+        Ok(vistos)
     }
 
     /// Gera o convite (só um ativo por banda: gerar outro invalida o anterior). `ip` e `porta` são
@@ -476,6 +712,230 @@ impl HostDaBanda {
             claro: r.aberto.claro,
             contador: i64::try_from(r.aberto.contador).unwrap_or(i64::MAX),
         })
+    }
+
+    /// Abre um datagrama de membro e **interpreta**: texto da sessão (e, se quem mandou é o
+    /// condutor, a reemissão selada aos outros), ou um comando (executado com a autoridade do
+    /// autor, que vem da chave do par; a resposta já vai selada de volta). Um controle que só a
+    /// âncora manda, vindo de um membro, é descartado com erro. O que o membro declara no
+    /// cabeçalho (a geração) é só dica: **não** rebaixa a âncora.
+    #[flutter_rust_bridge::frb(sync)]
+    pub fn receber(&self, datagrama: Vec<u8>, agora: i64) -> Result<Recebimento, String> {
+        let mut host = trava(&self.inner)?;
+        let r = host.abrir(&datagrama).map_err(erro)?;
+        let membro = r.membro;
+        let mut saida = Recebimento {
+            membro: hex(&membro),
+            contador: i64::try_from(r.aberto.contador).unwrap_or(i64::MAX),
+            geracao_declarada: i64::from(r.aberto.geracao),
+            sessao: None,
+            envios: Vec::new(),
+            ao_pedinte: None,
+            estado_mudou: false,
+        };
+        match Controle::ler(&r.aberto.claro).map_err(erro)? {
+            None => {
+                if host.condutor() == Some(membro) {
+                    let selados = host.reemitir(&membro, &r.aberto.claro).map_err(erro)?;
+                    saida.envios = selados.into_iter().map(envio).collect();
+                }
+                saida.sessao = Some(r.aberto.claro);
+            }
+            Some(Controle::Comando(comando)) => {
+                let pedido = match &comando {
+                    Comando::Aprovar { pedido } | Comando::Recusar { pedido } => Some(*pedido),
+                    _ => None,
+                };
+                let feito = host.tratar(&membro, comando, segundos(agora)?);
+                saida.estado_mudou = feito.resposta == RespostaDoComando::Feito;
+                saida.ao_pedinte = feito.ao_pedinte.zip(pedido).map(|(bytes, p)| AoPedinte {
+                    pedido: hex(&p.to_be_bytes()),
+                    bytes,
+                });
+                let resposta = Controle::Resposta(feito.resposta)
+                    .codificar()
+                    .map_err(erro)?;
+                let datagrama = host.selar_para(&membro, &resposta).map_err(erro)?;
+                saida.envios = vec![EnvioSelado {
+                    membro: hex(&membro),
+                    datagrama,
+                }];
+            }
+            Some(_) => return Err("controle que só a âncora manda".into()),
+        }
+        Ok(saida)
+    }
+
+    /// A âncora dá `capacidades` (bits: 1 aprovar, 2 remover, 4 conduzir, 8 nomear) a um músico.
+    /// Grave `para_o_cofre`.
+    #[flutter_rust_bridge::frb(sync)]
+    pub fn conceder(&self, membro: String, capacidades: u8, agora: i64) -> Result<(), String> {
+        self.agir_como_ancora(
+            Comando::Conceder {
+                membro: de_hex::<32>(&membro)?,
+                capacidades: Capacidades::de_bits(capacidades).map_err(erro)?,
+            },
+            agora,
+        )
+    }
+
+    /// A âncora tira `capacidades` de um músico. Grave `para_o_cofre`.
+    #[flutter_rust_bridge::frb(sync)]
+    pub fn revogar(&self, membro: String, capacidades: u8, agora: i64) -> Result<(), String> {
+        self.agir_como_ancora(
+            Comando::Revogar {
+                membro: de_hex::<32>(&membro)?,
+                capacidades: Capacidades::de_bits(capacidades).map_err(erro)?,
+            },
+            agora,
+        )
+    }
+
+    fn agir_como_ancora(&self, comando: Comando, agora: i64) -> Result<(), String> {
+        let mut host = trava(&self.inner)?;
+        let ancora = host
+            .membros()
+            .iter()
+            .find(|m| m.papel == Papel::Host)
+            .map(|m| m.chave)
+            .ok_or("a banda não tem âncora")?;
+        let feito = host
+            .executar(&ancora, comando, segundos(agora)?)
+            .map_err(erro)?;
+        match feito.resposta {
+            RespostaDoComando::Feito => Ok(()),
+            _ => Err("a âncora recusou o comando".into()),
+        }
+    }
+
+    /// A própria âncora conduz: um datagrama selado para cada músico. Com outro membro
+    /// conduzindo, a âncora **não** publica (erro).
+    #[flutter_rust_bridge::frb(sync)]
+    pub fn publicar(&self, claro: Vec<u8>) -> Result<Vec<EnvioSelado>, String> {
+        let selados = trava(&self.inner)?.publicar(&claro).map_err(erro)?;
+        Ok(selados.into_iter().map(envio).collect())
+    }
+
+    /// Quem conduz a sessão (a chave do membro) ou `None` se é a própria âncora.
+    #[flutter_rust_bridge::frb(sync)]
+    pub fn condutor(&self) -> Result<Option<String>, String> {
+        Ok(trava(&self.inner)?.condutor().map(|k| hex(&k)))
+    }
+
+    /// Passa a condução a um membro que pode conduzir, ou (`None`) de volta à âncora. Não troca
+    /// chave. Grave `para_o_cofre` e mande `avisar_condutor`.
+    #[flutter_rust_bridge::frb(sync)]
+    pub fn definir_condutor(&self, membro: Option<String>) -> Result<(), String> {
+        let membro = membro.as_deref().map(de_hex::<32>).transpose()?;
+        trava(&self.inner)?.definir_condutor(membro).map_err(erro)
+    }
+
+    /// O condutor sumiu: a condução passa ao próximo membro que pode conduzir e não está entre
+    /// os `ausentes` (ou volta à âncora). Só vale se o condutor atual está entre os ausentes.
+    /// Devolve o condutor novo; depois, `avisar_condutor`.
+    #[flutter_rust_bridge::frb(sync)]
+    pub fn falhar_condutor(&self, ausentes: Vec<String>) -> Result<Option<String>, String> {
+        let ausentes = ausentes
+            .iter()
+            .map(|a| de_hex::<32>(a))
+            .collect::<Result<Vec<_>, _>>()?;
+        let novo = trava(&self.inner)?
+            .falhar_condutor(&ausentes)
+            .map_err(erro)?;
+        Ok(novo.map(|k| hex(&k)))
+    }
+
+    /// O aviso "o condutor mudou", um datagrama selado para cada músico.
+    #[flutter_rust_bridge::frb(sync)]
+    pub fn avisar_condutor(&self) -> Result<Vec<EnvioSelado>, String> {
+        let selados = trava(&self.inner)?.avisar_condutor().map_err(erro)?;
+        Ok(selados.into_iter().map(envio).collect())
+    }
+
+    /// O membro que guarda a cópia do estado (o sucessor), se houver.
+    #[flutter_rust_bridge::frb(sync)]
+    pub fn sucessor(&self) -> Result<Option<String>, String> {
+        Ok(trava(&self.inner)?.sucessor().map(|k| hex(&k)))
+    }
+
+    /// Designa (ou, com `None`, desfaz) o sucessor. Trocar ou desfazer **gira as chaves de todos
+    /// os pares**. Grave `para_o_cofre`.
+    #[flutter_rust_bridge::frb(sync)]
+    pub fn designar_sucessor(&self, membro: Option<String>) -> Result<(), String> {
+        let membro = membro.as_deref().map(de_hex::<32>).transpose()?;
+        trava(&self.inner)?.designar_sucessor(membro).map_err(erro)
+    }
+
+    /// Troca a chave de **todos** os pares (cada membro busca a nova renovando). Use ao reabrir o
+    /// estado do cofre: a janela anti-repetição é volátil e some com o app (A-4 da auditoria).
+    #[flutter_rust_bridge::frb(sync)]
+    pub fn girar_chaves(&self) -> Result<(), String> {
+        trava(&self.inner)?.girar_chaves().map_err(erro)
+    }
+
+    /// O estado mudou desde a última cópia que o sucessor recebeu.
+    #[flutter_rust_bridge::frb(sync)]
+    pub fn precisa_de_copia(&self) -> Result<bool, String> {
+        Ok(trava(&self.inner)?.precisa_de_copia())
+    }
+
+    /// O sucessor **pede** a cópia (um datagrama selado com a chave do par dele, mandado por TCP):
+    /// a âncora confere que quem pediu é o sucessor designado e devolve a cópia selada para ele.
+    /// Quem não é o sucessor recebe erro e nada mais.
+    #[flutter_rust_bridge::frb(sync)]
+    pub fn copia_para(&self, pedido: Vec<u8>) -> Result<Vec<u8>, String> {
+        let mut host = trava(&self.inner)?;
+        let r = host.abrir(&pedido).map_err(erro)?;
+        if host.sucessor() != Some(r.membro) {
+            return Err("só o sucessor designado pede a cópia".into());
+        }
+        host.copia_para_sucessor().map_err(erro)
+    }
+
+    #[flutter_rust_bridge::frb(sync)]
+    pub fn geracao(&self) -> Result<i64, String> {
+        Ok(i64::from(trava(&self.inner)?.geracao()))
+    }
+
+    /// Esta âncora foi substituída e não opera mais.
+    #[flutter_rust_bridge::frb(sync)]
+    pub fn rebaixado(&self) -> Result<bool, String> {
+        Ok(trava(&self.inner)?.rebaixado())
+    }
+
+    /// A prova de que esta âncora está na geração atual (assinada pela chave da banda): a âncora
+    /// nova a entrega à antiga, que então para.
+    #[flutter_rust_bridge::frb(sync)]
+    pub fn prova_de_geracao(&self) -> Result<Vec<u8>, String> {
+        Ok(trava(&self.inner)?.prova_de_geracao())
+    }
+
+    /// Entrega a prova de uma geração ouvida: se a assinatura da banda confere e a geração supera
+    /// a desta âncora, ela se rebaixa. Prova que não confere é erro e não muda nada.
+    #[flutter_rust_bridge::frb(sync)]
+    pub fn observar_geracao(&self, prova: Vec<u8>) -> Result<(), String> {
+        trava(&self.inner)?.observar_geracao(&prova).map_err(erro)
+    }
+
+    /// O sucessor assume: a mesma banda, as mesmas chaves de par, a geração acima. Quem era a
+    /// âncora antiga entra de novo por QR. Grave `para_o_cofre` e apague a cópia.
+    #[flutter_rust_bridge::frb(sync)]
+    pub fn assumir(
+        copia: &CopiaDaAncora,
+        aparelho: &AparelhoDaBanda,
+        filiacao: &FiliacaoDaBanda,
+    ) -> Result<HostDaBanda, String> {
+        let host = Host::assumir(&copia.bytes, &aparelho.inner, &filiacao.inner).map_err(erro)?;
+        Ok(Self {
+            inner: Mutex::new(host),
+        })
+    }
+}
+
+fn envio(s: band_link::host::Selado) -> EnvioSelado {
+    EnvioSelado {
+        membro: hex(&s.membro),
+        datagrama: s.datagrama,
     }
 }
 
@@ -630,6 +1090,12 @@ impl FiliacaoDaBanda {
         membros_vistos(&self.inner.credencial().membros)
     }
 
+    /// A maior geração da âncora que este aparelho já viu.
+    #[flutter_rust_bridge::frb(sync)]
+    pub fn geracao(&self) -> i64 {
+        i64::from(self.inner.geracao())
+    }
+
     /// Quem sela o que este aparelho manda ao host (os ACKs). Só serve ao aparelho que está na
     /// lista como músico.
     #[flutter_rust_bridge::frb(sync)]
@@ -677,7 +1143,20 @@ impl ReceptorDaSessao {
         Ok(AbertoDoHost {
             claro: a.claro,
             contador: i64::try_from(a.contador).unwrap_or(i64::MAX),
+            geracao: i64::from(a.geracao),
         })
+    }
+
+    /// Abre o datagrama que traz a **cópia do estado** (vem por TCP, é maior que um datagrama UDP)
+    /// e a entrega como objeto opaco. Só aceita o host como remetente e só uma cópia: texto da
+    /// sessão ou outro controle é erro.
+    #[flutter_rust_bridge::frb(sync)]
+    pub fn abrir_copia(&self, datagrama: Vec<u8>) -> Result<CopiaDaAncora, String> {
+        let a = trava(&self.inner)?.abrir(&datagrama).map_err(erro)?;
+        match Controle::ler(&a.claro).map_err(erro)? {
+            Some(Controle::Copia(bytes)) => Ok(CopiaDaAncora { bytes }),
+            _ => Err("o datagrama não traz a cópia do estado".into()),
+        }
     }
 }
 
@@ -800,6 +1279,333 @@ mod testes {
             .selar(b"sou eu".to_vec())
             .unwrap();
         assert!(host.abrir(velho).is_err());
+    }
+
+    /// Um músico aprovado: o aparelho e a filiação, e a cifra que sela o que ele manda à âncora.
+    struct Pareado {
+        aparelho: AparelhoDaBanda,
+        filiacao: FiliacaoDaBanda,
+        cifra: CifraDaSessao,
+    }
+
+    impl Pareado {
+        fn chave(&self) -> String {
+            self.aparelho.publica()
+        }
+
+        /// Sela um comando e o entrega à âncora, como o transporte faria.
+        fn manda(
+            &self,
+            host: &HostDaBanda,
+            comando: Vec<u8>,
+            agora: i64,
+        ) -> Result<Recebimento, String> {
+            host.receber(self.cifra.selar(comando)?, agora)
+        }
+
+        /// Abre o que a âncora mandou a este músico.
+        fn abre(&self, envios: &[EnvioSelado]) -> Vec<ControleLido> {
+            envios
+                .iter()
+                .filter(|e| e.membro == self.chave())
+                .map(|e| {
+                    let aberto = self.filiacao.receptor().abrir(e.datagrama.clone()).unwrap();
+                    ler_controle(aberto.claro).unwrap()
+                })
+                .collect()
+        }
+    }
+
+    /// Pareia um músico pelo convite e aprova pela própria âncora (o líder).
+    fn parear(host: &HostDaBanda, nome: &str, agora: i64) -> Pareado {
+        let convite = host.convidar(agora, 600, None, None).unwrap();
+        let aparelho = AparelhoDaBanda::gerar().unwrap();
+        let musico =
+            MusicoEmEntrada::iniciar(convite.texto, &aparelho, nome.into(), agora).unwrap();
+        let conexao = host.receber_mensagem1(musico.mensagem1(), agora).unwrap();
+        let m3 = musico.receber_mensagem2(conexao.mensagem2).unwrap();
+        let efeito = host
+            .receber_mensagem3(conexao.conexao, m3.bytes, agora)
+            .unwrap();
+        let pedido = efeito.pedido.expect("entrar vira pedido");
+        let resposta = host.aprovar(pedido.id, agora + 1).unwrap();
+        assert_eq!(
+            musico.receber_resposta(resposta).unwrap(),
+            TipoDeResposta::Aprovado
+        );
+        let filiacao = musico.filiacao().unwrap().expect("filiação");
+        let cifra = filiacao.cifra(&aparelho).unwrap();
+        Pareado {
+            aparelho,
+            filiacao,
+            cifra,
+        }
+    }
+
+    fn banda_de(nomes: &[&str]) -> (HostDaBanda, Vec<Pareado>) {
+        let host = HostDaBanda::criar("Banda".into(), "iPhone".into(), AGORA).unwrap();
+        let ps = nomes.iter().map(|n| parear(&host, n, AGORA)).collect();
+        (host, ps)
+    }
+
+    fn comando(tipo: TipoDeComando, membro: Option<&str>, caps: Option<u8>) -> Vec<u8> {
+        montar_comando(tipo, None, membro.map(String::from), caps).unwrap()
+    }
+
+    #[test]
+    fn o_comando_de_quem_nao_pode_volta_negado_e_o_de_quem_pode_e_executado() {
+        let (host, ps) = banda_de(&["Líder", "Baixo"]);
+        let (lider, baixo) = (&ps[0], &ps[1]);
+
+        // sem a capacidade, o comando é negado e nada muda
+        let r = baixo
+            .manda(
+                &host,
+                comando(TipoDeComando::Remover, Some(&lider.chave()), None),
+                AGORA,
+            )
+            .unwrap();
+        assert_eq!(r.membro, baixo.chave());
+        assert!(!r.estado_mudou);
+        let lido = baixo.abre(&r.envios);
+        assert_eq!(lido.len(), 1, "a resposta volta só a quem pediu");
+        let resposta = lido[0].resposta.as_ref().unwrap();
+        assert_eq!(resposta.resultado, ResultadoDoComando::Negado);
+        assert_eq!(resposta.motivo, Some(MotivoDaNegativa::SemPermissao));
+        assert_eq!(host.membros().unwrap().len(), 3);
+
+        // a âncora dá a capacidade; agora o líder remove o Baixo
+        host.conceder(lider.chave(), 2, AGORA).unwrap();
+        let r = lider
+            .manda(
+                &host,
+                comando(TipoDeComando::Remover, Some(&baixo.chave()), None),
+                AGORA,
+            )
+            .unwrap();
+        assert!(r.estado_mudou, "remover muda o estado durável");
+        assert_eq!(
+            lider.abre(&r.envios)[0]
+                .resposta
+                .as_ref()
+                .unwrap()
+                .resultado,
+            ResultadoDoComando::Feito
+        );
+        assert_eq!(host.membros().unwrap().len(), 2);
+        // o removido não fala mais
+        assert!(
+            baixo
+                .manda(
+                    &host,
+                    comando(TipoDeComando::ListarPedidos, None, None),
+                    AGORA
+                )
+                .is_err()
+        );
+    }
+
+    #[test]
+    fn aprovar_por_comando_entrega_a_resposta_a_quem_pediu_a_entrada() {
+        let (host, ps) = banda_de(&["Líder"]);
+        host.conceder(ps[0].chave(), 1, AGORA).unwrap();
+
+        // um segundo aparelho pede para entrar e o líder o aprova pelo comando
+        let convite = host.convidar(AGORA, 600, None, None).unwrap();
+        let aparelho = AparelhoDaBanda::gerar().unwrap();
+        let musico =
+            MusicoEmEntrada::iniciar(convite.texto, &aparelho, "Teclado".into(), AGORA).unwrap();
+        let conexao = host.receber_mensagem1(musico.mensagem1(), AGORA).unwrap();
+        let m3 = musico.receber_mensagem2(conexao.mensagem2).unwrap();
+        host.receber_mensagem3(conexao.conexao, m3.bytes, AGORA)
+            .unwrap();
+
+        let listar = ps[0]
+            .manda(
+                &host,
+                comando(TipoDeComando::ListarPedidos, None, None),
+                AGORA,
+            )
+            .unwrap();
+        let lido = ps[0].abre(&listar.envios);
+        let pedidos = &lido[0].resposta.as_ref().unwrap().pedidos;
+        assert_eq!(pedidos.len(), 1);
+        assert_eq!(
+            pedidos[0].codigo, m3.codigo,
+            "o líder confere o código do aparelho"
+        );
+
+        let aprovar = montar_comando(
+            TipoDeComando::Aprovar,
+            Some(pedidos[0].id.clone()),
+            None,
+            None,
+        )
+        .unwrap();
+        let r = ps[0].manda(&host, aprovar, AGORA + 2).unwrap();
+        assert!(r.estado_mudou);
+        let ao_pedinte = r
+            .ao_pedinte
+            .expect("a resposta do handshake vai a quem pediu");
+        assert_eq!(ao_pedinte.pedido, pedidos[0].id);
+        assert_eq!(
+            musico.receber_resposta(ao_pedinte.bytes).unwrap(),
+            TipoDeResposta::Aprovado
+        );
+    }
+
+    #[test]
+    fn o_condutor_publica_a_ancora_reemite_o_failover_passa_a_batuta_e_o_aviso_chega() {
+        let (host, ps) = banda_de(&["Baixo", "Teclado", "Violão"]);
+        host.conceder(ps[0].chave(), 4, AGORA).unwrap();
+        host.conceder(ps[1].chave(), 4, AGORA).unwrap();
+        host.definir_condutor(Some(ps[0].chave())).unwrap();
+        assert_eq!(host.condutor().unwrap(), Some(ps[0].chave()));
+        assert!(
+            host.publicar(b"x".to_vec()).is_err(),
+            "a âncora não publica com outro conduzindo"
+        );
+
+        // o condutor manda: a âncora entrega ao app e reemite aos outros dois, não a ele
+        let r = ps[0]
+            .manda(&host, br#"{"t":"pos","i":3}"#.to_vec(), AGORA)
+            .unwrap();
+        assert_eq!(r.sessao.as_deref(), Some(&br#"{"t":"pos","i":3}"#[..]));
+        assert_eq!(r.envios.len(), 2);
+        assert!(r.envios.iter().all(|e| e.membro != ps[0].chave()));
+        let lido = ps[1].abre(&r.envios);
+        assert_eq!(lido[0].tipo, TipoDeControle::Sessao);
+        assert_eq!(
+            lido[0].sessao.as_deref(),
+            Some(&br#"{"t":"pos","i":3}"#[..])
+        );
+
+        // quem não conduz fala, mas não é reemitido
+        let r = ps[2]
+            .manda(&host, br#"{"t":"ack"}"#.to_vec(), AGORA)
+            .unwrap();
+        assert!(r.sessao.is_some() && r.envios.is_empty());
+
+        // o condutor some: vai ao Teclado; o aviso chega a todos
+        assert_eq!(
+            host.falhar_condutor(vec![ps[0].chave()]).unwrap(),
+            Some(ps[1].chave())
+        );
+        let avisos = host.avisar_condutor().unwrap();
+        assert_eq!(avisos.len(), 3);
+        for p in &ps {
+            let lido = p.abre(&avisos);
+            assert_eq!(lido[0].tipo, TipoDeControle::Condutor);
+            assert_eq!(lido[0].condutor, Some(ps[1].chave()));
+        }
+        // ninguém mais abre o que não era para si
+        assert!(
+            host.falhar_condutor(vec![ps[2].chave()]).is_err(),
+            "o Teclado conduz e não está ausente"
+        );
+        // com o Teclado e o Baixo ausentes e o Violão sem poder conduzir, volta à âncora
+        assert_eq!(
+            host.falhar_condutor(vec![ps[0].chave(), ps[1].chave()])
+                .unwrap(),
+            None
+        );
+        assert!(host.publicar(b"{}".to_vec()).is_ok());
+    }
+
+    #[test]
+    fn um_membro_nao_manda_controle_que_so_a_ancora_manda() {
+        let (host, ps) = banda_de(&["Baixo"]);
+        let falso = Controle::Condutor(Some(de_hex::<32>(&ps[0].chave()).unwrap()))
+            .codificar()
+            .unwrap();
+        assert!(ps[0].manda(&host, falso, AGORA).is_err());
+        let copia = Controle::Copia(vec![1, 2, 3]).codificar().unwrap();
+        assert!(ps[0].manda(&host, copia, AGORA).is_err());
+        let resposta = Controle::Resposta(RespostaDoComando::Feito)
+            .codificar()
+            .unwrap();
+        assert!(ps[0].manda(&host, resposta, AGORA).is_err());
+    }
+
+    #[test]
+    fn o_sucessor_pede_a_copia_assume_e_a_ancora_antiga_para_pela_prova() {
+        let (host, ps) = banda_de(&["Baixo", "Teclado"]);
+        let (sucessor, outro) = (&ps[0], &ps[1]);
+        assert_eq!(host.sucessor().unwrap(), None);
+        host.designar_sucessor(Some(sucessor.chave())).unwrap();
+        assert_eq!(host.sucessor().unwrap(), Some(sucessor.chave()));
+        assert!(host.precisa_de_copia().unwrap());
+
+        // só o sucessor designado recebe a cópia
+        let pedido_alheio = outro.cifra.selar(b"copia?".to_vec()).unwrap();
+        assert!(host.copia_para(pedido_alheio).is_err());
+        // o sucessor pede (um datagrama selado com a chave do par dele) e abre a cópia
+        let pedido = sucessor.cifra.selar(b"copia?".to_vec()).unwrap();
+        let selada = host.copia_para(pedido).unwrap();
+        let copia = sucessor
+            .filiacao
+            .receptor()
+            .abrir_copia(selada)
+            .expect("o sucessor abre a cópia");
+        assert!(!copia.para_o_cofre().is_empty());
+        let nova = HostDaBanda::assumir(&copia, &sucessor.aparelho, &sucessor.filiacao).unwrap();
+        assert_eq!(nova.geracao().unwrap(), host.geracao().unwrap() + 1);
+        assert_eq!(nova.banda_id().unwrap(), host.banda_id().unwrap());
+        // a âncora antiga só para diante da prova assinada pela banda
+        assert!(!host.rebaixado().unwrap());
+        assert!(
+            host.observar_geracao(vec![0; 68]).is_err(),
+            "prova falsa não rebaixa"
+        );
+        assert!(!host.rebaixado().unwrap());
+        host.observar_geracao(nova.prova_de_geracao().unwrap())
+            .unwrap();
+        assert!(host.rebaixado().unwrap());
+        assert!(host.publicar(b"{}".to_vec()).is_err());
+    }
+
+    #[test]
+    fn ler_controle_separa_sessao_resposta_copia_e_recusa_o_malformado() {
+        let sessao = ler_controle(br#"{"t":"ola","v":1}"#.to_vec()).unwrap();
+        assert_eq!(sessao.tipo, TipoDeControle::Sessao);
+        assert_eq!(sessao.sessao.as_deref(), Some(&br#"{"t":"ola","v":1}"#[..]));
+        let copia = Controle::Copia(vec![9; 40]).codificar().unwrap();
+        let lido = ler_controle(copia).unwrap();
+        assert_eq!(lido.tipo, TipoDeControle::Copia);
+        assert!(
+            lido.sessao.is_none(),
+            "os bytes da cópia não atravessam a fronteira aqui"
+        );
+        let condutor = Controle::Condutor(None).codificar().unwrap();
+        assert_eq!(ler_controle(condutor).unwrap().condutor, None);
+        // um comando não vem da âncora; um controle cortado é descartado
+        let cmd = comando(TipoDeComando::ListarPedidos, None, None);
+        assert!(ler_controle(cmd.clone()).is_err());
+        assert!(ler_controle(cmd[..cmd.len() - 1].to_vec()).is_err());
+        assert!(ler_controle(vec![0xB4, 9, 9]).is_err());
+    }
+
+    #[test]
+    fn montar_comando_exige_os_argumentos_de_cada_tipo() {
+        let k = "ab".repeat(32);
+        assert!(montar_comando(TipoDeComando::Aprovar, None, None, None).is_err());
+        assert!(montar_comando(TipoDeComando::Aprovar, Some("zz".into()), None, None).is_err());
+        assert!(montar_comando(TipoDeComando::Remover, None, None, None).is_err());
+        assert!(montar_comando(TipoDeComando::Conceder, None, Some(k.clone()), None).is_err());
+        assert!(montar_comando(TipoDeComando::Conceder, None, Some(k.clone()), Some(99)).is_err());
+        assert!(montar_comando(TipoDeComando::Conceder, None, Some(k.clone()), Some(4)).is_ok());
+        // com `membro` vazio, o condutor volta à âncora e a designação se desfaz
+        assert!(montar_comando(TipoDeComando::DefinirCondutor, None, None, None).is_ok());
+        assert!(montar_comando(TipoDeComando::DesignarSucessor, None, None, None).is_ok());
+        assert!(
+            montar_comando(
+                TipoDeComando::DefinirCondutor,
+                None,
+                Some("xx".into()),
+                None
+            )
+            .is_err()
+        );
     }
 
     #[test]

@@ -6,8 +6,29 @@
 import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `de_hex`, `erro`, `hex`, `instante`, `membros_vistos`, `novo`, `segundos`, `trava`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
+// These functions are ignored because they are not marked as `pub`: `de_hex`, `envio`, `erro`, `hex`, `instante`, `membros_vistos`, `novo`, `segundos`, `trava`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
+
+/// Monta o comando como bytes de controle, para o músico **selar** com a `CifraDaSessao`. Cada
+/// tipo exige os seus argumentos (`pedido` para aprovar e recusar; `membro` para remover, conceder
+/// e revogar; `capacidades` para conceder e revogar); definir o condutor e designar o sucessor
+/// aceitam `membro` vazio (voltar à âncora, desfazer a designação).
+Uint8List montarComando({
+  required TipoDeComando tipo,
+  String? pedido,
+  String? membro,
+  int? capacidades,
+}) => RustLib.instance.api.crateBandaMontarComando(
+  tipo: tipo,
+  pedido: pedido,
+  membro: membro,
+  capacidades: capacidades,
+);
+
+/// Lê o que o `ReceptorDaSessao` abriu. Um controle malformado vira erro (o datagrama inteiro é
+/// descartado); a cópia **não** sai daqui: o tipo é `Copia` e os bytes ficam no Rust.
+ControleLido lerControle({required List<int> claro}) =>
+    RustLib.instance.api.crateBandaLerControle(claro: claro);
 
 /// Lê o texto do QR sem pedir nada: o músico mostra o nome da banda e escolhe entrar.
 ConviteLido lerConvite({required String texto}) =>
@@ -38,6 +59,15 @@ abstract class CifraDaSessao implements RustOpaqueInterface {
   Uint8List selar({required List<int> claro});
 }
 
+// Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<CopiaDaAncora>>
+abstract class CopiaDaAncora implements RustOpaqueInterface {
+  static CopiaDaAncora doCofre({required List<int> bytes}) =>
+      RustLib.instance.api.crateBandaCopiaDaAncoraDoCofre(bytes: bytes);
+
+  /// **Segredo em claro** para o cofre do sistema.
+  Uint8List paraOCofre();
+}
+
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<FiliacaoDaBanda>>
 abstract class FiliacaoDaBanda implements RustOpaqueInterface {
   String bandaId();
@@ -51,6 +81,9 @@ abstract class FiliacaoDaBanda implements RustOpaqueInterface {
   /// Reabre a filiação do cofre; o crate **reconfere** assinatura, banda e host.
   static FiliacaoDaBanda doCofre({required List<int> bytes}) =>
       RustLib.instance.api.crateBandaFiliacaoDaBandaDoCofre(bytes: bytes);
+
+  /// A maior geração da âncora que este aparelho já viu.
+  PlatformInt64 geracao();
 
   /// O id do host nos cabeçalhos da sessão, em hexadecimal.
   String hostId();
@@ -77,7 +110,25 @@ abstract class HostDaBanda implements RustOpaqueInterface {
   /// O estado durável mudou: grave `para_o_cofre`.
   Uint8List aprovar({required String pedido, required PlatformInt64 agora});
 
+  /// O sucessor assume: a mesma banda, as mesmas chaves de par, a geração acima. Quem era a
+  /// âncora antiga entra de novo por QR. Grave `para_o_cofre` e apague a cópia.
+  static HostDaBanda assumir({
+    required CopiaDaAncora copia,
+    required AparelhoDaBanda aparelho,
+    required FiliacaoDaBanda filiacao,
+  }) => RustLib.instance.api.crateBandaHostDaBandaAssumir(
+    copia: copia,
+    aparelho: aparelho,
+    filiacao: filiacao,
+  );
+
+  /// O aviso "o condutor mudou", um datagrama selado para cada músico.
+  List<EnvioSelado> avisarCondutor();
+
   String bandaId();
+
+  /// Quem conduz a sessão (a chave do membro) ou `None` se é a própria âncora.
+  String? condutor();
 
   /// Gera o convite (só um ativo por banda: gerar outro invalida o anterior). `ip` e `porta` são
   /// a rota que vai no QR (TCP no pareamento e UDP na sessão, o mesmo número de porta); sem eles o QR
@@ -91,6 +142,11 @@ abstract class HostDaBanda implements RustOpaqueInterface {
 
   bool conviteAtivo({required PlatformInt64 agora});
 
+  /// O sucessor **pede** a cópia (um datagrama selado com a chave do par dele, mandado por TCP):
+  /// a âncora confere que quem pediu é o sucessor designado e devolve a cópia selada para ele.
+  /// Quem não é o sucessor recebe erro e nada mais.
+  Uint8List copiaPara({required List<int> pedido});
+
   /// Cria a banda: o aparelho vira host e único membro.
   static HostDaBanda criar({
     required String bandaNome,
@@ -102,21 +158,68 @@ abstract class HostDaBanda implements RustOpaqueInterface {
     agora: agora,
   );
 
+  /// Passa a condução a um membro que pode conduzir, ou (`None`) de volta à âncora. Não troca
+  /// chave. Grave `para_o_cofre` e mande `avisar_condutor`.
+  void definirCondutor({String? membro});
+
+  /// Designa (ou, com `None`, desfaz) o sucessor. Trocar ou desfazer **gira as chaves de todos
+  /// os pares**. Grave `para_o_cofre`.
+  void designarSucessor({String? membro});
+
   static HostDaBanda doCofre({required List<int> bytes}) =>
       RustLib.instance.api.crateBandaHostDaBandaDoCofre(bytes: bytes);
 
   void encerrarConvite();
+
+  /// O condutor sumiu: a condução passa ao próximo membro que pode conduzir e não está entre
+  /// os `ausentes` (ou volta à âncora). Só vale se o condutor atual está entre os ausentes.
+  /// Devolve o condutor novo; depois, `avisar_condutor`.
+  String? falharCondutor({required List<String> ausentes});
+
+  PlatformInt64 geracao();
+
+  /// Troca a chave de **todos** os pares (cada membro busca a nova renovando). Use ao reabrir o
+  /// estado do cofre: a janela anti-repetição é volátil e some com o app (A-4 da auditoria).
+  void girarChaves();
 
   /// O id deste aparelho (o host) nos cabeçalhos da sessão, em hexadecimal.
   String id();
 
   List<MembroVisto> membros();
 
+  /// Entrega a prova de uma geração ouvida: se a assinatura da banda confere e a geração supera
+  /// a desta âncora, ela se rebaixa. Prova que não confere é erro e não muda nada.
+  void observarGeracao({required List<int> prova});
+
   /// **Segredo em claro** para o cofre do sistema. Chame depois de aprovar, remover ou sair.
   Uint8List paraOCofre();
 
   /// Os pedidos à espera do líder, do mais antigo ao mais novo.
   List<PedidoVisto> pedidos({required PlatformInt64 agora});
+
+  /// O estado mudou desde a última cópia que o sucessor recebeu.
+  bool precisaDeCopia();
+
+  /// A prova de que esta âncora está na geração atual (assinada pela chave da banda): a âncora
+  /// nova a entrega à antiga, que então para.
+  Uint8List provaDeGeracao();
+
+  /// A própria âncora conduz: um datagrama selado para cada músico. Com outro membro
+  /// conduzindo, a âncora **não** publica (erro).
+  List<EnvioSelado> publicar({required List<int> claro});
+
+  /// Esta âncora foi substituída e não opera mais.
+  bool rebaixado();
+
+  /// Abre um datagrama de membro e **interpreta**: texto da sessão (e, se quem mandou é o
+  /// condutor, a reemissão selada aos outros), ou um comando (executado com a autoridade do
+  /// autor, que vem da chave do par; a resposta já vai selada de volta). Um controle que só a
+  /// âncora manda, vindo de um membro, é descartado com erro. O que o membro declara no
+  /// cabeçalho (a geração) é só dica: **não** rebaixa a âncora.
+  Recebimento receber({
+    required List<int> datagrama,
+    required PlatformInt64 agora,
+  });
 
   /// A mensagem 1 do handshake. Devolve a conexão e a mensagem 2.
   ConexaoAberta receberMensagem1({
@@ -140,6 +243,9 @@ abstract class HostDaBanda implements RustOpaqueInterface {
   /// Sela um datagrama **para um membro**, com a chave do par dele. Quem não é membro não
   /// recebe nada: o erro é `NaoEMembro`.
   Uint8List selarPara({required String membro, required List<int> claro});
+
+  /// O membro que guarda a cópia do estado (o sucessor), se houver.
+  String? sucessor();
 }
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<MusicoEmEntrada>>
@@ -192,6 +298,11 @@ abstract class MusicoEmEntrada implements RustOpaqueInterface {
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<ReceptorDaSessao>>
 abstract class ReceptorDaSessao implements RustOpaqueInterface {
   AbertoDoHost abrir({required List<int> datagrama});
+
+  /// Abre o datagrama que traz a **cópia do estado** (vem por TCP, é maior que um datagrama UDP)
+  /// e a entrega como objeto opaco. Só aceita o host como remetente e só uma cópia: texto da
+  /// sessão ou outro controle é erro.
+  CopiaDaAncora abrirCopia({required List<int> datagrama});
 }
 
 /// Um datagrama da sessão que o membro abriu (o remetente é sempre o host).
@@ -199,10 +310,17 @@ class AbertoDoHost {
   final Uint8List claro;
   final PlatformInt64 contador;
 
-  const AbertoDoHost({required this.claro, required this.contador});
+  /// A geração da âncora que selou (autenticada pelo cabeçalho): sobe quando um sucessor assume.
+  final PlatformInt64 geracao;
+
+  const AbertoDoHost({
+    required this.claro,
+    required this.contador,
+    required this.geracao,
+  });
 
   @override
-  int get hashCode => claro.hashCode ^ contador.hashCode;
+  int get hashCode => claro.hashCode ^ contador.hashCode ^ geracao.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -210,7 +328,28 @@ class AbertoDoHost {
       other is AbertoDoHost &&
           runtimeType == other.runtimeType &&
           claro == other.claro &&
-          contador == other.contador;
+          contador == other.contador &&
+          geracao == other.geracao;
+}
+
+/// A resposta de um comando de aprovar ou recusar que vai **a quem pediu a entrada**, pelo canal
+/// do handshake que o servidor de pareamento mantém aberto com ele.
+class AoPedinte {
+  final String pedido;
+  final Uint8List bytes;
+
+  const AoPedinte({required this.pedido, required this.bytes});
+
+  @override
+  int get hashCode => pedido.hashCode ^ bytes.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is AoPedinte &&
+          runtimeType == other.runtimeType &&
+          pedido == other.pedido &&
+          bytes == other.bytes;
 }
 
 /// A resposta do host à mensagem 1: a conexão (que o músico repete na mensagem 3) e a mensagem 2.
@@ -230,6 +369,39 @@ class ConexaoAberta {
           runtimeType == other.runtimeType &&
           conexao == other.conexao &&
           mensagem2 == other.mensagem2;
+}
+
+/// O que um datagrama aberto pelo membro é: texto da sessão ou uma mensagem de controle da âncora.
+class ControleLido {
+  final TipoDeControle tipo;
+
+  /// Para `Sessao`: o texto, inteiro.
+  final Uint8List? sessao;
+  final RespostaLida? resposta;
+
+  /// Para `Condutor`: a chave do membro que conduz (`None`: a própria âncora).
+  final String? condutor;
+
+  const ControleLido({
+    required this.tipo,
+    this.sessao,
+    this.resposta,
+    this.condutor,
+  });
+
+  @override
+  int get hashCode =>
+      tipo.hashCode ^ sessao.hashCode ^ resposta.hashCode ^ condutor.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ControleLido &&
+          runtimeType == other.runtimeType &&
+          tipo == other.tipo &&
+          sessao == other.sessao &&
+          resposta == other.resposta &&
+          condutor == other.condutor;
 }
 
 /// O convite recém-gerado: o texto vai para o QR.
@@ -322,6 +494,25 @@ class EfeitoDaMensagem3 {
           resposta == other.resposta;
 }
 
+/// Um datagrama já selado **para um membro**, que o transporte manda ao endereço dele.
+class EnvioSelado {
+  final String membro;
+  final Uint8List datagrama;
+
+  const EnvioSelado({required this.membro, required this.datagrama});
+
+  @override
+  int get hashCode => membro.hashCode ^ datagrama.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is EnvioSelado &&
+          runtimeType == other.runtimeType &&
+          membro == other.membro &&
+          datagrama == other.datagrama;
+}
+
 class MembroVisto {
   /// A chave pública do aparelho, em hexadecimal (64 dígitos): o identificador do membro.
   final String chave;
@@ -332,12 +523,17 @@ class MembroVisto {
   final bool ehHost;
   final PlatformInt64 desde;
 
+  /// As capacidades que o host guarda para este membro (bits: 1 aprovar, 2 remover, 4 conduzir,
+  /// 8 nomear). Só o `HostDaBanda` as conhece: na lista que o músico recebe vêm zeradas.
+  final int capacidades;
+
   const MembroVisto({
     required this.chave,
     required this.id,
     required this.nome,
     required this.ehHost,
     required this.desde,
+    required this.capacidades,
   });
 
   @override
@@ -346,7 +542,8 @@ class MembroVisto {
       id.hashCode ^
       nome.hashCode ^
       ehHost.hashCode ^
-      desde.hashCode;
+      desde.hashCode ^
+      capacidades.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -357,7 +554,8 @@ class MembroVisto {
           id == other.id &&
           nome == other.nome &&
           ehHost == other.ehHost &&
-          desde == other.desde;
+          desde == other.desde &&
+          capacidades == other.capacidades;
 }
 
 /// A mensagem 3 e o código de 4 dígitos que o líder vai ver.
@@ -378,6 +576,8 @@ class Mensagem3 {
           bytes == other.bytes &&
           codigo == other.codigo;
 }
+
+enum MotivoDaNegativa { semPermissao, inexistente, invalido, superado }
 
 /// O pedido que o líder vê. O nome é livre: a tela manda **conferir o código** no aparelho de
 /// quem pede.
@@ -435,6 +635,112 @@ class RecebidoDoMembro {
           membro == other.membro &&
           claro == other.claro &&
           contador == other.contador;
+}
+
+/// O que a âncora fez com um datagrama de membro: o autor (conferido pela chave do par), o texto
+/// da sessão (se não era controle), o que mandar a seguir e se o estado durável mudou.
+class Recebimento {
+  final String membro;
+  final PlatformInt64 contador;
+
+  /// A geração que o membro declarou no cabeçalho: **só dica** (ele a escreve); não rebaixa a
+  /// âncora, que só obedece à prova assinada pela chave da banda.
+  final PlatformInt64 geracaoDeclarada;
+
+  /// O texto da sessão (JSON da ADR-0035) para o app; `None` se era um comando.
+  final Uint8List? sessao;
+
+  /// Datagramas já selados: a resposta ao comando, ou a reemissão do condutor aos outros.
+  final List<EnvioSelado> envios;
+  final AoPedinte? aoPedinte;
+
+  /// O comando mudou o estado durável: grave `para_o_cofre`.
+  final bool estadoMudou;
+
+  const Recebimento({
+    required this.membro,
+    required this.contador,
+    required this.geracaoDeclarada,
+    this.sessao,
+    required this.envios,
+    this.aoPedinte,
+    required this.estadoMudou,
+  });
+
+  @override
+  int get hashCode =>
+      membro.hashCode ^
+      contador.hashCode ^
+      geracaoDeclarada.hashCode ^
+      sessao.hashCode ^
+      envios.hashCode ^
+      aoPedinte.hashCode ^
+      estadoMudou.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is Recebimento &&
+          runtimeType == other.runtimeType &&
+          membro == other.membro &&
+          contador == other.contador &&
+          geracaoDeclarada == other.geracaoDeclarada &&
+          sessao == other.sessao &&
+          envios == other.envios &&
+          aoPedinte == other.aoPedinte &&
+          estadoMudou == other.estadoMudou;
+}
+
+class RespostaLida {
+  final ResultadoDoComando resultado;
+  final MotivoDaNegativa? motivo;
+  final List<PedidoVisto> pedidos;
+
+  const RespostaLida({
+    required this.resultado,
+    this.motivo,
+    required this.pedidos,
+  });
+
+  @override
+  int get hashCode => resultado.hashCode ^ motivo.hashCode ^ pedidos.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RespostaLida &&
+          runtimeType == other.runtimeType &&
+          resultado == other.resultado &&
+          motivo == other.motivo &&
+          pedidos == other.pedidos;
+}
+
+enum ResultadoDoComando { feito, negado, pedidos }
+
+/// Os comandos que um membro manda à âncora (espelho de `band_link::autoridade::Comando`).
+enum TipoDeComando {
+  listarPedidos,
+  aprovar,
+  recusar,
+  remover,
+  conceder,
+  revogar,
+  definirCondutor,
+  designarSucessor,
+}
+
+enum TipoDeControle {
+  /// Não é controle: é o texto da sessão (JSON da ADR-0035).
+  sessao,
+
+  /// A resposta da âncora a um comando.
+  resposta,
+
+  /// A cópia do estado (só chega por TCP; sai por `ReceptorDaSessao::abrir_copia`).
+  copia,
+
+  /// Quem conduz a sessão agora.
+  condutor,
 }
 
 enum TipoDeResposta {

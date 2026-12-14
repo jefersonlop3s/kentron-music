@@ -30,6 +30,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCifraDaSessao;
 
   CrossPlatformFinalizerArg
+  get rust_arc_decrement_strong_count_CopiaDaAncoraPtr => wire
+      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCopiaDaAncora;
+
+  CrossPlatformFinalizerArg
   get rust_arc_decrement_strong_count_FiliacaoDaBandaPtr => wire
       .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFiliacaoDaBanda;
 
@@ -57,6 +61,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   CifraDaSessao
   dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCifraDaSessao(
+    dynamic raw,
+  );
+
+  @protected
+  CopiaDaAncora
+  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCopiaDaAncora(
     dynamic raw,
   );
 
@@ -97,6 +107,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  CopiaDaAncora
+  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCopiaDaAncora(
+    dynamic raw,
+  );
+
+  @protected
   FiliacaoDaBanda
   dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFiliacaoDaBanda(
     dynamic raw,
@@ -132,6 +148,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   CifraDaSessao
   dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCifraDaSessao(
+    dynamic raw,
+  );
+
+  @protected
+  CopiaDaAncora
+  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCopiaDaAncora(
     dynamic raw,
   );
 
@@ -183,6 +205,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AnaliseSalva dco_decode_analise_salva(dynamic raw);
 
   @protected
+  AoPedinte dco_decode_ao_pedinte(dynamic raw);
+
+  @protected
   AtribuicaoAgenda dco_decode_atribuicao_agenda(dynamic raw);
 
   @protected
@@ -199,6 +224,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   AnaliseSalva dco_decode_box_autoadd_analise_salva(dynamic raw);
+
+  @protected
+  AoPedinte dco_decode_box_autoadd_ao_pedinte(dynamic raw);
 
   @protected
   bool dco_decode_box_autoadd_bool(dynamic raw);
@@ -219,10 +247,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   MaterialDetalhe dco_decode_box_autoadd_material_detalhe(dynamic raw);
 
   @protected
+  MotivoDaNegativa dco_decode_box_autoadd_motivo_da_negativa(dynamic raw);
+
+  @protected
   PedidoVisto dco_decode_box_autoadd_pedido_visto(dynamic raw);
 
   @protected
   PestanaAcorde dco_decode_box_autoadd_pestana_acorde(dynamic raw);
+
+  @protected
+  RespostaLida dco_decode_box_autoadd_resposta_lida(dynamic raw);
 
   @protected
   ResumoAnalise dco_decode_box_autoadd_resumo_analise(dynamic raw);
@@ -264,6 +298,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ConfrontoResumo dco_decode_confronto_resumo(dynamic raw);
 
   @protected
+  ControleLido dco_decode_controle_lido(dynamic raw);
+
+  @protected
   ConviteGerado dco_decode_convite_gerado(dynamic raw);
 
   @protected
@@ -283,6 +320,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   EntradaAgenda dco_decode_entrada_agenda(dynamic raw);
+
+  @protected
+  EnvioSelado dco_decode_envio_selado(dynamic raw);
 
   @protected
   EstimativaResumo dco_decode_estimativa_resumo(dynamic raw);
@@ -358,6 +398,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<EntradaAgenda> dco_decode_list_entrada_agenda(dynamic raw);
+
+  @protected
+  List<EnvioSelado> dco_decode_list_envio_selado(dynamic raw);
 
   @protected
   List<EventoAgenda> dco_decode_list_evento_agenda(dynamic raw);
@@ -462,6 +505,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ModeloWhisper dco_decode_modelo_whisper(dynamic raw);
 
   @protected
+  MotivoDaNegativa dco_decode_motivo_da_negativa(dynamic raw);
+
+  @protected
   NotaDoAcorde dco_decode_nota_do_acorde(dynamic raw);
 
   @protected
@@ -483,6 +529,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AnaliseSalva? dco_decode_opt_box_autoadd_analise_salva(dynamic raw);
 
   @protected
+  AoPedinte? dco_decode_opt_box_autoadd_ao_pedinte(dynamic raw);
+
+  @protected
   bool? dco_decode_opt_box_autoadd_bool(dynamic raw);
 
   @protected
@@ -501,10 +550,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   MaterialDetalhe? dco_decode_opt_box_autoadd_material_detalhe(dynamic raw);
 
   @protected
+  MotivoDaNegativa? dco_decode_opt_box_autoadd_motivo_da_negativa(dynamic raw);
+
+  @protected
   PedidoVisto? dco_decode_opt_box_autoadd_pedido_visto(dynamic raw);
 
   @protected
   PestanaAcorde? dco_decode_opt_box_autoadd_pestana_acorde(dynamic raw);
+
+  @protected
+  RespostaLida? dco_decode_opt_box_autoadd_resposta_lida(dynamic raw);
 
   @protected
   ResumoAnalise? dco_decode_opt_box_autoadd_resumo_analise(dynamic raw);
@@ -552,15 +607,24 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RecebidoDoMembro dco_decode_recebido_do_membro(dynamic raw);
 
   @protected
+  Recebimento dco_decode_recebimento(dynamic raw);
+
+  @protected
   (String, String) dco_decode_record_string_string(dynamic raw);
 
   @protected
   RelatorioDeUso dco_decode_relatorio_de_uso(dynamic raw);
 
   @protected
+  RespostaLida dco_decode_resposta_lida(dynamic raw);
+
+  @protected
   ResultadoDaRestauracaoVisto dco_decode_resultado_da_restauracao_visto(
     dynamic raw,
   );
+
+  @protected
+  ResultadoDoComando dco_decode_resultado_do_comando(dynamic raw);
 
   @protected
   ResumoAnalise dco_decode_resumo_analise(dynamic raw);
@@ -588,6 +652,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TexturaTrechoResumo dco_decode_textura_trecho_resumo(dynamic raw);
+
+  @protected
+  TipoDeComando dco_decode_tipo_de_comando(dynamic raw);
+
+  @protected
+  TipoDeControle dco_decode_tipo_de_controle(dynamic raw);
 
   @protected
   TipoDeResposta dco_decode_tipo_de_resposta(dynamic raw);
@@ -638,6 +708,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  CopiaDaAncora
+  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCopiaDaAncora(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   FiliacaoDaBanda
   sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFiliacaoDaBanda(
     SseDeserializer deserializer,
@@ -670,6 +746,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   CifraDaSessao
   sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCifraDaSessao(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  CopiaDaAncora
+  sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCopiaDaAncora(
     SseDeserializer deserializer,
   );
 
@@ -711,6 +793,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   CifraDaSessao
   sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCifraDaSessao(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  CopiaDaAncora
+  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCopiaDaAncora(
     SseDeserializer deserializer,
   );
 
@@ -764,6 +852,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AnaliseSalva sse_decode_analise_salva(SseDeserializer deserializer);
 
   @protected
+  AoPedinte sse_decode_ao_pedinte(SseDeserializer deserializer);
+
+  @protected
   AtribuicaoAgenda sse_decode_atribuicao_agenda(SseDeserializer deserializer);
 
   @protected
@@ -782,6 +873,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AnaliseSalva sse_decode_box_autoadd_analise_salva(
     SseDeserializer deserializer,
   );
+
+  @protected
+  AoPedinte sse_decode_box_autoadd_ao_pedinte(SseDeserializer deserializer);
 
   @protected
   bool sse_decode_box_autoadd_bool(SseDeserializer deserializer);
@@ -810,10 +904,20 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  MotivoDaNegativa sse_decode_box_autoadd_motivo_da_negativa(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   PedidoVisto sse_decode_box_autoadd_pedido_visto(SseDeserializer deserializer);
 
   @protected
   PestanaAcorde sse_decode_box_autoadd_pestana_acorde(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RespostaLida sse_decode_box_autoadd_resposta_lida(
     SseDeserializer deserializer,
   );
 
@@ -859,6 +963,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ConfrontoResumo sse_decode_confronto_resumo(SseDeserializer deserializer);
 
   @protected
+  ControleLido sse_decode_controle_lido(SseDeserializer deserializer);
+
+  @protected
   ConviteGerado sse_decode_convite_gerado(SseDeserializer deserializer);
 
   @protected
@@ -880,6 +987,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   EntradaAgenda sse_decode_entrada_agenda(SseDeserializer deserializer);
+
+  @protected
+  EnvioSelado sse_decode_envio_selado(SseDeserializer deserializer);
 
   @protected
   EstimativaResumo sse_decode_estimativa_resumo(SseDeserializer deserializer);
@@ -969,6 +1079,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<EntradaAgenda> sse_decode_list_entrada_agenda(
     SseDeserializer deserializer,
   );
+
+  @protected
+  List<EnvioSelado> sse_decode_list_envio_selado(SseDeserializer deserializer);
 
   @protected
   List<EventoAgenda> sse_decode_list_evento_agenda(
@@ -1107,6 +1220,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ModeloWhisper sse_decode_modelo_whisper(SseDeserializer deserializer);
 
   @protected
+  MotivoDaNegativa sse_decode_motivo_da_negativa(SseDeserializer deserializer);
+
+  @protected
   NotaDoAcorde sse_decode_nota_do_acorde(SseDeserializer deserializer);
 
   @protected
@@ -1126,6 +1242,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   AnaliseSalva? sse_decode_opt_box_autoadd_analise_salva(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  AoPedinte? sse_decode_opt_box_autoadd_ao_pedinte(
     SseDeserializer deserializer,
   );
 
@@ -1156,12 +1277,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  MotivoDaNegativa? sse_decode_opt_box_autoadd_motivo_da_negativa(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   PedidoVisto? sse_decode_opt_box_autoadd_pedido_visto(
     SseDeserializer deserializer,
   );
 
   @protected
   PestanaAcorde? sse_decode_opt_box_autoadd_pestana_acorde(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RespostaLida? sse_decode_opt_box_autoadd_resposta_lida(
     SseDeserializer deserializer,
   );
 
@@ -1217,6 +1348,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RecebidoDoMembro sse_decode_recebido_do_membro(SseDeserializer deserializer);
 
   @protected
+  Recebimento sse_decode_recebimento(SseDeserializer deserializer);
+
+  @protected
   (String, String) sse_decode_record_string_string(
     SseDeserializer deserializer,
   );
@@ -1225,7 +1359,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RelatorioDeUso sse_decode_relatorio_de_uso(SseDeserializer deserializer);
 
   @protected
+  RespostaLida sse_decode_resposta_lida(SseDeserializer deserializer);
+
+  @protected
   ResultadoDaRestauracaoVisto sse_decode_resultado_da_restauracao_visto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  ResultadoDoComando sse_decode_resultado_do_comando(
     SseDeserializer deserializer,
   );
 
@@ -1259,6 +1401,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TexturaTrechoResumo sse_decode_textura_trecho_resumo(
     SseDeserializer deserializer,
   );
+
+  @protected
+  TipoDeComando sse_decode_tipo_de_comando(SseDeserializer deserializer);
+
+  @protected
+  TipoDeControle sse_decode_tipo_de_controle(SseDeserializer deserializer);
 
   @protected
   TipoDeResposta sse_decode_tipo_de_resposta(SseDeserializer deserializer);
@@ -1315,6 +1463,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void
+  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCopiaDaAncora(
+    CopiaDaAncora self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
   sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerFiliacaoDaBanda(
     FiliacaoDaBanda self,
     SseSerializer serializer,
@@ -1352,6 +1507,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void
   sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCifraDaSessao(
     CifraDaSessao self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
+  sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCopiaDaAncora(
+    CopiaDaAncora self,
     SseSerializer serializer,
   );
 
@@ -1400,6 +1562,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void
   sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCifraDaSessao(
     CifraDaSessao self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
+  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCopiaDaAncora(
+    CopiaDaAncora self,
     SseSerializer serializer,
   );
 
@@ -1465,6 +1634,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_analise_salva(AnaliseSalva self, SseSerializer serializer);
 
   @protected
+  void sse_encode_ao_pedinte(AoPedinte self, SseSerializer serializer);
+
+  @protected
   void sse_encode_atribuicao_agenda(
     AtribuicaoAgenda self,
     SseSerializer serializer,
@@ -1486,6 +1658,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_analise_salva(
     AnaliseSalva self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_ao_pedinte(
+    AoPedinte self,
     SseSerializer serializer,
   );
 
@@ -1520,6 +1698,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_motivo_da_negativa(
+    MotivoDaNegativa self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_pedido_visto(
     PedidoVisto self,
     SseSerializer serializer,
@@ -1528,6 +1712,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_pestana_acorde(
     PestanaAcorde self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_resposta_lida(
+    RespostaLida self,
     SseSerializer serializer,
   );
 
@@ -1583,6 +1773,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_controle_lido(ControleLido self, SseSerializer serializer);
+
+  @protected
   void sse_encode_convite_gerado(ConviteGerado self, SseSerializer serializer);
 
   @protected
@@ -1608,6 +1801,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_entrada_agenda(EntradaAgenda self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_envio_selado(EnvioSelado self, SseSerializer serializer);
 
   @protected
   void sse_encode_estimativa_resumo(
@@ -1723,6 +1919,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_entrada_agenda(
     List<EntradaAgenda> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_envio_selado(
+    List<EnvioSelado> self,
     SseSerializer serializer,
   );
 
@@ -1916,6 +2118,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_modelo_whisper(ModeloWhisper self, SseSerializer serializer);
 
   @protected
+  void sse_encode_motivo_da_negativa(
+    MotivoDaNegativa self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_nota_do_acorde(NotaDoAcorde self, SseSerializer serializer);
 
   @protected
@@ -1943,6 +2151,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_analise_salva(
     AnaliseSalva? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_ao_pedinte(
+    AoPedinte? self,
     SseSerializer serializer,
   );
 
@@ -1977,6 +2191,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_motivo_da_negativa(
+    MotivoDaNegativa? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_pedido_visto(
     PedidoVisto? self,
     SseSerializer serializer,
@@ -1985,6 +2205,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_pestana_acorde(
     PestanaAcorde? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_resposta_lida(
+    RespostaLida? self,
     SseSerializer serializer,
   );
 
@@ -2052,6 +2278,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_recebimento(Recebimento self, SseSerializer serializer);
+
+  @protected
   void sse_encode_record_string_string(
     (String, String) self,
     SseSerializer serializer,
@@ -2064,8 +2293,17 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_resposta_lida(RespostaLida self, SseSerializer serializer);
+
+  @protected
   void sse_encode_resultado_da_restauracao_visto(
     ResultadoDaRestauracaoVisto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_resultado_do_comando(
+    ResultadoDoComando self,
     SseSerializer serializer,
   );
 
@@ -2099,6 +2337,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_textura_trecho_resumo(
     TexturaTrechoResumo self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_tipo_de_comando(TipoDeComando self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_tipo_de_controle(
+    TipoDeControle self,
     SseSerializer serializer,
   );
 
@@ -2176,6 +2423,22 @@ class RustLibWire implements BaseWire {
     int ptr,
   ) => wasmModule
       .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCifraDaSessao(
+        ptr,
+      );
+
+  void
+  rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCopiaDaAncora(
+    int ptr,
+  ) => wasmModule
+      .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCopiaDaAncora(
+        ptr,
+      );
+
+  void
+  rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCopiaDaAncora(
+    int ptr,
+  ) => wasmModule
+      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCopiaDaAncora(
         ptr,
       );
 
@@ -2267,6 +2530,16 @@ extension type RustLibWasmModule._(JSObject _) implements JSObject {
 
   external void
   rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCifraDaSessao(
+    int ptr,
+  );
+
+  external void
+  rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCopiaDaAncora(
+    int ptr,
+  );
+
+  external void
+  rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCopiaDaAncora(
     int ptr,
   );
 
