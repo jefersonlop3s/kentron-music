@@ -3,7 +3,8 @@
 **Status:** preparado em 2026-12-13. **A revisão linguística foi feita e
 aceita pelo dono em 2026-12-13** (ver *Resultado da revisão* e *Assinatura*, no
 fim): o item do R1-D está **fechado**. Sem leitura de falante nativo de en-US e
-es-419 registrada; os 12 julgamentos não aplicados seguem como decisão de conteúdo.
+es-419 registrada. **Os 12 julgamentos não aplicados foram todos decididos pelo dono em
+2026-12-13** (11 mudaram o texto, 1 — `afinacaoDadgad` — ficou como estava).
 
 ## Escopo (medido)
 
@@ -108,7 +109,7 @@ foram atualizadas junto (`audio_import_page_test.dart`). Commit: `3249ec4`.
 | en-US | "Analysing/analyse/analyses" → "Analyzing/analyze/analyzes"; `cifraComGrade` "score" → "chord chart" (termo decidido) | `audioImportRunning`, `cifraComGrade` |
 | Gramática de rótulo | "Breakdown teclado" → "de teclado"; "logo igreja" → "da igreja"; "Mute todos FX" → "Silenciar todos os FX"; "Quando o líder modular" → "mudar o tom" (modular é outra coisa) | `shortcutStageBreakdown`, `fohMuteFx`, `bandInstantKeyBody` |
 
-### Julgamentos que NÃO apliquei (para o dono ou o falante decidir)
+### Julgamentos que NÃO apliquei (para o dono ou o falante decidir) — todos decididos em 2026-12-13
 
 | Chave | Observação |
 |---|---|
@@ -120,10 +121,10 @@ foram atualizadas junto (`audio_import_page_test.dart`). Commit: `3249ec4`.
 | `agendaParticipantRoles`, `agendaScaleAjuda` | pt "papéis/papel" talvez deva ser "funções/função" (igreja); es "Roles". **Decidido pelo dono em 2026-12-13:** pt "Funções (teclado, voz…)" e "cada função"; es mantém "Roles" no rótulo e a ajuda passa a "cada rol" (fim da mistura papel/roles). |
 | `notationCommon`, `settingsNotationCommon` | "Common" não foi traduzido em pt/es; Latino e Alemão foram. **Decidido pelo dono em 2026-12-13:** pt "Anglo-americano" e es "Anglosajón" nas duas chaves (o en continua "Common"). |
 | `pecaHihat`, `pecaFloorTom`, `pecaCrash` | pt "Chimbal" (os docs dizem "chimbau"); es "Timbal de piso" (o músico diz "tom de piso"); "Prato"/"Platillo" são genéricos (en "Crash"). **Decidido pelo dono em 2026-12-13:** pt Crash "Prato de ataque"; es Crash "Platillo crash" e Floor tom "Tom de piso"; ficam pt "Chimbal" e "Surdo" e es "Charles". |
-| `dicionarioBarre` | es "cejilla" também significa capo; a regra do dono é manter "barre" na dúvida. |
-| `afinacaoDadgad` | "DADGAD / open": "open" ficou em inglês nos três. |
-| `audioImportAttached` | pt "Anexada à versão" (feminino): o que se anexa, o áudio ou a gravação? |
-| `estudoRelocalizando`, `obraRelocalizar` | pt "Relocalizar" é calque de "relocate" (es já foi para "reubicar"). |
+| `dicionarioBarre` | es "cejilla" também significa capo; a regra do dono é manter "barre" na dúvida. **Decidido pelo dono em 2026-12-13:** es "barré en el traste {casa}" (pt "pestana" e en "barre" não mudam). |
+| `afinacaoDadgad` | "DADGAD / open": "open" ficou em inglês nos três. **Decidido pelo dono em 2026-12-13:** manter "DADGAD / open" nos três (nome de afinação fica em inglês, como "Drop D"). |
+| `audioImportAttached` | pt "Anexada à versão" (feminino): o que se anexa, o áudio ou a gravação? **Decidido pelo dono em 2026-12-13:** pt "Gravação anexada à versão" e es "Grabación anexada a la versión" (en não muda); o teste de tela acompanhou. |
+| `estudoRelocalizando`, `obraRelocalizar` | pt "Relocalizar" é calque de "relocate" (es já foi para "reubicar"). **Decidido pelo dono em 2026-12-13:** o verbo vira o do backup. pt "Religar gravação…", "Religando a gravação…", "Não foi possível religar a gravação" e o aviso do backup "religue o áudio"; es "Reenlazar grabación…", "Reenlazando la grabación…", "No se pudo reenlazar la grabación" e "reenlaza el audio". Dois testes de tela acompanharam. |
 
 ### Não alterado de propósito
 
@@ -151,6 +152,6 @@ foram atualizadas junto (`audio_import_page_test.dart`). Commit: `3249ec4`.
 |---|---|---|---|
 | agente de revisão (leitura assistida) | 2026-12-13 | pt, en, es — 591 mensagens | **aceito** (dono, 2026-12-13: "Confirmo a revisão") |
 
-O aceite fecha o item do R1-D e a F7.3 da E-004. **Não decide** os 12 julgamentos
-da tabela acima: eles seguem abertos como decisão de conteúdo do dono, sem
-prazo, e não bloqueiam nada.
+O aceite fechou o item do R1-D e a F7.3 da E-004. Os 12 julgamentos da tabela
+acima **não eram decididos por ele**; o dono os decidiu depois, no mesmo dia, um a
+um (a coluna de observação de cada linha registra o que foi escolhido).

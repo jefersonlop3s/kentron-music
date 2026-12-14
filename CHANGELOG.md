@@ -1,4 +1,14 @@
 # Changelog
+## [l10n] Os quatro últimos julgamentos decididos: anexada, religar, barré e DADGAD (2026-12-13)
+
+Fecha os 12 julgamentos do [guia](docs/runbooks/2026-12-13-revisao-nativa-l10n.md).
+Decididos pelo dono: pt "Gravação anexada à versão" e es "Grabación anexada a la
+versión"; o verbo de relocalizar vira o do aviso do backup (pt **"Religar"**, es
+**"Reenlazar"**, em quatro chaves mais o próprio aviso); es `dicionarioBarre` passa a
+**"barré"**; e **"DADGAD / open" fica como está**. Dois testes de tela acompanharam
+(`audio_import_page_test.dart` e `gravacao_da_obra_test.dart`); o segundo reprovou
+com o texto antigo antes de ser ajustado. O item sai do PENDING: nada resta.
+
 ## [l10n] Quatro julgamentos decididos: álbum, funções, anglo-americano e bateria (2026-12-13)
 
 Decisões do dono sobre o [guia](docs/runbooks/2026-12-13-revisao-nativa-l10n.md):
