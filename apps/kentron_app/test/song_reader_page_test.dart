@@ -851,6 +851,11 @@ void main() {
     expect(find.text('Synced'), findsOneWidget);
   });
 
+  test('sem transporte injetado, a tela abre o unicast da sessão (ADR-0035)', () {
+    const pagina = SongReaderPage(input: '');
+    expect(pagina.abrirTransporte, TransporteUnicast.abrir);
+  });
+
   testWidgets('o líder publica e conta o ACK do seguidor', (tester) async {
     final (ladoLider, ladoSeguidor) = TransporteEmMemoria.par();
     final recebidas = <String>[];

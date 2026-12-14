@@ -96,7 +96,7 @@ class SongReaderPage extends StatefulWidget {
     this.abrirUrl = abrirUrlExterna,
     this.carregarSistemaDeNotacao = carregarSistema,
     this.sessao,
-    this.abrirTransporte = TransporteBroadcast.abrir,
+    this.abrirTransporte = TransporteUnicast.abrir,
     this.intervaloRede = const Duration(seconds: 1),
     this.tempoSemSync = const Duration(seconds: 3),
   });
@@ -166,7 +166,7 @@ class SongReaderPage extends StatefulWidget {
   final SessaoDePalco? sessao;
 
   /// Como o transporte da rede é aberto. Injetável: o teste usa um par em
-  /// memória; o app usa o multicast da ADR-0035.
+  /// memória; o app usa o unicast aprendido por broadcast (ADR-0035, emenda 2).
   final Future<TransporteDeSessao> Function() abrirTransporte;
 
   /// O intervalo do snapshot do líder (1 Hz no app; longo no teste, para o
