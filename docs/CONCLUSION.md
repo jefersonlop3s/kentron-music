@@ -1,5 +1,13 @@
 # Conclusões · Kentron Music Hub
 
+## A sessão ao vivo com o app nas duas pontas: nenhum ACK se perde, mas o broadcast passa de 200 ms (2026-12-14)
+
+**Status:** 🟢 o app real, líder numa máquina e seguidor na outra (Mac × VM Windows 11, mesma /24), entrega estado e ACK **sem perda** em 8 de 8 rodadas; 🟡 **o aceite de < 200 ms da ADR-0035 não se confirma no broadcast** (a volta de uma mudança passou de 200 ms em 2 das 4 rodadas, as duas com a VM liderando; no multicast, em nenhuma das 4). **Não medido:** celular físico, Wi-Fi com isolamento, Bluetooth.
+
+**Medido** ([insight](insights/2026-12-14-sessao-ao-vivo-com-o-app-nas-duas-pontas.md)): o teste novo `integration_test/mesh_duas_pontas_test.dart` roda em três modos (os dois lados no mesmo aparelho; líder; seguidor), mede a volta de cada ACK e reprova acima de 200 ms; provado no sentido negativo no macOS (sem o ACK reprova; com o ACK atrasado em 300 ms reprova com `proxima=304.5 ms`). No mesmo aparelho a volta é de poucos ms (macOS, iOS, Windows e Android, até 17,3 ms). Pela LAN, a mediana do broadcast foi de 9,0 a 27,8 ms com o Mac liderando e de 180,0 e 189,0 ms com a VM liderando; **o UDP cru reproduz** (broadcast com mediana de 172,5 e 326,7 ms; **unicast de 7,7 e 10,8 ms**), então o atraso não é do app. **Hipótese, não testada:** o DTIM do ponto de acesso segurando o broadcast; a refutaria o mesmo teste com as duas pontas por cabo. A falha de 2026-12-11 (`No route to host`) **não reproduziu**; a causa segue desconhecida.
+
+**Encaminhamento:** o v1 em broadcast é transitório; a ADR-0037 (aceita) já manda o líder publicar em unicast depois do pareamento, e esta medição a sustenta. Falta o app ter esse transporte e refazer o aceite de 200 ms sobre ele, e medir em celulares. Nenhuma decisão aceita mudou. Ferramentas novas: `tools/spikes/s8-rede/rtt_udp.py` e `rtt_udp.ps1`. A VM foi limpa ao fim (`C:\kentron-e2e` apagado; `C:\kentron` e `C:\kentron-build` intactos); nenhuma regra de firewall foi criada.
+
 ## Ponta a ponta no emulador Android e no simulador iOS: o que existe passa; o teste de memória do iOS estava errado (2026-12-14)
 
 **Status:** 🟢 o app real e o núcleo Rust pela ponte rodam nos dois aparelhos virtuais; 🟡 **sem aparelho físico** e **sem pareamento**, que o app ainda não tem.

@@ -50,5 +50,5 @@ O `mesh_multicast_test` tinha `skip: true` fixo, com o motivo de 2026-12-11: o a
 
 ## Encaminhamento
 
-- O medido para a ADR-0035 continua sendo a **LAN real com dois aparelhos** (F5.7): o `mesh_multicast_test` nos móveis prova o transporte e o protocolo dentro de um aparelho, não a rede entre dois.
+- O medido para a ADR-0035 continua sendo a **LAN real com dois aparelhos** (F5.7): o `mesh_multicast_test` nos móveis prova o transporte e o protocolo dentro de um aparelho, não a rede entre dois. **Atualização do mesmo dia:** a LAN real com o app nas duas pontas (Mac × VM Windows 11) foi medida, [aqui](2026-12-14-sessao-ao-vivo-com-o-app-nas-duas-pontas.md); os celulares seguem sem medição.
 - A guarda de memória do iOS e o Bluetooth continuam à espera de aparelho físico (a D2 do ROADMAP).

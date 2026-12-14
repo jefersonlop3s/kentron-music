@@ -61,7 +61,7 @@ O usuário decidiu: **rede local, líder → seguidores, sem servidor**. Esta AD
 - **Papéis:** `PublicadorDeSessao` (snapshot 1 Hz + mudança, conta ACK por dispositivo) e `SeguidorDeSessao` (ignora `seq` atrasado, responde ACK).
 - **Tela:** botão **Rede** no leitor → **Publicar / Entrar / Desligar**; o seguidor aplica a posição respeitando **Livre/Pausado**; "N em sync" / "sem sync".
 - **Testes:** 5 do protocolo/papéis, 2 do leitor e **E2E em macOS, Android e iOS** (transporte injetado).
-- **Aberto (medição exigida):** dois aparelhos na mesma rede — o teste `integration_test/mesh_multicast_test.dart` **não pula mais** (desde 2026-12-14 roda e passa no emulador Android, no simulador iOS, no macOS e no Windows 11, mas com os dois soquetes no mesmo aparelho: **não** é a prova de dois aparelhos); a prova de ACK/posição real é o aceite.
+- **Medido com o app nas duas pontas (2026-12-14, Mac × VM Windows 11, mesma /24):** `integration_test/mesh_duas_pontas_test.dart`, oito rodadas, nenhum ACK perdido. A volta de cada mudança passou de 200 ms em **2 das 4 rodadas de broadcast** (as duas com a VM como líder; o UDP cru reproduz, com mediana de 172,5 a 326,7 ms contra 7,7 a 10,8 ms no unicast) e em **nenhuma das 4 de multicast**. **O aceite de < 200 ms não se confirma no broadcast** ([medição](../insights/2026-12-14-sessao-ao-vivo-com-o-app-nas-duas-pontas.md)); a causa do atraso não foi medida. **Aberto:** o aceite sobre o unicast da ADR-0037 (o app ainda não tem esse transporte) e em celulares. O `mesh_multicast_test` (os dois soquetes no mesmo aparelho) não pula mais e passa no emulador Android, no simulador iOS, no macOS e no Windows 11, mas **não** é a prova de dois aparelhos.
 
 
 ## Emenda proposta (2026-12-11) — transporte medido

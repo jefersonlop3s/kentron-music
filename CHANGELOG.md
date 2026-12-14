@@ -1,4 +1,16 @@
 # Changelog
+## [test] A sessão ao vivo com o app nas duas pontas: Mac × VM Windows 11 (2026-12-14)
+
+Teste novo, `integration_test/mesh_duas_pontas_test.dart`, com três modos (líder e
+seguidor no mesmo aparelho; só o líder; só o seguidor) e `--dart-define` para a via
+(`broadcast` ou `multicast`), a espera pela outra ponta e a janela dos periódicos. Mede
+a volta de cada ACK e reprova acima de 200 ms (ADR-0035); provado no sentido negativo.
+Medido pela LAN com o app nas duas pontas, oito rodadas: nenhum ACK perdido, mas a volta
+do broadcast passou de 200 ms em duas das quatro (a VM liderando); o multicast, em
+nenhuma. O UDP cru (`tools/spikes/s8-rede/rtt_udp.py` e `rtt_udp.ps1`, novos) reproduz o
+atraso: broadcast com mediana de 172,5 e 326,7 ms, unicast de 7,7 e 10,8 ms. A cópia do
+código na VM foi apagada ao fim; nenhuma regra de firewall foi criada.
+
 ## [test] O teste de multicast da sessão ao vivo não pula mais em plataforma nenhuma (2026-12-14)
 
 O `mesh_multicast_test` perdeu o pulo do macOS e do Windows, por decisão do dono
