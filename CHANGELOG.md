@@ -1,4 +1,17 @@
 # Changelog
+## [feat] Ponte FFI e transporte do pareamento da banda: o núcleo chega ao app, sem tela ainda (ADR-0037, fatia B) (2026-12-14)
+
+A pedido do dono ("Prossiga"): `crates/kentron_ffi/src/banda.rs` expõe o `band_link` ao Dart em objetos
+opacos (segredo só por três métodos `para_o_cofre`); o pareamento ganha transporte em Dart (TCP, na
+porta do QR, com confirmação de entrega: o host remove o membro que não confirma a chave); e a sessão
+da ADR-0035 passa a andar em **unicast selado por par** atrás do mesmo `TransporteDeSessao` (o
+`PublicadorDeSessao` e o `SeguidorDeSessao` não mudaram; não há caminho de broadcast no transporte
+novo). Atende o A-10 da auditoria. 7 testes Rust e 21 em Dart com a ponte real e soquetes de verdade,
+21 mutações pegas, `cargo test --workspace` 647 verdes, auditoria da ponte sem crítico, alto nem
+médio (o `Debug` do convite mostrava o token do QR; corrigido). O gate de segurança passa a
+inventariar todos os módulos da ponte. **Continua sendo parte do pareamento:** sem telas, QR, câmera,
+cofre, permissões nem Bluetooth, sem aparelho físico, e a tela de leitura ainda usa o transporte em
+claro. Decisões minhas a confirmar: TCP na porta do QR e a confirmação de entrega.
 ## [feat] Chave de sessão por par no pareamento da banda (ADR-0037, emenda 1 aceita pelo dono) (2026-12-14)
 
 O dono aceitou a emenda 1: o `band_link` troca a chave de grupo com época por uma chave

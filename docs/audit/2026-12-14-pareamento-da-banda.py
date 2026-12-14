@@ -52,7 +52,8 @@ SECAO = ParagraphStyle("secao", parent=estilos["Heading2"], fontSize=12, spaceBe
 CORPO = ParagraphStyle("corpo", parent=estilos["BodyText"], fontSize=9.5, leading=13)
 CELULA = ParagraphStyle("celula", parent=estilos["BodyText"], fontSize=8.5, leading=11)
 CELULA_B = ParagraphStyle("celula_b", parent=CELULA, fontName="Helvetica-Bold", textColor=colors.white)
-ISSUE = ParagraphStyle("issue", parent=estilos["Code"], fontSize=7.8, leading=10)
+# `leftIndent=0`: o `Code` do reportlab recua 36 pt e as linhas de 98 caracteres passariam da margem.
+ISSUE = ParagraphStyle("issue", parent=estilos["Code"], fontSize=7.8, leading=10, leftIndent=0)
 
 
 def p(t: str) -> Paragraph:
