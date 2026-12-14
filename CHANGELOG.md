@@ -1,4 +1,12 @@
 # Changelog
+## [docs] ADR-0035, emenda 2 (unicast aprendido por broadcast), aceita pelo dono (2026-12-14)
+
+O dono aceitou a emenda 2 depois da medição com o app nas duas pontas (Mac × VM Windows 11:
+o unicast dentro dos 200 ms nos dois sentidos; o broadcast com a VM liderando, fora). O v1
+da sessão ao vivo passa a ser o unicast, com o broadcast só na descoberta e como reserva. O
+padrão da tela já abria o unicast desde o commit `701a161`; nenhum código mudou. Registrado
+na ADR-0035, no índice de ADRs, no PENDING e na CONCLUSION.
+
 ## [feat] O unicast na sessão ao vivo: o aceite de 200 ms passa nos dois sentidos, Mac × VM Windows 11 (2026-12-14)
 
 `TransporteUnicast` em `sessao_mesh.dart`: descobre as pontas por broadcast e publica em

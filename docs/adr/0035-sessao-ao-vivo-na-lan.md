@@ -1,6 +1,6 @@
 # ADR-0035 · Sessão ao vivo na LAN: líder → seguidores, sem conta
 
-- **Status:** **ACEITO pelo dono em 2026-12-11** — com as recomendações: **UDP multicast** TTL 1 no v1 (Iroh no plano persistente), **sem criptografia no v1** (só ids/posição; PSK com o ingresso), **opt-in** na rede no v1 (PIN/QR depois), **contagem "N em sync"** no v1 (lista com identidade depois) e a **sessão LAN na R2**.
+- **Status:** **ACEITO pelo dono em 2026-12-11** — com as recomendações: **UDP multicast** TTL 1 no v1 (Iroh no plano persistente), **sem criptografia no v1** (só ids/posição; PSK com o ingresso), **opt-in** na rede no v1 (PIN/QR depois), **contagem "N em sync"** no v1 (lista com identidade depois) e a **sessão LAN na R2**. **Emenda 2 (unicast aprendido por broadcast) aceita pelo dono em 2026-12-14.**
 - **Substitui, no escopo da sessão ao vivo, a parte LAN da [ADR-0022](0022-identidade-sincronizacao-e-backup.md).** A ADR-0022 continua valendo para identidade, Matrix, backup e chat (R2).
 - **Gatilho:** é a próxima etapa da E-006 (controles de autonomia já entregues em local). Não é ADR preventiva: a execução começa com o aceite.
 - **Requisito do dono (2026-12-10):** *"sessão na mesma rede, líder → seguidores, `{música, seção}`, com fallback local; sem conta, nuvem, servidor ou merge — todos leem"*.
@@ -97,7 +97,7 @@ A medição com o app nas duas pontas ([insight](../insights/2026-12-14-sessao-a
 - **Não resolve:** o iOS físico, que ainda precisa do entitlement para a descoberta por broadcast até o pareamento semear os pares (E-006 F5.14); o Wi-Fi com isolamento de clientes (a descoberta também falha); a falta de cifra (ADR-0037).
 - **Reversão:** trocar `TransporteUnicast.abrir` por `TransporteBroadcast.abrir` no padrão de `SongReaderPage`.
 
-**Status da emenda:** **implementada e medida (2026-12-14), por pedido do dono ("implemente"); o aceite da emenda pelo dono está pendente.**
+**Status da emenda:** **ACEITA pelo dono em 2026-12-14**, depois de implementada e medida (por pedido dele: "implemente"). O v1 passa a ser o **unicast aprendido por broadcast**; o broadcast fica só para a descoberta e como reserva.
 
 ## Revisão (2026-12-14)
 
