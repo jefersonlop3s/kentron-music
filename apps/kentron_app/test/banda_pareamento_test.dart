@@ -267,6 +267,41 @@ void main() {
     },
   );
 
+  test('aprovar duas vezes o mesmo pedido: a segunda é recusada e a primeira '
+      'entrega segue', () async {
+    final aparelho = AparelhoDaBanda.gerar();
+    final novo = banda.servidor.novosPedidos.first;
+    final entrada = entrarNaBanda(
+      convite: banda.convite(),
+      aparelho: aparelho,
+      nome: 'Teclado',
+      portaUdp: await portaUdpLivre(),
+      aoTerCodigo: (_) {},
+    );
+    final pedido = await novo.timeout(const Duration(seconds: 5));
+    // Um segundo toque em "aprovar" enquanto a primeira entrega acontece: o
+    // segundo é recusado na hora e não pode cortar a conexão da primeira.
+    final aprovando = banda.servidor.aprovar(pedido.id);
+    await expectLater(
+      banda.servidor.aprovar(pedido.id),
+      throwsA(
+        isA<ErroDePareamento>().having(
+          (e) => e.mensagem,
+          'mensagem',
+          contains('não está mais esperando'),
+        ),
+      ),
+    );
+    await aprovando;
+    final resposta = await entrada;
+    expect(resposta.filiacao, isNotNull, reason: 'a primeira entrega valeu');
+    expect(
+      banda.host.membros().map((m) => m.chave),
+      contains(pedido.chave),
+      reason: 'o segundo toque não removeu quem recebeu a chave',
+    );
+  });
+
   test('uma segunda decisão para um pedido que já está sendo entregue não tira o '
       'membro', () async {
     final aparelho = AparelhoDaBanda.gerar();
