@@ -1,4 +1,15 @@
 # Changelog
+## [feat] O núcleo do pareamento da banda por QR (`band_link`): convite, aprovação do líder, remoção com troca de época e sessão cifrada, em Rust (2026-12-14)
+
+Novo crate `crates/band_link` (ADR-0037, E-006 F5.11/F5.12): convite por QR, handshake Noise
+XK com a chave do host vinda do QR, aprovação com código de 4 dígitos, credencial assinada,
+sair e remover com troca de época e datagramas XChaCha20-Poly1305 com janela anti-repetição
+por remetente. 65 testes, 31 mutações das regras de segurança pegas
+(`tools/mutacoes_band_link.py`), resposta conhecida do fio conferida por implementação
+independente, `cargo deny` limpo (o `ed25519-dalek` 3 evita o RUSTSEC-2026-0620). Relatório de
+auditoria em `docs/audit/`: 0 críticos, 0 altos, 1 média — o remetente é uma alegação entre
+membros, decisão do dono pendente. **É a primeira fatia:** sem ponte FFI, transporte, telas,
+cofre nem Bluetooth, e nada rodou em celular; F5.11 e F5.12 seguem abertas.
 ## [docs] ADR-0035, emenda 2 (unicast aprendido por broadcast), aceita pelo dono (2026-12-14)
 
 O dono aceitou a emenda 2 depois da medição com o app nas duas pontas (Mac × VM Windows 11:
