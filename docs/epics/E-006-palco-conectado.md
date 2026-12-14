@@ -9,6 +9,7 @@ Entregar o **palco ao vivo conectado**: a banda executa o setlist na rede local,
 ## Contratos e decisões de origem
 
 - **ADR-0022** (identidade, sincronização e backup — **aceita em 2026-12-11**; a sessão ao vivo na LAN segue a ADR-0035): identidade por perfil/chave de dispositivo, sync por Matrix (estado) + Iroh (efêmero/LAN), ingresso por QR — sustentação da tela Banda.
+- **ADR-0038** (a função do músico — vocalista, tecladista, violonista, backing vocal —: o perfil dá o padrão, o convite do evento define e o líder restringe por evento ou por música; **proposta em 2026-12-14**, a regra é do dono). A função **não entra no pareamento**; as nuances por música dependem da extração, que é outro assunto. Primeiro consumidor: os cues por função da F3.2.
 - **ADR-0015** (desktop + palco por URL): a tela de projeção continua abrindo por URL (`?projecao=`/`?palco=`).
 - **Checklist R1-D do brief** (números do dono): ACK < 2 ms na LAN; failover de líder < 800 ms sem parar o Master Clock; descoberta < 1,5 s sem servidor; modo avião mantém a cifra e os próximos compassos em cache; fechar/reabrir restaura setlist/tom/posição.
 - **E-001** (rótulo de trecho/tempo da letra) alimenta a "frase litúrgica" e o próximo movimento no palco.

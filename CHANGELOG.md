@@ -1,4 +1,12 @@
 # Changelog
+## [docs] ADR-0038 proposta: a função do músico na banda (perfil, convite do evento e líder) (2026-12-14)
+
+O dono definiu a regra: a função de cada músico vem do **perfil** (uma ou mais funções, por instrumento), é
+definida no **convite de cada evento** e o **líder** pode restringi-la por evento ou por música; as nuances por
+música dependem da extração, que é outro assunto. A ADR-0038 transcreve a regra, separa **função** (musical) de
+**papel** (permissão), mantém o pareamento como está e lista cinco pontos que a regra deixa em aberto (o convite
+do evento, várias funções numa música, reatribuir no meio do show, função não ser fronteira de segurança, o perfil
+que ainda não existe). Proposta: aguarda o aceite da redação. Nada implementado.
 ## [feat] Ponte FFI e transporte do pareamento da banda: o núcleo chega ao app, sem tela ainda (ADR-0037, fatia B) (2026-12-14)
 
 A pedido do dono ("Prossiga"): `crates/kentron_ffi/src/banda.rs` expõe o `band_link` ao Dart em objetos
