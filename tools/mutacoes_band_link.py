@@ -20,7 +20,7 @@ from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
 SRC = RAIZ / 'crates' / 'band_link' / 'src'
-H, M, S, B, C = 'host.rs', 'musico.rs', 'sessao.rs', 'banda.rs', 'convite.rs'
+H, M, S, B, C, A = 'host.rs', 'musico.rs', 'sessao.rs', 'banda.rs', 'convite.rs', 'autoridade.rs'
 
 MUT = [
  ('token do convite não é conferido', H, 'if !iguais(token, &convite.token) {', 'if false && !iguais(token, &convite.token) {'),
@@ -34,7 +34,7 @@ MUT = [
   '            aceitas: 0,\n        });\n        self.andamento\n            .retain(|_, a| !matches!(a.intencao, Intencao::Ingresso { .. }));',
   '            aceitas: 0,\n        });'),
  ('remover não sobe a versão da lista', H, '        self.receptores.remove(chave);\n        self.versao = versao;\n', '        self.receptores.remove(chave);\n        let _ = versao;\n'),
- ('remover deixa a chave do par guardada', H, '        self.chaves.remove(chave);\n        self.emissores.remove(chave);\n', '        self.emissores.remove(chave);\n'),
+ ('remover deixa a chave do par guardada', H, '        self.chaves.remove(chave);\n        self.emissores.remove(chave);\n        self.receptores.remove(chave);\n        self.versao = versao;', '        self.emissores.remove(chave);\n        self.receptores.remove(chave);\n        self.versao = versao;'),
  ('remover deixa o estado volátil do removido', H, '        self.emissores.remove(chave);\n        self.receptores.remove(chave);\n        self.versao = versao;', '        self.versao = versao;'),
  ('remover não tira o membro da lista', H, '        self.membros.remove(ix);\n        self.pendentes.retain(|p| &p.chave != chave);\n', '        self.pendentes.retain(|p| &p.chave != chave);\n'),
  ('aprovação reaproveita a chave velha do par', H, '        self.chaves.insert(chave, chave_do_par);\n', '        self.chaves.entry(chave).or_insert(chave_do_par);\n'),
@@ -42,18 +42,18 @@ MUT = [
  ('todos os pares recebem a mesma chave', H, '        let chave_do_par = Segredo::aleatorio()?;\n', '        let chave_do_par = Segredo::novo([7; 32]);\n'),
  ('o host acha o remetente sem conferir o id', H, 'm.papel == Papel::Musico && id_do_aparelho(&m.chave) == remetente', 'm.papel == Papel::Musico'),
  ('o host não confere a banda do datagrama', H, 'if banda != self.banda.id() {', 'if false && banda != self.banda.id() {'),
- ('remover deixa o pedido pendente do removido', H, '        self.pendentes.retain(|p| &p.chave != chave);\n', ''),
+ ('remover deixa o pedido pendente do removido', H, '        self.membros.remove(ix);\n        self.pendentes.retain(|p| &p.chave != chave);\n', '        self.membros.remove(ix);\n'),
  ('o host pode ser removido', H, 'if self.membros[ix].papel == Papel::Host {', 'if false && self.membros[ix].papel == Papel::Host {'),
  ('renovação não confere se é membro', H,
-  '            Intencao::Renovacao => {\n                let resposta = if self.membros.iter().any(|m| m.chave == chave) {',
+  '            Intencao::Renovacao => {\n                let resposta = if self.eh_musico(&chave) {',
   '            Intencao::Renovacao => {\n                let resposta = if true {'),
  ('saída não confere se é membro', H,
   '            Intencao::Saida => {\n                let resposta = if self.membros.iter().any(|m| m.chave == chave) {',
   '            Intencao::Saida => {\n                let resposta = if self.membros.iter().any(|m| m.chave == chave) || true {'),
  ('banda cheia ainda aprova', H, 'None if self.membros.len() >= MEMBROS_MAX => {', 'None if false && self.membros.len() >= MEMBROS_MAX => {'),
  ('remover deixa a versão embrulhar no teto', H,
-  '            .checked_add(1)\n            .ok_or(Erro::Limite("versão da lista esgotada"))?;\n        self.membros.remove(ix);',
-  '            .wrapping_add(1);\n        self.membros.remove(ix);'),
+  '            .checked_add(1)\n            .ok_or(Erro::Limite("versão da lista esgotada"))?;\n        // Quem guardava',
+  '            .wrapping_add(1);\n        // Quem guardava'),
  ('aprovar deixa a versão embrulhar no teto', H,
   '            .checked_add(1)\n            .ok_or(Erro::Limite("versão da lista esgotada"))?;\n        let chave_do_par',
   '            .wrapping_add(1);\n        let chave_do_par'),
@@ -75,7 +75,72 @@ MUT = [
   '        match self.credencial.membro(aparelho.publica()) {\n            Some(m) if m.papel == Papel::Musico => {}\n            _ => {}'),
  ('músico aceita lista mais velha', M, '            && credencial.versao < antes.credencial.versao', '            && false'),
  ('músico aceita resposta que não é a do pedido', M, 'if !esperada {', 'if false && !esperada {'),
+
+ # ---- fatia C (ADR-0037, emenda 2): autoridade, condutor, geração, sucessor, rotação
+ ('rebaixada ainda sela e executa', H, 'fn vivo(&self) -> Result<(), Erro> {\n        if self.rebaixado {', 'fn vivo(&self) -> Result<(), Erro> {\n        if false && self.rebaixado {'),
+ ('rebaixada ainda abre datagrama', H, '        if self.rebaixado {\n            return Err(ErroDaSessao::Superado);', '        if false && self.rebaixado {\n            return Err(ErroDaSessao::Superado);'),
+ ('o cabeçalho de um membro volta a rebaixar a âncora', H, '        let aberto = receptor.abrir(datagrama)?;\n        Ok(Recebido { membro, aberto })', '        let aberto = receptor.abrir(datagrama)?;\n        if aberto.geracao > self.geracao() {\n            self.rebaixado = true;\n            return Err(ErroDaSessao::Superado);\n        }\n        Ok(Recebido { membro, aberto })'),
+ ('a prova de geração não confere a assinatura', H, 'if !verificar(&self.banda.publica(), &mensagem, &assinatura) {', 'if false && !verificar(&self.banda.publica(), &mensagem, &assinatura) {'),
+ ('a prova de geração aceita bytes sobrando', H, '        let assinatura = l.fixo::<64>()?;\n        l.fim()?;\n        let mensagem = mensagem_da_geracao', '        let assinatura = l.fixo::<64>()?;\n        let mensagem = mensagem_da_geracao'),
+ ('observar_geracao não rebaixa', H, 'if vista > self.geracao() {', 'if false && vista > self.geracao() {'),
+ ('observar_geracao rebaixa com a mesma geração', H, 'if vista > self.geracao() {', 'if vista >= self.geracao() {'),
+ ('comando passa sem conferir a capacidade', H, 'if self.capacidades_de(de).contem(cap) {', 'if true || self.capacidades_de(de).contem(cap) {'),
+ ('a âncora não tem tudo', H, 'if self.eh_host(membro) {\n            Capacidades::TUDO', 'if false && self.eh_host(membro) {\n            Capacidades::TUDO'),
+ ('delegação sem hierarquia', H, 'a.contem(b) && a != b', 'true'),
+ ('iguais mexem um no outro', H, 'a.contem(b) && a != b', 'a.contem(b)'),
+ ('concede o que não tem', H, 'if !self.capacidades_de(de).contem(capacidades) {', 'if false && !self.capacidades_de(de).contem(capacidades) {'),
+ ('revogar de outro sem conferir', H, 'if &membro != de {', 'if false && &membro != de {'),
+ ('abdicar exige licença', H, 'if &membro != de {', 'if true {'),
+ ('remover o sucessor sem nomear', H, 'self.exige(de, Capacidades::NOMEAR, "remover o sucessor exige nomear")?;', ''),
+ ('remover o sucessor não gira as chaves dos demais', H, 'let novas = if self.sucessor == Some(*chave) {', 'let novas = if false && self.sucessor == Some(*chave) {'),
+ ('remover o condutor não devolve a condução', H,
+  '        self.capacidades.remove(chave);\n        if self.condutor == Some(*chave) {\n            self.condutor = None;\n        }\n        if self.sucessor == Some(*chave) {\n            self.sucessor = None;\n        }\n        self.aplicar_chaves(novas);',
+  '        self.capacidades.remove(chave);\n        if self.sucessor == Some(*chave) {\n            self.sucessor = None;\n        }\n        self.aplicar_chaves(novas);'),
+ ('remover deixa as capacidades do removido', H, '        self.versao = versao;\n        self.capacidades.remove(chave);', '        self.versao = versao;'),
+ ('trocar o sucessor não gira as chaves', H, 'let novas = if self.sucessor.is_some() {', 'let novas = if false && self.sucessor.is_some() {'),
+ ('a primeira designação também gira', H, 'let novas = if self.sucessor.is_some() {', 'let novas = if true {'),
+ ('a âncora pode ser o sucessor', H, 'if self.eh_host(&m) {\n                return Err(Erro::Sucessao', 'if false && self.eh_host(&m) {\n                return Err(Erro::Sucessao'),
+ ('quem não é membro pode ser o sucessor', H, 'if !self.eh_musico(&m) {\n                return Err(Erro::Sucessao', 'if false && !self.eh_musico(&m) {\n                return Err(Erro::Sucessao'),
+ ('condutor sem a capacidade de conduzir', H, 'if !self.capacidades_de(&m).contem(Capacidades::CONDUZIR) {', 'if false && !self.capacidades_de(&m).contem(Capacidades::CONDUZIR) {'),
+ ('quem não é o condutor reemite', H, 'if self.condutor != Some(*de) {\n            return Err(Erro::SemPermissao("só o condutor publica"));', 'if false && self.condutor != Some(*de) {\n            return Err(Erro::SemPermissao("só o condutor publica"));'),
+ ('a âncora publica com outro conduzindo', H, 'if self.condutor.is_some() {\n            return Err(Erro::SemPermissao("o condutor é outro membro"));', 'if false && self.condutor.is_some() {\n            return Err(Erro::SemPermissao("o condutor é outro membro"));'),
+ ('reemitir devolve ao próprio condutor', H, 'self.difundir(claro, Some(de))', 'self.difundir(claro, None)'),
+ ('batuta passada por quem não é condutor', H, '                    && self.condutor != Some(*de)', '                    && false'),
+ ('revogar conduzir não devolve a condução', H, 'if !novas.contem(Capacidades::CONDUZIR) && self.condutor == Some(membro) {', 'if false && !novas.contem(Capacidades::CONDUZIR) && self.condutor == Some(membro) {'),
+ ('a cópia assume sem ser do sucessor', H, 'if h.sucessor != Some(*aparelho.publica()) {', 'if false && h.sucessor != Some(*aparelho.publica()) {'),
+ ('a cópia de outra banda serve', H, 'if h.banda.id() != filiacao.banda_id() || h.aparelho.publica() != filiacao.host_publica() {', 'if false && h.banda.id() != filiacao.banda_id() {'),
+ ('a cópia de geração anterior serve', H, 'if h.geracao() < vista {', 'if false && h.geracao() < vista {'),
+ ('quem saiu volta na reconciliação', H, '                h.expulsar(&chave);', '                let _ = &chave;'),
+ ('assumir não sobe a geração', H, '            .max(vista)\n            .checked_add(1)', '            .max(vista)\n            .checked_add(0)'),
+ ('assumir não sobe a versão da lista', H, 'h.versao = h\n            .versao\n            .checked_add(1)', 'h.versao = h\n            .versao\n            .checked_add(0)'),
+ ('a sucessora continua músico da lista', H, '        h.expulsar(aparelho.publica());', ''),
+ ('expulsar não tira a designação de sucessor', H, '        if self.sucessor == Some(*chave) {\n            self.sucessor = None;\n        }\n    }\n', '    }\n'),
+ ('renovação não troca a chave do par', H, '                    self.aplicar_chaves(vec![(chave, nova)]);', '                    let _ = nova;'),
+ ('a entrega não leva a geração da âncora', H, '            geracao: self.geracao(),', '            geracao: 1,'),
+ ('estado aceita sucessor fora da lista', H, '            && !musico(&s)', '            && false'),
+ ('executar aceita quem não é membro', H, 'if !self.eh_host(de) && !self.eh_musico(de) {', 'if false && !self.eh_host(de) && !self.eh_musico(de) {'),
+ ('aprovar delegado sem a capacidade', H, 'self.exige(de, Capacidades::APROVAR, "aprovar exige aprovar")?;', ''),
+ ('remover delegado sem a capacidade', H, 'self.exige(de, Capacidades::REMOVER, "remover exige remover")?;', ''),
+ ('receptor do músico não confere a geração', S, '&& cabecalho.geracao < vista.load(Ordering::Acquire)', '&& false'),
+ ('receptor do músico não aprende a geração', S, 'vista.fetch_max(cabecalho.geracao, Ordering::AcqRel);', 'let _ = vista;'),
+ ('a cifra manda geração fixa', S, 'geracao: self.geracao.load(Ordering::Acquire),', 'geracao: 1,'),
+ ('capacidade desconhecida é aceita', A, 'if bits & !Self::TUDO.0 != 0 {', 'if false && bits & !Self::TUDO.0 != 0 {'),
+ ('controle com bytes sobrando é aceito', A, '        l.fim()?;\n        Ok(Some(c))', '        Ok(Some(c))'),
+ ('entrega de âncora de geração mais velha é aceita', M, 'if e.geracao < vista {', 'if false && e.geracao < vista {'),
+ ('a filiação ignora a geração da entrega', M, 'AtomicU32::new(e.geracao.max(1))', 'AtomicU32::new(1)'),
 ]
+
+def preparar():
+    ruins = []
+    for nome, arq, velho, _ in MUT:
+        n = (SRC / arq).read_text().count(velho)
+        if n != 1:
+            ruins.append((nome, n))
+    if ruins:
+        print('ÂNCORAS RUINS (nome, ocorrências):', ruins)
+        sys.exit(2)
+
+preparar()
 
 def rodar():
     p = subprocess.run(['cargo', 'test', '-p', 'band_link', '--no-fail-fast'], cwd=RAIZ,
