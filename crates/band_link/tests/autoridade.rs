@@ -926,6 +926,28 @@ fn o_membro_descarta_a_ancora_antiga_depois_de_ouvir_a_nova() {
 }
 
 #[test]
+fn a_ancora_rebaixada_sem_musicos_ainda_recusa_o_aviso_do_condutor() {
+    // a sucessora leva uma cópia que ficou velha: a âncora a removeu depois e não tem mais músico
+    let (mut host, _ancora, mut ps) = banda(&["Sucessora"]);
+    let s = ps[0].chave();
+    host.designar_sucessor(Some(s)).unwrap();
+    let dg = host.copia_para_sucessor().unwrap();
+    let aberto = ps[0].r.abrir(&dg).unwrap();
+    let Some(Controle::Copia(copia)) = Controle::ler(&aberto.claro).unwrap() else {
+        panic!("era para ser a cópia")
+    };
+    host.remover(&s).unwrap();
+    assert!(host.membros().iter().all(|m| m.papel != Papel::Musico));
+
+    let nova = Host::assumir(&copia, &ps[0].a, &ps[0].f).unwrap();
+    host.observar_geracao(&nova.prova_de_geracao()).unwrap();
+    assert!(host.rebaixado());
+    // sem músico para selar, só a guarda da própria operação recusa
+    assert!(matches!(host.avisar_condutor(), Err(Erro::Superado)));
+    assert!(matches!(host.falhar_condutor(&[s]), Err(Erro::Superado)));
+}
+
+#[test]
 fn a_ancora_antiga_se_rebaixa_quando_um_membro_traz_a_geracao_nova() {
     let ComSucessor {
         mut host,
