@@ -837,6 +837,30 @@ pub fn key_choices() -> Vec<String> {
     .map(|key| (*key).to_owned())
     .collect()
 }
+/// O bundle que já está gravado em `dir`, se houver.
+///
+/// Quem regrava uma obra que já existe parte **dele**, e não de um bundle novo: o
+/// bundle novo descarta a versão (a gravação vinculada), a partitura e as
+/// tablaturas, e o manifesto regravado sem elas deixa os arquivos órfãos no disco,
+/// o que faz o núcleo recusar ler a biblioteca inteira
+/// (`store.manifest.undeclared_file`). A obra que existe e **não pode ser lida** não
+/// é sobrescrita: reescrevê-la às cegas apagaria o que não se consegue ver.
+fn bundle_gravado(
+    dir: &std::path::Path,
+) -> Result<Option<notation_bundle::bundle::SongBundle>, String> {
+    if !dir
+        .join(notation_bundle::bundle_store::MANIFEST_FILE)
+        .is_file()
+    {
+        return Ok(None);
+    }
+    notation_bundle::bundle_store::load_bundle(dir)
+        .map(Some)
+        .map_err(|erro| {
+            format!("a obra que já existe não pôde ser lida e não foi sobrescrita: {erro}")
+        })
+}
+
 /// Salva uma cifra no diretório da biblioteca local.
 ///
 /// Cria o diretório `base_dir/id/` com `meta.json` e `song.cho`, e **mantém o
@@ -857,10 +881,16 @@ pub fn salvar_na_biblioteca(base_dir: String, id: String, chordpro: String) -> R
     let song = ChordProParser::parse(&chordpro).map_err(|e| format!("ChordPro inválido: {e}"))?;
     let song_id =
         notation_bundle::bundle::SongId::new(&id).map_err(|e| format!("id inválido: {e}"))?;
-    let bundle = notation_bundle::bundle::SongBundle::new(song_id.clone(), song)
-        .map_err(|e| format!("bundle inválido: {e}"))?;
-
     let path: &std::path::Path = base_dir.as_ref();
+    // Obra que já existe: só a música troca. A versão (gravação), a partitura e as
+    // tablaturas ficam como estavam.
+    let bundle = match bundle_gravado(&path.join(&id))? {
+        Some(existente) => existente
+            .com_song(song)
+            .map_err(|e| format!("bundle inválido: {e}"))?,
+        None => notation_bundle::bundle::SongBundle::new(song_id.clone(), song)
+            .map_err(|e| format!("bundle inválido: {e}"))?,
+    };
     notation_bundle::bundle_store::save_bundle(&path.join(&id), &bundle, None)
         .map_err(|e| format!("erro ao salvar: {e}"))?;
 
@@ -895,11 +925,16 @@ pub fn salvar_musicxml_na_biblioteca(
     let song = musicxml::parse(&fonte).map_err(|erro| format!("MusicXML inválido: {erro}"))?;
     let song_id =
         notation_bundle::bundle::SongId::new(&id).map_err(|erro| format!("id inválido: {erro}"))?;
-    let bundle = notation_bundle::bundle::SongBundle::new(song_id.clone(), song)
-        .map_err(|erro| format!("bundle inválido: {erro}"))?
-        .com_musicxml(fonte);
-
     let path: &std::path::Path = base_dir.as_ref();
+    // Obra que já existe: a partitura e a música trocam; a versão e as tablaturas ficam.
+    let bundle = match bundle_gravado(&path.join(&id))? {
+        Some(existente) => existente
+            .com_song(song)
+            .map_err(|erro| format!("bundle inválido: {erro}"))?,
+        None => notation_bundle::bundle::SongBundle::new(song_id.clone(), song)
+            .map_err(|erro| format!("bundle inválido: {erro}"))?,
+    }
+    .com_musicxml(fonte);
     notation_bundle::bundle_store::save_bundle(&path.join(&id), &bundle, None)
         .map_err(|erro| format!("erro ao salvar: {erro}"))?;
     let mut library = indice_atual(path)?;
@@ -1013,11 +1048,15 @@ pub fn salvar_gravacao_na_biblioteca(
     }
     versao = versao.com_gravacao(gravacao);
 
-    let bundle = notation_bundle::bundle::SongBundle::new(song_id.clone(), song)
-        .map_err(|e| format!("bundle inválido: {e}"))?
-        .com_versao(versao);
-
     let path: &std::path::Path = base_dir.as_ref();
+    // Importar de novo a mesma gravação com o mesmo título não zera a obra: a cifra
+    // que ela já ganhou, a partitura e as tablaturas ficam; só a versão se refaz.
+    let bundle = match bundle_gravado(&path.join(&id))? {
+        Some(existente) => existente.com_versao(versao),
+        None => notation_bundle::bundle::SongBundle::new(song_id.clone(), song)
+            .map_err(|e| format!("bundle inválido: {e}"))?
+            .com_versao(versao),
+    };
     notation_bundle::bundle_store::save_bundle(&path.join(&id), &bundle, None)
         .map_err(|e| format!("erro ao salvar a gravação: {e}"))?;
 
@@ -1315,7 +1354,9 @@ pub fn editar_obra(
         versao = versao.com_ano(ano);
     }
 
-    let bundle = notation_bundle::bundle::SongBundle::new(song_id.clone(), song)
+    // Parte do bundle que já estava gravado: a partitura e as tablaturas ficam.
+    let bundle = bundle
+        .com_song(song)
         .map_err(|erro| format!("bundle inválido: {erro}"))?
         .com_versao(versao);
     notation_bundle::bundle_store::save_bundle(&dir, &bundle, None)
@@ -6076,6 +6117,154 @@ mod tests {
                 .len(),
             3,
             "nenhuma obra some da lista"
+        );
+    }
+
+    /// Uma obra de verdade: partitura, tablatura e a gravação vinculada.
+    fn obra_com_partitura_tablatura_e_gravacao(scratch: &Scratch) -> PathBuf {
+        biblioteca(scratch.path());
+        let tab =
+            notation_bundle::bundle::Tablatura::nova("solo", ATEX_SOLO).expect("tab de fixture");
+        let dir = scratch.path().join("santo");
+        let bundle = notation_bundle::bundle_store::load_bundle(&dir).expect("bundle");
+        let versao = notation_bundle::bundle::Versao::nova()
+            .com_interprete("Coral")
+            .com_gravacao(notation_bundle::bundle::Gravacao::nova(
+                "abc123".to_owned(),
+                "santo.wav".to_owned(),
+            ));
+        let bundle = bundle
+            .com_musicxml(MUSICXML_SANTO)
+            .com_tablatura(tab)
+            .expect("tab válida")
+            .com_versao(versao);
+        notation_bundle::bundle_store::save_bundle(&dir, &bundle, None).expect("salvar");
+        dir
+    }
+
+    /// A obra segue inteira: a biblioteca abre, e a partitura, a tablatura e a
+    /// gravação continuam onde estavam.
+    fn confere_que_a_obra_segue_inteira(scratch: &Scratch, dir: &Path) {
+        let recarregado = notation_bundle::bundle_store::load_bundle(dir)
+            .expect("a obra continua legível depois da gravação");
+        assert!(recarregado.musicxml().is_some(), "a partitura continua");
+        assert_eq!(recarregado.tabs().len(), 1, "a tablatura continua");
+        assert!(
+            recarregado.versao().gravacao().is_some(),
+            "a gravação vinculada continua"
+        );
+        assert_eq!(
+            listar_biblioteca(scratch.base_dir())
+                .expect("a biblioteca inteira continua legível")
+                .len(),
+            3,
+            "nenhuma obra some da lista"
+        );
+    }
+
+    #[test]
+    fn colar_uma_cifra_sobre_uma_obra_existente_nao_perde_o_resto_da_obra() {
+        // O caso do dono (2026-12-15): "cifra colada com título que já existe".
+        let scratch = Scratch::new("colar-sobre-existente");
+        let dir = obra_com_partitura_tablatura_e_gravacao(&scratch);
+        salvar_na_biblioteca(
+            scratch.base_dir(),
+            "santo".to_owned(),
+            "{title: Santo}\n{key: D}\n\n[Verse]\n[D]texto colado\n".to_owned(),
+        )
+        .expect("colar sobre o mesmo id");
+        confere_que_a_obra_segue_inteira(&scratch, &dir);
+        let cifra = carregar_da_biblioteca(scratch.base_dir(), "santo".to_owned()).expect("ler");
+        assert!(
+            cifra.contains("texto colado"),
+            "a cifra nova entrou: {cifra}"
+        );
+    }
+
+    #[test]
+    fn importar_musicxml_sobre_uma_obra_existente_nao_perde_a_tablatura_nem_a_gravacao() {
+        let scratch = Scratch::new("musicxml-sobre-existente");
+        let dir = obra_com_partitura_tablatura_e_gravacao(&scratch);
+        salvar_musicxml_na_biblioteca(
+            scratch.base_dir(),
+            "santo".to_owned(),
+            MUSICXML_SANTO.to_owned(),
+        )
+        .expect("importar sobre o mesmo id");
+        confere_que_a_obra_segue_inteira(&scratch, &dir);
+    }
+
+    #[test]
+    fn importar_a_mesma_gravacao_de_novo_nao_perde_a_partitura_nem_a_tablatura() {
+        let scratch = Scratch::new("gravacao-sobre-existente");
+        let base = scratch.base_dir();
+        let audio = audio_de_mentira(&scratch, "lugar.wav", b"gravacao");
+        let salvo = salvar_gravacao_na_biblioteca(
+            base.clone(),
+            audio.clone(),
+            "Santo".to_owned(),
+            None,
+            None,
+        )
+        .expect("primeira vez");
+        let dir = scratch.path().join(&salvo.id);
+        let tab =
+            notation_bundle::bundle::Tablatura::nova("solo", ATEX_SOLO).expect("tab de fixture");
+        let bundle = notation_bundle::bundle_store::load_bundle(&dir).expect("bundle");
+        let bundle = bundle
+            .com_musicxml(MUSICXML_SANTO)
+            .com_tablatura(tab)
+            .expect("tab válida");
+        notation_bundle::bundle_store::save_bundle(&dir, &bundle, None).expect("salvar");
+
+        salvar_gravacao_na_biblioteca(base, audio, "Santo".to_owned(), None, None)
+            .expect("segunda vez, mesmo áudio e título");
+        let recarregado = notation_bundle::bundle_store::load_bundle(&dir)
+            .expect("a obra continua legível depois da segunda importação");
+        assert!(recarregado.musicxml().is_some(), "a partitura continua");
+        assert_eq!(recarregado.tabs().len(), 1, "a tablatura continua");
+        assert!(
+            recarregado.versao().gravacao().is_some(),
+            "a gravação segue"
+        );
+    }
+
+    #[test]
+    fn editar_os_dados_da_obra_nao_perde_a_partitura_nem_a_tablatura() {
+        let scratch = Scratch::new("editar-obra-preserva");
+        let dir = obra_com_partitura_tablatura_e_gravacao(&scratch);
+        editar_obra(
+            scratch.base_dir(),
+            "santo".to_owned(),
+            "Santo".to_owned(),
+            Some("Coral".to_owned()),
+            None,
+            Some(2020),
+            None,
+            None,
+        )
+        .expect("editar os dados");
+        confere_que_a_obra_segue_inteira(&scratch, &dir);
+    }
+
+    #[test]
+    fn uma_obra_que_ja_existe_e_nao_pode_ser_lida_nao_e_sobrescrita_em_silencio() {
+        let scratch = Scratch::new("existente-ilegivel");
+        biblioteca(scratch.path());
+        let dir = scratch.path().join("santo");
+        std::fs::write(dir.join("meta.json"), "{ isto não é json").expect("estragar o manifesto");
+        let erro = salvar_na_biblioteca(
+            scratch.base_dir(),
+            "santo".to_owned(),
+            "{title: Santo}\n[Verse]\n[C]novo\n".to_owned(),
+        )
+        .expect_err("não sobrescreve o que não consegue ler");
+        assert!(erro.contains("não foi sobrescrita"), "{erro}");
+        assert!(
+            std::fs::read_to_string(dir.join("meta.json"))
+                .expect("ler")
+                .contains("isto não é json"),
+            "o arquivo ilegível ficou como estava"
         );
     }
 
