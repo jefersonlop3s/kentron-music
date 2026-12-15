@@ -16,7 +16,12 @@ import time
 PORTA = 40485
 modo, difusao = sys.argv[1], sys.argv[2]
 
-s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+# Excecao consciente ao gate (o achado comeca nesta linha e termina no bind abaixo):
+# este e um diagnostico manual, de segundos, numa LAN de teste, e a pergunta que ele
+# responde e se o datagrama de DIFUSAO chega; receber difusao exige escutar em todas
+# as interfaces (no Windows nem o endereco de difusao serve). Nao e servico do app
+# nem roda em CI. A supressao e so desta regra.
+s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)  # nosemgrep: python.lang.security.audit.network.bind.avoid-bind-to-all-interfaces
 s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
 if hasattr(socket, "SO_REUSEPORT"):
     s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEPORT, 1)

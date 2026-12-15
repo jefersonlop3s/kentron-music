@@ -48,6 +48,12 @@
 
 **Decisão de leitura.** Tratei o "Ok" como **ciência**, não como aceite: ele não diz qual dos cinco pontos aprova nem aceita a mudança de postura em relação à ADR-0034. A ADR **segue Proposta** até o dono dizer "aceito" (como fez com a 0037).
 
+### 7. O pré-push varre a árvore inteira, e achou um spike de dois dias atrás
+
+**Observado.** O primeiro `git push` da `main` foi **barrado pelo `semgrep`** (todos os outros gates passaram): `avoid-bind-to-all-interfaces` em `tools/spikes/s8-rede/rtt_udp.py`, o diagnóstico de UDP do spike S8 (2026-12-14). O hook roda `semgrep scan --config auto --error .` na árvore **inteira**, não só no que mudou, e a máquina que commitou o spike nunca o tinha rodado: 113 commits acumulados. Reproduzi com o comando exato do hook (rc=1), diagnostiquei (o gate está certo em geral; neste arquivo receber difusão exige escutar em todas as interfaces) e suprimi **só aquela regra, só naquela linha**. A primeira tentativa, com o `# nosemgrep` na linha do `bind`, **não suprimiu**: o achado começa na linha do `socket(...)` (várias linhas), e a supressão tem de estar na **primeira** linha do achado.
+
+**Mecanismo:** antes de enviar um acúmulo grande, rodar `semgrep scan --config auto --error --quiet .` (o mesmo comando do hook); com a supressão, escrever a justificativa no arquivo e o id da regra, nunca o `HARNESS_SKIP`.
+
 ## Alternativas e crítica
 
 - **Entrar por escolha (descoberta de salas) em vez de "a primeira que ouvir".** Resolve o (b) por inteiro, mas a descoberta está **fora do alpha** (E-006). Seria refutada se o ensaio mostrar duas sessões na mesma rede com frequência; na banda cifrada isso não acontece, porque só o condutor publica.
