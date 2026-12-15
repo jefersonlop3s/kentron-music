@@ -1,4 +1,7 @@
 # Changelog
+## [docs] Registrado o pedido do editor nativo de cifras e da correção no estudo e na geração (2026-12-15)
+
+A pedido do dono. Nada implementado e sem ADR ainda: o PENDING traz os três lugares (editar, corrigir no estudo, corrigir a cifra gerada), a regra que a ADR-0040 já impõe (todo salvar passa pela operação única, e a gerada não troca trabalho humano sozinha) e as três perguntas que faltam responder antes da ADR.
 ## [feat] Histórico de revisões da cifra, o núcleo em Rust (ADR-0040, fatia 1) (2026-12-15)
 
 `notation_bundle` ganha a revisão (retrato imutável do texto, identificado pelo sha256), o histórico da obra com a revisão em uso, a operação única de gravar (texto igual não cria revisão), adotar, decidir, fixar e apagar, o limite de 20 protegendo a em uso, as fixas e as pendentes, e a persistência em `revisoes/<sha256>.cho` com o manifesto no esquema 4 (só quando a obra tem histórico; o índice da biblioteca e as agendas seguem no 3). A leitura confere o hash de cada texto, o inventário, a origem, a revisão em uso e o `song.cho`, e se recupera de uma gravação cortada. Dependência: `sha2 0.10`, já no workspace. Ponte, telas, banda e Backup não foram tocados; as obras existentes seguem como antes. 49 testes novos e 70 mutações pegas de 70.
