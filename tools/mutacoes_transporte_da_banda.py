@@ -36,9 +36,24 @@ Uma mutação pode trazer várias trocas (lista de pares); todas precisam casar 
 
 import hashlib
 import re
+import signal
 import subprocess
 import sys
 from pathlib import Path
+
+# É um programa, não um módulo: importá-lo rodava a bateria inteira (2026-12-15, ao contar as
+# mutações por grupo com `importlib`) e, ao parar a tarefa no meio, deixou um fonte mutado.
+if __name__ != '__main__':
+    raise SystemExit('mutacoes_transporte_da_banda.py é um programa: rode-o, não o importe')
+
+
+def _parar(sinal, _quadro):
+    # O SIGTERM comum mata o Python sem rodar o `finally` que restaura o fonte mutado; assim
+    # ele vira uma saída normal e o arquivo volta ao que era.
+    sys.exit(128 + sinal)
+
+
+signal.signal(signal.SIGTERM, _parar)
 
 RAIZ = Path(__file__).resolve().parent.parent
 APP = RAIZ / 'apps' / 'kentron_app'
@@ -532,6 +547,23 @@ MUT = [
   [('        if (falta.value.musica == musica && _seq - falta.value.seq <= 2)', '        if (falta.value.musica == musica)')]),
  ('a falta atrasada desfaz o ACK que já chegou', 'sessao', 'sessao_mesh.dart',
   [('      if (mensagem.seq <= (_acks[device] ?? -1) || mensagem.seq < visto) {', '      if (mensagem.seq < visto) {')]),
+# ---- F5.3 a e b: o seguidor só segue a sessão em que entrou; o líder novo assume
+ ('o seguidor ignora de que sessão a mensagem é', 'sessao', 'sessao_mesh.dart',
+  [('    if (atual != null && mensagem.sessao != atual) {\n', '    if (false) {\n')]),
+ ('a sessão nova nunca assume, mesmo com a antiga muda', 'sessao', 'sessao_mesh.dart',
+  [('      if (!calou) return;\n', '      if (!calou || true) return;\n')]),
+ ('a sessão nova assume sem esperar a antiga calar', 'sessao', 'sessao_mesh.dart',
+  [('      if (!calou) return;\n', '      if (false) return;\n')]),
+ ('a sessão nova herda o seq da antiga', 'sessao', 'sessao_mesh.dart',
+  [('      seqVisto = -1; // sessão nova, `seq` novo\n', '      seqVisto = _ultimoSeq;\n')]),
+ ('o silêncio conta da primeira mensagem, não da última aceita', 'sessao', 'sessao_mesh.dart',
+  [('    _ultimaEm = entrada;\n', '    _ultimaEm ??= entrada;\n')]),
+ ('a mensagem recusada de outra sessão renova o silêncio', 'sessao', 'sessao_mesh.dart',
+  [('      if (!calou) return;\n', '      if (!calou) {\n        _ultimaEm = entrada;\n        return;\n      }\n')]),
+ ('o seguidor esquece em que sessão está', 'sessao', 'sessao_mesh.dart',
+  [('    _sessaoId = mensagem.sessao;\n', '')]),
+ ('a tela não passa o silêncio da troca ao seguidor', 'sessao', 'song_reader_page.dart',
+  [('          silencioParaTrocar: widget.tempoSemSync,\n', '')]),
  ('a falta velha sobrescreve a mais nova', 'sessao', 'sessao_mesh.dart',
   [('      if (mensagem.seq <= (_acks[device] ?? -1) || mensagem.seq < visto) {', '      if (mensagem.seq <= (_acks[device] ?? -1)) {')]),
  ('a tela do seguidor não diz qual obra falta', 'sessao', 'song_reader_page.dart',

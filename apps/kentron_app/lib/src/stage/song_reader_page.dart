@@ -552,6 +552,8 @@ class _SongReaderPageState extends State<SongReaderPage> {
           device: _deviceId,
           // O ACK só vale para a obra que este aparelho consegue abrir (F5.3c).
           possui: (String musica) => _idsDaLista().contains(musica),
+          // O líder novo assume quando o antigo ficou "sem sync" (F5.3 a e b).
+          silencioParaTrocar: widget.tempoSemSync,
         );
         seguidor.addListener(() {
           if (mounted) _aplicarRede(seguidor.ultima);

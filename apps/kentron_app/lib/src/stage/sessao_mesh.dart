@@ -765,9 +765,16 @@ class SeguidorDeSessao extends ChangeNotifier {
     required this.transporte,
     required this.device,
     this.possui,
-  }) {
+    this.silencioParaTrocar = const Duration(seconds: 3),
+    DateTime Function()? agora,
+  }) : _agora = agora ?? DateTime.now {
     _assinatura = transporte.recebidas.listen(_aoReceber);
   }
+
+  /// Quanto tempo a sessão em que o seguidor entrou precisa ficar muda para
+  /// que **outra** sessão a substitua (E-006 F5.3 a e b).
+  final Duration silencioParaTrocar;
+  final DateTime Function() _agora;
 
   final TransporteDeSessao transporte;
   final String device;
@@ -788,6 +795,13 @@ class SeguidorDeSessao extends ChangeNotifier {
   int _ultimoSeq = -1;
   DateTime? _ultimaEm;
 
+  /// A sessão em que o seguidor **entrou**: a da primeira mensagem que ouviu.
+  /// Só ela vale (F5.3 b, duas sessões na mesma rede não se misturam) até
+  /// calar por [silencioParaTrocar]; aí outra a substitui (F5.3 a, o líder
+  /// novo, que recomeça o `seq`). Escolher a sala por descoberta fica fora do
+  /// alpha: entrar é ouvir a primeira.
+  String? _sessaoId;
+
   MensagemDeSessao? get ultima => _ultima;
 
   /// Quando a última mensagem chegou — a tela usa isto para dizer **"sem sync"**
@@ -800,10 +814,23 @@ class SeguidorDeSessao extends ChangeNotifier {
     final mensagem = MensagemDeSessao.decodificar(texto);
     if (mensagem == null || !mensagem.ehEstado) return;
     if (mensagem.device == device) return; // não segue a si mesmo
-    if (mensagem.seq <= _ultimoSeq) return; // atrasado: ignora
+    final entrada = _agora();
+    final atual = _sessaoId;
+    var seqVisto = _ultimoSeq;
+    if (atual != null && mensagem.sessao != atual) {
+      // Outra sessão: só assume quando a de agora calou. O silêncio conta da
+      // última mensagem **aceita** (a recusada não o renova).
+      final desde = _ultimaEm;
+      final calou =
+          desde != null && entrada.difference(desde) >= silencioParaTrocar;
+      if (!calou) return;
+      seqVisto = -1; // sessão nova, `seq` novo
+    }
+    if (mensagem.seq <= seqVisto) return; // atrasado: ignora
+    _sessaoId = mensagem.sessao;
     _ultimoSeq = mensagem.seq;
     _ultima = mensagem;
-    _ultimaEm = DateTime.now();
+    _ultimaEm = entrada;
     final musica = mensagem.musica;
     final consulta = possui;
     final tem = consulta == null || musica == null || consulta(musica);

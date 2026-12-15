@@ -1300,6 +1300,72 @@ void main() {
     expect(find.text('1 in sync'), findsOneWidget);
   });
 
+  testWidgets('um líder novo assume quando o antigo calou, na tela do seguidor', (
+    tester,
+  ) async {
+    final (ladoLider, ladoSeguidor) = TransporteEmMemoria.par();
+    final sessao = SessaoDePalco(musicas: const <String>['santo', 'outra']);
+    await tester.pumpWidget(
+      _montar(
+        SongReaderPage(
+          input: '',
+          ler: _ler,
+          transpor: _transpor,
+          tons: _tons,
+          idsBiblioteca: const <String>['santo', 'outra'],
+          diretorioBase: '/tmp/biblioteca',
+          carregarCifra: (String _, String __) async =>
+              '{title: Santo}\n[C]x\n',
+          carregarSistemaDeNotacao: () async => SistemaDeNotacao.common,
+          sessao: sessao,
+          abrirTransporte: () async => ladoSeguidor,
+          intervaloRede: const Duration(hours: 1),
+          tempoSemSync: const Duration(milliseconds: 400),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Network'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Join the band session'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    ladoLider.enviar(
+      MensagemDeSessao.estado(
+        sessao: 's1',
+        lider: 'lider',
+        seq: 50,
+        musica: 'santo',
+        indice: 0,
+      ).codificar(),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('1 in sync'), findsOneWidget);
+    expect(sessao.musicaLocal, 'santo');
+
+    // O líder antigo cala; a tela mostra "sem sync" (o relógio é o real).
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 500)),
+    );
+    await tester.pump(const Duration(milliseconds: 1500));
+    expect(find.text('not synced'), findsOneWidget);
+
+    // O líder novo recomeça o `seq` em 1, com outra sessão: assume.
+    ladoLider.enviar(
+      MensagemDeSessao.estado(
+        sessao: 's2',
+        lider: 'novo',
+        seq: 1,
+        musica: 'outra',
+        indice: 1,
+      ).codificar(),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('1 in sync'), findsOneWidget);
+    expect(sessao.musicaLocal, 'outra');
+  });
+
   testWidgets(
     'a retomada do líder volta o seguidor pausado para sincronizado',
     (tester) async {

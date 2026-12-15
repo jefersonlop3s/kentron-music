@@ -398,4 +398,163 @@ void main() {
     await ladoLider.fechar();
     await ladoSeguidor.fechar();
   });
+
+  group('o seguidor só segue a sessão em que entrou (F5.3 a e b)', () {
+    MensagemDeSessao estado(
+      String sessao,
+      int seq,
+      String musica,
+      int indice,
+    ) => MensagemDeSessao.estado(
+      sessao: sessao,
+      lider: 'lider-$sessao',
+      seq: seq,
+      musica: musica,
+      indice: indice,
+    );
+
+    test('líder novo: a sessão antiga calou e o seq recomeça em 1', () async {
+      var agora = DateTime(2026, 12, 15, 12);
+      final (ladoLider, ladoSeguidor) = TransporteEmMemoria.par();
+      final seguidor = SeguidorDeSessao(
+        transporte: ladoSeguidor,
+        device: 'ana',
+        agora: () => agora,
+      );
+      final respostas = <MensagemDeSessao>[];
+      final escuta = ladoLider.recebidas.listen((String texto) {
+        final m = MensagemDeSessao.decodificar(texto);
+        if (m != null) respostas.add(m);
+      });
+
+      ladoLider.enviar(estado('s1', 50, 'b', 1).codificar());
+      await pumpEventQueue();
+      expect(seguidor.ultima?.musica, 'b');
+
+      agora = agora.add(const Duration(seconds: 4)); // a s1 calou
+      ladoLider.enviar(estado('s2', 1, 'c', 2).codificar());
+      await pumpEventQueue();
+      expect(seguidor.ultima?.sessao, 's2');
+      expect(seguidor.ultima?.musica, 'c');
+      // O ACK volta com a sessão nova e o seq dela, não com os da antiga.
+      expect(respostas.last.ehAck, isTrue);
+      expect(respostas.last.sessao, 's2');
+      expect(respostas.last.seq, 1);
+
+      // Dentro da sessão nova o seq volta a valer: o 2 é aceito, o 1 repetido não.
+      ladoLider.enviar(estado('s2', 2, 'a', 0).codificar());
+      await pumpEventQueue();
+      expect(seguidor.ultima?.musica, 'a');
+      ladoLider.enviar(estado('s2', 1, 'c', 2).codificar());
+      await pumpEventQueue();
+      expect(seguidor.ultima?.musica, 'a', reason: 'seq atrasado da s2');
+
+      await escuta.cancel();
+      seguidor.dispose();
+      await ladoLider.fechar();
+      await ladoSeguidor.fechar();
+    });
+
+    test(
+      'enquanto a sessão em que entrou está viva, outra não a puxa',
+      () async {
+        var agora = DateTime(2026, 12, 15, 12);
+        final (ladoLider, ladoSeguidor) = TransporteEmMemoria.par();
+        final seguidor = SeguidorDeSessao(
+          transporte: ladoSeguidor,
+          device: 'ana',
+          agora: () => agora,
+        );
+        ladoLider.enviar(estado('sala-1', 5, 'b', 1).codificar());
+        await pumpEventQueue();
+        expect(seguidor.ultima?.sessao, 'sala-1');
+
+        agora = agora.add(const Duration(seconds: 1));
+        ladoLider.enviar(estado('sala-2', 6, 'c', 2).codificar());
+        await pumpEventQueue();
+        expect(seguidor.ultima?.sessao, 'sala-1');
+        expect(seguidor.ultima?.musica, 'b');
+
+        // A sala em que entrou segue valendo.
+        ladoLider.enviar(estado('sala-1', 7, 'a', 0).codificar());
+        await pumpEventQueue();
+        expect(seguidor.ultima?.sessao, 'sala-1');
+        expect(seguidor.ultima?.musica, 'a');
+
+        seguidor.dispose();
+        await ladoLider.fechar();
+        await ladoSeguidor.fechar();
+      },
+    );
+
+    test(
+      'depois da troca, a sessão antiga que volta a falar é ignorada',
+      () async {
+        var agora = DateTime(2026, 12, 15, 12);
+        final (ladoLider, ladoSeguidor) = TransporteEmMemoria.par();
+        final seguidor = SeguidorDeSessao(
+          transporte: ladoSeguidor,
+          device: 'ana',
+          agora: () => agora,
+        );
+        ladoLider.enviar(estado('s1', 50, 'b', 1).codificar());
+        await pumpEventQueue();
+        agora = agora.add(const Duration(seconds: 4));
+        ladoLider.enviar(estado('s2', 1, 'c', 2).codificar());
+        await pumpEventQueue();
+        expect(seguidor.ultima?.sessao, 's2');
+
+        ladoLider.enviar(estado('s1', 51, 'a', 0).codificar());
+        await pumpEventQueue();
+        expect(seguidor.ultima?.sessao, 's2');
+        expect(seguidor.ultima?.musica, 'c');
+
+        seguidor.dispose();
+        await ladoLider.fechar();
+        await ladoSeguidor.fechar();
+      },
+    );
+
+    test(
+      'o silêncio conta da última mensagem aceita, e a recusada não o renova',
+      () async {
+        var agora = DateTime(2026, 12, 15, 12);
+        final (ladoLider, ladoSeguidor) = TransporteEmMemoria.par();
+        final seguidor = SeguidorDeSessao(
+          transporte: ladoSeguidor,
+          device: 'ana',
+          agora: () => agora,
+        );
+        ladoLider.enviar(estado('s1', 1, 'a', 0).codificar());
+        await pumpEventQueue();
+        agora = agora.add(const Duration(seconds: 2));
+        ladoLider.enviar(estado('s1', 2, 'a', 0).codificar()); // viva em t+2
+        await pumpEventQueue();
+
+        agora = agora.add(
+          const Duration(seconds: 2),
+        ); // t+4: só 2 s de silêncio
+        ladoLider.enviar(estado('s2', 1, 'c', 2).codificar());
+        await pumpEventQueue();
+        expect(
+          seguidor.ultima?.sessao,
+          's1',
+          reason: '2 s de silêncio não bastam',
+        );
+
+        agora = agora.add(const Duration(milliseconds: 1500)); // t+5,5: 3,5 s
+        ladoLider.enviar(estado('s2', 2, 'c', 2).codificar());
+        await pumpEventQueue();
+        expect(
+          seguidor.ultima?.sessao,
+          's2',
+          reason: 'a recusada em t+4 não renovou o silêncio',
+        );
+
+        seguidor.dispose();
+        await ladoLider.fechar();
+        await ladoSeguidor.fechar();
+      },
+    );
+  });
 }
