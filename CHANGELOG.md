@@ -1,4 +1,12 @@
 # Changelog
+## [fix] O seguidor só segue a sessão em que entrou e o líder novo assume quando o antigo calou (F5.3 a e b) (2026-12-15)
+
+Antes o seguidor comparava só o `seq`: o líder novo, que recomeça em 1, era ignorado até passar o do antigo, e uma segunda sessão na
+mesma rede puxava o seguidor sem ele ter entrado. Agora ele entra na sessão da primeira mensagem que ouve, outra só a substitui quando
+a atual calou por `silencioParaTrocar` (a tela passa o seu `tempoSemSync`, 3 s) e o silêncio conta da última mensagem aceita. Quatro
+testes do seguidor reprovavam com o código antigo; mais um de tela e oito mutações, todas pegas. O script de mutação recusa ser importado
+e trata o `SIGTERM` restaurando o fonte. Insight dos aprendizados da entrega em `docs/insights/2026-12-15-o-que-o-enviar-a-banda-ensinou.md`.
+Custo: o líder novo espera até 3 s para ser seguido; escolher a sala por descoberta continua fora do alpha.
 ## [feat] Enviar à banda: o músico manda a cifra ou o evento e a banda os recebe; o evento abre no tom declarado e o ACK só vale para quem tem a obra (ADR-0039, F5.1, F5.2 e F5.3c) (2026-12-15)
 
 A pedido do dono ("enviar cifra para a banda ... a qualquer momento"; "Backup e Restaurar precisa ser mantida"): **F5.2** a obra do evento

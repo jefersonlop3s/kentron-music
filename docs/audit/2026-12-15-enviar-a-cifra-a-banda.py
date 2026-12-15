@@ -200,6 +200,18 @@ def _checar_rodape() -> None:
     assert largura <= disponivel, f"rodapé de {largura:.0f} pt não cabe em {disponivel:.0f} pt"
 
 
+def _conferir_pdf() -> None:
+    """O `Paragraph` do reportlab não lê markdown: acento grave e tag crua aparecem no papel."""
+    try:
+        import pymupdf  # existe só no venv de auditoria que o instalou
+    except ImportError:
+        print("aviso: sem pymupdf; o texto do PDF não foi conferido")
+        return
+    texto = "".join(pagina.get_text() for pagina in pymupdf.open(SAIDA))
+    for residuo in ("`", "<b>", "</b>", "<i>", "</i>", "<code>", "</code>", "@@"):
+        assert residuo not in texto, f"resíduo de marcação no PDF: {residuo!r}"
+
+
 def build() -> None:
     _checar_rodape()
     soltos = [k for k, v in N.items() if "@@" in v]
@@ -334,6 +346,7 @@ def build() -> None:
         if n != ISSUES[-1][0]:
             h.append(Spacer(1, 8))
     doc.build(h, onFirstPage=rodape, onLaterPages=rodape)
+    _conferir_pdf()
     print(f"ok: {SAIDA}")
 
 

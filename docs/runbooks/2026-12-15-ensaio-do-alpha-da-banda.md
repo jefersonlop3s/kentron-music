@@ -22,11 +22,11 @@ vale só para os aparelhos que já têm pacote: Android por
 | 5 | Enviar à banda | a cifra enviada por um músico aparece na biblioteca dos outros, igual, e **o que o aparelho já tinha de diferente não é trocado** ([ADR-0039](../adr/0039-enviar-a-cifra-a-banda.md)) | enviar uma obra nova, uma igual e uma diferente da de um aparelho; conferir o cartão "Cifras da banda" |
 | 6 | Enviar o evento | o evento chega com o tom e a escala de cada música, depois das cifras dele | enviar um evento de duas músicas a um aparelho sem nenhuma delas |
 | 7 | O músico removido sai | volta à tela sem banda em cerca de 10 s (medido em loopback em 2026-12-15) | remover um músico e cronometrar até a tela dele mudar |
-| 8 | O sucessor assume | o músico designado assume quando a âncora some; a banda continua | desligar o Wi-Fi da âncora; ver o sucessor assumir |
+| 8 | O sucessor assume e o líder novo é seguido | o músico designado assume quando a âncora some; o líder novo é seguido **em até 3 s** (o tempo em que o seguidor espera a sessão antiga calar) | desligar o Wi-Fi da âncora, ou passar a condução; cronometrar até o seguidor mudar |
 
 **Fora do alpha** (decisão do dono, E-006): descoberta de banda e a sessão
-seguir o líder entre sessões distintas (F5.3 a e b seguem abertos, ver a linha 8
-do ROADMAP).
+escolher a sala entre sessões distintas (o seguidor entra na primeira que ouve; o F5.3 a e b fechou
+em 2026-12-15, e o ensaio mede a **troca de líder**: a linha 8 da tabela).
 
 ## Antes de começar
 
