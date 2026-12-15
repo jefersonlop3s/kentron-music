@@ -94,7 +94,51 @@ Future<int> portaUdpLivreDoAparelho() async {
   return porta;
 }
 
-class BandaNoApp extends ChangeNotifier {
+/// O que as **telas** enxergam da banda: o contrato do [BandaNoApp]. Existe para
+/// o teste de widget trocar a banda de verdade (ponte, soquetes, cofre) por uma
+/// falsa que assume qualquer estado sem abrir nada.
+abstract interface class BandaDaTela implements Listenable {
+  PapelNaBanda get papel;
+  bool get restaurada;
+  String get nomeDaBanda;
+  List<MembroVisto> get membros;
+  List<PedidoVisto> get pedidos;
+  String? get condutor;
+  String? get sucessor;
+  String? get minhaChave;
+  bool get souSucessor;
+  bool get possoPublicar;
+  ConviteGerado? get convite;
+  EntradaEmCurso? get entrada;
+  MotivoDaSaida? get saida;
+  String? get erro;
+  bool get erroDoCofre;
+  TransporteDeSessao? get transporte;
+
+  void limparErro();
+  void reconhecerSaida();
+  Future<void> criar({
+    required String nomeDaBanda,
+    required String nomeDoAparelho,
+  });
+  Future<ConviteGerado> convidar({int validadeEmSegundos});
+  Future<void> encerrarConvite();
+  Future<void> aprovar(String pedidoId);
+  Future<void> recusar(String pedidoId);
+  Future<void> remover(String membro);
+  Future<void> definirCondutor(String? membro);
+  Future<void> designarSucessor(String? membro);
+  Future<void> encerrarBanda();
+  Future<void> entrar({
+    required String convite,
+    required String nomeDoAparelho,
+  });
+  Future<void> sair();
+  Future<void> assumir();
+  Future<void> esquecer();
+}
+
+class BandaNoApp extends ChangeNotifier implements BandaDaTela {
   BandaNoApp({
     required CofreDeSegredos cofre,
     Future<List<InternetAddress>> Function() enderecosLocais =
@@ -163,6 +207,7 @@ class BandaNoApp extends ChangeNotifier {
   EntradaEmCurso? _entrada;
   MotivoDaSaida? _saida;
   String? _erro;
+  bool _erroDoCofre = false;
   bool _restaurada = false;
   bool _fechada = false;
   bool _assumindo = false;
@@ -178,36 +223,46 @@ class BandaNoApp extends ChangeNotifier {
 
   // ------------------------------------------------------------ o que a tela vê
 
+  @override
   PapelNaBanda get papel => _papel;
 
   /// O estado já foi lido do cofre (antes disso a tela espera).
+  @override
   bool get restaurada => _restaurada;
 
   /// O nome da banda (vazio sem banda).
+  @override
   String get nomeDaBanda => _nome;
 
   /// Quem está na banda (a lista do host para a âncora; a da última renovação
   /// para o membro).
+  @override
   List<MembroVisto> get membros => _membros;
 
   /// Os pedidos de entrada que o líder pode decidir agora (só a âncora).
+  @override
   List<PedidoVisto> get pedidos => _pedidos;
 
   /// A chave de quem conduz a sessão (`null`: a própria âncora).
+  @override
   String? get condutor => _condutor;
 
   /// A chave do sucessor designado (a âncora a conhece; o membro só sabe se é ele).
+  @override
   String? get sucessor => _sucessor;
 
   /// A chave pública deste aparelho (como a lista de membros o identifica).
+  @override
   String? get minhaChave => _aparelho?.publica();
 
   /// Este aparelho guarda a cópia do estado da âncora e pode assumir.
+  @override
   bool get souSucessor =>
       _papel == PapelNaBanda.membro && (_guardada?.copia != null);
 
   /// Este aparelho publica a sessão agora: a âncora sem outro condutor, ou o
   /// membro que a âncora fez condutor.
+  @override
   bool get possoPublicar => switch (_papel) {
     PapelNaBanda.ancora => _condutor == null,
     PapelNaBanda.membro => _membro?.souCondutor ?? false,
@@ -215,6 +270,7 @@ class BandaNoApp extends ChangeNotifier {
   };
 
   /// O convite aberto (o QR), se há um e ainda vale.
+  @override
   ConviteGerado? get convite {
     final c = _convite;
     final host = _host;
@@ -223,27 +279,44 @@ class BandaNoApp extends ChangeNotifier {
   }
 
   /// Esperando o líder decidir a entrada deste aparelho.
+  @override
   EntradaEmCurso? get entrada => _entrada;
 
   /// Por que o aparelho saiu da banda sem pedir (a tela avisa uma vez).
+  @override
   MotivoDaSaida? get saida => _saida;
 
   /// A última falha, em uma frase sem segredo (a tela a mostra e [limparErro]).
+  @override
   String? get erro => _erro;
 
   /// O transporte da sessão ao vivo (o que a leitura usa), se há banda.
+  @override
   TransporteDeSessao? get transporte => switch (_papel) {
     PapelNaBanda.ancora => _ancora,
     PapelNaBanda.membro => _membro,
     PapelNaBanda.nenhum => null,
   };
 
+  /// A última falha veio do cofre do sistema (a tela diz que sem ele a banda
+  /// não funciona, em vez de mostrar a frase técnica).
+  @override
+  bool get erroDoCofre => _erroDoCofre;
+
+  void _falhaDoCofre(ErroDeCofre e) {
+    _erro = e.mensagem;
+    _erroDoCofre = true;
+  }
+
+  @override
   void limparErro() {
     if (_erro == null) return;
     _erro = null;
+    _erroDoCofre = false;
     notifyListeners();
   }
 
+  @override
   void reconhecerSaida() {
     if (_saida == null) return;
     _saida = null;
@@ -277,7 +350,7 @@ class BandaNoApp extends ChangeNotifier {
         await _abrirGuardada(guardada);
       }
     } on ErroDeCofre catch (e) {
-      _erro = e.mensagem;
+      _falhaDoCofre(e);
     } on Object catch (e) {
       _erro = 'a banda guardada não abriu: $e';
     } finally {
@@ -328,12 +401,16 @@ class BandaNoApp extends ChangeNotifier {
   // ------------------------------------------------------------ a âncora
 
   /// Cria a banda: este aparelho vira a âncora e o primeiro membro.
+  @override
   Future<void> criar({
     required String nomeDaBanda,
     required String nomeDoAparelho,
   }) => _exclusivo(() async {
     if (_papel != PapelNaBanda.nenhum || _entrada != null) {
-      throw const ErroDePareamento('este aparelho já está numa banda');
+      throw const ErroDePareamento(
+        'este aparelho já está numa banda',
+        falha: FalhaDaBanda.jaNaBanda,
+      );
     }
     final nomeB = nomeDaBanda.trim();
     final nomeA = nomeDoAparelho.trim();
@@ -398,7 +475,7 @@ class BandaNoApp extends ChangeNotifier {
         BandaGuardada.ancora(host: host.paraOCofre(), nome: _nome).codificar(),
       );
     } on ErroDeCofre catch (e) {
-      _erro = e.mensagem;
+      _falhaDoCofre(e);
       notifyListeners();
     }
   }
@@ -419,6 +496,7 @@ class BandaNoApp extends ChangeNotifier {
 
   /// O texto do QR: a banda, a rota `ip:porta` e um token de uso único. Gera um
   /// convite **novo** a cada chamada; o anterior deixa de valer.
+  @override
   Future<ConviteGerado> convidar({int validadeEmSegundos = 600}) =>
       _exclusivo(() async {
         final host = _host;
@@ -429,6 +507,7 @@ class BandaNoApp extends ChangeNotifier {
         if (enderecos.isEmpty) {
           throw const ErroDePareamento(
             'o aparelho não está numa rede: ligue o Wi-Fi para convidar',
+            falha: FalhaDaBanda.semRede,
           );
         }
         final convite = host.convidar(
@@ -444,6 +523,7 @@ class BandaNoApp extends ChangeNotifier {
       });
 
   /// Fecha o convite aberto: o QR para de valer na hora.
+  @override
   Future<void> encerrarConvite() => _exclusivo(() async {
     _host?.encerrarConvite();
     _convite = null;
@@ -451,17 +531,20 @@ class BandaNoApp extends ChangeNotifier {
     notifyListeners();
   });
 
+  @override
   Future<void> aprovar(String pedidoId) => _exclusivo(() async {
     await _ancoraOuErro().aprovar(pedidoId);
     _atualizar(forcar: true);
   });
 
+  @override
   Future<void> recusar(String pedidoId) => _exclusivo(() async {
     await _ancoraOuErro().recusar(pedidoId);
     _atualizar(forcar: true);
   });
 
   /// Tira um músico da banda (a chave do par dele é apagada).
+  @override
   Future<void> remover(String membro) => _exclusivo(() async {
     await _ancoraOuErro().removerMembro(membro);
     _atualizar(forcar: true);
@@ -469,6 +552,7 @@ class BandaNoApp extends ChangeNotifier {
 
   /// Passa a condução a um músico (dando-lhe antes a capacidade de conduzir, se
   /// não a tem) ou, com `null`, devolve à âncora.
+  @override
   Future<void> definirCondutor(String? membro) => _exclusivo(() async {
     final ancora = _ancoraOuErro();
     if (membro != null) {
@@ -486,6 +570,7 @@ class BandaNoApp extends ChangeNotifier {
 
   /// Designa o músico que guarda a cópia do estado e pode assumir a banda (ou,
   /// com `null`, desfaz). Trocar ou desfazer gira a chave de todos.
+  @override
   Future<void> designarSucessor(String? membro) => _exclusivo(() async {
     await _ancoraOuErro().designarSucessor(membro);
     _atualizar(forcar: true);
@@ -493,6 +578,7 @@ class BandaNoApp extends ChangeNotifier {
 
   /// Desfaz a banda **neste aparelho** (a âncora para e apaga o que guardava): os
   /// músicos ficam sem âncora e precisam de outra para continuar.
+  @override
   Future<void> encerrarBanda() => _exclusivo(() async {
     if (_papel != PapelNaBanda.ancora) {
       throw const ErroDePareamento('só a âncora encerra a banda');
@@ -515,12 +601,16 @@ class BandaNoApp extends ChangeNotifier {
   /// Entra numa banda pelo texto do QR (ou colado). Devolve quando o líder
   /// decide: aprovado, o aparelho vira membro e o transporte da sessão abre;
   /// recusado ou sem resposta, a falha sobe como [ErroDePareamento].
+  @override
   Future<void> entrar({
     required String convite,
     required String nomeDoAparelho,
   }) async {
     if (_papel != PapelNaBanda.nenhum || _entrada != null) {
-      throw const ErroDePareamento('este aparelho já está numa banda');
+      throw const ErroDePareamento(
+        'este aparelho já está numa banda',
+        falha: FalhaDaBanda.jaNaBanda,
+      );
     }
     final nome = nomeDoAparelho.trim();
     if (nome.isEmpty) {
@@ -546,7 +636,10 @@ class BandaNoApp extends ChangeNotifier {
       );
       final filiacao = resposta.filiacao;
       if (resposta.tipo == TipoDeResposta.recusado) {
-        throw const ErroDePareamento('o líder recusou a entrada');
+        throw const ErroDePareamento(
+          'o líder recusou a entrada',
+          falha: FalhaDaBanda.recusado,
+        );
       }
       if (resposta.tipo != TipoDeResposta.aprovado || filiacao == null) {
         throw const ErroDePareamento('o host respondeu algo que não entendi');
@@ -630,7 +723,7 @@ class BandaNoApp extends ChangeNotifier {
       await _cofre.gravar(_chaveDoEstado, nova.codificar());
       _guardada = nova;
     } on ErroDeCofre catch (e) {
-      _erro = e.mensagem;
+      _falhaDoCofre(e);
     } on Object catch (e) {
       _erro = 'a renovação da chave não foi guardada: $e';
     }
@@ -645,7 +738,7 @@ class BandaNoApp extends ChangeNotifier {
       await _cofre.gravar(_chaveDoEstado, nova.codificar());
       _guardada = nova;
     } on ErroDeCofre catch (e) {
-      _erro = e.mensagem;
+      _falhaDoCofre(e);
     }
     _atualizar(forcar: true);
   }
@@ -667,7 +760,7 @@ class BandaNoApp extends ChangeNotifier {
           await _cofre.gravar(_chaveDoEstado, nova.codificar());
           _guardada = nova;
         } on ErroDeCofre catch (e) {
-          _erro = e.mensagem;
+          _falhaDoCofre(e);
         }
         _atualizar(forcar: true);
       }),
@@ -688,6 +781,7 @@ class BandaNoApp extends ChangeNotifier {
 
   /// O membro sai da banda: avisa a âncora e apaga o que guardava, **de qualquer
   /// jeito** (se a âncora está fora do ar, a saída vale só aqui).
+  @override
   Future<void> sair() => _exclusivo(() async {
     if (_papel != PapelNaBanda.membro) {
       throw const ErroDePareamento('este aparelho não é membro de uma banda');
@@ -731,6 +825,7 @@ class BandaNoApp extends ChangeNotifier {
   /// O sucessor **assume** a banda (manual): com a cópia que guarda, vira a
   /// âncora e entrega a prova de geração à antiga. A passagem é decisão do líder
   /// (ou de quem o substitui); isto não monitora nada.
+  @override
   Future<void> assumir() => _exclusivo(() async {
     final guardada = _guardada;
     final filiacao = _filiacao;
@@ -778,7 +873,7 @@ class BandaNoApp extends ChangeNotifier {
       try {
         await _cofre.gravar(_chaveDoEstado, guardada.codificar());
       } on ErroDeCofre catch (e) {
-        _erro = e.mensagem;
+        _falhaDoCofre(e);
       }
       rethrow;
     } finally {
@@ -837,6 +932,7 @@ class BandaNoApp extends ChangeNotifier {
       condutor ?? '',
       sucessor ?? '',
       _guardada?.copia != null ? 'c' : '-',
+      convite != null ? 'q' : '-',
       for (final m in membros) '${m.chave}:${m.nome}:${m.capacidades}',
       '|',
       for (final p in pedidos) p.id,
@@ -886,16 +982,18 @@ class BandaNoApp extends ChangeNotifier {
     try {
       await _cofre.apagar(_chaveDoEstado);
     } on ErroDeCofre catch (e) {
-      _erro = e.mensagem;
+      _falhaDoCofre(e);
     }
   }
 
   /// Esquece a banda neste aparelho (o que o cofre guardava e o que está aberto),
   /// sem avisar ninguém. É a saída de quem não consegue mais abrir a que tinha.
+  @override
   Future<void> esquecer() => _exclusivo(() async {
     await _fecharTudo();
     await _apagarEstado();
     _erro = null;
+    _erroDoCofre = false;
     notifyListeners();
   });
 

@@ -48,16 +48,41 @@ const int quadroMaximo = 16 * 1024;
 /// Nunca é o começo de um handshake: a mensagem 1 tem dezenas de bytes.
 const int modoDeCopia = 0xC0;
 
+/// O que deu errado, para a tela escolher o texto no idioma do usuário (a
+/// [ErroDePareamento.mensagem] é uma frase técnica em português, para log e teste).
+enum FalhaDaBanda {
+  /// O texto lido não é um convite de banda.
+  convite,
+
+  /// O líder recusou a entrada.
+  recusado,
+
+  /// O aparelho não está em rede nenhuma.
+  semRede,
+
+  /// O host **não respondeu à conexão** (fora do ar, outra rede).
+  inalcancavel,
+
+  /// Este aparelho já está numa banda.
+  jaNaBanda,
+
+  /// Qualquer outra; a tela mostra a frase técnica como detalhe.
+  outra,
+}
+
 /// O que o chamador pode mostrar: sempre uma frase, sem segredo.
 class ErroDePareamento implements Exception {
-  const ErroDePareamento(this.mensagem, {this.inalcancavel = false});
+  const ErroDePareamento(this.mensagem, {this.falha = FalhaDaBanda.outra});
 
   final String mensagem;
+
+  /// A classe da falha (a tela traduz); [FalhaDaBanda.outra] quando não há.
+  final FalhaDaBanda falha;
 
   /// O host **não respondeu à conexão** (fora do ar, outra rede): diferente de um
   /// host que respondeu e recusou. Quem sonda a cópia do estado precisa distinguir
   /// as duas coisas para saber se deixou de ser o sucessor.
-  final bool inalcancavel;
+  bool get inalcancavel => falha == FalhaDaBanda.inalcancavel;
 
   @override
   String toString() => mensagem;
@@ -587,7 +612,7 @@ Future<RespostaDoHost> conversarComOHost({
   } on Object {
     throw ErroDePareamento(
       'não consegui falar com o host em ${endereco.address}:$porta',
-      inalcancavel: true,
+      falha: FalhaDaBanda.inalcancavel,
     );
   }
   final quadros = _Quadros(socket);
@@ -646,12 +671,18 @@ Future<RespostaDoHost> entrarNaBanda({
       agora: agora(),
     );
   } on Object {
-    throw const ErroDePareamento('o QR não é um convite válido da banda');
+    throw const ErroDePareamento(
+      'o QR não é um convite válido da banda',
+      falha: FalhaDaBanda.convite,
+    );
   }
   final ip = lido.ip;
   final porta = lido.porta;
   if (ip == null || porta == null) {
-    throw const ErroDePareamento('o convite não traz o endereço do host');
+    throw const ErroDePareamento(
+      'o convite não traz o endereço do host',
+      falha: FalhaDaBanda.convite,
+    );
   }
   return conversarComOHost(
     musico: musico,
@@ -687,7 +718,7 @@ Future<CopiaDaAncora?> pedirCopiaDaAncora({
   } on Object {
     throw ErroDePareamento(
       'não consegui falar com o host em ${endereco.address}:$porta',
-      inalcancavel: true,
+      falha: FalhaDaBanda.inalcancavel,
     );
   }
   final quadros = _Quadros(socket);

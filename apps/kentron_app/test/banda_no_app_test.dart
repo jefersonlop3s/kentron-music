@@ -173,7 +173,13 @@ void main() {
       final a = await bandaCriada();
       await expectLater(
         a.banda.criar(nomeDaBanda: 'Outra', nomeDoAparelho: 'iPhone'),
-        throwsA(isA<ErroDePareamento>()),
+        throwsA(
+          isA<ErroDePareamento>().having(
+            (e) => e.falha,
+            'falha',
+            FalhaDaBanda.jaNaBanda,
+          ),
+        ),
       );
       expect(a.banda.nomeDaBanda, 'Louvor');
     });
@@ -267,9 +273,9 @@ void main() {
         banda.convidar(),
         throwsA(
           isA<ErroDePareamento>().having(
-            (e) => e.mensagem,
-            'mensagem',
-            contains('Wi-Fi'),
+            (e) => e.falha,
+            'falha',
+            FalhaDaBanda.semRede,
           ),
         ),
       );
@@ -286,7 +292,13 @@ void main() {
         final a = await aparelho();
         await expectLater(
           a.banda.entrar(convite: 'isto não é um QR', nomeDoAparelho: 'Baixo'),
-          throwsA(isA<ErroDePareamento>()),
+          throwsA(
+            isA<ErroDePareamento>().having(
+              (e) => e.falha,
+              'falha',
+              FalhaDaBanda.convite,
+            ),
+          ),
         );
         expect(a.banda.entrada, isNull);
         expect(a.banda.papel, PapelNaBanda.nenhum);
@@ -351,9 +363,9 @@ void main() {
           entrada,
           throwsA(
             isA<ErroDePareamento>().having(
-              (e) => e.mensagem,
-              'mensagem',
-              contains('recusou'),
+              (e) => e.falha,
+              'falha',
+              FalhaDaBanda.recusado,
             ),
           ),
         );
@@ -373,7 +385,13 @@ void main() {
       final convite = await lider.banda.convidar();
       await expectLater(
         outro.banda.entrar(convite: convite.texto, nomeDoAparelho: 'x'),
-        throwsA(isA<ErroDePareamento>()),
+        throwsA(
+          isA<ErroDePareamento>().having(
+            (e) => e.falha,
+            'falha',
+            FalhaDaBanda.jaNaBanda,
+          ),
+        ),
       );
     });
 
