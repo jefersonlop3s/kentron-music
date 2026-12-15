@@ -225,6 +225,56 @@ void main() {
       ], reason: 'o "ã" teria o byte 32 e 33: a letra inteira fica de fora');
     });
 
+    testWidgets('o controle de direção e o espaço invisível não entram no nome', (
+      tester,
+    ) async {
+      // O nome sugerido já vem com um espaço de largura zero (de um nome copiado).
+      final banda = await _montar(tester, nomeDoAparelho: 'iPho\u200Bne');
+      await tester.tap(find.byKey(const Key('banda-criar')));
+      await tester.pumpAndSettle();
+
+      String texto(String chave) =>
+          tester.widget<TextField>(find.byKey(Key(chave))).controller!.text;
+      expect(texto('banda-campo-nome-do-aparelho'), 'iPhone');
+
+      // Um U+202E no meio inverteria a ordem do nome na lista dos outros.
+      await tester.enterText(
+        find.byKey(const Key('banda-campo-nome-da-banda')),
+        'Lou\u202Evor',
+      );
+      await tester.enterText(
+        find.byKey(const Key('banda-campo-nome-do-aparelho')),
+        'Te\u2066clado\u200B',
+      );
+      await tester.pump();
+      expect(texto('banda-campo-nome-da-banda'), 'Louvor');
+      expect(texto('banda-campo-nome-do-aparelho'), 'Teclado');
+
+      await tester.tap(find.byKey(const Key('banda-criar-confirmar')));
+      await tester.pumpAndSettle();
+      expect(banda.chamadas, <String>['criar(Louvor|Teclado)']);
+    });
+
+    testWidgets('quem entra também não leva formato invisível no nome', (
+      tester,
+    ) async {
+      final banda = await _montar(tester);
+      await tester.tap(find.byKey(const Key('banda-entrar')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('banda-campo-nome-do-aparelho')),
+        '\u202EAna',
+      );
+      await tester.enterText(
+        find.byKey(const Key('banda-campo-convite')),
+        'kentron://banda/1/abc',
+      );
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('banda-entrar-confirmar')));
+      await tester.pumpAndSettle();
+      expect(banda.chamadas, <String>['entrar(kentron://banda/1/abc|Ana)']);
+    });
+
     test('cortarEmBytes não parte a letra nem mexe no que cabe', () {
       expect(cortarEmBytes('abc', 3), 'abc');
       expect(cortarEmBytes('abcd', 3), 'abc');

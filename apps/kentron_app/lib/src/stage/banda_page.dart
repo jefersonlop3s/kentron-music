@@ -45,10 +45,15 @@ class BandaPage extends StatelessWidget {
 
   String get _nomeSugerido {
     final dado = nomeDoAparelhoPadrao;
-    if (dado != null) return cortarEmBytes(dado, nomeDoAparelhoMaxBytes);
+    if (dado != null) {
+      return cortarEmBytes(semFormatoInvisivel(dado), nomeDoAparelhoMaxBytes);
+    }
     try {
       // O nome da máquina pode passar do limite ("MacBook Pro de Jeferson ...").
-      return cortarEmBytes(Platform.localHostname, nomeDoAparelhoMaxBytes);
+      return cortarEmBytes(
+        semFormatoInvisivel(Platform.localHostname),
+        nomeDoAparelhoMaxBytes,
+      );
     } on Object {
       return '';
     }
@@ -129,6 +134,79 @@ String cortarEmBytes(String texto, int max) {
     saida.writeCharCode(letra);
   }
   return saida.toString();
+}
+
+/// Os pontos de código de **formato** (categoria `Cf` do Unicode) que o núcleo
+/// recusa num nome: os que invertem a ordem do texto ou somem na tela. É a mesma
+/// tabela de `FORMATO_RECUSADO` em `crates/band_link/src/codec.rs`;
+/// `tools/verificar_formato_unicode.py` confere as duas contra o Unicode. O U+200C
+/// e o U+200D ficam de fora de propósito (emoji composto e escritas que os pedem).
+const List<(int, int)> formatoRecusadoNoNome = <(int, int)>[
+  (0x00AD, 0x00AD),
+  (0x0600, 0x0605),
+  (0x061C, 0x061C),
+  (0x06DD, 0x06DD),
+  (0x070F, 0x070F),
+  (0x0890, 0x0891),
+  (0x08E2, 0x08E2),
+  (0x180E, 0x180E),
+  (0x200B, 0x200B),
+  (0x200E, 0x200F),
+  (0x202A, 0x202E),
+  (0x2060, 0x2064),
+  (0x2066, 0x206F),
+  (0xFEFF, 0xFEFF),
+  (0xFFF9, 0xFFFB),
+  (0x110BD, 0x110BD),
+  (0x110CD, 0x110CD),
+  (0x13430, 0x1343F),
+  (0x1BCA0, 0x1BCA3),
+  (0x1D173, 0x1D17A),
+  (0xE0001, 0xE0001),
+  (0xE0020, 0xE007F),
+];
+
+bool _recusadoNoNome(int ponto) {
+  // Controle (categoria `Cc`): o que `char::is_control` do núcleo recusa.
+  if (ponto <= 0x1F || (ponto >= 0x7F && ponto <= 0x9F)) return true;
+  for (final (inicio, fim) in formatoRecusadoNoNome) {
+    if (ponto >= inicio && ponto <= fim) return true;
+  }
+  return false;
+}
+
+/// [texto] sem o que o núcleo recusa num nome: controle e formato (um U+202E
+/// inverteria a ordem do nome na lista dos outros músicos). O que sobra sempre
+/// passa pelo núcleo no que toca a esses caracteres.
+String semFormatoInvisivel(String texto) {
+  final saida = StringBuffer();
+  for (final ponto in texto.runes) {
+    if (!_recusadoNoNome(ponto)) saida.writeCharCode(ponto);
+  }
+  return saida.toString();
+}
+
+/// Tira do campo o controle e o formato invisível, inclusive numa colagem (nome
+/// copiado de uma página costuma trazer um espaço de largura zero).
+class SemFormatoInvisivel extends TextInputFormatter {
+  const SemFormatoInvisivel();
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue antigo,
+    TextEditingValue novo,
+  ) {
+    final limpo = semFormatoInvisivel(novo.text);
+    if (limpo == novo.text) return novo;
+    final ponta = novo.selection.extentOffset;
+    final antes = ponta < 0 || ponta > novo.text.length
+        ? limpo.length
+        : semFormatoInvisivel(novo.text.substring(0, ponta)).length;
+    return TextEditingValue(
+      text: limpo,
+      selection: TextSelection.collapsed(offset: antes),
+    );
+  }
 }
 
 /// Limita o campo a [max] bytes de UTF-8; o que passa é cortado, inclusive numa
@@ -962,6 +1040,7 @@ class _DialogoDeCriarState extends State<_DialogoDeCriar> {
             controller: _banda,
             autofocus: true,
             inputFormatters: const <TextInputFormatter>[
+              SemFormatoInvisivel(),
               LimiteDeBytes(nomeDaBandaMaxBytes),
             ],
             decoration: InputDecoration(labelText: l10n.bandaNomeDaBanda),
@@ -972,6 +1051,7 @@ class _DialogoDeCriarState extends State<_DialogoDeCriar> {
             key: const Key('banda-campo-nome-do-aparelho'),
             controller: _aparelho,
             inputFormatters: const <TextInputFormatter>[
+              SemFormatoInvisivel(),
               LimiteDeBytes(nomeDoAparelhoMaxBytes),
             ],
             decoration: InputDecoration(labelText: l10n.bandaNomeDoAparelho),
@@ -1049,6 +1129,7 @@ class _DialogoDeEntrarState extends State<_DialogoDeEntrar> {
               key: const Key('banda-campo-nome-do-aparelho'),
               controller: _aparelho,
               inputFormatters: const <TextInputFormatter>[
+                SemFormatoInvisivel(),
                 LimiteDeBytes(nomeDoAparelhoMaxBytes),
               ],
               decoration: InputDecoration(labelText: l10n.bandaNomeDoAparelho),

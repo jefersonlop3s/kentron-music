@@ -362,13 +362,15 @@ MUT = [
  ('perder a condução não desliga a publicação', 'tela', 'song_reader_page.dart',
   [('    final perdeuOBastao = _publicador != null && !banda.possoPublicar;', '    final perdeuOBastao = false;')]),
  ('o nome sugerido do aparelho não é cortado', 'tela', 'banda_page.dart',
-  [('    if (dado != null) return cortarEmBytes(dado, nomeDoAparelhoMaxBytes);', '    if (dado != null) return dado;')]),
+  [('      return cortarEmBytes(semFormatoInvisivel(dado), nomeDoAparelhoMaxBytes);', '      return dado;')]),
+ ('o nome sugerido traz o formato invisível', 'tela', 'banda_page.dart',
+  [('      return cortarEmBytes(semFormatoInvisivel(dado), nomeDoAparelhoMaxBytes);', '      return cortarEmBytes(dado, nomeDoAparelhoMaxBytes);')]),
  ('o campo do nome da banda perde o limite', 'tela', 'banda_page.dart',
   [('              LimiteDeBytes(nomeDaBandaMaxBytes),', '              LimiteDeBytes(100000),')]),
  ('o campo do aparelho (criar) perde o limite', 'tela', 'banda_page.dart',
-  [('controller: _aparelho,\n            inputFormatters: const <TextInputFormatter>[\n              LimiteDeBytes(nomeDoAparelhoMaxBytes),', 'controller: _aparelho,\n            inputFormatters: const <TextInputFormatter>[\n              LimiteDeBytes(100000),')]),
+  [('controller: _aparelho,\n            inputFormatters: const <TextInputFormatter>[\n              SemFormatoInvisivel(),\n              LimiteDeBytes(nomeDoAparelhoMaxBytes),', 'controller: _aparelho,\n            inputFormatters: const <TextInputFormatter>[\n              SemFormatoInvisivel(),\n              LimiteDeBytes(100000),')]),
  ('o campo do aparelho (entrar) perde o limite', 'tela', 'banda_page.dart',
-  [('controller: _aparelho,\n              inputFormatters: const <TextInputFormatter>[\n                LimiteDeBytes(nomeDoAparelhoMaxBytes),', 'controller: _aparelho,\n              inputFormatters: const <TextInputFormatter>[\n                LimiteDeBytes(100000),')]),
+  [('controller: _aparelho,\n              inputFormatters: const <TextInputFormatter>[\n                SemFormatoInvisivel(),\n                LimiteDeBytes(nomeDoAparelhoMaxBytes),', 'controller: _aparelho,\n              inputFormatters: const <TextInputFormatter>[\n                SemFormatoInvisivel(),\n                LimiteDeBytes(100000),')]),
  ('o limite conta letras, não bytes', 'tela', 'banda_page.dart',
   [('    final tamanho = utf8.encode(String.fromCharCode(letra)).length;', '    final tamanho = 1;')]),
  ('o corte deixa passar a letra que estoura o limite', 'tela', 'banda_page.dart',
@@ -429,6 +431,28 @@ MUT = [
   [('      ..removeWhere((quando) => agora - quando > janela)\n', '')]),
  ('abandonar_conexao não chama o núcleo (adaptador)', 'rust', R,
   [('        Ok(trava(&self.inner)?.abandonar(conexao))', '        let _ = conexao;\n        Ok(false)')]),
+
+ # ---- o formato invisível nos nomes (a tela)
+ ('o campo do nome da banda aceita formato invisível', 'tela', 'banda_page.dart',
+  [('            inputFormatters: const <TextInputFormatter>[\n              SemFormatoInvisivel(),\n              LimiteDeBytes(nomeDaBandaMaxBytes),', '            inputFormatters: const <TextInputFormatter>[\n              LimiteDeBytes(nomeDaBandaMaxBytes),')]),
+ ('o campo do aparelho (criar) aceita formato invisível', 'tela', 'banda_page.dart',
+  [('controller: _aparelho,\n            inputFormatters: const <TextInputFormatter>[\n              SemFormatoInvisivel(),\n              LimiteDeBytes(nomeDoAparelhoMaxBytes),', 'controller: _aparelho,\n            inputFormatters: const <TextInputFormatter>[\n              LimiteDeBytes(nomeDoAparelhoMaxBytes),')]),
+ ('o campo do aparelho (entrar) aceita formato invisível', 'tela', 'banda_page.dart',
+  [('controller: _aparelho,\n              inputFormatters: const <TextInputFormatter>[\n                SemFormatoInvisivel(),\n                LimiteDeBytes(nomeDoAparelhoMaxBytes),', 'controller: _aparelho,\n              inputFormatters: const <TextInputFormatter>[\n                LimiteDeBytes(nomeDoAparelhoMaxBytes),')]),
+ ('a tela deixa passar o controle de direção', 'tela', 'banda_page.dart',
+  [('  (0x202A, 0x202E),\n', '')]),
+ ('a tela deixa passar o espaço de largura zero', 'tela', 'banda_page.dart',
+  [('  (0x200B, 0x200B),\n', '')]),
+ ('a tela deixa passar a marca de ordem de bytes', 'tela', 'banda_page.dart',
+  [('  (0xFEFF, 0xFEFF),\n', '')]),
+ ('a tela tira também a junção de largura zero', 'tela', 'banda_page.dart',
+  [('  (0x200B, 0x200B),\n  (0x200E, 0x200F),', '  (0x200B, 0x200F),')]),
+ ('a tela não tira o controle', 'tela', 'banda_page.dart',
+  [('  if (ponto <= 0x1F || (ponto >= 0x7F && ponto <= 0x9F)) return true;\n', '')]),
+ ('a tela tira a faixa vizinha do controle (um ponto a mais)', 'tela', 'banda_page.dart',
+  [('ponto >= 0x7F && ponto <= 0x9F', 'ponto >= 0x7F && ponto <= 0xA0')]),
+ ('o formatador leva o cursor para o fim', 'tela', 'banda_page.dart',
+  [('      selection: TextSelection.collapsed(offset: antes),', '      selection: TextSelection.collapsed(offset: limpo.length),')]),
 ]
 
 DIRS = {'dart': DART, 'envio': DART, 'rust': RUST, 'app': DART, 'tela': DART, 'permissoes': APP}
@@ -445,7 +469,7 @@ def rodar(grupo):
         cmd = ['flutter', 'test', 'test/banda_no_app_test.dart', 'test/cofre_da_banda_test.dart']
         cwd = APP
     elif grupo == 'tela':
-        cmd = ['flutter', 'test', 'test/banda_page_test.dart', 'test/leitura_pela_banda_test.dart', 'test/song_reader_page_test.dart']
+        cmd = ['flutter', 'test', 'test/banda_page_test.dart', 'test/nome_da_banda_test.dart', 'test/leitura_pela_banda_test.dart', 'test/song_reader_page_test.dart']
         cwd = APP
     elif grupo == 'permissoes':
         cmd = ['flutter', 'test', 'test/permissoes_das_plataformas_test.dart']

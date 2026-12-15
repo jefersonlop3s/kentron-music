@@ -5,7 +5,7 @@
 //! hash da chave pública que veio nela, ele próprio está na lista e o host também.
 
 use crate::{
-    codec::{Escritor, Leitor, nome_valido},
+    codec::{Escritor, Leitor, nome_gravado},
     convite::NOME_DA_BANDA_MAX,
     erro::Erro,
     identidade::{id_da_banda, id_do_aparelho, verificar},
@@ -65,7 +65,7 @@ impl Membro {
         let chave = l.fixo::<32>()?;
         let papel = Papel::do_byte(l.u8()?)?;
         let desde = l.u64()?;
-        let nome = nome_valido(&l.texto()?, NOME_DO_APARELHO_MAX)
+        let nome = nome_gravado(&l.texto()?, NOME_DO_APARELHO_MAX)
             .map_err(|_| Erro::Credencial("nome de membro inválido"))?;
         Ok(Self {
             chave,
@@ -129,7 +129,7 @@ impl Credencial {
             let banda_id = l.fixo::<16>()?;
             let banda_publica = l.fixo::<32>()?;
             let versao = l.u32()?;
-            let banda_nome = nome_valido(&l.texto()?, NOME_DA_BANDA_MAX)
+            let banda_nome = nome_gravado(&l.texto()?, NOME_DA_BANDA_MAX)
                 .map_err(|_| Erro::Credencial("nome da banda inválido"))?;
             let n = usize::from(l.u8()?);
             if n == 0 || n > MEMBROS_MAX {
@@ -234,6 +234,24 @@ pub(crate) mod testes {
         assert_eq!(lida.host().map(|h| h.chave), Some([1; 32]));
         assert!(lida.membro(&[2; 32]).is_some());
         assert!(lida.membro(&[9; 32]).is_none());
+    }
+
+    #[test]
+    fn credencial_ja_assinada_com_nome_antigo_continua_abrindo() {
+        // A lista que a própria banda assinou é de confiança: um nome com caractere de formato,
+        // aceito antes da regra, não pode trancar o músico do lado de fora. O controle segue recusado.
+        let banda = ChaveDaBanda::gerar().unwrap();
+        let mut antigo = membro(2, Papel::Musico);
+        antigo.nome = "Jo\u{200B}ao".into();
+        let mut c = assinada(&banda, 1, vec![membro(1, Papel::Host), antigo]);
+        c.banda_nome = "Louvor\u{202E}".into();
+        c.assinatura = banda.assinar(&c.corpo().unwrap());
+        assert!(Credencial::decodificar(&c.codificar().unwrap()).is_ok());
+
+        let mut com_controle = membro(2, Papel::Musico);
+        com_controle.nome = "Jo\nao".into();
+        let c = assinada(&banda, 1, vec![membro(1, Papel::Host), com_controle]);
+        assert!(Credencial::decodificar(&c.codificar().unwrap()).is_err());
     }
 
     #[test]

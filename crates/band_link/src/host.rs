@@ -16,7 +16,7 @@ use snow::{Builder, HandshakeState, TransportState};
 use crate::{
     autoridade::{Capacidades, Comando, Controle, Negativa, Resposta, ler_opcional, opcional},
     banda::{Credencial, MEMBROS_MAX, Membro, NOME_DO_APARELHO_MAX, Papel},
-    codec::{Escritor, Leitor, aleatorio, iguais, nome_valido},
+    codec::{Escritor, Leitor, aleatorio, iguais, nome_gravado, nome_valido},
     convite::{Convite, NOME_DA_BANDA_MAX, Rota},
     erro::Erro,
     identidade::{ChaveDaBanda, ChaveDoAparelho, Segredo, id_do_aparelho, parametros, verificar},
@@ -623,7 +623,7 @@ impl Host {
         }
         let aparelho = ChaveDoAparelho::decodificar(l.bytes().map_err(ruim)?)?;
         let banda = ChaveDaBanda::da_semente(Segredo::novo(l.fixo::<32>().map_err(ruim)?));
-        let banda_nome = nome_valido(&l.texto().map_err(ruim)?, NOME_DA_BANDA_MAX)
+        let banda_nome = nome_gravado(&l.texto().map_err(ruim)?, NOME_DA_BANDA_MAX)
             .map_err(|_| Erro::EstadoInvalido("nome da banda"))?;
         let versao = l.u32().map_err(ruim)?;
         let geracao = l.u32().map_err(ruim)?;
@@ -645,7 +645,7 @@ impl Host {
                 2 => Papel::Musico,
                 _ => return Err(Erro::EstadoInvalido("papel")),
             };
-            let nome = nome_valido(&l.texto().map_err(ruim)?, NOME_DO_APARELHO_MAX)
+            let nome = nome_gravado(&l.texto().map_err(ruim)?, NOME_DO_APARELHO_MAX)
                 .map_err(|_| Erro::EstadoInvalido("nome de membro"))?;
             if papel == Papel::Musico {
                 chaves.insert(chave, Segredo::novo(l.fixo::<32>().map_err(ruim)?));
@@ -1325,6 +1325,31 @@ mod testes {
             .unwrap()
             .selar(claro)
             .unwrap()
+    }
+
+    #[test]
+    fn o_host_novo_recusa_nome_que_disfarca() {
+        for nome in ["Louvor\u{202E}", "Lou\u{200B}vor", "\u{2066}Louvor"] {
+            assert!(Host::novo(nome, "iPhone", T0).is_err(), "banda {nome:?}");
+            assert!(Host::novo("Banda", nome, T0).is_err(), "aparelho {nome:?}");
+        }
+        assert!(Host::novo("Louvor 🎸", "iPhone do Zé", T0).is_ok());
+    }
+
+    #[test]
+    fn o_estado_gravado_antes_da_regra_de_formato_continua_abrindo() {
+        // O cofre de um aparelho pode ter uma banda criada com um nome que hoje não passaria: ela
+        // abre (a regra nova vale para o que se digita), mas o controle segue recusado.
+        let mut host = com_dois_musicos();
+        host.banda_nome = "Louvor\u{200B}".into();
+        host.membros[1].nome = "Jo\u{202E}ao".into();
+        let lido = Host::decodificar(&host.codificar().unwrap()).unwrap();
+        assert_eq!(lido.banda_nome, "Louvor\u{200B}");
+        assert_eq!(lido.membros[1].nome, "Jo\u{202E}ao");
+
+        let mut com_controle = com_dois_musicos();
+        com_controle.banda_nome = "Lou\u{7}vor".into();
+        assert!(Host::decodificar(&com_controle.codificar().unwrap()).is_err());
     }
 
     #[test]

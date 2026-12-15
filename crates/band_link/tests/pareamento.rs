@@ -648,6 +648,23 @@ fn sem_convite_ativo_o_pedido_de_entrada_nao_ocupa_lugar_nenhum() {
 }
 
 #[test]
+fn nome_que_disfarca_nao_entra_pelo_pareamento() {
+    let mut host = novo_host();
+    let convite = host.convidar(T0, 600, vec![]).unwrap();
+    let a = ChaveDoAparelho::gerar().unwrap();
+    // o músico não consegue nem montar o pedido com um nome assim
+    for nome in ["Jo\u{202E}ao", "Zé\u{200B}", "\u{2066}Ana"] {
+        assert!(
+            Musico::iniciar(&convite, &a, nome, T0).is_err(),
+            "{nome:?} montou um pedido"
+        );
+    }
+    assert!(host.pedidos(T0).is_empty());
+    let (_, msg1) = Musico::iniciar(&convite, &a, "João 🎸", T0).unwrap();
+    assert!(host.receber_mensagem1(&msg1, T0).is_ok());
+}
+
+#[test]
 fn banda_cheia_nao_aprova_e_o_pedido_continua() {
     let mut host = novo_host();
     let convite = host.convidar(T0, 600, vec![]).unwrap();

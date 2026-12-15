@@ -249,6 +249,26 @@ mod testes {
     }
 
     #[test]
+    fn o_pedido_de_entrada_com_nome_disfarcado_e_recusado_pelo_host() {
+        // O nome do pedido vem de um aparelho que ninguém conferiu: a leitura é estrita.
+        for nome in ["Jo\u{202E}ao", "\u{2067}Ana", "Zé\u{200B}"] {
+            let i = Intencao::Ingresso {
+                token: [0; 16],
+                nome: nome.into(),
+            };
+            assert!(
+                Intencao::decodificar_fixo(&i.codificar_fixo().unwrap()).is_err(),
+                "{nome:?} passou pelo host"
+            );
+        }
+        let junta = Intencao::Ingresso {
+            token: [0; 16],
+            nome: "👨\u{200D}🎤".into(),
+        };
+        assert!(Intencao::decodificar_fixo(&junta.codificar_fixo().unwrap()).is_ok());
+    }
+
+    #[test]
     fn respostas_ida_e_volta() {
         let entrega = || Entrega {
             chave: Segredo::novo([6; 32]),

@@ -176,6 +176,14 @@ step "l10n: string de interface nasce no ARB + prova no sentido negativo"
 python3 tools/verificar_l10n.py --tudo
 bash scripts/prova-verificar-l10n.sh
 
+step "banda: a tabela de formato Unicode dos nomes (Rust = Dart = Unicode)"
+# Um U+202E num nome inverte a ordem do nome na lista dos outros músicos. O núcleo
+# recusa o formato invisível por uma tabela escrita à mão (o Rust não traz a categoria
+# Cf) e a tela tem uma cópia; o gate confere as duas contra o Unicode e prova, nos
+# dois sentidos, que reprova a tabela quebrada.
+python3 tools/verificar_formato_unicode.py --autoteste
+python3 tools/verificar_formato_unicode.py
+
 step "Apple: a tabela de strings do Mach-O está alinhada (dyld)"
 # O `strip = "debuginfo"` que o Cargo aplica por padrão no release deixava o
 # `LC_SYMTAB.stroff` ≡ 4 (mod 8) nesta toolchain e o dyld recusava o framework

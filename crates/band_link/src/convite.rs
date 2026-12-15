@@ -194,4 +194,18 @@ mod testes {
         c.rotas = vec![Rota::Ble { servico: [1; 16] }; ROTAS_MAX + 1];
         assert!(c.para_texto().is_err());
     }
+
+    #[test]
+    fn o_qr_com_nome_de_banda_disfarcado_e_recusado() {
+        // O QR pode ser de qualquer um: o nome que o músico vê antes de entrar não pode inverter a
+        // ordem do texto nem esconder caracteres.
+        for nome in ["Louvor\u{202E}", "\u{2066}Louvor", "Lou\u{200B}vor"] {
+            let mut c = exemplo();
+            c.banda_nome = nome.into();
+            assert!(
+                Convite::de_texto(&c.para_texto().unwrap()).is_err(),
+                "{nome:?} passou pelo QR"
+            );
+        }
+    }
 }
