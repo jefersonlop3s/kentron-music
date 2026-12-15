@@ -176,6 +176,12 @@ step "l10n: string de interface nasce no ARB + prova no sentido negativo"
 python3 tools/verificar_l10n.py --tudo
 bash scripts/prova-verificar-l10n.sh
 
+step "agentes: integrar na main sem pisar na branch de outra sessão"
+# O diretório principal costuma estar na branch de outra sessão; o merge ingênuo
+# anda a branch dela (2026-12-15). A prova roda em repositórios descartáveis e
+# inclui o caso que reproduz o erro com o comando ingênuo.
+bash scripts/prova-integrar.sh
+
 step "banda: a tabela de formato Unicode dos nomes (Rust = Dart = Unicode)"
 # Um U+202E num nome inverte a ordem do nome na lista dos outros músicos. O núcleo
 # recusa o formato invisível por uma tabela escrita à mão (o Rust não traz a categoria
