@@ -327,6 +327,14 @@ A sessão `cline/3ff0f` foi encerrada e está em "Concluído recentemente".
 
 ## 🟢 Concluído recentemente
 
+### opencode/r4-a4-cinco-por-quatro — R4 A.4: cinco (5/4) arbitra oitava do tempo e grade subdividida não decide barra
+- **Início**: 2026-12-15 · **Última atualização**: 2026-12-15 23:49 (UTC)
+- **Repositórios**: app-music · **Branches**: `opencode/r4-a4-cinco-por-quatro` (mergeada na `main` local em `37d4f7f`; branch mantida) · **Worktrees**: nenhum
+- **Demanda**: R4 de partituras/tablaturas, corte **A.4** (5/4/*Take Five* e 5 falso residual).
+- **Paths sob edição**: `crates/mir_engine/src/compasso.rs`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `docs/insights/2026-12-09-harmonix-set-e-harmonyset.md`, `CHANGELOG.md`.
+- **Status**: concluído e integrado na `main` local (`37d4f7f`, trazendo a `main` de `2a9645f`; push não feito — ato do dono). Arbitragem de oitava do ternário generalizada para 3 e 5 tempos; `com_ataque_grid` (≥75% da cobertura do melhor) impede subdivisão com batidas vazias de vencer por barra menor; grade de tempo subdividida (<65% da grade uma oitava mais grossa) passa à grade mais grossa (5/4 com tempo em 240 lê barra 2,5 s). Teste novo `o_cinco_por_quatro_arbitra_a_oitava_do_tempo_e_le_os_grupos` (tempo em 60/240 e grupos aditivos 3+2/2+3); `o_motor_le_cinco_por_quatro_pela_harmonia` segue verde. 26 faixas cortadas idênticas ao A.3 e nenhuma lê 5; *Our Film* segue 3 batidas/1,08 s/margem 0,010/instável. `mir_engine` 235 testes na unidade + integração; clippy/fmt/FFI check limpos. **Limite declarado:** *Take Five* real não está no material local (medido só em 5/4 sintético). **Aberto:** `0091`/`0276` 6/4 em ambiguidade, erros de BPM 4:3/3:2, B (transcrição/tablatura/partitura) e C (renderer S5).
+- **PRs**: nenhum.
+
 ### opencode/r4-a3-68-34-alternados — R4 A.3: ternário na oitava certa (3/4 × 6/8), sugestão preservada e alternados
 - **Início**: 2026-12-15 · **Última atualização**: 2026-12-15 23:20 (UTC)
 - **Repositórios**: app-music · **Branches**: `opencode/r4-a3-68-34-alternados` (mergeada na `main` local em `388287c`; branch mantida) · **Worktrees**: nenhum
