@@ -223,6 +223,13 @@ As telas de pareamento **passam a depender de C e D** (decisão do dono: P3 e P8
 - **Auditoria** ([relatório](../audit/2026-12-14-telas-e-cofre-da-banda.pdf)): 0 críticos, 0 altos e 0 médios em aberto; A-13, A-5, A-7, C-4 e A-2/A-3 fechados.
 - **Não provado:** aparelho físico com câmera, oito aparelhos, Wi-Fi com ponto de acesso, a sessão de leitura entre dois aparelhos pela tela, o Bluetooth. O Android 17 com `targetSdk` 37 exige `ACCESS_LOCAL_NETWORK`; hoje o alvo é 36.
 
+## Resultados do fechamento dos gaps (2026-12-15) — o ouvinte, os nomes e o músico removido
+
+- **Feito** ([insight](../insights/2026-12-15-fechamento-dos-gaps-da-banda.md)): o ouvinte TCP do pareamento corta a conexão calada em 3 s, devolve a vaga do handshake que a conexão larga (`Host::abandonar`) e recusa por 60 s o endereço que acumula 8 conexões sem desfecho; os nomes de fora recusam o formato invisível do Unicode 17.0.0 (menos U+200C e U+200D) e o nome só de junções, e o que já foi gravado abre como antes; o N-12 foi retratado por medição.
+- **Corrige a fatia E:** o **N-12** estava errado: o músico removido descobre em cerca de 10 s (o olá de 3 s e o silêncio de 10 s da âncora disparam a renovação), medido em 9,9 a 11,8 s. E o critério do **A-11** mudou: o "teto por membro" não existe antes da mensagem 3 (o host só aprende a chave do músico ali); vale o endereço de origem e o tempo.
+- **Auditoria** ([relatório](../audit/2026-12-15-fechamento-dos-gaps-da-banda.pdf)): 0 críticos, altos e médios; resíduos informativos N-13 (vários endereços), N-14 (junções invisíveis) e N-15 (banda antiga com formato no nome).
+- **Não provado:** o simulador iOS nesta rodada, aparelho físico com câmera, oito aparelhos e Wi-Fi com ponto de acesso.
+
 ## Pontos decididos pelo dono (2026-12-14: aceitas as recomendações)
 
 | Ponto | Opções | Decisão (a recomendação aceita) |

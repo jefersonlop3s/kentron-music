@@ -1,4 +1,15 @@
 # Changelog
+## [fix] Fecha os gaps de baixo risco da banda: ouvinte do pareamento, nomes que disfarçam e músico removido (2026-12-15)
+
+A pedido do dono ("Sim, fechar os gaps"): o ouvinte TCP corta a conexão calada em 3 s, o handshake largado devolve a vaga ao
+host na hora (`Host::abandonar` e a ponte `abandonar_conexao`) e o endereço que acumula 8 conexões sem desfecho em 60 s fica 60 s
+recusado; o pedido de cópia recusado conta como desfecho. Os nomes que vêm de fora (digitado, pedido de entrada, QR) recusam os
+caracteres de formato do Unicode 17.0.0, menos U+200C e U+200D, e o nome só de junções; o que a âncora já assinou e o cofre já guardou
+abre como antes; a tela tira o formato do que é digitado ou colado. Gate novo `tools/verificar_formato_unicode.py`. O N-12 foi medido e
+retratado: o músico removido volta à tela sem banda em cerca de 10 s (9,9 a 11,8 s), não em 10 minutos; o relatório da fatia E estava
+errado nesse ponto. O critério do A-11 mudou ("teto por membro" não existe antes da mensagem 3). 147 testes no `band_link`, 527 no app,
+52 mutações novas pegas; no emulador Android a conexão calada foi cortada em 3,01 s e o endereço entrou em quarentena. Seguem abertos
+o N-13 (vários endereços na rede), o simulador iOS desta rodada, aparelho físico com câmera, oito aparelhos e a ADR-0038.
 ## [feat] A banda na mão do músico: tela Banda, cofre do sistema, permissões e leitura cifrada (fatia E da emenda 2 da ADR-0037) (2026-12-14)
 
 A pedido do dono ("De prosseguimento"): a tela Banda (criar, convidar por QR, decidir pedidos com o código de confirmação, conduzir,
