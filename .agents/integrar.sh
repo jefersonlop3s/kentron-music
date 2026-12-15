@@ -32,6 +32,10 @@ if [ "$novo" = "$atual" ]; then
   echo -e "${GREEN}a main já está em $(git rev-parse --short "$novo"): nada a integrar${NC}"
   exit 0
 fi
+if git merge-base --is-ancestor "$novo" "$atual"; then
+  echo -e "${GREEN}a main ($(git rev-parse --short "$atual")) já contém '$ramo': nada a integrar${NC}"
+  exit 0
+fi
 git merge-base --is-ancestor "$atual" "$novo" \
   || falha "a main ($(git rev-parse --short "$atual")) não é ancestral de '$ramo': não é fast-forward. Traga a main para a sua branch (git merge main), valide e repita"
 

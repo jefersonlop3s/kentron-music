@@ -69,6 +69,17 @@ ANTES=$(git -C "$P" rev-parse main)
 confere "o script recusou" 1 "$rc"
 confere "a main não mudou" "$ANTES" "$(git -C "$P" rev-parse main)"
 
+echo "E. a main já contém a branch (anda à frente dela): nada a integrar, e não é erro"
+monta
+git -C "$P" checkout -q -- base.txt
+git -C "$P" checkout -q main
+git -C "$P" -c user.name=prova -c user.email=prova@example.invalid merge -q --ff-only trabalho >/dev/null 2>&1
+commit_em "$P" depois.txt depois
+ANTES=$(git -C "$P" rev-parse main)
+( cd "$W" && "$SCRIPT" trabalho >/dev/null 2>&1 ); rc=$?
+confere "o script terminou bem" 0 "$rc"
+confere "a main não mudou" "$ANTES" "$(git -C "$P" rev-parse main)"
+
 echo "D. o comando ingênuo reproduz o erro que o script evita"
 monta
 git -C "$P" checkout -q -- base.txt
