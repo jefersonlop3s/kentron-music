@@ -634,10 +634,14 @@ void main() {
         expect(
           await esperar(
             () => m.banda.saida == MotivoDaSaida.removido,
-            limite: const Duration(seconds: 12),
+            // O olá é de 100 ms aqui: a âncora que cala por 3 olás e 1 s dá a
+            // pista (1,3 s). Em produção o olá é de 3 s e a pista vem em 10 s
+            // (medido: 9,9 a 11,8 s); a renovação de 10 min nunca é o caminho.
+            limite: const Duration(seconds: 5),
           ),
           isTrue,
-          reason: 'o músico percebe que o líder o tirou',
+          reason:
+              'o músico percebe que o líder o tirou, sem esperar a renovação',
         );
         expect(m.banda.papel, PapelNaBanda.nenhum);
         expect(m.cofre.chaves, isNot(contains('estado')));

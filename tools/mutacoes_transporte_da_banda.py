@@ -279,6 +279,8 @@ MUT = [
   [('    if (filiacao != null && guardada != null && aparelho != null) {\n      await _avisarSaida(', '    if (false && filiacao != null && guardada != null && aparelho != null) {\n      await _avisarSaida(')]),
  ('sair não apaga o estado do cofre', 'app', 'banda_no_app.dart',
   [('    await _fecharTudo();\n    await _apagarEstado();\n    notifyListeners();\n  });\n\n  Future<void> _avisarSaida(', '    await _fecharTudo();\n    notifyListeners();\n  });\n\n  Future<void> _avisarSaida(')]),
+ ('o removido só descobre pelo relógio de renovação (10 min)', 'app', 'transporte_da_banda.dart',
+  [('    if (_desdeAUltimaVozDaAncora.elapsed > _limiteDeSilencio) {', '    if (false) {')]),
  ('o removido não apaga o estado do cofre', 'app', 'banda_no_app.dart',
   [('        await _fecharTudo();\n        await _apagarEstado();\n        _saida = MotivoDaSaida.removido;', '        await _fecharTudo();\n        _saida = MotivoDaSaida.removido;')]),
  ('o removido não sabe o motivo', 'app', 'banda_no_app.dart',
