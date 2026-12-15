@@ -1081,6 +1081,16 @@ fn melhor_escore_do_m(acentos: &[f32], harmonicos: &[f32], m: u8) -> Option<f32>
         .reduce(f32::max)
 }
 
+/// Fração das batidas da grade com ataque (`acento > 0,2 × máximo`). Grade que
+/// deixa a maioria das batidas vazia é subdivisão, não pulso.
+fn com_ataque_grid(a: &Avaliacao) -> f32 {
+    let max = a.acentos.iter().copied().fold(0.0f32, f32::max);
+    if max <= f32::EPSILON {
+        return 0.0;
+    }
+    a.acentos.iter().filter(|&&x| x > 0.2 * max).count() as f32 / a.acentos.len() as f32
+}
+
 /// Mede se o compasso/fase vencedores se sustentam ao longo da música.
 ///
 /// Divide a grade de batidas em blocos de **8 compassos**; em cada bloco
@@ -1192,6 +1202,19 @@ pub fn analisar(spectro: &Spectrogram, taxa: u32, tempo: &Tempo) -> Compasso {
             );
         }
     };
+    let mut oitava_arbitrada = false;
+    // Se a grade do tempo é uma **subdivisão** (a maioria das batidas cai em
+    // intervalo vazio: cobertura de ataque < 65% da grade uma oitava mais
+    // grossa), a unidade é a grade mais grossa — ex.: 5/4 com o tempo declarado
+    // no dobro (240) tem p0 = 0,25 s contra o pulso real de 0,5 s.
+    if let Some(coarser) = avaliar_fator(&novidade, &novidade_croma, fps, p0, 0.5) {
+        let ca_base = com_ataque_grid(&vencedor);
+        let ca_coarser = com_ataque_grid(&coarser);
+        if ca_coarser > f32::EPSILON && ca_base < 0.65 * ca_coarser {
+            vencedor = coarser;
+            oitava_arbitrada = true;
+        }
+    }
     let mut melhor = match vencedor
         .combos
         .iter()
@@ -1225,19 +1248,22 @@ pub fn analisar(spectro: &Spectrogram, taxa: u32, tempo: &Tempo) -> Compasso {
             }
         }
     }
-    // **Arbitragem de oitava do ternário (3/4 × 6/8).** Quando a leitura é de
-    // 3 tempos, a unidade pode estar na oitava (o `tempo.bpm` do `0067` é a
-    // metade do semínima; o do `0362` 6/8 é a colcheia, e o semínima é o dobro).
-    // Testa as três oitavas (metade, igual, dobro) com o mesmo compasso de 3 e
-    // a barra na faixa plausível: fica a que explica mais (contraste), **mas se
-    // uma barra menor empata dentro de `MARGEM_MINIMA`, fica a menor** — ler 3/4
-    // como um compasso de 6/4 (dois de 3/4) é hypercompasso, não compasso.
-    let mut oitava_arbitrada = false;
-    if melhor.0 == 3 {
+    // **Arbitragem de oitava do ternário (3/4 × 6/8) e do cinco (5/4).** Quando
+    // a leitura é de 3 ou 5 tempos, a unidade pode estar na oitava (o
+    // `tempo.bpm` do `0067` é a metade do semínima; o do `0362` 6/8 é a
+    // colcheia, e o semínima é o dobro; o 5/4 de piano solo também pode cair
+    // numa oitava do tempo). Testa as três oitavas (metade, igual, dobro) com o
+    // mesmo compasso e a barra na faixa plausível (e cuja grade não deixe as
+    // batidas vazias: ≥75% da cobertura de ataque do melhor): fica a que explica
+    // mais (contraste), **mas se uma barra menor empata dentro de
+    // `MARGEM_MINIMA`, fica a menor** — ler 3/4 como um compasso de 6/4 (dois de
+    // 3/4) é hypercompasso, não compasso.
+    if matches!(melhor.0, 3 | 5) {
+        let alvo = melhor.0;
         let mut candidatos: Vec<(f32, Avaliacao, Candidato)> = Vec::new();
         for fator in [1.0f32, 2.0, 0.5] {
             if let Some(a) = avaliar_fator(&novidade, &novidade_croma, fps, p0, fator) {
-                let barra = 3.0 * a.periodo;
+                let barra = f32::from(alvo) * a.periodo;
                 if !(crate::percussao::BARRA_MIN_S..=crate::percussao::BARRA_MAX_S).contains(&barra)
                 {
                     continue;
@@ -1245,12 +1271,25 @@ pub fn analisar(spectro: &Spectrogram, taxa: u32, tempo: &Tempo) -> Compasso {
                 if let Some(c) = a
                     .combos
                     .iter()
-                    .filter(|(m, _, _, _)| *m == 3)
+                    .filter(|(m, _, _, _)| *m == alvo)
                     .max_by(|x, y| x.2.partial_cmp(&y.2).unwrap_or(std::cmp::Ordering::Equal))
                     .copied()
                 {
                     candidatos.push((barra, a, c));
                 }
+            }
+        }
+        if !candidatos.is_empty() {
+            // Uma subdivisão que deixa batidas vazias (ex.: o grid de 0,25 s no
+            // 5/4 sintético de 0,5 s tem 49,5% de ataque contra 100% do pulso)
+            // não pode ganhar por "barra menor": só concorre quem mantém pelo
+            // menos 75% da cobertura de ataque do melhor candidato.
+            let melhor_ca = candidatos
+                .iter()
+                .map(|(_, a, _)| com_ataque_grid(a))
+                .fold(0.0f32, f32::max);
+            if melhor_ca > f32::EPSILON {
+                candidatos.retain(|(_, a, _)| com_ataque_grid(a) >= 0.75 * melhor_ca);
             }
         }
         if !candidatos.is_empty() {
@@ -1550,7 +1589,7 @@ pub fn analisar(spectro: &Spectrogram, taxa: u32, tempo: &Tempo) -> Compasso {
             },
             if oitava_arbitrada {
                 format!(
-                    "; unidade do ternário arbitrada entre oitavas: período {:.3} s",
+                    "; unidade do compasso arbitrada entre oitavas: período {:.3} s",
                     periodo
                 )
             } else {
@@ -2384,6 +2423,48 @@ mod tests {
             "alternado não pode publicar grade única: {}",
             alternado.regra
         );
+    }
+
+    #[test]
+    fn o_cinco_por_quatro_arbitra_a_oitava_do_tempo_e_le_os_grupos() {
+        let acordes = [
+            [130.81f32, 164.81, 196.00],
+            [110.00, 130.81, 164.81],
+            [87.31, 130.81, 174.61],
+        ];
+        // 5/4 a 120 BPM (barra 2,5 s) com o tempo declarado na metade (60) e no
+        // dobro (240): a arbitragem de oitava do cinco devolve a barra de 2,5 s.
+        let audio = progressao(120.0, 5, 24.0, &acordes);
+        for bpm in [60.0f32, 240.0] {
+            let compasso = medir(audio.clone(), &grade_de(bpm, 24.0));
+            assert_eq!(
+                compasso.batidas_por_compasso, 5,
+                "bpm {bpm}: regra {}",
+                compasso.regra
+            );
+            assert!(
+                (compasso.compasso_s - 2.5).abs() < 0.15,
+                "bpm {bpm}: barra {} s, esperada ~2,5 s (regra: {})",
+                compasso.compasso_s,
+                compasso.regra
+            );
+        }
+        // As duas subdivisões aditivas do 5/4 (3+2 e 2+3: bumbo no 1 e caixa
+        // no 4 ou no 3) continuam sendo 5/4, não 4/4 nem 3/4.
+        for caixa in [4u8, 3] {
+            let bateria = bateria(120.0, 5, 30.0, &[1], &[caixa]);
+            let compasso = medir(bateria, &grade_de(120.0, 30.0));
+            assert_eq!(
+                compasso.batidas_por_compasso, 5,
+                "5/4 com caixa em {caixa}: regra {}",
+                compasso.regra
+            );
+            assert!(
+                (compasso.compasso_s - 2.5).abs() < 0.15,
+                "barra {} s, esperada ~2,5 s",
+                compasso.compasso_s
+            );
+        }
     }
 
     #[test]

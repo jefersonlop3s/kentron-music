@@ -439,3 +439,17 @@ ambiguidade 4/6; `0113/0116/0538/0868` são erros de BPM 4:3/3:2 e ficam para a
 pauta própria; *Our Film* é o único alternado real e foi medido no arquivo local
 (não versionado). O piso de F batidas/downbeats segue o declarado no §15
 (offset residual de início e `0067`/`0071` mais curtas que o anotado).
+
+## 17. A.4: o cinco (5/4) arbitra a oitava e a grade subdividida não decide a barra (2026-12-15)
+
+**Alvo:** o 5/4 (*Take Five*, Kenny Banks Jr., piano puro) e o 5 falso residual. O A.2 já tinha posto o 5 entre os candidatos com guarda de `MARGEM_MINIMA` sobre o melhor outro compasso e o `o_motor_le_cinco_por_quatro_pela_harmonia` verde; faltava o **5/4 numa oitava errada do tempo** (como o 3/4 e o 6/8 do A.3) e a grade de tempo que é subdivisão.
+
+**O que ficou no motor (`crates/mir_engine/src/compasso.rs`):**
+
+1. **Arbitragem de oitava do cinco.** A arbitragem do ternário virou `matches!(melhor, 3 | 5)`: o 5/4 testa as três oitavas do semínima (metade/igual/dobro) com a barra em `BARRA_MIN_S..BARRA_MAX_S` e fica com a que explica mais; empate dentro de `MARGEM_MINIMA` fica com a barra menor. A regra passa a dizer `unidade do compasso arbitrada entre oitavas`.
+2. **Cobertura de ataque (`com_ataque_grid`).** Só concorre à arbitragem a grade em que pelo menos 75% das batidas têm ataque (`acento > 0,2 × máximo`) do melhor candidato. Sem o filtro, a grade de 0,25 s (metade do pulso) do 5/4 sintético de 120 BPM entrava por "barra menor" e o 5/4 de harmonia pura lia margem negativa (`-1,740`, com `alternativas 2 (1,878)`). Uma subdivisão com batidas vazias não é pulso; com o filtro o teste existente volta a ler 5 com margem ≥ `MARGEM_MINIMA`.
+3. **Grade de tempo subdividida.** Se a grade do tempo é subdivisão (cobertura de ataque < 65% da grade uma oitava mais grossa), a unidade passa a ser a grade mais grossa. Ex.: 5/4 a 120 BPM com `tempo.bpm` declarado em 240 (tempo no dobro) tem p0 = 0,25 s contra o pulso real de 0,5 s; sem isso a leitura virava 2 batidas por compasso.
+
+**Provas:** teste novo `o_cinco_por_quatro_arbitra_a_oitava_do_tempo_e_le_os_grupos`: 5/4 a 120 BPM com tempo em 60 e em 240 lê 5 batidas e barra ~2,5 s; as duas subdivisões aditivas (bumbo no 1 e caixa no 4 ou no 3) seguem 5/4. `o_motor_le_cinco_por_quatro_pela_harmonia` segue verde. A régua das 26 faixas cortadas ficou **idêntica ao A.3** (BPM 22/26, compasso 16/26 exatos, nível 26/26, ambiguidade 11, barra 1× 14/26, F fronteiras 0,35, F batidas 0,32, F downbeats 0,14, sugestão de nome 14/26) e nenhuma lê 5; *Our Film* segue 3 batidas, barra 1,08 s, margem 0,010, `metrica_instavel=true`. `cargo test -p mir_engine` = **235** na unidade + integração; clippy, fmt e `cargo check -p kentron_ffi` limpos.
+
+**Limite declarado:** *Take Five* real não está no material local; o A.4 foi validado em 5/4 sintético (harmonia e bateria aditiva) e a medição da faixa real fica pendente do arquivo. Seguem abertos `0091`/`0276` (6/4 em mesmo nível), erros de BPM 4:3/3:2, **B** (transcrição/tablatura/partitura) e **C** (renderer S5).
