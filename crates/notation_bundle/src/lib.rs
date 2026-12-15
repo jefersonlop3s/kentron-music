@@ -19,3 +19,4 @@ pub mod harmony;
 pub mod holyrics;
 pub mod musicxml;
 pub mod openlyrics;
+pub mod revisao;

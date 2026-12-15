@@ -15,7 +15,10 @@
 use std::collections::BTreeMap;
 use std::fmt;
 
-use crate::chordpro::Song;
+use crate::chordpro::{self, ChordProParser, Song};
+use crate::revisao::{
+    Destino, Historico, NovaRevisao, Origem, ResultadoDaRevisao, Revisao, hash_do_texto,
+};
 
 /// Stable identifier of a song inside the local library.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -94,6 +97,18 @@ pub enum BundleError {
     InvalidTabName(String),
     /// The bundle already holds a tablature with this name.
     DuplicateTab(String),
+    /// A revision id is not 64 lowercase hex characters.
+    InvalidRevisionId(String),
+    /// The history holds no revision with this id.
+    UnknownRevision(String),
+    /// The history holds this revision twice.
+    DuplicateRevision(String),
+    /// The revision is the one in use, or is pinned, and cannot be deleted.
+    RevisionInUse(String),
+    /// The text of a revision is not parseable ChordPro.
+    InvalidRevisionText(String),
+    /// The chain of parents of a revision leads back to itself.
+    RevisionCycle(String),
 }
 
 impl BundleError {
@@ -111,6 +126,12 @@ impl BundleError {
             Self::MissingSong(_) => "setlist.song.missing",
             Self::InvalidTabName(_) => "bundle.tab.name.invalid",
             Self::DuplicateTab(_) => "bundle.tab.duplicate",
+            Self::InvalidRevisionId(_) => "bundle.revision.id.invalid",
+            Self::UnknownRevision(_) => "bundle.revision.unknown",
+            Self::DuplicateRevision(_) => "bundle.revision.duplicate",
+            Self::RevisionInUse(_) => "bundle.revision.in_use",
+            Self::InvalidRevisionText(_) => "bundle.revision.text.invalid",
+            Self::RevisionCycle(_) => "bundle.revision.cycle",
         }
     }
 }
@@ -130,6 +151,14 @@ impl fmt::Display for BundleError {
                 write!(f, "tablature name is not a path segment: {nome:?}")
             }
             Self::DuplicateTab(nome) => write!(f, "tablature name already in bundle: {nome:?}"),
+            Self::InvalidRevisionId(rev) => write!(f, "revision id is not a sha256 hex: {rev:?}"),
+            Self::UnknownRevision(rev) => write!(f, "no such revision in the history: {rev:?}"),
+            Self::DuplicateRevision(rev) => write!(f, "revision already in the history: {rev}"),
+            Self::RevisionInUse(rev) => write!(f, "revision is in use or pinned: {rev}"),
+            Self::InvalidRevisionText(message) => {
+                write!(f, "revision text is not valid ChordPro: {message}")
+            }
+            Self::RevisionCycle(rev) => write!(f, "revision is its own ancestor: {rev}"),
         }
     }
 }
@@ -389,6 +418,7 @@ pub struct SongBundle {
     musicxml: Option<String>,
     tabs: Vec<Tablatura>,
     versao: Versao,
+    historico: Historico,
 }
 
 impl SongBundle {
@@ -402,6 +432,7 @@ impl SongBundle {
                 musicxml: None,
                 tabs: Vec::new(),
                 versao: Versao::nova(),
+                historico: Historico::vazio(),
             }),
             _ => Err(BundleError::MissingTitle),
         }
@@ -466,12 +497,143 @@ impl SongBundle {
     /// A música nova precisa manter o título (a mesma exigência de [`Self::new`]).
     pub fn com_song(mut self, song: Song) -> Result<Self, BundleError> {
         match song.metadata.get("title") {
-            Some(title) if !title.trim().is_empty() => {
-                self.song = song;
-                Ok(self)
-            }
-            _ => Err(BundleError::MissingTitle),
+            Some(title) if !title.trim().is_empty() => {}
+            _ => return Err(BundleError::MissingTitle),
         }
+        if self.historico.e_vazio() {
+            self.song = song;
+            return Ok(self);
+        }
+        // Com histórico, o `song.cho` tem de seguir sendo o texto da revisão em uso
+        // (ADR-0040): trocar a música sem registrar deixaria a `atual` mentindo.
+        let texto = chordpro::write(&song);
+        self.gravar_revisao(&texto, NovaRevisao::nova(Origem::Digitada, Destino::Atual))?;
+        Ok(self)
+    }
+
+    /// O histórico de revisões da cifra (ADR-0040). Vazio enquanto a obra não teve a
+    /// primeira gravação depois dele: o texto dela é então a revisão implícita.
+    #[must_use]
+    pub fn historico(&self) -> &Historico {
+        &self.historico
+    }
+
+    /// Declara o histórico lido do disco. O chamador garante que a `atual` do
+    /// histórico é o texto da música (a persistência confere).
+    #[must_use]
+    pub fn com_historico(mut self, historico: Historico) -> Self {
+        self.historico = historico;
+        self
+    }
+
+    /// Grava o texto `cifra` como uma revisão (ADR-0040).
+    ///
+    /// O texto é lido como ChordPro e reescrito na forma canônica; o hash dessa
+    /// forma é a identidade da revisão. Se a obra ainda não tem histórico, o texto
+    /// que ela tinha vira a revisão `anterior` e o histórico nasce. Texto que já é
+    /// uma revisão da obra **não cria nada**: se o destino é [`Destino::Atual`], só
+    /// passa a ser a em uso. Com [`Destino::Atual`] a música do bundle passa a ser a
+    /// da revisão.
+    ///
+    /// # Errors
+    ///
+    /// [`BundleError::InvalidRevisionText`] para ChordPro que não parseia,
+    /// [`BundleError::MissingTitle`] sem título e
+    /// [`BundleError::InvalidRevisionId`] para um pai que não é um hash. Em erro, o
+    /// bundle não muda.
+    pub fn gravar_revisao(
+        &mut self,
+        cifra: &str,
+        dados: NovaRevisao,
+    ) -> Result<ResultadoDaRevisao, BundleError> {
+        let song = ChordProParser::parse(cifra).map_err(BundleError::InvalidRevisionText)?;
+        match song.metadata.get("title") {
+            Some(title) if !title.trim().is_empty() => {}
+            _ => return Err(BundleError::MissingTitle),
+        }
+        let texto = chordpro::write(&song);
+        let rev = hash_do_texto(&texto);
+
+        // O histórico nasce na primeira gravação, com o que a obra já tinha.
+        let anterior = if self.historico.e_vazio() {
+            let texto_atual = chordpro::write(&self.song);
+            if hash_do_texto(&texto_atual) == rev {
+                return Ok(ResultadoDaRevisao::Repetida(rev));
+            }
+            Some(Revisao::nova(texto_atual, None, Origem::Anterior)?)
+        } else {
+            None
+        };
+
+        if self.historico.buscar(&rev).is_some() {
+            if dados.destino() == Destino::Atual {
+                self.historico.adotar(&rev)?;
+                self.song = song;
+            }
+            return Ok(ResultadoDaRevisao::Repetida(rev));
+        }
+
+        let pai_padrao = match &anterior {
+            Some(anterior) => Some(anterior.rev().to_owned()),
+            None => self.historico.atual_rev().map(str::to_owned),
+        };
+        let destino = dados.destino();
+        let revisao = dados.para_revisao(texto, pai_padrao)?;
+        if let Some(anterior) = anterior {
+            self.historico.registrar(anterior, Destino::Atual);
+        }
+        self.historico.registrar(revisao, destino);
+        if destino == Destino::Atual {
+            self.song = song;
+        }
+        Ok(ResultadoDaRevisao::Criada(rev))
+    }
+
+    /// Passa a usar a revisão `rev` (voltar a uma antiga, ou adotar a da banda): a
+    /// música do bundle passa a ser a dela.
+    ///
+    /// # Errors
+    ///
+    /// [`BundleError::UnknownRevision`] quando `rev` não está no histórico;
+    /// [`BundleError::InvalidRevisionText`] se o texto guardado não parseia.
+    pub fn adotar_revisao(&mut self, rev: &str) -> Result<(), BundleError> {
+        let texto = self
+            .historico
+            .buscar(rev)
+            .ok_or_else(|| BundleError::UnknownRevision(rev.to_owned()))?
+            .texto()
+            .to_owned();
+        let song = ChordProParser::parse(&texto).map_err(BundleError::InvalidRevisionText)?;
+        self.historico.adotar(rev)?;
+        self.song = song;
+        Ok(())
+    }
+
+    /// Dá a revisão pendente por decidida sem adotá-la ("manter a minha").
+    ///
+    /// # Errors
+    ///
+    /// [`BundleError::UnknownRevision`] quando `rev` não está no histórico.
+    pub fn decidir_revisao(&mut self, rev: &str) -> Result<(), BundleError> {
+        self.historico.decidir(rev)
+    }
+
+    /// Fixa ou solta uma revisão.
+    ///
+    /// # Errors
+    ///
+    /// [`BundleError::UnknownRevision`] quando `rev` não está no histórico.
+    pub fn fixar_revisao(&mut self, rev: &str, fixa: bool) -> Result<(), BundleError> {
+        self.historico.fixar(rev, fixa)
+    }
+
+    /// Apaga uma revisão que não é a em uso nem está fixa.
+    ///
+    /// # Errors
+    ///
+    /// [`BundleError::UnknownRevision`] ou [`BundleError::RevisionInUse`].
+    pub fn apagar_revisao(&mut self, rev: &str) -> Result<(), BundleError> {
+        self.historico.apagar(rev)
     }
 
     /// Declara a partitura MusicXML da obra. Fonte em branco não declara nada.

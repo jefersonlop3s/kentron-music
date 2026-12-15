@@ -12,8 +12,8 @@ use notation_bundle::bundle::{
     Atribuicao, Execucao, Library, Participante, Setlist, SetlistId, SongBundle, SongId, Tablatura,
 };
 use notation_bundle::bundle_store::{
-    self, LIBRARY_FILE, MANIFEST_FILE, MUSICXML_FILE, SCHEMA_VERSION, SONG_FILE, StoreError,
-    TABLATURE_DIR, caminho_da_tablatura,
+    self, LIBRARY_FILE, MANIFEST_FILE, MUSICXML_FILE, SCHEMA_VERSION, SCHEMA_VERSION_COM_HISTORICO,
+    SONG_FILE, StoreError, TABLATURE_DIR, caminho_da_tablatura,
 };
 use notation_bundle::chordpro::ChordProParser;
 
@@ -154,7 +154,7 @@ fn load_refuses_a_newer_schema() {
         dir.join(MANIFEST_FILE),
         format!(
             r#"{{"schema_version": {}, "id": "santo", "updated_at": null, "files": ["song.cho"]}}"#,
-            SCHEMA_VERSION + 1
+            SCHEMA_VERSION_COM_HISTORICO + 1
         ),
     )
     .expect("write manifest");
@@ -164,8 +164,8 @@ fn load_refuses_a_newer_schema() {
 
     match error {
         StoreError::UnsupportedSchema { found, supported } => {
-            assert_eq!(found, SCHEMA_VERSION + 1);
-            assert_eq!(supported, SCHEMA_VERSION);
+            assert_eq!(found, SCHEMA_VERSION_COM_HISTORICO + 1);
+            assert_eq!(supported, SCHEMA_VERSION_COM_HISTORICO);
         }
         other => panic!("expected UnsupportedSchema, got {other:?}"),
     }
