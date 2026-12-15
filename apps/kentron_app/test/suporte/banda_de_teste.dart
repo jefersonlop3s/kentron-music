@@ -52,6 +52,8 @@ class BandaDeTeste {
     String nome = 'Banda do Zé',
     Duration esperaDoAck = const Duration(seconds: 5),
     int maximoDeConexoes = 24,
+    Duration limiteDoPasso = const Duration(seconds: 10),
+    LimitesDoOuvinte limites = const LimitesDoOuvinte(),
   }) async {
     final host = HostDaBanda.criar(
       bandaNome: nome,
@@ -65,6 +67,8 @@ class BandaDeTeste {
       host: host,
       esperaDoAck: esperaDoAck,
       maximoDeConexoes: maximoDeConexoes,
+      limiteDoPasso: limiteDoPasso,
+      limites: limites,
       aoPersistir: () async => persistencias.add(host.membros().length),
       aoEntrar: (membro, endereco, porta) {
         entradas.add((membro, endereco, porta));

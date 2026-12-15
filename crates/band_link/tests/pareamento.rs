@@ -573,6 +573,81 @@ fn limite_de_handshakes_em_curso() {
 }
 
 #[test]
+fn handshake_abandonado_devolve_o_lugar_antes_de_vencer() {
+    let mut host = novo_host();
+    let convite = host.convidar(T0, 600, vec![]).unwrap();
+    let (f, ap) = parear(&mut host, &convite, "Baixo", T0);
+    let mut conexoes = Vec::new();
+    for _ in 0..ANDAMENTO_MAX {
+        let (_, msg1) = Musico::renovar(&f, &ap).unwrap();
+        conexoes.push(host.receber_mensagem1(&msg1, T0).unwrap().0);
+    }
+    let cheio = |host: &mut Host| {
+        let (_, msg1) = Musico::renovar(&f, &ap).unwrap();
+        matches!(
+            host.receber_mensagem1(&msg1, T0).err(),
+            Some(Erro::Limite(_))
+        )
+    };
+    assert!(cheio(&mut host), "a tabela está cheia");
+
+    // As conexões caíram antes da mensagem 3: o líder devolve os lugares na hora, sem esperar
+    // `VALIDADE_DO_HANDSHAKE`, e quem chega agora entra.
+    assert!(host.abandonar(conexoes[0]));
+    assert!(!cheio(&mut host), "um lugar voltou");
+    assert!(host.abandonar(conexoes[1]));
+    assert!(
+        !host.abandonar(conexoes[1]),
+        "abandonar duas vezes não faz nada"
+    );
+    assert!(!host.abandonar(0xDEAD_BEEF), "conexão que nunca existiu");
+}
+
+#[test]
+fn handshake_abandonado_nao_termina_e_o_concluido_nao_se_abandona() {
+    let mut host = novo_host();
+    let convite = host.convidar(T0, 600, vec![]).unwrap();
+    let (f, ap) = parear(&mut host, &convite, "Baixo", T0);
+
+    // abandonado: a mensagem 3 que chega depois não encontra o handshake
+    let (mut m, msg1) = Musico::renovar(&f, &ap).unwrap();
+    let (cx, msg2) = host.receber_mensagem1(&msg1, T0).unwrap();
+    let (msg3, _) = m.receber_mensagem2(&msg2).unwrap();
+    assert!(host.abandonar(cx));
+    assert!(host.receber_mensagem3(cx, &msg3, T0).is_err());
+
+    // concluído: já saiu da tabela, não há o que abandonar
+    let (mut m, msg1) = Musico::renovar(&f, &ap).unwrap();
+    let (cx, msg2) = host.receber_mensagem1(&msg1, T0).unwrap();
+    let (msg3, _) = m.receber_mensagem2(&msg2).unwrap();
+    host.receber_mensagem3(cx, &msg3, T0).unwrap();
+    assert!(!host.abandonar(cx));
+}
+
+#[test]
+fn sem_convite_ativo_o_pedido_de_entrada_nao_ocupa_lugar_nenhum() {
+    let mut host = novo_host();
+    let convite = host.convidar(T0, 600, vec![]).unwrap();
+    let (f, ap) = parear(&mut host, &convite, "Baixo", T0);
+    host.encerrar_convite();
+    // Muito mais tentativas do que a tabela de handshakes comporta: todas caem na mensagem 1,
+    // sem guardar nada.
+    for i in 0..(ANDAMENTO_MAX * 3) {
+        let a = ChaveDoAparelho::gerar().unwrap();
+        let (_, msg1) = Musico::iniciar(&convite, &a, &format!("Intruso {i}"), T0).unwrap();
+        assert!(matches!(
+            host.receber_mensagem1(&msg1, T0).err(),
+            Some(Erro::ConviteEncerrado)
+        ));
+    }
+    // A tabela continua vazia: o membro renova no máximo de handshakes em curso.
+    for _ in 0..ANDAMENTO_MAX {
+        let (_, msg1) = Musico::renovar(&f, &ap).unwrap();
+        assert!(host.receber_mensagem1(&msg1, T0).is_ok());
+    }
+}
+
+#[test]
 fn banda_cheia_nao_aprova_e_o_pedido_continua() {
     let mut host = novo_host();
     let convite = host.convidar(T0, 600, vec![]).unwrap();

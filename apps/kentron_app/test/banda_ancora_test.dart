@@ -539,6 +539,38 @@ void main() {
       },
     );
 
+    test('a cópia servida e a cópia recusada não são falha (A-11)', () async {
+      await a.fechar();
+      a = await AncoraDeTeste.abrir(
+        limites: const LimitesDoOuvinte(falhasParaQuarentena: 3),
+      );
+      final sucessora = await a.entrar('Sucessora');
+      final outro = await a.entrar('Outro');
+      a.host.designarSucessor(membro: sucessora.chave);
+      for (var i = 0; i < 6; i++) {
+        expect(
+          await sucessora.transporte.pedirCopia(forcar: true),
+          isNotNull,
+          reason: 'cópia $i servida',
+        );
+      }
+      expect(await sucessora.transporte.pedirCopia(), isNull, reason: 'em dia');
+      expect(
+        a.ancora.servidor.emQuarentena('127.0.0.1'),
+        isFalse,
+        reason: 'sete cópias servidas, nenhuma falha',
+      );
+      // Quem não é o sucessor é recusado a cada ciclo (e quem foi trocado no
+      // posto continua pedindo até saber): é o protocolo, não abuso, e não conta.
+      for (var i = 0; i < 6; i++) {
+        await expectLater(
+          outro.transporte.pedirCopia(),
+          throwsA(isA<ErroDePareamento>()),
+        );
+      }
+      expect(a.ancora.servidor.emQuarentena('127.0.0.1'), isFalse);
+    });
+
     test('a sondagem mantém a cópia em dia dentro do intervalo', () async {
       final sucessora = await a.entrar('Sucessora');
       final outro = await a.entrar('Outro');

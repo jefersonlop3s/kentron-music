@@ -235,6 +235,45 @@ class _Espera {
   }
 }
 
+/// Os limites do ouvinte TCP contra quem o ocupa sem ser da banda (A-11 da
+/// auditoria). Quem fala com o ouvinte ainda **não provou nada**: a conexão só
+/// revela o que quer (entrar, renovar, sair, pedir a cópia) na mensagem 1, e só
+/// na mensagem 3 revela **quem** é. Por isso o ouvinte não separa o membro do
+/// intruso na porta; ele **encurta o que a conexão pode custar** e **corta quem só
+/// acumula falha**.
+class LimitesDoOuvinte {
+  const LimitesDoOuvinte({
+    this.primeiraMensagem = const Duration(seconds: 3),
+    this.falhasParaQuarentena = 8,
+    this.janelaDasFalhas = const Duration(seconds: 60),
+    this.quarentena = const Duration(seconds: 60),
+  });
+
+  /// Quanto uma conexão nova pode ficar calada antes da mensagem 1. A mensagem 1
+  /// chega logo depois do `connect`; quem passa disso está ocupando o lugar.
+  final Duration primeiraMensagem;
+
+  /// Quantas conexões **sem desfecho** (caíram, calaram, foram recusadas pelo
+  /// host) um mesmo endereço acumula, dentro de [janelaDasFalhas], antes de ficar
+  /// em quarentena. Um músico de verdade quase não falha: renovar, sair, pedir a
+  /// cópia e entrar terminam sempre com uma resposta.
+  final int falhasParaQuarentena;
+  final Duration janelaDasFalhas;
+
+  /// Quanto tempo o endereço em quarentena é recusado na porta.
+  final Duration quarentena;
+}
+
+/// O histórico de falhas de um endereço.
+class _FichaDoEndereco {
+  final List<int> falhas = <int>[];
+  int? quarentenaAte;
+}
+
+/// Quantos endereços o ouvinte lembra ao mesmo tempo (o resto é esquecido sem
+/// quarentena: o teto existe para a lista não crescer sem fim).
+const int _maximoDeFichas = 256;
+
 /// O lado do **líder**: escuta o pareamento enquanto houver convite, entrega ao
 /// `band_link` o que chega e leva a resposta de volta pela mesma conexão.
 ///
@@ -254,6 +293,7 @@ class ServidorDePareamento {
     this._esperaDoAck,
     this._maximoDeConexoes,
     this._maximoPorEndereco,
+    this._limites,
   ) {
     _servidor.listen(_aceitar, onError: (Object _) {});
   }
@@ -269,6 +309,9 @@ class ServidorDePareamento {
   final Duration _esperaDoAck;
   final int _maximoDeConexoes;
   final int _maximoPorEndereco;
+  final LimitesDoOuvinte _limites;
+  final Stopwatch _cronometro = Stopwatch()..start();
+  final Map<String, _FichaDoEndereco> _fichas = <String, _FichaDoEndereco>{};
   final Map<String, int> _porEndereco = <String, int>{};
   final Map<String, _Espera> _esperas = <String, _Espera>{};
   final Set<_Quadros> _abertas = <_Quadros>{};
@@ -296,6 +339,7 @@ class ServidorDePareamento {
     Duration esperaDoAck = const Duration(seconds: 5),
     int maximoDeConexoes = 24,
     int maximoPorEndereco = 6,
+    LimitesDoOuvinte limites = const LimitesDoOuvinte(),
   }) async {
     final servidor = await ServerSocket.bind(
       InternetAddress.anyIPv4,
@@ -313,6 +357,7 @@ class ServidorDePareamento {
       esperaDoAck,
       maximoDeConexoes,
       maximoPorEndereco,
+      limites,
     );
   }
 
@@ -336,16 +381,18 @@ class ServidorDePareamento {
   void _aceitar(Socket socket) {
     final origem = socket.remoteAddress.address;
     if (_fechado ||
+        _emQuarentena(origem) ||
         _abertas.length >= _maximoDeConexoes ||
         (_porEndereco[origem] ?? 0) >= _maximoPorEndereco) {
       // O teto por endereço (A-11 da auditoria) impede que um só aparelho da
-      // rede ocupe todas as conexões e deixe a banda sem renovar a chave.
+      // rede ocupe todas as conexões e deixe a banda sem renovar a chave; a
+      // quarentena corta o endereço que só acumula conexão sem desfecho.
       socket.destroy();
       return;
     }
     _porEndereco[origem] = (_porEndereco[origem] ?? 0) + 1;
     unawaited(
-      _atender(socket).whenComplete(() {
+      _atender(socket, origem).whenComplete(() {
         final resto = (_porEndereco[origem] ?? 1) - 1;
         if (resto <= 0) {
           _porEndereco.remove(origem);
@@ -356,27 +403,83 @@ class ServidorDePareamento {
     );
   }
 
+  /// O endereço está recusado na porta? Quarentena vencida apaga a ficha: o
+  /// endereço recomeça limpo.
+  bool _emQuarentena(String origem) {
+    final ficha = _fichas[origem];
+    final ate = ficha?.quarentenaAte;
+    if (ate == null) return false;
+    if (_cronometro.elapsedMilliseconds < ate) return true;
+    _fichas.remove(origem);
+    return false;
+  }
+
+  /// Uma conexão de [origem] acabou sem desfecho. Falhas demais dentro da janela
+  /// põem o endereço em quarentena.
+  void _registrarFalha(String origem) {
+    final agora = _cronometro.elapsedMilliseconds;
+    final janela = _limites.janelaDasFalhas.inMilliseconds;
+    final ficha = _fichas.putIfAbsent(origem, _FichaDoEndereco.new);
+    ficha.falhas
+      ..removeWhere((quando) => agora - quando > janela)
+      ..add(agora);
+    if (ficha.falhas.length >= _limites.falhasParaQuarentena) {
+      ficha.quarentenaAte = agora + _limites.quarentena.inMilliseconds;
+      ficha.falhas.clear();
+    }
+    if (_fichas.length > _maximoDeFichas) _podarFichas(agora, janela);
+  }
+
+  /// Esquece os endereços sem quarentena e sem falha recente.
+  void _podarFichas(int agora, int janela) {
+    _fichas.removeWhere((_, ficha) {
+      final ate = ficha.quarentenaAte;
+      if (ate != null) return agora >= ate;
+      return ficha.falhas.every((quando) => agora - quando > janela);
+    });
+  }
+
+  @visibleForTesting
+  bool emQuarentena(String endereco) => _emQuarentena(endereco);
+
   Future<void> _persistir() async {
     final aoPersistir = _aoPersistir;
     if (aoPersistir != null) await aoPersistir();
   }
 
-  Future<void> _atender(Socket socket) async {
+  Future<void> _atender(Socket socket, String origem) async {
     final quadros = _Quadros(socket);
     _abertas.add(quadros);
     _Espera? espera;
     Timer? prazo;
+    // O handshake que o `band_link` abriu e que ninguém terminou ainda.
+    String? conexaoAberta;
+    // A conversa chegou a um desfecho (resposta, cópia ou pedido de pé).
+    var concluiu = false;
     try {
-      final m1 = await quadros.proximo(_limiteDoPasso);
+      final m1 = await quadros.proximo(_limites.primeiraMensagem);
       if (m1.length == 1 && m1[0] == modoDeCopia) {
-        await _servirCopia(quadros, socket);
+        // O pedido de cópia que chega inteiro é uma conversa com desfecho, mesmo
+        // quando o host o recusa: quem foi trocado no posto de sucessor ou ainda
+        // tem a chave de antes da renovação é recusado todo ciclo, e isso é o
+        // protocolo, não abuso. A cópia não toca na tabela de handshakes do
+        // `band_link`; só o silêncio (o pedido que não vem) conta como falha.
+        await _servirCopia(
+          quadros,
+          socket,
+          aoChegarOPedido: () => concluiu = true,
+        );
         return;
       }
       final aberta = _host.receberMensagem1(mensagem1: m1, agora: _agora());
+      conexaoAberta = aberta.conexao;
       quadros.enviar(aberta.mensagem2);
       final m3 = await quadros.proximo(_limiteDoPasso);
+      // A mensagem 3 consome o handshake, dê certo ou não.
+      final cx = aberta.conexao;
+      conexaoAberta = null;
       final efeito = _host.receberMensagem3(
-        conexao: aberta.conexao,
+        conexao: cx,
         mensagem3: m3,
         agora: _agora(),
       );
@@ -386,10 +489,12 @@ class ServidorDePareamento {
         await _persistir();
         quadros.enviar(resposta);
         await socket.flush();
+        concluiu = true;
         return;
       }
       final pedido = efeito.pedido;
       if (pedido == null) return;
+      concluiu = true;
       espera = _Espera(socket, quadros, pedido);
       _esperas[pedido.id] = espera;
       if (!_novos.isClosed) _novos.add(pedido);
@@ -401,6 +506,17 @@ class ServidorDePareamento {
       // Fecha só esta conexão; o motivo não sai daqui.
     } finally {
       prazo?.cancel();
+      final largado = conexaoAberta;
+      if (largado != null) {
+        // A conexão caiu antes da mensagem 3: o lugar na tabela do `band_link`
+        // volta agora, em vez de esperar o handshake vencer sozinho.
+        try {
+          _host.abandonarConexao(conexao: largado);
+        } on Object {
+          // O host já está fechado.
+        }
+      }
+      if (!concluiu) _registrarFalha(origem);
       final pendente = espera;
       if (pendente != null) {
         _esperas.remove(pendente.pedido.id);
@@ -422,8 +538,13 @@ class ServidorDePareamento {
   /// O sucessor pediu a cópia do estado: o pedido (selado) vem no segundo quadro;
   /// o host confere que é o sucessor designado e devolve a cópia, ou um zero se
   /// está em dia. Quem não é o sucessor leva a conexão fechada, sem motivo.
-  Future<void> _servirCopia(_Quadros quadros, Socket socket) async {
+  Future<void> _servirCopia(
+    _Quadros quadros,
+    Socket socket, {
+    required void Function() aoChegarOPedido,
+  }) async {
     final pedido = await quadros.proximo(_limiteDoPasso);
+    aoChegarOPedido();
     final copia = _host.copiaPara(pedido: pedido);
     if (copia == null) {
       quadros.enviar(Uint8List.fromList(<int>[0]));

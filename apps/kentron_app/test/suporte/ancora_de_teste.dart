@@ -63,6 +63,7 @@ class AncoraDeTeste {
     Duration verificacaoDoCondutor = const Duration(milliseconds: 100),
     int maximoPorEndereco = 6,
     int maximoDeConexoes = 24,
+    LimitesDoOuvinte limites = const LimitesDoOuvinte(),
   }) async {
     final h =
         host ??
@@ -83,6 +84,7 @@ class AncoraDeTeste {
       reaberturaDoCofre: reaberturaDoCofre,
       maximoPorEndereco: maximoPorEndereco,
       maximoDeConexoes: maximoDeConexoes,
+      limites: limites,
     );
     return AncoraDeTeste._(h, ancora, persistencias, rebaixos);
   }

@@ -102,6 +102,10 @@ abstract class FiliacaoDaBanda implements RustOpaqueInterface {
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<HostDaBanda>>
 abstract class HostDaBanda implements RustOpaqueInterface {
+  /// Desiste de um handshake que a conexão não vai terminar (caiu, venceu o prazo): devolve o
+  /// lugar na tabela de handshakes em curso. `true` se ele existia.
+  bool abandonarConexao({required String conexao});
+
   /// Abre um datagrama que chegou de um membro. Descarta (com erro) o de quem não é membro, o de
   /// outra banda, o repetido e o que não decifra com a chave do par do remetente declarado.
   RecebidoDoMembro abrir({required List<int> datagrama});

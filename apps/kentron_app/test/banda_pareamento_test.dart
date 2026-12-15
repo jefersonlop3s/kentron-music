@@ -445,4 +445,257 @@ void main() {
       expect(depois.filiacao, isNull);
     },
   );
+
+  // A-11: quem não é da banda não prova nada na porta; o ouvinte encurta o que a
+  // conexão pode custar e corta o endereço que só acumula conexão sem desfecho.
+  group('o ouvinte contra quem o ocupa sem ser da banda (A-11)', () {
+    Future<void> reabrir({
+      LimitesDoOuvinte limites = const LimitesDoOuvinte(),
+      int maximoDeConexoes = 24,
+      Duration limiteDoPasso = const Duration(seconds: 10),
+    }) async {
+      await banda.fechar();
+      banda = await BandaDeTeste.abrir(
+        limites: limites,
+        maximoDeConexoes: maximoDeConexoes,
+        limiteDoPasso: limiteDoPasso,
+      );
+    }
+
+    /// O pedido de renovação de um membro, mensagem 1 pronta.
+    Uint8List mensagem1DeRenovacao(MembroDeTeste membro) =>
+        MusicoEmEntrada.renovar(
+          filiacao: membro.filiacao,
+          aparelho: membro.aparelho,
+        ).mensagem1();
+
+    test('a conexão calada é cortada no prazo da primeira mensagem', () async {
+      await reabrir(
+        limites: const LimitesDoOuvinte(
+          primeiraMensagem: Duration(milliseconds: 250),
+        ),
+      );
+      final calado = await _ClienteCru.conectar(banda.servidor.porta);
+      expect(await esperar(() => banda.servidor.conexoesAbertas == 1), isTrue);
+      // Sem o prazo curto, a conexão ficaria o limite do passo (10 s) inteiro.
+      expect(
+        await calado.esperarFechar(),
+        isTrue,
+        reason: 'quem não manda a mensagem 1 logo não segura o lugar',
+      );
+      expect(await esperar(() => banda.servidor.conexoesAbertas == 0), isTrue);
+    });
+
+    test('o handshake largado devolve o lugar do host na hora', () async {
+      // Sem quarentena: aqui o que se prova é o lugar na tabela do band_link.
+      await reabrir(
+        limites: const LimitesDoOuvinte(falhasParaQuarentena: 1000000),
+      );
+      final membro = await banda.parear('Baixo');
+      // Mais conexões largadas do que a tabela de handshakes comporta (16): cada
+      // uma pega a mensagem 2 e cai antes da 3. Se o host não devolvesse o lugar,
+      // a 17ª ficaria sem resposta.
+      for (var i = 0; i < 20; i++) {
+        final cliente = await _ClienteCru.conectar(banda.servidor.porta);
+        cliente.quadro(mensagem1DeRenovacao(membro));
+        expect(
+          (await cliente.ler()).length,
+          greaterThan(32),
+          reason: 'a mensagem 2 do host, na tentativa $i',
+        );
+        cliente.destruir();
+        expect(
+          await esperar(() => banda.servidor.conexoesAbertas == 0),
+          isTrue,
+        );
+      }
+      // E quem é de verdade ainda renova.
+      final renovado = await conversarComOHost(
+        musico: MusicoEmEntrada.renovar(
+          filiacao: membro.filiacao,
+          aparelho: membro.aparelho,
+        ),
+        aparelho: membro.aparelho,
+        endereco: InternetAddress.loopbackIPv4,
+        porta: banda.servidor.porta,
+      );
+      expect(renovado.tipo, TipoDeResposta.renovado);
+    });
+
+    test(
+      'o endereço que só acumula falha fica em quarentena e volta depois',
+      () async {
+        await reabrir(
+          limites: const LimitesDoOuvinte(
+            // Longo de propósito: quem for fechado aqui não foi pelo prazo.
+            primeiraMensagem: Duration(seconds: 30),
+            falhasParaQuarentena: 3,
+            quarentena: Duration(milliseconds: 900),
+          ),
+        );
+        const endereco = '127.0.0.1';
+        expect(banda.servidor.emQuarentena(endereco), isFalse);
+        for (var i = 0; i < 3; i++) {
+          // Uma mensagem 1 que não é Noise: o host a recusa e a conexão cai.
+          final lixo = await _ClienteCru.conectar(banda.servidor.porta);
+          lixo.quadro(Uint8List.fromList(List<int>.generate(80, (i) => i)));
+          expect(await lixo.esperarFechar(), isTrue);
+        }
+        expect(
+          await esperar(() => banda.servidor.emQuarentena(endereco)),
+          isTrue,
+          reason: 'três conexões sem desfecho',
+        );
+        // Em quarentena a porta nem abre conversa: a conexão cai ao chegar, em vez
+        // de esperar os 30 s da primeira mensagem.
+        final recusado = await _ClienteCru.conectar(banda.servidor.porta);
+        expect(await recusado.esperarFechar(), isTrue);
+        expect(banda.servidor.conexoesAbertas, 0);
+
+        // Passada a quarentena, o endereço recomeça limpo e um músico de verdade entra.
+        expect(
+          await esperar(() => !banda.servidor.emQuarentena(endereco)),
+          isTrue,
+        );
+        final membro = await banda.parear('Voz');
+        expect(membro.resposta.tipo, TipoDeResposta.aprovado);
+      },
+    );
+
+    test('as falhas velhas saem da janela e não somam com as novas', () async {
+      await reabrir(
+        limites: const LimitesDoOuvinte(
+          primeiraMensagem: Duration(seconds: 30),
+          falhasParaQuarentena: 3,
+          janelaDasFalhas: Duration(milliseconds: 300),
+        ),
+      );
+      Future<void> lixo() async {
+        final c = await _ClienteCru.conectar(banda.servidor.porta);
+        c.quadro(Uint8List.fromList(List<int>.generate(80, (i) => i)));
+        expect(await c.esperarFechar(), isTrue);
+      }
+
+      await lixo();
+      await lixo();
+      await Future<void>.delayed(const Duration(milliseconds: 450));
+      await lixo();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(
+        banda.servidor.emQuarentena('127.0.0.1'),
+        isFalse,
+        reason: 'duas falhas já velhas e uma nova: uma só na janela',
+      );
+    });
+
+    test('o pedido de cópia recusado é desfecho; o que não vem é falha', () async {
+      await reabrir(
+        limites: const LimitesDoOuvinte(falhasParaQuarentena: 3),
+        limiteDoPasso: const Duration(milliseconds: 300),
+      );
+      const endereco = '127.0.0.1';
+      // Recusado: o marcador da cópia e um pedido que o host não decifra (quem
+      // foi trocado no posto de sucessor, ou tem a chave de antes da renovação,
+      // é recusado todo ciclo: isso é o protocolo, não abuso).
+      for (var i = 0; i < 6; i++) {
+        final c = await _ClienteCru.conectar(banda.servidor.porta);
+        c.quadro(<int>[modoDeCopia]);
+        c.quadro(Uint8List.fromList(List<int>.generate(60, (i) => i)));
+        expect(await c.esperarFechar(), isTrue);
+      }
+      expect(await esperar(() => banda.servidor.conexoesAbertas == 0), isTrue);
+      expect(
+        banda.servidor.emQuarentena(endereco),
+        isFalse,
+        reason: 'seis recusas com o limite em 3: nenhuma é falha',
+      );
+      // Calado: o marcador e mais nada. O pedido nunca chega, e o lugar custa o
+      // prazo do passo inteiro: essa conexão é a que conta.
+      for (var i = 0; i < 3; i++) {
+        final c = await _ClienteCru.conectar(banda.servidor.porta);
+        c.quadro(<int>[modoDeCopia]);
+        expect(await c.esperarFechar(), isTrue);
+      }
+      expect(
+        await esperar(() => banda.servidor.emQuarentena(endereco)),
+        isTrue,
+      );
+    });
+
+    test(
+      'quem termina a conversa não é punido: entrar, renovar, sair',
+      () async {
+        await reabrir(limites: const LimitesDoOuvinte(falhasParaQuarentena: 2));
+        final loopback = InternetAddress.loopbackIPv4;
+        final membro = await banda.parear('Guitarra');
+        // Um pedido que fica de pé até o líder decidir também é uma conversa que
+        // deu certo, mesmo que o músico vá embora depois.
+        final outro = await banda.parear('Voz');
+        expect(outro.resposta.tipo, TipoDeResposta.aprovado);
+        for (var i = 0; i < 6; i++) {
+          final r = await conversarComOHost(
+            musico: MusicoEmEntrada.renovar(
+              filiacao: membro.filiacao,
+              aparelho: membro.aparelho,
+            ),
+            aparelho: membro.aparelho,
+            endereco: loopback,
+            porta: banda.servidor.porta,
+          );
+          expect(r.tipo, TipoDeResposta.renovado);
+        }
+        final saiu = await conversarComOHost(
+          musico: MusicoEmEntrada.sair(
+            filiacao: membro.filiacao,
+            aparelho: membro.aparelho,
+          ),
+          aparelho: membro.aparelho,
+          endereco: loopback,
+          porta: banda.servidor.porta,
+        );
+        expect(saiu.tipo, TipoDeResposta.saiu);
+        expect(
+          banda.servidor.emQuarentena('127.0.0.1'),
+          isFalse,
+          reason: 'duas entradas, seis renovações e uma saída: nenhuma falha',
+        );
+      },
+    );
+
+    test(
+      'sem convite ativo o pedido de entrada é recusado e não deixa rastro',
+      () async {
+        await reabrir(
+          limites: const LimitesDoOuvinte(falhasParaQuarentena: 1000000),
+        );
+        final membro = await banda.parear('Baixo');
+        final texto = banda.convite();
+        banda.host.encerrarConvite();
+        for (var i = 0; i < 20; i++) {
+          await expectLater(
+            entrarNaBanda(
+              convite: texto,
+              aparelho: AparelhoDaBanda.gerar(),
+              nome: 'Curioso $i',
+              limiteDoPasso: const Duration(seconds: 2),
+            ),
+            throwsA(isA<ErroDePareamento>()),
+          );
+        }
+        expect(banda.host.membros().length, 2);
+        expect(banda.servidor.pedidosVivos(), isEmpty);
+        // Nenhuma das 20 ocupou lugar: o membro renova normalmente.
+        final r = await conversarComOHost(
+          musico: MusicoEmEntrada.renovar(
+            filiacao: membro.filiacao,
+            aparelho: membro.aparelho,
+          ),
+          aparelho: membro.aparelho,
+          endereco: InternetAddress.loopbackIPv4,
+          porta: banda.servidor.porta,
+        );
+        expect(r.tipo, TipoDeResposta.renovado);
+      },
+    );
+  });
 }

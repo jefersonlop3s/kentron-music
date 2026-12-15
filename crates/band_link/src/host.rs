@@ -449,6 +449,17 @@ impl Host {
         }
     }
 
+    /// Desiste de um handshake **antes da mensagem 3**: a conexão que o levava caiu, venceu o prazo
+    /// ou foi derrubada, e ninguém mais vai terminá-lo. Sem isso o lugar na tabela de handshakes em
+    /// curso só voltaria sozinho, em [`VALIDADE_DO_HANDSHAKE`]: quem abre conexões e as larga encheria
+    /// a tabela ([`ANDAMENTO_MAX`]) e deixaria a banda sem entrar nem renovar. Devolve `true` se o
+    /// handshake existia; um já concluído (ou que nunca houve) não é tocado.
+    ///
+    /// Não devolve a tentativa do convite: quem começou gastou uma das [`TENTATIVAS_MAX`].
+    pub fn abandonar(&mut self, conexao: u64) -> bool {
+        self.andamento.remove(&conexao).is_some()
+    }
+
     /// Os pedidos à espera do líder, do mais antigo ao mais novo.
     pub fn pedidos(&mut self, agora: u64) -> Vec<PedidoVisivel> {
         self.limpar(agora);

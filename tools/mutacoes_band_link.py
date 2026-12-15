@@ -139,6 +139,9 @@ MUT = [
  ('o aviso do condutor leva o condutor errado', H, 'Controle::Condutor(self.condutor).codificar()?', 'Controle::Condutor(None).codificar()?'),
  ('avisar_condutor ignora a âncora rebaixada', H, '        self.vivo()?;\n        let aviso = Controle::Condutor', '        let aviso = Controle::Condutor'),
  ('o aviso do condutor é lido com opcional torto', A, '            4 => Controle::Condutor(ler_opcional(&mut l)?),', '            4 => Controle::Condutor(Some(l.fixo::<32>()?)),'),
+ # ---- o handshake que a conexão largou (A-11)
+ ('abandonar não devolve o lugar', H, 'self.andamento.remove(&conexao).is_some()', 'false'),
+ ('abandonar apaga todos os handshakes', H, 'self.andamento.remove(&conexao).is_some()', '{ self.andamento.clear(); true }'),
 ]
 
 def preparar():
@@ -168,7 +171,10 @@ if rc != 0:
     sys.exit(2)
 print('base: verde')
 resultado = []
+SO = sys.argv[sys.argv.index('--so') + 1] if '--so' in sys.argv else ''  # só as que têm este texto no nome
 for nome, arq, velho, novo in MUT:
+    if SO and SO not in nome:
+        continue
     caminho = SRC / arq
     original = caminho.read_bytes()
     texto = original.decode()

@@ -50,6 +50,7 @@ class AncoraDaBanda implements TransporteDeSessao {
     Duration esperaDoAck = const Duration(seconds: 5),
     int maximoDeConexoes = 24,
     int maximoPorEndereco = 6,
+    LimitesDoOuvinte limites = const LimitesDoOuvinte(),
   }) async {
     ServidorDePareamento? servidor;
     final transporte = await TransporteDoLider.abrir(
@@ -86,6 +87,7 @@ class AncoraDaBanda implements TransporteDeSessao {
         esperaDoAck: esperaDoAck,
         maximoDeConexoes: maximoDeConexoes,
         maximoPorEndereco: maximoPorEndereco,
+        limites: limites,
       );
     } on Object {
       await transporte.fechar();

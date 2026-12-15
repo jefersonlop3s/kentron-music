@@ -401,6 +401,34 @@ MUT = [
   [('    <exclude domain="sharedpref" path="FlutterSecureKeyStorage.xml"/>\n', '')]),
  ('a transferência entre aparelhos leva o cofre', 'permissoes', 'android/app/src/main/res/xml/regras_de_extracao_da_banda.xml',
   [('    <device-transfer>\n        <exclude domain="sharedpref" path="FlutterSecureStorage.xml"/>\n', '    <device-transfer>\n')]),
+
+ # ---- A-11: o ouvinte TCP contra quem o ocupa (Dart)
+ ('a conexão calada espera o limite do passo inteiro', 'dart', P,
+  [('      final m1 = await quadros.proximo(_limites.primeiraMensagem);', '      final m1 = await quadros.proximo(_limiteDoPasso);')]),
+ ('o handshake largado não devolve o lugar ao host', 'dart', P,
+  [('          _host.abandonarConexao(conexao: largado);', '          null;')]),
+ ('a quarentena não vale na porta', 'dart', P,
+  [('        _emQuarentena(origem) ||\n', '')]),
+ ('a conexão sem desfecho deixa de contar como falha', 'dart', P,
+  [('      if (!concluiu) _registrarFalha(origem);', '      null;')]),
+ ('toda conexão conta como falha, até a que deu certo', 'dart', P,
+  [('      if (!concluiu) _registrarFalha(origem);', '      _registrarFalha(origem);')]),
+ ('o pedido de pé conta como falha', 'dart', P,
+  [('      concluiu = true;\n      espera = _Espera(socket, quadros, pedido);', '      espera = _Espera(socket, quadros, pedido);')]),
+ ('a cópia só é desfecho depois de servida (a recusada vira falha)', 'dart', P,
+  [('    aoChegarOPedido();\n    final copia = _host.copiaPara(pedido: pedido);', '    final copia = _host.copiaPara(pedido: pedido);\n    aoChegarOPedido();')]),
+ ('a cópia nunca é desfecho (a servida vira falha)', 'dart', P,
+  [('          aoChegarOPedido: () => concluiu = true,', '          aoChegarOPedido: () {},')]),
+ ('renovar e sair contam como falha', 'dart', P,
+  [('        await socket.flush();\n        concluiu = true;\n        return;', '        await socket.flush();\n        return;')]),
+ ('a quarentena nunca acaba', 'dart', P,
+  [('    if (_cronometro.elapsedMilliseconds < ate) return true;\n    _fichas.remove(origem);\n    return false;', '    return true;')]),
+ ('a quarentena começa uma falha tarde demais', 'dart', P,
+  [('    if (ficha.falhas.length >= _limites.falhasParaQuarentena) {', '    if (ficha.falhas.length > _limites.falhasParaQuarentena) {')]),
+ ('as falhas velhas nunca saem da janela', 'dart', P,
+  [('      ..removeWhere((quando) => agora - quando > janela)\n', '')]),
+ ('abandonar_conexao não chama o núcleo (adaptador)', 'rust', R,
+  [('        Ok(trava(&self.inner)?.abandonar(conexao))', '        let _ = conexao;\n        Ok(false)')]),
 ]
 
 DIRS = {'dart': DART, 'envio': DART, 'rust': RUST, 'app': DART, 'tela': DART, 'permissoes': APP}
@@ -473,7 +501,7 @@ for g in GRUPOS:
 
 resultado = []
 for nome, grupo, arq, trocas in MUT:
-    if grupo not in GRUPOS or (SO and SO not in nome):
+    if grupo not in GRUPOS or (SO and not any(t in nome for t in SO.split('|'))):
         continue
     caminho = DIRS[grupo] / arq
     original = caminho.read_bytes()

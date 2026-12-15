@@ -660,6 +660,14 @@ impl HostDaBanda {
         })
     }
 
+    /// Desiste de um handshake que a conexão não vai terminar (caiu, venceu o prazo): devolve o
+    /// lugar na tabela de handshakes em curso. `true` se ele existia.
+    #[flutter_rust_bridge::frb(sync)]
+    pub fn abandonar_conexao(&self, conexao: String) -> Result<bool, String> {
+        let conexao = u64::from_be_bytes(de_hex::<8>(&conexao)?);
+        Ok(trava(&self.inner)?.abandonar(conexao))
+    }
+
     /// Os pedidos à espera do líder, do mais antigo ao mais novo.
     #[flutter_rust_bridge::frb(sync)]
     pub fn pedidos(&self, agora: i64) -> Result<Vec<PedidoVisto>, String> {
@@ -1228,6 +1236,26 @@ mod testes {
             "o prefixo do QR vazou no Debug"
         );
         assert!(visto.contains("<redigido>"));
+    }
+
+    #[test]
+    fn abandonar_um_handshake_devolve_o_lugar_pela_ponte() {
+        let host =
+            HostDaBanda::criar("Banda do Zé".into(), "iPhone do líder".into(), AGORA).unwrap();
+        let convite = host.convidar(AGORA, 600, None, None).unwrap();
+        let aparelho = AparelhoDaBanda::gerar().unwrap();
+        let musico =
+            MusicoEmEntrada::iniciar(convite.texto, &aparelho, "Baixo".into(), AGORA).unwrap();
+        let conexao = host.receber_mensagem1(musico.mensagem1(), AGORA).unwrap();
+        assert!(host.abandonar_conexao(conexao.conexao.clone()).unwrap());
+        assert!(
+            !host.abandonar_conexao(conexao.conexao).unwrap(),
+            "já foi devolvido"
+        );
+        assert!(
+            host.abandonar_conexao("zz".into()).is_err(),
+            "id mal formado"
+        );
     }
 
     #[test]
