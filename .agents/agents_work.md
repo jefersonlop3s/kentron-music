@@ -327,6 +327,14 @@ A sessão `cline/3ff0f` foi encerrada e está em "Concluído recentemente".
 
 ## 🟢 Concluído recentemente
 
+### opencode/r4-a3-68-34-alternados — R4 A.3: ternário na oitava certa (3/4 × 6/8), sugestão preservada e alternados
+- **Início**: 2026-12-15 · **Última atualização**: 2026-12-15 23:20 (UTC)
+- **Repositórios**: app-music · **Branches**: `opencode/r4-a3-68-34-alternados` (mergeada na `main` local em `388287c`; branch mantida) · **Worktrees**: nenhum
+- **Demanda**: R4 de partituras/tablaturas, corte **A.3** (6/8×3/4 + compassos alternados/*Our Film*).
+- **Paths sob edição**: `crates/mir_engine/src/compasso.rs`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `docs/insights/2026-12-09-harmonix-set-e-harmonyset.md`, `CHANGELOG.md`.
+- **Status**: concluído e integrado na `main` local (`388287c`, mergindo a `main` de `e87d031`; push não feito — ato do dono). (1) Arbitragem de oitava do ternário: leitura de 3 tempos testa metade/igual/dobro do semínima com barra plausível; empate em `MARGEM_MINIMA` fica com a menor. `0362` 6/8 → 3 batidas/barra 2,38 s (1×), sugestão 6/8; `0067` 3/4 → 3 batidas/barra 1,08 s (1×), sugestão 3/4; `0071` preservado. (2) Reconciliação: leitura do envelope não é sobrescrita pela percussão (antes 19/26 barras fora; sugestão de nome 6→14/26); `fonte=envelope+percussão`. (3) `Compasso::metrica_instavel` (blocos de 8 compassos com outro compasso ≥0,15 e >0,15 acima do global em ≥1/3 dos blocos) ⇒ `grade_confiavel=false`; *Our Film* fica 3 batidas, margem 0,010, 23/40 blocos, sem grade; nos 26 regulares só `0538`/`0651`, já frágeis. Placar 26 cortadas: BPM 22/26 · compasso 16/26 exatos, nível 26/26 · ambiguidade 11 · barra 1× 14/26 (era 12) · F fronteiras 0,35 · F batidas 0,32 · F downbeats 0,14 · sugestão de nome 14/26 (era 6). `cargo test -p mir_engine` 234 verdes (os 2 sintéticos antes ignorados rodam), clippy/fmt/`cargo check -p kentron_ffi` limpos. **Aberto:** A.4 (5/4/*Take Five*), B (transcrição/tab/partitura), C (renderer S5); `0091`/`0276` 6/4 em ambiguidade.
+- **PRs**: nenhum.
+
 ### opencode/a2-nivel-downbeat — R4 A.2: compasso no semínima refinado, ambiguidade de nível e downbeat
 - **Início**: 2026-12-15 · **Última atualização**: 2026-12-15 22:05 (UTC)
 - **Repositórios**: app-music · **Branches**: `opencode/a2-nivel-downbeat` (integrada na `main` local em `ca662ea`; branch mantida) · **Worktrees**: nenhum
