@@ -1486,9 +1486,13 @@ pub fn salvar_cifra_texto(
     let song = ChordProParser::parse(&chordpro).map_err(|e| format!("cifra inválida: {e}"))?;
     let song_id =
         notation_bundle::bundle::SongId::new(&id).map_err(|e| format!("id inválido: {e}"))?;
-    let bundle = notation_bundle::bundle::SongBundle::new(song_id.clone(), song)
-        .map_err(|e| format!("bundle inválido: {e}"))?
-        .com_versao(bundle.versao().clone());
+    // Troca só a **música**: a versão (gravação), a partitura MusicXML, as
+    // tablaturas e as tags ficam como estavam. Reconstruir o bundle os descartava,
+    // e o manifesto sem a partitura deixava o arquivo dela órfão no disco, o que
+    // faz o núcleo recusar ler a biblioteca inteira (`undeclared_file`).
+    let bundle = bundle
+        .com_song(song)
+        .map_err(|e| format!("bundle inválido: {e}"))?;
     notation_bundle::bundle_store::save_bundle(&dir, &bundle, None)
         .map_err(|e| format!("erro ao salvar a cifra: {e}"))?;
     let mut library = indice_atual(path)?;
@@ -1609,11 +1613,12 @@ fn gravar_cifra_no_bundle(
     }
     let song_id =
         notation_bundle::bundle::SongId::new(id).map_err(|e| format!("id inválido: {e}"))?;
-    // A **versão** (gravação vinculada, tom, intérprete) é preservada: a cifra é
-    // notação nova da mesma manifestação, não uma obra nova.
-    let bundle = notation_bundle::bundle::SongBundle::new(song_id.clone(), song)
-        .map_err(|e| format!("bundle inválido: {e}"))?
-        .com_versao(bundle.versao().clone());
+    // A **versão** (gravação vinculada, tom, intérprete), a partitura e as
+    // tablaturas são preservadas: a cifra é notação nova da mesma manifestação,
+    // não uma obra nova.
+    let bundle = bundle
+        .com_song(song)
+        .map_err(|e| format!("bundle inválido: {e}"))?;
     notation_bundle::bundle_store::save_bundle(&path.join(id), &bundle, None)
         .map_err(|e| format!("erro ao salvar a cifra: {e}"))?;
     let mut library = indice_atual(path)?;
@@ -5105,6 +5110,37 @@ mod tests {
     }
 
     #[test]
+    fn a_cifra_da_analise_nao_perde_a_partitura_nem_a_tablatura() {
+        // A mesma classe do defeito de `salvar_cifra_texto`: reconstruir o bundle
+        // deixava a partitura órfã no disco e a biblioteca inteira ilegível.
+        let scratch = Scratch::new("cifra-da-analise-preserva");
+        biblioteca(scratch.path());
+        let tab =
+            notation_bundle::bundle::Tablatura::nova("solo", ATEX_SOLO).expect("tab de fixture");
+        let dir = scratch.path().join("santo");
+        let bundle = notation_bundle::bundle_store::load_bundle(&dir).expect("bundle");
+        let bundle = bundle
+            .com_musicxml(MUSICXML_SANTO)
+            .com_tablatura(tab)
+            .expect("tab válida");
+        notation_bundle::bundle_store::save_bundle(&dir, &bundle, None).expect("salvar");
+
+        salvar_cifra_da_analise(scratch.base_dir(), "santo".to_owned(), resumo_com_acordes())
+            .expect("trocar pela cifra da análise");
+
+        let recarregado = notation_bundle::bundle_store::load_bundle(&dir)
+            .expect("a obra continua legível depois da troca");
+        assert!(recarregado.musicxml().is_some(), "a partitura continua");
+        assert_eq!(recarregado.tabs().len(), 1, "a tablatura continua");
+        assert_eq!(
+            listar_biblioteca(scratch.base_dir())
+                .expect("a biblioteca inteira continua legível")
+                .len(),
+            3
+        );
+    }
+
+    #[test]
     fn o_tom_preferido_transpoe_a_cifra_pelo_grau() {
         // O músico corrige o tom (editor de tom, ADR-0030): a cifra é
         // **transposta pela estrutura em graus**, não reanalisada. A análise é
@@ -5995,6 +6031,52 @@ mod tests {
         .expect("apagar links");
         assert_eq!(links.youtube, None, "vazio remove");
         assert_eq!(links.spotify, None, "None remove");
+    }
+
+    #[test]
+    fn trocar_a_cifra_de_uma_obra_nao_perde_a_partitura_nem_a_tablatura() {
+        // O defeito (2026-12-15): `salvar_cifra_texto` reconstruía o bundle só com a
+        // música e a versão. O `save_bundle` reescrevia o manifesto sem a partitura
+        // e a tablatura, mas os arquivos ficavam no disco, e o núcleo passava a
+        // **recusar ler a biblioteca inteira** (`store.manifest.undeclared_file`).
+        let scratch = Scratch::new("cifra-texto-preserva");
+        biblioteca(scratch.path());
+        let tab =
+            notation_bundle::bundle::Tablatura::nova("solo", ATEX_SOLO).expect("tab de fixture");
+        let dir = scratch.path().join("santo");
+        let bundle = notation_bundle::bundle_store::load_bundle(&dir).expect("bundle");
+        let bundle = bundle
+            .com_musicxml(MUSICXML_SANTO)
+            .com_tablatura(tab)
+            .expect("tab válida");
+        notation_bundle::bundle_store::save_bundle(&dir, &bundle, None).expect("salvar");
+
+        let resumo = salvar_cifra_texto(
+            scratch.base_dir(),
+            "santo".to_owned(),
+            "{title: Santo}\n{key: D}\n\n[Verse]\n[D]texto novo\n".to_owned(),
+        )
+        .expect("trocar a cifra");
+        assert_eq!(resumo.key.as_deref(), Some("D"), "a cifra nova entrou");
+
+        let recarregado = notation_bundle::bundle_store::load_bundle(&dir)
+            .expect("a obra continua legível depois da troca");
+        assert!(
+            recarregado.musicxml().is_some(),
+            "a partitura continua no bundle"
+        );
+        assert_eq!(
+            recarregado.tabs().len(),
+            1,
+            "a tablatura continua no bundle"
+        );
+        assert_eq!(
+            listar_biblioteca(scratch.base_dir())
+                .expect("a biblioteca inteira continua legível")
+                .len(),
+            3,
+            "nenhuma obra some da lista"
+        );
     }
 
     #[test]
