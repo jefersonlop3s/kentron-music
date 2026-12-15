@@ -326,11 +326,12 @@ A sessão `cline/3ff0f` foi encerrada e está em "Concluído recentemente".
 ## 🟢 Concluído recentemente
 
 ### opencode/a2-nivel-downbeat — R4 A.2: compasso no semínima refinado, ambiguidade de nível e downbeat
-- **Início**: 2026-12-15 · **Última atualização**: 2026-12-15 21:13 (UTC)
+- **Início**: 2026-12-15 · **Última atualização**: 2026-12-15 22:05 (UTC)
 - **Repositórios**: app-music · **Branches**: `opencode/a2-nivel-downbeat` (integrada na `main` local em `ca662ea`; branch mantida) · **Worktrees**: nenhum
 - **Demanda**: R4 de partituras/tablaturas, corte **A.2** (nível/downbeat) depois do A.1 na régua Harmonix.
 - **Paths sob edição**: `crates/mir_engine/src/compasso.rs`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `docs/insights/2026-12-09-harmonix-set-e-harmonyset.md`, `CHANGELOG.md`.
 - **Status**: concluído e integrado na `main` local (`ca662ea`), **sem push** (ato do dono). Barra no semínima refinado (busca 2D período×fase, ganho >5%), 5/4 só com margem sobre o melhor outro, 6 como rival de nível (6|4→3 declara `nivel_ambiguo=6`), downbeat na grade do tempo 1. Placar 26 faixas: compasso 16/26 exatos, nível 25/26 (era 22), ambiguidade 13 (era 5), barra 1× 11/26 (era 8), F downbeats 0,14 (era 0,05). `cargo test -p mir_engine` verde (unidade+integração, fixture dourada inclusa), clippy/fmt limpos. Limite declarado: áudio do YouTube desalinhado/extralongo; F batida/downbeat contaminados. **Aberto:** A.3 (6/8×3/4 e alternados; `0362`/`0067` na oitava, `0827` 3 frágil), A.4 (5/4), B (transcrição/tab/partitura), C (renderer S5).
+- **Recorte da régua (a pedido do dono, `04501c0`):** `scripts/medir-harmonix.sh` corta o áudio à `Duration` do `metadata.csv` antes do motor (ffmpeg; relatório antigo de áudio maior é regerado) e `tools/regua_estrutura.py` descarta seções/batidas além do Duration (autoteste 36 + `scripts/prova-regua-estrutura.sh`; cache provado nos dois sentidos). Placar re-medido nas 26 faixas cortadas: **BPM 22/26 · compasso 16/26 exatos, nível 26/26 · ambiguidade 12 · barra 1× 12/26 · F fronteiras 0,35 · F batidas 0,32 · F downbeats 0,14**. Resíduo declarado: início assumido em t=0 e `0067`/`0071` mais curtas que o anotado. A.3→C seguem abertos.
 - **PRs**: nenhum.
 
 ### agente/sessao-unicast — Transporte unicast da sessão ao vivo e o aceite de 200 ms refeito (Mac × VM)
