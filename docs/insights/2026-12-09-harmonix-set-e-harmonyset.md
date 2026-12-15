@@ -333,17 +333,48 @@ trocava 4/4 por 6/4 em três faixas); (5) o downbeat usa a fase do tempo 1 na
 grade (o teste de escolher a fase só pelo acento caiu F downbeats de 0,08 para
 0,03 — o croma ainda ajuda o **tamanho** da barra e a fase combinada ficou).
 
-**Placar A.2 (mesmas 26):** BPM **21/26** · compasso **16/26 exatos, nível
-25/26** (1 outro: `0827` 4/4 lido 3 frágil com alternativas incluindo 4) ·
-ambiguidade declarada em **13** · barra 1× **11/26** · F fronteiras **0,33** ·
-F batidas **0,31** · F downbeats **0,14**.
+**Placar A.2 (medido com o áudio bruto, antes do recorte — ver §15):** BPM
+**21/26** · compasso **16/26 exatos, nível 25/26** (1 outro: `0827` 4/4 lido 3
+frágil com alternativas incluindo 4) · ambiguidade declarada em **13** · barra
+1× **11/26** · F fronteiras **0,33** · F batidas **0,31** · F downbeats **0,14**.
 
 **O que o A.2 não resolve (e o limite de medição):** o `0362` (6/8) e o `0067`
 (3/4) leram a barra na oitava (0,5× e 1,98×) — é a pauta do A.3; o 5/4 real
-(`Take Five`) fica para o A.4. Mais grave para a régua: as 26 faixas locais
-são downloads do YouTube com duração diferente da original anotada (ex.:
-`0001` 204,4 s × 142,5 s; `0116` 236,9 s × 130,2 s; `0276` 537,3 s × 327,5 s) e
-offset de fase por faixa; como a régua compara timestamps absolutos sem
-alinhar/cortar o áudio, **F fronteiras/batidas/downbeats são piso contaminado**
-— a contagem de compasso e o BPM não sentem o offset global. Antes de confiar
-em A.3/B: alinhar/cortar as faixas à duração anotada ou obter o áudio original.
+(`Take Five`) fica para o A.4. O limite de duração do áudio local — 26 faixas
+do YouTube com cauda maior que a original anotada — foi corrigido no §15.
+
+## 15. Medição corrigida: corte à duração anotada (2026-12-15)
+
+**O defeito de medição:** as 26 faixas locais são downloads do YouTube cuja
+duração difere da original anotada (ex.: `0001` 204,4 s × 142,5 s; `0116`
+236,9 s × 130,2 s; `0276` 537,3 s × 327,5 s). A sobra é **cauda** (os primeiros
+beats anotados caem perto de t=0; não há intro deslocada grande) — o BPM e a
+contagem de compasso não sentem o offset global, mas F de fronteiras/batidas/
+downbeats contava a cauda como falso positivo.
+
+**A correção:** `scripts/medir-harmonix.sh` corta cada áudio à `Duration` do
+`metadata.csv` antes de chamar o motor (`ffmpeg -t`, WAV temporário; relatório
+existente com duração maior que `Duration` + 5 s é regerado; falha alto sem
+ffmpeg). `tools/regua_estrutura.py` também descarta defensivamente seções e
+batidas além do `Duration` e registra o `recorte` no resultado — um relatório
+antigo ou não cortado não vira falso positivo. Provado com `--autoteste`
+(36 checagens) e `scripts/prova-regua-estrutura.sh` (inclui um relatório com
+seção e batida além do `Duration` que continua F 1,00 e declara o descarte).
+O cache do medidor foi exercitado nos dois sentidos num caso de 1 faixa:
+relatório antigo de 204,4 s foi regerado para 142,47 s; a segunda rodada não
+regerou.
+
+**Placar re-medido (26 faixas cortadas):** BPM **22/26** (era 21: `0116`
+recupera 102,2 contra 101, era 136) · compasso **16/26 exatos, nível 26/26**
+(eram 22; `0827` fecha 4/4 exato) · ambiguidade declarada em **12** · barra em
+1× **12/26** · F fronteiras **0,35** · F batidas **0,32** · F downbeats
+**0,14**. A régua nova aplicada aos relatórios antigos (defensiva, sem
+recortar áudio) já subia F fronteiras a 0,34; o corte do áudio melhorou o BPM
+e o nível porque o motor passou a analisar só o trecho anotado.
+
+**O que segue em aberto:** o início é assumido no tempo 0 (offset residual de
+anotações/áudio de ~0,1–0,3 s; não se estima shift pelas anotações de batida
+para não circular com a avaliação) e `0067`/`0071` são mais curtas que o
+anotado (não dá para estender). Então F de batida/downbeat ainda é piso, e as
+próximas alavancas são o A.3 (6/8×3/4 e alternados: `0362` e `0067` ainda leem
+a barra na oitava; `0091`/`0276` 6/4 em mesmo nível) e o A.4 (5/4).

@@ -16,14 +16,16 @@ erro() { printf '❌ %s\n' "$1" >&2; falhas=1; }
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
-# 1) o autoteste do próprio verificador (23 checagens, nos dois sentidos)
+# 1) o autoteste do próprio verificador (36 checagens, nos dois sentidos)
 "${TOOL[@]}" --autoteste || erro "autoteste reprovou"
 
 # 2) relatório exato: fronteiras, BPM, compasso, batidas e downbeats iguais → F 1,00
-python3 - "$FIX" "$tmp/exato.json" "$tmp/fora.json" <<'PY'
+python3 - "$FIX" "$tmp/exato.json" "$tmp/fora.json" "$tmp/extra.json" <<'PY'
 import json, sys
 from pathlib import Path
-fix, exato, fora = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
+fix, exato, fora, extra = (
+    Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4])
+)
 segs = []
 for linha in (fix / "segments" / "0004_abc.txt").read_text().splitlines():
     t, rotulo = linha.split()[0], " ".join(linha.split()[1:])
@@ -40,6 +42,16 @@ exato.write_text(json.dumps(base))
 deslocado = dict(base)
 deslocado["sections"] = [{"inicio_s": t + 10.0} for t in segs]
 fora.write_text(json.dumps(deslocado))
+# relatório de áudio maior que o anotado: seção e batida além do Duration
+# (180,955 s do metadata do fixture) não podem contar como falso positivo.
+com_sobra = dict(base)
+com_sobra["audio"] = {"duracao_s": 200.0}
+com_sobra["sections"] = base["sections"] + [{"inicio_s": 200.0}]
+com_sobra["tempo"] = {
+    "bpm": base["tempo"]["bpm"],
+    "batidas_s": batidas + [181.5],
+}
+extra.write_text(json.dumps(com_sobra))
 PY
 saida="$("${TOOL[@]}" --harmonix "$FIX" --faixa 0004_abc --relatorio "$tmp/exato.json" 2>&1)"
 rc=$?
@@ -49,6 +61,21 @@ if grep -q "BPM: motor 94.0.*acertou" <<<"$saida"; then ok "BPM acerta"; else er
 if grep -q "compasso: motor 4.*acertou" <<<"$saida"; then ok "compasso acerta"; else erro "compasso não acertou: $saida"; fi
 if grep -q "batidas: F 1.00" <<<"$saida"; then ok "batidas acertam 1,00"; else erro "batidas não deram 1,00: $saida"; fi
 if grep -q "downbeats: F 1.00" <<<"$saida"; then ok "downbeats acertam 1,00"; else erro "downbeats não deram 1,00: $saida"; fi
+
+# 2b) áudio maior que o anotado: a régua descarta a sobra além do Duration
+saida="$("${TOOL[@]}" --harmonix "$FIX" --faixa 0004_abc --relatorio "$tmp/extra.json" 2>&1)"
+rc=$?
+if [ "$rc" -eq 0 ]; then ok "sobra: sai 0"; else erro "sobra devia sair 0, veio $rc: $saida"; fi
+if grep -q "recorte: 1 seção(ões) e 1 batida(s) além da duração anotada" <<<"$saida"; then
+  ok "recorte: a régua declara o que descartou"
+else
+  erro "recorte não foi declarado: $saida"
+fi
+if grep -q "fronteiras: F 1.00" <<<"$saida" && grep -q "batidas: F 1.00" <<<"$saida"; then
+  ok "recorte: sobra não vira falso positivo"
+else
+  erro "sobra além do Duration contaminou F: $saida"
+fi
 
 # 3) deslocado 10 s: as fronteiras erram todas (e o comando continua medindo)
 saida="$("${TOOL[@]}" --harmonix "$FIX" --faixa 0004_abc --relatorio "$tmp/fora.json" 2>&1)"

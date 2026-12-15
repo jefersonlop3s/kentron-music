@@ -25,6 +25,13 @@ O que se compara aqui, e **só** isto:
    (`inicio_s` + k × `compasso_s`), não de um detector próprio — o número diz
    isso.
 
+A duração anotada é o `Duration` do `metadata.csv` (o áudio original que o
+conjunto anotou). O áudio local pode ser um download maior (cauda/vinheta);
+o medidor (`scripts/medir-harmonix.sh`) **corta o áudio à duração anotada antes
+de chamar o motor**, e a régua também **descarta eventos além dessa duração**
+(seções e batidas), para que um relatório antigo ou não cortado não conte a
+sobra como falso positivo. O recorte é registrado no resultado (`recorte`).
+
 Entradas: o relatório JSON do motor (`mir <audio> --json`) e o conjunto no
 layout original (`segments/`, `beats_and_downbeats/`, `metadata.csv`).
 
@@ -86,6 +93,57 @@ def ler_meta(caminho: Path, faixa: str) -> dict[str, str] | None:
             if linha.get("File") == faixa:
                 return dict(linha)
     return None
+
+
+def duracao_anotada(meta: dict[str, str]) -> float | None:
+    """`Duration` do conjunto em segundos; `None` quando ausente/inválida.
+
+    É o comprimento do áudio original que as anotações descrevem. O download
+    local (YouTube) pode trazer cauda/vinheta além disto.
+    """
+    bruto = (meta.get("Duration") or "").strip()
+    if not bruto:
+        return None
+    try:
+        valor = float(bruto)
+    except ValueError:
+        return None
+    return valor if valor > 0 else None
+
+
+def recortar_relatorio(
+    relatorio: dict, limite_s: float | None
+) -> tuple[dict, dict[str, object]]:
+    """Copia o relatório descartando eventos **depois** da duração anotada.
+
+    Não altera o dicionário recebido. Devolve `(relatorio_recortado, recorte)`:
+    seções cujo início passa do limite e batidas além do limite saem; o `bpm` e
+    o `compasso` são escalares e ficam como o motor os mediu. Sem `Duration`
+    válida, nada é recortado (compatibilidade com metadados mínimos).
+    """
+    secoes_orig = relatorio.get("sections") or []
+    tempo_orig = relatorio.get("tempo") or {}
+    batidas_orig = tempo_orig.get("batidas_s") or []
+    info: dict[str, object] = {
+        "duracao_anotada_s": limite_s,
+        "duracao_relatorio_s": (relatorio.get("audio") or {}).get("duracao_s"),
+        "secoes_descartadas": 0,
+        "batidas_descartadas": 0,
+    }
+    if limite_s is None or limite_s <= 0:
+        return relatorio, info
+    secoes = [
+        s for s in secoes_orig if float(s.get("inicio_s", 0.0)) <= limite_s + 1e-6
+    ]
+    batidas = [t for t in batidas_orig if float(t) <= limite_s + 1e-6]
+    info["secoes_descartadas"] = len(secoes_orig) - len(secoes)
+    info["batidas_descartadas"] = len(batidas_orig) - len(batidas)
+    recortado = dict(relatorio)
+    recortado["sections"] = secoes
+    tempo = dict(tempo_orig)
+    tempo["batidas_s"] = batidas
+    recortado["tempo"] = tempo
+    return recortado, info
 
 
 def fronteiras(tempos: list[float]) -> list[float]:
@@ -194,20 +252,22 @@ def avaliar(
     meta: dict[str, str],
     batidas: Path | None = None,
 ) -> dict[str, object]:
-    secao = relatorio.get("sections") or []
+    rel_avaliado, recorte = recortar_relatorio(relatorio, duracao_anotada(meta))
+    secao = rel_avaliado.get("sections") or []
     inicios = [float(s.get("inicio_s", 0.0)) for s in secao]
     referencia = fronteiras([t for t, _ in ler_segmentos(segmentos)])
     estimada = fronteiras(inicios)
     precisao, revocacao, f, acertos = f_medida(referencia, estimada)
 
     bpm_ref = float(meta.get("BPM", "nan"))
-    bpm_est = float((relatorio.get("tempo") or {}).get("bpm", "nan"))
+    bpm_est = float((rel_avaliado.get("tempo") or {}).get("bpm", "nan"))
     bpm_ok, bpm_erro, bpm_dobra = comparar_bpm(bpm_est, bpm_ref)
 
     compasso_ref = compasso_em_seminimas(meta.get("Time Signature", ""))
-    compasso_est = (relatorio.get("compasso") or {}).get("batidas_por_compasso")
+    compasso_est = (rel_avaliado.get("compasso") or {}).get("batidas_por_compasso")
 
     resultado: dict[str, object] = {
+        "recorte": recorte,
         "fronteiras": {
             "referencia": len(referencia),
             "estimadas": len(estimada),
@@ -228,7 +288,7 @@ def avaliar(
             "referencia": compasso_ref,
             "assinatura": meta.get("Time Signature", ""),
             "nivel": nivel_do_compasso(compasso_est, compasso_ref),
-            "ambiguo": bool((relatorio.get("compasso") or {}).get("nivel_ambiguo")),
+            "ambiguo": bool((rel_avaliado.get("compasso") or {}).get("nivel_ambiguo")),
             "estimado": compasso_est,
             "acertou": compasso_ref is not None and compasso_est == compasso_ref,
         },
@@ -238,8 +298,10 @@ def avaliar(
         anotadas = ler_batidas(batidas)
         ref_batidas = [t for t, _, _ in anotadas]
         ref_down = [t for t, pos, _ in anotadas if pos == 1]
-        est_batidas = [float(t) for t in (relatorio.get("tempo") or {}).get("batidas_s") or []]
-        est_down = downbeats_do_compasso(relatorio)
+        est_batidas = [
+            float(t) for t in (rel_avaliado.get("tempo") or {}).get("batidas_s") or []
+        ]
+        est_down = downbeats_do_compasso(rel_avaliado)
         _, _, f_bat, acertos_bat = f_medida(ref_batidas, est_batidas, TOLERANCIA_BATIDA_S)
         _, _, f_down, acertos_down = f_medida(ref_down, est_down, TOLERANCIA_BATIDA_S)
         resultado["batidas"] = {
@@ -279,6 +341,14 @@ def imprimir(resultado: dict[str, object]) -> None:
         + ("" if c["nivel"] == "exato" else f" ({c['nivel']})")
         + (" · motor declara ambiguidade de nível" if c["ambiguo"] else "")
     )
+    recorte = resultado.get("recorte") or {}
+    if recorte.get("secoes_descartadas") or recorte.get("batidas_descartadas"):
+        print(
+            f"recorte: {recorte.get('secoes_descartadas')} seção(ões) e "
+            f"{recorte.get('batidas_descartadas')} batida(s) além da duração anotada "
+            f"({recorte.get('duracao_anotada_s'):.1f} s; relatório "
+            f"{(recorte.get('duracao_relatorio_s') or 0):.1f} s)"
+        )
     if "batidas" in resultado:
         bat = resultado["batidas"]
         down = resultado["downbeats"]
@@ -488,7 +558,45 @@ def autoteste() -> int:
         checar("batidas 200 ms fora: F 0", r["batidas"]["f"], 0.0)
         checar("downbeats 200 ms fora: F 0", r["downbeats"]["f"], 0.0)
 
-        # 8) as fixtures reais do Harmonix são lidas
+        # 8) duração anotada: seções e batidas além do `Duration` não contam
+        curta = raiz / "curta.txt"
+        curta.write_text("0.0 intro\n1.0 verse\n1.2 end\n")
+        beats_curta = raiz / "beats_curta.txt"
+        beats_curta.write_text("0.5\t1\t1\n1.0\t2\t1\n")
+        meta_dur = {"BPM": "120", "Time Signature": "4|4", "Duration": "1.2"}
+        r = avaliar(
+            {
+                "audio": {"duracao_s": 5.0},
+                "sections": [{"inicio_s": 1.0}, {"inicio_s": 4.0}, {"inicio_s": 4.5}],
+                "tempo": {"bpm": 120.0, "batidas_s": [0.5, 1.0, 2.0, 3.0]},
+                "compasso": {
+                    "batidas_por_compasso": 4,
+                    "inicio_s": 0.5,
+                    "compasso_s": 2.0,
+                },
+            },
+            curta,
+            meta_dur,
+            beats_curta,
+        )
+        checar("recorte: F fronteiras após descartar além de Duration", r["fronteiras"]["f"], 1.0)
+        checar("recorte: F batidas após descartar além de Duration", r["batidas"]["f"], 1.0)
+        checar("recorte: seções descartadas", r["recorte"]["secoes_descartadas"], 2)
+        checar("recorte: batidas descartadas", r["recorte"]["batidas_descartadas"], 2)
+        # sem Duration válida não recorta (compatibilidade)
+        r = avaliar(
+            {
+                "sections": [{"inicio_s": 1.0}, {"inicio_s": 4.0}],
+                "tempo": {"bpm": 120.0, "batidas_s": [0.5, 1.0]},
+                "compasso": {"batidas_por_compasso": 4},
+            },
+            curta,
+            {"BPM": "120", "Time Signature": "4|4"},
+            beats_curta,
+        )
+        checar("sem Duration: não recorta", r["recorte"]["secoes_descartadas"], 0)
+
+        # 9) as fixtures reais do Harmonix são lidas
         fixture = Path(__file__).resolve().parent / "fixtures" / "harmonix"
         segs = ler_segmentos(fixture / "segments" / "0004_abc.txt")
         checar("fixture: segmentos (sem o end)", len(segs), 9)
