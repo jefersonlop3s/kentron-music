@@ -1203,5 +1203,113 @@
   "agendaScaleVazio": "Nobody marked: the event roster applies.",
   "linksDicaYoutube": "https://youtu.be/...",
   "linksDicaDeezer": "https://www.deezer.com/track/...",
-  "linksDicaSpotify": "https://open.spotify.com/track/..."
+  "linksDicaSpotify": "https://open.spotify.com/track/...",
+  "bandaSemBandaTitulo": "Your band",
+  "bandaSemBandaCorpo": "Create a band on this device or join one a leader already created. The band session is encrypted and stays on the local network.",
+  "bandaCriarAcao": "Create a band",
+  "bandaEntrarAcao": "Join a band",
+  "bandaCriarTitulo": "Create a band",
+  "bandaNomeDaBanda": "Band name",
+  "bandaNomeDoAparelho": "Your name in the band",
+  "bandaCriarConfirmar": "Create",
+  "bandaEntrarTitulo": "Join a band",
+  "bandaLerQr": "Scan the QR",
+  "bandaConviteDica": "Invitation text",
+  "bandaConviteColarAjuda": "No camera? Paste the invitation text the leader shared.",
+  "bandaEntrarConfirmar": "Ask to join",
+  "bandaAguardandoTitulo": "Waiting for the leader",
+  "bandaAguardandoCorpo": "Show this code to the leader. They should only approve if the code on their screen is the same.",
+  "bandaAguardandoSemCodigo": "Connecting to the leader…",
+  "bandaLerQrTitulo": "Scan the invitation QR",
+  "bandaLerQrSemCamera": "The camera could not be opened. Paste the invitation text instead.",
+  "bandaLerQrPermissao": "The camera is blocked for this app. Allow it in the system settings or paste the invitation text.",
+  "bandaPapelAncora": "Anchor · this device holds the band key",
+  "bandaPapelMembro": "Musician · connected to the anchor",
+  "bandaMembrosContagem": "{n} in the band",
+  "@bandaMembrosContagem": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "bandaConvidarTitulo": "Invite a musician",
+  "bandaConvidarCorpo": "The musician scans this QR on their device and you approve the entry. The QR is valid for a short time.",
+  "bandaGerarConvite": "Generate invitation QR",
+  "bandaConviteExpira": "Valid until {hora}",
+  "@bandaConviteExpira": {
+    "placeholders": {
+      "hora": {
+        "type": "String"
+      }
+    }
+  },
+  "bandaCopiarConvite": "Copy the invitation text",
+  "bandaConviteCopiado": "Invitation text copied.",
+  "bandaEncerrarConvite": "Close invitation",
+  "bandaPedidosTitulo": "Join requests",
+  "bandaPedidoCodigo": "Code on the requester's device: {codigo}",
+  "@bandaPedidoCodigo": {
+    "placeholders": {
+      "codigo": {
+        "type": "String"
+      }
+    }
+  },
+  "bandaPedidoAjuda": "Check the code with the musician before approving. The name is free text.",
+  "bandaAprovar": "Approve",
+  "bandaRecusar": "Refuse",
+  "bandaSemPedidos": "No requests right now.",
+  "bandaMembrosTitulo": "Musicians",
+  "bandaVoce": "You",
+  "bandaEhAncora": "Anchor",
+  "bandaEhCondutor": "Leads",
+  "bandaEhSucessor": "Successor",
+  "bandaTornarCondutor": "Hand over the lead",
+  "bandaDevolverCondutor": "Give the lead back to the anchor",
+  "bandaDesignarSucessor": "Name as successor",
+  "bandaDesfazerSucessor": "Remove successor",
+  "bandaDesignarConfirmar": "Name",
+  "bandaSucessorAviso": "The successor keeps a copy of the band and can take over as anchor, with the same trust as this device. Only name someone you would trust with the whole band. Replacing or removing the successor later changes every musician's key.",
+  "bandaRemover": "Remove from the band",
+  "bandaRemoverTitulo": "Remove {nome}?",
+  "@bandaRemoverTitulo": {
+    "placeholders": {
+      "nome": {
+        "type": "String"
+      }
+    }
+  },
+  "bandaRemoverCorpo": "The device loses its key and leaves the band. To return it needs a new invitation and your approval.",
+  "bandaRemoverConfirmar": "Remove",
+  "bandaEncerrar": "End the band on this device",
+  "bandaEncerrarCorpo": "The anchor stops and erases what it kept. Musicians stay without an anchor until another one takes over or you create the band again.",
+  "bandaEncerrarConfirmar": "End the band",
+  "bandaSair": "Leave the band",
+  "bandaSairCorpo": "You stop receiving the session and this device's key is erased. To return you need a new invitation.",
+  "bandaSairConfirmar": "Leave",
+  "bandaVoceESucessor": "You are the successor: this device keeps a copy of the band.",
+  "bandaAssumir": "Take over as anchor",
+  "bandaAssumirCorpo": "This device becomes the band's anchor and the current anchor stops operating. Use it when the current anchor can no longer continue.",
+  "bandaAssumirConfirmar": "Take over",
+  "bandaSaidaRemovido": "The leader removed this device from the band.",
+  "bandaSaidaSuperada": "Another anchor took over the band. This device stopped operating as anchor; join again through the QR to take part.",
+  "bandaCofreIndisponivel": "The system vault did not respond. Without it the band does not work on this device (keys are never stored in a file).",
+  "bandaEsquecer": "Forget the band on this device",
+  "bandaFalhaConvite": "This is not a band invitation.",
+  "bandaFalhaRecusado": "The leader refused the request.",
+  "bandaFalhaSemRede": "No network: turn on Wi-Fi to invite.",
+  "bandaFalhaInalcancavel": "Could not reach the leader. Check that both devices are on the same network.",
+  "bandaFalhaGenerica": "Something went wrong: {detalhe}",
+  "@bandaFalhaGenerica": {
+    "placeholders": {
+      "detalhe": {
+        "type": "String"
+      }
+    }
+  },
+  "sessaoPrecisaDeBanda": "Join or create a band to sync the reading with it.",
+  "sessaoIrParaBanda": "Open Band",
+  "sessaoSeguirBanda": "Follow the band",
+  "sessaoSoCondutorPublica": "Only the anchor or the musician leading can publish the session."
 }
