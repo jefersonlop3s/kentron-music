@@ -152,6 +152,24 @@ class TransporteEmMemoria implements TransporteDeSessao {
   }
 }
 
+/// Um transporte de **outro dono**: a tela usa o transporte da banda (que vive
+/// com a banda, não com a tela), então enviar e receber passam direto e **fechar
+/// não fecha nada**. Sem isto, sair da leitura derrubaria a banda do aparelho.
+class TransporteEmprestado implements TransporteDeSessao {
+  const TransporteEmprestado(this._dono);
+
+  final TransporteDeSessao _dono;
+
+  @override
+  void enviar(String dados) => _dono.enviar(dados);
+
+  @override
+  Stream<String> get recebidas => _dono.recebidas;
+
+  @override
+  Future<void> fechar() async {}
+}
+
 /// O transporte real do v1, **depois da medição** (ADR-0035, emenda aceita):
 /// **broadcast da sub-rede**. O endereço é derivado da interface (`/24` no v1);
 /// o multicast fica opcional para redes que o suportam.

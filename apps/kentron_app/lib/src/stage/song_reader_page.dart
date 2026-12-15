@@ -4,6 +4,9 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
+import 'package:kentron_app/src/stage/banda_no_app.dart';
+import 'package:kentron_app/src/stage/banda_page.dart';
+import 'package:kentron_app/src/stage/banda_scope.dart';
 import 'package:kentron_app/src/stage/chord_line.dart';
 import 'package:kentron_app/src/stage/links_de_audio.dart';
 import 'package:kentron_app/src/stage/projection_link.dart';
@@ -96,7 +99,7 @@ class SongReaderPage extends StatefulWidget {
     this.abrirUrl = abrirUrlExterna,
     this.carregarSistemaDeNotacao = carregarSistema,
     this.sessao,
-    this.abrirTransporte = TransporteUnicast.abrir,
+    this.abrirTransporte,
     this.intervaloRede = const Duration(seconds: 1),
     this.tempoSemSync = const Duration(seconds: 3),
   });
@@ -165,9 +168,11 @@ class SongReaderPage extends StatefulWidget {
   /// de autonomia (pausar, desligar sync, reSync) e a barra anda a sessão.
   final SessaoDePalco? sessao;
 
-  /// Como o transporte da rede é aberto. Injetável: o teste usa um par em
-  /// memória; o app usa o unicast aprendido por broadcast (ADR-0035, emenda 2).
-  final Future<TransporteDeSessao> Function() abrirTransporte;
+  /// Como o transporte da rede é aberto. **Só o teste injeta** (um par em
+  /// memória). No app é `null`: a leitura usa o transporte da **banda** do
+  /// aparelho, que é cifrado e autenticado (ADR-0037); sem banda, não há rede. O
+  /// unicast em claro (ADR-0035) deixou de ser o caminho do app (A-13).
+  final Future<TransporteDeSessao> Function()? abrirTransporte;
 
   /// O intervalo do snapshot do líder (1 Hz no app; longo no teste, para o
   /// timer não impedir a tela de assentar).
@@ -195,6 +200,11 @@ class _SongReaderPageState extends State<SongReaderPage> {
   SeguidorDeSessao? _seguidor;
   Timer? _relogioRede;
   bool _semSync = false;
+
+  /// A banda de que o transporte emprestado depende: se o aparelho sai dela (ou
+  /// perde a condução), a rede da leitura desliga em vez de ficar muda.
+  BandaDaTela? _bandaVigiada;
+  TransporteDeSessao? _transporteVigiado;
   final String _deviceId = DateTime.now().microsecondsSinceEpoch.toString();
   int _emSyncVisto = -1;
   late int _indiceBiblioteca =
@@ -423,6 +433,7 @@ class _SongReaderPageState extends State<SongReaderPage> {
   @override
   void dispose() {
     widget.sessao?.removeListener(_aoMudarSessao);
+    _bandaVigiada?.removeListener(_aoMudarBanda);
     _relogioRede?.cancel();
     _publicador?.dispose();
     _seguidor?.dispose();
@@ -434,8 +445,34 @@ class _SongReaderPageState extends State<SongReaderPage> {
   Future<void> _ligarRede({required bool lider}) async {
     final sessao = widget.sessao;
     if (sessao == null) return;
+    final l10n = CoreL10n.of(context);
+    final mensageiro = ScaffoldMessenger.of(context);
     try {
-      final transporte = await widget.abrirTransporte();
+      final injetado = widget.abrirTransporte;
+      final TransporteDeSessao transporte;
+      if (injetado != null) {
+        transporte = await injetado();
+      } else {
+        final banda = BandaScope.leitura(context);
+        final real = banda?.transporte;
+        if (banda == null || real == null) {
+          mensageiro.showSnackBar(
+            SnackBar(content: Text(l10n.sessaoPrecisaDeBanda)),
+          );
+          return;
+        }
+        if (lider && !banda.possoPublicar) {
+          mensageiro.showSnackBar(
+            SnackBar(content: Text(l10n.sessaoSoCondutorPublica)),
+          );
+          return;
+        }
+        transporte = TransporteEmprestado(real);
+        _bandaVigiada?.removeListener(_aoMudarBanda);
+        _bandaVigiada = banda;
+        _transporteVigiado = real;
+        banda.addListener(_aoMudarBanda);
+      }
       if (!mounted) {
         await transporte.fechar();
         return;
@@ -480,10 +517,20 @@ class _SongReaderPageState extends State<SongReaderPage> {
       }
     } on Object catch (erro) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('${CoreL10n.of(context).sessaoSemSync}: $erro')),
+      mensageiro.showSnackBar(
+        SnackBar(content: Text('${l10n.sessaoSemSync}: $erro')),
       );
     }
+  }
+
+  /// A banda mudou debaixo da leitura: saiu dela (o transporte é outro ou não
+  /// existe mais) ou perdeu a condução enquanto publicava. A rede desliga.
+  void _aoMudarBanda() {
+    final banda = _bandaVigiada;
+    if (banda == null) return;
+    final saiu = !identical(banda.transporte, _transporteVigiado);
+    final perdeuOBastao = _publicador != null && !banda.possoPublicar;
+    if (saiu || perdeuOBastao) unawaited(_desligarRede());
   }
 
   void _aplicarRede(MensagemDeSessao? mensagem) {
@@ -509,6 +556,9 @@ class _SongReaderPageState extends State<SongReaderPage> {
           const <String>[]);
 
   Future<void> _desligarRede() async {
+    _bandaVigiada?.removeListener(_aoMudarBanda);
+    _bandaVigiada = null;
+    _transporteVigiado = null;
     _relogioRede?.cancel();
     _relogioRede = null;
     _publicador?.dispose();
@@ -523,26 +573,63 @@ class _SongReaderPageState extends State<SongReaderPage> {
 
   Future<void> _menuDaRede() async {
     final l10n = CoreL10n.of(context);
+    final navegador = Navigator.of(context);
+    // No app o transporte é o da banda: sem banda não há rede para ligar. O
+    // teste que injeta o transporte mantém os dois botões de sempre.
+    final injetado = widget.abrirTransporte != null;
+    final banda = injetado ? null : BandaScope.leitura(context);
+    final naBanda = banda != null && banda.transporte != null;
+    final semBanda = !injetado && !naBanda;
+    final publica = injetado || (naBanda && banda.possoPublicar);
+    final segue = injetado || (naBanda && !banda.possoPublicar);
     await showDialog<void>(
       context: context,
       builder: (dialogo) => AlertDialog(
         title: Text(l10n.sessaoRede),
-        content: Text(l10n.sessaoRedeAjuda),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text(l10n.sessaoRedeAjuda),
+            if (semBanda) ...<Widget>[
+              const SizedBox(height: 12),
+              Text(l10n.sessaoPrecisaDeBanda),
+            ],
+            if (naBanda && !publica) ...<Widget>[
+              const SizedBox(height: 12),
+              Text(l10n.sessaoSoCondutorPublica),
+            ],
+          ],
+        ),
         actions: <Widget>[
-          TextButton(
-            onPressed: () {
-              Navigator.of(dialogo).pop();
-              _ligarRede(lider: true);
-            },
-            child: Text(l10n.sessaoPublicar),
-          ),
-          TextButton(
-            onPressed: () {
-              Navigator.of(dialogo).pop();
-              _ligarRede(lider: false);
-            },
-            child: Text(l10n.sessaoEntrar),
-          ),
+          if (semBanda)
+            TextButton(
+              onPressed: () {
+                Navigator.of(dialogo).pop();
+                navegador.push<void>(
+                  MaterialPageRoute<void>(builder: (_) => const BandaPage()),
+                );
+              },
+              child: Text(l10n.sessaoIrParaBanda),
+            ),
+          if (publica)
+            TextButton(
+              onPressed: () {
+                Navigator.of(dialogo).pop();
+                _ligarRede(lider: true);
+              },
+              child: Text(l10n.sessaoPublicar),
+            ),
+          if (segue)
+            TextButton(
+              onPressed: () {
+                Navigator.of(dialogo).pop();
+                _ligarRede(lider: false);
+              },
+              child: Text(
+                injetado ? l10n.sessaoEntrar : l10n.sessaoSeguirBanda,
+              ),
+            ),
           if (_transporte != null)
             TextButton(
               onPressed: () {
