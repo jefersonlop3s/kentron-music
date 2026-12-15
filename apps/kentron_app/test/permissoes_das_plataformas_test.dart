@@ -114,6 +114,40 @@ void main() {
       );
     });
 
+    test('o backup do sistema não leva o cofre da banda (A-5)', () {
+      expect(
+        manifesto,
+        contains('android:fullBackupContent="@xml/regras_de_backup_da_banda"'),
+      );
+      expect(
+        manifesto,
+        contains(
+          'android:dataExtractionRules="@xml/regras_de_extracao_da_banda"',
+        ),
+      );
+      const arquivos = <String>[
+        'FlutterSecureStorage.xml',
+        'FlutterSecureKeyStorage.xml',
+        'FlutterSecureStorageConfiguration.xml',
+      ];
+      final antigo = _ler(
+        'android/app/src/main/res/xml/regras_de_backup_da_banda.xml',
+      );
+      final novo = _ler(
+        'android/app/src/main/res/xml/regras_de_extracao_da_banda.xml',
+      );
+      for (final a in arquivos) {
+        final regra = '<exclude domain="sharedpref" path="$a"/>';
+        expect(antigo, contains(regra), reason: '$a fora do backup antigo');
+        expect(
+          RegExp(RegExp.escape(regra)).allMatches(novo).length,
+          2,
+          reason:
+              '$a fora do backup em nuvem e da transferência entre aparelhos',
+        );
+      }
+    });
+
     test('a câmera é opcional: sem ela o músico cola o texto do convite', () {
       expect(
         manifesto,
