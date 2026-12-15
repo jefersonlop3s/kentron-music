@@ -4,6 +4,7 @@ import 'package:core_l10n/core_l10n.dart';
 import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:kentron_app/src/rust/banda.dart';
+import 'package:kentron_app/src/rust/bridge.dart' show EntradaAgenda;
 import 'package:kentron_app/src/stage/banda_no_app.dart';
 import 'package:kentron_app/src/stage/banda_scope.dart';
 import 'package:kentron_app/src/stage/cifras_da_banda.dart';
@@ -166,9 +167,33 @@ class CartaoDeCifras extends StatelessWidget {
                   for (final Recebido r in retidas.take(5))
                     Padding(
                       padding: const EdgeInsets.only(top: 2),
-                      child: Text(
-                        l10n.bandaCifrasDe(r.envio.id, _quem(r.envio.autor)),
-                        style: KentronType.labelSm,
+                      child: Row(
+                        children: <Widget>[
+                          Expanded(
+                            child: Text(
+                              l10n.bandaCifrasDe(
+                                r.envio.id,
+                                _quem(r.envio.autor),
+                              ),
+                              style: KentronType.labelSm,
+                            ),
+                          ),
+                          TextButton(
+                            key: Key(
+                              'banda-decidir-${r.envio.tipo.codigo}'
+                              '-${r.envio.id}',
+                            ),
+                            onPressed: () => unawaited(
+                              _decidir(
+                                context,
+                                cifras,
+                                r,
+                                _quem(r.envio.autor),
+                              ),
+                            ),
+                            child: Text(l10n.bandaDecidirBotao),
+                          ),
+                        ],
                       ),
                     ),
                 ],
@@ -201,4 +226,183 @@ class CartaoDeCifras extends StatelessWidget {
       },
     );
   }
+}
+
+/// O que o músico escolheu diante de uma versão da banda que difere da dele.
+enum _Escolha { usarDaBanda, manterMinha }
+
+/// A decisão sobre uma cifra (ou evento) **retida** (ADR-0039 §5): mostra a
+/// versão dele e a da banda, lado a lado, e **só troca se ele mandar**. Fechar o
+/// diálogo é "decidir depois": nada muda e o item segue na lista.
+Future<void> _decidir(
+  BuildContext context,
+  CifrasDaBanda cifras,
+  Recebido r,
+  String quem,
+) async {
+  final l10n = CoreL10n.of(context);
+  final mensageiro = ScaffoldMessenger.of(context);
+  String? minha;
+  try {
+    minha = await cifras.minhaVersao(r);
+  } on Object {
+    minha = null;
+  }
+  if (!context.mounted) return;
+  final escolha = await showDialog<_Escolha>(
+    context: context,
+    builder: (BuildContext _) =>
+        _DialogoDaDecisao(l10n: l10n, recebido: r, quem: quem, minha: minha),
+  );
+  if (escolha == null) return;
+  String frase;
+  switch (escolha) {
+    case _Escolha.manterMinha:
+      cifras.manterMinha(r);
+      frase = l10n.bandaDecidirMantida;
+    case _Escolha.usarDaBanda:
+      try {
+        final d = await cifras.usarDaBanda(
+          r,
+          sufixoDaCopia: l10n.bandaDecidirSufixoDaCopia,
+        );
+        final copia = d.copia;
+        frase = switch (d.resultado) {
+          ResultadoDaTroca.trocada =>
+            copia == null
+                ? l10n.bandaDecidirUsadaSemCopia
+                : l10n.bandaDecidirUsada(copia),
+          ResultadoDaTroca.jaIgual => l10n.bandaDecidirJaIgual,
+          ResultadoDaTroca.faltamObras => l10n.bandaDecidirFaltamObras(
+            d.faltam.length,
+          ),
+          ResultadoDaTroca.falhou =>
+            copia == null
+                ? l10n.bandaDecidirFalhou
+                : l10n.bandaDecidirFalhouComCopia(copia),
+        };
+      } on Object {
+        frase = l10n.bandaDecidirFalhou;
+      }
+  }
+  mensageiro.showSnackBar(SnackBar(content: Text(frase)));
+}
+
+/// O texto de uma versão como o músico lê: a cifra como está, ou o evento em
+/// duas linhas (nome e data, e as cifras dele).
+String _legivel(CoreL10n l10n, TipoDeEnvio tipo, String texto) {
+  if (tipo == TipoDeEnvio.obra) return texto.trim();
+  final evento = EventoRecebido.ler(texto);
+  if (evento == null) return texto;
+  final data = evento.data;
+  final cabeca = <String>[
+    evento.nome,
+    if (data != null && data.isNotEmpty) data,
+  ].join(' · ');
+  final obras = <String>[
+    for (final EntradaAgenda e in evento.execucoes) e.songId,
+  ].join(', ');
+  return '$cabeca\n${l10n.bandaDecidirObrasDoEvento(obras)}';
+}
+
+class _DialogoDaDecisao extends StatelessWidget {
+  const _DialogoDaDecisao({
+    required this.l10n,
+    required this.recebido,
+    required this.quem,
+    required this.minha,
+  });
+
+  final CoreL10n l10n;
+  final Recebido recebido;
+  final String quem;
+
+  /// A versão que o aparelho tem hoje, ou `null` se já não tem.
+  final String? minha;
+
+  @override
+  Widget build(BuildContext context) {
+    final envio = recebido.envio;
+    final dela = minha;
+    return AlertDialog(
+      key: const Key('banda-decidir'),
+      title: Text(l10n.bandaDecidirTitulo),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text(l10n.bandaDecidirExplica(envio.id, quem)),
+            const SizedBox(height: 12),
+            _VersaoParaComparar(
+              chave: const Key('banda-decidir-minha'),
+              rotulo: l10n.bandaDecidirMinha,
+              texto: dela == null
+                  ? l10n.bandaDecidirSemMinha
+                  : _legivel(l10n, envio.tipo, dela),
+            ),
+            const SizedBox(height: 12),
+            _VersaoParaComparar(
+              chave: const Key('banda-decidir-da-banda'),
+              rotulo: l10n.bandaDecidirDaBanda,
+              texto: _legivel(l10n, envio.tipo, envio.conteudo),
+            ),
+            if (dela != null) ...<Widget>[
+              const SizedBox(height: 12),
+              Text(
+                l10n.bandaDecidirAviso,
+                key: const Key('banda-decidir-aviso'),
+                style: KentronType.labelSm,
+              ),
+            ],
+          ],
+        ),
+      ),
+      actions: <Widget>[
+        TextButton(
+          key: const Key('banda-decidir-depois'),
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.bandaDecidirDepois),
+        ),
+        TextButton(
+          key: const Key('banda-decidir-manter'),
+          onPressed: () => Navigator.of(context).pop(_Escolha.manterMinha),
+          child: Text(l10n.bandaDecidirManterMinha),
+        ),
+        FilledButton(
+          key: const Key('banda-decidir-usar'),
+          onPressed: () => Navigator.of(context).pop(_Escolha.usarDaBanda),
+          child: Text(l10n.bandaDecidirUsarDaBanda),
+        ),
+      ],
+    );
+  }
+}
+
+/// Uma das duas versões, num quadro que rola: a cifra pode ter 12 KiB.
+class _VersaoParaComparar extends StatelessWidget {
+  const _VersaoParaComparar({
+    required this.chave,
+    required this.rotulo,
+    required this.texto,
+  });
+
+  final Key chave;
+  final String rotulo;
+  final String texto;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: <Widget>[
+      Text(rotulo, style: KentronType.labelMd),
+      const SizedBox(height: 4),
+      ConstrainedBox(
+        constraints: const BoxConstraints(maxHeight: 140),
+        child: SingleChildScrollView(
+          child: Text(texto, key: chave, style: KentronType.labelSm),
+        ),
+      ),
+    ],
+  );
 }

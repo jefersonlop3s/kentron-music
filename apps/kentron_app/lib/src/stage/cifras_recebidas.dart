@@ -49,6 +49,46 @@ class Recebido {
   final String? erro;
 }
 
+/// O que aconteceu quando o músico escolheu **usar a versão da banda** no lugar
+/// da dele (ADR-0039 §5).
+enum ResultadoDaTroca {
+  /// A versão da banda está no lugar da dele; a dele ficou guardada ([copia]).
+  trocada,
+
+  /// O aparelho já tinha exatamente a da banda: nada a trocar.
+  jaIgual,
+
+  /// Um evento cujas obras ainda não estão todas na biblioteca: nada mudou.
+  faltamObras,
+
+  /// Não deu: a versão do músico segue onde estava.
+  falhou,
+}
+
+class DecisaoAplicada {
+  const DecisaoAplicada(
+    this.resultado, {
+    this.copia,
+    this.faltam = const <String>[],
+  }) : erro = null;
+
+  const DecisaoAplicada.falhou(String this.erro, {this.copia})
+    : resultado = ResultadoDaTroca.falhou,
+      faltam = const <String>[];
+
+  final ResultadoDaTroca resultado;
+
+  /// O id da cópia em que a versão do músico ficou guardada, quando houve uma.
+  final String? copia;
+
+  /// Para [ResultadoDaTroca.faltamObras]: os ids que o evento pede e o aparelho
+  /// não tem.
+  final List<String> faltam;
+
+  /// Para [ResultadoDaTroca.falhou]: o motivo, em português técnico.
+  final String? erro;
+}
+
 /// O evento da agenda como texto que **viaja**: os mesmos campos que o núcleo
 /// aceita para salvar, em ordem fixa, para dois aparelhos compararem o texto.
 String eventoParaTexto(EventoAgenda evento) => jsonEncode(<String, Object?>{
@@ -229,11 +269,25 @@ class AplicadorDeCifras {
       required List<ParticipanteAgenda> participantes,
     })?
     salvarEvento,
+    Future<SongSummary> Function({
+      required String baseDir,
+      required String id,
+      required String chordpro,
+    })?
+    salvarTexto,
+    Future<SongSummary> Function({
+      required String baseDir,
+      required String id,
+      required String titulo,
+    })?
+    renomear,
   }) : _listar = listar ?? listarBiblioteca,
        _carregar = carregar ?? carregarDaBiblioteca,
        _salvar = salvar ?? salvarNaBiblioteca,
        _listarEventos = listarEventos ?? listarAgenda,
-       _salvarEvento = salvarEvento ?? salvarEventoAgenda;
+       _salvarEvento = salvarEvento ?? salvarEventoAgenda,
+       _salvarTexto = salvarTexto ?? salvarCifraTexto,
+       _renomear = renomear ?? renomearObra;
 
   final String diretorioBase;
   final Future<List<SongSummary>> Function({required String baseDir}) _listar;
@@ -257,6 +311,22 @@ class AplicadorDeCifras {
     required List<ParticipanteAgenda> participantes,
   })
   _salvarEvento;
+
+  /// Troca só a cifra da obra e **mantém a versão** dela (a gravação vinculada,
+  /// o intérprete): é o que a decisão do músico usa, no lugar do `salvar`, que
+  /// recomeçaria a versão.
+  final Future<SongSummary> Function({
+    required String baseDir,
+    required String id,
+    required String chordpro,
+  })
+  _salvarTexto;
+  final Future<SongSummary> Function({
+    required String baseDir,
+    required String id,
+    required String titulo,
+  })
+  _renomear;
 
   /// Aplica uma entrada que veio da banda. Nunca lança por causa do conteúdo:
   /// o que não serve volta como [DestinoDoRecebido.recusada].
@@ -289,16 +359,19 @@ class AplicadorDeCifras {
     }
   }
 
-  Future<Set<String>> _idsDasObras() async {
+  Future<List<SongSummary>> _obrasDaBiblioteca() async {
     try {
-      final obras = await _listar(baseDir: diretorioBase);
-      return <String>{for (final SongSummary o in obras) o.id};
+      return await _listar(baseDir: diretorioBase);
     } on Object {
       // Biblioteca sem índice ainda: nenhuma obra. Um índice corrompido
       // aparece no `salvar`, que não o recria em silêncio.
-      return <String>{};
+      return const <SongSummary>[];
     }
   }
+
+  Future<Set<String>> _idsDasObras() async => <String>{
+    for (final SongSummary o in await _obrasDaBiblioteca()) o.id,
+  };
 
   Future<Recebido> _aplicarObra(EnvioDeCifra envio) async {
     final ids = await _idsDasObras();
@@ -377,4 +450,195 @@ class AplicadorDeCifras {
       return const <EventoAgenda>[];
     }
   }
+
+  /// O que o aparelho tem **hoje** no lugar do que a banda mandou (o músico
+  /// compara antes de escolher): o texto da obra, ou o evento como texto.
+  /// `null` quando já não há nada ali.
+  Future<String?> minhaVersao(EnvioDeCifra envio) async {
+    try {
+      switch (envio.tipo) {
+        case TipoDeEnvio.obra:
+          if (!(await _idsDasObras()).contains(envio.id)) return null;
+          return await _carregar(baseDir: diretorioBase, id: envio.id);
+        case TipoDeEnvio.evento:
+          final eventos = await _eventosDaAgenda();
+          for (final EventoAgenda e in eventos) {
+            if (e.id == envio.id) return eventoParaTexto(e);
+          }
+          return null;
+      }
+    } on Object {
+      return null;
+    }
+  }
+
+  /// O músico escolheu **usar a versão da banda** (ADR-0039 §5): a dele é
+  /// guardada antes, numa cópia de título `"<título> <sufixoDaCopia>"` e id
+  /// `<id>-minha`, e só então a da banda ocupa o lugar. Nunca troca em silêncio e
+  /// nunca deixa o músico sem a dele: se a troca falha, a dele segue onde estava.
+  Future<DecisaoAplicada> usarDaBanda(
+    EnvioDeCifra envio, {
+    required String sufixoDaCopia,
+  }) async {
+    // O aparelho não acredita na âncora nem no que ficou retido: o id vira nome
+    // de pasta e o texto vira arquivo.
+    final recusa = validarEnvio(
+      tipo: envio.tipo,
+      id: envio.id,
+      conteudo: envio.conteudo,
+    );
+    if (recusa != null) {
+      return DecisaoAplicada.falhou('não aceito (${recusa.codigo})');
+    }
+    try {
+      return switch (envio.tipo) {
+        TipoDeEnvio.obra => await _trocarObra(envio, sufixoDaCopia),
+        TipoDeEnvio.evento => await _trocarEvento(envio, sufixoDaCopia),
+      };
+    } on Object catch (erro) {
+      return DecisaoAplicada.falhou('$erro');
+    }
+  }
+
+  Future<DecisaoAplicada> _trocarObra(
+    EnvioDeCifra envio,
+    String sufixoDaCopia,
+  ) async {
+    final obras = await _obrasDaBiblioteca();
+    final minha = obras.where((SongSummary o) => o.id == envio.id).firstOrNull;
+    if (minha == null) {
+      // O músico já não tem a obra (apagou depois de a banda mandar): a da banda
+      // entra como obra nova e não há o que guardar.
+      await _salvar(
+        baseDir: diretorioBase,
+        id: envio.id,
+        chordpro: envio.conteudo,
+      );
+      return const DecisaoAplicada(ResultadoDaTroca.trocada);
+    }
+    final atual = await _carregar(baseDir: diretorioBase, id: envio.id);
+    if (atual == envio.conteudo) {
+      return const DecisaoAplicada(ResultadoDaTroca.jaIgual);
+    }
+    final copia = _idDaCopia(envio.id, <String>{
+      for (final SongSummary o in obras) o.id,
+    });
+    if (copia == null) {
+      return const DecisaoAplicada.falhou('sem id livre para a cópia');
+    }
+    var guardada = false;
+    try {
+      await _salvar(baseDir: diretorioBase, id: copia, chordpro: atual);
+      guardada = true;
+      try {
+        await _renomear(
+          baseDir: diretorioBase,
+          id: copia,
+          titulo:
+              '${minha.titulo.isNotEmpty ? minha.titulo : minha.id} '
+              '$sufixoDaCopia',
+        );
+      } on Object {
+        // A cópia existe e tem a cifra do músico; só o título continua o da
+        // original. Não vale desfazer a cópia por isso.
+      }
+      await _salvarTexto(
+        baseDir: diretorioBase,
+        id: envio.id,
+        chordpro: envio.conteudo,
+      );
+      return DecisaoAplicada(ResultadoDaTroca.trocada, copia: copia);
+    } on Object catch (erro) {
+      return DecisaoAplicada.falhou('$erro', copia: guardada ? copia : null);
+    }
+  }
+
+  Future<DecisaoAplicada> _trocarEvento(
+    EnvioDeCifra envio,
+    String sufixoDaCopia,
+  ) async {
+    final evento = EventoRecebido.ler(envio.conteudo);
+    if (evento == null || evento.id != envio.id) {
+      return const DecisaoAplicada.falhou(
+        'o texto não é um evento desta entrada',
+      );
+    }
+    for (final EntradaAgenda e in evento.execucoes) {
+      if (!idDeCifraValido(e.songId)) {
+        return const DecisaoAplicada.falhou(
+          'o evento aponta para uma obra de id inválido',
+        );
+      }
+    }
+    final ids = await _idsDasObras();
+    final faltam = <String>{
+      for (final EntradaAgenda e in evento.execucoes)
+        if (!ids.contains(e.songId)) e.songId,
+    }.toList();
+    if (faltam.isNotEmpty) {
+      return DecisaoAplicada(ResultadoDaTroca.faltamObras, faltam: faltam);
+    }
+    final existentes = await _eventosDaAgenda();
+    final minho = existentes
+        .where((EventoAgenda e) => e.id == envio.id)
+        .firstOrNull;
+    if (minho != null && eventoParaTexto(minho) == evento.paraTexto()) {
+      return const DecisaoAplicada(ResultadoDaTroca.jaIgual);
+    }
+    String? copia;
+    try {
+      if (minho != null) {
+        final meu = EventoRecebido.ler(eventoParaTexto(minho));
+        copia = _idDaCopia(minho.id, <String>{
+          for (final EventoAgenda e in existentes) e.id,
+        });
+        if (meu == null || copia == null) {
+          return const DecisaoAplicada.falhou(
+            'não consegui guardar o evento do músico',
+          );
+        }
+        await _salvarEvento(
+          baseDir: diretorioBase,
+          id: copia,
+          nome: '${minho.nome} $sufixoDaCopia',
+          data: minho.data,
+          tipo: minho.tipo,
+          execucoes: meu.execucoes,
+          participantes: meu.participantes,
+        );
+      }
+      await _salvarEvento(
+        baseDir: diretorioBase,
+        id: evento.id,
+        nome: evento.nome,
+        data: evento.data,
+        tipo: evento.tipo,
+        execucoes: evento.execucoes,
+        participantes: evento.participantes,
+      );
+      return DecisaoAplicada(ResultadoDaTroca.trocada, copia: copia);
+    } on Object catch (erro) {
+      return DecisaoAplicada.falhou('$erro', copia: copia);
+    }
+  }
+}
+
+/// O tamanho máximo de um id de cifra (o mesmo que o transporte e o núcleo
+/// aceitam).
+const int _maximoDoId = 96;
+
+/// O id da cópia em que a versão do músico fica guardada: `<id>-minha`, depois
+/// `<id>-minha-2`, e assim por diante; `null` se nenhum serve.
+String? _idDaCopia(String id, Set<String> ocupados) {
+  for (var n = 1; n < 100; n++) {
+    final sufixo = n == 1 ? '-minha' : '-minha-$n';
+    final raiz = id.length + sufixo.length > _maximoDoId
+        ? id.substring(0, _maximoDoId - sufixo.length)
+        : id;
+    final candidato = '$raiz$sufixo';
+    if (!ocupados.contains(candidato) && idDeCifraValido(candidato)) {
+      return candidato;
+    }
+  }
+  return null;
 }

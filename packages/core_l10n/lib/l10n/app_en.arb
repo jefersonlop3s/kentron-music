@@ -1380,5 +1380,62 @@
     }
   },
   "bandaEnvioGrande": "Too large for the band (up to 12 KiB of text).",
-  "bandaEnvioRecusado": "The band did not accept it."
+  "bandaEnvioRecusado": "The band did not accept it.",
+  "bandaDecidirBotao": "Decide",
+  "bandaDecidirTitulo": "The band sent another version",
+  "bandaDecidirExplica": "{id}, from {quem}. Yours stays as it is until you choose.",
+  "@bandaDecidirExplica": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      },
+      "quem": {
+        "type": "String"
+      }
+    }
+  },
+  "bandaDecidirMinha": "Yours",
+  "bandaDecidirDaBanda": "The band's",
+  "bandaDecidirSemMinha": "You no longer have this one.",
+  "bandaDecidirObrasDoEvento": "Charts: {lista}",
+  "@bandaDecidirObrasDoEvento": {
+    "placeholders": {
+      "lista": {
+        "type": "String"
+      }
+    }
+  },
+  "bandaDecidirAviso": "If you use the band's, yours is kept as a copy in the library.",
+  "bandaDecidirUsarDaBanda": "Use the band's",
+  "bandaDecidirManterMinha": "Keep mine",
+  "bandaDecidirDepois": "Decide later",
+  "bandaDecidirSufixoDaCopia": "(mine)",
+  "bandaDecidirUsada": "Used the band's. Yours was kept as “{copia}”.",
+  "@bandaDecidirUsada": {
+    "placeholders": {
+      "copia": {
+        "type": "String"
+      }
+    }
+  },
+  "bandaDecidirUsadaSemCopia": "Used the band's.",
+  "bandaDecidirMantida": "Kept yours.",
+  "bandaDecidirJaIgual": "They already match; nothing to change.",
+  "bandaDecidirFaltamObras": "{n, plural, =1{1 chart of this event is missing from your library. Receive it and try again.} other{{n} charts of this event are missing from your library. Receive them and try again.}}",
+  "@bandaDecidirFaltamObras": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "bandaDecidirFalhou": "Could not switch. Yours stays as it was.",
+  "bandaDecidirFalhouComCopia": "Could not switch. A copy of yours was kept as “{copia}”.",
+  "@bandaDecidirFalhouComCopia": {
+    "placeholders": {
+      "copia": {
+        "type": "String"
+      }
+    }
+  }
 }

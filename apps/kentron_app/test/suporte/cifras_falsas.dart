@@ -69,6 +69,51 @@ class CifrasFalsas extends ChangeNotifier implements CifrasDaBanda {
   Future<void> buscarAgora() async {
     chamadas.add('buscar');
   }
+
+  /// O que o aparelho "tem" no lugar de cada recebido, por id; sem entrada = não
+  /// tem mais nada ali.
+  final Map<String, String> minhasVersoes = <String, String>{};
+
+  /// O que `usarDaBanda` devolve.
+  DecisaoAplicada decisao = const DecisaoAplicada(
+    ResultadoDaTroca.trocada,
+    copia: 'santo-minha',
+  );
+
+  @override
+  Future<String?> minhaVersao(Recebido r) async {
+    chamadas.add('minha:${r.envio.id}');
+    return minhasVersoes[r.envio.id];
+  }
+
+  @override
+  Future<DecisaoAplicada> usarDaBanda(
+    Recebido r, {
+    required String sufixoDaCopia,
+  }) async {
+    chamadas.add('usar:${r.envio.id}:$sufixoDaCopia');
+    _talvezFalhar();
+    // Como o de verdade: só sai da lista o que foi resolvido.
+    if (decisao.resultado == ResultadoDaTroca.trocada ||
+        decisao.resultado == ResultadoDaTroca.jaIgual) {
+      retidas = <Recebido>[
+        for (final Recebido x in retidas)
+          if (x != r) x,
+      ];
+      notifyListeners();
+    }
+    return decisao;
+  }
+
+  @override
+  void manterMinha(Recebido r) {
+    chamadas.add('manter:${r.envio.id}');
+    retidas = <Recebido>[
+      for (final Recebido x in retidas)
+        if (x != r) x,
+    ];
+    notifyListeners();
+  }
 }
 
 /// Uma entrada recebida, como o aplicador a devolveria.

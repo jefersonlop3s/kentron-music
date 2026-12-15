@@ -93,6 +93,11 @@ class SincronizadorDeCifras extends ChangeNotifier {
   int _recusadas = 0;
   final List<Recebido> _novas = <Recebido>[];
   final Map<String, Recebido> _retidas = <String, Recebido>{};
+
+  /// O que o músico escolheu **manter a dele**, por entrada, com o texto da banda
+  /// que ele viu: a mesma versão da banda não volta a ficar retida enquanto o
+  /// app está aberto; uma versão **diferente** volta a perguntar.
+  final Map<String, String> _mantidas = <String, String>{};
   final Map<int, EnvioDeCifra> _aguardando = <int, EnvioDeCifra>{};
 
   /// O que entrou na biblioteca (ou na agenda) por causa da banda, do mais novo
@@ -159,9 +164,46 @@ class SincronizadorDeCifras extends ChangeNotifier {
     return mudou;
   }
 
+  static String _chaveDe(EnvioDeCifra e) =>
+      '${e.tipo.codigo}:${e.id}:${e.autor}';
+
+  /// O que o aparelho tem hoje no lugar do que [r] traz (o músico compara antes
+  /// de escolher); `null` quando já não tem nada ali.
+  Future<String?> minhaVersao(Recebido r) => aplicador.minhaVersao(r.envio);
+
+  /// O músico escolheu **usar a da banda**: a dele é guardada antes (ver
+  /// [AplicadorDeCifras.usarDaBanda]). Só sai da lista o que realmente foi
+  /// resolvido (trocado ou já igual); o que falhou ou espera obras fica, para o
+  /// músico tentar de novo.
+  Future<DecisaoAplicada> usarDaBanda(
+    Recebido r, {
+    required String sufixoDaCopia,
+  }) async {
+    final d = await aplicador.usarDaBanda(
+      r.envio,
+      sufixoDaCopia: sufixoDaCopia,
+    );
+    if (d.resultado == ResultadoDaTroca.trocada ||
+        d.resultado == ResultadoDaTroca.jaIgual) {
+      final chave = _chaveDe(r.envio);
+      _retidas.remove(chave);
+      _mantidas.remove(chave);
+      notifyListeners();
+    }
+    return d;
+  }
+
+  /// O músico escolheu **manter a dele**: sai da lista, nada é gravado, e a mesma
+  /// versão da banda não volta a perguntar.
+  void manterMinha(Recebido r) {
+    final chave = _chaveDe(r.envio);
+    _mantidas[chave] = r.envio.conteudo;
+    if (_retidas.remove(chave) != null) notifyListeners();
+  }
+
   /// Anota o resultado. Devolve se algo que a tela mostra mudou.
   bool _registrar(Recebido r) {
-    final chave = '${r.envio.tipo.codigo}:${r.envio.id}:${r.envio.autor}';
+    final chave = _chaveDe(r.envio);
     switch (r.destino) {
       case DestinoDoRecebido.nova:
         _retidas.remove(chave);
@@ -171,6 +213,8 @@ class SincronizadorDeCifras extends ChangeNotifier {
       case DestinoDoRecebido.igual:
         return _retidas.remove(chave) != null;
       case DestinoDoRecebido.retida:
+        // O músico já viu esta versão e escolheu a dele: não pergunta de novo.
+        if (_mantidas[chave] == r.envio.conteudo) return false;
         final antes = _retidas[chave]?.envio.conteudo;
         _retidas[chave] = r;
         if (_retidas.length > _maximoNaTela) {
@@ -196,6 +240,21 @@ abstract interface class CifrasDaBanda implements Listenable {
   List<Recebido> get retidas;
   int get aguardando;
   int get recusadas;
+
+  /// O que o aparelho tem hoje no lugar do que [r] traz (para o músico comparar
+  /// antes de escolher); `null` quando já não tem nada ali.
+  Future<String?> minhaVersao(Recebido r);
+
+  /// O músico escolheu **usar a da banda** (ADR-0039 §5): a dele é guardada
+  /// antes numa cópia de título `"<título> <sufixoDaCopia>"`.
+  Future<DecisaoAplicada> usarDaBanda(
+    Recebido r, {
+    required String sufixoDaCopia,
+  });
+
+  /// O músico escolheu **manter a dele**: nada é gravado e a mesma versão da
+  /// banda não volta a perguntar enquanto o app está aberto.
+  void manterMinha(Recebido r);
 
   /// Manda a obra [id] da biblioteca à banda.
   Future<RespostaDoEnvio> enviarObra(String id);
@@ -291,6 +350,18 @@ class CifrasDaBandaNoApp extends ChangeNotifier implements CifrasDaBanda {
       }
     }
   }
+
+  @override
+  Future<String?> minhaVersao(Recebido r) => _sincronizador.minhaVersao(r);
+
+  @override
+  Future<DecisaoAplicada> usarDaBanda(
+    Recebido r, {
+    required String sufixoDaCopia,
+  }) => _sincronizador.usarDaBanda(r, sufixoDaCopia: sufixoDaCopia);
+
+  @override
+  void manterMinha(Recebido r) => _sincronizador.manterMinha(r);
 
   @override
   Future<RespostaDoEnvio> enviarObra(String id) async {

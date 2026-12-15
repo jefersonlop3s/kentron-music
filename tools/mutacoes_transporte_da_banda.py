@@ -10,7 +10,7 @@ verde.
     python3 tools/mutacoes_transporte_da_banda.py --grupo envio  # só um deles
     python3 tools/mutacoes_transporte_da_banda.py --so "duas vezes"  # só as de nome com esse trecho
 
-Sete grupos:
+Oito grupos:
   - envio (`envio_udp.dart`, a fila que guarda o datagrama que o Windows adia): roda
     `flutter test test/envio_udp_test.dart`; o soquete é simulado, então a prova vale em
     qualquer sistema (a ligação da fila aos transportes só se exerce no Windows: ver o insight);
@@ -27,6 +27,10 @@ Sete grupos:
   - oferta (`enviar_a_banda.dart`, `library_page.dart`: o botão "Enviar à banda" ao salvar uma cifra
     nova): roda `flutter test test/oferta_ao_salvar_test.dart test/enviar_a_banda_test.dart
     test/library_page_import_test.dart`;
+  - decisão (`cifras_recebidas.dart`, `cifras_sincronizadas.dart`, `enviar_a_banda.dart`: o músico
+    escolhe entre a cifra da banda e a dele quando elas diferem): roda `flutter test
+    test/decisao_da_cifra_retida_test.dart test/decidir_na_tela_test.dart test/cifras_recebidas_test.dart
+    test/cifras_sincronizadas_test.dart test/enviar_a_banda_test.dart`;
   - permissões (`Info.plist`, `*.entitlements`, `AndroidManifest.xml`): roda
     `flutter test test/permissoes_das_plataformas_test.dart`.
 
@@ -430,11 +434,11 @@ MUT = [
  ('a obra igual conta como retida', 'recebidas', 'cifras_recebidas.dart',
   [('destino: atual == envio.conteudo', 'destino: false')]),
  ('o aparelho acredita na âncora e não confere o id', 'recebidas', 'cifras_recebidas.dart',
-  [('if (recusa != null) {', 'if (recusa != null && 1 > 2) {')]),
+  [('if (recusa != null) {\n      return Recebido(', 'if (recusa != null && 1 > 2) {\n      return Recebido(')]),
  ('o evento aceita o id de outra entrada', 'recebidas', 'cifras_recebidas.dart',
-  [('if (evento == null || evento.id != envio.id) {', 'if (evento == null) {')]),
+  [('if (evento == null || evento.id != envio.id) {\n      return Recebido(', 'if (evento == null) {\n      return Recebido(')]),
  ('o evento entra sem as obras dele', 'recebidas', 'cifras_recebidas.dart',
-  [('if (faltam.isNotEmpty) {', 'if (false) {')]),
+  [('if (faltam.isNotEmpty) {\n      return Recebido(', 'if (false) {\n      return Recebido(')]),
  ('o evento igual conta como retido', 'recebidas', 'cifras_recebidas.dart',
   [('eventoParaTexto(jaTem.first) == evento.paraTexto()', 'false')]),
  ('o evento diferente conta como igual', 'recebidas', 'cifras_recebidas.dart',
@@ -442,11 +446,11 @@ MUT = [
  ('o aparelho sobrescreve o evento que já tem', 'recebidas', 'cifras_recebidas.dart',
   [('if (jaTem.isNotEmpty) {', 'if (false) {')]),
  ('o evento com obra de id estranho passa', 'recebidas', 'cifras_recebidas.dart',
-  [('if (!idDeCifraValido(e.songId)) {', 'if (false) {')]),
+  [('if (!idDeCifraValido(e.songId)) {\n        return Recebido(', 'if (false) {\n        return Recebido(')]),
  ('o tom do evento se perde no caminho', 'recebidas', 'cifras_recebidas.dart',
   [("'tom': e.tom,\n        'atribuicoes': <Map<String, Object?>>[\n          for (final AtribuicaoAgenda a in e.atribuicoes)\n            <String, Object?>{'papel': a.papel, 'nomes': a.nomes},\n        ],\n      },\n  ],\n  'participantes': <Map<String, Object?>>[\n    for (final ParticipanteAgenda p in evento.participantes)", "'tom': null,\n        'atribuicoes': <Map<String, Object?>>[\n          for (final AtribuicaoAgenda a in e.atribuicoes)\n            <String, Object?>{'papel': a.papel, 'nomes': a.nomes},\n        ],\n      },\n  ],\n  'participantes': <Map<String, Object?>>[\n    for (final ParticipanteAgenda p in evento.participantes)")]),
  ('uma falha ao gravar derruba o app', 'recebidas', 'cifras_recebidas.dart',
-  [('} on Object catch (erro) {', '} on FormatException catch (erro) {')]),
+  [('} on Object catch (erro) {\n      return Recebido(', '} on FormatException catch (erro) {\n      return Recebido(')]),
  ('a biblioteca sem índice derruba o aplicador', 'recebidas', 'cifras_recebidas.dart',
   [('} on Object {\n      // Biblioteca sem índice ainda', '} on FormatException {\n      // Biblioteca sem índice ainda')]),
 
@@ -517,7 +521,7 @@ MUT = [
  ('o cartão mostra de quem veio pelo id da obra', 'envio_telas', 'enviar_a_banda.dart',
   [('                      l10n.bandaCifrasDe(r.envio.id, _quem(r.envio.autor)),\n                      style', '                      l10n.bandaCifrasDe(r.envio.id, _quem(r.envio.id)),\n                      style')]),
  ('a retida mostra de quem veio pelo id da obra', 'envio_telas', 'enviar_a_banda.dart',
-  [('                        l10n.bandaCifrasDe(r.envio.id, _quem(r.envio.autor)),\n                        style', '                        l10n.bandaCifrasDe(r.envio.id, _quem(r.envio.id)),\n                        style')]),
+  [('                                r.envio.id,\n                                _quem(r.envio.autor),\n                              ),\n                              style', '                                r.envio.id,\n                                _quem(r.envio.id),\n                              ),\n                              style')]),
  ('o cartão não escuta o que chega', 'envio_telas', 'enviar_a_banda.dart',
   [('      listenable: cifras,', '      listenable: Listenable.merge(<Listenable>[]),')]),
  ('o nome do músico vira a chave', 'envio_telas', 'enviar_a_banda.dart',
@@ -736,9 +740,81 @@ MUT = [
   [("      final nova = !_musicas.any((SongSummary obra) => obra.id == id);\n", "      const nova = true;\n")]),
  ('colar oferece o título no lugar do id', 'oferta', 'library_page.dart',
   [("          titulo.isNotEmpty ? titulo : id,\n        ),\n        id,\n", "          titulo.isNotEmpty ? titulo : id,\n        ),\n        titulo,\n")]),
+
+ # ---- a decisão do músico sobre a cifra (ou evento) retida (ADR-0039 §5)
+ ('a troca solta a gravação (grava pelo caminho que recomeça a versão)', 'decisao', 'cifras_recebidas.dart',
+  [('      await _salvarTexto(\n        baseDir: diretorioBase,\n        id: envio.id,', '      await _salvar(\n        baseDir: diretorioBase,\n        id: envio.id,')]),
+ ('a troca acontece sem guardar a do músico', 'decisao', 'cifras_recebidas.dart',
+  [('      await _salvar(baseDir: diretorioBase, id: copia, chordpro: atual);\n      guardada = true;', '      guardada = true;')]),
+ ('a cópia guarda a cifra da banda no lugar da do músico', 'decisao', 'cifras_recebidas.dart',
+  [('      await _salvar(baseDir: diretorioBase, id: copia, chordpro: atual);', '      await _salvar(baseDir: diretorioBase, id: copia, chordpro: envio.conteudo);')]),
+ ('a cópia pisa numa obra que o músico já tem', 'decisao', 'cifras_recebidas.dart',
+  [('    if (!ocupados.contains(candidato) && idDeCifraValido(candidato)) {', '    if (idDeCifraValido(candidato)) {')]),
+ ('o id da cópia passa do limite de tamanho', 'decisao', 'cifras_recebidas.dart',
+  [('    final raiz = id.length + sufixo.length > _maximoDoId\n        ? id.substring(0, _maximoDoId - sufixo.length)\n        : id;', '    final raiz = id;')]),
+ ('a cópia não se distingue da original na biblioteca', 'decisao', 'cifras_recebidas.dart',
+  [("              '${minha.titulo.isNotEmpty ? minha.titulo : minha.id} '\n              '$sufixoDaCopia',", '              minha.titulo,')]),
+ ('um título que não renomeia derruba a troca', 'decisao', 'cifras_recebidas.dart',
+  [('      } on Object {\n        // A cópia existe e tem a cifra do músico; só o título continua o da\n        // original. Não vale desfazer a cópia por isso.\n      }', '      } on Object {\n        rethrow;\n      }')]),
+ ('a troca que falhou diz que deu certo', 'decisao', 'cifras_recebidas.dart',
+  [("      return DecisaoAplicada.falhou('$erro', copia: guardada ? copia : null);", '      return DecisaoAplicada(ResultadoDaTroca.trocada, copia: copia);')]),
+ ('a falha não diz onde a cópia ficou', 'decisao', 'cifras_recebidas.dart',
+  [("      return DecisaoAplicada.falhou('$erro', copia: guardada ? copia : null);", "      return DecisaoAplicada.falhou('$erro');")]),
+ ('o que já é igual é trocado e copiado mesmo assim', 'decisao', 'cifras_recebidas.dart',
+  [('    if (atual == envio.conteudo) {\n      return const DecisaoAplicada(ResultadoDaTroca.jaIgual);\n    }\n', '')]),
+ ('sem a obra do músico, a da banda não entra', 'decisao', 'cifras_recebidas.dart',
+  [('      await _salvar(\n        baseDir: diretorioBase,\n        id: envio.id,\n        chordpro: envio.conteudo,\n      );\n      return const DecisaoAplicada(ResultadoDaTroca.trocada);', '      return const DecisaoAplicada(ResultadoDaTroca.trocada);')]),
+ ('a troca aceita um envio que o aparelho recusaria', 'decisao', 'cifras_recebidas.dart',
+  [("    if (recusa != null) {\n      return DecisaoAplicada.falhou('não aceito (${recusa.codigo})');\n    }\n", '')]),
+ ('o evento é trocado faltando cifras dele', 'decisao', 'cifras_recebidas.dart',
+  [('    if (faltam.isNotEmpty) {\n      return DecisaoAplicada(ResultadoDaTroca.faltamObras, faltam: faltam);\n    }\n', '')]),
+ ('o evento é trocado sem guardar o do músico', 'decisao', 'cifras_recebidas.dart',
+  [('      if (minho != null) {\n        final meu =', '      if (minho != null && existentes.isEmpty) {\n        final meu =')]),
+ ('a cópia do evento não se distingue do original', 'decisao', 'cifras_recebidas.dart',
+  [("          nome: '${minho.nome} $sufixoDaCopia',", '          nome: minho.nome,')]),
+ ('a cópia do evento leva as execuções da banda', 'decisao', 'cifras_recebidas.dart',
+  [('          execucoes: meu.execucoes,', '          execucoes: evento.execucoes,')]),
+ ('a leitura da versão do músico devolve a da banda', 'decisao', 'cifras_recebidas.dart',
+  [('          return await _carregar(baseDir: diretorioBase, id: envio.id);\n        case TipoDeEnvio.evento:', '          return envio.conteudo;\n        case TipoDeEnvio.evento:')]),
+ ('usar a da banda não tira a cifra da lista', 'decisao', 'cifras_sincronizadas.dart',
+  [('      final chave = _chaveDe(r.envio);\n      _retidas.remove(chave);\n      _mantidas.remove(chave);\n      notifyListeners();', '      final chave = _chaveDe(r.envio);\n      _mantidas.remove(chave);\n      notifyListeners();')]),
+ ('usar a da banda tira da lista até o que falhou', 'decisao', 'cifras_sincronizadas.dart',
+  [('    if (d.resultado == ResultadoDaTroca.trocada ||\n        d.resultado == ResultadoDaTroca.jaIgual) {', '    if (true) {')]),
+ ('o que já estava igual não sai da lista', 'decisao', 'cifras_sincronizadas.dart',
+  [('    if (d.resultado == ResultadoDaTroca.trocada ||\n        d.resultado == ResultadoDaTroca.jaIgual) {', '    if (d.resultado == ResultadoDaTroca.trocada) {')]),
+ ('manter a minha não tira a cifra da lista', 'decisao', 'cifras_sincronizadas.dart',
+  [('    if (_retidas.remove(chave) != null) notifyListeners();', '    if (_retidas[chave] != null) notifyListeners();')]),
+ ('manter a minha não lembra a versão que ele viu', 'decisao', 'cifras_sincronizadas.dart',
+  [('    _mantidas[chave] = r.envio.conteudo;\n', '')]),
+ ('manter a minha vale para qualquer versão futura', 'decisao', 'cifras_sincronizadas.dart',
+  [('        if (_mantidas[chave] == r.envio.conteudo) return false;', '        if (_mantidas.containsKey(chave)) return false;')]),
+ ('manter a minha não avisa a tela', 'decisao', 'cifras_sincronizadas.dart',
+  [('    if (_retidas.remove(chave) != null) notifyListeners();', '    _retidas.remove(chave);')]),
+ ('a tela pede a troca sem o sufixo da cópia', 'decisao', 'enviar_a_banda.dart',
+  [('          sufixoDaCopia: l10n.bandaDecidirSufixoDaCopia,', "          sufixoDaCopia: '',")]),
+ ('manter a minha também troca', 'decisao', 'enviar_a_banda.dart',
+  [('    case _Escolha.manterMinha:\n      cifras.manterMinha(r);', "    case _Escolha.manterMinha:\n      unawaited(cifras.usarDaBanda(r, sufixoDaCopia: ''));")]),
+ ('fechar o diálogo decide pela dele', 'decisao', 'enviar_a_banda.dart',
+  [('  if (escolha == null) return;\n  String frase;', '  if (escolha == null) {\n    cifras.manterMinha(r);\n    return;\n  }\n  String frase;')]),
+ ('o diálogo mostra a da banda no lugar da do músico', 'decisao', 'enviar_a_banda.dart',
+  [('              texto: dela == null\n                  ? l10n.bandaDecidirSemMinha\n                  : _legivel(l10n, envio.tipo, dela),', '              texto: _legivel(l10n, envio.tipo, envio.conteudo),')]),
+ ('o diálogo promete a cópia até quando não há a dele', 'decisao', 'enviar_a_banda.dart',
+  [('            if (dela != null) ...<Widget>[', '            if (true) ...<Widget>[')]),
+ ('o evento aparece como o JSON que viaja', 'decisao', 'enviar_a_banda.dart',
+  [('  if (tipo == TipoDeEnvio.obra) return texto.trim();\n', '  return texto.trim();\n')]),
+ ('faltar cifras do evento é dito como já igual', 'decisao', 'enviar_a_banda.dart',
+  [('          ResultadoDaTroca.faltamObras => l10n.bandaDecidirFaltamObras(\n            d.faltam.length,\n          ),', '          ResultadoDaTroca.faltamObras => l10n.bandaDecidirJaIgual,')]),
+ ('a falha não diz onde a cópia ficou (tela)', 'decisao', 'enviar_a_banda.dart',
+  [('                : l10n.bandaDecidirFalhouComCopia(copia),', '                : l10n.bandaDecidirFalhou,')]),
+ ('a tela diz que usou a da banda sem dizer onde a dele ficou', 'decisao', 'enviar_a_banda.dart',
+  [('                : l10n.bandaDecidirUsada(copia),', '                : l10n.bandaDecidirUsadaSemCopia,')]),
+ ('o botão Decidir abre o primeiro item da lista', 'decisao', 'enviar_a_banda.dart',
+  [('                                cifras,\n                                r,\n                                _quem(r.envio.autor),', '                                cifras,\n                                retidas.first,\n                                _quem(r.envio.autor),')]),
+ ('uma exceção ao trocar derruba a tela', 'decisao', 'enviar_a_banda.dart',
+  [('      } on Object {\n        frase = l10n.bandaDecidirFalhou;\n      }', '      } on ArgumentError {\n        frase = l10n.bandaDecidirFalhou;\n      }')]),
 ]
 
-DIRS = {'dart': DART, 'envio': DART, 'rust': RUST, 'app': DART, 'tela': DART, 'sessao': DART, 'cifras': DART, 'recebidas': DART, 'sincronizadas': DART, 'envio_telas': DART, 'oferta': DART, 'permissoes': APP}
+DIRS = {'dart': DART, 'envio': DART, 'rust': RUST, 'app': DART, 'tela': DART, 'sessao': DART, 'cifras': DART, 'recebidas': DART, 'sincronizadas': DART, 'envio_telas': DART, 'oferta': DART, 'decisao': DART, 'permissoes': APP}
 
 
 def rodar(grupo):
@@ -771,6 +847,9 @@ def rodar(grupo):
         cwd = APP
     elif grupo == 'oferta':
         cmd = ['flutter', 'test', 'test/oferta_ao_salvar_test.dart', 'test/enviar_a_banda_test.dart', 'test/library_page_import_test.dart']
+        cwd = APP
+    elif grupo == 'decisao':
+        cmd = ['flutter', 'test', 'test/decisao_da_cifra_retida_test.dart', 'test/decidir_na_tela_test.dart', 'test/cifras_recebidas_test.dart', 'test/cifras_sincronizadas_test.dart', 'test/enviar_a_banda_test.dart']
         cwd = APP
     elif grupo == 'permissoes':
         cmd = ['flutter', 'test', 'test/permissoes_das_plataformas_test.dart']
@@ -812,7 +891,7 @@ if '--ancoras' in sys.argv:
     print('âncoras:', 'ok' if not ruins else f'{ruins} ruim(ns)')
     sys.exit(1 if ruins else 0)
 
-GRUPOS = ('envio', 'dart', 'rust', 'app', 'tela', 'sessao', 'cifras', 'recebidas', 'sincronizadas', 'envio_telas', 'oferta', 'permissoes')
+GRUPOS = ('envio', 'dart', 'rust', 'app', 'tela', 'sessao', 'cifras', 'recebidas', 'sincronizadas', 'envio_telas', 'oferta', 'decisao', 'permissoes')
 SO = sys.argv[sys.argv.index('--so') + 1] if '--so' in sys.argv else ''
 if '--grupo' in sys.argv:
     GRUPOS = (sys.argv[sys.argv.index('--grupo') + 1],)
