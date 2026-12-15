@@ -1,6 +1,6 @@
 # ADR-0038: A função do músico e a liderança da banda: o perfil dá o padrão, o evento define, os líderes restringem
 
-**Status**: **Proposto** (2026-12-14; ampliado no mesmo dia com a regra dos vários líderes). As **regras** são do dono, ditas em conversa e transcritas abaixo; a **redação** e os pontos da seção "O que esta ADR ainda não decide" aguardam o "aceito" dele. Nada foi implementado.
+**Status**: **Aceito** pelo dono em 2026-12-15 ("ADR-0038, aceita"); proposto em 2026-12-14 e ampliado no mesmo dia com a regra dos vários líderes. As **regras** são do dono, ditas em conversa e transcritas abaixo. **O aceite cobre as regras e a Decisão (itens 1 a 3); os nove pontos de "O que esta ADR ainda não decide" seguem em aberto: o dono não os respondeu**, e as "minhas leituras, a confirmar" continuam sendo só leituras. Nada foi implementado.
 **Data**: 2026-12-14
 **Repositório(s) afetado(s)**: kentron-music
 **Épico**: [E-006 · Palco conectado](../epics/E-006-palco-conectado.md)
@@ -81,6 +81,24 @@ Pontos que as regras do dono deixam em aberto e que eu **não** resolvi por cont
 9. **Ligação com as ADRs aceitas.**
    - **ADR-0037:** o v1 tem **dois papéis** e **um host** (o aparelho que gera o QR, aprova, remove e publica a sessão); a separação entre host, líder da banda e líder da sessão (P3) e a **sucessão do host** (P8) foram adiadas para depois do alpha. Vários líderes **empurram os dois**: se o vice-líder do grupo precisa aprovar entradas, ou se o líder do evento conduz a sessão, o host deixa de ser "o" líder. A chave de cada par é entre o músico e o **host**; hoje um líder que não é o host só conseguiria agir **por intermédio dele** (um membro pode mandar ao host um pedido selado com a chave do par, e o host decide e repassa; **nada disso existe**), e o host segue sendo ponto único (se o aparelho cai, ninguém aprova, remove nem publica). **O dono decidiu subir P3 e P8 (2026-12-14)**; o desenho está na **emenda 2 da ADR-0037** (aceita em 2026-12-14).
    - **ADR-0022:** os "power levels" (admin, músico, convidado) são **três graus**; a regra do dono pede **responsabilidades com escopo** (área, evento). Falta reconciliar antes de implementar a sincronização por Matrix.
+
+### Folha de decisão dos nove pontos (2026-12-15)
+
+O que eu recomendo para cada ponto, para o dono responder de uma vez. **Nenhuma destas linhas foi decidida.**
+
+| # | Recomendação | O que ela custa |
+|---|---|---|
+| 1 | O convite do evento mora no **pacote da agenda do evento** (já existe e já viaja pela sessão cifrada); o músico **vê e aceita** a função proposta; recusar avisa quem liderou e não impede o evento. Não reaproveita o QR. | O pacote da agenda ganha um campo; a recusa precisa de uma resposta no protocolo. |
+| 2 | Visão **combinada** por padrão, com alternância num toque. | A tela precisa mostrar duas funções sem poluir; no palco, ninguém pode perder o acorde ao alternar. |
+| 3 | O líder pode reatribuir no meio do show; vale **a partir da música seguinte**, e na em curso só se o músico aceitar. | Uma mensagem a mais na sessão e uma regra de "efeito na próxima música". |
+| 4 | Confirmar como está: **função não é fronteira de segurança** (todos recebem o estado). Esconder conteúdo é outra ADR. | Nenhum agora. |
+| 5 | O perfil fica **no aparelho do músico**, entra no Backup e viaja com ele entre bandas como padrão; o líder vê, não edita. Primeiro corte: funções por instrumento. | Uma tela de perfil e um arquivo novo no backup (ADR-0034). |
+| 6 | Tabela de ações: aprovar e remover (já existem como capacidades do núcleo) = grupo; criar evento = grupo e responsáveis por agendas; montar playlist = grupo e responsáveis por playlists; função no evento ou na música = líder do evento e, para os músicos da área, o responsável pela área; conduzir = quem tem a capacidade de conduzir. Vice-líder do grupo = tudo do líder, menos nomear. Líder de louvor ou musical = as ações musicais, sem aprovar nem remover. **Um membro acumula** lideranças. | São capacidades **de conteúdo, com escopo**, uma camada nova sobre as quatro do transporte (aprovar, remover, conduzir, nomear). |
+| 7 | Entre níveis vale o mais específico (já decidido). Entre dois líderes no mesmo nível, **a tela mostra o conflito a quem liderou** e, até alguém resolver, vale o definido por quem tem a hierarquia maior (grupo, depois evento, depois área). Nunca resolver em silêncio. | Uma tela de conflito. |
+| 8 | Quem nomeia é o líder do grupo e quem ele delegar (a capacidade de nomear que o núcleo já tem); a liderança do evento sai do convite do evento, assinada por quem o criou; **toda mudança de liderança fica registrada e visível** na lista de membros. | O registro de mudanças de liderança. |
+| 9 | Manter os três graus da ADR-0022 como **piso** e as responsabilidades com escopo como a camada acima; reconciliar quando a sincronização por Matrix for desenhada. | Nada agora; não bloqueia o alpha. |
+
+**O que já pode andar com respostas parciais:** a **função em três níveis** (perfil, evento, música) só precisa dos pontos 1, 2 e 5. A **liderança plural** precisa dos pontos 6, 7 e 8.
 
 ## Consequências
 

@@ -1,4 +1,7 @@
 # Changelog
+## [docs] ADR-0038 aceita: a função do músico e a liderança plural (2026-12-15)
+
+O dono aceitou a ADR-0038 ("ADR-0038, aceita"). Vale a **Decisão** (função em três níveis, vários líderes por grupo, área e evento, e os três conceitos separados); os nove pontos em aberto seguem abertos, e a ADR ganhou uma folha de decisão com a recomendação para cada um. Nada implementado.
 ## [fix] Régua do Harmonix corta a cauda do YouTube à duração anotada e descarta a sobra (2026-12-15)
 
 As faixas locais do Harmonix têm duração maior que a original anotada (ex.: 0001 204,4 s × 142,5 s; 0276 537,3 s × 327,5 s), e a régua contava a cauda como falso positivo. `scripts/medir-harmonix.sh` passa a cortar o áudio à `Duration` do `metadata.csv` antes de chamar o motor (ffmpeg, WAV temporário; relatório antigo de áudio maior é regerado; sem ffmpeg falha alto), e `tools/regua_estrutura.py` descarta defensivamente seções e batidas além do `Duration`, registrando o `recorte`. Provado no autoteste (36 checagens) e em `scripts/prova-regua-estrutura.sh` (caso de sobra que continua F 1,00 e declara o descarte). Placar re-medido nas 26 faixas: BPM 22/26 (era 21), compasso 16/26 exatos e nível 26/26 (era 22), barra 1× 12/26, F fronteiras 0,35, F batidas 0,32, F downbeats 0,14. Resíduo declarado: início assumido em t=0 (offset residual ~0,1–0,3 s) e 0067/0071 mais curtas que o anotado.

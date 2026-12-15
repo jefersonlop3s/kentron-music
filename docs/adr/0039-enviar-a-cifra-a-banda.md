@@ -79,7 +79,7 @@ O pedido do dono é, na prática, o que a ADR-0034 rejeitou **para o Backup**, a
   5. **sem servidor, sem catálogo, sem busca**: o app não hospeda e não indexa nada;
   6. **o que ele recebe nunca troca o que ele tem** sem ele ver.
 - **Reflexo nas lojas (F5.15):** a política de **conteúdo gerado por usuário** de cada loja e a declaração de **dados compartilhados** precisam ser lidas **com esta função em mente**; isso é tarefa do dossiê, e **não está resolvido aqui**.
-- **Fora de escopo:** sincronização contínua da biblioteca ("espelho"), envio de áudio, envio fora da banda, e a regra de **quem pode enviar** por função (ADR-0038, ainda proposta).
+- **Fora de escopo:** sincronização contínua da biblioteca ("espelho"), envio de áudio, envio fora da banda, e a regra de **quem pode enviar** por função (ADR-0038, aceita em 2026-12-15, com a tabela de quem pode o quê ainda em aberto).
 
 ## O que esta ADR deixa para o dono
 
@@ -88,7 +88,7 @@ O pedido do dono é, na prática, o que a ADR-0034 rejeitou **para o Backup**, a
 1. **O nome na tela.** Proposta: **"Enviar à banda"**. Você disse "compartilhar com a banda"; a engenharia sugere **não** usar "compartilhar" no botão porque a ADR-0034 reservou esse nome como o que o produto **evita** (ele sugere publicar para qualquer um). **Você decide a palavra.**
 2. **A postura.** Aceitar esta ADR é aceitar que, **dentro da banda fechada**, o app **passa cifras entre aparelhos**, o que a ADR-0034 rejeitou para o Backup. É a mudança de postura mais importante desta ADR, e ela é **sua**.
 3. **Obra nova entra sozinha ou pede "aceitar"?** Proposta: **entra** (a banda é fechada e o líder aprovou cada membro), com a marca de quem enviou. Alternativa: pedir confirmação a cada recebimento.
-4. **Quem pode enviar.** Proposta: **qualquer membro**, como você descreveu ("um músico adicione uma cifra"). Quando a ADR-0038 for aceita, o líder poderá restringir.
+4. **Quem pode enviar.** Proposta: **qualquer membro**, como você descreveu ("um músico adicione uma cifra"). A ADR-0038 foi aceita em 2026-12-15, mas a tabela de quem pode o quê (ponto 6 dela) segue em aberto; até lá vale "qualquer membro", e o líder poderá restringir quando ela for decidida.
 5. **O limite de uma obra** (um quadro cifrado, 16 KiB): confere com as cifras reais que a banda usa? Se não, a evolução em várias partes sobe de prioridade.
 
 ## Validação exigida (ao implementar)
