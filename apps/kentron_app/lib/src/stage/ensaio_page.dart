@@ -28,7 +28,7 @@ class EnsaioPage extends StatefulWidget {
   final Future<List<SongSummary>> Function({required String baseDir})
   carregarBiblioteca;
   final String? diretorioBase;
-  final Widget Function(List<String> ids, String diretorio) abrirSetlist;
+  final AbrirSetlist abrirSetlist;
 
   @override
   State<EnsaioPage> createState() => _EnsaioPageState();
@@ -72,11 +72,14 @@ class _EnsaioPageState extends State<EnsaioPage> {
     }
   }
 
-  void _iniciar(List<String> ids) {
+  /// Abre o palco com [ids]. [tons] só existe quando o ensaio parte de um
+  /// evento (o tom que ele declarou, na mesma ordem); o ensaio avulso não tem
+  /// tom a impor e cada obra abre como está salva.
+  void _iniciar(List<String> ids, {List<String?> tons = const <String?>[]}) {
     if (ids.isEmpty) return;
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => widget.abrirSetlist(ids, _diretorio),
+        builder: (_) => widget.abrirSetlist(ids, _diretorio, tons),
       ),
     );
   }
@@ -160,6 +163,7 @@ class _EnsaioPageState extends State<EnsaioPage> {
                                             (ExecucaoAgenda e) => e.songId,
                                           )
                                           .toList(growable: false),
+                                      tons: tonsDasExecucoes(evento.execucoes),
                                     ),
                               icon: const Icon(
                                 Icons.play_circle_outline,

@@ -92,6 +92,7 @@ class SongReaderPage extends StatefulWidget {
     this.diretorioBase,
     this.carregarCifra = lerCifraDaBiblioteca,
     this.idsBiblioteca,
+    this.tonsDoEvento = const <String?>[],
     this.lerLinks = lerLinksDaObraDoNucleo,
     this.salvarLinks = salvarLinksDaObraNoNucleo,
     this.lerLinksDoArquivo = lerLinksDoArquivoDeAudio,
@@ -138,6 +139,12 @@ class SongReaderPage extends StatefulWidget {
   /// título** — que era a única forma de a `LibraryPage` reencontrar uma cifra.
   /// Quando nulo, o id continua saindo do título, como antes.
   final List<String>? idsBiblioteca;
+
+  /// O tom que o **evento** declarou para cada obra de [idsBiblioteca], na mesma
+  /// ordem (`null` ou vazio = o evento não declarou). O músico lê a obra no tom
+  /// do evento, não no que ela tem salvo (E-006 F5.2). Posição além do fim da
+  /// lista também significa "não declarou".
+  final List<String?> tonsDoEvento;
 
   /// De onde vêm os links de áudio da obra (`{audio_*}`). Default: núcleo.
   final Future<LinksDaObra> Function(String baseDir, String id) lerLinks;
@@ -334,9 +341,46 @@ class _SongReaderPageState extends State<SongReaderPage> {
     try {
       final chordpro = await widget.carregarCifra(widget.diretorioBase!, id);
       await _carregar(chordpro);
+      await _aplicarTomDoEvento(indice);
     } on Object catch (e) {
       if (!mounted) return;
       setState(() => _erro = e);
+    }
+  }
+
+  /// O tom que o evento declarou para a obra na posição [indice]; `null`
+  /// quando não declarou (ausente, vazio ou além do fim da lista).
+  String? _tomDoEvento(int indice) {
+    final tons = widget.tonsDoEvento;
+    if (indice < 0 || indice >= tons.length) return null;
+    final tom = tons[indice]?.trim();
+    return (tom == null || tom.isEmpty) ? null : tom;
+  }
+
+  /// Leva a obra recém-carregada para o tom do evento (E-006 F5.2): o músico
+  /// lê no tom do culto, não no que a obra tem salvo. A transposição parte da
+  /// fonte original (`_fonteAtual`), então escolher outro tom depois continua
+  /// funcionando.
+  ///
+  /// Se o núcleo recusar o tom, a cifra **fica como está salva** e o erro
+  /// aparece num aviso: um tom mal escrito na agenda não pode deixar o músico
+  /// sem a música no palco, e também não pode passar em silêncio.
+  Future<void> _aplicarTomDoEvento(int indice) async {
+    final tom = _tomDoEvento(indice);
+    final cifra = _cifra;
+    if (tom == null || cifra == null || cifra.key == tom) return;
+    try {
+      final noTom = await widget.transpor(_fonteAtual, tom);
+      // Trocou de obra enquanto o núcleo transpunha: este resultado é de outra.
+      if (!mounted || _indiceBiblioteca != indice) return;
+      setState(() => _cifra = noTom);
+    } on Object catch (erro) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(CoreL10n.of(context).comumErro(erro.toString())),
+        ),
+      );
     }
   }
 

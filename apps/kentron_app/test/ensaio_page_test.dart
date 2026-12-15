@@ -34,6 +34,29 @@ EventoAgenda _evento(String id, String nome, List<String> ids) => EventoAgenda(
   participantes: <ParticipanteAgenda>[],
 );
 
+/// Evento cujo segundo item declarou o tom D.
+EventoAgenda _eventoComTom() => const EventoAgenda(
+  id: 'culto',
+  nome: 'Culto de domingo',
+  data: '2026-12-13',
+  tipo: 'culto',
+  execucoes: <ExecucaoAgenda>[
+    ExecucaoAgenda(
+      songId: 'santo',
+      titulo: 'santo',
+      atribuicoes: <AtribuicaoAgenda>[],
+    ),
+    ExecucaoAgenda(
+      songId: 'hino-3',
+      titulo: 'hino-3',
+      tom: 'D',
+      atribuicoes: <AtribuicaoAgenda>[],
+    ),
+  ],
+  core: 'falso',
+  participantes: <ParticipanteAgenda>[],
+);
+
 void main() {
   Future<List<String>> montar(
     WidgetTester tester, {
@@ -48,7 +71,7 @@ void main() {
           diretorioBase: '/tmp/biblioteca',
           carregarAgenda: (_) async => eventos,
           carregarBiblioteca: ({required String baseDir}) async => musicas,
-          abrirSetlist: (ids, diretorio) {
+          abrirSetlist: (ids, diretorio, tons) {
             abertos.add(ids.join(','));
             return Scaffold(body: Text('palco: ${ids.join(',')}'));
           },
@@ -74,6 +97,40 @@ void main() {
 
     expect(abertos, <String>['santo,hino-3']);
     expect(find.text('palco: santo,hino-3'), findsOneWidget);
+  });
+
+  testWidgets('partir de um evento leva o tom que ele declarou para cada '
+      'música; o ensaio avulso não leva tom nenhum (F5.2)', (tester) async {
+    final tonsPedidos = <List<String?>>[];
+    await tester.pumpWidget(
+      KentronApp(
+        locale: const Locale('pt'),
+        home: EnsaioPage(
+          diretorioBase: '/tmp/biblioteca',
+          carregarAgenda: (_) async => <EventoAgenda>[_eventoComTom()],
+          carregarBiblioteca: ({required String baseDir}) async =>
+              <SongSummary>[_musica('outra', 'Outra')],
+          abrirSetlist: (ids, diretorio, tons) {
+            tonsPedidos.add(tons);
+            return const Scaffold(body: Text('palco'));
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Iniciar ensaio'));
+    await tester.pumpAndSettle();
+    expect(tonsPedidos.single, <String?>[null, 'D']);
+
+    // De volta ao ensaio, marca uma música avulsa: nenhum tom vai junto.
+    Navigator.of(tester.element(find.text('palco'))).pop();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Outra'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Iniciar ensaio (1)'));
+    await tester.pumpAndSettle();
+    expect(tonsPedidos.last, isEmpty);
   });
 
   testWidgets('ensaio avulso usa só as músicas marcadas', (tester) async {

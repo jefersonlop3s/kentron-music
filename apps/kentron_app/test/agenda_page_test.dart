@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/agenda_page.dart';
 import 'package:kentron_app/src/stage/library_page.dart';
+import 'package:kentron_app/src/stage/song_reader_page.dart';
 import 'package:kentron_app/src/stage/uso_page.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -177,7 +178,7 @@ void main() {
         AgendaPage(
           diretorioBase: '/tmp/biblioteca',
           carregarAgenda: (String _) => _agenda(const <EventoAgenda>[_culto]),
-          abrirSetlist: (List<String> ids, String diretorio) {
+          abrirSetlist: (List<String> ids, String diretorio, List<String?> _) {
             idsPedidos = ids.join(',');
             diretorioPedido = diretorio;
             return const Scaffold(body: Text('Modo Palco'));
@@ -197,6 +198,46 @@ void main() {
     expect(find.text('Modo Palco'), findsOneWidget);
   });
 
+  testWidgets('o tom que o evento declarou para cada música segue para o '
+      'Modo Palco, na ordem da agenda (F5.2)', (tester) async {
+    List<String?>? tonsPedidos;
+    await tester.pumpWidget(
+      _montar(
+        AgendaPage(
+          diretorioBase: '/tmp/biblioteca',
+          carregarAgenda: (String _) => _agenda(const <EventoAgenda>[_culto]),
+          abrirSetlist: (List<String> _, String __, List<String?> tons) {
+            tonsPedidos = tons;
+            return const Scaffold(body: Text('Modo Palco'));
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Culto da manhã'));
+    await tester.pumpAndSettle();
+
+    // `santo` não declarou tom no evento; `arranjo-coral` declarou D.
+    expect(tonsPedidos, <String?>[null, 'D']);
+  });
+
+  test(
+    'o palco de verdade abre o leitor com os ids e os tons do evento (F5.2)',
+    () {
+      final Widget palco = abrirSetlistNoPalco(
+        const <String>['santo', 'arranjo-coral'],
+        '/tmp/biblioteca',
+        const <String?>[null, 'D'],
+      );
+
+      final SongReaderPage leitor = palco as SongReaderPage;
+      expect(leitor.idsBiblioteca, <String>['santo', 'arranjo-coral']);
+      expect(leitor.tonsDoEvento, <String?>[null, 'D']);
+      expect(leitor.diretorioBase, '/tmp/biblioteca');
+    },
+  );
+
   testWidgets('abrir o setlist usa o diretório do app quando não é informado', (
     tester,
   ) async {
@@ -205,7 +246,7 @@ void main() {
       _montar(
         AgendaPage(
           carregarAgenda: (String _) => _agenda(const <EventoAgenda>[_culto]),
-          abrirSetlist: (List<String> _, String diretorio) {
+          abrirSetlist: (List<String> _, String diretorio, List<String?> __) {
             diretorioPedido = diretorio;
             return const Scaffold(body: Text('Modo Palco'));
           },
@@ -230,7 +271,7 @@ void main() {
           diretorioBase: '/tmp/biblioteca',
           carregarAgenda: (String _) =>
               _agenda(const <EventoAgenda>[_semMusica]),
-          abrirSetlist: (List<String> _, String __) {
+          abrirSetlist: (List<String> _, String __, List<String?> ___) {
             abriu = true;
             return const Scaffold(body: Text('Modo Palco'));
           },

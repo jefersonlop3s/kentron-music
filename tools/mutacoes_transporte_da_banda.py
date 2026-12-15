@@ -347,6 +347,27 @@ MUT = [
   [('    if (!banda.restaurada) {\n      return const Center(child: CircularProgressIndicator());\n    }', '')]),
  ('a Banda não está na barra inferior', 'tela', 'menu_principal.dart',
   [('    TelaPrincipal.agenda,\n    TelaPrincipal.banda,\n    TelaPrincipal.ajustes,\n  ];', '    TelaPrincipal.agenda,\n    TelaPrincipal.ajustes,\n  ];')]),
+
+ # ---- F5.2: o tom do evento chega ao leitor
+ ('o leitor ignora o tom do evento', 'tela', 'song_reader_page.dart',
+  [('      await _aplicarTomDoEvento(indice);\n', '')]),
+ ('o leitor transpõe mesmo quando o tom do evento é o salvo', 'tela', 'song_reader_page.dart',
+  [('    if (tom == null || cifra == null || cifra.key == tom) return;', '    if (tom == null || cifra == null) return;')]),
+ ('o tom que chega atrasado vale para a obra nova', 'tela', 'song_reader_page.dart',
+  [('      if (!mounted || _indiceBiblioteca != indice) return;\n      setState(() => _cifra = noTom);', '      if (!mounted) return;\n      setState(() => _cifra = noTom);')]),
+ ('o tom do evento recusado vira erro de tela e apaga a cifra', 'tela', 'song_reader_page.dart',
+  [('      ScaffoldMessenger.of(context).showSnackBar(\n        SnackBar(\n          content: Text(CoreL10n.of(context).comumErro(erro.toString())),\n        ),\n      );\n    }\n  }\n\n  /// O identificador', '      setState(() => _erro = erro);\n    }\n  }\n\n  /// O identificador')]),
+ ('o tom vazio do evento conta como tom', 'tela', 'song_reader_page.dart',
+  [('    return (tom == null || tom.isEmpty) ? null : tom;', '    return tom;')]),
+ ('a agenda não leva o tom do evento ao palco', 'tela', 'agenda_page.dart',
+  [('    final List<String?> tons = tonsDasExecucoes(evento.execucoes);', '    final List<String?> tons = const <String?>[];')]),
+ ('o ensaio por evento não leva o tom ao palco', 'tela', 'ensaio_page.dart',
+  [('                                      tons: tonsDasExecucoes(evento.execucoes),\n', '')]),
+ ('o palco não repassa o tom ao leitor', 'tela', 'agenda_page.dart',
+  [('  tonsDoEvento: tons,\n', '')]),
+ ('o tom do evento segue só para a primeira música', 'tela', 'agenda_page.dart',
+  [('  for (final ExecucaoAgenda execucao in execucoes) execucao.tom,', '  for (final ExecucaoAgenda execucao in execucoes.take(1)) execucao.tom,')]),
+
  ('sem banda a leitura oferece rede assim mesmo', 'tela', 'song_reader_page.dart',
   [('    final semBanda = !injetado && !naBanda;', '    final semBanda = false;')]),
  ('quem não conduz recebe o botão de publicar', 'tela', 'song_reader_page.dart',
@@ -471,7 +492,7 @@ def rodar(grupo):
         cmd = ['flutter', 'test', 'test/banda_no_app_test.dart', 'test/cofre_da_banda_test.dart']
         cwd = APP
     elif grupo == 'tela':
-        cmd = ['flutter', 'test', 'test/banda_page_test.dart', 'test/nome_da_banda_test.dart', 'test/leitura_pela_banda_test.dart', 'test/song_reader_page_test.dart']
+        cmd = ['flutter', 'test', 'test/banda_page_test.dart', 'test/nome_da_banda_test.dart', 'test/leitura_pela_banda_test.dart', 'test/song_reader_page_test.dart', 'test/agenda_page_test.dart', 'test/ensaio_page_test.dart']
         cwd = APP
     elif grupo == 'permissoes':
         cmd = ['flutter', 'test', 'test/permissoes_das_plataformas_test.dart']

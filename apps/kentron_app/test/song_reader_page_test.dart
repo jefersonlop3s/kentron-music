@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:core_l10n/core_l10n.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
@@ -470,6 +472,120 @@ void main() {
 
     expect(pedido, 'arranjo-coral');
     expect(find.text('Santo'), findsOneWidget);
+  });
+
+  group('o tom do evento (F5.2)', () {
+    Widget montarComTons({
+      required List<String?> tonsDoEvento,
+      required Future<SongDetail> Function(String, String) transpor,
+      List<String> ids = const <String>['santo', 'arranjo-coral'],
+    }) => _montar(
+      SongReaderPage(
+        input: '',
+        ler: _ler,
+        transpor: transpor,
+        tons: _tons,
+        idsBiblioteca: ids,
+        tonsDoEvento: tonsDoEvento,
+        diretorioBase: '/tmp/biblioteca',
+        carregarCifra: (String _, String __) async => 'chordpro',
+      ),
+    );
+
+    String? tomMostrado(WidgetTester tester) => tester
+        .widget<DropdownButton<String>>(find.byType(DropdownButton<String>))
+        .value;
+
+    testWidgets('a obra abre no tom que o evento declarou, não no que ela '
+        'tem salvo', (tester) async {
+      final pedidos = <String>[];
+      Future<SongDetail> espiao(String fonte, String toKey) {
+        pedidos.add(toKey);
+        return _transpor(fonte, toKey);
+      }
+
+      await tester.pumpWidget(
+        montarComTons(
+          tonsDoEvento: const <String?>['D', null],
+          transpor: espiao,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // A cifra salva está em C; o evento pediu D para a primeira música.
+      expect(pedidos, <String>['D']);
+      expect(tomMostrado(tester), 'D');
+
+      // A segunda não tem tom no evento: abre como está salva.
+      await tester.tap(find.byTooltip('Next'));
+      await tester.pumpAndSettle();
+      expect(pedidos, <String>['D']);
+      expect(tomMostrado(tester), 'C');
+    });
+
+    testWidgets('sem tom no evento, ou com o mesmo tom, não transpõe nada', (
+      tester,
+    ) async {
+      final pedidos = <String>[];
+      Future<SongDetail> espiao(String fonte, String toKey) {
+        pedidos.add(toKey);
+        return _transpor(fonte, toKey);
+      }
+
+      await tester.pumpWidget(
+        montarComTons(tonsDoEvento: const <String?>['C', ''], transpor: espiao),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Next'));
+      await tester.pumpAndSettle();
+
+      expect(pedidos, isEmpty);
+    });
+
+    testWidgets('a transposição que chega depois de trocar de obra não '
+        'troca a cifra da obra nova', (tester) async {
+      final lenta = Completer<SongDetail>();
+      Future<SongDetail> transporLenta(String fonte, String toKey) =>
+          toKey == 'D' ? lenta.future : _transpor(fonte, toKey);
+
+      await tester.pumpWidget(
+        montarComTons(
+          tonsDoEvento: const <String?>['D', null],
+          transpor: transporLenta,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // A primeira obra ainda espera o núcleo transpor para D; o músico já
+      // passou para a segunda, que não tem tom no evento.
+      await tester.tap(find.byTooltip('Next'));
+      await tester.pumpAndSettle();
+      expect(tomMostrado(tester), 'C');
+
+      lenta.complete(await _transpor('', 'D'));
+      await tester.pumpAndSettle();
+
+      // O resultado atrasado era da primeira obra: a segunda segue em C.
+      expect(tomMostrado(tester), 'C');
+    });
+
+    testWidgets('o tom que o núcleo não consegue aplicar não apaga a cifra: '
+        'ela abre como está salva e o erro aparece', (tester) async {
+      Future<SongDetail> recusa(String _, String toKey) =>
+          Future<SongDetail>.error(StateError('tom sem escala: $toKey'));
+
+      await tester.pumpWidget(
+        montarComTons(
+          tonsDoEvento: const <String?>['Z#', null],
+          transpor: recusa,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Santo'), findsOneWidget);
+      expect(tomMostrado(tester), 'C');
+      expect(find.textContaining('tom sem escala: Z#'), findsOneWidget);
+    });
   });
 
   testWidgets('navega para a próxima obra da lista pelo id dela', (

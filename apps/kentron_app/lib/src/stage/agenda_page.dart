@@ -43,16 +43,34 @@ typedef RepetirEvento =
       String? data,
     });
 
+/// Como o setlist abre no Modo Palco: os ids na ordem da agenda, o diretório
+/// da biblioteca e, **na mesma ordem dos ids**, o tom que o evento declarou
+/// para cada música (`null` quando não declarou; lista vazia no ensaio avulso).
+typedef AbrirSetlist =
+    Widget Function(List<String> ids, String diretorio, List<String?> tons);
+
+/// O tom que o evento declarou para cada execução, na ordem da agenda.
+///
+/// É por **posição**, não por id: a mesma música pode aparecer duas vezes no
+/// mesmo evento, cada vez num tom.
+List<String?> tonsDasExecucoes(Iterable<ExecucaoAgenda> execucoes) => <String?>[
+  for (final ExecucaoAgenda execucao in execucoes) execucao.tom,
+];
+
 /// Abre um setlist no Modo Palco: o leitor carrega cada obra **pelo id** e o
 /// diretório base diz de onde; a ordem é a da agenda.
-Widget abrirSetlistNoPalco(List<String> ids, String diretorio) =>
-    SongReaderPage(
-      input: '',
-      idsBiblioteca: ids,
-      diretorioBase: diretorio,
-      // A sessão nasce com a ordem do evento/ensaio; é local até o mesh (E-006).
-      sessao: SessaoDePalco(musicas: ids),
-    );
+Widget abrirSetlistNoPalco(
+  List<String> ids,
+  String diretorio,
+  List<String?> tons,
+) => SongReaderPage(
+  input: '',
+  idsBiblioteca: ids,
+  tonsDoEvento: tons,
+  diretorioBase: diretorio,
+  // A sessão nasce com a ordem do evento/ensaio; é local até o mesh (E-006).
+  sessao: SessaoDePalco(musicas: ids),
+);
 
 /// Abre o editor de evento de verdade (o que chama a ponte na montagem para os
 /// tons). Injetável para o teste de widget da agenda não depender de FFI.
@@ -89,7 +107,7 @@ class AgendaPage extends StatefulWidget {
   /// Como o setlist do evento é aberto. Default: o Modo Palco de verdade, com o
   /// núcleo respondendo. Injetável porque o leitor chama a ponte já na montagem
   /// (tom, tons do seletor) — o teste de widget da agenda não deve depender de FFI.
-  final Widget Function(List<String> ids, String diretorio) abrirSetlist;
+  final AbrirSetlist abrirSetlist;
 
   /// Como o editor do evento é aberto. Default: a tela de edição de verdade.
   /// Injetável pelo mesmo motivo do leitor (o editor pede os tons ao núcleo).
@@ -157,9 +175,10 @@ class _AgendaPageState extends State<AgendaPage> {
         .map((ExecucaoAgenda execucao) => execucao.songId)
         .toList(growable: false);
     if (ids.isEmpty) return;
+    final List<String?> tons = tonsDasExecucoes(evento.execucoes);
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => widget.abrirSetlist(ids, _diretorio),
+        builder: (_) => widget.abrirSetlist(ids, _diretorio, tons),
       ),
     );
   }
