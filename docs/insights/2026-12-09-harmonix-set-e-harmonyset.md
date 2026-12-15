@@ -378,3 +378,64 @@ para não circular com a avaliação) e `0067`/`0071` são mais curtas que o
 anotado (não dá para estender). Então F de batida/downbeat ainda é piso, e as
 próximas alavancas são o A.3 (6/8×3/4 e alternados: `0362` e `0067` ainda leem
 a barra na oitava; `0091`/`0276` 6/4 em mesmo nível) e o A.4 (5/4).
+
+## 16. A.3: o ternário na oitava certa, 6/8 × 3/4 e alternados (2026-12-15)
+
+**Alvos:** o A.2 deixou `0362_crazygirl` (6/8) com 3 batidas certas mas barra **0,5×**
+(1,19 s contra 2,38 s) e `0067_deep` (3/4) com 3 certas e barra **1,98×**
+(2,16 s contra 1,08 s); `0091`/`0276` (6/4) ficaram em mesmo nível com
+`nivel_ambiguo` 4/6; *Our Film* é o primeiro caso de **alternados**.
+
+**O que ficou no motor (`crates/mir_engine/src/compasso.rs`):**
+
+1. **Arbitragem de oitava do ternário.** Quando a leitura é de 3 tempos, o
+   motor avalia as três oitavas do semínima (`fator 1, 2, 0,5`, período
+   refinado em cada uma) com a barra na faixa `0,85–3,60 s`; fica a de maior
+   contraste, **mas se uma barra menor empata dentro de `MARGEM_MINIMA` fica a
+   menor** (3/4 lido como 6/4 de dois compassos é hypercompasso). Casos:
+   - `0362` (6/8): oitiva base m3 barra 1,19 s; `fator 0,5` m3 barra **2,38 s**
+     com contraste bem maior (0,348 contra 0,126) → 1×, `dobra emdois`,
+     sugestão **6/8**. `0362` era o caso em que o tempo de 151 BPM está no nível
+     da **colcheia** (o semínima é o dobro).
+   - `0067` (3/4): base m3 barra 2,16 s; oitiva menor `fator 2` m3 barra
+     **1,08 s** fica a 0,037 (< 0,06) → menor vence, 1×, `dobra emtres`,
+     sugestão **3/4** (o tempo de 83,3 BPM estava na metade).
+   - `0071` (3/4): a barra menor (1,22 s) empata dentro da margem com a dobra
+     (2,44 s) → fica a menor, como antes.
+   - `0276` (6/4): fica em 3 batidas/1,03 s com `nivel_ambiguo=6` (a decisão
+     entre 3/4 e 6/4 não é forçada; o 6 só é rival).
+2. **Reconciliação sem sobrescrita.** A leitura do envelope (barra refinada,
+   dobra, nome sugerido) é preservada; a relação bumbo×caixa entra como
+   evidência no texto (`fonte = envelope+percussão`). O reconciliador antigo
+   sobrescrevia 19/26 barras e nomes como `4/4` em 3/4 (`0067`/`0276`) e `6/8`
+   em 4/4 (`0827`); a sugestão de nome passou de **6/26 para 14/26** acertos de
+   nome (continua sugestão com alternativas, nunca `{time:}`).
+3. **Alternados (`metrica_instavel`).** Novo campo booleano em `Compasso`:
+   divide a grade em blocos de **8 compassos** e, em cada um, recalcula o melhor
+   compasso; um bloco é discordante se outro compasso vence com evidência forte
+   (`≥0,15` e mais de `0,15` acima do global do bloco). Se **≥1/3** dos blocos
+   (e ≥2) discorda, `metrica_instavel = true`, `grade_confiavel()` é falso e a
+   `regra` diz quantos blocos discordam. *Our Film* (arquivo local
+   `tmp/anth/live16.wav`, fora do repo) fica **3 batidas, barra 1,08 s,
+   margem 0,010, 23/40 blocos discordantes, sem grade** — o acerto de quem não
+   sabe num metro que muda. Nos 26 do Harmonix só `0538` (4/10) e `0651` (que já
+   eram frágeis, margem 0,003/0,004) sobem o campo; `0001` (2/12) e `0362`
+   (1/11) ficam estáveis.
+
+**Placar A.3 (26 faixas cortadas à duração anotada):** BPM **22/26** · compasso
+**16/26 exatos, nível 26/26** · ambiguidade **11** · barra em 1× **14/26**
+(era 12) · F fronteiras **0,35** · F batidas **0,32** · F downbeats **0,14** ·
+sugestão de nome **14/26** (era 6). Os dois testes sintéticos antes ignorados
+(`acha_a_valsa_ternaria` e `ve_o_compasso_fantasma_e_conta_a_entrada`) agora
+passam e foram des-ignorados; foram adicionados
+`a_oitava_do_ternario_arbitra_3_4_e_6_8`,
+`a_percussao_nao_sobrescreve_a_leitura_do_envelope` e
+`compassos_alternados_nao_ganham_grade_unica` (4/4 estável × blocos 4/4↔5/4).
+`cargo test -p mir_engine` = **234** na unidade + integração; clippy, fmt e
+`cargo check -p kentron_ffi` limpos.
+
+**O que não foi forçado:** `0091` e `0276` (6/4) continuam em mesmo nível com
+ambiguidade 4/6; `0113/0116/0538/0868` são erros de BPM 4:3/3:2 e ficam para a
+pauta própria; *Our Film* é o único alternado real e foi medido no arquivo local
+(não versionado). O piso de F batidas/downbeats segue o declarado no §15
+(offset residual de início e `0067`/`0071` mais curtas que o anotado).

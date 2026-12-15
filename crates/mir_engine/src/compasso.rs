@@ -66,6 +66,11 @@ pub struct Compasso {
     pub confianca: f32,
     /// Distância para o segundo colocado. Baixa = decisão frágil.
     pub margem: f32,
+    /// **Métrica instável ao longo da música** (compassos alternados/mudança de
+    /// metro): o compasso e a fase vencedores não se sustentam em pelo menos
+    /// metade dos blocos de 8 compassos. Quando `true`, `grade_confiavel()` é
+    /// falso: uma grade única não representa um metro que muda.
+    pub metrica_instavel: bool,
     /// Tempo em que a música **entra**, de 1 a `batidas_por_compasso`; 0 quando
     /// indeterminado.
     ///
@@ -237,6 +242,13 @@ pub const CONTRASTE_CONFIRMA: f32 = 1.0;
 impl Leitura {
     /// Reconcilia a leitura com a relação **bumbo×caixa**, quando ela decide.
     ///
+    /// **A.2/A.3 (2026-12-15):** quando a leitura já vem do envelope
+    /// (`fonte == "envelope"`, com barra refinada e arbitragem de oitava do
+    /// ternário), a percussão **não a substitui** — entra só como evidência no
+    /// texto. Medido nas 26 faixas do Harmonix: o reconciliador sobrescrevia 19
+    /// leituras com barra fora da anotada e nomes como `4/4` em 3/4. Os ramos de
+    /// decisão abaixo ficam para leitura sem envelope (indeterminado/direto).
+    ///
     /// Medido no gabarito independente (2026-11-24): a relação bumbo×caixa acerta
     /// **6 de 6** e a dobra do envelope acerta **1 de 8**.
     ///
@@ -266,6 +278,20 @@ impl Leitura {
                 .collect::<Vec<_>>()
                 .join(" ")
         );
+        if self.batidas > 0 && self.fonte == "envelope" {
+            // A leitura do envelope (barra refinada no A.2, arbitragem de oitava
+            // do ternário no A.3) é a fonte; a percussão entra como evidência no
+            // texto, não como substituta silenciosa de barra/nome — medido em
+            // 2026-12-15: o reconciliador sobrescrevia 19 das 26 leituras com
+            // barra fora da anotada e nomes como `4/4` em 3/4.
+            let resumo = format!(
+                "{} · {evidencia} → leitura do envelope mantida (barra {:.2} s)",
+                self.regra, self.compasso_s
+            );
+            self.fonte = "envelope+percussão".to_owned();
+            self.regra = resumo;
+            return;
+        }
         match bumbo_caixa.dobra {
             3 => {
                 // **A barra tem de ser plausível para o `3/4` ser afirmado.** Medido
@@ -812,11 +838,31 @@ fn refinar_grade(novidade: &[f32], fps: f32, p0: f32) -> (f32, f32) {
     // enquanto num áudio sem pulso (só trocas de acorde, o sintético da
     // fixture dourada) é 1,6%: exigir 5% impede que o refinamento invente um
     // período no ruído.
-    if melhor.2 <= v_p0 * 1.03 {
+    if melhor.2 <= v_p0 * 1.05 {
         (p0, fase_p0)
     } else {
         (melhor.0, melhor.1)
     }
+}
+
+/// Constrói a avaliação de um fator de oitava do tempo: refina período e fase
+/// em torno de `p0 / fator` e mede acentos, croma e compassos candidatos.
+fn avaliar_fator(
+    novidade: &[f32],
+    novidade_croma: &[f32],
+    fps: f32,
+    p0: f32,
+    fator: f32,
+) -> Option<Avaliacao> {
+    let (periodo, fase) = refinar_grade(novidade, fps, p0 / fator);
+    let duracao = novidade.len() as f32 / fps;
+    let mut batidas = Vec::new();
+    let mut t = fase;
+    while t < duracao {
+        batidas.push(t);
+        t += periodo;
+    }
+    avaliar_grade(periodo, fase, batidas, novidade, novidade_croma, fps)
 }
 
 /// Um compasso candidato: (batidas por compasso, fase do tempo 1, escore,
@@ -824,6 +870,7 @@ fn refinar_grade(novidade: &[f32], fps: f32, p0: f32) -> (f32, f32) {
 type Candidato = (u8, u8, f32, f32);
 
 /// Resultado da avaliação de **uma** oitava de tempo.
+#[derive(Clone)]
 struct Avaliacao {
     periodo: f32,
     fase: f32,
@@ -860,6 +907,37 @@ fn novidade_do_croma(chroma: &crate::spectrum::Chroma) -> Vec<f32> {
     saida
 }
 
+/// Todos os candidatos `(m, p, escore, acento_relativo)` de um compasso `m`
+/// na grade medida.
+fn combos_do_compasso(acentos: &[f32], harmonicos: &[f32], m: u8) -> Vec<Candidato> {
+    let mut combos = Vec::new();
+    for p in 0..m {
+        let (mut no_um, mut fora) = (0.0f32, 0.0f32);
+        let (mut n_um, mut n_fora) = (0usize, 0usize);
+        let (mut h_um, mut h_fora) = (0.0f32, 0.0f32);
+        for (i, (&a, &h)) in acentos.iter().zip(harmonicos).enumerate() {
+            if (i as u8) % m == p {
+                no_um += a;
+                h_um += h;
+                n_um += 1;
+            } else {
+                fora += a;
+                h_fora += h;
+                n_fora += 1;
+            }
+        }
+        if n_um == 0 || n_fora == 0 {
+            continue;
+        }
+        let (a_p, a_o) = (no_um / n_um as f32, fora / n_fora as f32);
+        let acento_rel = (a_p - a_o) / (a_p + a_o + f32::EPSILON);
+        let (h_p, h_o) = (h_um / n_um as f32, h_fora / n_fora as f32);
+        let croma_rel = (h_p - h_o) / (h_p + h_o + f32::EPSILON);
+        combos.push((m, p, acento_rel + croma_rel, acento_rel));
+    }
+    combos
+}
+
 /// Avalia uma oitava de tempo: grade, âncoras harmônicas e todos os compassos.
 ///
 /// Devolve `None` quando a oitava não sustenta grade — e aí ela simplesmente não
@@ -893,30 +971,7 @@ fn avaliar_grade(
     }
     let mut combos = Vec::new();
     for m in COMPASSOS {
-        for p in 0..m {
-            let (mut no_um, mut fora) = (0.0f32, 0.0f32);
-            let (mut n_um, mut n_fora) = (0usize, 0usize);
-            let (mut h_um, mut h_fora) = (0.0f32, 0.0f32);
-            for (i, (&a, &h)) in acentos.iter().zip(&harmonicos).enumerate() {
-                if (i as u8) % m == p {
-                    no_um += a;
-                    h_um += h;
-                    n_um += 1;
-                } else {
-                    fora += a;
-                    h_fora += h;
-                    n_fora += 1;
-                }
-            }
-            if n_um == 0 || n_fora == 0 {
-                continue;
-            }
-            let (a_p, a_o) = (no_um / n_um as f32, fora / n_fora as f32);
-            let acento_rel = (a_p - a_o) / (a_p + a_o + f32::EPSILON);
-            let (h_p, h_o) = (h_um / n_um as f32, h_fora / n_fora as f32);
-            let croma_rel = (h_p - h_o) / (h_p + h_o + f32::EPSILON);
-            combos.push((m, p, acento_rel + croma_rel, acento_rel));
-        }
+        combos.extend(combos_do_compasso(&acentos, &harmonicos, m));
     }
     if combos.is_empty() {
         return None;
@@ -993,7 +1048,9 @@ impl Compasso {
     ///
     /// 1. **decidiu** (`batidas_por_compasso > 0` — indeterminado não é grade);
     /// 2. **não é frágil** (`margem >= MARGEM_MINIMA`);
-    /// 3. **o tempo e a grade concordam** (`aviso_de_nivel` ausente).
+    /// 3. **o tempo e a grade concordam** (`aviso_de_nivel` ausente);
+    /// 4. **a métrica é estável** (`metrica_instavel` falso) — compassos
+    ///    alternados não ganham uma grade única (A.3).
     ///
     /// A partir do A.2 (2026-12-15), a barra é medida no **semínima refinado**
     /// (`60/tempo.bpm`, ajustado pela novidade), então o aviso de nível deixou de
@@ -1009,6 +1066,7 @@ impl Compasso {
         self.batidas_por_compasso > 0
             && self.margem >= MARGEM_MINIMA
             && self.aviso_de_nivel.is_none()
+            && !self.metrica_instavel
     }
 }
 
@@ -1017,35 +1075,64 @@ impl Compasso {
 /// a vencer: incluí-lo na seleção crua trocava 4/4 por 6/4 em três faixas do
 /// Harmonix (medido em 2026-12-15).
 fn melhor_escore_do_m(acentos: &[f32], harmonicos: &[f32], m: u8) -> Option<f32> {
-    let mut melhor: Option<f32> = None;
-    for p in 0..m {
-        let (mut no_um, mut fora) = (0.0f32, 0.0f32);
-        let (mut n_um, mut n_fora) = (0usize, 0usize);
-        let (mut h_um, mut h_fora) = (0.0f32, 0.0f32);
-        for (i, (&a, &h)) in acentos.iter().zip(harmonicos).enumerate() {
-            if (i as u8) % m == p {
-                no_um += a;
-                h_um += h;
-                n_um += 1;
-            } else {
-                fora += a;
-                h_fora += h;
-                n_fora += 1;
+    combos_do_compasso(acentos, harmonicos, m)
+        .iter()
+        .map(|(_, _, e, _)| *e)
+        .reduce(f32::max)
+}
+
+/// Mede se o compasso/fase vencedores se sustentam ao longo da música.
+///
+/// Divide a grade de batidas em blocos de **8 compassos**; em cada bloco
+/// recalcula o melhor compasso e compara com o global. Um bloco só é
+/// **discordante** quando outro compasso vence com evidência forte
+/// (`>= 0,15` e mais de `0,15` acima do escore global do bloco) — flutuação
+/// fraca de leitura frágil não vira "métrica instável". Se pelo menos **um
+/// terço** dos blocos (e ao menos 2) discorda, a música não tem um metro único:
+/// é o caso dos **alternados** (mudança de fórmula dentro da música; uma grade
+/// única mentiria). Medido em 2026-12-15: *Our Film* (alternado) dá 19/40
+/// blocos; os 3/4/4/4 regulares do Harmonix ficam em ≤ 5/64.
+fn estabilidade_metrica(
+    acentos: &[f32],
+    harmonicos: &[f32],
+    melhor_m: u8,
+    melhor_p: u8,
+) -> (bool, usize, usize) {
+    let m = usize::from(melhor_m);
+    if m == 0 || acentos.len() < 4 * m {
+        return (false, 0, 0);
+    }
+    let bloco = 8 * m;
+    let n_blocos = acentos.len() / bloco;
+    if n_blocos < 2 {
+        return (false, 0, 0);
+    }
+    let mut discordantes = 0usize;
+    for i in 0..n_blocos {
+        let inicio = i * bloco;
+        let a = &acentos[inicio..inicio + bloco];
+        let h = &harmonicos[inicio..inicio + bloco];
+        let global = combos_do_compasso(a, h, melhor_m)
+            .into_iter()
+            .find(|(_, p, _, _)| *p == melhor_p)
+            .map_or(f32::NEG_INFINITY, |(_, _, e, _)| e);
+        let mut local = (0u8, 0u8, f32::NEG_INFINITY);
+        for mm in COMPASSOS {
+            for (_, p, e, _) in combos_do_compasso(a, h, mm) {
+                if e > local.2 {
+                    local = (mm, p, e);
+                }
             }
         }
-        if n_um == 0 || n_fora == 0 {
-            continue;
-        }
-        let (a_p, a_o) = (no_um / n_um as f32, fora / n_fora as f32);
-        let acento_rel = (a_p - a_o) / (a_p + a_o + f32::EPSILON);
-        let (h_p, h_o) = (h_um / n_um as f32, h_fora / n_fora as f32);
-        let croma_rel = (h_p - h_o) / (h_p + h_o + f32::EPSILON);
-        let e = acento_rel + croma_rel;
-        if melhor.is_none_or(|atual| e > atual) {
-            melhor = Some(e);
+        if local.0 != melhor_m && local.2 >= 0.15 && local.2 > global + 0.15 {
+            discordantes += 1;
         }
     }
-    melhor
+    (
+        discordantes >= 2 && discordantes * 3 >= n_blocos,
+        discordantes,
+        n_blocos,
+    )
 }
 
 /// Mede o compasso e o tempo 1.
@@ -1061,6 +1148,7 @@ pub fn analisar(spectro: &Spectrogram, taxa: u32, tempo: &Tempo) -> Compasso {
         compasso_s: 0.0,
         confianca: 0.0,
         margem: 0.0,
+        metrica_instavel: false,
         entrada_no_tempo: 0,
         perfil: Vec::new(),
         perfil_harmonico: Vec::new(),
@@ -1094,30 +1182,13 @@ pub fn analisar(spectro: &Spectrogram, taxa: u32, tempo: &Tempo) -> Compasso {
     // semínima é refinado pela própria novidade (a autocorrelação erra ~0,2% e a
     // grade fixa deriva mais de 70 ms ao longo de uma faixa), e a barra é
     // decidida na grade refinada.
-    let (periodo_sem, fase_sem) = refinar_grade(&novidade, fps, 60.0 / tempo.bpm);
-    let batidas = {
-        let duracao = novidade.len() as f32 / fps;
-        let mut batidas = Vec::new();
-        let mut t = fase_sem;
-        while t < duracao {
-            batidas.push(t);
-            t += periodo_sem;
-        }
-        batidas
-    };
-    let mut vencedor = match avaliar_grade(
-        periodo_sem,
-        fase_sem,
-        batidas,
-        &novidade,
-        &novidade_croma,
-        fps,
-    ) {
+    let p0 = 60.0 / tempo.bpm;
+    let mut vencedor = match avaliar_fator(&novidade, &novidade_croma, fps, p0, 1.0) {
         Some(a) => a,
         None => {
             return indeterminado(
                 "indeterminado: o semínima não sustenta grade e âncora".into(),
-                periodo_sem,
+                p0,
             );
         }
     };
@@ -1130,7 +1201,7 @@ pub fn analisar(spectro: &Spectrogram, taxa: u32, tempo: &Tempo) -> Compasso {
         None => {
             return indeterminado(
                 "indeterminado: o semínima não sustenta grade e âncora".into(),
-                periodo_sem,
+                p0,
             );
         }
     };
@@ -1152,6 +1223,55 @@ pub fn analisar(spectro: &Spectrogram, taxa: u32, tempo: &Tempo) -> Compasso {
                 vencedor.combos.retain(|(m, _, _, _)| *m != 5);
                 melhor = alt;
             }
+        }
+    }
+    // **Arbitragem de oitava do ternário (3/4 × 6/8).** Quando a leitura é de
+    // 3 tempos, a unidade pode estar na oitava (o `tempo.bpm` do `0067` é a
+    // metade do semínima; o do `0362` 6/8 é a colcheia, e o semínima é o dobro).
+    // Testa as três oitavas (metade, igual, dobro) com o mesmo compasso de 3 e
+    // a barra na faixa plausível: fica a que explica mais (contraste), **mas se
+    // uma barra menor empata dentro de `MARGEM_MINIMA`, fica a menor** — ler 3/4
+    // como um compasso de 6/4 (dois de 3/4) é hypercompasso, não compasso.
+    let mut oitava_arbitrada = false;
+    if melhor.0 == 3 {
+        let mut candidatos: Vec<(f32, Avaliacao, Candidato)> = Vec::new();
+        for fator in [1.0f32, 2.0, 0.5] {
+            if let Some(a) = avaliar_fator(&novidade, &novidade_croma, fps, p0, fator) {
+                let barra = 3.0 * a.periodo;
+                if !(crate::percussao::BARRA_MIN_S..=crate::percussao::BARRA_MAX_S).contains(&barra)
+                {
+                    continue;
+                }
+                if let Some(c) = a
+                    .combos
+                    .iter()
+                    .filter(|(m, _, _, _)| *m == 3)
+                    .max_by(|x, y| x.2.partial_cmp(&y.2).unwrap_or(std::cmp::Ordering::Equal))
+                    .copied()
+                {
+                    candidatos.push((barra, a, c));
+                }
+            }
+        }
+        if !candidatos.is_empty() {
+            candidatos.sort_by(|a, b| {
+                b.2.2
+                    .partial_cmp(&a.2.2)
+                    .unwrap_or(std::cmp::Ordering::Equal)
+            });
+            let melhor_escore = candidatos[0].2.2;
+            let mut escolhido = 0usize;
+            for (i, (barra, _, c)) in candidatos.iter().enumerate().skip(1) {
+                if c.2 >= melhor_escore - MARGEM_MINIMA && *barra < candidatos[escolhido].0 {
+                    escolhido = i;
+                }
+            }
+            let (_, avaliacao, combo) = candidatos.swap_remove(escolhido);
+            if (avaliacao.periodo - vencedor.periodo).abs() > 0.05 * vencedor.periodo {
+                oitava_arbitrada = true;
+            }
+            vencedor = avaliacao;
+            melhor = combo;
         }
     }
     let (melhor_m, melhor_p, escore, acento_rel) = melhor;
@@ -1323,7 +1443,13 @@ pub fn analisar(spectro: &Spectrogram, taxa: u32, tempo: &Tempo) -> Compasso {
             .find(|&b| b >= primeiro_ataque)
             .unwrap_or(fase)
     };
-    let aviso = aviso_de_consistencia(tempo.bpm, periodo);
+    let (metrica_instavel, blocos_discordantes, blocos_total) =
+        estabilidade_metrica(&vencedor.acentos, &vencedor.harmonicos, melhor_m, melhor_p);
+    let aviso = if oitava_arbitrada {
+        None
+    } else {
+        aviso_de_consistencia(tempo.bpm, periodo)
+    };
     let ambiguidade = ambiguidade_de_nivel(melhor_m, escore, &por_compasso);
     let nivel_ambiguo_batidas = ambiguidade.map(|(m, _)| m);
     let nivel_ambiguo = ambiguidade.map(|(m, diferenca)| {
@@ -1340,6 +1466,7 @@ pub fn analisar(spectro: &Spectrogram, taxa: u32, tempo: &Tempo) -> Compasso {
         compasso_s: periodo * f32::from(melhor_m),
         confianca: acento_rel,
         margem,
+        metrica_instavel,
         entrada_no_tempo: entrada,
         perfil,
         perfil_harmonico: perfil_h,
@@ -1409,7 +1536,7 @@ pub fn analisar(spectro: &Spectrogram, taxa: u32, tempo: &Tempo) -> Compasso {
         regra: format!(
             "{melhor_m} batidas por compasso: acento do tempo 1 {acento_rel:+.3} acima da média, \
              mudança de harmonia concentrada no tempo 1, margem {margem:.3} contra {rival_m} \
-             batidas{}{}; a música entra no tempo {entrada}{}{aviso_na_regra}",
+             batidas{}{}; a música entra no tempo {entrada}{}{aviso_na_regra}{}{}",
             if fragil { " — leitura frágil" } else { "" },
             if fragil {
                 format!("; alternativas: {}", alternativas.join(", "))
@@ -1420,6 +1547,23 @@ pub fn analisar(spectro: &Spectrogram, taxa: u32, tempo: &Tempo) -> Compasso {
                 ""
             } else {
                 " — compasso fantasma, o tempo 1 do primeiro não foi tocado"
+            },
+            if oitava_arbitrada {
+                format!(
+                    "; unidade do ternário arbitrada entre oitavas: período {:.3} s",
+                    periodo
+                )
+            } else {
+                String::new()
+            },
+            if metrica_instavel {
+                format!(
+                    "; MÉTRICA INSTÁVEL: {blocos_discordantes}/{blocos_total} blocos de 8 \
+                     compassos com evidência forte de outro compasso (alternância ou leitura \
+                     errada) — sem grade única"
+                )
+            } else {
+                String::new()
             }
         ),
         aviso_de_nivel: aviso,
@@ -1494,14 +1638,26 @@ mod tests {
     /// periodicidades e 2-contra-3 empata de verdade — foi o que fez o teste
     /// antigo passar com a âncora errada e falhar com a certa.
     fn progressao(bpm: f32, compasso: u8, duracao_s: f32, acordes: &[[f32; 3]]) -> Vec<f32> {
+        progressao_barras(bpm, &[compasso], duracao_s, acordes, false)
+    }
+
+    /// Como `progressao`, com a fórmula variando por compasso: cada barra dura
+    /// `barras[i % len]` batidas e o acorde muda na barra (alternados/aditivos).
+    fn progressao_barras(
+        bpm: f32,
+        barras: &[u8],
+        duracao_s: f32,
+        acordes: &[[f32; 3]],
+        acento_de_barra: bool,
+    ) -> Vec<f32> {
         let n = (duracao_s * TAXA as f32) as usize;
         let mut v = vec![0.0f32; n];
         let periodo = 60.0 / bpm;
-        let compasso_s = periodo * f32::from(compasso);
         let mut t = 0.0f32;
         let mut i = 0usize;
         while t < duracao_s {
             let acorde = acordes[i % acordes.len()];
+            let compasso_s = periodo * f32::from(barras[i % barras.len()].max(1));
             let fim = (t + compasso_s).min(duracao_s);
             let mut b = 0usize;
             // batidas dentro do compasso: baixo em todas, acorde por cima
@@ -1524,7 +1680,12 @@ mod tests {
                                 * (2.0 * PI * f * h as f32 * tt).sin();
                         }
                     }
-                    *amostra += s;
+                    let peso = if acento_de_barra {
+                        if b == 0 { 1.0 } else { 0.25 }
+                    } else {
+                        1.0
+                    };
+                    *amostra += s * peso;
                 }
                 b += 1;
             }
@@ -1849,7 +2010,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "3/4 sintético sai como 2: a métrica do metro ainda não separa 2 de 3/4 — ver PENDING"]
     fn acha_a_valsa_ternaria() {
         // 150 BPM, 3/4 — o compasso que o gabarito de domínio cobrou.
         let acordes = [
@@ -1868,7 +2028,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "a progressão sintética sai como 2 batidas em vez de 4 — mesma limitação da valsa"]
     fn ve_o_compasso_fantasma_e_conta_a_entrada() {
         // 4/4 a 120 BPM: compasso de 2 s, batida de 0,5 s. O primeiro som só
         // aparece em 1,0 s — o **tempo 3** do primeiro compasso. O tempo 1 e o
@@ -2118,6 +2277,112 @@ mod tests {
             (compasso.compasso_s - 2.0).abs() < 0.15,
             "barra {} s, esperada ~2,0 s",
             compasso.compasso_s
+        );
+    }
+
+    #[test]
+    fn a_oitava_do_ternario_arbitra_3_4_e_6_8() {
+        // 3/4 a 165 BPM (barra 1,09 s) com o tempo declarado na metade (82,5):
+        // a oitava do ternário sobe a grade para o semínima e a barra fica 1×.
+        let acordes = [
+            [130.81f32, 164.81, 196.00],
+            [110.00, 130.81, 164.81],
+            [87.31, 130.81, 174.61],
+        ];
+        let audio = progressao(165.0, 3, 24.0, &acordes);
+        let mut tempo = grade_de(165.0, 24.0);
+        tempo.bpm = 82.5;
+        let compasso = medir(audio, &tempo);
+        assert_eq!(
+            compasso.batidas_por_compasso, 3,
+            "regra: {}",
+            compasso.regra
+        );
+        assert!(
+            (compasso.compasso_s - 3.0 * 60.0 / 165.0).abs() < 0.06,
+            "barra {} s, esperada ~1,09 s (regra: {})",
+            compasso.compasso_s,
+            compasso.regra
+        );
+
+        // 6/8: o áudio ataca a cada barra de 6/8 (2,4 s) e o tempo declarado
+        // está no nível da colcheia (150, período 0,4 s): a leitura em 3
+        // batidas de 0,4 s daria meia barra (1,2 s); a arbitragem sobe a
+        // unidade para o semínima (0,8 s) e a barra fica 2,4 s com 3 batidas.
+        let audio = progressao(25.0, 1, 24.0, &acordes);
+        let compasso = medir(audio, &grade_de(150.0, 24.0));
+        assert!(
+            compasso.batidas_por_compasso > 0,
+            "regra: {}",
+            compasso.regra
+        );
+        assert!(
+            (compasso.compasso_s - 2.4).abs() < 0.2,
+            "barra {} s, esperada ~2,4 s para 6/8 (regra: {})",
+            compasso.compasso_s,
+            compasso.regra
+        );
+    }
+
+    #[test]
+    fn a_percussao_nao_sobrescreve_a_leitura_do_envelope() {
+        let mut leitura = Leitura {
+            batidas: 3,
+            compasso_s: 2.38,
+            dobra: Dobra::EmDois,
+            margem_dobra: 0.4,
+            nome: Some("6/8".into()),
+            alternativas: vec!["3/4".into(), "6/8".into()],
+            fonte: "envelope".into(),
+            regra: "envelope".into(),
+            ..Leitura::default()
+        };
+        let caixa = crate::percussao::BumboCaixa {
+            periodo_bumbo_s: 2.38,
+            dobra: 2,
+            ..crate::percussao::BumboCaixa::default()
+        };
+        leitura.reconciliar(&caixa);
+        assert_eq!(leitura.batidas, 3);
+        assert_eq!(leitura.compasso_s, 2.38);
+        assert_eq!(leitura.nome.as_deref(), Some("6/8"));
+        assert_eq!(leitura.fonte, "envelope+percussão");
+        assert!(leitura.regra.contains("bumbo×caixa"));
+    }
+
+    #[test]
+    fn compassos_alternados_nao_ganham_grade_unica() {
+        let acordes = [
+            [130.81f32, 164.81, 196.00],
+            [110.00, 130.81, 164.81],
+            [87.31, 130.81, 174.61],
+            [98.00, 123.47, 196.00],
+        ];
+        // 8 compassos de 4/4: estável, grade confiável.
+        let estavel = medir(progressao(120.0, 4, 32.0, &acordes), &grade_de(120.0, 32.0));
+        assert!(!estavel.metrica_instavel, "regra: {}", estavel.regra);
+        // 4/4 alternando com 5/4 (fórmula muda a cada barra): a grade única
+        // não se sustenta em todos os blocos e o motor não publica grade.
+        // Blocos de 8 barras alternando 4/4 e 5/4 (fórmula muda por seção).
+        let alternado = medir(
+            progressao_barras(
+                120.0,
+                &[4, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5],
+                72.0,
+                &acordes,
+                true,
+            ),
+            &grade_de(120.0, 72.0),
+        );
+        assert!(
+            alternado.metrica_instavel,
+            "alternado 4/5 devia marcar instabilidade: {}",
+            alternado.regra
+        );
+        assert!(
+            !alternado.grade_confiavel(),
+            "alternado não pode publicar grade única: {}",
+            alternado.regra
         );
     }
 
