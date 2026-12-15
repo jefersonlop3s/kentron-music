@@ -6056,6 +6056,3 @@ A janela não foi escolhida: foi medida. E o caso de 0,09 é a **prova negativa*
 ### Publicado
 - `main` enviada ao GitHub com `[skip ci]` no primeiro push.
 - Branch padrão do repositório alterada para `main`.
-=======
-#
->>>>>>> 9b51987 (feat(adr-0017): P2 — inferência ONNX via crate ort + MANIFEST atualizado)
