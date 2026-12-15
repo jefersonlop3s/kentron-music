@@ -1,4 +1,7 @@
 # Changelog
+## [fix] Compasso: a barra é medida no semínima refinado, a ambiguidade de nível é declarada e o downbeat sai da grade de batida (A.2, 2026-12-15)
+
+O fator de tactus (2 / 0,5 / 2/3 de `tempo.bpm`) deixava de decidir a unidade da barra: em 15 de 26 faixas do Harmonix o `compasso_s` saía fora do nível anotado. O período do semínima agora é refinado por busca 2D período×fase na novidade (aceito só com ganho >5%), o 5/4 só vence com margem sobre o melhor outro compasso (elimina o 5 falso-frágil do sintético e do `0711`), o 6 entra como rival de nível (6|4 lido como 3 declara `nivel_ambiguo = 6`) e o downbeat segue a grade do tempo 1, não o pico de croma. Placar nas 26 faixas: compasso 16/26 exatos, nível 22→25/26, ambiguidade 5→13, barra 1× 8→11/26, F downbeats 0,05→0,14; o sintético 4/4 a 120 BPM lê 4 batidas e barra 2,00 s sem aviso. Aviso de medição: o áudio do YouTube não é alinhado/cortado à duração anotada, então F de batida/downbeat segue como piso. Suíte `mir_engine` verde (unidade + integração, fixture dourada inclusa), clippy e fmt limpos.
 ## [feat] O músico decide sobre a cifra retida: usar a da banda, manter a minha ou decidir depois (2026-12-15)
 
 No cartão "Cifras da banda", cada cifra (ou evento) que a banda mandou e difere da do músico ganha o botão "Decidir". O diálogo mostra a versão

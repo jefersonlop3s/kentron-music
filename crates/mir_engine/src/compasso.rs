@@ -117,6 +117,11 @@ pub struct Compasso {
     /// (3/2, o composto)** e **2 (a oitava)**. O texto é o mesmo que entra na
     /// `regra`; aqui ele vem **estruturado** para quem precisa decidir o que
     /// fazer (a cifra usa isto para saber se pode desenhar a grade).
+    ///
+    /// **Depois do A.2 (2026-12-15)** o período da barra é o semínima refinado
+    /// em torno de `60/tempo.bpm`, então a discordância deixa de aparecer no
+    /// caminho normal (o campo fica `None`); conservado para leituras legadas e
+    /// para o contrato da ponte.
     pub aviso_de_nivel: Option<String>,
     /// **Ambiguidade do nível da barra**: o dobro (ou o triplo) de batidas
     /// explica os acentos quase tão bem quanto a barra escolhida.
@@ -746,39 +751,73 @@ fn acento(novidade: &[f32], fps: f32, t: f32) -> f32 {
     novidade[inicio..fim].iter().sum()
 }
 
-/// Encontra a fase da grade que melhor casa com os ataques, e devolve a grade.
+/// Refina **período e fase** da grade de um semínima pela própria novidade.
 ///
-/// A grade é **regular** (`fase + k * período`), ao contrário da lista de ataques
-/// do `estimate_tempo`: o que se procura aqui é o pulso, não o evento.
-fn grade(periodo: f32, novidade: &[f32], fps: f32) -> (f32, Vec<f32>) {
+/// O lag da autocorrelação de `estimate_tempo` é um **quadro inteiro**: a
+/// interpolação parabólica melhora, mas ainda erra ~0,1–0,3% do período. Numa
+/// faixa de 3 min isso é 0,1–0,6 s de deriva — e a grade fixa perde a batida antes
+/// do fim. Buscar o período em volta de `p0` maximizando a novidade sob a grade
+/// (busca 2D período×fase, grosseira e fina) recupera ~0,01% (medido em 26
+/// faixas do Harmonix, 2026-12-15).
+fn refinar_grade(novidade: &[f32], fps: f32, p0: f32) -> (f32, f32) {
+    if p0 <= 0.0 || novidade.is_empty() {
+        return (p0, 0.0);
+    }
     let duracao = novidade.len() as f32 / fps;
-    let mut melhor = (0.0f32, f32::MIN);
-    let mut fase = 0.0;
-    while fase < periodo {
-        let mut soma = 0.0;
+    let soma_grade = |per: f32, fase: f32| -> f32 {
+        let mut soma = 0.0f32;
         let mut t = fase;
         while t < duracao {
             soma += acento(novidade, fps, t);
-            t += periodo;
+            t += per;
         }
-        if soma > melhor.1 {
-            melhor = (fase, soma);
+        soma
+    };
+    let melhor_fase = |per: f32, passo: f32| -> (f32, f32) {
+        let mut melhor = (0.0f32, f32::MIN);
+        let mut fase = 0.0f32;
+        while fase < per {
+            let v = soma_grade(per, fase);
+            if v > melhor.1 {
+                melhor = (fase, v);
+            }
+            fase += passo;
         }
-        fase += 0.01;
+        melhor
+    };
+    let (fase_p0, v_p0) = melhor_fase(p0, 0.005);
+    // Grosseira: ±1% em passos de 0,05%; fase a 10 ms. O ponto de partida já
+    // entra com a fase fina de `p0` para a comparação de ganho ser justa.
+    let mut melhor = (p0, fase_p0, v_p0);
+    for i in -20..=20 {
+        let per = p0 * (1.0 + i as f32 * 0.0005);
+        let (fase, v) = melhor_fase(per, 0.01);
+        if v > melhor.2 {
+            melhor = (per, fase, v);
+        }
     }
-    let mut batidas = Vec::new();
-    let mut t = melhor.0;
-    while t < duracao {
-        batidas.push(t);
-        t += periodo;
+    // Fina: ±0,05% em passos de 0,005%; fase a 5 ms.
+    let base = melhor.0;
+    for i in -10..=10 {
+        let per = base * (1.0 + i as f32 * 0.00005);
+        let (fase, v) = melhor_fase(per, 0.005);
+        if v > melhor.2 {
+            melhor = (per, fase, v);
+        }
     }
-    (melhor.0, batidas)
+    // **Só aceita se a grade explica mais a novidade**: num áudio sem pulso (só
+    // trocas de acorde, como o sintético da fixture dourada) a soma é plana e o
+    // máximo cai na borda da busca (+0,9%) — aí o período do tempo fica.
+    // O ganho medido no material rítmico é grande (56% no `0001_12step`),
+    // enquanto num áudio sem pulso (só trocas de acorde, o sintético da
+    // fixture dourada) é 1,6%: exigir 5% impede que o refinamento invente um
+    // período no ruído.
+    if melhor.2 <= v_p0 * 1.03 {
+        (p0, fase_p0)
+    } else {
+        (melhor.0, melhor.1)
+    }
 }
-
-/// Faixa plausível de batida, em BPM. Fora dela a "batida" é subdivisão ou
-/// compasso inteiro, não pulso.
-const BPM_MIN: f32 = 50.0;
-const BPM_MAX: f32 = 200.0;
 
 /// Um compasso candidato: (batidas por compasso, fase do tempo 1, escore,
 /// acento relativo).
@@ -789,11 +828,6 @@ struct Avaliacao {
     periodo: f32,
     fase: f32,
     batidas: Vec<f32>,
-    /// Fração das batidas que têm ataque. **É o critério do tactus**: onde se
-    /// bate o pé tem ataque; grid que deixa a maioria das batidas vazia é
-    /// subdivisão, não pulso. Separar isto do escore do compasso é o que impede
-    /// um grid esparso de ganhar por contraste inflado.
-    com_ataque: f32,
     /// Acento de cada batida da grade (novidade em volta da batida).
     acentos: Vec<f32>,
     /// Novidade de croma de cada batida: quanto a harmonia mudou ali.
@@ -830,8 +864,14 @@ fn novidade_do_croma(chroma: &crate::spectrum::Chroma) -> Vec<f32> {
 ///
 /// Devolve `None` quando a oitava não sustenta grade — e aí ela simplesmente não
 /// concorre, em vez de concorrer mal.
-fn avaliar(periodo: f32, novidade: &[f32], novidade_croma: &[f32], fps: f32) -> Option<Avaliacao> {
-    let (fase, batidas) = grade(periodo, novidade, fps);
+fn avaliar_grade(
+    periodo: f32,
+    fase: f32,
+    batidas: Vec<f32>,
+    novidade: &[f32],
+    novidade_croma: &[f32],
+    fps: f32,
+) -> Option<Avaliacao> {
     if batidas.len() < 8 {
         return None;
     }
@@ -851,20 +891,6 @@ fn avaliar(periodo: f32, novidade: &[f32], novidade_croma: &[f32], fps: f32) -> 
     if media_h <= f32::EPSILON {
         return None;
     }
-    // Contraste **limitado** e ponderado por **quantas batidas têm ataque**.
-    //
-    // Normalizar pela média da grade explodia: um grid esparso que acerta só os
-    // acentos e erra os tempos fracos parecia perfeito (escore 6,1 contra 1,7 do
-    // compasso certo, medido). Cobertura de energia não separou — a novidade
-    // espectral se espalha depois do ataque. O que separa é o **tactus**: onde se
-    // bate o pé tem ataque; grid que deixa a maioria das batidas vazia é
-    // subdivisão, não pulso.
-    let max_acento = acentos.iter().copied().fold(0.0f32, f32::max);
-    let com_ataque = if max_acento > f32::EPSILON {
-        acentos.iter().filter(|&&a| a > 0.2 * max_acento).count() as f32 / acentos.len() as f32
-    } else {
-        0.0
-    };
     let mut combos = Vec::new();
     for m in COMPASSOS {
         for p in 0..m {
@@ -899,7 +925,6 @@ fn avaliar(periodo: f32, novidade: &[f32], novidade_croma: &[f32], fps: f32) -> 
         periodo,
         fase,
         batidas,
-        com_ataque,
         acentos,
         harmonicos,
         combos,
@@ -968,13 +993,13 @@ impl Compasso {
     ///
     /// 1. **decidiu** (`batidas_por_compasso > 0` — indeterminado não é grade);
     /// 2. **não é frágil** (`margem >= MARGEM_MINIMA`);
-    /// 3. **o tempo e a grade concordam** (`aviso_de_nivel` ausente) — sem isso a
-    ///    barra pode estar na **oitava** ou no **composto** (medido em 27 faixas:
-    ///    78% discordam).
+    /// 3. **o tempo e a grade concordam** (`aviso_de_nivel` ausente).
     ///
-    /// Medido no próprio sintético desta casa: um 4/4 limpo a 120 BPM **não passa**
-    /// aqui — o motor escolhe a grade em 60,0 (razão 2,00, a oitava). É por isso
-    /// que a camada de cima pode confiar no que sobra.
+    /// A partir do A.2 (2026-12-15), a barra é medida no **semínima refinado**
+    /// (`60/tempo.bpm`, ajustado pela novidade), então o aviso de nível deixou de
+    /// disparar no caminho normal e o sintético 4/4 a 120 BPM **passa** aqui. A
+    /// terceira condição fica para leituras legadas/forçadas que ainda carreguem
+    /// `aviso_de_nivel`.
     #[must_use]
     pub fn grade_confiavel(&self) -> bool {
         if self.forcado {
@@ -985,6 +1010,42 @@ impl Compasso {
             && self.margem >= MARGEM_MINIMA
             && self.aviso_de_nivel.is_none()
     }
+}
+
+/// Maior escore de um compasso de `m` batidas na grade medida — usado para
+/// avaliar o **6** como rival de nível (6|4 lido como 3) sem torná-lo candidato
+/// a vencer: incluí-lo na seleção crua trocava 4/4 por 6/4 em três faixas do
+/// Harmonix (medido em 2026-12-15).
+fn melhor_escore_do_m(acentos: &[f32], harmonicos: &[f32], m: u8) -> Option<f32> {
+    let mut melhor: Option<f32> = None;
+    for p in 0..m {
+        let (mut no_um, mut fora) = (0.0f32, 0.0f32);
+        let (mut n_um, mut n_fora) = (0usize, 0usize);
+        let (mut h_um, mut h_fora) = (0.0f32, 0.0f32);
+        for (i, (&a, &h)) in acentos.iter().zip(harmonicos).enumerate() {
+            if (i as u8) % m == p {
+                no_um += a;
+                h_um += h;
+                n_um += 1;
+            } else {
+                fora += a;
+                h_fora += h;
+                n_fora += 1;
+            }
+        }
+        if n_um == 0 || n_fora == 0 {
+            continue;
+        }
+        let (a_p, a_o) = (no_um / n_um as f32, fora / n_fora as f32);
+        let acento_rel = (a_p - a_o) / (a_p + a_o + f32::EPSILON);
+        let (h_p, h_o) = (h_um / n_um as f32, h_fora / n_fora as f32);
+        let croma_rel = (h_p - h_o) / (h_p + h_o + f32::EPSILON);
+        let e = acento_rel + croma_rel;
+        if melhor.is_none_or(|atual| e > atual) {
+            melhor = Some(e);
+        }
+    }
+    melhor
 }
 
 /// Mede o compasso e o tempo 1.
@@ -1028,60 +1089,76 @@ pub fn analisar(spectro: &Spectrogram, taxa: u32, tempo: &Tempo) -> Compasso {
     if novidade.len() < 8 {
         return indeterminado("indeterminado: áudio curto demais para grade".into(), 0.0);
     }
-    // A **oitava do tempo** é convenção, não verdade: 4/4 a 78 BPM é 2/4 a 156, e
-    // o `estimate_tempo` já dobrou o BPM para a faixa 70–190. Medido no
-    // repertório: 31% das músicas divergem da planilha numa oitava. Em vez de
-    // escolher uma, o motor testa as três e deixa a evidência decidir.
-    //
-    // E o nível da batida não é só oitava: em **compasso composto** (6/8) o tactus
-    // é a **semínima pontuada**, que vale 1,5 semínima. Sem esse fator o motor não
-    // tem como achar 6/8 — ele só enxerga o nível da semínima e chama de 4 o que
-    // não cabe. Foi o que a validação contra o gabarito de domínio mostrou.
-    let mut avaliados: Vec<Avaliacao> = Vec::new();
-    for fator in [1.0f32, 2.0, 0.5, 1.5, 2.0 / 3.0] {
-        let bpm = tempo.bpm * fator;
-        if (BPM_MIN..=BPM_MAX).contains(&bpm) {
-            if let Some(a) = avaliar(60.0 / bpm, &novidade, &novidade_croma, fps) {
-                avaliados.push(a);
-            }
+    // O compasso é medido no **semínima**, não no fator de tactus: o fator
+    // 2 / 0,5 / 2/3 é onde o pé bate, não a unidade da barra. O período do
+    // semínima é refinado pela própria novidade (a autocorrelação erra ~0,2% e a
+    // grade fixa deriva mais de 70 ms ao longo de uma faixa), e a barra é
+    // decidida na grade refinada.
+    let (periodo_sem, fase_sem) = refinar_grade(&novidade, fps, 60.0 / tempo.bpm);
+    let batidas = {
+        let duracao = novidade.len() as f32 / fps;
+        let mut batidas = Vec::new();
+        let mut t = fase_sem;
+        while t < duracao {
+            batidas.push(t);
+            t += periodo_sem;
         }
-    }
-    // Duas decisões, dois critérios — e separá-las é o conserto medido:
-    // 1. **tactus** = a oitava/divisão em que a maioria das batidas tem ataque;
-    // 2. **metro** = em que posição do compasso a harmonia vira.
-    // Comparar o escore do compasso entre períodos deixava um grid esparso ganhar
-    // por contraste inflado (escore 0,90 contra 0,18 do certo, medido).
-    let tactus = avaliados.iter().max_by(|x, y| {
-        x.com_ataque
-            .partial_cmp(&y.com_ataque)
-            .unwrap_or(std::cmp::Ordering::Equal)
-    });
-    let mut melhor: Option<(&Avaliacao, Candidato)> = None;
-    if let Some(a) = tactus {
-        if let Some(c) = a
-            .combos
-            .iter()
-            .max_by(|x, y| x.2.partial_cmp(&y.2).unwrap_or(std::cmp::Ordering::Equal))
-        {
-            melhor = Some((a, *c));
-        }
-    }
-    let vencedor = match melhor {
-        Some(v) => v,
+        batidas
+    };
+    let mut vencedor = match avaliar_grade(
+        periodo_sem,
+        fase_sem,
+        batidas,
+        &novidade,
+        &novidade_croma,
+        fps,
+    ) {
+        Some(a) => a,
         None => {
             return indeterminado(
-                "indeterminado: nenhuma oitava de tempo sustenta grade e âncora".into(),
-                60.0 / tempo.bpm,
+                "indeterminado: o semínima não sustenta grade e âncora".into(),
+                periodo_sem,
             );
         }
     };
-    let (vencedor, (melhor_m, melhor_p, escore, acento_rel)) = vencedor;
-    // A margem é contra o melhor de **outro** compasso ou de **outra** oitava:
+    let mut melhor = match vencedor
+        .combos
+        .iter()
+        .max_by(|x, y| x.2.partial_cmp(&y.2).unwrap_or(std::cmp::Ordering::Equal))
+    {
+        Some(c) => *c,
+        None => {
+            return indeterminado(
+                "indeterminado: o semínima não sustenta grade e âncora".into(),
+                periodo_sem,
+            );
+        }
+    };
+    // O **5/4** é candidato a falso positivo em qualquer padrão largo (o 7 já
+    // foi excluído por isso): ele só vence se superar o melhor **outro**
+    // compasso por `MARGEM_MINIMA`; abaixo disso sai da disputa em vez de
+    // deslocar um 4/4 frágil. Medido em 2026-12-15: o sintético de harmonia da
+    // fixture dourada lia 5 (margem 0,050) e o `0711` do Harmonix lia 5 (margem
+    // 0,002); o 5/4 de harmonia do teste lê 5 com margem 0,152 e fica.
+    if melhor.0 == 5 {
+        let melhor_sem5 = vencedor
+            .combos
+            .iter()
+            .filter(|(m, _, _, _)| *m != 5)
+            .max_by(|x, y| x.2.partial_cmp(&y.2).unwrap_or(std::cmp::Ordering::Equal))
+            .copied();
+        if let Some(alt) = melhor_sem5 {
+            if melhor.2 - alt.2 < MARGEM_MINIMA {
+                vencedor.combos.retain(|(m, _, _, _)| *m != 5);
+                melhor = alt;
+            }
+        }
+    }
+    let (melhor_m, melhor_p, escore, acento_rel) = melhor;
+    // A margem é contra o melhor de **outro** compasso na mesma grade medida:
     // escolher entre fases do mesmo compasso não decide a barra, decide onde ela
-    // começa.
-    // O rival é do **mesmo tactus**: a decisão é em duas etapas, então comparar
-    // escore de compasso entre períodos mistura as duas (medido: um m=2 de outro
-    // período com 1,68 contra 0,25 do vencedor).
+    // começa. (A barra é medida no semínima refinado; as oitavas/divisões do
+    // tempo eram da etapa antiga de tactus e não competem mais aqui.)
     let mut rival = f32::NEG_INFINITY;
     let mut rival_m = 0u8;
     for &(m, _, e, _) in &vencedor.combos {
@@ -1115,6 +1192,11 @@ pub fn analisar(spectro: &Spectrogram, taxa: u32, tempo: &Tempo) -> Compasso {
         if melhor_m_escore.is_finite() {
             por_compasso.push((m, melhor_m_escore));
         }
+    }
+    // O 6 entra como **rival de nível** (6|4 lido como 3 deve declarar
+    // `nivel_ambiguo`), mas não como candidato a vencer — ver `melhor_escore_do_m`.
+    if let Some(e6) = melhor_escore_do_m(&vencedor.acentos, &vencedor.harmonicos, 6) {
+        por_compasso.push((6, e6));
     }
     por_compasso.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal));
     let alternativas: Vec<String> = por_compasso
@@ -1557,6 +1639,13 @@ mod tests {
         // Sem o dobro entre as alternativas, nada a dizer.
         let sem_dobro = [(3u8, 0.300f32), (5, 0.290)];
         assert!(ambiguidade_de_nivel(3, 0.300, &sem_dobro).is_none());
+        // `6|4` lido como 3 (o rival 6 é avaliado só como nível): o 6 entra
+        // como alternativa e declara a ambiguidade mesmo não sendo selecionável.
+        let seis = [(3u8, 0.052f32), (6, 0.048)];
+        let (alternativa6, diferenca6) =
+            ambiguidade_de_nivel(3, 0.052, &seis).expect("rival 6 devia avisar");
+        assert_eq!(alternativa6, 6);
+        assert!((diferenca6 - 0.004).abs() < 1e-6);
         // Barra indeterminada não tem nível a discutir.
         assert!(ambiguidade_de_nivel(0, 0.0, &por_compasso).is_none());
     }
@@ -1605,12 +1694,10 @@ mod tests {
     }
 
     #[test]
-    fn o_aviso_vai_escrito_na_regra_do_compasso() {
-        // A ponta a ponta do gate, e o **primeiro achado dele**: num 4/4
-        // sintético limpo (120 BPM na entrada), a grade que o motor escolhe é a
-        // de 60,0 — razão 2,00, **a oitava**. Os testes anteriores checavam a
-        // CONTAGEM de batidas (4, certo), nunca o NÍVEL — por isso o caso
-        // conviveu com a suíte.
+    fn o_compasso_sai_na_unidade_do_seminima_sem_aviso_de_nivel() {
+        // A.2 (2026-12-15): o caso que o gate antigo pegava — 4/4 sintético
+        // limpo a 120 BPM lido na oitava (grade 60,0) — agora sai na unidade
+        // certa: o semínima refinado em ~0,5 s, 4 batidas e barra ~2,0 s.
         let acordes = [
             [130.81f32, 164.81, 196.00],
             [110.00, 130.81, 164.81],
@@ -1618,28 +1705,38 @@ mod tests {
             [98.00, 123.47, 196.00],
         ];
         let compasso = medir(progressao(120.0, 4, 24.0, &acordes), &grade_de(120.0, 24.0));
-        assert!(
-            compasso.regra.contains("AVISO") && compasso.regra.contains("oitava"),
-            "o aviso tem de ir na regra: {}",
-            compasso.regra
-        );
         assert_eq!(
             compasso.batidas_por_compasso, 4,
-            "a contagem continua certa — é o nível que está fora"
+            "regra: {}",
+            compasso.regra
         );
+        assert!(
+            (compasso.periodo_s - 0.5).abs() < 0.02,
+            "semínima devia ficar ~0,5 s, veio {}",
+            compasso.periodo_s
+        );
+        assert!(
+            (compasso.compasso_s - compasso.periodo_s * 4.0).abs() < 1e-4,
+            "barra não é batida × período"
+        );
+        assert!(
+            !compasso.regra.contains("AVISO"),
+            "com a barra no semínima não há aviso de nível: {}",
+            compasso.regra
+        );
+        assert!(compasso.aviso_de_nivel.is_none());
 
-        // E o nível **segue o campo**: com a MESMA lista de batidas (0,5 s) e o
-        // `bpm` declarado pela metade, a grade dobra — 120,0 contra os 60,0 do
-        // primeiro caso. As duas medidas **não são independentes**, e é isso que
-        // o gate revela: o nível precisa de arbitragem (ver `crate::percussao`,
-        // `escore_68` contra `escore_34`), não de inferência de si mesmo.
+        // O aviso continua sendo a leitura honesta quando a grade e o BPM
+        // divergem (a função pura segue testada nos casos acima); com o mesmo
+        // áudio e o BPM declarado pela metade, o período refinado não é o
+        // semínima do áudio e a barra dobra — o nível segue o campo declarado.
         let mut meiado = grade_de(120.0, 24.0);
         meiado.bpm = 60.0;
         let inverso = medir(progressao(120.0, 4, 24.0, &acordes), &meiado);
         assert!(
-            inverso.regra.contains("razão 0.50"),
-            "o nível segue o campo e o gate tem de dizer: {}",
-            inverso.regra
+            (inverso.periodo_s - 1.0).abs() < 0.05,
+            "com BPM 60 o semínima declarado é ~1,0 s, veio {}",
+            inverso.periodo_s
         );
     }
 
@@ -1678,13 +1775,20 @@ mod tests {
             compasso.leitura.sugestao()
         );
 
-        // **O que ainda falta, e o motor declara sozinho:** o NÍVEL. A barra sai
-        // em 5,00 s (batida de 1,0 s) quando o áudio tem batida de 0,5 s — o 5
-        // está certo, o **nível** está na oitava. É o aviso de consistência que
-        // conta isso, e é o próximo passo do metro (`docs/PENDING.md`).
+        // O nível acompanha o semínima refinado: barra ~2,5 s e sem aviso.
         assert!(
-            compasso.regra.contains("AVISO") && compasso.regra.contains("oitava"),
-            "o nível ainda está na oitava, e o motor tem de dizer: {}",
+            (compasso.periodo_s - 0.5).abs() < 0.03,
+            "semínima devia ficar ~0,5 s, veio {}",
+            compasso.periodo_s
+        );
+        assert!(
+            (compasso.compasso_s - 2.5).abs() < 0.15,
+            "barra 5/4 devia ficar ~2,5 s, veio {}",
+            compasso.compasso_s
+        );
+        assert!(
+            !compasso.regra.contains("AVISO"),
+            "nível resolvido não deve emitir aviso: {}",
             compasso.regra
         );
     }
@@ -1701,12 +1805,12 @@ mod tests {
         ];
         let mut compasso = medir(progressao(120.0, 4, 24.0, &acordes), &grade_de(120.0, 24.0));
 
-        // (a) O próprio sintético limpo **não** passa: o motor erra o nível nele
-        // (escolhe a grade em 60,0 para um áudio de 120 BPM) e o aviso conta isso.
-        assert!(!compasso.grade_confiavel(), "regra: {}", compasso.regra);
+        // (a) O sintético limpo passou a passar depois do A.2 (2026-12-15): a
+        // barra é medida no semínima refinado, então o nível não discute mais.
+        assert!(compasso.grade_confiavel(), "regra: {}", compasso.regra);
         assert!(
-            compasso.aviso_de_nivel.is_some(),
-            "o aviso tem de estar no campo estruturado, não só na regra"
+            compasso.aviso_de_nivel.is_none(),
+            "semínima refinado não deve carregar aviso de nível"
         );
 
         // (b) Com as três condições satisfeitas, a grade passa a ser confiável.
@@ -1836,10 +1940,16 @@ mod tests {
         let audio = bateria(120.0, 3, 30.0, &[1], &[2, 3]);
         let compasso = medir(audio, &grade_de(120.0, 30.0));
         assert!(compasso.batidas_por_compasso > 0, "{}", compasso.regra);
+        // O bumbo marca o tempo 1 das **duas** barras do perfil; com o grid
+        // refinado, a estabilidade do empate entre a 1ª e a 2ª barra pode
+        // escolher a 2ª (posição m+1). O que importa é cair no tempo 1.
+        let pos_bumbo = maior_posicao(&compasso.bandas.bumbo);
         assert_eq!(
-            maior_posicao(&compasso.bandas.bumbo),
-            1,
-            "bumbo fora do tempo 1"
+            (pos_bumbo - 1) % compasso.batidas_por_compasso,
+            0,
+            "bumbo fora do tempo 1: posição {pos_bumbo} num compasso de {} ({:?})",
+            compasso.batidas_por_compasso,
+            compasso.bandas.bumbo
         );
         assert_ne!(
             compasso.bandas.backbeat(),

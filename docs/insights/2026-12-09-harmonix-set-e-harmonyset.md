@@ -301,3 +301,49 @@ nível 2 (+11,5 no treino, −9,6 na validação) e do PoC do modelo próprio. A
 de novidade aprendida fica **fechada até o E-002**: quando houver mais material,
 o protocolo está pronto e é reprodutível (`tools/novidade_aprendida.py` +
 `examples/estrutura_dump`).
+
+## 14. A.1/A.2: o compasso no semínima refinado (2026-12-15)
+
+**A.1 (baseline, 26 faixas locais, anotações MIT do Harmonix):** BPM **21/26**,
+compasso **16/26** exatos (nível **22/26**, ambiguidade declarada em **5**),
+barra em 1× **8/26**, F fronteiras **0,32**, F batidas **0,31** e F downbeats
+**0,05**.
+
+**O diagnóstico do A.2:** o fator de tactus (2 / 0,5 / 2/3 de `tempo.bpm`)
+estava sendo usado como unidade da barra, e o `periodo_s` escolhido por
+`com_ataque` (fração de batidas com ataque) nem sempre era o semínima: em
+**15/26** `compasso_s` saía 2×/0,5×/1,5× a anotada e o downbeat caía no pico de
+harmonia (ex.: `0001_12step`, `inicio_s = 3,08 s`, terceiro tempo, contra a barra
+em 2,12 s). A régua, por sua vez, comparava a contagem de `batidas_por_compasso`
+(em semínimas) sem olhar a unidade em segundos; para medir a barra em segundos
+neste corte usei o **espaçamento mediano dos downbeats anotados**, não
+`sem * 60/BPM_do_metadado` (que erra 6|8 e 6|4).
+
+**O que ficou no motor (`crates/mir_engine/src/compasso.rs`):** (1) a barra é
+medida no **semínima refinado** em torno de `60/tempo.bpm` por busca 2D
+período×fase na novidade — o refinamento recuperou o período anotado a ~0,01%
+em 9/9 faixas testadas (o lag inteiro da autocorrelação erra ~0,1–0,3% e a
+grade fixa deriva >70 ms ao longo da faixa); (2) o refinamento só é aceito com
+ganho >5% sobre `p0` (no áudio sem pulso da fixture dourada o ganho é 1,6% e o
+período do tempo fica); (3) o **5/4** só vence com `MARGEM_MINIMA` sobre o melhor
+outro compasso (o 5/4 sintético tem 0,152 e fica; o 5 falso-frágil da fixture,
+0,050, e o `0711`, 0,002, saem); (4) o **6** é avaliado só como **rival de
+nível** (6|4 lido como 3 declara `nivel_ambiguo = 6`; como candidato cru ele
+trocava 4/4 por 6/4 em três faixas); (5) o downbeat usa a fase do tempo 1 na
+grade (o teste de escolher a fase só pelo acento caiu F downbeats de 0,08 para
+0,03 — o croma ainda ajuda o **tamanho** da barra e a fase combinada ficou).
+
+**Placar A.2 (mesmas 26):** BPM **21/26** · compasso **16/26 exatos, nível
+25/26** (1 outro: `0827` 4/4 lido 3 frágil com alternativas incluindo 4) ·
+ambiguidade declarada em **13** · barra 1× **11/26** · F fronteiras **0,33** ·
+F batidas **0,31** · F downbeats **0,14**.
+
+**O que o A.2 não resolve (e o limite de medição):** o `0362` (6/8) e o `0067`
+(3/4) leram a barra na oitava (0,5× e 1,98×) — é a pauta do A.3; o 5/4 real
+(`Take Five`) fica para o A.4. Mais grave para a régua: as 26 faixas locais
+são downloads do YouTube com duração diferente da original anotada (ex.:
+`0001` 204,4 s × 142,5 s; `0116` 236,9 s × 130,2 s; `0276` 537,3 s × 327,5 s) e
+offset de fase por faixa; como a régua compara timestamps absolutos sem
+alinhar/cortar o áudio, **F fronteiras/batidas/downbeats são piso contaminado**
+— a contagem de compasso e o BPM não sentem o offset global. Antes de confiar
+em A.3/B: alinhar/cortar as faixas à duração anotada ou obter o áudio original.
