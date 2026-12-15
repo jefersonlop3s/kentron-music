@@ -1,4 +1,10 @@
 # Changelog
+## [feat] A oferta de "Enviar à banda" ao salvar uma cifra nova (2026-12-15)
+
+Ao colar ou importar de arquivo uma cifra, a barra que diz "importada" ganha, numa banda, o botão "Enviar à banda"; nunca envia sozinha
+(sem toque a barra some e nada sai) e fora de uma banda nada muda. Só a cifra de id inédito se oferece. O botão usa o mesmo envio da leitura
+(sem superfície nova, sem chave de tradução nova). 13 testes e 12 mutações pegas. Aberto: a cifra gerada de áudio não é oferecida, e colar um
+título que já existe regrava a obra em silêncio (anterior; no PENDING).
 ## [docs] ADR-0039 aceita pelo dono: o enviar à banda passa de proposta a decisão (2026-12-15)
 
 O dono respondeu "ADR-0039 aceita": a ADR vale como redigida (nome "Enviar à banda", postura só dentro da banda fechada, obra nova

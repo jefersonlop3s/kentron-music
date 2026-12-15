@@ -106,7 +106,8 @@ A engenharia construiu a função **antes do aceite**, por pedido do dono de que
 
 - **Ponto 5, o limite:** ficou em **12 KiB de texto** (aceito), e o pior formato dele no quadro da conversa (aspas e quebras dobram no JSON) tem de caber em **15 KiB**; o 16 KiB da proposta era o do quadro, não o do texto. Conferir com as cifras reais da banda segue aberto, e, se não servir, a evolução em várias partes sobe de prioridade.
 - **Backup e Restaurar:** nenhum arquivo de código ou de teste deles mudou (`git diff main..HEAD --name-only` só acha a nota na ADR-0034).
-- **Não feito:** oferecer o envio ao salvar uma cifra nova (hoje o botão está na leitura e no editor da agenda); a tela para o músico **decidir** sobre a cifra retida (hoje ela só é mostrada); a caixa é **só de memória** (âncora nova começa vazia); nenhuma prova em aparelho físico.
+- **A oferta ao salvar (regra 3) está feita** (2026-12-15): ao **colar** ou **importar de arquivo** uma cifra nova, a barra que diz "importada" ganha, numa banda, o botão **Enviar à banda**; **nunca envia sozinha** (sem toque a barra some e nada sai) e fora de uma banda a frase sai como sempre. Só a cifra de id inédito se oferece: colar de novo um título que já existe troca a obra (ver o PENDING) e isso não vai à banda. Provada em `test/oferta_ao_salvar_test.dart` (13 testes) e por 12 mutações. **Fora da oferta, por ora:** a cifra que o app **gera** da análise de um áudio (a leitura a manda pelo botão dela).
+- **Não feito:** a tela para o músico **decidir** sobre a cifra retida (hoje ela só é mostrada); a caixa é **só de memória** (âncora nova começa vazia); nenhuma prova em aparelho físico.
 
 ## Referências
 
