@@ -31,6 +31,9 @@ const int paginaDaLista = 24;
 /// por engano chegaria ao disco de todos.
 final RegExp _padraoDeId = RegExp(r'^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$');
 
+/// Diz se [id] serve de id de obra ou de evento para a caixa.
+bool idDeCifraValido(String id) => _padraoDeId.hasMatch(id);
+
 enum TipoDeEnvio {
   obra('obra'),
   evento('evento');
@@ -131,7 +134,7 @@ MotivoDaRecusa? validarEnvio({
   required String id,
   required String conteudo,
 }) {
-  if (!_padraoDeId.hasMatch(id)) return MotivoDaRecusa.idInvalido;
+  if (!idDeCifraValido(id)) return MotivoDaRecusa.idInvalido;
   if (conteudo.trim().isEmpty || conteudo.contains('\u0000')) {
     return MotivoDaRecusa.conteudoInvalido;
   }

@@ -404,6 +404,34 @@ MUT = [
  ('o membro pede sempre a primeira página', 'cifras', 'transporte_da_banda.dart',
   [('buscar: (int cursor) => listarCifras(desde: cursor),', 'buscar: (int cursor) => listarCifras(desde: 0),')]),
 
+ # ---- ADR-0039: o que o aparelho faz com o que a banda mandou
+ ('o aparelho sobrescreve a obra que já tem', 'recebidas', 'cifras_recebidas.dart',
+  [('if (ids.contains(envio.id)) {', 'if (false) {')]),
+ ('a obra diferente conta como igual', 'recebidas', 'cifras_recebidas.dart',
+  [('destino: atual == envio.conteudo', 'destino: true')]),
+ ('a obra igual conta como retida', 'recebidas', 'cifras_recebidas.dart',
+  [('destino: atual == envio.conteudo', 'destino: false')]),
+ ('o aparelho acredita na âncora e não confere o id', 'recebidas', 'cifras_recebidas.dart',
+  [('if (recusa != null) {', 'if (recusa != null && 1 > 2) {')]),
+ ('o evento aceita o id de outra entrada', 'recebidas', 'cifras_recebidas.dart',
+  [('if (evento == null || evento.id != envio.id) {', 'if (evento == null) {')]),
+ ('o evento entra sem as obras dele', 'recebidas', 'cifras_recebidas.dart',
+  [('if (faltam.isNotEmpty) {', 'if (false) {')]),
+ ('o evento igual conta como retido', 'recebidas', 'cifras_recebidas.dart',
+  [('eventoParaTexto(jaTem.first) == evento.paraTexto()', 'false')]),
+ ('o evento diferente conta como igual', 'recebidas', 'cifras_recebidas.dart',
+  [('eventoParaTexto(jaTem.first) == evento.paraTexto()', 'true')]),
+ ('o aparelho sobrescreve o evento que já tem', 'recebidas', 'cifras_recebidas.dart',
+  [('if (jaTem.isNotEmpty) {', 'if (false) {')]),
+ ('o evento com obra de id estranho passa', 'recebidas', 'cifras_recebidas.dart',
+  [('if (!idDeCifraValido(e.songId)) {', 'if (false) {')]),
+ ('o tom do evento se perde no caminho', 'recebidas', 'cifras_recebidas.dart',
+  [("'tom': e.tom,\n        'atribuicoes': <Map<String, Object?>>[\n          for (final AtribuicaoAgenda a in e.atribuicoes)\n            <String, Object?>{'papel': a.papel, 'nomes': a.nomes},\n        ],\n      },\n  ],\n  'participantes': <Map<String, Object?>>[\n    for (final ParticipanteAgenda p in evento.participantes)", "'tom': null,\n        'atribuicoes': <Map<String, Object?>>[\n          for (final AtribuicaoAgenda a in e.atribuicoes)\n            <String, Object?>{'papel': a.papel, 'nomes': a.nomes},\n        ],\n      },\n  ],\n  'participantes': <Map<String, Object?>>[\n    for (final ParticipanteAgenda p in evento.participantes)")]),
+ ('uma falha ao gravar derruba o app', 'recebidas', 'cifras_recebidas.dart',
+  [('} on Object catch (erro) {', '} on FormatException catch (erro) {')]),
+ ('a biblioteca sem índice derruba o aplicador', 'recebidas', 'cifras_recebidas.dart',
+  [('} on Object {\n      // Biblioteca sem índice ainda', '} on FormatException {\n      // Biblioteca sem índice ainda')]),
+
  # ---- F5.3c: o ACK só vale para quem tem a obra
  ('a falta de obra não é lida pelo decodificador', 'sessao', 'sessao_mesh.dart',
   [("      if (tipo == 'falta') {\n", '      if (false) {\n')]),
@@ -564,7 +592,7 @@ MUT = [
   [('      selection: TextSelection.collapsed(offset: antes),', '      selection: TextSelection.collapsed(offset: limpo.length),')]),
 ]
 
-DIRS = {'dart': DART, 'envio': DART, 'rust': RUST, 'app': DART, 'tela': DART, 'sessao': DART, 'cifras': DART, 'permissoes': APP}
+DIRS = {'dart': DART, 'envio': DART, 'rust': RUST, 'app': DART, 'tela': DART, 'sessao': DART, 'cifras': DART, 'recebidas': DART, 'permissoes': APP}
 
 
 def rodar(grupo):
@@ -585,6 +613,9 @@ def rodar(grupo):
         cwd = APP
     elif grupo == 'cifras':
         cmd = ['flutter', 'test', 'test/cifras_da_banda_test.dart', 'test/cifras_pela_ancora_test.dart']
+        cwd = APP
+    elif grupo == 'recebidas':
+        cmd = ['flutter', 'test', 'test/cifras_recebidas_test.dart']
         cwd = APP
     elif grupo == 'permissoes':
         cmd = ['flutter', 'test', 'test/permissoes_das_plataformas_test.dart']
@@ -626,7 +657,7 @@ if '--ancoras' in sys.argv:
     print('âncoras:', 'ok' if not ruins else f'{ruins} ruim(ns)')
     sys.exit(1 if ruins else 0)
 
-GRUPOS = ('envio', 'dart', 'rust', 'app', 'tela', 'sessao', 'cifras', 'permissoes')
+GRUPOS = ('envio', 'dart', 'rust', 'app', 'tela', 'sessao', 'cifras', 'recebidas', 'permissoes')
 SO = sys.argv[sys.argv.index('--so') + 1] if '--so' in sys.argv else ''
 if '--grupo' in sys.argv:
     GRUPOS = (sys.argv[sys.argv.index('--grupo') + 1],)
