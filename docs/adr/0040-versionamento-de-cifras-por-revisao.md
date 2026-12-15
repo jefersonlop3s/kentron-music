@@ -1,6 +1,6 @@
 # ADR-0040: Versionamento de cifras: cada gravação da cifra é uma revisão que fica, e a obra aponta qual está em uso
 
-**Status**: **Proposto** (2026-12-15), a pedido do dono ("Precisamos de um método de versionamento de cifras"), que citou dois itens abertos do PENDING: a cifra colada com título que já existe e a cifra gerada da análise de áudio. O método, os números e os pontos da seção "O que esta ADR ainda não decide" aguardam o "aceito" dele. Nada foi implementado.
+**Status**: **Aceito** pelo dono em 2026-12-15 ("ADR-0040 aceita, siga as recomendações"): vale a redação, e os sete pontos ficam **decididos como recomendados**. Proposto no mesmo dia, a pedido do dono ("Precisamos de um método de versionamento de cifras"), que citou dois itens abertos do PENDING: a cifra colada com título que já existe e a cifra gerada da análise de áudio. **Nada foi implementado.**
 **Data**: 2026-12-15
 **Repositório(s) afetado(s)**: kentron-music
 **Épico**: [E-006 · Palco conectado](../epics/E-006-palco-conectado.md) (F5.1, o conteúdo do evento)
@@ -65,9 +65,9 @@ O que já existe e esta ADR **não muda**: o bundle (`song.cho`, `meta.json`, `s
 - O histórico guarda as **últimas 20 revisões por obra** e **sempre**: a atual, as recebidas da banda ainda não decididas e as marcadas pelo músico como fixas. O corte é um número a confirmar (ponto 4).
 - Não medi o tamanho de uma biblioteca real: os 7 arquivos `.cho` do repositório são fixtures (mediana de 253 bytes, maior de 554) e **não representam** uma cifra de verdade. Como **estimativa, não medida**: 5 KB por revisão × 20 × 313 obras (o repertório do dono) dá cerca de **31 MB**, pequeno diante dos stems, que o Backup já trata como o que pesa (ADR-0034).
 
-## O que esta ADR ainda não decide
+## Os sete pontos, decididos como recomendados
 
-Pontos que o dono precisa responder; a recomendação de cada um já está na Decisão.
+O dono aceitou a recomendação de cada ponto em 2026-12-15 ("siga as recomendações"): vale o que está escrito abaixo e na Decisão.
 
 1. **A palavra.** "Revisão" (proposta, para não colidir com a "versão" da ADR-0025) ou outra que o dono prefira na tela.
 2. **Colar sobre uma obra que existe.** Proposta: a nova passa a ser a atual e a tela avisa que a anterior ficou guardada, com um toque para voltar (a tabela do ponto 4). A alternativa é **perguntar antes** de trocar, o que é mais seguro e mais chato.
@@ -77,7 +77,7 @@ Pontos que o dono precisa responder; a recomendação de cada um já está na De
 6. **O autor aparece na revisão** com o nome do membro da banda. Proposta: sim, na lista de revisões, porque é o que diz "quem mudou isso".
 7. **Evento e agenda** (a mesma ideia para o evento que a banda recebe, hoje também retido por texto igual): fica **fora desta ADR** e pode ganhar a sua depois.
 
-## Fatias (quando aceita)
+## Fatias (nenhuma feita)
 
 1. **Núcleo (Rust, `notation_bundle`)**: o modelo da revisão, o esquema 4 com a migração, a operação única de gravar, o inventário declarando `revisoes/`, provas negativas e mutações.
 2. **Ponte e escritores**: os cinco escritores passam pela operação única; funções para listar, comparar e voltar; bindings regerados.

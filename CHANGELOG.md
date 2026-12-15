@@ -1,4 +1,7 @@
 # Changelog
+## [docs] ADR-0040 aceita: o versionamento de cifras por revisão (2026-12-15)
+
+O dono aceitou a ADR-0040 e mandou seguir as recomendações dos sete pontos: a cifra colada sobre uma obra que existe vira revisão nova com aviso e volta em um toque; a cifra gerada nunca troca trabalho humano sozinha; a atualização da banda que parte da minha pergunta por padrão; 20 revisões por obra, com apagar uma a uma; o autor aparece na revisão; evento e agenda ficam fora. Nada implementado: são cinco fatias, e a primeira é o núcleo em Rust.
 ## [docs] ADR-0040 proposta: versionamento de cifras por revisão (2026-12-15)
 
 A pedido do dono. Cada gravação da cifra vira uma revisão (retrato imutável, identificado pelo hash do texto), a obra aponta qual está em uso, e a cifra que chega da banda entra no histórico em vez de ficar retida: a decisão passa a ser só qual fica em uso, e sai a cópia `<id>-minha`. Responde a cifra colada com título que já existe e a cifra gerada da análise. Aguarda o aceite; nada implementado.
