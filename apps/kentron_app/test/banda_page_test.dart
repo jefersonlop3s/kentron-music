@@ -26,6 +26,7 @@ Future<BandaFalsa> _montar(
   void Function(BandaFalsa)? estado,
   Future<String?> Function()? lerQr,
   bool camera = false,
+  String nomeDoAparelho = 'iPhone',
   Size tela = const Size(600, 2400),
   // Indicador de progresso infinito (restaurando, conectando) nunca "assenta".
   bool assentar = true,
@@ -42,7 +43,7 @@ Future<BandaFalsa> _montar(
         banda: banda,
         lerQr: (_) async => lerQr?.call(),
         cameraDisponivel: camera,
-        nomeDoAparelhoPadrao: 'iPhone',
+        nomeDoAparelhoPadrao: nomeDoAparelho,
       ),
     ),
   );
@@ -163,6 +164,74 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(banda.chamadas, <String>['criar(Louvor|iPhone)']);
+    });
+
+    testWidgets('os nomes cabem no limite do núcleo, contado em bytes', (
+      tester,
+    ) async {
+      // 20 letras com acento: 40 bytes, mais que os 32 do nome do aparelho.
+      final banda = await _montar(tester, nomeDoAparelho: 'ç' * 20);
+      await tester.tap(find.byKey(const Key('banda-criar')));
+      await tester.pumpAndSettle();
+
+      String texto(String chave) =>
+          tester.widget<TextField>(find.byKey(Key(chave))).controller!.text;
+      expect(
+        texto('banda-campo-nome-do-aparelho'),
+        'ç' * 16,
+        reason: 'o nome sugerido é cortado em 32 bytes, sem partir uma letra',
+      );
+
+      await tester.enterText(
+        find.byKey(const Key('banda-campo-nome-da-banda')),
+        'á' * 40,
+      );
+      await tester.enterText(
+        find.byKey(const Key('banda-campo-nome-do-aparelho')),
+        'é' * 40,
+      );
+      await tester.pump();
+      expect(texto('banda-campo-nome-da-banda'), 'á' * 24, reason: '48 bytes');
+      expect(
+        texto('banda-campo-nome-do-aparelho'),
+        'é' * 16,
+        reason: '32 bytes',
+      );
+
+      await tester.tap(find.byKey(const Key('banda-criar-confirmar')));
+      await tester.pumpAndSettle();
+      expect(banda.chamadas, <String>['criar(${'á' * 24}|${'é' * 16})']);
+    });
+
+    testWidgets('quem entra também não passa do limite do nome', (
+      tester,
+    ) async {
+      final banda = await _montar(tester);
+      await tester.tap(find.byKey(const Key('banda-entrar')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('banda-campo-nome-do-aparelho')),
+        '${'x' * 31}ãb',
+      );
+      await tester.enterText(
+        find.byKey(const Key('banda-campo-convite')),
+        'kentron://banda/1/abc',
+      );
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('banda-entrar-confirmar')));
+      await tester.pumpAndSettle();
+      expect(banda.chamadas, <String>[
+        'entrar(kentron://banda/1/abc|${'x' * 31})',
+      ], reason: 'o "ã" teria o byte 32 e 33: a letra inteira fica de fora');
+    });
+
+    test('cortarEmBytes não parte a letra nem mexe no que cabe', () {
+      expect(cortarEmBytes('abc', 3), 'abc');
+      expect(cortarEmBytes('abcd', 3), 'abc');
+      expect(cortarEmBytes('aã', 2), 'a', reason: 'ã tem 2 bytes');
+      expect(cortarEmBytes('aã', 3), 'aã');
+      expect(cortarEmBytes('a😀', 4), 'a', reason: 'o emoji tem 4 bytes');
+      expect(cortarEmBytes('', 5), '');
     });
 
     testWidgets('cancelar o diálogo não cria nada', (tester) async {

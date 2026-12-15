@@ -1,3 +1,4 @@
+import 'dart:convert' show utf8;
 import 'dart:io' show Platform;
 
 import 'package:core_l10n/core_l10n.dart';
@@ -44,9 +45,10 @@ class BandaPage extends StatelessWidget {
 
   String get _nomeSugerido {
     final dado = nomeDoAparelhoPadrao;
-    if (dado != null) return dado;
+    if (dado != null) return cortarEmBytes(dado, nomeDoAparelhoMaxBytes);
     try {
-      return Platform.localHostname;
+      // O nome da máquina pode passar do limite ("MacBook Pro de Jeferson ...").
+      return cortarEmBytes(Platform.localHostname, nomeDoAparelhoMaxBytes);
     } on Object {
       return '';
     }
@@ -103,6 +105,50 @@ Future<void> _agir(BuildContext context, Future<void> Function() acao) async {
     await acao();
   } on Object catch (erro) {
     mensageiro.showSnackBar(SnackBar(content: Text(textoDaFalha(l10n, erro))));
+  }
+}
+
+/// O limite do nome do aparelho no núcleo (`NOME_DO_APARELHO_MAX`), em **bytes**.
+const nomeDoAparelhoMaxBytes = 32;
+
+/// O limite do nome da banda no núcleo (`NOME_DA_BANDA_MAX`), em **bytes**.
+const nomeDaBandaMaxBytes = 48;
+
+/// Corta [texto] em [max] bytes de UTF-8 sem partir uma letra ao meio. O núcleo
+/// conta bytes, não letras: "Teclado da Zélia" tem 16 letras e 17 bytes, e um
+/// nome só com acentos passa de 32 bytes bem antes de 32 letras. Sem este corte,
+/// quem passa do limite só descobre depois de confirmar, numa faixa de erro.
+String cortarEmBytes(String texto, int max) {
+  if (utf8.encode(texto).length <= max) return texto;
+  final saida = StringBuffer();
+  var bytes = 0;
+  for (final letra in texto.runes) {
+    final tamanho = utf8.encode(String.fromCharCode(letra)).length;
+    if (bytes + tamanho > max) break;
+    bytes += tamanho;
+    saida.writeCharCode(letra);
+  }
+  return saida.toString();
+}
+
+/// Limita o campo a [max] bytes de UTF-8; o que passa é cortado, inclusive numa
+/// colagem.
+class LimiteDeBytes extends TextInputFormatter {
+  const LimiteDeBytes(this.max);
+
+  final int max;
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue antigo,
+    TextEditingValue novo,
+  ) {
+    final cortado = cortarEmBytes(novo.text, max);
+    if (cortado == novo.text) return novo;
+    return TextEditingValue(
+      text: cortado,
+      selection: TextSelection.collapsed(offset: cortado.length),
+    );
   }
 }
 
@@ -915,6 +961,9 @@ class _DialogoDeCriarState extends State<_DialogoDeCriar> {
             key: const Key('banda-campo-nome-da-banda'),
             controller: _banda,
             autofocus: true,
+            inputFormatters: const <TextInputFormatter>[
+              LimiteDeBytes(nomeDaBandaMaxBytes),
+            ],
             decoration: InputDecoration(labelText: l10n.bandaNomeDaBanda),
             onChanged: (_) => setState(() {}),
           ),
@@ -922,6 +971,9 @@ class _DialogoDeCriarState extends State<_DialogoDeCriar> {
           TextField(
             key: const Key('banda-campo-nome-do-aparelho'),
             controller: _aparelho,
+            inputFormatters: const <TextInputFormatter>[
+              LimiteDeBytes(nomeDoAparelhoMaxBytes),
+            ],
             decoration: InputDecoration(labelText: l10n.bandaNomeDoAparelho),
             onChanged: (_) => setState(() {}),
           ),
@@ -996,6 +1048,9 @@ class _DialogoDeEntrarState extends State<_DialogoDeEntrar> {
             TextField(
               key: const Key('banda-campo-nome-do-aparelho'),
               controller: _aparelho,
+              inputFormatters: const <TextInputFormatter>[
+                LimiteDeBytes(nomeDoAparelhoMaxBytes),
+              ],
               decoration: InputDecoration(labelText: l10n.bandaNomeDoAparelho),
               onChanged: (_) => setState(() {}),
             ),

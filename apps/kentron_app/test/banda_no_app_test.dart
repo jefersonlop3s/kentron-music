@@ -8,6 +8,8 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/src/rust/banda.dart';
 import 'package:kentron_app/src/stage/banda_no_app.dart';
+import 'package:kentron_app/src/stage/banda_page.dart'
+    show nomeDaBandaMaxBytes, nomeDoAparelhoMaxBytes;
 import 'package:kentron_app/src/stage/cofre_da_banda.dart';
 import 'package:kentron_app/src/stage/pareamento_da_banda.dart';
 
@@ -200,6 +202,32 @@ void main() {
         );
       },
     );
+
+    test('os limites de nome da tela são os do núcleo (em bytes)', () async {
+      // Se o núcleo mudar o limite, a tela precisa mudar junto: este teste usa a
+      // ponte real, no limite exato e um byte acima.
+      final no = await aparelho();
+      await expectLater(
+        no.banda.criar(
+          nomeDaBanda: 'b' * (nomeDaBandaMaxBytes + 1),
+          nomeDoAparelho: 'a',
+        ),
+        throwsA(anything),
+      );
+      await expectLater(
+        no.banda.criar(
+          nomeDaBanda: 'b',
+          nomeDoAparelho: 'a' * (nomeDoAparelhoMaxBytes + 1),
+        ),
+        throwsA(anything),
+      );
+      expect(no.banda.papel, PapelNaBanda.nenhum);
+      await no.banda.criar(
+        nomeDaBanda: 'b' * nomeDaBandaMaxBytes,
+        nomeDoAparelho: 'a' * nomeDoAparelhoMaxBytes,
+      );
+      expect(no.banda.papel, PapelNaBanda.ancora);
+    });
 
     test('uma banda por aparelho: criar de novo é recusado', () async {
       final a = await bandaCriada();
