@@ -1,4 +1,8 @@
 # Changelog
+## [fix] Compasso: ternário na oitava certa (3/4 × 6/8), sugestão preservada e detector de compassos alternados (A.3, 2026-12-15)
+
+O A.3 corrige os dois alvos do Harmonix e fecha a resposta para alternados. **Arbitragem de oitava do ternário**: leitura de 3 tempos testa as oitavas do semínima (metade/igual/dobro) com barra plausível e fica com a que explica mais; empate dentro de `MARGEM_MINIMA` fica com a barra menor. `0362` (6/8) passa a 3 batidas/barra 2,38 s (1×), sugestão 6/8; `0067` (3/4) a 3 batidas/barra 1,08 s (1×), sugestão 3/4. **Reconciliação**: a leitura do envelope não é mais sobrescrita pela percussão (antes 19/26 barras fora da anotada; sugestão de nome 6→14/26); o bumbo×caixa entra como evidência no texto. **Alternados**: novo `Compasso::metrica_instavel` (blocos de 8 compassos; outro compasso com evidência forte em ≥1/3 dos blocos ⇒ `grade_confiavel=false`); *Our Film* fica 3 batidas, margem 0,010, instável em 23/40 blocos, sem grade; nos 26 regulares só `0538`/`0651`, já frágeis. Placar nas 26 cortadas: BPM 22/26, compasso 16/26 exatos e nível 26/26, ambiguidade 11, barra 1× 14/26 (era 12), F fronteiras 0,35, F batidas 0,32, F downbeats 0,14. `mir_engine` 234 testes (os dois sintéticos antes ignorados rodam), clippy/fmt/FFI check limpos.
+
 ## [docs] Registrado o pedido do editor nativo de cifras e da correção no estudo e na geração (2026-12-15)
 
 A pedido do dono. Nada implementado e sem ADR ainda: o PENDING traz os três lugares (editar, corrigir no estudo, corrigir a cifra gerada), a regra que a ADR-0040 já impõe (todo salvar passa pela operação única, e a gerada não troca trabalho humano sozinha) e as três perguntas que faltam responder antes da ADR.
