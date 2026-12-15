@@ -219,6 +219,34 @@ void main() {
     });
   });
 
+  group('a guarda de quem publica', () {
+    testWidgets('perdeu a condução com o menu aberto: não publica', (
+      tester,
+    ) async {
+      final cena = await _montar(tester, naBanda: true, conduz: true);
+      await _abrirMenuDaRede(tester);
+      expect(find.text('Publish this session'), findsOneWidget);
+
+      cena.banda.mudar(() => cena.banda.possoPublicar = false);
+      await tester.tap(find.text('Publish this session'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(
+          'Only the anchor or the musician leading can publish the session.',
+        ),
+        findsOneWidget,
+        reason: 'o botão ainda estava na tela, mas a guarda recusa',
+      );
+      await _abrirMenuDaRede(tester);
+      expect(
+        find.text('Turn off network'),
+        findsNothing,
+        reason: 'nenhuma rede foi ligada',
+      );
+    });
+  });
+
   group('o transporte é da banda', () {
     testWidgets('desligar a rede da leitura não fecha o transporte da banda', (
       tester,

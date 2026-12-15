@@ -18,9 +18,15 @@ import 'suporte/ponte_real.dart';
 class _CofreQueFalha extends CofreEmMemoria {
   bool falhar = false;
 
+  /// Falha só ao gravar esta chave (a identidade do aparelho grava; o estado da
+  /// banda não). `null`: falha em qualquer uma.
+  String? soNaChave;
+
   @override
   Future<void> gravar(String chave, Uint8List valor) async {
-    if (falhar) throw const ErroDeCofre('o cofre do sistema não gravou: teste');
+    if (falhar && (soNaChave == null || soNaChave == chave)) {
+      throw const ErroDeCofre('o cofre do sistema não gravou: teste');
+    }
     await super.gravar(chave, valor);
   }
 }
@@ -37,12 +43,13 @@ class _Aparelho {
     CofreEmMemoria? cofre,
     Duration esperaDaAprovacao = const Duration(seconds: 8),
     List<(InternetAddress, int)>? destinosDoFarol,
+    int Function()? agora,
   }) async {
     final c = cofre ?? CofreEmMemoria();
     final porta = await portaUdpLivreDoAparelho();
     return _Aparelho._(
       c,
-      _banda(c, porta, esperaDaAprovacao, destinosDoFarol),
+      _banda(c, porta, esperaDaAprovacao, destinosDoFarol, agora),
       porta,
     );
   }
@@ -52,8 +59,10 @@ class _Aparelho {
     int portaDoFarol,
     Duration esperaDaAprovacao,
     List<(InternetAddress, int)>? destinosDoFarol,
+    int Function()? agora,
   ) => BandaNoApp(
     cofre: cofre,
+    agora: agora ?? agoraEmSegundos,
     enderecosLocais: () async => <InternetAddress>[
       InternetAddress.loopbackIPv4,
     ],
@@ -71,7 +80,7 @@ class _Aparelho {
   /// O app fechou e abriu de novo: o mesmo cofre, outro controlador.
   Future<void> reabrir() async {
     await banda.fechar();
-    banda = _banda(cofre, portaDoFarol, const Duration(seconds: 8), null);
+    banda = _banda(cofre, portaDoFarol, const Duration(seconds: 8), null, null);
     await banda.restaurar();
   }
 
@@ -86,10 +95,12 @@ void main() {
   Future<_Aparelho> aparelho({
     CofreEmMemoria? cofre,
     List<(InternetAddress, int)>? destinosDoFarol,
+    int Function()? agora,
   }) async {
     final a = await _Aparelho.novo(
       cofre: cofre,
       destinosDoFarol: destinosDoFarol,
+      agora: agora,
     );
     abertos.add(a);
     return a;
@@ -169,6 +180,27 @@ void main() {
       expect(cofre.total, 0, reason: 'nada foi guardado em outro lugar');
     });
 
+    test(
+      'com a identidade guardada mas sem gravar a banda, ela não nasce',
+      () async {
+        final cofre = _CofreQueFalha()
+          ..falhar = true
+          ..soNaChave = 'estado';
+        final a = await aparelho(cofre: cofre);
+        await expectLater(
+          a.banda.criar(nomeDaBanda: 'Louvor', nomeDoAparelho: 'iPhone'),
+          throwsA(isA<ErroDeCofre>()),
+        );
+        expect(a.banda.papel, PapelNaBanda.nenhum);
+        expect(a.banda.transporte, isNull);
+        expect(
+          cofre.chaves,
+          isNot(contains('estado')),
+          reason: 'uma banda que o cofre não guardou não pode estar de pé',
+        );
+      },
+    );
+
     test('uma banda por aparelho: criar de novo é recusado', () async {
       final a = await bandaCriada();
       await expectLater(
@@ -217,10 +249,12 @@ void main() {
         await a.banda.restaurar();
         expect(a.banda.papel, PapelNaBanda.nenhum);
         expect(a.banda.erro, contains('não é legível'));
+        expect(a.banda.erroDoCofre, isTrue, reason: 'a tela fala do cofre');
         expect(a.banda.restaurada, isTrue);
 
         await a.banda.esquecer();
         expect(a.banda.erro, isNull);
+        expect(a.banda.erroDoCofre, isFalse);
         expect(cofre.chaves, isNot(contains('estado')));
       },
     );
@@ -251,12 +285,46 @@ void main() {
         expect(a.banda.convite, isNull);
 
         final m = await aparelho();
+        final relogio = Stopwatch()..start();
         await expectLater(
           m.banda.entrar(convite: convite.texto, nomeDoAparelho: 'Baixo'),
           throwsA(isA<ErroDePareamento>()),
         );
+        expect(
+          relogio.elapsed,
+          lessThan(const Duration(seconds: 4)),
+          reason:
+              'recusado na hora; um convite vivo faria o músico esperar '
+              'os 8 s da aprovação',
+        );
+        expect(a.banda.pedidos, isEmpty, reason: 'o pedido nem chega ao líder');
         expect(m.banda.papel, PapelNaBanda.nenhum);
         expect(m.banda.entrada, isNull);
+      },
+    );
+
+    test(
+      'o convite que passou do prazo some, e a tela é avisada sozinha',
+      () async {
+        var segundos = 1900000000;
+        final a = await aparelho(agora: () => segundos);
+        await a.banda.criar(nomeDaBanda: 'Louvor', nomeDoAparelho: 'iPhone');
+        await a.banda.convidar(validadeEmSegundos: 60);
+        expect(a.banda.convite, isNotNull);
+
+        var avisos = 0;
+        a.banda.addListener(() => avisos++);
+        segundos += 61;
+        expect(
+          a.banda.convite,
+          isNull,
+          reason: 'o QR vencido não aparece mais na tela',
+        );
+        expect(
+          await esperar(() => avisos > 0),
+          isTrue,
+          reason: 'o painel redesenha a tela quando o convite vence',
+        );
       },
     );
 
@@ -695,6 +763,30 @@ void main() {
       );
     });
 
+    test(
+      'a âncora fora do ar não tira a cópia do sucessor: é quando ela vale',
+      () async {
+        final lider = await bandaCriada();
+        final m = await entrarNaBandaDe(lider, 'Teclado');
+        await lider.banda.designarSucessor(m.chave);
+        expect(
+          await esperar(
+            () => m.banda.souSucessor,
+            limite: const Duration(seconds: 10),
+          ),
+          isTrue,
+        );
+
+        await lider.banda.fechar();
+        await Future<void>.delayed(const Duration(seconds: 2));
+        expect(
+          m.banda.souSucessor,
+          isTrue,
+          reason: 'a âncora não respondeu (não recusou): a cópia segue valendo',
+        );
+      },
+    );
+
     test('desfazer a designação não deixa o sucessor com a cópia', () async {
       final lider = await bandaCriada();
       final m = await entrarNaBandaDe(lider, 'Teclado');
@@ -727,8 +819,10 @@ void main() {
       await a.banda.convidar();
       expect(a.banda.papel, PapelNaBanda.ancora);
       expect(a.banda.erro, contains('não gravou'));
+      expect(a.banda.erroDoCofre, isTrue);
       a.banda.limparErro();
       expect(a.banda.erro, isNull);
+      expect(a.banda.erroDoCofre, isFalse);
     });
   });
 }

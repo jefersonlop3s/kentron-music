@@ -81,11 +81,15 @@ void main() {
         filiacao: _bytes([1]),
         ip: '10.0.0.2',
         porta: 4000,
+        copia: _bytes([9]),
       );
       final nova = base.comFiliacao(_bytes([2]));
       expect(nova.filiacao, [2]);
       expect(nova.ip, '10.0.0.2');
       expect(nova.porta, 4000);
+      expect(nova.copia, [
+        9,
+      ], reason: 'a renovação da chave não tira a cópia do sucessor');
       final comCopia = nova.comCopia(_bytes([7]));
       expect(comCopia.copia, [7]);
       expect(comCopia.comCopia(null).copia, isNull);

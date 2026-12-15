@@ -528,9 +528,12 @@ class _CartaoDePedidos extends StatelessWidget {
                           Text(
                             l10n.bandaPedidoCodigo(pedido.codigo),
                             key: Key('banda-pedido-codigo-${pedido.id}'),
-                            style: KentronType.labelMd.copyWith(
+                            // O código é o que o líder confere com o músico antes de
+                            // aprovar (A-2, A-3): em destaque, não em letra miúda.
+                            style: KentronType.titleLg.copyWith(
                               fontFamily: KentronType.mono,
                               color: KentronColors.secondary,
+                              letterSpacing: 1.5,
                             ),
                           ),
                         ],

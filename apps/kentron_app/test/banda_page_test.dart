@@ -491,6 +491,15 @@ void main() {
         find.text('Code on the requester\'s device: 9034'),
         findsOneWidget,
       );
+      final codigo = tester.widget<Text>(
+        find.byKey(const Key('banda-pedido-codigo-p1')),
+      );
+      expect(
+        codigo.style!.fontSize,
+        greaterThanOrEqualTo(18),
+        reason: 'o código que o líder confere é destaque, não letra miúda',
+      );
+      expect(codigo.style!.fontFamily, 'JetBrainsMono');
 
       await tester.tap(find.byKey(const Key('banda-aprovar-p1')));
       await tester.pumpAndSettle();
@@ -579,6 +588,11 @@ void main() {
       await tester.tap(find.byKey(const Key('banda-encerrar')));
       await tester.pumpAndSettle();
       expect(banda.chamadas, isEmpty);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(banda.chamadas, isEmpty, reason: 'cancelar não encerra nada');
+      await tester.tap(find.byKey(const Key('banda-encerrar')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('banda-confirmar-encerrar')));
       await tester.pumpAndSettle();
       expect(banda.chamadas, <String>['encerrarBanda']);
@@ -599,6 +613,11 @@ void main() {
         find.descendant(of: eu, matching: find.text('You')),
         findsOneWidget,
       );
+      expect(
+        find.text('Successor'),
+        findsNothing,
+        reason: 'quem não foi designado não aparece como sucessor',
+      );
     });
 
     testWidgets('sair pede confirmação', (tester) async {
@@ -606,6 +625,11 @@ void main() {
       await tester.tap(find.byKey(const Key('banda-sair')));
       await tester.pumpAndSettle();
       expect(banda.chamadas, isEmpty);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(banda.chamadas, isEmpty, reason: 'cancelar não sai da banda');
+      await tester.tap(find.byKey(const Key('banda-sair')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('banda-confirmar-sair')));
       await tester.pumpAndSettle();
       expect(banda.chamadas, <String>['sair']);
@@ -631,6 +655,11 @@ void main() {
       await tester.tap(find.byKey(const Key('banda-assumir')));
       await tester.pumpAndSettle();
       expect(banda.chamadas, isEmpty);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(banda.chamadas, isEmpty, reason: 'cancelar não assume a banda');
+      await tester.tap(find.byKey(const Key('banda-assumir')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('banda-confirmar-assumir')));
       await tester.pumpAndSettle();
       expect(banda.chamadas, <String>['assumir']);

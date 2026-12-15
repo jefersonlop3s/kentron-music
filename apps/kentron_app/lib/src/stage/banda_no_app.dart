@@ -518,7 +518,9 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
         );
         _convite = convite;
         await _gravarHost();
-        notifyListeners();
+        // Pelo painel, para a assinatura já levar o convite: quando ele vencer, o
+        // próximo tique vê a diferença e a tela deixa de mostrar o QR.
+        _atualizar(forcar: true);
         return convite;
       });
 
@@ -528,7 +530,7 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
     _host?.encerrarConvite();
     _convite = null;
     await _gravarHost();
-    notifyListeners();
+    _atualizar(forcar: true);
   });
 
   @override
