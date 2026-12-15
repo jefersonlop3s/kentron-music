@@ -126,6 +126,255 @@ void main() {
     await b.fechar();
   });
 
+  test('a falta de obra codifica, decodifica e só vale com a música', () {
+    final falta = MensagemDeSessao.falta(
+      sessao: 's1',
+      device: 'ana',
+      seq: 3,
+      musica: 'santo',
+    );
+    final lida = MensagemDeSessao.decodificar(falta.codificar())!;
+    expect(lida.ehFalta, isTrue);
+    expect(lida.ehAck, isFalse);
+    expect(lida.device, 'ana');
+    expect(lida.seq, 3);
+    expect(lida.musica, 'santo');
+    // Falta sem dizer qual obra não é pacote válido.
+    expect(
+      MensagemDeSessao.decodificar(
+        '{"t":"falta","v":1,"sessao":"s1","device":"ana","seq":3}',
+      ),
+      isNull,
+    );
+  });
+
+  group('o ACK só vale para quem tem a obra (F5.3c)', () {
+    test('sem a obra o seguidor avisa a falta e o líder não o conta em sync',
+        () async {
+      final (ladoLider, ladoSeguidor) = TransporteEmMemoria.par();
+      final sessao = _sessao();
+      final seguidor = SeguidorDeSessao(
+        transporte: ladoSeguidor,
+        device: 'ana',
+        // A obra `b` não está neste aparelho.
+        possui: (String musica) => musica != 'b',
+      );
+      final lider = PublicadorDeSessao(
+        transporte: ladoLider,
+        sessao: sessao,
+        device: 'lider',
+        sessaoId: 's1',
+        intervalo: const Duration(hours: 1),
+      );
+      await pumpEventQueue();
+      // Na `a` o seguidor tem a obra: ACK normal.
+      expect(lider.emSync, 1);
+      expect(lider.semAObra, isEmpty);
+      expect(seguidor.faltaA, isNull);
+
+      sessao.proxima(); // `b`: não existe neste aparelho
+      await pumpEventQueue();
+      expect(lider.emSync, 0, reason: 'quem não tem a obra não está em sync');
+      expect(lider.semAObra, <String>['ana']);
+      expect(seguidor.faltaA, 'b');
+      // O seguidor segue sabendo onde o líder está: só não finge que chegou.
+      expect(seguidor.ultima?.musica, 'b');
+
+      sessao.proxima(); // `c`: volta a ter a obra
+      await pumpEventQueue();
+      expect(lider.emSync, 1);
+      expect(lider.semAObra, isEmpty);
+      expect(seguidor.faltaA, isNull);
+
+      lider.dispose();
+      seguidor.dispose();
+      await ladoLider.fechar();
+      await ladoSeguidor.fechar();
+    });
+
+    test('o líder ignora a falta de outra sessão, de música que já passou '
+        'e de estado velho', () async {
+      final (ladoLider, ladoSeguidor) = TransporteEmMemoria.par();
+      final sessao = _sessao();
+      final lider = PublicadorDeSessao(
+        transporte: ladoLider,
+        sessao: sessao,
+        device: 'lider',
+        sessaoId: 's1',
+        intervalo: const Duration(hours: 1),
+      );
+      sessao.proxima(); // o líder está na `b`
+      await pumpEventQueue();
+
+      void enviar(String sessaoId, int seq, String musica) =>
+          ladoSeguidor.enviar(
+            MensagemDeSessao.falta(
+              sessao: sessaoId,
+              device: 'ana',
+              seq: seq,
+              musica: musica,
+            ).codificar(),
+          );
+
+      enviar('outra', lider.seq, 'b');
+      enviar('s1', lider.seq, 'a'); // a música já passou
+      enviar('s1', lider.seq - 5, 'b'); // estado velho
+      await pumpEventQueue();
+      expect(lider.semAObra, isEmpty);
+
+      enviar('s1', lider.seq, 'b');
+      await pumpEventQueue();
+      expect(lider.semAObra, <String>['ana']);
+
+      // Um datagrama velho que chega depois não apaga a falta mais nova.
+      enviar('s1', lider.seq - 5, 'b');
+      await pumpEventQueue();
+      expect(lider.semAObra, <String>['ana']);
+
+      lider.dispose();
+      await ladoLider.fechar();
+      await ladoSeguidor.fechar();
+    });
+
+    test('o ACK de quem passou a ter a obra apaga a falta, na mesma música',
+        () async {
+      final (ladoLider, ladoSeguidor) = TransporteEmMemoria.par();
+      final lider = PublicadorDeSessao(
+        transporte: ladoLider,
+        sessao: _sessao(),
+        device: 'lider',
+        sessaoId: 's1',
+        intervalo: const Duration(hours: 1),
+      );
+      await pumpEventQueue();
+      ladoSeguidor.enviar(
+        MensagemDeSessao.falta(
+          sessao: 's1',
+          device: 'ana',
+          seq: lider.seq,
+          musica: 'a',
+        ).codificar(),
+      );
+      await pumpEventQueue();
+      expect(lider.semAObra, <String>['ana']);
+
+      // O líder segue na mesma música (estado novo) e a Ana já a recebeu.
+      lider.publicar();
+      ladoSeguidor.enviar(
+        MensagemDeSessao.ack(sessao: 's1', device: 'ana', seq: lider.seq)
+            .codificar(),
+      );
+      await pumpEventQueue();
+      expect(lider.semAObra, isEmpty, reason: 'quem confirmou tem a obra');
+      expect(lider.emSync, 1);
+
+      lider.dispose();
+      await ladoLider.fechar();
+      await ladoSeguidor.fechar();
+    });
+
+    test('a falta vale por dois estados; quem para de avisar sai sozinho',
+        () async {
+      final (ladoLider, ladoSeguidor) = TransporteEmMemoria.par();
+      final lider = PublicadorDeSessao(
+        transporte: ladoLider,
+        sessao: _sessao(),
+        device: 'lider',
+        sessaoId: 's1',
+        intervalo: const Duration(hours: 1),
+      );
+      await pumpEventQueue();
+      ladoSeguidor.enviar(
+        MensagemDeSessao.falta(
+          sessao: 's1',
+          device: 'ana',
+          seq: lider.seq,
+          musica: 'a',
+        ).codificar(),
+      );
+      await pumpEventQueue();
+      lider.publicar();
+      lider.publicar();
+      expect(lider.semAObra, <String>['ana'], reason: 'dois estados atrás');
+      lider.publicar();
+      expect(lider.semAObra, isEmpty, reason: 'três estados sem aviso');
+
+      lider.dispose();
+      await ladoLider.fechar();
+      await ladoSeguidor.fechar();
+    });
+
+    test('uma falta velha que chega depois não rebaixa a mais nova', () async {
+      final (ladoLider, ladoSeguidor) = TransporteEmMemoria.par();
+      final lider = PublicadorDeSessao(
+        transporte: ladoLider,
+        sessao: _sessao(),
+        device: 'lider',
+        sessaoId: 's1',
+        intervalo: const Duration(hours: 1),
+      );
+      for (var i = 0; i < 5; i++) {
+        lider.publicar();
+      }
+      void faltar(int seq) => ladoSeguidor.enviar(
+        MensagemDeSessao.falta(
+          sessao: 's1',
+          device: 'ana',
+          seq: seq,
+          musica: 'a',
+        ).codificar(),
+      );
+      faltar(lider.seq);
+      await pumpEventQueue();
+      expect(lider.semAObra, <String>['ana']);
+
+      faltar(lider.seq - 4); // datagrama atrasado, de um estado muito velho
+      await pumpEventQueue();
+      expect(lider.semAObra, <String>['ana']);
+
+      lider.dispose();
+      await ladoLider.fechar();
+      await ladoSeguidor.fechar();
+    });
+
+    test('uma falta atrasada não desfaz o ACK que já chegou', () async {
+      final (ladoLider, ladoSeguidor) = TransporteEmMemoria.par();
+      final sessao = _sessao();
+      final lider = PublicadorDeSessao(
+        transporte: ladoLider,
+        sessao: sessao,
+        device: 'lider',
+        sessaoId: 's1',
+        intervalo: const Duration(hours: 1),
+      );
+      await pumpEventQueue();
+      final seq = lider.seq;
+      ladoSeguidor.enviar(
+        MensagemDeSessao.ack(sessao: 's1', device: 'ana', seq: seq)
+            .codificar(),
+      );
+      await pumpEventQueue();
+      expect(lider.emSync, 1);
+
+      // A falta do MESMO estado chega depois do ACK (datagramas fora de ordem).
+      ladoSeguidor.enviar(
+        MensagemDeSessao.falta(
+          sessao: 's1',
+          device: 'ana',
+          seq: seq,
+          musica: 'a',
+        ).codificar(),
+      );
+      await pumpEventQueue();
+      expect(lider.semAObra, isEmpty);
+      expect(lider.emSync, 1);
+
+      lider.dispose();
+      await ladoLider.fechar();
+      await ladoSeguidor.fechar();
+    });
+  });
+
   test('o líder não conta ACK de outra sessão', () async {
     final (ladoLider, ladoSeguidor) = TransporteEmMemoria.par();
     final lider = PublicadorDeSessao(

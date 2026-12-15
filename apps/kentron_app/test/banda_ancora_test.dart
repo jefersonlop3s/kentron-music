@@ -149,10 +149,13 @@ void main() {
   group('o autor do ACK vem da chave (C-9 e A-14)', () {
     const ack = '{"t":"ack","sessao":"s1","device":"OUTRO","seq":5,"v":1}';
 
-    String? deviceDe(List<String> textos) {
+    const falta =
+        '{"t":"falta","sessao":"s1","device":"OUTRO","seq":5,"v":1,"musica":"santo"}';
+
+    String? deviceDe(List<String> textos, {String tipo = 'ack'}) {
       for (final texto in textos) {
         final json = jsonDecode(texto) as Map<String, dynamic>;
-        if (json['t'] == 'ack') return json['device'] as String;
+        if (json['t'] == tipo) return json['device'] as String;
       }
       return null;
     }
@@ -167,6 +170,24 @@ void main() {
         m.transporte.enviar(ack);
         expect(await esperar(() => deviceDe(naAncora) != null), isTrue);
         expect(deviceDe(naAncora), m.chave);
+        expect(naAncora.where((t) => t.contains('OUTRO')), isEmpty);
+      },
+    );
+
+    test(
+      'a falta de obra também leva a chave de quem selou, não o device '
+      'escrito (F5.3c)',
+      () async {
+        final m = await a.entrar('Violão');
+        final naAncora = <String>[];
+        final inscricao = a.ancora.recebidas.listen(naAncora.add);
+        extras.add(() async => inscricao.cancel());
+        m.transporte.enviar(falta);
+        expect(
+          await esperar(() => deviceDe(naAncora, tipo: 'falta') != null),
+          isTrue,
+        );
+        expect(deviceDe(naAncora, tipo: 'falta'), m.chave);
         expect(naAncora.where((t) => t.contains('OUTRO')), isEmpty);
       },
     );

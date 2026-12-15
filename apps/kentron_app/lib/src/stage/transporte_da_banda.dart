@@ -506,10 +506,11 @@ class TransporteDoLider extends _TransporteUdp {
   }
 
   /// O texto da sessão que um membro autenticado mandou. O app **nunca** vê o
-  /// `device` que o membro escreveu no ACK: leva a chave de quem o selou.
+  /// `device` que o membro escreveu no ACK nem no aviso de falta de obra: leva a
+  /// chave de quem o selou.
   void _aoTexto(String autor, Uint8List claro) {
     final texto = utf8.decode(claro, allowMalformed: true);
-    final reescrito = _reescreverAck(texto, autor);
+    final reescrito = _reescreverAutor(texto, autor);
     if (reescrito == null) {
       _entregar(claro);
       return;
@@ -529,10 +530,12 @@ class TransporteDoLider extends _TransporteUdp {
     }
   }
 
-  String? _reescreverAck(String texto, String autor) {
+  String? _reescreverAutor(String texto, String autor) {
     try {
       final json = jsonDecode(texto);
-      if (json is! Map<String, dynamic> || json['t'] != 'ack') return null;
+      if (json is! Map<String, dynamic>) return null;
+      // O que um membro responde ao estado do condutor: o ACK e a falta de obra.
+      if (json['t'] != 'ack' && json['t'] != 'falta') return null;
       return jsonEncode(<String, dynamic>{...json, 'device': autor});
     } on Object {
       return null;

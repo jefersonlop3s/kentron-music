@@ -4,6 +4,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
+import 'package:kentron_app/src/rust/banda.dart' show MembroVisto;
 import 'package:kentron_app/src/stage/banda_no_app.dart';
 import 'package:kentron_app/src/stage/banda_page.dart';
 import 'package:kentron_app/src/stage/banda_scope.dart';
@@ -214,6 +215,7 @@ class _SongReaderPageState extends State<SongReaderPage> {
   TransporteDeSessao? _transporteVigiado;
   final String _deviceId = DateTime.now().microsecondsSinceEpoch.toString();
   int _emSyncVisto = -1;
+  String _semAObraVisto = '';
   late int _indiceBiblioteca =
       widget.sessao?.local ?? widget.indiceNaBiblioteca;
 
@@ -529,12 +531,15 @@ class _SongReaderPageState extends State<SongReaderPage> {
           device: _deviceId,
           intervalo: widget.intervaloRede,
         );
-        // Redesenha só quando a **contagem de ACK** muda: o snapshot de 1 Hz
-        // não pode virar frame a cada segundo (o teste de tela não assentaria).
+        // Redesenha só quando a **contagem de ACK** ou **quem está sem a obra**
+        // muda: o snapshot de 1 Hz não pode virar frame a cada segundo (o teste
+        // de tela não assentaria).
         publicador.addListener(() {
           final emSync = publicador.emSync;
-          if (emSync == _emSyncVisto) return;
+          final semAObra = publicador.semAObra.join('\u0000');
+          if (emSync == _emSyncVisto && semAObra == _semAObraVisto) return;
           _emSyncVisto = emSync;
+          _semAObraVisto = semAObra;
           if (mounted) setState(() {});
         });
         setState(() => _publicador = publicador);
@@ -542,6 +547,8 @@ class _SongReaderPageState extends State<SongReaderPage> {
         final seguidor = SeguidorDeSessao(
           transporte: transporte,
           device: _deviceId,
+          // O ACK só vale para a obra que este aparelho consegue abrir (F5.3c).
+          possui: (String musica) => _idsDaLista().contains(musica),
         );
         seguidor.addListener(() {
           if (mounted) _aplicarRede(seguidor.ultima);
@@ -590,6 +597,17 @@ class _SongReaderPageState extends State<SongReaderPage> {
     // Mensagem nova = em sync de novo (o relógio do timeout só volta a marcar
     // "sem sync" se o líder parar de publicar).
     setState(() => _semSync = false);
+  }
+
+  /// Os nomes de quem está sem a obra: o líder só conhece a chave do membro, e a
+  /// lista de membros da banda diz o nome dela; sem banda, vale a própria chave.
+  String _nomesDeQuemFalta(List<String> chaves) {
+    final membros =
+        BandaScope.leitura(context)?.membros ?? const <MembroVisto>[];
+    String nomeDe(String chave) =>
+        membros.where((MembroVisto m) => m.chave == chave).firstOrNull?.nome ??
+        chave;
+    return chaves.map(nomeDe).join(', ');
   }
 
   List<String> _idsDaLista() =>
@@ -932,7 +950,26 @@ class _SongReaderPageState extends State<SongReaderPage> {
                     l10n.sessaoEmSync(_publicador!.emSync),
                     style: _mono.copyWith(color: cor, fontSize: 11),
                   ),
-                if (_seguidor != null)
+                if (_publicador != null && _publicador!.semAObra.isNotEmpty)
+                  Tooltip(
+                    message: _nomesDeQuemFalta(_publicador!.semAObra),
+                    child: Text(
+                      l10n.sessaoSemAObra(_publicador!.semAObra.length),
+                      style: _mono.copyWith(
+                        color: Theme.of(context).colorScheme.error,
+                        fontSize: 11,
+                      ),
+                    ),
+                  ),
+                if (_seguidor != null && _seguidor!.faltaA != null)
+                  Text(
+                    l10n.sessaoFaltaAMusica(_seguidor!.faltaA!),
+                    style: _mono.copyWith(
+                      color: Theme.of(context).colorScheme.error,
+                      fontSize: 11,
+                    ),
+                  )
+                else if (_seguidor != null)
                   Text(
                     _semSync ? l10n.sessaoSemSync : l10n.sessaoEmSync(1),
                     style: _mono.copyWith(color: cor, fontSize: 11),

@@ -582,6 +582,8 @@
   "sessaoDesligarRede": "Desconectar la red",
   "sessaoEmSync": "{n} en sync",
   "sessaoSemSync": "sin sync",
+  "sessaoSemAObra": "{n} sin la canción",
+  "sessaoFaltaAMusica": "Falta esta canción en este dispositivo: {musica}",
   "sessaoRedeAjuda": "En la misma red, el líder publica la posición y los seguidores acompañan. Sin red, la sesión sigue local.",
   "comumVoltar": "Volver",
   "bibliotecaImportarCifra": "Importar cifrado",

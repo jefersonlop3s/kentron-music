@@ -1066,6 +1066,174 @@ void main() {
     await ladoSeguidor.fechar();
   });
 
+  testWidgets('o seguidor sem a obra do líder não confirma: avisa a falta e '
+      'a tela diz qual música falta (F5.3c)', (tester) async {
+    final (ladoLider, ladoSeguidor) = TransporteEmMemoria.par();
+    final noLider = <String>[];
+    ladoLider.recebidas.listen(noLider.add);
+    final sessao = SessaoDePalco(musicas: const <String>['santo']);
+    await tester.pumpWidget(
+      _montar(
+        SongReaderPage(
+          input: '',
+          ler: _ler,
+          transpor: _transpor,
+          tons: _tons,
+          idsBiblioteca: const <String>['santo'],
+          diretorioBase: '/tmp/biblioteca',
+          carregarCifra: (String _, String __) async =>
+              '{title: Santo}\n[C]x\n',
+          carregarSistemaDeNotacao: () async => SistemaDeNotacao.common,
+          sessao: sessao,
+          abrirTransporte: () async => ladoSeguidor,
+          intervaloRede: const Duration(hours: 1),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Network'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Join the band session'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    // O líder toca `hino-3`, que não existe neste aparelho.
+    ladoLider.enviar(
+      MensagemDeSessao.estado(
+        sessao: 's1',
+        lider: 'lider',
+        seq: 1,
+        musica: 'hino-3',
+        indice: 0,
+      ).codificar(),
+    );
+    await tester.pumpAndSettle();
+
+    final respostas = noLider
+        .map(MensagemDeSessao.decodificar)
+        .whereType<MensagemDeSessao>()
+        .toList();
+    expect(respostas.where((m) => m.ehAck), isEmpty);
+    final falta = respostas.singleWhere((m) => m.ehFalta);
+    expect(falta.musica, 'hino-3');
+    expect(falta.seq, 1);
+    expect(
+      find.text('This song is missing on this device: hino-3'),
+      findsOneWidget,
+    );
+    expect(find.text('1 in sync'), findsNothing);
+
+    await ladoLider.fechar();
+    await ladoSeguidor.fechar();
+  });
+
+  testWidgets('o líder vê quantos seguidores estão sem a música (F5.3c)', (
+    tester,
+  ) async {
+    final (ladoLider, ladoSeguidor) = TransporteEmMemoria.par();
+    final recebidas = <String>[];
+    ladoSeguidor.recebidas.listen(recebidas.add);
+    final sessao = SessaoDePalco(
+      musicas: const <String>['santo', 'arranjo-coral'],
+    );
+    await tester.pumpWidget(
+      _montar(
+        SongReaderPage(
+          input: '',
+          ler: _ler,
+          transpor: _transpor,
+          tons: _tons,
+          idsBiblioteca: const <String>['santo', 'arranjo-coral'],
+          diretorioBase: '/tmp/biblioteca',
+          carregarCifra: (String _, String __) async =>
+              '{title: Santo}\n[C]x\n',
+          carregarSistemaDeNotacao: () async => SistemaDeNotacao.common,
+          sessao: sessao,
+          abrirTransporte: () async => ladoLider,
+          intervaloRede: const Duration(hours: 1),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Network'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Publish this session'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    final estado = MensagemDeSessao.decodificar(recebidas.last)!;
+    ladoSeguidor.enviar(
+      MensagemDeSessao.falta(
+        sessao: estado.sessao,
+        device: 'seguidor',
+        seq: estado.seq,
+        musica: estado.musica!,
+      ).codificar(),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('1 without the song'), findsOneWidget);
+    expect(find.text('0 in sync'), findsOneWidget);
+  });
+
+  testWidgets('a tela do líder acompanha quem falta mesmo quando o número em '
+      'sync não muda (F5.3c)', (tester) async {
+    final (ladoLider, ladoSeguidor) = TransporteEmMemoria.par();
+    final recebidas = <String>[];
+    ladoSeguidor.recebidas.listen(recebidas.add);
+    final sessao = SessaoDePalco(musicas: const <String>['santo']);
+    await tester.pumpWidget(
+      _montar(
+        SongReaderPage(
+          input: '',
+          ler: _ler,
+          transpor: _transpor,
+          tons: _tons,
+          idsBiblioteca: const <String>['santo'],
+          diretorioBase: '/tmp/biblioteca',
+          carregarCifra: (String _, String __) async =>
+              '{title: Santo}\n[C]x\n',
+          carregarSistemaDeNotacao: () async => SistemaDeNotacao.common,
+          sessao: sessao,
+          abrirTransporte: () async => ladoLider,
+          intervaloRede: const Duration(hours: 1),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Network'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Publish this session'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    final estado = MensagemDeSessao.decodificar(recebidas.last)!;
+    ladoSeguidor.enviar(
+      MensagemDeSessao.ack(
+        sessao: estado.sessao,
+        device: 'baixo',
+        seq: estado.seq,
+      ).codificar(),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('1 in sync'), findsOneWidget);
+    expect(find.text('1 without the song'), findsNothing);
+
+    // A guitarra avisa que não tem a obra: o número em sync **não muda** (1),
+    // e a tela tem que mostrar mesmo assim.
+    ladoSeguidor.enviar(
+      MensagemDeSessao.falta(
+        sessao: estado.sessao,
+        device: 'guitarra',
+        seq: estado.seq,
+        musica: estado.musica!,
+      ).codificar(),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('1 in sync'), findsOneWidget);
+    expect(find.text('1 without the song'), findsOneWidget);
+  });
+
   testWidgets('sem mensagem do líder por um tempo, o seguidor diz "sem sync"', (
     tester,
   ) async {

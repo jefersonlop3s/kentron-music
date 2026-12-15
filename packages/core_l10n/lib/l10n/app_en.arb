@@ -1177,6 +1177,22 @@
       }
     }
   },
+  "sessaoSemAObra": "{n} without the song",
+  "@sessaoSemAObra": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "sessaoFaltaAMusica": "This song is missing on this device: {musica}",
+  "@sessaoFaltaAMusica": {
+    "placeholders": {
+      "musica": {
+        "type": "String"
+      }
+    }
+  },
   "sessaoSemSync": "not synced",
   "sessaoRedeAjuda": "On the same network, the leader publishes the position and followers follow. Without network, the session stays local.",
   "comumVoltar": "Back",

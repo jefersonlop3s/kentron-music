@@ -6,7 +6,8 @@ import 'package:flutter/foundation.dart';
 import 'package:kentron_app/src/stage/envio_udp.dart';
 import 'package:kentron_app/src/stage/sessao_de_palco.dart';
 
-/// O **protocolo** da sessão ao vivo (ADR-0035): estado e ACK, em JSON pequeno.
+/// O **protocolo** da sessão ao vivo (ADR-0035): estado, ACK e falta de obra, em
+/// JSON pequeno.
 ///
 /// O pacote **não leva cifra nem letra** — só a identidade da obra, a posição e a
 /// pausa; o conteúdo vem do pacote de agenda local.
@@ -48,6 +49,21 @@ class MensagemDeSessao {
   }) =>
       MensagemDeSessao._(tipo: 'ack', sessao: sessao, device: device, seq: seq);
 
+  /// "Estou neste estado, mas **não tenho esta obra**" (E-006 F5.3c). Em vez do
+  /// ACK: a sessão não finge que chegou (ADR-0035 §4).
+  factory MensagemDeSessao.falta({
+    required String sessao,
+    required String device,
+    required int seq,
+    required String musica,
+  }) => MensagemDeSessao._(
+    tipo: 'falta',
+    sessao: sessao,
+    device: device,
+    seq: seq,
+    musica: musica,
+  );
+
   final String tipo;
   final String sessao;
   final String device;
@@ -59,6 +75,7 @@ class MensagemDeSessao {
 
   bool get ehEstado => tipo == 'estado';
   bool get ehAck => tipo == 'ack';
+  bool get ehFalta => tipo == 'falta';
 
   String codificar() => jsonEncode(<String, Object?>{
     't': tipo,
@@ -103,6 +120,16 @@ class MensagemDeSessao {
       }
       if (tipo == 'ack') {
         return MensagemDeSessao.ack(sessao: sessao, device: device, seq: seq);
+      }
+      if (tipo == 'falta') {
+        final musica = json['musica'];
+        if (musica is! String) return null;
+        return MensagemDeSessao.falta(
+          sessao: sessao,
+          device: device,
+          seq: seq,
+          musica: musica,
+        );
       }
       return null;
     } on Object {
@@ -654,10 +681,26 @@ class PublicadorDeSessao extends ChangeNotifier {
   late final Timer _relogio;
   int _seq = 0;
   final Map<String, int> _acks = <String, int>{};
+  final Map<String, ({int seq, String musica})> _faltas =
+      <String, ({int seq, String musica})>{};
 
-  /// Quantos seguidores estão no **último** estado publicado.
+  /// Quantos seguidores estão no **último** estado publicado, com a obra aberta.
   int get emSync => _acks.values.where((seq) => seq == _seq).length;
   int get seq => _seq;
+
+  /// Quem avisou que **não tem** a obra que o líder está tocando agora (E-006
+  /// F5.3c), em ordem alfabética. Vale o aviso do estado atual ou de até dois
+  /// estados atrás: o seguidor repete o aviso a cada estado que recebe, então
+  /// quem parou de avisar saiu da lista sozinho.
+  List<String> get semAObra {
+    final musica = sessao.musicaLocal;
+    return <String>[
+      for (final MapEntry<String, ({int seq, String musica})> falta
+          in _faltas.entries)
+        if (falta.value.musica == musica && _seq - falta.value.seq <= 2)
+          falta.key,
+    ]..sort();
+  }
 
   void _aoMudar() => publicar();
 
@@ -680,12 +723,29 @@ class PublicadorDeSessao extends ChangeNotifier {
 
   void _aoReceber(String texto) {
     final mensagem = MensagemDeSessao.decodificar(texto);
-    if (mensagem == null || !mensagem.ehAck) return;
+    if (mensagem == null || (!mensagem.ehAck && !mensagem.ehFalta)) return;
     if (mensagem.sessao != sessaoId) return;
+    final device = mensagem.device;
+    if (mensagem.ehFalta) {
+      // Fora de ordem: a falta de um estado que o ACK desse seguidor já cobriu
+      // (ou de um estado mais velho que a última falta) não vale. No mesmo
+      // estado vale a mais nova: repetir uma falta é inofensivo.
+      final visto = _faltas[device]?.seq ?? -1;
+      if (mensagem.seq <= (_acks[device] ?? -1) || mensagem.seq < visto) {
+        return;
+      }
+      _faltas[device] = (seq: mensagem.seq, musica: mensagem.musica!);
+      notifyListeners();
+      return;
+    }
     // Fora de ordem (o ACK que o broadcast de descoberta carrega chega depois
     // do que veio em unicast): o ACK de um estado antigo nunca recua o placar.
-    if (mensagem.seq <= (_acks[mensagem.device] ?? -1)) return;
-    _acks[mensagem.device] = mensagem.seq;
+    if (mensagem.seq <= (_acks[device] ?? -1)) return;
+    _acks[device] = mensagem.seq;
+    // Quem confirmou tem a obra: a falta que ele tinha deste estado ou de
+    // um anterior deixa de valer.
+    final falta = _faltas[device];
+    if (falta != null && falta.seq <= mensagem.seq) _faltas.remove(device);
     notifyListeners();
   }
 
@@ -701,12 +761,28 @@ class PublicadorDeSessao extends ChangeNotifier {
 /// O **seguidor**: aplica o estado mais novo (ignora `seq` atrasado), responde
 /// ACK e expõe a última mensagem. Sem mensagem, fica `null` — "sem sync".
 class SeguidorDeSessao extends ChangeNotifier {
-  SeguidorDeSessao({required this.transporte, required this.device}) {
+  SeguidorDeSessao({
+    required this.transporte,
+    required this.device,
+    this.possui,
+  }) {
     _assinatura = transporte.recebidas.listen(_aoReceber);
   }
 
   final TransporteDeSessao transporte;
   final String device;
+
+  /// Diz se **esta obra está neste aparelho** (E-006 F5.3c). Com ela o seguidor
+  /// só confirma (ACK) o estado de uma obra que consegue abrir; sem ela,
+  /// avisa a falta ao líder. Sem o parâmetro, confirma tudo (o par em memória
+  /// dos testes do protocolo, que não tem biblioteca).
+  final bool Function(String musica)? possui;
+
+  String? _faltaA;
+
+  /// A obra que o líder está tocando e **não está** neste aparelho; `null`
+  /// quando a tem (ou ainda não chegou estado nenhum).
+  String? get faltaA => _faltaA;
   late final StreamSubscription<String> _assinatura;
   MensagemDeSessao? _ultima;
   int _ultimoSeq = -1;
@@ -728,12 +804,24 @@ class SeguidorDeSessao extends ChangeNotifier {
     _ultimoSeq = mensagem.seq;
     _ultima = mensagem;
     _ultimaEm = DateTime.now();
+    final musica = mensagem.musica;
+    final consulta = possui;
+    final tem = consulta == null || musica == null || consulta(musica);
+    _faltaA = tem ? null : musica;
     transporte.enviar(
-      MensagemDeSessao.ack(
-        sessao: mensagem.sessao,
-        device: device,
-        seq: mensagem.seq,
-      ).codificar(),
+      (tem
+              ? MensagemDeSessao.ack(
+                  sessao: mensagem.sessao,
+                  device: device,
+                  seq: mensagem.seq,
+                )
+              : MensagemDeSessao.falta(
+                  sessao: mensagem.sessao,
+                  device: device,
+                  seq: mensagem.seq,
+                  musica: musica,
+                ))
+          .codificar(),
     );
     notifyListeners();
   }

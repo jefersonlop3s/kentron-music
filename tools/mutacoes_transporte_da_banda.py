@@ -348,6 +348,36 @@ MUT = [
  ('a Banda não está na barra inferior', 'tela', 'menu_principal.dart',
   [('    TelaPrincipal.agenda,\n    TelaPrincipal.banda,\n    TelaPrincipal.ajustes,\n  ];', '    TelaPrincipal.agenda,\n    TelaPrincipal.ajustes,\n  ];')]),
 
+ # ---- F5.3c: o ACK só vale para quem tem a obra
+ ('a falta de obra não é lida pelo decodificador', 'sessao', 'sessao_mesh.dart',
+  [("      if (tipo == 'falta') {\n", '      if (false) {\n')]),
+ ('o seguidor confirma mesmo sem a obra', 'sessao', 'sessao_mesh.dart',
+  [('    final tem = consulta == null || musica == null || consulta(musica);', '    final tem = consulta == null || musica == null || consulta(musica) || musica.isNotEmpty;')]),
+ ('o seguidor lembra a falta para sempre', 'sessao', 'sessao_mesh.dart',
+  [('    _faltaA = tem ? null : musica;', '    _faltaA = tem ? _faltaA : musica;')]),
+ ('a falta não sai quando o ACK volta', 'sessao', 'sessao_mesh.dart',
+  [('    if (falta != null && falta.seq <= mensagem.seq) _faltas.remove(device);\n', '')]),
+ ('o líder conta a falta de música que já passou', 'sessao', 'sessao_mesh.dart',
+  [('        if (falta.value.musica == musica && _seq - falta.value.seq <= 2)', '        if (_seq - falta.value.seq <= 2)')]),
+ ('o líder conta a falta de estado velho', 'sessao', 'sessao_mesh.dart',
+  [('        if (falta.value.musica == musica && _seq - falta.value.seq <= 2)', '        if (falta.value.musica == musica)')]),
+ ('a falta atrasada desfaz o ACK que já chegou', 'sessao', 'sessao_mesh.dart',
+  [('      if (mensagem.seq <= (_acks[device] ?? -1) || mensagem.seq < visto) {', '      if (mensagem.seq < visto) {')]),
+ ('a falta velha sobrescreve a mais nova', 'sessao', 'sessao_mesh.dart',
+  [('      if (mensagem.seq <= (_acks[device] ?? -1) || mensagem.seq < visto) {', '      if (mensagem.seq <= (_acks[device] ?? -1)) {')]),
+ ('a tela do seguidor não diz qual obra falta', 'sessao', 'song_reader_page.dart',
+  [('                if (_seguidor != null && _seguidor!.faltaA != null)', '                if (false)')]),
+ ('a tela do líder não mostra quem está sem a música', 'sessao', 'song_reader_page.dart',
+  [('                if (_publicador != null && _publicador!.semAObra.isNotEmpty)', '                if (false)')]),
+ ('a tela do líder não redesenha quando muda quem falta', 'sessao', 'song_reader_page.dart',
+  [('          if (emSync == _emSyncVisto && semAObra == _semAObraVisto) return;', '          if (emSync == _emSyncVisto) return;')]),
+ ('o seguidor da tela não pergunta se tem a obra', 'sessao', 'song_reader_page.dart',
+  [('          possui: (String musica) => _idsDaLista().contains(musica),\n', '')]),
+ ('a dica mostra a chave e não o nome', 'sessao', 'song_reader_page.dart',
+  [("    return chaves.map(nomeDe).join(', ');", "    return chaves.join(', ');")]),
+ ('a falta de obra leva o device que o membro escreveu', 'dart', 'transporte_da_banda.dart',
+  [("      if (json['t'] != 'ack' && json['t'] != 'falta') return null;", "      if (json['t'] != 'ack') return null;")]),
+
  # ---- F5.2: o tom do evento chega ao leitor
  ('o leitor ignora o tom do evento', 'tela', 'song_reader_page.dart',
   [('      await _aplicarTomDoEvento(indice);\n', '')]),
@@ -478,7 +508,7 @@ MUT = [
   [('      selection: TextSelection.collapsed(offset: antes),', '      selection: TextSelection.collapsed(offset: limpo.length),')]),
 ]
 
-DIRS = {'dart': DART, 'envio': DART, 'rust': RUST, 'app': DART, 'tela': DART, 'permissoes': APP}
+DIRS = {'dart': DART, 'envio': DART, 'rust': RUST, 'app': DART, 'tela': DART, 'sessao': DART, 'permissoes': APP}
 
 
 def rodar(grupo):
@@ -493,6 +523,9 @@ def rodar(grupo):
         cwd = APP
     elif grupo == 'tela':
         cmd = ['flutter', 'test', 'test/banda_page_test.dart', 'test/nome_da_banda_test.dart', 'test/leitura_pela_banda_test.dart', 'test/song_reader_page_test.dart', 'test/agenda_page_test.dart', 'test/ensaio_page_test.dart']
+        cwd = APP
+    elif grupo == 'sessao':
+        cmd = ['flutter', 'test', 'test/sessao_mesh_test.dart', 'test/song_reader_page_test.dart', 'test/leitura_pela_banda_test.dart']
         cwd = APP
     elif grupo == 'permissoes':
         cmd = ['flutter', 'test', 'test/permissoes_das_plataformas_test.dart']
@@ -534,7 +567,7 @@ if '--ancoras' in sys.argv:
     print('âncoras:', 'ok' if not ruins else f'{ruins} ruim(ns)')
     sys.exit(1 if ruins else 0)
 
-GRUPOS = ('envio', 'dart', 'rust', 'app', 'tela', 'permissoes')
+GRUPOS = ('envio', 'dart', 'rust', 'app', 'tela', 'sessao', 'permissoes')
 SO = sys.argv[sys.argv.index('--so') + 1] if '--so' in sys.argv else ''
 if '--grupo' in sys.argv:
     GRUPOS = (sys.argv[sys.argv.index('--grupo') + 1],)

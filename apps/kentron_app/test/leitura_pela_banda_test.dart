@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/main.dart';
+import 'package:kentron_app/src/rust/banda.dart' show MembroVisto;
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/banda_no_app.dart';
 import 'package:kentron_app/src/stage/banda_page.dart';
@@ -216,6 +217,38 @@ void main() {
 
       expect(recebidas, isNotEmpty, reason: 'o estado saiu pelo transporte');
       expect(MensagemDeSessao.decodificar(recebidas.last)!.musica, 'santo');
+    });
+  });
+
+  group('quem está sem a música, pelo nome (F5.3c)', () {
+    testWidgets('o líder vê o nome do membro que avisou a falta, não a chave', (
+      tester,
+    ) async {
+      final cena = await _montar(tester, naBanda: true, conduz: true);
+      cena.banda.mudar(() {
+        cena.banda.membros = <MembroVisto>[membroDe('k-ana', 'Ana')];
+      });
+      await _abrirMenuDaRede(tester);
+
+      final recebidas = <String>[];
+      cena.outroLado.recebidas.listen(recebidas.add);
+      await tester.tap(find.text('Publish this session'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      final estado = MensagemDeSessao.decodificar(recebidas.last)!;
+      cena.outroLado.enviar(
+        MensagemDeSessao.falta(
+          sessao: estado.sessao,
+          device: 'k-ana',
+          seq: estado.seq,
+          musica: estado.musica!,
+        ).codificar(),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(find.text('1 without the song'), findsOneWidget);
+      expect(find.byTooltip('Ana'), findsOneWidget);
     });
   });
 
