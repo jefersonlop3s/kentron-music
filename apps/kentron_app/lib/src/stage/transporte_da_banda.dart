@@ -44,6 +44,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:kentron_app/src/rust/banda.dart';
+import 'package:kentron_app/src/stage/cifras_da_banda.dart';
 import 'package:kentron_app/src/stage/envio_udp.dart';
 import 'package:kentron_app/src/stage/pareamento_da_banda.dart';
 import 'package:kentron_app/src/stage/sessao_mesh.dart';
@@ -910,6 +911,72 @@ class TransporteDoMembro extends _TransporteUdp {
     } finally {
       _renovando = false;
     }
+  }
+
+  // ------------------------------------------------------------ cifras
+
+  /// Fala com a caixa de cifras da âncora (ADR-0039): [pedido] é um JSON de
+  /// [PedidoDaCaixa]; a volta é o JSON da resposta, como a caixa o escreveu.
+  Future<String> conversarComAsCifras(String pedido) {
+    final destino = _host.atual;
+    if (destino == null) {
+      throw const ErroDePareamento('o host não tem endereço conhecido');
+    }
+    return conversarComAsCifrasDaAncora(
+      cifra: _cifra,
+      receptor: _receptor,
+      endereco: destino.endereco,
+      porta: destino.porta,
+      pedido: pedido,
+    );
+  }
+
+  /// Manda uma obra (ou um evento) à banda. O que a caixa não aceitaria volta
+  /// recusado **aqui**, sem abrir conexão. Erro de rede vira [ErroDePareamento].
+  Future<RespostaDoEnvio> enviarCifra({
+    required TipoDeEnvio tipo,
+    required String id,
+    required String conteudo,
+  }) async {
+    final recusa = validarEnvio(tipo: tipo, id: id, conteudo: conteudo);
+    if (recusa != null) return RespostaDoEnvio.recusado(recusa);
+    final resposta = RespostaDoEnvio.ler(
+      await conversarComAsCifras(
+        PedidoDaCaixa.enviar(tipo: tipo, id: id, conteudo: conteudo),
+      ),
+    );
+    if (resposta == null) {
+      throw const ErroDePareamento('o host respondeu algo que não entendi');
+    }
+    return resposta;
+  }
+
+  /// Uma página da lista da caixa: as entradas depois de [desde].
+  Future<RespostaDaLista> listarCifras({required int desde}) async {
+    final lista = RespostaDaLista.ler(
+      await conversarComAsCifras(PedidoDaCaixa.listar(desde: desde)),
+    );
+    if (lista == null) {
+      throw const ErroDePareamento('o host respondeu algo que não entendi');
+    }
+    return lista;
+  }
+
+  /// Todas as entradas depois de [desde], juntando as páginas.
+  Future<List<ResumoDeEnvio>> todasAsCifrasDesde(int desde) => juntarPaginas(
+    desde: desde,
+    buscar: (int cursor) => listarCifras(desde: cursor),
+  );
+
+  /// A entrada [n] inteira, ou `null` quando a caixa já não a tem.
+  Future<EnvioDeCifra?> pedirCifra(int n) async {
+    final resposta = RespostaDoItem.ler(
+      await conversarComAsCifras(PedidoDaCaixa.pedir(n: n)),
+    );
+    if (resposta == null) {
+      throw const ErroDePareamento('o host respondeu algo que não entendi');
+    }
+    return resposta.item;
   }
 
   // ------------------------------------------------------------ cópia

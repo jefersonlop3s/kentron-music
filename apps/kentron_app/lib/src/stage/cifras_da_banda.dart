@@ -1,0 +1,500 @@
+import 'dart:convert';
+
+/// A **caixa de cifras** da banda (ADR-0039): o que um membro manda à banda
+/// fica aqui, na âncora, até os outros buscarem.
+///
+/// A caixa vive **em memória** e tem limites duros de entradas e de bytes; não
+/// tem servidor, catálogo nem busca. Cada pedido chega **já aberto** pela âncora
+/// (selado com a chave do par), e o autor é **a chave que selou**, nunca o que o
+/// pedido alega (a lição do A-14). Esta camada não sabe de rede nem de
+/// biblioteca: só de texto, limites e conversa.
+
+/// O maior texto de uma obra (ou de um evento) que a caixa aceita, em bytes.
+const int cifraMaximaEmBytes = 12 * 1024;
+
+/// O maior JSON (pedido ou resposta) que a conversa carrega. O quadro cifrado do
+/// transporte tem 16 KiB e o selo gasta 61 bytes; a folga cobre o cabeçalho.
+const int quadroDeCifraMaximo = 15 * 1024;
+
+/// Quantas entradas e quantos bytes a caixa guarda; passou, as mais antigas saem.
+const int caixaMaximaDeEntradas = 64;
+const int caixaMaximaDeBytes = 512 * 1024;
+
+/// Quantas entradas uma resposta de lista carrega. A caixa guarda mais que isso
+/// e cada resumo tem uns 240 bytes no pior caso: a lista **pagina**, para nunca
+/// passar do quadro cifrado.
+const int paginaDaLista = 24;
+
+/// O id de obra ou de evento que a caixa aceita: um nome de arquivo simples,
+/// sem barra, sem espaço, sem ponto na frente. É **mais estreito** que o da
+/// biblioteca de propósito: o que a caixa recusa o músico vê, o que ela aceitaria
+/// por engano chegaria ao disco de todos.
+final RegExp _padraoDeId = RegExp(r'^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$');
+
+enum TipoDeEnvio {
+  obra('obra'),
+  evento('evento');
+
+  const TipoDeEnvio(this.codigo);
+
+  /// O que viaja no JSON.
+  final String codigo;
+
+  static TipoDeEnvio? de(Object? codigo) {
+    for (final TipoDeEnvio tipo in values) {
+      if (tipo.codigo == codigo) return tipo;
+    }
+    return null;
+  }
+}
+
+enum MotivoDaRecusa {
+  idInvalido('id'),
+  conteudoInvalido('conteudo'),
+  grandeDemais('grande'),
+  tipoInvalido('tipo'),
+  pedidoInvalido('pedido'),
+  inexistente('inexistente');
+
+  const MotivoDaRecusa(this.codigo);
+
+  /// O que viaja no JSON.
+  final String codigo;
+
+  static MotivoDaRecusa? de(Object? codigo) {
+    for (final MotivoDaRecusa motivo in values) {
+      if (motivo.codigo == codigo) return motivo;
+    }
+    return null;
+  }
+}
+
+/// Uma entrada da caixa: o que alguém mandou, com a chave de quem mandou.
+class EnvioDeCifra {
+  const EnvioDeCifra({
+    required this.n,
+    required this.tipo,
+    required this.id,
+    required this.conteudo,
+    required this.autor,
+    required this.emMs,
+    required this.bytes,
+  });
+
+  /// A numeração da caixa: só cresce, mesmo quando uma entrada sai.
+  final int n;
+  final TipoDeEnvio tipo;
+  final String id;
+  final String conteudo;
+
+  /// A chave de quem selou o pedido (hexadecimal).
+  final String autor;
+  final int emMs;
+  final int bytes;
+
+  Map<String, Object?> paraJson({bool comConteudo = true}) => <String, Object?>{
+    'n': n,
+    'tipo': tipo.codigo,
+    'id': id,
+    'autor': autor,
+    'em': emMs,
+    'bytes': bytes,
+    if (comConteudo) 'cho': conteudo,
+  };
+}
+
+/// O que a lista da caixa diz de cada entrada (sem o conteúdo).
+class ResumoDeEnvio {
+  const ResumoDeEnvio({
+    required this.n,
+    required this.tipo,
+    required this.id,
+    required this.autor,
+    required this.bytes,
+    required this.emMs,
+  });
+
+  final int n;
+  final TipoDeEnvio tipo;
+  final String id;
+  final String autor;
+  final int bytes;
+  final int emMs;
+}
+
+/// Diz se um envio cabe na caixa. `null` quando cabe.
+///
+/// O mesmo teste vale para quem manda (recusa na hora, antes de abrir conexão)
+/// e para a âncora (recusa de novo: ela não acredita no remetente).
+MotivoDaRecusa? validarEnvio({
+  required TipoDeEnvio tipo,
+  required String id,
+  required String conteudo,
+}) {
+  if (!_padraoDeId.hasMatch(id)) return MotivoDaRecusa.idInvalido;
+  if (conteudo.trim().isEmpty || conteudo.contains('\u0000')) {
+    return MotivoDaRecusa.conteudoInvalido;
+  }
+  if (utf8.encode(conteudo).length > cifraMaximaEmBytes) {
+    return MotivoDaRecusa.grandeDemais;
+  }
+  if (tipo == TipoDeEnvio.evento && !_ehObjetoJson(conteudo)) {
+    return MotivoDaRecusa.conteudoInvalido;
+  }
+  // O pior formato que este conteúdo toma na conversa é a **resposta** com o
+  // item inteiro (tem a chave de 64 dígitos, a numeração e a hora): se ele
+  // cabe, o pedido e a lista também cabem. Aspas e quebras de linha dobram de
+  // tamanho no JSON, e é por isso que o limite do quadro não é o do texto.
+  final pior = jsonEncode(<String, Object?>{
+    'ok': true,
+    'item': EnvioDeCifra(
+      n: 999999999,
+      tipo: tipo,
+      id: id,
+      conteudo: conteudo,
+      autor: 'f' * 64,
+      emMs: 9999999999999,
+      bytes: cifraMaximaEmBytes,
+    ).paraJson(),
+  });
+  if (utf8.encode(pior).length > quadroDeCifraMaximo) {
+    return MotivoDaRecusa.grandeDemais;
+  }
+  return null;
+}
+
+bool _ehObjetoJson(String texto) {
+  try {
+    return jsonDecode(texto) is Map<String, dynamic>;
+  } on FormatException {
+    return false;
+  }
+}
+
+/// Os pedidos que um membro faz à caixa, já em JSON (é o que a âncora recebe
+/// depois de abrir o selo).
+abstract final class PedidoDaCaixa {
+  static String enviar({
+    required TipoDeEnvio tipo,
+    required String id,
+    required String conteudo,
+  }) => jsonEncode(<String, Object?>{
+    'v': 1,
+    'op': 'enviar',
+    'tipo': tipo.codigo,
+    'id': id,
+    'cho': conteudo,
+  });
+
+  /// Tudo o que a caixa recebeu **depois** da numeração [desde] (0 = tudo).
+  static String listar({required int desde}) =>
+      jsonEncode(<String, Object?>{'v': 1, 'op': 'listar', 'desde': desde});
+
+  static String pedir({required int n}) =>
+      jsonEncode(<String, Object?>{'v': 1, 'op': 'pedir', 'n': n});
+}
+
+/// A resposta a um envio.
+class RespostaDoEnvio {
+  const RespostaDoEnvio._({required this.ok, this.n, this.motivo});
+
+  const RespostaDoEnvio.guardado(int n) : this._(ok: true, n: n);
+  const RespostaDoEnvio.recusado(MotivoDaRecusa motivo)
+    : this._(ok: false, motivo: motivo);
+
+  final bool ok;
+  final int? n;
+  final MotivoDaRecusa? motivo;
+
+  String codificar() => jsonEncode(<String, Object?>{
+    'ok': ok,
+    if (n != null) 'n': n,
+    if (motivo != null) 'motivo': motivo!.codigo,
+  });
+
+  static RespostaDoEnvio? ler(String texto) {
+    final json = _objeto(texto);
+    if (json == null) return null;
+    if (json['ok'] == true) {
+      final n = json['n'];
+      return n is int ? RespostaDoEnvio.guardado(n) : null;
+    }
+    final motivo = MotivoDaRecusa.de(json['motivo']);
+    return motivo == null ? null : RespostaDoEnvio.recusado(motivo);
+  }
+}
+
+/// A resposta a um pedido de lista.
+class RespostaDaLista {
+  const RespostaDaLista({
+    required this.ultimo,
+    required this.itens,
+    this.mais = false,
+  });
+
+  /// O próximo cursor: a numeração da última entrada **desta** resposta (ou, se
+  /// não há mais nada, a da última que a caixa já viu).
+  final int ultimo;
+  final List<ResumoDeEnvio> itens;
+
+  /// Há mais entradas depois destas: o cliente pede de novo a partir de [ultimo].
+  final bool mais;
+
+  static RespostaDaLista? ler(String texto) {
+    final json = _objeto(texto);
+    if (json == null || json['ok'] != true) return null;
+    final ultimo = json['ultimo'];
+    final bruto = json['itens'];
+    if (ultimo is! int || bruto is! List<dynamic>) return null;
+    final itens = <ResumoDeEnvio>[];
+    for (final Object? entrada in bruto) {
+      if (entrada is! Map<String, dynamic>) return null;
+      final n = entrada['n'];
+      final tipo = TipoDeEnvio.de(entrada['tipo']);
+      final id = entrada['id'];
+      final autor = entrada['autor'];
+      final bytes = entrada['bytes'];
+      final em = entrada['em'];
+      if (n is! int ||
+          tipo == null ||
+          id is! String ||
+          autor is! String ||
+          bytes is! int ||
+          em is! int) {
+        return null;
+      }
+      itens.add(
+        ResumoDeEnvio(
+          n: n,
+          tipo: tipo,
+          id: id,
+          autor: autor,
+          bytes: bytes,
+          emMs: em,
+        ),
+      );
+    }
+    return RespostaDaLista(
+      ultimo: ultimo,
+      itens: itens,
+      mais: json['mais'] == true,
+    );
+  }
+}
+
+/// A âncora respondeu algo que não faz sentido (uma página que diz "tem mais"
+/// sem avançar o cursor, por exemplo): o app desiste em vez de ficar em laço.
+class RespostaIncoerente implements Exception {
+  const RespostaIncoerente(this.mensagem);
+
+  final String mensagem;
+
+  @override
+  String toString() => 'RespostaIncoerente: $mensagem';
+}
+
+/// Junta as páginas da lista da caixa a partir de [desde]. [buscar] pede uma
+/// página (a conversa com a âncora); aqui só se confere que o cursor avança.
+Future<List<ResumoDeEnvio>> juntarPaginas({
+  required int desde,
+  required Future<RespostaDaLista> Function(int desde) buscar,
+  int maximoDePaginas = 64,
+}) async {
+  final todas = <ResumoDeEnvio>[];
+  var cursor = desde;
+  for (var i = 0; i < maximoDePaginas; i++) {
+    final pagina = await buscar(cursor);
+    todas.addAll(pagina.itens);
+    if (!pagina.mais) return todas;
+    if (pagina.ultimo <= cursor) {
+      throw const RespostaIncoerente('a lista diz que há mais e não avança');
+    }
+    cursor = pagina.ultimo;
+  }
+  throw const RespostaIncoerente('a lista não acaba');
+}
+
+/// A resposta a um pedido de uma entrada.
+class RespostaDoItem {
+  const RespostaDoItem._({this.item, this.motivo});
+
+  final EnvioDeCifra? item;
+  final MotivoDaRecusa? motivo;
+
+  static RespostaDoItem? ler(String texto) {
+    final json = _objeto(texto);
+    if (json == null) return null;
+    if (json['ok'] != true) {
+      final motivo = MotivoDaRecusa.de(json['motivo']);
+      return motivo == null ? null : RespostaDoItem._(motivo: motivo);
+    }
+    final bruto = json['item'];
+    if (bruto is! Map<String, dynamic>) return null;
+    final n = bruto['n'];
+    final tipo = TipoDeEnvio.de(bruto['tipo']);
+    final id = bruto['id'];
+    final autor = bruto['autor'];
+    final cho = bruto['cho'];
+    final em = bruto['em'];
+    final bytes = bruto['bytes'];
+    if (n is! int ||
+        tipo == null ||
+        id is! String ||
+        autor is! String ||
+        cho is! String ||
+        em is! int ||
+        bytes is! int) {
+      return null;
+    }
+    return RespostaDoItem._(
+      item: EnvioDeCifra(
+        n: n,
+        tipo: tipo,
+        id: id,
+        conteudo: cho,
+        autor: autor,
+        emMs: em,
+        bytes: bytes,
+      ),
+    );
+  }
+}
+
+Map<String, dynamic>? _objeto(String texto) {
+  try {
+    final json = jsonDecode(texto);
+    return json is Map<String, dynamic> ? json : null;
+  } on FormatException {
+    return null;
+  }
+}
+
+/// A caixa da âncora. Uma por aparelho que ancora a banda; some com o app.
+class CaixaDeCifras {
+  CaixaDeCifras({
+    this.maxEntradas = caixaMaximaDeEntradas,
+    this.maxBytes = caixaMaximaDeBytes,
+    int Function()? agora,
+  }) : _agora = agora ?? (() => DateTime.now().millisecondsSinceEpoch);
+
+  final int maxEntradas;
+  final int maxBytes;
+  final int Function() _agora;
+
+  final List<EnvioDeCifra> _itens = <EnvioDeCifra>[];
+  int _ultimo = 0;
+  int _bytes = 0;
+
+  /// A numeração da última entrada aceita (0 = a caixa nunca recebeu nada).
+  int get ultimo => _ultimo;
+  int get entradas => _itens.length;
+  int get bytes => _bytes;
+
+  /// Guarda o que [autor] mandou. O mesmo conteúdo do mesmo autor não duplica;
+  /// uma versão nova dele troca a **dele**, nunca a de outro autor.
+  RespostaDoEnvio guardar({
+    required String autor,
+    required TipoDeEnvio tipo,
+    required String id,
+    required String conteudo,
+  }) {
+    final recusa = validarEnvio(tipo: tipo, id: id, conteudo: conteudo);
+    if (recusa != null) return RespostaDoEnvio.recusado(recusa);
+    final anterior = _itens
+        .where(
+          (EnvioDeCifra e) => e.autor == autor && e.tipo == tipo && e.id == id,
+        )
+        .firstOrNull;
+    if (anterior != null) {
+      if (anterior.conteudo == conteudo) {
+        return RespostaDoEnvio.guardado(anterior.n);
+      }
+      _itens.remove(anterior);
+      _bytes -= anterior.bytes;
+    }
+    final tamanho = utf8.encode(conteudo).length;
+    _ultimo += 1;
+    _itens.add(
+      EnvioDeCifra(
+        n: _ultimo,
+        tipo: tipo,
+        id: id,
+        conteudo: conteudo,
+        autor: autor,
+        emMs: _agora(),
+        bytes: tamanho,
+      ),
+    );
+    _bytes += tamanho;
+    while (_itens.length > maxEntradas || _bytes > maxBytes) {
+      _bytes -= _itens.removeAt(0).bytes;
+    }
+    return RespostaDoEnvio.guardado(_ultimo);
+  }
+
+  /// As entradas com numeração **maior** que [n], da mais antiga para a nova.
+  List<EnvioDeCifra> desde(int n) => <EnvioDeCifra>[
+    for (final EnvioDeCifra item in _itens)
+      if (item.n > n) item,
+  ];
+
+  EnvioDeCifra? porN(int n) =>
+      _itens.where((EnvioDeCifra e) => e.n == n).firstOrNull;
+
+  /// A conversa: [pedido] é o JSON que o membro [autor] mandou (já aberto pela
+  /// âncora, com a chave que selou) e a volta é o JSON da resposta.
+  String responder({required String autor, required String pedido}) {
+    final json = _objeto(pedido);
+    if (json == null || json['v'] != 1) {
+      return _recusa(MotivoDaRecusa.pedidoInvalido);
+    }
+    switch (json['op']) {
+      case 'enviar':
+        final tipo = TipoDeEnvio.de(json['tipo']);
+        final id = json['id'];
+        final cho = json['cho'];
+        if (tipo == null) return _recusa(MotivoDaRecusa.tipoInvalido);
+        if (id is! String || cho is! String) {
+          return _recusa(MotivoDaRecusa.pedidoInvalido);
+        }
+        // O `autor` que o pedido possa trazer é ignorado: vale a chave do selo.
+        return guardar(
+          autor: autor,
+          tipo: tipo,
+          id: id,
+          conteudo: cho,
+        ).codificar();
+      case 'listar':
+        final desde = json['desde'];
+        if (desde is! int || desde < 0) {
+          return _recusa(MotivoDaRecusa.pedidoInvalido);
+        }
+        final todos = this.desde(desde);
+        final pagina = todos.take(paginaDaLista).toList();
+        final mais = todos.length > pagina.length;
+        return jsonEncode(<String, Object?>{
+          'ok': true,
+          'ultimo': mais ? pagina.last.n : _ultimo,
+          'mais': mais,
+          'itens': <Map<String, Object?>>[
+            for (final EnvioDeCifra item in pagina)
+              item.paraJson(comConteudo: false),
+          ],
+        });
+      case 'pedir':
+        final n = json['n'];
+        if (n is! int) return _recusa(MotivoDaRecusa.pedidoInvalido);
+        final item = porN(n);
+        if (item == null) return _recusa(MotivoDaRecusa.inexistente);
+        return jsonEncode(<String, Object?>{
+          'ok': true,
+          'item': item.paraJson(),
+        });
+      default:
+        return _recusa(MotivoDaRecusa.pedidoInvalido);
+    }
+  }
+
+  String _recusa(MotivoDaRecusa motivo) =>
+      RespostaDoEnvio.recusado(motivo).codificar();
+}

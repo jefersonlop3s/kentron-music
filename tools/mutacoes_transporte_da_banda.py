@@ -348,6 +348,62 @@ MUT = [
  ('a Banda não está na barra inferior', 'tela', 'menu_principal.dart',
   [('    TelaPrincipal.agenda,\n    TelaPrincipal.banda,\n    TelaPrincipal.ajustes,\n  ];', '    TelaPrincipal.agenda,\n    TelaPrincipal.ajustes,\n  ];')]),
 
+ # ---- ADR-0039: a caixa de cifras da banda
+ ('o id aceita barra', 'cifras', 'cifras_da_banda.dart',
+  [("r'^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$'", "r'^[A-Za-z0-9][A-Za-z0-9._/-]{0,95}$'")]),
+ ('o id aceita ponto na frente', 'cifras', 'cifras_da_banda.dart',
+  [("r'^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$'", "r'^[A-Za-z0-9.][A-Za-z0-9._-]{0,95}$'")]),
+ ('o id passa do tamanho', 'cifras', 'cifras_da_banda.dart',
+  [("{0,95}$'", "{0,300}$'")]),
+ ('a cifra em branco passa', 'cifras', 'cifras_da_banda.dart',
+  [('conteudo.trim().isEmpty || ', '')]),
+ ('a cifra com NUL passa', 'cifras', 'cifras_da_banda.dart',
+  [(" || conteudo.contains('\\u0000')", '')]),
+ ('o limite do texto conta caracteres e não bytes', 'cifras', 'cifras_da_banda.dart',
+  [('utf8.encode(conteudo).length > cifraMaximaEmBytes', 'conteudo.length > cifraMaximaEmBytes')]),
+ ('o evento não precisa ser objeto', 'cifras', 'cifras_da_banda.dart',
+  [('tipo == TipoDeEnvio.evento && !_ehObjetoJson(conteudo)', 'false')]),
+ ('o limite do quadro não conta o JSON', 'cifras', 'cifras_da_banda.dart',
+  [('utf8.encode(pior).length > quadroDeCifraMaximo', 'false')]),
+ ('o mesmo conteúdo do mesmo autor duplica', 'cifras', 'cifras_da_banda.dart',
+  [('if (anterior.conteudo == conteudo) {', 'if (false) {')]),
+ ('a versão nova do autor não troca a antiga', 'cifras', 'cifras_da_banda.dart',
+  [('      _itens.remove(anterior);\n', '')]),
+ ('a versão nova troca a de qualquer autor', 'cifras', 'cifras_da_banda.dart',
+  [('e.autor == autor && e.tipo == tipo && e.id == id,', 'e.tipo == tipo && e.id == id,')]),
+ ('a obra e o evento do mesmo id se confundem', 'cifras', 'cifras_da_banda.dart',
+  [('e.autor == autor && e.tipo == tipo && e.id == id,', 'e.autor == autor && e.id == id,')]),
+ ('a caixa não respeita o limite de entradas', 'cifras', 'cifras_da_banda.dart',
+  [('_itens.length > maxEntradas || _bytes > maxBytes', '_bytes > maxBytes')]),
+ ('a caixa não respeita o limite de bytes', 'cifras', 'cifras_da_banda.dart',
+  [('_itens.length > maxEntradas || _bytes > maxBytes', '_itens.length > maxEntradas')]),
+ ('a numeração recua quando a caixa expulsa', 'cifras', 'cifras_da_banda.dart',
+  [('    _ultimo += 1;\n', '    _ultimo = _itens.length + 1;\n')]),
+ ('o autor vem do pedido e não do selo', 'cifras', 'cifras_da_banda.dart',
+  [('return guardar(\n          autor: autor,', "return guardar(\n          autor: (json['autor'] as String?) ?? autor,")]),
+ ('a lista traz o conteúdo das obras', 'cifras', 'cifras_da_banda.dart',
+  [('item.paraJson(comConteudo: false),', 'item.paraJson(),')]),
+ ('a lista não pagina', 'cifras', 'cifras_da_banda.dart',
+  [('todos.take(paginaDaLista)', 'todos.take(1000)')]),
+ ('o cursor da página não avança', 'cifras', 'cifras_da_banda.dart',
+  [("'ultimo': mais ? pagina.last.n : _ultimo,", "'ultimo': _ultimo,")]),
+ ('a versão do pedido não é conferida', 'cifras', 'cifras_da_banda.dart',
+  [("json == null || json['v'] != 1", 'json == null')]),
+ ('o cursor parado não é detectado', 'cifras', 'cifras_da_banda.dart',
+  [('if (pagina.ultimo <= cursor) {', 'if (false) {')]),
+ ('a lista sem fim devolve o que tem', 'cifras', 'cifras_da_banda.dart',
+  [("throw const RespostaIncoerente('a lista não acaba');", 'return todas;')]),
+ ('a âncora conta o desfecho antes de abrir o selo', 'cifras', 'pareamento_da_banda.dart',
+  [('    final aberto = _host.abrir(datagrama: selado);\n    aoAutenticar();\n', '    aoAutenticar();\n    final aberto = _host.abrir(datagrama: selado);\n')]),
+ ('a âncora não reconhece o modo de cifra', 'cifras', 'pareamento_da_banda.dart',
+  [('m1[0] == modoDeCifra', 'm1[0] == 0xC2')]),
+ ('a âncora entrega a caixa a um autor fixo', 'cifras', 'pareamento_da_banda.dart',
+  [('caixa.responder(autor: aberto.membro, pedido: pedido)', "caixa.responder(autor: 'k-fixo', pedido: pedido)")]),
+ ('o membro não recusa antes de abrir conexão', 'cifras', 'transporte_da_banda.dart',
+  [('    if (recusa != null) return RespostaDoEnvio.recusado(recusa);\n', '')]),
+ ('o membro pede sempre a primeira página', 'cifras', 'transporte_da_banda.dart',
+  [('buscar: (int cursor) => listarCifras(desde: cursor),', 'buscar: (int cursor) => listarCifras(desde: 0),')]),
+
  # ---- F5.3c: o ACK só vale para quem tem a obra
  ('a falta de obra não é lida pelo decodificador', 'sessao', 'sessao_mesh.dart',
   [("      if (tipo == 'falta') {\n", '      if (false) {\n')]),
@@ -508,7 +564,7 @@ MUT = [
   [('      selection: TextSelection.collapsed(offset: antes),', '      selection: TextSelection.collapsed(offset: limpo.length),')]),
 ]
 
-DIRS = {'dart': DART, 'envio': DART, 'rust': RUST, 'app': DART, 'tela': DART, 'sessao': DART, 'permissoes': APP}
+DIRS = {'dart': DART, 'envio': DART, 'rust': RUST, 'app': DART, 'tela': DART, 'sessao': DART, 'cifras': DART, 'permissoes': APP}
 
 
 def rodar(grupo):
@@ -526,6 +582,9 @@ def rodar(grupo):
         cwd = APP
     elif grupo == 'sessao':
         cmd = ['flutter', 'test', 'test/sessao_mesh_test.dart', 'test/song_reader_page_test.dart', 'test/leitura_pela_banda_test.dart']
+        cwd = APP
+    elif grupo == 'cifras':
+        cmd = ['flutter', 'test', 'test/cifras_da_banda_test.dart', 'test/cifras_pela_ancora_test.dart']
         cwd = APP
     elif grupo == 'permissoes':
         cmd = ['flutter', 'test', 'test/permissoes_das_plataformas_test.dart']
@@ -567,7 +626,7 @@ if '--ancoras' in sys.argv:
     print('âncoras:', 'ok' if not ruins else f'{ruins} ruim(ns)')
     sys.exit(1 if ruins else 0)
 
-GRUPOS = ('envio', 'dart', 'rust', 'app', 'tela', 'sessao', 'permissoes')
+GRUPOS = ('envio', 'dart', 'rust', 'app', 'tela', 'sessao', 'cifras', 'permissoes')
 SO = sys.argv[sys.argv.index('--so') + 1] if '--so' in sys.argv else ''
 if '--grupo' in sys.argv:
     GRUPOS = (sys.argv[sys.argv.index('--grupo') + 1],)

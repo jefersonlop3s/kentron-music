@@ -35,10 +35,12 @@
 library;
 
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:kentron_app/src/rust/banda.dart';
+import 'package:kentron_app/src/stage/cifras_da_banda.dart';
 
 /// O maior quadro aceito (a carga, sem os 4 bytes do comprimento): a credencial
 /// de uma banda cheia cabe com folga.
@@ -47,6 +49,11 @@ const int quadroMaximo = 16 * 1024;
 /// O primeiro quadro (de um byte) de uma conexão que **pede a cópia** do estado.
 /// Nunca é o começo de um handshake: a mensagem 1 tem dezenas de bytes.
 const int modoDeCopia = 0xC0;
+
+/// O primeiro quadro (de um byte) de uma conexão que **fala com a caixa de
+/// cifras** da âncora (ADR-0039): um pedido selado com a chave do par, uma
+/// resposta selada para o mesmo par.
+const int modoDeCifra = 0xC1;
 
 /// O que deu errado, para a tela escolher o texto no idioma do usuário (a
 /// [ErroDePareamento.mensagem] é uma frase técnica em português, para log e teste).
@@ -294,9 +301,13 @@ class ServidorDePareamento {
     this._maximoDeConexoes,
     this._maximoPorEndereco,
     this._limites,
+    this.caixa,
   ) {
     _servidor.listen(_aceitar, onError: (Object _) {});
   }
+
+  /// O que os membros mandaram à banda (ADR-0039), em memória e com limites.
+  final CaixaDeCifras caixa;
 
   final HostDaBanda _host;
   final ServerSocket _servidor;
@@ -340,6 +351,7 @@ class ServidorDePareamento {
     int maximoDeConexoes = 24,
     int maximoPorEndereco = 6,
     LimitesDoOuvinte limites = const LimitesDoOuvinte(),
+    CaixaDeCifras? caixa,
   }) async {
     final servidor = await ServerSocket.bind(
       InternetAddress.anyIPv4,
@@ -358,6 +370,7 @@ class ServidorDePareamento {
       maximoDeConexoes,
       maximoPorEndereco,
       limites,
+      caixa ?? CaixaDeCifras(),
     );
   }
 
@@ -471,6 +484,16 @@ class ServidorDePareamento {
         );
         return;
       }
+      if (m1.length == 1 && m1[0] == modoDeCifra) {
+        // Aqui o desfecho só conta se o pedido **abrir** com a chave de um
+        // membro: quem fala sem ser da banda é uma falha como outra qualquer.
+        await _servirCifras(
+          quadros,
+          socket,
+          aoAutenticar: () => concluiu = true,
+        );
+        return;
+      }
       final aberta = _host.receberMensagem1(mensagem1: m1, agora: _agora());
       conexaoAberta = aberta.conexao;
       quadros.enviar(aberta.mensagem2);
@@ -551,6 +574,34 @@ class ServidorDePareamento {
     } else {
       quadros.enviar(Uint8List.fromList(<int>[1, ...copia]));
     }
+    await socket.flush();
+  }
+
+  /// Um membro fala com a caixa de cifras: o pedido (selado) vem no segundo
+  /// quadro, a âncora o abre (é aí que a chave decide **quem** pediu) e a
+  /// resposta volta selada para o mesmo par. Quem não abre leva a conexão
+  /// fechada, sem motivo.
+  Future<void> _servirCifras(
+    _Quadros quadros,
+    Socket socket, {
+    required void Function() aoAutenticar,
+  }) async {
+    final selado = await quadros.proximo(_limiteDoPasso);
+    final aberto = _host.abrir(datagrama: selado);
+    aoAutenticar();
+    String pedido;
+    try {
+      pedido = utf8.decode(aberto.claro);
+    } on FormatException {
+      pedido = '';
+    }
+    final resposta = caixa.responder(autor: aberto.membro, pedido: pedido);
+    quadros.enviar(
+      _host.selarPara(
+        membro: aberto.membro,
+        claro: Uint8List.fromList(utf8.encode(resposta)),
+      ),
+    );
     await socket.flush();
   }
 
@@ -825,6 +876,44 @@ Future<RespostaDoHost> entrarNaBanda({
 ///
 /// A cópia chega **opaca** ([CopiaDaAncora]): o chamador a grava no cofre com
 /// `paraOCofre()` e nunca a põe em log.
+/// Um membro fala com a caixa de cifras da âncora (por TCP): manda [pedido] (um
+/// JSON de [PedidoDaCaixa]) selado com a chave do par e devolve a resposta (o
+/// JSON da caixa) aberta com a chave da âncora.
+Future<String> conversarComAsCifrasDaAncora({
+  required CifraDaSessao cifra,
+  required ReceptorDaSessao receptor,
+  required InternetAddress endereco,
+  required int porta,
+  required String pedido,
+  Duration limiteDoPasso = const Duration(seconds: 10),
+}) async {
+  final Socket socket;
+  try {
+    socket = await Socket.connect(endereco, porta, timeout: limiteDoPasso);
+  } on Object {
+    throw ErroDePareamento(
+      'não consegui falar com o host em ${endereco.address}:$porta',
+      falha: FalhaDaBanda.inalcancavel,
+    );
+  }
+  final quadros = _Quadros(socket);
+  try {
+    quadros.enviar(Uint8List.fromList(<int>[modoDeCifra]));
+    quadros.enviar(
+      cifra.selar(claro: Uint8List.fromList(utf8.encode(pedido))),
+    );
+    final resposta = await quadros.proximo(limiteDoPasso);
+    final aberto = receptor.abrir(datagrama: resposta);
+    return utf8.decode(aberto.claro);
+  } on ErroDePareamento {
+    rethrow;
+  } on Object {
+    throw const ErroDePareamento('o host respondeu algo que não entendi');
+  } finally {
+    await quadros.fechar();
+  }
+}
+
 Future<CopiaDaAncora?> pedirCopiaDaAncora({
   required CifraDaSessao cifra,
   required ReceptorDaSessao receptor,
