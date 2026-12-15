@@ -10,7 +10,7 @@ verde.
     python3 tools/mutacoes_transporte_da_banda.py --grupo envio  # só um deles
     python3 tools/mutacoes_transporte_da_banda.py --so "duas vezes"  # só as de nome com esse trecho
 
-Seis grupos:
+Sete grupos:
   - envio (`envio_udp.dart`, a fila que guarda o datagrama que o Windows adia): roda
     `flutter test test/envio_udp_test.dart`; o soquete é simulado, então a prova vale em
     qualquer sistema (a ligação da fila aos transportes só se exerce no Windows: ver o insight);
@@ -24,6 +24,9 @@ Seis grupos:
   - tela (`banda_page.dart`, `menu_principal.dart`, `song_reader_page.dart`, `sessao_mesh.dart`: a
     tela Banda e a leitura que segue a banda): roda `flutter test test/banda_page_test.dart
     test/leitura_pela_banda_test.dart test/song_reader_page_test.dart`;
+  - oferta (`enviar_a_banda.dart`, `library_page.dart`: o botão "Enviar à banda" ao salvar uma cifra
+    nova): roda `flutter test test/oferta_ao_salvar_test.dart test/enviar_a_banda_test.dart
+    test/library_page_import_test.dart`;
   - permissões (`Info.plist`, `*.entitlements`, `AndroidManifest.xml`): roda
     `flutter test test/permissoes_das_plataformas_test.dart`.
 
@@ -707,9 +710,35 @@ MUT = [
   [('ponto >= 0x7F && ponto <= 0x9F', 'ponto >= 0x7F && ponto <= 0xA0')]),
  ('o formatador leva o cursor para o fim', 'tela', 'banda_page.dart',
   [('      selection: TextSelection.collapsed(offset: antes),', '      selection: TextSelection.collapsed(offset: limpo.length),')]),
+
+ # ---- a oferta de enviar à banda ao salvar uma cifra nova (ADR-0039, regra 3)
+ ('a oferta envia sozinha, sem o toque do músico', 'oferta', 'enviar_a_banda.dart',
+  [("  final cifras = BandaScope.leitura(context)?.cifras;\n", "  final cifras = BandaScope.leitura(context)?.cifras;\n  if (cifras != null) unawaited(_enviarObra(mensageiro, l10n, cifras, id));\n")]),
+ ('a oferta nunca traz o botão', 'oferta', 'enviar_a_banda.dart',
+  [("  final cifras = BandaScope.leitura(context)?.cifras;\n", "  final CifrasDaBanda? cifras = null;\n")]),
+ ('o botão da oferta manda outra obra', 'oferta', 'enviar_a_banda.dart',
+  [("                  unawaited(_enviarObra(mensageiro, l10n, cifras, id)),", "                  unawaited(_enviarObra(mensageiro, l10n, cifras, '$id-x')),")]),
+ ('o botão da oferta usa a tela que já pode ter fechado', 'oferta', 'enviar_a_banda.dart',
+  [("              onPressed: () =>\n                  unawaited(_enviarObra(mensageiro, l10n, cifras, id)),", "              onPressed: () => unawaited(enviarObraAaBanda(context, cifras, id)),")]),
+ ('a oferta não some sem o toque', 'oferta', 'enviar_a_banda.dart',
+  [("      persist: false,\n", "")]),
+ ('a importação não oferece o envio', 'oferta', 'library_page.dart',
+  [("      dizerEOferecerEnvio(\n        context,\n        l10n.bibliotecaImportarFeito(\n          titulo.isNotEmpty ? titulo : escolhido.nome,\n        ),\n        id,\n      );\n", "      mensageiro.showSnackBar(\n        SnackBar(content: Text(l10n.bibliotecaImportarFeito(escolhido.nome))),\n      );\n")]),
+ ('a importação oferece outra obra', 'oferta', 'library_page.dart',
+  [("          titulo.isNotEmpty ? titulo : escolhido.nome,\n        ),\n        id,\n", "          titulo.isNotEmpty ? titulo : escolhido.nome,\n        ),\n        escolhido.nome,\n")]),
+ ('a importação engole a falha de gravar e ainda oferece', 'oferta', 'library_page.dart',
+  [("        await widget.salvarCifra(\n          baseDir: diretorio,\n          id: id,\n          chordpro: texto,\n        );\n", "        try {\n          await widget.salvarCifra(\n            baseDir: diretorio,\n            id: id,\n            chordpro: texto,\n          );\n        } on Object {\n          // engolida\n        }\n")]),
+ ('colar a cifra não oferece o envio', 'oferta', 'library_page.dart',
+  [("      if (!mounted || !nova) return;\n      dizerEOferecerEnvio(\n        context,\n        CoreL10n.of(context).bibliotecaImportarFeito(\n          titulo.isNotEmpty ? titulo : id,\n        ),\n        id,\n      );\n", "")]),
+ ('colar oferece até a obra que só foi trocada', 'oferta', 'library_page.dart',
+  [("      if (!mounted || !nova) return;\n", "      if (!mounted) return;\n")]),
+ ('colar acha nova a obra que já existe', 'oferta', 'library_page.dart',
+  [("      final nova = !_musicas.any((SongSummary obra) => obra.id == id);\n", "      const nova = true;\n")]),
+ ('colar oferece o título no lugar do id', 'oferta', 'library_page.dart',
+  [("          titulo.isNotEmpty ? titulo : id,\n        ),\n        id,\n", "          titulo.isNotEmpty ? titulo : id,\n        ),\n        titulo,\n")]),
 ]
 
-DIRS = {'dart': DART, 'envio': DART, 'rust': RUST, 'app': DART, 'tela': DART, 'sessao': DART, 'cifras': DART, 'recebidas': DART, 'sincronizadas': DART, 'envio_telas': DART, 'permissoes': APP}
+DIRS = {'dart': DART, 'envio': DART, 'rust': RUST, 'app': DART, 'tela': DART, 'sessao': DART, 'cifras': DART, 'recebidas': DART, 'sincronizadas': DART, 'envio_telas': DART, 'oferta': DART, 'permissoes': APP}
 
 
 def rodar(grupo):
@@ -739,6 +768,9 @@ def rodar(grupo):
         cwd = APP
     elif grupo == 'envio_telas':
         cmd = ['flutter', 'test', 'test/enviar_a_banda_test.dart']
+        cwd = APP
+    elif grupo == 'oferta':
+        cmd = ['flutter', 'test', 'test/oferta_ao_salvar_test.dart', 'test/enviar_a_banda_test.dart', 'test/library_page_import_test.dart']
         cwd = APP
     elif grupo == 'permissoes':
         cmd = ['flutter', 'test', 'test/permissoes_das_plataformas_test.dart']
@@ -780,7 +812,7 @@ if '--ancoras' in sys.argv:
     print('âncoras:', 'ok' if not ruins else f'{ruins} ruim(ns)')
     sys.exit(1 if ruins else 0)
 
-GRUPOS = ('envio', 'dart', 'rust', 'app', 'tela', 'sessao', 'cifras', 'recebidas', 'sincronizadas', 'envio_telas', 'permissoes')
+GRUPOS = ('envio', 'dart', 'rust', 'app', 'tela', 'sessao', 'cifras', 'recebidas', 'sincronizadas', 'envio_telas', 'oferta', 'permissoes')
 SO = sys.argv[sys.argv.index('--so') + 1] if '--so' in sys.argv else ''
 if '--grupo' in sys.argv:
     GRUPOS = (sys.argv[sys.argv.index('--grupo') + 1],)

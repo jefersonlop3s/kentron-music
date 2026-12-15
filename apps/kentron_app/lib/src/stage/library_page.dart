@@ -9,6 +9,7 @@ import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/agenda_page.dart';
 import 'package:kentron_app/src/stage/audio_import_page.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
+import 'package:kentron_app/src/stage/enviar_a_banda.dart';
 import 'package:kentron_app/src/stage/gravacao_da_obra.dart';
 import 'package:kentron_app/src/stage/menu_principal.dart';
 import 'package:kentron_app/src/stage/titulo_da_gravacao.dart';
@@ -139,16 +140,27 @@ class _LibraryPageState extends State<LibraryPage> {
     final chordpro = await _mostrarDialogoDeEntrada();
     if (chordpro == null || chordpro.trim().isEmpty) return;
     try {
-      final resumo = await parseSong(input: chordpro);
-      final id = resumo.title.isNotEmpty
-          ? resumo.title.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '-')
+      final titulo = await widget.tituloDe(chordpro, musicXml: false);
+      final id = titulo.isNotEmpty
+          ? titulo.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '-')
           : 'cifra-${DateTime.now().millisecondsSinceEpoch}';
-      await salvarNaBiblioteca(
+      // Só é cifra **nova** se o id ainda não existe: colar de novo o mesmo
+      // título troca a obra (ver o PENDING), e isso não se oferece à banda.
+      final nova = !_musicas.any((SongSummary obra) => obra.id == id);
+      await widget.salvarCifra(
         baseDir: bibliotecaDir(),
         id: id,
         chordpro: chordpro,
       );
       await _recarregar();
+      if (!mounted || !nova) return;
+      dizerEOferecerEnvio(
+        context,
+        CoreL10n.of(context).bibliotecaImportarFeito(
+          titulo.isNotEmpty ? titulo : id,
+        ),
+        id,
+      );
     } on Object catch (e) {
       if (!mounted) return;
       final l10n = CoreL10n.of(context);
@@ -197,14 +209,12 @@ class _LibraryPageState extends State<LibraryPage> {
       }
       await _recarregar();
       if (!mounted) return;
-      mensageiro.showSnackBar(
-        SnackBar(
-          content: Text(
-            l10n.bibliotecaImportarFeito(
-              titulo.isNotEmpty ? titulo : escolhido.nome,
-            ),
-          ),
+      dizerEOferecerEnvio(
+        context,
+        l10n.bibliotecaImportarFeito(
+          titulo.isNotEmpty ? titulo : escolhido.nome,
         ),
+        id,
       );
     } on Object catch (erro) {
       if (!mounted) return;

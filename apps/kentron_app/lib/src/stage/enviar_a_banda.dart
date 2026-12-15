@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:core_l10n/core_l10n.dart';
 import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/design/kentron_widgets.dart';
@@ -29,9 +31,21 @@ Future<void> enviarObraAaBanda(
   BuildContext context,
   CifrasDaBanda cifras,
   String id,
+) => _enviarObra(
+  ScaffoldMessenger.of(context),
+  CoreL10n.of(context),
+  cifras,
+  id,
+);
+
+/// O envio sem [BuildContext]: o que a tela precisa já veio na mão, porque o
+/// toque da oferta pode chegar depois de a tela que a fez ter fechado.
+Future<void> _enviarObra(
+  ScaffoldMessengerState mensageiro,
+  CoreL10n l10n,
+  CifrasDaBanda cifras,
+  String id,
 ) async {
-  final l10n = CoreL10n.of(context);
-  final mensageiro = ScaffoldMessenger.of(context);
   String frase;
   try {
     final r = await cifras.enviarObra(id);
@@ -40,6 +54,36 @@ Future<void> enviarObraAaBanda(
     frase = l10n.bandaCifrasSemContato;
   }
   mensageiro.showSnackBar(SnackBar(content: Text(frase)));
+}
+
+/// A oferta ao **salvar** uma cifra nova (ADR-0039, regra 3): diz [frase], o que
+/// o músico já veria, e, **se o aparelho está numa banda**, acrescenta ali o
+/// botão "Enviar à banda" para a obra [id]. **Nunca envia sozinho**: o envio é o
+/// toque do músico, e a barra some sem enviar se ele não tocar.
+///
+/// Fora de uma banda a frase sai como sempre, sem botão. O botão manda a obra
+/// como ela está **no toque**, e a tela que ofereceu pode já ter fechado.
+void dizerEOferecerEnvio(BuildContext context, String frase, String id) {
+  final l10n = CoreL10n.of(context);
+  final mensageiro = ScaffoldMessenger.of(context);
+  final cifras = BandaScope.leitura(context)?.cifras;
+  mensageiro.showSnackBar(
+    SnackBar(
+      content: Text(frase),
+      duration: Duration(seconds: cifras == null ? 4 : 10),
+      // Barra com botão **fica** por padrão; esta é uma oferta, não um aviso que
+      // espera resposta: sem toque ela se vai, e nada foi enviado.
+      persist: false,
+      action: cifras == null
+          ? null
+          : SnackBarAction(
+              key: const Key('oferta-enviar-a-banda'),
+              label: l10n.bandaEnviarCifra,
+              onPressed: () =>
+                  unawaited(_enviarObra(mensageiro, l10n, cifras, id)),
+            ),
+    ),
+  );
 }
 
 /// Manda o evento [id] com as obras dele e diz o que houve.
