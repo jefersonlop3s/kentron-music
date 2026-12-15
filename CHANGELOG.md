@@ -1,4 +1,10 @@
 # Changelog
+## [docs] ADR-0040 proposta: versionamento de cifras por revisão (2026-12-15)
+
+A pedido do dono. Cada gravação da cifra vira uma revisão (retrato imutável, identificado pelo hash do texto), a obra aponta qual está em uso, e a cifra que chega da banda entra no histórico em vez de ficar retida: a decisão passa a ser só qual fica em uso, e sai a cópia `<id>-minha`. Responde a cifra colada com título que já existe e a cifra gerada da análise. Aguarda o aceite; nada implementado.
+## [fix] Regravar uma obra que já existe não perde mais a gravação, a partitura nem a tablatura (2026-12-15)
+
+`salvar_na_biblioteca`, `salvar_musicxml_na_biblioteca`, `salvar_gravacao_na_biblioteca` e `editar_obra` reconstruíam o bundle do zero: a obra perdia a gravação vinculada, a partitura e as tablaturas, e a biblioteca inteira deixava de abrir (`store.manifest.undeclared_file`). Passam a partir do bundle já gravado, e uma obra que existe e não pode ser lida não é sobrescrita. Cinco testes novos, reprovados antes e verdes depois.
 ## [docs] ADR-0038 aceita: a função do músico e a liderança plural (2026-12-15)
 
 O dono aceitou a ADR-0038 ("ADR-0038, aceita"). Vale a **Decisão** (função em três níveis, vários líderes por grupo, área e evento, e os três conceitos separados); os nove pontos em aberto seguem abertos, e a ADR ganhou uma folha de decisão com a recomendação para cada um. Nada implementado.

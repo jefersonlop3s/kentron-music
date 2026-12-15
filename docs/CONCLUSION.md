@@ -1,5 +1,15 @@
 # Conclusões · Kentron Music Hub
 
+## Regravar uma obra que já existe não a corrompe mais, e a proposta de versionamento de cifras (2026-12-15)
+
+**Status:** 🟢 o defeito que o teste achou de manhã (trocar a cifra de uma obra com partitura deixava a biblioteca ilegível) estava em **mais quatro escritores**, e foi corrigido nos quatro: `salvar_na_biblioteca` (colar e importar de arquivo), `salvar_musicxml_na_biblioteca`, `salvar_gravacao_na_biblioteca` e `editar_obra` reconstruíam o bundle do zero. A obra perdia a gravação vinculada, a partitura e as tablaturas, e a biblioteca inteira deixava de abrir (`store.manifest.undeclared_file`); importar de novo a mesma gravação ainda zerava a cifra que a obra já tinha. Agora os quatro partem do bundle já gravado (`bundle_gravado`, em `bridge.rs`), e **uma obra que existe e não pode ser lida não é sobrescrita**. O caso do dono, "cifra colada com título que já existe", era o primeiro deles.
+
+**Provas:** cinco testes novos no Rust, um por escritor e um para a recusa; os cinco **reprovaram contra o código antigo** (quatro com o erro `undeclared_file` exato, o quinto por não haver recusa) e passam depois; `kentron_ffi` com **148 verdes** (eram 143), `clippy -D warnings` e `fmt` limpos; suíte do app com **700 verdes e 5 opt-in pulados**, igual a antes. A contenção por caminho não mudou: o `id_de_arquivo` continua sendo a primeira linha de cada escritor, antes de qualquer leitura de diretório.
+
+**A proposta:** a [ADR-0040](adr/0040-versionamento-de-cifras-por-revisao.md), a pedido do dono ("Precisamos de um método de versionamento de cifras"). Cada gravação da cifra vira uma **revisão** (retrato imutável, identificado pelo hash do texto), a obra aponta qual está em uso, a cifra gerada da análise nunca troca trabalho humano sozinha, e a cifra que chega da banda entra no histórico com a ancestralidade conhecida, o que dispensa a cópia `<id>-minha` e dissolve o limite do "manter a minha". **Aguarda o aceite e sete respostas do dono; nada foi implementado.**
+
+**Não provado:** que a biblioteca de alguém já esteja no estado corrompido (não conferi nenhuma); o tamanho real de uma biblioteca de cifras (a ADR traz só uma estimativa, marcada como tal); a recusa de sobrescrever em aparelho.
+
 ## R4 · A.2: a barra no semínima refinado, a ambiguidade de nível declarada e o downbeat (2026-12-15)
 
 **Status:** 🟡 **A.1 e A.2 concluídos** na sequência de partituras/tablaturas do R4; **A.3 → B → C** seguem abertos. **A.1 (baseline, 26 faixas locais do Harmonix Set, anotações MIT):** BPM 21/26, compasso 16/26 (nível 22/26, ambiguidade declarada em 5), barra em 1× 8/26, F fronteiras 0,32, F batidas 0,31 e F downbeats 0,05. O diagnóstico do A.2 mostrou que o **fator de tactus** (2 / 0,5 / 2/3 de `tempo.bpm`) estava decidindo a unidade da barra: em 15/26 faixas `compasso_s` saía 2×/0,5×/1,5× a anotada, e o downbeat caía no pico de harmonia em vez da batida de tempo 1.
