@@ -1,4 +1,16 @@
 # Changelog
+## [feat] Enviar à banda: o músico manda a cifra ou o evento e a banda os recebe; o evento abre no tom declarado e o ACK só vale para quem tem a obra (ADR-0039, F5.1, F5.2 e F5.3c) (2026-12-15)
+
+A pedido do dono ("enviar cifra para a banda ... a qualquer momento"; "Backup e Restaurar precisa ser mantida"): **F5.2** a obra do evento
+abre no tom que o evento declarou. **F5.3c** o ACK só conta para quem tem a obra e o líder vê quem está sem a música. **ADR-0039**
+(**Proposta**, sem aceite do dono) e três fatias: uma caixa de cifras na âncora (64 entradas e 512 KiB, só memória) acessada por um modo
+novo do ouvinte (`0xC1`) com a conversa cifrada do par, em que o autor é a chave de quem selou; um aplicador que grava na biblioteca e **nunca
+sobrescreve em silêncio** (obra nova entra, igual não faz nada, diferente fica retida; evento só com todas as obras); e o sincronizador
+com as telas (botão na leitura e no editor da agenda, cartão "Cifras da banda"). Texto até 12 KiB; id validado três vezes.
+**O Backup e o Restaurar não mudaram.** 15 chaves novas de tradução em pt, en e es (revisão nativa pendente). Relatório de segurança
+`docs/audit/2026-12-15-enviar-a-cifra-a-banda.pdf` (N-16 corrigido; N-17 a N-20 abertos, nenhum acima de baixa). Roteiro do ensaio e
+dossiê das lojas como rascunhos em `docs/runbooks/`. Não feito: oferecer o envio ao salvar, a tela para decidir a cifra retida, prova em
+aparelho físico.
 ## [fix] Fecha os gaps de baixo risco da banda: ouvinte do pareamento, nomes que disfarçam e músico removido (2026-12-15)
 
 A pedido do dono ("Sim, fechar os gaps"): o ouvinte TCP corta a conexão calada em 3 s, o handshake largado devolve a vaga ao

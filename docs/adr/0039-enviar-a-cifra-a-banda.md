@@ -98,6 +98,14 @@ O pedido do dono é, na prática, o que a ADR-0034 rejeitou **para o Backup**, a
 - **Backup e Restaurar não mudam:** os testes e os textos deles passam **sem alteração**.
 - **Todo verificador provado no sentido negativo** (mutação), e a **auditoria de segurança** da entrega (a fronteira de publicação foi tocada).
 
+## Estado da implementação (2026-12-15) — a ADR segue **Proposta**
+
+A engenharia construiu a função **antes do aceite**, por pedido do dono de que ela exista ("enviar cifra para a banda"), em três commits **locais** (sem push) e reversíveis: a caixa da âncora e a conversa cifrada com ela (`af0416d`), o aplicador que nunca sobrescreve (`c4542c3`) e o sincronizador com as telas (`1d30afe`). **Construir não é aceitar**: os cinco pontos acima continuam do dono, e a obra nova entrar sozinha (ponto 3) é o **N-18** do [relatório de segurança](../audit/2026-12-15-enviar-a-cifra-a-banda.pdf). Se o dono recusar a postura, a função sai do pacote; o Backup e o Restaurar não dependem dela.
+
+- **Ponto 5, o limite:** ficou em **12 KiB de texto**, e o pior formato dele no quadro da conversa (aspas e quebras dobram no JSON) tem de caber em **15 KiB**; o 16 KiB da proposta era o do quadro, não o do texto. Conferir com as cifras reais da banda segue aberto.
+- **Backup e Restaurar:** nenhum arquivo de código ou de teste deles mudou (`git diff main..HEAD --name-only` só acha a nota na ADR-0034).
+- **Não feito:** oferecer o envio ao salvar uma cifra nova (hoje o botão está na leitura e no editor da agenda); a tela para o músico **decidir** sobre a cifra retida (hoje ela só é mostrada); a caixa é **só de memória** (âncora nova começa vazia); nenhuma prova em aparelho físico.
+
 ## Referências
 
 - [ADR-0034](0034-backup-restauracao-e-agenda-no-calendario.md) · [ADR-0035](0035-sessao-ao-vivo-na-lan.md) · [ADR-0037](0037-pareamento-da-banda-por-qr-e-sessao-cifrada.md) · [ADR-0038](0038-funcao-do-musico-perfil-evento-e-lider.md) · [ADR-0012](0012-letra-fonte-alinhamento-e-limites.md)
