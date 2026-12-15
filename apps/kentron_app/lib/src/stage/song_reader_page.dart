@@ -9,6 +9,9 @@ import 'package:kentron_app/src/stage/banda_no_app.dart';
 import 'package:kentron_app/src/stage/banda_page.dart';
 import 'package:kentron_app/src/stage/banda_scope.dart';
 import 'package:kentron_app/src/stage/chord_line.dart';
+import 'package:kentron_app/src/stage/cifras_sincronizadas.dart'
+    show CifrasDaBanda;
+import 'package:kentron_app/src/stage/enviar_a_banda.dart';
 import 'package:kentron_app/src/stage/links_de_audio.dart';
 import 'package:kentron_app/src/stage/projection_link.dart';
 import 'package:kentron_app/src/stage/projection_page.dart';
@@ -815,6 +818,20 @@ class _SongReaderPageState extends State<SongReaderPage> {
                 : _ouvir,
             icon: const Icon(Icons.play_circle_outline),
           ),
+          if (cifrasDaBandaDaTela(context) case final CifrasDaBanda cifras
+              when _idDaObra(_indiceBiblioteca) != null)
+            IconButton(
+              key: const Key('leitura-enviar-a-banda'),
+              tooltip: l10n.bandaEnviarCifra,
+              onPressed: _cifra == null
+                  ? null
+                  : () => enviarObraAaBanda(
+                      context,
+                      cifras,
+                      _idDaObra(_indiceBiblioteca)!,
+                    ),
+              icon: const Icon(Icons.send_outlined),
+            ),
           IconButton(
             tooltip: l10n.stageProject,
             onPressed: _cifra == null ? null : _abrirProjecao,

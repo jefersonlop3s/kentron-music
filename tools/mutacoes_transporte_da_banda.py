@@ -432,6 +432,91 @@ MUT = [
  ('a biblioteca sem índice derruba o aplicador', 'recebidas', 'cifras_recebidas.dart',
   [('} on Object {\n      // Biblioteca sem índice ainda', '} on FormatException {\n      // Biblioteca sem índice ainda')]),
 
+ # ---- ADR-0039: o sincronizador, a ligação à banda e as telas
+ ('o aparelho aplica o que ele mesmo mandou', 'sincronizadas', 'cifras_sincronizadas.dart',
+  [('      if (resumo.autor == minhaChave) continue;', '      if (false) continue;')]),
+ ('o cursor não anda', 'sincronizadas', 'cifras_sincronizadas.dart',
+  [('      _cursor = lista.ultimo;', '      _cursor = 0 * lista.ultimo;')]),
+ ('a caixa nova não é percebida', 'sincronizadas', 'cifras_sincronizadas.dart',
+  [('      if (_caixa != null && lista.caixa != null && lista.caixa != _caixa) {', '      if (false) {')]),
+ ('a falha da rodada é engolida', 'sincronizadas', 'cifras_sincronizadas.dart',
+  [('    } finally {\n      _ocupado = false;', '    } on Object {\n      // engolida\n    } finally {\n      _ocupado = false;')]),
+ ('duas rodadas correm ao mesmo tempo', 'sincronizadas', 'cifras_sincronizadas.dart',
+  [('    if (_ocupado) return;\n', '')]),
+ ('a retida entra como nova', 'sincronizadas', 'cifras_sincronizadas.dart',
+  [('        _retidas[chave] = r;', '        _novas.insert(0, r);')]),
+ ('a recusada não é contada', 'sincronizadas', 'cifras_sincronizadas.dart',
+  [('        _recusadas += 1;', '        _recusadas += 0;')]),
+ ('o evento que espera nunca é refeito', 'sincronizadas', 'cifras_sincronizadas.dart',
+  [('    for (final int n in _aguardando.keys.toList()..sort()) {', '    for (final int n in <int>[]) {')]),
+ ('a retida não some quando passa a ser igual', 'sincronizadas', 'cifras_sincronizadas.dart',
+  [('        return _retidas.remove(chave) != null;', '        return false;')]),
+ ('as obras do evento vão na ordem trocada', 'sincronizadas', 'cifras_sincronizadas.dart',
+  [('      for (final ExecucaoAgenda e in evento.execucoes) e.songId,', '      for (final ExecucaoAgenda e in evento.execucoes.reversed) e.songId,')]),
+ ('a obra recusada some do resultado do evento', 'sincronizadas', 'cifras_sincronizadas.dart',
+  [('        recusadas[obra] = r.motivo ?? MotivoDaRecusa.pedidoInvalido;', '        recusadas.remove(obra);')]),
+ ('o erro da busca derruba a tela', 'sincronizadas', 'cifras_sincronizadas.dart',
+  [("    } on Object catch (e) {\n      final texto = '$e';", "    } on FormatException catch (e) {\n      final texto = '$e';")]),
+ ('o erro da busca nunca limpa', 'sincronizadas', 'cifras_sincronizadas.dart',
+  [('      if (_erro != null) {\n        _erro = null;', '      if (false) {\n        _erro = null;')]),
+ ('fechar não para a busca', 'sincronizadas', 'cifras_sincronizadas.dart',
+  [('    if (_fechada) return;\n    try {\n      await _sincronizador.sincronizar();', '    try {\n      await _sincronizador.sincronizar();'), ('    _relogio?.cancel();\n    _relogio = null;\n    _sincronizador', '    _sincronizador')]),
+ ('a busca não se repete', 'sincronizadas', 'cifras_sincronizadas.dart',
+  [('    _relogio = Timer.periodic(intervalo, (_) => unawaited(buscarAgora()));', '    _relogio = Timer(intervalo, () {});')]),
+ ('a âncora não abre a função de cifras', 'sincronizadas', 'banda_no_app.dart',
+  [("    _abrirCifras(\n      CanalDaCaixa(\n        (String pedido) async =>\n            caixa.responder(autor: autor ?? '', pedido: pedido),\n      ),\n    );\n", '')]),
+ ('o músico não abre a função de cifras', 'sincronizadas', 'banda_no_app.dart',
+  [('    _abrirCifras(CanalDaCaixa(membro.conversarComAsCifras));\n', '')]),
+ ('a âncora manda com a chave errada', 'sincronizadas', 'banda_no_app.dart',
+  [("caixa.responder(autor: autor ?? '', pedido: pedido)", "caixa.responder(autor: 'x', pedido: pedido)")]),
+ ('fechar a banda não fecha a função de cifras', 'sincronizadas', 'banda_no_app.dart',
+  [('    _fecharCifras();\n    final membro = _membro;', '    final membro = _membro;'), ('    _fecharCifras();\n    await _fecharMembro();', '    await _fecharMembro();')]),
+ ('a função de cifras abre sem saber onde fica a biblioteca', 'sincronizadas', 'banda_no_app.dart',
+  [('    if (base == null || minha == null) return;', '    if (minha == null) return;'),
+   ('      diretorioBase: base(),', '      diretorioBase: base!(),')]),
+ ('a leitura manda a obra errada', 'envio_telas', 'song_reader_page.dart',
+  [('                      _idDaObra(_indiceBiblioteca)!,\n                    ),\n              icon: const Icon(Icons.send_outlined),', "                      '${_idDaObra(_indiceBiblioteca)!}x',\n                    ),\n              icon: const Icon(Icons.send_outlined),")]),
+ ('o editor mostra o botão no evento novo', 'envio_telas', 'agenda_editor_page.dart',
+  [('_editando ? cifrasDaBandaDaTela(context) : null;', 'cifrasDaBandaDaTela(context);')]),
+ ('o editor manda o evento errado', 'envio_telas', 'agenda_editor_page.dart',
+  [('enviarEventoAaBanda(context, cifras, widget.evento!.id)', 'enviarEventoAaBanda(context, cifras, widget.evento!.nome)')]),
+ ('a recusa por tamanho diz a frase genérica', 'envio_telas', 'enviar_a_banda.dart',
+  [('    motivo == MotivoDaRecusa.grandeDemais\n', '    false\n')]),
+ ('toda recusa diz que é grande demais', 'envio_telas', 'enviar_a_banda.dart',
+  [('    motivo == MotivoDaRecusa.grandeDemais\n', '    true\n')]),
+ ('a falha de rede estoura ao enviar a obra', 'envio_telas', 'enviar_a_banda.dart',
+  [('_porQueNaoFoi(l10n, r.motivo);\n  } on Object {', '_porQueNaoFoi(l10n, r.motivo);\n  } on FormatException {')]),
+ ('a falha de rede estoura ao enviar o evento', 'envio_telas', 'enviar_a_banda.dart',
+  [('_porQueNaoFoi(l10n, r.evento.motivo);\n    }\n  } on Object {', '_porQueNaoFoi(l10n, r.evento.motivo);\n    }\n  } on FormatException {')]),
+ ('o evento sempre sai como completo', 'envio_telas', 'enviar_a_banda.dart',
+  [('    if (r.completo) {', '    if (true) {')]),
+ ('as cifras que ficaram de fora são contadas pelas enviadas', 'envio_telas', 'enviar_a_banda.dart',
+  [('bandaEventoEnviadoParcial(r.obrasRecusadas.length)', 'bandaEventoEnviadoParcial(r.obrasEnviadas)')]),
+ ('o evento recusado é dado como enviado', 'envio_telas', 'enviar_a_banda.dart',
+  [('    } else if (r.evento.ok) {', '    } else if (true) {')]),
+ ('o cartão esconde as retidas', 'envio_telas', 'enviar_a_banda.dart',
+  [('                if (retidas.isNotEmpty) ...<Widget>[', '                if (false) ...<Widget>[')]),
+ ('o cartão mostra de quem veio pelo id da obra', 'envio_telas', 'enviar_a_banda.dart',
+  [('                      l10n.bandaCifrasDe(r.envio.id, _quem(r.envio.autor)),\n                      style', '                      l10n.bandaCifrasDe(r.envio.id, _quem(r.envio.id)),\n                      style')]),
+ ('a retida mostra de quem veio pelo id da obra', 'envio_telas', 'enviar_a_banda.dart',
+  [('                        l10n.bandaCifrasDe(r.envio.id, _quem(r.envio.autor)),\n                        style', '                        l10n.bandaCifrasDe(r.envio.id, _quem(r.envio.id)),\n                        style')]),
+ ('o cartão não escuta o que chega', 'envio_telas', 'enviar_a_banda.dart',
+  [('      listenable: cifras,', '      listenable: Listenable.merge(<Listenable>[]),')]),
+ ('o nome do músico vira a chave', 'envio_telas', 'enviar_a_banda.dart',
+  [('      if (m.chave == chave) return m.nome;', '      if (false) return m.nome;')]),
+ ('o botão de buscar não busca', 'envio_telas', 'enviar_a_banda.dart',
+  [('                onPressed: cifras.buscarAgora,', '                onPressed: () {},')]),
+ ('o cartão esconde a falta de contato', 'envio_telas', 'enviar_a_banda.dart',
+  [('              if (cifras.erro != null) ...<Widget>[', '              if (false) ...<Widget>[')]),
+ ('só os eventos esperando contam como nada', 'envio_telas', 'enviar_a_banda.dart',
+  [('              if (novas.isEmpty && retidas.isEmpty && cifras.aguardando == 0)', '              if (novas.isEmpty && retidas.isEmpty)')]),
+ ('a âncora não tem o cartão de cifras', 'envio_telas', 'banda_page.dart',
+  [("            CartaoDeCifras(banda: banda),\n            const SizedBox(height: 16),\n            _AcaoDeSaida(\n              chave: const Key('banda-encerrar'),", "            const SizedBox(height: 16),\n            _AcaoDeSaida(\n              chave: const Key('banda-encerrar'),")]),
+ ('o músico não tem o cartão de cifras', 'envio_telas', 'banda_page.dart',
+  [("            CartaoDeCifras(banda: banda),\n            const SizedBox(height: 16),\n            _AcaoDeSaida(\n              chave: const Key('banda-sair'),", "            const SizedBox(height: 16),\n            _AcaoDeSaida(\n              chave: const Key('banda-sair'),")]),
+ ('a leitura não acompanha a banda que chega depois', 'envio_telas', 'enviar_a_banda.dart',
+  [('    BandaScope.maybeOf(context)?.cifras;', '    BandaScope.leitura(context)?.cifras;')]),
+
  # ---- F5.3c: o ACK só vale para quem tem a obra
  ('a falta de obra não é lida pelo decodificador', 'sessao', 'sessao_mesh.dart',
   [("      if (tipo == 'falta') {\n", '      if (false) {\n')]),
@@ -592,7 +677,7 @@ MUT = [
   [('      selection: TextSelection.collapsed(offset: antes),', '      selection: TextSelection.collapsed(offset: limpo.length),')]),
 ]
 
-DIRS = {'dart': DART, 'envio': DART, 'rust': RUST, 'app': DART, 'tela': DART, 'sessao': DART, 'cifras': DART, 'recebidas': DART, 'permissoes': APP}
+DIRS = {'dart': DART, 'envio': DART, 'rust': RUST, 'app': DART, 'tela': DART, 'sessao': DART, 'cifras': DART, 'recebidas': DART, 'sincronizadas': DART, 'envio_telas': DART, 'permissoes': APP}
 
 
 def rodar(grupo):
@@ -616,6 +701,12 @@ def rodar(grupo):
         cwd = APP
     elif grupo == 'recebidas':
         cmd = ['flutter', 'test', 'test/cifras_recebidas_test.dart']
+        cwd = APP
+    elif grupo == 'sincronizadas':
+        cmd = ['flutter', 'test', 'test/cifras_sincronizadas_test.dart', 'test/cifras_na_banda_test.dart']
+        cwd = APP
+    elif grupo == 'envio_telas':
+        cmd = ['flutter', 'test', 'test/enviar_a_banda_test.dart']
         cwd = APP
     elif grupo == 'permissoes':
         cmd = ['flutter', 'test', 'test/permissoes_das_plataformas_test.dart']
@@ -657,7 +748,7 @@ if '--ancoras' in sys.argv:
     print('âncoras:', 'ok' if not ruins else f'{ruins} ruim(ns)')
     sys.exit(1 if ruins else 0)
 
-GRUPOS = ('envio', 'dart', 'rust', 'app', 'tela', 'sessao', 'cifras', 'recebidas', 'permissoes')
+GRUPOS = ('envio', 'dart', 'rust', 'app', 'tela', 'sessao', 'cifras', 'recebidas', 'sincronizadas', 'envio_telas', 'permissoes')
 SO = sys.argv[sys.argv.index('--so') + 1] if '--so' in sys.argv else ''
 if '--grupo' in sys.argv:
     GRUPOS = (sys.argv[sys.argv.index('--grupo') + 1],)

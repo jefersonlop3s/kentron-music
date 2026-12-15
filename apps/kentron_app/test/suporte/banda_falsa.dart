@@ -9,6 +9,7 @@ library;
 import 'package:flutter/foundation.dart';
 import 'package:kentron_app/src/rust/banda.dart';
 import 'package:kentron_app/src/stage/banda_no_app.dart';
+import 'package:kentron_app/src/stage/cifras_sincronizadas.dart';
 import 'package:kentron_app/src/stage/sessao_mesh.dart';
 
 class BandaFalsa extends ChangeNotifier implements BandaDaTela {
@@ -52,6 +53,8 @@ class BandaFalsa extends ChangeNotifier implements BandaDaTela {
   bool erroDoCofre = false;
   @override
   TransporteDeSessao? transporte;
+  @override
+  CifrasDaBanda? cifras;
 
   /// Muda o estado e avisa a tela, como o controlador de verdade faz.
   void mudar(void Function() alteracao) {

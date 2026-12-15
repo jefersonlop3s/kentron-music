@@ -87,7 +87,7 @@ void main() {
         );
       }
       final todas = await ana.transporte.todasAsCifrasDesde(0);
-      expect(todas.map((i) => i.id).toList(), <String>[
+      expect(todas.itens.map((i) => i.id).toList(), <String>[
         for (var i = 0; i < 30; i++) 'obra-$i',
       ]);
     });

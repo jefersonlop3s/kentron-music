@@ -963,7 +963,7 @@ class TransporteDoMembro extends _TransporteUdp {
   }
 
   /// Todas as entradas depois de [desde], juntando as páginas.
-  Future<List<ResumoDeEnvio>> todasAsCifrasDesde(int desde) => juntarPaginas(
+  Future<ListaJuntada> todasAsCifrasDesde(int desde) => juntarPaginas(
     desde: desde,
     buscar: (int cursor) => listarCifras(desde: cursor),
   );

@@ -1,5 +1,8 @@
 import 'package:core_l10n/core_l10n.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
+import 'package:kentron_app/src/stage/cifras_sincronizadas.dart'
+    show CifrasDaBanda;
+import 'package:kentron_app/src/stage/enviar_a_banda.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
 import 'package:kentron_app/src/stage/library_page.dart';
 import 'package:material_ui/material_ui.dart';
@@ -445,9 +448,21 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
   @override
   Widget build(BuildContext context) {
     final CoreL10n l10n = CoreL10n.of(context);
+    // Só um evento que já existe se envia: o novo ainda não está salvo.
+    final CifrasDaBanda? cifras = _editando ? cifrasDaBandaDaTela(context) : null;
     return Scaffold(
       appBar: AppBar(
         title: Text(_editando ? l10n.agendaEditEvent : l10n.agendaNewEvent),
+        actions: <Widget>[
+          if (cifras != null)
+            IconButton(
+              key: const Key('agenda-enviar-a-banda'),
+              tooltip: l10n.bandaEnviarEvento,
+              onPressed: () =>
+                  enviarEventoAaBanda(context, cifras, widget.evento!.id),
+              icon: const Icon(Icons.send_outlined),
+            ),
+        ],
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),

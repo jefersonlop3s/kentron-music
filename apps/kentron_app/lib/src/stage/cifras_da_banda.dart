@@ -233,7 +233,12 @@ class RespostaDaLista {
     required this.ultimo,
     required this.itens,
     this.mais = false,
+    this.caixa,
   });
+
+  /// Quem é a caixa que respondeu. Quando a âncora muda (um sucessor assume), a
+  /// caixa é outra e a numeração recomeça: quem tem um cursor guardado o zera.
+  final String? caixa;
 
   /// O próximo cursor: a numeração da última entrada **desta** resposta (ou, se
   /// não há mais nada, a da última que a caixa já viu).
@@ -277,10 +282,12 @@ class RespostaDaLista {
         ),
       );
     }
+    final caixa = json['caixa'];
     return RespostaDaLista(
       ultimo: ultimo,
       itens: itens,
       mais: json['mais'] == true,
+      caixa: caixa is String ? caixa : null,
     );
   }
 }
@@ -296,19 +303,36 @@ class RespostaIncoerente implements Exception {
   String toString() => 'RespostaIncoerente: $mensagem';
 }
 
+/// A lista da caixa com as páginas já juntas.
+class ListaJuntada {
+  const ListaJuntada({required this.itens, required this.ultimo, this.caixa});
+
+  final List<ResumoDeEnvio> itens;
+
+  /// A numeração da última entrada que a caixa já viu: o próximo cursor.
+  final int ultimo;
+
+  /// Quem é a caixa (a da primeira página); `null` numa âncora que não diz.
+  final String? caixa;
+}
+
 /// Junta as páginas da lista da caixa a partir de [desde]. [buscar] pede uma
 /// página (a conversa com a âncora); aqui só se confere que o cursor avança.
-Future<List<ResumoDeEnvio>> juntarPaginas({
+Future<ListaJuntada> juntarPaginas({
   required int desde,
   required Future<RespostaDaLista> Function(int desde) buscar,
   int maximoDePaginas = 64,
 }) async {
   final todas = <ResumoDeEnvio>[];
   var cursor = desde;
+  String? caixa;
   for (var i = 0; i < maximoDePaginas; i++) {
     final pagina = await buscar(cursor);
+    if (i == 0) caixa = pagina.caixa;
     todas.addAll(pagina.itens);
-    if (!pagina.mais) return todas;
+    if (!pagina.mais) {
+      return ListaJuntada(itens: todas, ultimo: pagina.ultimo, caixa: caixa);
+    }
     if (pagina.ultimo <= cursor) {
       throw const RespostaIncoerente('a lista diz que há mais e não avança');
     }
@@ -372,13 +396,24 @@ Map<String, dynamic>? _objeto(String texto) {
   }
 }
 
+int _contadorDeCaixas = 0;
+
+String _novoIdDeCaixa() =>
+    '${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}'
+    '${(_contadorDeCaixas++).toRadixString(36)}';
+
 /// A caixa da âncora. Uma por aparelho que ancora a banda; some com o app.
 class CaixaDeCifras {
   CaixaDeCifras({
     this.maxEntradas = caixaMaximaDeEntradas,
     this.maxBytes = caixaMaximaDeBytes,
     int Function()? agora,
-  }) : _agora = agora ?? (() => DateTime.now().millisecondsSinceEpoch);
+    String? id,
+  }) : _agora = agora ?? (() => DateTime.now().millisecondsSinceEpoch),
+       id = id ?? _novoIdDeCaixa();
+
+  /// Identifica **esta** caixa: uma âncora nova, uma caixa nova.
+  final String id;
 
   final int maxEntradas;
   final int maxBytes;
@@ -477,6 +512,7 @@ class CaixaDeCifras {
         final mais = todos.length > pagina.length;
         return jsonEncode(<String, Object?>{
           'ok': true,
+          'caixa': id,
           'ultimo': mais ? pagina.last.n : _ultimo,
           'mais': mais,
           'itens': <Map<String, Object?>>[

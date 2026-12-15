@@ -1,0 +1,282 @@
+//! "Enviar à banda" de ponta a ponta (ADR-0039): dois aparelhos com a banda de
+//! verdade (ponte real, soquetes no loopback, cofre em memória) e cada um com a
+//! sua biblioteca. O que um manda, o outro tem, pela caixa da âncora e pelo
+//! canal cifrado do par; a âncora fala com a caixa direto, o músico por TCP.
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kentron_app/src/rust/bridge.dart';
+import 'package:kentron_app/src/stage/banda_no_app.dart';
+import 'package:kentron_app/src/stage/cofre_da_banda.dart';
+
+import 'suporte/banda_de_teste.dart';
+import 'suporte/ponte_real.dart';
+
+const _santo = '{title: Santo}\n{key: C}\n\n[C]Santo, santo, [G]santo\n';
+const _grande = '{title: Quão Grande}\n{key: D}\n\n[D]Quão grande\n';
+
+class _Aparelho {
+  _Aparelho(this.banda, this.cofre, this.biblioteca);
+
+  final BandaNoApp banda;
+  final CofreEmMemoria cofre;
+  final String biblioteca;
+
+  String get chave => banda.minhaChave!;
+
+  /// Salva a obra na biblioteca deste aparelho e devolve o texto normalizado.
+  Future<String> guardar(String id, String cho) async {
+    await salvarNaBiblioteca(baseDir: biblioteca, id: id, chordpro: cho);
+    return carregarDaBiblioteca(baseDir: biblioteca, id: id);
+  }
+
+  Future<List<String>> obras() async => (await listarBiblioteca(
+    baseDir: biblioteca,
+  ).catchError((Object _) => const <SongSummary>[])).map((o) => o.id).toList();
+}
+
+void main() {
+  setUpAll(abrirPonteReal);
+
+  late Directory raiz;
+  final abertos = <_Aparelho>[];
+
+  setUp(() async {
+    raiz = await Directory.systemTemp.createTemp('cifras-na-banda-');
+  });
+
+  tearDown(() async {
+    for (final a in abertos) {
+      await a.banda.fechar();
+    }
+    abertos.clear();
+    await raiz.delete(recursive: true);
+  });
+
+  Future<_Aparelho> aparelho(String nome, {bool comBiblioteca = true}) async {
+    final dir = (await Directory('${raiz.path}/$nome').create()).path;
+    final cofre = CofreEmMemoria();
+    final porta = await portaUdpLivre();
+    final banda = BandaNoApp(
+      cofre: cofre,
+      enderecosLocais: () async => <InternetAddress>[
+        InternetAddress.loopbackIPv4,
+      ],
+      portaDaAncora: 0,
+      portaDoFarol: porta,
+      intervaloDoPainel: const Duration(milliseconds: 40),
+      intervaloDaCopia: const Duration(milliseconds: 200),
+      intervaloDeOla: const Duration(milliseconds: 100),
+      esperaDaAprovacao: const Duration(seconds: 8),
+      intervaloDoFarol: const Duration(milliseconds: 100),
+      duracaoDoFarol: const Duration(seconds: 3),
+      diretorioDaBiblioteca: comBiblioteca ? () => dir : null,
+      intervaloDasCifras: const Duration(hours: 1),
+    );
+    final a = _Aparelho(banda, cofre, dir);
+    abertos.add(a);
+    return a;
+  }
+
+  Future<_Aparelho> lider({bool comBiblioteca = true}) async {
+    final a = await aparelho('lider', comBiblioteca: comBiblioteca);
+    await a.banda.criar(nomeDaBanda: 'Louvor', nomeDoAparelho: 'iPhone');
+    return a;
+  }
+
+  Future<_Aparelho> entrar(_Aparelho l, String nome) async {
+    final m = await aparelho(nome);
+    final convite = await l.banda.convidar();
+    final antes = l.banda.pedidos.length;
+    final entrada = m.banda.entrar(
+      convite: convite.texto,
+      nomeDoAparelho: nome,
+    );
+    expect(await esperar(() => l.banda.pedidos.length > antes), isTrue);
+    await l.banda.aprovar(l.banda.pedidos.last.id);
+    await entrada;
+    return m;
+  }
+
+  /// Busca até a condição valer (uma busca em curso faz a outra sair já).
+  Future<bool> buscarAte(_Aparelho a, Future<bool> Function() condicao) async {
+    final fim = DateTime.now().add(const Duration(seconds: 8));
+    while (DateTime.now().isBefore(fim)) {
+      await a.banda.cifras!.buscarAgora();
+      if (await condicao()) return true;
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+    }
+    return condicao();
+  }
+
+  test(
+    'sem banda, ou sem saber onde fica a biblioteca, não há função de cifras',
+    () async {
+      final solto = await aparelho('solto');
+      expect(solto.banda.cifras, isNull);
+      final semBiblioteca = await lider(comBiblioteca: false);
+      expect(semBiblioteca.banda.papel, PapelNaBanda.ancora);
+      expect(semBiblioteca.banda.cifras, isNull);
+    },
+  );
+
+  test('a âncora e o músico têm a função, e ela some com a banda', () async {
+    final l = await lider();
+    expect(l.banda.cifras, isNotNull);
+    final m = await entrar(l, 'Teclado');
+    expect(m.banda.cifras, isNotNull);
+    await m.banda.sair();
+    expect(m.banda.cifras, isNull);
+    await l.banda.encerrarBanda();
+    expect(l.banda.cifras, isNull);
+  });
+
+  test('o líder manda uma obra e o músico a tem, como veio', () async {
+    final l = await lider();
+    final m = await entrar(l, 'Teclado');
+    final texto = await l.guardar('santo', _santo);
+
+    final r = await l.banda.cifras!.enviarObra('santo');
+    expect(r.ok, isTrue);
+
+    expect(
+      await buscarAte(m, () async => (await m.obras()).isNotEmpty),
+      isTrue,
+    );
+    expect(
+      await carregarDaBiblioteca(baseDir: m.biblioteca, id: 'santo'),
+      texto,
+    );
+    expect(m.banda.cifras!.novas.single.envio.autor, l.chave);
+  });
+
+  test(
+    'o músico manda uma obra e o líder a tem (pelo canal cifrado do par)',
+    () async {
+      final l = await lider();
+      final m = await entrar(l, 'Teclado');
+      final texto = await m.guardar('quao-grande', _grande);
+
+      final r = await m.banda.cifras!.enviarObra('quao-grande');
+      expect(r.ok, isTrue);
+
+      expect(
+        await buscarAte(l, () async => (await l.obras()).isNotEmpty),
+        isTrue,
+      );
+      expect(
+        await carregarDaBiblioteca(baseDir: l.biblioteca, id: 'quao-grande'),
+        texto,
+      );
+      expect(
+        l.banda.cifras!.novas.single.envio.autor,
+        m.chave,
+        reason: 'o autor é a chave autenticada do par, não o que o pedido diz',
+      );
+    },
+  );
+
+  test(
+    'o evento viaja com as obras dele e chega com o tom e a escala',
+    () async {
+      final l = await lider();
+      final m = await entrar(l, 'Teclado');
+      await l.guardar('santo', _santo);
+      await l.guardar('quao-grande', _grande);
+      await salvarEventoAgenda(
+        baseDir: l.biblioteca,
+        id: 'domingo',
+        nome: 'Culto de domingo',
+        data: '2026-12-20',
+        execucoes: const <EntradaAgenda>[
+          EntradaAgenda(songId: 'santo', tom: 'D', atribuicoes: []),
+          EntradaAgenda(songId: 'quao-grande', atribuicoes: []),
+        ],
+        participantes: const <ParticipanteAgenda>[],
+      );
+
+      final r = await l.banda.cifras!.enviarEvento('domingo');
+      expect(r.completo, isTrue);
+
+      expect(
+        await buscarAte(
+          m,
+          () async => (await listarAgenda(
+            baseDir: m.biblioteca,
+          ).catchError((Object _) => const <EventoAgenda>[])).isNotEmpty,
+        ),
+        isTrue,
+      );
+      final agenda = await listarAgenda(baseDir: m.biblioteca);
+      expect(agenda.single.nome, 'Culto de domingo');
+      expect(agenda.single.execucoes.first.tom, 'D');
+      expect(
+        await m.obras(),
+        unorderedEquals(<String>['santo', 'quao-grande']),
+      );
+    },
+  );
+
+  test(
+    'o que o músico já tem de diferente não é trocado: fica retido',
+    () async {
+      final l = await lider();
+      final m = await entrar(l, 'Teclado');
+      final dele = await m.guardar(
+        'santo',
+        '{title: Santo}\n{key: D}\n\n[D]Santo\n',
+      );
+      await l.guardar('santo', _santo);
+      await l.banda.cifras!.enviarObra('santo');
+
+      expect(
+        await buscarAte(m, () async => m.banda.cifras!.retidas.isNotEmpty),
+        isTrue,
+      );
+      expect(
+        await carregarDaBiblioteca(baseDir: m.biblioteca, id: 'santo'),
+        dele,
+      );
+    },
+  );
+
+  test('o músico removido não busca mais, e não derruba nada', () async {
+    final l = await lider();
+    final m = await entrar(l, 'Teclado');
+    final cifrasDoMusico = m.banda.cifras!;
+    await l.banda.remover(m.chave);
+    await l.guardar('santo', _santo);
+    await l.banda.cifras!.enviarObra('santo');
+
+    await cifrasDoMusico.buscarAgora();
+    expect(m.banda.cifras, anyOf(isNull, same(cifrasDoMusico)));
+    expect(await m.obras(), isEmpty, reason: 'quem saiu não recebe');
+  });
+
+  test('o sucessor que assume passa a ter a caixa da banda', () async {
+    final l = await lider();
+    final m = await entrar(l, 'Teclado');
+    await l.banda.designarSucessor(m.chave);
+    expect(
+      await esperar(
+        () => m.banda.souSucessor,
+        limite: const Duration(seconds: 10),
+      ),
+      isTrue,
+    );
+    final antes = m.banda.cifras;
+    await m.banda.assumir();
+    expect(m.banda.papel, PapelNaBanda.ancora);
+    expect(m.banda.cifras, isNotNull);
+    expect(
+      m.banda.cifras,
+      isNot(same(antes)),
+      reason: 'a caixa é a da âncora nova',
+    );
+
+    // E funciona: a nova âncora manda uma obra para a própria caixa.
+    await m.guardar('santo', _santo);
+    final r = await m.banda.cifras!.enviarObra('santo');
+    expect(r.ok, isTrue);
+  });
+}

@@ -1327,5 +1327,58 @@
   "sessaoPrecisaDeBanda": "Join or create a band to sync the reading with it.",
   "sessaoIrParaBanda": "Open Band",
   "sessaoSeguirBanda": "Follow the band",
-  "sessaoSoCondutorPublica": "Only the anchor or the musician leading can publish the session."
+  "sessaoSoCondutorPublica": "Only the anchor or the musician leading can publish the session.",
+  "bandaCifrasTitulo": "Band chord charts",
+  "bandaCifrasBuscar": "Check now",
+  "bandaCifrasNada": "Nothing received yet.",
+  "bandaCifrasRecebidas": "{n, plural, =1{1 chart or event received} other{{n} charts or events received}}",
+  "@bandaCifrasRecebidas": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "bandaCifrasRetidas": "{n, plural, =1{1 received item differs from yours and was not applied} other{{n} received items differ from yours and were not applied}}",
+  "@bandaCifrasRetidas": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "bandaCifrasAguardando": "{n, plural, =1{1 event waiting for its charts} other{{n} events waiting for their charts}}",
+  "@bandaCifrasAguardando": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "bandaCifrasDe": "{id} · from {quem}",
+  "@bandaCifrasDe": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      },
+      "quem": {
+        "type": "String"
+      }
+    }
+  },
+  "bandaCifrasSemContato": "No contact with the band's anchor right now.",
+  "bandaEnviarCifra": "Send to the band",
+  "bandaEnviarEvento": "Send the event and its charts to the band",
+  "bandaCifraEnviada": "Sent to the band.",
+  "bandaEventoEnviado": "Event and charts sent to the band.",
+  "bandaEventoEnviadoParcial": "{n, plural, =1{Event sent, but 1 chart was too large and stayed out.} other{Event sent, but {n} charts were too large and stayed out.}}",
+  "@bandaEventoEnviadoParcial": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "bandaEnvioGrande": "Too large for the band (up to 12 KiB of text).",
+  "bandaEnvioRecusado": "The band did not accept it."
 }

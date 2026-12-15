@@ -9,6 +9,7 @@ import 'package:kentron_app/src/rust/banda.dart';
 import 'package:kentron_app/src/stage/banda_no_app.dart';
 import 'package:kentron_app/src/stage/banda_scope.dart';
 import 'package:kentron_app/src/stage/cofre_da_banda.dart';
+import 'package:kentron_app/src/stage/enviar_a_banda.dart';
 import 'package:kentron_app/src/stage/leitor_de_qr.dart';
 import 'package:kentron_app/src/stage/menu_principal.dart';
 import 'package:kentron_app/src/stage/pareamento_da_banda.dart';
@@ -271,6 +272,8 @@ class _Corpo extends StatelessWidget {
             _CartaoDePedidos(banda: banda),
             const SizedBox(height: 12),
             _CartaoDeMembros(banda: banda),
+            const SizedBox(height: 12),
+            CartaoDeCifras(banda: banda),
             const SizedBox(height: 16),
             _AcaoDeSaida(
               chave: const Key('banda-encerrar'),
@@ -286,6 +289,8 @@ class _Corpo extends StatelessWidget {
             ],
             const SizedBox(height: 12),
             _CartaoDeMembros(banda: banda),
+            const SizedBox(height: 12),
+            CartaoDeCifras(banda: banda),
             const SizedBox(height: 16),
             _AcaoDeSaida(
               chave: const Key('banda-sair'),

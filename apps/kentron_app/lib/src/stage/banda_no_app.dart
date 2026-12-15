@@ -22,6 +22,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:kentron_app/src/rust/banda.dart';
 import 'package:kentron_app/src/stage/ancora_da_banda.dart';
+import 'package:kentron_app/src/stage/cifras_sincronizadas.dart';
 import 'package:kentron_app/src/stage/cofre_da_banda.dart';
 import 'package:kentron_app/src/stage/pareamento_da_banda.dart';
 import 'package:kentron_app/src/stage/sessao_mesh.dart';
@@ -115,6 +116,10 @@ abstract interface class BandaDaTela implements Listenable {
   bool get erroDoCofre;
   TransporteDeSessao? get transporte;
 
+  /// A função "enviar à banda" e o que a banda mandou (ADR-0039); `null` sem
+  /// banda, ou quando o app não sabe onde fica a biblioteca.
+  CifrasDaBanda? get cifras;
+
   void limparErro();
   void reconhecerSaida();
   Future<void> criar({
@@ -157,6 +162,8 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
     this.destinosDoFarol,
     this.intervaloDoFarol = const Duration(seconds: 1),
     this.duracaoDoFarol = const Duration(seconds: 60),
+    this.diretorioDaBiblioteca,
+    this.intervaloDasCifras = const Duration(seconds: 30),
   }) : _cofre = cofre,
        _enderecosLocais = enderecosLocais,
        _agora = agora;
@@ -192,6 +199,13 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
   final List<(InternetAddress, int)>? destinosDoFarol;
   final Duration intervaloDoFarol;
   final Duration duracaoDoFarol;
+
+  /// Onde fica a biblioteca do aparelho (ADR-0039): sem isso a banda não
+  /// sincroniza cifras (os testes que não a usam não pagam por ela).
+  final String Function()? diretorioDaBiblioteca;
+
+  /// De quanto em quanto tempo o aparelho busca o que a banda mandou.
+  final Duration intervaloDasCifras;
 
   static const String _chaveDoAparelho = 'aparelho';
   static const String _chaveDoEstado = 'estado';
@@ -289,6 +303,34 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
   /// A última falha, em uma frase sem segredo (a tela a mostra e [limparErro]).
   @override
   String? get erro => _erro;
+
+  CifrasDaBandaNoApp? _cifras;
+
+  @override
+  CifrasDaBanda? get cifras => _cifras;
+
+  /// Abre a função de cifras da banda sobre o [canal] (a caixa da âncora, direto,
+  /// ou a conversa cifrada do membro) e começa a buscar.
+  void _abrirCifras(CanalDaCaixa canal) {
+    final base = diretorioDaBiblioteca;
+    final minha = minhaChave;
+    _fecharCifras();
+    if (base == null || minha == null) return;
+    final cifras = CifrasDaBandaNoApp(
+      fonte: canal,
+      destino: canal,
+      minhaChave: minha,
+      diretorioBase: base(),
+      intervalo: intervaloDasCifras,
+    );
+    _cifras = cifras..iniciar();
+  }
+
+  void _fecharCifras() {
+    final cifras = _cifras;
+    _cifras = null;
+    cifras?.dispose();
+  }
 
   /// O transporte da sessão ao vivo (o que a leitura usa), se há banda.
   @override
@@ -460,6 +502,14 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
     _ancora = ancora;
     _papel = PapelNaBanda.ancora;
     _assinaturaDosPedidos = ancora.novosPedidos.listen((_) => _atualizar());
+    final caixa = ancora.servidor.caixa;
+    final autor = minhaChave;
+    _abrirCifras(
+      CanalDaCaixa(
+        (String pedido) async =>
+            caixa.responder(autor: autor ?? '', pedido: pedido),
+      ),
+    );
     _iniciarPainel();
     _atualizar(forcar: true);
   }
@@ -711,6 +761,7 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
       aoFalhar: _aoFalharACopia,
       intervalo: intervaloDaCopia,
     );
+    _abrirCifras(CanalDaCaixa(membro.conversarComAsCifras));
     _iniciarPainel();
     _atualizar(forcar: true);
   }
@@ -952,6 +1003,7 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
   // ------------------------------------------------------------ fechar
 
   Future<void> _fecharMembro() async {
+    _fecharCifras();
     final membro = _membro;
     _membro = null;
     await membro?.fechar();
@@ -962,6 +1014,7 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
     _painel = null;
     await _assinaturaDosPedidos?.cancel();
     _assinaturaDosPedidos = null;
+    _fecharCifras();
     await _fecharMembro();
     final ancora = _ancora;
     _ancora = null;

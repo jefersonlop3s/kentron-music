@@ -290,6 +290,23 @@ void main() {
     );
   });
 
+  group('quem é a caixa', () {
+    test('cada caixa tem a sua identidade, e a lista a carrega', () {
+      final a = _caixa();
+      final b = _caixa();
+      expect(a.id, isNot(b.id), reason: 'uma âncora nova, uma caixa nova');
+      final lida = RespostaDaLista.ler(
+        a.responder(autor: 'k', pedido: PedidoDaCaixa.listar(desde: 0)),
+      )!;
+      expect(lida.caixa, a.id);
+      expect(
+        RespostaDaLista.ler('{"ok":true,"ultimo":0,"itens":[]}')!.caixa,
+        isNull,
+        reason: 'uma âncora que não diz continua legível',
+      );
+    });
+  });
+
   group('juntar as páginas da lista', () {
     ResumoDeEnvio resumo(int n) => ResumoDeEnvio(
       n: n,
@@ -310,15 +327,18 @@ void main() {
             0 => RespostaDaLista(
               ultimo: 2,
               mais: true,
+              caixa: 'c1',
               itens: [resumo(1), resumo(2)],
             ),
-            2 => RespostaDaLista(ultimo: 3, itens: [resumo(3)]),
+            2 => RespostaDaLista(ultimo: 3, caixa: 'c1', itens: [resumo(3)]),
             _ => throw StateError('cursor inesperado $desde'),
           };
         },
       );
       expect(pedidos, <int>[0, 2]);
-      expect(todas.map((i) => i.n).toList(), <int>[1, 2, 3]);
+      expect(todas.caixa, 'c1', reason: 'a caixa da primeira página');
+      expect(todas.itens.map((i) => i.n).toList(), <int>[1, 2, 3]);
+      expect(todas.ultimo, 3, reason: 'o cursor é o da última página');
     });
 
     test(

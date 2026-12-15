@@ -675,5 +675,20 @@
   "sessaoPrecisaDeBanda": "Entre numa banda ou crie uma para sincronizar a leitura com ela.",
   "sessaoIrParaBanda": "Abrir Banda",
   "sessaoSeguirBanda": "Seguir a banda",
-  "sessaoSoCondutorPublica": "Só a âncora ou o músico que conduz publica a sessão."
+  "sessaoSoCondutorPublica": "Só a âncora ou o músico que conduz publica a sessão.",
+  "bandaCifrasTitulo": "Cifras da banda",
+  "bandaCifrasBuscar": "Buscar agora",
+  "bandaCifrasNada": "Nada recebido ainda.",
+  "bandaCifrasRecebidas": "{n, plural, =1{1 cifra ou evento recebido} other{{n} cifras ou eventos recebidos}}",
+  "bandaCifrasRetidas": "{n, plural, =1{1 recebido difere do que você tem e não foi aplicado} other{{n} recebidos diferem do que você tem e não foram aplicados}}",
+  "bandaCifrasAguardando": "{n, plural, =1{1 evento esperando as cifras dele} other{{n} eventos esperando as cifras deles}}",
+  "bandaCifrasDe": "{id} · de {quem}",
+  "bandaCifrasSemContato": "Sem contato com a âncora da banda agora.",
+  "bandaEnviarCifra": "Enviar à banda",
+  "bandaEnviarEvento": "Enviar o evento e as cifras à banda",
+  "bandaCifraEnviada": "Enviada à banda.",
+  "bandaEventoEnviado": "Evento e cifras enviados à banda.",
+  "bandaEventoEnviadoParcial": "{n, plural, =1{Evento enviado, mas 1 cifra era grande demais e ficou de fora.} other{Evento enviado, mas {n} cifras eram grandes demais e ficaram de fora.}}",
+  "bandaEnvioGrande": "Grande demais para a banda (até 12 KiB de texto).",
+  "bandaEnvioRecusado": "A banda não aceitou o envio."
 }
