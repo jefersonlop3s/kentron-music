@@ -77,13 +77,37 @@ O dono aceitou a recomendação de cada ponto em 2026-12-15 ("siga as recomenda�
 6. **O autor aparece na revisão** com o nome do membro da banda. Proposta: sim, na lista de revisões, porque é o que diz "quem mudou isso".
 7. **Evento e agenda** (a mesma ideia para o evento que a banda recebe, hoje também retido por texto igual): fica **fora desta ADR** e pode ganhar a sua depois.
 
-## Fatias (nenhuma feita)
+## Fatias (a 1 feita em 2026-12-15; as outras quatro, não)
 
-1. **Núcleo (Rust, `notation_bundle`)**: o modelo da revisão, o esquema 4 com a migração, a operação única de gravar, o inventário declarando `revisoes/`, provas negativas e mutações.
+1. **Núcleo (Rust, `notation_bundle`), feita**: o modelo da revisão, o esquema 4 com a migração, a operação única de gravar, o inventário declarando `revisoes/`, provas negativas e mutações.
 2. **Ponte e escritores**: os cinco escritores passam pela operação única; funções para listar, comparar e voltar; bindings regerados.
 3. **Telas**: a lista de revisões da obra (quem, quando, origem), o aviso ao colar sobre obra que existe, a adoção da cifra gerada.
 4. **Banda**: `hash` e `pai` no envio, a decisão por ancestralidade no lugar da cópia, o "manter a minha" gravado, a oferta acompanhando a atual.
 5. **Backup**: o teste de que o `.zip` leva e devolve o histórico.
+
+## Estado da implementação
+
+### Fatia 1, o núcleo em Rust (2026-12-15)
+
+Feita em `crates/notation_bundle` (`revisao.rs` novo, `bundle.rs`, `bundle_store.rs`). A ponte, as telas, a banda e o Backup **não foram tocados**: nada do que o músico vê mudou, e as obras existentes seguem lendo e gravando como antes até que a fatia 2 ligue os escritores à operação única.
+
+**O que ficou como esta ADR decidiu:** a revisão é o texto canônico identificado pelo sha256; texto igual é a mesma revisão (não nasce revisão vazia nem repetida); cada revisão guarda `pai`, `origem`, `autor`, `em` e `rotulo`; a obra guarda a `atual`; `song.cho` é o texto da `atual`, byte a byte; o histórico nasce na primeira gravação, com o texto que a obra já tinha como revisão `anterior`; a cifra gerada entra no histórico sem mover a `atual`; a da banda entra **pendente** e não sai por limite; o limite é 20, e a `atual`, as fixas e as pendentes nunca saem (se só sobram elas, o histórico passa de 20: proteger vale mais que o número). Apagar uma a uma recusa a `atual` e a fixa. As sete origens têm código estável (`anterior`, `digitada`, `colada`, `arquivo`, `gerada`, `banda`, `musicxml`).
+
+**Três desvios do texto desta ADR, os três para o lado mais seguro:**
+
+1. **O esquema 4 vale só para o manifesto, e só quando a obra tem histórico.** A ADR dizia "esquema 3 para 4" sem separar o que muda. O índice da biblioteca (`library.json`) e as agendas **seguem no 3**, e uma obra sem histórico continua gravada no 3, byte a byte como antes. Efeito: um app antigo só recusa as obras que ganharam histórico, e não a biblioteca inteira; a migração do 3 para o 4 continua sem tocar em arquivo. O custo é que a versão do arquivo passa a dizer "o formato que o conteúdo usa", e não "o formato do build".
+2. **A ordem de gravação** de uma obra que já existe é as revisões, o manifesto e por último o `song.cho` (a obra nova segue gravando o `song.cho` primeiro, como sempre, para que um corte deixe um diretório sem `meta.json`, que o chamador lê como "não existe"). Um corte entre o manifesto e o `song.cho` deixa o `song.cho` na revisão anterior; a leitura **reconhece** isso (o texto é o de outra revisão do histórico) e passa a tratá-la como a em uso, em vez de recusar a obra. Um `song.cho` que não é o texto de nenhuma revisão é **recusado**, sem adivinhar.
+3. **`revisoes/` é a única pasta que o salvamento limpa sozinho.** O histórico tem limite, então a revisão que sai leva o arquivo, mas só arquivo com nome de revisão (`<sha256>.cho`) e só depois de o manifesto que não a declara estar em disco. Um `<sha256>.cho` que o manifesto não declara é sobra de uma gravação cortada e **não impede a leitura** (o nome é o hash, então não contradiz nada); qualquer outro nome em `revisoes/` é recusado, como já era com `tabs/`.
+
+**As duas pendências de desenho, decididas:** o hash é o **sha2 0.10**, o mesmo que `mir_engine` e `kentron_ffi` já usam (nenhum pacote novo no `Cargo.lock`, só a ligação); o `autor` é um **texto curto que quem chama informa** (a chave curta do membro quando a revisão veio da banda, "eu" quando é do próprio músico), que o núcleo não valida nem interpreta, e vazio vale como "não declarado".
+
+**O que a leitura confere** (cada regra tem teste que reprova sem ela, e mutação que o prova): o texto de cada revisão tem de ter o hash do próprio nome; toda revisão do manifesto tem arquivo declarado, e todo arquivo declarado tem entrada; a origem tem de ser uma das sete; a `atual` existe no histórico; nenhum pai volta a si mesmo (o pai **podado** não é erro); e o `song.cho` é o texto da `atual` (ou o de outra revisão, no caso do corte acima).
+
+**Limites conhecidos, sem esconder:**
+- Se a gravação que **poda** a revisão que era a `atual` for cortada entre o manifesto e o `song.cho`, o `song.cho` fica com um texto que já não está no histórico e a leitura **recusa** a obra (alto, e não silencioso). É a coincidência de dois eventos raros; não foi tratada.
+- **A leitura da biblioteca agora abre até 20 arquivos por obra**, além dos de hoje. Não foi medido o custo com uma biblioteca grande; fica para a fatia 2, que liga isso ao app.
+- A ordem de gravação e a escolha de gravar o `song.cho` antes do manifesto numa obra nova **não são provadas por mutação** (trocá-las não muda nenhum resultado sem um corte no meio da escrita, e nenhum teste corta a escrita). O que se prova é a outra metade, a leitura que se recupera do corte.
+- O "texto canônico" depende de `chordpro::write` dar o mesmo texto ao ler o que escreveu; isso é conferido nas fixtures de ChordPro do repositório (cinco arquivos), não em todo texto possível.
 
 ## Alternativas rejeitadas
 

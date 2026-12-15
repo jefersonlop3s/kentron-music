@@ -9,6 +9,7 @@
 //!   song.cho         ChordPro source — single source of truth for content
 //!   score.musicxml   optional
 //!   tabs/*.atex      optional
+//!   revisoes/*.cho   optional: o histórico da cifra, um arquivo por revisão (ADR-0040)
 //! ```
 //!
 //! **The manifest is the inventory.** It declares every content file the
@@ -26,6 +27,7 @@
 //! wire structs here are private, and every value re-enters the model through
 //! its validating constructor.
 
+use std::collections::BTreeMap;
 use std::fmt;
 use std::fs;
 use std::io;
@@ -39,9 +41,16 @@ use crate::bundle::{
     SongBundle, SongId, Tablatura, Versao,
 };
 use crate::chordpro::{self, ChordProParser};
+use crate::revisao::{Historico, Origem, Revisao, hash_do_texto, rev_valida};
 
-/// Schema version written by this build.
+/// Schema version written by this build for the library index, the agendas and any
+/// manifest **without** history.
 pub const SCHEMA_VERSION: u32 = 3;
+/// Schema version of a manifest that carries the history of the cifra (ADR-0040): the
+/// highest one this build reads. Only the manifest has it — the library index and the
+/// agendas stay at [`SCHEMA_VERSION`], so an older build still reads them. A bundle
+/// with no history is written as [`SCHEMA_VERSION`] too, byte for byte as before.
+pub const SCHEMA_VERSION_COM_HISTORICO: u32 = 4;
 /// Manifest file name inside a bundle directory.
 pub const MANIFEST_FILE: &str = "meta.json";
 /// ChordPro source file name inside a bundle directory.
@@ -52,6 +61,10 @@ pub const MUSICXML_FILE: &str = "score.musicxml";
 pub const TABLATURE_DIR: &str = "tabs";
 /// Extension of a tablature file inside [`TABLATURE_DIR`].
 pub const TABLATURE_EXT: &str = "atex";
+/// Directory holding the revisions of the cifra inside a bundle directory (ADR-0040).
+pub const REVISION_DIR: &str = "revisoes";
+/// Extension of a revision file inside [`REVISION_DIR`].
+pub const REVISION_EXT: &str = "cho";
 /// Library index file name, next to the bundle directories.
 pub const LIBRARY_FILE: &str = "library.json";
 /// Directory holding the agendas (one file per event), next to the library.
@@ -81,6 +94,14 @@ pub enum StoreError {
     InvalidSchemaVersion { path: PathBuf },
     /// `schema_version` is not one this build can read or migrate.
     UnsupportedSchema { found: u32, supported: u32 },
+    /// The history of the cifra does not agree with the files (ADR-0040).
+    RevisionIntegrity {
+        path: PathBuf,
+        /// The revision the check failed for, empty when it is about the history as a whole.
+        rev: String,
+        /// What disagreed, in English, for logs.
+        motivo: &'static str,
+    },
     /// The model refused the value read from disk.
     Bundle(BundleError),
 }
@@ -99,6 +120,7 @@ impl StoreError {
             Self::UndeclaredFile { .. } => "store.manifest.undeclared_file",
             Self::InvalidSchemaVersion { .. } => "store.schema.invalid",
             Self::UnsupportedSchema { .. } => "store.schema.unsupported",
+            Self::RevisionIntegrity { .. } => "store.revision.integrity",
             Self::Bundle(error) => error.message_key(),
         }
     }
@@ -145,6 +167,9 @@ impl fmt::Display for StoreError {
                 f,
                 "schema_version {found} is not supported (this build reads {supported})"
             ),
+            Self::RevisionIntegrity { path, rev, motivo } => {
+                write!(f, "{}: revision {rev:?}: {motivo}", path.display())
+            }
             Self::Bundle(error) => write!(f, "{error}"),
         }
     }
@@ -197,6 +222,47 @@ pub struct BundleManifest {
     /// A gravação (áudio referenciado).
     #[serde(default)]
     pub gravacao: Option<GravacaoFile>,
+    // ── O histórico da cifra (ADR-0040) ────────────────────────────────────
+    // Ausentes num manifesto v3, que carrega como obra sem histórico.
+    /// A revisão em uso. Presente se, e só se, há histórico.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub atual: Option<String>,
+    /// As revisões, da mais antiga para a mais nova; o texto de cada uma está em
+    /// `revisoes/<rev>.cho`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub revisoes: Vec<RevisaoFile>,
+}
+
+/// Uma revisão da cifra, como fica no manifesto: tudo menos o texto, que vive em
+/// `revisoes/<rev>.cho` (ADR-0040).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RevisaoFile {
+    /// sha256 do texto, em hex minúsculo.
+    pub rev: String,
+    /// A revisão de que esta partiu.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pai: Option<String>,
+    /// O código estável da origem ([`Origem::codigo`]).
+    pub origem: String,
+    /// Quem fez.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub autor: Option<String>,
+    /// Quando (texto livre).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub em: Option<String>,
+    /// O rótulo do músico.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rotulo: Option<String>,
+    /// Fixada pelo músico.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub fixa: bool,
+    /// Recebida da banda e ainda não decidida.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub pendente: bool,
+}
+
+fn is_false(valor: &bool) -> bool {
+    !*valor
 }
 
 /// A gravação de uma versão, como fica no manifesto (`meta.json`) — ADR-0025.
@@ -275,7 +341,14 @@ type MigrationStep = fn(Value) -> Result<Value, StoreError>;
 /// v1 → v2: a entrada da agenda deixa de ser um id solto e passa a ser execução,
 /// com versão e tom. **Campo que não existe fica ausente**, nunca inventado: o
 /// relatório diz "versão não declarada" em vez de chutar um arranjo.
-const MIGRATIONS: &[(u32, MigrationStep)] = &[(1, migrar_1_para_2), (2, migrar_2_para_3)];
+///
+/// v3 → v4 só vale para o **manifesto** (ADR-0040): as leituras do índice da
+/// biblioteca e das agendas param em [`SCHEMA_VERSION`] e nunca chegam a este degrau.
+const MIGRATIONS: &[(u32, MigrationStep)] = &[
+    (1, migrar_1_para_2),
+    (2, migrar_2_para_3),
+    (3, migrar_3_para_4),
+];
 
 /// v1 → v2. Mexe só onde há `entries`: manifesto e índice da biblioteca passam
 /// sem alteração de forma, apenas com a versão carimbada.
@@ -299,6 +372,14 @@ fn migrar_2_para_3(mut value: Value) -> Result<Value, StoreError> {
     Ok(value)
 }
 
+/// v3 → v4. Não mexe em arquivo nenhum: um manifesto v3 não tem `atual` nem
+/// `revisoes`, e carrega como **obra sem histórico** (o texto dela é a revisão
+/// implícita); o histórico só nasce na primeira gravação (ADR-0040).
+fn migrar_3_para_4(mut value: Value) -> Result<Value, StoreError> {
+    value["schema_version"] = Value::from(4);
+    Ok(value)
+}
+
 /// Reads `schema_version` out of an already-parsed file.
 fn version_of(value: &Value, path: &Path) -> Result<u32, StoreError> {
     value
@@ -310,15 +391,16 @@ fn version_of(value: &Value, path: &Path) -> Result<u32, StoreError> {
         })
 }
 
-/// Walks the migration chain until the file reaches [`SCHEMA_VERSION`].
+/// Walks the migration chain until the file reaches `alvo`: [`SCHEMA_VERSION`] for
+/// the library index and the agendas, [`SCHEMA_VERSION_COM_HISTORICO`] for a manifest.
 ///
 /// A file from a newer build is refused, and so is a version with no step to
 /// upgrade it: guessing would read a format this build does not know.
-fn migrate(value: Value, path: &Path) -> Result<Value, StoreError> {
+fn migrate(value: Value, path: &Path, alvo: u32) -> Result<Value, StoreError> {
     let mut current = value;
     let mut version = version_of(&current, path)?;
 
-    while version < SCHEMA_VERSION {
+    while version < alvo {
         match MIGRATIONS.iter().find(|(from, _)| *from == version) {
             Some((_, step)) => {
                 current = step(current)?;
@@ -327,16 +409,16 @@ fn migrate(value: Value, path: &Path) -> Result<Value, StoreError> {
             None => {
                 return Err(StoreError::UnsupportedSchema {
                     found: version,
-                    supported: SCHEMA_VERSION,
+                    supported: alvo,
                 });
             }
         }
     }
 
-    if version > SCHEMA_VERSION {
+    if version > alvo {
         return Err(StoreError::UnsupportedSchema {
             found: version,
-            supported: SCHEMA_VERSION,
+            supported: alvo,
         });
     }
 
@@ -368,12 +450,17 @@ fn read_required(path: &Path) -> Result<String, StoreError> {
 }
 
 fn parse_json<T: serde::de::DeserializeOwned>(path: &Path) -> Result<T, StoreError> {
+    parse_json_ate(path, SCHEMA_VERSION)
+}
+
+/// Lê um JSON versionado e o leva, passo a passo, até a versão `alvo`.
+fn parse_json_ate<T: serde::de::DeserializeOwned>(path: &Path, alvo: u32) -> Result<T, StoreError> {
     let raw = read_required(path)?;
     let value: Value = serde_json::from_str(&raw).map_err(|source| StoreError::Json {
         path: path.to_path_buf(),
         source,
     })?;
-    let value = migrate(value, path)?;
+    let value = migrate(value, path, alvo)?;
     serde_json::from_value(value).map_err(|source| StoreError::Json {
         path: path.to_path_buf(),
         source,
@@ -397,6 +484,12 @@ pub fn caminho_da_tablatura(nome: &str) -> String {
     format!("{TABLATURE_DIR}/{nome}.{TABLATURE_EXT}")
 }
 
+/// Caminho declarado do texto de uma revisão: `revisoes/<rev>.cho`.
+#[must_use]
+pub fn caminho_da_revisao(rev: &str) -> String {
+    format!("{REVISION_DIR}/{rev}.{REVISION_EXT}")
+}
+
 /// Writes a bundle into `dir`, creating the directory when needed.
 ///
 /// Returns the manifest that was written. `updated_at` is stored verbatim — the
@@ -413,6 +506,15 @@ pub fn caminho_da_tablatura(nome: &str) -> String {
 /// with [`StoreError::UndeclaredFile`]. Loud on purpose: deleting content the caller
 /// did not name would be data loss, and ignoring the orphan would hide it. To drop a
 /// source, remove the file (or save into a fresh directory).
+///
+/// **`revisoes/` is the exception** (ADR-0040): the history is bounded, so a revision
+/// that left the history takes its file with it. Only files named `<sha256>.cho` are
+/// removed, and only after the manifest that no longer declares them is on disk.
+///
+/// With history, `song.cho` is the text of the revision in use, byte for byte, and
+/// the write order is revisions → manifest → `song.cho`: a save cut short leaves
+/// `song.cho` at the previous revision, which [`load_bundle`] recognises and takes
+/// as the one in use, instead of a manifest that points at text the reader never saw.
 pub fn save_bundle(
     dir: &Path,
     bundle: &SongBundle,
@@ -422,7 +524,18 @@ pub fn save_bundle(
         path: dir.to_path_buf(),
         source,
     })?;
-    write_file(&dir.join(SONG_FILE), &chordpro::write(bundle.song()))?;
+    let historico = bundle.historico();
+    let cifra = historico.atual().map_or_else(
+        || chordpro::write(bundle.song()),
+        |atual| atual.texto().to_owned(),
+    );
+    // Obra nova: `song.cho` antes do manifesto, como sempre foi (um corte deixa o
+    // diretório sem `meta.json`, que o chamador lê como "não existe"). Obra que já
+    // existe: depois do manifesto, pelo motivo acima.
+    let obra_nova = !dir.join(MANIFEST_FILE).exists();
+    if obra_nova {
+        write_file(&dir.join(SONG_FILE), &cifra)?;
+    }
 
     let mut files = vec![SONG_FILE.to_owned()];
     if let Some(musicxml) = bundle.musicxml() {
@@ -443,9 +556,26 @@ pub fn save_bundle(
         }
     }
 
+    if !historico.e_vazio() {
+        let rev_dir = dir.join(REVISION_DIR);
+        fs::create_dir_all(&rev_dir).map_err(|source| StoreError::Io {
+            path: rev_dir.clone(),
+            source,
+        })?;
+        for revisao in historico.revisoes() {
+            let declarado = caminho_da_revisao(revisao.rev());
+            write_file(&dir.join(&declarado), revisao.texto())?;
+            files.push(declarado);
+        }
+    }
+
     let versao = bundle.versao();
     let manifest = BundleManifest {
-        schema_version: SCHEMA_VERSION,
+        schema_version: if historico.e_vazio() {
+            SCHEMA_VERSION
+        } else {
+            SCHEMA_VERSION_COM_HISTORICO
+        },
         id: bundle.id().as_str().to_owned(),
         updated_at: updated_at.map(str::to_owned),
         files,
@@ -460,9 +590,69 @@ pub fn save_bundle(
             caminho: g.caminho().to_owned(),
             rotulo: g.rotulo().map(str::to_owned),
         }),
+        atual: historico.atual_rev().map(str::to_owned),
+        revisoes: historico
+            .revisoes()
+            .iter()
+            .map(|revisao| RevisaoFile {
+                rev: revisao.rev().to_owned(),
+                pai: revisao.pai().map(str::to_owned),
+                origem: revisao.origem().codigo().to_owned(),
+                autor: revisao.autor().map(str::to_owned),
+                em: revisao.em().map(str::to_owned),
+                rotulo: revisao.rotulo().map(str::to_owned),
+                fixa: revisao.fixa(),
+                pendente: revisao.e_pendente(),
+            })
+            .collect(),
     };
     write_json(&dir.join(MANIFEST_FILE), &manifest)?;
+    if !obra_nova {
+        write_file(&dir.join(SONG_FILE), &cifra)?;
+    }
+    remover_revisoes_fora_do_historico(dir, historico)?;
     Ok(manifest)
+}
+
+/// Apaga de `revisoes/` o texto de toda revisão que saiu do histórico.
+///
+/// Só toca em arquivo com nome de revisão (`<sha256>.cho`): qualquer outro nome fica
+/// onde está e é recusado pela leitura. Roda **depois** do manifesto, então um corte
+/// no meio deixa no máximo sobra, nunca falta.
+fn remover_revisoes_fora_do_historico(dir: &Path, historico: &Historico) -> Result<(), StoreError> {
+    let rev_dir = dir.join(REVISION_DIR);
+    if !rev_dir.is_dir() {
+        return Ok(());
+    }
+    let entradas = fs::read_dir(&rev_dir).map_err(|source| StoreError::Io {
+        path: rev_dir.clone(),
+        source,
+    })?;
+    for entrada in entradas {
+        let entrada = entrada.map_err(|source| StoreError::Io {
+            path: rev_dir.clone(),
+            source,
+        })?;
+        let caminho = entrada.path();
+        let Some(rev) = rev_do_nome(&caminho) else {
+            continue;
+        };
+        if historico.buscar(&rev).is_none() {
+            fs::remove_file(&caminho).map_err(|source| StoreError::Io {
+                path: caminho.clone(),
+                source,
+            })?;
+        }
+    }
+    Ok(())
+}
+
+/// O identificador de revisão que um nome de arquivo `<sha256>.cho` carrega, se for esse o nome.
+fn rev_do_nome(caminho: &Path) -> Option<String> {
+    let nome = caminho.file_name()?.to_str()?;
+    let sufixo = format!(".{REVISION_EXT}");
+    let rev = nome.strip_suffix(&sufixo)?;
+    (rev_valida(rev) && caminho.is_file()).then(|| rev.to_owned())
 }
 
 /// Like [`save_bundle`], but also writes an optional MusicXML source file.
@@ -506,6 +696,8 @@ enum Declarado {
     Partitura,
     /// A tablature; carries the name, without directory or extension.
     Tablatura(String),
+    /// The text of a revision of the cifra; carries the revision id.
+    Revisao(String),
 }
 
 /// Classifies a declared path; `Err` carries whatever this build does not read.
@@ -526,6 +718,12 @@ fn classificar(declarado: &str) -> Result<Declarado, String> {
                 return Ok(Declarado::Tablatura(nome.to_owned()));
             }
         }
+        if dir == REVISION_DIR {
+            let sufixo = format!(".{REVISION_EXT}");
+            if let Some(rev) = arquivo.strip_suffix(&sufixo).filter(|rev| rev_valida(rev)) {
+                return Ok(Declarado::Revisao(rev.to_owned()));
+            }
+        }
     }
     Err(declarado.to_owned())
 }
@@ -543,6 +741,8 @@ fn conferir_inventario(dir: &Path, manifest: &BundleManifest) -> Result<(), Stor
     if partitura.is_file() && !declarado(MUSICXML_FILE) {
         return Err(StoreError::UndeclaredFile { path: partitura });
     }
+
+    conferir_inventario_das_revisoes(dir, &declarado)?;
 
     let tab_dir = dir.join(TABLATURE_DIR);
     if !tab_dir.is_dir() {
@@ -580,6 +780,51 @@ fn conferir_inventario(dir: &Path, manifest: &BundleManifest) -> Result<(), Stor
     Ok(())
 }
 
+/// O inventário de `revisoes/`: o que não é texto de revisão reprova.
+///
+/// Um `<sha256>.cho` que o manifesto não declara é **sobra de uma gravação cortada**
+/// (o texto entra antes do manifesto) e não reprova: o nome é o hash, então o arquivo
+/// não pode contradizer nada, e o próximo salvamento o apaga.
+fn conferir_inventario_das_revisoes(
+    dir: &Path,
+    declarado: &dyn Fn(&str) -> bool,
+) -> Result<(), StoreError> {
+    let rev_dir = dir.join(REVISION_DIR);
+    if !rev_dir.is_dir() {
+        return Ok(());
+    }
+    for entrada in fs::read_dir(&rev_dir).map_err(|source| StoreError::Io {
+        path: rev_dir.clone(),
+        source,
+    })? {
+        let entrada = entrada.map_err(|source| StoreError::Io {
+            path: rev_dir.clone(),
+            source,
+        })?;
+        let caminho = entrada.path();
+        if !entrada
+            .file_type()
+            .map_err(|source| StoreError::Io {
+                path: caminho.clone(),
+                source,
+            })?
+            .is_file()
+        {
+            continue;
+        }
+        let nome = caminho
+            .file_name()
+            .and_then(|nome| nome.to_str())
+            .ok_or_else(|| StoreError::UndeclaredFile {
+                path: caminho.clone(),
+            })?;
+        if !declarado(&format!("{REVISION_DIR}/{nome}")) && rev_do_nome(&caminho).is_none() {
+            return Err(StoreError::UndeclaredFile { path: caminho });
+        }
+    }
+    Ok(())
+}
+
 /// Reads a bundle from `dir`, with everything the manifest declares.
 ///
 /// Fails loudly when the manifest is absent, carries an unknown schema, does not
@@ -590,12 +835,14 @@ fn conferir_inventario(dir: &Path, manifest: &BundleManifest) -> Result<(), Stor
 /// The model comes back with its sources: [`SongBundle::musicxml`] and
 /// [`SongBundle::tabs`] carry the very bytes that were on disk.
 pub fn load_bundle(dir: &Path) -> Result<SongBundle, StoreError> {
-    let manifest: BundleManifest = parse_json(&dir.join(MANIFEST_FILE))?;
+    let manifest: BundleManifest =
+        parse_json_ate(&dir.join(MANIFEST_FILE), SCHEMA_VERSION_COM_HISTORICO)?;
     conferir_inventario(dir, &manifest)?;
 
     let mut fonte: Option<String> = None;
     let mut musicxml: Option<String> = None;
     let mut tablaturas: Vec<Tablatura> = Vec::new();
+    let mut textos: BTreeMap<String, String> = BTreeMap::new();
     for declarado in &manifest.files {
         let caminho = dir.join(declarado);
         match classificar(declarado).map_err(|declarado| StoreError::UnsupportedFile {
@@ -607,6 +854,9 @@ pub fn load_bundle(dir: &Path) -> Result<SongBundle, StoreError> {
             Declarado::Tablatura(nome) => {
                 let atex = read_required(&caminho)?;
                 tablaturas.push(Tablatura::nova(nome, atex)?);
+            }
+            Declarado::Revisao(rev) => {
+                textos.insert(rev, read_required(&caminho)?);
             }
         }
     }
@@ -620,9 +870,10 @@ pub fn load_bundle(dir: &Path) -> Result<SongBundle, StoreError> {
         message,
     })?;
 
+    let historico = historico_do_manifesto(dir, &manifest, textos, &fonte)?;
     let versao = versao_do_manifesto(&manifest);
     let id = SongId::new(manifest.id)?;
-    let mut bundle = SongBundle::new(id, song)?;
+    let mut bundle = SongBundle::new(id, song)?.com_historico(historico);
     if let Some(musicxml) = musicxml {
         bundle = bundle.com_musicxml(musicxml);
     }
@@ -630,6 +881,93 @@ pub fn load_bundle(dir: &Path) -> Result<SongBundle, StoreError> {
         bundle = bundle.com_tablatura(tablatura)?;
     }
     Ok(bundle.com_versao(versao))
+}
+
+/// Reconstrói o histórico da cifra e confere que ele concorda com os arquivos (ADR-0040).
+///
+/// Reprova, sem adivinhar: revisão declarada sem texto em disco, texto cujo sha256 não
+/// é o nome, texto declarado que nenhuma entrada do manifesto explica, origem que este
+/// build não conhece, e `song.cho` que não é texto de nenhuma revisão. Um `song.cho`
+/// que é o texto de **outra** revisão do histórico é o sinal de uma gravação cortada
+/// entre o manifesto e o arquivo (a ordem de [`save_bundle`]): vale o que o leitor já
+/// via, e a revisão em uso passa a ser essa.
+fn historico_do_manifesto(
+    dir: &Path,
+    manifest: &BundleManifest,
+    mut textos: BTreeMap<String, String>,
+    fonte: &str,
+) -> Result<Historico, StoreError> {
+    let manifesto = dir.join(MANIFEST_FILE);
+    let integridade = |rev: &str, motivo: &'static str| StoreError::RevisionIntegrity {
+        path: manifesto.clone(),
+        rev: rev.to_owned(),
+        motivo,
+    };
+    if manifest.revisoes.is_empty() {
+        if manifest.atual.is_some() {
+            return Err(integridade(
+                "",
+                "atual declared but the manifest lists no revisions",
+            ));
+        }
+        if let Some(rev) = textos.keys().next() {
+            return Err(integridade(
+                rev,
+                "revision text declared without a manifest entry",
+            ));
+        }
+        return Ok(Historico::vazio());
+    }
+
+    let mut revisoes = Vec::with_capacity(manifest.revisoes.len());
+    for entrada in &manifest.revisoes {
+        if !rev_valida(&entrada.rev) {
+            return Err(BundleError::InvalidRevisionId(entrada.rev.clone()).into());
+        }
+        let texto = textos
+            .remove(&entrada.rev)
+            .ok_or_else(|| integridade(&entrada.rev, "revision is not declared in files"))?;
+        if hash_do_texto(&texto) != entrada.rev {
+            return Err(integridade(
+                &entrada.rev,
+                "text does not hash to the revision id",
+            ));
+        }
+        let origem = Origem::de_codigo(&entrada.origem)
+            .ok_or_else(|| integridade(&entrada.rev, "unknown origin"))?;
+        let mut revisao = Revisao::nova(texto, entrada.pai.clone(), origem)?
+            .fixada(entrada.fixa)
+            .pendente(entrada.pendente);
+        if let Some(autor) = &entrada.autor {
+            revisao = revisao.com_autor(autor.clone());
+        }
+        if let Some(em) = &entrada.em {
+            revisao = revisao.com_em(em.clone());
+        }
+        if let Some(rotulo) = &entrada.rotulo {
+            revisao = revisao.com_rotulo(rotulo.clone());
+        }
+        revisoes.push(revisao);
+    }
+    if let Some(rev) = textos.keys().next() {
+        return Err(integridade(
+            rev,
+            "revision text declared without a manifest entry",
+        ));
+    }
+
+    let mut historico = Historico::de_partes(revisoes, manifest.atual.clone())?;
+    let lido = hash_do_texto(fonte);
+    if historico.atual_rev() != Some(lido.as_str()) {
+        if historico.buscar(&lido).is_none() {
+            return Err(integridade(
+                &lido,
+                "song.cho is not the text of any revision",
+            ));
+        }
+        historico.adotar(&lido)?;
+    }
+    Ok(historico)
 }
 
 /// Reconstrói a [`Versao`] a partir dos campos do manifesto (ADR-0025).

@@ -57,6 +57,12 @@ Substitui o symlink por diretório real, quebra links relativos internos e produ
 
 Entre criar a branch e commitar, outra sessão pode ter feito checkout no mesmo diretório. Caso de origem: o commit foi para `main` e a branch ficou vazia. Confirme `git branch --show-current` imediatamente antes de cada `git add`.
 
+## 4b. `merge --ff-only` no diretório principal anda a branch de quem estiver nele
+
+Caso medido (2026-12-15): o diretório principal estava na branch de **outra sessão**, e um `git -C <principal> merge --ff-only <minha-branch>` fez o fast-forward **dela**, não da `main`. O commit chegou à branch errada e a `main` ficou parada; só apareceu porque o helper do quadro avisou que o meta-repositório estava em outra branch. Nada foi perdido (o conserto foi avançar a `main` ao mesmo commit, sem reescrever), mas a branch alheia foi alterada sem aviso.
+
+**Integre sempre com `.agents/integrar.sh <branch>`**: ele descobre onde a `main` está em checkout; se estiver em algum worktree, faz o `merge --ff-only` **ali**; se não estiver em lugar nenhum, avança a `main` por `update-ref` com compare-and-swap, sem tocar na branch nem no working tree de ninguém; e recusa o que não é fast-forward. A prova está em `scripts/prova-integrar.sh` (quatro cenários, um deles reproduz o erro com o comando ingênuo, e a mutação do script reprova a prova). Limite honesto: **o git não impede** o merge errado, só este caminho o evita; o `HEAD` do principal continua se movendo sem aviso, então registre no quadro (Notas entre agentes) de quem é cada branch e onde ela está em checkout.
+
 ## 5. O index compartilhado tem trabalho alheio staged
 
 Nunca `git add -A`/`git add .`. Adicione por nome; antes do commit confira `git diff --cached --stat` (o que vai) e `git diff` (o que falta). Para commitar um único arquivo sem levar o staged alheio: `git commit <caminho> -m ...`.
