@@ -1,4 +1,14 @@
 # Changelog
+## [feat] A banda na mão do músico: tela Banda, cofre do sistema, permissões e leitura cifrada (fatia E da emenda 2 da ADR-0037) (2026-12-14)
+
+A pedido do dono ("De prosseguimento"): a tela Banda (criar, convidar por QR, decidir pedidos com o código de confirmação, conduzir,
+designar o sucessor com o aviso de confiança, sair), o cofre do sistema para o segredo da banda (sem cofre a banda não nasce), o leitor
+de QR com o texto do convite colado para quem não tem câmera, as permissões das plataformas (câmera, rede local, sandbox do macOS) e a
+tela de leitura passando a seguir a banda cifrada, sem o transporte em claro. A auditoria achou, e a entrega corrigiu, que o backup
+automático do Android restauraria o cofre sem a chave do Keystore, que o limite dos nomes conta bytes e a tela não o respeitava, e que o
+convite vencido seguia na tela. Fecharam A-13, A-5, A-7, C-4 e A-2/A-3; o A-11 segue mitigado, não fechado (o ouvinte TCP também atende os
+membros). 510 testes no app, 211 numa VM Windows 11, 86 mutações novas pegas; pareamento feito pela tela entre o simulador iOS e o
+emulador Android. Seguem abertos: aparelho físico com câmera, oito aparelhos, a ADR-0038 e a revisão nativa das 73 chaves novas.
 ## [feat] Relé, condutor e sucessão no transporte da banda; o envio UDP deixa de perder datagramas no Windows (fatia D da emenda 2 da ADR-0037) (2026-12-14)
 
 A pedido do dono ("trabalhe na resolução dos gaps encontrados"; tudo o que precisamos será entregue na V1 produtiva): a âncora vira

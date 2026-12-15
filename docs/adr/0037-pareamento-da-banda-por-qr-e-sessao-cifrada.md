@@ -193,7 +193,7 @@ Testes **negativos**: membro que não é condutor publica (descartado); comando 
 | **D · transporte (Dart)** | relé e condutor (handover manual e failover do condutor < 800 ms), sucessor e tomada manual, a medição do salto extra | só a medição final |
 | **E · telas** | pareamento, líderes, função (ADR-0038) e sucessor, já sobre o modelo certo | sim |
 
-As telas de pareamento **passam a depender de C e D** (decisão do dono: P3 e P8 antes das telas). Os **pacotes** de QR, câmera e cofre e as **permissões** continuam sendo decisão do dono, para a fatia E.
+As telas de pareamento **passam a depender de C e D** (decisão do dono: P3 e P8 antes das telas). Os **pacotes** de QR, câmera e cofre e as **permissões** continuavam sendo decisão do dono, para a fatia E; **a fatia E os escolheu sob a delegação do dono ("De prosseguimento"), reversíveis** (ver os resultados da fatia E).
 
 ## Resultados da fatia C (2026-12-14) — autoridade, condutor, geração e sucessão no núcleo
 
@@ -212,6 +212,16 @@ As telas de pareamento **passam a depender de C e D** (decisão do dono: P3 e P8
 - **Provas:** `band_link` com 133 testes, 717 no workspace, 409 no app; 98 mutações do núcleo e 85 do transporte, todas pegas. **Em dois aparelhos** (Mac como âncora, VM Windows com dois músicos, mesma LAN, quatro rodadas): sem perda, relé com mediana de 8 a 9 ms e p95 de 14 a 18 ms (o eco cru: mediana de 6 ms), passagem do condutor de 388 a 600 ms (critério da ADR-0035: < 800 ms; relé < 200 ms).
 - **Auditoria** ([relatório](../audit/2026-12-14-resolucao-dos-gaps-da-banda.pdf)): 0 críticos e 0 altos; 11 gaps fechados, **A-11 mitigado, não fechado**, C-4 decidido, A-2, A-3, A-5 e A-13 para a fatia E.
 - **Não provado:** oito aparelhos físicos, Wi-Fi com ponto de acesso, iOS e Android reais na banda, as telas, o cofre do sistema e as permissões.
+
+## Resultados da fatia E (2026-12-14) — a banda na mão do músico
+
+- **Feito** ([insight](../insights/2026-12-14-telas-e-cofre-da-banda.md); commits `1ee22cf`, `8dfbbe2`, `9ba2ff9`, `19f1512`, `bb3be76`, `7845447`, `5281a64`, `0b13b2d`, `3ba13b6` e `dad9719`): a tela Banda (criar, convidar por QR, decidir pedidos com o código de confirmação em destaque, conduzir, designar o sucessor com o aviso de confiança, sair), o cofre do sistema (`flutter_secure_storage`: Keychain e Keystore; **sem cofre a banda não nasce**, sem plano B em arquivo), o leitor de QR (`mobile_scanner`) com o texto do convite colado para quem não tem câmera, o desenho do QR (`qr_flutter`), as permissões (câmera opcional no Android, chaves de uso no iOS, sandbox do macOS com rede e câmera, e o backup do Android sem o cofre) e a tela de leitura seguindo a banda cifrada (o `TransporteUnicast` deixa de ser o caminho do app). **Sem mudança no Rust.**
+- **O que a auditoria achou e a entrega corrigiu:** o backup automático do Android restauraria as preferências do cofre sem a chave do Keystore (N-5); o limite dos nomes conta bytes e a tela não o respeitava (N-6); o convite vencido seguia na tela (N-7).
+- **Decisões minhas, sob a delegação do dono ("De prosseguimento"):** os três pacotes (reversíveis; o leitor é injetável, e trocar o `mobile_scanner` é uma mudança isolada); copiar o convite fica como a saída de quem não tem câmera.
+- **Corrige a fatia D:** o **A-11** não fecha com o servidor só enquanto houver convite ativo, porque o mesmo ouvinte TCP atende a renovação, a saída e a cópia do sucessor dos membros. Segue mitigado.
+- **Provas:** 510 testes no app, 211 numa VM Windows 11, 86 mutações novas (todas pegas), binários montados conferidos, e o pareamento feito pela tela entre o simulador iOS e o emulador Android.
+- **Auditoria** ([relatório](../audit/2026-12-14-telas-e-cofre-da-banda.pdf)): 0 críticos, 0 altos e 0 médios em aberto; A-13, A-5, A-7, C-4 e A-2/A-3 fechados.
+- **Não provado:** aparelho físico com câmera, oito aparelhos, Wi-Fi com ponto de acesso, a sessão de leitura entre dois aparelhos pela tela, o Bluetooth. O Android 17 com `targetSdk` 37 exige `ACCESS_LOCAL_NETWORK`; hoje o alvo é 36.
 
 ## Pontos decididos pelo dono (2026-12-14: aceitas as recomendações)
 

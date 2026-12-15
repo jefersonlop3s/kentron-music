@@ -17,7 +17,8 @@ desse escopo; o antigo `docs/security-audit/` fica como ponteiro para cá.
   `2026-12-14-ponte-e-transporte-da-banda.pdf` (fatia B da ADR-0037: a ponte FFI do `band_link`, o pareamento em TCP e a sessão
   cifrada em unicast por par; 0 crítico, alto e médio) e
   `2026-12-14-autoridade-e-sucessao-da-banda.pdf` (fatia C da emenda 2: autoridade, condutor, geração e sucessão no núcleo; 0 crítico e alto; 1 médio corrigido na entrega e **1 médio em aberto**) e
-  `2026-12-14-resolucao-dos-gaps-da-banda.pdf` (fatia D: o relé, o condutor e a sucessão no transporte, o envio UDP no Windows e o fechamento dos gaps dos três relatórios anteriores; 0 crítico e alto; **o C-4 decidido e o A-11 mitigado, não fechado**) — o gerador de cada um está ao lado, com a data no nome.
+  `2026-12-14-resolucao-dos-gaps-da-banda.pdf` (fatia D: o relé, o condutor e a sucessão no transporte, o envio UDP no Windows e o fechamento dos gaps dos três relatórios anteriores; 0 crítico e alto; **o C-4 decidido e o A-11 mitigado, não fechado**) e
+  `2026-12-14-telas-e-cofre-da-banda.pdf` (fatia E: a tela Banda, o cofre do sistema, as permissões e a leitura cifrada; 0 crítico, alto e médio em aberto; **o backup do Android, o limite de bytes dos nomes e o convite vencido achados e corrigidos; o A-11 segue mitigado**) — o gerador de cada um está ao lado, com a data no nome.
 
 O **gate** `tools/auditoria_seguranca.py` roda no `ci-local.sh` e no `pre-push` (`gate_seguranca`); com
 `--entrega` ele exige que o relatório exista.
