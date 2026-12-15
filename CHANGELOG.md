@@ -1,4 +1,10 @@
 # Changelog
+## [feat] Histórico de revisões da cifra, o núcleo em Rust (ADR-0040, fatia 1) (2026-12-15)
+
+`notation_bundle` ganha a revisão (retrato imutável do texto, identificado pelo sha256), o histórico da obra com a revisão em uso, a operação única de gravar (texto igual não cria revisão), adotar, decidir, fixar e apagar, o limite de 20 protegendo a em uso, as fixas e as pendentes, e a persistência em `revisoes/<sha256>.cho` com o manifesto no esquema 4 (só quando a obra tem histórico; o índice da biblioteca e as agendas seguem no 3). A leitura confere o hash de cada texto, o inventário, a origem, a revisão em uso e o `song.cho`, e se recupera de uma gravação cortada. Dependência: `sha2 0.10`, já no workspace. Ponte, telas, banda e Backup não foram tocados; as obras existentes seguem como antes. 49 testes novos e 70 mutações pegas de 70.
+## [chore] `integrar.sh` integra na `main` sem pisar na branch de outra sessão (2026-12-15)
+
+O `git merge --ff-only` no diretório principal anda a branch que estiver em checkout ali, e não a `main`; aconteceu hoje com um commit de documentação (corrigido sem reescrever nada). O script descobre onde a `main` está em checkout, avança por referência quando não está em lugar nenhum e recusa o que não é fast-forward; `scripts/prova-integrar.sh` (no `ci-local`) prova os dois sentidos e reproduz o erro com o comando ingênuo.
 ## [docs] ADR-0040 aceita: o versionamento de cifras por revisão (2026-12-15)
 
 O dono aceitou a ADR-0040 e mandou seguir as recomendações dos sete pontos: a cifra colada sobre uma obra que existe vira revisão nova com aviso e volta em um toque; a cifra gerada nunca troca trabalho humano sozinha; a atualização da banda que parte da minha pergunta por padrão; 20 revisões por obra, com apagar uma a uma; o autor aparece na revisão; evento e agenda ficam fora. Nada implementado: são cinco fatias, e a primeira é o núcleo em Rust.
