@@ -1,4 +1,10 @@
 # Changelog
+## [docs] ADR-0039 aceita pelo dono: o enviar à banda passa de proposta a decisão (2026-12-15)
+
+O dono respondeu "ADR-0039 aceita": a ADR vale como redigida (nome "Enviar à banda", postura só dentro da banda fechada, obra nova
+que entra sozinha, qualquer membro envia, limite de 12 KiB de texto). Atualizados a ADR e o índice (ACEITO), a nota da ADR-0034, o
+épico (D1 do F5.1 decidida), o ROADMAP, o dossiê das lojas e o PENDING (o N-18 vira risco aceito). Backup e Restaurar não mudam. Segue
+aberto: oferecer o envio ao salvar, a tela da cifra retida, cota por autor e limpeza ao remover (N-17, N-19) e a prova em aparelho físico.
 ## [fix] O seguidor só segue a sessão em que entrou e o líder novo assume quando o antigo calou (F5.3 a e b) (2026-12-15)
 
 Antes o seguidor comparava só o `seq`: o líder novo, que recomeça em 1, era ignorado até passar o do antigo, e uma segunda sessão na

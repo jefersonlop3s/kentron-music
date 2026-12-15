@@ -1,6 +1,6 @@
 # ADR-0039: Enviar a cifra à banda: cada músico manda uma obra, ou o evento com as suas obras, aos aparelhos da própria banda
 
-**Status**: **Proposto** (2026-12-15). A **regra** é do dono, dita em conversa e transcrita abaixo; a **redação**, as mitigações e os pontos da seção "O que esta ADR deixa para o dono" são da engenharia e **dependem do aceite dele**: esta ADR **muda a postura** da [ADR-0034](0034-backup-restauracao-e-agenda-no-calendario.md) para um caso delimitado (a banda fechada) e isso não é decisão que a engenharia tome sozinha.
+**Status**: **ACEITA pelo dono em 2026-12-15** ("ADR-0039 aceita", em resposta aos cinco pontos desta ADR), **como redigida**: os cinco pontos ficam como propostos (proposta em 2026-12-15; aceita no mesmo dia). A **regra** é do dono, dita em conversa e transcrita abaixo; a **redação**, as mitigações e os pontos da seção "O que esta ADR deixa para o dono" são da engenharia e **o dono os aceitou**: esta ADR **muda a postura** da [ADR-0034](0034-backup-restauracao-e-agenda-no-calendario.md) para um caso delimitado (a banda fechada) e isso não é decisão que a engenharia tome sozinha.
 **Data**: 2026-12-15
 **Repositório(s) afetado(s)**: kentron-music
 **Épico**: [E-006 · Palco conectado](../epics/E-006-palco-conectado.md) (F5.1, o conteúdo do evento)
@@ -83,6 +83,8 @@ O pedido do dono é, na prática, o que a ADR-0034 rejeitou **para o Backup**, a
 
 ## O que esta ADR deixa para o dono
 
+**Resolvido em 2026-12-15: o dono aceitou a ADR ("ADR-0039 aceita"); os cinco pontos valem como propostos** — o nome "Enviar à banda", a postura (a ADR-0034 muda só dentro da banda fechada), a obra nova que entra sozinha, qualquer membro poder enviar e o limite de 12 KiB de texto. O texto abaixo fica como a história da decisão.
+
 1. **O nome na tela.** Proposta: **"Enviar à banda"**. Você disse "compartilhar com a banda"; a engenharia sugere **não** usar "compartilhar" no botão porque a ADR-0034 reservou esse nome como o que o produto **evita** (ele sugere publicar para qualquer um). **Você decide a palavra.**
 2. **A postura.** Aceitar esta ADR é aceitar que, **dentro da banda fechada**, o app **passa cifras entre aparelhos**, o que a ADR-0034 rejeitou para o Backup. É a mudança de postura mais importante desta ADR, e ela é **sua**.
 3. **Obra nova entra sozinha ou pede "aceitar"?** Proposta: **entra** (a banda é fechada e o líder aprovou cada membro), com a marca de quem enviou. Alternativa: pedir confirmação a cada recebimento.
@@ -98,11 +100,11 @@ O pedido do dono é, na prática, o que a ADR-0034 rejeitou **para o Backup**, a
 - **Backup e Restaurar não mudam:** os testes e os textos deles passam **sem alteração**.
 - **Todo verificador provado no sentido negativo** (mutação), e a **auditoria de segurança** da entrega (a fronteira de publicação foi tocada).
 
-## Estado da implementação (2026-12-15) — a ADR segue **Proposta**
+## Estado da implementação (2026-12-15) — ADR **aceita**
 
-A engenharia construiu a função **antes do aceite**, por pedido do dono de que ela exista ("enviar cifra para a banda"), em três commits **locais** (sem push) e reversíveis: a caixa da âncora e a conversa cifrada com ela (`af0416d`), o aplicador que nunca sobrescreve (`c4542c3`) e o sincronizador com as telas (`1d30afe`). **Construir não é aceitar**: os cinco pontos acima continuam do dono, e a obra nova entrar sozinha (ponto 3) é o **N-18** do [relatório de segurança](../audit/2026-12-15-enviar-a-cifra-a-banda.pdf). Se o dono recusar a postura, a função sai do pacote; o Backup e o Restaurar não dependem dela.
+A engenharia construiu a função **antes do aceite**, por pedido do dono de que ela exista ("enviar cifra para a banda"), em três commits reversíveis; **o dono aceitou a ADR no mesmo dia** (a função já estava na `main`): a caixa da âncora e a conversa cifrada com ela (`af0416d`), o aplicador que nunca sobrescreve (`c4542c3`) e o sincronizador com as telas (`1d30afe`). Com o aceite, a obra nova entrar sozinha (ponto 3) deixa de ser pergunta e vira decisão, e o **N-18** do [relatório de segurança](../audit/2026-12-15-enviar-a-cifra-a-banda.pdf) fica como **risco aceito**: o conteúdo indesejado de um membro aprovado se resolve removendo o membro (e a cota por autor, N-17). O Backup e o Restaurar seguem sem depender desta função.
 
-- **Ponto 5, o limite:** ficou em **12 KiB de texto**, e o pior formato dele no quadro da conversa (aspas e quebras dobram no JSON) tem de caber em **15 KiB**; o 16 KiB da proposta era o do quadro, não o do texto. Conferir com as cifras reais da banda segue aberto.
+- **Ponto 5, o limite:** ficou em **12 KiB de texto** (aceito), e o pior formato dele no quadro da conversa (aspas e quebras dobram no JSON) tem de caber em **15 KiB**; o 16 KiB da proposta era o do quadro, não o do texto. Conferir com as cifras reais da banda segue aberto, e, se não servir, a evolução em várias partes sobe de prioridade.
 - **Backup e Restaurar:** nenhum arquivo de código ou de teste deles mudou (`git diff main..HEAD --name-only` só acha a nota na ADR-0034).
 - **Não feito:** oferecer o envio ao salvar uma cifra nova (hoje o botão está na leitura e no editor da agenda); a tela para o músico **decidir** sobre a cifra retida (hoje ela só é mostrada); a caixa é **só de memória** (âncora nova começa vazia); nenhuma prova em aparelho físico.
 

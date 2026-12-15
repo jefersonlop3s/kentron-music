@@ -53,8 +53,8 @@ referências) **no dia da submissão**.
 
 ## 4. O enviar à banda e a política de conteúdo de usuário
 
-O que muda com a [ADR-0039](../adr/0039-enviar-a-cifra-a-banda.md), **que ainda é
-proposta**: um músico pode mandar uma cifra (com letra) ou um evento aos outros
+O que muda com a [ADR-0039](../adr/0039-enviar-a-cifra-a-banda.md), **aceita pelo
+dono em 2026-12-15**: um músico pode mandar uma cifra (com letra) ou um evento aos outros
 músicos da mesma banda.
 
 **O que atenua** (fatos do desenho, não opinião):
@@ -93,7 +93,7 @@ jurídica são do dono.
 
 ## 6. Antes da primeira submissão
 
-- [ ] Dono aceita a ADR-0039 (ou o enviar à banda sai do pacote).
+- [x] Dono aceita a ADR-0039 (feito em 2026-12-15: "ADR-0039 aceita").
 - [ ] Decisão D2: quais aparelhos entram (define se a Apple entra no alpha).
 - [ ] Política de Privacidade escrita e publicada em endereço estável.
 - [ ] Classificação de criptografia decidida (Apple) e respondida.

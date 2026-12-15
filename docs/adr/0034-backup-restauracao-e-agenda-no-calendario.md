@@ -87,7 +87,7 @@ no calendário do celular, e a equipe de mídia não vê o evento na agenda comu
   decisão, registrada em [sync ao vivo](../insights/2026-12-10-sync-ao-vivo-na-banda.md);
   esta ADR **não** a cobre.
 - **Nota (2026-12-15):** o pedido de **enviar a cifra à banda** é uma função
-  nova e separada, proposta na [ADR-0039](0039-enviar-a-cifra-a-banda.md). Ela
+  nova e separada, **aceita** na [ADR-0039](0039-enviar-a-cifra-a-banda.md) (2026-12-15). Ela
   **não altera esta ADR**: o Backup e o Restaurar **seguem como estão**, com o
   nome, o texto e a postura daqui.
 

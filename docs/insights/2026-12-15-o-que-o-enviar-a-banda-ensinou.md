@@ -46,7 +46,7 @@
 
 **Observado.** O enviar à banda foi construído com a ADR-0039 **Proposta**, em commits locais e reversíveis, a pedido do dono. Ao pedir o aceite, a resposta foi "Ok.. prossiga com a próxima etapa".
 
-**Decisão de leitura.** Tratei o "Ok" como **ciência**, não como aceite: ele não diz qual dos cinco pontos aprova nem aceita a mudança de postura em relação à ADR-0034. A ADR **segue Proposta** até o dono dizer "aceito" (como fez com a 0037).
+**Decisão de leitura.** Tratei o "Ok" como **ciência**, não como aceite: ele não diz qual dos cinco pontos aprova nem aceita a mudança de postura em relação à ADR-0034. A ADR ficou Proposta até o dono dizer "aceito" (como fez com a 0037), **e ele o disse na mensagem seguinte: "ADR-0039 aceita"** (2026-12-15). Ler a ciência como ciência custou uma pergunta; ler como aceite teria registrado uma decisão que ainda não existia.
 
 ### 7. O pré-push varre a árvore inteira, e achou um spike de dois dias atrás
 
@@ -63,6 +63,6 @@
 ## Encaminhamento
 
 - **Feito:** o F5.3 (a) e (b) fechado com teste, mutação e a regra acima; o script de mutação com a guarda; o gerador do relatório com a conferência final; este registro.
-- **Do dono:** aceitar (ou não) a [ADR-0039](../adr/0039-enviar-a-cifra-a-banda.md) e dizer o D2.
+- **Do dono:** a [ADR-0039](../adr/0039-enviar-a-cifra-a-banda.md) foi **aceita** em 2026-12-15; falta o D2.
 - **Permanece hipótese:** que 3 s de espera para um líder novo sejam aceitáveis em palco (só o ensaio com a banda diz) e que "a primeira sessão ouvida" baste fora da banda cifrada.
 - Insight não aceita ADR nem autoriza implementação sozinho.
