@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prova no sentido negativo da ponte e do transporte da banda (ADR-0037, fatias B e D).
+"""Prova no sentido negativo da ponte, do transporte e do app da banda (ADR-0037, fatias B, D e E).
 
 Cada mutação desliga UMA regra de segurança em UM arquivo e roda a suíte que a exercita; exige
 que ao menos um teste reprove **por asserção** (erro de compilação não conta). O arquivo é
@@ -10,7 +10,7 @@ verde.
     python3 tools/mutacoes_transporte_da_banda.py --grupo envio  # só um deles
     python3 tools/mutacoes_transporte_da_banda.py --so "duas vezes"  # só as de nome com esse trecho
 
-Três grupos:
+Seis grupos:
   - envio (`envio_udp.dart`, a fila que guarda o datagrama que o Windows adia): roda
     `flutter test test/envio_udp_test.dart`; o soquete é simulado, então a prova vale em
     qualquer sistema (a ligação da fila aos transportes só se exerce no Windows: ver o insight);
@@ -18,7 +18,14 @@ Três grupos:
     `flutter test test/banda_pareamento_test.dart test/transporte_da_banda_test.dart
     test/banda_ancora_test.dart`, com a ponte
     real e soquetes no loopback;
-  - Rust (`crates/kentron_ffi/src/banda.rs`, o adaptador): roda `cargo test -p kentron_ffi banda`.
+  - Rust (`crates/kentron_ffi/src/banda.rs`, o adaptador): roda `cargo test -p kentron_ffi banda`;
+  - app (`banda_no_app.dart`, `cofre_da_banda.dart`, `pareamento_da_banda.dart`: o controlador
+    da banda e o cofre): roda `flutter test test/banda_no_app_test.dart test/cofre_da_banda_test.dart`;
+  - tela (`banda_page.dart`, `menu_principal.dart`, `song_reader_page.dart`, `sessao_mesh.dart`: a
+    tela Banda e a leitura que segue a banda): roda `flutter test test/banda_page_test.dart
+    test/leitura_pela_banda_test.dart test/song_reader_page_test.dart`;
+  - permissões (`Info.plist`, `*.entitlements`, `AndroidManifest.xml`): roda
+    `flutter test test/permissoes_das_plataformas_test.dart`.
 
 Sai com 0 só se a base é verde, toda mutação foi pega e a restauração deixou as duas suítes
 verdes. Se uma regra mudar de forma, a âncora deixa de casar e o script acusa ("ÂNCORA RUIM") em
@@ -221,9 +228,182 @@ MUT = [
   [('        let aviso = Controle::Condutor(host.condutor())\n            .codificar()', '        let aviso = Controle::Condutor(None)\n            .codificar()')]),
  ('o aviso lido perde o condutor', 'rust', R,
   [('            condutor: c.map(|k| hex(&k)),', '            condutor: None,')]),
+ # ---- o app da banda (fatia E): cofre, controlador, tela, leitura e permissões
+ ('o cofre em memória guarda o objeto, não uma cópia', 'app', 'cofre_da_banda.dart',
+  [('    _valores[chave] = Uint8List.fromList(valor);', '    _valores[chave] = valor;')]),
+ ('o cofre do sistema guarda sem o prefixo do app', 'app', 'cofre_da_banda.dart',
+  [("  String _nome(String chave) => '$_prefixo$chave';", '  String _nome(String chave) => chave;')]),
+ ('o cofre do sistema lê lixo como se fosse valor', 'app', 'cofre_da_banda.dart',
+  [('    } on FormatException {\n      throw ErroDeCofre(\'o valor guardado em "$chave" não é legível\');\n    }', '    } on FormatException {\n      return Uint8List(0);\n    }')]),
+ ('o erro do cofre do sistema escapa como erro do pacote', 'app', 'cofre_da_banda.dart',
+  [("      throw ErroDeCofre('o cofre do sistema não respondeu: $erro');", '      rethrow;')]),
+ ('o registro aceita âncora com host vazio', 'app', 'cofre_da_banda.dart',
+  [('          if (host == null || host.isEmpty || nome is! String) {', '          if (host == null || nome is! String) {')]),
+ ('o registro aceita porta fora da faixa', 'app', 'cofre_da_banda.dart',
+  [('              porta is! int ||\n              porta <= 0 ||\n              porta > 65535) {', '              porta is! int) {')]),
+ ('o registro aceita outra versão', 'app', 'cofre_da_banda.dart',
+  [("      if (json['v'] != _versao) throw const FormatException();\n", '')]),
+ ('trocar a filiação perde a cópia', 'app', 'cofre_da_banda.dart',
+  [('    porta: porta!,\n    copia: copia,\n  );', '    porta: porta!,\n    copia: null,\n  );')]),
+ ('criar não grava a banda no cofre', 'app', 'banda_no_app.dart',
+  [('    await _cofre.gravar(\n      _chaveDoEstado,\n      BandaGuardada.ancora(host: host.paraOCofre(), nome: nomeB).codificar(),\n    );\n    _nome = nomeB;', '    _nome = nomeB;')]),
+ ('criar engole a falha do cofre e abre a banda mesmo assim', 'app', 'banda_no_app.dart',
+  [('    await _cofre.gravar(\n      _chaveDoEstado,\n      BandaGuardada.ancora(host: host.paraOCofre(), nome: nomeB).codificar(),\n    );\n    _nome = nomeB;', '    try {\n      await _cofre.gravar(\n        _chaveDoEstado,\n        BandaGuardada.ancora(host: host.paraOCofre(), nome: nomeB).codificar(),\n      );\n    } on Object {\n      // engolido\n    }\n    _nome = nomeB;')]),
+ ('uma banda por aparelho não vale ao criar', 'app', 'banda_no_app.dart',
+  [("    if (_papel != PapelNaBanda.nenhum || _entrada != null) {\n      throw const ErroDePareamento(\n        'este aparelho já está numa banda',\n        falha: FalhaDaBanda.jaNaBanda,\n      );\n    }\n    final nomeB = nomeDaBanda.trim();", '    final nomeB = nomeDaBanda.trim();')]),
+ ('uma banda por aparelho não vale ao entrar', 'app', 'banda_no_app.dart',
+  [("    if (_papel != PapelNaBanda.nenhum || _entrada != null) {\n      throw const ErroDePareamento(\n        'este aparelho já está numa banda',\n        falha: FalhaDaBanda.jaNaBanda,\n      );\n    }\n    final nome = nomeDoAparelho.trim();", '    final nome = nomeDoAparelho.trim();')]),
+ ('criar aceita nome vazio', 'app', 'banda_no_app.dart',
+  [('    if (nomeB.isEmpty || nomeA.isEmpty) {', '    if (false) {')]),
+ ('o convite não exige rede', 'app', 'banda_no_app.dart',
+  [('        if (enderecos.isEmpty) {', '        if (false) {')]),
+ ('encerrar o convite não o invalida', 'app', 'banda_no_app.dart',
+  [('    _host?.encerrarConvite();\n    _convite = null;', '    _convite = null;')]),
+ ('o convite expirado segue na tela', 'app', 'banda_no_app.dart',
+  [('    return host.conviteAtivo(agora: _agora()) ? c : null;', '    return c;')]),
+ ('o convite fora da assinatura não redesenha a tela ao expirar', 'app', 'banda_no_app.dart',
+  [("      convite != null ? 'q' : '-',\n", '')]),
+ ('conduzir não concede a capacidade de conduzir', 'app', 'banda_no_app.dart',
+  [('      if (atual.capacidades & capacidadeConduzir == 0) {', '      if (false) {')]),
+ ('conduzir quem não está na banda é aceito', 'app', 'banda_no_app.dart',
+  [("      if (atual == null) {\n        throw const ErroDePareamento('esse músico não está na banda');\n      }\n      if (atual.capacidades & capacidadeConduzir == 0) {", '      if ((atual?.capacidades ?? 0) & capacidadeConduzir == 0) {')]),
+ ('quem não é âncora encerra a banda', 'app', 'banda_no_app.dart',
+  [("    if (_papel != PapelNaBanda.ancora) {\n      throw const ErroDePareamento('só a âncora encerra a banda');\n    }", '')]),
+ ('a recusa do líder não é percebida como recusa', 'app', 'banda_no_app.dart',
+  [('      if (resposta.tipo == TipoDeResposta.recusado) {', '      if (false) {')]),
+ ('o aprovado que não guarda a chave segue na banda do líder', 'app', 'banda_no_app.dart',
+  [('          await _avisarSaida(\n            filiacao,\n            aparelho,\n            resposta.endereco,\n            resposta.porta,\n          );\n          rethrow;', '          rethrow;')]),
+ ('o músico aprovado não grava a banda no cofre', 'app', 'banda_no_app.dart',
+  [('          await _cofre.gravar(_chaveDoEstado, guardada.codificar());\n        } on Object {\n          // Aprovado', '        } on Object {\n          // Aprovado')]),
+ ('sair não avisa a âncora', 'app', 'banda_no_app.dart',
+  [('    if (filiacao != null && guardada != null && aparelho != null) {\n      await _avisarSaida(', '    if (false && filiacao != null && guardada != null && aparelho != null) {\n      await _avisarSaida(')]),
+ ('sair não apaga o estado do cofre', 'app', 'banda_no_app.dart',
+  [('    await _fecharTudo();\n    await _apagarEstado();\n    notifyListeners();\n  });\n\n  Future<void> _avisarSaida(', '    await _fecharTudo();\n    notifyListeners();\n  });\n\n  Future<void> _avisarSaida(')]),
+ ('o removido não apaga o estado do cofre', 'app', 'banda_no_app.dart',
+  [('        await _fecharTudo();\n        await _apagarEstado();\n        _saida = MotivoDaSaida.removido;', '        await _fecharTudo();\n        _saida = MotivoDaSaida.removido;')]),
+ ('o removido não sabe o motivo', 'app', 'banda_no_app.dart',
+  [('        _saida = MotivoDaSaida.removido;', '        _saida = MotivoDaSaida.superada;')]),
+ ('a âncora superada não apaga o estado e volta do cofre', 'app', 'banda_no_app.dart',
+  [('        await _fecharTudo();\n        await _apagarEstado();\n        _saida = MotivoDaSaida.superada;', '        await _fecharTudo();\n        _saida = MotivoDaSaida.superada;')]),
+ ('a âncora que não respondeu faz o sucessor perder a cópia', 'app', 'banda_no_app.dart',
+  [('    if (erro is ErroDePareamento && erro.inalcancavel) return;\n', '')]),
+ ('o sucessor trocado segue com a cópia', 'app', 'banda_no_app.dart',
+  [('          final nova = atual.comCopia(null);', '          final nova = atual;')]),
+ ('esquecer não apaga o estado do cofre', 'app', 'banda_no_app.dart',
+  [('    await _fecharTudo();\n    await _apagarEstado();\n    _erro = null;', '    await _fecharTudo();\n    _erro = null;')]),
+ ('o erro do cofre não é marcado como do cofre', 'app', 'banda_no_app.dart',
+  [('    _erro = e.mensagem;\n    _erroDoCofre = true;', '    _erro = e.mensagem;')]),
+ ('limpar o erro mantém a marca do cofre', 'app', 'banda_no_app.dart',
+  [('    if (_erro == null) return;\n    _erro = null;\n    _erroDoCofre = false;', '    if (_erro == null) return;\n    _erro = null;')]),
+ ('o QR que não é convite perde a classe da falha', 'app', 'pareamento_da_banda.dart',
+  [("      'o QR não é um convite válido da banda',\n      falha: FalhaDaBanda.convite,\n", "      'o QR não é um convite válido da banda',\n")]),
+ ('criar aceita nome vazio na tela', 'tela', 'banda_page.dart',
+  [('  bool get _valido =>\n      _banda.text.trim().isNotEmpty && _aparelho.text.trim().isNotEmpty;', '  bool get _valido => true;')]),
+ ('entrar aceita convite vazio na tela', 'tela', 'banda_page.dart',
+  [('  bool get _valido =>\n      _convite.text.trim().isNotEmpty && _aparelho.text.trim().isNotEmpty;', '  bool get _valido => true;')]),
+ ('o texto do convite colado não é aparado', 'tela', 'banda_page.dart',
+  [(').pop((_convite.text.trim(), _aparelho.text.trim()))', ').pop((_convite.text, _aparelho.text.trim()))')]),
+ ('o botão da câmera aparece onde não há câmera', 'tela', 'banda_page.dart',
+  [('            if (widget.cameraDisponivel)\n              OutlinedButton.icon(', '            if (true)\n              OutlinedButton.icon(')]),
+ ('o QR lido pela câmera não preenche o convite', 'tela', 'banda_page.dart',
+  [('    setState(() => _convite.text = texto.trim());', '    setState(() {});')]),
+ ('o QR desenhado não é o do convite', 'tela', 'banda_page.dart',
+  [('                  data: convite.texto,', "                  data: 'kentron://banda/1/',")]),
+ ('remover sem confirmação', 'tela', 'banda_page.dart',
+  [('        if (ok && context.mounted) {\n          await _agir(context, () => banda.remover(membro.chave));', '        if (context.mounted) {\n          await _agir(context, () => banda.remover(membro.chave));')]),
+ ('designar o sucessor sem o aviso de confiança', 'tela', 'banda_page.dart',
+  [("        final ok = await _confirmar(\n          context,\n          titulo: l10n.bandaDesignarSucessor,\n          corpo: l10n.bandaSucessorAviso,\n          confirmar: l10n.bandaDesignarConfirmar,\n          chave: 'banda-confirmar-sucessor',\n        );", '        const ok = true;')]),
+ ('cancelar o aviso designa o sucessor mesmo assim', 'tela', 'banda_page.dart',
+  [('        if (ok && context.mounted) {\n          await _agir(context, () => banda.designarSucessor(membro.chave));', '        if (context.mounted) {\n          await _agir(context, () => banda.designarSucessor(membro.chave));')]),
+ ('sair sem confirmação', 'tela', 'banda_page.dart',
+  [('  if (ok && context.mounted) await _agir(context, banda.sair);', '  if (context.mounted) await _agir(context, banda.sair);')]),
+ ('encerrar a banda sem confirmação', 'tela', 'banda_page.dart',
+  [('  if (ok && context.mounted) await _agir(context, banda.encerrarBanda);', '  if (context.mounted) await _agir(context, banda.encerrarBanda);')]),
+ ('assumir sem confirmação', 'tela', 'banda_page.dart',
+  [('              if (ok && context.mounted) await _agir(context, banda.assumir);', '              if (context.mounted) await _agir(context, banda.assumir);')]),
+ ('o músico vê o menu de âncora nos outros', 'tela', 'banda_page.dart',
+  [('    final comMenu = ehAncora && !souEu && !membro.ehHost;', '    final comMenu = !souEu;')]),
+ ('quem não é sucessor aparece como sucessor', 'tela', 'banda_page.dart',
+  [('        : (souEu && banda.souSucessor);', '        : souEu;')]),
+ ('a âncora sem condutor nomeado não conduz', 'tela', 'banda_page.dart',
+  [('        ? banda.condutor == null\n        : banda.condutor == membro.chave;', '        ? false\n        : banda.condutor == membro.chave;')]),
+ ('a frase técnica da recusa vaza para a tela', 'tela', 'banda_page.dart',
+  [('      FalhaDaBanda.recusado => l10n.bandaFalhaRecusado,', '      FalhaDaBanda.recusado => erro.mensagem,')]),
+ ('o erro do cofre não oferece esquecer a banda', 'tela', 'banda_page.dart',
+  [('                if (banda.papel == PapelNaBanda.nenhum && banda.erroDoCofre)', '                if (false)')]),
+ ('esquecer é oferecido em qualquer erro', 'tela', 'banda_page.dart',
+  [('                if (banda.papel == PapelNaBanda.nenhum && banda.erroDoCofre)', '                if (banda.papel == PapelNaBanda.nenhum)')]),
+ ('a saída forçada não tem aviso', 'tela', 'banda_page.dart',
+  [('      if (banda.saida != null) _AvisoDeSaida(banda: banda),\n', '')]),
+ ('o aviso de saída troca os motivos', 'tela', 'banda_page.dart',
+  [('    final texto = banda.saida == MotivoDaSaida.removido\n        ? l10n.bandaSaidaRemovido\n        : l10n.bandaSaidaSuperada;', '    final texto = banda.saida == MotivoDaSaida.removido\n        ? l10n.bandaSaidaSuperada\n        : l10n.bandaSaidaRemovido;')]),
+ ('o código de 4 dígitos não aparece na espera', 'tela', 'banda_page.dart',
+  [('          if (codigo == null) ...<Widget>[', '          if (codigo == null || codigo.isNotEmpty) ...<Widget>[')]),
+ ('aprovar o pedido chama recusar', 'tela', 'banda_page.dart',
+  [('_agir(context, () => banda.aprovar(pedido.id)),', '_agir(context, () => banda.recusar(pedido.id)),')]),
+ ('a tela decide antes de a banda ser restaurada do cofre', 'tela', 'banda_page.dart',
+  [('    if (!banda.restaurada) {\n      return const Center(child: CircularProgressIndicator());\n    }', '')]),
+ ('a Banda não está na barra inferior', 'tela', 'menu_principal.dart',
+  [('    TelaPrincipal.agenda,\n    TelaPrincipal.banda,\n    TelaPrincipal.ajustes,\n  ];', '    TelaPrincipal.agenda,\n    TelaPrincipal.ajustes,\n  ];')]),
+ ('sem banda a leitura oferece rede assim mesmo', 'tela', 'song_reader_page.dart',
+  [('    final semBanda = !injetado && !naBanda;', '    final semBanda = false;')]),
+ ('quem não conduz recebe o botão de publicar', 'tela', 'song_reader_page.dart',
+  [('    final publica = injetado || (naBanda && banda.possoPublicar);', '    final publica = injetado || naBanda;')]),
+ ('quem conduz também recebe o botão de seguir', 'tela', 'song_reader_page.dart',
+  [('    final segue = injetado || (naBanda && !banda.possoPublicar);', '    final segue = injetado || naBanda;')]),
+ ('publicar sem poder conduzir passa pela guarda', 'tela', 'song_reader_page.dart',
+  [('        if (lider && !banda.possoPublicar) {', '        if (false) {')]),
+ ('o transporte emprestado fecha o da banda', 'tela', 'sessao_mesh.dart',
+  [('  Future<void> fechar() async {}', '  Future<void> fechar() => _dono.fechar();')]),
+ ('a leitura não vigia a banda', 'tela', 'song_reader_page.dart',
+  [('        _transporteVigiado = real;\n        banda.addListener(_aoMudarBanda);', '        _transporteVigiado = real;')]),
+ ('sair da banda não desliga a rede da leitura', 'tela', 'song_reader_page.dart',
+  [('    final saiu = !identical(banda.transporte, _transporteVigiado);', '    final saiu = false;')]),
+ ('perder a condução não desliga a publicação', 'tela', 'song_reader_page.dart',
+  [('    final perdeuOBastao = _publicador != null && !banda.possoPublicar;', '    final perdeuOBastao = false;')]),
+ ('o nome sugerido do aparelho não é cortado', 'tela', 'banda_page.dart',
+  [('    if (dado != null) return cortarEmBytes(dado, nomeDoAparelhoMaxBytes);', '    if (dado != null) return dado;')]),
+ ('o campo do nome da banda perde o limite', 'tela', 'banda_page.dart',
+  [('              LimiteDeBytes(nomeDaBandaMaxBytes),', '              LimiteDeBytes(100000),')]),
+ ('o campo do aparelho (criar) perde o limite', 'tela', 'banda_page.dart',
+  [('controller: _aparelho,\n            inputFormatters: const <TextInputFormatter>[\n              LimiteDeBytes(nomeDoAparelhoMaxBytes),', 'controller: _aparelho,\n            inputFormatters: const <TextInputFormatter>[\n              LimiteDeBytes(100000),')]),
+ ('o campo do aparelho (entrar) perde o limite', 'tela', 'banda_page.dart',
+  [('controller: _aparelho,\n              inputFormatters: const <TextInputFormatter>[\n                LimiteDeBytes(nomeDoAparelhoMaxBytes),', 'controller: _aparelho,\n              inputFormatters: const <TextInputFormatter>[\n                LimiteDeBytes(100000),')]),
+ ('o limite conta letras, não bytes', 'tela', 'banda_page.dart',
+  [('    final tamanho = utf8.encode(String.fromCharCode(letra)).length;', '    final tamanho = 1;')]),
+ ('o corte deixa passar a letra que estoura o limite', 'tela', 'banda_page.dart',
+  [('    if (bytes + tamanho > max) break;', '    if (bytes > max) break;')]),
+ ('a colagem longa entra inteira', 'tela', 'banda_page.dart',
+  [('    if (cortado == novo.text) return novo;\n    return TextEditingValue(', '    if (cortado == novo.text || true) return novo;\n    return TextEditingValue(')]),
+ ('o iOS perde a descrição de uso da câmera', 'permissoes', 'ios/Runner/Info.plist',
+  [('\t<key>NSCameraUsageDescription</key>\n\t<string>A câmera lê o QR de convite da sua banda. Nada que ela vê é gravado nem enviado.</string>\n', '')]),
+ ('o iOS perde a descrição de uso da rede local', 'permissoes', 'ios/Runner/Info.plist',
+  [('\t<key>NSLocalNetworkUsageDescription</key>\n\t<string>O app conversa com os aparelhos da sua banda, na mesma rede Wi-Fi, para entrar na banda e sincronizar a cifra. Nada sai da rede local.</string>\n', '')]),
+ ('o macOS perde a descrição de uso da câmera', 'permissoes', 'macos/Runner/Info.plist',
+  [('\t<key>NSCameraUsageDescription</key>\n\t<string>A câmera lê o QR de convite da sua banda. Nada que ela vê é gravado nem enviado.</string>\n', '')]),
+ ('o Release do macOS perde a rede de saída', 'permissoes', 'macos/Runner/Release.entitlements',
+  [('\t<key>com.apple.security.network.client</key>\n\t<true/>\n', '')]),
+ ('o Release do macOS perde a rede de entrada', 'permissoes', 'macos/Runner/Release.entitlements',
+  [('\t<key>com.apple.security.network.server</key>\n\t<true/>\n', '')]),
+ ('o Release do macOS perde a câmera', 'permissoes', 'macos/Runner/Release.entitlements',
+  [('\t<key>com.apple.security.device.camera</key>\n\t<true/>\n', '')]),
+ ('o Release do macOS desliga o sandbox', 'permissoes', 'macos/Runner/Release.entitlements',
+  [('\t<key>com.apple.security.app-sandbox</key>\n\t<true/>', '\t<key>com.apple.security.app-sandbox</key>\n\t<false/>')]),
+ ('o Android perde a permissão da câmera', 'permissoes', 'android/app/src/main/AndroidManifest.xml',
+  [('    <uses-permission android:name="android.permission.CAMERA"/>\n', '')]),
+ ('o Android exige a câmera para instalar', 'permissoes', 'android/app/src/main/AndroidManifest.xml',
+  [('<uses-feature android:name="android.hardware.camera" android:required="false"/>', '<uses-feature android:name="android.hardware.camera" android:required="true"/>')]),
+ ('o Android volta a levar o cofre no backup antigo', 'permissoes', 'android/app/src/main/AndroidManifest.xml',
+  [('        android:fullBackupContent="@xml/regras_de_backup_da_banda"\n', '')]),
+ ('o Android volta a levar o cofre no backup novo', 'permissoes', 'android/app/src/main/AndroidManifest.xml',
+  [('\n        android:dataExtractionRules="@xml/regras_de_extracao_da_banda"', '')]),
+ ('o backup antigo deixa de excluir as chaves embrulhadas', 'permissoes', 'android/app/src/main/res/xml/regras_de_backup_da_banda.xml',
+  [('    <exclude domain="sharedpref" path="FlutterSecureKeyStorage.xml"/>\n', '')]),
+ ('a transferência entre aparelhos leva o cofre', 'permissoes', 'android/app/src/main/res/xml/regras_de_extracao_da_banda.xml',
+  [('    <device-transfer>\n        <exclude domain="sharedpref" path="FlutterSecureStorage.xml"/>\n', '    <device-transfer>\n')]),
 ]
 
-DIRS = {'dart': DART, 'envio': DART, 'rust': RUST}
+DIRS = {'dart': DART, 'envio': DART, 'rust': RUST, 'app': DART, 'tela': DART, 'permissoes': APP}
 
 
 def rodar(grupo):
@@ -233,6 +413,15 @@ def rodar(grupo):
     elif grupo == 'dart':
         cmd = ['flutter', 'test', 'test/banda_pareamento_test.dart', 'test/transporte_da_banda_test.dart', 'test/banda_ancora_test.dart']
         cwd = APP
+    elif grupo == 'app':
+        cmd = ['flutter', 'test', 'test/banda_no_app_test.dart', 'test/cofre_da_banda_test.dart']
+        cwd = APP
+    elif grupo == 'tela':
+        cmd = ['flutter', 'test', 'test/banda_page_test.dart', 'test/leitura_pela_banda_test.dart', 'test/song_reader_page_test.dart']
+        cwd = APP
+    elif grupo == 'permissoes':
+        cmd = ['flutter', 'test', 'test/permissoes_das_plataformas_test.dart']
+        cwd = APP
     else:
         cmd = ['cargo', 'test', '-p', 'kentron_ffi', 'banda', '--no-fail-fast']
         cwd = RAIZ
@@ -241,7 +430,7 @@ def rodar(grupo):
 
 
 def reprovados(grupo, saida):
-    if grupo in ('dart', 'envio'):
+    if grupo != 'rust':
         # "00:03 +0 -1: <arquivo>: <teste> [E]"; com um arquivo só o Flutter omite "<arquivo>: "
         achados = re.findall(r'^\S+ \+\d+ -\d+: (?:\S*\.dart: )?(.+?) \[E\]$', saida, re.MULTILINE)
         return sorted(set(achados))
@@ -249,7 +438,7 @@ def reprovados(grupo, saida):
 
 
 def nao_compilou(grupo, saida):
-    if grupo in ('dart', 'envio'):
+    if grupo != 'rust':
         return 'Failed to load' in saida or ('Error: ' in saida and ' [E]' not in saida)
     return 'error[' in saida or 'could not compile' in saida
 
@@ -270,7 +459,7 @@ if '--ancoras' in sys.argv:
     print('âncoras:', 'ok' if not ruins else f'{ruins} ruim(ns)')
     sys.exit(1 if ruins else 0)
 
-GRUPOS = ('envio', 'dart', 'rust')
+GRUPOS = ('envio', 'dart', 'rust', 'app', 'tela', 'permissoes')
 SO = sys.argv[sys.argv.index('--so') + 1] if '--so' in sys.argv else ''
 if '--grupo' in sys.argv:
     GRUPOS = (sys.argv[sys.argv.index('--grupo') + 1],)
