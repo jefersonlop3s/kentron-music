@@ -1,4 +1,16 @@
 # Changelog
+## [feat] O músico decide sobre a cifra retida: usar a da banda, manter a minha ou decidir depois (2026-12-15)
+
+No cartão "Cifras da banda", cada cifra (ou evento) que a banda mandou e difere da do músico ganha o botão "Decidir". O diálogo mostra a versão
+dele e a da banda lado a lado, antes de qualquer troca. "Usar a da banda" guarda a dele numa cópia (`<id>-minha`, título "<título> (a minha)")
+e só então troca, mantendo a gravação vinculada; um evento só troca com todas as cifras dele na biblioteca. "Manter a minha" não grava nada e
+a mesma versão da banda não volta a perguntar enquanto o app está aberto. Fechar o diálogo é decidir depois. 43 testes e 35 mutações pegas;
+19 chaves de tradução novas (pt, en, es), ainda sem revisão nativa. Limites no PENDING: o "manter" não vai para o disco e a cópia leva só o texto.
+## [fix] Trocar a cifra de uma obra com partitura ou tablatura não deixa mais a biblioteca ilegível (2026-12-15)
+
+`salvar_cifra_texto` e `gravar_cifra_no_bundle` reconstruíam o bundle só com a música e a versão: o manifesto perdia a partitura MusicXML e
+as tablaturas, os arquivos ficavam órfãos no disco e o núcleo passava a recusar ler a biblioteca inteira (`store.manifest.undeclared_file`).
+Passam a trocar só a música (`com_song`), como a edição de links já fazia. Dois testes novos no Rust, reprovados antes da correção e verdes depois.
 ## [feat] A oferta de "Enviar à banda" ao salvar uma cifra nova (2026-12-15)
 
 Ao colar ou importar de arquivo uma cifra, a barra que diz "importada" ganha, numa banda, o botão "Enviar à banda"; nunca envia sozinha
