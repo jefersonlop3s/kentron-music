@@ -1,7 +1,12 @@
+import 'dart:async';
+
 import 'package:core_l10n/core_l10n.dart';
 import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/rust/frb_generated.dart';
+import 'package:kentron_app/src/stage/banda_no_app.dart';
+import 'package:kentron_app/src/stage/banda_scope.dart';
+import 'package:kentron_app/src/stage/cofre_da_banda.dart';
 import 'package:kentron_app/src/stage/home_page.dart';
 import 'package:kentron_app/src/stage/idioma.dart';
 import 'package:kentron_app/src/stage/library_page.dart';
@@ -34,7 +39,12 @@ Future<void> main() async {
   // O idioma escolhido em Ajustes é lido **antes** do primeiro quadro, senão a
   // tela nasceria no idioma do sistema e trocaria na frente do usuário.
   final idiomas = ControleDeIdioma(await carregarIdioma());
-  runApp(KentronApp(home: telaInicial, idiomas: idiomas));
+  // A banda do aparelho (ADR-0037): uma só, que vive com o app. As chaves ficam no
+  // cofre do sistema; a banda que o aparelho tinha reabre sem bloquear o primeiro
+  // quadro (a tela Banda espera o `restaurada`).
+  final banda = BandaNoApp(cofre: CofreDoSistema());
+  unawaited(banda.restaurar());
+  runApp(KentronApp(home: telaInicial, idiomas: idiomas, banda: banda));
 }
 
 /// Decide a tela inicial: LibraryPage (se há dados) ou HomePage (vazio).
@@ -51,7 +61,13 @@ Future<Widget> telaInicialComRestauracao() async {
 }
 
 class KentronApp extends StatelessWidget {
-  const KentronApp({super.key, this.locale, this.home, this.idiomas});
+  const KentronApp({
+    super.key,
+    this.locale,
+    this.home,
+    this.idiomas,
+    this.banda,
+  });
 
   /// Quando informado, força o locale. Os testes usam isso para provar a
   /// tradução sem depender do idioma do aparelho; o app em produção deixa
@@ -66,17 +82,23 @@ class KentronApp extends StatelessWidget {
   /// nos testes, `locale` fixa o idioma e ignora o controlador.
   final ControleDeIdioma? idiomas;
 
+  /// A banda do aparelho (`null` nos testes que não a usam).
+  final BandaDaTela? banda;
+
   @override
   Widget build(BuildContext context) {
     final controle = idiomas;
-    if (controle == null) return _montar(context, null);
-    return ValueListenableBuilder<Locale?>(
-      valueListenable: controle,
-      builder: (context, escolhido, _) => IdiomaScope(
-        controle: controle,
-        child: _montar(context, escolhido),
-      ),
-    );
+    final Widget app = controle == null
+        ? _montar(context, null)
+        : ValueListenableBuilder<Locale?>(
+            valueListenable: controle,
+            builder: (context, escolhido, _) => IdiomaScope(
+              controle: controle,
+              child: _montar(context, escolhido),
+            ),
+          );
+    final aBanda = banda;
+    return aBanda == null ? app : BandaScope(banda: aBanda, child: app);
   }
 
   Widget _montar(BuildContext context, Locale? escolhido) {

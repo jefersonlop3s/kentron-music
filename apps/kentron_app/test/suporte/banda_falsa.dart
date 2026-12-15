@@ -1,0 +1,150 @@
+//! Uma banda **falsa** para o teste de widget: assume qualquer estado que o teste
+//! mandar e anota o que a tela pediu, sem abrir soquete, cofre nem ponte.
+//!
+//! O que a banda de verdade faz (convidar, aprovar, remover, suceder) é provado
+//! em `banda_no_app_test.dart`, sobre a ponte real. Aqui se prova a **tela**: o
+//! que ela mostra para cada estado e o que ela pede quando o usuário toca.
+library;
+
+import 'package:flutter/foundation.dart';
+import 'package:kentron_app/src/rust/banda.dart';
+import 'package:kentron_app/src/stage/banda_no_app.dart';
+import 'package:kentron_app/src/stage/sessao_mesh.dart';
+
+class BandaFalsa extends ChangeNotifier implements BandaDaTela {
+  BandaFalsa();
+
+  /// O que a tela pediu, na ordem: `criar(Louvor|iPhone)`, `aprovar(p1)`…
+  final List<String> chamadas = <String>[];
+
+  /// A próxima ação que a tela pedir falha com isto (e a lista [chamadas] anota).
+  Object? falharCom;
+
+  @override
+  PapelNaBanda papel = PapelNaBanda.nenhum;
+  @override
+  bool restaurada = true;
+  @override
+  String nomeDaBanda = '';
+  @override
+  List<MembroVisto> membros = const <MembroVisto>[];
+  @override
+  List<PedidoVisto> pedidos = const <PedidoVisto>[];
+  @override
+  String? condutor;
+  @override
+  String? sucessor;
+  @override
+  String? minhaChave;
+  @override
+  bool souSucessor = false;
+  @override
+  bool possoPublicar = false;
+  @override
+  ConviteGerado? convite;
+  @override
+  EntradaEmCurso? entrada;
+  @override
+  MotivoDaSaida? saida;
+  @override
+  String? erro;
+  @override
+  bool erroDoCofre = false;
+  @override
+  TransporteDeSessao? transporte;
+
+  /// Muda o estado e avisa a tela, como o controlador de verdade faz.
+  void mudar(void Function() alteracao) {
+    alteracao();
+    notifyListeners();
+  }
+
+  Future<void> _registrar(String chamada) async {
+    chamadas.add(chamada);
+    final erroPedido = falharCom;
+    if (erroPedido != null) {
+      falharCom = null;
+      throw erroPedido;
+    }
+  }
+
+  @override
+  void limparErro() {
+    chamadas.add('limparErro');
+    mudar(() {
+      erro = null;
+      erroDoCofre = false;
+    });
+  }
+
+  @override
+  void reconhecerSaida() {
+    chamadas.add('reconhecerSaida');
+    mudar(() => saida = null);
+  }
+
+  @override
+  Future<void> criar({
+    required String nomeDaBanda,
+    required String nomeDoAparelho,
+  }) => _registrar('criar($nomeDaBanda|$nomeDoAparelho)');
+
+  @override
+  Future<ConviteGerado> convidar({int validadeEmSegundos = 600}) async {
+    await _registrar('convidar');
+    return convite ?? const ConviteGerado(texto: 'x', expiraEm: 0);
+  }
+
+  @override
+  Future<void> encerrarConvite() => _registrar('encerrarConvite');
+
+  @override
+  Future<void> aprovar(String pedidoId) => _registrar('aprovar($pedidoId)');
+
+  @override
+  Future<void> recusar(String pedidoId) => _registrar('recusar($pedidoId)');
+
+  @override
+  Future<void> remover(String membro) => _registrar('remover($membro)');
+
+  @override
+  Future<void> definirCondutor(String? membro) =>
+      _registrar('definirCondutor($membro)');
+
+  @override
+  Future<void> designarSucessor(String? membro) =>
+      _registrar('designarSucessor($membro)');
+
+  @override
+  Future<void> encerrarBanda() => _registrar('encerrarBanda');
+
+  @override
+  Future<void> entrar({
+    required String convite,
+    required String nomeDoAparelho,
+  }) => _registrar('entrar($convite|$nomeDoAparelho)');
+
+  @override
+  Future<void> sair() => _registrar('sair');
+
+  @override
+  Future<void> assumir() => _registrar('assumir');
+
+  @override
+  Future<void> esquecer() => _registrar('esquecer');
+}
+
+/// Um membro para a lista (a chave só precisa ser única; a tela a usa de id).
+MembroVisto membroDe(
+  String chave,
+  String nome, {
+  bool ehHost = false,
+  int capacidades = 0,
+}) => MembroVisto(
+  chave: chave,
+  id: chave.padRight(16, '0').substring(0, 16),
+  nome: nome,
+  ehHost: ehHost,
+  desde: 0,
+  capacidades: capacidades,
+);

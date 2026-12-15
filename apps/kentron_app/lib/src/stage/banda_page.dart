@@ -1,0 +1,1040 @@
+import 'dart:io' show Platform;
+
+import 'package:core_l10n/core_l10n.dart';
+import 'package:flutter/services.dart';
+import 'package:kentron_app/src/design/kentron_theme.dart';
+import 'package:kentron_app/src/design/kentron_widgets.dart';
+import 'package:kentron_app/src/rust/banda.dart';
+import 'package:kentron_app/src/stage/banda_no_app.dart';
+import 'package:kentron_app/src/stage/banda_scope.dart';
+import 'package:kentron_app/src/stage/cofre_da_banda.dart';
+import 'package:kentron_app/src/stage/leitor_de_qr.dart';
+import 'package:kentron_app/src/stage/menu_principal.dart';
+import 'package:kentron_app/src/stage/pareamento_da_banda.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:qr_flutter/qr_flutter.dart';
+
+/// A tela **Banda** (ADR-0037, fatia E): criar a banda, convidar por QR, decidir
+/// os pedidos de entrada, ver quem está na banda, passar a condução, designar o
+/// sucessor, sair.
+///
+/// Nada aqui toca a rede nem o cofre: tudo passa pela [BandaDaTela] (o
+/// [BandaNoApp] no app; uma banda falsa no teste). A tela **traduz** o estado e
+/// os erros; quem decide é o controlador.
+class BandaPage extends StatelessWidget {
+  const BandaPage({
+    super.key,
+    this.banda,
+    this.lerQr = lerQrComACamera,
+    this.cameraDisponivel,
+    this.nomeDoAparelhoPadrao,
+  });
+
+  /// A banda desta tela. Sem ela, usa a do app ([BandaScope]).
+  final BandaDaTela? banda;
+
+  /// Como o QR é lido (o teste injeta um leitor sem câmera).
+  final LeitorDeQr lerQr;
+
+  /// `null`: a plataforma decide ([leitorDeQrDisponivel]).
+  final bool? cameraDisponivel;
+
+  /// O nome sugerido ao aparelho (`null`: o nome da máquina).
+  final String? nomeDoAparelhoPadrao;
+
+  String get _nomeSugerido {
+    final dado = nomeDoAparelhoPadrao;
+    if (dado != null) return dado;
+    try {
+      return Platform.localHostname;
+    } on Object {
+      return '';
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = CoreL10n.of(context);
+    final b = banda ?? BandaScope.maybeOf(context);
+    return Scaffold(
+      drawer: telaLarga(context)
+          ? null
+          : const MenuPrincipal(telaAtual: TelaPrincipal.banda),
+      bottomNavigationBar: telaLarga(context)
+          ? const BarraPrincipal(telaAtual: TelaPrincipal.banda)
+          : null,
+      appBar: KentronAppBar(subtitle: l10n.navBand),
+      body: b == null
+          ? const SizedBox.shrink()
+          : ListenableBuilder(
+              listenable: b,
+              builder: (context, _) => _Corpo(
+                banda: b,
+                lerQr: lerQr,
+                cameraDisponivel: cameraDisponivel ?? leitorDeQrDisponivel,
+                nomeSugerido: _nomeSugerido,
+              ),
+            ),
+    );
+  }
+}
+
+/// A frase do idioma do usuário para uma falha da banda.
+String textoDaFalha(CoreL10n l10n, Object erro) {
+  if (erro is ErroDePareamento) {
+    return switch (erro.falha) {
+      FalhaDaBanda.convite => l10n.bandaFalhaConvite,
+      FalhaDaBanda.recusado => l10n.bandaFalhaRecusado,
+      FalhaDaBanda.semRede => l10n.bandaFalhaSemRede,
+      FalhaDaBanda.inalcancavel => l10n.bandaFalhaInalcancavel,
+      FalhaDaBanda.jaNaBanda ||
+      FalhaDaBanda.outra => l10n.bandaFalhaGenerica(erro.mensagem),
+    };
+  }
+  if (erro is ErroDeCofre) return l10n.bandaCofreIndisponivel;
+  return l10n.bandaFalhaGenerica('$erro');
+}
+
+/// Roda uma ação da banda; a falha vira uma faixa na tela, no idioma do usuário.
+Future<void> _agir(BuildContext context, Future<void> Function() acao) async {
+  final l10n = CoreL10n.of(context);
+  final mensageiro = ScaffoldMessenger.of(context);
+  try {
+    await acao();
+  } on Object catch (erro) {
+    mensageiro.showSnackBar(SnackBar(content: Text(textoDaFalha(l10n, erro))));
+  }
+}
+
+class _Corpo extends StatelessWidget {
+  const _Corpo({
+    required this.banda,
+    required this.lerQr,
+    required this.cameraDisponivel,
+    required this.nomeSugerido,
+  });
+
+  final BandaDaTela banda;
+  final LeitorDeQr lerQr;
+  final bool cameraDisponivel;
+  final String nomeSugerido;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!banda.restaurada) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    final filhos = <Widget>[
+      if (banda.saida != null) _AvisoDeSaida(banda: banda),
+      if (banda.erro != null) _AvisoDeErro(banda: banda),
+      if (banda.entrada != null)
+        _CartaoDeEspera(entrada: banda.entrada!)
+      else
+        ...switch (banda.papel) {
+          PapelNaBanda.nenhum => <Widget>[
+            _CartaoSemBanda(
+              banda: banda,
+              lerQr: lerQr,
+              cameraDisponivel: cameraDisponivel,
+              nomeSugerido: nomeSugerido,
+            ),
+          ],
+          PapelNaBanda.ancora => <Widget>[
+            _CabecalhoDaBanda(banda: banda),
+            const SizedBox(height: 12),
+            _CartaoDeConvite(banda: banda),
+            const SizedBox(height: 12),
+            _CartaoDePedidos(banda: banda),
+            const SizedBox(height: 12),
+            _CartaoDeMembros(banda: banda),
+            const SizedBox(height: 16),
+            _AcaoDeSaida(
+              chave: const Key('banda-encerrar'),
+              rotulo: CoreL10n.of(context).bandaEncerrar,
+              aoTocar: () => _encerrar(context, banda),
+            ),
+          ],
+          PapelNaBanda.membro => <Widget>[
+            _CabecalhoDaBanda(banda: banda),
+            if (banda.souSucessor) ...<Widget>[
+              const SizedBox(height: 12),
+              _CartaoDoSucessor(banda: banda),
+            ],
+            const SizedBox(height: 12),
+            _CartaoDeMembros(banda: banda),
+            const SizedBox(height: 16),
+            _AcaoDeSaida(
+              chave: const Key('banda-sair'),
+              rotulo: CoreL10n.of(context).bandaSair,
+              aoTocar: () => _sair(context, banda),
+            ),
+          ],
+        },
+    ];
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 720),
+        child: ListView(padding: const EdgeInsets.all(16), children: filhos),
+      ),
+    );
+  }
+}
+
+// ------------------------------------------------------------ avisos
+
+class _AvisoDeSaida extends StatelessWidget {
+  const _AvisoDeSaida({required this.banda});
+
+  final BandaDaTela banda;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = CoreL10n.of(context);
+    final texto = banda.saida == MotivoDaSaida.removido
+        ? l10n.bandaSaidaRemovido
+        : l10n.bandaSaidaSuperada;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: KentronCard(
+        destaque: true,
+        child: Row(
+          key: const Key('banda-aviso-saida'),
+          children: <Widget>[
+            const Icon(Icons.info_outline, color: KentronColors.secondary),
+            const SizedBox(width: 12),
+            Expanded(child: Text(texto, style: KentronType.bodyMd)),
+            TextButton(
+              onPressed: banda.reconhecerSaida,
+              child: Text(l10n.acaoFechar),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AvisoDeErro extends StatelessWidget {
+  const _AvisoDeErro({required this.banda});
+
+  final BandaDaTela banda;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = CoreL10n.of(context);
+    final texto = banda.erroDoCofre
+        ? l10n.bandaCofreIndisponivel
+        : l10n.bandaFalhaGenerica(banda.erro ?? '');
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: KentronCard(
+        child: Column(
+          key: const Key('banda-aviso-erro'),
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Row(
+              children: <Widget>[
+                const Icon(Icons.error_outline, color: KentronColors.error),
+                const SizedBox(width: 12),
+                Expanded(child: Text(texto, style: KentronType.bodyMd)),
+              ],
+            ),
+            Wrap(
+              alignment: WrapAlignment.end,
+              children: <Widget>[
+                if (banda.papel == PapelNaBanda.nenhum && banda.erroDoCofre)
+                  TextButton(
+                    key: const Key('banda-esquecer'),
+                    onPressed: () => _agir(context, banda.esquecer),
+                    child: Text(l10n.bandaEsquecer),
+                  ),
+                TextButton(
+                  onPressed: banda.limparErro,
+                  child: Text(l10n.acaoFechar),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ------------------------------------------------------------ sem banda e espera
+
+class _CartaoSemBanda extends StatelessWidget {
+  const _CartaoSemBanda({
+    required this.banda,
+    required this.lerQr,
+    required this.cameraDisponivel,
+    required this.nomeSugerido,
+  });
+
+  final BandaDaTela banda;
+  final LeitorDeQr lerQr;
+  final bool cameraDisponivel;
+  final String nomeSugerido;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = CoreL10n.of(context);
+    return KentronCard(
+      destaque: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(l10n.bandaSemBandaTitulo, style: KentronType.headlineSm),
+          const SizedBox(height: 8),
+          Text(l10n.bandaSemBandaCorpo, style: KentronType.bodyMd),
+          const SizedBox(height: 16),
+          Wrap(
+            spacing: 12,
+            runSpacing: 8,
+            children: <Widget>[
+              FilledButton.icon(
+                key: const Key('banda-criar'),
+                onPressed: () => _criar(context, banda, nomeSugerido),
+                icon: const Icon(Icons.add),
+                label: Text(l10n.bandaCriarAcao),
+              ),
+              OutlinedButton.icon(
+                key: const Key('banda-entrar'),
+                onPressed: () => _entrar(
+                  context,
+                  banda,
+                  lerQr,
+                  cameraDisponivel,
+                  nomeSugerido,
+                ),
+                icon: const Icon(Icons.qr_code_scanner),
+                label: Text(l10n.bandaEntrarAcao),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CartaoDeEspera extends StatelessWidget {
+  const _CartaoDeEspera({required this.entrada});
+
+  final EntradaEmCurso entrada;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = CoreL10n.of(context);
+    final codigo = entrada.codigo;
+    return KentronCard(
+      destaque: true,
+      child: Column(
+        key: const Key('banda-espera'),
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(l10n.bandaAguardandoTitulo, style: KentronType.headlineSm),
+          const SizedBox(height: 8),
+          if (codigo == null) ...<Widget>[
+            Text(l10n.bandaAguardandoSemCodigo, style: KentronType.bodyMd),
+            const SizedBox(height: 12),
+            const LinearProgressIndicator(),
+          ] else ...<Widget>[
+            Text(l10n.bandaAguardandoCorpo, style: KentronType.bodyMd),
+            const SizedBox(height: 16),
+            Center(
+              child: Text(
+                codigo,
+                key: const Key('banda-codigo'),
+                style: KentronType.displayLg.copyWith(
+                  fontFamily: KentronType.mono,
+                  letterSpacing: 10,
+                  color: KentronColors.secondary,
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+// ------------------------------------------------------------ banda
+
+class _CabecalhoDaBanda extends StatelessWidget {
+  const _CabecalhoDaBanda({required this.banda});
+
+  final BandaDaTela banda;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = CoreL10n.of(context);
+    return KentronCard(
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  banda.nomeDaBanda,
+                  key: const Key('banda-nome'),
+                  style: KentronType.headlineMd,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  banda.papel == PapelNaBanda.ancora
+                      ? l10n.bandaPapelAncora
+                      : l10n.bandaPapelMembro,
+                  style: KentronType.labelMd.copyWith(
+                    color: KentronColors.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          KentronTag(
+            l10n.bandaMembrosContagem(banda.membros.length),
+            destaque: true,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CartaoDeConvite extends StatelessWidget {
+  const _CartaoDeConvite({required this.banda});
+
+  final BandaDaTela banda;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = CoreL10n.of(context);
+    final convite = banda.convite;
+    return KentronCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          KentronSectionTitle(l10n.bandaConvidarTitulo.toUpperCase()),
+          Text(l10n.bandaConvidarCorpo, style: KentronType.bodyMd),
+          const SizedBox(height: 12),
+          if (convite == null)
+            FilledButton.icon(
+              key: const Key('banda-gerar-convite'),
+              onPressed: () =>
+                  _agir(context, () => banda.convidar().then((_) {})),
+              icon: const Icon(Icons.qr_code_2),
+              label: Text(l10n.bandaGerarConvite),
+            )
+          else ...<Widget>[
+            Center(
+              child: Container(
+                padding: const EdgeInsets.all(12),
+                color: const Color(0xFFFFFFFF),
+                child: QrImageView(
+                  key: const Key('banda-qr'),
+                  data: convite.texto,
+                  size: 232,
+                  backgroundColor: const Color(0xFFFFFFFF),
+                  errorCorrectionLevel: QrErrorCorrectLevel.M,
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Center(
+              child: Text(
+                l10n.bandaConviteExpira(_hora(context, convite)),
+                key: const Key('banda-convite-expira'),
+                style: KentronType.labelMd,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              alignment: WrapAlignment.center,
+              children: <Widget>[
+                OutlinedButton.icon(
+                  key: const Key('banda-copiar-convite'),
+                  onPressed: () => _copiar(context, convite.texto),
+                  icon: const Icon(Icons.copy),
+                  label: Text(l10n.bandaCopiarConvite),
+                ),
+                TextButton(
+                  key: const Key('banda-encerrar-convite'),
+                  onPressed: () => _agir(context, banda.encerrarConvite),
+                  child: Text(l10n.bandaEncerrarConvite),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  String _hora(BuildContext context, ConviteGerado convite) {
+    final quando = DateTime.fromMillisecondsSinceEpoch(
+      convite.expiraEm.toInt() * 1000,
+    );
+    return MaterialLocalizations.of(
+      context,
+    ).formatTimeOfDay(TimeOfDay.fromDateTime(quando));
+  }
+}
+
+class _CartaoDePedidos extends StatelessWidget {
+  const _CartaoDePedidos({required this.banda});
+
+  final BandaDaTela banda;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = CoreL10n.of(context);
+    final pedidos = banda.pedidos;
+    return KentronCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          KentronSectionTitle(l10n.bandaPedidosTitulo.toUpperCase()),
+          if (pedidos.isEmpty)
+            Text(
+              l10n.bandaSemPedidos,
+              key: const Key('banda-sem-pedidos'),
+              style: KentronType.bodyMd.copyWith(
+                color: KentronColors.onSurfaceVariant,
+              ),
+            )
+          else ...<Widget>[
+            Text(
+              l10n.bandaPedidoAjuda,
+              style: KentronType.bodyMd.copyWith(
+                color: KentronColors.onSurfaceVariant,
+              ),
+            ),
+            for (final pedido in pedidos)
+              Padding(
+                key: Key('banda-pedido-${pedido.id}'),
+                padding: const EdgeInsets.only(top: 12),
+                child: Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(pedido.nome, style: KentronType.titleMd),
+                          Text(
+                            l10n.bandaPedidoCodigo(pedido.codigo),
+                            key: Key('banda-pedido-codigo-${pedido.id}'),
+                            style: KentronType.labelMd.copyWith(
+                              fontFamily: KentronType.mono,
+                              color: KentronColors.secondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    TextButton(
+                      key: Key('banda-recusar-${pedido.id}'),
+                      onPressed: () =>
+                          _agir(context, () => banda.recusar(pedido.id)),
+                      child: Text(l10n.bandaRecusar),
+                    ),
+                    const SizedBox(width: 4),
+                    FilledButton(
+                      key: Key('banda-aprovar-${pedido.id}'),
+                      onPressed: () =>
+                          _agir(context, () => banda.aprovar(pedido.id)),
+                      child: Text(l10n.bandaAprovar),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _CartaoDeMembros extends StatelessWidget {
+  const _CartaoDeMembros({required this.banda});
+
+  final BandaDaTela banda;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = CoreL10n.of(context);
+    final ehAncora = banda.papel == PapelNaBanda.ancora;
+    return KentronCard(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: KentronSectionTitle(l10n.bandaMembrosTitulo.toUpperCase()),
+          ),
+          for (final m in banda.membros)
+            _LinhaDoMembro(banda: banda, membro: m, ehAncora: ehAncora),
+        ],
+      ),
+    );
+  }
+}
+
+enum _AcaoDoMembro { condutor, sucessor, remover }
+
+class _LinhaDoMembro extends StatelessWidget {
+  const _LinhaDoMembro({
+    required this.banda,
+    required this.membro,
+    required this.ehAncora,
+  });
+
+  final BandaDaTela banda;
+  final MembroVisto membro;
+  final bool ehAncora;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = CoreL10n.of(context);
+    final souEu = membro.chave == banda.minhaChave;
+    final conduz = membro.ehHost
+        ? banda.condutor == null
+        : banda.condutor == membro.chave;
+    final sucessor = ehAncora
+        ? banda.sucessor == membro.chave
+        : (souEu && banda.souSucessor);
+    final comMenu = ehAncora && !souEu && !membro.ehHost;
+    return ListTile(
+      key: Key('banda-membro-${membro.chave}'),
+      leading: Icon(
+        membro.ehHost ? Icons.hub_outlined : Icons.person_outline,
+        color: conduz ? KentronColors.secondary : KentronColors.outline,
+      ),
+      title: Text(membro.nome, style: KentronType.titleMd),
+      subtitle: Padding(
+        padding: const EdgeInsets.only(top: 4),
+        child: Wrap(
+          spacing: 6,
+          runSpacing: 4,
+          children: <Widget>[
+            if (souEu) KentronTag(l10n.bandaVoce),
+            if (membro.ehHost) KentronTag(l10n.bandaEhAncora),
+            if (conduz) KentronTag(l10n.bandaEhCondutor, destaque: true),
+            if (sucessor) KentronTag(l10n.bandaEhSucessor),
+          ],
+        ),
+      ),
+      trailing: comMenu
+          ? PopupMenuButton<_AcaoDoMembro>(
+              key: Key('banda-menu-${membro.chave}'),
+              onSelected: (acao) => _executar(context, acao, conduz, sucessor),
+              itemBuilder: (_) => <PopupMenuEntry<_AcaoDoMembro>>[
+                PopupMenuItem<_AcaoDoMembro>(
+                  key: const Key('banda-acao-condutor'),
+                  value: _AcaoDoMembro.condutor,
+                  child: Text(
+                    conduz
+                        ? l10n.bandaDevolverCondutor
+                        : l10n.bandaTornarCondutor,
+                  ),
+                ),
+                PopupMenuItem<_AcaoDoMembro>(
+                  key: const Key('banda-acao-sucessor'),
+                  value: _AcaoDoMembro.sucessor,
+                  child: Text(
+                    sucessor
+                        ? l10n.bandaDesfazerSucessor
+                        : l10n.bandaDesignarSucessor,
+                  ),
+                ),
+                PopupMenuItem<_AcaoDoMembro>(
+                  key: const Key('banda-acao-remover'),
+                  value: _AcaoDoMembro.remover,
+                  child: Text(l10n.bandaRemover),
+                ),
+              ],
+            )
+          : null,
+    );
+  }
+
+  Future<void> _executar(
+    BuildContext context,
+    _AcaoDoMembro acao,
+    bool conduz,
+    bool sucessor,
+  ) async {
+    final l10n = CoreL10n.of(context);
+    switch (acao) {
+      case _AcaoDoMembro.condutor:
+        await _agir(
+          context,
+          () => banda.definirCondutor(conduz ? null : membro.chave),
+        );
+      case _AcaoDoMembro.sucessor:
+        if (sucessor) {
+          await _agir(context, () => banda.designarSucessor(null));
+          return;
+        }
+        // Designar leva a confiança da âncora ao sucessor (C-4): a tela diz isso
+        // antes, em vez de deixar o líder descobrir depois.
+        final ok = await _confirmar(
+          context,
+          titulo: l10n.bandaDesignarSucessor,
+          corpo: l10n.bandaSucessorAviso,
+          confirmar: l10n.bandaDesignarConfirmar,
+          chave: 'banda-confirmar-sucessor',
+        );
+        if (ok && context.mounted) {
+          await _agir(context, () => banda.designarSucessor(membro.chave));
+        }
+      case _AcaoDoMembro.remover:
+        final ok = await _confirmar(
+          context,
+          titulo: l10n.bandaRemoverTitulo(membro.nome),
+          corpo: l10n.bandaRemoverCorpo,
+          confirmar: l10n.bandaRemoverConfirmar,
+          chave: 'banda-confirmar-remover',
+        );
+        if (ok && context.mounted) {
+          await _agir(context, () => banda.remover(membro.chave));
+        }
+    }
+  }
+}
+
+class _CartaoDoSucessor extends StatelessWidget {
+  const _CartaoDoSucessor({required this.banda});
+
+  final BandaDaTela banda;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = CoreL10n.of(context);
+    return KentronCard(
+      destaque: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            l10n.bandaVoceESucessor,
+            key: const Key('banda-voce-e-sucessor'),
+            style: KentronType.titleMd,
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            key: const Key('banda-assumir'),
+            onPressed: () async {
+              final ok = await _confirmar(
+                context,
+                titulo: l10n.bandaAssumir,
+                corpo: l10n.bandaAssumirCorpo,
+                confirmar: l10n.bandaAssumirConfirmar,
+                chave: 'banda-confirmar-assumir',
+              );
+              if (ok && context.mounted) await _agir(context, banda.assumir);
+            },
+            icon: const Icon(Icons.swap_horiz),
+            label: Text(l10n.bandaAssumir),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AcaoDeSaida extends StatelessWidget {
+  const _AcaoDeSaida({
+    required this.chave,
+    required this.rotulo,
+    required this.aoTocar,
+  });
+
+  final Key chave;
+  final String rotulo;
+  final VoidCallback aoTocar;
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: TextButton(
+        key: chave,
+        onPressed: aoTocar,
+        style: TextButton.styleFrom(foregroundColor: KentronColors.error),
+        child: Text(rotulo),
+      ),
+    );
+  }
+}
+
+// ------------------------------------------------------------ diálogos
+
+Future<bool> _confirmar(
+  BuildContext context, {
+  required String titulo,
+  required String corpo,
+  required String confirmar,
+  required String chave,
+}) async {
+  final l10n = CoreL10n.of(context);
+  final resposta = await showDialog<bool>(
+    context: context,
+    builder: (dialogo) => AlertDialog(
+      title: Text(titulo),
+      content: Text(corpo),
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.of(dialogo).pop(false),
+          child: Text(l10n.comumCancelar),
+        ),
+        FilledButton(
+          key: Key(chave),
+          onPressed: () => Navigator.of(dialogo).pop(true),
+          child: Text(confirmar),
+        ),
+      ],
+    ),
+  );
+  return resposta ?? false;
+}
+
+Future<void> _encerrar(BuildContext context, BandaDaTela banda) async {
+  final l10n = CoreL10n.of(context);
+  final ok = await _confirmar(
+    context,
+    titulo: l10n.bandaEncerrar,
+    corpo: l10n.bandaEncerrarCorpo,
+    confirmar: l10n.bandaEncerrarConfirmar,
+    chave: 'banda-confirmar-encerrar',
+  );
+  if (ok && context.mounted) await _agir(context, banda.encerrarBanda);
+}
+
+Future<void> _sair(BuildContext context, BandaDaTela banda) async {
+  final l10n = CoreL10n.of(context);
+  final ok = await _confirmar(
+    context,
+    titulo: l10n.bandaSair,
+    corpo: l10n.bandaSairCorpo,
+    confirmar: l10n.bandaSairConfirmar,
+    chave: 'banda-confirmar-sair',
+  );
+  if (ok && context.mounted) await _agir(context, banda.sair);
+}
+
+Future<void> _copiar(BuildContext context, String texto) async {
+  final l10n = CoreL10n.of(context);
+  final mensageiro = ScaffoldMessenger.of(context);
+  await Clipboard.setData(ClipboardData(text: texto));
+  mensageiro.showSnackBar(SnackBar(content: Text(l10n.bandaConviteCopiado)));
+}
+
+Future<void> _criar(
+  BuildContext context,
+  BandaDaTela banda,
+  String nomeSugerido,
+) async {
+  final dados = await showDialog<(String, String)>(
+    context: context,
+    builder: (_) => _DialogoDeCriar(nomeSugerido: nomeSugerido),
+  );
+  if (dados == null || !context.mounted) return;
+  await _agir(
+    context,
+    () => banda.criar(nomeDaBanda: dados.$1, nomeDoAparelho: dados.$2),
+  );
+}
+
+Future<void> _entrar(
+  BuildContext context,
+  BandaDaTela banda,
+  LeitorDeQr lerQr,
+  bool cameraDisponivel,
+  String nomeSugerido,
+) async {
+  final dados = await showDialog<(String, String)>(
+    context: context,
+    builder: (_) => _DialogoDeEntrar(
+      lerQr: lerQr,
+      cameraDisponivel: cameraDisponivel,
+      nomeSugerido: nomeSugerido,
+    ),
+  );
+  if (dados == null || !context.mounted) return;
+  // O pedido fica aberto até o líder decidir: o cartão de espera mostra o código
+  // enquanto isso e a falha (recusa, rede) volta como faixa.
+  await _agir(
+    context,
+    () => banda.entrar(convite: dados.$1, nomeDoAparelho: dados.$2),
+  );
+}
+
+class _DialogoDeCriar extends StatefulWidget {
+  const _DialogoDeCriar({required this.nomeSugerido});
+
+  final String nomeSugerido;
+
+  @override
+  State<_DialogoDeCriar> createState() => _DialogoDeCriarState();
+}
+
+class _DialogoDeCriarState extends State<_DialogoDeCriar> {
+  final _banda = TextEditingController();
+  late final TextEditingController _aparelho = TextEditingController(
+    text: widget.nomeSugerido,
+  );
+
+  @override
+  void dispose() {
+    _banda.dispose();
+    _aparelho.dispose();
+    super.dispose();
+  }
+
+  bool get _valido =>
+      _banda.text.trim().isNotEmpty && _aparelho.text.trim().isNotEmpty;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = CoreL10n.of(context);
+    return AlertDialog(
+      title: Text(l10n.bandaCriarTitulo),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          TextField(
+            key: const Key('banda-campo-nome-da-banda'),
+            controller: _banda,
+            autofocus: true,
+            decoration: InputDecoration(labelText: l10n.bandaNomeDaBanda),
+            onChanged: (_) => setState(() {}),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            key: const Key('banda-campo-nome-do-aparelho'),
+            controller: _aparelho,
+            decoration: InputDecoration(labelText: l10n.bandaNomeDoAparelho),
+            onChanged: (_) => setState(() {}),
+          ),
+        ],
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.comumCancelar),
+        ),
+        FilledButton(
+          key: const Key('banda-criar-confirmar'),
+          onPressed: _valido
+              ? () => Navigator.of(
+                  context,
+                ).pop((_banda.text.trim(), _aparelho.text.trim()))
+              : null,
+          child: Text(l10n.bandaCriarConfirmar),
+        ),
+      ],
+    );
+  }
+}
+
+class _DialogoDeEntrar extends StatefulWidget {
+  const _DialogoDeEntrar({
+    required this.lerQr,
+    required this.cameraDisponivel,
+    required this.nomeSugerido,
+  });
+
+  final LeitorDeQr lerQr;
+  final bool cameraDisponivel;
+  final String nomeSugerido;
+
+  @override
+  State<_DialogoDeEntrar> createState() => _DialogoDeEntrarState();
+}
+
+class _DialogoDeEntrarState extends State<_DialogoDeEntrar> {
+  final _convite = TextEditingController();
+  late final TextEditingController _aparelho = TextEditingController(
+    text: widget.nomeSugerido,
+  );
+
+  @override
+  void dispose() {
+    _convite.dispose();
+    _aparelho.dispose();
+    super.dispose();
+  }
+
+  bool get _valido =>
+      _convite.text.trim().isNotEmpty && _aparelho.text.trim().isNotEmpty;
+
+  Future<void> _ler() async {
+    final texto = await widget.lerQr(context);
+    if (texto == null || !mounted) return;
+    setState(() => _convite.text = texto.trim());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = CoreL10n.of(context);
+    return AlertDialog(
+      title: Text(l10n.bandaEntrarTitulo),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            TextField(
+              key: const Key('banda-campo-nome-do-aparelho'),
+              controller: _aparelho,
+              decoration: InputDecoration(labelText: l10n.bandaNomeDoAparelho),
+              onChanged: (_) => setState(() {}),
+            ),
+            const SizedBox(height: 12),
+            if (widget.cameraDisponivel)
+              OutlinedButton.icon(
+                key: const Key('banda-ler-qr'),
+                onPressed: _ler,
+                icon: const Icon(Icons.qr_code_scanner),
+                label: Text(l10n.bandaLerQr),
+              ),
+            if (widget.cameraDisponivel) const SizedBox(height: 12),
+            TextField(
+              key: const Key('banda-campo-convite'),
+              controller: _convite,
+              minLines: 2,
+              maxLines: 4,
+              decoration: InputDecoration(
+                labelText: l10n.bandaConviteDica,
+                helperText: l10n.bandaConviteColarAjuda,
+                helperMaxLines: 3,
+              ),
+              onChanged: (_) => setState(() {}),
+            ),
+          ],
+        ),
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.comumCancelar),
+        ),
+        FilledButton(
+          key: const Key('banda-entrar-confirmar'),
+          onPressed: _valido
+              ? () => Navigator.of(
+                  context,
+                ).pop((_convite.text.trim(), _aparelho.text.trim()))
+              : null,
+          child: Text(l10n.bandaEntrarConfirmar),
+        ),
+      ],
+    );
+  }
+}

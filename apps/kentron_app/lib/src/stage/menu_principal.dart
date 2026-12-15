@@ -3,6 +3,7 @@ import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:kentron_app/src/stage/agenda_page.dart';
 import 'package:kentron_app/src/stage/ajustes_page.dart';
+import 'package:kentron_app/src/stage/banda_page.dart';
 import 'package:kentron_app/src/stage/home_page.dart';
 import 'package:kentron_app/src/stage/library_page.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,8 +12,9 @@ import 'package:material_ui/material_ui.dart';
 /// (tela estreita) e na [BarraPrincipal] (tela larga).
 ///
 /// **Importar** e **Backup** saíram da navegação de topo (decisão do dono,
-/// 2026-12-11): são secundários e moram em **Ajustes**.
-enum TelaPrincipal { inicio, biblioteca, agenda, ajustes }
+/// 2026-12-11): são secundários e moram em **Ajustes**. **Banda** entra com a
+/// fatia E da ADR-0037, onde o desenho do brief a põe (entre Agenda e Palco).
+enum TelaPrincipal { inicio, biblioteca, agenda, banda, ajustes }
 
 /// Largura a partir da qual a navegação de topo vira **barra inferior** — o
 /// mesmo corte do desenho da prévia (2026-12-11).
@@ -27,6 +29,7 @@ Widget telaPrincipalDe(TelaPrincipal destino) => switch (destino) {
   TelaPrincipal.inicio => const HomePage(),
   TelaPrincipal.biblioteca => const LibraryPage(),
   TelaPrincipal.agenda => const AgendaPage(),
+  TelaPrincipal.banda => const BandaPage(),
   TelaPrincipal.ajustes => const AjustesPage(),
 };
 
@@ -88,6 +91,12 @@ class MenuPrincipal extends StatelessWidget {
               selecionado: telaAtual == TelaPrincipal.agenda,
               aoTocar: () => _irPara(context, TelaPrincipal.agenda),
             ),
+            _ItemDoMenu(
+              icone: Icons.hub_outlined,
+              rotulo: l10n.navBand,
+              selecionado: telaAtual == TelaPrincipal.banda,
+              aoTocar: () => _irPara(context, TelaPrincipal.banda),
+            ),
             Divider(color: cores.outlineVariant),
             _ItemDoMenu(
               icone: Icons.settings_outlined,
@@ -132,7 +141,6 @@ class _ItemDoMenu extends StatelessWidget {
   }
 }
 
-
 /// A navegação de topo em **barra inferior**, para tablet/tela larga
 /// (decisão do dono, 2026-12-11). Os secundários (Importar, Backup) não entram:
 /// moram em Ajustes.
@@ -145,6 +153,7 @@ class BarraPrincipal extends StatelessWidget {
     TelaPrincipal.inicio,
     TelaPrincipal.biblioteca,
     TelaPrincipal.agenda,
+    TelaPrincipal.banda,
     TelaPrincipal.ajustes,
   ];
 
@@ -176,6 +185,11 @@ class BarraPrincipal extends StatelessWidget {
           icon: const Icon(Icons.event_note_outlined),
           selectedIcon: const Icon(Icons.event_note),
           label: l10n.navAgenda,
+        ),
+        NavigationDestination(
+          icon: const Icon(Icons.hub_outlined),
+          selectedIcon: const Icon(Icons.hub),
+          label: l10n.navBand,
         ),
         NavigationDestination(
           icon: const Icon(Icons.settings_outlined),
