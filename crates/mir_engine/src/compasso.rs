@@ -2310,6 +2310,440 @@ impl GradeContinua {
     }
 }
 
+/// Posição de um instante na grade rítmica expressiva (batida + tatum).
+#[derive(Debug, Clone, Copy)]
+pub struct PosicaoRitmica {
+    /// Índice da batida anterior (ou a mais próxima no começo/fim).
+    pub indice_batida: usize,
+    /// Posição dentro do compasso, em batidas (0 = tempo 1; 2,5 = "e" do 3).
+    pub batida_no_compasso: f32,
+    /// Fração dentro da batida (`0..1`).
+    pub fracao_da_batida: f32,
+    /// Duração local de um tatum, em segundos.
+    pub tatum_s: f32,
+    /// Diferença assinada do instante para o tatum mais próximo, em segundos
+    /// (negativo = push/antecipado; positivo = atrasado).
+    pub distancia_tatum_s: f32,
+}
+
+/// Grade rítmica expressiva do repertório popular (ADR-0042).
+///
+/// A cozinha (percussão/banda grave) ancora batida, tatum, fase de compasso e
+/// curva local de tempo. Não é o `Compasso` de notação: é o relógio elástico do
+/// caminho popular, que **aceita** aceleração/retardamento, síncope no `3&` e
+/// trecho sem harmonia — mantendo a contagem. O `fonte` diz de onde veio:
+/// `percussao` (baixa+caixa do mix/stem), `harmonia_fallback` (sem percussão).
+#[derive(Debug, Clone, Serialize)]
+pub struct GradeRitmica {
+    pub fonte: String,
+    pub batidas_s: Vec<f32>,
+    /// Período local entre `batidas_s[i]` e `batidas_s[i+1]`; comprimento
+    /// `batidas_s.len().saturating_sub(1)`.
+    pub periodos_locais_s: Vec<f32>,
+    /// Subdivisões por batida (2 = colcheia; o tatum é o relógio da harmonia).
+    pub tatum_divisor: u8,
+    pub batidas_por_compasso: u8,
+    /// Índice (0-based) da primeira batida que é tempo 1 dentro do ciclo.
+    pub fase_compasso: u8,
+    pub escore_compasso: f32,
+    pub margem_compasso: f32,
+    pub bpm_mediano: f32,
+    pub periodo_mediano_s: f32,
+    pub periodo_min_s: f32,
+    pub periodo_max_s: f32,
+    pub compassos_estimados: usize,
+    /// Confiança da grade (0–1): produto de pulso e margem de compasso.
+    pub confianca: f32,
+}
+
+impl GradeRitmica {
+    /// Localiza um instante na grade (batida, compasso, tatum mais próximo).
+    #[must_use]
+    pub fn posicao(&self, t: f32) -> Option<PosicaoRitmica> {
+        if self.batidas_s.is_empty() {
+            return None;
+        }
+        let n = self.batidas_s.len();
+        let divisores = f32::from(self.tatum_divisor.max(1));
+        // Batida anterior (ou a primeira/última como âncora nas bordas).
+        let indice = if t <= self.batidas_s[0] {
+            0
+        } else if t >= self.batidas_s[n - 1] {
+            n - 1
+        } else {
+            self.batidas_s
+                .partition_point(|&b| b <= t)
+                .saturating_sub(1)
+                .min(n - 2)
+        };
+        let inicio = self.batidas_s[indice];
+        let periodo = if indice + 1 < n {
+            (self.batidas_s[indice + 1] - inicio).max(1.0e-4)
+        } else if let Some(&p) = self.periodos_locais_s.last() {
+            p.max(1.0e-4)
+        } else {
+            0.5
+        };
+        let tatum_s = periodo / divisores;
+        let fracao = (t - inicio) / periodo;
+        let tatum_indice = (fracao * divisores).round();
+        let tatum_tempo = inicio + tatum_indice * tatum_s;
+        let batidas = usize::from(self.batidas_por_compasso.max(1));
+        let pos_ciclo =
+            (indice + 12 * batidas - usize::from(self.fase_compasso) % batidas) % batidas;
+        Some(PosicaoRitmica {
+            indice_batida: indice,
+            batida_no_compasso: pos_ciclo as f32 + fracao,
+            fracao_da_batida: fracao,
+            tatum_s,
+            distancia_tatum_s: t - tatum_tempo,
+        })
+    }
+
+    /// Quantos compassos de `batidas_por_compasso` cabem em `duracao_s`? ``0``
+    /// quando a grade não sustenta a contagem.
+    #[must_use]
+    pub fn compassos_em(&self) -> usize {
+        self.compassos_estimados
+    }
+}
+
+/// Estima a duração local do pulso em cada quadro do envelope (curva de tempo).
+///
+/// Janela de ~6 s, passo de ~1 s: autocorrelação local perto de `p0`; onde não
+/// há evidência, herda `p0`. Interpolação linear entre centros das janelas e
+/// mediana de 3 para não ser escravo de um pico isolado.
+fn curva_periodo_local(env: &[f32], fps: f32, p0: f32) -> Vec<f32> {
+    if env.is_empty() || fps <= 0.0 || p0 <= 0.0 {
+        return Vec::new();
+    }
+    let janela = ((6.0 * fps).round() as usize).max(16).min(env.len());
+    let passo = ((1.0 * fps).round() as usize).max(1);
+    let mut centros: Vec<(f32, f32)> = Vec::new();
+    let mut i = 0usize;
+    while i + janela <= env.len() {
+        let trecho = &env[i..i + janela];
+        let p = pico_autocorrelacao(trecho, fps, p0 * 0.72, p0 * 1.38)
+            .filter(|&(_, v)| v > 0.08)
+            .map_or(p0, |(p, _)| p.clamp(p0 * 0.70, p0 * 1.40));
+        centros.push(((i + janela / 2) as f32 / fps, p));
+        i += passo;
+    }
+    if centros.is_empty() {
+        return vec![p0; env.len()];
+    }
+    let mut curva: Vec<f32> = (0..env.len())
+        .map(|q| {
+            let t = q as f32 / fps;
+            if t <= centros[0].0 {
+                return centros[0].1;
+            }
+            let ultimo = centros.len() - 1;
+            if t >= centros[ultimo].0 {
+                return centros[ultimo].1;
+            }
+            for par in centros.windows(2) {
+                let (t0, p_0) = par[0];
+                let (t1, p_1) = par[1];
+                if t >= t0 && t <= t1 && (t1 - t0).abs() > f32::EPSILON {
+                    let u = (t - t0) / (t1 - t0);
+                    return p_0 + u * (p_1 - p_0);
+                }
+            }
+            p0
+        })
+        .collect();
+    if curva.len() >= 3 {
+        let orig = curva.clone();
+        for i in 1..curva.len() - 1 {
+            let mut janela = [orig[i - 1], orig[i], orig[i + 1]];
+            janela.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+            curva[i] = janela[1];
+        }
+    }
+    curva
+}
+
+/// DP de pulsos com período de referência **variável** no tempo (Ellis/PLP
+/// simplificado). A penalidade é `rigidez · ln(d / p_local(t))²`; deixa o
+/// tempo acelerar/retardar localmente sem perder a batida.
+fn rastrear_pulsos_dp_local(
+    env: &[f32],
+    fps: f32,
+    periodo_local: &[f32],
+    rigidez: f32,
+) -> Vec<usize> {
+    let n = env.len();
+    if n < 8 || fps <= 0.0 || periodo_local.len() != n {
+        return Vec::new();
+    }
+    let periodos: Vec<f32> = periodo_local
+        .iter()
+        .map(|p| if p.is_finite() && *p > 0.0 { *p } else { 0.5 })
+        .collect();
+    let p_min = periodos.iter().copied().fold(f32::INFINITY, f32::min);
+    let p_max = periodos.iter().copied().fold(f32::NEG_INFINITY, f32::max);
+    let lo = ((p_min * fps * 0.45).floor() as usize).max(1);
+    let hi = ((p_max * fps * 2.1).ceil() as usize).max(lo + 1);
+    let mut score = vec![f32::NEG_INFINITY; n];
+    let mut volta = vec![-1i32; n];
+    for i in 0..n {
+        let referencia = periodos[i] * fps;
+        let mut melhor = f32::NEG_INFINITY;
+        let mut melhor_tau: i32 = -1;
+        let d_max = hi.min(i);
+        for d in lo..=d_max {
+            let tau = i - d;
+            let r = d as f32 / referencia.max(1.0);
+            let penalidade = rigidez * r.ln().powi(2);
+            let s = score[tau] - penalidade;
+            if s > melhor {
+                melhor = s;
+                melhor_tau = tau as i32;
+            }
+        }
+        score[i] = env[i] + if melhor_tau >= 0 { melhor } else { 0.0 };
+        volta[i] = melhor_tau;
+    }
+    let janela = ((p_max * fps * 2.0).ceil() as usize).max(1).min(n);
+    let mut indice = n - janela;
+    let mut melhor = score[indice];
+    for (i, &s) in score.iter().enumerate().skip(n - janela + 1) {
+        if s > melhor {
+            melhor = s;
+            indice = i;
+        }
+    }
+    let mut batidas = vec![indice];
+    let mut atual = volta[indice];
+    while atual >= 0 {
+        let i = atual as usize;
+        batidas.push(i);
+        atual = volta[i];
+    }
+    batidas.reverse();
+    batidas
+}
+
+/// Grade rítmica expressiva (ADR-0042): batida, tatum, curva local de tempo e
+/// compasso ancorados na cozinha (percussão/banda grave); fallback para o fluxo
+/// harmônico quando não há pulso percussivo.
+///
+/// Diferente de `rastrear_grade` (diagnóstico do *Take Five*, 30–200 Hz, 5/4),
+/// esta grade combina bumbo (30–120 Hz) e caixa (150–450 Hz), corrige o período
+/// local em janelas deslizantes e devolve `periodos_locais_s` para a harmonia
+/// saber o tatum de cada região. Devolve `None` quando nem percussão nem
+/// harmonia sustentam um pulso (o chamador cai no detector antigo).
+#[must_use]
+pub fn grade_ritmica(
+    audio: &crate::wav::Audio,
+    bpm_hint: f32,
+    drums_path: Option<&std::path::Path>,
+) -> Option<GradeRitmica> {
+    if audio.amostras.is_empty() || audio.taxa == 0 {
+        return None;
+    }
+    // Fonte primária: stem de bateria quando há `drums.wav`; senão o mix.
+    let (fonte_audio, taxa_fonte, amostras_fonte) = if let Some(dir) = drums_path {
+        let caminho = dir.join("drums.wav");
+        if caminho.exists() {
+            match crate::wav::ler_arquivo(&caminho) {
+                Ok(stem) if !stem.amostras.is_empty() => {
+                    ("percussao_stem", stem.taxa, stem.amostras)
+                }
+                Ok(_) => {
+                    eprintln!(
+                        "⚠ aviso: stem de bateria vazio em {} — grade usa o mix",
+                        caminho.display()
+                    );
+                    ("mix", audio.taxa, audio.amostras.clone())
+                }
+                Err(erro) => {
+                    eprintln!(
+                        "⚠ aviso: não li {} para a grade ({erro}) — usando o mix",
+                        caminho.display()
+                    );
+                    ("mix", audio.taxa, audio.amostras.clone())
+                }
+            }
+        } else {
+            ("mix", audio.taxa, audio.amostras.clone())
+        }
+    } else {
+        ("mix", audio.taxa, audio.amostras.clone())
+    };
+    let audio_fonte = crate::wav::Audio {
+        metadados: std::collections::HashMap::new(),
+        amostras: amostras_fonte,
+        taxa: taxa_fonte,
+        canais: 1,
+    };
+    let spectro = Spectrogram::new(&audio_fonte, 2048, 512);
+    // ~1 s mínimo para ter pulso/compasso (janela de análise curta não tem o
+    // que rastrear; quem chamou cai no detector anterior).
+    if spectro.quadros.len() < 64 {
+        return None;
+    }
+    let fps = spectro.quadros_por_segundo(taxa_fonte);
+    if !fps.is_finite() || fps <= 0.0 {
+        return None;
+    }
+    let p0 = if bpm_hint.is_finite() && bpm_hint > 0.0 {
+        60.0 / bpm_hint
+    } else {
+        let t = crate::structure::estimate_tempo(&spectro, taxa_fonte);
+        if t.bpm.is_finite() && t.bpm > 0.0 {
+            60.0 / t.bpm
+        } else {
+            return None;
+        }
+    };
+    // 1) Cozinha: bumbo (30–120 Hz) + caixa (150–450 Hz). Cada banda é
+    //    normalizada por seu próprio desvio antes da soma para o grave não
+    //    engolir a caixa (e vice-versa).
+    let normalizar_fluxo = |bruto: Vec<f32>| -> Vec<f32> {
+        let suave = media_movel_5(&bruto);
+        if suave.is_empty() {
+            return suave;
+        }
+        let media = suave.iter().sum::<f32>() / suave.len() as f32;
+        let mut env: Vec<f32> = suave.iter().map(|v| (v - media).max(0.0)).collect();
+        let desvio = (env.iter().map(|v| v * v).sum::<f32>() / env.len() as f32).sqrt();
+        if desvio > f32::EPSILON {
+            for v in &mut env {
+                *v /= desvio;
+            }
+        }
+        env
+    };
+    let grave = normalizar_fluxo(fluxo_espectral_banda_log(&spectro, taxa_fonte, 30.0, 120.0));
+    let caixa = normalizar_fluxo(fluxo_espectral_banda_log(
+        &spectro, taxa_fonte, 150.0, 450.0,
+    ));
+    if grave.len() < 64 || caixa.len() != grave.len() {
+        return None;
+    }
+    let fluxo_ritmico: Vec<f32> = grave
+        .iter()
+        .zip(&caixa)
+        .map(|(g, c)| 0.62 * g + 0.38 * c)
+        .collect();
+    // 2) Pulso e curva local.
+    let (pulso_ref, v_pulso) =
+        pico_autocorrelacao(&fluxo_ritmico, fps, p0 * 0.72, p0 * 1.38).unwrap_or((p0, 0.0));
+    let (env, fonte, p_referencia, forca) = if v_pulso >= 0.05 {
+        (
+            fluxo_ritmico,
+            format!("{fonte_audio}+percussao"),
+            pulso_ref,
+            v_pulso,
+        )
+    } else {
+        // Sem percussão: fallback para o fluxo espectral harmônico (piano solo,
+        // free worship) — mais fraco, e o relatório diz que é fallback.
+        let novidade = normalizar_fluxo(spectro.novidade());
+        let (p_h, v_h) =
+            pico_autocorrelacao(&novidade, fps, p0 * 0.72, p0 * 1.38).unwrap_or((p0, 0.0));
+        if v_h < 0.05 {
+            return None;
+        }
+        (novidade, "harmonia_fallback".to_owned(), p_h, v_h)
+    };
+    let curva = curva_periodo_local(&env, fps, p_referencia);
+    let indices = rastrear_pulsos_dp_local(&env, fps, &curva, 100.0);
+    if indices.len() < 8 {
+        return None;
+    }
+    let batidas_s: Vec<f32> = indices.iter().map(|&i| i as f32 / fps).collect();
+    let mut periodos_locais_s: Vec<f32> = batidas_s
+        .windows(2)
+        .map(|w| (w[1] - w[0]).max(1.0e-3))
+        .collect();
+    if periodos_locais_s.is_empty() {
+        return None;
+    }
+    // Suaviza o período local (mediana de 3) sem apagar accelerando/ritard.
+    if periodos_locais_s.len() >= 3 {
+        let orig = periodos_locais_s.clone();
+        for i in 1..periodos_locais_s.len() - 1 {
+            let mut j = [orig[i - 1], orig[i], orig[i + 1]];
+            j.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+            periodos_locais_s[i] = j[1];
+        }
+    }
+    let periodo_mediano_s = mediana(&periodos_locais_s)?;
+    if periodo_mediano_s <= 0.0 {
+        return None;
+    }
+    let periodo_min_s = periodos_locais_s
+        .iter()
+        .copied()
+        .fold(f32::INFINITY, f32::min);
+    let periodo_max_s = periodos_locais_s
+        .iter()
+        .copied()
+        .fold(f32::NEG_INFINITY, f32::max);
+    // 3) Acento por batida (na banda grave/ritmo) e compasso 2..=5.
+    let acentos_brutos: Vec<f32> = indices
+        .iter()
+        .map(|&i| {
+            let lo = i.saturating_sub(2);
+            let hi = (i + 4).min(env.len());
+            if hi > lo {
+                env[lo..hi].iter().sum::<f32>() / (hi - lo) as f32
+            } else {
+                0.0
+            }
+        })
+        .collect();
+    let acentos = normalizar(&acentos_brutos)?;
+    let mut candidatos: Vec<(u8, u8, f32)> = COMPASSOS
+        .iter()
+        .map(|&k| {
+            let (fase, escore) = melhor_fase(&acentos, k);
+            (k, fase, escore)
+        })
+        .collect();
+    let rival = |cands: &[(u8, u8, f32)], excluir: u8| -> f32 {
+        cands
+            .iter()
+            .filter(|(k, _, _)| *k != excluir)
+            .map(|(_, _, e)| *e)
+            .fold(f32::NEG_INFINITY, f32::max)
+    };
+    let mut topo = *candidatos
+        .iter()
+        .max_by(|a, b| a.2.partial_cmp(&b.2).unwrap_or(std::cmp::Ordering::Equal))?;
+    let mut margem_compasso = topo.2 - rival(&candidatos, topo.0);
+    if topo.0 == 5 && margem_compasso < MARGEM_MINIMA {
+        candidatos.retain(|(k, _, _)| *k != 5);
+        topo = *candidatos
+            .iter()
+            .max_by(|a, b| a.2.partial_cmp(&b.2).unwrap_or(std::cmp::Ordering::Equal))?;
+        margem_compasso = topo.2 - rival(&candidatos, topo.0);
+    }
+    let (batidas_por_compasso, fase_compasso, escore_compasso) = (topo.0, topo.1, topo.2);
+    let compassos_estimados = batidas_s.len() / usize::from(batidas_por_compasso.max(1));
+    let confianca =
+        (forca.clamp(0.0, 1.0) * margem_compasso.max(0.0).clamp(0.0, 1.0)).clamp(0.0, 1.0);
+    Some(GradeRitmica {
+        fonte,
+        batidas_s,
+        periodos_locais_s,
+        tatum_divisor: 2,
+        batidas_por_compasso,
+        fase_compasso,
+        escore_compasso,
+        margem_compasso,
+        bpm_mediano: 60.0 / periodo_mediano_s,
+        periodo_mediano_s,
+        periodo_min_s,
+        periodo_max_s,
+        compassos_estimados,
+        confianca,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -3331,5 +3765,123 @@ mod tests {
         grade.votos_dos_blocos = vec![4, 4, 4, 4];
         grade.batidas_por_compasso = 0;
         assert!(!grade.confiavel(), "compasso 0 deve abster");
+    }
+
+    #[test]
+    fn grade_ritmica_acompanha_cozinha_e_resolve_tatum() {
+        let audio = Audio {
+            metadados: HashMap::new(),
+            amostras: bateria(120.0, 4, 12.0, &[1], &[3]),
+            taxa: TAXA,
+            canais: 1,
+        };
+        let grade = grade_ritmica(&audio, 120.0, None)
+            .expect("bumbo e caixa a 120 BPM devem produzir grade");
+        assert!(
+            (grade.bpm_mediano - 120.0).abs() < 4.0,
+            "BPM mediano {}",
+            grade.bpm_mediano
+        );
+        assert!(grade.batidas_s.len() >= 16, "batidas {:?}", grade.batidas_s);
+        assert_eq!(grade.tatum_divisor, 2);
+        assert_eq!(grade.periodos_locais_s.len() + 1, grade.batidas_s.len());
+        let t = grade.batidas_s[2] + 0.5 * grade.periodos_locais_s[2];
+        let pos = grade.posicao(t).expect("posição");
+        assert!((pos.fracao_da_batida - 0.5).abs() < 0.12, "{pos:?}");
+        assert!(
+            pos.distancia_tatum_s.abs() < 0.04,
+            "o meio da batida é tatum: {pos:?}"
+        );
+        assert!((pos.tatum_s - 0.25).abs() < 0.04, "{pos:?}");
+    }
+
+    #[test]
+    fn grade_ritmica_acompanha_aceleracao_local() {
+        // Kick + caixa a 100 BPM no começo e 140 BPM no fim: o pulso local tem
+        // de encurtar; o BPM global sozinho não explica os dois trechos.
+        let n = (20.0 * TAXA as f32) as usize;
+        let mut v = vec![0.0f32; n];
+        let mut t = 0.15f32;
+        while t < 19.8 {
+            let progresso = t / 20.0;
+            let bpm = 100.0 + 40.0 * progresso;
+            let periodo = 60.0 / bpm;
+            let i0 = (t * TAXA as f32) as usize;
+            for j in 0..(TAXA as usize / 25) {
+                if i0 + j < n {
+                    let tt = j as f32 / TAXA as f32;
+                    let x = (((i0 + j) as f32 * 12.9898).sin()) * 43_758.547;
+                    let ruido = x - x.floor() - 0.5;
+                    v[i0 + j] += 0.9 * (-30.0 * tt).exp() * (2.0 * PI * 60.0 * tt).sin()
+                        + 0.5 * (-70.0 * tt).exp() * ruido;
+                }
+            }
+            t += periodo;
+        }
+        let audio = Audio {
+            metadados: HashMap::new(),
+            amostras: v,
+            taxa: TAXA,
+            canais: 1,
+        };
+        let grade = grade_ritmica(&audio, 120.0, None).expect("grade com tempo variável");
+        assert!(
+            grade.periodo_max_s > 0.54,
+            "início (~100 BPM) devia ser mais lento: {:.3}–{:.3}",
+            grade.periodo_min_s,
+            grade.periodo_max_s
+        );
+        assert!(
+            grade.periodo_min_s < 0.47,
+            "fim (~140 BPM) devia ser mais rápido: {:.3}–{:.3}",
+            grade.periodo_min_s,
+            grade.periodo_max_s
+        );
+        let inicio = grade.periodos_locais_s.iter().take(3).sum::<f32>() / 3.0;
+        let fim = grade.periodos_locais_s.iter().rev().take(3).sum::<f32>() / 3.0;
+        assert!(
+            inicio > fim + 0.06,
+            "período devia encurtar: início {inicio:.3}, fim {fim:.3}"
+        );
+    }
+
+    #[test]
+    fn grade_ritmica_abstem_em_silencio() {
+        let audio = Audio {
+            metadados: HashMap::new(),
+            amostras: vec![0.0f32; TAXA as usize * 4],
+            taxa: TAXA,
+            canais: 1,
+        };
+        assert!(grade_ritmica(&audio, 120.0, None).is_none());
+    }
+
+    #[test]
+    fn posicao_ritmica_distingue_tempo_3_e_o_e_do_3() {
+        let grade = GradeRitmica {
+            fonte: "teste".into(),
+            batidas_s: (0..9).map(|i| i as f32 * 0.5).collect(),
+            periodos_locais_s: vec![0.5; 8],
+            tatum_divisor: 2,
+            batidas_por_compasso: 4,
+            fase_compasso: 0,
+            escore_compasso: 0.5,
+            margem_compasso: 0.2,
+            bpm_mediano: 120.0,
+            periodo_mediano_s: 0.5,
+            periodo_min_s: 0.5,
+            periodo_max_s: 0.5,
+            compassos_estimados: 2,
+            confianca: 0.5,
+        };
+        let tempo3 = grade.posicao(1.0).expect("tempo 3");
+        assert!((tempo3.batida_no_compasso - 2.0).abs() < 1e-4);
+        let e_do_3 = grade.posicao(1.25).expect("e do tempo 3");
+        assert!((e_do_3.batida_no_compasso - 2.5).abs() < 1e-4);
+        assert!(e_do_3.distancia_tatum_s.abs() < 1e-4);
+        // Meio de um tatum (entre 2 e 2&) está fora da grade e o offset é
+        // assinado: perto de 2&, positivo = atrasado.
+        let atrasado = grade.posicao(1.28).expect("atrasado");
+        assert!(atrasado.distancia_tatum_s > 0.0);
     }
 }

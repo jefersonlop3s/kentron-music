@@ -219,5 +219,9 @@ fronteira (nota de passagem/arpejo), que beat-synchronous puro erra acordes no
 tempo 3/`3&` e que a cozinha deve ancorar o relógio. A pesquisa completa está
 em [tempo expressivo e repertório popular](2026-12-16-tempo-expressivo-repertorio-popular-pesquisa.md)
 e a decisão estrutural proposta em
-[ADR-0042](../adr/0042-tempo-expressivo-e-repertorio-popular.md) (Proposto;
-aguarda aceite do dono). Nada implementado nesta rodada.
+[ADR-0042](../adr/0042-tempo-expressivo-e-repertorio-popular.md) (aceita
+pelo dono em 2026-12-16; F1–F3 implantadas). Com a nova grade expressiva e o
+detector em tatum, a mesma régua passa a medir 71,1–81,7% de básico em *Tudo
+é Teu* (conforme a cifra), 58,1% no Hillsong estúdio e **75,0% no ao vivo**
+(85,1% de sequência, coros 2–6 em 83,6–90,9% de básico); detalhes na nota de
+execução da ADR e no PENDING.

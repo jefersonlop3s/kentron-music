@@ -1,5 +1,25 @@
 # Conclusões · Kentron Music Hub
 
+## R4 · ADR-0042 aceita e F1–F3 implantadas: grade expressiva da cozinha, detector em tatum e abstenção (2026-12-16)
+
+**Status:** 🟢 **F1–F3 implantadas e medidas em *Tudo é Teu* e Hillsong; F4 (cores/extensões e golden set por performance) segue aberto.** Aceite do dono: "ADR-0042 aceita".
+
+**O que entrou no núcleo:** `compasso::grade_ritmica`/`GradeRitmica` (batidas por DP com período local variável, tatum 1/2, compasso/fase/margem, bumbo 30–120 Hz + caixa 150–450 Hz, stem `drums.wav` quando disponível, fallback harmônico) e CLI `mir <audio> --grade-ritmica [--json]`; `chords::detect_triades_expressivo` (Viterbi ~0,093 s com bônus diatônico, prior métrico suave downbeat > tempo 3 > tempos > tatum > fora da grade **só na troca**, prior de raiz do baixo com gate `midi<=55` e `tonalidade>=0,12`, permanência 0,8, limpeza por tatum que rejeita passagem/flicker e preserva acorde no tempo 3/`3&`); `ChordSegment.posicao_compasso`/`deslocamento_tatum` (expressão preservada, não quantizada); `aplicar_portao_harmonico` em solo/breakdown (energia 40–250 Hz < 0,18 da mediana por ≥0,20 s — cortou o `Bm` do solo de *Tudo é Teu* em 174,5–181,9 s); `PerfilRepertorio::{Popular(default), Classico}` e `--repertorio popular|classico`; relatório com `grade_ritmica` e resumo; `tools/bench/validar_cifras.py` com **tolerante(±0,3 s)**, linha de grade e distribuição push/on/late.
+
+**Medido (binário release final; antes → depois):**
+
+| referência | básico | centro | tolerante ±0,3 s | sequência |
+|---|---:|---:|---:|---:|
+| *Tudo é Teu* cifras.com.br | 70,2 → **71,1%** | 74,2 → **75,5%** | 78,2 → **78,7%** | 83,3 → 82,4% |
+| *Tudo é Teu* CifraClub | 76,0 → **76,8%** | 81,7 → **83,0%** | — | 88,0 → 87,1% |
+| *Tudo é Teu* bananacifras | 80,9 → **81,7%** | 86,6 → **87,9%** | 89,8 → **90,3%** | 91,3 → 90,3% |
+| Hillsong estúdio | 57,8 → **58,1%** | 57,3 → **59,8%** | 67,8 → **69,2%** | 72,4 → **73,5%** |
+| Hillsong ao vivo | 73,1 → **75,0%** | 79,0 → **80,9%** | 81,6 → **84,3%** | 82,0 → **85,1%** |
+
+No ao vivo os coros 2–6 ficam em **83,6–90,9% de básico**; a grade de *Tudo é Teu* dá 76,0 BPM local, 4/4 fase 2, 324 batidas, 4/4; no Hillsong 152,0 BPM local, 4/4. Distribuição expressiva em *Tudo* (89 acordes): 33 push, 37 on, 19 late, mediana −0,09 tatum.
+
+**Provas:** testes unitários novos em `compasso` (cozinha, aceleração local 100→140 BPM, silêncio, tempo 3/`3&`), `chords` (acorde no tempo 3 e no `3&`; passagem/flicker rejeitados) e `lib` (perfil padrão e portão harmônico); corrigido `structure::estimate_tempo` para áudio curto (lag maior que a curva, achado pelo teste de 0,18 s da ponte); `mir_engine` **313** testes (2 ignorados), `kentron_ffi` **208** (1 ignorado), clippy/fmt limpos. **Limites declarados:** F4 aberto (cores/extensões ainda não; `acorde_avancado` = simples; golden set ainda sem referência beat-a-tatum por performance), confiança da grade não é probabilidade (0,01–0,03), `Compasso` de notação segue pelo caminho legado e FFI/renderer não expõem grade/offset; `Classico` é apenas fallback legado. Registro no [PENDING](PENDING.md), [ADR-0042](adr/0042-tempo-expressivo-e-repertorio-popular.md) (nota de execução) e [CHANGELOG](../CHANGELOG.md).
+
 ## R4 · Tempo expressivo e repertório popular: pesquisa registrada e ADR-0042 proposta (2026-12-16)
 
 **Status:** 🟡 **proposta registrada e documentada; nada implementado — aguarda aceite do dono.**

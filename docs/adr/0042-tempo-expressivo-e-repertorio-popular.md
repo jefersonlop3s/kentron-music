@@ -1,6 +1,6 @@
 # ADR-0042: Tempo expressivo e repertório popular — a cozinha marca o relógio, o tatum marca o acorde
 
-**Status**: Proposto (o aceite é do dono do projeto)
+**Status**: Aceito pelo dono em 2026-12-16 ("ADR-0042 aceita") — F1–F3 implantadas e medidas; F4 (cores/extensões e golden set por performance) permanece aberto
 **Data**: 2026-12-16
 **Repositório(s) afetado(s)**: kentron-music
 
@@ -376,3 +376,62 @@ Alternativas rejeitadas para o primeiro incremento:
 - Heydari & Duan, *BeatNet+: Real-Time Rhythm Analysis for Diverse Music
   Audio* (TISMIR 2024) —
   <https://transactions.ismir.net/articles/10.5334/tismir.198>
+
+## Nota de execução — F1–F3 implantadas (2026-12-16)
+
+Depois do aceite do dono, entraram no núcleo:
+
+- **F1 — `GradeRitmica`** (`compasso::grade_ritmica` e `GradeRitmica`):
+  batidas por DP com período local variável (`rastrear_pulsos_dp_local` e
+  `curva_periodo_local`), tatum 1/2, compasso 2..=5 (guarda do 5/4), fase,
+  margem e `fonte` (`mix+percussao`, `stem+percussao` ou
+  `harmonia_fallback`). Usa banda de bumbo 30–120 Hz + caixa 150–450 Hz;
+  aceita `drums.wav` quando o diretório de stems existe; fallback para fluxo
+  harmônico sem percussão. CLI `mir <audio> --grade-ritmica [--json]`; o
+  relatório publica `grade_ritmica` e o resumo mostra a linha `grade`.
+- **F2 — detector expressivo** (`chords::detect_triades_expressivo`):
+  Viterbi em blocos de ~0,093 s com candidatos de 24 tríades + bônus
+  diatônico; **prior métrico suave** vindo da grade (downbeat 0,08 > tempo 3
+  0,05 > demais tempos 0,025 > tatum 0,01 > fora da grade −0,02, este último
+  só sobre a troca), **prior de raiz do baixo** (+0,06, só `midi <= 55` e
+  `tonalidade >= 0,12`), permanência 0,8; **limpeza por tatum** absorve flicker
+  (< 0,55 tatum), segmento curto e fraco (< 0,95 tatum e margem < 0,10) e
+  curto sem vantagem de template (< 1 batida e vantagem < 0,06), rejeitando
+  passagem/arpejo curto e mantendo acorde no tempo 3/`3&` quando há tríade
+  clara; rejunta segmentos iguais após a limpeza. Sem grade cai em
+  `detect_triades`.
+- **F3 — expressão/abstenção**: `ChordSegment` ganhou
+  `posicao_compasso` (batidas, 0 = tempo 1; 2,5 = `3&`) e
+  `deslocamento_tatum` (offset assinado em fração de tatum, negativo = push);
+  `aplicar_portao_harmonico` corta acordes onde a energia 40–250 Hz (suavizada
+  ~0,35 s) fica abaixo de 0,18 da mediana por ≥0,20 s (solo/breakdown),
+  mantendo o relógio. `PerfilRepertorio::{Popular, Classico}` com `Popular` como
+  default; `Classico` mantém o caminho anterior; CLI `--repertorio`.
+- **Régua** (`tools/bench/validar_cifras.py`): coluna **tolerante(±0,3 s)** de
+  fronteira/antecipação, linha de `grade_ritmica` e distribuição de
+  `deslocamento_tatum` (push/on/late). O golden set por performance e a
+  camada de cores/extensões (F4) continuam pendentes.
+
+**Medido (mesmas referências, binário release final; antes → depois):**
+*Tudo é Teu* cifras.com.br 70,2→**71,1%** básico, 74,2→**75,5%** centro,
+78,2→**78,7%** tolerante, sequência 83,3→82,4%; CifraClub 76,0→76,8%,
+81,7→83,0% centro; bananacifras 80,9→81,7%, 86,6→**87,9%** centro, 89,8→90,3%
+tolerante, sequência 91,3→90,3%. Hillsong estúdio 57,8→**58,1%** básico,
+57,3→**59,8%** centro, 67,8→**69,2%** tolerante, 72,4→**73,5%** sequência;
+ao vivo 73,1→**75,0%** básico, 79,0→**80,9%** centro, 79,0→**82,3%** maioria,
+81,6→**84,3%** tolerante, 82,0→**85,1%** sequência (coros 2–6 entre 83,6 e
+90,9% de básico). O solo 174,5–181,9 s de *Tudo é Teu* deixou de receber
+acorde; o passo `--grade-ritmica` em *Tudo* dá 76,0 BPM local, 4/4 fase 2,
+324 batidas; no Hillsong 152,0 BPM local, 4/4.
+
+**Provas:** testes unitários novos em `compasso` (grade com cozinha, aceleração
+local, abstenção em silêncio, posição de tempo 3/`3&`), `chords` (acorde no
+tempo 3 e no `3&`; passagem e flicker rejeitados) e `lib` (perfil padrão e
+portão harmônico); correção de áudio curto em `structure::estimate_tempo`
+(guardava contra lag maior que a curva, achado pelo teste de 0,18 s da ponte).
+`mir_engine` **313** testes (2 ignorados), `kentron_ffi` **208** (1 ignorado),
+clippy/fmt limpos. **Limites ainda abertos:** F4 (cores/extensões e golden set
+por performance), confiança da grade ainda não calibrada como probabilidade,
+a métrica de permanência segue sensível a trechos de arranjo divergente
+(estúdio do Hillsong) e a referência beat-a-tatum por performance ainda é
+trabalho de anotação.

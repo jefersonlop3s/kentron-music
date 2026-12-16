@@ -62,6 +62,18 @@ use std::path::Path;
 
 use wav::Audio;
 
+/// Perfil de repertório do motor (ADR-0042).
+///
+/// `Popular` é o padrão do produto (secular/gospel): usa `GradeRitmica` e o
+/// detector expressivo. `Classico` fica como caminho legado isolado até haver
+/// perfil/regra próprios para erudito — não mistura priors populares.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum PerfilRepertorio {
+    #[default]
+    Popular,
+    Classico,
+}
+
 /// Parâmetros da análise. O default é o que a CLI usa.
 #[derive(Debug, Clone)]
 pub struct Opts {
@@ -84,6 +96,9 @@ pub struct Opts {
     /// Grafia das notas **fora** da escala do tom (`Eb` × `D#`). Dentro da
     /// escala a armadura manda.
     pub acidentes: crate::chords::Acidentes,
+    /// Perfil de repertório (ADR-0042). `Popular` é o default do produto;
+    /// `Classico` mantém o caminho anterior, sem grade expressiva popular.
+    pub perfil_repertorio: PerfilRepertorio,
 }
 
 impl Default for Opts {
@@ -94,6 +109,7 @@ impl Default for Opts {
             trecho_minimo_s: 8.0,
             manter_cauda: false,
             acidentes: crate::chords::Acidentes::Bemois,
+            perfil_repertorio: PerfilRepertorio::Popular,
         }
     }
 }
@@ -130,6 +146,78 @@ fn energia_do_trecho(banda: &[f32], mediana: f32, fps: f32, inicio_s: f32, fim_s
         return 0.0;
     }
     banda[inicio..fim].iter().sum::<f32>() / (fim - inicio) as f32 / mediana
+}
+
+/// Corta trechos de acorde onde não há suporte harmônico no grave (solo/
+/// breakdown) — o relógio continua; o acorde abstém (ADR-0042).
+///
+/// A energia da banda do baixo (40–250 Hz) é comparada com a mediana da
+/// música; abaixo de `0.18` por mais de ~0,2 s não há acompanhamento harmônico
+/// sustentando um nome de acorde. O trecho é cortado no limite do suporte, sem
+/// quantizar nem mudar o nome do resto.
+fn aplicar_portao_harmonico(
+    chords: Vec<chords::ChordSegment>,
+    banda: &[f32],
+    mediana: f32,
+    fps: f32,
+) -> Vec<chords::ChordSegment> {
+    const LIMIAR: f32 = 0.18;
+    const MINIMO_S: f32 = 0.20;
+    if mediana <= f32::EPSILON || banda.is_empty() || fps <= 0.0 {
+        return chords;
+    }
+    // Suporte suavizado (~0,35 s) para não cortar em um vale de bumbo.
+    let raio = ((0.18 * fps).round() as usize).max(1);
+    let mut suporte = vec![false; banda.len()];
+    for (i, ativo) in suporte.iter_mut().enumerate() {
+        let lo = i.saturating_sub(raio);
+        let hi = (i + raio + 1).min(banda.len());
+        let media = banda[lo..hi].iter().sum::<f32>() / (hi - lo).max(1) as f32;
+        *ativo = media / mediana >= LIMIAR;
+    }
+    let mut saida = Vec::with_capacity(chords.len());
+    let original = chords.clone();
+    for trecho in chords {
+        let i0 = ((trecho.inicio_s * fps).floor() as usize).min(banda.len());
+        let i1 = ((trecho.fim_s * fps).ceil() as usize).min(banda.len());
+        if i0 >= i1 {
+            continue;
+        }
+        let mut inicio: Option<usize> = None;
+        for (i, &ativo) in suporte
+            .iter()
+            .enumerate()
+            .skip(i0)
+            .take(i1.saturating_sub(i0))
+        {
+            match (ativo, inicio) {
+                (true, None) => inicio = Some(i),
+                (false, Some(ini)) => {
+                    let ini_s = (ini as f32 / fps).max(trecho.inicio_s);
+                    let fim_s = (i as f32 / fps).min(trecho.fim_s);
+                    if fim_s - ini_s >= MINIMO_S {
+                        let mut parte = trecho.clone();
+                        parte.inicio_s = ini_s;
+                        parte.fim_s = fim_s;
+                        saida.push(parte);
+                    }
+                    inicio = None;
+                }
+                _ => {}
+            }
+        }
+        if let Some(ini) = inicio {
+            let ini_s = (ini as f32 / fps).max(trecho.inicio_s);
+            let fim_s = trecho.fim_s;
+            if fim_s - ini_s >= MINIMO_S {
+                let mut parte = trecho.clone();
+                parte.inicio_s = ini_s;
+                parte.fim_s = fim_s;
+                saida.push(parte);
+            }
+        }
+    }
+    if saida.is_empty() { original } else { saida }
 }
 
 /// Analisa o áudio e devolve o relatório completo.
@@ -197,12 +285,39 @@ pub fn analyze_com_com_audio(
     // matriz 9×17 (medido: 13,2 s → ~8 s por arquivo de 393 s).
     let harmonico = spectro.harmonico(9, 17);
     let melodia = melody::extrair_com_harmonico(spectro, audio.taxa, &harmonico);
-    // Com tom confiante, a cifra é decidida entre as **tríades diatônicas** com
-    // Viterbi (validação contra cifras de uso real, 2026-12-16): é o que evita
-    // `G5/Gsus2/Asus2/Dsus4/Bm7` onde o músico lê `G/D/Em/C/Am`. Sem tom
-    // confiante, mantém o detector genérico (com extensões e cromatismos).
-    let mut chords = match tom_confiante(&tonalidade) {
-        Some((tonica, menor)) => {
+    // O tempo vem antes dos acordes: a `GradeRitmica` (ADR-0042) usa o BPM só
+    // como referência inicial e é ancorada na cozinha; o detector expressivo
+    // usa batida/tatum/compasso como prior suave de fronteira, não como regra.
+    let tempo = structure::estimate_tempo(spectro, audio.taxa);
+    let popular = opts.perfil_repertorio == PerfilRepertorio::Popular;
+    let grade_ritmica = if popular {
+        compasso::grade_ritmica(audio, tempo.bpm, drums_path)
+    } else {
+        None
+    };
+    // O baixo é lido **fora** do croma, antes dos acordes: o croma dobrou o
+    // registro, e é o registro que separa `C` de `C/E` (ADR-0014, bloco 4).
+    let baixo = baixo::extrair(spectro, audio.taxa, Some(audio));
+    // Com tom confiante no perfil popular, a cifra usa o detector expressivo
+    // (ADR-0042: grade da cozinha, prior métrico suave, duração em tatum e
+    // rejeição de passagem); sem grade ele cai no detector anterior. No perfil
+    // clássico legado, ou sem tom confiante, mantém o caminho anterior.
+    let mut chords = match (popular, tom_confiante(&tonalidade)) {
+        (true, Some((tonica, menor))) => {
+            let triades = chords::detect_triades_expressivo(
+                &chroma,
+                tonica,
+                menor,
+                grade_ritmica.as_ref(),
+                Some(&baixo),
+            );
+            if triades.is_empty() {
+                chords::detect_com_melodia(&chroma, Some(&melodia))
+            } else {
+                triades
+            }
+        }
+        (_, Some((tonica, menor))) => {
             let triades = chords::detect_triades(&chroma, tonica, menor);
             if triades.is_empty() {
                 chords::detect_com_melodia(&chroma, Some(&melodia))
@@ -210,47 +325,11 @@ pub fn analyze_com_com_audio(
                 triades
             }
         }
-        None => chords::detect_com_melodia(&chroma, Some(&melodia)),
+        (_, None) => chords::detect_com_melodia(&chroma, Some(&melodia)),
     };
-    let melodia_trechos: Vec<report::MelodiaSegment> = chords
-        .iter()
-        .map(|trecho| {
-            let contagem = melodia.contagem(trecho.inicio_s, trecho.fim_s);
-            let com_f0 = melodia.quadros_com_f0(trecho.inicio_s, trecho.fim_s);
-            let dominante = melodia.dominante(trecho.inicio_s, trecho.fim_s);
-            report::MelodiaSegment {
-                inicio_s: trecho.inicio_s,
-                fim_s: trecho.fim_s,
-                quadros_com_f0: com_f0,
-                dominante: dominante
-                    .map(|(classe, _, _)| chords::nome(classe, chords::Qualidade::Maior)),
-                fracao_dominante: dominante.map_or(0.0, |(_, vezes, total_f0)| {
-                    vezes as f32 / total_f0.max(1) as f32
-                }),
-                contagem,
-                // A testemunha independente da terça do croma: se o croma devolveu
-                // o acorde inteiro (`Croma`), a melodia mostra a mesma terça? O
-                // critério é o mesmo que `com_a_melodia` usa para promover — não
-                // há dois limiares para a mesma pergunta.
-                terca_confirmada: (trecho.origem_terca == chords::OrigemDaTerca::Croma).then(
-                    || {
-                        if com_f0 < chords::MINIMO_DE_QUADROS {
-                            return false;
-                        }
-                        let terca = if trecho.qualidade == chords::Qualidade::Menor {
-                            contagem[(trecho.tonica + 3) % 12]
-                        } else {
-                            contagem[(trecho.tonica + 4) % 12]
-                        };
-                        terca as f32 >= chords::FRACAO_DA_TERCA * com_f0 as f32
-                    },
-                ),
-            }
-        })
-        .collect();
-    // O tempo vem antes do baixo: o compasso usa a novidade de croma, e o baixo
-    // usa o compasso só para a leitura por trecho.
-    let tempo = structure::estimate_tempo(spectro, audio.taxa);
+    // O compasso de notação continua sendo medido no espectro/novidade; a
+    // `GradeRitmica` acima é o relógio expressivo do caminho popular.
+    //
     // O compasso é medido **no espectro**, não nos trechos de acorde: a âncora é a
     // mudança de harmonia medida no croma, e assim o compasso não depende do
     // detector de acorde — sem circularidade entre os dois (ADR-0014, bloco 5).
@@ -302,10 +381,6 @@ pub fn analyze_com_com_audio(
     let mut compasso = compasso::analisar(spectro, audio.taxa, &tempo);
     compasso.leitura.reconciliar(bumbo_para_reconciliar);
     let sections = structure::segment(spectro, &chroma, audio.taxa, opts.trecho_minimo_s);
-    // O baixo é lido **fora** do croma: o croma dobrou o registro, e é o
-    // registro que separa `C` de `C/E` (ADR-0014, bloco 4). Os trechos usam
-    // os mesmos limites dos acordes, para a inversão ser comparável.
-    let baixo = baixo::extrair(spectro, audio.taxa, Some(audio));
     // Energia da banda do baixo, relativa à mediana da música: é o que separa
     // "não há baixo tocando" de "há baixo e não consegui resolver". Nem toda
     // introdução tem grave, e nem sempre o baixo fala — abster ali é acerto.
@@ -313,6 +388,63 @@ pub fn analyze_com_com_audio(
     let mut ordenada = banda_baixo.clone();
     ordenada.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
     let mediana_banda = ordenada.get(ordenada.len() / 2).copied().unwrap_or(0.0);
+    // ADR-0042: em solo/breakdown sem suporte harmônico (o grave some), o motor
+    // abstém do acorde preservando o relógio — não inventa `Bm` a partir da
+    // linha do solo. O portão corta o trecho sem suporte e mantém o resto.
+    let fps_espectro = spectro.quadros_por_segundo(audio.taxa).max(1.0);
+    if popular {
+        chords = aplicar_portao_harmonico(chords, &banda_baixo, mediana_banda, fps_espectro);
+    }
+    // Preserva o onset expressivo na grade (posição no compasso e offset em
+    // fração de tatum) — a cifra pode arredondar para a sílaba, mas o dado não é
+    // quantizado nem perdido (ADR-0042).
+    if let Some(grade) = grade_ritmica.as_ref() {
+        for trecho in &mut chords {
+            if let Some(pos) = grade.posicao(trecho.inicio_s) {
+                trecho.posicao_compasso = Some(pos.batida_no_compasso);
+                trecho.deslocamento_tatum = Some(pos.distancia_tatum_s / pos.tatum_s.max(1.0e-4));
+            }
+        }
+    }
+    // A melodia por trecho é calculada **depois** do portão/expressão para os
+    // limites acompanharem os acordes finais (solo cortado não deixa melodia
+    // órfã).
+    let melodia_trechos: Vec<report::MelodiaSegment> = chords
+        .iter()
+        .map(|trecho| {
+            let contagem = melodia.contagem(trecho.inicio_s, trecho.fim_s);
+            let com_f0 = melodia.quadros_com_f0(trecho.inicio_s, trecho.fim_s);
+            let dominante = melodia.dominante(trecho.inicio_s, trecho.fim_s);
+            report::MelodiaSegment {
+                inicio_s: trecho.inicio_s,
+                fim_s: trecho.fim_s,
+                quadros_com_f0: com_f0,
+                dominante: dominante
+                    .map(|(classe, _, _)| chords::nome(classe, chords::Qualidade::Maior)),
+                fracao_dominante: dominante.map_or(0.0, |(_, vezes, total_f0)| {
+                    vezes as f32 / total_f0.max(1) as f32
+                }),
+                contagem,
+                // A testemunha independente da terça do croma: se o croma devolveu
+                // o acorde inteiro (`Croma`), a melodia mostra a mesma terça? O
+                // critério é o mesmo que `com_a_melodia` usa para promover — não
+                // há dois limiares para a mesma pergunta.
+                terca_confirmada: (trecho.origem_terca == chords::OrigemDaTerca::Croma).then(
+                    || {
+                        if com_f0 < chords::MINIMO_DE_QUADROS {
+                            return false;
+                        }
+                        let terca = if trecho.qualidade == chords::Qualidade::Menor {
+                            contagem[(trecho.tonica + 3) % 12]
+                        } else {
+                            contagem[(trecho.tonica + 4) % 12]
+                        };
+                        terca as f32 >= chords::FRACAO_DA_TERCA * com_f0 as f32
+                    },
+                ),
+            }
+        })
+        .collect();
     let mut baixo_trechos: Vec<report::BaixoSegment> = Vec::new();
     for trecho in &mut chords {
         if let Some((midi, confianca)) = baixo.do_trecho(trecho.inicio_s, trecho.fim_s) {
@@ -474,6 +606,7 @@ pub fn analyze_com_com_audio(
         percussao: bumbo_caixa,
         stems,
         compasso,
+        grade_ritmica,
         textura,
         sections,
         cauda,
@@ -542,4 +675,60 @@ fn analyze_com_letra_impl(
         }
     });
     (relatorio, alinhadas)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn trecho_simples(ini: f32, fim: f32) -> chords::ChordSegment {
+        chords::ChordSegment {
+            inicio_s: ini,
+            fim_s: fim,
+            acorde: "C".into(),
+            acorde_avancado: "C".into(),
+            confianca: 0.2,
+            tonica: 0,
+            qualidade: chords::Qualidade::Maior,
+            origem_terca: chords::OrigemDaTerca::Template,
+            terca_razao: 0.0,
+            potencia_no_croma: false,
+            grau: None,
+            diatonico: None,
+            extensoes: Vec::new(),
+            qualidade_simplificada: chords::Qualidade::Maior,
+            sustentacao: [0.0; 12],
+            micro: false,
+            posicao_compasso: None,
+            deslocamento_tatum: None,
+        }
+    }
+
+    #[test]
+    fn o_perfil_padrao_e_popular() {
+        assert_eq!(PerfilRepertorio::default(), PerfilRepertorio::Popular);
+        assert_eq!(Opts::default().perfil_repertorio, PerfilRepertorio::Popular);
+    }
+
+    #[test]
+    fn o_portao_harmonico_corta_solo_sem_suporte_e_preserva_o_resto() {
+        // 4 s a 100 quadros/s: suporte alto até 1 s, solo seco (1–3 s), volta
+        // em 3 s. O acorde único C 0–4 s deve ser cortado no solo e preservado
+        // antes/depois — o relógio (grade) não é tocado.
+        let mut banda = vec![1.0f32; 400];
+        for v in &mut banda[100..300] {
+            *v = 0.01;
+        }
+        let saida = aplicar_portao_harmonico(vec![trecho_simples(0.0, 4.0)], &banda, 1.0, 100.0);
+        assert!(
+            !saida.is_empty(),
+            "precisa preservar os trechos com suporte"
+        );
+        assert!(
+            saida.iter().all(|t| !(t.inicio_s < 2.0 && t.fim_s > 2.0)),
+            "nenhum acorde pode atravessar o solo: {saida:?}"
+        );
+        assert!(saida.iter().any(|t| t.inicio_s < 0.1));
+        assert!(saida.iter().any(|t| t.fim_s > 3.9));
+    }
 }

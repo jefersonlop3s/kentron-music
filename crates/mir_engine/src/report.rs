@@ -120,6 +120,11 @@ pub struct Report {
     /// Compasso e tempo 1 (ADR-0014, bloco 5). `batidas_por_compasso = 0` quando
     /// não há evidência para decidir — ver `crate::compasso`.
     pub compasso: crate::compasso::Compasso,
+    /// Grade rítmica expressiva do perfil popular (ADR-0042): batidas, tatum,
+    /// curva local de tempo e compasso ancorados na cozinha; `None` quando nem
+    /// percussão nem harmonia sustentam um pulso.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub grade_ritmica: Option<crate::compasso::GradeRitmica>,
     pub sections: Vec<Section>,
     /// Textura **por trecho**: fração de energia percussiva (HPSS) e rótulo
     /// G/A/S. Validada contra os rótulos do dono (Spearman 0,95, n=14).
@@ -235,6 +240,19 @@ impl Report {
         } else {
             format!("{leitura}\n")
         });
+        if let Some(grade) = &self.grade_ritmica {
+            texto.push_str(&format!(
+                "grade     {} · {:.1} BPM local ({:.2}–{:.2} s) · {}/4 fase {} · tatum 1/{} · conf {:.2}\n",
+                grade.fonte,
+                grade.bpm_mediano,
+                grade.periodo_min_s,
+                grade.periodo_max_s,
+                grade.batidas_por_compasso,
+                grade.fase_compasso,
+                grade.tatum_divisor,
+                grade.confianca
+            ));
+        }
         if self.percussao.bumbos > 0 {
             texto.push_str(&format!("percussão {}\n", self.percussao.regra));
         }

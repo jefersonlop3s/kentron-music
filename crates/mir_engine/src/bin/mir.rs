@@ -8,6 +8,7 @@
 //! cargo run -p mir_engine -- musica.wav --frases-vocais                 # onde a voz soa
 //! cargo run -p mir_engine -- musica.wav --compasso-janela 24            # compasso local por janelas (solo/tempo variável)
 //! cargo run -p mir_engine -- musica.wav --grade-continua                 # pulsos rastreados + compasso (tempo variável)
+//! cargo run -p mir_engine -- musica.wav --grade-ritmica                  # grade expressiva popular (batida/tatum/curva/compasso)
 //! cargo run -p mir_engine -- musica.wav --notas-polifonicas             # notas polifônicas (Basic Pitch ONNX, spike)
 //! cargo run -p mir_engine -- musica.wav --musicxml-polifonico            # partitura de piano: grade contínua + notas (diagnóstico)
 //! cargo run -p mir_engine -- musica.wav --musicxml                      # partitura (cifra + grade + linha)
@@ -699,6 +700,46 @@ fn main() -> ExitCode {
         return ExitCode::SUCCESS;
     }
 
+    // Grade rítmica expressiva (ADR-0042): batida, tatum, curva local de tempo
+    // e compasso ancorados na cozinha; diagnóstico direto do relatório.
+    if args.iter().any(|a| a == "--grade-ritmica") {
+        let Some(grade) = mir_engine::compasso::grade_ritmica(&audio, 0.0, None) else {
+            eprintln!("erro: sem grade rítmica (sem pulso percussivo/harmônico suficiente)");
+            return ExitCode::FAILURE;
+        };
+        if json {
+            match serde_json::to_string_pretty(&grade) {
+                Ok(texto) => println!("{texto}"),
+                Err(erro) => {
+                    eprintln!("erro ao serializar: {erro}");
+                    return ExitCode::FAILURE;
+                }
+            }
+            return ExitCode::SUCCESS;
+        }
+        println!(
+            "grade rítmica: {} · {} batida(s) · {:.1} BPM local ({:.2}–{:.2} s) · {}/4 fase {} · tatum 1/{} · escore {:.3} margem {:.3} · conf {:.2}",
+            grade.fonte,
+            grade.batidas_s.len(),
+            grade.bpm_mediano,
+            grade.periodo_min_s,
+            grade.periodo_max_s,
+            grade.batidas_por_compasso,
+            grade.fase_compasso,
+            grade.tatum_divisor,
+            grade.escore_compasso,
+            grade.margem_compasso,
+            grade.confianca
+        );
+        println!(
+            "primeira batida {:.3} s · última {:.3} s · ~{} compasso(s)",
+            grade.batidas_s.first().copied().unwrap_or(0.0),
+            grade.batidas_s.last().copied().unwrap_or(0.0),
+            grade.compassos_estimados
+        );
+        return ExitCode::SUCCESS;
+    }
+
     // Notas polifônicas (Basic Pitch, ONNX) — spike isolado; não altera a
     // análise nem a notação. Requer o peso baixado (script próprio).
     if args.iter().any(|a| a == "--notas-polifonicas") {
@@ -1010,9 +1051,21 @@ fn main() -> ExitCode {
         None
     };
 
+    let repertorio = match valor_de("--repertorio").as_deref() {
+        None | Some("popular") => mir_engine::PerfilRepertorio::Popular,
+        Some("classico") | Some("clássico") => mir_engine::PerfilRepertorio::Classico,
+        Some(outro) => {
+            eprintln!("erro: --repertorio desconhecido {outro:?} (use popular ou classico)");
+            return ExitCode::FAILURE;
+        }
+    };
+    let opts_analise = Opts {
+        perfil_repertorio: repertorio,
+        ..Opts::default()
+    };
     let (relatorio, alinhadas) = mir_engine::analyze_com_letra(
         &audio,
-        &Opts::default(),
+        &opts_analise,
         letra.as_ref(),
         stems_dir.as_deref(),
         Some(&caminho),

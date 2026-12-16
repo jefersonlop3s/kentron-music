@@ -202,6 +202,8 @@ mod tests {
             qualidade_simplificada: crate::chords::Qualidade::Maior,
             sustentacao: [0.0; 12],
             micro: false,
+            posicao_compasso: None,
+            deslocamento_tatum: None,
         }
     }
 

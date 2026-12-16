@@ -223,6 +223,18 @@ clássico/erudito.
   falsos erros de timing; (H5) o DSP puro é suficiente em popular/gospel ou
   justifica modelo neural de beat/downbeat.
 
+## Execução (2026-12-16)
+
+A ADR-0042 foi **aceita pelo dono** ("ADR-0042 aceita") e as fases **F1–F3**
+foram implantadas: `GradeRitmica`, `detect_triades_expressivo`, portão
+harmônico de solo/breakdown, `posicao_compasso`/`deslocamento_tatum`,
+`PerfilRepertorio::Popular` default e a régua com `tolerante(±0,3 s)`. Medido:
+*Tudo é Teu* 71,1–81,7% de básico conforme a referência; Hillsong ao vivo
+75,0% básico / 85,1% sequência. **F4** (cores/extensões e golden set
+beat-a-tatum por performance) permanece aberto; ver
+[ADR-0042](../adr/0042-tempo-expressivo-e-repertorio-popular.md) e
+[PENDING](../PENDING.md).
+
 ## Referências
 
 - Mauch, M. *Automatic Chord Transcription from Audio Using Computational

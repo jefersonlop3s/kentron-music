@@ -115,6 +115,28 @@ acordes por seção (LCS). Referências em `tools/bench/referencias/`:
   `"transposicao_semitons": 4` no JSON).
 
 ```bash
+target/release/mir "Tudo é teu...mp3" --json > /tmp/tudo_teu.json
+python3 tools/bench/validar_cifras.py \
+    --referencia tools/bench/referencias/tudo_e_teu_banana.json \
+    --relatorio /tmp/tudo_teu.json --tolerancia 0.3
+```
+
+O validador imprime, além de raiz/básico/centro/maioria/sequência:
+**tolerante(±t)** (o alvo aparece no motor dentro de `±t` s — fronteira/
+antecipação), a linha da `grade_ritmica` quando o relatório a traz e a
+distribuição de `deslocamento_tatum` (push/on/late). A grade expressiva também
+pode ser inspecionada sozinha:
+
+```bash
+target/release/mir "Tudo é teu...mp3" --grade-ritmica
+target/release/mir "Tudo é teu...mp3" --json | python3 -c \
+  'import json,sys; r=json.load(sys.stdin); print(r["grade_ritmica"])'
+```
+
+Hillsong *Take It All* (estúdio; o ao vivo usa o mesmo comando e a referência
+`_live_miami`):
+
+```bash
 yt-dlp -f bestaudio -o /tmp/hillsong.m4a "https://www.youtube.com/watch?v=X2QXwm1zJ6g"
 target/release/mir /tmp/hillsong.m4a --json > /tmp/hillsong.json
 python3 tools/bench/validar_cifras.py \
@@ -122,13 +144,16 @@ python3 tools/bench/validar_cifras.py \
     --relatorio /tmp/hillsong.json
 ```
 
-Medido em 2026-12-16 (138,7 s de *Tudo é Teu*): básico **70,2 %** contra
-cifras.com.br, **76,0 %** contra CifraClub e **80,9 %** contra bananacifras
-(sequência 83,3 / 88,0 / 91,3 %). No Hillsong *Take It All*: estúdio 57,8 %
-básico / 72,4 % sequência; ao vivo 73,1 % / 82,0 %, com os coros 2–6 em
-83,6–90,1 % de básico e 93,3–100 % de sequência. Detalhes, referências
-excluídas (solo instrumental alucinado pelo ASR, pedal de B no arranjo do
-estúdio) e limites no [insight](../../docs/insights/2026-12-16-cifras-usadas-como-referencia-e-detector-de-triades.md).
+`--repertorio popular|classico` seleciona o perfil (ADR-0042); o padrão é
+`popular`. Medido em 2026-12-16 (138,7 s de *Tudo é Teu*): básico **71,1%**
+contra cifras.com.br, **76,8%** contra CifraClub e **81,7%** contra bananacifras
+(centro 75,5 / 83,0 / 87,9%; sequência 82,4 / 87,1 / 90,3%; tolerante ±0,3 s
+78,7 / — / 90,3%). No Hillsong *Take It All*: estúdio 58,1% básico / 73,5%
+sequência; ao vivo 75,0% / 85,1%, com os coros 2–6 em 83,6–90,9% de básico.
+Detalhes, referências excluídas (solo instrumental alucinado pelo ASR, pedal
+de B no arranjo do estúdio) e limites no
+[insight](../../docs/insights/2026-12-16-cifras-usadas-como-referencia-e-detector-de-triades.md)
+e na [ADR-0042](../../docs/adr/0042-tempo-expressivo-e-repertorio-popular.md).
 
 ## Timbre do baixo (2026-12-04)
 

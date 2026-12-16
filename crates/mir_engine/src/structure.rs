@@ -136,9 +136,18 @@ pub fn estimate_tempo(spectro: &Spectrogram, taxa: u32) -> Tempo {
     let media = novidade.iter().sum::<f32>() / novidade.len() as f32;
     let curva: Vec<f32> = novidade.iter().map(|v| (v - media).max(0.0)).collect();
     let min_lag = (fps * 60.0 / 200.0) as usize;
+    // Áudio curto demais para o menor lag: sem período, devolve vazio em vez
+    // de estourar a subtração no correlacionamento.
+    if curva.len() <= min_lag + 2 {
+        return Tempo {
+            bpm: 0.0,
+            batidas_s: Vec::new(),
+        };
+    }
     let max_lag = ((fps * 60.0 / 60.0) as usize)
         .min(curva.len() / 2)
-        .max(min_lag + 1);
+        .max(min_lag + 1)
+        .min(curva.len() - 1);
     let correlacao = |lag: usize| -> f32 {
         (0..curva.len() - lag)
             .map(|i| curva[i] * curva[i + lag])

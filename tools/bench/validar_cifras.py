@@ -12,7 +12,15 @@ trechos `{secao, inicio_s, fim_s, acorde}` (sem letra). Mede, amostrando o tempo
 - **básico**: raiz + tríade (maior/menor) coincide, depois de aplicar a mesma
   regra de nome pelo tom que a cifra entregue usa (`5`/`sus` em grau estável
   viram a tríade do grau; extensões contam pela tríade, não pela cor);
-- **exato**: o nome normalizado simples é igual.
+- **centro/maioria**: acorde no meio do trecho e moda por tempo (imune à
+  divisão aproximada da linha);
+- **tolerante(±t)**: o alvo aparece no motor dentro de `±t` s do instante
+  amostrado (fronteira/antecipação expressiva, não acorde errado);
+- **sequência**: LCS por seção da ordem colapsada dos acordes.
+
+Também imprime, quando o relatório os traz, a `grade_ritmica` (fonte, BPM
+local, faixa de período, compasso/tatum) e a distribuição de
+`deslocamento_tatum` (push/on/late) — ADR-0042.
 
 As condições (sus/power em grau instável, inversão, dimensão) contam como
 `outro` na qualidade e não passam em `básico` — é o que o músico vê na cifra.
@@ -128,7 +136,7 @@ def simples(nome, tom):
     return NOMES[raiz], q
 
 
-def avaliar(referencia, relatorio, transpor_semitons=None):
+def avaliar(referencia, relatorio, transpor_semitons=None, tolerancia=0.3):
     tom = tom_do_relatorio(relatorio)
     desloc = referencia.get("transposicao_semitons", 0) if transpor_semitons is None else transpor_semitons
     acordes = relatorio.get("chords", [])
@@ -147,11 +155,23 @@ def avaliar(referencia, relatorio, transpor_semitons=None):
             return None
         return acordes[lo - 1]
 
+    def alvo_perto(t, alvo, tol):
+        if tol <= 0:
+            return False
+        a, b = t - tol, t + tol
+        for c in acordes:
+            if c["fim_s"] <= a or c["inicio_s"] >= b:
+                continue
+            if simples(c.get("acorde", ""), tom) == alvo:
+                return True
+        return False
+
     total = 0.0
     acertos_raiz = 0.0
     acertos_basico = 0.0
     acertos_centro = 0.0
     acertos_maioria = 0.0
+    acertos_tolerante = 0.0
     por_secao = {}
     sequencias = {}
     erros = Counter()
@@ -163,7 +183,8 @@ def avaliar(referencia, relatorio, transpor_semitons=None):
         alvo = (alvo_r, alvo_q)
         sec = por_secao.setdefault(
             ev["secao"],
-            {"total": 0.0, "raiz": 0.0, "basico": 0.0, "centro": 0.0, "maioria": 0.0},
+            {"total": 0.0, "raiz": 0.0, "basico": 0.0, "centro": 0.0, "maioria": 0.0,
+             "tolerante": 0.0},
         )
         # Centro do evento: independente da divisão aproximada da linha.
         c_centro = ativo((ini + fim) / 2.0)
@@ -197,6 +218,9 @@ def avaliar(referencia, relatorio, transpor_semitons=None):
                 if ok_b:
                     acertos_basico += dt
                     sec["basico"] += dt
+                if ok_b or alvo_perto(t, alvo, tolerancia):
+                    acertos_tolerante += dt
+                    sec["tolerante"] += dt
                 if not ok_b:
                     erros[(ev["acorde"], c.get("acorde", "?"))] += dt
             total += dt
@@ -236,11 +260,47 @@ def avaliar(referencia, relatorio, transpor_semitons=None):
         total,
         acertos_raiz,
         acertos_basico,
-        (acertos_centro, acertos_maioria),
+        (acertos_centro, acertos_maioria, acertos_tolerante),
         por_secao,
         erros,
         sequencia_nota,
     )
+
+
+def resumo_expressivo(relatorio):
+    """Diagnóstico de grade/expressão do relatório (ADR-0042), se presente."""
+    linhas = []
+    grade = relatorio.get("grade_ritmica")
+    if isinstance(grade, dict):
+        linhas.append(
+            "grade: {} · {:.1f} BPM local ({:.2f}–{:.2f} s) · {}/4 fase {} · tatum 1/{} · "
+            "conf {:.2f}".format(
+                grade.get("fonte"),
+                grade.get("bpm_mediano", 0),
+                grade.get("periodo_min_s", 0),
+                grade.get("periodo_max_s", 0),
+                grade.get("batidas_por_compasso", 0),
+                grade.get("fase_compasso", 0),
+                grade.get("tatum_divisor", 0),
+                grade.get("confianca", 0),
+            )
+        )
+    offs = [
+        c["deslocamento_tatum"]
+        for c in relatorio.get("chords", [])
+        if c.get("deslocamento_tatum") is not None
+    ]
+    if offs:
+        push = sum(1 for x in offs if x < -0.25)
+        on = sum(1 for x in offs if -0.25 <= x <= 0.25)
+        late = sum(1 for x in offs if x > 0.25)
+        ordenados = sorted(offs)
+        mediana = ordenados[len(ordenados) // 2]
+        linhas.append(
+            "expressão: {} acorde(s) com offset de tatum · push {} · on {} · late {} · "
+            "mediana {:+.2f} tatum".format(len(offs), push, on, late, mediana)
+        )
+    return linhas
 
 
 def main():
@@ -249,16 +309,23 @@ def main():
     ap.add_argument("--relatorio", required=True)
     ap.add_argument("--transpor", type=int, default=None,
                     help="transpõe os acordes da referência (sobrepõe transposicao_semitons)")
+    ap.add_argument("--tolerancia", type=float, default=0.3,
+                    help="janela (s) da métrica tolerante de fronteira/antecipação (0 desliga)")
     args = ap.parse_args()
     ref = json.load(open(args.referencia, encoding="utf-8"))
     r = json.load(open(args.relatorio, encoding="utf-8"))
-    tom, total, ar, ab, (ac, am), por_secao, erros, seqs = avaliar(ref, r, args.transpor)
+    tom, total, ar, ab, (ac, am, at), por_secao, erros, seqs = avaliar(
+        ref, r, args.transpor, args.tolerancia
+    )
     seq_media = sum(v[0] for v in seqs.values()) / max(1, len(seqs))
     print(
         f"obra: {ref.get('obra')} · tom do relatório: {tom} · {total:.1f} s avaliados\n"
         f"raiz {ar/total:.1%} · básico (raiz+tríade) {ab/total:.1%} · centro {ac/total:.1%} · "
-        f"maioria {am/total:.1%} · sequência (LCS/Seção) {seq_media:.1%}"
+        f"maioria {am/total:.1%} · tolerante(±{args.tolerancia:g}s) {at/total:.1%} · "
+        f"sequência (LCS/Seção) {seq_media:.1%}"
     )
+    for linha in resumo_expressivo(r):
+        print(linha)
     for sec, v in sorted(por_secao.items()):
         if v["total"] > 0:
             sim, ref_seq, eng_seq = seqs[sec]

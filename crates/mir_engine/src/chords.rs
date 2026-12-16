@@ -10,6 +10,8 @@
 
 use serde::Serialize;
 
+use crate::baixo::Baixo;
+use crate::compasso::GradeRitmica;
 use crate::melody::Melodia;
 use crate::spectrum::Chroma;
 
@@ -349,6 +351,15 @@ pub struct ChordSegment {
     /// simplificado o absorve, o avançado o mostra em outra cor (ADR-0030).
     #[serde(default)]
     pub micro: bool,
+    /// Posição do início do acorde no compasso expressivo, em batidas
+    /// (0 = tempo 1; 2,5 = "e" do tempo 3). `None` quando não há grade.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub posicao_compasso: Option<f32>,
+    /// Offset expressivo do início em relação ao tatum mais próximo, em
+    /// frações de tatum (negativo = push/antecipado; positivo = laid-back).
+    /// É preservado, não quantizado (ADR-0042).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub deslocamento_tatum: Option<f32>,
 }
 
 /// Uma extensão do acorde (6ª, 7ª, 9ª, 11ª) com a evidência de sustentação.
@@ -960,6 +971,8 @@ pub fn detect_com_melodia(chroma: &Chroma, melodia: Option<&Melodia>) -> Vec<Cho
                 qualidade_simplificada,
                 sustentacao,
                 micro: trecho.micro,
+                posicao_compasso: None,
+                deslocamento_tatum: None,
             }
         })
         .collect()
@@ -1147,6 +1160,349 @@ pub fn detect_triades(chroma: &Chroma, tonica: usize, menor: bool) -> Vec<ChordS
                 qualidade_simplificada: simples,
                 sustentacao: sus,
                 micro: false,
+                posicao_compasso: None,
+                deslocamento_tatum: None,
+            })
+        })
+        .collect()
+}
+
+/// Detector de tríades **expressivo** do repertório popular (ADR-0042).
+///
+/// Diferenças deliberadas em relação a [`detect_triades`]:
+/// - blocos de ~0,05 s (resolução de fronteira melhor que 0,1 s);
+/// - **prior métrico suave** vindo da `GradeRitmica` (downbeat > tempo 3 >
+///   demais tempos > tatum): a troca é *preferida* em posição forte, mas o
+///   acorde no tempo 3 e no `3&` é permitido (prior não é regra);
+/// - **prior de baixo** só quando a nota é grave e tem timbre de baixo
+///   (`midi <= 55` e `tonalidade >= 0,12`): pequeno bônus para a raiz do baixo,
+///   nunca suficiente para vencer sozinho;
+/// - duração mínima em **tatuns** locais e rejeição de passagem curta/fraca
+///   (segmento curto com margem baixa ou sem vantagem sobre o vizinho é
+///   absorvido pelo acorde real);
+/// - sem grade (`None`), cai no detector anterior para não regredir em tom
+///   frágil/áudio sem pulso.
+///
+/// Devolve vazio quando não há energia; o chamador cai no detector antigo.
+#[must_use]
+pub fn detect_triades_expressivo(
+    chroma: &Chroma,
+    tonica: usize,
+    menor: bool,
+    grade: Option<&GradeRitmica>,
+    baixo: Option<&Baixo>,
+) -> Vec<ChordSegment> {
+    let Some(grade) = grade else {
+        return detect_triades(chroma, tonica, menor);
+    };
+    if chroma.quadros.is_empty() || chroma.fps <= 0.0 {
+        return Vec::new();
+    }
+    let mut candidatos: Vec<(usize, Qualidade)> = Vec::new();
+    for raiz in 0..12usize {
+        candidatos.push((raiz, Qualidade::Maior));
+        candidatos.push((raiz, Qualidade::Menor));
+    }
+    let diatonicos: Vec<bool> = candidatos
+        .iter()
+        .map(|&(raiz, q)| qualidade_do_grau(tonica, menor, raiz) == Some(q))
+        .collect();
+    let templates: Vec<[f32; 12]> = candidatos
+        .iter()
+        .map(|&(raiz, q)| template(raiz, q))
+        .collect();
+    // ~0,093 s por bloco (4 quadros a 43 fps): a mesma resolução do detector
+    // anterior, para o custo de troca (0,8) não ficar 2,5× mais barato só por
+    // haver mais blocos — o que fazia `Bm`/`F#m` aparecerem em cada ornamento.
+    let blocos = ((0.10 * chroma.fps).round() as usize).max(1);
+    let n_blocos = chroma.quadros.len().div_ceil(blocos);
+    if n_blocos == 0 {
+        return Vec::new();
+    }
+    let dt_bloco = blocos as f32 / chroma.fps;
+    // Custo de troca equivalente ao detector anterior (0,8 por bloco). O prior
+    // métrico só o reduz levemente em posição forte (máx. 0,08) — nunca o
+    // elimina; a limpeza por tatum cuida dos flickers/passagens.
+    let bonus_permanencia = 0.8;
+    let mut escores: Vec<Vec<f32>> = Vec::with_capacity(n_blocos);
+    let mut margens: Vec<f32> = Vec::with_capacity(n_blocos);
+    let mut algum_energia = false;
+    for b in 0..n_blocos {
+        let i0 = b * blocos;
+        let i1 = ((b + 1) * blocos).min(chroma.quadros.len());
+        let mut media = [0.0f32; 12];
+        for quadro in &chroma.quadros[i0..i1] {
+            for i in 0..12 {
+                media[i] += quadro[i];
+            }
+        }
+        let n = (i1 - i0) as f32;
+        for v in &mut media {
+            *v /= n;
+        }
+        let norma = media.iter().map(|v| v * v).sum::<f32>().sqrt();
+        if norma > f32::EPSILON {
+            algum_energia = true;
+        }
+        let normalizado: [f32; 12] = if norma > f32::EPSILON {
+            std::array::from_fn(|i| media[i] / norma)
+        } else {
+            [0.0; 12]
+        };
+        let centro_s = (i0 + i1) as f32 * 0.5 / chroma.fps;
+        // Prior de raiz do baixo: só em registro de baixo e com nota estável.
+        // Eb4 a 311 Hz é guitarra/teclado, não baixo — o gate `midi <= 55`
+        // (G3) evita que um falso baixo mande no acorde.
+        let raiz_baixo = baixo.and_then(|baixo| {
+            if baixo.fps <= 0.0 || baixo.quadros.is_empty() {
+                return None;
+            }
+            let i = ((centro_s * baixo.fps) as usize).min(baixo.quadros.len() - 1);
+            let midi = baixo.quadros[i]?;
+            (midi <= 55 && baixo.tonalidade.get(i).copied().unwrap_or(0.0) >= 0.12)
+                .then_some(usize::from(midi) % 12)
+        });
+        let mut linha = Vec::with_capacity(candidatos.len());
+        for (c, t) in templates.iter().enumerate() {
+            let mut s: f32 = (0..12).map(|i| t[i] * normalizado[i]).sum();
+            if diatonicos[c] {
+                s += 0.10;
+            }
+            if let Some(raiz) = raiz_baixo {
+                if candidatos[c].0 == raiz {
+                    s += 0.06;
+                }
+            }
+            linha.push(s);
+        }
+        let mut max = f32::MIN;
+        let mut segundo = f32::MIN;
+        for &s in &linha {
+            if s > max {
+                segundo = max;
+                max = s;
+            } else if s > segundo {
+                segundo = s;
+            }
+        }
+        margens.push((max - segundo).max(0.0));
+        escores.push(linha);
+    }
+    if !algum_energia {
+        return Vec::new();
+    }
+    // Prior métrico suave da troca (não da permanência): downbeat > tempo 3 >
+    // demais tempos > tatum em contratempo. O acorde no 3& recebe prior
+    // pequeno, mas positivo — a síncope não é proibida.
+    let prior_metrico = |b: usize| -> f32 {
+        let inicio_s = b as f32 * dt_bloco;
+        let centro_s = inicio_s + 0.5 * dt_bloco;
+        let Some(pos) = grade.posicao(centro_s) else {
+            return 0.0;
+        };
+        let divisor = f32::from(grade.tatum_divisor.max(1));
+        let k = grade.batidas_por_compasso.max(1);
+        let fracao_tatum = pos.fracao_da_batida * divisor;
+        let indice_tatum = fracao_tatum.round();
+        let erro = (fracao_tatum - indice_tatum).abs();
+        if erro > 0.40 {
+            return -0.02;
+        }
+        if indice_tatum.rem_euclid(divisor) == 0.0 {
+            let no_compasso = (pos.batida_no_compasso.round() as i32).rem_euclid(i32::from(k));
+            if no_compasso == 0 {
+                0.08
+            } else if k == 4 && no_compasso == 2 {
+                0.05
+            } else {
+                0.025
+            }
+        } else {
+            0.01
+        }
+    };
+    // Viterbi com penalidade de troca dependente do tempo (prior métrico).
+    let k = candidatos.len();
+    let mut dp = escores[0].clone();
+    let mut volta: Vec<Vec<u8>> = vec![vec![0; k]; n_blocos];
+    for b in 1..n_blocos {
+        let (melhor_anterior, arg_melhor) =
+            dp.iter()
+                .copied()
+                .enumerate()
+                .fold(
+                    (f32::MIN, 0usize),
+                    |(v, i), (j, x)| {
+                        if x > v { (x, j) } else { (v, i) }
+                    },
+                );
+        let troca = melhor_anterior + prior_metrico(b);
+        let mut novo = vec![0.0f32; k];
+        for c in 0..k {
+            let fica = dp[c] + bonus_permanencia;
+            let (anterior, base) = if fica >= troca {
+                (c, fica)
+            } else {
+                (arg_melhor, troca)
+            };
+            novo[c] = base + escores[b][c];
+            volta[b][c] = anterior as u8;
+        }
+        dp = novo;
+    }
+    let mut estado = dp
+        .iter()
+        .copied()
+        .enumerate()
+        .fold(
+            (f32::MIN, 0usize),
+            |(v, i), (j, x)| {
+                if x > v { (x, j) } else { (v, i) }
+            },
+        )
+        .1;
+    let mut caminho = vec![0usize; n_blocos];
+    caminho[n_blocos - 1] = estado;
+    for b in (1..n_blocos).rev() {
+        estado = usize::from(volta[b][estado]);
+        caminho[b - 1] = estado;
+    }
+    // Agrupa blocos em segmentos brutos.
+    let mut brutos: Vec<(usize, usize, usize)> = Vec::new();
+    let mut ini = 0usize;
+    for b in 1..=n_blocos {
+        if b == n_blocos || caminho[b] != caminho[ini] {
+            brutos.push((ini, b, caminho[ini]));
+            ini = b;
+        }
+    }
+    let media_segmento = |ini_b: usize, fim_b: usize| -> [f32; 12] {
+        let i0 = ini_b * blocos;
+        let i1 = (fim_b * blocos).min(chroma.quadros.len());
+        let mut media = [0.0f32; 12];
+        let n = (i1.saturating_sub(i0)).max(1) as f32;
+        for quadro in &chroma.quadros[i0.min(chroma.quadros.len())..i1] {
+            for i in 0..12 {
+                media[i] += quadro[i];
+            }
+        }
+        for v in &mut media {
+            *v /= n;
+        }
+        media
+    };
+    let score_cand = |cand: usize, media: &[f32; 12]| -> f32 {
+        let norma = media.iter().map(|v| v * v).sum::<f32>().sqrt();
+        if norma <= f32::EPSILON {
+            return 0.0;
+        }
+        let t = &templates[cand];
+        (0..12).map(|i| t[i] * media[i] / norma).sum::<f32>()
+    };
+    // Limpeza por tatum: flickers e passagens curtas/fracas são absorvidos
+    // pelo vizinho que melhor ajusta o croma do segmento; um acorde curto de
+    // verdade (tempo 3/`3&` com tríade clara) sobrevive porque tem margem e
+    // vantagem sobre os vizinhos.
+    loop {
+        if brutos.len() <= 1 {
+            break;
+        }
+        let mut mudou = false;
+        let mut idx_remover: Option<usize> = None;
+        let mut fundir_em: Option<usize> = None;
+        for i in 0..brutos.len() {
+            let (ini_b, fim_b, cand) = brutos[i];
+            let inicio_s = ini_b as f32 * dt_bloco;
+            let fim_s = (fim_b as f32 * dt_bloco).min(chroma.quadros.len() as f32 / chroma.fps);
+            let dur = (fim_s - inicio_s).max(0.0);
+            let tatum_s = grade
+                .posicao((inicio_s + fim_s) * 0.5)
+                .map_or(0.25, |p| p.tatum_s);
+            let beat_s = tatum_s * f32::from(grade.tatum_divisor.max(1));
+            let margem = margens[ini_b..fim_b].iter().sum::<f32>() / (fim_b - ini_b).max(1) as f32;
+            let media = media_segmento(ini_b, fim_b);
+            let score_atual = score_cand(cand, &media);
+            let vizinho = [i.checked_sub(1), (i + 1 < brutos.len()).then_some(i + 1)]
+                .into_iter()
+                .flatten()
+                .map(|j| (j, score_cand(brutos[j].2, &media)))
+                .max_by(|a, b| a.1.partial_cmp(&b.1).unwrap_or(std::cmp::Ordering::Equal));
+            let vantagem = vizinho.map_or(1.0, |(_, sv)| score_atual - sv);
+            let curto_demais = dur < 0.55 * tatum_s;
+            let curto_fraco = dur < 0.95 * tatum_s && margem < 0.10;
+            let curto_sem_vantagem = dur < beat_s && vantagem < 0.06;
+            if (curto_demais || curto_fraco || curto_sem_vantagem) && vizinho.is_some() {
+                idx_remover = Some(i);
+                fundir_em = vizinho.map(|(j, _)| j);
+                mudou = true;
+                break;
+            }
+        }
+        if !mudou {
+            break;
+        }
+        let Some(i) = idx_remover else { break };
+        let Some(j) = fundir_em else { break };
+        // Funde i em j mantendo a ordem: se o vizinho é anterior, estende-o até
+        // o fim de i; se é posterior, começa em i.
+        let (ini_i, fim_i, _) = brutos[i];
+        if j < i {
+            brutos[j].1 = fim_i;
+            let (ini_j, _, _) = brutos[j];
+            brutos[j].0 = ini_j.min(ini_i);
+        } else {
+            brutos[j].0 = ini_i;
+            brutos[j].1 = brutos[j].1.max(fim_i);
+        }
+        brutos.remove(i);
+    }
+    // O vizinho absorvido pode deixar dois segmentos do mesmo acorde separados
+    // pelo flicker removido: junta de novo para não publicar `C … C` Artificial.
+    let mut colapsados: Vec<(usize, usize, usize)> = Vec::with_capacity(brutos.len());
+    for (ini_b, fim_b, cand) in brutos {
+        match colapsados.last_mut() {
+            Some(ultimo) if ultimo.2 == cand && ultimo.1 == ini_b => ultimo.1 = fim_b,
+            _ => colapsados.push((ini_b, fim_b, cand)),
+        }
+    }
+    let duracao_s = chroma.quadros.len() as f32 / chroma.fps;
+    colapsados
+        .into_iter()
+        .filter_map(|(ini_b, fim_b, c)| {
+            let inicio_s = ini_b as f32 * dt_bloco;
+            let fim_s = if fim_b == n_blocos {
+                duracao_s
+            } else {
+                (fim_b as f32 * dt_bloco).min(duracao_s)
+            };
+            if fim_s <= inicio_s {
+                return None;
+            }
+            let (raiz, qualidade) = candidatos[c];
+            let confianca =
+                margens[ini_b..fim_b].iter().sum::<f32>() / (fim_b - ini_b).max(1) as f32;
+            let sus = sustentacao(chroma, inicio_s, fim_s);
+            let ext = extensoes(raiz, qualidade, &sus, None);
+            let simples = qualidade_simplificada(raiz, qualidade, &ext);
+            Some(ChordSegment {
+                inicio_s,
+                fim_s,
+                acorde: nome(raiz, simples),
+                acorde_avancado: nome(raiz, qualidade),
+                confianca,
+                tonica: raiz,
+                qualidade,
+                origem_terca: OrigemDaTerca::Template,
+                terca_razao: 0.0,
+                potencia_no_croma: false,
+                grau: None,
+                diatonico: None,
+                extensoes: ext,
+                qualidade_simplificada: simples,
+                sustentacao: sus,
+                micro: false,
+                posicao_compasso: None,
+                deslocamento_tatum: None,
             })
         })
         .collect()
@@ -1718,5 +2074,98 @@ mod tests {
         assert_eq!(nomes, vec!["C", "Fm"], "{trechos:?}");
         assert!(trechos[0].fim_s <= 3.2 && trechos[0].inicio_s <= 0.2);
         assert!((trechos[1].inicio_s - 3.0).abs() < 0.3);
+    }
+
+    fn grade_teste(duracao_s: f32) -> GradeRitmica {
+        let periodo = 0.5f32; // 120 BPM
+        let n = (duracao_s / periodo).ceil() as usize + 1;
+        GradeRitmica {
+            fonte: "teste".into(),
+            batidas_s: (0..n).map(|i| i as f32 * periodo).collect(),
+            periodos_locais_s: vec![periodo; n.saturating_sub(1)],
+            tatum_divisor: 2,
+            batidas_por_compasso: 4,
+            fase_compasso: 0,
+            escore_compasso: 0.5,
+            margem_compasso: 0.2,
+            bpm_mediano: 120.0,
+            periodo_mediano_s: periodo,
+            periodo_min_s: periodo,
+            periodo_max_s: periodo,
+            compassos_estimados: n / 4,
+            confianca: 0.6,
+        }
+    }
+
+    fn chroma_de_timeline(
+        duracao_s: f32,
+        fps: f32,
+        acorde_em: &dyn Fn(f32) -> [f32; 12],
+    ) -> Chroma {
+        let n = (duracao_s * fps).ceil() as usize;
+        let quadros = (0..n).map(|i| acorde_em((i as f32 + 0.5) / fps)).collect();
+        Chroma { quadros, fps }
+    }
+
+    #[test]
+    fn o_detector_expressivo_aceita_acorde_no_tempo_3_e_no_e_do_3() {
+        let grade = grade_teste(4.0);
+        let chroma = chroma_de_timeline(4.0, 100.0, &|t| {
+            if t < 1.0 {
+                template(0, Qualidade::Maior) // C
+            } else if t < 1.5 {
+                template(5, Qualidade::Maior) // F no tempo 3
+            } else if t < 3.25 {
+                template(0, Qualidade::Maior) // C até o 3& do compasso 2
+            } else {
+                template(7, Qualidade::Maior) // G no "e" do tempo 3 (3,25 s)
+            }
+        });
+        let trechos = detect_triades_expressivo(&chroma, 0, false, Some(&grade), None);
+        let nomes: Vec<&str> = trechos.iter().map(|t| t.acorde.as_str()).collect();
+        assert_eq!(nomes, vec!["C", "F", "C", "G"], "{trechos:?}");
+        let f = trechos
+            .iter()
+            .find(|t| t.acorde == "F")
+            .expect("F no tempo 3");
+        assert!(
+            (f.inicio_s - 1.0).abs() < 0.12,
+            "F devia começar no tempo 3 (~1,0 s): {f:?}"
+        );
+        let g = trechos
+            .iter()
+            .find(|t| t.acorde == "G")
+            .expect("G no e do 3");
+        assert!(
+            (g.inicio_s - 3.25).abs() < 0.12,
+            "G devia começar no e do tempo 3 (~3,25 s): {g:?}"
+        );
+    }
+
+    #[test]
+    fn o_detector_expressivo_rejeita_passagem_e_absorve_flicker() {
+        let grade = grade_teste(4.0);
+        let chroma = chroma_de_timeline(4.0, 100.0, &|t| {
+            if (1.25..1.55).contains(&t) {
+                // Nota de passagem (Ré) sobre C: croma com C E G + D.
+                croma(&[(0, 1.0), (4, 0.9), (7, 0.8), (2, 0.7)])
+            } else if (2.5..2.62).contains(&t) {
+                // Flicker de tríade inteira por ~0,12 s (menos que meio tatum).
+                template(2, Qualidade::Maior)
+            } else {
+                croma(&[(0, 1.0), (4, 0.9), (7, 0.8)])
+            }
+        });
+        let trechos = detect_triades_expressivo(&chroma, 0, false, Some(&grade), None);
+        let nomes: Vec<&str> = trechos.iter().map(|t| t.acorde.as_str()).collect();
+        assert_eq!(
+            nomes,
+            vec!["C"],
+            "passagem não pode virar acorde: {trechos:?}"
+        );
+        assert!(
+            trechos[0].inicio_s <= 0.1 && trechos[0].fim_s >= 3.8,
+            "C devia atravessar a passagem e o flicker: {trechos:?}"
+        );
     }
 }
