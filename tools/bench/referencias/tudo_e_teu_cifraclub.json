@@ -10,7 +10,7 @@
   "https://www.cifraclub.com/hillsong-united/take-it-all/",
   "https://www.cifraclub.com/hillsong-music-australia/take-it-all/"
  ],
- "observacao": "Derivada da referência cifras.com.br trocando Em->Am apenas na 1ª metade da última linha de cada refrão, que é a divergência medida entre cifras.com.br (Em/C) e CifraClub (Am/C). Sem letra.",
+ "observacao": "Derivada da referência cifras.com.br trocando Em->Am apenas na 1ª metade da última linha de cada refrão, que é a divergência medida entre cifras.com.br (Em/C) e CifraClub (Am/C). Sem letra. O trecho 169,4–182,2 s é solo/instrumental (grave cai ~20–50×; a letra que o ASR repetia ali era alucinação da transcrição) e não entra na avaliação de harmonia: o Solo do cifra não tem acordes. O refrão final avalia 181,9–219,9 s (refrao5–7).",
  "acordes": [
   {
    "secao": "verso1",
@@ -377,54 +377,6 @@
    "inicio_s": 153.2,
    "fim_s": 156.6,
    "acorde": "G"
-  },
-  {
-   "secao": "refrao4",
-   "inicio_s": 169.4,
-   "fim_s": 170.8,
-   "acorde": "G"
-  },
-  {
-   "secao": "refrao4",
-   "inicio_s": 170.8,
-   "fim_s": 172.2,
-   "acorde": "D"
-  },
-  {
-   "secao": "refrao4",
-   "inicio_s": 172.2,
-   "fim_s": 174.0,
-   "acorde": "Em"
-  },
-  {
-   "secao": "refrao4",
-   "inicio_s": 174.0,
-   "fim_s": 175.8,
-   "acorde": "C"
-  },
-  {
-   "secao": "refrao4",
-   "inicio_s": 175.8,
-   "fim_s": 177.2,
-   "acorde": "G"
-  },
-  {
-   "secao": "refrao4",
-   "inicio_s": 177.2,
-   "fim_s": 178.6,
-   "acorde": "D"
-  },
-  {
-   "secao": "refrao4",
-   "inicio_s": 178.6,
-   "fim_s": 180.4,
-   "acorde": "Am"
-  },
-  {
-   "secao": "refrao4",
-   "inicio_s": 180.4,
-   "fim_s": 182.2,
-   "acorde": "C"
   },
   {
    "secao": "refrao5",

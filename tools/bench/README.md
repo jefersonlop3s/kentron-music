@@ -104,16 +104,31 @@ sobretudo por precisão; o detalhe está em `docs/PENDING.md` e no
 ## Validação contra cifras de referência (2026-12-16)
 
 `tools/bench/validar_cifras.py` compara o JSON do motor com uma referência
-harmônica (sem letra; `tools/bench/referencias/tudo_e_teu.json` e
-`tudo_e_teu_cifraclub.json`) e imprime raiz, básico, centro, maioria e a
-sequência de acordes por seção (LCS):
+harmônica (sem letra) e imprime raiz, básico, centro, maioria e a sequência de
+acordes por seção (LCS). Referências em `tools/bench/referencias/`:
+
+- `tudo_e_teu.json` (cifras.com.br, tom G), `tudo_e_teu_cifraclub.json`
+  (`Am–C` no refrão), `tudo_e_teu_banana.json` (`Am–Am`);
+- `hillsong_take_it_all_youtube_estudio.json` e
+  `hillsong_take_it_all_youtube_live_miami.json` (tom B; a cifra em G do
+  Hillsong é a mesma com capotraste 4 e o validador aceita `--transpor 4` ou
+  `"transposicao_semitons": 4` no JSON).
 
 ```bash
-target/release/mir "Tudo é teu...mp3" --json > /tmp/tudo_teu.json
+yt-dlp -f bestaudio -o /tmp/hillsong.m4a "https://www.youtube.com/watch?v=X2QXwm1zJ6g"
+target/release/mir /tmp/hillsong.m4a --json > /tmp/hillsong.json
 python3 tools/bench/validar_cifras.py \
-    --referencia tools/bench/referencias/tudo_e_teu.json \
-    --relatorio /tmp/tudo_teu.json
+    --referencia tools/bench/referencias/hillsong_take_it_all_youtube_estudio.json \
+    --relatorio /tmp/hillsong.json
 ```
+
+Medido em 2026-12-16 (138,7 s de *Tudo é Teu*): básico **70,2 %** contra
+cifras.com.br, **76,0 %** contra CifraClub e **80,9 %** contra bananacifras
+(sequência 83,3 / 88,0 / 91,3 %). No Hillsong *Take It All*: estúdio 57,8 %
+básico / 72,4 % sequência; ao vivo 73,1 % / 82,0 %, com os coros 2–6 em
+83,6–90,1 % de básico e 93,3–100 % de sequência. Detalhes, referências
+excluídas (solo instrumental alucinado pelo ASR, pedal de B no arranjo do
+estúdio) e limites no [insight](../../docs/insights/2026-12-16-cifras-usadas-como-referencia-e-detector-de-triades.md).
 
 ## Timbre do baixo (2026-12-04)
 

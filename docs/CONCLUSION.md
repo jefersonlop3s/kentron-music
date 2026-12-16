@@ -1,8 +1,20 @@
 # Conclusões · Kentron Music Hub
 
-## R4 · Referências de cifra e detector de tríades pelo tom: 45% → 66% básico, 54% → 79% sequência em *Tudo é Teu* (2026-12-16)
+## R4 · Validação nos áudios dos links e múltiplas cifras: 169–182 s era solo; *Tudo é Teu* 70–81%, Hillsong 58% estúdio / 73% ao vivo (2026-12-16)
 
-**Status:** 🟡 **primeiro ganho medido contra as cifras que o músico usa; ainda não é 99% e há trecho aberto.**
+**Status:** 🟡 **validação reproduzível contra cifras e áudio dos links; restam erros medidos e trechos de arranjo/ASR declarados.**
+
+**O "refrão perde notas" era um solo instrumental com letra alucinada pelo ASR.** O ASR do arquivo inteiro de *Tudo é Teu* inventava um refrão em 169,4–182,2 s; o ASR **isolado** em 166–186 s devolve `[Música]`, a energia de grave 40–250 Hz cai ~24× (0,107 → 0,0044) e o trecho é linha monofônica de solo. `refrao4` saiu da referência; o `Bm` do motor ali é a linha do solo. O mesmo padrão apareceu no Hillsong ao vivo: ASR do arquivo inteiro inventava refrão em 20–45 s, mas o ASR isolado só ouve introdução/“Take it out!”.
+
+**Novo instrumento/referências:** `tools/bench/validar_cifras.py` aceita `--transpor N`/`transposicao_semitons` (cifra em forma de capotraste × tom do motor) e foi testado idêntico transpondo a referência. Em `tools/bench/referencias/`: `tudo_e_teu.json` (cifras.com.br, G), `tudo_e_teu_cifraclub.json` (`Am–C`), `tudo_e_teu_banana.json` (`Am–Am`), `hillsong_take_it_all_youtube_estudio.json` (YouTube `X2QXwm1zJ6g`, 197,3 s) e `hillsong_take_it_all_youtube_live_miami.json` (`pjt0t3MJ230`, 254,6 s), em B a partir da cifra `hillsong-music-australia` (a versão em G do `hillsong-united` é a mesma com capotraste 4: `G+4=B` etc.). Sem letra no repositório.
+
+**Medido em *Tudo é Teu* (138,7 s sem o solo):** básico **46,0% → 70,2%** (cifras.com.br), centro 46,5% → **74,2%**, sequência 55,3% → **83,3%** (ponte 2 47→**100%**, ponte 1 35→90,9%, verso 1 50→100%); contra CifraClub **76,0% básico / 81,7% centro / 88,0% sequência**; contra bananacifras **80,9% / 86,6% / 91,3%**. O motor lê `Am` na última linha do refrão e o **baixo medido é A2 em 80,1–83,3 s**: as três cifras concordam em `G D Em C G D Am` e divergem só no último acorde; o áudio dá razão a CifraClub/bananacifras (Am), não ao `Em` do cifras.com.br.
+
+**Medido no Hillsong *Take It All* (tom B; Krumhansl corr 0,89 estúdio / 0,79 ao vivo):** estúdio **57,8% básico / 57,3% centro / 72,4% sequência** (130,8 s); ao vivo **73,1% / 79,0% / 82,0%** (111,6 s). No ao vivo os coros 2–6 saem com **83,6–90,1% de básico**, centro 85,7–100% e sequência **93,3–100%** (`B F# G#m E B F# C#m`); versos 65–68% de básico (o motor acrescenta `D#m`/`A#m` no lugar de `B`/`G#m`/`E`), pontes 36,7–60,9% de básico (sequência 56–91%). Foram excluídos: coro 145,3–158,1 s do estúdio (arranjo segura **pedal de B** a ~122 Hz, divergente da cifra) e introdução 20–45 s do ao vivo (instrumental, ASR alucinado).
+
+**Limites declarados:** confusão de relativa menor (`D#m`/`A#m` × `B`/`G#m`/`C#m`) no Hillsong e `Bm` extra em 66–68 s de *Tudo é Teu*; timing de referência aproximado (divisão igual da linha, erra 0,3–1,5 s); extensões/cores ficam fora do caminho de tom confiante (`acorde_avancado` = simples). **Provas:** teste `o_detector_de_triades_segue_a_harmonia_e_preserva_emprestimo`, fixture regenerada `C/G/Am/F`, `mir_engine` **305** (2 ignorados), clippy/fmt limpos; relatórios emitidos pelo binário release reconstruído. Detalhe no [insight](insights/2026-12-16-cifras-usadas-como-referencia-e-detector-de-triades.md).
+
+## R4 · Referências de cifra e detector de tríades pelo tom: 45% → 66% básico, 54% → 79% sequência em *Tudo é Teu* — primeira medição (2026-12-16)
 
 **O que entrou:** `tools/bench/validar_cifras.py` compara o JSON do motor com uma referência harmônica (sem letra) e mede `raiz`, `básico`, `centro`, `maioria` e `sequência` (LCS por seção); `tools/bench/referencias/tudo_e_teu.json` codifica a cifra de uso (`cifras.com.br`, tom G, links de CifraClub/bananacifras/Hillsong nos metadados) e `tudo_e_teu_cifraclub.json` a variante com `Am/C`. No motor, `chords::detect_triades` (24 tríades maiores/menores, bônus 0,10 da diatônica do tom, blocos ~0,10 s, Viterbi com permanência 0,8) é usado em `analyze` quando o tom é confiante (Krumhansl corr ≥ 0,72, margem ≥ 0,08); sem tom confiante ou sem energia cai no detector genérico. O `detect_com_melodia` continua no código/testes.
 

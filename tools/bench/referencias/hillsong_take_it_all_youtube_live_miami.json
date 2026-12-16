@@ -1,0 +1,442 @@
+{
+ "obra": "Take It All (Hillsong) — áudio do YouTube",
+ "versao": "CifraClub Hillsong Music Australia (tom B, sem capotraste) e versão United em G (capotraste 4 = B)",
+ "fontes": [
+  "https://www.youtube.com/watch?v=X2QXwm1zJ6g",
+  "https://www.youtube.com/watch?v=pjt0t3MJ230",
+  "https://www.cifraclub.com/hillsong-music-australia/take-it-all/",
+  "https://www.cifraclub.com/hillsong-united/take-it-all/"
+ ],
+ "observacao": "Só harmonia (sem letra). Tempos das linhas alinhados pelo ASR (whisper medium) no próprio áudio do link; dentro de cada linha com dois acordes a divisão é igual (aproximação declarada). A página em B foi usada como referência (a página em G é a mesma cifra com capotraste 4: G+4=B, D+4=F#, Em+4=G#m, Am+4=C#m). O solo/instrumental e a fala da versão ao vivo não são avaliados. Linhas com 3 acordes (ponte) têm divisão igual dentro da linha. O trecho 20,3–45,0 s é introdução instrumental ao vivo (ASR isolado só ouve música/“Take it out!”; o ASR do arquivo inteiro alucinou o refrão ali), então não entra na avaliação. O trecho falado/coro de 172,9–212,8 s também fica fora.",
+ "audio": "https://www.youtube.com/watch?v=pjt0t3MJ230",
+ "canal": "Hillsong UNITED (live in Miami)",
+ "duracao_s": 254.6,
+ "acordes": [
+  {
+   "secao": "verso1",
+   "inicio_s": 58.5,
+   "fim_s": 61.5,
+   "acorde": "B"
+  },
+  {
+   "secao": "verso1",
+   "inicio_s": 61.5,
+   "fim_s": 64.7,
+   "acorde": "B"
+  },
+  {
+   "secao": "verso1",
+   "inicio_s": 64.7,
+   "fim_s": 66.9,
+   "acorde": "B"
+  },
+  {
+   "secao": "verso1",
+   "inicio_s": 66.9,
+   "fim_s": 69.1,
+   "acorde": "G#m"
+  },
+  {
+   "secao": "verso1",
+   "inicio_s": 69.1,
+   "fim_s": 70.6,
+   "acorde": "G#m"
+  },
+  {
+   "secao": "verso1",
+   "inicio_s": 70.6,
+   "fim_s": 72.1,
+   "acorde": "E"
+  },
+  {
+   "secao": "refrao2",
+   "inicio_s": 89.3,
+   "fim_s": 90.9,
+   "acorde": "B"
+  },
+  {
+   "secao": "refrao2",
+   "inicio_s": 90.9,
+   "fim_s": 92.5,
+   "acorde": "F#"
+  },
+  {
+   "secao": "refrao2",
+   "inicio_s": 92.5,
+   "fim_s": 94.25,
+   "acorde": "G#m"
+  },
+  {
+   "secao": "refrao2",
+   "inicio_s": 94.25,
+   "fim_s": 96.0,
+   "acorde": "E"
+  },
+  {
+   "secao": "refrao2",
+   "inicio_s": 96.0,
+   "fim_s": 97.45,
+   "acorde": "B"
+  },
+  {
+   "secao": "refrao2",
+   "inicio_s": 97.45,
+   "fim_s": 98.9,
+   "acorde": "F#"
+  },
+  {
+   "secao": "refrao2",
+   "inicio_s": 98.9,
+   "fim_s": 101.9,
+   "acorde": "C#m"
+  },
+  {
+   "secao": "verso2",
+   "inicio_s": 109.1,
+   "fim_s": 111.7,
+   "acorde": "B"
+  },
+  {
+   "secao": "verso2",
+   "inicio_s": 111.7,
+   "fim_s": 115.3,
+   "acorde": "B"
+  },
+  {
+   "secao": "verso2",
+   "inicio_s": 115.3,
+   "fim_s": 117.2,
+   "acorde": "B"
+  },
+  {
+   "secao": "verso2",
+   "inicio_s": 117.2,
+   "fim_s": 119.1,
+   "acorde": "G#m"
+  },
+  {
+   "secao": "verso2",
+   "inicio_s": 119.1,
+   "fim_s": 120.15,
+   "acorde": "G#m"
+  },
+  {
+   "secao": "verso2",
+   "inicio_s": 120.15,
+   "fim_s": 121.2,
+   "acorde": "E"
+  },
+  {
+   "secao": "refrao3",
+   "inicio_s": 121.2,
+   "fim_s": 122.6,
+   "acorde": "B"
+  },
+  {
+   "secao": "refrao3",
+   "inicio_s": 122.6,
+   "fim_s": 124.0,
+   "acorde": "F#"
+  },
+  {
+   "secao": "refrao3",
+   "inicio_s": 124.0,
+   "fim_s": 125.75,
+   "acorde": "G#m"
+  },
+  {
+   "secao": "refrao3",
+   "inicio_s": 125.75,
+   "fim_s": 127.5,
+   "acorde": "E"
+  },
+  {
+   "secao": "refrao3",
+   "inicio_s": 127.5,
+   "fim_s": 128.9,
+   "acorde": "B"
+  },
+  {
+   "secao": "refrao3",
+   "inicio_s": 128.9,
+   "fim_s": 130.3,
+   "acorde": "F#"
+  },
+  {
+   "secao": "refrao3",
+   "inicio_s": 130.3,
+   "fim_s": 133.9,
+   "acorde": "C#m"
+  },
+  {
+   "secao": "refrao4",
+   "inicio_s": 133.9,
+   "fim_s": 135.3,
+   "acorde": "B"
+  },
+  {
+   "secao": "refrao4",
+   "inicio_s": 135.3,
+   "fim_s": 136.7,
+   "acorde": "F#"
+  },
+  {
+   "secao": "refrao4",
+   "inicio_s": 136.7,
+   "fim_s": 138.45,
+   "acorde": "G#m"
+  },
+  {
+   "secao": "refrao4",
+   "inicio_s": 138.45,
+   "fim_s": 140.2,
+   "acorde": "E"
+  },
+  {
+   "secao": "refrao4",
+   "inicio_s": 140.2,
+   "fim_s": 141.6,
+   "acorde": "B"
+  },
+  {
+   "secao": "refrao4",
+   "inicio_s": 141.6,
+   "fim_s": 143.0,
+   "acorde": "F#"
+  },
+  {
+   "secao": "refrao4",
+   "inicio_s": 143.0,
+   "fim_s": 146.1,
+   "acorde": "C#m"
+  },
+  {
+   "secao": "ponte1",
+   "inicio_s": 149.4,
+   "fim_s": 150.15,
+   "acorde": "C#m"
+  },
+  {
+   "secao": "ponte1",
+   "inicio_s": 150.15,
+   "fim_s": 150.9,
+   "acorde": "G#m"
+  },
+  {
+   "secao": "ponte1",
+   "inicio_s": 150.9,
+   "fim_s": 151.65,
+   "acorde": "F#"
+  },
+  {
+   "secao": "ponte1",
+   "inicio_s": 151.65,
+   "fim_s": 152.4,
+   "acorde": "E"
+  },
+  {
+   "secao": "ponte1",
+   "inicio_s": 152.4,
+   "fim_s": 153.43,
+   "acorde": "C#m"
+  },
+  {
+   "secao": "ponte1",
+   "inicio_s": 153.43,
+   "fim_s": 154.47,
+   "acorde": "G#m"
+  },
+  {
+   "secao": "ponte1",
+   "inicio_s": 154.47,
+   "fim_s": 155.5,
+   "acorde": "F#"
+  },
+  {
+   "secao": "ponte1",
+   "inicio_s": 155.5,
+   "fim_s": 157.67,
+   "acorde": "C#m"
+  },
+  {
+   "secao": "ponte1",
+   "inicio_s": 157.67,
+   "fim_s": 158.39,
+   "acorde": "G#m"
+  },
+  {
+   "secao": "ponte1",
+   "inicio_s": 158.39,
+   "fim_s": 159.11,
+   "acorde": "F#"
+  },
+  {
+   "secao": "ponte1",
+   "inicio_s": 159.11,
+   "fim_s": 159.83,
+   "acorde": "E"
+  },
+  {
+   "secao": "ponte1",
+   "inicio_s": 159.83,
+   "fim_s": 162.0,
+   "acorde": "B"
+  },
+  {
+   "secao": "ponte2",
+   "inicio_s": 162.0,
+   "fim_s": 162.75,
+   "acorde": "C#m"
+  },
+  {
+   "secao": "ponte2",
+   "inicio_s": 162.75,
+   "fim_s": 163.5,
+   "acorde": "G#m"
+  },
+  {
+   "secao": "ponte2",
+   "inicio_s": 163.5,
+   "fim_s": 164.25,
+   "acorde": "F#"
+  },
+  {
+   "secao": "ponte2",
+   "inicio_s": 164.25,
+   "fim_s": 165.0,
+   "acorde": "E"
+  },
+  {
+   "secao": "ponte2",
+   "inicio_s": 165.0,
+   "fim_s": 166.03,
+   "acorde": "C#m"
+  },
+  {
+   "secao": "ponte2",
+   "inicio_s": 166.03,
+   "fim_s": 167.07,
+   "acorde": "G#m"
+  },
+  {
+   "secao": "ponte2",
+   "inicio_s": 167.07,
+   "fim_s": 168.1,
+   "acorde": "F#"
+  },
+  {
+   "secao": "ponte2",
+   "inicio_s": 168.1,
+   "fim_s": 169.7,
+   "acorde": "C#m"
+  },
+  {
+   "secao": "ponte2",
+   "inicio_s": 169.7,
+   "fim_s": 170.23,
+   "acorde": "G#m"
+  },
+  {
+   "secao": "ponte2",
+   "inicio_s": 170.23,
+   "fim_s": 170.77,
+   "acorde": "F#"
+  },
+  {
+   "secao": "ponte2",
+   "inicio_s": 170.77,
+   "fim_s": 171.3,
+   "acorde": "E"
+  },
+  {
+   "secao": "ponte2",
+   "inicio_s": 171.3,
+   "fim_s": 172.9,
+   "acorde": "B"
+  },
+  {
+   "secao": "refrao5",
+   "inicio_s": 212.8,
+   "fim_s": 214.15,
+   "acorde": "B"
+  },
+  {
+   "secao": "refrao5",
+   "inicio_s": 214.15,
+   "fim_s": 215.5,
+   "acorde": "F#"
+  },
+  {
+   "secao": "refrao5",
+   "inicio_s": 215.5,
+   "fim_s": 217.3,
+   "acorde": "G#m"
+  },
+  {
+   "secao": "refrao5",
+   "inicio_s": 217.3,
+   "fim_s": 219.1,
+   "acorde": "E"
+  },
+  {
+   "secao": "refrao5",
+   "inicio_s": 219.1,
+   "fim_s": 220.5,
+   "acorde": "B"
+  },
+  {
+   "secao": "refrao5",
+   "inicio_s": 220.5,
+   "fim_s": 221.9,
+   "acorde": "F#"
+  },
+  {
+   "secao": "refrao5",
+   "inicio_s": 221.9,
+   "fim_s": 225.4,
+   "acorde": "C#m"
+  },
+  {
+   "secao": "refrao6",
+   "inicio_s": 225.4,
+   "fim_s": 226.85,
+   "acorde": "B"
+  },
+  {
+   "secao": "refrao6",
+   "inicio_s": 226.85,
+   "fim_s": 228.3,
+   "acorde": "F#"
+  },
+  {
+   "secao": "refrao6",
+   "inicio_s": 228.3,
+   "fim_s": 230.05,
+   "acorde": "G#m"
+  },
+  {
+   "secao": "refrao6",
+   "inicio_s": 230.05,
+   "fim_s": 231.8,
+   "acorde": "E"
+  },
+  {
+   "secao": "refrao6",
+   "inicio_s": 231.8,
+   "fim_s": 233.25,
+   "acorde": "B"
+  },
+  {
+   "secao": "refrao6",
+   "inicio_s": 233.25,
+   "fim_s": 234.7,
+   "acorde": "F#"
+  },
+  {
+   "secao": "refrao6",
+   "inicio_s": 234.7,
+   "fim_s": 237.7,
+   "acorde": "C#m"
+  }
+ ]
+}

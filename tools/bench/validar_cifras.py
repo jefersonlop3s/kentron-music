@@ -87,6 +87,29 @@ def nome_pelo_tom_app(nome, tom):
     return NOMES[raiz] + q
 
 
+def transpor(nome, semitons):
+    """Transpõe um acorde (raiz e baixo da barra) em semitons, mantendo o sufixo.
+
+    Serve para comparar uma cifra escrita em forma de capotraste (ex.: G com
+    capotraste 4 soa B) com o tom que o motor entrega. `referencia.json` pode
+    declarar `"transposicao_semitons": 4` (ou o CLI passar `--transpor 4`).
+    """
+    if not semitons:
+        return nome
+    partes = nome.split("/")
+    saida = []
+    for i, parte in enumerate(partes):
+        d = dividir(parte.strip())
+        if d is None:
+            saida.append(parte)
+            continue
+        raiz, sufixo = d
+        nova = NOMES[(raiz + semitons) % 12]
+        # baixo da barra mantém o acidente se não houver sufixo; o resto preserva o sufixo
+        saida.append(nova + sufixo if i == 0 else nova)
+    return "/".join(saida)
+
+
 def simples(nome, tom):
     """Normaliza para (raiz, qualidade_simples M/m/outro)."""
     nome = nome_pelo_tom_app(nome, tom)
@@ -105,8 +128,9 @@ def simples(nome, tom):
     return NOMES[raiz], q
 
 
-def avaliar(referencia, relatorio):
+def avaliar(referencia, relatorio, transpor_semitons=None):
     tom = tom_do_relatorio(relatorio)
+    desloc = referencia.get("transposicao_semitons", 0) if transpor_semitons is None else transpor_semitons
     acordes = relatorio.get("chords", [])
     # função que acha o trecho ativo no instante
     inicios = [c["inicio_s"] for c in acordes]
@@ -135,7 +159,7 @@ def avaliar(referencia, relatorio):
     for ev in referencia["acordes"]:
         ini, fim = ev["inicio_s"], ev["fim_s"]
         duracao = fim - ini
-        alvo_r, alvo_q = simples(ev["acorde"], tom)
+        alvo_r, alvo_q = simples(transpor(ev["acorde"], desloc), tom)
         alvo = (alvo_r, alvo_q)
         sec = por_secao.setdefault(
             ev["secao"],
@@ -223,10 +247,12 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--referencia", required=True)
     ap.add_argument("--relatorio", required=True)
+    ap.add_argument("--transpor", type=int, default=None,
+                    help="transpõe os acordes da referência (sobrepõe transposicao_semitons)")
     args = ap.parse_args()
     ref = json.load(open(args.referencia, encoding="utf-8"))
     r = json.load(open(args.relatorio, encoding="utf-8"))
-    tom, total, ar, ab, (ac, am), por_secao, erros, seqs = avaliar(ref, r)
+    tom, total, ar, ab, (ac, am), por_secao, erros, seqs = avaliar(ref, r, args.transpor)
     seq_media = sum(v[0] for v in seqs.values()) / max(1, len(seqs))
     print(
         f"obra: {ref.get('obra')} · tom do relatório: {tom} · {total:.1f} s avaliados\n"
