@@ -9,7 +9,9 @@
 //! **Não altera `analisar`, `notacao::transcrever` nem a ponte FFI.** É um
 //! instrumento declarado na ADR-0041 (aceita pelo dono em 2026-12-16) e no
 //! `models/MANIFEST.toml`; a adoção no produto depende de medir contra
-//! gabarito próprio e do gate de abstenção/confiança.
+//! gabarito próprio e do gate de abstenção/confiança. Desde 2026-12-16 é
+//! consumido pelo caminho diagnóstico [`crate::notacao::transcrever_polifonico`]
+//! (`--musicxml-polifonico`), que junta esta transcrição à grade contínua.
 //!
 //! Pipeline (espelha `basic_pitch.inference` + `note_creation`):
 //! 1. reamostra o mono do motor para 22.050 Hz;

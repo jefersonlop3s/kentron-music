@@ -2288,6 +2288,28 @@ pub struct GradeContinua {
     pub compassos_estimados: usize,
 }
 
+impl GradeContinua {
+    /// Portão de confiança da grade contínua (para notação diagnóstico).
+    ///
+    /// Exige compasso decidido (`2..=6`), margem sobre o rival dentro de
+    /// [`MARGEM_MINIMA`] e maioria dos blocos de 50 pulsos votando no mesmo
+    /// compasso. No *Take Five* real: margem 0,157 e 17/23 blocos em 5/4 →
+    /// confiável; em `0868_puton` (margem 0,008) ou votação dividida → não.
+    #[must_use]
+    pub fn confiavel(&self) -> bool {
+        let total = self.votos_dos_blocos.len();
+        let votos = self
+            .votos_dos_blocos
+            .iter()
+            .filter(|&&k| k == self.batidas_por_compasso)
+            .count();
+        (2..=6).contains(&self.batidas_por_compasso)
+            && self.margem_compasso >= MARGEM_MINIMA
+            && total > 0
+            && votos * 2 > total
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -3277,6 +3299,37 @@ mod tests {
                 "compasso {compasso}: votos {:?}",
                 grade.votos_dos_blocos
             );
+            assert!(
+                grade.confiavel(),
+                "compasso {compasso}: grade deveria ser confiável"
+            );
         }
+    }
+
+    #[test]
+    fn grade_continua_abstem_sem_margem_ou_sem_maioria_de_blocos() {
+        let mut grade = GradeContinua {
+            batidas_s: (0..40).map(|i| i as f32 * 0.5).collect(),
+            bpm_mediano: 120.0,
+            periodo_mediano_s: 0.5,
+            periodo_min_s: 0.5,
+            periodo_max_s: 0.5,
+            batidas_por_compasso: 4,
+            fase_compasso: 0,
+            margem_compasso: 0.2,
+            escore_compasso: 0.4,
+            escores_por_compasso: vec![0.0; 6],
+            votos_dos_blocos: vec![4, 4, 4, 5],
+            compassos_estimados: 10,
+        };
+        assert!(grade.confiavel());
+        grade.margem_compasso = 0.01;
+        assert!(!grade.confiavel(), "margem abaixo do mínimo deve abster");
+        grade.margem_compasso = 0.2;
+        grade.votos_dos_blocos = vec![4, 4, 5, 5];
+        assert!(!grade.confiavel(), "maioria dividida deve abster");
+        grade.votos_dos_blocos = vec![4, 4, 4, 4];
+        grade.batidas_por_compasso = 0;
+        assert!(!grade.confiavel(), "compasso 0 deve abster");
     }
 }

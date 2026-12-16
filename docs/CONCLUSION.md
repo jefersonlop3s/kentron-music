@@ -1,5 +1,17 @@
 # Conclusões · Kentron Music Hub
 
+## R4 · Take Five real: primeira partitura polifônica (MusicXML) pela grade contínua (2026-12-16)
+
+**Status:** 🟢 **o motor gera uma partitura de piano da gravação real** (diagnóstica) — 224 compassos de 5/4 em MusicXML; ainda **sem gabarito de notas do áudio real**, com limites declarados e fora da ponte/`ScorePage`.
+
+**O que entrou:** `notacao::transcrever_polifonico(audio, titulo, modelo, limiares) -> TranscricaoPolifonica` e o CLI `mir <audio> --musicxml-polifonico [--modelo <caminho>] [--perfil medido|oficial]`. A peça nova é a **grade contínua → notação simbólica**: `GradeContinua::confiavel()` (compasso 2..=6, margem ≥ `MARGEM_MINIMA` e maioria dos blocos de 50 pulsos no compasso), `portao_polifonico` (grade confiável + ≥ 1 nota + densidade ≤ **10 notas/s**) e `montar_partitura_polifonica` — cada pulso rastreado vira semínima (4 ticks; 5/4 = 20 ticks por barra), o tempo é interpolado linearmente entre batidas consecutivas (acompanha o tempo variável), nota que atravessa a barra é cortada e contada, o BPM da partitura é o mediano da grade, `Instrumento::Piano` sem tablatura, `Partitura::validar()` + `musicxml::write` + round-trip pelo parser.
+
+**Medido no Take Five real (`tmp/takefive/WmGFM0j-fus.wav`, 403,2 s, perfil medido):** **224 compassos de 5/4**, BPM mediano **166,7**, **2.450 notas** notadas de 2.450 detectadas (perfil oficial: 3.584), **0 fora da grade**, **271 cortadas** no compasso, **704 baixa confiança** (amplitude < 0,5 — contadas, não filtradas), margem da grade **0,157** e **17/23 blocos**; as 4 primeiras barras ficam vazias porque o áudio está em silêncio/ruído até ~9,8 s. MusicXML escrito com 224 medidas, `<time>5/4</time>`, `<divisions>4</divisions>`, 2.450 `<note>`. **Abstenção:** ruído branco/rosa e silêncio saem com erro; testes cobrem margem insuficiente, minoria de blocos, sem notas e densidade > 10/s (medido: silêncio/ruídos 0 notas; misturas reais 1,4–2,3 notas/s; Take Five 6,1 notas/s).
+
+**Provas:** `mir_engine` **304** no total (2 ignorados), novos `transcricao_polifonica_mapeia_notas_na_grade_continua_5_4` (com round-trip MusicXML), `transcricao_polifonica_abstem_quando_grade_ou_notas_falham` e `grade_continua_abstem_sem_margem_ou_sem_maioria_de_blocos`; `clippy -D warnings`, `fmt`, `cargo check -p kentron_ffi` limpos.
+
+**Limites declarados:** a acurácia das notas no áudio real **não** tem gabarito (só nos 4 gabaritos de amostras reais, F1 médio 0,83); o tempo variável **não** é escrito no MusicXML (vai o BPM mediano), notas cortadas não geram ligaduras e 704 notas são de baixa confiança; `notacao::transcrever` (cifra+baixo), `analisar` e `--musicxml` permanecem intactos; nada em FFI/`ScorePage`; o peso segue fora do app. **Próximo:** confrontar a partitura com referência/ouvido do dono, calibrar confiança por nota e decidir a integração na ponte/`ScorePage`.
+
 ## R4 · Basic Pitch: gabarito próprio e perfil medido (F1 médio 0,72 → 0,83) (2026-12-16)
 
 **Status:** 🟡 **gabarito próprio e perfil medido entregues**; ainda falta o gate de abstenção/confiança e a integração na notação.

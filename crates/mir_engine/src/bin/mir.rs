@@ -9,6 +9,7 @@
 //! cargo run -p mir_engine -- musica.wav --compasso-janela 24            # compasso local por janelas (solo/tempo variável)
 //! cargo run -p mir_engine -- musica.wav --grade-continua                 # pulsos rastreados + compasso (tempo variável)
 //! cargo run -p mir_engine -- musica.wav --notas-polifonicas             # notas polifônicas (Basic Pitch ONNX, spike)
+//! cargo run -p mir_engine -- musica.wav --musicxml-polifonico            # partitura de piano: grade contínua + notas (diagnóstico)
 //! cargo run -p mir_engine -- musica.wav --musicxml                      # partitura (cifra + grade + linha)
 //! cargo run -p mir_engine -- musica.wav --atex                          # tablatura de contrabaixo (GPIF)
 //! cargo run -p mir_engine -- musica.wav --chordpro                      # cifra (só acordes)
@@ -454,7 +455,7 @@ fn main() -> ExitCode {
                 return explicar_letra_por_ficha(&titulo, ano_corrente);
             }
             eprintln!(
-                "uso: mir <arquivo.wav> [--json|--chordpro|--musicxml|--atex|--compasso-janela <s> [--passo <s>]|--grade-continua|--notas-polifonicas [--modelo <caminho>] [--perfil medido|oficial]|--frases-vocais|--afinacao [--afinacao-hz hz,hz,...]|--pecas] \
+                "uso: mir <arquivo.wav> [--json|--chordpro|--musicxml|--atex|--musicxml-polifonico [--modelo <caminho>] [--perfil medido|oficial]|--compasso-janela <s> [--passo <s>]|--grade-continua|--notas-polifonicas [--modelo <caminho>] [--perfil medido|oficial]|--frases-vocais|--afinacao [--afinacao-hz hz,hz,...]|--pecas] \
                  [--letra arquivo | --hino titulo] [--licenca texto] [--gravacao \"desc|ano|titular\"] \
                  [--extraida-por nome] [--stems dir] [--manter-cauda] | --listar-hinos | --auditar-corpus | --ficha \"campos\" | \
                  --listar-fichas | --ficha-hino \"hinário|número\" | --auditar-fichas"
@@ -764,6 +765,72 @@ fn main() -> ExitCode {
                 n.midi,
                 n.amplitude
             );
+        }
+        return ExitCode::SUCCESS;
+    }
+
+    // Partitura polifônica (piano): grade contínua + Basic Pitch → MusicXML.
+    // Diagnóstico; não altera `--musicxml` (cifra + linha do baixo).
+    if args.iter().any(|a| a == "--musicxml-polifonico") {
+        if args.iter().any(|a| a == "--musicxml" || a == "--atex") {
+            eprintln!("escolha uma saída: --musicxml-polifonico, --musicxml ou --atex");
+            return ExitCode::FAILURE;
+        }
+        let perfil = valor_de("--perfil").unwrap_or_else(|| "medido".to_owned());
+        let limiares = match perfil.as_str() {
+            "medido" => mir_engine::pitch_polifonico::Limiares::medido(),
+            "oficial" => mir_engine::pitch_polifonico::Limiares::oficial(),
+            outro => {
+                eprintln!("erro: --perfil desconhecido {outro:?} (use medido ou oficial)");
+                return ExitCode::FAILURE;
+            }
+        };
+        let modelo = valor_de("--modelo")
+            .map(std::path::PathBuf::from)
+            .unwrap_or_else(mir_engine::pitch_polifonico::caminho_padrao);
+        let titulo = audio
+            .metadados
+            .get("title")
+            .or_else(|| audio.metadados.get("Title"))
+            .cloned()
+            .unwrap_or_else(|| {
+                caminho.file_stem().map_or_else(
+                    || "sem título".to_owned(),
+                    |s| s.to_string_lossy().into_owned(),
+                )
+            });
+        let transcricao = match mir_engine::notacao::transcrever_polifonico(
+            &audio, &titulo, &modelo, &limiares,
+        ) {
+            Ok(t) => t,
+            Err(erro) => {
+                eprintln!("erro na notação polifônica: {erro}");
+                return ExitCode::FAILURE;
+            }
+        };
+        match notation_bundle::musicxml::write(&transcricao.partitura) {
+            Ok(texto) => {
+                print!("{texto}");
+                eprintln!(
+                    "notação polifônica ({perfil}): {} compasso(s) de {}/{} · BPM {:.1} · {} nota(s) notada(s) de {} detectada(s) · {} fora da grade · {} cortada(s) no compasso · {} baixa confiança · grade margem {:.3}, {}/{} bloco(s)",
+                    transcricao.partitura.compassos.len(),
+                    transcricao.partitura.compasso.0,
+                    transcricao.partitura.compasso.1,
+                    transcricao.partitura.bpm,
+                    transcricao.notas_notadas,
+                    transcricao.notas_detectadas,
+                    transcricao.notas_fora_da_grade,
+                    transcricao.notas_cortadas_no_compasso,
+                    transcricao.notas_baixa_confianca,
+                    transcricao.margem_grade,
+                    transcricao.votos_do_compasso,
+                    transcricao.total_de_blocos,
+                );
+            }
+            Err(erro) => {
+                eprintln!("erro ao escrever a notação polifônica: {erro}");
+                return ExitCode::FAILURE;
+            }
         }
         return ExitCode::SUCCESS;
     }

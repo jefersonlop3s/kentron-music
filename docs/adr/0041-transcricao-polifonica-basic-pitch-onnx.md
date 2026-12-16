@@ -113,7 +113,11 @@ eventos (faixa MIDI 38–99) contra 3.584 do oficial (27–99). O gabarito é de
 amostras reais encadeadas, não de performance humana nem mix; ainda faltam mais
 material e o gate de abstenção/confiança antes da integração — nada entrou em
 `analisar`/notação/FFI/`ScorePage`. Detalhes em `docs/PENDING.md` e no insight
-§24.
+§24. Em 2026-12-16 o rastreador passou a ser consumido pelo caminho diagnóstico
+`notacao::transcrever_polifonico`/`--musicxml-polifonico`, que usa a grade
+contínua para gerar a primeira partitura polifônica (224 compassos de 5/4,
+2.450 notas) do *Take Five* real — ainda sem gabarito de notas do áudio real e
+fora da ponte/`ScorePage` (ver insight §25).
 
 ## Referências
 
