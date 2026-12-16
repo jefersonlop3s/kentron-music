@@ -27,6 +27,15 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### opencode/r4-c-renderer — R4 C: renderer S5 na ScorePage (partitura/tablatura da notação do motor)
+- **Início**: 2026-12-16 00:58 (UTC) · **Última atualização**: 2026-12-16 00:58 (UTC)
+- **Repositórios**: app-music · **Branches**: `opencode/r4-c-renderer` (a partir de `main` `a66a2e8`) · **Worktrees**: nenhum
+- **Demanda**: R4 de partituras/tablaturas, corte **C**: renderer da partitura/tablatura na `ScorePage`, ligando a notação do motor (B) à tela; registrar também o pedido do dono de rastreador de pitch polifônico/peso ONNX como pauta própria (não neste corte).
+- **Paths sob edição**: `crates/kentron_ffi/src/bridge.rs` (função/DTO `notacao_da_analise`), `apps/kentron_app/lib/src/rust/**` (bindings regerados), `apps/kentron_app/lib/src/stage/score_page.dart`, novo renderer em `apps/kentron_app/lib/src/stage/**`, uma chamada em `apps/kentron_app/lib/src/stage/audio_import_page.dart`, `apps/kentron_app/test/score_page_test.dart` (e teste de ponte), `packages/core_l10n/lib/l10n/app_*.arb` (chaves `score*` novas), `docs/audit/**` (relatório da ponte), `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`, `docs/insights/**`.
+- **Nota de convivência**: a sessão da fatia 3 da ADR-0040 declarou `crates/kentron_ffi/src/bridge.rs`, `lib/src/rust/**` e ARBs; vou tocar só o necessário e integrar por `.agents/integrar.sh` depois de trazer a `main` atualizada. Chaves ARB novas usam prefixo `score*` para não colidir.
+- **Status**: em andamento — renderer nativo em Dart (CustomPainter) consumindo `NotacaoResumo` do motor (partitura com pauta, compassos, acordes e notas; aba de tablatura com corda/traste da afinação de contrabaixo), com abstenção quando o motor não tem grade confiável.
+- **PRs**: nenhum.
+
 ### agente/pareamento-qr — Pareamento da banda por QR com aprovação do líder e sessão cifrada (ADR-0037, E-006 F5.11/F5.12)
 - **Início**: 2026-12-14 15:13 (UTC) · **Última atualização**: 2026-12-16 00:47 (UTC)
 - **Repositórios**: app-music · **Branches**: `claude/repo-analysis-setup-7f04db` · **Worktrees**: `.claude/worktrees/repo-analysis-setup-7f04db`
