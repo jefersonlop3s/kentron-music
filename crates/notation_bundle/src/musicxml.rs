@@ -22,6 +22,7 @@ use quick_xml::Reader;
 use quick_xml::events::Event;
 
 use crate::chordpro::{ChordPlacement, Line, Section, Song};
+use crate::notacao::escapar_xml;
 use std::collections::HashMap;
 
 // ---------------------------------------------------------------------------
@@ -64,6 +65,286 @@ pub fn parse(input: &str) -> Result<Song, String> {
 /// Same as [`parse`].
 pub fn parse_part(input: &str, part_index: Option<usize>) -> Result<Song, String> {
     parse_score(input, part_index)
+}
+
+// ---------------------------------------------------------------------------
+// Writer: Partitura -> MusicXML score-partwise
+// ---------------------------------------------------------------------------
+
+/// Escreve uma [`Partitura`] em MusicXML 4.0 `score-partwise`.
+///
+/// O que sai é uma pauta de **cifra com linha** (ou só cifra, quando os eventos
+/// não têm notas): acordes como `<harmony>`, notas como `<note>` com altura e
+/// duração em ticks (`divisions = 4`, semicolcheia), compasso/pulso em
+/// `<attributes>` e andamento em `<direction>`. A saída é validada antes de
+/// escrever e é lida de volta por [`parse`] — o escritor não inventa acorde que
+/// o parser não reconheça.
+///
+/// # Errors
+///
+/// Modelo inválido ([`Partitura::validar`]), compasso sem figura de nota,
+/// cifra fora do vocabulário do parser (`C`, `Am7`, `C/E`…) ou duração zero
+/// numa nota.
+pub fn write(partitura: &crate::notacao::Partitura) -> Result<String, String> {
+    use crate::notacao::{EventoNotado, TICKS_POR_SEMINIMA};
+    use std::fmt::Write as _;
+
+    partitura.validar()?;
+    let ticks_barra = partitura.ticks_da_barra()?;
+    let mut out = String::new();
+    out.push_str("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
+    out.push_str(
+        "<!DOCTYPE score-partwise PUBLIC \"-//Recordare//DTD MusicXML 4.0 Partwise//EN\" \
+         \"http://www.musicxml.org/dtds/partwise.dtd\">\n",
+    );
+    out.push_str("<score-partwise version=\"4.0\">\n");
+    let _ = writeln!(
+        out,
+        "  <work><work-title>{}</work-title></work>",
+        escapar_xml(&partitura.titulo)
+    );
+    if let Some(artista) = &partitura.artista {
+        let _ = writeln!(
+            out,
+            "  <identification><creator type=\"composer\">{}</creator></identification>",
+            escapar_xml(artista)
+        );
+    }
+    let _ = writeln!(
+        out,
+        "  <part-list><score-part id=\"P1\"><part-name>{}</part-name></score-part></part-list>",
+        escapar_xml(&partitura.instrumento.nome)
+    );
+    out.push_str("  <part id=\"P1\">\n");
+    if partitura.compassos.is_empty() {
+        let _ = writeln!(
+            out,
+            "    <measure number=\"1\"><attributes><divisions>{TICKS_POR_SEMINIMA}</divisions>\
+             <time><beats>{}</beats><beat-type>{}</beat-type></time></attributes></measure>",
+            partitura.compasso.0, partitura.compasso.1
+        );
+    }
+    for (indice, compasso) in partitura.compassos.iter().enumerate() {
+        let numero = indice + 1;
+        let _ = writeln!(out, "    <measure number=\"{numero}\">");
+        if indice == 0 {
+            let _ = writeln!(
+                out,
+                "      <attributes><divisions>{TICKS_POR_SEMINIMA}</divisions>"
+            );
+            if let Some(tom) = &partitura.tom {
+                if let Some(quintas) = crate::notacao::quintas_do_tom(tom) {
+                    let _ = writeln!(out, "        <key><fifths>{quintas}</fifths></key>");
+                }
+            }
+            let _ = writeln!(
+                out,
+                "        <time><beats>{}</beats><beat-type>{}</beat-type></time>",
+                partitura.compasso.0, partitura.compasso.1
+            );
+            out.push_str("      </attributes>\n");
+            let _ = writeln!(
+                out,
+                "      <direction placement=\"above\"><direction-type><metronome>\
+                 <beat-unit>quarter</beat-unit><per-minute>{:.0}</per-minute></metronome>\
+                 </direction-type><sound tempo=\"{:.2}\"/></direction>",
+                partitura.bpm, partitura.bpm
+            );
+        }
+        let mut eventos: Vec<&EventoNotado> = compasso.eventos.iter().collect();
+        eventos.sort_by_key(|e| (e.inicio_ticks, !e.notas.is_empty()));
+        let mut cursor = 0u32;
+        for evento in eventos {
+            if evento.inicio_ticks < cursor {
+                let _ = writeln!(
+                    out,
+                    "      <backup><duration>{}</duration></backup>",
+                    cursor - evento.inicio_ticks
+                );
+                cursor = evento.inicio_ticks;
+            }
+            if evento.inicio_ticks > cursor {
+                let _ = writeln!(
+                    out,
+                    "      <forward><duration>{}</duration></forward>",
+                    evento.inicio_ticks - cursor
+                );
+                cursor = evento.inicio_ticks;
+            }
+            if let Some(acorde) = &evento.acorde {
+                out.push_str(&harmony_xml(acorde)?);
+            }
+            if !evento.notas.is_empty() {
+                for (i, nota) in evento.notas.iter().enumerate() {
+                    out.push_str(&note_xml(nota, evento.duracao_ticks, i > 0));
+                }
+                cursor = evento.inicio_ticks + evento.duracao_ticks;
+            }
+        }
+        if cursor < ticks_barra {
+            let _ = writeln!(
+                out,
+                "      <forward><duration>{}</duration></forward>",
+                ticks_barra - cursor
+            );
+        }
+        out.push_str("    </measure>\n");
+    }
+    out.push_str("  </part>\n</score-partwise>\n");
+    Ok(out)
+}
+
+#[derive(Debug, Clone, Copy)]
+struct AcordeXml {
+    passo: char,
+    alter: i32,
+    kind: &'static str,
+    baixo: Option<(char, i32)>,
+}
+
+fn sufixo_para_kind(sufixo: &str) -> Option<&'static str> {
+    Some(match sufixo {
+        "" => "major",
+        "m" => "minor",
+        "dim" => "diminished",
+        "aug" => "augmented",
+        "7" => "dominant",
+        "maj7" => "major-seventh",
+        "m7" => "minor-seventh",
+        "dim7" => "diminished-seventh",
+        "aug7" => "augmented-seventh",
+        "sus4" => "suspended-fourth",
+        "sus2" => "suspended-second",
+        "maj9" => "major-ninth",
+        "m9" => "minor-ninth",
+        "9" | "7(9)" => "dominant-ninth",
+        "m6" => "minor-sixth",
+        "6" => "major-sixth",
+        "11" => "dominant-11th",
+        "maj13" => "major-13th",
+        "m13" => "minor-13th",
+        "13" => "dominant-13th",
+        "5" => "power",
+        "m(maj7)" => "minor-major",
+        "7sus4" => "dominant-sus4",
+        _ => return None,
+    })
+}
+
+fn consumir_nota(
+    chars: &mut std::iter::Peekable<std::str::Chars<'_>>,
+) -> Result<(char, i32), String> {
+    let passo = chars
+        .next()
+        .filter(|c| "ABCDEFG".contains(c.to_ascii_uppercase()))
+        .map(|c| c.to_ascii_uppercase())
+        .ok_or_else(|| "nota sem passo A–G".to_owned())?;
+    let alter = match chars.peek() {
+        Some('#') | Some('♯') => {
+            chars.next();
+            1
+        }
+        Some('b') | Some('♭') => {
+            chars.next();
+            -1
+        }
+        _ => 0,
+    };
+    Ok((passo, alter))
+}
+
+fn nome_de_nota_xml(texto: &str) -> Result<(char, i32), String> {
+    let mut chars = texto.chars().peekable();
+    let (passo, alter) =
+        consumir_nota(&mut chars).map_err(|erro| format!("cifra {texto:?}: {erro}"))?;
+    if chars.next().is_some() {
+        return Err(format!("cifra {texto:?}: resto não reconhecido"));
+    }
+    Ok((passo, alter))
+}
+
+fn separar_acorde(acorde: &str) -> Result<AcordeXml, String> {
+    let texto = acorde.trim();
+    let (corpo, baixo) = match texto.split_once('/') {
+        Some((c, b)) => (c, Some(nome_de_nota_xml(b.trim())?)),
+        None => (texto, None),
+    };
+    let mut chars = corpo.chars().peekable();
+    let (passo, alter) =
+        consumir_nota(&mut chars).map_err(|erro| format!("cifra {acorde:?}: {erro}"))?;
+    let sufixo: String = chars.collect();
+    let kind = sufixo_para_kind(&sufixo).ok_or_else(|| {
+        format!("cifra {acorde:?}: sufixo {sufixo:?} sem representação no MusicXML do Kentron")
+    })?;
+    Ok(AcordeXml {
+        passo,
+        alter,
+        kind,
+        baixo,
+    })
+}
+
+fn harmony_xml(acorde: &str) -> Result<String, String> {
+    let a = separar_acorde(acorde)?;
+    let mut out = String::new();
+    out.push_str("      <harmony><root><root-step>");
+    out.push(a.passo);
+    out.push_str("</root-step>");
+    if a.alter != 0 {
+        out.push_str(&format!("<root-alter>{}</root-alter>", a.alter));
+    }
+    out.push_str(&format!("</root><kind>{}</kind>", a.kind));
+    if let Some((passo, alter)) = a.baixo {
+        out.push_str(&format!("<bass><bass-step>{passo}</bass-step>"));
+        if alter != 0 {
+            out.push_str(&format!("<bass-alter>{alter}</bass-alter>"));
+        }
+        out.push_str("</bass>");
+    }
+    out.push_str("</harmony>\n");
+    Ok(out)
+}
+
+fn note_xml(nota: &crate::notacao::NotaNotada, duracao: u32, em_acorde: bool) -> String {
+    let midi = u16::from(nota.midi);
+    let classe = (midi % 12) as usize;
+    let (passo, alter) = [
+        ('C', 0),
+        ('C', 1),
+        ('D', 0),
+        ('D', 1),
+        ('E', 0),
+        ('F', 0),
+        ('F', 1),
+        ('G', 0),
+        ('G', 1),
+        ('A', 0),
+        ('A', 1),
+        ('B', 0),
+    ][classe];
+    let oitava = i32::from(nota.midi) / 12 - 1;
+    let tipo = match duracao {
+        1 => "<type>16th</type>",
+        2 => "<type>eighth</type>",
+        4 => "<type>quarter</type>",
+        8 => "<type>half</type>",
+        16 => "<type>whole</type>",
+        _ => "",
+    };
+    let mut out = String::new();
+    out.push_str("      <note>");
+    if em_acorde {
+        out.push_str("<chord/>");
+    }
+    out.push_str("<pitch>");
+    out.push_str(&format!("<step>{passo}</step>"));
+    if alter != 0 {
+        out.push_str(&format!("<alter>{alter}</alter>"));
+    }
+    out.push_str(&format!("<octave>{oitava}</octave></pitch>"));
+    out.push_str(&format!("<duration>{duracao}</duration>{tipo}"));
+    out.push_str("</note>\n");
+    out
 }
 
 // ---------------------------------------------------------------------------
@@ -586,6 +867,10 @@ impl ScorePartParser {
         let mut _depth = 0usize;
         let mut text = String::new();
         let mut measure_time: f64 = 0.0;
+        // Posição absoluta do início do compasso corrente, em semínimas: os
+        // eventos são ordenados por `time`, então a harmonia do segundo
+        // compasso não pode colidir com a do primeiro (ambas começariam em 0).
+        let mut measure_offset: f64 = 0.0;
         let mut meas_div: f64 = 1.0;
         let mut _key_fifths: Option<i32> = None;
 
@@ -771,6 +1056,18 @@ impl ScorePartParser {
                             in_measure = false;
                         }
                         "measure" => {
+                            if in_measure {
+                                measure_offset += self
+                                    .metadata
+                                    .get("time")
+                                    .and_then(|t| {
+                                        let (n, d) = t.split_once('/')?;
+                                        let n: f64 = n.parse().ok()?;
+                                        let d: f64 = d.parse().ok()?;
+                                        (d > 0.0).then_some(n * 4.0 / d)
+                                    })
+                                    .unwrap_or(4.0);
+                            }
                             in_measure = false;
                         }
                         "attributes" => {
@@ -818,7 +1115,7 @@ impl ScorePartParser {
                             );
                             if !chord.is_empty() {
                                 self.events.push(PosEvent {
-                                    time: measure_time,
+                                    time: measure_offset + measure_time,
                                     kind: PosEventKind::Harmony(chord),
                                 });
                             }

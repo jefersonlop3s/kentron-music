@@ -358,6 +358,139 @@ pub fn parse(input: &str) -> Result<Song, String> {
 }
 
 // ---------------------------------------------------------------------------
+// Writer: Partitura -> GPIF (ATEX) com tablatura
+// ---------------------------------------------------------------------------
+
+/// Escreve uma [`Partitura`] em **GPIF** (o XML do ATEX/AlphaTab) com a
+/// tablatura nas cordas do instrumento.
+///
+/// Cada evento com notas vira um `<Beat>` com `<Note>` de `String`, `Fret` e
+/// `Pitch`; a afinação vai em `Tuning/Pitches` (MIDI, da mais grave para a mais
+/// aguda), e a numeração de corda é a do GPIF (1 = mais aguda). Eventos só de
+/// acorde não viram batida — a cifra fica no MusicXML. A validação é alta:
+/// sem afinação, sem notas ou com corda/traste que não fecha o `Pitch` a
+/// escrita recusa.
+///
+/// # Errors
+///
+/// Modelo inválido, tablatura sem afinação, partitura sem compassos ou sem
+/// nenhuma nota, ou nota sem corda/traste.
+pub fn write(partitura: &crate::notacao::Partitura) -> Result<String, String> {
+    use crate::notacao::escapar_xml;
+    use std::fmt::Write as _;
+
+    partitura.validar()?;
+    let cordas = partitura
+        .instrumento
+        .cordas
+        .as_ref()
+        .ok_or_else(|| "tablatura exige afinação no instrumento".to_owned())?;
+    if partitura.compassos.is_empty() {
+        return Err("tablatura sem compassos".to_owned());
+    }
+    let tem_notas = partitura
+        .compassos
+        .iter()
+        .any(|c| c.eventos.iter().any(|e| !e.notas.is_empty()));
+    if !tem_notas {
+        return Err(
+            "tablatura sem notas — o acorde sozinho vai para a partitura (MusicXML)".to_owned(),
+        );
+    }
+    let mut out = String::new();
+    out.push_str("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<GPIF>\n");
+    let _ = writeln!(
+        out,
+        "<Score><Title>{}</Title>",
+        escapar_xml(&partitura.titulo)
+    );
+    if let Some(artista) = &partitura.artista {
+        let _ = writeln!(out, "<Artist>{}</Artist>", escapar_xml(artista));
+    }
+    out.push_str("<Words/><Music/></Score>\n");
+    let _ = writeln!(
+        out,
+        "<MasterTrack><Tracks>0</Tracks><Automations><Automation><Type>Tempo</Type>\
+         <Value>{:.0} 2</Value></Automation></Automations></MasterTrack>",
+        partitura.bpm
+    );
+    let quintas = partitura
+        .tom
+        .as_deref()
+        .and_then(crate::notacao::quintas_do_tom)
+        .unwrap_or(0);
+    out.push_str("<MasterBars>\n");
+    for (i, _) in partitura.compassos.iter().enumerate() {
+        let _ = writeln!(
+            out,
+            "<MasterBar id=\"{i}\"><KeyAccidentals>{quintas}</KeyAccidentals><KeyMode>0</KeyMode>\
+             <TimeNumerator>{}</TimeNumerator><TimeDenominator>{}</TimeDenominator></MasterBar>",
+            partitura.compasso.0, partitura.compasso.1
+        );
+    }
+    out.push_str("</MasterBars>\n");
+    let _ = writeln!(
+        out,
+        "<Tracks><Track id=\"0\"><Name>{}</Name><Staves><Staff id=\"0\"><Properties>\
+         <Property name=\"Tuning\"><Pitches>{}</Pitches></Property>\
+         </Properties></Staff></Staves></Track></Tracks>",
+        escapar_xml(&partitura.instrumento.nome),
+        cordas
+            .iter()
+            .map(u8::to_string)
+            .collect::<Vec<_>>()
+            .join(" ")
+    );
+    out.push_str("<Bars>\n");
+    let mut beat_id = 0u32;
+    let mut note_id = 0u32;
+    for (indice_barra, compasso) in partitura.compassos.iter().enumerate() {
+        let _ = writeln!(
+            out,
+            "<Bar id=\"{indice_barra}\"><Voices><Voice id=\"0\"><Beats>"
+        );
+        let mut eventos: Vec<&crate::notacao::EventoNotado> = compasso
+            .eventos
+            .iter()
+            .filter(|e| !e.notas.is_empty())
+            .collect();
+        eventos.sort_by_key(|e| e.inicio_ticks);
+        for evento in eventos {
+            let _ = writeln!(
+                out,
+                "<Beat id=\"{beat_id}\"><Duration>{}</Duration><Dynamic>f</Dynamic><Notes>",
+                evento.duracao_ticks
+            );
+            for nota in &evento.notas {
+                let corda = nota.corda.ok_or_else(|| {
+                    format!("compasso {indice_barra}: nota sem corda na tablatura")
+                })?;
+                let traste = nota.traste.ok_or_else(|| {
+                    format!("compasso {indice_barra}: nota sem traste na tablatura")
+                })?;
+                let _ = writeln!(
+                    out,
+                    "<Note id=\"{note_id}\"><Properties>\
+                     <Property name=\"String\"><String>{corda}</String></Property>\
+                     <Property name=\"Fret\"><Fret>{traste}</Fret></Property>\
+                     <Property name=\"Pitch\"><Pitch>{}</Pitch></Property>\
+                     </Properties></Note>",
+                    nota.midi
+                );
+                note_id += 1;
+            }
+            out.push_str("</Notes></Beat>\n");
+            beat_id += 1;
+        }
+        out.push_str("</Beats></Voice></Voices></Bar>\n");
+    }
+    out.push_str("</Bars>\n");
+    out.push_str("<Rhythms><Rhythm id=\"0\"><NoteValue>Quarter</NoteValue></Rhythm></Rhythms>\n");
+    out.push_str("</GPIF>\n");
+    Ok(out)
+}
+
+// ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
 
