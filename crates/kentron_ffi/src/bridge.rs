@@ -43,6 +43,24 @@ pub struct CompassoResumo {
     pub nivel_ambiguo_batidas: Option<u32>,
 }
 
+/// A **grade rítmica expressiva** (ADR-0042) no formato da tela: BPM local,
+/// faixa de período, compasso/tatum e confiança. `None` quando nem percussão
+/// nem harmonia sustentaram um pulso (a tela não mostra grade inventada).
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct GradeRitmicaResumo {
+    /// `mix+percussao`, `stem+percussao` ou `harmonia_fallback`.
+    pub fonte: String,
+    pub bpm_mediano: f32,
+    pub periodo_min_s: f32,
+    pub periodo_max_s: f32,
+    pub batidas_por_compasso: u8,
+    pub fase_compasso: u8,
+    pub tatum_divisor: u8,
+    pub confianca: f32,
+    pub batidas: u32,
+    pub compassos: usize,
+}
+
 /// O centro tonal por perfil (ADR-0014), com a segunda opção e a fragilidade.
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct TonalidadeResumo {
@@ -82,6 +100,14 @@ pub struct TrechoAcorde {
     /// avançado o mostra em outra cor, o simplificado o absorve.
     #[serde(default)]
     pub micro: bool,
+    /// Posição do início no compasso expressivo, em batidas (0 = tempo 1;
+    /// 2,5 = `3&`). `None` quando não há grade.
+    #[serde(default)]
+    pub posicao_compasso: Option<f32>,
+    /// Offset expressivo do início em fração de tatum (negativo = push;
+    /// positivo = laid-back), preservado sem quantizar.
+    #[serde(default)]
+    pub deslocamento_tatum: Option<f32>,
 }
 
 /// Uma extensão do acorde com a evidência (espelho de `chords::Extensao`).
@@ -240,6 +266,10 @@ pub struct ResumoAnalise {
     /// O confronto tônica × quinta × quarta, quando houve discordância.
     #[serde(default)]
     pub confronto: Option<ConfrontoResumo>,
+    /// A grade rítmica expressiva do perfil popular (ADR-0042). `None` em
+    /// análise antiga/`default` preserva o histórico salvo.
+    #[serde(default)]
+    pub grade_ritmica: Option<GradeRitmicaResumo>,
     pub acordes: Vec<TrechoAcorde>,
     pub secoes: Vec<SecaoAnalise>,
     pub dynamics: DynamicsResumo,
@@ -559,6 +589,21 @@ fn resumo_de_analise(
                 .collect(),
             ambiguo: c.ambiguo,
         }),
+        grade_ritmica: relatorio
+            .grade_ritmica
+            .as_ref()
+            .map(|g| GradeRitmicaResumo {
+                fonte: g.fonte.clone(),
+                bpm_mediano: g.bpm_mediano,
+                periodo_min_s: g.periodo_min_s,
+                periodo_max_s: g.periodo_max_s,
+                batidas_por_compasso: g.batidas_por_compasso,
+                fase_compasso: g.fase_compasso,
+                tatum_divisor: g.tatum_divisor,
+                confianca: g.confianca,
+                batidas: g.batidas_s.len() as u32,
+                compassos: g.compassos_estimados,
+            }),
         acordes: relatorio
             .chords
             .iter()
@@ -583,6 +628,8 @@ fn resumo_de_analise(
                     })
                     .collect(),
                 micro: trecho.micro,
+                posicao_compasso: trecho.posicao_compasso,
+                deslocamento_tatum: trecho.deslocamento_tatum,
             })
             .collect(),
         secoes: relatorio
@@ -5201,6 +5248,7 @@ mod tests {
             consenso: false,
             terca_cobertura: 0.0,
             confronto: None,
+            grade_ritmica: None,
             acordes: vec![
                 TrechoAcorde {
                     inicio_s: 0.0,
@@ -5213,6 +5261,8 @@ mod tests {
                     acorde_avancado: "D".to_owned(),
                     extensoes: Vec::new(),
                     micro: false,
+                    posicao_compasso: None,
+                    deslocamento_tatum: None,
                 },
                 TrechoAcorde {
                     inicio_s: 2.0,
@@ -5225,6 +5275,8 @@ mod tests {
                     acorde_avancado: "A".to_owned(),
                     extensoes: Vec::new(),
                     micro: false,
+                    posicao_compasso: None,
+                    deslocamento_tatum: None,
                 },
                 TrechoAcorde {
                     inicio_s: 4.0,
@@ -5237,6 +5289,8 @@ mod tests {
                     acorde_avancado: "Bm".to_owned(),
                     extensoes: Vec::new(),
                     micro: false,
+                    posicao_compasso: None,
+                    deslocamento_tatum: None,
                 },
             ],
             secoes: vec![SecaoAnalise {

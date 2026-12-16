@@ -408,6 +408,24 @@
   "audioImportAttached": "Attached to version",
   "audioImportAttachFailed": "Could not attach to the version",
   "audioImportNoVersion": "no version (standalone)",
+  "audioImportGrade": "expressive grid",
+  "audioImportGradeWeak": "weak grid",
+  "audioImportOffsetPush": "pushed {valor} tatum",
+  "@audioImportOffsetPush": {
+    "placeholders": {
+      "valor": {
+        "type": "String"
+      }
+    }
+  },
+  "audioImportOffsetLate": "laid back {valor} tatum",
+  "@audioImportOffsetLate": {
+    "placeholders": {
+      "valor": {
+        "type": "String"
+      }
+    }
+  },
   "libraryHasAudio": "audio",
   "libraryAttachAudio": "Attach audio",
   "studyTitle": "Study",

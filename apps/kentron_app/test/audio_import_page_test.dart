@@ -30,6 +30,7 @@ ResumoAnalise _resumo({
   EstimativaResumo? ciclo,
   EstimativaResumo? cadencia,
   bool consenso = true,
+  GradeRitmicaResumo? grade,
   List<TrechoAcorde>? acordes,
   List<NotaLinhaBaixo>? linhaBaixo,
   List<TexturaTrechoResumo>? textura,
@@ -57,6 +58,7 @@ ResumoAnalise _resumo({
   cadencia: cadencia,
   consenso: consenso,
   tercaCobertura: 0.7,
+  gradeRitmica: grade,
   acordes:
       acordes ??
       const <TrechoAcorde>[
@@ -630,6 +632,62 @@ void main() {
     expect(find.text('extensão sustentada'), findsOneWidget);
     expect(find.text('ornamento (cai)'), findsOneWidget);
     expect(find.text('microacorde'), findsOneWidget);
+  });
+
+  testWidgets('mostra a grade expressiva e o offset de tatum no modo avançado', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(
+        escolher: () async => '/tmp/musica.wav',
+        analisar: (_) =>
+            Stream<ProgressoAnalise>.fromIterable(<ProgressoAnalise>[
+              _concluido(
+                resumo: _resumo(
+                  grade: GradeRitmicaResumo(
+                    fonte: 'mix+percussao',
+                    bpmMediano: 76.0,
+                    periodoMinS: 0.55,
+                    periodoMaxS: 0.98,
+                    batidasPorCompasso: 4,
+                    faseCompasso: 2,
+                    tatumDivisor: 2,
+                    confianca: 0.03,
+                    batidas: 324,
+                    compassos: BigInt.from(81),
+                  ),
+                  acordes: const <TrechoAcorde>[
+                    TrechoAcorde(
+                      inicioS: 0,
+                      fimS: 2,
+                      acorde: 'G',
+                      acordeAvancado: 'G',
+                      extensoes: <ExtensaoResumo>[],
+                      micro: false,
+                      confianca: 0.8,
+                      origemTerca: 'croma',
+                      grau: 0,
+                      diatonico: true,
+                      posicaoCompasso: 2.5,
+                      deslocamentoTatum: -0.40,
+                    ),
+                  ],
+                ),
+              ),
+            ]),
+      ),
+    );
+
+    await tester.tap(find.text('Escolher arquivo de áudio'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('grade expressiva'), findsOneWidget);
+    expect(find.textContaining('76.0 BPM'), findsOneWidget);
+    expect(find.textContaining('grade fraca'), findsOneWidget);
+
+    await tester.tap(find.text('modo avançado'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('antecipado 0.40 tatum'), findsOneWidget);
   });
 
   // ── Persistência e vínculo (F1.3 / ADR-0025) ────────────────────────────

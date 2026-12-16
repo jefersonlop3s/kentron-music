@@ -1,6 +1,6 @@
 # ADR-0042: Tempo expressivo e repertório popular — a cozinha marca o relógio, o tatum marca o acorde
 
-**Status**: Aceito pelo dono em 2026-12-16 ("ADR-0042 aceita") — F1–F3 implantadas; F4 parcial (cores na camada avançada das tríades; golden set por performance e calibração da confiança em aberto)
+**Status**: Aceito pelo dono em 2026-12-16 ("ADR-0042 aceita") — F1–F3 implantadas; F4 parcial (cores na camada avançada + grade/offset expostos na ponte/UI; golden set por performance e calibração da confiança em aberto)
 **Data**: 2026-12-16
 **Repositório(s) afetado(s)**: kentron-music
 
@@ -410,6 +410,15 @@ Depois do aceite do dono, entraram no núcleo:
 - **Régua** (`tools/bench/validar_cifras.py`): coluna **tolerante(±0,3 s)** de
   fronteira/antecipação, linha de `grade_ritmica` e distribuição de
   `deslocamento_tatum` (push/on/late).
+- **Exposição na ponte/UI**: `GradeRitmicaResumo` e `ResumoAnalise.grade_ritmica`
+  + `TrechoAcorde.posicao_compasso`/`deslocamento_tatum` no
+  `crates/kentron_ffi/src/bridge.rs`; bindings regenerados com
+  `flutter_rust_bridge_codegen` 2.13.0; o cartão da importação mostra a leitura
+  **grade expressiva** (BPM local · compasso, e “grade fraca” quando a
+  confiança < 0,10) e o modo avançado mostra o chip de offset
+  `antecipado/atrasado X tatum` quando `|deslocamento| ≥ 0,25`; 4 chaves novas
+  nos ARBs `en/pt/es`; teste de widget novo; a posição no compasso viaja no DTO
+  mas ainda não é desenhada e a abstenção segue implícita na ausência de acorde.
 - **F4 parcial — cores na camada avançada**: `chords::extensoes` agora também
   devolve, para tríades `Maior`/`Menor`, as cores (9ª=2, 11ª=5, 6ª=9, 7ª=10/11)
   com evidência sustentada no croma a partir de `LIMIAR_COR_MIN = 0,35`
@@ -440,8 +449,10 @@ tempo 3 e no `3&`; passagem e flicker rejeitados) e `lib` (perfil padrão e
 portão harmônico); correção de áudio curto em `structure::estimate_tempo`
 (guardava contra lag maior que a curva, achado pelo teste de 0,18 s da ponte).
 `mir_engine` **315** testes (2 ignorados), `kentron_ffi` **208** (1 ignorado),
-clippy/fmt limpos. **Limites ainda abertos:** golden set por performance
-(beat-a-tatum) e calibração da confiança da grade como probabilidade; a
-evidência de cor no croma do mix é densa (96/112 acordes no Hillsong ao vivo
-com alguma cor, 56 com sobrevivente), e a métrica de permanência segue sensível
-a trechos de arranjo divergente (estúdio do Hillsong).
+Flutter **854** (5 pulados), clippy/fmt/l10n limpos. **Limites ainda abertos:**
+golden set por performance (beat-a-tatum) e calibração da confiança da grade
+como probabilidade; a evidência de cor no croma do mix é densa (96/112 acordes
+no Hillsong ao vivo com alguma cor, 56 com sobrevivente), e a métrica de
+permanência segue sensível a trechos de arranjo divergente (estúdio do
+Hillsong). Na tela, a abstenção é ausência de acorde (não há marcador de
+“solo/instrumental”) e `posicao_compasso` ainda não é exibida.

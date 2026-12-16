@@ -242,6 +242,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   double dco_decode_box_autoadd_f_32(dynamic raw);
 
   @protected
+  GradeRitmicaResumo dco_decode_box_autoadd_grade_ritmica_resumo(dynamic raw);
+
+  @protected
   GravacaoDaVersao dco_decode_box_autoadd_gravacao_da_versao(dynamic raw);
 
   @protected
@@ -366,6 +369,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   GolpePeca dco_decode_golpe_peca(dynamic raw);
+
+  @protected
+  GradeRitmicaResumo dco_decode_grade_ritmica_resumo(dynamic raw);
 
   @protected
   GravacaoDaVersao dco_decode_gravacao_da_versao(dynamic raw);
@@ -585,6 +591,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   double? dco_decode_opt_box_autoadd_f_32(dynamic raw);
+
+  @protected
+  GradeRitmicaResumo? dco_decode_opt_box_autoadd_grade_ritmica_resumo(
+    dynamic raw,
+  );
 
   @protected
   GravacaoDaVersao? dco_decode_opt_box_autoadd_gravacao_da_versao(dynamic raw);
@@ -952,6 +963,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   double sse_decode_box_autoadd_f_32(SseDeserializer deserializer);
 
   @protected
+  GradeRitmicaResumo sse_decode_box_autoadd_grade_ritmica_resumo(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   GravacaoDaVersao sse_decode_box_autoadd_gravacao_da_versao(
     SseDeserializer deserializer,
   );
@@ -1092,6 +1108,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   GolpePeca sse_decode_golpe_peca(SseDeserializer deserializer);
+
+  @protected
+  GradeRitmicaResumo sse_decode_grade_ritmica_resumo(
+    SseDeserializer deserializer,
+  );
 
   @protected
   GravacaoDaVersao sse_decode_gravacao_da_versao(SseDeserializer deserializer);
@@ -1377,6 +1398,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   double? sse_decode_opt_box_autoadd_f_32(SseDeserializer deserializer);
+
+  @protected
+  GradeRitmicaResumo? sse_decode_opt_box_autoadd_grade_ritmica_resumo(
+    SseDeserializer deserializer,
+  );
 
   @protected
   GravacaoDaVersao? sse_decode_opt_box_autoadd_gravacao_da_versao(
@@ -1815,6 +1841,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_f_32(double self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_grade_ritmica_resumo(
+    GradeRitmicaResumo self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_gravacao_da_versao(
     GravacaoDaVersao self,
     SseSerializer serializer,
@@ -1996,6 +2028,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_golpe_peca(GolpePeca self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_grade_ritmica_resumo(
+    GradeRitmicaResumo self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_gravacao_da_versao(
@@ -2381,6 +2419,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_box_autoadd_f_32(double? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_grade_ritmica_resumo(
+    GradeRitmicaResumo? self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_opt_box_autoadd_gravacao_da_versao(

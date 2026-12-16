@@ -5726,6 +5726,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  GradeRitmicaResumo dco_decode_box_autoadd_grade_ritmica_resumo(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_grade_ritmica_resumo(raw);
+  }
+
+  @protected
   GravacaoDaVersao dco_decode_box_autoadd_gravacao_da_versao(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_gravacao_da_versao(raw);
@@ -6157,6 +6163,26 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       tempoS: dco_decode_f_32(arr[0]),
       peca: dco_decode_String(arr[1]),
       energia: dco_decode_f_32(arr[2]),
+    );
+  }
+
+  @protected
+  GradeRitmicaResumo dco_decode_grade_ritmica_resumo(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 10)
+      throw Exception('unexpected arr length: expect 10 but see ${arr.length}');
+    return GradeRitmicaResumo(
+      fonte: dco_decode_String(arr[0]),
+      bpmMediano: dco_decode_f_32(arr[1]),
+      periodoMinS: dco_decode_f_32(arr[2]),
+      periodoMaxS: dco_decode_f_32(arr[3]),
+      batidasPorCompasso: dco_decode_u_8(arr[4]),
+      faseCompasso: dco_decode_u_8(arr[5]),
+      tatumDivisor: dco_decode_u_8(arr[6]),
+      confianca: dco_decode_f_32(arr[7]),
+      batidas: dco_decode_u_32(arr[8]),
+      compassos: dco_decode_usize(arr[9]),
     );
   }
 
@@ -6749,6 +6775,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  GradeRitmicaResumo? dco_decode_opt_box_autoadd_grade_ritmica_resumo(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null
+        ? null
+        : dco_decode_box_autoadd_grade_ritmica_resumo(raw);
+  }
+
+  @protected
   GravacaoDaVersao? dco_decode_opt_box_autoadd_gravacao_da_versao(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_gravacao_da_versao(raw);
@@ -7074,8 +7110,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ResumoAnalise dco_decode_resumo_analise(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 21)
-      throw Exception('unexpected arr length: expect 21 but see ${arr.length}');
+    if (arr.length != 22)
+      throw Exception('unexpected arr length: expect 22 but see ${arr.length}');
     return ResumoAnalise(
       duracaoS: dco_decode_f_32(arr[0]),
       taxa: dco_decode_u_32(arr[1]),
@@ -7089,15 +7125,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       consenso: dco_decode_bool(arr[9]),
       tercaCobertura: dco_decode_f_32(arr[10]),
       confronto: dco_decode_opt_box_autoadd_confronto_resumo(arr[11]),
-      acordes: dco_decode_list_trecho_acorde(arr[12]),
-      secoes: dco_decode_list_secao_analise(arr[13]),
-      dynamics: dco_decode_dynamics_resumo(arr[14]),
-      baixo: dco_decode_list_baixo_trecho(arr[15]),
-      linhaBaixo: dco_decode_list_nota_linha_baixo(arr[16]),
-      textura: dco_decode_list_textura_trecho_resumo(arr[17]),
-      motor: dco_decode_String(arr[18]),
-      hashEntrada: dco_decode_String(arr[19]),
-      metadados: dco_decode_Map_String_String_None(arr[20]),
+      gradeRitmica: dco_decode_opt_box_autoadd_grade_ritmica_resumo(arr[12]),
+      acordes: dco_decode_list_trecho_acorde(arr[13]),
+      secoes: dco_decode_list_secao_analise(arr[14]),
+      dynamics: dco_decode_dynamics_resumo(arr[15]),
+      baixo: dco_decode_list_baixo_trecho(arr[16]),
+      linhaBaixo: dco_decode_list_nota_linha_baixo(arr[17]),
+      textura: dco_decode_list_textura_trecho_resumo(arr[18]),
+      motor: dco_decode_String(arr[19]),
+      hashEntrada: dco_decode_String(arr[20]),
+      metadados: dco_decode_Map_String_String_None(arr[21]),
     );
   }
 
@@ -7287,8 +7324,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TrechoAcorde dco_decode_trecho_acorde(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 10)
-      throw Exception('unexpected arr length: expect 10 but see ${arr.length}');
+    if (arr.length != 12)
+      throw Exception('unexpected arr length: expect 12 but see ${arr.length}');
     return TrechoAcorde(
       inicioS: dco_decode_f_32(arr[0]),
       fimS: dco_decode_f_32(arr[1]),
@@ -7300,6 +7337,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       acordeAvancado: dco_decode_String(arr[7]),
       extensoes: dco_decode_list_extensao_resumo(arr[8]),
       micro: dco_decode_bool(arr[9]),
+      posicaoCompasso: dco_decode_opt_box_autoadd_f_32(arr[10]),
+      deslocamentoTatum: dco_decode_opt_box_autoadd_f_32(arr[11]),
     );
   }
 
@@ -7836,6 +7875,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  GradeRitmicaResumo sse_decode_box_autoadd_grade_ritmica_resumo(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_grade_ritmica_resumo(deserializer));
+  }
+
+  @protected
   GravacaoDaVersao sse_decode_box_autoadd_gravacao_da_versao(
     SseDeserializer deserializer,
   ) {
@@ -8278,6 +8325,35 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_peca = sse_decode_String(deserializer);
     var var_energia = sse_decode_f_32(deserializer);
     return GolpePeca(tempoS: var_tempoS, peca: var_peca, energia: var_energia);
+  }
+
+  @protected
+  GradeRitmicaResumo sse_decode_grade_ritmica_resumo(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_fonte = sse_decode_String(deserializer);
+    var var_bpmMediano = sse_decode_f_32(deserializer);
+    var var_periodoMinS = sse_decode_f_32(deserializer);
+    var var_periodoMaxS = sse_decode_f_32(deserializer);
+    var var_batidasPorCompasso = sse_decode_u_8(deserializer);
+    var var_faseCompasso = sse_decode_u_8(deserializer);
+    var var_tatumDivisor = sse_decode_u_8(deserializer);
+    var var_confianca = sse_decode_f_32(deserializer);
+    var var_batidas = sse_decode_u_32(deserializer);
+    var var_compassos = sse_decode_usize(deserializer);
+    return GradeRitmicaResumo(
+      fonte: var_fonte,
+      bpmMediano: var_bpmMediano,
+      periodoMinS: var_periodoMinS,
+      periodoMaxS: var_periodoMaxS,
+      batidasPorCompasso: var_batidasPorCompasso,
+      faseCompasso: var_faseCompasso,
+      tatumDivisor: var_tatumDivisor,
+      confianca: var_confianca,
+      batidas: var_batidas,
+      compassos: var_compassos,
+    );
   }
 
   @protected
@@ -9233,6 +9309,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  GradeRitmicaResumo? sse_decode_opt_box_autoadd_grade_ritmica_resumo(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_grade_ritmica_resumo(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
   GravacaoDaVersao? sse_decode_opt_box_autoadd_gravacao_da_versao(
     SseDeserializer deserializer,
   ) {
@@ -9680,6 +9769,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_confronto = sse_decode_opt_box_autoadd_confronto_resumo(
       deserializer,
     );
+    var var_gradeRitmica = sse_decode_opt_box_autoadd_grade_ritmica_resumo(
+      deserializer,
+    );
     var var_acordes = sse_decode_list_trecho_acorde(deserializer);
     var var_secoes = sse_decode_list_secao_analise(deserializer);
     var var_dynamics = sse_decode_dynamics_resumo(deserializer);
@@ -9702,6 +9794,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       consenso: var_consenso,
       tercaCobertura: var_tercaCobertura,
       confronto: var_confronto,
+      gradeRitmica: var_gradeRitmica,
       acordes: var_acordes,
       secoes: var_secoes,
       dynamics: var_dynamics,
@@ -9944,6 +10037,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_acordeAvancado = sse_decode_String(deserializer);
     var var_extensoes = sse_decode_list_extensao_resumo(deserializer);
     var var_micro = sse_decode_bool(deserializer);
+    var var_posicaoCompasso = sse_decode_opt_box_autoadd_f_32(deserializer);
+    var var_deslocamentoTatum = sse_decode_opt_box_autoadd_f_32(deserializer);
     return TrechoAcorde(
       inicioS: var_inicioS,
       fimS: var_fimS,
@@ -9955,6 +10050,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       acordeAvancado: var_acordeAvancado,
       extensoes: var_extensoes,
       micro: var_micro,
+      posicaoCompasso: var_posicaoCompasso,
+      deslocamentoTatum: var_deslocamentoTatum,
     );
   }
 
@@ -10494,6 +10591,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_grade_ritmica_resumo(
+    GradeRitmicaResumo self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_grade_ritmica_resumo(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_gravacao_da_versao(
     GravacaoDaVersao self,
     SseSerializer serializer,
@@ -10865,6 +10971,24 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_f_32(self.tempoS, serializer);
     sse_encode_String(self.peca, serializer);
     sse_encode_f_32(self.energia, serializer);
+  }
+
+  @protected
+  void sse_encode_grade_ritmica_resumo(
+    GradeRitmicaResumo self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.fonte, serializer);
+    sse_encode_f_32(self.bpmMediano, serializer);
+    sse_encode_f_32(self.periodoMinS, serializer);
+    sse_encode_f_32(self.periodoMaxS, serializer);
+    sse_encode_u_8(self.batidasPorCompasso, serializer);
+    sse_encode_u_8(self.faseCompasso, serializer);
+    sse_encode_u_8(self.tatumDivisor, serializer);
+    sse_encode_f_32(self.confianca, serializer);
+    sse_encode_u_32(self.batidas, serializer);
+    sse_encode_usize(self.compassos, serializer);
   }
 
   @protected
@@ -11700,6 +11824,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_opt_box_autoadd_grade_ritmica_resumo(
+    GradeRitmicaResumo? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_grade_ritmica_resumo(self, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_opt_box_autoadd_gravacao_da_versao(
     GravacaoDaVersao? self,
     SseSerializer serializer,
@@ -12068,6 +12205,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self.consenso, serializer);
     sse_encode_f_32(self.tercaCobertura, serializer);
     sse_encode_opt_box_autoadd_confronto_resumo(self.confronto, serializer);
+    sse_encode_opt_box_autoadd_grade_ritmica_resumo(
+      self.gradeRitmica,
+      serializer,
+    );
     sse_encode_list_trecho_acorde(self.acordes, serializer);
     sse_encode_list_secao_analise(self.secoes, serializer);
     sse_encode_dynamics_resumo(self.dynamics, serializer);
@@ -12245,6 +12386,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.acordeAvancado, serializer);
     sse_encode_list_extensao_resumo(self.extensoes, serializer);
     sse_encode_bool(self.micro, serializer);
+    sse_encode_opt_box_autoadd_f_32(self.posicaoCompasso, serializer);
+    sse_encode_opt_box_autoadd_f_32(self.deslocamentoTatum, serializer);
   }
 
   @protected

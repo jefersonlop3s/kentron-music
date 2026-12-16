@@ -9,7 +9,7 @@ import 'revisoes.dart';
 
 // These functions are ignored because they are not marked as `pub`: `agrupar_em`, `aviso_de_cordas`, `aviso_de_teclado`, `aviso_por_familia`, `biblioteca_atual`, `bundle_gravado`, `caixa_de_titulo`, `calibrar_publico`, `caminho_da_analise`, `caminho_do_modelo_whisper`, `caminho_dos_pesos`, `chordpro_da_analise`, `com_time`, `compor_titulo`, `conferir_modelo_whisper`, `conferir_pesos`, `descrever_modelo`, `detail`, `disponivel_bytes_impl`, `disponivel_bytes`, `evento`, `execucao_da_entrada`, `familia_do_arquivo`, `forcar_compasso`, `ganhos_de_escuta`, `gravar_agenda`, `gravar_cifra_no_bundle`, `hash_do_arquivo`, `id_da_gravacao`, `id_de_arquivo`, `indice_atual`, `key_note`, `ler_agendas`, `lufs_do_arquivo`, `material_publico`, `opts_com_grafia`, `origem_da_terca`, `palavras_da_transcricao`, `promover_pesos`, `resumo_de_analise`, `rms_das_amostras`, `separar_com_separador`, `slug_do_titulo`, `song_key`, `stems_do_diretorio`, `summary_da_obra`, `summary_do_bundle`, `summary`, `titulo_da_cifra`, `titulo_de_exibicao`, `veredito_de_mix`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `AnaliseNoDisco`, `ManifestStems`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`
 
 /// Analisa um arquivo de áudio do usuário e devolve o resumo musical.
 ///
@@ -1925,6 +1925,65 @@ class GolpePeca {
           energia == other.energia;
 }
 
+/// A **grade rítmica expressiva** (ADR-0042) no formato da tela: BPM local,
+/// faixa de período, compasso/tatum e confiança. `None` quando nem percussão
+/// nem harmonia sustentaram um pulso (a tela não mostra grade inventada).
+class GradeRitmicaResumo {
+  /// `mix+percussao`, `stem+percussao` ou `harmonia_fallback`.
+  final String fonte;
+  final double bpmMediano;
+  final double periodoMinS;
+  final double periodoMaxS;
+  final int batidasPorCompasso;
+  final int faseCompasso;
+  final int tatumDivisor;
+  final double confianca;
+  final int batidas;
+  final BigInt compassos;
+
+  const GradeRitmicaResumo({
+    required this.fonte,
+    required this.bpmMediano,
+    required this.periodoMinS,
+    required this.periodoMaxS,
+    required this.batidasPorCompasso,
+    required this.faseCompasso,
+    required this.tatumDivisor,
+    required this.confianca,
+    required this.batidas,
+    required this.compassos,
+  });
+
+  @override
+  int get hashCode =>
+      fonte.hashCode ^
+      bpmMediano.hashCode ^
+      periodoMinS.hashCode ^
+      periodoMaxS.hashCode ^
+      batidasPorCompasso.hashCode ^
+      faseCompasso.hashCode ^
+      tatumDivisor.hashCode ^
+      confianca.hashCode ^
+      batidas.hashCode ^
+      compassos.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is GradeRitmicaResumo &&
+          runtimeType == other.runtimeType &&
+          fonte == other.fonte &&
+          bpmMediano == other.bpmMediano &&
+          periodoMinS == other.periodoMinS &&
+          periodoMaxS == other.periodoMaxS &&
+          batidasPorCompasso == other.batidasPorCompasso &&
+          faseCompasso == other.faseCompasso &&
+          tatumDivisor == other.tatumDivisor &&
+          confianca == other.confianca &&
+          batidas == other.batidas &&
+          compassos == other.compassos;
+}
+
 /// A **gravação** de uma versão, como a tela precisa vê-la (ADR-0025).
 class GravacaoDaVersao {
   /// Caminho do arquivo, como foi importado.
@@ -2939,6 +2998,10 @@ class ResumoAnalise {
 
   /// O confronto tônica × quinta × quarta, quando houve discordância.
   final ConfrontoResumo? confronto;
+
+  /// A grade rítmica expressiva do perfil popular (ADR-0042). `None` em
+  /// análise antiga/`default` preserva o histórico salvo.
+  final GradeRitmicaResumo? gradeRitmica;
   final List<TrechoAcorde> acordes;
   final List<SecaoAnalise> secoes;
   final DynamicsResumo dynamics;
@@ -2983,6 +3046,7 @@ class ResumoAnalise {
     required this.consenso,
     required this.tercaCobertura,
     this.confronto,
+    this.gradeRitmica,
     required this.acordes,
     required this.secoes,
     required this.dynamics,
@@ -3008,6 +3072,7 @@ class ResumoAnalise {
       consenso.hashCode ^
       tercaCobertura.hashCode ^
       confronto.hashCode ^
+      gradeRitmica.hashCode ^
       acordes.hashCode ^
       secoes.hashCode ^
       dynamics.hashCode ^
@@ -3035,6 +3100,7 @@ class ResumoAnalise {
           consenso == other.consenso &&
           tercaCobertura == other.tercaCobertura &&
           confronto == other.confronto &&
+          gradeRitmica == other.gradeRitmica &&
           acordes == other.acordes &&
           secoes == other.secoes &&
           dynamics == other.dynamics &&
@@ -3501,6 +3567,14 @@ class TrechoAcorde {
   /// avançado o mostra em outra cor, o simplificado o absorve.
   final bool micro;
 
+  /// Posição do início no compasso expressivo, em batidas (0 = tempo 1;
+  /// 2,5 = `3&`). `None` quando não há grade.
+  final double? posicaoCompasso;
+
+  /// Offset expressivo do início em fração de tatum (negativo = push;
+  /// positivo = laid-back), preservado sem quantizar.
+  final double? deslocamentoTatum;
+
   const TrechoAcorde({
     required this.inicioS,
     required this.fimS,
@@ -3512,6 +3586,8 @@ class TrechoAcorde {
     required this.acordeAvancado,
     required this.extensoes,
     required this.micro,
+    this.posicaoCompasso,
+    this.deslocamentoTatum,
   });
 
   @override
@@ -3525,7 +3601,9 @@ class TrechoAcorde {
       diatonico.hashCode ^
       acordeAvancado.hashCode ^
       extensoes.hashCode ^
-      micro.hashCode;
+      micro.hashCode ^
+      posicaoCompasso.hashCode ^
+      deslocamentoTatum.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -3541,7 +3619,9 @@ class TrechoAcorde {
           diatonico == other.diatonico &&
           acordeAvancado == other.acordeAvancado &&
           extensoes == other.extensoes &&
-          micro == other.micro;
+          micro == other.micro &&
+          posicaoCompasso == other.posicaoCompasso &&
+          deslocamentoTatum == other.deslocamentoTatum;
 }
 
 /// Resultado do gate de mix por stems.

@@ -6422,6 +6422,34 @@ impl SseDecode for crate::bridge::GolpePeca {
     }
 }
 
+impl SseDecode for crate::bridge::GradeRitmicaResumo {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_fonte = <String>::sse_decode(deserializer);
+        let mut var_bpmMediano = <f32>::sse_decode(deserializer);
+        let mut var_periodoMinS = <f32>::sse_decode(deserializer);
+        let mut var_periodoMaxS = <f32>::sse_decode(deserializer);
+        let mut var_batidasPorCompasso = <u8>::sse_decode(deserializer);
+        let mut var_faseCompasso = <u8>::sse_decode(deserializer);
+        let mut var_tatumDivisor = <u8>::sse_decode(deserializer);
+        let mut var_confianca = <f32>::sse_decode(deserializer);
+        let mut var_batidas = <u32>::sse_decode(deserializer);
+        let mut var_compassos = <usize>::sse_decode(deserializer);
+        return crate::bridge::GradeRitmicaResumo {
+            fonte: var_fonte,
+            bpm_mediano: var_bpmMediano,
+            periodo_min_s: var_periodoMinS,
+            periodo_max_s: var_periodoMaxS,
+            batidas_por_compasso: var_batidasPorCompasso,
+            fase_compasso: var_faseCompasso,
+            tatum_divisor: var_tatumDivisor,
+            confianca: var_confianca,
+            batidas: var_batidas,
+            compassos: var_compassos,
+        };
+    }
+}
+
 impl SseDecode for crate::bridge::GravacaoDaVersao {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -7354,6 +7382,19 @@ impl SseDecode for Option<f32> {
     }
 }
 
+impl SseDecode for Option<crate::bridge::GradeRitmicaResumo> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::bridge::GradeRitmicaResumo>::sse_decode(
+                deserializer,
+            ));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for Option<crate::bridge::GravacaoDaVersao> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -7813,6 +7854,8 @@ impl SseDecode for crate::bridge::ResumoAnalise {
         let mut var_consenso = <bool>::sse_decode(deserializer);
         let mut var_tercaCobertura = <f32>::sse_decode(deserializer);
         let mut var_confronto = <Option<crate::bridge::ConfrontoResumo>>::sse_decode(deserializer);
+        let mut var_gradeRitmica =
+            <Option<crate::bridge::GradeRitmicaResumo>>::sse_decode(deserializer);
         let mut var_acordes = <Vec<crate::bridge::TrechoAcorde>>::sse_decode(deserializer);
         let mut var_secoes = <Vec<crate::bridge::SecaoAnalise>>::sse_decode(deserializer);
         let mut var_dynamics = <crate::bridge::DynamicsResumo>::sse_decode(deserializer);
@@ -7836,6 +7879,7 @@ impl SseDecode for crate::bridge::ResumoAnalise {
             consenso: var_consenso,
             terca_cobertura: var_tercaCobertura,
             confronto: var_confronto,
+            grade_ritmica: var_gradeRitmica,
             acordes: var_acordes,
             secoes: var_secoes,
             dynamics: var_dynamics,
@@ -8117,6 +8161,8 @@ impl SseDecode for crate::bridge::TrechoAcorde {
         let mut var_acordeAvancado = <String>::sse_decode(deserializer);
         let mut var_extensoes = <Vec<crate::bridge::ExtensaoResumo>>::sse_decode(deserializer);
         let mut var_micro = <bool>::sse_decode(deserializer);
+        let mut var_posicaoCompasso = <Option<f32>>::sse_decode(deserializer);
+        let mut var_deslocamentoTatum = <Option<f32>>::sse_decode(deserializer);
         return crate::bridge::TrechoAcorde {
             inicio_s: var_inicioS,
             fim_s: var_fimS,
@@ -8128,6 +8174,8 @@ impl SseDecode for crate::bridge::TrechoAcorde {
             acorde_avancado: var_acordeAvancado,
             extensoes: var_extensoes,
             micro: var_micro,
+            posicao_compasso: var_posicaoCompasso,
+            deslocamento_tatum: var_deslocamentoTatum,
         };
     }
 }
@@ -9209,6 +9257,35 @@ impl flutter_rust_bridge::IntoIntoDart<crate::bridge::GolpePeca> for crate::brid
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::bridge::GradeRitmicaResumo {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.fonte.into_into_dart().into_dart(),
+            self.bpm_mediano.into_into_dart().into_dart(),
+            self.periodo_min_s.into_into_dart().into_dart(),
+            self.periodo_max_s.into_into_dart().into_dart(),
+            self.batidas_por_compasso.into_into_dart().into_dart(),
+            self.fase_compasso.into_into_dart().into_dart(),
+            self.tatum_divisor.into_into_dart().into_dart(),
+            self.confianca.into_into_dart().into_dart(),
+            self.batidas.into_into_dart().into_dart(),
+            self.compassos.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::bridge::GradeRitmicaResumo
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::bridge::GradeRitmicaResumo>
+    for crate::bridge::GradeRitmicaResumo
+{
+    fn into_into_dart(self) -> crate::bridge::GradeRitmicaResumo {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::bridge::GravacaoDaVersao {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -10009,6 +10086,7 @@ impl flutter_rust_bridge::IntoDart for crate::bridge::ResumoAnalise {
             self.consenso.into_into_dart().into_dart(),
             self.terca_cobertura.into_into_dart().into_dart(),
             self.confronto.into_into_dart().into_dart(),
+            self.grade_ritmica.into_into_dart().into_dart(),
             self.acordes.into_into_dart().into_dart(),
             self.secoes.into_into_dart().into_dart(),
             self.dynamics.into_into_dart().into_dart(),
@@ -10335,6 +10413,8 @@ impl flutter_rust_bridge::IntoDart for crate::bridge::TrechoAcorde {
             self.acorde_avancado.into_into_dart().into_dart(),
             self.extensoes.into_into_dart().into_dart(),
             self.micro.into_into_dart().into_dart(),
+            self.posicao_compasso.into_into_dart().into_dart(),
+            self.deslocamento_tatum.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -10934,6 +11014,22 @@ impl SseEncode for crate::bridge::GolpePeca {
         <f32>::sse_encode(self.tempo_s, serializer);
         <String>::sse_encode(self.peca, serializer);
         <f32>::sse_encode(self.energia, serializer);
+    }
+}
+
+impl SseEncode for crate::bridge::GradeRitmicaResumo {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.fonte, serializer);
+        <f32>::sse_encode(self.bpm_mediano, serializer);
+        <f32>::sse_encode(self.periodo_min_s, serializer);
+        <f32>::sse_encode(self.periodo_max_s, serializer);
+        <u8>::sse_encode(self.batidas_por_compasso, serializer);
+        <u8>::sse_encode(self.fase_compasso, serializer);
+        <u8>::sse_encode(self.tatum_divisor, serializer);
+        <f32>::sse_encode(self.confianca, serializer);
+        <u32>::sse_encode(self.batidas, serializer);
+        <usize>::sse_encode(self.compassos, serializer);
     }
 }
 
@@ -11672,6 +11768,16 @@ impl SseEncode for Option<f32> {
     }
 }
 
+impl SseEncode for Option<crate::bridge::GradeRitmicaResumo> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::bridge::GradeRitmicaResumo>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for Option<crate::bridge::GravacaoDaVersao> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -12023,6 +12129,7 @@ impl SseEncode for crate::bridge::ResumoAnalise {
         <bool>::sse_encode(self.consenso, serializer);
         <f32>::sse_encode(self.terca_cobertura, serializer);
         <Option<crate::bridge::ConfrontoResumo>>::sse_encode(self.confronto, serializer);
+        <Option<crate::bridge::GradeRitmicaResumo>>::sse_encode(self.grade_ritmica, serializer);
         <Vec<crate::bridge::TrechoAcorde>>::sse_encode(self.acordes, serializer);
         <Vec<crate::bridge::SecaoAnalise>>::sse_encode(self.secoes, serializer);
         <crate::bridge::DynamicsResumo>::sse_encode(self.dynamics, serializer);
@@ -12231,6 +12338,8 @@ impl SseEncode for crate::bridge::TrechoAcorde {
         <String>::sse_encode(self.acorde_avancado, serializer);
         <Vec<crate::bridge::ExtensaoResumo>>::sse_encode(self.extensoes, serializer);
         <bool>::sse_encode(self.micro, serializer);
+        <Option<f32>>::sse_encode(self.posicao_compasso, serializer);
+        <Option<f32>>::sse_encode(self.deslocamento_tatum, serializer);
     }
 }
 

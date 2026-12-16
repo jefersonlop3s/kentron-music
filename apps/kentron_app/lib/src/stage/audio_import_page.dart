@@ -2053,6 +2053,7 @@ class _ResumoDaAnalise extends StatelessWidget {
     // "sem leitura", escondendo o que ele sabe. Agora mostra "2 ou 4" — a
     // ambiguidade é a informação, não a ausência dela.
     final alternativa = compasso.nivelAmbiguoBatidas;
+    final grade = resumo.gradeRitmica;
     final compassoTexto = compasso.batidas == 0 || !compasso.confiavel
         ? (alternativa != null
               ? l10n.audioImportCompassoAlternativa(
@@ -2079,6 +2080,14 @@ class _ResumoDaAnalise extends StatelessWidget {
             ),
             _Leitura(rotulo: l10n.audioImportKey, valor: tom),
             _Leitura(rotulo: l10n.audioImportTime, valor: compassoTexto),
+            if (grade != null && grade.batidasPorCompasso > 0)
+              _Leitura(
+                rotulo: l10n.audioImportGrade,
+                valor:
+                    '${grade.bpmMediano.toStringAsFixed(1)} BPM · '
+                    '${grade.batidasPorCompasso}/4'
+                    '${grade.confianca < 0.10 ? ' · ${l10n.audioImportGradeWeak}' : ''}',
+              ),
             if (foraDoTom > 0)
               _Leitura(rotulo: l10n.audioImportForaDoTom, valor: '$foraDoTom'),
           ],
@@ -2150,6 +2159,21 @@ class _ResumoDaAnalise extends StatelessWidget {
                                           ? cores.primary
                                           : cores.outline,
                                     ),
+                              ),
+                            if (a.deslocamentoTatum != null &&
+                                a.deslocamentoTatum!.abs() >= 0.25)
+                              Text(
+                                a.deslocamentoTatum! < 0
+                                    ? l10n.audioImportOffsetPush(
+                                        a.deslocamentoTatum!
+                                            .abs()
+                                            .toStringAsFixed(2),
+                                      )
+                                    : l10n.audioImportOffsetLate(
+                                        a.deslocamentoTatum!.toStringAsFixed(2),
+                                      ),
+                                style: Theme.of(context).textTheme.bodySmall
+                                    ?.copyWith(color: cores.secondary),
                               ),
                           ],
                         ),
