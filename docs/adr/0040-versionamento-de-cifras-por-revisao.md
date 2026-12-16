@@ -77,13 +77,13 @@ O dono aceitou a recomendação de cada ponto em 2026-12-15 ("siga as recomenda�
 6. **O autor aparece na revisão** com o nome do membro da banda. Proposta: sim, na lista de revisões, porque é o que diz "quem mudou isso".
 7. **Evento e agenda** (a mesma ideia para o evento que a banda recebe, hoje também retido por texto igual): fica **fora desta ADR** e pode ganhar a sua depois.
 
-## Fatias (a 1 feita em 2026-12-15; as outras quatro, não)
+## Fatias (a 1 e a 2 feitas em 2026-12-15; as outras três, não)
 
 1. **Núcleo (Rust, `notation_bundle`), feita**: o modelo da revisão, o esquema 4 com a migração, a operação única de gravar, o inventário declarando `revisoes/`, provas negativas e mutações.
-2. **Ponte e escritores**: os cinco escritores passam pela operação única; funções para listar, comparar e voltar; bindings regerados.
+2. **Ponte e escritores, feita**: os cinco escritores passam pela operação única; funções para listar, ler e voltar (a comparação lado a lado ficou para a tela, ver abaixo); bindings regerados.
 3. **Telas**: a lista de revisões da obra (quem, quando, origem), o aviso ao colar sobre obra que existe, a adoção da cifra gerada.
 4. **Banda**: `hash` e `pai` no envio, a decisão por ancestralidade no lugar da cópia, o "manter a minha" gravado, a oferta acompanhando a atual.
-5. **Backup**: o teste de que o `.zip` leva e devolve o histórico.
+5. **Backup**: o teste de que o `.zip` leva e devolve o histórico, **e a biblioteca**: recriar o `library.json` ao restaurar e conferir que cada obra do `.zip` abre antes de gravar (os achados N-23 e N-22 da fatia 2, abaixo).
 
 ## Estado da implementação
 
@@ -105,9 +105,50 @@ Feita em `crates/notation_bundle` (`revisao.rs` novo, `bundle.rs`, `bundle_store
 
 **Limites conhecidos, sem esconder:**
 - Se a gravação que **poda** a revisão que era a `atual` for cortada entre o manifesto e o `song.cho`, o `song.cho` fica com um texto que já não está no histórico e a leitura **recusa** a obra (alto, e não silencioso). É a coincidência de dois eventos raros; não foi tratada.
-- **A leitura da biblioteca agora abre até 20 arquivos por obra**, além dos de hoje. Não foi medido o custo com uma biblioteca grande; fica para a fatia 2, que liga isso ao app.
+- **A leitura da biblioteca agora abre até 20 arquivos por obra**, além dos de hoje. *(Medido na fatia 2, ver abaixo.)*
 - A ordem de gravação e a escolha de gravar o `song.cho` antes do manifesto numa obra nova **não são provadas por mutação** (trocá-las não muda nenhum resultado sem um corte no meio da escrita, e nenhum teste corta a escrita). O que se prova é a outra metade, a leitura que se recupera do corte.
 - O "texto canônico" depende de `chordpro::write` dar o mesmo texto ao ler o que escreveu; isso é conferido nas fixtures de ChordPro do repositório (cinco arquivos), não em todo texto possível.
+
+### Fatia 2, a ponte e os escritores (2026-12-15)
+
+Feita em `crates/kentron_ffi` (módulo novo `revisoes.rs`, `bridge.rs` e `backup.rs`) e nos pontos do núcleo que ela exigiu; no app só mudou a **origem** que as telas passam ao escritor. As telas, a banda e as traduções **não foram tocadas**: o que o músico vê é o que via, e o que muda é o que o disco guarda.
+
+**O que ficou como esta ADR decidiu:** os cinco escritores terminam numa função só (`gravar_a_cifra`, a operação única): `salvar_na_biblioteca` (origem padrão `colada`; importar de arquivo passa `arquivo`), `salvar_cifra_texto` (padrão `digitada`, a do editor), `salvar_musicxml_na_biblioteca` (`musicxml`), `salvar_cifra_da_analise` (`gerada`) e `editar_obra`. Cada um devolve um `ResultadoDaCifra`: o resumo da obra, o efeito (`criada`, `repetida` ou `sem_cifra`), a revisão, se ela ficou **em uso**, se a obra **tinha cifra** e a **revisão anterior**, que é o que a tela precisa para o "voltar em um toque". Cinco funções novas: listar, ler, usar (voltar move a em uso), fixar e apagar, todas com o `id` validado antes de qualquer caminho e o `rev` só procurado dentro do histórico da obra.
+
+**Decisões que a ADR não tinha, e que tomei para o lado de menos surpresa (o dono pode reabrir qualquer uma):**
+
+1. **A primeira cifra de uma obra sem cifra é a primeira revisão, com a origem verdadeira**, sempre em uso e sem pai: não há "anterior" a guardar. Uma obra nova nasce só com o título e a cifra entra pela operação única; um texto só com título (sem letra nem acorde) não cria revisão (`sem_cifra`), só muda os dados.
+2. **A gerada só assume onde não há trabalho do músico**: numa obra sem cifra ou quando a que está em uso é ela mesma gerada (regerar). Senão entra **guardada**, e a em uso não muda. Uma cifra de antes do histórico conta como do músico.
+3. **Ajustar só os dados da obra (artista, links, tom da ficha) não empilha revisão.** Se a música (as seções) é a mesma, a revisão em uso é **trocada no lugar** (mesma origem, pai, autor, hora e rótulo; os filhos passam a apontar para a nova). Sem isso, cada link editado gastaria uma das 20. A troca recusa a revisão fixa (nasce outra, e a fixa fica como estava) e, se o texto novo já é o de outra revisão, só adota essa. Esta regra **não está na ADR**.
+4. **A origem `anterior` não se declara**: só o núcleo a cria, para a cifra que a obra já tinha. Pedi-la na ponte é erro.
+5. **Mudar o tom pela análise (graus) grava uma revisão `gerada`; transpor pela ficha grava `digitada`**; a cifra de antes fica guardada, com o desfazer.
+
+**Comparar ficou fora da ponte.** A ADR listava "listar, comparar e voltar". `ler_revisao_da_cifra` devolve o texto de qualquer revisão; o lado a lado (e as linhas que mudam) é da tela, na fatia 3, onde se decide como mostrar. Não há função de diff na ponte.
+
+**Custo de ler a biblioteca com o histórico (medido, `crates/notation_bundle/examples/custo_do_historico.rs`).** A fatia 1 deixou isto em aberto. 313 obras (o repertório do dono) de cifra de ~2 KB, `load_library` com a mediana de 7 leituras, SSD com cache quente:
+
+| revisões por obra | arquivos | disco | leitura | por obra |
+|---|---|---|---|---|
+| 0 | 627 | 0,8 MiB | 14,5 ms | 0,05 ms |
+| 5 | 2 505 | 5,4 MiB | 75,8 ms | 0,24 ms |
+| 20 (o limite) | 6 887 | 16,4 MiB | 210,9 ms | 0,67 ms |
+
+O pior caso, **toda** obra no limite, é **14,6 vezes** a leitura de hoje; o realista (a maioria com poucas revisões) fica perto de 5 vezes. **Não medi num celular** (a leitura fria de um aparelho de verdade pode ser várias vezes mais lenta), e **cada escritor relê a biblioteca inteira** (`indice_atual`), então cada salvar paga essa leitura. Se a medida num aparelho passar de uns 300 ms, o caminho é não abrir o texto das revisões para listar (conferir o hash só em `ler`); não fiz isso agora porque não há medida que o exija.
+
+**Achados da fatia 2** (relatório em `docs/audit/2026-12-15-historico-de-revisoes-da-cifra.pdf`):
+
+- **N-21, média, corrigido nesta fatia.** A restauração do Backup pergunta por **arquivo**, e a lista das revisões (`meta.json`), o texto em uso (`song.cho`) e `revisoes/*` só fazem sentido juntos. Medido antes de corrigir: com um backup de duas revisões e o aparelho já na terceira, marcar só o `meta.json` deixava a obra sem abrir (*song.cho is not the text of any revision*) e, como a biblioteca é lida de uma vez, **nenhuma obra abria**. Agora marcar um dos três leva os que diferem dos outros, quando a obra tem histórico de **qualquer** dos lados; a partitura e as tablaturas seguem por conta própria e uma obra sem histórico segue arquivo a arquivo como antes.
+- **N-23, baixa, anterior a esta entrega, para a fatia 5.** Restaurar num aparelho novo **não recria o `library.json`**: o catálogo só lista as pastas das obras, a agenda e os stems (o comentário do módulo diz que leva o índice, e não leva), e a restauração não reindexa. Medido por uma sonda: as obras ficam no disco e `listar_biblioteca` devolve *missing file … library.json*. Pede a decisão de reconstruir o índice a partir das pastas.
+- **N-22, baixa, anterior, para a fatia 5.** `load_library` aborta no primeiro bundle que o núcleo recusa, e a conferência do backup valida caminho e hash, **não a coerência da obra**; um backup de outra pessoa pode trazer uma obra que derruba a leitura da biblioteca. Verificado no código; não montei o ZIP.
+- **N-24, informativa, para a fatia 4.** A origem e o autor da revisão são o que o app declara. Na banda eles vêm da chave autenticada do par.
+
+**Provas:** `kentron_ffi` com 176 testes verdes (eram 148), o arquivo do histórico no núcleo com 63 (eram 49), três testes do app com o `cdylib` de verdade e a suíte do app verde. Duas baterias de mutação: **91** no núcleo (`tools/mutacoes_revisoes_da_cifra.py`, com as 13 do ajuste de dados) e **51** na ponte e na regra da restauração (`tools/mutacoes_escritores_de_cifra.py`, nova). **A bateria do núcleo deixou escapar 5 de 91** na primeira rodada (a troca no lugar perdia origem, pai, hora, autor e rótulo sem que nenhum teste notasse, e a troca pelo mesmo texto não tinha caso); o teste foi fortalecido e um caso novo escrito, e as cinco passaram a ser pegas. **A bateria da ponte errou uma vez:** terminou "vermelha depois de restaurar", porque a mutação que tira o guard do `id` faz o escritor gravar **fora** da biblioteca de teste, e o resíduo (`$TMPDIR/escapa`) reprovou o teste de contenção seguinte; era a prova do guard funcionando, e o defeito era da bateria, que agora dá a cada rodada o próprio diretório temporário.
+
+**O que não está provado, e dito:**
+- `pendente` e `autor` não têm escritor na ponte (a banda é a fatia 4): trocar o mapeamento deles não muda nenhum resultado que um teste da ponte consiga produzir, então **não há mutação para isso**; o que existe é o teste do núcleo.
+- A **ordem** de gravação continua sem prova contra um corte no meio da escrita.
+- As mensagens do app ainda dizem "salva" ou "cifra gerada" **mesmo quando a gerada ficou guardada ao lado**: a fatia 3 as monta a partir do `ResultadoDaCifra`.
+- A leitura num celular, e o tamanho de uma cifra de verdade (as da medida são sintéticas, de ~2 KB).
 
 ## Alternativas rejeitadas
 
