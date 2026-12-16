@@ -9,10 +9,12 @@ import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/rust/revisoes.dart';
 import 'package:kentron_app/src/stage/agenda_page.dart';
 import 'package:kentron_app/src/stage/audio_import_page.dart';
+import 'package:kentron_app/src/stage/aviso_da_cifra.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
 import 'package:kentron_app/src/stage/enviar_a_banda.dart';
 import 'package:kentron_app/src/stage/gravacao_da_obra.dart';
 import 'package:kentron_app/src/stage/menu_principal.dart';
+import 'package:kentron_app/src/stage/revisoes_da_cifra_page.dart';
 import 'package:kentron_app/src/stage/titulo_da_gravacao.dart';
 import 'package:kentron_app/src/stage/song_reader_page.dart';
 import 'package:material_ui/material_ui.dart';
@@ -55,6 +57,35 @@ Future<String> tituloDeCifra(
   return resumo.title;
 }
 
+/// Por que não deu para gerar a cifra de uma obra que só tem gravação.
+enum SemCifraDaGravacao { semGravacao, semAnalise }
+
+/// O que a tentativa de gerar a cifra da gravação de uma obra deu: o resultado da
+/// gravação da cifra, **ou** o motivo de não haver o que gerar.
+typedef CifraDaGravacao = ({
+  ResultadoDaCifra? resultado,
+  SemCifraDaGravacao? motivo,
+});
+
+/// Gera a cifra da obra [id] a partir da análise já salva da gravação dela (chave
+/// = hash da entrada). Função de topo para o teste injetar um dublê.
+Future<CifraDaGravacao> gerarCifraDaGravacaoDaObra(String id) async {
+  final gravacao = await gravacaoDaObra(id);
+  if (gravacao == null) {
+    return (resultado: null, motivo: SemCifraDaGravacao.semGravacao);
+  }
+  final salva = await lerAnalise(baseDir: bibliotecaDir(), hash: gravacao.hash);
+  if (salva == null) {
+    return (resultado: null, motivo: SemCifraDaGravacao.semAnalise);
+  }
+  final resultado = await salvarCifraDaAnalise(
+    baseDir: bibliotecaDir(),
+    id: id,
+    resumo: salva.resumo,
+  );
+  return (resultado: resultado, motivo: null);
+}
+
 class LibraryPage extends StatefulWidget {
   const LibraryPage({
     super.key,
@@ -64,6 +95,9 @@ class LibraryPage extends StatefulWidget {
     this.salvarCifra = salvarNaBiblioteca,
     this.salvarMusicXml = salvarMusicxmlNaBiblioteca,
     this.tituloDe = tituloDeCifra,
+    this.usarRevisao = usarRevisaoDaCifra,
+    this.listarRevisoes = listarRevisoesDaCifra,
+    this.gerarCifraDaGravacao = gerarCifraDaGravacaoDaObra,
   });
 
   /// A leitura da biblioteca; os testes injetam uma lista (sem tocar o disco).
@@ -73,14 +107,14 @@ class LibraryPage extends StatefulWidget {
   /// hermético (sem diálogo, sem disco, sem ponte).
   final Future<ArquivoDeCifraEscolhido?> Function() escolherArquivo;
   final Future<String> Function(String caminho) lerArquivo;
-  final Future<void> Function({
+  final Future<ResultadoDaCifra> Function({
     required String baseDir,
     required String id,
     required String chordpro,
     OrigemDaCifra? origem,
   })
   salvarCifra;
-  final Future<void> Function({
+  final Future<ResultadoDaCifra> Function({
     required String baseDir,
     required String id,
     required String fonte,
@@ -90,6 +124,14 @@ class LibraryPage extends StatefulWidget {
   /// O título do arquivo (o id nasce dele). Injetável para o teste não chamar o
   /// parser do núcleo.
   final Future<String> Function(String texto, {required bool musicXml}) tituloDe;
+
+  /// O toque do aviso ("Voltar", "Usar a gerada") e a lista do histórico da cifra
+  /// (ADR-0040); injetáveis para o teste não ir à ponte.
+  final UsarRevisaoDaCifra usarRevisao;
+  final ListarRevisoes listarRevisoes;
+
+  /// Gera a cifra de uma obra que só tem gravação (a análise já salva).
+  final Future<CifraDaGravacao> Function(String id) gerarCifraDaGravacao;
 
   @override
   State<LibraryPage> createState() => _LibraryPageState();
@@ -114,6 +156,11 @@ class _LibraryPageState extends State<LibraryPage> {
   void initState() {
     super.initState();
     _recarregar();
+  }
+
+  /// O toque de um aviso pode chegar depois de a tela ter fechado.
+  Future<void> _recarregarSeMontada() async {
+    if (mounted) await _recarregar();
   }
 
   Future<void> _recarregar() async {
@@ -149,19 +196,41 @@ class _LibraryPageState extends State<LibraryPage> {
       // Só é cifra **nova** se o id ainda não existe: colar de novo o mesmo
       // título troca a obra (ver o PENDING), e isso não se oferece à banda.
       final nova = !_musicas.any((SongSummary obra) => obra.id == id);
-      await widget.salvarCifra(
+      final resultado = await widget.salvarCifra(
         baseDir: bibliotecaDir(),
         id: id,
         chordpro: chordpro,
         origem: OrigemDaCifra.colada,
       );
       await _recarregar();
-      if (!mounted || !nova) return;
+      if (!mounted) return;
+      final nome = titulo.isNotEmpty ? titulo : id;
+      // Obra que já existia: a gravação foi uma **revisão**, e o aviso diz o que
+      // ficou guardado e dá o toque para voltar (ADR-0040). Sem o que avisar
+      // (a primeira cifra da obra), segue a frase de sempre.
+      final avisou =
+          !nova &&
+          mostrarAvisoDaGravacao(
+            context,
+            resultado: resultado,
+            id: id,
+            titulo: nome,
+            aoMudar: _recarregarSeMontada,
+            usar: widget.usarRevisao,
+          );
+      if (avisou) return;
+      if (!nova) {
+        // A obra já existia (só tinha a gravação): a cifra entrou, sem o botão da
+        // banda, que é da obra nova. Antes isto ficava calado.
+        final frase = CoreL10n.of(context).bibliotecaImportarFeito(nome);
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(frase)));
+        return;
+      }
       dizerEOferecerEnvio(
         context,
-        CoreL10n.of(context).bibliotecaImportarFeito(
-          titulo.isNotEmpty ? titulo : id,
-        ),
+        CoreL10n.of(context).bibliotecaImportarFeito(nome),
         id,
       );
     } on Object catch (e) {
@@ -290,6 +359,21 @@ class _LibraryPageState extends State<LibraryPage> {
     await _recarregar();
   }
 
+  /// O histórico da cifra da obra (ADR-0040): as revisões, e usar, comparar,
+  /// fixar e apagar. Ao voltar, recarrega: usar outra revisão muda a cifra da obra.
+  Future<void> _abrirHistorico(SongSummary obra) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => RevisoesDaCifraPage(
+          obraId: obra.id,
+          titulo: obra.titulo.isNotEmpty ? obra.titulo : obra.title,
+          listar: widget.listarRevisoes,
+        ),
+      ),
+    );
+    await _recarregarSeMontada();
+  }
+
   /// Reabre o **Estudo** de uma obra com gravação — o caminho que faltava para o
   /// import sobreviver a fechar o app.
   Future<void> _abrirEstudo(SongSummary obra) async {
@@ -304,28 +388,35 @@ class _LibraryPageState extends State<LibraryPage> {
     final l10n = CoreL10n.of(context);
     final mensageiro = ScaffoldMessenger.of(context);
     try {
-      final gravacao = await gravacaoDaObra(obra.id);
-      if (gravacao == null) {
+      final gerada = await widget.gerarCifraDaGravacao(obra.id);
+      final resultado = gerada.resultado;
+      if (resultado == null) {
         mensageiro.showSnackBar(
-          SnackBar(content: Text(l10n.estudoSemGravacao)),
+          SnackBar(
+            content: Text(
+              gerada.motivo == SemCifraDaGravacao.semGravacao
+                  ? l10n.estudoSemGravacao
+                  : l10n.obraSemAnalise,
+            ),
+          ),
         );
         return;
       }
-      final salva = await lerAnalise(
-        baseDir: bibliotecaDir(),
-        hash: gravacao.hash,
-      );
-      if (salva == null) {
-        mensageiro.showSnackBar(SnackBar(content: Text(l10n.obraSemAnalise)));
-        return;
-      }
-      await salvarCifraDaAnalise(
-        baseDir: bibliotecaDir(),
-        id: obra.id,
-        resumo: salva.resumo,
-      );
       await _recarregar();
-      mensageiro.showSnackBar(SnackBar(content: Text(l10n.obraCifraGerada)));
+      if (!mounted) return;
+      // A gerada nunca troca a cifra do músico: se ficou guardada ao lado, o
+      // aviso diz isso e dá o toque para usá-la; senão, a frase de sempre.
+      final nome = obra.titulo.isNotEmpty ? obra.titulo : obra.title;
+      if (!mostrarAvisoDaGravacao(
+        context,
+        resultado: resultado,
+        id: obra.id,
+        titulo: nome,
+        aoMudar: _recarregarSeMontada,
+        usar: widget.usarRevisao,
+      )) {
+        mensageiro.showSnackBar(SnackBar(content: Text(l10n.obraCifraGerada)));
+      }
     } on Object catch (erro) {
       if (!mounted) return;
       mensageiro.showSnackBar(
@@ -749,6 +840,8 @@ class _LibraryPageState extends State<LibraryPage> {
         _abrirModoPalco(indice);
       case 'cifra':
         _gerarCifra(musica);
+      case 'historico':
+        _abrirHistorico(musica);
       case 'renomear':
         _editarDados(musica);
       case 'relocalizar':
@@ -795,6 +888,14 @@ class _LibraryPageState extends State<LibraryPage> {
             child: ListTile(
               leading: const Icon(Icons.visibility),
               title: Text(l10n.agendaOpenInStage),
+            ),
+          ),
+        if (musica.sections > 0)
+          PopupMenuItem<String>(
+            value: 'historico',
+            child: ListTile(
+              leading: const Icon(Icons.history),
+              title: Text(l10n.revisaoHistoricoTitulo),
             ),
           ),
         PopupMenuItem<String>(

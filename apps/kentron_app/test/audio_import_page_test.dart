@@ -7,13 +7,18 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/main.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
+import 'package:kentron_app/src/rust/revisoes.dart';
+import 'package:kentron_app/src/stage/aviso_da_cifra.dart';
 import 'package:kentron_app/src/stage/bass_chart.dart';
+import 'package:kentron_app/src/stage/cifra_renderizada.dart';
 import 'package:kentron_app/src/stage/pesos_do_separador.dart';
 import 'package:kentron_app/src/stage/score_page.dart';
 import 'package:kentron_app/src/stage/transcricao_experimental.dart';
 import 'package:kentron_app/src/stage/audio_import_page.dart';
 import 'package:kentron_app/src/stage/gate_vocal.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'suporte/resultado_da_cifra.dart';
 
 ResumoAnalise _resumo({
   int batidas = 4,
@@ -148,6 +153,8 @@ Widget _app({
   salvarGravacao,
   Future<SongSummary> Function(String, ResumoAnalise)? salvarCifra,
   Future<SongDetail> Function(String)? lerCifra,
+  Future<ResultadoDaCifra> Function(String, String)? salvarCifraTexto,
+  UsarRevisaoDaCifra? usarRevisao,
   Future<SongSummary> Function(
     String, {
     required String titulo,
@@ -171,6 +178,13 @@ Widget _app({
     lerCifra:
         lerCifra ??
         (_) async => throw StateError('leitura da cifra não injetada'),
+    salvarCifraTexto:
+        salvarCifraTexto ??
+        (id, _) async => throw StateError('cifra de texto não injetada'),
+    usarRevisao:
+        usarRevisao ??
+        ({required baseDir, required id, required rev}) async =>
+            throw StateError('usar revisão não injetado'),
     editarDados:
         editarDados ??
         (
@@ -1641,6 +1655,144 @@ void main() {
     expect(find.text('Santo, santo'), findsOneWidget);
     expect(find.text('C      G'), findsOneWidget);
     expect(find.textContaining('{title:'), findsNothing);
+  });
+
+  // ── A cifra gerada e o histórico da obra (ADR-0040, fatia 3) ─────────────
+
+  group('a cifra gerada da letra, e o que ela fez com a cifra da obra', () {
+    Future<void> gerar(
+      WidgetTester tester, {
+      required Future<ResultadoDaCifra> Function(String, String) salvarTexto,
+      UsarRevisaoDaCifra? usarRevisao,
+    }) async {
+      tester.view.physicalSize = const Size(1200, 4000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        _app(
+          escolher: () async => '/tmp/x.wav',
+          analisar: (_) => Stream<ProgressoAnalise>.fromIterable(
+            <ProgressoAnalise>[_concluido(resumo: _resumo())],
+          ),
+          cifraComGrade:
+              (
+                caminho,
+                letra,
+                titulo, {
+                compasso,
+                List<PalavraTempo> palavras = const <PalavraTempo>[],
+              }) async => '{title: Teste}\n[C]Santo, [G]santo',
+          lerCifra: (_) async => const SongDetail(
+            title: 'Teste',
+            key: 'C',
+            artist: null,
+            sections: <SongSection>[],
+            core: 'falso',
+          ),
+          salvarCifraTexto: salvarTexto,
+          usarRevisao: usarRevisao,
+        ),
+      );
+      await tester.tap(find.text('Escolher arquivo de áudio'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).at(0), 'Santo santo');
+      await tester.tap(find.text('Ver cifra com grade'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('a gerada passa a ser a em uso: a obra a tem, e a tela diz', (
+      tester,
+    ) async {
+      String? idSalvo;
+      await gerar(
+        tester,
+        salvarTexto: (id, texto) async {
+          idSalvo = id;
+          return resultadoDaPrimeira(id);
+        },
+      );
+      expect(idSalvo, 'gravacao', reason: 'grava na obra da gravação salva');
+      expect(find.text('Cifra salva na obra'), findsOneWidget);
+      expect(find.text('Usar a gerada'), findsNothing);
+    });
+
+    testWidgets('a gerada que ficou ao lado não diz que a obra a tem, e o toque a usa', (
+      tester,
+    ) async {
+      final usos = <String>[];
+      await gerar(
+        tester,
+        salvarTexto: (id, texto) async => resultadoAoLado(id, rev: 'rev-g'),
+        usarRevisao:
+            ({
+              required String baseDir,
+              required String id,
+              required String rev,
+            }) async {
+              usos.add('$id:$rev');
+              return const HistoricoDaCifra(
+                revisoes: <RevisaoDaCifra>[],
+                limite: 20,
+              );
+            },
+      );
+
+      expect(
+        find.text('Cifra gerada guardada ao lado da sua, que continua em uso.'),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Cifra salva na obra'),
+        findsNothing,
+        reason: 'a cifra da obra não é esta: dizer "salva" seria mentira',
+      );
+      expect(usos, isEmpty, reason: 'gerar não troca o trabalho do músico');
+
+      await tester.tap(find.byKey(const Key('usar-a-gerada')));
+      await tester.pumpAndSettle();
+
+      expect(usos, <String>['gravacao:rev-g']);
+      expect(find.byKey(const Key('usar-a-gerada')), findsNothing);
+      expect(find.text('Cifra salva na obra'), findsOneWidget);
+      expect(
+        find.text('A cifra gerada passou a ser a em uso. A sua ficou no histórico.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('se usar a gerada falha, o erro aparece e o botão continua', (
+      tester,
+    ) async {
+      await gerar(
+        tester,
+        salvarTexto: (id, texto) async => resultadoAoLado(id, rev: 'rev-g'),
+        usarRevisao:
+            ({
+              required String baseDir,
+              required String id,
+              required String rev,
+            }) async => throw StateError('revisão sumiu'),
+      );
+      await tester.tap(find.byKey(const Key('usar-a-gerada')));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('revisão sumiu'), findsOneWidget);
+      expect(find.byKey(const Key('usar-a-gerada')), findsOneWidget);
+      expect(find.text('Cifra salva na obra'), findsNothing);
+    });
+
+    testWidgets('se salvar falha, a tela não diz nem "salva" nem "ao lado"', (
+      tester,
+    ) async {
+      await gerar(
+        tester,
+        salvarTexto: (id, texto) async => throw StateError('disco cheio'),
+      );
+      expect(find.text('Cifra salva na obra'), findsNothing);
+      expect(find.byKey(const Key('usar-a-gerada')), findsNothing);
+      // A cifra gerada continua na tela: o músico não perde o que viu.
+      expect(find.byType(CifraRenderizada), findsOneWidget);
+    });
   });
 
   // ── Afinador (F5.1, ADR-0026) ────────────────────────────────────────────

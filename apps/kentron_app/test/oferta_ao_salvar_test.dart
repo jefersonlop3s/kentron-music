@@ -17,6 +17,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'suporte/banda_falsa.dart';
 import 'suporte/cifras_falsas.dart';
+import 'suporte/resultado_da_cifra.dart';
 
 SongSummary _obra(String id, String titulo) => SongSummary(
   id: id,
@@ -73,6 +74,7 @@ void main() {
           if (falhaAoSalvar) throw StateError('disco cheio');
           salvos.add(id);
           origens.add(origem);
+          return resultadoDaPrimeira(id);
         },
     salvarMusicXml:
         ({
@@ -81,6 +83,7 @@ void main() {
           required String fonte,
         }) async {
           salvos.add(id);
+          return resultadoDaPrimeira(id);
         },
     tituloDe: (String _, {required bool musicXml}) async => titulo,
   );

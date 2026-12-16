@@ -9,6 +9,8 @@ import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:kentron_app/src/stage/library_page.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'suporte/resultado_da_cifra.dart';
+
 SongSummary _obra(String id, String titulo) => SongSummary(
   id: id,
   title: titulo,
@@ -37,14 +39,14 @@ void main() {
     required ArquivoDeCifraEscolhido? arquivo,
     required String texto,
     required List<SongSummary> atuais,
-    required Future<void> Function({
+    required Future<ResultadoDaCifra> Function({
       required String baseDir,
       required String id,
       required String chordpro,
       OrigemDaCifra? origem,
     })
     salvarCifra,
-    Future<void> Function({
+    Future<ResultadoDaCifra> Function({
       required String baseDir,
       required String id,
       required String fonte,
@@ -65,7 +67,7 @@ void main() {
                 required String baseDir,
                 required String id,
                 required String fonte,
-              }) async {},
+              }) async => resultadoDaPrimeira(id),
           tituloDe: (String _, {required bool musicXml}) async => titulo,
         ),
       ),
@@ -92,6 +94,7 @@ void main() {
             idSalvo = id;
             textoSalvo = chordpro;
             origemSalva = origem;
+            return resultadoDaPrimeira(id);
           },
     );
 
@@ -140,6 +143,7 @@ void main() {
           }) async {
             idSalvo = id;
             fonteSalva = fonte;
+            return resultadoDaPrimeira(id);
           },
     );
 
@@ -169,7 +173,7 @@ void main() {
             required String id,
             required String chordpro,
             OrigemDaCifra? origem,
-          }) async {},
+          }) async => resultadoDaPrimeira(id),
     );
 
     await tester.tap(

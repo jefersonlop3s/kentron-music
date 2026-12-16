@@ -8,6 +8,7 @@ import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/rust/revisoes.dart';
 import 'package:kentron_app/src/stage/afinacoes.dart';
 import 'package:kentron_app/src/stage/bass_chart.dart';
+import 'package:kentron_app/src/stage/aviso_da_cifra.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
 import 'package:kentron_app/src/stage/chord_dictionary_page.dart';
 import 'package:kentron_app/src/stage/cifra_renderizada.dart';
@@ -174,16 +175,15 @@ Future<String> cifraComGradeDaLetra(
 /// Salva na obra o **ChordPro gerado com a letra** — a notação que o leitor e o
 /// Estudo desenham. É uma cifra **gerada** (ADR-0040): numa obra que já tem a cifra
 /// do músico, ela fica guardada ao lado em vez de trocá-la.
-Future<SongSummary> salvarCifraTextoNaBiblioteca(
+Future<ResultadoDaCifra> salvarCifraTextoNaBiblioteca(
   String id,
   String chordpro,
-) async =>
-    (await salvarCifraTexto(
-      baseDir: bibliotecaDir(),
-      id: id,
-      chordpro: chordpro,
-      origem: OrigemDaCifra.gerada,
-    )).resumo;
+) => salvarCifraTexto(
+  baseDir: bibliotecaDir(),
+  id: id,
+  chordpro: chordpro,
+  origem: OrigemDaCifra.gerada,
+);
 
 /// Mede a **afinação** da gravação contra as cordas-alvo (F5.1, ADR-0026).
 /// Função de topo para a tela receber um dublê nos testes.
@@ -272,6 +272,7 @@ class AudioImportPage extends StatefulWidget {
     this.cifraComGrade = cifraComGradeDaLetra,
     this.lerCifra = lerCifraDaObra,
     this.salvarCifraTexto = salvarCifraTextoNaBiblioteca,
+    this.usarRevisao = usarRevisaoDaCifra,
     this.medirAfinacao = medirAfinacaoDaGravacao,
     this.transcrever = transcreverComWhisper,
     this.avaliarVoz = avaliarVozDoStems,
@@ -369,9 +370,14 @@ class AudioImportPage extends StatefulWidget {
   /// Lê o ChordPro gerado e devolve a cifra estruturada. Default: a ponte.
   final Future<SongDetail> Function(String chordpro) lerCifra;
 
-  /// Salva o ChordPro gerado como notação da obra. Default: a ponte.
-  final Future<SongSummary> Function(String id, String chordpro)
+  /// Salva o ChordPro gerado como notação da obra. Default: a ponte. O resultado
+  /// diz se a gerada passou a ser a cifra em uso ou ficou guardada ao lado da do
+  /// músico (ADR-0040).
+  final Future<ResultadoDaCifra> Function(String id, String chordpro)
   salvarCifraTexto;
+
+  /// Passa a usar a cifra gerada que ficou ao lado. Default: a ponte.
+  final UsarRevisaoDaCifra usarRevisao;
 
   /// Mede a afinação contra as cordas-alvo (F5.1). Default: a ponte.
   final Future<AfinacaoResumo> Function(String caminho, List<double> alvos)
@@ -476,6 +482,10 @@ class _AudioImportPageState extends State<AudioImportPage> {
   String? _cifra;
   SongDetail? _cifraDetalhe;
   bool _salvouCifra = false;
+
+  /// A revisão da cifra gerada quando ela ficou **guardada ao lado** da do músico
+  /// (não é a em uso); vazio quando passou a ser a em uso.
+  String? _geradaAoLado;
 
   /// `null` = o motor decide; senão "3/4", "4/4", "6/8" (GAP do compasso).
   String? _compassoEscolhido;
@@ -782,11 +792,14 @@ class _AudioImportPageState extends State<AudioImportPage> {
       // A cifra gerada **vira a notação da obra**: é o que o leitor e o Estudo
       // desenham (antes ela vivia só nesta tela).
       var salvou = false;
+      String? aoLado;
       final obra = _gravacaoSalva;
       if (obra != null) {
         try {
-          await widget.salvarCifraTexto(obra.id, cifra);
+          final resultado = await widget.salvarCifraTexto(obra.id, cifra);
           salvou = true;
+          final aviso = avisoDaGravacao(resultado);
+          if (aviso.situacao == SituacaoDaGravacao.aoLado) aoLado = aviso.alvo;
         } on Object {
           salvou = false;
         }
@@ -796,12 +809,35 @@ class _AudioImportPageState extends State<AudioImportPage> {
         _cifra = cifra;
         _cifraDetalhe = detalhe;
         _salvouCifra = salvou;
+        _geradaAoLado = aoLado;
       });
     } on Object catch (erro) {
       if (!mounted) return;
       setState(() => _erroCifra = '$erro');
     } finally {
       if (mounted) setState(() => _gerandoCifra = false);
+    }
+  }
+
+  /// Passa a usar a cifra gerada que ficou ao lado; a do músico continua no
+  /// histórico da obra.
+  Future<void> _usarAGerada() async {
+    final obra = _gravacaoSalva;
+    final rev = _geradaAoLado;
+    if (obra == null || rev == null) return;
+    final l10n = CoreL10n.of(context);
+    final mensageiro = ScaffoldMessenger.of(context);
+    try {
+      await widget.usarRevisao(baseDir: bibliotecaDir(), id: obra.id, rev: rev);
+      if (!mounted) return;
+      setState(() => _geradaAoLado = null);
+      mensageiro.showSnackBar(
+        SnackBar(content: Text(l10n.revisaoUsandoGerada)),
+      );
+    } on Object catch (erro) {
+      mensageiro.showSnackBar(
+        SnackBar(content: Text(l10n.comumErro('$erro'))),
+      );
     }
   }
 
@@ -1607,10 +1643,26 @@ class _AudioImportPageState extends State<AudioImportPage> {
                   style: TextStyle(color: cores.error),
                 ),
               ),
-            if (_salvouCifra)
+            if (_salvouCifra && _geradaAoLado == null)
               Padding(
                 padding: const EdgeInsets.only(top: 4),
                 child: Text(l10n.cifraSalvaNaObra),
+              ),
+            if (_salvouCifra && _geradaAoLado != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  children: <Widget>[
+                    Text(l10n.revisaoGeradaAoLado),
+                    TextButton(
+                      key: const Key('usar-a-gerada'),
+                      onPressed: _usarAGerada,
+                      child: Text(l10n.revisaoAcaoUsarGerada),
+                    ),
+                  ],
+                ),
               ),
             OutlinedButton.icon(
               onPressed: _gerandoCifra || _caminho == null ? null : _gerarCifra,
