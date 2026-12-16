@@ -775,8 +775,24 @@ fn religar_audio(base_dir: &Path, id: &str) -> Result<Relink, String> {
     Ok(Relink::NaoEncontrado)
 }
 
+/// A obra de um caminho do backup **quando ele é um dos arquivos que o histórico de revisões
+/// amarra** (ADR-0040): o `meta.json` lista as revisões e diz qual está em uso, o `song.cho` é
+/// o texto dela e `revisoes/<hash>.cho` guarda cada texto. Os demais arquivos da obra
+/// (partitura, tablaturas) não dependem do histórico.
+fn arquivo_do_historico(caminho: &str) -> Option<&str> {
+    let (obra, resto) = caminho.split_once('/')?;
+    (resto == "meta.json" || resto == "song.cho" || resto.starts_with("revisoes/")).then_some(obra)
+}
+
 /// Aplica o backup: escreve os `novos` e os conflitos listados em `substituir`;
 /// **mantém** os demais conflitos.
+///
+/// **Uma obra com histórico de revisões é restaurada inteira.** O conflito é listado por
+/// arquivo, mas `meta.json`, `song.cho` e `revisoes/*` de uma obra com histórico (de qualquer
+/// um dos lados) só fazem sentido juntos: marcar um deles leva os que diferem dos outros.
+/// Medido antes desta regra: substituir só o `meta.json` deixava a obra sem abrir (`song.cho`
+/// que não é texto de nenhuma revisão) e, como a biblioteca é lida de uma vez, **a biblioteca
+/// inteira deixava de carregar**.
 ///
 /// A biblioteca recebe **só o recorte que veio**: áudio que não está no backup
 /// simplesmente não aparece, e a obra fica "sem áudio" — estado válido (ADR-0034,
@@ -804,8 +820,25 @@ pub fn aplicar(
     let f = std::fs::File::open(arquivo).map_err(|e| format!("{}: {e}", arquivo.display()))?;
     let mut zip = ZipArchive::new(f).map_err(|e| format!("{}: {e}", arquivo.display()))?;
 
+    let com_historico = |obra: &str| {
+        base_dir.join(obra).join("revisoes").is_dir()
+            || manifesto
+                .itens
+                .iter()
+                .any(|i| i.caminho.starts_with(&format!("{obra}/revisoes/")))
+    };
+    // Só conta o que o manifesto traz: o texto marcado vem da tela e o nome da obra vira caminho
+    // na pergunta `com_historico`, que não pode olhar fora da biblioteca.
+    let obras_inteiras: std::collections::BTreeSet<&str> = substituir
+        .iter()
+        .filter(|marcado| manifesto.itens.iter().any(|i| &i.caminho == *marcado))
+        .filter_map(|marcado| arquivo_do_historico(marcado))
+        .filter(|obra| com_historico(obra))
+        .collect();
     let escrever = |caminho: &str| {
-        previa.novos.iter().any(|n| n == caminho) || substituir.iter().any(|s| s == caminho)
+        previa.novos.iter().any(|n| n == caminho)
+            || substituir.iter().any(|s| s == caminho)
+            || arquivo_do_historico(caminho).is_some_and(|obra| obras_inteiras.contains(obra))
     };
     let mut resultado = ResultadoDaRestauracao {
         escritos: Vec::new(),
@@ -1153,6 +1186,271 @@ mod testes_da_restauracao {
         zip_manual(&zip, None, &[("obra-a/song.cho", b"abc")]);
         let erro = ler_manifesto(&zip).expect_err("sem manifesto");
         assert!(erro.contains("sem manifest.json"), "{erro}");
+    }
+
+    // ── obra com histórico de revisões (ADR-0040): meta.json, song.cho e revisoes/* andam juntos ──
+
+    fn cifra_de(letra: &str) -> String {
+        format!("{{title: Santo}}\n{{key: C}}\n\n[Verse]\n[C]{letra}\n")
+    }
+
+    /// Uma biblioteca com a obra `santo` em duas revisões, o backup dela e, depois do backup,
+    /// uma terceira revisão: o aparelho está **à frente** do backup e os dois divergem.
+    fn obra_com_historico_a_frente_do_backup(s: &Scratch) -> (PathBuf, PathBuf) {
+        let base = s.0.join("b");
+        let b = base.to_string_lossy().into_owned();
+        for letra in ["um", "dois"] {
+            crate::bridge::salvar_na_biblioteca(b.clone(), "santo".into(), cifra_de(letra), None)
+                .expect("grava");
+        }
+        let zip = s.0.join("backup.zip");
+        criar(&base, &zip, &["santo".to_owned()]).expect("criar");
+        crate::bridge::salvar_na_biblioteca(b, "santo".into(), cifra_de("tres"), None)
+            .expect("grava a terceira");
+        (base, zip)
+    }
+
+    fn textos_da_obra(base: &Path) -> (usize, String) {
+        let biblioteca = notation_bundle::bundle_store::load_library(base)
+            .unwrap_or_else(|e| panic!("a biblioteca tem de abrir: {e}"));
+        let obra = biblioteca
+            .get(&notation_bundle::bundle::SongId::new("santo").expect("id"))
+            .expect("santo");
+        let atual = obra
+            .historico()
+            .atual()
+            .map(|a| a.texto().to_owned())
+            .unwrap_or_default();
+        (obra.historico().revisoes().len(), atual)
+    }
+
+    #[test]
+    fn marcar_so_o_meta_json_de_uma_obra_com_historico_leva_a_obra_inteira() {
+        let s = Scratch::novo("historico-meta");
+        let (base, zip) = obra_com_historico_a_frente_do_backup(&s);
+        let previa = conferir(&base, &zip).expect("conferir");
+        assert!(
+            previa
+                .conflitos
+                .iter()
+                .any(|c| c.caminho == "santo/meta.json")
+                && previa
+                    .conflitos
+                    .iter()
+                    .any(|c| c.caminho == "santo/song.cho"),
+            "{previa:?}"
+        );
+
+        let r = aplicar(&base, &zip, &["santo/meta.json".to_owned()]).expect("aplicar");
+
+        assert!(
+            r.escritos.contains(&"santo/song.cho".to_owned()),
+            "o texto vem junto com a lista das revisões: {r:?}"
+        );
+        let (revisoes, atual) = textos_da_obra(&base);
+        assert_eq!(revisoes, 2, "o histórico é o do backup");
+        assert!(atual.contains("dois"), "{atual}");
+    }
+
+    #[test]
+    fn marcar_so_o_song_cho_de_uma_obra_com_historico_leva_o_meta_json_junto() {
+        let s = Scratch::novo("historico-song");
+        let (base, zip) = obra_com_historico_a_frente_do_backup(&s);
+
+        let r = aplicar(&base, &zip, &["santo/song.cho".to_owned()]).expect("aplicar");
+
+        assert!(r.escritos.contains(&"santo/meta.json".to_owned()), "{r:?}");
+        let (revisoes, atual) = textos_da_obra(&base);
+        assert_eq!(revisoes, 2);
+        assert!(atual.contains("dois"), "{atual}");
+    }
+
+    #[test]
+    fn sem_marcar_nada_a_obra_com_historico_fica_como_o_aparelho_a_tem() {
+        let s = Scratch::novo("historico-mantida");
+        let (base, zip) = obra_com_historico_a_frente_do_backup(&s);
+
+        let r = aplicar(&base, &zip, &[]).expect("aplicar");
+
+        assert!(r.escritos.is_empty(), "{r:?}");
+        let (revisoes, atual) = textos_da_obra(&base);
+        assert_eq!(revisoes, 3);
+        assert!(atual.contains("tres"), "{atual}");
+    }
+
+    fn musicxml_de(oitava: u8) -> String {
+        format!(
+            r#"<?xml version="1.0" encoding="UTF-8"?>
+<score-partwise version="4.0">
+  <work><work-title>Santo</work-title></work>
+  <part-list><score-part id="P1"><part-name>Melodia</part-name></score-part></part-list>
+  <part id="P1"><measure number="1">
+    <attributes><divisions>1</divisions><key><fifths>0</fifths></key>
+      <time><beats>4</beats><beat-type>4</beat-type></time></attributes>
+    <harmony><root><root-step>C</root-step></root><kind>major</kind></harmony>
+    <note><pitch><step>C</step><octave>{oitava}</octave></pitch><duration>4</duration></note>
+  </measure></part>
+</score-partwise>"#
+        )
+    }
+
+    #[test]
+    fn so_os_arquivos_do_historico_andam_juntos_a_partitura_continua_por_conta_propria() {
+        let s = Scratch::novo("historico-partitura");
+        let base = s.0.join("b");
+        let b = base.to_string_lossy().into_owned();
+        crate::bridge::salvar_musicxml_na_biblioteca(b.clone(), "santo".into(), musicxml_de(4))
+            .expect("partitura do backup");
+        crate::bridge::salvar_na_biblioteca(b.clone(), "santo".into(), cifra_de("um"), None)
+            .expect("cifra do backup");
+        let zip = s.0.join("backup.zip");
+        criar(&base, &zip, &["santo".to_owned()]).expect("criar");
+        // Depois do backup o aparelho muda a partitura **e** a cifra.
+        crate::bridge::salvar_musicxml_na_biblioteca(b.clone(), "santo".into(), musicxml_de(5))
+            .expect("partitura nova");
+        crate::bridge::salvar_na_biblioteca(b, "santo".into(), cifra_de("dois"), None)
+            .expect("cifra nova");
+        let previa = conferir(&base, &zip).expect("conferir");
+        assert!(
+            previa
+                .conflitos
+                .iter()
+                .any(|c| c.caminho == "santo/score.musicxml")
+                && previa
+                    .conflitos
+                    .iter()
+                    .any(|c| c.caminho == "santo/meta.json"),
+            "os dois divergem: {previa:?}"
+        );
+        let partitura_do_aparelho =
+            std::fs::read(base.join("santo/score.musicxml")).expect("partitura");
+
+        let r = aplicar(&base, &zip, &["santo/meta.json".to_owned()]).expect("aplicar");
+
+        assert!(r.escritos.contains(&"santo/song.cho".to_owned()), "{r:?}");
+        assert!(
+            !r.escritos.contains(&"santo/score.musicxml".to_owned()),
+            "só meta.json, song.cho e revisoes/* andam juntos: {r:?}"
+        );
+        assert_eq!(
+            std::fs::read(base.join("santo/score.musicxml")).expect("partitura"),
+            partitura_do_aparelho
+        );
+        let (_, atual) = textos_da_obra(&base);
+        assert!(atual.contains("um"), "{atual}");
+    }
+
+    /// Uma obra **de antes do histórico** (esquema 3, sem `revisoes/`), gravada direto no disco.
+    fn obra_de_antes_do_historico(base: &Path, letra: &str) {
+        use notation_bundle::bundle::{Library, SongBundle, SongId};
+        let song = notation_bundle::chordpro::ChordProParser::parse(&cifra_de(letra))
+            .expect("cifra de teste");
+        let bundle = SongBundle::new(SongId::new("santo").expect("id"), song).expect("bundle");
+        std::fs::create_dir_all(base).expect("base");
+        notation_bundle::bundle_store::save_bundle(&base.join("santo"), &bundle, None)
+            .expect("grava a obra");
+        let mut indice = Library::new();
+        indice.add(bundle).expect("indexa");
+        notation_bundle::bundle_store::save_library(base, &indice).expect("índice");
+    }
+
+    #[test]
+    fn backup_com_historico_sobre_uma_obra_do_aparelho_que_ainda_nao_tem() {
+        let s = Scratch::novo("historico-so-no-backup");
+        let origem = s.0.join("origem");
+        let o = origem.to_string_lossy().into_owned();
+        for letra in ["um", "dois"] {
+            crate::bridge::salvar_na_biblioteca(o.clone(), "santo".into(), cifra_de(letra), None)
+                .expect("grava");
+        }
+        let zip = s.0.join("backup.zip");
+        criar(&origem, &zip, &["santo".to_owned()]).expect("criar");
+        let aparelho = s.0.join("aparelho");
+        obra_de_antes_do_historico(&aparelho, "do aparelho");
+        assert!(!aparelho.join("santo/revisoes").exists());
+
+        let r = aplicar(&aparelho, &zip, &["santo/meta.json".to_owned()]).expect("aplicar");
+
+        assert!(r.escritos.contains(&"santo/song.cho".to_owned()), "{r:?}");
+        let (revisoes, atual) = textos_da_obra(&aparelho);
+        assert_eq!(revisoes, 2);
+        assert!(atual.contains("dois"), "{atual}");
+    }
+
+    #[test]
+    fn backup_de_antes_do_historico_sobre_uma_obra_do_aparelho_que_ja_tem() {
+        let s = Scratch::novo("historico-so-no-aparelho");
+        let origem = s.0.join("origem");
+        obra_de_antes_do_historico(&origem, "do backup");
+        let zip = s.0.join("backup.zip");
+        criar(&origem, &zip, &["santo".to_owned()]).expect("criar");
+        let aparelho = s.0.join("aparelho");
+        obra_de_antes_do_historico(&aparelho, "de antes no aparelho");
+        let a = aparelho.to_string_lossy().into_owned();
+        for letra in ["um", "dois"] {
+            crate::bridge::salvar_na_biblioteca(a.clone(), "santo".into(), cifra_de(letra), None)
+                .expect("grava");
+        }
+        assert!(aparelho.join("santo/revisoes").is_dir());
+
+        let r = aplicar(&aparelho, &zip, &["santo/song.cho".to_owned()]).expect("aplicar");
+
+        assert!(r.escritos.contains(&"santo/meta.json".to_owned()), "{r:?}");
+        let (revisoes, atual) = textos_da_obra(&aparelho);
+        assert_eq!(revisoes, 0, "a obra volta a ser a de antes do histórico");
+        assert!(atual.is_empty());
+        let song = std::fs::read_to_string(aparelho.join("santo/song.cho")).expect("song.cho");
+        assert!(song.contains("do backup"), "{song}");
+    }
+
+    #[test]
+    fn revisao_adulterada_no_aparelho_volta_boa_junto_com_a_obra() {
+        let s = Scratch::novo("historico-adulterada");
+        let (base, zip) = obra_com_historico_a_frente_do_backup(&s);
+        // O nome do arquivo de revisão é o hash do texto: se o conteúdo difere do backup, o do
+        // aparelho está estragado.
+        let do_backup = ler_manifesto(&zip)
+            .expect("manifesto")
+            .itens
+            .into_iter()
+            .find(|i| i.caminho.starts_with("santo/revisoes/"))
+            .expect("o backup leva as revisões")
+            .caminho;
+        std::fs::write(base.join(&do_backup), b"estragado").expect("estraga");
+        let previa = conferir(&base, &zip).expect("conferir");
+        assert!(
+            previa.conflitos.iter().any(|c| c.caminho == do_backup),
+            "{previa:?}"
+        );
+
+        let r = aplicar(&base, &zip, &["santo/meta.json".to_owned()]).expect("aplicar");
+
+        assert!(r.escritos.contains(&do_backup), "{r:?}");
+        let (revisoes, _) = textos_da_obra(&base);
+        assert_eq!(
+            revisoes, 2,
+            "a obra abre de novo, com o histórico do backup"
+        );
+    }
+
+    #[test]
+    fn obra_sem_historico_segue_com_a_escolha_arquivo_a_arquivo() {
+        let s = Scratch::novo("sem-historico");
+        let base = s.0.join("b");
+        biblioteca(&base);
+        let zip = s.0.join("backup.zip");
+        criar(&base, &zip, &["obra-a".to_owned()]).expect("criar");
+        escrever(&base.join("obra-a").join("song.cho"), b"letra nova");
+        escrever(&base.join("obra-a").join("meta.json"), b"{\"tom\":\"A\"}");
+
+        let r = aplicar(&base, &zip, &["obra-a/song.cho".to_owned()]).expect("aplicar");
+
+        assert_eq!(r.escritos, vec!["obra-a/song.cho".to_owned()]);
+        assert_eq!(
+            std::fs::read(base.join("obra-a/meta.json")).expect("meta"),
+            b"{\"tom\":\"A\"}",
+            "antes do histórico os arquivos da obra não dependem uns dos outros"
+        );
     }
 }
 
