@@ -1,6 +1,6 @@
 # ADR-0040: Versionamento de cifras: cada gravação da cifra é uma revisão que fica, e a obra aponta qual está em uso
 
-**Status**: **Aceito** pelo dono em 2026-12-15 ("ADR-0040 aceita, siga as recomendações"): vale a redação, e os sete pontos ficam **decididos como recomendados**. Proposto no mesmo dia, a pedido do dono ("Precisamos de um método de versionamento de cifras"), que citou dois itens abertos do PENDING: a cifra colada com título que já existe e a cifra gerada da análise de áudio. **Nada foi implementado.**
+**Status**: **Aceito** pelo dono em 2026-12-15 ("ADR-0040 aceita, siga as recomendações"): vale a redação, e os sete pontos ficam **decididos como recomendados**. Proposto no mesmo dia, a pedido do dono ("Precisamos de um método de versionamento de cifras"), que citou dois itens abertos do PENDING: a cifra colada com título que já existe e a cifra gerada da análise de áudio. **Implementada nas cinco fatias em 2026-12-15** (ver "Estado da implementação"); o que não está provado e o que ficou em aberto estão ditos no fim de cada fatia.
 **Data**: 2026-12-15
 **Repositório(s) afetado(s)**: kentron-music
 **Épico**: [E-006 · Palco conectado](../epics/E-006-palco-conectado.md) (F5.1, o conteúdo do evento)
@@ -57,7 +57,7 @@ O que já existe e esta ADR **não muda**: o bundle (`song.cho`, `meta.json`, `s
 - O envio passa a levar o **hash** da revisão e o hash do **pai** (campos novos e aditivos no JSON do envio). **O histórico não viaja**: só a revisão que se manda e a referência ao pai.
 - Quem recebe sabe agora o que tem: (a) **já tenho essa revisão** (em qualquer ponto do meu histórico): nada acontece; (b) **o pai dela é a minha atual**: ela parte da minha, é uma atualização; (c) **não parte da minha**: é um outro caminho.
 - Em todos os casos a revisão recebida **entra no histórico**, e portanto **nada se perde por receber**. O que o músico decide é só **qual fica em uso**: "Usar a da banda" move a `atual`; "Manter a minha" não move, e **a decisão fica gravada** (a revisão da banda segue no histórico marcada como não adotada, e a pergunta não volta para a mesma revisão). Isso fecha, por construção, o limite do PENDING de que o "manter a minha" só vale com o app aberto.
-- A **cópia `<id>-minha` deixa de ser criada** nas decisões novas (as cópias já feitas seguem como obras comuns). O diálogo de decidir da ADR-0039 §5 continua, mostrando as duas revisões lado a lado, com o caso (b) já destacado como atualização.
+- A **cópia `<id>-minha` deixa de ser criada** nas decisões novas **de obra** (as cópias já feitas seguem como obras comuns; o **evento** segue com a comparação por texto e a cópia, ponto 7). O diálogo de decidir da ADR-0039 §5 continua, mostrando as duas revisões lado a lado, com o caso (b) já destacado como atualização.
 - Um aparelho que ainda manda sem hash (app antigo) cai no comportamento de hoje: sem pai conhecido, é o caso (c).
 
 ### 6. Quanto cabe
@@ -77,13 +77,13 @@ O dono aceitou a recomendação de cada ponto em 2026-12-15 ("siga as recomenda�
 6. **O autor aparece na revisão** com o nome do membro da banda. Proposta: sim, na lista de revisões, porque é o que diz "quem mudou isso".
 7. **Evento e agenda** (a mesma ideia para o evento que a banda recebe, hoje também retido por texto igual): fica **fora desta ADR** e pode ganhar a sua depois.
 
-## Fatias (a 1, a 2 e a 3 feitas em 2026-12-15; a 4 e a 5, não)
+## Fatias (as cinco feitas em 2026-12-15)
 
 1. **Núcleo (Rust, `notation_bundle`), feita**: o modelo da revisão, o esquema 4 com a migração, a operação única de gravar, o inventário declarando `revisoes/`, provas negativas e mutações.
 2. **Ponte e escritores, feita**: os cinco escritores passam pela operação única; funções para listar, ler e voltar (a comparação lado a lado ficou para a tela, ver abaixo); bindings regerados.
 3. **Telas, feita**: a lista de revisões da obra (quem, quando, origem; usar, comparar, fixar, apagar), o aviso ao gravar com o toque para voltar, a adoção da cifra gerada e o comparar linha a linha.
-4. **Banda**: `hash` e `pai` no envio, a decisão por ancestralidade no lugar da cópia, o "manter a minha" gravado, a oferta acompanhando a atual.
-5. **Backup**: o teste de que o `.zip` leva e devolve o histórico, **e a biblioteca**: recriar o `library.json` ao restaurar e conferir que cada obra do `.zip` abre antes de gravar (os achados N-23 e N-22 da fatia 2, abaixo).
+4. **Banda, feita**: `hash` e `pai` no envio, a decisão por ancestralidade no lugar da cópia, o "manter a minha" gravado, a oferta acompanhando a atual e a opção de aceitar sozinha a atualização (ponto 5).
+5. **Backup, feita**: o teste de que o `.zip` leva e devolve o histórico, **e a biblioteca**: recriar o `library.json` ao restaurar e conferir que cada obra do `.zip` abre antes de gravar (os achados N-23 e N-22 da fatia 2, abaixo).
 
 ## Estado da implementação
 
@@ -179,6 +179,47 @@ Feita em `apps/kentron_app` (`lib/src/stage/aviso_da_cifra.dart`, `diferenca_de_
 - **O relógio de 10 segundos da barra** (`persist: false`) não é esperado por nenhum teste: o que se prova é que a barra existe, que o botão faz o que diz e que a barra **não se repete** depois do aviso.
 - **A leitura em celular**: a tela lista pela ponte sem abrir o texto das revisões, então o custo medido na fatia 2 (a leitura da biblioteca com histórico) é o que vale; não foi medido num aparelho.
 
+### Fatia 4, a banda (2026-12-15)
+
+Feita em três camadas: o núcleo (`SongBundle::receber_da_banda`, `Historico::limitar_pendentes`), a ponte (`receber_cifra_da_banda` e `manter_revisao_da_cifra`, em `crates/kentron_ffi/src/revisoes.rs`) e o app (o envio com `hash` e `pai`, o aplicador de cifras, o diálogo de decidir, a oferta de enviar e a opção em Ajustes). Os bindings foram regerados.
+
+**O que o músico passa a ver:**
+
+1. **A cifra que a banda manda entra no histórico em todos os casos em que a obra ainda não tinha aquele texto**, com a origem `banda` e o **autor = a chave autenticada do par** que a mandou. **A em uso não muda por receber.** O diálogo de decidir diz **de onde a da banda partiu**: "parte da sua (uma atualização)" ou "parte de outra" (outro caminho). **Usar a da banda** move a em uso e a do músico **fica no histórico**, sem cópia; **manter a minha** não move, **grava a decisão** e a pergunta não volta, **nem depois de fechar o app**.
+2. **Receber de novo o que já está no histórico não grava nada** (o histórico é comparado antes e depois; a obra não é reescrita), e o que o músico já decidiu manter fora **não volta a perguntar**.
+3. **A oferta de enviar à banda acompanha a cifra em uso.** Aparece quando o músico **torna** uma cifra a em uso: a troca no aviso de gravar (quando há banda), o **Usar a gerada**, a obra que só tinha gravação e ganhou a cifra, a primeira cifra gerada e a cifra gerada na importação de áudio. **Não** aparece quando a cifra colada é igual à que já está em uso, nem quando a gerada fica ao lado.
+4. **Ajustes ganha "Cifras da banda"** com a opção **aceitar sozinha a atualização** (ponto 5), **desligada por padrão**, gravada em `ajustes.json` sem apagar as outras chaves e lida a **cada recebimento**. Ligada, só a cifra que **parte da em uso** entra em uso sem perguntar (a anterior fica no histórico, com o autor); **outro caminho sempre pergunta**.
+
+**Decisões que a ADR não tinha, tomadas para o lado de menos surpresa (o dono pode reabrir qualquer uma):**
+
+1. **A classe é dinâmica.** Uma revisão que entrou como atualização passa a "outro caminho" se a em uso mudou depois e o pai dela já não é a em uso (a pergunta é feita contra a em uso **de agora**; o pai que vale é o que ficou gravado, não o da mensagem).
+2. **Nada que a banda declara é confiado.** O hash é recalculado do texto: se o declarado não bate, o pai não vale. O pai que não tem a forma de um hash (64 hexadecimais minúsculos) ou é a própria revisão é ignorado. **Sem pai declarado a revisão fica sem pai** (nunca herda a em uso) e é "outro caminho", o que cobre o aparelho antigo que manda sem `hash` nem `pai`. O hash e o pai só viajam para **obras** e só no pedido do conteúdo, **não nas listas** (as páginas não crescem).
+3. **O teto de oito pendentes por obra** (`LIMITE_DE_PENDENTES`): a ADR dizia que as recebidas ainda não decididas ficam sempre; sem um teto, um par com a chave da banda enche o disco de quem nunca decide. Passando de oito, **sai a mais antiga das pendentes** (nunca a em uso, a fixada ou a que o músico decidiu manter fora). É o preço de um limite, dito no relatório de auditoria (N-27).
+4. **A obra de antes do histórico** (sem revisão em uso gravada) recebe o mesmo texto que já tem como **"já tinha" e em uso** (o texto que ela tem **é** a em uso); sem isso o app pediria para *usar* uma revisão que não existe no histórico (achado interno, N-25).
+5. **A origem `banda` é só da chave do par** (N-24 fechado): os escritores comuns de cifra recusam a origem `banda`, e o autor passa por tamanho (até 128) e caractere de controle na ponte.
+6. **A decisão do evento não mudou.** O evento (a agenda) segue com a comparação por texto, a cópia `-minha` e o "manter" só em memória: é o ponto 7, fora desta ADR. A ADR-0039 §5 vale para o evento; **para a obra o diálogo é o desta fatia**.
+
+**Provas:** núcleo, `revisoes_tests.rs` com **87** testes; ponte, `kentron_ffi` com **208** testes (**17** na recepção da banda, com a ponte real e uma biblioteca temporária); no app, **853** testes verdes e 5 pulados (os mesmos `telas_retrato_test.dart`), entre eles **22 com a ponte de verdade** (`cifra_da_banda_pela_ascendencia_test.dart`) e **6 de ponta a ponta sobre o transporte cifrado** (`cifras_na_banda_test.dart`): a atualização fica retida **com o autor = a chave do líder**, o músico também manda ao líder e chega com a chave dele, usar, manter (a decisão sobrevive a um novo sincronizador), a opção ligada aceita a atualização e **outro caminho pergunta mesmo com a opção ligada**. **Mutações:** `tools/mutacoes_banda_pela_ascendencia.py` (**51** no núcleo e na ponte) e `tools/mutacoes_banda_pela_ascendencia_dart.py` (**78** no app), **todas pegas por asserção**, com o arquivo restaurado por hash e a suíte verde depois; a lista do que **não** se muta (equivalentes) está no cabeçalho de cada script. A bateria **reprovou** a primeira versão dos testes: **6 mutações escaparam no Rust** (a data da banda, o teto, que levava o que o músico já decidira manter fora, o guard do id em `manter`, e três que eram equivalentes e saíram da lista com a razão escrita) e **13 no app** (o `hash` e o `pai` que o transporte e o canal da caixa levam, que só um teste do músico mandando ao líder e um do item na âncora observam; a opção que não se lê; o texto sem cifra; o "manter" do evento; a promessa de cópia do evento; a oferta da gerada que não deu em cifra; e quatro mutações que nem compilavam e foram reescritas). Os testes foram fortalecidos e as três baterias rodadas de novo, inteiras.
+
+**O que não está provado, e dito:**
+- **O arquivo de ajustes real**: a opção chega ao aplicador por injeção nos testes de ponta a ponta; a leitura do `ajustes.json` do usuário está provada só pelos testes do auxiliar (`carregarAceitaAtualizacao`).
+- **Dois ou mais aparelhos de verdade**: o transporte cifrado dos testes é o da suíte, com um líder e um músico; nenhum aparelho foi ligado nesta fatia.
+- **A aparência** das telas novas e as traduções (11 chaves novas em pt, en e es, **sem revisão de nativo**; entram no item de revisão de traduções do PENDING).
+- **A pendente cuja cifra a banda deixou de oferecer**: o diálogo é o único lugar que a decide, e a tela do histórico não tem "manter a minha".
+- **Cota por autor** e limite de obras novas por par (N-17 e N-19, já no PENDING).
+
+**Corrigido no caminho (pré-existente):** `salvarIdioma` reescrevia o `ajustes.json` só com o idioma, **apagando o sistema de notação, os acidentes e a opção nova**; passa a preservar as outras chaves (teste com os três).
+
+### Fatia 5, o Backup (2026-12-15)
+
+Feita em `crates/kentron_ffi/src/backup.rs` (a conferência e o índice), `crates/notation_bundle/src/bundle_store.rs` (ler e gravar o índice sem abrir as obras) e `apps/kentron_app/lib/src/stage/backup_page.dart` (a tela). Fecha os achados **N-23** e **N-22** da auditoria da fatia 2.
+
+- **Restaurar recria o `library.json`** (N-23). Com índice legível, ele só **ganha** as obras restauradas que abrem; sem índice (aparelho novo) ou com índice ilegível, é recriado a partir das pastas que abrem; se nenhuma abriu, fica **vazio, nunca ausente**. O catálogo do backup deixa de afirmar que leva o `library.json` (não leva).
+- **Cada obra do `.zip` é conferida antes de escrever** (N-22), **como vai ficar** (o que o aparelho já tem, com o que entra por cima, numa pasta temporária). A que o núcleo não abriria **não é escrita** e é dita; as outras entram. Uma obra ruim não derruba mais a leitura da biblioteca inteira.
+- **A tela diz** antes de restaurar quais obras do backup o app não abriria e, depois, quantas ficaram de fora e quantas obras do aparelho não abrem e saíram do índice. Sem recusa, **não inventa aviso**. Três chaves novas em pt, en e es.
+- **Provas:** testes com a ponte de verdade (restaurar num aparelho novo e a biblioteca abre **com o histórico**), `tools/mutacoes_backup_e_indice.py` com **26** mutações pegas por asserção, e a bateria do app (`tools/mutacoes_banda_pela_ascendencia_dart.py`) cobre os três avisos da tela.
+- **Não provado:** nenhum backup **vindo de fora** (de outra pessoa ou de outro aparelho) foi usado; os testes montam os seus `.zip`. As três chaves novas não têm revisão nativa.
+
 ## Alternativas rejeitadas
 
 - **Copiar a obra para cada variante** (o que a cópia `<id>-minha` faz hoje): polui a biblioteca, não diz de qual cifra a cópia veio e **se confunde com a versão da ADR-0025**, que é outra coisa.
@@ -192,7 +233,7 @@ Feita em `apps/kentron_app` (`lib/src/stage/aviso_da_cifra.dart`, `diferenca_de_
 **Ganhos**
 - Colar sobre uma obra que existe e gerar cifra **deixam de perder** o que havia; voltar é um toque.
 - A banda **passa a saber** se o que chegou é uma atualização ou outro caminho, e receber nunca perde nada.
-- O "manter a minha" e a cópia `<id>-minha` saem do desenho, e o limite do PENDING sobre o "manter a minha" deixa de existir.
+- O "manter a minha" e a cópia `<id>-minha` saem do desenho **da obra**, e o limite do PENDING sobre o "manter a minha" só segue valendo para o **evento** (ponto 7).
 - O `song.cho` segue sendo a fonte de quem lê, então leitor, projeção e exportação não mudam.
 
 **Custos, sem esconder o lado ruim**
