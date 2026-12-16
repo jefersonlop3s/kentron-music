@@ -191,7 +191,7 @@ weights_url     = "https://raw.githubusercontent.com/spotify/basic-pitch/dfb20ef
 sha256          = "2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec"
 bytes           = 230444
 format          = "onnx"
-approved_in     = "ADR-0041 (proposta — spike medido; adoção no produto depende do dono)"
+approved_in     = "ADR-0041 (aceita pelo dono em 2026-12-16; integração condicionada a gabarito e gate de abstenção)"
 # Input serving_default_input_2:0 [1, 43844, 1] float32 (mono 22.050 Hz);
 # outputs StatefulPartitionedCall:1 = note [1,172,88], :2 = onset [1,172,88],
 # :0 = contour [1,172,264] (ignorado). O `ort` já é dependência do motor.

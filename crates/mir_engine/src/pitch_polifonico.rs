@@ -7,8 +7,9 @@
 //! `spotify/basic-pitch` (ICASSP 2022, Apache-2.0, 230.444 bytes).
 //!
 //! **Não altera `analisar`, `notacao::transcrever` nem a ponte FFI.** É um
-//! instrumento declarado na ADR-0041 (proposta) e no `models/MANIFEST.toml`;
-//! a adoção no produto depende de medir contra gabarito próprio.
+//! instrumento declarado na ADR-0041 (aceita pelo dono em 2026-12-16) e no
+//! `models/MANIFEST.toml`; a adoção no produto depende de medir contra
+//! gabarito próprio e do gate de abstenção/confiança.
 //!
 //! Pipeline (espelha `basic_pitch.inference` + `note_creation`):
 //! 1. reamostra o mono do motor para 22.050 Hz;

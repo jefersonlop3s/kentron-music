@@ -1,6 +1,6 @@
 # ADR-0041: Transcrição polifônica de notas por modelo ONNX (Basic Pitch)
 
-**Status**: Proposto — spike medido; adoção no produto depende do dono
+**Status**: Aceito pelo dono em 2026-12-16 ("ADR-0041 aceita") — spike medido; a adoção no app e a integração na notação ficam condicionadas ao gabarito próprio e ao gate de abstenção/confiança
 **Data**: 2026-12-16
 **Repositório(s) afetado(s)**: kentron-music
 
