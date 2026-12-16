@@ -312,6 +312,14 @@ A sessão `cline/3ff0f` foi encerrada e está em "Concluído recentemente".
 
 ## 🟢 Concluído recentemente
 
+### opencode/r4-take-five-real-2 — R4: razão pulso→barra da banda grave vota 5/4 no Take Five real
+- **Início**: 2026-12-16 · **Última atualização**: 2026-12-16 09:02 (UTC)
+- **Repositórios**: app-music · **Branches**: `opencode/r4-take-five-real-2` (mergeada na `main` local em `d058950`; branch mantida) · **Worktrees**: nenhum
+- **Demanda**: continuar o ataque ao *Take Five* real após a primeira medição (tempo variável; 4/4 frágil global).
+- **Paths sob edição**: `crates/mir_engine/src/compasso.rs` (helpers de fluxo grave, autocorrelação, razão e campos novos em `LeituraJanela`), `crates/mir_engine/src/bin/mir.rs` (placar/linha de razão no CLI), `docs/PENDING.md`, `docs/CONCLUSION.md`, `docs/insights/2026-12-09-harmonix-set-e-harmonyset.md` §21, `CHANGELOG.md`.
+- **Status**: concluído e integrado na `main` local (`d058950`; push não feito). O fluxo espectral log da banda **30–200 Hz** dá pulso ~0,36 s e barra ~1,80 s no áudio real (razão ~4,9–5,0); `batidas_por_razao`/`razao_banda`/`pulso_banda_s`/`barra_banda_s` entram em `LeituraJanela` e o CLI `--compasso-janela` mostra `combos` × `razão grave`. **Real:** 32 s/16 s → 5/4 **17/19 válidas**; 24 s/12 s → 5/4 **18/24**; 16 s/8 s → 5/4 **29/40** (combos davam 4/4 10/20 em 32 s). **Limite:** teste exploratório Python da mesma razão nos 26 Harmonix acertou 16/26 global (12/20 frágeis; picos em 2×/3×/6× em 4/4) → é **evidência diagnóstica**, não classificador; `analisar`/A.1–A.4 intactos. **Provas:** `mir_engine` 238 unidade + integração verdes (teste sintético cobre campos), clippy/fmt/refs limpos. **Caso Take Five segue aberto:** falta grade contínua/piecewise com continuidade de fase/tempo (beat tracker) e depois notação; polifonia depende do pitch/ONNX.
+- **PRs**: nenhum.
+
 ### agente/pareamento-qr — Pareamento da banda por QR com aprovação do líder e sessão cifrada (ADR-0037, E-006 F5.11/F5.12)
 - **Início**: 2026-12-14 15:13 (UTC) · **Última atualização**: 2026-12-16 03:01 (UTC)
 - **Repositórios**: app-music · **Branches**: `claude/repo-analysis-setup-7f04db` · **Worktrees**: `.claude/worktrees/repo-analysis-setup-7f04db`
