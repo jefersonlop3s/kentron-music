@@ -12,6 +12,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated_web.dart';
+import 'revisoes.dart';
 
 abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RustLibApiImplPlatform({
@@ -250,6 +251,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   MotivoDaNegativa dco_decode_box_autoadd_motivo_da_negativa(dynamic raw);
 
   @protected
+  OrigemDaCifra dco_decode_box_autoadd_origem_da_cifra(dynamic raw);
+
+  @protected
   PedidoVisto dco_decode_box_autoadd_pedido_visto(dynamic raw);
 
   @protected
@@ -316,6 +320,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   DynamicsResumo dco_decode_dynamics_resumo(dynamic raw);
 
   @protected
+  EfeitoDaGravacao dco_decode_efeito_da_gravacao(dynamic raw);
+
+  @protected
   EfeitoDaMensagem3 dco_decode_efeito_da_mensagem_3(dynamic raw);
 
   @protected
@@ -356,6 +363,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Grupos dco_decode_grupos(dynamic raw);
+
+  @protected
+  HistoricoDaCifra dco_decode_historico_da_cifra(dynamic raw);
 
   @protected
   int dco_decode_i_32(dynamic raw);
@@ -463,6 +473,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<(String, String)> dco_decode_list_record_string_string(dynamic raw);
 
   @protected
+  List<RevisaoDaCifra> dco_decode_list_revisao_da_cifra(dynamic raw);
+
+  @protected
   List<SecaoAnalise> dco_decode_list_secao_analise(dynamic raw);
 
   @protected
@@ -553,6 +566,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   MotivoDaNegativa? dco_decode_opt_box_autoadd_motivo_da_negativa(dynamic raw);
 
   @protected
+  OrigemDaCifra? dco_decode_opt_box_autoadd_origem_da_cifra(dynamic raw);
+
+  @protected
   PedidoVisto? dco_decode_opt_box_autoadd_pedido_visto(dynamic raw);
 
   @protected
@@ -578,6 +594,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Uint8List? dco_decode_opt_list_prim_u_8_strict(dynamic raw);
+
+  @protected
+  OrigemDaCifra dco_decode_origem_da_cifra(dynamic raw);
 
   @protected
   PalavraTempo dco_decode_palavra_tempo(dynamic raw);
@@ -619,6 +638,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RespostaLida dco_decode_resposta_lida(dynamic raw);
 
   @protected
+  ResultadoDaCifra dco_decode_resultado_da_cifra(dynamic raw);
+
+  @protected
   ResultadoDaRestauracaoVisto dco_decode_resultado_da_restauracao_visto(
     dynamic raw,
   );
@@ -631,6 +653,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ResumoDoBackupVisto dco_decode_resumo_do_backup_visto(dynamic raw);
+
+  @protected
+  RevisaoDaCifra dco_decode_revisao_da_cifra(dynamic raw);
 
   @protected
   SecaoAnalise dco_decode_secao_analise(dynamic raw);
@@ -909,6 +934,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  OrigemDaCifra sse_decode_box_autoadd_origem_da_cifra(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   PedidoVisto sse_decode_box_autoadd_pedido_visto(SseDeserializer deserializer);
 
   @protected
@@ -981,6 +1011,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   DynamicsResumo sse_decode_dynamics_resumo(SseDeserializer deserializer);
 
   @protected
+  EfeitoDaGravacao sse_decode_efeito_da_gravacao(SseDeserializer deserializer);
+
+  @protected
   EfeitoDaMensagem3 sse_decode_efeito_da_mensagem_3(
     SseDeserializer deserializer,
   );
@@ -1023,6 +1056,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Grupos sse_decode_grupos(SseDeserializer deserializer);
+
+  @protected
+  HistoricoDaCifra sse_decode_historico_da_cifra(SseDeserializer deserializer);
 
   @protected
   int sse_decode_i_32(SseDeserializer deserializer);
@@ -1168,6 +1204,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<RevisaoDaCifra> sse_decode_list_revisao_da_cifra(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<SecaoAnalise> sse_decode_list_secao_analise(
     SseDeserializer deserializer,
   );
@@ -1282,6 +1323,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  OrigemDaCifra? sse_decode_opt_box_autoadd_origem_da_cifra(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   PedidoVisto? sse_decode_opt_box_autoadd_pedido_visto(
     SseDeserializer deserializer,
   );
@@ -1315,6 +1361,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Uint8List? sse_decode_opt_list_prim_u_8_strict(SseDeserializer deserializer);
+
+  @protected
+  OrigemDaCifra sse_decode_origem_da_cifra(SseDeserializer deserializer);
 
   @protected
   PalavraTempo sse_decode_palavra_tempo(SseDeserializer deserializer);
@@ -1362,6 +1411,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RespostaLida sse_decode_resposta_lida(SseDeserializer deserializer);
 
   @protected
+  ResultadoDaCifra sse_decode_resultado_da_cifra(SseDeserializer deserializer);
+
+  @protected
   ResultadoDaRestauracaoVisto sse_decode_resultado_da_restauracao_visto(
     SseDeserializer deserializer,
   );
@@ -1378,6 +1430,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ResumoDoBackupVisto sse_decode_resumo_do_backup_visto(
     SseDeserializer deserializer,
   );
+
+  @protected
+  RevisaoDaCifra sse_decode_revisao_da_cifra(SseDeserializer deserializer);
 
   @protected
   SecaoAnalise sse_decode_secao_analise(SseDeserializer deserializer);
@@ -1704,6 +1759,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_origem_da_cifra(
+    OrigemDaCifra self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_pedido_visto(
     PedidoVisto self,
     SseSerializer serializer,
@@ -1794,6 +1855,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_efeito_da_gravacao(
+    EfeitoDaGravacao self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_efeito_da_mensagem_3(
     EfeitoDaMensagem3 self,
     SseSerializer serializer,
@@ -1849,6 +1916,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_grupos(Grupos self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_historico_da_cifra(
+    HistoricoDaCifra self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_i_32(int self, SseSerializer serializer);
@@ -2046,6 +2119,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_revisao_da_cifra(
+    List<RevisaoDaCifra> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_secao_analise(
     List<SecaoAnalise> self,
     SseSerializer serializer,
@@ -2197,6 +2276,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_origem_da_cifra(
+    OrigemDaCifra? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_pedido_visto(
     PedidoVisto? self,
     SseSerializer serializer,
@@ -2237,6 +2322,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     Uint8List? self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_origem_da_cifra(OrigemDaCifra self, SseSerializer serializer);
 
   @protected
   void sse_encode_palavra_tempo(PalavraTempo self, SseSerializer serializer);
@@ -2296,6 +2384,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_resposta_lida(RespostaLida self, SseSerializer serializer);
 
   @protected
+  void sse_encode_resultado_da_cifra(
+    ResultadoDaCifra self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_resultado_da_restauracao_visto(
     ResultadoDaRestauracaoVisto self,
     SseSerializer serializer,
@@ -2313,6 +2407,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_resumo_do_backup_visto(
     ResumoDoBackupVisto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_revisao_da_cifra(
+    RevisaoDaCifra self,
     SseSerializer serializer,
   );
 

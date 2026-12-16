@@ -10,6 +10,12 @@ use notation_bundle::chord_naming::{Chord, Note};
 use notation_bundle::chordpro::{ChordProParser, Song};
 use notation_bundle::harmony::HarmonyEngine;
 use notation_bundle::musicxml;
+use notation_bundle::revisao::{Destino, NovaRevisao, Origem};
+
+use crate::revisoes::{
+    OrigemDaCifra, ResultadoDaCifra, gravar_a_cifra, obra_nova_so_com_titulo, origem_do_pedido,
+    persistir,
+};
 
 // ── Áudio: a análise do motor até a tela (E-005, F1) ───────────────────────
 //
@@ -845,7 +851,7 @@ pub fn key_choices() -> Vec<String> {
 /// o que faz o núcleo recusar ler a biblioteca inteira
 /// (`store.manifest.undeclared_file`). A obra que existe e **não pode ser lida** não
 /// é sobrescrita: reescrevê-la às cegas apagaria o que não se consegue ver.
-fn bundle_gravado(
+pub(crate) fn bundle_gravado(
     dir: &std::path::Path,
 ) -> Result<Option<notation_bundle::bundle::SongBundle>, String> {
     if !dir
@@ -868,43 +874,43 @@ fn bundle_gravado(
 /// identificador estável (slug do título, por exemplo); salvar de novo o mesmo
 /// `id` atualiza a obra em vez de duplicá-la no índice.
 ///
+/// **Nada se perde ao regravar** (ADR-0040): a cifra é uma *revisão* da obra, e a
+/// que estava em uso continua no histórico. `origem` diz como a cifra chegou
+/// (`colada` por padrão; `arquivo`, `banda`…) e fica registrada nela.
+///
 /// # Errors
 ///
 /// Devolve erro quando o `id` não serve de nome de arquivo, quando o diretório
 /// não pode ser criado, o JSON não pode ser escrito, o ChordPro não é válido ou
 /// o índice existente está corrompido (índice ilegível não é recriado em
 /// silêncio: recriá-lo apagaria as obras que ele lista).
-pub fn salvar_na_biblioteca(base_dir: String, id: String, chordpro: String) -> Result<(), String> {
+pub fn salvar_na_biblioteca(
+    base_dir: String,
+    id: String,
+    chordpro: String,
+    origem: Option<OrigemDaCifra>,
+) -> Result<ResultadoDaCifra, String> {
     // O `id` vira nome de diretório (`base_dir/<id>`): sem este guard, um id com
     // `..`/`/` escreveria FORA do diretório-base (achado 1 da auditoria de segurança).
     let id = id_de_arquivo(&id)?;
+    let origem = origem_do_pedido(origem, Origem::Colada)?;
     let song = ChordProParser::parse(&chordpro).map_err(|e| format!("ChordPro inválido: {e}"))?;
     let song_id =
         notation_bundle::bundle::SongId::new(&id).map_err(|e| format!("id inválido: {e}"))?;
     let path: &std::path::Path = base_dir.as_ref();
     // Obra que já existe: só a música troca. A versão (gravação), a partitura e as
-    // tablaturas ficam como estavam.
+    // tablaturas ficam como estavam. Obra nova nasce só com o título, para a cifra
+    // ser a primeira revisão, com a origem verdadeira.
     let bundle = match bundle_gravado(&path.join(&id))? {
-        Some(existente) => existente
-            .com_song(song)
-            .map_err(|e| format!("bundle inválido: {e}"))?,
-        None => notation_bundle::bundle::SongBundle::new(song_id.clone(), song)
-            .map_err(|e| format!("bundle inválido: {e}"))?,
+        Some(existente) => existente,
+        None => obra_nova_so_com_titulo(&song_id, titulo_da_cifra(&song))?,
     };
-    notation_bundle::bundle_store::save_bundle(&path.join(&id), &bundle, None)
-        .map_err(|e| format!("erro ao salvar: {e}"))?;
+    gravar_a_cifra(path, &id, bundle, &chordpro, origem, None)
+}
 
-    // Sem este passo o app salva a obra e a lista continua dizendo que não há
-    // índice nenhum: `listarBiblioteca`/`listarAgenda` respondem
-    // "missing file: .../library.json" (medido com o cdylib real).
-    let mut library = indice_atual(path)?;
-    library.remove(&song_id);
-    library
-        .add(bundle)
-        .map_err(|e| format!("erro ao indexar a obra: {e}"))?;
-    notation_bundle::bundle_store::save_library(path, &library)
-        .map_err(|e| format!("erro ao salvar o índice: {e}"))?;
-    Ok(())
+/// O título que a cifra declara (vazio quando não declara: o núcleo recusa).
+fn titulo_da_cifra(song: &Song) -> &str {
+    song.metadata.get("title").map_or("", String::as_str)
 }
 
 /// Importa uma cifra **MusicXML** para a biblioteca.
@@ -920,31 +926,22 @@ pub fn salvar_musicxml_na_biblioteca(
     base_dir: String,
     id: String,
     fonte: String,
-) -> Result<(), String> {
+) -> Result<ResultadoDaCifra, String> {
     let id = id_de_arquivo(&id)?;
     let song = musicxml::parse(&fonte).map_err(|erro| format!("MusicXML inválido: {erro}"))?;
     let song_id =
         notation_bundle::bundle::SongId::new(&id).map_err(|erro| format!("id inválido: {erro}"))?;
     let path: &std::path::Path = base_dir.as_ref();
+    // A música que o MusicXML vira entra pelo mesmo caminho de toda cifra: uma
+    // revisão de origem `musicxml`. A partitura é guardada verbatim, ao lado.
+    let cifra = notation_bundle::chordpro::write(&song);
     // Obra que já existe: a partitura e a música trocam; a versão e as tablaturas ficam.
     let bundle = match bundle_gravado(&path.join(&id))? {
-        Some(existente) => existente
-            .com_song(song)
-            .map_err(|erro| format!("bundle inválido: {erro}"))?,
-        None => notation_bundle::bundle::SongBundle::new(song_id.clone(), song)
-            .map_err(|erro| format!("bundle inválido: {erro}"))?,
+        Some(existente) => existente,
+        None => obra_nova_so_com_titulo(&song_id, titulo_da_cifra(&song))?,
     }
     .com_musicxml(fonte);
-    notation_bundle::bundle_store::save_bundle(&path.join(&id), &bundle, None)
-        .map_err(|erro| format!("erro ao salvar: {erro}"))?;
-    let mut library = indice_atual(path)?;
-    library.remove(&song_id);
-    library
-        .add(bundle)
-        .map_err(|erro| format!("erro ao indexar a obra: {erro}"))?;
-    notation_bundle::bundle_store::save_library(path, &library)
-        .map_err(|erro| format!("erro ao salvar o índice: {erro}"))?;
-    Ok(())
+    gravar_a_cifra(path, &id, bundle, &cifra, Origem::Musicxml, None)
 }
 
 /// O `id` de uma gravação avulsa: `<slug do título>-<8 primeiros do sha256>`.
@@ -1282,6 +1279,9 @@ pub fn editar_obra(
         .metadata
         .get("preferred_key")
         .map(|t| t.trim().to_owned());
+    // De onde vem a cifra nova, se o tom a trocar: transposta da que o músico tinha
+    // (ação dele) ou regerada da análise.
+    let mut origem_da_troca = Origem::Digitada;
     if tom_anterior != tom_novo {
         let analise = if let Some(hash) = bundle.versao().gravacao().map(|g| g.hash().to_owned()) {
             ler_analise(base_dir.clone(), hash)?
@@ -1296,6 +1296,7 @@ pub fn editar_obra(
             a.resumo.fundida.is_some() && a.resumo.acordes.iter().all(|t| t.grau.is_some())
         });
         let mut regerada = if let (Some(analise), true) = (analise.as_ref(), com_graus) {
+            origem_da_troca = Origem::Gerada;
             ChordProParser::parse(&chordpro_da_analise(
                 titulo,
                 tom_novo.as_deref(),
@@ -1342,8 +1343,6 @@ pub fn editar_obra(
         }
         song = regerada;
     }
-    let song_id =
-        notation_bundle::bundle::SongId::new(&id).map_err(|erro| format!("id inválido: {erro}"))?;
 
     // A versão continua a mesma — só o intérprete e o ano acompanham os dados.
     let mut versao = bundle.versao().clone();
@@ -1355,20 +1354,24 @@ pub fn editar_obra(
     }
 
     // Parte do bundle que já estava gravado: a partitura e as tablaturas ficam.
-    let bundle = bundle
-        .com_song(song)
-        .map_err(|erro| format!("bundle inválido: {erro}"))?
-        .com_versao(versao);
-    notation_bundle::bundle_store::save_bundle(&dir, &bundle, None)
-        .map_err(|erro| format!("erro ao salvar a obra {id}: {erro}"))?;
-
-    let mut library = indice_atual(path)?;
-    library.remove(&song_id);
-    library
-        .add(bundle.clone())
-        .map_err(|erro| format!("erro ao indexar a obra: {erro}"))?;
-    notation_bundle::bundle_store::save_library(path, &library)
-        .map_err(|erro| format!("erro ao salvar o índice: {erro}"))?;
+    let mut bundle = bundle.com_versao(versao);
+    if song.sections == bundle.song().sections {
+        // Só os **dados da obra** mudaram (título, artista, álbum, ano, links): a
+        // cifra é a mesma, e não vira uma revisão.
+        bundle = bundle
+            .com_song(song)
+            .map_err(|erro| format!("bundle inválido: {erro}"))?;
+    } else {
+        // A cifra mudou (o tom): o que o músico tinha fica no histórico, e a nova é
+        // a em uso — foi ele quem pediu a troca.
+        let cifra = notation_bundle::chordpro::write(&song);
+        let dados =
+            NovaRevisao::nova(origem_da_troca, Destino::Atual).com_em(crate::backup::agora_utc());
+        bundle
+            .gravar_revisao(&cifra, dados)
+            .map_err(|erro| format!("bundle inválido: {erro}"))?;
+    }
+    persistir(path, &id, &bundle, &format!("erro ao salvar a obra {id}"))?;
     Ok(summary_do_bundle(&bundle))
 }
 
@@ -1507,8 +1510,13 @@ fn forcar_compasso(relatorio: &mut mir_engine::report::Report, nome: &str) -> Re
     Ok(())
 }
 
-/// Salva um **ChordPro que o usuário gerou** (a cifra com a letra dele) como a
-/// notação da obra, preservando a versão (gravação).
+/// Salva um **ChordPro** como a notação da obra, preservando a versão (gravação).
+///
+/// É o escritor do editor e das cifras que chegam prontas (a da banda, a gerada
+/// com a letra): cada uma é uma *revisão* (ADR-0040), com a `origem` que a tela
+/// declarar (`digitada` por padrão). A cifra **gerada** só passa a ser a em uso se a
+/// obra não tinha cifra ou se a em uso já era uma gerada; senão fica guardada ao
+/// lado, e o `ResultadoDaCifra` diz isso.
 ///
 /// # Errors
 ///
@@ -1518,32 +1526,19 @@ pub fn salvar_cifra_texto(
     base_dir: String,
     id: String,
     chordpro: String,
-) -> Result<SongSummary, String> {
+    origem: Option<OrigemDaCifra>,
+) -> Result<ResultadoDaCifra, String> {
     let id = id_de_arquivo(&id)?;
+    let origem = origem_do_pedido(origem, Origem::Digitada)?;
     let path: &std::path::Path = base_dir.as_ref();
     let dir = path.join(&id);
-    let bundle = notation_bundle::bundle_store::load_bundle(&dir)
-        .map_err(|erro| format!("erro ao carregar a obra {id}: {erro}"))?;
-    let song = ChordProParser::parse(&chordpro).map_err(|e| format!("cifra inválida: {e}"))?;
-    let song_id =
-        notation_bundle::bundle::SongId::new(&id).map_err(|e| format!("id inválido: {e}"))?;
     // Troca só a **música**: a versão (gravação), a partitura MusicXML, as
     // tablaturas e as tags ficam como estavam. Reconstruir o bundle os descartava,
     // e o manifesto sem a partitura deixava o arquivo dela órfão no disco, o que
     // faz o núcleo recusar ler a biblioteca inteira (`undeclared_file`).
-    let bundle = bundle
-        .com_song(song)
-        .map_err(|e| format!("bundle inválido: {e}"))?;
-    notation_bundle::bundle_store::save_bundle(&dir, &bundle, None)
-        .map_err(|e| format!("erro ao salvar a cifra: {e}"))?;
-    let mut library = indice_atual(path)?;
-    library.remove(&song_id);
-    library
-        .add(bundle.clone())
-        .map_err(|e| format!("erro ao indexar a obra: {e}"))?;
-    notation_bundle::bundle_store::save_library(path, &library)
-        .map_err(|e| format!("erro ao salvar o índice: {e}"))?;
-    Ok(summary_do_bundle(&bundle))
+    let bundle = notation_bundle::bundle_store::load_bundle(&dir)
+        .map_err(|erro| format!("erro ao carregar a obra {id}: {erro}"))?;
+    gravar_a_cifra(path, &id, bundle, &chordpro, origem, None)
 }
 
 /// Salva na obra a **cifra de acordes** que o motor já leu — o import deixa de
@@ -1557,7 +1552,7 @@ pub fn salvar_cifra_da_analise(
     base_dir: String,
     id: String,
     resumo: ResumoAnalise,
-) -> Result<SongSummary, String> {
+) -> Result<ResultadoDaCifra, String> {
     let id = id_de_arquivo(&id)?;
     let path: &std::path::Path = base_dir.as_ref();
     let dir = path.join(&id);
@@ -1633,16 +1628,19 @@ fn chordpro_da_analise(titulo: &str, preferido: Option<&str>, resumo: &ResumoAna
     })
 }
 
-/// Regrava a cifra de uma obra já carregada e a indexa.
+/// Grava a cifra que a análise gerou numa obra já carregada: uma revisão de origem
+/// `gerada` (ADR-0040).
 ///
 /// Os **dados da obra** que a cifra não escreve (artista, álbum, ano, faixa,
-/// `preferred_key`) são preservados: a cifra é notação, não a ficha inteira.
+/// `preferred_key`) são preservados: a cifra é notação, não a ficha inteira. E a
+/// gerada **não troca o trabalho do músico**: com uma cifra dele em uso, ela fica
+/// guardada ao lado, e o resultado diz `em_uso: false`.
 fn gravar_cifra_no_bundle(
     path: &std::path::Path,
     id: &str,
     bundle: notation_bundle::bundle::SongBundle,
     resumo: &ResumoAnalise,
-) -> Result<SongSummary, String> {
+) -> Result<ResultadoDaCifra, String> {
     let titulo = bundle.title().to_owned();
     let preferido = bundle.song().metadata.get("preferred_key").cloned();
     let chordpro = chordpro_da_analise(&titulo, preferido.as_deref(), resumo);
@@ -1652,24 +1650,11 @@ fn gravar_cifra_no_bundle(
             .entry(chave.clone())
             .or_insert_with(|| valor.clone());
     }
-    let song_id =
-        notation_bundle::bundle::SongId::new(id).map_err(|e| format!("id inválido: {e}"))?;
     // A **versão** (gravação vinculada, tom, intérprete), a partitura e as
     // tablaturas são preservadas: a cifra é notação nova da mesma manifestação,
     // não uma obra nova.
-    let bundle = bundle
-        .com_song(song)
-        .map_err(|e| format!("bundle inválido: {e}"))?;
-    notation_bundle::bundle_store::save_bundle(&path.join(id), &bundle, None)
-        .map_err(|e| format!("erro ao salvar a cifra: {e}"))?;
-    let mut library = indice_atual(path)?;
-    library.remove(&song_id);
-    library
-        .add(bundle.clone())
-        .map_err(|e| format!("erro ao indexar a obra: {e}"))?;
-    notation_bundle::bundle_store::save_library(path, &library)
-        .map_err(|e| format!("erro ao salvar o índice: {e}"))?;
-    Ok(summary_do_bundle(&bundle))
+    let cifra = notation_bundle::chordpro::write(&song);
+    gravar_a_cifra(path, id, bundle, &cifra, Origem::Gerada, None)
 }
 
 /// Lê o índice da biblioteca tratando **apenas** o índice ausente como vazio.
@@ -1678,7 +1663,7 @@ fn gravar_cifra_no_bundle(
 /// ali é o caso normal. Qualquer outro erro — JSON corrompido, `schema_version`
 /// desconhecido, bundle que o índice lista e não existe — sobe como erro: tratar
 /// isso como "biblioteca vazia" recriaria o índice por cima e perderia as obras.
-fn indice_atual(dir: &std::path::Path) -> Result<Library, String> {
+pub(crate) fn indice_atual(dir: &std::path::Path) -> Result<Library, String> {
     let ausente = notation_bundle::bundle_store::LIBRARY_FILE;
     match notation_bundle::bundle_store::load_library(dir) {
         Ok(library) => Ok(library),
@@ -3752,7 +3737,7 @@ pub fn repetir_ultimo_evento(
 /// biblioteca (`base_dir/<id>`). Não é preciosismo: um id com `/`, `\`, `:` ou
 /// `..` escreveria — ou apagaria — fora do diretório-base, e tanto `SongId`
 /// quanto `SetlistId` só recusam id vazio (achado 1 da auditoria de 2026-12-01).
-fn id_de_arquivo(id: &str) -> Result<String, String> {
+pub(crate) fn id_de_arquivo(id: &str) -> Result<String, String> {
     let id = id.trim();
     if id.is_empty() {
         return Err("id do evento vazio".to_owned());
@@ -3958,7 +3943,7 @@ fn summary_da_obra(id: &str, song: &Song) -> SongSummary {
 }
 
 /// Resumo de uma obra **da biblioteca**, com os campos da versão (ADR-0025).
-fn summary_do_bundle(bundle: &notation_bundle::bundle::SongBundle) -> SongSummary {
+pub(crate) fn summary_do_bundle(bundle: &notation_bundle::bundle::SongBundle) -> SongSummary {
     let mut resumo = summary_da_obra(bundle.id().as_str(), bundle.song());
     let versao = bundle.versao();
     resumo.obra = versao.obra().map(str::to_owned);
@@ -4628,12 +4613,14 @@ mod tests {
             base.clone(),
             "santo".to_owned(),
             "{title: Santo}\n{key: C}\n\n[Verse]\n[C]texto\n".to_owned(),
+            None,
         )
         .expect("salvar a primeira obra");
         salvar_na_biblioteca(
             base.clone(),
             "hino-3".to_owned(),
             "{title: Hino 3}\n{key: G}\n\n[Verse]\n[G]texto\n".to_owned(),
+            None,
         )
         .expect("salvar a segunda obra");
 
@@ -4760,6 +4747,7 @@ mod tests {
             base.clone(),
             "santo".to_owned(),
             "{title: Santo}\n{key: C}\n\n[Verse]\n[C]texto\n".to_owned(),
+            None,
         )
         .expect("salvar a cifra");
         let audio = audio_de_mentira(&scratch, "santo.wav", b"gravacao da cifra");
@@ -4817,6 +4805,7 @@ mod tests {
             base.clone(),
             "cifra-pura".to_owned(),
             "{title: Cifra pura}\n{key: G}\n\n[Verse]\n[G]texto\n".to_owned(),
+            None,
         )
         .expect("salvar cifra");
         assert!(
@@ -5129,7 +5118,8 @@ mod tests {
 
         let com_cifra =
             salvar_cifra_da_analise(base.clone(), salvo.id.clone(), resumo_com_acordes())
-                .expect("salvar a cifra");
+                .expect("salvar a cifra")
+                .resumo;
         assert_eq!(com_cifra.title, "Um Lugar para 2");
         assert_eq!(com_cifra.sections, 1, "a seção do motor entrou");
         assert_eq!(com_cifra.key.as_deref(), Some("D"));
@@ -5221,8 +5211,9 @@ mod tests {
         for (trecho, grau) in resumo.acordes.iter_mut().zip([0_u8, 7, 9]) {
             trecho.grau = Some(grau);
         }
-        let com_cifra =
-            salvar_cifra_da_analise(base.clone(), salvo.id.clone(), resumo).expect("cifra");
+        let com_cifra = salvar_cifra_da_analise(base.clone(), salvo.id.clone(), resumo)
+            .expect("cifra")
+            .resumo;
         assert_eq!(com_cifra.key.as_deref(), Some("C"), "o tom da obra manda");
 
         let chordpro = carregar_da_biblioteca(base.clone(), salvo.id.clone()).expect("ler");
@@ -5287,6 +5278,12 @@ mod tests {
             "os mesmos graus no tom novo: {chordpro}"
         );
         assert_eq!(editado.tom_preferido.as_deref(), Some("C"));
+        // A cifra regerada é a primeira da obra: uma revisão de origem `gerada`.
+        let historico =
+            listar_revisoes_da_cifra(base.clone(), salvo.id.clone()).expect("histórico");
+        assert_eq!(historico.revisoes.len(), 1);
+        assert_eq!(historico.revisoes[0].origem, OrigemDaCifra::Gerada);
+        assert!(historico.revisoes[0].em_uso);
         let dados = dados_da_obra(base, salvo.id).expect("ficha");
         assert_eq!(dados.artista.as_deref(), Some("Fernandinho"));
         assert_eq!(dados.album.as_deref(), Some("Uma Nova História"));
@@ -5347,6 +5344,7 @@ mod tests {
             base.clone(),
             salvo.id.clone(),
             "{title: Antiga}\n{key: A}\n[Verse]\n[A]texto [D]aqui [E]fim\n".to_owned(),
+            None,
         )
         .expect("salvar a cifra");
         let mut resumo = resumo_com_acordes();
@@ -5574,12 +5572,14 @@ mod tests {
             base.clone(),
             "santo".to_owned(),
             "{title: Santo}\n{key: C}\n\n[Verse]\n[C]texto\n".to_owned(),
+            None,
         )
         .expect("salvar");
         salvar_na_biblioteca(
             base.clone(),
             "santo".to_owned(),
             "{title: Santo}\n{key: D}\n\n[Verse]\n[D]texto novo\n".to_owned(),
+            None,
         )
         .expect("salvar de novo o mesmo id");
 
@@ -5602,6 +5602,7 @@ mod tests {
             scratch.base_dir(),
             "santo".to_owned(),
             "{title: Santo}\n{key: C}\n\n[Verse]\n[C]texto\n".to_owned(),
+            None,
         )
         .expect_err("índice ilegível não pode ser recriado por cima");
         assert!(erro.contains("biblioteca"), "{erro}");
@@ -5617,6 +5618,7 @@ mod tests {
                 base.clone(),
                 id.to_owned(),
                 format!("{{title: {titulo}}}\n{{key: C}}\n\n[Verse]\n[C]texto\n"),
+                None,
             )
             .expect("salvar");
         }
@@ -5639,6 +5641,7 @@ mod tests {
             base.clone(),
             "santo".to_owned(),
             "{title: Santo}\n{key: C}\n\n[Verse]\n[C]texto\n".to_owned(),
+            None,
         )
         .expect("salvar");
 
@@ -6096,8 +6099,10 @@ mod tests {
             scratch.base_dir(),
             "santo".to_owned(),
             "{title: Santo}\n{key: D}\n\n[Verse]\n[D]texto novo\n".to_owned(),
+            None,
         )
-        .expect("trocar a cifra");
+        .expect("trocar a cifra")
+        .resumo;
         assert_eq!(resumo.key.as_deref(), Some("D"), "a cifra nova entrou");
 
         let recarregado = notation_bundle::bundle_store::load_bundle(&dir)
@@ -6171,6 +6176,7 @@ mod tests {
             scratch.base_dir(),
             "santo".to_owned(),
             "{title: Santo}\n{key: D}\n\n[Verse]\n[D]texto colado\n".to_owned(),
+            None,
         )
         .expect("colar sobre o mesmo id");
         confere_que_a_obra_segue_inteira(&scratch, &dir);
@@ -6257,6 +6263,7 @@ mod tests {
             scratch.base_dir(),
             "santo".to_owned(),
             "{title: Santo}\n[Verse]\n[C]novo\n".to_owned(),
+            None,
         )
         .expect_err("não sobrescreve o que não consegue ler");
         assert!(erro.contains("não foi sobrescrita"), "{erro}");
@@ -6591,6 +6598,7 @@ mod tests {
             dir.to_string_lossy().into_owned(),
             id.to_owned(),
             format!("{{title: {titulo}}}\n{tom}\n[Verse]\n[C]texto\n"),
+            None,
         )
         .expect("salvar a obra");
     }
@@ -6996,6 +7004,7 @@ mod tests {
             scratch.base_dir(),
             "../escapa".to_owned(),
             "{title: X}\n{key: C}\n\n[Verse]\n[C]x\n".to_owned(),
+            None,
         )
         .expect_err("id com `..` deve ser recusado");
         assert!(erro.contains("nome de arquivo"), "{erro}");
@@ -7810,5 +7819,662 @@ mod tests {
         assert!(ics.contains("BEGIN:VCALENDAR"), "{ics}");
         assert!(ics.contains("END:VCALENDAR"), "{ics}");
         assert!(ics.contains("PRODID:-//Kentron"), "{ics}");
+    }
+
+    // ── ADR-0040, fatia 2: toda cifra gravada é uma revisão ─────────────────
+    //
+    // O que se prova é o caminho `escritor da ponte → núcleo → disco`: o texto que
+    // o músico tinha **não some** ao gravar outro, a origem fica registrada, a
+    // gerada não troca o trabalho dele e os `id`s não escapam da biblioteca.
+
+    use crate::revisoes::{
+        EfeitoDaGravacao, HistoricoDaCifra, RevisaoDaCifra, apagar_revisao_da_cifra,
+        fixar_revisao_da_cifra, ler_revisao_da_cifra, listar_revisoes_da_cifra,
+        usar_revisao_da_cifra,
+    };
+
+    const CIFRA_A: &str = "{title: Santo}\n{key: C}\n\n[Verse]\n[C]Santo, [G]santo\n";
+    const CIFRA_B: &str = "{title: Santo}\n{key: C}\n\n[Verse]\n[C]Santo, [F]santo\n";
+    const CIFRA_C: &str = "{title: Santo}\n{key: C}\n\n[Verse]\n[Am]Santo, [G]santo\n";
+    const CIFRA_D: &str = "{title: Santo}\n{key: D}\n\n[Verse]\n[D]Santo, [A]santo\n";
+
+    fn canonica(cifra: &str) -> String {
+        notation_bundle::chordpro::write(&ChordProParser::parse(cifra).expect("cifra de fixture"))
+    }
+
+    fn rev_de(cifra: &str) -> String {
+        notation_bundle::revisao::hash_do_texto(&canonica(cifra))
+    }
+
+    fn historico_de(base: &str, id: &str) -> HistoricoDaCifra {
+        listar_revisoes_da_cifra(base.to_owned(), id.to_owned()).expect("listar as revisões")
+    }
+
+    fn revisao<'a>(historico: &'a HistoricoDaCifra, cifra: &str) -> &'a RevisaoDaCifra {
+        let rev = rev_de(cifra);
+        historico
+            .revisoes
+            .iter()
+            .find(|r| r.rev == rev)
+            .unwrap_or_else(|| panic!("a revisão {rev} não está no histórico"))
+    }
+
+    fn grava(base: &str, id: &str, cifra: &str, origem: Option<OrigemDaCifra>) -> ResultadoDaCifra {
+        salvar_na_biblioteca(base.to_owned(), id.to_owned(), cifra.to_owned(), origem)
+            .expect("salvar a cifra")
+    }
+
+    fn texto_da_obra(base: &str, id: &str) -> String {
+        carregar_da_biblioteca(base.to_owned(), id.to_owned()).expect("carregar a cifra")
+    }
+
+    #[test]
+    fn a_primeira_cifra_de_uma_obra_nova_abre_o_historico_com_a_origem_certa() {
+        let scratch = Scratch::new("rev-primeira");
+        let base = scratch.base_dir();
+
+        let r = grava(&base, "santo", CIFRA_A, Some(OrigemDaCifra::Arquivo));
+
+        assert_eq!(r.efeito, EfeitoDaGravacao::Criada);
+        assert!(r.em_uso, "a primeira cifra é a em uso");
+        assert!(!r.tinha_cifra);
+        assert_eq!(r.rev_anterior, None, "não há o que desfazer");
+        let historico = historico_de(&base, "santo");
+        assert_eq!(historico.revisoes.len(), 1, "sem uma anterior inventada");
+        let primeira = revisao(&historico, CIFRA_A);
+        assert_eq!(primeira.origem, OrigemDaCifra::Arquivo);
+        assert_eq!(primeira.pai, None);
+        assert!(primeira.em_uso);
+        assert!(primeira.em.is_some(), "a hora da gravação fica registrada");
+        assert_eq!(texto_da_obra(&base, "santo"), canonica(CIFRA_A));
+    }
+
+    #[test]
+    fn sem_dizer_a_origem_a_cifra_colada_e_registrada_como_colada() {
+        let scratch = Scratch::new("rev-colada");
+        let base = scratch.base_dir();
+
+        grava(&base, "santo", CIFRA_A, None);
+
+        let historico = historico_de(&base, "santo");
+        assert_eq!(revisao(&historico, CIFRA_A).origem, OrigemDaCifra::Colada);
+    }
+
+    #[test]
+    fn gravar_outra_cifra_guarda_a_que_estava_e_oferece_o_desfazer() {
+        let scratch = Scratch::new("rev-desfazer");
+        let base = scratch.base_dir();
+        grava(&base, "santo", CIFRA_A, None);
+
+        let r = grava(&base, "santo", CIFRA_B, None);
+
+        assert_eq!(r.efeito, EfeitoDaGravacao::Criada);
+        assert!(r.em_uso && r.tinha_cifra);
+        assert_eq!(
+            r.rev_anterior,
+            Some(rev_de(CIFRA_A)),
+            "o destino do desfazer"
+        );
+        assert_eq!(texto_da_obra(&base, "santo"), canonica(CIFRA_B));
+        let historico = historico_de(&base, "santo");
+        assert_eq!(
+            historico.revisoes.len(),
+            2,
+            "a que estava em uso não se perdeu"
+        );
+        assert_eq!(revisao(&historico, CIFRA_B).pai, Some(rev_de(CIFRA_A)));
+
+        // O desfazer é mover o ponteiro: nada se apaga.
+        let depois = usar_revisao_da_cifra(base.clone(), "santo".to_owned(), rev_de(CIFRA_A))
+            .expect("voltar");
+        assert_eq!(depois.em_uso, Some(rev_de(CIFRA_A)));
+        assert_eq!(depois.revisoes.len(), 2);
+        assert_eq!(texto_da_obra(&base, "santo"), canonica(CIFRA_A));
+    }
+
+    #[test]
+    fn gravar_o_mesmo_texto_de_novo_nao_cria_revisao_nem_pede_desfazer() {
+        let scratch = Scratch::new("rev-repetida");
+        let base = scratch.base_dir();
+        grava(&base, "santo", CIFRA_A, None);
+        grava(&base, "santo", CIFRA_B, None);
+
+        let r = grava(&base, "santo", CIFRA_B, None);
+
+        assert_eq!(r.efeito, EfeitoDaGravacao::Repetida);
+        assert!(r.em_uso);
+        assert_eq!(r.rev_anterior, None, "a em uso não mudou");
+        assert_eq!(historico_de(&base, "santo").revisoes.len(), 2);
+    }
+
+    #[test]
+    fn colar_uma_cifra_antiga_que_ja_estava_no_historico_so_volta_a_ela() {
+        let scratch = Scratch::new("rev-volta-colando");
+        let base = scratch.base_dir();
+        grava(&base, "santo", CIFRA_A, None);
+        grava(&base, "santo", CIFRA_B, None);
+
+        let r = grava(&base, "santo", CIFRA_A, None);
+
+        assert_eq!(
+            r.efeito,
+            EfeitoDaGravacao::Repetida,
+            "o texto já era uma revisão"
+        );
+        assert!(r.em_uso, "e voltou a ser a em uso");
+        assert_eq!(r.rev_anterior, Some(rev_de(CIFRA_B)));
+        assert_eq!(historico_de(&base, "santo").revisoes.len(), 2);
+        assert_eq!(texto_da_obra(&base, "santo"), canonica(CIFRA_A));
+    }
+
+    #[test]
+    fn obra_que_ja_existia_sem_historico_guarda_a_cifra_antiga_como_anterior() {
+        let scratch = Scratch::new("rev-obra-antiga");
+        let base = scratch.base_dir();
+        let song = ChordProParser::parse(CIFRA_A).expect("cifra");
+        let antiga = SongBundle::new(SongId::new("santo").expect("id"), song).expect("obra");
+        notation_bundle::bundle_store::save_bundle(&scratch.path().join("santo"), &antiga, None)
+            .expect("gravar a obra de antes do histórico");
+
+        let r = grava(&base, "santo", CIFRA_B, Some(OrigemDaCifra::Colada));
+
+        assert!(r.tinha_cifra);
+        assert_eq!(
+            r.rev_anterior,
+            Some(rev_de(CIFRA_A)),
+            "o desfazer volta à cifra de antes"
+        );
+        let historico = historico_de(&base, "santo");
+        assert_eq!(historico.revisoes.len(), 2);
+        assert_eq!(revisao(&historico, CIFRA_A).origem, OrigemDaCifra::Anterior);
+        assert_eq!(revisao(&historico, CIFRA_B).origem, OrigemDaCifra::Colada);
+    }
+
+    #[test]
+    fn a_origem_anterior_nao_se_declara_e_nada_e_gravado() {
+        let scratch = Scratch::new("rev-origem-anterior");
+        let base = scratch.base_dir();
+
+        let erro = salvar_na_biblioteca(
+            base.clone(),
+            "santo".to_owned(),
+            CIFRA_A.to_owned(),
+            Some(OrigemDaCifra::Anterior),
+        )
+        .expect_err("a origem `anterior` é só do núcleo");
+
+        assert!(erro.contains("anterior"), "{erro}");
+        assert!(
+            !scratch.path().join("santo").exists(),
+            "a recusa não deixa obra para trás"
+        );
+    }
+
+    #[test]
+    fn cifra_invalida_nao_cria_obra_nem_revisao() {
+        let scratch = Scratch::new("rev-invalida");
+        let base = scratch.base_dir();
+
+        let erro = salvar_na_biblioteca(
+            base.clone(),
+            "santo".to_owned(),
+            "{sem titulo}\n[C]x\n".to_owned(),
+            None,
+        )
+        .expect_err("sem título não é obra");
+
+        assert!(!erro.is_empty());
+        assert!(!scratch.path().join("santo").exists());
+    }
+
+    #[test]
+    fn a_cifra_gerada_so_assume_onde_nao_ha_trabalho_do_musico() {
+        let scratch = Scratch::new("rev-gerada");
+        let base = scratch.base_dir();
+        let audio = audio_de_mentira(&scratch, "lugar.wav", b"gravacao");
+        let salvo =
+            salvar_gravacao_na_biblioteca(base.clone(), audio, "Santo".to_owned(), None, None)
+                .expect("importar a gravação");
+        let id = salvo.id.clone();
+
+        // Obra sem cifra: a gerada é a primeira revisão e a em uso.
+        let r = salvar_cifra_da_analise(base.clone(), id.clone(), resumo_com_acordes())
+            .expect("gerar a cifra");
+        assert_eq!(r.efeito, EfeitoDaGravacao::Criada);
+        assert!(r.em_uso && !r.tinha_cifra);
+        let historico = historico_de(&base, &id);
+        assert_eq!(historico.revisoes.len(), 1);
+        assert_eq!(historico.revisoes[0].origem, OrigemDaCifra::Gerada);
+        let da_analise = historico.revisoes[0].rev.clone();
+
+        // Regerar com outro ajuste troca a gerada (ainda não há trabalho humano).
+        let regerada = salvar_cifra_texto(
+            base.clone(),
+            id.clone(),
+            CIFRA_B.replace("Santo", &salvo.title),
+            Some(OrigemDaCifra::Gerada),
+        )
+        .expect("regerar com a letra");
+        assert!(regerada.em_uso, "gerada sobre gerada vira a em uso");
+        assert_eq!(regerada.rev_anterior, Some(da_analise));
+
+        // O músico corrige: a cifra dele passa a ser a em uso.
+        let dele = salvar_cifra_texto(
+            base.clone(),
+            id.clone(),
+            CIFRA_C.replace("Santo", &salvo.title),
+            None,
+        )
+        .expect("o músico digita");
+        assert!(dele.em_uso);
+        let em_uso_dele = dele.rev.clone().expect("a revisão do músico");
+
+        // A gerada de novo **não troca** o trabalho dele: fica ao lado.
+        let de_novo = salvar_cifra_da_analise(base.clone(), id.clone(), resumo_com_acordes())
+            .expect("gerar de novo");
+        assert!(de_novo.tinha_cifra);
+        assert!(!de_novo.em_uso, "a gerada ficou guardada ao lado");
+        assert_eq!(de_novo.rev_anterior, None, "o que estava em uso não mudou");
+        let historico = historico_de(&base, &id);
+        assert_eq!(historico.em_uso, Some(em_uso_dele.clone()));
+        let guardada = historico
+            .revisoes
+            .iter()
+            .find(|r| Some(&r.rev) == de_novo.rev.as_ref())
+            .expect("a gerada está no histórico");
+        assert_eq!(guardada.origem, OrigemDaCifra::Gerada);
+        assert!(!guardada.em_uso);
+        assert_eq!(
+            texto_da_obra(&base, &id),
+            canonica(&CIFRA_C.replace("Santo", &salvo.title)),
+            "a cifra da obra segue sendo a do músico"
+        );
+    }
+
+    #[test]
+    fn o_musicxml_entra_como_revisao_de_origem_musicxml_e_a_partitura_fica() {
+        let scratch = Scratch::new("rev-musicxml");
+        let base = scratch.base_dir();
+
+        let r = salvar_musicxml_na_biblioteca(
+            base.clone(),
+            "santo".to_owned(),
+            MUSICXML_SANTO.to_owned(),
+        )
+        .expect("importar o MusicXML");
+
+        assert_eq!(r.efeito, EfeitoDaGravacao::Criada);
+        let historico = historico_de(&base, "santo");
+        assert_eq!(historico.revisoes.len(), 1);
+        assert_eq!(historico.revisoes[0].origem, OrigemDaCifra::Musicxml);
+        assert!(scratch.path().join("santo/score.musicxml").is_file());
+
+        // Colar uma cifra depois não leva a partitura nem o que o MusicXML trouxe.
+        let colada = grava(&base, "santo", CIFRA_A, None);
+        assert!(colada.tinha_cifra);
+        assert_eq!(historico_de(&base, "santo").revisoes.len(), 2);
+        assert!(scratch.path().join("santo/score.musicxml").is_file());
+    }
+
+    #[test]
+    fn voltar_a_uma_revisao_atualiza_tambem_o_indice_da_biblioteca() {
+        let scratch = Scratch::new("rev-indice");
+        let base = scratch.base_dir();
+        grava(&base, "santo", CIFRA_A, None);
+        grava(&base, "santo", CIFRA_D, None);
+        assert_eq!(
+            listar_biblioteca(base.clone()).expect("listar")[0]
+                .key
+                .as_deref(),
+            Some("D")
+        );
+
+        usar_revisao_da_cifra(base.clone(), "santo".to_owned(), rev_de(CIFRA_A)).expect("voltar");
+
+        let obras = listar_biblioteca(base.clone()).expect("listar");
+        assert_eq!(obras.len(), 1);
+        assert_eq!(
+            obras[0].key.as_deref(),
+            Some("C"),
+            "o índice acompanhou a volta"
+        );
+    }
+
+    #[test]
+    fn fixar_apagar_e_ler_uma_revisao_respeitam_a_em_uso_e_a_fixa() {
+        let scratch = Scratch::new("rev-manutencao");
+        let base = scratch.base_dir();
+        for cifra in [CIFRA_A, CIFRA_B, CIFRA_C] {
+            grava(&base, "santo", cifra, None);
+        }
+        let id = || "santo".to_owned();
+        let arquivo = |cifra: &str| {
+            scratch
+                .path()
+                .join("santo/revisoes")
+                .join(format!("{}.cho", rev_de(cifra)))
+        };
+
+        // Ler devolve o texto canônico de qualquer revisão.
+        assert_eq!(
+            ler_revisao_da_cifra(base.clone(), id(), rev_de(CIFRA_B)).expect("ler"),
+            canonica(CIFRA_B)
+        );
+
+        // A fixa não sai; solta, sai — junto com o arquivo dela.
+        let fixada =
+            fixar_revisao_da_cifra(base.clone(), id(), rev_de(CIFRA_A), true).expect("fixar");
+        assert!(revisao(&fixada, CIFRA_A).fixa);
+        let erro = apagar_revisao_da_cifra(base.clone(), id(), rev_de(CIFRA_A))
+            .expect_err("a fixa não se apaga");
+        assert!(erro.contains("revision"), "{erro}");
+        assert!(arquivo(CIFRA_A).is_file());
+        fixar_revisao_da_cifra(base.clone(), id(), rev_de(CIFRA_A), false).expect("soltar");
+        let depois = apagar_revisao_da_cifra(base.clone(), id(), rev_de(CIFRA_A)).expect("apagar");
+        assert_eq!(depois.revisoes.len(), 2);
+        assert!(
+            !arquivo(CIFRA_A).exists(),
+            "o arquivo da revisão saiu do disco"
+        );
+        ler_revisao_da_cifra(base.clone(), id(), rev_de(CIFRA_A)).expect_err("já não existe");
+
+        // A em uso não sai: a obra nunca fica sem a cifra que usa.
+        apagar_revisao_da_cifra(base.clone(), id(), rev_de(CIFRA_C)).expect_err("a em uso fica");
+        assert!(arquivo(CIFRA_C).is_file());
+        assert_eq!(texto_da_obra(&base, "santo"), canonica(CIFRA_C));
+    }
+
+    #[test]
+    fn remover_a_obra_leva_o_historico_junto() {
+        let scratch = Scratch::new("rev-remover");
+        let base = scratch.base_dir();
+        grava(&base, "santo", CIFRA_A, None);
+        grava(&base, "santo", CIFRA_B, None);
+        assert!(scratch.path().join("santo/revisoes").is_dir());
+
+        remover_da_biblioteca(base.clone(), "santo".to_owned()).expect("remover");
+
+        assert!(
+            !scratch.path().join("santo").exists(),
+            "nenhum texto de revisão fica para trás"
+        );
+        assert!(listar_biblioteca(base).expect("listar").is_empty());
+    }
+
+    #[test]
+    fn revisao_desconhecida_ou_obra_inexistente_sao_erros_e_nao_mudam_nada() {
+        let scratch = Scratch::new("rev-desconhecida");
+        let base = scratch.base_dir();
+        grava(&base, "santo", CIFRA_A, None);
+        let zeros = "0".repeat(64);
+        let id = || "santo".to_owned();
+
+        usar_revisao_da_cifra(base.clone(), id(), zeros.clone()).expect_err("desconhecida");
+        fixar_revisao_da_cifra(base.clone(), id(), zeros.clone(), true).expect_err("desconhecida");
+        apagar_revisao_da_cifra(base.clone(), id(), zeros.clone()).expect_err("desconhecida");
+        ler_revisao_da_cifra(base.clone(), id(), zeros).expect_err("desconhecida");
+        ler_revisao_da_cifra(base.clone(), id(), "não é hash".to_owned()).expect_err("não é hash");
+        // O `rev` nunca vira caminho: só se acha uma revisão que o histórico já tem. O que parece
+        // caminho é recusado em todas as quatro funções, e a obra segue como estava.
+        let antes = foto_de(&scratch.path().join("santo"));
+        for rev in ["../../fora", "a/b", "..", "revisoes/x", ""] {
+            let rev = || rev.to_owned();
+            ler_revisao_da_cifra(base.clone(), id(), rev()).expect_err("rev com cara de caminho");
+            usar_revisao_da_cifra(base.clone(), id(), rev()).expect_err("rev com cara de caminho");
+            fixar_revisao_da_cifra(base.clone(), id(), rev(), true)
+                .expect_err("rev com cara de caminho");
+            apagar_revisao_da_cifra(base.clone(), id(), rev())
+                .expect_err("rev com cara de caminho");
+        }
+        assert_eq!(foto_de(&scratch.path().join("santo")), antes);
+        let erro = listar_revisoes_da_cifra(base.clone(), "nada".to_owned())
+            .expect_err("a obra não existe");
+        assert!(erro.contains("não existe"), "{erro}");
+        assert!(
+            !scratch.path().join("nada").exists(),
+            "olhar uma obra que não existe não a cria"
+        );
+        assert_eq!(historico_de(&base, "santo").revisoes.len(), 1);
+    }
+
+    /// Todo arquivo sob `dir`, com o conteúdo: a foto que prova "ficou intacto".
+    fn foto_de(dir: &Path) -> Vec<(PathBuf, Vec<u8>)> {
+        let mut saida = Vec::new();
+        let mut pendentes = vec![dir.to_path_buf()];
+        while let Some(atual) = pendentes.pop() {
+            for entrada in std::fs::read_dir(&atual).expect("ler o diretório") {
+                let caminho = entrada.expect("entrada").path();
+                if caminho.is_dir() {
+                    pendentes.push(caminho);
+                } else {
+                    let bytes = std::fs::read(&caminho).expect("ler o arquivo");
+                    saida.push((caminho, bytes));
+                }
+            }
+        }
+        saida.sort();
+        saida
+    }
+
+    #[test]
+    fn nenhum_escritor_nem_funcao_do_historico_escapa_da_biblioteca() {
+        let scratch = Scratch::new("rev-contencao");
+        let biblioteca = scratch.path().join("lib");
+        std::fs::create_dir_all(&biblioteca).expect("biblioteca");
+        let base = biblioteca.to_string_lossy().into_owned();
+        // Uma obra de verdade FORA da biblioteca, com histórico: sem o guard do `id`,
+        // `../fora` a alcançaria, e cada chamada abaixo a leria ou a mudaria.
+        let fora = scratch.path().join("fora");
+        let song = ChordProParser::parse(CIFRA_A).expect("cifra");
+        let mut obra = SongBundle::new(SongId::new("fora").expect("id"), song).expect("obra");
+        obra.gravar_revisao(CIFRA_B, NovaRevisao::nova(Origem::Digitada, Destino::Atual))
+            .expect("segunda revisão");
+        notation_bundle::bundle_store::save_bundle(&fora, &obra, None).expect("gravar a de fora");
+        let em_uso = rev_de(CIFRA_B);
+        let antes = foto_de(&fora);
+
+        for id in ["../fora", "a/b", "..", "a\\b", "c:x", ""] {
+            let id = || id.to_owned();
+            assert!(salvar_na_biblioteca(base.clone(), id(), CIFRA_C.to_owned(), None).is_err());
+            assert!(salvar_cifra_texto(base.clone(), id(), CIFRA_C.to_owned(), None).is_err());
+            assert!(
+                salvar_musicxml_na_biblioteca(base.clone(), id(), MUSICXML_SANTO.to_owned())
+                    .is_err()
+            );
+            assert!(salvar_cifra_da_analise(base.clone(), id(), resumo_com_acordes()).is_err());
+            assert!(listar_revisoes_da_cifra(base.clone(), id()).is_err());
+            assert!(ler_revisao_da_cifra(base.clone(), id(), em_uso.clone()).is_err());
+            assert!(usar_revisao_da_cifra(base.clone(), id(), rev_de(CIFRA_A)).is_err());
+            assert!(fixar_revisao_da_cifra(base.clone(), id(), em_uso.clone(), true).is_err());
+            assert!(apagar_revisao_da_cifra(base.clone(), id(), rev_de(CIFRA_A)).is_err());
+        }
+
+        assert_eq!(foto_de(&fora), antes, "a obra de fora ficou intacta");
+        assert!(
+            std::fs::read_dir(&biblioteca)
+                .expect("ler")
+                .next()
+                .is_none(),
+            "e a biblioteca segue vazia"
+        );
+    }
+
+    #[test]
+    fn toda_origem_declarada_volta_igual_e_o_padrao_do_editor_e_digitada() {
+        let scratch = Scratch::new("rev-origens");
+        let base = scratch.base_dir();
+        grava(&base, "santo", CIFRA_A, None);
+
+        let todas = [
+            OrigemDaCifra::Digitada,
+            OrigemDaCifra::Colada,
+            OrigemDaCifra::Arquivo,
+            OrigemDaCifra::Gerada,
+            OrigemDaCifra::Banda,
+            OrigemDaCifra::Musicxml,
+        ];
+        for (i, origem) in todas.into_iter().enumerate() {
+            let cifra = format!("{{title: Santo}}\n\n[Verse]\n[C]variante {i}\n");
+            let r = salvar_cifra_texto(base.clone(), "santo".to_owned(), cifra, Some(origem))
+                .expect("gravar com a origem declarada");
+            let rev = r.rev.expect("a revisão");
+            let historico = historico_de(&base, "santo");
+            let gravada = historico
+                .revisoes
+                .iter()
+                .find(|r| r.rev == rev)
+                .expect("está no histórico");
+            assert_eq!(gravada.origem, origem, "a origem volta como foi declarada");
+        }
+
+        // O padrão do escritor do editor é `digitada`.
+        let padrao = salvar_cifra_texto(
+            base.clone(),
+            "santo".to_owned(),
+            "{title: Santo}\n\n[Verse]\n[C]sem origem\n".to_owned(),
+            None,
+        )
+        .expect("gravar sem origem");
+        let historico = historico_de(&base, "santo");
+        let gravada = historico
+            .revisoes
+            .iter()
+            .find(|r| Some(&r.rev) == padrao.rev.as_ref())
+            .expect("está no histórico");
+        assert_eq!(gravada.origem, OrigemDaCifra::Digitada);
+        assert_eq!(historico.limite, 20, "o limite da ADR-0040");
+    }
+
+    #[test]
+    fn texto_sem_cifra_numa_obra_sem_cifra_so_muda_os_dados_e_nao_cria_revisao() {
+        let scratch = Scratch::new("rev-sem-cifra");
+        let base = scratch.base_dir();
+        let audio = audio_de_mentira(&scratch, "lugar.wav", b"gravacao");
+        let salvo =
+            salvar_gravacao_na_biblioteca(base.clone(), audio, "Santo".to_owned(), None, None)
+                .expect("importar a gravação");
+
+        let r = salvar_cifra_texto(
+            base.clone(),
+            salvo.id.clone(),
+            "{title: Santo}\n{key: D}\n".to_owned(),
+            None,
+        )
+        .expect("gravar só os dados");
+
+        assert_eq!(r.efeito, EfeitoDaGravacao::SemCifra);
+        assert_eq!(r.rev, None);
+        assert!(!r.em_uso && !r.tinha_cifra);
+        assert_eq!(r.rev_anterior, None);
+        assert_eq!(r.resumo.key.as_deref(), Some("D"), "os dados entraram");
+        let historico = historico_de(&base, &salvo.id);
+        assert!(historico.revisoes.is_empty());
+        assert_eq!(historico.em_uso, None);
+    }
+
+    #[test]
+    fn mudar_o_tom_de_uma_obra_sem_historico_nao_perde_a_cifra_de_antes() {
+        let scratch = Scratch::new("rev-tom-antiga");
+        let base = scratch.base_dir();
+        let song = ChordProParser::parse(CIFRA_A).expect("cifra");
+        let antiga = SongBundle::new(SongId::new("santo").expect("id"), song).expect("obra");
+        notation_bundle::bundle_store::save_bundle(&scratch.path().join("santo"), &antiga, None)
+            .expect("gravar a obra de antes do histórico");
+
+        editar_obra(
+            base.clone(),
+            "santo".to_owned(),
+            "Santo".to_owned(),
+            None,
+            None,
+            None,
+            None,
+            Some("D".to_owned()),
+        )
+        .expect("mudar o tom");
+
+        let historico = historico_de(&base, "santo");
+        assert_eq!(historico.revisoes.len(), 2, "a de antes + a transposta");
+        assert_eq!(revisao(&historico, CIFRA_A).origem, OrigemDaCifra::Anterior);
+        assert_eq!(
+            ler_revisao_da_cifra(base, "santo".to_owned(), rev_de(CIFRA_A)).expect("ler"),
+            canonica(CIFRA_A)
+        );
+    }
+
+    #[test]
+    fn mudar_so_os_dados_da_obra_nao_empilha_revisao_a_cada_ajuste() {
+        let scratch = Scratch::new("rev-dados");
+        let base = scratch.base_dir();
+        grava(&base, "santo", CIFRA_A, None);
+        grava(&base, "santo", CIFRA_B, None);
+        let antes = historico_de(&base, "santo");
+        assert_eq!(antes.revisoes.len(), 2);
+
+        for artista in ["Coral", "Coral do Povo", "Coral da Vila"] {
+            editar_obra(
+                base.clone(),
+                "santo".to_owned(),
+                "Santo".to_owned(),
+                Some(artista.to_owned()),
+                None,
+                None,
+                None,
+                None,
+            )
+            .expect("editar os dados");
+        }
+
+        let depois = historico_de(&base, "santo");
+        assert_eq!(
+            depois.revisoes.len(),
+            2,
+            "três ajustes de dados não somam três revisões"
+        );
+        assert!(texto_da_obra(&base, "santo").contains("{artist: Coral da Vila}"));
+        assert_eq!(depois.em_uso.as_ref().map(String::len), Some(64));
+        // A cifra de antes continua lá, intacta.
+        assert_eq!(
+            ler_revisao_da_cifra(base, "santo".to_owned(), rev_de(CIFRA_A)).expect("ler"),
+            canonica(CIFRA_A)
+        );
+    }
+
+    #[test]
+    fn mudar_o_tom_guarda_a_cifra_que_o_musico_tinha() {
+        let scratch = Scratch::new("rev-tom");
+        let base = scratch.base_dir();
+        grava(&base, "santo", CIFRA_A, None);
+
+        editar_obra(
+            base.clone(),
+            "santo".to_owned(),
+            "Santo".to_owned(),
+            None,
+            None,
+            None,
+            None,
+            Some("D".to_owned()),
+        )
+        .expect("mudar o tom");
+
+        let historico = historico_de(&base, "santo");
+        assert_eq!(historico.revisoes.len(), 2, "a de antes ficou no histórico");
+        let em_uso = historico
+            .revisoes
+            .iter()
+            .find(|r| r.em_uso)
+            .expect("há uma em uso");
+        assert_eq!(
+            em_uso.origem,
+            OrigemDaCifra::Digitada,
+            "foi o músico quem pediu"
+        );
+        assert_eq!(em_uso.pai, Some(rev_de(CIFRA_A)));
+        assert_eq!(
+            ler_revisao_da_cifra(base, "santo".to_owned(), rev_de(CIFRA_A)).expect("ler"),
+            canonica(CIFRA_A),
+            "a cifra no tom antigo está intacta"
+        );
     }
 }

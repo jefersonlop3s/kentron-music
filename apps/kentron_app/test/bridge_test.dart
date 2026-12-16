@@ -22,6 +22,7 @@ import 'package:kentron_app/src/stage/song_reader_page.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/rust/frb_generated.dart';
+import 'package:kentron_app/src/rust/revisoes.dart';
 
 /// Nome do `cdylib` no `target/debug` do workspace, por plataforma.
 String _nomeDaBiblioteca() => Platform.isMacOS
@@ -793,4 +794,154 @@ void main() {
     expect(ultimo.erro, isNotNull);
     expect(ultimo.erro, contains('não encontrado'));
   });
+
+  group('histórico de revisões da cifra (ADR-0040)', () {
+    const cifraB =
+        '{title: Santo}\n{key: C}\n\n[Verse]\n[C]texto, [F]novo\n';
+    const cifraC = '{title: Santo}\n{key: D}\n\n[Verse]\n[D]outra\n';
+
+    test('colar, importar e voltar atravessam a ponte e nada se perde', () async {
+      final dir = diretorioDeTeste();
+
+      final primeira = await salvarNaBiblioteca(
+        baseDir: dir.path,
+        id: 'santo',
+        chordpro: cifraCurta,
+        origem: OrigemDaCifra.arquivo,
+      );
+      expect(primeira.efeito, EfeitoDaGravacao.criada);
+      expect(primeira.emUso, isTrue);
+      expect(primeira.tinhaCifra, isFalse);
+      expect(primeira.revAnterior, isNull);
+
+      final segunda = await salvarNaBiblioteca(
+        baseDir: dir.path,
+        id: 'santo',
+        chordpro: cifraB,
+      );
+      expect(segunda.efeito, EfeitoDaGravacao.criada);
+      expect(segunda.tinhaCifra, isTrue);
+      expect(segunda.revAnterior, primeira.rev, reason: 'o destino do desfazer');
+
+      final historico = await listarRevisoesDaCifra(
+        baseDir: dir.path,
+        id: 'santo',
+      );
+      expect(historico.revisoes, hasLength(2));
+      expect(historico.emUso, segunda.rev);
+      expect(historico.limite, 20);
+      final daPrimeira = historico.revisoes.firstWhere(
+        (r) => r.rev == primeira.rev,
+      );
+      expect(daPrimeira.origem, OrigemDaCifra.arquivo);
+      expect(historico.revisoes.last.origem, OrigemDaCifra.colada);
+
+      // Desfazer: o ponteiro volta, e o texto da obra é o da primeira.
+      final voltou = await usarRevisaoDaCifra(
+        baseDir: dir.path,
+        id: 'santo',
+        rev: primeira.rev!,
+      );
+      expect(voltou.emUso, primeira.rev);
+      expect(voltou.revisoes, hasLength(2));
+      final texto = await carregarDaBiblioteca(baseDir: dir.path, id: 'santo');
+      expect(texto, contains('[C]texto'));
+      expect(texto, isNot(contains('novo')));
+      final lida = await lerRevisaoDaCifra(
+        baseDir: dir.path,
+        id: 'santo',
+        rev: segunda.rev!,
+      );
+      expect(lida, contains('[F]novo'));
+    });
+
+    test('a cifra gerada não troca a que o músico escreveu', () async {
+      final dir = diretorioDeTeste();
+      await salvarNaBiblioteca(baseDir: dir.path, id: 'santo', chordpro: cifraCurta);
+      final dele = await salvarCifraTexto(
+        baseDir: dir.path,
+        id: 'santo',
+        chordpro: cifraB,
+        origem: OrigemDaCifra.digitada,
+      );
+
+      final gerada = await salvarCifraTexto(
+        baseDir: dir.path,
+        id: 'santo',
+        chordpro: cifraC,
+        origem: OrigemDaCifra.gerada,
+      );
+
+      expect(gerada.emUso, isFalse, reason: 'ficou guardada ao lado');
+      expect(gerada.revAnterior, isNull);
+      expect(gerada.efeito, EfeitoDaGravacao.criada);
+      final historico = await listarRevisoesDaCifra(
+        baseDir: dir.path,
+        id: 'santo',
+      );
+      expect(historico.emUso, dele.rev);
+      expect(
+        historico.revisoes.where((r) => r.origem == OrigemDaCifra.gerada),
+        hasLength(1),
+      );
+      final texto = await carregarDaBiblioteca(baseDir: dir.path, id: 'santo');
+      expect(texto, contains('[F]novo'), reason: 'a obra segue com a do músico');
+    });
+
+    test('apagar e fixar respeitam a em uso e a fixa; a origem anterior é recusada',
+        () async {
+      final dir = diretorioDeTeste();
+      final a = await salvarNaBiblioteca(
+        baseDir: dir.path,
+        id: 'santo',
+        chordpro: cifraCurta,
+      );
+      final b = await salvarNaBiblioteca(
+        baseDir: dir.path,
+        id: 'santo',
+        chordpro: cifraB,
+      );
+
+      await expectLater(
+        apagarRevisaoDaCifra(baseDir: dir.path, id: 'santo', rev: b.rev!),
+        throwsA(anything),
+        reason: 'a em uso não se apaga',
+      );
+      await fixarRevisaoDaCifra(
+        baseDir: dir.path,
+        id: 'santo',
+        rev: a.rev!,
+        fixa: true,
+      );
+      await expectLater(
+        apagarRevisaoDaCifra(baseDir: dir.path, id: 'santo', rev: a.rev!),
+        throwsA(anything),
+        reason: 'a fixa não se apaga',
+      );
+      await fixarRevisaoDaCifra(
+        baseDir: dir.path,
+        id: 'santo',
+        rev: a.rev!,
+        fixa: false,
+      );
+      final depois = await apagarRevisaoDaCifra(
+        baseDir: dir.path,
+        id: 'santo',
+        rev: a.rev!,
+      );
+      expect(depois.revisoes.map((r) => r.rev), <String?>[b.rev]);
+
+      await expectLater(
+        salvarNaBiblioteca(
+          baseDir: dir.path,
+          id: 'outra',
+          chordpro: cifraCurta,
+          origem: OrigemDaCifra.anterior,
+        ),
+        throwsA(anything),
+      );
+      expect(Directory('${dir.path}/outra').existsSync(), isFalse);
+    });
+  });
+
 }

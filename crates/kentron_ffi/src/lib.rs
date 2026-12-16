@@ -21,3 +21,4 @@ pub mod backup;
 pub mod banda;
 pub mod bridge;
 pub mod id3;
+pub mod revisoes;

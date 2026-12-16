@@ -6,6 +6,7 @@ import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:kentron_app/src/stage/ordem_da_biblioteca.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
+import 'package:kentron_app/src/rust/revisoes.dart';
 import 'package:kentron_app/src/stage/agenda_page.dart';
 import 'package:kentron_app/src/stage/audio_import_page.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
@@ -76,6 +77,7 @@ class LibraryPage extends StatefulWidget {
     required String baseDir,
     required String id,
     required String chordpro,
+    OrigemDaCifra? origem,
   })
   salvarCifra;
   final Future<void> Function({
@@ -151,6 +153,7 @@ class _LibraryPageState extends State<LibraryPage> {
         baseDir: bibliotecaDir(),
         id: id,
         chordpro: chordpro,
+        origem: OrigemDaCifra.colada,
       );
       await _recarregar();
       if (!mounted || !nova) return;
@@ -205,6 +208,7 @@ class _LibraryPageState extends State<LibraryPage> {
           baseDir: diretorio,
           id: id,
           chordpro: texto,
+          origem: OrigemDaCifra.arquivo,
         );
       }
       await _recarregar();

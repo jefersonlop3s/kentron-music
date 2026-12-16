@@ -452,7 +452,7 @@ pub fn criar(base_dir: &Path, destino: &Path, marcados: &[String]) -> Result<Man
 }
 
 /// `AAAA-MM-DDTHH:MM:SSZ` sem dependência de crate de data.
-fn agora_utc() -> String {
+pub(crate) fn agora_utc() -> String {
     let agora = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_secs())

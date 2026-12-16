@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/main.dart';
 import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
+import 'package:kentron_app/src/rust/revisoes.dart';
 import 'package:kentron_app/src/stage/banda_no_app.dart';
 import 'package:kentron_app/src/stage/cifras_da_banda.dart';
 import 'package:kentron_app/src/stage/library_page.dart';
@@ -38,11 +39,13 @@ const _botao = Key('oferta-enviar-a-banda');
 void main() {
   late Directory temp;
   late List<String> salvos;
+  late List<OrigemDaCifra?> origens;
 
   setUp(() async {
     temp = await Directory.systemTemp.createTemp('kentron-oferta');
     definirBibliotecaDirParaTeste(temp.path);
     salvos = <String>[];
+    origens = <OrigemDaCifra?>[];
   });
 
   tearDown(() async {
@@ -65,9 +68,11 @@ void main() {
           required String baseDir,
           required String id,
           required String chordpro,
+          OrigemDaCifra? origem,
         }) async {
           if (falhaAoSalvar) throw StateError('disco cheio');
           salvos.add(id);
+          origens.add(origem);
         },
     salvarMusicXml:
         ({
@@ -302,6 +307,11 @@ void main() {
       await colar(tester, '{title: Santo}\n[C]Santo\n');
 
       expect(salvos, <String>['santo']);
+      expect(
+        origens,
+        <OrigemDaCifra?>[OrigemDaCifra.colada],
+        reason: 'o texto foi colado, e o histórico diz isso',
+      );
       expect(find.byKey(_botao), findsOneWidget);
       expect(cifras.chamadas, isEmpty);
 

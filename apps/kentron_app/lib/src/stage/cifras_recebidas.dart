@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:kentron_app/src/rust/bridge.dart';
+import 'package:kentron_app/src/rust/revisoes.dart';
 import 'package:kentron_app/src/stage/cifras_da_banda.dart';
 
 /// O que o aparelho faz com o que a banda mandou (ADR-0039 §5): **nunca
@@ -242,6 +243,32 @@ List<AtribuicaoAgenda>? _atribuicoes(Object? bruto) {
   return saida;
 }
 
+/// A cifra que a banda mandou entra na biblioteca com a origem `banda`
+/// (ADR-0040): a cifra que a obra tinha continua no histórico dela.
+Future<void> _salvarDaBanda({
+  required String baseDir,
+  required String id,
+  required String chordpro,
+}) => salvarNaBiblioteca(
+  baseDir: baseDir,
+  id: id,
+  chordpro: chordpro,
+  origem: OrigemDaCifra.banda,
+);
+
+/// O mesmo, para a obra que o aparelho já tem (a que a banda mandou vira a em uso
+/// por decisão do músico).
+Future<SongSummary> _salvarTextoDaBanda({
+  required String baseDir,
+  required String id,
+  required String chordpro,
+}) async => (await salvarCifraTexto(
+  baseDir: baseDir,
+  id: id,
+  chordpro: chordpro,
+  origem: OrigemDaCifra.banda,
+)).resumo;
+
 /// Grava o que a banda mandou na biblioteca e na agenda do aparelho. As funções
 /// da ponte entram por parâmetro só para o teste poder trocá-las; o padrão é a
 /// ponte de verdade.
@@ -283,10 +310,10 @@ class AplicadorDeCifras {
     renomear,
   }) : _listar = listar ?? listarBiblioteca,
        _carregar = carregar ?? carregarDaBiblioteca,
-       _salvar = salvar ?? salvarNaBiblioteca,
+       _salvar = salvar ?? _salvarDaBanda,
        _listarEventos = listarEventos ?? listarAgenda,
        _salvarEvento = salvarEvento ?? salvarEventoAgenda,
-       _salvarTexto = salvarTexto ?? salvarCifraTexto,
+       _salvarTexto = salvarTexto ?? _salvarTextoDaBanda,
        _renomear = renomear ?? renomearObra;
 
   final String diretorioBase;

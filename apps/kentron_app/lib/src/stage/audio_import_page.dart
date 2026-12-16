@@ -5,6 +5,7 @@ import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
+import 'package:kentron_app/src/rust/revisoes.dart';
 import 'package:kentron_app/src/stage/afinacoes.dart';
 import 'package:kentron_app/src/stage/bass_chart.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
@@ -108,7 +109,12 @@ Future<SongDetail> lerCifraDaObra(String chordpro) => readSong(input: chordpro);
 Future<SongSummary> salvarCifraDaAnaliseNaBiblioteca(
   String id,
   ResumoAnalise resumo,
-) => salvarCifraDaAnalise(baseDir: bibliotecaDir(), id: id, resumo: resumo);
+) async =>
+    (await salvarCifraDaAnalise(
+      baseDir: bibliotecaDir(),
+      id: id,
+      resumo: resumo,
+    )).resumo;
 
 /// Anexa a gravação a uma **versão** (o bundle) — o vínculo áudio↔notação da
 /// ADR-0025. Função de topo para a tela receber um dublê nos testes.
@@ -166,9 +172,18 @@ Future<String> cifraComGradeDaLetra(
 }
 
 /// Salva na obra o **ChordPro gerado com a letra** — a notação que o leitor e o
-/// Estudo desenham.
-Future<SongSummary> salvarCifraTextoNaBiblioteca(String id, String chordpro) =>
-    salvarCifraTexto(baseDir: bibliotecaDir(), id: id, chordpro: chordpro);
+/// Estudo desenham. É uma cifra **gerada** (ADR-0040): numa obra que já tem a cifra
+/// do músico, ela fica guardada ao lado em vez de trocá-la.
+Future<SongSummary> salvarCifraTextoNaBiblioteca(
+  String id,
+  String chordpro,
+) async =>
+    (await salvarCifraTexto(
+      baseDir: bibliotecaDir(),
+      id: id,
+      chordpro: chordpro,
+      origem: OrigemDaCifra.gerada,
+    )).resumo;
 
 /// Mede a **afinação** da gravação contra as cordas-alvo (F5.1, ADR-0026).
 /// Função de topo para a tela receber um dublê nos testes.

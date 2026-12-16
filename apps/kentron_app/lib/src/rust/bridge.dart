@@ -5,8 +5,9 @@
 
 import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
+import 'revisoes.dart';
 
-// These functions are ignored because they are not marked as `pub`: `agrupar_em`, `aviso_de_cordas`, `aviso_de_teclado`, `aviso_por_familia`, `biblioteca_atual`, `caixa_de_titulo`, `calibrar_publico`, `caminho_da_analise`, `caminho_do_modelo_whisper`, `caminho_dos_pesos`, `chordpro_da_analise`, `com_time`, `compor_titulo`, `conferir_modelo_whisper`, `conferir_pesos`, `descrever_modelo`, `detail`, `disponivel_bytes_impl`, `disponivel_bytes`, `evento`, `execucao_da_entrada`, `familia_do_arquivo`, `forcar_compasso`, `ganhos_de_escuta`, `gravar_agenda`, `gravar_cifra_no_bundle`, `hash_do_arquivo`, `id_da_gravacao`, `id_de_arquivo`, `indice_atual`, `key_note`, `ler_agendas`, `lufs_do_arquivo`, `material_publico`, `opts_com_grafia`, `origem_da_terca`, `palavras_da_transcricao`, `promover_pesos`, `resumo_de_analise`, `rms_das_amostras`, `separar_com_separador`, `slug_do_titulo`, `song_key`, `stems_do_diretorio`, `summary_da_obra`, `summary_do_bundle`, `summary`, `titulo_de_exibicao`, `veredito_de_mix`
+// These functions are ignored because they are not marked as `pub`: `agrupar_em`, `aviso_de_cordas`, `aviso_de_teclado`, `aviso_por_familia`, `biblioteca_atual`, `bundle_gravado`, `caixa_de_titulo`, `calibrar_publico`, `caminho_da_analise`, `caminho_do_modelo_whisper`, `caminho_dos_pesos`, `chordpro_da_analise`, `com_time`, `compor_titulo`, `conferir_modelo_whisper`, `conferir_pesos`, `descrever_modelo`, `detail`, `disponivel_bytes_impl`, `disponivel_bytes`, `evento`, `execucao_da_entrada`, `familia_do_arquivo`, `forcar_compasso`, `ganhos_de_escuta`, `gravar_agenda`, `gravar_cifra_no_bundle`, `hash_do_arquivo`, `id_da_gravacao`, `id_de_arquivo`, `indice_atual`, `key_note`, `ler_agendas`, `lufs_do_arquivo`, `material_publico`, `opts_com_grafia`, `origem_da_terca`, `palavras_da_transcricao`, `promover_pesos`, `resumo_de_analise`, `rms_das_amostras`, `separar_com_separador`, `slug_do_titulo`, `song_key`, `stems_do_diretorio`, `summary_da_obra`, `summary_do_bundle`, `summary`, `titulo_da_cifra`, `titulo_de_exibicao`, `veredito_de_mix`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `AnaliseNoDisco`, `ManifestStems`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
 
@@ -134,20 +135,26 @@ Future<List<String>> keyChoices() =>
 /// identificador estável (slug do título, por exemplo); salvar de novo o mesmo
 /// `id` atualiza a obra em vez de duplicá-la no índice.
 ///
+/// **Nada se perde ao regravar** (ADR-0040): a cifra é uma *revisão* da obra, e a
+/// que estava em uso continua no histórico. `origem` diz como a cifra chegou
+/// (`colada` por padrão; `arquivo`, `banda`…) e fica registrada nela.
+///
 /// # Errors
 ///
 /// Devolve erro quando o `id` não serve de nome de arquivo, quando o diretório
 /// não pode ser criado, o JSON não pode ser escrito, o ChordPro não é válido ou
 /// o índice existente está corrompido (índice ilegível não é recriado em
 /// silêncio: recriá-lo apagaria as obras que ele lista).
-Future<void> salvarNaBiblioteca({
+Future<ResultadoDaCifra> salvarNaBiblioteca({
   required String baseDir,
   required String id,
   required String chordpro,
+  OrigemDaCifra? origem,
 }) => RustLib.instance.api.crateBridgeSalvarNaBiblioteca(
   baseDir: baseDir,
   id: id,
   chordpro: chordpro,
+  origem: origem,
 );
 
 /// Importa uma cifra **MusicXML** para a biblioteca.
@@ -159,7 +166,7 @@ Future<void> salvarNaBiblioteca({
 /// # Errors
 ///
 /// XML inválido, id que não serve de diretório, ou falha ao gravar o bundle/índice.
-Future<void> salvarMusicxmlNaBiblioteca({
+Future<ResultadoDaCifra> salvarMusicxmlNaBiblioteca({
   required String baseDir,
   required String id,
   required String fonte,
@@ -324,21 +331,28 @@ Future<String> mixarStems({
   canais: canais,
 );
 
-/// Salva um **ChordPro que o usuário gerou** (a cifra com a letra dele) como a
-/// notação da obra, preservando a versão (gravação).
+/// Salva um **ChordPro** como a notação da obra, preservando a versão (gravação).
+///
+/// É o escritor do editor e das cifras que chegam prontas (a da banda, a gerada
+/// com a letra): cada uma é uma *revisão* (ADR-0040), com a `origem` que a tela
+/// declarar (`digitada` por padrão). A cifra **gerada** só passa a ser a em uso se a
+/// obra não tinha cifra ou se a em uso já era uma gerada; senão fica guardada ao
+/// lado, e o `ResultadoDaCifra` diz isso.
 ///
 /// # Errors
 ///
 /// Devolve erro quando o `id` não serve de nome de arquivo, o ChordPro não
 /// parseia ou o índice não pode ser gravado.
-Future<SongSummary> salvarCifraTexto({
+Future<ResultadoDaCifra> salvarCifraTexto({
   required String baseDir,
   required String id,
   required String chordpro,
+  OrigemDaCifra? origem,
 }) => RustLib.instance.api.crateBridgeSalvarCifraTexto(
   baseDir: baseDir,
   id: id,
   chordpro: chordpro,
+  origem: origem,
 );
 
 /// Salva na obra a **cifra de acordes** que o motor já leu — o import deixa de
@@ -348,7 +362,7 @@ Future<SongSummary> salvarCifraTexto({
 ///
 /// Devolve erro quando o `id` não serve de nome de arquivo, a obra não existe, a
 /// cifra gerada não é ChordPro válido ou o índice não pode ser gravado.
-Future<SongSummary> salvarCifraDaAnalise({
+Future<ResultadoDaCifra> salvarCifraDaAnalise({
   required String baseDir,
   required String id,
   required ResumoAnalise resumo,

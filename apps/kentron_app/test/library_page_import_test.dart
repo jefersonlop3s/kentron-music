@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/main.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
+import 'package:kentron_app/src/rust/revisoes.dart';
 import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:kentron_app/src/stage/library_page.dart';
 import 'package:material_ui/material_ui.dart';
@@ -40,6 +41,7 @@ void main() {
       required String baseDir,
       required String id,
       required String chordpro,
+      OrigemDaCifra? origem,
     })
     salvarCifra,
     Future<void> Function({
@@ -74,6 +76,7 @@ void main() {
   testWidgets('ChordPro entra com id do título e não sobrescreve', (tester) async {
     String? idSalvo;
     String? textoSalvo;
+    OrigemDaCifra? origemSalva;
     await montar(
       tester,
       arquivo: (caminho: '/tmp/santo.cho', nome: 'santo.cho'),
@@ -84,9 +87,11 @@ void main() {
             required String baseDir,
             required String id,
             required String chordpro,
+            OrigemDaCifra? origem,
           }) async {
             idSalvo = id;
             textoSalvo = chordpro;
+            origemSalva = origem;
           },
     );
 
@@ -102,6 +107,11 @@ void main() {
 
     expect(idSalvo, 'santo-2', reason: 'a obra existente não é sobrescrita');
     expect(textoSalvo, contains('[C]Santo'));
+    expect(
+      origemSalva,
+      OrigemDaCifra.arquivo,
+      reason: 'a cifra veio de um arquivo, e o histórico diz isso',
+    );
     expect(find.textContaining('Santo importada'), findsOneWidget);
   });
 
@@ -118,6 +128,7 @@ void main() {
             required String baseDir,
             required String id,
             required String chordpro,
+            OrigemDaCifra? origem,
           }) async {
             fail('MusicXML não pode cair no salvar de ChordPro');
           },
@@ -157,6 +168,7 @@ void main() {
             required String baseDir,
             required String id,
             required String chordpro,
+            OrigemDaCifra? origem,
           }) async {},
     );
 
