@@ -17,8 +17,23 @@ use std::fmt;
 
 use crate::chordpro::{self, ChordProParser, Song};
 use crate::revisao::{
-    Destino, Historico, NovaRevisao, Origem, ResultadoDaRevisao, Revisao, hash_do_texto,
+    DadosDaBanda, Destino, Historico, LIMITE_DE_PENDENTES, NovaRevisao, Origem, Recebimento,
+    ResultadoDaRevisao, Revisao, hash_do_texto, rev_valida,
 };
+
+/// A gravação de uma cifra da banda: o autor é o que quem chama garante (a chave autenticada),
+/// e o pai é o declarado **que passou nas conferências** — ou nenhum, nunca o padrão (a revisão
+/// em uso), que inventaria uma ascendência.
+fn gravacao_da_banda(base: NovaRevisao, dados: &DadosDaBanda, pai: Option<String>) -> NovaRevisao {
+    let mut gravacao = base.com_autor(dados.autor.clone());
+    if let Some(em) = &dados.em {
+        gravacao = gravacao.com_em(em.clone());
+    }
+    match pai {
+        Some(pai) => gravacao.com_pai(pai),
+        None => gravacao.sem_pai(),
+    }
+}
 
 /// Stable identifier of a song inside the local library.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -654,6 +669,101 @@ impl SongBundle {
             Some(Origem::Gerada) => Destino::Atual,
             _ => Destino::Guardada,
         }
+    }
+
+    /// Recebe uma cifra que **a banda mandou** (ADR-0040, fatia 4). O que chega **entra no
+    /// histórico** em todos os casos em que ainda não estava — o músico não perde nada por
+    /// receber — e só decide qual fica em uso: a em uso **não muda** (a não ser que a obra
+    /// ainda não tivesse cifra, ou que o músico tenha escolhido aceitar sozinha a
+    /// atualização que parte da dele).
+    ///
+    /// A decisão é pela **ascendência**, não pela data:
+    ///
+    /// - já é uma revisão da obra (a em uso, ou outra qualquer): nada a perguntar;
+    /// - o pai declarado é a revisão em uso: é uma **atualização** da cifra do músico;
+    /// - qualquer outro caso: **outro caminho** (inclui quem não declarou pai, e o aparelho
+    ///   antigo que manda sem `hash` nem `pai`).
+    ///
+    /// O que a banda diz de si **não é acreditado**: o hash é recalculado do texto (se o que
+    /// ela declarou não bate, o pai declarado também não vale) e o autor vem de quem chama
+    /// (a chave autenticada do par, nunca o que o pedido alega).
+    ///
+    /// # Errors
+    ///
+    /// [`BundleError::InvalidRevisionText`] para ChordPro que não parseia e
+    /// [`BundleError::MissingTitle`] sem título. Em erro, o bundle não muda.
+    pub fn receber_da_banda(
+        &mut self,
+        cifra: &str,
+        dados: DadosDaBanda,
+    ) -> Result<Recebimento, BundleError> {
+        let song = ChordProParser::parse(cifra).map_err(BundleError::InvalidRevisionText)?;
+        match song.metadata.get("title") {
+            Some(title) if !title.trim().is_empty() => {}
+            _ => return Err(BundleError::MissingTitle),
+        }
+        let texto = chordpro::write(&song);
+        let rev = hash_do_texto(&texto);
+
+        // A obra sem cifra não tem trabalho a proteger: a da banda é a primeira revisão.
+        if self.historico.e_vazio() && !song_tem_cifra(&self.song) {
+            let gravacao = NovaRevisao::nova(Origem::Banda, Destino::Atual);
+            let gravacao = gravacao_da_banda(gravacao, &dados, None);
+            return Ok(match self.gravar_revisao(cifra, gravacao)? {
+                ResultadoDaRevisao::SemCifra(rev) => Recebimento::SemCifra(rev),
+                ResultadoDaRevisao::Criada(rev) | ResultadoDaRevisao::Repetida(rev) => {
+                    Recebimento::Nova(rev)
+                }
+            });
+        }
+
+        // A em uso: a do histórico, ou a implícita (o texto que a obra tem e ainda não
+        // virou revisão).
+        let em_uso = match self.historico.atual_rev() {
+            Some(rev) => rev.to_owned(),
+            None => hash_do_texto(&chordpro::write(&self.song)),
+        };
+        // O pai declarado só vale se a banda disse a verdade sobre o hash e se ele tem a
+        // forma de uma revisão.
+        let hash_confere = dados.hash.as_deref().is_none_or(|h| h == rev);
+        let pai = dados
+            .pai
+            .clone()
+            .filter(|p| hash_confere && rev_valida(p) && *p != rev);
+        let e_atualizacao = pai.as_deref() == Some(em_uso.as_str());
+        let classe = |decidida: bool, atualizacao: bool| {
+            if decidida {
+                Recebimento::JaTinha(rev.clone())
+            } else if atualizacao {
+                Recebimento::Atualizacao(rev.clone())
+            } else {
+                Recebimento::OutroCaminho(rev.clone())
+            }
+        };
+
+        if rev == em_uso {
+            return Ok(Recebimento::JaTinha(rev));
+        }
+        if let Some(existente) = self.historico.buscar(&rev) {
+            // Já está no histórico: vale o pai que **ficou gravado**, não o desta mensagem.
+            let parte_da_em_uso = existente.pai() == Some(em_uso.as_str());
+            return Ok(classe(!existente.e_pendente(), parte_da_em_uso));
+        }
+
+        let sozinha = e_atualizacao && dados.aceitar_atualizacao;
+        let destino = if sozinha {
+            Destino::Atual
+        } else {
+            Destino::Pendente
+        };
+        let gravacao = gravacao_da_banda(NovaRevisao::nova(Origem::Banda, destino), &dados, pai);
+        self.gravar_revisao(cifra, gravacao)?;
+        self.historico.limitar_pendentes(LIMITE_DE_PENDENTES);
+        Ok(if sozinha {
+            Recebimento::AtualizadaSozinha(rev)
+        } else {
+            classe(false, e_atualizacao)
+        })
     }
 
     /// Passa a usar a revisão `rev` (voltar a uma antiga, ou adotar a da banda): a

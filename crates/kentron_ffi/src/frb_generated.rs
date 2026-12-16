@@ -40,7 +40,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1823226589;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -362783148;
 
 // Section: executor
 
@@ -4515,6 +4515,42 @@ fn wire__crate__revisoes__listar_revisoes_da_cifra_impl(
         },
     )
 }
+fn wire__crate__revisoes__manter_revisao_da_cifra_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "manter_revisao_da_cifra",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_base_dir = <String>::sse_decode(&mut deserializer);
+            let api_id = <String>::sse_decode(&mut deserializer);
+            let api_rev = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, String>((move || {
+                    let output_ok =
+                        crate::revisoes::manter_revisao_da_cifra(api_base_dir, api_id, api_rev)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
 fn wire__crate__bridge__mapear_pecas_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -4952,6 +4988,53 @@ fn wire__crate__bridge__read_song_impl(
             move |context| {
                 transform_result_sse::<_, String>((move || {
                     let output_ok = crate::bridge::read_song(api_input)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__revisoes__receber_cifra_da_banda_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "receber_cifra_da_banda",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_base_dir = <String>::sse_decode(&mut deserializer);
+            let api_id = <String>::sse_decode(&mut deserializer);
+            let api_chordpro = <String>::sse_decode(&mut deserializer);
+            let api_autor = <String>::sse_decode(&mut deserializer);
+            let api_hash = <Option<String>>::sse_decode(&mut deserializer);
+            let api_pai = <Option<String>>::sse_decode(&mut deserializer);
+            let api_aceitar_atualizacao = <bool>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, String>((move || {
+                    let output_ok = crate::revisoes::receber_cifra_da_banda(
+                        api_base_dir,
+                        api_id,
+                        api_chordpro,
+                        api_autor,
+                        api_hash,
+                        api_pai,
+                        api_aceitar_atualizacao,
+                    )?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
@@ -5944,6 +6027,22 @@ impl SseDecode for crate::bridge::ChordMark {
         return crate::bridge::ChordMark {
             position: var_position,
             chord: var_chord,
+        };
+    }
+}
+
+impl SseDecode for crate::revisoes::ClasseDaRecebida {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::revisoes::ClasseDaRecebida::Nova,
+            1 => crate::revisoes::ClasseDaRecebida::JaTinha,
+            2 => crate::revisoes::ClasseDaRecebida::Atualizacao,
+            3 => crate::revisoes::ClasseDaRecebida::OutroCaminho,
+            4 => crate::revisoes::ClasseDaRecebida::AtualizadaSozinha,
+            5 => crate::revisoes::ClasseDaRecebida::SemCifra,
+            _ => unreachable!("Invalid variant for ClasseDaRecebida: {}", inner),
         };
     }
 }
@@ -7546,6 +7645,20 @@ impl SseDecode for crate::bridge::ProgressoAnalise {
     }
 }
 
+impl SseDecode for crate::revisoes::RecebidaDaBanda {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_classe = <crate::revisoes::ClasseDaRecebida>::sse_decode(deserializer);
+        let mut var_rev = <String>::sse_decode(deserializer);
+        let mut var_emUso = <bool>::sse_decode(deserializer);
+        return crate::revisoes::RecebidaDaBanda {
+            classe: var_classe,
+            rev: var_rev,
+            em_uso: var_emUso,
+        };
+    }
+}
+
 impl SseDecode for crate::banda::RecebidoDoMembro {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -8154,44 +8267,50 @@ fn pde_ffi_dispatcher_primary_impl(
         104 => {
             wire__crate__revisoes__listar_revisoes_da_cifra_impl(port, ptr, rust_vec_len, data_len)
         }
-        105 => wire__crate__bridge__mapear_pecas_impl(port, ptr, rust_vec_len, data_len),
-        106 => wire__crate__bridge__medir_aderencia_impl(port, ptr, rust_vec_len, data_len),
-        107 => wire__crate__bridge__medir_afinacao_impl(port, ptr, rust_vec_len, data_len),
-        108 => wire__crate__bridge__mixar_stems_impl(port, ptr, rust_vec_len, data_len),
-        109 => wire__crate__bridge__modelos_whisper_impl(port, ptr, rust_vec_len, data_len),
-        111 => wire__crate__bridge__notacao_da_analise_impl(port, ptr, rust_vec_len, data_len),
-        112 => wire__crate__bridge__parse_musicxml_impl(port, ptr, rust_vec_len, data_len),
-        113 => wire__crate__bridge__parse_song_impl(port, ptr, rust_vec_len, data_len),
-        114 => wire__crate__bridge__picos_do_audio_impl(port, ptr, rust_vec_len, data_len),
-        115 => wire__crate__bridge__pode_publicar_impl(port, ptr, rust_vec_len, data_len),
-        116 => wire__crate__bridge__read_musicxml_impl(port, ptr, rust_vec_len, data_len),
-        117 => wire__crate__bridge__read_song_impl(port, ptr, rust_vec_len, data_len),
-        118 => wire__crate__bridge__relatorio_de_uso_impl(port, ptr, rust_vec_len, data_len),
-        119 => wire__crate__bridge__relocalizar_gravacao_impl(port, ptr, rust_vec_len, data_len),
-        120 => wire__crate__bridge__remover_da_biblioteca_impl(port, ptr, rust_vec_len, data_len),
-        121 => wire__crate__bridge__renomear_obra_impl(port, ptr, rust_vec_len, data_len),
-        122 => wire__crate__bridge__repetir_ultimo_evento_impl(port, ptr, rust_vec_len, data_len),
-        123 => wire__crate__bridge__salvar_analise_impl(port, ptr, rust_vec_len, data_len),
-        124 => wire__crate__bridge__salvar_cifra_da_analise_impl(port, ptr, rust_vec_len, data_len),
-        125 => wire__crate__bridge__salvar_cifra_texto_impl(port, ptr, rust_vec_len, data_len),
-        126 => wire__crate__bridge__salvar_evento_agenda_impl(port, ptr, rust_vec_len, data_len),
-        127 => wire__crate__bridge__salvar_gravacao_na_biblioteca_impl(
+        105 => {
+            wire__crate__revisoes__manter_revisao_da_cifra_impl(port, ptr, rust_vec_len, data_len)
+        }
+        106 => wire__crate__bridge__mapear_pecas_impl(port, ptr, rust_vec_len, data_len),
+        107 => wire__crate__bridge__medir_aderencia_impl(port, ptr, rust_vec_len, data_len),
+        108 => wire__crate__bridge__medir_afinacao_impl(port, ptr, rust_vec_len, data_len),
+        109 => wire__crate__bridge__mixar_stems_impl(port, ptr, rust_vec_len, data_len),
+        110 => wire__crate__bridge__modelos_whisper_impl(port, ptr, rust_vec_len, data_len),
+        112 => wire__crate__bridge__notacao_da_analise_impl(port, ptr, rust_vec_len, data_len),
+        113 => wire__crate__bridge__parse_musicxml_impl(port, ptr, rust_vec_len, data_len),
+        114 => wire__crate__bridge__parse_song_impl(port, ptr, rust_vec_len, data_len),
+        115 => wire__crate__bridge__picos_do_audio_impl(port, ptr, rust_vec_len, data_len),
+        116 => wire__crate__bridge__pode_publicar_impl(port, ptr, rust_vec_len, data_len),
+        117 => wire__crate__bridge__read_musicxml_impl(port, ptr, rust_vec_len, data_len),
+        118 => wire__crate__bridge__read_song_impl(port, ptr, rust_vec_len, data_len),
+        119 => {
+            wire__crate__revisoes__receber_cifra_da_banda_impl(port, ptr, rust_vec_len, data_len)
+        }
+        120 => wire__crate__bridge__relatorio_de_uso_impl(port, ptr, rust_vec_len, data_len),
+        121 => wire__crate__bridge__relocalizar_gravacao_impl(port, ptr, rust_vec_len, data_len),
+        122 => wire__crate__bridge__remover_da_biblioteca_impl(port, ptr, rust_vec_len, data_len),
+        123 => wire__crate__bridge__renomear_obra_impl(port, ptr, rust_vec_len, data_len),
+        124 => wire__crate__bridge__repetir_ultimo_evento_impl(port, ptr, rust_vec_len, data_len),
+        125 => wire__crate__bridge__salvar_analise_impl(port, ptr, rust_vec_len, data_len),
+        126 => wire__crate__bridge__salvar_cifra_da_analise_impl(port, ptr, rust_vec_len, data_len),
+        127 => wire__crate__bridge__salvar_cifra_texto_impl(port, ptr, rust_vec_len, data_len),
+        128 => wire__crate__bridge__salvar_evento_agenda_impl(port, ptr, rust_vec_len, data_len),
+        129 => wire__crate__bridge__salvar_gravacao_na_biblioteca_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        128 => wire__crate__bridge__salvar_musicxml_na_biblioteca_impl(
+        130 => wire__crate__bridge__salvar_musicxml_na_biblioteca_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        129 => wire__crate__bridge__salvar_na_biblioteca_impl(port, ptr, rust_vec_len, data_len),
-        130 => wire__crate__bridge__separar_stems_impl(port, ptr, rust_vec_len, data_len),
-        131 => wire__crate__bridge__transpose_song_impl(port, ptr, rust_vec_len, data_len),
-        132 => wire__crate__bridge__triagem_de_mix_impl(port, ptr, rust_vec_len, data_len),
-        133 => wire__crate__revisoes__usar_revisao_da_cifra_impl(port, ptr, rust_vec_len, data_len),
+        131 => wire__crate__bridge__salvar_na_biblioteca_impl(port, ptr, rust_vec_len, data_len),
+        132 => wire__crate__bridge__separar_stems_impl(port, ptr, rust_vec_len, data_len),
+        133 => wire__crate__bridge__transpose_song_impl(port, ptr, rust_vec_len, data_len),
+        134 => wire__crate__bridge__triagem_de_mix_impl(port, ptr, rust_vec_len, data_len),
+        135 => wire__crate__revisoes__usar_revisao_da_cifra_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -8274,7 +8393,7 @@ fn pde_ffi_dispatcher_sync_impl(
         64 => wire__crate__banda__ReceptorDaSessao_abrir_copia_impl(ptr, rust_vec_len, data_len),
         96 => wire__crate__banda__ler_controle_impl(ptr, rust_vec_len, data_len),
         97 => wire__crate__banda__ler_convite_impl(ptr, rust_vec_len, data_len),
-        110 => wire__crate__banda__montar_comando_impl(ptr, rust_vec_len, data_len),
+        111 => wire__crate__banda__montar_comando_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -8604,6 +8723,31 @@ impl flutter_rust_bridge::IntoDart for crate::bridge::ChordMark {
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::bridge::ChordMark {}
 impl flutter_rust_bridge::IntoIntoDart<crate::bridge::ChordMark> for crate::bridge::ChordMark {
     fn into_into_dart(self) -> crate::bridge::ChordMark {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::revisoes::ClasseDaRecebida {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Nova => 0.into_dart(),
+            Self::JaTinha => 1.into_dart(),
+            Self::Atualizacao => 2.into_dart(),
+            Self::OutroCaminho => 3.into_dart(),
+            Self::AtualizadaSozinha => 4.into_dart(),
+            Self::SemCifra => 5.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::revisoes::ClasseDaRecebida
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::revisoes::ClasseDaRecebida>
+    for crate::revisoes::ClasseDaRecebida
+{
+    fn into_into_dart(self) -> crate::revisoes::ClasseDaRecebida {
         self
     }
 }
@@ -9671,6 +9815,28 @@ impl flutter_rust_bridge::IntoIntoDart<crate::bridge::ProgressoAnalise>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::revisoes::RecebidaDaBanda {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.classe.into_into_dart().into_dart(),
+            self.rev.into_into_dart().into_dart(),
+            self.em_uso.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::revisoes::RecebidaDaBanda
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::revisoes::RecebidaDaBanda>
+    for crate::revisoes::RecebidaDaBanda
+{
+    fn into_into_dart(self) -> crate::revisoes::RecebidaDaBanda {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::banda::RecebidoDoMembro {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -10491,6 +10657,26 @@ impl SseEncode for crate::bridge::ChordMark {
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <u32>::sse_encode(self.position, serializer);
         <String>::sse_encode(self.chord, serializer);
+    }
+}
+
+impl SseEncode for crate::revisoes::ClasseDaRecebida {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::revisoes::ClasseDaRecebida::Nova => 0,
+                crate::revisoes::ClasseDaRecebida::JaTinha => 1,
+                crate::revisoes::ClasseDaRecebida::Atualizacao => 2,
+                crate::revisoes::ClasseDaRecebida::OutroCaminho => 3,
+                crate::revisoes::ClasseDaRecebida::AtualizadaSozinha => 4,
+                crate::revisoes::ClasseDaRecebida::SemCifra => 5,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
     }
 }
 
@@ -11715,6 +11901,15 @@ impl SseEncode for crate::bridge::ProgressoAnalise {
         <f32>::sse_encode(self.fracao, serializer);
         <Option<crate::bridge::ResumoAnalise>>::sse_encode(self.resumo, serializer);
         <Option<String>>::sse_encode(self.erro, serializer);
+    }
+}
+
+impl SseEncode for crate::revisoes::RecebidaDaBanda {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <crate::revisoes::ClasseDaRecebida>::sse_encode(self.classe, serializer);
+        <String>::sse_encode(self.rev, serializer);
+        <bool>::sse_encode(self.em_uso, serializer);
     }
 }
 

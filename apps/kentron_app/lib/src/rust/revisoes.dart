@@ -8,7 +8,7 @@ import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `de_origem`, `destino_de`, `gravar_a_cifra`, `historico_da_ponte`, `obra_existente`, `obra_nova_so_com_titulo`, `origem_do_pedido`, `para_origem`, `persistir`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// Lê o histórico de revisões da cifra de uma obra.
 ///
@@ -95,6 +95,79 @@ Future<HistoricoDaCifra> apagarRevisaoDaCifra({
   rev: rev,
 );
 
+/// **Recebe** uma cifra que a banda mandou. Em todos os casos em que a obra ainda não a tinha
+/// ela **entra no histórico** (o músico não perde nada por receber, nem a dele nem a da banda)
+/// com origem `banda` e o `autor` dado; quem decide qual fica em uso é o músico
+/// ([`usar_revisao_da_cifra`] ou [`manter_revisao_da_cifra`]).
+///
+/// `autor` é **a chave autenticada do par**, que o transporte garante: nunca o que o pedido
+/// alega. `hash` e `pai` são o que quem mandou **declara**: o `hash` é conferido contra o texto
+/// (o núcleo o recalcula) e o `pai` só serve para dizer se é uma atualização da cifra em uso ou
+/// outro caminho. Um aparelho antigo que manda sem nenhum dos dois cai em "outro caminho".
+///
+/// # Errors
+///
+/// Devolve erro quando o `id` não serve de nome de arquivo, o autor é vazio ou comprido demais,
+/// a cifra não é um ChordPro com título, ou o bundle não pode ser salvo.
+Future<RecebidaDaBanda> receberCifraDaBanda({
+  required String baseDir,
+  required String id,
+  required String chordpro,
+  required String autor,
+  String? hash,
+  String? pai,
+  required bool aceitarAtualizacao,
+}) => RustLib.instance.api.crateRevisoesReceberCifraDaBanda(
+  baseDir: baseDir,
+  id: id,
+  chordpro: chordpro,
+  autor: autor,
+  hash: hash,
+  pai: pai,
+  aceitarAtualizacao: aceitarAtualizacao,
+);
+
+/// O músico escolheu **manter a dele**: a revisão que veio da banda continua no histórico
+/// (pode voltar a ela quando quiser), deixa de esperar decisão, e a pergunta não volta. A em
+/// uso não muda.
+///
+/// # Errors
+///
+/// Devolve erro quando o `id` não serve de nome de arquivo, a obra não existe, a revisão não
+/// está no histórico ou o bundle não pode ser salvo.
+Future<HistoricoDaCifra> manterRevisaoDaCifra({
+  required String baseDir,
+  required String id,
+  required String rev,
+}) => RustLib.instance.api.crateRevisoesManterRevisaoDaCifra(
+  baseDir: baseDir,
+  id: id,
+  rev: rev,
+);
+
+/// O que a cifra que a banda mandou **é**, para quem a recebe (ADR-0040, fatia 4).
+enum ClasseDaRecebida {
+  /// A obra não tinha cifra (ou não existia): a da banda é a primeira revisão e está em uso.
+  nova,
+
+  /// Já é uma revisão da obra e não espera decisão: nada a fazer.
+  jaTinha,
+
+  /// **Atualização** da cifra do músico (parte da que está em uso): entrou no histórico e
+  /// espera a decisão dele.
+  atualizacao,
+
+  /// **Outro caminho** (não parte da que está em uso, ou não disse de onde veio): entrou
+  /// no histórico e espera a decisão dele.
+  outroCaminho,
+
+  /// Atualização que o músico escolheu aceitar sozinha: já está em uso.
+  atualizadaSozinha,
+
+  /// O texto não tem cifra e a obra também não: nada foi gravado.
+  semCifra,
+}
+
 /// O que a gravação de uma cifra fez.
 enum EfeitoDaGravacao {
   /// O texto é novo: virou uma revisão.
@@ -160,6 +233,37 @@ enum OrigemDaCifra {
 
   /// Importada de um MusicXML.
   musicxml,
+}
+
+/// O que a gravação de uma cifra da banda fez.
+class RecebidaDaBanda {
+  /// O que a cifra é para esta obra.
+  final ClasseDaRecebida classe;
+
+  /// A identidade da revisão (o hash do texto que o núcleo calculou — não o que a banda
+  /// declarou).
+  final String rev;
+
+  /// `true` quando a revisão é a que a obra usa agora.
+  final bool emUso;
+
+  const RecebidaDaBanda({
+    required this.classe,
+    required this.rev,
+    required this.emUso,
+  });
+
+  @override
+  int get hashCode => classe.hashCode ^ rev.hashCode ^ emUso.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RecebidaDaBanda &&
+          runtimeType == other.runtimeType &&
+          classe == other.classe &&
+          rev == other.rev &&
+          emUso == other.emUso;
 }
 
 /// O que a gravação de uma cifra devolve: o resumo da obra e o que a tela precisa

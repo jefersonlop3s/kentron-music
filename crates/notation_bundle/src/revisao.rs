@@ -22,6 +22,11 @@ use crate::bundle::BundleError;
 /// protegidas** saem (ADR-0040, ponto 4: 20 por obra).
 pub const LIMITE_DE_REVISOES: usize = 20;
 
+/// Quantas revisões **pendentes** (da banda, ainda não decididas) uma obra guarda. A poda
+/// comum protege toda pendente; sem este teto, uma banda que manda uma versão por ensaio
+/// encheria o histórico de quem nunca decide (ADR-0040, fatia 4).
+pub const LIMITE_DE_PENDENTES: usize = 8;
+
 /// De onde veio uma revisão.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Origem {
@@ -390,6 +395,30 @@ impl Historico {
         Ok(())
     }
 
+    /// Quantas revisões estão pendentes (chegaram da banda e esperam decisão).
+    #[must_use]
+    pub fn pendentes(&self) -> usize {
+        self.revisoes.iter().filter(|r| r.pendente).count()
+    }
+
+    /// Mantém no máximo `limite` revisões pendentes: as **mais antigas** pendentes (e não
+    /// fixas) saem. A poda comum protege toda pendente, e sem este teto uma banda que manda
+    /// uma versão por ensaio encheria o histórico de quem nunca decide. A em uso não é
+    /// pendente. Devolve quantas saíram.
+    pub fn limitar_pendentes(&mut self, limite: usize) -> usize {
+        let mut saidas = 0;
+        while self.pendentes() > limite {
+            let Some(posicao) = self.revisoes.iter().position(|r| {
+                r.pendente && !r.fixa && self.atual.as_deref() != Some(r.rev.as_str())
+            }) else {
+                break;
+            };
+            self.revisoes.remove(posicao);
+            saidas += 1;
+        }
+        saidas
+    }
+
     /// Dá a revisão pendente por decidida **sem adotá-la** ("manter a minha"): ela
     /// segue no histórico, e a pergunta não volta para ela.
     ///
@@ -519,6 +548,7 @@ pub struct NovaRevisao {
     em: Option<String>,
     rotulo: Option<String>,
     pai: Option<String>,
+    sem_pai: bool,
 }
 
 impl NovaRevisao {
@@ -532,6 +562,7 @@ impl NovaRevisao {
             em: None,
             rotulo: None,
             pai: None,
+            sem_pai: false,
         }
     }
 
@@ -561,6 +592,17 @@ impl NovaRevisao {
     #[must_use]
     pub fn com_pai(mut self, pai: impl Into<String>) -> Self {
         self.pai = Some(pai.into());
+        self.sem_pai = false;
+        self
+    }
+
+    /// A revisão **não parte de nenhuma outra** que se conheça: o pai fica vazio em vez de
+    /// ser a revisão em uso. É o caso da cifra da banda que não declarou de onde veio — dizer
+    /// que ela partiu da minha seria inventar uma ascendência.
+    #[must_use]
+    pub fn sem_pai(mut self) -> Self {
+        self.pai = None;
+        self.sem_pai = true;
         self
     }
 
@@ -573,7 +615,11 @@ impl NovaRevisao {
         texto: String,
         pai_padrao: Option<String>,
     ) -> Result<Revisao, BundleError> {
-        let pai = self.pai.or(pai_padrao);
+        let pai = if self.sem_pai {
+            None
+        } else {
+            self.pai.or(pai_padrao)
+        };
         let mut revisao = Revisao::nova(texto, pai, self.origem)?;
         if let Some(autor) = self.autor {
             revisao = revisao.com_autor(autor);
@@ -585,6 +631,60 @@ impl NovaRevisao {
             revisao = revisao.com_rotulo(rotulo);
         }
         Ok(revisao)
+    }
+}
+
+/// O que se sabe de uma cifra que a banda mandou (ADR-0040, fatia 4). **Nada daqui é
+/// acreditado às cegas**: o `autor` é a chave autenticada do par (quem chama garante), e o
+/// `hash` e o `pai` são só declarações de quem mandou.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct DadosDaBanda {
+    /// A chave autenticada de quem mandou.
+    pub autor: String,
+    /// Quando chegou (texto livre; o núcleo não tem relógio).
+    pub em: Option<String>,
+    /// A revisão de que, segundo quem mandou, esta partiu.
+    pub pai: Option<String>,
+    /// A identidade que quem mandou declara para o texto. Se não bate com o hash que o
+    /// núcleo calcula, o `pai` declarado não vale.
+    pub hash: Option<String>,
+    /// O músico escolheu aceitar sozinha a atualização que parte da cifra dele (ADR-0040,
+    /// ponto 5). Desligado por padrão: o que chega só entra em uso por decisão dele.
+    pub aceitar_atualizacao: bool,
+}
+
+/// O que acontece com uma cifra que a banda mandou. Cada caso leva a identidade (`rev`) da
+/// revisão.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Recebimento {
+    /// A obra não tinha cifra (ou não existia): a da banda é a primeira revisão e está em uso.
+    Nova(String),
+    /// Já é uma revisão da obra e não espera decisão: nada a fazer.
+    JaTinha(String),
+    /// **Atualização** da cifra do músico (parte da que está em uso): entrou no histórico e
+    /// espera a decisão dele.
+    Atualizacao(String),
+    /// **Outro caminho** (não parte da que está em uso, ou não disse de onde veio): entrou
+    /// no histórico e espera a decisão dele.
+    OutroCaminho(String),
+    /// Atualização que o músico escolheu aceitar sozinha: já está em uso.
+    AtualizadaSozinha(String),
+    /// O texto não tem cifra (nem letra nem acorde) e a obra também não: nada foi gravado.
+    SemCifra(String),
+}
+
+impl Recebimento {
+    /// A identidade da revisão a que o caso se refere.
+    #[must_use]
+    pub fn rev(&self) -> &str {
+        match self {
+            Self::Nova(rev)
+            | Self::JaTinha(rev)
+            | Self::Atualizacao(rev)
+            | Self::OutroCaminho(rev)
+            | Self::AtualizadaSozinha(rev)
+            | Self::SemCifra(rev) => rev,
+        }
     }
 }
 

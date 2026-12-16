@@ -288,6 +288,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ChordMark dco_decode_chord_mark(dynamic raw);
 
   @protected
+  ClasseDaRecebida dco_decode_classe_da_recebida(dynamic raw);
+
+  @protected
   CompassoNotacao dco_decode_compasso_notacao(dynamic raw);
 
   @protected
@@ -648,6 +651,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ProgressoAnalise dco_decode_progresso_analise(dynamic raw);
 
   @protected
+  RecebidaDaBanda dco_decode_recebida_da_banda(dynamic raw);
+
+  @protected
   RecebidoDoMembro dco_decode_recebido_do_membro(dynamic raw);
 
   @protected
@@ -1004,6 +1010,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ChordMark sse_decode_chord_mark(SseDeserializer deserializer);
+
+  @protected
+  ClasseDaRecebida sse_decode_classe_da_recebida(SseDeserializer deserializer);
 
   @protected
   CompassoNotacao sse_decode_compasso_notacao(SseDeserializer deserializer);
@@ -1454,6 +1463,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ProgressoAnalise sse_decode_progresso_analise(SseDeserializer deserializer);
 
   @protected
+  RecebidaDaBanda sse_decode_recebida_da_banda(SseDeserializer deserializer);
+
+  @protected
   RecebidoDoMembro sse_decode_recebido_do_membro(SseDeserializer deserializer);
 
   @protected
@@ -1874,6 +1886,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_chord_mark(ChordMark self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_classe_da_recebida(
+    ClasseDaRecebida self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_compasso_notacao(
@@ -2461,6 +2479,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_progresso_analise(
     ProgressoAnalise self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_recebida_da_banda(
+    RecebidaDaBanda self,
     SseSerializer serializer,
   );
 

@@ -13,7 +13,8 @@
 use crate::bridge::{SongSummary, bundle_gravado, id_de_arquivo, indice_atual, summary_do_bundle};
 use notation_bundle::bundle::{SongBundle, SongId};
 use notation_bundle::revisao::{
-    Destino, Historico, LIMITE_DE_REVISOES, NovaRevisao, Origem, ResultadoDaRevisao,
+    DadosDaBanda, Destino, Historico, LIMITE_DE_REVISOES, NovaRevisao, Origem, Recebimento,
+    ResultadoDaRevisao,
 };
 
 /// De onde veio uma revisão da cifra.
@@ -360,4 +361,460 @@ pub fn apagar_revisao_da_cifra(
         .map_err(|e| format!("não foi possível apagar a revisão {rev}: {e}"))?;
     persistir(path, &id, &bundle, "erro ao salvar a obra")?;
     Ok(historico_da_ponte(bundle.historico()))
+}
+
+/// O que a cifra que a banda mandou **é**, para quem a recebe (ADR-0040, fatia 4).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ClasseDaRecebida {
+    /// A obra não tinha cifra (ou não existia): a da banda é a primeira revisão e está em uso.
+    Nova,
+    /// Já é uma revisão da obra e não espera decisão: nada a fazer.
+    JaTinha,
+    /// **Atualização** da cifra do músico (parte da que está em uso): entrou no histórico e
+    /// espera a decisão dele.
+    Atualizacao,
+    /// **Outro caminho** (não parte da que está em uso, ou não disse de onde veio): entrou
+    /// no histórico e espera a decisão dele.
+    OutroCaminho,
+    /// Atualização que o músico escolheu aceitar sozinha: já está em uso.
+    AtualizadaSozinha,
+    /// O texto não tem cifra e a obra também não: nada foi gravado.
+    SemCifra,
+}
+
+/// O que a gravação de uma cifra da banda fez.
+#[derive(Debug, Clone)]
+pub struct RecebidaDaBanda {
+    /// O que a cifra é para esta obra.
+    pub classe: ClasseDaRecebida,
+    /// A identidade da revisão (o hash do texto que o núcleo calculou — não o que a banda
+    /// declarou).
+    pub rev: String,
+    /// `true` quando a revisão é a que a obra usa agora.
+    pub em_uso: bool,
+}
+
+/// O maior autor que o histórico guarda: a chave de um par tem 64 dígitos.
+const MAIOR_AUTOR: usize = 128;
+
+/// **Recebe** uma cifra que a banda mandou. Em todos os casos em que a obra ainda não a tinha
+/// ela **entra no histórico** (o músico não perde nada por receber, nem a dele nem a da banda)
+/// com origem `banda` e o `autor` dado; quem decide qual fica em uso é o músico
+/// ([`usar_revisao_da_cifra`] ou [`manter_revisao_da_cifra`]).
+///
+/// `autor` é **a chave autenticada do par**, que o transporte garante: nunca o que o pedido
+/// alega. `hash` e `pai` são o que quem mandou **declara**: o `hash` é conferido contra o texto
+/// (o núcleo o recalcula) e o `pai` só serve para dizer se é uma atualização da cifra em uso ou
+/// outro caminho. Um aparelho antigo que manda sem nenhum dos dois cai em "outro caminho".
+///
+/// # Errors
+///
+/// Devolve erro quando o `id` não serve de nome de arquivo, o autor é vazio ou comprido demais,
+/// a cifra não é um ChordPro com título, ou o bundle não pode ser salvo.
+pub fn receber_cifra_da_banda(
+    base_dir: String,
+    id: String,
+    chordpro: String,
+    autor: String,
+    hash: Option<String>,
+    pai: Option<String>,
+    aceitar_atualizacao: bool,
+) -> Result<RecebidaDaBanda, String> {
+    let id = id_de_arquivo(&id)?;
+    let autor = autor.trim().to_owned();
+    if autor.is_empty() || autor.len() > MAIOR_AUTOR || autor.chars().any(char::is_control) {
+        return Err("o autor da cifra da banda não é uma chave válida".to_owned());
+    }
+    let path: &std::path::Path = base_dir.as_ref();
+    let song = notation_bundle::chordpro::ChordProParser::parse(&chordpro)
+        .map_err(|e| format!("ChordPro inválido: {e}"))?;
+    let song_id = SongId::new(&id).map_err(|e| format!("id inválido: {e}"))?;
+    let mut bundle = match crate::bridge::bundle_gravado(&path.join(&id))? {
+        Some(existente) => existente,
+        None => obra_nova_so_com_titulo(
+            &song_id,
+            song.metadata.get("title").map_or("", String::as_str),
+        )?,
+    };
+    let antes = bundle.historico().clone();
+    let dados = DadosDaBanda {
+        autor,
+        em: Some(crate::backup::agora_utc()),
+        pai,
+        hash,
+        aceitar_atualizacao,
+    };
+    let recebimento = bundle
+        .receber_da_banda(&chordpro, dados)
+        .map_err(|e| format!("cifra inválida: {e}"))?;
+    let (classe, rev) = match recebimento {
+        Recebimento::Nova(rev) => (ClasseDaRecebida::Nova, rev),
+        Recebimento::JaTinha(rev) => (ClasseDaRecebida::JaTinha, rev),
+        Recebimento::Atualizacao(rev) => (ClasseDaRecebida::Atualizacao, rev),
+        Recebimento::OutroCaminho(rev) => (ClasseDaRecebida::OutroCaminho, rev),
+        Recebimento::AtualizadaSozinha(rev) => (ClasseDaRecebida::AtualizadaSozinha, rev),
+        Recebimento::SemCifra(rev) => (ClasseDaRecebida::SemCifra, rev),
+    };
+    // Só grava quando o histórico mudou: receber de novo o que já está nele não reescreve a
+    // obra (a sincronização repete a lista inteira a cada rodada).
+    if bundle.historico() != &antes {
+        persistir(path, &id, &bundle, "erro ao salvar a cifra da banda")?;
+    }
+    let em_uso = bundle.historico().atual_rev() == Some(rev.as_str());
+    Ok(RecebidaDaBanda {
+        classe,
+        rev,
+        em_uso,
+    })
+}
+
+/// O músico escolheu **manter a dele**: a revisão que veio da banda continua no histórico
+/// (pode voltar a ela quando quiser), deixa de esperar decisão, e a pergunta não volta. A em
+/// uso não muda.
+///
+/// # Errors
+///
+/// Devolve erro quando o `id` não serve de nome de arquivo, a obra não existe, a revisão não
+/// está no histórico ou o bundle não pode ser salvo.
+pub fn manter_revisao_da_cifra(
+    base_dir: String,
+    id: String,
+    rev: String,
+) -> Result<HistoricoDaCifra, String> {
+    let id = id_de_arquivo(&id)?;
+    let path: &std::path::Path = base_dir.as_ref();
+    let mut bundle = obra_existente(path, &id)?;
+    bundle
+        .decidir_revisao(&rev)
+        .map_err(|e| format!("não foi possível manter a revisão {rev}: {e}"))?;
+    persistir(path, &id, &bundle, "erro ao salvar a obra")?;
+    Ok(historico_da_ponte(bundle.historico()))
+}
+
+#[cfg(test)]
+mod testes_da_banda {
+    //! Receber a cifra da banda na ponte (ADR-0040, fatia 4): o que entra no histórico, o que
+    //! a tela pode decidir e o que o disco guarda. O núcleo tem a bateria própria das regras
+    //! de ascendência; aqui se prova que a ponte as leva ao disco e recusa o que não serve.
+    use super::*;
+    use crate::bridge::{carregar_da_biblioteca, listar_biblioteca, salvar_na_biblioteca};
+    use notation_bundle::revisao::hash_do_texto;
+    use std::path::PathBuf;
+
+    struct Scratch(PathBuf);
+
+    impl Scratch {
+        fn novo(nome: &str) -> Self {
+            let base =
+                std::env::temp_dir().join(format!("kentron-banda-{}-{nome}", std::process::id()));
+            let _ = std::fs::remove_dir_all(&base);
+            std::fs::create_dir_all(&base).expect("scratch");
+            Self(base)
+        }
+
+        fn base(&self) -> String {
+            self.0.join("b").to_string_lossy().into_owned()
+        }
+    }
+
+    impl Drop for Scratch {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    fn cifra(letra: &str) -> String {
+        format!("{{title: Santo}}\n{{key: C}}\n\n[Verse]\n[C]{letra}\n")
+    }
+
+    fn rev_de(letra: &str) -> String {
+        let song = notation_bundle::chordpro::ChordProParser::parse(&cifra(letra)).expect("cifra");
+        hash_do_texto(&notation_bundle::chordpro::write(&song))
+    }
+
+    const ANA: &str = "a1b2c3";
+
+    fn receber(
+        s: &Scratch,
+        letra: &str,
+        pai: Option<String>,
+        sozinha: bool,
+    ) -> Result<RecebidaDaBanda, String> {
+        receber_cifra_da_banda(
+            s.base(),
+            "santo".to_owned(),
+            cifra(letra),
+            ANA.to_owned(),
+            None,
+            pai,
+            sozinha,
+        )
+    }
+
+    /// Uma obra do músico com duas revisões ("um" e "dois"; a "dois" em uso).
+    fn obra_do_musico(s: &Scratch) {
+        for letra in ["um", "dois"] {
+            salvar_na_biblioteca(s.base(), "santo".into(), cifra(letra), None).expect("grava");
+        }
+    }
+
+    fn historico(s: &Scratch) -> HistoricoDaCifra {
+        listar_revisoes_da_cifra(s.base(), "santo".into()).expect("histórico")
+    }
+
+    #[test]
+    fn obra_que_o_aparelho_nao_tem_entra_com_a_origem_e_o_autor_da_banda() {
+        let s = Scratch::novo("nova");
+
+        let r = receber(&s, "da banda", None, false).expect("recebe");
+
+        assert_eq!(r.classe, ClasseDaRecebida::Nova);
+        assert_eq!(r.rev, rev_de("da banda"));
+        assert!(r.em_uso);
+        let h = historico(&s);
+        assert_eq!(h.revisoes.len(), 1);
+        assert_eq!(h.revisoes[0].origem, OrigemDaCifra::Banda);
+        assert_eq!(h.revisoes[0].autor.as_deref(), Some(ANA));
+        assert!(!h.revisoes[0].pendente);
+        // A biblioteca a lista: o índice acompanhou.
+        let lista = listar_biblioteca(s.base()).expect("lista");
+        assert_eq!(lista.len(), 1);
+    }
+
+    #[test]
+    fn a_atualizacao_entra_pendente_e_a_cifra_do_musico_continua_em_uso() {
+        let s = Scratch::novo("atualizacao");
+        obra_do_musico(&s);
+
+        let r = receber(&s, "tres", Some(rev_de("dois")), false).expect("recebe");
+
+        assert_eq!(r.classe, ClasseDaRecebida::Atualizacao);
+        assert!(!r.em_uso);
+        let h = historico(&s);
+        assert_eq!(h.em_uso.as_deref(), Some(rev_de("dois").as_str()));
+        let nova = h.revisoes.iter().find(|x| x.rev == r.rev).expect("entrou");
+        assert!(nova.pendente);
+        assert_eq!(nova.origem, OrigemDaCifra::Banda);
+        assert_eq!(nova.autor.as_deref(), Some(ANA));
+        assert_eq!(nova.pai.as_deref(), Some(rev_de("dois").as_str()));
+        let texto = carregar_da_biblioteca(s.base(), "santo".into()).expect("carrega");
+        assert!(
+            texto.contains("dois"),
+            "a obra segue com a do músico: {texto}"
+        );
+    }
+
+    #[test]
+    fn sem_pai_declarado_e_outro_caminho() {
+        let s = Scratch::novo("outro-caminho");
+        obra_do_musico(&s);
+
+        let r = receber(&s, "tres", None, false).expect("recebe");
+
+        assert_eq!(r.classe, ClasseDaRecebida::OutroCaminho);
+        let h = historico(&s);
+        let nova = h.revisoes.iter().find(|x| x.rev == r.rev).expect("entrou");
+        assert_eq!(nova.pai, None);
+    }
+
+    #[test]
+    fn o_hash_declarado_que_nao_bate_nao_deixa_o_pai_valer() {
+        let s = Scratch::novo("hash-mente");
+        obra_do_musico(&s);
+
+        let r = receber_cifra_da_banda(
+            s.base(),
+            "santo".into(),
+            cifra("tres"),
+            ANA.into(),
+            Some(rev_de("outra")),
+            Some(rev_de("dois")),
+            false,
+        )
+        .expect("recebe");
+
+        assert_eq!(r.classe, ClasseDaRecebida::OutroCaminho);
+        assert_eq!(
+            r.rev,
+            rev_de("tres"),
+            "a identidade é a que o núcleo calculou"
+        );
+    }
+
+    #[test]
+    fn receber_de_novo_o_que_ja_esta_no_historico_nao_reescreve_a_obra() {
+        let s = Scratch::novo("sem-reescrever");
+        obra_do_musico(&s);
+        receber(&s, "tres", Some(rev_de("dois")), false).expect("primeira");
+        let meta = PathBuf::from(s.base()).join("santo/meta.json");
+        let marca = std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_000_000_000);
+        std::fs::File::options()
+            .write(true)
+            .open(&meta)
+            .expect("abre")
+            .set_modified(marca)
+            .expect("marca");
+
+        let r = receber(&s, "tres", Some(rev_de("dois")), false).expect("segunda");
+
+        assert_eq!(r.classe, ClasseDaRecebida::Atualizacao, "segue perguntando");
+        assert_eq!(historico(&s).revisoes.len(), 3, "sem duplicar");
+        let depois = std::fs::metadata(&meta)
+            .and_then(|m| m.modified())
+            .expect("data");
+        assert_eq!(depois, marca, "nada mudou: nada foi regravado");
+    }
+
+    #[test]
+    fn manter_a_minha_decide_sem_trocar_e_a_pergunta_nao_volta() {
+        let s = Scratch::novo("manter");
+        obra_do_musico(&s);
+        let r = receber(&s, "tres", Some(rev_de("dois")), false).expect("recebe");
+
+        let h = manter_revisao_da_cifra(s.base(), "santo".into(), r.rev.clone()).expect("mantém");
+
+        assert_eq!(h.em_uso.as_deref(), Some(rev_de("dois").as_str()));
+        let mantida = h.revisoes.iter().find(|x| x.rev == r.rev).expect("segue");
+        assert!(!mantida.pendente, "decidida");
+        let de_novo = receber(&s, "tres", Some(rev_de("dois")), false).expect("de novo");
+        assert_eq!(de_novo.classe, ClasseDaRecebida::JaTinha);
+    }
+
+    #[test]
+    fn usar_a_da_banda_depois_de_receber_a_torna_a_em_uso_e_a_do_musico_fica() {
+        let s = Scratch::novo("usar");
+        obra_do_musico(&s);
+        let r = receber(&s, "tres", Some(rev_de("dois")), false).expect("recebe");
+
+        let h = usar_revisao_da_cifra(s.base(), "santo".into(), r.rev.clone()).expect("usa");
+
+        assert_eq!(h.em_uso.as_deref(), Some(r.rev.as_str()));
+        assert!(
+            h.revisoes.iter().any(|x| x.rev == rev_de("dois")),
+            "a dele fica"
+        );
+        assert!(h.revisoes.iter().all(|x| !x.pendente));
+        let texto = carregar_da_biblioteca(s.base(), "santo".into()).expect("carrega");
+        assert!(texto.contains("tres"), "{texto}");
+    }
+
+    #[test]
+    fn aceitar_sozinha_leva_a_atualizacao_para_a_em_uso() {
+        let s = Scratch::novo("sozinha");
+        obra_do_musico(&s);
+
+        let r = receber(&s, "tres", Some(rev_de("dois")), true).expect("recebe");
+
+        assert_eq!(r.classe, ClasseDaRecebida::AtualizadaSozinha);
+        assert!(r.em_uso);
+        let texto = carregar_da_biblioteca(s.base(), "santo".into()).expect("carrega");
+        assert!(texto.contains("tres"), "{texto}");
+    }
+
+    #[test]
+    fn aceitar_sozinha_nao_leva_outro_caminho_para_a_em_uso() {
+        let s = Scratch::novo("sozinha-outro");
+        obra_do_musico(&s);
+
+        let r = receber(&s, "tres", Some(rev_de("um")), true).expect("recebe");
+
+        assert_eq!(r.classe, ClasseDaRecebida::OutroCaminho);
+        assert!(!r.em_uso);
+    }
+
+    #[test]
+    fn autor_vazio_comprido_ou_com_controle_e_recusado_e_nada_e_gravado() {
+        let s = Scratch::novo("autor");
+        for autor in [
+            String::new(),
+            "   ".to_owned(),
+            "a".repeat(MAIOR_AUTOR + 1),
+            "ana\nbia".to_owned(),
+        ] {
+            let erro = receber_cifra_da_banda(
+                s.base(),
+                "santo".into(),
+                cifra("x"),
+                autor.clone(),
+                None,
+                None,
+                false,
+            )
+            .expect_err("recusa");
+            assert!(erro.contains("autor"), "{autor:?}: {erro}");
+        }
+        assert!(
+            !PathBuf::from(s.base()).join("santo").exists(),
+            "nada foi gravado"
+        );
+    }
+
+    #[test]
+    fn id_que_sai_da_biblioteca_e_recusado() {
+        let s = Scratch::novo("id");
+        let fora = s.0.join("escapa");
+        for id in ["../escapa", "a/b", "..", "a\\b"] {
+            receber_cifra_da_banda(
+                s.base(),
+                id.to_owned(),
+                cifra("x"),
+                ANA.into(),
+                None,
+                None,
+                false,
+            )
+            .expect_err(id);
+            manter_revisao_da_cifra(s.base(), id.to_owned(), rev_de("x")).expect_err(id);
+        }
+        assert!(!fora.exists());
+    }
+
+    #[test]
+    fn cifra_invalida_ou_sem_titulo_e_recusada_e_a_obra_nao_muda() {
+        let s = Scratch::novo("invalida");
+        obra_do_musico(&s);
+        let antes = historico(&s).revisoes.len();
+
+        let erro = receber_cifra_da_banda(
+            s.base(),
+            "santo".into(),
+            "[C]so acorde, sem titulo\n".into(),
+            ANA.into(),
+            None,
+            None,
+            false,
+        )
+        .expect_err("recusa");
+
+        assert!(erro.contains("cifra"), "{erro}");
+        assert_eq!(historico(&s).revisoes.len(), antes);
+    }
+
+    #[test]
+    fn texto_sem_cifra_numa_obra_nova_nao_cria_obra() {
+        let s = Scratch::novo("sem-cifra");
+
+        let r = receber_cifra_da_banda(
+            s.base(),
+            "santo".into(),
+            "{title: Santo}\n".into(),
+            ANA.into(),
+            None,
+            None,
+            false,
+        )
+        .expect("recebe");
+
+        assert_eq!(r.classe, ClasseDaRecebida::SemCifra);
+        assert!(!PathBuf::from(s.base()).join("santo").exists());
+    }
+
+    #[test]
+    fn manter_uma_revisao_que_nao_existe_e_erro() {
+        let s = Scratch::novo("manter-erro");
+        obra_do_musico(&s);
+        manter_revisao_da_cifra(s.base(), "santo".into(), "0".repeat(64))
+            .expect_err("desconhecida");
+        manter_revisao_da_cifra(s.base(), "nada".into(), rev_de("dois")).expect_err("sem obra");
+    }
 }

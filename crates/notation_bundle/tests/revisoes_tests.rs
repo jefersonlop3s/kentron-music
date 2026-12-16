@@ -1453,3 +1453,430 @@ fn escrever_depois_de_ler_e_escrever_de_novo_da_o_mesmo_texto() {
         "a premissa foi conferida em fixtures de verdade ({vistos})"
     );
 }
+
+// ── receber da banda (ADR-0040, fatia 4) ─────────────────────────────────────────────────
+
+use notation_bundle::revisao::{DadosDaBanda, LIMITE_DE_PENDENTES, Recebimento};
+
+fn da_banda(autor: &str) -> DadosDaBanda {
+    DadosDaBanda {
+        autor: autor.to_owned(),
+        em: Some("2026-12-16T10:00:00Z".to_owned()),
+        ..DadosDaBanda::default()
+    }
+}
+
+fn com_pai(autor: &str, pai: &str) -> DadosDaBanda {
+    DadosDaBanda {
+        pai: Some(pai.to_owned()),
+        ..da_banda(autor)
+    }
+}
+
+/// Uma obra do músico com duas revisões; a segunda ("dois") está em uso.
+fn obra_com_historico_do_musico() -> SongBundle {
+    let mut b = obra("um");
+    b.gravar_revisao(&cifra("dois"), nova(Origem::Digitada, Destino::Atual))
+        .expect("grava");
+    b
+}
+
+#[test]
+fn a_cifra_da_banda_numa_obra_sem_cifra_vira_a_primeira_revisao_em_uso() {
+    let song = ChordProParser::parse("{title: Santo}\n").expect("só o título");
+    let mut b = SongBundle::new(SongId::new("santo").expect("id"), song).expect("obra");
+
+    let r = b
+        .receber_da_banda(&cifra("da banda"), da_banda("chave-ana"))
+        .expect("recebe");
+
+    assert_eq!(r, Recebimento::Nova(rev_de("da banda")));
+    let atual = b.historico().atual().expect("em uso");
+    assert_eq!(atual.rev(), rev_de("da banda"));
+    assert_eq!(atual.origem(), Origem::Banda);
+    assert_eq!(atual.autor(), Some("chave-ana"));
+    assert_eq!(atual.pai(), None, "não há de quem partir");
+    assert!(!atual.e_pendente());
+}
+
+#[test]
+fn a_mesma_cifra_que_esta_em_uso_nao_pergunta_nem_grava() {
+    let mut b = obra_com_historico_do_musico();
+    let antes = b.historico().clone();
+
+    let r = b
+        .receber_da_banda(&cifra("dois"), da_banda("chave-ana"))
+        .expect("recebe");
+
+    assert_eq!(r, Recebimento::JaTinha(rev_de("dois")));
+    assert_eq!(b.historico(), &antes, "nada mudou");
+}
+
+#[test]
+fn a_cifra_que_a_obra_tem_sem_historico_tambem_e_a_mesma() {
+    let mut b = obra("sem historico");
+    let r = b
+        .receber_da_banda(&cifra("sem historico"), da_banda("chave-ana"))
+        .expect("recebe");
+
+    assert_eq!(r, Recebimento::JaTinha(rev_de("sem historico")));
+    assert!(b.historico().e_vazio(), "não nasce histórico à toa");
+}
+
+#[test]
+fn uma_revisao_antiga_decidida_que_a_banda_manda_de_novo_nao_pergunta() {
+    let mut b = obra_com_historico_do_musico();
+    // "um" já é uma revisão da obra, e não é a em uso.
+    let r = b
+        .receber_da_banda(&cifra("um"), da_banda("chave-ana"))
+        .expect("recebe");
+
+    assert_eq!(r, Recebimento::JaTinha(rev_de("um")));
+    assert_eq!(b.historico().revisoes().len(), 2);
+    assert_eq!(b.historico().atual_rev(), Some(rev_de("dois").as_str()));
+}
+
+#[test]
+fn a_atualizacao_que_parte_da_em_uso_entra_pendente_e_a_em_uso_nao_muda() {
+    let mut b = obra_com_historico_do_musico();
+    let em_uso = rev_de("dois");
+
+    let r = b
+        .receber_da_banda(&cifra("tres"), com_pai("chave-ana", &em_uso))
+        .expect("recebe");
+
+    assert_eq!(r, Recebimento::Atualizacao(rev_de("tres")));
+    assert_eq!(b.historico().atual_rev(), Some(em_uso.as_str()));
+    assert_eq!(
+        chordpro::write(b.song()),
+        canonico(&cifra("dois")),
+        "a música da obra segue a em uso"
+    );
+    let nova = b.historico().buscar(&rev_de("tres")).expect("entrou");
+    assert!(nova.e_pendente());
+    assert_eq!(nova.origem(), Origem::Banda);
+    assert_eq!(nova.autor(), Some("chave-ana"));
+    assert_eq!(nova.em(), Some("2026-12-16T10:00:00Z"));
+    assert_eq!(nova.pai(), Some(em_uso.as_str()));
+}
+
+#[test]
+fn a_que_parte_de_outra_revisao_e_outro_caminho_e_entra_do_mesmo_jeito() {
+    let mut b = obra_com_historico_do_musico();
+    // O pai é a "um" (que a obra tem), não a em uso: é outro caminho.
+    let r = b
+        .receber_da_banda(&cifra("tres"), com_pai("chave-ana", &rev_de("um")))
+        .expect("recebe");
+
+    assert_eq!(r, Recebimento::OutroCaminho(rev_de("tres")));
+    let nova = b.historico().buscar(&rev_de("tres")).expect("entrou");
+    assert!(nova.e_pendente());
+    assert_eq!(
+        nova.pai(),
+        Some(rev_de("um").as_str()),
+        "o pai declarado fica"
+    );
+    assert_eq!(b.historico().atual_rev(), Some(rev_de("dois").as_str()));
+}
+
+#[test]
+fn sem_pai_declarado_e_outro_caminho_e_nao_inventa_ascendencia() {
+    let mut b = obra_com_historico_do_musico();
+    let r = b
+        .receber_da_banda(&cifra("tres"), da_banda("chave-ana"))
+        .expect("recebe");
+
+    assert_eq!(r, Recebimento::OutroCaminho(rev_de("tres")));
+    assert_eq!(
+        b.historico().buscar(&rev_de("tres")).expect("entrou").pai(),
+        None,
+        "o padrão (a em uso) diria que ela partiu da minha"
+    );
+}
+
+#[test]
+fn o_hash_que_nao_bate_com_o_texto_tira_o_valor_do_pai() {
+    let mut b = obra_com_historico_do_musico();
+    let dados = DadosDaBanda {
+        hash: Some(rev_de("outra coisa")),
+        ..com_pai("chave-ana", &rev_de("dois"))
+    };
+
+    let r = b.receber_da_banda(&cifra("tres"), dados).expect("recebe");
+
+    assert_eq!(r, Recebimento::OutroCaminho(rev_de("tres")));
+    assert_eq!(
+        b.historico().buscar(&rev_de("tres")).expect("entrou").pai(),
+        None,
+        "quem mentiu sobre o hash não ganha ascendência"
+    );
+}
+
+#[test]
+fn o_hash_que_bate_deixa_o_pai_valer() {
+    let mut b = obra_com_historico_do_musico();
+    let dados = DadosDaBanda {
+        hash: Some(rev_de("tres")),
+        ..com_pai("chave-ana", &rev_de("dois"))
+    };
+
+    let r = b.receber_da_banda(&cifra("tres"), dados).expect("recebe");
+
+    assert_eq!(r, Recebimento::Atualizacao(rev_de("tres")));
+}
+
+#[test]
+fn pai_que_nao_e_hash_ou_e_a_propria_revisao_nao_vale_e_nao_da_erro() {
+    for pai in [
+        "../../etc/passwd".to_owned(),
+        "abc".to_owned(),
+        rev_de("tres"),
+    ] {
+        let mut b = obra_com_historico_do_musico();
+        let r = b
+            .receber_da_banda(&cifra("tres"), com_pai("chave-ana", &pai))
+            .unwrap_or_else(|e| panic!("pai {pai:?} não pode derrubar o recebimento: {e}"));
+        assert_eq!(r, Recebimento::OutroCaminho(rev_de("tres")), "{pai:?}");
+        assert_eq!(
+            b.historico().buscar(&rev_de("tres")).expect("entrou").pai(),
+            None,
+            "{pai:?}"
+        );
+    }
+}
+
+#[test]
+fn obra_sem_historico_recebe_a_atualizacao_da_implicita_e_o_historico_nasce() {
+    let mut b = obra("sem historico");
+    let implicita = rev_de("sem historico");
+
+    let r = b
+        .receber_da_banda(&cifra("nova"), com_pai("chave-ana", &implicita))
+        .expect("recebe");
+
+    assert_eq!(r, Recebimento::Atualizacao(rev_de("nova")));
+    assert_eq!(b.historico().revisoes().len(), 2, "a anterior + a da banda");
+    assert_eq!(b.historico().atual_rev(), Some(implicita.as_str()));
+    assert_eq!(
+        b.historico().atual().expect("em uso").origem(),
+        Origem::Anterior
+    );
+}
+
+#[test]
+fn aceitar_sozinha_so_vale_para_a_atualizacao_e_ela_passa_a_ser_a_em_uso() {
+    let mut b = obra_com_historico_do_musico();
+    let dados = DadosDaBanda {
+        aceitar_atualizacao: true,
+        ..com_pai("chave-ana", &rev_de("dois"))
+    };
+
+    let r = b.receber_da_banda(&cifra("tres"), dados).expect("recebe");
+
+    assert_eq!(r, Recebimento::AtualizadaSozinha(rev_de("tres")));
+    assert_eq!(b.historico().atual_rev(), Some(rev_de("tres").as_str()));
+    assert_eq!(chordpro::write(b.song()), canonico(&cifra("tres")));
+    assert!(!b.historico().atual().expect("em uso").e_pendente());
+    assert_eq!(
+        b.historico().revisoes().len(),
+        3,
+        "a que estava em uso continua no histórico"
+    );
+}
+
+#[test]
+fn aceitar_sozinha_nao_leva_o_outro_caminho_para_a_em_uso() {
+    let mut b = obra_com_historico_do_musico();
+    let dados = DadosDaBanda {
+        aceitar_atualizacao: true,
+        ..com_pai("chave-ana", &rev_de("um"))
+    };
+
+    let r = b.receber_da_banda(&cifra("tres"), dados).expect("recebe");
+
+    assert_eq!(r, Recebimento::OutroCaminho(rev_de("tres")));
+    assert_eq!(b.historico().atual_rev(), Some(rev_de("dois").as_str()));
+}
+
+#[test]
+fn receber_duas_vezes_a_mesma_pendente_nao_duplica_e_segue_perguntando() {
+    let mut b = obra_com_historico_do_musico();
+    let dados = com_pai("chave-ana", &rev_de("dois"));
+    b.receber_da_banda(&cifra("tres"), dados.clone())
+        .expect("primeira");
+
+    // Sem o pai nesta mensagem, vale o que ficou gravado: ainda é a atualização.
+    let r = b
+        .receber_da_banda(&cifra("tres"), da_banda("chave-ana"))
+        .expect("segunda");
+
+    assert_eq!(r, Recebimento::Atualizacao(rev_de("tres")));
+    assert_eq!(b.historico().revisoes().len(), 3);
+}
+
+#[test]
+fn manter_a_minha_da_a_pendente_por_decidida_e_a_pergunta_nao_volta() {
+    let mut b = obra_com_historico_do_musico();
+    b.receber_da_banda(&cifra("tres"), com_pai("chave-ana", &rev_de("dois")))
+        .expect("recebe");
+    b.decidir_revisao(&rev_de("tres")).expect("decide");
+
+    let r = b
+        .receber_da_banda(&cifra("tres"), com_pai("chave-ana", &rev_de("dois")))
+        .expect("de novo");
+
+    assert_eq!(r, Recebimento::JaTinha(rev_de("tres")));
+    assert!(
+        b.historico().buscar(&rev_de("tres")).is_some(),
+        "decidida não é apagada"
+    );
+    assert_eq!(b.historico().atual_rev(), Some(rev_de("dois").as_str()));
+}
+
+#[test]
+fn se_a_em_uso_mudou_depois_a_pendente_deixa_de_ser_atualizacao() {
+    let mut b = obra_com_historico_do_musico();
+    b.receber_da_banda(&cifra("tres"), com_pai("chave-ana", &rev_de("dois")))
+        .expect("recebe");
+    // O músico editou: a em uso agora é outra, e a da banda já não parte dela.
+    b.gravar_revisao(&cifra("quatro"), nova(Origem::Digitada, Destino::Atual))
+        .expect("grava");
+
+    let r = b
+        .receber_da_banda(&cifra("tres"), da_banda("chave-ana"))
+        .expect("de novo");
+
+    assert_eq!(r, Recebimento::OutroCaminho(rev_de("tres")));
+}
+
+#[test]
+fn adotar_a_pendente_a_torna_a_em_uso_e_a_pergunta_nao_volta() {
+    let mut b = obra_com_historico_do_musico();
+    b.receber_da_banda(&cifra("tres"), com_pai("chave-ana", &rev_de("dois")))
+        .expect("recebe");
+    b.adotar_revisao(&rev_de("tres")).expect("adota");
+
+    let r = b
+        .receber_da_banda(&cifra("tres"), da_banda("chave-ana"))
+        .expect("de novo");
+
+    assert_eq!(r, Recebimento::JaTinha(rev_de("tres")));
+}
+
+#[test]
+fn as_pendentes_tem_teto_e_saem_as_mais_antigas_sem_tocar_na_em_uso() {
+    let mut b = obra_com_historico_do_musico();
+    let total = LIMITE_DE_PENDENTES + 3;
+    for n in 0..total {
+        b.receber_da_banda(&cifra(&format!("da banda {n}")), da_banda("chave-ana"))
+            .expect("recebe");
+    }
+
+    assert_eq!(b.historico().pendentes(), LIMITE_DE_PENDENTES);
+    assert!(
+        b.historico().buscar(&rev_de("da banda 0")).is_none(),
+        "a mais antiga saiu"
+    );
+    assert!(
+        b.historico()
+            .buscar(&rev_de(&format!("da banda {}", total - 1)))
+            .is_some(),
+        "a mais nova ficou"
+    );
+    assert_eq!(b.historico().atual_rev(), Some(rev_de("dois").as_str()));
+}
+
+#[test]
+fn o_teto_das_pendentes_poupa_a_fixa() {
+    let mut h = Historico::default();
+    let base = Revisao::nova(canonico(&cifra("base")), None, Origem::Digitada).expect("base");
+    h.registrar(base, Destino::Atual);
+    for n in 0..4 {
+        let r = Revisao::nova(canonico(&cifra(&format!("p{n}"))), None, Origem::Banda)
+            .expect("pendente");
+        h.registrar(r, Destino::Pendente);
+    }
+    h.fixar(&rev_de("p0"), true).expect("fixa");
+
+    let saidas = h.limitar_pendentes(2);
+
+    assert_eq!(saidas, 2);
+    assert!(h.buscar(&rev_de("p0")).is_some(), "a fixa fica");
+    assert!(h.buscar(&rev_de("p1")).is_none(), "a mais antiga solta sai");
+    assert!(h.buscar(&rev_de("p2")).is_none());
+    assert!(h.buscar(&rev_de("p3")).is_some());
+}
+
+#[test]
+fn texto_que_nao_e_cifra_ou_sem_titulo_recusa_e_nao_muda_a_obra() {
+    let mut b = obra_com_historico_do_musico();
+    let antes = b.historico().clone();
+
+    let sem_titulo = b.receber_da_banda("[C]so acorde sem titulo\n", da_banda("chave-ana"));
+    assert!(matches!(sem_titulo, Err(BundleError::MissingTitle)));
+    assert_eq!(b.historico(), &antes);
+}
+
+#[test]
+fn o_autor_vazio_nao_declara_nada() {
+    let mut b = obra_com_historico_do_musico();
+    b.receber_da_banda(&cifra("tres"), da_banda(""))
+        .expect("recebe");
+
+    assert_eq!(
+        b.historico()
+            .buscar(&rev_de("tres"))
+            .expect("entrou")
+            .autor(),
+        None
+    );
+}
+
+#[test]
+fn a_revisao_da_banda_com_autor_e_sem_pai_sobrevive_ao_disco() {
+    let scratch = Scratch::new("banda-disco");
+    let dir = scratch.path().join("santo");
+    let mut b = obra_com_historico_do_musico();
+    b.receber_da_banda(&cifra("tres"), da_banda("chave-ana"))
+        .expect("recebe");
+    bundle_store::save_bundle(&dir, &b, None).expect("grava");
+
+    let lida = bundle_store::load_bundle(&dir).expect("lê");
+
+    let r = lida.historico().buscar(&rev_de("tres")).expect("voltou");
+    assert!(r.e_pendente());
+    assert_eq!(r.autor(), Some("chave-ana"));
+    assert_eq!(r.origem(), Origem::Banda);
+    assert_eq!(r.pai(), None);
+}
+
+#[test]
+fn nova_revisao_sem_pai_nao_herda_a_em_uso_e_com_pai_desfaz_o_sem_pai() {
+    let mut b = obra_com_historico_do_musico();
+    b.gravar_revisao(
+        &cifra("a"),
+        nova(Origem::Digitada, Destino::Guardada).sem_pai(),
+    )
+    .expect("grava");
+    assert_eq!(b.historico().buscar(&rev_de("a")).expect("a").pai(), None);
+
+    b.gravar_revisao(
+        &cifra("b"),
+        nova(Origem::Digitada, Destino::Guardada)
+            .sem_pai()
+            .com_pai(rev_de("um")),
+    )
+    .expect("grava");
+    assert_eq!(
+        b.historico().buscar(&rev_de("b")).expect("b").pai(),
+        Some(rev_de("um").as_str())
+    );
+
+    b.gravar_revisao(&cifra("c"), nova(Origem::Digitada, Destino::Guardada))
+        .expect("grava");
+    assert_eq!(
+        b.historico().buscar(&rev_de("c")).expect("c").pai(),
+        Some(rev_de("dois").as_str()),
+        "sem declarar nada, o pai é a em uso"
+    );
+}
