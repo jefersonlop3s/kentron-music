@@ -320,6 +320,14 @@ A sessão `cline/3ff0f` foi encerrada e está em "Concluído recentemente".
 
 ## 🟢 Concluído recentemente
 
+### opencode/r4-take-five-real — R4: Take Five real medido; metrômetro local por janelas
+- **Início**: 2026-12-16 01:40 (UTC) · **Última atualização**: 2026-12-16 02:23 (UTC)
+- **Repositórios**: app-music · **Branches**: `opencode/r4-take-five-real` (mergeada na `main` local em `b9e5b1e`; branch mantida) · **Worktrees**: nenhum
+- **Demanda**: o dono mandou atacar o caso real *Take Five* (Kenny Banks Jr., piano solo): obter o áudio local (fora do repo), medir o motor e melhorar o que for medido.
+- **Paths sob edição**: `crates/mir_engine/src/compasso.rs` (`medir_por_janela`/`LeituraJanela`), `crates/mir_engine/src/bin/mir.rs` (`--compasso-janela/--passo/--json`), `docs/PENDING.md`, `docs/CONCLUSION.md`, `docs/insights/2026-12-09-harmonix-set-e-harmonyset.md`, `CHANGELOG.md`.
+- **Status**: concluído (medição + instrumento) e integrado na `main` local (`b9e5b1e`; push não feito). Áudio local em `tmp/takefive/WmGFM0j-fus.wav` (403,2 s, 44,1 kHz, estéreo, ignorado; obtido via yt-dlp mweb). **Motor A.1–A.4 no real:** 4/4 frágil, `periodo_s 0,702`, `compasso_s 2,807`, `bpm 171,6`, margem 0,021, `metrica_instavel` 6/17, `grade_confiavel=false`; `--musicxml/--atex` abstêm. **Diagnóstico:** tempo variável de solo (~157–182 BPM em janelas de 12 s; pulso global ~0,35 s, barra ~1,80 s), `refinar_grade` ±1% não acompanha, troca de meio tempo do A.4 dispara (cobertura 0,139 × 0,280) e a guarda 5/4 descarta 5 (margem 0,019) sobrando 4/4. **Novo instrumento:** `medir_por_janela` (busca ±15–18% do BPM global, maximiza média de acentos, cobertura ≥0,5, guarda 5/4; não altera `analisar`) + CLI. **Medição local:** 16 s → 5/4 19/45; 24 s → 5/4 11/26; 32 s → 4/4 10/20 — 5/4 é pluralidade curta sem consenso robusto; caso **não fechado**. **Provas:** `mir_engine` 238 unidade + integração verdes (teste novo 4/4 e 5/4), clippy/fmt/refs limpos. **Próximo:** grade piecewise/tempo curve (beat tracker) + evidência de acento/harmonia para solo; transcrição polifônica depende do rastreador de pitch/ONNX.
+- **PRs**: nenhum.
+
 ### opencode/r4-c-renderer — R4 C: renderer nativo da partitura/tablatura na ScorePage + ponte da notação
 - **Início**: 2026-12-16 00:50 (UTC) · **Última atualização**: 2026-12-16 01:11 (UTC)
 - **Repositórios**: app-music · **Branches**: `opencode/r4-c-renderer` (mergeada na `main` local em `8141af0`; branch mantida) · **Worktrees**: nenhum
