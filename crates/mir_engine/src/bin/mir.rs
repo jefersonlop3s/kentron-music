@@ -6,6 +6,7 @@
 //! cargo run -p mir_engine -- musica.wav                                 # resumo legível
 //! cargo run -p mir_engine -- musica.wav --json                          # relatório completo
 //! cargo run -p mir_engine -- musica.wav --frases-vocais                 # onde a voz soa
+//! cargo run -p mir_engine -- musica.wav --compasso-janela 24            # compasso local por janelas (solo/tempo variável)
 //! cargo run -p mir_engine -- musica.wav --musicxml                      # partitura (cifra + grade + linha)
 //! cargo run -p mir_engine -- musica.wav --atex                          # tablatura de contrabaixo (GPIF)
 //! cargo run -p mir_engine -- musica.wav --chordpro                      # cifra (só acordes)
@@ -451,7 +452,7 @@ fn main() -> ExitCode {
                 return explicar_letra_por_ficha(&titulo, ano_corrente);
             }
             eprintln!(
-                "uso: mir <arquivo.wav> [--json|--chordpro|--musicxml|--atex|--frases-vocais|--afinacao [--afinacao-hz hz,hz,...]|--pecas] \
+                "uso: mir <arquivo.wav> [--json|--chordpro|--musicxml|--atex|--compasso-janela <s> [--passo <s>]|--frases-vocais|--afinacao [--afinacao-hz hz,hz,...]|--pecas] \
                  [--letra arquivo | --hino titulo] [--licenca texto] [--gravacao \"desc|ano|titular\"] \
                  [--extraida-por nome] [--stems dir] [--manter-cauda] | --listar-hinos | --auditar-corpus | --ficha \"campos\" | \
                  --listar-fichas | --ficha-hino \"hinário|número\" | --auditar-fichas"
@@ -534,6 +535,83 @@ fn main() -> ExitCode {
     if audio.amostras.is_empty() {
         eprintln!("erro: áudio vazio");
         return ExitCode::FAILURE;
+    }
+
+    // Compasso local por janelas: instrumento para solo com tempo variável
+    // (diagnóstico; não substitui a grade global de `analisar`).
+    if args.iter().any(|a| a == "--compasso-janela") {
+        let janela: f32 = match valor_de("--compasso-janela").and_then(|v| v.parse::<f32>().ok()) {
+            Some(v) if v.is_finite() && v >= 4.0 => v,
+            _ => {
+                eprintln!(
+                    "uso: mir <audio> --compasso-janela <segundos> [--passo <segundos>]\n\
+                     a janela precisa ser um número >= 4"
+                );
+                return ExitCode::FAILURE;
+            }
+        };
+        let passo = match valor_de("--passo") {
+            Some(bruto) => match bruto.parse::<f32>() {
+                Ok(v) if v.is_finite() && v > 0.0 => v,
+                _ => {
+                    eprintln!("erro: --passo precisa ser um número > 0");
+                    return ExitCode::FAILURE;
+                }
+            },
+            None => janela / 2.0,
+        };
+        let opts = Opts {
+            manter_cauda: args.iter().any(|a| a == "--manter-cauda"),
+            ..Opts::default()
+        };
+        let spectro = mir_engine::spectrum::Spectrogram::new(&audio, opts.janela, opts.salto);
+        let blocos = mir_engine::compasso::medir_por_janela(&spectro, audio.taxa, janela, passo);
+        if blocos.is_empty() {
+            eprintln!("erro: nenhuma janela medida (áudio curto demais ou sem pulso)");
+            return ExitCode::FAILURE;
+        }
+        if json {
+            match serde_json::to_string_pretty(&blocos) {
+                Ok(texto) => println!("{texto}"),
+                Err(erro) => {
+                    eprintln!("erro ao serializar: {erro}");
+                    return ExitCode::FAILURE;
+                }
+            }
+            return ExitCode::SUCCESS;
+        }
+        let mut votos = [0usize; 6];
+        for b in &blocos {
+            if usize::from(b.batidas_por_compasso) < votos.len() {
+                votos[usize::from(b.batidas_por_compasso)] += 1;
+            }
+        }
+        let vencedor = (2..=5)
+            .filter(|&m| votos[m] > 0)
+            .max_by_key(|&m| votos[m])
+            .unwrap_or(0);
+        println!(
+            "compasso local: {} janela(s) de {:.1} s (passo {:.1} s) · mais votado {}/4 ({} de {})",
+            blocos.len(),
+            janela,
+            passo,
+            vencedor,
+            votos[vencedor.min(5)],
+            blocos.len()
+        );
+        let mut placar: Vec<String> = (2..=5)
+            .filter(|&m| votos[m] > 0)
+            .map(|m| format!("{m}/4 {}", votos[m]))
+            .collect();
+        placar.sort();
+        println!("votos: {}", placar.join(" · "));
+        for b in &blocos {
+            println!(
+                "  {:6.1}s–{:6.1}s  {:5.1} BPM  {}/4  esc {:.3}  margem {:.3}",
+                b.inicio_s, b.fim_s, b.bpm, b.batidas_por_compasso, b.escore, b.margem
+            );
+        }
+        return ExitCode::SUCCESS;
     }
 
     // Esqueleto de letra: onde a voz soa.
@@ -979,7 +1057,7 @@ fn imprime_posicoes(desenhado: &mir_engine::shapes::AcordeDesenhado) {
 
 /// Diz se o argumento é o valor de uma bandeira (`--letra x`), não o arquivo.
 fn eh_valor_de(args: &[String], valor: &str) -> bool {
-    const VALORADAS: [&str; 12] = [
+    const VALORADAS: [&str; 14] = [
         "--letra",
         "--hino",
         "--licenca",
@@ -992,6 +1070,8 @@ fn eh_valor_de(args: &[String], valor: &str) -> bool {
         "--transcricao",
         "--posicoes",
         "--posicoes-afinacao",
+        "--compasso-janela",
+        "--passo",
     ];
     args.iter().enumerate().any(|(i, argumento)| {
         VALORADAS.contains(&argumento.as_str()) && i + 1 < args.len() && args[i + 1] == valor

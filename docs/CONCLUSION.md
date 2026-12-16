@@ -1,5 +1,15 @@
 # Conclusões · Kentron Music Hub
 
+## R4 · Take Five real: primeira medição e o metrômetro local por janelas (2026-12-16)
+
+**Status:** 🔴 **caso Take Five real atacado e ainda NÃO fechado.** O áudio local de referência foi obtido em `tmp/takefive/WmGFM0j-fus.wav` (403,2 s, 44,1 kHz, estéreo, fora do versionamento) e o motor foi medido nele. O A.1–A.4 foi validado em 5/4 sintético; no real o resultado é **4/4 frágil**.
+
+**Medição real (motor A.1–A.4):** `batidas_por_compasso=4`, `periodo_s=0,702 s`, `compasso_s=2,807 s`, `bpm=171,6`, `margem=0,021` (alternativas 4 (0,051), 3 (0,030), 6 (0,029)), `metrica_instavel=true` (6/17 blocos), `grade_confiavel=false`; `mir --musicxml`/`--atex` **abstêm** (exit 1). O diagnóstico medido: a autocorrelação global acha batida ~0,35 s e barra ~1,80 s (5×0,36), mas janelas de 12 s mostram pulso de **~157–182 BPM** e barra ~1,7–1,9 s — tempo variável de solo; o `refinar_grade` global busca só ±1%; a troca de meio tempo do A.4 dispara (cobertura base 0,139 < 0,65×0,280 do coarser) e leva a um `5/4` de barra 3,5 s (dois compassos reais) que a guarda de `MARGEM_MINIMA` descarta.
+
+**Entregue:** `compasso::medir_por_janela(spectro, taxa, janela_s, passo_s)` em `crates/mir_engine/src/compasso.rs` — mede período/fase por janela em busca larga de −15% a +18% em torno do BPM global (`estimate_tempo`), maximizando a **média** de acentos (não a soma — somar puxava para o período mais curto), exigindo cobertura de ataque ≥ 0,5 e aplicando a guarda 5/4; expõe `LeituraJanela { inicio_s, fim_s, bpm, periodo_s, batidas_por_compasso, margem, escore }`. CLI `mir <audio> --compasso-janela <s> [--passo <s>]` (e `--json`). **Não altera `analisar`** (A.1–A.4 intactos). Teste sintético `medir_por_janela_le_o_metro_local_de_4_4_e_de_5_4` (4/4 e 5/4 a 120 BPM; janela curta rejeita). **Medição no Take Five real:** 16 s/8 s → **5/4 em 19/45** (2/4 4 · 3/4 10 · 4/4 12); 24 s/12 s → **5/4 11/26** (2/4 2 · 3/4 7 · 4/4 6); 32 s/16 s → **4/4 10/20** (5/4 5). O 5/4 é pluralidade em janelas curtas, mas não há consenso robusto — por isso o medidor é diagnóstico e **não** publica grade/partitura.
+
+**Provas:** `cargo test -p mir_engine` = **238** na unidade + integração verdes (inclui o teste novo), `clippy -D warnings`, `fmt --check`; CLI real em `tmp/takefive/WmGFM0j-fus.wav` (`--compasso-janela 16/24/32`, `--musicxml` saindo em erro de abstenção). **Limite declarado:** o áudio não é versionado; o caso *Take Five* continua aberto até existir grade piecewise/tempo curve + acento/harmonia para solo, e a parte polifônica depende do rastreador de pitch/ONNX. A nota do take real está no [insight do Harmonix](insights/2026-12-09-harmonix-set-e-harmonyset.md) §20.
+
 ## R4 · C: a partitura/tablatura na `ScorePage` — ponte `notacao_da_analise` e renderer nativo (2026-12-16)
 
 **Status:** 🟡 **A.1, A.2, A.3, A.4, B e C concluídos** na sequência de partituras/tablaturas do R4; fica aberta a pauta do **rastreador de pitch polifônico / peso ONNX** pedida pelo dono para redução completa (piano/melodia) e o spike alphaTab/OSMD não foi executado.

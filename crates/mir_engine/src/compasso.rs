@@ -1084,11 +1084,16 @@ fn melhor_escore_do_m(acentos: &[f32], harmonicos: &[f32], m: u8) -> Option<f32>
 /// Fração das batidas da grade com ataque (`acento > 0,2 × máximo`). Grade que
 /// deixa a maioria das batidas vazia é subdivisão, não pulso.
 fn com_ataque_grid(a: &Avaliacao) -> f32 {
-    let max = a.acentos.iter().copied().fold(0.0f32, f32::max);
-    if max <= f32::EPSILON {
+    cobertura_ataque(&a.acentos)
+}
+
+/// Fração dos acentos da grade acima de 20% do máximo. Ver [`com_ataque_grid`].
+fn cobertura_ataque(acentos: &[f32]) -> f32 {
+    let max = acentos.iter().copied().fold(0.0f32, f32::max);
+    if max <= f32::EPSILON || acentos.is_empty() {
         return 0.0;
     }
-    a.acentos.iter().filter(|&&x| x > 0.2 * max).count() as f32 / a.acentos.len() as f32
+    acentos.iter().filter(|&&x| x > 0.2 * max).count() as f32 / acentos.len() as f32
 }
 
 /// Mede se o compasso/fase vencedores se sustentam ao longo da música.
@@ -1635,6 +1640,183 @@ fn ambiguidade_de_nivel(
         }
     }
     None
+}
+
+/// Uma janela medida pelo [`medir_por_janela`]: o compasso **local** e o
+/// período local, com a margem contra o melhor outro compasso naquela janela.
+///
+/// Existe porque uma gravação ao vivo de solo pode ter **tempo variável**
+/// (rubato/empurrão de seção): a grade global fixa de `analisar` deriva e o
+/// resultado global sai frágil, enquanto janelas curtas ainda mostram o metro
+/// local. É um **medidor de diagnóstico** — não substitui `analisar` (a grade
+/// publicada continua sendo uma só, e o caso real do *Take Five* medido em
+/// 2026-12-16 mostrou 5/4 predominante em janelas com tempo de 157–182 BPM).
+#[derive(Debug, Clone, Serialize)]
+pub struct LeituraJanela {
+    /// Início da janela, em segundos.
+    pub inicio_s: f32,
+    /// Fim da janela, em segundos.
+    pub fim_s: f32,
+    /// Andamento local (semínimas por minuto) do período vencedor.
+    pub bpm: f32,
+    /// Período local da batida, em segundos.
+    pub periodo_s: f32,
+    /// Compasso local vencedor (batidas por compasso).
+    pub batidas_por_compasso: u8,
+    /// Margem local contra o melhor outro compasso na mesma grade.
+    pub margem: f32,
+    /// Escore local vencedor (acento relativo + croma relativo).
+    pub escore: f32,
+}
+
+/// Mede o compasso **por janelas** (para solo com tempo variável / diagnóstico).
+///
+/// O período e a fase de cada janela são os que maximizam a **média** dos
+/// acentos da grade (como `refinar_grade`, mas em busca larga de **−15% a +18%**
+/// em torno do tempo global de `structure::estimate_tempo` — a variação medida
+/// em janelas do *Take Five* real, 157–182 BPM em torno de 171,6), exigindo
+/// cobertura de ataque ≥ 0,5; o compasso sai dos [`combos_do_compasso`] nessa
+/// grade, com a mesma guarda do 5/4 (`MARGEM_MINIMA` sobre o melhor outro). Uma
+/// janela curta isola o metro local que a grade fixa global perde quando o tempo
+/// muda; janelas longas mostram o limite: no *Take Five* real o 5/4 é pluralidade
+/// em janelas de 16–24 s (19/45 e 11/26), mas em 32 s o 4/4 passa (10/20).
+///
+/// **Não altera `analisar`** (A.1–A.4): é instrumento de diagnóstico para
+/// material ao vivo/drifting e base para uma futura grade piecewise. Devolve
+/// vazio quando `janela_s < 4`, `passo_s <= 0` ou não há tempo global.
+#[must_use]
+pub fn medir_por_janela(
+    spectro: &Spectrogram,
+    taxa: u32,
+    janela_s: f32,
+    passo_s: f32,
+) -> Vec<LeituraJanela> {
+    if !janela_s.is_finite()
+        || janela_s < 4.0
+        || !passo_s.is_finite()
+        || passo_s <= 0.0
+        || spectro.quadros.is_empty()
+    {
+        return Vec::new();
+    }
+    let novidade = spectro.novidade();
+    let croma = spectro.chroma(taxa);
+    let novidade_croma = novidade_do_croma(&croma);
+    let fps = spectro.quadros_por_segundo(taxa).max(1.0);
+    if novidade.len() < 8 || novidade_croma.len() < 8 {
+        return Vec::new();
+    }
+    let tempo = crate::structure::estimate_tempo(spectro, taxa);
+    if tempo.bpm <= 0.0 {
+        return Vec::new();
+    }
+    let p0 = 60.0 / tempo.bpm;
+    let p_lo = (p0 * 0.85).max(0.12);
+    let p_hi = (p0 * 1.18).min(2.0);
+    if p_hi <= p_lo {
+        return Vec::new();
+    }
+    let duracao = (novidade.len() as f32 / fps).min(novidade_croma.len() as f32 / fps);
+    let mut saida = Vec::new();
+    let mut t0 = 0.0f32;
+    while t0 + janela_s <= duracao + 1.0e-3 {
+        let i0 = (t0 * fps).floor() as usize;
+        let i1 = ((t0 + janela_s) * fps).floor() as usize;
+        let fim = i1.min(novidade.len()).min(novidade_croma.len());
+        if fim <= i0 + 8 {
+            break;
+        }
+        let nov_w = &novidade[i0..fim];
+        let croma_w = &novidade_croma[i0..fim];
+        let dur_w = nov_w.len() as f32 / fps;
+        // 1) O **tempo** da janela é o que mais explica a novidade (soma dos
+        // acentos), como no `refinar_grade` global, mas em busca larga (−15% a
+        // +18%). Só grade com cobertura de ataque ≥ 0,5 concorre: um período
+        // estranho que acerta poucos pontos não é pulso.
+        let mut melhor_grade: Option<(f32, f32, f32)> = None;
+        const PERIODOS: usize = 50;
+        for ip in 0..=PERIODOS {
+            let per = p_lo + (p_hi - p_lo) * ip as f32 / PERIODOS as f32;
+            if dur_w / per < 8.0 {
+                continue;
+            }
+            let mut fase = 0.0f32;
+            while fase < per {
+                let mut batidas = Vec::with_capacity((dur_w / per) as usize + 1);
+                let mut t = fase;
+                while t < dur_w {
+                    batidas.push(t);
+                    t += per;
+                }
+                let acentos: Vec<f32> = batidas.iter().map(|&t| acento(nov_w, fps, t)).collect();
+                if cobertura_ataque(&acentos) < 0.5 {
+                    fase += 0.015;
+                    continue;
+                }
+                // Média por batida, não soma: somar favores períodos curtos
+                // (mais batidas → mais acentos coletados) e puxava o vencedor
+                // para a borda inferior da faixa (medido no Take Five real).
+                let soma: f32 = acentos.iter().sum::<f32>() / acentos.len() as f32;
+                if melhor_grade.is_none_or(|(s, _, _)| soma > s) {
+                    melhor_grade = Some((soma, per, fase));
+                }
+                fase += 0.015;
+            }
+        }
+        // 2) Na grade vencedora, o compasso sai dos combos, com a mesma guarda
+        // do 5/4 do `analisar` (5 só vence se superar o melhor outro por
+        // `MARGEM_MINIMA`; senão sai da disputa).
+        let Some((_, per, fase)) = melhor_grade else {
+            t0 += passo_s;
+            continue;
+        };
+        let mut batidas = Vec::with_capacity((dur_w / per) as usize + 1);
+        let mut t = fase;
+        while t < dur_w {
+            batidas.push(t);
+            t += per;
+        }
+        let acentos: Vec<f32> = batidas.iter().map(|&t| acento(nov_w, fps, t)).collect();
+        let harmonicos: Vec<f32> = batidas.iter().map(|&t| acento(croma_w, fps, t)).collect();
+        let mut combos: Vec<Candidato> = COMPASSOS
+            .iter()
+            .flat_map(|&m| combos_do_compasso(&acentos, &harmonicos, m))
+            .collect();
+        combos.sort_by(|a, b| b.2.partial_cmp(&a.2).unwrap_or(std::cmp::Ordering::Equal));
+        if combos.is_empty() {
+            t0 += passo_s;
+            continue;
+        }
+        if combos[0].0 == 5 {
+            let melhor_sem5 = combos.iter().find(|(m, _, _, _)| *m != 5).copied();
+            if let Some(alt) = melhor_sem5 {
+                if combos[0].2 - alt.2 < MARGEM_MINIMA {
+                    combos.retain(|(m, _, _, _)| *m != 5);
+                }
+            }
+        }
+        let top = combos[0];
+        let rival = combos
+            .iter()
+            .filter(|(m, _, _, _)| *m != top.0)
+            .map(|(_, _, e, _)| *e)
+            .fold(f32::NEG_INFINITY, f32::max);
+        saida.push(LeituraJanela {
+            inicio_s: t0,
+            fim_s: t0 + janela_s,
+            bpm: 60.0 / per,
+            periodo_s: per,
+            batidas_por_compasso: top.0,
+            margem: if rival.is_finite() {
+                top.2 - rival
+            } else {
+                top.2
+            },
+            escore: top.2,
+        });
+        t0 += passo_s;
+    }
+    saida
 }
 
 #[cfg(test)]
@@ -2517,5 +2699,49 @@ mod tests {
             "{}",
             barra_impossivel.regra
         );
+    }
+    #[test]
+    fn medir_por_janela_le_o_metro_local_de_4_4_e_de_5_4() {
+        let acordes = [
+            [130.81f32, 164.81, 196.00],
+            [110.00, 130.81, 164.81],
+            [87.31, 130.81, 174.61],
+            [98.00, 123.47, 196.00],
+            [146.83, 185.00, 220.00],
+        ];
+        for (compasso, esperado) in [(4u8, 4u8), (5u8, 5u8)] {
+            let audio = Audio {
+                metadados: HashMap::new(),
+                amostras: progressao(120.0, compasso, 24.0, &acordes[..usize::from(compasso)]),
+                taxa: TAXA,
+                canais: 1,
+            };
+            let spectro = Spectrogram::new(&audio, 4096, 1024);
+            let blocos = medir_por_janela(&spectro, TAXA, 16.0, 8.0);
+            assert!(!blocos.is_empty(), "compasso {compasso}: sem janela");
+            assert!(
+                blocos.iter().all(|b| b.batidas_por_compasso == esperado),
+                "compasso {compasso}: {:?}",
+                blocos
+                    .iter()
+                    .map(|b| (b.batidas_por_compasso, b.bpm, b.margem))
+                    .collect::<Vec<_>>()
+            );
+            assert!(
+                blocos
+                    .iter()
+                    .all(|b| (b.bpm - 120.0).abs() < 8.0 && b.margem > 0.0),
+                "compasso {compasso}: BPM/margem fora: {:?}",
+                blocos.iter().map(|b| (b.bpm, b.margem)).collect::<Vec<_>>()
+            );
+        }
+        let vazio = Audio {
+            metadados: HashMap::new(),
+            amostras: progressao(120.0, 4, 8.0, &acordes[..4]),
+            taxa: TAXA,
+            canais: 1,
+        };
+        let spectro = Spectrogram::new(&vazio, 4096, 1024);
+        assert!(medir_por_janela(&spectro, TAXA, 2.0, 1.0).is_empty());
     }
 }
