@@ -209,3 +209,15 @@ trocas rápidas. O coro — o que mais importa na cifra de uso — está alinhad
 - ASR isolado 155–225 s e 166–186 s de *Tudo é Teu* (whisper medium); ASR
   isolado 10–50 s do Hillsong ao vivo; ASR 130–165 s do estúdio; energia de
   grave 40–250 Hz do *Tudo é Teu* (0,107 em 130–143 s × 0,0044 em 174–182 s).
+
+## Desdobramento (2026-12-16)
+
+Os erros restantes são majoritariamente de **fronteira/expressão** (73–76% dos
+segundos errados são o acorde vizinho da referência; o acerto por terços no
+Hillsong ao vivo cai 84,4→79,0→54,0%), e a literatura mostra que ataque não é
+fronteira (nota de passagem/arpejo), que beat-synchronous puro erra acordes no
+tempo 3/`3&` e que a cozinha deve ancorar o relógio. A pesquisa completa está
+em [tempo expressivo e repertório popular](2026-12-16-tempo-expressivo-repertorio-popular-pesquisa.md)
+e a decisão estrutural proposta em
+[ADR-0042](../adr/0042-tempo-expressivo-e-repertorio-popular.md) (Proposto;
+aguarda aceite do dono). Nada implementado nesta rodada.
