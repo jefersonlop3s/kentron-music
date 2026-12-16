@@ -77,11 +77,11 @@ O dono aceitou a recomendação de cada ponto em 2026-12-15 ("siga as recomenda�
 6. **O autor aparece na revisão** com o nome do membro da banda. Proposta: sim, na lista de revisões, porque é o que diz "quem mudou isso".
 7. **Evento e agenda** (a mesma ideia para o evento que a banda recebe, hoje também retido por texto igual): fica **fora desta ADR** e pode ganhar a sua depois.
 
-## Fatias (a 1 e a 2 feitas em 2026-12-15; as outras três, não)
+## Fatias (a 1, a 2 e a 3 feitas em 2026-12-15; a 4 e a 5, não)
 
 1. **Núcleo (Rust, `notation_bundle`), feita**: o modelo da revisão, o esquema 4 com a migração, a operação única de gravar, o inventário declarando `revisoes/`, provas negativas e mutações.
 2. **Ponte e escritores, feita**: os cinco escritores passam pela operação única; funções para listar, ler e voltar (a comparação lado a lado ficou para a tela, ver abaixo); bindings regerados.
-3. **Telas**: a lista de revisões da obra (quem, quando, origem), o aviso ao colar sobre obra que existe, a adoção da cifra gerada.
+3. **Telas, feita**: a lista de revisões da obra (quem, quando, origem; usar, comparar, fixar, apagar), o aviso ao gravar com o toque para voltar, a adoção da cifra gerada e o comparar linha a linha.
 4. **Banda**: `hash` e `pai` no envio, a decisão por ancestralidade no lugar da cópia, o "manter a minha" gravado, a oferta acompanhando a atual.
 5. **Backup**: o teste de que o `.zip` leva e devolve o histórico, **e a biblioteca**: recriar o `library.json` ao restaurar e conferir que cada obra do `.zip` abre antes de gravar (os achados N-23 e N-22 da fatia 2, abaixo).
 
@@ -147,8 +147,37 @@ O pior caso, **toda** obra no limite, é **14,6 vezes** a leitura de hoje; o rea
 **O que não está provado, e dito:**
 - `pendente` e `autor` não têm escritor na ponte (a banda é a fatia 4): trocar o mapeamento deles não muda nenhum resultado que um teste da ponte consiga produzir, então **não há mutação para isso**; o que existe é o teste do núcleo.
 - A **ordem** de gravação continua sem prova contra um corte no meio da escrita.
-- As mensagens do app ainda dizem "salva" ou "cifra gerada" **mesmo quando a gerada ficou guardada ao lado**: a fatia 3 as monta a partir do `ResultadoDaCifra`.
+- As mensagens do app ainda diziam "salva" ou "cifra gerada" **mesmo quando a gerada ficou guardada ao lado**: **fechado na fatia 3**, que as monta a partir do `ResultadoDaCifra`.
 - A leitura num celular, e o tamanho de uma cifra de verdade (as da medida são sintéticas, de ~2 KB).
+
+### Fatia 3, as telas (2026-12-15)
+
+Feita em `apps/kentron_app` (`lib/src/stage/aviso_da_cifra.dart`, `diferenca_de_cifra.dart` e `revisoes_da_cifra_page.dart`, novos; `library_page.dart` e `audio_import_page.dart`, alterados) e em `packages/core_l10n` (40 chaves `revisao*` em pt, en e es, mais o `revisaoOrigemArquivo` do pt-PT). **Nenhum Rust foi tocado e nenhum binding foi regerado**: as telas só chamam o que a fatia 2 expôs. A banda e o Backup seguem como estavam (fatias 4 e 5).
+
+**O que o músico passa a ver:**
+
+1. **O histórico da cifra**, no menu da obra (só quando a obra tem cifra): da revisão mais nova para a mais velha, com a origem (digitada, colada, de arquivo, gerada, da banda, MusicXML, "anterior"), quem e quando (sem autor lê "este aparelho"; sem data lê "sem data"), o rótulo do músico e as etiquetas *Em uso*, *Fixada* e *Da banda esperando você*. Cada revisão tem o seu menu: **usar esta** (não aparece na que já está em uso), **comparar com a em uso**, **fixar** ou **soltar**, e **apagar**, com confirmação, **desligado na que está em uso e na fixada, com o motivo escrito embaixo**. Isto responde à pergunta do dono, "existe a possibilidade de remover versões?": sim, uma a uma, e nunca a que está em uso.
+2. **O aviso ao gravar.** Colar sobre uma obra que já tem cifra já guardava a de antes desde a fatia 2, mas o músico não era avisado; agora a barra diz "A cifra de X foi trocada. A anterior ficou guardada." e oferece **Voltar**, por 10 segundos, que reabre a revisão de antes. Se a cifra colada é igual à que já está em uso, a barra diz que **essa cifra já é a que a obra usa**, sem botão. Se a cifra **gerada** da análise ficou **guardada ao lado** (porque há trabalho do músico na obra, ponto 2 da fatia 2), a barra diz isso e oferece **Usar a gerada**; na tela de importar áudio o mesmo botão aparece no lugar de "Cifra salva na obra", que seria falso.
+3. **Comparar**, linha a linha, a cifra em uso com a revisão escolhida: o que **sai** (−) e o que **entra** (+), e o botão **Usar esta** no pé. Duas cifras iguais dizem que não há diferença.
+
+**Decisões que a ADR não tinha, tomadas para o lado de menos surpresa (o dono pode reabrir qualquer uma):**
+
+1. **O aviso nasce do `ResultadoDaCifra`, numa tabela só** (`avisoDaGravacao`): sem cifra, depois a revisão que **não** ficou em uso (ao lado), depois a que trocou a em uso (com anterior), depois a repetida, e só então a primeira. A ordem importa e tem teste: uma gravação repetida que também trocou a em uso é "trocada", não "já em uso".
+2. **O "Voltar" usa a revisão anterior que o escritor devolveu** (`revAnterior`), e o "Usar a gerada" usa a revisão nova (`rev`): nenhum dos dois cria revisão, só move o ponteiro "em uso" (a operação `usar`). Se a obra foi ajustada no meio (o ajuste de dados troca a revisão em uso no lugar, decisão 3 da fatia 2) e a anterior deixou de existir, o toque falha **em voz alta** (a barra mostra o erro) e não volta para a cifra errada.
+3. **Colar sobre uma obra que já existe agora diz o que fez e não oferece à banda.** Antes, esse caminho era mudo (sem barra e sem oferta). A oferta de "enviar à banda" continua só para a obra **nova**, como a ADR-0039 a definiu; a oferta acompanhar a revisão **atual** é a fatia 4, que depende de `hash` e `pai` no envio.
+4. **O histórico só aparece no menu de obra com cifra** (`sections > 0`): numa obra só com gravação, o item não faz sentido. Uma obra de **antes** do histórico mostra a lista vazia com uma frase que diz que o histórico nasce na próxima troca (ela ainda não tem revisões; a primeira gravação cria a revisão `anterior` e a nova).
+5. **A comparação tem teto.** O alinhamento é o das subsequências comuns (aparando começo e fim iguais), que cresce com o **produto** das linhas: acima de 4 000 000 de células a tela **não alinha** e mostra tudo como saiu e tudo como entrou, em vez de travar. O limite é exato e tem teste: 1 999 linhas diferentes de cada lado ainda alinham, 2 000 já não; uma cifra de verdade tem de 40 a 200 linhas.
+6. **A gerada, quando fica ao lado, nunca é adotada sozinha**: só o toque do músico a põe em uso (a regra da ADR, ponto 4, agora com o botão).
+
+**Provas:** 66 testes de Flutter novos (a lógica pura da comparação, a tabela do aviso, a barra com o toque, a tela do histórico com um dublê da ponte, a biblioteca ligando tudo, a importação de áudio) mais **um que usa a ponte de verdade** (`test/revisoes_da_cifra_real_test.dart`: duas gravações reais com origens diferentes, a tela as lista com a origem, "Em uso" e a data, compara pelos textos que o núcleo devolve, usa a velha e confere a cifra que a biblioteca passa a devolver, apaga a outra com confirmação e confere o histórico que o núcleo devolve). A suíte inteira do app: 769 verdes, 5 pulados (os mesmos `telas_retrato_test.dart`, que só rodam com a opção ligada); `flutter analyze` sem aviso; `tools/verificar_l10n.py --tudo` e `tools/check_arb.py` verdes. **Mutação:** `tools/mutacoes_telas_da_cifra.py`, **71** mutações, **todas pegas por asserção** (nenhuma por erro de compilação), e os testes voltam verdes depois de restaurar; a lista das que **não** se fazem (por serem equivalentes) está no cabeçalho do script.
+
+**O que não está provado, e dito:**
+- **`gerarCifraDaGravacaoDaObra`** (as três chamadas reais à ponte: ler a gravação, ler a análise, salvar a cifra da análise) **não tem teste hermético**: os testes da biblioteca a trocam por um dublê e provam o que a tela faz com cada resultado; a ponte de cada uma dessas três funções tem teste próprio (fatia 2), mas a **fiação** delas dentro dessa função só foi vista no código.
+- **A aparência**: cores, espaçamento e a etiqueta "Em uso" não têm teste; **nenhuma tela foi aberta num aparelho** nesta fatia.
+- **As traduções em pt, en e es das 40 chaves novas são minhas e não foram revisadas por um falante nativo**; elas entram na fila da revisão nativa (item de l10n em `docs/PENDING.md`). O pt-PT só foi conferido pelo `check_arb.py`.
+- **O formato da data** é o do idioma do aparelho (`MaterialLocalizations`); não há teste por idioma.
+- **O relógio de 10 segundos da barra** (`persist: false`) não é esperado por nenhum teste: o que se prova é que a barra existe, que o botão faz o que diz e que a barra **não se repete** depois do aviso.
+- **A leitura em celular**: a tela lista pela ponte sem abrir o texto das revisões, então o custo medido na fatia 2 (a leitura da biblioteca com histórico) é o que vale; não foi medido num aparelho.
 
 ## Alternativas rejeitadas
 
