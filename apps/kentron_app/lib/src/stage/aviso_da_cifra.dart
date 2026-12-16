@@ -7,9 +7,13 @@
 /// lado da do músico.
 library;
 
+import 'dart:async';
+
 import 'package:core_l10n/core_l10n.dart';
 import 'package:kentron_app/src/rust/revisoes.dart';
+import 'package:kentron_app/src/stage/banda_scope.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
+import 'package:kentron_app/src/stage/enviar_a_banda.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// O que a gravação fez com a cifra da obra.
@@ -88,6 +92,11 @@ typedef UsarRevisaoDaCifra =
 /// [aoMudar] roda depois de um toque que moveu a revisão em uso (a tela recarrega
 /// a lista); pode chegar depois de a tela ter fechado, então quem o passa confere
 /// se ainda está montada.
+///
+/// **A oferta de enviar à banda segue a revisão em uso** (ADR-0040, fatia 4): quando
+/// o aparelho está numa banda e a cifra que acabou de gravar passou a ser a em uso
+/// (`trocada`), a barra leva o botão "Enviar à banda"; quando ela ficou ao lado, não
+/// há o que oferecer, e a oferta vem no toque que a passa a usar.
 bool mostrarAvisoDaGravacao(
   BuildContext context, {
   required ResultadoDaCifra resultado,
@@ -104,6 +113,7 @@ bool mostrarAvisoDaGravacao(
   final mensageiro = ScaffoldMessenger.of(context);
   final diretorio = bibliotecaDir();
   final alvo = aviso.alvo;
+  final cifras = BandaScope.leitura(context)?.cifras;
 
   final String frase;
   final String? rotuloDoToque;
@@ -125,9 +135,27 @@ bool mostrarAvisoDaGravacao(
       return false;
   }
 
+  // Só a troca deixa uma cifra **nova** em uso; a repetida e a ao lado não.
+  final oferecer =
+      cifras != null && aviso.situacao == SituacaoDaGravacao.trocada;
+
   mensageiro.showSnackBar(
     SnackBar(
-      content: Text(frase),
+      content: oferecer
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(frase),
+                botaoDaOfertaDeEnvio(
+                  mensageiro: mensageiro,
+                  l10n: l10n,
+                  cifras: cifras,
+                  id: id,
+                ),
+              ],
+            )
+          : Text(frase),
       duration: const Duration(seconds: 10),
       // Uma barra com botão **fica** até alguém tocar; este é um aviso que se vai
       // sozinho, e o que ele guardou continua no histórico.
@@ -140,9 +168,29 @@ bool mostrarAvisoDaGravacao(
                 try {
                   await usar(baseDir: diretorio, id: id, rev: alvo);
                   await aoMudar?.call();
-                  mensageiro.showSnackBar(
-                    SnackBar(content: Text(fraseDoToque)),
-                  );
+                  // Passar a usar a gerada deixa uma cifra nova em uso: a oferta
+                  // vem aqui (voltar à anterior não é cifra nova para a banda).
+                  if (cifras != null &&
+                      aviso.situacao == SituacaoDaGravacao.aoLado) {
+                    mensageiro.showSnackBar(
+                      SnackBar(
+                        content: Text(fraseDoToque),
+                        duration: const Duration(seconds: 10),
+                        persist: false,
+                        action: SnackBarAction(
+                          key: const Key('oferta-enviar-a-banda'),
+                          label: l10n.bandaEnviarCifra,
+                          onPressed: () => unawaited(
+                            enviarObraSemContexto(mensageiro, l10n, cifras, id),
+                          ),
+                        ),
+                      ),
+                    );
+                  } else {
+                    mensageiro.showSnackBar(
+                      SnackBar(content: Text(fraseDoToque)),
+                    );
+                  }
                 } on Object catch (erro) {
                   mensageiro.showSnackBar(
                     SnackBar(content: Text(l10n.comumErro('$erro'))),

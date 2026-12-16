@@ -12,6 +12,7 @@ import 'package:kentron_app/src/stage/aviso_da_cifra.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
 import 'package:kentron_app/src/stage/chord_dictionary_page.dart';
 import 'package:kentron_app/src/stage/cifra_renderizada.dart';
+import 'package:kentron_app/src/stage/enviar_a_banda.dart';
 import 'package:kentron_app/src/stage/sistemas_de_notacao.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
 import 'package:kentron_app/src/stage/gate_vocal.dart';
@@ -792,6 +793,7 @@ class _AudioImportPageState extends State<AudioImportPage> {
       // A cifra gerada **vira a notação da obra**: é o que o leitor e o Estudo
       // desenham (antes ela vivia só nesta tela).
       var salvou = false;
+      var emUsoNovo = false;
       String? aoLado;
       final obra = _gravacaoSalva;
       if (obra != null) {
@@ -800,6 +802,9 @@ class _AudioImportPageState extends State<AudioImportPage> {
           salvou = true;
           final aviso = avisoDaGravacao(resultado);
           if (aviso.situacao == SituacaoDaGravacao.aoLado) aoLado = aviso.alvo;
+          emUsoNovo =
+              aviso.situacao == SituacaoDaGravacao.primeira ||
+              aviso.situacao == SituacaoDaGravacao.trocada;
         } on Object {
           salvou = false;
         }
@@ -811,6 +816,15 @@ class _AudioImportPageState extends State<AudioImportPage> {
         _salvouCifra = salvou;
         _geradaAoLado = aoLado;
       });
+      // A oferta de enviar à banda segue a cifra em uso: a gerada que passou a ser
+      // a em uso é cifra nova da obra (a que ficou ao lado não é). Só numa banda.
+      if (emUsoNovo && obra != null) {
+        oferecerEnvioDaEmUso(
+          context,
+          CoreL10n.of(context).obraCifraGerada,
+          obra.id,
+        );
+      }
     } on Object catch (erro) {
       if (!mounted) return;
       setState(() => _erroCifra = '$erro');
@@ -831,9 +845,8 @@ class _AudioImportPageState extends State<AudioImportPage> {
       await widget.usarRevisao(baseDir: bibliotecaDir(), id: obra.id, rev: rev);
       if (!mounted) return;
       setState(() => _geradaAoLado = null);
-      mensageiro.showSnackBar(
-        SnackBar(content: Text(l10n.revisaoUsandoGerada)),
-      );
+      // Passar a usar a gerada deixa uma cifra nova em uso: a oferta vem junto.
+      dizerEOferecerEnvio(context, l10n.revisaoUsandoGerada, obra.id);
     } on Object catch (erro) {
       mensageiro.showSnackBar(
         SnackBar(content: Text(l10n.comumErro('$erro'))),

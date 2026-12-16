@@ -323,9 +323,8 @@ void main() {
       expect(cifras.chamadas, <String>['obra:santo']);
     });
 
-    testWidgets('colar o mesmo título troca a obra: isso não se oferece', (
-      tester,
-    ) async {
+    testWidgets('colar o mesmo título numa obra que só tinha a gravação: a '
+        'cifra passou a ser a em uso, e a oferta a segue', (tester) async {
       final cifras = CifrasFalsas();
       await montar(
         tester,
@@ -335,8 +334,8 @@ void main() {
       await colar(tester, '{title: Santo}\n[C]Santo de novo\n');
 
       expect(salvos, <String>['santo']);
-      expect(find.byKey(_botao), findsNothing);
-      expect(cifras.chamadas, isEmpty);
+      expect(find.byKey(_botao), findsOneWidget);
+      expect(cifras.chamadas, isEmpty, reason: 'oferecer não é enviar');
     });
 
     testWidgets('fora de uma banda, colar não ganha botão', (tester) async {

@@ -201,26 +201,109 @@ void main() {
     });
 
     testWidgets(
-      'obra que só tinha a gravação: a cifra entra e a tela diz, sem oferta',
+      'obra que só tinha a gravação: a cifra entra, a tela diz e a oferta '
+      'segue a que passou a ser a em uso',
       (tester) async {
+        final cifras = CifrasFalsas();
         await montar(
           tester,
           biblioteca(
             atuais: <SongSummary>[obraDeTeste('santo', 'Santo')],
             aoColar: resultadoDaPrimeira,
           ),
-          banda: numaBanda(),
+          banda: BandaFalsa()
+            ..papel = PapelNaBanda.membro
+            ..nomeDaBanda = 'Louvor'
+            ..minhaChave = 'aa11'
+            ..cifras = cifras,
         );
         await colar(tester);
 
-        expect(
-          find.text('Santo importada.'),
-          findsOneWidget,
-          reason: 'antes, a tela ficava calada',
-        );
-        expect(find.byKey(_botaoDaOferta), findsNothing);
+        expect(find.text('Santo importada.'), findsOneWidget);
+        expect(find.byKey(_botaoDaOferta), findsOneWidget);
+        expect(cifras.chamadas, isEmpty, reason: 'oferecer não é enviar');
+        await tester.tap(find.byKey(_botaoDaOferta));
+        await tester.pumpAndSettle();
+        expect(cifras.chamadas, <String>['obra:santo']);
       },
     );
+
+    testWidgets('fora de uma banda, a obra que só tinha a gravação não ganha '
+        'botão', (tester) async {
+      await montar(
+        tester,
+        biblioteca(
+          atuais: <SongSummary>[obraDeTeste('santo', 'Santo')],
+          aoColar: resultadoDaPrimeira,
+        ),
+      );
+      await colar(tester);
+      expect(find.text('Santo importada.'), findsOneWidget);
+      expect(find.byKey(_botaoDaOferta), findsNothing);
+    });
+
+    group('a oferta de enviar à banda segue a cifra em uso', () {
+      testWidgets('trocar a cifra: o aviso leva o "Voltar" **e** a oferta, e '
+          'cada toque faz só o seu', (tester) async {
+        final cifras = CifrasFalsas();
+        await montar(
+          tester,
+          biblioteca(
+            atuais: <SongSummary>[obraDeTeste('santo', 'Santo', secoes: 1)],
+            aoColar: (id) => resultadoDaTroca(id, anterior: 'rev-velha'),
+          ),
+          banda: BandaFalsa()
+            ..papel = PapelNaBanda.membro
+            ..nomeDaBanda = 'Louvor'
+            ..minhaChave = 'aa11'
+            ..cifras = cifras,
+        );
+        await colar(tester);
+
+        expect(find.textContaining('foi trocada'), findsOneWidget);
+        expect(find.text('Voltar'), findsOneWidget);
+        expect(find.byKey(_botaoDaOferta), findsOneWidget);
+        expect(cifras.chamadas, isEmpty);
+        expect(usos, isEmpty);
+
+        await tester.tap(find.byKey(_botaoDaOferta));
+        await tester.pumpAndSettle();
+
+        expect(cifras.chamadas, <String>['obra:santo']);
+        expect(usos, isEmpty, reason: 'enviar não volta nada');
+      });
+
+      testWidgets('fora de uma banda a troca segue como sempre, sem oferta', (
+        tester,
+      ) async {
+        await montar(
+          tester,
+          biblioteca(
+            atuais: <SongSummary>[obraDeTeste('santo', 'Santo', secoes: 1)],
+            aoColar: (id) => resultadoDaTroca(id),
+          ),
+        );
+        await colar(tester);
+        expect(find.textContaining('foi trocada'), findsOneWidget);
+        expect(find.byKey(_botaoDaOferta), findsNothing);
+      });
+
+      testWidgets('o que já estava em uso não se oferece de novo', (
+        tester,
+      ) async {
+        await montar(
+          tester,
+          biblioteca(
+            atuais: <SongSummary>[obraDeTeste('santo', 'Santo', secoes: 1)],
+            aoColar: resultadoJaEmUso,
+          ),
+          banda: numaBanda(),
+        );
+        await colar(tester);
+        expect(find.text('Essa cifra já é a que Santo usa.'), findsOneWidget);
+        expect(find.byKey(_botaoDaOferta), findsNothing);
+      });
+    });
 
     testWidgets('a obra nova segue como sempre: a frase e a oferta à banda', (
       tester,
@@ -293,6 +376,94 @@ void main() {
       await tester.tap(find.text('Usar a gerada'));
       await tester.pumpAndSettle();
       expect(usos, <String>['santo:rev-g']);
+    });
+
+    testWidgets('numa banda: a gerada ao lado não se oferece; ao passar a '
+        'usá-la, a oferta aparece', (tester) async {
+      final cifras = CifrasFalsas();
+      await montar(
+        tester,
+        biblioteca(
+          atuais: <SongSummary>[obraSoComGravacao],
+          aoColar: resultadoDaPrimeira,
+          gerar: (id) async =>
+              (resultado: resultadoAoLado(id, rev: 'rev-g'), motivo: null),
+        ),
+        banda: BandaFalsa()
+          ..papel = PapelNaBanda.membro
+          ..nomeDaBanda = 'Louvor'
+          ..minhaChave = 'aa11'
+          ..cifras = cifras,
+      );
+      await menuDaObra(tester, 'Gerar cifra da gravação');
+      expect(
+        find.byKey(_botaoDaOferta),
+        findsNothing,
+        reason: 'a em uso é a do músico: nada novo a oferecer',
+      );
+
+      await tester.tap(find.text('Usar a gerada'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(
+          'A cifra gerada passou a ser a em uso. A sua ficou no histórico.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.byKey(_botaoDaOferta), findsOneWidget);
+      await tester.tap(find.byKey(_botaoDaOferta));
+      await tester.pumpAndSettle();
+      expect(cifras.chamadas, <String>['obra:santo']);
+    });
+
+    testWidgets('numa banda, a gerada que não deu em cifra não se oferece', (
+      tester,
+    ) async {
+      final cifras = CifrasFalsas();
+      await montar(
+        tester,
+        biblioteca(
+          atuais: <SongSummary>[obraSoComGravacao],
+          aoColar: resultadoDaPrimeira,
+          gerar: (id) async => (resultado: resultadoSemCifra(id), motivo: null),
+        ),
+        banda: BandaFalsa()
+          ..papel = PapelNaBanda.membro
+          ..nomeDaBanda = 'Louvor'
+          ..minhaChave = 'aa11'
+          ..cifras = cifras,
+      );
+      await menuDaObra(tester, 'Gerar cifra da gravação');
+      expect(find.text('Cifra gerada a partir da gravação'), findsOneWidget);
+      expect(
+        find.byKey(_botaoDaOferta),
+        findsNothing,
+        reason: 'não há cifra nova em uso para mandar',
+      );
+    });
+
+    testWidgets('numa banda, a primeira cifra gerada (já em uso) se oferece', (
+      tester,
+    ) async {
+      final cifras = CifrasFalsas();
+      await montar(
+        tester,
+        biblioteca(
+          atuais: <SongSummary>[obraSoComGravacao],
+          aoColar: resultadoDaPrimeira,
+          gerar: (id) async =>
+              (resultado: resultadoDaPrimeira(id), motivo: null),
+        ),
+        banda: BandaFalsa()
+          ..papel = PapelNaBanda.membro
+          ..nomeDaBanda = 'Louvor'
+          ..minhaChave = 'aa11'
+          ..cifras = cifras,
+      );
+      await menuDaObra(tester, 'Gerar cifra da gravação');
+      expect(find.text('Cifra gerada a partir da gravação'), findsOneWidget);
+      expect(find.byKey(_botaoDaOferta), findsOneWidget);
     });
 
     testWidgets('sem gravação vinculada, a tela diz isso', (tester) async {

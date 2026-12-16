@@ -220,12 +220,13 @@ class _LibraryPageState extends State<LibraryPage> {
           );
       if (avisou) return;
       if (!nova) {
-        // A obra já existia (só tinha a gravação): a cifra entrou, sem o botão da
-        // banda, que é da obra nova. Antes isto ficava calado.
-        final frase = CoreL10n.of(context).bibliotecaImportarFeito(nome);
-        ScaffoldMessenger.of(
+        // A obra já existia (só tinha a gravação): a cifra entrou e passou a ser a
+        // em uso, então a oferta de enviar à banda vem junto (ela segue a em uso).
+        dizerEOferecerEnvio(
           context,
-        ).showSnackBar(SnackBar(content: Text(frase)));
+          CoreL10n.of(context).bibliotecaImportarFeito(nome),
+          id,
+        );
         return;
       }
       dizerEOferecerEnvio(
@@ -415,7 +416,16 @@ class _LibraryPageState extends State<LibraryPage> {
         aoMudar: _recarregarSeMontada,
         usar: widget.usarRevisao,
       )) {
-        mensageiro.showSnackBar(SnackBar(content: Text(l10n.obraCifraGerada)));
+        // A primeira cifra da obra (a gerada passou a ser a em uso) se oferece à
+        // banda como qualquer cifra nova; a que não deu em cifra, não.
+        if (avisoDaGravacao(resultado).situacao ==
+            SituacaoDaGravacao.primeira) {
+          dizerEOferecerEnvio(context, l10n.obraCifraGerada, obra.id);
+        } else {
+          mensageiro.showSnackBar(
+            SnackBar(content: Text(l10n.obraCifraGerada)),
+          );
+        }
       }
     } on Object catch (erro) {
       if (!mounted) return;

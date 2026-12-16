@@ -9,6 +9,7 @@ import 'package:kentron_app/main.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/rust/revisoes.dart';
 import 'package:kentron_app/src/stage/aviso_da_cifra.dart';
+import 'package:kentron_app/src/stage/banda_no_app.dart';
 import 'package:kentron_app/src/stage/bass_chart.dart';
 import 'package:kentron_app/src/stage/cifra_renderizada.dart';
 import 'package:kentron_app/src/stage/pesos_do_separador.dart';
@@ -18,6 +19,8 @@ import 'package:kentron_app/src/stage/audio_import_page.dart';
 import 'package:kentron_app/src/stage/gate_vocal.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'suporte/banda_falsa.dart';
+import 'suporte/cifras_falsas.dart';
 import 'suporte/resultado_da_cifra.dart';
 
 ResumoAnalise _resumo({
@@ -165,8 +168,10 @@ Widget _app({
     String? tomPreferido,
   })?
   editarDados,
+  BandaDaTela? banda,
 }) => KentronApp(
   locale: const Locale('pt'),
+  banda: banda,
   home: AudioImportPage(
     versaoId: versaoId,
     escolher: escolher,
@@ -1664,6 +1669,7 @@ void main() {
       WidgetTester tester, {
       required Future<ResultadoDaCifra> Function(String, String) salvarTexto,
       UsarRevisaoDaCifra? usarRevisao,
+      BandaDaTela? banda,
     }) async {
       tester.view.physicalSize = const Size(1200, 4000);
       tester.view.devicePixelRatio = 1.0;
@@ -1691,6 +1697,7 @@ void main() {
           ),
           salvarCifraTexto: salvarTexto,
           usarRevisao: usarRevisao,
+          banda: banda,
         ),
       );
       await tester.tap(find.text('Escolher arquivo de áudio'));
@@ -1758,6 +1765,79 @@ void main() {
         find.text('A cifra gerada passou a ser a em uso. A sua ficou no histórico.'),
         findsOneWidget,
       );
+    });
+
+    BandaFalsa numaBanda(CifrasFalsas cifras) => BandaFalsa()
+      ..papel = PapelNaBanda.membro
+      ..nomeDaBanda = 'Louvor'
+      ..minhaChave = 'aa11'
+      ..cifras = cifras;
+
+    const botaoDaOferta = Key('oferta-enviar-a-banda');
+
+    testWidgets('numa banda, a gerada que passou a ser a em uso se oferece; '
+        'nada é enviado sozinho', (tester) async {
+      final cifras = CifrasFalsas();
+      await gerar(
+        tester,
+        salvarTexto: (id, texto) async => resultadoDaPrimeira(id),
+        banda: numaBanda(cifras),
+      );
+      expect(find.byKey(botaoDaOferta), findsOneWidget);
+      expect(cifras.chamadas, isEmpty);
+      await tester.tap(find.byKey(botaoDaOferta));
+      await tester.pumpAndSettle();
+      expect(cifras.chamadas, <String>['obra:gravacao']);
+    });
+
+    testWidgets('fora de uma banda, a tela não ganha barra nem botão', (
+      tester,
+    ) async {
+      await gerar(
+        tester,
+        salvarTexto: (id, texto) async => resultadoDaPrimeira(id),
+      );
+      expect(find.byKey(botaoDaOferta), findsNothing);
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
+    testWidgets('numa banda, a gerada ao lado não se oferece; ao passar a '
+        'usá-la, sim', (tester) async {
+      final cifras = CifrasFalsas();
+      await gerar(
+        tester,
+        salvarTexto: (id, texto) async => resultadoAoLado(id, rev: 'rev-g'),
+        usarRevisao:
+            ({
+              required String baseDir,
+              required String id,
+              required String rev,
+            }) async => const HistoricoDaCifra(
+              revisoes: <RevisaoDaCifra>[],
+              limite: 20,
+            ),
+        banda: numaBanda(cifras),
+      );
+      expect(find.byKey(botaoDaOferta), findsNothing);
+
+      await tester.tap(find.byKey(const Key('usar-a-gerada')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(botaoDaOferta), findsOneWidget);
+      await tester.tap(find.byKey(botaoDaOferta));
+      await tester.pumpAndSettle();
+      expect(cifras.chamadas, <String>['obra:gravacao']);
+    });
+
+    testWidgets('a gerada que não ficou em uso por falha ao salvar não se '
+        'oferece', (tester) async {
+      final cifras = CifrasFalsas();
+      await gerar(
+        tester,
+        salvarTexto: (id, texto) async => throw StateError('disco cheio'),
+        banda: numaBanda(cifras),
+      );
+      expect(find.byKey(botaoDaOferta), findsNothing);
     });
 
     testWidgets('se usar a gerada falha, o erro aparece e o botão continua', (
