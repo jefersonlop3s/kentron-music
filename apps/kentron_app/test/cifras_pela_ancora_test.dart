@@ -47,6 +47,31 @@ void main() {
       expect(item.conteudo, _cho, reason: 'a origem e o escopo vão junto');
     });
 
+    test(
+      'a obra leva o hash e o pai de que partiu, e o item os devolve',
+      () async {
+        final ana = await a.entrar('Violão');
+        final beto = await a.entrar('Baixo');
+        final hash = 'a' * 64;
+        final pai = 'b' * 64;
+
+        await ana.transporte.enviarCifra(
+          tipo: TipoDeEnvio.obra,
+          id: 'santo',
+          conteudo: _cho,
+          hash: hash,
+          pai: pai,
+        );
+
+        final guardado = caixa().porN(1)!;
+        expect(guardado.hash, hash);
+        expect(guardado.pai, pai);
+        final item = await beto.transporte.pedirCifra(1);
+        expect(item!.hash, hash);
+        expect(item.pai, pai);
+      },
+    );
+
     test('outro membro lista, busca e recebe o mesmo texto', () async {
       final ana = await a.entrar('Violão');
       final beto = await a.entrar('Baixo');

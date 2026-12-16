@@ -1209,6 +1209,10 @@
   "ajustesSistemaNashvilleExemplo": "1, 4, 5, b7 (from the work key)",
   "ajustesSistemaSalvo": "Notation system saved.",
   "ajustesSistemaFalhou": "Could not save the notation system",
+  "ajustesBandaTitulo": "Band charts",
+  "ajustesBandaAceitaAtualizacao": "Accept the band's update on its own",
+  "ajustesBandaAceitaAtualizacaoAjuda": "When the band sends a chart that comes from the one you use, it becomes the one in use without asking, and yours stays in the history. A chart that does not come from yours always asks. When off, everything asks.",
+  "ajustesBandaFalhou": "Could not save this option",
   "sessaoSincronizada": "Synced",
   "sessaoLivre": "Free",
   "sessaoPausada": "Paused",
@@ -1483,6 +1487,10 @@
   },
   "bandaDecidirFalhou": "Could not switch. Yours stays as it was.",
   "bandaDecidirFalhouComCopia": "Could not switch. A copy of yours was kept as “{copia}”.",
+  "bandaDecidirAtualizacao": "It comes from the chart you use: it is an update of it.",
+  "bandaDecidirOutroCaminho": "It does not come from the chart you use: it is another path.",
+  "bandaDecidirAvisoHistorico": "If you use the band's, yours stays in the chart's history, and you can go back to it.",
+  "bandaDecidirUsadaNoHistorico": "Used the band's. Yours stays in the chart's history.",
   "@bandaDecidirFalhouComCopia": {
     "placeholders": {
       "copia": {

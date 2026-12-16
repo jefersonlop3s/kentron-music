@@ -5,6 +5,7 @@ import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:kentron_app/src/rust/banda.dart';
 import 'package:kentron_app/src/rust/bridge.dart' show EntradaAgenda;
+import 'package:kentron_app/src/rust/revisoes.dart' show ClasseDaRecebida;
 import 'package:kentron_app/src/stage/banda_no_app.dart';
 import 'package:kentron_app/src/stage/banda_scope.dart';
 import 'package:kentron_app/src/stage/cifras_da_banda.dart';
@@ -41,6 +42,13 @@ Future<void> enviarObraAaBanda(
 
 /// O envio sem [BuildContext]: o que a tela precisa já veio na mão, porque o
 /// toque da oferta pode chegar depois de a tela que a fez ter fechado.
+Future<void> enviarObraSemContexto(
+  ScaffoldMessengerState mensageiro,
+  CoreL10n l10n,
+  CifrasDaBanda cifras,
+  String id,
+) => _enviarObra(mensageiro, l10n, cifras, id);
+
 Future<void> _enviarObra(
   ScaffoldMessengerState mensageiro,
   CoreL10n l10n,
@@ -85,6 +93,29 @@ void dizerEOferecerEnvio(BuildContext context, String frase, String id) {
             ),
     ),
   );
+}
+
+/// O botão da oferta para quem já tem outra ação na barra (o "Voltar" do aviso):
+/// uma barra só leva uma ação, então este vai **no conteúdo**, sob a frase.
+Widget botaoDaOfertaDeEnvio({
+  required ScaffoldMessengerState mensageiro,
+  required CoreL10n l10n,
+  required CifrasDaBanda cifras,
+  required String id,
+}) => TextButton(
+  key: const Key('oferta-enviar-a-banda'),
+  onPressed: () => unawaited(_enviarObra(mensageiro, l10n, cifras, id)),
+  child: Text(l10n.bandaEnviarCifra),
+);
+
+/// A oferta de enviar a obra [id] quando a cifra que **passou a ser a em uso** é
+/// nova para a banda (ADR-0040, fatia 4): a oferta segue a revisão que o músico
+/// usa, não o caminho por onde ela chegou. **Só no aparelho que está numa banda**:
+/// fora dela não diz nada (a tela já disse o que tinha a dizer). Nunca envia
+/// sozinho.
+void oferecerEnvioDaEmUso(BuildContext context, String frase, String id) {
+  if (BandaScope.leitura(context)?.cifras == null) return;
+  dizerEOferecerEnvio(context, frase, id);
 }
 
 /// Manda o evento [id] com as obras dele e diz o que houve.
@@ -258,8 +289,14 @@ Future<void> _decidir(
   String frase;
   switch (escolha) {
     case _Escolha.manterMinha:
-      cifras.manterMinha(r);
-      frase = l10n.bandaDecidirMantida;
+      try {
+        // Na obra a decisão fica gravada no histórico dela: se não deu para gravar,
+        // a cifra segue na lista e o músico é avisado, em vez de achar que decidiu.
+        await cifras.manterMinha(r);
+        frase = l10n.bandaDecidirMantida;
+      } on Object {
+        frase = l10n.bandaDecidirFalhou;
+      }
     case _Escolha.usarDaBanda:
       try {
         final d = await cifras.usarDaBanda(
@@ -269,9 +306,11 @@ Future<void> _decidir(
         final copia = d.copia;
         frase = switch (d.resultado) {
           ResultadoDaTroca.trocada =>
-            copia == null
-                ? l10n.bandaDecidirUsadaSemCopia
-                : l10n.bandaDecidirUsada(copia),
+            copia != null
+                ? l10n.bandaDecidirUsada(copia)
+                : r.envio.tipo == TipoDeEnvio.obra
+                ? l10n.bandaDecidirUsadaNoHistorico
+                : l10n.bandaDecidirUsadaSemCopia,
           ResultadoDaTroca.jaIgual => l10n.bandaDecidirJaIgual,
           ResultadoDaTroca.faltamObras => l10n.bandaDecidirFaltamObras(
             d.faltam.length,
@@ -324,6 +363,12 @@ class _DialogoDaDecisao extends StatelessWidget {
   Widget build(BuildContext context) {
     final envio = recebido.envio;
     final dela = minha;
+    // De onde a cifra da banda partiu, só para as obras (o evento não tem histórico).
+    final parentesco = switch (recebido.classe) {
+      ClasseDaRecebida.atualizacao => l10n.bandaDecidirAtualizacao,
+      ClasseDaRecebida.outroCaminho => l10n.bandaDecidirOutroCaminho,
+      _ => null,
+    };
     return AlertDialog(
       key: const Key('banda-decidir'),
       title: Text(l10n.bandaDecidirTitulo),
@@ -333,6 +378,14 @@ class _DialogoDaDecisao extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             Text(l10n.bandaDecidirExplica(envio.id, quem)),
+            if (parentesco != null) ...<Widget>[
+              const SizedBox(height: 4),
+              Text(
+                parentesco,
+                key: const Key('banda-decidir-parentesco'),
+                style: KentronType.labelSm,
+              ),
+            ],
             const SizedBox(height: 12),
             _VersaoParaComparar(
               chave: const Key('banda-decidir-minha'),
@@ -350,7 +403,9 @@ class _DialogoDaDecisao extends StatelessWidget {
             if (dela != null) ...<Widget>[
               const SizedBox(height: 12),
               Text(
-                l10n.bandaDecidirAviso,
+                envio.tipo == TipoDeEnvio.obra
+                    ? l10n.bandaDecidirAvisoHistorico
+                    : l10n.bandaDecidirAviso,
                 key: const Key('banda-decidir-aviso'),
                 style: KentronType.labelSm,
               ),

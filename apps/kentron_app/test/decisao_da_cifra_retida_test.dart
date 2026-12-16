@@ -7,6 +7,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
+import 'package:kentron_app/src/rust/revisoes.dart';
 import 'package:kentron_app/src/stage/cifras_da_banda.dart';
 import 'package:kentron_app/src/stage/cifras_recebidas.dart';
 import 'package:kentron_app/src/stage/cifras_sincronizadas.dart';
@@ -95,7 +96,8 @@ void main() {
   )).map((SongSummary o) => o.id).toList()..sort();
 
   group('a obra: usar a da banda', () {
-    test('guarda a do músico numa cópia e põe a da banda no lugar', () async {
+    test('põe a da banda em uso e a do músico continua no histórico, sem '
+        'cópia', () async {
       await salvarNaBiblioteca(
         baseDir: receptor,
         id: 'santo',
@@ -111,21 +113,28 @@ void main() {
       );
 
       expect(d.resultado, ResultadoDaTroca.trocada);
-      expect(d.copia, 'santo-minha');
+      expect(d.copia, isNull, reason: 'a obra não tem mais cópia "-minha"');
       expect(
         await meu('santo'),
         texto,
         reason: 'byte a byte: o que a banda mandou é o que ficou',
       );
-      final copia = await meu('santo-minha');
-      expect(copia, contains('{key: D}'), reason: 'a cifra dele está na cópia');
-      expect(copia, contains('[D]Santo, santo'));
-      final lista = await listarBiblioteca(baseDir: receptor);
-      expect(await idsDoReceptor(), <String>['santo', 'santo-minha']);
+      expect(await idsDoReceptor(), <String>['santo']);
+      final h = await listarRevisoesDaCifra(baseDir: receptor, id: 'santo');
+      expect(h.revisoes, hasLength(2), reason: 'a dele e a da banda');
+      final daBanda = h.revisoes.firstWhere((RevisaoDaCifra r) => r.emUso);
+      expect(daBanda.origem, OrigemDaCifra.banda);
+      expect(daBanda.autor, 'k-ana', reason: 'a chave do par que mandou');
+      expect(daBanda.pendente, isFalse, reason: 'o músico decidiu');
+      final dela = h.revisoes.firstWhere((RevisaoDaCifra r) => !r.emUso);
       expect(
-        lista.firstWhere((SongSummary o) => o.id == 'santo-minha').titulo,
-        'Santo (a minha)',
-        reason: 'a cópia se distingue da original na biblioteca',
+        (await lerRevisaoDaCifra(
+          baseDir: receptor,
+          id: 'santo',
+          rev: dela.rev,
+        )),
+        contains('{key: D}'),
+        reason: 'a cifra dele está lá, a um toque de distância',
       );
     });
 
@@ -214,20 +223,12 @@ void main() {
         sufixoDaCopia: _sufixo,
       );
 
-      expect(
-        d.resultado,
-        ResultadoDaTroca.trocada,
-        reason: 'erro=${d.erro} copia=${d.copia}',
-      );
+      expect(d.resultado, ResultadoDaTroca.trocada, reason: 'erro=${d.erro}');
       expect(await meu('santo'), texto, reason: 'a obra segue abrindo');
-      expect(await meu('santo-minha'), contains('Santo'));
-      // O que a cifra em texto não carrega: o arquivo da partitura segue no
-      // disco da obra original, mas a cópia não o recebe (ver o PENDING).
+      // A troca só move a cifra em uso: a partitura segue onde estava, e não há
+      // cópia da obra para ela ficar para trás.
       expect(arquivo.existsSync(), isTrue);
-      expect(
-        File('$receptor/santo-minha/score.musicxml').existsSync(),
-        isFalse,
-      );
+      expect(await idsDoReceptor(), <String>['santo']);
     });
 
     test('quando o aparelho já tem exatamente a da banda, nada é trocado nem '
@@ -256,8 +257,8 @@ void main() {
       expect(await meu('santo'), texto);
     });
 
-    test('a cópia nunca pisa numa obra que o músico já tem: usa o próximo '
-        'id livre', () async {
+    test('uma obra "-minha" que o músico já tem não é tocada: não há cópia '
+        'para pisar', () async {
       await salvarNaBiblioteca(
         baseDir: receptor,
         id: 'santo',
@@ -277,32 +278,27 @@ void main() {
         ),
         sufixoDaCopia: _sufixo,
       );
-      expect(d.copia, 'santo-minha-2');
+      expect(d.resultado, ResultadoDaTroca.trocada);
+      expect(d.copia, isNull);
       expect(await meu('santo-minha'), quao, reason: 'a outra obra não mudou');
-      expect(await idsDoReceptor(), <String>[
-        'santo',
-        'santo-minha',
-        'santo-minha-2',
-      ]);
+      expect(await idsDoReceptor(), <String>['santo', 'santo-minha']);
     });
 
-    test('um id no limite de tamanho ainda dá uma cópia válida', () async {
+    test('um id no limite de tamanho troca do mesmo jeito', () async {
       final longo = 'a' * 96;
       await salvarNaBiblioteca(baseDir: receptor, id: longo, chordpro: _outro);
+      final texto = await textoDoRemetente(longo, _santo);
       final d = await aplicador.usarDaBanda(
-        _envio(TipoDeEnvio.obra, longo, await textoDoRemetente(longo, _santo)),
+        _envio(TipoDeEnvio.obra, longo, texto),
         sufixoDaCopia: _sufixo,
       );
       expect(d.resultado, ResultadoDaTroca.trocada);
-      expect(d.copia, isNotNull);
-      expect(d.copia!.length, lessThanOrEqualTo(96));
-      expect(idDeCifraValido(d.copia!), isTrue);
-      expect(d.copia, endsWith('-minha'));
-      expect(await idsDoReceptor(), contains(d.copia));
+      expect(await meu(longo), texto);
+      expect(await idsDoReceptor(), <String>[longo]);
     });
 
-    test('se a troca falha, a cópia fica e a cifra do músico segue onde '
-        'estava', () async {
+    test('se a troca falha, a cifra do músico segue em uso e a da banda '
+        'fica no histórico, esperando', () async {
       await salvarNaBiblioteca(
         baseDir: receptor,
         id: 'santo',
@@ -311,7 +307,7 @@ void main() {
       final dele = await meu('santo');
       final falho = AplicadorDeCifras(
         diretorioBase: receptor,
-        salvarTexto: ({required baseDir, required id, required chordpro}) =>
+        usarRevisao: ({required baseDir, required id, required rev}) =>
             throw StateError('disco cheio'),
       );
       final d = await falho.usarDaBanda(
@@ -324,12 +320,17 @@ void main() {
       );
       expect(d.resultado, ResultadoDaTroca.falhou);
       expect(d.erro, contains('disco cheio'));
-      expect(d.copia, 'santo-minha', reason: 'a tela diz onde a dele está');
       expect(await meu('santo'), dele);
-      expect(await meu('santo-minha'), contains('{key: D}'));
+      final h = await listarRevisoesDaCifra(baseDir: receptor, id: 'santo');
+      expect(h.revisoes, hasLength(2));
+      expect(
+        h.revisoes.where((RevisaoDaCifra r) => r.pendente),
+        hasLength(1),
+        reason: 'a da banda segue esperando a decisão',
+      );
     });
 
-    test('se a cópia não se guarda, nada é trocado', () async {
+    test('se a cifra da banda não se grava, nada é trocado', () async {
       await salvarNaBiblioteca(
         baseDir: receptor,
         id: 'santo',
@@ -338,8 +339,16 @@ void main() {
       final dele = await meu('santo');
       final falho = AplicadorDeCifras(
         diretorioBase: receptor,
-        salvar: ({required baseDir, required id, required chordpro}) =>
-            throw StateError('sem espaço'),
+        receber:
+            ({
+              required baseDir,
+              required id,
+              required chordpro,
+              required autor,
+              hash,
+              pai,
+              required aceitarAtualizacao,
+            }) => throw StateError('sem espaço'),
       );
       final d = await falho.usarDaBanda(
         _envio(
@@ -351,30 +360,30 @@ void main() {
       );
       expect(d.resultado, ResultadoDaTroca.falhou);
       expect(d.copia, isNull);
-      expect(await meu('santo'), dele, reason: 'sem cópia, sem troca');
+      expect(await meu('santo'), dele);
       expect(await idsDoReceptor(), <String>['santo']);
     });
 
-    test('um título que não renomeia não impede a troca: a cópia existe com '
-        'a cifra dele', () async {
+    test('usar a mesma cifra da banda duas vezes não duplica nada no '
+        'histórico', () async {
       await salvarNaBiblioteca(
         baseDir: receptor,
         id: 'santo',
         chordpro: _outro,
       );
-      final sem = AplicadorDeCifras(
-        diretorioBase: receptor,
-        renomear: ({required baseDir, required id, required titulo}) =>
-            throw StateError('não renomeia'),
+      final envio = _envio(
+        TipoDeEnvio.obra,
+        'santo',
+        await textoDoRemetente('santo', _santo),
       );
-      final texto = await textoDoRemetente('santo', _santo);
-      final d = await sem.usarDaBanda(
-        _envio(TipoDeEnvio.obra, 'santo', texto),
+      await aplicador.usarDaBanda(envio, sufixoDaCopia: _sufixo);
+      final segunda = await aplicador.usarDaBanda(
+        envio,
         sufixoDaCopia: _sufixo,
       );
-      expect(d.resultado, ResultadoDaTroca.trocada);
-      expect(await meu('santo'), texto);
-      expect(await meu('santo-minha'), contains('{key: D}'));
+      expect(segunda.resultado, ResultadoDaTroca.jaIgual);
+      final h = await listarRevisoesDaCifra(baseDir: receptor, id: 'santo');
+      expect(h.revisoes, hasLength(2));
     });
 
     test(
@@ -712,25 +721,74 @@ void main() {
       expect(await meu('santo'), v.texto);
       await sync.sincronizar();
       expect(sync.retidas, isEmpty);
-      expect(await idsDoReceptor(), <String>['santo', 'santo-minha']);
+      expect(await idsDoReceptor(), <String>['santo']);
     });
 
-    test('manter a minha tira a cifra da lista sem gravar nada', () async {
+    test('manter a minha tira a cifra da lista e não troca a em uso; a da '
+        'banda fica no histórico, decidida', () async {
       final v = await santoRetido();
       final antes = avisos;
 
-      sync.manterMinha(sync.retidas.single);
+      await sync.manterMinha(sync.retidas.single);
 
       expect(sync.retidas, isEmpty);
       expect(avisos, greaterThan(antes));
       expect(await meu('santo'), v.dele, reason: 'a dele não foi tocada');
       expect(await idsDoReceptor(), <String>['santo']);
+      final h = await listarRevisoesDaCifra(baseDir: receptor, id: 'santo');
+      expect(h.revisoes, hasLength(2), reason: 'a da banda segue lá');
+      expect(
+        h.revisoes.where((RevisaoDaCifra r) => r.pendente),
+        isEmpty,
+        reason: 'a decisão foi gravada',
+      );
+    });
+
+    test(
+      'a decisão de manter a minha sobrevive a fechar o app: um '
+      'sincronizador novo, sobre o mesmo disco, não pergunta de novo',
+      () async {
+        await santoRetido();
+        await sync.manterMinha(sync.retidas.single);
+        sync.dispose();
+
+        sync = novo(com: AplicadorDeCifras(diretorioBase: receptor));
+        await sync.sincronizar();
+
+        expect(sync.retidas, isEmpty);
+      },
+    );
+
+    test('se a decisão de manter não se grava, a cifra segue na lista e o '
+        'erro sobe', () async {
+      await salvarNaBiblioteca(
+        baseDir: receptor,
+        id: 'santo',
+        chordpro: _outro,
+      );
+      sync.dispose();
+      sync = novo(
+        com: AplicadorDeCifras(
+          diretorioBase: receptor,
+          manterRevisao: ({required baseDir, required id, required rev}) =>
+              throw StateError('disco cheio'),
+        ),
+      );
+      await mandarObra('santo', _santo);
+      await sync.sincronizar();
+      expect(sync.retidas, hasLength(1));
+
+      await expectLater(
+        sync.manterMinha(sync.retidas.single),
+        throwsA(isA<StateError>()),
+      );
+      expect(sync.retidas, hasLength(1));
     });
 
     test('a mesma versão da banda não volta a perguntar depois de "manter a '
         'minha", mas uma versão diferente volta', () async {
       await santoRetido();
-      sync.manterMinha(sync.retidas.single);
+      await sync.manterMinha(sync.retidas.single);
 
       // A âncora muda (outra caixa, numeração nova): a lista recomeça e a mesma
       // versão chega de novo.
@@ -751,7 +809,7 @@ void main() {
     });
 
     test('se o músico já deixou a dele igual à da banda, "usar a da banda" '
-        'só limpa a lista, sem copiar', () async {
+        'só limpa a lista, sem mexer em nada', () async {
       await santoRetido();
       await salvarNaBiblioteca(
         baseDir: receptor,
@@ -781,7 +839,7 @@ void main() {
         sync = novo(
           com: AplicadorDeCifras(
             diretorioBase: receptor,
-            salvarTexto: ({required baseDir, required id, required chordpro}) =>
+            usarRevisao: ({required baseDir, required id, required rev}) =>
                 throw StateError('disco cheio'),
           ),
         );
@@ -876,5 +934,78 @@ void main() {
         expect(sync.retidas, isEmpty);
       },
     );
+
+    test('manter a minha, para um evento, é lembrado enquanto o app está '
+        'aberto: o mesmo evento da banda não volta a perguntar', () async {
+      await salvarNaBiblioteca(
+        baseDir: receptor,
+        id: 'santo',
+        chordpro: _santo,
+      );
+      await salvarEventoAgenda(
+        baseDir: receptor,
+        id: 'domingo',
+        nome: 'Culto de domingo',
+        execucoes: <EntradaAgenda>[
+          const EntradaAgenda(
+            songId: 'santo',
+            atribuicoes: <AtribuicaoAgenda>[],
+          ),
+        ],
+        participantes: const <ParticipanteAgenda>[],
+      );
+      await salvarNaBiblioteca(
+        baseDir: remetente,
+        id: 'santo',
+        chordpro: _santo,
+      );
+      await salvarNaBiblioteca(
+        baseDir: remetente,
+        id: 'quao-grande',
+        chordpro: _quao,
+      );
+      final deles = await salvarEventoAgenda(
+        baseDir: remetente,
+        id: 'domingo',
+        nome: 'Culto de domingo',
+        execucoes: <EntradaAgenda>[
+          const EntradaAgenda(
+            songId: 'santo',
+            atribuicoes: <AtribuicaoAgenda>[],
+          ),
+          const EntradaAgenda(
+            songId: 'quao-grande',
+            atribuicoes: <AtribuicaoAgenda>[],
+          ),
+        ],
+        participantes: const <ParticipanteAgenda>[],
+      );
+      void mandarEvento() {
+        final r = caixa.responder(
+          autor: 'k-ana',
+          pedido: PedidoDaCaixa.enviar(
+            tipo: TipoDeEnvio.evento,
+            id: 'domingo',
+            conteudo: eventoParaTexto(deles),
+          ),
+        );
+        expect(RespostaDoEnvio.ler(r)!.ok, isTrue, reason: r);
+      }
+
+      mandarEvento();
+      await sync.sincronizar();
+      expect(sync.retidas, hasLength(1), reason: 'a pré-condição do teste');
+
+      await sync.manterMinha(sync.retidas.single);
+      expect(sync.retidas, isEmpty);
+
+      // A âncora muda (outra caixa, numeração nova): o mesmo evento chega de novo.
+      caixa = CaixaDeCifras();
+      conversa.caixa = caixa;
+      mandarEvento();
+      await sync.sincronizar();
+
+      expect(sync.retidas, isEmpty, reason: 'o músico já decidiu esta versão');
+    });
   });
 }

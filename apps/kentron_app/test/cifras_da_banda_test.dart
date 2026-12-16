@@ -213,6 +213,8 @@ void main() {
           tipo: TipoDeEnvio.obra,
           id: id,
           conteudo: 'a${unidade * baixo}',
+          hash: 'f' * 64,
+          pai: 'f' * 64,
         );
         expect(
           utf8.encode(pedidoDeEnvio).length,
@@ -577,6 +579,189 @@ void main() {
       expect(envio.ok, isTrue);
       expect(envio.n, 2);
       expect(RespostaDoEnvio.ler('lixo'), isNull);
+    });
+  });
+
+  group('hash e pai da revisão (ADR-0040, fatia 4)', () {
+    final hash = 'a1' * 32;
+    final pai = 'b2' * 32;
+
+    test('viajam com a obra: quem a pede recebe os dois', () {
+      final caixa = _caixa();
+      caixa.guardar(
+        autor: 'k-ana',
+        tipo: TipoDeEnvio.obra,
+        id: 'santo',
+        conteudo: _cho,
+        hash: hash,
+        pai: pai,
+      );
+      final item = RespostaDoItem.ler(
+        caixa.responder(autor: 'k-beto', pedido: PedidoDaCaixa.pedir(n: 1)),
+      )!.item!;
+      expect(item.hash, hash);
+      expect(item.pai, pai);
+    });
+
+    test('pelo pedido selado de enviar também chegam, e o autor segue sendo o '
+        'da chave', () {
+      final caixa = _caixa();
+      final r = RespostaDoEnvio.ler(
+        caixa.responder(
+          autor: 'k-ana',
+          pedido: PedidoDaCaixa.enviar(
+            tipo: TipoDeEnvio.obra,
+            id: 'santo',
+            conteudo: _cho,
+            hash: hash,
+            pai: pai,
+          ),
+        ),
+      )!;
+      expect(r.ok, isTrue);
+      final item = caixa.porN(1)!;
+      expect(item.hash, hash);
+      expect(item.pai, pai);
+      expect(item.autor, 'k-ana');
+    });
+
+    test(
+      'sem os campos (um aparelho antigo) a obra é aceita do mesmo jeito',
+      () {
+        final caixa = _caixa();
+        final r = caixa.guardar(
+          autor: 'k-ana',
+          tipo: TipoDeEnvio.obra,
+          id: 'santo',
+          conteudo: _cho,
+        );
+        expect(r.ok, isTrue);
+        expect(caixa.porN(1)!.hash, isNull);
+        expect(caixa.porN(1)!.pai, isNull);
+        final json =
+            jsonDecode(
+                  caixa.responder(
+                    autor: 'k-beto',
+                    pedido: PedidoDaCaixa.pedir(n: 1),
+                  ),
+                )
+                as Map<String, dynamic>;
+        expect(
+          (json['item'] as Map<String, dynamic>).containsKey('hash'),
+          isFalse,
+          reason: 'o formato antigo segue o mesmo',
+        );
+      },
+    );
+
+    for (final c in <({String nome, String valor})>[
+      (nome: 'maiúsculas', valor: 'A1' * 32),
+      (nome: 'curto demais', valor: 'a1' * 31),
+      (nome: 'comprido demais', valor: 'a1' * 33),
+      (nome: 'não é hexadecimal', valor: 'zz' * 32),
+      (nome: 'um caminho', valor: '../' * 21 + 'x'),
+      (nome: 'vazio', valor: ''),
+    ]) {
+      test('um valor que não é uma identidade de revisão ($c.nome) é como se '
+          'não tivesse vindo, e a obra é aceita', () {
+        final caixa = _caixa();
+        final r = caixa.guardar(
+          autor: 'k-ana',
+          tipo: TipoDeEnvio.obra,
+          id: 'santo',
+          conteudo: _cho,
+          hash: c.valor,
+          pai: c.valor,
+        );
+        expect(r.ok, isTrue);
+        expect(caixa.porN(1)!.hash, isNull);
+        expect(caixa.porN(1)!.pai, isNull);
+      });
+    }
+
+    test('um valor que não é texto (pelo pedido) também é descartado', () {
+      final caixa = _caixa();
+      final resposta =
+          jsonDecode(
+                caixa.responder(
+                  autor: 'k-ana',
+                  pedido: jsonEncode(<String, Object?>{
+                    'v': 1,
+                    'op': 'enviar',
+                    'tipo': 'obra',
+                    'id': 'santo',
+                    'cho': _cho,
+                    'hash': 7,
+                    'pai': <String>[pai],
+                  }),
+                ),
+              )
+              as Map<String, dynamic>;
+      expect(resposta['ok'], isTrue);
+      expect(caixa.porN(1)!.hash, isNull);
+      expect(caixa.porN(1)!.pai, isNull);
+    });
+
+    test('o evento não tem ascendência: os campos são descartados', () {
+      final caixa = _caixa();
+      caixa.guardar(
+        autor: 'k-ana',
+        tipo: TipoDeEnvio.evento,
+        id: 'domingo',
+        conteudo: '{"nome":"Domingo"}',
+        hash: hash,
+        pai: pai,
+      );
+      expect(caixa.porN(1)!.hash, isNull);
+      expect(caixa.porN(1)!.pai, isNull);
+    });
+
+    test('a lista não os leva: só o item, com o texto', () {
+      final caixa = _caixa();
+      caixa.guardar(
+        autor: 'k-ana',
+        tipo: TipoDeEnvio.obra,
+        id: 'santo',
+        conteudo: _cho,
+        hash: hash,
+        pai: pai,
+      );
+      final json =
+          jsonDecode(
+                caixa.responder(
+                  autor: 'k-beto',
+                  pedido: PedidoDaCaixa.listar(desde: 0),
+                ),
+              )
+              as Map<String, dynamic>;
+      final item =
+          (json['itens'] as List<dynamic>).single as Map<String, dynamic>;
+      expect(item.containsKey('hash'), isFalse);
+      expect(item.containsKey('pai'), isFalse);
+    });
+
+    test('a versão nova do mesmo autor leva a ascendência nova', () {
+      final caixa = _caixa();
+      caixa.guardar(
+        autor: 'k-ana',
+        tipo: TipoDeEnvio.obra,
+        id: 'santo',
+        conteudo: _cho,
+        hash: hash,
+        pai: pai,
+      );
+      final r = caixa.guardar(
+        autor: 'k-ana',
+        tipo: TipoDeEnvio.obra,
+        id: 'santo',
+        conteudo: '$_cho[G]mais\n',
+        hash: 'c3' * 32,
+        pai: hash,
+      );
+      expect(r.ok, isTrue);
+      final item = caixa.porN(r.n!)!;
+      expect(item.hash, 'c3' * 32);
+      expect(item.pai, hash);
     });
   });
 }

@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/main.dart';
 import 'package:kentron_app/src/rust/banda.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
+import 'package:kentron_app/src/rust/revisoes.dart' show ClasseDaRecebida;
 import 'package:kentron_app/src/stage/banda_no_app.dart';
 import 'package:kentron_app/src/stage/banda_page.dart';
 import 'package:kentron_app/src/stage/cifras_da_banda.dart';
@@ -117,14 +118,52 @@ void main() {
       expect(find.text("The band's"), findsOneWidget);
       expect(
         find.text(
-          'If you use the band\'s, yours is kept as a copy in the library.',
+          'If you use the band\'s, yours stays in the chart\'s history, '
+          'and you can go back to it.',
         ),
         findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('banda-decidir-parentesco')),
+        findsNothing,
+        reason: 'sem classe, não se afirma de onde a da banda partiu',
       );
       expect(cifras.chamadas, <String>[
         'minha:quao-grande',
       ], reason: 'só leu a dele; nada foi decidido');
     });
+
+    for (final c in <({ClasseDaRecebida classe, String frase})>[
+      (
+        classe: ClasseDaRecebida.atualizacao,
+        frase: 'It comes from the chart you use: it is an update of it.',
+      ),
+      (
+        classe: ClasseDaRecebida.outroCaminho,
+        frase: 'It does not come from the chart you use: it is another path.',
+      ),
+    ]) {
+      testWidgets('diz de onde a da banda partiu: ${c.classe.name}', (
+        tester,
+      ) async {
+        final cifras = CifrasFalsas()
+          ..minhasVersoes['quao-grande'] = _minha
+          ..mostrar(
+            retidas: <Recebido>[
+              recebidoDe(
+                'quao-grande',
+                DestinoDoRecebido.retida,
+                autor: 'bb22',
+                classe: c.classe,
+              ),
+            ],
+          );
+        await _montar(tester, _numaBanda(cifras));
+        await _abrir(tester, 'quao-grande');
+
+        expect(_texto(tester, 'banda-decidir-parentesco'), c.frase);
+      });
+    }
 
     testWidgets('quando o músico já não tem a dele, diz isso e não promete '
         'cópia', (tester) async {
@@ -236,9 +275,9 @@ void main() {
             saiDaLista: true,
           ),
           (
-            nome: 'sem a dele para guardar',
+            nome: 'a dele continua no histórico (obra, sem cópia)',
             decisao: const DecisaoAplicada(ResultadoDaTroca.trocada),
-            frase: 'Used the band\'s.',
+            frase: 'Used the band\'s. Yours stays in the chart\'s history.',
             saiDaLista: true,
           ),
           (
@@ -286,6 +325,31 @@ void main() {
         );
       });
     }
+
+    testWidgets(
+      '"Keep mine" que não se grava diz que falhou, e o item segue na '
+      'lista',
+      (tester) async {
+        final cifras = CifrasFalsas()
+          ..minhasVersoes['quao-grande'] = _minha
+          ..falharCom = StateError('disco cheio')
+          ..mostrar(retidas: <Recebido>[_retida('quao-grande')]);
+        await _montar(tester, _numaBanda(cifras));
+        await _abrir(tester, 'quao-grande');
+
+        await _tocar(tester, 'banda-decidir-manter');
+
+        expect(
+          find.text('Could not switch. Yours stays as it was.'),
+          findsOneWidget,
+        );
+        expect(find.text('Kept yours.'), findsNothing);
+        expect(
+          find.byKey(const Key('banda-decidir-obra-quao-grande')),
+          findsOne,
+        );
+      },
+    );
 
     testWidgets('uma exceção ao trocar vira aviso, e o item segue na lista', (
       tester,
@@ -367,6 +431,18 @@ void main() {
         'Culto de domingo\nCharts: santo',
       );
       expect(find.textContaining('song_id'), findsNothing);
+      expect(
+        find.text(
+          "If you use the band's, yours is kept as a copy in the library.",
+        ),
+        findsOneWidget,
+        reason: 'o evento ainda guarda a dele numa cópia',
+      );
+      expect(
+        find.textContaining("stays in the chart's history"),
+        findsNothing,
+        reason: 'o histórico é da cifra da obra, não do evento',
+      );
     });
   });
 

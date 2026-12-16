@@ -3,6 +3,7 @@
 library;
 
 import 'package:flutter/foundation.dart';
+import 'package:kentron_app/src/rust/revisoes.dart' show ClasseDaRecebida;
 import 'package:kentron_app/src/stage/cifras_da_banda.dart';
 import 'package:kentron_app/src/stage/cifras_recebidas.dart';
 import 'package:kentron_app/src/stage/cifras_sincronizadas.dart';
@@ -106,8 +107,9 @@ class CifrasFalsas extends ChangeNotifier implements CifrasDaBanda {
   }
 
   @override
-  void manterMinha(Recebido r) {
+  Future<void> manterMinha(Recebido r) async {
     chamadas.add('manter:${r.envio.id}');
+    _talvezFalhar();
     retidas = <Recebido>[
       for (final Recebido x in retidas)
         if (x != r) x,
@@ -122,6 +124,7 @@ Recebido recebidoDe(
   DestinoDoRecebido destino, {
   String autor = 'cc33',
   TipoDeEnvio tipo = TipoDeEnvio.obra,
+  ClasseDaRecebida? classe,
 }) => Recebido(
   envio: EnvioDeCifra(
     n: 1,
@@ -133,4 +136,5 @@ Recebido recebidoDe(
     bytes: 10,
   ),
   destino: destino,
+  classe: classe,
 );

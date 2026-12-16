@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
+import 'package:kentron_app/src/rust/revisoes.dart';
 import 'package:kentron_app/src/stage/cifras_da_banda.dart';
 import 'package:kentron_app/src/stage/cifras_recebidas.dart';
 
@@ -14,10 +15,14 @@ abstract interface class FonteDeCifras {
 
 /// Para onde o aparelho manda o que o músico escolheu enviar.
 abstract interface class DestinoDeCifras {
+  /// [hash] e [pai] são a identidade da revisão que se manda e a de que ela partiu
+  /// (ADR-0040, fatia 4): só as obras os têm, e quem recebe não os toma por prova.
   Future<RespostaDoEnvio> enviar({
     required TipoDeEnvio tipo,
     required String id,
     required String conteudo,
+    String? hash,
+    String? pai,
   });
 }
 
@@ -51,12 +56,20 @@ class CanalDaCaixa implements FonteDeCifras, DestinoDeCifras {
     required TipoDeEnvio tipo,
     required String id,
     required String conteudo,
+    String? hash,
+    String? pai,
   }) async {
     final recusa = validarEnvio(tipo: tipo, id: id, conteudo: conteudo);
     if (recusa != null) return RespostaDoEnvio.recusado(recusa);
     return RespostaDoEnvio.ler(
           await conversar(
-            PedidoDaCaixa.enviar(tipo: tipo, id: id, conteudo: conteudo),
+            PedidoDaCaixa.enviar(
+              tipo: tipo,
+              id: id,
+              conteudo: conteudo,
+              hash: hash,
+              pai: pai,
+            ),
           ),
         ) ??
         _incoerente();
@@ -94,9 +107,11 @@ class SincronizadorDeCifras extends ChangeNotifier {
   final List<Recebido> _novas = <Recebido>[];
   final Map<String, Recebido> _retidas = <String, Recebido>{};
 
-  /// O que o músico escolheu **manter a dele**, por entrada, com o texto da banda
-  /// que ele viu: a mesma versão da banda não volta a ficar retida enquanto o
-  /// app está aberto; uma versão **diferente** volta a perguntar.
+  /// O que o músico escolheu **manter o dele**, por entrada, com o texto da banda
+  /// que ele viu — **só os eventos**: a obra grava a decisão no histórico dela
+  /// (ADR-0040), então esta lista em memória não a representa. A mesma versão da
+  /// banda não volta a ficar retida enquanto o app está aberto; uma versão
+  /// **diferente** volta a perguntar.
   final Map<String, String> _mantidas = <String, String>{};
   final Map<int, EnvioDeCifra> _aguardando = <int, EnvioDeCifra>{};
 
@@ -193,11 +208,18 @@ class SincronizadorDeCifras extends ChangeNotifier {
     return d;
   }
 
-  /// O músico escolheu **manter a dele**: sai da lista, nada é gravado, e a mesma
-  /// versão da banda não volta a perguntar.
-  void manterMinha(Recebido r) {
+  /// O músico escolheu **manter a dele**: sai da lista e a mesma versão da banda não
+  /// volta a perguntar. Na obra a decisão **fica gravada** no histórico dela (a revisão
+  /// da banda continua lá, decidida), então vale também depois de fechar o app; no
+  /// evento, que não tem histórico, vale enquanto o app está aberto. Se não deu para
+  /// gravar a decisão, o erro sobe e o item **fica** na lista.
+  Future<void> manterMinha(Recebido r) async {
     final chave = _chaveDe(r.envio);
-    _mantidas[chave] = r.envio.conteudo;
+    if (r.envio.tipo == TipoDeEnvio.obra) {
+      await aplicador.manterDaBanda(r.envio);
+    } else {
+      _mantidas[chave] = r.envio.conteudo;
+    }
     if (_retidas.remove(chave) != null) notifyListeners();
   }
 
@@ -252,9 +274,10 @@ abstract interface class CifrasDaBanda implements Listenable {
     required String sufixoDaCopia,
   });
 
-  /// O músico escolheu **manter a dele**: nada é gravado e a mesma versão da
-  /// banda não volta a perguntar enquanto o app está aberto.
-  void manterMinha(Recebido r);
+  /// O músico escolheu **manter a dele**: a em uso não muda e a mesma versão da
+  /// banda não volta a perguntar. Na obra a decisão fica gravada no histórico; no
+  /// evento vale enquanto o app está aberto. Falha se não deu para gravar.
+  Future<void> manterMinha(Recebido r);
 
   /// Manda a obra [id] da biblioteca à banda.
   Future<RespostaDoEnvio> enviarObra(String id);
@@ -296,7 +319,13 @@ class CifrasDaBandaNoApp extends ChangeNotifier implements CifrasDaBanda {
     required this.diretorioBase,
     this.intervalo = const Duration(seconds: 30),
     AplicadorDeCifras? aplicador,
-  }) : _sincronizador = SincronizadorDeCifras(
+    Future<HistoricoDaCifra> Function({
+      required String baseDir,
+      required String id,
+    })?
+    historico,
+  }) : _historico = historico ?? listarRevisoesDaCifra,
+       _sincronizador = SincronizadorDeCifras(
          fonte: fonte,
          aplicador:
              aplicador ?? AplicadorDeCifras(diretorioBase: diretorioBase),
@@ -311,6 +340,11 @@ class CifrasDaBandaNoApp extends ChangeNotifier implements CifrasDaBanda {
   final String diretorioBase;
   final Duration intervalo;
   final SincronizadorDeCifras _sincronizador;
+  final Future<HistoricoDaCifra> Function({
+    required String baseDir,
+    required String id,
+  })
+  _historico;
   Timer? _relogio;
   String? _erro;
   bool _fechada = false;
@@ -361,12 +395,38 @@ class CifrasDaBandaNoApp extends ChangeNotifier implements CifrasDaBanda {
   }) => _sincronizador.usarDaBanda(r, sufixoDaCopia: sufixoDaCopia);
 
   @override
-  void manterMinha(Recebido r) => _sincronizador.manterMinha(r);
+  Future<void> manterMinha(Recebido r) => _sincronizador.manterMinha(r);
 
   @override
   Future<RespostaDoEnvio> enviarObra(String id) async {
     final texto = await carregarDaBiblioteca(baseDir: diretorioBase, id: id);
-    return destino.enviar(tipo: TipoDeEnvio.obra, id: id, conteudo: texto);
+    // O que se manda é a cifra **em uso**, com a identidade dela e a revisão de que
+    // partiu (ADR-0040, fatia 4): é o que deixa quem recebe dizer "atualização da
+    // sua" ou "outro caminho". Obra sem histórico (ou histórico que não leu) manda
+    // como antes: quem recebe a trata como outro caminho.
+    String? hash;
+    String? pai;
+    try {
+      final h = await _historico(baseDir: diretorioBase, id: id);
+      final emUso = h.emUso;
+      if (emUso != null) {
+        hash = emUso;
+        pai = h.revisoes
+            .where((RevisaoDaCifra r) => r.rev == emUso)
+            .firstOrNull
+            ?.pai;
+      }
+    } on Object {
+      hash = null;
+      pai = null;
+    }
+    return destino.enviar(
+      tipo: TipoDeEnvio.obra,
+      id: id,
+      conteudo: texto,
+      hash: hash,
+      pai: pai,
+    );
   }
 
   @override

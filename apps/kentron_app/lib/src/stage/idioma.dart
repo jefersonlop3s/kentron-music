@@ -45,13 +45,26 @@ Future<Locale?> carregarIdioma({String? raiz}) async {
   }
 }
 
-/// Grava a escolha. `null` remove a chave (volta a seguir o sistema).
+/// Grava a escolha. `null` remove a chave (volta a seguir o sistema). **As outras
+/// chaves do arquivo ficam como estavam** (o sistema de notação, os acidentes, a
+/// opção da banda): trocar o idioma não pode apagar o que o músico ajustou.
 Future<void> salvarIdioma(Locale? idioma, {String? raiz}) async {
   final arquivo = arquivoDeAjustes(raiz: raiz);
   await arquivo.parent.create(recursive: true);
-  final json = <String, Object?>{
-    if (idioma != null) 'idioma': idioma.languageCode,
-  };
+  final json = <String, Object?>{};
+  if (arquivo.existsSync()) {
+    try {
+      final lido = jsonDecode(await arquivo.readAsString());
+      if (lido is Map<String, dynamic>) json.addAll(lido);
+    } on Object {
+      // arquivo corrompido: recomeça só com o idioma, sem derrubar o app
+    }
+  }
+  if (idioma != null) {
+    json['idioma'] = idioma.languageCode;
+  } else {
+    json.remove('idioma');
+  }
   await arquivo.writeAsString(
     '${const JsonEncoder.withIndent('  ').convert(json)}\n',
   );

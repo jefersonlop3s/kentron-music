@@ -25,6 +25,15 @@ const int caixaMaximaDeBytes = 512 * 1024;
 /// passar do quadro cifrado.
 const int paginaDaLista = 24;
 
+/// Uma identidade de revisão da cifra: o sha256 do texto, 64 dígitos hexadecimais
+/// minúsculos. É o que o `hash` e o `pai` do envio precisam ser para valerem.
+final RegExp _padraoDeRev = RegExp(r'^[0-9a-f]{64}$');
+
+/// A [rev] quando tem a forma de uma identidade de revisão; `null` quando não tem
+/// (o campo é **aditivo**: um valor que não serve é como se não tivesse vindo).
+String? revDeEnvio(Object? rev) =>
+    rev is String && _padraoDeRev.hasMatch(rev) ? rev : null;
+
 /// O id de obra ou de evento que a caixa aceita: um nome de arquivo simples,
 /// sem barra, sem espaço, sem ponto na frente. É **mais estreito** que o da
 /// biblioteca de propósito: o que a caixa recusa o músico vê, o que ela aceitaria
@@ -82,6 +91,8 @@ class EnvioDeCifra {
     required this.autor,
     required this.emMs,
     required this.bytes,
+    this.hash,
+    this.pai,
   });
 
   /// A numeração da caixa: só cresce, mesmo quando uma entrada sai.
@@ -95,6 +106,15 @@ class EnvioDeCifra {
   final int emMs;
   final int bytes;
 
+  /// A identidade da revisão que quem mandou diz estar mandando (ADR-0040, fatia 4):
+  /// uma **declaração**, não uma prova — quem recebe recalcula o hash do texto. Só as
+  /// obras a têm. `null` no envio de um aparelho antigo.
+  final String? hash;
+
+  /// A revisão de que a que foi mandada partiu, segundo quem mandou. Serve para quem
+  /// recebe dizer se é uma atualização da cifra dele ou outro caminho.
+  final String? pai;
+
   Map<String, Object?> paraJson({bool comConteudo = true}) => <String, Object?>{
     'n': n,
     'tipo': tipo.codigo,
@@ -102,6 +122,10 @@ class EnvioDeCifra {
     'autor': autor,
     'em': emMs,
     'bytes': bytes,
+    // A lista (sem conteúdo) é só o índice: a identidade e a ascendência viajam com o
+    // texto, no pedido do item, e não pesam nas páginas da lista.
+    if (comConteudo && hash != null) 'hash': hash,
+    if (comConteudo && pai != null) 'pai': pai,
     if (comConteudo) 'cho': conteudo,
   };
 }
@@ -158,6 +182,8 @@ MotivoDaRecusa? validarEnvio({
       autor: 'f' * 64,
       emMs: 9999999999999,
       bytes: cifraMaximaEmBytes,
+      hash: 'f' * 64,
+      pai: 'f' * 64,
     ).paraJson(),
   });
   if (utf8.encode(pior).length > quadroDeCifraMaximo) {
@@ -181,12 +207,16 @@ abstract final class PedidoDaCaixa {
     required TipoDeEnvio tipo,
     required String id,
     required String conteudo,
+    String? hash,
+    String? pai,
   }) => jsonEncode(<String, Object?>{
     'v': 1,
     'op': 'enviar',
     'tipo': tipo.codigo,
     'id': id,
     'cho': conteudo,
+    if (hash != null) 'hash': hash,
+    if (pai != null) 'pai': pai,
   });
 
   /// Tudo o que a caixa recebeu **depois** da numeração [desde] (0 = tudo).
@@ -382,6 +412,8 @@ class RespostaDoItem {
         autor: autor,
         emMs: em,
         bytes: bytes,
+        hash: revDeEnvio(bruto['hash']),
+        pai: revDeEnvio(bruto['pai']),
       ),
     );
   }
@@ -435,9 +467,15 @@ class CaixaDeCifras {
     required TipoDeEnvio tipo,
     required String id,
     required String conteudo,
+    String? hash,
+    String? pai,
   }) {
     final recusa = validarEnvio(tipo: tipo, id: id, conteudo: conteudo);
     if (recusa != null) return RespostaDoEnvio.recusado(recusa);
+    // `hash` e `pai` são declarações aditivas das obras: o que não tem a forma de
+    // uma revisão (ou vem num evento) é como se não tivesse vindo.
+    final hashValido = tipo == TipoDeEnvio.obra ? revDeEnvio(hash) : null;
+    final paiValido = tipo == TipoDeEnvio.obra ? revDeEnvio(pai) : null;
     final anterior = _itens
         .where(
           (EnvioDeCifra e) => e.autor == autor && e.tipo == tipo && e.id == id,
@@ -461,6 +499,8 @@ class CaixaDeCifras {
         autor: autor,
         emMs: _agora(),
         bytes: tamanho,
+        hash: hashValido,
+        pai: paiValido,
       ),
     );
     _bytes += tamanho;
@@ -501,6 +541,8 @@ class CaixaDeCifras {
           tipo: tipo,
           id: id,
           conteudo: cho,
+          hash: revDeEnvio(json['hash']),
+          pai: revDeEnvio(json['pai']),
         ).codificar();
       case 'listar':
         final desde = json['desde'];

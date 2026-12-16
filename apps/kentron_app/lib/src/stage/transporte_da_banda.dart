@@ -937,12 +937,20 @@ class TransporteDoMembro extends _TransporteUdp {
     required TipoDeEnvio tipo,
     required String id,
     required String conteudo,
+    String? hash,
+    String? pai,
   }) async {
     final recusa = validarEnvio(tipo: tipo, id: id, conteudo: conteudo);
     if (recusa != null) return RespostaDoEnvio.recusado(recusa);
     final resposta = RespostaDoEnvio.ler(
       await conversarComAsCifras(
-        PedidoDaCaixa.enviar(tipo: tipo, id: id, conteudo: conteudo),
+        PedidoDaCaixa.enviar(
+          tipo: tipo,
+          id: id,
+          conteudo: conteudo,
+          hash: hash,
+          pai: pai,
+        ),
       ),
     );
     if (resposta == null) {

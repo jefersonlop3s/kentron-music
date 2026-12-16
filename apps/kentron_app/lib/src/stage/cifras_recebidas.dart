@@ -9,9 +9,10 @@ import 'package:kentron_app/src/stage/cifras_da_banda.dart';
 ///
 /// - obra que o aparelho não tem: entra na biblioteca, com o texto **como veio**
 ///   (a origem e o escopo da letra seguem nele);
-/// - obra que o aparelho já tem, igual: nada acontece;
-/// - obra que o aparelho já tem, diferente: **fica retida**, e a biblioteca não
-///   muda; quem decide é o músico;
+/// - obra que o aparelho já tem, igual (ou que já é uma revisão dela): nada acontece;
+/// - obra que o aparelho já tem, diferente: **fica retida**. A cifra da banda
+///   **entra no histórico da obra** (origem `banda`, autor = a chave do par), mas a
+///   em uso não muda; quem decide qual fica em uso é o músico (ADR-0040, fatia 4);
 /// - evento: só entra com **todas** as obras dele já na biblioteca (o núcleo
 ///   recusa o evento que aponta para obra que não existe); sem elas, aguarda.
 enum DestinoDoRecebido {
@@ -21,7 +22,8 @@ enum DestinoDoRecebido {
   /// O aparelho já tinha exatamente isto.
   igual,
 
-  /// O aparelho tem **outra** versão: a recebida não foi aplicada.
+  /// O aparelho tem **outra** versão: a recebida está no histórico da obra, e **não
+  /// é a em uso**.
   retida,
 
   /// Um evento cujas obras ainda não estão todas na biblioteca.
@@ -37,10 +39,20 @@ class Recebido {
     required this.destino,
     this.faltam = const <String>[],
     this.erro,
+    this.rev,
+    this.classe,
   });
 
   final EnvioDeCifra envio;
   final DestinoDoRecebido destino;
+
+  /// Das obras: a identidade da revisão que o núcleo calculou (não a que a banda
+  /// declarou).
+  final String? rev;
+
+  /// Das obras: o que a cifra é para a obra do músico. [ClasseDaRecebida.atualizacao]
+  /// parte da cifra que ele usa; [ClasseDaRecebida.outroCaminho] não parte.
+  final ClasseDaRecebida? classe;
 
   /// Para [DestinoDoRecebido.aguardaObras]: os ids que o evento pede e o
   /// aparelho não tem.
@@ -53,7 +65,8 @@ class Recebido {
 /// O que aconteceu quando o músico escolheu **usar a versão da banda** no lugar
 /// da dele (ADR-0039 §5).
 enum ResultadoDaTroca {
-  /// A versão da banda está no lugar da dele; a dele ficou guardada ([copia]).
+  /// A versão da banda está no lugar da dele. Na obra, a dele segue no histórico da
+  /// cifra; no evento, ficou guardada numa cópia ([DecisaoAplicada.copia]).
   trocada,
 
   /// O aparelho já tinha exatamente a da banda: nada a trocar.
@@ -243,32 +256,6 @@ List<AtribuicaoAgenda>? _atribuicoes(Object? bruto) {
   return saida;
 }
 
-/// A cifra que a banda mandou entra na biblioteca com a origem `banda`
-/// (ADR-0040): a cifra que a obra tinha continua no histórico dela.
-Future<void> _salvarDaBanda({
-  required String baseDir,
-  required String id,
-  required String chordpro,
-}) => salvarNaBiblioteca(
-  baseDir: baseDir,
-  id: id,
-  chordpro: chordpro,
-  origem: OrigemDaCifra.banda,
-);
-
-/// O mesmo, para a obra que o aparelho já tem (a que a banda mandou vira a em uso
-/// por decisão do músico).
-Future<SongSummary> _salvarTextoDaBanda({
-  required String baseDir,
-  required String id,
-  required String chordpro,
-}) async => (await salvarCifraTexto(
-  baseDir: baseDir,
-  id: id,
-  chordpro: chordpro,
-  origem: OrigemDaCifra.banda,
-)).resumo;
-
 /// Grava o que a banda mandou na biblioteca e na agenda do aparelho. As funções
 /// da ponte entram por parâmetro só para o teste poder trocá-las; o padrão é a
 /// ponte de verdade.
@@ -278,12 +265,29 @@ class AplicadorDeCifras {
     Future<List<SongSummary>> Function({required String baseDir})? listar,
     Future<String> Function({required String baseDir, required String id})?
     carregar,
-    Future<void> Function({
+    Future<RecebidaDaBanda> Function({
       required String baseDir,
       required String id,
       required String chordpro,
+      required String autor,
+      String? hash,
+      String? pai,
+      required bool aceitarAtualizacao,
     })?
-    salvar,
+    receber,
+    Future<HistoricoDaCifra> Function({
+      required String baseDir,
+      required String id,
+      required String rev,
+    })?
+    usarRevisao,
+    Future<HistoricoDaCifra> Function({
+      required String baseDir,
+      required String id,
+      required String rev,
+    })?
+    manterRevisao,
+    Future<bool> Function()? aceitarAtualizacao,
     Future<List<EventoAgenda>> Function({required String baseDir})?
     listarEventos,
     Future<EventoAgenda> Function({
@@ -296,36 +300,59 @@ class AplicadorDeCifras {
       required List<ParticipanteAgenda> participantes,
     })?
     salvarEvento,
-    Future<SongSummary> Function({
-      required String baseDir,
-      required String id,
-      required String chordpro,
-    })?
-    salvarTexto,
-    Future<SongSummary> Function({
-      required String baseDir,
-      required String id,
-      required String titulo,
-    })?
-    renomear,
   }) : _listar = listar ?? listarBiblioteca,
        _carregar = carregar ?? carregarDaBiblioteca,
-       _salvar = salvar ?? _salvarDaBanda,
+       _receber = receber ?? receberCifraDaBanda,
+       _usarRevisao = usarRevisao ?? usarRevisaoDaCifra,
+       _manterRevisao = manterRevisao ?? manterRevisaoDaCifra,
+       _aceitarAtualizacao = aceitarAtualizacao ?? _nuncaAceitaSozinha,
        _listarEventos = listarEventos ?? listarAgenda,
-       _salvarEvento = salvarEvento ?? salvarEventoAgenda,
-       _salvarTexto = salvarTexto ?? _salvarTextoDaBanda,
-       _renomear = renomear ?? renomearObra;
+       _salvarEvento = salvarEvento ?? salvarEventoAgenda;
+
+  /// O padrão do ponto 5 da ADR-0040: a atualização que parte da cifra do músico
+  /// **não entra em uso sozinha**, a não ser que ele ligue a opção.
+  static Future<bool> _nuncaAceitaSozinha() async => false;
 
   final String diretorioBase;
   final Future<List<SongSummary>> Function({required String baseDir}) _listar;
   final Future<String> Function({required String baseDir, required String id})
   _carregar;
-  final Future<void> Function({
+  final Future<RecebidaDaBanda> Function({
     required String baseDir,
     required String id,
     required String chordpro,
+    required String autor,
+    String? hash,
+    String? pai,
+    required bool aceitarAtualizacao,
   })
-  _salvar;
+  _receber;
+  final Future<HistoricoDaCifra> Function({
+    required String baseDir,
+    required String id,
+    required String rev,
+  })
+  _usarRevisao;
+  final Future<HistoricoDaCifra> Function({
+    required String baseDir,
+    required String id,
+    required String rev,
+  })
+  _manterRevisao;
+
+  /// Se o músico escolheu aceitar sozinha a atualização que parte da cifra dele.
+  /// Lida **a cada recebimento**: ligar ou desligar a opção vale na hora, e uma
+  /// leitura que falha é "desligada" (na dúvida, a banda pergunta).
+  final Future<bool> Function() _aceitarAtualizacao;
+
+  Future<bool> _aceitaSozinha() async {
+    try {
+      return await _aceitarAtualizacao();
+    } on Object {
+      return false;
+    }
+  }
+
   final Future<List<EventoAgenda>> Function({required String baseDir})
   _listarEventos;
   final Future<EventoAgenda> Function({
@@ -338,22 +365,6 @@ class AplicadorDeCifras {
     required List<ParticipanteAgenda> participantes,
   })
   _salvarEvento;
-
-  /// Troca só a cifra da obra e **mantém a versão** dela (a gravação vinculada,
-  /// o intérprete): é o que a decisão do músico usa, no lugar do `salvar`, que
-  /// recomeçaria a versão.
-  final Future<SongSummary> Function({
-    required String baseDir,
-    required String id,
-    required String chordpro,
-  })
-  _salvarTexto;
-  final Future<SongSummary> Function({
-    required String baseDir,
-    required String id,
-    required String titulo,
-  })
-  _renomear;
 
   /// Aplica uma entrada que veio da banda. Nunca lança por causa do conteúdo:
   /// o que não serve volta como [DestinoDoRecebido.recusada].
@@ -400,23 +411,42 @@ class AplicadorDeCifras {
     for (final SongSummary o in await _obrasDaBiblioteca()) o.id,
   };
 
+  /// Entrega a cifra ao núcleo, que a **põe no histórico** (origem `banda`, autor = a
+  /// chave do par que a mandou) e diz o que ela é para a obra do músico. O que a banda
+  /// declara de si (`hash`, `pai`) o núcleo confere: aqui só se repassa.
+  Future<RecebidaDaBanda> _entregar(
+    EnvioDeCifra envio, {
+    required bool aceitarSozinha,
+  }) => _receber(
+    baseDir: diretorioBase,
+    id: envio.id,
+    chordpro: envio.conteudo,
+    autor: envio.autor,
+    hash: envio.hash,
+    pai: envio.pai,
+    aceitarAtualizacao: aceitarSozinha,
+  );
+
   Future<Recebido> _aplicarObra(EnvioDeCifra envio) async {
-    final ids = await _idsDasObras();
-    if (ids.contains(envio.id)) {
-      final atual = await _carregar(baseDir: diretorioBase, id: envio.id);
-      return Recebido(
-        envio: envio,
-        destino: atual == envio.conteudo
-            ? DestinoDoRecebido.igual
-            : DestinoDoRecebido.retida,
-      );
-    }
-    await _salvar(
-      baseDir: diretorioBase,
-      id: envio.id,
-      chordpro: envio.conteudo,
+    final r = await _entregar(envio, aceitarSozinha: await _aceitaSozinha());
+    Recebido como(DestinoDoRecebido destino, {String? erro}) => Recebido(
+      envio: envio,
+      destino: destino,
+      rev: r.rev,
+      classe: r.classe,
+      erro: erro,
     );
-    return Recebido(envio: envio, destino: DestinoDoRecebido.nova);
+    return switch (r.classe) {
+      ClasseDaRecebida.nova ||
+      ClasseDaRecebida.atualizadaSozinha => como(DestinoDoRecebido.nova),
+      ClasseDaRecebida.jaTinha => como(DestinoDoRecebido.igual),
+      ClasseDaRecebida.atualizacao ||
+      ClasseDaRecebida.outroCaminho => como(DestinoDoRecebido.retida),
+      ClasseDaRecebida.semCifra => como(
+        DestinoDoRecebido.recusada,
+        erro: 'o texto não tem cifra',
+      ),
+    };
   }
 
   Future<Recebido> _aplicarEvento(EnvioDeCifra envio) async {
@@ -499,10 +529,13 @@ class AplicadorDeCifras {
     }
   }
 
-  /// O músico escolheu **usar a versão da banda** (ADR-0039 §5): a dele é
-  /// guardada antes, numa cópia de título `"<título> <sufixoDaCopia>"` e id
-  /// `<id>-minha`, e só então a da banda ocupa o lugar. Nunca troca em silêncio e
-  /// nunca deixa o músico sem a dele: se a troca falha, a dele segue onde estava.
+  /// O músico escolheu **usar a versão da banda** (ADR-0039 §5). Nunca troca em
+  /// silêncio e nunca deixa o músico sem a dele.
+  ///
+  /// Na **obra**, a da banda já está no histórico (ADR-0040): usar é mover o ponteiro
+  /// da cifra em uso, e a dele continua lá, a um toque de distância; não há cópia.
+  /// No **evento**, que não tem histórico, a dele é guardada antes numa cópia de
+  /// título `"<título> <sufixoDaCopia>"` e id `<id>-minha`.
   Future<DecisaoAplicada> usarDaBanda(
     EnvioDeCifra envio, {
     required String sufixoDaCopia,
@@ -519,7 +552,7 @@ class AplicadorDeCifras {
     }
     try {
       return switch (envio.tipo) {
-        TipoDeEnvio.obra => await _trocarObra(envio, sufixoDaCopia),
+        TipoDeEnvio.obra => await _trocarObra(envio),
         TipoDeEnvio.evento => await _trocarEvento(envio, sufixoDaCopia),
       };
     } on Object catch (erro) {
@@ -527,56 +560,43 @@ class AplicadorDeCifras {
     }
   }
 
-  Future<DecisaoAplicada> _trocarObra(
-    EnvioDeCifra envio,
-    String sufixoDaCopia,
-  ) async {
-    final obras = await _obrasDaBiblioteca();
-    final minha = obras.where((SongSummary o) => o.id == envio.id).firstOrNull;
-    if (minha == null) {
-      // O músico já não tem a obra (apagou depois de a banda mandar): a da banda
-      // entra como obra nova e não há o que guardar.
-      await _salvar(
-        baseDir: diretorioBase,
-        id: envio.id,
-        chordpro: envio.conteudo,
-      );
-      return const DecisaoAplicada(ResultadoDaTroca.trocada);
+  Future<DecisaoAplicada> _trocarObra(EnvioDeCifra envio) async {
+    // O núcleo põe a da banda no histórico se ainda não está (uma obra que o músico
+    // apagou depois de a banda mandar volta como nova) e diz onde ela está.
+    final r = await _entregar(envio, aceitarSozinha: false);
+    switch (r.classe) {
+      case ClasseDaRecebida.semCifra:
+        return const DecisaoAplicada.falhou('o texto não tem cifra');
+      case ClasseDaRecebida.nova || ClasseDaRecebida.atualizadaSozinha:
+        return const DecisaoAplicada(ResultadoDaTroca.trocada);
+      case ClasseDaRecebida.jaTinha when r.emUso:
+        return const DecisaoAplicada(ResultadoDaTroca.jaIgual);
+      case ClasseDaRecebida.jaTinha ||
+          ClasseDaRecebida.atualizacao ||
+          ClasseDaRecebida.outroCaminho:
+        await _usarRevisao(baseDir: diretorioBase, id: envio.id, rev: r.rev);
+        return const DecisaoAplicada(ResultadoDaTroca.trocada);
     }
-    final atual = await _carregar(baseDir: diretorioBase, id: envio.id);
-    if (atual == envio.conteudo) {
-      return const DecisaoAplicada(ResultadoDaTroca.jaIgual);
+  }
+
+  /// O músico escolheu **manter a dele** (ADR-0040, fatia 4): a revisão da banda
+  /// **continua no histórico** da obra e deixa de esperar decisão — a pergunta não
+  /// volta, nem depois de fechar o app. A em uso não muda. O evento não tem histórico:
+  /// quem chama o lembra só enquanto o app está aberto.
+  Future<void> manterDaBanda(EnvioDeCifra envio) async {
+    final recusa = validarEnvio(
+      tipo: envio.tipo,
+      id: envio.id,
+      conteudo: envio.conteudo,
+    );
+    if (recusa != null) {
+      throw StateError('não aceito (${recusa.codigo})');
     }
-    final copia = _idDaCopia(envio.id, <String>{
-      for (final SongSummary o in obras) o.id,
-    });
-    if (copia == null) {
-      return const DecisaoAplicada.falhou('sem id livre para a cópia');
-    }
-    var guardada = false;
-    try {
-      await _salvar(baseDir: diretorioBase, id: copia, chordpro: atual);
-      guardada = true;
-      try {
-        await _renomear(
-          baseDir: diretorioBase,
-          id: copia,
-          titulo:
-              '${minha.titulo.isNotEmpty ? minha.titulo : minha.id} '
-              '$sufixoDaCopia',
-        );
-      } on Object {
-        // A cópia existe e tem a cifra do músico; só o título continua o da
-        // original. Não vale desfazer a cópia por isso.
-      }
-      await _salvarTexto(
-        baseDir: diretorioBase,
-        id: envio.id,
-        chordpro: envio.conteudo,
-      );
-      return DecisaoAplicada(ResultadoDaTroca.trocada, copia: copia);
-    } on Object catch (erro) {
-      return DecisaoAplicada.falhou('$erro', copia: guardada ? copia : null);
+    if (envio.tipo != TipoDeEnvio.obra) return;
+    final r = await _entregar(envio, aceitarSozinha: false);
+    if (r.classe == ClasseDaRecebida.atualizacao ||
+        r.classe == ClasseDaRecebida.outroCaminho) {
+      await _manterRevisao(baseDir: diretorioBase, id: envio.id, rev: r.rev);
     }
   }
 

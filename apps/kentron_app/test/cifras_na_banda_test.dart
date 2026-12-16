@@ -6,6 +6,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
+import 'package:kentron_app/src/rust/revisoes.dart';
+import 'package:kentron_app/src/stage/cifras_recebidas.dart';
 import 'package:kentron_app/src/stage/banda_no_app.dart';
 import 'package:kentron_app/src/stage/cofre_da_banda.dart';
 
@@ -53,7 +55,11 @@ void main() {
     await raiz.delete(recursive: true);
   });
 
-  Future<_Aparelho> aparelho(String nome, {bool comBiblioteca = true}) async {
+  Future<_Aparelho> aparelho(
+    String nome, {
+    bool comBiblioteca = true,
+    Future<bool> Function()? aceitaSozinha,
+  }) async {
     final dir = (await Directory('${raiz.path}/$nome').create()).path;
     final cofre = CofreEmMemoria();
     final porta = await portaUdpLivre();
@@ -72,6 +78,7 @@ void main() {
       duracaoDoFarol: const Duration(seconds: 3),
       diretorioDaBiblioteca: comBiblioteca ? () => dir : null,
       intervaloDasCifras: const Duration(hours: 1),
+      aceitarAtualizacaoDaBanda: aceitaSozinha ?? () async => false,
     );
     final a = _Aparelho(banda, cofre, dir);
     abertos.add(a);
@@ -84,8 +91,12 @@ void main() {
     return a;
   }
 
-  Future<_Aparelho> entrar(_Aparelho l, String nome) async {
-    final m = await aparelho(nome);
+  Future<_Aparelho> entrar(
+    _Aparelho l,
+    String nome, {
+    Future<bool> Function()? aceitaSozinha,
+  }) async {
+    final m = await aparelho(nome, aceitaSozinha: aceitaSozinha);
     final convite = await l.banda.convidar();
     final antes = l.banda.pedidos.length;
     final entrada = m.banda.entrar(
@@ -278,5 +289,164 @@ void main() {
     await m.guardar('santo', _santo);
     final r = await m.banda.cifras!.enviarObra('santo');
     expect(r.ok, isTrue);
+  });
+
+  group('a cifra da banda decidida pela ascendência (ADR-0040, fatia 4)', () {
+    const v1 = '{title: Santo}\n{key: C}\n\n[C]Santo um\n';
+    const v2 = '{title: Santo}\n{key: D}\n\n[D]Santo dois\n';
+
+    /// O líder e o músico partem da mesma cifra (v1); o líder a evolui para v2
+    /// e manda: é uma **atualização** da cifra que o músico usa.
+    Future<({_Aparelho l, _Aparelho m})> partirDaMesma({
+      Future<bool> Function()? aceitaSozinha,
+    }) async {
+      final l = await lider();
+      final m = await entrar(l, 'Teclado', aceitaSozinha: aceitaSozinha);
+      await l.guardar('santo', v1);
+      await m.guardar('santo', v1);
+      await l.guardar('santo', v2);
+      expect((await l.banda.cifras!.enviarObra('santo')).ok, isTrue);
+      return (l: l, m: m);
+    }
+
+    Future<HistoricoDaCifra> historico(_Aparelho a) =>
+        listarRevisoesDaCifra(baseDir: a.biblioteca, id: 'santo');
+
+    test('chega com a identidade e o pai, pelo canal cifrado: é uma '
+        'atualização, fica retida e a do músico segue em uso', () async {
+      final (:l, :m) = await partirDaMesma();
+      final dele = await carregarDaBiblioteca(
+        baseDir: m.biblioteca,
+        id: 'santo',
+      );
+
+      expect(
+        await buscarAte(m, () async => m.banda.cifras!.retidas.isNotEmpty),
+        isTrue,
+      );
+
+      final r = m.banda.cifras!.retidas.single;
+      expect(r.classe, ClasseDaRecebida.atualizacao);
+      expect(
+        await carregarDaBiblioteca(baseDir: m.biblioteca, id: 'santo'),
+        dele,
+        reason: 'receber não troca a que o músico usa',
+      );
+      final h = await historico(m);
+      expect(h.revisoes, hasLength(2));
+      final daBanda = h.revisoes.firstWhere((x) => x.rev == r.rev);
+      expect(daBanda.origem, OrigemDaCifra.banda);
+      expect(daBanda.autor, l.chave, reason: 'a chave autenticada do par');
+      expect(daBanda.pendente, isTrue);
+    });
+
+    test('o músico também manda a atualização ao líder, pelo canal cifrado: '
+        'chega com o pai e com a chave dele', () async {
+      final l = await lider();
+      final m = await entrar(l, 'Teclado');
+      final dele = await l.guardar('santo', v1);
+      await m.guardar('santo', v1);
+      await m.guardar('santo', v2);
+
+      expect((await m.banda.cifras!.enviarObra('santo')).ok, isTrue);
+
+      expect(
+        await buscarAte(l, () async => l.banda.cifras!.retidas.isNotEmpty),
+        isTrue,
+      );
+      final r = l.banda.cifras!.retidas.single;
+      expect(r.classe, ClasseDaRecebida.atualizacao);
+      expect(
+        await carregarDaBiblioteca(baseDir: l.biblioteca, id: 'santo'),
+        dele,
+        reason: 'receber não troca a que o líder usa',
+      );
+      final h = await historico(l);
+      expect(
+        h.revisoes.firstWhere((x) => x.rev == r.rev).autor,
+        m.chave,
+        reason: 'a chave autenticada do músico que mandou',
+      );
+    });
+
+    test(
+      'usar a da banda a põe em uso, e a do músico segue no histórico',
+      () async {
+        final (:l, :m) = await partirDaMesma();
+        await buscarAte(m, () async => m.banda.cifras!.retidas.isNotEmpty);
+
+        final d = await m.banda.cifras!.usarDaBanda(
+          m.banda.cifras!.retidas.single,
+          sufixoDaCopia: '(a minha)',
+        );
+
+        expect(d.resultado, ResultadoDaTroca.trocada);
+        expect(
+          await carregarDaBiblioteca(baseDir: m.biblioteca, id: 'santo'),
+          await carregarDaBiblioteca(baseDir: l.biblioteca, id: 'santo'),
+        );
+        expect((await historico(m)).revisoes, hasLength(2));
+        expect(await m.obras(), <String>[
+          'santo',
+        ], reason: 'sem cópia "-minha"');
+      },
+    );
+
+    test('manter a minha grava a decisão: a pergunta não volta na rodada '
+        'seguinte', () async {
+      final (:l, :m) = await partirDaMesma();
+      await buscarAte(m, () async => m.banda.cifras!.retidas.isNotEmpty);
+
+      await m.banda.cifras!.manterMinha(m.banda.cifras!.retidas.single);
+      await m.banda.cifras!.buscarAgora();
+      await m.banda.cifras!.buscarAgora();
+
+      expect(m.banda.cifras!.retidas, isEmpty);
+      expect((await historico(m)).revisoes.where((x) => x.pendente), isEmpty);
+    });
+
+    test('com a opção ligada, a atualização entra em uso sozinha', () async {
+      final (:l, :m) = await partirDaMesma(aceitaSozinha: () async => true);
+
+      expect(
+        await buscarAte(
+          m,
+          () async => (await carregarDaBiblioteca(
+            baseDir: m.biblioteca,
+            id: 'santo',
+          )).contains('dois'),
+        ),
+        isTrue,
+      );
+      expect(m.banda.cifras!.retidas, isEmpty);
+      expect((await historico(m)).revisoes, hasLength(2), reason: 'a v1 fica');
+    });
+
+    test('mesmo com a opção ligada, o que não parte da cifra do músico '
+        'pergunta', () async {
+      final l = await lider();
+      final m = await entrar(l, 'Teclado', aceitaSozinha: () async => true);
+      await l.guardar('santo', v1);
+      await l.guardar('santo', v2);
+      await m.guardar(
+        'santo',
+        '{title: Santo}\n{key: E}\n\n[E]Santo do músico\n',
+      );
+      await l.banda.cifras!.enviarObra('santo');
+
+      expect(
+        await buscarAte(m, () async => m.banda.cifras!.retidas.isNotEmpty),
+        isTrue,
+      );
+
+      expect(
+        m.banda.cifras!.retidas.single.classe,
+        ClasseDaRecebida.outroCaminho,
+      );
+      expect(
+        await carregarDaBiblioteca(baseDir: m.biblioteca, id: 'santo'),
+        contains('do músico'),
+      );
+    });
   });
 }

@@ -1,6 +1,7 @@
 import 'package:core_l10n/core_l10n.dart';
 import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/design/kentron_widgets.dart';
+import 'package:kentron_app/src/stage/aceitar_da_banda.dart';
 import 'package:kentron_app/src/stage/audio_import_page.dart';
 import 'package:kentron_app/src/stage/backup_page.dart';
 import 'package:kentron_app/src/stage/grafia.dart';
@@ -22,12 +23,18 @@ class AjustesPage extends StatefulWidget {
     super.key,
     this.carregarSistemaDeNotacao = carregarSistema,
     this.salvarSistemaDeNotacao = salvarSistema,
+    this.carregarAceitaAtualizacaoDaBanda = carregarAceitaAtualizacao,
+    this.salvarAceitaAtualizacaoDaBanda = salvarAceitaAtualizacao,
   });
 
   /// Persistência do sistema de notação — injetável para o teste não tocar na
   /// pasta real do usuário.
   final Future<SistemaDeNotacao> Function() carregarSistemaDeNotacao;
   final Future<void> Function(SistemaDeNotacao) salvarSistemaDeNotacao;
+
+  /// A opção "aceitar sozinha a atualização da banda" (ADR-0040): idem.
+  final Future<bool> Function() carregarAceitaAtualizacaoDaBanda;
+  final Future<void> Function(bool) salvarAceitaAtualizacaoDaBanda;
 
   @override
   State<AjustesPage> createState() => _AjustesPageState();
@@ -37,10 +44,14 @@ class _AjustesPageState extends State<AjustesPage> {
   bool _salvando = false;
   Acidentes _acidentes = Acidentes.bemoides;
   SistemaDeNotacao _sistema = SistemaDeNotacao.common;
+  bool _aceitaAtualizacao = false;
 
   @override
   void initState() {
     super.initState();
+    widget.carregarAceitaAtualizacaoDaBanda().then((valor) {
+      if (mounted) setState(() => _aceitaAtualizacao = valor);
+    }, onError: (Object _) {});
     carregarAcidentes().then((valor) {
       if (mounted) setState(() => _acidentes = valor);
     });
@@ -83,6 +94,22 @@ class _AjustesPageState extends State<AjustesPage> {
       setState(() => _sistema = anterior);
       mensageiro.showSnackBar(
         SnackBar(content: Text('${l10n.ajustesSistemaFalhou}: $erro')),
+      );
+    }
+  }
+
+  Future<void> _aceitarAtualizacao(bool valor) async {
+    final l10n = CoreL10n.of(context);
+    final mensageiro = ScaffoldMessenger.of(context);
+    final anterior = _aceitaAtualizacao;
+    setState(() => _aceitaAtualizacao = valor);
+    try {
+      await widget.salvarAceitaAtualizacaoDaBanda(valor);
+    } on Object catch (erro) {
+      // Fail-loud: diz que não gravou e devolve o interruptor ao que estava.
+      if (mounted) setState(() => _aceitaAtualizacao = anterior);
+      mensageiro.showSnackBar(
+        SnackBar(content: Text('${l10n.ajustesBandaFalhou}: $erro')),
       );
     }
   }
@@ -227,6 +254,20 @@ class _AjustesPageState extends State<AjustesPage> {
                   ),
               ],
             ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 24, 16, 4),
+            child: Text(
+              l10n.ajustesBandaTitulo,
+              style: KentronType.labelSm.copyWith(letterSpacing: 1.4),
+            ),
+          ),
+          SwitchListTile(
+            key: const Key('ajustes-banda-aceita-atualizacao'),
+            value: _aceitaAtualizacao,
+            onChanged: _aceitarAtualizacao,
+            title: Text(l10n.ajustesBandaAceitaAtualizacao),
+            subtitle: Text(l10n.ajustesBandaAceitaAtualizacaoAjuda),
           ),
           // **Sobre** e **Privacidade**: as duas seções que o mock pede e o
           // produto **sabe** responder. As outras do mock (sistema de notação,

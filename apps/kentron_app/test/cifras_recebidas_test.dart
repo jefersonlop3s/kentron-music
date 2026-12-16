@@ -131,8 +131,16 @@ void main() {
     test('uma falha ao gravar vira recusa, e nada fica pela metade', () async {
       final falho = AplicadorDeCifras(
         diretorioBase: receptor,
-        salvar: ({required baseDir, required id, required chordpro}) async =>
-            throw StateError('disco cheio'),
+        receber:
+            ({
+              required baseDir,
+              required id,
+              required chordpro,
+              required autor,
+              hash,
+              pai,
+              required aceitarAtualizacao,
+            }) async => throw StateError('disco cheio'),
       );
       final texto = await textoDoRemetente('santo', _santo);
       final r = await falho.aplicar(_envio(TipoDeEnvio.obra, 'santo', texto));

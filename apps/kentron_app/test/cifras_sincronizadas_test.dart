@@ -28,6 +28,10 @@ class _Conversa implements FonteDeCifras, DestinoDeCifras {
   final List<String> pedidos = <String>[];
   Object? falhar;
 
+  /// O `hash` e o `pai` do último envio, como a fonte os recebeu.
+  String? ultimoHash;
+  String? ultimoPai;
+
   String _ir(String pedido) {
     pedidos.add(pedido);
     final erro = falhar;
@@ -48,9 +52,23 @@ class _Conversa implements FonteDeCifras, DestinoDeCifras {
     required TipoDeEnvio tipo,
     required String id,
     required String conteudo,
-  }) async => RespostaDoEnvio.ler(
-    _ir(PedidoDaCaixa.enviar(tipo: tipo, id: id, conteudo: conteudo)),
-  )!;
+    String? hash,
+    String? pai,
+  }) async {
+    ultimoHash = hash;
+    ultimoPai = pai;
+    return RespostaDoEnvio.ler(
+      _ir(
+        PedidoDaCaixa.enviar(
+          tipo: tipo,
+          id: id,
+          conteudo: conteudo,
+          hash: hash,
+          pai: pai,
+        ),
+      ),
+    )!;
+  }
 }
 
 void main() {

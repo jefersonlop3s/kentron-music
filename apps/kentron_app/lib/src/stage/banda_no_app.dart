@@ -21,7 +21,9 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:kentron_app/src/rust/banda.dart';
+import 'package:kentron_app/src/stage/aceitar_da_banda.dart';
 import 'package:kentron_app/src/stage/ancora_da_banda.dart';
+import 'package:kentron_app/src/stage/cifras_recebidas.dart';
 import 'package:kentron_app/src/stage/cifras_sincronizadas.dart';
 import 'package:kentron_app/src/stage/cofre_da_banda.dart';
 import 'package:kentron_app/src/stage/pareamento_da_banda.dart';
@@ -164,6 +166,7 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
     this.duracaoDoFarol = const Duration(seconds: 60),
     this.diretorioDaBiblioteca,
     this.intervaloDasCifras = const Duration(seconds: 30),
+    this.aceitarAtualizacaoDaBanda = carregarAceitaAtualizacao,
   }) : _cofre = cofre,
        _enderecosLocais = enderecosLocais,
        _agora = agora;
@@ -206,6 +209,10 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
 
   /// De quanto em quanto tempo o aparelho busca o que a banda mandou.
   final Duration intervaloDasCifras;
+
+  /// A opção do músico "aceitar sozinha a atualização da banda" (ADR-0040): lida a
+  /// cada cifra que chega. Padrão: a do arquivo de ajustes (desligada se não há).
+  final Future<bool> Function() aceitarAtualizacaoDaBanda;
 
   static const String _chaveDoAparelho = 'aparelho';
   static const String _chaveDoEstado = 'estado';
@@ -322,6 +329,11 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
       minhaChave: minha,
       diretorioBase: base(),
       intervalo: intervaloDasCifras,
+      aplicador: AplicadorDeCifras(
+        diretorioBase: base(),
+        // A opção do músico (Ajustes), lida a cada recebimento; desligada por padrão.
+        aceitarAtualizacao: aceitarAtualizacaoDaBanda,
+      ),
     );
     _cifras = cifras..iniciar();
   }
