@@ -93,3 +93,47 @@ trecho — o mesmo lugar do `Bm7`/`G/B`. O baixo (C#) continua certo; o nome, er
 
 **O que sobra sem a guitarra, e é seguro:** a **dominância do baixo** (o `C/G` do
 2:12) — mexe só na barra, não na tonica/qualidade, então não realimenta a tonalidade.
+
+## Tentativa com o rastreador polifônico (Basic Pitch) — medido e insuficiente (2026-12-16)
+
+**Pergunta:** com o rastreador polifônico novo (`pitch_polifonico`, ADR-0041,
+perfil medido) dá para melhorar os acordes/inversões/extensões acima? **Medido
+nos 12 clipes julgados pelo dono** (`~/Music/kentron-inversoes`, a janela de cada
+barra ~2,0 s dentro do clipe, com o croma do motor e a ativação `note` do Basic
+Pitch por classe) e no trecho de **Tudo é Teu 35,1–36,7 s** (o `Bm7`→`G/B`).
+
+**O que o ativador vê no mix:** a ativação por classe é **difusa** (baseline
+~0,22 em todas as 12 classes depois de normalizada) e os eventos decodificados
+são poucos e dominados pelo grave — na janela do `D/A` saem só A3/B4 (sem C/E);
+no trecho de *Tudo é Teu*, só G2/D3/G3 (sem B). A fusão ingênua croma × ativação
+piora (empurra para templates de quatro notas: Em vira Em7, C vira Cmaj7, A vira
+A7). Centrando a ativação pela mediana antes de somar, o topo do candidato em
+**10 das 11 janelas** coincide com o esperado/aceito (sem regressão), mas a
+única mudança real é o empate `Dsus4`/`Gsus2`/`Am7` (0,79/0,79/0,78 → **Am7
+0,80** no topo) — e o motor já resolve esse trecho como `Am7/G` pela suavização
+temporal. **O caso `D/A`→esperado `Am` continua `D5/D`**: a ativação centrada
+tem A 0,48, D 0,33, B 0,31, F# 0,27, C 0,26, E 0,26 — não há C/E para virar Am.
+**`Bm7`→`G/B` no *Tudo é Teu* 35,1–36,7 s** também não vira G/B: croma topo
+`Dsus4`/`Gsus2` (0,80); ativação centrada topo `Dsus4`/`Gsus2` (0,94, com
+G 0,76 · D 0,40 · A 0,46 · B 0,21 · **F# 0,00**); `G/B` não é topo, e o F# zerado
+não distingue o `Bm7` do *Tudo é Teu* 48,3 s (que pode continuar `Bm7`), onde a
+ativação também zera F# e põe Cmaj7/G/Em no topo.
+**Extensão `Em/G` × `G6`** (*Eu Sou Livre* 1:41): o croma tem D 0,33 sustentado;
+a ativação centrada tem **D 0,00** (não prova o 6º) — a ambiguidade continua sem
+prova para o `G6`/`Em7`. O que a ativação **confirma** é o relativo `A/C#` ×
+`F#m` nas três janelas de *Ressuscita* (A 0,88 × F#m 0,81 na ativação centrada,
+F# 0,00; o motor já escreve `A/C#` nos clipes) e mantém os acertos `Em/G`,
+`C/E`, `Am/C`, `C` e `Dm/F`.
+**O `C/G` do 2:12** também não se resolve por limiar do viés para o grave: na
+janela, a evidência harmônica por classe é G 0,27 × C 0,16 e o detector
+continua em G2 mesmo com margem 1,00 (sem o viés para o grave); exige
+timbre/camada, não mais um corte de margem.
+
+**Veredito:** o rastreador nasceu no **piano limpo/isolado** (gabaritos de
+amostras, F1 0,83; Tríade C-E-G reconhecida) e **não substitui o croma no mix**
+difuso sem separação de camada ou um extrator de nota mais robusto a mixagem.
+Fusão não foi ligada ao motor: acrescentaria dependência de peso sem ganho de
+acerto na verdade do dono. Os três itens continuam abertos; o próximo passo não
+é mais limiar de template, é **camada separada / feature de nota no mix** (ou
+tratar a tensão de melodia/arranjo fora da qualidade, como o §7 do pipeline
+harmônico já pedia).
