@@ -965,6 +965,193 @@ pub fn detect_com_melodia(chroma: &Chroma, melodia: Option<&Melodia>) -> Vec<Cho
         .collect()
 }
 
+/// Detecta acordes **simples (tríades maiores/menores)** com Viterbi na grade de
+/// ~0,1 s, com leve prior para as tríades diatônicas do tom.
+///
+/// Nasceu da validação contra as cifras de uso real (2026-12-16): o detector
+/// genérico (`detect_com_melodia`) escolhe `G5`, `Gsus2`, `Asus2`, `Dsus4`,
+/// `Bm7` num mix onde a cifra do músico lê `G`, `D`, `Em`, `C`, `Am`. A causa é
+/// o template: no mix, o modelo de duas notas (`G5`) ou de quatro (`Bm7`) ganha
+/// do template de três, e notas de arranjo/voz trocam a qualidade. Aqui o
+/// vocabulário são as **24 tríades maiores/menores** (empréstimo como `Fm` em
+/// C continua possível; a tríade diatônica do tom leva um pequeno bônus) e a
+/// decisão é suavizada por Viterbi, para o acorde durar e trocar onde a
+/// harmonia muda — não a cada pico de voz.
+///
+/// Devolve vazio quando nenhum quadro tem energia; o chamador cai no detector
+/// genérico. É usado só quando o tom é confiante (`lib.rs`).
+#[must_use]
+pub fn detect_triades(chroma: &Chroma, tonica: usize, menor: bool) -> Vec<ChordSegment> {
+    if chroma.quadros.is_empty() || chroma.fps <= 0.0 {
+        return Vec::new();
+    }
+    let mut candidatos: Vec<(usize, Qualidade)> = Vec::new();
+    for raiz in 0..12usize {
+        candidatos.push((raiz, Qualidade::Maior));
+        candidatos.push((raiz, Qualidade::Menor));
+    }
+    let diatonicos: Vec<bool> = candidatos
+        .iter()
+        .map(|&(raiz, q)| qualidade_do_grau(tonica, menor, raiz) == Some(q))
+        .collect();
+    let blocos = ((0.10 * chroma.fps).round() as usize).max(1);
+    let n_blocos = chroma.quadros.len().div_ceil(blocos);
+    if n_blocos == 0 {
+        return Vec::new();
+    }
+    // Cada bloco: média do croma, normalizada; escores por cosseno com a tríade.
+    let mut escores: Vec<Vec<f32>> = Vec::with_capacity(n_blocos);
+    let mut margens: Vec<f32> = Vec::with_capacity(n_blocos);
+    let mut algum_energia = false;
+    let templates: Vec<[f32; 12]> = candidatos
+        .iter()
+        .map(|&(raiz, q)| template(raiz, q))
+        .collect();
+    for b in 0..n_blocos {
+        let i0 = b * blocos;
+        let i1 = ((b + 1) * blocos).min(chroma.quadros.len());
+        let mut media = [0.0f32; 12];
+        for quadro in &chroma.quadros[i0..i1] {
+            for i in 0..12 {
+                media[i] += quadro[i];
+            }
+        }
+        let n = (i1 - i0) as f32;
+        for v in &mut media {
+            *v /= n;
+        }
+        let norma = media.iter().map(|v| v * v).sum::<f32>().sqrt();
+        if norma > f32::EPSILON {
+            algum_energia = true;
+        }
+        let normalizado: [f32; 12] = if norma > f32::EPSILON {
+            std::array::from_fn(|i| media[i] / norma)
+        } else {
+            [0.0; 12]
+        };
+        let mut linha = Vec::with_capacity(candidatos.len());
+        for (c, t) in templates.iter().enumerate() {
+            let mut s: f32 = (0..12).map(|i| t[i] * normalizado[i]).sum();
+            // A tríade diatônica do tom desempata a favor do vocabulário da
+            // cifra; o empréstimo continua podendo vencer com evidência.
+            if diatonicos[c] {
+                s += 0.10;
+            }
+            linha.push(s);
+        }
+        let mut max = f32::MIN;
+        let mut segundo = f32::MIN;
+        for &s in &linha {
+            if s > max {
+                segundo = max;
+                max = s;
+            } else if s > segundo {
+                segundo = s;
+            }
+        }
+        margens.push((max - segundo).max(0.0));
+        escores.push(linha);
+    }
+    if !algum_energia {
+        return Vec::new();
+    }
+    // Viterbi com bônus de permanência: trocar de acorde tem de valer a pena.
+    const BONUS_PERMANENCIA: f32 = 0.8;
+    let k = candidatos.len();
+    let mut dp = escores[0].clone();
+    let mut volta: Vec<Vec<u8>> = vec![vec![0; k]; n_blocos];
+    for b in 1..n_blocos {
+        let (melhor_anterior, arg_melhor) =
+            dp.iter()
+                .copied()
+                .enumerate()
+                .fold(
+                    (f32::MIN, 0usize),
+                    |(v, i), (j, x)| {
+                        if x > v { (x, j) } else { (v, i) }
+                    },
+                );
+        let mut novo = vec![0.0f32; k];
+        for c in 0..k {
+            let fica = dp[c] + BONUS_PERMANENCIA;
+            let (anterior, base) = if fica >= melhor_anterior {
+                (c, fica)
+            } else {
+                (arg_melhor, melhor_anterior)
+            };
+            novo[c] = base + escores[b][c];
+            volta[b][c] = anterior as u8;
+        }
+        dp = novo;
+    }
+    let mut estado = dp
+        .iter()
+        .copied()
+        .enumerate()
+        .fold(
+            (f32::MIN, 0usize),
+            |(v, i), (j, x)| {
+                if x > v { (x, j) } else { (v, i) }
+            },
+        )
+        .1;
+    let mut caminho = vec![0usize; n_blocos];
+    caminho[n_blocos - 1] = estado;
+    for b in (1..n_blocos).rev() {
+        estado = usize::from(volta[b][estado]);
+        caminho[b - 1] = estado;
+    }
+    // Junta blocos consecutivos iguais em trechos.
+    let mut trechos: Vec<(usize, usize, usize)> = Vec::new(); // (ini_bloco, fim_bloco, cand)
+    let mut ini = 0usize;
+    for b in 1..=n_blocos {
+        if b == n_blocos || caminho[b] != caminho[ini] {
+            trechos.push((ini, b, caminho[ini]));
+            ini = b;
+        }
+    }
+    let fps = chroma.fps;
+    let duracao_s = chroma.quadros.len() as f32 / fps;
+    trechos
+        .into_iter()
+        .filter_map(|(ini_b, fim_b, c)| {
+            let inicio_s = ini_b as f32 * blocos as f32 / fps;
+            let fim_s = if fim_b == n_blocos {
+                duracao_s
+            } else {
+                fim_b as f32 * blocos as f32 / fps
+            };
+            if fim_s <= inicio_s {
+                return None;
+            }
+            let (raiz, qualidade) = candidatos[c];
+            let confianca =
+                margens[ini_b..fim_b].iter().sum::<f32>() / (fim_b - ini_b).max(1) as f32;
+            let sus = sustentacao(chroma, inicio_s, fim_s);
+            let ext = extensoes(raiz, qualidade, &sus, None);
+            let simples = qualidade_simplificada(raiz, qualidade, &ext);
+            Some(ChordSegment {
+                inicio_s,
+                fim_s,
+                acorde: nome(raiz, simples),
+                acorde_avancado: nome(raiz, qualidade),
+                confianca,
+                tonica: raiz,
+                qualidade,
+                origem_terca: OrigemDaTerca::Template,
+                terca_razao: 0.0,
+                potencia_no_croma: false,
+                grau: None,
+                diatonico: None,
+                extensoes: ext,
+                qualidade_simplificada: simples,
+                sustentacao: sus,
+                micro: false,
+            })
+        })
+        .collect()
+}
+
 /// Trecho antes de virar nome: a estrutura sobrevive até a última decisão.
 #[derive(Clone)]
 struct Bruto {
@@ -1511,5 +1698,25 @@ mod tests {
                 trecho.terca_razao
             );
         }
+    }
+
+    #[test]
+    fn o_detector_de_triades_segue_a_harmonia_e_preserva_emprestimo() {
+        // C maior (tríade diatônica) seguido de F menor (empréstimo em C):
+        // o detector simples pelo tom não pode apagar o empréstimo nem trocar
+        // C por C5/sus.
+        let mut quadros = Vec::new();
+        for _ in 0..30 {
+            quadros.push(croma(&[(0, 1.0), (4, 1.0), (7, 1.0)]));
+        }
+        for _ in 0..30 {
+            quadros.push(croma(&[(5, 1.0), (8, 1.0), (0, 1.0)]));
+        }
+        let chroma = Chroma { quadros, fps: 10.0 };
+        let trechos = detect_triades(&chroma, 0, false);
+        let nomes: Vec<&str> = trechos.iter().map(|t| t.acorde.as_str()).collect();
+        assert_eq!(nomes, vec!["C", "Fm"], "{trechos:?}");
+        assert!(trechos[0].fim_s <= 3.2 && trechos[0].inicio_s <= 0.2);
+        assert!((trechos[1].inicio_s - 3.0).abs() < 0.3);
     }
 }

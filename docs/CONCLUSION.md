@@ -1,5 +1,15 @@
 # Conclusões · Kentron Music Hub
 
+## R4 · Referências de cifra e detector de tríades pelo tom: 45% → 66% básico, 54% → 79% sequência em *Tudo é Teu* (2026-12-16)
+
+**Status:** 🟡 **primeiro ganho medido contra as cifras que o músico usa; ainda não é 99% e há trecho aberto.**
+
+**O que entrou:** `tools/bench/validar_cifras.py` compara o JSON do motor com uma referência harmônica (sem letra) e mede `raiz`, `básico`, `centro`, `maioria` e `sequência` (LCS por seção); `tools/bench/referencias/tudo_e_teu.json` codifica a cifra de uso (`cifras.com.br`, tom G, links de CifraClub/bananacifras/Hillsong nos metadados) e `tudo_e_teu_cifraclub.json` a variante com `Am/C`. No motor, `chords::detect_triades` (24 tríades maiores/menores, bônus 0,10 da diatônica do tom, blocos ~0,10 s, Viterbi com permanência 0,8) é usado em `analyze` quando o tom é confiante (Krumhansl corr ≥ 0,72, margem ≥ 0,08); sem tom confiante ou sem energia cai no detector genérico. O `detect_com_melodia` continua no código/testes.
+
+**Medido (151,5 s de referência, *Tudo é Teu*):** contra `cifras.com.br`, **básico 45,0% → 66,1%**, centro 45,6% → **69,8%**, maioria 53,8% → **69,8%**, sequência **54,3% → 79,4%**; ponte 2 **47,1% → 100%** (sequência idêntica `Am Em D C` ×2), ponte 1 35,3% → 90,9%, verso 1 50% → 100%, refrão 1/2/3 (sequência) 71/57/62% → 80/75/80%. Contra a variante `CifraClub`: **71,4% básico · 76,6% centro · 83,7% sequência** (refrão 93/88/93% de sequência); o áudio prediz `Am` em vários refrões, mostrando que `Em/C` × `Am/C` são referências divergentes.
+
+**Limites declarados:** a seção esparsa de 169,4–182,2 s (grave cai ~20–50×, croma dominado por voz/guitarra → `G/Bm` vez de `G D Em C`) é o "refrão perde notas" que **continua aberto**; a referência tem tempos aproximados (divisão igual da linha por falta de letra/timing no repositório); o caminho por tom entrega só tríades (extensões/cores voltam depois sobre a raiz correta); o original Hillsong ainda não tem áudio/referência temporal codificada. Fixture dourada regenerada (`C/G/Am/F`, os blocos reais do sintético, em vez de `C/G/Am/F/Fm`). **Provas:** teste novo `o_detector_de_triades_segue_a_harmonia_e_preserva_emprestimo`; `mir_engine` **305** totais (2 ignorados), clippy/fmt limpos. Detalhe no [insight](insights/2026-12-16-cifras-usadas-como-referencia-e-detector-de-triades.md).
+
 ## R4 · Take Five real: primeira partitura polifônica (MusicXML) pela grade contínua (2026-12-16)
 
 **Status:** 🟢 **o motor gera uma partitura de piano da gravação real** (diagnóstica) — 224 compassos de 5/4 em MusicXML; ainda **sem gabarito de notas do áudio real**, com limites declarados e fora da ponte/`ScorePage`.

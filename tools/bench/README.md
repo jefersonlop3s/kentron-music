@@ -101,6 +101,20 @@ o F1 de 0,72 para 0,83 em média contra o perfil oficial (0,5/0,3/com melodia),
 sobretudo por precisão; o detalhe está em `docs/PENDING.md` e no
 [insight do Take Five/Harmonix](../../docs/insights/2026-12-09-harmonix-set-e-harmonyset.md) §24.
 
+## Validação contra cifras de referência (2026-12-16)
+
+`tools/bench/validar_cifras.py` compara o JSON do motor com uma referência
+harmônica (sem letra; `tools/bench/referencias/tudo_e_teu.json` e
+`tudo_e_teu_cifraclub.json`) e imprime raiz, básico, centro, maioria e a
+sequência de acordes por seção (LCS):
+
+```bash
+target/release/mir "Tudo é teu...mp3" --json > /tmp/tudo_teu.json
+python3 tools/bench/validar_cifras.py \
+    --referencia tools/bench/referencias/tudo_e_teu.json \
+    --relatorio /tmp/tudo_teu.json
+```
+
 ## Timbre do baixo (2026-12-04)
 
 `timbre_do_baixo.py` mede as features que separam o baixo do bumbo, da guitarra e

@@ -98,6 +98,24 @@ impl Default for Opts {
     }
 }
 
+/// Chave tonal de confiança suficiente para entrar o detector diatônico.
+///
+/// Fonte independente dos acordes (perfil de Krumhansl–Schmuckler): exigimos
+/// correlação ≥ 0,72 e margem ≥ 0,08 sobre a segunda tônica. Tom frágil/ambíguo
+/// não restringe a cifra ao vocabulário diatônico.
+fn tom_confiante(tonalidade: &tonality::Tonalidade) -> Option<(usize, bool)> {
+    if tonalidade.correlacao < 0.72 || tonalidade.margem < 0.08 {
+        return None;
+    }
+    let nome = tonalidade.nome.as_deref()?;
+    if let Some(base) = nome.strip_suffix('m') {
+        if let Some(classe) = chords::classe_do_nome(base) {
+            return Some((classe, true));
+        }
+    }
+    chords::classe_do_nome(nome).map(|classe| (classe, false))
+}
+
 /// RMS da banda do baixo num trecho, dividido pela mediana da música.
 ///
 /// Devolve 0 quando não há mediana (música sem grave nenhum) — e aí a abstenção
@@ -172,13 +190,28 @@ pub fn analyze_com_com_audio(
         return relatorio;
     }
     let chroma = spectro.chroma(audio.taxa);
+    let tonalidade = tonality::analisar(&chroma);
     // A melodia é extraída antes dos acordes: ela arbitra a terça que o croma
     // perdeu na mixagem (ADR-0014, bloco 3).
     // HPSS calculado **uma vez**: a melodia e a textura por trecho usam a mesma
     // matriz 9×17 (medido: 13,2 s → ~8 s por arquivo de 393 s).
     let harmonico = spectro.harmonico(9, 17);
     let melodia = melody::extrair_com_harmonico(spectro, audio.taxa, &harmonico);
-    let mut chords = chords::detect_com_melodia(&chroma, Some(&melodia));
+    // Com tom confiante, a cifra é decidida entre as **tríades diatônicas** com
+    // Viterbi (validação contra cifras de uso real, 2026-12-16): é o que evita
+    // `G5/Gsus2/Asus2/Dsus4/Bm7` onde o músico lê `G/D/Em/C/Am`. Sem tom
+    // confiante, mantém o detector genérico (com extensões e cromatismos).
+    let mut chords = match tom_confiante(&tonalidade) {
+        Some((tonica, menor)) => {
+            let triades = chords::detect_triades(&chroma, tonica, menor);
+            if triades.is_empty() {
+                chords::detect_com_melodia(&chroma, Some(&melodia))
+            } else {
+                triades
+            }
+        }
+        None => chords::detect_com_melodia(&chroma, Some(&melodia)),
+    };
     let melodia_trechos: Vec<report::MelodiaSegment> = chords
         .iter()
         .map(|trecho| {
@@ -426,7 +459,7 @@ pub fn analyze_com_com_audio(
         },
         dynamics: dynamics::analyze(&audio.amostras, audio.taxa),
         tempo,
-        tonalidade: tonality::analisar(&chroma),
+        tonalidade,
         ciclo: estimativa_ciclo,
         cadencia: estimativa_cadencia,
         fundida: fundida.as_ref().map(|f| f.tom.clone()),
