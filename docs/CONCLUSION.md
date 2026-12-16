@@ -1,5 +1,17 @@
 # Conclusões · Kentron Music Hub
 
+## R4 · Take Five real, 2º sinal: a razão de periodicidade da banda grave vota 5/4 (2026-12-16)
+
+**Status:** 🔴 **caso ainda aberto** — mas o 5/4 do *Take Five* real ganhou evidência independente forte na banda grave.
+
+**O achado medido:** o fluxo espectral log da banda **30–200 Hz** (onde o acompanhamento/baixo de um solo marca pulso e barra sem a figuração aguda da mão direita) tem pico de autocorrelação em pulso ~0,36 s e barra ~1,80 s no *Take Five* real; a razão barra ÷ pulso fica ~4,9–5,0 (5/4). No fluxo de banda larga a barra se perde entre harmônicos (0,35 × 4/5/6). Em `compasso::medir_por_janela`, `LeituraJanela` ganhou `batidas_por_razao`, `razao_banda`, `pulso_banda_s` e `barra_banda_s` (evidência separada; **não** altera `batidas_por_compasso` nem `analisar`). O CLI `--compasso-janela` imprime o placar das duas evidências (`combos` × `razão grave`) e cada janela.
+
+**Medição no real (`tmp/takefive/WmGFM0j-fus.wav`, fora do versionamento):** janela 32 s/16 s → **5/4 em 17/19 válidas** (3/4 1, 4/4 1); 24 s/12 s → **5/4 em 18/24** (3/4 5, 4/4 1); 16 s/8 s → **5/4 em 29/40** (3/4 9, 4/4 2). Contra isso, os combos de acento/harmonia davam 5/4 11/26 (24 s) e 4/4 10/20 (32 s) — a divergência é o diagnóstico: o fluxo grave enxerga o ciclo 5, mas o combo global/por janela ainda não fecha um grid contínuo.
+
+**Limite declarado (não virar decisão geral):** a mesma razão, testada em Python nos **26 do Harmonix**, acertou só **16/26** no global (12/20 nas frágeis), porque em 4/4 o pico de barra pode cair em 2×/3×/6× o pulso. Por isso a razão é **evidência diagnóstica**, não um classificador substituto; o motor global A.1–A.4 fica intacto. Ramo `opencode/r4-take-five-real-2`.
+
+**Próximo:** usar as duas evidências (razão grave + acento/harmonia) com **continuidade de fase/tempo** para construir uma grade piecewise/beat tracker; só então a notação por seção; a parte polifônica depende do rastreador de pitch/ONNX. **Provas:** teste sintético `medir_por_janela_le_o_metro_local_de_4_4_e_de_5_4` cobre os campos novos; `mir_engine` 238 testes de unidade + integração; clippy/fmt limpos; CLI real medido.
+
 ## R4 · Take Five real: primeira medição e o metrômetro local por janelas (2026-12-16)
 
 **Status:** 🔴 **caso Take Five real atacado e ainda NÃO fechado.** O áudio local de referência foi obtido em `tmp/takefive/WmGFM0j-fus.wav` (403,2 s, 44,1 kHz, estéreo, fora do versionamento) e o motor foi medido nele. O A.1–A.4 foi validado em 5/4 sintético; no real o resultado é **4/4 frágil**.

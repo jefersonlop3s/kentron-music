@@ -581,34 +581,59 @@ fn main() -> ExitCode {
             return ExitCode::SUCCESS;
         }
         let mut votos = [0usize; 6];
+        let mut votos_razao = [0usize; 6];
+        let mut validos_razao = 0usize;
         for b in &blocos {
             if usize::from(b.batidas_por_compasso) < votos.len() {
                 votos[usize::from(b.batidas_por_compasso)] += 1;
+            }
+            if let Some(m) = b.batidas_por_razao {
+                if usize::from(m) < votos_razao.len() {
+                    votos_razao[usize::from(m)] += 1;
+                    validos_razao += 1;
+                }
             }
         }
         let vencedor = (2..=5)
             .filter(|&m| votos[m] > 0)
             .max_by_key(|&m| votos[m])
             .unwrap_or(0);
+        let vencedor_razao = (2..=5)
+            .filter(|&m| votos_razao[m] > 0)
+            .max_by_key(|&m| votos_razao[m])
+            .unwrap_or(0);
         println!(
-            "compasso local: {} janela(s) de {:.1} s (passo {:.1} s) · mais votado {}/4 ({} de {})",
+            "compasso local: {} janela(s) de {:.1} s (passo {:.1} s) · combos {}/4 ({} de {}) · razão grave {}/4 ({} de {} válidas)",
             blocos.len(),
             janela,
             passo,
             vencedor,
             votos[vencedor.min(5)],
-            blocos.len()
+            blocos.len(),
+            vencedor_razao,
+            votos_razao[vencedor_razao.min(5)],
+            validos_razao
         );
         let mut placar: Vec<String> = (2..=5)
             .filter(|&m| votos[m] > 0)
             .map(|m| format!("{m}/4 {}", votos[m]))
             .collect();
         placar.sort();
-        println!("votos: {}", placar.join(" · "));
+        println!("votos combos: {}", placar.join(" · "));
+        let mut placar_razao: Vec<String> = (2..=5)
+            .filter(|&m| votos_razao[m] > 0)
+            .map(|m| format!("{m}/4 {}", votos_razao[m]))
+            .collect();
+        placar_razao.sort();
+        println!("votos razão:  {}", placar_razao.join(" · "));
         for b in &blocos {
+            let razao = match (b.batidas_por_razao, b.razao_banda) {
+                (Some(m), Some(r)) => format!("  razão {m}/4 (r={r:.2})"),
+                _ => String::new(),
+            };
             println!(
-                "  {:6.1}s–{:6.1}s  {:5.1} BPM  {}/4  esc {:.3}  margem {:.3}",
-                b.inicio_s, b.fim_s, b.bpm, b.batidas_por_compasso, b.escore, b.margem
+                "  {:6.1}s–{:6.1}s  {:5.1} BPM  {}/4  esc {:.3}  margem {:.3}{}",
+                b.inicio_s, b.fim_s, b.bpm, b.batidas_por_compasso, b.escore, b.margem, razao
             );
         }
         return ExitCode::SUCCESS;

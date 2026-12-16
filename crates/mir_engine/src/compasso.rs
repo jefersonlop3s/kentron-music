@@ -1667,6 +1667,144 @@ pub struct LeituraJanela {
     pub margem: f32,
     /// Escore local vencedor (acento relativo + croma relativo).
     pub escore: f32,
+    /// Batidas por compasso pela **razão de periodicidade da banda grave**
+    /// (30–200 Hz): pulso × barra. É uma evidência independente do combo de
+    /// acentos/harmonia; `None` quando os picos não passam do piso.
+    pub batidas_por_razao: Option<u8>,
+    /// Razão barra ÷ pulso da banda grave (ex.: ~5,0 para 5/4).
+    pub razao_banda: Option<f32>,
+    /// Período do pulso na banda grave, em segundos.
+    pub pulso_banda_s: Option<f32>,
+    /// Período da barra na banda grave, em segundos.
+    pub barra_banda_s: Option<f32>,
+}
+
+/// Fluxo espectral positivo na banda `de_hz..=ate_hz`, em log-magnitude.
+///
+/// A banda **grave (30–200 Hz)** é onde o acompanhamento/baixo de um solo
+/// marca pulso e barra sem a figuração aguda da mão direita dominar. Medido
+/// no *Take Five* real (2026-12-16): o fluxo de banda larga oscila entre
+/// 0,28–0,38 s de pulso e perde a barra; o fluxo grave dá pulso ~0,36 s e barra
+/// ~1,8 s em quase todas as janelas (razão ~5).
+fn fluxo_espectral_banda_log(
+    spectro: &Spectrogram,
+    taxa: u32,
+    de_hz: f32,
+    ate_hz: f32,
+) -> Vec<f32> {
+    let bins = spectro.quadros.first().map_or(0, Vec::len);
+    if bins == 0 || spectro.quadros.is_empty() || taxa == 0 {
+        return Vec::new();
+    }
+    let hz_por_bin = taxa as f32 / spectro.janela as f32;
+    if hz_por_bin <= 0.0 {
+        return Vec::new();
+    }
+    let inicio = ((de_hz / hz_por_bin).ceil() as usize).min(bins - 1);
+    let fim = ((ate_hz / hz_por_bin).floor() as usize).min(bins - 1);
+    if inicio > fim {
+        return Vec::new();
+    }
+    let mut anterior = vec![0.0f32; fim - inicio + 1];
+    let mut saida = Vec::with_capacity(spectro.quadros.len());
+    for mags in &spectro.quadros {
+        let mut soma = 0.0f32;
+        for (j, i) in (inicio..=fim).enumerate() {
+            let valor = (1.0 + 10.0 * mags.get(i).copied().unwrap_or(0.0)).ln();
+            soma += (valor - anterior[j]).max(0.0);
+            anterior[j] = valor;
+        }
+        saida.push(soma);
+    }
+    saida
+}
+
+/// Suaviza um envelope com `[0,25 · 0,5 · 0,25]` (borda preservada).
+fn suavizar_envelope(env: &[f32]) -> Vec<f32> {
+    if env.len() < 3 {
+        return env.to_vec();
+    }
+    let mut saida = env.to_vec();
+    for i in 1..env.len() - 1 {
+        saida[i] = 0.25 * env[i - 1] + 0.5 * env[i] + 0.25 * env[i + 1];
+    }
+    saida
+}
+
+/// Pico da autocorrelação normalizada de um envelope na faixa `lo..=hi`
+/// segundos, com interpolação parabólica do lag. Devolve `(período_s, valor)`.
+fn pico_autocorrelacao(env: &[f32], fps: f32, lo: f32, hi: f32) -> Option<(f32, f32)> {
+    if env.len() < 16 || fps <= 0.0 || lo <= 0.0 || hi < lo {
+        return None;
+    }
+    let media: f32 = env.iter().sum::<f32>() / env.len() as f32;
+    let var: f32 = env.iter().map(|v| (v - media) * (v - media)).sum();
+    if var <= f32::EPSILON {
+        return None;
+    }
+    let min_lag = ((lo * fps).floor() as usize).max(1);
+    let max_lag = ((hi * fps).ceil() as usize).min(env.len() / 2);
+    if max_lag <= min_lag {
+        return None;
+    }
+    let valor = |lag: usize| -> f32 {
+        let n = env.len() - lag;
+        let soma: f32 = (0..n)
+            .map(|i| (env[i] - media) * (env[i + lag] - media))
+            .sum();
+        (soma / n as f32) / (var / env.len() as f32)
+    };
+    let mut melhor = (min_lag, f32::MIN);
+    for lag in min_lag..=max_lag {
+        let v = valor(lag);
+        if v > melhor.1 {
+            melhor = (lag, v);
+        }
+    }
+    if melhor.1 <= f32::EPSILON {
+        return None;
+    }
+    let lag = if melhor.0 > min_lag && melhor.0 < max_lag {
+        let (a, b, c) = (valor(melhor.0 - 1), melhor.1, valor(melhor.0 + 1));
+        let den = a - 2.0 * b + c;
+        if den.abs() > f32::EPSILON {
+            (melhor.0 as f32 + 0.5 * (a - c) / den)
+                .clamp(melhor.0 as f32 - 0.5, melhor.0 as f32 + 0.5)
+        } else {
+            melhor.0 as f32
+        }
+    } else {
+        melhor.0 as f32
+    };
+    Some((lag / fps, melhor.1))
+}
+
+/// Evidência de compasso pela **razão pulso→barra da banda grave**:
+/// `(batidas, razão, pulso_s, barra_s)`.
+///
+/// O pico de pulso é procurado em ±25–35% do `p0 = 60/BPM` global; o de barra,
+/// entre 1,8 e 6,5 pulsos. Só devolve se os dois picos têm contraste mínimo
+/// (0,08 e 0,05) e a razão está a ≤ 0,30 de um inteiro de 2 a 5.
+fn evidencia_razao_grave(env: &[f32], fps: f32, p0: f32) -> Option<(u8, f32, f32, f32)> {
+    if p0 <= 0.0 || env.len() < 16 {
+        return None;
+    }
+    let (pulso, v_pulso) = pico_autocorrelacao(env, fps, p0 * 0.75, p0 * 1.35)?;
+    if v_pulso < 0.08 {
+        return None;
+    }
+    let lo_barra = (pulso * 1.8).max(1.0);
+    let hi_barra = (pulso * 6.5).min(5.0);
+    let (barra, v_barra) = pico_autocorrelacao(env, fps, lo_barra, hi_barra)?;
+    if v_barra < 0.05 {
+        return None;
+    }
+    let razao = barra / pulso;
+    let m = razao.round();
+    if !(2.0..=5.0).contains(&m) || (razao - m).abs() > 0.30 {
+        return None;
+    }
+    Some((m as u8, razao, pulso, barra))
 }
 
 /// Mede o compasso **por janelas** (para solo com tempo variável / diagnóstico).
@@ -1702,6 +1840,7 @@ pub fn medir_por_janela(
     let novidade = spectro.novidade();
     let croma = spectro.chroma(taxa);
     let novidade_croma = novidade_do_croma(&croma);
+    let fluxo_grave = suavizar_envelope(&fluxo_espectral_banda_log(spectro, taxa, 30.0, 200.0));
     let fps = spectro.quadros_por_segundo(taxa).max(1.0);
     if novidade.len() < 8 || novidade_croma.len() < 8 {
         return Vec::new();
@@ -1801,6 +1940,20 @@ pub fn medir_por_janela(
             .filter(|(m, _, _, _)| *m != top.0)
             .map(|(_, _, e, _)| *e)
             .fold(f32::NEG_INFINITY, f32::max);
+        let (batidas_por_razao, razao_banda, pulso_banda_s, barra_banda_s) = {
+            let g0 = (t0 * fps).floor() as usize;
+            let g1 = (((t0 + janela_s) * fps).floor() as usize).min(fluxo_grave.len());
+            if g1 > g0 && g1 - g0 >= 16 {
+                match evidencia_razao_grave(&fluxo_grave[g0..g1], fps, p0) {
+                    Some((m, razao, pulso, barra)) => {
+                        (Some(m), Some(razao), Some(pulso), Some(barra))
+                    }
+                    None => (None, None, None, None),
+                }
+            } else {
+                (None, None, None, None)
+            }
+        };
         saida.push(LeituraJanela {
             inicio_s: t0,
             fim_s: t0 + janela_s,
@@ -1813,6 +1966,10 @@ pub fn medir_por_janela(
                 top.2
             },
             escore: top.2,
+            batidas_por_razao,
+            razao_banda,
+            pulso_banda_s,
+            barra_banda_s,
         });
         t0 += passo_s;
     }
@@ -2725,6 +2882,19 @@ mod tests {
                 blocos
                     .iter()
                     .map(|b| (b.batidas_por_compasso, b.bpm, b.margem))
+                    .collect::<Vec<_>>()
+            );
+            assert!(
+                blocos.iter().all(|b| b.batidas_por_razao.is_some()),
+                "compasso {compasso}: razão grave {:?}",
+                blocos
+                    .iter()
+                    .map(|b| (
+                        b.batidas_por_razao,
+                        b.razao_banda,
+                        b.pulso_banda_s,
+                        b.barra_banda_s
+                    ))
                     .collect::<Vec<_>>()
             );
             assert!(
