@@ -1976,6 +1976,318 @@ pub fn medir_por_janela(
     saida
 }
 
+/// Média móvel simples de 5 pontos (borda preservada) — o envelope de fluxo
+/// que o rastreador de pulsos usa, mais liso que o `suavizar_envelope` de 3.
+fn media_movel_5(env: &[f32]) -> Vec<f32> {
+    if env.len() < 5 {
+        return env.to_vec();
+    }
+    let mut saida = vec![0.0f32; env.len()];
+    for (i, valor) in saida.iter_mut().enumerate() {
+        let lo = i.saturating_sub(2);
+        let hi = (i + 3).min(env.len());
+        *valor = env[lo..hi].iter().sum::<f32>() / (hi - lo) as f32;
+    }
+    saida
+}
+
+fn mediana(valores: &[f32]) -> Option<f32> {
+    if valores.is_empty() {
+        return None;
+    }
+    let mut ordenados = valores.to_vec();
+    ordenados.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+    let meio = ordenados.len() / 2;
+    Some(if ordenados.len() % 2 == 0 {
+        0.5 * (ordenados[meio - 1] + ordenados[meio])
+    } else {
+        ordenados[meio]
+    })
+}
+
+/// Rastreador de pulsos por programação dinâmica no estilo de Ellis (2007).
+///
+/// `env` é o envelope de fluxo já normalizado (média 0, desvio 1, corte em 0);
+/// o DP escolhe a sequência de quadros que maximiza o fluxo menos a
+/// penalidade de desvio do período de referência (`100 · ln(d/p)²`), o que
+/// permite o tempo **variar** localmente em vez de uma grade fixa morrer.
+/// Devolve os índices dos quadros das batidas, em ordem.
+fn rastrear_pulsos_dp(env: &[f32], fps: f32, periodo_s: f32, rigidez: f32) -> Vec<usize> {
+    let n = env.len();
+    if n < 8 || fps <= 0.0 || periodo_s <= 0.0 {
+        return Vec::new();
+    }
+    let pf = periodo_s * fps;
+    if !pf.is_finite() || pf < 2.0 {
+        return Vec::new();
+    }
+    let lo = (pf * 0.5).round().max(1.0) as usize;
+    let hi = (pf * 2.0).round().max(lo as f32 + 1.0) as usize;
+    let penalidade: Vec<f32> = (lo..=hi)
+        .map(|d| {
+            let r = d as f32 / pf;
+            rigidez * r.ln().powi(2)
+        })
+        .collect();
+    let mut score = vec![f32::NEG_INFINITY; n];
+    let mut volta = vec![-1i32; n];
+    for i in 0..n {
+        let mut melhor = f32::NEG_INFINITY;
+        let mut melhor_tau: i32 = -1;
+        let d_max = hi.min(i);
+        for d in lo..=d_max {
+            let tau = i - d;
+            let s = score[tau] - penalidade[d - lo];
+            if s > melhor {
+                melhor = s;
+                melhor_tau = tau as i32;
+            }
+        }
+        score[i] = env[i] + if melhor_tau >= 0 { melhor } else { 0.0 };
+        volta[i] = melhor_tau;
+    }
+    let janela = ((pf * 2.0).round() as usize).max(1).min(n);
+    let mut indice = n - janela;
+    let mut melhor = score[indice];
+    for (i, &s) in score.iter().enumerate().skip(n - janela + 1) {
+        if s > melhor {
+            melhor = s;
+            indice = i;
+        }
+    }
+    let mut batidas = vec![indice];
+    let mut atual = volta[indice];
+    while atual >= 0 {
+        let i = atual as usize;
+        batidas.push(i);
+        atual = volta[i];
+    }
+    batidas.reverse();
+    batidas
+}
+
+/// Grade **contínua** de pulsos e compasso (diagnóstico para tempo variável).
+///
+/// Diferente de [`medir_por_janela`] (que mede cada janela isolada numa grade
+/// fixa), aqui o pulso é **rastreado quadro a quadro** por programação
+/// dinâmica sobre o fluxo espectral da banda grave (30–200 Hz), com o período
+/// de referência vindo do pico de autocorrelação dessa mesma banda perto do
+/// tempo global. A batida acompanha o solo que acelera/retarda; o compasso sai
+/// do acento médio por posição da batida (2..=7 batidas), com a mesma guarda
+/// do 5/4 (`MARGEM_MINIMA` contra o melhor outro em [`COMPASSOS`]).
+///
+/// **Não altera `analisar`**: é o instrumento do caso *Take Five* real (piano
+/// solo, tempo variável) e a base para uma futura grade piecewise. Devolve
+/// `None` quando não há periodicidade grave ou batidas suficientes.
+#[must_use]
+pub fn rastrear_grade(audio: &crate::wav::Audio) -> Option<GradeContinua> {
+    if audio.amostras.is_empty() || audio.taxa == 0 {
+        return None;
+    }
+    // Espectro próprio do rastreador: janela 2048 / salto 512 (≈86 quadros/s)
+    // resolve o pulso com ~11,6 ms em vez dos ~23 ms do espectro da análise,
+    // sem multiplicar a memória (mesmo número de bins × quadros).
+    let spectro = Spectrogram::new(audio, 2048, 512);
+    let taxa = audio.taxa;
+    if spectro.quadros.is_empty() {
+        return None;
+    }
+    let fps = spectro.quadros_por_segundo(taxa);
+    if !fps.is_finite() || fps <= 0.0 {
+        return None;
+    }
+    let fluxo = media_movel_5(&fluxo_espectral_banda_log(&spectro, taxa, 30.0, 200.0));
+    if fluxo.len() < 32 {
+        return None;
+    }
+    let tempo = crate::structure::estimate_tempo(&spectro, taxa);
+    if !tempo.bpm.is_finite() || tempo.bpm <= 0.0 {
+        return None;
+    }
+    let p0 = 60.0 / tempo.bpm;
+    let (pulso, v_pulso) = pico_autocorrelacao(&fluxo, fps, p0 * 0.75, p0 * 1.35)?;
+    if v_pulso < 0.05 {
+        return None;
+    }
+    let n = fluxo.len();
+    let media = fluxo.iter().sum::<f32>() / n as f32;
+    let mut env: Vec<f32> = fluxo.iter().map(|v| (v - media).max(0.0)).collect();
+    let desvio = (env.iter().map(|v| v * v).sum::<f32>() / n as f32).sqrt();
+    if desvio <= f32::EPSILON {
+        return None;
+    }
+    for v in &mut env {
+        *v /= desvio;
+    }
+    let indices = rastrear_pulsos_dp(&env, fps, pulso, 100.0);
+    if indices.len() < 8 {
+        return None;
+    }
+    let batidas_s: Vec<f32> = indices.iter().map(|&i| i as f32 / fps).collect();
+    let intervalos: Vec<f32> = batidas_s.windows(2).map(|w| w[1] - w[0]).collect();
+    let periodo_mediano_s = mediana(&intervalos)?;
+    if periodo_mediano_s <= 0.0 {
+        return None;
+    }
+    let periodo_min_s = intervalos.iter().copied().fold(f32::INFINITY, f32::min);
+    let periodo_max_s = intervalos.iter().copied().fold(f32::NEG_INFINITY, f32::max);
+    // Acento de cada batida: fluxo grave médio em volta do quadro da batida.
+    let acentos: Vec<f32> = indices
+        .iter()
+        .map(|&i| {
+            let lo = i.saturating_sub(2);
+            let hi = (i + 4).min(fluxo.len());
+            if hi > lo {
+                fluxo[lo..hi].iter().sum::<f32>() / (hi - lo) as f32
+            } else {
+                0.0
+            }
+        })
+        .collect();
+    let acentos = normalizar(&acentos)?;
+    let mut escores_por_compasso = Vec::with_capacity(6);
+    let mut melhor_por_k: Vec<(u8, u8, f32)> = Vec::with_capacity(6);
+    for k in 2u8..=7 {
+        let (fase, escore) = melhor_fase(&acentos, k);
+        escores_por_compasso.push(escore);
+        melhor_por_k.push((k, fase, escore));
+    }
+    // Vencedor entre os compassos do motor (COMPASSOS), com a guarda do 5/4.
+    let mut candidatos: Vec<(u8, u8, f32)> = melhor_por_k
+        .iter()
+        .filter(|(k, _, _)| COMPASSOS.contains(k))
+        .copied()
+        .collect();
+    let rival = |cands: &[(u8, u8, f32)], excluir: u8| -> f32 {
+        cands
+            .iter()
+            .filter(|(k, _, _)| *k != excluir)
+            .map(|(_, _, e)| *e)
+            .fold(f32::NEG_INFINITY, f32::max)
+    };
+    let mut topo = *candidatos
+        .iter()
+        .max_by(|a, b| a.2.partial_cmp(&b.2).unwrap_or(std::cmp::Ordering::Equal))?;
+    let mut margem_compasso = topo.2 - rival(&candidatos, topo.0);
+    if topo.0 == 5 && margem_compasso < MARGEM_MINIMA {
+        // O 5 não vence por pouco: sai da disputa e a margem passa a ser
+        // medida contra os rivais que restam (não contra o próprio 5).
+        candidatos.retain(|(k, _, _)| *k != 5);
+        topo = *candidatos
+            .iter()
+            .max_by(|a, b| a.2.partial_cmp(&b.2).unwrap_or(std::cmp::Ordering::Equal))?;
+        margem_compasso = topo.2 - rival(&candidatos, topo.0);
+    }
+    let (batidas_por_compasso, fase_compasso, escore_topo) = (topo.0, topo.1, topo.2);
+    // Voto por blocos de 50 pulsos: o melhor compasso de 2..=7 em cada bloco.
+    let mut votos_dos_blocos = Vec::new();
+    for bloco in acentos.chunks(50) {
+        if bloco.len() < 12 {
+            continue;
+        }
+        let Some(local) = normalizar(bloco) else {
+            continue;
+        };
+        let mut melhor_k = 0u8;
+        let mut melhor_e = f32::NEG_INFINITY;
+        for k in 2u8..=7 {
+            let (_, e) = melhor_fase(&local, k);
+            if e > melhor_e {
+                melhor_e = e;
+                melhor_k = k;
+            }
+        }
+        votos_dos_blocos.push(melhor_k);
+    }
+    let compassos_estimados = batidas_s.len() / usize::from(batidas_por_compasso.max(1));
+    Some(GradeContinua {
+        batidas_s,
+        bpm_mediano: 60.0 / periodo_mediano_s,
+        periodo_mediano_s,
+        periodo_min_s,
+        periodo_max_s,
+        batidas_por_compasso,
+        fase_compasso,
+        margem_compasso,
+        escore_compasso: escore_topo,
+        escores_por_compasso,
+        votos_dos_blocos,
+        compassos_estimados,
+    })
+}
+
+fn normalizar(valores: &[f32]) -> Option<Vec<f32>> {
+    if valores.is_empty() {
+        return None;
+    }
+    let media = valores.iter().sum::<f32>() / valores.len() as f32;
+    let var = valores
+        .iter()
+        .map(|v| (v - media) * (v - media))
+        .sum::<f32>()
+        / valores.len() as f32;
+    if var <= f32::EPSILON {
+        return None;
+    }
+    let dp = var.sqrt();
+    Some(valores.iter().map(|v| (v - media) / dp).collect())
+}
+
+/// Melhor fase e escore médio do acento (já normalizado) para `k` batidas.
+fn melhor_fase(acentos: &[f32], k: u8) -> (u8, f32) {
+    let k_usize = usize::from(k.max(1));
+    let mut melhor_fase = 0u8;
+    let mut melhor = f32::NEG_INFINITY;
+    for fase in 0..k_usize {
+        let mut soma = 0.0f32;
+        let mut n = 0usize;
+        for (i, &a) in acentos.iter().enumerate() {
+            if i % k_usize == fase {
+                soma += a;
+                n += 1;
+            }
+        }
+        if n > 0 {
+            let e = soma / n as f32;
+            if e > melhor {
+                melhor = e;
+                melhor_fase = fase as u8;
+            }
+        }
+    }
+    (melhor_fase, melhor)
+}
+
+/// Resultado de [`rastrear_grade`]: pulsos contínuos e o compasso inferido
+/// pelo padrão de acento grave entre eles (diagnóstico; não é o `Compasso`).
+#[derive(Debug, Clone, Serialize)]
+pub struct GradeContinua {
+    /// Instantes das batidas rastreadas, em segundos.
+    pub batidas_s: Vec<f32>,
+    /// BPM do período mediano entre batidas.
+    pub bpm_mediano: f32,
+    /// Período mediano entre batidas, em segundos.
+    pub periodo_mediano_s: f32,
+    /// Menor intervalo entre batidas, em segundos (aceleração local).
+    pub periodo_min_s: f32,
+    /// Maior intervalo entre batidas, em segundos (retardo local).
+    pub periodo_max_s: f32,
+    /// Compasso vencedor entre 2..=5 batidas (guarda do 5/4).
+    pub batidas_por_compasso: u8,
+    /// Fase (posição 0-based) do acento mais forte nesse compasso.
+    pub fase_compasso: u8,
+    /// Margem do vencedor sobre o melhor outro compasso de [`COMPASSOS`].
+    pub margem_compasso: f32,
+    /// Escore de acento do vencedor (média normalizada na posição forte).
+    pub escore_compasso: f32,
+    /// Escores médios do acento para 2,3,4,5,6,7 batidas, nesta ordem.
+    pub escores_por_compasso: Vec<f32>,
+    /// Melhor compasso (2..=7) em cada bloco de 50 pulsos.
+    pub votos_dos_blocos: Vec<u8>,
+    /// Número de compassos completos que cabem nas batidas rastreadas.
+    pub compassos_estimados: usize,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2913,5 +3225,58 @@ mod tests {
         };
         let spectro = Spectrogram::new(&vazio, 4096, 1024);
         assert!(medir_por_janela(&spectro, TAXA, 2.0, 1.0).is_empty());
+    }
+
+    #[test]
+    fn a_grade_continua_rastreia_pulsos_e_le_4_4_e_5_4() {
+        let acordes = [
+            [130.81f32, 164.81, 196.00],
+            [110.00, 130.81, 164.81],
+            [87.31, 130.81, 174.61],
+            [98.00, 123.47, 196.00],
+            [146.83, 185.00, 220.00],
+        ];
+        for (compasso, esperado) in [(4u8, 4u8), (5u8, 5u8)] {
+            let audio = Audio {
+                metadados: HashMap::new(),
+                amostras: progressao_barras(
+                    120.0,
+                    &[compasso],
+                    30.0,
+                    &acordes[..usize::from(compasso)],
+                    true,
+                ),
+                taxa: TAXA,
+                canais: 1,
+            };
+            let grade = rastrear_grade(&audio)
+                .unwrap_or_else(|| panic!("compasso {compasso}: sem grade contínua"));
+            assert_eq!(
+                grade.batidas_por_compasso, esperado,
+                "compasso {compasso}: escores {:?} · votos {:?} · margem {}",
+                grade.escores_por_compasso, grade.votos_dos_blocos, grade.margem_compasso
+            );
+            assert!(
+                (grade.bpm_mediano - 120.0).abs() < 4.0,
+                "compasso {compasso}: BPM mediano {}",
+                grade.bpm_mediano
+            );
+            assert!(
+                grade.margem_compasso >= MARGEM_MINIMA,
+                "compasso {compasso}: margem {} (escores {:?})",
+                grade.margem_compasso,
+                grade.escores_por_compasso
+            );
+            let vencedor_blocos = grade
+                .votos_dos_blocos
+                .iter()
+                .filter(|&&k| k == esperado)
+                .count();
+            assert!(
+                vencedor_blocos * 2 > grade.votos_dos_blocos.len(),
+                "compasso {compasso}: votos {:?}",
+                grade.votos_dos_blocos
+            );
+        }
     }
 }

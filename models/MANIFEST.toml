@@ -173,3 +173,27 @@ approved_in     = "ADR-0017 (gate de modelo; bundle 2026-12-13)"
 # chamador normaliza a gravação por pico antes de extrair as features.
 # Treinado nos onsets do próprio app (`notas_isoladas`); OOF 97,83% na decisão
 # pública de dois estágios (balance por classe × oitava no treino).
+
+# Transcrição polifônica de notas — Basic Pitch (spike, ADR-0041).
+# Pesos do modelo oficial da Spotify (ICASSP 2022), licença Apache-2.0. O
+# grafo recebe áudio cru mono a 22.050 Hz (janela 43.844 amostras) e devolve
+# ativações note/onset [172, 88] por janela. Distribuição: **download da
+# origem oficial** (commit pinado) com sha256 conferido por
+# scripts/baixar-peso-basic-pitch.sh; nada vai no git. Ainda **não** integrado
+# em `analisar`/`transcrever`/FFI: spike medido, decisão do dono na ADR-0041.
+[[model]]
+id              = "basic_pitch_nmp_onnx"
+purpose         = "rastreador de pitch polifônico (notas simultâneas) para partitura — spike"
+code_license    = "Apache-2.0"
+weights_license = "Apache-2.0"   # LICENSE do repositório spotify/basic-pitch (Copyright 2022 Spotify AB)
+source_url      = "https://github.com/spotify/basic-pitch"
+weights_url     = "https://raw.githubusercontent.com/spotify/basic-pitch/dfb20ef559dff1792e11e022f3f0c7008c1dee6d/basic_pitch/saved_models/icassp_2022/nmp.onnx"
+sha256          = "2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec"
+bytes           = 230444
+format          = "onnx"
+approved_in     = "ADR-0041 (proposta — spike medido; adoção no produto depende do dono)"
+# Input serving_default_input_2:0 [1, 43844, 1] float32 (mono 22.050 Hz);
+# outputs StatefulPartitionedCall:1 = note [1,172,88], :2 = onset [1,172,88],
+# :0 = contour [1,172,264] (ignorado). O `ort` já é dependência do motor.
+distribuicao    = "download-da-origem-oficial"
+notices         = "THIRD_PARTY_NOTICES.md"

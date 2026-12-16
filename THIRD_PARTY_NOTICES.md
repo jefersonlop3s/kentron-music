@@ -57,13 +57,39 @@ O export ONNX é uma obra derivada declarada MIT pelo seu publicador; a atribui�
 
 ---
 
-## 2. Fontes empacotadas
+## 2. Modelo de transcrição polifônica — Basic Pitch (ONNX)
+
+O app (quando o spike for adotado) baixa, com comando explícito, o arquivo
+**`nmp.onnx`** — **230.444 bytes**, sha256
+`2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec` — de um
+commit pinado da origem oficial:
+
+| item | valor |
+|---|---|
+| modelo | Basic Pitch (ICASSP 2022), modelo `nmp.onnx` da ICASSP 2022 |
+| autor | Spotify AB — [spotify/basic-pitch](https://github.com/spotify/basic-pitch) |
+| **distribuição** | download direto da origem oficial (GitHub `raw.githubusercontent.com`, commit `dfb20ef559dff1792e11e022f3f0c7008c1dee6d`), com sha256 e tamanho conferidos; **nós não redistribuímos o arquivo** |
+| licença | **Apache-2.0** (Copyright 2022 Spotify AB) — texto integral em [`LICENSE`](LICENSE) do repositório e em <https://github.com/spotify/basic-pitch/blob/main/LICENSE> |
+| registro | [ADR-0041](docs/adr/0041-transcricao-polifonica-basic-pitch-onnx.md) e `models/MANIFEST.toml` (`basic_pitch_nmp_onnx`) |
+
+Citação exigida/configuração de origem — o artigo de pesquisa:
+
+> Bittner, Rachel M. and Bosch, Juan José and Rubinstein, David and Meseguer-Brocal, Gabriel and Ewert, Sebastian. *A Lightweight Instrument-Agnostic Model for Polyphonic Note Transcription and Multipitch Estimation.* ICASSP, 2022. arXiv:2203.09893.
+
+O arquivo `nmp.onnx` é distribuído sob a Apache License 2.0; os avisos desta
+seção existem para cumprir a atribuição e a entrega de cópia da licença
+quando o peso for baixado pelo app. O modelo é usado como **spike** até a
+aceitação do dono na ADR-0041.
+
+---
+
+## 3. Fontes empacotadas
 
 IBM Plex (Sans, Serif) e JetBrains Mono, sob **SIL Open Font License 1.1**, com o texto integral em [`apps/kentron_app/assets/fonts/OFL.txt`](apps/kentron_app/assets/fonts/OFL.txt).
 
 ---
 
-## 3. Pesos próprios do descritor de identidade — proprietários
+## 4. Pesos próprios do descritor de identidade — proprietários
 
 Os pesos **`identidade_piano`** e **`identidade_material`** (ONNX, listados em
 `models/MANIFEST.toml`) são **próprios**, treinados em material do dono, e
@@ -79,7 +105,7 @@ distribuídos sob **licença proprietária — todos os direitos reservados**
 
 ---
 
-## 4. O que **não** entra aqui
+## 5. O que **não** entra aqui
 
 - **Modelo de transcrição (`whisper.cpp` / GGML):** não é empacotado nem baixado pelo app — a transcrição experimental usa o binário e o modelo **instalados pelo usuário** no desktop. Nada é redistribuído.
 - **Conteúdo de terceiro (letras, áudio):** nunca entra no repositório nem no app (ADR-0012, ADR-0013).

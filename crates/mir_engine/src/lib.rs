@@ -42,6 +42,7 @@ pub mod onda;
 pub mod onset;
 pub mod pecas;
 pub mod percussao;
+pub mod pitch_polifonico;
 pub mod presenca;
 pub mod report;
 pub mod resample;

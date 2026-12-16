@@ -1,0 +1,118 @@
+# ADR-0041: Transcrição polifônica de notas por modelo ONNX (Basic Pitch)
+
+**Status**: Proposto — spike medido; adoção no produto depende do dono
+**Data**: 2026-12-16
+**Repositório(s) afetado(s)**: kentron-music
+
+## Contexto
+
+O corte B/C do R4 entrega **cifra com grade + linha do baixo monofônica**:
+`mir_engine::notacao::transcrever` posiciona acordes e converte `linha_baixo`
+em tablatura de contrabaixo, mas não transcreve várias notas simultâneas. O
+caso de aceite *Take Five* real (Kenny Banks Jr., **piano solo**) não fecha
+partitura sem isso, e o dono pediu explicitamente um **rastreador de pitch
+polifônico e/ou peso ONNX** (`docs/PENDING.md`, R4).
+
+O motor já carrega o crate `ort` (usado por `stems_onnx` e pelo descritor de
+material) e tem `models/MANIFEST.toml` como registro canônico de peso, licença e
+sha256. Faltava um modelo de transcrição de notas que fosse **licença
+compatível**, pequeno o bastante para o aparelho e operável sem Python.
+
+**Spike medido (2026-12-16):** o modelo oficial da Spotify, `nmp.onnx` de
+`spotify/basic-pitch` (ICASSP 2022, *A Lightweight Instrument-Agnostic Model
+for Polyphonic Note Transcription and Multipitch Estimation*) é publicado sob
+**Apache-2.0**, tem **230.444 bytes** (sha256 `2c3c1d14…a0ec`) e recebe **áudio
+cru** mono a 22.050 Hz (janela de 43.844 amostras = 2 s − 256), devolvendo
+ativações `note`/`onset` de forma `[1, 172, 88]` por janela (86 quadros/s,
+88 semitons MIDI 21..=108). No grafo ONNX exportado, `conv2d_3`
+(`StatefulPartitionedCall:1`) é a cabeça `note` e `conv2d_5`
+(`StatefulPartitionedCall:2`) é a `onset` (conferido pela topologia do grafo;
+o `:0` de 264 colunas é o contorno, ignorado).
+
+Medições do spike em `crates/mir_engine/src/pitch_polifonico.rs` (inferência
+`ort` em CPU, release, 2 threads, repositório local):
+- **tríade de Dó maior sintética** (C4-E4-G4, 2 s a 44,1 kHz reamostrada): as
+  três notas 60/64/67 saem reconhecidas; silêncio não gera nota; nota curta
+  demais (8 quadros < 11) é descartada; duas notas seguidas da mesma altura
+  separam no ataque;
+- **Take Five real** (`tmp/takefive/WmGFM0j-fus.wav`, 403,2 s, fora do repo):
+  **3.584 eventos**, faixa MIDI **27–99** (D#1–D#7), **~11,9 s** de
+  inferência + decodificação (inclui a reamostragem) — ~2% do tempo real;
+- o decodificador foi portado em Rust de `note_creation` (`get_infered_onsets`,
+  picos locais, recorte por tolerância de energia, `melodia_trick`), com
+  limiares oficiais (`onset 0,5`, `frame 0,3`, mínimo 11 quadros, `energy_tol
+  11`).
+
+**Limite medido:** não há gabarito próprio de notas simultâneas/ataques para
+medir precisão/recordação; os 3.584 eventos podem conter oitavas/ecos e ainda
+não são critério de aceite. A extração de pitch bend (contorno) ficou fora.
+
+Alternativas consideradas:
+- **DSP (HPSS + picos espectrais / multi-pitch clássico):** não depende de
+  peso, mas não foi medido e tende a confundir harmônicos com notas; fica como
+  linha de comparação futura.
+- **Modelos maiores de AMT (Onsets and Frames, MT3, BTC etc.):** mais peso e
+  memória, licenças variadas e, em vários casos, treino/fine-tune para piano;
+  não trazem vantagem demonstrada para um primeiro spike no motor.
+- **Basic Pitch ONNX:** Apache-2.0, 230 KB, áudio cru, `ort` já existente,
+  instrument-agnóstico e com decodificador pequeno. Venceu por custo e
+  compatibilidade; não por acurácia medida contra gabarito (que ainda falta).
+
+## Decisão
+
+Adotar o **Basic Pitch (`nmp.onnx`)** como **modelo candidato de spike** para
+a transcrição polifônica, de forma **isolada do produto**:
+
+1. O peso entra no `models/MANIFEST.toml` (id `basic_pitch_nmp_onnx`,
+   Apache-2.0, bytes, sha256, URL da **origem oficial pinada no commit**
+   `dfb20ef5` de `spotify/basic-pitch`, distribuição por download com hash) e
+   a atribuição/licença em `THIRD_PARTY_NOTICES.md`.
+2. O download é `scripts/baixar-peso-basic-pitch.sh` (`.part` → confere sha256
+   e tamanho → promove); nada de peso no git (`models/weights/` é ignorado).
+3. O módulo `crates/mir_engine/src/pitch_polifonico.rs` expõe
+   `inferir`, `decodificar` e `transcrever_polifonico`; o decodificador é
+   testado sem o peso em ativações sintéticas, e um teste com o peso só roda
+   quando o arquivo está presente (como nos stems).
+4. A CLI ganha `--notas-polifonicas [--modelo <caminho>]` (e `--json`).
+5. **Não** alterar `analisar`, `notacao::transcrever`, os escritores
+   MusicXML/GPIF, a ponte FFI nem o renderer nesta proposta. A integração na
+   partitura só acontece depois de: (a) aceite do dono; (b) gabarito próprio de
+   notas simultâneas/ataques medido (precisão/recordação por faixa); (c) gate de
+   abstenção/confiança definido; (d) decisão de onde o peso mora no app (hoje só
+   existe no disco do desenvolvimento).
+
+## Consequências
+
+- **Ganhos:** o motor passa a ter um caminho medido de transcrição polifônica
+  em Rust puro sobre `ort`, com licença compatível (Apache-2.0) e peso de
+  230 KB; o caso *Take Five* real ganha base para a redução de piano; a
+  validação do decodificador independe do peso (ativações sintéticas).
+- **Custos e riscos:** ~11,9 s para 7 min de áudio em CPU no spike (aceitável
+  para análise sob demanda, caro para lote grande); o modelo tem ~3,5 mil
+  eventos no Take Five sem gabarito — falsos positivos/octavas são possíveis;
+  o decodificador Rust é uma porta do oficial e precisa de teste de regressão
+  quando o peso mudar; a distribuição no app (bundle × download) e o gate de
+  confiança ficam em aberto; o peso ocupa memória de ativações proporcional à
+  duração (~24 MB para 7 min).
+- **Não muda:** a grade global de `analisar` (A.1–A.4), a notação B/C e a
+  política de diretrizes de licença; o modelo só entra no produto se o dono
+  aceitar a proposta depois de medido.
+
+## Referências
+
+- Pedido e pauta: `docs/PENDING.md` — "R4 · rastreador de pitch polifônico
+  e/ou peso ONNX para partitura completa".
+- Modelo e licença: <https://github.com/spotify/basic-pitch> (Apache-2.0,
+  `LICENSE`; peso `basic_pitch/saved_models/icassp_2022/nmp.onnx`, commit
+  `dfb20ef559dff1792e11e022f3f0c7008c1dee6d`).
+- Código de decodificação de referência: `basic_pitch/inference.py`
+  (`unwrap_output`, `window_audio_file`) e `basic_pitch/note_creation.py`
+  (`output_to_notes_polyphonic`, `get_infered_onsets`,
+  `model_frames_to_time`).
+- Registro do peso: `models/MANIFEST.toml` (`basic_pitch_nmp_onnx`);
+  atribuição: `THIRD_PARTY_NOTICES.md`.
+- Implementação do spike: `crates/mir_engine/src/pitch_polifonico.rs`,
+  `scripts/baixar-peso-basic-pitch.sh`, `crates/mir_engine/src/bin/mir.rs`
+  (`--notas-polifonicas`).
+- Contexto do R4: ADR-0011 (MIR), ADR-0017 (modelo no motor), ADR-0027
+  (distribuição de pesos por download com hash).

@@ -7,6 +7,8 @@
 //! cargo run -p mir_engine -- musica.wav --json                          # relatório completo
 //! cargo run -p mir_engine -- musica.wav --frases-vocais                 # onde a voz soa
 //! cargo run -p mir_engine -- musica.wav --compasso-janela 24            # compasso local por janelas (solo/tempo variável)
+//! cargo run -p mir_engine -- musica.wav --grade-continua                 # pulsos rastreados + compasso (tempo variável)
+//! cargo run -p mir_engine -- musica.wav --notas-polifonicas             # notas polifônicas (Basic Pitch ONNX, spike)
 //! cargo run -p mir_engine -- musica.wav --musicxml                      # partitura (cifra + grade + linha)
 //! cargo run -p mir_engine -- musica.wav --atex                          # tablatura de contrabaixo (GPIF)
 //! cargo run -p mir_engine -- musica.wav --chordpro                      # cifra (só acordes)
@@ -452,7 +454,7 @@ fn main() -> ExitCode {
                 return explicar_letra_por_ficha(&titulo, ano_corrente);
             }
             eprintln!(
-                "uso: mir <arquivo.wav> [--json|--chordpro|--musicxml|--atex|--compasso-janela <s> [--passo <s>]|--frases-vocais|--afinacao [--afinacao-hz hz,hz,...]|--pecas] \
+                "uso: mir <arquivo.wav> [--json|--chordpro|--musicxml|--atex|--compasso-janela <s> [--passo <s>]|--grade-continua|--notas-polifonicas [--modelo <caminho>]|--frases-vocais|--afinacao [--afinacao-hz hz,hz,...]|--pecas] \
                  [--letra arquivo | --hino titulo] [--licenca texto] [--gravacao \"desc|ano|titular\"] \
                  [--extraida-por nome] [--stems dir] [--manter-cauda] | --listar-hinos | --auditar-corpus | --ficha \"campos\" | \
                  --listar-fichas | --ficha-hino \"hinário|número\" | --auditar-fichas"
@@ -634,6 +636,122 @@ fn main() -> ExitCode {
             println!(
                 "  {:6.1}s–{:6.1}s  {:5.1} BPM  {}/4  esc {:.3}  margem {:.3}{}",
                 b.inicio_s, b.fim_s, b.bpm, b.batidas_por_compasso, b.escore, b.margem, razao
+            );
+        }
+        return ExitCode::SUCCESS;
+    }
+
+    // Grade contínua (beat tracker + acento): diagnóstico para solo com tempo
+    // variável; não altera a grade global de `analisar`.
+    if args.iter().any(|a| a == "--grade-continua") {
+        let Some(grade) = mir_engine::compasso::rastrear_grade(&audio) else {
+            eprintln!("erro: sem grade contínua (sem periodicidade grave ou poucas batidas)");
+            return ExitCode::FAILURE;
+        };
+        if json {
+            match serde_json::to_string_pretty(&grade) {
+                Ok(texto) => println!("{texto}"),
+                Err(erro) => {
+                    eprintln!("erro ao serializar: {erro}");
+                    return ExitCode::FAILURE;
+                }
+            }
+            return ExitCode::SUCCESS;
+        }
+        let mut votos = [0usize; 8];
+        for &k in &grade.votos_dos_blocos {
+            if usize::from(k) < votos.len() {
+                votos[usize::from(k)] += 1;
+            }
+        }
+        let placar: Vec<String> = (2..=7)
+            .filter(|&k| votos[k] > 0)
+            .map(|k| format!("{k}/4 {}", votos[k]))
+            .collect();
+        let escores: Vec<String> = (2..=7)
+            .zip(&grade.escores_por_compasso)
+            .map(|(k, e)| format!("{k}:{e:+.3}"))
+            .collect();
+        println!(
+            "grade contínua: {} pulso(s) · {:.1} BPM (período mediano {:.3} s; faixa {:.3}–{:.3} s)",
+            grade.batidas_s.len(),
+            grade.bpm_mediano,
+            grade.periodo_mediano_s,
+            grade.periodo_min_s,
+            grade.periodo_max_s
+        );
+        println!(
+            "compasso: {}/4 (fase {}) · escore {:.3} · margem {:.3} · ~{} compasso(s) completos",
+            grade.batidas_por_compasso,
+            grade.fase_compasso,
+            grade.escore_compasso,
+            grade.margem_compasso,
+            grade.compassos_estimados
+        );
+        println!("escores por batidas (2..7): {}", escores.join(" · "));
+        println!("votos por bloco (50 pulsos): {}", placar.join(" · "));
+        println!(
+            "primeira batida {:.3} s · última {:.3} s",
+            grade.batidas_s.first().copied().unwrap_or(0.0),
+            grade.batidas_s.last().copied().unwrap_or(0.0)
+        );
+        return ExitCode::SUCCESS;
+    }
+
+    // Notas polifônicas (Basic Pitch, ONNX) — spike isolado; não altera a
+    // análise nem a notação. Requer o peso baixado (script próprio).
+    if args.iter().any(|a| a == "--notas-polifonicas") {
+        let modelo = valor_de("--modelo")
+            .map(std::path::PathBuf::from)
+            .unwrap_or_else(mir_engine::pitch_polifonico::caminho_padrao);
+        let t0 = std::time::Instant::now();
+        let notas = match mir_engine::pitch_polifonico::transcrever_polifonico(&audio, &modelo) {
+            Ok(notas) => notas,
+            Err(erro) => {
+                eprintln!("erro: {erro}");
+                return ExitCode::FAILURE;
+            }
+        };
+        let decorrido = t0.elapsed();
+        if json {
+            match serde_json::to_string_pretty(&notas) {
+                Ok(texto) => println!("{texto}"),
+                Err(erro) => {
+                    eprintln!("erro ao serializar: {erro}");
+                    return ExitCode::FAILURE;
+                }
+            }
+            return ExitCode::SUCCESS;
+        }
+        let min = notas.iter().map(|n| n.midi).min();
+        let max = notas.iter().map(|n| n.midi).max();
+        let nome_nota = |m: u8| -> String {
+            let nomes = [
+                "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B",
+            ];
+            format!("{}{}", nomes[usize::from(m % 12)], i32::from(m / 12) - 1)
+        };
+        println!(
+            "notas polifônicas: {} evento(s) em {:.1} s de áudio · {:.2} s de inferência",
+            notas.len(),
+            audio.duracao(),
+            decorrido.as_secs_f32()
+        );
+        if let (Some(min), Some(max)) = (min, max) {
+            println!(
+                "faixa MIDI: {} ({min}) … {} ({max})",
+                nome_nota(min),
+                nome_nota(max)
+            );
+        }
+        for n in notas.iter().take(12) {
+            println!(
+                "  {:6.2}–{:6.2} s  {:>3} {}  amp {:.2}",
+                n.inicio_s,
+                n.fim_s,
+                nome_nota(n.midi),
+                n.midi,
+                n.amplitude
             );
         }
         return ExitCode::SUCCESS;
@@ -1082,7 +1200,7 @@ fn imprime_posicoes(desenhado: &mir_engine::shapes::AcordeDesenhado) {
 
 /// Diz se o argumento é o valor de uma bandeira (`--letra x`), não o arquivo.
 fn eh_valor_de(args: &[String], valor: &str) -> bool {
-    const VALORADAS: [&str; 14] = [
+    const VALORADAS: [&str; 15] = [
         "--letra",
         "--hino",
         "--licenca",
@@ -1097,6 +1215,7 @@ fn eh_valor_de(args: &[String], valor: &str) -> bool {
         "--posicoes-afinacao",
         "--compasso-janela",
         "--passo",
+        "--modelo",
     ];
     args.iter().enumerate().any(|(i, argumento)| {
         VALORADAS.contains(&argumento.as_str()) && i + 1 < args.len() && args[i + 1] == valor
