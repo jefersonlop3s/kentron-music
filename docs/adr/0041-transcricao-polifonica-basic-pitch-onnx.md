@@ -98,6 +98,23 @@ a transcrição polifônica, de forma **isolada do produto**:
   política de diretrizes de licença; o modelo só entra no produto se o dono
   aceitar a proposta depois de medido.
 
+## Nota de execução — gabarito próprio e perfil medido (2026-12-16)
+
+Depois do aceite do dono, o spike foi medido contra quatro gabaritos
+controlados montados com amostras reais de piano do SampleTank
+(`tools/bench/polifonia.py` + exemplo `medir_polifonia`, critério `mir_eval` de
+50 ms): o perfil oficial teve F1 médio 0,72 (0,750/0,667/0,826/0,647) e o
+perfil **medido** — `Limiares::medido`: ataque **0,7**, quadro **0,3**, sem
+`melodia_trick` — teve F1 médio **0,83** (0,871/0,817/0,818/0,804), com
+precisão subindo de 0,49–0,73 para 0,72–0,79. `Limiares::oficial` preserva os
+defaults do Basic Pitch; o medido virou o default de `decodificar`; o CLI
+ganhou `--perfil medido|oficial`. No *Take Five* real o medido gera 2.450
+eventos (faixa MIDI 38–99) contra 3.584 do oficial (27–99). O gabarito é de
+amostras reais encadeadas, não de performance humana nem mix; ainda faltam mais
+material e o gate de abstenção/confiança antes da integração — nada entrou em
+`analisar`/notação/FFI/`ScorePage`. Detalhes em `docs/PENDING.md` e no insight
+§24.
+
 ## Referências
 
 - Pedido e pauta: `docs/PENDING.md` — "R4 · rastreador de pitch polifônico

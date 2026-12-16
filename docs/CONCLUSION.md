@@ -1,5 +1,25 @@
 # Conclusões · Kentron Music Hub
 
+## R4 · Basic Pitch: gabarito próprio e perfil medido (F1 médio 0,72 → 0,83) (2026-12-16)
+
+**Status:** 🟡 **gabarito próprio e perfil medido entregues**; ainda falta o gate de abstenção/confiança e a integração na notação.
+
+**Gabarito:** `tools/bench/polifonia.py` corta notas isoladas reais do WAV cromático do SampleTank (material do dono, local, fora do repo) e remonta quatro peças com partitura conhecida — **A** 5/4 a 120 BPM (28 notas), **B** 4/4 a 90 BPM (40), **C** 20 notas isoladas e **D** 5/4 a 100 BPM com acordes largos e ruído leve (51). O exemplo `medir_polifonia` (Rust) avalia a saída contra o gabarito JSON com o critério de transcrição do `mir_eval` (mesma altura e ataque a ≤ 50 ms, casamento guloso). **Medido (F1 / precisão):**
+
+| gabarito | oficial (ataque 0,5, `melodia_trick`) | medido (ataque 0,7, sem `melodia_trick`) |
+|---|---|---|
+| A (5/4, 28 notas) | F1 0,750 · prec 0,614 | **F1 0,871** · prec **0,794** |
+| B (4/4, 40 notas) | F1 0,667 · prec 0,506 | **F1 0,817** · prec **0,717** |
+| C (20 notas isoladas) | F1 0,826 · prec 0,731 | F1 0,818 · prec 0,750 |
+| D (5/4 + ruído, 51 notas) | F1 0,647 · prec 0,518 | **F1 0,804** · prec **0,768** |
+| **média** | **0,722** | **0,828** |
+
+A revocação fica em 0,84–0,96 no perfil medido (contra 0,86–0,98 do oficial); o ganho é sobretudo podar ataques fracos e oitavas falsas (na A, 8 dos 17 falsos positivos do oficial eram oitava). O perfil virou `Limiares::medido` (**default** de `decodificar`), `Limiares::oficial` preserva os defaults do Basic Pitch, e o CLI ganhou `--perfil medido|oficial` (default medido). No *Take Five* real: **2.450 eventos** (era 3.584 com o oficial), faixa MIDI **38–99** (D2–D#7; o oficial incluía MIDI 27–37 no trecho quieto inicial), ~11,2 s.
+
+**Provas:** exemplo `medir_polifonia` com `--varre`/`--ataque`/`--quadro`/`--sem-melodia`; teste `perfil_medido_poda_ataque_fraco_que_o_oficial_aceita`; `mir_engine` com 9 testes em `pitch_polifonico` (o teste do modelo com senoide pura usa o perfil oficial, pois a ativação ali fica abaixo de 0,7); `clippy -D warnings` e `fmt` limpos.
+
+**Limites declarados:** o gabarito é construído a partir de amostras reais encadeadas — **não é performance humana nem mix** —, as 4 peças são pequenas e da mesma biblioteca; em C o oficial ainda empata/ganha em F1; `melodia_trick=false` não foi testado em notas sem ataque explícito; **não há ainda gate de abstenção/confiança**; nada foi integrado em `notacao::transcrever`/MusicXML/GPIF/FFI/`ScorePage`. **Próximo:** mais material real, desenhar o gate de abstenção e então integrar as notas à notação com a grade contínua/piecewise.
+
 ## R4 · Take Five real, 3º sinal: grade contínua (beat tracker) sustenta o 5/4 (2026-12-16)
 
 **Status:** 🟢 **o 5/4 do *Take Five* real agora tem grade de pulsos contínua com margem forte** — o caso ainda **não fecha** porque falta transformar a grade em partitura (MusicXML/GPIF) e medir o alinhamento por seção.

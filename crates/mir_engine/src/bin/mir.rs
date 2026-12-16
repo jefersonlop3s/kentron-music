@@ -454,7 +454,7 @@ fn main() -> ExitCode {
                 return explicar_letra_por_ficha(&titulo, ano_corrente);
             }
             eprintln!(
-                "uso: mir <arquivo.wav> [--json|--chordpro|--musicxml|--atex|--compasso-janela <s> [--passo <s>]|--grade-continua|--notas-polifonicas [--modelo <caminho>]|--frases-vocais|--afinacao [--afinacao-hz hz,hz,...]|--pecas] \
+                "uso: mir <arquivo.wav> [--json|--chordpro|--musicxml|--atex|--compasso-janela <s> [--passo <s>]|--grade-continua|--notas-polifonicas [--modelo <caminho>] [--perfil medido|oficial]|--frases-vocais|--afinacao [--afinacao-hz hz,hz,...]|--pecas] \
                  [--letra arquivo | --hino titulo] [--licenca texto] [--gravacao \"desc|ano|titular\"] \
                  [--extraida-por nome] [--stems dir] [--manter-cauda] | --listar-hinos | --auditar-corpus | --ficha \"campos\" | \
                  --listar-fichas | --ficha-hino \"hinário|número\" | --auditar-fichas"
@@ -701,11 +701,22 @@ fn main() -> ExitCode {
     // Notas polifônicas (Basic Pitch, ONNX) — spike isolado; não altera a
     // análise nem a notação. Requer o peso baixado (script próprio).
     if args.iter().any(|a| a == "--notas-polifonicas") {
+        let perfil = valor_de("--perfil").unwrap_or_else(|| "medido".to_owned());
+        let limiares = match perfil.as_str() {
+            "medido" => mir_engine::pitch_polifonico::Limiares::medido(),
+            "oficial" => mir_engine::pitch_polifonico::Limiares::oficial(),
+            outro => {
+                eprintln!("erro: --perfil desconhecido {outro:?} (use medido ou oficial)");
+                return ExitCode::FAILURE;
+            }
+        };
         let modelo = valor_de("--modelo")
             .map(std::path::PathBuf::from)
             .unwrap_or_else(mir_engine::pitch_polifonico::caminho_padrao);
         let t0 = std::time::Instant::now();
-        let notas = match mir_engine::pitch_polifonico::transcrever_polifonico(&audio, &modelo) {
+        let notas = match mir_engine::pitch_polifonico::inferir(&audio, &modelo)
+            .map(|ativacoes| mir_engine::pitch_polifonico::decodificar_com(&ativacoes, &limiares))
+        {
             Ok(notas) => notas,
             Err(erro) => {
                 eprintln!("erro: {erro}");
@@ -732,7 +743,7 @@ fn main() -> ExitCode {
             format!("{}{}", nomes[usize::from(m % 12)], i32::from(m / 12) - 1)
         };
         println!(
-            "notas polifônicas: {} evento(s) em {:.1} s de áudio · {:.2} s de inferência",
+            "notas polifônicas ({perfil}): {} evento(s) em {:.1} s de áudio · {:.2} s de inferência",
             notas.len(),
             audio.duracao(),
             decorrido.as_secs_f32()
@@ -1200,7 +1211,7 @@ fn imprime_posicoes(desenhado: &mir_engine::shapes::AcordeDesenhado) {
 
 /// Diz se o argumento é o valor de uma bandeira (`--letra x`), não o arquivo.
 fn eh_valor_de(args: &[String], valor: &str) -> bool {
-    const VALORADAS: [&str; 15] = [
+    const VALORADAS: [&str; 16] = [
         "--letra",
         "--hino",
         "--licenca",
@@ -1216,6 +1227,7 @@ fn eh_valor_de(args: &[String], valor: &str) -> bool {
         "--compasso-janela",
         "--passo",
         "--modelo",
+        "--perfil",
     ];
     args.iter().enumerate().any(|(i, argumento)| {
         VALORADAS.contains(&argumento.as_str()) && i + 1 < args.len() && args[i + 1] == valor

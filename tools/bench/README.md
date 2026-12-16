@@ -77,6 +77,30 @@ Acrescentar verdade **não exige código**: edite o JSON e rode
 `python tools/bench/medir_verdade.py`. Com 20–30 tons, a calibração de pesos
 deixa de ser sensibilidade e passa a ser estimativa.
 
+## Polifonia — gabarito de notas do Basic Pitch (2026-12-16)
+
+Gera quatro trechos com **partitura conhecida** a partir das notas isoladas
+reais do WAV cromático do SampleTank (`~/Music/kentron-amostras/piano_capturas/`,
+não versionado): 5/4 (28 notas), 4/4 (40), notas isoladas (20) e 5/4 com
+ruído leve (51). O script grava os WAVs e os gabaritos JSON fora do repo:
+
+```bash
+python3 tools/bench/polifonia.py \
+    --cromatico ~/Music/kentron-amostras/piano_capturas/sampletank_cromatico_A-1_C7_dry_2026-12-13.wav \
+    --saida /tmp/gabarito-polifonia
+
+cargo run --release -p mir_engine --example medir_polifonia -- \
+    /tmp/gabarito-polifonia/a.wav /tmp/gabarito-polifonia/a.json
+# acrescente --varre para varrer os limiares (ataque × quadro × melodia trick)
+```
+
+O critério é o de transcrição do `mir_eval`: mesma altura e ataque a ≤ 50 ms,
+casamento guloso pelo ataque mais próximo. Medido em 2026-12-16, o perfil
+medido (`Limiares::medido`: ataque 0,7, quadro 0,3, sem `melodia_trick`) subiu
+o F1 de 0,72 para 0,83 em média contra o perfil oficial (0,5/0,3/com melodia),
+sobretudo por precisão; o detalhe está em `docs/PENDING.md` e no
+[insight do Take Five/Harmonix](../../docs/insights/2026-12-09-harmonix-set-e-harmonyset.md) §24.
+
 ## Timbre do baixo (2026-12-04)
 
 `timbre_do_baixo.py` mede as features que separam o baixo do bumbo, da guitarra e
