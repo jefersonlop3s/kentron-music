@@ -327,6 +327,14 @@ A sessão `cline/3ff0f` foi encerrada e está em "Concluído recentemente".
 
 ## 🟢 Concluído recentemente
 
+### opencode/r4-b-notacao — R4 B: escritores MusicXML/GPIF e transcrição da análise com abstenção
+- **Início**: 2026-12-15 · **Última atualização**: 2026-12-16 00:31 (UTC)
+- **Repositórios**: app-music · **Branches**: `opencode/r4-b-notacao` (mergeada na `main` local em `1345f02`; branch mantida) · **Worktrees**: nenhum
+- **Demanda**: R4 de partituras/tablaturas, corte **B** (transcrição/tablatura/partitura; `notation_bundle` só lia MusicXML/ATEX).
+- **Paths sob edição**: `crates/notation_bundle/src/notacao.rs` (novo), `musicxml.rs`, `atex.rs`, `lib.rs`, `tests/notacao_tests.rs` (novo); `crates/mir_engine/src/notacao.rs` (novo), `lib.rs`, `bin/mir.rs`, `tests/notacao_tests.rs` (novo); docs.
+- **Status**: concluído e integrado na `main` local (`1345f02`; push não feito — ato do dono). Modelo `notacao::Partitura` com validação alta; `musicxml::write` (score-partwise 4.0 com harmony/notas/tempo) e `atex::write` (GPIF com MasterBars, afinação e Notes String/Fret/Pitch); parser MusicXML ganhou `measure_offset` para ordenar harmonia entre compassos. `mir_engine::notacao::transcrever` só roda com `grade_confiavel()` (abstem com motivo), posiciona acordes na grade e converte `linha_baixo` em tablatura de contrabaixo 4 cordas (E1–A1–D2–G2, menor traste), contando notas fora da afinação/da grade/cortadas. CLI `--musicxml` e `--atex`. Medido: `0362_crazygirl` 6/8 → 88 compassos/101 acordes/98 notas; `0001_12step` 4/4 → 95/66/147; `0538_you` abstém (margem 0,002). `notation_bundle` 222 testes; `mir_engine` 237 na unidade + integração (4/4, 5/4, abstenção); clippy/fmt/FFI check limpos. Ponte FFI não tocada. **Limite:** cifra com grade + linha do baixo (não redução de piano; sem modelo ONNX); só compassos completos a partir de `inicio_s`. **Próximo:** C (renderer S5/alphaTab/OSMD na `ScorePage` e ponte).
+- **PRs**: nenhum.
+
 ### opencode/r4-a4-cinco-por-quatro — R4 A.4: cinco (5/4) arbitra oitava do tempo e grade subdividida não decide barra
 - **Início**: 2026-12-15 · **Última atualização**: 2026-12-15 23:49 (UTC)
 - **Repositórios**: app-music · **Branches**: `opencode/r4-a4-cinco-por-quatro` (mergeada na `main` local em `37d4f7f`; branch mantida) · **Worktrees**: nenhum
