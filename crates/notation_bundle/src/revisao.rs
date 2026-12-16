@@ -441,6 +441,55 @@ impl Historico {
         Ok(())
     }
 
+    /// Troca, **no lugar**, o texto da revisão em uso por `texto`, mantendo o que a
+    /// revisão é: origem, autor, hora, rótulo e lugar na árvore. É o ajuste dos dados
+    /// da obra (título, artista, links): a cifra é a mesma e não merece uma revisão —
+    /// senão cada link editado empurraria para fora, pela poda, uma cifra de verdade.
+    ///
+    /// A identidade é o hash do texto, então ela muda; quem tinha a antiga como pai
+    /// passa a ter a nova. Devolve a identidade nova.
+    ///
+    /// # Errors
+    ///
+    /// [`BundleError::UnknownRevision`] quando não há revisão em uso;
+    /// [`BundleError::RevisionInUse`] quando ela está fixa (o músico fixou **aquele**
+    /// texto: o ajuste vira outra revisão); [`BundleError::DuplicateRevision`] quando
+    /// `texto` já é outra revisão do histórico (use [`Self::adotar`]).
+    pub fn trocar_texto_da_atual(&mut self, texto: String) -> Result<String, BundleError> {
+        let antiga = self
+            .atual
+            .clone()
+            .ok_or_else(|| BundleError::UnknownRevision(String::new()))?;
+        let posicao = self
+            .revisoes
+            .iter()
+            .position(|r| r.rev == antiga)
+            .ok_or_else(|| BundleError::UnknownRevision(antiga.clone()))?;
+        if self.revisoes[posicao].fixa {
+            return Err(BundleError::RevisionInUse(antiga));
+        }
+        let nova = hash_do_texto(&texto);
+        if nova == antiga {
+            return Ok(nova);
+        }
+        if self.buscar(&nova).is_some() {
+            return Err(BundleError::DuplicateRevision(nova));
+        }
+        let base = &self.revisoes[posicao];
+        let mut trocada = Revisao::nova(texto, base.pai.clone(), base.origem)?;
+        trocada.autor.clone_from(&base.autor);
+        trocada.em.clone_from(&base.em);
+        trocada.rotulo.clone_from(&base.rotulo);
+        self.revisoes[posicao] = trocada;
+        for revisao in &mut self.revisoes {
+            if revisao.pai.as_deref() == Some(antiga.as_str()) {
+                revisao.pai = Some(nova.clone());
+            }
+        }
+        self.atual = Some(nova.clone());
+        Ok(nova)
+    }
+
     /// Aplica o limite: enquanto passa de [`LIMITE_DE_REVISOES`], sai a mais antiga
     /// que não é a `atual`, nem fixa, nem pendente. Se só sobram protegidas, o
     /// histórico passa do limite (proteger vale mais que o número).
@@ -547,6 +596,9 @@ pub enum ResultadoDaRevisao {
     /// O texto já era uma revisão da obra (a em uso, ou outra do histórico): nada
     /// foi criado.
     Repetida(String),
+    /// A obra não tinha cifra e o texto também não tem: só os dados da obra (título,
+    /// tom) mudaram, e não há revisão de uma cifra que não existe.
+    SemCifra(String),
 }
 
 impl ResultadoDaRevisao {
@@ -554,7 +606,7 @@ impl ResultadoDaRevisao {
     #[must_use]
     pub fn rev(&self) -> &str {
         match self {
-            Self::Criada(rev) | Self::Repetida(rev) => rev,
+            Self::Criada(rev) | Self::Repetida(rev) | Self::SemCifra(rev) => rev,
         }
     }
 }

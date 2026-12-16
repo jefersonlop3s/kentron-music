@@ -428,6 +428,361 @@ fn o_historico_reconstruido_recusa_repetida_atual_desconhecida_e_ciclo() {
     assert!(Historico::de_partes(vec![orfa.clone()], Some(orfa.rev().to_owned())).is_ok());
 }
 
+// ── a primeira cifra da obra e a cifra gerada ───────────────────────────────
+
+/// Uma obra que nasceu de uma gravação de áudio: só os dados (título e tom), sem cifra.
+fn obra_sem_cifra() -> SongBundle {
+    let song = ChordProParser::parse("{title: Santo}\n{key: C}\n").expect("parseia");
+    SongBundle::new(SongId::new("santo").expect("id"), song).expect("tem título")
+}
+
+fn gravar_como(bundle: &mut SongBundle, corpo: &str, origem: Origem, destino: Destino) {
+    bundle
+        .gravar_revisao(&cifra(corpo), nova(origem, destino))
+        .expect("grava");
+}
+
+#[test]
+fn so_conta_como_cifra_a_linha_com_letra_ou_com_acorde() {
+    assert!(!obra_sem_cifra().tem_cifra(), "só os dados não é cifra");
+    assert!(obra("texto").tem_cifra());
+    let so_letra = ChordProParser::parse("{title: S}\n\nsó a letra\n").expect("parseia");
+    let so_acorde = ChordProParser::parse("{title: S}\n\n[C][G]\n").expect("parseia");
+    for song in [so_letra, so_acorde] {
+        let bundle = SongBundle::new(SongId::new("s").expect("id"), song).expect("título");
+        assert!(bundle.tem_cifra());
+    }
+}
+
+#[test]
+fn a_primeira_cifra_de_uma_obra_sem_cifra_abre_o_historico_com_a_origem_certa() {
+    let mut bundle = obra_sem_cifra();
+    let resultado = bundle
+        .gravar_revisao(&cifra("da análise"), nova(Origem::Gerada, Destino::Atual))
+        .expect("grava");
+
+    assert_eq!(resultado, ResultadoDaRevisao::Criada(rev_de("da análise")));
+    let historico = bundle.historico();
+    assert_eq!(
+        historico.revisoes().len(),
+        1,
+        "sem uma revisão anterior vazia"
+    );
+    let primeira = &historico.revisoes()[0];
+    assert_eq!(primeira.origem(), Origem::Gerada);
+    assert_eq!(primeira.pai(), None);
+    assert_eq!(historico.atual_rev(), Some(primeira.rev()));
+    assert_eq!(texto_da_cifra(&bundle), canonico(&cifra("da análise")));
+}
+
+#[test]
+fn numa_obra_sem_cifra_nada_fica_de_lado_e_a_primeira_vira_a_atual() {
+    // Não há trabalho a proteger: mesmo pedida como pendente ou guardada, ela é a atual.
+    for destino in [Destino::Pendente, Destino::Guardada] {
+        let mut bundle = obra_sem_cifra();
+        gravar_como(&mut bundle, "da banda", Origem::Banda, destino);
+
+        assert_eq!(
+            bundle.historico().atual_rev(),
+            Some(rev_de("da banda").as_str())
+        );
+        assert!(!bundle.historico().atual().expect("atual").e_pendente());
+        assert_eq!(texto_da_cifra(&bundle), canonico(&cifra("da banda")));
+    }
+}
+
+#[test]
+fn texto_sem_cifra_numa_obra_sem_cifra_so_troca_os_dados() {
+    let mut bundle = obra_sem_cifra();
+    let resultado = bundle
+        .gravar_revisao(
+            "{title: Outro nome}\n",
+            nova(Origem::Digitada, Destino::Atual),
+        )
+        .expect("grava");
+
+    assert!(matches!(resultado, ResultadoDaRevisao::SemCifra(_)));
+    assert!(
+        bundle.historico().e_vazio(),
+        "não há revisão de uma cifra que não existe"
+    );
+    assert_eq!(bundle.title(), "Outro nome");
+}
+
+#[test]
+fn a_cifra_gerada_so_vira_a_atual_onde_nao_ha_trabalho_do_musico() {
+    // Sem cifra: vira a atual.
+    assert_eq!(obra_sem_cifra().destino_da_gerada(), Destino::Atual);
+
+    // A em uso já é uma gerada (regerar com outro ajuste): vira a atual.
+    let mut regerada = obra_sem_cifra();
+    gravar_como(&mut regerada, "gerada 1", Origem::Gerada, Destino::Atual);
+    assert_eq!(regerada.destino_da_gerada(), Destino::Atual);
+
+    // Trabalho do músico, da banda, de arquivo ou de MusicXML: a gerada fica ao lado.
+    for origem in [
+        Origem::Digitada,
+        Origem::Colada,
+        Origem::Arquivo,
+        Origem::Banda,
+        Origem::Musicxml,
+    ] {
+        let mut bundle = obra_sem_cifra();
+        gravar_como(&mut bundle, "dele", origem, Destino::Atual);
+        assert_eq!(bundle.destino_da_gerada(), Destino::Guardada, "{origem:?}");
+    }
+
+    // A cifra que a obra já tinha antes do histórico tem origem desconhecida: é
+    // tratada como trabalho do músico.
+    assert_eq!(obra("antiga").destino_da_gerada(), Destino::Guardada);
+    let mut voltou = obra("antiga");
+    gravar(&mut voltou, "nova");
+    voltou.adotar_revisao(&rev_de("antiga")).expect("volta");
+    assert_eq!(
+        voltou.historico().atual().expect("atual").origem(),
+        Origem::Anterior
+    );
+    assert_eq!(voltou.destino_da_gerada(), Destino::Guardada);
+}
+
+#[test]
+fn regerar_troca_a_gerada_e_nunca_o_que_o_musico_escreveu() {
+    let mut bundle = obra_sem_cifra();
+    gravar_como(&mut bundle, "gerada 1", Origem::Gerada, Destino::Atual);
+
+    let destino = bundle.destino_da_gerada();
+    gravar_como(&mut bundle, "gerada 2", Origem::Gerada, destino);
+    assert_eq!(
+        bundle.historico().atual_rev(),
+        Some(rev_de("gerada 2").as_str())
+    );
+    assert_eq!(
+        bundle.historico().atual().expect("atual").pai(),
+        Some(rev_de("gerada 1").as_str())
+    );
+
+    gravar_como(
+        &mut bundle,
+        "corrigida pelo músico",
+        Origem::Digitada,
+        Destino::Atual,
+    );
+    let destino = bundle.destino_da_gerada();
+    gravar_como(&mut bundle, "gerada 3", Origem::Gerada, destino);
+
+    assert_eq!(
+        bundle.historico().atual_rev(),
+        Some(rev_de("corrigida pelo músico").as_str()),
+        "a gerada não trocou o trabalho do músico"
+    );
+    assert!(
+        bundle.historico().buscar(&rev_de("gerada 3")).is_some(),
+        "ficou ao lado"
+    );
+    assert_eq!(
+        texto_da_cifra(&bundle),
+        canonico(&cifra("corrigida pelo músico"))
+    );
+}
+
+// ── o ajuste dos dados da obra não empilha revisão ──────────────────────────
+
+/// A mesma cifra com outro artista: só os dados da obra mudam, o corpo é o mesmo.
+fn com_artista(bundle: &SongBundle, artista: &str) -> notation_bundle::chordpro::Song {
+    let mut song = bundle.song().clone();
+    song.metadata
+        .insert("artist".to_owned(), artista.to_owned());
+    song
+}
+
+#[test]
+fn ajustar_os_dados_troca_a_revisao_em_uso_no_lugar() {
+    let mut bundle = obra("a");
+    gravar(&mut bundle, "b");
+    assert_eq!(bundle.historico().revisoes().len(), 2, "anterior (a) + b");
+    let antes = bundle.historico().atual().expect("atual").clone();
+
+    let song = com_artista(&bundle, "Coral");
+    let bundle = bundle.com_song(song).expect("ajusta os dados");
+
+    let historico = bundle.historico();
+    assert_eq!(
+        historico.revisoes().len(),
+        2,
+        "o ajuste não somou uma revisão"
+    );
+    let atual = historico.atual().expect("atual");
+    assert_ne!(
+        atual.rev(),
+        antes.rev(),
+        "o texto mudou, então a identidade também"
+    );
+    assert!(atual.texto().contains("{artist: Coral}"));
+    assert_eq!(
+        atual.texto(),
+        texto_da_cifra(&bundle),
+        "a música é a da em uso"
+    );
+    assert!(
+        historico.buscar(antes.rev()).is_none(),
+        "a antiga saiu: era a mesma cifra"
+    );
+}
+
+#[test]
+fn a_revisao_trocada_continua_sendo_a_mesma_revisao() {
+    let mut bundle = obra("a");
+    // Valores que não são os padrões de nada: o que vier da troca tem de ser o que estava.
+    let dados = NovaRevisao::nova(Origem::Arquivo, Destino::Atual)
+        .com_autor("ana")
+        .com_em("2026-12-15T10:00:00Z")
+        .com_rotulo("domingo de manhã");
+    bundle
+        .gravar_revisao(&cifra("b"), dados)
+        .expect("grava com todos os dados");
+    let antes = bundle.historico().atual().expect("atual").clone();
+
+    let song = com_artista(&bundle, "Coral");
+    let bundle = bundle.com_song(song).expect("ajusta os dados");
+
+    let atual = bundle.historico().atual().expect("atual");
+    assert_ne!(
+        atual.rev(),
+        antes.rev(),
+        "o texto mudou, então a identidade também"
+    );
+    assert_eq!(atual.origem(), Origem::Arquivo);
+    assert_eq!(atual.pai(), antes.pai(), "o lugar na árvore é o mesmo");
+    assert_eq!(atual.autor(), Some("ana"));
+    assert_eq!(atual.em(), Some("2026-12-15T10:00:00Z"));
+    assert_eq!(atual.rotulo(), Some("domingo de manhã"));
+    assert!(!atual.fixa());
+}
+
+#[test]
+fn quem_partia_da_revisao_trocada_passa_a_partir_da_nova() {
+    let mut bundle = obra("a");
+    gravar(&mut bundle, "b");
+    gravar(&mut bundle, "c");
+    // Volta a `b`: `c` (que partiu dela) fica como uma revisão ao lado.
+    bundle.adotar_revisao(&rev_de("b")).expect("volta");
+    let filha = rev_de("c");
+    assert_eq!(
+        bundle.historico().buscar(&filha).expect("c").pai(),
+        Some(rev_de("b").as_str())
+    );
+
+    let song = com_artista(&bundle, "Coral");
+    let bundle = bundle.com_song(song).expect("ajusta os dados");
+
+    let nova = bundle.historico().atual_rev().expect("atual").to_owned();
+    assert_eq!(
+        bundle.historico().buscar(&filha).expect("c").pai(),
+        Some(nova.as_str()),
+        "a filha não fica apontando para uma revisão que já não existe"
+    );
+}
+
+#[test]
+fn a_revisao_fixa_nao_e_trocada_o_ajuste_vira_outra_revisao() {
+    let mut bundle = obra("a");
+    gravar(&mut bundle, "b");
+    bundle.fixar_revisao(&rev_de("b"), true).expect("fixa");
+
+    let song = com_artista(&bundle, "Coral");
+    let bundle = bundle.com_song(song).expect("ajusta os dados");
+
+    let historico = bundle.historico();
+    assert_eq!(
+        historico.revisoes().len(),
+        3,
+        "a fixa ficou, o ajuste é uma nova"
+    );
+    assert!(historico.buscar(&rev_de("b")).expect("a fixa").fixa());
+    let atual = historico.atual().expect("atual");
+    assert_eq!(atual.pai(), Some(rev_de("b").as_str()));
+    assert!(atual.texto().contains("{artist: Coral}"));
+}
+
+#[test]
+fn ajustar_os_dados_de_volta_ao_texto_de_uma_revisao_que_existe_so_a_adota() {
+    let mut bundle = obra("a");
+    gravar(&mut bundle, "b");
+    bundle.fixar_revisao(&rev_de("b"), true).expect("fixa");
+    // A fixa fica; o ajuste vira uma revisão ao lado dela.
+    let song = com_artista(&bundle, "Coral");
+    let bundle = bundle.com_song(song).expect("coloca o artista");
+    assert_eq!(bundle.historico().revisoes().len(), 3);
+
+    // Tirar o artista dá, de novo, o texto da fixa: não nasce revisão, ela volta a ser a em uso.
+    let mut sem_artista = bundle.song().clone();
+    sem_artista.metadata.remove("artist");
+    let bundle = bundle.com_song(sem_artista).expect("tira o artista");
+
+    assert_eq!(bundle.historico().revisoes().len(), 3, "nada foi criado");
+    assert_eq!(bundle.historico().atual_rev(), Some(rev_de("b").as_str()));
+    assert_eq!(texto_da_cifra(&bundle), canonico(&cifra("b")));
+}
+
+#[test]
+fn ajustar_os_dados_de_uma_obra_sem_historico_nao_cria_historico() {
+    let bundle = obra("a");
+    let song = com_artista(&bundle, "Coral");
+
+    let bundle = bundle.com_song(song).expect("ajusta os dados");
+
+    assert!(
+        bundle.historico().e_vazio(),
+        "sem histórico não nasce histórico"
+    );
+    assert!(bundle.song().metadata.contains_key("artist"));
+}
+
+#[test]
+fn trocar_o_texto_da_atual_pelo_mesmo_texto_nao_faz_nada_e_nao_e_erro() {
+    let mut bundle = obra("a");
+    gravar(&mut bundle, "b");
+    let mut historico = bundle.historico().clone();
+    let texto = historico.atual().expect("atual").texto().to_owned();
+
+    let rev = historico
+        .trocar_texto_da_atual(texto)
+        .expect("o mesmo texto é um não-fazer");
+
+    assert_eq!(rev, rev_de("b"));
+    assert_eq!(historico.atual_rev(), Some(rev_de("b").as_str()));
+    assert_eq!(
+        historico.revisoes().len(),
+        bundle.historico().revisoes().len()
+    );
+}
+
+#[test]
+fn trocar_o_texto_da_atual_recusa_o_que_ja_e_outra_revisao_e_o_historico_vazio() {
+    let mut historico = Historico::vazio();
+    let erro = historico
+        .trocar_texto_da_atual("texto".to_owned())
+        .expect_err("sem revisão em uso");
+    assert!(matches!(erro, BundleError::UnknownRevision(_)), "{erro:?}");
+
+    let mut bundle = obra("a");
+    gravar(&mut bundle, "b");
+    let mut historico = bundle.historico().clone();
+    let outra = canonico(&cifra("a"));
+    let erro = historico
+        .trocar_texto_da_atual(outra)
+        .expect_err("já é a revisão `a`");
+    assert!(
+        matches!(erro, BundleError::DuplicateRevision(_)),
+        "{erro:?}"
+    );
+    assert_eq!(
+        historico.atual_rev(),
+        Some(rev_de("b").as_str()),
+        "nada mudou"
+    );
+}
+
 // ── o modelo: apagar, fixar e a retenção ────────────────────────────────────
 
 #[test]

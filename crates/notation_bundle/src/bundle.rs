@@ -165,6 +165,16 @@ impl fmt::Display for BundleError {
 
 impl std::error::Error for BundleError {}
 
+/// `true` quando a música tem ao menos uma linha com letra ou acorde.
+fn song_tem_cifra(song: &Song) -> bool {
+    song.sections.iter().any(|secao| {
+        secao
+            .lines
+            .iter()
+            .any(|linha| !linha.text.trim().is_empty() || !linha.chords.is_empty())
+    })
+}
+
 /// Uma tablatura da obra: o nome que a identifica dentro do pacote e a fonte
 /// **verbatim** do arquivo `tabs/<nome>.atex`.
 ///
@@ -507,6 +517,26 @@ impl SongBundle {
         // Com histórico, o `song.cho` tem de seguir sendo o texto da revisão em uso
         // (ADR-0040): trocar a música sem registrar deixaria a `atual` mentindo.
         let texto = chordpro::write(&song);
+        // Só os **dados da obra** mudaram (a cifra, o corpo, é a mesma): o ajuste troca
+        // o texto da revisão em uso no lugar, em vez de empilhar uma revisão por link
+        // editado. Texto que já é outra revisão só a adota; e a revisão **fixa** não se
+        // troca — o ajuste vira uma revisão nova, como qualquer outra mudança.
+        if song.sections == self.song.sections {
+            let rev = hash_do_texto(&texto);
+            if self.historico.buscar(&rev).is_some() {
+                self.historico.adotar(&rev)?;
+                self.song = song;
+                return Ok(self);
+            }
+            match self.historico.trocar_texto_da_atual(texto.clone()) {
+                Ok(_) => {
+                    self.song = song;
+                    return Ok(self);
+                }
+                Err(BundleError::RevisionInUse(_)) => {}
+                Err(outro) => return Err(outro),
+            }
+        }
         self.gravar_revisao(&texto, NovaRevisao::nova(Origem::Digitada, Destino::Atual))?;
         Ok(self)
     }
@@ -554,6 +584,20 @@ impl SongBundle {
         let texto = chordpro::write(&song);
         let rev = hash_do_texto(&texto);
 
+        // Obra sem cifra (só os dados: título, tom): a primeira cifra é a primeira
+        // revisão, com a origem verdadeira, e não há "anterior" a guardar (seria o
+        // texto vazio). Não há trabalho a proteger, então ela é sempre a atual.
+        if self.historico.e_vazio() && !song_tem_cifra(&self.song) {
+            if !song_tem_cifra(&song) {
+                self.song = song;
+                return Ok(ResultadoDaRevisao::SemCifra(rev));
+            }
+            let revisao = dados.para_revisao(texto, None)?;
+            self.historico.registrar(revisao, Destino::Atual);
+            self.song = song;
+            return Ok(ResultadoDaRevisao::Criada(rev));
+        }
+
         // O histórico nasce na primeira gravação, com o que a obra já tinha.
         let anterior = if self.historico.e_vazio() {
             let texto_atual = chordpro::write(&self.song);
@@ -587,6 +631,29 @@ impl SongBundle {
             self.song = song;
         }
         Ok(ResultadoDaRevisao::Criada(rev))
+    }
+
+    /// `true` quando a obra tem cifra: ao menos uma linha com letra ou acorde. Uma
+    /// obra criada por uma gravação de áudio nasce só com os dados (título, tom).
+    #[must_use]
+    pub fn tem_cifra(&self) -> bool {
+        song_tem_cifra(&self.song)
+    }
+
+    /// O destino de uma cifra **gerada** pelo app (ADR-0040, ponto 4): ela só passa a
+    /// ser a em uso se a obra ainda não tinha cifra, ou se a em uso já é uma gerada
+    /// (regerar com outro ajuste). **O app nunca troca trabalho humano por cifra
+    /// gerada sozinho:** com qualquer outra revisão em uso, ou com uma cifra de origem
+    /// desconhecida (a que a obra já tinha antes do histórico), a gerada fica ao lado.
+    #[must_use]
+    pub fn destino_da_gerada(&self) -> Destino {
+        if !self.tem_cifra() {
+            return Destino::Atual;
+        }
+        match self.historico.atual().map(Revisao::origem) {
+            Some(Origem::Gerada) => Destino::Atual,
+            _ => Destino::Guardada,
+        }
     }
 
     /// Passa a usar a revisão `rev` (voltar a uma antiga, ou adotar a da banda): a
