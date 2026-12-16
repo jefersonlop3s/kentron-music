@@ -560,10 +560,26 @@ pub fn sustentacao(chroma: &Chroma, inicio_s: f32, fim_s: f32) -> [f32; 12] {
     std::array::from_fn(|i| contagem[i] as f32 / n)
 }
 
+/// Evidência mínima de uma cor (6ª/7ª/9ª/11ª) **sobre a tríade** para ela
+/// aparecer na camada avançada. Abaixo disso é ornamento/passagem e fica fora;
+/// acima de [`LIMIAR_EXTENSAO`] ela marca `sobrevive`.
+///
+/// 0,35 é conservador de propósito: o croma do mix tem muita cor de arranjo
+/// (medido 2026-12-16: p75 ≈0,22–0,37, p90 ≈0,33–0,50 nas três gravações), e
+/// a camada avançada deve mostrar só o que tem alguma evidência — o
+/// simplificado continua sendo a tríade.
+pub const LIMIAR_COR_MIN: f32 = 0.35;
+
 /// As extensões da qualidade, com a evidência de cada uma.
 ///
 /// `baixo` é a classe do baixo quando ele é firme: a extensão no baixo **sempre
 /// sobrevive** — é a barra que o músico lê (`C9/D`).
+///
+/// Numa **tríade** (`Maior`/`Menor`), o vocabulário base continua sendo a
+/// tríade — o nome simplificado não muda por causa de cor. A camada avançada
+/// (ADR-0042 F4) recebe as cores com evidência sustentada no croma (6ª, 7ª,
+/// 9ª, 11ª), com o mesmo critério de `sobrevive`; entre 7ª menor e 7ª maior
+/// fica só a mais sustentada, para não publicar dois `+7` no mesmo acorde.
 #[must_use]
 pub fn extensoes(
     tonica: usize,
@@ -578,13 +594,13 @@ pub fn extensoes(
         Qualidade::Diminuto => &[6],
         _ => &[],
     };
-    qualidade
+    let mut extensoes: Vec<Extensao> = qualidade
         .intervalos()
         .iter()
         .filter(|intervalo| {
             matches!(**intervalo, 2 | 5 | 6 | 9 | 10 | 11) && !identidade.contains(intervalo)
         })
-        .map(|intervalo| {
+        .map(|&intervalo| {
             let classe = (tonica + intervalo) % 12;
             let grau = match intervalo {
                 2 => 9,
@@ -603,7 +619,54 @@ pub fn extensoes(
                 sobrevive: no_baixo || sustentacao >= LIMIAR_EXTENSAO,
             }
         })
-        .collect()
+        .collect();
+    if matches!(qualidade, Qualidade::Maior | Qualidade::Menor) {
+        // Cores sobre a tríade: candidatos fora do template, só com evidência.
+        // 10 (sétima menor) e 11 (sétima maior) competem pela mesma posição
+        // `+7`; fica o que sustenta mais (ou o que é o baixo, se for o caso).
+        let candidatos = [2usize, 5, 9, 10, 11];
+        let mut sete: Option<Extensao> = None;
+        for intervalo in candidatos {
+            let classe = (tonica + intervalo) % 12;
+            if qualidade.intervalos().contains(&intervalo) || identidade.contains(&intervalo) {
+                continue;
+            }
+            let sust = sustentacao[classe];
+            let no_baixo = baixo == Some(classe);
+            if !no_baixo && sust < LIMIAR_COR_MIN {
+                continue;
+            }
+            let grau = match intervalo {
+                2 => 9,
+                5 => 11,
+                9 => 6,
+                10 | 11 => 7,
+                _ => continue,
+            };
+            let extensao = Extensao {
+                classe,
+                grau,
+                sustentacao: sust,
+                no_baixo,
+                sobrevive: no_baixo || sust >= LIMIAR_EXTENSAO,
+            };
+            if grau == 7 {
+                match &sete {
+                    Some(anterior)
+                        if anterior.no_baixo
+                            || (!extensao.no_baixo
+                                && anterior.sustentacao >= extensao.sustentacao) => {}
+                    _ => sete = Some(extensao),
+                }
+            } else {
+                extensoes.push(extensao);
+            }
+        }
+        if let Some(sete) = sete {
+            extensoes.push(sete);
+        }
+    }
+    extensoes
 }
 
 /// A qualidade que o **simplificado** escreve: a avançada sem as extensões que
@@ -2057,6 +2120,42 @@ mod tests {
     }
 
     #[test]
+    fn a_cor_da_triade_exige_evidencia_e_nao_muda_a_triade() {
+        // C E G sustentos; D (9ª) com evidência diferente por caso.
+        let mut sustentacao = [0.0f32; 12];
+        sustentacao[0] = 1.0;
+        sustentacao[4] = 1.0;
+        sustentacao[7] = 1.0;
+        sustentacao[2] = 0.1; // passageira: abaixo de LIMIAR_COR_MIN
+        assert!(super::extensoes(0, Qualidade::Maior, &sustentacao, None).is_empty());
+
+        sustentacao[2] = 0.35; // cor visível na camada avançada, mas não sobrevive
+        let ext = super::extensoes(0, Qualidade::Maior, &sustentacao, None);
+        assert_eq!(ext.len(), 1, "{ext:?}");
+        assert_eq!((ext[0].classe, ext[0].grau), (2, 9));
+        assert!(!ext[0].sobrevive, "0,35 < 0,50: cor sem sobrevivência");
+        assert_eq!(
+            super::qualidade_simplificada(0, Qualidade::Maior, &ext),
+            Qualidade::Maior,
+            "a cor não altera o nome simplificado da tríade"
+        );
+
+        sustentacao[2] = 0.6; // sustenta
+        let ext = super::extensoes(0, Qualidade::Maior, &sustentacao, None);
+        assert!(ext.iter().any(|e| e.grau == 9 && e.sobrevive), "{ext:?}");
+
+        // Sétima menor (Bb) vs maior (B): fica só a mais sustentada, sem dois +7.
+        sustentacao[2] = 0.0;
+        sustentacao[10] = 0.30; // Bb pouco
+        sustentacao[11] = 0.55; // B mais
+        let ext = super::extensoes(0, Qualidade::Maior, &sustentacao, None);
+        let setes: Vec<&Extensao> = ext.iter().filter(|e| e.grau == 7).collect();
+        assert_eq!(setes.len(), 1, "{ext:?}");
+        assert_eq!(setes[0].classe, 11);
+        assert!(setes[0].sobrevive);
+    }
+
+    #[test]
     fn o_detector_de_triades_segue_a_harmonia_e_preserva_emprestimo() {
         // C maior (tríade diatônica) seguido de F menor (empréstimo em C):
         // o detector simples pelo tom não pode apagar o empréstimo nem trocar
@@ -2140,6 +2239,26 @@ mod tests {
             (g.inicio_s - 3.25).abs() < 0.12,
             "G devia começar no e do tempo 3 (~3,25 s): {g:?}"
         );
+    }
+
+    #[test]
+    fn o_detector_expressivo_expoe_cor_sem_trocar_a_triade() {
+        let grade = grade_teste(2.0);
+        // C E G + D (9ª) sustentada: a tríade é a base ('C'), a nona fica na
+        // camada de extensões com evidência.
+        let chroma = chroma_de_timeline(2.0, 100.0, &|_| {
+            croma(&[(0, 1.0), (4, 1.0), (7, 1.0), (2, 0.9)])
+        });
+        let trechos = detect_triades_expressivo(&chroma, 0, false, Some(&grade), None);
+        assert_eq!(trechos.len(), 1, "{trechos:?}");
+        assert_eq!(trechos[0].acorde, "C", "o nome base continua tríade");
+        let cor = trechos[0]
+            .extensoes
+            .iter()
+            .find(|e| e.classe == 2 && e.grau == 9)
+            .unwrap_or_else(|| panic!("9ª (D) devia aparecer: {:?}", trechos[0].extensoes));
+        assert!(cor.sustentacao >= 0.9, "sustentação {:.2}", cor.sustentacao);
+        assert!(cor.sobrevive, "9ª sustentada sobrevive");
     }
 
     #[test]

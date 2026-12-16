@@ -1,6 +1,6 @@
 # ADR-0042: Tempo expressivo e repertório popular — a cozinha marca o relógio, o tatum marca o acorde
 
-**Status**: Aceito pelo dono em 2026-12-16 ("ADR-0042 aceita") — F1–F3 implantadas e medidas; F4 (cores/extensões e golden set por performance) permanece aberto
+**Status**: Aceito pelo dono em 2026-12-16 ("ADR-0042 aceita") — F1–F3 implantadas; F4 parcial (cores na camada avançada das tríades; golden set por performance e calibração da confiança em aberto)
 **Data**: 2026-12-16
 **Repositório(s) afetado(s)**: kentron-music
 
@@ -409,8 +409,18 @@ Depois do aceite do dono, entraram no núcleo:
   default; `Classico` mantém o caminho anterior; CLI `--repertorio`.
 - **Régua** (`tools/bench/validar_cifras.py`): coluna **tolerante(±0,3 s)** de
   fronteira/antecipação, linha de `grade_ritmica` e distribuição de
-  `deslocamento_tatum` (push/on/late). O golden set por performance e a
-  camada de cores/extensões (F4) continuam pendentes.
+  `deslocamento_tatum` (push/on/late).
+- **F4 parcial — cores na camada avançada**: `chords::extensoes` agora também
+  devolve, para tríades `Maior`/`Menor`, as cores (9ª=2, 11ª=5, 6ª=9, 7ª=10/11)
+  com evidência sustentada no croma a partir de `LIMIAR_COR_MIN = 0,35`
+  (`sobrevive` acima de `LIMIAR_EXTENSAO = 0,50` ou se for o baixo). Entre 7ª
+  menor e maior fica só a mais sustentada (sem dois `+7`); o nome base
+  (`acorde`) e o `qualidade_simplificada` continuam sendo a tríade — a cor vive
+  na camada avançada (`extensoes`, já exibida em chips pelo app). Medido em
+  2026-12-16: 48/89 acordes de *Tudo é Teu* recebem ao menos uma cor (21 com
+  alguma sobrevivente); no Hillsong ao vivo, 96/112 (56 com sobrevivente) —
+  mostrando a limitação já registrada de evidência de cor no croma do mix. O
+  golden set por performance e a calibração da confiança seguem pendentes.
 
 **Medido (mesmas referências, binário release final; antes → depois):**
 *Tudo é Teu* cifras.com.br 70,2→**71,1%** básico, 74,2→**75,5%** centro,
@@ -429,9 +439,9 @@ local, abstenção em silêncio, posição de tempo 3/`3&`), `chords` (acorde no
 tempo 3 e no `3&`; passagem e flicker rejeitados) e `lib` (perfil padrão e
 portão harmônico); correção de áudio curto em `structure::estimate_tempo`
 (guardava contra lag maior que a curva, achado pelo teste de 0,18 s da ponte).
-`mir_engine` **313** testes (2 ignorados), `kentron_ffi` **208** (1 ignorado),
-clippy/fmt limpos. **Limites ainda abertos:** F4 (cores/extensões e golden set
-por performance), confiança da grade ainda não calibrada como probabilidade,
-a métrica de permanência segue sensível a trechos de arranjo divergente
-(estúdio do Hillsong) e a referência beat-a-tatum por performance ainda é
-trabalho de anotação.
+`mir_engine` **315** testes (2 ignorados), `kentron_ffi` **208** (1 ignorado),
+clippy/fmt limpos. **Limites ainda abertos:** golden set por performance
+(beat-a-tatum) e calibração da confiança da grade como probabilidade; a
+evidência de cor no croma do mix é densa (96/112 acordes no Hillsong ao vivo
+com alguma cor, 56 com sobrevivente), e a métrica de permanência segue sensível
+a trechos de arranjo divergente (estúdio do Hillsong).
