@@ -446,6 +446,34 @@
   "scoreTitle": "Score",
   "scoreSoon": "The score is not available yet.",
   "scoreSoonDetail": "Today the chord chart with bars is the complete reading of the piece; the full staff arrives in the next phase.",
+  "scoreLoading": "Reading the notation from the engine…",
+  "scoreUnavailable": "The score is not available for this recording.",
+  "scoreAbstained": "The engine has no reliable bar grid for this recording, so it does not draw bars.",
+  "scoreSourceMissing": "Open the score from the analysis of a recording.",
+  "scoreViewScore": "Score",
+  "scoreViewTab": "Tablature",
+  "scoreTime": "Time",
+  "scoreTempo": "Tempo",
+  "scoreKey": "Key",
+  "scoreBars": "Bars",
+  "scoreNotes": "Notes",
+  "scoreInstrument": "Instrument",
+  "scoreTabUnavailable": "No bass line in tablature tuning for this recording.",
+  "scoreNoEvents": "The engine found no notes or chords in this recording.",
+  "scoreIssues": "{fora} outside tuning · {grade} outside the grid · {cortadas} clipped at the bar",
+  "@scoreIssues": {
+    "placeholders": {
+      "fora": {
+        "type": "int"
+      },
+      "grade": {
+        "type": "int"
+      },
+      "cortadas": {
+        "type": "int"
+      }
+    }
+  },
   "aderenciaCopiarLetra": "Copy lyrics to transcription",
   "aderenciaTranscription": "Transcription (ASR or pasted)",
   "aderenciaMeasure": "Measure adherence",

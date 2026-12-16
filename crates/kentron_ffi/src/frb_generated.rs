@@ -40,7 +40,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -161882406;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1823226589;
 
 // Section: executor
 
@@ -4725,6 +4725,40 @@ fn wire__crate__banda__montar_comando_impl(
         },
     )
 }
+fn wire__crate__bridge__notacao_da_analise_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "notacao_da_analise",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_caminho = <String>::sse_decode(&mut deserializer);
+            let api_titulo = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, String>((move || {
+                    let output_ok = crate::bridge::notacao_da_analise(api_caminho, api_titulo)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
 fn wire__crate__bridge__parse_musicxml_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -5914,6 +5948,16 @@ impl SseDecode for crate::bridge::ChordMark {
     }
 }
 
+impl SseDecode for crate::bridge::CompassoNotacao {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_eventos = <Vec<crate::bridge::EventoNotacao>>::sse_decode(deserializer);
+        return crate::bridge::CompassoNotacao {
+            eventos: var_eventos,
+        };
+    }
+}
+
 impl SseDecode for crate::bridge::CompassoResumo {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -6177,6 +6221,22 @@ impl SseDecode for crate::bridge::EventoAgenda {
             execucoes: var_execucoes,
             participantes: var_participantes,
             core: var_core,
+        };
+    }
+}
+
+impl SseDecode for crate::bridge::EventoNotacao {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_inicioTicks = <u32>::sse_decode(deserializer);
+        let mut var_duracaoTicks = <u32>::sse_decode(deserializer);
+        let mut var_acorde = <Option<String>>::sse_decode(deserializer);
+        let mut var_notas = <Vec<crate::bridge::NotaNotacao>>::sse_decode(deserializer);
+        return crate::bridge::EventoNotacao {
+            inicio_ticks: var_inicioTicks,
+            duracao_ticks: var_duracaoTicks,
+            acorde: var_acorde,
+            notas: var_notas,
         };
     }
 }
@@ -6449,6 +6509,18 @@ impl SseDecode for Vec<crate::bridge::ChordMark> {
     }
 }
 
+impl SseDecode for Vec<crate::bridge::CompassoNotacao> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::bridge::CompassoNotacao>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<crate::bridge::ConflitoVisto> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -6504,6 +6576,18 @@ impl SseDecode for Vec<crate::bridge::EventoAgenda> {
         let mut ans_ = Vec::with_capacity(len_ as usize);
         for idx_ in 0..len_ {
             ans_.push(<crate::bridge::EventoAgenda>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::bridge::EventoNotacao> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::bridge::EventoNotacao>::sse_decode(deserializer));
         }
         return ans_;
     }
@@ -6600,6 +6684,18 @@ impl SseDecode for Vec<crate::bridge::NotaLinhaBaixo> {
         let mut ans_ = Vec::with_capacity(len_ as usize);
         for idx_ in 0..len_ {
             ans_.push(<crate::bridge::NotaLinhaBaixo>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::bridge::NotaNotacao> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::bridge::NotaNotacao>::sse_decode(deserializer));
         }
         return ans_;
     }
@@ -6979,6 +7075,52 @@ impl SseDecode for crate::bridge::NotaLinhaBaixo {
             nota: var_nota,
             confianca: var_confianca,
             sustentacao: var_sustentacao,
+        };
+    }
+}
+
+impl SseDecode for crate::bridge::NotaNotacao {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_midi = <u8>::sse_decode(deserializer);
+        let mut var_nota = <String>::sse_decode(deserializer);
+        let mut var_corda = <Option<u8>>::sse_decode(deserializer);
+        let mut var_traste = <Option<u8>>::sse_decode(deserializer);
+        return crate::bridge::NotaNotacao {
+            midi: var_midi,
+            nota: var_nota,
+            corda: var_corda,
+            traste: var_traste,
+        };
+    }
+}
+
+impl SseDecode for crate::bridge::NotacaoResumo {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_titulo = <String>::sse_decode(deserializer);
+        let mut var_tom = <Option<String>>::sse_decode(deserializer);
+        let mut var_compassoNum = <u8>::sse_decode(deserializer);
+        let mut var_compassoDen = <u8>::sse_decode(deserializer);
+        let mut var_bpm = <f32>::sse_decode(deserializer);
+        let mut var_instrumento = <String>::sse_decode(deserializer);
+        let mut var_afinacao = <Vec<u8>>::sse_decode(deserializer);
+        let mut var_compassos = <Vec<crate::bridge::CompassoNotacao>>::sse_decode(deserializer);
+        let mut var_notasForaDaAfinacao = <u32>::sse_decode(deserializer);
+        let mut var_notasForaDaGrade = <u32>::sse_decode(deserializer);
+        let mut var_notasCortadasNoCompasso = <u32>::sse_decode(deserializer);
+        return crate::bridge::NotacaoResumo {
+            titulo: var_titulo,
+            tom: var_tom,
+            compasso_num: var_compassoNum,
+            compasso_den: var_compassoDen,
+            bpm: var_bpm,
+            instrumento: var_instrumento,
+            afinacao: var_afinacao,
+            compassos: var_compassos,
+            notas_fora_da_afinacao: var_notasForaDaAfinacao,
+            notas_fora_da_grade: var_notasForaDaGrade,
+            notas_cortadas_no_compasso: var_notasCortadasNoCompasso,
         };
     }
 }
@@ -7983,38 +8125,39 @@ fn pde_ffi_dispatcher_primary_impl(
         107 => wire__crate__bridge__medir_afinacao_impl(port, ptr, rust_vec_len, data_len),
         108 => wire__crate__bridge__mixar_stems_impl(port, ptr, rust_vec_len, data_len),
         109 => wire__crate__bridge__modelos_whisper_impl(port, ptr, rust_vec_len, data_len),
-        111 => wire__crate__bridge__parse_musicxml_impl(port, ptr, rust_vec_len, data_len),
-        112 => wire__crate__bridge__parse_song_impl(port, ptr, rust_vec_len, data_len),
-        113 => wire__crate__bridge__picos_do_audio_impl(port, ptr, rust_vec_len, data_len),
-        114 => wire__crate__bridge__pode_publicar_impl(port, ptr, rust_vec_len, data_len),
-        115 => wire__crate__bridge__read_musicxml_impl(port, ptr, rust_vec_len, data_len),
-        116 => wire__crate__bridge__read_song_impl(port, ptr, rust_vec_len, data_len),
-        117 => wire__crate__bridge__relatorio_de_uso_impl(port, ptr, rust_vec_len, data_len),
-        118 => wire__crate__bridge__relocalizar_gravacao_impl(port, ptr, rust_vec_len, data_len),
-        119 => wire__crate__bridge__remover_da_biblioteca_impl(port, ptr, rust_vec_len, data_len),
-        120 => wire__crate__bridge__renomear_obra_impl(port, ptr, rust_vec_len, data_len),
-        121 => wire__crate__bridge__repetir_ultimo_evento_impl(port, ptr, rust_vec_len, data_len),
-        122 => wire__crate__bridge__salvar_analise_impl(port, ptr, rust_vec_len, data_len),
-        123 => wire__crate__bridge__salvar_cifra_da_analise_impl(port, ptr, rust_vec_len, data_len),
-        124 => wire__crate__bridge__salvar_cifra_texto_impl(port, ptr, rust_vec_len, data_len),
-        125 => wire__crate__bridge__salvar_evento_agenda_impl(port, ptr, rust_vec_len, data_len),
-        126 => wire__crate__bridge__salvar_gravacao_na_biblioteca_impl(
+        111 => wire__crate__bridge__notacao_da_analise_impl(port, ptr, rust_vec_len, data_len),
+        112 => wire__crate__bridge__parse_musicxml_impl(port, ptr, rust_vec_len, data_len),
+        113 => wire__crate__bridge__parse_song_impl(port, ptr, rust_vec_len, data_len),
+        114 => wire__crate__bridge__picos_do_audio_impl(port, ptr, rust_vec_len, data_len),
+        115 => wire__crate__bridge__pode_publicar_impl(port, ptr, rust_vec_len, data_len),
+        116 => wire__crate__bridge__read_musicxml_impl(port, ptr, rust_vec_len, data_len),
+        117 => wire__crate__bridge__read_song_impl(port, ptr, rust_vec_len, data_len),
+        118 => wire__crate__bridge__relatorio_de_uso_impl(port, ptr, rust_vec_len, data_len),
+        119 => wire__crate__bridge__relocalizar_gravacao_impl(port, ptr, rust_vec_len, data_len),
+        120 => wire__crate__bridge__remover_da_biblioteca_impl(port, ptr, rust_vec_len, data_len),
+        121 => wire__crate__bridge__renomear_obra_impl(port, ptr, rust_vec_len, data_len),
+        122 => wire__crate__bridge__repetir_ultimo_evento_impl(port, ptr, rust_vec_len, data_len),
+        123 => wire__crate__bridge__salvar_analise_impl(port, ptr, rust_vec_len, data_len),
+        124 => wire__crate__bridge__salvar_cifra_da_analise_impl(port, ptr, rust_vec_len, data_len),
+        125 => wire__crate__bridge__salvar_cifra_texto_impl(port, ptr, rust_vec_len, data_len),
+        126 => wire__crate__bridge__salvar_evento_agenda_impl(port, ptr, rust_vec_len, data_len),
+        127 => wire__crate__bridge__salvar_gravacao_na_biblioteca_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        127 => wire__crate__bridge__salvar_musicxml_na_biblioteca_impl(
+        128 => wire__crate__bridge__salvar_musicxml_na_biblioteca_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        128 => wire__crate__bridge__salvar_na_biblioteca_impl(port, ptr, rust_vec_len, data_len),
-        129 => wire__crate__bridge__separar_stems_impl(port, ptr, rust_vec_len, data_len),
-        130 => wire__crate__bridge__transpose_song_impl(port, ptr, rust_vec_len, data_len),
-        131 => wire__crate__bridge__triagem_de_mix_impl(port, ptr, rust_vec_len, data_len),
-        132 => wire__crate__revisoes__usar_revisao_da_cifra_impl(port, ptr, rust_vec_len, data_len),
+        129 => wire__crate__bridge__salvar_na_biblioteca_impl(port, ptr, rust_vec_len, data_len),
+        130 => wire__crate__bridge__separar_stems_impl(port, ptr, rust_vec_len, data_len),
+        131 => wire__crate__bridge__transpose_song_impl(port, ptr, rust_vec_len, data_len),
+        132 => wire__crate__bridge__triagem_de_mix_impl(port, ptr, rust_vec_len, data_len),
+        133 => wire__crate__revisoes__usar_revisao_da_cifra_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -8431,6 +8574,23 @@ impl flutter_rust_bridge::IntoIntoDart<crate::bridge::ChordMark> for crate::brid
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::bridge::CompassoNotacao {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [self.eventos.into_into_dart().into_dart()].into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::bridge::CompassoNotacao
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::bridge::CompassoNotacao>
+    for crate::bridge::CompassoNotacao
+{
+    fn into_into_dart(self) -> crate::bridge::CompassoNotacao {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::bridge::CompassoResumo {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -8769,6 +8929,26 @@ impl flutter_rust_bridge::IntoIntoDart<crate::bridge::EventoAgenda>
     for crate::bridge::EventoAgenda
 {
     fn into_into_dart(self) -> crate::bridge::EventoAgenda {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::bridge::EventoNotacao {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.inicio_ticks.into_into_dart().into_dart(),
+            self.duracao_ticks.into_into_dart().into_dart(),
+            self.acorde.into_into_dart().into_dart(),
+            self.notas.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::bridge::EventoNotacao {}
+impl flutter_rust_bridge::IntoIntoDart<crate::bridge::EventoNotacao>
+    for crate::bridge::EventoNotacao
+{
+    fn into_into_dart(self) -> crate::bridge::EventoNotacao {
         self
     }
 }
@@ -9171,6 +9351,51 @@ impl flutter_rust_bridge::IntoIntoDart<crate::bridge::NotaLinhaBaixo>
     for crate::bridge::NotaLinhaBaixo
 {
     fn into_into_dart(self) -> crate::bridge::NotaLinhaBaixo {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::bridge::NotaNotacao {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.midi.into_into_dart().into_dart(),
+            self.nota.into_into_dart().into_dart(),
+            self.corda.into_into_dart().into_dart(),
+            self.traste.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::bridge::NotaNotacao {}
+impl flutter_rust_bridge::IntoIntoDart<crate::bridge::NotaNotacao> for crate::bridge::NotaNotacao {
+    fn into_into_dart(self) -> crate::bridge::NotaNotacao {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::bridge::NotacaoResumo {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.titulo.into_into_dart().into_dart(),
+            self.tom.into_into_dart().into_dart(),
+            self.compasso_num.into_into_dart().into_dart(),
+            self.compasso_den.into_into_dart().into_dart(),
+            self.bpm.into_into_dart().into_dart(),
+            self.instrumento.into_into_dart().into_dart(),
+            self.afinacao.into_into_dart().into_dart(),
+            self.compassos.into_into_dart().into_dart(),
+            self.notas_fora_da_afinacao.into_into_dart().into_dart(),
+            self.notas_fora_da_grade.into_into_dart().into_dart(),
+            self.notas_cortadas_no_compasso.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::bridge::NotacaoResumo {}
+impl flutter_rust_bridge::IntoIntoDart<crate::bridge::NotacaoResumo>
+    for crate::bridge::NotacaoResumo
+{
+    fn into_into_dart(self) -> crate::bridge::NotacaoResumo {
         self
     }
 }
@@ -10210,6 +10435,13 @@ impl SseEncode for crate::bridge::ChordMark {
     }
 }
 
+impl SseEncode for crate::bridge::CompassoNotacao {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Vec<crate::bridge::EventoNotacao>>::sse_encode(self.eventos, serializer);
+    }
+}
+
 impl SseEncode for crate::bridge::CompassoResumo {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -10391,6 +10623,16 @@ impl SseEncode for crate::bridge::EventoAgenda {
         <Vec<crate::bridge::ExecucaoAgenda>>::sse_encode(self.execucoes, serializer);
         <Vec<crate::bridge::ParticipanteAgenda>>::sse_encode(self.participantes, serializer);
         <String>::sse_encode(self.core, serializer);
+    }
+}
+
+impl SseEncode for crate::bridge::EventoNotacao {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <u32>::sse_encode(self.inicio_ticks, serializer);
+        <u32>::sse_encode(self.duracao_ticks, serializer);
+        <Option<String>>::sse_encode(self.acorde, serializer);
+        <Vec<crate::bridge::NotaNotacao>>::sse_encode(self.notas, serializer);
     }
 }
 
@@ -10588,6 +10830,16 @@ impl SseEncode for Vec<crate::bridge::ChordMark> {
     }
 }
 
+impl SseEncode for Vec<crate::bridge::CompassoNotacao> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::bridge::CompassoNotacao>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<crate::bridge::ConflitoVisto> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -10634,6 +10886,16 @@ impl SseEncode for Vec<crate::bridge::EventoAgenda> {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <crate::bridge::EventoAgenda>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::bridge::EventoNotacao> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::bridge::EventoNotacao>::sse_encode(item, serializer);
         }
     }
 }
@@ -10714,6 +10976,16 @@ impl SseEncode for Vec<crate::bridge::NotaLinhaBaixo> {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <crate::bridge::NotaLinhaBaixo>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::bridge::NotaNotacao> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::bridge::NotaNotacao>::sse_encode(item, serializer);
         }
     }
 }
@@ -11016,6 +11288,33 @@ impl SseEncode for crate::bridge::NotaLinhaBaixo {
         <String>::sse_encode(self.nota, serializer);
         <f32>::sse_encode(self.confianca, serializer);
         <f32>::sse_encode(self.sustentacao, serializer);
+    }
+}
+
+impl SseEncode for crate::bridge::NotaNotacao {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <u8>::sse_encode(self.midi, serializer);
+        <String>::sse_encode(self.nota, serializer);
+        <Option<u8>>::sse_encode(self.corda, serializer);
+        <Option<u8>>::sse_encode(self.traste, serializer);
+    }
+}
+
+impl SseEncode for crate::bridge::NotacaoResumo {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.titulo, serializer);
+        <Option<String>>::sse_encode(self.tom, serializer);
+        <u8>::sse_encode(self.compasso_num, serializer);
+        <u8>::sse_encode(self.compasso_den, serializer);
+        <f32>::sse_encode(self.bpm, serializer);
+        <String>::sse_encode(self.instrumento, serializer);
+        <Vec<u8>>::sse_encode(self.afinacao, serializer);
+        <Vec<crate::bridge::CompassoNotacao>>::sse_encode(self.compassos, serializer);
+        <u32>::sse_encode(self.notas_fora_da_afinacao, serializer);
+        <u32>::sse_encode(self.notas_fora_da_grade, serializer);
+        <u32>::sse_encode(self.notas_cortadas_no_compasso, serializer);
     }
 }
 

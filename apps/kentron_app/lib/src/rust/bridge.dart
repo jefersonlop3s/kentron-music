@@ -9,7 +9,7 @@ import 'revisoes.dart';
 
 // These functions are ignored because they are not marked as `pub`: `agrupar_em`, `aviso_de_cordas`, `aviso_de_teclado`, `aviso_por_familia`, `biblioteca_atual`, `bundle_gravado`, `caixa_de_titulo`, `calibrar_publico`, `caminho_da_analise`, `caminho_do_modelo_whisper`, `caminho_dos_pesos`, `chordpro_da_analise`, `com_time`, `compor_titulo`, `conferir_modelo_whisper`, `conferir_pesos`, `descrever_modelo`, `detail`, `disponivel_bytes_impl`, `disponivel_bytes`, `evento`, `execucao_da_entrada`, `familia_do_arquivo`, `forcar_compasso`, `ganhos_de_escuta`, `gravar_agenda`, `gravar_cifra_no_bundle`, `hash_do_arquivo`, `id_da_gravacao`, `id_de_arquivo`, `indice_atual`, `key_note`, `ler_agendas`, `lufs_do_arquivo`, `material_publico`, `opts_com_grafia`, `origem_da_terca`, `palavras_da_transcricao`, `promover_pesos`, `resumo_de_analise`, `rms_das_amostras`, `separar_com_separador`, `slug_do_titulo`, `song_key`, `stems_do_diretorio`, `summary_da_obra`, `summary_do_bundle`, `summary`, `titulo_da_cifra`, `titulo_de_exibicao`, `veredito_de_mix`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `AnaliseNoDisco`, `ManifestStems`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
 
 /// Analisa um arquivo de áudio do usuário e devolve o resumo musical.
 ///
@@ -108,6 +108,26 @@ Future<SongSummary> parseMusicxml({required String input}) =>
 /// Devolve erro quando o XML é inválido ou o formato não é score-partwise.
 Future<SongDetail> readMusicxml({required String input}) =>
     RustLib.instance.api.crateBridgeReadMusicxml(input: input);
+
+/// Transcreve uma gravação para a partitura/tablatura que a `ScorePage` desenha.
+///
+/// É a fronteira fina do corte B: o motor decide (grade confiável, acordes,
+/// linha do baixo, corda/traste pela afinação de contrabaixo de 4 cordas) e a
+/// ponte só adapta o `Partitura` ao que o Dart precisa. **Sem grade confiável o
+/// motor abstém** e a função devolve erro legível — a tela não desenha compasso
+/// inventado.
+///
+/// # Errors
+///
+/// Arquivo inexistente, áudio inválido, grade não confiável ou título vazio
+/// (sem fallback de nome do arquivo) devolvem mensagem legível.
+Future<NotacaoResumo> notacaoDaAnalise({
+  required String caminho,
+  required String titulo,
+}) => RustLib.instance.api.crateBridgeNotacaoDaAnalise(
+  caminho: caminho,
+  titulo: titulo,
+);
 
 /// O portão de publicação da letra: o motor decide, o app obedece.
 ///
@@ -1316,6 +1336,24 @@ class ChordMark {
           chord == other.chord;
 }
 
+/// Um compasso da partitura, em ordem.
+class CompassoNotacao {
+  /// Eventos posicionados dentro da barra.
+  final List<EventoNotacao> eventos;
+
+  const CompassoNotacao({required this.eventos});
+
+  @override
+  int get hashCode => eventos.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is CompassoNotacao &&
+          runtimeType == other.runtimeType &&
+          eventos == other.eventos;
+}
+
 /// O compasso lido: batidas, sugestão de nome e a barra — quando confiável.
 class CompassoResumo {
   /// Batidas por compasso. **0 = o motor não decidiu** (abstenção honesta).
@@ -1683,6 +1721,45 @@ class EventoAgenda {
           execucoes == other.execucoes &&
           participantes == other.participantes &&
           core == other.core;
+}
+
+/// Um evento no compasso: notas (e/ou o acorde acima do tempo).
+class EventoNotacao {
+  /// Posição no compasso, em ticks de semicolcheia.
+  final int inicioTicks;
+
+  /// Duração em ticks; zero em evento só de acorde.
+  final int duracaoTicks;
+
+  /// Cifra do acorde no ponto do evento, quando há.
+  final String? acorde;
+
+  /// Notas do evento (vazio em evento só de acorde).
+  final List<NotaNotacao> notas;
+
+  const EventoNotacao({
+    required this.inicioTicks,
+    required this.duracaoTicks,
+    this.acorde,
+    required this.notas,
+  });
+
+  @override
+  int get hashCode =>
+      inicioTicks.hashCode ^
+      duracaoTicks.hashCode ^
+      acorde.hashCode ^
+      notas.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is EventoNotacao &&
+          runtimeType == other.runtimeType &&
+          inicioTicks == other.inicioTicks &&
+          duracaoTicks == other.duracaoTicks &&
+          acorde == other.acorde &&
+          notas == other.notas;
 }
 
 /// Uma execução da agenda: a obra **e a versão tocada naquele evento**.
@@ -2274,6 +2351,123 @@ class NotaLinhaBaixo {
           nota == other.nota &&
           confianca == other.confianca &&
           sustentacao == other.sustentacao;
+}
+
+/// Uma nota da partitura/tablatura, já com corda e traste quando há tablatura.
+class NotaNotacao {
+  /// Altura MIDI.
+  final int midi;
+
+  /// Nome com oitava, na convenção do motor (`C2`, `Bb1`).
+  final String nota;
+
+  /// Corda na numeração GPIF/ATEX (1 = mais aguda); `None` sem afinação.
+  final int? corda;
+
+  /// Traste na corda; `None` sem afinação.
+  final int? traste;
+
+  const NotaNotacao({
+    required this.midi,
+    required this.nota,
+    this.corda,
+    this.traste,
+  });
+
+  @override
+  int get hashCode =>
+      midi.hashCode ^ nota.hashCode ^ corda.hashCode ^ traste.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is NotaNotacao &&
+          runtimeType == other.runtimeType &&
+          midi == other.midi &&
+          nota == other.nota &&
+          corda == other.corda &&
+          traste == other.traste;
+}
+
+/// A notação que a tela desenha: o resultado de `mir_engine::notacao::transcrever`.
+class NotacaoResumo {
+  /// Título da obra.
+  final String titulo;
+
+  /// Tom quando o motor decidiu.
+  final String? tom;
+
+  /// Numerador da fórmula de compasso.
+  final int compassoNum;
+
+  /// Denominador da fórmula de compasso (figura de nota).
+  final int compassoDen;
+
+  /// Andamento em semínimas por minuto.
+  final double bpm;
+
+  /// Nome do instrumento da pauta.
+  final String instrumento;
+
+  /// Afinação em MIDI, da corda mais grave para a mais aguda (vazia sem tablatura).
+  final Uint8List afinacao;
+
+  /// Compassos completos.
+  final List<CompassoNotacao> compassos;
+
+  /// Notas da linha do baixo fora da afinação da tablatura.
+  final int notasForaDaAfinacao;
+
+  /// Notas fora dos compassos completos transcritos.
+  final int notasForaDaGrade;
+
+  /// Notas cortadas na borda do compasso.
+  final int notasCortadasNoCompasso;
+
+  const NotacaoResumo({
+    required this.titulo,
+    this.tom,
+    required this.compassoNum,
+    required this.compassoDen,
+    required this.bpm,
+    required this.instrumento,
+    required this.afinacao,
+    required this.compassos,
+    required this.notasForaDaAfinacao,
+    required this.notasForaDaGrade,
+    required this.notasCortadasNoCompasso,
+  });
+
+  @override
+  int get hashCode =>
+      titulo.hashCode ^
+      tom.hashCode ^
+      compassoNum.hashCode ^
+      compassoDen.hashCode ^
+      bpm.hashCode ^
+      instrumento.hashCode ^
+      afinacao.hashCode ^
+      compassos.hashCode ^
+      notasForaDaAfinacao.hashCode ^
+      notasForaDaGrade.hashCode ^
+      notasCortadasNoCompasso.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is NotacaoResumo &&
+          runtimeType == other.runtimeType &&
+          titulo == other.titulo &&
+          tom == other.tom &&
+          compassoNum == other.compassoNum &&
+          compassoDen == other.compassoDen &&
+          bpm == other.bpm &&
+          instrumento == other.instrumento &&
+          afinacao == other.afinacao &&
+          compassos == other.compassos &&
+          notasForaDaAfinacao == other.notasForaDaAfinacao &&
+          notasForaDaGrade == other.notasForaDaGrade &&
+          notasCortadasNoCompasso == other.notasCortadasNoCompasso;
 }
 
 /// Uma obra do repertório no relatório: o uso medido e o veredito da ficha.
