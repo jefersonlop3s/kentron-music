@@ -166,6 +166,10 @@ pub(crate) fn origem_do_pedido(
             "a origem \"anterior\" é só do que a obra já tinha; escolha como a cifra chegou"
                 .to_owned(),
         ),
+        Some(OrigemDaCifra::Banda) => Err(
+            "a origem \"banda\" só vem da chave do par que mandou a cifra; use receber_cifra_da_banda"
+                .to_owned(),
+        ),
         Some(outra) => Ok(outra.para_origem()),
     }
 }
@@ -460,7 +464,11 @@ pub fn receber_cifra_da_banda(
     if bundle.historico() != &antes {
         persistir(path, &id, &bundle, "erro ao salvar a cifra da banda")?;
     }
-    let em_uso = bundle.historico().atual_rev() == Some(rev.as_str());
+    // A obra de antes do histórico não tem revisão em uso gravada: o texto que ela tem **é**
+    // a em uso, e receber esse mesmo texto é "já tinha" — e em uso.
+    let atual = bundle.historico().atual_rev();
+    let em_uso =
+        atual == Some(rev.as_str()) || (atual.is_none() && classe == ClasseDaRecebida::JaTinha);
     Ok(RecebidaDaBanda {
         classe,
         rev,
@@ -576,6 +584,9 @@ mod testes_da_banda {
         assert_eq!(h.revisoes[0].origem, OrigemDaCifra::Banda);
         assert_eq!(h.revisoes[0].autor.as_deref(), Some(ANA));
         assert!(!h.revisoes[0].pendente);
+        // A data é a deste aparelho ao receber: a banda não manda relógio que valha.
+        let em = h.revisoes[0].em.as_deref().expect("a revisão traz a data");
+        assert!(em.starts_with("20") && em.ends_with('Z'), "UTC: {em}");
         // A biblioteca a lista: o índice acompanhou.
         let lista = listar_biblioteca(s.base()).expect("lista");
         assert_eq!(lista.len(), 1);
@@ -770,6 +781,56 @@ mod testes_da_banda {
     }
 
     #[test]
+    fn os_escritores_comuns_recusam_a_origem_banda() {
+        // A origem `banda` não é de quem escreve: só a chave do par que mandou a cifra a dá
+        // (`receber_cifra_da_banda`). Os dois escritores de texto a recusam e nada é gravado.
+        let s = Scratch::novo("origem-banda");
+        obra_do_musico(&s);
+        let antes = historico(&s).revisoes.len();
+        for escrever in [
+            crate::bridge::salvar_cifra_texto(
+                s.base(),
+                "santo".to_owned(),
+                cifra("como se fosse da banda"),
+                Some(OrigemDaCifra::Banda),
+            ),
+            salvar_na_biblioteca(
+                s.base(),
+                "santo".to_owned(),
+                cifra("outra como se fosse da banda"),
+                Some(OrigemDaCifra::Banda),
+            ),
+        ] {
+            let erro = escrever.expect_err("a origem banda é recusada");
+            assert!(erro.contains("banda"), "{erro}");
+        }
+        assert_eq!(historico(&s).revisoes.len(), antes);
+    }
+
+    #[test]
+    fn manter_nao_alcanca_uma_obra_de_fora_da_biblioteca() {
+        // Uma obra **de verdade** fora da biblioteca, com uma pendente a decidir: sem o guard
+        // do id, `../fora` a alcançaria e a decisão seria gravada nela.
+        let s = Scratch::novo("manter-fora");
+        obra_do_musico(&s);
+        receber(&s, "tres", Some(rev_de("dois")), false).expect("recebe");
+        let fora = s.0.join("fora");
+        std::fs::rename(s.0.join("b").join("santo"), &fora).expect("move a obra para fora");
+        let meta = fora.join("meta.json");
+        let antes = std::fs::read(&meta).expect("meta");
+
+        for id in ["../fora", "../fora/", "..\\fora"] {
+            manter_revisao_da_cifra(s.base(), id.to_owned(), rev_de("tres")).expect_err(id);
+        }
+
+        assert_eq!(
+            std::fs::read(&meta).expect("meta"),
+            antes,
+            "a obra de fora ficou como estava"
+        );
+    }
+
+    #[test]
     fn cifra_invalida_ou_sem_titulo_e_recusada_e_a_obra_nao_muda() {
         let s = Scratch::novo("invalida");
         obra_do_musico(&s);
@@ -807,6 +868,23 @@ mod testes_da_banda {
 
         assert_eq!(r.classe, ClasseDaRecebida::SemCifra);
         assert!(!PathBuf::from(s.base()).join("santo").exists());
+    }
+
+    #[test]
+    fn obra_de_antes_do_historico_que_recebe_o_mesmo_texto_ja_o_tinha_e_esta_em_uso() {
+        let s = Scratch::novo("antiga-igual");
+        let song = notation_bundle::chordpro::ChordProParser::parse(&cifra("um")).expect("cifra");
+        let antiga = SongBundle::new(SongId::new("santo").expect("id"), song).expect("obra");
+        notation_bundle::bundle_store::save_bundle(&s.0.join("b/santo"), &antiga, None)
+            .expect("gravar a obra de antes do histórico");
+
+        let r = receber(&s, "um", None, false).expect("recebe");
+
+        assert_eq!(r.classe, ClasseDaRecebida::JaTinha);
+        assert!(r.em_uso, "o texto que a obra tem é o que está em uso");
+        let diferente = receber(&s, "dois", None, false).expect("recebe outra");
+        assert_eq!(diferente.classe, ClasseDaRecebida::OutroCaminho);
+        assert!(!diferente.em_uso);
     }
 
     #[test]

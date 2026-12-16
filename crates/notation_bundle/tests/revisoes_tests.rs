@@ -1808,6 +1808,34 @@ fn o_teto_das_pendentes_poupa_a_fixa() {
 }
 
 #[test]
+fn o_teto_das_pendentes_nao_leva_a_que_o_musico_ja_decidiu() {
+    let mut h = Historico::default();
+    let base = Revisao::nova(canonico(&cifra("base")), None, Origem::Digitada).expect("base");
+    h.registrar(base, Destino::Atual);
+    // Uma da banda que o músico já decidiu manter fora, a mais antiga de todas.
+    let decidida = Revisao::nova(canonico(&cifra("decidida")), None, Origem::Banda).expect("d");
+    h.registrar(decidida, Destino::Pendente);
+    h.decidir(&rev_de("decidida")).expect("decide");
+    for n in 0..4 {
+        let r = Revisao::nova(canonico(&cifra(&format!("p{n}"))), None, Origem::Banda)
+            .expect("pendente");
+        h.registrar(r, Destino::Pendente);
+    }
+
+    let saidas = h.limitar_pendentes(2);
+
+    assert_eq!(saidas, 2, "só as pendentes saem, até o teto");
+    assert!(
+        h.buscar(&rev_de("decidida")).is_some(),
+        "o que o músico decidiu manter fora não é pendente e fica"
+    );
+    assert!(h.buscar(&rev_de("p0")).is_none());
+    assert!(h.buscar(&rev_de("p1")).is_none());
+    assert!(h.buscar(&rev_de("p2")).is_some());
+    assert!(h.buscar(&rev_de("p3")).is_some());
+}
+
+#[test]
 fn texto_que_nao_e_cifra_ou_sem_titulo_recusa_e_nao_muda_a_obra() {
     let mut b = obra_com_historico_do_musico();
     let antes = b.historico().clone();

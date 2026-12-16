@@ -8472,7 +8472,6 @@ mod tests {
             OrigemDaCifra::Colada,
             OrigemDaCifra::Arquivo,
             OrigemDaCifra::Gerada,
-            OrigemDaCifra::Banda,
             OrigemDaCifra::Musicxml,
         ];
         for (i, origem) in todas.into_iter().enumerate() {
