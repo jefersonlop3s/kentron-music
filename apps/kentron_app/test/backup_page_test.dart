@@ -22,13 +22,30 @@ PreviaDaRestauracaoVista _previa({
   List<String> iguais = const <String>[],
   List<ConflitoVisto> conflitos = const <ConflitoVisto>[],
   List<String> corrompidos = const <String>[],
+  List<ObraRecusadaVista> obrasRecusadas = const <ObraRecusadaVista>[],
 }) => PreviaDaRestauracaoVista(
   total: novos.length + iguais.length + conflitos.length,
   novos: novos,
   iguais: iguais,
   conflitos: conflitos,
   corrompidos: corrompidos,
+  obrasRecusadas: obrasRecusadas,
   podeAplicar: corrompidos.isEmpty,
+);
+
+ResultadoDaRestauracaoVisto _resultado({
+  List<String> escritos = const <String>[],
+  List<ObraRecusadaVista> recusadas = const <ObraRecusadaVista>[],
+  List<ObraRecusadaVista> foraDoIndice = const <ObraRecusadaVista>[],
+}) => ResultadoDaRestauracaoVisto(
+  escritos: escritos,
+  mantidos: const <String>[],
+  iguais: 0,
+  religados: const <String>[],
+  naoReligados: const <String>[],
+  recusadas: recusadas,
+  indexadas: const <String>[],
+  foraDoIndice: foraDoIndice,
 );
 
 void main() {
@@ -93,13 +110,7 @@ void main() {
                 required String baseDir,
                 required String arquivo,
                 required List<String> substituir,
-              }) async => const ResultadoDaRestauracaoVisto(
-                escritos: <String>[],
-                mantidos: <String>[],
-                iguais: 0,
-                religados: <String>[],
-                naoReligados: <String>[],
-              ),
+              }) async => _resultado(),
           dirDaBiblioteca: temp.path,
           pastaDeBackups: temp.path,
         ),
@@ -228,6 +239,9 @@ void main() {
               iguais: 1,
               religados: <String>['obra-a'],
               naoReligados: <String>[],
+              recusadas: <ObraRecusadaVista>[],
+              indexadas: <String>['obra-b'],
+              foraDoIndice: <ObraRecusadaVista>[],
             );
           },
     );
@@ -252,6 +266,108 @@ void main() {
     expect(substituirEnviado, <String>['obra-a/song.cho']);
     expect(find.textContaining('1 arquivo(s) restaurado(s).'), findsOneWidget);
     expect(find.textContaining('1 gravação(ões) religada(s)'), findsOneWidget);
+    // Nada foi recusado: a tela não inventa aviso.
+    expect(find.textContaining('não foram restauradas'), findsNothing);
+    expect(find.textContaining('ficaram de fora da biblioteca'), findsNothing);
+  });
+
+  testWidgets('a prévia diz, antes de restaurar, quais obras o app não abriria', (
+    tester,
+  ) async {
+    File('${temp.path}/de-outra-pessoa.zip').writeAsStringSync('zip');
+    await montar(
+      tester,
+      selecionar: ({required String baseDir}) async => <ItemDeBackupVisto>[
+        _item('texto', 'obra-a', 100),
+      ],
+      conferir: ({required String baseDir, required String arquivo}) async =>
+          _previa(
+            novos: const <String>['santo/meta.json', 'quebrada/meta.json'],
+            obrasRecusadas: const <ObraRecusadaVista>[
+              ObraRecusadaVista(obra: 'quebrada', motivo: 'meta.json ilegível'),
+              ObraRecusadaVista(obra: 'torta', motivo: 'song.cho ilegível'),
+            ],
+          ),
+    );
+
+    await tester.tap(find.widgetWithText(TextButton, 'Conferir'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.textContaining(
+        'não podem ser abertas pelo app e não serão restauradas: quebrada, torta.',
+      ),
+      findsOneWidget,
+    );
+    // O resto do backup continua restaurável: a obra ruim não trava as boas.
+    final botao = tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, 'Restaurar'),
+    );
+    expect(botao.onPressed, isNotNull);
+  });
+
+  testWidgets('sem obra recusada a prévia não avisa nada', (tester) async {
+    File('${temp.path}/boa.zip').writeAsStringSync('zip');
+    await montar(
+      tester,
+      selecionar: ({required String baseDir}) async => <ItemDeBackupVisto>[
+        _item('texto', 'obra-a', 100),
+      ],
+      conferir: ({required String baseDir, required String arquivo}) async =>
+          _previa(novos: const <String>['santo/meta.json']),
+    );
+
+    await tester.tap(find.widgetWithText(TextButton, 'Conferir'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('não podem ser abertas'), findsNothing);
+  });
+
+  testWidgets('depois de restaurar, o que ficou de fora é dito', (
+    tester,
+  ) async {
+    File('${temp.path}/de-outra-pessoa.zip').writeAsStringSync('zip');
+    await montar(
+      tester,
+      selecionar: ({required String baseDir}) async => <ItemDeBackupVisto>[
+        _item('texto', 'obra-a', 100),
+      ],
+      conferir: ({required String baseDir, required String arquivo}) async =>
+          _previa(novos: const <String>['santo/meta.json']),
+      aplicar:
+          ({
+            required String baseDir,
+            required String arquivo,
+            required List<String> substituir,
+          }) async => _resultado(
+            escritos: const <String>['santo/meta.json'],
+            recusadas: const <ObraRecusadaVista>[
+              ObraRecusadaVista(obra: 'quebrada', motivo: 'x'),
+              ObraRecusadaVista(obra: 'torta', motivo: 'y'),
+            ],
+            foraDoIndice: const <ObraRecusadaVista>[
+              ObraRecusadaVista(obra: 'antiga', motivo: 'z'),
+            ],
+          ),
+    );
+
+    await tester.tap(find.widgetWithText(TextButton, 'Conferir'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Restaurar'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.textContaining(
+        '2 obra(s) não foram restauradas porque o app não consegue abri-las.',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining(
+        '1 obra(s) deste aparelho não abrem e ficaram de fora da biblioteca.',
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('backup danificado não deixa restaurar', (tester) async {

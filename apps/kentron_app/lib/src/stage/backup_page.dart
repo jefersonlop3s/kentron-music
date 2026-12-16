@@ -216,7 +216,21 @@ class _BackupPageState extends State<BackupPage> {
       if (r.naoReligados.isNotEmpty) {
         partes.add(l10n.backupNaoReligados(r.naoReligados.length));
       }
-      mensageiro.showSnackBar(SnackBar(content: Text(partes.join(' '))));
+      // O que o app não abre fica de fora e é dito: calar aqui seria deixar o
+      // músico achar que a obra voltou (ADR-0040, N-22).
+      if (r.recusadas.isNotEmpty) {
+        partes.add(l10n.backupObrasRecusadasDepois(r.recusadas.length));
+      }
+      if (r.foraDoIndice.isNotEmpty) {
+        partes.add(l10n.backupForaDoIndice(r.foraDoIndice.length));
+      }
+      final avisoLongo = r.recusadas.isNotEmpty || r.foraDoIndice.isNotEmpty;
+      mensageiro.showSnackBar(
+        SnackBar(
+          content: Text(partes.join(' ')),
+          duration: Duration(seconds: avisoLongo ? 15 : 4),
+        ),
+      );
       if (!mounted) return;
       setState(() {
         _previa = null;
@@ -447,6 +461,15 @@ class _BackupPageState extends State<BackupPage> {
               const SizedBox(height: 8),
               Text(
                 l10n.backupCorrompido(previa.corrompidos.length),
+                style: KentronType.bodyMd.copyWith(color: KentronColors.error),
+              ),
+            ],
+            if (previa.obrasRecusadas.isNotEmpty) ...<Widget>[
+              const SizedBox(height: 8),
+              Text(
+                l10n.backupObrasRecusadas(
+                  previa.obrasRecusadas.map((o) => o.obra).join(', '),
+                ),
                 style: KentronType.bodyMd.copyWith(color: KentronColors.error),
               ),
             ],

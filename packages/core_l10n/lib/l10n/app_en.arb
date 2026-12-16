@@ -1108,6 +1108,30 @@
     }
   },
   "backupNaoReligados": "{n} work(s) not re-linked — open the work and relocate the audio.",
+  "backupObrasRecusadas": "These works in the backup cannot be opened by the app and will not be restored: {obras}.",
+  "@backupObrasRecusadas": {
+    "placeholders": {
+      "obras": {
+        "type": "String"
+      }
+    }
+  },
+  "backupObrasRecusadasDepois": "{n} work(s) were not restored because the app cannot open them.",
+  "@backupObrasRecusadasDepois": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "backupForaDoIndice": "{n} work(s) on this device cannot be opened and were left out of the library.",
+  "@backupForaDoIndice": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "@backupNaoReligados": {
     "placeholders": {
       "n": {
