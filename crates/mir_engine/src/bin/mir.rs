@@ -6,6 +6,8 @@
 //! cargo run -p mir_engine -- musica.wav                                 # resumo legível
 //! cargo run -p mir_engine -- musica.wav --json                          # relatório completo
 //! cargo run -p mir_engine -- musica.wav --frases-vocais                 # onde a voz soa
+//! cargo run -p mir_engine -- musica.wav --musicxml                      # partitura (cifra + grade + linha)
+//! cargo run -p mir_engine -- musica.wav --atex                          # tablatura de contrabaixo (GPIF)
 //! cargo run -p mir_engine -- musica.wav --chordpro                      # cifra (só acordes)
 //! cargo run -p mir_engine -- musica.wav --chordpro --hino Amazing       # cifra com letra
 //! cargo run -p mir_engine -- musica.wav --chordpro --letra letra.txt    # letra do usuário
@@ -431,6 +433,12 @@ fn main() -> ExitCode {
 
     let json = args.iter().any(|a| a == "--json");
     let chordpro = args.iter().any(|a| a == "--chordpro");
+    let musicxml = args.iter().any(|a| a == "--musicxml");
+    let atex = args.iter().any(|a| a == "--atex");
+    if musicxml && atex {
+        eprintln!("escolha uma saída: --musicxml ou --atex (não as duas no mesmo stdout)");
+        return ExitCode::FAILURE;
+    }
     let caminho = match args
         .iter()
         .find(|a| !a.starts_with("--") && !eh_valor_de(&args, a))
@@ -443,7 +451,7 @@ fn main() -> ExitCode {
                 return explicar_letra_por_ficha(&titulo, ano_corrente);
             }
             eprintln!(
-                "uso: mir <arquivo.wav> [--json|--chordpro|--frases-vocais|--afinacao [--afinacao-hz hz,hz,...]|--pecas] \
+                "uso: mir <arquivo.wav> [--json|--chordpro|--musicxml|--atex|--frases-vocais|--afinacao [--afinacao-hz hz,hz,...]|--pecas] \
                  [--letra arquivo | --hino titulo] [--licenca texto] [--gravacao \"desc|ano|titular\"] \
                  [--extraida-por nome] [--stems dir] [--manter-cauda] | --listar-hinos | --auditar-corpus | --ficha \"campos\" | \
                  --listar-fichas | --ficha-hino \"hinário|número\" | --auditar-fichas"
@@ -756,6 +764,58 @@ fn main() -> ExitCode {
         eprintln!("escopo: {}", ficha.origem.escopo().nome());
         if let Err(motivo) = sheet::pode_publicar(&musica) {
             eprintln!("⚠ publicação bloqueada: {motivo}");
+        }
+    } else if musicxml || atex {
+        let titulo_src = audio
+            .metadados
+            .get("title")
+            .or_else(|| audio.metadados.get("Title"));
+        let titulo = titulo_src.map_or_else(
+            || {
+                caminho.file_stem().map_or_else(
+                    || "sem título".to_owned(),
+                    |s| s.to_string_lossy().into_owned(),
+                )
+            },
+            String::clone,
+        );
+        let transcricao = match mir_engine::notacao::transcrever(&relatorio, &titulo) {
+            Ok(t) => t,
+            Err(erro) => {
+                eprintln!("erro na notação: {erro}");
+                return ExitCode::FAILURE;
+            }
+        };
+        let saida = if musicxml {
+            notation_bundle::musicxml::write(&transcricao.partitura)
+        } else {
+            notation_bundle::atex::write(&transcricao.partitura)
+        };
+        match saida {
+            Ok(texto) => {
+                print!("{texto}");
+                let notas: usize = transcricao
+                    .partitura
+                    .compassos
+                    .iter()
+                    .flat_map(|c| c.eventos.iter())
+                    .map(|e| e.notas.len())
+                    .sum();
+                eprintln!(
+                    "notação: {} compasso(s) de {}/{} · {} nota(s) · {} fora da afinação · {} fora da grade · {} cortada(s) no compasso",
+                    transcricao.partitura.compassos.len(),
+                    transcricao.partitura.compasso.0,
+                    transcricao.partitura.compasso.1,
+                    notas,
+                    transcricao.notas_fora_da_afinacao,
+                    transcricao.notas_fora_da_grade,
+                    transcricao.notas_cortadas_no_compasso,
+                );
+            }
+            Err(erro) => {
+                eprintln!("erro ao escrever a notação: {erro}");
+                return ExitCode::FAILURE;
+            }
         }
     } else {
         print!("{}", relatorio.resumo());

@@ -37,6 +37,7 @@ pub mod melody;
 pub mod memoria;
 pub mod mixdown;
 pub mod motivo;
+pub mod notacao;
 pub mod onda;
 pub mod onset;
 pub mod pecas;
