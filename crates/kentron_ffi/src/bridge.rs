@@ -813,6 +813,137 @@ pub fn read_musicxml(input: String) -> Result<SongDetail, String> {
     Ok(detail(&song))
 }
 
+// ── Notação: da análise à partitura/tablatura (R4 B/C) ─────────────────────
+
+/// Uma nota da partitura/tablatura, já com corda e traste quando há tablatura.
+#[derive(Debug, Clone)]
+pub struct NotaNotacao {
+    /// Altura MIDI.
+    pub midi: u8,
+    /// Nome com oitava, na convenção do motor (`C2`, `Bb1`).
+    pub nota: String,
+    /// Corda na numeração GPIF/ATEX (1 = mais aguda); `None` sem afinação.
+    pub corda: Option<u8>,
+    /// Traste na corda; `None` sem afinação.
+    pub traste: Option<u8>,
+}
+
+/// Um evento no compasso: notas (e/ou o acorde acima do tempo).
+#[derive(Debug, Clone)]
+pub struct EventoNotacao {
+    /// Posição no compasso, em ticks de semicolcheia.
+    pub inicio_ticks: u32,
+    /// Duração em ticks; zero em evento só de acorde.
+    pub duracao_ticks: u32,
+    /// Cifra do acorde no ponto do evento, quando há.
+    pub acorde: Option<String>,
+    /// Notas do evento (vazio em evento só de acorde).
+    pub notas: Vec<NotaNotacao>,
+}
+
+/// Um compasso da partitura, em ordem.
+#[derive(Debug, Clone)]
+pub struct CompassoNotacao {
+    /// Eventos posicionados dentro da barra.
+    pub eventos: Vec<EventoNotacao>,
+}
+
+/// A notação que a tela desenha: o resultado de `mir_engine::notacao::transcrever`.
+#[derive(Debug, Clone)]
+pub struct NotacaoResumo {
+    /// Título da obra.
+    pub titulo: String,
+    /// Tom quando o motor decidiu.
+    pub tom: Option<String>,
+    /// Numerador da fórmula de compasso.
+    pub compasso_num: u8,
+    /// Denominador da fórmula de compasso (figura de nota).
+    pub compasso_den: u8,
+    /// Andamento em semínimas por minuto.
+    pub bpm: f32,
+    /// Nome do instrumento da pauta.
+    pub instrumento: String,
+    /// Afinação em MIDI, da corda mais grave para a mais aguda (vazia sem tablatura).
+    pub afinacao: Vec<u8>,
+    /// Compassos completos.
+    pub compassos: Vec<CompassoNotacao>,
+    /// Notas da linha do baixo fora da afinação da tablatura.
+    pub notas_fora_da_afinacao: u32,
+    /// Notas fora dos compassos completos transcritos.
+    pub notas_fora_da_grade: u32,
+    /// Notas cortadas na borda do compasso.
+    pub notas_cortadas_no_compasso: u32,
+}
+
+/// Transcreve uma gravação para a partitura/tablatura que a `ScorePage` desenha.
+///
+/// É a fronteira fina do corte B: o motor decide (grade confiável, acordes,
+/// linha do baixo, corda/traste pela afinação de contrabaixo de 4 cordas) e a
+/// ponte só adapta o `Partitura` ao que o Dart precisa. **Sem grade confiável o
+/// motor abstém** e a função devolve erro legível — a tela não desenha compasso
+/// inventado.
+///
+/// # Errors
+///
+/// Arquivo inexistente, áudio inválido, grade não confiável ou título vazio
+/// (sem fallback de nome do arquivo) devolvem mensagem legível.
+pub fn notacao_da_analise(caminho: String, titulo: String) -> Result<NotacaoResumo, String> {
+    let caminho = caminho.trim();
+    let path = std::path::Path::new(caminho);
+    if !path.is_file() {
+        return Err(format!("arquivo não encontrado: {caminho}"));
+    }
+    let audio = mir_engine::decode::abrir(path)?;
+    let relatorio = mir_engine::analyze(&audio, &opts_com_grafia("bemois"));
+    let titulo_final = if titulo.trim().is_empty() {
+        path.file_stem().map_or_else(
+            || "sem título".to_owned(),
+            |s| s.to_string_lossy().into_owned(),
+        )
+    } else {
+        titulo.trim().to_owned()
+    };
+    let transcricao = mir_engine::notacao::transcrever(&relatorio, &titulo_final)?;
+    let p = transcricao.partitura;
+    Ok(NotacaoResumo {
+        titulo: p.titulo,
+        tom: p.tom,
+        compasso_num: p.compasso.0,
+        compasso_den: p.compasso.1,
+        bpm: p.bpm,
+        instrumento: p.instrumento.nome,
+        afinacao: p.instrumento.cordas.unwrap_or_default(),
+        compassos: p
+            .compassos
+            .into_iter()
+            .map(|c| CompassoNotacao {
+                eventos: c
+                    .eventos
+                    .into_iter()
+                    .map(|e| EventoNotacao {
+                        inicio_ticks: e.inicio_ticks,
+                        duracao_ticks: e.duracao_ticks,
+                        acorde: e.acorde,
+                        notas: e
+                            .notas
+                            .into_iter()
+                            .map(|n| NotaNotacao {
+                                midi: n.midi,
+                                nota: mir_engine::baixo::nome(n.midi),
+                                corda: n.corda,
+                                traste: n.traste,
+                            })
+                            .collect(),
+                    })
+                    .collect(),
+            })
+            .collect(),
+        notas_fora_da_afinacao: transcricao.notas_fora_da_afinacao as u32,
+        notas_fora_da_grade: transcricao.notas_fora_da_grade as u32,
+        notas_cortadas_no_compasso: transcricao.notas_cortadas_no_compasso as u32,
+    })
+}
+
 /// O portão de publicação da letra: o motor decide, o app obedece.
 ///
 /// A regra mora em `mir_engine::sheet::pode_publicar` — não é copiada aqui. O

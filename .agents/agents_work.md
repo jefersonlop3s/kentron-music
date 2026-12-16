@@ -51,13 +51,6 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: em andamento — F8.2/F7.1 fechadas; macOS roda com contorno; modelo do Whisper na pasta do app (`~/.kentron`) com `small` como padrão; **identidade visual aplicada**; **áudio do Estudo corrigido** (mix num player só; stems apenas no solo/mute; click mudo); **tela inicial sem exemplo** e navegação de topo num **menu hambúrguer** (Início, Biblioteca, Importar, Agenda, Ajustes, Prévia); **import de áudio persiste como versão na biblioteca** (ADR-0025 §5) e **Ajustes tem seletor de idioma** gravado em `~/.kentron/ajustes.json`. **Onda 1 entregue (2026-12-02):** o ciclo da gravação fecha — biblioteca → **Abrir no Estudo** (stems do cache), renomear e relocalizar (sha256 obrigatório). **Onda 2 entregue (2026-12-02):** o Estudo toca **um** arquivo — o mixer vira mixdown no núcleo (192 ms/284 s em release) e loop/velocidade passam a um relógio. **Cifra/título (2026-12-02):** o import salva a cifra de acordes na obra e a biblioteca tem **Gerar cifra da gravação**; título normalizado pelas tags. **Decisão de 2026-12-02:** o Estudo toca **só a gravação** (stems parqueados) e três GAPs foram abertos com evidência: stems não isolam instrumento, cifra não entregue, compasso não indicável. **Aberto (uso real):** editor de ID3, voltar do Palco/Prévia, ouvido do dono. **Análise do pipeline harmônico por estilo registrada (2026-12-02): adotar batida+Viterbi+incertezas+3 presets; conjunto de validação primeiro.** **Compasso indicável e cifra na batida (2026-12-02, medido no Agnus Dei); a cifra gerada é salva na obra.** **Cifra desenhada na importação e no Estudo (2026-12-02); decompositor corrigido (pasta genérica MP3, DVD, sufixo k).** **Título decomposto pelo caminho + Sugerir do arquivo (2026-12-02).** **Biblioteca em tabela sem bordas e sem o selo sobre o título (2026-12-02); campos BPM/tom preferido/faixa no resumo.** **Corrigidos (2026-12-02): cifra com grade agora tem acordes; segunda separação (ort) não falha.** **GAP do modelo da transcrição registrado (2026-12-02):** o seletor some após a primeira instalação e a transcrição usa o primeiro `.bin`. **Estudo: pulso + BPM, sem afirmar compasso (2026-12-02).** **Dados da obra editáveis (2026-12-02; ID3 no arquivo fica em GAP pelo hash).** **Saída do Palco/Prévia corrigida (2026-12-02).** **E-001 F2 entregue (2026-12-02):** aviso da letra com diagnóstico (fecha/conteúdo fora/cobertura baixa/ambos) e cortes declarados. **Fila:** E-001 F1 (classificador de naturezas) — pesquisa; e os itens de uso real (ID3, voltar do Palco/Prévia). **GAP do framework Apple FECHADO (2026-12-02):** a causa era o `strip = "debuginfo"` padrão do Cargo (tabela de strings do Mach-O desalinhada); `[profile.release] strip = "none"` + gate `tools/verificar_macho_apple.py`; macOS e iOS abrem **sem contorno**.
 - **PRs**: nenhum (push é ato do dono)
 
-
-
-
-
-
-
-
 A sessão `cline/3ff0f` foi encerrada e está em "Concluído recentemente".
 
 ## 📌 Notas entre agentes
@@ -326,6 +319,14 @@ A sessão `cline/3ff0f` foi encerrada e está em "Concluído recentemente".
 - **Status**: **encerrada pelo dono em 2026-11-29 — "não trabalharemos daqui"**; a demanda **segue aberta** e foi **liberada para outra sessão** (folha de decisões, item 12, 2026-11-27). · **PRs**: —
 
 ## 🟢 Concluído recentemente
+
+### opencode/r4-c-renderer — R4 C: renderer nativo da partitura/tablatura na ScorePage + ponte da notação
+- **Início**: 2026-12-16 00:50 (UTC) · **Última atualização**: 2026-12-16 01:11 (UTC)
+- **Repositórios**: app-music · **Branches**: `opencode/r4-c-renderer` (mergeada na `main` local em `8141af0`; branch mantida) · **Worktrees**: nenhum
+- **Demanda**: R4 de partituras/tablaturas, corte **C**: renderer da partitura/tablatura na `ScorePage`, ligando a notação do motor; registrar o pedido do dono de rastreador de pitch polifônico/peso ONNX como pauta própria.
+- **Paths sob edição**: `crates/kentron_ffi/src/bridge.rs` (novo `notacao_da_analise` + DTOs), `apps/kentron_app/lib/src/rust/**` (bindings frb 2.13.0 regerados), `apps/kentron_app/lib/src/stage/score_page.dart`, `score_renderer.dart`, `audio_import_page.dart`, `apps/kentron_app/test/score_page_test.dart`, `score_bridge_test.dart`, `packages/core_l10n` (15 chaves `score*`), `docs/audit/2026-12-16-notacao-e-scorepage.py`/`.pdf`, `docs/**` e `CHANGELOG.md`.
+- **Status**: concluído e integrado na `main` local (`8141af0`, com a `main` `15c27b0`; push não feito — ato do dono). (1) Ponte `notacao_da_analise(caminho, titulo) -> NotacaoResumo` com `CompassoNotacao`/`EventoNotacao`/`NotaNotacao`; abstém com erro sem grade confiável, fallback do nome do arquivo; bindings regerados. (2) Renderer nativo em Flutter (`CustomPainter`/`TextPainter`): partitura em clave de fá (compassos, acordes, notas, hastes, linhas suplementares, `8vb`/`8va`) e tablatura (cordas/afinação, trastes), `ticksDaBarra` e `compassosPorSistema` na unidade do núcleo. (3) `ScorePage` stateful com carregador injetável, cabeçalho (tom/compasso/BPM/compassos/notas/instrumento), alternância Partitura × Tablatura, abstenção/sem eventos/avisos; `BassChart` passa caminho e título. (4) 15 chaves `score*` nos três ARBs. (5) Auditoria `docs/audit/2026-12-16-notacao-e-scorepage.pdf` (0 crítico/alto/médio; N-1 informativo: reanálise sem cache). **Provas:** `flutter analyze` sem achados; `flutter test` **712 verdes (5 pulados)** com **9 novos** (7 tela + 2 ponte real com WAV sintético); `cargo test -p kentron_ffi` 176, `mir_engine` 237, `notation_bundle` 222; clippy/fmt/l10n/arb/refs/auditoria verdes. **Limites:** renderer nativo (alphaTab/OSMD/S5 não executados); partitura é cifra com grade + linha do baixo monofônica; **rastreador de pitch polifônico/peso ONNX** registrado no PENDING como pauta própria (não implementado); *Take Five* real sem arquivo local.
+- **PRs**: nenhum.
 
 ### opencode/r4-b-notacao — R4 B: escritores MusicXML/GPIF e transcrição da análise com abstenção
 - **Início**: 2026-12-15 · **Última atualização**: 2026-12-16 00:31 (UTC)
@@ -1067,7 +1068,6 @@ A sessão `cline/3ff0f` foi encerrada e está em "Concluído recentemente".
 
 **Correção importante (17:50):** os termos que o dono colou eram **do Cifra Club** — e ele notou que não achava nada sobre o Letras. Fui ao rodapé: o Letras tem documento **próprio** (`/aviso-legal.html`) assinado por **Vignoli Comunicação Ltda.**, **outra empresa**. Mesma blindagem de conteúdo de usuário, **mais** a cláusula que fecha o assunto: *"licença limitada, individual, intransferível e exclusivamente para uso pessoal e não comercial. É vedada sua reprodução, distribuição, **exibição pública**…"* → a assinatura **não cobre e proíbe** projetar a letra no culto. Sobre o modelo: **LFM3-Audio-2B existe** (2B, any-to-any, com português, roda local, GGUF/ONNX/MLX/CoreML), mas os pesos são **"LFM Open License v1.0"** — licença customizada com uso comercial condicionado a receita **< US$ 10 milhões** e exceção para **sem fins lucrativos**: **não entra no `MANIFEST` sem decisão do dono**. Decisão do ASR registrada: **`medium` padrão, `large`/`turbo` opcional por dispositivo**, com **spike obrigatório** (WER em português cantado + tempo + memória) antes de adotar peso.
 
-
 ### cline/de6b0 — Kentron: motor MIR (cifra, estrutura e dinâmica a partir do áudio)
 - **Início:** 2026-11-21 13:40 (UTC) · **Última atualização:** 2026-11-21 14:30 (UTC)
 - **Repositório:** `kentron-music` · **Branches:** `feature/mir-primeiro-incremento` e `feature/mir-contraprova-hermetica` (de `main` `06f43f8`; ambas integradas por merge `--ff-only`) · **Worktrees:** diretório principal
@@ -1083,7 +1083,6 @@ A sessão `cline/3ff0f` foi encerrada e está em "Concluído recentemente".
 **Fora desta entrega, declarado na ADR e no PENDING:** letra (ASR) e tablatura (pitch + corda/traste) — cada uma exige peso no `models/MANIFEST.toml` e incremento próprio. O tom estimado é a fundamental mais frequente (devolveu `B` numa música em E maior).
 
 **Bloqueio que continua com outra sessão:** canal de execução remota no Windows (`192.168.6.240`) para o piloto automatizado R1-D — SSH e WinRM fechados no ambiente que o dono está preparando.
-
 
 ### cline/de6b0 — Kentron: dicionário de variantes (bloqueio + radar)
 - **Início:** 2026-11-21 11:00 (UTC) · **Última atualização:** 2026-11-21 11:35 (UTC)

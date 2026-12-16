@@ -152,6 +152,34 @@
   "scoreTitle": "Partitura",
   "scoreSoon": "La partitura aún no está disponible.",
   "scoreSoonDetail": "Hoy el cifrado con compases es la lectura completa de la obra; el pentagrama completo llega en la próxima fase.",
+  "scoreLoading": "Leyendo la notación del motor…",
+  "scoreUnavailable": "La partitura no está disponible para esta grabación.",
+  "scoreAbstained": "El motor no tiene una cuadrícula de compás fiable para esta grabación, así que no dibuja compases.",
+  "scoreSourceMissing": "Abre la partitura a partir del análisis de una grabación.",
+  "scoreViewScore": "Partitura",
+  "scoreViewTab": "Tablatura",
+  "scoreTime": "Compás",
+  "scoreTempo": "Tempo",
+  "scoreKey": "Tono",
+  "scoreBars": "Compases",
+  "scoreNotes": "Notas",
+  "scoreInstrument": "Instrumento",
+  "scoreTabUnavailable": "No hay línea de bajo en afinación de tablatura en esta grabación.",
+  "scoreNoEvents": "El motor no encontró notas ni acordes en esta grabación.",
+  "scoreIssues": "{fora} fuera de afinación · {grade} fuera de la cuadrícula · {cortadas} cortada(s) en el compás",
+  "@scoreIssues": {
+    "placeholders": {
+      "fora": {
+        "type": "int"
+      },
+      "grade": {
+        "type": "int"
+      },
+      "cortadas": {
+        "type": "int"
+      }
+    }
+  },
   "aderenciaCopiarLetra": "Copiar letra a la transcripción",
   "aderenciaTranscription": "Transcripción (ASR o pegada)",
   "aderenciaMeasure": "Medir adherencia",

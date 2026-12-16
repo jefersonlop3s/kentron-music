@@ -290,6 +290,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ChordMark dco_decode_chord_mark(dynamic raw);
 
   @protected
+  CompassoNotacao dco_decode_compasso_notacao(dynamic raw);
+
+  @protected
   CompassoResumo dco_decode_compasso_resumo(dynamic raw);
 
   @protected
@@ -339,6 +342,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   EventoAgenda dco_decode_evento_agenda(dynamic raw);
+
+  @protected
+  EventoNotacao dco_decode_evento_notacao(dynamic raw);
 
   @protected
   ExecucaoAgenda dco_decode_execucao_agenda(dynamic raw);
@@ -401,6 +407,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<ChordMark> dco_decode_list_chord_mark(dynamic raw);
 
   @protected
+  List<CompassoNotacao> dco_decode_list_compasso_notacao(dynamic raw);
+
+  @protected
   List<ConflitoVisto> dco_decode_list_conflito_visto(dynamic raw);
 
   @protected
@@ -414,6 +423,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<EventoAgenda> dco_decode_list_evento_agenda(dynamic raw);
+
+  @protected
+  List<EventoNotacao> dco_decode_list_evento_notacao(dynamic raw);
 
   @protected
   List<ExecucaoAgenda> dco_decode_list_execucao_agenda(dynamic raw);
@@ -438,6 +450,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<NotaLinhaBaixo> dco_decode_list_nota_linha_baixo(dynamic raw);
+
+  @protected
+  List<NotaNotacao> dco_decode_list_nota_notacao(dynamic raw);
 
   @protected
   List<ObraDoRelatorio> dco_decode_list_obra_do_relatorio(dynamic raw);
@@ -525,6 +540,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   NotaLinhaBaixo dco_decode_nota_linha_baixo(dynamic raw);
+
+  @protected
+  NotaNotacao dco_decode_nota_notacao(dynamic raw);
+
+  @protected
+  NotacaoResumo dco_decode_notacao_resumo(dynamic raw);
 
   @protected
   ObraDoRelatorio dco_decode_obra_do_relatorio(dynamic raw);
@@ -981,6 +1002,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ChordMark sse_decode_chord_mark(SseDeserializer deserializer);
 
   @protected
+  CompassoNotacao sse_decode_compasso_notacao(SseDeserializer deserializer);
+
+  @protected
   CompassoResumo sse_decode_compasso_resumo(SseDeserializer deserializer);
 
   @protected
@@ -1032,6 +1056,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   EventoAgenda sse_decode_evento_agenda(SseDeserializer deserializer);
+
+  @protected
+  EventoNotacao sse_decode_evento_notacao(SseDeserializer deserializer);
 
   @protected
   ExecucaoAgenda sse_decode_execucao_agenda(SseDeserializer deserializer);
@@ -1102,6 +1129,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<ChordMark> sse_decode_list_chord_mark(SseDeserializer deserializer);
 
   @protected
+  List<CompassoNotacao> sse_decode_list_compasso_notacao(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<ConflitoVisto> sse_decode_list_conflito_visto(
     SseDeserializer deserializer,
   );
@@ -1121,6 +1153,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<EventoAgenda> sse_decode_list_evento_agenda(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<EventoNotacao> sse_decode_list_evento_notacao(
     SseDeserializer deserializer,
   );
 
@@ -1159,6 +1196,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<NotaLinhaBaixo> sse_decode_list_nota_linha_baixo(
     SseDeserializer deserializer,
   );
+
+  @protected
+  List<NotaNotacao> sse_decode_list_nota_notacao(SseDeserializer deserializer);
 
   @protected
   List<ObraDoRelatorio> sse_decode_list_obra_do_relatorio(
@@ -1268,6 +1308,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   NotaLinhaBaixo sse_decode_nota_linha_baixo(SseDeserializer deserializer);
+
+  @protected
+  NotaNotacao sse_decode_nota_notacao(SseDeserializer deserializer);
+
+  @protected
+  NotacaoResumo sse_decode_notacao_resumo(SseDeserializer deserializer);
 
   @protected
   ObraDoRelatorio sse_decode_obra_do_relatorio(SseDeserializer deserializer);
@@ -1816,6 +1862,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_chord_mark(ChordMark self, SseSerializer serializer);
 
   @protected
+  void sse_encode_compasso_notacao(
+    CompassoNotacao self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_compasso_resumo(
     CompassoResumo self,
     SseSerializer serializer,
@@ -1883,6 +1935,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_evento_agenda(EventoAgenda self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_evento_notacao(EventoNotacao self, SseSerializer serializer);
 
   @protected
   void sse_encode_execucao_agenda(
@@ -1978,6 +2033,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_compasso_notacao(
+    List<CompassoNotacao> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_conflito_visto(
     List<ConflitoVisto> self,
     SseSerializer serializer,
@@ -2004,6 +2065,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_evento_agenda(
     List<EventoAgenda> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_evento_notacao(
+    List<EventoNotacao> self,
     SseSerializer serializer,
   );
 
@@ -2052,6 +2119,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_nota_linha_baixo(
     List<NotaLinhaBaixo> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_nota_notacao(
+    List<NotaNotacao> self,
     SseSerializer serializer,
   );
 
@@ -2210,6 +2283,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     NotaLinhaBaixo self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_nota_notacao(NotaNotacao self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_notacao_resumo(NotacaoResumo self, SseSerializer serializer);
 
   @protected
   void sse_encode_obra_do_relatorio(

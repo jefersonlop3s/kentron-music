@@ -1234,7 +1234,12 @@ class _AudioImportPageState extends State<AudioImportPage> {
               detalheTecnico: _erro!,
               onTentarNovamente: _importar,
             ),
-          if (_resumo != null) _ResumoDaAnalise(resumo: _resumo!, l10n: l10n),
+          if (_resumo != null)
+            _ResumoDaAnalise(
+              resumo: _resumo!,
+              l10n: l10n,
+              caminho: _caminho,
+            ),
           if (_salvouOk)
             Padding(
               padding: const EdgeInsets.only(top: 12),
@@ -1985,10 +1990,15 @@ String _rotuloDaEtapa(CoreL10n l10n, EtapaAnalise etapa) {
 
 /// Os números que o motor devolveu, com a abstenção marcada como tal.
 class _ResumoDaAnalise extends StatelessWidget {
-  const _ResumoDaAnalise({required this.resumo, required this.l10n});
+  const _ResumoDaAnalise({
+    required this.resumo,
+    required this.l10n,
+    required this.caminho,
+  });
 
   final ResumoAnalise resumo;
   final CoreL10n l10n;
+  final String? caminho;
 
   @override
   Widget build(BuildContext context) {
@@ -2183,9 +2193,20 @@ class _ResumoDaAnalise extends StatelessWidget {
                 ),
             ],
             duracao: Duration(milliseconds: (resumo.duracaoS * 1000).round()),
-            onTap: () => Navigator.of(
-              context,
-            ).push(MaterialPageRoute<void>(builder: (_) => const ScorePage())),
+            onTap: () {
+              final partes = partesDaGravacao(
+                metadados: resumo.metadados,
+                caminho: caminho ?? '',
+              );
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => ScorePage(
+                    caminho: caminho,
+                    titulo: partes.vazia ? '' : partes.titulo,
+                  ),
+                ),
+              );
+            },
           ),
         ],
         if (resumo.textura.isNotEmpty) ...<Widget>[

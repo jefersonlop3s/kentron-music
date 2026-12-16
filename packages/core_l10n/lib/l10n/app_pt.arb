@@ -152,6 +152,34 @@
   "scoreTitle": "Partitura",
   "scoreSoon": "A partitura ainda não está disponível.",
   "scoreSoonDetail": "Hoje a cifra com grade é a leitura completa da obra; a pauta completa entra na próxima fase.",
+  "scoreLoading": "Lendo a notação do motor…",
+  "scoreUnavailable": "A partitura não está disponível para esta gravação.",
+  "scoreAbstained": "O motor não tem grade de compasso confiável para esta gravação, então não desenha compassos.",
+  "scoreSourceMissing": "Abra a partitura a partir da análise de uma gravação.",
+  "scoreViewScore": "Partitura",
+  "scoreViewTab": "Tablatura",
+  "scoreTime": "Compasso",
+  "scoreTempo": "Andamento",
+  "scoreKey": "Tom",
+  "scoreBars": "Compassos",
+  "scoreNotes": "Notas",
+  "scoreInstrument": "Instrumento",
+  "scoreTabUnavailable": "Sem linha do baixo na afinação de tablatura nesta gravação.",
+  "scoreNoEvents": "O motor não encontrou notas nem acordes nesta gravação.",
+  "scoreIssues": "{fora} fora da afinação · {grade} fora da grade · {cortadas} cortada(s) no compasso",
+  "@scoreIssues": {
+    "placeholders": {
+      "fora": {
+        "type": "int"
+      },
+      "grade": {
+        "type": "int"
+      },
+      "cortadas": {
+        "type": "int"
+      }
+    }
+  },
   "aderenciaCopiarLetra": "Copiar letra para transcrição",
   "aderenciaTranscription": "Transcrição (do ASR ou colada)",
   "aderenciaMeasure": "Medir aderência",
