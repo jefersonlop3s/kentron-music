@@ -1437,5 +1437,83 @@
         "type": "String"
       }
     }
-  }
+  },
+  "revisaoHistoricoTitulo": "Chart history",
+  "revisaoContagem": "{n} of {limite} revisions kept",
+  "@revisaoContagem": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "limite": {
+        "type": "int"
+      }
+    }
+  },
+  "revisaoVazia": "The history of this chart starts the next time you replace it.",
+  "revisaoEmUso": "In use",
+  "revisaoFixa": "Pinned",
+  "revisaoPendente": "From the band, waiting for you",
+  "revisaoOrigemAnterior": "From before the history",
+  "revisaoOrigemDigitada": "Typed",
+  "revisaoOrigemColada": "Pasted",
+  "revisaoOrigemArquivo": "Imported from a file",
+  "revisaoOrigemGerada": "Generated from the recording",
+  "revisaoOrigemBanda": "Received from the band",
+  "revisaoOrigemMusicxml": "Imported from MusicXML",
+  "revisaoDesteAparelho": "this device",
+  "revisaoPorAutor": "by {autor}",
+  "@revisaoPorAutor": {
+    "placeholders": {
+      "autor": {
+        "type": "String"
+      }
+    }
+  },
+  "revisaoSemData": "no date",
+  "revisaoUsar": "Use this one",
+  "revisaoComparar": "Compare with the one in use",
+  "revisaoFixar": "Pin",
+  "revisaoSoltar": "Unpin",
+  "revisaoApagar": "Delete",
+  "revisaoNaoApagaEmUso": "The chart in use cannot be deleted. Use another one first.",
+  "revisaoNaoApagaFixa": "Unpin the revision before deleting it.",
+  "revisaoApagarTitulo": "Delete this revision?",
+  "revisaoApagarCorpo": "It leaves the history and cannot be recovered. The chart in use does not change.",
+  "revisaoCompararTitulo": "What changes",
+  "revisaoCompararLegenda": "What leaves (−) and what enters (+) if you use this revision instead of the one in use.",
+  "revisaoSemDiferenca": "The two charts have the same lines.",
+  "revisaoUsada": "The revision you chose is now in use. The previous one stays in the history.",
+  "revisaoFixada": "Revision pinned.",
+  "revisaoSolta": "Revision unpinned.",
+  "revisaoApagada": "Revision deleted.",
+  "revisaoAvisoTrocada": "The chart of {titulo} was replaced. The previous one was kept.",
+  "@revisaoAvisoTrocada": {
+    "placeholders": {
+      "titulo": {
+        "type": "String"
+      }
+    }
+  },
+  "revisaoAcaoVoltar": "Go back",
+  "revisaoVoltouParaAnterior": "Back to the previous chart.",
+  "revisaoAvisoAoLado": "The generated chart of {titulo} was kept beside yours. Yours stays in use.",
+  "@revisaoAvisoAoLado": {
+    "placeholders": {
+      "titulo": {
+        "type": "String"
+      }
+    }
+  },
+  "revisaoAcaoUsarGerada": "Use the generated one",
+  "revisaoUsandoGerada": "The generated chart is now in use. Yours stays in the history.",
+  "revisaoAvisoJaEmUso": "That chart is already the one {titulo} uses.",
+  "@revisaoAvisoJaEmUso": {
+    "placeholders": {
+      "titulo": {
+        "type": "String"
+      }
+    }
+  },
+  "revisaoGeradaAoLado": "Generated chart kept beside yours, which stays in use."
 }
