@@ -4196,8 +4196,27 @@ pub struct PreviaDaRestauracaoVista {
     pub iguais: Vec<String>,
     pub conflitos: Vec<ConflitoVisto>,
     pub corrompidos: Vec<String>,
+    /// Obras que o app não abriria se o backup fosse aplicado: a restauração não as
+    /// escreve (ADR-0040, N-22). A tela avisa **antes** de aplicar.
+    pub obras_recusadas: Vec<ObraRecusadaVista>,
     /// `false` quando o backup está danificado: a tela não deixa aplicar.
     pub pode_aplicar: bool,
+}
+
+/// Uma obra do backup que o app não abriria, e o que o núcleo disse ao tentar.
+#[derive(Debug, Clone)]
+pub struct ObraRecusadaVista {
+    pub obra: String,
+    pub motivo: String,
+}
+
+impl From<crate::backup::ObraRecusada> for ObraRecusadaVista {
+    fn from(o: crate::backup::ObraRecusada) -> Self {
+        Self {
+            obra: o.obra,
+            motivo: o.motivo,
+        }
+    }
 }
 
 /// O que a restauração fez.
@@ -4210,6 +4229,14 @@ pub struct ResultadoDaRestauracaoVisto {
     pub religados: Vec<String>,
     /// Obras com áudio restaurado que ficaram sem religar.
     pub nao_religados: Vec<String>,
+    /// Obras do backup que **não foram restauradas** porque o app não as abriria
+    /// (ADR-0040, N-22). O resto do backup foi.
+    pub recusadas: Vec<ObraRecusadaVista>,
+    /// Obras que entraram no `library.json` agora (ADR-0040, N-23): o backup não leva o
+    /// índice, e a restauração o recria.
+    pub indexadas: Vec<String>,
+    /// Obras restauradas que não abriram depois de escritas e ficaram fora do índice.
+    pub fora_do_indice: Vec<ObraRecusadaVista>,
 }
 
 /// O recorte gerado: quantos arquivos, quanto pesa, quando foi criado.
@@ -4288,6 +4315,7 @@ pub fn backup_conferir(
             })
             .collect(),
         corrompidos: previa.corrompidos,
+        obras_recusadas: previa.obras_recusadas.into_iter().map(Into::into).collect(),
         pode_aplicar,
     })
 }
@@ -4313,6 +4341,9 @@ pub fn backup_aplicar(
         iguais: u32::try_from(r.iguais).unwrap_or(u32::MAX),
         religados: r.religados,
         nao_religados: r.nao_religados,
+        recusadas: r.recusadas.into_iter().map(Into::into).collect(),
+        indexadas: r.indexadas,
+        fora_do_indice: r.fora_do_indice.into_iter().map(Into::into).collect(),
     })
 }
 

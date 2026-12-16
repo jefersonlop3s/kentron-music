@@ -9,7 +9,7 @@ import 'revisoes.dart';
 
 // These functions are ignored because they are not marked as `pub`: `agrupar_em`, `aviso_de_cordas`, `aviso_de_teclado`, `aviso_por_familia`, `biblioteca_atual`, `bundle_gravado`, `caixa_de_titulo`, `calibrar_publico`, `caminho_da_analise`, `caminho_do_modelo_whisper`, `caminho_dos_pesos`, `chordpro_da_analise`, `com_time`, `compor_titulo`, `conferir_modelo_whisper`, `conferir_pesos`, `descrever_modelo`, `detail`, `disponivel_bytes_impl`, `disponivel_bytes`, `evento`, `execucao_da_entrada`, `familia_do_arquivo`, `forcar_compasso`, `ganhos_de_escuta`, `gravar_agenda`, `gravar_cifra_no_bundle`, `hash_do_arquivo`, `id_da_gravacao`, `id_de_arquivo`, `indice_atual`, `key_note`, `ler_agendas`, `lufs_do_arquivo`, `material_publico`, `opts_com_grafia`, `origem_da_terca`, `palavras_da_transcricao`, `promover_pesos`, `resumo_de_analise`, `rms_das_amostras`, `separar_com_separador`, `slug_do_titulo`, `song_key`, `stems_do_diretorio`, `summary_da_obra`, `summary_do_bundle`, `summary`, `titulo_da_cifra`, `titulo_de_exibicao`, `veredito_de_mix`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `AnaliseNoDisco`, `ManifestStems`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`
 
 /// Analisa um arquivo de áudio do usuário e devolve o resumo musical.
 ///
@@ -2516,6 +2516,25 @@ class ObraDoRelatorio {
           publica == other.publica;
 }
 
+/// Uma obra do backup que o app não abriria, e o que o núcleo disse ao tentar.
+class ObraRecusadaVista {
+  final String obra;
+  final String motivo;
+
+  const ObraRecusadaVista({required this.obra, required this.motivo});
+
+  @override
+  int get hashCode => obra.hashCode ^ motivo.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ObraRecusadaVista &&
+          runtimeType == other.runtimeType &&
+          obra == other.obra &&
+          motivo == other.motivo;
+}
+
 /// Uma palavra transcrita **com o segundo em que foi cantada**.
 ///
 /// É o que o whisper entrega (`-ojf`) e o que permite a cifra alinhar a letra
@@ -2691,6 +2710,10 @@ class PreviaDaRestauracaoVista {
   final List<ConflitoVisto> conflitos;
   final List<String> corrompidos;
 
+  /// Obras que o app não abriria se o backup fosse aplicado: a restauração não as
+  /// escreve (ADR-0040, N-22). A tela avisa **antes** de aplicar.
+  final List<ObraRecusadaVista> obrasRecusadas;
+
   /// `false` quando o backup está danificado: a tela não deixa aplicar.
   final bool podeAplicar;
 
@@ -2700,6 +2723,7 @@ class PreviaDaRestauracaoVista {
     required this.iguais,
     required this.conflitos,
     required this.corrompidos,
+    required this.obrasRecusadas,
     required this.podeAplicar,
   });
 
@@ -2710,6 +2734,7 @@ class PreviaDaRestauracaoVista {
       iguais.hashCode ^
       conflitos.hashCode ^
       corrompidos.hashCode ^
+      obrasRecusadas.hashCode ^
       podeAplicar.hashCode;
 
   @override
@@ -2722,6 +2747,7 @@ class PreviaDaRestauracaoVista {
           iguais == other.iguais &&
           conflitos == other.conflitos &&
           corrompidos == other.corrompidos &&
+          obrasRecusadas == other.obrasRecusadas &&
           podeAplicar == other.podeAplicar;
 }
 
@@ -2832,12 +2858,26 @@ class ResultadoDaRestauracaoVisto {
   /// Obras com áudio restaurado que ficaram sem religar.
   final List<String> naoReligados;
 
+  /// Obras do backup que **não foram restauradas** porque o app não as abriria
+  /// (ADR-0040, N-22). O resto do backup foi.
+  final List<ObraRecusadaVista> recusadas;
+
+  /// Obras que entraram no `library.json` agora (ADR-0040, N-23): o backup não leva o
+  /// índice, e a restauração o recria.
+  final List<String> indexadas;
+
+  /// Obras restauradas que não abriram depois de escritas e ficaram fora do índice.
+  final List<ObraRecusadaVista> foraDoIndice;
+
   const ResultadoDaRestauracaoVisto({
     required this.escritos,
     required this.mantidos,
     required this.iguais,
     required this.religados,
     required this.naoReligados,
+    required this.recusadas,
+    required this.indexadas,
+    required this.foraDoIndice,
   });
 
   @override
@@ -2846,7 +2886,10 @@ class ResultadoDaRestauracaoVisto {
       mantidos.hashCode ^
       iguais.hashCode ^
       religados.hashCode ^
-      naoReligados.hashCode;
+      naoReligados.hashCode ^
+      recusadas.hashCode ^
+      indexadas.hashCode ^
+      foraDoIndice.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -2857,7 +2900,10 @@ class ResultadoDaRestauracaoVisto {
           mantidos == other.mantidos &&
           iguais == other.iguais &&
           religados == other.religados &&
-          naoReligados == other.naoReligados;
+          naoReligados == other.naoReligados &&
+          recusadas == other.recusadas &&
+          indexadas == other.indexadas &&
+          foraDoIndice == other.foraDoIndice;
 }
 
 /// O que a tela de importação mostra depois de analisar um arquivo.

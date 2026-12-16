@@ -1031,6 +1031,44 @@ pub fn load_library(dir: &Path) -> Result<Library, StoreError> {
     Ok(library)
 }
 
+/// Os ids que o `library.json` lista, **sem abrir nenhuma obra** (ADR-0040, fatia 5).
+///
+/// `load_library` abre cada obra e aborta na primeira que o núcleo recusa: quem precisa
+/// só do índice (a restauração do Backup, que o recria) não pode depender de todas
+/// estarem boas.
+///
+/// # Errors
+///
+/// [`StoreError`] quando o arquivo não existe ou não é um índice legível.
+pub fn read_library_ids(dir: &Path) -> Result<Vec<String>, StoreError> {
+    let file: LibraryFile = parse_json(&dir.join(LIBRARY_FILE))?;
+    Ok(file.songs)
+}
+
+/// Escreve o `library.json` com exatamente estes ids (sem repetir, em ordem de id),
+/// **sem abrir as obras**. O chamador garante que cada uma abre: este passo só grava o
+/// índice.
+///
+/// # Errors
+///
+/// [`StoreError`] quando o diretório não pode ser criado ou o arquivo não pode ser escrito.
+pub fn write_library_ids<I>(dir: &Path, ids: I) -> Result<(), StoreError>
+where
+    I: IntoIterator<Item = SongId>,
+{
+    fs::create_dir_all(dir).map_err(|source| StoreError::Io {
+        path: dir.to_path_buf(),
+        source,
+    })?;
+    let songs: std::collections::BTreeSet<String> =
+        ids.into_iter().map(|id| id.as_str().to_owned()).collect();
+    let file = LibraryFile {
+        schema_version: SCHEMA_VERSION,
+        songs: songs.into_iter().collect(),
+    };
+    write_json(&dir.join(LIBRARY_FILE), &file)
+}
+
 /// Writes an agenda (event setlist) file.
 pub fn save_setlist(path: &Path, setlist: &Setlist) -> Result<(), StoreError> {
     let file = SetlistFile {

@@ -6713,6 +6713,18 @@ impl SseDecode for Vec<crate::bridge::ObraDoRelatorio> {
     }
 }
 
+impl SseDecode for Vec<crate::bridge::ObraRecusadaVista> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::bridge::ObraRecusadaVista>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<crate::bridge::PalavraTempo> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -7143,6 +7155,18 @@ impl SseDecode for crate::bridge::ObraDoRelatorio {
     }
 }
 
+impl SseDecode for crate::bridge::ObraRecusadaVista {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_obra = <String>::sse_decode(deserializer);
+        let mut var_motivo = <String>::sse_decode(deserializer);
+        return crate::bridge::ObraRecusadaVista {
+            obra: var_obra,
+            motivo: var_motivo,
+        };
+    }
+}
+
 impl SseDecode for Option<String> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -7491,6 +7515,8 @@ impl SseDecode for crate::bridge::PreviaDaRestauracaoVista {
         let mut var_iguais = <Vec<String>>::sse_decode(deserializer);
         let mut var_conflitos = <Vec<crate::bridge::ConflitoVisto>>::sse_decode(deserializer);
         let mut var_corrompidos = <Vec<String>>::sse_decode(deserializer);
+        let mut var_obrasRecusadas =
+            <Vec<crate::bridge::ObraRecusadaVista>>::sse_decode(deserializer);
         let mut var_podeAplicar = <bool>::sse_decode(deserializer);
         return crate::bridge::PreviaDaRestauracaoVista {
             total: var_total,
@@ -7498,6 +7524,7 @@ impl SseDecode for crate::bridge::PreviaDaRestauracaoVista {
             iguais: var_iguais,
             conflitos: var_conflitos,
             corrompidos: var_corrompidos,
+            obras_recusadas: var_obrasRecusadas,
             pode_aplicar: var_podeAplicar,
         };
     }
@@ -7628,12 +7655,19 @@ impl SseDecode for crate::bridge::ResultadoDaRestauracaoVisto {
         let mut var_iguais = <u32>::sse_decode(deserializer);
         let mut var_religados = <Vec<String>>::sse_decode(deserializer);
         let mut var_naoReligados = <Vec<String>>::sse_decode(deserializer);
+        let mut var_recusadas = <Vec<crate::bridge::ObraRecusadaVista>>::sse_decode(deserializer);
+        let mut var_indexadas = <Vec<String>>::sse_decode(deserializer);
+        let mut var_foraDoIndice =
+            <Vec<crate::bridge::ObraRecusadaVista>>::sse_decode(deserializer);
         return crate::bridge::ResultadoDaRestauracaoVisto {
             escritos: var_escritos,
             mantidos: var_mantidos,
             iguais: var_iguais,
             religados: var_religados,
             nao_religados: var_naoReligados,
+            recusadas: var_recusadas,
+            indexadas: var_indexadas,
+            fora_do_indice: var_foraDoIndice,
         };
     }
 }
@@ -9424,6 +9458,27 @@ impl flutter_rust_bridge::IntoIntoDart<crate::bridge::ObraDoRelatorio>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::bridge::ObraRecusadaVista {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.obra.into_into_dart().into_dart(),
+            self.motivo.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::bridge::ObraRecusadaVista
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::bridge::ObraRecusadaVista>
+    for crate::bridge::ObraRecusadaVista
+{
+    fn into_into_dart(self) -> crate::bridge::ObraRecusadaVista {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::revisoes::OrigemDaCifra {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         match self {
@@ -9575,6 +9630,7 @@ impl flutter_rust_bridge::IntoDart for crate::bridge::PreviaDaRestauracaoVista {
             self.iguais.into_into_dart().into_dart(),
             self.conflitos.into_into_dart().into_dart(),
             self.corrompidos.into_into_dart().into_dart(),
+            self.obras_recusadas.into_into_dart().into_dart(),
             self.pode_aplicar.into_into_dart().into_dart(),
         ]
         .into_dart()
@@ -9731,6 +9787,9 @@ impl flutter_rust_bridge::IntoDart for crate::bridge::ResultadoDaRestauracaoVist
             self.iguais.into_into_dart().into_dart(),
             self.religados.into_into_dart().into_dart(),
             self.nao_religados.into_into_dart().into_dart(),
+            self.recusadas.into_into_dart().into_dart(),
+            self.indexadas.into_into_dart().into_dart(),
+            self.fora_do_indice.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -11000,6 +11059,16 @@ impl SseEncode for Vec<crate::bridge::ObraDoRelatorio> {
     }
 }
 
+impl SseEncode for Vec<crate::bridge::ObraRecusadaVista> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::bridge::ObraRecusadaVista>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<crate::bridge::PalavraTempo> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -11329,6 +11398,14 @@ impl SseEncode for crate::bridge::ObraDoRelatorio {
     }
 }
 
+impl SseEncode for crate::bridge::ObraRecusadaVista {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.obra, serializer);
+        <String>::sse_encode(self.motivo, serializer);
+    }
+}
+
 impl SseEncode for Option<String> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -11626,6 +11703,7 @@ impl SseEncode for crate::bridge::PreviaDaRestauracaoVista {
         <Vec<String>>::sse_encode(self.iguais, serializer);
         <Vec<crate::bridge::ConflitoVisto>>::sse_encode(self.conflitos, serializer);
         <Vec<String>>::sse_encode(self.corrompidos, serializer);
+        <Vec<crate::bridge::ObraRecusadaVista>>::sse_encode(self.obras_recusadas, serializer);
         <bool>::sse_encode(self.pode_aplicar, serializer);
     }
 }
@@ -11712,6 +11790,9 @@ impl SseEncode for crate::bridge::ResultadoDaRestauracaoVisto {
         <u32>::sse_encode(self.iguais, serializer);
         <Vec<String>>::sse_encode(self.religados, serializer);
         <Vec<String>>::sse_encode(self.nao_religados, serializer);
+        <Vec<crate::bridge::ObraRecusadaVista>>::sse_encode(self.recusadas, serializer);
+        <Vec<String>>::sse_encode(self.indexadas, serializer);
+        <Vec<crate::bridge::ObraRecusadaVista>>::sse_encode(self.fora_do_indice, serializer);
     }
 }
 

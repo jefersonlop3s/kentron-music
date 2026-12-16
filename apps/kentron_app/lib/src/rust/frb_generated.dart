@@ -6271,6 +6271,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<ObraRecusadaVista> dco_decode_list_obra_recusada_vista(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_obra_recusada_vista).toList();
+  }
+
+  @protected
   List<PalavraTempo> dco_decode_list_palavra_tempo(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_palavra_tempo).toList();
@@ -6556,6 +6562,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  ObraRecusadaVista dco_decode_obra_recusada_vista(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return ObraRecusadaVista(
+      obra: dco_decode_String(arr[0]),
+      motivo: dco_decode_String(arr[1]),
+    );
+  }
+
+  @protected
   String? dco_decode_opt_String(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_String(raw);
@@ -6780,15 +6798,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   PreviaDaRestauracaoVista dco_decode_previa_da_restauracao_vista(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 6)
-      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    if (arr.length != 7)
+      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
     return PreviaDaRestauracaoVista(
       total: dco_decode_u_32(arr[0]),
       novos: dco_decode_list_String(arr[1]),
       iguais: dco_decode_list_String(arr[2]),
       conflitos: dco_decode_list_conflito_visto(arr[3]),
       corrompidos: dco_decode_list_String(arr[4]),
-      podeAplicar: dco_decode_bool(arr[5]),
+      obrasRecusadas: dco_decode_list_obra_recusada_vista(arr[5]),
+      podeAplicar: dco_decode_bool(arr[6]),
     );
   }
 
@@ -6898,14 +6917,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 5)
-      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    if (arr.length != 8)
+      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
     return ResultadoDaRestauracaoVisto(
       escritos: dco_decode_list_String(arr[0]),
       mantidos: dco_decode_list_String(arr[1]),
       iguais: dco_decode_u_32(arr[2]),
       religados: dco_decode_list_String(arr[3]),
       naoReligados: dco_decode_list_String(arr[4]),
+      recusadas: dco_decode_list_obra_recusada_vista(arr[5]),
+      indexadas: dco_decode_list_String(arr[6]),
+      foraDoIndice: dco_decode_list_obra_recusada_vista(arr[7]),
     );
   }
 
@@ -8536,6 +8558,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<ObraRecusadaVista> sse_decode_list_obra_recusada_vista(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <ObraRecusadaVista>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_obra_recusada_vista(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
   List<PalavraTempo> sse_decode_list_palavra_tempo(
     SseDeserializer deserializer,
   ) {
@@ -8946,6 +8982,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  ObraRecusadaVista sse_decode_obra_recusada_vista(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_obra = sse_decode_String(deserializer);
+    var var_motivo = sse_decode_String(deserializer);
+    return ObraRecusadaVista(obra: var_obra, motivo: var_motivo);
+  }
+
+  @protected
   String? sse_decode_opt_String(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -9303,6 +9349,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_iguais = sse_decode_list_String(deserializer);
     var var_conflitos = sse_decode_list_conflito_visto(deserializer);
     var var_corrompidos = sse_decode_list_String(deserializer);
+    var var_obrasRecusadas = sse_decode_list_obra_recusada_vista(deserializer);
     var var_podeAplicar = sse_decode_bool(deserializer);
     return PreviaDaRestauracaoVista(
       total: var_total,
@@ -9310,6 +9357,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       iguais: var_iguais,
       conflitos: var_conflitos,
       corrompidos: var_corrompidos,
+      obrasRecusadas: var_obrasRecusadas,
       podeAplicar: var_podeAplicar,
     );
   }
@@ -9438,12 +9486,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_iguais = sse_decode_u_32(deserializer);
     var var_religados = sse_decode_list_String(deserializer);
     var var_naoReligados = sse_decode_list_String(deserializer);
+    var var_recusadas = sse_decode_list_obra_recusada_vista(deserializer);
+    var var_indexadas = sse_decode_list_String(deserializer);
+    var var_foraDoIndice = sse_decode_list_obra_recusada_vista(deserializer);
     return ResultadoDaRestauracaoVisto(
       escritos: var_escritos,
       mantidos: var_mantidos,
       iguais: var_iguais,
       religados: var_religados,
       naoReligados: var_naoReligados,
+      recusadas: var_recusadas,
+      indexadas: var_indexadas,
+      foraDoIndice: var_foraDoIndice,
     );
   }
 
@@ -11011,6 +11065,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_list_obra_recusada_vista(
+    List<ObraRecusadaVista> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_obra_recusada_vista(item, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_list_palavra_tempo(
     List<PalavraTempo> self,
     SseSerializer serializer,
@@ -11367,6 +11433,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_obra_recusada_vista(
+    ObraRecusadaVista self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.obra, serializer);
+    sse_encode_String(self.motivo, serializer);
+  }
+
+  @protected
   void sse_encode_opt_String(String? self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -11697,6 +11773,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_list_String(self.iguais, serializer);
     sse_encode_list_conflito_visto(self.conflitos, serializer);
     sse_encode_list_String(self.corrompidos, serializer);
+    sse_encode_list_obra_recusada_vista(self.obrasRecusadas, serializer);
     sse_encode_bool(self.podeAplicar, serializer);
   }
 
@@ -11793,6 +11870,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_u_32(self.iguais, serializer);
     sse_encode_list_String(self.religados, serializer);
     sse_encode_list_String(self.naoReligados, serializer);
+    sse_encode_list_obra_recusada_vista(self.recusadas, serializer);
+    sse_encode_list_String(self.indexadas, serializer);
+    sse_encode_list_obra_recusada_vista(self.foraDoIndice, serializer);
   }
 
   @protected

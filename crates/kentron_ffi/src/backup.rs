@@ -6,8 +6,10 @@
 //! decidir com o número na frente (ADR-0034: "total estimado antes de gerar").
 //!
 //! O que entra (ADR-0034, decisões 3 e 4):
-//! - **texto** — `library.json`, `<id>/meta.json`, `<id>/song.cho`,
-//!   `<id>/score.musicxml`, `<id>/tabs/*.atex` e `setlists/*.json` (agenda);
+//! - **texto** — `<id>/meta.json`, `<id>/song.cho`, `<id>/revisoes/*.cho`,
+//!   `<id>/score.musicxml`, `<id>/tabs/*.atex` e `setlists/*.json` (agenda). O
+//!   `library.json` **não** vai: é só o índice das pastas, e a restauração o **recria**
+//!   (ADR-0040, N-23), então um índice que diverge nunca vira conflito;
 //! - **stems** — `stems/<hash>/`, opcionais e grandes;
 //! - **áudio da gravação** — o que o `meta.json` referencia, opcional.
 //!
@@ -511,6 +513,10 @@ pub struct PreviaDaRestauracao {
     pub conflitos: Vec<Conflito>,
     /// O conteúdo no ZIP não bate com o hash do manifesto.
     pub corrompidos: Vec<String>,
+    /// Obras que o app **não abriria** se o backup fosse aplicado agora, sem trocar nenhum
+    /// conflito (ADR-0040, N-22): a restauração não as escreve e diz quais são. Fica vazio
+    /// quando há arquivo corrompido (a conferência de abertura precisa de arquivos bons).
+    pub obras_recusadas: Vec<ObraRecusada>,
 }
 
 impl PreviaDaRestauracao {
@@ -533,6 +539,24 @@ pub struct ResultadoDaRestauracao {
     /// Obras com áudio restaurado que **não** puderam ser religadas (a gravação
     /// continua apontando para o caminho antigo); a tela diz quais.
     pub nao_religados: Vec<String>,
+    /// Obras do backup que **não foram restauradas** porque, com o que o backup traz e o
+    /// que o aparelho já tem, o app não conseguiria abri-las (ADR-0040, N-22). Nada
+    /// delas foi escrito; o resto do backup foi.
+    pub recusadas: Vec<ObraRecusada>,
+    /// As obras que entraram no `library.json` agora (ADR-0040, N-23): a restauração
+    /// recria o índice, que o backup não leva.
+    pub indexadas: Vec<String>,
+    /// Obras restauradas que, depois de escritas, **não abriram** e por isso ficaram
+    /// de fora do índice: os arquivos ficam no disco, e a biblioteca segue abrindo.
+    pub fora_do_indice: Vec<ObraRecusada>,
+}
+
+/// Uma obra que o app não abriria, e por quê.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct ObraRecusada {
+    pub obra: String,
+    /// O que o núcleo disse ao tentar abri-la.
+    pub motivo: String,
 }
 
 /// Normaliza o caminho do manifesto e **recusa o que sairia da biblioteca**.
@@ -630,6 +654,7 @@ pub fn conferir(base_dir: &Path, arquivo: &Path) -> Result<PreviaDaRestauracao, 
         iguais: Vec::new(),
         conflitos: Vec::new(),
         corrompidos: Vec::new(),
+        obras_recusadas: Vec::new(),
     };
 
     for entrada in &manifesto.itens {
@@ -664,7 +689,48 @@ pub fn conferir(base_dir: &Path, arquivo: &Path) -> Result<PreviaDaRestauracao, 
             }),
         }
     }
+    if previa.corrompidos.is_empty() {
+        // Sem decisão nenhuma do usuário: só o que entra sozinho (o que o aparelho não tem).
+        previa.obras_recusadas =
+            obras_que_nao_abririam(base_dir, &mut zip, &manifesto, &previa, &|caminho| {
+                previa.novos.iter().any(|n| n == caminho)
+            })?;
+    }
     Ok(previa)
+}
+
+/// As obras que a restauração tocaria e que o app **não abriria** depois: cada uma é
+/// conferida **como vai ficar** (o que o aparelho já tem, com o que vai ser escrito por
+/// cima), numa pasta temporária, antes de qualquer escrita. Um backup de outra pessoa pode
+/// trazer uma obra que o núcleo recusa, e como a biblioteca é lida de uma vez, uma só
+/// derrubaria a leitura de todas (ADR-0040, N-22).
+fn obras_que_nao_abririam(
+    base_dir: &Path,
+    zip: &mut ZipArchive<std::fs::File>,
+    manifesto: &Manifesto,
+    previa: &PreviaDaRestauracao,
+    escrever: &dyn Fn(&str) -> bool,
+) -> Result<Vec<ObraRecusada>, String> {
+    let mut a_escrever: std::collections::BTreeMap<&str, Vec<&EntradaDoManifesto>> =
+        std::collections::BTreeMap::new();
+    for entrada in &manifesto.itens {
+        if previa.iguais.iter().any(|i| i == &entrada.caminho) || !escrever(&entrada.caminho) {
+            continue;
+        }
+        if let Some(obra) = obra_de(&entrada.caminho) {
+            a_escrever.entry(obra).or_default().push(entrada);
+        }
+    }
+    let mut recusadas = Vec::new();
+    for (obra, entradas) in &a_escrever {
+        if let Err(motivo) = a_obra_abriria(base_dir, zip, obra, entradas) {
+            recusadas.push(ObraRecusada {
+                obra: (*obra).to_owned(),
+                motivo,
+            });
+        }
+    }
+    Ok(recusadas)
 }
 
 /// Extrai uma entrada conferindo o hash **durante a escrita**.
@@ -840,16 +906,28 @@ pub fn aplicar(
             || substituir.iter().any(|s| s == caminho)
             || arquivo_do_historico(caminho).is_some_and(|obra| obras_inteiras.contains(obra))
     };
+
+    // Antes de escrever qualquer coisa: as obras que o app não abriria ficam de fora.
+    let recusadas = obras_que_nao_abririam(base_dir, &mut zip, &manifesto, &previa, &escrever)?;
+
     let mut resultado = ResultadoDaRestauracao {
         escritos: Vec::new(),
         mantidos: Vec::new(),
         iguais: previa.iguais.len(),
         religados: Vec::new(),
         nao_religados: Vec::new(),
+        recusadas,
+        indexadas: Vec::new(),
+        fora_do_indice: Vec::new(),
     };
 
     for entrada in &manifesto.itens {
         if previa.iguais.iter().any(|i| i == &entrada.caminho) {
+            continue;
+        }
+        if obra_de(&entrada.caminho)
+            .is_some_and(|obra| resultado.recusadas.iter().any(|r| r.obra == obra))
+        {
             continue;
         }
         if !escrever(&entrada.caminho) {
@@ -879,7 +957,137 @@ pub fn aplicar(
             Err(_) => resultado.nao_religados.push(id.to_owned()),
         }
     }
+    reindexar(base_dir, &mut resultado)?;
     Ok(resultado)
+}
+
+/// As pastas da biblioteca que **não** são obras: a agenda, os stems e o áudio do Backup.
+const PASTAS_QUE_NAO_SAO_OBRA: [&str; 3] = ["audio", "stems", "setlists"];
+
+/// A obra a que um caminho do backup pertence: a primeira pasta, quando ela é de obra.
+fn obra_de(caminho: &str) -> Option<&str> {
+    let (pasta, _) = caminho.split_once('/')?;
+    (!PASTAS_QUE_NAO_SAO_OBRA.contains(&pasta)).then_some(pasta)
+}
+
+static CONTADOR_DE_CONFERENCIAS: std::sync::atomic::AtomicU32 =
+    std::sync::atomic::AtomicU32::new(0);
+
+/// Copia os arquivos de uma pasta (recursivo), sem seguir ligações simbólicas.
+fn copiar_pasta(origem: &Path, destino: &Path) -> Result<(), String> {
+    std::fs::create_dir_all(destino).map_err(|e| format!("{}: {e}", destino.display()))?;
+    for entrada in std::fs::read_dir(origem)
+        .map_err(|e| format!("{}: {e}", origem.display()))?
+        .filter_map(Result::ok)
+    {
+        let tipo = entrada.file_type().map_err(|e| e.to_string())?;
+        let alvo = destino.join(entrada.file_name());
+        if tipo.is_dir() {
+            copiar_pasta(&entrada.path(), &alvo)?;
+        } else if tipo.is_file() {
+            std::fs::copy(entrada.path(), &alvo)
+                .map_err(|e| format!("{}: {e}", entrada.path().display()))?;
+        }
+    }
+    Ok(())
+}
+
+/// A obra `obra`, **como ficaria** depois de escrever `entradas` por cima do que o
+/// aparelho já tem, abre? É a pergunta que a biblioteca faz ao ser lida, feita numa pasta
+/// temporária para não escrever nada antes da resposta.
+fn a_obra_abriria(
+    base_dir: &Path,
+    zip: &mut ZipArchive<std::fs::File>,
+    obra: &str,
+    entradas: &[&EntradaDoManifesto],
+) -> Result<(), String> {
+    let temporario = std::env::temp_dir().join(format!(
+        "kentron-confere-{}-{}",
+        std::process::id(),
+        CONTADOR_DE_CONFERENCIAS.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+    ));
+    let _ = std::fs::remove_dir_all(&temporario);
+    let resposta = (|| {
+        let local = base_dir.join(obra);
+        if local.is_dir() {
+            copiar_pasta(&local, &temporario.join(obra))?;
+        }
+        for entrada in entradas {
+            extrair_verificado(
+                zip,
+                entrada,
+                &temporario.join(caminho_seguro(&entrada.caminho)?),
+            )?;
+        }
+        notation_bundle::bundle_store::load_bundle(&temporario.join(obra))
+            .map(|_| ())
+            .map_err(|e| e.to_string())
+    })();
+    let _ = std::fs::remove_dir_all(&temporario);
+    resposta
+}
+
+/// Recria o `library.json` (o backup não o leva, ADR-0040 N-23): o aparelho novo recebe as
+/// pastas das obras e precisa do índice para a biblioteca abrir.
+///
+/// Com índice legível, ele **só ganha** as obras restauradas que abrem. Sem índice (aparelho
+/// novo) ou com índice ilegível, é recriado a partir das pastas de obra que abrem. Obra que
+/// não abre **não entra** no índice (e é dita em `fora_do_indice`): uma só derrubaria a
+/// leitura de todas. Os ids existentes no índice ficam como estão. Depois de qualquer
+/// restauração a biblioteca **abre**: se nenhuma obra abriu, o índice fica vazio (estado
+/// válido), nunca ausente.
+fn reindexar(base_dir: &Path, resultado: &mut ResultadoDaRestauracao) -> Result<(), String> {
+    use notation_bundle::bundle::SongId;
+    use std::collections::BTreeSet;
+
+    let existentes = notation_bundle::bundle_store::read_library_ids(base_dir).ok();
+    let mut candidatas: BTreeSet<String> = resultado
+        .escritos
+        .iter()
+        .filter_map(|c| obra_de(c))
+        .map(str::to_owned)
+        .collect();
+    if existentes.is_none() {
+        // Sem índice para somar: todas as pastas de obra que o aparelho tem.
+        for entrada in std::fs::read_dir(base_dir)
+            .into_iter()
+            .flatten()
+            .filter_map(Result::ok)
+        {
+            let nome = entrada.file_name().to_string_lossy().into_owned();
+            if entrada.path().join("meta.json").is_file()
+                && !PASTAS_QUE_NAO_SAO_OBRA.contains(&nome.as_str())
+            {
+                candidatas.insert(nome);
+            }
+        }
+    }
+    let mut ids: BTreeSet<String> = existentes.clone().unwrap_or_default().into_iter().collect();
+    let mut novas = Vec::new();
+    for obra in candidatas {
+        match notation_bundle::bundle_store::load_bundle(&base_dir.join(&obra)) {
+            Ok(_) => {
+                if ids.insert(obra.clone()) {
+                    novas.push(obra);
+                }
+            }
+            Err(e) => resultado.fora_do_indice.push(ObraRecusada {
+                obra,
+                motivo: e.to_string(),
+            }),
+        }
+    }
+    if existentes.is_some() && novas.is_empty() {
+        return Ok(());
+    }
+    let ids = ids
+        .iter()
+        .map(|id| SongId::new(id.as_str()).map_err(|e| format!("{id}: {e}")))
+        .collect::<Result<Vec<_>, _>>()?;
+    notation_bundle::bundle_store::write_library_ids(base_dir, ids)
+        .map_err(|e| format!("índice da biblioteca: {e}"))?;
+    resultado.indexadas = novas;
+    Ok(())
 }
 
 #[cfg(test)]
@@ -993,9 +1201,19 @@ mod testes_da_restauracao {
         std::fs::write(caminho, dados).expect("arquivo");
     }
 
+    /// Uma obra **de verdade** (que o núcleo abre): a restauração confere isso antes de
+    /// escrever, então o fixture não pode ser um arquivo qualquer com nome de obra.
+    fn obra_a(base: &Path, tom: &str, letra: &str) {
+        use notation_bundle::bundle::{SongBundle, SongId};
+        let cifra = format!("{{title: Obra A}}\n{{key: {tom}}}\n\n[Verse]\n[{tom}]{letra}\n");
+        let song = notation_bundle::chordpro::ChordProParser::parse(&cifra).expect("cifra");
+        let bundle = SongBundle::new(SongId::new("obra-a").expect("id"), song).expect("bundle");
+        notation_bundle::bundle_store::save_bundle(&base.join("obra-a"), &bundle, None)
+            .expect("grava a obra");
+    }
+
     fn biblioteca(base: &Path) {
-        escrever(&base.join("obra-a").join("song.cho"), b"letra da obra a");
-        escrever(&base.join("obra-a").join("meta.json"), b"{\"tom\":\"G\"}");
+        obra_a(base, "G", "letra da obra a");
         escrever(&base.join("setlists").join("culto.json"), b"[]");
         escrever(
             &base.join("stems").join("h1").join("drums.wav"),
@@ -1068,7 +1286,7 @@ mod testes_da_restauracao {
         assert!(r.mantidos.is_empty());
         assert_eq!(
             std::fs::read(destino.join("obra-a").join("song.cho")).expect("song"),
-            b"letra da obra a"
+            std::fs::read(origem.join("obra-a").join("song.cho")).expect("song de origem")
         );
         assert_eq!(
             std::fs::read(destino.join("stems/h1/drums.wav"))
@@ -1103,9 +1321,11 @@ mod testes_da_restauracao {
         biblioteca(&base);
         let zip = s.0.join("backup.zip");
         criar(&base, &zip, &["obra-a".to_owned()]).expect("criar");
+        let do_backup = std::fs::read(base.join("obra-a/song.cho")).expect("song do backup");
 
         // O usuário editou a cifra depois do backup: existe e difere.
-        escrever(&base.join("obra-a").join("song.cho"), b"letra nova e maior");
+        obra_a(&base, "G", "letra nova e maior");
+        let editada = std::fs::read(base.join("obra-a/song.cho")).expect("song editada");
         let previa = conferir(&base, &zip).expect("conferir");
         assert_eq!(previa.conflitos.len(), 1, "{previa:?}");
         assert_eq!(previa.conflitos[0].caminho, "obra-a/song.cho");
@@ -1114,7 +1334,7 @@ mod testes_da_restauracao {
         assert_eq!(r.mantidos, vec!["obra-a/song.cho".to_owned()]);
         assert_eq!(
             std::fs::read(base.join("obra-a/song.cho")).expect("local"),
-            b"letra nova e maior",
+            editada,
             "sem decisão, a local é preservada"
         );
 
@@ -1122,9 +1342,50 @@ mod testes_da_restauracao {
         assert_eq!(r.escritos, vec!["obra-a/song.cho".to_owned()]);
         assert_eq!(
             std::fs::read(base.join("obra-a/song.cho")).expect("volta"),
-            b"letra da obra a",
+            do_backup,
             "decidido, a recebida substitui"
         );
+    }
+
+    #[test]
+    fn a_previa_de_backup_corrompido_nao_acusa_obra_so_porque_falta_o_arquivo_ruim() {
+        // A obra tem o `meta.json` bom e o `song.cho` corrompido: o que falta é o arquivo
+        // ruim, não uma obra que o núcleo recusaria. A conferência de abertura espera
+        // arquivos bons e não acusa a obra (a que está errada é a conferência do hash).
+        let s = Scratch::novo("corrompido-sem-acusar");
+        let origem = s.0.join("origem");
+        obra_a(&origem, "G", "letra");
+        let meta = std::fs::read(origem.join("obra-a/meta.json")).expect("meta");
+        let manifesto = Manifesto {
+            esquema: ESQUEMA,
+            criado_em: "2026-12-10T00:00:00Z".to_owned(),
+            programa: "teste".to_owned(),
+            itens: vec![
+                EntradaDoManifesto {
+                    caminho: "obra-a/meta.json".to_owned(),
+                    bytes: meta.len() as u64,
+                    sha256: mir_engine::hash::hash_bytes(&meta),
+                    metodo: "store".to_owned(),
+                },
+                EntradaDoManifesto {
+                    caminho: "obra-a/song.cho".to_owned(),
+                    bytes: 3,
+                    sha256: mir_engine::hash::hash_bytes(b"outro conteudo"),
+                    metodo: "store".to_owned(),
+                },
+            ],
+        };
+        let zip = s.0.join("ruim.zip");
+        zip_manual(
+            &zip,
+            Some(&manifesto),
+            &[("obra-a/meta.json", &meta), ("obra-a/song.cho", b"abc")],
+        );
+
+        let previa = conferir(&s.0.join("novo"), &zip).expect("conferir");
+
+        assert_eq!(previa.corrompidos, vec!["obra-a/song.cho".to_owned()]);
+        assert!(previa.obras_recusadas.is_empty(), "{previa:?}");
     }
 
     #[test]
@@ -1141,6 +1402,10 @@ mod testes_da_restauracao {
         let destino = s.0.join("novo");
         let previa = conferir(&destino, &zip).expect("conferir");
         assert_eq!(previa.corrompidos, vec!["obra-a/song.cho".to_owned()]);
+        assert!(
+            previa.obras_recusadas.is_empty(),
+            "arquivo corrompido não vira \"obra que não abre\": a conferência espera arquivos bons"
+        );
         assert!(!previa.pode_aplicar());
         let erro = aplicar(&destino, &zip, &[]).expect_err("tem de recusar");
         assert!(erro.contains("corrompido"), "{erro}");
@@ -1433,6 +1698,345 @@ mod testes_da_restauracao {
         );
     }
 
+    // ── o índice da biblioteca e as obras que abrem (ADR-0040, fatia 5: N-22 e N-23) ──
+
+    fn obra_com_historico(base: &Path, id: &str, letras: &[&str]) {
+        let b = base.to_string_lossy().into_owned();
+        for letra in letras {
+            crate::bridge::salvar_na_biblioteca(b.clone(), id.into(), cifra_de(letra), None)
+                .expect("grava");
+        }
+    }
+
+    fn ids_do_indice(base: &Path) -> Vec<String> {
+        notation_bundle::bundle_store::read_library_ids(base).expect("o índice existe e lê")
+    }
+
+    #[test]
+    fn o_backup_nao_leva_o_indice() {
+        let s = Scratch::novo("indice-fora");
+        let origem = s.0.join("origem");
+        obra_com_historico(&origem, "santo", &["um", "dois"]);
+        assert!(origem.join("library.json").is_file(), "a origem tem índice");
+        let zip = s.0.join("backup.zip");
+        let manifesto = criar(&origem, &zip, &["santo".to_owned()]).expect("criar");
+        assert!(
+            manifesto.itens.iter().all(|i| i.caminho != "library.json"),
+            "o índice não vai no backup: a restauração o recria"
+        );
+    }
+
+    #[test]
+    fn restaurar_num_aparelho_novo_recria_o_indice_e_a_biblioteca_abre_com_o_historico() {
+        let s = Scratch::novo("indice-novo");
+        let origem = s.0.join("origem");
+        obra_com_historico(&origem, "santo", &["um", "dois"]);
+        obra_com_historico(&origem, "graca", &["a"]);
+        let zip = s.0.join("backup.zip");
+        criar(&origem, &zip, &["santo".to_owned(), "graca".to_owned()]).expect("criar");
+
+        let aparelho = s.0.join("aparelho-novo");
+        let r = aplicar(&aparelho, &zip, &[]).expect("aplicar");
+
+        assert!(r.recusadas.is_empty(), "{r:?}");
+        assert!(r.fora_do_indice.is_empty(), "{r:?}");
+        assert_eq!(r.indexadas, ["graca", "santo"]);
+        assert_eq!(ids_do_indice(&aparelho), ["graca", "santo"]);
+        // A prova que importa: a biblioteca abre, e o histórico voltou inteiro.
+        let (revisoes, atual) = textos_da_obra(&aparelho);
+        assert_eq!(revisoes, 2);
+        assert!(atual.contains("dois"), "{atual}");
+        let da_origem = notation_bundle::bundle_store::load_library(&origem).expect("origem");
+        let restaurada = notation_bundle::bundle_store::load_library(&aparelho).expect("abre");
+        let santo = notation_bundle::bundle::SongId::new("santo").expect("id");
+        let revs = |b: &notation_bundle::bundle::Library| {
+            b.get(&santo)
+                .expect("santo")
+                .historico()
+                .revisoes()
+                .iter()
+                .map(|r| r.rev().to_owned())
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(revs(&restaurada), revs(&da_origem), "as mesmas revisões");
+    }
+
+    #[test]
+    fn restaurar_soma_ao_indice_que_o_aparelho_ja_tem_sem_perder_as_dele() {
+        let s = Scratch::novo("indice-soma");
+        let origem = s.0.join("origem");
+        obra_com_historico(&origem, "santo", &["um"]);
+        let zip = s.0.join("backup.zip");
+        criar(&origem, &zip, &["santo".to_owned()]).expect("criar");
+
+        let aparelho = s.0.join("aparelho");
+        obra_com_historico(&aparelho, "graca", &["a"]);
+        let r = aplicar(&aparelho, &zip, &[]).expect("aplicar");
+
+        assert_eq!(r.indexadas, ["santo"]);
+        assert_eq!(ids_do_indice(&aparelho), ["graca", "santo"]);
+        notation_bundle::bundle_store::load_library(&aparelho).expect("a biblioteca abre");
+    }
+
+    #[test]
+    fn indice_ilegivel_e_recriado_a_partir_das_obras_que_abrem() {
+        let s = Scratch::novo("indice-ilegivel");
+        let origem = s.0.join("origem");
+        obra_com_historico(&origem, "santo", &["um"]);
+        let zip = s.0.join("backup.zip");
+        criar(&origem, &zip, &["santo".to_owned()]).expect("criar");
+
+        let aparelho = s.0.join("aparelho");
+        obra_com_historico(&aparelho, "graca", &["a"]);
+        escrever(&aparelho.join("library.json"), b"isto nao e json");
+        escrever(&aparelho.join("anotacoes/leia-me.txt"), b"nao e uma obra");
+        let r = aplicar(&aparelho, &zip, &[]).expect("aplicar");
+
+        assert!(r.fora_do_indice.is_empty(), "{r:?}");
+        assert_eq!(ids_do_indice(&aparelho), ["graca", "santo"]);
+        notation_bundle::bundle_store::load_library(&aparelho).expect("a biblioteca abre");
+    }
+
+    /// Um backup com uma obra boa e uma que o núcleo recusa (o `meta.json` não é de bundle).
+    fn backup_com_uma_obra_que_nao_abre(s: &Scratch) -> PathBuf {
+        let origem = s.0.join("origem");
+        obra_com_historico(&origem, "santo", &["um"]);
+        escrever(&origem.join("quebrada/meta.json"), b"isto nao e um bundle");
+        escrever(&origem.join("quebrada/song.cho"), b"{title: Quebrada}");
+        let zip = s.0.join("backup.zip");
+        criar(&origem, &zip, &["santo".to_owned(), "quebrada".to_owned()]).expect("criar");
+        zip
+    }
+
+    #[test]
+    fn a_previa_diz_qual_obra_do_backup_nao_abriria() {
+        let s = Scratch::novo("previa-recusada");
+        let zip = backup_com_uma_obra_que_nao_abre(&s);
+
+        let previa = conferir(&s.0.join("aparelho"), &zip).expect("conferir");
+
+        assert!(previa.pode_aplicar(), "o backup em si não está corrompido");
+        assert_eq!(previa.obras_recusadas.len(), 1, "{previa:?}");
+        assert_eq!(previa.obras_recusadas[0].obra, "quebrada");
+        assert!(!previa.obras_recusadas[0].motivo.is_empty());
+    }
+
+    #[test]
+    fn obra_que_nao_abre_nao_e_escrita_e_a_biblioteca_segue_abrindo() {
+        let s = Scratch::novo("obra-recusada");
+        let zip = backup_com_uma_obra_que_nao_abre(&s);
+
+        let aparelho = s.0.join("aparelho");
+        let r = aplicar(&aparelho, &zip, &[]).expect("aplicar");
+
+        assert_eq!(r.recusadas.len(), 1, "{r:?}");
+        assert_eq!(r.recusadas[0].obra, "quebrada");
+        assert!(
+            !aparelho.join("quebrada").exists(),
+            "nada da obra recusada foi escrito"
+        );
+        assert!(r.escritos.iter().all(|c| !c.starts_with("quebrada/")));
+        assert!(r.escritos.iter().any(|c| c.starts_with("santo/")));
+        assert_eq!(ids_do_indice(&aparelho), ["santo"]);
+        let aberta = notation_bundle::bundle_store::load_library(&aparelho)
+            .unwrap_or_else(|e| panic!("uma obra ruim não derruba a biblioteca: {e}"));
+        assert_eq!(aberta.len(), 1);
+    }
+
+    #[test]
+    fn obra_do_aparelho_que_ja_nao_abria_fica_fora_do_indice_e_e_dita() {
+        let s = Scratch::novo("fora-do-indice");
+        let origem = s.0.join("origem");
+        obra_com_historico(&origem, "santo", &["um"]);
+        let zip = s.0.join("backup.zip");
+        criar(&origem, &zip, &["santo".to_owned()]).expect("criar");
+
+        // Sem índice, e uma pasta de obra que o núcleo não abre: a que veio do backup entra, a
+        // outra fica de fora (uma só derrubaria a leitura de todas) e é dita.
+        let aparelho = s.0.join("aparelho");
+        escrever(&aparelho.join("antiga/meta.json"), b"{\"tom\":\"G\"}");
+        let r = aplicar(&aparelho, &zip, &[]).expect("aplicar");
+
+        assert_eq!(r.fora_do_indice.len(), 1, "{r:?}");
+        assert_eq!(r.fora_do_indice[0].obra, "antiga");
+        assert_eq!(ids_do_indice(&aparelho), ["santo"]);
+        assert!(
+            aparelho.join("antiga/meta.json").is_file(),
+            "nada é apagado"
+        );
+        notation_bundle::bundle_store::load_library(&aparelho).expect("a biblioteca abre");
+    }
+
+    #[test]
+    fn restaurar_o_que_ja_esta_igual_nao_mexe_no_indice() {
+        let s = Scratch::novo("indice-intacto");
+        let base = s.0.join("b");
+        obra_com_historico(&base, "santo", &["um"]);
+        let zip = s.0.join("backup.zip");
+        criar(&base, &zip, &["santo".to_owned()]).expect("criar");
+        let antes = std::fs::read(base.join("library.json")).expect("índice");
+        let marca = std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_000_000_000);
+        std::fs::File::options()
+            .write(true)
+            .open(base.join("library.json"))
+            .expect("abre")
+            .set_modified(marca)
+            .expect("marca o índice com uma data antiga");
+
+        let r = aplicar(&base, &zip, &[]).expect("aplicar");
+
+        assert!(r.escritos.is_empty() && r.indexadas.is_empty(), "{r:?}");
+        assert_eq!(
+            std::fs::read(base.join("library.json")).expect("índice"),
+            antes
+        );
+        let depois = std::fs::metadata(base.join("library.json"))
+            .and_then(|m| m.modified())
+            .expect("data");
+        assert_eq!(depois, marca, "nada a restaurar: o índice nem é tocado");
+    }
+
+    #[test]
+    fn a_restauracao_conferida_com_conflito_decidido_tambem_confere_a_obra() {
+        // O aparelho tem uma obra boa; o backup traz o `song.cho` de OUTRA cifra (sem o
+        // histórico) e o usuário marca só ele: o resultado não abriria? A regra N-21 leva a
+        // obra inteira junto, e a conferência vê o resultado final — que abre.
+        let s = Scratch::novo("conflito-confere");
+        let (base, zip) = obra_com_historico_a_frente_do_backup(&s);
+        let r = aplicar(&base, &zip, &["santo/song.cho".to_owned()]).expect("aplicar");
+        assert!(r.recusadas.is_empty(), "{r:?}");
+        notation_bundle::bundle_store::load_library(&base).expect("a biblioteca abre");
+    }
+
+    #[test]
+    fn conflito_cuja_troca_deixaria_a_obra_sem_abrir_nao_e_aplicado_e_a_previa_nao_acusa() {
+        let s = Scratch::novo("troca-recusada");
+        let origem = s.0.join("origem");
+        obra_a(&origem, "G", "letra do backup");
+        // O backup traz um song.cho que o núcleo não lê (compasso irracional).
+        escrever(
+            &origem.join("obra-a/song.cho"),
+            b"{title: Obra A}\n{time: 4/3}\n\n[Verse]\n[G]x\n",
+        );
+        let zip = s.0.join("backup.zip");
+        criar(&origem, &zip, &["obra-a".to_owned()]).expect("criar");
+
+        let aparelho = s.0.join("aparelho");
+        obra_a(&aparelho, "G", "letra do aparelho");
+        let local = std::fs::read(aparelho.join("obra-a/song.cho")).expect("local");
+
+        // Sem decisão nenhuma o conflito fica como está: a prévia não acusa a obra.
+        let previa = conferir(&aparelho, &zip).expect("conferir");
+        assert_eq!(previa.conflitos.len(), 1, "{previa:?}");
+        assert!(previa.obras_recusadas.is_empty(), "{previa:?}");
+
+        // Se o usuário trocar o conflito, a obra não abriria: nada é escrito e a obra é dita.
+        let r = aplicar(&aparelho, &zip, &["obra-a/song.cho".to_owned()]).expect("aplicar");
+        assert_eq!(r.recusadas.len(), 1, "{r:?}");
+        assert_eq!(r.recusadas[0].obra, "obra-a");
+        assert!(r.escritos.is_empty(), "{r:?}");
+        assert_eq!(
+            std::fs::read(aparelho.join("obra-a/song.cho")).expect("depois"),
+            local,
+            "a obra do aparelho segue como estava"
+        );
+        notation_bundle::bundle_store::load_library(&aparelho).expect("a biblioteca abre");
+    }
+
+    #[test]
+    fn restaurar_so_a_agenda_num_aparelho_novo_deixa_a_biblioteca_abrindo_vazia() {
+        let s = Scratch::novo("indice-vazio");
+        let origem = s.0.join("origem");
+        escrever(&origem.join("setlists/culto.json"), b"[]");
+        let zip = s.0.join("backup.zip");
+        criar(&origem, &zip, &["setlists/culto.json".to_owned()]).expect("criar");
+
+        let aparelho = s.0.join("aparelho");
+        let r = aplicar(&aparelho, &zip, &[]).expect("aplicar");
+
+        assert!(r.indexadas.is_empty(), "{r:?}");
+        assert!(ids_do_indice(&aparelho).is_empty());
+        let aberta = notation_bundle::bundle_store::load_library(&aparelho).expect("abre");
+        assert_eq!(aberta.len(), 0);
+    }
+
+    #[test]
+    fn restaurar_sem_obra_nova_nao_reescreve_o_indice() {
+        let s = Scratch::novo("indice-mtime");
+        let base = s.0.join("b");
+        obra_com_historico(&base, "santo", &["um"]);
+        let zip = s.0.join("backup.zip");
+        criar(&base, &zip, &["santo".to_owned()]).expect("criar");
+        // O usuário trocou a obra depois do backup, e a restaura por cima: a obra já está no
+        // índice, que não tem o que ganhar.
+        obra_com_historico(&base, "santo", &["dois"]);
+        let marca = std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_000_000_000);
+        std::fs::File::options()
+            .write(true)
+            .open(base.join("library.json"))
+            .expect("abre")
+            .set_modified(marca)
+            .expect("marca o índice com uma data antiga");
+
+        let previa = conferir(&base, &zip).expect("conferir");
+        let marcados: Vec<String> = previa.conflitos.iter().map(|c| c.caminho.clone()).collect();
+        let r = aplicar(&base, &zip, &marcados).expect("aplicar");
+
+        assert!(
+            !r.escritos.is_empty(),
+            "a restauração escreveu a obra: {r:?}"
+        );
+        assert!(r.indexadas.is_empty(), "{r:?}");
+        let depois = std::fs::metadata(base.join("library.json"))
+            .and_then(|m| m.modified())
+            .expect("data");
+        assert_eq!(depois, marca, "o índice não foi reescrito");
+    }
+
+    #[test]
+    fn a_ponte_leva_o_que_a_restauracao_disse_para_a_tela() {
+        let s = Scratch::novo("ponte-diz");
+        let zip = backup_com_uma_obra_que_nao_abre(&s);
+        let aparelho = s.0.join("aparelho");
+        let (a, z) = (
+            aparelho.to_string_lossy().into_owned(),
+            zip.to_string_lossy().into_owned(),
+        );
+
+        let previa = crate::bridge::backup_conferir(a.clone(), z.clone()).expect("conferir");
+        assert_eq!(previa.obras_recusadas.len(), 1);
+        assert_eq!(previa.obras_recusadas[0].obra, "quebrada");
+        assert!(!previa.obras_recusadas[0].motivo.is_empty());
+
+        let r = crate::bridge::backup_aplicar(a, z, Vec::new()).expect("aplicar");
+        assert_eq!(r.recusadas.len(), 1);
+        assert_eq!(r.recusadas[0].obra, "quebrada");
+        assert_eq!(r.indexadas, ["santo"]);
+        assert!(r.fora_do_indice.is_empty());
+    }
+
+    #[test]
+    fn a_ponte_leva_a_obra_do_aparelho_que_ficou_fora_do_indice() {
+        let s = Scratch::novo("ponte-fora");
+        let origem = s.0.join("origem");
+        obra_com_historico(&origem, "santo", &["um"]);
+        let zip = s.0.join("backup.zip");
+        criar(&origem, &zip, &["santo".to_owned()]).expect("criar");
+        let aparelho = s.0.join("aparelho");
+        escrever(&aparelho.join("antiga/meta.json"), b"{\"tom\":\"G\"}");
+
+        let r = crate::bridge::backup_aplicar(
+            aparelho.to_string_lossy().into_owned(),
+            zip.to_string_lossy().into_owned(),
+            Vec::new(),
+        )
+        .expect("aplicar");
+
+        assert_eq!(r.fora_do_indice.len(), 1);
+        assert_eq!(r.fora_do_indice[0].obra, "antiga");
+        assert!(!r.fora_do_indice[0].motivo.is_empty());
+    }
+
     #[test]
     fn obra_sem_historico_segue_com_a_escolha_arquivo_a_arquivo() {
         let s = Scratch::novo("sem-historico");
@@ -1440,15 +2044,15 @@ mod testes_da_restauracao {
         biblioteca(&base);
         let zip = s.0.join("backup.zip");
         criar(&base, &zip, &["obra-a".to_owned()]).expect("criar");
-        escrever(&base.join("obra-a").join("song.cho"), b"letra nova");
-        escrever(&base.join("obra-a").join("meta.json"), b"{\"tom\":\"A\"}");
+        obra_a(&base, "A", "letra nova");
+        let meta_local = std::fs::read(base.join("obra-a/meta.json")).expect("meta local");
 
         let r = aplicar(&base, &zip, &["obra-a/song.cho".to_owned()]).expect("aplicar");
 
         assert_eq!(r.escritos, vec!["obra-a/song.cho".to_owned()]);
         assert_eq!(
             std::fs::read(base.join("obra-a/meta.json")).expect("meta"),
-            b"{\"tom\":\"A\"}",
+            meta_local,
             "antes do histórico os arquivos da obra não dependem uns dos outros"
         );
     }

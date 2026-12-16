@@ -236,6 +236,55 @@ fn library_index_round_trips_every_bundle() {
 }
 
 #[test]
+fn library_ids_are_read_and_written_without_opening_any_bundle() {
+    // O Backup recria o índice de uma biblioteca em que uma obra pode estar quebrada: ler e
+    // gravar o índice não pode abrir as obras (load_library abriria e abortaria).
+    let scratch = Scratch::new("library-ids");
+    let root = scratch.path().join("biblioteca-nova");
+    assert!(!root.exists(), "o diretório ainda não existe");
+
+    let ids = ["santo", "graca", "santo"]
+        .into_iter()
+        .map(|id| SongId::new(id).expect("id"));
+    bundle_store::write_library_ids(&root, ids).expect("escreve o índice");
+
+    assert_eq!(
+        bundle_store::read_library_ids(&root).expect("lê o índice"),
+        ["graca", "santo"],
+        "sem repetir e em ordem de id"
+    );
+    assert!(
+        bundle_store::load_library(&root).is_err(),
+        "as obras não existem: abrir a biblioteca falha, e ler o índice não"
+    );
+}
+
+#[test]
+fn an_index_written_by_ids_opens_like_one_written_from_the_library() {
+    let scratch = Scratch::new("library-ids-abre");
+    let root = scratch.path();
+    for (id, title) in [("santo", "Santo"), ("graca", "Graça")] {
+        bundle_store::save_bundle(&root.join(id), &bundle(id, title), None).expect("save bundle");
+    }
+    bundle_store::write_library_ids(
+        root,
+        ["santo", "graca"]
+            .into_iter()
+            .map(|id| SongId::new(id).expect("id")),
+    )
+    .expect("escreve o índice");
+
+    let loaded = bundle_store::load_library(root).expect("a biblioteca abre");
+    assert_eq!(loaded.len(), 2);
+}
+
+#[test]
+fn reading_the_ids_of_a_missing_index_is_an_error_not_an_empty_library() {
+    let scratch = Scratch::new("library-ids-ausente");
+    assert!(bundle_store::read_library_ids(scratch.path()).is_err());
+}
+
+#[test]
 fn setlist_round_trips_and_refuses_a_dangling_entry() {
     let scratch = Scratch::new("setlist");
     let root = scratch.path();
