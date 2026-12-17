@@ -655,6 +655,7 @@ void main() {
                     faseCompasso: 2,
                     tatumDivisor: 2,
                     confianca: 0.03,
+                    confiavel: false,
                     batidas: 324,
                     compassos: BigInt.from(81),
                   ),
@@ -700,6 +701,46 @@ void main() {
     expect(find.textContaining('antecipado 0.40 tatum'), findsOneWidget);
     expect(find.text('sem acorde (instrumental/solo)'), findsOneWidget);
     expect(find.textContaining('0:04'), findsOneWidget);
+  });
+
+  testWidgets('grade com margem suficiente não recebe o aviso de fraca', (
+    tester,
+  ) async {
+    // A decisão vem de `confiavel` (margem de compasso >= MARGEM_MINIMA), não
+    // do escore cru `confianca`: uma grade decidida com confiança baixa (o
+    // produto 0,02 é normal no motor) não pode ser anunciada como fraca.
+    await tester.pumpWidget(
+      _app(
+        escolher: () async => '/tmp/musica.wav',
+        analisar: (_) =>
+            Stream<ProgressoAnalise>.fromIterable(<ProgressoAnalise>[
+              _concluido(
+                resumo: _resumo(
+                  grade: GradeRitmicaResumo(
+                    fonte: 'mix+percussao',
+                    bpmMediano: 76.0,
+                    periodoMinS: 0.55,
+                    periodoMaxS: 0.98,
+                    batidasPorCompasso: 4,
+                    faseCompasso: 2,
+                    tatumDivisor: 2,
+                    confianca: 0.02,
+                    confiavel: true,
+                    batidas: 324,
+                    compassos: BigInt.from(81),
+                  ),
+                ),
+              ),
+            ]),
+      ),
+    );
+
+    await tester.tap(find.text('Escolher arquivo de áudio'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('grade expressiva'), findsOneWidget);
+    expect(find.textContaining('76.0 BPM'), findsOneWidget);
+    expect(find.textContaining('grade fraca'), findsNothing);
   });
 
   // ── Persistência e vínculo (F1.3 / ADR-0025) ────────────────────────────

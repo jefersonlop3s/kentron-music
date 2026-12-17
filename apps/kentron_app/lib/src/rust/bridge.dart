@@ -1964,6 +1964,10 @@ class GradeRitmicaResumo {
   final int faseCompasso;
   final int tatumDivisor;
   final double confianca;
+
+  /// `true` quando o compasso venceu por margem ≥ `MARGEM_MINIMA`: o mesmo
+  /// critério para a tela não anunciar "grade fraca" sempre.
+  final bool confiavel;
   final int batidas;
   final BigInt compassos;
 
@@ -1976,6 +1980,7 @@ class GradeRitmicaResumo {
     required this.faseCompasso,
     required this.tatumDivisor,
     required this.confianca,
+    required this.confiavel,
     required this.batidas,
     required this.compassos,
   });
@@ -1990,6 +1995,7 @@ class GradeRitmicaResumo {
       faseCompasso.hashCode ^
       tatumDivisor.hashCode ^
       confianca.hashCode ^
+      confiavel.hashCode ^
       batidas.hashCode ^
       compassos.hashCode;
 
@@ -2006,6 +2012,7 @@ class GradeRitmicaResumo {
           faseCompasso == other.faseCompasso &&
           tatumDivisor == other.tatumDivisor &&
           confianca == other.confianca &&
+          confiavel == other.confiavel &&
           batidas == other.batidas &&
           compassos == other.compassos;
 }

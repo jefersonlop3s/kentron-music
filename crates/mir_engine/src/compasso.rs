@@ -2406,6 +2406,19 @@ impl GradeRitmica {
     pub fn compassos_em(&self) -> usize {
         self.compassos_estimados
     }
+
+    /// A grade expressiva é confiável o bastante para a tela anunciá-la sem o
+    /// aviso de **grade fraca**?
+    ///
+    /// Usa o mesmo critério do `Compasso` de notação ([`Compasso::grade_confiavel`]):
+    /// o compasso decidido precisa vencer o rival por `MARGEM_MINIMA`. O
+    /// `confianca` continua sendo um escore cru (produto de pulso e margem, não
+    /// probabilidade calibrada); a decisão de exibir "fraca" não depende de
+    /// comparar esse produto com um limiar arbitrário.
+    #[must_use]
+    pub fn confiavel(&self) -> bool {
+        self.batidas_por_compasso >= 2 && self.margem_compasso >= MARGEM_MINIMA
+    }
 }
 
 /// Estima a duração local do pulso em cada quadro do envelope (curva de tempo).
@@ -3854,6 +3867,36 @@ mod tests {
             canais: 1,
         };
         assert!(grade_ritmica(&audio, 120.0, None).is_none());
+    }
+
+    #[test]
+    fn grade_ritmica_confiavel_usa_a_margem_do_compasso() {
+        let base = GradeRitmica {
+            fonte: "teste".into(),
+            batidas_s: (0..9).map(|i| i as f32 * 0.5).collect(),
+            periodos_locais_s: vec![0.5; 8],
+            tatum_divisor: 2,
+            batidas_por_compasso: 4,
+            fase_compasso: 0,
+            escore_compasso: 0.10,
+            margem_compasso: 0.02,
+            bpm_mediano: 120.0,
+            periodo_mediano_s: 0.5,
+            periodo_min_s: 0.5,
+            periodo_max_s: 0.5,
+            compassos_estimados: 2,
+            confianca: 0.008,
+        };
+        assert!(
+            !base.confiavel(),
+            "margem 0,02 abaixo de MARGEM_MINIMA deve marcar fraca"
+        );
+        let mut forte = base.clone();
+        forte.margem_compasso = MARGEM_MINIMA;
+        assert!(forte.confiavel(), "margem no limiar já decide");
+        let mut sem_compasso = forte.clone();
+        sem_compasso.batidas_por_compasso = 0;
+        assert!(!sem_compasso.confiavel(), "compasso 0 não é grade");
     }
 
     #[test]

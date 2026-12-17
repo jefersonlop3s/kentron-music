@@ -6183,8 +6183,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   GradeRitmicaResumo dco_decode_grade_ritmica_resumo(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 10)
-      throw Exception('unexpected arr length: expect 10 but see ${arr.length}');
+    if (arr.length != 11)
+      throw Exception('unexpected arr length: expect 11 but see ${arr.length}');
     return GradeRitmicaResumo(
       fonte: dco_decode_String(arr[0]),
       bpmMediano: dco_decode_f_32(arr[1]),
@@ -6194,8 +6194,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       faseCompasso: dco_decode_u_8(arr[5]),
       tatumDivisor: dco_decode_u_8(arr[6]),
       confianca: dco_decode_f_32(arr[7]),
-      batidas: dco_decode_u_32(arr[8]),
-      compassos: dco_decode_usize(arr[9]),
+      confiavel: dco_decode_bool(arr[8]),
+      batidas: dco_decode_u_32(arr[9]),
+      compassos: dco_decode_usize(arr[10]),
     );
   }
 
@@ -8373,6 +8374,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_faseCompasso = sse_decode_u_8(deserializer);
     var var_tatumDivisor = sse_decode_u_8(deserializer);
     var var_confianca = sse_decode_f_32(deserializer);
+    var var_confiavel = sse_decode_bool(deserializer);
     var var_batidas = sse_decode_u_32(deserializer);
     var var_compassos = sse_decode_usize(deserializer);
     return GradeRitmicaResumo(
@@ -8384,6 +8386,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       faseCompasso: var_faseCompasso,
       tatumDivisor: var_tatumDivisor,
       confianca: var_confianca,
+      confiavel: var_confiavel,
       batidas: var_batidas,
       compassos: var_compassos,
     );
@@ -11047,6 +11050,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_u_8(self.faseCompasso, serializer);
     sse_encode_u_8(self.tatumDivisor, serializer);
     sse_encode_f_32(self.confianca, serializer);
+    sse_encode_bool(self.confiavel, serializer);
     sse_encode_u_32(self.batidas, serializer);
     sse_encode_usize(self.compassos, serializer);
   }

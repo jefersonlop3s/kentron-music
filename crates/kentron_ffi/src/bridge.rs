@@ -66,6 +66,9 @@ pub struct GradeRitmicaResumo {
     pub fase_compasso: u8,
     pub tatum_divisor: u8,
     pub confianca: f32,
+    /// `true` quando o compasso venceu por margem ≥ `MARGEM_MINIMA`: o mesmo
+    /// critério para a tela não anunciar "grade fraca" sempre.
+    pub confiavel: bool,
     pub batidas: u32,
     pub compassos: usize,
 }
@@ -614,6 +617,7 @@ fn resumo_de_analise(
                 fase_compasso: g.fase_compasso,
                 tatum_divisor: g.tatum_divisor,
                 confianca: g.confianca,
+                confiavel: g.confiavel(),
                 batidas: g.batidas_s.len() as u32,
                 compassos: g.compassos_estimados,
             }),

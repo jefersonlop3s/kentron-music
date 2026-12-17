@@ -6447,6 +6447,7 @@ impl SseDecode for crate::bridge::GradeRitmicaResumo {
         let mut var_faseCompasso = <u8>::sse_decode(deserializer);
         let mut var_tatumDivisor = <u8>::sse_decode(deserializer);
         let mut var_confianca = <f32>::sse_decode(deserializer);
+        let mut var_confiavel = <bool>::sse_decode(deserializer);
         let mut var_batidas = <u32>::sse_decode(deserializer);
         let mut var_compassos = <usize>::sse_decode(deserializer);
         return crate::bridge::GradeRitmicaResumo {
@@ -6458,6 +6459,7 @@ impl SseDecode for crate::bridge::GradeRitmicaResumo {
             fase_compasso: var_faseCompasso,
             tatum_divisor: var_tatumDivisor,
             confianca: var_confianca,
+            confiavel: var_confiavel,
             batidas: var_batidas,
             compassos: var_compassos,
         };
@@ -9318,6 +9320,7 @@ impl flutter_rust_bridge::IntoDart for crate::bridge::GradeRitmicaResumo {
             self.fase_compasso.into_into_dart().into_dart(),
             self.tatum_divisor.into_into_dart().into_dart(),
             self.confianca.into_into_dart().into_dart(),
+            self.confiavel.into_into_dart().into_dart(),
             self.batidas.into_into_dart().into_dart(),
             self.compassos.into_into_dart().into_dart(),
         ]
@@ -11088,6 +11091,7 @@ impl SseEncode for crate::bridge::GradeRitmicaResumo {
         <u8>::sse_encode(self.fase_compasso, serializer);
         <u8>::sse_encode(self.tatum_divisor, serializer);
         <f32>::sse_encode(self.confianca, serializer);
+        <bool>::sse_encode(self.confiavel, serializer);
         <u32>::sse_encode(self.batidas, serializer);
         <usize>::sse_encode(self.compassos, serializer);
     }

@@ -2086,7 +2086,7 @@ class _ResumoDaAnalise extends StatelessWidget {
                 valor:
                     '${grade.bpmMediano.toStringAsFixed(1)} BPM · '
                     '${grade.batidasPorCompasso}/4'
-                    '${grade.confianca < 0.10 ? ' · ${l10n.audioImportGradeWeak}' : ''}',
+                    '${!grade.confiavel ? ' · ${l10n.audioImportGradeWeak}' : ''}',
               ),
             if (foraDoTom > 0)
               _Leitura(rotulo: l10n.audioImportForaDoTom, valor: '$foraDoTom'),

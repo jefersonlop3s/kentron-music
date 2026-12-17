@@ -414,8 +414,11 @@ Depois do aceite do dono, entraram no núcleo:
   + `TrechoAcorde.posicao_compasso`/`deslocamento_tatum` no
   `crates/kentron_ffi/src/bridge.rs`; bindings regenerados com
   `flutter_rust_bridge_codegen` 2.13.0; o cartão da importação mostra a leitura
-  **grade expressiva** (BPM local · compasso, e “grade fraca” quando a
-  confiança < 0,10) e o modo avançado mostra a posição `@3&`/`@2`/… do início
+  **grade expressiva** (BPM local · compasso, e “grade fraca” quando
+  `confiavel` é falso — `batidas_por_compasso ≥ 2` e `margem_compasso ≥
+  MARGEM_MINIMA`, o mesmo critério do `Compasso` de notação; o escore cru
+  `confianca` continua não calibrado) e o modo avançado mostra a posição
+  `@3&`/`@2`/… do início
   (`posicao_compasso`, 1-based) e o chip `antecipado/atrasado X tatum` quando
   `|deslocamento| ≥ 0,25`; 5 chaves novas nos ARBs `en/pt/es`; testes de widget
   cobrindo grade, posição e offset. **Abstenção explícita**: `aplicar_portao_harmonico`
@@ -424,7 +427,14 @@ Depois do aceite do dono, entraram no núcleo:
   preservado), expostos em `ResumoAnalise.abstencoes`/`AbstencaoResumo` e
   desenhados no modo avançado como “sem acorde (instrumental/solo)” com o
   intervalo; 1 chave ARB nova (`audioImportAbstencao`). Testes novos/atualizados
-  no motor, ponte e widget.
+  no motor, ponte e widget. **Correção do aviso “grade fraca”**: o limiar da
+  tela passou a usar `GradeRitmica::confiavel()` (margem do compasso ≥
+  `MARGEM_MINIMA`), não o produto cru de pulso e margem que ficava em
+  0,008–0,028 e marcava toda grade como fraca; medido nas referências, a margem
+  é 0,064 (*Tudo é Teu*) e 0,082 (Hillsong estúdio) — confiáveis — e 0,020 ao
+  vivo — fraca. `confiavel` viaja no `GradeRitmicaResumo` (bindings FRB
+  regerados); teste unitário de limiar e de widget com `confianca` baixa e
+  `confiavel` verdadeiro.
 - **F4 parcial — cores na camada avançada**: `chords::extensoes` agora também
   devolve, para tríades `Maior`/`Menor`, as cores (9ª=2, 11ª=5, 6ª=9, 7ª=10/11)
   com evidência sustentada no croma a partir de `LIMIAR_COR_MIN = 0,35`
