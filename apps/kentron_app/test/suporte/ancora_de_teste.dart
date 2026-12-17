@@ -64,6 +64,7 @@ class AncoraDeTeste {
     int maximoPorEndereco = 6,
     int maximoDeConexoes = 24,
     LimitesDoOuvinte limites = const LimitesDoOuvinte(),
+    Future<void> Function()? aoPersistir,
   }) async {
     final h =
         host ??
@@ -77,7 +78,8 @@ class AncoraDeTeste {
     final ancora = await AncoraDaBanda.abrir(
       host: h,
       porta: 0,
-      aoPersistir: () async => persistencias.add(h.membros().length),
+      aoPersistir:
+          aoPersistir ?? () async => persistencias.add(h.membros().length),
       aoRebaixar: () => rebaixos.add(1),
       toleranciaDoCondutor: toleranciaDoCondutor,
       verificacaoDoCondutor: verificacaoDoCondutor,

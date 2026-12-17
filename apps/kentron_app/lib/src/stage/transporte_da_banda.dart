@@ -255,6 +255,11 @@ class TransporteDoLider extends _TransporteUdp {
   final Map<String, _Rota> _rotas = <String, _Rota>{};
   final Stopwatch _silencioDoCondutor = Stopwatch()..start();
   String? _condutorAvisado;
+
+  /// `true` entre trocar a condução no host e persistir/anunciar: a vigília não
+  /// pode confundir a espera da gravação com o silêncio do condutor novo e
+  /// derrubá-lo antes de o aviso chegar (o teste com persistência lenta reproduz).
+  bool _condutorEmTransicao = false;
   Timer? _vigia;
   Timer? _farol;
   bool _rebaixada = false;
@@ -364,7 +369,7 @@ class TransporteDoLider extends _TransporteUdp {
   /// âncora) e avisa todos. Não troca chave.
   Future<void> definirCondutor(String? membro) async {
     _host.definirCondutor(membro: membro);
-    await _persistir();
+    await _persistirSemVigiarCondutor();
     _sincronizarCondutor();
   }
 
@@ -374,7 +379,7 @@ class TransporteDoLider extends _TransporteUdp {
   /// conduzia, a condução volta à âncora e todos ficam sabendo.
   Future<void> removerMembro(String membro) async {
     _host.remover(membro: membro);
-    await _persistir();
+    await _persistirSemVigiarCondutor();
     _esquecerQuemSaiu();
     _sincronizarCondutor();
   }
@@ -425,9 +430,22 @@ class TransporteDoLider extends _TransporteUdp {
     if (aoPersistir != null) await aoPersistir();
   }
 
+  /// Persiste uma mudança de condução sem deixar a vigília agir sobre o estado
+  /// novo antes de ele ser anunciado e de o condutor ter chance de bater.
+  Future<void> _persistirSemVigiarCondutor() async {
+    _condutorEmTransicao = true;
+    try {
+      await _persistir();
+    } on Object {
+      _condutorEmTransicao = false;
+      rethrow;
+    }
+  }
+
   /// Se a condução mudou (por comando, por vigília ou por quem chamou), avisa
   /// todos os músicos e recomeça a contagem do silêncio.
   void _sincronizarCondutor() {
+    _condutorEmTransicao = false;
     final atual = _host.condutor();
     if (atual == _condutorAvisado) return;
     _condutorAvisado = atual;
@@ -438,7 +456,7 @@ class TransporteDoLider extends _TransporteUdp {
   }
 
   void _vigiarCondutor() {
-    if (_fechado || _rebaixada) return;
+    if (_fechado || _rebaixada || _condutorEmTransicao) return;
     final condutor = _host.condutor();
     if (condutor == null) return;
     if (_silencioDoCondutor.elapsed < _tolerancia) return;

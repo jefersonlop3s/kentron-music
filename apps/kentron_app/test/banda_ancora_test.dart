@@ -111,6 +111,43 @@ void main() {
       },
     );
 
+    test(
+      'uma persistência lenta não faz a vigília derrubar o condutor recém-definido',
+      () async {
+        var atrasar = false;
+        final ancora = await AncoraDeTeste.abrir(
+          aoPersistir: () async {
+            if (atrasar) {
+              await Future<void>.delayed(const Duration(milliseconds: 700));
+            }
+          },
+        );
+        addTearDown(ancora.fechar);
+        // O condutor não fica batendo "olá": o único sinal de vida dele é a
+        // batida que ele só começa depois de receber o aviso da âncora.
+        final condutor = await ancora.entrar(
+          'Condutor',
+          intervaloDeOla: const Duration(hours: 1),
+        );
+        final ouvinte = await ancora.entrar('Músico');
+        ancora.dar(condutor, conduzirBit);
+        // A vigília já está contando desde que a âncora abriu; passa da tolerância.
+        await Future<void>.delayed(const Duration(milliseconds: 600));
+        atrasar = true;
+        await ancora.ancora.definirCondutor(condutor.chave);
+        expect(
+          ancora.host.condutor(),
+          condutor.chave,
+          reason: 'a vigília não pode falhar o condutor antes do anúncio',
+        );
+        expect(
+          await sabeQueConduz(ouvinte, condutor.chave),
+          isTrue,
+          reason: 'o aviso do condutor ainda tem de chegar ao ouvinte',
+        );
+      },
+    );
+
     test('com outro membro conduzindo, a âncora não publica', () async {
       final c1 = await a.entrar('Teclado');
       final c2 = await a.entrar('Baixo');
