@@ -27,6 +27,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### opencode/porta-ancora-retry — flake de porta UDP+TCP na âncora de teste
+- **Início**: 2026-12-17 18:08 (UTC) · **Última atualização**: 2026-12-17 18:08 (UTC)
+- **Repositórios**: app-music · **Branches**: `opencode/porta-ancora-retry` · **Worktrees**: nenhum
+- **Demanda**: resolver o flake registrado no PENDING (`Address already in use`/`Connection reset/closed` nos testes de banda sob a suíte completa): retry do par UDP+TCP quando `AncoraDaBanda.abrir(porta: 0)` colide com porta TCP ocupada/TIME_WAIT.
+- **Paths sob edição**: `apps/kentron_app/lib/src/stage/ancora_da_banda.dart`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`.
+- **Status**: em andamento — retry implementado; 10/10 rodadas completas da suíte passaram; falta documentar, commitar e integrar.
+- **PRs**: nenhum.
+
 ### cline/1dce1 — Trilha 1: o compasso no leitor (mostrar/perguntar/gravar)
 - **Início**: 2026-11-26 21:09 (UTC) · **Última atualização**: 2026-11-29 20:27 (UTC)
 - **Repositórios**: `kentron-music` (`main` = `505ff65`) · **Branches**: `cline/1dce1` (**apagada**) · **Worktrees**: `~/.cline/worktrees/1dce1/app-music` (**removido**)
