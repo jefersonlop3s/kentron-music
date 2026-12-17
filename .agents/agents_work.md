@@ -27,16 +27,6 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### opencode/doc-revalidacao — revalidação do PENDING, ROADMAP, AGENTS, CONCLUSION e quadro contra os commits
-- **Início**: 2026-12-17 18:30 (UTC) · **Última atualização**: 2026-12-17 18:30 (UTC)
-- **Repositórios**: app-music · **Branches**: `opencode/doc-revalidacao` · **Worktrees**: nenhum
-- **Demanda**: cruzar o que está aberto no PENDING/ROADMAP/quadro/AGENTS/CONCLUSION com os commits e o estado real do código; corrigir divergências encontradas.
-- **Paths sob edição**: `AGENTS.md`, `docs/PENDING.md`, `docs/ROADMAP.md`, `docs/CONCLUSION.md`, `docs/adr/ADR-INDEX.md`, `docs/insights/**` se necessário, quadro via helper.
-- **Status**: em andamento — divergências identificadas (PENDING com itens já fechados/contradições, ROADMAP com estados de 2026-12-09/13, AGENTS com versão 0.0.0 obsoleta, quadro com entrada encerrada em Em andamento); corrigindo e validando.
-- **PRs**: nenhum.
-
-## 🟡 Interrompido / órfão
-
 ### cline/1dce1 — Trilha 1: o compasso no leitor (mostrar/perguntar/gravar)
 - **Início**: 2026-11-26 21:09 (UTC) · **Última atualização**: 2026-11-29 20:27 (UTC)
 - **Repositórios**: `kentron-music` (`main` = `505ff65`) · **Branches**: `cline/1dce1` (**apagada**) · **Worktrees**: `~/.cline/worktrees/1dce1/app-music` (**removido**)
@@ -45,6 +35,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: **encerrada pelo dono em 2026-11-29 — "não trabalharemos daqui"**; a demanda **segue aberta** e foi **liberada para outra sessão** (folha de decisões, item 12, 2026-11-27). · **PRs**: —
 
 ## 🟢 Concluído recentemente
+
+### opencode/doc-revalidacao — revalidação do PENDING, ROADMAP, AGENTS, CONCLUSION e quadro contra os commits (FECHADO)
+- **Início**: 2026-12-17 18:26 (UTC) · **Última atualização**: 2026-12-17 18:29 (UTC)
+- **Repositórios**: app-music · **Branches**: `opencode/doc-revalidacao` (integrada na `main` local em `c0d3412`; `572b19a` para o quadro) · **Worktrees**: nenhum
+- **Demanda**: cruzar trabalho aberto/pendente em PENDING/ROADMAP/AGENTS/CONCLUSION/ADR-INDEX/quadro com os commits e o estado do código; corrigir divergências.
+- **Paths sob edição**: `AGENTS.md`, `CHANGELOG.md`, `docs/PENDING.md`, `docs/ROADMAP.md`, `docs/CONCLUSION.md`, `docs/adr/ADR-INDEX.md`, `docs/epics/E-006-palco-conectado.md`, quadro via helper.
+- **Status**: **concluído e integrado na `main` local em `c0d3412` (sem push).** Divergências corrigidas: AGENTS com versão real **0.1.0-alpha.1** (verificar_versao ok); PENDING com R1-D e skill `integrar-com-consumidor` fechados, régua de estrutura com áudio obtido/medido em 2026-12-17 e números atuais de A.1–A.4, retratação das cifras (71,0/76,7/81,6%; 75,0% ao vivo; 57,2% estúdio), alpha/QR/mesh/Windows atualizados (fatias A–E, ADR-0039, Mac×VM), bloco ADR-0040 sem contradição (fechados e/f + fiação de h; abertos a–d/g e restante de h), R4 polifonia integrada (212/868 testes; Take Five 224 compassos/2130 notas/401 baixa confiança); ROADMAP alinhado em E-002, F7/F8, R2, identidade de instrumento, Take Five, geração automática, linha 10 e ordem do alpha (D1/D5); ADR-INDEX com ADR-0040 implementada e ADR-0042 atualizada; E-006 com leitura cifrada da fatia E. Quadro: `cline/1dce1` movida de Em andamento para Interrompido e entradas históricas superadas marcadas. Verificadores: `verificar_refs`, `verificar_adr`, `documentation.py check`, `verificar_versao`, `git diff --check` verdes. Detalhe no CHANGELOG e na CONCLUSION.
+- **PRs**: nenhum.
 
 ### opencode/porta-ancora-retry — flake de porta UDP+TCP na âncora de teste (FECHADO)
 - **Início**: 2026-12-17 18:08 (UTC) · **Última atualização**: 2026-12-17 18:08 (UTC)
