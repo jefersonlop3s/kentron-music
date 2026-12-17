@@ -488,30 +488,47 @@ intervalo anotado e tabela de calibração; `--autoteste` de 17 checagens no
 **A correção:** o áudio cru do YouTube tem silêncio/quadro de entrada
 diferente do original anotado (até ~4 s); no cru a batida/downbeat pareciam
 0,30/0,14, mas isso punia o offset do download. Alinhado por fase de croma nas
-**26** faixas com áudio local: batida F **0,61**, downbeat **0,25**, tatum
-derivado **0,83**. `confiável` (margem ≥ 0,06) seleciona 15/26: batida 0,59,
-downbeat 0,28; nas 11 fracas: batida 0,64, downbeat 0,20 — o corte não separa
+**26** faixas com áudio local: batida F **0,61**, downbeat **0,29**, tatum
+derivado **0,83**. `confiável` (margem ≥ 0,06) seleciona 16/26: batida 0,58,
+downbeat 0,31; nas 10 fracas: batida 0,67, downbeat 0,27 — o corte não separa
 batida. Detalhe, retratação dos casos `0651`/`0330` e tabela por faixa no
 [insight 2026-12-17](../insights/2026-12-17-golden-set-beat-a-tatum-e-calibracao.md).
 
+**Rodada 2 — tempo/nível e fase de compasso (2026-12-17).** Em
+`crates/mir_engine/src/compasso.rs`: (a) `grade_ritmica` compara o período
+refinado do próprio BPM de entrada com o pico de autocorrelação pela média do
+envelope nos ataques da grade e, se o `p0` explicar ≥5% mais, usa-o e ancora a
+curva local em ±20% (em vez de ±38%) — corrige `0038_bringmetolife`
+126,0→97,5 BPM (batida 0,29→0,42; downbeat 0,08→0,27); (b) a fase do tempo 1
+dentro do compasso decidido passa a usar o acento do **bumbo** (banda grave
+30–120 Hz), não o fluxo combinado que soma a caixa (`0340` downbeat 0,00→0,85,
+`0651` 0,00→0,93, `0116` 0,17→0,57; trade-off declarado em `0330` e `0827`).
+No golden alinhado a batida F atualiza de 0,609 para **0,614**, o downbeat de
+0,247 para **0,292** e o tatum de 0,833 para **0,835**. Teste novo
+`grade_ritmica_escolhe_tempo_1_pelo_bumbo_no_4_4`; cozinha e aceleração local
+seguem verdes. **Limite:** o alinhamento de croma não diz qual tempo da barra
+é o 1 quando a harmonia muda em toda batida; o downbeat F por faixa carrega
+essa ambiguidade (a melhora agregada é o sinal; cada faixa isolada não é
+diagnóstico sem outra âncora de barra).
+
 **Calibração probabilística (medida e bloqueada, nos dois modos).** No
 alinhado o escore bruto `confianca` contra o evento "batida prevista a ≤70 ms
-de uma anotada" tem taxa-base 0,61, Brier 0,550 (base 0,239), skill −1,31,
-ECE 0,559 e AUC 0,519 — **sem skill preditivo** (no cru: Brier 0,285 × 0,215,
+de uma anotada" tem taxa-base 0,61, Brier 0,556 (base 0,237), skill −1,35,
+ECE 0,565 e AUC 0,497 — **sem skill preditivo** (no cru: Brier 0,285 × 0,215,
 ECE 0,266, AUC 0,476; mesma conclusão). Não é honesto publicar probabilidade
 calibrada a partir dele; a pendência fica **construir um novo sinal de
 confiança** (fase/tempo/meter) e revalidar neste golden set.
 
 **Compasso de notação (não migrar agora, com o número corrigido).** No
 alinhado o gate legado (`Compasso::grade_confiavel()`) aceita 6/26, com batida
-F 0,44 e downbeat F 0,22 nelas; a `GradeRitmica` aceita 15/26 com downbeat
-0,25 (médias gerais: legado batida 0,53 / downbeat 0,30). O legado segue mais
-restritivo e com downbeat melhor; a `GradeRitmica` ainda erra nível/tempo em
-cinco faixas (`0067`, `0113`, `0038`, `0868`, `0276`: metade/dobro/4:3), fase
-de compasso em parte delas (`0340`, `0342`, `0651` beat ≥0,90 e downbeat 0,00)
-e lê 6|8 como 3 tempos (`0362` 0,85/0,32). Decisão: `notacao::transcrever`
-continua sob o gate estrito legado; a régua está pronta para medir a migração
-quando a grade resolver tempo/nível/fase.
+F 0,44 e downbeat F 0,22 nelas; a `GradeRitmica` aceita 16/26 com downbeat
+0,29 (médias gerais: legado batida 0,53 / downbeat 0,30). O legado segue mais
+restritivo, com downbeat praticamente empatado (0,30 × 0,29); a `GradeRitmica`
+ainda erra nível/tempo em quatro faixas (`0067`, `0113`, `0868`, `0276`:
+metade/dobro/4:3), fase de compasso em parte delas (`0330`, `0342`, `0827`
+entre outros) e lê 6|8 como 3 tempos (`0362` 0,85/0,30). Decisão:
+`notacao::transcrever` continua sob o gate estrito legado; a régua está pronta
+para medir a migração quando a grade resolver tempo/nível/fase.
 
 **Perfil clássico (explicitado).** `Report.perfil` publica o regime,
 `PerfilRepertorio::usa_priors_populares()` nomeia o corte, e o teste
@@ -522,6 +539,6 @@ analisador de partitura erudita; essa verdade própria (compasso formal, rubato
 alinhado à notação, polifonia) segue fora de escopo da ADR-0042.
 
 **Provas:** `regua_grade.py --autoteste` (17 checagens, incluindo o
-deslocamento de referência) verde; `mir_engine` **317** (2 ignorados),
+deslocamento de referência) verde; `mir_engine` **318** (2 ignorados),
 `kentron_ffi` **208** (1 ignorado), clippy/fmt/refs/ADR/docs limpos; Flutter
 inalterado nesta fatia (sem UI nova).

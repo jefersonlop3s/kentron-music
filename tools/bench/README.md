@@ -179,9 +179,9 @@ do YouTube tem silêncio/quadro de entrada diferente do original anotado (até
 ~4 s); a régua aplica por padrão `grade_alinhamento_croma.json` (fase mod barra
 pela inovação de croma; gerado por `alinhar_harmonix_croma.py` com
 numpy+librosa, fora do `ci-local`). `--sem-alinhamento` mostra o cru. Números
-corrigidos (26 faixas com áudio): batida F **0,61**, downbeat **0,25**, tatum
-**0,83** (cru: 0,30/0,14/0,60). **Limite medido:** o escore bruto não tem
-skill (alinhado: Brier 0,550 × 0,239 da base, ECE 0,559, AUC 0,519); por isso
+corrigidos (26 faixas com áudio, após a rodada 2): batida F **0,61**, downbeat
+**0,29**, tatum **0,83** (cru: 0,30/0,14/0,60). **Limite medido:** o escore bruto não tem
+skill (alinhado: Brier 0,556 × 0,237 da base, ECE 0,565, AUC 0,497); por isso
 a régua não transforma esse número em probabilidade. Detalhes, retratação dos
 casos do cru e tabela por faixa no
 [insight](../../docs/insights/2026-12-17-golden-set-beat-a-tatum-e-calibracao.md).
