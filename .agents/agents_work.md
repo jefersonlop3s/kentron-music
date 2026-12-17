@@ -37,7 +37,7 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 ## 🟢 Concluído recentemente
 
 ### opencode/porta-ancora-retry — flake de porta UDP+TCP na âncora de teste (FECHADO)
-- **Início**: 2026-12-17 18:08 (UTC) · **Última atualização**: 2026-12-17 18:25 (UTC)
+- **Início**: 2026-12-17 18:08 (UTC) · **Última atualização**: 2026-12-17 18:08 (UTC)
 - **Repositórios**: app-music · **Branches**: `opencode/porta-ancora-retry` (integrada na `main` local em `232e6a4`) · **Worktrees**: nenhum
 - **Demanda**: resolver o flake de `Address already in use`/`Connection reset/closed` nos testes de banda sob a suíte completa.
 - **Paths sob edição**: `apps/kentron_app/lib/src/stage/ancora_da_banda.dart`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`.
