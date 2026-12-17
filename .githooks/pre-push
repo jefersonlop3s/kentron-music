@@ -666,11 +666,12 @@ fi
 
 if [ -f "apps/kentron_app/pubspec.yaml" ]; then
     gate_flutter() {
-        # Só roda se o push tocou o app Flutter. Medido (2026-11-24): o
-        # `flutter test` leva ~8s e, somado ao resto, ultrapassa o timeout
-        # de 30s do runner. O workspace completo é coberto pelo ci-local.sh.
-        if ! grep -qE '^apps/' <<< "$CHANGED_FILES"; then
-            echo "nenhum arquivo do app no push"
+        # Escopado ao que pode quebrar o app: código do app, crates (a ponte
+        # Rust entra nos native assets) e localizações. O workspace completo é
+        # coberto pelo ci-local.sh; o build debug arm64 pega o defeito de
+        # ABI/libc++ que já chegou à main sem gate.
+        if ! grep -qE '^(apps/|crates/|packages/core_l10n/)' <<< "$CHANGED_FILES"; then
+            echo "nenhum arquivo do app ou do núcleo no push"
             return 0
         fi
         local flutter_bin="${FLUTTER_BIN:-}"
@@ -705,6 +706,8 @@ if [ -f "apps/kentron_app/pubspec.yaml" ]; then
             dir=$(dirname "$app")
             ( cd "$dir" && "$flutter_bin" pub get >/dev/null && "$flutter_bin" analyze && "$flutter_bin" test ) || return $?
         done
+        python3 tools/verificar_licencas_dart.py || return $?
+        FLUTTER="$flutter_bin" bash scripts/gate-apk-debug.sh
     }
     run_gate flutter gate_flutter
 fi

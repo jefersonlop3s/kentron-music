@@ -229,10 +229,20 @@ step "i18n: analyze do pacote core_l10n"
 step "Flutter: dependências (apps/kentron_app)"
 (cd apps/kentron_app && "$FLUTTER" pub get)
 
+step "Licenças Dart/Flutter: dependências permitidas + prova negativa"
+# `cargo-deny` cobre só o Rust; este gate lê o package_config resolvido do app
+# e do core_l10n, classifica o LICENSE de cada pacote externo e reprova
+# copyleft, licença desconhecida ou pacote sem licença.
+python3 tools/verificar_licencas_dart.py --autoteste
+python3 tools/verificar_licencas_dart.py
+
 step "Flutter: analyze (apps/kentron_app)"
 (cd apps/kentron_app && "$FLUTTER" analyze)
 
 step "Flutter: testes (apps/kentron_app)"
 (cd apps/kentron_app && "$FLUTTER" test)
+
+step "Android: build do APK debug arm64 (gate que vê o app)"
+bash scripts/gate-apk-debug.sh
 
 step "Pipeline local concluído: todos os portões passaram."
