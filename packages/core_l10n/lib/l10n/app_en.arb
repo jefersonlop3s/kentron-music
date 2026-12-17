@@ -479,6 +479,18 @@
   "scoreInstrument": "Instrument",
   "scoreTabUnavailable": "No bass line in tablature tuning for this recording.",
   "scoreNoEvents": "The engine found no notes or chords in this recording.",
+  "scorePolyphonicOpen": "Polyphonic score (piano)",
+  "scorePolyphonicLoading": "Preparing the polyphonic score…",
+  "scorePolyphonicUnavailable": "The engine could not transcribe the polyphonic score for this recording.",
+  "scoreShowBassChart": "Chart and bass",
+  "scorePolyphonicLowConfidence": "{n} low-confidence note(s)",
+  "@scorePolyphonicLowConfidence": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "scoreIssues": "{fora} outside tuning · {grade} outside the grid · {cortadas} clipped at the bar",
   "@scoreIssues": {
     "placeholders": {

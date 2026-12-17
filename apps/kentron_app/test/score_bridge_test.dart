@@ -98,26 +98,29 @@ Uint8List _wavProgressao() {
 void main() {
   setUpAll(abrirPonteReal);
 
-  test('notacao_da_analise devolve a partitura/tablatura pelo cdylib real', () async {
-    final dir = Directory.systemTemp.createTempSync('kentron-notacao-');
-    addTearDown(() => dir.deleteSync(recursive: true));
-    final arquivo = File('${dir.path}/sintetico.wav')
-      ..writeAsBytesSync(_wavProgressao());
+  test(
+    'notacao_da_analise devolve a partitura/tablatura pelo cdylib real',
+    () async {
+      final dir = Directory.systemTemp.createTempSync('kentron-notacao-');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final arquivo = File('${dir.path}/sintetico.wav')
+        ..writeAsBytesSync(_wavProgressao());
 
-    final notacao = await notacaoDaAnalise(
-      caminho: arquivo.path,
-      titulo: 'Sintetico 4/4',
-    );
+      final notacao = await notacaoDaAnalise(
+        caminho: arquivo.path,
+        titulo: 'Sintetico 4/4',
+      );
 
-    expect(notacao.titulo, 'Sintetico 4/4');
-    expect(notacao.compassoNum, 4);
-    expect(notacao.compassoDen, 4);
-    expect(notacao.bpm, closeTo(120, 5));
-    expect(notacao.compassos, isNotEmpty);
-    expect(temEventos(notacao), isTrue);
-    expect(notacao.afinacao.toList(), <int>[28, 33, 38, 43]);
-    expect(notacao.notasForaDaAfinacao, greaterThanOrEqualTo(0));
-  });
+      expect(notacao.titulo, 'Sintetico 4/4');
+      expect(notacao.compassoNum, 4);
+      expect(notacao.compassoDen, 4);
+      expect(notacao.bpm, closeTo(120, 5));
+      expect(notacao.compassos, isNotEmpty);
+      expect(temEventos(notacao), isTrue);
+      expect(notacao.afinacao.toList(), <int>[28, 33, 38, 43]);
+      expect(notacao.notasForaDaAfinacao, greaterThanOrEqualTo(0));
+    },
+  );
 
   test('notacao_da_analise falha alto em arquivo inexistente', () async {
     await expectLater(
@@ -125,4 +128,26 @@ void main() {
       throwsA(predicate((Object e) => '$e'.contains('não encontrado'))),
     );
   });
+
+  test(
+    'notacao_polifonica_da_analise falha alto sem o peso do modelo',
+    () async {
+      final dir = Directory.systemTemp.createTempSync('kentron-polifonica-');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final arquivo = File('${dir.path}/audio.wav')..writeAsBytesSync(<int>[0]);
+      final info = await informacoesPesoPolifonico(baseDir: dir.path);
+      expect(info.instalado, isFalse);
+      expect(info.url, contains('basic-pitch'));
+      await expectLater(
+        notacaoPolifonicaDaAnalise(
+          baseDir: dir.path,
+          caminho: arquivo.path,
+          titulo: 'Teste',
+        ),
+        throwsA(
+          predicate((Object e) => '$e'.contains('transcrição polifônica')),
+        ),
+      );
+    },
+  );
 }

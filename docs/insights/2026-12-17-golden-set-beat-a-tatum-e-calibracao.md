@@ -158,3 +158,20 @@ usar o número **alinhado** (0,61) e começar por tempo/nível, fase de compasso
 | `0827_needyounow` | +1.91 | 4|4 | 0.89 | 0.20 | 0.95 | 0.013 | 0.023 | não |
 | `0834_nosurprise` | +1.88 | 4|4 | 0.10 | 0.09 | 0.90 | 0.046 | 0.112 | sim |
 | `0868_puton` | +0.65 | 4|4 | 0.35 | 0.12 | 0.49 | 0.034 | 0.072 | sim |
+
+## Nota de atualização — rodada 3 e novo sinal de confiança (2026-12-17)
+
+A rodada 3 da ADR-0042 corrigiu o nível do tempo por razões (BPM mediano dentro
+de ±5% do anotado: **23/26 → 26/26**) e acrescentou 6 batidas
+(`COMPASSOS_GRADE`). No golden alinhado pelo croma os números finais ficam
+batida F **0,60**, downbeat F **0,29**, tatum derivado **0,84** (as tabelas
+acima são a rodada 2, mantidas como histórico): o alinhamento de croma tem
+erro residual de fase de ~0,1–0,2 s em `0113`/`0868`; o diagnóstico com
+defasagem residual ótima de ±0,25 s por faixa dá batida **0,715 → 0,768**
+(v2 → v7), sem realinhar a referência ao detector. O escore `confianca`
+antigo (`forca × margem`) foi **retratado** na rodada 3 (AUC 0,416; Brier
+0,528 × 0,243; skill −1,17; ECE 0,528) e substituído por `forca_pulso`
+(AUC 0,668; Brier 0,234 × 0,243, skill +0,04; ECE 0,126; LOO por faixa AUC
+0,639/skill +0,063); a calibração probabilística segue bloqueada. Detalhe
+completo, 6/8, trade-offs e confiança por nota em
+[2026-12-17 — nível, 6 batidas, confiança e partitura polifônica](2026-12-17-grade-nivel-seis-oito-confianca-e-partitura-polifonica.md).

@@ -2193,6 +2193,14 @@ mod tests {
             periodo_max_s: periodo,
             compassos_estimados: n / 4,
             confianca: 0.6,
+            forca_pulso: 0.5,
+            desvio_periodo_relativo: 0.0,
+            estabilidade_periodo: 1.0,
+            margem_nivel: 0.1,
+            coerencia_bumbo_caixa: None,
+            fase_bumbo_coincide: true,
+            margem_fase_bumbo: 0.0,
+            escores_por_compasso: vec![0.0; 5],
         }
     }
 

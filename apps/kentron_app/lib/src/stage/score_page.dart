@@ -1,14 +1,25 @@
 import 'package:core_l10n/core_l10n.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
+import 'package:kentron_app/src/stage/biblioteca_dir.dart';
+import 'package:kentron_app/src/stage/pesos_da_polifonia.dart';
 import 'package:kentron_app/src/stage/score_renderer.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Carrega a notação do motor para a tela. Função de topo para os testes
 /// herméticos injetarem um dublê — o default é a ponte real.
-Future<NotacaoResumo> carregarNotacaoDaAnalise(
+Future<NotacaoResumo> carregarNotacaoDaAnalise(String caminho, String titulo) =>
+    notacaoDaAnalise(caminho: caminho, titulo: titulo);
+
+/// Carrega a partitura polifônica de piano (Basic Pitch + grade contínua) da
+/// gravação já analisada; o peso precisa estar instalado na biblioteca.
+Future<NotacaoResumo> carregarNotacaoPolifonicaDaAnalise(
   String caminho,
   String titulo,
-) => notacaoDaAnalise(caminho: caminho, titulo: titulo);
+) => notacaoPolifonicaDaAnalise(
+  baseDir: bibliotecaDir(),
+  caminho: caminho,
+  titulo: titulo,
+);
 
 /// A **partitura/tablatura** da gravação: o motor decide a grade, os acordes e a
 /// linha do baixo (com corda/traste), e esta tela desenha.
@@ -17,7 +28,13 @@ Future<NotacaoResumo> carregarNotacaoDaAnalise(
 /// compasso inventado. A mesma notação pode ser vista como pauta (clave de fá)
 /// ou como tablatura de contrabaixo quando há linha do baixo.
 class ScorePage extends StatefulWidget {
-  const ScorePage({super.key, this.caminho, this.titulo, this.carregar});
+  const ScorePage({
+    super.key,
+    this.caminho,
+    this.titulo,
+    this.carregar,
+    this.carregarPolifonica,
+  });
 
   /// Caminho do áudio já analisado (o que o app está mostrando).
   final String? caminho;
@@ -28,6 +45,11 @@ class ScorePage extends StatefulWidget {
   /// Carregador injetável para testes; `null` usa a ponte real.
   final Future<NotacaoResumo> Function(String caminho, String titulo)? carregar;
 
+  /// Carregador injetável da partitura polifônica; `null` baixa/instala o peso
+  /// (quando falta) e chama a ponte real.
+  final Future<NotacaoResumo> Function(String caminho, String titulo)?
+  carregarPolifonica;
+
   @override
   State<ScorePage> createState() => _ScorePageState();
 }
@@ -35,11 +57,83 @@ class ScorePage extends StatefulWidget {
 class _ScorePageState extends State<ScorePage> {
   Future<NotacaoResumo>? _futuro;
   ScoreMode _modo = ScoreMode.staff;
+  NotacaoResumo? _polifonica;
+  bool _carregandoPolifonica = false;
+  bool _falhouPolifonica = false;
 
   @override
   void initState() {
     super.initState();
     _futuro = _carregar();
+  }
+
+  Future<void> _abrirPolifonica() async {
+    final caminho = widget.caminho?.trim() ?? '';
+    if (caminho.isEmpty) return;
+    final titulo = widget.titulo ?? '';
+    setState(() {
+      _carregandoPolifonica = true;
+      _falhouPolifonica = false;
+    });
+    try {
+      final loader = widget.carregarPolifonica;
+      final Future<NotacaoResumo> futuro = loader != null
+          ? Future<NotacaoResumo>.sync(() => loader(caminho, titulo))
+          : Future<NotacaoResumo>.sync(() async {
+              await baixarEInstalarPesoPolifonico();
+              return carregarNotacaoPolifonicaDaAnalise(caminho, titulo);
+            });
+      final resumo = await futuro;
+      if (!mounted) return;
+      setState(() {
+        _polifonica = resumo;
+        _carregandoPolifonica = false;
+      });
+    } on Object {
+      if (!mounted) return;
+      setState(() {
+        _carregandoPolifonica = false;
+        _falhouPolifonica = true;
+      });
+    }
+  }
+
+  Widget _comandoPolifonico(BuildContext context, CoreL10n l10n) {
+    if (_carregandoPolifonica) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          const SizedBox(
+            width: 16,
+            height: 16,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+          const SizedBox(width: 8),
+          Flexible(child: Text(l10n.scorePolyphonicLoading)),
+        ],
+      );
+    }
+    final cores = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        if (_falhouPolifonica) ...<Widget>[
+          Text(
+            l10n.scorePolyphonicUnavailable,
+            style: Theme.of(
+              context,
+            ).textTheme.bodySmall?.copyWith(color: cores.error),
+          ),
+          const SizedBox(height: 6),
+        ],
+        OutlinedButton.icon(
+          onPressed: _abrirPolifonica,
+          icon: const Icon(Icons.piano_outlined),
+          label: Text(l10n.scorePolyphonicOpen),
+        ),
+      ],
+    );
   }
 
   Future<NotacaoResumo>? _carregar() {
@@ -74,6 +168,22 @@ class _ScorePageState extends State<ScorePage> {
         detalhe: l10n.scoreSourceMissing,
       );
     }
+    final polifonica = _polifonica;
+    if (polifonica != null) {
+      return _NotacaoDesenhada(
+        resumo: polifonica,
+        modo: _modo,
+        onModo: (modo) => setState(() => _modo = modo),
+        acao: Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: () => setState(() => _polifonica = null),
+            icon: const Icon(Icons.lyrics_outlined),
+            label: Text(l10n.scoreShowBassChart),
+          ),
+        ),
+      );
+    }
     return FutureBuilder<NotacaoResumo>(
       future: futuro,
       builder: (context, snapshot) {
@@ -91,16 +201,27 @@ class _ScorePageState extends State<ScorePage> {
         }
         final resumo = snapshot.data;
         if (snapshot.hasError || resumo == null) {
-          return _Mensagem(
-            icone: Icons.music_off_outlined,
-            titulo: l10n.scoreUnavailable,
-            detalhe: l10n.scoreAbstained,
+          return Column(
+            children: <Widget>[
+              Expanded(
+                child: _Mensagem(
+                  icone: Icons.music_off_outlined,
+                  titulo: l10n.scoreUnavailable,
+                  detalhe: l10n.scoreAbstained,
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                child: _comandoPolifonico(context, l10n),
+              ),
+            ],
           );
         }
         return _NotacaoDesenhada(
           resumo: resumo,
           modo: _modo,
           onModo: (modo) => setState(() => _modo = modo),
+          acao: _comandoPolifonico(context, l10n),
         );
       },
     );
@@ -112,11 +233,13 @@ class _NotacaoDesenhada extends StatelessWidget {
     required this.resumo,
     required this.modo,
     required this.onModo,
+    this.acao,
   });
 
   final NotacaoResumo resumo;
   final ScoreMode modo;
   final ValueChanged<ScoreMode> onModo;
+  final Widget? acao;
 
   @override
   Widget build(BuildContext context) {
@@ -147,10 +270,7 @@ class _NotacaoDesenhada extends StatelessWidget {
                 spacing: 8,
                 runSpacing: 8,
                 children: <Widget>[
-                  _Dado(
-                    rotulo: l10n.scoreKey,
-                    valor: resumo.tom ?? '—',
-                  ),
+                  _Dado(rotulo: l10n.scoreKey, valor: resumo.tom ?? '—'),
                   _Dado(
                     rotulo: l10n.scoreTime,
                     valor: '${resumo.compassoNum}/${resumo.compassoDen}',
@@ -170,6 +290,7 @@ class _NotacaoDesenhada extends StatelessWidget {
                   ),
                 ],
               ),
+              if (acao != null) ...<Widget>[const SizedBox(height: 10), acao!],
               if (temTab) ...<Widget>[
                 const SizedBox(height: 12),
                 SegmentedButton<ScoreMode>(
@@ -200,6 +321,15 @@ class _NotacaoDesenhada extends StatelessWidget {
                     resumo.notasForaDaGrade,
                     resumo.notasCortadasNoCompasso,
                   ),
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: cores.onSurfaceVariant,
+                  ),
+                ),
+              ],
+              if (resumo.notasBaixaConfianca > 0) ...<Widget>[
+                const SizedBox(height: 4),
+                Text(
+                  l10n.scorePolyphonicLowConfidence(resumo.notasBaixaConfianca),
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: cores.onSurfaceVariant,
                   ),
@@ -254,16 +384,16 @@ class _Dado extends StatelessWidget {
         children: <Widget>[
           Text(
             rotulo,
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: cores.onSurfaceVariant,
-            ),
+            style: Theme.of(
+              context,
+            ).textTheme.labelSmall?.copyWith(color: cores.onSurfaceVariant),
           ),
           const SizedBox(height: 2),
           Text(
             valor,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              fontWeight: FontWeight.w600,
-            ),
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
           ),
         ],
       ),

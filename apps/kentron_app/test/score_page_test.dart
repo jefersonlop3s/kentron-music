@@ -17,6 +17,8 @@ NotacaoResumo _notacao({
   int foraDaAfinacao = 0,
   int foraDaGrade = 0,
   int cortadas = 0,
+  int baixaConfianca = 0,
+  bool polifonica = false,
 }) {
   final eventosPrimeiro = <EventoNotacao>[
     if (comAcordes)
@@ -68,7 +70,9 @@ NotacaoResumo _notacao({
     compassoDen: 4,
     bpm: 120,
     instrumento: comNotas ? 'Contrabaixo (4 cordas)' : 'Cifra',
-    afinacao: comNotas ? Uint8List.fromList(<int>[28, 33, 38, 43]) : Uint8List(0),
+    afinacao: comNotas
+        ? Uint8List.fromList(<int>[28, 33, 38, 43])
+        : Uint8List(0),
     compassos: comEventos
         ? <CompassoNotacao>[
             CompassoNotacao(eventos: eventosPrimeiro),
@@ -81,6 +85,8 @@ NotacaoResumo _notacao({
     notasForaDaAfinacao: foraDaAfinacao,
     notasForaDaGrade: foraDaGrade,
     notasCortadasNoCompasso: cortadas,
+    notasBaixaConfianca: baixaConfianca,
+    polifonica: polifonica,
   );
 }
 
@@ -132,33 +138,34 @@ void main() {
     expect(find.byKey(const ValueKey<String>('score-staff')), findsOneWidget);
   });
 
-  testWidgets('mostra a abstenção do motor como abstenção, sem desenhar pauta', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      _app(
-        ScorePage(
-          caminho: '/tmp/sem-grade.wav',
-          carregar: (caminho, titulo) async =>
-              throw StateError('sem grade confiável para notação'),
+  testWidgets(
+    'mostra a abstenção do motor como abstenção, sem desenhar pauta',
+    (tester) async {
+      await tester.pumpWidget(
+        _app(
+          ScorePage(
+            caminho: '/tmp/sem-grade.wav',
+            carregar: (caminho, titulo) async =>
+                throw StateError('sem grade confiável para notação'),
+          ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
 
-    expect(
-      find.text('A partitura não está disponível para esta gravação.'),
-      findsOneWidget,
-    );
-    expect(
-      find.text(
-        'O motor não tem grade de compasso confiável para esta gravação, '
-        'então não desenha compassos.',
-      ),
-      findsOneWidget,
-    );
-    expect(find.byKey(const ValueKey<String>('score-staff')), findsNothing);
-  });
+      expect(
+        find.text('A partitura não está disponível para esta gravação.'),
+        findsOneWidget,
+      );
+      expect(
+        find.text(
+          'O motor não tem grade de compasso confiável para esta gravação, '
+          'então não desenha compassos.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey<String>('score-staff')), findsNothing);
+    },
+  );
 
   testWidgets('sem gravação de origem explica como abrir a partitura', (
     tester,
@@ -222,8 +229,89 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(
-      find.text('1 fora da afinação · 2 fora da grade · 3 cortada(s) no compasso'),
+      find.text(
+        '1 fora da afinação · 2 fora da grade · 3 cortada(s) no compasso',
+      ),
       findsOneWidget,
     );
+  });
+
+  testWidgets('abre a partitura polifônica e volta para a cifra com baixo', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(
+        ScorePage(
+          caminho: '/tmp/piano.wav',
+          titulo: 'Noite Feliz',
+          carregar: (caminho, titulo) async => _notacao(),
+          carregarPolifonica: (caminho, titulo) async =>
+              _notacao(comAcordes: false, baixaConfianca: 2, polifonica: true),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Partitura polifônica (piano)'), findsOneWidget);
+
+    await tester.tap(find.text('Partitura polifônica (piano)'));
+    await tester.pumpAndSettle();
+    expect(find.text('2 nota(s) de baixa confiança'), findsOneWidget);
+    expect(find.text('Cifra e baixo'), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('score-staff')), findsOneWidget);
+
+    await tester.tap(find.text('Cifra e baixo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Partitura polifônica (piano)'), findsOneWidget);
+    expect(find.text('2 nota(s) de baixa confiança'), findsNothing);
+  });
+
+  testWidgets('legado indisponível ainda oferece a partitura polifônica', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(
+        ScorePage(
+          caminho: '/tmp/piano.wav',
+          titulo: 'Take Five',
+          carregar: (caminho, titulo) async =>
+              throw StateError('sem grade confiável para notação'),
+          carregarPolifonica: (caminho, titulo) async =>
+              _notacao(comAcordes: false, polifonica: true),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Partitura polifônica (piano)'), findsOneWidget);
+
+    await tester.tap(find.text('Partitura polifônica (piano)'));
+    await tester.pumpAndSettle();
+    expect(find.text('Noite Feliz'), findsOneWidget);
+    expect(find.text('Cifra e baixo'), findsOneWidget);
+  });
+
+  testWidgets('falha da partitura polifônica vira abstenção legível', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(
+        ScorePage(
+          caminho: '/tmp/piano.wav',
+          titulo: 'Noite Feliz',
+          carregar: (caminho, titulo) async => _notacao(),
+          carregarPolifonica: (caminho, titulo) async =>
+              throw StateError('peso ausente'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Partitura polifônica (piano)'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'O motor não conseguiu transcrever a partitura polifônica desta gravação.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.byKey(const ValueKey<String>('score-staff')), findsOneWidget);
   });
 }

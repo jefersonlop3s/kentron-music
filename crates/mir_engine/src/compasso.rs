@@ -33,6 +33,12 @@ use crate::structure::Tempo;
 /// falso positivo: o 7 só entra quando houver uma leitura que **não** estrague as
 /// que já funcionam.
 const COMPASSOS: [u8; 4] = [2, 3, 4, 5];
+/// Compassos candidatos da [`GradeRitmica`] expressiva: o **6** entra porque o
+/// 6/8 (e o 6/4) tem seis pulsos por barra, e ler 6 como 3 deixa o downbeat no
+/// meio do compasso (medido no golden: `0362_crazygirl` 6|8 e `0091`/`0276`
+/// 6|4 lidos com `batidas_por_compasso = 3`). O 7 continua fora: é candidato a
+/// falso positivo e não tem caso medido no repertório.
+const COMPASSOS_GRADE: [u8; 5] = [2, 3, 4, 5, 6];
 /// Janela em volta da batida onde o acento é somado.
 const JANELA_ACENTO_S: f32 = 0.05;
 /// Margem abaixo da qual a leitura é **frágil** — não é limiar de abstenção.
@@ -1779,6 +1785,32 @@ fn pico_autocorrelacao(env: &[f32], fps: f32, lo: f32, hi: f32) -> Option<(f32, 
     Some((lag / fps, melhor.1))
 }
 
+/// Autocorrelação normalizada do envelope no período `per` (lag mais próximo),
+/// com a média subtraída. Diferente de [`pico_autocorrelacao`], mede a
+/// repetição daquele período específico sem escolher um pico: serve para
+/// distinguir o nível do tempo (a hipótese da metade do período só vence se o
+/// período rápido tiver repetição pelo menos tão forte quanto o lento, e
+/// explicar quase o mesmo acento por combinação).
+fn autocorrelacao_normalizada(env: &[f32], fps: f32, per: f32) -> f32 {
+    let n = env.len();
+    if n < 16 || fps <= 0.0 || per <= 0.0 {
+        return 0.0;
+    }
+    let media: f32 = env.iter().sum::<f32>() / n as f32;
+    let var: f32 = env.iter().map(|v| (v - media) * (v - media)).sum();
+    if var <= f32::EPSILON {
+        return 0.0;
+    }
+    let k = (per * fps).round() as usize;
+    if k == 0 || k >= n {
+        return 0.0;
+    }
+    let soma: f32 = (0..n - k)
+        .map(|i| (env[i] - media) * (env[i + k] - media))
+        .sum();
+    (soma / (n - k) as f32) / (var / n as f32)
+}
+
 /// Evidência de compasso pela **razão pulso→barra da banda grave**:
 /// `(batidas, razão, pulso_s, barra_s)`.
 ///
@@ -2258,6 +2290,42 @@ fn melhor_fase(acentos: &[f32], k: u8) -> (u8, f32) {
     (melhor_fase, melhor)
 }
 
+/// Como [`melhor_fase`], devolvendo também a margem até a segunda melhor fase.
+fn melhor_fase_e_margem(acentos: &[f32], k: u8) -> (u8, f32, f32) {
+    let k_usize = usize::from(k.max(1));
+    let mut escores = Vec::with_capacity(k_usize);
+    for fase in 0..k_usize {
+        let mut soma = 0.0f32;
+        let mut n = 0usize;
+        for (i, &a) in acentos.iter().enumerate() {
+            if i % k_usize == fase {
+                soma += a;
+                n += 1;
+            }
+        }
+        escores.push(if n > 0 {
+            soma / n as f32
+        } else {
+            f32::NEG_INFINITY
+        });
+    }
+    let mut melhor_fase = 0u8;
+    let mut melhor = f32::NEG_INFINITY;
+    for (fase, &e) in escores.iter().enumerate() {
+        if e > melhor {
+            melhor = e;
+            melhor_fase = fase as u8;
+        }
+    }
+    escores.sort_by(|a, b| b.partial_cmp(a).unwrap_or(std::cmp::Ordering::Equal));
+    let margem = if escores.len() >= 2 && escores[0].is_finite() && escores[1].is_finite() {
+        (escores[0] - escores[1]).max(0.0)
+    } else {
+        0.0
+    };
+    (melhor_fase, melhor, margem)
+}
+
 /// Resultado de [`rastrear_grade`]: pulsos contínuos e o compasso inferido
 /// pelo padrão de acento grave entre eles (diagnóstico; não é o `Compasso`).
 #[derive(Debug, Clone, Serialize)]
@@ -2352,8 +2420,46 @@ pub struct GradeRitmica {
     pub periodo_min_s: f32,
     pub periodo_max_s: f32,
     pub compassos_estimados: usize,
-    /// Confiança da grade (0–1): produto de pulso e margem de compasso.
+    /// Força do pulso (0–1): o pico de autocorrelação do fluxo rítmico (ou do
+    /// harmônico no fallback), **escore bruto — não é probabilidade calibrada**.
+    ///
+    /// Medido no golden alinhado (26 faixas): AUC **0,668**, Brier **0,234**
+    /// contra base 0,243 (skill **+0,038**) e ECE 0,196; em LOO por faixa o
+    /// Platt 1D dá AUC 0,639 e skill **+0,063**. O produto antigo
+    /// `forca × margem_compasso` foi retratado (AUC 0,416, Brier 0,528): a
+    /// margem do compasso tem relação inversa com acerto de batida e destruía
+    /// o sinal. A probabilidade calibrada continua bloqueada até o golden
+    /// gospel/worship (ECE alto, só pop ocidental aqui).
     pub confianca: f32,
+    /// Força do pico de autocorrelação do fluxo rítmico (ou do harmônico no
+    /// fallback), antes de virar margem de compasso.
+    pub forca_pulso: f32,
+    /// Desvio absoluto mediano relativo dos períodos locais (`MAD / mediana`) —
+    /// o pulso regular tem perto de zero; grade que pula harmônicos sobe.
+    pub desvio_periodo_relativo: f32,
+    /// `1 / (1 + 10 · desvio_periodo_relativo)`: escore de **estabilidade
+    /// local do período** (0–1, não é probabilidade calibrada). No golden
+    /// Harmonix tem AUC univariada **0,665**, mas o Platt 1D em LOO por faixa
+    /// não melhorou o Brier (skill −0,02): discrimina, ainda não calibra; ver
+    /// `tools/bench/avaliar_confianca_grade.py` e o insight de 2026-12-17.
+    pub estabilidade_periodo: f32,
+    /// Margem relativa do nível de tempo escolhido contra o melhor rival
+    /// (escolhido menos rival ÷ escolhido). Pode ser negativa quando a exceção
+    /// da oitava rápida troca para um período de menor média de acento.
+    pub margem_nivel: f32,
+    /// Correlação de Pearson entre os fluxos de bumbo (30–120 Hz) e caixa
+    /// (150–450 Hz) na mesma linha do tempo; `None` no fallback sem percussão
+    /// ou quando uma banda é constante.
+    pub coerencia_bumbo_caixa: Option<f32>,
+    /// O tempo 1 escolhido pelo bumbo coincide com a fase do fluxo combinado
+    /// (bumbo + caixa)? `false` quando a discordância é resolvida pelo bumbo.
+    pub fase_bumbo_coincide: bool,
+    /// Margem do acento do bumbo entre a melhor e a segunda melhor fase do
+    /// compasso escolhido (0 quando há empate ou não há percussão).
+    pub margem_fase_bumbo: f32,
+    /// Escores de acento do melhor compasso para `k = 2, 3, 4, 5, 6` (nessa
+    /// ordem), antes da guarda de candidato a falso positivo.
+    pub escores_por_compasso: Vec<f32>,
 }
 
 impl GradeRitmica {
@@ -2426,7 +2532,13 @@ impl GradeRitmica {
 /// Janela de ~6 s, passo de ~1 s: autocorrelação local perto de `p0`; onde não
 /// há evidência, herda `p0`. Interpolação linear entre centros das janelas e
 /// mediana de 3 para não ser escravo de um pico isolado.
-fn curva_periodo_local(env: &[f32], fps: f32, p0: f32, faixa: (f32, f32)) -> Vec<f32> {
+fn curva_periodo_local(
+    env: &[f32],
+    fps: f32,
+    p0: f32,
+    faixa: (f32, f32),
+    proteger_referencia: bool,
+) -> Vec<f32> {
     if env.is_empty() || fps <= 0.0 || p0 <= 0.0 {
         return Vec::new();
     }
@@ -2437,9 +2549,17 @@ fn curva_periodo_local(env: &[f32], fps: f32, p0: f32, faixa: (f32, f32)) -> Vec
     while i + janela <= env.len() {
         let trecho = &env[i..i + janela];
         let (lo, hi) = faixa;
-        let p = pico_autocorrelacao(trecho, fps, p0 * lo, p0 * hi)
-            .filter(|&(_, v)| v > 0.08)
-            .map_or(p0, |(p, _)| p.clamp(p0 * lo, p0 * hi));
+        // Em padrões alternados (um acento forte a cada dois tempos) a
+        // autocorrelação no período do pulso pode ser negativa; quando o nível
+        // global já foi corrigido por acento (ex.: `0113` 96 BPM), a janela
+        // curta não deve trocar o período por um harmônico — herda `p0`.
+        let p = if proteger_referencia && autocorrelacao_normalizada(trecho, fps, p0) < 0.05 {
+            p0
+        } else {
+            pico_autocorrelacao(trecho, fps, p0 * lo, p0 * hi)
+                .filter(|&(_, v)| v > 0.08)
+                .map_or(p0, |(p, _)| p.clamp(p0 * lo, p0 * hi))
+        };
         centros.push(((i + janela / 2) as f32 / fps, p));
         i += passo;
     }
@@ -2537,6 +2657,49 @@ fn rastrear_pulsos_dp_local(
     }
     batidas.reverse();
     batidas
+}
+
+/// Desvio absoluto mediano relativo à mediana (0 = períodos todos iguais).
+fn desvio_mediano_relativo(periodos: &[f32], mediana: f32) -> f32 {
+    if periodos.is_empty() || !mediana.is_finite() || mediana <= 0.0 {
+        return 0.0;
+    }
+    let mut desvios: Vec<f32> = periodos
+        .iter()
+        .map(|p| (p - mediana).abs() / mediana)
+        .collect();
+    desvios.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+    let meio = desvios.len() / 2;
+    if desvios.len() % 2 == 0 {
+        0.5 * (desvios[meio - 1] + desvios[meio])
+    } else {
+        desvios[meio]
+    }
+}
+
+/// Correlação de Pearson entre dois envelopes (média subtraída); `None` se
+/// alguma banda não varia.
+fn correlacao_pearson(a: &[f32], b: &[f32]) -> Option<f32> {
+    if a.len() != b.len() || a.len() < 2 {
+        return None;
+    }
+    let n = a.len() as f32;
+    let media_a = a.iter().sum::<f32>() / n;
+    let media_b = b.iter().sum::<f32>() / n;
+    let mut num = 0.0f32;
+    let mut va = 0.0f32;
+    let mut vb = 0.0f32;
+    for (&x, &y) in a.iter().zip(b) {
+        let dx = x - media_a;
+        let dy = y - media_b;
+        num += dx * dy;
+        va += dx * dx;
+        vb += dy * dy;
+    }
+    if va <= f32::EPSILON || vb <= f32::EPSILON {
+        return None;
+    }
+    Some((num / (va * vb).sqrt()).clamp(-1.0, 1.0))
 }
 
 /// Grade rítmica expressiva (ADR-0042): batida, tatum, curva local de tempo e
@@ -2663,11 +2826,6 @@ pub fn grade_ritmica(
         }
         (novidade, "harmonia_fallback".to_owned(), p_h, v_h)
     };
-    // O pico de autocorrelação pode cair num harmônico errado (ex.: 4:3) mesmo
-    // com o BPM de entrada certo; se o candidato do BPM de entrada explicar
-    // mais o envelope por combinação que o pico de autocorrelação, ele vence e
-    // a curva local é ancorada nele (sem deixar a janela curta voltar ao
-    // harmônico errado).
     let pontuacao_comb = |per: f32, fase: f32| -> f32 {
         let dur = env.len() as f32 / fps;
         let mut t = fase;
@@ -2682,13 +2840,96 @@ pub fn grade_ritmica(
     };
     let (per_ref, fase_ref) = refinar_grade(&env, fps, p_autocorr);
     let (per_hint, fase_hint) = refinar_grade(&env, fps, p0);
-    let (p_referencia, faixa_curva) =
-        if pontuacao_comb(per_hint, fase_hint) > pontuacao_comb(per_ref, fase_ref) * 1.05 {
-            (per_hint, (0.80, 1.20))
-        } else {
-            (per_ref, (0.72, 1.38))
-        };
-    let curva = curva_periodo_local(&env, fps, p_referencia, faixa_curva);
+    let score_ref = pontuacao_comb(per_ref, fase_ref);
+    let score_hint = pontuacao_comb(per_hint, fase_hint);
+    // Base: a regra que já valia no golden (o BPM de entrada quando explica
+    // ≥5% mais que o pico de autocorrelação; senão o pico, com janela local
+    // mais larga). As correções de nível abaixo só trocam essa base quando o
+    // candidato mostra evidência própria.
+    let base_hint = score_hint > score_ref * 1.05;
+    let base = if base_hint {
+        (per_hint, fase_hint, score_hint)
+    } else {
+        (per_ref, fase_ref, score_ref)
+    };
+    // **Nível do tempo (ADR-0042, rodada 3).** O BPM de entrada e as razões
+    // racionais usuais do pulso (metade, 2/3, 3/4, 4/3, 3/2, dobro) disputam
+    // pelo acento explicado na grade (média do envelope nos ataques). O golden
+    // Harmonix mostrou três erros de nível no `tempo.bpm` de entrada — metade
+    // (`0067`), 4:3 (`0113`) e 2:3 (`0868`) — que o pico de autocorrelação
+    // dentro de ±38% não alcançava. O candidato mais rápido precisa explicar
+    // 7,5% mais que o BPM de entrada; um mais lento precisa de 10% (perder
+    // ataques por diluir a grade é mais fácil que ganhar acento, e sem essa
+    // assimetria um 3/4 a 140 BPM lia 70 BPM). A exceção é a **oitava rápida**
+    // (período pela metade): quando a grade rápida mantém ≥95% do acento médio
+    // **e** a autocorrelação no período rápido é ≥5% maior que no lento, o
+    // pulso real é o dobro do BPM de entrada (`0067_deep` 83 → 167 BPM).
+    const BPM_NIVEL_MIN: f32 = 70.0;
+    const BPM_NIVEL_MAX: f32 = 190.0;
+    const RACOES_NIVEL: [f32; 7] = [0.5, 2.0 / 3.0, 0.75, 1.0, 4.0 / 3.0, 1.5, 2.0];
+    let mut alternativas: Vec<(f32, f32, f32, f32)> = Vec::new();
+    for razao in RACOES_NIVEL {
+        if (razao - 1.0).abs() < 1.0e-6 {
+            continue;
+        }
+        let alvo = p0 * razao;
+        let bpm = 60.0 / alvo;
+        if !(BPM_NIVEL_MIN..=BPM_NIVEL_MAX).contains(&bpm) {
+            continue;
+        }
+        let (per, fase) = refinar_grade(&env, fps, alvo);
+        alternativas.push((per, fase, pontuacao_comb(per, fase), razao));
+    }
+    let bpm_base = 60.0 / base.0;
+    let mut escolhido = base;
+    let mut troca_nivel = false;
+    if let Some(melhor_alt) = alternativas
+        .iter()
+        .copied()
+        .filter(|c| {
+            let bpm_c = 60.0 / c.0;
+            if bpm_c > bpm_base {
+                c.2 > score_hint * 1.075
+            } else {
+                // Um período mais lento só vence se, além de explicar mais
+                // acento por ponto, capturar mais acento no total: senão ele
+                // está só amostrando os tempos fortes e pulando batidas com
+                // som (o 6/8 sintético caía para a metade por isso).
+                let total_c = c.2 / c.0;
+                let total_base = base.2 / base.0;
+                c.2 > score_hint * 1.10 && total_c > total_base * 1.02
+            }
+        })
+        .filter(|c| c.2 > base.2)
+        .max_by(|x, y| x.2.partial_cmp(&y.2).unwrap_or(std::cmp::Ordering::Equal))
+    {
+        escolhido = (melhor_alt.0, melhor_alt.1, melhor_alt.2);
+        troca_nivel = true;
+    }
+    // Aplica a exceção da oitava rápida mesmo quando o período rápido não é o
+    // máximo por média (o lento pode ganhar por acentuar só os tempos fortes).
+    if !troca_nivel {
+        if let Some(&(per_oct, fase_oct, score_oct, _)) =
+            alternativas.iter().find(|c| (c.3 - 0.5).abs() < 0.02)
+        {
+            if base.0 > per_oct * 1.8
+                && score_oct >= score_hint * 0.95
+                && autocorrelacao_normalizada(&env, fps, per_oct)
+                    > autocorrelacao_normalizada(&env, fps, per_hint) * 1.05
+            {
+                escolhido = (per_oct, fase_oct, score_oct);
+                troca_nivel = true;
+            }
+        }
+    }
+    let (p_referencia, faixa_curva) = if troca_nivel {
+        (escolhido.0, (0.80, 1.20))
+    } else if base_hint {
+        (base.0, (0.80, 1.20))
+    } else {
+        (base.0, (0.72, 1.38))
+    };
+    let curva = curva_periodo_local(&env, fps, p_referencia, faixa_curva, troca_nivel);
     let indices = rastrear_pulsos_dp_local(&env, fps, &curva, 100.0);
     if indices.len() < 8 {
         return None;
@@ -2736,7 +2977,7 @@ pub fn grade_ritmica(
         })
         .collect();
     let acentos = normalizar(&acentos_brutos)?;
-    let mut candidatos: Vec<(u8, u8, f32)> = COMPASSOS
+    let mut candidatos: Vec<(u8, u8, f32)> = COMPASSOS_GRADE
         .iter()
         .map(|&k| {
             let (fase, escore) = melhor_fase(&acentos, k);
@@ -2754,18 +2995,33 @@ pub fn grade_ritmica(
         .iter()
         .max_by(|a, b| a.2.partial_cmp(&b.2).unwrap_or(std::cmp::Ordering::Equal))?;
     let mut margem_compasso = topo.2 - rival(&candidatos, topo.0);
-    if topo.0 == 5 && margem_compasso < MARGEM_MINIMA {
-        candidatos.retain(|(k, _, _)| *k != 5);
+    let escores_por_compasso: Vec<f32> = (2u8..=6)
+        .map(|k| {
+            candidatos
+                .iter()
+                .find(|(kk, _, _)| *kk == k)
+                .map_or(0.0, |c| c.2)
+        })
+        .collect();
+    // O 5 é candidato a falso positivo e o 6 só entra com evidência própria:
+    // exigir a mesma margem mínima evita que um 3/4 seja lido como 6 (dois
+    // compassos) só porque o tempo 1 alterna de acento entre barras.
+    while matches!(topo.0, 5 | 6) && margem_compasso < MARGEM_MINIMA {
+        let removido = topo.0;
+        if candidatos.len() <= 1 {
+            break;
+        }
+        candidatos.retain(|(k, _, _)| *k != removido);
         topo = *candidatos
             .iter()
             .max_by(|a, b| a.2.partial_cmp(&b.2).unwrap_or(std::cmp::Ordering::Equal))?;
         margem_compasso = topo.2 - rival(&candidatos, topo.0);
     }
-    let (batidas_por_compasso, _, escore_compasso) = (topo.0, topo.1, topo.2);
+    let (batidas_por_compasso, fase_combinada, escore_compasso) = (topo.0, topo.1, topo.2);
     // A fase do tempo 1 dentro do compasso decidido usa o acento do bumbo
     // (banda grave) quando há percussão: a caixa marca o contratempo e soma
     // ao bumbo pode roubar a fase.
-    let fase_compasso = if fonte.ends_with("+percussao") {
+    let acentos_bumbo = if fonte.ends_with("+percussao") {
         let brutos: Vec<f32> = indices
             .iter()
             .map(|&i| {
@@ -2779,14 +3035,35 @@ pub fn grade_ritmica(
             })
             .collect();
         normalizar(&brutos)
-            .map(|a| melhor_fase(&a, batidas_por_compasso).0)
-            .unwrap_or(topo.1)
     } else {
-        topo.1
+        None
     };
+    let (fase_compasso, margem_fase_bumbo) = match acentos_bumbo.as_ref() {
+        Some(a) => {
+            let (fase, _, margem) = melhor_fase_e_margem(a, batidas_por_compasso);
+            (fase, margem)
+        }
+        None => (fase_combinada, 0.0),
+    };
+    let fase_bumbo_coincide = fase_compasso == fase_combinada;
+    let coerencia_bumbo_caixa = if fonte.ends_with("+percussao") {
+        correlacao_pearson(&grave, &caixa)
+    } else {
+        None
+    };
+    let desvio_periodo_relativo = desvio_mediano_relativo(&periodos_locais_s, periodo_mediano_s);
+    let estabilidade_periodo = 1.0 / (1.0 + 10.0 * desvio_periodo_relativo);
+    let rival_nivel = alternativas
+        .iter()
+        .filter(|c| (c.0 - escolhido.0).abs() > 0.01 * escolhido.0)
+        .map(|c| c.2)
+        .fold(base.2, f32::max);
+    let margem_nivel = (escolhido.2 - rival_nivel) / escolhido.2.abs().max(1.0e-6);
     let compassos_estimados = batidas_s.len() / usize::from(batidas_por_compasso.max(1));
-    let confianca =
-        (forca.clamp(0.0, 1.0) * margem_compasso.max(0.0).clamp(0.0, 1.0)).clamp(0.0, 1.0);
+    // O escore bruto publicado é a força do pulso: o produto antigo com a
+    // margem do compasso tinha AUC < 0,5 no golden (a margem não prediz
+    // acerto de batida; ver `avaliar_confianca_grade.py`).
+    let confianca = forca.clamp(0.0, 1.0);
     Some(GradeRitmica {
         fonte,
         batidas_s,
@@ -2802,6 +3079,14 @@ pub fn grade_ritmica(
         periodo_max_s,
         compassos_estimados,
         confianca,
+        forca_pulso: forca,
+        desvio_periodo_relativo,
+        estabilidade_periodo,
+        margem_nivel,
+        coerencia_bumbo_caixa,
+        fase_bumbo_coincide,
+        margem_fase_bumbo,
+        escores_por_compasso,
     })
 }
 
@@ -3890,6 +4175,75 @@ mod tests {
     }
 
     #[test]
+    fn grade_ritmica_le_seis_oito_com_seis_batidas_por_compasso() {
+        // 6/8 a 150 BPM (colcheia): bumbo forte no tempo 1, caixa no 4 e
+        // chimbau fraco nos seis — o ciclo de 6 batidas tem de sobreviver.
+        let (bpm, compasso, duracao) = (150.0f32, 6usize, 12.0f32);
+        let periodo = 60.0 / bpm;
+        let n = (TAXA as f32 * duracao) as usize;
+        let mut v = vec![0.0f32; n];
+        let mut k = 0usize;
+        while (k as f32) * periodo < duracao {
+            let pos = k % compasso;
+            let i0 = (k as f32 * periodo * TAXA as f32) as usize;
+            if pos == 0 {
+                for j in 0..(TAXA as usize / 40) {
+                    if i0 + j < n {
+                        let t = j as f32 / TAXA as f32;
+                        v[i0 + j] += 1.0 * (-25.0 * t).exp() * (2.0 * PI * 60.0 * t).sin();
+                    }
+                }
+            } else if pos == 3 {
+                for j in 0..(TAXA as usize / 60) {
+                    if i0 + j < n {
+                        let t = j as f32 / TAXA as f32;
+                        let x = ((i0 + j) as f32 * 12.9898).sin() * 43_758.547;
+                        v[i0 + j] += 0.6 * (-40.0 * t).exp() * (x - x.floor() - 0.5);
+                    }
+                }
+            }
+            for j in 0..(TAXA as usize / 120) {
+                if i0 + j < n {
+                    let t = j as f32 / TAXA as f32;
+                    let x = ((i0 + j) as f32 * 7.9898).sin() * 23_758.547;
+                    v[i0 + j] += 0.12 * (-100.0 * t).exp() * (x - x.floor() - 0.5);
+                }
+            }
+            k += 1;
+        }
+        let audio = Audio {
+            metadados: HashMap::new(),
+            amostras: v,
+            taxa: TAXA,
+            canais: 1,
+        };
+        let grade = grade_ritmica(&audio, bpm, None).expect("grade 6/8");
+        assert_eq!(grade.batidas_por_compasso, 6, "{grade:?}");
+        assert!(
+            (grade.bpm_mediano - bpm).abs() < 5.0,
+            "BPM mediano {}",
+            grade.bpm_mediano
+        );
+        let fase = usize::from(grade.fase_compasso);
+        let down: Vec<f32> = grade
+            .batidas_s
+            .iter()
+            .enumerate()
+            .filter(|(i, _)| i % 6 == fase)
+            .map(|(_, &t)| t)
+            .take(3)
+            .collect();
+        assert!(down.len() >= 2, "downbeats insuficientes: {down:?}");
+        assert!(
+            down.iter().all(|&t| {
+                let r = (t / (6.0 * periodo)).fract();
+                r.min(1.0 - r) * 6.0 * periodo <= 0.12
+            }),
+            "downbeats deviam cair no tempo 1 da barra de 6/8: {down:?}"
+        );
+    }
+
+    #[test]
     fn grade_ritmica_acompanha_aceleracao_local() {
         // Kick + caixa a 100 BPM no começo e 140 BPM no fim: o pulso local tem
         // de encurtar; o BPM global sozinho não explica os dois trechos.
@@ -3967,6 +4321,14 @@ mod tests {
             periodo_max_s: 0.5,
             compassos_estimados: 2,
             confianca: 0.008,
+            forca_pulso: 0.2,
+            desvio_periodo_relativo: 0.0,
+            estabilidade_periodo: 1.0,
+            margem_nivel: 0.1,
+            coerencia_bumbo_caixa: None,
+            fase_bumbo_coincide: true,
+            margem_fase_bumbo: 0.0,
+            escores_por_compasso: vec![0.0; 5],
         };
         assert!(
             !base.confiavel(),
@@ -3997,6 +4359,14 @@ mod tests {
             periodo_max_s: 0.5,
             compassos_estimados: 2,
             confianca: 0.5,
+            forca_pulso: 0.5,
+            desvio_periodo_relativo: 0.0,
+            estabilidade_periodo: 1.0,
+            margem_nivel: 0.1,
+            coerencia_bumbo_caixa: None,
+            fase_bumbo_coincide: true,
+            margem_fase_bumbo: 0.0,
+            escores_por_compasso: vec![0.0; 5],
         };
         let tempo3 = grade.posicao(1.0).expect("tempo 3");
         assert!((tempo3.batida_no_compasso - 2.0).abs() < 1e-4);

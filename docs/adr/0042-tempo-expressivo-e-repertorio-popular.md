@@ -548,3 +548,42 @@ anotação humana beat-a-tatum por performance (ou áudio já alinhado ao origin
 — sem isso, downbeat e calibração de confiança seguem limitados ao pop do
 Harmonix e à ambiguidade de fase de barra do alinhamento por croma; revisão
 agendada com o dono para sábado.
+
+**Rodada 3 — nível, 6 batidas e novo sinal de confiança (2026-12-17).**
+
+- **Nível do tempo:** `grade_ritmica` passou a testar as razões racionais do
+  período (`1/2, 2/3, 3/4, 4/3, 3/2, 2`) na faixa 70–190 BPM, com limiares
+  assimétricos (rápido ≥7,5%; lento ≥10% **e** mais acento total capturado) e
+  a exceção da oitava rápida (≥95% da média e autocorrelação ≥5% maior). A
+  curva local protegida mantém a referência quando a autocorrelação local no
+  período escolhido é fraca. No golden o BPM mediano dentro de ±5% sobe de
+  **23/26 para 26/26**, corrigindo `0067_deep` (83,4→166,7), `0113_giveituptome`
+  (129,2→95,7) e `0868_puton` (92,3→136,0).
+- **6 batidas:** `COMPASSOS_GRADE = [2, 3, 4, 5, 6]`, com margem ≥
+  `MARGEM_MINIMA` para 5 e 6. `0362_crazygirl` (6|8) deixa de ler 3 tempos
+  (downbeat 0,32→**0,44**), `0276` (6|4) 3→6 (downbeat 0,12→**0,18**) e
+  `0091` (6|4) 4→6. **Trade-off declarado:** `0071_dirtypool` (3|4) e
+  `0751_inlovewithagirl` (4|4) também passam a 6 (downbeat 0,00→0,25 e
+  0,27→0,17); separar 6 de 3/4 exige âncora de barra que a grade ainda não
+  tem, e não se ajusta um limiar absoluto ao golden.
+- **Golden alinhado:** batida F **0,60**, downbeat F **0,29**, tatum derivado
+  **0,84** (v2: 0,61/0,29/0,83). O BPM melhorou, mas a batida fixa não subiu:
+  o alinhamento de croma tem erro residual de fase ~0,1–0,2 s em `0113`/`0868`
+  (maior que os ±70 ms). Diagnosticamente, com defasagem residual ótima de
+  ±0,25 s por faixa a batida F média sobe de **0,715** (v2) para **0,768**
+  (v7); a referência **não** é realinhada ao detector (regra 23 de
+  `medicao-sem-autoengano`). Próximo instrumento: DTW oficial ou âncora de
+  fase independente.
+- **Confiança:** `GradeRitmica` ganhou `forca_pulso`,
+  `desvio_periodo_relativo`, `estabilidade_periodo`, `margem_nivel`,
+  `coerencia_bumbo_caixa`, `fase_bumbo_coincide`, `margem_fase_bumbo` e
+  `escores_por_compasso`. O produto antigo `forca × margem` foi **retratado**
+  (AUC 0,416; Brier 0,528 × base 0,243, skill −1,17, ECE 0,528): a margem tem
+  relação inversa com acerto de batida. `confianca` passou a ser `forca_pulso`
+  (escore bruto, não probabilidade): AUC **0,668**, Brier 0,234 × 0,243 (skill
+  +0,04), ECE 0,126; em LOO por faixa, Platt 1D dá AUC 0,639, skill +0,063,
+  ECE 0,113. `estabilidade_periodo` tem AUC 0,665 mas skill LOO −0,02; o
+  `acordo_bpm_hint` (AUC 0,672) não entra porque usa o mesmo estimador de
+  `tempo.bpm` e pune as correções de nível. A calibração probabilística segue
+  bloqueada até o golden gospel/worship.
+- **Detalhe, tabelas e limites:** [insight 2026-12-17](../insights/2026-12-17-grade-nivel-seis-oito-confianca-e-partitura-polifonica.md).

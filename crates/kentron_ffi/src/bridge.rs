@@ -946,6 +946,13 @@ pub struct NotacaoResumo {
     pub notas_fora_da_grade: u32,
     /// Notas cortadas na borda do compasso.
     pub notas_cortadas_no_compasso: u32,
+    /// Notas abaixo do limiar de amplitude média (`AMPLITUDE_BAIXA_CONFIANCA`)
+    /// na transcrição polifônica. Contadas e mantidas (o músico vê o que é
+    /// frágil); zero no caminho legado de cifra + linha do baixo.
+    pub notas_baixa_confianca: u32,
+    /// `true` quando a partitura veio do rastreador polifônico (Basic Pitch +
+    /// grade contínua), e não do caminho legado `notacao::transcrever`.
+    pub polifonica: bool,
 }
 
 /// Transcreve uma gravação para a partitura/tablatura que a `ScorePage` desenha.
@@ -968,17 +975,38 @@ pub fn notacao_da_analise(caminho: String, titulo: String) -> Result<NotacaoResu
     }
     let audio = mir_engine::decode::abrir(path)?;
     let relatorio = mir_engine::analyze(&audio, &opts_com_grafia("bemois"));
-    let titulo_final = if titulo.trim().is_empty() {
+    let titulo_final = titulo_ou_nome(&titulo, path);
+    let transcricao = mir_engine::notacao::transcrever(&relatorio, &titulo_final)?;
+    Ok(resumo_de_partitura(
+        transcricao.partitura,
+        transcricao.notas_fora_da_afinacao as u32,
+        transcricao.notas_fora_da_grade as u32,
+        transcricao.notas_cortadas_no_compasso as u32,
+        0,
+        false,
+    ))
+}
+
+fn titulo_ou_nome(titulo: &str, path: &std::path::Path) -> String {
+    if titulo.trim().is_empty() {
         path.file_stem().map_or_else(
             || "sem título".to_owned(),
             |s| s.to_string_lossy().into_owned(),
         )
     } else {
         titulo.trim().to_owned()
-    };
-    let transcricao = mir_engine::notacao::transcrever(&relatorio, &titulo_final)?;
-    let p = transcricao.partitura;
-    Ok(NotacaoResumo {
+    }
+}
+
+fn resumo_de_partitura(
+    p: notation_bundle::notacao::Partitura,
+    notas_fora_da_afinacao: u32,
+    notas_fora_da_grade: u32,
+    notas_cortadas_no_compasso: u32,
+    notas_baixa_confianca: u32,
+    polifonica: bool,
+) -> NotacaoResumo {
+    NotacaoResumo {
         titulo: p.titulo,
         tom: p.tom,
         compasso_num: p.compasso.0,
@@ -1011,12 +1039,138 @@ pub fn notacao_da_analise(caminho: String, titulo: String) -> Result<NotacaoResu
                     .collect(),
             })
             .collect(),
-        notas_fora_da_afinacao: transcricao.notas_fora_da_afinacao as u32,
-        notas_fora_da_grade: transcricao.notas_fora_da_grade as u32,
-        notas_cortadas_no_compasso: transcricao.notas_cortadas_no_compasso as u32,
-    })
+        notas_fora_da_afinacao,
+        notas_fora_da_grade,
+        notas_cortadas_no_compasso,
+        notas_baixa_confianca,
+        polifonica,
+    }
 }
 
+/// Onde o peso do Basic Pitch mora no aparelho, dentro da biblioteca
+/// (`<base_dir>/modelos/basic_pitch/nmp.onnx`), como os pesos do separador.
+fn caminho_do_peso_polifonico(base_dir: &str) -> std::path::PathBuf {
+    std::path::Path::new(base_dir)
+        .join("modelos")
+        .join("basic_pitch")
+        .join(mir_engine::pitch_polifonico::PESOS_ARQUIVO)
+}
+
+/// Confere que o peso do Basic Pitch está no lugar e é o aprovado (sha256).
+///
+/// # Errors
+///
+/// Devolve erro quando o arquivo não existe ou quando o sha256 não confere.
+fn conferir_peso_polifonico(caminho: &std::path::Path) -> Result<(), String> {
+    use mir_engine::pitch_polifonico::{PESOS_BYTES, PESOS_SHA256};
+    if !caminho.is_file() {
+        return Err(format!(
+            "o modelo da transcrição polifônica não está em {} ({}, {PESOS_BYTES} bytes, sha256 {PESOS_SHA256}). Instale-o pelo app — o download vai para essa pasta, não para /tmp",
+            caminho.display(),
+            mir_engine::pitch_polifonico::PESOS_ARQUIVO,
+        ));
+    }
+    let hash = hash_do_arquivo(&caminho.to_string_lossy())?;
+    if hash != PESOS_SHA256 {
+        return Err(format!(
+            "o modelo em {} não é o aprovado: sha256 {hash}, esperado {PESOS_SHA256} — arquivo corrompido ou truncado; baixe de novo",
+            caminho.display()
+        ));
+    }
+    Ok(())
+}
+
+/// Diz à tela se o peso da transcrição polifônica está instalado, quanto pesa
+/// e de onde vem. O download é do app (Dart), que confere e promove pelo
+/// [`instalar_peso_polifonico`]; a ponte só responde o estado.
+#[must_use]
+pub fn informacoes_peso_polifonico(base_dir: String) -> PesosInfo {
+    let caminho = caminho_do_peso_polifonico(&base_dir);
+    let instalado = conferir_peso_polifonico(&caminho).is_ok();
+    PesosInfo {
+        url: mir_engine::pitch_polifonico::PESOS_URL.to_owned(),
+        sha256: mir_engine::pitch_polifonico::PESOS_SHA256.to_owned(),
+        bytes: mir_engine::pitch_polifonico::PESOS_BYTES,
+        instalado,
+        caminho: caminho.to_string_lossy().into_owned(),
+    }
+}
+
+/// Instala o peso do Basic Pitch já baixado: confere o sha256 e só então
+/// promove para `<base_dir>/modelos/basic_pitch/nmp.onnx`.
+///
+/// # Errors
+///
+/// Devolve erro quando o arquivo não existe, quando o sha256 não confere ou
+/// quando não é possível gravar.
+pub fn instalar_peso_polifonico(base_dir: String, arquivo: String) -> Result<PesosInfo, String> {
+    let origem = std::path::Path::new(&arquivo);
+    if !origem.is_file() {
+        return Err(format!("o arquivo para instalar não existe: {arquivo}"));
+    }
+    conferir_peso_polifonico(origem)?;
+    let destino = caminho_do_peso_polifonico(&base_dir);
+    if origem != destino {
+        let pasta = destino
+            .parent()
+            .ok_or_else(|| format!("caminho de destino sem diretório: {}", destino.display()))?;
+        std::fs::create_dir_all(pasta)
+            .map_err(|erro| format!("erro ao criar {}: {erro}", pasta.display()))?;
+        let temporario = pasta.join(format!(
+            "{}.novo",
+            mir_engine::pitch_polifonico::PESOS_ARQUIVO
+        ));
+        std::fs::copy(origem, &temporario)
+            .map_err(|erro| format!("erro ao copiar para {}: {erro}", temporario.display()))?;
+        std::fs::rename(&temporario, &destino)
+            .map_err(|erro| format!("erro ao promover {}: {erro}", destino.display()))?;
+        let _ = std::fs::remove_file(origem);
+    }
+    Ok(informacoes_peso_polifonico(base_dir))
+}
+
+/// Transcreve as notas polifônicas da gravação (Basic Pitch + grade contínua)
+/// para a partitura de piano que a `ScorePage` desenha.
+///
+/// O peso vive em `<base_dir>/modelos/basic_pitch/nmp.onnx` (ADR-0041) e é
+/// conferido por sha256 antes da inferência. A notação **abstém** quando a
+/// grade contínua não é confiável, quando não há notas, quando a densidade
+/// passa do teto de sanidade ou quando o peso falta/está errado — nunca
+/// desenha compasso inventado nem esconde a ausência do modelo.
+///
+/// # Errors
+///
+/// Arquivo inexistente, áudio inválido, peso ausente/incorreto, grade não
+/// confiável, zero notas ou densidade acima do teto devolvem mensagem legível.
+pub fn notacao_polifonica_da_analise(
+    base_dir: String,
+    caminho: String,
+    titulo: String,
+) -> Result<NotacaoResumo, String> {
+    let caminho = caminho.trim();
+    let path = std::path::Path::new(caminho);
+    if !path.is_file() {
+        return Err(format!("arquivo não encontrado: {caminho}"));
+    }
+    let peso = caminho_do_peso_polifonico(&base_dir);
+    conferir_peso_polifonico(&peso)?;
+    let audio = mir_engine::decode::abrir(path)?;
+    let titulo_final = titulo_ou_nome(&titulo, path);
+    let transcricao = mir_engine::notacao::transcrever_polifonico(
+        &audio,
+        &titulo_final,
+        &peso,
+        &mir_engine::pitch_polifonico::Limiares::medido(),
+    )?;
+    Ok(resumo_de_partitura(
+        transcricao.partitura,
+        0,
+        transcricao.notas_fora_da_grade as u32,
+        transcricao.notas_cortadas_no_compasso as u32,
+        transcricao.notas_baixa_confianca as u32,
+        true,
+    ))
+}
 /// O portão de publicação da letra: o motor decide, o app obedece.
 ///
 /// A regra mora em `mir_engine::sheet::pode_publicar` — não é copiada aqui. O
@@ -2765,7 +2919,7 @@ pub fn diagnostico_de_memoria() -> MemoriaParaSeparar {
     }
 }
 
-/// O estado do peso do separador, para a tela decidir o que oferecer (ADR-0027).
+/// O estado de um peso de modelo (separador ou transcrição polifônica), para a tela decidir o que oferecer.
 #[derive(Debug, Clone)]
 pub struct PesosInfo {
     /// A URL da origem oficial — de onde o app baixa.
@@ -8718,5 +8872,59 @@ mod tests {
             canonica(CIFRA_A),
             "a cifra no tom antigo está intacta"
         );
+    }
+
+    #[test]
+    fn peso_polifonico_informa_recusa_hash_errado_e_abstem_sem_o_peso() {
+        let scratch = Scratch::new("peso-polifonico");
+        let base = scratch.base_dir();
+
+        let info = informacoes_peso_polifonico(base.clone());
+        assert_eq!(info.sha256, mir_engine::pitch_polifonico::PESOS_SHA256);
+        assert_eq!(info.bytes, mir_engine::pitch_polifonico::PESOS_BYTES);
+        assert!(!info.instalado);
+        assert!(info.caminho.contains("basic_pitch"));
+        assert!(info.caminho.ends_with("nmp.onnx"));
+
+        let errado = scratch.path().join("errado.onnx");
+        std::fs::write(&errado, b"nao e o modelo").expect("gravar");
+        let erro = instalar_peso_polifonico(base.clone(), errado.to_string_lossy().into_owned())
+            .expect_err("hash errado deve falhar");
+        assert!(erro.contains("sha256"), "{erro}");
+        assert!(!informacoes_peso_polifonico(base.clone()).instalado);
+
+        // Sem o peso, a transcrição falha alto e diz onde o modelo deveria estar.
+        let audio_falso = scratch.path().join("nao-e-audio.wav");
+        std::fs::write(&audio_falso, b"x").expect("gravar");
+        let erro = notacao_polifonica_da_analise(
+            base,
+            audio_falso.to_string_lossy().into_owned(),
+            "Teste".to_owned(),
+        )
+        .expect_err("sem peso deve abster");
+        assert!(erro.contains("transcrição polifônica"), "{erro}");
+        assert!(erro.contains("nmp.onnx"), "{erro}");
+    }
+
+    #[test]
+    fn peso_polifonico_real_instala_e_informa_quando_presente() {
+        let peso = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../models/weights/basic_pitch/nmp.onnx");
+        if !peso.is_file() {
+            eprintln!(
+                "peso Basic Pitch ausente em {} — teste pulado",
+                peso.display()
+            );
+            return;
+        }
+        let scratch = Scratch::new("peso-polifonico-real");
+        let base = scratch.base_dir();
+        let copia = scratch.path().join("nmp-baixado.onnx");
+        std::fs::copy(&peso, &copia).expect("copiar peso");
+        let info = instalar_peso_polifonico(base.clone(), copia.to_string_lossy().into_owned())
+            .expect("instalar peso real");
+        assert!(info.instalado, "o sha256 do peso real confere");
+        assert!(std::path::Path::new(&info.caminho).is_file());
+        assert!(!copia.exists(), "a promoção remove o arquivo de origem");
     }
 }

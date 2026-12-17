@@ -7,7 +7,7 @@ import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'revisoes.dart';
 
-// These functions are ignored because they are not marked as `pub`: `agrupar_em`, `aviso_de_cordas`, `aviso_de_teclado`, `aviso_por_familia`, `biblioteca_atual`, `bundle_gravado`, `caixa_de_titulo`, `calibrar_publico`, `caminho_da_analise`, `caminho_do_modelo_whisper`, `caminho_dos_pesos`, `chordpro_da_analise`, `com_time`, `compor_titulo`, `conferir_modelo_whisper`, `conferir_pesos`, `descrever_modelo`, `detail`, `disponivel_bytes_impl`, `disponivel_bytes`, `evento`, `execucao_da_entrada`, `familia_do_arquivo`, `forcar_compasso`, `ganhos_de_escuta`, `gravar_agenda`, `gravar_cifra_no_bundle`, `hash_do_arquivo`, `id_da_gravacao`, `id_de_arquivo`, `indice_atual`, `key_note`, `ler_agendas`, `lufs_do_arquivo`, `material_publico`, `opts_com_grafia`, `origem_da_terca`, `palavras_da_transcricao`, `promover_pesos`, `resumo_de_analise`, `rms_das_amostras`, `separar_com_separador`, `slug_do_titulo`, `song_key`, `stems_do_diretorio`, `summary_da_obra`, `summary_do_bundle`, `summary`, `titulo_da_cifra`, `titulo_de_exibicao`, `veredito_de_mix`
+// These functions are ignored because they are not marked as `pub`: `agrupar_em`, `aviso_de_cordas`, `aviso_de_teclado`, `aviso_por_familia`, `biblioteca_atual`, `bundle_gravado`, `caixa_de_titulo`, `calibrar_publico`, `caminho_da_analise`, `caminho_do_modelo_whisper`, `caminho_do_peso_polifonico`, `caminho_dos_pesos`, `chordpro_da_analise`, `com_time`, `compor_titulo`, `conferir_modelo_whisper`, `conferir_peso_polifonico`, `conferir_pesos`, `descrever_modelo`, `detail`, `disponivel_bytes_impl`, `disponivel_bytes`, `evento`, `execucao_da_entrada`, `familia_do_arquivo`, `forcar_compasso`, `ganhos_de_escuta`, `gravar_agenda`, `gravar_cifra_no_bundle`, `hash_do_arquivo`, `id_da_gravacao`, `id_de_arquivo`, `indice_atual`, `key_note`, `ler_agendas`, `lufs_do_arquivo`, `material_publico`, `opts_com_grafia`, `origem_da_terca`, `palavras_da_transcricao`, `promover_pesos`, `resumo_de_analise`, `resumo_de_partitura`, `rms_das_amostras`, `separar_com_separador`, `slug_do_titulo`, `song_key`, `stems_do_diretorio`, `summary_da_obra`, `summary_do_bundle`, `summary`, `titulo_da_cifra`, `titulo_de_exibicao`, `titulo_ou_nome`, `veredito_de_mix`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `AnaliseNoDisco`, `ManifestStems`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`
 
@@ -125,6 +125,50 @@ Future<NotacaoResumo> notacaoDaAnalise({
   required String caminho,
   required String titulo,
 }) => RustLib.instance.api.crateBridgeNotacaoDaAnalise(
+  caminho: caminho,
+  titulo: titulo,
+);
+
+/// Diz à tela se o peso da transcrição polifônica está instalado, quanto pesa
+/// e de onde vem. O download é do app (Dart), que confere e promove pelo
+/// [`instalar_peso_polifonico`]; a ponte só responde o estado.
+Future<PesosInfo> informacoesPesoPolifonico({required String baseDir}) =>
+    RustLib.instance.api.crateBridgeInformacoesPesoPolifonico(baseDir: baseDir);
+
+/// Instala o peso do Basic Pitch já baixado: confere o sha256 e só então
+/// promove para `<base_dir>/modelos/basic_pitch/nmp.onnx`.
+///
+/// # Errors
+///
+/// Devolve erro quando o arquivo não existe, quando o sha256 não confere ou
+/// quando não é possível gravar.
+Future<PesosInfo> instalarPesoPolifonico({
+  required String baseDir,
+  required String arquivo,
+}) => RustLib.instance.api.crateBridgeInstalarPesoPolifonico(
+  baseDir: baseDir,
+  arquivo: arquivo,
+);
+
+/// Transcreve as notas polifônicas da gravação (Basic Pitch + grade contínua)
+/// para a partitura de piano que a `ScorePage` desenha.
+///
+/// O peso vive em `<base_dir>/modelos/basic_pitch/nmp.onnx` (ADR-0041) e é
+/// conferido por sha256 antes da inferência. A notação **abstém** quando a
+/// grade contínua não é confiável, quando não há notas, quando a densidade
+/// passa do teto de sanidade ou quando o peso falta/está errado — nunca
+/// desenha compasso inventado nem esconde a ausência do modelo.
+///
+/// # Errors
+///
+/// Arquivo inexistente, áudio inválido, peso ausente/incorreto, grade não
+/// confiável, zero notas ou densidade acima do teto devolvem mensagem legível.
+Future<NotacaoResumo> notacaoPolifonicaDaAnalise({
+  required String baseDir,
+  required String caminho,
+  required String titulo,
+}) => RustLib.instance.api.crateBridgeNotacaoPolifonicaDaAnalise(
+  baseDir: baseDir,
   caminho: caminho,
   titulo: titulo,
 );
@@ -2516,6 +2560,15 @@ class NotacaoResumo {
   /// Notas cortadas na borda do compasso.
   final int notasCortadasNoCompasso;
 
+  /// Notas abaixo do limiar de amplitude média (`AMPLITUDE_BAIXA_CONFIANCA`)
+  /// na transcrição polifônica. Contadas e mantidas (o músico vê o que é
+  /// frágil); zero no caminho legado de cifra + linha do baixo.
+  final int notasBaixaConfianca;
+
+  /// `true` quando a partitura veio do rastreador polifônico (Basic Pitch +
+  /// grade contínua), e não do caminho legado `notacao::transcrever`.
+  final bool polifonica;
+
   const NotacaoResumo({
     required this.titulo,
     this.tom,
@@ -2528,6 +2581,8 @@ class NotacaoResumo {
     required this.notasForaDaAfinacao,
     required this.notasForaDaGrade,
     required this.notasCortadasNoCompasso,
+    required this.notasBaixaConfianca,
+    required this.polifonica,
   });
 
   @override
@@ -2542,7 +2597,9 @@ class NotacaoResumo {
       compassos.hashCode ^
       notasForaDaAfinacao.hashCode ^
       notasForaDaGrade.hashCode ^
-      notasCortadasNoCompasso.hashCode;
+      notasCortadasNoCompasso.hashCode ^
+      notasBaixaConfianca.hashCode ^
+      polifonica.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -2559,7 +2616,9 @@ class NotacaoResumo {
           compassos == other.compassos &&
           notasForaDaAfinacao == other.notasForaDaAfinacao &&
           notasForaDaGrade == other.notasForaDaGrade &&
-          notasCortadasNoCompasso == other.notasCortadasNoCompasso;
+          notasCortadasNoCompasso == other.notasCortadasNoCompasso &&
+          notasBaixaConfianca == other.notasBaixaConfianca &&
+          polifonica == other.polifonica;
 }
 
 /// Uma obra do repertório no relatório: o uso medido e o veredito da ficha.
@@ -2674,7 +2733,7 @@ class ParticipanteAgenda {
           papeis == other.papeis;
 }
 
-/// O estado do peso do separador, para a tela decidir o que oferecer (ADR-0027).
+/// O estado de um peso de modelo (separador ou transcrição polifônica), para a tela decidir o que oferecer.
 class PesosInfo {
   /// A URL da origem oficial — de onde o app baixa.
   final String url;

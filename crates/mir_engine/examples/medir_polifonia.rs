@@ -85,6 +85,114 @@ fn imprime(nome: &str, p: &Placar) {
     );
 }
 
+/// Marca quais estimativas casam com alguma verdade (mesmo critério de `avaliar`).
+fn acertos_por_estimativa(verdade: &[Verdade], estimados: &[NotaPolifonica]) -> Vec<bool> {
+    let mut usados = HashSet::new();
+    let mut acertos = vec![false; estimados.len()];
+    for r in verdade {
+        let mut melhor: Option<(f32, usize)> = None;
+        for (i, e) in estimados.iter().enumerate() {
+            if usados.contains(&i) || e.midi != r.midi {
+                continue;
+            }
+            let diferenca = (e.inicio_s - r.start).abs();
+            if diferenca <= JANELA_S && melhor.is_none_or(|(atual, _)| diferenca < atual) {
+                melhor = Some((diferenca, i));
+            }
+        }
+        if let Some((_, i)) = melhor {
+            usados.insert(i);
+            acertos[i] = true;
+        }
+    }
+    acertos
+}
+
+fn imprime_confianca(verdade: &[Verdade], estimados: &[NotaPolifonica]) {
+    let acertos = acertos_por_estimativa(verdade, estimados);
+    let n = estimados.len();
+    if n == 0 {
+        return;
+    }
+    // AUC da amplitude entre notas previstas certas (TP) e erradas (FP).
+    let mut num = 0.0f64;
+    let mut den = 0.0f64;
+    for (i, ei) in estimados.iter().enumerate() {
+        for (j, ej) in estimados.iter().enumerate() {
+            if acertos[i] && !acertos[j] {
+                den += 1.0;
+                if ei.amplitude > ej.amplitude {
+                    num += 1.0;
+                } else if (ei.amplitude - ej.amplitude).abs() < 1e-9 {
+                    num += 0.5;
+                }
+            }
+        }
+    }
+    let auc = if den > 0.0 { num / den } else { 0.5 };
+    let base = acertos.iter().filter(|&&a| a).count() as f64 / n as f64;
+    let brier: f64 = estimados
+        .iter()
+        .enumerate()
+        .map(|(i, e)| {
+            let y = if acertos[i] { 1.0 } else { 0.0 };
+            (f64::from(e.amplitude) - y).powi(2)
+        })
+        .sum::<f64>()
+        / n as f64;
+    let brier_base = base * (1.0 - base);
+    let skill = if brier_base > 0.0 {
+        1.0 - brier / brier_base
+    } else {
+        0.0
+    };
+    let bins = [
+        (0.0f32, 0.4),
+        (0.4, 0.5),
+        (0.5, 0.6),
+        (0.6, 0.7),
+        (0.7, 0.8),
+        (0.8, 1.001),
+    ];
+    let mut ece = 0.0f64;
+    println!(
+        "confiança por amplitude (notas previstas): n={n} · base(precisão)={base:.3} · AUC={auc:.3} · Brier={brier:.3} (base {brier_base:.3}, skill {skill:+.2})"
+    );
+    for (lo, hi) in bins {
+        let idx: Vec<usize> = (0..n)
+            .filter(|&i| estimados[i].amplitude >= lo && estimados[i].amplitude < hi)
+            .collect();
+        if idx.is_empty() {
+            println!("  amp [{lo:.1},{hi:.1}): n=0");
+            continue;
+        }
+        let soma_amp: f64 = idx.iter().map(|&i| f64::from(estimados[i].amplitude)).sum();
+        let tp = idx.iter().filter(|&&i| acertos[i]).count();
+        let media = soma_amp / idx.len() as f64;
+        let obs = tp as f64 / idx.len() as f64;
+        ece += (idx.len() as f64 / n as f64) * (media - obs).abs();
+        println!(
+            "  amp [{lo:.1},{hi:.1}): n={:4} · amp média {media:.3} · observado {obs:.3} ({tp}/{})",
+            idx.len(),
+            idx.len()
+        );
+    }
+    println!("  ECE={ece:.3}");
+    // F1 por limiar de amplitude (filtra previstos e re-avalia).
+    for t in [0.3f32, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9] {
+        let filtrados: Vec<NotaPolifonica> = estimados
+            .iter()
+            .filter(|e| e.amplitude >= t)
+            .cloned()
+            .collect();
+        let p = avaliar(verdade, &filtrados);
+        println!(
+            "  limiar {t:.1}: previstos {:3} · precisão {:.3} · revocação {:.3} · F1 {:.3}",
+            p.previstos, p.precisao, p.revocacao, p.f1
+        );
+    }
+}
+
 fn main() -> Result<(), String> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.len() < 2 {
@@ -101,6 +209,7 @@ fn main() -> Result<(), String> {
         caminho_padrao()
     };
     let varre = args.iter().any(|a| a == "--varre");
+    let confianca = args.iter().any(|a| a == "--confianca");
     let ler_f32 = |bandeira: &str| -> Result<Option<f32>, String> {
         let Some(pos) = args.iter().position(|a| a == bandeira) else {
             return Ok(None);
@@ -138,6 +247,10 @@ fn main() -> Result<(), String> {
             &decodificar_com(&ativacoes, &limiares_personalizados),
         );
         imprime("limiares escolhidos", &p);
+    }
+    if confianca {
+        let estimados = decodificar_com(&ativacoes, &Limiares::medido());
+        imprime_confianca(&verdade, &estimados);
     }
     if !varre {
         return Ok(());

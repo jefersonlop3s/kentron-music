@@ -1,6 +1,6 @@
 # ADR-0041: Transcrição polifônica de notas por modelo ONNX (Basic Pitch)
 
-**Status**: Aceito pelo dono em 2026-12-16 ("ADR-0041 aceita") — spike medido; a adoção no app e a integração na notação ficam condicionadas ao gabarito próprio e ao gate de abstenção/confiança
+**Status**: Aceito pelo dono em 2026-12-16 ("ADR-0041 aceita") — spike medido; em 2026-12-17 integrado à ponte FFI e à `ScorePage` com peso por download verificado por sha256 e confiança por nota medida (discrimina por amplitude, mas ainda não é probabilidade calibrada; gabarito de performance real/mix segue pendente)
 **Data**: 2026-12-16
 **Repositório(s) afetado(s)**: kentron-music
 
@@ -137,3 +137,48 @@ fora da ponte/`ScorePage` (ver insight §25).
   (`--notas-polifonicas`).
 - Contexto do R4: ADR-0011 (MIR), ADR-0017 (modelo no motor), ADR-0027
   (distribuição de pesos por download com hash).
+
+## Nota de execução — integração na ponte/`ScorePage` e confiança por nota (2026-12-17)
+
+**Confiança por amplitude (medida, não calibrada).** `medir_polifonia --confianca`
+mede, nos quatro gabaritos controlados de amostras reais de piano (perfil medido:
+ataque 0,7, quadro 0,3, sem melodia trick), se a amplitude média das notas
+previstas separa TP de FP: AUC **0,836 / 0,814 / 0,935 / 0,662** (A/B/C/D) e
+skill de Brier **+0,07 / +0,12 / +0,46 / −0,15**, com ECE 0,140 / 0,145 /
+0,226 / 0,189. A amplitude discrimina (AUC > 0,66) mas **não é probabilidade
+calibrada** (Brier pior em D) e o filtro `amplitude ≥ 0,5` não é universal:
+F1 com filtro 0,862 / 0,840 / 0,923 / 0,703 contra 0,871 / 0,826 / 0,818 /
+0,804 sem filtro (em D perde 0,10 de F1 por revocação). Decisão: a nota fica na
+partitura e as notas `< 0,5` são **contadas e marcadas**
+(`AMPLITUDE_BAIXA_CONFIANCA`, `NotacaoResumo.notas_baixa_confianca`), não
+filtradas; o gate de publicação segue o de sanidade (`GradeContinua::confiavel`,
+≥1 nota, densidade ≤ 10 notas/s). Calibração por nota em performance real/mix
+continua aberta.
+
+**Ponte e peso.** `crates/kentron_ffi/src/bridge.rs` ganhou
+`notacao_polifonica_da_analise(base_dir, caminho, titulo)`,
+`informacoes_peso_polifonico(base_dir)` e `instalar_peso_polifonico(base_dir, arquivo)`.
+O peso mora em `<biblioteca>/modelos/basic_pitch/nmp.onnx` (fora do git), é
+baixado da origem oficial pinada pelo app com `Range`/`.part` reutilizando o
+mecanismo do separador, e só é promovido depois de conferir sha256
+(`2c3c1d14…a0ec`) e tamanho (230.444 bytes). `NotacaoResumo` ganhou
+`notas_baixa_confianca` e `polifonica`; bindings FRB 2.13.0 regenerados.
+Abstem com erro legível sem peso, com sha256 errado, sem grade contínua
+confiável, sem notas ou com densidade acima do teto.
+
+**Tela.** `ScorePage` ganhou o botão **Partitura polifônica (piano)**
+(`scorePolyphonicOpen`), visível inclusive quando a notação legada abstém (o
+caso do solo de piano), com carregamento, abstenção legível, contador de notas
+de baixa confiança e volta para **Cifra e baixo** (`scoreShowBassChart`).
+`apps/kentron_app/lib/src/stage/pesos_da_polifonia.dart` baixa/instala o peso;
+testes de widget e do downloader com servidor local; três ARBs atualizados.
+Auditoria de segurança em `docs/audit/2026-12-17-polifonia-e-confianca.pdf`
+(0 crítico/alto/médio; o caminho do peso é fixo sob a biblioteca e o hash é a
+fronteira de integridade).
+
+**Limites:** sem gabarito de notas de performance real/mix (só as quatro
+peças de amostras, F1 médio 0,83), o *Take Five* real segue diagnóstico (224
+compassos de 5/4, 2.450 notas, 704 baixa confiança); tempo variável não vai
+para o MusicXML (BPM mediano), notas cortadas sem ligaduras; o peso exige o
+primeiro download com rede; a decisão do dono de sábado (golden gospel) segue
+para a confiança calibrada.

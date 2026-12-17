@@ -171,6 +171,18 @@
   "scoreInstrument": "Instrumento",
   "scoreTabUnavailable": "Sem linha do baixo na afinação de tablatura nesta gravação.",
   "scoreNoEvents": "O motor não encontrou notas nem acordes nesta gravação.",
+  "scorePolyphonicOpen": "Partitura polifônica (piano)",
+  "scorePolyphonicLoading": "Preparando a partitura polifônica…",
+  "scorePolyphonicUnavailable": "O motor não conseguiu transcrever a partitura polifônica desta gravação.",
+  "scoreShowBassChart": "Cifra e baixo",
+  "scorePolyphonicLowConfidence": "{n} nota(s) de baixa confiança",
+  "@scorePolyphonicLowConfidence": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "scoreIssues": "{fora} fora da afinação · {grade} fora da grade · {cortadas} cortada(s) no compasso",
   "@scoreIssues": {
     "placeholders": {

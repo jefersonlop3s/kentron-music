@@ -92,7 +92,15 @@ python3 tools/bench/polifonia.py \
 cargo run --release -p mir_engine --example medir_polifonia -- \
     /tmp/gabarito-polifonia/a.wav /tmp/gabarito-polifonia/a.json
 # acrescente --varre para varrer os limiares (ataque × quadro × melodia trick)
+# ou --confianca para medir AUC/Brier/ECE e F1 por limiar de amplitude
 ```
+
+`--confianca` (2026-12-17) mede se a amplitude média da nota separa TP×FP nos
+quatro gabaritos: AUC **0,836/0,814/0,935/0,662**, skill de Brier
+**+0,07/+0,12/+0,46/−0,15**, ECE 0,140/0,145/0,226/0,189; o filtro amplitude
+≥0,5 não é universal (F1 D 0,804→0,703), então a nota é mantida e as abaixo de
+0,5 apenas contadas/marcadas (`notas_baixa_confianca`). A amplitude discrimina,
+mas não é probabilidade calibrada.
 
 O critério é o de transcrição do `mir_eval`: mesma altura e ataque a ≤ 50 ms,
 casamento guloso pelo ataque mais próximo. Medido em 2026-12-16, o perfil
@@ -178,13 +186,23 @@ anotada": taxa-base, Brier, skill, ECE e AUC. **Alinhamento:** o download cru
 do YouTube tem silêncio/quadro de entrada diferente do original anotado (até
 ~4 s); a régua aplica por padrão `grade_alinhamento_croma.json` (fase mod barra
 pela inovação de croma; gerado por `alinhar_harmonix_croma.py` com
-numpy+librosa, fora do `ci-local`). `--sem-alinhamento` mostra o cru. Números
-corrigidos (26 faixas com áudio, após a rodada 2): batida F **0,61**, downbeat
-**0,29**, tatum **0,83** (cru: 0,30/0,14/0,60). **Limite medido:** o escore bruto não tem
-skill (alinhado: Brier 0,556 × 0,237 da base, ECE 0,565, AUC 0,497); por isso
-a régua não transforma esse número em probabilidade. Detalhes, retratação dos
-casos do cru e tabela por faixa no
-[insight](../../docs/insights/2026-12-17-golden-set-beat-a-tatum-e-calibracao.md).
+numpy+librosa, fora do `ci-local`). `--sem-alinhamento` mostra o cru. Números corrigidos (26 faixas com áudio, após a rodada 3): batida F **0,60**,
+downbeat **0,29**, tatum **0,84** (cru: 0,30/0,14/0,60); o BPM mediano dentro
+de ±5% do anotado ficou em **26/26** (era 23/26). O alinhamento de croma tem
+erro residual de fase ~0,1–0,2 s em `0113`/`0868` (o diagnóstico com
+defasagem residual ótima de ±0,25 s por faixa dá batida **0,715→0,768**, sem
+realinhar a referência ao detector). **Confiança:** o produto antigo
+`forca × margem` foi retratado (AUC 0,416; Brier 0,528 × 0,243; skill −1,17,
+ECE 0,528) e `confianca` passou a ser `forca_pulso` — AUC **0,668**, Brier
+0,234 × 0,243 (skill +0,04), ECE 0,126; a calibração probabilística continua
+bloqueada. `tools/bench/avaliar_confianca_grade.py --relatorios DIR` mede em
+LOO por faixa cada candidato (AUC, Brier, skill, ECE; coeficiente restrito
+à direção esperada): `forca_pulso` LOO AUC 0,639/skill +0,063; a
+`estabilidade_periodo` fica em −0,022 e o `acordo_bpm_hint` não entra (mesmo
+estimador, pune correções). Detalhes, retratação dos casos do cru, tabela v3
+e limites nos insights
+[golden set](../../docs/insights/2026-12-17-golden-set-beat-a-tatum-e-calibracao.md)
+e [nível/6/confiança/polifonia](../../docs/insights/2026-12-17-grade-nivel-seis-oito-confianca-e-partitura-polifonica.md).
 
 ## Timbre do baixo (2026-12-04)
 

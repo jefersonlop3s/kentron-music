@@ -95,6 +95,9 @@ pub struct Ativacoes {
     pub quadros: usize,
 }
 
+/// Nome canônico do arquivo de pesos do Basic Pitch (`models/weights/basic_pitch`).
+pub const PESOS_ARQUIVO: &str = "nmp.onnx";
+
 /// Caminho relativo canônico do peso no repositório (baixado por
 /// `scripts/baixar-peso-basic-pitch.sh`; fora do git como os demais pesos).
 #[must_use]
@@ -102,7 +105,7 @@ pub fn caminho_padrao() -> PathBuf {
     Path::new("models")
         .join("weights")
         .join("basic_pitch")
-        .join("nmp.onnx")
+        .join(PESOS_ARQUIVO)
 }
 
 fn abrir_sessao(modelo: &Path) -> Result<Session, String> {
