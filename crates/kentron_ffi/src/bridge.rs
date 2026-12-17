@@ -43,6 +43,15 @@ pub struct CompassoResumo {
     pub nivel_ambiguo_batidas: Option<u32>,
 }
 
+/// Um trecho sem acorde por abstenção do motor (solo/breakdown sem suporte
+/// harmônico no grave), com o relógio preservado (ADR-0042).
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct AbstencaoResumo {
+    pub inicio_s: f32,
+    pub fim_s: f32,
+    pub motivo: String,
+}
+
 /// A **grade rítmica expressiva** (ADR-0042) no formato da tela: BPM local,
 /// faixa de período, compasso/tatum e confiança. `None` quando nem percussão
 /// nem harmonia sustentaram um pulso (a tela não mostra grade inventada).
@@ -270,6 +279,10 @@ pub struct ResumoAnalise {
     /// análise antiga/`default` preserva o histórico salvo.
     #[serde(default)]
     pub grade_ritmica: Option<GradeRitmicaResumo>,
+    /// Trechos sem acorde por abstenção (solo/breakdown), com relógio. `default`
+    /// preserva análises salvas antes do campo.
+    #[serde(default)]
+    pub abstencoes: Vec<AbstencaoResumo>,
     pub acordes: Vec<TrechoAcorde>,
     pub secoes: Vec<SecaoAnalise>,
     pub dynamics: DynamicsResumo,
@@ -604,6 +617,15 @@ fn resumo_de_analise(
                 batidas: g.batidas_s.len() as u32,
                 compassos: g.compassos_estimados,
             }),
+        abstencoes: relatorio
+            .abstencoes
+            .iter()
+            .map(|a| AbstencaoResumo {
+                inicio_s: a.inicio_s,
+                fim_s: a.fim_s,
+                motivo: a.motivo.clone(),
+            })
+            .collect(),
         acordes: relatorio
             .chords
             .iter()
@@ -5249,6 +5271,7 @@ mod tests {
             terca_cobertura: 0.0,
             confronto: None,
             grade_ritmica: None,
+            abstencoes: Vec::new(),
             acordes: vec![
                 TrechoAcorde {
                     inicio_s: 0.0,

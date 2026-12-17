@@ -415,10 +415,16 @@ Depois do aceite do dono, entraram no núcleo:
   `crates/kentron_ffi/src/bridge.rs`; bindings regenerados com
   `flutter_rust_bridge_codegen` 2.13.0; o cartão da importação mostra a leitura
   **grade expressiva** (BPM local · compasso, e “grade fraca” quando a
-  confiança < 0,10) e o modo avançado mostra o chip de offset
-  `antecipado/atrasado X tatum` quando `|deslocamento| ≥ 0,25`; 4 chaves novas
-  nos ARBs `en/pt/es`; teste de widget novo; a posição no compasso viaja no DTO
-  mas ainda não é desenhada e a abstenção segue implícita na ausência de acorde.
+  confiança < 0,10) e o modo avançado mostra a posição `@3&`/`@2`/… do início
+  (`posicao_compasso`, 1-based) e o chip `antecipado/atrasado X tatum` quando
+  `|deslocamento| ≥ 0,25`; 5 chaves novas nos ARBs `en/pt/es`; testes de widget
+  cobrindo grade, posição e offset. **Abstenção explícita**: `aplicar_portao_harmonico`
+  agora devolve também `Report.abstencoes` (`AbstencaoSegment {inicio_s, fim_s,
+  motivo}` — trechos 40–250 Hz abaixo de 0,18 por ≥0,20 s com o relógio
+  preservado), expostos em `ResumoAnalise.abstencoes`/`AbstencaoResumo` e
+  desenhados no modo avançado como “sem acorde (instrumental/solo)” com o
+  intervalo; 1 chave ARB nova (`audioImportAbstencao`). Testes novos/atualizados
+  no motor, ponte e widget.
 - **F4 parcial — cores na camada avançada**: `chords::extensoes` agora também
   devolve, para tríades `Maior`/`Menor`, as cores (9ª=2, 11ª=5, 6ª=9, 7ª=10/11)
   com evidência sustentada no croma a partir de `LIMIAR_COR_MIN = 0,35`
@@ -454,5 +460,4 @@ golden set por performance (beat-a-tatum) e calibração da confiança da grade
 como probabilidade; a evidência de cor no croma do mix é densa (96/112 acordes
 no Hillsong ao vivo com alguma cor, 56 com sobrevivente), e a métrica de
 permanência segue sensível a trechos de arranjo divergente (estúdio do
-Hillsong). Na tela, a abstenção é ausência de acorde (não há marcador de
-“solo/instrumental”) e `posicao_compasso` ainda não é exibida.
+Hillsong).

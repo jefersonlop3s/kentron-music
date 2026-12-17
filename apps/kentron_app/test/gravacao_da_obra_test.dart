@@ -31,6 +31,7 @@ ResumoAnalise _resumo() => ResumoAnalise(
   ),
   consenso: true,
   tercaCobertura: 0.7,
+  abstencoes: const <AbstencaoResumo>[],
         acordes: const <TrechoAcorde>[],
   secoes: const <SecaoAnalise>[],
   dynamics: const DynamicsResumo(lufs: -14, lraLu: 6, picoDbfs: -1),

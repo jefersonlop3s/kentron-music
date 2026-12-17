@@ -160,11 +160,11 @@ fn aplicar_portao_harmonico(
     banda: &[f32],
     mediana: f32,
     fps: f32,
-) -> Vec<chords::ChordSegment> {
+) -> (Vec<chords::ChordSegment>, Vec<report::AbstencaoSegment>) {
     const LIMIAR: f32 = 0.18;
     const MINIMO_S: f32 = 0.20;
     if mediana <= f32::EPSILON || banda.is_empty() || fps <= 0.0 {
-        return chords;
+        return (chords, Vec::new());
     }
     // Suporte suavizado (~0,35 s) para não cortar em um vale de bumbo.
     let raio = ((0.18 * fps).round() as usize).max(1);
@@ -176,6 +176,7 @@ fn aplicar_portao_harmonico(
         *ativo = media / mediana >= LIMIAR;
     }
     let mut saida = Vec::with_capacity(chords.len());
+    let mut abstencoes: Vec<report::AbstencaoSegment> = Vec::new();
     let original = chords.clone();
     for trecho in chords {
         let i0 = ((trecho.inicio_s * fps).floor() as usize).min(banda.len());
@@ -183,16 +184,31 @@ fn aplicar_portao_harmonico(
         if i0 >= i1 {
             continue;
         }
-        let mut inicio: Option<usize> = None;
+        let mut inicio_ativo: Option<usize> = None;
+        let mut inicio_inativo: Option<usize> = None;
         for (i, &ativo) in suporte
             .iter()
             .enumerate()
             .skip(i0)
             .take(i1.saturating_sub(i0))
         {
-            match (ativo, inicio) {
-                (true, None) => inicio = Some(i),
-                (false, Some(ini)) => {
+            if ativo {
+                if let Some(ini) = inicio_inativo.take() {
+                    let ini_s = (ini as f32 / fps).max(trecho.inicio_s);
+                    let fim_s = (i as f32 / fps).min(trecho.fim_s);
+                    if fim_s - ini_s >= MINIMO_S {
+                        abstencoes.push(report::AbstencaoSegment {
+                            inicio_s: ini_s,
+                            fim_s,
+                            motivo: "sem suporte harmônico no grave (solo/breakdown)".to_owned(),
+                        });
+                    }
+                }
+                if inicio_ativo.is_none() {
+                    inicio_ativo = Some(i);
+                }
+            } else {
+                if let Some(ini) = inicio_ativo.take() {
                     let ini_s = (ini as f32 / fps).max(trecho.inicio_s);
                     let fim_s = (i as f32 / fps).min(trecho.fim_s);
                     if fim_s - ini_s >= MINIMO_S {
@@ -201,23 +217,52 @@ fn aplicar_portao_harmonico(
                         parte.fim_s = fim_s;
                         saida.push(parte);
                     }
-                    inicio = None;
                 }
-                _ => {}
+                if inicio_inativo.is_none() {
+                    inicio_inativo = Some(i);
+                }
             }
         }
-        if let Some(ini) = inicio {
-            let ini_s = (ini as f32 / fps).max(trecho.inicio_s);
-            let fim_s = trecho.fim_s;
-            if fim_s - ini_s >= MINIMO_S {
-                let mut parte = trecho.clone();
-                parte.inicio_s = ini_s;
-                parte.fim_s = fim_s;
-                saida.push(parte);
+        for (inicio, ativo) in [(inicio_ativo, true), (inicio_inativo, false)] {
+            if let Some(ini) = inicio {
+                let ini_s = (ini as f32 / fps).max(trecho.inicio_s);
+                let fim_s = trecho.fim_s;
+                if fim_s - ini_s >= MINIMO_S {
+                    if ativo {
+                        let mut parte = trecho.clone();
+                        parte.inicio_s = ini_s;
+                        parte.fim_s = fim_s;
+                        saida.push(parte);
+                    } else {
+                        abstencoes.push(report::AbstencaoSegment {
+                            inicio_s: ini_s,
+                            fim_s,
+                            motivo: "sem suporte harmônico no grave (solo/breakdown)".to_owned(),
+                        });
+                    }
+                }
             }
         }
     }
-    if saida.is_empty() { original } else { saida }
+    if saida.is_empty() {
+        return (original, Vec::new());
+    }
+    // Junta abstenções contíguas/sobrepostas de trechos de acorde vizinhos.
+    abstencoes.sort_by(|a, b| {
+        a.inicio_s
+            .partial_cmp(&b.inicio_s)
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
+    let mut juntas: Vec<report::AbstencaoSegment> = Vec::new();
+    for a in abstencoes {
+        match juntas.last_mut() {
+            Some(ultimo) if a.inicio_s <= ultimo.fim_s + 0.05 => {
+                ultimo.fim_s = ultimo.fim_s.max(a.fim_s);
+            }
+            _ => juntas.push(a),
+        }
+    }
+    (saida, juntas)
 }
 
 /// Analisa o áudio e devolve o relatório completo.
@@ -392,8 +437,12 @@ pub fn analyze_com_com_audio(
     // abstém do acorde preservando o relógio — não inventa `Bm` a partir da
     // linha do solo. O portão corta o trecho sem suporte e mantém o resto.
     let fps_espectro = spectro.quadros_por_segundo(audio.taxa).max(1.0);
+    let mut abstencoes: Vec<report::AbstencaoSegment> = Vec::new();
     if popular {
-        chords = aplicar_portao_harmonico(chords, &banda_baixo, mediana_banda, fps_espectro);
+        let (novos, abst) =
+            aplicar_portao_harmonico(chords, &banda_baixo, mediana_banda, fps_espectro);
+        chords = novos;
+        abstencoes = abst;
     }
     // Preserva o onset expressivo na grade (posição no compasso e offset em
     // fração de tatum) — a cifra pode arredondar para a sílaba, mas o dado não é
@@ -607,6 +656,7 @@ pub fn analyze_com_com_audio(
         stems,
         compasso,
         grade_ritmica,
+        abstencoes,
         textura,
         sections,
         cauda,
@@ -719,7 +769,8 @@ mod tests {
         for v in &mut banda[100..300] {
             *v = 0.01;
         }
-        let saida = aplicar_portao_harmonico(vec![trecho_simples(0.0, 4.0)], &banda, 1.0, 100.0);
+        let (saida, abstencoes) =
+            aplicar_portao_harmonico(vec![trecho_simples(0.0, 4.0)], &banda, 1.0, 100.0);
         assert!(
             !saida.is_empty(),
             "precisa preservar os trechos com suporte"
@@ -730,5 +781,11 @@ mod tests {
         );
         assert!(saida.iter().any(|t| t.inicio_s < 0.1));
         assert!(saida.iter().any(|t| t.fim_s > 3.9));
+        assert!(
+            abstencoes
+                .iter()
+                .any(|a| a.inicio_s <= 1.5 && a.fim_s >= 2.5),
+            "o solo tem de virar abstenção explícita: {abstencoes:?}"
+        );
     }
 }

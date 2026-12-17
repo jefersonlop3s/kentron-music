@@ -2160,6 +2160,12 @@ class _ResumoDaAnalise extends StatelessWidget {
                                           : cores.outline,
                                     ),
                               ),
+                            if (a.posicaoCompasso != null)
+                              Text(
+                                '@${_posicaoNoCompasso(a.posicaoCompasso!)}',
+                                style: Theme.of(context).textTheme.bodySmall
+                                    ?.copyWith(color: cores.outline),
+                              ),
                             if (a.deslocamentoTatum != null &&
                                 a.deslocamentoTatum!.abs() >= 0.25)
                               Text(
@@ -2178,6 +2184,27 @@ class _ResumoDaAnalise extends StatelessWidget {
                           ],
                         ),
                       ),
+                    ],
+                  ),
+                ),
+              if (resumo.abstencoes.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6, left: 52),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        l10n.audioImportAbstencao,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: cores.outline,
+                        ),
+                      ),
+                      for (final a in resumo.abstencoes)
+                        Text(
+                          '${_minutoSegundo(a.inicioS)}–${_minutoSegundo(a.fimS)}',
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: cores.outline),
+                        ),
                     ],
                   ),
                 ),
@@ -2478,6 +2505,18 @@ const _grausRomanos = <String>[
 ];
 
 String _grauRomano(int grau) => _grausRomanos[grau % 12];
+
+/// Posição no compasso em linguagem de cifra: 0 = tempo 1; 0,5 = 1&; 2,5 = 3&.
+/// Outras frações mostram o decimal (`3+0.33`) sem inventar subdivisão.
+String _posicaoNoCompasso(double posicao) {
+  final batida = posicao.floor() + 1;
+  final fracao = posicao - posicao.floor();
+  if (fracao < 0.125) return '$batida';
+  if ((fracao - 0.25).abs() < 0.125) return '${batida}e';
+  if ((fracao - 0.5).abs() < 0.125) return '$batida&';
+  if ((fracao - 0.75).abs() < 0.125) return '${batida}a';
+  return '$batida+$fracao';
+}
 
 /// `m:ss` do tempo do acorde.
 String _minutoSegundo(double segundos) {

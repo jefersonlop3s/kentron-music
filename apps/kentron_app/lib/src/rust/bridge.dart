@@ -9,7 +9,7 @@ import 'revisoes.dart';
 
 // These functions are ignored because they are not marked as `pub`: `agrupar_em`, `aviso_de_cordas`, `aviso_de_teclado`, `aviso_por_familia`, `biblioteca_atual`, `bundle_gravado`, `caixa_de_titulo`, `calibrar_publico`, `caminho_da_analise`, `caminho_do_modelo_whisper`, `caminho_dos_pesos`, `chordpro_da_analise`, `com_time`, `compor_titulo`, `conferir_modelo_whisper`, `conferir_pesos`, `descrever_modelo`, `detail`, `disponivel_bytes_impl`, `disponivel_bytes`, `evento`, `execucao_da_entrada`, `familia_do_arquivo`, `forcar_compasso`, `ganhos_de_escuta`, `gravar_agenda`, `gravar_cifra_no_bundle`, `hash_do_arquivo`, `id_da_gravacao`, `id_de_arquivo`, `indice_atual`, `key_note`, `ler_agendas`, `lufs_do_arquivo`, `material_publico`, `opts_com_grafia`, `origem_da_terca`, `palavras_da_transcricao`, `promover_pesos`, `resumo_de_analise`, `rms_das_amostras`, `separar_com_separador`, `slug_do_titulo`, `song_key`, `stems_do_diretorio`, `summary_da_obra`, `summary_do_bundle`, `summary`, `titulo_da_cifra`, `titulo_de_exibicao`, `veredito_de_mix`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `AnaliseNoDisco`, `ManifestStems`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`
 
 /// Analisa um arquivo de áudio do usuário e devolve o resumo musical.
 ///
@@ -1026,6 +1026,32 @@ Future<LinksDaObra> definirLinksDaObra({
 /// Arquivo ilegível no disco.
 Future<LinksDaObra> linksDoAudio({required String caminho}) =>
     RustLib.instance.api.crateBridgeLinksDoAudio(caminho: caminho);
+
+/// Um trecho sem acorde por abstenção do motor (solo/breakdown sem suporte
+/// harmônico no grave), com o relógio preservado (ADR-0042).
+class AbstencaoResumo {
+  final double inicioS;
+  final double fimS;
+  final String motivo;
+
+  const AbstencaoResumo({
+    required this.inicioS,
+    required this.fimS,
+    required this.motivo,
+  });
+
+  @override
+  int get hashCode => inicioS.hashCode ^ fimS.hashCode ^ motivo.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is AbstencaoResumo &&
+          runtimeType == other.runtimeType &&
+          inicioS == other.inicioS &&
+          fimS == other.fimS &&
+          motivo == other.motivo;
+}
 
 /// O acorde no dicionário: as notas que o formam e as posições no braço.
 class AcordeComPosicoes {
@@ -3002,6 +3028,10 @@ class ResumoAnalise {
   /// A grade rítmica expressiva do perfil popular (ADR-0042). `None` em
   /// análise antiga/`default` preserva o histórico salvo.
   final GradeRitmicaResumo? gradeRitmica;
+
+  /// Trechos sem acorde por abstenção (solo/breakdown), com relógio. `default`
+  /// preserva análises salvas antes do campo.
+  final List<AbstencaoResumo> abstencoes;
   final List<TrechoAcorde> acordes;
   final List<SecaoAnalise> secoes;
   final DynamicsResumo dynamics;
@@ -3047,6 +3077,7 @@ class ResumoAnalise {
     required this.tercaCobertura,
     this.confronto,
     this.gradeRitmica,
+    required this.abstencoes,
     required this.acordes,
     required this.secoes,
     required this.dynamics,
@@ -3073,6 +3104,7 @@ class ResumoAnalise {
       tercaCobertura.hashCode ^
       confronto.hashCode ^
       gradeRitmica.hashCode ^
+      abstencoes.hashCode ^
       acordes.hashCode ^
       secoes.hashCode ^
       dynamics.hashCode ^
@@ -3101,6 +3133,7 @@ class ResumoAnalise {
           tercaCobertura == other.tercaCobertura &&
           confronto == other.confronto &&
           gradeRitmica == other.gradeRitmica &&
+          abstencoes == other.abstencoes &&
           acordes == other.acordes &&
           secoes == other.secoes &&
           dynamics == other.dynamics &&

@@ -74,6 +74,19 @@ pub struct BaixoSegment {
     pub tonalidade: f32,
 }
 
+/// Um trecho em que o motor **absteve** de acorde mantendo o relógio.
+///
+/// Existe para a tela dizer “sem acorde (instrumental/solo)” em vez de mostrar
+/// um acorde inventado ou um vão inexplicado: `aplicar_portao_harmonico` corta
+/// o trecho quando a energia 40–250 Hz fica abaixo do limiar.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct AbstencaoSegment {
+    pub inicio_s: f32,
+    pub fim_s: f32,
+    /// Por que o motor não nomeou acorde ali (texto legível para o músico).
+    pub motivo: String,
+}
+
 /// Relatório completo da música.
 #[derive(Debug, Clone, Serialize)]
 pub struct Report {
@@ -125,6 +138,10 @@ pub struct Report {
     /// percussão nem harmonia sustentam um pulso.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub grade_ritmica: Option<crate::compasso::GradeRitmica>,
+    /// Trechos sem acorde por abstenção (solo/breakdown sem suporte harmônico),
+    /// com o relógio preservado. Vazio em análises antigas/`default`.
+    #[serde(default)]
+    pub abstencoes: Vec<AbstencaoSegment>,
     pub sections: Vec<Section>,
     /// Textura **por trecho**: fração de energia percussiva (HPSS) e rótulo
     /// G/A/S. Validada contra os rótulos do dono (Spearman 0,95, n=14).

@@ -194,6 +194,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AbertoDoHost dco_decode_aberto_do_host(dynamic raw);
 
   @protected
+  AbstencaoResumo dco_decode_abstencao_resumo(dynamic raw);
+
+  @protected
   AcordeComPosicoes dco_decode_acorde_com_posicoes(dynamic raw);
 
   @protected
@@ -396,6 +399,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<String> dco_decode_list_String(dynamic raw);
+
+  @protected
+  List<AbstencaoResumo> dco_decode_list_abstencao_resumo(dynamic raw);
 
   @protected
   List<AcordeComPosicoes> dco_decode_list_acorde_com_posicoes(dynamic raw);
@@ -907,6 +913,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AbertoDoHost sse_decode_aberto_do_host(SseDeserializer deserializer);
 
   @protected
+  AbstencaoResumo sse_decode_abstencao_resumo(SseDeserializer deserializer);
+
+  @protected
   AcordeComPosicoes sse_decode_acorde_com_posicoes(
     SseDeserializer deserializer,
   );
@@ -1139,6 +1148,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<String> sse_decode_list_String(SseDeserializer deserializer);
+
+  @protected
+  List<AbstencaoResumo> sse_decode_list_abstencao_resumo(
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<AcordeComPosicoes> sse_decode_list_acorde_com_posicoes(
@@ -1768,6 +1782,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_aberto_do_host(AbertoDoHost self, SseSerializer serializer);
 
   @protected
+  void sse_encode_abstencao_resumo(
+    AbstencaoResumo self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_acorde_com_posicoes(
     AcordeComPosicoes self,
     SseSerializer serializer,
@@ -2067,6 +2087,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_list_String(List<String> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_abstencao_resumo(
+    List<AbstencaoResumo> self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_list_acorde_com_posicoes(

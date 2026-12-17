@@ -410,6 +410,7 @@
   "audioImportNoVersion": "no version (standalone)",
   "audioImportGrade": "expressive grid",
   "audioImportGradeWeak": "weak grid",
+  "audioImportAbstencao": "no chord (instrumental/solo)",
   "audioImportOffsetPush": "pushed {valor} tatum",
   "@audioImportOffsetPush": {
     "placeholders": {

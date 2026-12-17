@@ -5569,6 +5569,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  AbstencaoResumo dco_decode_abstencao_resumo(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return AbstencaoResumo(
+      inicioS: dco_decode_f_32(arr[0]),
+      fimS: dco_decode_f_32(arr[1]),
+      motivo: dco_decode_String(arr[2]),
+    );
+  }
+
+  @protected
   AcordeComPosicoes dco_decode_acorde_com_posicoes(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -6276,6 +6289,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   List<String> dco_decode_list_String(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_String).toList();
+  }
+
+  @protected
+  List<AbstencaoResumo> dco_decode_list_abstencao_resumo(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_abstencao_resumo).toList();
   }
 
   @protected
@@ -7110,8 +7129,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ResumoAnalise dco_decode_resumo_analise(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 22)
-      throw Exception('unexpected arr length: expect 22 but see ${arr.length}');
+    if (arr.length != 23)
+      throw Exception('unexpected arr length: expect 23 but see ${arr.length}');
     return ResumoAnalise(
       duracaoS: dco_decode_f_32(arr[0]),
       taxa: dco_decode_u_32(arr[1]),
@@ -7126,15 +7145,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       tercaCobertura: dco_decode_f_32(arr[10]),
       confronto: dco_decode_opt_box_autoadd_confronto_resumo(arr[11]),
       gradeRitmica: dco_decode_opt_box_autoadd_grade_ritmica_resumo(arr[12]),
-      acordes: dco_decode_list_trecho_acorde(arr[13]),
-      secoes: dco_decode_list_secao_analise(arr[14]),
-      dynamics: dco_decode_dynamics_resumo(arr[15]),
-      baixo: dco_decode_list_baixo_trecho(arr[16]),
-      linhaBaixo: dco_decode_list_nota_linha_baixo(arr[17]),
-      textura: dco_decode_list_textura_trecho_resumo(arr[18]),
-      motor: dco_decode_String(arr[19]),
-      hashEntrada: dco_decode_String(arr[20]),
-      metadados: dco_decode_Map_String_String_None(arr[21]),
+      abstencoes: dco_decode_list_abstencao_resumo(arr[13]),
+      acordes: dco_decode_list_trecho_acorde(arr[14]),
+      secoes: dco_decode_list_secao_analise(arr[15]),
+      dynamics: dco_decode_dynamics_resumo(arr[16]),
+      baixo: dco_decode_list_baixo_trecho(arr[17]),
+      linhaBaixo: dco_decode_list_nota_linha_baixo(arr[18]),
+      textura: dco_decode_list_textura_trecho_resumo(arr[19]),
+      motor: dco_decode_String(arr[20]),
+      hashEntrada: dco_decode_String(arr[21]),
+      metadados: dco_decode_Map_String_String_None(arr[22]),
     );
   }
 
@@ -7699,6 +7719,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       claro: var_claro,
       contador: var_contador,
       geracao: var_geracao,
+    );
+  }
+
+  @protected
+  AbstencaoResumo sse_decode_abstencao_resumo(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_inicioS = sse_decode_f_32(deserializer);
+    var var_fimS = sse_decode_f_32(deserializer);
+    var var_motivo = sse_decode_String(deserializer);
+    return AbstencaoResumo(
+      inicioS: var_inicioS,
+      fimS: var_fimS,
+      motivo: var_motivo,
     );
   }
 
@@ -8461,6 +8494,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var ans_ = <String>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(sse_decode_String(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<AbstencaoResumo> sse_decode_list_abstencao_resumo(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <AbstencaoResumo>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_abstencao_resumo(deserializer));
     }
     return ans_;
   }
@@ -9772,6 +9819,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_gradeRitmica = sse_decode_opt_box_autoadd_grade_ritmica_resumo(
       deserializer,
     );
+    var var_abstencoes = sse_decode_list_abstencao_resumo(deserializer);
     var var_acordes = sse_decode_list_trecho_acorde(deserializer);
     var var_secoes = sse_decode_list_secao_analise(deserializer);
     var var_dynamics = sse_decode_dynamics_resumo(deserializer);
@@ -9795,6 +9843,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       tercaCobertura: var_tercaCobertura,
       confronto: var_confronto,
       gradeRitmica: var_gradeRitmica,
+      abstencoes: var_abstencoes,
       acordes: var_acordes,
       secoes: var_secoes,
       dynamics: var_dynamics,
@@ -10443,6 +10492,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_abstencao_resumo(
+    AbstencaoResumo self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_f_32(self.inicioS, serializer);
+    sse_encode_f_32(self.fimS, serializer);
+    sse_encode_String(self.motivo, serializer);
+  }
+
+  @protected
   void sse_encode_acorde_com_posicoes(
     AcordeComPosicoes self,
     SseSerializer serializer,
@@ -11067,6 +11127,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
       sse_encode_String(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_abstencao_resumo(
+    List<AbstencaoResumo> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_abstencao_resumo(item, serializer);
     }
   }
 
@@ -12209,6 +12281,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       self.gradeRitmica,
       serializer,
     );
+    sse_encode_list_abstencao_resumo(self.abstencoes, serializer);
     sse_encode_list_trecho_acorde(self.acordes, serializer);
     sse_encode_list_secao_analise(self.secoes, serializer);
     sse_encode_dynamics_resumo(self.dynamics, serializer);

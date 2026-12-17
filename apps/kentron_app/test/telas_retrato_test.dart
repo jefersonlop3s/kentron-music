@@ -43,6 +43,7 @@ ResumoAnalise _resumo() => ResumoAnalise(
   ),
   consenso: true,
   tercaCobertura: 0.7,
+  abstencoes: const <AbstencaoResumo>[],
   acordes: const <TrechoAcorde>[
     TrechoAcorde(
       inicioS: 0,

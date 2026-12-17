@@ -116,6 +116,7 @@
   "audioImportNoVersion": "sem versão (avulso)",
   "audioImportGrade": "grade expressiva",
   "audioImportGradeWeak": "grade fraca",
+  "audioImportAbstencao": "sem acorde (instrumental/solo)",
   "audioImportOffsetPush": "antecipado {valor} tatum",
   "audioImportOffsetLate": "atrasado {valor} tatum",
   "libraryHasAudio": "áudio",

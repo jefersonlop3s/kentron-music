@@ -31,6 +31,7 @@ ResumoAnalise _resumo({
   EstimativaResumo? cadencia,
   bool consenso = true,
   GradeRitmicaResumo? grade,
+  List<AbstencaoResumo>? abstencoes,
   List<TrechoAcorde>? acordes,
   List<NotaLinhaBaixo>? linhaBaixo,
   List<TexturaTrechoResumo>? textura,
@@ -59,6 +60,7 @@ ResumoAnalise _resumo({
   consenso: consenso,
   tercaCobertura: 0.7,
   gradeRitmica: grade,
+  abstencoes: abstencoes ?? const <AbstencaoResumo>[],
   acordes:
       acordes ??
       const <TrechoAcorde>[
@@ -672,6 +674,13 @@ void main() {
                       deslocamentoTatum: -0.40,
                     ),
                   ],
+                  abstencoes: const <AbstencaoResumo>[
+                    AbstencaoResumo(
+                      inicioS: 4,
+                      fimS: 8,
+                      motivo: 'sem suporte harmônico no grave',
+                    ),
+                  ],
                 ),
               ),
             ]),
@@ -687,7 +696,10 @@ void main() {
 
     await tester.tap(find.text('modo avançado'));
     await tester.pumpAndSettle();
+    expect(find.text('@3&'), findsOneWidget);
     expect(find.textContaining('antecipado 0.40 tatum'), findsOneWidget);
+    expect(find.text('sem acorde (instrumental/solo)'), findsOneWidget);
+    expect(find.textContaining('0:04'), findsOneWidget);
   });
 
   // ── Persistência e vínculo (F1.3 / ADR-0025) ────────────────────────────
@@ -801,6 +813,7 @@ void main() {
                   ),
                   consenso: true,
                   tercaCobertura: 0.7,
+                  abstencoes: const <AbstencaoResumo>[],
                   acordes: const <TrechoAcorde>[],
                   secoes: const <SecaoAnalise>[],
                   dynamics: const DynamicsResumo(
@@ -945,6 +958,7 @@ void main() {
       ),
       consenso: true,
       tercaCobertura: 0.7,
+      abstencoes: const <AbstencaoResumo>[],
       acordes: const <TrechoAcorde>[],
       secoes: const <SecaoAnalise>[],
       dynamics: const DynamicsResumo(lufs: -14, lraLu: 6, picoDbfs: -1),
