@@ -52,48 +52,67 @@ class AncoraDaBanda implements TransporteDeSessao {
     int maximoPorEndereco = 6,
     LimitesDoOuvinte limites = const LimitesDoOuvinte(),
   }) async {
-    ServidorDePareamento? servidor;
-    final transporte = await TransporteDoLider.abrir(
-      host: host,
-      porta: porta,
-      aoPersistir: aoPersistir,
-      aoDecidirPedido: (decisao) async {
-        final aberto = servidor;
-        if (aberto == null) return;
-        await aberto.entregarDecisao(
-          pedidoId: decisao.pedido,
-          pedinte: decisao.pedinte,
-          resposta: decisao.bytes,
-          aprovado: decisao.aprovado,
-        );
-      },
-      aoRebaixar: () {
-        aoRebaixar?.call();
-        unawaited(servidor?.fechar());
-      },
-      toleranciaDoCondutor: toleranciaDoCondutor,
-      verificacaoDoCondutor: verificacaoDoCondutor,
-      reaberturaDoCofre: reaberturaDoCofre,
-      agora: agora,
-    );
-    try {
-      servidor = await ServidorDePareamento.abrir(
+    // Com porta 0 (testes), o UDP escolhe um efêmero e o TCP precisa do mesmo
+    // número. O TCP pode estar em TIME_WAIT ou ocupado por outra ponta da
+    // suíte; tenta outro par em vez de falhar na criação. Com porta fixa (o
+    // app) não há retry: a porta é a do QR/do firewall e falhar alto é o certo.
+    final tentativas = porta == 0 ? 10 : 1;
+    Object? ultimoErro;
+    StackTrace? ultimaPilha;
+    for (var tentativa = 0; tentativa < tentativas; tentativa++) {
+      ServidorDePareamento? servidor;
+      final transporte = await TransporteDoLider.abrir(
         host: host,
-        // O QR traz uma porta só: a do UDP da sessão é também a do TCP do pareamento.
-        porta: transporte.portaLocal,
-        agora: agora,
+        porta: porta,
         aoPersistir: aoPersistir,
-        aoEntrar: transporte.semear,
-        esperaDoAck: esperaDoAck,
-        maximoDeConexoes: maximoDeConexoes,
-        maximoPorEndereco: maximoPorEndereco,
-        limites: limites,
+        aoDecidirPedido: (decisao) async {
+          final aberto = servidor;
+          if (aberto == null) return;
+          await aberto.entregarDecisao(
+            pedidoId: decisao.pedido,
+            pedinte: decisao.pedinte,
+            resposta: decisao.bytes,
+            aprovado: decisao.aprovado,
+          );
+        },
+        aoRebaixar: () {
+          aoRebaixar?.call();
+          unawaited(servidor?.fechar());
+        },
+        toleranciaDoCondutor: toleranciaDoCondutor,
+        verificacaoDoCondutor: verificacaoDoCondutor,
+        // As chaves giram uma vez só; se o TCP falhar e houver nova tentativa,
+        // a rotação já foi persistida e não se repete.
+        reaberturaDoCofre: reaberturaDoCofre && tentativa == 0,
+        agora: agora,
       );
-    } on Object {
-      await transporte.fechar();
-      rethrow;
+      try {
+        servidor = await ServidorDePareamento.abrir(
+          host: host,
+          // O QR traz uma porta só: a do UDP da sessão é também a do TCP do pareamento.
+          porta: transporte.portaLocal,
+          agora: agora,
+          aoPersistir: aoPersistir,
+          aoEntrar: transporte.semear,
+          esperaDoAck: esperaDoAck,
+          maximoDeConexoes: maximoDeConexoes,
+          maximoPorEndereco: maximoPorEndereco,
+          limites: limites,
+        );
+        return AncoraDaBanda._(host, transporte, servidor, agora);
+      } on SocketException catch (erro, pilha) {
+        await transporte.fechar();
+        ultimoErro = erro;
+        ultimaPilha = pilha;
+        if (tentativa + 1 >= tentativas) {
+          Error.throwWithStackTrace(erro, pilha);
+        }
+      } on Object {
+        await transporte.fechar();
+        rethrow;
+      }
     }
-    return AncoraDaBanda._(host, transporte, servidor, agora);
+    Error.throwWithStackTrace(ultimoErro!, ultimaPilha!);
   }
 
   /// A porta (UDP da sessão e TCP do pareamento).
