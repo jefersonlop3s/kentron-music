@@ -36,6 +36,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🟢 Concluído recentemente
 
+### opencode/limpeza-de-branches — branches locais já integradas removidas (2026-12-17)
+- **Início**: 2026-12-17 23:17 (UTC) · **Última atualização**: 2026-12-17 23:17 (UTC)
+- **Repositórios**: app-music (`main` = `52a8579`) · **Branches**: removidas as 14 branches locais já integradas · **Worktrees**: nenhum alterado
+- **Demanda**: limpeza autorizada pelo dono das branches já integradas na `main`, incluindo a antiga do cline.
+- **Paths sob edição**: `.agents/agents_work.md` (somente).
+- **Feito**: removidas com `git branch -d` (nunca `-D`) `opencode/a2-nivel-downbeat`, `opencode/ajustes-hermetico-e-temp`, `opencode/doc-revalidacao`, `opencode/pendentes-autonomos`, `opencode/porta-ancora-retry`, `opencode/r4-a3-68-34-alternados`, `opencode/r4-a4-cinco-por-quatro`, `opencode/r4-b-notacao`, `opencode/r4-c-renderer`, `opencode/r4-take-five-real`, `opencode/r4-take-five-real-2`, `opencode/regua-recorte-harmonix`, `opencode/transporte-udp-reabre` e `opencode/vigia-do-condutor`. **Prova:** método 1 `git rev-list --count main..<branch>` = 0 para todas; método 2 `git branch --no-merged main` = 0 linhas; `git branch -d` aceitou todas. **Cline:** nenhuma branch `cline/*` existe local ou no remoto — `cline/1dce1` já tinha sido apagada em 2026-11-29 (registro no quadro); restam apenas 18 refs internas `refs/cline/checkpoints/*` (não são branches e não foram tocadas) e o worktree destacado `/private/tmp/kentron-old` (limpo, não é branch).
+- **Status**: concluído · **PRs**: nenhum.
+
 ### opencode/pendentes-autonomos — fechar pendências que não dependem do dono
 - **Início**: 2026-12-17 22:15 (UTC) · **Última atualização**: 2026-12-17 22:49 (UTC)
 - **Repositórios**: app-music (`main` = `6b6dc4e`) · **Branches**: `opencode/pendentes-autonomos` (integrada por fast-forward; branch local mantida até a limpeza autorizada) · **Worktrees**: nenhum
