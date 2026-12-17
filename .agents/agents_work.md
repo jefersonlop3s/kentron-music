@@ -27,6 +27,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### opencode/pendentes-autonomos — fechar pendências que não dependem do dono
+- **Início**: 2026-12-17 22:15 (UTC) · **Última atualização**: 2026-12-17 22:15 (UTC)
+- **Repositórios**: app-music · **Branches**: `opencode/pendentes-autonomos` · **Worktrees**: nenhum
+- **Demanda**: executar, com validação e registro, as pendências autônomas: ADR-0040 (h) corte/ordem de escrita, N-14/N-15 do pareamento, gates de licenças Dart e build APK debug arm64, dupla carga wasm_bindgen, e demais itens de código/UI/MIR sem insumo externo.
+- **Paths sob edição**: `crates/notation_bundle/**`, `crates/band_link/**`, `scripts/ci-local.sh`, `.githooks/**`, `apps/kentron_app/**`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`, `docs/insights/**`.
+- **Status**: em andamento — começando por ADR-0040 (h) e N-14/N-15.
+- **PRs**: nenhum.
+
 ### cline/1dce1 — Trilha 1: o compasso no leitor (mostrar/perguntar/gravar)
 - **Início**: 2026-11-26 21:09 (UTC) · **Última atualização**: 2026-11-29 20:27 (UTC)
 - **Repositórios**: `kentron-music` (`main` = `505ff65`) · **Branches**: `cline/1dce1` (**apagada**) · **Worktrees**: `~/.cline/worktrees/1dce1/app-music` (**removido**)
