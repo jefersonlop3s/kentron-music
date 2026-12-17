@@ -47,10 +47,7 @@ Future<String> lerArquivoDeCifra(String caminho) =>
     File(caminho).readAsString();
 
 /// O título da obra importada — o parser do núcleo decide (ChordPro ou MusicXML).
-Future<String> tituloDeCifra(
-  String texto, {
-  required bool musicXml,
-}) async {
+Future<String> tituloDeCifra(String texto, {required bool musicXml}) async {
   final resumo = musicXml
       ? await parseMusicxml(input: texto)
       : await parseSong(input: texto);
@@ -68,17 +65,35 @@ typedef CifraDaGravacao = ({
 });
 
 /// Gera a cifra da obra [id] a partir da análise já salva da gravação dela (chave
-/// = hash da entrada). Função de topo para o teste injetar um dublê.
-Future<CifraDaGravacao> gerarCifraDaGravacaoDaObra(String id) async {
-  final gravacao = await gravacaoDaObra(id);
+/// = hash da entrada). Os passos são injetáveis para o teste ser hermético (sem
+/// ponte nem disco); o padrão é a biblioteca real do app.
+Future<CifraDaGravacao> gerarCifraDaGravacaoDaObra(
+  String id, {
+  Future<GravacaoDaVersao?> Function(String id)? lerGravacao,
+  Future<AnaliseSalva?> Function({
+    required String baseDir,
+    required String hash,
+  })?
+  lerAnaliseSalva,
+  Future<ResultadoDaCifra> Function({
+    required String baseDir,
+    required String id,
+    required ResumoAnalise resumo,
+  })?
+  salvarCifra,
+}) async {
+  final gravacao = await (lerGravacao ?? gravacaoDaObra)(id);
   if (gravacao == null) {
     return (resultado: null, motivo: SemCifraDaGravacao.semGravacao);
   }
-  final salva = await lerAnalise(baseDir: bibliotecaDir(), hash: gravacao.hash);
+  final salva = await (lerAnaliseSalva ?? lerAnalise)(
+    baseDir: bibliotecaDir(),
+    hash: gravacao.hash,
+  );
   if (salva == null) {
     return (resultado: null, motivo: SemCifraDaGravacao.semAnalise);
   }
-  final resultado = await salvarCifraDaAnalise(
+  final resultado = await (salvarCifra ?? salvarCifraDaAnalise)(
     baseDir: bibliotecaDir(),
     id: id,
     resumo: salva.resumo,
@@ -123,7 +138,8 @@ class LibraryPage extends StatefulWidget {
 
   /// O título do arquivo (o id nasce dele). Injetável para o teste não chamar o
   /// parser do núcleo.
-  final Future<String> Function(String texto, {required bool musicXml}) tituloDe;
+  final Future<String> Function(String texto, {required bool musicXml})
+  tituloDe;
 
   /// O toque do aviso ("Voltar", "Usar a gerada") e a lista do histórico da cifra
   /// (ADR-0040); injetáveis para o teste não ir à ponte.
@@ -268,11 +284,7 @@ class _LibraryPageState extends State<LibraryPage> {
       final id = _idUnico(base.isEmpty ? 'cifra' : base);
       final diretorio = bibliotecaDir();
       if (ehMusicXml) {
-        await widget.salvarMusicXml(
-          baseDir: diretorio,
-          id: id,
-          fonte: texto,
-        );
+        await widget.salvarMusicXml(baseDir: diretorio, id: id, fonte: texto);
       } else {
         await widget.salvarCifra(
           baseDir: diretorio,
@@ -293,9 +305,7 @@ class _LibraryPageState extends State<LibraryPage> {
     } on Object catch (erro) {
       if (!mounted) return;
       mensageiro.showSnackBar(
-        SnackBar(
-          content: Text('${l10n.bibliotecaImportarFalhou} $erro'),
-        ),
+        SnackBar(content: Text('${l10n.bibliotecaImportarFalhou} $erro')),
       );
     }
   }
