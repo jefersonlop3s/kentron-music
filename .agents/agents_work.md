@@ -27,14 +27,6 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### opencode/pendentes-autonomos — fechar pendências que não dependem do dono
-- **Início**: 2026-12-17 22:15 (UTC) · **Última atualização**: 2026-12-17 22:15 (UTC)
-- **Repositórios**: app-music · **Branches**: `opencode/pendentes-autonomos` · **Worktrees**: nenhum
-- **Demanda**: executar, com validação e registro, as pendências autônomas: ADR-0040 (h) corte/ordem de escrita, N-14/N-15 do pareamento, gates de licenças Dart e build APK debug arm64, dupla carga wasm_bindgen, e demais itens de código/UI/MIR sem insumo externo.
-- **Paths sob edição**: `crates/notation_bundle/**`, `crates/band_link/**`, `scripts/ci-local.sh`, `.githooks/**`, `apps/kentron_app/**`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`, `docs/insights/**`.
-- **Status**: em andamento — começando por ADR-0040 (h) e N-14/N-15.
-- **PRs**: nenhum.
-
 ### cline/1dce1 — Trilha 1: o compasso no leitor (mostrar/perguntar/gravar)
 - **Início**: 2026-11-26 21:09 (UTC) · **Última atualização**: 2026-11-29 20:27 (UTC)
 - **Repositórios**: `kentron-music` (`main` = `505ff65`) · **Branches**: `cline/1dce1` (**apagada**) · **Worktrees**: `~/.cline/worktrees/1dce1/app-music` (**removido**)
@@ -43,6 +35,16 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: **encerrada pelo dono em 2026-11-29 — "não trabalharemos daqui"**; a demanda **segue aberta** e foi **liberada para outra sessão** (folha de decisões, item 12, 2026-11-27). · **PRs**: —
 
 ## 🟢 Concluído recentemente
+
+### opencode/pendentes-autonomos — fechar pendências que não dependem do dono
+- **Início**: 2026-12-17 22:15 (UTC) · **Última atualização**: 2026-12-17 22:49 (UTC)
+- **Repositórios**: app-music (`main` = `6b6dc4e`) · **Branches**: `opencode/pendentes-autonomos` (integrada por fast-forward; branch local mantida até a limpeza autorizada) · **Worktrees**: nenhum
+- **Demanda**: executar, com validação e registro, as pendências autônomas de código/CI/UI/motor sem insumo externo.
+- **Entregue**: `0cbb2e1` ADR-0040 (h) corte/ordem na poda da revisão em uso (manifesto intermediário; testes de corte e mutação); `c9b1fb5` gate de licenças Dart/Flutter (`tools/verificar_licencas_dart.py`, autoteste) e APK debug arm64 (`scripts/gate-apk-debug.sh`) no ci-local e pre-push (escopo apps/crates/core_l10n); `6dece52` dupla carga `wasm_bindgen` corrigida no `index.html`, `ponte_int64.dart` (BigInt no web × int no nativo) e build web compilando, e2e sem o erro fatal; `adb2242` N-17 cota por autor (16 entradas/128 KiB, 1/4 do teto) e N-19 limpeza ao remover/sair; `6b6dc4e` CHANGELOG/CONCLUSION/PENDING/ROADMAP/ADR-0039/0040/ADR-INDEX/E-006.
+- **Validação**: `scripts/ci-local.sh` completo verde (inclui cargo fmt/clippy/test workspace, cargo-deny, ARBs, l10n, docs, segurança, toolchain, Flutter analyze/test 873 verdes/5 pulados, licenças Dart e build APK debug arm64); `flutter build web --release` verde; `scripts/e2e-web.sh` carrega a página sem erros de página (o passo de clipboard falha por coordenadas antigas do roteiro, registrado).
+- **Aberto / limites**: N-14/N-15 seguem residuais informativos aceitos; o custo de abrir biblioteca com histórico num celular, o teto de oito pendentes por obra com cota por autor (ADR-0040 c), os itens com decisão do dono (ADR-0038, D2/D4, aparelhos físicos, material, Holyrics/VM, Authenticode) e "manter a minha" do evento em disco. Push não executado nesta rodada; `origin/main` segue em `d2ff9d5`.
+- **Status**: concluído — entregue, validado e integrado na main.
+- **PRs**: nenhum.
 
 ### opencode/doc-revalidacao — revalidação do PENDING, ROADMAP, AGENTS, CONCLUSION e quadro contra os commits (FECHADO)
 - **Início**: 2026-12-17 18:26 (UTC) · **Última atualização**: 2026-12-17 18:29 (UTC)
