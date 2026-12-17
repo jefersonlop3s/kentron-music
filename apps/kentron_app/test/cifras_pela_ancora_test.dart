@@ -104,8 +104,11 @@ void main() {
 
     test('a lista pagina e o cliente junta as páginas', () async {
       final ana = await a.entrar('Violão');
+      final beto = await a.entrar('Baixo');
       for (var i = 0; i < 30; i++) {
-        await ana.transporte.enviarCifra(
+        // Dois autores: cada um fica abaixo da cota por autor (16) e a lista
+        // passa de uma página (24).
+        await (i.isEven ? ana : beto).transporte.enviarCifra(
           tipo: TipoDeEnvio.obra,
           id: 'obra-$i',
           conteudo: _cho,
@@ -257,6 +260,31 @@ void main() {
         await intruso();
         expect(a.ancora.servidor.emQuarentena('127.0.0.1'), isTrue);
         expect(a.ancora.servidor.caixa.entradas, 0);
+      },
+    );
+
+    test(
+      'remover o músico tira da caixa o que ele tinha mandado (N-19)',
+      () async {
+        final ana = await a.entrar('Violão');
+        final beto = await a.entrar('Baixo');
+        await ana.transporte.enviarCifra(
+          tipo: TipoDeEnvio.obra,
+          id: 'santo-ana',
+          conteudo: _cho,
+        );
+        await beto.transporte.enviarCifra(
+          tipo: TipoDeEnvio.obra,
+          id: 'santo-beto',
+          conteudo: _cho,
+        );
+        expect(caixa().entradas, 2);
+
+        await a.ancora.removerMembro(ana.chave);
+        expect(caixa().desde(0).map((e) => e.autor).toList(), <String>[
+          beto.chave,
+        ]);
+        expect(caixa().bytes, utf8.encode(_cho).length);
       },
     );
 

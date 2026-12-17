@@ -10,8 +10,18 @@ import 'package:kentron_app/src/stage/pareamento_da_banda.dart'
 /// versão de outro autor e sempre diz **quem** mandou pela chave que selou.
 const _cho = '{title: Santo}\n[C]Santo, santo\n';
 
-CaixaDeCifras _caixa({int maxEntradas = 64, int maxBytes = 512 * 1024}) =>
-    CaixaDeCifras(maxEntradas: maxEntradas, maxBytes: maxBytes, agora: () => 7);
+CaixaDeCifras _caixa({
+  int maxEntradas = 64,
+  int maxBytes = 512 * 1024,
+  int? maxEntradasPorAutor,
+  int? maxBytesPorAutor,
+}) => CaixaDeCifras(
+  maxEntradas: maxEntradas,
+  maxBytes: maxBytes,
+  maxEntradasPorAutor: maxEntradasPorAutor,
+  maxBytesPorAutor: maxBytesPorAutor,
+  agora: () => 7,
+);
 
 void main() {
   group('o que a caixa aceita', () {
@@ -270,6 +280,115 @@ void main() {
     });
 
     test(
+      'a cota por autor não deixa um membro expulsar as cifras dos outros',
+      () {
+        // N-17: o teto global é 3 e a cota por autor é 2. Com o Beto primeiro,
+        // a quarta entrada da Ana não pode levar a do Beto: leva a mais antiga
+        // da própria Ana.
+        final caixa = _caixa(maxEntradas: 3, maxEntradasPorAutor: 2);
+        caixa.guardar(
+          autor: 'k-beto',
+          tipo: TipoDeEnvio.obra,
+          id: 'b1',
+          conteudo: _cho,
+        );
+        for (var i = 1; i <= 3; i++) {
+          caixa.guardar(
+            autor: 'k-ana',
+            tipo: TipoDeEnvio.obra,
+            id: 'a$i',
+            conteudo: _cho,
+          );
+        }
+        expect(caixa.entradas, 3);
+        expect(caixa.desde(0).map((e) => e.id).toList(), <String>[
+          'b1',
+          'a2',
+          'a3',
+        ]);
+        expect(
+          caixa.porN(2),
+          isNull,
+          reason: 'a1 saiu, foi a mais antiga da Ana',
+        );
+      },
+    );
+
+    test('a cota de bytes por autor também tira só do próprio autor', () {
+      final caixa = _caixa(
+        maxEntradas: 10,
+        maxBytes: 5000,
+        maxBytesPorAutor: 2000,
+      );
+      caixa.guardar(
+        autor: 'k-beto',
+        tipo: TipoDeEnvio.obra,
+        id: 'b1',
+        conteudo: 'b' * 1500,
+      );
+      for (var i = 1; i <= 3; i++) {
+        caixa.guardar(
+          autor: 'k-ana',
+          tipo: TipoDeEnvio.obra,
+          id: 'a$i',
+          conteudo: 'a' * 1000,
+        );
+      }
+      expect(caixa.porN(1), isNotNull, reason: 'a do Beto continua');
+      expect(caixa.desde(0).map((e) => '${e.autor}:${e.id}').toList(), <String>[
+        'k-beto:b1',
+        'k-ana:a2',
+        'k-ana:a3',
+      ]);
+      expect(caixa.bytes, 3500);
+    });
+
+    test('remover o autor tira as entradas dele e não mexe nas dos outros', () {
+      final caixa = _caixa();
+      caixa.guardar(
+        autor: 'k-ana',
+        tipo: TipoDeEnvio.obra,
+        id: 'a1',
+        conteudo: _cho,
+      );
+      caixa.guardar(
+        autor: 'k-beto',
+        tipo: TipoDeEnvio.obra,
+        id: 'b1',
+        conteudo: _cho,
+      );
+      caixa.guardar(
+        autor: 'k-ana',
+        tipo: TipoDeEnvio.evento,
+        id: 'a2',
+        conteudo: '{"nome":"Domingo"}',
+      );
+      final removidos = caixa.removerAutor('k-ana');
+      expect(removidos, 2);
+      expect(caixa.entradas, 1);
+      expect(caixa.desde(0).single.id, 'b1');
+      expect(caixa.bytes, utf8.encode(_cho).length);
+      expect(caixa.ultimo, 3, reason: 'a numeração não recua');
+      expect(caixa.removerAutor('k-ninguem'), 0);
+    });
+
+    test('removerAutoresFora poda quem saiu e preserva quem ficou', () {
+      final caixa = _caixa();
+      for (final autor in <String>['k-ana', 'k-beto', 'k-caio']) {
+        caixa.guardar(
+          autor: autor,
+          tipo: TipoDeEnvio.obra,
+          id: 'santo',
+          conteudo: _cho,
+        );
+      }
+      final removidos = caixa.removerAutoresFora(<String>{'k-beto'});
+      expect(removidos, 2);
+      expect(caixa.desde(0).map((e) => e.autor).toList(), <String>['k-beto']);
+      expect(caixa.bytes, utf8.encode(_cho).length);
+    });
+
+    test(
       'a numeração só cresce, mesmo depois de a caixa expulsar entradas',
       () {
         final caixa = _caixa(maxEntradas: 1);
@@ -457,9 +576,10 @@ void main() {
 
     test('a lista pagina e cada página cabe no quadro cifrado', () {
       final caixa = _caixa();
+      final autores = <String>['a' * 64, 'b' * 64, 'c' * 64, 'd' * 64];
       for (var i = 0; i < 64; i++) {
         caixa.guardar(
-          autor: 'f' * 64,
+          autor: autores[i % autores.length],
           tipo: TipoDeEnvio.evento,
           id: '${'x' * 90}${i.toString().padLeft(6, '0')}',
           conteudo: '{"i":$i}',

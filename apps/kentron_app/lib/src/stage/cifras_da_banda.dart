@@ -20,6 +20,20 @@ const int quadroDeCifraMaximo = 15 * 1024;
 const int caixaMaximaDeEntradas = 64;
 const int caixaMaximaDeBytes = 512 * 1024;
 
+/// Cota por autor (N-17 da auditoria do envio à banda; ADR-0040 ponto c):
+/// um membro aprovado não pode encher a caixa e expulsar as cifras dos outros.
+/// Cada autor ocupa no máximo um quarto da caixa; ao passar disso, saem as
+/// entradas **dele** mais antigas, nunca as de outro. Caixas pequenas de teste
+/// têm a cota limitada pelo próprio teto total.
+const int caixaMaximaDeEntradasPorAutor = 16;
+const int caixaMaximaDeBytesPorAutor = 128 * 1024;
+
+int _cota(int? pedida, int total, int padrao) {
+  final valor = pedida ?? padrao;
+  if (valor <= 0) return total == 0 ? 1 : total;
+  return valor > total ? total : valor;
+}
+
 /// Quantas entradas uma resposta de lista carrega. A caixa guarda mais que isso
 /// e cada resumo tem uns 240 bytes no pior caso: a lista **pagina**, para nunca
 /// passar do quadro cifrado.
@@ -439,9 +453,21 @@ class CaixaDeCifras {
   CaixaDeCifras({
     this.maxEntradas = caixaMaximaDeEntradas,
     this.maxBytes = caixaMaximaDeBytes,
+    int? maxEntradasPorAutor,
+    int? maxBytesPorAutor,
     int Function()? agora,
     String? id,
-  }) : _agora = agora ?? (() => DateTime.now().millisecondsSinceEpoch),
+  }) : maxEntradasPorAutor = _cota(
+         maxEntradasPorAutor,
+         maxEntradas,
+         caixaMaximaDeEntradasPorAutor,
+       ),
+       maxBytesPorAutor = _cota(
+         maxBytesPorAutor,
+         maxBytes,
+         caixaMaximaDeBytesPorAutor,
+       ),
+       _agora = agora ?? (() => DateTime.now().millisecondsSinceEpoch),
        id = id ?? _novoIdDeCaixa();
 
   /// Identifica **esta** caixa: uma âncora nova, uma caixa nova.
@@ -449,6 +475,8 @@ class CaixaDeCifras {
 
   final int maxEntradas;
   final int maxBytes;
+  final int maxEntradasPorAutor;
+  final int maxBytesPorAutor;
   final int Function() _agora;
 
   final List<EnvioDeCifra> _itens = <EnvioDeCifra>[];
@@ -504,10 +532,58 @@ class CaixaDeCifras {
       ),
     );
     _bytes += tamanho;
+    _aplicarLimites(autor);
+    return RespostaDoEnvio.guardado(_ultimo);
+  }
+
+  bool _excedeCota(String autor) {
+    var entradas = 0;
+    var bytes = 0;
+    for (final EnvioDeCifra item in _itens) {
+      if (item.autor != autor) continue;
+      entradas++;
+      bytes += item.bytes;
+    }
+    return entradas > maxEntradasPorAutor || bytes > maxBytesPorAutor;
+  }
+
+  void _aplicarLimites(String autor) {
+    // Primeiro a cota de quem mandou: a sobrecarga dele não expulsa ninguém
+    // (N-17). Só depois o teto global, que é o último recurso da caixa.
+    while (_excedeCota(autor)) {
+      final i = _itens.indexWhere((e) => e.autor == autor);
+      if (i < 0) break;
+      _bytes -= _itens.removeAt(i).bytes;
+    }
     while (_itens.length > maxEntradas || _bytes > maxBytes) {
       _bytes -= _itens.removeAt(0).bytes;
     }
-    return RespostaDoEnvio.guardado(_ultimo);
+  }
+
+  /// Tira da caixa tudo o que [autor] mandou (N-19: remover o músico não deixa
+  /// as cifras dele na caixa para os outros buscarem). A numeração não recua.
+  int removerAutor(String autor) {
+    final antes = _itens.length;
+    _itens.removeWhere((e) {
+      if (e.autor != autor) return false;
+      _bytes -= e.bytes;
+      return true;
+    });
+    return antes - _itens.length;
+  }
+
+  /// Tira da caixa o que veio de quem não está mais em [ativos] (o mesmo que
+  /// [removerAutor] para vários autores de uma vez).
+  int removerAutoresFora(Set<String> ativos) {
+    final removidos = <String>{
+      for (final EnvioDeCifra e in _itens)
+        if (!ativos.contains(e.autor)) e.autor,
+    };
+    var total = 0;
+    for (final autor in removidos) {
+      total += removerAutor(autor);
+    }
+    return total;
   }
 
   /// As entradas com numeração **maior** que [n], da mais antiga para a nova.
