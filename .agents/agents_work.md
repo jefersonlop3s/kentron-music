@@ -27,12 +27,12 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### opencode/transporte-udp-reabre — GAP de código: transporte UDP pode ficar mudo após envio que falha
-- **Início**: 2026-12-17 16:18 (UTC) · **Última atualização**: 2026-12-17 16:18 (UTC)
-- **Repositórios**: app-music · **Branches**: `opencode/transporte-udp-reabre` · **Worktrees**: nenhum
-- **Demanda**: fechar o GAP de código do PENDING (2026-12-14): reproduzir numa das classes o soquete do Dart que cai depois de um `send` que falha e dar a `TransporteBroadcast` e `TransporteMulticast` o mesmo tratamento do `TransporteUnicast` (`onError`/`onDone` + reabertura na mesma porta), com prova nos dois sentidos; depois investigar o teste intermitente do relé se houver tempo.
-- **Paths sob edição**: `apps/kentron_app/lib/src/stage/sessao_mesh.dart`, `apps/kentron_app/test/sessao*test.dart`, `apps/kentron_app/test/mesh*test.dart`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`, `docs/insights/**`.
-- **Status**: em andamento — teste com soquete real primeiro (falha antes da correção); correção em `TransporteBroadcast`/`TransporteMulticast`; rodar testes/gates e atualizar registro.
+### opencode/ajustes-hermetico-e-temp — ADR-0040 (e) e (f): Ajustes hermético nos testes e pasta temporária imprevisível no Backup
+- **Início**: 2026-12-17 17:05 (UTC) · **Última atualização**: 2026-12-17 17:05 (UTC)
+- **Repositórios**: app-music · **Branches**: `opencode/ajustes-hermetico-e-temp` · **Worktrees**: nenhum
+- **Demanda**: fechar itens (e) e (f) do bloco aberto da ADR-0040: injetar a raiz em `AjustesPage` para os testes não lerem o `ajustes.json` do usuário, e trocar o nome de pasta temporária previsível da conferência do Backup por nome aleatório (N-28).
+- **Paths sob edição**: `apps/kentron_app/lib/src/stage/{ajustes_page,grafia,sistemas_de_notacao,aceitar_da_banda}.dart`, `apps/kentron_app/test/{ajustes_page,ajustes_da_banda,telas_retrato}_test.dart`, `crates/kentron_ffi/{Cargo.toml,src/backup.rs}`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`.
+- **Status**: em andamento — implementado e testado localmente (`flutter analyze` limpo, Flutter 864/5 pulados, `kentron_ffi` 212/1 ignorado, `cargo deny` ok); falta commit/integração e quadro.
 - **PRs**: nenhum.
 
 ### opencode/port-invariantes — invariantes e v2 no app
@@ -319,6 +319,14 @@ A sessão `cline/3ff0f` foi encerrada e está em "Concluído recentemente".
 - **Status**: **encerrada pelo dono em 2026-11-29 — "não trabalharemos daqui"**; a demanda **segue aberta** e foi **liberada para outra sessão** (folha de decisões, item 12, 2026-11-27). · **PRs**: —
 
 ## 🟢 Concluído recentemente
+
+### opencode/transporte-udp-reabre — GAP de código: transporte UDP pode ficar mudo após envio que falha (FECHADO)
+- **Início**: 2026-12-17 16:18 (UTC) · **Última atualização**: 2026-12-17 17:05 (UTC)
+- **Repositórios**: app-music · **Branches**: `opencode/transporte-udp-reabre` (integrada na `main` local em `f312d93`) · **Worktrees**: nenhum
+- **Demanda**: reproduzir o soquete do Dart que cai depois de um `send` que falha e dar a `TransporteBroadcast`/`TransporteMulticast` o mesmo tratamento do `TransporteUnicast`.
+- **Paths sob edição**: `apps/kentron_app/lib/src/stage/sessao_mesh.dart`, `apps/kentron_app/test/sessao_transporte_reabre_test.dart`, `docs/**`, `CHANGELOG.md`.
+- **Status**: **concluído e integrado na `main` local em `f312d93` (sem push).** As duas classes ouvem `onError`/`onDone` e reabrem o soquete na mesma porta (nova tentativa a cada 1 s); o broadcast remove o destino que falhou e recalcula endereços ao reabrir; o multicast retoma a escuta. Testes reais no macOS reproduzem a queda; desligando `_reabrir` por classe, o teste dela reprova (`Actual: []`). `flutter analyze` limpo, 863 testes (5 pulados) na integração. Limite: medido só no macOS. Detalhe na seção 8 do insight `2026-12-14-transporte-unicast-da-sessao-ao-vivo.md`.
+- **PRs**: nenhum.
 
 ### opencode/r4-take-five-real-2 — R4: razão grave, grade contínua (beat tracker) e spike ONNX de pitch polifônico (Basic Pitch)
 - **Início**: 2026-12-16 · **Última atualização**: 2026-12-17 13:47 (UTC)
