@@ -206,7 +206,7 @@ Feita em três camadas: o núcleo (`SongBundle::receber_da_banda`, `Historico::l
 - **Dois ou mais aparelhos de verdade**: o transporte cifrado dos testes é o da suíte, com um líder e um músico; nenhum aparelho foi ligado nesta fatia.
 - **A aparência** das telas novas e as traduções (11 chaves novas em pt, en e es, **sem revisão de nativo**; entram no item de revisão de traduções do PENDING).
 - **A pendente cuja cifra a banda deixou de oferecer**: o diálogo é o único lugar que a decide, e a tela do histórico não tem "manter a minha".
-- **Cota por autor** e limite de obras novas por par (N-17 e N-19, já no PENDING).
+- **Cota por autor** e limite de obras novas por par (N-17 e N-19, já no PENDING). **N-17/N-19 fecharam em 2026-12-17 na caixa de cifras da ADR-0039** (quota por autor e limpeza ao remover o músico); o teto de oito pendentes por obra (`LIMITE_DE_PENDENTES`) com cota por autor no histórico de revisões segue aberto.
 
 **Corrigido no caminho (pré-existente):** `salvarIdioma` reescrevia o `ajustes.json` só com o idioma, **apagando o sistema de notação, os acidentes e a opção nova**; passa a preservar as outras chaves (teste com os três).
 
@@ -249,3 +249,5 @@ Feita em `crates/kentron_ffi/src/backup.rs` (a conferência e o índice), `crate
 - Pedido do dono, 2026-12-15: "Precisamos de um método de versionamento de cifras", citando os dois itens do [PENDING](../PENDING.md): a cifra colada com título que já existe e a cifra gerada da análise de áudio.
 - Medido: `crates/kentron_ffi/src/bridge.rs` (`salvar_na_biblioteca`, `salvar_cifra_texto`, `salvar_cifra_da_analise`, `salvar_musicxml_na_biblioteca`, `editar_obra`); `apps/kentron_app/lib/src/stage/cifras_recebidas.dart` (a comparação por texto igual); `crates/notation_bundle/src/bundle_store.rs` (esquema 3, inventário e cadeia de migração).
 - [ADR-0039](0039-enviar-a-cifra-a-banda.md) §5 e o [PENDING](../PENDING.md): os limites do "manter a minha" e da cópia, que esta ADR dissolve.
+
+**Atualização 2026-12-17 — (h) corte/ordem fechado:** `save_bundle` grava um manifesto intermediário quando a gravação poda a revisão que era a em uso: ele ainda declara a revisão podada e seu arquivo (que continua em disco até a limpeza final), depois escreve o `song.cho` e só então o manifesto final. Um corte no intermediário deixa o texto antigo reconhecido no histórico; um corte depois do `song.cho` deixa o texto novo reconhecido; nenhum ponto deixa a leitura recusar a obra. Testes de unidade em `bundle_store.rs` simulam os três cortes e a mutação que desliga o intermediário reprova os dois primeiros. Segue aberto só o custo de abrir uma biblioteca com histórico num celular.
