@@ -1456,7 +1456,9 @@ fn escrever_depois_de_ler_e_escrever_de_novo_da_o_mesmo_texto() {
 
 // ── receber da banda (ADR-0040, fatia 4) ─────────────────────────────────────────────────
 
-use notation_bundle::revisao::{DadosDaBanda, LIMITE_DE_PENDENTES, Recebimento};
+use notation_bundle::revisao::{
+    DadosDaBanda, LIMITE_DE_PENDENTES, LIMITE_DE_PENDENTES_POR_AUTOR, Recebimento,
+};
 
 fn da_banda(autor: &str) -> DadosDaBanda {
     DadosDaBanda {
@@ -1766,24 +1768,93 @@ fn adotar_a_pendente_a_torna_a_em_uso_e_a_pergunta_nao_volta() {
 #[test]
 fn as_pendentes_tem_teto_e_saem_as_mais_antigas_sem_tocar_na_em_uso() {
     let mut b = obra_com_historico_do_musico();
-    let total = LIMITE_DE_PENDENTES + 3;
-    for n in 0..total {
-        b.receber_da_banda(&cifra(&format!("da banda {n}")), da_banda("chave-ana"))
+    // Dois autores, cada um abaixo da cota, enchem as oito vagas; a nona (da Ana)
+    // sai pela mais antiga do próprio autor, não pela cota nem pela em uso.
+    for n in 0..4 {
+        b.receber_da_banda(&cifra(&format!("da ana {n}")), da_banda("chave-ana"))
+            .expect("recebe");
+        b.receber_da_banda(&cifra(&format!("do beto {n}")), da_banda("chave-beto"))
             .expect("recebe");
     }
-
+    assert_eq!(b.historico().pendentes(), LIMITE_DE_PENDENTES);
+    b.receber_da_banda(&cifra("da ana 4"), da_banda("chave-ana"))
+        .expect("recebe");
     assert_eq!(b.historico().pendentes(), LIMITE_DE_PENDENTES);
     assert!(
-        b.historico().buscar(&rev_de("da banda 0")).is_none(),
-        "a mais antiga saiu"
+        b.historico().buscar(&rev_de("da ana 0")).is_none(),
+        "a mais antiga da Ana saiu"
     );
     assert!(
         b.historico()
-            .buscar(&rev_de(&format!("da banda {}", total - 1)))
+            .buscar(&rev_de(&format!("do beto {}", LIMITE_DE_PENDENTES / 2 - 1)))
             .is_some(),
-        "a mais nova ficou"
+        "as do Beto ficaram"
     );
     assert_eq!(b.historico().atual_rev(), Some(rev_de("dois").as_str()));
+}
+
+#[test]
+fn a_cota_por_autor_nao_deixa_um_par_expulsar_as_pendentes_dos_outros() {
+    let mut b = obra_com_historico_do_musico();
+    // A Ana manda mais que a cota de uma vez: só as mais antigas dela saem.
+    for n in 0..(LIMITE_DE_PENDENTES_POR_AUTOR + 2) {
+        b.receber_da_banda(&cifra(&format!("da ana {n}")), da_banda("chave-ana"))
+            .expect("recebe");
+    }
+    for n in 0..2 {
+        b.receber_da_banda(&cifra(&format!("do beto {n}")), da_banda("chave-beto"))
+            .expect("recebe");
+    }
+    for n in 6..8 {
+        b.receber_da_banda(&cifra(&format!("da ana {n}")), da_banda("chave-ana"))
+            .expect("recebe");
+    }
+    let pendentes: Vec<&str> = b
+        .historico()
+        .revisoes()
+        .iter()
+        .filter(|r| r.e_pendente())
+        .filter_map(|r| r.autor())
+        .collect();
+    assert_eq!(
+        pendentes.iter().filter(|a| **a == "chave-ana").count(),
+        LIMITE_DE_PENDENTES_POR_AUTOR,
+        "a Ana fica na cota"
+    );
+    assert_eq!(
+        pendentes.iter().filter(|a| **a == "chave-beto").count(),
+        2,
+        "as do Beto não foram expulsas"
+    );
+    assert!(
+        b.historico().buscar(&rev_de("da ana 0")).is_none(),
+        "as mais antigas da Ana saíram"
+    );
+    assert!(
+        b.historico().buscar(&rev_de("do beto 0")).is_some(),
+        "a oferta antiga do Beto ficou"
+    );
+}
+
+#[test]
+fn a_cota_por_autor_poupa_a_fixa_e_a_em_uso() {
+    let mut h = Historico::default();
+    let base = Revisao::nova(canonico(&cifra("base")), None, Origem::Digitada).expect("base");
+    h.registrar(base, Destino::Atual);
+    for n in 0..5 {
+        let r = Revisao::nova(canonico(&cifra(&format!("p{n}"))), None, Origem::Banda)
+            .expect("pendente")
+            .com_autor("chave-ana");
+        h.registrar(r, Destino::Pendente);
+    }
+    h.fixar(&rev_de("p0"), true).expect("fixa");
+
+    let saidas = h.limitar_pendentes(8, 2);
+
+    assert_eq!(saidas, 3);
+    assert!(h.buscar(&rev_de("p0")).is_some(), "a fixa fica");
+    assert!(h.buscar(&rev_de("p2")).is_none());
+    assert!(h.buscar(&rev_de("p4")).is_some(), "a mais nova fica");
 }
 
 #[test]
@@ -1798,7 +1869,7 @@ fn o_teto_das_pendentes_poupa_a_fixa() {
     }
     h.fixar(&rev_de("p0"), true).expect("fixa");
 
-    let saidas = h.limitar_pendentes(2);
+    let saidas = h.limitar_pendentes(2, usize::MAX);
 
     assert_eq!(saidas, 2);
     assert!(h.buscar(&rev_de("p0")).is_some(), "a fixa fica");
@@ -1822,7 +1893,7 @@ fn o_teto_das_pendentes_nao_leva_a_que_o_musico_ja_decidiu() {
         h.registrar(r, Destino::Pendente);
     }
 
-    let saidas = h.limitar_pendentes(2);
+    let saidas = h.limitar_pendentes(2, usize::MAX);
 
     assert_eq!(saidas, 2, "só as pendentes saem, até o teto");
     assert!(

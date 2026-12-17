@@ -17,8 +17,8 @@ use std::fmt;
 
 use crate::chordpro::{self, ChordProParser, Song};
 use crate::revisao::{
-    DadosDaBanda, Destino, Historico, LIMITE_DE_PENDENTES, NovaRevisao, Origem, Recebimento,
-    ResultadoDaRevisao, Revisao, hash_do_texto, rev_valida,
+    DadosDaBanda, Destino, Historico, LIMITE_DE_PENDENTES, LIMITE_DE_PENDENTES_POR_AUTOR,
+    NovaRevisao, Origem, Recebimento, ResultadoDaRevisao, Revisao, hash_do_texto, rev_valida,
 };
 
 /// A gravação de uma cifra da banda: o autor é o que quem chama garante (a chave autenticada),
@@ -758,7 +758,8 @@ impl SongBundle {
         };
         let gravacao = gravacao_da_banda(NovaRevisao::nova(Origem::Banda, destino), &dados, pai);
         self.gravar_revisao(cifra, gravacao)?;
-        self.historico.limitar_pendentes(LIMITE_DE_PENDENTES);
+        self.historico
+            .limitar_pendentes(LIMITE_DE_PENDENTES, LIMITE_DE_PENDENTES_POR_AUTOR);
         Ok(if sozinha {
             Recebimento::AtualizadaSozinha(rev)
         } else {

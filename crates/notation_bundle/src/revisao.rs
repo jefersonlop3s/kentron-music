@@ -27,6 +27,13 @@ pub const LIMITE_DE_REVISOES: usize = 20;
 /// encheria o histórico de quem nunca decide (ADR-0040, fatia 4).
 pub const LIMITE_DE_PENDENTES: usize = 8;
 
+/// Quantas revisões pendentes **de um mesmo autor** a obra guarda. Sem esta cota, um par
+/// com a chave da banda manda nove textos diferentes e empurra para fora as ofertas
+/// antigas dos outros (N-27 da auditoria da fatia 2; ADR-0040, ponto c). Metade do teto
+/// total garante que um autor não ocupe a obra inteira; ao passar, saem as pendentes
+/// dele mais antigas (nunca as de outro, nem a fixa).
+pub const LIMITE_DE_PENDENTES_POR_AUTOR: usize = 4;
+
 /// De onde veio uma revisão.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Origem {
@@ -401,12 +408,31 @@ impl Historico {
         self.revisoes.iter().filter(|r| r.pendente).count()
     }
 
-    /// Mantém no máximo `limite` revisões pendentes: as **mais antigas** pendentes (e não
-    /// fixas) saem. A poda comum protege toda pendente, e sem este teto uma banda que manda
-    /// uma versão por ensaio encheria o histórico de quem nunca decide. A em uso não é
-    /// pendente. Devolve quantas saíram.
-    pub fn limitar_pendentes(&mut self, limite: usize) -> usize {
+    /// Mantém no máximo `limite` revisões pendentes no total e `cota_por_autor` por autor.
+    ///
+    /// Primeiro a **cota por autor**: enquanto um autor passa de `cota_por_autor`, sai a
+    /// pendente mais antiga **dele** (nunca a de outro, a fixa ou a em uso). Depois o
+    /// **teto total**: se ainda passa de `limite`, sai a pendente mais antiga que não é
+    /// fixa. A poda comum protege toda pendente, e sem este teto uma banda que manda uma
+    /// versão por ensaio encheria o histórico de quem nunca decide; a cota impede que um
+    /// par ocupe as oito vagas e empurre as ofertas dos outros. A em uso não é pendente.
+    /// Devolve quantas saíram.
+    pub fn limitar_pendentes(&mut self, limite: usize, cota_por_autor: usize) -> usize {
         let mut saidas = 0;
+        while let Some(posicao) = self.revisoes.iter().enumerate().find_map(|(i, r)| {
+            if !r.pendente || r.fixa || self.atual.as_deref() == Some(r.rev.as_str()) {
+                return None;
+            }
+            let do_autor = self
+                .revisoes
+                .iter()
+                .filter(|outra| outra.pendente && outra.autor == r.autor)
+                .count();
+            (do_autor > cota_por_autor).then_some(i)
+        }) {
+            self.revisoes.remove(posicao);
+            saidas += 1;
+        }
         while self.pendentes() > limite {
             let Some(posicao) = self.revisoes.iter().position(|r| {
                 r.pendente && !r.fixa && self.atual.as_deref() != Some(r.rev.as_str())
