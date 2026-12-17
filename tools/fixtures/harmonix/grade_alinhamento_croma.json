@@ -1,0 +1,137 @@
+{
+ "fonte": "Harmonix Set (MIT) + download do YouTube; alinhamento de fase por inovação de croma",
+ "metodo": "tau em [0, barra) que maximiza a média da novidade positiva de croma (chroma_stft 22050/4096/1024) em torno dos downbeats anotados, busca de 10 ms; corrige só a fase relativa à barra, não o nível de beat",
+ "aviso": "Não é o DTW oficial do Harmonix (áudio original não distribuído). Mede contra o áudio baixado; use --sem-alinhamento para ver o cru.",
+ "faixas": {
+  "0001_12step": {
+   "barra_s": 2.1239,
+   "deslocamento_s": 1.1,
+   "contraste": 3.87
+  },
+  "0038_bringmetolife": {
+   "barra_s": 2.5264,
+   "deslocamento_s": 1.36,
+   "contraste": 2.2
+  },
+  "0067_deep": {
+   "barra_s": 1.0843,
+   "deslocamento_s": 0.39,
+   "contraste": 1.34
+  },
+  "0071_dirtypool": {
+   "barra_s": 1.2133,
+   "deslocamento_s": 0.53,
+   "contraste": 1.38
+  },
+  "0091_fellonblackdays": {
+   "barra_s": 3.5257,
+   "deslocamento_s": 2.3,
+   "contraste": 1.64
+  },
+  "0113_giveituptome": {
+   "barra_s": 2.5,
+   "deslocamento_s": 2.24,
+   "contraste": 3.9
+  },
+  "0116_goodies": {
+   "barra_s": 2.3529,
+   "deslocamento_s": 1.35,
+   "contraste": 4.64
+  },
+  "0276_texasflood": {
+   "barra_s": 2.069,
+   "deslocamento_s": 1.83,
+   "contraste": 1.29
+  },
+  "0328_youmakemefeeldc": {
+   "barra_s": 1.8182,
+   "deslocamento_s": 0.32,
+   "contraste": 3.31
+  },
+  "0330_50waystosaygoodbye": {
+   "barra_s": 1.7143,
+   "deslocamento_s": 1.27,
+   "contraste": 3.1
+  },
+  "0340_backintime": {
+   "barra_s": 1.8898,
+   "deslocamento_s": 1.63,
+   "contraste": 3.93
+  },
+  "0342_bangpop": {
+   "barra_s": 2.6013,
+   "deslocamento_s": 1.41,
+   "contraste": 3.38
+  },
+  "0344_beautifullife": {
+   "barra_s": 1.7778,
+   "deslocamento_s": 1.73,
+   "contraste": 4.92
+  },
+  "0348_blackout": {
+   "barra_s": 1.9512,
+   "deslocamento_s": 1.47,
+   "contraste": 4.62
+  },
+  "0362_crazygirl": {
+   "barra_s": 2.3841,
+   "deslocamento_s": 1.72,
+   "contraste": 2.8
+  },
+  "0368_dontwakemeup": {
+   "barra_s": 1.875,
+   "deslocamento_s": 1.32,
+   "contraste": 2.59
+  },
+  "0383_feelsoclose": {
+   "barra_s": 1.875,
+   "deslocamento_s": 1.03,
+   "contraste": 3.5
+  },
+  "0399_gotmygirls": {
+   "barra_s": 2.5263,
+   "deslocamento_s": 0.12,
+   "contraste": 4.05
+  },
+  "0538_you": {
+   "barra_s": 2.5263,
+   "deslocamento_s": 0.35,
+   "contraste": 3.85
+  },
+  "0565_americanhoney": {
+   "barra_s": 2.7907,
+   "deslocamento_s": 0.56,
+   "contraste": 3.35
+  },
+  "0651_doyouremember": {
+   "barra_s": 1.9064,
+   "deslocamento_s": 0.16,
+   "contraste": 2.99
+  },
+  "0711_heartheartheartbreak": {
+   "barra_s": 1.8462,
+   "deslocamento_s": 0.05,
+   "contraste": 2.7
+  },
+  "0751_inlovewithagirl": {
+   "barra_s": 2.963,
+   "deslocamento_s": 0.77,
+   "contraste": 3.09
+  },
+  "0827_needyounow": {
+   "barra_s": 2.2222,
+   "deslocamento_s": 1.91,
+   "contraste": 3.19
+  },
+  "0834_nosurprise": {
+   "barra_s": 2.5,
+   "deslocamento_s": 1.88,
+   "contraste": 2.7
+  },
+  "0868_puton": {
+   "barra_s": 1.7439,
+   "deslocamento_s": 0.65,
+   "contraste": 2.99
+  }
+ }
+}

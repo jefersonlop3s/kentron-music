@@ -174,9 +174,16 @@ python3 tools/regua_grade.py --faixa 0344_beautifullife \
 A saída traz batida F, downbeat F, tatum 1/2 **derivado** (todos ±70 ms), o
 comparativo do `Compasso` legado usado pela notação e a calibração medida do
 escore bruto (`confianca`) contra o evento "batida prevista a ≤70 ms de uma
-anotada": taxa-base, Brier, skill e ECE. **Limite medido:** o escore bruto não
-tem skill (AUC 0,475, ECE 0,266, Brier pior que a taxa-base); por isso a régua
-não transforma esse número em probabilidade. Detalhes e tabela por faixa no
+anotada": taxa-base, Brier, skill, ECE e AUC. **Alinhamento:** o download cru
+do YouTube tem silêncio/quadro de entrada diferente do original anotado (até
+~4 s); a régua aplica por padrão `grade_alinhamento_croma.json` (fase mod barra
+pela inovação de croma; gerado por `alinhar_harmonix_croma.py` com
+numpy+librosa, fora do `ci-local`). `--sem-alinhamento` mostra o cru. Números
+corrigidos (26 faixas com áudio): batida F **0,61**, downbeat **0,25**, tatum
+**0,83** (cru: 0,30/0,14/0,60). **Limite medido:** o escore bruto não tem
+skill (alinhado: Brier 0,550 × 0,239 da base, ECE 0,559, AUC 0,519); por isso
+a régua não transforma esse número em probabilidade. Detalhes, retratação dos
+casos do cru e tabela por faixa no
 [insight](../../docs/insights/2026-12-17-golden-set-beat-a-tatum-e-calibracao.md).
 
 ## Timbre do baixo (2026-12-04)

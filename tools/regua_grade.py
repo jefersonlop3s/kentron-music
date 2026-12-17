@@ -26,12 +26,17 @@ O que é medido (tolerância **±70 ms**, a janela padrão de avaliação de bat
 
 As anotações MIT estão em `tools/fixtures/harmonix/grade_golden.json`
 (30 faixas da seleção estratificada; o áudio continua fora do repositório,
-como manda a regra do projeto). Sem relatório ou sem anotação a régua **sai 2**
-em vez de inventar número.
+como manda a regra do projeto). O download cru do YouTube tem silêncio/quadro
+de entrada diferente do áudio original que o Harmonix anotou (até ~4 s), o que
+desloca a fase de batida/downbeat; por padrão a régua aplica o deslocamento de
+fase por inovação de croma de
+`tools/fixtures/harmonix/grade_alinhamento_croma.json` (fase relativa à barra;
+não resolve o nível de beat nem substitui o alinhamento DTW do conjunto).
+`--sem-alinhamento` mede o cru, para comparar.
 
 Uso:
     python3 tools/regua_grade.py --golden tools/fixtures/harmonix/grade_golden.json \
-        --relatorios /tmp/harmonix-rel
+        --relatorios /tmp/harmonix-rel [--alinhamento ARQ | --sem-alinhamento]
     python3 tools/regua_grade.py --golden ... --faixa 0344_beautifullife \
         --relatorio /tmp/harmonix-rel/0344_beautifullife.json
     python3 tools/regua_grade.py --autoteste
@@ -135,13 +140,19 @@ def compasso_legado_confiavel(compasso: dict) -> bool:
     )
 
 
-def avaliar_grade(relatorio: dict, faixa: dict) -> dict:
-    """Mede um relatório contra a anotação da faixa (sem inventar campo ausente)."""
+def avaliar_grade(relatorio: dict, faixa: dict, deslocamento_s: float = 0.0) -> dict:
+    """Mede um relatório contra a anotação da faixa (sem inventar campo ausente).
+
+    `deslocamento_s` desloca a **referência** (= anotação) para o tempo do
+    áudio baixado; é o ajuste de alinhamento do download, não do detector.
+    """
     grade = relatorio.get("grade_ritmica")
     if not isinstance(grade, dict):
         raise ValueError("relatório sem grade_ritmica")
     limite = float(faixa["duracao_s"]) if faixa.get("duracao_s") else None
-    batidas_ref = [(float(t), int(pos)) for t, pos in faixa.get("beats", [])]
+    batidas_ref = [
+        (float(t) + deslocamento_s, int(pos)) for t, pos in faixa.get("beats", [])
+    ]
     ref_batidas = [t for t, _ in batidas_ref]
     ref_down = [t for t, pos in batidas_ref if pos == 1]
 
@@ -178,6 +189,7 @@ def avaliar_grade(relatorio: dict, faixa: dict) -> dict:
     leg_metricas_batida = _metrica_f(ref_batidas, leg_batidas)
     leg_metricas_down = _metrica_f(ref_down, leg_down)
     return {
+        "alinhamento_s": deslocamento_s,
         "faixa": {
             "duracao_s": limite,
             "compasso_anotado": faixa.get("compasso"),
@@ -257,6 +269,7 @@ def resumir_calibracao(avaliados: list[tuple[str, dict]]) -> dict:
             "brier_base": 0.0,
             "skill": 0.0,
             "ece": 0.0,
+            "auc": 0.5,
             "faixas": [],
         }
     taxa_base = soma_y / n_total
@@ -288,6 +301,34 @@ def resumir_calibracao(avaliados: list[tuple[str, dict]]) -> dict:
                 "observado": observado,
             }
         )
+    # AUC por par (batida certa, batida errada) ponderado pela contagem prevista
+    # de cada faixa-faixa; empate conta 0,5. Mede discriminação, não calibração.
+    pontos = []
+    for _, r in avaliados:
+        c = min(1.0, max(0.0, float(r["grade"]["confianca"])))
+        n = int(r["calibracao"]["batidas_previstas"])
+        certas = int(r["calibracao"]["batidas_certas"])
+        if n > 0 and 0 < certas < n:
+            pontos.append((c, certas, n - certas))
+        elif n > 0 and certas == n:
+            pontos.append((c, n, 0))
+        elif n > 0:
+            pontos.append((c, 0, n))
+    num_auc = 0.0
+    den_auc = 0.0
+    for ci, pos_i, neg_i in pontos:
+        if pos_i == 0:
+            continue
+        for cj, pos_j, neg_j in pontos:
+            if neg_j == 0:
+                continue
+            peso = pos_i * neg_j
+            den_auc += peso
+            if ci > cj:
+                num_auc += peso
+            elif ci == cj:
+                num_auc += 0.5 * peso
+    auc = num_auc / den_auc if den_auc > 0.0 else 0.5
     skill = 1.0 - brier / brier_base if brier_base > 0.0 else 0.0
     return {
         "n_batidas": n_total,
@@ -296,6 +337,7 @@ def resumir_calibracao(avaliados: list[tuple[str, dict]]) -> dict:
         "brier_base": brier_base,
         "skill": skill,
         "ece": ece,
+        "auc": auc,
         "faixas": faixas,
     }
 
@@ -410,7 +452,8 @@ def imprimir_resumo(resumo: dict) -> None:
     print(
         f"calibração do escore bruto: {cal['n_batidas']} batida(s) prevista(s) · "
         f"taxa-base {cal['taxa_base']:.2f} · Brier {cal['brier']:.3f} "
-        f"(base {cal['brier_base']:.3f}, skill {cal['skill']:+.2f}) · ECE {cal['ece']:.3f}"
+        f"(base {cal['brier_base']:.3f}, skill {cal['skill']:+.2f}) · ECE {cal['ece']:.3f} · "
+        f"AUC {cal['auc']:.3f}"
     )
     for f in cal["faixas"]:
         if f["n"] == 0:
@@ -434,17 +477,40 @@ def carregar_golden(caminho: Path) -> dict:
     return dados
 
 
-def avaliar_faixa(golden: dict, faixa: str, relatorio_path: Path) -> dict:
+def carregar_alinhamento(caminho: Path) -> tuple[dict[str, float], dict]:
+    """Lê `grade_alinhamento_croma.json`: `{faixas: {id: {deslocamento_s}}}`."""
+    if not caminho.is_file():
+        raise FileNotFoundError(f"alinhamento ausente: {caminho}")
+    dados = json.loads(caminho.read_text(encoding="utf-8"))
+    faixas = dados.get("faixas") or {}
+    mapa: dict[str, float] = {}
+    for faixa, valor in faixas.items():
+        if isinstance(valor, dict):
+            mapa[faixa] = float(valor.get("deslocamento_s") or 0.0)
+        else:
+            mapa[faixa] = float(valor)
+    return mapa, dados
+
+
+def avaliar_faixa(
+    golden: dict,
+    faixa: str,
+    relatorio_path: Path,
+    deslocamento_s: float = 0.0,
+) -> dict:
     if faixa not in golden["faixas"]:
         raise KeyError(f"faixa {faixa} não está no golden")
     if not relatorio_path.is_file():
         raise FileNotFoundError(f"relatório ausente: {relatorio_path}")
     relatorio = json.loads(relatorio_path.read_text(encoding="utf-8"))
-    return avaliar_grade(relatorio, golden["faixas"][faixa])
+    return avaliar_grade(relatorio, golden["faixas"][faixa], deslocamento_s)
 
 
 def avaliar_lote(
-    golden: dict, dir_relatorios: Path, imprimir: bool = True
+    golden: dict,
+    dir_relatorios: Path,
+    imprimir: bool = True,
+    deslocamentos: dict[str, float] | None = None,
 ) -> tuple[list[tuple[str, dict]], int]:
     if not dir_relatorios.is_dir():
         raise FileNotFoundError(f"diretório de relatórios ausente: {dir_relatorios}")
@@ -456,7 +522,8 @@ def avaliar_lote(
             puladas += 1
             continue
         try:
-            r = avaliar_faixa(golden, faixa, caminho)
+            deslocamento = (deslocamentos or {}).get(faixa, 0.0)
+            r = avaliar_faixa(golden, faixa, caminho, deslocamento)
         except (json.JSONDecodeError, ValueError):
             puladas += 1
             continue
@@ -513,6 +580,10 @@ def autoteste() -> int:
     checar("batida certa preserva batida F 1", fase_errada["batidas"]["f"], 1.0)
     checar("fase errada zera downbeat", fase_errada["downbeats"]["f"], 0.0)
 
+    alinhada = avaliar_grade(relatorio(), faixa, deslocamento_s=0.2)
+    checar("deslocamento da referência em 200 ms zera batida", alinhada["batidas"]["f"], 0.0)
+    checar("alinhamento fica registrado", alinhada["alinhamento_s"], 0.2)
+
     sem_grade = avaliar_grade(relatorio(conf=0.0), faixa)
     checar("confiança zero não vira acerto mágico", sem_grade["grade"]["confianca"], 0.0)
 
@@ -545,6 +616,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--relatorios", help="diretório de relatórios JSON do mir")
     parser.add_argument("--faixa", help="id de uma faixa do golden")
     parser.add_argument("--relatorio", help="relatório JSON de uma faixa")
+    parser.add_argument(
+        "--alinhamento",
+        help="JSON de deslocamento de fase do download (default: fixture de croma)",
+    )
+    parser.add_argument(
+        "--sem-alinhamento",
+        action="store_true",
+        help="mede contra a anotação crua, sem corrigir o offset do download",
+    )
     parser.add_argument("--json", action="store_true", help="saída JSON")
     parser.add_argument("--autoteste", action="store_true")
     args = parser.parse_args(argv)
@@ -552,9 +632,23 @@ def main(argv: list[str] | None = None) -> int:
         return autoteste()
     try:
         golden = carregar_golden(Path(args.golden))
+        mapa_alinhamento: dict[str, float] = {}
+        meta_alinhamento: dict = {}
+        if not args.sem_alinhamento:
+            caminho_alinhamento = Path(
+                args.alinhamento
+                or (DIR_TOOLS / "fixtures" / "harmonix" / "grade_alinhamento_croma.json")
+            )
+            if caminho_alinhamento.is_file():
+                mapa_alinhamento, meta_alinhamento = carregar_alinhamento(
+                    caminho_alinhamento
+                )
         if args.relatorios:
             avaliados, puladas = avaliar_lote(
-                golden, Path(args.relatorios), imprimir=not args.json
+                golden,
+                Path(args.relatorios),
+                imprimir=not args.json,
+                deslocamentos=mapa_alinhamento,
             )
             if not avaliados:
                 print(
@@ -568,6 +662,7 @@ def main(argv: list[str] | None = None) -> int:
                     json.dumps(
                         {
                             "resumo": resumo,
+                            "alinhamento": meta_alinhamento,
                             "faixas": {f: r for f, r in avaliados},
                             "puladas": puladas,
                         },
@@ -579,7 +674,12 @@ def main(argv: list[str] | None = None) -> int:
                 imprimir_resumo(resumo)
             return 0
         if args.faixa and args.relatorio:
-            r = avaliar_faixa(golden, args.faixa, Path(args.relatorio))
+            r = avaliar_faixa(
+                golden,
+                args.faixa,
+                Path(args.relatorio),
+                mapa_alinhamento.get(args.faixa, 0.0),
+            )
             if args.json:
                 print(json.dumps({args.faixa: r}, ensure_ascii=False, indent=1))
             else:
