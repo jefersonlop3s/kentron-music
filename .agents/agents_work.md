@@ -27,6 +27,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### opencode/transporte-udp-reabre — GAP de código: transporte UDP pode ficar mudo após envio que falha
+- **Início**: 2026-12-17 16:18 (UTC) · **Última atualização**: 2026-12-17 16:18 (UTC)
+- **Repositórios**: app-music · **Branches**: `opencode/transporte-udp-reabre` · **Worktrees**: nenhum
+- **Demanda**: fechar o GAP de código do PENDING (2026-12-14): reproduzir numa das classes o soquete do Dart que cai depois de um `send` que falha e dar a `TransporteBroadcast` e `TransporteMulticast` o mesmo tratamento do `TransporteUnicast` (`onError`/`onDone` + reabertura na mesma porta), com prova nos dois sentidos; depois investigar o teste intermitente do relé se houver tempo.
+- **Paths sob edição**: `apps/kentron_app/lib/src/stage/sessao_mesh.dart`, `apps/kentron_app/test/sessao*test.dart`, `apps/kentron_app/test/mesh*test.dart`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`, `docs/insights/**`.
+- **Status**: em andamento — teste com soquete real primeiro (falha antes da correção); correção em `TransporteBroadcast`/`TransporteMulticast`; rodar testes/gates e atualizar registro.
+- **PRs**: nenhum.
+
 ### opencode/port-invariantes — invariantes e v2 no app
 - **Início**: 2026-12-13 18:52 (UTC) · **Última atualização**: 2026-12-13 19:05 (UTC)
 - **Repositórios**: app-music · **Branches**: `opencode/port-invariantes` · **Worktrees**: nenhum
