@@ -2,7 +2,7 @@
 
 ## R4 · ADR-0042 aceita e F1–F3 implantadas: grade expressiva da cozinha, detector em tatum e abstenção (2026-12-16)
 
-**Status:** 🟢 **F1–F3 implantadas e medidas em *Tudo é Teu* e Hillsong; F4 (cores/extensões e golden set por performance) segue aberto.** Aceite do dono: "ADR-0042 aceita".
+**Status:** 🟢 **F1–F3 implantadas e medidas em *Tudo é Teu* e Hillsong; golden set beat-a-tatum por performance entregue (26 faixas medidas); perfil clássico explicitado; calibração da confiança medida sem skill (bloqueada até novo sinal); notação segue no gate legado.** Aceite do dono: "ADR-0042 aceita".
 
 **O que entrou no núcleo:** `compasso::grade_ritmica`/`GradeRitmica` (batidas por DP com período local variável, tatum 1/2, compasso/fase/margem, bumbo 30–120 Hz + caixa 150–450 Hz, stem `drums.wav` quando disponível, fallback harmônico) e CLI `mir <audio> --grade-ritmica [--json]`; `chords::detect_triades_expressivo` (Viterbi ~0,093 s com bônus diatônico, prior métrico suave downbeat > tempo 3 > tempos > tatum > fora da grade **só na troca**, prior de raiz do baixo com gate `midi<=55` e `tonalidade>=0,12`, permanência 0,8, limpeza por tatum que rejeita passagem/flicker e preserva acorde no tempo 3/`3&`); `ChordSegment.posicao_compasso`/`deslocamento_tatum` (expressão preservada, não quantizada); `aplicar_portao_harmonico` em solo/breakdown (energia 40–250 Hz < 0,18 da mediana por ≥0,20 s — cortou o `Bm` do solo de *Tudo é Teu* em 174,5–181,9 s); `PerfilRepertorio::{Popular(default), Classico}` e `--repertorio popular|classico`; relatório com `grade_ritmica` e resumo; `tools/bench/validar_cifras.py` com **tolerante(±0,3 s)**, linha de grade e distribuição push/on/late.
 

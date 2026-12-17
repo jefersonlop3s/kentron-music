@@ -145,7 +145,9 @@ python3 tools/bench/validar_cifras.py \
 ```
 
 `--repertorio popular|classico` seleciona o perfil (ADR-0042); o padrão é
-`popular`. Medido em 2026-12-16 (138,7 s de *Tudo é Teu*): básico **71,1%**
+`popular` (`Report.perfil` registra qual regime rodou: `popular` usa a grade
+expressiva; `classico` é explícito sem priors populares — sem grade expressiva,
+sem posição/offset de tatum e sem o portão de abstenção por grave). Medido em 2026-12-16 (138,7 s de *Tudo é Teu*): básico **71,1%**
 contra cifras.com.br, **76,8%** contra CifraClub e **81,7%** contra bananacifras
 (centro 75,5 / 83,0 / 87,9%; sequência 82,4 / 87,1 / 90,3%; tolerante ±0,3 s
 78,7 / — / 90,3%). No Hillsong *Take It All*: estúdio 58,1% básico / 73,5%
@@ -154,6 +156,28 @@ Detalhes, referências excluídas (solo instrumental alucinado pelo ASR, pedal
 de B no arranjo do estúdio) e limites no
 [insight](../../docs/insights/2026-12-16-cifras-usadas-como-referencia-e-detector-de-triades.md)
 e na [ADR-0042](../../docs/adr/0042-tempo-expressivo-e-repertorio-popular.md).
+
+### Golden set beat-a-tatum do `GradeRitmica` (2026-12-17)
+
+`tools/regua_grade.py` mede o relógio expressivo contra as anotações humanas
+de batida/downbeat do Harmonix Set (MIT; `tools/fixtures/harmonix/grade_golden.json`),
+e roda `--autoteste` no `ci-local`. Com relatórios JSON gerados por
+`scripts/medir-harmonix.sh` (áudio cortado na duração anotada; 26 das 30 faixas
+têm áudio local nesta medição):
+
+```bash
+python3 tools/regua_grade.py --relatorios /tmp/harmonix-rel
+python3 tools/regua_grade.py --faixa 0344_beautifullife \
+    --relatorio /tmp/harmonix-rel/0344_beautifullife.json
+```
+
+A saída traz batida F, downbeat F, tatum 1/2 **derivado** (todos ±70 ms), o
+comparativo do `Compasso` legado usado pela notação e a calibração medida do
+escore bruto (`confianca`) contra o evento "batida prevista a ≤70 ms de uma
+anotada": taxa-base, Brier, skill e ECE. **Limite medido:** o escore bruto não
+tem skill (AUC 0,475, ECE 0,266, Brier pior que a taxa-base); por isso a régua
+não transforma esse número em probabilidade. Detalhes e tabela por faixa no
+[insight](../../docs/insights/2026-12-17-golden-set-beat-a-tatum-e-calibracao.md).
 
 ## Timbre do baixo (2026-12-04)
 

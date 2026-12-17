@@ -258,7 +258,9 @@ Alternativas rejeitadas para o primeiro incremento:
   solo mostra que o fallback harmônico continua necessário.
 - **Perfil clássico/erudito no mesmo modelo:** rejeitado por escopo — a
   decisão é popular/secular/gospel; o erudito tem outra verdade (partitura) e
-  não deve ser julgado pela régua expressiva popular.
+  não deve ser julgado pela régua expressiva popular. O `PerfilRepertorio::Classico`
+  é a explicitação do caminho sem priors populares (nota de 2026-12-17), não
+  um perfil erudito.
 
 ## Consequências
 
@@ -471,3 +473,46 @@ como probabilidade; a evidência de cor no croma do mix é densa (96/112 acordes
 no Hillsong ao vivo com alguma cor, 56 com sobrevivente), e a métrica de
 permanência segue sensível a trechos de arranjo divergente (estúdio do
 Hillsong).
+
+## Nota de execução — golden set beat-a-tatum, calibração, notação e perfil clássico (2026-12-17)
+
+**Golden set beat-a-tatum por performance (feito).** Entraram
+`tools/fixtures/harmonix/grade_golden.json` (anotações humanas de batida e
+downbeat do Harmonix Set, MIT, 30 faixas da seleção, sem áudio/letra/título) e
+`tools/regua_grade.py` (±70 ms; batida, downbeat, tatum 1/2 derivado do
+intervalo anotado e tabela de calibração; `--autoteste` de 15 checagens no
+`ci-local.sh`). Medido nas **26** faixas com áudio local e relatório cortado na
+duração anotada: batida F **0,30**, downbeat **0,14**, tatum derivado **0,60**.
+`confiável` (margem ≥ 0,06) seleciona 15/26: batida 0,29, downbeat 0,19; nas
+11 fracas: batida 0,31, downbeat 0,06 — o corte não separa batida e está
+invertido no tatum. Detalhe na tabela e nas definições em
+[insight 2026-12-17](../insights/2026-12-17-golden-set-beat-a-tatum-e-calibracao.md).
+
+**Calibração probabilística (medida e bloqueada).** O escore bruto
+`confianca` contra o evento "batida prevista a ≤70 ms de uma anotada" tem
+taxa-base 0,31, Brier 0,285 (base 0,215), skill −0,32, ECE 0,266 e AUC 0,475 —
+**sem skill preditivo**. Não é honesto publicar uma probabilidade calibrada a
+partir dele; a pendência muda para **construir um novo sinal de confiança**
+(fase/tempo/meter) e revalidar neste golden set antes de qualquer número
+probabilístico.
+
+**Compasso de notação (não migrar agora, com medição).** O gate legado
+(`Compasso::grade_confiavel()`) aceita 6/26, com batida F 0,22 e downbeat F
+0,01 nelas; a `GradeRitmica` aceita 15/26 com downbeat 0,19 — mais cobertura,
+mas ainda baixa, e o golden set expôs dois defeitos da grade: fase/tempo
+local (ex.: `0651` batida 0,00 × tatum 0,99; `0330` batida 0,86 × downbeat
+0,01) e o 6|8 lido como 3 tempos (metade da barra em `0362`). Decisão:
+`notacao::transcrever` continua sob o gate estrito legado até a `GradeRitmica`
+resolver fase/meter; a régua fica pronta para medir a migração.
+
+**Perfil clássico (explicitado).** `Report.perfil` publica o regime,
+`PerfilRepertorio::usa_priors_populares()` nomeia o corte, e o teste
+`classico_e_explicito_sem_grade_expressiva_nem_abstencao` prova que `Classico`
+mantém o detector por template/tom sem grade expressiva, sem
+`posicao_compasso`/`deslocamento_tatum` e sem abstenção por grave. Não é um
+analisador de partitura erudita; essa verdade própria (compasso formal, rubato
+alinhado à notação, polifonia) segue fora de escopo da ADR-0042.
+
+**Provas:** `regua_grade.py --autoteste` verde; `mir_engine` **317** (2
+ignorados), `kentron_ffi` **208** (1 ignorado), clippy/fmt/refs/ADR/docs
+limpos; Flutter inalterado nesta fatia (sem UI nova).

@@ -162,6 +162,12 @@ step "Régua do Harmonix Set: fronteiras, BPM, compasso e batida + prova negativ
 python3 tools/regua_estrutura.py --autoteste
 bash scripts/prova-regua-estrutura.sh
 
+step "Régua do GradeRitmica: beat-a-tatum por performance + calibração medida"
+# A Golden Set beat-a-tatum (Harmonix, anotações MIT; áudio local fora do repo)
+# mede o relógio expressivo por faixa, compara com o Compasso legado e prova que
+# o escore bruto de confiança ainda não tem skill — sem inventar probabilidade.
+python3 tools/regua_grade.py --autoteste
+
 step "Estrutura: novidade aprendida — prova do experimento (sentido negativo)"
 # O experimento completo (26 faixas, LOO) leva ~5 min e não roda aqui; o que roda
 # é o autoteste que prova a avaliação nos dois sentidos (sinal separável pontua

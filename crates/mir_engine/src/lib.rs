@@ -65,13 +65,26 @@ use wav::Audio;
 /// Perfil de repertório do motor (ADR-0042).
 ///
 /// `Popular` é o padrão do produto (secular/gospel): usa `GradeRitmica` e o
-/// detector expressivo. `Classico` fica como caminho legado isolado até haver
-/// perfil/regra próprios para erudito — não mistura priors populares.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+/// detector expressivo. `Classico` é um caminho explícito **sem priors
+/// populares** — mantém o detector de tríades por template/tom, o compasso
+/// legado e não aplica a grade expressiva nem o portão de abstenção por grave.
+/// Não é um analisador de partitura erudita: essa verdade (partitura como
+/// autoridade, compasso formal, rubato alinhado à notação) segue fora de escopo
+/// até um perfil próprio.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "lowercase")]
 pub enum PerfilRepertorio {
     #[default]
     Popular,
     Classico,
+}
+
+impl PerfilRepertorio {
+    /// `true` quando o perfil usa os priors expressivos do repertório popular.
+    #[must_use]
+    pub fn usa_priors_populares(self) -> bool {
+        matches!(self, Self::Popular)
+    }
 }
 
 /// Parâmetros da análise. O default é o que a CLI usa.
@@ -97,7 +110,8 @@ pub struct Opts {
     /// escala a armadura manda.
     pub acidentes: crate::chords::Acidentes,
     /// Perfil de repertório (ADR-0042). `Popular` é o default do produto;
-    /// `Classico` mantém o caminho anterior, sem grade expressiva popular.
+    /// `Classico` é o caminho explícito sem priors populares (sem grade
+    /// expressiva, sem posição/offset de tatum e sem o portão de abstenção).
     pub perfil_repertorio: PerfilRepertorio,
 }
 
@@ -334,7 +348,7 @@ pub fn analyze_com_com_audio(
     // como referência inicial e é ancorada na cozinha; o detector expressivo
     // usa batida/tatum/compasso como prior suave de fronteira, não como regra.
     let tempo = structure::estimate_tempo(spectro, audio.taxa);
-    let popular = opts.perfil_repertorio == PerfilRepertorio::Popular;
+    let popular = opts.perfil_repertorio.usa_priors_populares();
     let grade_ritmica = if popular {
         compasso::grade_ritmica(audio, tempo.bpm, drums_path)
     } else {
@@ -346,7 +360,8 @@ pub fn analyze_com_com_audio(
     // Com tom confiante no perfil popular, a cifra usa o detector expressivo
     // (ADR-0042: grade da cozinha, prior métrico suave, duração em tatum e
     // rejeição de passagem); sem grade ele cai no detector anterior. No perfil
-    // clássico legado, ou sem tom confiante, mantém o caminho anterior.
+    // clássico (sem priors populares), ou sem tom confiante, mantém o caminho
+    // anterior (template + tom).
     let mut chords = match (popular, tom_confiante(&tonalidade)) {
         (true, Some((tonica, menor))) => {
             let triades = chords::detect_triades_expressivo(
@@ -655,6 +670,7 @@ pub fn analyze_com_com_audio(
         percussao: bumbo_caixa,
         stems,
         compasso,
+        perfil: opts.perfil_repertorio,
         grade_ritmica,
         abstencoes,
         textura,

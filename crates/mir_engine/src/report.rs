@@ -133,9 +133,14 @@ pub struct Report {
     /// Compasso e tempo 1 (ADR-0014, bloco 5). `batidas_por_compasso = 0` quando
     /// não há evidência para decidir — ver `crate::compasso`.
     pub compasso: crate::compasso::Compasso,
+    /// Perfil de repertório efetivamente usado nesta análise (ADR-0042):
+    /// `popular` usa a grade expressiva e o detector expressivo; `classico` é
+    /// o caminho sem priors populares. Serializado para o relatório dizer qual
+    /// regime produziu os campos.
+    pub perfil: crate::PerfilRepertorio,
     /// Grade rítmica expressiva do perfil popular (ADR-0042): batidas, tatum,
     /// curva local de tempo e compasso ancorados na cozinha; `None` quando nem
-    /// percussão nem harmonia sustentam um pulso.
+    /// percussão nem harmonia sustentam um pulso (ou no perfil clássico).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub grade_ritmica: Option<crate::compasso::GradeRitmica>,
     /// Trechos sem acorde por abstenção (solo/breakdown sem suporte harmônico),
