@@ -490,6 +490,59 @@ pub fn caminho_da_revisao(rev: &str) -> String {
     format!("{REVISION_DIR}/{rev}.{REVISION_EXT}")
 }
 
+#[cfg(test)]
+thread_local! {
+    static CORTE_DE_TESTE: std::cell::Cell<Option<&'static str>> =
+        const { std::cell::Cell::new(None) };
+}
+
+/// Ponto de corte artificial só dos testes de unidade deste módulo: simula uma
+/// queda entre duas escritas sem lógica de produção. Fora de `cfg(test)` é no-op.
+#[cfg(test)]
+fn talvez_cortar(passo: &'static str) -> Result<(), StoreError> {
+    if CORTE_DE_TESTE.with(|c| c.get()) == Some(passo) {
+        return Err(StoreError::Io {
+            path: std::path::PathBuf::from("<corte-de-teste>"),
+            source: std::io::Error::other(format!("corte de teste em {passo}")),
+        });
+    }
+    Ok(())
+}
+
+#[cfg(not(test))]
+#[inline]
+fn talvez_cortar(_passo: &'static str) -> Result<(), StoreError> {
+    Ok(())
+}
+
+/// Se a revisão em uso do manifesto anterior vai sair do histórico nesta gravação,
+/// devolve um manifesto intermediário que ainda a declara: escrevê-lo antes do
+/// `song.cho` faz um corte entre os dois deixar o texto antigo ser reconhecido
+/// como outra revisão do histórico, em vez de a leitura recusar a obra.
+fn manifesto_intermediario(dir: &Path, manifesto: &BundleManifest) -> Option<BundleManifest> {
+    if !dir.join(MANIFEST_FILE).is_file() {
+        return None;
+    }
+    let anterior: BundleManifest =
+        parse_json_ate(&dir.join(MANIFEST_FILE), SCHEMA_VERSION_COM_HISTORICO).ok()?;
+    let rev_antiga = anterior.atual?;
+    if manifesto.revisoes.iter().any(|r| r.rev == rev_antiga) {
+        return None;
+    }
+    let entrada = anterior
+        .revisoes
+        .into_iter()
+        .find(|r| r.rev == rev_antiga)?;
+    let arquivo = caminho_da_revisao(&rev_antiga);
+    if manifesto.files.iter().any(|f| f == &arquivo) || !dir.join(&arquivo).is_file() {
+        return None;
+    }
+    let mut intermediario = manifesto.clone();
+    intermediario.files.push(arquivo);
+    intermediario.revisoes.insert(0, entrada);
+    Some(intermediario)
+}
+
 /// Writes a bundle into `dir`, creating the directory when needed.
 ///
 /// Returns the manifest that was written. `updated_at` is stored verbatim — the
@@ -515,6 +568,10 @@ pub fn caminho_da_revisao(rev: &str) -> String {
 /// the write order is revisions → manifest → `song.cho`: a save cut short leaves
 /// `song.cho` at the previous revision, which [`load_bundle`] recognises and takes
 /// as the one in use, instead of a manifest that points at text the reader never saw.
+/// When the save prunes the revision that was in use, the order is instead revisions
+/// → intermediate manifest (still declaring the pruned revision and file) →
+/// `song.cho` → final manifest: a cut at any of those points leaves a readable
+/// bundle, never a `song.cho` whose text no surviving revision explains.
 pub fn save_bundle(
     dir: &Path,
     bundle: &SongBundle,
@@ -606,9 +663,25 @@ pub fn save_bundle(
             })
             .collect(),
     };
-    write_json(&dir.join(MANIFEST_FILE), &manifest)?;
-    if !obra_nova {
+    let intermediario = if obra_nova {
+        None
+    } else {
+        manifesto_intermediario(dir, &manifest)
+    };
+    if let Some(intermediario) = &intermediario {
+        // A revisão em uso vai ser podada: grava um manifesto que ainda a
+        // declara, atualiza o song.cho e só então grava o manifesto final.
+        write_json(&dir.join(MANIFEST_FILE), intermediario)?;
+        talvez_cortar("intermediario")?;
         write_file(&dir.join(SONG_FILE), &cifra)?;
+        talvez_cortar("song_cho")?;
+        write_json(&dir.join(MANIFEST_FILE), &manifest)?;
+        talvez_cortar("manifesto_final")?;
+    } else {
+        write_json(&dir.join(MANIFEST_FILE), &manifest)?;
+        if !obra_nova {
+            write_file(&dir.join(SONG_FILE), &cifra)?;
+        }
     }
     remover_revisoes_fora_do_historico(dir, historico)?;
     Ok(manifest)
@@ -1230,4 +1303,136 @@ fn copy_dir(from: &Path, to: &Path) -> Result<(), StoreError> {
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod testes_do_corte_de_escrita {
+    use super::*;
+    use crate::bundle::{SongBundle, SongId};
+    use crate::chordpro::{self, ChordProParser};
+    use crate::revisao::{Destino, LIMITE_DE_REVISOES, NovaRevisao, Origem};
+
+    fn texto(corpo: &str) -> String {
+        format!("{{title: Santo}}\n{{key: C}}\n\n[Verse]\n[C]{corpo}\n")
+    }
+
+    fn obra(corpo: &str) -> SongBundle {
+        let song = ChordProParser::parse(&texto(corpo)).expect("parseia");
+        SongBundle::new(SongId::new("santo").expect("id"), song).expect("tem título")
+    }
+
+    fn gravar(bundle: &mut SongBundle, corpo: &str) {
+        bundle
+            .gravar_revisao(
+                &texto(corpo),
+                NovaRevisao::nova(Origem::Digitada, Destino::Atual),
+            )
+            .expect("grava");
+    }
+
+    fn salvar(dir: &Path, bundle: &SongBundle) {
+        save_bundle(dir, bundle, Some("2026-12-15T10:00:00Z")).expect("salva");
+    }
+
+    fn com_corte<R>(
+        passo: &'static str,
+        f: impl FnOnce() -> Result<R, StoreError>,
+    ) -> Result<R, StoreError> {
+        CORTE_DE_TESTE.with(|c| c.set(Some(passo)));
+        let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(f));
+        CORTE_DE_TESTE.with(|c| c.set(None));
+        match r {
+            Ok(resultado) => resultado,
+            Err(_) => panic!("corte inesperado"),
+        }
+    }
+
+    struct Cenario {
+        base: PathBuf,
+        dir: PathBuf,
+        bundle: SongBundle,
+        texto_antigo: String,
+    }
+
+    impl Drop for Cenario {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.base);
+        }
+    }
+
+    fn cenario(prefixo: &str) -> Cenario {
+        let base = std::env::temp_dir().join(format!(
+            "{prefixo}-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .expect("relógio")
+                .as_nanos()
+        ));
+        let _ = fs::remove_dir_all(&base);
+        let dir = base.join("santo");
+        let mut bundle = obra("zero");
+        let mut i = 0;
+        while bundle.historico().revisoes().len() < LIMITE_DE_REVISOES {
+            i += 1;
+            gravar(&mut bundle, &format!("texto {i}"));
+        }
+        // A mais antiga vira a atual e vai para o disco.
+        let antiga = bundle.historico().revisoes()[0].rev().to_owned();
+        let texto_antigo = bundle
+            .historico()
+            .buscar(&antiga)
+            .expect("antiga")
+            .texto()
+            .to_owned();
+        bundle.adotar_revisao(&antiga).expect("adota antiga");
+        salvar(&dir, &bundle);
+        // A nova revisão tira a antiga do histórico (agora ela não é mais a atual).
+        gravar(&mut bundle, "nova depois da poda");
+        let nova = bundle.historico().atual_rev().expect("atual").to_owned();
+        assert!(bundle.historico().buscar(&antiga).is_none());
+        assert_ne!(antiga, nova);
+        Cenario {
+            base,
+            dir,
+            bundle,
+            texto_antigo,
+        }
+    }
+
+    #[test]
+    fn corte_depois_do_manifesto_intermediario_recupera_a_revisao_anterior() {
+        let c = cenario("kentron-corte-intermediario");
+        let erro = com_corte("intermediario", || save_bundle(&c.dir, &c.bundle, None))
+            .expect_err("o corte artificial tem de interromper a gravação");
+        assert!(erro.to_string().contains("corte de teste"), "{erro}");
+        let lida = load_bundle(&c.dir).expect("a obra continua legível depois do corte");
+        assert_eq!(chordpro::write(lida.song()), c.texto_antigo);
+    }
+
+    #[test]
+    fn corte_depois_do_song_cho_deixa_o_manifesto_intermediario_legivel() {
+        let c = cenario("kentron-corte-song");
+        let erro = com_corte("song_cho", || save_bundle(&c.dir, &c.bundle, None))
+            .expect_err("o corte artificial tem de interromper a gravação");
+        assert!(erro.to_string().contains("corte de teste"), "{erro}");
+        let lida = load_bundle(&c.dir).expect("o manifesto intermediário ainda abre");
+        assert_eq!(
+            lida.historico().atual_rev(),
+            c.bundle.historico().atual_rev(),
+            "o song.cho já é o da revisão nova"
+        );
+    }
+
+    #[test]
+    fn sem_corte_a_gravacao_que_poda_a_atual_grava_o_manifesto_final_e_limpa_a_antiga() {
+        let c = cenario("kentron-corte-final");
+        salvar(&c.dir, &c.bundle);
+        let lida = load_bundle(&c.dir).expect("abre depois da gravação normal");
+        assert_eq!(
+            lida.historico().atual_rev(),
+            c.bundle.historico().atual_rev()
+        );
+        assert_eq!(lida.historico().revisoes().len(), LIMITE_DE_REVISOES);
+    }
 }
