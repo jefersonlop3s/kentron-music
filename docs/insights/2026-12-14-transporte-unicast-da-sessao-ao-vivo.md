@@ -25,7 +25,7 @@ Sondas descartáveis no macOS (a de número 5 está agora em `tools/spikes/s8-re
 
 Nos três casos o primeiro `send` (a um destino bom, antes da falha) chegou (`c recebeu [ok1]`) e o segundo, a um destino **bom**, depois da falha, **não** (`ok2=0`). Sem `onError` na stream, o erro vira exceção assíncrona não tratada. Dentro da mesma volta do laço de eventos, envios seguintes ainda saem (sonda anterior). **Medido só no macOS**; Android, iOS e Windows não foram medidos.
 
-**Consequência para o que já existe, sem prova na classe:** `TransporteBroadcast` e `TransporteMulticast` engolem a exceção do `send` com `try`/`catch`, mas **não têm `onError`/`onDone`** nem reabrem o soquete. Se a mesma coisa acontecer ali (uma interface que recusa o broadcast, por exemplo), a sessão ficaria muda sem aviso. **Não reproduzi isso nas duas classes**; é uma lacuna registrada em [PENDING](../PENDING.md), não um defeito confirmado.
+**Consequência para o que já existia, sem prova na classe (fechado em 2026-12-17 — ver seção 8):** `TransporteBroadcast` e `TransporteMulticast` engolem a exceção do `send` com `try`/`catch`, mas **não têm `onError`/`onDone`** nem reabrem o soquete. Se a mesma coisa acontecer ali (uma interface que recusa o broadcast, por exemplo), a sessão ficaria muda sem aviso. **Não reproduzi isso nas duas classes**; é uma lacuna registrada em [PENDING](../PENDING.md), não um defeito confirmado.
 
 ## 3. O teste das duas pontas ganhou o `VOLTAS` e um critério melhor
 
@@ -109,7 +109,7 @@ O seguidor viu a próxima, a pausa e a retomada em todas as rodadas (de 170 a 20
 - **O entitlement de multicast do iOS não está dispensado.** O unicast só tira o broadcast do caminho depois da descoberta; descobrir ainda manda e recebe broadcast. No iOS físico isso segue exigindo o entitlement até o pareamento (F5.11 e F5.14 do [E-006](../epics/E-006-palco-conectado.md)) semear os pares. O simulador iOS passou, mas com os pares semeados e no mesmo aparelho.
 - **Sem cifra nem autenticação** (como o broadcast): quem estiver na rede pode mandar mensagem de sessão válida e virar par. Isso só muda com a ADR-0037.
 - **O atraso do broadcast continua sem causa medida.** A hipótese do DTIM (e a do beacon, acima) não foi testada; a refutaria o mesmo teste com as duas pontas por cabo.
-- **O soquete que se fecha foi medido só no macOS**, e `TransporteBroadcast` e `TransporteMulticast` não foram testados contra isso.
+- **O soquete que se fecha foi medido só no macOS**, e `TransporteBroadcast` e `TransporteMulticast` não foram testados contra isso **até 2026-12-17 (seção 8)**.
 - **Round-trip, não ida simples.** A volta do ACK é o limite de cima do que o seguidor leva para aplicar.
 
 ## 7. Como repetir
@@ -125,3 +125,13 @@ flutter test integration_test/mesh_duas_pontas_test.dart -d macos --no-pub \
 Na outra máquina, `-d windows` e `PAPEL=seguidor` com os mesmos `VIA`, `SEGUNDOS` e `JANELA`. O seguidor termina quando o líder cala por 4 s. A VM só se alcança pelo terminal do dono (o ambiente do agente não vê a rota).
 
 **A VM foi limpa ao fim** (`C:\kentron-e2e` e o tar da fonte apagados; `C:\kentron` e `C:\kentron-build` intactos); **nenhuma regra de firewall foi criada** (a VM já tinha a de entrada para UDP 40485).
+
+## 8. Fechamento do GAP (2026-12-17): broadcast e multicast reabrem o soquete
+
+O GAP da seção 2 foi fechado em `apps/kentron_app/lib/src/stage/sessao_mesh.dart`
+com testes reais em `apps/kentron_app/test/sessao_transporte_reabre_test.dart`.
+
+- **Reprodução:** em `TransporteBroadcast.abrir(porta: 0, destinos: [IPv6 loopback, IPv4 loopback])`, o `send` ao IPv6 devolve 0 e derruba o soquete no turno seguinte; no `TransporteMulticast.abrir(porta: 0, portaDeEnvio: 0)`, o envio à porta 0 faz o mesmo. Sem tratamento, o soquete não volta a enviar nem a receber.
+- **Correção:** as duas classes passam a ouvir `onError`/`onDone` e reabrem na mesma porta (`RawDatagramSocket.bind` com nova tentativa a cada 1 s), como o `TransporteUnicast`. O `TransporteBroadcast` remove o destino cujo envio falhou e, quando os destinos não foram injetados, recalcula os endereços de broadcast ao reabrir; o `TransporteMulticast` reabre e volta a receber. Em `enviar`, o estado `_fechado`/`_pronto` evita usar o soquete durante a queda.
+- **Provas no sentido negativo:** desligando `_reabrir` no broadcast, o teste do broadcast reprova (`Actual: []`); desligando no multicast, o do multicast reprova (`Actual: []`); restaurados, os dois passam e os 40 testes da sessão (unicast, mesh, fila UDP e os novos) ficam verdes; `flutter analyze` sem achados.
+- **Limite:** medido com soquetes reais só no macOS; Android, iOS e Windows não foram medidos para este caminho. A integração multicast/broadcast nos aparelhos segue a bateria de E2E do projeto.

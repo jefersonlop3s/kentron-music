@@ -206,22 +206,49 @@ class TransporteEmprestado implements TransporteDeSessao {
 /// entregou estado e ACK nos dois sentidos
 /// (`docs/insights/2026-12-11-mesh-medido-broadcast-vence-multicast.md`).
 class TransporteBroadcast implements TransporteDeSessao {
-  TransporteBroadcast._(this._socket, this._destinos);
+  TransporteBroadcast._(
+    this._socket,
+    this._destinos,
+    this._portaLocal, {
+    required bool destinosFixos,
+  }) : _destinosFixos = destinosFixos;
 
   static const int porta = 40485;
-  final RawDatagramSocket _socket;
+  RawDatagramSocket _socket;
   final List<InternetAddress> _destinos;
+  final int _portaLocal;
+  final bool _destinosFixos;
   final StreamController<String> _recebidas =
       StreamController<String>.broadcast();
+  bool _fechado = false;
+  bool _pronto = true;
 
   /// O envio com fila: o Windows adia o datagrama que segue a outro (`send`
   /// devolve 0) e o de uma segunda interface se perdia (ver [FilaDeEnvio]).
   late final FilaDeEnvio _envio = FilaDeEnvio(
     enviar: (bytes, endereco, porta) => _socket.send(bytes, endereco, porta),
     pedirAviso: () => _socket.writeEventsEnabled = true,
+    aoFalhar: (endereco, _, _) =>
+        _destinos.removeWhere((d) => d.address == endereco.address),
   );
 
-  static Future<TransporteBroadcast> abrir() async {
+  static Future<TransporteBroadcast> abrir({
+    int porta = TransporteBroadcast.porta,
+    @visibleForTesting List<InternetAddress>? destinos,
+  }) async {
+    final socket = await _abrirSoquete(porta);
+    final destinosFixos = destinos != null;
+    final transporte = TransporteBroadcast._(
+      socket,
+      List<InternetAddress>.of(destinos ?? await enderecosDeBroadcast()),
+      socket.port,
+      destinosFixos: destinosFixos,
+    );
+    transporte._escutar(socket);
+    return transporte;
+  }
+
+  static Future<RawDatagramSocket> _abrirSoquete(int porta) async {
     final socket = await RawDatagramSocket.bind(
       InternetAddress.anyIPv4,
       porta,
@@ -229,29 +256,81 @@ class TransporteBroadcast implements TransporteDeSessao {
       reusePort: true,
     );
     socket.broadcastEnabled = true;
-    final destinos = await enderecosDeBroadcast();
-    final transporte = TransporteBroadcast._(socket, destinos);
-    socket.listen((evento) {
-      if (evento == RawSocketEvent.write) {
-        transporte._envio.aoPoderEscrever();
+    return socket;
+  }
+
+  /// A porta em que o soquete escuta (útil quando se abriu na porta 0).
+  int get portaLocal => _portaLocal;
+
+  void _escutar(RawDatagramSocket socket) {
+    socket.listen(
+      (evento) {
+        if (evento == RawSocketEvent.write) {
+          if (identical(socket, _socket)) _envio.aoPoderEscrever();
+          return;
+        }
+        if (evento != RawSocketEvent.read) return;
+        final datagrama = socket.receive();
+        if (datagrama == null) return;
+        if (!_recebidas.isClosed) {
+          _recebidas.add(utf8.decode(datagrama.data, allowMalformed: true));
+        }
+      },
+      // O envio que falha derruba o soquete do Dart (ver TransporteUnicast):
+      // o `onDone` que vem logo depois é quem reabre na mesma porta.
+      onError: (Object _) {},
+      onDone: () {
+        if (identical(socket, _socket)) unawaited(_reabrir());
+      },
+    );
+  }
+
+  Future<void> _reabrir() async {
+    if (_fechado) return;
+    _pronto = false;
+    while (!_fechado) {
+      try {
+        final novo = await _abrirSoquete(_portaLocal);
+        if (_fechado) {
+          novo.close();
+          return;
+        }
+        _socket = novo;
+        if (!_destinosFixos) {
+          final novos = await enderecosDeBroadcast();
+          if (novos.isNotEmpty) {
+            _destinos
+              ..clear()
+              ..addAll(novos);
+          }
+        }
+        _escutar(novo);
+        _pronto = true;
+        _envio
+          ..aoSoqueteCair()
+          ..retomar();
         return;
+      } on Object {
+        await Future<void>.delayed(const Duration(seconds: 1));
       }
-      if (evento != RawSocketEvent.read) return;
-      final datagrama = socket.receive();
-      if (datagrama == null) return;
-      transporte._recebidas.add(
-        utf8.decode(datagrama.data, allowMalformed: true),
-      );
-    });
-    return transporte;
+    }
   }
 
   @override
   void enviar(String dados) {
+    if (_fechado || !_pronto) return;
     final bytes = utf8.encode(dados);
-    for (final destino in _destinos) {
+    final falhos = <InternetAddress>[];
+    for (final destino in List<InternetAddress>.of(_destinos)) {
       // Best-effort: uma interface pode recusar; as outras continuam.
-      _envio.enviar(bytes, destino, porta);
+      if (!_envio.enviar(bytes, destino, _portaLocal)) {
+        falhos.add(destino);
+      }
+    }
+    if (falhos.isNotEmpty) {
+      _destinos.removeWhere(
+        (destino) => falhos.any((f) => f.address == destino.address),
+      );
     }
   }
 
@@ -260,6 +339,7 @@ class TransporteBroadcast implements TransporteDeSessao {
 
   @override
   Future<void> fechar() async {
+    _fechado = true;
     _envio.limpar();
     await _recebidas.close();
     _socket.close();
@@ -594,17 +674,25 @@ class TransporteUnicast implements TransporteDeSessao {
 
 /// O transporte real: **UDP multicast no link local** (ADR-0035), TTL 1.
 class TransporteMulticast implements TransporteDeSessao {
-  TransporteMulticast._(this._socket, this._grupo, this._porta);
+  TransporteMulticast._(
+    this._socket,
+    this._grupo,
+    this._portaLocal,
+    this._portaDeEnvio,
+  );
 
   /// O grupo privado da sessão (dentro de 239.255.0.0/16, escopo local).
   static final InternetAddress grupo = InternetAddress('239.255.42.99');
   static const int porta = 40485;
 
-  final RawDatagramSocket _socket;
+  RawDatagramSocket _socket;
   final InternetAddress _grupo;
-  final int _porta;
+  final int _portaLocal;
+  final int _portaDeEnvio;
   final StreamController<String> _recebidas =
       StreamController<String>.broadcast();
+  bool _fechado = false;
+  bool _pronto = true;
 
   /// O envio com fila (ver [FilaDeEnvio]).
   late final FilaDeEnvio _envio = FilaDeEnvio(
@@ -612,7 +700,26 @@ class TransporteMulticast implements TransporteDeSessao {
     pedirAviso: () => _socket.writeEventsEnabled = true,
   );
 
-  static Future<TransporteMulticast> abrir() async {
+  static Future<TransporteMulticast> abrir({
+    int porta = TransporteMulticast.porta,
+    @visibleForTesting int? portaDeEnvio,
+  }) async {
+    final socket = await _abrirSoquete(porta, grupo);
+    final destino = portaDeEnvio ?? (porta == 0 ? socket.port : porta);
+    final transporte = TransporteMulticast._(
+      socket,
+      grupo,
+      socket.port,
+      destino,
+    );
+    transporte._escutar(socket);
+    return transporte;
+  }
+
+  static Future<RawDatagramSocket> _abrirSoquete(
+    int porta,
+    InternetAddress grupo,
+  ) async {
     final socket = await RawDatagramSocket.bind(
       InternetAddress.anyIPv4,
       porta,
@@ -624,26 +731,64 @@ class TransporteMulticast implements TransporteDeSessao {
     socket.multicastHops = 1;
     socket.multicastLoopback = true;
     socket.joinMulticast(grupo);
-    final transporte = TransporteMulticast._(socket, grupo, porta);
-    socket.listen((evento) {
-      if (evento == RawSocketEvent.write) {
-        transporte._envio.aoPoderEscrever();
+    return socket;
+  }
+
+  /// A porta em que o soquete escuta (útil quando se abriu na porta 0).
+  int get portaLocal => _portaLocal;
+
+  void _escutar(RawDatagramSocket socket) {
+    socket.listen(
+      (evento) {
+        if (evento == RawSocketEvent.write) {
+          if (identical(socket, _socket)) _envio.aoPoderEscrever();
+          return;
+        }
+        if (evento != RawSocketEvent.read) return;
+        final datagrama = socket.receive();
+        if (datagrama == null) return;
+        if (!_recebidas.isClosed) {
+          _recebidas.add(utf8.decode(datagrama.data, allowMalformed: true));
+        }
+      },
+      // O envio que falha derruba o soquete do Dart (ver TransporteUnicast):
+      // o `onDone` que vem logo depois é quem reabre na mesma porta.
+      onError: (Object _) {},
+      onDone: () {
+        if (identical(socket, _socket)) unawaited(_reabrir());
+      },
+    );
+  }
+
+  Future<void> _reabrir() async {
+    if (_fechado) return;
+    _pronto = false;
+    while (!_fechado) {
+      try {
+        final novo = await _abrirSoquete(_portaLocal, _grupo);
+        if (_fechado) {
+          novo.close();
+          return;
+        }
+        _socket = novo;
+        _escutar(novo);
+        _pronto = true;
+        _envio
+          ..aoSoqueteCair()
+          ..retomar();
         return;
+      } on Object {
+        await Future<void>.delayed(const Duration(seconds: 1));
       }
-      if (evento != RawSocketEvent.read) return;
-      final datagrama = socket.receive();
-      if (datagrama == null) return;
-      final texto = utf8.decode(datagrama.data, allowMalformed: true);
-      transporte._recebidas.add(texto);
-    });
-    return transporte;
+    }
   }
 
   @override
   void enviar(String dados) {
     // Best-effort (ADR-0035): a rede pode recusar o datagrama (sem rota,
     // isolamento de clientes). O seguidor fica "sem sync"; nada quebra.
-    _envio.enviar(utf8.encode(dados), _grupo, _porta);
+    if (_fechado || !_pronto) return;
+    _envio.enviar(utf8.encode(dados), _grupo, _portaDeEnvio);
   }
 
   @override
@@ -651,6 +796,7 @@ class TransporteMulticast implements TransporteDeSessao {
 
   @override
   Future<void> fechar() async {
+    _fechado = true;
     _envio.limpar();
     await _recebidas.close();
     _socket.close();
