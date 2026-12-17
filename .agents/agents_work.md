@@ -27,14 +27,6 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### opencode/porta-ancora-retry — flake de porta UDP+TCP na âncora de teste
-- **Início**: 2026-12-17 18:08 (UTC) · **Última atualização**: 2026-12-17 18:08 (UTC)
-- **Repositórios**: app-music · **Branches**: `opencode/porta-ancora-retry` · **Worktrees**: nenhum
-- **Demanda**: resolver o flake registrado no PENDING (`Address already in use`/`Connection reset/closed` nos testes de banda sob a suíte completa): retry do par UDP+TCP quando `AncoraDaBanda.abrir(porta: 0)` colide com porta TCP ocupada/TIME_WAIT.
-- **Paths sob edição**: `apps/kentron_app/lib/src/stage/ancora_da_banda.dart`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`.
-- **Status**: em andamento — retry implementado; 10/10 rodadas completas da suíte passaram; falta documentar, commitar e integrar.
-- **PRs**: nenhum.
-
 ### cline/1dce1 — Trilha 1: o compasso no leitor (mostrar/perguntar/gravar)
 - **Início**: 2026-11-26 21:09 (UTC) · **Última atualização**: 2026-11-29 20:27 (UTC)
 - **Repositórios**: `kentron-music` (`main` = `505ff65`) · **Branches**: `cline/1dce1` (**apagada**) · **Worktrees**: `~/.cline/worktrees/1dce1/app-music` (**removido**)
@@ -43,6 +35,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: **encerrada pelo dono em 2026-11-29 — "não trabalharemos daqui"**; a demanda **segue aberta** e foi **liberada para outra sessão** (folha de decisões, item 12, 2026-11-27). · **PRs**: —
 
 ## 🟢 Concluído recentemente
+
+### opencode/porta-ancora-retry — flake de porta UDP+TCP na âncora de teste (FECHADO)
+- **Início**: 2026-12-17 18:08 (UTC) · **Última atualização**: 2026-12-17 18:25 (UTC)
+- **Repositórios**: app-music · **Branches**: `opencode/porta-ancora-retry` (integrada na `main` local em `232e6a4`) · **Worktrees**: nenhum
+- **Demanda**: resolver o flake de `Address already in use`/`Connection reset/closed` nos testes de banda sob a suíte completa.
+- **Paths sob edição**: `apps/kentron_app/lib/src/stage/ancora_da_banda.dart`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`.
+- **Status**: **concluído e integrado na `main` local em `232e6a4` (sem push).** `AncoraDaBanda.abrir(porta: 0)` agora tenta até 10 pares UDP+TCP: se o `ServerSocket.bind` do pareamento falhar por porta TCP ocupada/TIME_WAIT, fecha o UDP e escolhe outra porta; a rotação de chaves de `reaberturaDoCofre` só ocorre na primeira tentativa; porta fixa (app) segue fail-loud sem retry. **Validação:** 10/10 rodadas completas de `flutter test` passaram (868 testes, 5 pulados) contra 2 falhas em 3 rodadas anteriores; `flutter analyze` limpo. O `Connection reset/closed` não teve reprodução isolada e não reapareceu nas 10 rodadas; registrado como possivelmente ligado à mesma disputa de porta.
+- **PRs**: nenhum.
 
 ### opencode/vigia-do-condutor — teste intermitente do salto extra do relé: causa raiz e conserto da vigília do condutor (FECHADO)
 - **Início**: 2026-12-17 17:17 (UTC) · **Última atualização**: 2026-12-17 17:25 (UTC)
