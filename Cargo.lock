@@ -944,6 +944,7 @@ version = "0.1.0-alpha.1"
 dependencies = [
  "band_link",
  "flutter_rust_bridge",
+ "getrandom 0.4.3",
  "mir_engine",
  "notation_bundle",
  "serde",

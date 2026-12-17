@@ -226,6 +226,18 @@ mod tests {
         std::fs::create_dir_all(caminho.parent().expect("pai")).expect("dir");
         std::fs::write(caminho, vec![b'x'; bytes]).expect("arquivo");
     }
+    #[test]
+    fn pasta_temporaria_de_conferencia_nao_e_previsivel() {
+        let a = pasta_temporaria_de_conferencia().expect("entropia");
+        let b = pasta_temporaria_de_conferencia().expect("entropia");
+        assert_ne!(a, b, "duas conferências não podem compartilhar a pasta");
+        let nome = a.file_name().and_then(|n| n.to_str()).expect("nome");
+        assert!(nome.starts_with("kentron-confere-"));
+        let sufixo = &nome["kentron-confere-".len()..];
+        assert_eq!(sufixo.len(), 32, "16 bytes em hex");
+        assert!(sufixo.chars().all(|c| c.is_ascii_hexdigit()));
+        assert_eq!(a.parent(), Some(std::env::temp_dir().as_path()));
+    }
 
     fn biblioteca(base: &Path) {
         escrever(&base.join("library.json"), 10);
@@ -970,8 +982,16 @@ fn obra_de(caminho: &str) -> Option<&str> {
     (!PASTAS_QUE_NAO_SAO_OBRA.contains(&pasta)).then_some(pasta)
 }
 
-static CONTADOR_DE_CONFERENCIAS: std::sync::atomic::AtomicU32 =
-    std::sync::atomic::AtomicU32::new(0);
+/// Uma pasta temporária de conferência com nome **não previsível** (N-28):
+/// num diretório temporário compartilhado, pid e contador adivinhariam o
+/// caminho. Falha alto se o sistema não der entropia — nunca cai num nome
+/// previsível.
+fn pasta_temporaria_de_conferencia() -> Result<PathBuf, String> {
+    let mut bytes = [0u8; 16];
+    getrandom::fill(&mut bytes).map_err(|e| format!("entropia do sistema: {e}"))?;
+    let hex: String = bytes.iter().map(|b| format!("{b:02x}")).collect();
+    Ok(std::env::temp_dir().join(format!("kentron-confere-{hex}")))
+}
 
 /// Copia os arquivos de uma pasta (recursivo), sem seguir ligações simbólicas.
 fn copiar_pasta(origem: &Path, destino: &Path) -> Result<(), String> {
@@ -1001,11 +1021,7 @@ fn a_obra_abriria(
     obra: &str,
     entradas: &[&EntradaDoManifesto],
 ) -> Result<(), String> {
-    let temporario = std::env::temp_dir().join(format!(
-        "kentron-confere-{}-{}",
-        std::process::id(),
-        CONTADOR_DE_CONFERENCIAS.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
-    ));
+    let temporario = pasta_temporaria_de_conferencia()?;
     let _ = std::fs::remove_dir_all(&temporario);
     let resposta = (|| {
         let local = base_dir.join(obra);

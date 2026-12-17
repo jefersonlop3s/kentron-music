@@ -100,10 +100,13 @@ void main() {
       tester.view.physicalSize = const Size(800, 3000);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
+      final raiz = Directory.systemTemp.createTempSync('kentron-ajustes-');
+      addTearDown(() => raiz.deleteSync(recursive: true));
       await tester.pumpWidget(
         KentronApp(
           locale: const Locale('pt'),
           home: AjustesPage(
+            raiz: raiz.path,
             carregarSistemaDeNotacao: () async => SistemaDeNotacao.common,
             salvarSistemaDeNotacao: (_) async {},
             carregarAceitaAtualizacaoDaBanda: carregar ?? () async => false,

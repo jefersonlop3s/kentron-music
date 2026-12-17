@@ -7,6 +7,8 @@
 //     --dart-define=RETRATO=true --update-goldens
 //
 // Os PNG saem em `test/goldens/`. Nenhum áudio toca: são testes de widget.
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/main.dart';
@@ -196,8 +198,13 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     final controle = ControleDeIdioma(const Locale('pt'), salvar: (_) async {});
+    final raiz = Directory.systemTemp.createTempSync('kentron-ajustes-');
+    addTearDown(() => raiz.deleteSync(recursive: true));
     await tester.pumpWidget(
-      KentronApp(idiomas: controle, home: const AjustesPage()),
+      KentronApp(
+        idiomas: controle,
+        home: AjustesPage(raiz: raiz.path),
+      ),
     );
     await tester.pumpAndSettle();
     await expectLater(

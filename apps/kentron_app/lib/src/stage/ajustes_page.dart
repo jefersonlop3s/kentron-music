@@ -21,20 +21,31 @@ import 'package:material_ui/material_ui.dart';
 class AjustesPage extends StatefulWidget {
   const AjustesPage({
     super.key,
-    this.carregarSistemaDeNotacao = carregarSistema,
-    this.salvarSistemaDeNotacao = salvarSistema,
-    this.carregarAceitaAtualizacaoDaBanda = carregarAceitaAtualizacao,
-    this.salvarAceitaAtualizacaoDaBanda = salvarAceitaAtualizacao,
+    this.raiz,
+    this.carregarSistemaDeNotacao,
+    this.salvarSistemaDeNotacao,
+    this.carregarAceitaAtualizacaoDaBanda,
+    this.salvarAceitaAtualizacaoDaBanda,
+    this.carregarPreferenciaAcidentes,
+    this.salvarPreferenciaAcidentes,
   });
 
-  /// Persistência do sistema de notação — injetável para o teste não tocar na
-  /// pasta real do usuário.
-  final Future<SistemaDeNotacao> Function() carregarSistemaDeNotacao;
-  final Future<void> Function(SistemaDeNotacao) salvarSistemaDeNotacao;
+  /// Raiz onde o `ajustes.json` mora; `null` usa a pasta real do usuário. Os
+  /// testes injetam uma pasta temporária para não ler nem escrever a real.
+  final String? raiz;
+
+  /// Persistência do sistema de notação — `null` lê/grava no [raiz] (ou na
+  /// pasta real do usuário); os testes injetam dublês.
+  final Future<SistemaDeNotacao> Function()? carregarSistemaDeNotacao;
+  final Future<void> Function(SistemaDeNotacao)? salvarSistemaDeNotacao;
 
   /// A opção "aceitar sozinha a atualização da banda" (ADR-0040): idem.
-  final Future<bool> Function() carregarAceitaAtualizacaoDaBanda;
-  final Future<void> Function(bool) salvarAceitaAtualizacaoDaBanda;
+  final Future<bool> Function()? carregarAceitaAtualizacaoDaBanda;
+  final Future<void> Function(bool)? salvarAceitaAtualizacaoDaBanda;
+
+  /// A preferência de acidentes (bemóis/sustenidos): idem.
+  final Future<Acidentes> Function()? carregarPreferenciaAcidentes;
+  final Future<void> Function(Acidentes)? salvarPreferenciaAcidentes;
 
   @override
   State<AjustesPage> createState() => _AjustesPageState();
@@ -49,13 +60,22 @@ class _AjustesPageState extends State<AjustesPage> {
   @override
   void initState() {
     super.initState();
-    widget.carregarAceitaAtualizacaoDaBanda().then((valor) {
+    final carregarAceita =
+        widget.carregarAceitaAtualizacaoDaBanda ??
+        () => carregarAceitaAtualizacao(raiz: widget.raiz);
+    final carregarAcidentesInjetado =
+        widget.carregarPreferenciaAcidentes ??
+        () => carregarAcidentes(raiz: widget.raiz);
+    final carregarSistemaInjetado =
+        widget.carregarSistemaDeNotacao ??
+        () => carregarSistema(raiz: widget.raiz);
+    carregarAceita().then((valor) {
       if (mounted) setState(() => _aceitaAtualizacao = valor);
     }, onError: (Object _) {});
-    carregarAcidentes().then((valor) {
+    carregarAcidentesInjetado().then((valor) {
       if (mounted) setState(() => _acidentes = valor);
     });
-    widget.carregarSistemaDeNotacao().then((valor) {
+    carregarSistemaInjetado().then((valor) {
       if (mounted) setState(() => _sistema = valor);
     });
   }
@@ -66,7 +86,10 @@ class _AjustesPageState extends State<AjustesPage> {
     final anterior = _acidentes;
     setState(() => _acidentes = valor);
     try {
-      await salvarAcidentes(valor);
+      final salvar =
+          widget.salvarPreferenciaAcidentes ??
+          (v) => salvarAcidentes(v, raiz: widget.raiz);
+      await salvar(valor);
       mensageiro.showSnackBar(
         SnackBar(content: Text(l10n.ajustesAcidentesSalvo)),
       );
@@ -85,7 +108,10 @@ class _AjustesPageState extends State<AjustesPage> {
     final anterior = _sistema;
     setState(() => _sistema = valor);
     try {
-      await widget.salvarSistemaDeNotacao(valor);
+      final salvar =
+          widget.salvarSistemaDeNotacao ??
+          (v) => salvarSistema(v, raiz: widget.raiz);
+      await salvar(valor);
       mensageiro.showSnackBar(
         SnackBar(content: Text(l10n.ajustesSistemaSalvo)),
       );
@@ -104,7 +130,10 @@ class _AjustesPageState extends State<AjustesPage> {
     final anterior = _aceitaAtualizacao;
     setState(() => _aceitaAtualizacao = valor);
     try {
-      await widget.salvarAceitaAtualizacaoDaBanda(valor);
+      final salvar =
+          widget.salvarAceitaAtualizacaoDaBanda ??
+          (v) => salvarAceitaAtualizacao(v, raiz: widget.raiz);
+      await salvar(valor);
     } on Object catch (erro) {
       // Fail-loud: diz que não gravou e devolve o interruptor ao que estava.
       if (mounted) setState(() => _aceitaAtualizacao = anterior);

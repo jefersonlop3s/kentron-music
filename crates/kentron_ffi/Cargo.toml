@@ -37,6 +37,9 @@ serde_json = "1"
 # Hash de conteúdo da entrada (sha256) — é o que liga a análise ao arquivo e a
 # invalida quando o áudio muda. MIT/Apache-2.0.
 sha2 = "0.10"
+# Entropia do sistema para nomes de pasta temporária não previsíveis (N-28 da
+# auditoria do Backup); já vem pelo `band_link`, sem versão nova no lock.
+getrandom = "0.4"
 
 # Este crate NÃO herda os lints do workspace, de propósito: o domínio
 # (`notation_bundle`) mantém `unsafe_code = "forbid"`, e a fronteira precisa de

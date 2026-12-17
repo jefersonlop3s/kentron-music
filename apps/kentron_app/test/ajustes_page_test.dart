@@ -1,8 +1,10 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/main.dart';
 import 'package:kentron_app/src/stage/ajustes_page.dart';
+import 'package:kentron_app/src/stage/grafia.dart';
 import 'package:kentron_app/src/stage/idioma.dart';
 import 'package:kentron_app/src/stage/sistemas_de_notacao.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,6 +13,12 @@ import 'package:material_ui/material_ui.dart';
 /// sobrevive a fechar o app. O arquivo de ajustes é dublado — nenhum teste toca a
 /// pasta real do usuário.
 void main() {
+  Directory raizTemporaria() {
+    final raiz = Directory.systemTemp.createTempSync('kentron-ajustes-');
+    addTearDown(() => raiz.deleteSync(recursive: true));
+    return raiz;
+  }
+
   testWidgets('trocar para português muda a interface na hora e grava', (
     tester,
   ) async {
@@ -20,8 +28,12 @@ void main() {
       salvar: (idioma) async => gravados.add(idioma),
     );
 
+    final raiz = raizTemporaria();
     await tester.pumpWidget(
-      KentronApp(idiomas: controle, home: const AjustesPage()),
+      KentronApp(
+        idiomas: controle,
+        home: AjustesPage(raiz: raiz.path),
+      ),
     );
     await tester.pumpAndSettle();
 
@@ -44,8 +56,12 @@ void main() {
       salvar: (idioma) async => gravados.add(idioma),
     );
 
+    final raiz = raizTemporaria();
     await tester.pumpWidget(
-      KentronApp(idiomas: controle, home: const AjustesPage()),
+      KentronApp(
+        idiomas: controle,
+        home: AjustesPage(raiz: raiz.path),
+      ),
     );
     await tester.pumpAndSettle();
     expect(find.text('Ajustes'), findsOneWidget);
@@ -65,8 +81,12 @@ void main() {
       salvar: (_) async => throw Exception('disco cheio'),
     );
 
+    final raiz = raizTemporaria();
     await tester.pumpWidget(
-      KentronApp(idiomas: controle, home: const AjustesPage()),
+      KentronApp(
+        idiomas: controle,
+        home: AjustesPage(raiz: raiz.path),
+      ),
     );
     await tester.pumpAndSettle();
 
@@ -84,7 +104,11 @@ void main() {
     final raiz = Directory.systemTemp.createTempSync('kentron-idioma-');
     addTearDown(() => raiz.deleteSync(recursive: true));
 
-    expect(await carregarIdioma(raiz: raiz.path), isNull, reason: 'sem arquivo');
+    expect(
+      await carregarIdioma(raiz: raiz.path),
+      isNull,
+      reason: 'sem arquivo',
+    );
 
     await salvarIdioma(const Locale('es'), raiz: raiz.path);
     expect(await carregarIdioma(raiz: raiz.path), const Locale('es'));
@@ -107,12 +131,13 @@ void main() {
     tester.view.physicalSize = const Size(800, 1600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final controle = ControleDeIdioma(
-      const Locale('pt'),
-      salvar: (_) async {},
-    );
+    final controle = ControleDeIdioma(const Locale('pt'), salvar: (_) async {});
+    final raiz = raizTemporaria();
     await tester.pumpWidget(
-      KentronApp(idiomas: controle, home: const AjustesPage()),
+      KentronApp(
+        idiomas: controle,
+        home: AjustesPage(raiz: raiz.path),
+      ),
     );
     await tester.pumpAndSettle();
 
@@ -123,14 +148,12 @@ void main() {
 
   testWidgets('escolher o sistema de notação grava a escolha', (tester) async {
     final salvos = <SistemaDeNotacao>[];
-    final controle = ControleDeIdioma(
-      const Locale('pt'),
-      salvar: (_) async {},
-    );
+    final controle = ControleDeIdioma(const Locale('pt'), salvar: (_) async {});
     await tester.pumpWidget(
       KentronApp(
         idiomas: controle,
         home: AjustesPage(
+          raiz: raizTemporaria().path,
           carregarSistemaDeNotacao: () async => SistemaDeNotacao.common,
           salvarSistemaDeNotacao: (valor) async => salvos.add(valor),
         ),
@@ -149,4 +172,72 @@ void main() {
     expect(salvos, <SistemaDeNotacao>[SistemaDeNotacao.latin]);
     expect(find.text('Sistema de notação salvo.'), findsOneWidget);
   });
+
+  testWidgets(
+    'a raiz injetada isola leitura e gravação de todas as preferências',
+    (tester) async {
+      tester.view.physicalSize = const Size(800, 3000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final raiz = raizTemporaria();
+      final arquivo = File('${raiz.path}/ajustes.json');
+      arquivo.writeAsStringSync(
+        jsonEncode(<String, Object?>{
+          'acidentes': 'sustenidos',
+          'sistema': 'latin',
+          'banda_aceita_atualizacao': true,
+        }),
+      );
+      final controle = ControleDeIdioma(
+        const Locale('pt'),
+        salvar: (_) async {},
+      );
+      await tester.pumpWidget(
+        KentronApp(
+          idiomas: controle,
+          home: AjustesPage(raiz: raiz.path),
+        ),
+      );
+      // A leitura real do arquivo roda fora do relógio falso do teste de widget.
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        tester
+            .widget<RadioGroup<Acidentes>>(find.byType(RadioGroup<Acidentes>))
+            .groupValue,
+        Acidentes.sustenidos,
+        reason: 'leu o arquivo da raiz injetada, não o do usuário',
+      );
+      expect(
+        tester
+            .widget<RadioGroup<SistemaDeNotacao>>(
+              find.byType(RadioGroup<SistemaDeNotacao>),
+            )
+            .groupValue,
+        SistemaDeNotacao.latin,
+      );
+      expect(
+        tester
+            .widget<SwitchListTile>(
+              find.byKey(const Key('ajustes-banda-aceita-atualizacao')),
+            )
+            .value,
+        isTrue,
+      );
+
+      await tester.tap(find.text('bemóis (Eb, Ab, Bb)'));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await tester.pumpAndSettle();
+      final gravado =
+          jsonDecode(arquivo.readAsStringSync()) as Map<String, dynamic>;
+      expect(gravado['acidentes'], Acidentes.bemoides.chave);
+      expect(gravado['sistema'], 'latin', reason: 'preserva as outras chaves');
+      expect(gravado['banda_aceita_atualizacao'], isTrue);
+    },
+  );
 }

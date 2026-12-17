@@ -21,7 +21,7 @@ Future<Acidentes> carregarAcidentes({String? raiz}) async {
   final arquivo = arquivoDeAjustes(raiz: raiz);
   if (!arquivo.existsSync()) return Acidentes.bemoides;
   try {
-    final json = jsonDecode(await arquivo.readAsString());
+    final json = jsonDecode(arquivo.readAsStringSync());
     if (json is! Map<String, dynamic>) return Acidentes.bemoides;
     final valor = json['acidentes'];
     return Acidentes.values.firstWhere(
@@ -40,13 +40,13 @@ Future<void> salvarAcidentes(Acidentes valor, {String? raiz}) async {
   Map<String, dynamic> json = <String, dynamic>{};
   if (arquivo.existsSync()) {
     try {
-      final lido = jsonDecode(await arquivo.readAsString());
+      final lido = jsonDecode(arquivo.readAsStringSync());
       if (lido is Map<String, dynamic>) json = lido;
     } on Object {
       // arquivo corrompido: a gravação recomeça o mapa, sem derrubar o app
     }
   }
   json['acidentes'] = valor.chave;
-  await arquivo.parent.create(recursive: true);
-  await arquivo.writeAsString(const JsonEncoder.withIndent('  ').convert(json));
+  arquivo.parent.createSync(recursive: true);
+  arquivo.writeAsStringSync(const JsonEncoder.withIndent('  ').convert(json));
 }
