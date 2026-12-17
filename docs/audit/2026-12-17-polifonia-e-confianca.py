@@ -56,7 +56,7 @@ CELULA = ParagraphStyle("celula", parent=estilos["BodyText"], fontSize=8.5, lead
 CELULA_B = ParagraphStyle("celula_b", parent=CELULA, fontName="Helvetica-Bold", textColor=colors.white)
 
 N = {
-    "FFI": "210 (1 ignorado)",
+    "FFI": "211 (1 ignorado)",
     "MIR": "319 (2 ignorados)",
     "APP": "861 verdes (5 pulados antigos)",
     "APP_NOVOS": "6 (3 de tela, 1 da ponte real, 2 do downloader)",
@@ -278,8 +278,8 @@ def build() -> int:
             "<code>flutter analyze</code>, <code>clippy -D warnings</code>, <code>fmt --check</code>, "
             "<code>check_arb.py</code>, <code>verificar_l10n.py</code>, <code>verificar_refs.py</code>, "
             "<code>verificar_adr.py</code> e <code>documentation.py check</code> limpos. "
-            "A qualidade do modelo (F1 0,83 nos gabaritos de amostras) e a calibração por amplitude (AUC "
-            "0,662–0,935; não calibrada) foram medidas à parte e constam do insight de 2026-12-17."
+            "A qualidade do modelo (F1 0,843–0,900 nos gabaritos de amostras com ataque 0,75) e a confiança por ataque "
+            "(LOO AUC 0,825; skill +0,27; flag <0,80, sem probabilidade calibrada) foram medidas à parte e constam do insight de 2026-12-17."
         ),
         Paragraph("Fora de escopo declarado", SECAO),
         p(

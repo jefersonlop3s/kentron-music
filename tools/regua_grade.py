@@ -411,6 +411,60 @@ def resumir(avaliados: list[tuple[str, dict]]) -> dict:
     }
 
 
+def diagnostico_residual(
+    golden: dict,
+    dir_relatorios: Path,
+    deslocamentos: dict[str, float] | None = None,
+    raio_s: float = 0.25,
+    passo_s: float = 0.01,
+) -> dict:
+    """Sensibilidade ao erro residual de alinhamento (diagnóstico, não métrica principal).
+
+    Para cada faixa procura a defasagem em `±raio_s` (passo `passo_s`) aplicada à
+    **referência** que maximiza a batida F. O alinhamento principal (`--alinhamento`)
+    não muda; isto mede quanto o número fixo depende do resíduo de fase do croma
+    (típico de 0,1–0,25 s quando a inovação harmônica não cai no onset da batida).
+    """
+    por_faixa: dict[str, dict] = {}
+    total = 0.0
+    n = 0
+    for faixa in sorted(golden["faixas"]):
+        caminho = dir_relatorios / f"{faixa}.json"
+        if not caminho.is_file():
+            continue
+        try:
+            relatorio = json.loads(caminho.read_text(encoding="utf-8"))
+            grade = relatorio["grade_ritmica"]
+            dados = golden["faixas"][faixa]
+        except (json.JSONDecodeError, KeyError, TypeError):
+            continue
+        limite = float(dados["duracao_s"]) if dados.get("duracao_s") else None
+        estimadas = [float(t) for t in grade.get("batidas_s") or []]
+        if limite is not None:
+            estimadas = [t for t in estimadas if t <= limite + 1e-6]
+        desloc = (deslocamentos or {}).get(faixa, 0.0)
+        ref0 = [float(t) + desloc for t, _ in dados.get("beats", [])]
+        if not ref0 or not estimadas:
+            continue
+        melhor = (-1.0, 0.0)
+        passos = int(round(raio_s / passo_s))
+        for k in range(-passos, passos + 1):
+            d = k * passo_s
+            _, _, f, _ = f_medida([t + d for t in ref0], estimadas, TOLERANCIA_BATIDA_S)
+            if f > melhor[0]:
+                melhor = (f, d)
+        por_faixa[faixa] = {"batida_f": melhor[0], "deslocamento_residual_s": melhor[1]}
+        total += melhor[0]
+        n += 1
+    return {
+        "raio_s": raio_s,
+        "passo_s": passo_s,
+        "faixas": n,
+        "batida_f": total / n if n else 0.0,
+        "por_faixa": por_faixa,
+    }
+
+
 def imprimir_faixa(faixa: str, r: dict) -> None:
     b = r["batidas"]
     d = r["downbeats"]
@@ -626,6 +680,11 @@ def main(argv: list[str] | None = None) -> int:
         help="mede contra a anotação crua, sem corrigir o offset do download",
     )
     parser.add_argument("--json", action="store_true", help="saída JSON")
+    parser.add_argument(
+        "--diagnostico-residual",
+        action="store_true",
+        help="mede a sensibilidade a uma defasagem residual de ±0,25 s por faixa (não muda o alinhamento principal)",
+    )
     parser.add_argument("--autoteste", action="store_true")
     args = parser.parse_args(argv)
     if args.autoteste:
@@ -657,21 +716,29 @@ def main(argv: list[str] | None = None) -> int:
                 )
                 return 2
             resumo = resumir(avaliados)
+            residual = (
+                diagnostico_residual(golden, Path(args.relatorios), mapa_alinhamento)
+                if args.diagnostico_residual
+                else None
+            )
             if args.json:
-                print(
-                    json.dumps(
-                        {
-                            "resumo": resumo,
-                            "alinhamento": meta_alinhamento,
-                            "faixas": {f: r for f, r in avaliados},
-                            "puladas": puladas,
-                        },
-                        ensure_ascii=False,
-                        indent=1,
-                    )
-                )
+                saida = {
+                    "resumo": resumo,
+                    "alinhamento": meta_alinhamento,
+                    "faixas": {f: r for f, r in avaliados},
+                    "puladas": puladas,
+                }
+                if residual is not None:
+                    saida["diagnostico_residual"] = residual
+                print(json.dumps(saida, ensure_ascii=False, indent=1))
             else:
                 imprimir_resumo(resumo)
+                if residual is not None:
+                    print(
+                        f"diagnóstico residual (±{residual['raio_s']:.2f} s): "
+                        f"batida F {residual['batida_f']:.3f} em {residual['faixas']} faixa(s) "
+                        "— sensibilidade ao erro de fase do alinhamento, não é a métrica principal"
+                    )
             return 0
         if args.faixa and args.relatorio:
             r = avaliar_faixa(

@@ -210,6 +210,10 @@ fn main() -> Result<(), String> {
     };
     let varre = args.iter().any(|a| a == "--varre");
     let confianca = args.iter().any(|a| a == "--confianca");
+    let exportar = args
+        .iter()
+        .position(|a| a == "--exportar")
+        .and_then(|pos| args.get(pos + 1));
     let ler_f32 = |bandeira: &str| -> Result<Option<f32>, String> {
         let Some(pos) = args.iter().position(|a| a == bandeira) else {
             return Ok(None);
@@ -248,9 +252,36 @@ fn main() -> Result<(), String> {
         );
         imprime("limiares escolhidos", &p);
     }
-    if confianca {
+    if confianca || exportar.is_some() {
         let estimados = decodificar_com(&ativacoes, &Limiares::medido());
-        imprime_confianca(&verdade, &estimados);
+        if confianca {
+            imprime_confianca(&verdade, &estimados);
+        }
+        if let Some(caminho) = exportar {
+            let acertos = acertos_por_estimativa(&verdade, &estimados);
+            let registros: Vec<serde_json::Value> = estimados
+                .iter()
+                .enumerate()
+                .map(|(i, n)| {
+                    serde_json::json!({
+                        "inicio_s": n.inicio_s,
+                        "fim_s": n.fim_s,
+                        "duracao_s": n.fim_s - n.inicio_s,
+                        "midi": n.midi,
+                        "amplitude": n.amplitude,
+                        "ataque": n.ataque,
+                        "pico": n.pico,
+                        "preenchimento": n.preenchimento,
+                        "acerto": acertos[i],
+                    })
+                })
+                .collect();
+            std::fs::write(
+                caminho,
+                serde_json::to_string_pretty(&registros).map_err(|e| e.to_string())?,
+            )
+            .map_err(|e| format!("escrever {caminho}: {e}"))?;
+        }
     }
     if !varre {
         return Ok(());

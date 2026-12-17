@@ -178,3 +178,11 @@ gospel/worship e de mais material real.
 - `flutter_rust_bridge_codegen` 2.13.0, `cargo fmt --all`, clippy
   `-D warnings`, `check_arb`, `verificar_l10n`, `verificar_refs`,
   `verificar_adr` e `documentation.py check`.
+
+**Atualização da etapa 2 (2026-12-17):** a confiança por nota foi refinada com
+features de ataque/pico/preenchimento: o ataque (limiar do perfil medido 0,70→
+**0,75**) melhora o F1 das quatro peças (0,900/0,874/0,837/0,843) e tem uma
+AUC LOO de 0,825 com skill Brier +0,273, contra 0,732/−0,024 da amplitude; a
+marcação `notas_baixa_confianca` passou a usar ataque < 0,80. Ver
+[etapa 2](2026-12-17-etapa-2-cifras-nota-batida-e-e2e.md). A tabela de
+amplitude acima fica como histórico da medição anterior.

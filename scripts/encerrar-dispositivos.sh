@@ -50,7 +50,7 @@ if [ -x "$ADB" ]; then
                         echo "Android: encerraria $serial"
                         continue
                     fi
-                    echo "Android: encerrando $serial…"
+                    echo "Android: encerrando ${serial}…"
                     if ! "$ADB" -s "$serial" emu kill >/dev/null 2>&1; then
                         echo "ERRO: 'adb -s $serial emu kill' falhou" >&2
                         falhas=$((falhas + 1))

@@ -1,6 +1,6 @@
 # ADR-0041: Transcrição polifônica de notas por modelo ONNX (Basic Pitch)
 
-**Status**: Aceito pelo dono em 2026-12-16 ("ADR-0041 aceita") — spike medido; em 2026-12-17 integrado à ponte FFI e à `ScorePage` com peso por download verificado por sha256 e confiança por nota medida (discrimina por amplitude, mas ainda não é probabilidade calibrada; gabarito de performance real/mix segue pendente)
+**Status**: Aceito pelo dono em 2026-12-16 ("ADR-0041 aceita") — spike medido; em 2026-12-17 integrado à ponte FFI e à `ScorePage` com peso por download verificado por sha256 e confiança por nota medida por ataque (LOO AUC 0,825, skill +0,27; flag de baixa confiança por ataque, sem probabilidade calibrada; gabarito de performance real/mix segue pendente)
 **Data**: 2026-12-16
 **Repositório(s) afetado(s)**: kentron-music
 
@@ -140,20 +140,25 @@ fora da ponte/`ScorePage` (ver insight §25).
 
 ## Nota de execução — integração na ponte/`ScorePage` e confiança por nota (2026-12-17)
 
-**Confiança por amplitude (medida, não calibrada).** `medir_polifonia --confianca`
-mede, nos quatro gabaritos controlados de amostras reais de piano (perfil medido:
-ataque 0,7, quadro 0,3, sem melodia trick), se a amplitude média das notas
-previstas separa TP de FP: AUC **0,836 / 0,814 / 0,935 / 0,662** (A/B/C/D) e
-skill de Brier **+0,07 / +0,12 / +0,46 / −0,15**, com ECE 0,140 / 0,145 /
-0,226 / 0,189. A amplitude discrimina (AUC > 0,66) mas **não é probabilidade
-calibrada** (Brier pior em D) e o filtro `amplitude ≥ 0,5` não é universal:
-F1 com filtro 0,862 / 0,840 / 0,923 / 0,703 contra 0,871 / 0,826 / 0,818 /
-0,804 sem filtro (em D perde 0,10 de F1 por revocação). Decisão: a nota fica na
-partitura e as notas `< 0,5` são **contadas e marcadas**
-(`AMPLITUDE_BAIXA_CONFIANCA`, `NotacaoResumo.notas_baixa_confianca`), não
-filtradas; o gate de publicação segue o de sanidade (`GradeContinua::confiavel`,
-≥1 nota, densidade ≤ 10 notas/s). Calibração por nota em performance real/mix
-continua aberta.
+**Confiança por nota (atualizada em 2026-12-17 — etapa 2).** `NotaPolifonica`
+ganhou `ataque` (ativação de onset), `pico` (máximo de nota) e
+`preenchimento` (fração de quadros acima do limiar); o perfil medido subiu o
+ataque de 0,70 para **0,75**, melhorando o F1 nas quatro peças: **0,900 /
+0,874 / 0,837 / 0,843** (A/B/C/D; antes 0,871 / 0,826 / 0,818 / 0,804). Em LOO
+por gabarito (`tools/bench/calibrar_polifonia.py` sobre `--exportar`), a
+feature **ataque** tem AUC 0,825, Brier 0,106 e skill **+0,273** (ECE 0,065);
+`amplitude` tem AUC 0,732 e skill −0,024; `pico` −0,009; `preenchimento`
+−0,057; a combinação das cinco chega a AUC 0,900/skill +0,330, mas usa
+`duracao_s` (escala dependente da peça) e não virou probabilidade. A marcação
+`notas_baixa_confianca` passou a usar **ataque < 0,80**
+(`ATAQUE_BAIXA_CONFIANCA`), mantendo as notas na partitura. A amplitude tinha
+AUC 0,836/0,814/0,935/0,662 e skill +0,07/+0,12/+0,46/−0,15 (ECE 0,140/0,145/
+0,226/0,189), mas o filtro 0,5 piorava D (F1 0,804→0,703); a decisão de não
+calibrar probabilidade em performance real/mix continua (gabarito de amostras
+reais, fora do domínio). O gate de publicação segue o de sanidade
+(`GradeContinua::confiavel`, ≥1 nota, densidade ≤ 10 notas/s). No *Take Five*
+real com ataque 0,75 saem **2130** notas notadas (eram 2450 com 0,70), 0 fora
+da grade, 252 cortadas e 401 de baixa confiança (ataque <0,80).
 
 **Ponte e peso.** `crates/kentron_ffi/src/bridge.rs` ganhou
 `notacao_polifonica_da_analise(base_dir, caminho, titulo)`,

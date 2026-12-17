@@ -95,12 +95,18 @@ cargo run --release -p mir_engine --example medir_polifonia -- \
 # ou --confianca para medir AUC/Brier/ECE e F1 por limiar de amplitude
 ```
 
-`--confianca` (2026-12-17) mede se a amplitude média da nota separa TP×FP nos
-quatro gabaritos: AUC **0,836/0,814/0,935/0,662**, skill de Brier
-**+0,07/+0,12/+0,46/−0,15**, ECE 0,140/0,145/0,226/0,189; o filtro amplitude
-≥0,5 não é universal (F1 D 0,804→0,703), então a nota é mantida e as abaixo de
-0,5 apenas contadas/marcadas (`notas_baixa_confianca`). A amplitude discrimina,
-mas não é probabilidade calibrada.
+`--confianca` mede a amplitude; `--exportar <json>` exporta as notas com as
+features (`ataque`, `pico`, `preenchimento`, `duracao_s`, `amplitude`, acerto)
+para `tools/bench/calibrar_polifonia.py --notas <dir>`, que faz a avaliação
+em LOO por gabarito. Com o perfil medido em ataque **0,75** (antes 0,70), o F1
+é **0,900/0,874/0,837/0,843** (A/B/C/D) e a feature **ataque** tem AUC LOO
+0,825, Brier 0,106, skill **+0,273**, ECE 0,065; `amplitude` fica em
+AUC 0,732/skill −0,024, `pico` −0,009, `preenchimento` −0,057 e a união das
+cinco features em AUC 0,900/skill +0,330 (usa `duracao_s`, dependente da
+peça; não é publicada como probabilidade). A marcação
+`notas_baixa_confianca` usa **ataque < 0,80** (`ATAQUE_BAIXA_CONFIANCA`), sem
+filtrar notas. A amplitude discriminava (AUC 0,836/0,814/0,935/0,662), mas
+não calibrava (skill −0,15 em D).
 
 O critério é o de transcrição do `mir_eval`: mesma altura e ataque a ≤ 50 ms,
 casamento guloso pelo ataque mais próximo. Medido em 2026-12-16, o perfil

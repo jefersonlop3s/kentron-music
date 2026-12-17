@@ -2560,8 +2560,8 @@ class NotacaoResumo {
   /// Notas cortadas na borda do compasso.
   final int notasCortadasNoCompasso;
 
-  /// Notas abaixo do limiar de amplitude média (`AMPLITUDE_BAIXA_CONFIANCA`)
-  /// na transcrição polifônica. Contadas e mantidas (o músico vê o que é
+  /// Notas com ativação de ataque abaixo de `ATAQUE_BAIXA_CONFIANCA` na
+  /// transcrição polifônica. Contadas e mantidas (o músico vê o que é
   /// frágil); zero no caminho legado de cifra + linha do baixo.
   final int notasBaixaConfianca;
 

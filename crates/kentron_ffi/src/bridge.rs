@@ -946,8 +946,8 @@ pub struct NotacaoResumo {
     pub notas_fora_da_grade: u32,
     /// Notas cortadas na borda do compasso.
     pub notas_cortadas_no_compasso: u32,
-    /// Notas abaixo do limiar de amplitude média (`AMPLITUDE_BAIXA_CONFIANCA`)
-    /// na transcrição polifônica. Contadas e mantidas (o músico vê o que é
+    /// Notas com ativação de ataque abaixo de `ATAQUE_BAIXA_CONFIANCA` na
+    /// transcrição polifônica. Contadas e mantidas (o músico vê o que é
     /// frágil); zero no caminho legado de cifra + linha do baixo.
     pub notas_baixa_confianca: u32,
     /// `true` quando a partitura veio do rastreador polifônico (Basic Pitch +
@@ -8926,5 +8926,51 @@ mod tests {
         assert!(info.instalado, "o sha256 do peso real confere");
         assert!(std::path::Path::new(&info.caminho).is_file());
         assert!(!copia.exists(), "a promoção remove o arquivo de origem");
+    }
+
+    #[test]
+    fn notacao_polifonica_transcreve_audio_real_quando_pedido() {
+        // Prova ponta a ponta opcional: só roda quando o chamador aponta um
+        // áudio local (`KENTRON_POLIFONICO_AUDIO=...`); no CI sem o material
+        // retorna sem falhar, como o teste do modelo no crate do motor.
+        let Ok(audio) = std::env::var("KENTRON_POLIFONICO_AUDIO") else {
+            return;
+        };
+        let peso = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../models/weights/basic_pitch/nmp.onnx");
+        if !peso.is_file() {
+            eprintln!(
+                "peso Basic Pitch ausente em {} — prova real pulada",
+                peso.display()
+            );
+            return;
+        }
+        if !std::path::Path::new(&audio).is_file() {
+            panic!("KENTRON_POLIFONICO_AUDIO não existe: {audio}");
+        }
+        let scratch = Scratch::new("polifonico-real");
+        let base = scratch.base_dir();
+        let copia = scratch.path().join("nmp-baixado.onnx");
+        std::fs::copy(&peso, &copia).expect("copiar peso");
+        instalar_peso_polifonico(base.clone(), copia.to_string_lossy().into_owned())
+            .expect("instalar peso");
+        let resumo = notacao_polifonica_da_analise(base, audio.clone(), "Take Five".to_owned())
+            .expect("transcrição polifônica pela ponte");
+        assert!(resumo.polifonica);
+        assert_eq!(resumo.instrumento, "Piano");
+        assert!(!resumo.compassos.is_empty(), "partitura sem compassos");
+        let notas: u32 = resumo
+            .compassos
+            .iter()
+            .flat_map(|c| &c.eventos)
+            .map(|e| e.notas.len() as u32)
+            .sum();
+        assert!(notas > 0, "partitura sem notas");
+        assert_eq!(resumo.notas_fora_da_afinacao, 0);
+        eprintln!(
+            "polifônica real: {audio} · {} compasso(s) · {notas} nota(s) · {} baixa confiança",
+            resumo.compassos.len(),
+            resumo.notas_baixa_confianca
+        );
     }
 }

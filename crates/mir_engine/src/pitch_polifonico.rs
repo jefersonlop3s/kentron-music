@@ -63,6 +63,11 @@ pub const MAX_FREQ_IDX: usize = N_FREQS - 1;
 
 /// Limiar de ativação de ataque (default oficial `onset_threshold = 0.5`).
 pub const LIMIAR_ATAQUE: f32 = 0.5;
+/// Notas com ativação de ataque abaixo deste valor são contadas como baixa
+/// confiança (e mantidas na partitura). Medido nos quatro gabaritos (LOO por
+/// gabarito): o ataque tem AUC 0,825 e skill Brier +0,273; o limiar 0,75
+/// melhora o F1 nas quatro peças, mas não é limiar universal de performance.
+pub const ATAQUE_BAIXA_CONFIANCA: f32 = 0.8;
 /// Limiar de ativação de quadro (default oficial `frame_threshold = 0.3`).
 pub const LIMIAR_QUADRO: f32 = 0.3;
 /// Comprimento mínimo de nota, em quadros (≈ 127,7 ms).
@@ -79,12 +84,24 @@ pub const PESOS_SHA256: &str = "2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4
 pub const PESOS_BYTES: u64 = 230_444;
 
 /// Uma nota transcrita: tempo em segundos, altura MIDI e amplitude (0–1).
+///
+/// Além da amplitude média (o escore histórico), carrega as features medidas
+/// para a confiança por nota no gabarito próprio (`medir_polifonia
+/// --confianca`): a ativação de **ataque** no início, o **pico** de ativação
+/// de nota no trecho e a **taxa de preenchimento** (fração dos quadros acima
+/// do limiar de quadro). Nenhuma delas é probabilidade calibrada.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct NotaPolifonica {
     pub inicio_s: f32,
     pub fim_s: f32,
     pub midi: u8,
     pub amplitude: f32,
+    /// Ativação de ataque inferida no quadro de início (0–1).
+    pub ataque: f32,
+    /// Maior ativação de nota no trecho da nota (0–1).
+    pub pico: f32,
+    /// Fração dos quadros do trecho com ativação acima de `quadro` (0–1).
+    pub preenchimento: f32,
 }
 
 /// Ativações cruas do modelo, alinhadas por quadro (`n_frames × 88`).
@@ -255,24 +272,28 @@ impl Limiares {
         }
     }
 
-    /// Perfil medido no gabarito próprio (2026-12-16): ataque **0,7**, quadro
-    /// **0,3**, **sem** `melodia_trick` (mantém mínimo 11 quadros e
-    /// `energy_tol 11`). Nos quatro gabaritos controlados de piano (amostras
-    /// reais do SampleTank, partituras conhecidas de 5/4 e 4/4):
+    /// Perfil medido no gabarito próprio (2026-12-16, ataque refinado para
+    /// 0,75 em 2026-12-17): ataque **0,75**, quadro **0,3**, **sem**
+    /// `melodia_trick` (mantém mínimo 11 quadros e `energy_tol 11`). Nos
+    /// quatro gabaritos controlados de piano (amostras reais do SampleTank,
+    /// partituras conhecidas de 5/4 e 4/4):
     ///
-    /// | gabarito | F1 oficial | F1 medido | precisão oficial → medido |
+    /// | gabarito | F1 oficial | F1 medido (0,75) | precisão → |
     /// |---|---|---|---|
-    /// | A (28 notas, 5/4) | 0,750 | 0,871 | 0,614 → 0,794 |
-    /// | B (40 notas, 4/4) | 0,667 | 0,817 | 0,506 → 0,717 |
-    /// | C (20 notas isoladas) | 0,826 | 0,818 | 0,731 → 0,750 |
-    /// | D (51 notas, 5/4 com ruído) | 0,647 | 0,804 | 0,518 → 0,768 |
+    /// | A (28 notas, 5/4) | 0,750 | **0,900** | 0,614 → 0,844 |
+    /// | B (40 notas, 4/4) | 0,667 | **0,874** | 0,506 → 0,809 |
+    /// | C (20 notas isoladas) | 0,826 | **0,837** | 0,731 → 0,783 |
+    /// | D (51 notas, 5/4 com ruído) | 0,647 | **0,843** | 0,518 → 0,843 |
     ///
     /// O ganho é sobretudo podar ataques fracos/oitavas falsas (precisão);
-    /// a revocação fica em 0,84–0,96 contra 0,86–0,98 do oficial.
+    /// a revocação fica em 0,84–0,96 contra 0,86–0,98 do oficial. O ataque
+    /// 0,75 foi escolhido por melhorar as quatro peças na mesma direção,
+    /// mas o limiar ainda é medido só nesse gabarito de amostras: não é
+    /// limiar universal de performance/mix.
     #[must_use]
     pub fn medido() -> Self {
         Self {
-            ataque: 0.7,
+            ataque: 0.75,
             quadro: LIMIAR_QUADRO,
             minimo_quadros: QUADROS_MINIMOS_NOTA,
             tolerancia_energia: TOLERANCIA_ENERGIA,
@@ -316,7 +337,36 @@ pub fn decodificar_com(ativacoes: &Ativacoes, limiares: &Limiares) -> Vec<NotaPo
         }
     }
     let mut restante = ativacoes.note.clone();
-    let mut eventos: Vec<(usize, usize, u8, f32)> = Vec::new();
+    struct Evento {
+        inicio: usize,
+        fim: usize,
+        midi: u8,
+        amplitude: f32,
+        ataque: f32,
+        pico: f32,
+        preenchimento: f32,
+    }
+    let features_da_nota = |inicio: usize, fim: usize, freq: usize| -> (f32, f32, f32) {
+        let ataque = onsets[inicio * N_FREQS + freq];
+        let mut pico = 0.0f32;
+        let mut acima = 0usize;
+        for t in inicio..fim {
+            let v = ativacoes.note[t * N_FREQS + freq];
+            if v > pico {
+                pico = v;
+            }
+            if v >= limiares.quadro {
+                acima += 1;
+            }
+        }
+        let preenchimento = if fim > inicio {
+            acima as f32 / (fim - inicio) as f32
+        } else {
+            0.0
+        };
+        (ataque, pico, preenchimento)
+    };
+    let mut eventos: Vec<Evento> = Vec::new();
     for &(inicio, freq) in picos.iter().rev() {
         if inicio >= n - 1 {
             continue;
@@ -350,7 +400,16 @@ pub fn decodificar_com(ativacoes: &Ativacoes, limiares: &Limiares) -> Vec<NotaPo
             .step_by(N_FREQS)
             .sum::<f32>()
             / (i - inicio) as f32;
-        eventos.push((inicio, i, freq as u8 + MIDI_OFFSET, amplitude));
+        let (ataque, pico, preenchimento) = features_da_nota(inicio, i, freq);
+        eventos.push(Evento {
+            inicio,
+            fim: i,
+            midi: freq as u8 + MIDI_OFFSET,
+            amplitude,
+            ataque,
+            pico,
+            preenchimento,
+        });
     }
     // "Melodia trick": encontra notas sustentadas que sobraram sem ataque
     // explícito. O máximo global é mantido por coluna (frequência) para não
@@ -429,7 +488,16 @@ pub fn decodificar_com(ativacoes: &Ativacoes, limiares: &Limiares) -> Vec<NotaPo
                     .step_by(N_FREQS)
                     .sum::<f32>()
                     / (fim - i_inicio) as f32;
-                eventos.push((i_inicio, fim, freq as u8 + MIDI_OFFSET, amplitude));
+                let (ataque, pico, preenchimento) = features_da_nota(i_inicio, fim, freq);
+                eventos.push(Evento {
+                    inicio: i_inicio,
+                    fim,
+                    midi: freq as u8 + MIDI_OFFSET,
+                    amplitude,
+                    ataque,
+                    pico,
+                    preenchimento,
+                });
             }
             // Atualiza as colunas tocadas e o máximo global restante.
             melhor_restante = 0.0;
@@ -445,17 +513,20 @@ pub fn decodificar_com(ativacoes: &Ativacoes, limiares: &Limiares) -> Vec<NotaPo
             }
         }
     }
-    eventos.sort_by_key(|a| (a.0, a.2));
+    eventos.sort_by_key(|a| (a.inicio, a.midi));
     let tempos = tempos_dos_quadros(n);
     eventos
         .into_iter()
-        .filter_map(|(inicio, fim, midi, amplitude)| {
-            let (t0, t1) = (*tempos.get(inicio)?, *tempos.get(fim)?);
+        .filter_map(|e| {
+            let (t0, t1) = (*tempos.get(e.inicio)?, *tempos.get(e.fim)?);
             Some(NotaPolifonica {
                 inicio_s: t0,
                 fim_s: t1,
-                midi,
-                amplitude,
+                midi: e.midi,
+                amplitude: e.amplitude,
+                ataque: e.ataque,
+                pico: e.pico,
+                preenchimento: e.preenchimento,
             })
         })
         .collect()
@@ -579,6 +650,9 @@ mod tests {
             assert!((n.inicio_s - 10.0 * 256.0 / 22050.0).abs() < 0.02, "{n:?}");
             assert!(n.fim_s > n.inicio_s);
             assert!((n.amplitude - 0.9).abs() < 0.01, "{n:?}");
+            assert!((n.ataque - 0.8).abs() < 0.01, "ataque: {n:?}");
+            assert!((n.pico - 0.9).abs() < 0.01, "pico: {n:?}");
+            assert!(n.preenchimento > 0.8 && n.preenchimento <= 1.0, "{n:?}");
         }
     }
 

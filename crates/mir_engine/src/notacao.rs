@@ -27,7 +27,9 @@ use notation_bundle::notacao::{
 };
 
 use crate::compasso::GradeContinua;
-use crate::pitch_polifonico::{Limiares, NotaPolifonica, decodificar_com, inferir};
+use crate::pitch_polifonico::{
+    ATAQUE_BAIXA_CONFIANCA, Limiares, NotaPolifonica, decodificar_com, inferir,
+};
 use crate::report::Report;
 use crate::wav::Audio;
 
@@ -309,8 +311,9 @@ pub fn transcrever(relatorio: &Report, titulo: &str) -> Result<Transcricao, Stri
 /// não é publicada.
 pub const DENSIDADE_MAXIMA_NOTAS_POR_S: f32 = 10.0;
 
-/// Notas com amplitude média abaixo deste valor são **contadas** como baixa
-/// confiança (não descartadas) no relatório da transcrição polifônica.
+/// Limiar histórico de amplitude (mantido para compatibilidade); a marcação
+/// publicada usa [`ATAQUE_BAIXA_CONFIANCA`] (ataque discrimina mais no
+/// gabarito próprio).
 pub const AMPLITUDE_BAIXA_CONFIANCA: f32 = 0.5;
 
 /// Resultado da transcrição polifônica (piano) sobre a grade contínua.
@@ -325,7 +328,8 @@ pub struct TranscricaoPolifonica {
     pub notas_fora_da_grade: usize,
     /// Notas cortadas na borda do compasso.
     pub notas_cortadas_no_compasso: usize,
-    /// Notas com amplitude abaixo de [`AMPLITUDE_BAIXA_CONFIANCA`].
+    /// Notas com ataque abaixo de [`ATAQUE_BAIXA_CONFIANCA`] (mantidas na
+    /// partitura, contadas como baixa confiança).
     pub notas_baixa_confianca: usize,
     /// Margem do compasso vencedor na grade contínua.
     pub margem_grade: f32,
@@ -477,7 +481,7 @@ pub fn montar_partitura_polifonica(
     let mut notas_cortadas_no_compasso = 0usize;
     let mut notas_baixa_confianca = 0usize;
     for nota in notas {
-        if nota.amplitude < AMPLITUDE_BAIXA_CONFIANCA {
+        if nota.ataque < ATAQUE_BAIXA_CONFIANCA {
             notas_baixa_confianca += 1;
         }
         let Some(pos_ini) = tempo_para_posicao_em_batidas(&tempos, nota.inicio_s) else {
@@ -654,6 +658,9 @@ mod tests {
             fim_s,
             midi,
             amplitude,
+            ataque: amplitude,
+            pico: amplitude,
+            preenchimento: 1.0,
         }
     }
 
