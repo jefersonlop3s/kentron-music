@@ -27,6 +27,7 @@ import 'package:kentron_app/src/stage/cifras_recebidas.dart';
 import 'package:kentron_app/src/stage/cifras_sincronizadas.dart';
 import 'package:kentron_app/src/stage/cofre_da_banda.dart';
 import 'package:kentron_app/src/stage/pareamento_da_banda.dart';
+import 'package:kentron_app/src/stage/ponte_int64.dart';
 import 'package:kentron_app/src/stage/sessao_mesh.dart';
 import 'package:kentron_app/src/stage/transporte_da_banda.dart';
 
@@ -296,7 +297,7 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
     final c = _convite;
     final host = _host;
     if (c == null || host == null) return null;
-    return host.conviteAtivo(agora: _agora()) ? c : null;
+    return host.conviteAtivo(agora: int64DaPonte(_agora())) ? c : null;
   }
 
   /// Esperando o líder decidir a entrada deste aparelho.
@@ -475,7 +476,7 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
     final host = HostDaBanda.criar(
       bandaNome: nomeB,
       nomeDoAparelho: nomeA,
-      agora: _agora(),
+      agora: int64DaPonte(_agora()),
     );
     // Primeiro o cofre: se ele não grava, a banda não existe.
     await _cofre.gravar(
@@ -536,6 +537,16 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
         _chaveDoEstado,
         BandaGuardada.ancora(host: host.paraOCofre(), nome: _nome).codificar(),
       );
+      // Toda mudança durável da banda (remoção pela tela, comando de remover,
+      // saída do músico) poda a caixa: o que o removido mandou não fica para
+      // os outros buscarem (N-19).
+      final minha = minhaChave;
+      _ancora?.servidor.caixa.removerAutoresFora(<String>{
+        for (final membro in host.membros()) membro.chave,
+        // A âncora fala com a caixa direto com a chave do aparelho do app,
+        // que não é a chave do host no `band_link`.
+        if (minha != null) minha,
+      });
     } on ErroDeCofre catch (e) {
       _falhaDoCofre(e);
       notifyListeners();
@@ -559,32 +570,33 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
   /// O texto do QR: a banda, a rota `ip:porta` e um token de uso único. Gera um
   /// convite **novo** a cada chamada; o anterior deixa de valer.
   @override
-  Future<ConviteGerado> convidar({int validadeEmSegundos = 600}) =>
-      _exclusivo(() async {
-        final host = _host;
-        if (_papel != PapelNaBanda.ancora || host == null) {
-          throw const ErroDePareamento('só a âncora convida');
-        }
-        final enderecos = await _enderecosLocais();
-        if (enderecos.isEmpty) {
-          throw const ErroDePareamento(
-            'o aparelho não está numa rede: ligue o Wi-Fi para convidar',
-            falha: FalhaDaBanda.semRede,
-          );
-        }
-        final convite = host.convidar(
-          agora: _agora(),
-          validadeEmSegundos: validadeEmSegundos,
-          ip: enderecos.first.address,
-          porta: _ancora!.porta,
+  Future<ConviteGerado> convidar({int validadeEmSegundos = 600}) => _exclusivo(
+    () async {
+      final host = _host;
+      if (_papel != PapelNaBanda.ancora || host == null) {
+        throw const ErroDePareamento('só a âncora convida');
+      }
+      final enderecos = await _enderecosLocais();
+      if (enderecos.isEmpty) {
+        throw const ErroDePareamento(
+          'o aparelho não está numa rede: ligue o Wi-Fi para convidar',
+          falha: FalhaDaBanda.semRede,
         );
-        _convite = convite;
-        await _gravarHost();
-        // Pelo painel, para a assinatura já levar o convite: quando ele vencer, o
-        // próximo tique vê a diferença e a tela deixa de mostrar o QR.
-        _atualizar(forcar: true);
-        return convite;
-      });
+      }
+      final convite = host.convidar(
+        agora: int64DaPonte(_agora()),
+        validadeEmSegundos: int64DaPonte(validadeEmSegundos),
+        ip: enderecos.first.address,
+        porta: _ancora!.porta,
+      );
+      _convite = convite;
+      await _gravarHost();
+      // Pelo painel, para a assinatura já levar o convite: quando ele vencer, o
+      // próximo tique vê a diferença e a tela deixa de mostrar o QR.
+      _atualizar(forcar: true);
+      return convite;
+    },
+  );
 
   /// Fecha o convite aberto: o QR para de valer na hora.
   @override

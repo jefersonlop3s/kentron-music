@@ -18,6 +18,7 @@ import 'dart:io';
 
 import 'package:kentron_app/src/rust/banda.dart';
 import 'package:kentron_app/src/stage/pareamento_da_banda.dart';
+import 'package:kentron_app/src/stage/ponte_int64.dart';
 import 'package:kentron_app/src/stage/sessao_mesh.dart';
 import 'package:kentron_app/src/stage/transporte_da_banda.dart';
 
@@ -125,8 +126,8 @@ class AncoraDaBanda implements TransporteDeSessao {
   /// validade. Só vale com o convite aberto; [encerrarConvite] o fecha antes.
   String convidar({required String ip, int validadeEmSegundos = 600}) => host
       .convidar(
-        agora: _agora(),
-        validadeEmSegundos: validadeEmSegundos,
+        agora: int64DaPonte(_agora()),
+        validadeEmSegundos: int64DaPonte(validadeEmSegundos),
         ip: ip,
         porta: porta,
       )
@@ -148,8 +149,12 @@ class AncoraDaBanda implements TransporteDeSessao {
   Future<void> definirCondutor(String? membro) =>
       transporte.definirCondutor(membro);
 
-  /// Tira um membro da banda (apaga a chave do par dele e grava o estado).
-  Future<void> removerMembro(String membro) => transporte.removerMembro(membro);
+  /// Tira um membro da banda (apaga a chave do par dele e grava o estado) e
+  /// descarta o que ele tinha mandado à caixa de cifras (N-19).
+  Future<void> removerMembro(String membro) async {
+    await transporte.removerMembro(membro);
+    servidor.caixa.removerAutor(membro);
+  }
 
   /// Designa (ou, com `null`, desfaz) o sucessor.
   Future<void> designarSucessor(String? membro) =>

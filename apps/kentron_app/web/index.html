@@ -57,7 +57,12 @@
     Ponte Rust ↔ Flutter no navegador (ADR-0007).
 
     O glue do wasm-bindgen (alvo `no-modules`) expõe o global `wasm_bindgen`
-    que o código gerado do frb consome (`@JS('wasm_bindgen')`).
+    que o código gerado do frb consome (`@JS('wasm_bindgen')`). Quem injeta o
+    `<script src="pkg/kentron_ffi.js">` é o próprio frb, em
+    `initializeWasmModule` (`loadExternalLibrary`), uma única vez. NÃO repetir
+    a tag aqui: o `let wasm_bindgen` do glue é redeclarado e o navegador lança
+    "Identifier 'wasm_bindgen' has already been declared" (PENDING, corrigido
+    em 2026-12-17).
 
     `web/pkg/` é artefato de build — o `.gitignore` de dentro o ignora. Para
     regerar, da raiz do app:
@@ -68,7 +73,6 @@
     Exige a toolchain nightly com o componente `rust-src` (o frb compila com
     `-Z build-std` para ter atomics/threads) e o alvo `wasm32-unknown-unknown`.
   -->
-  <script src="pkg/kentron_ffi.js"></script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

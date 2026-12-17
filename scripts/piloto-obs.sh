@@ -20,12 +20,13 @@
 # o firewall da VM não precisa ser aberto.
 #
 # Por que o OBS abre a página em `http://127.0.0.1` e não pelo IP da LAN: a ponte
-# wasm do núcleo Rust é compilada com memória compartilhada e só instancia com
+# wasm do núcleo Rust é compilada com memória compartilhada e precisa de
 # `SharedArrayBuffer`, que o navegador libera apenas em contexto seguro.
-# `localhost` conta como seguro; `http://192.168.x.x` não. Servido pelo IP, o CEF
-# do OBS ignora COOP/COEP, cai no caminho sem worker pool e morre com
-# `Identifier 'wasm_bindgen' has already been declared` — a fonte fica em branco.
-# O túnel reverso (`ssh -R`) põe o servidor do Mac em `127.0.0.1` dentro da VM.
+# `localhost` conta como seguro; `http://192.168.x.x` não, e o CEF do OBS ignora
+# COOP/COEP — a fonte fica em branco. (A dupla carga do glue wasm_bindgen que
+# também aparecia ali foi corrigida em 2026-12-17: o index.html não pré-carrega
+# mais o script que o frb injeta.) O túnel reverso (`ssh -R`) põe o servidor do
+# Mac em `127.0.0.1` dentro da VM.
 set -euo pipefail
 
 RAIZ="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

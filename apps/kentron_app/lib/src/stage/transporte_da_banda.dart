@@ -47,6 +47,7 @@ import 'package:kentron_app/src/rust/banda.dart';
 import 'package:kentron_app/src/stage/cifras_da_banda.dart';
 import 'package:kentron_app/src/stage/envio_udp.dart';
 import 'package:kentron_app/src/stage/pareamento_da_banda.dart';
+import 'package:kentron_app/src/stage/ponte_int64.dart';
 import 'package:kentron_app/src/stage/sessao_mesh.dart';
 
 /// A mensagem de presença do membro: o `PublicadorDeSessao` a ignora (não é
@@ -396,7 +397,7 @@ class TransporteDoLider extends _TransporteUdp {
     _host.conceder(
       membro: membro,
       capacidades: capacidades,
-      agora: _agora(),
+      agora: int64DaPonte(_agora()),
     );
     await _persistir();
   }
@@ -480,7 +481,7 @@ class TransporteDoLider extends _TransporteUdp {
     }
     final Recebimento r;
     try {
-      r = _host.receber(datagrama: dados, agora: _agora());
+      r = _host.receber(datagrama: dados, agora: int64DaPonte(_agora()));
     } on Object {
       _descartados += 1;
       return;
@@ -616,7 +617,7 @@ class TransporteDoLider extends _TransporteUdp {
         _farol?.cancel();
         return;
       }
-      final geracao = ByteData(4)..setUint32(0, _host.geracao());
+      final geracao = ByteData(4)..setUint32(0, intDaPonte(_host.geracao()));
       final farol = Uint8List.fromList(<int>[
         magiaDoFarol,
         ...banda,
@@ -1096,7 +1097,7 @@ class TransporteDoMembro extends _TransporteUdp {
       17,
     ).getUint32(0);
     // Só quem tem geração maior que a que este aparelho já viu merece uma sonda.
-    if (geracao <= _filiacao.geracao()) return;
+    if (geracao <= intDaPonte(_filiacao.geracao())) return;
     final atual = _host.atual;
     if (atual != null && atual.igual(datagrama.address, datagrama.port)) return;
     if (_desdeASonda.isRunning &&

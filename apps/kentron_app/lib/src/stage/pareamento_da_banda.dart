@@ -41,6 +41,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:kentron_app/src/rust/banda.dart';
 import 'package:kentron_app/src/stage/cifras_da_banda.dart';
+import 'package:kentron_app/src/stage/ponte_int64.dart';
 
 /// O maior quadro aceito (a carga, sem os 4 bytes do comprimento): a credencial
 /// de uma banda cheia cabe com folga.
@@ -384,7 +385,7 @@ class ServidorDePareamento {
   /// Os pedidos que o líder pode decidir agora: os que o `band_link` ainda
   /// guarda **e** cujo músico continua conectado.
   List<PedidoVisto> pedidosVivos() => <PedidoVisto>[
-    for (final pedido in _host.pedidos(agora: _agora()))
+    for (final pedido in _host.pedidos(agora: int64DaPonte(_agora())))
       if (_esperas.containsKey(pedido.id)) pedido,
   ];
 
@@ -494,7 +495,10 @@ class ServidorDePareamento {
         );
         return;
       }
-      final aberta = _host.receberMensagem1(mensagem1: m1, agora: _agora());
+      final aberta = _host.receberMensagem1(
+        mensagem1: m1,
+        agora: int64DaPonte(_agora()),
+      );
       conexaoAberta = aberta.conexao;
       quadros.enviar(aberta.mensagem2);
       final m3 = await quadros.proximo(_limiteDoPasso);
@@ -504,7 +508,7 @@ class ServidorDePareamento {
       final efeito = _host.receberMensagem3(
         conexao: cx,
         mensagem3: m3,
-        agora: _agora(),
+        agora: int64DaPonte(_agora()),
       );
       final resposta = efeito.resposta;
       if (resposta != null) {
@@ -547,7 +551,10 @@ class ServidorDePareamento {
           // O músico foi embora (ou o prazo venceu) antes do líder decidir: o
           // pedido deixa de existir, para não ser aprovado para ninguém.
           try {
-            _host.recusar(pedido: pendente.pedido.id, agora: _agora());
+            _host.recusar(
+              pedido: pendente.pedido.id,
+              agora: int64DaPonte(_agora()),
+            );
           } on Object {
             // Já vencido ou levado pelo próprio band_link.
           }
@@ -617,7 +624,7 @@ class ServidorDePareamento {
     espera.decidido = true;
     final Uint8List resposta;
     try {
-      resposta = _host.aprovar(pedido: pedidoId, agora: _agora());
+      resposta = _host.aprovar(pedido: pedidoId, agora: int64DaPonte(_agora()));
     } on Object {
       espera.terminar();
       throw const ErroDePareamento(
@@ -670,6 +677,7 @@ class ServidorDePareamento {
   Future<void> _removerQuemNaoRecebeu(String chave) async {
     try {
       _host.remover(membro: chave);
+      caixa.removerAutor(chave);
       await _persistir();
     } on Object {
       // Já removido.
@@ -715,7 +723,10 @@ class ServidorDePareamento {
     }
     espera.decidido = true;
     try {
-      final resposta = _host.recusar(pedido: pedidoId, agora: _agora());
+      final resposta = _host.recusar(
+        pedido: pedidoId,
+        agora: int64DaPonte(_agora()),
+      );
       espera.quadros.enviar(resposta);
       await espera.socket.flush();
     } on Object {
@@ -840,7 +851,7 @@ Future<RespostaDoHost> entrarNaBanda({
       convite: convite,
       aparelho: aparelho,
       nome: nome,
-      agora: agora(),
+      agora: int64DaPonte(agora()),
     );
   } on Object {
     throw const ErroDePareamento(
@@ -899,9 +910,7 @@ Future<String> conversarComAsCifrasDaAncora({
   final quadros = _Quadros(socket);
   try {
     quadros.enviar(Uint8List.fromList(<int>[modoDeCifra]));
-    quadros.enviar(
-      cifra.selar(claro: Uint8List.fromList(utf8.encode(pedido))),
-    );
+    quadros.enviar(cifra.selar(claro: Uint8List.fromList(utf8.encode(pedido))));
     final resposta = await quadros.proximo(limiteDoPasso);
     final aberto = receptor.abrir(datagrama: resposta);
     return utf8.decode(aberto.claro);

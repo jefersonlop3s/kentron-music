@@ -83,12 +83,10 @@ const p2 = await ctx.newPage();
 await p2.goto(`${BASE}?projecao=${b64}`, { waitUntil: 'load' });
 await esperar(p2);
 await p2.screenshot({ path: `${OUT}/bootstrap-url.png` });
-// Erro fatal quebra a prova. O aviso de `wasm_bindgen` já declarado e
-// KNOWN-ISSUE registrado no PENDING (o app funciona, mas o glue carrega duas
-// vezes); nao reprova aqui, mas aparece no log.
-const fatais = erros.filter((e) => /Failed to fetch|NotFoundException|TypeError/.test(e));
-const conhecidos = erros.filter((e) => /already been declared/.test(e));
-if (conhecidos.length) console.log('aviso conhecido:', conhecidos[0]);
+// Erro fatal quebra a prova; a dupla carga do glue (`wasm_bindgen` já
+// declarado) era aviso conhecido até 2026-12-17 e agora também reprova: o
+// index.html não pré-carrega mais o script que o próprio frb injeta.
+const fatais = erros.filter((e) => /Failed to fetch|NotFoundException|TypeError|already been declared/.test(e));
 if (fatais.length) falhas.push(`erros fatais: ${fatais.join(' | ')}`);
 console.log('link:', link.slice(0, 80));
 console.log('falhas:', JSON.stringify(falhas));
