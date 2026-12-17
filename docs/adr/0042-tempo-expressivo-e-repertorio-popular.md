@@ -542,3 +542,9 @@ alinhado à notação, polifonia) segue fora de escopo da ADR-0042.
 deslocamento de referência) verde; `mir_engine` **318** (2 ignorados),
 `kentron_ffi` **208** (1 ignorado), clippy/fmt/refs/ADR/docs limpos; Flutter
 inalterado nesta fatia (sem UI nova).
+
+**Dependência aberta (sábado, 2026-12-19):** golden set gospel/worship com
+anotação humana beat-a-tatum por performance (ou áudio já alinhado ao original)
+— sem isso, downbeat e calibração de confiança seguem limitados ao pop do
+Harmonix e à ambiguidade de fase de barra do alinhamento por croma; revisão
+agendada com o dono para sábado.
