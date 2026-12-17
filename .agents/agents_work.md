@@ -27,6 +27,16 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### opencode/doc-revalidacao — revalidação do PENDING, ROADMAP, AGENTS, CONCLUSION e quadro contra os commits
+- **Início**: 2026-12-17 18:30 (UTC) · **Última atualização**: 2026-12-17 18:30 (UTC)
+- **Repositórios**: app-music · **Branches**: `opencode/doc-revalidacao` · **Worktrees**: nenhum
+- **Demanda**: cruzar o que está aberto no PENDING/ROADMAP/quadro/AGENTS/CONCLUSION com os commits e o estado real do código; corrigir divergências encontradas.
+- **Paths sob edição**: `AGENTS.md`, `docs/PENDING.md`, `docs/ROADMAP.md`, `docs/CONCLUSION.md`, `docs/adr/ADR-INDEX.md`, `docs/insights/**` se necessário, quadro via helper.
+- **Status**: em andamento — divergências identificadas (PENDING com itens já fechados/contradições, ROADMAP com estados de 2026-12-09/13, AGENTS com versão 0.0.0 obsoleta, quadro com entrada encerrada em Em andamento); corrigindo e validando.
+- **PRs**: nenhum.
+
+## 🟡 Interrompido / órfão
+
 ### cline/1dce1 — Trilha 1: o compasso no leitor (mostrar/perguntar/gravar)
 - **Início**: 2026-11-26 21:09 (UTC) · **Última atualização**: 2026-11-29 20:27 (UTC)
 - **Repositórios**: `kentron-music` (`main` = `505ff65`) · **Branches**: `cline/1dce1` (**apagada**) · **Worktrees**: `~/.cline/worktrees/1dce1/app-music` (**removido**)
