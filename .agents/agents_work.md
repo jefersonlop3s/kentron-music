@@ -27,6 +27,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### opencode/vigia-do-condutor — teste intermitente do salto extra do relé: causa raiz e conserto da vigília do condutor
+- **Início**: 2026-12-17 18:10 (UTC) · **Última atualização**: 2026-12-17 18:10 (UTC)
+- **Repositórios**: app-music · **Branches**: `opencode/vigia-do-condutor` · **Worktrees**: nenhum
+- **Demanda**: investigar o teste intermitente `banda_ancora_test.dart` "o salto extra do relé" (PENDING): reproduzir com diagnóstico, separar hipóteses e corrigir a causa.
+- **Paths sob edição**: `apps/kentron_app/lib/src/stage/transporte_da_banda.dart`, `apps/kentron_app/test/banda_ancora_test.dart`, `apps/kentron_app/test/suporte/ancora_de_teste.dart`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`, `docs/insights/**`.
+- **Status**: em andamento — causa raiz encontrada (corrida entre `_vigiarCondutor` e a persistência de `definirCondutor`), teste determinístico adicionado e correção aplicada; falta rodar a bateria, documentar, commitar e integrar.
+- **PRs**: nenhum.
+
 ## 📌 Notas entre agentes
 
 - **Quem tem cada branch e cada checkout, e como integrar na `main` sem pisar na branch de outra sessão (2026-12-15, a pedido do dono).** **Mapa de hoje:** a branch `claude/repo-analysis-setup-7f04db` está no worktree `.claude/worktrees/repo-analysis-setup-7f04db` e é da sessão do **pareamento, da banda e das ADRs 0037 a 0040** (a que escreve esta nota); a branch `opencode/r4-a3-68-34-alternados` está em checkout no **diretório principal** e é da sessão do **MIR** (compasso e régua), que tem `crates/mir_engine/src/compasso.rs` editado e **não commitado** ali. A `main` não está em checkout em lugar nenhum. **O erro de hoje:** um `git merge --ff-only <minha-branch>` rodado no diretório principal andou a branch da outra sessão em vez da `main` (o commit `cf351ed`, só de documentação; corrigido sem reescrever nada, a branch dela segue igual a ele, que já está na `main`). **Regra daqui para a frente:** integre sempre com `.agents/integrar.sh <branch>`, que acha onde a `main` está em checkout e, se não estiver em lugar nenhum, a avança por referência sem tocar na branch nem no working tree de ninguém (prova em `scripts/prova-integrar.sh`, dentro do `ci-local`). **E avise aqui, ao criar uma branch ou worktree, ou ao trocar a branch de um checkout:** de quem é, onde está em checkout e o que tem não commitado. O git não impede o merge errado; só este aviso e este script.
