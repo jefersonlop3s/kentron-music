@@ -587,3 +587,20 @@ agendada com o dono para sábado.
   `tempo.bpm` e pune as correções de nível. A calibração probabilística segue
   bloqueada até o golden gospel/worship.
 - **Detalhe, tabelas e limites:** [insight 2026-12-17](../insights/2026-12-17-grade-nivel-seis-oito-confianca-e-partitura-polifonica.md).
+
+
+## Nota de execução — F4 e spikes dos papers (2026-12-18)
+
+**F4:** o que era implementável sem material novo está entregue (cores/extensões
+na camada avançada, grade/offset na ponte/UI, golden Harmonix 26 + réguas,
+leitura da grade na régua de estrutura). O restante — golden gospel/worship
+anotado e calibração probabilística da confiança — está **bloqueado por
+material do dono** (revisão de sábado, 2026-12-19), sem código forçado.
+
+**Spikes dos três papers de 2026-12-08:** LC-Beating bloqueado (código MIT sem
+checkpoint; treino exige datasets/deps ausentes); LSCoT-ASR negativo no
+`whisper-cli` zero-shot (WER médio sem prompt 0,096 × estrutural 0,220 ×
+placeholder 0,380 em 9 letras — o prefixo estrutural do paper depende do
+fine-tuning, não do prompt de texto); MusicJudge adotado como protocolo (seis
+dimensões na skill `teste-cego-de-audio` e na ficha de teste cego). Detalhe em
+[insight 2026-12-18](../insights/2026-12-18-item-4-f4-e-spikes-dos-tres-papers.md).

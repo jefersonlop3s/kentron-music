@@ -41,6 +41,29 @@ do modelo e o número de texto não previam a escuta.
    instrumental de fundo a um ruído distorcido” — é o que explica o SCNet último
    e o mix acima dele. A frase é o dado que o número não dá.
 
+## As seis dimensões do MusicJudge (adotadas em 2026-12-18)
+
+**Todo teste cego novo** registra, além do ranking (1 melhor … N pior), uma
+nota por dimensão — escala **1,0–5,0, passo 0,5** — com uma **razão curta** por
+dimensão (o *porquê* é o dado que o número não dá):
+
+| dimensão | o que avalia |
+|---|---|
+| **Letra** | coerência narrativa, rima, expressividade, cantabilidade |
+| **Melodia** | contorno, fluxo rítmico, progressão estrutural, memorabilidade |
+| **Arranjo** | orquestração, camadas de textura, transições de seção, suporte à melodia/voz |
+| **Canto** | execução vocal, afinação, dicção, expressividade |
+| **Mixagem** | equilíbrio voz/instrumento, dinâmica, clareza espectral, limpeza |
+| **Geral** | harmonia entre os elementos, consistência estilística, impacto emocional |
+
+Em **instrumental**, Letra e Canto saem (ficam Melodia, Arranjo, Mixagem,
+Geral). A fonte é o **MusicJudge** (arXiv 2612.11348; texto em
+`docs/insights/2026-12-08-papers/2612.11348.md`): só as dimensões foram
+adotadas — sem código, pesos ou dados do benchmark. A escolha entre candidatas
+continua pelo **ranking cego e equalizado** do protocolo acima; as dimensões não
+revelam qual é o mix nem substituem o mapa no servidor. Ficha pronta em
+[`docs/runbooks/2026-12-18-ficha-teste-cego-musicjudge.md`](../../../docs/runbooks/2026-12-18-ficha-teste-cego-musicjudge.md).
+
 ## Regras de leitura
 
 - **WER/SDR não medem artefato**: um modelo pode transcrever melhor e soar pior.

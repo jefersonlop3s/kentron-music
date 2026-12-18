@@ -173,6 +173,12 @@ e na [ADR-0042](../../docs/adr/0042-tempo-expressivo-e-repertorio-popular.md).
 
 ### Golden set beat-a-tatum do `GradeRitmica` (2026-12-17)
 
+`tools/bench/medir_prompt_lscot.py` mede o WER de um manifesto local em quatro
+braços de `--prompt` (sem prompt, instrução, `<CONTEXT>` estrutural e placeholder
+vazio) no `whisper-cli`; spike 2026-12-18: o template não transfere para o modelo
+zero-shot (0,220 × 0,096 sem prompt). Uso:
+`python3 tools/bench/medir_prompt_lscot.py --manifest /tmp/lscot.json --model ...`.
+
 `tools/regua_grade.py` mede o relógio expressivo contra as anotações humanas
 de batida/downbeat do Harmonix Set (MIT; `tools/fixtures/harmonix/grade_golden.json`),
 e roda `--autoteste` no `ci-local`. Com relatórios JSON gerados por
