@@ -27,13 +27,6 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### opencode/frentes-abertas — Frentes abertas sem o dono: kit visual, ID3, substituto, glossário, N-14/N-15, mesh, etapas, e2e-web + pesquisa do motor
-- **Início**: 2026-12-18 13:57 (UTC) · **Última atualização**: 2026-12-18 13:57 (UTC)
-- **Repositórios**: app-music (`main` = `32949be`) · **Branches**: `opencode/frentes-abertas` · **Worktrees**: nenhum
-- **Demanda**: dono: "Siga com todos estes, realizando testes e2e, regressivo, usabilidade. Encontrando qualquer gap ou problema, corrija nesta frente. Quando concluir siga com a 'Pesquisa do motor' também em 100%".
-- **Paths sob edição**: `apps/kentron_app/lib/src/**`, `apps/kentron_app/test/**`, `apps/kentron_app/integration_test/**`, `crates/**`, `scripts/e2e-web.sh`, `packages/core_l10n/**`, `docs/**`, `CHANGELOG.md`, `.agents/agents_work.md`.
-- **Status**: em andamento · **PRs**: nenhum.
-
 ### cline/1dce1 — Trilha 1: o compasso no leitor (mostrar/perguntar/gravar)
 - **Início**: 2026-11-26 21:09 (UTC) · **Última atualização**: 2026-11-29 20:27 (UTC)
 - **Repositórios**: `kentron-music` (`main` = `505ff65`) · **Branches**: `cline/1dce1` (**apagada**) · **Worktrees**: `~/.cline/worktrees/1dce1/app-music` (**removido**)
@@ -42,6 +35,15 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: **encerrada pelo dono em 2026-11-29 — "não trabalharemos daqui"**; a demanda **segue aberta** e foi **liberada para outra sessão** (folha de decisões, item 12, 2026-11-27). · **PRs**: —
 
 ## 🟢 Concluído recentemente
+
+### opencode/frentes-abertas — Frentes abertas sem o dono: kit visual, ID3, substituto, glossário, N-14/N-15, mesh, etapas, e2e-web + pesquisa do motor
+- **Início**: 2026-12-18 13:57 (UTC) · **Última atualização**: 2026-12-18 14:31 (UTC)
+- **Repositórios**: app-music (`main` = `4530d18`) · **Branches**: `opencode/frentes-abertas` (integrada por fast-forward em `4530d18`; removida com `git branch -d`) · **Worktrees**: nenhum
+- **Demanda**: dono: "Siga com todos estes, realizando testes e2e, regressivo, usabilidade. Encontrando qualquer gap ou problema, corrija nesta frente. Quando concluir siga com a 'Pesquisa do motor' também em 100%".
+- **Entregue**: `4530d18` (1) kit visual: `KentronSectionTitle` nas seções do import/`SecaoMaterial`, Biblioteca com cabeçalho+contagem, `StudyPage` sem `.toUpperCase()` no ARB; (2) ADR-0052: gravar `WOAF`/`WOAS` no ID3v2 do MP3 sob comando explícito (validação host/ASCII, preserva tags e host desconhecido, recusa não-MP3/v2.2/unsync/truncado, temporário+sync+rename, idempotente; botão escolher+confirmar no diálogo de links); (3) substituto na escala por música (`escala_da_agenda.dart`, `voz: Bia (substitui Ana)` sem mudar a escala do evento); (4) glossário no app (`glossario.dart`/`GlossarioPage`, asset cópia fiel, 267 termos/10 seções, busca sem caixa/acento, Ajustes e dicionário→Voicing); (5) N-15 fechado para host novo (`nome_para_convite`) e N-14 estreitado (junções só entre visível; preenchimentos brancos fora do Cf recusados; residual declarado); (6) ADR-0053: retomada com contagem pelo mesh (`MensagemDeSessao.estado.contagem`, `retomarParaTodos(4)` 1 Hz, `aplicarRemoto` com contagem sem puxar Livre, `Count-in N` no leitor). Docs: ADRs 0052/0053, ADR-INDEX (próximo 0054), insight, PENDING, CHANGELOG, CONCLUSION e E-006 F2.6b/e.
+- **Validação**: `scripts/ci-local.sh` completo verde (Flutter **951 verdes/5 pulados**, Rust, licenças, ARBs/l10n, docs e APK debug arm64); `flutter analyze` limpo; `cargo test -p kentron_ffi` (218) e `band_link` (34) verdes; mutações reprovando (publicador sem contagem; `aplicarRemoto` ignorando contagem; botão retomando local; host convidando com nome sujo); E2E `links_audio_plataforma_test.dart` estendido (escrita/relê/erro ID3 real) passou em Android 16 (API 36) e iOS 27.2; dispositivos virtuais encerrados (`adb devices`/`simctl list devices booted` vazios). `scripts/e2e-web.sh` rodado: build web compila, página fica em branco por wasm antigo; `build-web` falha em `ort-sys ... wasm32-unknown-unknown` (GAP registrado no PENDING).
+- **Aberto / limites**: (a) **importação em 5 etapas** (item 7) não executada — refactor de ~2.000 linhas/54 testes de tela, `PassosDeFluxo` e `_etapaArquivo` já existem; (b) **e2e-web** bloqueado antes do clipboard: `web/pkg` é de 2026-11-20 e não casa com os bindings novos; `build-web` falha em `ort-sys` sem binário wasm32 (mir_engine/band_link precisam de cfg por alvo + stubs); (c) **pesquisa do motor** não iniciada nesta rodada (bancada de onset, régua de estrutura, alinhamentos, R4 etc. no PENDING); (d) ID3 só `.mp3`/v2.2 recusado/sem backup automático; contagem de 1 Hz sem Master Clock/clique; N-14 residual de junção em palavra/glifos desconhecidos; físicos/LAN em N-4/D2.
+- **Status**: concluído em parte (6 de 8 fatias) · **PRs**: nenhum.
 
 ### opencode/dicionario-teclado-e-score-loop — Próximas fatias: dicionário com teclado + ScorePage loop/contagem/velocidade persistida
 - **Início**: 2026-12-18 13:19 (UTC) · **Última atualização**: 2026-12-18 13:39 (UTC)
