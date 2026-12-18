@@ -807,7 +807,7 @@ class _FaixaDoAgora extends StatelessWidget {
     return Row(
       children: <Widget>[
         Text(
-          l10n.stageNow.toUpperCase(),
+          l10n.stageNow,
           style: KentronType.labelSm.copyWith(
             color: cores.onSurfaceVariant,
             letterSpacing: 1.0,
@@ -826,7 +826,7 @@ class _FaixaDoAgora extends StatelessWidget {
         const Icon(Icons.arrow_forward, size: 14, color: KentronColors.outline),
         const SizedBox(width: 8),
         Text(
-          l10n.stageAfter.toUpperCase(),
+          l10n.stageAfter,
           style: KentronType.labelSm.copyWith(
             color: cores.onSurfaceVariant,
             letterSpacing: 1.0,

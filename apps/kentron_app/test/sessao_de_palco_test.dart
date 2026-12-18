@@ -83,4 +83,43 @@ void main() {
     expect(s.local, 0, reason: 'a leitura local manda');
     expect(s.canonico, 2, reason: 'mas ele sabe onde a banda está');
   });
+
+  testWidgets('retomarParaTodos conta 3→2→1 e retoma sincronizado', (
+    tester,
+  ) async {
+    final s = _sessao()..desligarSync();
+    s.proxima();
+    s.pausar();
+    s.retomarParaTodos(segundos: 3);
+    expect(s.contagem, 3);
+    expect(s.estado, EstadoDaSessao.pausado);
+
+    await tester.pump(const Duration(seconds: 1));
+    expect(s.contagem, 2);
+    await tester.pump(const Duration(seconds: 1));
+    expect(s.contagem, 1);
+    await tester.pump(const Duration(seconds: 1));
+    expect(s.contagem, isNull);
+    expect(s.estado, EstadoDaSessao.sincronizado);
+    expect(s.local, s.canonico, reason: 'retomou na posição da banda');
+  });
+
+  test('o seguidor mostra a contagem que veio do líder e retoma ao zerar', () {
+    final s = _sessao();
+    s.aplicarRemoto(1, pausado: true, contagem: 3);
+    expect(s.contagem, 3);
+    expect(s.estado, EstadoDaSessao.pausado);
+    s.aplicarRemoto(1, pausado: true, contagem: 1);
+    expect(s.contagem, 1);
+    s.aplicarRemoto(1);
+    expect(s.contagem, isNull);
+    expect(s.estado, EstadoDaSessao.sincronizado);
+    expect(s.local, 1);
+    // Quem está livre não é puxado nem ganha a contagem.
+    final livre = _sessao()..desligarSync();
+    livre.aplicarRemoto(2, pausado: true, contagem: 2);
+    expect(livre.contagem, isNull);
+    expect(livre.local, 0);
+    expect(livre.canonico, 2);
+  });
 }

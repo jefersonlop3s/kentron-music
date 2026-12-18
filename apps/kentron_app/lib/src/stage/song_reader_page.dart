@@ -82,6 +82,20 @@ Future<LinksDaObra> salvarLinksDaObraNoNucleo({
 Future<LinksDaObra> lerLinksDoArquivoDeAudio(String caminho) =>
     linksDoAudio(caminho: caminho);
 
+/// Grava os links oficiais no ID3v2 do arquivo de áudio. Ação **explícita** do
+/// usuário (o diálogo só chama depois de escolher o arquivo e confirmar).
+Future<LinksDaObra> escreverLinksNoAudioDoNucleo(
+  String caminho, {
+  String? youtube,
+  String? deezer,
+  String? spotify,
+}) => escreverLinksDoAudio(
+  caminho: caminho,
+  youtube: youtube,
+  deezer: deezer,
+  spotify: spotify,
+);
+
 /// (anterior/próxima) na AppBar para trocar de música sem voltar à lista.
 class SongReaderPage extends StatefulWidget {
   const SongReaderPage({
@@ -100,6 +114,7 @@ class SongReaderPage extends StatefulWidget {
     this.lerLinks = lerLinksDaObraDoNucleo,
     this.salvarLinks = salvarLinksDaObraNoNucleo,
     this.lerLinksDoArquivo = lerLinksDoArquivoDeAudio,
+    this.escreverLinksNoArquivo = escreverLinksNoAudioDoNucleo,
     this.escolherArquivoAudio = escolherArquivoDeAudio,
     this.abrirUrl = abrirUrlExterna,
     this.carregarSistemaDeNotacao = carregarSistema,
@@ -165,6 +180,16 @@ class SongReaderPage extends StatefulWidget {
 
   /// Lê o ID3v2 do arquivo de áudio (`WOAS`/`WOAF`). Default: núcleo.
   final Future<LinksDaObra> Function(String caminho) lerLinksDoArquivo;
+
+  /// Grava os links no ID3v2 do arquivo de áudio (ação explícita). Default:
+  /// núcleo; os testes injetam um dublê.
+  final Future<LinksDaObra> Function(
+    String caminho, {
+    String? youtube,
+    String? deezer,
+    String? spotify,
+  })
+  escreverLinksNoArquivo;
 
   /// O seletor do arquivo de áudio. Injetável para o teste ser hermético.
   final Future<String?> Function() escolherArquivoAudio;
@@ -284,18 +309,18 @@ class _SongReaderPageState extends State<SongReaderPage> {
   /// Edita os `{audio_*}` da obra aberta e grava pelo núcleo.
   ///
   /// O campo vazio **remove** o link; "Ler do arquivo" preenche a partir do ID3
-  /// do áudio do usuário. Nada é escrito no arquivo de áudio — só no `song.cho`.
-  Future<void> _editarLinks(
-    String id,
-    String base,
-    LinksDaObra atuais,
-  ) async {
+  /// do áudio do usuário. "Salvar" grava só no `song.cho`; o arquivo de áudio
+  /// só é reescrito pelo botão explícito "Gravar no arquivo de áudio…" (com
+  /// confirmação).
+  Future<void> _editarLinks(String id, String base, LinksDaObra atuais) async {
     final l10n = CoreL10n.of(context);
     final mensageiro = ScaffoldMessenger.of(context);
     final editado = await editarLinksDeAudio(
       context,
       atuais: atuais,
       lerDoArquivo: _lerLinksDoArquivo,
+      escreverNoArquivo: widget.escreverLinksNoArquivo,
+      escolherArquivo: widget.escolherArquivoAudio,
     );
     if (editado == null || !mounted) return;
     try {
@@ -310,7 +335,9 @@ class _SongReaderPageState extends State<SongReaderPage> {
       mensageiro.showSnackBar(SnackBar(content: Text(l10n.linksSalvos)));
     } on Object catch (erro) {
       if (!mounted) return;
-      mensageiro.showSnackBar(SnackBar(content: Text(l10n.comumErro(erro.toString()))));
+      mensageiro.showSnackBar(
+        SnackBar(content: Text(l10n.comumErro(erro.toString()))),
+      );
     }
   }
 
@@ -322,9 +349,11 @@ class _SongReaderPageState extends State<SongReaderPage> {
       return await widget.lerLinksDoArquivo(caminho);
     } on Object catch (erro) {
       if (!mounted) return null;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(CoreL10n.of(context).comumErro(erro.toString()))));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(CoreL10n.of(context).comumErro(erro.toString())),
+        ),
+      );
       return null;
     }
   }
@@ -598,7 +627,11 @@ class _SongReaderPageState extends State<SongReaderPage> {
       setState(() {});
       return;
     }
-    sessao.aplicarRemoto(indice, pausado: mensagem.pausado);
+    sessao.aplicarRemoto(
+      indice,
+      pausado: mensagem.pausado,
+      contagem: mensagem.contagem,
+    );
     // Mensagem nova = em sync de novo (o relógio do timeout só volta a marcar
     // "sem sync" se o líder parar de publicar).
     setState(() => _semSync = false);
@@ -1017,15 +1050,37 @@ class _SongReaderPageState extends State<SongReaderPage> {
                   ),
                 ] else ...<Widget>[
                   TextButton(
-                    onPressed: widget.sessao!.retomar,
+                    onPressed: _retomarComSync,
                     child: Text(l10n.sessaoRetomarSync),
                   ),
                 ],
+                if (widget.sessao!.contagem != null)
+                  Text(
+                    '${l10n.studyCountIn} ${widget.sessao!.contagem}',
+                    key: const Key('sessao-contagem'),
+                    style: _mono.copyWith(
+                      color: Theme.of(context).colorScheme.primary,
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
               ],
             ),
           ),
       ],
     );
+  }
+
+  /// Retomar com sync: com a rede publicando (o líder), a contagem regressiva
+  /// vai pelo mesh para os seguidores; local (sem rede), retoma na hora.
+  void _retomarComSync() {
+    final sessao = widget.sessao;
+    if (sessao == null) return;
+    if (_publicador != null) {
+      sessao.retomarParaTodos();
+    } else {
+      sessao.retomar();
+    }
   }
 
   String _rotuloDaSessao(CoreL10n l10n, EstadoDaSessao estado) =>
@@ -1070,12 +1125,7 @@ class _SecaoDaCifra extends StatelessWidget {
               ),
             ),
           for (final linha in secao.lines)
-            _LinhaDaCifra(
-              linha: linha,
-              cor: cor,
-              sistema: sistema,
-              tom: tom,
-            ),
+            _LinhaDaCifra(linha: linha, cor: cor, sistema: sistema, tom: tom),
         ],
       ),
     );

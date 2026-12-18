@@ -399,6 +399,9 @@ void main() {
 
     expect(find.text('Dm'), findsWidgets, reason: 'o acorde do segundo 0');
     expect(find.textContaining('Bb · 4.0 s'), findsOneWidget);
+    // Os rótulos vêm do ARB como estão (sem `toUpperCase()` no código).
+    expect(find.text('Agora'), findsOneWidget);
+    expect(find.text('Depois'), findsOneWidget);
 
     motores.first.publicarPosicao(const Duration(seconds: 5));
     await tester.pumpAndSettle();

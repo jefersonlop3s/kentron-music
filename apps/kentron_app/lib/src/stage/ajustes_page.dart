@@ -4,6 +4,7 @@ import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:kentron_app/src/stage/aceitar_da_banda.dart';
 import 'package:kentron_app/src/stage/audio_import_page.dart';
 import 'package:kentron_app/src/stage/backup_page.dart';
+import 'package:kentron_app/src/stage/glossario_page.dart';
 import 'package:kentron_app/src/stage/grafia.dart';
 import 'package:kentron_app/src/stage/idioma.dart';
 import 'package:kentron_app/src/stage/sistemas_de_notacao.dart';
@@ -391,6 +392,20 @@ class _AjustesPageState extends State<AjustesPage> {
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute<void>(
                           builder: (_) => const BackupPage(),
+                        ),
+                      ),
+                    ),
+                    ListTile(
+                      key: const Key('ajustes-glossario'),
+                      leading: const Icon(
+                        Icons.menu_book_outlined,
+                        color: KentronColors.primary,
+                      ),
+                      title: Text(l10n.glossarioTitulo),
+                      trailing: const Icon(Icons.chevron_right, size: 18),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const GlossarioPage(),
                         ),
                       ),
                     ),

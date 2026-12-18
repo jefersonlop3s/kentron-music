@@ -809,6 +809,127 @@ void main() {
     );
   });
 
+  testWidgets('Gravar no arquivo de áudio grava o ID3 só depois de confirmar', (
+    tester,
+  ) async {
+    String? caminhoGravado;
+    String? youtubeGravado;
+    String? spotifyGravado;
+    await tester.pumpWidget(
+      _montar(
+        SongReaderPage(
+          input: '',
+          idsBiblioteca: const <String>['santo'],
+          diretorioBase: '/tmp/biblioteca',
+          carregarCifra: (String _, String __) async =>
+              '{title: Santo}\n[C]x\n',
+          ler: _ler,
+          transpor: _transpor,
+          tons: _tons,
+          lerLinks: (String _, String __) async => const LinksDaObra(),
+          escolherArquivoAudio: () async => '/tmp/audio.mp3',
+          escreverLinksNoArquivo:
+              (
+                String caminho, {
+                String? youtube,
+                String? deezer,
+                String? spotify,
+              }) async {
+                caminhoGravado = caminho;
+                youtubeGravado = youtube;
+                spotifyGravado = spotify;
+                return LinksDaObra(
+                  youtube: youtube,
+                  deezer: deezer,
+                  spotify: spotify,
+                );
+              },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.play_circle_outline));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Edit links'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Edit links'));
+    await tester.pumpAndSettle();
+
+    final campos = find.byType(TextField);
+    await tester.enterText(campos.at(0), 'https://youtu.be/novo');
+    await tester.enterText(campos.at(2), 'https://open.spotify.com/track/novo');
+    await tester.tap(find.byKey(const Key('links-gravar-arquivo')));
+    await tester.pumpAndSettle();
+    expect(find.text('Write links to the file?'), findsOneWidget);
+    expect(find.textContaining('/tmp/audio.mp3'), findsOneWidget);
+    // Cancelar não grava nada.
+    await tester.tap(find.text('Cancel').last);
+    await tester.pumpAndSettle();
+    expect(caminhoGravado, isNull);
+
+    await tester.tap(find.byKey(const Key('links-gravar-arquivo')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('links-gravar-confirmar')));
+    await tester.pumpAndSettle();
+    expect(caminhoGravado, '/tmp/audio.mp3');
+    expect(youtubeGravado, 'https://youtu.be/novo');
+    expect(spotifyGravado, 'https://open.spotify.com/track/novo');
+    expect(find.text('Links written to the audio file.'), findsOneWidget);
+  });
+
+  testWidgets('falha ao gravar no arquivo mostra o motivo e mantém os campos', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _montar(
+        SongReaderPage(
+          input: '',
+          idsBiblioteca: const <String>['santo'],
+          diretorioBase: '/tmp/biblioteca',
+          carregarCifra: (String _, String __) async =>
+              '{title: Santo}\n[C]x\n',
+          ler: _ler,
+          transpor: _transpor,
+          tons: _tons,
+          lerLinks: (String _, String __) async => const LinksDaObra(),
+          escolherArquivoAudio: () async => '/tmp/audio.mp3',
+          escreverLinksNoArquivo:
+              (
+                String caminho, {
+                String? youtube,
+                String? deezer,
+                String? spotify,
+              }) async => throw StateError('link fora do host'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.play_circle_outline));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Edit links'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Edit links'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byType(TextField).at(0),
+      'https://open.spotify.com/track/errado',
+    );
+    await tester.tap(find.byKey(const Key('links-gravar-arquivo')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('links-gravar-confirmar')));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining(
+        'Could not write to the audio file: Bad state: link fora do host',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      tester.widget<TextField>(find.byType(TextField).at(0)).controller!.text,
+      'https://open.spotify.com/track/errado',
+    );
+  });
+
   testWidgets('sem link, Ouvir cai na busca por título e artista', (
     tester,
   ) async {
@@ -1013,6 +1134,53 @@ void main() {
     expect(find.text('1 in sync'), findsOneWidget);
   });
 
+  testWidgets('o líder retoma com contagem regressiva na tela', (
+    tester,
+  ) async {
+    final (ladoLider, ladoSeguidor) = TransporteEmMemoria.par();
+    final sessao = SessaoDePalco(
+      musicas: const <String>['santo', 'arranjo-coral'],
+    );
+    await tester.pumpWidget(
+      _montar(
+        SongReaderPage(
+          input: '',
+          ler: _ler,
+          transpor: _transpor,
+          tons: _tons,
+          idsBiblioteca: const <String>['santo', 'arranjo-coral'],
+          diretorioBase: '/tmp/biblioteca',
+          carregarCifra: (String _, String __) async =>
+              '{title: Santo}\n[C]x\n',
+          carregarSistemaDeNotacao: () async => SistemaDeNotacao.common,
+          sessao: sessao,
+          abrirTransporte: () async => ladoLider,
+          intervaloRede: const Duration(hours: 1),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Network'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Publish this session'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    await tester.tap(find.text('Pause'));
+    await tester.pumpAndSettle();
+    expect(find.text('Paused'), findsOneWidget);
+    await tester.tap(find.text('Resume with sync'));
+    await tester.pump();
+    expect(find.byKey(const Key('sessao-contagem')), findsOneWidget);
+    expect(find.text('Count-in 4'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Count-in 3'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pump();
+    expect(find.byKey(const Key('sessao-contagem')), findsNothing);
+    expect(find.text('Synced'), findsOneWidget);
+  });
+
   testWidgets('o seguidor aplica a posição que veio do líder', (tester) async {
     final (ladoLider, ladoSeguidor) = TransporteEmMemoria.par();
     final pedidos = <String>[];
@@ -1054,6 +1222,8 @@ void main() {
         seq: 1,
         musica: 'arranjo-coral',
         indice: 1,
+        pausado: true,
+        contagem: 2,
       ).codificar(),
     );
     await tester.pumpAndSettle();
@@ -1061,6 +1231,23 @@ void main() {
     expect(sessao.local, 1, reason: 'o seguidor acompanhou o líder');
     expect(pedidos, contains('arranjo-coral'));
     expect(find.text('1 in sync'), findsOneWidget);
+    expect(find.text('Count-in 2'), findsOneWidget, reason: 'contagem pelo mesh');
+    expect(find.text('Paused'), findsOneWidget);
+
+    // O líder termina a contagem: o seguidor retoma sincronizado.
+    ladoLider.enviar(
+      MensagemDeSessao.estado(
+        sessao: 's1',
+        lider: 'lider',
+        seq: 2,
+        musica: 'arranjo-coral',
+        indice: 1,
+      ).codificar(),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('sessao-contagem')), findsNothing);
+    expect(find.text('Synced'), findsOneWidget);
+    expect(sessao.sincronizado, isTrue);
 
     await ladoLider.fechar();
     await ladoSeguidor.fechar();
@@ -1300,71 +1487,72 @@ void main() {
     expect(find.text('1 in sync'), findsOneWidget);
   });
 
-  testWidgets('um líder novo assume quando o antigo calou, na tela do seguidor', (
-    tester,
-  ) async {
-    final (ladoLider, ladoSeguidor) = TransporteEmMemoria.par();
-    final sessao = SessaoDePalco(musicas: const <String>['santo', 'outra']);
-    await tester.pumpWidget(
-      _montar(
-        SongReaderPage(
-          input: '',
-          ler: _ler,
-          transpor: _transpor,
-          tons: _tons,
-          idsBiblioteca: const <String>['santo', 'outra'],
-          diretorioBase: '/tmp/biblioteca',
-          carregarCifra: (String _, String __) async =>
-              '{title: Santo}\n[C]x\n',
-          carregarSistemaDeNotacao: () async => SistemaDeNotacao.common,
-          sessao: sessao,
-          abrirTransporte: () async => ladoSeguidor,
-          intervaloRede: const Duration(hours: 1),
-          tempoSemSync: const Duration(milliseconds: 400),
+  testWidgets(
+    'um líder novo assume quando o antigo calou, na tela do seguidor',
+    (tester) async {
+      final (ladoLider, ladoSeguidor) = TransporteEmMemoria.par();
+      final sessao = SessaoDePalco(musicas: const <String>['santo', 'outra']);
+      await tester.pumpWidget(
+        _montar(
+          SongReaderPage(
+            input: '',
+            ler: _ler,
+            transpor: _transpor,
+            tons: _tons,
+            idsBiblioteca: const <String>['santo', 'outra'],
+            diretorioBase: '/tmp/biblioteca',
+            carregarCifra: (String _, String __) async =>
+                '{title: Santo}\n[C]x\n',
+            carregarSistemaDeNotacao: () async => SistemaDeNotacao.common,
+            sessao: sessao,
+            abrirTransporte: () async => ladoSeguidor,
+            intervaloRede: const Duration(hours: 1),
+            tempoSemSync: const Duration(milliseconds: 400),
+          ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Network'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Join the band session'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 50));
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Network'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Join the band session'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
 
-    ladoLider.enviar(
-      MensagemDeSessao.estado(
-        sessao: 's1',
-        lider: 'lider',
-        seq: 50,
-        musica: 'santo',
-        indice: 0,
-      ).codificar(),
-    );
-    await tester.pump(const Duration(milliseconds: 100));
-    expect(find.text('1 in sync'), findsOneWidget);
-    expect(sessao.musicaLocal, 'santo');
+      ladoLider.enviar(
+        MensagemDeSessao.estado(
+          sessao: 's1',
+          lider: 'lider',
+          seq: 50,
+          musica: 'santo',
+          indice: 0,
+        ).codificar(),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('1 in sync'), findsOneWidget);
+      expect(sessao.musicaLocal, 'santo');
 
-    // O líder antigo cala; a tela mostra "sem sync" (o relógio é o real).
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 500)),
-    );
-    await tester.pump(const Duration(milliseconds: 1500));
-    expect(find.text('not synced'), findsOneWidget);
+      // O líder antigo cala; a tela mostra "sem sync" (o relógio é o real).
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 500)),
+      );
+      await tester.pump(const Duration(milliseconds: 1500));
+      expect(find.text('not synced'), findsOneWidget);
 
-    // O líder novo recomeça o `seq` em 1, com outra sessão: assume.
-    ladoLider.enviar(
-      MensagemDeSessao.estado(
-        sessao: 's2',
-        lider: 'novo',
-        seq: 1,
-        musica: 'outra',
-        indice: 1,
-      ).codificar(),
-    );
-    await tester.pump(const Duration(milliseconds: 100));
-    expect(find.text('1 in sync'), findsOneWidget);
-    expect(sessao.musicaLocal, 'outra');
-  });
+      // O líder novo recomeça o `seq` em 1, com outra sessão: assume.
+      ladoLider.enviar(
+        MensagemDeSessao.estado(
+          sessao: 's2',
+          lider: 'novo',
+          seq: 1,
+          musica: 'outra',
+          indice: 1,
+        ).codificar(),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('1 in sync'), findsOneWidget);
+      expect(sessao.musicaLocal, 'outra');
+    },
+  );
 
   testWidgets(
     'a retomada do líder volta o seguidor pausado para sincronizado',

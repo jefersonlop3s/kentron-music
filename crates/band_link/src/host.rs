@@ -127,6 +127,36 @@ pub struct Host {
     copia_velha: bool,
 }
 
+/// O nome da banda no QR: o mesmo nome quando já passa na regra estrita; se é
+/// legado (criado antes de N-9), tira os caracteres de formato e garante ao
+/// menos um visível. O estado e a credencial seguem com o nome original.
+fn nome_para_convite(nome: &str) -> String {
+    if let Ok(limpo) = nome_valido(nome, NOME_DA_BANDA_MAX) {
+        return limpo;
+    }
+    let limpo: String = nome
+        .trim()
+        .chars()
+        .filter(|c| {
+            !c.is_control()
+                && !crate::codec::formato_recusado_publico(*c)
+                && *c != '\u{2800}'
+                && *c != '\u{3164}'
+                && *c != '\u{115F}'
+                && *c != '\u{1160}'
+                && *c != '\u{FFA0}'
+                && *c != '\u{17B4}'
+                && *c != '\u{17B5}'
+        })
+        .collect();
+    let limpo = limpo.trim();
+    if limpo.is_empty() || limpo.len() > NOME_DA_BANDA_MAX {
+        "Banda".to_owned()
+    } else {
+        nome_valido(limpo, NOME_DA_BANDA_MAX).unwrap_or_else(|_| "Banda".to_owned())
+    }
+}
+
 impl Host {
     /// Cria a banda: chave da banda e o host como único membro (as chaves de sessão nascem na
     /// aprovação de cada membro).
@@ -254,7 +284,10 @@ impl Host {
             .retain(|_, a| !matches!(a.intencao, Intencao::Ingresso { .. }));
         let convite = Convite {
             banda_id: self.banda.id(),
-            banda_nome: self.banda_nome.clone(),
+            // Banda criada antes da regra de formato pode ter Cf no nome
+            // (`nome_gravado` a aceita): o convite leva a forma limpa, que o
+            // músico novo aceita; ao entrar, a credencial traz o nome gravado.
+            banda_nome: nome_para_convite(&self.banda_nome),
             host_publica: *self.aparelho.publica(),
             token,
             expira_em,
@@ -1350,6 +1383,25 @@ mod testes {
         let mut com_controle = com_dois_musicos();
         com_controle.banda_nome = "Lou\u{7}vor".into();
         assert!(Host::decodificar(&com_controle.codificar().unwrap()).is_err());
+    }
+
+    #[test]
+    fn convite_de_banda_com_nome_legado_leva_nome_limpo_e_volta_a_entrar() {
+        // N-15: banda gravada antes da regra com Cf no nome continua abrindo
+        // do cofre e agora gera QR que um músico novo lê; o QR leva o nome
+        // sem os caracteres de formato e o estado preserva o nome original.
+        let mut host = com_dois_musicos();
+        host.banda_nome = "Louvor\u{200B} 🎸".into();
+        let convite = host.convidar(T0, 600, Vec::new()).expect("convite");
+        assert_eq!(convite.banda_nome, "Louvor 🎸");
+        let texto = convite.para_texto().expect("texto");
+        let lido = Convite::de_texto(&texto).expect("músico novo lê o QR");
+        assert_eq!(lido.banda_nome, "Louvor 🎸", "sem o Cf invisível");
+        assert_eq!(host.banda_nome, "Louvor\u{200B} 🎸", "estado intacto");
+        // Um nome legado só de invisíveis no QR cai no rótulo seguro.
+        host.banda_nome = "\u{200B}".into();
+        let convite = host.convidar(T0, 600, Vec::new()).expect("convite");
+        assert_eq!(convite.banda_nome, "Banda");
     }
 
     #[test]

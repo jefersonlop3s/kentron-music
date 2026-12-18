@@ -754,14 +754,31 @@ class _LibraryPageState extends State<LibraryPage> {
 
     // Celular: cartões. A tabela de 10 colunas fica ilegível abaixo de ~720 dp
     // (medido no aparelho em 2026-12-06).
-    if (MediaQuery.sizeOf(context).width < 720) {
-      return RefreshIndicator(
-        onRefresh: _recarregar,
-        child: ListView.builder(
-          itemCount: _musicas.length,
-          itemBuilder: (context, indice) =>
-              _obraCompacta(context, indice, l10n),
+    final cabecalho = Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      child: KentronSectionTitle(
+        l10n.navLibrary,
+        trailing: Text(
+          l10n.setlistSongCount(_musicas.length),
+          style: KentronType.labelSm.copyWith(color: KentronColors.outline),
         ),
+      ),
+    );
+    if (MediaQuery.sizeOf(context).width < 720) {
+      return Column(
+        children: <Widget>[
+          cabecalho,
+          Expanded(
+            child: RefreshIndicator(
+              onRefresh: _recarregar,
+              child: ListView.builder(
+                itemCount: _musicas.length,
+                itemBuilder: (context, indice) =>
+                    _obraCompacta(context, indice, l10n),
+              ),
+            ),
+          ),
+        ],
       );
     }
     // **Tabela sem bordas** (decisão do dono, 2026-12-02): uma linha por obra,
@@ -837,7 +854,7 @@ class _LibraryPageState extends State<LibraryPage> {
 
     return RefreshIndicator(
       onRefresh: _recarregar,
-      child: ListView(children: <Widget>[conteudo]),
+      child: ListView(children: <Widget>[cabecalho, conteudo]),
     );
   }
 

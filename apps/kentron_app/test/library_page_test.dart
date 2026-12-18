@@ -105,10 +105,27 @@ void main() {
     expect(find.byType(ListTile), findsNWidgets(2));
     expect(find.text('Alfa'), findsOneWidget);
     expect(find.textContaining('Banda'), findsOneWidget);
+    // Cabeçalho de seção do kit com a contagem de obras.
+    expect(find.text('Biblioteca'), findsOneWidget);
+    expect(find.text('2 músicas'), findsOneWidget);
 
     await tester.tap(find.text('Alfa'));
     await tester.pumpAndSettle();
     expect(find.byType(SongReaderPage), findsOneWidget);
+  });
+
+  testWidgets('a tabela larga também tem o cabeçalho e a contagem', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await montar(tester, [
+      _obra('alfa', 'Alfa'),
+      _obra('beta', 'Beta'),
+      _obra('gama', 'Gama'),
+    ]);
+    expect(find.text('3 músicas'), findsOneWidget);
   });
 
   testWidgets('em tela larga a navegação vira barra inferior', (tester) async {

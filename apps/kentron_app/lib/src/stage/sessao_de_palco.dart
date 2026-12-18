@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 /// O estado da **sessão de palco** para o músico (E-006 F2.6).
@@ -25,6 +27,8 @@ class SessaoDePalco extends ChangeNotifier {
   int _canonico;
   int _local;
   EstadoDaSessao _estado = EstadoDaSessao.sincronizado;
+  int? _contagem;
+  Timer? _relogioContagem;
 
   List<String> get musicas => _musicas;
 
@@ -43,6 +47,11 @@ class SessaoDePalco extends ChangeNotifier {
   bool get livre => _estado == EstadoDaSessao.livre;
   bool get sincronizado => _estado == EstadoDaSessao.sincronizado;
 
+  /// A contagem regressiva para retomar **com todos** (segundos restantes), ou
+  /// `null` quando não há contagem. No líder ela decrementa num timer local; no
+  /// seguidor vem nas mensagens do líder (1 Hz) e não é puxada em `livre`.
+  int? get contagem => _contagem;
+
   void proxima() => _mover(1);
   void anterior() => _mover(-1);
 
@@ -58,6 +67,7 @@ class SessaoDePalco extends ChangeNotifier {
 
   /// Pausa a sessão para o músico; a canônica não anda.
   void pausar() {
+    _cancelarContagem();
     if (_estado == EstadoDaSessao.pausado) return;
     _estado = EstadoDaSessao.pausado;
     notifyListeners();
@@ -65,6 +75,7 @@ class SessaoDePalco extends ChangeNotifier {
 
   /// Sai do sync: anda sozinho, a canônica fica onde a banda está.
   void desligarSync() {
+    _cancelarContagem();
     if (_estado == EstadoDaSessao.livre) return;
     _estado = EstadoDaSessao.livre;
     notifyListeners();
@@ -72,6 +83,7 @@ class SessaoDePalco extends ChangeNotifier {
 
   /// Volta para a posição da banda e sincroniza (o "ReSync").
   void reSync() {
+    _cancelarContagem();
     _local = _canonico;
     _estado = EstadoDaSessao.sincronizado;
     notifyListeners();
@@ -79,9 +91,50 @@ class SessaoDePalco extends ChangeNotifier {
 
   /// Retoma a sessão pausada, voltando para a canônica (sync geral local).
   void retomar() {
+    _cancelarContagem();
     _local = _canonico;
     _estado = EstadoDaSessao.sincronizado;
     notifyListeners();
+  }
+
+  /// Retoma a sessão pausada **com contagem regressiva para todos**: o líder
+  /// conta [segundos] publicando o número pelo mesh; ao zerar retoma e
+  /// sincroniza. Só existe quando há música; o intervalo mínimo é 1 s.
+  void retomarParaTodos({int segundos = 4}) {
+    if (_musicas.isEmpty) return;
+    _relogioContagem?.cancel();
+    _contagem = segundos.clamp(1, 10);
+    _estado = EstadoDaSessao.pausado;
+    notifyListeners();
+    _relogioContagem = Timer.periodic(const Duration(seconds: 1), (_) {
+      final atual = _contagem;
+      if (atual == null) {
+        _relogioContagem?.cancel();
+        _relogioContagem = null;
+        return;
+      }
+      if (atual > 1) {
+        _contagem = atual - 1;
+        notifyListeners();
+        return;
+      }
+      _relogioContagem?.cancel();
+      _relogioContagem = null;
+      _contagem = null;
+      retomar();
+    });
+  }
+
+  void _cancelarContagem() {
+    _relogioContagem?.cancel();
+    _relogioContagem = null;
+    _contagem = null;
+  }
+
+  @override
+  void dispose() {
+    _relogioContagem?.cancel();
+    super.dispose();
   }
 
   /// Atualiza só a posição da **banda** (usado pelo seguidor da rede quando o
@@ -96,7 +149,7 @@ class SessaoDePalco extends ChangeNotifier {
   /// **sincronizado** e em **pausado** — a pausa/retomada do líder é a **sync
   /// geral** ("retomar com todos"). Só o estado **Livre** mantém a autonomia:
   /// quem desligou o sync não é puxado de volta.
-  void aplicarRemoto(int indice, {bool pausado = false}) {
+  void aplicarRemoto(int indice, {bool pausado = false, int? contagem}) {
     if (indice < 0 || indice >= _musicas.length) return;
     _canonico = indice;
     if (_estado == EstadoDaSessao.livre) {
@@ -104,7 +157,13 @@ class SessaoDePalco extends ChangeNotifier {
       return;
     }
     _local = indice;
-    _estado = pausado ? EstadoDaSessao.pausado : EstadoDaSessao.sincronizado;
+    if (contagem != null && contagem > 0) {
+      _contagem = contagem;
+      _estado = EstadoDaSessao.pausado;
+    } else {
+      _contagem = null;
+      _estado = pausado ? EstadoDaSessao.pausado : EstadoDaSessao.sincronizado;
+    }
     notifyListeners();
   }
 }

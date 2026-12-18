@@ -1,0 +1,115 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kentron_app/src/stage/ajustes_page.dart';
+import 'package:kentron_app/main.dart';
+import 'package:kentron_app/src/stage/glossario_page.dart';
+import 'package:material_ui/material_ui.dart';
+
+const String _markdown = '''# Glossário
+
+## 1. Harmonia
+
+* **Voicing:** Como as notas de um acorde são distribuídas.
+* **Divisi:** Um naipe se divide em grupos.
+
+## 2. Cordas
+
+* **Pizzicato:** Cordas beliscadas com os dedos.
+''';
+
+Widget _app(GlossarioPage pagina) => KentronApp(locale: const Locale('pt'), home: pagina);
+
+void main() {
+  testWidgets('mostra termos, busca sem acento e conta os resultados', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(GlossarioPage(carregar: () async => _markdown)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Glossário musical'), findsWidgets);
+    expect(find.text('3 termos'), findsOneWidget);
+    expect(find.text('Voicing'), findsOneWidget);
+    expect(find.text('Pizzicato'), findsOneWidget);
+
+    await tester.enterText(find.byKey(const Key('glossario-busca')), 'divisi');
+    await tester.pumpAndSettle();
+    expect(find.text('1 termo'), findsOneWidget);
+    expect(find.text('Divisi'), findsOneWidget);
+    expect(find.text('Voicing'), findsNothing);
+
+    await tester.enterText(find.byKey(const Key('glossario-busca')), 'zzz');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('glossario-vazio')), findsOneWidget);
+    expect(find.byKey(const Key('glossario-resultados')), findsNothing);
+  });
+
+  testWidgets('abre já filtrado pelo termo do contexto', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        GlossarioPage(
+          termoInicial: 'Voicing',
+          carregar: () async => _markdown,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final campo = tester.widget<TextField>(find.byKey(const Key('glossario-busca')));
+    expect(campo.controller!.text, 'Voicing');
+    expect(find.text('1 termo'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('glossario-termo-Voicing')),
+      findsOneWidget,
+    );
+    expect(find.byKey(const ValueKey<String>('glossario-termo-Divisi')), findsNothing);
+  });
+
+  testWidgets('falha ao carregar aparece na tela (fail-loud)', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        GlossarioPage(carregar: () async => throw StateError('asset ausente')),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('glossario-erro')), findsOneWidget);
+    expect(find.textContaining('asset ausente'), findsOneWidget);
+  });
+
+  testWidgets('Ajustes abre o glossário real e o busca o termo do contexto', (
+    tester,
+  ) async {
+    final raiz = Directory.systemTemp.createTempSync('kentron-glossario-');
+    addTearDown(() => raiz.deleteSync(recursive: true));
+    await tester.pumpWidget(
+      KentronApp(locale: const Locale('pt'), home: AjustesPage(raiz: raiz.path)),
+    );
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('ajustes-glossario')),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.byKey(const Key('ajustes-glossario')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('glossario-busca')), findsOneWidget);
+    expect(find.byKey(const Key('glossario-resultados')), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const Key('glossario-busca')),
+      'zzzz',
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('glossario-vazio')), findsOneWidget);
+
+    // O dicionário abre o glossário já no termo do contexto (Voicing).
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(
+      const KentronApp(
+        locale: Locale('pt'),
+        home: GlossarioPage(termoInicial: 'Voicing'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey<String>('glossario-termo-Voicing')), findsOneWidget);
+  });
+}

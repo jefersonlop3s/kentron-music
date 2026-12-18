@@ -1,5 +1,6 @@
 import 'package:core_l10n/core_l10n.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
+import 'package:kentron_app/src/stage/escala_da_agenda.dart';
 import 'package:kentron_app/src/stage/cifras_sincronizadas.dart'
     show CifrasDaBanda;
 import 'package:kentron_app/src/stage/enviar_a_banda.dart';
@@ -285,6 +286,18 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
           in _execucoes[indice].atribuicoes.entries)
         entrada.key: entrada.value.toSet(),
     };
+    final escalaEvento = escalaDoEvento(<ParticipanteAgenda>[
+      for (final pessoa in _participantes)
+        if (pessoa.nome.text.trim().isNotEmpty)
+          ParticipanteAgenda(
+            nome: pessoa.nome.text.trim(),
+            papeis: pessoa.papeis.text
+                .split(',')
+                .map((p) => p.trim())
+                .where((p) => p.isNotEmpty)
+                .toList(growable: false),
+          ),
+    ]);
     final confirmado = await showDialog<bool>(
       context: context,
       builder: (dialogo) => StatefulBuilder(
@@ -304,6 +317,12 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
                   const SizedBox(height: 12),
                   for (final String papel in papeis) ...<Widget>[
                     Text(papel, style: Theme.of(contexto).textTheme.titleSmall),
+                    Text(
+                      l10n.agendaScaleNoEvento(
+                        (escalaEvento[papel] ?? const <String>[]).join(' · '),
+                      ),
+                      style: Theme.of(contexto).textTheme.bodySmall,
+                    ),
                     const SizedBox(height: 4),
                     Wrap(
                       spacing: 6,
@@ -329,6 +348,19 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
                           ),
                       ],
                     ),
+                    if ((selecao[papel] ?? const <String>{})
+                        .isNotEmpty) ...<Widget>[
+                      const SizedBox(height: 4),
+                      Text(
+                        resumoDoPapelNaMusica(
+                          papel: papel,
+                          nomes: selecao[papel]!,
+                          evento: escalaEvento[papel] ?? const <String>[],
+                          l10n: l10n,
+                        ),
+                        style: Theme.of(contexto).textTheme.labelMedium,
+                      ),
+                    ],
                     const SizedBox(height: 12),
                   ],
                 ],
@@ -562,6 +594,18 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
               onTom: (String? tom) =>
                   setState(() => _execucoes[indice].tom = _textoOuNulo(tom)),
               onEscala: () => _editarEscala(indice),
+              participantes: <ParticipanteAgenda>[
+                for (final pessoa in _participantes)
+                  if (pessoa.nome.text.trim().isNotEmpty)
+                    ParticipanteAgenda(
+                      nome: pessoa.nome.text.trim(),
+                      papeis: pessoa.papeis.text
+                          .split(',')
+                          .map((p) => p.trim())
+                          .where((p) => p.isNotEmpty)
+                          .toList(growable: false),
+                    ),
+              ],
             ),
           Align(
             alignment: Alignment.centerLeft,
@@ -821,6 +865,7 @@ class _LinhaDaExecucao extends StatelessWidget {
     required this.onRemover,
     required this.onTom,
     required this.onEscala,
+    required this.participantes,
   });
 
   final _ExecucaoEditavel execucao;
@@ -829,6 +874,7 @@ class _LinhaDaExecucao extends StatelessWidget {
   final VoidCallback onRemover;
   final ValueChanged<String?> onTom;
   final VoidCallback onEscala;
+  final List<ParticipanteAgenda> participantes;
 
   @override
   Widget build(BuildContext context) {
@@ -896,12 +942,11 @@ class _LinhaDaExecucao extends StatelessWidget {
                   child: Text(
                     execucao.atribuicoes.isEmpty
                         ? l10n.agendaScaleEvento
-                        : execucao.atribuicoes.entries
-                              .map(
-                                (MapEntry<String, Set<String>> entrada) =>
-                                    '${entrada.key}: ${entrada.value.join(', ')}',
-                              )
-                              .join(' · '),
+                        : resumoDaEscalaDaMusica(
+                            atribuicoes: execucao.atribuicoes,
+                            participantes: participantes,
+                            l10n: l10n,
+                          ).join(' · '),
                     style: Theme.of(context).textTheme.bodySmall,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,

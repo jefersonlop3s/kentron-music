@@ -224,15 +224,29 @@ class _OpcaoDeAudio extends StatelessWidget {
 /// Os três campos preenchidos na edição — o que a tela devolve.
 typedef LinksEditados = ({String youtube, String deezer, String spotify});
 
+/// Grava os links no ID3v2 do arquivo escolhido — ação **explícita** do
+/// usuário, nunca automática (a obra só muda no "Salvar" do diálogo).
+typedef EscreverLinksNoArquivo =
+    Future<LinksDaObra> Function(
+      String caminho, {
+      String? youtube,
+      String? deezer,
+      String? spotify,
+    });
+
 /// Abre a **edição** dos links da obra; `null` quando o usuário cancela.
 ///
 /// [lerDoArquivo] aparece como "Ler do arquivo de áudio": lê o ID3v2 do arquivo
-/// do usuário (`WOAS`/`WOAF`) e preenche o que encontrar. Ler nunca grava no
-/// arquivo — o Kentron não reescreve mídia do usuário em silêncio.
+/// do usuário (`WOAS`/`WOAF`) e preenche o que encontrar. [escreverNoArquivo]
+/// aparece como "Gravar no arquivo de áudio…": só depois de escolher o arquivo
+/// e confirmar é que grava os links nele (as demais tags são preservadas).
+/// Nada no arquivo é alterado em silêncio.
 Future<LinksEditados?> editarLinksDeAudio(
   BuildContext context, {
   required LinksDaObra? atuais,
   Future<LinksDaObra?> Function()? lerDoArquivo,
+  EscreverLinksNoArquivo? escreverNoArquivo,
+  Future<String?> Function()? escolherArquivo,
 }) {
   final l10n = CoreL10n.of(context);
   final mensageiro = ScaffoldMessenger.of(context);
@@ -241,6 +255,8 @@ Future<LinksEditados?> editarLinksDeAudio(
     builder: (dialogo) => _DialogoDeLinks(
       atuais: atuais,
       lerDoArquivo: lerDoArquivo,
+      escreverNoArquivo: escreverNoArquivo,
+      escolherArquivo: escolherArquivo,
       l10n: l10n,
       mensageiro: mensageiro,
     ),
@@ -253,12 +269,16 @@ class _DialogoDeLinks extends StatefulWidget {
   const _DialogoDeLinks({
     required this.atuais,
     required this.lerDoArquivo,
+    required this.escreverNoArquivo,
+    required this.escolherArquivo,
     required this.l10n,
     required this.mensageiro,
   });
 
   final LinksDaObra? atuais;
   final Future<LinksDaObra?> Function()? lerDoArquivo;
+  final EscreverLinksNoArquivo? escreverNoArquivo;
+  final Future<String?> Function()? escolherArquivo;
   final CoreL10n l10n;
   final ScaffoldMessengerState mensageiro;
 
@@ -283,6 +303,60 @@ class _DialogoDeLinksState extends State<_DialogoDeLinks> {
     _deezer.dispose();
     _spotify.dispose();
     super.dispose();
+  }
+
+  /// Grava os campos no arquivo de áudio escolhido, **só após confirmação**.
+  ///
+  /// A falha (link fora do host, arquivo sem permissão, tag não suportada)
+  /// aparece no `SnackBar` com o motivo e o diálogo continua aberto — o
+  /// arquivo original fica intacto e os campos não são apagados.
+  Future<void> _gravarNoArquivo() async {
+    final escrever = widget.escreverNoArquivo;
+    if (escrever == null) return;
+    final escolher = widget.escolherArquivo ?? escolherArquivoDeAudio;
+    final caminho = await escolher();
+    if (!mounted || caminho == null || caminho.trim().isEmpty) return;
+    final confirmado = await showDialog<bool>(
+      context: context,
+      builder: (confirmacao) => AlertDialog(
+        title: Text(widget.l10n.linksGravarConfirmarTitulo),
+        content: Text(widget.l10n.linksGravarConfirmar(caminho)),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(confirmacao).pop(false),
+            child: Text(widget.l10n.comumCancelar),
+          ),
+          FilledButton(
+            key: const Key('links-gravar-confirmar'),
+            onPressed: () => Navigator.of(confirmacao).pop(true),
+            child: Text(widget.l10n.linksGravarAcao),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || confirmado != true) return;
+    try {
+      final gravado = await escrever(
+        caminho,
+        youtube: _youtube.text.trim(),
+        deezer: _deezer.text.trim(),
+        spotify: _spotify.text.trim(),
+      );
+      if (!mounted) return;
+      setState(() {
+        _youtube.text = gravado.youtube ?? '';
+        _deezer.text = gravado.deezer ?? '';
+        _spotify.text = gravado.spotify ?? '';
+      });
+      widget.mensageiro.showSnackBar(
+        SnackBar(content: Text(widget.l10n.linksGravadoNoArquivo)),
+      );
+    } on Object catch (erro) {
+      if (!mounted) return;
+      widget.mensageiro.showSnackBar(
+        SnackBar(content: Text('${widget.l10n.linksGravarFalhou}: $erro')),
+      );
+    }
   }
 
   Future<void> _lerDoArquivo() async {
@@ -366,6 +440,18 @@ class _DialogoDeLinksState extends State<_DialogoDeLinks> {
                     onPressed: _lerDoArquivo,
                     icon: const Icon(Icons.audio_file_outlined, size: 18),
                     label: Text(l10n.linksLerDoArquivo),
+                  ),
+                ),
+              ],
+              if (widget.escreverNoArquivo != null) ...<Widget>[
+                const SizedBox(height: 4),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    key: const Key('links-gravar-arquivo'),
+                    onPressed: _gravarNoArquivo,
+                    icon: const Icon(Icons.save_outlined, size: 18),
+                    label: Text(l10n.linksGravarNoArquivo),
                   ),
                 ),
               ],

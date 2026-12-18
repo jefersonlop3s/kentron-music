@@ -1071,6 +1071,29 @@ Future<LinksDaObra> definirLinksDaObra({
 Future<LinksDaObra> linksDoAudio({required String caminho}) =>
     RustLib.instance.api.crateBridgeLinksDoAudio(caminho: caminho);
 
+/// Grava os links oficiais no ID3v2 do **arquivo de áudio** (`WOAS`/`WOAF`).
+///
+/// É ação explícita: preserva as demais tags e os quadros de host desconhecido,
+/// substitui/remove só os links de plataforma conhecida (YouTube → `WOAF`;
+/// Deezer/Spotify → `WOAS`). `None`/vazio remove o link. Escreve num temporário
+/// da mesma pasta e só troca o arquivo no fim; arquivo original intacto em erro.
+///
+/// # Errors
+///
+/// Arquivo ilegível/escrita negada, ID3v2.2/unsynchronisation/truncado ou link
+/// fora do host da plataforma.
+Future<LinksDaObra> escreverLinksDoAudio({
+  required String caminho,
+  String? youtube,
+  String? deezer,
+  String? spotify,
+}) => RustLib.instance.api.crateBridgeEscreverLinksDoAudio(
+  caminho: caminho,
+  youtube: youtube,
+  deezer: deezer,
+  spotify: spotify,
+);
+
 /// Um trecho sem acorde por abstenção do motor (solo/breakdown sem suporte
 /// harmônico no grave), com o relógio preservado (ADR-0042).
 class AbstencaoResumo {

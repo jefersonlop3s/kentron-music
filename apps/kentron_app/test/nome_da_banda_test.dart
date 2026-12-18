@@ -121,7 +121,10 @@ void main() {
       expect(semFormatoInvisivel('\u200D'), '\u200D');
       expect(_nucleoAceita('\u200D'), isFalse);
       expect(_nucleoAceita('\u200C \u200D'), isFalse);
-      expect(_nucleoAceita('Ana\u200D'), isTrue);
+      // Entre conteúdo visível continua aceito; nas pontas não (N-14).
+      expect(_nucleoAceita('Ana\u200DBeatriz'), isTrue);
+      expect(_nucleoAceita('Ana\u200D'), isFalse);
+      expect(_nucleoAceita('\u200DAna'), isFalse);
     });
 
     test('quem pede para entrar com nome disfarçado nem monta o pedido', () {

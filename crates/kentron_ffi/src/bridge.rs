@@ -4692,6 +4692,32 @@ pub fn links_do_audio(caminho: String) -> Result<LinksDaObra, String> {
     crate::id3::ler_links(std::path::Path::new(&caminho))
 }
 
+/// Grava os links oficiais no ID3v2 do **arquivo de áudio** (`WOAS`/`WOAF`).
+///
+/// É ação explícita: preserva as demais tags e os quadros de host desconhecido,
+/// substitui/remove só os links de plataforma conhecida (YouTube → `WOAF`;
+/// Deezer/Spotify → `WOAS`). `None`/vazio remove o link. Escreve num temporário
+/// da mesma pasta e só troca o arquivo no fim; arquivo original intacto em erro.
+///
+/// # Errors
+///
+/// Arquivo ilegível/escrita negada, ID3v2.2/unsynchronisation/truncado ou link
+/// fora do host da plataforma.
+pub fn escrever_links_do_audio(
+    caminho: String,
+    youtube: Option<String>,
+    deezer: Option<String>,
+    spotify: Option<String>,
+) -> Result<LinksDaObra, String> {
+    let links = LinksDaObra {
+        youtube,
+        deezer,
+        spotify,
+        gravacao: None,
+    };
+    crate::id3::escrever_links(std::path::Path::new(&caminho), &links)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -6716,6 +6742,38 @@ mod tests {
             )
             .is_err(),
             "arquivo ausente é erro, não silêncio"
+        );
+    }
+
+    #[test]
+    fn escreve_os_links_no_id3_do_arquivo_de_audio() {
+        let scratch = Scratch::new("links-id3-escreve");
+        let caminho = scratch.path().join("audio.mp3");
+        std::fs::write(&caminho, b"RIFF....WAVE-audio-puro").expect("gravar fixture");
+        let gravado = escrever_links_do_audio(
+            caminho.to_string_lossy().into_owned(),
+            Some("https://youtu.be/xyz".to_owned()),
+            None,
+            Some("https://open.spotify.com/track/1".to_owned()),
+        )
+        .expect("gravar id3");
+        assert_eq!(gravado.youtube.as_deref(), Some("https://youtu.be/xyz"));
+        assert_eq!(gravado.deezer, None);
+        assert_eq!(
+            gravado.spotify.as_deref(),
+            Some("https://open.spotify.com/track/1")
+        );
+        let lido = links_do_audio(caminho.to_string_lossy().into_owned()).expect("ler de volta");
+        assert_eq!(lido.youtube.as_deref(), Some("https://youtu.be/xyz"));
+        assert_eq!(
+            lido.spotify.as_deref(),
+            Some("https://open.spotify.com/track/1")
+        );
+        assert!(
+            std::fs::read(&caminho)
+                .expect("ler bytes")
+                .ends_with(b"RIFF....WAVE-audio-puro"),
+            "o áudio não mudou"
         );
     }
 

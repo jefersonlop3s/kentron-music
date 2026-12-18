@@ -35,10 +35,10 @@ Entregar o **palco ao vivo conectado**: a banda executa o setlist na rede local,
 O músico pode estar **fora do sync** (leitura atrasada, olhando a cifra) e precisa de controle próprio. Os botões só existem **com sessão** — sem sessão não há botão morto, e o estado é dito: **Sincronizado · Livre · Pausado**.
 
 - [x] **F2.6a — andar na playlist sem sync** *(entregue 2026-12-11, local)*: barra **Anterior / Próxima** no rodapé do leitor, com o contador; funciona com a ordem da agenda/ensaio, mesmo sem sessão. **Medido:** 1 teste de tela.
-- [x] **F2.6b — Pausar/Retomar** *(local entregue 2026-12-11)*: a canônica congela; a leitura local pode andar; **Retomar com sync** volta à canônica e sincroniza. **Falta:** congelar o Master Clock e a contagem regressiva do mesh.
+- [x] **F2.6b — Pausar/Retomar** *(local entregue 2026-12-11; contagem do mesh entregue 2026-12-18, ADR-0053)*: a canônica congela; a leitura local pode andar; **Retomar com sync** volta à canônica e sincroniza; a contagem regressiva do mesh (`contagem` no estado, 1 Hz) foi entregue. **Falta:** o Master Clock (F3).
 - [x] **F2.6c — Desligar Sync** *(local entregue 2026-12-11)*: o músico passa a **Livre**; anda a playlist e a canônica fica onde a banda está. **Falta:** o líder remoto.
 - [x] **F2.6d — ReSync** *(local entregue 2026-12-11)*: volta à posição canônica e sincroniza. **Falta:** pedir a posição ao líder (ACK) e dizer "sem sessão" quando ele não responde.
-- [x] **F2.6e — Retomar com sync** *(local entregue 2026-12-11)*: retoma e volta à canônica. **Falta:** o "para todos" (os seguidores recebem a contagem pelo mesh).
+- [x] **F2.6e — Retomar com sync** *(local entregue 2026-12-11; "para todos" entregue 2026-12-18, ADR-0053)*: retoma e volta à canônica; com publicador o líder conta 4→3→2→1 e os seguidores recebem `contagem` pelo mesh (a barra mostra `Count-in N`). **Falta:** a prova em aparelhos físicos (N-4/D2).
 
 **Regra de estado:** `Sincronizado` (segue o líder) · `Livre` (desligado, anda sozinho) · `Pausado` (congelado). Cada botão só aparece no estado em que faz sentido; o músico nunca toca num botão que não muda nada.
 

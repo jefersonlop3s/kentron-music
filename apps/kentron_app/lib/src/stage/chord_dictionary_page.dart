@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:core_l10n/core_l10n.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/afinacoes.dart';
+import 'package:kentron_app/src/stage/glossario_page.dart';
 import 'package:kentron_app/src/stage/teclado_do_acorde.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -87,7 +88,23 @@ class _ChordDictionaryPageState extends State<ChordDictionaryPage> {
     final l10n = CoreL10n.of(context);
     final cores = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.dicionarioTitle)),
+      appBar: AppBar(
+        title: Text(l10n.dicionarioTitle),
+        actions: <Widget>[
+          // O termo do contexto: "Voicing" é o que o teclado ainda não escolhe
+          // (ADR-0050) e está no glossário do dono.
+          IconButton(
+            key: const Key('dicionario-glossario'),
+            tooltip: l10n.glossarioTitulo,
+            icon: const Icon(Icons.menu_book_outlined),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const GlossarioPage(termoInicial: 'Voicing'),
+              ),
+            ),
+          ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: <Widget>[

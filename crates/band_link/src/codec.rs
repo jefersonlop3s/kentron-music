@@ -182,20 +182,45 @@ fn formato_recusado(c: char) -> bool {
     FORMATO_RECUSADO.iter().any(|&(a, b)| (a..=b).contains(&c))
 }
 
+pub(crate) fn formato_recusado_publico(c: char) -> bool {
+    formato_recusado(c)
+}
+
+/// Caracteres que **desenham em branco** e não são `Cf` (por isso não estão em
+/// [`FORMATO_RECUSADO`]): preenchimentos de hangul (U+115F, U+1160, U+3164,
+/// U+FFA0) e o padrão braille vazio (U+2800). A lista de glifos invisíveis é
+/// aberta por natureza; estes são os medidos na auditoria (N-14) e os únicos
+/// que a regra fecha sem quebrar nome legítimo.
+fn desenha_em_branco(c: char) -> bool {
+    matches!(
+        c,
+        '\u{115F}' | '\u{1160}' | '\u{17B4}' | '\u{17B5}' | '\u{2800}' | '\u{3164}' | '\u{FFA0}'
+    )
+}
+
+fn e_juncao(c: char) -> bool {
+    c == '\u{200C}' || c == '\u{200D}'
+}
+
 fn nome_dentro_do_limite(nome: &str, max: usize, estrito: bool) -> Result<String, Erro> {
     let aparado = nome.trim();
-    let ruim = |c: char| c.is_control() || (estrito && formato_recusado(c));
+    let ruim =
+        |c: char| c.is_control() || (estrito && (formato_recusado(c) || desenha_em_branco(c)));
     if aparado.is_empty() || aparado.len() > max || aparado.chars().any(ruim) {
         return Err(Erro::NomeInvalido);
     }
-    // As junções de largura zero ficam permitidas (o emoji composto e três escritas dependem delas),
-    // mas um nome que só tem junções e espaços não desenha nada na lista.
-    if estrito
-        && aparado
-            .chars()
-            .all(|c| c.is_whitespace() || c == '\u{200C}' || c == '\u{200D}')
-    {
-        return Err(Erro::NomeInvalido);
+    // Junções de largura zero ficam permitidas **entre** conteúdo visível (o
+    // emoji composto e três escritas dependem delas), nunca nas pontas nem
+    // sozinhas: um nome só de junções/espaços não desenha nada na lista.
+    if estrito {
+        let primeiro = aparado.chars().next();
+        let ultimo = aparado.chars().next_back();
+        if primeiro.is_some_and(e_juncao) || ultimo.is_some_and(e_juncao) {
+            return Err(Erro::NomeInvalido);
+        }
+        if aparado.chars().all(|c| c.is_whitespace() || e_juncao(c)) {
+            return Err(Erro::NomeInvalido);
+        }
     }
     Ok(aparado.to_owned())
 }
@@ -315,8 +340,22 @@ mod testes {
                 "{vazio:?} não desenha nada"
             );
         }
-        // Uma letra ao lado das junções basta.
-        assert!(nome_valido("\u{200D}a\u{200D}", 48).is_ok());
+        // Uma letra ao lado das junções basta; as junções nas pontas não.
+        assert!(nome_valido("a\u{200D}b", 48).is_ok());
+        assert!(nome_valido("\u{200D}a\u{200D}", 48).is_err());
+        // Preenchimentos que desenham em branco (fora do Cf) são recusados (N-14).
+        for branco in [
+            "\u{3164}",
+            "\u{2800}",
+            "\u{115F}",
+            "\u{FFA0}",
+            "Ana\u{3164}",
+        ] {
+            assert!(
+                nome_valido(branco, 48).is_err(),
+                "{branco:?} desenha em branco"
+            );
+        }
         // O que já está gravado segue abrindo (a regra nova é só para o que vem de fora).
         assert!(nome_gravado("\u{200D}", 48).is_ok());
     }

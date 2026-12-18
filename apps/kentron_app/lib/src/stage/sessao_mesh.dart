@@ -21,6 +21,7 @@ class MensagemDeSessao {
     this.indice,
     this.secao,
     this.pausado = false,
+    this.contagem,
   });
 
   factory MensagemDeSessao.estado({
@@ -31,6 +32,7 @@ class MensagemDeSessao {
     required int indice,
     String? secao,
     bool pausado = false,
+    int? contagem,
   }) => MensagemDeSessao._(
     tipo: 'estado',
     sessao: sessao,
@@ -40,6 +42,7 @@ class MensagemDeSessao {
     indice: indice,
     secao: secao,
     pausado: pausado,
+    contagem: contagem,
   );
 
   factory MensagemDeSessao.ack({
@@ -73,6 +76,10 @@ class MensagemDeSessao {
   final String? secao;
   final bool pausado;
 
+  /// Segundos restantes da contagem para retomar com todos, quando o líder
+  /// está contando (`null` = sem contagem).
+  final int? contagem;
+
   bool get ehEstado => tipo == 'estado';
   bool get ehAck => tipo == 'ack';
   bool get ehFalta => tipo == 'falta';
@@ -87,6 +94,7 @@ class MensagemDeSessao {
     if (indice != null) 'indice': indice,
     if (secao != null) 'secao': secao,
     if (pausado) 'pausado': true,
+    if (contagem != null) 'contagem': contagem,
   });
 
   /// `null` para pacote ilegível ou de versão desconhecida — o seguidor ignora
@@ -108,6 +116,8 @@ class MensagemDeSessao {
         final musica = json['musica'];
         final indice = json['indice'];
         if (musica is! String || indice is! int) return null;
+        final contagem = json['contagem'];
+        if (contagem != null && contagem is! int) return null;
         return MensagemDeSessao.estado(
           sessao: sessao,
           lider: device,
@@ -116,6 +126,7 @@ class MensagemDeSessao {
           indice: indice,
           secao: json['secao'] as String?,
           pausado: json['pausado'] == true,
+          contagem: contagem is int && contagem > 0 ? contagem : null,
         );
       }
       if (tipo == 'ack') {
@@ -862,6 +873,7 @@ class PublicadorDeSessao extends ChangeNotifier {
         musica: musica,
         indice: sessao.local,
         pausado: sessao.pausado,
+        contagem: sessao.contagem,
       ).codificar(),
     );
     notifyListeners();

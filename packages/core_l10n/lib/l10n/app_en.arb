@@ -1351,12 +1351,60 @@
   "ouvirEditarLinks": "Edit links",
   "linksTitulo": "Song links",
   "linksLerDoArquivo": "Read from audio file",
+  "linksGravarNoArquivo": "Write to audio file…",
+  "linksGravarConfirmarTitulo": "Write links to the file?",
+  "linksGravarConfirmar": "The file {arquivo} will be rewritten with these links (other tags are preserved). Make a copy if you want to keep the original.",
+  "@linksGravarConfirmar": {
+    "placeholders": {
+      "arquivo": {
+        "type": "String"
+      }
+    }
+  },
+  "linksGravarAcao": "Write",
+  "linksGravadoNoArquivo": "Links written to the audio file.",
+  "linksGravarFalhou": "Could not write to the audio file",
+  "glossarioTitulo": "Music glossary",
+  "glossarioBusca": "Search term…",
+  "glossarioResultados": "{n, plural, =0{No terms} =1{1 term} other{{n} terms}}",
+  "@glossarioResultados": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "glossarioVazio": "No term found.",
+  "glossarioErro": "Could not open the glossary: {erro}",
+  "@glossarioErro": {
+    "placeholders": {
+      "erro": {
+        "type": "String"
+      }
+    }
+  },
   "linksNenhumNoArquivo": "The file has no YouTube, Deezer or Spotify link.",
   "linksSalvos": "Links saved.",
   "linksAjuda": "The exact song link avoids the live version or a cover.",
   "agendaExecutionScale": "This song's roster",
   "agendaScaleEvento": "Event roster",
   "agendaScaleAjuda": "Pick who plays each role in this song. Unmarked roles use the event roster.",
+  "agendaScaleNoEvento": "Event roster: {nomes}",
+  "@agendaScaleNoEvento": {
+    "placeholders": {
+      "nomes": {
+        "type": "String"
+      }
+    }
+  },
+  "agendaScaleSubstitui": "replaces {nomes}",
+  "@agendaScaleSubstitui": {
+    "placeholders": {
+      "nomes": {
+        "type": "String"
+      }
+    }
+  },
   "agendaScaleSemEscala": "Add the event participants to assign this song.",
   "agendaScaleVazio": "Nobody marked: the event roster applies.",
   "linksDicaYoutube": "https://youtu.be/...",

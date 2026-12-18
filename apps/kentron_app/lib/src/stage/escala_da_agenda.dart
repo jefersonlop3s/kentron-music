@@ -1,0 +1,73 @@
+import 'package:core_l10n/core_l10n.dart';
+import 'package:kentron_app/src/rust/bridge.dart';
+
+/// A escala do **evento** por papel: os nomes dos participantes que declaram
+/// aquele papel, na ordem em que foram cadastrados. A comparação de nomes é
+/// insensível a maiúsculas/minúsculas (o editor já recorta assim ao salvar).
+Map<String, List<String>> escalaDoEvento(
+  List<ParticipanteAgenda> participantes,
+) {
+  final porPapel = <String, List<String>>{};
+  for (final pessoa in participantes) {
+    final nome = pessoa.nome.trim();
+    if (nome.isEmpty) continue;
+    for (final papel in pessoa.papeis) {
+      final limpo = papel.trim();
+      if (limpo.isEmpty) continue;
+      final lista = porPapel.putIfAbsent(limpo, () => <String>[]);
+      if (!lista.any((n) => n.toLowerCase() == nome.toLowerCase())) {
+        lista.add(nome);
+      }
+    }
+  }
+  return porPapel;
+}
+
+/// O resumo de um papel na escala **desta música**, com o substituto explícito.
+///
+/// O substituto é derivado — a escala do evento não muda: quando a música troca
+/// quem estava no papel (sai um nome da escala do evento e entra outro), o
+/// resumo diz `papel: quem toca (substitui quem saiu)`. Reduzir a lista sem
+/// entrar ninguém (só Ana canta nesta música) ou acrescentar um segundo nome
+/// não é substituição e não ganha a nota.
+String resumoDoPapelNaMusica({
+  required String papel,
+  required Iterable<String> nomes,
+  required Iterable<String> evento,
+  required CoreL10n l10n,
+}) {
+  final selecionados = nomes.toList(growable: false);
+  final base = evento.toList(growable: false);
+  final baseMin = base.map((n) => n.toLowerCase()).toSet();
+  final selMin = selecionados.map((n) => n.toLowerCase()).toSet();
+  final adicionados = selecionados.any(
+    (n) => !baseMin.contains(n.toLowerCase()),
+  );
+  final removidos = base
+      .where((n) => !selMin.contains(n.toLowerCase()))
+      .toList(growable: false);
+  final nota = adicionados && removidos.isNotEmpty
+      ? ' (${l10n.agendaScaleSubstitui(removidos.join(', '))})'
+      : '';
+  return '$papel: ${selecionados.join(', ')}$nota';
+}
+
+/// O resumo inteiro da escala por música, na ordem dos papéis gravados. Vazio
+/// quando a música não tem escala própria (vale a do evento).
+List<String> resumoDaEscalaDaMusica({
+  required Map<String, Set<String>> atribuicoes,
+  required List<ParticipanteAgenda> participantes,
+  required CoreL10n l10n,
+}) {
+  final evento = escalaDoEvento(participantes);
+  return <String>[
+    for (final entrada in atribuicoes.entries)
+      if (entrada.value.isNotEmpty)
+        resumoDoPapelNaMusica(
+          papel: entrada.key,
+          nomes: entrada.value,
+          evento: evento[entrada.key] ?? const <String>[],
+          l10n: l10n,
+        ),
+  ];
+}

@@ -1,5 +1,6 @@
 import 'package:core_l10n/core_l10n.dart';
 import 'package:flutter/services.dart';
+import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -77,6 +78,7 @@ class SecaoMaterial extends StatelessWidget {
   final MaterialResumo? material;
   final bool classificando;
   final String? erro;
+
   /// Quando o gate de mix barra o áudio: a razão medida (bateria/voz).
   final String? motivoMix;
   final VoidCallback onIdentificar;
@@ -90,7 +92,7 @@ class SecaoMaterial extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text(l10n.materialTitulo, style: texto.titleMedium),
+          KentronSectionTitle(l10n.materialTitulo),
           const SizedBox(height: 8),
           if (classificando)
             const Padding(
@@ -98,15 +100,11 @@ class SecaoMaterial extends StatelessWidget {
               child: LinearProgressIndicator(),
             )
           else if (motivoMix != null) ...<Widget>[
-            Text(l10n.materialMix, style: texto.titleMedium),
+            KentronSectionTitle(l10n.materialMix),
             const SizedBox(height: 4),
             Text(motivoMix!, style: texto.bodySmall),
-          ]
-          else if (material != null) ...<Widget>[
-            Text(
-              rotuloDoMaterial(l10n, material!),
-              style: texto.headlineSmall,
-            ),
+          ] else if (material != null) ...<Widget>[
+            Text(rotuloDoMaterial(l10n, material!), style: texto.headlineSmall),
             if (material!.publico == MaterialPublico.indefinido)
               Padding(
                 padding: const EdgeInsets.only(top: 4),

@@ -343,6 +343,84 @@ void main() {
     expect(atribuicoes.single.nomes, <String>['Ana']);
   });
 
+  testWidgets('o substituto troca quem toca sem mudar a escala do evento', (
+    tester,
+  ) async {
+    final espiao = SalvarEspiao();
+    await _abrirEditor(
+      tester,
+      AgendaEditorPage(
+        diretorioBase: '/tmp/biblioteca',
+        carregarBiblioteca: _biblioteca,
+        tons: _tons,
+        relogio: () => DateTime.utc(2026, 11, 27, 19, 30, 5),
+        salvar: espiao.chamar,
+      ),
+    );
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Event name'),
+      'Culto da noite',
+    );
+    await tester.tap(find.text('Add song'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Santo'));
+    await tester.pumpAndSettle();
+
+    // A escala do evento tem só a Ana no vocal.
+    await tester.scrollUntilVisible(
+      find.text('Add participant'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Add participant'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'Name').first, 'Ana');
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Roles (keys, vocals…)').first,
+      'voz',
+    );
+    await tester.scrollUntilVisible(
+      find.text('Add participant'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Add participant'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'Name').last, 'Bia');
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Roles (keys, vocals…)').last,
+      'teclado',
+    );
+
+    // Nesta música o vocal é da Bia — a escala do evento continua Ana.
+    await tester.scrollUntilVisible(
+      find.text("This song's roster"),
+      -300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text("This song's roster"));
+    await tester.pumpAndSettle();
+    expect(find.text('Event roster: Ana'), findsOneWidget);
+    expect(find.text('Event roster: Bia'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilterChip, 'Bia').last);
+    await tester.pumpAndSettle();
+    expect(find.text('voz: Bia (replaces Ana)'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await tester.pumpAndSettle();
+    expect(find.text('voz: Bia (replaces Ana)'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.text('Save event'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Save event'));
+    await tester.pumpAndSettle();
+    expect(espiao.participantes!.map((p) => p.nome), <String>['Ana', 'Bia']);
+    expect(espiao.participantes!.first.papeis, <String>['voz']);
+    expect(espiao.execucoes!.single.atribuicoes.single.nomes, <String>['Bia']);
+  });
+
   testWidgets('sem nome a tela recusa antes de chamar o núcleo', (
     tester,
   ) async {

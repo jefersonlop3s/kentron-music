@@ -111,12 +111,11 @@ Future<SongDetail> lerCifraDaObra(String chordpro) => readSong(input: chordpro);
 Future<SongSummary> salvarCifraDaAnaliseNaBiblioteca(
   String id,
   ResumoAnalise resumo,
-) async =>
-    (await salvarCifraDaAnalise(
-      baseDir: bibliotecaDir(),
-      id: id,
-      resumo: resumo,
-    )).resumo;
+) async => (await salvarCifraDaAnalise(
+  baseDir: bibliotecaDir(),
+  id: id,
+  resumo: resumo,
+)).resumo;
 
 /// Anexa a gravação a uma **versão** (o bundle) — o vínculo áudio↔notação da
 /// ADR-0025. Função de topo para a tela receber um dublê nos testes.
@@ -447,7 +446,8 @@ class AudioImportPage extends StatefulWidget {
   final Future<TriagemDeMix> Function({
     required String baseDir,
     required String caminho,
-  }) triagem;
+  })
+  triagem;
 
   @override
   State<AudioImportPage> createState() => _AudioImportPageState();
@@ -848,9 +848,7 @@ class _AudioImportPageState extends State<AudioImportPage> {
       // Passar a usar a gerada deixa uma cifra nova em uso: a oferta vem junto.
       dizerEOferecerEnvio(context, l10n.revisaoUsandoGerada, obra.id);
     } on Object catch (erro) {
-      mensageiro.showSnackBar(
-        SnackBar(content: Text(l10n.comumErro('$erro'))),
-      );
+      mensageiro.showSnackBar(SnackBar(content: Text(l10n.comumErro('$erro'))));
     }
   }
 
@@ -1248,11 +1246,7 @@ class _AudioImportPageState extends State<AudioImportPage> {
               onTentarNovamente: _importar,
             ),
           if (_resumo != null)
-            _ResumoDaAnalise(
-              resumo: _resumo!,
-              l10n: l10n,
-              caminho: _caminho,
-            ),
+            _ResumoDaAnalise(resumo: _resumo!, l10n: l10n, caminho: _caminho),
           if (_salvouOk)
             Padding(
               padding: const EdgeInsets.only(top: 12),
@@ -1440,10 +1434,7 @@ class _AudioImportPageState extends State<AudioImportPage> {
           ],
           if (_resumo != null) ...<Widget>[
             const SizedBox(height: 24),
-            Text(
-              l10n.aderenciaTitle,
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
+            KentronSectionTitle(l10n.aderenciaTitle),
             const SizedBox(height: 8),
             TextField(
               controller: _letra,
@@ -1504,10 +1495,7 @@ class _AudioImportPageState extends State<AudioImportPage> {
             // padrão — o de melhor erro medido — e o download na pasta de dados
             // do app, não em /tmp. O turbo existe como opção, dizendo o tamanho.
             if (_desktop && _modelosWhisper.isNotEmpty) ...<Widget>[
-              Text(
-                l10n.modeloWhisperTitulo,
-                style: Theme.of(context).textTheme.titleSmall,
-              ),
+              KentronSectionTitle(l10n.modeloWhisperTitulo),
               const SizedBox(height: 4),
               DropdownButtonFormField<String>(
                 initialValue: _modeloEscolhido,
@@ -1726,10 +1714,7 @@ class _AudioImportPageState extends State<AudioImportPage> {
                 ),
               ),
             const SizedBox(height: 24),
-            Text(
-              l10n.afinacaoTitle,
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
+            KentronSectionTitle(l10n.afinacaoTitle),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
@@ -1775,10 +1760,7 @@ class _AudioImportPageState extends State<AudioImportPage> {
               ),
             if (_acordesDaAnalise.isNotEmpty) ...<Widget>[
               const SizedBox(height: 24),
-              Text(
-                l10n.dicionarioTitle,
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
+              KentronSectionTitle(l10n.dicionarioTitle),
               const SizedBox(height: 8),
               FilledButton.tonalIcon(
                 onPressed: _abrirDicionario,
@@ -2195,15 +2177,16 @@ class _ResumoDaAnalise extends StatelessWidget {
                     children: <Widget>[
                       Text(
                         l10n.audioImportAbstencao,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: cores.outline,
-                        ),
+                        style: Theme.of(
+                          context,
+                        ).textTheme.bodySmall?.copyWith(color: cores.outline),
                       ),
                       for (final a in resumo.abstencoes)
                         Text(
                           '${_minutoSegundo(a.inicioS)}–${_minutoSegundo(a.fimS)}',
-                          style: Theme.of(context).textTheme.bodySmall
-                              ?.copyWith(color: cores.outline),
+                          style: Theme.of(
+                            context,
+                          ).textTheme.bodySmall?.copyWith(color: cores.outline),
                         ),
                     ],
                   ),
@@ -2233,10 +2216,7 @@ class _ResumoDaAnalise extends StatelessWidget {
           ),
         if (resumo.linhaBaixo.isNotEmpty) ...<Widget>[
           const SizedBox(height: 16),
-          Text(
-            l10n.audioImportBassLine,
-            style: Theme.of(context).textTheme.titleSmall,
-          ),
+          KentronSectionTitle(l10n.audioImportBassLine),
           const SizedBox(height: 4),
           Text(
             // as notas na ordem, como o músico lê a linha
@@ -2275,10 +2255,7 @@ class _ResumoDaAnalise extends StatelessWidget {
         ],
         if (resumo.textura.isNotEmpty) ...<Widget>[
           const SizedBox(height: 16),
-          Text(
-            l10n.audioImportTexture,
-            style: Theme.of(context).textTheme.titleSmall,
-          ),
+          KentronSectionTitle(l10n.audioImportTexture),
           const SizedBox(height: 6),
           Wrap(
             spacing: 6,
@@ -2403,10 +2380,7 @@ class _PesosDoSeparador extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Text(
-          l10n.pesosTitulo,
-          style: KentronType.labelSm.copyWith(letterSpacing: 1.4),
-        ),
+        KentronSectionTitle(l10n.pesosTitulo),
         const SizedBox(height: 4),
         if (instalado)
           Row(
