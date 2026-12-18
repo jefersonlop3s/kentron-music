@@ -16,6 +16,7 @@ import 'package:kentron_app/src/stage/pesos_do_separador.dart';
 import 'package:kentron_app/src/stage/score_page.dart';
 import 'package:kentron_app/src/stage/transcricao_experimental.dart';
 import 'package:kentron_app/src/stage/audio_import_page.dart';
+import 'package:kentron_app/src/stage/editor_de_cifra.dart';
 import 'package:kentron_app/src/stage/gate_vocal.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -173,10 +174,12 @@ Widget _app({
   })?
   editarDados,
   BandaDaTela? banda,
+  AbrirEditorDeCifra? abrirEditor,
 }) => KentronApp(
   locale: const Locale('pt'),
   banda: banda,
   home: AudioImportPage(
+    abrirEditor: abrirEditor ?? abrirEditorDaCifra,
     emEtapas: false,
     versaoId: versaoId,
     escolher: escolher,
@@ -637,72 +640,73 @@ void main() {
     expect(find.text('microacorde'), findsOneWidget);
   });
 
-  testWidgets('mostra a grade expressiva e o offset de tatum no modo avançado', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      _app(
-        escolher: () async => '/tmp/musica.wav',
-        analisar: (_) =>
-            Stream<ProgressoAnalise>.fromIterable(<ProgressoAnalise>[
-              _concluido(
-                resumo: _resumo(
-                  grade: GradeRitmicaResumo(
-                    fonte: 'mix+percussao',
-                    bpmMediano: 76.0,
-                    periodoMinS: 0.55,
-                    periodoMaxS: 0.98,
-                    batidasPorCompasso: 4,
-                    faseCompasso: 2,
-                    tatumDivisor: 2,
-                    confianca: 0.03,
-                    confiavel: false,
-                    batidas: 324,
-                    compassos: BigInt.from(81),
+  testWidgets(
+    'mostra a grade expressiva e o offset de tatum no modo avançado',
+    (tester) async {
+      await tester.pumpWidget(
+        _app(
+          escolher: () async => '/tmp/musica.wav',
+          analisar: (_) =>
+              Stream<ProgressoAnalise>.fromIterable(<ProgressoAnalise>[
+                _concluido(
+                  resumo: _resumo(
+                    grade: GradeRitmicaResumo(
+                      fonte: 'mix+percussao',
+                      bpmMediano: 76.0,
+                      periodoMinS: 0.55,
+                      periodoMaxS: 0.98,
+                      batidasPorCompasso: 4,
+                      faseCompasso: 2,
+                      tatumDivisor: 2,
+                      confianca: 0.03,
+                      confiavel: false,
+                      batidas: 324,
+                      compassos: BigInt.from(81),
+                    ),
+                    acordes: const <TrechoAcorde>[
+                      TrechoAcorde(
+                        inicioS: 0,
+                        fimS: 2,
+                        acorde: 'G',
+                        acordeAvancado: 'G',
+                        extensoes: <ExtensaoResumo>[],
+                        micro: false,
+                        confianca: 0.8,
+                        origemTerca: 'croma',
+                        grau: 0,
+                        diatonico: true,
+                        posicaoCompasso: 2.5,
+                        deslocamentoTatum: -0.40,
+                      ),
+                    ],
+                    abstencoes: const <AbstencaoResumo>[
+                      AbstencaoResumo(
+                        inicioS: 4,
+                        fimS: 8,
+                        motivo: 'sem suporte harmônico no grave',
+                      ),
+                    ],
                   ),
-                  acordes: const <TrechoAcorde>[
-                    TrechoAcorde(
-                      inicioS: 0,
-                      fimS: 2,
-                      acorde: 'G',
-                      acordeAvancado: 'G',
-                      extensoes: <ExtensaoResumo>[],
-                      micro: false,
-                      confianca: 0.8,
-                      origemTerca: 'croma',
-                      grau: 0,
-                      diatonico: true,
-                      posicaoCompasso: 2.5,
-                      deslocamentoTatum: -0.40,
-                    ),
-                  ],
-                  abstencoes: const <AbstencaoResumo>[
-                    AbstencaoResumo(
-                      inicioS: 4,
-                      fimS: 8,
-                      motivo: 'sem suporte harmônico no grave',
-                    ),
-                  ],
                 ),
-              ),
-            ]),
-      ),
-    );
+              ]),
+        ),
+      );
 
-    await tester.tap(find.text('Escolher arquivo de áudio'));
-    await tester.pumpAndSettle();
+      await tester.tap(find.text('Escolher arquivo de áudio'));
+      await tester.pumpAndSettle();
 
-    expect(find.text('grade expressiva'), findsOneWidget);
-    expect(find.textContaining('76.0 BPM'), findsOneWidget);
-    expect(find.textContaining('grade fraca'), findsOneWidget);
+      expect(find.text('grade expressiva'), findsOneWidget);
+      expect(find.textContaining('76.0 BPM'), findsOneWidget);
+      expect(find.textContaining('grade fraca'), findsOneWidget);
 
-    await tester.tap(find.text('modo avançado'));
-    await tester.pumpAndSettle();
-    expect(find.text('@3&'), findsOneWidget);
-    expect(find.textContaining('antecipado 0.40 tatum'), findsOneWidget);
-    expect(find.text('sem acorde (instrumental/solo)'), findsOneWidget);
-    expect(find.textContaining('0:04'), findsOneWidget);
-  });
+      await tester.tap(find.text('modo avançado'));
+      await tester.pumpAndSettle();
+      expect(find.text('@3&'), findsOneWidget);
+      expect(find.textContaining('antecipado 0.40 tatum'), findsOneWidget);
+      expect(find.text('sem acorde (instrumental/solo)'), findsOneWidget);
+      expect(find.textContaining('0:04'), findsOneWidget);
+    },
+  );
 
   testWidgets('grade com margem suficiente não recebe o aviso de fraca', (
     tester,
@@ -1837,49 +1841,54 @@ void main() {
       expect(find.text('Usar a gerada'), findsNothing);
     });
 
-    testWidgets('a gerada que ficou ao lado não diz que a obra a tem, e o toque a usa', (
-      tester,
-    ) async {
-      final usos = <String>[];
-      await gerar(
-        tester,
-        salvarTexto: (id, texto) async => resultadoAoLado(id, rev: 'rev-g'),
-        usarRevisao:
-            ({
-              required String baseDir,
-              required String id,
-              required String rev,
-            }) async {
-              usos.add('$id:$rev');
-              return const HistoricoDaCifra(
-                revisoes: <RevisaoDaCifra>[],
-                limite: 20,
-              );
-            },
-      );
+    testWidgets(
+      'a gerada que ficou ao lado não diz que a obra a tem, e o toque a usa',
+      (tester) async {
+        final usos = <String>[];
+        await gerar(
+          tester,
+          salvarTexto: (id, texto) async => resultadoAoLado(id, rev: 'rev-g'),
+          usarRevisao:
+              ({
+                required String baseDir,
+                required String id,
+                required String rev,
+              }) async {
+                usos.add('$id:$rev');
+                return const HistoricoDaCifra(
+                  revisoes: <RevisaoDaCifra>[],
+                  limite: 20,
+                );
+              },
+        );
 
-      expect(
-        find.text('Cifra gerada guardada ao lado da sua, que continua em uso.'),
-        findsOneWidget,
-      );
-      expect(
-        find.text('Cifra salva na obra'),
-        findsNothing,
-        reason: 'a cifra da obra não é esta: dizer "salva" seria mentira',
-      );
-      expect(usos, isEmpty, reason: 'gerar não troca o trabalho do músico');
+        expect(
+          find.text(
+            'Cifra gerada guardada ao lado da sua, que continua em uso.',
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.text('Cifra salva na obra'),
+          findsNothing,
+          reason: 'a cifra da obra não é esta: dizer "salva" seria mentira',
+        );
+        expect(usos, isEmpty, reason: 'gerar não troca o trabalho do músico');
 
-      await tester.tap(find.byKey(const Key('usar-a-gerada')));
-      await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('usar-a-gerada')));
+        await tester.pumpAndSettle();
 
-      expect(usos, <String>['gravacao:rev-g']);
-      expect(find.byKey(const Key('usar-a-gerada')), findsNothing);
-      expect(find.text('Cifra salva na obra'), findsOneWidget);
-      expect(
-        find.text('A cifra gerada passou a ser a em uso. A sua ficou no histórico.'),
-        findsOneWidget,
-      );
-    });
+        expect(usos, <String>['gravacao:rev-g']);
+        expect(find.byKey(const Key('usar-a-gerada')), findsNothing);
+        expect(find.text('Cifra salva na obra'), findsOneWidget);
+        expect(
+          find.text(
+            'A cifra gerada passou a ser a em uso. A sua ficou no histórico.',
+          ),
+          findsOneWidget,
+        );
+      },
+    );
 
     BandaFalsa numaBanda(CifrasFalsas cifras) => BandaFalsa()
       ..papel = PapelNaBanda.membro
@@ -1913,6 +1922,139 @@ void main() {
       );
       expect(find.byKey(botaoDaOferta), findsNothing);
       expect(find.byType(SnackBar), findsNothing);
+    });
+    testWidgets(
+      'Corrigir cifra abre o editor com a gerada, salva como digitada '
+      'e atualiza a prévia',
+      (tester) async {
+        tester.view.physicalSize = const Size(1200, 4000);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+        final salvamentos = <String>[];
+        final lidos = <String>[];
+        var aberturas = 0;
+        String? textoInicialRecebido;
+        const gerada = '{title: Teste}\n[C]Santo, [G]santo';
+        const corrigida = '{title: Teste}\n[C]Santo, [G]santo [D]aleluia';
+        SongDetail detalheDe(String texto) => SongDetail(
+          title: 'Teste',
+          key: 'C',
+          artist: null,
+          sections: <SongSection>[
+            SongSection(
+              name: 'Verso',
+              lines: <SongLine>[
+                SongLine(
+                  text: texto.contains('aleluia')
+                      ? 'Santo, santo aleluia'
+                      : 'Santo, santo',
+                  chords: const <ChordMark>[
+                    ChordMark(position: 0, chord: 'C'),
+                    ChordMark(position: 7, chord: 'G'),
+                  ],
+                ),
+              ],
+            ),
+          ],
+          core: 'falso',
+        );
+        await tester.pumpWidget(
+          _app(
+            escolher: () async => '/tmp/x.wav',
+            analisar: (_) => Stream<ProgressoAnalise>.fromIterable(
+              <ProgressoAnalise>[_concluido(resumo: _resumo())],
+            ),
+            cifraComGrade:
+                (
+                  caminho,
+                  letra,
+                  titulo, {
+                  compasso,
+                  List<PalavraTempo> palavras = const <PalavraTempo>[],
+                }) async => gerada,
+            lerCifra: (texto) async {
+              lidos.add(texto);
+              return detalheDe(texto);
+            },
+            salvarCifraTexto: (id, texto) async {
+              salvamentos.add(texto);
+              return salvamentos.length == 1
+                  ? resultadoDaPrimeira(id)
+                  : resultadoDaTroca(id, anterior: 'rev-gerada');
+            },
+            abrirEditor:
+                (
+                  context, {
+                  required String id,
+                  required String titulo,
+                  String? textoInicial,
+                  Future<ResultadoDaCifra> Function(String chordpro)? salvar,
+                }) async {
+                  aberturas++;
+                  expect(id, 'gravacao');
+                  textoInicialRecebido = textoInicial;
+                  final resultado = await salvar!(corrigida);
+                  return CifraEditada(resultado: resultado, texto: corrigida);
+                },
+          ),
+        );
+        await tester.tap(find.text('Escolher arquivo de áudio'));
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextField).at(0), 'Santo santo');
+        await tester.tap(find.text('Ver cifra com grade'));
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(const Key('corrigir-cifra')), findsOneWidget);
+        expect(find.text('Santo, santo'), findsOneWidget);
+
+        await tester.tap(find.byKey(const Key('corrigir-cifra')));
+        await tester.pumpAndSettle();
+
+        expect(aberturas, 1);
+        expect(textoInicialRecebido, gerada);
+        expect(salvamentos, <String>[gerada, corrigida]);
+        expect(find.text('Santo, santo aleluia'), findsOneWidget);
+        expect(find.textContaining('foi trocada'), findsOneWidget);
+        expect(lidos, contains(corrigida));
+      },
+    );
+
+    testWidgets('sem obra salva, a geração não oferece Corrigir cifra', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1200, 4000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        _app(
+          escolher: () async => '/tmp/x.wav',
+          analisar: (_) => Stream<ProgressoAnalise>.fromIterable(
+            <ProgressoAnalise>[_concluido(resumo: _resumo())],
+          ),
+          salvarGravacao: (caminho, {titulo = '', tom, rotulo}) async =>
+              throw StateError('sem obra'),
+          cifraComGrade:
+              (
+                caminho,
+                letra,
+                titulo, {
+                compasso,
+                List<PalavraTempo> palavras = const <PalavraTempo>[],
+              }) async => '{title: Teste}\n[C]Santo',
+          lerCifra: (_) async => const SongDetail(
+            title: 'Teste',
+            key: 'C',
+            sections: <SongSection>[],
+            core: 'falso',
+          ),
+        ),
+      );
+      await tester.tap(find.text('Escolher arquivo de áudio'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).at(0), 'Santo');
+      await tester.tap(find.text('Ver cifra com grade'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('corrigir-cifra')), findsNothing);
     });
 
     testWidgets('numa banda, a gerada ao lado não se oferece; ao passar a '
@@ -2514,18 +2656,25 @@ void main() {
     },
   );
 
-  testWidgets('nível métrico ambíguo aparece como "2/4 ou 4/4"', (tester) async {
+  testWidgets('nível métrico ambíguo aparece como "2/4 ou 4/4"', (
+    tester,
+  ) async {
     // Medido no Harmonix (2026-12-09): o motor sabe que 4 batidas empatam com 2,
     // mas a leitura é frágil e a tela mostrava "sem leitura" — escondia o que ele
     // sabia. A ambiguidade é a informação.
     await tester.pumpWidget(
       _app(
         escolher: () async => '/tmp/musica.wav',
-        analisar: (_) => Stream<ProgressoAnalise>.fromIterable(<ProgressoAnalise>[
-          _concluido(
-            resumo: _resumo(batidas: 2, confiavel: false, nivelAmbiguoBatidas: 4),
-          ),
-        ]),
+        analisar: (_) =>
+            Stream<ProgressoAnalise>.fromIterable(<ProgressoAnalise>[
+              _concluido(
+                resumo: _resumo(
+                  batidas: 2,
+                  confiavel: false,
+                  nivelAmbiguoBatidas: 4,
+                ),
+              ),
+            ]),
       ),
     );
     await tester.tap(find.text('Escolher arquivo de áudio'));
@@ -2534,5 +2683,4 @@ void main() {
     expect(find.textContaining('ou'), findsWidgets);
     expect(find.textContaining('4/4'), findsWidgets);
   });
-
 }

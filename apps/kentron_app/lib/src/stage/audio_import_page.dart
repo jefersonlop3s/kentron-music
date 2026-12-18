@@ -9,6 +9,7 @@ import 'package:kentron_app/src/rust/revisoes.dart';
 import 'package:kentron_app/src/stage/afinacoes.dart';
 import 'package:kentron_app/src/stage/bass_chart.dart';
 import 'package:kentron_app/src/stage/aviso_da_cifra.dart';
+import 'package:kentron_app/src/stage/editor_de_cifra.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
 import 'package:kentron_app/src/stage/chord_dictionary_page.dart';
 import 'package:kentron_app/src/stage/cifra_renderizada.dart';
@@ -272,6 +273,7 @@ class AudioImportPage extends StatefulWidget {
     this.medir = medirAderenciaDaLetra,
     this.cifraComGrade = cifraComGradeDaLetra,
     this.lerCifra = lerCifraDaObra,
+    this.abrirEditor = abrirEditorDaCifra,
     this.salvarCifraTexto = salvarCifraTextoNaBiblioteca,
     this.usarRevisao = usarRevisaoDaCifra,
     this.medirAfinacao = medirAfinacaoDaGravacao,
@@ -375,6 +377,9 @@ class AudioImportPage extends StatefulWidget {
 
   /// Lê o ChordPro gerado e devolve a cifra estruturada. Default: a ponte.
   final Future<SongDetail> Function(String chordpro) lerCifra;
+
+  /// O editor nativo de cifras (ADR-0057); injetável para o teste ser hermético.
+  final AbrirEditorDeCifra abrirEditor;
 
   /// Salva o ChordPro gerado como notação da obra. Default: a ponte. O resultado
   /// diz se a gerada passou a ser a cifra em uso ou ficou guardada ao lado da do
@@ -873,6 +878,80 @@ class _AudioImportPageState extends State<AudioImportPage> {
       dizerEOferecerEnvio(context, l10n.revisaoUsandoGerada, obra.id);
     } on Object catch (erro) {
       mensageiro.showSnackBar(SnackBar(content: Text(l10n.comumErro('$erro'))));
+    }
+  }
+
+  /// Corrige a cifra gerada no editor nativo (ADR-0057, fatia 3). O texto bruto
+  /// já entrou no histórico como revisão `gerada`; a correção salva pelo mesmo
+  /// `salvarCifraTexto` e vira a revisão `digitada` em uso (ADR-0040 §4).
+  Future<void> _corrigirCifra() async {
+    final obra = _gravacaoSalva;
+    final texto = _cifra;
+    if (obra == null || texto == null || _gerandoCifra) return;
+    final l10n = CoreL10n.of(context);
+    final titulo = obra.titulo.isNotEmpty
+        ? obra.titulo
+        : (widget.versaoId ?? l10n.audioImportNoVersion);
+    final editada = await widget.abrirEditor(
+      context,
+      id: obra.id,
+      titulo: titulo,
+      textoInicial: texto,
+      salvar: (chordpro) => widget.salvarCifraTexto(obra.id, chordpro),
+    );
+    if (!mounted || editada == null) return;
+    SongDetail? detalhe;
+    try {
+      detalhe = await widget.lerCifra(editada.texto);
+    } on Object {
+      detalhe = null;
+    }
+    if (!mounted) return;
+    final aviso = avisoDaGravacao(editada.resultado);
+    setState(() {
+      _cifra = editada.texto;
+      _cifraDetalhe = detalhe;
+      _salvouCifra = true;
+      _geradaAoLado = aviso.situacao == SituacaoDaGravacao.aoLado
+          ? aviso.alvo
+          : null;
+    });
+    final avisou = mostrarAvisoDaGravacao(
+      context,
+      resultado: editada.resultado,
+      id: obra.id,
+      titulo: titulo,
+      aoMudar: () => _recarregarCifraDaObra(obra.id),
+      usar: widget.usarRevisao,
+    );
+    if (!avisou) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.cifraSalvaNaObra)));
+    }
+  }
+
+  Future<void> _recarregarCifraDaObra(String id) async {
+    try {
+      final texto = await carregarDaBiblioteca(
+        baseDir: bibliotecaDir(),
+        id: id,
+      );
+      SongDetail? detalhe;
+      try {
+        detalhe = await widget.lerCifra(texto);
+      } on Object {
+        detalhe = null;
+      }
+      if (!mounted) return;
+      setState(() {
+        _cifra = texto;
+        _cifraDetalhe = detalhe;
+        _salvouCifra = true;
+        _geradaAoLado = null;
+      });
+    } on Object {
+      // O toque pode chegar depois de a tela ter fechado: não derruba.
     }
   }
 
@@ -1718,6 +1797,19 @@ class _AudioImportPageState extends State<AudioImportPage> {
           child: Text(
             _cifra!,
             style: const TextStyle(fontFamily: 'monospace', fontSize: 13),
+          ),
+        ),
+      if (_cifra != null && _gravacaoSalva != null && !_gerandoCifra)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              key: const Key('corrigir-cifra'),
+              onPressed: _corrigirCifra,
+              icon: const Icon(Icons.edit_note, size: 18),
+              label: Text(l10n.cifraCorrigir),
+            ),
           ),
         ),
       if (_erroCifra != null)
