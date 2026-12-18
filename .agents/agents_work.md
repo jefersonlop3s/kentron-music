@@ -36,6 +36,15 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🟢 Concluído recentemente
 
+### opencode/estudo-controles-compactos — ADR-0047: controles de acordes em uma linha e capotraste Não/traste (CONCLUÍDO)
+- **Início**: 2026-12-18 04:02 (UTC) · **Última atualização**: 2026-12-18 11:14 (UTC)
+- **Repositórios**: app-music (`main` = `9bbddc7`) · **Branches**: `opencode/estudo-controles-compactos` (integrada por fast-forward em `9bbddc7`; removida com `git branch -d`) · **Worktrees**: nenhum
+- **Demanda**: pedido do dono ("A parte de afinação, diagrama, poderia ser um submenu no ensaio ou serem um select para ocupar menos espaço" e depois "Deixe a Visualização, Afinação e Capotraste em uma única linha... Para o Capotraste, um 'não' como opção... e o número do traste").
+- **Entregue**: `9bbddc7` `EstudoGuiado` com `Row` única (`Expanded` 3/6/3, `isExpanded`, fonte 14, reticências) para `estudo-visao` (Violão/Teclado/Ocultar), `estudo-afinacao` (E standard, E♭, Drop D, DADGAD) e `estudo-capotraste` (**Não** + trastes `1`…`7`; `studyCapoNone` = Não/None/No, `studyCapoFret` = `{casa}`); `studyDiagramView` ("Visualização") e `studyGuidedTuning` encurtado ("Afinação"); em Teclado/Ocultar fica só Visualização com `Spacer`; teste novo em 390×844 confere a linha única e capotraste `Não`/`1`…`7`/`2`; E2E e capturas regeneradas; ADR-0047, ADR-0046 atualizada, ADR-INDEX (próximo 0048), PENDING, CHANGELOG, CONCLUSION e insight.
+- **Validação**: `scripts/ci-local.sh` completo verde (Flutter **911 verdes/5 pulados**, Rust, licenças, ARBs/l10n, docs e APK debug arm64); `flutter analyze`, `check_arb`, `verificar_l10n --arquivo`, `verificar_refs`, `verificar_adr`, `documentation.py check` verdes; mutação que volta `studyCapoFret` a `"2ª casa"` reprova o teste de tela; E2E com a ponte Rust real passou em Android 16 (API 36, emulador `kentron`) e iOS 27.2 (simulador iPhone 18 Pro); dispositivos virtuais encerrados por `scripts/encerrar-dispositivos.sh` (`adb devices`/`simctl list devices booted` vazios).
+- **Aberto / limites**: afinação/capotraste em dois toques; Drop D/DADGAD só no menu aberto; texto pode truncar em tela muito estreita sem quebrar linha; escolha não persiste; teclado segue concert; `ChordDictionaryPage` inalterado; aparelhos físicos/LAN em N-4/D2.
+- **Status**: concluído · **PRs**: nenhum.
+
 ### opencode/estudo-palhetada-drop-d — ADR-0046: palhetada no pulso e Drop D/DADGAD à vista (CONCLUÍDO)
 - **Início**: 2026-12-18 03:35 (UTC) · **Última atualização**: 2026-12-18 03:47 (UTC)
 - **Repositórios**: app-music (`main` = `3ed8d38`) · **Branches**: `opencode/estudo-palhetada-drop-d` (integrada por fast-forward em `3ed8d38`; removida com `git branch -d`) · **Worktrees**: nenhum
