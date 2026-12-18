@@ -296,6 +296,66 @@ pub fn canto_com_silabas() -> (mir_engine::wav::Audio, Vec<f32>) {
     )
 }
 
+/// Ataques **densos** com **seções musicais** nos inícios das linhas.
+///
+/// A classe difícil do benchmark de 2026-11-26 (`canto_com_silabas`) já tem
+/// seis ataques por linha, mas as pausas de 0,5 s separam frases e o motor
+/// acerta quase tudo pelo início da frase. Aqui as linhas são **contínuas**
+/// (pausa de 0,05 s entre sílabas, a mesma dentro e entre linhas), cada uma tem
+/// dez sílabas (o modelo proporcional não distingue as durações) e um **acorde
+/// de fundo muda em cada linha** (C, D, E, F), de modo que a estrutura musical
+/// (`structure::segment`) marca o início das linhas. As durações 7, 4, 6 e 5 s
+/// põem todas as linhas acima de `trecho_minimo_s = 4` e fazem o modelo
+/// proporcional prever o 2º início em 5,5 s (verdade 7 s).
+///
+/// Devolve o áudio e os inícios **conhecidos** das quatro linhas.
+pub fn canto_denso_em_secoes() -> (mir_engine::wav::Audio, Vec<f32>) {
+    let mut amostras: Vec<f32> = Vec::new();
+    let mut inicios: Vec<f32> = Vec::new();
+    let duracoes = [0.55f32, 0.45, 0.45, 0.45];
+    let acordes = [
+        [130.81f32, 164.81, 196.00],
+        [146.83f32, 185.00, 220.00],
+        [164.81f32, 207.65, 246.94],
+        [174.61f32, 220.00, 261.63],
+    ];
+    let amplitudes = [0.05f32, 0.30, 0.05, 0.30];
+    let ruidos = [0.02f32, 0.0, 0.02, 0.0];
+    for i in 0..4 {
+        inicios.push(amostras.len() as f32 / TAXA as f32);
+        let mut bloco: Vec<f32> = Vec::new();
+        for _ in 0..10 {
+            senoides(&mut bloco, duracoes[i], 0.15);
+            senoides(&mut bloco, 0.05, 0.0);
+        }
+        let mut estado = 0x2545_F491u32;
+        let n = bloco.len();
+        let mut fundo: Vec<f32> = Vec::with_capacity(n);
+        for amostra in 0..n {
+            let t = amostra as f32 / TAXA as f32;
+            let mut som = 0.0f32;
+            for f in acordes[i] {
+                som += (2.0 * std::f32::consts::PI * f * t).sin();
+            }
+            estado = estado.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            let r = ((estado >> 9) as f32 / (1 << 23) as f32 * 2.0 - 1.0) * ruidos[i];
+            fundo.push(amplitudes[i] * som / 3.0 + r);
+        }
+        for (a, b) in bloco.iter().zip(&fundo) {
+            amostras.push(a + b);
+        }
+    }
+    (
+        mir_engine::wav::Audio {
+            metadados: HashMap::new(),
+            taxa: TAXA,
+            canais: 1,
+            amostras,
+        },
+        inicios,
+    )
+}
+
 /// Quatro blocos cantados, separados por pausa longa: C, G, Am, F.
 ///
 /// Cada bloco é o que uma linha cantada é — acorde sustentado e voz por cima, com

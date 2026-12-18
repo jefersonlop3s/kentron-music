@@ -5,10 +5,12 @@
 //! alinhamento sem gabarito humano — o de uma música real existe (40 linhas
 //! marcadas à mão), mas é **um** e vive fora do repositório.
 //!
-//! O valor está em rodar os **quatro desenhos** e olhar o erro de cada um:
-//! blocos separados, introdução instrumental, **canto sem pausa** (o caso que o
-//! detector lê como frase única) e **repetição**. Um conjunto que só tem o caso
-//! fácil mede a imaginação de quem o montou.
+//! O valor está em rodar os **oito casos** e olhar o erro de cada um: blocos
+//! separados, introdução instrumental, **canto sem pausa** (o caso que o
+//! detector lê como frase única), **repetição**, durações desiguais, ataques
+//! densos e **ataques densos com seções musicais** (onde a estrutura ancora o
+//! início da linha). Um conjunto que só tem o caso fácil mede a imaginação de
+//! quem o montou.
 
 use mir_engine::wav::Audio;
 use mir_engine::{Opts, analyze_com_letra};
@@ -16,7 +18,7 @@ use mir_engine::{Opts, analyze_com_letra};
 mod common;
 use common::{
     INTRO_S, cantar_quatro_frases, canto_com_repeticao, canto_com_silabas, canto_continuo_desigual,
-    canto_sem_pausa, intro_e_canto_repetido, intro_quieta_e_canto,
+    canto_denso_em_secoes, canto_sem_pausa, intro_e_canto_repetido, intro_quieta_e_canto,
 };
 
 struct Caso {
@@ -64,6 +66,7 @@ fn casos() -> Vec<Caso> {
     let (audio_intro_repeticao, inicios_intro_repeticao) = intro_e_canto_repetido();
     let (audio_desigual, inicios_desigual) = canto_continuo_desigual();
     let (audio_silabas, inicios_silabas) = canto_com_silabas();
+    let (audio_denso_secao, inicios_denso_secao) = canto_denso_em_secoes();
     vec![
         Caso {
             nome: "blocos_separados",
@@ -102,6 +105,11 @@ fn casos() -> Vec<Caso> {
             nome: "ataques_densos",
             audio: audio_silabas,
             inicios: inicios_silabas,
+        },
+        Caso {
+            nome: "ataques_densos_em_secao",
+            audio: audio_denso_secao,
+            inicios: inicios_denso_secao,
         },
     ]
 }
@@ -157,12 +165,63 @@ fn alinhamento_sintetico_por_caso() {
                     .collect::<Vec<_>>()
             );
         }
+        if caso.nome == "ataques_densos_em_secao" {
+            // Sem a âncora de seção os inícios previstos caem em 5,25 / 10,5 /
+            // 15,75 s (verdade 6 / 11 / 16 s): máximo 0,75 s. Com a âncora o
+            // erro zera; o teto de 0,25 s pega a regressão sem exigir igualdade
+            // bit a bit de f32.
+            assert!(
+                med <= 0.1 && mx <= 0.25,
+                "ataques_densos_em_secao: âncora de seção devia limitar o erro (mediana {med:.2}s, máximo {mx:.2}s)"
+            );
+        }
         piores.push((caso.nome, med));
     }
     for (nome, med) in &piores {
         assert!(
             *med <= 2.0,
             "caso {nome}: mediana {med:.2}s acima do teto de 2,0 s"
+        );
+    }
+}
+
+/// A estrutura musical marca o início de cada linha do caso denso e a âncora
+/// usa esse início: prova o `i + 1` da fronteira (o pico do tabuleiro de Foote
+/// estava 1 s adiantado) e o encaixe da linha no começo da seção.
+#[test]
+fn a_secao_ancora_o_inicio_da_linha_em_ataques_densos() {
+    let (audio, inicios) = canto_denso_em_secoes();
+    let opts = Opts {
+        trecho_minimo_s: 4.0,
+        ..Opts::default()
+    };
+    let letra =
+        mir_engine::lyrics::do_usuario(&"linha de teste cantada\n".repeat(inicios.len()), None)
+            .expect("letra de teste");
+    let (relatorio, alinhadas) = analyze_com_letra(&audio, &opts, Some(&letra), None, None);
+    for esperado in &inicios[1..] {
+        // A fronteira real (6, 11, 16 s) tem de sair na section; sem o `i+1`
+        // sairia 1 s antes (5, 10, 15 s).
+        let achou = relatorio
+            .sections
+            .iter()
+            .any(|s| (s.inicio_s - esperado).abs() <= 0.1);
+        assert!(
+            achou,
+            "section não começa em {esperado:.2}s: {:?}",
+            relatorio
+                .sections
+                .iter()
+                .map(|s| s.inicio_s)
+                .collect::<Vec<_>>()
+        );
+    }
+    for (linha, &verdade) in alinhadas.iter().zip(&inicios) {
+        assert!(
+            (linha.inicio_s - verdade).abs() <= 0.1,
+            "linha {:?} em {:.2}s, verdade {verdade:.2}s",
+            linha.texto,
+            linha.inicio_s
         );
     }
 }

@@ -770,6 +770,18 @@ fn fundir(trechos: &mut Vec<(f32, f32)>, pausa_s: f32) {
     *trechos = fundidos;
 }
 
+/// Distância máxima (s) entre uma fronteira prevista de linha e o início de uma
+/// **seção** musical para a seção servir de âncora.
+///
+/// A `structure::segment` trabalha numa grade de 1 s: o início de seção pode
+/// cair até um passo dessa grade longe do início real da linha. Ancorar além de
+/// um passo seria trocar um erro de sílaba por um erro de seção. Medido no
+/// benchmark sintético (`ataques_densos_em_secao` e `duracao_desigual`,
+/// 2026-12-18): com 1,0 s a âncora corrige os dois (a mediana do `desigual` cai
+/// de 1,65 s para ~1,0 s e o caso com seções alinha o máximo em 1,0 s); com
+/// 1,5 s o `desigual` piora (máx 3,0 s).
+const ANCORA_SECAO_S: f32 = 1.0;
+
 /// Frases vocais: onde a voz soa, por energia na banda 200–3500 Hz.
 ///
 /// A referência é o **máximo recente** (4 s, causal), não a média local. Duas
@@ -936,16 +948,85 @@ fn montar_linhas(
         let silabas_por_linha: Vec<usize> =
             linhas.iter().map(|l| silabas(l).len().max(1)).collect();
         let total_silabas: usize = silabas_por_linha.iter().sum();
-        let mut instante = inicio;
+        // Fronteiras provisórias: proporcionais às sílabas. Quando uma seção
+        // musical começa dentro da frase, o início de linha mais próximo vira
+        // **âncora** nesse instante (dentro de `ANCORA_SECAO_S`): a estrutura é
+        // evidência independente do modelo proporcional, que até aqui ficava
+        // sem uso no alinhamento. Medido em `ataques_densos_em_secao` e
+        // `duracao_desigual` (2026-12-18): melhora a mediana e o máximo; com
+        // seção fora de ±1 s da linha, não ancora (evita trocar um erro de
+        // sílaba por um erro de seção).
+        let mut cumulativo: Vec<usize> = Vec::with_capacity(linhas.len() + 1);
+        cumulativo.push(0);
+        for n in &silabas_por_linha {
+            let anterior = *cumulativo.last().unwrap_or(&0);
+            cumulativo.push(anterior + n);
+        }
+        let mut cortes: Vec<f32> = (0..=linhas.len())
+            .map(|j| {
+                if j == 0 {
+                    inicio
+                } else if j == linhas.len() {
+                    fim
+                } else {
+                    inicio + (fim - inicio) * (cumulativo[j] as f32 / total_silabas as f32)
+                }
+            })
+            .collect();
+        if linhas.len() >= 2 {
+            let mut ancoras: Vec<(usize, f32)> = vec![(0, inicio), (linhas.len(), fim)];
+            let mut candidatos: Vec<(f32, usize, f32)> = Vec::new();
+            for secao in &relatorio.sections {
+                let s = secao.inicio_s;
+                if s <= inicio + 0.05 || s >= fim - 0.05 {
+                    continue;
+                }
+                for (j, &corte) in cortes.iter().enumerate().take(linhas.len()).skip(1) {
+                    let d = (corte - s).abs();
+                    if d <= ANCORA_SECAO_S {
+                        candidatos.push((d, j, s));
+                    }
+                }
+            }
+            candidatos.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
+            for (_, j, s) in candidatos {
+                if ancoras.iter().any(|&(aj, _)| aj == j)
+                    || ancoras.iter().any(|&(_, at)| (at - s).abs() < 0.01)
+                {
+                    continue;
+                }
+                let ordem_ok = ancoras.iter().all(|&(aj, at)| {
+                    if j < aj {
+                        s < at
+                    } else if j > aj {
+                        s > at
+                    } else {
+                        false
+                    }
+                });
+                if ordem_ok {
+                    ancoras.push((j, s));
+                }
+            }
+            ancoras.sort_by_key(|&(j, _)| j);
+            for par in ancoras.windows(2) {
+                let (ja, ta) = par[0];
+                let (jb, tb) = par[1];
+                let base = cumulativo[ja] as f32;
+                let span = (cumulativo[jb] - cumulativo[ja]) as f32;
+                for j in ja..=jb {
+                    let fracao = if span > 0.0 {
+                        (cumulativo[j] as f32 - base) / span
+                    } else {
+                        0.0
+                    };
+                    cortes[j] = ta + (tb - ta) * fracao;
+                }
+            }
+        }
         for (j, linha) in linhas.iter().enumerate() {
-            let fatia = (fim - inicio) * (silabas_por_linha[j] as f32 / total_silabas as f32);
-            let linha_inicio = instante;
-            let linha_fim = if j + 1 == linhas.len() {
-                fim
-            } else {
-                instante + fatia
-            };
-            instante = linha_fim;
+            let linha_inicio = cortes[j];
+            let linha_fim = cortes[j + 1];
 
             let indice = proxima + j;
             let secao = relatorio

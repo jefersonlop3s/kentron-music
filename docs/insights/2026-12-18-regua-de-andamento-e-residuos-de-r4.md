@@ -33,6 +33,10 @@ parte das faixas.
 
 F de fronteiras **0,35** · F batidas **0,32** · F downbeats **0,14** (inalterados
 no legado; o downbeat da grade é medido por `tools/regua_grade.py`).
+**Atualização (it. 3, 2026-12-18):** com a correção `t = i+1` da fronteira de
+seção em `structure::segment` (um segundo de atraso), a F média de fronteiras
+subiu para **0,38** nas mesmas 26 faixas; BPM, compasso, batidas, downbeats e
+leitura da grade ficaram iguais.
 
 **Correção de registro no PENDING:** `0116_goodies` não é erro de BPM (102,2/101,
 ok); é leitura de 2/4 em 4/4 no compasso legado. Os erros de BPM do legado são

@@ -316,7 +316,16 @@ pub fn segment(
     }
     let mut cortes: Vec<f32> = vec![0.0];
     for i in picos_prominentes(&mudanca, 1.0, trecho_minimo_s) {
-        let t = i as f32;
+        // O pico `i` é a **centro** da janela de tabuleiro da matriz de
+        // auto-similaridade, cujas assinaturas são os blocos de 1 s `[i, i+1)`.
+        // A troca de bloco `i−1 → i` acontece no instante `i` (o início do
+        // bloco novo), não em `i−1`: numa troca sintética de acorde aos 10,0 s
+        // o pico saía em 9,0 s (1 s adiantado). Medido no Harmonix (26 faixas):
+        // corrigir a fronteira para `i+1` sobe a F média de 0,348 para **0,382**
+        // (o deslocamento +1,0 s é o vértice da varredura; +0,5 fica 0,374 e
+        // +1,5 cai para 0,363). É a mesma convenção que o alinhamento usa ao
+        // ancorar linhas no início de seção.
+        let t = i as f32 + 1.0;
         if t - cortes.last().copied().unwrap_or(0.0) >= trecho_minimo_s {
             cortes.push(t);
         }
