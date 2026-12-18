@@ -99,12 +99,14 @@ def texto_do_manifesto(item: dict) -> str:
 
 
 def rodar(whisper: str, modelo: str, wav: str, lang: str, arm: str, tp: float) -> str:
+    # Caminhos absolutos: um caminho começado por `-` seria lido como flag pelo
+    # getopt do whisper.cpp (mesma regra de `argumentosDoWhisper` no app).
     args = [
         whisper,
         "-m",
-        modelo,
+        str(Path(modelo).expanduser().resolve()),
         "-f",
-        wav,
+        str(Path(wav).expanduser().resolve()),
         "-l",
         lang,
         "-np",
