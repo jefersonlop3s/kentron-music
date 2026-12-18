@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:kentron_app/src/rust/bridge.dart';
@@ -14,6 +15,42 @@ int ticksDaBarra(int numerador, int denominador) {
     return 16;
   }
   return math.max(1, (16 * numerador) ~/ denominador);
+}
+
+/// Duração de um compasso em segundos, a partir do BPM da notação.
+///
+/// O BPM é o da semínima (a mesma unidade do relatório do motor): cada
+/// semicolcheia dura `60 / bpm / 4` s, e um compasso tem [ticksDaBarra]
+/// semicolcheias. `null` quando o BPM ou o compasso não são válidos.
+double? duracaoDoCompassoEmSegundos(NotacaoResumo resumo) {
+  final bpm = resumo.bpm;
+  if (!bpm.isFinite || bpm <= 0) return null;
+  if (resumo.compassoNum <= 0 || resumo.compassoDen <= 0) return null;
+  final ticks = ticksDaBarra(resumo.compassoNum, resumo.compassoDen);
+  if (ticks <= 0) return null;
+  return ticks * (60.0 / bpm) / 4.0;
+}
+
+/// O índice do compasso que **soa** em [posicao]; `null` fora dos compassos.
+int? compassoEm(NotacaoResumo resumo, Duration posicao) {
+  final duracao = duracaoDoCompassoEmSegundos(resumo);
+  if (duracao == null || resumo.compassos.isEmpty) return null;
+  final segundos = posicao.inMicroseconds / 1000000.0;
+  if (segundos < 0) return null;
+  final indice = (segundos / duracao).floor();
+  return indice < resumo.compassos.length ? indice : null;
+}
+
+/// A fração `[0, 1]` do compasso corrente em [posicao]; `null` fora dos compassos.
+double? fracaoNoCompassoEm(NotacaoResumo resumo, Duration posicao) {
+  final duracao = duracaoDoCompassoEmSegundos(resumo);
+  if (duracao == null || resumo.compassos.isEmpty) return null;
+  final segundos = posicao.inMicroseconds / 1000000.0;
+  if (segundos < 0) return null;
+  final posicaoNoCompasso = segundos / duracao;
+  final indice = posicaoNoCompasso.floor();
+  if (indice >= resumo.compassos.length) return null;
+  return posicaoNoCompasso - indice;
 }
 
 /// Quantos compassos cabem numa linha (sistema) para a largura disponível.
@@ -103,10 +140,17 @@ double _xNoCompasso(
 /// Desenha a partitura: pauta de fá (a linha do baixo), compassos, acordes
 /// acima e notas quantizadas do motor.
 class _ScoreStaffPainter extends CustomPainter {
-  const _ScoreStaffPainter({required this.resumo, required this.tintas});
+  const _ScoreStaffPainter({
+    required this.resumo,
+    required this.tintas,
+    this.compassoAtivo,
+    this.fracaoNoCompasso,
+  });
 
   final NotacaoResumo resumo;
   final _Tintas tintas;
+  final int? compassoAtivo;
+  final double? fracaoNoCompasso;
 
   static const double _margemEsq = 64;
   static const double _margemDir = 16;
@@ -122,8 +166,7 @@ class _ScoreStaffPainter extends CustomPainter {
     final porSistema = compassosPorSistema(size.width);
     final total = resumo.compassos.length;
     final sistemas = (total + porSistema - 1) ~/ porSistema;
-    final larguraBarra =
-        (size.width - _margemEsq - _margemDir) / porSistema;
+    final larguraBarra = (size.width - _margemEsq - _margemDir) / porSistema;
     const xIni = _margemEsq;
     final xFim = size.width - _margemDir;
 
@@ -141,6 +184,24 @@ class _ScoreStaffPainter extends CustomPainter {
       final topo = 6.0 + s * _alturaSistema;
       final pautaTopo = topo + 48;
       final pautaBase = pautaTopo + 4 * _espaco;
+      final n = math.min(porSistema, total - s * porSistema);
+      final barraAtiva = _barraAtivaNoSistema(s, porSistema, n);
+
+      if (barraAtiva >= 0) {
+        final xAtivo = xIni + barraAtiva * larguraBarra;
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTRB(
+              xAtivo + 1,
+              topo + 12,
+              xAtivo + larguraBarra - 1,
+              pautaBase + 8,
+            ),
+            const Radius.circular(6),
+          ),
+          Paint()..color = tintas.nota.withValues(alpha: 0.14),
+        );
+      }
 
       for (var i = 0; i < 5; i++) {
         final y = pautaTopo + i * _espaco;
@@ -176,19 +237,11 @@ class _ScoreStaffPainter extends CustomPainter {
       );
       const xFormula = xIni - 24;
       numerador.paint(canvas, Offset(xFormula, pautaTopo + 1));
-      denominador.paint(
-        canvas,
-        Offset(xFormula, pautaTopo + 2 * _espaco - 1),
-      );
+      denominador.paint(canvas, Offset(xFormula, pautaTopo + 2 * _espaco - 1));
 
-      final n = math.min(porSistema, total - s * porSistema);
       for (var j = 0; j <= n; j++) {
         final x = xIni + j * larguraBarra;
-        canvas.drawLine(
-          Offset(x, pautaTopo),
-          Offset(x, pautaBase),
-          linhaPauta,
-        );
+        canvas.drawLine(Offset(x, pautaTopo), Offset(x, pautaBase), linhaPauta);
       }
 
       for (var j = 0; j < n; j++) {
@@ -267,14 +320,21 @@ class _ScoreStaffPainter extends CustomPainter {
         }
       }
 
+      if (barraAtiva >= 0 && fracaoNoCompasso != null) {
+        _desenharCursor(
+          canvas,
+          xIni + barraAtiva * larguraBarra,
+          larguraBarra,
+          ticks,
+          topo + 8,
+          pautaBase + 8,
+        );
+      }
+
       if (deslocamento != 0) {
         final marca = _texto(
           deslocamento > 0 ? '8vb' : '8va',
-          TextStyle(
-            color: tintas.aviso,
-            fontSize: 10,
-            fontFamily: 'monospace',
-          ),
+          TextStyle(color: tintas.aviso, fontSize: 10, fontFamily: 'monospace'),
         );
         marca.paint(canvas, Offset(xFim - marca.width - 2, pautaBase + 8));
       }
@@ -291,36 +351,70 @@ class _ScoreStaffPainter extends CustomPainter {
     if (meio < 0) {
       for (var nivel = -2; nivel >= meio; nivel -= 2) {
         final yLinha = pautaBase - nivel * (_espaco / 2);
-        canvas.drawLine(
-          Offset(x - 5, yLinha),
-          Offset(x + 5, yLinha),
-          linha,
-        );
+        canvas.drawLine(Offset(x - 5, yLinha), Offset(x + 5, yLinha), linha);
       }
     } else if (meio > 8) {
       for (var nivel = 10; nivel <= meio; nivel += 2) {
         final yLinha = pautaBase - nivel * (_espaco / 2);
-        canvas.drawLine(
-          Offset(x - 5, yLinha),
-          Offset(x + 5, yLinha),
-          linha,
-        );
+        canvas.drawLine(Offset(x - 5, yLinha), Offset(x + 5, yLinha), linha);
       }
     }
   }
 
+  int _barraAtivaNoSistema(int sistema, int porSistema, int n) {
+    final ativo = compassoAtivo;
+    if (ativo == null || ativo < 0) return -1;
+    if (ativo ~/ porSistema != sistema) return -1;
+    final j = ativo % porSistema;
+    return j < n ? j : -1;
+  }
+
+  void _desenharCursor(
+    Canvas canvas,
+    double xBarra,
+    double larguraBarra,
+    int ticks,
+    double yTopo,
+    double yBase,
+  ) {
+    final fracao = fracaoNoCompasso!.clamp(0.0, 1.0);
+    final x = _xNoCompasso(
+      xBarra,
+      larguraBarra,
+      ticks,
+      (fracao * ticks).round(),
+    );
+    canvas.drawLine(
+      Offset(x, yTopo),
+      Offset(x, yBase),
+      Paint()
+        ..color = tintas.nota
+        ..strokeWidth = 2,
+    );
+  }
+
   @override
   bool shouldRepaint(covariant _ScoreStaffPainter oldDelegate) =>
-      oldDelegate.resumo != resumo || oldDelegate.tintas != tintas;
+      oldDelegate.resumo != resumo ||
+      oldDelegate.tintas != tintas ||
+      oldDelegate.compassoAtivo != compassoAtivo ||
+      oldDelegate.fracaoNoCompasso != fracaoNoCompasso;
 }
 
 /// Desenha a tablatura: uma linha por corda (da aguda no topo à grave embaixo),
 /// o número do traste no tempo e os acordes acima.
 class _ScoreTabPainter extends CustomPainter {
-  const _ScoreTabPainter({required this.resumo, required this.tintas});
+  const _ScoreTabPainter({
+    required this.resumo,
+    required this.tintas,
+    this.compassoAtivo,
+    this.fracaoNoCompasso,
+  });
 
   final NotacaoResumo resumo;
   final _Tintas tintas;
+  final int? compassoAtivo;
+  final double? fracaoNoCompasso;
 
   static const double _margemEsq = 38;
   static const double _margemDir = 16;
@@ -351,11 +445,13 @@ class _ScoreTabPainter extends CustomPainter {
     final porSistema = compassosPorSistema(size.width);
     final total = resumo.compassos.length;
     final sistemas = (total + porSistema - 1) ~/ porSistema;
-    final larguraBarra =
-        (size.width - _margemEsq - _margemDir) / porSistema;
+    final larguraBarra = (size.width - _margemEsq - _margemDir) / porSistema;
     const xIni = _margemEsq;
     final xFim = size.width - _margemDir;
-    final nCordas = math.max(1, resumo.afinacao.isEmpty ? 4 : resumo.afinacao.length);
+    final nCordas = math.max(
+      1,
+      resumo.afinacao.isEmpty ? 4 : resumo.afinacao.length,
+    );
     final linha = Paint()
       ..color = tintas.pauta
       ..strokeWidth = 1;
@@ -364,12 +460,33 @@ class _ScoreTabPainter extends CustomPainter {
       final topo = 6.0 + s * _alturaSistema;
       final linhaTopo = topo + 36;
       final linhaBase = linhaTopo + (nCordas - 1) * _espaco;
+      final n = math.min(porSistema, total - s * porSistema);
+      final barraAtiva = _barraAtivaNoSistema(s, porSistema, n);
+
+      if (barraAtiva >= 0) {
+        final xAtivo = xIni + barraAtiva * larguraBarra;
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTRB(
+              xAtivo + 1,
+              topo + 8,
+              xAtivo + larguraBarra - 1,
+              linhaBase + 8,
+            ),
+            const Radius.circular(6),
+          ),
+          Paint()..color = tintas.nota.withValues(alpha: 0.14),
+        );
+      }
 
       for (var i = 0; i < nCordas; i++) {
         final y = linhaTopo + i * _espaco;
         canvas.drawLine(Offset(xIni, y), Offset(xFim, y), linha);
         if (resumo.afinacao.isNotEmpty) {
-          final midi = resumo.afinacao[resumo.afinacao.length - 1 - i % resumo.afinacao.length];
+          final midi =
+              resumo.afinacao[resumo.afinacao.length -
+                  1 -
+                  i % resumo.afinacao.length];
           final nome = _texto(
             _nomes[midi % 12],
             TextStyle(
@@ -382,7 +499,6 @@ class _ScoreTabPainter extends CustomPainter {
         }
       }
 
-      final n = math.min(porSistema, total - s * porSistema);
       for (var j = 0; j <= n; j++) {
         final x = xIni + j * larguraBarra;
         canvas.drawLine(
@@ -455,27 +571,122 @@ class _ScoreTabPainter extends CustomPainter {
               const Radius.circular(2),
             );
             canvas.drawRRect(fundo, Paint()..color = tintas.fundo);
-            tp.paint(
-              canvas,
-              Offset(x - tp.width / 2, y - tp.height / 2),
-            );
+            tp.paint(canvas, Offset(x - tp.width / 2, y - tp.height / 2));
           }
         }
+      }
+
+      if (barraAtiva >= 0 && fracaoNoCompasso != null) {
+        final fracao = fracaoNoCompasso!.clamp(0.0, 1.0);
+        final xCursor = _xNoCompasso(
+          xIni + barraAtiva * larguraBarra,
+          larguraBarra,
+          ticks,
+          (fracao * ticks).round(),
+        );
+        canvas.drawLine(
+          Offset(xCursor, topo + 8),
+          Offset(xCursor, linhaBase + 8),
+          Paint()
+            ..color = tintas.nota
+            ..strokeWidth = 2,
+        );
       }
     }
   }
 
+  int _barraAtivaNoSistema(int sistema, int porSistema, int n) {
+    final ativo = compassoAtivo;
+    if (ativo == null || ativo < 0) return -1;
+    if (ativo ~/ porSistema != sistema) return -1;
+    final j = ativo % porSistema;
+    return j < n ? j : -1;
+  }
+
   @override
   bool shouldRepaint(covariant _ScoreTabPainter oldDelegate) =>
-      oldDelegate.resumo != resumo || oldDelegate.tintas != tintas;
+      oldDelegate.resumo != resumo ||
+      oldDelegate.tintas != tintas ||
+      oldDelegate.compassoAtivo != compassoAtivo ||
+      oldDelegate.fracaoNoCompasso != fracaoNoCompasso;
 }
 
-/// O widget que escolhe o painter e dá a altura da rolagem vertical.
-class ScoreRenderer extends StatelessWidget {
-  const ScoreRenderer({super.key, required this.resumo, required this.mode});
+/// O widget que escolhe o painter, dá a altura da rolagem vertical e rola
+/// até o sistema do compasso ativo quando ele muda.
+class ScoreRenderer extends StatefulWidget {
+  const ScoreRenderer({
+    super.key,
+    required this.resumo,
+    required this.mode,
+    this.compassoAtivo,
+    this.fracaoNoCompasso,
+  });
 
   final NotacaoResumo resumo;
   final ScoreMode mode;
+  final int? compassoAtivo;
+  final double? fracaoNoCompasso;
+
+  @override
+  State<ScoreRenderer> createState() => _ScoreRendererState();
+}
+
+class _ScoreRendererState extends State<ScoreRenderer> {
+  final ScrollController _rolagem = ScrollController();
+  int? _ultimoCompasso;
+  double? _largura;
+  double _alturaSistema = 128;
+
+  @override
+  void initState() {
+    super.initState();
+    _ultimoCompasso = widget.compassoAtivo;
+  }
+
+  @override
+  void didUpdateWidget(ScoreRenderer anterior) {
+    super.didUpdateWidget(anterior);
+    if (anterior.resumo != widget.resumo || anterior.mode != widget.mode) {
+      _ultimoCompasso = null;
+    }
+    if (anterior.mode != widget.mode ||
+        anterior.compassoAtivo != widget.compassoAtivo) {
+      _agendarRolagem();
+    }
+  }
+
+  void _agendarRolagem() {
+    final ativo = widget.compassoAtivo;
+    if (ativo == null || ativo == _ultimoCompasso) return;
+    _ultimoCompasso = ativo;
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _rolarParaMedida(ativo),
+    );
+  }
+
+  void _rolarParaMedida(int indice) {
+    if (!mounted || !_rolagem.hasClients || _largura == null) return;
+    final porSistema = compassosPorSistema(_largura!);
+    final sistema = indice ~/ porSistema;
+    final alvo = (sistema * _alturaSistema).clamp(
+      0.0,
+      _rolagem.position.maxScrollExtent,
+    );
+    if ((alvo - _rolagem.offset).abs() < 1) return;
+    unawaited(
+      _rolagem.animateTo(
+        alvo.toDouble(),
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOut,
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _rolagem.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -495,22 +706,35 @@ class ScoreRenderer extends StatelessWidget {
         final porSistema = compassosPorSistema(largura);
         final sistemas = math.max(
           1,
-          (resumo.compassos.length + porSistema - 1) ~/ porSistema,
+          (widget.resumo.compassos.length + porSistema - 1) ~/ porSistema,
         );
-        final altura = mode == ScoreMode.staff
-            ? 6 + sistemas * 128.0
-            : 6 + sistemas * 108.0;
+        final alturaSistema = widget.mode == ScoreMode.staff ? 128.0 : 108.0;
+        final altura = 6 + sistemas * alturaSistema;
+        _largura = largura;
+        _alturaSistema = alturaSistema;
         return SingleChildScrollView(
+          key: const Key('score-scroll'),
+          controller: _rolagem,
           child: SizedBox(
             width: largura,
             height: altura,
             child: CustomPaint(
               key: ValueKey<String>(
-                mode == ScoreMode.staff ? 'score-staff' : 'score-tab',
+                widget.mode == ScoreMode.staff ? 'score-staff' : 'score-tab',
               ),
-              painter: mode == ScoreMode.staff
-                  ? _ScoreStaffPainter(resumo: resumo, tintas: tintas)
-                  : _ScoreTabPainter(resumo: resumo, tintas: tintas),
+              painter: widget.mode == ScoreMode.staff
+                  ? _ScoreStaffPainter(
+                      resumo: widget.resumo,
+                      tintas: tintas,
+                      compassoAtivo: widget.compassoAtivo,
+                      fracaoNoCompasso: widget.fracaoNoCompasso,
+                    )
+                  : _ScoreTabPainter(
+                      resumo: widget.resumo,
+                      tintas: tintas,
+                      compassoAtivo: widget.compassoAtivo,
+                      fracaoNoCompasso: widget.fracaoNoCompasso,
+                    ),
             ),
           ),
         );

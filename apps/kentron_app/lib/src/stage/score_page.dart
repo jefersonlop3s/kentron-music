@@ -1,9 +1,16 @@
+import 'dart:async';
+
 import 'package:core_l10n/core_l10n.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
 import 'package:kentron_app/src/stage/pesos_da_polifonia.dart';
+import 'package:kentron_app/src/stage/player_engine.dart';
 import 'package:kentron_app/src/stage/score_renderer.dart';
 import 'package:material_ui/material_ui.dart';
+
+/// Cria o player da partitura/tablatura. Função de topo para os testes
+/// injetarem um dublê sem som; no app abre o `just_audio` real.
+PlayerEngine criarEngineScore(String caminho) => JustAudioEngine();
 
 /// Carrega a notação do motor para a tela. Função de topo para os testes
 /// herméticos injetarem um dublê — o default é a ponte real.
@@ -34,6 +41,7 @@ class ScorePage extends StatefulWidget {
     this.titulo,
     this.carregar,
     this.carregarPolifonica,
+    this.criarEngine = criarEngineScore,
   });
 
   /// Caminho do áudio já analisado (o que o app está mostrando).
@@ -50,6 +58,9 @@ class ScorePage extends StatefulWidget {
   final Future<NotacaoResumo> Function(String caminho, String titulo)?
   carregarPolifonica;
 
+  /// Cria o player da gravação; os testes injetam um dublê (sem som).
+  final PlayerEngine Function(String caminho) criarEngine;
+
   @override
   State<ScorePage> createState() => _ScorePageState();
 }
@@ -61,10 +72,119 @@ class _ScorePageState extends State<ScorePage> {
   bool _carregandoPolifonica = false;
   bool _falhouPolifonica = false;
 
+  PlayerEngine? _player;
+  final List<StreamSubscription<Object?>> _assinaturas =
+      <StreamSubscription<Object?>>[];
+  bool _tentouPlayer = false;
+  bool _tocando = false;
+  Duration _posicao = Duration.zero;
+  Duration? _duracao;
+  double _velocidade = 1.0;
+  String? _erroPlayer;
+
   @override
   void initState() {
     super.initState();
     _futuro = _carregar();
+    final futuro = _futuro;
+    if (futuro != null) unawaited(_observarCarga(futuro));
+  }
+
+  Future<void> _observarCarga(Future<NotacaoResumo> futuro) async {
+    try {
+      final resumo = await futuro;
+      if (mounted && resumo.compassos.isNotEmpty) {
+        await _inicializarPlayer();
+      }
+    } on Object {
+      // A própria tela mostra a abstenção do motor; o player não abre sem
+      // notação para acompanhar.
+    }
+  }
+
+  Future<void> _inicializarPlayer() async {
+    if (_tentouPlayer) return;
+    final caminho = widget.caminho?.trim() ?? '';
+    if (caminho.isEmpty) return;
+    _tentouPlayer = true;
+    PlayerEngine? motor;
+    try {
+      motor = widget.criarEngine(caminho);
+      await motor.abrir(caminho);
+      if (!mounted) {
+        await motor.liberar();
+        return;
+      }
+      setState(() => _player = motor);
+      _assinaturas
+        ..add(
+          motor.posicao.listen((p) {
+            if (mounted) setState(() => _posicao = p);
+          }),
+        )
+        ..add(
+          motor.duracao.listen((d) {
+            if (mounted) setState(() => _duracao = d);
+          }),
+        )
+        ..add(
+          motor.estado.listen((e) {
+            if (mounted) setState(() => _tocando = e == EstadoPlayer.tocando);
+          }),
+        );
+    } on Object catch (erro) {
+      if (motor != null) unawaited(motor.liberar());
+      if (mounted) setState(() => _erroPlayer = '$erro');
+    }
+  }
+
+  @override
+  void dispose() {
+    for (final assinatura in _assinaturas) {
+      unawaited(assinatura.cancel());
+    }
+    unawaited(_player?.pausar());
+    unawaited(_player?.liberar());
+    super.dispose();
+  }
+
+  Future<void> _alternarPlay() async {
+    final motor = _player;
+    if (motor == null) return;
+    try {
+      if (_tocando) {
+        await motor.pausar();
+        if (mounted) setState(() => _tocando = false);
+      } else {
+        await motor.definirVelocidade(_velocidade);
+        await motor.tocar();
+        if (mounted) setState(() => _tocando = true);
+      }
+    } on Object catch (erro) {
+      if (mounted) setState(() => _erroPlayer = '$erro');
+    }
+  }
+
+  Future<void> _buscar(Duration posicao) async {
+    final motor = _player;
+    if (motor == null) return;
+    try {
+      await motor.buscar(posicao);
+      if (mounted) setState(() => _posicao = posicao);
+    } on Object catch (erro) {
+      if (mounted) setState(() => _erroPlayer = '$erro');
+    }
+  }
+
+  Future<void> _definirVelocidade(double valor) async {
+    final motor = _player;
+    if (motor == null) return;
+    setState(() => _velocidade = valor);
+    try {
+      await motor.definirVelocidade(valor);
+    } on Object catch (erro) {
+      if (mounted) setState(() => _erroPlayer = '$erro');
+    }
   }
 
   Future<void> _abrirPolifonica() async {
@@ -89,6 +209,7 @@ class _ScorePageState extends State<ScorePage> {
         _polifonica = resumo;
         _carregandoPolifonica = false;
       });
+      unawaited(_inicializarPlayer());
     } on Object {
       if (!mounted) return;
       setState(() {
@@ -150,6 +271,28 @@ class _ScorePageState extends State<ScorePage> {
     });
   }
 
+  Widget _desenhada(NotacaoResumo resumo, {Widget? acao}) {
+    final compassoAtivo = compassoEm(resumo, _posicao);
+    final fracao = fracaoNoCompassoEm(resumo, _posicao);
+    return _NotacaoDesenhada(
+      resumo: resumo,
+      modo: _modo,
+      onModo: (modo) => setState(() => _modo = modo),
+      acao: acao,
+      mostrarPlayer: _player != null || _erroPlayer != null,
+      tocando: _tocando,
+      posicao: _posicao,
+      duracao: _duracao,
+      velocidade: _velocidade,
+      erroPlayer: _erroPlayer,
+      aoAlternarPlay: _alternarPlay,
+      aoBuscar: _buscar,
+      aoDefinirVelocidade: _definirVelocidade,
+      compassoAtivo: compassoAtivo,
+      fracaoNoCompasso: fracao,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = CoreL10n.of(context);
@@ -170,17 +313,12 @@ class _ScorePageState extends State<ScorePage> {
     }
     final polifonica = _polifonica;
     if (polifonica != null) {
-      return _NotacaoDesenhada(
-        resumo: polifonica,
-        modo: _modo,
-        onModo: (modo) => setState(() => _modo = modo),
-        acao: Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            onPressed: () => setState(() => _polifonica = null),
-            icon: const Icon(Icons.lyrics_outlined),
-            label: Text(l10n.scoreShowBassChart),
-          ),
+      return _desenhada(
+        polifonica,
+        acao: TextButton.icon(
+          onPressed: () => setState(() => _polifonica = null),
+          icon: const Icon(Icons.lyrics_outlined),
+          label: Text(l10n.scoreShowBassChart),
         ),
       );
     }
@@ -217,12 +355,7 @@ class _ScorePageState extends State<ScorePage> {
             ],
           );
         }
-        return _NotacaoDesenhada(
-          resumo: resumo,
-          modo: _modo,
-          onModo: (modo) => setState(() => _modo = modo),
-          acao: _comandoPolifonico(context, l10n),
-        );
+        return _desenhada(resumo, acao: _comandoPolifonico(context, l10n));
       },
     );
   }
@@ -234,12 +367,34 @@ class _NotacaoDesenhada extends StatelessWidget {
     required this.modo,
     required this.onModo,
     this.acao,
+    required this.mostrarPlayer,
+    required this.tocando,
+    required this.posicao,
+    required this.duracao,
+    required this.velocidade,
+    required this.erroPlayer,
+    required this.aoAlternarPlay,
+    required this.aoBuscar,
+    required this.aoDefinirVelocidade,
+    required this.compassoAtivo,
+    required this.fracaoNoCompasso,
   });
 
   final NotacaoResumo resumo;
   final ScoreMode modo;
   final ValueChanged<ScoreMode> onModo;
   final Widget? acao;
+  final bool mostrarPlayer;
+  final bool tocando;
+  final Duration posicao;
+  final Duration? duracao;
+  final double velocidade;
+  final String? erroPlayer;
+  final VoidCallback aoAlternarPlay;
+  final ValueChanged<Duration> aoBuscar;
+  final ValueChanged<double> aoDefinirVelocidade;
+  final int? compassoAtivo;
+  final double? fracaoNoCompasso;
 
   @override
   Widget build(BuildContext context) {
@@ -266,52 +421,162 @@ class _NotacaoDesenhada extends StatelessWidget {
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: <Widget>[
-                  _Dado(rotulo: l10n.scoreKey, valor: resumo.tom ?? '—'),
-                  _Dado(
-                    rotulo: l10n.scoreTime,
-                    valor: '${resumo.compassoNum}/${resumo.compassoDen}',
-                  ),
-                  _Dado(
-                    rotulo: l10n.audioImportBpm,
-                    valor: resumo.bpm.toStringAsFixed(0),
-                  ),
-                  _Dado(
-                    rotulo: l10n.scoreBars,
-                    valor: '${resumo.compassos.length}',
-                  ),
-                  _Dado(rotulo: l10n.scoreNotes, valor: '$notas'),
-                  _Dado(
-                    rotulo: l10n.scoreInstrument,
-                    valor: resumo.instrumento,
-                  ),
-                ],
-              ),
-              if (acao != null) ...<Widget>[const SizedBox(height: 10), acao!],
-              if (temTab) ...<Widget>[
-                const SizedBox(height: 12),
-                SegmentedButton<ScoreMode>(
-                  showSelectedIcon: false,
-                  segments: <ButtonSegment<ScoreMode>>[
-                    ButtonSegment<ScoreMode>(
-                      value: ScoreMode.staff,
-                      icon: const Icon(Icons.music_note_outlined),
-                      label: Text(l10n.scoreViewScore),
+              SingleChildScrollView(
+                key: const Key('score-metadados'),
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: <Widget>[
+                    _Dado(rotulo: l10n.scoreKey, valor: resumo.tom ?? '—'),
+                    const SizedBox(width: 8),
+                    _Dado(
+                      rotulo: l10n.scoreTime,
+                      valor: '${resumo.compassoNum}/${resumo.compassoDen}',
                     ),
-                    ButtonSegment<ScoreMode>(
-                      value: ScoreMode.tab,
-                      icon: const Icon(Icons.grid_on_outlined),
-                      label: Text(l10n.scoreViewTab),
+                    const SizedBox(width: 8),
+                    _Dado(
+                      rotulo: l10n.audioImportBpm,
+                      valor: resumo.bpm.toStringAsFixed(0),
                     ),
+                    const SizedBox(width: 8),
+                    _Dado(
+                      rotulo: l10n.scoreBars,
+                      valor: '${resumo.compassos.length}',
+                    ),
+                    const SizedBox(width: 8),
+                    _Dado(rotulo: l10n.scoreNotes, valor: '$notas'),
                   ],
-                  selected: <ScoreMode>{modo},
-                  onSelectionChanged: (selecao) {
-                    if (selecao.isNotEmpty) onModo(selecao.first);
-                  },
                 ),
+              ),
+              const SizedBox(height: 8),
+              // Instrumento, ação da polifônica e Partitura|Tablatura na mesma
+              // linha; em tela estreita a linha encolhe inteira (FittedBox),
+              // sem quebrar para uma segunda linha.
+              SizedBox(
+                key: const Key('score-controles'),
+                width: double.infinity,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: <Widget>[
+                      _Dado(
+                        key: const ValueKey<String>('score-instrumento'),
+                        rotulo: l10n.scoreInstrument,
+                        valor: resumo.instrumento,
+                      ),
+                      if (acao != null) ...<Widget>[
+                        const SizedBox(width: 12),
+                        KeyedSubtree(
+                          key: const ValueKey<String>('score-acao'),
+                          child: acao!,
+                        ),
+                      ],
+                      if (temTab) ...<Widget>[
+                        const SizedBox(width: 12),
+                        KeyedSubtree(
+                          key: const ValueKey<String>('score-modos'),
+                          child: SegmentedButton<ScoreMode>(
+                            showSelectedIcon: false,
+                            segments: <ButtonSegment<ScoreMode>>[
+                              ButtonSegment<ScoreMode>(
+                                value: ScoreMode.staff,
+                                icon: const Icon(Icons.music_note_outlined),
+                                label: Text(l10n.scoreViewScore),
+                              ),
+                              ButtonSegment<ScoreMode>(
+                                value: ScoreMode.tab,
+                                icon: const Icon(Icons.grid_on_outlined),
+                                label: Text(l10n.scoreViewTab),
+                              ),
+                            ],
+                            selected: <ScoreMode>{modo},
+                            onSelectionChanged: (selecao) {
+                              if (selecao.isNotEmpty) onModo(selecao.first);
+                            },
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+              if (mostrarPlayer) ...<Widget>[
+                const SizedBox(height: 10),
+                if (erroPlayer != null)
+                  Text(
+                    l10n.scorePlayerError(erroPlayer!),
+                    style: TextStyle(color: cores.error),
+                  )
+                else
+                  Row(
+                    children: <Widget>[
+                      IconButton(
+                        key: const Key('score-play'),
+                        iconSize: 34,
+                        icon: Icon(
+                          tocando ? Icons.pause_circle : Icons.play_circle,
+                        ),
+                        tooltip: tocando ? l10n.studyPause : l10n.studyPlay,
+                        onPressed: aoAlternarPlay,
+                      ),
+                      Expanded(
+                        child: Slider(
+                          key: const Key('score-progresso'),
+                          value:
+                              (duracao != null && duracao!.inMilliseconds > 0)
+                              ? posicao.inMilliseconds
+                                    .clamp(0, duracao!.inMilliseconds)
+                                    .toDouble()
+                              : 0,
+                          max: (duracao != null && duracao!.inMilliseconds > 0)
+                              ? duracao!.inMilliseconds.toDouble()
+                              : 1,
+                          onChanged:
+                              (duracao != null && duracao!.inMilliseconds > 0)
+                              ? (valor) => aoBuscar(
+                                  Duration(milliseconds: valor.round()),
+                                )
+                              : null,
+                        ),
+                      ),
+                      Text(
+                        duracao == null
+                            ? _mmss(posicao)
+                            : '${_mmss(posicao)} / ${_mmss(duracao!)}',
+                        key: const Key('score-tempo'),
+                        style: Theme.of(context).textTheme.labelMedium,
+                      ),
+                      const SizedBox(width: 6),
+                      DropdownButton<double>(
+                        key: const Key('score-velocidade'),
+                        value: velocidade,
+                        isDense: true,
+                        items: <DropdownMenuItem<double>>[
+                          for (final v in const <double>[0.5, 0.75, 1.0])
+                            DropdownMenuItem<double>(
+                              value: v,
+                              child: Text(_rotuloDeVelocidade(v)),
+                            ),
+                        ],
+                        onChanged: (v) {
+                          if (v != null) aoDefinirVelocidade(v);
+                        },
+                      ),
+                    ],
+                  ),
+                if (erroPlayer == null && compassoAtivo != null)
+                  Text(
+                    l10n.scoreActiveBar(
+                      compassoAtivo! + 1,
+                      resumo.compassos.length,
+                    ),
+                    key: ValueKey<String>('score-cursor-$compassoAtivo'),
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: cores.onSurfaceVariant,
+                    ),
+                  ),
               ],
               if (temAvisos) ...<Widget>[
                 const SizedBox(height: 8),
@@ -355,7 +620,12 @@ class _NotacaoDesenhada extends StatelessWidget {
                 )
               : Padding(
                   padding: const EdgeInsets.fromLTRB(8, 8, 8, 24),
-                  child: ScoreRenderer(resumo: resumo, mode: modo),
+                  child: ScoreRenderer(
+                    resumo: resumo,
+                    mode: modo,
+                    compassoAtivo: compassoAtivo,
+                    fracaoNoCompasso: fracaoNoCompasso,
+                  ),
                 ),
         ),
       ],
@@ -364,7 +634,7 @@ class _NotacaoDesenhada extends StatelessWidget {
 }
 
 class _Dado extends StatelessWidget {
-  const _Dado({required this.rotulo, required this.valor});
+  const _Dado({super.key, required this.rotulo, required this.valor});
 
   final String rotulo;
   final String valor;
@@ -442,3 +712,12 @@ class _Mensagem extends StatelessWidget {
     );
   }
 }
+
+String _mmss(Duration d) {
+  final minutos = d.inMinutes;
+  final segundos = d.inSeconds % 60;
+  return '$minutos:${segundos.toString().padLeft(2, '0')}';
+}
+
+String _rotuloDeVelocidade(double v) =>
+    v == 1.0 ? '1×' : '${v.toStringAsFixed(v == 0.5 ? 1 : 2)}×';

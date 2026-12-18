@@ -525,6 +525,25 @@
       }
     }
   },
+  "scoreActiveBar": "Bar {atual} of {total}",
+  "scorePlayerError": "Could not open the recording: {erro}",
+  "@scoreActiveBar": {
+    "placeholders": {
+      "atual": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "@scorePlayerError": {
+    "placeholders": {
+      "erro": {
+        "type": "String"
+      }
+    }
+  },
   "scoreIssues": "{fora} outside tuning · {grade} outside the grid · {cortadas} clipped at the bar",
   "@scoreIssues": {
     "placeholders": {

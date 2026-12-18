@@ -203,6 +203,8 @@
       }
     }
   },
+  "scoreActiveBar": "Compás {atual} de {total}",
+  "scorePlayerError": "No se pudo abrir la grabación: {erro}",
   "scoreIssues": "{fora} fuera de afinación · {grade} fuera de la cuadrícula · {cortadas} cortada(s) en el compás",
   "@scoreIssues": {
     "placeholders": {
