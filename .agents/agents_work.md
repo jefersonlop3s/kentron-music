@@ -27,6 +27,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### opencode/dicionario-teclado-e-score-loop — Próximas fatias: dicionário com teclado + ScorePage loop/contagem/velocidade persistida
+- **Início**: 2026-12-18 13:10 (UTC) · **Última atualização**: 2026-12-18 13:10 (UTC)
+- **Repositórios**: app-music (`main` = `f80852a`) · **Branches**: `opencode/dicionario-teclado` e `opencode/score-loop-contagem-velocidade` (a criar; integradas por fast-forward e removidas com `git branch -d`) · **Worktrees**: nenhum
+- **Demanda**: dono "Prossiga nestas fatias" sobre as opções 1 e 2 propostas depois da ADR-0049: (1) dicionário de acordes com teclado; (2) paridade do player da ScorePage (loop A–B, contagem de um compasso e velocidade persistida).
+- **Paths sob edição**: `apps/kentron_app/lib/src/stage/chord_dictionary_page.dart`, `apps/kentron_app/lib/src/stage/score_page.dart`, `apps/kentron_app/lib/src/stage/preferencias_da_partitura.dart` (novo), testes e ARBs.
+- **Status**: em andamento · **PRs**: nenhum.
+
 ### cline/1dce1 — Trilha 1: o compasso no leitor (mostrar/perguntar/gravar)
 - **Início**: 2026-11-26 21:09 (UTC) · **Última atualização**: 2026-11-29 20:27 (UTC)
 - **Repositórios**: `kentron-music` (`main` = `505ff65`) · **Branches**: `cline/1dce1` (**apagada**) · **Worktrees**: `~/.cline/worktrees/1dce1/app-music` (**removido**)
