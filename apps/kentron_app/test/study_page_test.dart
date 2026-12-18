@@ -577,7 +577,7 @@ void main() {
   });
 
   testWidgets(
-    'teclado mostra as notas escritas; ocultar esconde o desenho e o braço volta com o capotraste',
+    'teclado mostra as notas escritas; ocultar esconde o desenho e o violão volta com o capotraste',
     (tester) async {
       tester.view.physicalSize = const Size(1000, 2000);
       tester.view.devicePixelRatio = 1.0;
@@ -615,11 +615,11 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.byType(DiagramaDoBraco), findsNWidgets(2));
-      expect(find.text('Braço'), findsOneWidget);
+      expect(find.text('Violão'), findsOneWidget);
       expect(find.text('Teclado'), findsOneWidget);
       expect(find.text('Ocultar'), findsOneWidget);
 
-      // Capotraste em 2: o braço recebe as formas Bb/F.
+      // Capotraste em 2: o violão recebe as formas Bb/F.
       await tester.tap(find.byKey(const Key('estudo-capotraste')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('2ª casa').last);
@@ -639,11 +639,11 @@ void main() {
       expect(find.text('C · E · G'), findsOneWidget);
       expect(find.text('G · B · D'), findsOneWidget);
       expect(
-        find.textContaining('afinação e capotraste valem para o braço'),
+        find.textContaining('afinação e capotraste valem para o violão'),
         findsOneWidget,
       );
 
-      // Ocultar: some o desenho (braço ou teclado), mas a escolha fica.
+      // Ocultar: some o desenho (violão ou teclado), mas a escolha fica.
       await tester.tap(find.byKey(const Key('estudo-visao-oculto')));
       await tester.pumpAndSettle();
       expect(find.text('Diagramas dos acordes'), findsOneWidget);
@@ -652,7 +652,7 @@ void main() {
       expect(find.byKey(const Key('estudo-afinacao')), findsNothing);
       expect(find.text('C · E · G'), findsNothing);
 
-      // Voltar ao braço restaura o capotraste e a forma anterior.
+      // Voltar ao violão restaura o capotraste e a forma anterior.
       await tester.tap(find.byKey(const Key('estudo-visao-braco')));
       await tester.pumpAndSettle();
       expect(find.byType(DiagramaDoBraco), findsNWidgets(2));

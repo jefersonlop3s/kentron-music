@@ -1,6 +1,8 @@
 {
   "@@locale": "pt_PT",
   "instrumentAcousticGuitar": "Viola / guitarra acústica",
+  "studyDiagramFretboard": "Viola",
+  "studyKeyboardNote": "As teclas mostram as notas do acorde escrito; afinação e capotraste valem para a viola.",
   "gearMixingConsole": "Mesa de mistura",
   "gearProjectionScreen": "Ecrã",
   "stageProjectNext": "Próxima secção",

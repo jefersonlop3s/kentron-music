@@ -16,13 +16,13 @@ O motor já entrega a composição do acorde (`AcordeComPosicoes.notas`: fundame
 
 ## Decisão
 
-### 1. Três visões no bloco de acordes: Braço, Teclado e Ocultar
+### 1. Três visões no bloco de acordes: Violão, Teclado e Ocultar
 
 O `EstudoGuiado` ganhou o enum `VisaoDeDiagrama { braco, teclado, oculto }` e um seletor de `ChoiceChip`s (`estudo-visao-braco`, `estudo-visao-teclado`, `estudo-visao-oculto`) acima dos seletores de afinação/capotraste.
 
-- **Braço** (padrão): comportamento da ADR-0044 — braço do violão, afinação e capotraste visíveis e aplicados.
+- **Violão** (padrão): comportamento da ADR-0044 — braço do violão, afinação e capotraste visíveis e aplicados.
 - **Teclado**: mostra o teclado do acorde; **afinação e capotraste não aparecem** e não são aplicados — o motor recebe o acorde escrito, não a forma transposta. Um texto curto (`studyKeyboardNote`) diz que as teclas mostram as notas do acorde escrito e que afinação e capotraste valem para o braço.
-- **Ocultar**: esconde o desenho (braço ou teclado), os seletores e o progresso; ficam só o título “Diagramas dos acordes” e o seletor de visão. O estado de afinação/capotraste e a última visão ficam em memória: voltar ao braço restaura o que estava escolhido. A escolha não é persistida em `ajustes.json` (fora desta fatia).
+- **Ocultar**: esconde o desenho (braço ou teclado), os seletores e o progresso; ficam só o título “Diagramas dos acordes” e o seletor de visão. O estado de afinação/capotraste e a última visão ficam em memória: voltar ao violão restaura o que estava escolhido. A escolha não é persistida em `ajustes.json` (fora desta fatia).
 
 Sem acordes no relatório, o bloco continua não aparecendo (regra da ADR-0044).
 
@@ -39,7 +39,7 @@ Sem acordes no relatório, o bloco continua não aparecendo (regra da ADR-0044).
 **Ganhos**
 
 - O tecladista estuda com a mesma cifra e a mesma faixa agora × depois, vendo as notas do acorde sem precisar traduzir o braço do violão.
-- Quem quer só a cifra pode ocultar o desenho e recuperar espaço na tela; a escolha de braço, afinação e capotraste não se perde ao alternar.
+- Quem quer só a cifra pode ocultar o desenho e recuperar espaço na tela; a escolha de violão, afinação e capotraste não se perde ao alternar.
 - A composição continua sendo a do motor (`AcordeComPosicoes.notas`); a tela não calcula intervalos nem inventa teclas.
 
 **Custos e limites declarados**
@@ -52,7 +52,7 @@ Sem acordes no relatório, o bloco continua não aparecendo (regra da ADR-0044).
 
 ## Validação exigida (e feita)
 
-- **Unitários/widget:** `teclado_do_acorde_test.dart` (3: `classeDeNota`, fundamental/notas destacadas na oitava, grafia de bemol em tecla preta) e `estudo_guiado_test.dart` (inalterado); `study_page_test.dart` ganhou 1 teste de tela que troca Braço → Teclado → Ocultar → Braço e confere chamadas ao motor (teclado recebe o acorde escrito, não a forma do capo), ausência dos seletores no teclado/oculto, notas listadas, desaparecimento dos dois desenhos e volta do capotraste.
+- **Unitários/widget:** `teclado_do_acorde_test.dart` (3: `classeDeNota`, fundamental/notas destacadas na oitava, grafia de bemol em tecla preta) e `estudo_guiado_test.dart` (inalterado); `study_page_test.dart` ganhou 1 teste de tela que troca Violão → Teclado → Ocultar → Violão e confere chamadas ao motor (teclado recebe o acorde escrito, não a forma do capo), ausência dos seletores no teclado/oculto, notas listadas, desaparecimento dos dois desenhos e volta do capotraste.
 - **Mutações (provas negativas):** fazer o teclado usar `_formas` reprova o teste de tela (esperava `C, G`, recebe `Bb, F`); manter o desenho visível em `oculto` (remover o curto-circuito e a guarda) reprova o teste de tela. Restaurados, os testes passam.
 - **Plataforma:** `integration_test/estudo_guiado_plataforma_test.dart` passou em Android 16 (API 36, emulador `kentron`) e iOS 27.2 (simulador iPhone 18 Pro) com a ponte Rust real, cobrindo agora também Teclado (4 `TecladoDoAcorde`, `C · E · G` sem afinação/capotraste) e Ocultar; capturas novas `estudo-guiado-04-teclado` e `estudo-guiado-05-oculto`. Dispositivos virtuais encerrados por `scripts/encerrar-dispositivos.sh` (`adb devices` e `simctl list devices booted` vazios).
 - **Suíte/gates:** `flutter analyze` limpo; suíte Flutter **904 verdes (5 pulados)**; ARBs/l10n, refs/ADR/docs e `scripts/ci-local.sh` completo verdes.

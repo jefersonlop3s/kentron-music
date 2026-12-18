@@ -191,7 +191,7 @@ void main() {
     expect(find.text('forma F'), findsOneWidget);
     await binding.takeScreenshot('estudo-guiado-03-capotraste');
 
-    // O teclado mostra as notas do acorde escrito (concert): o capo do braço
+    // O teclado mostra as notas do acorde escrito (concert): o capo do violão
     // não se aplica e os seletores de afinação/capotraste somem.
     await tester.ensureVisible(find.byKey(const Key('estudo-visao-teclado')));
     await tester.pumpAndSettle();
