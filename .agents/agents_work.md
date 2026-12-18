@@ -27,13 +27,6 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### opencode/dicionario-teclado-e-score-loop — Próximas fatias: dicionário com teclado + ScorePage loop/contagem/velocidade persistida
-- **Início**: 2026-12-18 13:10 (UTC) · **Última atualização**: 2026-12-18 13:10 (UTC)
-- **Repositórios**: app-music (`main` = `f80852a`) · **Branches**: `opencode/dicionario-teclado` e `opencode/score-loop-contagem-velocidade` (a criar; integradas por fast-forward e removidas com `git branch -d`) · **Worktrees**: nenhum
-- **Demanda**: dono "Prossiga nestas fatias" sobre as opções 1 e 2 propostas depois da ADR-0049: (1) dicionário de acordes com teclado; (2) paridade do player da ScorePage (loop A–B, contagem de um compasso e velocidade persistida).
-- **Paths sob edição**: `apps/kentron_app/lib/src/stage/chord_dictionary_page.dart`, `apps/kentron_app/lib/src/stage/score_page.dart`, `apps/kentron_app/lib/src/stage/preferencias_da_partitura.dart` (novo), testes e ARBs.
-- **Status**: em andamento · **PRs**: nenhum.
-
 ### cline/1dce1 — Trilha 1: o compasso no leitor (mostrar/perguntar/gravar)
 - **Início**: 2026-11-26 21:09 (UTC) · **Última atualização**: 2026-11-29 20:27 (UTC)
 - **Repositórios**: `kentron-music` (`main` = `505ff65`) · **Branches**: `cline/1dce1` (**apagada**) · **Worktrees**: `~/.cline/worktrees/1dce1/app-music` (**removido**)
@@ -42,6 +35,15 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: **encerrada pelo dono em 2026-11-29 — "não trabalharemos daqui"**; a demanda **segue aberta** e foi **liberada para outra sessão** (folha de decisões, item 12, 2026-11-27). · **PRs**: —
 
 ## 🟢 Concluído recentemente
+
+### opencode/dicionario-teclado-e-score-loop — Próximas fatias: dicionário com teclado + ScorePage loop/contagem/velocidade persistida
+- **Início**: 2026-12-18 13:19 (UTC) · **Última atualização**: 2026-12-18 15:10 (UTC)
+- **Repositórios**: app-music (`main` = `dce453e`) · **Branches**: `opencode/dicionario-teclado` (integrada por fast-forward em `dce453e`; removida com `git branch -d`) · **Worktrees**: nenhum
+- **Demanda**: dono "Prossiga nestas fatias" às opções 1 e 2 propostas depois da ADR-0049: dicionário de acordes com piano/teclado e voicings; paridade do player da ScorePage (loop A–B, contagem de um compasso e velocidade persistida).
+- **Entregue**: `582af83` (ADR-0050) `ChordDictionaryPage` com `VisaoDoDicionario { braco, teclado }` em controles compactos numa linha (`dicionario-visao`; `dicionario-afinacao` só no braço), visão Teclado desenha `TecladoDoAcorde` (240×120) sem refazer a chamada ao motor e esconde a afinação, `dicionarioKeyboardNote` (pt/en/es + pt_PT), acorde com `motivo` → `dicionarioAbstain` nas duas visões e sem notas no Teclado → `afinacaoAbstain`, `dicionario-posicoes` no braço; voicings declarados fora (motor não entrega oitava/inversão/dobra). `dce453e` (ADR-0051) `ScorePage` com loop A–B (`score-loop-a`/`score-loop-b`/`score-loop-clear`, `score-loop`, `definirLoop` só `b > a`), contagem visual (`score-contagem`, `batidasDaContagem`) após busca pausada/fim/loop válido pausado, intervalo `60000/(bpm×velocidade)` ms e cancelamento no play; `preferencias_da_partitura.dart` com `score_velocidade` (`0.5`/`0.75`/`1.0`), leitura tolerante e gravação preservando as outras chaves; `ScorePage.raiz` injetável, `scorePrefsSaveFailed` (pt/en/es) fail-loud. Docs: ADRs 0050/0051, insights, ADR-INDEX (próximo 0052), ADR-0049 com nota, PENDING, CHANGELOG e CONCLUSION.
+- **Validação**: `scripts/ci-local.sh` completo verde (Flutter **932 verdes/5 pulados**, Rust, licenças, ARBs/l10n, docs e APK debug arm64); `flutter analyze`, `check_arb`, `verificar_l10n --arquivo`, `verificar_refs`, `verificar_adr`, `documentation.py check` verdes; mutações (dicionário: sem ramo do Teclado, afinação visível no Teclado; ScorePage: contagem ignorando velocidade, sem contagem para loop, não grava, limpar sem `_aplicarLoop`, gravar só a própria chave) reprovam; E2E `dicionario_plataforma_test.dart` (ponte Rust real, capturas `dicionario-01-braco`/`dicionario-02-teclado`) e `score_plataforma_test.dart` estendido (`JustAudioEngine` real + WAV, velocidade persistida, loop A–B, contagem até retomar, reabertura em 0,75×) passaram em Android 16 (API 36, emulador `kentron`) e iOS 27.2 (simulador iPhone 18 Pro); dispositivos virtuais encerrados (`adb devices`/`simctl list devices booted` vazios).
+- **Aberto / limites**: sem voicings nem prévia de áudio no dicionário (visão não persiste); na ScorePage contagem sem clique audível, só a velocidade persiste, sem contagem na retomada de pausa comum e grade uniforme BPM × velocidade; aparelhos físicos/LAN em N-4/D2.
+- **Status**: concluído · **PRs**: nenhum.
 
 ### opencode/score-player — ADR-0049: ScorePage como player, compasso ativo, cursor e auto-rolagem + cabeçalho em linha única (CONCLUÍDO)
 - **Início**: 2026-12-18 12:31 (UTC) · **Última atualização**: 2026-12-18 13:03 (UTC)
