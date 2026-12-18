@@ -170,6 +170,13 @@ Esse material é **decisivo**, e por três razões que **nenhum** material anter
 > microfone; e a (e) é a abstenção do nylon. A parte de piano/orquestra do
 > material original **não** entra neste lote e continua aberta.
 
+> **Material gravado (confirmado pelo dono, 2026-12-18):** as gravações das
+> cordas já foram feitas — o roteiro das 36 tomadas de 2026-12-12 deixa de ser
+> bloqueio de material. As capturas locais estão em `~/Music/kentron-registros/`,
+> `~/Music/kentron-amostras/{violao_capturas,guitarra_capturas,piano_capturas}` e
+> nos lotes `lote-cordas-01/02`; o próximo passo é **medir** o material
+> (identidade/1b, nível 2, estrutura e resíduo de ataque/técnica), não gravar.
+
 > **Material entregue e medido (2026-12-12):** 26 arquivos + **4 novos** (2 de
 > violão, 2 cadeias de efeito). No primeiro lote, **24 aceitos** no gate (8 notas
 > limpas, 1 progressão limpa, 15 efeitos; 2 avulsos fora). A regra **falhou** na
@@ -312,7 +319,7 @@ motor não chama mais corda de teclado. O limite conhecido é o piano real no
 microfone (ataque 0,0074 → `Corda`): o alvo da próxima feature é
 inarmonicidade/decaimento, não um limiar.
 
-**Dependências:** E-001 (F3–F7) como base de evidência · **as 36 tomadas de guitarras e violões** ([roteiro](../runbooks/2026-12-12-gravacao-das-cordas.md), correção de 2026-12-12) · **ADR-0019** (aceita; emenda 2026-12-12 aplicada ao motor). A **taxonomia de textura** já aceita (E-001 F3.5) segue valendo **independentemente** deste épico.
+**Dependências:** E-001 (F3–F7) como base de evidência · **as 36 tomadas de guitarras e violões** ([roteiro](../runbooks/2026-12-12-gravacao-das-cordas.md), correção de 2026-12-12) — **gravadas; confirmado pelo dono em 2026-12-18**, o material local está em `~/Music/kentron-registros/`, `~/Music/kentron-amostras/{violao_capturas,guitarra_capturas,piano_capturas}` e `lote-cordas-01/02`; o próximo passo é medir · **ADR-0019** (aceita; emenda 2026-12-12 aplicada ao motor). A **taxonomia de textura** já aceita (E-001 F3.5) segue valendo **independentemente** deste épico.
 
 **O que NÃO depende deste épico:** a **textura de naipe** (linha de seção × bloco de acorde) e a **detecção de cauda** — ambas entregues, validadas e em uso.
 
