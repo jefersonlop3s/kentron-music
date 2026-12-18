@@ -177,6 +177,7 @@ Widget _app({
   locale: const Locale('pt'),
   banda: banda,
   home: AudioImportPage(
+    emEtapas: false,
     versaoId: versaoId,
     escolher: escolher,
     analisar: analisar,

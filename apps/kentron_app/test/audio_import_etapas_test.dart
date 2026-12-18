@@ -1,0 +1,261 @@
+//! O fluxo da importação em 5 etapas (Arquivo → Separação → Letra → Cifra →
+//! Pronto) e as suas travas (insight de 2026-12-10).
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kentron_app/main.dart';
+import 'package:kentron_app/src/design/kentron_widgets.dart';
+import 'package:kentron_app/src/rust/bridge.dart';
+import 'package:kentron_app/src/stage/audio_import_page.dart';
+import 'package:kentron_app/src/stage/gate_vocal.dart';
+import 'package:material_ui/material_ui.dart';
+
+ResumoAnalise _resumo() => ResumoAnalise(
+  duracaoS: 210,
+  taxa: 44100,
+  afinacaoCents: 0,
+  bpm: 120,
+  compasso: const CompassoResumo(
+    batidas: 4,
+    nomeSugerido: '4/4',
+    compassoS: 2,
+    confiavel: true,
+    avisoDeNivel: null,
+  ),
+  tonalidade: const TonalidadeResumo(
+    nome: 'C',
+    segundaNome: null,
+    correlacao: 0.9,
+    margem: 0.4,
+    fragil: false,
+  ),
+  consenso: true,
+  abstencoes: const <AbstencaoResumo>[],
+  tercaCobertura: 0.7,
+  acordes: const <TrechoAcorde>[
+    TrechoAcorde(
+      inicioS: 0,
+      fimS: 2,
+      acorde: 'C',
+      acordeAvancado: 'C',
+      extensoes: <ExtensaoResumo>[],
+      micro: false,
+      confianca: 0.8,
+      origemTerca: 'croma',
+      grau: 0,
+      diatonico: true,
+    ),
+  ],
+  secoes: const <SecaoAnalise>[],
+  dynamics: const DynamicsResumo(lufs: -14, lraLu: 6, picoDbfs: -1),
+  baixo: const <BaixoTrecho>[],
+  linhaBaixo: const <NotaLinhaBaixo>[],
+  textura: const <TexturaTrechoResumo>[],
+  motor: 'mir_engine teste',
+  hashEntrada: 'a' * 64,
+  metadados: const <String, String>{},
+);
+
+Stems _stems() => Stems(
+  diretorio: '/tmp/stems',
+  voz: '/tmp/stems/vocals.wav',
+  bateria: '/tmp/stems/drums.wav',
+  baixo: '/tmp/stems/bass.wav',
+  outros: '/tmp/stems/other.wav',
+  guitarra: '/tmp/stems/guitar.wav',
+  piano: '/tmp/stems/piano.wav',
+  hashEntrada: 'a' * 64,
+  hashModelo: 'b' * 64,
+  separador: 'htdemucs_6s',
+  cacheado: true,
+);
+
+Grupos _grupos() => const Grupos(
+  drums: 'drums',
+  baixo: 'bass',
+  voz: 'vocals',
+  teclado: 'piano+other',
+  cordas: 'guitar',
+  presencaTecladoDb: 0,
+  ganhos: Ganhos(drums: 0, baixo: 0, voz: 0, teclado: 0, cordas: 0),
+);
+
+SongSummary _obra(String titulo) => SongSummary(
+  id: 'obra',
+  title: titulo,
+  titulo: titulo,
+  key: 'C',
+  artist: null,
+  sections: 0,
+  chords: const <String>['C'],
+  core: 'falso',
+  temGravacao: true,
+);
+
+Widget _app({Future<Stems> Function(String)? separar}) => KentronApp(
+  locale: const Locale('pt'),
+  home: AudioImportPage(
+    escolher: () async => '/tmp/musica.wav',
+    analisar: (_) => Stream<ProgressoAnalise>.fromIterable(<ProgressoAnalise>[
+      ProgressoAnalise(
+        etapa: EtapaAnalise.concluida,
+        fracao: 1,
+        resumo: _resumo(),
+      ),
+    ]),
+    salvar: (_, _) async {},
+    anexar: (_, _) async {},
+    salvarGravacao: (caminho, {titulo = '', tom, rotulo}) async =>
+        _obra(titulo.isEmpty ? 'Gravação' : titulo),
+    editarDados:
+        (
+          id, {
+          required String titulo,
+          String? artista,
+          String? album,
+          int? ano,
+          int? faixa,
+          String? tomPreferido,
+        }) async => _obra(titulo),
+    salvarCifra: (id, resumo) async => _obra('C'),
+    lerCifra: (_) async => const SongDetail(
+      title: 'C',
+      key: 'C',
+      time: '4/4',
+      sections: <SongSection>[],
+      core: 'falso',
+    ),
+    salvarCifraTexto: (_, _) async => throw StateError('não usado'),
+    separar: separar ?? (_) async => _stems(),
+    agrupar: (_) async => _grupos(),
+    informacoesPesos: () async => PesosInfo(
+      url: 'https://exemplo/peso.onnx',
+      sha256: 'h' * 64,
+      bytes: BigInt.from(136428532),
+      instalado: true,
+      caminho: '/tmp/modelos/htdemucs_6s.onnx',
+    ),
+    diagnosticoMemoria: () async => MemoriaParaSeparar(
+      disponivelBytes: null,
+      requisitoBytes: BigInt.from(4294967296),
+      pode: true,
+      motivo: null,
+    ),
+    ehDesktop: () => false,
+    verWhisper: () => false,
+    modelosWhisper: () async => const <ModeloWhisper>[],
+    avaliarVoz: (_, _) async => const ResultadoGate(presente: true, fracao: 1),
+  ),
+);
+
+Finder _continuar() => find
+    .descendant(
+      of: find.byType(PassosDeFluxo),
+      matching: find.byType(FilledButton),
+    )
+    .last;
+
+void main() {
+  testWidgets(
+    'as cinco etapas abrem em ordem e cada trava segura o Continuar',
+    (tester) async {
+      tester.view.physicalSize = const Size(900, 2000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(_app());
+      await tester.pumpAndSettle();
+
+      // 1/5 — Arquivo: sem análise o Continuar fica desligado.
+      expect(find.textContaining('1/5 · Arquivo'), findsOneWidget);
+      expect(tester.widget<FilledButton>(_continuar()).onPressed, isNull);
+      await tester.tap(find.text('Escolher arquivo de áudio'));
+      await tester.pumpAndSettle();
+      expect(find.text('Concluído'), findsOneWidget);
+      expect(tester.widget<FilledButton>(_continuar()).onPressed, isNotNull);
+      await tester.tap(_continuar());
+      await tester.pumpAndSettle();
+
+      // 2/5 — Separação: só avança com os stems E o agrupamento.
+      expect(find.textContaining('2/5 · Separação'), findsOneWidget);
+      expect(find.textContaining('120.0 BPM'), findsOneWidget);
+      expect(tester.widget<FilledButton>(_continuar()).onPressed, isNull);
+      await tester.ensureVisible(find.text('Separar stems'));
+      await tester.tap(find.text('Separar stems'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<FilledButton>(_continuar()).onPressed, isNull);
+      await tester.ensureVisible(find.text('Ver os cinco stems'));
+      await tester.tap(find.text('Ver os cinco stems'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<FilledButton>(_continuar()).onPressed, isNotNull);
+      await tester.tap(_continuar());
+      await tester.pumpAndSettle();
+
+      // 3/5 — Letra: sem letra digitada, "Sem letra" decide.
+      expect(find.textContaining('3/5 · Letra'), findsOneWidget);
+      expect(tester.widget<FilledButton>(_continuar()).onPressed, isNull);
+      await tester.ensureVisible(find.byKey(const Key('import-sem-letra')));
+      await tester.tap(find.byKey(const Key('import-sem-letra')));
+      await tester.pumpAndSettle();
+      expect(tester.widget<FilledButton>(_continuar()).onPressed, isNotNull);
+
+      // Voltar preserva o estado (stems continuam válidos) e Continuar avança.
+      await tester.tap(find.widgetWithText(TextButton, 'Voltar'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('2/5 · Separação'), findsOneWidget);
+      expect(tester.widget<FilledButton>(_continuar()).onPressed, isNotNull);
+      await tester.tap(_continuar());
+      await tester.pumpAndSettle();
+      await tester.tap(_continuar());
+      await tester.pumpAndSettle();
+
+      // 4/5 — Cifra: exige a confirmação explícita do dono.
+      expect(find.textContaining('4/5 · Cifra'), findsOneWidget);
+      expect(tester.widget<FilledButton>(_continuar()).onPressed, isNull);
+      await tester.ensureVisible(
+        find.byKey(const Key('import-confirmar-cifra')),
+      );
+      await tester.tap(find.byKey(const Key('import-confirmar-cifra')));
+      await tester.pumpAndSettle();
+      expect(tester.widget<FilledButton>(_continuar()).onPressed, isNotNull);
+      await tester.tap(_continuar());
+      await tester.pumpAndSettle();
+
+      // 5/5 — Pronto: biblioteca + botão do Estudo.
+      expect(find.textContaining('5/5 · Pronto'), findsOneWidget);
+      expect(find.byKey(const Key('import-ir-estudo')), findsOneWidget);
+      expect(find.textContaining('Na biblioteca'), findsOneWidget);
+      expect(tester.widget<FilledButton>(_continuar()).onPressed, isNull);
+    },
+  );
+
+  testWidgets('falha na análise segura a etapa 1 com o erro na tela', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      KentronApp(
+        locale: const Locale('pt'),
+        home: AudioImportPage(
+          escolher: () async => '/tmp/musica.wav',
+          analisar: (_) =>
+              Stream<ProgressoAnalise>.fromIterable(<ProgressoAnalise>[
+                const ProgressoAnalise(
+                  etapa: EtapaAnalise.concluida,
+                  fracao: 1,
+                  erro: 'arquivo corrompido',
+                ),
+              ]),
+          salvar: (_, _) async {},
+          anexar: (_, _) async {},
+          separar: (_) async => _stems(),
+          ehDesktop: () => false,
+          verWhisper: () => false,
+          modelosWhisper: () async => const <ModeloWhisper>[],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Escolher arquivo de áudio'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Não foi possível analisar'), findsOneWidget);
+    expect(find.textContaining('1/5 · Arquivo'), findsOneWidget);
+    expect(tester.widget<FilledButton>(_continuar()).onPressed, isNull);
+  });
+}

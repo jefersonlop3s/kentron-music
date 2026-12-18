@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:kentron_app/src/stage/idioma.dart' show arquivoDeAjustes;
 
 /// A chave, no `ajustes.json`, da opção "aceitar sozinha a atualização da banda"
@@ -9,6 +10,7 @@ const String chaveDeAceitarAtualizacao = 'banda_aceita_atualizacao';
 /// Lê a opção. **Desligada** por padrão: arquivo ausente, ilegível ou com a chave
 /// em outro tipo devolve `false` — na dúvida, a banda pergunta.
 Future<bool> carregarAceitaAtualizacao({String? raiz}) async {
+  if (kIsWeb) return false;
   final arquivo = arquivoDeAjustes(raiz: raiz);
   if (!arquivo.existsSync()) return false;
   try {
@@ -22,6 +24,7 @@ Future<bool> carregarAceitaAtualizacao({String? raiz}) async {
 
 /// Grava a opção **preservando as outras chaves** do arquivo de ajustes.
 Future<void> salvarAceitaAtualizacao(bool valor, {String? raiz}) async {
+  if (kIsWeb) return;
   final arquivo = arquivoDeAjustes(raiz: raiz);
   Map<String, dynamic> json = <String, dynamic>{};
   if (arquivo.existsSync()) {

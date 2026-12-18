@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:kentron_app/src/stage/idioma.dart' show arquivoDeAjustes;
 
 /// As velocidades que o player da partitura oferece (0,5×, 0,75× e 1×).
@@ -21,6 +22,7 @@ double normalizarVelocidadeDaPartitura(Object? valor) {
 /// app). Ausente, corrompido ou fora do catálogo cai em **1×**, sem derrubar a
 /// tela — um ajuste inválido não pode impedir o músico de tocar.
 double carregarVelocidadeDaPartitura({String? raiz}) {
+  if (kIsWeb) return 1.0;
   final arquivo = arquivoDeAjustes(raiz: raiz);
   if (!arquivo.existsSync()) return 1.0;
   try {
@@ -38,6 +40,7 @@ double carregarVelocidadeDaPartitura({String? raiz}) {
 /// I/O síncrono de arquivo pequeno, como os outros ajustes; se a gravação falhar
 /// a exceção sobe para a tela — a partitura não finge que salvou.
 void salvarVelocidadeDaPartitura(double valor, {String? raiz}) {
+  if (kIsWeb) return;
   final arquivo = arquivoDeAjustes(raiz: raiz);
   Map<String, dynamic> json = <String, dynamic>{};
   if (arquivo.existsSync()) {

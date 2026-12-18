@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:kentron_app/src/stage/afinacoes.dart';
 import 'package:kentron_app/src/stage/estudo_guiado.dart' show VisaoDeDiagrama;
 import 'package:kentron_app/src/stage/idioma.dart' show arquivoDeAjustes;
@@ -93,6 +94,7 @@ VisaoDeDiagrama _visaoDeTexto(Object? valor) => switch (valor) {
 /// de cada campo, sem derrubar o Estudo: um ajuste corrompido não pode impedir o
 /// músico de estudar. A chave de visão entende `violao`, `teclado` e `oculto`.
 PreferenciasDoEstudo carregarPreferenciasDoEstudo({String? raiz}) {
+  if (kIsWeb) return const PreferenciasDoEstudo();
   final arquivo = arquivoDeAjustes(raiz: raiz);
   if (!arquivo.existsSync()) return const PreferenciasDoEstudo();
   try {
@@ -128,6 +130,7 @@ PreferenciasDoEstudo carregarPreferenciasDoEstudo({String? raiz}) {
 /// I/O síncrono de arquivo pequeno, como os outros ajustes; se a gravação falhar
 /// a exceção sobe para a tela — o estudo não finge que salvou.
 void salvarPreferenciasDoEstudo(PreferenciasDoEstudo valor, {String? raiz}) {
+  if (kIsWeb) return;
   final arquivo = arquivoDeAjustes(raiz: raiz);
   Map<String, dynamic> json = <String, dynamic>{};
   if (arquivo.existsSync()) {

@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:kentron_app/src/stage/idioma.dart' show arquivoDeAjustes;
 
 /// Os **sistemas de notação** que o músico escolhe no Ajustes (decisão do dono,
@@ -112,6 +113,7 @@ int? _classe(String? nota) {
 
 /// Lê o sistema salvo. Arquivo ausente ou chave ilegível devolve **Common**.
 Future<SistemaDeNotacao> carregarSistema({String? raiz}) async {
+  if (kIsWeb) return SistemaDeNotacao.common;
   final arquivo = arquivoDeAjustes(raiz: raiz);
   if (!arquivo.existsSync()) return SistemaDeNotacao.common;
   try {
@@ -129,6 +131,7 @@ Future<SistemaDeNotacao> carregarSistema({String? raiz}) async {
 
 /// Grava o sistema **preservando as outras chaves** do arquivo de ajustes.
 Future<void> salvarSistema(SistemaDeNotacao valor, {String? raiz}) async {
+  if (kIsWeb) return;
   final arquivo = arquivoDeAjustes(raiz: raiz);
   Map<String, dynamic> json = <String, dynamic>{};
   if (arquivo.existsSync()) {

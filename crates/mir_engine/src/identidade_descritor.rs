@@ -266,6 +266,7 @@ pub struct VereditoDaNota {
     pub classe: usize,
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 /// Um único ambiente ORT por processo — o runtime recusa um segundo.
 fn ambiente() -> Result<&'static ort::environment::Environment, String> {
     static AMBIENTE: std::sync::OnceLock<Option<ort::environment::Environment>> =
@@ -277,6 +278,7 @@ fn ambiente() -> Result<&'static ort::environment::Environment, String> {
 }
 
 /// Cria a sessão ORT com as opções medidas (CPU, sem arena/memory pattern).
+#[cfg(not(target_arch = "wasm32"))]
 fn sessao_de<F>(carregar: F) -> Result<ort::session::Session, String>
 where
     F: FnOnce(
@@ -299,6 +301,7 @@ where
 }
 
 /// Roda a sessão num lote de notas **da mesma gravação**.
+#[cfg(not(target_arch = "wasm32"))]
 fn classificar_com_sessao(
     sess: &mut ort::session::Session,
     notas: &[Vec<f32>],
@@ -358,6 +361,7 @@ fn classificar_com_sessao(
 /// # Errors
 ///
 /// Modelo ausente/ilegível, entrada vazia ou saída com forma inesperada.
+#[cfg(not(target_arch = "wasm32"))]
 pub fn classificar_notas(
     caminho_modelo: &std::path::Path,
     notas: &[Vec<f32>],
@@ -373,6 +377,7 @@ pub fn classificar_notas(
 /// # Errors
 ///
 /// Bytes inválidos, entrada vazia ou saída com forma inesperada.
+#[cfg(not(target_arch = "wasm32"))]
 pub fn classificar_notas_bytes(
     modelo: &[u8],
     notas: &[Vec<f32>],
@@ -380,6 +385,24 @@ pub fn classificar_notas_bytes(
     let mut sess = sessao_de(|b| b.commit_from_memory(modelo))
         .map_err(|e| format!("carregar modelo em memória: {e}"))?;
     classificar_com_sessao(&mut sess, notas)
+}
+
+/// No web não há ONNX Runtime: a classificação por modelo abstém (não inventa).
+#[cfg(target_arch = "wasm32")]
+pub fn classificar_notas(
+    _caminho_modelo: &std::path::Path,
+    _notas: &[Vec<f32>],
+) -> Result<Vec<VereditoDaNota>, String> {
+    Err("classificação por modelo indisponível no alvo web".to_owned())
+}
+
+/// No web não há ONNX Runtime: a classificação por modelo abstém.
+#[cfg(target_arch = "wasm32")]
+pub fn classificar_notas_bytes(
+    _modelo: &[u8],
+    _notas: &[Vec<f32>],
+) -> Result<Vec<VereditoDaNota>, String> {
+    Err("classificação por modelo indisponível no alvo web".to_owned())
 }
 
 /// Fração da energia abaixo de `corte_hz` num quadro de 4096 a partir de

@@ -36,6 +36,7 @@ pub const PESOS_BYTES: u64 = 136_428_532;
 /// Nome do arquivo canônico dentro de `<base_dir>/modelos/`.
 pub const PESOS_ARQUIVO: &str = "htdemucs_6s.onnx";
 
+#[cfg(not(target_arch = "wasm32"))]
 fn criar_janela(overlap: usize) -> Vec<f32> {
     let n = N_AMOSTRAS;
     let mut w = vec![1.0f32; n];
@@ -47,6 +48,7 @@ fn criar_janela(overlap: usize) -> Vec<f32> {
     w
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 fn preparar_audio(audio: &Audio, estereo: Option<&[f32]>) -> Result<Vec<Vec<f32>>, String> {
     if audio.amostras.is_empty() {
         return Err("áudio vazio".to_owned());
@@ -95,6 +97,7 @@ fn preparar_audio(audio: &Audio, estereo: Option<&[f32]>) -> Result<Vec<Vec<f32>
 /// referência do StemSplit; alimentando o mesmo buffer em `numpy`, a saída do
 /// app batia 1,0000 com a do `numpy` — o modelo e a saída estavam certos, só a
 /// entrada não.
+#[cfg(not(target_arch = "wasm32"))]
 fn montar_chunk(canais: &[Vec<f32>], start: usize, clen: usize) -> Vec<f32> {
     let mut chunk = vec![0.0f32; N_AMOSTRAS * N_CANAIS];
     for i in 0..clen {
@@ -110,6 +113,7 @@ fn montar_chunk(canais: &[Vec<f32>], start: usize, clen: usize) -> Vec<f32> {
 /// process`); o código criava um a cada separação, então a **segunda** falhava
 /// (medido no uso real de 2026-12-02). O ambiente é criado uma vez e reusado
 /// pelas sessões.
+#[cfg(not(target_arch = "wasm32"))]
 fn ambiente_do_ort() -> Result<&'static ort::environment::Environment, String> {
     static AMBIENTE: std::sync::OnceLock<Option<ort::environment::Environment>> =
         std::sync::OnceLock::new();
@@ -144,6 +148,7 @@ pub fn separar_para_diretorio(
 
 /// Como [`separar_para_diretorio`], com os **canais intercalados** opcionais
 /// (o `decode::abrir_estereo`) — é o caminho do app.
+#[cfg(not(target_arch = "wasm32"))]
 pub fn separar_para_diretorio_estereo(
     audio: &Audio,
     estereo: Option<&[f32]>,
@@ -274,6 +279,18 @@ pub fn separar_para_diretorio_estereo(
         escritor.finalizar()?;
     }
     Ok(STEMS.iter().map(|n| (*n).to_owned()).collect())
+}
+
+/// No web não há ONNX Runtime: a separação local abstém (o app já a desliga
+/// por memória; aqui a fronteira devolve erro legível).
+#[cfg(target_arch = "wasm32")]
+pub fn separar_para_diretorio_estereo(
+    _audio: &Audio,
+    _estereo: Option<&[f32]>,
+    _model_path: &Path,
+    _diretorio: &Path,
+) -> Result<Vec<String>, String> {
+    Err("separação de stems por ONNX indisponível no alvo web".to_owned())
 }
 
 #[must_use]

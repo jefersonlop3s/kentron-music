@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
+
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -32,6 +34,9 @@ File arquivoDeAjustes({String? raiz}) =>
 /// Lê o idioma salvo. Arquivo ausente ou ilegível devolve `null` (segue o
 /// sistema) — ajuste corrompido não pode impedir o app de abrir.
 Future<Locale?> carregarIdioma({String? raiz}) async {
+  // No web não há arquivo local (o alvo não persiste — decisão de escopo):
+  // segue o idioma do sistema em vez de estourar no `dart:io`.
+  if (kIsWeb) return null;
   final arquivo = arquivoDeAjustes(raiz: raiz);
   if (!arquivo.existsSync()) return null;
   try {
@@ -49,6 +54,7 @@ Future<Locale?> carregarIdioma({String? raiz}) async {
 /// chaves do arquivo ficam como estavam** (o sistema de notação, os acidentes, a
 /// opção da banda): trocar o idioma não pode apagar o que o músico ajustou.
 Future<void> salvarIdioma(Locale? idioma, {String? raiz}) async {
+  if (kIsWeb) return;
   final arquivo = arquivoDeAjustes(raiz: raiz);
   await arquivo.parent.create(recursive: true);
   final json = <String, Object?>{};

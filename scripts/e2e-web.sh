@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # Prova de fumaca em navegador real do alvo web (ADR-0004, R1-B/R1-C).
 #
-# Sobe o build web, espera a ponte wasm responder e percorre as telas
-# entregues: home -> leitor -> transposicao -> projecao -> avanco de secao ->
-# bootstrap por URL -> copiar link. Falha (exit 1) se o app nao responder ou
-# se o clipboard nao tiver o link de projecao.
+# Sobe o build web, espera a ponte wasm responder e percorre o que o alvo web
+# entrega hoje: inicio -> bootstrap da projecao por URL -> etapa 1 da importacao.
+# O leitor/biblioteca dependem de std::fs, que o wasm32-unknown-unknown nao tem
+# (GAP registrado no PENDING); o clipboard do link de projecao so volta a ser
+# testado quando houver um caminho web para abrir a cifra sem disco.
 #
 # Uso: scripts/e2e-web.sh [porta]
 # Requisitos: Flutter no PATH (ou ~/development/flutter), node/npx, python3.
@@ -24,6 +25,14 @@ if [[ -z "$FLUTTER" ]]; then
 fi
 
 passo() { printf '\n==> %s\n' "$1"; }
+
+passo "Wasm da ponte em dia"
+WASM="$APP/web/pkg/kentron_ffi_bg.wasm"
+if [[ ! -f "$WASM" || "$WASM" -ot "$RAIZ/crates/kentron_ffi/src/bridge.rs" || "$WASM" -ot "$APP/lib/src/rust/bridge.dart" ]]; then
+  echo "ERRO: web/pkg (wasm) ausente ou mais velho que a ponte/bindings." >&2
+  echo "  Rode (da raiz do app): flutter_rust_bridge_codegen build-web --dart-root . --rust-root ../../crates/kentron_ffi --release" >&2
+  exit 1
+fi
 
 passo "Build web (release)"
 ( cd "$APP" && "$FLUTTER" build web --release )
@@ -50,45 +59,44 @@ import { mkdirSync } from 'node:fs';
 const BASE = process.env.KENTRON_URL;
 const OUT = '/tmp/kentron-e2e/shots';
 mkdirSync(OUT, { recursive: true });
-const cifra = '{title: Prova}\n{key: C}\n\n[Verse]\n[C]Santo, [G]santo\n';
+const cifra = '[Verse]\n[F]Santo, [C]santo\n\n[Chorus]\n[G]Aleluia, [F]aleluia\n';
 const b64 = Buffer.from(cifra, 'utf8').toString('base64url');
 const erros = [];
 const browser = await chromium.launch();
 const ctx = await browser.newContext({
   locale: 'pt-BR', viewport: { width: 1280, height: 800 },
-  permissions: ['clipboard-read', 'clipboard-write'],
 });
-await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: BASE });
 const page = await ctx.newPage();
 page.on('pageerror', (e) => erros.push(e.message));
 const esperar = async (p) => {
-  await p.waitForSelector('canvas, flt-glass-pane', { state: 'attached' });
+  await p.waitForSelector('flutter-view, flt-glass-pane', { state: 'attached' });
   await p.waitForTimeout(2500);
 };
 const falhas = [];
+const naoBranca = async (p, nome) => {
+  const buf = await p.screenshot({ path: `${OUT}/${nome}.png` });
+  if (buf.length < 12000) falhas.push(`${nome} parece em branco (${buf.length} bytes)`);
+  return buf;
+};
+// 1. Início: o app web inicializa a ponte (o wasm está no lugar) e desenha.
 await page.goto(BASE, { waitUntil: 'load' });
 await esperar(page);
-await page.screenshot({ path: `${OUT}/home.png` });
-await page.mouse.click(640, 525);            // "Abrir cifra"
-await page.waitForTimeout(1800);
-await page.screenshot({ path: `${OUT}/leitor.png` });
-await page.mouse.click(1218, 28);            // "Copiar link de projecao"
-await page.waitForTimeout(1200);
-const link = await page.evaluate(() => navigator.clipboard.readText()).catch(() => '');
-if (!link.includes('projecao=')) falhas.push('clipboard sem link de projecao');
-await page.mouse.click(1178, 28);            // "Projetar"
-await page.waitForTimeout(1800);
-await page.screenshot({ path: `${OUT}/projecao.png` });
+await naoBranca(page, 'home');
+// 2. Bootstrap da projeção por URL: o caminho que o OBS/segunda tela usa e que
+//    não depende do sistema de arquivos (o wasm32-unknown-unknown não tem
+//    `std::fs`; Biblioteca/leitor ficam declarados fora do alvo web).
 const p2 = await ctx.newPage();
+p2.on('pageerror', (e) => erros.push(e.message));
 await p2.goto(`${BASE}?projecao=${b64}`, { waitUntil: 'load' });
 await esperar(p2);
-await p2.screenshot({ path: `${OUT}/bootstrap-url.png` });
-// Erro fatal quebra a prova; a dupla carga do glue (`wasm_bindgen` já
-// declarado) era aviso conhecido até 2026-12-17 e agora também reprova: o
-// index.html não pré-carrega mais o script que o próprio frb injeta.
-const fatais = erros.filter((e) => /Failed to fetch|NotFoundException|TypeError|already been declared/.test(e));
+await naoBranca(p2, 'bootstrap-url');
+// 3. O fluxo da importação (etapa 1) abre pelo botão do Início.
+await page.mouse.click(640, 525);
+await page.waitForTimeout(1800);
+await naoBranca(page, 'importacao');
+const fatais = erros.filter((e) => /Failed to fetch|NotFoundException|TypeError|already been declared|Error/.test(e));
 if (fatais.length) falhas.push(`erros fatais: ${fatais.join(' | ')}`);
-console.log('link:', link.slice(0, 80));
+console.log('screenshots:', OUT);
 console.log('falhas:', JSON.stringify(falhas));
 await browser.close();
 process.exit(falhas.length ? 1 : 0);

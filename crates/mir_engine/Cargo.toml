@@ -31,6 +31,10 @@ notation_bundle = { path = "../notation_bundle", version = "0.1.0-alpha.1" }
 # dependência sem modificação. As otimizações SIMD trazem o `rustfft`, que já
 # está aqui pelo croma.
 symphonia = { version = "0.5", features = ["all"] }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+# O ONNX Runtime não publica binário para wasm32: no web os modelos ficam em
+# abstenção (separação/classificação/polifonia) e o resto do motor compila.
 ort = "2.0.0-rc.15"
 
 [lints]

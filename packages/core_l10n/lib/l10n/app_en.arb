@@ -338,6 +338,13 @@
     "description": "Button that opens the file chooser for an audio file."
   },
   "audioImportHint": "The engine reads the file on your device. Nothing is uploaded.",
+  "audioImportEtapaArquivo": "File",
+  "audioImportEtapaSeparacao": "Separation",
+  "audioImportEtapaLetra": "Lyrics",
+  "audioImportEtapaCifra": "Chart",
+  "audioImportEtapaPronto": "Done",
+  "audioImportSemLetra": "No lyrics",
+  "audioImportConfirmarCifra": "I confirm the chart and key",
   "@audioImportHint": {
     "description": "Reassurance that analysis is on-device and offline."
   },

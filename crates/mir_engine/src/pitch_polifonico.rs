@@ -33,10 +33,13 @@
 
 use std::path::{Path, PathBuf};
 
+#[cfg(not(target_arch = "wasm32"))]
 use ort::session::Session;
+#[cfg(not(target_arch = "wasm32"))]
 use ort::value::TensorRef;
 use serde::Serialize;
 
+#[cfg(not(target_arch = "wasm32"))]
 use crate::resample::reamostrar;
 use crate::wav::Audio;
 
@@ -125,6 +128,7 @@ pub fn caminho_padrao() -> PathBuf {
         .join(PESOS_ARQUIVO)
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 fn abrir_sessao(modelo: &Path) -> Result<Session, String> {
     if !modelo.is_file() {
         return Err(format!(
@@ -155,6 +159,7 @@ fn abrir_sessao(modelo: &Path) -> Result<Session, String> {
 ///
 /// Falha alto quando o modelo não existe/não carrega, quando a inferência
 /// falha ou quando a saída não tem a forma esperada (`[1, 172, 88]`).
+#[cfg(not(target_arch = "wasm32"))]
 pub fn inferir(audio: &Audio, modelo: &Path) -> Result<Ativacoes, String> {
     if audio.amostras.is_empty() {
         return Err("áudio vazio".to_owned());
@@ -230,6 +235,12 @@ pub fn inferir(audio: &Audio, modelo: &Path) -> Result<Ativacoes, String> {
         onset,
         quadros,
     })
+}
+
+/// No web não há ONNX Runtime: a transcrição polifônica por modelo abstém.
+#[cfg(target_arch = "wasm32")]
+pub fn inferir(_audio: &Audio, _modelo: &Path) -> Result<Ativacoes, String> {
+    Err("transcrição polifônica indisponível no alvo web".to_owned())
 }
 
 /// Parâmetros do decodificador; os defaults são os oficiais do Basic Pitch.

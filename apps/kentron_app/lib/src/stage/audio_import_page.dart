@@ -258,6 +258,7 @@ class AudioImportPage extends StatefulWidget {
   const AudioImportPage({
     super.key,
     this.versaoId,
+    this.emEtapas = true,
     this.escolher = escolherAudio,
     this.analisar = analisarAudio,
     this.salvar = salvarAnaliseNaBiblioteca,
@@ -296,6 +297,11 @@ class AudioImportPage extends StatefulWidget {
 
   /// A versão (bundle) a que a gravação será anexada, quando houver.
   final String? versaoId;
+
+  /// O fluxo em 5 etapas (Arquivo → Separação → Letra → Cifra → Pronto), com as
+  /// travas do insight de 2026-12-10. `false` mantém a tela corrida de antes,
+  /// usada pelos testes de conteúdo das seções; o produto usa o fluxo.
+  final bool emEtapas;
 
   /// Seleção do arquivo. Default: `file_selector`; os testes injetam um dublê.
   final Future<String?> Function() escolher;
@@ -511,6 +517,9 @@ class _AudioImportPageState extends State<AudioImportPage> {
   MemoriaParaSeparar? _memoria;
   bool _importandoStems = false;
   String? _erroImportacao;
+  int _etapa = 0;
+  bool _semLetra = false;
+  bool _confirmouCifra = false;
   late final bool _desktop = widget.ehDesktop();
   late final bool _binarioWhisper = widget.verWhisper();
 
@@ -529,6 +538,8 @@ class _AudioImportPageState extends State<AudioImportPage> {
   @override
   void initState() {
     super.initState();
+    _letra.addListener(_aoMudarLetra);
+    _transcricao.addListener(_aoMudarLetra);
     carregarSistema().then((valor) {
       if (mounted) setState(() => _sistema = valor);
     });
@@ -630,8 +641,21 @@ class _AudioImportPageState extends State<AudioImportPage> {
     }
   }
 
+  void _aoMudarLetra() {
+    if (mounted) setState(() {});
+  }
+
+  /// A etra 3 está decidida quando há letra digitada/transcrita **ou** o
+  /// músico declarou "sem letra".
+  bool get _letraDecidida =>
+      _semLetra ||
+      _letra.text.trim().isNotEmpty ||
+      _transcricao.text.trim().isNotEmpty;
+
   @override
   void dispose() {
+    _letra.removeListener(_aoMudarLetra);
+    _transcricao.removeListener(_aoMudarLetra);
     _letra.dispose();
     _transcricao.dispose();
     super.dispose();
@@ -857,6 +881,9 @@ class _AudioImportPageState extends State<AudioImportPage> {
     if (caminho == null) return; // o usuário cancelou: nada a fazer
     setState(() {
       _rodando = true;
+      _etapa = 0;
+      _semLetra = false;
+      _confirmouCifra = false;
       _resumo = null;
       _erro = null;
       _progresso = null;
@@ -1228,548 +1255,625 @@ class _AudioImportPageState extends State<AudioImportPage> {
   Widget build(BuildContext context) {
     final CoreL10n l10n = CoreL10n.of(context);
     final cores = Theme.of(context).colorScheme;
-    return Scaffold(
-      appBar: KentronAppBar(subtitle: l10n.audioImportTitle),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: <Widget>[
-          // Etapa 1 (**Arquivo**) isolada: o texto, a escolha do áudio e o
-          // compasso manual. O resto do fluxo fica nas etapas seguintes, e esta
-          // lista é o que a etapa 1 desenha quando o fluxo em etapas entrar.
-          ..._etapaArquivo(l10n),
-          const SizedBox(height: 24),
-          if (_rodando) _ProgressoDeAnalise(evento: _progresso, l10n: l10n),
-          if (_erro != null)
-            AreaDeErro(
-              mensagem: l10n.audioImportFailed,
-              detalheTecnico: _erro!,
-              onTentarNovamente: _importar,
-            ),
-          if (_resumo != null)
-            _ResumoDaAnalise(resumo: _resumo!, l10n: l10n, caminho: _caminho),
-          if (_salvouOk)
-            Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: Text(l10n.audioImportSaved),
-            ),
-          if (_gravacaoSalva != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Row(
-                children: <Widget>[
-                  Icon(
-                    Icons.library_music_outlined,
-                    size: 18,
-                    color: cores.primary,
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      l10n.audioImportNaBiblioteca(_gravacaoSalva!.title),
-                    ),
-                  ),
-                ],
+    final arquivo = <Widget>[
+      // Etapa 1 (**Arquivo**) isolada: o texto, a escolha do áudio e o
+      // compasso manual. O resto do fluxo fica nas etapas seguintes, e esta
+      // lista é o que a etapa 1 desenha quando o fluxo em etapas entrar.
+      ..._etapaArquivo(l10n),
+      const SizedBox(height: 24),
+      if (_rodando) _ProgressoDeAnalise(evento: _progresso, l10n: l10n),
+      if (_erro != null)
+        AreaDeErro(
+          mensagem: l10n.audioImportFailed,
+          detalheTecnico: _erro!,
+          onTentarNovamente: _importar,
+        ),
+    ];
+    final separacao = <Widget>[
+      if (_resumo != null)
+        _ResumoDaAnalise(resumo: _resumo!, l10n: l10n, caminho: _caminho),
+      if (_salvouOk)
+        Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: Text(l10n.audioImportSaved),
+        ),
+      if (_gravacaoSalva != null)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Row(
+            children: <Widget>[
+              Icon(
+                Icons.library_music_outlined,
+                size: 18,
+                color: cores.primary,
               ),
-            ),
-          if (_erroGravacao != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(
-                '${l10n.audioImportNaBibliotecaFalhou}: $_erroGravacao',
-                style: TextStyle(color: cores.error),
-              ),
-            ),
-          if (_erroSalvar != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: Text(
-                '${l10n.audioImportSaveFailed}: $_erroSalvar',
-                style: TextStyle(color: cores.error),
-              ),
-            ),
-          if (widget.versaoId != null || _anexouOk)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(
-                _erroAnexar == null
-                    ? '${l10n.audioImportAttached}: ${widget.versaoId}'
-                    : '${l10n.audioImportAttachFailed}: $_erroAnexar',
-                style: _erroAnexar == null
-                    ? null
-                    : TextStyle(color: cores.error),
-              ),
-            ),
-          if (_resumo != null)
-            SecaoMaterial(
-              material: _material,
-              classificando: _classificando,
-              erro: _erroMaterial,
-              motivoMix: _motivoMix,
-              onIdentificar: _identificarMaterial,
-              l10n: l10n,
-            ),
-          if (_resumo != null && _caminho != null) ...<Widget>[
-            const SizedBox(height: 20),
-            _PesosDoSeparador(
-              pesos: _pesos,
-              erro: _erroPesos,
-              baixando: _baixandoPesos,
-              progresso: _progressoPesos,
-              l10n: l10n,
-              onBaixar: _baixarPesos,
-              onInstalarDeArquivo: _instalarPesosDeArquivo,
-            ),
-            const SizedBox(height: 12),
-            OutlinedButton.icon(
-              onPressed:
-                  (_separando ||
-                      (_pesos != null && !_pesos!.instalado) ||
-                      (_memoria != null && !_memoria!.pode))
-                  ? null
-                  : () => _separar(_caminho!),
-              icon: const Icon(Icons.graphic_eq, size: 18),
-              label: Text(l10n.audioImportSeparate),
-            ),
-            // O aviso é da **separação local**, não do download: o cartão do
-            // peso acima continua sempre liberado (baixar 136 MB não precisa de
-            // RAM). Ficava lá e o dono leu como "não posso baixar" (2026-12-06).
-            if (_memoria != null && !_memoria!.pode)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      l10n.separacaoIncompativelLocal,
-                      style: TextStyle(color: cores.error),
-                    ),
-                    if (_memoria!.motivo != null)
-                      Text(
-                        _memoria!.motivo!,
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    TextButton(
-                      onPressed: _verificarMemoria,
-                      child: Text(l10n.separacaoVerificarDeNovo),
-                    ),
-                  ],
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  l10n.audioImportNaBiblioteca(_gravacaoSalva!.title),
                 ),
               ),
-            if (_separando)
-              const Padding(
-                padding: EdgeInsets.only(top: 8),
-                child: LinearProgressIndicator(),
-              ),
-            const SizedBox(height: 8),
-            TextButton.icon(
-              onPressed: _importandoStems ? null : _importarStems,
-              icon: const Icon(Icons.folder_open_outlined, size: 18),
-              label: Text(l10n.stemsImportar),
-            ),
-            Padding(
-              padding: const EdgeInsets.only(top: 2),
-              child: Text(
-                l10n.stemsImportarDica,
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            ),
-            if (_importandoStems)
-              const Padding(
-                padding: EdgeInsets.only(top: 8),
-                child: LinearProgressIndicator(),
-              ),
-            if (_erroImportacao != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(
-                  '${l10n.stemsImportarFalhou}: $_erroImportacao',
+            ],
+          ),
+        ),
+      if (_erroGravacao != null)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text(
+            '${l10n.audioImportNaBibliotecaFalhou}: $_erroGravacao',
+            style: TextStyle(color: cores.error),
+          ),
+        ),
+      if (_erroSalvar != null)
+        Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: Text(
+            '${l10n.audioImportSaveFailed}: $_erroSalvar',
+            style: TextStyle(color: cores.error),
+          ),
+        ),
+      if (widget.versaoId != null || _anexouOk)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text(
+            _erroAnexar == null
+                ? '${l10n.audioImportAttached}: ${widget.versaoId}'
+                : '${l10n.audioImportAttachFailed}: $_erroAnexar',
+            style: _erroAnexar == null ? null : TextStyle(color: cores.error),
+          ),
+        ),
+      if (_resumo != null)
+        SecaoMaterial(
+          material: _material,
+          classificando: _classificando,
+          erro: _erroMaterial,
+          motivoMix: _motivoMix,
+          onIdentificar: _identificarMaterial,
+          l10n: l10n,
+        ),
+      if (_resumo != null && _caminho != null) ...<Widget>[
+        const SizedBox(height: 20),
+        _PesosDoSeparador(
+          pesos: _pesos,
+          erro: _erroPesos,
+          baixando: _baixandoPesos,
+          progresso: _progressoPesos,
+          l10n: l10n,
+          onBaixar: _baixarPesos,
+          onInstalarDeArquivo: _instalarPesosDeArquivo,
+        ),
+        const SizedBox(height: 12),
+        OutlinedButton.icon(
+          onPressed:
+              (_separando ||
+                  (_pesos != null && !_pesos!.instalado) ||
+                  (_memoria != null && !_memoria!.pode))
+              ? null
+              : () => _separar(_caminho!),
+          icon: const Icon(Icons.graphic_eq, size: 18),
+          label: Text(l10n.audioImportSeparate),
+        ),
+        // O aviso é da **separação local**, não do download: o cartão do
+        // peso acima continua sempre liberado (baixar 136 MB não precisa de
+        // RAM). Ficava lá e o dono leu como "não posso baixar" (2026-12-06).
+        if (_memoria != null && !_memoria!.pode)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  l10n.separacaoIncompativelLocal,
                   style: TextStyle(color: cores.error),
                 ),
-              ),
-            if (_stems != null && _erroImportacao == null)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(l10n.stemsImportados),
-              ),
-            if (_stems != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(
-                  '${l10n.audioImportStemsReady}: ${_stems!.separador} · '
-                  '${_stems!.cacheado ? l10n.audioImportCached : l10n.audioImportSeparated} · '
-                  '${_stems!.hashModelo.substring(0, 12)}',
-                ),
-              ),
-            if (_erroStems != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(
-                  '${l10n.audioImportSeparateFailed}: $_erroStems',
-                  style: TextStyle(color: cores.error),
-                ),
-              ),
-            if (_stems != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: FilledButton.icon(
-                  icon: const Icon(Icons.queue_music),
-                  label: Text(l10n.studyGo),
-                  onPressed: () => _abrirEstudo(l10n),
-                ),
-              ),
-            if (_stems != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: OutlinedButton.icon(
-                  icon: const Icon(Icons.layers),
-                  label: Text(l10n.stemsVerCinco),
-                  onPressed: _agrupar,
-                ),
-              ),
-            if (_grupos != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: GruposDeStems(grupos: _grupos!),
-              ),
-          ],
-          if (_resumo != null) ...<Widget>[
-            const SizedBox(height: 24),
-            KentronSectionTitle(l10n.aderenciaTitle),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _letra,
-              minLines: 2,
-              maxLines: 6,
-              decoration: InputDecoration(
-                labelText: l10n.aderenciaLyrics,
-                border: const OutlineInputBorder(),
-              ),
-            ),
-            const SizedBox(height: 8),
-            // Copiar a letra para a transcrição em **um clique**: é o caminho
-            // para medir a aderência quando a fonte é a própria letra (dono,
-            // 2026-12-06).
-            ValueListenableBuilder<TextEditingValue>(
-              valueListenable: _letra,
-              builder: (context, valor, _) => Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
-                  // O botão nasce desabilitado; **digitar** na letra precisa
-                  // reabilitá-lo — sem a escuta, ele ficava morto até outro
-                  // rebuild (achado pelo teste, 2026-12-06).
-                  onPressed: valor.text.trim().isEmpty
-                      ? null
-                      : () {
-                          final texto = _letra.text;
-                          setState(() {
-                            _transcricao.text = texto;
-                            _transcricao.selection = TextSelection.collapsed(
-                              offset: texto.length,
-                            );
-                          });
-                        },
-                  icon: const Icon(Icons.content_copy, size: 18),
-                  label: Text(l10n.aderenciaCopiarLetra),
-                ),
-              ),
-            ),
-            TextField(
-              controller: _transcricao,
-              minLines: 1,
-              maxLines: 4,
-              decoration: InputDecoration(
-                labelText: l10n.aderenciaTranscription,
-                border: const OutlineInputBorder(),
-              ),
-            ),
-            if (_modeloTranscritor != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: Text(
-                  l10n.modeloWhisperUsado(_modeloTranscritor!),
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ),
-            const SizedBox(height: 8),
-            // O **modelo da transcrição** (F4.3): catálogo com o small como
-            // padrão — o de melhor erro medido — e o download na pasta de dados
-            // do app, não em /tmp. O turbo existe como opção, dizendo o tamanho.
-            if (_desktop && _modelosWhisper.isNotEmpty) ...<Widget>[
-              KentronSectionTitle(l10n.modeloWhisperTitulo),
-              const SizedBox(height: 4),
-              DropdownButtonFormField<String>(
-                initialValue: _modeloEscolhido,
-                isExpanded: true,
-                decoration: InputDecoration(
-                  isDense: true,
-                  helperText: l10n.modeloWhisperEscolhaDica,
-                  helperMaxLines: 2,
-                ),
-                items: <DropdownMenuItem<String>>[
-                  for (final m in _modelosWhisper)
-                    DropdownMenuItem<String>(
-                      value: m.id,
-                      child: Text(
-                        '${m.rotulo} · ${(m.bytes.toInt() / 1000000).round()} MB'
-                        '${m.instalado ? ' · ${l10n.modeloWhisperInstalado}' : ''}'
-                        '${m.id == _modeloEmUso?.id ? ' · ${l10n.modeloWhisperEmUso}' : ''}',
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                ],
-                onChanged: _baixandoModelo ? null : _escolherModelo,
-              ),
-              if (_baixandoModelo) ...<Widget>[
-                const SizedBox(height: 6),
-                LinearProgressIndicator(value: _progressoModelo?.fracao),
-                if (_progressoModelo != null)
+                if (_memoria!.motivo != null)
                   Text(
-                    l10n.modeloWhisperBaixando(
-                      (_progressoModelo!.recebidos / 1000000).round(),
-                      (_progressoModelo!.total / 1000000).round(),
-                    ),
+                    _memoria!.motivo!,
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
-              ] else if (_modeloEmUso == null) ...<Widget>[
-                const SizedBox(height: 6),
-                FilledButton.tonalIcon(
-                  onPressed: () {
-                    final escolhido = _modelosWhisper.firstWhere(
-                      (m) => m.id == _modeloEscolhido,
-                      orElse: () => _modelosWhisper.first,
-                    );
-                    _baixarModelo(escolhido);
+                TextButton(
+                  onPressed: _verificarMemoria,
+                  child: Text(l10n.separacaoVerificarDeNovo),
+                ),
+              ],
+            ),
+          ),
+        if (_separando)
+          const Padding(
+            padding: EdgeInsets.only(top: 8),
+            child: LinearProgressIndicator(),
+          ),
+        const SizedBox(height: 8),
+        TextButton.icon(
+          onPressed: _importandoStems ? null : _importarStems,
+          icon: const Icon(Icons.folder_open_outlined, size: 18),
+          label: Text(l10n.stemsImportar),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: Text(
+            l10n.stemsImportarDica,
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ),
+        if (_importandoStems)
+          const Padding(
+            padding: EdgeInsets.only(top: 8),
+            child: LinearProgressIndicator(),
+          ),
+        if (_erroImportacao != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              '${l10n.stemsImportarFalhou}: $_erroImportacao',
+              style: TextStyle(color: cores.error),
+            ),
+          ),
+        if (_stems != null && _erroImportacao == null)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(l10n.stemsImportados),
+          ),
+        if (_stems != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              '${l10n.audioImportStemsReady}: ${_stems!.separador} · '
+              '${_stems!.cacheado ? l10n.audioImportCached : l10n.audioImportSeparated} · '
+              '${_stems!.hashModelo.substring(0, 12)}',
+            ),
+          ),
+        if (_erroStems != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              '${l10n.audioImportSeparateFailed}: $_erroStems',
+              style: TextStyle(color: cores.error),
+            ),
+          ),
+        if (_stems != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: OutlinedButton.icon(
+              icon: const Icon(Icons.layers),
+              label: Text(l10n.stemsVerCinco),
+              onPressed: _agrupar,
+            ),
+          ),
+        if (_grupos != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: GruposDeStems(grupos: _grupos!),
+          ),
+      ],
+    ];
+    final letra = <Widget>[
+      const SizedBox(height: 24),
+      KentronSectionTitle(l10n.aderenciaTitle),
+      const SizedBox(height: 8),
+      TextField(
+        controller: _letra,
+        minLines: 2,
+        maxLines: 6,
+        decoration: InputDecoration(
+          labelText: l10n.aderenciaLyrics,
+          border: const OutlineInputBorder(),
+        ),
+      ),
+      const SizedBox(height: 8),
+      // Copiar a letra para a transcrição em **um clique**: é o caminho
+      // para medir a aderência quando a fonte é a própria letra (dono,
+      // 2026-12-06).
+      ValueListenableBuilder<TextEditingValue>(
+        valueListenable: _letra,
+        builder: (context, valor, _) => Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            // O botão nasce desabilitado; **digitar** na letra precisa
+            // reabilitá-lo — sem a escuta, ele ficava morto até outro
+            // rebuild (achado pelo teste, 2026-12-06).
+            onPressed: valor.text.trim().isEmpty
+                ? null
+                : () {
+                    final texto = _letra.text;
+                    setState(() {
+                      _transcricao.text = texto;
+                      _transcricao.selection = TextSelection.collapsed(
+                        offset: texto.length,
+                      );
+                    });
                   },
-                  icon: const Icon(Icons.download_outlined, size: 18),
-                  label: Text(
-                    l10n.modeloWhisperBaixar(
-                      ((_modelosWhisper
-                                  .firstWhere(
-                                    (m) => m.id == _modeloEscolhido,
-                                    orElse: () => _modelosWhisper.first,
-                                  )
-                                  .bytes
-                                  .toInt()) /
-                              1000000)
-                          .round(),
-                    ),
-                  ),
-                ),
-              ] else ...<Widget>[
-                Row(
-                  children: <Widget>[
-                    Icon(
-                      Icons.check_circle_outline,
-                      size: 16,
-                      color: cores.primary,
-                    ),
-                    const SizedBox(width: 6),
-                    Text(l10n.modeloWhisperEmUso),
-                    const Spacer(),
-                    TextButton.icon(
-                      onPressed: _removerModelo,
-                      icon: const Icon(Icons.delete_outline, size: 18),
-                      label: Text(l10n.modeloWhisperRemover),
-                    ),
-                  ],
-                ),
-              ],
-              if (_erroModelo != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Text(
-                    '${l10n.modeloWhisperFalhou}: $_erroModelo',
-                    style: TextStyle(color: cores.error, fontSize: 12),
-                  ),
-                ),
-            ],
-            const SizedBox(height: 8),
-            // A transcrição experimental (F4.3): só desktop, com `whisper-cli`
-            // local e o aviso do termo §7.6. Sem o binário ou sem modelo, o
-            // botão diz o que falta.
-            OutlinedButton.icon(
-              onPressed:
-                  !_desktop ||
-                      _transcrevendo ||
-                      _caminho == null ||
-                      !_whisperDisponivel
-                  ? null
-                  : _transcrever,
-              icon: const Icon(Icons.record_voice_over),
-              label: Text(l10n.transcricaoButton),
-            ),
-            if (!_desktop)
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
+            icon: const Icon(Icons.content_copy, size: 18),
+            label: Text(l10n.aderenciaCopiarLetra),
+          ),
+        ),
+      ),
+      TextField(
+        controller: _transcricao,
+        minLines: 1,
+        maxLines: 4,
+        decoration: InputDecoration(
+          labelText: l10n.aderenciaTranscription,
+          border: const OutlineInputBorder(),
+        ),
+      ),
+      if (_modeloTranscritor != null)
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Text(
+            l10n.modeloWhisperUsado(_modeloTranscritor!),
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ),
+      const SizedBox(height: 8),
+      // O **modelo da transcrição** (F4.3): catálogo com o small como
+      // padrão — o de melhor erro medido — e o download na pasta de dados
+      // do app, não em /tmp. O turbo existe como opção, dizendo o tamanho.
+      if (_desktop && _modelosWhisper.isNotEmpty) ...<Widget>[
+        KentronSectionTitle(l10n.modeloWhisperTitulo),
+        const SizedBox(height: 4),
+        DropdownButtonFormField<String>(
+          initialValue: _modeloEscolhido,
+          isExpanded: true,
+          decoration: InputDecoration(
+            isDense: true,
+            helperText: l10n.modeloWhisperEscolhaDica,
+            helperMaxLines: 2,
+          ),
+          items: <DropdownMenuItem<String>>[
+            for (final m in _modelosWhisper)
+              DropdownMenuItem<String>(
+                value: m.id,
                 child: Text(
-                  l10n.transcricaoDesktopOnly,
-                  style: TextStyle(color: cores.onSurfaceVariant, fontSize: 12),
-                ),
-              )
-            else if (!_whisperDisponivel)
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Text(
-                  // A mensagem diz **o que falta**: sem o binário é uma coisa;
-                  // com o binário e o modelo ainda baixando é outra (o dono viu
-                  // "whisper-cli não encontrado" com o binário no lugar e o
-                  // modelo em 277/1625 MB, 2026-12-07).
-                  _binarioWhisper
-                      ? l10n.transcricaoSemModelo
-                      : l10n.transcricaoSemWhisper,
-                  style: TextStyle(color: cores.onSurfaceVariant, fontSize: 12),
+                  '${m.rotulo} · ${(m.bytes.toInt() / 1000000).round()} MB'
+                  '${m.instalado ? ' · ${l10n.modeloWhisperInstalado}' : ''}'
+                  '${m.id == _modeloEmUso?.id ? ' · ${l10n.modeloWhisperEmUso}' : ''}',
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
-            if (_transcrevendo)
-              const Padding(
-                padding: EdgeInsets.only(top: 8),
-                child: LinearProgressIndicator(),
-              ),
-            if (_erroTranscricao != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(
-                  '$_erroTranscricao',
-                  style: TextStyle(color: cores.error),
-                ),
-              ),
-            const SizedBox(height: 8),
-            FilledButton.tonalIcon(
-              onPressed: _medindo ? null : () => _medirAderencia('voz'),
-              icon: const Icon(Icons.rule),
-              label: Text(l10n.aderenciaMeasure),
-            ),
-            if (_aderencia != null)
-              _ResultadoAderencia(aderencia: _aderencia!, l10n: l10n),
-            if (_erroAderencia != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(
-                  '$_erroAderencia',
-                  style: TextStyle(color: cores.error),
-                ),
-              ),
-            if (_salvouCifra && _geradaAoLado == null)
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Text(l10n.cifraSalvaNaObra),
-              ),
-            if (_salvouCifra && _geradaAoLado != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Wrap(
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 8,
-                  children: <Widget>[
-                    Text(l10n.revisaoGeradaAoLado),
-                    TextButton(
-                      key: const Key('usar-a-gerada'),
-                      onPressed: _usarAGerada,
-                      child: Text(l10n.revisaoAcaoUsarGerada),
-                    ),
-                  ],
-                ),
-              ),
-            OutlinedButton.icon(
-              onPressed: _gerandoCifra || _caminho == null ? null : _gerarCifra,
-              icon: const Icon(Icons.view_agenda_outlined),
-              label: Text(l10n.cifraComGrade),
-            ),
-            if (_gerandoCifra)
-              const Padding(
-                padding: EdgeInsets.only(top: 8),
-                child: LinearProgressIndicator(),
-              ),
-            if (_cifraDetalhe != null)
-              Container(
-                margin: const EdgeInsets.only(top: 12),
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).cardColor,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: CifraRenderizada(
-                  cifra: _cifraDetalhe!,
-                  sistema: _sistema,
-                ),
-              )
-            else if (_cifra != null)
-              // Ponte indisponível para ler o ChordPro: mostra o texto, mas diz
-              // que é o cru (não finge que é a cifra desenhada).
-              Container(
-                margin: const EdgeInsets.only(top: 8),
-                padding: const EdgeInsets.all(12),
-                color: Theme.of(context).cardColor,
-                child: Text(
-                  _cifra!,
-                  style: const TextStyle(fontFamily: 'monospace', fontSize: 13),
-                ),
-              ),
-            if (_erroCifra != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(
-                  '$_erroCifra',
-                  style: TextStyle(color: cores.error),
-                ),
-              ),
-            const SizedBox(height: 24),
-            KentronSectionTitle(l10n.afinacaoTitle),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: <Widget>[
-                for (var i = 0; i < kAfinacoes.length; i++)
-                  ChoiceChip(
-                    label: Text(_nomeDaAfinacao(l10n, kAfinacoes[i].id)),
-                    selected: _afinacaoEscolhida == i,
-                    onSelected: (_) => setState(() {
-                      _afinacaoEscolhida = i;
-                      _afinacao = null;
-                    }),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            FilledButton.tonalIcon(
-              onPressed: _medindoAfinacao || _caminho == null
-                  ? null
-                  : _medirAfinacao,
-              icon: const Icon(Icons.tune),
-              label: Text(l10n.afinacaoMeasure),
-            ),
-            if (_medindoAfinacao)
-              const Padding(
-                padding: EdgeInsets.only(top: 8),
-                child: LinearProgressIndicator(),
-              ),
-            if (_afinacao != null)
-              _ResultadoAfinacao(
-                afinacao: _afinacao!,
-                cordas: kAfinacoes[_afinacaoEscolhida].cordas,
-                l10n: l10n,
-              ),
-            if (_erroAfinacao != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(
-                  '$_erroAfinacao',
-                  style: TextStyle(color: cores.error),
-                ),
-              ),
-            if (_acordesDaAnalise.isNotEmpty) ...<Widget>[
-              const SizedBox(height: 24),
-              KentronSectionTitle(l10n.dicionarioTitle),
-              const SizedBox(height: 8),
-              FilledButton.tonalIcon(
-                onPressed: _abrirDicionario,
-                icon: const Icon(Icons.piano),
-                label: Text(l10n.dicionarioOpen),
-              ),
-            ],
           ],
+          onChanged: _baixandoModelo ? null : _escolherModelo,
+        ),
+        if (_baixandoModelo) ...<Widget>[
+          const SizedBox(height: 6),
+          LinearProgressIndicator(value: _progressoModelo?.fracao),
+          if (_progressoModelo != null)
+            Text(
+              l10n.modeloWhisperBaixando(
+                (_progressoModelo!.recebidos / 1000000).round(),
+                (_progressoModelo!.total / 1000000).round(),
+              ),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+        ] else if (_modeloEmUso == null) ...<Widget>[
+          const SizedBox(height: 6),
+          FilledButton.tonalIcon(
+            onPressed: () {
+              final escolhido = _modelosWhisper.firstWhere(
+                (m) => m.id == _modeloEscolhido,
+                orElse: () => _modelosWhisper.first,
+              );
+              _baixarModelo(escolhido);
+            },
+            icon: const Icon(Icons.download_outlined, size: 18),
+            label: Text(
+              l10n.modeloWhisperBaixar(
+                ((_modelosWhisper
+                            .firstWhere(
+                              (m) => m.id == _modeloEscolhido,
+                              orElse: () => _modelosWhisper.first,
+                            )
+                            .bytes
+                            .toInt()) /
+                        1000000)
+                    .round(),
+              ),
+            ),
+          ),
+        ] else ...<Widget>[
+          Row(
+            children: <Widget>[
+              Icon(Icons.check_circle_outline, size: 16, color: cores.primary),
+              const SizedBox(width: 6),
+              Text(l10n.modeloWhisperEmUso),
+              const Spacer(),
+              TextButton.icon(
+                onPressed: _removerModelo,
+                icon: const Icon(Icons.delete_outline, size: 18),
+                label: Text(l10n.modeloWhisperRemover),
+              ),
+            ],
+          ),
         ],
+        if (_erroModelo != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              '${l10n.modeloWhisperFalhou}: $_erroModelo',
+              style: TextStyle(color: cores.error, fontSize: 12),
+            ),
+          ),
+      ],
+      const SizedBox(height: 8),
+      // A transcrição experimental (F4.3): só desktop, com `whisper-cli`
+      // local e o aviso do termo §7.6. Sem o binário ou sem modelo, o
+      // botão diz o que falta.
+      OutlinedButton.icon(
+        onPressed:
+            !_desktop ||
+                _transcrevendo ||
+                _caminho == null ||
+                !_whisperDisponivel
+            ? null
+            : _transcrever,
+        icon: const Icon(Icons.record_voice_over),
+        label: Text(l10n.transcricaoButton),
+      ),
+      if (!_desktop)
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Text(
+            l10n.transcricaoDesktopOnly,
+            style: TextStyle(color: cores.onSurfaceVariant, fontSize: 12),
+          ),
+        )
+      else if (!_whisperDisponivel)
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Text(
+            // A mensagem diz **o que falta**: sem o binário é uma coisa;
+            // com o binário e o modelo ainda baixando é outra (o dono viu
+            // "whisper-cli não encontrado" com o binário no lugar e o
+            // modelo em 277/1625 MB, 2026-12-07).
+            _binarioWhisper
+                ? l10n.transcricaoSemModelo
+                : l10n.transcricaoSemWhisper,
+            style: TextStyle(color: cores.onSurfaceVariant, fontSize: 12),
+          ),
+        ),
+      if (_transcrevendo)
+        const Padding(
+          padding: EdgeInsets.only(top: 8),
+          child: LinearProgressIndicator(),
+        ),
+      if (_erroTranscricao != null)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text(
+            '$_erroTranscricao',
+            style: TextStyle(color: cores.error),
+          ),
+        ),
+      const SizedBox(height: 8),
+      FilledButton.tonalIcon(
+        onPressed: _medindo ? null : () => _medirAderencia('voz'),
+        icon: const Icon(Icons.rule),
+        label: Text(l10n.aderenciaMeasure),
+      ),
+      if (_aderencia != null)
+        _ResultadoAderencia(aderencia: _aderencia!, l10n: l10n),
+      if (_erroAderencia != null)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text('$_erroAderencia', style: TextStyle(color: cores.error)),
+        ),
+      const SizedBox(height: 12),
+      FilterChip(
+        key: const Key('import-sem-letra'),
+        label: Text(l10n.audioImportSemLetra),
+        selected: _semLetra,
+        onSelected: (marcado) => setState(() => _semLetra = marcado),
+      ),
+    ];
+    final cifra = <Widget>[
+      if (_salvouCifra && _geradaAoLado == null)
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Text(l10n.cifraSalvaNaObra),
+        ),
+      if (_salvouCifra && _geradaAoLado != null)
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            children: <Widget>[
+              Text(l10n.revisaoGeradaAoLado),
+              TextButton(
+                key: const Key('usar-a-gerada'),
+                onPressed: _usarAGerada,
+                child: Text(l10n.revisaoAcaoUsarGerada),
+              ),
+            ],
+          ),
+        ),
+      OutlinedButton.icon(
+        onPressed: _gerandoCifra || _caminho == null ? null : _gerarCifra,
+        icon: const Icon(Icons.view_agenda_outlined),
+        label: Text(l10n.cifraComGrade),
+      ),
+      if (_gerandoCifra)
+        const Padding(
+          padding: EdgeInsets.only(top: 8),
+          child: LinearProgressIndicator(),
+        ),
+      if (_cifraDetalhe != null)
+        Container(
+          margin: const EdgeInsets.only(top: 12),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: Theme.of(context).cardColor,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: CifraRenderizada(cifra: _cifraDetalhe!, sistema: _sistema),
+        )
+      else if (_cifra != null)
+        // Ponte indisponível para ler o ChordPro: mostra o texto, mas diz
+        // que é o cru (não finge que é a cifra desenhada).
+        Container(
+          margin: const EdgeInsets.only(top: 8),
+          padding: const EdgeInsets.all(12),
+          color: Theme.of(context).cardColor,
+          child: Text(
+            _cifra!,
+            style: const TextStyle(fontFamily: 'monospace', fontSize: 13),
+          ),
+        ),
+      if (_erroCifra != null)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text('$_erroCifra', style: TextStyle(color: cores.error)),
+        ),
+      const SizedBox(height: 24),
+      KentronSectionTitle(l10n.afinacaoTitle),
+      const SizedBox(height: 8),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: <Widget>[
+          for (var i = 0; i < kAfinacoes.length; i++)
+            ChoiceChip(
+              label: Text(_nomeDaAfinacao(l10n, kAfinacoes[i].id)),
+              selected: _afinacaoEscolhida == i,
+              onSelected: (_) => setState(() {
+                _afinacaoEscolhida = i;
+                _afinacao = null;
+              }),
+            ),
+        ],
+      ),
+      const SizedBox(height: 8),
+      FilledButton.tonalIcon(
+        onPressed: _medindoAfinacao || _caminho == null ? null : _medirAfinacao,
+        icon: const Icon(Icons.tune),
+        label: Text(l10n.afinacaoMeasure),
+      ),
+      if (_medindoAfinacao)
+        const Padding(
+          padding: EdgeInsets.only(top: 8),
+          child: LinearProgressIndicator(),
+        ),
+      if (_afinacao != null)
+        _ResultadoAfinacao(
+          afinacao: _afinacao!,
+          cordas: kAfinacoes[_afinacaoEscolhida].cordas,
+          l10n: l10n,
+        ),
+      if (_erroAfinacao != null)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text('$_erroAfinacao', style: TextStyle(color: cores.error)),
+        ),
+      if (_acordesDaAnalise.isNotEmpty) ...<Widget>[
+        const SizedBox(height: 24),
+        KentronSectionTitle(l10n.dicionarioTitle),
+        const SizedBox(height: 8),
+        FilledButton.tonalIcon(
+          onPressed: _abrirDicionario,
+          icon: const Icon(Icons.piano),
+          label: Text(l10n.dicionarioOpen),
+        ),
+      ],
+      const SizedBox(height: 16),
+      CheckboxListTile(
+        key: const Key('import-confirmar-cifra'),
+        value: _confirmouCifra,
+        onChanged: (valor) => setState(() => _confirmouCifra = valor ?? false),
+        title: Text(l10n.audioImportConfirmarCifra),
+        controlAffinity: ListTileControlAffinity.leading,
+        contentPadding: EdgeInsets.zero,
+      ),
+    ];
+    final botaoEstudo = _stems == null
+        ? null
+        : Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: FilledButton.icon(
+              key: const Key('import-ir-estudo'),
+              icon: const Icon(Icons.queue_music),
+              label: Text(l10n.studyGo),
+              onPressed: () => _abrirEstudo(l10n),
+            ),
+          );
+    final pronto = <Widget>[
+      if (_gravacaoSalva != null)
+        Row(
+          children: <Widget>[
+            Icon(Icons.library_music_outlined, size: 18, color: cores.primary),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(l10n.audioImportNaBiblioteca(_gravacaoSalva!.title)),
+            ),
+          ],
+        ),
+      ?botaoEstudo,
+      if (_gravacaoSalva == null && _stems == null)
+        Text(l10n.audioImportSaved, textAlign: TextAlign.center),
+    ];
+    final arquivoFinal = <Widget>[
+      ...arquivo,
+      if (_resumo != null && !_rodando)
+        Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: Row(
+            children: <Widget>[
+              Icon(Icons.check_circle_outline, size: 18, color: cores.primary),
+              const SizedBox(width: 6),
+              Text(l10n.audioImportStageDone),
+            ],
+          ),
+        ),
+    ];
+    final secoes = <List<Widget>>[
+      arquivoFinal,
+      separacao,
+      letra,
+      cifra,
+      pronto,
+    ];
+    return Scaffold(
+      appBar: KentronAppBar(subtitle: l10n.audioImportTitle),
+      body: widget.emEtapas
+          ? _fluxoEmEtapas(l10n, secoes)
+          : ListView(
+              padding: const EdgeInsets.all(16),
+              children: <Widget>[
+                ...arquivoFinal,
+                ...separacao,
+                ?botaoEstudo,
+                ...letra,
+                ...cifra,
+              ],
+            ),
+    );
+  }
+
+  Widget _fluxoEmEtapas(CoreL10n l10n, List<List<Widget>> secoes) {
+    final atual = _etapa.clamp(0, secoes.length - 1);
+    final podeAvancar = switch (atual) {
+      0 => _resumo != null && !_rodando,
+      1 => _stems != null && _grupos != null,
+      2 => _letraDecidida,
+      3 => _confirmouCifra,
+      _ => false,
+    };
+    return PassosDeFluxo(
+      rotulos: <String>[
+        l10n.audioImportEtapaArquivo,
+        l10n.audioImportEtapaSeparacao,
+        l10n.audioImportEtapaLetra,
+        l10n.audioImportEtapaCifra,
+        l10n.audioImportEtapaPronto,
+      ],
+      atual: atual,
+      podeAvancar: podeAvancar,
+      aoVoltar: atual > 0 ? () => setState(() => _etapa = atual - 1) : null,
+      aoAvancar: atual < secoes.length - 1
+          ? () => setState(() => _etapa = atual + 1)
+          : null,
+      child: ListView(
+        padding: const EdgeInsets.all(16),
+        children: secoes[atual],
       ),
     );
   }
