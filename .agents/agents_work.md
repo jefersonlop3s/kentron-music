@@ -36,6 +36,15 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🟢 Concluído recentemente
 
+### opencode/estudo-palhetada-drop-d — ADR-0046: palhetada no pulso e Drop D/DADGAD à vista (CONCLUÍDO)
+- **Início**: 2026-12-18 03:35 (UTC) · **Última atualização**: 2026-12-18 03:47 (UTC)
+- **Repositórios**: app-music (`main` = `3ed8d38`) · **Branches**: `opencode/estudo-palhetada-drop-d` (integrada por fast-forward em `3ed8d38`; removida com `git branch -d`) · **Worktrees**: nenhum
+- **Demanda**: pedido do dono: "Prossiga nas próximas etapas" e "E mostre acordes em Drop D, DADGAD também" (depois do rótulo Violão em `435b3a1`, já publicado).
+- **Entregue**: `3ed8d38` `ChoiceChip`s de `kAfinacoes` à vista no Violão (`ValueKey('estudo-afinacao-<id>')`, Drop D/DADGAD, ausentes em Teclado/Ocultar); novo `palhetada_do_estudo.dart` (`batidasDePalhetada`, `PadraoDePalhetada`, `padroesDePalhetada` com down/alternate/syncopated para 3/4/6, `indiceDoGolpe` em meios pulsos pelo BPM detectado × posição de mídia, `PalhetadaDoEstudo` no cabeçalho fixo só com BPM e aceso só tocando); 5 chaves ARB `studyStrum*` pt/en/es; testes `palhetada_do_estudo_test.dart` (5), `study_page_test.dart` (+1 e Drop D/DADGAD), E2E com capturas `06-drop-d`/`07-dadgad`; ADR-0046, ADR-INDEX (próximo 0047), PENDING, CHANGELOG, CONCLUSION e insight.
+- **Validação**: `scripts/ci-local.sh` completo verde (Flutter **910 verdes/5 pulados**, Rust, licenças, ARBs/l10n, docs e APK debug arm64); `flutter analyze`, `check_arb`, `verificar_l10n --arquivo`, `verificar_refs`, `verificar_adr`, `documentation.py check` verdes; mutações (afinação ignorando chip; palhetada acesa parada; sem ×2) reprovam; E2E com a ponte Rust real passou em Android 16 (API 36, emulador `kentron`) e iOS 27.2 (simulador iPhone 18 Pro); dispositivos virtuais encerrados por `scripts/encerrar-dispositivos.sh` (`adb devices`/`simctl list devices booted` vazios).
+- **Aberto / limites**: palhetada é guia visual (sem som, detecção ou persistência por obra/seção; sincopado só 3/4/6; destaque segue o stream ~200 ms); afinações à vista só no Violão; `ChordDictionaryPage` segue sem teclado; aparelhos físicos/LAN em N-4/D2; próximas ideias: player de tablatura, transposição por capo, persistir afinidade.
+- **Status**: concluído · **PRs**: nenhum.
+
 ### opencode/estudo-teclado-ocultar — ADR-0045: visualização para teclado e ocultar o desenho do acorde (CONCLUÍDO)
 - **Início**: 2026-12-18 02:52 (UTC) · **Última atualização**: 2026-12-18 03:24 (UTC)
 - **Repositórios**: app-music (`main` = `cb8d4f1`) · **Branches**: `opencode/estudo-teclado-ocultar` (integrada por fast-forward em `cb8d4f1`; removida com `git branch -d`) · **Worktrees**: nenhum
