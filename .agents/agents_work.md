@@ -37,7 +37,7 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 ## 🟢 Concluído recentemente
 
 ### opencode/importacao-etapas-e-wasm — Importação em 5 etapas (ADR-0054) e wasm/web desbloqueado (ADR-0055) (CONCLUÍDO)
-- **Início**: 2026-12-18 14:42 (UTC) · **Última atualização**: 2026-12-18 15:10 (UTC)
+- **Início**: 2026-12-18 14:42 (UTC) · **Última atualização**: 2026-12-18 15:05 (UTC)
 - **Repositórios**: app-music (`main` = `489b1cf`) · **Branches**: `opencode/importacao-etapas-e-wasm` (integrada por fast-forward em `489b1cf`; removida com `git branch -d`) · **Worktrees**: nenhum
 - **Demanda**: dono: "Prossiga com a resolução da importação em 5 etapas, depois o gap é por fim o desbloqueio do wasm/web".
 - **Entregue**: `489b1cf` (ADR-0054) `AudioImportPage` em `PassosDeFluxo` (Arquivo→Separação→Letra→Cifra→Pronto) com travas (resumo; stems+grupos; letra ou "Sem letra"; "Confirmo a cifra e o tom"; Pronto com Estudo), Voltar preserva estado, `emEtapas:false` para regressão dos 54 testes de conteúdo, +2 testes do fluxo, 3 mutações reprovando, retratos regerados/reproduzidos. (ADR-0055) `ort` só em alvo não-wasm com stubs de abstenção em `identidade_descritor`/`stems_onnx`/`pitch_polifonico`; guardas `kIsWeb` nos loaders de `ajustes.json` (idioma, sistema, acidentes, aceitar da banda, preferências); `build-web` gera `web/pkg` (1,8 MB); `scripts/e2e-web.sh` confere frescura do wasm e prova em Chromium/Playwright início + `?projecao=` + etapa 1 da importação (capturas não brancas, `falhas: []`).
