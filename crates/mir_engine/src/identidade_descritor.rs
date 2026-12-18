@@ -250,6 +250,194 @@ pub fn features_do_trecho(trecho: &[f32]) -> Vec<f32> {
     features
 }
 
+/// As 5 features do **bloco de resíduo/ataque** (2026-12-18), sem MIDI: medem
+/// o ruído de ataque e o resíduo de alta frequência que separam piano × corda e
+/// nylon × aço (insight 2026-12-13). São calculadas sobre amostras já na taxa
+/// [`TAXA`] (o chamador reamostra e normaliza por pico uma vez).
+pub const RESIDUO: [&str; 5] = ["r_flat_atk", "r_pre_hi", "r_perc_hi", "r_res_hi", "r_cauda"];
+
+/// Total de features do descritor com o bloco de resíduo (50 + 5).
+pub const N_FEATURES_COM_RESIDUO: usize = N_FEATURES + 5;
+
+fn hann_simetrica(n: usize) -> Vec<f32> {
+    if n <= 1 {
+        return vec![1.0; n];
+    }
+    (0..n)
+        .map(|i| {
+            let x = std::f32::consts::PI * 2.0 * i as f32 / (n - 1) as f32;
+            0.5 - 0.5 * x.cos()
+        })
+        .collect()
+}
+
+fn hann_periodica(n: usize) -> Vec<f32> {
+    (0..n)
+        .map(|i| {
+            let x = std::f32::consts::PI * 2.0 * i as f32 / n as f32;
+            0.5 - 0.5 * x.cos()
+        })
+        .collect()
+}
+
+fn potencias_fft(seg: &[f32], janela: &[f32]) -> Vec<f32> {
+    if seg.is_empty() {
+        return Vec::new();
+    }
+    let n = seg.len();
+    let mut buffer: Vec<Complex<f32>> = (0..n)
+        .map(|i| Complex::new(seg[i] * janela.get(i).copied().unwrap_or(1.0), 0.0))
+        .collect();
+    FftPlanner::<f32>::new()
+        .plan_fft_forward(n)
+        .process(&mut buffer);
+    buffer[..n / 2 + 1]
+        .iter()
+        .map(|c| c.norm_sqr() + 1e-20)
+        .collect()
+}
+
+/// Energia das potências cujas frequências caem em `[lo, hi]` Hz.
+fn energia_banda(potencias: &[f32], lo: f32, hi: f32) -> f32 {
+    let df = TAXA as f32 / ((potencias.len() - 1).max(1) * 2) as f32;
+    potencias
+        .iter()
+        .enumerate()
+        .filter(|(k, _)| {
+            let f = *k as f32 * df;
+            f >= lo && f <= hi
+        })
+        .map(|(_, p)| *p)
+        .sum()
+}
+
+/// As 5 features de resíduo/ataque de uma nota: `(flatness 30 ms, pré-ataque
+/// >4 kHz, percussivo >4 kHz, resíduo harmônico >4 kHz, cauda do percussivo)`.
+///
+/// `amostras` está na taxa [`TAXA`] e `inicio_s` é o onset. `flat_atk` usa o
+/// mesmo ataque de 30 ms do bloco de invariantes; as demais separam bandas
+/// (60–10 kHz × 4–10 kHz) em três janelas: 50 ms antes do onset, 0–50 ms e
+/// 50–600 ms (cauda: 150–300 ms ÷ 0–50 ms).
+#[must_use]
+pub fn residuo_da_nota(amostras: &[f32], inicio_s: f32) -> [f32; 5] {
+    if amostras.is_empty() {
+        return [0.0; 5];
+    }
+    let n = amostras.len();
+    let ini = ((inicio_s * TAXA as f32).round().max(0.0) as usize).min(n);
+
+    // 1) flatness do ataque (30 ms, Hann simétrica, FFT do comprimento exato).
+    let atk_len = (0.03 * TAXA as f32) as usize;
+    let atk_fim = (ini + atk_len).min(n);
+    let flat_atk = if atk_fim > ini + 16 {
+        let seg = &amostras[ini..atk_fim];
+        let janela = hann_simetrica(seg.len());
+        let pot = potencias_fft(seg, &janela);
+        let aritmetica = pot.iter().sum::<f32>() / pot.len() as f32;
+        let geometrica =
+            (pot.iter().map(|p| p.max(1e-20).ln()).sum::<f32>() / pot.len() as f32).exp();
+        if aritmetica > 0.0 {
+            geometrica / aritmetica
+        } else {
+            0.0
+        }
+    } else {
+        0.0
+    };
+
+    // 2) ruído antes do onset (50 ms): fração acima de 4 kHz.
+    let pre_ini = ini.saturating_sub((0.05 * TAXA as f32) as usize);
+    let pre_hi = if ini > pre_ini + 64 {
+        let seg = &amostras[pre_ini..ini];
+        let janela = hann_simetrica(seg.len());
+        let pot = potencias_fft(seg, &janela);
+        let total = energia_banda(&pot, 60.0, 10_000.0);
+        if total > 0.0 {
+            energia_banda(&pot, 4_000.0, 10_000.0) / total
+        } else {
+            0.0
+        }
+    } else {
+        0.0
+    };
+
+    // 3) STFT do trecho da nota (0,6 s a partir do onset): 1024/128 Hz Hann
+    // periódica, sem padding central, para as três janelas temporais.
+    const N_FFT: usize = 1024;
+    const HOP: usize = 128;
+    let fim = (ini + (0.6 * TAXA as f32) as usize).min(n);
+    let trecho = if fim > ini { &amostras[ini..fim] } else { &[] };
+    let janela = hann_periodica(N_FFT);
+    let mut hi_ataque = 0.0f32;
+    let mut tot_ataque = 0.0f32;
+    let mut hi_cauda = 0.0f32;
+    let mut hi_resto = 0.0f32;
+    let mut tot_resto = 0.0f32;
+    if !trecho.is_empty() {
+        let quadros = if trecho.len() <= N_FFT {
+            1
+        } else {
+            1 + (trecho.len() - N_FFT) / HOP
+        };
+        for q in 0..quadros {
+            let inicio_q = q * HOP;
+            let mut buffer: Vec<Complex<f32>> = (0..N_FFT)
+                .map(|i| {
+                    let v = trecho.get(inicio_q + i).copied().unwrap_or(0.0);
+                    Complex::new(v * janela[i], 0.0)
+                })
+                .collect();
+            FftPlanner::<f32>::new()
+                .plan_fft_forward(N_FFT)
+                .process(&mut buffer);
+            let pot: Vec<f32> = buffer[..N_FFT / 2 + 1]
+                .iter()
+                .map(|c| c.norm_sqr() + 1e-20)
+                .collect();
+            let hi = energia_banda(&pot, 4_000.0, 10_000.0);
+            let tot = energia_banda(&pot, 60.0, 10_000.0);
+            let t = (q * HOP) as f32 / TAXA as f32;
+            if t < 0.05 {
+                hi_ataque += hi;
+                tot_ataque += tot;
+            } else {
+                hi_resto += hi;
+                tot_resto += tot;
+            }
+            if (0.15..0.30).contains(&t) {
+                hi_cauda += hi;
+            }
+        }
+    }
+    let tot = tot_ataque + tot_resto;
+    let perc_hi = if tot > 0.0 { hi_ataque / tot } else { 0.0 };
+    let res_hi = if tot > 0.0 { hi_resto / tot } else { 0.0 };
+    let cauda = if hi_ataque > 1e-12 {
+        (hi_cauda / hi_ataque).min(20.0)
+    } else {
+        0.0
+    };
+    [
+        flat_atk.clamp(0.0, 1.0),
+        pre_hi.clamp(0.0, 1.0),
+        perc_hi.clamp(0.0, 1.0),
+        res_hi.clamp(0.0, 1.0),
+        cauda,
+    ]
+}
+
+/// As 55 features (50 do descritor + 5 de resíduo/ataque) de uma nota, nas
+/// amostras já em [`TAXA`]. O trecho-base é o mesmo `0,6 s` a partir do onset.
+#[must_use]
+pub fn features_com_residuo_da_nota(amostras: &[f32], inicio_s: f32) -> Vec<f32> {
+    let ini = ((inicio_s * TAXA as f32).round().max(0.0) as usize).min(amostras.len());
+    let fim = (ini + (0.6 * TAXA as f32) as usize).min(amostras.len());
+    let trecho = if ini < fim { &amostras[ini..fim] } else { &[] };
+    let mut features = features_do_trecho(trecho);
+    features.extend_from_slice(&residuo_da_nota(amostras, inicio_s));
+    features
+}
+
 /// Classes na ordem do modelo (`modelo50_preproc.onnx`).
 pub const CLASSES: [&str; 4] = ["aco", "electric", "nylon", "piano"];
 
@@ -582,5 +770,39 @@ mod tests {
             esperado[onde],
             obtido[onde]
         );
+    }
+
+    #[test]
+    fn residuo_da_nota_e_finito_e_separa_ruido_de_tonal() {
+        let sr = TAXA as f32;
+        let n = (0.8 * sr) as usize;
+        let mut tonal = vec![0.0f32; n];
+        for (i, v) in tonal.iter_mut().enumerate() {
+            if i >= (0.05 * sr) as usize {
+                let t = i as f32 / sr;
+                *v = 0.4 * (std::f32::consts::TAU * 220.0 * t).sin();
+            }
+        }
+        let mut ruidoso = tonal.clone();
+        let inicio = (0.05 * sr) as usize;
+        let fim = (0.08 * sr) as usize;
+        for (campo, i) in ruidoso[inicio..fim].iter_mut().zip(inicio..fim) {
+            // ruído pseudoaleatório determinístico no ataque
+            let x = (i as f32 * 12.9898).sin() * 43_758.547_f32;
+            *campo += 0.5 * (x - x.floor() - 0.5);
+        }
+        let a = residuo_da_nota(&tonal, 0.05);
+        let b = residuo_da_nota(&ruidoso, 0.05);
+        for v in a.iter().chain(b.iter()) {
+            assert!(v.is_finite(), "resíduo deveria ser finito: {v:?}");
+        }
+        assert!(
+            b[0] > a[0],
+            "ataque ruidoso tem flatness maior: {a:?} x {b:?}"
+        );
+        assert!(b[2] > a[2], "ruído alto sobe perc_hi: {a:?} x {b:?}");
+        let f = features_com_residuo_da_nota(&tonal, 0.05);
+        assert_eq!(f.len(), N_FEATURES_COM_RESIDUO);
+        assert!(f.iter().all(|v| v.is_finite()));
     }
 }

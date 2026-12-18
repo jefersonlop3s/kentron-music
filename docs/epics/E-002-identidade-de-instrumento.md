@@ -170,15 +170,16 @@ Esse material é **decisivo**, e por três razões que **nenhum** material anter
 > microfone; e a (e) é a abstenção do nylon. A parte de piano/orquestra do
 > material original **não** entra neste lote e continua aberta.
 
-> **Validação do material (2026-12-18, a pedido do dono):** conferi o disco
-> contra o roteiro e as 36 tomadas controladas **não foram gravadas** — nenhum
-> arquivo segue o padrão de nomes/pastas do roteiro e o WAV mais recente é de
-> 2026-12-13. O corpo local (`lote-cordas-01` 24, `lote-cordas-02` 4,
-> `violao_capturas` 16, `guitarra_capturas` 35, `piano_capturas` 1,
-> `validacao-violaos` 58, `kentron-registros`) é o corpus **anterior**, já usado no
-> baseline e no descritor de identidade. O material das 36 tomadas continua
-> pendente; sem gravar, o próximo passo de engenharia é o bloco de
-> resíduo/ataque no descritor ([2026-12-13](../insights/2026-12-13-residuo-de-ataque.md)).
+> **Atualização (2026-12-18, decisão do dono):** o material existente é
+> suficiente — as 36 tomadas controladas do roteiro não foram gravadas, e o
+> nylon foi extraído nota a nota das gravações existentes (2.076 notas
+> nomeadas por nota, D2–E5; `~/Music/kentron-amostras/nylon_notas/`). O bloco de
+> resíduo/ataque foi implementado (5 features; 55 no total) e medido no corpus
+> reconstruído: **não melhora o OOF por grupo** (4-class 98,57% e binário
+> 97,14% iguais nas 50 e nas 55); o retreino com as notas extraídas mostra nylon
+> 30/30 × 1/30 do modelo atual neste corpus. Modelos do app **não** foram
+> trocados; falta validar nos arquivos originais. Ver
+> [notas de nylon](../insights/2026-12-18-notas-nylon-extraidas.md).
 
 > **Material entregue e medido (2026-12-12):** 26 arquivos + **4 novos** (2 de
 > violão, 2 cadeias de efeito). No primeiro lote, **24 aceitos** no gate (8 notas
