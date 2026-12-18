@@ -30,6 +30,16 @@ O pedido do dono tem três lugares: **(a)** editar a cifra de uma obra; **(b)** 
 2. **Estudo:** ação no cabeçalho, rota empilhada com o player vivo; ao salvar, relê `readSong` e reancora a cifra sem reiniciar o áudio; teste com player dublê provando que a posição/tocando permanecem, e que a cifra antiga não é sobrescrita quando o salvar falha.
 3. **Geração:** "Corrigir cifra" na pré-visualização da `AudioImportPage`; teste de que a revisão `gerada` fica no histórico e a `digitada` vira a atual, e de que sem obra não aparece a ação.
 
+## Estado da implementação (2026-12-18)
+
+As três fatias foram entregues depois do aceite do dono ("Aceito a ADR-0057"):
+
+1. **Editor + Biblioteca/Leitor (`77c04d2`).** `lib/src/stage/editor_de_cifra.dart`: `EditorDeCifraPage` edita o ChordPro canônico (monoespaçado), valida com `read_o`/parser injetável (default `read_song`), desenha a prévia (`CifraRenderizada`), bloqueia salvar com erro de sintaxe sem apagar o digitado, pede confirmação ao sair com alterações e grava por `salvarCifraTexto(origem: digitada)`; devolve `CifraEditada` (resultado + texto). A Biblioteca ganhou "Editar cifra" no menu da obra (só com `sections > 0`) e o Leitor, a ação com o mesmo nome; ambos recarregam e mostram o aviso da ADR-0040 (com "Voltar").
+2. **Estudo (`89952a9`).** `StudyPage` ganhou `obraId` (passado por `abrirEstudoDaObra` e pela importação) e a ação `estudo-editar-cifra` no AppBar; o editor abre como rota empilhada (o `StudyPage` continua montado, o player não é recriado nem pausado) e, ao salvar, o Estudo relê o texto (`readSong`) e reancora acordes/chaves de linha. Sem `obraId`, a ação não aparece.
+3. **Geração (`db3a83b`).** A pré-visualização da cifra gerada da `AudioImportPage` ganhou `corrigir-cifra`, que abre o editor com o texto gerado e salva pelo `salvarCifraTexto` injetado da página: a revisão `gerada` fica no histórico e a correção entra como `digitada` em uso (ADR-0040 §4); sem obra salva, a ação não aparece.
+
+**Provas:** `flutter analyze` limpo; `./scripts/ci-local.sh` verde (**979 verdes / 6 pulados** — 11 testes novos: 4 do editor, 3 de entradas Biblioteca/Leitor, 2 do Estudo, 2 da geração, além dos 4+2+... existentes); `verificar_l10n` limpo no diff; mutações reprovam (dirty guard removido no editor; `_cifraLocal` não atualizado no Estudo; botão de corrigir exibido sem obra na importação). **Limites declarados:** a pré-visualização do editor usa `SistemaDeNotacao.common` (não lê o sistema do Ajustes); o layout com teclado no celular não foi medido em aparelho físico; os itens fora de escopo da decisão continuam fora.
+
 ## Consequências
 
 - **Ganho:** o músico deixa de ficar preso ao texto que colou ou que o motor gerou — corrige na hora, no Estudo com o áudio tocando e na geração, sempre com a revisão anterior guardada (ADR-0040) e sem tocar no núcleo. Uma implementação só atende os três pedidos, em vez de três telas de edição divergentes.
