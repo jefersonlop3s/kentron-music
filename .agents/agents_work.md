@@ -27,6 +27,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### opencode/primeiro-uso-e-materiais — E-002 material registrado + onboarding de 3 telas (em andamento)
+- **Início**: 2026-12-18 20:42 (UTC) · **Última atualização**: 2026-12-18 20:42 (UTC)
+- **Repositórios**: app-music (`main`) · **Branches**: `opencode/primeiro-uso` (a criar) · **Worktrees**: nenhum
+- **Demanda**: dono: "Este material eu já gravei. Está como pendente mas foi realizado já. Sobre os executáveis por ti, ataque um a um dentro da lógica para encaixar estes, para que não se tenha esforço demais e ter que refazer algo — atue na arquitetura e engenharia para chegarmos a concluir estes pontos de domínio."
+- **Paths sob edição**: `docs/PENDING.md`, `docs/ROADMAP.md`, `docs/epics/E-002-identidade-de-instrumento.md` (commit `docs(e-002)`), depois `apps/kentron_app/lib/src/stage/{onboarding_page.dart,primeiro_uso.dart,importar_cifra.dart,library_page.dart,tela_inicial.dart}`, `apps/kentron_app/lib/main.dart`, `packages/core_l10n/lib/l10n/app_{pt,en,es}.arb`, `apps/kentron_app/test/{onboarding_page_test.dart,...}`, docs.
+- **Status**: em andamento · **PRs**: nenhum.
+
 ### cline/1dce1 — Trilha 1: o compasso no leitor (mostrar/perguntar/gravar)
 - **Início**: 2026-11-26 21:09 (UTC) · **Última atualização**: 2026-11-29 20:27 (UTC)
 - **Repositórios**: `kentron-music` (`main` = `505ff65`) · **Branches**: `cline/1dce1` (**apagada**) · **Worktrees**: `~/.cline/worktrees/1dce1/app-music` (**removido**)
