@@ -36,6 +36,15 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🟢 Concluído recentemente
 
+### opencode/adr-0043-fixar-apagar-comparar — ADR-0043 segunda fatia: fixar/soltar/apagar e comparação do evento (CONCLUÍDO)
+- **Início**: 2026-12-18 01:45 (UTC) · **Última atualização**: 2026-12-18 01:45 (UTC)
+- **Repositórios**: app-music (`main` = `616cf78`) · **Branches**: `opencode/adr-0043-fixar-apagar-comparar` (integrada por fast-forward; removida com `git branch -d`) · **Worktrees**: nenhum
+- **Demanda**: completar a ADR-0043 com fixar/apagar revisão de evento e comparação visual (os limites da primeira fatia), registrando o aceite do dono.
+- **Entregue**: `15dfc4a` `RevisaoDeEvento.fixa` (aditivo no `.revs`; ausência = false), poda protegendo fixa e atual, `fixarRevisaoDoEvento`/`apagarRevisaoDoEvento` (recusa em uso/fixa), página com menu **Usar esta / Comparar com o em uso / Fixar-Soltar / Apagar** (confirmação e motivo no desabilitado), `linhasLegiveisDoEvento` + `ComparacaoDeRevisoesPage` (com Usar esta), 4 chaves ARB pt/en/es; `616cf78` ADR-0043 aceita pelo dono e segunda fatia em ADR-INDEX/PENDING/CHANGELOG/CONCLUSION/insight.
+- **Validação**: `flutter analyze`, `check_arb`, `verificar_l10n`, refs/ADR/docs; `scripts/ci-local.sh` completo verde (Flutter **890 verdes/5 pulados**, Rust, licenças, APK debug arm64); mutação que retira a recusa de apagar a fixa reprova o teste.
+- **Aberto / limites**: aparelhos físicos/LAN (N-4/D2) e tamanho de histórico grande não medidos.
+- **Status**: concluído · **PRs**: nenhum.
+
 ### opencode/adr-0043-evento — histórico de revisões do evento e decisão persistente (ADR-0043) (CONCLUÍDO)
 - **Início**: 2026-12-18 01:16 (UTC) · **Última atualização**: 2026-12-18 01:16 (UTC)
 - **Repositórios**: app-music (`main` = `1399aeb`) · **Branches**: `opencode/adr-0043-evento` (integrada por fast-forward; removida com `git branch -d`) · **Worktrees**: nenhum
