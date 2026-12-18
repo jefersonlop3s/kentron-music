@@ -12,6 +12,17 @@ TrechoAcorde? acordeEm(List<TrechoAcorde> trechos, double segundos) {
   return null;
 }
 
+/// O índice do trecho que **soa** em [segundos] — o mesmo critério de
+/// [acordeEm], mas preservando a posição na lista para quem precisa alinhar o
+/// relatório à cifra. Fora de qualquer trecho devolve `null` (abstenção).
+int? indiceDoAcordeEm(List<TrechoAcorde> trechos, double segundos) {
+  for (var i = 0; i < trechos.length; i++) {
+    final trecho = trechos[i];
+    if (segundos >= trecho.inicioS && segundos < trecho.fimS) return i;
+  }
+  return null;
+}
+
 /// O próximo acorde **diferente** do atual e quantos segundos faltam para ele.
 ///
 /// Repetir o mesmo acorde não é "o que vem" — o músico quer a próxima mudança.

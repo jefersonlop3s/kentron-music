@@ -10,12 +10,47 @@ import 'package:kentron_app/src/rust/bridge.dart';
 ///
 /// Acorde que invadiria o anterior é empurrado para a direita: acorde e letra
 /// nunca se sobrescrevem, porque a letra é o que a banda canta.
-String chordLine(List<ChordMark> marks) {
-  final ordenados = <ChordMark>[...marks]
-    ..sort((a, b) => a.position.compareTo(b.position));
+String chordLine(List<ChordMark> marks) => montarLinhaDeAcordes(marks).texto;
+
+/// Um acorde dentro da linha montada: a metade aberta `[inicio, fim)` do texto.
+class FaixaDeAcorde {
+  const FaixaDeAcorde(this.inicio, this.fim);
+
+  final int inicio;
+  final int fim;
+}
+
+/// A linha de acordes montada, com a faixa de cada marca **na ordem de entrada**.
+///
+/// O estudo guiado usa as faixas para acender só o acorde que está soando; a
+/// linha em si é a mesma de sempre (`chordLine`).
+class LinhaDeAcordes {
+  const LinhaDeAcordes({required this.texto, required this.faixas});
+
+  final String texto;
+
+  /// Uma faixa por marca de entrada; `null` quando a marca não gerou texto
+  /// (não acontece com acorde nomeado, mas o tipo não mente).
+  final List<FaixaDeAcorde?> faixas;
+}
+
+/// Monta a linha de acordes e devolve também onde cada acorde caiu.
+///
+/// Acorde que invadiria o anterior é empurrado para a direita (a regra do
+/// `chordLine`): a faixa é a posição **final**, já depois desse empurrão.
+LinhaDeAcordes montarLinhaDeAcordes(List<ChordMark> marks) {
+  final ordenados =
+      <({int indice, ChordMark mark})>[
+        for (var i = 0; i < marks.length; i++) (indice: i, mark: marks[i]),
+      ]..sort((a, b) {
+        final porPosicao = a.mark.position.compareTo(b.mark.position);
+        return porPosicao != 0 ? porPosicao : a.indice.compareTo(b.indice);
+      });
+  final faixas = List<FaixaDeAcorde?>.filled(marks.length, null);
   final buffer = StringBuffer();
   var coluna = 0;
-  for (final mark in ordenados) {
+  for (final item in ordenados) {
+    final mark = item.mark;
     // Acorde que começa na coluna onde o anterior terminou precisa de **um
     // espaço**: `Asus2` + `Em` na coluna 5 viravam `Asus2Em` (visto no aparelho,
     // 2026-12-06). Só há separação quando a letra separa; sem letra, o acorde
@@ -26,8 +61,10 @@ String chordLine(List<ChordMark> marks) {
     if (alvo > coluna) {
       buffer.write(''.padRight(alvo - coluna));
     }
+    final inicio = buffer.length;
     buffer.write(mark.chord);
+    faixas[item.indice] = FaixaDeAcorde(inicio, buffer.length);
     coluna = alvo + mark.chord.length;
   }
-  return buffer.toString();
+  return LinhaDeAcordes(texto: buffer.toString(), faixas: faixas);
 }

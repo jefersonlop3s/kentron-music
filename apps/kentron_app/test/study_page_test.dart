@@ -5,10 +5,13 @@
 //! metrônomo — pelo mesmo código que o app usa.
 
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/main.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
+import 'package:kentron_app/src/stage/chord_dictionary_page.dart'
+    show DiagramaDoBraco;
 import 'package:kentron_app/src/stage/clique_player.dart';
 import 'package:kentron_app/src/stage/player_engine.dart';
 import 'package:kentron_app/src/stage/study_page.dart';
@@ -133,6 +136,27 @@ TrechoAcorde _trecho(double inicio, double fim, String acorde) => TrechoAcorde(
   extensoes: const <ExtensaoResumo>[],
   micro: false,
 );
+
+Future<List<AcordeComPosicoes>> _desenharFalso(
+  List<String> acordes,
+  List<double> aberturaHz,
+) async => <AcordeComPosicoes>[
+  for (final acorde in acordes)
+    AcordeComPosicoes(
+      acorde: acorde,
+      raiz: acorde,
+      sufixo: '',
+      notas: const <NotaDoAcorde>[],
+      posicoes: <PosicaoAcorde>[
+        PosicaoAcorde(
+          casas: Int32List.fromList(<int>[0, 0, 0, 2, 3, 2]),
+          notas: const <String>['', '', '', '', '', ''],
+          casaMin: 0,
+          dedos: 3,
+        ),
+      ],
+    ),
+];
 
 SongDetail _cifra() => const SongDetail(
   title: 'Agnus Dei',
@@ -318,6 +342,7 @@ void main() {
           titulo: 'Agnus Dei',
           mix: '/tmp/mix.wav',
           acordes: <TrechoAcorde>[_trecho(0, 4, 'Dm'), _trecho(4, 8, 'Bb')],
+          desenhar: _desenharFalso,
           criarEngine: (_) {
             final motor = MotorDuble();
             motores.add(motor);
@@ -328,11 +353,198 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Dm'), findsOneWidget, reason: 'o acorde do segundo 0');
+    expect(find.text('Dm'), findsWidgets, reason: 'o acorde do segundo 0');
     expect(find.textContaining('Bb · 4.0 s'), findsOneWidget);
 
     motores.first.publicarPosicao(const Duration(seconds: 5));
     await tester.pumpAndSettle();
     expect(find.text('Bb'), findsWidgets, reason: 'o acorde andou no tempo');
+  });
+
+  testWidgets(
+    'estudo guiado mostra diagramas e recarrega por afinação e capotraste',
+    (tester) async {
+      tester.view.physicalSize = const Size(1000, 2000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      final motores = <MotorDuble>[];
+      final chamadas = <({List<String> acordes, List<double> aberturas})>[];
+      Future<List<AcordeComPosicoes>> desenhar(
+        List<String> acordes,
+        List<double> aberturas,
+      ) async {
+        chamadas.add((
+          acordes: <String>[...acordes],
+          aberturas: <double>[...aberturas],
+        ));
+        return _desenharFalso(acordes, aberturas);
+      }
+
+      await tester.pumpWidget(
+        KentronApp(
+          locale: const Locale('pt'),
+          home: StudyPage(
+            titulo: 'Agnus Dei',
+            mix: '/tmp/mix.wav',
+            bpm: 96,
+            cifra: _cifra(),
+            acordes: <TrechoAcorde>[_trecho(0, 4, 'C'), _trecho(4, 8, 'G')],
+            desenhar: desenhar,
+            criarEngine: (_) {
+              final motor = MotorDuble();
+              motores.add(motor);
+              return motor;
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Diagramas dos acordes'), findsOneWidget);
+      expect(find.byType(DiagramaDoBraco), findsNWidgets(2));
+      expect(chamadas.single.acordes, <String>['C', 'G']);
+
+      await tester.tap(find.byKey(const Key('estudo-afinacao')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Drop D').last);
+      await tester.pumpAndSettle();
+      expect(chamadas.last.aberturas.first, closeTo(73.416, 0.01));
+
+      await tester.tap(find.byKey(const Key('estudo-capotraste')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('2ª casa').last);
+      await tester.pumpAndSettle();
+      expect(chamadas.last.acordes, <String>['Bb', 'F']);
+      expect(find.text('forma Bb'), findsOneWidget);
+      expect(
+        find.textContaining('forma relativa ao capotraste'),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets('o acorde ativo destaca na cifra e o conteúdo rola até a linha', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final motores = <MotorDuble>[];
+    final linhas = List<SongLine>.generate(
+      25,
+      (i) => SongLine(
+        text: 'linha $i',
+        chords: <ChordMark>[ChordMark(position: 0, chord: i == 20 ? 'G' : 'C')],
+      ),
+    );
+    final cifra = SongDetail(
+      title: 'Longa',
+      sections: <SongSection>[SongSection(name: 'Verso', lines: linhas)],
+      core: 'teste',
+    );
+    final acordes = <TrechoAcorde>[
+      for (var i = 0; i < 25; i++)
+        _trecho(i.toDouble(), i + 1.0, i == 20 ? 'G' : 'C'),
+    ];
+    await tester.pumpWidget(
+      KentronApp(
+        locale: const Locale('pt'),
+        home: StudyPage(
+          titulo: 'Longa',
+          mix: '/tmp/mix.wav',
+          bpm: 96,
+          cifra: cifra,
+          acordes: acordes,
+          desenhar: _desenharFalso,
+          criarEngine: (_) {
+            final motor = MotorDuble();
+            motores.add(motor);
+            return motor;
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final rolagem = tester.widget<SingleChildScrollView>(
+      find.byKey(const Key('estudo-conteudo')),
+    );
+    expect(rolagem.controller!.offset, 0);
+
+    await tester.tap(find.byTooltip('Tocar'));
+    await tester.pumpAndSettle();
+    motores.single.publicarPosicao(
+      const Duration(seconds: 20, milliseconds: 500),
+    );
+    await tester.pump();
+    await tester.pumpAndSettle();
+
+    expect(rolagem.controller!.offset, greaterThan(0));
+    final ativos = tester
+        .widgetList<Text>(find.byType(Text))
+        .where((texto) => texto.textSpan?.toPlainText() == 'G')
+        .toList();
+    expect(ativos, isNotEmpty);
+    final destaque = (ativos.first.textSpan! as TextSpan).children!
+        .whereType<TextSpan>()
+        .singleWhere((span) => span.text == 'G');
+    expect(destaque.style?.backgroundColor, isNotNull);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('estudo-diagrama-ativo')),
+        matching: find.text('G'),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('contagem de um compasso toca antes de retomar o loop', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1000, 1200);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final motores = <MotorDuble>[];
+    final clique = CliqueDuble();
+    await tester.pumpWidget(_app(motores, bpm: 120, clique: clique));
+    await tester.pumpAndSettle();
+    final motor = motores.single;
+
+    motor.publicarPosicao(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('A'));
+    await tester.pumpAndSettle();
+    motor.publicarPosicao(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('B'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('clique do metrônomo'));
+    await tester.pumpAndSettle();
+    expect(clique.preparado, isTrue);
+
+    await tester.tap(find.byTooltip('Tocar'));
+    await tester.pump();
+    expect(find.byKey(const Key('estudo-contagem')), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.byKey(const Key('estudo-contagem'))).data,
+      '4',
+    );
+    expect(motor.tocando, isFalse);
+    expect(clique.toques, 1);
+
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(
+      tester.widget<Text>(find.byKey(const Key('estudo-contagem'))).data,
+      '3',
+    );
+    expect(clique.toques, 2);
+    expect(motor.tocando, isFalse);
+    expect(motor.chamadas.contains('tocar'), isFalse);
+
+    await tester.pump(const Duration(milliseconds: 1500));
+    await tester.pump();
+    expect(find.byKey(const Key('estudo-contagem')), findsNothing);
+    expect(motor.tocando, isTrue);
+    expect(clique.toques, 4);
   });
 }

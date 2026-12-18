@@ -446,6 +446,29 @@
   "studyBassEmpty": "The engine found no bass in this recording.",
   "studyDrumsNoStem": "No drum stem: separate the stems to see the grid.",
   "studyDrumsEmpty": "No drum hit was recognized in this stem.",
+  "studyGuidedChords": "Chord diagrams",
+  "studyGuidedTuning": "Diagram tuning",
+  "studyGuidedDiagramsError": "Could not draw the chords",
+  "studyCapoTitle": "Capo",
+  "studyCapoNone": "No capo",
+  "studyCapoFret": "fret {casa}",
+  "studyCapoShape": "shape {acorde}",
+  "studyCapoShapeNote": "Diagrams show the shape relative to the capo; the recording is not pitch-shifted.",
+  "studyCountIn": "Count-in",
+  "@studyCapoFret": {
+    "placeholders": {
+      "casa": {
+        "type": "int"
+      }
+    }
+  },
+  "@studyCapoShape": {
+    "placeholders": {
+      "acorde": {
+        "type": "String"
+      }
+    }
+  },
   "pecaKick": "Kick",
   "pecaSnare": "Snare",
   "pecaHihat": "Hi-hat",

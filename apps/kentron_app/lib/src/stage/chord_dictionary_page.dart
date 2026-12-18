@@ -85,7 +85,10 @@ class _ChordDictionaryPageState extends State<ChordDictionaryPage> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: <Widget>[
-          Text(l10n.afinacaoTitle, style: Theme.of(context).textTheme.titleMedium),
+          Text(
+            l10n.afinacaoTitle,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
@@ -93,7 +96,7 @@ class _ChordDictionaryPageState extends State<ChordDictionaryPage> {
             children: <Widget>[
               for (var i = 0; i < kAfinacoes.length; i++)
                 ChoiceChip(
-                  label: Text(_nomeDaAfinacao(l10n, kAfinacoes[i].id)),
+                  label: Text(nomeDaAfinacao(l10n, kAfinacoes[i].id)),
                   selected: _afinacaoEscolhida == i,
                   onSelected: (_) {
                     setState(() => _afinacaoEscolhida = i);
@@ -109,22 +112,13 @@ class _ChordDictionaryPageState extends State<ChordDictionaryPage> {
               padding: const EdgeInsets.only(top: 8),
               child: Text('$_erro', style: TextStyle(color: cores.error)),
             ),
-          if (_acordes != null && _acordes!.isEmpty)
-            Text(l10n.dicionarioEmpty),
+          if (_acordes != null && _acordes!.isEmpty) Text(l10n.dicionarioEmpty),
           for (final acorde in _acordes ?? const <AcordeComPosicoes>[])
             _CartaoDoAcorde(acorde: acorde, l10n: l10n),
         ],
       ),
     );
   }
-
-  /// O nome (no idioma do app) da afinação `id`, resolvido no ARB.
-  String _nomeDaAfinacao(CoreL10n l10n, String id) => switch (id) {
-    'eb' => l10n.afinacaoMeioTom,
-    'drop_d' => l10n.afinacaoDropD,
-    'dadgad' => l10n.afinacaoDadgad,
-    _ => l10n.afinacaoEStandard,
-  };
 }
 
 /// Um acorde no dicionário: o nome, as notas com o grau e as posições no braço.
@@ -192,9 +186,8 @@ class _PosicaoNoBraco extends StatelessWidget {
   final CoreL10n l10n;
 
   /// A leitura linear da posição — o que qualquer cifra de violão usa.
-  static String leitura(PosicaoAcorde posicao) => posicao.casas
-      .map((int casa) => casa < 0 ? 'x' : '$casa')
-      .join(' ');
+  static String leitura(PosicaoAcorde posicao) =>
+      posicao.casas.map((int casa) => casa < 0 ? 'x' : '$casa').join(' ');
 
   @override
   Widget build(BuildContext context) {
@@ -226,6 +219,39 @@ class _PosicaoNoBraco extends StatelessWidget {
             style: TextStyle(fontSize: 12, color: cores.onSurfaceVariant),
           ),
       ],
+    );
+  }
+}
+
+/// O braço de uma posição para uso compacto (o Estudo guiado, ADR-0039?):
+/// só o desenho, sem a leitura e os dedos do dicionário.
+class DiagramaDoBraco extends StatelessWidget {
+  const DiagramaDoBraco({
+    super.key,
+    required this.posicao,
+    this.largura = 104,
+    this.altura = 126,
+  });
+
+  final PosicaoAcorde posicao;
+  final double largura;
+  final double altura;
+
+  @override
+  Widget build(BuildContext context) {
+    final cores = Theme.of(context).colorScheme;
+    return SizedBox(
+      width: largura,
+      height: altura,
+      child: CustomPaint(
+        painter: _BracoNoPainel(
+          casas: posicao.casas,
+          pestana: posicao.pestana,
+          casaMin: posicao.casaMin,
+          tinta: cores.onSurface,
+          nodo: cores.primary,
+        ),
+      ),
     );
   }
 }
@@ -336,7 +362,10 @@ class _BracoNoPainel extends CustomPainter {
       if (casa <= 0) continue;
       final linhaDaCasa = casa - base;
       if (linhaDaCasa < 0 || linhaDaCasa >= casasVisiveis) continue;
-      final centro = Offset(passoX * (i + 1), _topo + passoY * (linhaDaCasa + 0.5));
+      final centro = Offset(
+        passoX * (i + 1),
+        _topo + passoY * (linhaDaCasa + 0.5),
+      );
       canvas.drawCircle(centro, passoX * 0.36, preenchido);
     }
 

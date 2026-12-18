@@ -5,6 +5,8 @@
 /// e o motor decide (ADR-0026). O catálogo não vive no motor — ele é da tela.
 library;
 
+import 'package:core_l10n/core_l10n.dart';
+
 /// Uma **corda-alvo** de uma afinação: o rótulo (view) e a frequência (dado).
 class CordaAlvo {
   const CordaAlvo(this.rotulo, this.hz);
@@ -54,3 +56,11 @@ const List<Afinacao> kAfinacoes = <Afinacao>[
     CordaAlvo('D4', 293.664_77),
   ]),
 ];
+
+/// O nome da afinação no idioma do app.
+String nomeDaAfinacao(CoreL10n l10n, String id) => switch (id) {
+  'eb' => l10n.afinacaoMeioTom,
+  'drop_d' => l10n.afinacaoDropD,
+  'dadgad' => l10n.afinacaoDadgad,
+  _ => l10n.afinacaoEStandard,
+};

@@ -4,13 +4,15 @@ import 'package:core_l10n/core_l10n.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/stage/acordes_no_tempo.dart';
+import 'package:kentron_app/src/stage/chord_dictionary_page.dart'
+    show desenharDicionario;
 import 'package:kentron_app/src/stage/cifra_renderizada.dart';
+import 'package:kentron_app/src/stage/estudo_guiado.dart';
 import 'package:kentron_app/src/stage/sistemas_de_notacao.dart';
 import 'package:kentron_app/src/stage/clique_player.dart';
 import 'package:kentron_app/src/stage/metronomo.dart';
 import 'package:kentron_app/src/stage/player_engine.dart';
 import 'package:material_ui/material_ui.dart';
-
 
 /// Cria o motor real (`just_audio`) do estudo. Função de topo para a tela
 /// receber um dublê nos testes — o default toca som de verdade.
@@ -37,6 +39,7 @@ class StudyPage extends StatefulWidget {
     this.acordes = const <TrechoAcorde>[],
     this.cliquePlayer,
     this.criarEngine = criarEngineJustAudio,
+    this.desenhar = desenharDicionario,
   });
 
   /// Título da obra, para o cabeçalho.
@@ -68,6 +71,9 @@ class StudyPage extends StatefulWidget {
   /// Cria o player único; os testes injetam um dublê (sem som).
   final PlayerEngine Function(String caminho) criarEngine;
 
+  /// Desenha os diagramas dos acordes; os testes injetam um dublê (sem FFI).
+  final DesenharAcordes desenhar;
+
   @override
   State<StudyPage> createState() => _StudyPageState();
 }
@@ -79,6 +85,7 @@ class _StudyPageState extends State<StudyPage> {
   bool _tocando = false;
   Duration _posicao = Duration.zero;
   Duration? _duracao;
+
   /// O andamento **pedido** (o play segue este BPM; a velocidade é derivada).
   /// `null` quando o motor abstém do andamento.
   double? _bpmEfetivo;
@@ -92,16 +99,62 @@ class _StudyPageState extends State<StudyPage> {
   String? _erro;
   SistemaDeNotacao _sistema = SistemaDeNotacao.common;
 
+  /// O estudo guiado: a cifra em uma rolagem só (o player fica fixo acima) e as
+  /// chaves de cada linha para rolar até o acorde que está soando.
+  final ScrollController _rolagem = ScrollController();
+  final GlobalKey _chaveConteudo = GlobalKey();
+  List<GlobalKey> _chavesDaLinha = <GlobalKey>[];
+  List<MarcaDaCifra> _marcasDaCifra = const <MarcaDaCifra>[];
+  List<int?> _alinhamento = const <int?>[];
+  List<String> _acordesDoEstudo = const <String>[];
+  int? _ultimaLinhaRolada;
+
+  /// A contagem de um compasso antes de retomar a reprodução (depois de uma
+  /// busca ou de marcar o loop); visual sempre, clique quando o metrônomo está
+  /// ligado.
+  Timer? _tempoContagem;
+  int? _contagemRestante;
+  bool _pedeContagem = false;
+
   @override
   void initState() {
     super.initState();
     // O andamento pedido nasce com o detectado — e **antes** do build, senão o
     // controle de BPM e o clique nascem desabilitados.
     _bpmEfetivo = widget.bpm;
+    _acordesDoEstudo = acordesDistintos(widget.acordes);
+    _prepararCifra();
     carregarSistema().then((valor) {
       if (mounted) setState(() => _sistema = valor);
     });
     unawaited(_inicializar());
+  }
+
+  @override
+  void didUpdateWidget(StudyPage anterior) {
+    super.didUpdateWidget(anterior);
+    if (anterior.acordes != widget.acordes || anterior.cifra != widget.cifra) {
+      _acordesDoEstudo = acordesDistintos(widget.acordes);
+      _prepararCifra();
+    }
+  }
+
+  void _prepararCifra() {
+    final cifra = widget.cifra;
+    if (cifra == null) {
+      _marcasDaCifra = const <MarcaDaCifra>[];
+      _alinhamento = const <int?>[];
+      _chavesDaLinha = <GlobalKey>[];
+      _ultimaLinhaRolada = null;
+      return;
+    }
+    _marcasDaCifra = achatarMarcasDaCifra(cifra);
+    _alinhamento = alinharAcordesComCifra(widget.acordes, cifra);
+    _chavesDaLinha = List<GlobalKey>.generate(
+      totalDeLinhasDaCifra(cifra),
+      (_) => GlobalKey(),
+    );
+    _ultimaLinhaRolada = null;
   }
 
   Future<void> _inicializar() async {
@@ -115,16 +168,25 @@ class _StudyPageState extends State<StudyPage> {
     }
     final motor = _player!;
     _assinaturas
-      ..add(motor.posicao.listen((p) {
-        if (mounted) setState(() => _posicao = p);
-      }))
-      ..add(motor.duracao.listen((d) {
-        if (mounted) setState(() => _duracao = d);
-      }))
-      ..add(motor.estado.listen((e) {
-        if (!mounted) return;
-        setState(() => _tocando = e == EstadoPlayer.tocando);
-      }));
+      ..add(
+        motor.posicao.listen((p) {
+          if (!mounted) return;
+          setState(() => _posicao = p);
+          _agendarRolagem();
+        }),
+      )
+      ..add(
+        motor.duracao.listen((d) {
+          if (mounted) setState(() => _duracao = d);
+        }),
+      )
+      ..add(
+        motor.estado.listen((e) {
+          if (!mounted) return;
+          if (e == EstadoPlayer.concluido) _pedeContagem = true;
+          setState(() => _tocando = e == EstadoPlayer.tocando);
+        }),
+      );
   }
 
   @override
@@ -132,6 +194,8 @@ class _StudyPageState extends State<StudyPage> {
     for (final assinatura in _assinaturas) {
       unawaited(assinatura.cancel());
     }
+    _tempoContagem?.cancel();
+    _rolagem.dispose();
     _relogio?.parar();
     unawaited(_cliquePlayer?.liberar());
     unawaited(_player?.pausar());
@@ -151,6 +215,10 @@ class _StudyPageState extends State<StudyPage> {
   Future<void> _alternarPlay() async {
     final motor = _player;
     if (motor == null) return;
+    if (_contagemRestante != null) {
+      _cancelarContagem();
+      return;
+    }
     if (_tocando) {
       await motor.pausar();
       _relogio?.parar();
@@ -158,10 +226,60 @@ class _StudyPageState extends State<StudyPage> {
       if (mounted) setState(() => _tocando = false);
       return;
     }
+    final temLoop = _loopA != null && _loopB != null && _loopB! > _loopA!;
+    if ((_pedeContagem || temLoop) && _bpmEfetivo != null && _bpmEfetivo! > 0) {
+      _iniciarContagem();
+      return;
+    }
+    await _tocarAgora();
+  }
+
+  Future<void> _tocarAgora() async {
+    final motor = _player;
+    if (motor == null) return;
+    _pedeContagem = false;
     await motor.definirVelocidade(_fatorDeVelocidade);
     await motor.tocar();
     if (mounted) setState(() => _tocando = true);
     _ligarCliqueSePreciso();
+  }
+
+  void _iniciarContagem() {
+    final bpm = _bpmEfetivo;
+    if (bpm == null || bpm <= 0) return;
+    final total = batidasDaContagem(widget.cifra?.time);
+    _tempoContagem?.cancel();
+    setState(() => _contagemRestante = total);
+    _tocarCliqueDaContagem();
+    _agendarTiqueDaContagem(total, bpm);
+  }
+
+  void _agendarTiqueDaContagem(int restante, double bpm) {
+    final intervalo = Duration(milliseconds: (60000 / bpm).round());
+    _tempoContagem = Timer(intervalo, () {
+      if (!mounted) return;
+      if (restante <= 1) {
+        _tempoContagem = null;
+        setState(() => _contagemRestante = null);
+        unawaited(_tocarAgora());
+        return;
+      }
+      setState(() => _contagemRestante = restante - 1);
+      _tocarCliqueDaContagem();
+      _agendarTiqueDaContagem(restante - 1, bpm);
+    });
+  }
+
+  void _tocarCliqueDaContagem() {
+    if (_cliqueLigado) _cliquePlayer?.tocar();
+  }
+
+  void _cancelarContagem() {
+    _tempoContagem?.cancel();
+    _tempoContagem = null;
+    if (mounted && _contagemRestante != null) {
+      setState(() => _contagemRestante = null);
+    }
   }
 
   /// O relógio do clique: só existe quando o clique está ligado e tocando.
@@ -201,7 +319,9 @@ class _StudyPageState extends State<StudyPage> {
   }
 
   Future<void> _buscar(Duration posicao) async {
+    _cancelarContagem();
     await _player?.buscar(posicao);
+    if (!_tocando) _pedeContagem = true;
     _metronomo
       ?..sincronizar(posicao, widget.bpm ?? 0)
       ..definirVelocidade(_fatorDeVelocidade);
@@ -229,7 +349,56 @@ class _StudyPageState extends State<StudyPage> {
     final inicio = _loopA;
     final fim = _loopB;
     final valido = inicio != null && fim != null && fim > inicio;
+    if (valido && !_tocando) _pedeContagem = true;
     await _player?.definirLoop(valido ? inicio : null, valido ? fim : null);
+  }
+
+  /// O índice global da marca da cifra que corresponde ao acorde soando.
+  int? _indiceAtivoNaCifra() {
+    final segundos = _posicao.inMilliseconds / 1000.0;
+    final trecho = indiceDoAcordeEm(widget.acordes, segundos);
+    if (trecho == null || trecho >= _alinhamento.length) return null;
+    final marca = _alinhamento[trecho];
+    if (marca == null || marca >= _marcasDaCifra.length) return null;
+    return marca;
+  }
+
+  void _agendarRolagem() {
+    if (!mounted || widget.cifra == null) return;
+    final indice = _indiceAtivoNaCifra();
+    if (indice == null) return;
+    final linha = _marcasDaCifra[indice].linha;
+    if (linha == _ultimaLinhaRolada || linha >= _chavesDaLinha.length) return;
+    _ultimaLinhaRolada = linha;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _rolarParaLinha(linha));
+  }
+
+  void _rolarParaLinha(int linha) {
+    if (!mounted || !_rolagem.hasClients) return;
+    final linhaCtx = _chavesDaLinha[linha].currentContext;
+    final conteudoCtx = _chaveConteudo.currentContext;
+    if (linhaCtx == null || conteudoCtx == null) return;
+    final linhaObj = linhaCtx.findRenderObject();
+    final conteudoObj = conteudoCtx.findRenderObject();
+    if (linhaObj is! RenderBox ||
+        conteudoObj is! RenderBox ||
+        !linhaObj.hasSize ||
+        !conteudoObj.hasSize) {
+      return;
+    }
+    final topo = linhaObj.localToGlobal(Offset.zero, ancestor: conteudoObj).dy;
+    final alvo = (_rolagem.offset + topo - 72).clamp(
+      _rolagem.position.minScrollExtent,
+      _rolagem.position.maxScrollExtent,
+    );
+    if ((alvo - _rolagem.offset).abs() < 1) return;
+    unawaited(
+      _rolagem.animateTo(
+        alvo.toDouble(),
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOut,
+      ),
+    );
   }
 
   /// O índice da batida corrente no compasso, para o metrônomo (F3.3). `null`
@@ -247,53 +416,99 @@ class _StudyPageState extends State<StudyPage> {
   Widget build(BuildContext context) {
     final CoreL10n l10n = CoreL10n.of(context);
     final cores = Theme.of(context).colorScheme;
+    final indiceAtivo = _indiceAtivoNaCifra();
+    final segundos = _posicao.inMilliseconds / 1000.0;
+    final trechoAtivo = indiceDoAcordeEm(widget.acordes, segundos);
+    final acordeAtivo = trechoAtivo == null
+        ? null
+        : widget.acordes[trechoAtivo].acorde;
     return Scaffold(
       appBar: AppBar(title: Text('${l10n.studyTitle} · ${widget.titulo}')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          if (_erro != null) Text(_erro!, style: TextStyle(color: cores.error)),
-          _Transporte(
-            l10n: l10n,
-            tocando: _tocando,
-            posicao: _posicao,
-            duracao: _duracao,
-            bpmEfetivo: _bpmEfetivo,
-            cliqueLigado: _cliqueLigado,
-            loopA: _loopA,
-            loopB: _loopB,
-            batidaCorrente: _batidaCorrente,
-            bpm: widget.bpm,
-            time: widget.cifra?.time,
-            aoAlternarPlay: _alternarPlay,
-            aoBuscar: _buscar,
-            aoDefinirBpm: _definirBpm,
-            aoAlternarClique: _alternarClique,
-            aoMarcarA: _marcarLoopA,
-            aoMarcarB: _marcarLoopB,
-            aoLimparLoop: _limparLoop,
-          ),
-          if (widget.acordes.isNotEmpty) ...<Widget>[
-            const SizedBox(height: 12),
-            _FaixaDoAgora(
-              acordes: widget.acordes,
-              posicao: _posicao,
-              l10n: l10n,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                if (_erro != null)
+                  Text(_erro!, style: TextStyle(color: cores.error)),
+                _Transporte(
+                  l10n: l10n,
+                  tocando: _tocando,
+                  posicao: _posicao,
+                  duracao: _duracao,
+                  bpmEfetivo: _bpmEfetivo,
+                  cliqueLigado: _cliqueLigado,
+                  loopA: _loopA,
+                  loopB: _loopB,
+                  batidaCorrente: _batidaCorrente,
+                  contagem: _contagemRestante,
+                  bpm: widget.bpm,
+                  time: widget.cifra?.time,
+                  aoAlternarPlay: _alternarPlay,
+                  aoBuscar: _buscar,
+                  aoDefinirBpm: _definirBpm,
+                  aoAlternarClique: _alternarClique,
+                  aoMarcarA: _marcarLoopA,
+                  aoMarcarB: _marcarLoopB,
+                  aoLimparLoop: _limparLoop,
+                ),
+                if (widget.acordes.isNotEmpty) ...<Widget>[
+                  const SizedBox(height: 8),
+                  _FaixaDoAgora(
+                    acordes: widget.acordes,
+                    posicao: _posicao,
+                    l10n: l10n,
+                  ),
+                ],
+              ],
             ),
-          ],
-          const SizedBox(height: 24),
-          if (widget.cifra != null) ...<Widget>[
-            CifraRenderizada(cifra: widget.cifra!, sistema: _sistema),
-            const SizedBox(height: 24),
-          ],
-          // Fail-loud do que **não** está no produto: o laboratório de stems
-          // saiu do Estudo e o motivo está registrado, não escondido.
-          Text(
-            l10n.studyStemsGap,
-            style: Theme.of(context)
-                .textTheme
-                .bodySmall
-                ?.copyWith(color: cores.onSurfaceVariant),
+          ),
+          const Divider(height: 1),
+          Expanded(
+            child: SizedBox.expand(
+              key: _chaveConteudo,
+              child: SingleChildScrollView(
+                key: const Key('estudo-conteudo'),
+                controller: _rolagem,
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    if (widget.acordes.isNotEmpty) ...<Widget>[
+                      EstudoGuiado(
+                        acordes: _acordesDoEstudo,
+                        acordeAtivo: acordeAtivo,
+                        sistema: _sistema,
+                        tom: widget.cifra?.key,
+                        desenhar: widget.desenhar,
+                      ),
+                      const SizedBox(height: 16),
+                    ],
+                    if (widget.cifra != null) ...<Widget>[
+                      CifraRenderizada(
+                        cifra: widget.cifra!,
+                        sistema: _sistema,
+                        indiceAtivo: indiceAtivo,
+                        chavesDeLinha: _chavesDaLinha,
+                      ),
+                      const SizedBox(height: 24),
+                    ],
+                    // Fail-loud do que **não** está no produto: o laboratório
+                    // de stems saiu do Estudo e o motivo está registrado, não
+                    // escondido.
+                    Text(
+                      l10n.studyStemsGap,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: cores.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
         ],
       ),
@@ -312,6 +527,7 @@ class _Transporte extends StatelessWidget {
     required this.loopA,
     required this.loopB,
     required this.batidaCorrente,
+    required this.contagem,
     required this.bpm,
     this.time,
     required this.aoAlternarPlay,
@@ -332,6 +548,7 @@ class _Transporte extends StatelessWidget {
   final Duration? loopA;
   final Duration? loopB;
   final int? batidaCorrente;
+  final int? contagem;
   final double? bpm;
   final String? time;
   final VoidCallback aoAlternarPlay;
@@ -363,16 +580,36 @@ class _Transporte extends StatelessWidget {
                 time!,
                 style: Theme.of(context).textTheme.labelLarge,
               ),
+            if (contagem != null) ...<Widget>[
+              const SizedBox(width: 16),
+              Text(
+                l10n.studyCountIn,
+                style: Theme.of(context).textTheme.labelLarge,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                '$contagem',
+                key: const Key('estudo-contagem'),
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  color: Theme.of(context).colorScheme.primary,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
           ],
         ),
         Slider(
-          value: posicao.inMilliseconds.clamp(0, total.inMilliseconds).toDouble(),
+          value: posicao.inMilliseconds
+              .clamp(0, total.inMilliseconds)
+              .toDouble(),
           max: total.inMilliseconds > 0 ? total.inMilliseconds.toDouble() : 1,
           onChanged: total.inMilliseconds > 0
               ? (v) => aoBuscar(Duration(milliseconds: v.round()))
               : null,
         ),
-        Row(
+        Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          runSpacing: 4,
           children: <Widget>[
             IconButton(
               iconSize: 40,
@@ -418,7 +655,9 @@ class _Transporte extends StatelessWidget {
               tooltip: l10n.studyClick,
               isSelected: cliqueLigado,
               icon: Icon(cliqueLigado ? Icons.volume_up : Icons.volume_off),
-              onPressed: bpm == null ? null : () => aoAlternarClique(!cliqueLigado),
+              onPressed: bpm == null
+                  ? null
+                  : () => aoAlternarClique(!cliqueLigado),
             ),
           ],
         ),
@@ -475,7 +714,6 @@ String _mmss(Duration d) {
   final segundos = d.inSeconds % 60;
   return '$minutos:${segundos.toString().padLeft(2, '0')}';
 }
-
 
 /// A faixa do **agora × depois**: o acorde que soa e a próxima mudança, lidos
 /// do relatório do motor pelo tempo do player. É a contagem que o dono pediu

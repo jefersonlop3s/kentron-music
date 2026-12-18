@@ -1,0 +1,461 @@
+import 'dart:async';
+
+import 'package:core_l10n/core_l10n.dart';
+import 'package:kentron_app/src/rust/bridge.dart';
+import 'package:kentron_app/src/stage/afinacoes.dart';
+import 'package:kentron_app/src/stage/chord_dictionary_page.dart'
+    show DiagramaDoBraco, desenharDicionario;
+import 'package:kentron_app/src/stage/sistemas_de_notacao.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// O acorde que a cifra já tem, com a posição que o estudo usa para acender e
+/// rolar. `linha` é o índice plano da linha (como o `CifraRenderizada` percorre).
+class MarcaDaCifra {
+  const MarcaDaCifra({
+    required this.indice,
+    required this.linha,
+    required this.acorde,
+  });
+
+  final int indice;
+  final int linha;
+  final String acorde;
+}
+
+/// Todas as marcas de acorde da cifra, na ordem de leitura (seção → linha →
+/// acorde). Serve de régua para alinhar o relatório do motor ao texto.
+List<MarcaDaCifra> achatarMarcasDaCifra(SongDetail cifra) {
+  final marcas = <MarcaDaCifra>[];
+  var linha = 0;
+  for (final secao in cifra.sections) {
+    for (final texto in secao.lines) {
+      for (final mark in texto.chords) {
+        marcas.add(
+          MarcaDaCifra(indice: marcas.length, linha: linha, acorde: mark.chord),
+        );
+      }
+      linha++;
+    }
+  }
+  return marcas;
+}
+
+/// Quantidade de linhas da cifra (cada linha recebe uma chave de rolagem).
+int totalDeLinhasDaCifra(SongDetail cifra) {
+  var total = 0;
+  for (final secao in cifra.sections) {
+    total += secao.lines.length;
+  }
+  return total;
+}
+
+/// Alinha os trechos de tempo do motor aos acordes escritos na cifra.
+///
+/// A marcha é **monotônica**: cada trecho procura a próxima marca igual a partir
+/// da última encontrada; o que não casa fica `null` (a tela não acende nem rola
+/// — abstenção honesta). Devolve uma posição por trecho, na mesma ordem.
+List<int?> alinharAcordesComCifra(
+  List<TrechoAcorde> trechos,
+  SongDetail cifra,
+) {
+  final marcas = achatarMarcasDaCifra(cifra);
+  final resultado = <int?>[];
+  var cursor = 0;
+  for (final trecho in trechos) {
+    final alvo = trecho.acorde.trim();
+    var achou = -1;
+    for (var i = cursor; i < marcas.length; i++) {
+      if (marcas[i].acorde.trim() == alvo) {
+        achou = i;
+        break;
+      }
+    }
+    if (achou < 0) {
+      resultado.add(null);
+      continue;
+    }
+    resultado.add(achou);
+    cursor = achou + 1;
+  }
+  return resultado;
+}
+
+/// Os acordes distintos do relatório, na ordem em que aparecem.
+List<String> acordesDistintos(List<TrechoAcorde> trechos) {
+  final vistos = <String>{};
+  return <String>[
+    for (final trecho in trechos)
+      if (vistos.add(trecho.acorde)) trecho.acorde,
+  ];
+}
+
+const List<String> _tons = <String>[
+  'C',
+  'Db',
+  'D',
+  'Eb',
+  'E',
+  'F',
+  'Gb',
+  'G',
+  'Ab',
+  'A',
+  'Bb',
+  'B',
+];
+
+final RegExp _nota = RegExp(r'^([A-G])([#b]?)(.*)$');
+
+String _transporNota(String nota, int semitons) {
+  final achado = _nota.firstMatch(nota.trim());
+  if (achado == null) return nota;
+  const bases = <String, int>{
+    'C': 0,
+    'D': 2,
+    'E': 4,
+    'F': 5,
+    'G': 7,
+    'A': 9,
+    'B': 11,
+  };
+  final base = bases[achado.group(1)!]!;
+  final acidente = achado.group(2) ?? '';
+  final desvio = acidente == '#' ? 1 : (acidente == 'b' ? -1 : 0);
+  final classe = (base + desvio + semitons) % 12;
+  return '${_tons[(classe + 12) % 12]}${achado.group(3) ?? ''}';
+}
+
+/// Transpõe um acorde (nome + sufixo + baixo opcional) em [semitons].
+///
+/// É o **capotraste** do estudo: com capo em 2, o músico toca a **forma** dois
+/// semitons abaixo do acorde escrito (a gravação não muda de tom). Nome fora do
+/// formato volta como veio — não inventa.
+String transporAcorde(String acorde, int semitons) {
+  if (semitons == 0) return acorde;
+  final partes = acorde.split('/');
+  final principal = _transporNota(partes.first, semitons);
+  if (partes.length == 1) return principal;
+  return '$principal/${_transporNota(partes[1], semitons)}';
+}
+
+/// Os pulsos de uma contagem de um compasso, a partir do `{time}` da cifra.
+///
+/// `4/4` → 4, `3/4` → 3, `6/8` → 6; sem compasso legível → **4 pulsos** para a
+/// contagem (a tela continua sem afirmar compasso — é só a batida da chamada).
+int batidasDaContagem(String? time) {
+  if (time == null) return 4;
+  final numerador = int.tryParse(time.split('/').first.trim());
+  if (numerador == null || numerador < 1 || numerador > 12) return 4;
+  return numerador;
+}
+
+/// Chamada do [desenharDicionario] para os testes herméticos do estudo.
+typedef DesenharAcordes =
+    Future<List<AcordeComPosicoes>> Function(
+      List<String> acordes,
+      List<double> aberturaHz,
+    );
+
+/// O bloco de **estudo guiado**: afinação, capotraste e os diagramas dos acordes
+/// da análise, com o acorde que está soando em destaque.
+class EstudoGuiado extends StatefulWidget {
+  const EstudoGuiado({
+    super.key,
+    required this.acordes,
+    required this.acordeAtivo,
+    required this.sistema,
+    required this.tom,
+    this.desenhar = desenharDicionario,
+  });
+
+  final List<String> acordes;
+  final String? acordeAtivo;
+  final SistemaDeNotacao sistema;
+  final String? tom;
+  final DesenharAcordes desenhar;
+
+  @override
+  State<EstudoGuiado> createState() => _EstudoGuiadoState();
+}
+
+class _EstudoGuiadoState extends State<EstudoGuiado> {
+  int _afinacao = 0;
+  int _capo = 0;
+  List<AcordeComPosicoes>? _desenhados;
+  bool _carregando = false;
+  String? _erro;
+  int _pedido = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _carregar();
+  }
+
+  @override
+  void didUpdateWidget(EstudoGuiado anterior) {
+    super.didUpdateWidget(anterior);
+    if (anterior.acordes != widget.acordes ||
+        anterior.desenhar != widget.desenhar) {
+      _carregar();
+    }
+  }
+
+  /// As formas que vão ao motor: o acorde escrito, a menos do capotraste.
+  List<String> get _formas => <String>[
+    for (final acorde in widget.acordes) transporAcorde(acorde, -_capo),
+  ];
+
+  Future<void> _carregar() async {
+    if (widget.acordes.isEmpty) {
+      setState(() {
+        _desenhados = const <AcordeComPosicoes>[];
+        _carregando = false;
+        _erro = null;
+      });
+      return;
+    }
+    final pedido = ++_pedido;
+    final alvos = kAfinacoes[_afinacao].cordas
+        .map((corda) => corda.hz)
+        .toList();
+    setState(() {
+      _carregando = true;
+      _erro = null;
+      _desenhados = null;
+    });
+    try {
+      final desenhados = await widget.desenhar(_formas, alvos);
+      if (!mounted || pedido != _pedido) return;
+      setState(() => _desenhados = desenhados);
+    } on Object catch (erro) {
+      if (!mounted || pedido != _pedido) return;
+      setState(() => _erro = '$erro');
+    } finally {
+      if (mounted && pedido == _pedido) {
+        setState(() => _carregando = false);
+      }
+    }
+  }
+
+  void _mudouAfinacao(int valor) {
+    if (valor == _afinacao) return;
+    setState(() => _afinacao = valor);
+    _carregar();
+  }
+
+  void _mudouCapo(int valor) {
+    if (valor == _capo) return;
+    setState(() => _capo = valor);
+    _carregar();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = CoreL10n.of(context);
+    final cores = Theme.of(context).colorScheme;
+    if (widget.acordes.isEmpty) return const SizedBox.shrink();
+    final ativo = widget.acordeAtivo?.trim();
+    final desenhados = _desenhados ?? const <AcordeComPosicoes>[];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(
+          l10n.studyGuidedChords,
+          style: Theme.of(context).textTheme.titleSmall,
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 16,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: <Widget>[
+            _Seletor(
+              rotulo: l10n.studyGuidedTuning,
+              filho: DropdownButton<int>(
+                key: const Key('estudo-afinacao'),
+                value: _afinacao,
+                items: <DropdownMenuItem<int>>[
+                  for (var i = 0; i < kAfinacoes.length; i++)
+                    DropdownMenuItem<int>(
+                      value: i,
+                      child: Text(nomeDaAfinacao(l10n, kAfinacoes[i].id)),
+                    ),
+                ],
+                onChanged: (valor) {
+                  if (valor != null) _mudouAfinacao(valor);
+                },
+              ),
+            ),
+            _Seletor(
+              rotulo: l10n.studyCapoTitle,
+              filho: DropdownButton<int>(
+                key: const Key('estudo-capotraste'),
+                value: _capo,
+                items: <DropdownMenuItem<int>>[
+                  DropdownMenuItem<int>(
+                    value: 0,
+                    child: Text(l10n.studyCapoNone),
+                  ),
+                  for (var casa = 1; casa <= 7; casa++)
+                    DropdownMenuItem<int>(
+                      value: casa,
+                      child: Text(l10n.studyCapoFret(casa)),
+                    ),
+                ],
+                onChanged: (valor) {
+                  if (valor != null) _mudouCapo(valor);
+                },
+              ),
+            ),
+          ],
+        ),
+        if (_capo > 0) ...<Widget>[
+          const SizedBox(height: 4),
+          Text(
+            l10n.studyCapoShapeNote,
+            style: Theme.of(
+              context,
+            ).textTheme.bodySmall?.copyWith(color: cores.onSurfaceVariant),
+          ),
+        ],
+        const SizedBox(height: 8),
+        if (_carregando) const LinearProgressIndicator(),
+        if (_erro != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              '${l10n.studyGuidedDiagramsError}: $_erro',
+              style: TextStyle(color: cores.error),
+            ),
+          ),
+        if (desenhados.isNotEmpty)
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                for (var i = 0; i < desenhados.length; i++)
+                  _CartaoDeDiagrama(
+                    original: widget.acordes[i],
+                    forma: _formas[i],
+                    desenhado: desenhados[i],
+                    capo: _capo,
+                    ativo: ativo != null && ativo == widget.acordes[i].trim(),
+                    l10n: l10n,
+                    sistema: widget.sistema,
+                    tom: widget.tom,
+                  ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _Seletor extends StatelessWidget {
+  const _Seletor({required this.rotulo, required this.filho});
+
+  final String rotulo;
+  final Widget filho;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Text(
+          rotulo,
+          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
+        filho,
+      ],
+    );
+  }
+}
+
+class _CartaoDeDiagrama extends StatelessWidget {
+  const _CartaoDeDiagrama({
+    required this.original,
+    required this.forma,
+    required this.desenhado,
+    required this.capo,
+    required this.ativo,
+    required this.l10n,
+    required this.sistema,
+    required this.tom,
+  });
+
+  final String original;
+  final String forma;
+  final AcordeComPosicoes desenhado;
+  final int capo;
+  final bool ativo;
+  final CoreL10n l10n;
+  final SistemaDeNotacao sistema;
+  final String? tom;
+
+  @override
+  Widget build(BuildContext context) {
+    final cores = Theme.of(context).colorScheme;
+    final nome = nomeDoAcorde(original, sistema, tom: tom);
+    final posicao = desenhado.posicoes.isEmpty
+        ? null
+        : desenhado.posicoes.first;
+    return Container(
+      key: ativo ? const Key('estudo-diagrama-ativo') : null,
+      width: 124,
+      margin: const EdgeInsets.only(right: 10),
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: ativo ? cores.primaryContainer : cores.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: ativo ? cores.primary : cores.outlineVariant,
+          width: ativo ? 2 : 1,
+        ),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Text(
+            nome,
+            style: Theme.of(context).textTheme.titleSmall?.copyWith(
+              color: ativo ? cores.onPrimaryContainer : cores.onSurface,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          if (capo > 0)
+            Text(
+              l10n.studyCapoShape(nomeDoAcorde(forma, sistema, tom: null)),
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: ativo
+                    ? cores.onPrimaryContainer
+                    : cores.onSurfaceVariant,
+              ),
+            ),
+          const SizedBox(height: 4),
+          if (posicao != null)
+            DiagramaDoBraco(posicao: posicao, largura: 100, altura: 118)
+          else
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 28),
+              child: Text(
+                l10n.dicionarioAbstain(
+                  desenhado.motivo ?? l10n.afinacaoAbstain,
+                ),
+                textAlign: TextAlign.center,
+                style: Theme.of(
+                  context,
+                ).textTheme.labelSmall?.copyWith(color: cores.onSurfaceVariant),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}

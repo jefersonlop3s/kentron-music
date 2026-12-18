@@ -47,4 +47,51 @@ void main() {
       reason: 'acordes e letra sem quebra própria',
     );
   });
+
+  testWidgets(
+    'destaca o acorde ativo na coluna certa e aceita chave de linha',
+    (tester) async {
+      const cifra = SongDetail(
+        title: 'Teste',
+        sections: <SongSection>[
+          SongSection(
+            name: 'Refrão',
+            lines: <SongLine>[
+              SongLine(
+                text: 'quando nada tem razao',
+                chords: <ChordMark>[
+                  ChordMark(position: 0, chord: 'G'),
+                  ChordMark(position: 7, chord: 'C'),
+                  ChordMark(position: 11, chord: 'D'),
+                ],
+              ),
+            ],
+          ),
+        ],
+        core: 'teste',
+      );
+      final chaves = <GlobalKey>[GlobalKey()];
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: CifraRenderizada(
+              cifra: cifra,
+              indiceAtivo: 1,
+              chavesDeLinha: chaves,
+            ),
+          ),
+        ),
+      );
+      final texto = tester
+          .widgetList<Text>(find.byType(Text))
+          .firstWhere((t) => t.textSpan?.toPlainText() == 'G      C   D');
+      final destaque = (texto.textSpan! as TextSpan).children!
+          .whereType<TextSpan>()
+          .where((s) => s.text == 'C')
+          .single;
+      expect(destaque.style?.backgroundColor, isNotNull);
+      expect(destaque.style?.fontWeight, FontWeight.bold);
+      expect(chaves.single.currentContext, isNotNull);
+    },
+  );
 }
