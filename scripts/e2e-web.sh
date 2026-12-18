@@ -2,10 +2,10 @@
 # Prova de fumaca em navegador real do alvo web (ADR-0004, R1-B/R1-C).
 #
 # Sobe o build web, espera a ponte wasm responder e percorre o que o alvo web
-# entrega hoje: inicio -> bootstrap da projecao por URL -> etapa 1 da importacao.
-# O leitor/biblioteca dependem de std::fs, que o wasm32-unknown-unknown nao tem
-# (GAP registrado no PENDING); o clipboard do link de projecao so volta a ser
-# testado quando houver um caminho web para abrir a cifra sem disco.
+# entrega hoje: inicio -> bootstrap da projecao por URL -> leitura por URL
+# (`?cifra=`, sem disco) + copiar link de projecao -> etapa 1 da importacao.
+# A Biblioteca e a gravacao dependem de std::fs, que o wasm32-unknown-unknown
+# nao tem (GAP no PENDING).
 #
 # Uso: scripts/e2e-web.sh [porta]
 # Requisitos: Flutter no PATH (ou ~/development/flutter), node/npx, python3.
@@ -66,6 +66,7 @@ const browser = await chromium.launch();
 const ctx = await browser.newContext({
   locale: 'pt-BR', viewport: { width: 1280, height: 800 },
 });
+await ctx.grantPermissions(['clipboard-read', 'clipboard-write']);
 const page = await ctx.newPage();
 page.on('pageerror', (e) => erros.push(e.message));
 const esperar = async (p) => {
@@ -90,7 +91,22 @@ p2.on('pageerror', (e) => erros.push(e.message));
 await p2.goto(`${BASE}?projecao=${b64}`, { waitUntil: 'load' });
 await esperar(p2);
 await naoBranca(p2, 'bootstrap-url');
-// 3. O fluxo da importação (etapa 1) abre pelo botão do Início.
+// 3. Leitura por URL (`?cifra=`): abre o leitor direto com a cifra em memória,
+//    sem Biblioteca nem disco (ADR-0055; caminho que o web entrega hoje).
+const p3 = await ctx.newPage();
+p3.on('pageerror', (e) => erros.push(e.message));
+await p3.goto(`${BASE}?cifra=${b64}`, { waitUntil: 'load' });
+await esperar(p3);
+await naoBranca(p3, 'leitor-url');
+// 3b. O botão de copiar link de projeção (ícone de corrente) funciona sobre o
+//     leitor aberto por URL, sem depender de disco.
+await p3.mouse.click(1215, 27);
+await p3.waitForTimeout(800);
+const linkCopiado = await p3.evaluate(() => navigator.clipboard.readText());
+if (!linkCopiado.includes(`projecao=${b64}`)) {
+  falhas.push(`clipboard sem link de projeção esperado: ${linkCopiado.slice(0, 120)}`);
+}
+// 4. O fluxo da importação (etapa 1) abre pelo botão do Início.
 await page.mouse.click(640, 525);
 await page.waitForTimeout(1800);
 await naoBranca(page, 'importacao');

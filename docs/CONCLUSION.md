@@ -1,5 +1,9 @@
 # Conclusões · Kentron Music Hub
 
+## e2e-web: leitor por URL (`?cifra=`) e copiar link de projeção no navegador (2026-12-18)
+
+**Status:** 🟢 **provado em Chromium/Playwright.** `scripts/e2e-web.sh` abre `?cifra=<base64url>` (rota `cifraDaUrl`), confere captura não branca (`leitor-url.png`) e clica o botão de copiar link de projeção; o clipboard contém `?projecao=<b64>`. Wasm recompilado; `falhas: []`. O que segue aberto no web é só `std::fs` (Biblioteca/gravação/FS virtual OPFS) e ONNX (abstém no wasm).
+
 ## F5.1: caixa de cifras da âncora persistida em disco (2026-12-18)
 
 **Status:** 🟢 **entregue no nativo; no web sem FS segue só em memória.** A `CaixaDeCifras` ganhou retrato JSON (`paraJson`/`deJson`, validando forma e devolvendo `null` para arquivo corrompido), e o `BandaNoApp` grava `<biblioteca>/.banda_caixa.json` a cada mudança, recarrega ao restaurar a âncora e ao sucessor assumir; o arquivo é apagado ao sair/encerrar/ser superada. **Provas:** `caixa_da_banda_em_disco_test.dart` e `cifras_na_banda_test.dart` (reinício com `restaurar()` preserva id, numeração e conteúdo; sucessor grava o retrato em disco); `flutter analyze` limpo. Detalhe no [insight](insights/2026-12-18-f5-1-caixa-de-cifras-persistida-em-disco.md).

@@ -13,7 +13,7 @@
 
 - **Bloqueio medido:** `web/pkg` era de 2026-11-20 e não casava com os bindings; `build-web` falhava em `ort-sys@2.0.0-rc.15: no prebuilt binaries available for target wasm32-unknown-unknown`; mesmo com wasm novo, o app web ficava branco (`pageerror: Error`) porque `main()` lia `ajustes.json` com `dart:io` (`File.existsSync` → UnsupportedError) em `carregarIdioma()`.
 - **Correção:** `ort` virou dependência só de alvo não-wasm; `identidade_descritor`, `stems_onnx` e `pitch_polifonico` mantêm as partes puras e ganham stubs de abstenção no wasm (`Err("… indisponível no alvo web")`); os loaders de `ajustes.json` (`idioma`, `sistema`, `acidentes`, `aceitar_da_banda`, `preferencias_do_estudo`, `preferencias_da_partitura`) retornam padrão/no-op com `kIsWeb`; `cargo +nightly -Z build-std=std,panic_abort check -p kentron_ffi --release --target wasm32-unknown-unknown` passa sem avisos e `flutter_rust_bridge_codegen build-web … --release` gera `web/pkg` (1,8 MB).
-- **E2E web:** `scripts/e2e-web.sh` agora confere a frescura do wasm contra a ponte/bindings e prova em Chromium/Playwright: início, bootstrap `?projecao=` (OBS/segunda tela) e etapa 1 da importação, com capturas não brancas e `falhas: []`. O passo antigo "Abrir cifra → copiar link" saiu porque o leitor/biblioteca dependem de `std::fs`, que o `wasm32-unknown-unknown` não tem ("operation not supported on this platform"): o GAP residual do web é o filesystem (FS virtual JS/OPFS ou rota de leitura por URL); o clipboard do link só volta à prova quando isso existir.
+- **E2E web:** `scripts/e2e-web.sh` agora confere a frescura do wasm contra a ponte/bindings e prova em Chromium/Playwright: início, bootstrap `?projecao=` (OBS/segunda tela) e etapa 1 da importação, com capturas não brancas e `falhas: []`. O passo antigo "Abrir cifra → copiar link" saiu porque o leitor/biblioteca dependem de `std::fs`, que o `wasm32-unknown-unknown` não tem ("operation not supported on this platform"): o GAP residual do web é o filesystem (FS virtual JS/OPFS ou rota de leitura por URL); o clipboard do link só volta à prova quando isso existir. **Atualizado em 2026-12-18 (item 3):** a rota `?cifra=<base64url>` abre o leitor sem disco e o `scripts/e2e-web.sh` voltou a provar leitura + clipboard (ícone de corrente copia `?projecao=<b64>`), com `leitor-url.png` não branca e `falhas: []`; Biblioteca/gravação por FS virtual/OPFS seguem o que falta no web.
 
 ## Provas
 
@@ -25,7 +25,7 @@
 ## Limites / próximos
 
 - Paginação de Biblioteca/Agenda (a outra metade do insight de 2026-12-10) segue aberta.
-- Web: sem `std::fs`; Biblioteca/leitor/gravação e clipboard do leitor fora do alvo até FS web; ONNX abstém no wasm; o build-web exige nightly+rust-src.
+- Web: sem `std::fs`; Biblioteca/gravação e FS virtual/OPFS fora do alvo (leitura por URL e clipboard do link provados em 2026-12-18); ONNX abstém no wasm; o build-web exige nightly+rust-src.
 - O modo `emEtapas: false` é costura de teste; o produto usa o fluxo.
 
 ## Referências
