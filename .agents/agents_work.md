@@ -36,6 +36,15 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🟢 Concluído recentemente
 
+### opencode/inicio-com-dados — Início com widgets da Biblioteca e da Agenda (ADR-0056) (CONCLUÍDO)
+- **Início**: 2026-12-18 15:12 (UTC) · **Última atualização**: 2026-12-18 15:58 (UTC)
+- **Repositórios**: app-music (`main` = `5c046cf`) · **Branches**: `opencode/inicio-com-dados` (integrada por fast-forward em `5c046cf`; removida com `git branch -d`) · **Worktrees**: nenhum
+- **Demanda**: dono: "A página inicial, quando houver biblioteca, agendas, devem mostrar widgets destes e não apenas o botão importar áudio".
+- **Entregue**: `5c046cf` `HomePage` stateful lê `listarBiblioteca`/`listarAgenda` (injetáveis); com obras, seção **Biblioteca** (contagem `setlistSongCount`, até 3 obras com monograma/título/artista·BPM·tom/marca de áudio, botão Abrir biblioteca); com eventos, seção **Agenda** (contagem `homeAgendaSummary`, até 2 eventos com data dd/MM, tipo, `n músicas`, participantes, botão Abrir agenda); com dados a saudação fica compacta e Importar áudio vira `OutlinedButton`; sem dados o herói/cartão atuais ficam idênticos (golden `tela_inicio.png` inalterado; novo `tela_inicio_dados.png` 390×844). Falha por seção fail-loud (`home-erro-*`) com motivo e Tentar novamente que recarrega mantendo a outra seção. ARBs `homeLibraryLoadFailed`, `homeAgendaLoadFailed`, `homeLibraryOpen`, `homeAgendaOpen`, `homeAgendaSummary` pt/en/es; ADR-0056, ADR-INDEX (próximo 0057), PENDING, CHANGELOG, CONCLUSION e insight.
+- **Validação**: `scripts/ci-local.sh` completo verde (Flutter **958 verdes/6 pulados**, Rust, licenças, ARBs/l10n, docs e APK debug arm64); `flutter analyze` limpo; `home_page_test.dart` (5) e retratos (novo `tela_inicio_dados.png` estável); mutações (4ª obra no resumo, retry vazio) reprovam; `scripts/e2e-web.sh` verde.
+- **Aberto / limites**: resumo (3 obras/2 eventos, sem filtro/ordenação); releitura por abertura, sem puxar-para-atualizar; no web sem `std::fs` a Início mostra os cartões de falha (ADR-0055); `main()` mantém abrir a Biblioteca quando há acervo; físicos/LAN em N-4/D2.
+- **Status**: concluído · **PRs**: nenhum.
+
 ### opencode/importacao-etapas-e-wasm — Importação em 5 etapas (ADR-0054) e wasm/web desbloqueado (ADR-0055) (CONCLUÍDO)
 - **Início**: 2026-12-18 14:42 (UTC) · **Última atualização**: 2026-12-18 15:05 (UTC)
 - **Repositórios**: app-music (`main` = `489b1cf`) · **Branches**: `opencode/importacao-etapas-e-wasm` (integrada por fast-forward em `489b1cf`; removida com `git branch -d`) · **Worktrees**: nenhum
