@@ -27,14 +27,16 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+## 🟢 Concluído recentemente
+
 ### cline/1dce1 — Trilha 1: o compasso no leitor (mostrar/perguntar/gravar)
 - **Início**: 2026-11-26 21:09 (UTC) · **Última atualização**: 2026-11-29 20:27 (UTC)
 - **Repositórios**: `kentron-music` (`main` = `505ff65`) · **Branches**: `cline/1dce1` (**apagada**) · **Worktrees**: `~/.cline/worktrees/1dce1/app-music` (**removido**)
 - **Demanda**: continuidade da sessão do compasso — o campo `{time: ...}` já sobrevive ao round-trip no núcleo (teste `o_compasso_escolhido_sobrevive_ao_round_trip`) e o `SongReaderPage` já **mostra** o `time` quando ele vem (`b6a9864`). Falta **perguntar quando ele não vem decidido** e **gravar** a escolha, com o teste de Flutter que prova a pergunta.
 - **Paths sob edição**: nenhum (nunca iniciado)
 - **Status**: **encerrada pelo dono em 2026-11-29 — "não trabalharemos daqui"**; a demanda **segue aberta** e foi **liberada para outra sessão** (folha de decisões, item 12, 2026-11-27). · **PRs**: —
+- **ENCERRADA — não está em andamento.** **Correção em 2026-12-18 23:29 (UTC), a pedido do dono:** esta entrada não é trabalho em andamento. O projeto nasceu com o Cline (DeepSeek) e tudo o que aquela sessão fez já está na `main`; a branch e o worktree não existem mais. O que sobra da demanda **não tem dono ativo**: o `SongReaderPage` já **mostra** o `time` (`song_reader_page.dart`), mas a **pergunta** e a **gravação** da escolha do compasso seguem abertas no `docs/PENDING.md` (item "O lado do app da leitura do compasso"). Quem pegar esse item abre entrada nova.
 
-## 🟢 Concluído recentemente
 
 ### opencode/importar-m4a-tags-e-web-url — M4A iTunes/MP4, leitura web por URL e teclado simulado no editor (CONCLUÍDO)
 - **Início**: 2026-12-18 23:10 (UTC) · **Última atualização**: 2026-12-18 23:26 (UTC)
