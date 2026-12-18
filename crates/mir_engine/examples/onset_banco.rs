@@ -12,7 +12,9 @@
 //!    (a nota já está soando; o que oscila é o volume, não o ataque);
 //! 3. **subida lenta** — pad que sobe em 400 ms: onset no **início** da subida;
 //! 4. **silêncio** — nada: **nenhum** onset;
-//! 5. **percussão** — golpes curtos: um onset por golpe.
+//! 5. **percussão** — golpes curtos: um onset por golpe;
+//! 6. **release** — a soltura da nota (200 ms descendo ao silêncio) **não** é
+//!    onset: sobe 400 ms, sustenta e cai; só o início da subida conta.
 //!
 //! **Borda do arquivo não é onset.** Uma nota que já está soando na amostra 0
 //! não tem subida observável — o envelope começa cheio. Reportá-la exigiria uma
@@ -116,6 +118,30 @@ fn piano_com_pedal() -> Audio {
     audio(amostras)
 }
 
+/// Duas notas de 3 s: silêncio, subida de 400 ms, sustentação de 1 s, release
+/// de 200 ms e silêncio — o mesmo pad que antes reportava a soltura como onset.
+/// Devem sair **dois** onsets (o início de cada subida), nunca o release.
+fn pad_com_release() -> Audio {
+    let s = senoide(220.0);
+    let amostras = (0..(TAXA as f32 * 6.0) as usize)
+        .map(|i| {
+            let t = i as f32 / TAXA as f32;
+            let local = t % 3.0;
+            let env = if (0.0..0.4).contains(&local) {
+                local / 0.4
+            } else if (0.4..1.4).contains(&local) {
+                1.0
+            } else if (1.4..1.6).contains(&local) {
+                (1.6 - local) / 0.2
+            } else {
+                0.0
+            };
+            0.3 * env * s(i)
+        })
+        .collect();
+    audio(amostras)
+}
+
 /// Silêncio digital.
 fn silencio() -> Audio {
     audio(vec![0.0; (TAXA as f32 * 2.0) as usize])
@@ -143,7 +169,7 @@ fn percussao() -> Audio {
 const TOLERANCIA_S: f32 = 0.10;
 
 fn main() {
-    let casos: [(&str, Audio, Vec<f32>); 7] = [
+    let casos: [(&str, Audio, Vec<f32>); 8] = [
         (
             "decaimento/legato (0,5 s emendados)",
             decaimento_legato(),
@@ -164,6 +190,11 @@ fn main() {
             "piano com pedal (nível entre notas em 75%)",
             piano_com_pedal(),
             vec![0.5, 1.0, 1.5, 2.0, 2.5],
+        ),
+        (
+            "pad com release (subida 400 ms, soltura 200 ms)",
+            pad_com_release(),
+            vec![0.0, 3.0],
         ),
         ("silêncio", silencio(), vec![]),
         (

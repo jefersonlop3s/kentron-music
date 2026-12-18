@@ -34,8 +34,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     .retencao_2000ms
                     .map_or("—".to_owned(), |v| format!("{v:.2}"));
                 println!(
-                    "   {:7.2}s  ret100 {:.2}  ret300 {:.2}  ret1s {r1:>4}  ret2s {r2:>4}  ataque {:4.0} ms  {:?}",
-                    n.inicio_s, n.retencao_100ms, n.retencao_300ms, n.ataque_ms, n.classe
+                    "   {:7.2}s  ret100 {:.2}  ret300 {:.2}  ret1s {r1:>4}  ret2s {r2:>4}  ataque {:>4} ms  {:?}",
+                    n.inicio_s,
+                    n.retencao_100ms,
+                    n.retencao_300ms,
+                    n.ataque_ms.map_or("None".to_owned(), |v| format!("{v:.0}")),
+                    n.classe
                 );
             }
         }

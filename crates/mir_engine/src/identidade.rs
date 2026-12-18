@@ -28,6 +28,7 @@
 //! O que ele **não** faz em nenhum caso: separar o mix. O envelope descreve uma
 //! fonte; num mix ele mede a mistura.
 
+use crate::ataque::Envelope;
 use crate::wav::Audio;
 
 /// Passo do envelope, em segundos. 10 ms — a mesma resolução da medição das
@@ -116,8 +117,10 @@ pub struct Nota {
     pub retencao_1000ms: Option<f32>,
     /// RMS em +2000 ms / pico. `None` quando falta cauda.
     pub retencao_2000ms: Option<f32>,
-    /// Tempo do piso (10% do pico) até o pico, em ms.
-    pub ataque_ms: f32,
+    /// Tempo de subida 10%→90% do pico, medido pelo envelope do módulo
+    /// [`crate::ataque`], em ms. `None` quando o ponto de 10% não está na
+    /// janela (a nota já soava ou não há subida mensurável).
+    pub ataque_ms: Option<f32>,
     /// Classe decidida (ou [`Classe::Indefinido`]).
     pub classe: Classe,
 }
@@ -262,6 +265,15 @@ fn notas_internas(audio: &Audio, apenas_isoladas: bool) -> Vec<Nota> {
         ataques.push((instante, bruto));
     }
 
+    // A única implementação de ataque (10%→90%, envelope de 0,67 ms) fica em
+    // `crate::ataque`; aqui só se aplica por nota, com o pico limitado ao
+    // próximo onset para a nota seguinte não entrar na janela. A conta inline
+    // anterior (quadro de 10 ms, "ainda subia" partindo do pico) dava 0 ms em
+    // todo material real porque, numa nota de ataque curto, o pico já está
+    // decaindo no quadro seguinte — exatamente o defeito que o registro de
+    // 2026-12-09 leu como "o ataque não separa 1a de 1b". Corrigido em
+    // 2026-12-18: piano ~17 ms, pad ~113 ms, tonewheel ~482 ms (medido).
+    let env_ataque = Envelope::novo(audio);
     let mut saida = Vec::new();
     for (indice_onset, (inicio_ataque_s, pico_novidade)) in ataques.iter().copied().enumerate() {
         if apenas_isoladas {
@@ -295,27 +307,11 @@ fn notas_internas(audio: &Audio, apenas_isoladas: bool) -> Vec<Nota> {
         let ret1000 = (pico_idx + a1000 < env.len()).then(|| env[pico_idx + a1000] / pico);
         let ret2000 = (pico_idx + a2000 < env.len()).then(|| env[pico_idx + a2000] / pico);
 
-        // Ataque: do último quadro em que o envelope estava em 10% do pico **e
-        // ainda subia**, limitado a 250 ms.
-        //
-        // O "ainda subia" é o que separa ataque de sustain. Sem ele, uma nota
-        // que **já está soando** (pedal, órgão, qualquer envelope plano) faz a
-        // busca voltar até o limite e lê **250 ms de ataque em tudo** — medido
-        // em 2026-12-09: o piano com pedal caía em 1b e um teclado de envelope
-        // plano também. O limite de 250 ms existe porque, sem ele, a nota que
-        // soa sobre o sustain da anterior faz a busca voltar segundos (medido
-        // em 2026-12-08: 7.860 ms no piano legato do SampleTank).
-        const SUBIDA_MIN_QUADRO: f32 = 0.005;
-        let limite = (0.25 / PASSO_S) as usize;
-        let inicio_busca = pico_idx.saturating_sub(limite);
-        let mut antes = pico_idx;
-        while antes > inicio_busca
-            && env[antes] > 0.1 * pico
-            && env[antes] < env[antes + 1] * (1.0 - SUBIDA_MIN_QUADRO)
-        {
-            antes -= 1;
-        }
-        let ataque_ms = (pico_idx - antes) as f32 * PASSO_S * 1000.0;
+        // Ataque por nota: 10%→90% do envelope, com o pico limitado ao início
+        // da próxima nota (ou 1,2 s, o teto do módulo `ataque`).
+        let proximo_inicio = ataques.get(indice_onset + 1).map(|(t, _)| *t);
+        let fim_ataque = proximo_inicio.map_or(inicio_ataque_s + 1.2, |t| t);
+        let ataque_ms = env_ataque.ataque_ate(inicio_ataque_s, fim_ataque);
 
         saida.push(Nota {
             inicio_s: inicio_ataque_s,
@@ -420,14 +416,17 @@ mod tests {
     }
 
     #[test]
-    fn ataque_nao_volta_alem_de_250_ms() {
-        // Nota que soa sobre o sustain de outra: a busca do piso de 10% não pode
-        // voltar segundos (medido no SampleTank legato, 2026-12-08).
+    fn ataque_fica_no_limite_da_janela() {
+        // Ataque é 10%→90% num envelope de 0,67 ms com teto de 1,2 s e o pico
+        // limitado ao próximo onset (medido em 2026-12-18); a busca não volta
+        // segundos como a tentativa por quadro de 10 ms (2026-12-08).
         let audio = audio_de(3.0, |t| {
             0.4 * (0.6 + 0.4 * (t * 3.0).sin()) * (2.0 * std::f32::consts::PI * 261.6 * t).sin()
         });
         for n in notas(&audio) {
-            assert!(n.ataque_ms <= 250.0, "ataque fora do limite: {n:?}");
+            if let Some(ms) = n.ataque_ms {
+                assert!(ms <= 1200.0 + 1.0, "ataque fora do limite: {n:?}");
+            }
         }
     }
 
@@ -648,6 +647,41 @@ mod tests {
     }
 
     #[test]
+    fn ataque_lento_do_pad_vira_teclado_sustentado() {
+        // A 1b deixa de ser inalcançável prática: o pad com subida linear de
+        // 400 ms mede ~320 ms pelo único ataque (10%→90%) e cai em 1b.
+        let taxa = 44_100u32;
+        let n = (taxa as f32 * 8.0) as usize;
+        let amostras = (0..n)
+            .map(|i| {
+                let t = i as f32 / taxa as f32;
+                let local = t % 2.0;
+                let env = if local < 0.4 {
+                    local / 0.4
+                } else if local < 1.5 {
+                    1.0
+                } else {
+                    0.0
+                };
+                0.3 * env * (2.0 * std::f32::consts::PI * 220.0 * t).sin()
+            })
+            .collect::<Vec<f32>>();
+        let audio = Audio {
+            metadados: HashMap::new(),
+            taxa,
+            canais: 1,
+            amostras,
+        };
+        let v = familia(&audio);
+        assert!(
+            (v.ataque_ms - 320.0).abs() < 60.0,
+            "ataque do pad devia ser ~320 ms: {:.0} ms",
+            v.ataque_ms
+        );
+        assert_eq!(v.familia, Familia::TecladoSustentado);
+    }
+
+    #[test]
     fn vibrato_vira_corda_mesmo_com_ataque_limpo() {
         let v = familia(&tom(3.0, 0.35, 60.0, 5.5, 0.0));
         assert!(
@@ -747,7 +781,8 @@ pub struct Veredito {
     pub modulacao: f32,
     /// Retenção de RMS em 300 ms, mediana.
     pub retencao: f32,
-    /// Tempo de subida do envelope (10%→pico), mediana, limitado a 250 ms.
+    /// Tempo de subida do envelope (10%→90%), mediana das notas com ataque
+    /// mensurável; 0 quando nenhuma nota tem medida.
     pub ataque_ms: f32,
 }
 
@@ -910,17 +945,12 @@ fn medir_features(audio: &Audio) -> Option<(f32, f32, f32, f32)> {
         if fim_ataque > pico + 32 {
             ataques.push(flatness(&audio.amostras[pico..fim_ataque], audio.taxa));
         }
-        // Tempo de subida: vem do envelope por quadro da própria nota, que já
-        // é medido em [`notas_internas`] com o piso de 10% e o limite de 250 ms.
-        //
-        // **A implementação anterior media isto amostra a amostra** — comparava
-        // `amostras[antes] > 0,1 × amostras[pico]`, ou seja, **uma** amostra com
-        // outra, e como uma senoide cruza o zero, a busca parava no primeiro
-        // passo: dava **0 ms em qualquer nota**, inclusive no órgão (579 ms). A
-        // regra `ataque_ms >= ATAQUE_LENTO_MS` nunca disparava, e um órgão com
-        // vibrato caía em `Corda` pelo ramo da modulação — com o teclado mutado
-        // por engano (medido em 2026-12-09).
-        ataques_ms.push(nota.ataque_ms);
+        // Tempo de subida: a implementação única de `ataque` (10%→90% por
+        // quadro) medida em [`notas_internas`]. Só notas com subida mensurável
+        // entram na mediana: `None` não vira 0 e não inventa ataque curto.
+        if let Some(a) = nota.ataque_ms {
+            ataques_ms.push(a);
+        }
         if let Some(m) = modulacao_da_nota(audio, pico) {
             modulacoes.push(m);
         }

@@ -17,8 +17,10 @@ use crate::wav::Audio;
 const JANELA: usize = 256;
 /// Salto entre quadros (0,67 ms a 48 kHz).
 const SALTO: usize = 32;
-/// Quanto procurar antes do primeiro quadro de 90%, em segundos.
+/// Quanto procurar antes do primeiro quadro de 90% no ataque global, em s.
 const ANTES_S: f32 = 1.2;
+/// Quanto o onset detectado pode atrasar em relação ao primeiro 10% da nota.
+const PRE_ROLAGEM_S: f32 = 0.05;
 
 /// Envoltória de RMS em quadros centrados (zero-padding), reaproveitável.
 ///
@@ -95,13 +97,21 @@ impl Envelope {
     /// Ataque de uma nota que começa em `inicio_s`, com o pico procurado **só
     /// até `fim_s`** (o próximo onset): sem esse limite, a janela de 1,2 s
     /// alcança a nota seguinte e o ataque medido é o dela.
+    ///
+    /// O ponto de 10% é procurado só a partir de uma pré-rolagem curta
+    /// ([`PRE_ROLAGEM_S`]), nunca 1,2 s antes do onset: numa nota que soa sobre
+    /// a cauda da anterior, o único quadro abaixo de 10% pode estar 1,2 s atrás
+    /// e o ataque lido vira o de outra nota (medido em 2026-12-18: o pad de
+    /// 120 s dava 688 ms em notas isoladas de 113 ms). Nota que já soa acima de
+    /// 10% do pico não tem ataque mensurável (`None`), em vez de um número
+    /// inventado.
     #[must_use]
     pub fn ataque_ate(&self, inicio_s: f32, fim_s: f32) -> Option<f32> {
         let i0 = (inicio_s.max(0.0) * self.quadros_por_segundo()) as usize;
         if i0 >= self.rms.len() {
             return None;
         }
-        let fim = fim_s.max(inicio_s + 0.05).min(inicio_s + 1.2);
+        let fim = fim_s.max(inicio_s + 0.05).min(inicio_s + 1.0);
         let limite = ((fim * self.quadros_por_segundo()) as usize).min(self.rms.len());
         let pico = self.rms[i0..limite.max(i0 + 1)]
             .iter()
@@ -110,7 +120,7 @@ impl Envelope {
         if pico <= f32::EPSILON {
             return None;
         }
-        self.ataque_com_pico(i0, pico)
+        self.ataque_com_pico(i0, pico, limite, PRE_ROLAGEM_S)
     }
 
     fn ataque_apos(&self, i0: usize) -> Option<f32> {
@@ -118,14 +128,16 @@ impl Envelope {
         if pico <= f32::EPSILON {
             return None;
         }
-        self.ataque_com_pico(i0, pico)
+        // No ataque global (o do início do arquivo) a janela longa é o que
+        // encontra o swell antes do primeiro 90%, como documentado no módulo.
+        self.ataque_com_pico(i0, pico, self.rms.len(), ANTES_S)
     }
 
     /// Devolve 10–90% em ms dado o pico, procurando o primeiro quadro que o cruza.
-    fn ataque_com_pico(&self, i0: usize, pico: f32) -> Option<f32> {
-        let i90 = (i0..self.rms.len()).find(|&i| self.rms[i] >= 0.9 * pico)?;
-        let antes = (ANTES_S * self.quadros_por_segundo()) as usize;
-        let ini = i90.saturating_sub(antes).max(i0.saturating_sub(antes));
+    fn ataque_com_pico(&self, i0: usize, pico: f32, limite: usize, antes_s: f32) -> Option<f32> {
+        let i90 = (i0..limite.max(i0 + 1)).find(|&i| self.rms[i] >= 0.9 * pico)?;
+        let antes = (antes_s * self.quadros_por_segundo()) as usize;
+        let ini = i0.saturating_sub(antes);
         let i10 = (ini..=i90).rev().find(|&i| self.rms[i] <= 0.1 * pico)?;
         Some((i90 - i10) as f32 * SALTO as f32 / self.taxa as f32 * 1000.0)
     }
@@ -192,6 +204,89 @@ pub(crate) mod testes {
     #[test]
     fn silencio_nao_tem_ataque() {
         assert_eq!(ataque_ms(&audio(vec![0.0; 4096], 48_000)), None);
+    }
+
+    #[test]
+    fn subida_linear_de_400_ms_mede_320() {
+        // Rampa linear de 400 ms: 10% em 40 ms, 90% em 360 ms -> 320 ms.
+        let taxa = 48_000u32;
+        let n = (1.5 * taxa as f32) as usize;
+        let amostras: Vec<f32> = (0..n)
+            .map(|i| {
+                let t = i as f32 / taxa as f32;
+                let env = (t / 0.4).clamp(0.0, 1.0);
+                0.5 * env * (2.0 * std::f32::consts::PI * 261.63 * t).sin()
+            })
+            .collect();
+        let medido = ataque_ms(&audio(amostras, taxa)).expect("rampa de 400 ms");
+        assert!(
+            (medido - 320.0).abs() < 25.0,
+            "rampa de 400 ms devia medir ~320 ms, mediu {medido:.1} ms"
+        );
+    }
+
+    /// Ataque nas três capturas que o item de 2026-12-09 pedia (piano, pad de
+    /// 120 s e tonewheel). O piano ataca em ~9 ms; o pad e o tonewheel, que têm
+    /// tremolo/notas sobrepostas, **não** mostram ataque lento mensurável
+    /// (medido em 2026-12-18: zero medidas no pad, 28 ms no tonewheel) — o que
+    /// mantém a refutação do 1b por ataque (não existe swell lento nestes
+    /// arquivos; os 436–482 ms que a busca de 1,2 s para trás devolvia eram a
+    /// cauda da nota anterior/tremolo, não a subida).
+    ///
+    /// Rodar com:
+    /// `cargo test -p mir_engine ataque_nas_capturas -- --ignored --nocapture`
+    #[test]
+    #[ignore = "depende de ~/Music/kentron-amostras/capturas"]
+    fn ataque_nas_capturas() {
+        let base = std::path::Path::new(&std::env::var("HOME").expect("HOME"))
+            .join("Music/kentron-amostras");
+        let casos: [(&str, &str, bool); 3] = [
+            (
+                "captura_piano_extremos_digital.wav",
+                "captura_piano_extremos_digital.wav",
+                true,
+            ),
+            (
+                "pad_strings_youtube_120s.wav",
+                "capturas/pad_strings_youtube_120s.wav",
+                false,
+            ),
+            (
+                "orgao_tonewheel_longa.wav",
+                "capturas/orgao_tonewheel_longa.wav",
+                false,
+            ),
+        ];
+        for (nome, rel, espera_lento) in casos {
+            let audio = crate::wav::ler_arquivo(&base.join(rel)).expect("ler captura");
+            let notas = crate::identidade::notas_isoladas(&audio);
+            let medidas: Vec<f32> = notas.iter().filter_map(|n| n.ataque_ms).collect();
+            let mut ordenadas = medidas.clone();
+            ordenadas.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+            let mediana = ordenadas.get(ordenadas.len() / 2).copied().unwrap_or(0.0);
+            println!(
+                "{nome}: {} notas · {} com ataque mensurável · mediana {:.1} ms · medidas {:?}",
+                notas.len(),
+                medidas.len(),
+                mediana,
+                ordenadas
+                    .iter()
+                    .map(|v| v.round() as i32)
+                    .collect::<Vec<_>>()
+            );
+            if espera_lento {
+                assert!(
+                    medidas.len() >= 10 && mediana < 50.0,
+                    "{nome}: piano devia ter ataque rápido, mediana {mediana:.1} ms em {} medidas",
+                    medidas.len()
+                );
+            } else {
+                assert!(
+                    medidas.iter().all(|&ms| ms < 200.0),
+                    "{nome}: não devia alcançar o limiar de ataque lento (200 ms), veio {medidas:?}"
+                );
+            }
+        }
     }
 
     /// Prova no material real de referência (2026-12-04). Rodar com:
