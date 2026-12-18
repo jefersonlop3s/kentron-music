@@ -36,6 +36,15 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🟢 Concluído recentemente
 
+### opencode/estudo-guiado — ADR-0044: estudo guiado (acorde ativo, diagramas, auto-rolagem e contagem) (CONCLUÍDO)
+- **Início**: 2026-12-18 02:05 (UTC) · **Última atualização**: 2026-12-18 02:41 (UTC)
+- **Repositórios**: app-music (`main` = `3549217`) · **Branches**: `opencode/estudo-guiado` (integrada por fast-forward em `3549217`; removida com `git branch -d`) · **Worktrees**: nenhum
+- **Demanda**: primeira fatia do Estudo guiado aprovada pelo dono ("Manda ver"): acorde atual destacado, diagramas inline com afinação/capotraste, auto-rolagem da cifra por baixo do player e contagem para retomar o loop.
+- **Entregue**: `3549217` `estudo_guiado.dart` (alinhamento monotônico dos acordes do motor à cifra, diagramas pelo `dicionarioDeAcordes` com `kAfinacoes`, capotraste 0–7 só na forma, `batidasDaContagem`), `study_page.dart` (transporte + agora × depois fixos, miolo rolável, contagem, clique opcional, auto-rolagem vertical), `cifra_renderizada.dart`/`chord_line.dart` (`indiceAtivo`/`chavesDeLinha`, `montarLinhaDeAcordes`), `chord_dictionary_page.dart`/`afinacoes.dart` (`DiagramaDoBraco`, `nomeDaAfinacao`), 9 chaves ARB pt/en/es, testes unitários/widget (5+3+1+1), E2E `estudo_guiado_plataforma_test.dart`; ADR-0044, ADR-INDEX (próximo 0045), PENDING, CHANGELOG, CONCLUSION e insight `2026-12-18-estudo-guiado-primeira-fatia.md`.
+- **Validação**: `scripts/ci-local.sh` completo verde (Flutter **900 verdes/5 pulados**, Rust, licenças, ARBs/l10n, docs e APK debug arm64); `flutter analyze`, `check_arb`, `verificar_l10n --arquivo`, `verificar_refs`, `verificar_adr`, `documentation.py check` verdes; mutações de capo/rolagem/contagem reprovam os testes correspondentes; E2E com a ponte Rust real passou em Android 16 (API 36, emulador `kentron`) e iOS 27.2 (simulador iPhone 18 Pro) com capturas `estudo-guiado-01-diagramas`, `02-acorde-ativo`, `03-capotraste`; dispositivos virtuais encerrados por `scripts/encerrar-dispositivos.sh` (`adb devices` e `simctl list devices booted` vazios).
+- **Aberto / limites**: alinhamento textual (cifra em forma de capotraste/grafia divergente não acende nem rola); capotraste não transpõe cifra nem áudio; loop automático do `just_audio` não dá contagem no meio do play; sem acordes no relatório não há diagramas; aparelhos físicos/LAN em N-4/D2; próximas ideias de estudo (palhetada, player de tablatura, transposição por capo, persistir afinidade) registradas no PENDING.
+- **Status**: concluído · **PRs**: nenhum.
+
 ### opencode/adr-0043-fixar-apagar-comparar — ADR-0043 segunda fatia: fixar/soltar/apagar e comparação do evento (CONCLUÍDO)
 - **Início**: 2026-12-18 01:45 (UTC) · **Última atualização**: 2026-12-18 01:45 (UTC)
 - **Repositórios**: app-music (`main` = `616cf78`) · **Branches**: `opencode/adr-0043-fixar-apagar-comparar` (integrada por fast-forward; removida com `git branch -d`) · **Worktrees**: nenhum
