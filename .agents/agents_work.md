@@ -36,6 +36,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🟢 Concluído recentemente
 
+### opencode/importar-m4a-tags-e-web-url — M4A iTunes/MP4, leitura web por URL e teclado simulado no editor (CONCLUÍDO)
+- **Início**: 2026-12-18 23:10 (UTC) · **Última atualização**: 2026-12-18 23:26 (UTC)
+- **Repositórios**: app-music (`main` = `48a2c87`) · **Branches**: `opencode/importar-m4a-tags`, `opencode/web-url-e-teclado` (fast-forward e removidas) · **Worktrees**: nenhum
+- **Entregue**: `3935bab` tags iTunes/MP4 (`moov/udta/meta/ilst`: `©nam`/`©ART`/`©alb`/`©day`/`trkn`) em `id3::ler_tags_mp4` + `acervo::metadados_do_arquivo` (validação real: 14 m4a do Fernandinho, 14 importadas, metadados lidos; 2 testes novos). `48a2c87` web sem FS: `cifraDaUrl` (`?cifra=<base64url>`) e rota `SongReaderPage` no `main.dart` (teste em `projection_link_test.dart`); editor: teste com teclado simulado no celular (390×844, `viewInsets` 300 px) sem overflow, campo rolável e salvar alcançável; ADR-0057/PENDING/CHANGELOG/CONCLUSION atualizados. Também encerrados 2 shells `zsh` + 2 `grep` pendurados (~3h30).
+- **Validação**: `cargo test -p kentron_ffi id3` 11 verdes (inclui 2 novos MP4); `clippy`/`fmt`; `flutter analyze` limpo; testes do editor/projection 20 verdes; `scripts/ci-local.sh` verde (Flutter **983 verdes/6 pulados** na rodada do item 2; pre-push verde em `3935bab` e `48a2c87`).
+- **Aberto**: F5.1 caixa de cifras da âncora persistida em disco; Biblioteca/importação que grava no web (FS virtual/OPFS) — só a leitura por URL entrou; aparelho físico para o teclado (simulado em teste; emulador/simulador têm teclado virtual); validação de material em nylon após fechar a frente.
+- **Status**: concluído · **PRs**: nenhum.
+
 ### opencode/importar-pasta-acervo — Importação de pasta de músicas com pasta padrão e deduplicação (ADR-0058) (CONCLUÍDO)
 - **Início**: 2026-12-18 22:20 (UTC) · **Última atualização**: 2026-12-18 23:03 (UTC)
 - **Repositórios**: app-music (`main` = `229cd99`) · **Branches**: `opencode/importar-pasta-acervo` (fast-forward; removida) · **Worktrees**: nenhum
