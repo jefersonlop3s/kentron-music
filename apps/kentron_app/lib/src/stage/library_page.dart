@@ -1,7 +1,4 @@
-import 'dart:io';
-
 import 'package:core_l10n/core_l10n.dart';
-import 'package:file_selector/file_selector.dart';
 import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:kentron_app/src/stage/ordem_da_biblioteca.dart';
@@ -13,6 +10,7 @@ import 'package:kentron_app/src/stage/aviso_da_cifra.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
 import 'package:kentron_app/src/stage/enviar_a_banda.dart';
 import 'package:kentron_app/src/stage/gravacao_da_obra.dart';
+import 'package:kentron_app/src/stage/importar_cifra.dart';
 import 'package:kentron_app/src/stage/menu_principal.dart';
 import 'package:kentron_app/src/stage/revisoes_da_cifra_page.dart';
 import 'package:kentron_app/src/stage/titulo_da_gravacao.dart';
@@ -24,35 +22,15 @@ import 'package:material_ui/material_ui.dart';
 export 'package:kentron_app/src/stage/biblioteca_dir.dart';
 
 /// Tela da biblioteca local: lista as cifras salvas e permite abri-las.
-/// Um arquivo escolhido para importar: caminho no disco e nome exibido.
-typedef ArquivoDeCifraEscolhido = ({String caminho, String nome});
-
-/// Abre o seletor de arquivo (ChordPro ou MusicXML). Função de topo para o teste
-/// injetar um arquivo sem abrir diálogo.
-Future<ArquivoDeCifraEscolhido?> escolherCifraParaImportar() async {
-  final arquivo = await openFile(
-    acceptedTypeGroups: <XTypeGroup>[
-      const XTypeGroup(
-        label: 'Cifra',
-        extensions: <String>['cho', 'pro', 'txt', 'xml', 'musicxml'],
-      ),
-    ],
-  );
-  if (arquivo == null) return null;
-  return (caminho: arquivo.path, nome: arquivo.name);
-}
-
-/// Lê o texto do arquivo escolhido (UTF-8). Injetável no teste.
-Future<String> lerArquivoDeCifra(String caminho) =>
-    File(caminho).readAsString();
-
-/// O título da obra importada — o parser do núcleo decide (ChordPro ou MusicXML).
-Future<String> tituloDeCifra(String texto, {required bool musicXml}) async {
-  final resumo = musicXml
-      ? await parseMusicxml(input: texto)
-      : await parseSong(input: texto);
-  return resumo.title;
-}
+export 'package:kentron_app/src/stage/importar_cifra.dart'
+    show
+        ArquivoDeCifraEscolhido,
+        escolherCifraParaImportar,
+        idUnicoDeCifra,
+        importarCifraDeArquivo,
+        lerArquivoDeCifra,
+        slugDeCifra,
+        tituloDeCifra;
 
 /// Por que não deu para gerar a cifra de uma obra que só tem gravação.
 enum SemCifraDaGravacao { semGravacao, semAnalise }
@@ -260,47 +238,29 @@ class _LibraryPageState extends State<LibraryPage> {
   }
 
   /// Importa uma cifra **do arquivo**: ChordPro (`.cho/.pro/.txt`) ou MusicXML
-  /// (`.xml/.musicxml`). O id nasce do título (ou do nome do arquivo) e **não
-  /// sobrescreve** uma obra existente: ganha sufixo `-2`, `-3`…
+  /// (`.xml/.musicxml`) pelo caminho único de `importar_cifra.dart`. O id nasce
+  /// do título (ou do nome do arquivo) e **não sobrescreve** uma obra existente:
+  /// ganha sufixo `-2`, `-3`…
   Future<void> _importarCifra() async {
-    final escolhido = await widget.escolherArquivo();
-    if (escolhido == null || !mounted) return;
     final l10n = CoreL10n.of(context);
     final mensageiro = ScaffoldMessenger.of(context);
     try {
-      final texto = await widget.lerArquivo(escolhido.caminho);
-      if (texto.trim().isEmpty) {
-        throw StateError('arquivo vazio');
-      }
-      final minusculo = escolhido.nome.toLowerCase();
-      final ehMusicXml =
-          minusculo.endsWith('.xml') || minusculo.endsWith('.musicxml');
-      final titulo = await widget.tituloDe(texto, musicXml: ehMusicXml);
-      final base = _slug(
-        titulo.isNotEmpty
-            ? titulo
-            : escolhido.nome.replaceAll(RegExp(r'\.[^.]+$'), ''),
+      final importada = await importarCifraDeArquivo(
+        baseDir: bibliotecaDir(),
+        idsExistentes: _musicas.map((SongSummary obra) => obra.id),
+        escolherArquivo: widget.escolherArquivo,
+        lerArquivo: widget.lerArquivo,
+        tituloDe: widget.tituloDe,
+        salvarCifra: widget.salvarCifra,
+        salvarMusicXml: widget.salvarMusicXml,
       );
-      final id = _idUnico(base.isEmpty ? 'cifra' : base);
-      final diretorio = bibliotecaDir();
-      if (ehMusicXml) {
-        await widget.salvarMusicXml(baseDir: diretorio, id: id, fonte: texto);
-      } else {
-        await widget.salvarCifra(
-          baseDir: diretorio,
-          id: id,
-          chordpro: texto,
-          origem: OrigemDaCifra.arquivo,
-        );
-      }
+      if (importada == null || !mounted) return;
       await _recarregar();
       if (!mounted) return;
       dizerEOferecerEnvio(
         context,
-        l10n.bibliotecaImportarFeito(
-          titulo.isNotEmpty ? titulo : escolhido.nome,
-        ),
-        id,
+        l10n.bibliotecaImportarFeito(importada.titulo),
+        importada.id,
       );
     } on Object catch (erro) {
       if (!mounted) return;
@@ -308,22 +268,6 @@ class _LibraryPageState extends State<LibraryPage> {
         SnackBar(content: Text('${l10n.bibliotecaImportarFalhou} $erro')),
       );
     }
-  }
-
-  String _slug(String texto) => texto
-      .toLowerCase()
-      .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
-      .replaceAll(RegExp(r'^-+|-+$'), '');
-
-  /// Um id que ainda não existe na biblioteca (não sobrescreve em silêncio).
-  String _idUnico(String base) {
-    final existentes = _musicas.map((SongSummary obra) => obra.id).toSet();
-    if (!existentes.contains(base)) return base;
-    for (var sufixo = 2; sufixo < 100; sufixo++) {
-      final candidato = '$base-$sufixo';
-      if (!existentes.contains(candidato)) return candidato;
-    }
-    return '$base-${DateTime.now().millisecondsSinceEpoch}';
   }
 
   Future<String?> _mostrarDialogoDeEntrada() {

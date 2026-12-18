@@ -2,16 +2,19 @@ import 'dart:async';
 
 import 'package:core_l10n/core_l10n.dart';
 import 'package:kentron_app/src/design/kentron_theme.dart';
-import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/rust/frb_generated.dart';
 import 'package:kentron_app/src/stage/banda_no_app.dart';
 import 'package:kentron_app/src/stage/banda_scope.dart';
+import 'package:kentron_app/src/stage/biblioteca_dir.dart';
 import 'package:kentron_app/src/stage/cofre_da_banda.dart';
 import 'package:kentron_app/src/stage/home_page.dart';
 import 'package:kentron_app/src/stage/idioma.dart';
-import 'package:kentron_app/src/stage/library_page.dart';
+import 'package:kentron_app/src/stage/onboarding_page.dart';
 import 'package:kentron_app/src/stage/projection_bootstrap.dart';
 import 'package:kentron_app/src/stage/projection_link.dart';
+import 'package:kentron_app/src/stage/tela_inicial.dart';
+export 'package:kentron_app/src/stage/tela_inicial.dart'
+    show telaInicialComRestauracao;
 import 'package:material_ui/material_ui.dart';
 
 Future<void> main() async {
@@ -33,9 +36,13 @@ Future<void> main() async {
     return;
   }
 
-  // Restauração: com música na biblioteca, o app abre nela — é o acervo que o
-  // usuário quer ver. Sem nada, a tela inicial explica o primeiro passo.
-  final Widget telaInicial = await telaInicialComRestauracao();
+  // Primeiro uso: sem onboarding concluído e com a biblioteca vazia, abre o
+  // fluxo de 3 telas (ADR-0023). Com acervo restaurado, entra direto no app;
+  // com música na biblioteca, abre nela — o acervo é o que o usuário quer ver.
+  final mostrarOnboarding = await deveMostrarOnboarding();
+  final Widget telaInicial = mostrarOnboarding
+      ? const OnboardingPage()
+      : await telaInicialComRestauracao();
   // O idioma escolhido em Ajustes é lido **antes** do primeiro quadro, senão a
   // tela nasceria no idioma do sistema e trocaria na frente do usuário.
   final idiomas = ControleDeIdioma(await carregarIdioma());
@@ -45,19 +52,6 @@ Future<void> main() async {
   final banda = BandaNoApp(cofre: CofreDoSistema());
   unawaited(banda.restaurar());
   runApp(KentronApp(home: telaInicial, idiomas: idiomas, banda: banda));
-}
-
-/// Decide a tela inicial: LibraryPage (se há dados) ou HomePage (vazio).
-Future<Widget> telaInicialComRestauracao() async {
-  try {
-    final musicas = await listarBiblioteca(baseDir: bibliotecaDir());
-    if (musicas.isNotEmpty) {
-      return const LibraryPage();
-    }
-  } on Object {
-    // Falha ao listar: mostra a HomePage mesmo.
-  }
-  return const HomePage();
 }
 
 class KentronApp extends StatelessWidget {

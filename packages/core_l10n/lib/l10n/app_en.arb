@@ -706,6 +706,14 @@
   "onboardingWhere": "Where",
   "onboardingLicenseTitle": "I declare the license for the content",
   "onboardingLicenseBody": "Charts and lyrics are my responsibility; the app records the provenance (ADR-0012).",
+  "primeiroUsoImportarCifraDetalhe": "ChordPro (.cho, .pro, .txt) or MusicXML",
+  "@primeiroUsoImportarCifraDetalhe": {
+    "description": "Files accepted by the chart import action (onboarding step 2 and Library)."
+  },
+  "primeiroUsoLicencaCorpo": "Charts and lyrics are my responsibility; the app records the provenance of what I import.",
+  "@primeiroUsoLicencaCorpo": {
+    "description": "Plain-language license declaration shown on the onboarding final step (ADR-0012)."
+  },
   "onboardingMethodFiles": "Import an existing repertoire",
   "onboardingMethodFilesDetail": "ChordPro (.cho), MusicXML and ATEX/GPIF",
   "onboardingMethodAudio": "Import an audio track",

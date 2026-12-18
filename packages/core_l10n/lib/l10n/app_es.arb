@@ -304,6 +304,8 @@
   "onboardingWhere": "Dónde",
   "onboardingLicenseTitle": "Declaro la licencia del contenido",
   "onboardingLicenseBody": "Los cifrados y las letras son de mi responsabilidad; la app registra la procedencia (ADR-0012).",
+  "primeiroUsoImportarCifraDetalhe": "ChordPro (.cho, .pro, .txt) o MusicXML",
+  "primeiroUsoLicencaCorpo": "Los cifrados y las letras son de mi responsabilidad; la app registra la procedencia de lo que importo.",
   "onboardingMethodFiles": "Importar repertorio existente",
   "onboardingMethodFilesDetail": "ChordPro (.cho), MusicXML y ATEX/GPIF",
   "onboardingMethodAudio": "Importar pista de audio",
