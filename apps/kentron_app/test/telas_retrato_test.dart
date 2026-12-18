@@ -136,6 +136,15 @@ SongSummary _obra(
   temGravacao: audio,
 );
 
+HomePage _home({
+  List<SongSummary> obras = const <SongSummary>[],
+  List<EventoAgenda> eventos = const <EventoAgenda>[],
+}) => HomePage(
+  diretorioBase: '/tmp',
+  carregarBiblioteca: ({required String baseDir}) async => obras,
+  carregarAgenda: ({required String baseDir}) async => eventos,
+);
+
 void main() {
   setUpAll(_fontes);
 
@@ -143,11 +152,79 @@ void main() {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
-    await tester.pumpWidget(_app(const HomePage()));
+    await tester.pumpWidget(_app(_home()));
     await tester.pumpAndSettle();
     await expectLater(
       find.byType(HomePage),
       matchesGoldenFile('goldens/tela_inicio.png'),
+      skip: !_rodar,
+    );
+  });
+
+  testWidgets('inicio com dados', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    final eventos = <EventoAgenda>[
+      const EventoAgenda(
+        id: 'culto-domingo',
+        nome: 'Culto de domingo',
+        data: '2026-12-20',
+        tipo: 'culto',
+        execucoes: <ExecucaoAgenda>[
+          ExecucaoAgenda(
+            songId: '1',
+            titulo: 'Eu Sou Livre',
+            tom: 'G',
+            atribuicoes: <AtribuicaoAgenda>[],
+          ),
+          ExecucaoAgenda(
+            songId: '2',
+            titulo: 'Nada Mais',
+            tom: 'C',
+            atribuicoes: <AtribuicaoAgenda>[],
+          ),
+        ],
+        participantes: <ParticipanteAgenda>[
+          ParticipanteAgenda(nome: 'Ana', papeis: <String>['voz']),
+          ParticipanteAgenda(nome: 'Bia', papeis: <String>['teclado']),
+        ],
+        core: 'kentron_ffi',
+      ),
+    ];
+    await tester.pumpWidget(
+      _app(
+        _home(
+          obras: <SongSummary>[
+            _obra(
+              '1',
+              'Eu Sou Livre',
+              'David Quinlan',
+              audio: true,
+              acordes: const <String>['G', 'D', 'Em', 'C'],
+            ),
+            _obra(
+              '2',
+              'Nada Mais',
+              'David Quinlan',
+              audio: true,
+              acordes: const <String>['C', 'G', 'Am', 'F'],
+            ),
+            _obra(
+              '3',
+              'Incondicional',
+              'Oficina G3',
+              acordes: const <String>['D', 'A', 'Bm', 'G'],
+            ),
+          ],
+          eventos: eventos,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await expectLater(
+      find.byType(HomePage),
+      matchesGoldenFile('goldens/tela_inicio_dados.png'),
       skip: !_rodar,
     );
   });

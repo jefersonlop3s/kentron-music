@@ -1,0 +1,228 @@
+//! A Início com acervo: widgets da Biblioteca e da Agenda, falhas fail-loud e
+//! o estado vazio preservado (Importar áudio continua sendo a ação principal).
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kentron_app/main.dart';
+import 'package:kentron_app/src/rust/bridge.dart';
+import 'package:kentron_app/src/stage/home_page.dart';
+import 'package:material_ui/material_ui.dart';
+
+SongSummary _obra(
+  String id,
+  String titulo, {
+  String? artista,
+  String? tom,
+  double? bpm,
+  bool audio = false,
+}) => SongSummary(
+  id: id,
+  title: titulo,
+  titulo: titulo,
+  artist: artista,
+  key: tom,
+  bpm: bpm,
+  sections: 2,
+  chords: const <String>['C', 'G'],
+  core: 'kentron_ffi',
+  temGravacao: audio,
+);
+
+EventoAgenda _evento(
+  String id,
+  String nome,
+  String? data, {
+  String? tipo,
+  int musicas = 2,
+  List<ParticipanteAgenda> participantes = const <ParticipanteAgenda>[],
+}) => EventoAgenda(
+  id: id,
+  nome: nome,
+  data: data,
+  tipo: tipo,
+  execucoes: List<ExecucaoAgenda>.generate(
+    musicas,
+    (i) => ExecucaoAgenda(
+      songId: 's$i',
+      titulo: 'Música $i',
+      atribuicoes: const <AtribuicaoAgenda>[],
+    ),
+  ),
+  participantes: participantes,
+  core: 'kentron_ffi',
+);
+
+Widget _app({
+  Future<List<SongSummary>> Function({required String baseDir})? biblioteca,
+  Future<List<EventoAgenda>> Function({required String baseDir})? agenda,
+}) => KentronApp(
+  locale: const Locale('pt'),
+  home: HomePage(
+    diretorioBase: '/tmp',
+    carregarBiblioteca:
+        biblioteca ??
+        ({required String baseDir}) async => const <SongSummary>[],
+    carregarAgenda:
+        agenda ?? ({required String baseDir}) async => const <EventoAgenda>[],
+    abrirBiblioteca: () => const Scaffold(body: Text('tela biblioteca fake')),
+    abrirAgenda: () => const Scaffold(body: Text('tela agenda fake')),
+    abrirImportar: () => const Scaffold(body: Text('tela importar fake')),
+  ),
+);
+
+void main() {
+  testWidgets('sem acervo nem agenda, mantém a saudação e Importar áudio', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app());
+    await tester.pumpAndSettle();
+    expect(find.text('Bem-vindo ao Kentron Music Hub'), findsOneWidget);
+    expect(find.text('Importar áudio'), findsOneWidget);
+    expect(find.byKey(const Key('home-biblioteca')), findsNothing);
+    expect(find.byKey(const Key('home-agenda')), findsNothing);
+  });
+
+  testWidgets('com biblioteca e agenda, mostra os widgets de cada um', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(
+        biblioteca: ({required String baseDir}) async => <SongSummary>[
+          _obra(
+            'a',
+            'Eu Sou Livre',
+            artista: 'David Quinlan',
+            tom: 'G',
+            bpm: 128,
+            audio: true,
+          ),
+          _obra('b', 'Nada Mais', artista: 'David Quinlan'),
+          _obra('c', 'Incondicional', artista: 'Oficina G3'),
+          _obra('d', 'Ousado Amor', artista: 'David Quinlan'),
+        ],
+        agenda: ({required String baseDir}) async => <EventoAgenda>[
+          _evento(
+            'ev1',
+            'Culto de domingo',
+            '2026-12-20',
+            tipo: 'culto',
+            musicas: 3,
+            participantes: const <ParticipanteAgenda>[
+              ParticipanteAgenda(nome: 'Ana', papeis: <String>['voz']),
+            ],
+          ),
+          _evento('ev2', 'Ensaio de quarta', '2026-12-16', tipo: 'ensaio'),
+          _evento('ev3', 'Vigília', '2026-12-31', tipo: 'evento'),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('home-biblioteca')), findsOneWidget);
+    expect(find.text('4 músicas'), findsOneWidget);
+    expect(find.text('Eu Sou Livre'), findsOneWidget);
+    expect(find.textContaining('David Quinlan · 128 BPM · G'), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('home-obra-a')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('home-obra-b')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('home-obra-c')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('home-obra-d')),
+      findsNothing,
+      reason: 'no máximo 3 obras no resumo; a contagem diz 4',
+    );
+
+    expect(find.byKey(const Key('home-agenda')), findsOneWidget);
+    expect(find.text('3 eventos'), findsOneWidget);
+    expect(find.text('Culto de domingo'), findsOneWidget);
+    expect(find.text('20/12'), findsOneWidget);
+    expect(find.text('culto'), findsOneWidget);
+    expect(find.text('3 músicas'), findsOneWidget);
+    expect(find.text('Ana'), findsOneWidget);
+    expect(find.text('Ensaio de quarta'), findsOneWidget);
+    expect(
+      find.text('Vigília'),
+      findsNothing,
+      reason: 'no máximo 2 eventos no resumo; a contagem diz 3',
+    );
+    // O importar continua disponível, agora como ação secundária.
+    await tester.tap(find.byKey(const Key('home-importar-audio')));
+    await tester.pumpAndSettle();
+    expect(find.text('tela importar fake'), findsOneWidget);
+  });
+
+  testWidgets('só a biblioteca aparece quando a agenda está vazia', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(
+        biblioteca: ({required String baseDir}) async => <SongSummary>[
+          _obra('a', 'Eu Sou Livre'),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('home-biblioteca')), findsOneWidget);
+    expect(find.byKey(const Key('home-agenda')), findsNothing);
+    expect(find.text('1 música'), findsOneWidget);
+  });
+
+  testWidgets('abrir biblioteca e agenda leva às telas injetadas', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(
+        biblioteca: ({required String baseDir}) async => <SongSummary>[
+          _obra('a', 'Eu Sou Livre'),
+        ],
+        agenda: ({required String baseDir}) async => <EventoAgenda>[
+          _evento('ev1', 'Culto de domingo', '2026-12-20', tipo: 'culto'),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('home-obra-a')));
+    await tester.pumpAndSettle();
+    expect(find.text('tela biblioteca fake'), findsOneWidget);
+    tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('home-abrir-agenda')));
+    await tester.pumpAndSettle();
+    expect(find.text('tela agenda fake'), findsOneWidget);
+  });
+
+  testWidgets(
+    'falha ao carregar biblioteca aparece na tela e Tentar de novo recupera',
+    (tester) async {
+      var tentativas = 0;
+      await tester.pumpWidget(
+        _app(
+          biblioteca: ({required String baseDir}) async {
+            tentativas++;
+            if (tentativas == 1) throw StateError('disco indisponível');
+            return <SongSummary>[_obra('a', 'Eu Sou Livre')];
+          },
+          agenda: ({required String baseDir}) async => <EventoAgenda>[
+            _evento('ev1', 'Culto de domingo', '2026-12-20', tipo: 'culto'),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('home-erro-biblioteca')), findsOneWidget);
+      expect(
+        find.text('Não foi possível carregar a biblioteca'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('disco indisponível'), findsOneWidget);
+      expect(
+        find.byKey(const Key('home-agenda')),
+        findsOneWidget,
+        reason: 'a agenda que carregou continua visível',
+      );
+      expect(find.text('Importar áudio'), findsOneWidget);
+
+      await tester.tap(find.text('Tentar novamente'));
+      await tester.pumpAndSettle();
+      expect(tentativas, 2);
+      expect(find.byKey(const Key('home-erro-biblioteca')), findsNothing);
+      expect(find.text('Eu Sou Livre'), findsOneWidget);
+    },
+  );
+}

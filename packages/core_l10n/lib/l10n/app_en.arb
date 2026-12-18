@@ -974,6 +974,18 @@
   "menuTitle": "Menu",
   "navHome": "Home",
   "homeLead": "Your repertoire stays on this device. Import a recording and the engine reads key, tempo and structure — the library grows from there.",
+  "homeLibraryLoadFailed": "Could not load the library",
+  "homeAgendaLoadFailed": "Could not load the schedule",
+  "homeLibraryOpen": "Open library",
+  "homeAgendaOpen": "Open schedule",
+  "homeAgendaSummary": "{n, plural, =0{No events} =1{1 event} other{{n} events}}",
+  "@homeAgendaSummary": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "navSettings": "Settings",
   "audioImportNaBiblioteca": "In the library: {titulo}",
   "audioImportNaBibliotecaFalhou": "Could not save the recording to the library",
