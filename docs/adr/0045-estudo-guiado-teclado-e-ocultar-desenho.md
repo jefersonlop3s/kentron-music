@@ -59,6 +59,6 @@ Sem acordes no relatório, o bloco continua não aparecendo (regra da ADR-0044).
 
 ## Referências
 
-- [ADR-0044](0044-estudo-guiado-acorde-diagramas-rolagem-contagem.md) · [ADR-0026](0026-afinador-por-corda.md)
+- [ADR-0044](0044-estudo-guiado-acorde-diagramas-rolagem-contagem.md) · [ADR-0046](0046-estudo-guiado-palhetada-e-afinacoes.md) (palhetada e afinações à vista) · [ADR-0026](0026-afinador-por-corda.md)
 - [E-005 · Integração do motor no app](../epics/E-005-integracao-do-motor-no-app.md)
 - [Insight da execução](../insights/2026-12-18-estudo-guiado-teclado-e-ocultar.md) · [PENDING](../PENDING.md) · [CONCLUSION](../CONCLUSION.md) · [CHANGELOG](../../CHANGELOG.md)

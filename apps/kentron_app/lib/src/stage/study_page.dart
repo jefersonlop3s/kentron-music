@@ -11,6 +11,7 @@ import 'package:kentron_app/src/stage/estudo_guiado.dart';
 import 'package:kentron_app/src/stage/sistemas_de_notacao.dart';
 import 'package:kentron_app/src/stage/clique_player.dart';
 import 'package:kentron_app/src/stage/metronomo.dart';
+import 'package:kentron_app/src/stage/palhetada_do_estudo.dart';
 import 'package:kentron_app/src/stage/player_engine.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -461,6 +462,15 @@ class _StudyPageState extends State<StudyPage> {
                     acordes: widget.acordes,
                     posicao: _posicao,
                     l10n: l10n,
+                  ),
+                ],
+                if (widget.bpm != null) ...<Widget>[
+                  const SizedBox(height: 8),
+                  PalhetadaDoEstudo(
+                    time: widget.cifra?.time,
+                    posicao: _posicao,
+                    tocando: _tocando,
+                    bpm: widget.bpm!,
                   ),
                 ],
               ],

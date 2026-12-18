@@ -169,9 +169,13 @@ void main() {
     }
     await binding.takeScreenshot('estudo-guiado-01-diagramas');
 
+    expect(find.text('Palhetada'), findsOneWidget);
+    await tester.tap(find.byTooltip('Tocar'));
+    await tester.pumpAndSettle();
     motor.publicar(const Duration(seconds: 5));
     await tester.pump();
     await esperar(tester, find.byKey(const Key('estudo-diagrama-ativo')));
+    expect(find.byKey(const Key('palhetada-ativa')), findsOneWidget);
     expect(
       find.descendant(
         of: find.byKey(const Key('estudo-diagrama-ativo')),
@@ -201,7 +205,10 @@ void main() {
     expect(find.byType(TecladoDoAcorde), findsNWidgets(4));
     expect(find.byType(DiagramaDoBraco), findsNothing);
     expect(find.text('C · E · G'), findsOneWidget);
-    expect(find.byKey(const Key('estudo-afinacao')), findsNothing);
+    expect(
+      find.byKey(const ValueKey<String>('estudo-afinacao-drop_d')),
+      findsNothing,
+    );
     await binding.takeScreenshot('estudo-guiado-04-teclado');
 
     // Ocultar esconde o desenho do acorde.
@@ -213,5 +220,43 @@ void main() {
     expect(find.byType(DiagramaDoBraco), findsNothing);
     expect(find.text('Diagramas dos acordes'), findsOneWidget);
     await binding.takeScreenshot('estudo-guiado-05-oculto');
+
+    // De volta ao violão, as quatro afinações ficam à vista; Drop D e DADGAD
+    // refazem o desenho pelo motor real.
+    await tester.ensureVisible(find.byKey(const Key('estudo-visao-braco')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('estudo-visao-braco')));
+    await tester.pumpAndSettle();
+    await esperar(tester, find.byType(DiagramaDoBraco));
+    expect(find.text('Drop D'), findsOneWidget);
+    expect(find.text('DADGAD / open'), findsOneWidget);
+
+    // Sem capotraste, para os acordes aparecerem na afinação pura.
+    await tester.ensureVisible(find.text('2ª casa'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('2ª casa'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sem capotraste').last);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const ValueKey<String>('estudo-afinacao-drop_d')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey<String>('estudo-afinacao-drop_d')),
+    );
+    await tester.pumpAndSettle();
+    await esperar(tester, find.byType(DiagramaDoBraco));
+    await binding.takeScreenshot('estudo-guiado-06-drop-d');
+    await tester.ensureVisible(
+      find.byKey(const ValueKey<String>('estudo-afinacao-dadgad')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey<String>('estudo-afinacao-dadgad')),
+    );
+    await tester.pumpAndSettle();
+    await esperar(tester, find.byType(DiagramaDoBraco));
+    await binding.takeScreenshot('estudo-guiado-07-dadgad');
   });
 }

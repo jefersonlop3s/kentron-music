@@ -458,6 +458,11 @@
   "studyDiagramKeyboard": "Keyboard",
   "studyDiagramHidden": "Hide",
   "studyKeyboardNote": "Keys show the notes of the written chord; tuning and capo apply to the acoustic guitar.",
+  "studyStrumTitle": "Strumming",
+  "studyStrumPatternDown": "Downstrokes",
+  "studyStrumPatternAlternate": "Alternating",
+  "studyStrumPatternSyncopated": "Syncopated",
+  "studyStrumNoMeter": "No known meter: pattern in 4 pulses.",
   "studyCountIn": "Count-in",
   "@studyCapoFret": {
     "placeholders": {

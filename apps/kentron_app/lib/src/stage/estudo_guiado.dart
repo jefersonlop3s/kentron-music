@@ -310,50 +310,50 @@ class _EstudoGuiadoState extends State<EstudoGuiado> {
         ),
         if (_visao == VisaoDeDiagrama.braco) ...<Widget>[
           const SizedBox(height: 8),
+          Text(
+            l10n.studyGuidedTuning,
+            style: Theme.of(
+              context,
+            ).textTheme.labelSmall?.copyWith(color: cores.onSurfaceVariant),
+          ),
+          const SizedBox(height: 4),
+          // As quatro afinações ficam à vista (E standard, E♭, Drop D,
+          // DADGAD): escolher uma refaz o desenho pelo motor, sem esconder as
+          // outras num menu.
           Wrap(
-            spacing: 16,
+            spacing: 8,
             runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
             children: <Widget>[
-              _Seletor(
-                rotulo: l10n.studyGuidedTuning,
-                filho: DropdownButton<int>(
-                  key: const Key('estudo-afinacao'),
-                  value: _afinacao,
-                  items: <DropdownMenuItem<int>>[
-                    for (var i = 0; i < kAfinacoes.length; i++)
-                      DropdownMenuItem<int>(
-                        value: i,
-                        child: Text(nomeDaAfinacao(l10n, kAfinacoes[i].id)),
-                      ),
-                  ],
-                  onChanged: (valor) {
-                    if (valor != null) _mudouAfinacao(valor);
-                  },
+              for (var i = 0; i < kAfinacoes.length; i++)
+                ChoiceChip(
+                  key: ValueKey<String>('estudo-afinacao-${kAfinacoes[i].id}'),
+                  label: Text(nomeDaAfinacao(l10n, kAfinacoes[i].id)),
+                  selected: _afinacao == i,
+                  onSelected: (_) => _mudouAfinacao(i),
                 ),
-              ),
-              _Seletor(
-                rotulo: l10n.studyCapoTitle,
-                filho: DropdownButton<int>(
-                  key: const Key('estudo-capotraste'),
-                  value: _capo,
-                  items: <DropdownMenuItem<int>>[
-                    DropdownMenuItem<int>(
-                      value: 0,
-                      child: Text(l10n.studyCapoNone),
-                    ),
-                    for (var casa = 1; casa <= 7; casa++)
-                      DropdownMenuItem<int>(
-                        value: casa,
-                        child: Text(l10n.studyCapoFret(casa)),
-                      ),
-                  ],
-                  onChanged: (valor) {
-                    if (valor != null) _mudouCapo(valor);
-                  },
-                ),
-              ),
             ],
+          ),
+          const SizedBox(height: 8),
+          _Seletor(
+            rotulo: l10n.studyCapoTitle,
+            filho: DropdownButton<int>(
+              key: const Key('estudo-capotraste'),
+              value: _capo,
+              items: <DropdownMenuItem<int>>[
+                DropdownMenuItem<int>(
+                  value: 0,
+                  child: Text(l10n.studyCapoNone),
+                ),
+                for (var casa = 1; casa <= 7; casa++)
+                  DropdownMenuItem<int>(
+                    value: casa,
+                    child: Text(l10n.studyCapoFret(casa)),
+                  ),
+              ],
+              onChanged: (valor) {
+                if (valor != null) _mudouCapo(valor);
+              },
+            ),
           ),
           if (_capo > 0) ...<Widget>[
             const SizedBox(height: 4),

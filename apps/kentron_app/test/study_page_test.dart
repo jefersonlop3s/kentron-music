@@ -432,11 +432,18 @@ void main() {
       expect(find.byType(DiagramaDoBraco), findsNWidgets(2));
       expect(chamadas.single.acordes, <String>['C', 'G']);
 
-      await tester.tap(find.byKey(const Key('estudo-afinacao')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Drop D').last);
+      expect(find.text('Drop D'), findsOneWidget);
+      expect(find.text('DADGAD / open'), findsOneWidget);
+      await tester.tap(
+        find.byKey(const ValueKey<String>('estudo-afinacao-drop_d')),
+      );
       await tester.pumpAndSettle();
       expect(chamadas.last.aberturas.first, closeTo(73.416, 0.01));
+      await tester.tap(
+        find.byKey(const ValueKey<String>('estudo-afinacao-dadgad')),
+      );
+      await tester.pumpAndSettle();
+      expect(chamadas.last.aberturas.last, closeTo(293.665, 0.01));
 
       await tester.tap(find.byKey(const Key('estudo-capotraste')));
       await tester.pumpAndSettle();
@@ -633,7 +640,10 @@ void main() {
       expect(find.byType(TecladoDoAcorde), findsNWidgets(2));
       expect(find.byType(DiagramaDoBraco), findsNothing);
       expect(chamadas.last.acordes, <String>['C', 'G']);
-      expect(find.byKey(const Key('estudo-afinacao')), findsNothing);
+      expect(
+        find.byKey(const ValueKey<String>('estudo-afinacao-drop_d')),
+        findsNothing,
+      );
       expect(find.byKey(const Key('estudo-capotraste')), findsNothing);
       expect(find.text('forma Bb'), findsNothing);
       expect(find.text('C · E · G'), findsOneWidget);
@@ -649,7 +659,10 @@ void main() {
       expect(find.text('Diagramas dos acordes'), findsOneWidget);
       expect(find.byType(TecladoDoAcorde), findsNothing);
       expect(find.byType(DiagramaDoBraco), findsNothing);
-      expect(find.byKey(const Key('estudo-afinacao')), findsNothing);
+      expect(
+        find.byKey(const ValueKey<String>('estudo-afinacao-drop_d')),
+        findsNothing,
+      );
       expect(find.text('C · E · G'), findsNothing);
 
       // Voltar ao violão restaura o capotraste e a forma anterior.
@@ -658,7 +671,64 @@ void main() {
       expect(find.byType(DiagramaDoBraco), findsNWidgets(2));
       expect(chamadas.last.acordes, <String>['Bb', 'F']);
       expect(find.byKey(const Key('estudo-capotraste')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey<String>('estudo-afinacao-drop_d')),
+        findsOneWidget,
+      );
       expect(find.text('forma Bb'), findsOneWidget);
     },
   );
+
+  testWidgets('palhetada acompanha o pulso do player e acende o golpe atual', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1000, 1600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final motores = <MotorDuble>[];
+    await tester.pumpWidget(
+      KentronApp(
+        locale: const Locale('pt'),
+        home: StudyPage(
+          titulo: 'Palhetada',
+          mix: '/tmp/mix.wav',
+          bpm: 120,
+          cifra: const SongDetail(
+            title: 'Palhetada',
+            time: '4/4',
+            sections: <SongSection>[],
+            core: 'teste',
+          ),
+          criarEngine: (_) {
+            final motor = MotorDuble();
+            motores.add(motor);
+            return motor;
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Palhetada'), findsOneWidget);
+    expect(find.byKey(const Key('palhetada-ativa')), findsNothing);
+
+    await tester.tap(find.byTooltip('Tocar'));
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey<String>('palhetada-slot-0')),
+        matching: find.byKey(const Key('palhetada-ativa')),
+      ),
+      findsOneWidget,
+    );
+
+    motores.single.publicarPosicao(const Duration(milliseconds: 250));
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey<String>('palhetada-slot-1')),
+        matching: find.byKey(const Key('palhetada-ativa')),
+      ),
+      findsOneWidget,
+    );
+  });
 }
