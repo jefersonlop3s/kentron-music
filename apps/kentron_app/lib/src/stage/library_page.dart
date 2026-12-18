@@ -8,6 +8,7 @@ import 'package:kentron_app/src/stage/agenda_page.dart';
 import 'package:kentron_app/src/stage/audio_import_page.dart';
 import 'package:kentron_app/src/stage/aviso_da_cifra.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
+import 'package:kentron_app/src/stage/editor_de_cifra.dart';
 import 'package:kentron_app/src/stage/enviar_a_banda.dart';
 import 'package:kentron_app/src/stage/gravacao_da_obra.dart';
 import 'package:kentron_app/src/stage/importar_cifra.dart';
@@ -91,6 +92,7 @@ class LibraryPage extends StatefulWidget {
     this.usarRevisao = usarRevisaoDaCifra,
     this.listarRevisoes = listarRevisoesDaCifra,
     this.gerarCifraDaGravacao = gerarCifraDaGravacaoDaObra,
+    this.abrirEditor = abrirEditorDaCifra,
   });
 
   /// A leitura da biblioteca; os testes injetam uma lista (sem tocar o disco).
@@ -126,6 +128,9 @@ class LibraryPage extends StatefulWidget {
 
   /// Gera a cifra de uma obra que só tem gravação (a análise já salva).
   final Future<CifraDaGravacao> Function(String id) gerarCifraDaGravacao;
+
+  /// Abre o editor nativo da cifra (ADR-0057); injetável no teste.
+  final AbrirEditorDeCifra abrirEditor;
 
   @override
   State<LibraryPage> createState() => _LibraryPageState();
@@ -334,6 +339,34 @@ class _LibraryPageState extends State<LibraryPage> {
   Future<void> _abrirEstudo(SongSummary obra) async {
     await abrirEstudoDaObra(context, id: obra.id, titulo: obra.title);
     await _recarregar();
+  }
+
+  /// Edita a cifra da obra no editor nativo (ADR-0057): ao salvar, recarrega a
+  /// lista e mostra o aviso da revisão (ADR-0040) com o toque para voltar.
+  Future<void> _editarCifra(SongSummary obra) async {
+    final l10n = CoreL10n.of(context);
+    final nome = obra.titulo.isNotEmpty ? obra.titulo : obra.title;
+    final editada = await widget.abrirEditor(
+      context,
+      id: obra.id,
+      titulo: nome,
+    );
+    if (!mounted || editada == null) return;
+    await _recarregar();
+    if (!mounted) return;
+    final avisou = mostrarAvisoDaGravacao(
+      context,
+      resultado: editada.resultado,
+      id: obra.id,
+      titulo: nome,
+      aoMudar: _recarregarSeMontada,
+      usar: widget.usarRevisao,
+    );
+    if (!avisou) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.cifraSalvaNaObra)));
+    }
   }
 
   /// Gera a cifra de uma obra que só tem gravação, usando a análise já salva
@@ -823,6 +856,8 @@ class _LibraryPageState extends State<LibraryPage> {
         _gerarCifra(musica);
       case 'historico':
         _abrirHistorico(musica);
+      case 'editar':
+        _editarCifra(musica);
       case 'renomear':
         _editarDados(musica);
       case 'relocalizar':
@@ -869,6 +904,14 @@ class _LibraryPageState extends State<LibraryPage> {
             child: ListTile(
               leading: const Icon(Icons.visibility),
               title: Text(l10n.agendaOpenInStage),
+            ),
+          ),
+        if (musica.sections > 0)
+          PopupMenuItem<String>(
+            value: 'editar',
+            child: ListTile(
+              leading: const Icon(Icons.edit_note),
+              title: Text(l10n.cifraEditar),
             ),
           ),
         if (musica.sections > 0)

@@ -8,7 +8,9 @@ import 'package:kentron_app/src/rust/banda.dart' show MembroVisto;
 import 'package:kentron_app/src/stage/banda_no_app.dart';
 import 'package:kentron_app/src/stage/banda_page.dart';
 import 'package:kentron_app/src/stage/banda_scope.dart';
+import 'package:kentron_app/src/stage/aviso_da_cifra.dart';
 import 'package:kentron_app/src/stage/chord_line.dart';
+import 'package:kentron_app/src/stage/editor_de_cifra.dart';
 import 'package:kentron_app/src/stage/cifras_sincronizadas.dart'
     show CifrasDaBanda;
 import 'package:kentron_app/src/stage/enviar_a_banda.dart';
@@ -122,6 +124,7 @@ class SongReaderPage extends StatefulWidget {
     this.abrirTransporte,
     this.intervaloRede = const Duration(seconds: 1),
     this.tempoSemSync = const Duration(seconds: 3),
+    this.abrirEditor = abrirEditorDaCifra,
   });
 
   /// A cifra em ChordPro, como veio do arquivo ou do exemplo.
@@ -217,6 +220,9 @@ class SongReaderPage extends StatefulWidget {
   /// Sem mensagem do líder por este tempo, o seguidor diz **"sem sync"** — não
   /// segue mostrando "em sync" com a sessão morta.
   final Duration tempoSemSync;
+
+  /// O editor de cifra (ADR-0057); injetável para o teste ser hermético.
+  final AbrirEditorDeCifra abrirEditor;
 
   @override
   State<SongReaderPage> createState() => _SongReaderPageState();
@@ -363,6 +369,35 @@ class _SongReaderPageState extends State<SongReaderPage> {
       await _carregarDaLista(_indiceBiblioteca);
     } else {
       await _carregar(widget.input);
+    }
+  }
+
+  /// Edita a cifra atual no editor nativo (ADR-0057) e recarrega o leitor com o
+  /// texto salvo, reaplicando o tom do evento e mostrando o aviso da revisão.
+  Future<void> _editarCifra() async {
+    final id = _idDaObra(_indiceBiblioteca);
+    final base = widget.diretorioBase;
+    final l10n = CoreL10n.of(context);
+    if (id == null || base == null || widget.biblioteca == null) return;
+    final titulo = (_cifra?.title.isNotEmpty ?? false)
+        ? _cifra!.title
+        : l10n.docChordChart;
+    final editada = await widget.abrirEditor(context, id: id, titulo: titulo);
+    if (!mounted || editada == null) return;
+    await _carregarDaLista(_indiceBiblioteca);
+    if (!mounted) return;
+    await _aplicarTomDoEvento(_indiceBiblioteca);
+    if (!mounted) return;
+    final avisou = mostrarAvisoDaGravacao(
+      context,
+      resultado: editada.resultado,
+      id: id,
+      titulo: titulo,
+    );
+    if (!avisou) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.cifraSalvaNaObra)));
     }
   }
 
@@ -845,6 +880,16 @@ class _SongReaderPageState extends State<SongReaderPage> {
                   style: const TextStyle(fontSize: 14),
                 ),
               ),
+            ),
+          if (_cifra != null &&
+              widget.biblioteca != null &&
+              widget.diretorioBase != null &&
+              _idDaObra(_indiceBiblioteca) != null)
+            IconButton(
+              key: const Key('leitura-editar-cifra'),
+              tooltip: l10n.cifraEditar,
+              onPressed: _editarCifra,
+              icon: const Icon(Icons.edit_note),
             ),
           IconButton(
             tooltip: l10n.ouvirTitulo,

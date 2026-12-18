@@ -711,6 +711,42 @@
     "description": "Files accepted by the chart import action (onboarding step 2 and Library)."
   },
   "primeiroUsoLicencaCorpo": "Charts and lyrics are my responsibility; the app records the provenance of what I import.",
+  "cifraEditar": "Edit chart",
+  "@cifraEditar": {
+    "description": "Action/tooltip to open the native chart editor on an existing work (ADR-0057)."
+  },
+  "cifraCorrigir": "Fix chart",
+  "@cifraCorrigir": {
+    "description": "Action to fix the generated chart before/after saving it in the import flow (ADR-0057)."
+  },
+  "editorDica": "ChordPro: [Chord] before the syllable, directives like title and key, and [Section] on its own line.",
+  "@editorDica": {
+    "description": "Short ChordPro syntax hint shown above the chart editor text field."
+  },
+  "editorPrevia": "Preview",
+  "@editorPrevia": {
+    "description": "Label of the live rendered preview in the chart editor."
+  },
+  "editorSalvar": "Save chart",
+  "@editorSalvar": {
+    "description": "Save action in the chart editor."
+  },
+  "editorSairSemSalvarTitulo": "Discard changes?",
+  "@editorSairSemSalvarTitulo": {
+    "description": "Title of the dirty-exit confirmation dialog in the chart editor."
+  },
+  "editorSairSemSalvarCorpo": "The chart has unsaved changes.",
+  "@editorSairSemSalvarCorpo": {
+    "description": "Body of the dirty-exit confirmation dialog in the chart editor."
+  },
+  "editorContinuarEditando": "Keep editing",
+  "@editorContinuarEditando": {
+    "description": "Cancel action of the dirty-exit confirmation dialog."
+  },
+  "editorDescartar": "Discard",
+  "@editorDescartar": {
+    "description": "Confirm discard action of the dirty-exit confirmation dialog."
+  },
   "@primeiroUsoLicencaCorpo": {
     "description": "Plain-language license declaration shown on the onboarding final step (ADR-0012)."
   },
