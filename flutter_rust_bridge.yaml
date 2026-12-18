@@ -10,6 +10,6 @@
 # quanto o `rustfmt` do pre-push reprovam o arquivo como ele sai.
 #
 # Comandos executados da raiz do repositório (os caminhos abaixo são relativos a ela).
-rust_input: crate::bridge,crate::banda,crate::revisoes
+rust_input: crate::bridge,crate::banda,crate::revisoes,crate::acervo
 rust_root: crates/kentron_ffi
 dart_output: apps/kentron_app/lib/src/rust

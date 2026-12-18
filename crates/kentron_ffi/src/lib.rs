@@ -16,6 +16,7 @@
 #[allow(unsafe_code)]
 mod frb_generated;
 
+pub mod acervo;
 pub mod agenda_ics;
 pub mod backup;
 pub mod banda;

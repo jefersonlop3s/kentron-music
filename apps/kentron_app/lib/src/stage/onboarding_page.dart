@@ -7,6 +7,7 @@ import 'package:kentron_app/src/stage/agenda_editor_page.dart';
 import 'package:kentron_app/src/stage/audio_import_page.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
 import 'package:kentron_app/src/stage/importar_cifra.dart';
+import 'package:kentron_app/src/stage/importar_pasta_page.dart';
 import 'package:kentron_app/src/stage/primeiro_uso.dart';
 import 'package:kentron_app/src/stage/sistemas_de_notacao.dart';
 import 'package:kentron_app/src/stage/tela_inicial.dart';
@@ -37,6 +38,7 @@ class OnboardingPage extends StatefulWidget {
     this.salvarCifra = salvarNaBiblioteca,
     this.salvarMusicXml = salvarMusicxmlNaBiblioteca,
     this.abrirImportarAudio,
+    this.abrirImportarPasta,
     this.abrirNovoEvento,
     this.construirDestino,
   });
@@ -75,6 +77,7 @@ class OnboardingPage extends StatefulWidget {
 
   /// Ações dos passos 2 e 3; `null` usa as telas reais.
   final Widget Function()? abrirImportarAudio;
+  final Widget Function()? abrirImportarPasta;
   final Widget Function()? abrirNovoEvento;
 
   /// Para onde ir ao concluir; `null` usa [telaInicialComRestauracao].
@@ -428,6 +431,17 @@ class _OnboardingPageState extends State<OnboardingPage> {
         detalhe: l10n.primeiroUsoImportarCifraDetalhe,
         aoTocar: _importando ? null : _importarCifra,
         ocupado: _importando,
+      ),
+      const SizedBox(height: 8),
+      _AcaoDoOnboarding(
+        key: const Key('onboarding-importar-pasta'),
+        icone: Icons.folder_open,
+        titulo: l10n.pastaImportarTitulo,
+        detalhe: l10n.pastaImportarDetalhe,
+        aoTocar: () => _empurrar(
+          widget.abrirImportarPasta ??
+              () => ImportarPastaPage(diretorioBase: widget.diretorioBase),
+        ),
       ),
     ],
   );

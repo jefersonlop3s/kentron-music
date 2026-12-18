@@ -3,6 +3,7 @@
 
 // ignore_for_file: unused_import, unused_element, unnecessary_import, duplicate_ignore, invalid_use_of_internal_member, annotate_overrides, non_constant_identifier_names, curly_braces_in_flow_control_structures, prefer_const_literals_to_create_immutables, unused_field
 
+import 'acervo.dart';
 import 'banda.dart';
 import 'bridge.dart';
 import 'dart:async';
@@ -549,6 +550,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ModeloWhisper dco_decode_modelo_whisper(dynamic raw);
 
   @protected
+  ModoDeImportacao dco_decode_modo_de_importacao(dynamic raw);
+
+  @protected
   MotivoDaNegativa dco_decode_motivo_da_negativa(dynamic raw);
 
   @protected
@@ -698,6 +702,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ResumoAnalise dco_decode_resumo_analise(dynamic raw);
+
+  @protected
+  ResumoDaImportacao dco_decode_resumo_da_importacao(dynamic raw);
 
   @protected
   ResumoDoBackupVisto dco_decode_resumo_do_backup_visto(dynamic raw);
@@ -1354,6 +1361,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ModeloWhisper sse_decode_modelo_whisper(SseDeserializer deserializer);
 
   @protected
+  ModoDeImportacao sse_decode_modo_de_importacao(SseDeserializer deserializer);
+
+  @protected
   MotivoDaNegativa sse_decode_motivo_da_negativa(SseDeserializer deserializer);
 
   @protected
@@ -1537,6 +1547,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ResumoAnalise sse_decode_resumo_analise(SseDeserializer deserializer);
+
+  @protected
+  ResumoDaImportacao sse_decode_resumo_da_importacao(
+    SseDeserializer deserializer,
+  );
 
   @protected
   ResumoDoBackupVisto sse_decode_resumo_do_backup_visto(
@@ -2372,6 +2387,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_modelo_whisper(ModeloWhisper self, SseSerializer serializer);
 
   @protected
+  void sse_encode_modo_de_importacao(
+    ModoDeImportacao self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_motivo_da_negativa(
     MotivoDaNegativa self,
     SseSerializer serializer,
@@ -2602,6 +2623,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_resumo_analise(ResumoAnalise self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_resumo_da_importacao(
+    ResumoDaImportacao self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_resumo_do_backup_visto(

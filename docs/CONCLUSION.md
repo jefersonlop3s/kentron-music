@@ -1,5 +1,9 @@
 # Conclusões · Kentron Music Hub
 
+## Importação de pasta de músicas, pasta padrão de import/export e deduplicação (ADR-0058, 2026-12-18)
+
+**Status:** 🟢 **entregue e validada em A/B.** `kentron_ffi::acervo` + `id3::ler_tags`: pasta padrão `<raiz>/acervo`, dedup por sha256, modos `Manter` (padrão; só metadados), `Copiar` (duplica no acervo, avisa/confirma) e `Mover` (tira do lugar, avisa outros players, confirma); título/artista/álbum/ano/faixa do ID3 (mp3) e fallback nome/pasta-mãe; varredura recursiva mp3/m4a/flac/wav/ogg. `ImportarPastaPage` no onboarding e no “+” da Biblioteca; bindings FRB regerados; 23 chaves ARB. **A/B:** `~/Music/MP3` em Manter → 81 importadas/0 falhas; `~/Music/kentron-validacao-import/origem` em Copiar → 6 copiadas; `duplicadas` (outra pasta) → 1 nova + 2 repetidas; reimportar origem → 6 repetidas; Mover → 3 movidas, 0 restantes. **Provas:** 4 testes Rust de `acervo`, 3 testes Flutter da tela, `flutter analyze` limpo, `verificar_l10n` limpo. **Limites:** `.m4a` sem leitura de tags; `.xlsx` do export (313 linhas) e mapeamento coluna a coluna seguem fora; `Mover` é irreversível pelo app; acervo nomeia por hash; ação de exportação para o acervo ainda não existe. Detalhe no [insight](insights/2026-12-18-importacao-de-pasta-e-acervo.md).
+
 ## Editor de cifra: prévia no sistema de notação do Ajustes (2026-12-18)
 
 **Status:** 🟢 **resíduo do editor fechado.** `EditorDeCifraPage` lê `carregarSistema()` quando `sistema` não é informado e passa o sistema à `CifraRenderizada` da prévia; parâmetro `sistema` fixa o valor nos testes; teste novo em Latino (`Dó`). `flutter analyze`/testes do editor verdes. **Limite:** o layout com o teclado no celular não foi medido em aparelho físico.

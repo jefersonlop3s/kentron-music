@@ -77,4 +77,6 @@ Status: Proposto → Aceito | Rejeitado | Descontinuado | Substituído. **O acei
 
 | ADR-0057 | Editor nativo de cifras: um componente, três entradas, a revisão como único caminho de escrita | **ACEITO** pelo dono em 2026-12-18 ("Aceito a ADR-0057") — componente único de edição de ChordPro canônico com pré-visualização e validação; entrada na Biblioteca/Leitor, no Estudo (rota empilhada, player vivo) e na geração da importação (revisão `gerada` fica no histórico, `digitada` vira a atual); escrita só por `salvar_cifra_texto` (ADR-0040), sem FFI nova; implementação em 3 fatias | 2026-12-18 | kentron-music |
 
-**Próximo número livre**: ADR-0058.
+| ADR-0058 | Importação de pasta de músicas com pasta padrão de import/export e deduplicação | **ACEITO** por direção do dono em 2026-12-18 — pasta `<raiz>/acervo`; dedup por sha256; modos manter (só metadados) / copiar (avisa duplicação) / mover (avisa outros players); metadados ID3 (mp3) e fallback nome/pasta; tela `ImportarPastaPage` no onboarding e Biblioteca; A/B validado com `~/Music/MP3` e `~/Music/kentron-validacao-import` | 2026-12-18 | kentron-music |
+
+**Próximo número livre**: ADR-0059.

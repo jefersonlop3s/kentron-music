@@ -459,7 +459,7 @@ pub fn analisar_audio_com_progresso_com_grafia(
 /// # Errors
 ///
 /// Devolve erro quando o arquivo não pode ser aberto ou lido.
-fn hash_do_arquivo(caminho: &str) -> Result<String, String> {
+pub(crate) fn hash_do_arquivo(caminho: &str) -> Result<String, String> {
     // Uma implementação só, no motor: a ponte não mantém uma segunda cópia do
     // sha256 (antes ela lia o arquivo inteiro; o motor lê em blocos).
     mir_engine::hash::hash_arquivo(std::path::Path::new(caminho))

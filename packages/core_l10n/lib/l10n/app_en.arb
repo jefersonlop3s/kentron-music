@@ -744,6 +744,101 @@
     "description": "Cancel action of the dirty-exit confirmation dialog."
   },
   "editorDescartar": "Discard",
+  "pastaImportarTitulo": "Import music folder",
+  "@pastaImportarTitulo": {
+    "description": "Title/action of the folder import screen (ADR-0025/ADR-0057 area, 2026-12-18)."
+  },
+  "pastaImportarDetalhe": "Reads metadata and deduplicates by content.",
+  "@pastaImportarDetalhe": {
+    "description": "One-line description for the onboarding action that opens the folder import."
+  },
+  "pastaImportarAjuda": "Pick a folder with audio files (mp3, m4a, flac, wav or ogg). The same content never enters twice: deduplication uses the file hash.",
+  "@pastaImportarAjuda": {
+    "description": "Explanation of supported formats and content-hash deduplication."
+  },
+  "pastaImportarPastaPadraoRotulo": "App default folder",
+  "@pastaImportarPastaPadraoRotulo": {
+    "description": "Label of the app default import/export folder path."
+  },
+  "pastaImportarEscolher": "Choose folder",
+  "@pastaImportarEscolher": {
+    "description": "Button that opens the directory picker."
+  },
+  "pastaImportarNenhumaPasta": "No folder chosen",
+  "@pastaImportarNenhumaPasta": {
+    "description": "Placeholder when no source folder has been chosen."
+  },
+  "pastaImportarModoManter": "Keep where it is",
+  "@pastaImportarModoManter": {
+    "description": "Import mode: keep audio where it is, copy only metadata."
+  },
+  "pastaImportarModoManterDetalhe": "Copies only the metadata into the library; the audio stays in place.",
+  "@pastaImportarModoManterDetalhe": {
+    "description": "Detail of the keep-in-place mode."
+  },
+  "pastaImportarModoManterAviso": "Recommended: neither duplicates nor moves the files.",
+  "@pastaImportarModoManterAviso": {
+    "description": "Reassurance about the keep-in-place mode."
+  },
+  "pastaImportarModoCopiar": "Copy to the default folder",
+  "@pastaImportarModoCopiar": {
+    "description": "Import mode: copy files into the default folder."
+  },
+  "pastaImportarModoCopiarDetalhe": "Duplicates the files into the app collection; the original stays in place.",
+  "@pastaImportarModoCopiarDetalhe": {
+    "description": "Detail of the copy mode."
+  },
+  "pastaImportarModoCopiarAviso": "Warning: the files will be duplicated in the app default folder.",
+  "@pastaImportarModoCopiarAviso": {
+    "description": "Warning about duplicating files in copy mode."
+  },
+  "pastaImportarModoMover": "Move to the default folder",
+  "@pastaImportarModoMover": {
+    "description": "Import mode: move files into the default folder."
+  },
+  "pastaImportarModoMoverDetalhe": "Moves the files into the app collection.",
+  "@pastaImportarModoMoverDetalhe": {
+    "description": "Detail of the move mode."
+  },
+  "pastaImportarModoMoverAviso": "Warning: moving removes the files from their original place and other music players may no longer find them.",
+  "@pastaImportarModoMoverAviso": {
+    "description": "Warning that other players lose access to moved files."
+  },
+  "pastaImportarAcao": "Import",
+  "@pastaImportarAcao": {
+    "description": "Confirm/import button label."
+  },
+  "pastaImportarConfirmarTitulo": "Confirm import",
+  "@pastaImportarConfirmarTitulo": {
+    "description": "Title of the copy/move confirmation dialog."
+  },
+  "pastaImportarConfirmarCopiar": "The files will be duplicated in the app default folder. Continue?",
+  "@pastaImportarConfirmarCopiar": {
+    "description": "Body of the copy confirmation dialog."
+  },
+  "pastaImportarConfirmarMover": "The files will be moved to the app default folder and may stop showing up in other music players. Continue?",
+  "@pastaImportarConfirmarMover": {
+    "description": "Body of the move confirmation dialog."
+  },
+  "pastaImportarResumo": "New: {novas} · Duplicates: {repetidas} · Copied: {copiadas} · Moved: {movidas} · Failed: {falhas}",
+  "@pastaImportarResumo": {
+    "description": "Import result summary; placeholders are integer counters."
+    ,"placeholders": {
+      "novas": {"type": "int"},
+      "repetidas": {"type": "int"},
+      "copiadas": {"type": "int"},
+      "movidas": {"type": "int"},
+      "falhas": {"type": "int"}
+    }
+  },
+  "pastaImportarFalhou": "Could not import the folder",
+  "@pastaImportarFalhou": {
+    "description": "Headline shown when the import call fails."
+  },
+  "pastaImportarErros": "Files that failed",
+  "@pastaImportarErros": {
+    "description": "Label above the list of per-file errors."
+  },
   "@editorDescartar": {
     "description": "Confirm discard action of the dirty-exit confirmation dialog."
   },

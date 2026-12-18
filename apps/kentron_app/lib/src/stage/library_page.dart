@@ -12,6 +12,7 @@ import 'package:kentron_app/src/stage/editor_de_cifra.dart';
 import 'package:kentron_app/src/stage/enviar_a_banda.dart';
 import 'package:kentron_app/src/stage/gravacao_da_obra.dart';
 import 'package:kentron_app/src/stage/importar_cifra.dart';
+import 'package:kentron_app/src/stage/importar_pasta_page.dart';
 import 'package:kentron_app/src/stage/menu_principal.dart';
 import 'package:kentron_app/src/stage/revisoes_da_cifra_page.dart';
 import 'package:kentron_app/src/stage/titulo_da_gravacao.dart';
@@ -240,6 +241,13 @@ class _LibraryPageState extends State<LibraryPage> {
         context,
       ).showSnackBar(SnackBar(content: Text(l10n.comumErro('$e'))));
     }
+  }
+
+  Future<void> _abrirImportarPasta() async {
+    await Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => const ImportarPastaPage()));
+    if (mounted) await _recarregar();
   }
 
   /// Importa uma cifra **do arquivo**: ChordPro (`.cho/.pro/.txt`) ou MusicXML
@@ -618,6 +626,8 @@ class _LibraryPageState extends State<LibraryPage> {
             onSelected: (valor) {
               if (valor == 'importar') {
                 _importarCifra();
+              } else if (valor == 'pasta') {
+                _abrirImportarPasta();
               } else {
                 _adicionarCifra();
               }
@@ -630,6 +640,10 @@ class _LibraryPageState extends State<LibraryPage> {
               PopupMenuItem<String>(
                 value: 'importar',
                 child: Text(l10n.bibliotecaImportarCifra),
+              ),
+              PopupMenuItem<String>(
+                value: 'pasta',
+                child: Text(l10n.pastaImportarTitulo),
               ),
             ],
           ),

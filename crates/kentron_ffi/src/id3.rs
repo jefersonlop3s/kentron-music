@@ -209,6 +209,112 @@ fn syncsafe(bytes: &[u8]) -> Option<usize> {
     )
 }
 
+// ── Leitura de tags de catálogo (título/artista/álbum/ano/faixa) ──────────
+
+/// Tags mínimas do arquivo para a importação em lote (sem tocar no áudio).
+#[derive(Debug, Clone, Default)]
+pub struct TagsDeAudio {
+    pub titulo: Option<String>,
+    pub artista: Option<String>,
+    pub album: Option<String>,
+    pub ano: Option<String>,
+    pub faixa: Option<String>,
+}
+
+/// Lê os quadros de texto comuns do ID3v2 (`TIT2`/`TPE1`/`TALB`/`TDRC`/`TYER`/
+/// `TRCK`; também as formas curtas da v2.2). Sem ID3 — ou sem os quadros — os
+/// campos ficam `None`; arquivo ilegível é erro para o chamador contar falha.
+///
+/// # Errors
+///
+/// Devolve erro quando o arquivo não pode ser lido do disco.
+pub fn ler_tags(caminho: &Path) -> Result<TagsDeAudio, String> {
+    let bytes = std::fs::read(caminho)
+        .map_err(|erro| format!("erro ao ler {}: {erro}", caminho.display()))?;
+    Ok(ler_tags_dos_bytes(&bytes))
+}
+
+/// O miolo puro (testável sem disco).
+#[must_use]
+pub fn ler_tags_dos_bytes(bytes: &[u8]) -> TagsDeAudio {
+    let mut tags = TagsDeAudio::default();
+    let mut cabecalho = 10usize;
+    if bytes.len() < cabecalho || &bytes[0..3] != b"ID3" {
+        return tags;
+    }
+    let versao = bytes[3];
+    if !(2..=4).contains(&versao) {
+        return tags;
+    }
+    let flags = bytes[5];
+    let Some(tamanho) = syncsafe(&bytes[6..10]) else {
+        return tags;
+    };
+    let fim = (cabecalho + tamanho).min(bytes.len());
+    if flags & 0x40 != 0 {
+        if cabecalho + 4 > fim {
+            return tags;
+        }
+        let extensao = if versao == 4 {
+            match syncsafe(&bytes[cabecalho..cabecalho + 4]) {
+                Some(v) => v,
+                None => return tags,
+            }
+        } else {
+            u32::from_be_bytes([
+                bytes[cabecalho],
+                bytes[cabecalho + 1],
+                bytes[cabecalho + 2],
+                bytes[cabecalho + 3],
+            ]) as usize
+        };
+        cabecalho += if versao == 4 { extensao } else { 4 + extensao };
+    }
+    let mut offset = cabecalho;
+    while offset < fim {
+        let (id_len, cabeca, tam_len) = if versao == 2 {
+            (3usize, 6usize, 3usize)
+        } else {
+            (4usize, 10usize, 4usize)
+        };
+        if offset + cabeca > fim {
+            break;
+        }
+        let id = &bytes[offset..offset + id_len];
+        if id.iter().all(|b| *b == 0) {
+            break;
+        }
+        let bruto = &bytes[offset + id_len..offset + id_len + tam_len];
+        let tamanho_quadro = if versao == 4 && tam_len == 4 {
+            match syncsafe(bruto) {
+                Some(v) => v,
+                None => break,
+            }
+        } else if tam_len == 3 {
+            ((bruto[0] as usize) << 16) | ((bruto[1] as usize) << 8) | bruto[2] as usize
+        } else {
+            u32::from_be_bytes([bruto[0], bruto[1], bruto[2], bruto[3]]) as usize
+        };
+        let inicio = offset + cabeca;
+        let fim_quadro = inicio + tamanho_quadro;
+        if tamanho_quadro == 0 || fim_quadro > fim {
+            break;
+        }
+        let valor = texto_do_quadro(&bytes[inicio..fim_quadro]);
+        let valor = valor.trim().to_owned();
+        match id {
+            b"TIT2" | b"TT2" => tags.titulo = Some(valor),
+            b"TPE1" | b"TP1" => tags.artista = Some(valor),
+            b"TALB" | b"TAL" => tags.album = Some(valor),
+            b"TDRC" | b"TYER" | b"TYE" => tags.ano = Some(valor),
+            b"TRCK" | b"TRK" => tags.faixa = Some(valor),
+            _ => {}
+        }
+        offset = fim_quadro;
+    }
+    tags
+}
+
 // ── Escrita (ação explícita) ─────────────────────────────────────────────
 
 /// Grava os links oficiais no ID3v2 do arquivo de áudio (WOAS para as
