@@ -457,6 +457,8 @@ class CaixaDeCifras {
     int? maxBytesPorAutor,
     int Function()? agora,
     String? id,
+    List<EnvioDeCifra> iniciais = const <EnvioDeCifra>[],
+    this.aoMudar,
   }) : maxEntradasPorAutor = _cota(
          maxEntradasPorAutor,
          maxEntradas,
@@ -468,10 +470,18 @@ class CaixaDeCifras {
          caixaMaximaDeBytesPorAutor,
        ),
        _agora = agora ?? (() => DateTime.now().millisecondsSinceEpoch),
-       id = id ?? _novoIdDeCaixa();
+       id = id ?? _novoIdDeCaixa() {
+    _itens.addAll(iniciais);
+    _ultimo = _itens.fold(0, (m, e) => e.n > m ? e.n : m);
+    _bytes = _itens.fold(0, (s, e) => s + e.bytes);
+  }
 
   /// Identifica **esta** caixa: uma âncora nova, uma caixa nova.
   final String id;
+
+  /// Chamado depois de uma entrada entrar/sair/mudar (é onde o aparelho grava
+  /// a caixa em disco — F5.1; o modelo continua sem saber de arquivo).
+  void Function()? aoMudar;
 
   final int maxEntradas;
   final int maxBytes;
@@ -533,7 +543,85 @@ class CaixaDeCifras {
     );
     _bytes += tamanho;
     _aplicarLimites(autor);
+    aoMudar?.call();
     return RespostaDoEnvio.guardado(_ultimo);
+  }
+
+  /// Retrato serializável da caixa (para persistir em disco, F5.1): a mesma
+  /// numeração, o mesmo id e as entradas com conteúdo, hash e pai.
+  Map<String, Object?> paraJson() => <String, Object?>{
+    'v': 1,
+    'id': id,
+    'ultimo': _ultimo,
+    'itens': <Map<String, Object?>>[
+      for (final EnvioDeCifra e in _itens) e.paraJson(),
+    ],
+  };
+
+  /// Reconstrói uma caixa persistida; `null` se o JSON não tiver a forma
+  /// esperada (arquivo adulterado/corrompido não derruba a banda).
+  static CaixaDeCifras? deJson(
+    Map<String, Object?> json, {
+    int? maxEntradas,
+    int? maxBytes,
+    int? maxEntradasPorAutor,
+    int? maxBytesPorAutor,
+    int Function()? agora,
+    void Function()? aoMudar,
+  }) {
+    if (json['v'] != 1) return null;
+    final id = json['id'];
+    final itensBrutos = json['itens'];
+    if (id is! String || id.isEmpty || itensBrutos is! List) return null;
+    final entradas = <EnvioDeCifra>[];
+    var ultimo = 0;
+    for (final bruto in itensBrutos) {
+      if (bruto is! Map) return null;
+      final m = Map<String, Object?>.from(bruto);
+      final n = m['n'];
+      final tipo = TipoDeEnvio.de(m['tipo']);
+      final idObra = m['id'];
+      final autor = m['autor'];
+      final em = m['em'];
+      final conteudo = m['cho'];
+      if (n is! int ||
+          n <= ultimo ||
+          tipo == null ||
+          idObra is! String ||
+          autor is! String ||
+          em is! int ||
+          conteudo is! String ||
+          !idDeCifraValido(idObra) ||
+          conteudo.trim().isEmpty) {
+        return null;
+      }
+      final bytes = utf8.encode(conteudo).length;
+      if (bytes > cifraMaximaEmBytes) return null;
+      ultimo = n;
+      entradas.add(
+        EnvioDeCifra(
+          n: n,
+          tipo: tipo,
+          id: idObra,
+          conteudo: conteudo,
+          autor: autor,
+          emMs: em,
+          bytes: bytes,
+          hash: revDeEnvio(m['hash']),
+          pai: revDeEnvio(m['pai']),
+        ),
+      );
+    }
+    return CaixaDeCifras(
+      maxEntradas: maxEntradas ?? caixaMaximaDeEntradas,
+      maxBytes: maxBytes ?? caixaMaximaDeBytes,
+      maxEntradasPorAutor: maxEntradasPorAutor,
+      maxBytesPorAutor: maxBytesPorAutor,
+      agora: agora,
+      id: id,
+      iniciais: entradas,
+      aoMudar: aoMudar,
+    );
   }
 
   bool _excedeCota(String autor) {
@@ -569,7 +657,9 @@ class CaixaDeCifras {
       _bytes -= e.bytes;
       return true;
     });
-    return antes - _itens.length;
+    final removidas = antes - _itens.length;
+    if (removidas > 0) aoMudar?.call();
+    return removidas;
   }
 
   /// Tira da caixa o que veio de quem não está mais em [ativos] (o mesmo que

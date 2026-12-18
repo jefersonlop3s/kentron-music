@@ -65,7 +65,10 @@ Future<void> main() async {
   // A banda do aparelho (ADR-0037): uma só, que vive com o app. As chaves ficam no
   // cofre do sistema; a banda que o aparelho tinha reabre sem bloquear o primeiro
   // quadro (a tela Banda espera o `restaurada`).
-  final banda = BandaNoApp(cofre: CofreDoSistema());
+  final banda = BandaNoApp(
+    cofre: CofreDoSistema(),
+    diretorioDaBiblioteca: bibliotecaDir,
+  );
   unawaited(banda.restaurar());
   runApp(KentronApp(home: telaInicial, idiomas: idiomas, banda: banda));
 }

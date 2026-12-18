@@ -23,6 +23,8 @@ import 'package:flutter/foundation.dart';
 import 'package:kentron_app/src/rust/banda.dart';
 import 'package:kentron_app/src/stage/aceitar_da_banda.dart';
 import 'package:kentron_app/src/stage/ancora_da_banda.dart';
+import 'package:kentron_app/src/stage/caixa_da_banda_em_disco.dart';
+import 'package:kentron_app/src/stage/cifras_da_banda.dart';
 import 'package:kentron_app/src/stage/cifras_recebidas.dart';
 import 'package:kentron_app/src/stage/cifras_sincronizadas.dart';
 import 'package:kentron_app/src/stage/cofre_da_banda.dart';
@@ -473,6 +475,7 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
       throw const ErroDePareamento('a banda e o aparelho precisam de um nome');
     }
     await _garantirAparelho();
+    _apagarCaixa();
     final host = HostDaBanda.criar(
       bandaNome: nomeB,
       nomeDoAparelho: nomeA,
@@ -494,12 +497,54 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
     notifyListeners();
   });
 
+  /// F5.1: onde a caixa de cifras da âncora vive em disco (na pasta da
+  /// biblioteca do aparelho). Sem biblioteca, não há onde persistir.
+  String? get _caminhoDaCaixa {
+    final base = diretorioDaBiblioteca;
+    if (base == null) return null;
+    return '${base()}/.banda_caixa.json';
+  }
+
+  /// A caixa da âncora neste aparelho: a gravada em disco quando existe e
+  /// abre; senão uma vazia. Sem biblioteca (ou no web sem FS), `null` (só
+  /// memória). Toda mudança da caixa grava o retrato em disco.
+  CaixaDeCifras? _caixaDeDisco() {
+    final caminho = _caminhoDaCaixa;
+    if (caminho == null) return null;
+    final caixa = carregarCaixaDeCifrasDoDisco(caminho) ?? CaixaDeCifras();
+    caixa.aoMudar = _gravarCaixa;
+    return caixa;
+  }
+
+  void _gravarCaixa() {
+    final caminho = _caminhoDaCaixa;
+    final caixa = _ancora?.servidor.caixa;
+    if (caminho == null || caixa == null) return;
+    gravarCaixaDeCifrasNoDisco(caminho, caixa);
+  }
+
+  void _apagarCaixa() {
+    final caminho = _caminhoDaCaixa;
+    if (caminho == null || kIsWeb) return;
+    try {
+      final arquivo = File(caminho);
+      if (arquivo.existsSync()) arquivo.deleteSync();
+    } on Object {
+      // sem arquivo nada a apagar; não derruba a saída da banda.
+    }
+  }
+
+  /// Só para teste: a caixa viva da âncora (para provar a persistência F5.1).
+  @visibleForTesting
+  CaixaDeCifras? get caixaDaAncoraParaTeste => _ancora?.servidor.caixa;
+
   Future<void> _abrirAncora(
     HostDaBanda host, {
     required bool reaberturaDoCofre,
     AncoraDaBanda? jaAberta,
   }) async {
     _host = host;
+    final caixaParaAncora = jaAberta == null ? _caixaDeDisco() : null;
     final ancora =
         jaAberta ??
         await AncoraDaBanda.abrir(
@@ -511,6 +556,7 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
           verificacaoDoCondutor: verificacaoDoCondutor,
           reaberturaDoCofre: reaberturaDoCofre,
           agora: _agora,
+          caixa: caixaParaAncora,
         );
     _ancora = ancora;
     _papel = PapelNaBanda.ancora;
@@ -941,6 +987,7 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
         toleranciaDoCondutor: toleranciaDoCondutor,
         verificacaoDoCondutor: verificacaoDoCondutor,
         agora: _agora,
+        caixa: _caixaDeDisco(),
       );
     } on Object {
       _host = null;
@@ -1058,6 +1105,7 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
 
   /// Apaga a banda do cofre (a identidade do aparelho fica: ela não é da banda).
   Future<void> _apagarEstado() async {
+    _apagarCaixa();
     try {
       await _cofre.apagar(_chaveDoEstado);
     } on ErroDeCofre catch (e) {

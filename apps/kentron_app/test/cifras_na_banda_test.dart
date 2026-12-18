@@ -2,6 +2,7 @@
 //! verdade (ponte real, soquetes no loopback, cofre em memória) e cada um com a
 //! sua biblioteca. O que um manda, o outro tem, pela caixa da âncora e pelo
 //! canal cifrado do par; a âncora fala com a caixa direto, o músico por TCP.
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -285,10 +286,15 @@ void main() {
       reason: 'a caixa é a da âncora nova',
     );
 
-    // E funciona: a nova âncora manda uma obra para a própria caixa.
-    await m.guardar('santo', _santo);
+    // E funciona: a nova âncora manda uma obra para a própria caixa, que
+    // também grava o retrato em disco (F5.1).
+    final texto = await m.guardar('santo', _santo);
     final r = await m.banda.cifras!.enviarObra('santo');
     expect(r.ok, isTrue);
+    final arquivo = File('${m.biblioteca}/.banda_caixa.json');
+    expect(arquivo.existsSync(), isTrue);
+    final gravado = jsonDecode(arquivo.readAsStringSync()) as Map;
+    expect((gravado['itens'] as List).single['cho'], texto);
   });
 
   group('a cifra da banda decidida pela ascendência (ADR-0040, fatia 4)', () {
@@ -449,4 +455,65 @@ void main() {
       );
     });
   });
+
+  test(
+    'F5.1: a caixa de cifras da âncora persiste em disco e sobrevive ao reinício',
+    () async {
+      final l = await lider();
+      final texto = await l.guardar('santo', _santo);
+      expect((await l.banda.cifras!.enviarObra('santo')).ok, isTrue);
+
+      final antes = l.banda.caixaDaAncoraParaTeste!;
+      final idAntes = antes.id;
+      final ultimoAntes = antes.ultimo;
+      final jsonAntes = jsonEncode(antes.paraJson());
+      final arquivo = File('${l.biblioteca}/.banda_caixa.json');
+      expect(arquivo.existsSync(), isTrue);
+      final gravado = jsonDecode(arquivo.readAsStringSync()) as Map;
+      expect(gravado['id'], idAntes);
+      expect((gravado['itens'] as List).single['cho'], texto);
+
+      await l.banda.fechar();
+      final porta = await portaUdpLivre();
+      final reaberta = BandaNoApp(
+        cofre: l.cofre,
+        enderecosLocais: () async => <InternetAddress>[
+          InternetAddress.loopbackIPv4,
+        ],
+        portaDaAncora: 0,
+        portaDoFarol: porta,
+        intervaloDoPainel: const Duration(milliseconds: 40),
+        intervaloDaCopia: const Duration(milliseconds: 200),
+        intervaloDeOla: const Duration(milliseconds: 100),
+        esperaDaAprovacao: const Duration(seconds: 8),
+        intervaloDoFarol: const Duration(milliseconds: 100),
+        duracaoDoFarol: const Duration(seconds: 3),
+        diretorioDaBiblioteca: () => l.biblioteca,
+        intervaloDasCifras: const Duration(hours: 1),
+        aceitarAtualizacaoDaBanda: () async => false,
+      );
+      abertos.add(_Aparelho(reaberta, l.cofre, l.biblioteca));
+      await reaberta.restaurar();
+
+      expect(reaberta.papel, PapelNaBanda.ancora);
+      final depois = reaberta.caixaDaAncoraParaTeste!;
+      expect(depois.id, idAntes);
+      expect(depois.ultimo, ultimoAntes);
+      expect(jsonEncode(depois.paraJson()), jsonAntes);
+      final resposta =
+          jsonDecode(
+                depois.responder(
+                  autor: l.chave,
+                  pedido: jsonEncode(<String, Object?>{
+                    'v': 1,
+                    'op': 'pedir',
+                    'n': ultimoAntes,
+                  }),
+                ),
+              )
+              as Map;
+      expect(resposta['ok'], isTrue);
+      expect((resposta['item'] as Map)['cho'], texto);
+    },
+  );
 }

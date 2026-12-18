@@ -17,6 +17,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:kentron_app/src/rust/banda.dart';
+import 'package:kentron_app/src/stage/cifras_da_banda.dart';
 import 'package:kentron_app/src/stage/pareamento_da_banda.dart';
 import 'package:kentron_app/src/stage/ponte_int64.dart';
 import 'package:kentron_app/src/stage/sessao_mesh.dart';
@@ -48,6 +49,7 @@ class AncoraDaBanda implements TransporteDeSessao {
     Duration verificacaoDoCondutor = const Duration(milliseconds: 100),
     bool reaberturaDoCofre = false,
     int Function() agora = agoraEmSegundos,
+    CaixaDeCifras? caixa,
     Duration esperaDoAck = const Duration(seconds: 5),
     int maximoDeConexoes = 24,
     int maximoPorEndereco = 6,
@@ -90,6 +92,7 @@ class AncoraDaBanda implements TransporteDeSessao {
       try {
         servidor = await ServidorDePareamento.abrir(
           host: host,
+          caixa: caixa,
           // O QR traz uma porta só: a do UDP da sessão é também a do TCP do pareamento.
           porta: transporte.portaLocal,
           agora: agora,
@@ -219,6 +222,7 @@ Future<AncoraDaBanda> assumirComoAncora({
   Duration verificacaoDoCondutor = const Duration(milliseconds: 100),
   int Function() agora = agoraEmSegundos,
   void Function(HostDaBanda host)? aoCriarHost,
+  CaixaDeCifras? caixa,
 }) async {
   final novo = HostDaBanda.assumir(
     copia: copia,
@@ -236,6 +240,7 @@ Future<AncoraDaBanda> assumirComoAncora({
     toleranciaDoCondutor: toleranciaDoCondutor,
     verificacaoDoCondutor: verificacaoDoCondutor,
     agora: agora,
+    caixa: caixa,
   );
   // O estado assumido vai ao cofre antes de qualquer membro falar com ele.
   if (aoPersistir != null) await aoPersistir();

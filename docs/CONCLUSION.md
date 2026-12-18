@@ -1,5 +1,9 @@
 # Conclusões · Kentron Music Hub
 
+## F5.1: caixa de cifras da âncora persistida em disco (2026-12-18)
+
+**Status:** 🟢 **entregue no nativo; no web sem FS segue só em memória.** A `CaixaDeCifras` ganhou retrato JSON (`paraJson`/`deJson`, validando forma e devolvendo `null` para arquivo corrompido), e o `BandaNoApp` grava `<biblioteca>/.banda_caixa.json` a cada mudança, recarrega ao restaurar a âncora e ao sucessor assumir; o arquivo é apagado ao sair/encerrar/ser superada. **Provas:** `caixa_da_banda_em_disco_test.dart` e `cifras_na_banda_test.dart` (reinício com `restaurar()` preserva id, numeração e conteúdo; sucessor grava o retrato em disco); `flutter analyze` limpo. Detalhe no [insight](insights/2026-12-18-f5-1-caixa-de-cifras-persistida-em-disco.md).
+
 ## Web sem FS: leitura por URL e teclado do editor simulado (2026-12-18)
 
 **Status:** 🟡 **rota de leitura web entregue; Biblioteca/FS e F5.1 seguem abertos.** `cifraDaUrl` (`?cifra=<base64url>`, `projection_link.dart`) e rota no `main.dart` abrem o `SongReaderPage` sem disco no web; teste unitário novo. `editor_de_cifra_test.dart` ganhou teste de teclado aberto no celular (390×844, `viewInsets` 300 px): sem overflow, campo rolável e salvar alcançável — simulação do teclado que emulador/simulador também oferecem; aparelho físico segue pendente. `flutter analyze`/testes do editor e `projection_link_test` verdes.
