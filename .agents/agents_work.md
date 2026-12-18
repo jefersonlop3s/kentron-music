@@ -36,6 +36,15 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🟢 Concluído recentemente
 
+### opencode/estudo-teclado-ocultar — ADR-0045: visualização para teclado e ocultar o desenho do acorde (CONCLUÍDO)
+- **Início**: 2026-12-18 02:52 (UTC) · **Última atualização**: 2026-12-18 03:24 (UTC)
+- **Repositórios**: app-music (`main` = `cb8d4f1`) · **Branches**: `opencode/estudo-teclado-ocultar` (integrada por fast-forward em `cb8d4f1`; removida com `git branch -d`) · **Worktrees**: nenhum
+- **Demanda**: pedido do dono na sequência da ADR-0044: "prossiga. Adicione opção de ocultar desenho do acorde e também visualização para teclado".
+- **Entregue**: `cb8d4f1` enum `VisaoDeDiagrama { braco, teclado, oculto }` com ChoiceChips no `EstudoGuiado`; novo `teclado_do_acorde.dart` (`classeDeNota`, `TecladoDoAcorde` de uma oitava C4–B4 com fundamental em `secondary`, notas do motor em `primary` e teclas pretas na grafia do motor); teclado recebe o acorde escrito (concert), esconde afinação/capotraste e explica via `studyKeyboardNote`; Ocultar esconde desenhos/seletores/progresso e preserva o estado ao voltar ao braço; 4 chaves ARB pt/en/es; teste novo `teclado_do_acorde_test.dart` (3), `study_page_test.dart` (+1), E2E `estudo_guiado_plataforma_test.dart` com capturas `04-teclado`/`05-oculto`; ADR-0045, ADR-0044 (link), ADR-INDEX (próximo 0046), PENDING, CHANGELOG, CONCLUSION e insight `2026-12-18-estudo-guiado-teclado-e-ocultar.md`.
+- **Validação**: `scripts/ci-local.sh` completo verde (Flutter **904 verdes/5 pulados**, Rust, licenças, ARBs/l10n, docs e APK debug arm64); `flutter analyze`, `check_arb`, `verificar_l10n --arquivo`, `verificar_refs`, `verificar_adr`, `documentation.py check` verdes; mutações (teclado usar as formas do capo; desenho visível em oculto) reprovam o teste de tela; E2E com a ponte Rust real passou em Android 16 (API 36, emulador `kentron`) e iOS 27.2 (simulador iPhone 18 Pro); dispositivos virtuais encerrados por `scripts/encerrar-dispositivos.sh` (`adb devices` e `simctl list devices booted` vazios).
+- **Aberto / limites**: teclado = classes de altura em uma oitava, não voicing/registro; afinação/capotraste só no braço e sem transpor cifra/áudio; visão/ocultação não persistem; `ChordDictionaryPage` segue só com braço; aparelhos físicos/LAN em N-4/D2; próximas ideias de estudo no PENDING.
+- **Status**: concluído · **PRs**: nenhum.
+
 ### opencode/estudo-guiado — ADR-0044: estudo guiado (acorde ativo, diagramas, auto-rolagem e contagem) (CONCLUÍDO)
 - **Início**: 2026-12-18 02:05 (UTC) · **Última atualização**: 2026-12-18 02:41 (UTC)
 - **Repositórios**: app-music (`main` = `3549217`) · **Branches**: `opencode/estudo-guiado` (integrada por fast-forward em `3549217`; removida com `git branch -d`) · **Worktrees**: nenhum
