@@ -13,6 +13,7 @@ import 'package:kentron_app/src/stage/clique_player.dart';
 import 'package:kentron_app/src/stage/metronomo.dart';
 import 'package:kentron_app/src/stage/palhetada_do_estudo.dart';
 import 'package:kentron_app/src/stage/player_engine.dart';
+import 'package:kentron_app/src/stage/preferencias_do_estudo.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Cria o motor real (`just_audio`) do estudo. Função de topo para a tela
@@ -41,6 +42,7 @@ class StudyPage extends StatefulWidget {
     this.cliquePlayer,
     this.criarEngine = criarEngineJustAudio,
     this.desenhar = desenharDicionario,
+    this.raiz,
   });
 
   /// Título da obra, para o cabeçalho.
@@ -75,6 +77,10 @@ class StudyPage extends StatefulWidget {
   /// Desenha os diagramas dos acordes; os testes injetam um dublê (sem FFI).
   final DesenharAcordes desenhar;
 
+  /// Raiz do `ajustes.json`; `null` usa a pasta de dados real do app. Os testes
+  /// injetam uma pasta temporária para não ler nem gravar os ajustes do usuário.
+  final String? raiz;
+
   @override
   State<StudyPage> createState() => _StudyPageState();
 }
@@ -99,6 +105,7 @@ class _StudyPageState extends State<StudyPage> {
   Duration? _loopB;
   String? _erro;
   SistemaDeNotacao _sistema = SistemaDeNotacao.common;
+  PreferenciasDoEstudo _preferencias = const PreferenciasDoEstudo();
 
   /// O estudo guiado: a cifra em uma rolagem só (o player fica fixo acima) e as
   /// chaves de cada linha para rolar até o acorde que está soando.
@@ -124,8 +131,9 @@ class _StudyPageState extends State<StudyPage> {
     // controle de BPM e o clique nascem desabilitados.
     _bpmEfetivo = widget.bpm;
     _acordesDoEstudo = acordesDistintos(widget.acordes);
+    _preferencias = carregarPreferenciasDoEstudo(raiz: widget.raiz);
     _prepararCifra();
-    carregarSistema().then((valor) {
+    carregarSistema(raiz: widget.raiz).then((valor) {
       if (mounted) setState(() => _sistema = valor);
     });
     unawaited(_inicializar());
@@ -156,6 +164,48 @@ class _StudyPageState extends State<StudyPage> {
       (_) => GlobalKey(),
     );
     _ultimaLinhaRolada = null;
+  }
+
+  /// Grava as preferências no `ajustes.json` e, se falhar, avisa na tela sem
+  /// desfazer a escolha desta sessão (fail-loud, não fallback silencioso).
+  void _gravarPreferencias() {
+    try {
+      salvarPreferenciasDoEstudo(_preferencias, raiz: widget.raiz);
+    } on Object catch (erro) {
+      if (!mounted) return;
+      final l10n = CoreL10n.of(context);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('${l10n.studyPrefsSaveFailed}: $erro')),
+      );
+    }
+  }
+
+  void _mudouVisao(VisaoDeDiagrama visao) {
+    setState(() {
+      _preferencias = _preferencias.copyWith(visao: visao);
+    });
+    _gravarPreferencias();
+  }
+
+  void _mudouAfinacao(int afinacao) {
+    setState(() {
+      _preferencias = _preferencias.copyWith(afinacao: afinacao);
+    });
+    _gravarPreferencias();
+  }
+
+  void _mudouCapo(int capo) {
+    setState(() {
+      _preferencias = _preferencias.copyWith(capo: capo);
+    });
+    _gravarPreferencias();
+  }
+
+  void _mudouPadraoDePalhetada(String padrao) {
+    setState(() {
+      _preferencias = _preferencias.copyWith(padraoDePalhetada: padrao);
+    });
+    _gravarPreferencias();
   }
 
   Future<void> _inicializar() async {
@@ -471,6 +521,8 @@ class _StudyPageState extends State<StudyPage> {
                     posicao: _posicao,
                     tocando: _tocando,
                     bpm: widget.bpm!,
+                    padraoInicial: _preferencias.padraoDePalhetada,
+                    aoMudarPadrao: _mudouPadraoDePalhetada,
                   ),
                 ],
               ],
@@ -493,6 +545,12 @@ class _StudyPageState extends State<StudyPage> {
                         acordeAtivo: acordeAtivo,
                         sistema: _sistema,
                         tom: widget.cifra?.key,
+                        visaoInicial: _preferencias.visao,
+                        afinacaoInicial: _preferencias.afinacao,
+                        capoInicial: _preferencias.capo,
+                        aoMudarVisao: _mudouVisao,
+                        aoMudarAfinacao: _mudouAfinacao,
+                        aoMudarCapo: _mudouCapo,
                         desenhar: widget.desenhar,
                       ),
                       const SizedBox(height: 16),

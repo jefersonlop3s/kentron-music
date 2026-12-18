@@ -170,6 +170,12 @@ class EstudoGuiado extends StatefulWidget {
     required this.acordeAtivo,
     required this.sistema,
     required this.tom,
+    this.visaoInicial = VisaoDeDiagrama.braco,
+    this.afinacaoInicial = 0,
+    this.capoInicial = 0,
+    this.aoMudarVisao,
+    this.aoMudarAfinacao,
+    this.aoMudarCapo,
     this.desenhar = desenharDicionario,
   });
 
@@ -177,6 +183,16 @@ class EstudoGuiado extends StatefulWidget {
   final String? acordeAtivo;
   final SistemaDeNotacao sistema;
   final String? tom;
+
+  /// Valores carregados das preferências do estudo; a tela avisa quando mudam
+  /// para o `StudyPage` gravar no `ajustes.json`.
+  final VisaoDeDiagrama visaoInicial;
+  final int afinacaoInicial;
+  final int capoInicial;
+  final ValueChanged<VisaoDeDiagrama>? aoMudarVisao;
+  final ValueChanged<int>? aoMudarAfinacao;
+  final ValueChanged<int>? aoMudarCapo;
+
   final DesenharAcordes desenhar;
 
   @override
@@ -184,9 +200,9 @@ class EstudoGuiado extends StatefulWidget {
 }
 
 class _EstudoGuiadoState extends State<EstudoGuiado> {
-  int _afinacao = 0;
-  int _capo = 0;
-  VisaoDeDiagrama _visao = VisaoDeDiagrama.braco;
+  late int _afinacao;
+  late int _capo;
+  late VisaoDeDiagrama _visao;
   List<AcordeComPosicoes>? _desenhados;
   bool _carregando = false;
   String? _erro;
@@ -195,6 +211,9 @@ class _EstudoGuiadoState extends State<EstudoGuiado> {
   @override
   void initState() {
     super.initState();
+    _afinacao = widget.afinacaoInicial.clamp(0, kAfinacoes.length - 1);
+    _capo = widget.capoInicial.clamp(0, 7);
+    _visao = widget.visaoInicial;
     _carregar();
   }
 
@@ -255,18 +274,21 @@ class _EstudoGuiadoState extends State<EstudoGuiado> {
     if (visao == _visao) return;
     setState(() => _visao = visao);
     _carregar();
+    widget.aoMudarVisao?.call(visao);
   }
 
   void _mudouAfinacao(int valor) {
     if (valor == _afinacao) return;
     setState(() => _afinacao = valor);
     _carregar();
+    widget.aoMudarAfinacao?.call(valor);
   }
 
   void _mudouCapo(int valor) {
     if (valor == _capo) return;
     setState(() => _capo = valor);
     _carregar();
+    widget.aoMudarCapo?.call(valor);
   }
 
   @override

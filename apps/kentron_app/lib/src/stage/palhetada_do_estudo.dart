@@ -83,11 +83,7 @@ List<PadraoDePalhetada> padroesDePalhetada(int pulsos) {
 /// Usa o BPM **detectado** (`widget.bpm`) sobre a posição de mídia: a velocidade
 /// do player já escala a posição, então o pulso visual acompanha o BPM pedido
 /// sem recalcular a fórmula. `null` quando não há BPM válido.
-int? indiceDoGolpe(
-  Duration posicao,
-  double bpm,
-  int quantidadeDeEspacos,
-) {
+int? indiceDoGolpe(Duration posicao, double bpm, int quantidadeDeEspacos) {
   if (bpm <= 0 || quantidadeDeEspacos <= 0) return null;
   final segundos = posicao.inMicroseconds / 1000000.0;
   return (segundos * bpm / 60.0 * 2).floor() % quantidadeDeEspacos;
@@ -112,6 +108,8 @@ class PalhetadaDoEstudo extends StatefulWidget {
     required this.posicao,
     required this.tocando,
     required this.bpm,
+    this.padraoInicial = 'down',
+    this.aoMudarPadrao,
   });
 
   final String? time;
@@ -119,12 +117,22 @@ class PalhetadaDoEstudo extends StatefulWidget {
   final bool tocando;
   final double bpm;
 
+  /// O padrão carregado das preferências; a tela avisa quando o músico troca.
+  final String padraoInicial;
+  final ValueChanged<String>? aoMudarPadrao;
+
   @override
   State<PalhetadaDoEstudo> createState() => _PalhetadaDoEstudoState();
 }
 
 class _PalhetadaDoEstudoState extends State<PalhetadaDoEstudo> {
-  String _padraoId = 'down';
+  late String _padraoId;
+
+  @override
+  void initState() {
+    super.initState();
+    _padraoId = widget.padraoInicial;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -147,9 +155,9 @@ class _PalhetadaDoEstudoState extends State<PalhetadaDoEstudo> {
           children: <Widget>[
             Text(
               l10n.studyStrumTitle,
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: cores.onSurfaceVariant,
-              ),
+              style: Theme.of(
+                context,
+              ).textTheme.labelSmall?.copyWith(color: cores.onSurfaceVariant),
             ),
             const SizedBox(width: 8),
             DropdownButton<String>(
@@ -166,6 +174,7 @@ class _PalhetadaDoEstudoState extends State<PalhetadaDoEstudo> {
               onChanged: (id) {
                 if (id == null || id == _padraoId) return;
                 setState(() => _padraoId = id);
+                widget.aoMudarPadrao?.call(id);
               },
             ),
           ],
@@ -199,7 +208,11 @@ class _PalhetadaDoEstudoState extends State<PalhetadaDoEstudo> {
 }
 
 class _CelulaDePalhetada extends StatelessWidget {
-  const _CelulaDePalhetada({super.key, required this.golpe, required this.ativo});
+  const _CelulaDePalhetada({
+    super.key,
+    required this.golpe,
+    required this.ativo,
+  });
 
   final GolpeDePalhetada? golpe;
   final bool ativo;

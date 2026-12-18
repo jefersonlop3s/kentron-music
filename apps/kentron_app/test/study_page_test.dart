@@ -5,6 +5,8 @@
 //! metrônomo — pelo mesmo código que o app usa.
 
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -14,9 +16,12 @@ import 'package:kentron_app/src/stage/chord_dictionary_page.dart'
     show DiagramaDoBraco;
 import 'package:kentron_app/src/stage/clique_player.dart';
 import 'package:kentron_app/src/stage/player_engine.dart';
+import 'package:kentron_app/src/stage/preferencias_do_estudo.dart';
 import 'package:kentron_app/src/stage/study_page.dart';
 import 'package:kentron_app/src/stage/teclado_do_acorde.dart';
 import 'package:material_ui/material_ui.dart';
+
+late Directory _raizTemp;
 
 class MotorDuble implements PlayerEngine {
   final StreamController<Duration> _posicao =
@@ -114,6 +119,7 @@ Widget _app(
 }) => KentronApp(
   locale: const Locale('pt'),
   home: StudyPage(
+    raiz: _raizTemp.path,
     titulo: 'Espelhos Mágicos',
     mix: '/tmp/mix.wav',
     bpm: bpm,
@@ -208,6 +214,14 @@ SongDetail _cifra() => const SongDetail(
 );
 
 void main() {
+  setUp(() {
+    _raizTemp = Directory.systemTemp.createTempSync('kentron-estudo-');
+  });
+
+  tearDown(() {
+    if (_raizTemp.existsSync()) _raizTemp.deleteSync(recursive: true);
+  });
+
   testWidgets('mostra a cifra da obra abaixo do transporte', (tester) async {
     // O dono: "quando eu vou para o modo estudo, o esperado era ter a cifra ali".
     final motores = <MotorDuble>[];
@@ -215,6 +229,7 @@ void main() {
       KentronApp(
         locale: const Locale('pt'),
         home: StudyPage(
+          raiz: _raizTemp.path,
           titulo: 'Agnus Dei',
           mix: '/tmp/mix.wav',
           bpm: 144,
@@ -367,6 +382,7 @@ void main() {
       KentronApp(
         locale: const Locale('pt'),
         home: StudyPage(
+          raiz: _raizTemp.path,
           titulo: 'Agnus Dei',
           mix: '/tmp/mix.wav',
           acordes: <TrechoAcorde>[_trecho(0, 4, 'Dm'), _trecho(4, 8, 'Bb')],
@@ -412,6 +428,7 @@ void main() {
         KentronApp(
           locale: const Locale('pt'),
           home: StudyPage(
+            raiz: _raizTemp.path,
             titulo: 'Agnus Dei',
             mix: '/tmp/mix.wav',
             bpm: 96,
@@ -483,6 +500,7 @@ void main() {
       KentronApp(
         locale: const Locale('pt'),
         home: StudyPage(
+          raiz: _raizTemp.path,
           titulo: 'Longa',
           mix: '/tmp/mix.wav',
           bpm: 96,
@@ -604,6 +622,7 @@ void main() {
         KentronApp(
           locale: const Locale('pt'),
           home: StudyPage(
+            raiz: _raizTemp.path,
             titulo: 'Agnus Dei',
             mix: '/tmp/mix.wav',
             bpm: 96,
@@ -687,6 +706,7 @@ void main() {
       KentronApp(
         locale: const Locale('pt'),
         home: StudyPage(
+          raiz: _raizTemp.path,
           titulo: 'Palhetada',
           mix: '/tmp/mix.wav',
           bpm: 120,
@@ -740,6 +760,7 @@ void main() {
         KentronApp(
           locale: const Locale('pt'),
           home: StudyPage(
+            raiz: _raizTemp.path,
             titulo: 'Compacto',
             mix: '/tmp/mix.wav',
             bpm: 96,
@@ -776,6 +797,200 @@ void main() {
       await tester.tap(find.text('2').last);
       await tester.pumpAndSettle();
       expect(find.text('2'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'carrega visão, afinação, capotraste e palhetada do ajustes.json',
+    (tester) async {
+      tester.view.physicalSize = const Size(1000, 1800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      File('${_raizTemp.path}/ajustes.json').writeAsStringSync(
+        jsonEncode(<String, Object?>{
+          'idioma': 'pt',
+          chaveVisaoDoEstudo: 'violao',
+          chaveAfinacaoDoEstudo: 'dadgad',
+          chaveCapotrasteDoEstudo: 3,
+          chavePalhetadaDoEstudo: 'alternate',
+        }),
+      );
+      final motores = <MotorDuble>[];
+      final chamadas = <({List<String> acordes, List<double> aberturas})>[];
+      Future<List<AcordeComPosicoes>> desenhar(
+        List<String> acordes,
+        List<double> aberturas,
+      ) async {
+        chamadas.add((
+          acordes: <String>[...acordes],
+          aberturas: <double>[...aberturas],
+        ));
+        return _desenharFalso(acordes, aberturas);
+      }
+
+      await tester.pumpWidget(
+        KentronApp(
+          locale: const Locale('pt'),
+          home: StudyPage(
+            raiz: _raizTemp.path,
+            titulo: 'Agnus Dei',
+            mix: '/tmp/mix.wav',
+            bpm: 96,
+            cifra: _cifra(),
+            acordes: <TrechoAcorde>[_trecho(0, 4, 'C'), _trecho(4, 8, 'G')],
+            desenhar: desenhar,
+            criarEngine: (_) {
+              final motor = MotorDuble();
+              motores.add(motor);
+              return motor;
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(chamadas.last.acordes, <String>[
+        'A',
+        'E',
+      ], reason: 'capo 3 nas formas');
+      expect(
+        chamadas.last.aberturas.first,
+        closeTo(73.416, 0.01),
+        reason: 'DADGAD',
+      );
+      expect(find.text('DADGAD / open'), findsOneWidget);
+      expect(find.text('3'), findsOneWidget);
+      expect(find.text('Alternado'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'mudar preferências grava preservando o resto e reabre com elas',
+    (tester) async {
+      tester.view.physicalSize = const Size(1000, 1800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      File(
+        '${_raizTemp.path}/ajustes.json',
+      ).writeAsStringSync('{"idioma":"pt"}');
+
+      StudyPage pagina(List<MotorDuble> motores) => StudyPage(
+        raiz: _raizTemp.path,
+        titulo: 'Agnus Dei',
+        mix: '/tmp/mix.wav',
+        bpm: 96,
+        cifra: _cifra(),
+        acordes: <TrechoAcorde>[_trecho(0, 4, 'C'), _trecho(4, 8, 'G')],
+        desenhar: _desenharFalso,
+        criarEngine: (_) {
+          final motor = MotorDuble();
+          motores.add(motor);
+          return motor;
+        },
+      );
+
+      await tester.pumpWidget(
+        KentronApp(locale: const Locale('pt'), home: pagina(<MotorDuble>[])),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('estudo-palhetada-padrao')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Alternado').last);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('estudo-afinacao')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Drop D').last);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('estudo-capotraste')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('2').last);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('estudo-visao')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ocultar').last);
+      await tester.pumpAndSettle();
+
+      final gravado =
+          jsonDecode(File('${_raizTemp.path}/ajustes.json').readAsStringSync())
+              as Map<String, dynamic>;
+      expect(gravado['idioma'], 'pt', reason: 'outras chaves preservadas');
+      expect(gravado[chaveVisaoDoEstudo], 'oculto');
+      expect(gravado[chaveAfinacaoDoEstudo], 'drop_d');
+      expect(gravado[chaveCapotrasteDoEstudo], 2);
+      expect(gravado[chavePalhetadaDoEstudo], 'alternate');
+
+      // Reabre o Estudo sobre o mesmo arquivo: as escolhas voltam.
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        KentronApp(locale: const Locale('pt'), home: pagina(<MotorDuble>[])),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Ocultar'), findsOneWidget);
+      expect(find.byType(DiagramaDoBraco), findsNothing);
+
+      await tester.tap(find.byKey(const Key('estudo-visao')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Violão').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Drop D'), findsOneWidget);
+      expect(find.text('2'), findsOneWidget);
+      expect(find.text('Alternado'), findsOneWidget);
+      expect(find.byType(DiagramaDoBraco), findsNWidgets(2));
+    },
+  );
+
+  testWidgets(
+    'falha ao gravar preferência avisa na tela e não desfaz a escolha',
+    (tester) async {
+      tester.view.physicalSize = const Size(1000, 1800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      final bloqueio = File('${_raizTemp.path}/bloqueio')
+        ..writeAsStringSync('não é diretório');
+      final motores = <MotorDuble>[];
+      await tester.pumpWidget(
+        KentronApp(
+          locale: const Locale('pt'),
+          home: StudyPage(
+            raiz: bloqueio.path,
+            titulo: 'Agnus Dei',
+            mix: '/tmp/mix.wav',
+            bpm: 96,
+            cifra: _cifra(),
+            acordes: <TrechoAcorde>[_trecho(0, 4, 'C'), _trecho(4, 8, 'G')],
+            desenhar: _desenharFalso,
+            criarEngine: (_) {
+              final motor = MotorDuble();
+              motores.add(motor);
+              return motor;
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('estudo-visao')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ocultar').last);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(
+        find.textContaining(
+          'Não foi possível salvar as preferências do estudo',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.byType(DiagramaDoBraco),
+        findsNothing,
+        reason: 'vale nesta sessão',
+      );
+      await tester.pumpWidget(const SizedBox());
     },
   );
 }

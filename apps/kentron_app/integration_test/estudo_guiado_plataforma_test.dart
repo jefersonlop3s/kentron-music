@@ -6,6 +6,7 @@
 //!   flutter drive --driver=test_driver/integration_test.dart \
 //!     --target=integration_test/estudo_guiado_plataforma_test.dart -d <device>
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -118,8 +119,13 @@ const SongDetail _cifra = SongDetail(
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
+  late Directory raizTemp;
   setUpAll(() async {
     await RustLib.init();
+    raizTemp = await Directory.systemTemp.createTemp('kentron-estudo-guiado-');
+  });
+  tearDownAll(() async {
+    if (raizTemp.existsSync()) await raizTemp.delete(recursive: true);
   });
 
   Future<void> esperar(WidgetTester tester, Finder procurado) async {
@@ -142,6 +148,7 @@ void main() {
       KentronApp(
         locale: const Locale('pt'),
         home: StudyPage(
+          raiz: raizTemp.path,
           titulo: 'Estudo guiado',
           mix: '/tmp/nao-existe.wav',
           bpm: 96,
@@ -255,5 +262,15 @@ void main() {
     await tester.pumpAndSettle();
     await esperar(tester, find.byType(DiagramaDoBraco));
     await binding.takeScreenshot('estudo-guiado-07-dadgad');
+
+    // As escolhas foram gravadas no ajustes.json da raiz injetada.
+    final ajustes = File('${raizTemp.path}/ajustes.json');
+    expect(ajustes.existsSync(), isTrue);
+    final gravado =
+        jsonDecode(ajustes.readAsStringSync()) as Map<String, dynamic>;
+    expect(gravado['estudo_visao'], 'violao');
+    expect(gravado['estudo_afinacao'], 'dadgad');
+    expect(gravado['estudo_capotraste'], 0);
+    expect(gravado['estudo_palhetada'], 'down');
   });
 }

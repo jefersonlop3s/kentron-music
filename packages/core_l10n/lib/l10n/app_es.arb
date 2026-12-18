@@ -151,6 +151,7 @@
   "studyDiagramKeyboard": "Teclado",
   "studyDiagramHidden": "Ocultar",
   "studyKeyboardNote": "Las teclas muestran las notas del acorde escrito; afinación y capotraste valen para la guitarra acústica.",
+  "studyPrefsSaveFailed": "No se pudieron guardar las preferencias del estudio",
   "studyStrumTitle": "Rasgueo",
   "studyStrumPatternDown": "Hacia abajo",
   "studyStrumPatternAlternate": "Alternado",

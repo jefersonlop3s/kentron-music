@@ -1,5 +1,7 @@
 # ADR-0047: Estudo guiado — controles de acordes compactos em seletores
 
+**Atualização 2026-12-18 (ADR-0048):** as escolhas de visão, afinação, capotraste e palhetada agora persistem no `ajustes.json`; ver [ADR-0048](0048-estudo-guiado-preferencias-persistidas.md).
+
 **Status**: **Aceito pelo dono em 2026-12-18** ("A parte de afinação, diagrama, poderia ser um submenu no ensaio ou serem um select para ocupar menos espaço"). Implementado com seletores compactos.
 **Data**: 2026-12-18
 **Repositório(s) afetado(s)**: kentron-music

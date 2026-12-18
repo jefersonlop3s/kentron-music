@@ -151,6 +151,7 @@
   "studyDiagramKeyboard": "Teclado",
   "studyDiagramHidden": "Ocultar",
   "studyKeyboardNote": "As teclas mostram as notas do acorde escrito; afinação e capotraste valem para o violão.",
+  "studyPrefsSaveFailed": "Não foi possível salvar as preferências do estudo",
   "studyStrumTitle": "Palhetada",
   "studyStrumPatternDown": "Para baixo",
   "studyStrumPatternAlternate": "Alternado",

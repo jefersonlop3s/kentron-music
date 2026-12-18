@@ -459,6 +459,7 @@
   "studyDiagramKeyboard": "Keyboard",
   "studyDiagramHidden": "Hide",
   "studyKeyboardNote": "Keys show the notes of the written chord; tuning and capo apply to the acoustic guitar.",
+  "studyPrefsSaveFailed": "Could not save the study preferences",
   "studyStrumTitle": "Strumming",
   "studyStrumPatternDown": "Downstrokes",
   "studyStrumPatternAlternate": "Alternating",
