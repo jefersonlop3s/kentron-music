@@ -60,6 +60,7 @@ class RevisoesDaCifraPage extends StatefulWidget {
     this.listar = listarRevisoesDaCifra,
     this.ler = lerRevisaoDaCifra,
     this.usar = usarRevisaoDaCifra,
+    this.manter = manterRevisaoDaCifra,
     this.fixar = fixarRevisaoDaCifra,
     this.apagar = apagarRevisaoDaCifra,
   });
@@ -69,6 +70,7 @@ class RevisoesDaCifraPage extends StatefulWidget {
   final ListarRevisoes listar;
   final LerRevisao ler;
   final MoverRevisao usar;
+  final MoverRevisao manter;
   final FixarRevisao fixar;
   final MoverRevisao apagar;
 
@@ -76,7 +78,7 @@ class RevisoesDaCifraPage extends StatefulWidget {
   State<RevisoesDaCifraPage> createState() => _RevisoesDaCifraPageState();
 }
 
-enum _Acao { usar, comparar, fixar, soltar, apagar }
+enum _Acao { usar, manter, comparar, fixar, soltar, apagar }
 
 class _RevisoesDaCifraPageState extends State<RevisoesDaCifraPage> {
   HistoricoDaCifra? _historico;
@@ -138,6 +140,13 @@ class _RevisoesDaCifraPageState extends State<RevisoesDaCifraPage> {
   Future<void> _usar(String rev) => _mudar(
     () => widget.usar(baseDir: bibliotecaDir(), id: widget.obraId, rev: rev),
     (l10n) => l10n.revisaoUsada,
+  );
+
+  /// A pendente da banda deixa de esperar decisão sem trocar a em uso: a
+  /// pergunta não volta e a revisão continua no histórico para usar depois.
+  Future<void> _manter(String rev) => _mudar(
+    () => widget.manter(baseDir: bibliotecaDir(), id: widget.obraId, rev: rev),
+    (l10n) => l10n.revisaoMantida,
   );
 
   Future<void> _fixar(String rev, {required bool fixa}) => _mudar(
@@ -331,12 +340,18 @@ class _RevisoesDaCifraPageState extends State<RevisoesDaCifraPage> {
         key: ValueKey<String>('acoes-${r.rev}'),
         onSelected: (acao) => switch (acao) {
           _Acao.usar => _usar(r.rev),
+          _Acao.manter => _manter(r.rev),
           _Acao.comparar => _comparar(r),
           _Acao.fixar => _fixar(r.rev, fixa: true),
           _Acao.soltar => _fixar(r.rev, fixa: false),
           _Acao.apagar => _apagar(r.rev),
         },
         itemBuilder: (context) => <PopupMenuEntry<_Acao>>[
+          if (r.pendente)
+            PopupMenuItem<_Acao>(
+              value: _Acao.manter,
+              child: Text(l10n.revisaoManterMinha),
+            ),
           if (!r.emUso)
             PopupMenuItem<_Acao>(
               value: _Acao.usar,

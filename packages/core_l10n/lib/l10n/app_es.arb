@@ -783,6 +783,8 @@
   "revisaoPorAutor": "por {autor}",
   "revisaoSemData": "sin fecha",
   "revisaoUsar": "Usar esta",
+  "revisaoManterMinha": "Mantener la mía",
+  "revisaoMantida": "Mantuve la tuya. La de la banda sigue en el historial.",
   "revisaoComparar": "Comparar con la que está en uso",
   "revisaoFixar": "Fijar",
   "revisaoSoltar": "Soltar",

@@ -101,6 +101,30 @@ class _Ponte {
     return historico;
   }
 
+  Future<HistoricoDaCifra> manter({
+    required String baseDir,
+    required String id,
+    required String rev,
+  }) async {
+    chamadas.add('manter:$rev');
+    _falhar();
+    revisoes = <RevisaoDaCifra>[
+      for (final r in revisoes)
+        _rev(
+          r.rev,
+          origem: r.origem,
+          autor: r.autor,
+          em: r.em,
+          rotulo: r.rotulo,
+          fixa: r.fixa,
+          pendente: r.rev == rev ? false : r.pendente,
+          emUso: r.emUso,
+          pai: r.pai,
+        ),
+    ];
+    return historico;
+  }
+
   Future<HistoricoDaCifra> fixar({
     required String baseDir,
     required String id,
@@ -164,6 +188,7 @@ void main() {
           listar: ponte.listar,
           ler: ponte.ler,
           usar: ponte.usar,
+          manter: ponte.manter,
           fixar: ponte.fixar,
           apagar: ponte.apagar,
         ),
@@ -391,6 +416,64 @@ void main() {
         );
       },
     );
+  });
+
+  group('manter a minha', () {
+    testWidgets(
+      'a pendente oferece manter, tira a etiqueta e não troca a em uso',
+      (tester) async {
+        final ponte = _Ponte(<RevisaoDaCifra>[
+          _rev('r1', origem: OrigemDaCifra.anterior),
+          _rev(
+            'r2',
+            origem: OrigemDaCifra.banda,
+            pendente: true,
+            autor: 'bb22',
+          ),
+          _rev('r3', origem: OrigemDaCifra.digitada, emUso: true),
+        ]);
+        await abrir(tester, ponte);
+        expect(
+          find.descendant(
+            of: find.byKey(const ValueKey<String>('revisao-r2')),
+            matching: find.text('Da banda, esperando você'),
+          ),
+          findsOneWidget,
+        );
+
+        await menu(tester, 'r2', 'Manter a minha');
+
+        expect(ponte.chamadas, <String>['manter:r2']);
+        expect(
+          find.descendant(
+            of: find.byKey(const ValueKey<String>('revisao-r2')),
+            matching: find.text('Da banda, esperando você'),
+          ),
+          findsNothing,
+        );
+        expect(
+          find.descendant(
+            of: find.byKey(const ValueKey<String>('revisao-r3')),
+            matching: find.text('Em uso'),
+          ),
+          findsOneWidget,
+          reason: 'a cifra do músico continua em uso',
+        );
+        expect(
+          find.text('Mantive a sua. A da banda continua no histórico.'),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets('a revisão que não está pendente não oferece manter', (
+      tester,
+    ) async {
+      await abrir(tester, _Ponte(tres()));
+      await tester.tap(find.byKey(const ValueKey<String>('acoes-r1')));
+      await tester.pumpAndSettle();
+      expect(find.text('Manter a minha'), findsNothing);
+    });
   });
 
   group('fixar e soltar', () {
