@@ -1,6 +1,7 @@
 /// O histórico de revisões do **evento** (ADR-0043): a lista das versões que o
 /// evento já teve, com origem, autor, data e qual está em uso; o músico pode
-/// voltar a uma delas sem cópia `-minha`.
+/// voltar a uma delas, comparar com a em uso, fixar/soltar e apagar — sem
+/// cópia `-minha`.
 library;
 
 import 'package:core_l10n/core_l10n.dart';
@@ -8,6 +9,9 @@ import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
+import 'package:kentron_app/src/stage/evento_da_agenda.dart';
+import 'package:kentron_app/src/stage/revisoes_da_cifra_page.dart'
+    show ComparacaoDeRevisoesPage;
 import 'package:kentron_app/src/stage/revisoes_do_evento.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -22,6 +26,19 @@ typedef UsarRevisaoDeEvento =
       required String id,
       required String rev,
     });
+typedef FixarRevisaoDeEvento =
+    Future<HistoricoDoEvento> Function({
+      required String baseDir,
+      required String id,
+      required String rev,
+      required bool fixa,
+    });
+typedef ApagarRevisaoDeEvento =
+    Future<HistoricoDoEvento> Function({
+      required String baseDir,
+      required String id,
+      required String rev,
+    });
 
 class RevisoesDoEventoPage extends StatefulWidget {
   const RevisoesDoEventoPage({
@@ -29,15 +46,21 @@ class RevisoesDoEventoPage extends StatefulWidget {
     required this.evento,
     this.listar = listarHistoricoDoEvento,
     this.usar = usarRevisaoDoEvento,
+    this.fixar = fixarRevisaoDoEvento,
+    this.apagar = apagarRevisaoDoEvento,
   });
 
   final EventoAgenda evento;
   final ListarHistoricoDeEvento listar;
   final UsarRevisaoDeEvento usar;
+  final FixarRevisaoDeEvento fixar;
+  final ApagarRevisaoDeEvento apagar;
 
   @override
   State<RevisoesDoEventoPage> createState() => _RevisoesDoEventoPageState();
 }
+
+enum _Acao { usar, comparar, fixar, soltar, apagar }
 
 class _RevisoesDoEventoPageState extends State<RevisoesDoEventoPage> {
   HistoricoDoEvento? _historico;
@@ -74,6 +97,26 @@ class _RevisoesDoEventoPageState extends State<RevisoesDoEventoPage> {
     }
   }
 
+  void _dizer(String frase) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(frase)));
+  }
+
+  Future<void> _mudar(
+    Future<HistoricoDoEvento> Function() operacao,
+    String Function(CoreL10n l10n) frase,
+  ) async {
+    final l10n = CoreL10n.of(context);
+    try {
+      final h = await operacao();
+      if (!mounted) return;
+      setState(() => _historico = h);
+      _dizer(frase(l10n));
+    } on Object catch (erro) {
+      if (!mounted) return;
+      _dizer(l10n.comumErro('$erro'));
+    }
+  }
+
   Future<void> _usar(String rev) async {
     final l10n = CoreL10n.of(context);
     try {
@@ -83,16 +126,67 @@ class _RevisoesDoEventoPageState extends State<RevisoesDoEventoPage> {
         rev: rev,
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l10n.eventoRevisaoUsada)));
+      _dizer(l10n.eventoRevisaoUsada);
       Navigator.of(context).pop(salvo);
     } on Object catch (erro) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l10n.comumErro('$erro'))));
+      _dizer(l10n.comumErro('$erro'));
     }
+  }
+
+  Future<void> _fixar(String rev, {required bool fixa}) => _mudar(
+    () => widget.fixar(
+      baseDir: bibliotecaDir(),
+      id: widget.evento.id,
+      rev: rev,
+      fixa: fixa,
+    ),
+    (l10n) => fixa ? l10n.revisaoFixada : l10n.revisaoSolta,
+  );
+
+  Future<void> _apagar(String rev) async {
+    final l10n = CoreL10n.of(context);
+    final confirmou = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.eventoRevisaoApagarTitulo),
+        content: Text(l10n.eventoRevisaoApagarCorpo),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l10n.comumCancelar),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l10n.revisaoApagar),
+          ),
+        ],
+      ),
+    );
+    if (confirmou != true || !mounted) return;
+    await _mudar(
+      () => widget.apagar(
+        baseDir: bibliotecaDir(),
+        id: widget.evento.id,
+        rev: rev,
+      ),
+      (l10n) => l10n.revisaoApagada,
+    );
+  }
+
+  Future<void> _comparar(HistoricoDoEvento h, RevisaoDeEvento r) async {
+    final atual = h.atualRevisao;
+    if (atual == null) return;
+    final usar = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => ComparacaoDeRevisoesPage(
+          titulo: widget.evento.nome,
+          antes: linhasLegiveisDoEvento(atual.texto).join('\n'),
+          depois: linhasLegiveisDoEvento(r.texto).join('\n'),
+        ),
+      ),
+    );
+    if (usar == true && mounted) await _usar(r.rev);
   }
 
   String _rotuloOrigem(CoreL10n l10n, OrigemDaRevisaoDeEvento origem) =>
@@ -172,35 +266,80 @@ class _RevisoesDoEventoPageState extends State<RevisoesDoEventoPage> {
     return ListView(
       children: <Widget>[
         cabecalho,
-        for (final RevisaoDeEvento r in reversa)
-          ListTile(
-            key: ValueKey<String>('evento-revisao-${r.rev}'),
-            title: Wrap(
-              spacing: 6,
-              runSpacing: 4,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: <Widget>[
-                Text(
-                  _rotuloOrigem(l10n, r.origem),
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-                if (r.rev == h.atual)
-                  _Etiqueta(l10n.revisaoEmUso, destaque: true),
-                if (r.pendente) _Etiqueta(l10n.revisaoPendente),
-              ],
-            ),
-            subtitle: Text(
-              '${r.autor == null || r.autor!.trim().isEmpty ? l10n.revisaoDesteAparelho : l10n.revisaoPorAutor(r.autor!)} · ${_quando(context, r.em)}',
-            ),
-            trailing: r.rev == h.atual
-                ? null
-                : TextButton(
-                    key: ValueKey<String>('evento-usar-${r.rev}'),
-                    onPressed: () => _usar(r.rev),
-                    child: Text(l10n.revisaoUsar),
-                  ),
-          ),
+        for (final RevisaoDeEvento r in reversa) _linha(context, l10n, h, r),
       ],
+    );
+  }
+
+  Widget _linha(
+    BuildContext context,
+    CoreL10n l10n,
+    HistoricoDoEvento h,
+    RevisaoDeEvento r,
+  ) {
+    final emUso = r.rev == h.atual;
+    final podeApagar = !emUso && !r.fixa;
+    final autor = (r.autor == null || r.autor!.trim().isEmpty)
+        ? l10n.revisaoDesteAparelho
+        : l10n.revisaoPorAutor(r.autor!);
+    return ListTile(
+      key: ValueKey<String>('evento-revisao-${r.rev}'),
+      title: Wrap(
+        spacing: 6,
+        runSpacing: 4,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: <Widget>[
+          Text(
+            _rotuloOrigem(l10n, r.origem),
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
+          if (emUso) _Etiqueta(l10n.revisaoEmUso, destaque: true),
+          if (r.fixa) _Etiqueta(l10n.revisaoFixa),
+          if (r.pendente) _Etiqueta(l10n.revisaoPendente),
+        ],
+      ),
+      subtitle: Text('$autor · ${_quando(context, r.em)}'),
+      trailing: PopupMenuButton<_Acao>(
+        key: ValueKey<String>('evento-acoes-${r.rev}'),
+        onSelected: (acao) => switch (acao) {
+          _Acao.usar => _usar(r.rev),
+          _Acao.comparar => _comparar(h, r),
+          _Acao.fixar => _fixar(r.rev, fixa: true),
+          _Acao.soltar => _fixar(r.rev, fixa: false),
+          _Acao.apagar => _apagar(r.rev),
+        },
+        itemBuilder: (context) => <PopupMenuEntry<_Acao>>[
+          if (!emUso)
+            PopupMenuItem<_Acao>(
+              value: _Acao.usar,
+              child: Text(l10n.revisaoUsar),
+            ),
+          if (!emUso && h.atualRevisao != null)
+            PopupMenuItem<_Acao>(
+              value: _Acao.comparar,
+              child: Text(l10n.eventoRevisaoComparar),
+            ),
+          PopupMenuItem<_Acao>(
+            value: r.fixa ? _Acao.soltar : _Acao.fixar,
+            child: Text(r.fixa ? l10n.revisaoSoltar : l10n.revisaoFixar),
+          ),
+          PopupMenuItem<_Acao>(
+            value: _Acao.apagar,
+            enabled: podeApagar,
+            child: ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(l10n.revisaoApagar),
+              subtitle: podeApagar
+                  ? null
+                  : Text(
+                      emUso
+                          ? l10n.eventoRevisaoNaoApagaEmUso
+                          : l10n.revisaoNaoApagaFixa,
+                    ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

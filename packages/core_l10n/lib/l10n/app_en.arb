@@ -1537,6 +1537,10 @@
   "eventoHistoricoVazio": "There are no saved versions of this event yet.",
   "eventoRevisaoOrigemLocal": "Saved on this device",
   "eventoRevisaoUsada": "The chosen event is now in use. The previous one stays in the history.",
+  "eventoRevisaoComparar": "Compare with the one in use",
+  "eventoRevisaoApagarTitulo": "Delete this event version?",
+  "eventoRevisaoApagarCorpo": "It leaves the history and cannot be recovered. The event in use does not change.",
+  "eventoRevisaoNaoApagaEmUso": "The event in use cannot be deleted. Use another one first.",
   "revisaoHistoricoTitulo": "Chart history",
   "revisaoContagem": "{n} of {limite} revisions kept",
   "@revisaoContagem": {

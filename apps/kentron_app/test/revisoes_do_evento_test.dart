@@ -356,4 +356,114 @@ void main() {
       expect(h.revisoes.where((x) => x.pendente), hasLength(1));
     });
   });
+
+  group('fixar, soltar e apagar (ADR-0043)', () {
+    test('fixa, solta e apaga sem tocar na em uso nem na fixa', () async {
+      final atual = await criarEvento();
+      final repo = RepositorioDeRevisoesDoEvento(diretorioBase: base);
+      final h = await repo.garantirComEvento(atual, em: '2026-12-18T10:00:00Z');
+      final textoLocal = eventoParaTexto(
+        await criarEvento(dir: '$base/outro', nome: 'Culto da noite'),
+      );
+      final revLocal = revDoConteudoDoEvento(textoLocal);
+      h.registrar(
+        RevisaoDeEvento(
+          rev: revLocal,
+          texto: textoLocal,
+          origem: OrigemDaRevisaoDeEvento.local,
+          pai: h.atual,
+        ),
+        moveAtual: false,
+      );
+      final textoBanda = eventoParaTexto(
+        await criarEvento(dir: '$base/remetente', nome: 'Culto da banda'),
+      );
+      final revBanda = revDoConteudoDoEvento(textoBanda);
+      h.registrar(
+        RevisaoDeEvento(
+          rev: revBanda,
+          texto: textoBanda,
+          origem: OrigemDaRevisaoDeEvento.banda,
+          autor: 'k-ana',
+          pendente: true,
+        ),
+        moveAtual: false,
+      );
+      await repo.salvar(h);
+
+      final fixada = await fixarRevisaoDoEvento(
+        baseDir: base,
+        id: 'domingo',
+        rev: revLocal,
+        fixa: true,
+      );
+      expect(fixada.buscar(revLocal)!.fixa, isTrue);
+      expect((await repo.ler('domingo'))!.buscar(revLocal)!.fixa, isTrue);
+
+      // A em uso e a fixa não se apagam.
+      await expectLater(
+        apagarRevisaoDoEvento(baseDir: base, id: 'domingo', rev: h.atual),
+        throwsStateError,
+      );
+      await expectLater(
+        apagarRevisaoDoEvento(baseDir: base, id: 'domingo', rev: revLocal),
+        throwsStateError,
+      );
+
+      final solta = await fixarRevisaoDoEvento(
+        baseDir: base,
+        id: 'domingo',
+        rev: revLocal,
+        fixa: false,
+      );
+      expect(solta.buscar(revLocal)!.fixa, isFalse);
+      final apagada = await apagarRevisaoDoEvento(
+        baseDir: base,
+        id: 'domingo',
+        rev: revLocal,
+      );
+      expect(apagada.buscar(revLocal), isNull);
+      expect(apagada.buscar(h.atual), isNotNull);
+      expect(apagada.buscar(revBanda), isNotNull);
+      // O evento em uso na agenda não mudou.
+      expect(
+        eventoParaTexto((await listarAgenda(baseDir: base)).single),
+        eventoParaTexto(atual),
+      );
+    });
+
+    test('a fixa não sai pela poda; a em uso também não', () {
+      String rev(String s) => revDoConteudoDoEvento(s);
+      final h = HistoricoDoEvento(
+        id: 'domingo',
+        atual: rev('atual'),
+        revisoes: <RevisaoDeEvento>[
+          RevisaoDeEvento(
+            rev: rev('atual'),
+            texto: 'atual',
+            origem: OrigemDaRevisaoDeEvento.anterior,
+          ),
+          RevisaoDeEvento(
+            rev: rev('fixa'),
+            texto: 'fixa',
+            origem: OrigemDaRevisaoDeEvento.local,
+            fixa: true,
+          ),
+        ],
+      );
+      for (var i = 0; i < 30; i++) {
+        final texto = 'local-$i';
+        h.registrar(
+          RevisaoDeEvento(
+            rev: rev(texto),
+            texto: texto,
+            origem: OrigemDaRevisaoDeEvento.local,
+          ),
+          moveAtual: true,
+        );
+      }
+      expect(h.buscar(rev('fixa')), isNotNull, reason: 'a fixa fica');
+      expect(h.atualRevisao, isNotNull);
+    });
+  });
 }

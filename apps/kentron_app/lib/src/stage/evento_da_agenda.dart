@@ -154,3 +154,25 @@ List<AtribuicaoAgenda>? _atribuicoes(Object? bruto) {
   }
   return saida;
 }
+
+/// As linhas legíveis do evento para a comparação visual (ADR-0043): nome,
+/// data, tipo, obras com tom/versão/escala e participantes, uma linha por item.
+List<String> linhasLegiveisDoEvento(String texto) {
+  final evento = EventoRecebido.ler(texto);
+  if (evento == null) return texto.split('\n');
+  return <String>[
+    'nome: ${evento.nome}',
+    if ((evento.data ?? '').isNotEmpty) 'data: ${evento.data}',
+    if ((evento.tipo ?? '').isNotEmpty) 'tipo: ${evento.tipo}',
+    for (final EntradaAgenda e in evento.execucoes)
+      <String>[
+        'obra: ${e.songId}',
+        if ((e.tom ?? '').isNotEmpty) ' · tom ${e.tom}',
+        if ((e.versao ?? '').isNotEmpty) ' · versão ${e.versao}',
+        for (final AtribuicaoAgenda a in e.atribuicoes)
+          if (a.nomes.isNotEmpty) ' · ${a.papel}: ${a.nomes.join(', ')}',
+      ].join(),
+    for (final ParticipanteAgenda p in evento.participantes)
+      'participante: ${p.nome}${p.papeis.isEmpty ? '' : ' (${p.papeis.join(', ')})'}',
+  ];
+}
