@@ -205,6 +205,7 @@
   },
   "scoreActiveBar": "Compasso {atual} de {total}",
   "scorePlayerError": "Não foi possível abrir a gravação: {erro}",
+  "scorePrefsSaveFailed": "Não foi possível salvar a velocidade da partitura",
   "scoreIssues": "{fora} fora da afinação · {grade} fora da grade · {cortadas} cortada(s) no compasso",
   "@scoreIssues": {
     "placeholders": {

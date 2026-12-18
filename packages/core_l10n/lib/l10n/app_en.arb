@@ -527,6 +527,7 @@
   },
   "scoreActiveBar": "Bar {atual} of {total}",
   "scorePlayerError": "Could not open the recording: {erro}",
+  "scorePrefsSaveFailed": "Could not save the score speed",
   "@scoreActiveBar": {
     "placeholders": {
       "atual": {

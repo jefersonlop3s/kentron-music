@@ -3,7 +3,10 @@ import 'dart:async';
 import 'package:core_l10n/core_l10n.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
+import 'package:kentron_app/src/stage/estudo_guiado.dart'
+    show batidasDaContagem;
 import 'package:kentron_app/src/stage/pesos_da_polifonia.dart';
+import 'package:kentron_app/src/stage/preferencias_da_partitura.dart';
 import 'package:kentron_app/src/stage/player_engine.dart';
 import 'package:kentron_app/src/stage/score_renderer.dart';
 import 'package:material_ui/material_ui.dart';
@@ -42,6 +45,7 @@ class ScorePage extends StatefulWidget {
     this.carregar,
     this.carregarPolifonica,
     this.criarEngine = criarEngineScore,
+    this.raiz,
   });
 
   /// Caminho do áudio já analisado (o que o app está mostrando).
@@ -60,6 +64,10 @@ class ScorePage extends StatefulWidget {
 
   /// Cria o player da gravação; os testes injetam um dublê (sem som).
   final PlayerEngine Function(String caminho) criarEngine;
+
+  /// Raiz do `ajustes.json`; `null` usa a pasta de dados real do app. Os testes
+  /// injetam uma pasta temporária para não ler nem gravar os ajustes do usuário.
+  final String? raiz;
 
   @override
   State<ScorePage> createState() => _ScorePageState();
@@ -81,19 +89,35 @@ class _ScorePageState extends State<ScorePage> {
   Duration? _duracao;
   double _velocidade = 1.0;
   String? _erroPlayer;
+  NotacaoResumo? _resumoBase;
+  Duration? _loopA;
+  Duration? _loopB;
+
+  /// A contagem de um compasso antes de retomar a reprodução (depois de uma
+  /// busca, de um loop marcado ou ao chegar ao fim).
+  Timer? _tempoContagem;
+  int? _contagemRestante;
+  bool _pedeContagem = false;
 
   @override
   void initState() {
     super.initState();
+    _velocidade = carregarVelocidadeDaPartitura(raiz: widget.raiz);
     _futuro = _carregar();
     final futuro = _futuro;
     if (futuro != null) unawaited(_observarCarga(futuro));
   }
 
+  /// A notação que está na tela (a polifônica, quando aberta; senão a do
+  /// relatório), para a contagem usar o compasso e o BPM visíveis.
+  NotacaoResumo? get _resumoVisivel => _polifonica ?? _resumoBase;
+
   Future<void> _observarCarga(Future<NotacaoResumo> futuro) async {
     try {
       final resumo = await futuro;
-      if (mounted && resumo.compassos.isNotEmpty) {
+      if (!mounted) return;
+      _resumoBase = resumo;
+      if (resumo.compassos.isNotEmpty) {
         await _inicializarPlayer();
       }
     } on Object {
@@ -129,7 +153,9 @@ class _ScorePageState extends State<ScorePage> {
         )
         ..add(
           motor.estado.listen((e) {
-            if (mounted) setState(() => _tocando = e == EstadoPlayer.tocando);
+            if (!mounted) return;
+            if (e == EstadoPlayer.concluido) _pedeContagem = true;
+            setState(() => _tocando = e == EstadoPlayer.tocando);
           }),
         );
     } on Object catch (erro) {
@@ -140,6 +166,7 @@ class _ScorePageState extends State<ScorePage> {
 
   @override
   void dispose() {
+    _tempoContagem?.cancel();
     for (final assinatura in _assinaturas) {
       unawaited(assinatura.cancel());
     }
@@ -148,18 +175,79 @@ class _ScorePageState extends State<ScorePage> {
     super.dispose();
   }
 
+  bool get _temLoop => _loopA != null && _loopB != null && _loopB! > _loopA!;
+
+  void _iniciarContagem() {
+    final resumo = _resumoVisivel;
+    if (resumo == null) return;
+    // A contagem pulsa no andamento em que a gravação vai soar: o BPM da
+    // notação corrigido pela velocidade do player (a 0,5× o compasso dura o
+    // dobro). Sem BPM válido não há contagem.
+    final bpm = resumo.bpm * _velocidade;
+    if (bpm <= 0) return;
+    final total = batidasDaContagem(
+      '${resumo.compassoNum}/${resumo.compassoDen}',
+    );
+    _tempoContagem?.cancel();
+    setState(() => _contagemRestante = total);
+    _agendarTiqueDaContagem(total, bpm);
+  }
+
+  void _agendarTiqueDaContagem(int restante, double bpm) {
+    final intervalo = Duration(milliseconds: (60000 / bpm).round());
+    _tempoContagem = Timer(intervalo, () {
+      if (!mounted) return;
+      if (restante <= 1) {
+        _tempoContagem = null;
+        setState(() => _contagemRestante = null);
+        unawaited(_tocarAgora());
+        return;
+      }
+      setState(() => _contagemRestante = restante - 1);
+      _agendarTiqueDaContagem(restante - 1, bpm);
+    });
+  }
+
+  void _cancelarContagem() {
+    _tempoContagem?.cancel();
+    _tempoContagem = null;
+    if (mounted && _contagemRestante != null) {
+      setState(() => _contagemRestante = null);
+    }
+  }
+
   Future<void> _alternarPlay() async {
     final motor = _player;
     if (motor == null) return;
-    try {
-      if (_tocando) {
+    if (_contagemRestante != null) {
+      _cancelarContagem();
+      return;
+    }
+    if (_tocando) {
+      try {
         await motor.pausar();
         if (mounted) setState(() => _tocando = false);
-      } else {
-        await motor.definirVelocidade(_velocidade);
-        await motor.tocar();
-        if (mounted) setState(() => _tocando = true);
+      } on Object catch (erro) {
+        if (mounted) setState(() => _erroPlayer = '$erro');
       }
+      return;
+    }
+    final resumo = _resumoVisivel;
+    if ((_pedeContagem || _temLoop) && resumo != null && resumo.bpm > 0) {
+      _iniciarContagem();
+      return;
+    }
+    await _tocarAgora();
+  }
+
+  Future<void> _tocarAgora() async {
+    final motor = _player;
+    if (motor == null) return;
+    _pedeContagem = false;
+    try {
+      await motor.definirVelocidade(_velocidade);
+      await motor.tocar();
+      if (mounted) setState(() => _tocando = true);
     } on Object catch (erro) {
       if (mounted) setState(() => _erroPlayer = '$erro');
     }
@@ -168,8 +256,10 @@ class _ScorePageState extends State<ScorePage> {
   Future<void> _buscar(Duration posicao) async {
     final motor = _player;
     if (motor == null) return;
+    _cancelarContagem();
     try {
       await motor.buscar(posicao);
+      if (!_tocando) _pedeContagem = true;
       if (mounted) setState(() => _posicao = posicao);
     } on Object catch (erro) {
       if (mounted) setState(() => _erroPlayer = '$erro');
@@ -182,6 +272,45 @@ class _ScorePageState extends State<ScorePage> {
     setState(() => _velocidade = valor);
     try {
       await motor.definirVelocidade(valor);
+    } on Object catch (erro) {
+      if (mounted) setState(() => _erroPlayer = '$erro');
+    }
+    try {
+      salvarVelocidadeDaPartitura(valor, raiz: widget.raiz);
+    } on Object catch (erro) {
+      if (!mounted) return;
+      final l10n = CoreL10n.of(context);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('${l10n.scorePrefsSaveFailed}: $erro')),
+      );
+    }
+  }
+
+  Future<void> _marcarLoopA() async {
+    setState(() => _loopA = _posicao);
+    await _aplicarLoop();
+  }
+
+  Future<void> _marcarLoopB() async {
+    setState(() => _loopB = _posicao);
+    await _aplicarLoop();
+  }
+
+  Future<void> _limparLoop() async {
+    setState(() {
+      _loopA = null;
+      _loopB = null;
+    });
+    await _aplicarLoop();
+  }
+
+  Future<void> _aplicarLoop() async {
+    final inicio = _loopA;
+    final fim = _loopB;
+    final valido = inicio != null && fim != null && fim > inicio;
+    if (valido && !_tocando) _pedeContagem = true;
+    try {
+      await _player?.definirLoop(valido ? inicio : null, valido ? fim : null);
     } on Object catch (erro) {
       if (mounted) setState(() => _erroPlayer = '$erro');
     }
@@ -290,6 +419,12 @@ class _ScorePageState extends State<ScorePage> {
       aoDefinirVelocidade: _definirVelocidade,
       compassoAtivo: compassoAtivo,
       fracaoNoCompasso: fracao,
+      contagem: _contagemRestante,
+      loopA: _loopA,
+      loopB: _loopB,
+      aoMarcarLoopA: _marcarLoopA,
+      aoMarcarLoopB: _marcarLoopB,
+      aoLimparLoop: _limparLoop,
     );
   }
 
@@ -378,6 +513,12 @@ class _NotacaoDesenhada extends StatelessWidget {
     required this.aoDefinirVelocidade,
     required this.compassoAtivo,
     required this.fracaoNoCompasso,
+    required this.contagem,
+    required this.loopA,
+    required this.loopB,
+    required this.aoMarcarLoopA,
+    required this.aoMarcarLoopB,
+    required this.aoLimparLoop,
   });
 
   final NotacaoResumo resumo;
@@ -395,6 +536,12 @@ class _NotacaoDesenhada extends StatelessWidget {
   final ValueChanged<double> aoDefinirVelocidade;
   final int? compassoAtivo;
   final double? fracaoNoCompasso;
+  final int? contagem;
+  final Duration? loopA;
+  final Duration? loopB;
+  final VoidCallback aoMarcarLoopA;
+  final VoidCallback aoMarcarLoopB;
+  final VoidCallback aoLimparLoop;
 
   @override
   Widget build(BuildContext context) {
@@ -567,16 +714,71 @@ class _NotacaoDesenhada extends StatelessWidget {
                     ],
                   ),
                 if (erroPlayer == null && compassoAtivo != null)
-                  Text(
-                    l10n.scoreActiveBar(
-                      compassoAtivo! + 1,
-                      resumo.compassos.length,
-                    ),
-                    key: ValueKey<String>('score-cursor-$compassoAtivo'),
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: cores.onSurfaceVariant,
-                    ),
+                  Row(
+                    children: <Widget>[
+                      Text(
+                        l10n.scoreActiveBar(
+                          compassoAtivo! + 1,
+                          resumo.compassos.length,
+                        ),
+                        key: ValueKey<String>('score-cursor-$compassoAtivo'),
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: cores.onSurfaceVariant,
+                        ),
+                      ),
+                      if (contagem != null) ...<Widget>[
+                        const SizedBox(width: 16),
+                        Text(
+                          l10n.studyCountIn,
+                          style: Theme.of(context).textTheme.labelSmall
+                              ?.copyWith(color: cores.onSurfaceVariant),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          '$contagem',
+                          key: const Key('score-contagem'),
+                          style: Theme.of(context).textTheme.titleSmall
+                              ?.copyWith(
+                                color: cores.primary,
+                                fontWeight: FontWeight.bold,
+                              ),
+                        ),
+                      ],
+                    ],
                   ),
+                if (erroPlayer == null) ...<Widget>[
+                  const SizedBox(height: 4),
+                  Row(
+                    children: <Widget>[
+                      TextButton(
+                        key: const Key('score-loop-a'),
+                        onPressed: aoMarcarLoopA,
+                        child: const Text('A'),
+                      ),
+                      TextButton(
+                        key: const Key('score-loop-b'),
+                        onPressed: aoMarcarLoopB,
+                        child: const Text('B'),
+                      ),
+                      Expanded(
+                        child: Text(
+                          loopA == null || loopB == null
+                              ? l10n.studyLoop
+                              : '${l10n.studyLoop}: ${_mmss(loopA!)}–${_mmss(loopB!)}',
+                          key: const Key('score-loop'),
+                          style: Theme.of(context).textTheme.labelMedium,
+                        ),
+                      ),
+                      if (loopA != null || loopB != null)
+                        IconButton(
+                          key: const Key('score-loop-clear'),
+                          tooltip: l10n.acaoCancelar,
+                          icon: const Icon(Icons.close, size: 18),
+                          onPressed: aoLimparLoop,
+                        ),
+                    ],
+                  ),
+                ],
               ],
               if (temAvisos) ...<Widget>[
                 const SizedBox(height: 8),

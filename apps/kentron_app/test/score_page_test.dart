@@ -2,6 +2,8 @@
 //! tablatura) e abstém quando o motor não tem grade confiável.
 
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -52,7 +54,8 @@ class MotorDuble implements PlayerEngine {
   Future<void> definirVolume(double volume) async {}
 
   @override
-  Future<void> definirLoop(Duration? inicio, Duration? fim) async {}
+  Future<void> definirLoop(Duration? inicio, Duration? fim) async =>
+      chamadas.add('loop:$inicio-$fim');
 
   @override
   Future<bool> definirPresenca({
@@ -199,6 +202,14 @@ class _MotorQueFalha extends MotorDuble {
 Widget _app(Widget home) => KentronApp(locale: const Locale('pt'), home: home);
 
 void main() {
+  late Directory raizTemp;
+  setUp(() {
+    raizTemp = Directory.systemTemp.createTempSync('kentron-score-test-');
+  });
+  tearDown(() {
+    if (raizTemp.existsSync()) raizTemp.deleteSync(recursive: true);
+  });
+
   test('a unidade de ticks e os sistemas seguem a fórmula do núcleo', () {
     expect(ticksDaBarra(4, 4), 16);
     expect(ticksDaBarra(3, 4), 12);
@@ -216,6 +227,7 @@ void main() {
     await tester.pumpWidget(
       _app(
         ScorePage(
+          raiz: raizTemp.path,
           criarEngine: (_) => MotorDuble(),
           caminho: '/tmp/noite.wav',
           titulo: 'Noite Feliz',
@@ -251,6 +263,7 @@ void main() {
       await tester.pumpWidget(
         _app(
           ScorePage(
+            raiz: raizTemp.path,
             criarEngine: (_) => MotorDuble(),
             caminho: '/tmp/sem-grade.wav',
             carregar: (caminho, titulo) async =>
@@ -278,7 +291,9 @@ void main() {
   testWidgets('sem gravação de origem explica como abrir a partitura', (
     tester,
   ) async {
-    await tester.pumpWidget(_app(ScorePage(criarEngine: (_) => MotorDuble())));
+    await tester.pumpWidget(
+      _app(ScorePage(raiz: raizTemp.path, criarEngine: (_) => MotorDuble())),
+    );
     await tester.pumpAndSettle();
     expect(
       find.text('Abra a partitura a partir da análise de uma gravação.'),
@@ -292,6 +307,7 @@ void main() {
     await tester.pumpWidget(
       _app(
         ScorePage(
+          raiz: raizTemp.path,
           criarEngine: (_) => MotorDuble(),
           caminho: '/tmp/cifra.wav',
           carregar: (caminho, titulo) async =>
@@ -310,6 +326,7 @@ void main() {
     await tester.pumpWidget(
       _app(
         ScorePage(
+          raiz: raizTemp.path,
           criarEngine: (_) => MotorDuble(),
           caminho: '/tmp/vazio.wav',
           carregar: (caminho, titulo) async =>
@@ -331,6 +348,7 @@ void main() {
     await tester.pumpWidget(
       _app(
         ScorePage(
+          raiz: raizTemp.path,
           criarEngine: (_) => MotorDuble(),
           caminho: '/tmp/avisos.wav',
           carregar: (caminho, titulo) async =>
@@ -353,6 +371,7 @@ void main() {
     await tester.pumpWidget(
       _app(
         ScorePage(
+          raiz: raizTemp.path,
           criarEngine: (_) => MotorDuble(),
           caminho: '/tmp/piano.wav',
           titulo: 'Noite Feliz',
@@ -383,6 +402,7 @@ void main() {
     await tester.pumpWidget(
       _app(
         ScorePage(
+          raiz: raizTemp.path,
           criarEngine: (_) => MotorDuble(),
           caminho: '/tmp/piano.wav',
           titulo: 'Take Five',
@@ -408,6 +428,7 @@ void main() {
     await tester.pumpWidget(
       _app(
         ScorePage(
+          raiz: raizTemp.path,
           criarEngine: (_) => MotorDuble(),
           caminho: '/tmp/piano.wav',
           titulo: 'Noite Feliz',
@@ -449,6 +470,7 @@ void main() {
     await tester.pumpWidget(
       _app(
         ScorePage(
+          raiz: raizTemp.path,
           caminho: '/tmp/noite.wav',
           titulo: 'Noite Feliz',
           carregar: (caminho, titulo) async => _notacao(),
@@ -502,6 +524,7 @@ void main() {
     await tester.pumpWidget(
       _app(
         ScorePage(
+          raiz: raizTemp.path,
           caminho: '/tmp/longa.wav',
           titulo: 'Longa',
           carregar: (caminho, titulo) async => _notacaoLonga(12),
@@ -529,6 +552,7 @@ void main() {
     await tester.pumpWidget(
       _app(
         ScorePage(
+          raiz: raizTemp.path,
           caminho: '/tmp/sem-audio.wav',
           titulo: 'Noite Feliz',
           carregar: (caminho, titulo) async => _notacao(),
@@ -552,6 +576,7 @@ void main() {
       await tester.pumpWidget(
         _app(
           ScorePage(
+            raiz: raizTemp.path,
             caminho: '/tmp/noite.wav',
             titulo: 'Noite Feliz',
             carregar: (caminho, titulo) async => _notacao(),
@@ -579,4 +604,205 @@ void main() {
       expect(find.text('Tablatura'), findsOneWidget);
     },
   );
+
+  testWidgets('a velocidade persistida abre a partitura e a troca grava', (
+    tester,
+  ) async {
+    final arquivo = File('${raizTemp.path}/ajustes.json');
+    arquivo.writeAsStringSync(
+      jsonEncode(<String, Object?>{'idioma': 'pt', 'score_velocidade': 0.75}),
+    );
+    final motor = MotorDuble();
+    await tester.pumpWidget(
+      _app(
+        ScorePage(
+          raiz: raizTemp.path,
+          caminho: '/tmp/noite.wav',
+          titulo: 'Noite Feliz',
+          carregar: (caminho, titulo) async => _notacao(),
+          criarEngine: (_) => motor,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('0.75×'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('score-velocidade')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('0.5×').last);
+    await tester.pumpAndSettle();
+
+    expect(motor.ultimaVelocidade, 0.5);
+    final gravado =
+        jsonDecode(arquivo.readAsStringSync()) as Map<String, dynamic>;
+    expect(gravado['score_velocidade'], 0.5);
+    expect(gravado['idioma'], 'pt');
+  });
+
+  testWidgets('loop A-B e contagem de um compasso antes de retomar', (
+    tester,
+  ) async {
+    final motor = MotorDuble();
+    await tester.pumpWidget(
+      _app(
+        ScorePage(
+          raiz: raizTemp.path,
+          caminho: '/tmp/noite.wav',
+          titulo: 'Noite Feliz',
+          carregar: (caminho, titulo) async => _notacao(),
+          criarEngine: (_) => motor,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    motor.publicarDuracao(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
+    motor.publicarPosicao(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('score-loop-a')));
+    await tester.pumpAndSettle();
+    motor.publicarPosicao(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('score-loop-b')));
+    await tester.pumpAndSettle();
+
+    expect(
+      motor.chamadas.where((c) => c.startsWith('loop:')).last,
+      contains('0:00:02.000000'),
+    );
+    expect(find.text('Loop A-B: 0:02–0:03'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('score-play')));
+    await tester.pump();
+    expect(find.byKey(const Key('score-contagem')), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.byKey(const Key('score-contagem'))).data,
+      '4',
+    );
+    expect(motor.tocando, isFalse);
+
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(
+      tester.widget<Text>(find.byKey(const Key('score-contagem'))).data,
+      '3',
+    );
+    expect(motor.tocando, isFalse);
+    expect(motor.chamadas.contains('tocar'), isFalse);
+
+    await tester.pump(const Duration(milliseconds: 1500));
+    await tester.pump();
+    expect(find.byKey(const Key('score-contagem')), findsNothing);
+    expect(motor.tocando, isTrue);
+  });
+
+  testWidgets('a contagem segue a velocidade da partitura', (tester) async {
+    final arquivo = File('${raizTemp.path}/ajustes.json');
+    arquivo.writeAsStringSync(
+      jsonEncode(<String, Object?>{'score_velocidade': 0.5}),
+    );
+    final motor = MotorDuble();
+    await tester.pumpWidget(
+      _app(
+        ScorePage(
+          raiz: raizTemp.path,
+          caminho: '/tmp/noite.wav',
+          titulo: 'Noite Feliz',
+          carregar: (caminho, titulo) async => _notacao(),
+          criarEngine: (_) => motor,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    motor.publicarDuracao(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
+    motor.publicarPosicao(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('score-loop-a')));
+    await tester.pumpAndSettle();
+    motor.publicarPosicao(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('score-loop-b')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('score-play')));
+    await tester.pump();
+    expect(
+      tester.widget<Text>(find.byKey(const Key('score-contagem'))).data,
+      '4',
+    );
+    // 120 BPM a 0,5× = 60 BPM: cada batida dura 1 s.
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(
+      tester.widget<Text>(find.byKey(const Key('score-contagem'))).data,
+      '4',
+    );
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(
+      tester.widget<Text>(find.byKey(const Key('score-contagem'))).data,
+      '3',
+    );
+  });
+
+  testWidgets('limpar o loop desliga o recorte do player', (tester) async {
+    final motor = MotorDuble();
+    await tester.pumpWidget(
+      _app(
+        ScorePage(
+          raiz: raizTemp.path,
+          caminho: '/tmp/noite.wav',
+          titulo: 'Noite Feliz',
+          carregar: (caminho, titulo) async => _notacao(),
+          criarEngine: (_) => motor,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    motor.publicarDuracao(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
+    motor.publicarPosicao(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('score-loop-a')));
+    await tester.pumpAndSettle();
+    motor.publicarPosicao(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('score-loop-b')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('score-loop-clear')));
+    await tester.pumpAndSettle();
+    final loops = motor.chamadas.where((c) => c.startsWith('loop:')).toList();
+    expect(loops.last, 'loop:null-null');
+    expect(find.text('Loop A-B'), findsOneWidget);
+  });
+
+  testWidgets('falha ao gravar a velocidade avisa e mantém a escolha', (
+    tester,
+  ) async {
+    // Um arquivo onde deveria haver a pasta: gravar falha de verdade.
+    final bloqueio = File('${raizTemp.path}/bloqueio')..writeAsStringSync('x');
+    final motor = MotorDuble();
+    await tester.pumpWidget(
+      _app(
+        ScorePage(
+          raiz: bloqueio.path,
+          caminho: '/tmp/noite.wav',
+          titulo: 'Noite Feliz',
+          carregar: (caminho, titulo) async => _notacao(),
+          criarEngine: (_) => motor,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('score-velocidade')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('0.75×').last);
+    await tester.pumpAndSettle();
+
+    expect(motor.ultimaVelocidade, 0.75);
+    expect(find.text('0.75×'), findsOneWidget);
+    expect(
+      find.textContaining('Não foi possível salvar a velocidade da partitura'),
+      findsOneWidget,
+    );
+  });
 }

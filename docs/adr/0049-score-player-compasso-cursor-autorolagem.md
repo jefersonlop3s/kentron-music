@@ -2,6 +2,8 @@
 
 **Status**: **Aceito pelo dono em 2026-12-18** ("Ok.. prossiga" à sequência proposta depois da ADR-0048: player de tablatura/partitura como próxima etapa do Estudo). Implementado.
 **Data**: 2026-12-18
+
+**Atualização 2026-12-18 (ADR-0051):** a contagem de um compasso, o loop A–B e a persistência da velocidade, então declarados como limites, foram entregues; ver [ADR-0051](0051-score-player-loop-contagem-velocidade.md).
 **Repositório(s) afetado(s)**: kentron-music
 **Relaciona-se com**: [ADR-0041](0041-transcricao-polifonica-basic-pitch-onnx.md) (notação polifônica na `ScorePage`), [ADR-0042](0042-tempo-expressivo-e-repertorio-popular.md) (tempo expressivo — limite declarado aqui), [ADR-0044](0044-estudo-guiado-acorde-diagramas-rolagem-contagem.md) (o player do Estudo) e [E-005](../epics/E-005-integracao-do-motor-no-app.md).
 

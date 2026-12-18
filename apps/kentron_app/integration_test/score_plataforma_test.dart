@@ -4,6 +4,7 @@
 //!
 //!   flutter drive --driver=test_driver/integration_test.dart \
 //!     --target=integration_test/score_plataforma_test.dart -d <device>
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -117,6 +118,7 @@ void main() {
       KentronApp(
         locale: const Locale('pt'),
         home: ScorePage(
+          raiz: pasta.path,
           caminho: arquivo.path,
           titulo: 'Player da partitura',
           carregar: (caminho, titulo) async => _notacao(),
@@ -142,7 +144,63 @@ void main() {
 
     await tester.tap(find.byKey(const Key('score-play')));
     await tester.pump();
-    expect(find.byTooltip('Tocar'), findsOneWidget);
+    await esperar(tester, find.byTooltip('Tocar'));
+
+    // A velocidade escolhida grava no ajustes.json da raiz injetada e volta ao
+    // reabrir a partitura.
+    await tester.tap(find.byKey(const Key('score-velocidade')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('0.75×').last);
+    await tester.pumpAndSettle();
+    final ajustes = File('${pasta.path}/ajustes.json');
+    expect(ajustes.existsSync(), isTrue);
+    final gravado =
+        jsonDecode(ajustes.readAsStringSync()) as Map<String, dynamic>;
+    expect(gravado['score_velocidade'], 0.75);
+
+    // Loop A-B marcado no áudio real e a contagem de um compasso antes de
+    // retomar a reprodução.
+    await tester.tap(find.byKey(const Key('score-loop-a')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('score-play')));
+    await esperar(tester, find.byTooltip('Pausar'));
+    await tester.tap(find.byKey(const Key('score-play')));
+    await esperar(tester, find.byTooltip('Tocar'));
+    // Busca para 3 s enquanto pausado: o B fica depois do A (2 s) mesmo que o
+    // stream de posição do áudio real não tenha emitido um quadro novo.
+    tester
+        .widget<Slider>(find.byKey(const Key('score-progresso')))
+        .onChanged!(3000);
+    await esperar(tester, find.textContaining('0:03 /'));
+    await tester.tap(find.byKey(const Key('score-loop-b')));
+    await tester.pump();
+    expect(find.textContaining('Loop A-B:'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('score-play')));
+    await tester.pump();
+    expect(find.byKey(const Key('score-contagem')), findsOneWidget);
+    await esperar(tester, find.byTooltip('Pausar'));
+    expect(find.byKey(const Key('score-contagem')), findsNothing);
+    await tester.tap(find.byKey(const Key('score-play')));
+    await esperar(tester, find.byTooltip('Tocar'));
+
+    await tester.tap(find.byKey(const Key('score-loop-clear')));
+    await tester.pump();
+    expect(find.text('Loop A-B'), findsOneWidget);
+
     await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(
+      KentronApp(
+        locale: const Locale('pt'),
+        home: ScorePage(
+          raiz: pasta.path,
+          caminho: arquivo.path,
+          titulo: 'Player da partitura',
+          carregar: (caminho, titulo) async => _notacao(),
+        ),
+      ),
+    );
+    await esperar(tester, find.byKey(const Key('score-play')));
+    expect(find.text('0.75×'), findsOneWidget);
   });
 }
