@@ -16,11 +16,11 @@ erro() { printf '❌ %s\n' "$1" >&2; falhas=1; }
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
-# 1) o autoteste do próprio verificador (36 checagens, nos dois sentidos)
+# 1) o autoteste do próprio verificador (45 checagens, nos dois sentidos)
 "${TOOL[@]}" --autoteste || erro "autoteste reprovou"
 
 # 2) relatório exato: fronteiras, BPM, compasso, batidas e downbeats iguais → F 1,00
-python3 - "$FIX" "$tmp/exato.json" "$tmp/fora.json" "$tmp/extra.json" <<'PY'
+python3 - "$FIX" "$tmp/exato.json" "$tmp/fora.json" "$tmp/extra.json" "$tmp/sem_grade.json" "$tmp/grade_errada.json" <<'PY'
 import json, sys
 from pathlib import Path
 fix, exato, fora, extra = (
@@ -37,8 +37,22 @@ base = {
     "sections": [{"inicio_s": t} for t in segs],
     "tempo": {"bpm": 94.0, "batidas_s": batidas},
     "compasso": {"batidas_por_compasso": 4, "inicio_s": 2.666656, "compasso_s": 2.553646},
+    "grade_ritmica": {
+        "bpm_mediano": 94.0,
+        "batidas_por_compasso": 4,
+        "margem_compasso": 0.10,
+    },
 }
 exato.write_text(json.dumps(base))
+sem_grade = {k: v for k, v in base.items() if k != "grade_ritmica"}
+Path(sys.argv[5]).write_text(json.dumps(sem_grade))
+grade_errada = dict(base)
+grade_errada["grade_ritmica"] = {
+    "bpm_mediano": 150.0,
+    "batidas_por_compasso": 3,
+    "margem_compasso": 0.02,
+}
+Path(sys.argv[6]).write_text(json.dumps(grade_errada))
 deslocado = dict(base)
 deslocado["sections"] = [{"inicio_s": t + 10.0} for t in segs]
 fora.write_text(json.dumps(deslocado))
@@ -61,6 +75,26 @@ if grep -q "BPM: motor 94.0.*acertou" <<<"$saida"; then ok "BPM acerta"; else er
 if grep -q "compasso: motor 4.*acertou" <<<"$saida"; then ok "compasso acerta"; else erro "compasso não acertou: $saida"; fi
 if grep -q "batidas: F 1.00" <<<"$saida"; then ok "batidas acertam 1,00"; else erro "batidas não deram 1,00: $saida"; fi
 if grep -q "downbeats: F 1.00" <<<"$saida"; then ok "downbeats acertam 1,00"; else erro "downbeats não deram 1,00: $saida"; fi
+if grep -q "grade: BPM 94.0/94 .*acertou.* compasso 4/4 acertou (batidas anotadas).*margem 0.100 (confiável)" <<<"$saida"; then
+  ok "grade: BPM e compasso acertam pela segunda leitura"
+else
+  erro "grade não foi medida corretamente: $saida"
+fi
+
+# 2a) sem grade_ritmica a régua não inventa a segunda leitura
+saida_sem="$("${TOOL[@]}" --harmonix "$FIX" --faixa 0004_abc --relatorio "$tmp/sem_grade.json" 2>&1)"
+if grep -q "^grade:" <<<"$saida_sem"; then
+  erro "sem grade_ritmica a régua imprimiu leitura de grade: $saida_sem"
+else
+  ok "sem grade_ritmica não imprime leitura de grade"
+fi
+# 2a2) grade errada: BPM fora de 5% e compasso 3×4 reprovam
+saida_err="$("${TOOL[@]}" --harmonix "$FIX" --faixa 0004_abc --relatorio "$tmp/grade_errada.json" 2>&1)"
+if grep -q "grade: BPM 150.0/94 .*errou.* compasso 3/4 errou .*margem 0.020 (fraca)" <<<"$saida_err"; then
+  ok "grade errada reprova BPM, compasso e margem"
+else
+  erro "grade errada não reprovou como esperado: $saida_err"
+fi
 
 # 2b) áudio maior que o anotado: a régua descarta a sobra além do Duration
 saida="$("${TOOL[@]}" --harmonix "$FIX" --faixa 0004_abc --relatorio "$tmp/extra.json" 2>&1)"
@@ -102,6 +136,11 @@ rc=$?
 if [ "$rc" -eq 0 ]; then ok "lote: sai 0 com uma faixa anotada"; else erro "lote devia sair 0, veio $rc"; fi
 if grep -q "1 faixa(s) · F fronteiras 1.00" <<<"$saida"; then ok "lote: resumo com F 1,00"; else erro "resumo errado: $saida"; fi
 if grep -q "9999_nao_existe: sem anotação" <<<"$saida"; then ok "lote: pula faixa sem anotação"; else erro "não pulou a faixa sem anotação: $saida"; fi
+if grep -q "grade (1 faixa(s), ±5% no BPM, compasso em batidas anotadas): BPM 1/1 · compasso 1/1" <<<"$saida"; then
+  ok "lote: resumo da grade presente"
+else
+  erro "resumo da grade ausente no lote: $saida"
+fi
 
 # 7) lote sem nenhuma faixa anotada NÃO inventa: sai 2
 mkdir -p "$tmp/rel_vazio"

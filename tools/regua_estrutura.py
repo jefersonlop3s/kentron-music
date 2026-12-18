@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Régua do Harmonix Set: fronteiras de estrutura, BPM e compasso.
+"""Régua do Harmonix Set: fronteiras de estrutura, BPM e compasso (legado e GradeRitmica).
 
 O projeto mede andamento, compasso e estrutura **no próprio material**, sem
 verdade externa. O [Harmonix Set](https://github.com/urinieto/harmonixset)
@@ -24,6 +24,15 @@ O que se compara aqui, e **só** isto:
    avaliação de batida). Os downbeats do motor são **derivados** do compasso
    (`inicio_s` + k × `compasso_s`), não de um detector próprio — o número diz
    isso.
+5. **`GradeRitmica` (ADR-0042), em segunda leitura** — quando o relatório traz
+   `grade_ritmica`, mede-se também o **BPM mediano** dela contra o anotado
+   (tolerância **5%**, a faixa publicada da grade; a leitura legada acima é
+   4%) e o **compasso da grade** contra o **numerador** da anotação. A unidade
+   é outra de propósito: a grade conta as **batidas anotadas** (ex.: 6 em
+   `6|8`, 6 em `6|4`), enquanto o compostor legado conta semínimas (3 e 6).
+   Também se registra `margem_compasso` e se ela passa de 0,06 (o corte
+   `GradeRitmica::confiavel`). Sem `grade_ritmica` no relatório, esta leitura
+   não é impressa — a régua não inventa uma segunda medida.
 
 A duração anotada é o `Duration` do `metadata.csv` (o áudio original que o
 conjunto anotou). O áudio local pode ser um download maior (cauda/vinheta);
@@ -43,7 +52,7 @@ pelas fixtures em `tools/fixtures/harmonix/`.
        tools/regua_estrutura.py --harmonix DIR --lote DIR_DE_RELATORIOS
        tools/regua_estrutura.py --autoteste
 
-Sai 0 quando as três medidas foram calculadas, 2 quando falta arquivo.
+Sai 0 quando as medidas foram calculadas, 2 quando falta arquivo.
 Só depende da biblioteca padrão: roda no `ci-local`.
 """
 
@@ -59,6 +68,8 @@ from pathlib import Path
 TOLERANCIA_S = 3.0
 TOLERANCIA_BATIDA_S = 0.07
 TOLERANCIA_BPM = 0.04  # 4%: a mesma faixa dos testes de andamento
+TOLERANCIA_BPM_GRADE = 0.05  # 5%: faixa publicada da GradeRitmica (ADR-0042)
+MARGEM_MINIMA_GRADE = 0.06  # GradeRitmica::confiavel (compasso)
 DOBRAS = (0.5, 1.0, 2.0)
 
 
@@ -194,7 +205,9 @@ def nivel_do_compasso(estimado: object, referencia: int | None) -> str:
     return "outro"
 
 
-def comparar_bpm(estimado: float, referencia: float) -> tuple[bool, float, float]:
+def comparar_bpm(
+    estimado: float, referencia: float, tolerancia: float = TOLERANCIA_BPM
+) -> tuple[bool, float, float]:
     """`(acertou, erro_relativo, dobra)`. A dobra que minimiza o erro é aplicada."""
     melhor = (float("inf"), 1.0)
     for dobra in DOBRAS:
@@ -202,7 +215,7 @@ def comparar_bpm(estimado: float, referencia: float) -> tuple[bool, float, float
         if erro < melhor[0]:
             melhor = (erro, dobra)
     erro, dobra = melhor
-    return erro <= TOLERANCIA_BPM, erro, dobra
+    return erro <= tolerancia, erro, dobra
 
 
 def compasso_em_seminimas(texto: str) -> int | None:
@@ -220,6 +233,25 @@ def compasso_em_seminimas(texto: str) -> int | None:
     if denominador <= 0:
         return None
     return numerador * 4 // denominador
+
+
+def batidas_por_compasso(texto: str) -> int | None:
+    """**Batidas anotadas** por compasso = numerador (`6|8` → 6, `4|4` → 4).
+
+    É a unidade da `GradeRitmica` contra as anotações de batida do Harmonix
+    (as posições 1..N do arquivo `beats_and_downbeats`). Diferente da
+    semínima usada no compasso legado — por isso as duas leituras têm campos
+    e referências próprios.
+    """
+    if "|" not in texto:
+        return None
+    try:
+        numerador, denominador = (int(p) for p in texto.split("|", 1))
+    except ValueError:
+        return None
+    if numerador <= 0 or denominador <= 0:
+        return None
+    return numerador
 
 
 def downbeats_do_compasso(relatorio: dict) -> list[float]:
@@ -317,6 +349,33 @@ def avaliar(
             "f": f_down,
             "derivado_do_compasso": True,
         }
+    grade = rel_avaliado.get("grade_ritmica")
+    if isinstance(grade, dict) and grade.get("batidas_por_compasso"):
+        grade_bpm = float(grade.get("bpm_mediano", "nan"))
+        grade_ok, grade_erro, grade_dobra = comparar_bpm(
+            grade_bpm, bpm_ref, TOLERANCIA_BPM_GRADE
+        )
+        grade_comp_ref = batidas_por_compasso(meta.get("Time Signature", ""))
+        grade_comp_est = grade.get("batidas_por_compasso")
+        margem = float(grade.get("margem_compasso", 0.0))
+        resultado["grade"] = {
+            "bpm": {
+                "referencia": bpm_ref,
+                "estimado": grade_bpm,
+                "erro_relativo": grade_erro,
+                "dobra": grade_dobra,
+                "acertou": grade_ok,
+                "tolerancia": TOLERANCIA_BPM_GRADE,
+            },
+            "compasso": {
+                "referencia": grade_comp_ref,
+                "unidade": "batidas anotadas (numerador)",
+                "estimado": grade_comp_est,
+                "acertou": grade_comp_ref is not None and grade_comp_est == grade_comp_ref,
+            },
+            "margem": margem,
+            "confiavel": margem >= MARGEM_MINIMA_GRADE,
+        }
     return resultado
 
 
@@ -341,6 +400,19 @@ def imprimir(resultado: dict[str, object]) -> None:
         + ("" if c["nivel"] == "exato" else f" ({c['nivel']})")
         + (" · motor declara ambiguidade de nível" if c["ambiguo"] else "")
     )
+    grade = resultado.get("grade")
+    if isinstance(grade, dict):
+        gb = grade["bpm"]  # type: ignore[index]
+        gc = grade["compasso"]  # type: ignore[index]
+        print(
+            f"grade: BPM {gb['estimado']:.1f}/{gb['referencia']:.0f} · "
+            f"erro {gb['erro_relativo'] * 100:.1f}% · dobra {gb['dobra']:g}× · "
+            f"{'acertou' if gb['acertou'] else 'errou'} · "
+            f"compasso {gc['estimado']}/{gc['referencia']} "
+            f"{'acertou' if gc['acertou'] else 'errou'} (batidas anotadas) · "
+            f"margem {grade['margem']:.3f} "
+            f"({'confiável' if grade['confiavel'] else 'fraca'})"
+        )
     recorte = resultado.get("recorte") or {}
     if recorte.get("secoes_descartadas") or recorte.get("batidas_descartadas"):
         print(
@@ -447,6 +519,31 @@ def resumo_lote(harmonix: Path, relatorios: Path) -> int:
         "dobras do BPM: "
         + ", ".join(f"{d:g}× em {n}" for d, n in sorted(dobras.items()))
     )
+    com_grade = [(n, r["grade"]) for n, r in avaliados if isinstance(r.get("grade"), dict)]
+    if com_grade:
+        g_bpm_ok = sum(1 for _, g in com_grade if g["bpm"]["acertou"])  # type: ignore[index]
+        g_comp_ok = sum(1 for _, g in com_grade if g["compasso"]["acertou"])  # type: ignore[index]
+        g_conf = sum(1 for _, g in com_grade if g["confiavel"])  # type: ignore[index]
+        g_dobras: dict[float, int] = {}
+        for _, g in com_grade:
+            d = g["bpm"]["dobra"]  # type: ignore[index]
+            g_dobras[d] = g_dobras.get(d, 0) + 1
+        divergentes = [
+            f"{n} {g['compasso']['estimado']}×{g['compasso']['referencia']}"  # type: ignore[index]
+            for n, g in com_grade
+            if not g["compasso"]["acertou"]  # type: ignore[index]
+        ]
+        print(
+            f"grade ({len(com_grade)} faixa(s), ±{TOLERANCIA_BPM_GRADE * 100:.0f}% no BPM, "
+            f"compasso em batidas anotadas): BPM {g_bpm_ok}/{len(com_grade)} · "
+            f"compasso {g_comp_ok}/{len(com_grade)} · "
+            f"confiável (margem ≥ {MARGEM_MINIMA_GRADE:.2f}) {g_conf}/{len(com_grade)}"
+            + (f" · compassos divergentes: {', '.join(divergentes)}" if divergentes else "")
+        )
+        print(
+            "dobras do BPM (grade): "
+            + ", ".join(f"{d:g}× em {n}" for d, n in sorted(g_dobras.items()))
+        )
     return 0
 
 
@@ -520,6 +617,31 @@ def autoteste() -> int:
         checar("2 é meio nível de 4", nivel_do_compasso(2, 4), "mesmo nível")
         checar("5 não é nível de 4", nivel_do_compasso(5, 4), "outro")
         checar("4 é exato de 4", nivel_do_compasso(4, 4), "exato")
+        checar("6|8 em batidas anotadas (numerador)", batidas_por_compasso("6|8"), 6)
+        checar("6|4 em batidas anotadas (numerador)", batidas_por_compasso("6|4"), 6)
+
+        # 6b) GradeRitmica: medida própria (BPM ±5%, compasso em batidas anotadas)
+        r_sem = avaliar(relatorio([0.0, 10.0], 120.0, 4), anotacao, meta)
+        checar("sem grade não inventa leitura", "grade" in r_sem, False)
+        com_grade = relatorio([0.0, 10.0], 120.0, 4)
+        com_grade["grade_ritmica"] = {
+            "bpm_mediano": 120.0,
+            "batidas_por_compasso": 4,
+            "margem_compasso": 0.10,
+        }
+        r = avaliar(com_grade, anotacao, meta)
+        checar("grade: BPM acerta", r["grade"]["bpm"]["acertou"], True)
+        checar("grade: compasso acerta", r["grade"]["compasso"]["acertou"], True)
+        checar("grade: confiável pela margem", r["grade"]["confiavel"], True)
+        com_grade["grade_ritmica"] = {
+            "bpm_mediano": 150.0,
+            "batidas_por_compasso": 3,
+            "margem_compasso": 0.03,
+        }
+        r = avaliar(com_grade, anotacao, meta)
+        checar("grade: BPM fora de 5% erra", r["grade"]["bpm"]["acertou"], False)
+        checar("grade: compasso 3 × 4 erra", r["grade"]["compasso"]["acertou"], False)
+        checar("grade: margem fraca não é confiável", r["grade"]["confiavel"], False)
 
         # 7) batidas e downbeats, nos dois sentidos
         beats = raiz / "beats.txt"

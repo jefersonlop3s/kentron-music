@@ -185,6 +185,11 @@ python3 tools/regua_grade.py --faixa 0344_beautifullife \
     --relatorio /tmp/harmonix-rel/0344_beautifullife.json
 ```
 
+`tools/regua_estrutura.py --harmonix ~/harmonixset/dataset --lote DIR` mede
+fronteiras de estrutura, BPM/compasso legados **e**, quando o relatório traz
+`grade_ritmica`, a segunda leitura da grade (BPM ±5% e compasso em batidas
+anotadas = numerador, com margem/confiável).
+
 A saída traz batida F, downbeat F, tatum 1/2 **derivado** (todos ±70 ms), o
 comparativo do `Compasso` legado usado pela notação e a calibração medida do
 escore bruto (`confianca`) contra o evento "batida prevista a ≤70 ms de uma
