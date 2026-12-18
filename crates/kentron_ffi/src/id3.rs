@@ -890,3 +890,178 @@ mod tests {
         let _ = fs::remove_dir_all(&dir);
     }
 }
+
+// ── Tags iTunes/MP4 (moov/udta/meta/ilst) para .m4a/.mp4 ─────────────────
+
+/// Lê as tags iTunes/MP4 (`moov/udta/meta/ilst`: `©nam`, `©ART`, `©alb`,
+/// `©day`, `trkn`) de um `.m4a`/`.mp4`. É o padrão de tag do contêiner MP4
+/// (não é ID3v2); arquivo sem `ilst` devolve campos vazios.
+///
+/// # Errors
+///
+/// Devolve erro quando o arquivo não pode ser lido do disco.
+pub fn ler_tags_mp4(caminho: &Path) -> Result<TagsDeAudio, String> {
+    let bytes = std::fs::read(caminho)
+        .map_err(|erro| format!("erro ao ler {}: {erro}", caminho.display()))?;
+    Ok(ler_tags_mp4_dos_bytes(&bytes))
+}
+
+fn caixa(bytes: &[u8], pos: usize, fim: usize) -> Option<(usize, [u8; 4], usize)> {
+    if pos + 8 > fim {
+        return None;
+    }
+    let tamanho32 =
+        u32::from_be_bytes([bytes[pos], bytes[pos + 1], bytes[pos + 2], bytes[pos + 3]]);
+    let mut tipo = [0u8; 4];
+    tipo.copy_from_slice(&bytes[pos + 4..pos + 8]);
+    let (tamanho, cabecalho) = if tamanho32 == 1 {
+        if pos + 16 > fim {
+            return None;
+        }
+        let tamanho64 = u64::from_be_bytes([
+            bytes[pos + 8],
+            bytes[pos + 9],
+            bytes[pos + 10],
+            bytes[pos + 11],
+            bytes[pos + 12],
+            bytes[pos + 13],
+            bytes[pos + 14],
+            bytes[pos + 15],
+        ]);
+        (usize::try_from(tamanho64).ok()?, 16usize)
+    } else if tamanho32 == 0 {
+        (fim - pos, 8usize)
+    } else {
+        (tamanho32 as usize, 8usize)
+    };
+    if tamanho < cabecalho || pos.saturating_add(tamanho) > fim {
+        return None;
+    }
+    Some((tamanho, tipo, cabecalho))
+}
+
+fn achar_ilst(bytes: &[u8], inicio: usize, fim: usize) -> Option<(usize, usize)> {
+    let mut p = inicio;
+    while let Some((tamanho, tipo, cabecalho)) = caixa(bytes, p, fim) {
+        let conteudo = p + cabecalho;
+        let caixa_fim = p + tamanho;
+        let achado = match &tipo {
+            b"moov" | b"udta" => achar_ilst(bytes, conteudo, caixa_fim),
+            // `meta` é full box: 4 bytes version/flags antes dos filhos.
+            b"meta" => achar_ilst(bytes, (conteudo + 4).min(caixa_fim), caixa_fim),
+            b"ilst" => return Some((conteudo, caixa_fim)),
+            _ => None,
+        };
+        if achado.is_some() {
+            return achado;
+        }
+        if caixa_fim <= p {
+            break;
+        }
+        p = caixa_fim;
+    }
+    None
+}
+
+/// O miolo puro: bytes do MP4 → tags iTunes.
+#[must_use]
+pub fn ler_tags_mp4_dos_bytes(bytes: &[u8]) -> TagsDeAudio {
+    let mut tags = TagsDeAudio::default();
+    let Some((inicio, fim)) = achar_ilst(bytes, 0, bytes.len()) else {
+        return tags;
+    };
+    let mut p = inicio;
+    while let Some((tamanho, tipo, cabecalho)) = caixa(bytes, p, fim) {
+        let conteudo = p + cabecalho;
+        let caixa_fim = p + tamanho;
+        let mut dados: Option<&[u8]> = None;
+        let mut q = conteudo;
+        while let Some((tam_filho, tipo_filho, cab_filho)) = caixa(bytes, q, caixa_fim) {
+            if &tipo_filho == b"data" {
+                let dc = q + cab_filho;
+                let dfim = q + tam_filho;
+                if dc + 8 <= dfim {
+                    dados = Some(&bytes[dc + 8..dfim]);
+                }
+                break;
+            }
+            if q + tam_filho <= q {
+                break;
+            }
+            q += tam_filho;
+        }
+        if let Some(payload) = dados {
+            let texto = String::from_utf8_lossy(payload)
+                .trim_end_matches('\0')
+                .trim()
+                .to_owned();
+            match &tipo {
+                b"\xa9nam" | b"\xa9NAM" => tags.titulo = Some(texto),
+                b"\xa9ART" | b"\xa9art" => tags.artista = Some(texto),
+                b"\xa9alb" | b"\xa9ALB" => tags.album = Some(texto),
+                b"\xa9day" | b"\xa9DAY" => tags.ano = Some(texto),
+                b"trkn" if payload.len() >= 4 => {
+                    let faixa = u16::from_be_bytes([payload[2], payload[3]]);
+                    if faixa > 0 {
+                        tags.faixa = Some(faixa.to_string());
+                    }
+                }
+                _ => {}
+            }
+        }
+        if caixa_fim <= p {
+            break;
+        }
+        p = caixa_fim;
+    }
+    tags
+}
+
+#[cfg(test)]
+mod tests_mp4 {
+    use super::*;
+
+    fn atomo(tipo: &[u8; 4], conteudo: &[u8]) -> Vec<u8> {
+        let mut v = Vec::with_capacity(8 + conteudo.len());
+        v.extend_from_slice(&((8 + conteudo.len()) as u32).to_be_bytes());
+        v.extend_from_slice(tipo);
+        v.extend_from_slice(conteudo);
+        v
+    }
+
+    fn texto(_tipo: &[u8; 4], valor: &str) -> Vec<u8> {
+        let mut payload = vec![0u8; 8];
+        payload.extend_from_slice(valor.as_bytes());
+        atomo(b"data", &payload)
+    }
+
+    #[test]
+    fn le_titulo_artista_album_ano_e_faixa_do_ilst() {
+        let mut trkn_data = vec![0u8; 8];
+        trkn_data.extend_from_slice(&[0, 0, 0, 7, 0, 12, 0, 0]);
+        let mut itens = Vec::new();
+        itens.extend_from_slice(&atomo(b"\xa9nam", &texto(b"\xa9nam", "Música")));
+        itens.extend_from_slice(&atomo(b"\xa9ART", &texto(b"\xa9ART", "Artista")));
+        itens.extend_from_slice(&atomo(b"\xa9alb", &texto(b"\xa9alb", "Álbum")));
+        itens.extend_from_slice(&atomo(b"\xa9day", &texto(b"\xa9day", "2015")));
+        itens.extend_from_slice(&atomo(b"trkn", &atomo(b"data", &trkn_data)));
+        let ilst = atomo(b"ilst", &itens);
+        let mut meta = vec![0u8; 4];
+        meta.extend_from_slice(&ilst);
+        let udta = atomo(b"udta", &atomo(b"meta", &meta));
+        let mp4 = atomo(b"moov", &udta);
+        let tags = ler_tags_mp4_dos_bytes(&mp4);
+        assert_eq!(tags.titulo.as_deref(), Some("Música"));
+        assert_eq!(tags.artista.as_deref(), Some("Artista"));
+        assert_eq!(tags.album.as_deref(), Some("Álbum"));
+        assert_eq!(tags.ano.as_deref(), Some("2015"));
+        assert_eq!(tags.faixa.as_deref(), Some("7"));
+    }
+
+    #[test]
+    fn sem_ilst_devolve_vazio() {
+        let mp4 = atomo(b"ftyp", b"M4A ");
+        let tags = ler_tags_mp4_dos_bytes(&mp4);
+        assert!(tags.titulo.is_none() && tags.artista.is_none());
+    }
+}

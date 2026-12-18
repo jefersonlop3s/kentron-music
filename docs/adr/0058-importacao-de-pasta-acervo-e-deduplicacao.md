@@ -17,13 +17,13 @@ A importação existente é uma cifra/arquivo ou um áudio só (`AudioImportPage
    - **Manter onde está** (recomendado): o áudio fica no caminho original; a biblioteca copia só os metadados e o vínculo.
    - **Copiar:** copia para o acervo; o original fica onde está (duplica).
    - **Mover:** move para o acervo; o original sai do lugar; aviso de que outros players de música podem deixar de encontrá-lo.
-4. **Metadados:** lê ID3v2 (título/artista/álbum/ano/faixa) dos `.mp3`; sem tag, título do nome do arquivo (sem o sufixo `-(NNNk)`) e artista da pasta-mãe (quando não é a raiz da origem). Formatos varridos: mp3, m4a, flac, wav, ogg (recursivo, ordenado).
+4. **Metadados:** lê ID3v2 (título/artista/álbum/ano/faixa) dos `.mp3` e as tags iTunes/MP4 (`moov/udta/meta/ilst`: `©nam`, `©ART`, `©alb`, `©day`, `trkn`) dos `.m4a`/`.mp4` (`id3::ler_tags` e `id3::ler_tags_mp4`); sem tag, título do nome do arquivo (sem o sufixo `-(NNNk)`) e artista da pasta-mãe (quando não é a raiz da origem). Formatos varridos: mp3, m4a, flac, wav, ogg (recursivo, ordenado).
 5. **Tela:** `ImportarPastaPage` (pasta padrão, escolher pasta, rádio dos modos, aviso, confirmação, resumo/erros), acessível pelo passo 2 do onboarding e pelo “+” da Biblioteca.
 
 ## Consequências
 
 - **Ganho:** importa a biblioteca do usuário sem digitação e sem duplicar por padrão; copiar/mover são escolhas explícitas com o custo dito (duplicação × acesso de outros players); o mesmo conteúdo nunca entra duas vezes.
-- **Custo / limites:** `Mover` retira o arquivo do lugar original (é irreversível pelo app); o acervo usa o hash como nome (não é um catálogo legível por humanos); tags de **m4a** não são lidas (título do arquivo/pasta); o mapeamento coluna a coluna do export `.xlsx` (313 linhas) continua **fora** desta entrega; o acervo é a pasta de exportação por decisão, mas ainda não há ação de exportar catálogo/cifras para ela.
+- **Custo / limites:** `Mover` retira o arquivo do lugar original (é irreversível pelo app); o acervo usa o hash como nome (não é um catálogo legível por humanos); o mapeamento coluna a coluna do export `.xlsx` (313 linhas) continua **fora** desta entrega; o acervo é a pasta de exportação por decisão, mas ainda não há ação de exportar catálogo/cifras para ela.
 - **Validação A/B:** `~/Music/kentron-validacao-import/{origem,duplicadas}` e `~/Music/MP3`: Manter (81 importadas, 0 repetidas, 0 falhas, metadados ID3 lidos); Copiar na origem (6 importadas/copiadas); Copiar em pasta distinta com duplicadas (1 importada, 2 repetidas, 1 copiada); reimportar (0 novas, 6 repetidas); Mover (3 movidas, 0 na origem). Testes Rust (`acervo.rs`: 4) e Flutter (`importar_pasta_page_test.dart`: 3), mutações/erros.
 
 ## Referências

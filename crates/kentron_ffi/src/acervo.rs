@@ -136,28 +136,31 @@ fn metadados_do_arquivo(
     let mut album: Option<String> = None;
     let mut ano: Option<u16> = None;
     let mut faixa: Option<u16> = None;
-    if caminho
+    let ext = caminho
         .extension()
         .and_then(|e| e.to_str())
-        .is_some_and(|e| e.eq_ignore_ascii_case("mp3"))
-    {
-        if let Ok(tags) = crate::id3::ler_tags(caminho) {
-            if let Some(t) = tags.titulo.filter(|s| !s.trim().is_empty()) {
-                titulo = t.trim().to_owned();
-            }
-            artista = tags
-                .artista
-                .filter(|s| !s.trim().is_empty())
-                .map(|s| s.trim().to_owned());
-            album = tags
-                .album
-                .filter(|s| !s.trim().is_empty())
-                .map(|s| s.trim().to_owned());
-            ano = tags.ano.and_then(|s| s.trim().get(..4)?.parse().ok());
-            faixa = tags
-                .faixa
-                .and_then(|s| s.split('/').next()?.trim().parse().ok());
+        .map(str::to_ascii_lowercase);
+    let tags = match ext.as_deref() {
+        Some("mp3") => crate::id3::ler_tags(caminho).ok(),
+        Some("m4a" | "mp4") => crate::id3::ler_tags_mp4(caminho).ok(),
+        _ => None,
+    };
+    if let Some(tags) = tags {
+        if let Some(t) = tags.titulo.filter(|s| !s.trim().is_empty()) {
+            titulo = t.trim().to_owned();
         }
+        artista = tags
+            .artista
+            .filter(|s| !s.trim().is_empty())
+            .map(|s| s.trim().to_owned());
+        album = tags
+            .album
+            .filter(|s| !s.trim().is_empty())
+            .map(|s| s.trim().to_owned());
+        ano = tags.ano.and_then(|s| s.trim().get(..4)?.parse().ok());
+        faixa = tags
+            .faixa
+            .and_then(|s| s.split('/').next()?.trim().parse().ok());
     }
     if artista.is_none() {
         if let Some(pai) = caminho.parent() {
