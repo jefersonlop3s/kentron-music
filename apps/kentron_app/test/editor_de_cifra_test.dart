@@ -293,8 +293,8 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      KentronApp(
-        locale: const Locale('pt'),
+      const KentronApp(
+        locale: Locale('pt'),
         home: EditorDeCifraPage(
           id: 'santo',
           titulo: 'Santo',
