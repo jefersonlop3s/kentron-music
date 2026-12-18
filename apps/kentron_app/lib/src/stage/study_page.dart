@@ -6,7 +6,9 @@ import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/stage/acordes_no_tempo.dart';
 import 'package:kentron_app/src/stage/chord_dictionary_page.dart'
     show desenharDicionario;
+import 'package:kentron_app/src/stage/aviso_da_cifra.dart';
 import 'package:kentron_app/src/stage/cifra_renderizada.dart';
+import 'package:kentron_app/src/stage/editor_de_cifra.dart';
 import 'package:kentron_app/src/stage/estudo_guiado.dart';
 import 'package:kentron_app/src/stage/sistemas_de_notacao.dart';
 import 'package:kentron_app/src/stage/clique_player.dart';
@@ -38,6 +40,9 @@ class StudyPage extends StatefulWidget {
     required this.mix,
     this.bpm,
     this.cifra,
+    this.obraId,
+    this.abrirEditor = abrirEditorDaCifra,
+    this.lerCifra,
     this.acordes = const <TrechoAcorde>[],
     this.cliquePlayer,
     this.criarEngine = criarEngineJustAudio,
@@ -62,6 +67,18 @@ class StudyPage extends StatefulWidget {
   /// A **cifra da obra**, quando existe: o Estudo mostra a cifra embaixo do
   /// transporte — é o que o músico espera da tela (dono, 2026-12-02).
   final SongDetail? cifra;
+
+  /// O **id da obra** na biblioteca: é o que permite abrir o editor nativo da
+  /// cifra (ADR-0057) e gravar a correção como revisão. `null` quando o Estudo
+  /// foi aberto sem obra salva (aí o botão não aparece).
+  final String? obraId;
+
+  /// O editor nativo de cifras (ADR-0057); injetável no teste.
+  final AbrirEditorDeCifra abrirEditor;
+
+  /// Relê o ChordPro editado para a `CifraRenderizada` (default: `read_song` do
+  /// núcleo). Injetável para o teste ser hermético.
+  final Future<SongDetail> Function(String chordpro)? lerCifra;
 
   /// Os **acordes no tempo** do relatório do motor: alimentam a faixa do
   /// "agora × depois" (revisão do dono, 2026-12-11). Vazio = o motor absteve;
@@ -107,6 +124,12 @@ class _StudyPageState extends State<StudyPage> {
   SistemaDeNotacao _sistema = SistemaDeNotacao.common;
   PreferenciasDoEstudo _preferencias = const PreferenciasDoEstudo();
 
+  /// A cifra depois de uma edição salva (ADR-0057): vence a que veio do widget
+  /// até o widget mudar de cifra.
+  SongDetail? _cifraLocal;
+
+  SongDetail? get _cifraAtual => _cifraLocal ?? widget.cifra;
+
   /// O estudo guiado: a cifra em uma rolagem só (o player fica fixo acima) e as
   /// chaves de cada linha para rolar até o acorde que está soando.
   final ScrollController _rolagem = ScrollController();
@@ -143,13 +166,14 @@ class _StudyPageState extends State<StudyPage> {
   void didUpdateWidget(StudyPage anterior) {
     super.didUpdateWidget(anterior);
     if (anterior.acordes != widget.acordes || anterior.cifra != widget.cifra) {
+      if (anterior.cifra != widget.cifra) _cifraLocal = null;
       _acordesDoEstudo = acordesDistintos(widget.acordes);
       _prepararCifra();
     }
   }
 
   void _prepararCifra() {
-    final cifra = widget.cifra;
+    final cifra = _cifraAtual;
     if (cifra == null) {
       _marcasDaCifra = const <MarcaDaCifra>[];
       _alinhamento = const <int?>[];
@@ -206,6 +230,50 @@ class _StudyPageState extends State<StudyPage> {
       _preferencias = _preferencias.copyWith(padraoDePalhetada: padrao);
     });
     _gravarPreferencias();
+  }
+
+  /// Abre o editor nativo da cifra (ADR-0057) numa rota empilhada: o player
+  /// continua tocando porque esta tela não é desmontada. Ao salvar, relê o
+  /// texto no parser e reancora a cifra sem reiniciar o áudio.
+  Future<void> _editarCifra() async {
+    final id = widget.obraId;
+    if (id == null) return;
+    final l10n = CoreL10n.of(context);
+    final titulo = widget.titulo;
+    final editada = await widget.abrirEditor(
+      context,
+      id: id,
+      titulo: titulo,
+      textoInicial: null,
+    );
+    if (!mounted || editada == null) return;
+    try {
+      final lida = await (widget.lerCifra ?? (t) => readSong(input: t))(
+        editada.texto,
+      );
+      if (!mounted) return;
+      setState(() {
+        _cifraLocal = lida;
+        _prepararCifra();
+      });
+    } on Object catch (erro) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.comumErro('$erro'))));
+      return;
+    }
+    final avisou = mostrarAvisoDaGravacao(
+      context,
+      resultado: editada.resultado,
+      id: id,
+      titulo: titulo,
+    );
+    if (!avisou) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.cifraSalvaNaObra)));
+    }
   }
 
   Future<void> _inicializar() async {
@@ -298,7 +366,7 @@ class _StudyPageState extends State<StudyPage> {
   void _iniciarContagem() {
     final bpm = _bpmEfetivo;
     if (bpm == null || bpm <= 0) return;
-    final total = batidasDaContagem(widget.cifra?.time);
+    final total = batidasDaContagem(_cifraAtual?.time);
     _tempoContagem?.cancel();
     setState(() => _contagemRestante = total);
     _tocarCliqueDaContagem();
@@ -415,7 +483,7 @@ class _StudyPageState extends State<StudyPage> {
   }
 
   void _agendarRolagem() {
-    if (!mounted || widget.cifra == null) return;
+    if (!mounted || _cifraAtual == null) return;
     final indice = _indiceAtivoNaCifra();
     if (indice == null) return;
     final linha = _marcasDaCifra[indice].linha;
@@ -467,6 +535,7 @@ class _StudyPageState extends State<StudyPage> {
   Widget build(BuildContext context) {
     final CoreL10n l10n = CoreL10n.of(context);
     final cores = Theme.of(context).colorScheme;
+    final cifraAtual = _cifraAtual;
     final indiceAtivo = _indiceAtivoNaCifra();
     final segundos = _posicao.inMilliseconds / 1000.0;
     final trechoAtivo = indiceDoAcordeEm(widget.acordes, segundos);
@@ -474,7 +543,18 @@ class _StudyPageState extends State<StudyPage> {
         ? null
         : widget.acordes[trechoAtivo].acorde;
     return Scaffold(
-      appBar: AppBar(title: Text('${l10n.studyTitle} · ${widget.titulo}')),
+      appBar: AppBar(
+        title: Text('${l10n.studyTitle} · ${widget.titulo}'),
+        actions: <Widget>[
+          if (widget.obraId != null && cifraAtual != null)
+            IconButton(
+              key: const Key('estudo-editar-cifra'),
+              tooltip: l10n.cifraEditar,
+              onPressed: _editarCifra,
+              icon: const Icon(Icons.edit_note),
+            ),
+        ],
+      ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -497,7 +577,7 @@ class _StudyPageState extends State<StudyPage> {
                   batidaCorrente: _batidaCorrente,
                   contagem: _contagemRestante,
                   bpm: widget.bpm,
-                  time: widget.cifra?.time,
+                  time: cifraAtual?.time,
                   aoAlternarPlay: _alternarPlay,
                   aoBuscar: _buscar,
                   aoDefinirBpm: _definirBpm,
@@ -517,7 +597,7 @@ class _StudyPageState extends State<StudyPage> {
                 if (widget.bpm != null) ...<Widget>[
                   const SizedBox(height: 8),
                   PalhetadaDoEstudo(
-                    time: widget.cifra?.time,
+                    time: cifraAtual?.time,
                     posicao: _posicao,
                     tocando: _tocando,
                     bpm: widget.bpm!,
@@ -544,7 +624,7 @@ class _StudyPageState extends State<StudyPage> {
                         acordes: _acordesDoEstudo,
                         acordeAtivo: acordeAtivo,
                         sistema: _sistema,
-                        tom: widget.cifra?.key,
+                        tom: cifraAtual?.key,
                         visaoInicial: _preferencias.visao,
                         afinacaoInicial: _preferencias.afinacao,
                         capoInicial: _preferencias.capo,
@@ -555,9 +635,9 @@ class _StudyPageState extends State<StudyPage> {
                       ),
                       const SizedBox(height: 16),
                     ],
-                    if (widget.cifra != null) ...<Widget>[
+                    if (cifraAtual != null) ...<Widget>[
                       CifraRenderizada(
-                        cifra: widget.cifra!,
+                        cifra: cifraAtual,
                         sistema: _sistema,
                         indiceAtivo: indiceAtivo,
                         chavesDeLinha: _chavesDaLinha,

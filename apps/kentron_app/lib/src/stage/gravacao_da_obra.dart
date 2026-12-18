@@ -23,10 +23,12 @@ Future<GravacaoDaVersao?> gravacaoDaObra(String id) =>
 ///
 /// O núcleo **recusa** arquivo com sha256 diferente: relocalizar não é trocar a
 /// gravação, é dizer onde ela está.
-Future<GravacaoDaVersao> relocalizarGravacaoDaObra(
-  String id,
-  String caminho,
-) => relocalizarGravacao(baseDir: bibliotecaDir(), versaoId: id, novoCaminho: caminho);
+Future<GravacaoDaVersao> relocalizarGravacaoDaObra(String id, String caminho) =>
+    relocalizarGravacao(
+      baseDir: bibliotecaDir(),
+      versaoId: id,
+      novoCaminho: caminho,
+    );
 
 /// Renomeia a obra. O `id` (identidade que a agenda grava) **não muda**.
 Future<SongSummary> renomearObraNaBiblioteca(String id, String titulo) =>
@@ -143,6 +145,7 @@ Future<void> abrirEstudoDaObra(
         mix: caminho,
         bpm: resumo?.bpm,
         cifra: cifra,
+        obraId: id,
         acordes: resumo?.acordes ?? const <TrechoAcorde>[],
       ),
     ),
