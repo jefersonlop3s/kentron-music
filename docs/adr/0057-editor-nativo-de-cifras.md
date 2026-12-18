@@ -1,6 +1,6 @@
 # ADR-0057: Editor nativo de cifras — um componente, três entradas, a revisão como único caminho de escrita
 
-- **Status:** **Proposto** em 2026-12-18 — pedido do dono (2026-12-15: *"precisamos de editor nativo de cifras e possibilidade de correção no modo estudo e também no momento de separação de stems e geração da cifra"*) e ordem de atacar os executáveis (2026-12-18). **Aguarda o aceite do dono antes de implementar** (decisão estrutural: toca o modelo de edição, três telas e a regra de versionamento).
+- **Status:** **Aceito** pelo dono em 2026-12-18 ("Aceito a ADR-0057") — pedido do dono (2026-12-15: *"precisamos de editor nativo de cifras e possibilidade de correção no modo estudo e também no momento de separação de stems e geração da cifra"*) e ordem de atacar os executáveis (2026-12-18). Implementação em três fatias (editor + Biblioteca/Leitor; Estudo; geração).
 - **Data:** 2026-12-18
 - **Repositório(s) afetado(s):** kentron-music
 - **Relaciona-se com:** [ADR-0040](0040-versionamento-de-cifras-por-revisao.md) (a revisão e o único caminho de escrita), [ADR-0043](0043-historico-de-revisoes-do-evento.md) (histórico do evento, fora desta), [ADR-0054](0054-importacao-em-cinco-etapas.md) (as cinco etapas da importação, onde nasce a cifra gerada), [ADR-0023](0023-inventario-de-telas-e-navegacao.md) (inventário de telas) e [ADR-0055](0055-wasm-web-sem-ort-e-sem-disco.md) (o alvo web não tem FS — o editor segue o alcance da Biblioteca).

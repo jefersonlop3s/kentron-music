@@ -170,12 +170,15 @@ Esse material é **decisivo**, e por três razões que **nenhum** material anter
 > microfone; e a (e) é a abstenção do nylon. A parte de piano/orquestra do
 > material original **não** entra neste lote e continua aberta.
 
-> **Material gravado (confirmado pelo dono, 2026-12-18):** as gravações das
-> cordas já foram feitas — o roteiro das 36 tomadas de 2026-12-12 deixa de ser
-> bloqueio de material. As capturas locais estão em `~/Music/kentron-registros/`,
-> `~/Music/kentron-amostras/{violao_capturas,guitarra_capturas,piano_capturas}` e
-> nos lotes `lote-cordas-01/02`; o próximo passo é **medir** o material
-> (identidade/1b, nível 2, estrutura e resíduo de ataque/técnica), não gravar.
+> **Validação do material (2026-12-18, a pedido do dono):** conferi o disco
+> contra o roteiro e as 36 tomadas controladas **não foram gravadas** — nenhum
+> arquivo segue o padrão de nomes/pastas do roteiro e o WAV mais recente é de
+> 2026-12-13. O corpo local (`lote-cordas-01` 24, `lote-cordas-02` 4,
+> `violao_capturas` 16, `guitarra_capturas` 35, `piano_capturas` 1,
+> `validacao-violaos` 58, `kentron-registros`) é o corpus **anterior**, já usado no
+> baseline e no descritor de identidade. O material das 36 tomadas continua
+> pendente; sem gravar, o próximo passo de engenharia é o bloco de
+> resíduo/ataque no descritor ([2026-12-13](../insights/2026-12-13-residuo-de-ataque.md)).
 
 > **Material entregue e medido (2026-12-12):** 26 arquivos + **4 novos** (2 de
 > violão, 2 cadeias de efeito). No primeiro lote, **24 aceitos** no gate (8 notas
@@ -319,7 +322,7 @@ motor não chama mais corda de teclado. O limite conhecido é o piano real no
 microfone (ataque 0,0074 → `Corda`): o alvo da próxima feature é
 inarmonicidade/decaimento, não um limiar.
 
-**Dependências:** E-001 (F3–F7) como base de evidência · **as 36 tomadas de guitarras e violões** ([roteiro](../runbooks/2026-12-12-gravacao-das-cordas.md), correção de 2026-12-12) — **gravadas; confirmado pelo dono em 2026-12-18**, o material local está em `~/Music/kentron-registros/`, `~/Music/kentron-amostras/{violao_capturas,guitarra_capturas,piano_capturas}` e `lote-cordas-01/02`; o próximo passo é medir · **ADR-0019** (aceita; emenda 2026-12-12 aplicada ao motor). A **taxonomia de textura** já aceita (E-001 F3.5) segue valendo **independentemente** deste épico.
+**Dependências:** E-001 (F3–F7) como base de evidência · **as 36 tomadas de guitarras e violões** ([roteiro](../runbooks/2026-12-12-gravacao-das-cordas.md), correção de 2026-12-12) — **não gravadas** (validação do disco em 2026-12-18: nenhum arquivo segue o roteiro; o corpus local é o anterior, já usado no baseline/descritor) · **ADR-0019** (aceita; emenda 2026-12-12 aplicada ao motor). A **taxonomia de textura** já aceita (E-001 F3.5) segue valendo **independentemente** deste épico.
 
 **O que NÃO depende deste épico:** a **textura de naipe** (linha de seção × bloco de acorde) e a **detecção de cauda** — ambas entregues, validadas e em uso.
 
