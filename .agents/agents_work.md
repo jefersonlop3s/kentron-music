@@ -27,13 +27,6 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### opencode/primeiro-uso-e-materiais — E-002 material registrado + onboarding de 3 telas (em andamento)
-- **Início**: 2026-12-18 20:42 (UTC) · **Última atualização**: 2026-12-18 20:42 (UTC)
-- **Repositórios**: app-music (`main`) · **Branches**: `opencode/primeiro-uso` (a criar) · **Worktrees**: nenhum
-- **Demanda**: dono: "Este material eu já gravei. Está como pendente mas foi realizado já. Sobre os executáveis por ti, ataque um a um dentro da lógica para encaixar estes, para que não se tenha esforço demais e ter que refazer algo — atue na arquitetura e engenharia para chegarmos a concluir estes pontos de domínio."
-- **Paths sob edição**: `docs/PENDING.md`, `docs/ROADMAP.md`, `docs/epics/E-002-identidade-de-instrumento.md` (commit `docs(e-002)`), depois `apps/kentron_app/lib/src/stage/{onboarding_page.dart,primeiro_uso.dart,importar_cifra.dart,library_page.dart,tela_inicial.dart}`, `apps/kentron_app/lib/main.dart`, `packages/core_l10n/lib/l10n/app_{pt,en,es}.arb`, `apps/kentron_app/test/{onboarding_page_test.dart,...}`, docs.
-- **Status**: em andamento · **PRs**: nenhum.
-
 ### cline/1dce1 — Trilha 1: o compasso no leitor (mostrar/perguntar/gravar)
 - **Início**: 2026-11-26 21:09 (UTC) · **Última atualização**: 2026-11-29 20:27 (UTC)
 - **Repositórios**: `kentron-music` (`main` = `505ff65`) · **Branches**: `cline/1dce1` (**apagada**) · **Worktrees**: `~/.cline/worktrees/1dce1/app-music` (**removido**)
@@ -42,6 +35,15 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: **encerrada pelo dono em 2026-11-29 — "não trabalharemos daqui"**; a demanda **segue aberta** e foi **liberada para outra sessão** (folha de decisões, item 12, 2026-11-27). · **PRs**: —
 
 ## 🟢 Concluído recentemente
+
+### opencode/primeiro-uso-e-adr-0057 — E-002 material registrado, onboarding de 3 telas e ADR-0057 proposta (CONCLUÍDO)
+- **Início**: 2026-12-18 20:40 (UTC) · **Última atualização**: 2026-12-18 20:56 (UTC)
+- **Repositórios**: app-music (`main` = `a9080a9`) · **Branches**: `opencode/e002-material-registrado`, `opencode/primeiro-uso`, `opencode/adr-0057-editor` (todas integradas por fast-forward e removidas com `git branch -d`) · **Worktrees**: nenhum
+- **Demanda**: dono: "Este material eu já gravei. Está como pendente mas foi realizado já. Sobre os executáveis por ti, ataque um a um dentro da lógica para encaixar estes, para que não se tenha esforço demais e ter que refazer algo — atue na arquitetura e engenharia para chegarmos a concluir estes pontos de domínio."
+- **Entregue**: `a8ec293` **E-002**: material das cordas declarado gravado pelo dono (2026-12-18) em PENDING (linhas 122/124), ROADMAP e épico E-002 — o bloqueio deixa de ser material e passa a ser medição. `02cfb42` **Onboarding de 3 telas**: `OnboardingPage` (boas-vindas + notação salva no `ajustes.json`, importar áudio/cifra, criar evento, declarar licença), `primeiro_uso.dart` (`onboarding_concluido`/`licenca_declarada` preservando chaves), `importar_cifra.dart` como caminho único extraído de `library_page.dart`, `tela_inicial.dart` (`deveMostrarOnboarding`; `main.dart` abre só no primeiro uso com biblioteca vazia), ARBs `primeiroUso*` pt/en/es, 10 testes novos; PENDING/ROADMAP/E-006/CHANGELOG/CONCLUSION. `a9080a9` **ADR-0057 proposta** (editor nativo de cifras: componente único de ChordPro canônico com pré-visualização/validação, três entradas — Biblioteca/Leitor, Estudo com player vivo, geração da importação —, escrita só por `salvar_cifra_texto`/ADR-0040, sem FFI nova); PENDING linha 189 atualizada; aguarda aceite do dono.
+- **Validação**: `./scripts/ci-local.sh` completo verde (Flutter **968 verdes/6 pulados** — 10 novos; Rust, l10n, docs e APK debug arm64); `flutter analyze` limpo; `verificar_l10n` limpo no diff; `check_arb`, `verificar_refs`, `verificar_adr` e `documentation.py check` verdes; mutação de `deveMostrarOnboarding` (sempre abrir) reprova os testes; testes existentes de Biblioteca/Início/Ajustes/Prévia verdes.
+- **Aberto / limites**: onboarding não persiste no web (sem FS: repete ao recarregar); mock do onboarding segue na prévia (F8.2); importador do export (313 músicas) segue aprovado e não implementado; **ADR-0057 aguarda aceite do dono para implementar** (próximo executável é o editor, em 3 fatias; depois importador + encaixe do botão no onboarding, web FS e resíduos do alpha).
+- **Status**: concluído · **PRs**: nenhum.
 
 ### opencode/f4-e-spikes-dos-papers — Pesquisa do motor it. 4: F4 revisada e os três spikes dos papers (CONCLUÍDO)
 - **Início**: 2026-12-18 19:10 (UTC) · **Última atualização**: 2026-12-18 20:16 (UTC)
