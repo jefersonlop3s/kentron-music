@@ -7,6 +7,7 @@ import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/rust/revisoes.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
 import 'package:kentron_app/src/stage/cifra_renderizada.dart';
+import 'package:kentron_app/src/stage/sistemas_de_notacao.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// O que o editor de cifra devolve ao fechar depois de **salvar** (ADR-0057).
@@ -73,6 +74,7 @@ class EditorDeCifraPage extends StatefulWidget {
     this.carregar,
     this.validar,
     this.salvar,
+    this.sistema,
     this.atrasoDaValidacao = const Duration(milliseconds: 300),
   });
 
@@ -98,6 +100,10 @@ class EditorDeCifraPage extends StatefulWidget {
   /// Gravação. Default: `salvar_cifra_texto` com origem `digitada`.
   final Future<ResultadoDaCifra> Function(String chordpro)? salvar;
 
+  /// Sistema de notação da prévia. `null` lê o `ajustes.json` (o mesmo do
+  /// Ajustes); os testes passam um valor fixo para serem herméticos.
+  final SistemaDeNotacao? sistema;
+
   /// Espera antes de validar o que foi digitado (cada tecla não chama o parser).
   final Duration atrasoDaValidacao;
 
@@ -115,6 +121,7 @@ class _EditorDeCifraPageState extends State<EditorDeCifraPage> {
   String? _erroSintaxe;
   bool _validando = false;
   bool _salvando = false;
+  SistemaDeNotacao _sistema = SistemaDeNotacao.common;
   Timer? _timer;
   int _geracaoValidacao = 0;
 
@@ -134,6 +141,14 @@ class _EditorDeCifraPageState extends State<EditorDeCifraPage> {
   void initState() {
     super.initState();
     _texto.addListener(_aoDigitar);
+    final sistema = widget.sistema;
+    if (sistema != null) {
+      _sistema = sistema;
+    } else {
+      carregarSistema().then((valor) {
+        if (mounted) setState(() => _sistema = valor);
+      }, onError: (Object _) {});
+    }
     final inicial = widget.textoInicial;
     if (inicial != null) {
       _original = inicial;
@@ -375,7 +390,7 @@ class _EditorDeCifraPageState extends State<EditorDeCifraPage> {
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(color: KentronColors.borderSubtle),
               ),
-              child: CifraRenderizada(cifra: _detalhe!),
+              child: CifraRenderizada(cifra: _detalhe!, sistema: _sistema),
             ),
           ],
         ],

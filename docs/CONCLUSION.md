@@ -1,5 +1,9 @@
 # Conclusões · Kentron Music Hub
 
+## Editor de cifra: prévia no sistema de notação do Ajustes (2026-12-18)
+
+**Status:** 🟢 **resíduo do editor fechado.** `EditorDeCifraPage` lê `carregarSistema()` quando `sistema` não é informado e passa o sistema à `CifraRenderizada` da prévia; parâmetro `sistema` fixa o valor nos testes; teste novo em Latino (`Dó`). `flutter analyze`/testes do editor verdes. **Limite:** o layout com o teclado no celular não foi medido em aparelho físico.
+
 ## Nylon nota a nota e bloco de resíduo/ataque no descritor (E-002, 2026-12-18)
 
 **Status:** 🟡 **material de nylon extraído e tabelado; bloco de resíduo medido e não adotado no app (ganho nulo no grupo).** 2.076 notas de nylon de 30 fontes (14 `validacao-violaos/violao_nylon`, 15 cortes da Ana, Ilona) foram recortadas, nomeadas `nylon_<NOTA>_<seq>.wav` (D2–E5, 39 notas cromáticas) e tabeladas em `~/Music/kentron-amostras/nylon_notas/tabela.tsv` (2.076 linhas; `resumo_notas.tsv`); método e limites no [insight](insights/2026-12-18-notas-nylon-extraidas.md). No Rust: `residuo_da_nota`/`features_com_residuo_da_nota` (5 features sem MIDI; 55 no total) + exemplo `tabela_residuo`; teste sintético e clippy/fmt verdes. Retreino (6.059 notas/140 grupos; GroupKFold(5) por fonte/gravação, RF 80 árvores, peso classe×oitava): 50 features → 4-class 98,57% (138/140, aço 55/57, electric 30/30, nylon 30/30, piano 23/23) e binário 97,14% (piano 21/23, corda 115/117); 50+5 resíduo → os mesmos 98,57%/97,14% (nota 92,97→93,20%). Modelos ONNX atuais do app nas mesmas notas: 4-class 70,71% (nylon 1/30), binário 96,43%. Decisão: **não trocar os modelos/assets** enquanto o retreino não for validado nos arquivos originais; o bloco fica como diagnóstico reproduzível. **Limites:** pitch das notas extraídas é estimativa automática (YIN+gate harmônico); corpus do experimento é reconstruído (sem os 5 takes longos de guitarra e sem covers de piano > 8 MB); o OOF de nylon agrupa notas por fonte.

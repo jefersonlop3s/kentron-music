@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/main.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/editor_de_cifra.dart';
+import 'package:kentron_app/src/stage/sistemas_de_notacao.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'suporte/resultado_da_cifra.dart';
@@ -65,6 +66,7 @@ void main() {
                             return inicial;
                           },
                           validar: _validar,
+                          sistema: SistemaDeNotacao.common,
                           salvar: (chordpro) async {
                             salvo = chordpro;
                             return resultadoDaTroca('santo');
@@ -142,6 +144,7 @@ void main() {
                       titulo: 'Santo',
                       textoInicial: inicial,
                       validar: _validar,
+                      sistema: SistemaDeNotacao.common,
                       salvar: (_) async {
                         salvou++;
                         return resultadoDaPrimeira('santo');
@@ -201,6 +204,7 @@ void main() {
                         titulo: 'Santo',
                         textoInicial: inicial,
                         validar: _validar,
+                        sistema: SistemaDeNotacao.common,
                         atrasoDaValidacao: Duration.zero,
                       ),
                     ),
@@ -261,6 +265,7 @@ void main() {
                       return inicial;
                     },
                     validar: _validar,
+                    sistema: SistemaDeNotacao.common,
                     atrasoDaValidacao: Duration.zero,
                   ),
                 ),
@@ -282,5 +287,26 @@ void main() {
     expect(tentativas, 2);
     expect(find.byKey(const Key('editor-cifra-texto')), findsOneWidget);
     expect(find.byKey(const Key('editor-previa')), findsOneWidget);
+  });
+
+  testWidgets('a prévia respeita o sistema de notação informado', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      KentronApp(
+        locale: const Locale('pt'),
+        home: EditorDeCifraPage(
+          id: 'santo',
+          titulo: 'Santo',
+          textoInicial: inicial,
+          validar: _validar,
+          sistema: SistemaDeNotacao.latin,
+          atrasoDaValidacao: Duration.zero,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('editor-previa')), findsOneWidget);
+    expect(find.textContaining('Dó'), findsOneWidget);
   });
 }
