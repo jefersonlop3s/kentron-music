@@ -75,7 +75,7 @@ O dono aceitou a recomendação de cada ponto em 2026-12-15 ("siga as recomenda�
 4. **Retenção**: 20 revisões por obra; o músico pode **apagar** uma revisão que não é a atual nem está fixa? Proposta: sim, uma a uma, com confirmação.
 5. **Aceitar sozinho a atualização da banda** quando ela parte da minha (caso (b)). Proposta: **desligado por padrão**, como configuração do músico. Ligado, a atualização que parte da atual entra como atual sem perguntar; o caso (c) sempre pergunta.
 6. **O autor aparece na revisão** com o nome do membro da banda. Proposta: sim, na lista de revisões, porque é o que diz "quem mudou isso".
-7. **Evento e agenda** (a mesma ideia para o evento que a banda recebe, hoje também retido por texto igual): fica **fora desta ADR** e pode ganhar a sua depois.
+7. **Evento e agenda** (a mesma ideia para o evento que a banda recebe, hoje também retido por texto igual): ficou **fora desta ADR** e ganhou a [ADR-0043](0043-historico-de-revisoes-do-evento.md) em 2026-12-18 (revisão por conteúdo, decisão persistente, sem cópia `-minha`).
 
 ## Fatias (as cinco feitas em 2026-12-15)
 
