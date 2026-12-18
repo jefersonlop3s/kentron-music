@@ -1,5 +1,9 @@
 # Conclusões · Kentron Music Hub
 
+## Web sem FS: leitura por URL e teclado do editor simulado (2026-12-18)
+
+**Status:** 🟡 **rota de leitura web entregue; Biblioteca/FS e F5.1 seguem abertos.** `cifraDaUrl` (`?cifra=<base64url>`, `projection_link.dart`) e rota no `main.dart` abrem o `SongReaderPage` sem disco no web; teste unitário novo. `editor_de_cifra_test.dart` ganhou teste de teclado aberto no celular (390×844, `viewInsets` 300 px): sem overflow, campo rolável e salvar alcançável — simulação do teclado que emulador/simulador também oferecem; aparelho físico segue pendente. `flutter analyze`/testes do editor e `projection_link_test` verdes.
+
 ## Importação: tags iTunes/MP4 dos `.m4a`/`.mp4` (2026-12-18)
 
 **Status:** 🟢 **M4A tem tag (iTunes/MP4), não ID3v2 — implementado.** `id3::ler_tags_mp4` (`moov/udta/meta/ilst`: `©nam`/`©ART`/`©alb`/`©day`/`trkn`, `meta` full box, filho `data`) e ligação no `acervo::metadados_do_arquivo`; `.mp3` segue com ID3v2 (`ler_tags`). Validado nos 14 `.m4a` de `~/Music/MP3/Fernandinho (Ao Vivo no Mineirão)`: 14 importadas em Manter, 0 falhas, metadados lidos do `ilst` (artista/álbum/ano). 2 testes unitários MP4; clippy/fmt limpos.

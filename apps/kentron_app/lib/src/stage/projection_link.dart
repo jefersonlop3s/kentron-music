@@ -7,6 +7,13 @@ import 'dart:convert';
 /// soltos no caminho do navegador — o texto vira um token opaco.
 const projectionQueryParam = 'projecao';
 
+/// Parâmetro de URL que abre o **leitor** de uma cifra sem depender do disco.
+///
+/// No alvo web não há `std::fs` (ADR-0055): Biblioteca e importação que grava
+/// ficam fora do wasm; esta rota leva direto à leitura de uma cifra embutida
+/// (`?cifra=<base64url do ChordPro>`), o mesmo token opaco da projeção.
+const readerQueryParam = 'cifra';
+
 /// Parâmetro de URL que escolhe a seção inicial da projeção.
 ///
 /// O Browser Source do OBS **não recebe clique nem teclado** — não há canal
@@ -35,6 +42,20 @@ int? secaoDaUrl(Uri url) {
 /// estragada não vira projeção vazia: o app decide o que mostrar.
 String? chordproDaUrl(Uri url) {
   final bruto = url.queryParameters[projectionQueryParam];
+  if (bruto == null || bruto.isEmpty) return null;
+  try {
+    return utf8.decode(base64Url.decode(base64Url.normalize(bruto)));
+  } on FormatException {
+    return null;
+  }
+}
+
+/// Lê a cifra embutida na URL para o **leitor** (`?cifra=`), quando existe.
+///
+/// Devolve `null` quando o parâmetro falta ou não decodifica; URL estragada
+/// não abre leitor vazio.
+String? cifraDaUrl(Uri url) {
+  final bruto = url.queryParameters[readerQueryParam];
   if (bruto == null || bruto.isEmpty) return null;
   try {
     return utf8.decode(base64Url.decode(base64Url.normalize(bruto)));

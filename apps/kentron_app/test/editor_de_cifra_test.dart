@@ -309,4 +309,49 @@ void main() {
     expect(find.byKey(const Key('editor-previa')), findsOneWidget);
     expect(find.textContaining('Dó'), findsOneWidget);
   });
+
+  testWidgets(
+    'com o teclado aberto no celular, o campo rola e o salvar segue acessível',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        const KentronApp(
+          locale: Locale('pt'),
+          home: MediaQuery(
+            data: MediaQueryData(
+              size: Size(390, 844),
+              viewInsets: EdgeInsets.only(bottom: 300),
+            ),
+            child: EditorDeCifraPage(
+              id: 'santo',
+              titulo: 'Santo',
+              textoInicial: inicial,
+              validar: _validar,
+              sistema: SistemaDeNotacao.common,
+              atrasoDaValidacao: Duration.zero,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      // Sem overflow com teclado de 300 px; o campo e o salvar continuam alcançáveis.
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(const Key('editor-cifra-texto')), findsOneWidget);
+      expect(find.byKey(const Key('editor-salvar')), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const Key('editor-cifra-texto')));
+      await tester.enterText(
+        find.byKey(const Key('editor-cifra-texto')),
+        editado,
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<TextButton>(find.byKey(const Key('editor-salvar')))
+            .onPressed,
+        isNotNull,
+      );
+    },
+  );
 }

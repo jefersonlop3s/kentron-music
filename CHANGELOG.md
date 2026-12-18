@@ -1,4 +1,8 @@
 # Changelog
+## [feat] Web sem FS: rota de leitura por URL (`?cifra=`) e teste de layout do editor com teclado simulado (2026-12-18)
+
+O alvo web não tem `std::fs` (ADR-0055), mas o `SongReaderPage` já funciona só com o texto em memória: `projection_link.dart` ganhou `cifraDaUrl` (`?cifra=<base64url do ChordPro>`) e o `main.dart` abre o leitor direto nessa rota, sem passar pela Biblioteca; com isso o copiar link de projeção da própria tela web passa a ter um caminho de leitura. Teste unitário de `cifraDaUrl` em `projection_link_test.dart`. **Editor/teclado:** teste em `editor_de_cifra_test.dart` simula teclado aberto no celular (390×844, `viewInsets` 300 px), prova que não há overflow e que o campo rola e o salvar segue alcançável; emulador/simulador também exibem o teclado virtual (o teste cobre o layout, sem aparelho). Limite: Biblioteca/importação que grava e a caixa de cifras persistida (F5.1) seguem abertos no web/geral.
+
 ## [feat] Importação de pasta: tags iTunes/MP4 (`moov/udta/meta/ilst`) lidas dos `.m4a`/`.mp4` (2026-12-18)
 
 O contêiner MP4/M4A **tem** tags — não são ID3v2, são os átomos iTunes `©nam`/`©ART`/`©alb`/`©day`/`trkn` dentro de `moov/udta/meta/ilst`. Implementado `id3::ler_tags_mp4` (parser mínimo de átomos, full box do `meta`, filho `data`) e ligado em `acervo::metadados_do_arquivo` para `.m4a`/`.mp4`; o `.mp3` segue no ID3v2. Validado nos 14 `.m4a` de `~/Music/MP3/Fernandinho (Ao Vivo no Mineirão)`: 14 importadas em Manter, 0 falhas, título/artista/álbum/ano lidos do `ilst` (ex.: `Fernandinho, Caia Fogo (Ao Vivo no Mineirão) (Fernandinho (Ao Vivo no Mineirão), 2025)`); testes unitários MP4 (título/artista/álbum/ano/faixa e arquivo sem `ilst`). ADR-0058 e insight atualizados.

@@ -12,6 +12,7 @@ import 'package:kentron_app/src/stage/idioma.dart';
 import 'package:kentron_app/src/stage/onboarding_page.dart';
 import 'package:kentron_app/src/stage/projection_bootstrap.dart';
 import 'package:kentron_app/src/stage/projection_link.dart';
+import 'package:kentron_app/src/stage/song_reader_page.dart';
 import 'package:kentron_app/src/stage/tela_inicial.dart';
 export 'package:kentron_app/src/stage/tela_inicial.dart'
     show telaInicialComRestauracao;
@@ -31,6 +32,21 @@ Future<void> main() async {
       ProjecaoApp(
         chordpro: chordpro,
         initialSection: secaoDaUrl(Uri.base) ?? 0,
+      ),
+    );
+    return;
+  }
+
+  // Leitor por URL (alvo web sem FS, ADR-0055): `?cifra=<base64url>` abre a
+  // cifra direto no leitor, sem Biblioteca nem disco; o copiar link de
+  // projeção da própria tela passa a ter um caminho web para existir.
+  final cifraParaLer = cifraDaUrl(Uri.base);
+  if (cifraParaLer != null) {
+    final idiomasLeitura = ControleDeIdioma(await carregarIdioma());
+    runApp(
+      KentronApp(
+        home: SongReaderPage(input: cifraParaLer),
+        idiomas: idiomasLeitura,
       ),
     );
     return;

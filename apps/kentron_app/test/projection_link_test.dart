@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/src/stage/projection_link.dart';
 
@@ -44,10 +45,7 @@ void main() {
     });
 
     test('devolve o índice pedido', () {
-      expect(
-        secaoDaUrl(Uri.parse('https://exemplo.test/app/?secao=2')),
-        2,
-      );
+      expect(secaoDaUrl(Uri.parse('https://exemplo.test/app/?secao=2')), 2);
     });
   });
 
@@ -103,19 +101,36 @@ void main() {
       expect(chordproDaUrl(link), '{title: Livre}');
     });
 
-    test('motor bloqueia → lança PublicacaoBloqueada e não monta link', () async {
-      await expectLater(
-        linkDeProjecao(
-          '{title: Privada}',
-          portao: (_) async => throw StateError('escopo privado do grupo'),
-        ),
-        throwsA(
-          isA<PublicacaoBloqueada>().having(
-            (bloqueio) => bloqueio.motivo,
-            'motivo',
-            contains('privado'),
+    test(
+      'motor bloqueia → lança PublicacaoBloqueada e não monta link',
+      () async {
+        await expectLater(
+          linkDeProjecao(
+            '{title: Privada}',
+            portao: (_) async => throw StateError('escopo privado do grupo'),
           ),
-        ),
+          throwsA(
+            isA<PublicacaoBloqueada>().having(
+              (bloqueio) => bloqueio.motivo,
+              'motivo',
+              contains('privado'),
+            ),
+          ),
+        );
+      },
+    );
+  });
+  group('cifraDaUrl', () {
+    test('decodifica ?cifra= e ignora URL sem parâmetro', () {
+      const cifra = '[C]Santo\n';
+      final url = Uri.parse(
+        'https://exemplo.test/app/?cifra=${base64Url.encode(utf8.encode(cifra))}',
+      );
+      expect(cifraDaUrl(url), cifra);
+      expect(cifraDaUrl(Uri.parse('https://exemplo.test/app/')), isNull);
+      expect(
+        cifraDaUrl(Uri.parse('https://exemplo.test/app/?cifra=%%%')),
+        isNull,
       );
     });
   });
