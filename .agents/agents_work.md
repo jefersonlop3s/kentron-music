@@ -29,6 +29,15 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🟢 Concluído recentemente
 
+### opencode/caixa-f5-1 — F5.1: caixa de cifras da âncora persistida em disco (CONCLUÍDO)
+- **Início**: 2026-12-18 23:40 (UTC) · **Última atualização**: 2026-12-18 23:47 (UTC)
+- **Repositórios**: app-music (`main` = `f253848`) · **Branches**: `opencode/caixa-f5-1` (fast-forward e removida) · **Worktrees**: nenhum
+- **Demanda**: dono: item 3 ("prossiga") e depois "commit e prossiga" — persistir a caixa de cifras da âncora (F5.1) e fechar o que faltava da frente web/editor.
+- **Entregue**: `48a2c87` (já na main) `?cifra=<base64url>` abre o `SongReaderPage` no web via `cifraDaUrl`/`main.dart` e teste de teclado simulado no editor (390×844, `viewInsets` 300 px). `f253848`: `CaixaDeCifras.paraJson`/`deJson` (validação defensiva; JSON inválido → `null`), `caixa_da_banda_em_disco.dart` (`gravarCaixaDeCifrasNoDisco`/`carregarCaixaDeCifrasDoDisco`; `kIsWeb` no-op), `BandaNoApp` grava `<biblioteca>/.banda_caixa.json` a cada mudança (inclusive poda N-19), recarrega ao restaurar/assumir (sucessor) e apaga ao sair/encerrar/ser superada; `AncoraDaBanda`/`assumirComoAncora` aceitam a caixa; `main.dart` passa `bibliotecaDir`. Docs: ADR-0039 anotada, E-006 F5.1, ROADMAP, PENDING, dossiê, CHANGELOG, CONCLUSION e insight `2026-12-18-f5-1-caixa-de-cifras-persistida-em-disco.md`.
+- **Validação**: `caixa_da_banda_em_disco_test.dart` (5) e `cifras_na_banda_test.dart` (reinício com `restaurar()` preserva id/numeração/conteúdo; sucessor grava o retrato); `flutter analyze` limpo; `flutter test` **990 verdes/6 pulados**; pre-push completo verde (Flutter, Rust, l10n, docs, APK debug arm64); `verificar_refs`/`documentation.py check` verdes.
+- **Aberto**: web sem `std::fs` — Biblioteca/importação que grava e FS virtual/OPFS seguem abertos (só leitura por URL entregue; caixa F5.1 no web só em memória); aparelho físico para teclado/LAN; importador `.xlsx` do export; validação de material em nylon após fechar a frente.
+- **Status**: concluído · **PRs**: nenhum.
+
 ### cline/1dce1 — Trilha 1: o compasso no leitor (mostrar/perguntar/gravar)
 - **Início**: 2026-11-26 21:09 (UTC) · **Última atualização**: 2026-11-29 20:27 (UTC)
 - **Repositórios**: `kentron-music` (`main` = `505ff65`) · **Branches**: `cline/1dce1` (**apagada**) · **Worktrees**: `~/.cline/worktrees/1dce1/app-music` (**removido**)
