@@ -36,6 +36,15 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🟢 Concluído recentemente
 
+### opencode/alinhamento-ancora-secao — Pesquisa do motor it. 3: alinhamento ancora na estrutura e classe densa (CONCLUÍDO)
+- **Início**: 2026-12-18 18:05 (UTC) · **Última atualização**: 2026-12-18 19:10 (UTC)
+- **Repositórios**: app-music (`main` = `4dc168c`) · **Branches**: `opencode/alinhamento-ancora-secao` (integrada por fast-forward em `4dc168c`; removida com `git branch -d`) · **Worktrees**: nenhum
+- **Demanda**: dono: "Prossiga" à it. 3 da ordem da Pesquisa do motor (alinhamento de linhas — classe densa no benchmark e mecanismo usando a estrutura de seções).
+- **Entregue**: `4dc168c` (1) `structure::segment`: fronteira do pico do Foote passou de `i` para `i+1` (troca sintética em 10 s saía em 9 s); no Harmonix (26 locais) F fronteiras **0,35 → 0,38** (+1,0 s é o vértice), resto do placar idêntico (BPM 22/26, compasso 16/26/nível 26/26, batidas 0,32, downbeats 0,14, grade BPM 26/26/compasso 23/26). (2) Benchmark ganhou `ataques_densos_em_secao` (`canto_denso_em_secoes`: 4 linhas contínuas, 10 sílabas cada, 6/5/5/5 s, acorde por linha): 0,50/0,75 s sem âncora → **0,00/0,00** com âncora. (3) `lyrics::montar_linhas`: início de seção a ≤1,0 s (`ANCORA_SECAO_S`) de fronteira prevista vira âncora; redistribuição proporcional às sílabas entre âncoras, monotônica; fora de ±1 s não ancora. `duracao_desigual` 1,65/1,95 → 1,45/2,10 s (mediana melhor, máx +0,15 s, trade-off declarado); `ataques_densos` máx 0,46 → 0,36; outros 5 casos inalterados. Docs: PENDING (632 fechada e emendas em 120/415/631), CHANGELOG, CONCLUSION e insight `2026-12-18-alinhamento-de-linhas-ancora-de-secao.md`.
+- **Validação**: `scripts/ci-local.sh` completo verde (Flutter **958 verdes/6 pulados**, Rust, l10n, docs e APK debug arm64); `cargo test -p mir_engine` **322 verdes** (3 ignorados); `cargo test -p mir_engine --test alinhamento` 2/2; `clippy -D warnings` e `fmt --check` limpos; mutações (âncora desligada e `t=i` sem +1) reprovam testes; lote Harmonix regerado (`/tmp/harmonix-rel-cur2`) com F 0,38; sanity *Teu Santo Nome* com marcas locais inalterado (2,8/6,7/18,1 s).
+- **Aberto / limites**: `duracao_desigual` máximo +0,15 s com a âncora; acurácia por música real segue dependente do gabarito do dono/material (o arquivo local é aproximado); próximo item: (4) tempo expressivo ADR-0042/F4 e três papers; pesquisa do motor segue.
+- **Status**: concluído · **PRs**: nenhum.
+
 ### opencode/regua-grade-e-residuos-r4 — Pesquisa do motor it. 2: régua lê a GradeRitmica e emenda os resíduos de R4 (CONCLUÍDO)
 - **Início**: 2026-12-18 17:05 (UTC) · **Última atualização**: 2026-12-18 17:58 (UTC)
 - **Repositórios**: app-music (`main` = `abee675`) · **Branches**: `opencode/regua-grade-e-residuos-r4` (integrada por fast-forward em `abee675`; removida com `git branch -d`) · **Worktrees**: nenhum
