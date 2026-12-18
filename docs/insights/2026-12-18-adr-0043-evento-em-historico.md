@@ -49,3 +49,15 @@ A ADR-0043 aplica ao evento a mesma ideia da ADR-0040, sem tocar no formato de `
 ## Referências
 
 - [ADR-0043](../adr/0043-historico-de-revisoes-do-evento.md) · [ADR-0040](../adr/0040-versionamento-de-cifras-por-revisao.md) (ponto 7) · [ADR-0039](../adr/0039-enviar-a-cifra-a-banda.md) · [PENDING](../PENDING.md) · [CONCLUSION](../CONCLUSION.md) · [CHANGELOG](../../CHANGELOG.md)
+
+
+## Segunda fatia — fixar/soltar/apagar e comparação visual (2026-12-18)
+
+- `RevisaoDeEvento.fixa` (aditivo no `.revs`; ausência = `false`); `HistoricoDoEvento.limitar()` poupa a fixa e a atual nas três podas (cota por autor, pendentes, total).
+- `fixarRevisaoDoEvento` e `apagarRevisaoDoEvento` em `revisoes_do_evento.dart`: fixar/soltar grava e reaplica a poda ao soltar; apagar recusa a revisão em uso e a fixa (`StateError`).
+- `RevisoesDoEventoPage`: menu por revisão com **Usar esta**, **Comparar com o em uso** (quando há atual), **Fixar/Soltar** e **Apagar** (confirmação; item desabilitado com motivo para a em uso e a fixa). `linhasLegiveisDoEvento` monta as linhas legíveis do evento e a comparação reusa `ComparacaoDeRevisoesPage`; "Usar esta" na comparação chama a adoção e fecha com o evento novo.
+- 4 chaves ARB novas em pt/en/es: `eventoRevisaoComparar`, `eventoRevisaoApagarTitulo`, `eventoRevisaoApagarCorpo`, `eventoRevisaoNaoApagaEmUso`.
+- Testes: `revisoes_do_evento_test.dart` (fixar/soltar/apagar, proteção da em uso e da fixa, poda com fixa), `revisoes_do_evento_page_test.dart` (menu, confirmação, recusas e comparação com "Usar esta").
+- **Validação:** `scripts/ci-local.sh` completo verde (Flutter **890 verdes, 5 pulados**, Rust, licenças, APK debug arm64), `flutter analyze`, ARBs/l10n, refs/ADR/docs.
+- **Mutação:** retirar a recusa de apagar a revisão fixa em `apagarRevisaoDoEvento` fez o teste de fixar/soltar/apagar reprovar (`Expected: throws <Instance of 'StateError'>`); restaurado, verde.
+- Continua fora: aparelhos físicos/LAN (N-4/D2) e medição de histórico com muitos eventos.

@@ -1,6 +1,6 @@
 # ADR-0043: Histórico de revisões do evento da agenda — o evento também decide pela sua própria história
 
-**Status**: **Aceito em 2026-12-18 sob delegação do dono** ("Ataque b", ao pedir a execução do ponto 7 da ADR-0040): a engenharia propõe e registra a redação e a decisão, nos mesmos limites da ADR-0040; o que depender de nova decisão do dono volta ao PENDING.
+**Status**: **Aceito pelo dono em 2026-12-18** ("Ataque b" para o ponto 7 da ADR-0040, confirmado depois como "a 43, já aceita") e **implementado** na fatia do evento (histórico em `setlists/<id>.revs`, sem cópia `-minha`, `manter` persistente, página com usar/comparar/fixar/soltar/apagar).
 **Data**: 2026-12-18
 **Repositório(s) afetado(s)**: kentron-music
 **Épico**: [E-006 · Palco conectado](../epics/E-006-palco-conectado.md) (F5.1, o conteúdo do evento)
@@ -53,7 +53,7 @@ O custo desse desenho é o mesmo que a ADR-0040 mediu para a cifra: versão por 
 
 - O histórico do evento tem os mesmos limites de retenção da cifra (constantes próprias): **20 revisões** no total, **8 pendentes** no total e **4 pendentes por autor** (`OrigemDaRevisaoDeEvento.banda` com o mesmo `autor`). A revisão em uso não sai; as pendentes de outros autores não são expulsas por um autor só; se só sobram protegidas, o histórico passa do limite.
 - `RevisoesDoEventoPage` lista as revisões do evento (mais nova primeiro) com origem (`anterior`, `local`, `banda`), autor, data, etiqueta **Em uso** e **Da banda, esperando você**. O músico pode **Usar esta** numa revisão que não é a atual; a tela grava pela ponte, atualiza o histórico e devolve o evento novo ao editor. O botão de histórico fica no editor de evento existente (`agenda-historico`). O diálogo de decisão do cartão "Cifras da banda" continua sendo o lugar de **decidir agora** a versão retida; a página de histórico é o lugar de voltar a qualquer uma depois.
-- Ficam fora desta fatia: fixar/apagar revisão de evento (a cifra tem; o evento não precisa para o alpha) e comparação visual linha a linha do evento (o diálogo já mostra nome, data e obras das duas versões; a página lista as revisões).
+- **Fixar/apagar e comparação visual (entregues em 2026-12-18):** a revisão do evento tem `fixa` (a poda e o apagar não a levam), o menu da página tem **Fixar/Soltar**, **Apagar** (com confirmação; a em uso e a fixa não saem) e **Comparar com o em uso** (as duas versões viram linhas legíveis — nome, data, tipo, obras com tom/versão/escala, participantes — e passam pela diferença linha a linha de `ComparacaoDeRevisoesPage`, com **Usar esta**). O que fica fora de qualquer fatia futura é só o que depende de aparelho físico/LAN (N-4/D2) e a medição de histórico grande.
 
 ## Pressupostos declarados
 
@@ -100,7 +100,8 @@ Feita a fatia completa do evento no app:
 - `pubspec.yaml`: `crypto: ^3.0.8` vira dependência direta do app (já estava no lock como transitivo) para o sha256 das revisões do evento;
 - testes: `revisoes_do_evento_test.dart` (arquivo, integridade, limites, recebimento pendente, aceitar sozinha, edição local), `revisoes_do_evento_page_test.dart`, e os testes de decisão/sincronizador atualizados para histórico persistente sem cópia.
 
-**Não provado:** histórico de evento em aparelho físico/LAN real (a mesma prova pendente da ADR-0040, N-4/D2); tamanho de uma biblioteca com muitos eventos; fixar/apagar e comparação visual do evento ficam fora da fatia.
+**Atualização 2026-12-18 — fixar/apagar e comparação visual:** `RevisaoDeEvento` ganhou `fixa` (campo aditivo no `.revs`, ausente lê como `false`); `fixarRevisaoDoEvento` e `apagarRevisaoDoEvento` vivem em `revisoes_do_evento.dart` (a em uso e a fixa são recusadas; soltar aplica a poda), `limitar()` protege a fixa junto com a atual, e `RevisoesDoEventoPage` ganhou o menu com **Usar esta**, **Comparar com o em uso**, **Fixar/Soltar** e **Apagar** (com confirmação e motivos para o desabilitado). `linhasLegiveisDoEvento` monta as linhas da comparação visual e reaproveita `ComparacaoDeRevisoesPage`; 4 chaves ARB novas em pt/en/es (`eventoRevisaoComparar`, `eventoRevisaoApagarTitulo`, `eventoRevisaoApagarCorpo`, `eventoRevisaoNaoApagaEmUso`). Testes novos em `revisoes_do_evento_test.dart` (fixar/soltar/apagar, recusa em uso/fixa, poda protege fixa) e `revisoes_do_evento_page_test.dart` (menu, confirmação, recusas e comparação com "Usar esta").
+**Não provado:** histórico de evento em aparelho físico/LAN real (a mesma prova pendente da ADR-0040, N-4/D2) e tamanho de uma biblioteca com muitos eventos.
 
 ## Referências
 
