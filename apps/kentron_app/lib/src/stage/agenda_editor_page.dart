@@ -5,6 +5,7 @@ import 'package:kentron_app/src/stage/cifras_sincronizadas.dart'
 import 'package:kentron_app/src/stage/enviar_a_banda.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
 import 'package:kentron_app/src/stage/library_page.dart';
+import 'package:kentron_app/src/stage/revisoes_do_evento_page.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Assinatura de quem grava o evento: ponte no app, dublê no teste.
@@ -356,6 +357,19 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
     });
   }
 
+  /// Abre o histórico do evento (ADR-0043); se o músico voltar a outra versão,
+  /// o editor fecha com o evento que o núcleo gravou para a agenda recarregar.
+  Future<void> _abrirHistorico() async {
+    final evento = widget.evento;
+    if (evento == null) return;
+    final salvo = await Navigator.of(context).push<EventoAgenda>(
+      MaterialPageRoute<EventoAgenda>(
+        builder: (_) => RevisoesDoEventoPage(evento: evento),
+      ),
+    );
+    if (salvo != null && mounted) Navigator.of(context).pop(salvo);
+  }
+
   Future<void> _salvar() async {
     final CoreL10n l10n = CoreL10n.of(context);
     final String nome = _nome.text.trim();
@@ -449,11 +463,20 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
   Widget build(BuildContext context) {
     final CoreL10n l10n = CoreL10n.of(context);
     // Só um evento que já existe se envia: o novo ainda não está salvo.
-    final CifrasDaBanda? cifras = _editando ? cifrasDaBandaDaTela(context) : null;
+    final CifrasDaBanda? cifras = _editando
+        ? cifrasDaBandaDaTela(context)
+        : null;
     return Scaffold(
       appBar: AppBar(
         title: Text(_editando ? l10n.agendaEditEvent : l10n.agendaNewEvent),
         actions: <Widget>[
+          if (_editando)
+            IconButton(
+              key: const Key('agenda-historico'),
+              tooltip: l10n.eventoHistoricoTitulo,
+              onPressed: _abrirHistorico,
+              icon: const Icon(Icons.history),
+            ),
           if (cifras != null)
             IconButton(
               key: const Key('agenda-enviar-a-banda'),

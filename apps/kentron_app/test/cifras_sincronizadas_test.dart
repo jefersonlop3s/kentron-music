@@ -10,6 +10,7 @@ import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/cifras_da_banda.dart';
 import 'package:kentron_app/src/stage/cifras_recebidas.dart';
 import 'package:kentron_app/src/stage/cifras_sincronizadas.dart';
+import 'package:kentron_app/src/stage/revisoes_do_evento.dart';
 
 import 'suporte/banda_de_teste.dart' show esperar;
 import 'suporte/ponte_real.dart';
@@ -424,6 +425,13 @@ void _funcaoDaBanda() {
         <String>['obra:santo', 'obra:quao-grande', 'evento:domingo'],
         reason: 'as obras primeiro, o evento por último',
       );
+      final evento = caixa.desde(0).last;
+      expect(
+        evento.hash,
+        revDoConteudoDoEvento(evento.conteudo),
+        reason: 'a identidade do evento viaja como hash do texto',
+      );
+      expect(evento.pai, isNull, reason: 'sem histórico anterior, sem pai');
     });
 
     test(

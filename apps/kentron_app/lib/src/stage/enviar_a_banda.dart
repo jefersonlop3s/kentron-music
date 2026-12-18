@@ -310,7 +310,7 @@ Future<void> _decidir(
                 ? l10n.bandaDecidirUsada(copia)
                 : r.envio.tipo == TipoDeEnvio.obra
                 ? l10n.bandaDecidirUsadaNoHistorico
-                : l10n.bandaDecidirUsadaSemCopia,
+                : l10n.bandaDecidirUsadaNoHistoricoEvento,
           ResultadoDaTroca.jaIgual => l10n.bandaDecidirJaIgual,
           ResultadoDaTroca.faltamObras => l10n.bandaDecidirFaltamObras(
             d.faltam.length,
@@ -363,10 +363,17 @@ class _DialogoDaDecisao extends StatelessWidget {
   Widget build(BuildContext context) {
     final envio = recebido.envio;
     final dela = minha;
-    // De onde a cifra da banda partiu, só para as obras (o evento não tem histórico).
+    // De onde a versão da banda partiu (obra pela ADR-0040; evento pela ADR-0043).
+    final daObra = envio.tipo == TipoDeEnvio.obra;
     final parentesco = switch (recebido.classe) {
-      ClasseDaRecebida.atualizacao => l10n.bandaDecidirAtualizacao,
-      ClasseDaRecebida.outroCaminho => l10n.bandaDecidirOutroCaminho,
+      ClasseDaRecebida.atualizacao =>
+        daObra
+            ? l10n.bandaDecidirAtualizacao
+            : l10n.bandaDecidirAtualizacaoEvento,
+      ClasseDaRecebida.outroCaminho =>
+        daObra
+            ? l10n.bandaDecidirOutroCaminho
+            : l10n.bandaDecidirOutroCaminhoEvento,
       _ => null,
     };
     return AlertDialog(
@@ -403,9 +410,9 @@ class _DialogoDaDecisao extends StatelessWidget {
             if (dela != null) ...<Widget>[
               const SizedBox(height: 12),
               Text(
-                envio.tipo == TipoDeEnvio.obra
+                daObra
                     ? l10n.bandaDecidirAvisoHistorico
-                    : l10n.bandaDecidirAviso,
+                    : l10n.bandaDecidirAvisoHistoricoEvento,
                 key: const Key('banda-decidir-aviso'),
                 style: KentronType.labelSm,
               ),

@@ -1,8 +1,9 @@
-import 'dart:convert';
-
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/rust/revisoes.dart';
 import 'package:kentron_app/src/stage/cifras_da_banda.dart';
+import 'package:kentron_app/src/stage/evento_da_agenda.dart';
+export 'package:kentron_app/src/stage/evento_da_agenda.dart';
+import 'package:kentron_app/src/stage/revisoes_do_evento.dart';
 
 /// O que o aparelho faz com o que a banda mandou (ADR-0039 §5): **nunca
 /// sobrescreve em silêncio**.
@@ -65,8 +66,8 @@ class Recebido {
 /// O que aconteceu quando o músico escolheu **usar a versão da banda** no lugar
 /// da dele (ADR-0039 §5).
 enum ResultadoDaTroca {
-  /// A versão da banda está no lugar da dele. Na obra, a dele segue no histórico da
-  /// cifra; no evento, ficou guardada numa cópia ([DecisaoAplicada.copia]).
+  /// A versão da banda está no lugar da dele; a dele segue no histórico da cifra
+  /// (obra, ADR-0040) ou do evento (ADR-0043), sem cópia.
   trocada,
 
   /// O aparelho já tinha exatamente a da banda: nada a trocar.
@@ -101,159 +102,6 @@ class DecisaoAplicada {
 
   /// Para [ResultadoDaTroca.falhou]: o motivo, em português técnico.
   final String? erro;
-}
-
-/// O evento da agenda como texto que **viaja**: os mesmos campos que o núcleo
-/// aceita para salvar, em ordem fixa, para dois aparelhos compararem o texto.
-String eventoParaTexto(EventoAgenda evento) => jsonEncode(<String, Object?>{
-  'id': evento.id,
-  'nome': evento.nome,
-  'data': evento.data,
-  'tipo': evento.tipo,
-  'execucoes': <Map<String, Object?>>[
-    for (final ExecucaoAgenda e in evento.execucoes)
-      <String, Object?>{
-        'song_id': e.songId,
-        'versao': e.versao,
-        'tom': e.tom,
-        'atribuicoes': <Map<String, Object?>>[
-          for (final AtribuicaoAgenda a in e.atribuicoes)
-            <String, Object?>{'papel': a.papel, 'nomes': a.nomes},
-        ],
-      },
-  ],
-  'participantes': <Map<String, Object?>>[
-    for (final ParticipanteAgenda p in evento.participantes)
-      <String, Object?>{'nome': p.nome, 'papeis': p.papeis},
-  ],
-});
-
-/// O evento lido do texto que viajou, ou `null` se o texto não é um evento.
-class EventoRecebido {
-  const EventoRecebido({
-    required this.id,
-    required this.nome,
-    required this.data,
-    required this.tipo,
-    required this.execucoes,
-    required this.participantes,
-  });
-
-  final String id;
-  final String nome;
-  final String? data;
-  final String? tipo;
-  final List<EntradaAgenda> execucoes;
-  final List<ParticipanteAgenda> participantes;
-
-  static EventoRecebido? ler(String texto) {
-    try {
-      final json = jsonDecode(texto);
-      if (json is! Map<String, dynamic>) return null;
-      final id = json['id'];
-      final nome = json['nome'];
-      final data = json['data'];
-      final tipo = json['tipo'];
-      final execucoes = json['execucoes'];
-      final participantes = json['participantes'];
-      if (id is! String ||
-          nome is! String ||
-          nome.trim().isEmpty ||
-          (data != null && data is! String) ||
-          (tipo != null && tipo is! String) ||
-          execucoes is! List<dynamic> ||
-          participantes is! List<dynamic>) {
-        return null;
-      }
-      final entradas = <EntradaAgenda>[];
-      for (final Object? bruta in execucoes) {
-        if (bruta is! Map<String, dynamic>) return null;
-        final songId = bruta['song_id'];
-        final versao = bruta['versao'];
-        final tom = bruta['tom'];
-        final atribuicoes = _atribuicoes(bruta['atribuicoes']);
-        if (songId is! String ||
-            (versao != null && versao is! String) ||
-            (tom != null && tom is! String) ||
-            atribuicoes == null) {
-          return null;
-        }
-        entradas.add(
-          EntradaAgenda(
-            songId: songId,
-            versao: versao as String?,
-            tom: tom as String?,
-            atribuicoes: atribuicoes,
-          ),
-        );
-      }
-      final gente = <ParticipanteAgenda>[];
-      for (final Object? bruto in participantes) {
-        if (bruto is! Map<String, dynamic>) return null;
-        final pessoa = bruto['nome'];
-        final papeis = _textos(bruto['papeis']);
-        if (pessoa is! String || papeis == null) return null;
-        gente.add(ParticipanteAgenda(nome: pessoa, papeis: papeis));
-      }
-      return EventoRecebido(
-        id: id,
-        nome: nome,
-        data: data as String?,
-        tipo: tipo as String?,
-        execucoes: entradas,
-        participantes: gente,
-      );
-    } on FormatException {
-      return null;
-    }
-  }
-
-  /// O mesmo texto que [eventoParaTexto] escreve, para comparar.
-  String paraTexto() => jsonEncode(<String, Object?>{
-    'id': id,
-    'nome': nome,
-    'data': data,
-    'tipo': tipo,
-    'execucoes': <Map<String, Object?>>[
-      for (final EntradaAgenda e in execucoes)
-        <String, Object?>{
-          'song_id': e.songId,
-          'versao': e.versao,
-          'tom': e.tom,
-          'atribuicoes': <Map<String, Object?>>[
-            for (final AtribuicaoAgenda a in e.atribuicoes)
-              <String, Object?>{'papel': a.papel, 'nomes': a.nomes},
-          ],
-        },
-    ],
-    'participantes': <Map<String, Object?>>[
-      for (final ParticipanteAgenda p in participantes)
-        <String, Object?>{'nome': p.nome, 'papeis': p.papeis},
-    ],
-  });
-}
-
-List<String>? _textos(Object? bruto) {
-  if (bruto is! List<dynamic>) return null;
-  final saida = <String>[];
-  for (final Object? item in bruto) {
-    if (item is! String) return null;
-    saida.add(item);
-  }
-  return saida;
-}
-
-List<AtribuicaoAgenda>? _atribuicoes(Object? bruto) {
-  if (bruto is! List<dynamic>) return null;
-  final saida = <AtribuicaoAgenda>[];
-  for (final Object? item in bruto) {
-    if (item is! Map<String, dynamic>) return null;
-    final papel = item['papel'];
-    final nomes = _textos(item['nomes']);
-    if (papel is! String || nomes == null) return null;
-    saida.add(AtribuicaoAgenda(papel: papel, nomes: nomes));
-  }
-  return saida;
 }
 
 /// Grava o que a banda mandou na biblioteca e na agenda do aparelho. As funções
@@ -300,6 +148,7 @@ class AplicadorDeCifras {
       required List<ParticipanteAgenda> participantes,
     })?
     salvarEvento,
+    RepositorioDeRevisoesDoEvento? revisoesDeEventos,
   }) : _listar = listar ?? listarBiblioteca,
        _carregar = carregar ?? carregarDaBiblioteca,
        _receber = receber ?? receberCifraDaBanda,
@@ -307,7 +156,10 @@ class AplicadorDeCifras {
        _manterRevisao = manterRevisao ?? manterRevisaoDaCifra,
        _aceitarAtualizacao = aceitarAtualizacao ?? _nuncaAceitaSozinha,
        _listarEventos = listarEventos ?? listarAgenda,
-       _salvarEvento = salvarEvento ?? salvarEventoAgenda;
+       _salvarEvento = salvarEvento ?? salvarEventoAgenda,
+       _revisoesDeEventos =
+           revisoesDeEventos ??
+           RepositorioDeRevisoesDoEvento(diretorioBase: diretorioBase);
 
   /// O padrão do ponto 5 da ADR-0040: a atualização que parte da cifra do músico
   /// **não entra em uso sozinha**, a não ser que ele ligue a opção.
@@ -365,6 +217,7 @@ class AplicadorDeCifras {
     required List<ParticipanteAgenda> participantes,
   })
   _salvarEvento;
+  final RepositorioDeRevisoesDoEvento _revisoesDeEventos;
 
   /// Aplica uma entrada que veio da banda. Nunca lança por causa do conteúdo:
   /// o que não serve volta como [DestinoDoRecebido.recusada].
@@ -449,33 +302,132 @@ class AplicadorDeCifras {
     };
   }
 
-  Future<Recebido> _aplicarEvento(EnvioDeCifra envio) async {
+  String _agoraDoEvento() => DateTime.now().toUtc().toIso8601String();
+
+  /// Confere o evento e o transforma em texto canônico; devolve `null` e o
+  /// motivo quando o texto não é um evento desta entrada ou tem id inválido.
+  ({EventoRecebido? evento, String? texto, String? erro}) _lerEventoDaBanda(
+    EnvioDeCifra envio,
+  ) {
     final evento = EventoRecebido.ler(envio.conteudo);
     if (evento == null || evento.id != envio.id) {
-      return Recebido(
-        envio: envio,
-        destino: DestinoDoRecebido.recusada,
+      return (
+        evento: null,
+        texto: null,
         erro: 'o texto não é um evento desta entrada',
       );
     }
     for (final EntradaAgenda e in evento.execucoes) {
       if (!idDeCifraValido(e.songId)) {
-        return Recebido(
-          envio: envio,
-          destino: DestinoDoRecebido.recusada,
+        return (
+          evento: evento,
+          texto: null,
           erro: 'o evento aponta para uma obra de id inválido',
         );
       }
     }
-    final existentes = await _eventosDaAgenda();
-    final jaTem = existentes.where((EventoAgenda e) => e.id == envio.id);
-    if (jaTem.isNotEmpty) {
-      final igual = eventoParaTexto(jaTem.first) == evento.paraTexto();
+    return (evento: evento, texto: evento.paraTexto(), erro: null);
+  }
+
+  Future<HistoricoDoEvento> _historicoComEventoAtual(
+    EventoAgenda atual,
+    String textoAtual,
+  ) => _revisoesDeEventos.garantirComEvento(atual, em: _agoraDoEvento());
+
+  Future<Recebido> _aplicarEvento(EnvioDeCifra envio) async {
+    final lido = _lerEventoDaBanda(envio);
+    if (lido.erro != null) {
       return Recebido(
         envio: envio,
-        destino: igual ? DestinoDoRecebido.igual : DestinoDoRecebido.retida,
+        destino: DestinoDoRecebido.recusada,
+        erro: lido.erro,
       );
     }
+    final evento = lido.evento!;
+    final textoBanda = lido.texto!;
+    final revBanda = revDoConteudoDoEvento(textoBanda);
+    final existentes = await _eventosDaAgenda();
+    final jaTem = existentes
+        .where((EventoAgenda e) => e.id == envio.id)
+        .firstOrNull;
+
+    if (jaTem != null) {
+      final textoAtual = eventoParaTexto(jaTem);
+      final h = await _historicoComEventoAtual(jaTem, textoAtual);
+      if (textoAtual == textoBanda) {
+        final igual = h.buscar(revBanda);
+        if (igual != null && igual.pendente) {
+          igual.pendente = false;
+          await _revisoesDeEventos.salvar(h);
+        }
+        return Recebido(envio: envio, destino: DestinoDoRecebido.igual);
+      }
+      final existente = h.buscar(revBanda);
+      if (existente != null) {
+        return Recebido(
+          envio: envio,
+          destino: existente.pendente
+              ? DestinoDoRecebido.retida
+              : DestinoDoRecebido.igual,
+          rev: revBanda,
+        );
+      }
+      final hashConfere = envio.hash == null || envio.hash == revBanda;
+      final pai = hashConfere ? revDeEnvio(envio.pai) : null;
+      final eAtualizacao = pai != null && pai == h.atual;
+      final aceitaSozinha = eAtualizacao && await _aceitaSozinha();
+      final revisao = RevisaoDeEvento(
+        rev: revBanda,
+        texto: textoBanda,
+        origem: OrigemDaRevisaoDeEvento.banda,
+        pai: pai,
+        autor: envio.autor,
+        em: _agoraDoEvento(),
+        pendente: !aceitaSozinha,
+      );
+      if (aceitaSozinha) {
+        // Salva o evento e o histórico juntos: se o evento não grava, o
+        // histórico volta ao que era.
+        final antes = await _revisoesDeEventos.ler(envio.id);
+        h.registrar(revisao, moveAtual: true);
+        await _revisoesDeEventos.salvar(h);
+        try {
+          await _salvarEvento(
+            baseDir: diretorioBase,
+            id: evento.id,
+            nome: evento.nome,
+            data: evento.data,
+            tipo: evento.tipo,
+            execucoes: evento.execucoes,
+            participantes: evento.participantes,
+          );
+        } on Object catch (erro) {
+          if (antes != null) await _revisoesDeEventos.salvar(antes);
+          return Recebido(
+            envio: envio,
+            destino: DestinoDoRecebido.recusada,
+            erro: '$erro',
+          );
+        }
+        return Recebido(
+          envio: envio,
+          destino: DestinoDoRecebido.nova,
+          rev: revBanda,
+          classe: ClasseDaRecebida.atualizadaSozinha,
+        );
+      }
+      h.registrar(revisao, moveAtual: false);
+      await _revisoesDeEventos.salvar(h);
+      return Recebido(
+        envio: envio,
+        destino: DestinoDoRecebido.retida,
+        rev: revBanda,
+        classe: eAtualizacao
+            ? ClasseDaRecebida.atualizacao
+            : ClasseDaRecebida.outroCaminho,
+      );
+    }
+
     final ids = await _idsDasObras();
     final faltam = <String>[
       for (final EntradaAgenda e in evento.execucoes)
@@ -488,16 +440,39 @@ class AplicadorDeCifras {
         faltam: faltam,
       );
     }
-    await _salvarEvento(
-      baseDir: diretorioBase,
+    final h = HistoricoDoEvento(
       id: evento.id,
-      nome: evento.nome,
-      data: evento.data,
-      tipo: evento.tipo,
-      execucoes: evento.execucoes,
-      participantes: evento.participantes,
+      atual: revBanda,
+      revisoes: <RevisaoDeEvento>[
+        RevisaoDeEvento(
+          rev: revBanda,
+          texto: textoBanda,
+          origem: OrigemDaRevisaoDeEvento.banda,
+          autor: envio.autor,
+          em: _agoraDoEvento(),
+        ),
+      ],
     );
-    return Recebido(envio: envio, destino: DestinoDoRecebido.nova);
+    await _revisoesDeEventos.salvar(h);
+    try {
+      await _salvarEvento(
+        baseDir: diretorioBase,
+        id: evento.id,
+        nome: evento.nome,
+        data: evento.data,
+        tipo: evento.tipo,
+        execucoes: evento.execucoes,
+        participantes: evento.participantes,
+      );
+    } on Object {
+      await _revisoesDeEventos.remover(evento.id).catchError((Object _) {});
+      rethrow;
+    }
+    return Recebido(
+      envio: envio,
+      destino: DestinoDoRecebido.nova,
+      rev: revBanda,
+    );
   }
 
   Future<List<EventoAgenda>> _eventosDaAgenda() async {
@@ -532,10 +507,9 @@ class AplicadorDeCifras {
   /// O músico escolheu **usar a versão da banda** (ADR-0039 §5). Nunca troca em
   /// silêncio e nunca deixa o músico sem a dele.
   ///
-  /// Na **obra**, a da banda já está no histórico (ADR-0040): usar é mover o ponteiro
-  /// da cifra em uso, e a dele continua lá, a um toque de distância; não há cópia.
-  /// No **evento**, que não tem histórico, a dele é guardada antes numa cópia de
-  /// título `"<título> <sufixoDaCopia>"` e id `<id>-minha`.
+  /// Na **obra** (ADR-0040) e no **evento** (ADR-0043), a da banda já está no
+  /// histórico: usar é mover o ponteiro da revisão em uso, e a anterior continua lá,
+  /// a um toque de distância; não há cópia `<id>-minha`.
   Future<DecisaoAplicada> usarDaBanda(
     EnvioDeCifra envio, {
     required String sufixoDaCopia,
@@ -579,10 +553,9 @@ class AplicadorDeCifras {
     }
   }
 
-  /// O músico escolheu **manter a dele** (ADR-0040, fatia 4): a revisão da banda
-  /// **continua no histórico** da obra e deixa de esperar decisão — a pergunta não
-  /// volta, nem depois de fechar o app. A em uso não muda. O evento não tem histórico:
-  /// quem chama o lembra só enquanto o app está aberto.
+  /// O músico escolheu **manter a dele** (ADR-0040, fatia 4; evento pela
+  /// ADR-0043): a revisão da banda **continua no histórico** e deixa de esperar
+  /// decisão — a pergunta não volta, nem depois de fechar o app. A em uso não muda.
   Future<void> manterDaBanda(EnvioDeCifra envio) async {
     final recusa = validarEnvio(
       tipo: envio.tipo,
@@ -592,31 +565,53 @@ class AplicadorDeCifras {
     if (recusa != null) {
       throw StateError('não aceito (${recusa.codigo})');
     }
-    if (envio.tipo != TipoDeEnvio.obra) return;
-    final r = await _entregar(envio, aceitarSozinha: false);
-    if (r.classe == ClasseDaRecebida.atualizacao ||
-        r.classe == ClasseDaRecebida.outroCaminho) {
-      await _manterRevisao(baseDir: diretorioBase, id: envio.id, rev: r.rev);
+    if (envio.tipo == TipoDeEnvio.obra) {
+      final r = await _entregar(envio, aceitarSozinha: false);
+      if (r.classe == ClasseDaRecebida.atualizacao ||
+          r.classe == ClasseDaRecebida.outroCaminho) {
+        await _manterRevisao(baseDir: diretorioBase, id: envio.id, rev: r.rev);
+      }
+      return;
     }
+    final lido = _lerEventoDaBanda(envio);
+    if (lido.erro != null) throw StateError(lido.erro!);
+    final existentes = await _eventosDaAgenda();
+    final atual = existentes
+        .where((EventoAgenda e) => e.id == envio.id)
+        .firstOrNull;
+    if (atual == null) return;
+    final textoAtual = eventoParaTexto(atual);
+    final h = await _historicoComEventoAtual(atual, textoAtual);
+    final textoBanda = lido.texto!;
+    final revBanda = revDoConteudoDoEvento(textoBanda);
+    final existente = h.buscar(revBanda);
+    if (existente == null) {
+      h.registrar(
+        RevisaoDeEvento(
+          rev: revBanda,
+          texto: textoBanda,
+          origem: OrigemDaRevisaoDeEvento.banda,
+          autor: envio.autor,
+          em: _agoraDoEvento(),
+        ),
+        moveAtual: false,
+      );
+    } else {
+      existente.pendente = false;
+      h.limitar();
+    }
+    await _revisoesDeEventos.salvar(h);
   }
 
   Future<DecisaoAplicada> _trocarEvento(
     EnvioDeCifra envio,
     String sufixoDaCopia,
   ) async {
-    final evento = EventoRecebido.ler(envio.conteudo);
-    if (evento == null || evento.id != envio.id) {
-      return const DecisaoAplicada.falhou(
-        'o texto não é um evento desta entrada',
-      );
-    }
-    for (final EntradaAgenda e in evento.execucoes) {
-      if (!idDeCifraValido(e.songId)) {
-        return const DecisaoAplicada.falhou(
-          'o evento aponta para uma obra de id inválido',
-        );
-      }
-    }
+    final lido = _lerEventoDaBanda(envio);
+    if (lido.erro != null) return DecisaoAplicada.falhou(lido.erro!);
+    final evento = lido.evento!;
+    final textoBanda = lido.texto!;
+    final revBanda = revDoConteudoDoEvento(textoBanda);
     final ids = await _idsDasObras();
     final faltam = <String>{
       for (final EntradaAgenda e in evento.execucoes)
@@ -629,31 +624,59 @@ class AplicadorDeCifras {
     final minho = existentes
         .where((EventoAgenda e) => e.id == envio.id)
         .firstOrNull;
-    if (minho != null && eventoParaTexto(minho) == evento.paraTexto()) {
+    if (minho != null && eventoParaTexto(minho) == textoBanda) {
+      final h = await _historicoComEventoAtual(minho, eventoParaTexto(minho));
+      final existente = h.buscar(revBanda);
+      if (existente != null && existente.pendente) {
+        existente.pendente = false;
+        await _revisoesDeEventos.salvar(h);
+      }
       return const DecisaoAplicada(ResultadoDaTroca.jaIgual);
     }
-    String? copia;
-    try {
-      if (minho != null) {
-        final meu = EventoRecebido.ler(eventoParaTexto(minho));
-        copia = _idDaCopia(minho.id, <String>{
-          for (final EventoAgenda e in existentes) e.id,
-        });
-        if (meu == null || copia == null) {
-          return const DecisaoAplicada.falhou(
-            'não consegui guardar o evento do músico',
-          );
-        }
-        await _salvarEvento(
-          baseDir: diretorioBase,
-          id: copia,
-          nome: '${minho.nome} $sufixoDaCopia',
-          data: minho.data,
-          tipo: minho.tipo,
-          execucoes: meu.execucoes,
-          participantes: meu.participantes,
+    HistoricoDoEvento? antes;
+    if (minho != null) {
+      final textoAtual = eventoParaTexto(minho);
+      final h = await _historicoComEventoAtual(minho, textoAtual);
+      antes = await _revisoesDeEventos.ler(envio.id);
+      final hashConfere = envio.hash == null || envio.hash == revBanda;
+      final pai = hashConfere ? revDeEnvio(envio.pai) : null;
+      final existente = h.buscar(revBanda);
+      if (existente == null) {
+        h.registrar(
+          RevisaoDeEvento(
+            rev: revBanda,
+            texto: textoBanda,
+            origem: OrigemDaRevisaoDeEvento.banda,
+            pai: pai,
+            autor: envio.autor,
+            em: _agoraDoEvento(),
+          ),
+          moveAtual: true,
         );
+      } else {
+        existente.pendente = false;
+        h.atual = revBanda;
+        h.limitar();
       }
+      await _revisoesDeEventos.salvar(h);
+    } else {
+      await _revisoesDeEventos.salvar(
+        HistoricoDoEvento(
+          id: evento.id,
+          atual: revBanda,
+          revisoes: <RevisaoDeEvento>[
+            RevisaoDeEvento(
+              rev: revBanda,
+              texto: textoBanda,
+              origem: OrigemDaRevisaoDeEvento.banda,
+              autor: envio.autor,
+              em: _agoraDoEvento(),
+            ),
+          ],
+        ),
+      );
+    }
+    try {
       await _salvarEvento(
         baseDir: diretorioBase,
         id: evento.id,
@@ -663,29 +686,14 @@ class AplicadorDeCifras {
         execucoes: evento.execucoes,
         participantes: evento.participantes,
       );
-      return DecisaoAplicada(ResultadoDaTroca.trocada, copia: copia);
     } on Object catch (erro) {
-      return DecisaoAplicada.falhou('$erro', copia: copia);
+      if (minho == null) {
+        await _revisoesDeEventos.remover(evento.id).catchError((Object _) {});
+      } else if (antes != null) {
+        await _revisoesDeEventos.salvar(antes).catchError((Object _) {});
+      }
+      return DecisaoAplicada.falhou('$erro');
     }
+    return const DecisaoAplicada(ResultadoDaTroca.trocada);
   }
-}
-
-/// O tamanho máximo de um id de cifra (o mesmo que o transporte e o núcleo
-/// aceitam).
-const int _maximoDoId = 96;
-
-/// O id da cópia em que a versão do músico fica guardada: `<id>-minha`, depois
-/// `<id>-minha-2`, e assim por diante; `null` se nenhum serve.
-String? _idDaCopia(String id, Set<String> ocupados) {
-  for (var n = 1; n < 100; n++) {
-    final sufixo = n == 1 ? '-minha' : '-minha-$n';
-    final raiz = id.length + sufixo.length > _maximoDoId
-        ? id.substring(0, _maximoDoId - sufixo.length)
-        : id;
-    final candidato = '$raiz$sufixo';
-    if (!ocupados.contains(candidato) && idDeCifraValido(candidato)) {
-      return candidato;
-    }
-  }
-  return null;
 }

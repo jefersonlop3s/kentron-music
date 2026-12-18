@@ -433,15 +433,54 @@ void main() {
       expect(find.textContaining('song_id'), findsNothing);
       expect(
         find.text(
-          "If you use the band's, yours is kept as a copy in the library.",
+          "If you use the band's, your event stays in the history, and you "
+          'can go back to it.',
         ),
         findsOneWidget,
-        reason: 'o evento ainda guarda a dele numa cópia',
+        reason: 'o evento também tem histórico desde a ADR-0043',
       );
       expect(
-        find.textContaining("stays in the chart's history"),
+        find.textContaining('is kept as a copy in the library'),
         findsNothing,
-        reason: 'o histórico é da cifra da obra, não do evento',
+        reason: 'não há mais cópia "-minha" do evento',
+      );
+    });
+
+    testWidgets('o parentesco do evento e a troca sem cópia são ditos', (
+      tester,
+    ) async {
+      const daBanda = EventoAgenda(
+        id: 'domingo',
+        nome: 'Culto de domingo',
+        execucoes: <ExecucaoAgenda>[
+          ExecucaoAgenda(songId: 'santo', titulo: 'Santo', atribuicoes: []),
+        ],
+        participantes: <ParticipanteAgenda>[],
+        core: 'falso 0.0.0',
+      );
+      final cifras = CifrasFalsas()
+        ..minhasVersoes['domingo'] = eventoParaTexto(daBanda)
+        ..decisao = const DecisaoAplicada(ResultadoDaTroca.trocada)
+        ..mostrar(
+          retidas: <Recebido>[
+            Recebido(
+              envio: evento(eventoParaTexto(daBanda)),
+              destino: DestinoDoRecebido.retida,
+              classe: ClasseDaRecebida.atualizacao,
+            ),
+          ],
+        );
+      await _montar(tester, _numaBanda(cifras));
+      await tester.tap(find.byKey(const Key('banda-decidir-evento-domingo')));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('It comes from the event you use: it is an update of it.'),
+        findsOneWidget,
+      );
+      await _tocar(tester, 'banda-decidir-usar');
+      expect(
+        find.text("Used the band's. Your event stays in the history."),
+        findsOneWidget,
       );
     });
   });

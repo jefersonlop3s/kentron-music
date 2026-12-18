@@ -44,6 +44,10 @@ dependencies:
   mobile_scanner: ^7.5.1
   qr_flutter: ^4.1.0
   flutter_secure_storage: ^11.2.0
+  # Hash do conteúdo das revisões do evento (ADR-0043): sha256 para a
+  # identidade das revisões guardadas ao lado da agenda. Já estava no lock
+  # como transitivo; vira dependência direta do app.
+  crypto: ^3.0.8
 
 dev_dependencies:
   flutter_test:

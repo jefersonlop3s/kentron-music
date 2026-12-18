@@ -1522,6 +1522,10 @@
   "bandaDecidirOutroCaminho": "It does not come from the chart you use: it is another path.",
   "bandaDecidirAvisoHistorico": "If you use the band's, yours stays in the chart's history, and you can go back to it.",
   "bandaDecidirUsadaNoHistorico": "Used the band's. Yours stays in the chart's history.",
+  "bandaDecidirAvisoHistoricoEvento": "If you use the band's, your event stays in the history, and you can go back to it.",
+  "bandaDecidirUsadaNoHistoricoEvento": "Used the band's. Your event stays in the history.",
+  "bandaDecidirAtualizacaoEvento": "It comes from the event you use: it is an update of it.",
+  "bandaDecidirOutroCaminhoEvento": "It does not come from the event you use: it is another path.",
   "@bandaDecidirFalhouComCopia": {
     "placeholders": {
       "copia": {
@@ -1529,6 +1533,10 @@
       }
     }
   },
+  "eventoHistoricoTitulo": "Event history",
+  "eventoHistoricoVazio": "There are no saved versions of this event yet.",
+  "eventoRevisaoOrigemLocal": "Saved on this device",
+  "eventoRevisaoUsada": "The chosen event is now in use. The previous one stays in the history.",
   "revisaoHistoricoTitulo": "Chart history",
   "revisaoContagem": "{n} of {limite} revisions kept",
   "@revisaoContagem": {

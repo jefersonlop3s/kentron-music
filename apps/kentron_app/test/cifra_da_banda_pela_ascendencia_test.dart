@@ -391,8 +391,11 @@ void main() {
 
     test('manter, para um evento, não grava nada na biblioteca', () async {
       final a = aplicador();
+      const evento =
+          '{"id":"domingo","nome":"Culto","data":null,"tipo":null,'
+          '"execucoes":[],"participantes":[]}';
 
-      await a.manterDaBanda(envioDe(TipoDeEnvio.evento, 'domingo', '{}'));
+      await a.manterDaBanda(envioDe(TipoDeEnvio.evento, 'domingo', evento));
 
       expect(Directory('$receptor/domingo').existsSync(), isFalse);
       expect(Directory('$receptor/santo').existsSync(), isFalse);

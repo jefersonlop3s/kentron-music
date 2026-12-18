@@ -11,6 +11,7 @@ import 'package:kentron_app/src/rust/revisoes.dart';
 import 'package:kentron_app/src/stage/cifras_da_banda.dart';
 import 'package:kentron_app/src/stage/cifras_recebidas.dart';
 import 'package:kentron_app/src/stage/cifras_sincronizadas.dart';
+import 'package:kentron_app/src/stage/revisoes_do_evento.dart';
 
 import 'suporte/ponte_real.dart';
 
@@ -522,7 +523,7 @@ void main() {
     }
 
     test(
-      'guarda o evento do músico numa cópia e põe o da banda no lugar',
+      'põe o da banda no lugar sem cópia, e o do músico fica no histórico',
       () async {
         final dele = await eventoDele();
         await salvarNaBiblioteca(
@@ -531,26 +532,57 @@ void main() {
           chordpro: _quao,
         );
         final texto = await eventoDaBanda();
+        final textoDele = eventoParaTexto(dele);
 
         final d = await aplicador.usarDaBanda(
           _envio(TipoDeEnvio.evento, 'domingo', texto),
           sufixoDaCopia: _sufixo,
         );
 
-        expect(d.resultado, ResultadoDaTroca.trocada);
-        expect(d.copia, 'domingo-minha');
+        expect(d.resultado, ResultadoDaTroca.trocada, reason: 'erro=${d.erro}');
+        expect(d.copia, isNull, reason: 'o evento não tem mais cópia "-minha"');
         expect(eventoParaTexto((await doReceptor('domingo'))!), texto);
-        final copia = (await doReceptor('domingo-minha'))!;
-        expect(copia.nome, 'Culto de domingo (a minha)');
-        expect(copia.data, '2026-12-20');
+        expect(await doReceptor('domingo-minha'), isNull);
+        final h = await RepositorioDeRevisoesDoEvento(
+          diretorioBase: receptor,
+        ).ler('domingo');
+        expect(h, isNotNull);
+        expect(h!.revisoes, hasLength(2));
+        expect(h.atualRevisao!.rev, revDoConteudoDoEvento(texto));
+        expect(h.atualRevisao!.origem, OrigemDaRevisaoDeEvento.banda);
+        expect(h.atualRevisao!.autor, 'k-ana');
+        final antiga = h.revisoes.firstWhere((r) => r.rev != h.atual);
         expect(
-          copia.execucoes.map((ExecucaoAgenda e) => '${e.songId}:${e.tom}'),
-          <String>['santo:C'],
-          reason: 'a cópia tem as execuções do músico, como estavam',
+          antiga.texto,
+          textoDele,
+          reason: 'o do músico está no histórico',
         );
+        expect(antiga.origem, OrigemDaRevisaoDeEvento.anterior);
         expect(dele.execucoes.length, 1);
       },
     );
+
+    test('o histórico do evento fica ao lado, em setlists/domingo.revs, e '
+        'o leitor de agendas o ignora', () async {
+      await eventoDele();
+      await salvarNaBiblioteca(
+        baseDir: receptor,
+        id: 'quao-grande',
+        chordpro: _quao,
+      );
+      await aplicador.usarDaBanda(
+        _envio(TipoDeEnvio.evento, 'domingo', await eventoDaBanda()),
+        sufixoDaCopia: _sufixo,
+      );
+      expect(
+        File('$receptor/setlists/domingo.revs').existsSync(),
+        isTrue,
+        reason: 'o histórico não é um evento .json da agenda',
+      );
+      expect((await listarAgenda(baseDir: receptor)).map((e) => e.id), <String>[
+        'domingo',
+      ]);
+    });
 
     test('depois da troca o aparelho tem exatamente o da banda: a próxima '
         'rodada o vê como igual', () async {
@@ -609,7 +641,7 @@ void main() {
       expect(d.resultado, ResultadoDaTroca.jaIgual);
       expect(
         (await listarAgenda(baseDir: receptor)).map((EventoAgenda e) => e.id),
-        unorderedEquals(<String>['domingo', 'domingo-minha']),
+        <String>['domingo'],
       );
     });
 
@@ -935,8 +967,8 @@ void main() {
       },
     );
 
-    test('manter a minha, para um evento, é lembrado enquanto o app está '
-        'aberto: o mesmo evento da banda não volta a perguntar', () async {
+    test('manter a minha, para um evento, fica gravado no histórico e '
+        'sobrevive a fechar o app', () async {
       await salvarNaBiblioteca(
         baseDir: receptor,
         id: 'santo',
@@ -998,8 +1030,20 @@ void main() {
 
       await sync.manterMinha(sync.retidas.single);
       expect(sync.retidas, isEmpty);
+      final h = await RepositorioDeRevisoesDoEvento(
+        diretorioBase: receptor,
+      ).ler('domingo');
+      expect(
+        h!.revisoes
+            .singleWhere((r) => r.origem == OrigemDaRevisaoDeEvento.banda)
+            .pendente,
+        isFalse,
+        reason: 'a decisão ficou no arquivo do histórico do evento',
+      );
 
-      // A âncora muda (outra caixa, numeração nova): o mesmo evento chega de novo.
+      // Fecha o app: um aplicador/sincronizador novos, sobre o mesmo disco.
+      sync.dispose();
+      sync = novo(com: AplicadorDeCifras(diretorioBase: receptor));
       caixa = CaixaDeCifras();
       conversa.caixa = caixa;
       mandarEvento();

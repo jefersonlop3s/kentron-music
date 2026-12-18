@@ -7,7 +7,7 @@
 //!
 //! O que entra (ADR-0034, decisões 3 e 4):
 //! - **texto** — `<id>/meta.json`, `<id>/song.cho`, `<id>/revisoes/*.cho`,
-//!   `<id>/score.musicxml`, `<id>/tabs/*.atex` e `setlists/*.json` (agenda). O
+//!   `<id>/score.musicxml`, `<id>/tabs/*.atex` e `setlists/*.json` (agenda; os`<id>.revs` do histórico do evento, ADR-0043, entram como agenda também). O
 //!   `library.json` **não** vai: é só o índice das pastas, e a restauração o **recria**
 //!   (ADR-0040, N-23), então um índice que diverge nunca vira conflito;
 //! - **stems** — `stems/<hash>/`, opcionais e grandes;
@@ -142,7 +142,10 @@ pub fn selecionar(base_dir: &Path) -> Result<Vec<ItemDeBackup>, String> {
             .filter_map(Result::ok)
         {
             let caminho = entrada.path();
-            if caminho.extension().and_then(|e| e.to_str()) != Some("json") {
+            if !matches!(
+                caminho.extension().and_then(|e| e.to_str()),
+                Some("json" | "revs")
+            ) {
                 continue;
             }
             itens.push(ItemDeBackup {
@@ -253,6 +256,9 @@ mod tests {
     fn lista_texto_agenda_e_stem_com_tamanho() {
         let s = Scratch::novo("catalogo");
         biblioteca(&s.0);
+        // O histórico do evento (ADR-0043) mora em setlists/<id>.revs e o
+        // catálogo do Backup o leva junto como agenda.
+        escrever(&s.0.join("setlists").join("culto.revs"), 40);
         let itens = selecionar(&s.0).expect("catálogo");
         let achar = |cat: &str, nome: &str| {
             itens
@@ -262,6 +268,7 @@ mod tests {
         };
         assert_eq!(achar("texto", "obra-a").bytes, 55, "meta+cho+musicxml");
         assert_eq!(achar("agenda", "culto.json").bytes, 15);
+        assert_eq!(achar("agenda", "culto.revs").bytes, 40);
         assert_eq!(achar("stem", "hash1").bytes, 150, "soma dos dois stems");
     }
 

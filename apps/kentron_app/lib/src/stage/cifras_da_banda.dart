@@ -120,9 +120,9 @@ class EnvioDeCifra {
   final int emMs;
   final int bytes;
 
-  /// A identidade da revisão que quem mandou diz estar mandando (ADR-0040, fatia 4):
-  /// uma **declaração**, não uma prova — quem recebe recalcula o hash do texto. Só as
-  /// obras a têm. `null` no envio de um aparelho antigo.
+  /// A identidade da revisão que quem mandou diz estar mandando (ADR-0040,
+  /// fatia 4; evento pela ADR-0043): uma **declaração**, não uma prova — quem
+  /// recebe recalcula o hash do texto. `null` no envio de um aparelho antigo.
   final String? hash;
 
   /// A revisão de que a que foi mandada partiu, segundo quem mandou. Serve para quem
@@ -500,10 +500,10 @@ class CaixaDeCifras {
   }) {
     final recusa = validarEnvio(tipo: tipo, id: id, conteudo: conteudo);
     if (recusa != null) return RespostaDoEnvio.recusado(recusa);
-    // `hash` e `pai` são declarações aditivas das obras: o que não tem a forma de
-    // uma revisão (ou vem num evento) é como se não tivesse vindo.
-    final hashValido = tipo == TipoDeEnvio.obra ? revDeEnvio(hash) : null;
-    final paiValido = tipo == TipoDeEnvio.obra ? revDeEnvio(pai) : null;
+    // `hash` e `pai` são declarações aditivas das revisões (obra e evento): o que
+    // não tem a forma de uma revisão é como se não tivesse vindo.
+    final hashValido = revDeEnvio(hash);
+    final paiValido = revDeEnvio(pai);
     final anterior = _itens
         .where(
           (EnvioDeCifra e) => e.autor == autor && e.tipo == tipo && e.id == id,

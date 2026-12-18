@@ -7,6 +7,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/cifras_da_banda.dart';
+import 'package:kentron_app/src/stage/revisoes_do_evento.dart';
 import 'package:kentron_app/src/stage/cifras_recebidas.dart';
 
 import 'suporte/ponte_real.dart';
@@ -285,6 +286,15 @@ void main() {
           (await listarAgenda(baseDir: receptor)).single.nome,
           'Culto de domingo',
         );
+        final h = await RepositorioDeRevisoesDoEvento(
+          diretorioBase: receptor,
+        ).ler('domingo');
+        expect(h!.revisoes, hasLength(2), reason: 'o dele e o da banda');
+        final pendente = h.revisoes.singleWhere((x) => x.pendente);
+        expect(pendente.origem, OrigemDaRevisaoDeEvento.banda);
+        expect(pendente.autor, 'k-ana');
+        expect(pendente.texto, mudado);
+        expect(h.atualRevisao!.texto, texto);
       },
     );
 

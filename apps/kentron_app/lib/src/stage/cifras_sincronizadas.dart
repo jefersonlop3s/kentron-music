@@ -5,6 +5,7 @@ import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/rust/revisoes.dart';
 import 'package:kentron_app/src/stage/cifras_da_banda.dart';
 import 'package:kentron_app/src/stage/cifras_recebidas.dart';
+import 'package:kentron_app/src/stage/revisoes_do_evento.dart';
 
 /// De onde o aparelho busca o que a banda mandou: a caixa da âncora, direto (no
 /// aparelho que ancora) ou pela conversa cifrada (nos demais).
@@ -107,12 +108,6 @@ class SincronizadorDeCifras extends ChangeNotifier {
   final List<Recebido> _novas = <Recebido>[];
   final Map<String, Recebido> _retidas = <String, Recebido>{};
 
-  /// O que o músico escolheu **manter o dele**, por entrada, com o texto da banda
-  /// que ele viu — **só os eventos**: a obra grava a decisão no histórico dela
-  /// (ADR-0040), então esta lista em memória não a representa. A mesma versão da
-  /// banda não volta a ficar retida enquanto o app está aberto; uma versão
-  /// **diferente** volta a perguntar.
-  final Map<String, String> _mantidas = <String, String>{};
   final Map<int, EnvioDeCifra> _aguardando = <int, EnvioDeCifra>{};
 
   /// O que entrou na biblioteca (ou na agenda) por causa da banda, do mais novo
@@ -202,24 +197,19 @@ class SincronizadorDeCifras extends ChangeNotifier {
         d.resultado == ResultadoDaTroca.jaIgual) {
       final chave = _chaveDe(r.envio);
       _retidas.remove(chave);
-      _mantidas.remove(chave);
       notifyListeners();
     }
     return d;
   }
 
   /// O músico escolheu **manter a dele**: sai da lista e a mesma versão da banda não
-  /// volta a perguntar. Na obra a decisão **fica gravada** no histórico dela (a revisão
-  /// da banda continua lá, decidida), então vale também depois de fechar o app; no
-  /// evento, que não tem histórico, vale enquanto o app está aberto. Se não deu para
-  /// gravar a decisão, o erro sobe e o item **fica** na lista.
+  /// volta a perguntar. A decisão **fica gravada** no histórico da obra (ADR-0040)
+  /// ou do evento (ADR-0043), então vale também depois de fechar o app; a revisão
+  /// da banda continua lá, decidida. Se não deu para gravar, o erro sobe e o item
+  /// **fica** na lista.
   Future<void> manterMinha(Recebido r) async {
     final chave = _chaveDe(r.envio);
-    if (r.envio.tipo == TipoDeEnvio.obra) {
-      await aplicador.manterDaBanda(r.envio);
-    } else {
-      _mantidas[chave] = r.envio.conteudo;
-    }
+    await aplicador.manterDaBanda(r.envio);
     if (_retidas.remove(chave) != null) notifyListeners();
   }
 
@@ -235,8 +225,6 @@ class SincronizadorDeCifras extends ChangeNotifier {
       case DestinoDoRecebido.igual:
         return _retidas.remove(chave) != null;
       case DestinoDoRecebido.retida:
-        // O músico já viu esta versão e escolheu a dele: não pergunta de novo.
-        if (_mantidas[chave] == r.envio.conteudo) return false;
         final antes = _retidas[chave]?.envio.conteudo;
         _retidas[chave] = r;
         if (_retidas.length > _maximoNaTela) {
@@ -275,8 +263,8 @@ abstract interface class CifrasDaBanda implements Listenable {
   });
 
   /// O músico escolheu **manter a dele**: a em uso não muda e a mesma versão da
-  /// banda não volta a perguntar. Na obra a decisão fica gravada no histórico; no
-  /// evento vale enquanto o app está aberto. Falha se não deu para gravar.
+  /// banda não volta a perguntar. A decisão fica gravada no histórico da obra
+  /// (ADR-0040) ou do evento (ADR-0043). Falha se não deu para gravar.
   Future<void> manterMinha(Recebido r);
 
   /// Manda a obra [id] da biblioteca à banda.
@@ -453,10 +441,29 @@ class CifrasDaBandaNoApp extends ChangeNotifier implements CifrasDaBanda {
         recusadas[obra] = r.motivo ?? MotivoDaRecusa.pedidoInvalido;
       }
     }
+    final textoEvento = eventoParaTexto(evento);
+    String? hash;
+    String? pai;
+    try {
+      final historic = await RepositorioDeRevisoesDoEvento(
+        diretorioBase: diretorioBase,
+      ).ler(evento.id);
+      if (historic != null) {
+        final atual = historic.atualRevisao;
+        hash = atual?.rev;
+        pai = atual?.pai;
+      }
+    } on Object {
+      hash = null;
+      pai = null;
+    }
+    hash ??= revDoConteudoDoEvento(textoEvento);
     final resposta = await destino.enviar(
       tipo: TipoDeEnvio.evento,
       id: evento.id,
-      conteudo: eventoParaTexto(evento),
+      conteudo: textoEvento,
+      hash: hash,
+      pai: pai,
     );
     return ResultadoDoEvento(
       obrasEnviadas: enviadas,

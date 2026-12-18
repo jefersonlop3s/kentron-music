@@ -822,7 +822,7 @@ void main() {
       expect(caixa.porN(1)!.pai, isNull);
     });
 
-    test('o evento não tem ascendência: os campos são descartados', () {
+    test('o evento também leva hash e pai (ADR-0043)', () {
       final caixa = _caixa();
       caixa.guardar(
         autor: 'k-ana',
@@ -832,8 +832,8 @@ void main() {
         hash: hash,
         pai: pai,
       );
-      expect(caixa.porN(1)!.hash, isNull);
-      expect(caixa.porN(1)!.pai, isNull);
+      expect(caixa.porN(1)!.hash, hash);
+      expect(caixa.porN(1)!.pai, pai);
     });
 
     test('a lista não os leva: só o item, com o texto', () {
