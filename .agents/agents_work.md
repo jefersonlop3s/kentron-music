@@ -36,6 +36,15 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🟢 Concluído recentemente
 
+### opencode/estudo-preferencias-persistidas — ADR-0048: preferências do Estudo no ajustes.json (CONCLUÍDO)
+- **Início**: 2026-12-18 04:30 (UTC) · **Última atualização**: 2026-12-18 12:29 (UTC)
+- **Repositórios**: app-music (`main` = `2bbb584`) · **Branches**: `opencode/estudo-preferencias-persistidas` (integrada por fast-forward em `2bbb584`; removida com `git branch -d`) · **Worktrees**: nenhum
+- **Demanda**: pedido do dono ("Sim") à persistência das preferências do Estudo guiado.
+- **Entregue**: `2bbb584` `preferencias_do_estudo.dart` (`PreferenciasDoEstudo`, chaves `estudo_visao`/`estudo_afinacao`/`estudo_capotraste`/`estudo_palhetada`, leitura tolerante a inválido/corrompido, gravação síncrona preservando as outras chaves, falha propaga); `StudyPage.raiz` injetável, carrega no `initState` e grava a cada troca via callbacks de `EstudoGuiado`/`PalhetadaDoEstudo`; falha de gravação mostra `SnackBar` `studyPrefsSaveFailed` (pt/en/es) e mantém a escolha na sessão; testes de tela passam raiz temporária; ADR-0048, ADR-0047 com nota, ADR-INDEX (próximo 0049), PENDING, CHANGELOG, CONCLUSION e insight.
+- **Validação**: `scripts/ci-local.sh` completo verde (Flutter **917 verdes/5 pulados**, Rust, licenças, ARBs/l10n, docs e APK debug arm64); `flutter analyze`, `check_arb`, `verificar_l10n --arquivo`, `verificar_refs`, `verificar_adr`, `documentation.py check` verdes; mutações (não grava, não lê, apaga outras chaves) reprovam; E2E com a ponte Rust real passou em Android 16 (API 36, emulador `kentron`) e iOS 27.2 (simulador iPhone 18 Pro), com raiz temporária e leitura do `ajustes.json` gravado no aparelho; dispositivos virtuais encerrados por `scripts/encerrar-dispositivos.sh` (`adb devices`/`simctl list devices booted` vazios).
+- **Aberto / limites**: preferência global do Estudo (não por obra/seção); `syncopated` em compasso sem 3/4/6 cai no primeiro padrão na tela; valor inválido cai no padrão em silêncio; aparelhos físicos/LAN em N-4/D2; próximas ideias: player de tablatura, teclado no dicionário, som de palhetada.
+- **Status**: concluído · **PRs**: nenhum.
+
 ### opencode/estudo-controles-compactos — ADR-0047: controles de acordes em uma linha e capotraste Não/traste (CONCLUÍDO)
 - **Início**: 2026-12-18 04:02 (UTC) · **Última atualização**: 2026-12-18 11:14 (UTC)
 - **Repositórios**: app-music (`main` = `9bbddc7`) · **Branches**: `opencode/estudo-controles-compactos` (integrada por fast-forward em `9bbddc7`; removida com `git branch -d`) · **Worktrees**: nenhum
