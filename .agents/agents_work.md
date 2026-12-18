@@ -36,6 +36,15 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🟢 Concluído recentemente
 
+### opencode/adr-0040-a-d-g — ADR-0040 (a), (d) e (g): histórico decide, reavaliação e aparelhos virtuais (CONCLUÍDO)
+- **Início**: 2026-12-18 00:46 (UTC) · **Última atualização**: 2026-12-18 00:46 (UTC)
+- **Repositórios**: app-music (`main` = `1121354`) · **Branches**: `opencode/adr-0040-a-d-g` (integrada por fast-forward; removida com `git branch -d`) · **Worktrees**: nenhum
+- **Demanda**: atacar (a), (d) e (g) da ADR-0040, com (g) em emulador Android e simulador iOS (decisão do dono).
+- **Entregue**: `52fc5f9` "Manter a minha" no menu da revisão pendente em `RevisoesDaCifraPage` (chama `manterRevisaoDaCifra`, tira a etiqueta sem trocar a em uso, mantém no histórico), chaves `revisaoManterMinha`/`revisaoMantida` em pt/en/es, testes de tela e novo E2E `integration_test/revisoes_da_cifra_plataforma_test.dart` com ponte Rust real e capturas; `1121354` PENDING/ADR-0040/ADR-INDEX/E-006/CHANGELOG/CONCLUSION/insight registram (a) feito, (d) reavaliado e mantido (ADR-0039 ponto 4; N-26) e (g) validado em aparelhos virtuais.
+- **Validação (aparelhos virtuais)**: Android 16 API 36 (`emulator-5554`) e iOS 27.2 (iPhone 18 Pro, `39FCCD17-...`): E2E do histórico com capturas `revisoes-01-lista`, `revisoes-02-menu-pendente`, `revisoes-03-mantida`; **11/11** testes de plataforma no Android e **12/12** no iOS (inclui `memoria_ios_test` com `IOS_SIMULADOR=true`); `mesh_duas_pontas` broadcast 10/10 periódicos nos dois (p95 5,1 ms Android e 2,5 ms iOS); `mesh_broadcast_test` não se aplica sem o probe da VM. **Dispositivos encerrados** com `scripts/encerrar-dispositivos.sh`; `adb devices` e `simctl list devices booted` vazios. No host: `scripts/ci-local.sh` completo verde (Flutter **875 verdes (5 pulados)**, licenças e APK debug arm64), refs/ADR/docs/ARB/l10n verdes.
+- **Aberto / limites**: prova em aparelhos físicos e entre dois aparelhos numa LAN real (N-4/D2); revisão visual final das capturas pelo dono; (b) ADR própria do evento; custo de abrir biblioteca com histórico em celular.
+- **Status**: concluído · **PRs**: nenhum.
+
 ### opencode/adr-0040-cota-autor — cota de pendentes por autor no histórico (ADR-0040 c/N-27) (CONCLUÍDO)
 - **Início**: 2026-12-18 00:05 (UTC) · **Última atualização**: 2026-12-18 00:05 (UTC)
 - **Repositórios**: app-music (`main` = `e17d4e1`) · **Branches**: `opencode/adr-0040-cota-autor` (integrada por fast-forward) · **Worktrees**: nenhum
