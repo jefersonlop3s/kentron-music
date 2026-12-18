@@ -36,6 +36,15 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🟢 Concluído recentemente
 
+### opencode/adr-0043-evento — histórico de revisões do evento e decisão persistente (ADR-0043) (CONCLUÍDO)
+- **Início**: 2026-12-18 01:16 (UTC) · **Última atualização**: 2026-12-18 01:16 (UTC)
+- **Repositórios**: app-music (`main` = `1399aeb`) · **Branches**: `opencode/adr-0043-evento` (integrada por fast-forward; removida com `git branch -d`) · **Worktrees**: nenhum
+- **Demanda**: ponto 7 da ADR-0040 (item b): o evento da agenda com histórico, sem cópia `-minha` e com "manter o meu" persistente.
+- **Entregue**: `b390d6f` `revisoes_do_evento.dart`/`evento_da_agenda.dart` (revisão = JSON canônico + sha256; `setlists/<id>.revs` schema 1 com integridade e limites 20/8/4 por autor, atual protegida), `AplicadorDeCifras` (novo/igual/retida/aguardaObras/aceitar sozinha/edição local; `usarDaBanda` sem cópia; `manterDaBanda` no disco), `hash`/`pai` no envio de evento e na caixa, página `RevisoesDoEventoPage` + botão de histórico no editor, 8 chaves ARB pt/en/es, backup cataloga `setlists/*.revs`, `crypto` direto (já no lock); `1399aeb` ADR-0043, ADR-INDEX (próximo 0044), PENDING (b) fechado, ROADMAP/E-006/ADR-0040/CHANGELOG/CONCLUSION/insight.
+- **Validação**: `flutter analyze`, `check_arb`, `verificar_l10n`, refs/ADR/docs; `scripts/ci-local.sh` completo verde (Flutter **885 verdes/5 pulados**, Rust, licenças, APK debug arm64); `cargo test -p kentron_ffi backup::` 39 verdes; mutação que retira o salvar do histórico no `manterDaBanda` faz o teste de sobrevivência reprovar. Testes novos: `revisoes_do_evento_test.dart` (7), `revisoes_do_evento_page_test.dart`; decisão/sincronizador/backup atualizados.
+- **Aberto / limites**: fixar/apagar revisão de evento e comparação visual do evento ficam fora da fatia; aparelhos físicos/LAN (N-4/D2) e tamanho de histórico grande não medidos; app antigo ignora `.revs` (lê o evento atual).
+- **Status**: concluído · **PRs**: nenhum.
+
 ### opencode/adr-0040-a-d-g — ADR-0040 (a), (d) e (g): histórico decide, reavaliação e aparelhos virtuais (CONCLUÍDO)
 - **Início**: 2026-12-18 00:46 (UTC) · **Última atualização**: 2026-12-18 00:46 (UTC)
 - **Repositórios**: app-music (`main` = `1121354`) · **Branches**: `opencode/adr-0040-a-d-g` (integrada por fast-forward; removida com `git branch -d`) · **Worktrees**: nenhum
