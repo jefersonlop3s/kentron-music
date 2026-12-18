@@ -6,6 +6,7 @@ import 'package:kentron_app/src/stage/afinacoes.dart';
 import 'package:kentron_app/src/stage/chord_dictionary_page.dart'
     show DiagramaDoBraco, desenharDicionario;
 import 'package:kentron_app/src/stage/sistemas_de_notacao.dart';
+import 'package:kentron_app/src/stage/teclado_do_acorde.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// O acorde que a cifra já tem, com a posição que o estudo usa para acender e
@@ -156,6 +157,10 @@ typedef DesenharAcordes =
       List<double> aberturaHz,
     );
 
+/// O que o bloco de acordes mostra: o braço do violão (com afinação e
+/// capotraste), o teclado ou só o título e o seletor (desenhos ocultos).
+enum VisaoDeDiagrama { braco, teclado, oculto }
+
 /// O bloco de **estudo guiado**: afinação, capotraste e os diagramas dos acordes
 /// da análise, com o acorde que está soando em destaque.
 class EstudoGuiado extends StatefulWidget {
@@ -181,6 +186,7 @@ class EstudoGuiado extends StatefulWidget {
 class _EstudoGuiadoState extends State<EstudoGuiado> {
   int _afinacao = 0;
   int _capo = 0;
+  VisaoDeDiagrama _visao = VisaoDeDiagrama.braco;
   List<AcordeComPosicoes>? _desenhados;
   bool _carregando = false;
   String? _erro;
@@ -206,10 +212,16 @@ class _EstudoGuiadoState extends State<EstudoGuiado> {
     for (final acorde in widget.acordes) transporAcorde(acorde, -_capo),
   ];
 
+  /// O teclado toca o **acorde escrito** (concert): afinação e capotraste são
+  /// do braço do violão; trocar de visão recarrega a composição certa.
+  List<String> get _chavesParaMotor =>
+      _visao == VisaoDeDiagrama.teclado ? widget.acordes : _formas;
+
   Future<void> _carregar() async {
-    if (widget.acordes.isEmpty) {
+    if (widget.acordes.isEmpty || _visao == VisaoDeDiagrama.oculto) {
+      ++_pedido;
       setState(() {
-        _desenhados = const <AcordeComPosicoes>[];
+        _desenhados = null;
         _carregando = false;
         _erro = null;
       });
@@ -219,13 +231,14 @@ class _EstudoGuiadoState extends State<EstudoGuiado> {
     final alvos = kAfinacoes[_afinacao].cordas
         .map((corda) => corda.hz)
         .toList();
+    final chaves = _chavesParaMotor;
     setState(() {
       _carregando = true;
       _erro = null;
       _desenhados = null;
     });
     try {
-      final desenhados = await widget.desenhar(_formas, alvos);
+      final desenhados = await widget.desenhar(chaves, alvos);
       if (!mounted || pedido != _pedido) return;
       setState(() => _desenhados = desenhados);
     } on Object catch (erro) {
@@ -236,6 +249,12 @@ class _EstudoGuiadoState extends State<EstudoGuiado> {
         setState(() => _carregando = false);
       }
     }
+  }
+
+  void _mudouVisao(VisaoDeDiagrama visao) {
+    if (visao == _visao) return;
+    setState(() => _visao = visao);
+    _carregar();
   }
 
   void _mudouAfinacao(int valor) {
@@ -266,89 +285,130 @@ class _EstudoGuiadoState extends State<EstudoGuiado> {
         ),
         const SizedBox(height: 8),
         Wrap(
-          spacing: 16,
+          spacing: 8,
           runSpacing: 8,
-          crossAxisAlignment: WrapCrossAlignment.center,
           children: <Widget>[
-            _Seletor(
-              rotulo: l10n.studyGuidedTuning,
-              filho: DropdownButton<int>(
-                key: const Key('estudo-afinacao'),
-                value: _afinacao,
-                items: <DropdownMenuItem<int>>[
-                  for (var i = 0; i < kAfinacoes.length; i++)
-                    DropdownMenuItem<int>(
-                      value: i,
-                      child: Text(nomeDaAfinacao(l10n, kAfinacoes[i].id)),
-                    ),
-                ],
-                onChanged: (valor) {
-                  if (valor != null) _mudouAfinacao(valor);
-                },
-              ),
+            ChoiceChip(
+              key: const Key('estudo-visao-braco'),
+              label: Text(l10n.studyDiagramFretboard),
+              selected: _visao == VisaoDeDiagrama.braco,
+              onSelected: (_) => _mudouVisao(VisaoDeDiagrama.braco),
             ),
-            _Seletor(
-              rotulo: l10n.studyCapoTitle,
-              filho: DropdownButton<int>(
-                key: const Key('estudo-capotraste'),
-                value: _capo,
-                items: <DropdownMenuItem<int>>[
-                  DropdownMenuItem<int>(
-                    value: 0,
-                    child: Text(l10n.studyCapoNone),
-                  ),
-                  for (var casa = 1; casa <= 7; casa++)
-                    DropdownMenuItem<int>(
-                      value: casa,
-                      child: Text(l10n.studyCapoFret(casa)),
-                    ),
-                ],
-                onChanged: (valor) {
-                  if (valor != null) _mudouCapo(valor);
-                },
-              ),
+            ChoiceChip(
+              key: const Key('estudo-visao-teclado'),
+              label: Text(l10n.studyDiagramKeyboard),
+              selected: _visao == VisaoDeDiagrama.teclado,
+              onSelected: (_) => _mudouVisao(VisaoDeDiagrama.teclado),
+            ),
+            ChoiceChip(
+              key: const Key('estudo-visao-oculto'),
+              label: Text(l10n.studyDiagramHidden),
+              selected: _visao == VisaoDeDiagrama.oculto,
+              onSelected: (_) => _mudouVisao(VisaoDeDiagrama.oculto),
             ),
           ],
         ),
-        if (_capo > 0) ...<Widget>[
+        if (_visao == VisaoDeDiagrama.braco) ...<Widget>[
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 16,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: <Widget>[
+              _Seletor(
+                rotulo: l10n.studyGuidedTuning,
+                filho: DropdownButton<int>(
+                  key: const Key('estudo-afinacao'),
+                  value: _afinacao,
+                  items: <DropdownMenuItem<int>>[
+                    for (var i = 0; i < kAfinacoes.length; i++)
+                      DropdownMenuItem<int>(
+                        value: i,
+                        child: Text(nomeDaAfinacao(l10n, kAfinacoes[i].id)),
+                      ),
+                  ],
+                  onChanged: (valor) {
+                    if (valor != null) _mudouAfinacao(valor);
+                  },
+                ),
+              ),
+              _Seletor(
+                rotulo: l10n.studyCapoTitle,
+                filho: DropdownButton<int>(
+                  key: const Key('estudo-capotraste'),
+                  value: _capo,
+                  items: <DropdownMenuItem<int>>[
+                    DropdownMenuItem<int>(
+                      value: 0,
+                      child: Text(l10n.studyCapoNone),
+                    ),
+                    for (var casa = 1; casa <= 7; casa++)
+                      DropdownMenuItem<int>(
+                        value: casa,
+                        child: Text(l10n.studyCapoFret(casa)),
+                      ),
+                  ],
+                  onChanged: (valor) {
+                    if (valor != null) _mudouCapo(valor);
+                  },
+                ),
+              ),
+            ],
+          ),
+          if (_capo > 0) ...<Widget>[
+            const SizedBox(height: 4),
+            Text(
+              l10n.studyCapoShapeNote,
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(color: cores.onSurfaceVariant),
+            ),
+          ],
+        ],
+        if (_visao == VisaoDeDiagrama.teclado) ...<Widget>[
           const SizedBox(height: 4),
           Text(
-            l10n.studyCapoShapeNote,
+            l10n.studyKeyboardNote,
             style: Theme.of(
               context,
             ).textTheme.bodySmall?.copyWith(color: cores.onSurfaceVariant),
           ),
         ],
-        const SizedBox(height: 8),
-        if (_carregando) const LinearProgressIndicator(),
-        if (_erro != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Text(
-              '${l10n.studyGuidedDiagramsError}: $_erro',
-              style: TextStyle(color: cores.error),
+        if (_visao != VisaoDeDiagrama.oculto) ...<Widget>[
+          const SizedBox(height: 8),
+          if (_carregando) const LinearProgressIndicator(),
+          if (_erro != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                '${l10n.studyGuidedDiagramsError}: $_erro',
+                style: TextStyle(color: cores.error),
+              ),
             ),
-          ),
-        if (desenhados.isNotEmpty)
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                for (var i = 0; i < desenhados.length; i++)
-                  _CartaoDeDiagrama(
-                    original: widget.acordes[i],
-                    forma: _formas[i],
-                    desenhado: desenhados[i],
-                    capo: _capo,
-                    ativo: ativo != null && ativo == widget.acordes[i].trim(),
-                    l10n: l10n,
-                    sistema: widget.sistema,
-                    tom: widget.tom,
-                  ),
-              ],
+          if (desenhados.isNotEmpty)
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  for (var i = 0; i < desenhados.length; i++)
+                    _CartaoDeDiagrama(
+                      original: widget.acordes[i],
+                      forma: _visao == VisaoDeDiagrama.braco
+                          ? _formas[i]
+                          : widget.acordes[i],
+                      desenhado: desenhados[i],
+                      capo: _visao == VisaoDeDiagrama.braco ? _capo : 0,
+                      visao: _visao,
+                      ativo: ativo != null && ativo == widget.acordes[i].trim(),
+                      l10n: l10n,
+                      sistema: widget.sistema,
+                      tom: widget.tom,
+                    ),
+                ],
+              ),
             ),
-          ),
+        ],
       ],
     );
   }
@@ -384,6 +444,7 @@ class _CartaoDeDiagrama extends StatelessWidget {
     required this.forma,
     required this.desenhado,
     required this.capo,
+    required this.visao,
     required this.ativo,
     required this.l10n,
     required this.sistema,
@@ -394,6 +455,7 @@ class _CartaoDeDiagrama extends StatelessWidget {
   final String forma;
   final AcordeComPosicoes desenhado;
   final int capo;
+  final VisaoDeDiagrama visao;
   final bool ativo;
   final CoreL10n l10n;
   final SistemaDeNotacao sistema;
@@ -406,9 +468,13 @@ class _CartaoDeDiagrama extends StatelessWidget {
     final posicao = desenhado.posicoes.isEmpty
         ? null
         : desenhado.posicoes.first;
+    final teclado = visao == VisaoDeDiagrama.teclado;
+    final semDesenho = teclado
+        ? (desenhado.motivo != null || desenhado.notas.isEmpty)
+        : posicao == null;
     return Container(
       key: ativo ? const Key('estudo-diagrama-ativo') : null,
-      width: 124,
+      width: teclado ? 188 : 124,
       margin: const EdgeInsets.only(right: 10),
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
@@ -439,7 +505,18 @@ class _CartaoDeDiagrama extends StatelessWidget {
               ),
             ),
           const SizedBox(height: 4),
-          if (posicao != null)
+          if (!semDesenho && teclado) ...<Widget>[
+            TecladoDoAcorde(notas: desenhado.notas, raiz: desenhado.raiz),
+            const SizedBox(height: 4),
+            Text(
+              desenhado.notas.map((nota) => nota.nota).join(' · '),
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: ativo
+                    ? cores.onPrimaryContainer
+                    : cores.onSurfaceVariant,
+              ),
+            ),
+          ] else if (!semDesenho && posicao != null)
             DiagramaDoBraco(posicao: posicao, largura: 100, altura: 118)
           else
             Padding(

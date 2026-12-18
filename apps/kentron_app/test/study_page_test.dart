@@ -15,6 +15,7 @@ import 'package:kentron_app/src/stage/chord_dictionary_page.dart'
 import 'package:kentron_app/src/stage/clique_player.dart';
 import 'package:kentron_app/src/stage/player_engine.dart';
 import 'package:kentron_app/src/stage/study_page.dart';
+import 'package:kentron_app/src/stage/teclado_do_acorde.dart';
 import 'package:material_ui/material_ui.dart';
 
 class MotorDuble implements PlayerEngine {
@@ -137,6 +138,33 @@ TrechoAcorde _trecho(double inicio, double fim, String acorde) => TrechoAcorde(
   micro: false,
 );
 
+List<NotaDoAcorde> _notasDe(String acorde) {
+  final base = acorde.split('/').first;
+  return switch (base) {
+    'C' => const <NotaDoAcorde>[
+      NotaDoAcorde(nota: 'C', grau: '1'),
+      NotaDoAcorde(nota: 'E', grau: '3'),
+      NotaDoAcorde(nota: 'G', grau: '5'),
+    ],
+    'G' => const <NotaDoAcorde>[
+      NotaDoAcorde(nota: 'G', grau: '1'),
+      NotaDoAcorde(nota: 'B', grau: '3'),
+      NotaDoAcorde(nota: 'D', grau: '5'),
+    ],
+    'Bb' => const <NotaDoAcorde>[
+      NotaDoAcorde(nota: 'Bb', grau: '1'),
+      NotaDoAcorde(nota: 'D', grau: '3'),
+      NotaDoAcorde(nota: 'F', grau: '5'),
+    ],
+    'F' => const <NotaDoAcorde>[
+      NotaDoAcorde(nota: 'F', grau: '1'),
+      NotaDoAcorde(nota: 'A', grau: '3'),
+      NotaDoAcorde(nota: 'C', grau: '5'),
+    ],
+    _ => <NotaDoAcorde>[NotaDoAcorde(nota: base, grau: '1')],
+  };
+}
+
 Future<List<AcordeComPosicoes>> _desenharFalso(
   List<String> acordes,
   List<double> aberturaHz,
@@ -144,9 +172,9 @@ Future<List<AcordeComPosicoes>> _desenharFalso(
   for (final acorde in acordes)
     AcordeComPosicoes(
       acorde: acorde,
-      raiz: acorde,
+      raiz: acorde.split('/').first,
       sufixo: '',
-      notas: const <NotaDoAcorde>[],
+      notas: _notasDe(acorde),
       posicoes: <PosicaoAcorde>[
         PosicaoAcorde(
           casas: Int32List.fromList(<int>[0, 0, 0, 2, 3, 2]),
@@ -547,4 +575,90 @@ void main() {
     expect(motor.tocando, isTrue);
     expect(clique.toques, 4);
   });
+
+  testWidgets(
+    'teclado mostra as notas escritas; ocultar esconde o desenho e o braço volta com o capotraste',
+    (tester) async {
+      tester.view.physicalSize = const Size(1000, 2000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      final motores = <MotorDuble>[];
+      final chamadas = <({List<String> acordes, List<double> aberturas})>[];
+      Future<List<AcordeComPosicoes>> desenhar(
+        List<String> acordes,
+        List<double> aberturas,
+      ) async {
+        chamadas.add((
+          acordes: <String>[...acordes],
+          aberturas: <double>[...aberturas],
+        ));
+        return _desenharFalso(acordes, aberturas);
+      }
+
+      await tester.pumpWidget(
+        KentronApp(
+          locale: const Locale('pt'),
+          home: StudyPage(
+            titulo: 'Agnus Dei',
+            mix: '/tmp/mix.wav',
+            bpm: 96,
+            cifra: _cifra(),
+            acordes: <TrechoAcorde>[_trecho(0, 4, 'C'), _trecho(4, 8, 'G')],
+            desenhar: desenhar,
+            criarEngine: (_) {
+              final motor = MotorDuble();
+              motores.add(motor);
+              return motor;
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(DiagramaDoBraco), findsNWidgets(2));
+      expect(find.text('Braço'), findsOneWidget);
+      expect(find.text('Teclado'), findsOneWidget);
+      expect(find.text('Ocultar'), findsOneWidget);
+
+      // Capotraste em 2: o braço recebe as formas Bb/F.
+      await tester.tap(find.byKey(const Key('estudo-capotraste')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('2ª casa').last);
+      await tester.pumpAndSettle();
+      expect(chamadas.last.acordes, <String>['Bb', 'F']);
+      expect(find.text('forma Bb'), findsOneWidget);
+
+      // Teclado: volta ao acorde escrito (concert), sem afinação/capotraste.
+      await tester.tap(find.byKey(const Key('estudo-visao-teclado')));
+      await tester.pumpAndSettle();
+      expect(find.byType(TecladoDoAcorde), findsNWidgets(2));
+      expect(find.byType(DiagramaDoBraco), findsNothing);
+      expect(chamadas.last.acordes, <String>['C', 'G']);
+      expect(find.byKey(const Key('estudo-afinacao')), findsNothing);
+      expect(find.byKey(const Key('estudo-capotraste')), findsNothing);
+      expect(find.text('forma Bb'), findsNothing);
+      expect(find.text('C · E · G'), findsOneWidget);
+      expect(find.text('G · B · D'), findsOneWidget);
+      expect(
+        find.textContaining('afinação e capotraste valem para o braço'),
+        findsOneWidget,
+      );
+
+      // Ocultar: some o desenho (braço ou teclado), mas a escolha fica.
+      await tester.tap(find.byKey(const Key('estudo-visao-oculto')));
+      await tester.pumpAndSettle();
+      expect(find.text('Diagramas dos acordes'), findsOneWidget);
+      expect(find.byType(TecladoDoAcorde), findsNothing);
+      expect(find.byType(DiagramaDoBraco), findsNothing);
+      expect(find.byKey(const Key('estudo-afinacao')), findsNothing);
+      expect(find.text('C · E · G'), findsNothing);
+
+      // Voltar ao braço restaura o capotraste e a forma anterior.
+      await tester.tap(find.byKey(const Key('estudo-visao-braco')));
+      await tester.pumpAndSettle();
+      expect(find.byType(DiagramaDoBraco), findsNWidgets(2));
+      expect(chamadas.last.acordes, <String>['Bb', 'F']);
+      expect(find.byKey(const Key('estudo-capotraste')), findsOneWidget);
+      expect(find.text('forma Bb'), findsOneWidget);
+    },
+  );
 }

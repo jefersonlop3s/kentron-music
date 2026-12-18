@@ -79,5 +79,5 @@ O dono mostrou referências de estudo (não de layout — "o nosso player fica e
 ## Referências
 
 - [E-005 · Integração do motor no app](../epics/E-005-integracao-do-motor-no-app.md)
-- [ADR-0026](0026-afinador-por-corda.md) · [ADR-0040](0040-versionamento-de-cifras-por-revisao.md)
+- [ADR-0026](0026-afinador-por-corda.md) · [ADR-0040](0040-versionamento-de-cifras-por-revisao.md) · [ADR-0045](0045-estudo-guiado-teclado-e-ocultar-desenho.md) (teclado e ocultar os desenhos)
 - [Insight da execução](../insights/2026-12-18-estudo-guiado-primeira-fatia.md) · [PENDING](../PENDING.md) · [CONCLUSION](../CONCLUSION.md) · [CHANGELOG](../../CHANGELOG.md)

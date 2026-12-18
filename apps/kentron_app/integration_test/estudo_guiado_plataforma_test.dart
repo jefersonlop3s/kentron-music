@@ -17,6 +17,7 @@ import 'package:kentron_app/src/stage/chord_dictionary_page.dart'
     show DiagramaDoBraco;
 import 'package:kentron_app/src/stage/player_engine.dart';
 import 'package:kentron_app/src/stage/study_page.dart';
+import 'package:kentron_app/src/stage/teclado_do_acorde.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Player mudo: o estudo guiado só precisa da posição para acender o acorde.
@@ -189,5 +190,28 @@ void main() {
     expect(find.text('forma Bb'), findsOneWidget);
     expect(find.text('forma F'), findsOneWidget);
     await binding.takeScreenshot('estudo-guiado-03-capotraste');
+
+    // O teclado mostra as notas do acorde escrito (concert): o capo do braço
+    // não se aplica e os seletores de afinação/capotraste somem.
+    await tester.ensureVisible(find.byKey(const Key('estudo-visao-teclado')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('estudo-visao-teclado')));
+    await tester.pumpAndSettle();
+    await esperar(tester, find.byType(TecladoDoAcorde));
+    expect(find.byType(TecladoDoAcorde), findsNWidgets(4));
+    expect(find.byType(DiagramaDoBraco), findsNothing);
+    expect(find.text('C · E · G'), findsOneWidget);
+    expect(find.byKey(const Key('estudo-afinacao')), findsNothing);
+    await binding.takeScreenshot('estudo-guiado-04-teclado');
+
+    // Ocultar esconde o desenho do acorde.
+    await tester.ensureVisible(find.byKey(const Key('estudo-visao-oculto')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('estudo-visao-oculto')));
+    await tester.pumpAndSettle();
+    expect(find.byType(TecladoDoAcorde), findsNothing);
+    expect(find.byType(DiagramaDoBraco), findsNothing);
+    expect(find.text('Diagramas dos acordes'), findsOneWidget);
+    await binding.takeScreenshot('estudo-guiado-05-oculto');
   });
 }

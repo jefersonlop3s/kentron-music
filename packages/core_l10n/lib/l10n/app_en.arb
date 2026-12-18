@@ -454,6 +454,10 @@
   "studyCapoFret": "fret {casa}",
   "studyCapoShape": "shape {acorde}",
   "studyCapoShapeNote": "Diagrams show the shape relative to the capo; the recording is not pitch-shifted.",
+  "studyDiagramFretboard": "Fretboard",
+  "studyDiagramKeyboard": "Keyboard",
+  "studyDiagramHidden": "Hide",
+  "studyKeyboardNote": "Keys show the notes of the written chord; tuning and capo apply to the fretboard.",
   "studyCountIn": "Count-in",
   "@studyCapoFret": {
     "placeholders": {
