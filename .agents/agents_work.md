@@ -36,6 +36,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🟢 Concluído recentemente
 
+### opencode/importar-pasta-acervo — Importação de pasta de músicas com pasta padrão e deduplicação (ADR-0058) (CONCLUÍDO)
+- **Início**: 2026-12-18 22:20 (UTC) · **Última atualização**: 2026-12-18 23:03 (UTC)
+- **Repositórios**: app-music (`main` = `229cd99`) · **Branches**: `opencode/importar-pasta-acervo` (fast-forward; removida) · **Worktrees**: nenhum
+- **Demanda**: dono: "Pode usar minha biblioteca de mp3, crie uma pasta para validação. Um teste A/B entre pastas distintas… Se o usuário quiser copiar a pasta inteira para uma padrão do app, avisar que duplica… opção de mover, avisando que poderá tornar o conteúdo inacessível a outros players… manter onde está, porém copiando os metadados… O ideal é o app ter uma pasta padrão para import/export com deduplicação."
+- **Entregue**: `229cd99` ADR-0058; `kentron_ffi::acervo` (`pasta_padrao_do_acervo` = `<raiz>/acervo`, `importar_pasta_de_audios`, `ModoDeImportacao` Manter/Copiar/Mover, `ResumoDaImportacao`), dedup por sha256, cópia/movimento para `<acervo>/<sha256>.<ext>`, metadados ID3v2 (`id3::ler_tags`) + fallback nome/pasta-mãe; `ImportarPastaPage` (pasta padrão, escolher pasta, 3 modos, aviso, confirmação, resumo/erros) no onboarding e no "+" da Biblioteca; bindings FRB regerados; 23 chaves ARB pt/en/es; pasta de validação `~/Music/kentron-validacao-import/` (origem + duplicadas). **A/B:** `~/Music/MP3` Manter 81/0 falhas; origem Copiar 6/6; `duplicadas` 1 nova + 2 repetidas; reimportar 6 repetidas; Mover 3 movidas/0 restantes. **Provas:** 4 testes Rust acervo, 3 testes Flutter da tela, `flutter analyze` limpo, `verificar_l10n` limpo, `scripts/ci-local.sh` verde (Flutter **983 verdes/6 pulados**, APK debug arm64), push `229cd99` verde.
+- **Aberto / limites**: m4a sem leitura de tags; mapeamento `.xlsx` (313 linhas) e ação de exportar para o acervo ainda não implementados; **item 3 (FS virtual web + F5.1 caixa só de memória)** e **item 4 residual (layout do teclado do editor em aparelho físico)** ainda abertos; validação de material em nylon fica para depois de fechar a frente (ordem do dono).
+- **Status**: concluído · **PRs**: nenhum.
+
 ### opencode/e002-nylon-residuo — E-002: notas de nylon extraídas + bloco de resíduo/ataque (sem ganho de grupo); editor prévia no sistema de notação (CONCLUÍDO)
 - **Início**: 2026-12-18 21:40 (UTC) · **Última atualização**: 2026-12-18 22:33 (UTC)
 - **Repositórios**: app-music (`main` = `66d186d`) · **Branches**: `opencode/e002-residuo-e-nylon`, `opencode/editor-preview-notacao`, `opencode/editor-preview-const` (todas fast-forward e removidas) · **Worktrees**: nenhum
