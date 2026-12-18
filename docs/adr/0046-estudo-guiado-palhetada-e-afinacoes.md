@@ -1,5 +1,7 @@
 # ADR-0046: Estudo guiado — palhetada no pulso do metrônomo e afinações à vista (Drop D e DADGAD)
 
+**Atualização 2026-12-18 (ADR-0047):** os `ChoiceChip`s de afinação foram substituídos por um seletor compacto (`estudo-afinacao`), mantendo as quatro opções e o mesmo recálculo pelo motor; ver [ADR-0047](0047-estudo-guiado-controles-compactos.md).
+
 **Status**: **Aceito pelo dono em 2026-12-18** ("Prossiga nas próximas etapas" e "E mostre acordes em Drop D, DADGAD também", na sequência da ADR-0044/ADR-0045). Implementado.
 **Data**: 2026-12-18
 **Repositório(s) afetado(s)**: kentron-music

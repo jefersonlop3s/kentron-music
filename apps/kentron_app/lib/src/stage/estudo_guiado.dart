@@ -283,87 +283,132 @@ class _EstudoGuiadoState extends State<EstudoGuiado> {
           l10n.studyGuidedChords,
           style: Theme.of(context).textTheme.titleSmall,
         ),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
+        const SizedBox(height: 6),
+        // Controles compactos em **uma linha só**: os três seletores dividem a
+        // largura disponível; no celular, o Capotraste usa "Não" e o número do
+        // traste para caber sem quebrar para uma segunda linha.
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            ChoiceChip(
-              key: const Key('estudo-visao-braco'),
-              label: Text(l10n.studyDiagramFretboard),
-              selected: _visao == VisaoDeDiagrama.braco,
-              onSelected: (_) => _mudouVisao(VisaoDeDiagrama.braco),
+            Expanded(
+              flex: 3,
+              child: _Seletor(
+                rotulo: l10n.studyDiagramView,
+                filho: DropdownButton<VisaoDeDiagrama>(
+                  key: const Key('estudo-visao'),
+                  value: _visao,
+                  isDense: true,
+                  isExpanded: true,
+                  style: const TextStyle(fontSize: 14),
+                  items: <DropdownMenuItem<VisaoDeDiagrama>>[
+                    DropdownMenuItem<VisaoDeDiagrama>(
+                      value: VisaoDeDiagrama.braco,
+                      child: Text(
+                        l10n.studyDiagramFretboard,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    DropdownMenuItem<VisaoDeDiagrama>(
+                      value: VisaoDeDiagrama.teclado,
+                      child: Text(
+                        l10n.studyDiagramKeyboard,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    DropdownMenuItem<VisaoDeDiagrama>(
+                      value: VisaoDeDiagrama.oculto,
+                      child: Text(
+                        l10n.studyDiagramHidden,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                  onChanged: (visao) {
+                    if (visao != null) _mudouVisao(visao);
+                  },
+                ),
+              ),
             ),
-            ChoiceChip(
-              key: const Key('estudo-visao-teclado'),
-              label: Text(l10n.studyDiagramKeyboard),
-              selected: _visao == VisaoDeDiagrama.teclado,
-              onSelected: (_) => _mudouVisao(VisaoDeDiagrama.teclado),
-            ),
-            ChoiceChip(
-              key: const Key('estudo-visao-oculto'),
-              label: Text(l10n.studyDiagramHidden),
-              selected: _visao == VisaoDeDiagrama.oculto,
-              onSelected: (_) => _mudouVisao(VisaoDeDiagrama.oculto),
-            ),
+            if (_visao == VisaoDeDiagrama.braco) ...<Widget>[
+              const SizedBox(width: 8),
+              Expanded(
+                flex: 6,
+                child: _Seletor(
+                  rotulo: l10n.studyGuidedTuning,
+                  filho: DropdownButton<int>(
+                    key: const Key('estudo-afinacao'),
+                    value: _afinacao,
+                    isDense: true,
+                    isExpanded: true,
+                    style: const TextStyle(fontSize: 14),
+                    items: <DropdownMenuItem<int>>[
+                      for (var i = 0; i < kAfinacoes.length; i++)
+                        DropdownMenuItem<int>(
+                          value: i,
+                          child: Text(
+                            nomeDaAfinacao(l10n, kAfinacoes[i].id),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                    ],
+                    onChanged: (valor) {
+                      if (valor != null) _mudouAfinacao(valor);
+                    },
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                flex: 3,
+                child: _Seletor(
+                  rotulo: l10n.studyCapoTitle,
+                  filho: DropdownButton<int>(
+                    key: const Key('estudo-capotraste'),
+                    value: _capo,
+                    isDense: true,
+                    isExpanded: true,
+                    style: const TextStyle(fontSize: 14),
+                    items: <DropdownMenuItem<int>>[
+                      DropdownMenuItem<int>(
+                        value: 0,
+                        child: Text(
+                          l10n.studyCapoNone,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      for (var casa = 1; casa <= 7; casa++)
+                        DropdownMenuItem<int>(
+                          value: casa,
+                          child: Text(
+                            l10n.studyCapoFret(casa),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                    ],
+                    onChanged: (valor) {
+                      if (valor != null) _mudouCapo(valor);
+                    },
+                  ),
+                ),
+              ),
+            ] else
+              const Spacer(flex: 7),
           ],
         ),
-        if (_visao == VisaoDeDiagrama.braco) ...<Widget>[
-          const SizedBox(height: 8),
+        if (_visao == VisaoDeDiagrama.braco && _capo > 0) ...<Widget>[
+          const SizedBox(height: 4),
           Text(
-            l10n.studyGuidedTuning,
+            l10n.studyCapoShapeNote,
             style: Theme.of(
               context,
-            ).textTheme.labelSmall?.copyWith(color: cores.onSurfaceVariant),
+            ).textTheme.bodySmall?.copyWith(color: cores.onSurfaceVariant),
           ),
-          const SizedBox(height: 4),
-          // As quatro afinações ficam à vista (E standard, E♭, Drop D,
-          // DADGAD): escolher uma refaz o desenho pelo motor, sem esconder as
-          // outras num menu.
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: <Widget>[
-              for (var i = 0; i < kAfinacoes.length; i++)
-                ChoiceChip(
-                  key: ValueKey<String>('estudo-afinacao-${kAfinacoes[i].id}'),
-                  label: Text(nomeDaAfinacao(l10n, kAfinacoes[i].id)),
-                  selected: _afinacao == i,
-                  onSelected: (_) => _mudouAfinacao(i),
-                ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          _Seletor(
-            rotulo: l10n.studyCapoTitle,
-            filho: DropdownButton<int>(
-              key: const Key('estudo-capotraste'),
-              value: _capo,
-              items: <DropdownMenuItem<int>>[
-                DropdownMenuItem<int>(
-                  value: 0,
-                  child: Text(l10n.studyCapoNone),
-                ),
-                for (var casa = 1; casa <= 7; casa++)
-                  DropdownMenuItem<int>(
-                    value: casa,
-                    child: Text(l10n.studyCapoFret(casa)),
-                  ),
-              ],
-              onChanged: (valor) {
-                if (valor != null) _mudouCapo(valor);
-              },
-            ),
-          ),
-          if (_capo > 0) ...<Widget>[
-            const SizedBox(height: 4),
-            Text(
-              l10n.studyCapoShapeNote,
-              style: Theme.of(
-                context,
-              ).textTheme.bodySmall?.copyWith(color: cores.onSurfaceVariant),
-            ),
-          ],
         ],
         if (_visao == VisaoDeDiagrama.teclado) ...<Widget>[
           const SizedBox(height: 4),
@@ -428,6 +473,8 @@ class _Seletor extends StatelessWidget {
       children: <Widget>[
         Text(
           rotulo,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: Theme.of(context).textTheme.labelSmall?.copyWith(
             color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),

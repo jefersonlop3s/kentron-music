@@ -432,22 +432,20 @@ void main() {
       expect(find.byType(DiagramaDoBraco), findsNWidgets(2));
       expect(chamadas.single.acordes, <String>['C', 'G']);
 
-      expect(find.text('Drop D'), findsOneWidget);
-      expect(find.text('DADGAD / open'), findsOneWidget);
-      await tester.tap(
-        find.byKey(const ValueKey<String>('estudo-afinacao-drop_d')),
-      );
+      await tester.tap(find.byKey(const Key('estudo-afinacao')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Drop D').last);
       await tester.pumpAndSettle();
       expect(chamadas.last.aberturas.first, closeTo(73.416, 0.01));
-      await tester.tap(
-        find.byKey(const ValueKey<String>('estudo-afinacao-dadgad')),
-      );
+      await tester.tap(find.byKey(const Key('estudo-afinacao')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('DADGAD / open').last);
       await tester.pumpAndSettle();
       expect(chamadas.last.aberturas.last, closeTo(293.665, 0.01));
 
       await tester.tap(find.byKey(const Key('estudo-capotraste')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('2ª casa').last);
+      await tester.tap(find.text('2').last);
       await tester.pumpAndSettle();
       expect(chamadas.last.acordes, <String>['Bb', 'F']);
       expect(find.text('forma Bb'), findsOneWidget);
@@ -622,28 +620,29 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.byType(DiagramaDoBraco), findsNWidgets(2));
+      expect(find.byKey(const Key('estudo-visao')), findsOneWidget);
+      expect(find.byKey(const Key('estudo-afinacao')), findsOneWidget);
+      expect(find.byKey(const Key('estudo-capotraste')), findsOneWidget);
       expect(find.text('Violão'), findsOneWidget);
-      expect(find.text('Teclado'), findsOneWidget);
-      expect(find.text('Ocultar'), findsOneWidget);
+      expect(find.text('Não'), findsOneWidget);
 
       // Capotraste em 2: o violão recebe as formas Bb/F.
       await tester.tap(find.byKey(const Key('estudo-capotraste')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('2ª casa').last);
+      await tester.tap(find.text('2').last);
       await tester.pumpAndSettle();
       expect(chamadas.last.acordes, <String>['Bb', 'F']);
       expect(find.text('forma Bb'), findsOneWidget);
 
       // Teclado: volta ao acorde escrito (concert), sem afinação/capotraste.
-      await tester.tap(find.byKey(const Key('estudo-visao-teclado')));
+      await tester.tap(find.byKey(const Key('estudo-visao')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Teclado').last);
       await tester.pumpAndSettle();
       expect(find.byType(TecladoDoAcorde), findsNWidgets(2));
       expect(find.byType(DiagramaDoBraco), findsNothing);
       expect(chamadas.last.acordes, <String>['C', 'G']);
-      expect(
-        find.byKey(const ValueKey<String>('estudo-afinacao-drop_d')),
-        findsNothing,
-      );
+      expect(find.byKey(const Key('estudo-afinacao')), findsNothing);
       expect(find.byKey(const Key('estudo-capotraste')), findsNothing);
       expect(find.text('forma Bb'), findsNothing);
       expect(find.text('C · E · G'), findsOneWidget);
@@ -654,27 +653,25 @@ void main() {
       );
 
       // Ocultar: some o desenho (violão ou teclado), mas a escolha fica.
-      await tester.tap(find.byKey(const Key('estudo-visao-oculto')));
+      await tester.tap(find.byKey(const Key('estudo-visao')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ocultar').last);
       await tester.pumpAndSettle();
       expect(find.text('Diagramas dos acordes'), findsOneWidget);
       expect(find.byType(TecladoDoAcorde), findsNothing);
       expect(find.byType(DiagramaDoBraco), findsNothing);
-      expect(
-        find.byKey(const ValueKey<String>('estudo-afinacao-drop_d')),
-        findsNothing,
-      );
+      expect(find.byKey(const Key('estudo-afinacao')), findsNothing);
       expect(find.text('C · E · G'), findsNothing);
 
       // Voltar ao violão restaura o capotraste e a forma anterior.
-      await tester.tap(find.byKey(const Key('estudo-visao-braco')));
+      await tester.tap(find.byKey(const Key('estudo-visao')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Violão').last);
       await tester.pumpAndSettle();
       expect(find.byType(DiagramaDoBraco), findsNWidgets(2));
       expect(chamadas.last.acordes, <String>['Bb', 'F']);
       expect(find.byKey(const Key('estudo-capotraste')), findsOneWidget);
-      expect(
-        find.byKey(const ValueKey<String>('estudo-afinacao-drop_d')),
-        findsOneWidget,
-      );
+      expect(find.byKey(const Key('estudo-afinacao')), findsOneWidget);
       expect(find.text('forma Bb'), findsOneWidget);
     },
   );
@@ -731,4 +728,54 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets(
+    'os três seletores ficam numa linha só e o capotraste usa Não e o traste',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      final motores = <MotorDuble>[];
+      await tester.pumpWidget(
+        KentronApp(
+          locale: const Locale('pt'),
+          home: StudyPage(
+            titulo: 'Compacto',
+            mix: '/tmp/mix.wav',
+            bpm: 96,
+            cifra: _cifra(),
+            acordes: <TrechoAcorde>[_trecho(0, 4, 'C'), _trecho(4, 8, 'G')],
+            desenhar: _desenharFalso,
+            criarEngine: (_) {
+              final motor = MotorDuble();
+              motores.add(motor);
+              return motor;
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final visao = tester.getTopLeft(find.byKey(const Key('estudo-visao')));
+      final afinacao = tester.getTopLeft(
+        find.byKey(const Key('estudo-afinacao')),
+      );
+      final capo = tester.getTopLeft(
+        find.byKey(const Key('estudo-capotraste')),
+      );
+      expect(afinacao.dy, closeTo(visao.dy, 0.1));
+      expect(capo.dy, closeTo(visao.dy, 0.1));
+      expect(afinacao.dx, greaterThan(visao.dx));
+      expect(capo.dx, greaterThan(afinacao.dx));
+
+      await tester.tap(find.byKey(const Key('estudo-capotraste')));
+      await tester.pumpAndSettle();
+      expect(find.text('Não'), findsWidgets);
+      expect(find.text('1'), findsOneWidget);
+      expect(find.text('7'), findsOneWidget);
+      await tester.tap(find.text('2').last);
+      await tester.pumpAndSettle();
+      expect(find.text('2'), findsOneWidget);
+    },
+  );
 }
