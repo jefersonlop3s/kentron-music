@@ -27,6 +27,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### opencode/frentes-abertas — Frentes abertas sem o dono: kit visual, ID3, substituto, glossário, N-14/N-15, mesh, etapas, e2e-web + pesquisa do motor
+- **Início**: 2026-12-18 13:57 (UTC) · **Última atualização**: 2026-12-18 13:57 (UTC)
+- **Repositórios**: app-music (`main` = `32949be`) · **Branches**: `opencode/frentes-abertas` · **Worktrees**: nenhum
+- **Demanda**: dono: "Siga com todos estes, realizando testes e2e, regressivo, usabilidade. Encontrando qualquer gap ou problema, corrija nesta frente. Quando concluir siga com a 'Pesquisa do motor' também em 100%".
+- **Paths sob edição**: `apps/kentron_app/lib/src/**`, `apps/kentron_app/test/**`, `apps/kentron_app/integration_test/**`, `crates/**`, `scripts/e2e-web.sh`, `packages/core_l10n/**`, `docs/**`, `CHANGELOG.md`, `.agents/agents_work.md`.
+- **Status**: em andamento · **PRs**: nenhum.
+
 ### cline/1dce1 — Trilha 1: o compasso no leitor (mostrar/perguntar/gravar)
 - **Início**: 2026-11-26 21:09 (UTC) · **Última atualização**: 2026-11-29 20:27 (UTC)
 - **Repositórios**: `kentron-music` (`main` = `505ff65`) · **Branches**: `cline/1dce1` (**apagada**) · **Worktrees**: `~/.cline/worktrees/1dce1/app-music` (**removido**)
@@ -37,7 +44,7 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 ## 🟢 Concluído recentemente
 
 ### opencode/dicionario-teclado-e-score-loop — Próximas fatias: dicionário com teclado + ScorePage loop/contagem/velocidade persistida
-- **Início**: 2026-12-18 13:19 (UTC) · **Última atualização**: 2026-12-18 15:10 (UTC)
+- **Início**: 2026-12-18 13:19 (UTC) · **Última atualização**: 2026-12-18 13:39 (UTC)
 - **Repositórios**: app-music (`main` = `dce453e`) · **Branches**: `opencode/dicionario-teclado` (integrada por fast-forward em `dce453e`; removida com `git branch -d`) · **Worktrees**: nenhum
 - **Demanda**: dono "Prossiga nestas fatias" às opções 1 e 2 propostas depois da ADR-0049: dicionário de acordes com piano/teclado e voicings; paridade do player da ScorePage (loop A–B, contagem de um compasso e velocidade persistida).
 - **Entregue**: `582af83` (ADR-0050) `ChordDictionaryPage` com `VisaoDoDicionario { braco, teclado }` em controles compactos numa linha (`dicionario-visao`; `dicionario-afinacao` só no braço), visão Teclado desenha `TecladoDoAcorde` (240×120) sem refazer a chamada ao motor e esconde a afinação, `dicionarioKeyboardNote` (pt/en/es + pt_PT), acorde com `motivo` → `dicionarioAbstain` nas duas visões e sem notas no Teclado → `afinacaoAbstain`, `dicionario-posicoes` no braço; voicings declarados fora (motor não entrega oitava/inversão/dobra). `dce453e` (ADR-0051) `ScorePage` com loop A–B (`score-loop-a`/`score-loop-b`/`score-loop-clear`, `score-loop`, `definirLoop` só `b > a`), contagem visual (`score-contagem`, `batidasDaContagem`) após busca pausada/fim/loop válido pausado, intervalo `60000/(bpm×velocidade)` ms e cancelamento no play; `preferencias_da_partitura.dart` com `score_velocidade` (`0.5`/`0.75`/`1.0`), leitura tolerante e gravação preservando as outras chaves; `ScorePage.raiz` injetável, `scorePrefsSaveFailed` (pt/en/es) fail-loud. Docs: ADRs 0050/0051, insights, ADR-INDEX (próximo 0052), ADR-0049 com nota, PENDING, CHANGELOG e CONCLUSION.
