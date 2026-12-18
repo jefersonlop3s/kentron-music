@@ -249,6 +249,7 @@
   "dicionarioAbstain": "Sem posição: {motivo}",
   "dicionarioFingers": "{dedos, plural, =0{sem dedos} =1{1 dedo} other{{dedos} dedos}}",
   "dicionarioBarre": "pestana na {casa}ª casa",
+  "dicionarioKeyboardNote": "As teclas mostram as notas que o motor entrega para o acorde escrito; a afinação vale para o violão.",
   "appCore": "núcleo",
   "audioImportSeparate": "Separar stems",
   "separacaoVerificarDeNovo": "Verificar de novo",

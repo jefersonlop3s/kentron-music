@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/main.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/chord_dictionary_page.dart';
+import 'package:kentron_app/src/stage/teclado_do_acorde.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Um acorde do dicionário com as posições dadas.
@@ -166,7 +167,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('x x 0 2 3 2'), findsOneWidget);
 
-    await tester.tap(find.text('Drop D'));
+    await tester.tap(find.byKey(const Key('dicionario-afinacao')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Drop D').last);
     await tester.pumpAndSettle();
 
     expect(chamadas.length, 2, reason: 'a troca refaz a conta');
@@ -185,5 +188,88 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Nenhum acorde na análise.'), findsOneWidget);
+  });
+
+  testWidgets('a visão Teclado desenha as teclas do motor e esconde a afinação', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    var chamadas = 0;
+    await tester.pumpWidget(
+      _app(
+        <String>['C'],
+        desenhar: (_, _) async {
+          chamadas++;
+          return <AcordeComPosicoes>[
+            _comPosicoes(
+              'C',
+              <PosicaoAcorde>[_posicao(<int>[-1, 3, 2, 0, 1, 0])],
+              notas: const <NotaDoAcorde>[
+                NotaDoAcorde(nota: 'C', grau: '1'),
+                NotaDoAcorde(nota: 'E', grau: '3'),
+                NotaDoAcorde(nota: 'G', grau: '5'),
+              ],
+            ),
+          ];
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('x 3 2 0 1 0'), findsOneWidget);
+    expect(find.byType(TecladoDoAcorde), findsNothing);
+
+    await tester.tap(find.byKey(const Key('dicionario-visao')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Teclado').last);
+    await tester.pumpAndSettle();
+
+    expect(chamadas, 1, reason: 'o teclado usa as notas já desenhadas');
+    expect(find.byType(TecladoDoAcorde), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('teclado-nota-C')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('teclado-nota-E')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('teclado-nota-G')), findsOneWidget);
+    expect(find.text('x 3 2 0 1 0'), findsNothing);
+    expect(find.byKey(const Key('dicionario-afinacao')), findsNothing);
+    expect(find.textContaining('As teclas mostram'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('dicionario-visao')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Violão').last);
+    await tester.pumpAndSettle();
+    expect(find.byType(TecladoDoAcorde), findsNothing);
+    expect(find.byKey(const Key('dicionario-afinacao')), findsOneWidget);
+  });
+
+  testWidgets('no teclado, acorde sem notas mostra a abstenção', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      _app(
+        <String>['C'],
+        desenhar: (_, _) async => <AcordeComPosicoes>[
+          _comPosicoes(
+            'C',
+            const <PosicaoAcorde>[],
+            notas: const <NotaDoAcorde>[],
+          ),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('dicionario-visao')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Teclado').last);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(TecladoDoAcorde), findsNothing);
+    expect(
+      find.text('Sem posição: abstenção (sem evidência)'),
+      findsOneWidget,
+    );
   });
 }

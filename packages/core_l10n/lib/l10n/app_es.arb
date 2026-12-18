@@ -249,6 +249,7 @@
   "dicionarioAbstain": "Sin posición: {motivo}",
   "dicionarioFingers": "{dedos, plural, =0{sin dedos} =1{1 dedo} other{{dedos} dedos}}",
   "dicionarioBarre": "barré en el traste {casa}",
+  "dicionarioKeyboardNote": "Las teclas muestran las notas que el motor entrega para el acorde escrito; la afinación vale para la guitarra acústica.",
   "appCore": "núcleo",
   "audioImportSeparate": "Separar stems",
   "separacaoVerificarDeNovo": "Comprobar de nuevo",

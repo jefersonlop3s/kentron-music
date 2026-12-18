@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:core_l10n/core_l10n.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/afinacoes.dart';
+import 'package:kentron_app/src/stage/teclado_do_acorde.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Desenha o dicionário pelo **motor** (E-005 F5.2). Função de topo para a tela
@@ -11,6 +12,10 @@ Future<List<AcordeComPosicoes>> desenharDicionario(
   List<String> acordes,
   List<double> aberturaHz,
 ) => dicionarioDeAcordes(acordes: acordes, aberturaHz: aberturaHz);
+
+/// O que o dicionário mostra: o braço na afinação escolhida ou o teclado com
+/// as notas que o motor entrega para o acorde escrito (ADR-0050).
+enum VisaoDoDicionario { braco, teclado }
 
 /// O **dicionário de acordes** da análise: as notas de cada acorde e onde a mão
 /// põe cada um no braço, na afinação escolhida (E-005 F5.2, ADR-0026).
@@ -42,6 +47,7 @@ class ChordDictionaryPage extends StatefulWidget {
 
 class _ChordDictionaryPageState extends State<ChordDictionaryPage> {
   int _afinacaoEscolhida = 0;
+  VisaoDoDicionario _visao = VisaoDoDicionario.braco;
   bool _carregando = false;
   List<AcordeComPosicoes>? _acordes;
   String? _erro;
@@ -85,26 +91,91 @@ class _ChordDictionaryPageState extends State<ChordDictionaryPage> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: <Widget>[
-          Text(
-            l10n.afinacaoTitle,
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
+          // Controles compactos em uma linha: Visualização (Violão/Teclado) e,
+          // no braço, a Afinação. No teclado a afinação não se aplica — as
+          // teclas mostram as notas do acorde escrito.
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              for (var i = 0; i < kAfinacoes.length; i++)
-                ChoiceChip(
-                  label: Text(nomeDaAfinacao(l10n, kAfinacoes[i].id)),
-                  selected: _afinacaoEscolhida == i,
-                  onSelected: (_) {
-                    setState(() => _afinacaoEscolhida = i);
-                    _carregar();
-                  },
+              Expanded(
+                flex: 3,
+                child: _Seletor(
+                  rotulo: l10n.studyDiagramView,
+                  filho: DropdownButton<VisaoDoDicionario>(
+                    key: const Key('dicionario-visao'),
+                    value: _visao,
+                    isDense: true,
+                    isExpanded: true,
+                    style: const TextStyle(fontSize: 14),
+                    items: <DropdownMenuItem<VisaoDoDicionario>>[
+                      DropdownMenuItem<VisaoDoDicionario>(
+                        value: VisaoDoDicionario.braco,
+                        child: Text(
+                          l10n.studyDiagramFretboard,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      DropdownMenuItem<VisaoDoDicionario>(
+                        value: VisaoDoDicionario.teclado,
+                        child: Text(
+                          l10n.studyDiagramKeyboard,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                    onChanged: (visao) {
+                      if (visao != null) setState(() => _visao = visao);
+                    },
+                  ),
                 ),
+              ),
+              if (_visao == VisaoDoDicionario.braco) ...<Widget>[
+                const SizedBox(width: 12),
+                Expanded(
+                  flex: 7,
+                  child: _Seletor(
+                    rotulo: l10n.studyGuidedTuning,
+                    filho: DropdownButton<int>(
+                      key: const Key('dicionario-afinacao'),
+                      value: _afinacaoEscolhida,
+                      isDense: true,
+                      isExpanded: true,
+                      style: const TextStyle(fontSize: 14),
+                      items: <DropdownMenuItem<int>>[
+                        for (var i = 0; i < kAfinacoes.length; i++)
+                          DropdownMenuItem<int>(
+                            value: i,
+                            child: Text(
+                              nomeDaAfinacao(l10n, kAfinacoes[i].id),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                      ],
+                      onChanged: (valor) {
+                        if (valor == null || valor == _afinacaoEscolhida) {
+                          return;
+                        }
+                        setState(() => _afinacaoEscolhida = valor);
+                        _carregar();
+                      },
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
+          if (_visao == VisaoDoDicionario.teclado) ...<Widget>[
+            const SizedBox(height: 4),
+            Text(
+              l10n.dicionarioKeyboardNote,
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(color: cores.onSurfaceVariant),
+            ),
+          ],
           const SizedBox(height: 12),
           if (_carregando) const LinearProgressIndicator(),
           if (_erro != null)
@@ -114,18 +185,50 @@ class _ChordDictionaryPageState extends State<ChordDictionaryPage> {
             ),
           if (_acordes != null && _acordes!.isEmpty) Text(l10n.dicionarioEmpty),
           for (final acorde in _acordes ?? const <AcordeComPosicoes>[])
-            _CartaoDoAcorde(acorde: acorde, l10n: l10n),
+            _CartaoDoAcorde(acorde: acorde, visao: _visao, l10n: l10n),
         ],
       ),
     );
   }
 }
 
-/// Um acorde no dicionário: o nome, as notas com o grau e as posições no braço.
+class _Seletor extends StatelessWidget {
+  const _Seletor({required this.rotulo, required this.filho});
+
+  final String rotulo;
+  final Widget filho;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Text(
+          rotulo,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
+        filho,
+      ],
+    );
+  }
+}
+
+/// Um acorde no dicionário: o nome, as notas com o grau e o desenho — as
+/// posições no braço ou o teclado com as notas do acorde.
 class _CartaoDoAcorde extends StatelessWidget {
-  const _CartaoDoAcorde({required this.acorde, required this.l10n});
+  const _CartaoDoAcorde({
+    required this.acorde,
+    required this.visao,
+    required this.l10n,
+  });
 
   final AcordeComPosicoes acorde;
+  final VisaoDoDicionario visao;
   final CoreL10n l10n;
 
   @override
@@ -162,8 +265,25 @@ class _CartaoDoAcorde extends StatelessWidget {
                 l10n.dicionarioAbstain(acorde.motivo!),
                 style: TextStyle(color: cores.onSurfaceVariant),
               )
+            else if (visao == VisaoDoDicionario.teclado)
+              if (acorde.notas.isEmpty)
+                Text(
+                  l10n.dicionarioAbstain(l10n.afinacaoAbstain),
+                  style: TextStyle(color: cores.onSurfaceVariant),
+                )
+              else
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TecladoDoAcorde(
+                    notas: acorde.notas,
+                    raiz: acorde.raiz,
+                    largura: 240,
+                    altura: 120,
+                  ),
+                )
             else
               Wrap(
+                key: const Key('dicionario-posicoes'),
                 spacing: 16,
                 runSpacing: 12,
                 children: <Widget>[
