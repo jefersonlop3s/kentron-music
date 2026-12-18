@@ -36,6 +36,15 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🟢 Concluído recentemente
 
+### opencode/pesquisa-motor-it1-onset-ataque — Pesquisa do motor it. 1: bancada de onset 8/8 + ataque 10%→90% único (CONCLUÍDO)
+- **Início**: 2026-12-18 16:20 (UTC) · **Última atualização**: 2026-12-18 16:56 (UTC)
+- **Repositórios**: app-music (`main` = `5921174`) · **Branches**: `opencode/pesquisa-motor-it1-onset-ataque` (integrada por fast-forward em `5921174`; removida com `git branch -d`) · **Worktrees**: nenhum
+- **Demanda**: dono: "Vamos uma por uma .. seguimos" à ordem da Pesquisa do motor — fatia 1 (bancada de onset + ataque).
+- **Entregue**: `5921174` (1) `onset_banco` ganhou o caso explícito `pad com release` (subida 400 ms, sustentação 1 s, soltura 200 ms; release não gera onset) e ficou **8/8**, gate do `ci-local`; (2) `identidade::Nota::ataque_ms` virou `Option<f32>` e usa a implementação única `ataque::Envelope` 10%→90% (0,67 ms), limitada ao próximo onset/1 s e 50 ms de pré-rolagem; a conta inline de 10 ms (0 ms em todo material real) saiu; `medir_features` só usa ataque mensurável; `identidade_dump` mostra `None`; (3) testes `subida_linear_de_400_ms_mede_320`, `ataque_lento_do_pad_vira_teclado_sustentado` (1b alcançável pelo `familia()` real: 320 ms) e `ataque_nas_capturas` (ignorado, material local): piano mediana 9,3 ms (62/90), pad 0 medidas, tonewheel `longa` 28/167 ms (<200 ms), `take1` 115/436/517 ms (1b, contaminado por tremolo/cauda); refutação do 1b por ataque nos três arquivos do critério segue de pé. Docs: PENDING (linhas 102/104 fechadas e revisão da 80), CHANGELOG, CONCLUSION e insight `2026-12-18-bancada-de-onset-e-ataque.md`.
+- **Validação**: `./scripts/ci-local.sh` completo verde (Flutter **958 verdes/6 pulados**, Rust, licenças, l10n, docs e APK debug arm64); `cargo test -p mir_engine` verde (267 na lib + integração, 2 ignorados; ambos ignorados de material local rodados à parte e verdes); `cargo clippy -p mir_engine --all-targets -- -D warnings` e `cargo fmt --check` limpos; mutações: fluxo absoluto reprova a bancada (release vira onset), ataque forçado a 0 reprova o teste sintético de 400 ms, pré-rolagem 1,2 s reprova `ataque_nas_capturas` (pad volta a 688 ms).
+- **Aberto / limites**: ataque de notas sobrepostas/tremolo é abstrato (`None` quando não há 10% limpo); `take1` 1b com número não confiável sem escuta; 1b segue cosmética; próximos itens da Pesquisa do motor: (2) régua de andamento/compasso/estrutura + R4, (3) alinhamento de linhas, (4) tempo expressivo ADR-0042/F4 e papers.
+- **Status**: concluído · **PRs**: nenhum.
+
 ### opencode/inicio-com-dados — Início com widgets da Biblioteca e da Agenda (ADR-0056) (CONCLUÍDO)
 - **Início**: 2026-12-18 15:12 (UTC) · **Última atualização**: 2026-12-18 15:58 (UTC)
 - **Repositórios**: app-music (`main` = `5c046cf`) · **Branches**: `opencode/inicio-com-dados` (integrada por fast-forward em `5c046cf`; removida com `git branch -d`) · **Worktrees**: nenhum
