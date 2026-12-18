@@ -36,6 +36,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🟢 Concluído recentemente
 
+### opencode/adr-0040-cota-autor — cota de pendentes por autor no histórico (ADR-0040 c/N-27) (CONCLUÍDO)
+- **Início**: 2026-12-18 00:05 (UTC) · **Última atualização**: 2026-12-18 00:05 (UTC)
+- **Repositórios**: app-music (`main` = `e17d4e1`) · **Branches**: `opencode/adr-0040-cota-autor` (integrada por fast-forward) · **Worktrees**: nenhum
+- **Demanda**: fechar a ADR-0040 (c)/N-27 com cota por autor no teto de pendentes do histórico de revisões.
+- **Entregue**: `67ead05` `LIMITE_DE_PENDENTES_POR_AUTOR = 4` e `Historico::limitar_pendentes(limite, cota)` aplicando a cota por autor antes do teto total de 8 (saem as pendentes mais antigas do próprio autor, nunca as de outro, a fixa ou a em uso), chamada em `SongBundle::receber_da_banda`; testes novos de cota, teto total, fixa e em uso; mutação `usize::MAX` reprova o teste da cota. `e17d4e1` PENDING (c), ADR-0040, ADR-INDEX, CHANGELOG e CONCLUSION.
+- **Validação**: `cargo test -p notation_bundle` (89 integração + unidade), clippy/fmt limpos; `scripts/ci-local.sh` completo verde (inclui Flutter 873 verdes/5 pulados, licenças e APK debug arm64); refs/ADR/docs verdes.
+- **Status**: concluído · **PRs**: nenhum.
+
 ### opencode/limpeza-de-branches — branches locais já integradas removidas (2026-12-17)
 - **Início**: 2026-12-17 23:17 (UTC) · **Última atualização**: 2026-12-17 23:29 (UTC)
 - **Repositórios**: app-music (`main` = `52a8579`) · **Branches**: removidas as 14 branches locais já integradas · **Worktrees**: nenhum alterado
