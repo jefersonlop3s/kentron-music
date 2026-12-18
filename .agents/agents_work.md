@@ -36,6 +36,15 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🟢 Concluído recentemente
 
+### opencode/importacao-etapas-e-wasm — Importação em 5 etapas (ADR-0054) e wasm/web desbloqueado (ADR-0055) (CONCLUÍDO)
+- **Início**: 2026-12-18 14:42 (UTC) · **Última atualização**: 2026-12-18 15:10 (UTC)
+- **Repositórios**: app-music (`main` = `489b1cf`) · **Branches**: `opencode/importacao-etapas-e-wasm` (integrada por fast-forward em `489b1cf`; removida com `git branch -d`) · **Worktrees**: nenhum
+- **Demanda**: dono: "Prossiga com a resolução da importação em 5 etapas, depois o gap é por fim o desbloqueio do wasm/web".
+- **Entregue**: `489b1cf` (ADR-0054) `AudioImportPage` em `PassosDeFluxo` (Arquivo→Separação→Letra→Cifra→Pronto) com travas (resumo; stems+grupos; letra ou "Sem letra"; "Confirmo a cifra e o tom"; Pronto com Estudo), Voltar preserva estado, `emEtapas:false` para regressão dos 54 testes de conteúdo, +2 testes do fluxo, 3 mutações reprovando, retratos regerados/reproduzidos. (ADR-0055) `ort` só em alvo não-wasm com stubs de abstenção em `identidade_descritor`/`stems_onnx`/`pitch_polifonico`; guardas `kIsWeb` nos loaders de `ajustes.json` (idioma, sistema, acidentes, aceitar da banda, preferências); `build-web` gera `web/pkg` (1,8 MB); `scripts/e2e-web.sh` confere frescura do wasm e prova em Chromium/Playwright início + `?projecao=` + etapa 1 da importação (capturas não brancas, `falhas: []`).
+- **Validação**: `scripts/ci-local.sh` completo verde (Flutter **953 verdes/5 pulados**, Rust, licenças, ARBs/l10n, docs e APK debug arm64); `flutter analyze` limpo; `cargo +nightly -Z build-std=std,panic_abort check -p kentron_ffi --release --target wasm32-unknown-unknown` sem avisos; `scripts/e2e-web.sh` verde; retratos estáveis.
+- **Aberto / limites**: `wasm32-unknown-unknown` não tem `std::fs` — Biblioteca/leitor/gravação de análise e o passo antigo do e2e-web (abrir cifra → copiar link/clipboard) seguem fora do alvo web até FS virtual JS/OPFS ou rota de leitura por URL; ONNX abstém no wasm; `build-web` exige nightly+rust-src; paginação de Biblioteca/Agenda (outra metade do insight de 2026-12-10) segue aberta; modo `emEtapas:false` é costura de teste; pesquisa do motor não iniciada.
+- **Status**: concluído · **PRs**: nenhum.
+
 ### opencode/frentes-abertas — Frentes abertas sem o dono: kit visual, ID3, substituto, glossário, N-14/N-15, mesh, etapas, e2e-web + pesquisa do motor
 - **Início**: 2026-12-18 13:57 (UTC) · **Última atualização**: 2026-12-18 14:31 (UTC)
 - **Repositórios**: app-music (`main` = `4530d18`) · **Branches**: `opencode/frentes-abertas` (integrada por fast-forward em `4530d18`; removida com `git branch -d`) · **Worktrees**: nenhum
