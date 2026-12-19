@@ -27,6 +27,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### opencode/ios-simulador-importador — validar importador/plataforma no simulador iOS e investigar o teste automatizado da planilha
+- **Início**: 2026-12-19 19:47 (UTC) · **Última atualização**: 2026-12-19 19:47 (UTC)
+- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/ios-simulador-importador` · **Worktrees**: nenhum
+- **Demanda**: dono: iOS só é possível no simulador, validar nele; e verificar o problema do teste de integração automatizado em relação à planilha (caminho injetado/seletor nativo e o `.xlsx` no teste).
+- **Paths sob edição**: `apps/kentron_app/integration_test/` (importador/plataforma), `apps/kentron_app/test/`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`.
+- **Status**: em andamento · **PRs**: nenhum.
+
 ## 🟢 Concluído recentemente
 
 ### opencode/seletor-nativo-importador — exercitar o seletor nativo de arquivos do importador `.xlsx` no aparelho físico
