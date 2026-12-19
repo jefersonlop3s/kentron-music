@@ -27,6 +27,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### agente/compasso-ele-exaltado — Ele é Exaltado 6/8 declarado pelo dono entra no gabarito
+- **Início**: 2026-12-19 03:36 (UTC) · **Última atualização**: 2026-12-19 03:36 (UTC)
+- **Repositórios**: app-music · **Branches**: `claude/compasso-ele-exaltado` · **Worktrees**: `.claude/worktrees/compasso-ele-exaltado`
+- **Demanda**: dono confirmou com certeza (ouve desde os anos 90) que Ele é Exaltado é 6/8. Só documento.
+- **Paths sob edição**: `docs/insights/2026-12-19-compasso-declarado-contra-o-motor-atual.md`, `docs/PENDING.md`, `CHANGELOG.md`, `docs/CONCLUSION.md`.
+- **Status**: em andamento · **PRs**: nenhum.
+
 ## 🟢 Concluído recentemente
 
 ### opencode/notas-aco-yamaha — Notas de aço Yamaha extraídas (1.919) e experimento de detalhe (não resolveu) (CONCLUÍDO)
