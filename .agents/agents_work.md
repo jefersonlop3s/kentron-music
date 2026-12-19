@@ -27,6 +27,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### agente/compasso-cruzar-gabarito — ferramenta que cruza as respostas do dono com o motor; flake do banda_ancora_test; prévia no Android
+- **Início**: 2026-12-19 11:13 (UTC) · **Última atualização**: 2026-12-19 11:13 (UTC)
+- **Repositórios**: app-music · **Branches**: `claude/compasso-cruzar-gabarito` · **Worktrees**: `.claude/worktrees/compasso-cruzar-gabarito`
+- **Demanda**: o dono ouve a fila de 41 faixas amanhã; preparar `tools/cruzar_gabarito_compasso.py` (respostas × cartão × grade, ganhos e perdas da grade), investigar o flake de `apps/kentron_app/test/banda_ancora_test.dart` e rodar o teste de prévia no emulador Android. `mir_engine` não é tocado.
+- **Paths sob edição**: `tools/cruzar_gabarito_compasso.py`, `docs/insights/` (fila em TSV), `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`; possivelmente `apps/kentron_app/test/banda_ancora_test.dart`.
+- **Status**: em andamento · **PRs**: nenhum.
+
 ## 🟢 Concluído recentemente
 
 ### agente/compasso-frentes-pos-declaradas — cinco frentes: taxa no repertório, 12/8, prova no simulador, l10n, levantamento dos épicos
