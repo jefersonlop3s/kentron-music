@@ -27,6 +27,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### opencode/gap-cifras-pela-ancora — GAP de flake: timeout de 5 s em `cifras_pela_ancora_test` sob suíte cheia
+- **Início**: 2026-12-19 21:04 (UTC) · **Última atualização**: 2026-12-19 21:04 (UTC)
+- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/gap-cifras-pela-ancora` · **Worktrees**: nenhum
+- **Demanda**: dono: atacar a frente de dívidas pontuais ponto a ponto; item 1 (GAP do flake `cifras_pela_ancora_test`), antes de devolver ao Claude os itens 2 e 3.
+- **Paths sob edição**: `apps/kentron_app/test/suporte/banda_de_teste.dart`, `ancora_de_teste.dart`, `cifras_pela_ancora_test.dart`, `banda_pareamento_test.dart`, `banda_ancora_test.dart`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`.
+- **Status**: em andamento · **PRs**: nenhum.
+
 ## 🟢 Concluído recentemente
 
 ### agente/aviso-compasso-discorda — encerrar a frente do compasso: só o aviso na tela quando cartão e grade discordam
