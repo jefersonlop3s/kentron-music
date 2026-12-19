@@ -7,7 +7,8 @@
 //!   flutter test integration_test/smoke_plataforma_test.dart -d <device>
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:kentron_app/main.dart' show KentronApp, telaInicialComRestauracao;
+import 'package:kentron_app/main.dart'
+    show KentronApp, telaInicialComRestauracao;
 import 'package:kentron_app/src/rust/frb_generated.dart';
 import 'package:kentron_app/src/stage/ajustes_page.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
@@ -48,7 +49,11 @@ void main() {
     await irParaAjustes();
     expect(find.byType(AjustesPage), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Acesso rápido'), 300);
+    // ListView é preguiçosa: no aparelho físico os dois tiles abaixo da seção
+    // ainda não estavam montados quando só o título apareceu.
+    await tester.scrollUntilVisible(find.text('Importar áudio'), 300);
     expect(find.text('Importar áudio'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Backup'), 300);
     expect(find.text('Backup'), findsOneWidget);
 
     // O ensaio é alcançado pela Agenda (ação de topo) — a sessão pode ser
