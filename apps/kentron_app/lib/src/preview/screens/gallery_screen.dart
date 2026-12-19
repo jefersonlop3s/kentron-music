@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../design/kentron_theme.dart';
 import '../widgets/common.dart';
 import 'foh_screen.dart';
-import 'onboarding_screen.dart';
 import 'settings_screen.dart';
 import 'stage_screen.dart';
 import 'workstation_screen.dart';
@@ -14,14 +13,9 @@ import 'workstation_screen.dart';
 /// Cada família sai daqui quando o dado real chega (ADR-0024 §4) — a importação
 /// de áudio saiu com a E-005 F1.2.
 class GalleryScreen extends StatelessWidget {
-  const GalleryScreen({
-    super.key,
-    required this.irParaAba,
-    required this.reiniciarOnboarding,
-  });
+  const GalleryScreen({super.key, required this.irParaAba});
 
   final void Function(int aba) irParaAba;
-  final VoidCallback reiniciarOnboarding;
 
   @override
   Widget build(BuildContext context) {
@@ -122,6 +116,7 @@ class GalleryScreen extends StatelessWidget {
                         t.galleryPillAudioImport,
                         color: KentronColors.outline,
                       ),
+                      Pill(t.familyOnboarding, color: KentronColors.outline),
                     ],
                   ),
                 ],
@@ -148,21 +143,12 @@ class GalleryScreen extends StatelessWidget {
 
     return <(String, String, List<_AtalhoDeTela>)>[
       (
-        '1 · ${t.familyOnboarding}',
-        t.familyOnboardingDetail,
-        <_AtalhoDeTela>[
-          _AtalhoDeTela(t.shortcutOnboardingFlow, () {
-            push(OnboardingScreen(onDone: () => Navigator.of(context).pop()));
-          }),
-        ],
-      ),
-      (
-        '2 · ${t.familyBand}',
+        '1 · ${t.familyBand}',
         t.familyBandDetail,
         <_AtalhoDeTela>[_AtalhoDeTela(t.shortcutBandTab, () => paraAba(2))],
       ),
       (
-        '3 · ${t.familyStage}',
+        '2 · ${t.familyStage}',
         t.familyStageDetail,
         <_AtalhoDeTela>[
           _AtalhoDeTela(
@@ -192,7 +178,7 @@ class GalleryScreen extends StatelessWidget {
         ],
       ),
       (
-        '4 · ${t.familyWorkstation}',
+        '3 · ${t.familyWorkstation}',
         t.familyWorkstationDetail,
         <_AtalhoDeTela>[
           _AtalhoDeTela(
@@ -214,22 +200,17 @@ class GalleryScreen extends StatelessWidget {
         ],
       ),
       (
-        '5 · ${t.familyProjection}',
+        '4 · ${t.familyProjection}',
         t.familyProjectionDetail,
         <_AtalhoDeTela>[
           _AtalhoDeTela(t.shortcutProjection, () => push(const FohScreen())),
         ],
       ),
       (
-        '6 · ${t.familySettings}',
+        '5 · ${t.familySettings}',
         t.familySettingsDetail,
         <_AtalhoDeTela>[
-          _AtalhoDeTela(
-            t.shortcutSettings,
-            () => push(
-              SettingsScreen(onReiniciarOnboarding: reiniciarOnboarding),
-            ),
-          ),
+          _AtalhoDeTela(t.shortcutSettings, () => push(const SettingsScreen())),
         ],
       ),
     ];

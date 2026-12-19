@@ -13,16 +13,16 @@ cd apps/kentron_app
 flutter run -t lib/main_preview.dart
 ```
 
-A entrada abre no **onboarding** (1ª execução da prévia) e conclui para a
-barra de 5 abas — `Biblioteca · Estudo · Banda · Agenda · Palco`. O ícone de
-grade na barra superior abre o **índice de telas**: as famílias que **ainda**
-estão em mock, mais o cartão "Já no app, com dado real" com as que saíram. No
-app real, o mesmo fluxo é alcançável pelo botão **“Prévia de telas (mock)”** da
-`HomeScreen`.
+A entrada abre direto na **barra de 5 abas** — `Biblioteca · Estudo · Banda ·
+Agenda · Palco` (o onboarding saiu do mock quando virou tela real no app). O
+ícone de grade na barra superior abre o **índice de telas**: as famílias que
+**ainda** estão em mock, mais o cartão "Já no app, com dado real" com as que
+saíram. No app real, o mesmo fluxo é alcançável pelo botão **“Prévia de telas
+(mock)”** da `HomeScreen`.
 
 **Saíram da prévia pela ADR-0024 §4** (a E-005 ligou ao dado real): importação
-de áudio (F1.2), biblioteca, leitor clássico, estudo, dicionário de acordes e
-agenda. As abas do shell continuam existindo — elas são o desenho da navegação
+de áudio (F1.2), biblioteca, leitor clássico, estudo, dicionário de acordes,
+agenda e onboarding. As abas do shell continuam existindo — elas são o desenho da navegação
 (ADR-0023) — e mostram um aviso honesto no lugar do mock.
 
 ## Regras (o que a prévia não pode)
@@ -47,9 +47,9 @@ lib/src/preview/
   models.dart                modelos de apresentação (não tocam o domínio)
   mock_data.dart             fixtures rotuladas
   widgets/common.dart        componentes do design (top bar, nav, chord card, cue, fader…)
-  screens/                   as famílias que ainda são mock (6 de 11)
+  screens/                   as famílias que ainda são mock (5 de 11)
   shell.dart                 barra de 5 abas
-  preview_root.dart          onboarding → shell (sem MaterialApp próprio)
+  preview_root.dart          shell direto (sem MaterialApp próprio)
 ```
 
 Fontes do design (IBM Plex + JetBrains Mono, SIL OFL): `assets/fonts/`.

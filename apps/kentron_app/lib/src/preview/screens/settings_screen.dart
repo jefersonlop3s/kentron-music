@@ -13,10 +13,7 @@ import '../widgets/common.dart';
 /// acesso rápido e Sobre já são produto (`stage/ajustes_page.dart`) e saíram
 /// daqui.
 class SettingsScreen extends StatefulWidget {
-  const SettingsScreen({super.key, this.onReiniciarOnboarding});
-
-  /// Quando informado, o botão "reiniciar onboarding" executa o fluxo de novo.
-  final VoidCallback? onReiniciarOnboarding;
+  const SettingsScreen({super.key});
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -221,19 +218,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
                 OutlinedButton.icon(
                   onPressed: () {
-                    final callback = widget.onReiniciarOnboarding;
-                    if (callback != null) {
-                      Navigator.of(context).pop();
-                      callback();
-                    } else {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            'Reiniciar onboarding — abra pela barra principal (prévia)',
-                          ),
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text(
+                          'Reiniciar onboarding — alvo do produto; o fluxo real já existe no app',
                         ),
-                      );
-                    }
+                      ),
+                    );
                   },
                   icon: const Icon(
                     Icons.restart_alt,

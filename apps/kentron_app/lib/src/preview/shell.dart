@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 
 import 'screens/band_screen.dart';
 import 'screens/gallery_screen.dart';
-import 'screens/onboarding_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/stage_screen.dart';
 import '../design/kentron_theme.dart';
@@ -38,15 +37,6 @@ class PreviewShellState extends State<PreviewShell> {
 
   void irParaAba(int aba) => setState(() => _aba = aba);
 
-  void reiniciarOnboarding() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) =>
-            OnboardingScreen(onDone: () => Navigator.of(context).pop()),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final t = CoreL10n.of(context);
@@ -67,17 +57,11 @@ class PreviewShellState extends State<PreviewShell> {
             palco: _aba == 4,
             onGallery: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
-                builder: (_) => GalleryScreen(
-                  irParaAba: irParaAba,
-                  reiniciarOnboarding: reiniciarOnboarding,
-                ),
+                builder: (_) => GalleryScreen(irParaAba: irParaAba),
               ),
             ),
             onSettings: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) =>
-                    SettingsScreen(onReiniciarOnboarding: reiniciarOnboarding),
-              ),
+              MaterialPageRoute<void>(builder: (_) => const SettingsScreen()),
             ),
           ),
           Expanded(
@@ -158,9 +142,7 @@ class PreviewShellState extends State<PreviewShell> {
                 Navigator.of(context).pop();
                 Navigator.of(context).push(
                   MaterialPageRoute<void>(
-                    builder: (_) => SettingsScreen(
-                      onReiniciarOnboarding: reiniciarOnboarding,
-                    ),
+                    builder: (_) => const SettingsScreen(),
                   ),
                 );
               },

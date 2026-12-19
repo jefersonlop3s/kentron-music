@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/main_preview.dart';
 import 'package:kentron_app/src/preview/mock_data.dart';
 import 'package:kentron_app/src/preview/screens/foh_screen.dart';
-import 'package:kentron_app/src/preview/screens/onboarding_screen.dart';
 import 'package:kentron_app/src/preview/screens/settings_screen.dart';
 import 'package:kentron_app/src/preview/screens/stage_screen.dart';
 import 'package:kentron_app/src/preview/screens/workstation_screen.dart';
@@ -63,27 +62,15 @@ void main() {
     expect(find.byType(PreviewRoot), findsNothing);
   });
 
-  testWidgets('a prévia abre no onboarding e conclui para a barra de 5 abas', (
+  testWidgets('a prévia abre direto na barra de 5 abas (onboarding saiu)', (
     tester,
   ) async {
     await tester.pumpWidget(const PreviewApp(locale: Locale('pt')));
-
-    expect(
-      find.text('Precisão acústica no palco e no estúdio.'),
-      findsOneWidget,
-    );
-    expect(find.textContaining('PASSO 1 DE 3'), findsOneWidget);
-
-    await tester.tap(find.text('Começar preparação'));
     await tester.pumpAndSettle();
-    expect(find.text('Traga o seu repertório para o Kentron.'), findsOneWidget);
 
-    await tester.tap(find.text('Continuar'));
-    await tester.pumpAndSettle();
-    expect(find.text('Prepare o próximo culto.'), findsOneWidget);
-
-    await tester.tap(find.text('Entrar no app'));
-    await tester.pumpAndSettle();
+    // O onboarding virou tela real (F8.2 da ADR-0024): não há mais fluxo mock.
+    expect(find.text('Precisão acústica no palco e no estúdio.'), findsNothing);
+    expect(find.text('Começar preparação'), findsNothing);
 
     // Barra de 5 abas (brief) e o acervo da biblioteca.
     expect(find.text('Biblioteca'), findsOneWidget);
@@ -95,20 +82,11 @@ void main() {
     expect(find.text('Esta tela saiu da prévia'), findsOneWidget);
   });
 
-  testWidgets('o onboarding fala os três idiomas (F7 da E-004)', (tester) async {
+  testWidgets('o chrome da prévia fala os três idiomas (F7 da E-004)', (
+    tester,
+  ) async {
     // A prova do F7 não é o ARB ter as chaves — é a TELA mudar de idioma.
-    const casos = <String, String>{
-      'pt': 'Precisão acústica no palco e no estúdio.',
-      'en': 'Acoustic precision on stage and in the studio.',
-      'es': 'Precisión acústica en el escenario y en el estudio.',
-    };
-    for (final caso in casos.entries) {
-      await tester.pumpWidget(PreviewApp(locale: Locale(caso.key)));
-      await tester.pumpAndSettle();
-      expect(find.text(caso.value), findsOneWidget, reason: caso.key);
-    }
-
-    // O chrome também: sem isso, a navegação continuaria em um idioma só.
+    // O onboarding saiu do mock; o chrome do shell segue em três idiomas.
     const chrome = <String, (String, String)>{
       'pt': ('Índice de telas', 'Já no app, com dado real'),
       'en': ('Screen index', 'Already in the app, with real data'),
@@ -169,12 +147,11 @@ void main() {
     // estudo, dicionário, agenda e o leitor clássico. O índice lista as que
     // restam e nomeia as que já viraram produto.
     for (final familia in <String>[
-      '1 · Onboarding',
-      '2 · Banda (P2P)',
-      '3 · Palco ao vivo',
-      '4 · Workstation (desktop)',
-      '5 · Projeção & FOH',
-      '6 · Ajustes & Diagnóstico',
+      '1 · Banda (P2P)',
+      '2 · Palco ao vivo',
+      '3 · Workstation (desktop)',
+      '4 · Projeção & FOH',
+      '5 · Ajustes & Diagnóstico',
     ]) {
       expect(
         find.text(familia),
@@ -184,11 +161,11 @@ void main() {
     }
     expect(find.textContaining('Prévia navegável (ADR-0024)'), findsOneWidget);
     expect(find.text('Já no app, com dado real'), findsOneWidget);
+    expect(_rotulo('Onboarding'), findsOneWidget);
   });
 
   testWidgets('cada tela da prévia abre sem exceção (fumaça)', (tester) async {
     final telas = <String, Widget>{
-      'onboarding': OnboardingScreen(onDone: () {}),
       'workstation': const WorkstationScreen(),
       'workstation (cue)': const WorkstationScreen(cueDisparado: true),
       'foco stand (palco)': const StandFocusScreen(modo: StandMode.palco),
