@@ -27,15 +27,15 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### opencode/triagem-pending-epicos — triagem do PENDING: marcar encerrados/congelados e abrir E-007–E-012
-- **Início**: 2026-12-19 23:21 (UTC) · **Última atualização**: 2026-12-19 23:21 (UTC)
-- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/triagem-pending-epicos` · **Worktrees**: nenhum
-- **Demanda**: dono aprovou a distribuição proposta dos 188 itens do PENDING ("Aproveite e também marque os encerrados para não inflar") — triagem 0, marcação dos encerrados/arquivados/congelados, abertura dos épicos E-007–E-012 e correção de status stale.
-- **Paths sob edição**: `docs/PENDING.md`, `docs/epics/` (novos E-007–E-012 e README), `docs/ROADMAP.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`, `docs/adr/` (links inversos), `docs/epics/E-002`, `E-003`, `E-006`.
-- **Status**: em andamento · **PRs**: nenhum.
-
-
 ## 🟢 Concluído recentemente
+
+### opencode/triagem-pending-epicos — triagem do PENDING: marcar encerrados/congelados e abrir E-007–E-012
+- **Início**: 2026-12-19 23:21 (UTC) · **Última atualização**: 2026-12-19 23:24 (UTC)
+- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/triagem-pending-epicos` (integrada e removida) · **Worktrees**: nenhum
+- **Demanda**: dono aprovou a distribuição proposta dos 188 itens do PENDING ("Aproveite e também marque os encerrados para não inflar") — triagem 0, marcação dos encerrados/arquivados/congelados, abertura dos épicos E-007–E-012 e correção de status stale.
+- **Entregue**: `e464993` — PENDING **188 → 92 abertos**, **96 marcados `[x]`** com nota "Triagem 2026-12-19" (68 encerrados/arquivados, 18 congelados de compasso/grade, 10 parqueados de pesquisa de motor; histórico preservado), cada vivo com `→ E-00X` (32 nos épicos atuais; 51 + GAP N nos novos; 5 R2+; 3 gates do dono). Novos épicos escritos com fases/dependências/aceites e links inversos em 18 ADRs: E-007 acervo/direitos/identidade, E-008 ASR/transcrição, E-009 fidelidade da cifra/baixo/harmonia/polifonia, E-010 Windows/resíduo web, E-011 prontidão de entrega (inclui N do inventário de auditoria), E-012 membros/funções/liderança/compartilhamento de agenda. E-003 encerrado, E-002 congelado; ROADMAP ganhou encaixe nos slots livres e corrigiu o status do importador `.xlsx` (entregue em `adcfd4d`) em PENDING/ROADMAP/E-006 F5.10. Gates: `documentation.py check`, `verificar_refs.py`, `verificar_adr.py`, `check_arb.py`, `verificar_l10n.py --tudo` limpos. Sem código de produção.
+- **Aberto**: executar a fila — E-011 (GAP N + conformidade), E-007 trilha B, E-009 H1/H2, E-008/012 gates do dono; revisão nativa/termo/registro e decisões D2/D4/ADR-0038 seguem com o dono. **Não empurrado ao remote.**
+- **Status**: concluído · **PRs**: nenhum.
 
 ### agente/anotacao-pessoal-impl — ADR-0060 aceita: implementação da anotação pessoal por obra
 - **Início**: 2026-12-19 21:55 (UTC) · **Última atualização**: 2026-12-19 21:55 (UTC)
