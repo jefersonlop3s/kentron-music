@@ -27,14 +27,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### agente/compasso-cruzar-gabarito — ferramenta que cruza as respostas do dono com o motor; flake do banda_ancora_test; prévia no Android
-- **Início**: 2026-12-19 11:13 (UTC) · **Última atualização**: 2026-12-19 11:13 (UTC)
-- **Repositórios**: app-music · **Branches**: `claude/compasso-cruzar-gabarito` · **Worktrees**: `.claude/worktrees/compasso-cruzar-gabarito`
-- **Demanda**: o dono ouve a fila de 41 faixas amanhã; preparar `tools/cruzar_gabarito_compasso.py` (respostas × cartão × grade, ganhos e perdas da grade), investigar o flake de `apps/kentron_app/test/banda_ancora_test.dart` e rodar o teste de prévia no emulador Android. `mir_engine` não é tocado.
-- **Paths sob edição**: `tools/cruzar_gabarito_compasso.py`, `docs/insights/` (fila em TSV), `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`; possivelmente `apps/kentron_app/test/banda_ancora_test.dart`.
-- **Status**: em andamento · **PRs**: nenhum.
-
 ## 🟢 Concluído recentemente
+
+### agente/compasso-cruzar-gabarito — ferramenta que cruza as respostas do dono com o motor; flake do banda_ancora_test; prévia no Android
+- **Início**: 2026-12-19 11:13 (UTC) · **Última atualização**: 2026-12-19 11:37 (UTC)
+- **Repositórios**: app-music (`main` local, integração `2102688`) · **Branches**: `claude/compasso-cruzar-gabarito` (integrada e removida) · **Worktrees**: nenhum
+- **Entregue**: `tools/cruzar_gabarito_compasso.py` + fila aberta de 36 faixas e gabarito consolidado (TSV); prévia provada no emulador Android arm64 (emulador encerrado); `score_bridge_test` com limite de 90 s (estourava 30 s sob carga).
+- **Aberto**: o dono preencher a fila e listar músicas em 12/8; `banda_ancora_test` NÃO reproduziu (12 rodadas isoladas + 3 suítes sob carga): causa da falha única segue desconhecida; ninguém ouviu o click; aparelho Android físico. **Esta entrega não foi enviada ao remote.**
+- **Status**: concluído · **PRs**: nenhum.
 
 ### agente/compasso-frentes-pos-declaradas — cinco frentes: taxa no repertório, 12/8, prova no simulador, l10n, levantamento dos épicos
 - **Início**: 2026-12-19 03:41 (UTC) · **Última atualização**: 2026-12-19 04:09 (UTC)
