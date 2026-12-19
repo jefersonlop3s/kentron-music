@@ -32,5 +32,6 @@
   "linksGravarConfirmar": "O ficheiro {arquivo} será reescrito com estes links (as restantes etiquetas são preservadas). Faça uma cópia se quiser guardar o original.",
   "linksGravadoNoArquivo": "Links gravados no ficheiro de áudio.",
   "linksGravarFalhou": "Não foi possível gravar no ficheiro de áudio",
-  "audioImportEtapaArquivo": "Ficheiro"
+  "audioImportEtapaArquivo": "Ficheiro",
+  "studyNotesCorrupted": "O ficheiro da anotação estava ilegível e foi guardado ao lado. Abre vazia."
 }

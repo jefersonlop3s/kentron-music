@@ -3,6 +3,7 @@ import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:kentron_app/src/stage/filtro_da_biblioteca.dart';
 import 'package:kentron_app/src/stage/ordem_da_biblioteca.dart';
+import 'package:kentron_app/src/rust/anotacao.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/rust/revisoes.dart';
 import 'package:kentron_app/src/stage/agenda_page.dart';
@@ -96,6 +97,8 @@ class LibraryPage extends StatefulWidget {
     this.listarRevisoes = listarRevisoesDaCifra,
     this.gerarCifraDaGravacao = gerarCifraDaGravacaoDaObra,
     this.abrirEditor = abrirEditorDaCifra,
+    this.lerAnotacao = lerAnotacaoDaObra,
+    this.remover = removerDaBiblioteca,
     this.abrirImportarExport,
   });
 
@@ -135,6 +138,18 @@ class LibraryPage extends StatefulWidget {
 
   /// Abre o editor nativo da cifra (ADR-0057); injetável no teste.
   final AbrirEditorDeCifra abrirEditor;
+
+  /// Lê a anotação pessoal da obra (ADR-0060): decide se a remoção avisa que ela
+  /// vai junto. Injetável no teste.
+  final Future<AnotacaoDaObra> Function({
+    required String baseDir,
+    required String id,
+  })
+  lerAnotacao;
+
+  /// Remove a obra da biblioteca; injetável no teste.
+  final Future<void> Function({required String baseDir, required String id})
+  remover;
 
   /// Abre o importador do export `.xlsx`; `null` usa a tela real.
   final Widget Function()? abrirImportarExport;
@@ -588,9 +603,47 @@ class _LibraryPageState extends State<LibraryPage> {
     }
   }
 
-  Future<void> _removerCifra(String id) async {
+  /// A obra tem anotação pessoal (ADR-0060)? Quando não dá para ler, a resposta
+  /// é **sim**: perguntar a mais custa um toque; apagar sem avisar custa o texto.
+  Future<bool> _temAnotacao(String id) async {
     try {
-      await removerDaBiblioteca(baseDir: bibliotecaDir(), id: id);
+      final a = await widget.lerAnotacao(baseDir: bibliotecaDir(), id: id);
+      return a.texto.isNotEmpty || a.arquivoIlegivel;
+    } on Object {
+      return true;
+    }
+  }
+
+  Future<void> _removerCifra(String id) async {
+    // Remover leva a pasta da obra inteira, e a anotação mora nela: quem tem
+    // anotação confirma antes, sabendo disso. Sem anotação, o fluxo é o de sempre.
+    if (await _temAnotacao(id)) {
+      if (!mounted) return;
+      final l10n = CoreL10n.of(context);
+      final confirmou = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          key: const Key('biblioteca-remover-com-anotacao'),
+          title: Text(l10n.bibliotecaRemoverComAnotacaoTitulo),
+          content: Text(l10n.bibliotecaRemoverComAnotacaoCorpo),
+          actions: <Widget>[
+            TextButton(
+              key: const Key('biblioteca-remover-cancelar'),
+              onPressed: () => Navigator.of(context).pop(false),
+              child: Text(l10n.comumCancelar),
+            ),
+            TextButton(
+              key: const Key('biblioteca-remover-confirmar'),
+              onPressed: () => Navigator.of(context).pop(true),
+              child: Text(l10n.obraRemover),
+            ),
+          ],
+        ),
+      );
+      if (confirmou != true) return;
+    }
+    try {
+      await widget.remover(baseDir: bibliotecaDir(), id: id);
       await _recarregar();
     } on Object catch (e) {
       if (!mounted) return;

@@ -530,6 +530,27 @@
   "bibliotecaFiltroVazio": "Nenhuma obra com estes filtros. Obras sem tom, compasso ou andamento não entram no filtro que os usa.",
   "bibliotecaRecarregar": "Recarregar",
   "audioImportCompassoDiscorda": "O compasso e a grade rítmica discordam: um lê binário e o outro ternário. As leituras acima não mudaram; confira de ouvido.",
+  "bibliotecaRemoverComAnotacaoTitulo": "Remover esta obra?",
+  "bibliotecaRemoverComAnotacaoCorpo": "Esta obra tem uma anotação sua. Ela será apagada junto com a obra, e isso não pode ser desfeito.",
+  "studyNotesTitle": "Minhas anotações",
+  "studyNotesHint": "Anote o que importa neste ensaio: entradas, dinâmica, viradas…",
+  "studyNotesLocalOnly": "Só neste aparelho. Não vai para a banda.",
+  "studyNotesSaving": "Salvando…",
+  "studyNotesSaved": "Salvo neste aparelho",
+  "studyNotesSaveFailed": "Não foi possível salvar a anotação. O texto continua aqui.",
+  "studyNotesTooLong": "Longa demais: {n} de {max} caracteres. Não foi salva.",
+  "@studyNotesTooLong": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "studyNotesLoadFailed": "Não foi possível abrir a anotação desta obra.",
+  "studyNotesCorrupted": "O arquivo da anotação estava ilegível e foi guardado ao lado. Ela abre vazia.",
   "audioImportCompassoAuto": "automático",
   "audioImportCompassoPergunta": "O motor não separa estes compassos. Qual é o da música?",
   "audioImportCompassoEscolhido": "Compasso {nome}: a cifra será gerada com ele.",

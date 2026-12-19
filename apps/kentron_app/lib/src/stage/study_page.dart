@@ -1,9 +1,12 @@
 import 'dart:async';
 
 import 'package:core_l10n/core_l10n.dart';
+import 'package:kentron_app/src/rust/anotacao.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/stage/acordes_no_tempo.dart';
+import 'package:kentron_app/src/stage/anotacao_da_obra.dart';
+import 'package:kentron_app/src/stage/biblioteca_dir.dart';
 import 'package:kentron_app/src/stage/chord_dictionary_page.dart'
     show desenharDicionario;
 import 'package:kentron_app/src/stage/aviso_da_cifra.dart';
@@ -47,6 +50,8 @@ class StudyPage extends StatefulWidget {
     this.cliquePlayer,
     this.criarEngine = criarEngineJustAudio,
     this.desenhar = desenharDicionario,
+    this.lerAnotacao = lerAnotacaoDaObra,
+    this.salvarAnotacao = salvarAnotacaoDaObra,
     this.raiz,
   });
 
@@ -93,6 +98,11 @@ class StudyPage extends StatefulWidget {
 
   /// Desenha os diagramas dos acordes; os testes injetam um dublê (sem FFI).
   final DesenharAcordes desenhar;
+
+  /// A anotação pessoal da obra (ADR-0060): ler e gravar pela ponte; os testes
+  /// injetam dublês (sem FFI). O cartão só aparece quando há `obraId`.
+  final LerAnotacao lerAnotacao;
+  final SalvarAnotacao salvarAnotacao;
 
   /// Raiz do `ajustes.json`; `null` usa a pasta de dados real do app. Os testes
   /// injetam uma pasta temporária para não ler nem gravar os ajustes do usuário.
@@ -632,6 +642,17 @@ class _StudyPageState extends State<StudyPage> {
                         aoMudarAfinacao: _mudouAfinacao,
                         aoMudarCapo: _mudouCapo,
                         desenhar: widget.desenhar,
+                      ),
+                      const SizedBox(height: 16),
+                    ],
+                    // A anotação pessoal da obra (ADR-0060): só com obra salva, e
+                    // só neste aparelho.
+                    if (widget.obraId != null) ...<Widget>[
+                      AnotacaoDaObraCard(
+                        obraId: widget.obraId!,
+                        baseDir: bibliotecaDir(),
+                        ler: widget.lerAnotacao,
+                        salvar: widget.salvarAnotacao,
                       ),
                       const SizedBox(height: 16),
                     ],

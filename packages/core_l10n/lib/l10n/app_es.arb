@@ -530,6 +530,27 @@
   "bibliotecaFiltroVazio": "Ninguna obra cumple estos filtros. Las obras sin tono, compás o tempo no pasan un filtro que los use.",
   "bibliotecaRecarregar": "Recargar",
   "audioImportCompassoDiscorda": "El compás y la rejilla rítmica discrepan: uno lee binario y el otro ternario. Las lecturas de arriba no cambiaron; compruébalo de oído.",
+  "bibliotecaRemoverComAnotacaoTitulo": "¿Quitar esta obra?",
+  "bibliotecaRemoverComAnotacaoCorpo": "Esta obra tiene una anotación tuya. Se borrará junto con la obra, y no se puede deshacer.",
+  "studyNotesTitle": "Mis anotaciones",
+  "studyNotesHint": "Anota lo que importa en este ensayo: entradas, dinámica, cortes…",
+  "studyNotesLocalOnly": "Solo en este dispositivo. No va a la banda.",
+  "studyNotesSaving": "Guardando…",
+  "studyNotesSaved": "Guardado en este dispositivo",
+  "studyNotesSaveFailed": "No se pudo guardar la anotación. El texto sigue aquí.",
+  "studyNotesTooLong": "Demasiado larga: {n} de {max} caracteres. No se guardó.",
+  "@studyNotesTooLong": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "studyNotesLoadFailed": "No se pudo abrir la anotación de esta obra.",
+  "studyNotesCorrupted": "El archivo de la anotación era ilegible y se guardó aparte. Se abre vacía.",
   "audioImportCompassoAuto": "automático",
   "audioImportCompassoPergunta": "El motor no distingue estos compases. ¿Cuál es el de la canción?",
   "audioImportCompassoEscolhido": "Compás {nome}: la cifra se generará con él.",

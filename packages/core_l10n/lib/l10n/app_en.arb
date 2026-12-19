@@ -1154,6 +1154,27 @@
   "bibliotecaFiltroVazio": "No songs match these filters. Songs without a key, time signature or tempo do not pass a filter that uses it.",
   "bibliotecaRecarregar": "Reload",
   "audioImportCompassoDiscorda": "The time signature and the rhythmic grid disagree: one reads duple and the other triple. The readings above are unchanged; check by ear.",
+  "bibliotecaRemoverComAnotacaoTitulo": "Remove this song?",
+  "bibliotecaRemoverComAnotacaoCorpo": "This song has a note of yours. It will be deleted along with the song, and this cannot be undone.",
+  "studyNotesTitle": "My notes",
+  "studyNotesHint": "Write what matters in this rehearsal: entrances, dynamics, fills…",
+  "studyNotesLocalOnly": "Only on this device. It does not go to the band.",
+  "studyNotesSaving": "Saving…",
+  "studyNotesSaved": "Saved on this device",
+  "studyNotesSaveFailed": "Could not save the note. The text is still here.",
+  "studyNotesTooLong": "Too long: {n} of {max} characters. Not saved.",
+  "@studyNotesTooLong": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "studyNotesLoadFailed": "Could not open this song's note.",
+  "studyNotesCorrupted": "The note file was unreadable and was kept aside. It opens empty.",
   "audioImportCompassoAuto": "automatic",
   "audioImportCompassoPergunta": "The engine can't tell these time signatures apart. Which one is it?",
   "audioImportCompassoEscolhido": "Time signature {nome}: the chart will be generated with it.",
