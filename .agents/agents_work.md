@@ -27,14 +27,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### agente/compasso-por-compasso-desenho — desenho do experimento por compasso (bumbo/caixa nas posições esperadas, dois níveis de pulso)
-- **Início**: 2026-12-19 13:20 (UTC) · **Última atualização**: 2026-12-19 13:20 (UTC)
-- **Repositórios**: app-music · **Branches**: `claude/compasso-por-compasso-desenho` · **Worktrees**: `.claude/worktrees/compasso-por-compasso-desenho`
-- **Demanda**: só o desenho (documento), sem código; `mir_engine` não é tocado.
-- **Paths sob edição**: `docs/insights/2026-12-19-compasso-por-compasso-desenho.md`, `docs/PENDING.md`, `CHANGELOG.md`.
-- **Status**: em andamento · **PRs**: nenhum.
-
 ## 🟢 Concluído recentemente
+
+### agente/compasso-por-compasso-desenho — desenho do experimento por compasso (bumbo/caixa nas posições esperadas, dois níveis de pulso)
+- **Início**: 2026-12-19 13:20 (UTC) · **Última atualização**: 2026-12-19 13:40 (UTC)
+- **Repositórios**: app-music (`main` local) · **Branches**: `claude/compasso-por-compasso-desenho` (integrada e removida) · **Worktrees**: nenhum
+- **Entregue**: `docs/insights/2026-12-19-compasso-por-compasso-desenho.md` (só desenho, sem código): cartão × grade em disputa pelos ataques, encaixe e acento em fração do compasso calibrados contra nula, etapa 0 no Harmonix, critério de aceite fixado. Achado de premissa: o rastreador de pulso marca perto de uma colcheia (0,30–0,36 s em todos os compassos).
+- **Aberto**: o dono corrigir os modelos de posição (seção 8 do desenho) antes de implementar. **Esta entrega não foi enviada ao remote.**
+- **Status**: concluído · **PRs**: nenhum.
 
 ### agente/compasso-subdivisao — experimento fora do motor: a subdivisão dos ataques (bumbo/caixa) como desempate entre cartão e grade
 - **Início**: 2026-12-19 12:30 (UTC) · **Última atualização**: 2026-12-19 13:10 (UTC)
