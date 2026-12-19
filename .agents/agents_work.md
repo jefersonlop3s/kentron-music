@@ -27,6 +27,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### agente/compasso-por-compasso-ferramenta — experimento por compasso: ferramenta, etapa 0 no Harmonix e etapas 1 e 2
+- **Início**: 2026-12-19 14:50 (UTC) · **Última atualização**: 2026-12-19 14:50 (UTC)
+- **Repositórios**: app-music · **Branches**: `claude/compasso-por-compasso-ferramenta` · **Worktrees**: `.claude/worktrees/compasso-por-compasso-ferramenta`
+- **Demanda**: o dono aprovou o desenho (variantes admitidas, perdas = 0, cobertura mínima; aviso na tela permitido como complemento). Implementar `tools/experimento_compasso_por_compasso.py` (só leitura sobre `mir --json`, `mir_engine` intocado), etapa 0 primeiro (pode parar o experimento), depois etapas 1 e 2.
+- **Paths sob edição**: `tools/experimento_compasso_por_compasso.py`, `docs/insights/2026-12-19-compasso-por-compasso-desenho.md`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`.
+- **Status**: em andamento · **PRs**: nenhum.
+
 ## 🟢 Concluído recentemente
 
 ### opencode/importar-export-xlsx — Importador do export `.xlsx` para a Biblioteca local
