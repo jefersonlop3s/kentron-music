@@ -1,6 +1,7 @@
 import 'package:core_l10n/core_l10n.dart';
 import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/design/kentron_widgets.dart';
+import 'package:kentron_app/src/stage/filtro_da_biblioteca.dart';
 import 'package:kentron_app/src/stage/ordem_da_biblioteca.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/rust/revisoes.dart';
@@ -153,7 +154,12 @@ class _LibraryPageState extends State<LibraryPage> {
     OrdemDaBiblioteca.compasso => l10n.ordemCompasso,
     OrdemDaBiblioteca.ensaio => l10n.ordemEnsaio,
   };
+  /// A biblioteca **inteira**, na ordem escolhida. `_musicas` é a visão dela
+  /// depois do filtro: todo índice da tela (Palco, ações da obra) aponta para
+  /// `_musicas`, então o filtro nunca desalinha o que o músico tocou.
+  List<SongSummary> _todas = <SongSummary>[];
   List<SongSummary> _musicas = <SongSummary>[];
+  FiltroDaBiblioteca _filtro = FiltroDaBiblioteca.nenhum;
   bool _carregando = true;
   String? _erro;
 
@@ -177,12 +183,14 @@ class _LibraryPageState extends State<LibraryPage> {
       final musicas = await widget.listar(baseDir: bibliotecaDir());
       if (!mounted) return;
       setState(() {
-        _musicas = ordenarObras(musicas, _ordem);
+        _todas = ordenarObras(musicas, _ordem);
+        _musicas = filtrarObras(_todas, _filtro);
         _carregando = false;
       });
     } on Object catch (e) {
       if (!mounted) return;
       setState(() {
+        _todas = <SongSummary>[];
         _musicas = <SongSummary>[];
         _carregando = false;
         _erro = e.toString();
@@ -200,7 +208,7 @@ class _LibraryPageState extends State<LibraryPage> {
           : 'cifra-${DateTime.now().millisecondsSinceEpoch}';
       // Só é cifra **nova** se o id ainda não existe: colar de novo o mesmo
       // título troca a obra (ver o PENDING), e isso não se oferece à banda.
-      final nova = !_musicas.any((SongSummary obra) => obra.id == id);
+      final nova = !_todas.any((SongSummary obra) => obra.id == id);
       final resultado = await widget.salvarCifra(
         baseDir: bibliotecaDir(),
         id: id,
@@ -275,7 +283,7 @@ class _LibraryPageState extends State<LibraryPage> {
     try {
       final importada = await importarCifraDeArquivo(
         baseDir: bibliotecaDir(),
-        idsExistentes: _musicas.map((SongSummary obra) => obra.id),
+        idsExistentes: _todas.map((SongSummary obra) => obra.id),
         escolherArquivo: widget.escolherArquivo,
         lerArquivo: widget.lerArquivo,
         tituloDe: widget.tituloDe,
@@ -673,7 +681,8 @@ class _LibraryPageState extends State<LibraryPage> {
             icon: const Icon(Icons.sort, size: 20),
             onSelected: (valor) => setState(() {
               _ordem = valor;
-              _musicas = ordenarObras(_musicas, valor);
+              _todas = ordenarObras(_todas, valor);
+              _musicas = filtrarObras(_todas, _filtro);
             }),
             itemBuilder: (context) => <PopupMenuEntry<OrdemDaBiblioteca>>[
               for (final o in OrdemDaBiblioteca.values)
@@ -734,6 +743,37 @@ class _LibraryPageState extends State<LibraryPage> {
       );
     }
 
+    // Biblioteca vazia de verdade (não só filtrada): o convite a adicionar.
+    // Filtrada a zero: a obra existe, o filtro é que a esconde.
+    if (_musicas.isEmpty && _todas.isNotEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              const Icon(Icons.filter_list_off, size: 48),
+              const SizedBox(height: 12),
+              Text(
+                l10n.bibliotecaFiltroVazio,
+                key: const Key('biblioteca-filtro-vazio'),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 16),
+              FilledButton(
+                key: const Key('biblioteca-filtro-limpar'),
+                onPressed: () => setState(() {
+                  _filtro = FiltroDaBiblioteca.nenhum;
+                  _musicas = filtrarObras(_todas, _filtro);
+                }),
+                child: Text(l10n.bibliotecaFiltroLimpar),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     if (_musicas.isEmpty) {
       return Center(
         child: Padding(
@@ -770,9 +810,29 @@ class _LibraryPageState extends State<LibraryPage> {
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
       child: KentronSectionTitle(
         l10n.navLibrary,
-        trailing: Text(
-          l10n.setlistSongCount(_musicas.length),
-          style: KentronType.labelSm.copyWith(color: KentronColors.outline),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Text(
+              _filtro.ativo
+                  ? l10n.bibliotecaFiltroContagem(_musicas.length, _todas.length)
+                  : l10n.setlistSongCount(_musicas.length),
+              style: KentronType.labelSm.copyWith(color: KentronColors.outline),
+            ),
+            IconButton(
+              key: const Key('biblioteca-filtrar'),
+              tooltip: l10n.bibliotecaFiltrar,
+              onPressed: _todas.isEmpty ? null : _abrirFiltros,
+              icon: Badge(
+                isLabelVisible: _filtro.ativo,
+                label: Text('${_filtro.ativos}'),
+                child: const Icon(Icons.filter_list, size: 20),
+              ),
+              visualDensity: VisualDensity.compact,
+              constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+              padding: EdgeInsets.zero,
+            ),
+          ],
         ),
       ),
     );
@@ -868,6 +928,23 @@ class _LibraryPageState extends State<LibraryPage> {
       onRefresh: _recarregar,
       child: ListView(children: <Widget>[cabecalho, conteudo]),
     );
+  }
+
+  /// Abre o diálogo dos filtros e aplica o que o músico confirmar.
+  Future<void> _abrirFiltros() async {
+    final aplicado = await showDialog<FiltroDaBiblioteca>(
+      context: context,
+      builder: (_) => _DialogoDeFiltros(
+        tons: valoresDistintos(_todas, (o) => o.key),
+        compassos: valoresDistintos(_todas, (o) => o.time),
+        filtro: _filtro,
+      ),
+    );
+    if (aplicado == null || !mounted) return;
+    setState(() {
+      _filtro = aplicado;
+      _musicas = filtrarObras(_todas, _filtro);
+    });
   }
 
   /// Abre a obra: com gravação e sem cifra, vai ao Estudo; senão, ao Palco.
@@ -1143,6 +1220,149 @@ class _CelulaDeCabecalho extends StatelessWidget {
               message: texto,
               child: Icon(icone, size: 14, color: cores.onSurfaceVariant),
             ),
+    );
+  }
+}
+
+/// O diálogo dos filtros: tom e compasso saem **da própria biblioteca**; o BPM é
+/// uma faixa (campo vazio = sem limite; vírgula decimal aceita). É um widget com
+/// estado porque **ele** é dono dos controladores de texto: descartá-los fora
+/// daqui, logo depois do `await showDialog`, os mata enquanto a animação de
+/// saída ainda os usa.
+class _DialogoDeFiltros extends StatefulWidget {
+  const _DialogoDeFiltros({
+    required this.tons,
+    required this.compassos,
+    required this.filtro,
+  });
+
+  final List<String> tons;
+  final List<String> compassos;
+  final FiltroDaBiblioteca filtro;
+
+  @override
+  State<_DialogoDeFiltros> createState() => _DialogoDeFiltrosState();
+}
+
+class _DialogoDeFiltrosState extends State<_DialogoDeFiltros> {
+  late String? _tom = widget.filtro.tom;
+  late String? _compasso = widget.filtro.compasso;
+  late final TextEditingController _minimo = TextEditingController(
+    text: _numero(widget.filtro.bpmMinimo),
+  );
+  late final TextEditingController _maximo = TextEditingController(
+    text: _numero(widget.filtro.bpmMaximo),
+  );
+
+  static String _numero(double? v) =>
+      v == null ? '' : (v == v.roundToDouble() ? v.toStringAsFixed(0) : '$v');
+
+  static double? _ler(TextEditingController c) =>
+      double.tryParse(c.text.trim().replaceAll(',', '.'));
+
+  @override
+  void dispose() {
+    _minimo.dispose();
+    _maximo.dispose();
+    super.dispose();
+  }
+
+  Widget _seletor({
+    required Key chave,
+    required String rotulo,
+    required String todos,
+    required List<String> valores,
+    required String? atual,
+    required void Function(String?) aoMudar,
+  }) => DropdownButtonFormField<String?>(
+    key: chave,
+    initialValue: valores.contains(atual) ? atual : null,
+    isExpanded: true,
+    decoration: InputDecoration(labelText: rotulo),
+    items: <DropdownMenuItem<String?>>[
+      DropdownMenuItem<String?>(child: Text(todos)),
+      for (final v in valores)
+        DropdownMenuItem<String?>(value: v, child: Text(v)),
+    ],
+    onChanged: aoMudar,
+  );
+
+  Widget _campoBpm(Key chave, String rotulo, TextEditingController c) =>
+      TextField(
+        key: chave,
+        controller: c,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        decoration: InputDecoration(labelText: rotulo),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = CoreL10n.of(context);
+    return AlertDialog(
+      title: Text(l10n.bibliotecaFiltrar),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            _seletor(
+              chave: const Key('biblioteca-filtro-tom'),
+              rotulo: l10n.bibliotecaFiltroTom,
+              todos: l10n.bibliotecaFiltroTodos,
+              valores: widget.tons,
+              atual: _tom,
+              aoMudar: (v) => setState(() => _tom = v),
+            ),
+            const SizedBox(height: 8),
+            _seletor(
+              chave: const Key('biblioteca-filtro-compasso'),
+              rotulo: l10n.bibliotecaFiltroCompasso,
+              todos: l10n.bibliotecaFiltroTodos,
+              valores: widget.compassos,
+              atual: _compasso,
+              aoMudar: (v) => setState(() => _compasso = v),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: _campoBpm(
+                    const Key('biblioteca-filtro-bpm-min'),
+                    l10n.bibliotecaFiltroBpmMin,
+                    _minimo,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _campoBpm(
+                    const Key('biblioteca-filtro-bpm-max'),
+                    l10n.bibliotecaFiltroBpmMax,
+                    _maximo,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+      actions: <Widget>[
+        TextButton(
+          key: const Key('biblioteca-filtro-zerar'),
+          onPressed: () => Navigator.of(context).pop(FiltroDaBiblioteca.nenhum),
+          child: Text(l10n.bibliotecaFiltroLimpar),
+        ),
+        FilledButton(
+          key: const Key('biblioteca-filtro-aplicar'),
+          onPressed: () => Navigator.of(context).pop(
+            FiltroDaBiblioteca(
+              tom: _tom,
+              compasso: _compasso,
+              bpmMinimo: _ler(_minimo),
+              bpmMaximo: _ler(_maximo),
+            ),
+          ),
+          child: Text(l10n.bibliotecaFiltroAplicar),
+        ),
+      ],
     );
   }
 }

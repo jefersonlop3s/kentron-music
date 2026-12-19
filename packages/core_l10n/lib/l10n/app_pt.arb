@@ -561,6 +561,26 @@
     }
   },
   "bibliotecaAdicionar": "Adicionar cifra",
+  "bibliotecaFiltrar": "Filtrar",
+  "bibliotecaFiltroTom": "Tom",
+  "bibliotecaFiltroCompasso": "Compasso",
+  "bibliotecaFiltroBpmMin": "BPM mínimo",
+  "bibliotecaFiltroBpmMax": "BPM máximo",
+  "bibliotecaFiltroTodos": "Todos",
+  "bibliotecaFiltroAplicar": "Aplicar",
+  "bibliotecaFiltroLimpar": "Limpar filtros",
+  "bibliotecaFiltroContagem": "{n} de {total}",
+  "@bibliotecaFiltroContagem": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "bibliotecaFiltroVazio": "Nenhuma obra com estes filtros. Obras sem tom, compasso ou andamento não entram no filtro que os usa.",
   "bibliotecaRecarregar": "Recarregar",
   "audioImportCompassoDiscorda": "O compasso e a grade rítmica discordam: um lê binário e o outro ternário. As leituras acima não mudaram; confira de ouvido.",
   "audioImportCompassoAuto": "automático",

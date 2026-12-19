@@ -1232,6 +1232,26 @@
     }
   },
   "bibliotecaAdicionar": "Add chord chart",
+  "bibliotecaFiltrar": "Filter",
+  "bibliotecaFiltroTom": "Key",
+  "bibliotecaFiltroCompasso": "Time signature",
+  "bibliotecaFiltroBpmMin": "Minimum BPM",
+  "bibliotecaFiltroBpmMax": "Maximum BPM",
+  "bibliotecaFiltroTodos": "All",
+  "bibliotecaFiltroAplicar": "Apply",
+  "bibliotecaFiltroLimpar": "Clear filters",
+  "bibliotecaFiltroContagem": "{n} of {total}",
+  "@bibliotecaFiltroContagem": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "bibliotecaFiltroVazio": "No songs match these filters. Songs without a key, time signature or tempo do not pass a filter that uses it.",
   "bibliotecaRecarregar": "Reload",
   "audioImportCompassoDiscorda": "The time signature and the rhythmic grid disagree: one reads duple and the other triple. The readings above are unchanged; check by ear.",
   "audioImportCompassoAuto": "automatic",

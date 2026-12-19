@@ -561,6 +561,26 @@
     }
   },
   "bibliotecaAdicionar": "Agregar cifrado",
+  "bibliotecaFiltrar": "Filtrar",
+  "bibliotecaFiltroTom": "Tono",
+  "bibliotecaFiltroCompasso": "Compás",
+  "bibliotecaFiltroBpmMin": "BPM mínimo",
+  "bibliotecaFiltroBpmMax": "BPM máximo",
+  "bibliotecaFiltroTodos": "Todos",
+  "bibliotecaFiltroAplicar": "Aplicar",
+  "bibliotecaFiltroLimpar": "Quitar filtros",
+  "bibliotecaFiltroContagem": "{n} de {total}",
+  "@bibliotecaFiltroContagem": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "bibliotecaFiltroVazio": "Ninguna obra cumple estos filtros. Las obras sin tono, compás o tempo no pasan un filtro que los use.",
   "bibliotecaRecarregar": "Recargar",
   "audioImportCompassoDiscorda": "El compás y la rejilla rítmica discrepan: uno lee binario y el otro ternario. Las lecturas de arriba no cambiaron; compruébalo de oído.",
   "audioImportCompassoAuto": "automático",
