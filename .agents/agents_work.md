@@ -29,6 +29,15 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🟢 Concluído recentemente
 
+### opencode/notas-aco-yamaha — Notas de aço Yamaha extraídas (1.919) e experimento de detalhe (não resolveu) (CONCLUÍDO)
+- **Início**: 2026-12-19 03:00 (UTC) · **Última atualização**: 2026-12-19 03:32 (UTC)
+- **Repositórios**: app-music (`main` = `d556a41`) · **Branches**: `opencode/notas-aco-yamaha` (fast-forward e removida) · **Worktrees**: nenhum
+- **Demanda**: dono: extrair notas dos violões de aço Yamaha nota a nota como no nylon; vale o experimento para resolver a calibração/sem falsos positivos do detalhe aço×nylon.
+- **Entregue**: `d556a41` material externo em `~/Music/kentron-amostras/aco_notas/`: 1.919 WAVs `aco_<NOTA>_<seq>.wav` (31 notas) de 41 gravações solo Yamaha (`validacao-violaos/violao_aco/`), `tabela.tsv`, `resumo_notas.tsv`, `manifest_cortes.tsv`, `features_cortes.tsv` (1.968 notas) e `features_onsets_originais.tsv` (1.919 no contexto do original via `tabela_onsets` temporário, removido). Experimento detalhe aço×nylon GB OOF (5 partições, avaliação nos originais): cortes têm distribuição fora do pipeline (b0 −955 vs −611; b40 339 vs 1.268) e pioram o limiar de zero FP (q25 pior máx. aço 0,765×0,706; median 0,925×0,903); onsets no original melhoram para 0,493 mas derrubam a Ana externa (4/15×9/15 em 0,45); pesos 0,1–2,0 não acham regra robusta. **Não resolve; limiar 0,45 e assets mantidos.** Insight `2026-12-19-notas-de-aco-yamaha-extraidas.md`, CHANGELOG/CONCLUSION/E-002/ROADMAP/PENDING atualizados.
+- **Validação**: `tabela_residuo`/`tabela_onsets`, extrações/experimentos reproduzidos; `verificar_refs`, `documentation.py check` e pre-push verdes.
+- **Aberto**: calibração do detalhe segue como na iteração anterior (0,45 conservador; 0,38 exigiria risco explícito/mais aço externo); material de aço externo disponível para análise futura.
+- **Status**: concluído · **PRs**: nenhum.
+
 ### agente/compasso-teu-povo-delilah — Teu Povo 6/8 (do dono, de memória ao vivo) e Delilah ambígua
 - **Início**: 2026-12-19 03:30 (UTC) · **Última atualização**: 2026-12-19 03:31 (UTC)
 - **Repositórios**: app-music (`main` local) · **Branches**: `claude/compasso-teu-povo-delilah` (integrada e removida) · **Worktrees**: nenhum
