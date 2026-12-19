@@ -562,6 +562,7 @@
   },
   "bibliotecaAdicionar": "Agregar cifrado",
   "bibliotecaRecarregar": "Recargar",
+  "audioImportCompassoDiscorda": "El compás y la rejilla rítmica discrepan: uno lee binario y el otro ternario. Las lecturas de arriba no cambiaron; compruébalo de oído.",
   "audioImportCompassoAuto": "automático",
   "audioImportCompassoPergunta": "El motor no distingue estos compases. ¿Cuál es el de la canción?",
   "audioImportCompassoEscolhido": "Compás {nome}: la cifra se generará con él.",

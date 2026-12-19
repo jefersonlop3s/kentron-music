@@ -562,6 +562,7 @@
   },
   "bibliotecaAdicionar": "Adicionar cifra",
   "bibliotecaRecarregar": "Recarregar",
+  "audioImportCompassoDiscorda": "O compasso e a grade rítmica discordam: um lê binário e o outro ternário. As leituras acima não mudaram; confira de ouvido.",
   "audioImportCompassoAuto": "automático",
   "audioImportCompassoPergunta": "O motor não separa estes compassos. Qual é o da música?",
   "audioImportCompassoEscolhido": "Compasso {nome}: a cifra será gerada com ele.",

@@ -1233,6 +1233,7 @@
   },
   "bibliotecaAdicionar": "Add chord chart",
   "bibliotecaRecarregar": "Reload",
+  "audioImportCompassoDiscorda": "The time signature and the rhythmic grid disagree: one reads duple and the other triple. The readings above are unchanged; check by ear.",
   "audioImportCompassoAuto": "automatic",
   "audioImportCompassoPergunta": "The engine can't tell these time signatures apart. Which one is it?",
   "audioImportCompassoEscolhido": "Time signature {nome}: the chart will be generated with it.",

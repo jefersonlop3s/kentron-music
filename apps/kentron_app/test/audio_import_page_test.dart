@@ -772,6 +772,60 @@ void main() {
     expect(find.textContaining('grade fraca'), findsNothing);
   });
 
+  // ── Aviso de discordância cartão × grade (só informa) ───────────────────
+
+  GradeRitmicaResumo gradeDe(int batidas) => GradeRitmicaResumo(
+    fonte: 'mix+percussao',
+    bpmMediano: 76.0,
+    periodoMinS: 0.55,
+    periodoMaxS: 0.98,
+    batidasPorCompasso: batidas,
+    faseCompasso: 0,
+    tatumDivisor: 2,
+    confianca: 0.1,
+    confiavel: true,
+    batidas: 324,
+    compassos: BigInt.from(81),
+  );
+
+  Future<void> analisarComGrade(WidgetTester tester, int? batidas) async {
+    await tester.pumpWidget(
+      _app(
+        escolher: () async => '/tmp/musica.wav',
+        analisar: (_) =>
+            Stream<ProgressoAnalise>.fromIterable(<ProgressoAnalise>[
+              _concluido(
+                resumo: _resumo(grade: batidas == null ? null : gradeDe(batidas)),
+              ),
+            ]),
+      ),
+    );
+    await tester.tap(find.text('Escolher arquivo de áudio'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('avisa quando o cartão lê binário e a grade lê ternário, sem mudar a leitura', (
+    tester,
+  ) async {
+    await analisarComGrade(tester, 3);
+
+    expect(find.byKey(const Key('compasso-discorda')), findsOneWidget);
+    expect(find.textContaining('discordam'), findsOneWidget);
+    // O aviso é só informação: o cartão continua dizendo 4/4 e a grade 3/4.
+    expect(find.text('4/4'), findsOneWidget, reason: 'a leitura do cartão não muda');
+    expect(find.textContaining('3/4'), findsOneWidget, reason: 'a grade segue como o motor leu');
+  });
+
+  testWidgets('não avisa quando o cartão e a grade concordam', (tester) async {
+    await analisarComGrade(tester, 4);
+    expect(find.byKey(const Key('compasso-discorda')), findsNothing);
+  });
+
+  testWidgets('não avisa quando não há grade para comparar', (tester) async {
+    await analisarComGrade(tester, null);
+    expect(find.byKey(const Key('compasso-discorda')), findsNothing);
+  });
+
   // ── Persistência e vínculo (F1.3 / ADR-0025) ────────────────────────────
 
   testWidgets('salva a análise por conteúdo e anexa à versão quando há uma', (

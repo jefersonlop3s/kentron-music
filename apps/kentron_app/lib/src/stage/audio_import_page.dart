@@ -13,6 +13,7 @@ import 'package:kentron_app/src/stage/aviso_da_cifra.dart';
 import 'package:kentron_app/src/stage/editor_de_cifra.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
 import 'package:kentron_app/src/stage/chord_dictionary_page.dart';
+import 'package:kentron_app/src/stage/discordancia_de_compasso.dart';
 import 'package:kentron_app/src/stage/cifra_renderizada.dart';
 import 'package:kentron_app/src/stage/enviar_a_banda.dart';
 import 'package:kentron_app/src/stage/sistemas_de_notacao.dart';
@@ -2415,6 +2416,24 @@ class _ResumoDaAnalise extends StatelessWidget {
               _Leitura(rotulo: l10n.audioImportForaDoTom, valor: '$foraDoTom'),
           ],
         ),
+        // O cartão do compasso e a grade rítmica leem famílias diferentes
+        // (binário × ternário): a tela **só avisa**. As duas leituras acima
+        // ficam como estão (ADR-0059; a regra que escolheria entre elas foi
+        // medida e não foi aceita).
+        if (compassoDiscorda(compasso, grade)) ...<Widget>[
+          const SizedBox(height: 8),
+          Row(
+            key: const Key('compasso-discorda'),
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Icon(Icons.info_outline, size: 16, color: cores.secondary),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(l10n.audioImportCompassoDiscorda, style: estilo.bodySmall),
+              ),
+            ],
+          ),
+        ],
         if (ofereceEscolha && aoEscolherCompasso != null) ...<Widget>[
           const SizedBox(height: 8),
           Text(
