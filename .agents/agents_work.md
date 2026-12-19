@@ -27,6 +27,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### agente/compasso-alternativas — as alternativas do compasso do motor chegam à tela e a escolha refaz a cifra
+- **Início**: 2026-12-19 00:03 (UTC) · **Última atualização**: 2026-12-19 00:03 (UTC)
+- **Repositórios**: app-music · **Branches**: `claude/compasso-alternativas` · **Worktrees**: `.claude/worktrees/compasso-alternativas`
+- **Demanda**: o dono mandou seguir a recomendação (item 1 e 2): `CompassoResumo` ganha `alternativas` (com `serde(default)`), o cartão da importação mostra "3/4 ou 6/8?" e a escolha alimenta `forcar_compasso` e grava `{time:}`; depois, revalidar um a um os itens velhos do PENDING sobre compasso (769, 864, 686, 688, 896; o 894 só com medição). **Fora deste corte:** registro local do par motor × escolha (item 3, falta autorização), audição por click, troca retroativa na obra salva e `2/4`/`5/4`/`12/8`.
+- **Paths sob edição**: `crates/kentron_ffi/src/bridge.rs` (só o DTO `CompassoResumo` e a conversão), `apps/kentron_app/lib/src/rust/**` (bindings regerados) e `apps/kentron_app/web/pkg/**` se for rastreado, `apps/kentron_app/lib/src/stage/audio_import_page.dart` e seus testes, os ARBs `app_{en,es,pt}.arb` (**só acrescento chaves**), `docs/PENDING.md` (só os itens de compasso), CHANGELOG e CONCLUSION no meu bloco.
+- **Status**: em andamento · **PRs**: nenhum; **nada será enviado ao remote** sem autorização nova do dono.
+
 ## 🟢 Concluído recentemente
 
 ### opencode/caixa-f5-1 — F5.1: caixa de cifras da âncora persistida em disco (CONCLUÍDO)
