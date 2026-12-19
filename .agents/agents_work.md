@@ -27,6 +27,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### agente/adr-anotacao-pessoal — ADR-0060: anotação pessoal por obra no Estudo, só local
+- **Início**: 2026-12-19 21:45 (UTC) · **Última atualização**: 2026-12-19 21:45 (UTC)
+- **Repositórios**: app-music · **Branches**: `claude/adr-anotacao-pessoal` · **Worktrees**: `.claude/worktrees/adr-anotacao-pessoal`
+- **Demanda**: o dono mandou abrir a ADR só da anotação pessoal por obra (do brief de 2026-11-30, "Minhas Anotações de Ensaio"), local, do músico para ele mesmo. Compartilhar com a banda e anotação do regente ficam fora e dependem de E-006. **Só documentação** nesta entrega.
+- **Paths sob edição**: `docs/adr/0060-*.md`, `docs/adr/ADR-INDEX.md`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`.
+- **Status**: em andamento · **PRs**: nenhum.
+
 ## 🟢 Concluído recentemente
 
 ### opencode/provas-fisicas-banda — itens 4 e 5: provas físicas (Keystore, backup/restauração) e limpeza de ARB sem uso
