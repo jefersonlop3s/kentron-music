@@ -12,6 +12,10 @@ Subcomandos (todos com --golden, --alinhamento e --relatorios do Harmonix):
   cenarios      etapa 0 refeita: original, compensando a latência, excluindo golden desalinhado, e com um
                 segundo diretório de relatórios (`--relatorios-b`, por exemplo o motor com o filtro desligado).
   vazamento     por tempo do compasso: taxa de bumbo e de caixa do motor (com e sem filtro) e a razão backbeat.
+  repertorio    (não usa golden nem áudio) sobre relatórios `mir --json` de um repertório: visibilidade da caixa
+                nos tempos com e sem bumbo, cobertura da regra por compasso nas faixas em desacordo cartão ×
+                grade e comparação do Δ real com o de ataques aleatórios (Poisson) de mesma densidade, sem
+                olhar nenhum gabarito.
   espectro      por tempo do compasso: log(energia 2-8 kHz / energia do bumbo) no áudio (mix ou stem `drums.wav`).
 
 Uso:
@@ -258,6 +262,87 @@ def cmd_espectro(args, falhas: set[str]) -> None:
             print(f"{'bumbo em todo tempo' if k else 'demais'}: n={len(v)}; t2/t4 > t1/t3 em {sum(x > 0 for x in v)}; mediana {np.median(v):+.2f}")
 
 
+def _poisson(x: dict, semente: int) -> dict:
+    import random
+    r = random.Random(semente)
+    t0, t1 = min(x["bumbos"] + x["caixas"]), max(x["bumbos"] + x["caixas"])
+    y = dict(x)
+    y["bumbos"] = sorted(r.uniform(t0, t1) for _ in x["bumbos"])
+    y["caixas"] = sorted(r.uniform(t0, t1) for _ in x["caixas"])
+    return y
+
+
+def cmd_repertorio(pastas: list[Path], nulos: int = 4, trabalhadores: int = 6) -> dict:
+    import glob
+    from medir_repertorio_compasso import familia_da_grade, familia_do_cartao
+    vistos, linhas, alvos = set(), [], []
+    for pasta in pastas:
+        for arq in sorted(glob.glob(str(pasta / "*.json"))):
+            try:
+                rel = json.loads(Path(arq).read_text(encoding="utf-8"))
+            except ValueError:
+                continue
+            pc, comp = rel.get("percussao") or {}, rel.get("compasso") or {}
+            if not (comp.get("compasso_s") and comp.get("batidas_por_compasso") and pc.get("bumbos_s") is not None):
+                continue
+            ch = (round(rel["audio"].get("duracao_s", 0), 2), len(pc["bumbos_s"]), len(pc["caixas_s"]))
+            if ch in vistos:
+                continue
+            vistos.add(ch)
+            dur, Tc, n = rel["audio"]["duracao_s"], comp["compasso_s"], int(comp["batidas_por_compasso"])
+            ns = n if n in (2, 3, 4, 6) else 4
+            kb, cx = np.array(pc["bumbos_s"]), np.array(pc["caixas_s"])
+            t0, ks = comp.get("inicio_s") or 0.0, max(int((dur - (comp.get("inicio_s") or 0.0)) // Tc), 1)
+            oc, sn = np.zeros(ns), np.zeros(ns)
+            for k in range(ks):
+                for s in range(ns):
+                    tc = t0 + k * Tc + s * Tc / ns
+                    oc[s] += bool(np.any(np.abs(kb - tc) <= 0.05))
+                    sn[s] += bool(np.any(np.abs(cx - tc) <= 0.05))
+            oc, sn = oc / ks, sn / ks
+            linhas.append({"fam": familia_do_cartao(rel), "caixas_bar": len(cx) / max(1, int(dur / Tc)),
+                           "livre": float(sn[oc < 0.2].mean()) if (oc < 0.2).any() else None,
+                           "ocup": float(sn[oc >= 0.5].mean()) if (oc >= 0.5).any() else None})
+            x = epc._entrada_da_faixa(Path(arq).stem, Path(arq).stem, "?", rel)
+            if x and "?" not in (x["cartao"], x["grade"]) and x["cartao"] != x["grade"]:
+                alvos.append(x)
+    if not linhas:
+        raise Erro("nenhum relatório com percussão e compasso")
+    print(f"faixas distintas: {len(linhas)}")
+    for fam in ("binario", "ternario"):
+        q = [l for l in linhas if l["fam"] == fam]
+        if q:
+            lv = [l["livre"] for l in q if l["livre"] is not None]
+            oc = [l["ocup"] for l in q if l["ocup"] is not None]
+            print(f"cartão {fam}: {len(q)} faixas; caixas por compasso mediana {st.median(l['caixas_bar'] for l in q):.1f}; "
+                  f"caixa em tempo sem bumbo mediana {st.median(lv) if lv else float('nan'):.2f} ({len(lv)} faixas), "
+                  f"com bumbo {st.median(oc) if oc else float('nan'):.2f} ({len(oc)} faixas)")
+    epc.calcular_janelas(alvos, trabalhadores)
+    ok = [x for x in alvos if x["resumo"]["estado"] == "ok"]
+    est: dict[str, int] = {}
+    for x in alvos:
+        est[x["resumo"]["estado"]] = est.get(x["resumo"]["estado"], 0) + 1
+    print(f"\nfaixas em desacordo cartão × grade: {len(alvos)}; estados: {est}; cobertura {100 * len(ok) / max(1, len(alvos)):.0f}% (critério v: >= 50%)")
+    if not ok:
+        return {"alvos": alvos}
+    ruido = []
+    for k in range(nulos):
+        ys = [_poisson(x, 1000 * k + i) for i, x in enumerate(ok)]
+        epc.calcular_janelas(ys, trabalhadores)
+        ruido += [abs(y["resumo"]["dm"]) for y in ys if y["resumo"]["estado"] == "ok"]
+    reais = sorted(abs(x["resumo"]["dm"]) for x in ok)
+    q = lambda v, p: sorted(v)[int(p * (len(v) - 1))]  # noqa: E731
+    print(f"|Δ| real: quartis {q(reais, .25):.1f} / {q(reais, .5):.1f} / {q(reais, .75):.1f}")
+    if ruido:
+        p95 = q(ruido, .95)
+        print(f"|Δ| de ataques aleatórios de mesma densidade: quartis {q(ruido, .25):.1f} / {q(ruido, .5):.1f} / {q(ruido, .75):.1f}, p95 {p95:.1f}; "
+              f"estado ok em {len(ruido)} de {nulos * len(ok)} tentativas")
+        print(f"faixas reais com |Δ| acima do p95 do aleatório: {sum(r > p95 for r in reais)} de {len(reais)} (acaso: ~5%)")
+    pos = sum(x["resumo"]["dm"] > 0 for x in ok)
+    print(f"sinal do Δ: a grade explica melhor em {pos} de {len(ok)}; o cartão em {len(ok) - pos}")
+    return {"alvos": alvos, "reais": reais, "ruido": ruido}
+
+
 # ---------------------------------------------------------------- autoteste
 
 
@@ -323,6 +408,13 @@ def autoteste() -> int:
     lat = latencia_do_motor(ev, [0.0, 0.5, 1.0, 1.5, 2.0, 2.5])
     if abs(lat - 0.015) > 0.006:
         erros.append(f"latência do motor errada: {lat}")
+    # 4b. o Δ de uma bateria estruturada fica bem acima o de ataques aleatórios
+    b, c = epc._bateria("binario", seed=11)
+    est = epc._faixa_sintetica("e", "binario", "binario", "ternario", b, c)
+    alea = _poisson({"bumbos": b, "caixas": c}, 5)
+    sal = epc._faixa_sintetica("a", "binario", "binario", "ternario", alea["bumbos"], alea["caixas"])
+    if not (est["resumo"]["estado"] == "ok" and (sal["resumo"]["estado"] != "ok" or abs(est["resumo"]["dm"]) > 5 * abs(sal["resumo"]["dm"]))):
+        erros.append(f"estruturado não se separa do aleatório: {est['resumo']} contra {sal['resumo']}")
     # 5. entrada inválida para
     try:
         carregar(Path("/nao/existe.json"), Path("/nao/existe2.json"))
@@ -338,7 +430,8 @@ def autoteste() -> int:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("comando", nargs="?", choices=["alinhamento", "cenarios", "vazamento", "espectro"])
+    ap.add_argument("comando", nargs="?", choices=["alinhamento", "cenarios", "vazamento", "espectro", "repertorio"])
+    ap.add_argument("--repertorio", type=Path, action="append", default=[], help="pasta de relatórios `mir --json` (repete)")
     ap.add_argument("--golden", type=Path)
     ap.add_argument("--alinhamento", type=Path)
     ap.add_argument("--relatorios", type=Path, help="relatórios `mir --json` do motor atual")
@@ -351,6 +444,11 @@ def main() -> int:
     if a.autoteste:
         return autoteste()
     try:
+        if a.comando == "repertorio":
+            if not a.repertorio:
+                ap.error("--repertorio (uma ou mais pastas) é obrigatório em `repertorio`")
+            cmd_repertorio(a.repertorio)
+            return 0
         if not (a.comando and a.golden and a.alinhamento and a.relatorios):
             ap.error("comando, --golden, --alinhamento e --relatorios são obrigatórios")
         if a.comando == "alinhamento":
