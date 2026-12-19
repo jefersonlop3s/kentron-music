@@ -4,7 +4,9 @@
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
 import 'frb_generated.dart';
+
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
+
 import 'revisoes.dart';
 
 // These functions are ignored because they are not marked as `pub`: `agrupar_em`, `aviso_de_cordas`, `aviso_de_teclado`, `aviso_por_familia`, `biblioteca_atual`, `bundle_gravado`, `caixa_de_titulo`, `calibrar_publico`, `caminho_da_analise`, `caminho_do_modelo_whisper`, `caminho_do_peso_polifonico`, `caminho_dos_pesos`, `chordpro_da_analise`, `com_time`, `compor_titulo`, `conferir_modelo_whisper`, `conferir_peso_polifonico`, `conferir_pesos`, `descrever_modelo`, `detail`, `disponivel_bytes_impl`, `disponivel_bytes`, `evento`, `execucao_da_entrada`, `familia_do_arquivo`, `forcar_compasso`, `ganhos_de_escuta`, `gravar_agenda`, `gravar_cifra_no_bundle`, `hash_do_arquivo`, `id_da_gravacao`, `id_de_arquivo`, `indice_atual`, `key_note`, `ler_agendas`, `lufs_do_arquivo`, `material_publico`, `opts_com_grafia`, `origem_da_terca`, `palavras_da_transcricao`, `promover_pesos`, `resumo_de_analise`, `resumo_de_partitura`, `rms_das_amostras`, `separar_com_separador`, `slug_do_titulo`, `song_key`, `stems_do_diretorio`, `summary_da_obra`, `summary_do_bundle`, `summary`, `titulo_da_cifra`, `titulo_de_exibicao`, `titulo_ou_nome`, `veredito_de_mix`
@@ -1469,6 +1471,12 @@ class CompassoResumo {
   /// nível métrico é ambíguo. A tela diz "2 ou 4" em vez de "sem leitura".
   final int? nivelAmbiguoBatidas;
 
+  /// As leituras **consistentes com a barra medida** (`Leitura::alternativas`),
+  /// como `3/4` e `6/8`: o motor não escolhe entre elas, o músico sim. Vazio
+  /// quando a barra só comporta uma leitura. `serde(default)`: uma análise
+  /// salva antes deste campo continua abrindo, com a lista vazia.
+  final List<String> alternativas;
+
   const CompassoResumo({
     required this.batidas,
     this.nomeSugerido,
@@ -1476,6 +1484,7 @@ class CompassoResumo {
     required this.confiavel,
     this.avisoDeNivel,
     this.nivelAmbiguoBatidas,
+    required this.alternativas,
   });
 
   @override
@@ -1485,7 +1494,8 @@ class CompassoResumo {
       compassoS.hashCode ^
       confiavel.hashCode ^
       avisoDeNivel.hashCode ^
-      nivelAmbiguoBatidas.hashCode;
+      nivelAmbiguoBatidas.hashCode ^
+      alternativas.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1497,7 +1507,8 @@ class CompassoResumo {
           compassoS == other.compassoS &&
           confiavel == other.confiavel &&
           avisoDeNivel == other.avisoDeNivel &&
-          nivelAmbiguoBatidas == other.nivelAmbiguoBatidas;
+          nivelAmbiguoBatidas == other.nivelAmbiguoBatidas &&
+          alternativas == other.alternativas;
 }
 
 /// Um conflito: existe localmente e difere do backup.

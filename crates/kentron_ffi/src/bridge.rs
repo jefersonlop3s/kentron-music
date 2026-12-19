@@ -41,6 +41,12 @@ pub struct CompassoResumo {
     /// A **outra** barra que empata (o dobro ou o triplo de `batidas`), quando o
     /// nível métrico é ambíguo. A tela diz "2 ou 4" em vez de "sem leitura".
     pub nivel_ambiguo_batidas: Option<u32>,
+    /// As leituras **consistentes com a barra medida** (`Leitura::alternativas`),
+    /// como `3/4` e `6/8`: o motor não escolhe entre elas, o músico sim. Vazio
+    /// quando a barra só comporta uma leitura. `serde(default)`: uma análise
+    /// salva antes deste campo continua abrindo, com a lista vazia.
+    #[serde(default)]
+    pub alternativas: Vec<String>,
 }
 
 /// Um trecho sem acorde por abstenção do motor (solo/breakdown sem suporte
@@ -581,6 +587,7 @@ fn resumo_de_analise(
             confiavel: compasso.grade_confiavel(),
             aviso_de_nivel: compasso.aviso_de_nivel.clone(),
             nivel_ambiguo_batidas: compasso.nivel_ambiguo_batidas.map(u32::from),
+            alternativas: compasso.leitura.alternativas.clone(),
         },
         tonalidade: TonalidadeResumo {
             nome: tonalidade.rotulo().to_owned(),
@@ -5440,6 +5447,7 @@ mod tests {
                 confiavel: true,
                 aviso_de_nivel: None,
                 nivel_ambiguo_batidas: None,
+                alternativas: Vec::new(),
             },
             tonalidade: TonalidadeResumo {
                 nome: "D".to_owned(),
@@ -7534,6 +7542,61 @@ mod tests {
                 .is_file(),
             "o analise.json fica em analises/<sha256>.json (content-addressed)"
         );
+    }
+
+    #[test]
+    fn as_alternativas_do_compasso_chegam_no_resumo_como_o_motor_as_deu() {
+        let scratch = Scratch::new("compasso-alternativas");
+        let audio = scratch.path().join("musica.wav");
+        wav_em(&audio, 44_100);
+        let decodificado = mir_engine::decode::abrir(&audio).expect("abrir");
+        let mut relatorio = mir_engine::analyze(&decodificado, &mir_engine::Opts::default());
+        relatorio.compasso.leitura.alternativas = vec!["3/4".to_owned(), "6/8".to_owned()];
+        let resumo = resumo_de_analise(&relatorio, "h".repeat(64), decodificado.metadados);
+        assert_eq!(resumo.compasso.alternativas, ["3/4", "6/8"]);
+
+        relatorio.compasso.leitura.alternativas = Vec::new();
+        let sem = resumo_de_analise(&relatorio, "h".repeat(64), std::collections::HashMap::new());
+        assert!(
+            sem.compasso.alternativas.is_empty(),
+            "sem alternativa do motor, a lista vai vazia: a tela não inventa escolha"
+        );
+    }
+
+    #[test]
+    fn a_analise_salva_antes_das_alternativas_continua_abrindo() {
+        let scratch = Scratch::new("analise-sem-alternativas");
+        let audio = scratch.path().join("musica.wav");
+        wav_em(&audio, 44_100);
+        let mut resumo = analisar_audio(audio.to_string_lossy().into_owned()).expect("analisar");
+        resumo.compasso.alternativas = vec!["3/4".to_owned(), "6/8".to_owned()];
+        salvar_analise(
+            scratch.base_dir(),
+            audio.to_string_lossy().into_owned(),
+            resumo.clone(),
+        )
+        .expect("salvar");
+
+        let arquivo = scratch
+            .path()
+            .join("analises")
+            .join(format!("{}.json", resumo.hash_entrada));
+        let texto = std::fs::read_to_string(&arquivo).expect("ler o json salvo");
+        let mut json: serde_json::Value = serde_json::from_str(&texto).expect("json");
+        let compasso = json
+            .pointer_mut("/resumo/compasso")
+            .and_then(serde_json::Value::as_object_mut)
+            .expect("o resumo guarda o compasso");
+        assert!(
+            compasso.remove("alternativas").is_some(),
+            "o campo novo é gravado quando existe"
+        );
+        std::fs::write(&arquivo, json.to_string()).expect("regravar sem o campo");
+
+        let lida = ler_analise(scratch.base_dir(), resumo.hash_entrada)
+            .expect("uma análise de antes do campo tem de abrir")
+            .expect("há análise salva");
+        assert!(lida.resumo.compasso.alternativas.is_empty());
     }
 
     #[test]

@@ -6302,6 +6302,7 @@ impl SseDecode for crate::bridge::CompassoResumo {
         let mut var_confiavel = <bool>::sse_decode(deserializer);
         let mut var_avisoDeNivel = <Option<String>>::sse_decode(deserializer);
         let mut var_nivelAmbiguoBatidas = <Option<u32>>::sse_decode(deserializer);
+        let mut var_alternativas = <Vec<String>>::sse_decode(deserializer);
         return crate::bridge::CompassoResumo {
             batidas: var_batidas,
             nome_sugerido: var_nomeSugerido,
@@ -6309,6 +6310,7 @@ impl SseDecode for crate::bridge::CompassoResumo {
             confiavel: var_confiavel,
             aviso_de_nivel: var_avisoDeNivel,
             nivel_ambiguo_batidas: var_nivelAmbiguoBatidas,
+            alternativas: var_alternativas,
         };
     }
 }
@@ -9152,6 +9154,7 @@ impl flutter_rust_bridge::IntoDart for crate::bridge::CompassoResumo {
             self.confiavel.into_into_dart().into_dart(),
             self.aviso_de_nivel.into_into_dart().into_dart(),
             self.nivel_ambiguo_batidas.into_into_dart().into_dart(),
+            self.alternativas.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -11163,6 +11166,7 @@ impl SseEncode for crate::bridge::CompassoResumo {
         <bool>::sse_encode(self.confiavel, serializer);
         <Option<String>>::sse_encode(self.aviso_de_nivel, serializer);
         <Option<u32>>::sse_encode(self.nivel_ambiguo_batidas, serializer);
+        <Vec<String>>::sse_encode(self.alternativas, serializer);
     }
 }
 

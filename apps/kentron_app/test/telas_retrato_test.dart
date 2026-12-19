@@ -30,6 +30,7 @@ ResumoAnalise _resumo() => ResumoAnalise(
   afinacaoCents: -3,
   bpm: 128.5,
   compasso: const CompassoResumo(
+    alternativas: <String>[],
     batidas: 4,
     nomeSugerido: '4/4',
     compassoS: 1.9,

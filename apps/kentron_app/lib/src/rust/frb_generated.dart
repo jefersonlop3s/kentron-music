@@ -6,12 +6,16 @@
 import 'acervo.dart';
 import 'banda.dart';
 import 'bridge.dart';
+
 import 'dart:async';
 import 'dart:convert';
+
 import 'frb_generated.dart';
 import 'frb_generated.io.dart'
     if (dart.library.js_interop) 'frb_generated.web.dart';
+
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
+
 import 'revisoes.dart';
 
 /// Main entrypoint of the Rust API
@@ -5723,9 +5727,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Map<String, String> dco_decode_Map_String_String_None(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return Map.fromEntries(
-      dco_decode_list_record_string_string(
-        raw,
-      ).map((e) => MapEntry(e.$1, e.$2)),
+      dco_decode_list_record_string_string(raw)
+          .map((e) => MapEntry(e.$1, e.$2)),
     );
   }
 
@@ -6128,8 +6131,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   CompassoResumo dco_decode_compasso_resumo(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 6)
-      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    if (arr.length != 7)
+      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
     return CompassoResumo(
       batidas: dco_decode_u_32(arr[0]),
       nomeSugerido: dco_decode_opt_String(arr[1]),
@@ -6137,6 +6140,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       confiavel: dco_decode_bool(arr[3]),
       avisoDeNivel: dco_decode_opt_String(arr[4]),
       nivelAmbiguoBatidas: dco_decode_opt_box_autoadd_u_32(arr[5]),
+      alternativas: dco_decode_list_String(arr[6]),
     );
   }
 
@@ -8333,6 +8337,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_confiavel = sse_decode_bool(deserializer);
     var var_avisoDeNivel = sse_decode_opt_String(deserializer);
     var var_nivelAmbiguoBatidas = sse_decode_opt_box_autoadd_u_32(deserializer);
+    var var_alternativas = sse_decode_list_String(deserializer);
     return CompassoResumo(
       batidas: var_batidas,
       nomeSugerido: var_nomeSugerido,
@@ -8340,6 +8345,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       confiavel: var_confiavel,
       avisoDeNivel: var_avisoDeNivel,
       nivelAmbiguoBatidas: var_nivelAmbiguoBatidas,
+      alternativas: var_alternativas,
     );
   }
 
@@ -11128,6 +11134,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self.confiavel, serializer);
     sse_encode_opt_String(self.avisoDeNivel, serializer);
     sse_encode_opt_box_autoadd_u_32(self.nivelAmbiguoBatidas, serializer);
+    sse_encode_list_String(self.alternativas, serializer);
   }
 
   @protected

@@ -16,6 +16,7 @@ ResumoAnalise _resumo() => ResumoAnalise(
   afinacaoCents: 0,
   bpm: 96,
   compasso: const CompassoResumo(
+    alternativas: <String>[],
     batidas: 4,
     nomeSugerido: '4/4',
     compassoS: 2.5,
