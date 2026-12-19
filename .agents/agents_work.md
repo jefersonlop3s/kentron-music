@@ -27,6 +27,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### agente/compasso-fila-respondida — respostas do dono para a fila de escuta cruzadas com o motor
+- **Início**: 2026-12-19 11:50 (UTC) · **Última atualização**: 2026-12-19 11:50 (UTC)
+- **Repositórios**: app-music · **Branches**: `claude/compasso-fila-respondida` · **Worktrees**: `.claude/worktrees/compasso-fila-respondida`
+- **Demanda**: registrar as 35 respostas do dono (arquivo `~/Documents/2026-12-19-compasso-fila-de-escuta.tsv`) no gabarito, corrigir o que os insights diziam sobre a grade e fechar o A/B. `mir_engine` não é tocado.
+- **Paths sob edição**: `docs/insights/2026-12-19-compasso-*.md|tsv`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`.
+- **Status**: em andamento · **PRs**: nenhum.
+
 ## 🟢 Concluído recentemente
 
 ### agente/compasso-cruzar-gabarito — ferramenta que cruza as respostas do dono com o motor; flake do banda_ancora_test; prévia no Android
