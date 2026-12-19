@@ -27,14 +27,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### agente/compasso-subdivisao — experimento fora do motor: a subdivisão dos ataques (bumbo/caixa) como desempate entre cartão e grade
-- **Início**: 2026-12-19 12:30 (UTC) · **Última atualização**: 2026-12-19 12:30 (UTC)
-- **Repositórios**: app-music · **Branches**: `claude/compasso-subdivisao` · **Worktrees**: `.claude/worktrees/compasso-subdivisao`
-- **Demanda**: ideia do dono (um contraria o outro: o "e" binário contra a tercina, caixa × bumbo, pulso pontuado). Ferramenta que lê só os relatórios `mir --json`, protocolo escrito ANTES do resultado, validação cruzada por artista e holdout no Harmonix. `mir_engine` não é tocado.
-- **Paths sob edição**: `tools/experimento_subdivisao_compasso.py`, `docs/insights/2026-12-19-compasso-subdivisao-*.md`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`.
-- **Status**: em andamento · **PRs**: nenhum.
-
 ## 🟢 Concluído recentemente
+
+### agente/compasso-subdivisao — experimento fora do motor: a subdivisão dos ataques (bumbo/caixa) como desempate entre cartão e grade
+- **Início**: 2026-12-19 12:30 (UTC) · **Última atualização**: 2026-12-19 13:10 (UTC)
+- **Repositórios**: app-music (`main` local, integração `b3d9f6b`) · **Branches**: `claude/compasso-subdivisao` (integrada e removida) · **Worktrees**: nenhum
+- **Entregue**: `tools/experimento_subdivisao_compasso.py` (autoteste com mutações) e o insight com protocolo (commitado antes) e resultado: nenhuma das 5 características aceita; melhor AUC 0,77–0,79, mas não vira regra; "sempre binário" acerta 30/43 no desacordo; variante exploratória 32/43 com 2 perdas (pista). Motor intocado.
+- **Aberto**: decisão do dono sobre a versão por compasso (bumbo no tempo forte, caixa em posição esperada para 2/3/4/6 e dois níveis de pulso); as 4 ternárias que o cartão lê certo e a grade como binário (Desde os confins, Em Fervente acústico, Colossenses 1, Ele Vem). **Esta entrega não foi enviada ao remote.**
+- **Status**: concluído · **PRs**: nenhum.
 
 ### agente/compasso-fila-respondida — respostas do dono para a fila de escuta cruzadas com o motor
 - **Início**: 2026-12-19 11:50 (UTC) · **Última atualização**: 2026-12-19 12:05 (UTC)
