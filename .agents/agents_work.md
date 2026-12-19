@@ -34,14 +34,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Paths sob edição**: `apps/kentron_app/integration_test/` (novos testes de cofre/backup), `packages/core_l10n/lib/l10n/*.arb` (item 4, só depois do merge de `biblioteca-filtros`), `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`.
 - **Status**: em andamento · **PRs**: nenhum.
 
-### agente/biblioteca-filtros — E-005 delta (a): filtros por tom, compasso e BPM na Biblioteca
-- **Início**: 2026-12-19 21:09 (UTC) · **Última atualização**: 2026-12-19 21:09 (UTC)
-- **Repositórios**: app-music · **Branches**: `claude/biblioteca-filtros` · **Worktrees**: `.claude/worktrees/biblioteca-filtros`
-- **Demanda**: o dono mandou atacar E-005 (resíduos) e E-004 (F8.2). Primeiro corte executável sem aparelho: o que falta do delta (a) da prévia, os **filtros avançados** da Biblioteca (a ordenação já existe). Só Dart; ponte e motor intocados.
-- **Paths sob edição**: `apps/kentron_app/lib/src/stage/filtro_da_biblioteca.dart` (novo), `apps/kentron_app/lib/src/stage/library_page.dart`, `apps/kentron_app/test/` (novos), `packages/core_l10n/lib/l10n/*.arb`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`.
-- **Status**: em andamento · **PRs**: nenhum.
-
 ## 🟢 Concluído recentemente
+
+### agente/biblioteca-filtros — E-005 delta (a): filtros por tom, compasso e BPM na Biblioteca
+- **Início**: 2026-12-19 21:09 (UTC) · **Última atualização**: 2026-12-19 21:19 (UTC)
+- **Repositórios**: app-music (`main` local) · **Branches**: `claude/biblioteca-filtros` (integrada e removida) · **Worktrees**: nenhum
+- **Entregue**: delta (a) da prévia fechado: filtros por tom, compasso e faixa de BPM na `LibraryPage` (`filtro_da_biblioteca.dart`, diálogo com estado próprio, textos pt/en/es). 17 testes novos; 5 mutações reprovam; suíte inteira 1069 verdes. Ponte e motor intocados. Defeito meu achado e corrigido: controladores descartados antes do fim da animação do diálogo.
+- **Aberto**: conferência visual em aparelho; revisão nativa en/es; persistência do filtro (não pedida). **Não enviado ao remote.**
+- **Status**: concluído · **PRs**: nenhum.
 
 ### opencode/gap-cifras-pela-ancora — GAP de flake: timeout de 5 s em `cifras_pela_ancora_test` sob suíte cheia
 - **Início**: 2026-12-19 21:04 (UTC) · **Última atualização**: 2026-12-19 21:07 (UTC)
