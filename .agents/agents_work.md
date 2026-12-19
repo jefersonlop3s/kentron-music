@@ -28,7 +28,7 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 ## 🔴 Em andamento
 
 ### agente/compasso-por-compasso-ferramenta — experimento por compasso: ferramenta, etapa 0 no Harmonix e etapas 1 e 2
-- **Início**: 2026-12-19 14:50 (UTC) · **Última atualização**: 2026-12-19 14:50 (UTC)
+- **Início**: 2026-12-19 18:17 (UTC) · **Última atualização**: 2026-12-19 18:17 (UTC)
 - **Repositórios**: app-music · **Branches**: `claude/compasso-por-compasso-ferramenta` · **Worktrees**: `.claude/worktrees/compasso-por-compasso-ferramenta`
 - **Demanda**: o dono aprovou o desenho (variantes admitidas, perdas = 0, cobertura mínima; aviso na tela permitido como complemento). Implementar `tools/experimento_compasso_por_compasso.py` (só leitura sobre `mir --json`, `mir_engine` intocado), etapa 0 primeiro (pode parar o experimento), depois etapas 1 e 2.
 - **Paths sob edição**: `tools/experimento_compasso_por_compasso.py`, `docs/insights/2026-12-19-compasso-por-compasso-desenho.md`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`.
@@ -45,28 +45,28 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: concluído · **PRs**: nenhum.
 
 ### agente/compasso-por-compasso-modelos — modelos de posição do dono incorporados ao desenho por compasso, com a variação humana (Rush)
-- **Início**: 2026-12-19 14:05 (UTC) · **Última atualização**: 2026-12-19 14:30 (UTC)
+- **Início**: 2026-12-19 17:59 (UTC) · **Última atualização**: 2026-12-19 18:00 (UTC)
 - **Repositórios**: app-music (`main` local, integração `9fb0ca9`) · **Branches**: `claude/compasso-por-compasso-modelos` (integrada e removida) · **Worktrees**: nenhum
 - **Entregue**: revisão 2 de `docs/insights/2026-12-19-compasso-por-compasso-desenho.md` com os modelos do dono (6/8 bumbo 1 e caixa 4; 3/4 bumbo 1 e caixa 1, 2, 3; 4/4 bumbo 1 e caixa 3). Achado: no 4/4 e no 6/8 dele o acento é igual em fração do compasso, então só a subdivisão separa e só ataques fora de 0 e 1/2 trazem evidência. Variação proposital tratada por evidência que soma, abstenção e critério de cobertura. Só documento; motor intocado.
 - **Aberto**: o dono aprovar as variantes admitidas, o critério de perdas = 0 e a cobertura mínima; depois implementar `tools/experimento_compasso_por_compasso.py`. **Esta entrega não foi enviada ao remote.** O checkout principal ficou na branch `opencode/importar-export-xlsx` (outra sessão), intocado.
 - **Status**: concluído · **PRs**: nenhum.
 
 ### agente/compasso-por-compasso-desenho — desenho do experimento por compasso (bumbo/caixa nas posições esperadas, dois níveis de pulso)
-- **Início**: 2026-12-19 13:20 (UTC) · **Última atualização**: 2026-12-19 13:40 (UTC)
+- **Início**: 2026-12-19 17:43 (UTC) · **Última atualização**: 2026-12-19 17:44 (UTC)
 - **Repositórios**: app-music (`main` local) · **Branches**: `claude/compasso-por-compasso-desenho` (integrada e removida) · **Worktrees**: nenhum
 - **Entregue**: `docs/insights/2026-12-19-compasso-por-compasso-desenho.md` (só desenho, sem código): cartão × grade em disputa pelos ataques, encaixe e acento em fração do compasso calibrados contra nula, etapa 0 no Harmonix, critério de aceite fixado. Achado de premissa: o rastreador de pulso marca perto de uma colcheia (0,30–0,36 s em todos os compassos).
 - **Aberto**: o dono corrigir os modelos de posição (seção 8 do desenho) antes de implementar. **Esta entrega não foi enviada ao remote.**
 - **Status**: concluído · **PRs**: nenhum.
 
 ### agente/compasso-subdivisao — experimento fora do motor: a subdivisão dos ataques (bumbo/caixa) como desempate entre cartão e grade
-- **Início**: 2026-12-19 12:30 (UTC) · **Última atualização**: 2026-12-19 13:10 (UTC)
+- **Início**: 2026-12-19 17:38 (UTC) · **Última atualização**: 2026-12-19 17:41 (UTC)
 - **Repositórios**: app-music (`main` local, integração `b3d9f6b`) · **Branches**: `claude/compasso-subdivisao` (integrada e removida) · **Worktrees**: nenhum
 - **Entregue**: `tools/experimento_subdivisao_compasso.py` (autoteste com mutações) e o insight com protocolo (commitado antes) e resultado: nenhuma das 5 características aceita; melhor AUC 0,77–0,79, mas não vira regra; "sempre binário" acerta 30/43 no desacordo; variante exploratória 32/43 com 2 perdas (pista). Motor intocado.
 - **Aberto**: decisão do dono sobre a versão por compasso (bumbo no tempo forte, caixa em posição esperada para 2/3/4/6 e dois níveis de pulso); as 4 ternárias que o cartão lê certo e a grade como binário (Desde os confins, Em Fervente acústico, Colossenses 1, Ele Vem). **Esta entrega não foi enviada ao remote.**
 - **Status**: concluído · **PRs**: nenhum.
 
 ### agente/compasso-fila-respondida — respostas do dono para a fila de escuta cruzadas com o motor
-- **Início**: 2026-12-19 11:50 (UTC) · **Última atualização**: 2026-12-19 12:05 (UTC)
+- **Início**: 2026-12-19 17:11 (UTC) · **Última atualização**: 2026-12-19 17:13 (UTC)
 - **Repositórios**: app-music (`main` local, integração `3d89c1d`) · **Branches**: `claude/compasso-fila-respondida` (integrada e removida) · **Worktrees**: nenhum
 - **Entregue**: 35 respostas no gabarito (63 faixas); onde cartão e grade discordam o cartão acerta a família em 26 e a grade em 9, troca da grade no cartão com saldo −13 (refutada); pareceres anteriores a favor da grade corrigidos nos insights, PENDING, CHANGELOG e CONCLUSION.
 - **Aberto**: regras de motor (grade só para confirmar; rebaixar "3/4 ambíguo" quando a grade é binária) só com A/B no golden e nas 63; `Ousado Amor` sem gabarito único; `Ele Vem Pra Te Salvar` sem resposta; músicas em 12/8. **Esta entrega não foi enviada ao remote.**
