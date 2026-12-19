@@ -1,11 +1,11 @@
-# Compasso declarado × motor atual: 26 músicas com gabarito e 3 sem (2026-12-19)
+# Compasso declarado × motor atual: 27 músicas com gabarito e 2 sem (2026-12-19)
 
 **Pergunta do dono:** validar as músicas já demarcadas, pesquisar as que não se sabe e confrontar com o motor atual. **Só medição:** `mir_engine` não foi tocado; o binário é o `mir` da `main` (`8248958`), `--json`.
 
 ## O que foi medido
 
-- **Conjuntos demarcados:** `~/Music/EstudoMetro` (9: 3 em 3/4, 3 em 6/8, 3 em 4/4, `lista.tsv`), `~/Music/GabaritoBennett` (8: 4 em 3/4, 4 em 6/8) e 4 hinos/louvores que o dono declarou em 2026-11-22 (`Me Derramar` e `Desde os confins da terra` em 6/8; `Crer e observar` e `Noite feliz` em 3/4). Mais 4 hinos que o dono **declarou com certeza em 2026-12-19**: `Firmeza`, `Sossegai`, `Morri na cruz por ti` e `Em Fervente Oração`, **todos em 3/4** (a web não achava o compasso deles). Mais `Teu Povo`, que o dono declarou **6/8 de memória, pela experiência ao vivo** (confiança menor: não ouviu a gravação agora). São **26** com gabarito.
-- **Sem gabarito (3):** `Ele Vem Pra Te Salvar` e `Ele Vem` (a web não resolveu; o dono só ouvindo) e `Ele é Exaltado`, em que só a pesquisa aponta 6/8 (PraiseCharts), sem confirmação do dono.
+- **Conjuntos demarcados:** `~/Music/EstudoMetro` (9: 3 em 3/4, 3 em 6/8, 3 em 4/4, `lista.tsv`), `~/Music/GabaritoBennett` (8: 4 em 3/4, 4 em 6/8) e 4 hinos/louvores que o dono declarou em 2026-11-22 (`Me Derramar` e `Desde os confins da terra` em 6/8; `Crer e observar` e `Noite feliz` em 3/4). Mais 4 hinos que o dono **declarou com certeza em 2026-12-19**: `Firmeza`, `Sossegai`, `Morri na cruz por ti` e `Em Fervente Oração`, **todos em 3/4** (a web não achava o compasso deles). Mais `Teu Povo`, que o dono declarou **6/8 de memória, pela experiência ao vivo** (confiança menor: não ouviu a gravação agora). Mais `Ele é Exaltado`, que o dono declarou **6/8 com certeza** (ouve desde os anos 90; a pesquisa na web já apontava 6/8, PraiseCharts, e a autoria é de Twila Paris). São **27** com gabarito.
+- **Sem gabarito (2):** `Ele Vem Pra Te Salvar` e `Ele Vem` (a web não resolveu; o dono só ouvindo).
 - **Pesquisa na web** (busca padrão; fontes de partitura/enciclopédia contam mais que site de cifra): confirmou `Mull of Kintyre` (3/4, Musicnotes), `We Are The Champions` (6/8 na maioria; bateria em 12/8), `Say Something` (12/8, Musicnotes; um arranjo diz 3/4), `He Is Exalted` (6/8, PraiseCharts) e **contrariou** o rótulo de `Delilah` (6/8, Wikipedia e Hooktheory, não 3/4). **Sem resposta** para `Binky`, `Since I've Been Loving You` (só um site diz 4/4, de transcrição de usuário) e para todos os hinos: a web trouxe número e melodia (Firmeza = THE SOLID ROCK; Morri na cruz = KENOSIS; Sossegai = nº 328; Em Fervente Oração = Harpa 577), **nunca o compasso**.
 
 ## Tabela
@@ -36,7 +36,7 @@
 | Ele Vem Pra Te Salvar | ? | sem gabarito; web sem resposta | 4/4 | 4 | Lê 4/4 a 82 bpm. |
 | Sossegai | 3/4 | **declarado pelo dono (2026-12-19), com certeza** | 4/4 | 6 | Lê 4/4: errado, e **sem declarar dúvida**. A grade lê 6: família certa. |
 | Morri na cruz por ti | 3/4 | **declarado pelo dono (2026-12-19), com certeza** | 3/4 (ambíguo) | 6 | Acerta o nome, mas com margem −0,29 (a pior do conjunto): acerto frágil. |
-| Ele é Exaltado | 6/8 | **PraiseCharts: 6/8 (He Is Exalted)**; a gravação é um pot-pourri | 4/4 | 3 | Lê 4/4: o erro de sempre (6/8 como 4/4). |
+| Ele é Exaltado | 6/8 | **declarado pelo dono (2026-12-19), com certeza**; a pesquisa (PraiseCharts) concorda; a gravação é um pot-pourri | 4/4 | 3 | Lê 4/4: o erro de sempre (6/8 como 4/4). A grade lê 3: família certa. |
 | Desde os confins da terra | 6/8 | declarado pelo dono (2026-11-22) | 3/4 · 6/8? | 4 | Cartão: família certa. Grade lê 4: errado. |
 | Ele Vem | ? | sem gabarito; web sem resposta | 3/4 · 6/8? | 4 | Família ternária oferecida; a grade lê 4. |
 | Crer e observar | 3/4 | declarado pelo dono (2026-11-22) | 3/4 (ambíguo) | 3 | Acerta o nome. |
@@ -48,8 +48,8 @@
 
 | medida | cartão (leitura do `compasso`) | `GradeRitmica` |
 |---|---|---|
-| família certa (binário × ternário), 26 com gabarito | **18/26** | **22/26** |
-| nome exato (`3/4`, `4/4`, `6/8`) | **9/26** (8 em 3/4 ou 4/4 e 1 em 6/8) | não dá nome |
+| família certa (binário × ternário), 27 com gabarito | **18/27** | **23/27** |
+| nome exato (`3/4`, `4/4`, `6/8`) | **9/27** (8 em 3/4 ou 4/4 e 1 em 6/8) | não dá nome |
 | *(antes dos 4 hinos: 21 músicas)* | *16/21* | *18/21* |
 | Harmonix (26, pop): nº de batidas exato | 15/26 | 24/26 |
 
@@ -57,10 +57,10 @@
 
 1. **O motor sabe se é ternário; não sabe o nome.** Em 13 das 21 que já estavam medidas ele oferece "3/4 · 6/8" (várias já com o nome 3/4 e a dúvida declarada) e o músico decide: é o desenho certo. Só o `Nothing Else Matters` sai com `6/8` e margem.
 2. **Três padrões de erro, sempre os mesmos.** (a) **6/8 contado em 2** (`House of the Rising Sun`, `We Are The Champions`, `Fallin'`): a pulsação pontuada está certa, o nome não sai; (b) **6/8 lido como 4/4** (`Ele é Exaltado`, `Delilah`): o 6/8 vira quaternário; (c) **4/4 lido como 2/4** (`Billie Jean`, `Another One Bites the Dust`, e 7 das 26 do Harmonix): erro de oitava do tempo, **sempre declarado ambíguo** pelo motor.
-3. **A grade erra menos que o cartão, mas não é melhor em tudo.** Trocando o cartão pela grade: ganha `House of the Rising Sun`, `Delilah`, `Fallin'`, `Sossegai` e `Em Fervente Oração` (ternários que o cartão lia binário); **perde** `Desde os confins da terra` (cartão ternário, grade 4). Saldo **+4 nas 26** (22 × 18) e +9 batidas exatas no Harmonix. **Os 4 hinos de 3/4 reforçaram a grade**: o cartão lê dois deles como binário (`Sossegai` em 4/4 sem dúvida declarada), a grade lê 6 nos quatro. Ainda assim **não é motivo para trocar sem A/B**: 26 músicas é pouco, a perda existe e a grade não dá nome. Decisão de motor.
+3. **A grade erra menos que o cartão, mas não é melhor em tudo.** Trocando o cartão pela grade: ganha `House of the Rising Sun`, `Delilah`, `Fallin'`, `Sossegai`, `Em Fervente Oração` e `Ele é Exaltado` (ternários que o cartão lia binário); **perde** `Desde os confins da terra` (cartão ternário, grade 4). Saldo **+5 nas 27** (23 × 18) e +9 batidas exatas no Harmonix. **Os 4 hinos de 3/4 reforçaram a grade**: o cartão lê dois deles como binário (`Sossegai` em 4/4 sem dúvida declarada), a grade lê 6 nos quatro. Ainda assim **não é motivo para trocar sem A/B**: 27 músicas é pouco, a perda existe e a grade não dá nome. Decisão de motor.
 4. **O gabarito também tem erro e lacuna.** `Delilah` está rotulada 3/4 e as fontes dizem 6/8: **fica como ambígua, aceitas as duas** (o dono pediu não insistir; as duas são ternárias, então a medição de família não muda). `Binky` e `Since I've Been Loving You` não têm confirmação externa: **não contam como acerto nem como erro** até alguém ouvir ou achar a partitura. O `Since I've Been Loving You` é um blues lento que muita gente conta em 12/8; o rótulo 6/8 e a leitura "3/4 · 6/8?" convivem.
-5. **Cinco hinos foram resolvidos pelo dono; dois seguem sem gabarito.** A web nunca achou o compasso de hino (só número e melodia); quem resolveu foi o dono, com certeza: `Firmeza`, `Sossegai`, `Morri na cruz por ti` e `Em Fervente Oração` são 3/4. `Teu Povo` o dono dá como 6/8, de memória ao vivo (confiança menor). Faltam `Ele Vem` e `Ele Vem Pra Te Salvar` (partitura ou o dono ouvindo), e `Ele é Exaltado` só tem a pesquisa (6/8). O motor sobre esses quatro **não pode ser chamado de erro** hoje.
-6. **O que vale fazer a seguir, em ordem:** (i) o dono adjudica as que faltam (`Ele Vem`, `Ele Vem Pra Te Salvar`, e confirma `Ele é Exaltado` e `Teu Povo`); (ii) com elas, o conjunto passa de 26 para 29 e a comparação cartão × grade fica menos frágil; (iii) só então rodar o A/B de usar a grade para desempatar 2 × 4 (e, no 6/8 contado em 2, propor o nome) no golden do Harmonix **e** neste conjunto, com a regra de **não perder nenhuma das que hoje acertam** (as 9 de nome exato e o `Desde os confins`).
+5. **Seis hinos foram resolvidos pelo dono; dois seguem sem gabarito.** A web nunca achou o compasso de hino (só número e melodia); quem resolveu foi o dono, com certeza: `Firmeza`, `Sossegai`, `Morri na cruz por ti` e `Em Fervente Oração` são 3/4. `Teu Povo` o dono dá como 6/8, de memória ao vivo (confiança menor). Faltam `Ele Vem` e `Ele Vem Pra Te Salvar` (partitura ou o dono ouvindo). `Ele é Exaltado` é 6/8, com certeza do dono (a pesquisa concordava). O motor sobre esses dois **não pode ser chamado de erro** hoje.
+6. **O que vale fazer a seguir, em ordem:** (i) o dono adjudica as que faltam (`Ele Vem`, `Ele Vem Pra Te Salvar`, e confirma `Teu Povo`); (ii) com elas, o conjunto passa de 27 para 29 e a comparação cartão × grade fica menos frágil; (iii) só então rodar o A/B de usar a grade para desempatar 2 × 4 (e, no 6/8 contado em 2, propor o nome) no golden do Harmonix **e** neste conjunto, com a regra de **não perder nenhuma das que hoje acertam** (as 9 de nome exato e o `Desde os confins`).
 
 ## Caso à parte: `Em Fervente Oração`, duas gravações, a mesma barra (hemíola 3/4 × 6/8)
 
@@ -84,7 +84,7 @@
 ## Limites
 
 - Duas gravações de uma obra não separam o motor da gravação: o resultado do `Em Fervente Oração` descreve estas duas execuções.
-- 26 músicas é amostra pequena; o Harmonix é quase todo 4/4 (22 de 26). Conjunto desequilibrado não prova nada sozinho (lição de 2026-11-24).
+- 27 músicas é amostra pequena; o Harmonix é quase todo 4/4 (22 de 26). Conjunto desequilibrado não prova nada sozinho (lição de 2026-11-24).
 - A busca na web não é uma fonte de gabarito: serve para contrariar um rótulo, não para criar um. Nenhum hino foi resolvido.
 - Os áudios são gravações de YouTube/clipes, não as partituras: um arranjo pode mudar o compasso da obra.
 - Medição do motor de uma execução; o motor é determinístico, mas o resultado vale só para esta versão.
