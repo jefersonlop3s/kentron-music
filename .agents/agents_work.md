@@ -27,14 +27,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### agente/compasso-fila-respondida — respostas do dono para a fila de escuta cruzadas com o motor
-- **Início**: 2026-12-19 11:50 (UTC) · **Última atualização**: 2026-12-19 11:50 (UTC)
-- **Repositórios**: app-music · **Branches**: `claude/compasso-fila-respondida` · **Worktrees**: `.claude/worktrees/compasso-fila-respondida`
-- **Demanda**: registrar as 35 respostas do dono (arquivo `~/Documents/2026-12-19-compasso-fila-de-escuta.tsv`) no gabarito, corrigir o que os insights diziam sobre a grade e fechar o A/B. `mir_engine` não é tocado.
-- **Paths sob edição**: `docs/insights/2026-12-19-compasso-*.md|tsv`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`.
-- **Status**: em andamento · **PRs**: nenhum.
-
 ## 🟢 Concluído recentemente
+
+### agente/compasso-fila-respondida — respostas do dono para a fila de escuta cruzadas com o motor
+- **Início**: 2026-12-19 11:50 (UTC) · **Última atualização**: 2026-12-19 12:05 (UTC)
+- **Repositórios**: app-music (`main` local, integração `3d89c1d`) · **Branches**: `claude/compasso-fila-respondida` (integrada e removida) · **Worktrees**: nenhum
+- **Entregue**: 35 respostas no gabarito (63 faixas); onde cartão e grade discordam o cartão acerta a família em 26 e a grade em 9, troca da grade no cartão com saldo −13 (refutada); pareceres anteriores a favor da grade corrigidos nos insights, PENDING, CHANGELOG e CONCLUSION.
+- **Aberto**: regras de motor (grade só para confirmar; rebaixar "3/4 ambíguo" quando a grade é binária) só com A/B no golden e nas 63; `Ousado Amor` sem gabarito único; `Ele Vem Pra Te Salvar` sem resposta; músicas em 12/8. **Esta entrega não foi enviada ao remote.**
+- **Status**: concluído · **PRs**: nenhum.
 
 ### agente/compasso-cruzar-gabarito — ferramenta que cruza as respostas do dono com o motor; flake do banda_ancora_test; prévia no Android
 - **Início**: 2026-12-19 11:13 (UTC) · **Última atualização**: 2026-12-19 11:37 (UTC)
