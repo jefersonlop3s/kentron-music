@@ -1,5 +1,9 @@
 # Conclusões · Kentron Music Hub
 
+## Encerramento do detalhe nylon×aço sem alterações (2026-12-19)
+
+**Status:** 🟢 **encerrado pelo dono; motor inalterado.** Após as medições de calibração e das notas de aço Yamaha, o dono decidiu **não alterar nada**: limiar 0,45, modelos e assets permanecem como estão. A taxonomia pública continua **violão** para nylon e aço (ADR-0019). O assunto de calibração/detalhe aço×nylon não é mais frente aberta; o material externo (2.076 notas de nylon em `~/Music/kentron-amostras/nylon_notas/` e 1.919 notas de aço Yamaha em `~/Music/kentron-amostras/aco_notas/`) fica arquivado fora do repositório.
+
 ## Notas de aço Yamaha extraídas e experimento de detalhe (2026-12-19)
 
 **Status:** 🟡 **material extraído; o experimento não resolveu o detalhe nylon×aço.** 41 gravações solo Yamaha de aço de `validacao-violaos/violao_aco/` geraram **1.919 WAVs** `aco_<NOTA>_<seq>.wav` (31 notas) em `~/Music/kentron-amostras/aco_notas/`, com tabela/resumo e features de corte (1.968 linhas) e no contexto do original (1.919 linhas). Treino de detalhe aço×nylon (GB 200/depth3) OOF em 5 partições: **cortes** pioram o pior máximo de aço (q25 0,765×0,706; median 0,925×0,903; mean 0,774×0,756) e **onsets no original** reduzem o máximo (q25 0,493) mas derrubam a Ana externa (4/15×9/15 em 0,45); pesos das linhas extras 0,1–2,0 não encontraram regra com zero FP robusto e recall externo ≥ base. **Limiar 0,45 e assets mantidos.** Scripts/dados externos em `~/Music/kentron-amostras/aco_notas/`. Detalhe no [insight](insights/2026-12-19-notas-de-aco-yamaha-extraidas.md).

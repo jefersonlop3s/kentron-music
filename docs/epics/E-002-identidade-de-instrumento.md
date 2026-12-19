@@ -196,7 +196,9 @@ Esse material é **decisivo**, e por três razões que **nenhum** material anter
 > Yamaha; treinar com cortes de aço piorou o limiar (0,765×0,706) e treinar com
 > onsets no contexto do original melhorou o máximo (0,493) mas derrubou a Ana
 > externa (4/15×9/15 em 0,45); nenhuma combinação com pesos 0,1–2,0 venceu a
-> base. Ver
+> base. **Encerrado pelo dono em 2026-12-19:** sem alterações; motor/limiar 0,45
+> e assets intactos, nylon e aço seguem **violão** na taxonomia pública
+> (ADR-0019). Ver
 > [notas de nylon](../insights/2026-12-18-notas-nylon-extraidas.md) e
 > [validação nos originais](../insights/2026-12-18-validacao-do-retreino-nylon-nos-arquivos-originais.md).
 
