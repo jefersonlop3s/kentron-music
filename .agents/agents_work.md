@@ -27,6 +27,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### agente/compasso-subdivisao — experimento fora do motor: a subdivisão dos ataques (bumbo/caixa) como desempate entre cartão e grade
+- **Início**: 2026-12-19 12:30 (UTC) · **Última atualização**: 2026-12-19 12:30 (UTC)
+- **Repositórios**: app-music · **Branches**: `claude/compasso-subdivisao` · **Worktrees**: `.claude/worktrees/compasso-subdivisao`
+- **Demanda**: ideia do dono (um contraria o outro: o "e" binário contra a tercina, caixa × bumbo, pulso pontuado). Ferramenta que lê só os relatórios `mir --json`, protocolo escrito ANTES do resultado, validação cruzada por artista e holdout no Harmonix. `mir_engine` não é tocado.
+- **Paths sob edição**: `tools/experimento_subdivisao_compasso.py`, `docs/insights/2026-12-19-compasso-subdivisao-*.md`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`.
+- **Status**: em andamento · **PRs**: nenhum.
+
 ## 🟢 Concluído recentemente
 
 ### agente/compasso-fila-respondida — respostas do dono para a fila de escuta cruzadas com o motor
