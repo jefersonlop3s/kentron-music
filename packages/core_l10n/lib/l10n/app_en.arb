@@ -1914,5 +1914,89 @@
       }
     }
   },
-  "revisaoGeradaAoLado": "Generated chart kept beside yours, which stays in use."
+  "revisaoGeradaAoLado": "Generated chart kept beside yours, which stays in use.",
+  "exportImportarTitulo": "Import spreadsheet (.xlsx)",
+  "exportImportarDetalhe": "Repertoire exported from the current app (.xlsx)",
+  "exportImportarAjuda": "Choose the .xlsx export from the current app. The preview shows what will be imported; existing works, repeated rows and invalid values are left out. Nothing is written before you confirm.",
+  "exportImportarEscolher": "Choose spreadsheet",
+  "exportImportarNenhuma": "No spreadsheet chosen",
+  "exportImportarLidas": "Rows read: {n}",
+  "@exportImportarLidas": {
+    "placeholders": {
+      "n": {"type": "int"}
+    }
+  },
+  "exportImportarNovas": "To import: {n}",
+  "@exportImportarNovas": {
+    "placeholders": {
+      "n": {"type": "int"}
+    }
+  },
+  "exportImportarExistentes": "Already in the library: {n}",
+  "@exportImportarExistentes": {
+    "placeholders": {
+      "n": {"type": "int"}
+    }
+  },
+  "exportImportarDuplicadas": "Repeated in the file: {n}",
+  "@exportImportarDuplicadas": {
+    "placeholders": {
+      "n": {"type": "int"}
+    }
+  },
+  "exportImportarInvalidas": "Invalid (no name): {n}",
+  "@exportImportarInvalidas": {
+    "placeholders": {
+      "n": {"type": "int"}
+    }
+  },
+  "exportImportarIgnorados": "Ignored fields — BPM: {bpm} · duration: {duracao} · key: {tom}",
+  "@exportImportarIgnorados": {
+    "placeholders": {
+      "bpm": {"type": "int"},
+      "duracao": {"type": "int"},
+      "tom": {"type": "int"}
+    }
+  },
+  "exportImportarLinks": "Links — YouTube: {youtube} · Deezer: {deezer} · Spotify: {spotify} · ignored: {outros}",
+  "@exportImportarLinks": {
+    "placeholders": {
+      "youtube": {"type": "int"},
+      "deezer": {"type": "int"},
+      "spotify": {"type": "int"},
+      "outros": {"type": "int"}
+    }
+  },
+  "exportImportarPrevia": "Works that will be imported",
+  "exportImportarAcao": "Import ({n})",
+  "@exportImportarAcao": {
+    "placeholders": {
+      "n": {"type": "int"}
+    }
+  },
+  "exportImportarImportando": "Importing…",
+  "exportImportarSemNovas": "No new works to import.",
+  "exportImportarConfirmarTitulo": "Confirm import",
+  "exportImportarConfirmarCorpo": "{n} works will be created in the local Library. Existing works and repeated rows are not changed.",
+  "@exportImportarConfirmarCorpo": {
+    "placeholders": {
+      "n": {"type": "int"}
+    }
+  },
+  "exportImportarConfirmarAcao": "Import",
+  "exportImportarResumo": "Imported: {ok} · Failures: {falhas}",
+  "@exportImportarResumo": {
+    "placeholders": {
+      "ok": {"type": "int"},
+      "falhas": {"type": "int"}
+    }
+  },
+  "exportImportarErros": "Failures while saving",
+  "exportImportarFalhou": "Could not import the spreadsheet",
+  "exportImportarBpm": "{n} BPM",
+  "@exportImportarBpm": {
+    "placeholders": {
+      "n": {"type": "String"}
+    }
+  }
 }

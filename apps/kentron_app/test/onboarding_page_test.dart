@@ -36,6 +36,7 @@ OnboardingPage _pagina({
   })?
   salvarCifra,
   Widget Function()? abrirImportarAudio,
+  Widget Function()? abrirImportarExport,
   Widget Function()? abrirNovoEvento,
 }) => OnboardingPage(
   diretorioBase: '/tmp/kentron-onboarding-teste',
@@ -65,6 +66,7 @@ OnboardingPage _pagina({
         required String fonte,
       }) async => resultadoDaPrimeira(id),
   abrirImportarAudio: abrirImportarAudio,
+  abrirImportarExport: abrirImportarExport,
   abrirNovoEvento: abrirNovoEvento,
 );
 
@@ -231,6 +233,27 @@ void main() {
     expect(salvas.single.id, 'santo-2');
     expect(salvas.single.origem, OrigemDaCifra.arquivo);
     expect(find.text('Santo importada.'), findsOneWidget);
+  });
+
+  testWidgets('abre o importador do export .xlsx no passo de importar', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(
+        _pagina(
+          abrirImportarExport: () => Scaffold(
+            appBar: AppBar(),
+            body: const Text('importar export fake'),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('onboarding-primario')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('onboarding-importar-export')));
+    await tester.pumpAndSettle();
+    expect(find.text('importar export fake'), findsOneWidget);
   });
 
   testWidgets('o onboarding fala os três idiomas', (tester) async {

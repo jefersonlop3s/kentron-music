@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/main.dart';
+import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/library_page.dart';
 import 'package:kentron_app/src/stage/song_reader_page.dart';
@@ -146,5 +147,35 @@ void main() {
     await montar(tester, const <SongSummary>[]);
 
     expect(find.byType(NavigationBar), findsNothing);
+  });
+
+  testWidgets('o "+" abre o importador do export .xlsx', (tester) async {
+    tester.view.physicalSize = const Size(800, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      KentronApp(
+        locale: const Locale('pt'),
+        home: LibraryPage(
+          listar: ({required String baseDir}) async => const <SongSummary>[],
+          abrirImportarExport: () => Scaffold(
+            appBar: AppBar(),
+            body: const Text('importar export fake'),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(KentronAppBar),
+        matching: find.byIcon(Icons.add),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Importar planilha (.xlsx)'), findsOneWidget);
+    await tester.tap(find.text('Importar planilha (.xlsx)'));
+    await tester.pumpAndSettle();
+    expect(find.text('importar export fake'), findsOneWidget);
   });
 }
