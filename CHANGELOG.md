@@ -1,4 +1,8 @@
 # Changelog
+## [docs] ADR-0059 (proposta): sondagem e validação de mudanças na leitura de compasso (2026-12-19)
+
+Protocolo para a frente do compasso, a pedido do dono: sondagem × validação, livro de sondagens (criado, com as oito medições desta frente), pré-registro verificável pelo `git log`, orçamento do gabarito (63 faixas já não são cegas; aceite exige faixas novas ouvidas pelo dono), etapa 0 com parada obrigatória, perdas = 0 antes de tocar o motor e desvio só autorizado pelo dono. **Proposta: não vale até o dono aceitar**; três pontos em aberto. Nenhum código nem motor alterado.
+
 ## [fix] Importador `.xlsx`: seletor nativo do Android exercitado no aparelho físico e slug acentuado transliterado (2026-12-19)
 
 No motorola edge 50 neo (Android 16/API 36, sem fio): APK debug regular, `.xlsx` sintético em `Download`, fluxo real Biblioteca → “+” → Importar planilha (.xlsx) → Escolher planilha → DocumentsUI → arquivo; prévia 2/2, confirmação **Importadas: 2 · Falhas: 0**, Biblioteca com 2 obras e persistência após fechar/reabrir; app desinstalado e arquivo removido depois. **Correção achada:** `slugDeCifra` translitera acentos como o `slug_do_titulo` do núcleo (`Canção do Seletor` → `cancao-do-seletor`, antes `can-o-do-seletor`), com teste novo em `importar_export_test.dart`. Testes de importação/onboarding verdes; app **1042 verdes (6 pulados)** e `flutter analyze` limpo. O teste de integração automatizado segue com o caminho `.xlsx` injetado; o fluxo SAF foi manual.
