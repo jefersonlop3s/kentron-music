@@ -27,6 +27,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### opencode/fumaca-android-fisico — teste de fumaça/plataforma do app no aparelho físico (motorola edge 50 neo, Android 16)
+- **Início**: 2026-12-19 18:52 (UTC) · **Última atualização**: 2026-12-19 18:52 (UTC)
+- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/fumaca-android-fisico` · **Worktrees**: nenhum
+- **Demanda**: dono autorizou ("prossiga") rodar a suíte de integração de plataforma no smartphone físico e depois a limpeza curta da F8.2.
+- **Paths sob edição**: `apps/kentron_app/integration_test/` (correções que a prova exigir) e, **depois do merge da sessão `compasso-caixa-diagnostico`**, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md` (mesmos paths; evitado enquanto ela está em andamento).
+- **Status**: em andamento · **PRs**: nenhum.
+
 ### agente/compasso-caixa-diagnostico — por que a etapa 0 reprovou: medições do detector de caixa no Harmonix
 - **Início**: 2026-12-19 18:49 (UTC) · **Última atualização**: 2026-12-19 18:49 (UTC)
 - **Repositórios**: app-music · **Branches**: `claude/compasso-caixa-diagnostico` · **Worktrees**: `.claude/worktrees/compasso-caixa-diagnostico`
