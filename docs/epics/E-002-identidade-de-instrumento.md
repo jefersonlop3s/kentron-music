@@ -182,7 +182,11 @@ Esse material é **decisivo**, e por três razões que **nenhum** material anter
 > treinado nos cortes **não transfere** (nylon 4/30 grupos; 80,00% no 4-class);
 > o OOF direto sobre features do arquivo inteiro fica em 92,14% (50) / 93,57%
 > (55), nylon 28/30 e 29/30 — features em
-> `~/Music/kentron-amostras/validacao-originais/`. Nenhum asset trocado. Ver
+> `~/Music/kentron-amostras/validacao-originais/`. **Candidato ONNX (2026-12-18):**
+> treinado/exportado no pipeline do arquivo inteiro e validado no formato do app;
+> não adotado (público OOF 136/140 × 134/140 do atual, mas 5 falsos `nylon` em
+> aço, detalhe validação 9/14 × 14/14 e externo Ana 6/15 × 7/15). Nenhum asset
+> trocado. Ver
 > [notas de nylon](../insights/2026-12-18-notas-nylon-extraidas.md) e
 > [validação nos originais](../insights/2026-12-18-validacao-do-retreino-nylon-nos-arquivos-originais.md).
 

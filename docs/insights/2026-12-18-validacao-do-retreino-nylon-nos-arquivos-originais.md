@@ -29,3 +29,24 @@ Os cortes de nylon não são a mesma distribuição do arquivo inteiro no pipeli
 - **Não adotar** o retreino dos cortes nem o bloco de resíduo: 55 vs 50 nos originais muda só 1 grupo (129→131, nylon 28/30→29/30; nota +1,17 p.p.) e piora o binário/notas frente ao ONNX atual; é sinal pequeno para uma única partição de 5 folds.
 - O ONNX atual **não pode ser comparado como OOF** nesta tabela (pode ter visto essas fontes no treino de 2026-12-13); seus 87,14%/24-30 servem só de diagnóstico.
 - O caminho correto de qualquer retreino é: usar `tabela_e002_originais.tsv` (features do pipeline do app sobre o arquivo inteiro), treinar/exportar modelo com o mesmo protocolo OOF por grupo, validar no formato do app (gate de mix/registro, `agregar_com_gate`, calibração) e só então trocar assets com auditoria. A tabela e o script ficam fora do repo.
+
+
+## Candidato ONNX no pipeline do arquivo inteiro (2026-12-18)
+
+Depois da falha de transferência, foi treinado/exportado um **candidato ONNX** com a receita do app sobre `tabela_e002_originais.tsv` (50 features): 4-class = RF 80, `max_depth=12`, `min_samples_leaf=5`, `StandardScaler` global, `sample_weight=1/(classe×oitava)`; binário piano×corda = RF 120, `min_samples_leaf=1`, mesmo scaler/peso. ONNX gerado com `Scaler → TreeEnsembleClassifier`, entrada `raw_features [None,50]`, saída `probabilities` (paridade sklearn×ONNX ~2e-7), em modelos por fold OOF (`fold0..4`), final e `sem_ana` (treinado sem os 15 grupos Ana). Arquivos/scripts/avaliações em `~/Music/kentron-amostras/candidato-nylon/`.
+
+Validação no **formato exato do app** (`notas_isoladas` + features + gate 55 Hz + `agregar_com_gate` + pública 0,50/0,45 + caixa do DI), por grupo:
+
+| métrica | candidato OOF (140) | ONNX atual (diagnóstico, 140) |
+|---|---:|---:|
+| público correto | **136/140 (97,14%)** | 134/140 (95,71%) |
+| erros públicos | 1 nylon→piano · 2 piano→violão · 1 elétrica→indefinido | 2 aço→indefinido · 3 elétrica→indefinido · 1 elétrica→piano |
+| detalhe nylon correto | **23/30** (7 absteve) | 22/30 (8 absteve) |
+| falso detalhe nylon em aço | **5** | **0** |
+| detalhe nylon por origem | validação 9/14 · Ana 13/15 · Ilona 1/1 | validação 14/14 · Ana 7/15 · Ilona 1/1 |
+| 4-class grupo (Python OOF) | 92,14% (129/140; nylon 28/30) | 87,14% (122/140; nylon 24/30; não OOF) |
+| binário grupo (Python) | 97,86% (137/140) | 99,29% (139/140; não OOF) |
+
+**Teste externo estrito (Ana, 15 grupos, treino sem nenhum deles):** candidato no app **14/15 público** (1 piano) e detalhe nylon **6/15** (2→aço detalhe, 7 abstêm); ONNX atual **15/15 público** e detalhe nylon **7/15** (8 abstêm). O candidato não supera o atual no único conjunto externo limpo.
+
+**Decisão: não adotar o candidato; assets do app inalterados.** O público sobe 2 grupos no OOF, mas ganha 5 falsos `nylon` no detalhe em aço, perde detalhe na validação (14/14 → 9/14), piora o externo Ana e o binário; a calibração pública (`W/B` fixos) não foi refeita para o candidato. Antes de qualquer troca de asset seria preciso outro candidato com detalhe nylon×aço sem falsos positivos em aço, binário ≥ atual, calibração refeita e validação externa; a tabela/ONNX ficam como material de trabalho fora do repo.
