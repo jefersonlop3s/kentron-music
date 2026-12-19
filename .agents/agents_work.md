@@ -29,6 +29,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🟢 Concluído recentemente
 
+### opencode/f8-2-onboarding-mock — F8.2 parcial: onboarding sai do mock da prévia
+- **Início**: 2026-12-19 19:19 (UTC) · **Última atualização**: 2026-12-19 19:19 (UTC)
+- **Repositórios**: app-music (`main` local, integração `487cce0`) · **Branches**: `opencode/f8-2-onboarding-mock` (fast-forward e removida) · **Worktrees**: nenhum
+- **Demanda**: prosseguir com a limpeza curta da F8.2 (onboarding já tem tela real desde 2026-12-18).
+- **Entregue**: `487cce0` removeu `preview/screens/onboarding_screen.dart`; `PreviewRoot` abre direto no `PreviewShell` de 5 abas; galeria renumerada para as 5 famílias restantes e lista `Onboarding` em “Já no app, com dado real”; `SettingsScreen` perdeu o callback de reabrir onboarding mock e o botão avisa que o fluxo real já existe; 19 chaves ARB órfãs removidas em pt/en/es; README e E-004/PENDING/CONCLUSION/CHANGELOG atualizados. **Provas:** `preview_test.dart` 9 verdes, app **1041 verdes (6 pulados)**, `flutter analyze`, `check_arb`, `verificar_l10n --tudo` e `verificar_refs` limpos.
+- **Aberto**: F8.2 segue aberta só pelas famílias que dependem de E-006/R3 (banda, palco, workstation, FOH, Ajustes parciais). **Esta entrega não foi enviada ao remote.**
+- **Status**: concluído · **PRs**: nenhum.
+
 ### opencode/fumaca-android-fisico — teste de fumaça/plataforma do app no aparelho físico (motorola edge 50 neo, Android 16)
 - **Início**: 2026-12-19 18:52 (UTC) · **Última atualização**: 2026-12-19 19:15 (UTC)
 - **Repositórios**: app-music (`main` local, integração `c941775`) · **Branches**: `opencode/fumaca-android-fisico` (fast-forward e removida) · **Worktrees**: nenhum
