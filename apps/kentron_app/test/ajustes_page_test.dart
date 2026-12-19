@@ -128,7 +128,9 @@ void main() {
   testWidgets('Importar e Backup moram em Ajustes, não na navegação de topo', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(800, 1600);
+    tester.view.physicalSize = const Size(800, 2600);
+    // A lista de Ajustes é preguiçosa: cada seção nova a alonga, e "Acesso rápido"
+    // fica no fim. A altura acompanha, senão o teste mede a rolagem, não a tela.
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final controle = ControleDeIdioma(const Locale('pt'), salvar: (_) async {});

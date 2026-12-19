@@ -590,6 +590,20 @@
       }
     }
   },
+  "ajustesCompassoTitulo": "Compás",
+  "ajustesCompassoRegistrar": "Guardar mis elecciones de compás",
+  "ajustesCompassoRegistrarAjuda": "Cuando el motor no decide y tú eliges, el dispositivo anota lo que el motor leyó y lo que elegiste, para calibrar el análisis. Se queda solo en este dispositivo, sin el nombre del archivo, y puedes borrarlo.",
+  "ajustesCompassoQuantas": "{n, plural, =0{Ninguna elección guardada} =1{1 elección guardada} other{{n} elecciones guardadas}}",
+  "@ajustesCompassoQuantas": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "ajustesCompassoApagar": "Borrar lo guardado",
+  "ajustesCompassoApagado": "Elecciones borradas.",
+  "ajustesCompassoFalhou": "No se pudo guardar la opción",
   "erroDetalhesTecnicos": "Detalles técnicos",
   "ajustesSobre": "Acerca de",
   "ajustesVersao": "Versión",

@@ -44,6 +44,9 @@ ResumoAnalise _resumo({
   bpm: 128.5,
   compasso: CompassoResumo(
     alternativas: alternativas,
+    margem: 0,
+    confianca: 0,
+    margemDobra: 0,
     batidas: batidas,
     nomeSugerido: batidas == 0 ? null : '4/4',
     compassoS: 1.9,
@@ -148,6 +151,8 @@ Widget _app({
   Future<String?> Function()? escolherPesos,
   Future<PesosInfo> Function(String)? instalarPesos,
   Future<MemoriaParaSeparar> Function()? diagnosticoMemoria,
+  Future<void> Function(ResumoAnalise, String, {required bool viuOMotor})?
+  registrarCompasso,
   Future<List<ModeloWhisper>> Function()? modelosWhisper,
   Future<String?> Function()? carregarModelo,
   Future<void> Function(String?)? salvarModelo,
@@ -234,6 +239,9 @@ Widget _app({
           core: 'falso',
           temGravacao: true,
         ),
+    // Hermético: o gravador real leria o `ajustes.json` da pasta do usuário.
+    registrarCompasso:
+        registrarCompasso ?? (_, _, {required bool viuOMotor}) async {},
     separar: separar ?? (_) async => throw StateError('separar não injetado'),
     avaliarVoz:
         avaliarVoz ??
@@ -847,6 +855,9 @@ void main() {
                   bpm: 90,
                   compasso: const CompassoResumo(
                     alternativas: <String>[],
+                    margem: 0,
+                    confianca: 0,
+                    margemDobra: 0,
                     batidas: 4,
                     nomeSugerido: '4/4',
                     compassoS: 2.6,
@@ -993,6 +1004,9 @@ void main() {
       bpm: 128.5,
       compasso: const CompassoResumo(
         alternativas: <String>[],
+        margem: 0,
+        confianca: 0,
+        margemDobra: 0,
         batidas: 4,
         nomeSugerido: '4/4',
         compassoS: 1.9,
@@ -1904,6 +1918,142 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(pedidos, <String?>['6/8']);
+    });
+
+    group('o registro do par motor × escolha', () {
+      Future<
+        ({
+          List<({ResumoAnalise resumo, String escolha, bool viu})> registros,
+          List<String?> pedidos,
+        })
+      >
+      abrirComRegistro(
+        WidgetTester tester, {
+        required ResumoAnalise resumo,
+        Future<void> Function(ResumoAnalise, String, {required bool viuOMotor})?
+        falhar,
+      }) async {
+        tester.view.physicalSize = const Size(1200, 4000);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+        final registros = <({ResumoAnalise resumo, String escolha, bool viu})>[];
+        final pedidos = <String?>[];
+        await tester.pumpWidget(
+          _app(
+            escolher: () async => '/tmp/x.wav',
+            analisar: (_) => Stream<ProgressoAnalise>.fromIterable(
+              <ProgressoAnalise>[_concluido(resumo: resumo)],
+            ),
+            registrarCompasso:
+                falhar ??
+                (r, escolha, {required bool viuOMotor}) async {
+                  registros.add((resumo: r, escolha: escolha, viu: viuOMotor));
+                },
+            cifraComGrade:
+                (
+                  caminho,
+                  letra,
+                  titulo, {
+                  compasso,
+                  List<PalavraTempo> palavras = const <PalavraTempo>[],
+                }) async {
+                  pedidos.add(compasso);
+                  return '{title: Teste}\n[C]Santo, [G]santo';
+                },
+            lerCifra: (_) async => const SongDetail(
+              title: 'Teste',
+              key: 'C',
+              artist: null,
+              sections: <SongSection>[],
+              core: 'falso',
+            ),
+          ),
+        );
+        await tester.tap(find.text('Escolher arquivo de áudio'));
+        await tester.pumpAndSettle();
+        return (registros: registros, pedidos: pedidos);
+      }
+
+      Future<void> gerar(WidgetTester tester) async {
+        await tester.enterText(find.byType(TextField).at(0), 'Santo santo');
+        await tester.tap(find.text('Ver cifra com grade'));
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('escolher num chip registra o que o motor MOSTROU, e que o '
+          'músico viu o motor', (tester) async {
+        final r = await abrirComRegistro(tester, resumo: empate());
+        await tester.tap(find.byKey(const Key('compasso-alternativa-6/8')));
+        await tester.pumpAndSettle();
+        await gerar(tester);
+
+        expect(r.registros, hasLength(1));
+        expect(r.registros.single.escolha, '6/8');
+        expect(r.registros.single.viu, isTrue);
+        // O resumo é o da análise (o que a tela mostrou), não o forçado: o
+        // motor não decidiu e a escolha dele não o reescreve.
+        expect(r.registros.single.resumo.compasso.batidas, 0);
+        expect(r.registros.single.resumo.compasso.nomeSugerido, isNull);
+        expect(r.registros.single.resumo.compasso.alternativas, <String>[
+          '3/4',
+          '6/8',
+        ]);
+      });
+
+      testWidgets('escolher no seletor da etapa do arquivo registra que o '
+          'músico NÃO tinha visto o motor', (tester) async {
+        final r = await abrirComRegistro(tester, resumo: empate());
+        await tester.tap(find.text('automático'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('4/4').last);
+        await tester.pumpAndSettle();
+        await gerar(tester);
+
+        expect(r.registros.single.escolha, '4/4');
+        expect(r.registros.single.viu, isFalse);
+      });
+
+      testWidgets('trocar do chip para o seletor deixa de contar como '
+          '"viu o motor"', (tester) async {
+        final r = await abrirComRegistro(tester, resumo: empate());
+        await tester.tap(find.byKey(const Key('compasso-alternativa-6/8')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byType(DropdownButton<String?>));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('3/4').last);
+        await tester.pumpAndSettle();
+        await gerar(tester);
+
+        expect(r.registros.single.escolha, '3/4');
+        expect(r.registros.single.viu, isFalse);
+      });
+
+      testWidgets('sem escolha (automático) não há o que registrar', (
+        tester,
+      ) async {
+        final r = await abrirComRegistro(tester, resumo: empate());
+        await gerar(tester);
+
+        expect(r.pedidos, <String?>[null]);
+        expect(r.registros, isEmpty);
+      });
+
+      testWidgets('se registrar falha, a cifra sai do mesmo jeito', (
+        tester,
+      ) async {
+        final r = await abrirComRegistro(
+          tester,
+          resumo: empate(),
+          falhar: (_, _, {required bool viuOMotor}) async =>
+              throw StateError('disco cheio'),
+        );
+        await tester.tap(find.byKey(const Key('compasso-alternativa-6/8')));
+        await tester.pumpAndSettle();
+        await gerar(tester);
+
+        expect(r.pedidos, <String?>['6/8']);
+        expect(tester.takeException(), isNull);
+      });
     });
 
     testWidgets('um compasso do seletor que não é alternativa do motor não '

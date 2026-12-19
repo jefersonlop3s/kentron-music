@@ -47,6 +47,19 @@ pub struct CompassoResumo {
     /// salva antes deste campo continua abrindo, com a lista vazia.
     #[serde(default)]
     pub alternativas: Vec<String>,
+    /// Distância da leitura vencedora para a segunda (`Compasso::margem`): baixa
+    /// é decisão frágil. É o número que o `confiavel` (booleano) esconde, e o que
+    /// o registro local das escolhas do músico precisa para calibrar a confiança.
+    /// `serde(default)`: análise salva antes do campo abre com 0.
+    #[serde(default)]
+    pub margem: f32,
+    /// Acento médio no tempo 1 menos o dos outros tempos (`Compasso::confianca`).
+    #[serde(default)]
+    pub confianca: f32,
+    /// `|A(T/2) - A(T/3)|` (`Compasso::margem_dobra`): o quanto a dobra decide
+    /// entre `3/4` e `6/8`. Margem fina é abstenção disfarçada.
+    #[serde(default)]
+    pub margem_dobra: f32,
 }
 
 /// Um trecho sem acorde por abstenção do motor (solo/breakdown sem suporte
@@ -588,6 +601,9 @@ fn resumo_de_analise(
             aviso_de_nivel: compasso.aviso_de_nivel.clone(),
             nivel_ambiguo_batidas: compasso.nivel_ambiguo_batidas.map(u32::from),
             alternativas: compasso.leitura.alternativas.clone(),
+            margem: compasso.margem,
+            confianca: compasso.confianca,
+            margem_dobra: compasso.margem_dobra,
         },
         tonalidade: TonalidadeResumo {
             nome: tonalidade.rotulo().to_owned(),
@@ -5448,6 +5464,9 @@ mod tests {
                 aviso_de_nivel: None,
                 nivel_ambiguo_batidas: None,
                 alternativas: Vec::new(),
+                margem: 0.0,
+                confianca: 0.0,
+                margem_dobra: 0.0,
             },
             tonalidade: TonalidadeResumo {
                 nome: "D".to_owned(),
@@ -7552,8 +7571,15 @@ mod tests {
         let decodificado = mir_engine::decode::abrir(&audio).expect("abrir");
         let mut relatorio = mir_engine::analyze(&decodificado, &mir_engine::Opts::default());
         relatorio.compasso.leitura.alternativas = vec!["3/4".to_owned(), "6/8".to_owned()];
+        relatorio.compasso.margem = 0.031;
+        relatorio.compasso.confianca = 0.42;
+        relatorio.compasso.margem_dobra = 0.017;
         let resumo = resumo_de_analise(&relatorio, "h".repeat(64), decodificado.metadados);
         assert_eq!(resumo.compasso.alternativas, ["3/4", "6/8"]);
+        // Os números que o `confiavel` esconde, como o motor os mediu.
+        assert!((resumo.compasso.margem - 0.031).abs() < 1e-6);
+        assert!((resumo.compasso.confianca - 0.42).abs() < 1e-6);
+        assert!((resumo.compasso.margem_dobra - 0.017).abs() < 1e-6);
 
         relatorio.compasso.leitura.alternativas = Vec::new();
         let sem = resumo_de_analise(&relatorio, "h".repeat(64), std::collections::HashMap::new());
@@ -7587,16 +7613,21 @@ mod tests {
             .pointer_mut("/resumo/compasso")
             .and_then(serde_json::Value::as_object_mut)
             .expect("o resumo guarda o compasso");
-        assert!(
-            compasso.remove("alternativas").is_some(),
-            "o campo novo é gravado quando existe"
-        );
+        for campo in ["alternativas", "margem", "confianca", "margem_dobra"] {
+            assert!(
+                compasso.remove(campo).is_some(),
+                "o campo `{campo}` é gravado quando existe"
+            );
+        }
         std::fs::write(&arquivo, json.to_string()).expect("regravar sem o campo");
 
         let lida = ler_analise(scratch.base_dir(), resumo.hash_entrada)
             .expect("uma análise de antes do campo tem de abrir")
             .expect("há análise salva");
         assert!(lida.resumo.compasso.alternativas.is_empty());
+        assert!(lida.resumo.compasso.margem.abs() < f32::EPSILON);
+        assert!(lida.resumo.compasso.confianca.abs() < f32::EPSILON);
+        assert!(lida.resumo.compasso.margem_dobra.abs() < f32::EPSILON);
     }
 
     #[test]

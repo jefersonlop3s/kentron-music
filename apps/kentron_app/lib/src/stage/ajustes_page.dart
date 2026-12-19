@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:core_l10n/core_l10n.dart';
 import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/design/kentron_widgets.dart';
@@ -9,6 +10,7 @@ import 'package:kentron_app/src/stage/grafia.dart';
 import 'package:kentron_app/src/stage/idioma.dart';
 import 'package:kentron_app/src/stage/sistemas_de_notacao.dart';
 import 'package:kentron_app/src/stage/menu_principal.dart';
+import 'package:kentron_app/src/stage/registro_de_compasso.dart';
 import 'dart:io' show Platform;
 
 import 'package:material_ui/material_ui.dart';
@@ -58,9 +60,14 @@ class _AjustesPageState extends State<AjustesPage> {
   SistemaDeNotacao _sistema = SistemaDeNotacao.common;
   bool _aceitaAtualizacao = false;
 
+  /// O registro local das escolhas de compasso (opt-in, só neste aparelho).
+  bool _registraCompasso = false;
+  int _escolhasGuardadas = 0;
+
   @override
   void initState() {
     super.initState();
+    unawaited(_carregarRegistroDeCompasso());
     final carregarAceita =
         widget.carregarAceitaAtualizacaoDaBanda ??
         () => carregarAceitaAtualizacao(raiz: widget.raiz);
@@ -121,6 +128,53 @@ class _AjustesPageState extends State<AjustesPage> {
       setState(() => _sistema = anterior);
       mensageiro.showSnackBar(
         SnackBar(content: Text('${l10n.ajustesSistemaFalhou}: $erro')),
+      );
+    }
+  }
+
+  Future<void> _carregarRegistroDeCompasso() async {
+    try {
+      final ligado = await carregarRegistroDeCompasso(raiz: widget.raiz);
+      final quantas = await contarEscolhasDeCompasso(raiz: widget.raiz);
+      if (mounted) {
+        setState(() {
+          _registraCompasso = ligado;
+          _escolhasGuardadas = quantas;
+        });
+      }
+    } on Object {
+      // sem arquivo legível: segue desligado, com zero guardadas
+    }
+  }
+
+  Future<void> _registrarCompasso(bool valor) async {
+    final l10n = CoreL10n.of(context);
+    final mensageiro = ScaffoldMessenger.of(context);
+    final anterior = _registraCompasso;
+    setState(() => _registraCompasso = valor);
+    try {
+      await salvarRegistroDeCompasso(valor, raiz: widget.raiz);
+    } on Object catch (erro) {
+      // Fail-loud: diz que não gravou e devolve o interruptor ao que estava.
+      if (mounted) setState(() => _registraCompasso = anterior);
+      mensageiro.showSnackBar(
+        SnackBar(content: Text('${l10n.ajustesCompassoFalhou}: $erro')),
+      );
+    }
+  }
+
+  Future<void> _apagarEscolhasDeCompasso() async {
+    final l10n = CoreL10n.of(context);
+    final mensageiro = ScaffoldMessenger.of(context);
+    try {
+      await apagarEscolhasDeCompasso(raiz: widget.raiz);
+      if (mounted) setState(() => _escolhasGuardadas = 0);
+      mensageiro.showSnackBar(
+        SnackBar(content: Text(l10n.ajustesCompassoApagado)),
+      );
+    } on Object catch (erro) {
+      mensageiro.showSnackBar(
+        SnackBar(content: Text('${l10n.ajustesCompassoFalhou}: $erro')),
       );
     }
   }
@@ -298,6 +352,33 @@ class _AjustesPageState extends State<AjustesPage> {
             onChanged: _aceitarAtualizacao,
             title: Text(l10n.ajustesBandaAceitaAtualizacao),
             subtitle: Text(l10n.ajustesBandaAceitaAtualizacaoAjuda),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 24, 16, 4),
+            child: Text(
+              l10n.ajustesCompassoTitulo,
+              style: KentronType.labelSm.copyWith(letterSpacing: 1.4),
+            ),
+          ),
+          SwitchListTile(
+            key: const Key('ajustes-compasso-registrar'),
+            value: _registraCompasso,
+            onChanged: _registrarCompasso,
+            title: Text(l10n.ajustesCompassoRegistrar),
+            subtitle: Text(l10n.ajustesCompassoRegistrarAjuda),
+          ),
+          ListTile(
+            title: Text(
+              l10n.ajustesCompassoQuantas(_escolhasGuardadas),
+              key: const Key('ajustes-compasso-quantas'),
+            ),
+            trailing: TextButton(
+              key: const Key('ajustes-compasso-apagar'),
+              onPressed: _escolhasGuardadas == 0
+                  ? null
+                  : _apagarEscolhasDeCompasso,
+              child: Text(l10n.ajustesCompassoApagar),
+            ),
           ),
           // **Sobre** e **Privacidade**: as duas seções que o mock pede e o
           // produto **sabe** responder. As outras do mock (sistema de notação,

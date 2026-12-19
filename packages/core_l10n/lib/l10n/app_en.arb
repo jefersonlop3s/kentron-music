@@ -1261,6 +1261,20 @@
       }
     }
   },
+  "ajustesCompassoTitulo": "Time signature",
+  "ajustesCompassoRegistrar": "Keep my time-signature choices",
+  "ajustesCompassoRegistrarAjuda": "When the engine can't decide and you choose, this device notes what the engine read and what you chose, to calibrate the analysis. It stays on this device, without the file name, and you can delete it.",
+  "ajustesCompassoQuantas": "{n, plural, =0{No choices kept} =1{1 choice kept} other{{n} choices kept}}",
+  "@ajustesCompassoQuantas": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "ajustesCompassoApagar": "Delete what was kept",
+  "ajustesCompassoApagado": "Choices deleted.",
+  "ajustesCompassoFalhou": "Couldn't save the option",
   "erroDetalhesTecnicos": "Technical details",
   "ajustesSobre": "About",
   "ajustesVersao": "Version",

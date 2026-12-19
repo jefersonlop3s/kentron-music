@@ -6131,8 +6131,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   CompassoResumo dco_decode_compasso_resumo(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 7)
-      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
+    if (arr.length != 10)
+      throw Exception('unexpected arr length: expect 10 but see ${arr.length}');
     return CompassoResumo(
       batidas: dco_decode_u_32(arr[0]),
       nomeSugerido: dco_decode_opt_String(arr[1]),
@@ -6141,6 +6141,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       avisoDeNivel: dco_decode_opt_String(arr[4]),
       nivelAmbiguoBatidas: dco_decode_opt_box_autoadd_u_32(arr[5]),
       alternativas: dco_decode_list_String(arr[6]),
+      margem: dco_decode_f_32(arr[7]),
+      confianca: dco_decode_f_32(arr[8]),
+      margemDobra: dco_decode_f_32(arr[9]),
     );
   }
 
@@ -8338,6 +8341,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_avisoDeNivel = sse_decode_opt_String(deserializer);
     var var_nivelAmbiguoBatidas = sse_decode_opt_box_autoadd_u_32(deserializer);
     var var_alternativas = sse_decode_list_String(deserializer);
+    var var_margem = sse_decode_f_32(deserializer);
+    var var_confianca = sse_decode_f_32(deserializer);
+    var var_margemDobra = sse_decode_f_32(deserializer);
     return CompassoResumo(
       batidas: var_batidas,
       nomeSugerido: var_nomeSugerido,
@@ -8346,6 +8352,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       avisoDeNivel: var_avisoDeNivel,
       nivelAmbiguoBatidas: var_nivelAmbiguoBatidas,
       alternativas: var_alternativas,
+      margem: var_margem,
+      confianca: var_confianca,
+      margemDobra: var_margemDobra,
     );
   }
 
@@ -11135,6 +11144,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_String(self.avisoDeNivel, serializer);
     sse_encode_opt_box_autoadd_u_32(self.nivelAmbiguoBatidas, serializer);
     sse_encode_list_String(self.alternativas, serializer);
+    sse_encode_f_32(self.margem, serializer);
+    sse_encode_f_32(self.confianca, serializer);
+    sse_encode_f_32(self.margemDobra, serializer);
   }
 
   @protected

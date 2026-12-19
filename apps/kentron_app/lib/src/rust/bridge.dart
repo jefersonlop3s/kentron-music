@@ -1477,6 +1477,19 @@ class CompassoResumo {
   /// salva antes deste campo continua abrindo, com a lista vazia.
   final List<String> alternativas;
 
+  /// Distância da leitura vencedora para a segunda (`Compasso::margem`): baixa
+  /// é decisão frágil. É o número que o `confiavel` (booleano) esconde, e o que
+  /// o registro local das escolhas do músico precisa para calibrar a confiança.
+  /// `serde(default)`: análise salva antes do campo abre com 0.
+  final double margem;
+
+  /// Acento médio no tempo 1 menos o dos outros tempos (`Compasso::confianca`).
+  final double confianca;
+
+  /// `|A(T/2) - A(T/3)|` (`Compasso::margem_dobra`): o quanto a dobra decide
+  /// entre `3/4` e `6/8`. Margem fina é abstenção disfarçada.
+  final double margemDobra;
+
   const CompassoResumo({
     required this.batidas,
     this.nomeSugerido,
@@ -1485,6 +1498,9 @@ class CompassoResumo {
     this.avisoDeNivel,
     this.nivelAmbiguoBatidas,
     required this.alternativas,
+    required this.margem,
+    required this.confianca,
+    required this.margemDobra,
   });
 
   @override
@@ -1495,7 +1511,10 @@ class CompassoResumo {
       confiavel.hashCode ^
       avisoDeNivel.hashCode ^
       nivelAmbiguoBatidas.hashCode ^
-      alternativas.hashCode;
+      alternativas.hashCode ^
+      margem.hashCode ^
+      confianca.hashCode ^
+      margemDobra.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1508,7 +1527,10 @@ class CompassoResumo {
           confiavel == other.confiavel &&
           avisoDeNivel == other.avisoDeNivel &&
           nivelAmbiguoBatidas == other.nivelAmbiguoBatidas &&
-          alternativas == other.alternativas;
+          alternativas == other.alternativas &&
+          margem == other.margem &&
+          confianca == other.confianca &&
+          margemDobra == other.margemDobra;
 }
 
 /// Um conflito: existe localmente e difere do backup.

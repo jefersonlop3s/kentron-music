@@ -590,6 +590,20 @@
       }
     }
   },
+  "ajustesCompassoTitulo": "Compasso",
+  "ajustesCompassoRegistrar": "Guardar minhas escolhas de compasso",
+  "ajustesCompassoRegistrarAjuda": "Quando o motor não decide e você escolhe, o aparelho anota o que o motor leu e o que você escolheu, para calibrar a análise. Fica só neste aparelho, sem nome nem caminho do áudio, e você pode apagar.",
+  "ajustesCompassoQuantas": "{n, plural, =0{Nenhuma escolha guardada} =1{1 escolha guardada} other{{n} escolhas guardadas}}",
+  "@ajustesCompassoQuantas": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "ajustesCompassoApagar": "Apagar o que foi guardado",
+  "ajustesCompassoApagado": "Escolhas apagadas.",
+  "ajustesCompassoFalhou": "Não deu para gravar a opção",
   "erroDetalhesTecnicos": "Detalhes técnicos",
   "ajustesSobre": "Sobre",
   "ajustesVersao": "Versão",

@@ -23,6 +23,9 @@ ResumoAnalise _resumo() => const ResumoAnalise(
   bpm: 76,
   compasso: CompassoResumo(
     alternativas: <String>[],
+    margem: 0,
+    confianca: 0,
+    margemDobra: 0,
     batidas: 4,
     nomeSugerido: '4/4',
     compassoS: 3.1,

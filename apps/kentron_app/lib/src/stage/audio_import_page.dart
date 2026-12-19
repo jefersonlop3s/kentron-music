@@ -22,6 +22,7 @@ import 'package:kentron_app/src/stage/grafia.dart';
 import 'package:kentron_app/src/stage/material_da_gravacao.dart';
 import 'package:kentron_app/src/stage/modelo_do_whisper.dart';
 import 'package:kentron_app/src/stage/pesos_do_separador.dart';
+import 'package:kentron_app/src/stage/registro_de_compasso.dart';
 import 'package:kentron_app/src/stage/score_page.dart';
 import 'package:kentron_app/src/stage/study_page.dart';
 import 'package:kentron_app/src/stage/titulo_da_gravacao.dart';
@@ -295,6 +296,7 @@ class AudioImportPage extends StatefulWidget {
     this.importarStems = importarPacoteDeStems,
     this.classificar = classificarMaterialDaGravacao,
     this.triagem = triagemDeMix,
+    this.registrarCompasso = registrarCompassoNoDisco,
   });
 
   /// A versão (bundle) a que a gravação será anexada, quando houver.
@@ -460,6 +462,18 @@ class AudioImportPage extends StatefulWidget {
   })
   triagem;
 
+  /// Registra, **se o músico ligou a opção em Ajustes**, o par que o motor
+  /// mostrou × o que o músico escolheu para o compasso (ver
+  /// [registrarEscolhaDeCompasso]). Recebe o resumo **da análise, como a tela o
+  /// mostrou** — antes de `forcar_compasso` reescrever a leitura —, a escolha e se
+  /// o músico a fez **depois** de ver o motor. Os testes injetam um dublê.
+  final Future<void> Function(
+    ResumoAnalise resumo,
+    String escolha, {
+    required bool viuOMotor,
+  })
+  registrarCompasso;
+
   @override
   State<AudioImportPage> createState() => _AudioImportPageState();
 }
@@ -501,6 +515,11 @@ class _AudioImportPageState extends State<AudioImportPage> {
 
   /// `null` = o motor decide; senão "3/4", "4/4", "6/8" (GAP do compasso).
   String? _compassoEscolhido;
+
+  /// A escolha do compasso foi feita **depois** de a tela mostrar o que o motor
+  /// leu (os chips do cartão), e não antes (o seletor da etapa do arquivo)? O
+  /// registro guarda isso: escolher vendo a sugestão pode ancorar a escolha.
+  bool _escolheuVendoOMotor = false;
   String? _erroCifra;
   bool _medindoAfinacao = false;
   AfinacaoResumo? _afinacao;
@@ -797,7 +816,10 @@ class _AudioImportPageState extends State<AudioImportPage> {
   /// estava gerada, ela refaz com o compasso novo — senão o `{time: …}` na tela
   /// diria uma coisa e a cifra mostrada, outra.
   void _escolherCompasso(String? nome) {
-    setState(() => _compassoEscolhido = nome);
+    setState(() {
+      _compassoEscolhido = nome;
+      _escolheuVendoOMotor = nome != null;
+    });
     if (_cifra != null && !_gerandoCifra) {
       unawaited(_gerarCifra());
     }
@@ -813,6 +835,24 @@ class _AudioImportPageState extends State<AudioImportPage> {
       _cifraDetalhe = null;
       _erroCifra = null;
     });
+    // O par motor × escolha entra no registro **antes** de a cifra ser gerada:
+    // `cifra_com_grade` reanalisa o áudio e força o compasso, e a leitura que o
+    // músico viu na tela é a de `_resumo`, que a geração não toca.
+    final resumoVisto = _resumo;
+    final escolhido = _compassoEscolhido;
+    if (resumoVisto != null && escolhido != null) {
+      unawaited(
+        widget
+            .registrarCompasso(
+              resumoVisto,
+              escolhido,
+              viuOMotor: _escolheuVendoOMotor,
+            )
+            .catchError((Object _) {
+              // registrar é secundário: nunca derruba a geração da cifra
+            }),
+      );
+    }
     try {
       final cifra = await widget.cifraComGrade(
         caminho,
@@ -1325,7 +1365,10 @@ class _AudioImportPageState extends State<AudioImportPage> {
         const SizedBox(width: 12),
         DropdownButton<String?>(
           value: _compassoEscolhido,
-          onChanged: (valor) => setState(() => _compassoEscolhido = valor),
+          onChanged: (valor) => setState(() {
+            _compassoEscolhido = valor;
+            _escolheuVendoOMotor = false;
+          }),
           items: <DropdownMenuItem<String?>>[
             // `null` aqui é a escolha **automática** ("o motor propõe"),
             // não a abstenção do motor: o texto antigo dizia "o motor não
