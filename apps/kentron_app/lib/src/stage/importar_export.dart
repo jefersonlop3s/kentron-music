@@ -21,12 +21,19 @@ import 'package:kentron_app/src/stage/importar_cifra.dart'
 /// Um arquivo `.xlsx` escolhido para importar.
 typedef ArquivoDeExport = ({String caminho, String nome});
 
+/// O filtro da planilha no seletor: extensão para Android/desktop e o UTI do
+/// `.xlsx` para iOS/macOS (`file_selector_ios` exige `uniformTypeIdentifiers`
+/// e lança `ArgumentError` sem ele).
+const XTypeGroup tipoDePlanilhaXlsx = XTypeGroup(
+  label: 'Planilha',
+  extensions: <String>['xlsx'],
+  uniformTypeIdentifiers: <String>['org.openxmlformats.spreadsheetml.sheet'],
+);
+
 /// Abre o seletor de planilha `.xlsx`. Função de topo para o teste injetar.
 Future<ArquivoDeExport?> escolherExportParaImportar() async {
   final arquivo = await openFile(
-    acceptedTypeGroups: <XTypeGroup>[
-      const XTypeGroup(label: 'Planilha', extensions: <String>['xlsx']),
-    ],
+    acceptedTypeGroups: const <XTypeGroup>[tipoDePlanilhaXlsx],
   );
   if (arquivo == null) return null;
   return (caminho: arquivo.path, nome: arquivo.name);

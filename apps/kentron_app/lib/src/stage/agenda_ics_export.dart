@@ -30,7 +30,11 @@ Future<String?> salvarIcsPadrao(String conteudo) async {
     final destino = await getSaveLocation(
       suggestedName: nome,
       acceptedTypeGroups: const <XTypeGroup>[
-        XTypeGroup(label: 'iCalendar', extensions: <String>['ics']),
+        XTypeGroup(
+          label: 'iCalendar',
+          extensions: <String>['ics'],
+          uniformTypeIdentifiers: <String>['com.apple.ical.ics'],
+        ),
       ],
     );
     if (destino == null) return null; // o usuário cancelou: nada a dizer

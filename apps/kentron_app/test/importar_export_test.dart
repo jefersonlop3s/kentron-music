@@ -71,6 +71,14 @@ List<String> _linha({
 ];
 
 void main() {
+  test('grupo da planilha declara o UTI do .xlsx exigido pelo iOS', () {
+    expect(tipoDePlanilhaXlsx.extensions, contains('xlsx'));
+    expect(
+      tipoDePlanilhaXlsx.uniformTypeIdentifiers,
+      contains('org.openxmlformats.spreadsheetml.sheet'),
+    );
+  });
+
   test('slug do título translitera acentos como o núcleo', () {
     expect(slugDeCifra('Canção do Seletor'), 'cancao-do-seletor');
     expect(
