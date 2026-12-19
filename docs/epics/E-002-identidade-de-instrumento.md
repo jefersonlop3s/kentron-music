@@ -2,6 +2,8 @@
 
 **Aberto em 2026-11-29 por decisão do dono** — *“registre para um futuro e seguimos… deixamos um épico próprio de melhoria com ADR própria no futuro.”* A frente foi **aberta e fechada dentro do E-001** (seções F3–F7) com **cinco reprovações medidas**; este épico guarda **o que ficou provado**, **o material que fecha** e **a decisão (ADR) que falta**.
 
+**Triagem de 2026-12-19:** **congelado** — a calibração aço×nylon foi encerrada pelo dono em 2026-12-19 (nylon e aço = violão; limiar 0,45 e assets mantidos) e o material de Berlim segue inexistente; não é fila ativa. O que estava aberto/registrado foi marcado no [PENDING](../PENDING.md).
+
 ## Medição de 2026-12-08 — o que os timbres importados decidem
 
 Com `piano_C4`, `violao_C4`, `violao_C6`, `orgao_C4` e `metal_C4`:

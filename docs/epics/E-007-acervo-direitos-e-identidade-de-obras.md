@@ -1,0 +1,36 @@
+# E-007 · Acervo, direitos e identidade de obras
+
+**Aberto em 2026-12-19** pela triagem do PENDING aprovada pelo dono ("Aproveite e também marque os encerrados para não inflar"). Responsável: dono (direção e decisões de direitos) + sessão de engenharia. Repositórios: `app-music` (`crates/kentron_ffi`, `apps/kentron_app`; ferramentas em `tools/`).
+
+## Resultado e escopo
+
+**Problema:** o repertório real do dono chega como planilha exportada (313 linhas, com link/ficha parcial), mas o app ainda não casa link → obra, não ingere o lote de áudio da ferramenta do usuário e não decodifica Opus sem alternativa; as fichas de domínio público/hinários e o fluxo de obra derivada ainda não têm tabela nem caminho de produto. O importador local do `.xlsx` já foi entregue em 2026-12-19 (`adcfd4d`), mas o catálogo precisa de identidade e direitos antes de crescer.
+
+**Resultado observável:** importar o repertório real com títulos normalizados, resolver links em identidade de obra, ingerir lote de áudio e playlist de referências sem guardar conteúdo de terceiro, e auditar fichas de domínio público com veredito — cada um com teste e limite declarado.
+
+**Inclusões:** fichas de hinários e tabela (autoria, tradutor, melodia, datas); obra derivada (`adaptador` × `obra_original`); normalização de título; link → identidade da obra e playlist de referências; lote de áudio do usuário; decodificação Opus/WavPack (ou recusa declarada); regra de cauda do yt-dlp; reconciliação da planilha parcial (`Duration`).
+**Exclusões:** baixar áudio por conta do produto (o link é referência, o áudio é do usuário — [ADR-0013](../adr/0013-link-de-musica-referencia-playlist-e-fronteira-do-audio.md)); armazenar letra/conteúdo de terceiro no repositório; Spotify além do adiado por decisão do dono; termo de aceite (fica em [E-011](E-011-prontidao-de-entrega-conformidade-e-registro.md)).
+
+## Origem e decisões
+
+Triagem de 2026-12-19: itens 98, 121, 131, 132, 134, 135, 136, 149, 152, 153, 154 e 155 da lista do [PENDING](../PENDING.md). Decisões existentes: [ADR-0013](../adr/0013-link-de-musica-referencia-playlist-e-fronteira-do-audio.md) (link como referência, playlist, lote do usuário), [ADR-0058](../adr/0058-importacao-de-pasta-acervo-e-deduplicacao.md) (pasta acervo e deduplicação), [ADR-0012](../adr/0012-letra-fonte-alinhamento-e-limites.md) (procedência e limites de conteúdo). As decisões de direitos/fichas são do dono; a Fase B é código local, sem dependência de rede ou de E-006.
+
+## Fases e dependências
+
+| Fase | Entrega | Dependência | Estado |
+|---|---|---|---|
+| **A1 · Fichas e direitos** | tabela de fichas de hinários (autoria, tradução, melodia, datas), fichas ditadas pelo relatório, índice de autoria do Cantor Cristão e veredito de domínio público | decisão do dono sobre o que entra e revisão de conteúdo (não é decisão de engenharia) | aberto |
+| **A2 · Obra derivada e normalização** | fluxo de criar versão nova a partir da existente com `adaptador`/`obra_original`; normalização de título (`(Ao Vivo)`, `(Live)`, `- Part. X`) antes do casamento; reconciliação da planilha parcial/`Duration` | A1 para conteúdo; a normalização de código pode começar já | aberto |
+| **B1 · Links e referências** | link → identidade da obra (título/artista/duração/versão por API oficial) e playlist como lista de referências (YouTube; Spotify adiado) | ADR-0013; chave/credencial por ambiente, nunca no repositório | aberto |
+| **B2 · Ingestão em lote** | lote de áudio da ferramenta do usuário casado por nome/duração (`ExtraidaPeloUsuario`); Opus/WavPack (ou recusa declarada com motivo); regra de cauda do yt-dlp (vinheta/prévia: vão ≥ 0,3 s + conteúdo/tonalidade diferente ⇒ cortar ou marcar) | B1 e ADR-0058 | aberto |
+
+## Aceites
+
+- **(a)** Uma obra do repertório real (313 linhas) importada pelo `.xlsx` resolve identidade por link e ficha sem duplicar título de versão; a segunda importação é idempotente.
+- **(b)** Lote de áudio do usuário ingerido por nome/duração com origem declarada; Opus tem caminho decodificado ou recusa explícita testada (sem fallback silencioso).
+- **(c)** Ficha de hinário/obra derivada auditada com veredito e evidência; nenhuma letra/conteúdo de terceiro no repositório.
+- **(d)** Testes de unidade/plataforma verdes; `flutter analyze` e `cargo test` limpos; `verificar_refs.py` e `documentation.py check` verdes.
+
+## Encerramento
+
+Fecha quando A1/A2/B1/B2 estiverem entregues ou explicitamente recusados pelo dono; registros em [CONCLUSION](../CONCLUSION.md) e CHANGELOG.

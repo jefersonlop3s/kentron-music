@@ -44,6 +44,8 @@ E o que o pedido chama de "cruzar com o que o áudio apresenta" é técnica conh
 - [models/MANIFEST.toml](../../models/MANIFEST.toml) — contrato de pesos, para o dia do ASR.
 - `crates/notation_bundle/src/chordpro.rs` — modelo e escrita do `.cho` (ADR-0006).
 - `apps/kentron_app/lib/src/stage/song_reader_page.dart` — o desenho "acorde sobre a letra" que recebe o resultado.
+- [E-007 — Acervo, direitos e identidade de obras](../epics/E-007-acervo-direitos-e-identidade-de-obras.md) — vínculo criado na triagem do PENDING de 2026-12-19.
+- [E-008 — Transcrição de letra cantada (ASR)](../epics/E-008-transcricao-de-letra-cantada-asr.md) — vínculo criado na triagem do PENDING de 2026-12-19.
 
 
 ## Emenda proposta · O argumento do crédito (2026-11-21)

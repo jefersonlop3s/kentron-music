@@ -378,6 +378,7 @@ Alternativas rejeitadas para o primeiro incremento:
 - Heydari & Duan, *BeatNet+: Real-Time Rhythm Analysis for Diverse Music
   Audio* (TISMIR 2024) —
   <https://transactions.ismir.net/articles/10.5334/tismir.198>
+- [E-009 — Fidelidade da cifra e da análise](../epics/E-009-fidelidade-da-cifra-baixo-harmonia-e-polifonia.md) — vínculo criado na triagem do PENDING de 2026-12-19.
 
 ## Nota de execução — F1–F3 implantadas (2026-12-16)
 

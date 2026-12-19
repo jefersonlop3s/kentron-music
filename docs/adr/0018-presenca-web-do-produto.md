@@ -103,3 +103,4 @@ Verificado nas fontes primárias (Apple App Store Review Guidelines e Google Pla
 - **Netlify** (consultado em 2026-11-25): `_headers` e `netlify.toml`. <https://docs.netlify.com/build/configure-builds/file-based-configuration/>
 - **GitHub Pages** (consultado em 2026-11-25): limites e ausência de cabeçalhos customizados. <https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits>
 - Diretrizes trazidas pelo dono (referência; as correções de número estão registradas no Contexto).
+- [E-010 — Plataformas: Windows e resíduo web](../epics/E-010-plataformas-windows-e-residuo-web.md) — vínculo criado na triagem do PENDING de 2026-12-19.

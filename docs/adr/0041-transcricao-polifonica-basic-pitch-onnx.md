@@ -137,6 +137,7 @@ fora da ponte/`ScorePage` (ver insight §25).
   (`--notas-polifonicas`).
 - Contexto do R4: ADR-0011 (MIR), ADR-0017 (modelo no motor), ADR-0027
   (distribuição de pesos por download com hash).
+- [E-009 — Fidelidade da cifra e da análise](../epics/E-009-fidelidade-da-cifra-baixo-harmonia-e-polifonia.md) — vínculo criado na triagem do PENDING de 2026-12-19.
 
 ## Nota de execução — integração na ponte/`ScorePage` e confiança por nota (2026-12-17)
 

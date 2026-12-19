@@ -45,3 +45,4 @@ Ou seja: **a tela de palco não precisa de uma segunda pipeline de renderizaçã
 - [ADR-0010](0010-piloto-automatizado-antes-do-uso-ao-vivo.md) — a prova por URL no OBS, que é a base do item 2.
 - [PENDING](../PENDING.md) — tela secundária e monitor de palco.
 - `scripts/piloto-obs.sh` — a prova de que a URL renderiza fora do app.
+- [E-010 — Plataformas: Windows e resíduo web](../epics/E-010-plataformas-windows-e-residuo-web.md) — vínculo criado na triagem do PENDING de 2026-12-19.

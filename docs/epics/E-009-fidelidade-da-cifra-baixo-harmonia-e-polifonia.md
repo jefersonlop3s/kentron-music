@@ -1,0 +1,35 @@
+# E-009 · Fidelidade da cifra e da análise: baixo, harmonia, polifonia e notação
+
+**Aberto em 2026-12-19** pela triagem do PENDING aprovada pelo dono. Responsável: dono (direção musical e decisões de escopo) + sessão de engenharia. Repositórios: `app-music` (`crates/mir_engine`, `crates/kentron_ffi`, `apps/kentron_app`).
+
+## Resultado e escopo
+
+**Problema:** o motor existe e chega à tela, mas a cifra ainda erra ou abstém onde o músico percebe: o baixo não tem leitura em **39,7%** dos trechos, a régua de energia é contaminada pelo bumbo, inversões (`E/G#`, `D/F#`, `B/D#`) não existem, a terça pode virar maior (`Am` → A), a tensão (`2`, `4`, `7M`) é lida como `sus4`/`maj7`/`5`, a cifra não carrega a duração e a articulação guardada não aparece na renderização. A polifonia/partitura tem resíduos de gabarito em performance real.
+
+**Resultado observável:** cada melhoria medida em bancada/gabarito, sem regressão nas cifras de referência nem nos testes dourados; onde o motor não decide, continua abstendo em vez de inventar.
+
+**Inclusões:** linha do baixo e módulo do baixista; régua de energia/discriminador de tonalidade; terça/inversões/tensões; duração e articulação na cifra; extensão por evidência/cores (F4 da ADR-0042); os 25,3% restantes de restrição por acorde; polifonia/partitura (gabarito em performance real/mix, calibração por nota, tablatura de solo, F0 em mixagem real).
+**Exclusões:** reabrir a frente por compasso/grade congelada em 2026-12-19 ([ADR-0059](../adr/0059-sondagem-e-validacao-de-mudancas-de-compasso.md)); identidade de instrumento (E-002 congelado); calibrar limiar no escuro sem gabarito; novo modelo sem ADR/licença.
+
+## Origem e decisões
+
+Triagem de 2026-12-19: itens 5, 7, 12, 22, 67, 84, 139, 140, 141, 142, 144, 156, 157, 158, 159, 160 e 181 da lista do [PENDING](../PENDING.md). Decisões existentes: [ADR-0014](../adr/0014-analise-harmonica-pos-extracao.md) (análise harmônica), [ADR-0030](../adr/0030-nomenclatura-de-acorde-por-tonalidade.md) (nomenclatura), [ADR-0041](../adr/0041-transcricao-polifonica-basic-pitch-onnx.md) (pitch polifônico), [ADR-0042](../adr/0042-tempo-expressivo-e-repertorio-popular.md) (tempo expressivo/repertório popular). O item 7 (`Bm7` → `G/B`) e a polifonia/tablatura dependem de separação/gabarito (E-002 congelado/material); as demais fases são locais e não dependem de rede.
+
+## Fases e dependências
+
+| Fase | Entrega | Dependência | Estado |
+|---|---|---|---|
+| **H1 · Baixo** | aumentar a leitura do baixo nos trechos hoje abstidos (39,7%); régua de energia separando tonal de bumbo; módulo do baixista (linha, não acorde) | E-005/ponte (entregue); ADR-0014; amostra do repertório | aberto |
+| **H2 · Harmonia e notação** | limiar da terça reconferido; `Am` × A maior; inversões; notação de tensão; duração na cifra; articulação na cifra renderizada; extensão por evidência/cores (F4 residual); restrição por acorde dos 25,3% | H1 para inversão/baixo; ADR-0030/0042 | aberto |
+| **H3 · Polifonia, partitura e tablatura** | gabarito de notas em performance real/mix; calibração por nota; F0 em mixagem real; tablatura de solo | ADR-0041, material/gabarito do dono; separação/timbre (E-002) para tablatura | aberto |
+
+## Aceites
+
+- **(a)** Cada fase entrega número em bancada/gabarito antes/depois, sem regressão nas cifras de referência (`Tudo é Teu`, `Hillsong ao vivo`, estúdio) nem nas fixtures douradas.
+- **(b)** Onde o sinal não separa, o motor continua abstendo e o limite fica registrado; nenhum limiar é ajustado sem conjunto de validação.
+- **(c)** A cifra mostra duração/articulação sem inventar acorde; o baixo tem cobertura medida e o módulo do baixista respeita o compasso da grade vigente.
+- **(d)** Testes Rust/Flutter verdes, `flutter analyze` limpo e gates documentais verdes.
+
+## Encerramento
+
+Fecha quando H1–H3 estiverem entregues ou explicitamente adiados pelo dono; registros em [CONCLUSION](../CONCLUSION.md) e CHANGELOG.

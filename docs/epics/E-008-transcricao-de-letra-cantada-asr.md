@@ -1,0 +1,36 @@
+# E-008 · Transcrição de letra cantada (ASR): modelo, tempo e confiança
+
+**Aberto em 2026-12-19** pela triagem do PENDING aprovada pelo dono. Responsável: dono (decisões de modelo/licença e termo) + sessão de engenharia. Repositórios: `app-music` (`crates/mir_engine`, `crates/kentron_ffi`, `apps/kentron_app`; ferramentas em `tools/`).
+
+## Resultado e escopo
+
+**Problema:** a transcrição de letra existe como recurso experimental (`whisper-cli` desktop, aviso do termo) e a medição de timestamp de palavra só foi feita em fala sintetizada. Sem timestamp confiável em voz cantada, o alinhamento da letra ([E-001](E-001-registro-do-evento-e-alinhamento-metrico.md)) não fecha a F3/F4 e o "acorde na sílaba cantada" não é mensurável. O modelo precisa ser trocável, sem amarrar o produto a um fornecedor.
+
+**Resultado observável:** um contrato de transcritor com modelo/versão/licença/hash declarados; métrica dupla reproduzível em voz cantada real contra referência anotada; ordem cantada/repetição aceita; integração experimental declarada sem prometer garantia.
+
+**Inclusões:** abstração de transcritor e manifesto do modelo; timestamp de palavra em voz cantada real; idiomas/dicionário (`--prompt`, gramática `GBNF`, licença de léxico); `--letra` com ordem cantada/repetição; medição de parâmetros (`-tp 0.4`, voto entre modos, busca em feixe); gate vocal/instrumental; validação em repertório.
+**Exclusões:** prometer acurácia sem referência anotada; juiz de aderência por LLM sem validação; guardar letra/conteúdo de terceiro no repositório; trocar o modelo em produção sem decisão registrada; substituir o alinhamento métrico (E-001).
+
+## Origem e decisões
+
+Triagem de 2026-12-19: itens 73, 97, 99, 100, 101, 102, 103, 104, 105, 106, 109, 125 e 126 da lista do [PENDING](../PENDING.md). Decisões existentes: [ADR-0012](../adr/0012-letra-fonte-alinhamento-e-limites.md) (procedência e limites), [ADR-0032](../adr/0032-alinhador-de-silaba-cantada.md) (alinhador de sílaba — spike viável, não integrado agora), e a transcrição experimental da [E-005](E-005-integracao-do-motor-no-app.md) F4.3. O dono já decidiu os quatro pontos de transcrição de letra (2026-11-27) e que o modelo deve ser trocável; as decisões de licença/hospedagem e o termo de aceite seguem no dono ([E-011](E-011-prontidao-de-entrega-conformidade-e-registro.md)).
+
+## Fases e dependências
+
+| Fase | Entrega | Dependência | Estado |
+|---|---|---|---|
+| **F0 · Decisão e spike de modelo** | decisão de provedor/modelo (manifesto com licença/fonte/hash), onde roda (medium/turbo, custo), spike de timestamp de palavra em voz cantada real contra referência anotada | decisão do dono sobre licença/modelo e termo; gabarito anotado (item 138, E-001) | aberto |
+| **F1 · Idioma, léxico e parâmetros** | medir `--prompt` em voz cantada real; gramática `GBNF`/dicionário; licença do léxico; default de parâmetro (`-tp 0.4` como candidato) com validação em conjunto maior; gate vocal/instrumental | F0; sem armazenar conteúdo de terceiro | aberto |
+| **F2 · Ordem cantada e repetição** | `--letra` aceita ordem cantada com repetições (ou detecta repetição); métrica de fala/interlocutor/idioma fora da letra | F0/F1; consumido por E-001 F3/F4 | aberto |
+| **F3 · Integração experimental** | manter o botão/recurso marcado experimental com aviso do termo, tempo declarado e conferência humana; provas por plataforma | E-005 F4.3 (entregue) e E-011 (termo) | aberto |
+
+## Aceites
+
+- **(a)** Timestamp de palavra medido em voz cantada real contra referência anotada à mão, com erro mediano/p90 declarados; o instrumento reprova no controle negativo (fala sintetizada/idioma errado).
+- **(b)** Modelo trocável: o transcritor declara modelo, versão, licença e hash no `MANIFEST`; trocar o modelo não muda o contrato do app.
+- **(c)** Ordem cantada com repetição entra sem quebrar a letra fornecida; nenhum conteúdo de terceiro é armazenado no repositório.
+- **(d)** O recurso continua declarado experimental até a validação; testes verdes e gates documentais limpos.
+
+## Encerramento
+
+Fecha quando F0–F3 estiverem entregues ou quando o dono decidir encerrar a transcrição experimental; registros em [CONCLUSION](../CONCLUSION.md) e CHANGELOG.

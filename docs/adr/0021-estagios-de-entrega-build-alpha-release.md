@@ -52,3 +52,4 @@ Sem estágios nomeados, o pacote consertado vira "release" por acidente, e a rel
 - [ADR-0018](0018-presenca-web-do-produto.md) — presença web (frente separada).
 - [ROADMAP](../ROADMAP.md) — sequência R1-C/R1-D.
 - [PENDING](../PENDING.md) — pacote Android, persistência e registros.
+- [E-011 — Prontidão de entrega](../epics/E-011-prontidao-de-entrega-conformidade-e-registro.md) — vínculo criado na triagem do PENDING de 2026-12-19.

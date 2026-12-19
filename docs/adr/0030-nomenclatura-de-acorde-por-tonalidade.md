@@ -123,3 +123,4 @@ Os critérios 1/3/4/5 ficam **bloqueados** até a separação do baixo ser valid
 - [Análise do pipeline harmônico por estilo](../insights/2026-12-02-analise-do-pipeline-harmonico-por-estilo.md) — prior suave, baixo como raiz, relatório de incertezas.
 - [GAP do compasso e do andamento](../gaps/2026-12-02-compasso-nao-indicavel.md) — o dado que o usuário já pode indicar; o tom será o próximo.
 - Gabarito do dono: `~/Documents/tudo-e-teu-…numbers` (fora do repositório), com as observações de 2026-12-02.
+- [E-009 — Fidelidade da cifra e da análise](../epics/E-009-fidelidade-da-cifra-baixo-harmonia-e-polifonia.md) — vínculo criado na triagem do PENDING de 2026-12-19.

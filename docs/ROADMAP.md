@@ -22,6 +22,21 @@ Fonte da verdade: os épicos em [`docs/epics/`](epics/README.md). **O mapa de re
 
 **Ressalva de leitura:** a ordem é de **início de execução**; frentes longas (E-005, E-006) caminham em paralelo com frentes curtas (E-004 F7). As dependências que a sustentam estão declaradas em cada épico e reconfirmadas nas seções R2/R3/R4 abaixo.
 
+### Frentes abertas na triagem de 2026-12-19 (encaixe nos slots livres)
+
+A triagem do PENDING marcou **96 itens** encerrados/congelados (188 → 92 abertos), declarou a **E-003 encerrada** e a **E-002 congelada**, e abriu seis frentes que ocupam os slots ociosos sem mudar o escopo das releases nem a fila dos épicos atuais:
+
+| Slot livre | Frente nova | Complexidade | Dependência / gate |
+|---|---|---|---|
+| 1º (E-005 entregue; 8 resíduos) | [E-007 — Acervo, direitos e identidade de obras](epics/E-007-acervo-direitos-e-identidade-de-obras.md) | L | ADR-0013/0058; Fase A depende de decisão de direitos/fichas do dono; Fase B local |
+| 2º (E-004 só F8.2, aguardando E-006/R3) | [E-009 — Fidelidade da cifra e da análise](epics/E-009-fidelidade-da-cifra-baixo-harmonia-e-polifonia.md) | L | E-005/ADR-0014/0030/0041/0042; H3 depende de material/gabarito |
+| 3º (E-001 aguarda timestamp/gabarito) | [E-008 — Transcrição de letra cantada (ASR)](epics/E-008-transcricao-de-letra-cantada-asr.md) | L | E-001/E-005 F4.3; decisão de modelo/licença e termo (E-011) |
+| 4º (E-006 em decisões/provas físicas) | [E-011 — Prontidão de entrega](epics/E-011-prontidao-de-entrega-conformidade-e-registro.md) | S | dono/revisores; GAP N imediato; [E-012](epics/E-012-banda-membros-funcoes-lideranca-e-compartilhamento.md) fase offline em paralelo |
+| 5º (E-003 encerrado) | [E-012 — Banda: membros, funções, liderança e compartilhamento de agenda](epics/E-012-banda-membros-funcoes-lideranca-e-compartilhamento.md) | L | ADR-0038 (nove pontos); rede só depois de E-006 |
+| 6º (E-002 congelado) | [E-010 — Plataformas: Windows e resíduo web](epics/E-010-plataformas-windows-e-residuo-web.md) | M | ADR-0015/0018/0055 — condicionado ao dono; não destrava o alpha |
+
+O **R2+** (ADR-0022 + S4/S2/S1/S6) permanece parqueado até depois do R1-D; os itens congelados da frente de compasso/grade só voltam com gatilho e protocolo da ADR-0059. Detalhe da distribuição por item no [PENDING](PENDING.md).
+
 ---
 
 ## 🎯 Alpha da banda: o caminho de ponta a ponta
@@ -45,7 +60,7 @@ Fonte da verdade: os épicos em [`docs/epics/`](epics/README.md). **O mapa de re
 | 9 | A projeção acompanha | ❌ a projeção não lê a sessão; segue manual (R1-B, provada no OBS) | decidir se entra | F5.6 |
 | 10 | Provar com a banda numa LAN real | 🟡 **o app nas duas pontas foi medido no Mac × VM Windows 11** (2026-12-14; unicast em 83 mudanças/rodada: p95 30,2–40,1 ms com o Mac liderando e 101,6–104,9 ms com a VM; broadcast pior com a VM). **Em 2026-12-19, com o app nas duas pontas em Wi-Fi real (Android físico líder × macOS seguidor, mesma /24, unicast):** mudanças p95 22,3 ms, RTT p95 22,9 ms, 5/5 periódicos confirmados. **Falta** dois celulares físicos (D2), Wi-Fi com isolamento de clientes e o iPhone físico (decisão do dono: iOS só simulador) | dois ou mais aparelhos rodando o app | F5.7 |
 | 11 | Ensaio do alpha (R1-C) | ❌ não executado | roteiro com critérios medíveis e execução | F5.9 |
-| 12 | Primeira abertura (biblioteca vazia) | 🟡 onboarding de 3 telas **entregue em 2026-12-18** (`OnboardingPage`); importador do repertório (313 músicas) aprovado, não implementado | importador do export ou Restaurar; decisão do dono sobre o que entra | F5.10 |
+| 12 | Primeira abertura (biblioteca vazia) | 🟡 onboarding de 3 telas **entregue em 2026-12-18** (`OnboardingPage`); importador do repertório (313 músicas, export `.xlsx`) **entregue em 2026-12-19** (`adcfd4d`; 313 linhas → 304 novas/9 repetidas/0 inválidas) | decisão do dono sobre o que mais entra (Restaurar × importador); primeira abertura real | F5.10 |
 
 ### Decisões do dono que destravam o alpha
 
@@ -57,7 +72,7 @@ Fonte da verdade: os épicos em [`docs/epics/`](epics/README.md). **O mapa de re
 | **D5 · Pareamento seguro** (F5.11–F5.15) — **decidida em 2026-12-14** | aceitar a [ADR-0037](adr/0037-pareamento-da-banda-por-qr-e-sessao-cifrada.md) como está · aceitar com mudanças nos pontos P1–P8 · rejeitar | **aceita como está**, com as recomendações P1–P8 |
 | **D4 · O portão** (F5.9) | ensaio assistido com a banda inteira numa LAN real, com os números que o dono já escreveu (ACK < 2 ms; seguidor aplica em < 200 ms) | aceitar e emendar a ADR-0009 e a ADR-0021 |
 
-**Ordem executada e estado (2026-12-17):** **D1 decidida** (ADR-0039 aceita em 2026-12-15; "enviar à banda" entregue e provada em loopback) e **D5 decidida** (ADR-0037 aceita em 2026-12-14, fatias A–E entregues; QR, cofre, aprovação e leitura cifrada). **Spikes:** a metade do S8 sem aparelho está feita (2026-12-14, `snow`/`chacha20poly1305`, [insight](insights/2026-12-14-spike-s8-cripto-e-rede.md)); o S7 (Bluetooth) e a rede do S8 entre celulares dependem de D2; a compatibilidade de workspace e pisos foi medida em 2026-12-14. **Feitas:** F5.2 (tom do evento no leitor), F5.3 a/b/c (sessão, líder novo e ACK), F5.11–F5.15 (app de pareamento/leitura cifrada), F5.1 em loopback. **Faltam:** D2 (aparelhos físicos), D4 (portão), F5.1 residual (a caixa passou a persistir em disco em 2026-12-18; N-17/N-19 fechados em 2026-12-17; evento em histórico fechado pela ADR-0043 em 2026-12-18; prova física aberta), F5.7 (LAN real com dois aparelhos), F5.8 (pacote por plataforma), F5.9 (ensaio do alpha) e F5.10 (onboarding entregue em 2026-12-18; importador do export aberto).
+**Ordem executada e estado (2026-12-17):** **D1 decidida** (ADR-0039 aceita em 2026-12-15; "enviar à banda" entregue e provada em loopback) e **D5 decidida** (ADR-0037 aceita em 2026-12-14, fatias A–E entregues; QR, cofre, aprovação e leitura cifrada). **Spikes:** a metade do S8 sem aparelho está feita (2026-12-14, `snow`/`chacha20poly1305`, [insight](insights/2026-12-14-spike-s8-cripto-e-rede.md)); o S7 (Bluetooth) e a rede do S8 entre celulares dependem de D2; a compatibilidade de workspace e pisos foi medida em 2026-12-14. **Feitas:** F5.2 (tom do evento no leitor), F5.3 a/b/c (sessão, líder novo e ACK), F5.11–F5.15 (app de pareamento/leitura cifrada), F5.1 em loopback. **Faltam:** D2 (aparelhos físicos), D4 (portão), F5.1 residual (a caixa passou a persistir em disco em 2026-12-18; N-17/N-19 fechados em 2026-12-17; evento em histórico fechado pela ADR-0043 em 2026-12-18; prova física aberta), F5.7 (LAN real com dois aparelhos), F5.8 (pacote por plataforma), F5.9 (ensaio do alpha) e F5.10 (onboarding entregue em 2026-12-18; importador do export `.xlsx` entregue em 2026-12-19 — `adcfd4d`; resta a decisão do dono sobre o que mais entra na primeira abertura).
 
 **Fora do alpha (proposto):** Master Clock e cues, failover automático, FOH, Matrix, contas e chat. A **ordem de execução vigente (acima) não muda**: o alpha da banda é uma fatia da E-006, não um sétimo épico.
 

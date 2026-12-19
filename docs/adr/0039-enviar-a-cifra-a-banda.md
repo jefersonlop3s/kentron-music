@@ -115,3 +115,4 @@ A engenharia construiu a função **antes do aceite**, por pedido do dono de que
 
 - [ADR-0034](0034-backup-restauracao-e-agenda-no-calendario.md) · [ADR-0035](0035-sessao-ao-vivo-na-lan.md) · [ADR-0037](0037-pareamento-da-banda-por-qr-e-sessao-cifrada.md) · [ADR-0038](0038-funcao-do-musico-perfil-evento-e-lider.md) · [ADR-0012](0012-letra-fonte-alinhamento-e-limites.md)
 - [E-006 · Palco conectado](../epics/E-006-palco-conectado.md): F5.1 (o conteúdo do evento) e F5.3c (o ACK honesto, que mostra quem está sem a obra)
+- [E-012 — Banda: membros, funções, liderança e compartilhamento](../epics/E-012-banda-membros-funcoes-lideranca-e-compartilhamento.md) — vínculo criado na triagem do PENDING de 2026-12-19.

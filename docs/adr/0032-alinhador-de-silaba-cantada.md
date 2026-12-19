@@ -83,3 +83,7 @@ não é o **idioma por p_min**. É só a **grade cantada** da sílaba.
 - **Veredito**: a direção é viável e melhora a 13; o ganho sobre o split é
   **fino**. **Não integrar agora**: o runtime é do mesmo tipo do MIMO; reavaliar
   quando o desktop (pós-R1) entrar. O split proporcional continua o padrão.
+
+## Referências
+
+- [E-008 — Transcrição de letra cantada (ASR)](../epics/E-008-transcricao-de-letra-cantada-asr.md) — vínculo criado na triagem do PENDING de 2026-12-19.

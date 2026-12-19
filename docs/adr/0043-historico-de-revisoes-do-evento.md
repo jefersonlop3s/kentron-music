@@ -107,3 +107,4 @@ Feita a fatia completa do evento no app:
 
 - [ADR-0040](0040-versionamento-de-cifras-por-revisao.md) (ponto 7; revisões de cifra) · [ADR-0039](0039-enviar-a-cifra-a-banda.md) (§4 e §5) · [ADR-0034](0034-backup-restauracao-e-agenda-no-calendario.md) · [PENDING](../PENDING.md) · [CONCLUSION](../CONCLUSION.md)
 - [Insight da execução](../insights/2026-12-18-adr-0043-evento-em-historico.md)
+- [E-012 — Banda: membros, funções, liderança e compartilhamento](../epics/E-012-banda-membros-funcoes-lideranca-e-compartilhamento.md) — vínculo criado na triagem do PENDING de 2026-12-19.

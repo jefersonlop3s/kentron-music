@@ -30,3 +30,4 @@ A importação existente é uma cifra/arquivo ou um áudio só (`AudioImportPage
 
 - [PENDING](../PENDING.md) (importador do export) · [CHANGELOG](../../CHANGELOG.md) · [Insight](../insights/2026-12-18-importacao-de-pasta-e-acervo.md)
 - Código: `crates/kentron_ffi/src/acervo.rs`, `crates/kentron_ffi/src/id3.rs` (`ler_tags`), `apps/kentron_app/lib/src/stage/importar_pasta_page.dart`.
+- [E-007 — Acervo, direitos e identidade de obras](../epics/E-007-acervo-direitos-e-identidade-de-obras.md) — vínculo criado na triagem do PENDING de 2026-12-19.

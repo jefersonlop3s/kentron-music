@@ -2,6 +2,8 @@
 
 **Aberto em 2026-11-29 por decisão do dono** — *"Vamos desenhar isso, ADR própria, épico próprio"*. A decisão está na [ADR-0020](../adr/0020-design-das-telas.md); este épico guarda o **trabalho de implementação**, as fases e os aceites.
 
+**Encerrado na triagem de 2026-12-19:** absorvido pela [E-004](E-004-previa-navegavel-das-telas.md)/[ADR-0023](../adr/0023-inventario-de-telas-e-navegacao.md); o trabalho de telas seguiu na E-004 e o que dependia de E-006/R3 está nas filas da E-004/E-006. Sem trabalho aberto próprio.
+
 ## Objetivo
 
 Dar ao app um **desenho de telas** coerente com o `DESIGN.md`: as seis telas existentes (`HomeScreen`, biblioteca, leitor, agenda, editor de agenda, projeção, uso), o **onboarding de 3 telas** (importar · criar agenda · declarar licença) e os **estados** vazio/carregando/erro/sucesso. Sem isto, o onboarding, o importador e a l10n continuam sendo adivinhação.

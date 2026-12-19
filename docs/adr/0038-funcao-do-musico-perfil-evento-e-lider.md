@@ -121,3 +121,4 @@ O que eu recomendo para cada ponto, para o dono responder de uma vez. **Nenhuma 
 - Regras do dono: conversa de 2026-12-14 (a função, em resposta à pergunta de onde ela vive, e depois os vários líderes).
 - [ADR-0037](0037-pareamento-da-banda-por-qr-e-sessao-cifrada.md), item 1 da Decisão e pontos P3 e P8; e o [insight da fatia B](../insights/2026-12-14-ponte-e-transporte-do-pareamento.md): a chave do par que autentica o que chega ao membro.
 - [E-006](../epics/E-006-palco-conectado.md): os cues "só teclado/pad", "banda completa" (F3.2) são o primeiro consumidor da função; ficam **fora do alpha proposto**.
+- [E-012 — Banda: membros, funções, liderança e compartilhamento](../epics/E-012-banda-membros-funcoes-lideranca-e-compartilhamento.md) — vínculo criado na triagem do PENDING de 2026-12-19.

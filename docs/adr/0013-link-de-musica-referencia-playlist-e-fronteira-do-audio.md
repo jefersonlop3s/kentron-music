@@ -55,6 +55,7 @@ As três coisas que estavam fundidas no registro, e o que cada uma é de fato:
 - [Insight — Open Video Downloader](../insights/2026-11-22-open-video-downloader.md) — o precedente da "ferramenta do usuário", a incompatibilidade AGPL e o que se aproveita de UX.
 - YouTube API Services – Developer Policies, "Additional Prohibitions" (última atualização 2026-11-06 UTC).
 - Spotify Developer Policy, efetiva 15/05/2025 (seções IV e V); Spotify Web API – Quota modes e referência.
+- [E-007 — Acervo, direitos e identidade de obras](../epics/E-007-acervo-direitos-e-identidade-de-obras.md) — vínculo criado na triagem do PENDING de 2026-12-19.
 
 ## Emenda · Busca e playlist nas APIs oficiais (2026-11-22)
 

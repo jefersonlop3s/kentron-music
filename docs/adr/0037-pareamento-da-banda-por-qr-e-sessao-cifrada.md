@@ -250,3 +250,4 @@ As telas de pareamento **passam a depender de C e D** (decisão do dono: P3 e P8
 - [ADR-0034](0034-backup-restauracao-e-agenda-no-calendario.md) — as chaves não entram no Backup em claro.
 - [Termo de uso](../legal/termo-de-uso.md) — §12.1 prevê a Política de Privacidade (a criar).
 - [E-006 · F5](../epics/E-006-palco-conectado.md) — as subtarefas do alpha da banda.
+- [E-012 — Banda: membros, funções, liderança e compartilhamento](../epics/E-012-banda-membros-funcoes-lideranca-e-compartilhamento.md) — vínculo criado na triagem do PENDING de 2026-12-19.

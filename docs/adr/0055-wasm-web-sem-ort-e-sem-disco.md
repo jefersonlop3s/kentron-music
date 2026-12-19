@@ -43,3 +43,4 @@ O `scripts/e2e-web.sh` falhava no clipboard; ao investigar, o app web **nem inic
 
 - [ADR-0007](0007-ponte-rust-flutter.md) · [ADR-0008](0008-native-assets-em-vez-de-cargokit.md) · [ADR-0027](0027-distribuicao-dos-pesos-do-separador.md) · [ADR-0054](0054-importacao-em-cinco-etapas.md)
 - [Insight da execução](../insights/2026-12-18-importacao-em-etapas-e-wasm-web.md) · [PENDING](../PENDING.md) · [CONCLUSION](../CONCLUSION.md) · [CHANGELOG](../../CHANGELOG.md)
+- [E-010 — Plataformas: Windows e resíduo web](../epics/E-010-plataformas-windows-e-residuo-web.md) — vínculo criado na triagem do PENDING de 2026-12-19.
