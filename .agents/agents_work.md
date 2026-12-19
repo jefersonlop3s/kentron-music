@@ -29,6 +29,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🟢 Concluído recentemente
 
+### opencode/encerramento-detalhe-nylon-aco — Encerramento do assunto de calibração do detalhe nylon×aço (CONCLUÍDO)
+- **Início**: 2026-12-19 03:40 (UTC) · **Última atualização**: 2026-12-19 03:41 (UTC)
+- **Repositórios**: app-music (`main` = `51b7e43`) · **Branches**: `opencode/encerramento-detalhe-nylon-aco` (fast-forward e removida) · **Worktrees**: nenhum
+- **Demanda**: dono: "Ok, sem alterações... Nosso motor permanece o mesmo e encerramos este assunto... De qualquer forma identificamos como violões".
+- **Entregue**: `51b7e43` encerramento registrado em PENDING (linha 122), E-002, ROADMAP, CHANGELOG e CONCLUSION; sem alteração de código/modelos/limiar/assets. Motor mantém limiar de detalhe 0,45; nylon e aço seguem **violão** na taxonomia pública (ADR-0019). Material externo arquivado em `~/Music/kentron-amostras/nylon_notas/` e `~/Music/kentron-amostras/aco_notas/`.
+- **Validação**: `verificar_refs`, `documentation.py check` e pre-push verdes.
+- **Status**: concluído · **PRs**: nenhum.
+
 ### agente/compasso-ele-exaltado — Ele é Exaltado 6/8 declarado pelo dono entra no gabarito
 - **Início**: 2026-12-19 03:36 (UTC) · **Última atualização**: 2026-12-19 03:37 (UTC)
 - **Repositórios**: app-music (`main` local) · **Branches**: `claude/compasso-ele-exaltado` (integrada e removida) · **Worktrees**: nenhum
