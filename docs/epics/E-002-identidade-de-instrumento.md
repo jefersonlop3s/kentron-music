@@ -178,8 +178,13 @@ Esse material é **decisivo**, e por três razões que **nenhum** material anter
 > reconstruído: **não melhora o OOF por grupo** (4-class 98,57% e binário
 > 97,14% iguais nas 50 e nas 55); o retreino com as notas extraídas mostra nylon
 > 30/30 × 1/30 do modelo atual neste corpus. Modelos do app **não** foram
-> trocados; falta validar nos arquivos originais. Ver
-> [notas de nylon](../insights/2026-12-18-notas-nylon-extraidas.md).
+> trocados. **Validação nos arquivos originais (2026-12-18):** o retreino
+> treinado nos cortes **não transfere** (nylon 4/30 grupos; 80,00% no 4-class);
+> o OOF direto sobre features do arquivo inteiro fica em 92,14% (50) / 93,57%
+> (55), nylon 28/30 e 29/30 — features em
+> `~/Music/kentron-amostras/validacao-originais/`. Nenhum asset trocado. Ver
+> [notas de nylon](../insights/2026-12-18-notas-nylon-extraidas.md) e
+> [validação nos originais](../insights/2026-12-18-validacao-do-retreino-nylon-nos-arquivos-originais.md).
 
 > **Material entregue e medido (2026-12-12):** 26 arquivos + **4 novos** (2 de
 > violão, 2 cadeias de efeito). No primeiro lote, **24 aceitos** no gate (8 notas

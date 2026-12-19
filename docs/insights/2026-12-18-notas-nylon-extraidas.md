@@ -146,4 +146,7 @@ com as notas extraídas de nylon mostra que **o corpus de nylon é que move o
 número** (nylon 30/30 no retreino × 1/30 do modelo antigo neste corpus), mas a
 avaliação foi sobre notas recortadas; **trocar os ONNX do app exige ainda
 validar nos arquivos originais** (fora deste experimento). Os modelos e assets
-do app não foram alterados.
+do app não foram alterados. **Validado em 2026-12-18:** o retreino treinado nos
+cortes não transfere para os arquivos originais (nylon 4/30 grupos; 80,00%);
+o OOF direto sobre features extraídas dos arquivos originais dá 92,14%/93,57%
+(50/55 features) — ver [validação nos originais](2026-12-18-validacao-do-retreino-nylon-nos-arquivos-originais.md).
