@@ -27,6 +27,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### opencode/provas-fisicas-banda — itens 4 e 5: provas físicas (Keystore, backup/restauração) e limpeza de ARB sem uso
+- **Início**: 2026-12-19 21:16 (UTC) · **Última atualização**: 2026-12-19 21:16 (UTC)
+- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/provas-fisicas-banda` · **Worktrees**: nenhum
+- **Demanda**: dono: "Seguimos aqui com os itens 4 e 5" — item 5 (provas no Android físico: cofre real/Keystore e backup/restauração; câmera/LAN conforme o que o aparelho permitir) e item 4 (recontar e limpar as chaves ARB sem uso, depois de a sessão `biblioteca-filtros` sair dos ARBs).
+- **Paths sob edição**: `apps/kentron_app/integration_test/` (novos testes de cofre/backup), `packages/core_l10n/lib/l10n/*.arb` (item 4, só depois do merge de `biblioteca-filtros`), `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`.
+- **Status**: em andamento · **PRs**: nenhum.
+
 ### agente/biblioteca-filtros — E-005 delta (a): filtros por tom, compasso e BPM na Biblioteca
 - **Início**: 2026-12-19 21:09 (UTC) · **Última atualização**: 2026-12-19 21:09 (UTC)
 - **Repositórios**: app-music · **Branches**: `claude/biblioteca-filtros` · **Worktrees**: `.claude/worktrees/biblioteca-filtros`
