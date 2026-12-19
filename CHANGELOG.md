@@ -1,4 +1,8 @@
 # Changelog
+## [tools] Experimento por compasso: ferramenta pronta e a etapa 0 reprova (2026-12-19)
+
+`tools/experimento_compasso_por_compasso.py` (fora do motor, só leitura): modelos de posição do dono com as variantes aprovadas, encaixe medido só nos ataques extras, acento que só soma, nula de períodos errados, janelas de 8 compassos e abstenção; autoteste com 4 mutações e a faixa Rush sintética (7/8 e métrica que muda) que não pode ser decidida. A etapa 0 no Harmonix (limite fixado antes de rodar) **reprovou**: z mediano do bumbo 4,48 e da caixa 0,53 em 21 faixas 4|4. O experimento parou, as etapas 1 e 2 não rodaram e o `mir_engine` não foi tocado. Detalhes e opções para o dono em `docs/insights/2026-12-19-compasso-por-compasso-desenho.md`, seção 10.
+
 ## [docs] Modelos de posição do dono no desenho por compasso e a variação proposital (2026-12-19)
 
 O dono respondeu os modelos (6/8: bumbo em 1 e caixa em 4; 3/4: bumbo em 1 e caixa em 1, 2 e 3; 4/4: bumbo em 1 e caixa em 3). Consequência registrada no desenho: no 4/4 e no 6/8 dele, bumbo e caixa caem nas mesmas frações do compasso, então o acento não separa os dois e só a subdivisão ("e" contra tercina) separa, o que só aparece nos ataques fora de 0 e 1/2. Por causa da variação proposital (Rush), o modelo passou a ser evidência que soma, nunca exigência que pune, com abstenção (sem ataques extras, janelas divididas, métrica ímpar) e critério de cobertura. `mir_engine` intocado; nada implementado.

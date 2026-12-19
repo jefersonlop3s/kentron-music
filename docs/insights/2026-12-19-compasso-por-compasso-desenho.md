@@ -2,6 +2,8 @@
 
 **Origem:** o experimento da subdivisão no pulso ([protocolo e resultado](2026-12-19-compasso-subdivisao-protocolo-e-resultado.md)) não aceitou nenhuma característica e deixou aberta a versão que o dono descreveu: bumbo e caixa em posições esperadas **dentro do compasso**, nos dois níveis de pulso, em que "o 'e' binário não se encaixa no ternário" e "a semínima pontuada grita contra a tercina". Este documento é só o **desenho**: nada foi implementado nem medido aqui, e `mir_engine` não é tocado.
 
+**Resultado (mesmo dia): a etapa 0 reprovou e o experimento parou; ver a seção 10.**
+
 **Revisão 2 (mesmo dia).** O dono respondeu os modelos de posição (6/8: bumbo em 1 e caixa em 4; 3/4: bumbo em 1 e caixa em 1, 2 e 3; 4/4: bumbo em 1 e caixa em 3) e lembrou que músicos variam de propósito (a banda Rush). As seções 3 a 9 foram reescritas. O que mudou de substância: (a) **no 4/4 e no 6/8 do dono, bumbo e caixa caem nas mesmas frações do compasso** (0 e 1/2), então o acento **não separa** os dois e só a subdivisão separa; (b) por isso o encaixe passa a ser medido só nos ataques **fora** dessas posições; (c) o modelo passa a ser **evidência que soma, nunca exigência que pune**, com **abstenção** quando não há evidência.
 
 ## 1. O que a checagem de premissa mostrou (medido agora, só leitura)
@@ -108,3 +110,24 @@ O dono lembrou que músicos variam de propósito, e a banda Rush é o exemplo: m
 - 63 faixas e um único ouvinte, os mesmos limites de antes; o Harmonix ajuda pouco para ternário (poucas faixas);
 - este desenho já viu duas sondagens nas 63 faixas (o pulso e a razão do nível): não é cego a elas, e a etapa 0 no Harmonix (dados que não entraram em nenhum ajuste) é a defesa;
 - métrica ímpar e música progressiva estão fora do escopo; só se exige que a regra não afirme uma família errada nelas.
+
+## 10. Resultado da etapa 0 (2026-12-19): reprova, e o experimento para aqui
+
+`tools/experimento_compasso_por_compasso.py --etapa0` (autoteste com 4 mutações e a faixa Rush sintética passando), com o limite da seção 6 fixado **antes** de rodar: mediana por faixa do z do bumbo em 0 e do z da caixa nas posições do 4/4 **ambas maiores ou iguais a 3**, nas faixas 4|4 do Harmonix (mínimo 10), nos compassos reais do golden corrigidos pelo deslocamento de fase do download.
+
+| | resultado |
+|---|---|
+| faixas 4\|4 com ataques suficientes | 21 |
+| **mediana do z do bumbo em 0** | **4,48** (passa) · 13 das 21 faixas com z ≥ 3 |
+| **mediana do z da caixa em 1/2, 1/4 e 3/4** | **0,53** (**reprova**) · só 5 das 21 com z ≥ 3 |
+| faixas em que as duas passam | 3 de 21 (`0038_bringmetolife`, `0342_bangpop`, `0711_heartheartheartbreak`) |
+| ternárias do Harmonix (só reportadas) | `0362_crazygirl` 6/8: bumbo 4,5 e caixa 7,6 (a única que sustenta o modelo do dono); 3/4 (2 faixas) e 6/4 (2 faixas) ficam em z de −1 a 3 |
+
+**Veredito: o experimento por compasso para aqui.** Etapas 1 e 2 **não foram rodadas** (o desenho manda parar), então nenhum número sobre o repertório do dono foi calculado e nenhuma leitura foi proposta ao motor.
+
+**O que a etapa 0 não decide (e que vale saber antes de reabrir):**
+- **Não distingue detector de modelo.** O bumbo cai nos lugares certos, mas em quatro posições por compasso (bins 0, 4, 8 e 12 de 16: um bumbo por tempo, "quatro no chão") em várias faixas, não só no 1; isso passa no teste do z em 0, mas mostra que o modelo "bumbo só no tempo 1" é a exceção no pop do Harmonix. As caixas se concentram em posições **consistentes**, mas diferentes das do modelo: em `0330_50waystosaygoodbye` e em `0340_backintime` dominam os bins 10 e 14 de 16 (frações 0,63 a 0,69 e 0,88 a 0,94 do compasso), não em 1/4, 1/2 ou 3/4. Pode ser o detector pegando outra camada (palma, eco, chimbal), um modelo que não vale para esse repertório, ou os dois; **sem a posição real dos ataques de bateria nessas faixas, não dá para separar**.
+- **O repertório do dono não foi medido.** A etapa 0 usa o pop do Harmonix porque é o único conjunto com compasso anotado; o modelo do dono vale para o louvor e os hinos dele, que não estão nesse conjunto.
+- **Dois fatos que valem independentemente do veredito:** (1) o detector de caixa do motor (`percussao.caixas_s`) não sustenta, no Harmonix, a posição que a regra por compasso pediria; (2) o argumento do "e" contra a tercina continua testável por outros meios (por exemplo, o chimbal, que o detector não entrega).
+
+**Opções para o dono** (nenhuma foi tomada): (a) encerrar a frente por compasso aqui, mantendo o cartão como está e o **aviso na tela** quando cartão e grade discordam (o complemento de produto que o dono aprovou, que não depende da regra); (b) pedir uma etapa 0 melhor: rotular à mão as caixas de poucas faixas (de preferência do repertório do dono) para medir o detector contra a verdade; (c) mexer no detector de caixa do motor, o que reabre o cuidado de não regredir os compassos acertados e exige proposta própria.
