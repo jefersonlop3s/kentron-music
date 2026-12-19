@@ -4,42 +4,6 @@
   "@homeWelcome": {
     "description": "Greeting shown on the app shell's home screen. Exists so the localized shell proves the i18n path end to end."
   },
-  "cueRepeatChorus": "Repeat chorus",
-  "@cueRepeatChorus": {
-    "description": "Maestro cue shown one bar before the band jumps back to the chorus. Stage screen: keep it short."
-  },
-  "cueGoToBridge": "Go to bridge",
-  "@cueGoToBridge": {
-    "description": "Maestro cue: the band moves to the bridge at the next bar."
-  },
-  "cueVamp": "Vamp",
-  "@cueVamp": {
-    "description": "Maestro cue: repeat the current section freely until told to move on."
-  },
-  "cueFinish": "Finish",
-  "@cueFinish": {
-    "description": "Maestro cue: end the song."
-  },
-  "instrumentAcousticGuitar": "Acoustic guitar",
-  "@instrumentAcousticGuitar": {
-    "description": "Instrument name. Regional variants exist in Portuguese and Spanish."
-  },
-  "gearMixingConsole": "Mixing console",
-  "@gearMixingConsole": {
-    "description": "Sound desk used by the sound engineer."
-  },
-  "gearProjectionScreen": "Projection screen",
-  "@gearProjectionScreen": {
-    "description": "The screen where lyrics are shown to the congregation."
-  },
-  "roleWorshipLeader": "Worship leader",
-  "@roleWorshipLeader": {
-    "description": "Role of the person who leads the music in a service."
-  },
-  "eventSoundcheck": "Soundcheck",
-  "@eventSoundcheck": {
-    "description": "Calendar event type."
-  },
   "docChordChart": "Chord chart",
   "@docChordChart": {
     "description": "A song sheet with lyrics and chords."
@@ -64,10 +28,6 @@
   "stageLoadFailed": "Could not load the chord chart",
   "@stageLoadFailed": {
     "description": "Shown when the core fails to read a chord chart."
-  },
-  "stageOpenReader": "Open chord chart",
-  "@stageOpenReader": {
-    "description": "Button on the home screen that opens Stage Mode."
   },
   "stageProject": "Project",
   "@stageProject": {
@@ -117,10 +77,6 @@
   "agendaNoDate": "no date",
   "@agendaNoDate": {
     "description": "Stand-in for an event the agenda does not date. The screen says the date is missing instead of inventing one."
-  },
-  "agendaNoType": "no type",
-  "@agendaNoType": {
-    "description": "Stand-in for an event the agenda does not classify (culto, ensaio, evento)."
   },
   "agendaRetry": "Try again",
   "@agendaRetry": {
@@ -400,7 +356,6 @@
   "audioImportMicro": "micro-chord",
   "audioImportKeyCycle": "cycle",
   "audioImportKeyCadence": "cadence",
-  "audioImportKeyProfile": "profile",
   "@audioImportNoReading": {
     "description": "Shown where the engine abstains (e.g. no meter confidence) instead of a guess."
   },
@@ -435,7 +390,6 @@
     }
   },
   "libraryHasAudio": "audio",
-  "libraryAttachAudio": "Attach audio",
   "studyTitle": "Study",
   "studyPlay": "Play",
   "studyPause": "Pause",
@@ -443,16 +397,7 @@
   "studyBpmMenos": "decrease 1 BPM",
   "studyBpmMais": "increase 1 BPM",
   "studyClick": "metronome click",
-  "studySpeed": "Speed",
-  "studyMixer": "Mixer",
   "studyLoop": "A-B loop",
-  "studyNoStems": "No stems — import and separate the audio first.",
-  "studyModeGrid": "Grid",
-  "studyModeBass": "Bass",
-  "studyModeDrums": "Drums",
-  "studyBassEmpty": "The engine found no bass in this recording.",
-  "studyDrumsNoStem": "No drum stem: separate the stems to see the grid.",
-  "studyDrumsEmpty": "No drum hit was recognized in this stem.",
   "studyGuidedChords": "Chord diagrams",
   "studyGuidedTuning": "Tuning",
   "studyGuidedDiagramsError": "Could not draw the chords",
@@ -487,25 +432,10 @@
       }
     }
   },
-  "pecaKick": "Kick",
-  "pecaSnare": "Snare",
-  "pecaHihat": "Hi-hat",
-  "pecaRackTom": "Rack tom",
-  "pecaFloorTom": "Floor tom",
-  "pecaCrash": "Crash",
   "studyGo": "Go to Study",
-  "stemDrums": "Drums",
-  "stemBass": "Bass",
-  "stemVocals": "Vocals",
-  "stemOther": "Other",
-  "stemGuitar": "Guitar",
-  "stemPiano": "Piano",
-  "stemClick": "Click",
   "aderenciaTitle": "Lyrics & adherence",
   "aderenciaLyrics": "Lyrics (yours)",
   "scoreTitle": "Score",
-  "scoreSoon": "The score is not available yet.",
-  "scoreSoonDetail": "Today the chord chart with bars is the complete reading of the piece; the full staff arrives in the next phase.",
   "scoreLoading": "Reading the notation from the engine…",
   "scoreUnavailable": "The score is not available for this recording.",
   "scoreAbstained": "The engine has no reliable bar grid for this recording, so it does not draw bars.",
@@ -513,12 +443,10 @@
   "scoreViewScore": "Score",
   "scoreViewTab": "Tablature",
   "scoreTime": "Time",
-  "scoreTempo": "Tempo",
   "scoreKey": "Key",
   "scoreBars": "Bars",
   "scoreNotes": "Notes",
   "scoreInstrument": "Instrument",
-  "scoreTabUnavailable": "No bass line in tablature tuning for this recording.",
   "scoreNoEvents": "The engine found no notes or chords in this recording.",
   "scorePolyphonicOpen": "Polyphonic score (piano)",
   "scorePolyphonicLoading": "Preparing the polyphonic score…",
@@ -571,7 +499,6 @@
   "aderenciaMeasure": "Measure adherence",
   "aderenciaCoverage": "Coverage",
   "aderenciaDropped": "Dropped lines",
-  "aderenciaWarning": "The lyrics look incomplete on this recording",
   "cifraComGrade": "View chord chart with bars",
   "transcricaoTitle": "Experimental transcription",
   "transcricaoButton": "Transcribe (experimental)",
@@ -838,8 +765,6 @@
     "description": "Plain-language license declaration shown on the onboarding final step (ADR-0012)."
   },
   "onboardingMethodAudioDetail": "The MIR engine analyzes BPM, key and measure",
-  "onboardingMethodPaste": "Paste a chart or lyrics",
-  "onboardingMethodPasteDetail": "Direct text parser, no file",
   "notationCommon": "Common",
   "notationLatin": "Latin",
   "notationGerman": "German",
@@ -955,11 +880,9 @@
   "stageLocalP2p": "Local P2P · 100% offline",
   "stageCueFired": "Cue [{tecla}] {rotulo} fired (preview — E-006)",
   "stageNextMove": "Next move: {movimento}",
-  "stageNodesConnected": "{ativos}/{total} nodes connected",
   "stageHoldFermata": "Hold fermata",
   "stageOpenSpontaneous": "Open spontaneous",
   "stageHardCut": "Hard cut",
-  "stageDemoNote": "demo scenarios — each chip is a state from the brief",
   "fohTitle": "FOH control & telemetry",
   "fohProjectionLive": "Live projection · OBS & screen",
   "fohMonitor": "Projection monitor",
@@ -984,13 +907,10 @@
   "settingsInstance": "Instance management & onboarding",
   "settingsEngineDiag": "MIR engine diagnostics",
   "settingsEngine": "Rust MIR engine",
-  "settingsLicense": "License",
   "settingsClearCache": "Clear cache",
   "settingsClearCachePreview": "Clear local audio cache (preview — clears nothing)",
   "settingsPreload": "MIR preload memory",
-  "settingsPreviewEntry": "Screen preview",
   "settingsOriginalVersion": "Original (work version)",
-  "settingsDemoData": "ADR-0024 · sample data",
   "settingsUtcStamp": "UTC (canonical stamp)",
   "settingsDbUtc": "database in UTC",
   "settingsLocalTz": "local time zone",
@@ -1034,23 +954,11 @@
       }
     }
   },
-  "@stageNodesConnected": {
-    "description": "Connected stage nodes counter.",
-    "placeholders": {
-      "ativos": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
   "modeloWhisperTitulo": "Transcription model",
   "modeloWhisperInstalado": "installed",
   "modeloWhisperBaixar": "Download model ({megabytes} MB)",
   "modeloWhisperBaixando": "{recebidos} of {total} MB",
   "modeloWhisperFalhou": "Could not download the model",
-  "modeloWhisperDica": "The default is small: best measured error with a fraction of the memory.",
   "modeloWhisperEmUso": "in use",
   "modeloWhisperRemover": "Remove model",
   "modeloWhisperRemoverConfirmar": "Remove {rotulo}? If it is in use, transcription has no model until another is downloaded.",
@@ -1129,18 +1037,11 @@
   "estudoSemGravacao": "This work has no linked recording.",
   "estudoRelocalizando": "Relocating the recording…",
   "estudoRelocalizarFalhou": "Could not relocate the recording",
-  "estudoSeparando": "Separating the stems… this can take a few minutes",
-  "estudoSepararFalhou": "Could not open the stems",
   "obraAbrirEstudo": "Open in Study",
-  "obraRenomear": "Rename work",
   "obraTitulo": "Work title",
   "obraRelocalizar": "Relocate recording…",
-  "obraSemNotacao": "no chart — recording",
   "acaoSalvar": "Save",
   "acaoCancelar": "Cancel",
-  "@obraSemNotacao": {
-    "description": "Subtitle for a work that only has a recording."
-  },
   "obraRemover": "Remove",
   "obraGerarCifra": "Generate chart from recording",
   "obraCifraGerada": "Chart generated from the recording",
@@ -1216,7 +1117,6 @@
   "stemsMudo": "muted",
   "stemsOuvirMesmoAssim": "Listen anyway",
   "stemsAvisoTeclado": "No keyboards detected: this stem is strings/vocal bleed.",
-  "stemsPresenca": "of presence on playback",
   "stemsPresencaTitulo": "Listening presence",
   "stemsPresencaNota": "Boosts 1.2–5 kHz and does not change the stem file.",
   "stemsPresencaEqSistema": "Use the system EQ (Android)",
@@ -1496,7 +1396,6 @@
   "sessaoLivre": "Free",
   "sessaoPausada": "Paused",
   "sessaoPausar": "Pause",
-  "sessaoRetomar": "Resume",
   "sessaoRetomarSync": "Resume with sync",
   "sessaoDesligarSync": "Turn off sync",
   "sessaoReSync": "ReSync with the band",
@@ -1599,7 +1498,6 @@
     }
   },
   "agendaScaleSemEscala": "Add the event participants to assign this song.",
-  "agendaScaleVazio": "Nobody marked: the event roster applies.",
   "linksDicaYoutube": "https://youtu.be/...",
   "linksDicaDeezer": "https://www.deezer.com/track/...",
   "linksDicaSpotify": "https://open.spotify.com/track/...",
@@ -1788,7 +1686,6 @@
       }
     }
   },
-  "bandaDecidirAviso": "If you use the band's, yours is kept as a copy in the library.",
   "bandaDecidirUsarDaBanda": "Use the band's",
   "bandaDecidirManterMinha": "Keep mine",
   "bandaDecidirDepois": "Decide later",
@@ -1801,7 +1698,6 @@
       }
     }
   },
-  "bandaDecidirUsadaSemCopia": "Used the band's.",
   "bandaDecidirMantida": "Kept yours.",
   "bandaDecidirJaIgual": "They already match; nothing to change.",
   "bandaDecidirFaltamObras": "{n, plural, =1{1 chart of this event is missing from your library. Receive it and try again.} other{{n} charts of this event are missing from your library. Receive them and try again.}}",
