@@ -186,7 +186,12 @@ Esse material é **decisivo**, e por três razões que **nenhum** material anter
 > treinado/exportado no pipeline do arquivo inteiro e validado no formato do app;
 > não adotado (público OOF 136/140 × 134/140 do atual, mas 5 falsos `nylon` em
 > aço, detalhe validação 9/14 × 14/14 e externo Ana 6/15 × 7/15). Nenhum asset
-> trocado. Ver
+> trocado. **Calibração do detalhe (2026-12-18):** detalhe binário aço×nylon
+> testado (GB 200/depth3/p25) não é robusto em 5 partições (1–4 FP em aço no
+> limiar 0,45); regra conservadora (≥20 notas, limiar 0,50) empata o atual
+> (0 FP nas 5 partições, 22–25/30 OOF, Ana 7/15). Sensibilidade do ONNX atual:
+> 0,45→0,38 melhora Ana 7→9/15 com 0 FP nos 57 aço observados, mas só 16
+> capturas externas — mantido 0,45 até decisão do dono/mais aço externo. Ver
 > [notas de nylon](../insights/2026-12-18-notas-nylon-extraidas.md) e
 > [validação nos originais](../insights/2026-12-18-validacao-do-retreino-nylon-nos-arquivos-originais.md).
 

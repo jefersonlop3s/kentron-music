@@ -50,3 +50,20 @@ Validação no **formato exato do app** (`notas_isoladas` + features + gate 55 H
 **Teste externo estrito (Ana, 15 grupos, treino sem nenhum deles):** candidato no app **14/15 público** (1 piano) e detalhe nylon **6/15** (2→aço detalhe, 7 abstêm); ONNX atual **15/15 público** e detalhe nylon **7/15** (8 abstêm). O candidato não supera o atual no único conjunto externo limpo.
 
 **Decisão: não adotar o candidato; assets do app inalterados.** O público sobe 2 grupos no OOF, mas ganha 5 falsos `nylon` no detalhe em aço, perde detalhe na validação (14/14 → 9/14), piora o externo Ana e o binário; a calibração pública (`W/B` fixos) não foi refeita para o candidato. Antes de qualquer troca de asset seria preciso outro candidato com detalhe nylon×aço sem falsos positivos em aço, binário ≥ atual, calibração refeita e validação externa; a tabela/ONNX ficam como material de trabalho fora do repo.
+
+
+## Iteração de calibração do detalhe nylon×aço (2026-12-18, após o candidato)
+
+O dono autorizou prosseguir se chegássemos a uma calibração boa, **sem falsos positivos principalmente**. Foram testados modelos de detalhe (só aço×nylon, features do arquivo inteiro, 50/55 features, RF/ExtraTrees/GradientBoosting/HistGradientBoosting, com agregação mean/median/quantis/logit) em OOF por grupo e em 5 partições independentes de grupos (para não escolher a partição que favorece o modelo). Scripts/resultados em `~/Music/kentron-amostras/candidato-nylon/calibracao-detalhe/`.
+
+**Resultado principal:** um `GradientBoostingClassifier` (200 árvores, `max_depth=3`, `learning_rate=0.05`, `StandardScaler`, peso balanceado por classe) com agregação **percentil 25** (p25 das probabilidades por nota) parecia excelente na partição ordenada: limiar 0,45 → **28/30 nylon**, **0/57 falso nylon em aço**, Ana externo **9/15**. Mas em 5 partições diferentes de grupos, os grupos de aço curtos e difíceis (`violao_aco_49_63`, `30_37`, `32_39`, `34_41`, `36_43`, 13–20 notas) sobem a p25 **0,46–0,71**; no limiar 0,45 aparecem **1–4 falsos positivos em aço** por partição e, para garantir zero FP em todas as partições, o limiar teria de ser ~0,706 (recall só **16–19/30**, Ana 4/15). Com regra extra “pelo menos 20 notas no grupo” e limiar **0,50** fica **0 FP nas 5 partições** com **22–25/30** nylon OOF e **7/15** Ana — empata com o ONNX atual, sem ganho que justifique um terceiro modelo. RF/ET/55 features e mean/median não melhoraram a robustez; 55 features piorou (max aço até 0,75).
+
+**Sensibilidade do ONNX atual (modelo em produção, diagnóstico):**
+
+| limiar de detalhe | nylon detalhe (30) | Ana externa (15) | validação (14) | falso nylon em aço (57; máx. em aço = 0,339 nas 16 capturas externas) |
+|---|---:|---:|---:|---:|
+| 0,45 (atual) | 22 | 7 | 14 | 0 |
+| **0,38** | **24** | **9** | 14 | **0** (margem 0,041 sobre o máx. externo) |
+| 0,35 | 25 | 10 | 14 | 0 (margem 0,011 — arriscado) |
+
+O ganho de 0,45→0,38 melhoraria a Ana externa 7→9/15 sem FP nos 57 aço observados, mas a evidência externa de aço é só **16 capturas** (0/16; margem 0,041) e a validação de nylon é in-sample; não é prova de zero FP em aço novo. **Decisão:** manter limiar 0,45 e modelos/ativos inalterados até o dono aceitar explicitamente o risco ou haver mais aço externo; a opção 0,38 fica medida e registrada como candidata de calibração mínima.
