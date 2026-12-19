@@ -120,6 +120,10 @@ void main() {
       expect(notacao.afinacao.toList(), <int>[28, 33, 38, 43]);
       expect(notacao.notasForaDaAfinacao, greaterThanOrEqualTo(0));
     },
+    // A análise real de 24 s de áudio leva ~8 s sozinha; com a suíte inteira
+    // em paralelo numa máquina ocupada, 30 s não bastam (medido: 3 de 3
+    // rodadas com 20 processos de carga estouraram o limite).
+    timeout: const Timeout(Duration(seconds: 90)),
   );
 
   test('notacao_da_analise falha alto em arquivo inexistente', () async {
