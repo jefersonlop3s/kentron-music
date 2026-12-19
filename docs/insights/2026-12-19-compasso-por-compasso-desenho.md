@@ -93,10 +93,12 @@ O dono lembrou que músicos variam de propósito, e a banda Rush é o exemplo: m
 - **Escopo declarado:** a validação é no repertório do dono (louvor, hinos) e no Harmonix (pop/rock em maioria 4/4); **música de métrica ímpar está fora do escopo da regra**, e o que se exige dela é só **não afirmar uma família errada** (critério vi).
 - **O que o desenho não resolve:** uma banda que **desloca de propósito** a caixa para uma posição que cai na grade da outra família pode enganar o encaixe: uma caixa em 1/3 de um 4/4 (deslocamento proposital para um ponto da grade ternária) vira evidência ternária falsa, enquanto uma caixa no "e" (1/8) favorece corretamente o binário. A nula e a abstenção reduzem esse risco, mas não o eliminam; é um limite de ler só bumbo e caixa.
 
-**O que ainda depende do dono** (um item de cada vez, nenhum bloqueia a leitura dos números):
-1. **Aprova as variantes admitidas da seção 3** (caixa em 2 e 4 no 4/4; caixa só em 1/3 e 2/3 ou só em 2/3 no 3/4; bumbo também em 1/2 no 6/8) ou tira alguma? As colunas "bumbo" e "caixa" do dono ficam exatamente como ele respondeu.
-2. **O critério de perdas = 0** (a regra de não regredir o que já acerta) fica como está, ou, se a regra não passar, a informação vira só um **aviso na tela** quando cartão e grade discordam e os ataques apoiam a grade?
-3. **Cobertura mínima de metade** das faixas em desacordo (critério v) é razoável para o que o dono quer da regra?
+**Decisões do dono (2026-12-19, "li a sessão 8, aceito"):**
+1. **Variantes admitidas da seção 3: aceitas** como estão (caixa em 2 e 4 no 4/4; caixa só em 1/3 e 2/3, ou só em 2/3, no 3/4; bumbo também em 1/2 no 6/8). As colunas "bumbo" e "caixa" do dono ficam exatamente como ele respondeu.
+2. **Perdas = 0 para mudar a leitura do motor: mantido.** Ajuste do dono: **pode-se avisar na tela**. O aviso (por exemplo, "o cartão e a grade discordam e os ataques apoiam a grade") é um **complemento de produto, que não muda a leitura**; não substitui o critério de perdas = 0, e o desenho dele é um passo separado, depois do resultado.
+3. **Cobertura mínima de metade das faixas em desacordo (critério v): aceita.**
+
+**Limite da etapa 0 (escrito antes de rodar).** Nos 4|4 do Harmonix com áudio local (mínimo de 10 faixas, senão a etapa 0 é "inconclusiva" e para), com os compassos reais do golden (corrigidos pelo deslocamento de fase do download): a mediana, por faixa, do **z da fração de caixas em posição esperada do 4/4** (1/2, ou 1/4 e 3/4) e do **z da fração de bumbos em 0** (contra a nula de períodos errados descrita na seção 4) tem de ser **maior ou igual a 3** nos dois. Menos que isso, o experimento para e o resultado é "o detector ou o modelo não sustenta a ideia". As faixas ternárias do Harmonix (poucas) só são reportadas, sem limite.
 
 ## 9. Limites que já estão no desenho
 
