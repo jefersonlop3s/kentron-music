@@ -27,14 +27,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### agente/adr-anotacao-pessoal — ADR-0060: anotação pessoal por obra no Estudo, só local
-- **Início**: 2026-12-19 21:45 (UTC) · **Última atualização**: 2026-12-19 21:45 (UTC)
-- **Repositórios**: app-music · **Branches**: `claude/adr-anotacao-pessoal` · **Worktrees**: `.claude/worktrees/adr-anotacao-pessoal`
-- **Demanda**: o dono mandou abrir a ADR só da anotação pessoal por obra (do brief de 2026-11-30, "Minhas Anotações de Ensaio"), local, do músico para ele mesmo. Compartilhar com a banda e anotação do regente ficam fora e dependem de E-006. **Só documentação** nesta entrega.
-- **Paths sob edição**: `docs/adr/0060-*.md`, `docs/adr/ADR-INDEX.md`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`.
-- **Status**: em andamento · **PRs**: nenhum.
-
 ## 🟢 Concluído recentemente
+
+### agente/adr-anotacao-pessoal — ADR-0060: anotação pessoal por obra no Estudo, só local
+- **Início**: 2026-12-19 21:45 (UTC) · **Última atualização**: 2026-12-19 21:47 (UTC)
+- **Repositórios**: app-music (`main` local) · **Branches**: `claude/adr-anotacao-pessoal` (integrada e removida) · **Worktrees**: nenhum
+- **Entregue**: ADR-0060 **proposta** (anotação pessoal por obra, só local) e a origem das "notas de ensaio" rastreada até o brief de 2026-11-30. Só documentação; sem código, ponte nem motor.
+- **Aberto**: o dono aceitar a ADR e decidir três pontos (limite de 20 000 caracteres; entrar no backup; obra inteira sem âncora). Implementação só depois do aceite. **Não enviado ao remote.**
+- **Status**: concluído · **PRs**: nenhum.
 
 ### opencode/provas-fisicas-banda — itens 4 e 5: provas físicas (Keystore, backup/restauração) e limpeza de ARB sem uso
 - **Início**: 2026-12-19 21:16 (UTC) · **Última atualização**: 2026-12-19 21:30 (UTC)
