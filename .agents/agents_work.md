@@ -27,14 +27,15 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### opencode/fumaca-android-fisico — teste de fumaça/plataforma do app no aparelho físico (motorola edge 50 neo, Android 16)
-- **Início**: 2026-12-19 18:52 (UTC) · **Última atualização**: 2026-12-19 18:52 (UTC)
-- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/fumaca-android-fisico` · **Worktrees**: nenhum
-- **Demanda**: dono autorizou ("prossiga") rodar a suíte de integração de plataforma no smartphone físico e depois a limpeza curta da F8.2.
-- **Paths sob edição**: `apps/kentron_app/integration_test/` (correções que a prova exigir) e, **depois do merge da sessão `compasso-caixa-diagnostico`**, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md` (mesmos paths; evitado enquanto ela está em andamento).
-- **Status**: em andamento · **PRs**: nenhum.
-
 ## 🟢 Concluído recentemente
+
+### opencode/fumaca-android-fisico — teste de fumaça/plataforma do app no aparelho físico (motorola edge 50 neo, Android 16)
+- **Início**: 2026-12-19 18:52 (UTC) · **Última atualização**: 2026-12-19 19:15 (UTC)
+- **Repositórios**: app-music (`main` local, integração `c941775`) · **Branches**: `opencode/fumaca-android-fisico` (fast-forward e removida) · **Worktrees**: nenhum
+- **Demanda**: dono autorizou ("prossiga") rodar a suíte de integração de plataforma no smartphone físico e depois a limpeza curta da F8.2.
+- **Entregue**: `8fdb7ce` + `c941775` — no **motorola edge 50 neo** (Android 16/API 36, sem fio via proxy local Perl) 13 arquivos de integração passaram agora (`smoke`, `sessao`, `motor_e2e`, `links_audio`, `agenda_escala`, `estudo_audio`, `mesh_multicast`, `mesh_duas_pontas` no mesmo aparelho, `compasso_previa`, `dicionario`, `estudo_guiado`, `revisoes_da_cifra`, `score`) + `importar_export` já provado hoje (14 distintos), com capturas regeneradas. **Achado corrigido:** `smoke_plataforma_test` reprovava no físico porque a ListView do Ajustes não montava `Importar áudio`/`Backup` ao parar no título `Acesso rápido`; agora faz `scrollUntilVisible` de cada item e passa. PENDING/CONCLUSION/CHANGELOG atualizados; iPhone físico e `memoria_ios_test` seguem abertos; `REAL_AUDIO`, `mesh_broadcast` (VM) e `app_e2e` não rodados.
+- **Aberto**: iPhone físico; próximos itens da fila (F8.2 curto). **Esta entrega não foi enviada ao remote.**
+- **Status**: concluído · **PRs**: nenhum.
 
 ### agente/compasso-caixa-diagnostico — por que a etapa 0 reprovou: medições do detector de caixa no Harmonix
 - **Início**: 2026-12-19 18:49 (UTC) · **Última atualização**: 2026-12-19 19:11 (UTC)
