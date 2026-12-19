@@ -12,6 +12,7 @@ import 'package:kentron_app/src/stage/editor_de_cifra.dart';
 import 'package:kentron_app/src/stage/enviar_a_banda.dart';
 import 'package:kentron_app/src/stage/gravacao_da_obra.dart';
 import 'package:kentron_app/src/stage/importar_cifra.dart';
+import 'package:kentron_app/src/stage/importar_export_page.dart';
 import 'package:kentron_app/src/stage/importar_pasta_page.dart';
 import 'package:kentron_app/src/stage/menu_principal.dart';
 import 'package:kentron_app/src/stage/revisoes_da_cifra_page.dart';
@@ -94,6 +95,7 @@ class LibraryPage extends StatefulWidget {
     this.listarRevisoes = listarRevisoesDaCifra,
     this.gerarCifraDaGravacao = gerarCifraDaGravacaoDaObra,
     this.abrirEditor = abrirEditorDaCifra,
+    this.abrirImportarExport,
   });
 
   /// A leitura da biblioteca; os testes injetam uma lista (sem tocar o disco).
@@ -132,6 +134,9 @@ class LibraryPage extends StatefulWidget {
 
   /// Abre o editor nativo da cifra (ADR-0057); injetável no teste.
   final AbrirEditorDeCifra abrirEditor;
+
+  /// Abre o importador do export `.xlsx`; `null` usa a tela real.
+  final Widget Function()? abrirImportarExport;
 
   @override
   State<LibraryPage> createState() => _LibraryPageState();
@@ -247,6 +252,16 @@ class _LibraryPageState extends State<LibraryPage> {
     await Navigator.of(
       context,
     ).push(MaterialPageRoute<void>(builder: (_) => const ImportarPastaPage()));
+    if (mounted) await _recarregar();
+  }
+
+  Future<void> _abrirImportarExport() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            widget.abrirImportarExport?.call() ?? const ImportarExportPage(),
+      ),
+    );
     if (mounted) await _recarregar();
   }
 
@@ -628,6 +643,8 @@ class _LibraryPageState extends State<LibraryPage> {
                 _importarCifra();
               } else if (valor == 'pasta') {
                 _abrirImportarPasta();
+              } else if (valor == 'export') {
+                _abrirImportarExport();
               } else {
                 _adicionarCifra();
               }
@@ -644,6 +661,10 @@ class _LibraryPageState extends State<LibraryPage> {
               PopupMenuItem<String>(
                 value: 'pasta',
                 child: Text(l10n.pastaImportarTitulo),
+              ),
+              PopupMenuItem<String>(
+                value: 'export',
+                child: Text(l10n.exportImportarTitulo),
               ),
             ],
           ),

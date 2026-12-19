@@ -256,6 +256,52 @@ void main() {
     expect(find.text('Santo, santo'), findsOneWidget, reason: 'a letra');
   });
 
+  test('obra do export sem cifra grava metadado e links no núcleo real', () async {
+    final raiz = Directory.systemTemp.createTempSync('kentron-export-ponte-');
+    addTearDown(() => raiz.deleteSync(recursive: true));
+    final base = '${raiz.path}/library';
+    const chordpro =
+        '{album: Álbum}\n'
+        '{artist: Heloísa Rosa}\n'
+        '{audio_deezer: https://www.deezer.com/track/9}\n'
+        '{audio_spotify: https://open.spotify.com/track/123}\n'
+        '{audio_youtube: https://youtu.be/abc}\n'
+        '{duration: 4:28}\n'
+        '{key: C}\n'
+        '{song_notes: nota da obra}\n'
+        '{tempo: 136}\n'
+        '{title: Santo Deus}\n'
+        '{version_name: Original}\n'
+        '{version_notes: ao vivo}\n';
+
+    final resultado = await salvarNaBiblioteca(
+      baseDir: base,
+      id: 'santo-deus',
+      chordpro: chordpro,
+      origem: OrigemDaCifra.arquivo,
+    );
+    expect(resultado.efeito, EfeitoDaGravacao.semCifra);
+    expect(resultado.tinhaCifra, isFalse);
+
+    final lista = await listarBiblioteca(baseDir: base);
+    expect(lista, hasLength(1));
+    final obra = lista.single;
+    expect(obra.id, 'santo-deus');
+    expect(obra.titulo, 'Santo Deus');
+    expect(obra.artist, 'Heloísa Rosa');
+    expect(obra.album, 'Álbum');
+    expect(obra.key, 'C');
+    expect(obra.bpm, 136);
+    expect(obra.sections, 0);
+    expect(obra.temGravacao, isFalse);
+
+    final links = await linksDaObra(baseDir: base, id: 'santo-deus');
+    expect(links.youtube, 'https://youtu.be/abc');
+    expect(links.deezer, 'https://www.deezer.com/track/9');
+    expect(links.spotify, 'https://open.spotify.com/track/123');
+    expect(links.gravacao, isNull);
+  });
+
   test('read_song devolve a estrutura linha a linha', () async {
     final detail = await readSong(
       input:
