@@ -34,14 +34,15 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Paths sob edição**: `docs/adr/0059-*.md`, `docs/adr/ADR-INDEX.md`, `docs/insights/2026-12-19-compasso-livro-de-sondagens.md`, `docs/insights/2026-12-19-compasso-por-compasso-desenho.md`, `tools/experimento_compasso_por_compasso.py`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`.
 - **Status**: em andamento · **PRs**: nenhum.
 
-### opencode/ios-simulador-importador — validar importador/plataforma no simulador iOS e investigar o teste automatizado da planilha
-- **Início**: 2026-12-19 19:47 (UTC) · **Última atualização**: 2026-12-19 19:47 (UTC)
-- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/ios-simulador-importador` · **Worktrees**: nenhum
-- **Demanda**: dono: iOS só é possível no simulador, validar nele; e verificar o problema do teste de integração automatizado em relação à planilha (caminho injetado/seletor nativo e o `.xlsx` no teste).
-- **Paths sob edição**: `apps/kentron_app/integration_test/` (importador/plataforma), `apps/kentron_app/test/`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`.
-- **Status**: em andamento · **PRs**: nenhum.
-
 ## 🟢 Concluído recentemente
+
+### opencode/ios-simulador-importador — validar importador/plataforma no simulador iOS e investigar o teste automatizado da planilha
+- **Início**: 2026-12-19 19:47 (UTC) · **Última atualização**: 2026-12-19 19:59 (UTC)
+- **Repositórios**: app-music (`main` local, integração `6848fde`) · **Branches**: `opencode/ios-simulador-importador` (integrada e removida) · **Worktrees**: nenhum
+- **Demanda**: dono: iOS só é possível no simulador, validar nele; e verificar o problema do teste de integração automatizado em relação à planilha.
+- **Entregue**: `0b7bf6f` (+ merge `6848fde`) — **causa do problema do teste automatizado:** o teste injetava o caminho `.xlsx` e não abria o seletor; o `file_selector_ios` exige `uniformTypeIdentifiers` no `XTypeGroup` e lançava `ArgumentError` só com `extensions` (o Android não pegava). `tipoDePlanilhaXlsx` passou a declarar `org.openxmlformats.spreadsheetml.sheet` + `xlsx`, com teste unitário; os demais pickers de abertura (cifra, áudio, modelo ONNX, stems, links, relocalização, ICS) também ganharam UTIs. **Validação no simulador iPhone 18 Pro (iOS 27.2):** 15 arquivos de integração passaram (`smoke`, `sessao`, `motor_e2e`, `links_audio`, `agenda_escala`, `estudo_audio`, `mesh_multicast`, `mesh_duas_pontas`, `compasso_previa`, `dicionario`, `estudo_guiado`, `revisoes_da_cifra`, `score`, `importar_export` e `memoria_ios_test --dart-define=IOS_SIMULADOR=true`), capturas iOS em `build/screenshots/`; simulador encerrado. App **1043 verdes (6 pulados)**, analyze/refs/l10n limpos; PENDING/CONCLUSION/CHANGELOG atualizados (iOS só simulador por decisão do dono).
+- **Aberto**: o teste automatizado continua injetando o caminho `.xlsx`; o diálogo nativo do iOS não foi aberto manualmente (regra do plugin verificada no código + teste do grupo); iPhone físico fora por decisão do dono. **Esta entrega ainda não foi enviada ao remote.**
+- **Status**: concluído · **PRs**: nenhum.
 
 ### agente/adr-sondagem-validacao — ADR do protocolo de sondagem e validação de mudanças de compasso
 - **Início**: 2026-12-19 19:51 (UTC) · **Última atualização**: 2026-12-19 19:53 (UTC)
