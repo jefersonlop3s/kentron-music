@@ -27,6 +27,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### agente/anotacao-pessoal-impl — ADR-0060 aceita: implementação da anotação pessoal por obra
+- **Início**: 2026-12-19 21:55 (UTC) · **Última atualização**: 2026-12-19 21:55 (UTC)
+- **Repositórios**: app-music · **Branches**: `claude/anotacao-pessoal-impl` · **Worktrees**: `.claude/worktrees/anotacao-pessoal-impl`
+- **Demanda**: o dono aceitou a ADR-0060 "como está". Implementar: ponte Rust (`ler/salvar_anotacao_da_obra`), bindings regerados, cartão "Minhas anotações" no Estudo, l10n pt/en/es, provas de backup e de privacidade. `mir_engine` intocado.
+- **Paths sob edição**: `crates/kentron_ffi/src/bridge.rs` (e `backup.rs` só para teste), `apps/kentron_app/lib/src/rust/*` (gerados), `apps/kentron_app/lib/src/stage/study_page.dart` e `anotacao_da_obra.dart` (novo), `apps/kentron_app/test/`, `packages/core_l10n/lib/l10n/*.arb`, `docs/adr/0060-*.md`, `docs/adr/ADR-INDEX.md`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`.
+- **Status**: em andamento · **PRs**: nenhum.
+
 ## 🟢 Concluído recentemente
 
 ### agente/adr-anotacao-pessoal — ADR-0060: anotação pessoal por obra no Estudo, só local
