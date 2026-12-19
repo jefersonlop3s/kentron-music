@@ -36,6 +36,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🟢 Concluído recentemente
 
+### opencode/doc-experimento-sem-fontes — Documentação do experimento sem citar fontes e registro da decisão (CONCLUÍDO)
+- **Início**: 2026-12-19 03:55 (UTC) · **Última atualização**: 2026-12-19 03:58 (UTC)
+- **Repositórios**: app-music (`main` = `a97ea6f`) · **Branches**: `opencode/doc-experimento-sem-fontes` (fast-forward e removida) · **Worktrees**: nenhum
+- **Demanda**: dono: documentar o experimento sem citar as fontes e registrar a decisão.
+- **Entregue**: `a97ea6f` novo insight `docs/insights/2026-12-19-experimento-notas-de-aco-e-calibracao.md` (método, números, conclusão técnica e **Decisão**: encerrado sem alterações; motor/limiar 0,45/assets intactos; nylon e aço são violão na taxonomia pública — ADR-0019) sem fontes identificadas; insight antigo removido; os dois insights anteriores do experimento e as entradas recentes de CONCLUSION/CHANGELOG/PENDING/E-002/ROADMAP também ficaram sem nomes/identificadores de fontes e path locais (material derivado referido genericamente como arquivado fora do repositório).
+- **Validação**: `verificar_refs`, `documentation.py check` e pre-push verdes; merges na main com exceção consciente `HARNESS_SKIP=changelog` por renomear títulos do CHANGELOG que citavam fontes.
+- **Status**: concluído · **PRs**: nenhum.
+
 ### opencode/encerramento-detalhe-nylon-aco — Encerramento do assunto de calibração do detalhe nylon×aço (CONCLUÍDO)
 - **Início**: 2026-12-19 03:40 (UTC) · **Última atualização**: 2026-12-19 03:41 (UTC)
 - **Repositórios**: app-music (`main` = `51b7e43`) · **Branches**: `opencode/encerramento-detalhe-nylon-aco` (fast-forward e removida) · **Worktrees**: nenhum
