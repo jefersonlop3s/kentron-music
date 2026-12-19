@@ -27,14 +27,15 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### opencode/gap-cifras-pela-ancora — GAP de flake: timeout de 5 s em `cifras_pela_ancora_test` sob suíte cheia
-- **Início**: 2026-12-19 21:04 (UTC) · **Última atualização**: 2026-12-19 21:04 (UTC)
-- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/gap-cifras-pela-ancora` · **Worktrees**: nenhum
-- **Demanda**: dono: atacar a frente de dívidas pontuais ponto a ponto; item 1 (GAP do flake `cifras_pela_ancora_test`), antes de devolver ao Claude os itens 2 e 3.
-- **Paths sob edição**: `apps/kentron_app/test/suporte/banda_de_teste.dart`, `ancora_de_teste.dart`, `cifras_pela_ancora_test.dart`, `banda_pareamento_test.dart`, `banda_ancora_test.dart`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`.
-- **Status**: em andamento · **PRs**: nenhum.
-
 ## 🟢 Concluído recentemente
+
+### opencode/gap-cifras-pela-ancora — GAP de flake: timeout de 5 s em `cifras_pela_ancora_test` sob suíte cheia
+- **Início**: 2026-12-19 21:04 (UTC) · **Última atualização**: 2026-12-19 21:07 (UTC)
+- **Repositórios**: app-music (`main` local, integração `785e8ab`) · **Branches**: `opencode/gap-cifras-pela-ancora` (fast-forward e removida) · **Worktrees**: nenhum
+- **Demanda**: dono: atacar a frente de dívidas pontuais ponto a ponto; item 1 (GAP do flake `cifras_pela_ancora_test`), antes de devolver ao Claude os itens 2 e 3.
+- **Entregue**: `785e8ab` — `limiteDaRedeDeTeste = 15 s` em `suporte/banda_de_teste.dart`, aplicado aos timeouts de pareamento/rede de `ancora_de_teste`, `banda_de_teste`, `banda_pareamento_test`, `banda_ancora_test` e `cifras_pela_ancora_test` (inclusive os dois `fim.future`). **Medições:** isolado 22–23 ms no alvo (arquivo 2,2–3,7 s; 5 rodadas); sob 12 processos de carga 49 ms (arquivo 3,9–4,3 s; 3/3); 4 suítes completas seguidas verdes. **Prova negativa:** atraso artificial de 6 s faz o limite antigo de 5 s falhar (`TimeoutException after 0:00:05.000000`) e o novo de 15 s passar; mutação restaurada. App **1052 verdes (6 pulados)**, `flutter analyze`/refs limpos; sem código de produção. PENDING/CONCLUSION/CHANGELOG atualizados.
+- **Aberto**: itens 2 e 3 passam ao Claude; itens 4 e 5 depois. **Este commit ainda não foi enviado ao remote.**
+- **Status**: concluído · **PRs**: nenhum.
 
 ### agente/aviso-compasso-discorda — encerrar a frente do compasso: só o aviso na tela quando cartão e grade discordam
 - **Início**: 2026-12-19 20:06 (UTC) · **Última atualização**: 2026-12-19 20:11 (UTC)
