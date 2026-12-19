@@ -27,6 +27,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### opencode/triagem-pending-epicos — triagem do PENDING: marcar encerrados/congelados e abrir E-007–E-012
+- **Início**: 2026-12-19 23:21 (UTC) · **Última atualização**: 2026-12-19 23:21 (UTC)
+- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/triagem-pending-epicos` · **Worktrees**: nenhum
+- **Demanda**: dono aprovou a distribuição proposta dos 188 itens do PENDING ("Aproveite e também marque os encerrados para não inflar") — triagem 0, marcação dos encerrados/arquivados/congelados, abertura dos épicos E-007–E-012 e correção de status stale.
+- **Paths sob edição**: `docs/PENDING.md`, `docs/epics/` (novos E-007–E-012 e README), `docs/ROADMAP.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`, `docs/adr/` (links inversos), `docs/epics/E-002`, `E-003`, `E-006`.
+- **Status**: em andamento · **PRs**: nenhum.
+
 
 ## 🟢 Concluído recentemente
 
