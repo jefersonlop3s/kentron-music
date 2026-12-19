@@ -27,14 +27,16 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### agente/compasso-fechamento — fechar o que sobrou do compasso (medição de 2 batidas, 2/4·5/4·12/8, click, leitor do registro, wasm, ficha de revisão nativa)
-- **Início**: 2026-12-19 02:16 (UTC) · **Última atualização**: 2026-12-19 02:16 (UTC)
-- **Repositórios**: app-music · **Branches**: `claude/compasso-fechamento` · **Worktrees**: `.claude/worktrees/compasso-fechamento`
-- **Demanda**: o dono pediu para atacar um a um até zerar: calibração (leitor do registro), obra salva (dono: provavelmente não haverá, em desenvolvimento), 2/4·5/4·12/8, click, medição da taxa de "2 batidas" (PENDING `:895`), wasm `web/pkg`, revisão nativa das chaves de l10n.
-- **Paths sob edição**: `crates/mir_engine/**` (leitura/medição), `crates/kentron_ffi/src/bridge.rs`, `apps/kentron_app/lib/src/stage/{audio_import_page,registro_de_compasso}.dart` e testes, `packages/core_l10n/lib/l10n/*.arb`, `tools/**` (novos), `docs/PENDING.md`/`CONCLUSION.md`/`CHANGELOG.md`. Não mexer em `web/pkg` (ignorado pelo git).
-- **Status**: em andamento · **PRs**: nenhum; nada será enviado ao remote sem autorização nova.
-
 ## 🟢 Concluído recentemente
+
+### agente/compasso-fechamento — fechar o que sobrou do compasso (medição de 2 batidas, 2/4·5/4·12/8, click, leitor do registro, wasm, ficha de revisão nativa)
+- **Início**: 2026-12-19 02:16 (UTC) · **Última atualização**: 2026-12-19 02:39 (UTC)
+- **Repositórios**: app-music (`main` = `8248958`) · **Branches**: `claude/compasso-fechamento` (integrada por fast-forward e removida) · **Worktrees**: nenhum
+- **Demanda**: o dono pediu para atacar um a um até zerar os sete itens do compasso, sem regredir o que já acerta; obra salva dispensada por ele.
+- **Entregue**: `1a7184b` (seletor com 2/4·5/4·12/8 + prévia com click, ponte `previa_de_compasso`, `inicio_s` no DTO), `c2170de` (mutações 17/17), `528b0cb` (`medir_taxa_de_dois.py`, `ler_registro_de_compasso.py`), `65c496f` (ficha de revisão nativa), `2e18e7c` (relatório de auditoria), `9a2d008` (docs). `mir_engine` intocado. Wasm `web/pkg` reconstruído (também no checkout principal; é ignorado pelo git) e `e2e-web.sh` verde.
+- **Medido**: `compasso` em 2 batidas 8/26 (31%) no Harmonix, `GradeRitmica` 0/26 e 24/26 de acerto contra 15/26; repertório do dono não medido (lote fora do disco).
+- **Aberto / próximo**: o cartão usa a leitura que erra mais (decisão de motor com A/B no golden); 12/8 lido sozinho pelo motor; ninguém ouviu a prévia em aparelho; revisão nativa depende de gente (ficha em `docs/runbooks/`); calibração depende de decisões gravadas. **Nada foi enviado ao remote.**
+- **Status**: concluído · **PRs**: nenhum.
 
 ### opencode/candidato-onnx-nylon — Candidato ONNX de identidade nos arquivos originais validado e não adotado (CONCLUÍDO)
 - **Início**: 2026-12-19 00:30 (UTC) · **Última atualização**: 2026-12-19 00:38 (UTC)
