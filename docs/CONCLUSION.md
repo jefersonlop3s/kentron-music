@@ -1,5 +1,9 @@
 # Conclusões · Kentron Music Hub
 
+## Compasso: repertório inteiro, 12/8, prévia no simulador (2026-12-19)
+
+**Status:** 🟡 **medido; nada decidido sobre o motor.** **Repertório:** 263 gravações no `mir` da `main`; cartão binário em 88%, grade em 76%; duas batidas em 33% (76 de 87 ambíguas); 41 faixas em desacordo de família = fila de escuta (sem gabarito, não é taxa de acerto). **12/8:** não dá para ler com segurança hoje: nenhuma música confirmada em 12/8 no golden nem no conjunto declarado; `mir_engine` intocado. **Prova no dispositivo:** teste de integração da prévia passou no simulador iOS arm64 com o núcleo real (6 compassos, áudios distintos, decodificados pela plataforma); Ajustes › Compasso visto na tela e o interruptor ligou e desligou. **Não provado:** que alguém ouviu o click no lugar certo; Android; revisão nativa (a ficha segue vazia, só ganhou pré-leitura). Detalhe: [repertório](insights/2026-12-19-compasso-no-repertorio-inteiro.md), [12/8](insights/2026-12-19-compasso-12-8-o-que-falta-para-ler.md), [frentes](insights/2026-12-19-frentes-abertas-depois-do-compasso.md).
+
 ## Encerramento do detalhe nylon×aço sem alterações (2026-12-19)
 
 **Status:** 🟢 **encerrado pelo dono; motor inalterado.** Após as medições de calibração e das notas de aço Yamaha, o dono decidiu **não alterar nada**: limiar 0,45, modelos e assets permanecem como estão. A taxonomia pública continua **violão** para nylon e aço (ADR-0019). O assunto de calibração/detalhe aço×nylon não é mais frente aberta; o material externo (2.076 notas de nylon em `~/Music/kentron-amostras/nylon_notas/` e 1.919 notas de aço Yamaha em `~/Music/kentron-amostras/aco_notas/`) fica arquivado fora do repositório.

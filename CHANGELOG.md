@@ -1,4 +1,8 @@
 # Changelog
+## [medida] Compasso no repertório inteiro, 12/8, prévia no simulador e l10n (2026-12-19)
+
+**Repertório:** `tools/medir_repertorio_compasso.py` (com `--autoteste` e mutação) rodado nas 263 gravações de `~/Music/Repertorio` com o `mir` da `main`: cartão binário em 88%, grade em 76%; duas batidas em 33%; **41 faixas em desacordo de família** viram a fila de escuta do dono (cinco já adjudicadas: a grade acerta 3, o cartão 2). **12/8:** avaliado e **bloqueado por falta de gabarito** (zero músicas confirmadas em 12/8); `mir_engine` intocado. **Prévia:** `integration_test/compasso_previa_plataforma_test.dart` passou no simulador iOS arm64 com o núcleo real (6 compassos geram áudios diferentes, a plataforma os decodifica; entradas inválidas são recusadas); Ajustes › Compasso conferido na tela. **l10n:** a ajuda do registro em en/es passou a dizer "nome ou caminho", como o pt; a ficha de revisão nativa ganhou pré-leitura, sem revisão nativa. Insights: `compasso-no-repertorio-inteiro`, `compasso-12-8-o-que-falta-para-ler`, `frentes-abertas-depois-do-compasso`.
+
 ## [docs] E-002: encerramento do assunto de calibração/detalhe nylon×aço sem alterações (2026-12-19)
 
 Decisão do dono: **sem alterações**, o motor permanece o mesmo — limiar de detalhe 0,45 e assets inalterados; nylon e aço seguem identificados como **violão** na taxonomia pública (ADR-0019). O assunto de calibração do detalhe aço×nylon (incluindo as notas de aço Yamaha extraídas, 1.919 notas) fica encerrado com o material apenas arquivado em `~/Music/kentron-amostras/aco_notas/`. PENDING, E-002, ROADMAP e CONCLUSION registram o encerramento.
