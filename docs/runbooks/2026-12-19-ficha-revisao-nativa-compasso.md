@@ -1,0 +1,103 @@
+# Ficha de revisão nativa — chaves de l10n do compasso (2026-12-19)
+
+**Para quem revisa:** falante nativo de cada idioma. Marque cada linha como **ok** ou escreva a **correção**. Nada aqui muda o motor; são textos de tela do seletor de compasso (importação) e da seção Compasso em Ajustes.
+
+**Como aplicar:** corrija o valor no `app_<idioma>.arb` (pt/en/es em `packages/core_l10n/lib/l10n/`), rode `flutter gen-l10n` em `packages/core_l10n`, depois `python3 tools/check_arb.py` e `python3 tools/verificar_l10n.py --tudo`. Marcar a revisão no PENDING (linha das traduções) só depois de preenchida.
+
+`{nome}` e `{n}` são marcadores: não traduzir nem remover. `ajustesCompassoQuantas` é plural ICU (`=0`, `=1`, `other`) — a língua pode precisar de mais formas.
+
+## `audioImportCompassoPergunta`
+
+| idioma | texto atual | revisão (ok / correção) |
+|---|---|---|
+| pt-BR | O motor não separa estes compassos. Qual é o da música? |  |
+| en-US | The engine can't tell these time signatures apart. Which one is it? |  |
+| es-419 | El motor no distingue estos compases. ¿Cuál es el de la canción? |  |
+
+## `audioImportCompassoEscolhido`
+
+| idioma | texto atual | revisão (ok / correção) |
+|---|---|---|
+| pt-BR | Compasso {nome}: a cifra será gerada com ele. |  |
+| en-US | Time signature {nome}: the chart will be generated with it. |  |
+| es-419 | Compás {nome}: la cifra se generará con él. |  |
+
+## `audioImportCompassoOuvir`
+
+| idioma | texto atual | revisão (ok / correção) |
+|---|---|---|
+| pt-BR | Ouvir {nome} com o click |  |
+| en-US | Hear {nome} with the click |  |
+| es-419 | Escuchar {nome} con el clic |  |
+
+## `audioImportCompassoParar`
+
+| idioma | texto atual | revisão (ok / correção) |
+|---|---|---|
+| pt-BR | Parar a prévia |  |
+| en-US | Stop the preview |  |
+| es-419 | Detener la vista previa |  |
+
+## `audioImportCompassoOuvirFalhou`
+
+| idioma | texto atual | revisão (ok / correção) |
+|---|---|---|
+| pt-BR | Não deu para gerar a prévia |  |
+| en-US | Couldn't build the preview |  |
+| es-419 | No se pudo generar la vista previa |  |
+
+## `ajustesCompassoTitulo`
+
+| idioma | texto atual | revisão (ok / correção) |
+|---|---|---|
+| pt-BR | Compasso |  |
+| en-US | Time signature |  |
+| es-419 | Compás |  |
+
+## `ajustesCompassoRegistrar`
+
+| idioma | texto atual | revisão (ok / correção) |
+|---|---|---|
+| pt-BR | Guardar minhas escolhas de compasso |  |
+| en-US | Keep my time-signature choices |  |
+| es-419 | Guardar mis elecciones de compás |  |
+
+## `ajustesCompassoRegistrarAjuda`
+
+| idioma | texto atual | revisão (ok / correção) |
+|---|---|---|
+| pt-BR | Quando o motor não decide e você escolhe, o aparelho anota o que o motor leu e o que você escolheu, para calibrar a análise. Fica só neste aparelho, sem nome nem caminho do áudio, e você pode apagar. |  |
+| en-US | When the engine can't decide and you choose, this device notes what the engine read and what you chose, to calibrate the analysis. It stays on this device, without the file name, and you can delete it. |  |
+| es-419 | Cuando el motor no decide y tú eliges, el dispositivo anota lo que el motor leyó y lo que elegiste, para calibrar el análisis. Se queda solo en este dispositivo, sin el nombre del archivo, y puedes borrarlo. |  |
+
+## `ajustesCompassoQuantas`
+
+| idioma | texto atual | revisão (ok / correção) |
+|---|---|---|
+| pt-BR | {n, plural, =0{Nenhuma escolha guardada} =1{1 escolha guardada} other{{n} escolhas guardadas}} |  |
+| en-US | {n, plural, =0{No choices kept} =1{1 choice kept} other{{n} choices kept}} |  |
+| es-419 | {n, plural, =0{Ninguna elección guardada} =1{1 elección guardada} other{{n} elecciones guardadas}} |  |
+
+## `ajustesCompassoApagar`
+
+| idioma | texto atual | revisão (ok / correção) |
+|---|---|---|
+| pt-BR | Apagar o que foi guardado |  |
+| en-US | Delete what was kept |  |
+| es-419 | Borrar lo guardado |  |
+
+## `ajustesCompassoApagado`
+
+| idioma | texto atual | revisão (ok / correção) |
+|---|---|---|
+| pt-BR | Escolhas apagadas. |  |
+| en-US | Choices deleted. |  |
+| es-419 | Elecciones borradas. |  |
+
+## `ajustesCompassoFalhou`
+
+| idioma | texto atual | revisão (ok / correção) |
+|---|---|---|
+| pt-BR | Não deu para gravar a opção |  |
+| en-US | Couldn't save the option |  |
+| es-419 | No se pudo guardar la opción |  |
