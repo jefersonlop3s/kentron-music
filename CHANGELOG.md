@@ -1,4 +1,8 @@
 # Changelog
+## [tools] Diagnóstico do detector de caixa no compasso: o motor só vê a caixa onde o bumbo não está (2026-12-19)
+
+`tools/diagnostico_caixa_no_compasso.py` (fora do motor, só leitura, autoteste com mutação) e o insight `docs/insights/2026-12-19-compasso-caixa-diagnostico.md`. Golden desalinhado em 6 de 26 faixas (corrigir leva o bumbo a z 8,81 e não muda a caixa, 0,46); latência do motor +15 ms; caixa do motor 0,07 nos tempos com bumbo contra 0,39 nos sem; desligar o filtro de coincidência (cópia descartável) sobe o z a 4,87 mas é vazamento do bumbo (razão backbeat 0,95); o stem de bateria dá z 1,55 → 3,28 em 10 faixas. `mir_engine` intocado.
+
 ## [test] Importador `.xlsx` validado em aparelho físico (2026-12-19)
 
 Novo `apps/kentron_app/integration_test/importar_export_plataforma_test.dart` roda no **motorola edge 50 neo** (Android 16/API 36, depuração sem fio) com a ponte Rust e o disco reais: gera um `.xlsx` sintético no dispositivo, abre `ImportarExportPage` com o caminho no cache, confere a prévia (4 linhas, 1 nova, 1 existente, 1 repetida, 1 inválida, links 1/1/1/2), confirma, lê `listarBiblioteca`/`linksDaObra` e o `song.cho` gravado, e reimporta provando 0 novas/2 existentes/1 repetida sem sobrescrever. Capturas `importar-export-01-previa`, `02-resultado` e `03-reimportacao` em `apps/kentron_app/build/screenshots/`. **Limite:** o diálogo nativo do seletor de arquivos não foi exercitado (o caminho do `.xlsx` é injetado); o teste não altera código de produção.
