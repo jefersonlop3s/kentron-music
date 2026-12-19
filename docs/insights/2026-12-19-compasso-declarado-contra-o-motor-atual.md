@@ -62,8 +62,28 @@
 5. **Quatro hinos foram resolvidos pelo dono; três seguem sem gabarito.** A web nunca achou o compasso de hino (só número e melodia); quem resolveu foi o dono, com certeza: `Firmeza`, `Sossegai`, `Morri na cruz por ti` e `Em Fervente Oração` são 3/4. Faltam `Teu Povo`, `Ele Vem` e `Ele Vem Pra Te Salvar` (partitura ou o dono ouvindo), e `Ele é Exaltado` só tem a pesquisa (6/8). O motor sobre esses quatro **não pode ser chamado de erro** hoje.
 6. **O que vale fazer a seguir, em ordem:** (i) o dono adjudica as que faltam (`Teu Povo`, `Ele Vem`, `Ele Vem Pra Te Salvar`, e confirma `Ele é Exaltado`); (ii) com elas, o conjunto passa de 25 para 29 e a comparação cartão × grade fica menos frágil; (iii) só então rodar o A/B de usar a grade para desempatar 2 × 4 (e, no 6/8 contado em 2, propor o nome) no golden do Harmonix **e** neste conjunto, com a regra de **não perder nenhuma das que hoje acertam** (as 9 de nome exato e o `Desde os confins`).
 
+## Caso à parte: `Em Fervente Oração`, duas gravações, a mesma barra (hemíola 3/4 × 6/8)
+
+**O fenômeno (palavra do dono, 2026-12-19):** a obra é 3/4, mas basta dobrar a rítmica dentro do mesmo beat para ter 6/8. As duas barras têm 6 colcheias; muda só o agrupamento: **3/4 = 2+2+2** (três pulsos de semínima), **6/8 = 3+3** (dois pulsos de semínima pontuada). Não é colcheia pontuada nem semicolcheia: o relógio de colcheias é o mesmo. **Prática ao vivo:** em banda, nos covers e na interpretação local, o dono toca em **6/8**, com bateria no estilo de `Me Derramar` (David Quinlan), e já precisou explicar isso a um baterista que não achava a levada em 3/4. No arranjo de piano e voz da Julia Vitória o ouvido escorrega para 6/8 se não acompanhar a partitura. Quando a bateria deveria marcar o bumbo do 3/4 e ele não vem, a música fica ambígua entre os dois.
+
+**Medição no `mir` da `main` (`8248958`), as duas gravações do acervo:**
+
+| gravação | bpm | barra (s) | cartão (`compasso`) | grade |
+|---|---|---|---|---|
+| Gerson Rufino | 100,4 | 2,39 | **4 batidas sem nome, margem 0,004, sem dúvida declarada** | 6 |
+| Julia Vitória (acústico) | 158,2 | 2,28 | **3/4 · 6/8, ambíguo** ("6 batidas ficam a 0,017 de escore") | 4 |
+| *(controle)* `Me Derramar`, David Quinlan | 118,8 | 1,52 | 3/4 · 6/8, ambíguo (6 batidas a −0,023) | 3 |
+
+**O que isto mostra**
+1. **A barra está certa nas duas** (2,39 s e 2,28 s, quase iguais): o motor acha o compasso de 6 colcheias. O erro do Gerson Rufino é **contar 4 pulsos** nessa barra, não errar a duração.
+2. **O cartão e a grade se invertem:** na Julia Vitória o cartão dá exatamente a leitura que o dono descreve (3/4 · 6/8, ambíguo) e a grade erra (4); no Gerson Rufino é o cartão que erra (4, sem nome) e a grade acerta (6). **Nenhum dos dois é superior**: isto é argumento contra trocar um pelo outro sem A/B.
+3. **`Me Derramar` tem o mesmo desenho** (cartão 3/4 · 6/8 ambíguo, gabarito do dono 6/8): é o par que o dono usa para explicar o 6/8 ao baterista. **Duas obras do repertório vivem nessa fronteira.**
+4. **Gabarito por obra e por prática.** `Em Fervente Oração` é **3/4 na obra** e **6/8 na prática ao vivo do dono**; as duas leituras são verdadeiras, e a tela fazer o músico escolher entre 3/4 e 6/8 é o comportamento certo, não uma falha. O erro verdadeiro é só o do Gerson Rufino (4 pulsos, sem alternativas).
+5. **Limite da prova:** a leitura de "bumbo × caixa" do motor (contraste 0,80 × 0,96 no Gerson Rufino; 0,93 × 0,74 na Julia Vitória) não foi interpretada aqui; não digo que o motor "não ouve o bumbo". Só vale citar os números.
+
 ## Limites
 
+- Duas gravações de uma obra não separam o motor da gravação: o resultado do `Em Fervente Oração` descreve estas duas execuções.
 - 25 músicas é amostra pequena; o Harmonix é quase todo 4/4 (22 de 26). Conjunto desequilibrado não prova nada sozinho (lição de 2026-11-24).
 - A busca na web não é uma fonte de gabarito: serve para contrariar um rótulo, não para criar um. Nenhum hino foi resolvido.
 - Os áudios são gravações de YouTube/clipes, não as partituras: um arranjo pode mudar o compasso da obra.
