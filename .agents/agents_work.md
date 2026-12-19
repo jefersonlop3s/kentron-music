@@ -27,6 +27,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### agente/compasso-etapa1-pos-desvio — ADR-0059 aceita e etapa 1 do experimento por compasso, pós-desvio autorizado
+- **Início**: 2026-12-19 19:57 (UTC) · **Última atualização**: 2026-12-19 19:57 (UTC)
+- **Repositórios**: app-music · **Branches**: `claude/compasso-etapa1-pos-desvio` · **Worktrees**: `.claude/worktrees/compasso-etapa1-pos-desvio`
+- **Demanda**: o dono aceitou a ADR-0059 e **autorizou o desvio** (rodar as etapas 1 e 2 apesar da etapa 0 reprovada). Ordem: (1) aceite e desvio registrados no livro e na ADR, em commit anterior aos números; (2) flag `--pos-desvio` na ferramenta, com a parada como padrão; (3) rodar e registrar como PÓS-DESVIO. `mir_engine` intocado.
+- **Paths sob edição**: `docs/adr/0059-*.md`, `docs/adr/ADR-INDEX.md`, `docs/insights/2026-12-19-compasso-livro-de-sondagens.md`, `docs/insights/2026-12-19-compasso-por-compasso-desenho.md`, `tools/experimento_compasso_por_compasso.py`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`.
+- **Status**: em andamento · **PRs**: nenhum.
+
 ### opencode/ios-simulador-importador — validar importador/plataforma no simulador iOS e investigar o teste automatizado da planilha
 - **Início**: 2026-12-19 19:47 (UTC) · **Última atualização**: 2026-12-19 19:47 (UTC)
 - **Repositórios**: app-music (`main` local) · **Branches**: `opencode/ios-simulador-importador` · **Worktrees**: nenhum
@@ -35,6 +42,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: em andamento · **PRs**: nenhum.
 
 ## 🟢 Concluído recentemente
+
+### agente/adr-sondagem-validacao — ADR do protocolo de sondagem e validação de mudanças de compasso
+- **Início**: 2026-12-19 19:51 (UTC) · **Última atualização**: 2026-12-19 19:53 (UTC)
+- **Repositórios**: app-music (`main` local) · **Branches**: `claude/adr-sondagem-validacao` (integrada e removida) · **Worktrees**: nenhum
+- **Entregue**: ADR-0059 **proposta** (sondagem × validação, livro de sondagens, pré-registro verificável, orçamento do gabarito, etapa 0 com parada, perdas = 0, desvio só do dono) e o livro `docs/insights/2026-12-19-compasso-livro-de-sondagens.md` com as oito medições desta frente. Só documentação; motor intocado.
+- **Aberto**: o dono aceitar a ADR e decidir os três pontos (faixas novas, local do livro, verificador automático). **Não enviado ao remote.**
+- **Status**: concluído · **PRs**: nenhum.
 
 ### opencode/seletor-nativo-importador — exercitar o seletor nativo de arquivos do importador `.xlsx` no aparelho físico
 - **Início**: 2026-12-19 19:31 (UTC) · **Última atualização**: 2026-12-19 19:38 (UTC)

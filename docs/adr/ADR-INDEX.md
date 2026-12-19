@@ -79,4 +79,6 @@ Status: Proposto → Aceito | Rejeitado | Descontinuado | Substituído. **O acei
 
 | ADR-0058 | Importação de pasta de músicas com pasta padrão de import/export e deduplicação | **ACEITO** por direção do dono em 2026-12-18 — pasta `<raiz>/acervo`; dedup por sha256; modos manter (só metadados) / copiar (avisa duplicação) / mover (avisa outros players); metadados ID3 (mp3) e fallback nome/pasta; tela `ImportarPastaPage` no onboarding e Biblioteca; A/B validado com `~/Music/MP3` e `~/Music/kentron-validacao-import` | 2026-12-18 | kentron-music |
 
-**Próximo número livre**: ADR-0059.
+| ADR-0059 | Sondagem e validação de mudanças na leitura de compasso: o protocolo que não se contorna | **PROPOSTO** em 2026-12-19, a pedido do dono — dois tipos de trabalho (sondagem × validação), livro de sondagens obrigatório, pré-registro verificável pelo `git log`, orçamento do gabarito, etapa 0 com parada obrigatória, perdas = 0 antes de tocar o motor, desvio só pelo dono. **Aguarda aceite**; três pontos em aberto |
+
+**Próximo número livre**: ADR-0060.
