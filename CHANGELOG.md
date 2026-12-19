@@ -1,4 +1,8 @@
 # Changelog
+## [docs] ADR-0060 (proposta): anotação pessoal por obra no Estudo, só local (2026-12-19)
+
+Rastreada a origem das "notas de ensaio": o cartão "Minhas Anotações de Ensaio" do brief de frontend de 2026-11-30 (e, separadas, a anotação do regente e a sincronização com a banda, ambas fora). A ADR propõe só a parte do músico para ele mesmo: um texto por obra em `<id>/anotacoes.json`, escrito pela ponte, no backup, nunca no envio à banda, na projeção nem em exportação. Aguarda o aceite do dono. Sem código.
+
 
 ## [feat] Provas físicas da banda no Android físico: Keystore real, backup/restauração reais e LAN real Android × macOS (2026-12-19)
 
