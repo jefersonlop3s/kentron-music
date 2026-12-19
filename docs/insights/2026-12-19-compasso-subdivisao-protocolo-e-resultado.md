@@ -32,4 +32,46 @@
 
 ## Resultado
 
-*(preenchido depois da execução)*
+Rodado uma vez, com o protocolo acima, em 63 faixas com gabarito (43 em desacordo: 33 com cartão binário × grade ternária e 10 com o inverso) e 26 do Harmonix (3 em desacordo). **Nenhuma característica foi aceita.** Autoteste da ferramenta: ok, incluindo a mutação que tira a regra de perdas do aceite (reprova, como deve), a que apaga a fase (F1 perde o sinal) e o teste de que a validação cruzada não é otimista (rótulo aleatório fica perto do acaso).
+
+**Protocolo (limiar aprendido nas 63, validação cruzada por artista), acerto de família no desacordo (43):**
+
+| característica | AUC | validação cruzada | cartão | ganhos / perdas | IC95% da diferença | Harmonix (3 em desacordo) |
+|---|---|---|---|---|---|---|
+| F1 tercina − "e", todos os ataques | 0,77 | 25 | 28 | 7 / 10 | −0,26 a +0,12 | 1 × 1 do cartão, 0 / 0 |
+| F2 o mesmo, só caixa | 0,63 | 24 | 28 | 11 / 15 | −0,33 a +0,14 | 3 × 1, 2 / 0 |
+| F3 o mesmo, só bumbo | 0,79 | 28 | 28 | 7 / 7 | −0,16 a +0,16 | 1 × 1, 0 / 0 |
+| F4 periodicidade `r3 − máx(r2, r4)` | 0,46 | 10 | 28 | 1 / 19 | −0,58 a −0,26 | 2 × 1, 1 / 0 |
+| F5 voto de F1, F2, F4 | — | 23 | 28 | 8 / 13 | −0,33 a +0,09 | 2 × 1, 1 / 0 |
+
+Falharam todos no critério (i) (acerto maior que o do cartão com limite inferior do intervalo acima de zero) e no (ii) (perdas = 0 no desacordo). **Referência que o protocolo não tinha e que muda a leitura:** dizer sempre "binário" acerta **30 de 43** no desacordo, mais que o cartão (28). Em outras palavras, nesta amostra o desacordo é majoritariamente binário, e qualquer regra que ganha só por "na dúvida, binário" parece boa sem separar nada.
+
+**Variante exploratória, fora do protocolo** (a única mudança: o limiar aprende só nas faixas em desacordo, porque o protocolo dizia "aprendido nas 63", e a proporção binário × ternário do desacordo é outra; olhei esta variante **depois** de ver o resultado oficial, então vale como pista e não como prova):
+
+| característica | validação cruzada | ganhos / perdas | IC95% da diferença |
+|---|---|---|---|
+| F1 | **32**/43 | 6 / 2 | −0,02 a +0,23 |
+| F5 | 31/43 | 6 / 3 | −0,07 a +0,21 |
+| F2, F3, F4 | 30/43 (= sempre "binário") | 6 / 4 | −0,09 a +0,19 |
+
+Só `F1` e `F5` passam um pouco da referência de 30. `F1` perde duas faixas que o cartão acerta (`Santo nome`, que o dono ouve em 4/4, e `Ele Vem`, que ouve em 6/8) e o intervalo encosta em zero por baixo: **não atende o critério** (perdas = 0 e limite inferior > 0), e por isso o veredito segue "não aceita".
+
+**O que o resultado diz, só com o que foi medido:**
+1. **A subdivisão dos ataques separa de verdade, mas pouco e no lugar errado para decidir.** `F1` e `F3` têm AUC 0,77 e 0,79 no desacordo (intervalo do `F1` na sondagem anterior: 0,61 a 0,90), isto é, há informação; só que ela não vira regra que acerte mais que o cartão sem perder nada.
+2. **O limiar não transporta de um conjunto para outro** (a diferença de 25 para 32 acertos em `F1` vem só de onde o limiar é aprendido): é sinal fraco e sensível à calibração, com 43 faixas.
+3. **As faixas que qualquer regra do tipo "na dúvida, binário" perde são as mesmas:** `Desde os confins da terra`, `Em Fervente Oração` (acústico), `Colossenses 1` e `Ele Vem`, todas ternárias que o cartão lê como ternário e a grade como binário (o pulso pontuado do 6/8 e a hemíola do 3/4). A fase dentro do pulso do rastreador não enxerga o que as distingue, e é aí que o argumento do dono (a semínima pontuada contra a tercina, bumbo e caixa dentro do compasso) ainda não foi testado, porque o desenho atual só mede a posição **no pulso**.
+4. **Holdout do Harmonix:** só 3 faixas em desacordo; `F2` acerta as 3 contra 1 do cartão (2 ganhos, 0 perdas), mas 3 faixas não sustentam conclusão, e a mesma característica falha no conjunto de 43.
+
+**O que não foi feito e o que viria depois:**
+- posição dentro do **compasso** (bumbo no tempo forte, caixa em posição esperada para cada compasso candidato 2, 3, 4 e 6), e as duas hipóteses de nível de pulso (colcheia contra semínima pontuada), que é a leitura mais fiel ao que o dono descreveu e que este experimento não cobre;
+- mais gabarito de faixas em desacordo (hoje 43; só as 41 do acervo, mais as que o dono for acrescentando), e as 10 faixas de cartão ternário × grade binária (4 delas ternárias) são o caso a resolver;
+- **nada do motor muda por este resultado.** A próxima decisão é do dono: vale tentar a versão por compasso, ou parar aqui e manter o cartão como está.
+
+Reprodução (os relatórios `mir --json` estão fora do repositório):
+
+```bash
+python3 tools/experimento_subdivisao_compasso.py --autoteste
+python3 tools/experimento_subdivisao_compasso.py --relatorios <rel_acervo> --relatorios <rel_estudo> --indice <indice.json> \
+    --respostas docs/insights/2026-12-19-compasso-gabarito-do-dono.tsv \
+    --harmonix-golden tools/fixtures/harmonix/grade_golden.json --harmonix-relatorios <rel_harmonix> [--limiar-no-desacordo]
+```

@@ -1,5 +1,9 @@
 # Conclusões · Kentron Music Hub
 
+## Compasso: a subdivisão dos ataques não decide sozinha (2026-12-19)
+
+**Status:** 🟡 **medido; não aceito; motor intocado.** A ideia do dono (cruzar o que o cartão e a grade ouvem: o "e" binário contra a tercina, caixa × bumbo) foi implementada como experimento fora do motor, com protocolo e critério de aceite commitados antes do resultado. No desacordo (43 faixas com gabarito) as cinco características ficaram entre 10 e 28 acertos contra 28 do cartão, nenhuma com intervalo acima de zero e sem perdas; dizer sempre "binário" acerta 30. A variante exploratória chega a 32 com 2 perdas (pista). Holdout do Harmonix: 3 faixas em desacordo, pouco para concluir. **Não coberto:** a posição dentro do compasso e os dois níveis de pulso, que é o que o argumento do dono pede; decisão dele se vale tentar.
+
 ## Compasso: a escuta da fila refuta a troca da grade no cartão (2026-12-19)
 
 **Status:** 🟢 **medido com gabarito do dono; o cartão não muda.** O dono ouviu a fila aberta (36 faixas). Onde o cartão e a grade discordam (35 faixas decididas), o cartão acerta a família em 26 e a grade em 9; no conjunto de 63, a família está certa em 45 pelo cartão e 32 pela grade, e trocar o cartão pela grade tem 15 ganhos e 28 perdas (saldo −13). **Correção de rumo:** os insights anteriores favoreciam a grade com 27 músicas; estavam errados e foram corrigidos no texto. **Aberto como decisão de motor, com A/B:** usar a grade só para confirmar e rebaixar o "3/4 (ambíguo)" do cartão quando a grade é binária (6 de 8 casos). **Limites:** as 63 não são amostra do repertório (35 são desacordo por construção); um único ouvinte; `Ousado Amor` sem gabarito único; `Ele Vem Pra Te Salvar` sem resposta. Motor intocado.

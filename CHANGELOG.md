@@ -1,4 +1,8 @@
 # Changelog
+## [medida] Subdivisão dos ataques como desempate entre cartão e grade: nenhuma característica aceita (2026-12-19)
+
+`tools/experimento_subdivisao_compasso.py` (com `--autoteste`: sinais, limiar, validação cruzada sem otimismo, perda que bloqueia o aceite e três mutações) testa a ideia do dono, fora do motor: comparar o "e" binário com a tercina nos ataques de bumbo e caixa, com protocolo escrito antes, validação cruzada por artista e holdout no Harmonix (26 faixas). Nenhuma das cinco características passou no critério (acerto maior que o do cartão com intervalo acima de zero e nenhuma perda); a melhor tem AUC 0,77 a 0,79 mas não vira regra, e "sempre binário" acerta 30 de 43 no desacordo. `mir_engine` intocado.
+
 ## [medida] Escuta da fila do compasso: a troca da grade no cartão está refutada (2026-12-19)
 
 O dono ouviu as 36 faixas abertas da fila de desacordo entre o cartão e a grade rítmica. Com o gabarito anterior são 63 faixas (`docs/insights/2026-12-19-compasso-gabarito-do-dono.tsv`), cruzadas por `tools/cruzar_gabarito_compasso.py`: onde as duas leituras discordam, o cartão acerta a família em 26 e a grade em 9; trocar a família do cartão pela da grade tem 15 ganhos e 28 perdas (saldo −13). O parecer anterior, que favorecia a grade com 27 músicas, está corrigido nos dois insights. `Ousado Amor` fica sem gabarito único (binário e depois ternário). `mir_engine` intocado.
