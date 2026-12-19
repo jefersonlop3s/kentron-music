@@ -590,6 +590,16 @@
       }
     }
   },
+  "audioImportCompassoOuvir": "Escuchar {nome} con el clic",
+  "@audioImportCompassoOuvir": {
+    "placeholders": {
+      "nome": {
+        "type": "String"
+      }
+    }
+  },
+  "audioImportCompassoParar": "Detener la vista previa",
+  "audioImportCompassoOuvirFalhou": "No se pudo generar la vista previa",
   "ajustesCompassoTitulo": "Compás",
   "ajustesCompassoRegistrar": "Guardar mis elecciones de compás",
   "ajustesCompassoRegistrarAjuda": "Cuando el motor no decide y tú eliges, el dispositivo anota lo que el motor leyó y lo que elegiste, para calibrar el análisis. Se queda solo en este dispositivo, sin el nombre del archivo, y puedes borrarlo.",

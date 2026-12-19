@@ -26,6 +26,7 @@ ResumoAnalise _resumo() => const ResumoAnalise(
     margem: 0,
     confianca: 0,
     margemDobra: 0,
+    inicioS: 0,
     batidas: 4,
     nomeSugerido: '4/4',
     compassoS: 3.1,

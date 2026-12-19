@@ -4,12 +4,10 @@
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
 import 'frb_generated.dart';
-
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
-
 import 'revisoes.dart';
 
-// These functions are ignored because they are not marked as `pub`: `agrupar_em`, `aviso_de_cordas`, `aviso_de_teclado`, `aviso_por_familia`, `biblioteca_atual`, `bundle_gravado`, `caixa_de_titulo`, `calibrar_publico`, `caminho_da_analise`, `caminho_do_modelo_whisper`, `caminho_do_peso_polifonico`, `caminho_dos_pesos`, `chordpro_da_analise`, `com_time`, `compor_titulo`, `conferir_modelo_whisper`, `conferir_peso_polifonico`, `conferir_pesos`, `descrever_modelo`, `detail`, `disponivel_bytes_impl`, `disponivel_bytes`, `evento`, `execucao_da_entrada`, `familia_do_arquivo`, `forcar_compasso`, `ganhos_de_escuta`, `gravar_agenda`, `gravar_cifra_no_bundle`, `hash_do_arquivo`, `id_da_gravacao`, `id_de_arquivo`, `indice_atual`, `key_note`, `ler_agendas`, `lufs_do_arquivo`, `material_publico`, `opts_com_grafia`, `origem_da_terca`, `palavras_da_transcricao`, `promover_pesos`, `resumo_de_analise`, `resumo_de_partitura`, `rms_das_amostras`, `separar_com_separador`, `slug_do_titulo`, `song_key`, `stems_do_diretorio`, `summary_da_obra`, `summary_do_bundle`, `summary`, `titulo_da_cifra`, `titulo_de_exibicao`, `titulo_ou_nome`, `veredito_de_mix`
+// These functions are ignored because they are not marked as `pub`: `agrupar_em`, `aviso_de_cordas`, `aviso_de_teclado`, `aviso_por_familia`, `barra_do_compasso`, `biblioteca_atual`, `bundle_gravado`, `caixa_de_titulo`, `calibrar_publico`, `caminho_da_analise`, `caminho_do_modelo_whisper`, `caminho_do_peso_polifonico`, `caminho_dos_pesos`, `chordpro_da_analise`, `com_time`, `compor_titulo`, `conferir_modelo_whisper`, `conferir_peso_polifonico`, `conferir_pesos`, `descrever_modelo`, `detail`, `disponivel_bytes_impl`, `disponivel_bytes`, `evento`, `execucao_da_entrada`, `familia_do_arquivo`, `forcar_compasso`, `ganhos_de_escuta`, `gravar_agenda`, `gravar_cifra_no_bundle`, `hash_do_arquivo`, `id_da_gravacao`, `id_de_arquivo`, `indice_atual`, `key_note`, `ler_agendas`, `lufs_do_arquivo`, `material_publico`, `misturar_previa`, `opts_com_grafia`, `origem_da_terca`, `palavras_da_transcricao`, `promover_pesos`, `resumo_de_analise`, `resumo_de_partitura`, `rms_das_amostras`, `separar_com_separador`, `slug_do_titulo`, `song_key`, `stems_do_diretorio`, `summary_da_obra`, `summary_do_bundle`, `summary`, `titulo_da_cifra`, `titulo_de_exibicao`, `titulo_ou_nome`, `veredito_de_mix`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `AnaliseNoDisco`, `ManifestStems`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`
 
@@ -709,6 +707,36 @@ Future<String> gerarClick({
   id: id,
   compassoS: compassoS,
   batidas: batidas,
+  duracaoS: duracaoS,
+);
+
+/// Gera a **prévia do compasso**: até `duracao_s` (1–30 s) da música a partir do
+/// tempo 1 (`inicio_s`) com o click no compasso `compasso` (`N/D`) por cima, e grava
+/// em `<base_dir>/previas/<id>.wav`, devolvendo o caminho.
+///
+/// A grade do click é **a mesma conta** de `forcar_compasso` (`barra_do_compasso`):
+/// o que o músico ouve é a grade que a cifra terá se ele escolher esse compasso.
+///
+/// # Errors
+///
+/// `id` que não serve de nome de arquivo, compasso inválido, andamento ausente,
+/// arquivo de áudio inexistente/ilegível, `inicio_s` depois do fim do áudio ou
+/// falha de escrita.
+Future<String> previaDeCompasso({
+  required String baseDir,
+  required String id,
+  required String caminho,
+  required String compasso,
+  required double bpm,
+  required double inicioS,
+  required double duracaoS,
+}) => RustLib.instance.api.crateBridgePreviaDeCompasso(
+  baseDir: baseDir,
+  id: id,
+  caminho: caminho,
+  compasso: compasso,
+  bpm: bpm,
+  inicioS: inicioS,
   duracaoS: duracaoS,
 );
 
@@ -1460,6 +1488,10 @@ class CompassoResumo {
   /// Duração da barra, em segundos (0 = indeterminado).
   final double compassoS;
 
+  /// Segundo em que cai o tempo 1 do primeiro compasso **com música** (0 = não
+  /// medido). A prévia do compasso começa aqui para o acento cair no tempo 1.
+  final double inicioS;
+
   /// `true` só quando o motor decidiu, a margem sustenta e o nível concorda
   /// (`Compasso::grade_confiavel`) — a tela só traça a grade quando confiável.
   final bool confiavel;
@@ -1494,6 +1526,7 @@ class CompassoResumo {
     required this.batidas,
     this.nomeSugerido,
     required this.compassoS,
+    required this.inicioS,
     required this.confiavel,
     this.avisoDeNivel,
     this.nivelAmbiguoBatidas,
@@ -1508,6 +1541,7 @@ class CompassoResumo {
       batidas.hashCode ^
       nomeSugerido.hashCode ^
       compassoS.hashCode ^
+      inicioS.hashCode ^
       confiavel.hashCode ^
       avisoDeNivel.hashCode ^
       nivelAmbiguoBatidas.hashCode ^
@@ -1524,6 +1558,7 @@ class CompassoResumo {
           batidas == other.batidas &&
           nomeSugerido == other.nomeSugerido &&
           compassoS == other.compassoS &&
+          inicioS == other.inicioS &&
           confiavel == other.confiavel &&
           avisoDeNivel == other.avisoDeNivel &&
           nivelAmbiguoBatidas == other.nivelAmbiguoBatidas &&

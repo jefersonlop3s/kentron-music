@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:core_l10n/core_l10n.dart';
 import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/design/kentron_widgets.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:file_selector/file_selector.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/rust/revisoes.dart';
@@ -22,6 +23,7 @@ import 'package:kentron_app/src/stage/grafia.dart';
 import 'package:kentron_app/src/stage/material_da_gravacao.dart';
 import 'package:kentron_app/src/stage/modelo_do_whisper.dart';
 import 'package:kentron_app/src/stage/pesos_do_separador.dart';
+import 'package:kentron_app/src/stage/previa_de_compasso.dart';
 import 'package:kentron_app/src/stage/registro_de_compasso.dart';
 import 'package:kentron_app/src/stage/score_page.dart';
 import 'package:kentron_app/src/stage/study_page.dart';
@@ -256,6 +258,20 @@ Future<Stems> importarPacoteDeStems(
 /// aparece onde ele não decide (F1, critérios de saída). Quando [versaoId] é dado,
 /// a gravação é **anexada** à versão (ADR-0025) — é o que acende o badge na
 /// biblioteca; sem ele, a análise fica **avulsa** (permitido, mas sem vínculo).
+/// Os compassos que o seletor da etapa do arquivo oferece, além do automático.
+///
+/// O motor só **lê** sozinho `3/4`, `4/4` e `6/8` (e declara `2/4`/`5/4` no nome da
+/// leitura); os outros valem como **escolha do músico**: `forcar_compasso` aceita
+/// qualquer `N/D` e a grade e o `{time:}` seguem. Não mexe na leitura automática.
+const List<String> compassosDoSeletor = <String>[
+  '2/4',
+  '3/4',
+  '4/4',
+  '5/4',
+  '6/8',
+  '12/8',
+];
+
 class AudioImportPage extends StatefulWidget {
   const AudioImportPage({
     super.key,
@@ -271,6 +287,8 @@ class AudioImportPage extends StatefulWidget {
     this.separar = separarStemsNaBiblioteca,
     this.agrupar = agruparStemsNaBiblioteca,
     this.gerarClick = gerarClickNaBiblioteca,
+    this.ouvirPrevia = ouvirPreviaDoCompasso,
+    this.pararPrevia = pararPreviaDoCompasso,
     this.medir = medirAderenciaDaLetra,
     this.cifraComGrade = cifraComGradeDaLetra,
     this.lerCifra = lerCifraDaObra,
@@ -358,6 +376,11 @@ class AudioImportPage extends StatefulWidget {
     double duracaoS,
   )
   gerarClick;
+
+  /// A prévia do compasso (música + click na grade da alternativa) e o botão de
+  /// parar. Default: a ponte e o `just_audio`; os testes injetam dublês.
+  final OuvirPrevia ouvirPrevia;
+  final Future<void> Function() pararPrevia;
 
   /// Mede a aderência da letra à transcrição (F4.2). Default: a ponte.
   final Future<AderenciaResumo> Function(
@@ -515,6 +538,9 @@ class _AudioImportPageState extends State<AudioImportPage> {
 
   /// `null` = o motor decide; senão "3/4", "4/4", "6/8" (GAP do compasso).
   String? _compassoEscolhido;
+
+  /// A alternativa cuja prévia está tocando (`null` = nenhuma).
+  String? _ouvindo;
 
   /// A escolha do compasso foi feita **depois** de a tela mostrar o que o motor
   /// leu (os chips do cartão), e não antes (o seletor da etapa do arquivo)? O
@@ -678,11 +704,41 @@ class _AudioImportPageState extends State<AudioImportPage> {
 
   @override
   void dispose() {
+    if (_ouvindo != null) unawaited(widget.pararPrevia().catchError((Object _) {}));
     _letra.removeListener(_aoMudarLetra);
     _transcricao.removeListener(_aoMudarLetra);
     _letra.dispose();
     _transcricao.dispose();
     super.dispose();
+  }
+
+  /// Toca (ou, se já está tocando, para) a prévia de uma alternativa do compasso.
+  Future<void> _ouvirPrevia(String nome) async {
+    final caminho = _caminho;
+    final resumo = _resumo;
+    if (caminho == null || resumo == null) return;
+    final l10n = CoreL10n.of(context);
+    final mensageiro = ScaffoldMessenger.of(context);
+    if (_ouvindo == nome) {
+      setState(() => _ouvindo = null);
+      unawaited(widget.pararPrevia().catchError((Object _) {}));
+      return;
+    }
+    setState(() => _ouvindo = nome);
+    try {
+      await widget.ouvirPrevia(
+        caminho: caminho,
+        compasso: nome,
+        bpm: resumo.bpm,
+        inicioS: resumo.compasso.inicioS,
+      );
+    } on Object {
+      if (!mounted) return;
+      setState(() => _ouvindo = null);
+      mensageiro.showSnackBar(
+        SnackBar(content: Text(l10n.audioImportCompassoOuvirFalhou)),
+      );
+    }
   }
 
   /// Mede a afinação da gravação contra a afinação escolhida (F5.1, ADR-0026).
@@ -1378,7 +1434,7 @@ class _AudioImportPageState extends State<AudioImportPage> {
               value: null,
               child: Text(l10n.audioImportCompassoAuto),
             ),
-            for (final nome in const <String>['3/4', '4/4', '6/8'])
+            for (final nome in compassosDoSeletor)
               DropdownMenuItem<String?>(value: nome, child: Text(nome)),
           ],
         ),
@@ -1412,6 +1468,8 @@ class _AudioImportPageState extends State<AudioImportPage> {
           caminho: _caminho,
           compassoEscolhido: _compassoEscolhido,
           aoEscolherCompasso: _escolherCompasso,
+          ouvindo: _ouvindo,
+          aoOuvirCompasso: kIsWeb ? null : _ouvirPrevia,
         ),
       if (_salvouOk)
         Padding(
@@ -2249,6 +2307,8 @@ class _ResumoDaAnalise extends StatelessWidget {
     required this.caminho,
     this.compassoEscolhido,
     this.aoEscolherCompasso,
+    this.ouvindo,
+    this.aoOuvirCompasso,
   });
 
   final ResumoAnalise resumo;
@@ -2259,6 +2319,11 @@ class _ResumoDaAnalise extends StatelessWidget {
   /// quando ele escolhe entre as alternativas do motor.
   final String? compassoEscolhido;
   final void Function(String? nome)? aoEscolherCompasso;
+
+  /// A prévia com o click de cada alternativa: qual toca agora e o que fazer ao
+  /// tocar no botão (`null` = sem prévia, como na web, que não tem arquivo local).
+  final String? ouvindo;
+  final void Function(String nome)? aoOuvirCompasso;
 
   @override
   Widget build(BuildContext context) {
@@ -2357,13 +2422,29 @@ class _ResumoDaAnalise extends StatelessWidget {
             spacing: 8,
             children: <Widget>[
               for (final nome in alternativas)
-                ChoiceChip(
-                  key: Key('compasso-alternativa-$nome'),
-                  label: Text(nome),
-                  selected: compassoEscolhido == nome,
-                  // Tocar na escolhida de novo a **tira**: volta ao automático.
-                  onSelected: (marcada) =>
-                      aoEscolherCompasso!(marcada ? nome : null),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    ChoiceChip(
+                      key: Key('compasso-alternativa-$nome'),
+                      label: Text(nome),
+                      selected: compassoEscolhido == nome,
+                      // Tocar na escolhida de novo a **tira**: volta ao automático.
+                      onSelected: (marcada) =>
+                          aoEscolherCompasso!(marcada ? nome : null),
+                    ),
+                    if (aoOuvirCompasso != null)
+                      IconButton(
+                        key: Key('compasso-ouvir-$nome'),
+                        icon: Icon(
+                          ouvindo == nome ? Icons.stop : Icons.play_arrow,
+                        ),
+                        tooltip: ouvindo == nome
+                            ? l10n.audioImportCompassoParar
+                            : l10n.audioImportCompassoOuvir(nome),
+                        onPressed: () => aoOuvirCompasso!(nome),
+                      ),
+                  ],
                 ),
             ],
           ),

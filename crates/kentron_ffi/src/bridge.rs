@@ -33,6 +33,10 @@ pub struct CompassoResumo {
     pub nome_sugerido: Option<String>,
     /// Duração da barra, em segundos (0 = indeterminado).
     pub compasso_s: f32,
+    /// Segundo em que cai o tempo 1 do primeiro compasso **com música** (0 = não
+    /// medido). A prévia do compasso começa aqui para o acento cair no tempo 1.
+    #[serde(default)]
+    pub inicio_s: f32,
     /// `true` só quando o motor decidiu, a margem sustenta e o nível concorda
     /// (`Compasso::grade_confiavel`) — a tela só traça a grade quando confiável.
     pub confiavel: bool,
@@ -597,6 +601,7 @@ fn resumo_de_analise(
             batidas: u32::from(compasso.leitura.batidas),
             nome_sugerido: compasso.leitura.nome.clone(),
             compasso_s: compasso.compasso_s,
+            inicio_s: compasso.inicio_s,
             confiavel: compasso.grade_confiavel(),
             aviso_de_nivel: compasso.aviso_de_nivel.clone(),
             nivel_ambiguo_batidas: compasso.nivel_ambiguo_batidas.map(u32::from),
@@ -1858,6 +1863,24 @@ fn com_time(chordpro: String, nome: &str) -> String {
 /// "batida" da grade é a fração que o músico conta. O `inicio_s` medido pelo
 /// motor é preservado; sem ele (motor absteve), a grade começa em 0.
 fn forcar_compasso(relatorio: &mut mir_engine::report::Report, nome: &str) -> Result<(), String> {
+    let (numerador, barra) = barra_do_compasso(nome, relatorio.tempo.bpm)?;
+    let compasso = &mut relatorio.compasso;
+    compasso.batidas_por_compasso = numerador;
+    compasso.compasso_s = barra;
+    // A batida da grade é a figura do numerador (semínima em 4/4, colcheia em 6/8).
+    compasso.periodo_s = barra / f32::from(numerador);
+    compasso.forcado = true;
+    compasso.leitura.batidas = numerador;
+    compasso.leitura.compasso_s = barra;
+    compasso.leitura.nome = Some(nome.to_owned());
+    Ok(())
+}
+
+/// Numerador e duração da barra (s) de um compasso `N/D` no andamento `bpm`.
+///
+/// É **a** conta da grade forçada e da prévia que o músico ouve: as duas usam esta
+/// função, então o que ele ouve é a grade que a cifra vai ter.
+fn barra_do_compasso(nome: &str, bpm: f32) -> Result<(u8, f32), String> {
     let (numerador, denominador) = nome
         .split_once('/')
         .ok_or_else(|| format!("compasso inválido: {nome} (esperado 3/4, 4/4 ou 6/8)"))?;
@@ -1872,23 +1895,13 @@ fn forcar_compasso(relatorio: &mut mir_engine::report::Report, nome: &str) -> Re
     if numerador == 0 || denominador == 0 {
         return Err(format!("compasso inválido: {nome}"));
     }
-    let bpm = relatorio.tempo.bpm;
     if bpm <= 0.0 {
         return Err("sem andamento para montar a grade".to_owned());
     }
     // Semínima = 60/bpm. A barra tem `numerador` figuras de `4/denominador`
     // semínimas.
     let barra = (60.0 / bpm) * f32::from(numerador) * 4.0 / f32::from(denominador);
-    let compasso = &mut relatorio.compasso;
-    compasso.batidas_por_compasso = numerador;
-    compasso.compasso_s = barra;
-    // A batida da grade é a figura do numerador (semínima em 4/4, colcheia em 6/8).
-    compasso.periodo_s = barra / f32::from(numerador);
-    compasso.forcado = true;
-    compasso.leitura.batidas = numerador;
-    compasso.leitura.compasso_s = barra;
-    compasso.leitura.nome = Some(nome.to_owned());
-    Ok(())
+    Ok((numerador, barra))
 }
 
 /// Salva um **ChordPro** como a notação da obra, preservando a versão (gravação).
@@ -3333,6 +3346,72 @@ pub fn gerar_click(
     mir_engine::wav::escrever(&audio, &caminho)
         .map_err(|erro| format!("erro ao gravar o click: {erro}"))?;
     Ok(caminho.to_string_lossy().into_owned())
+}
+
+/// Mistura o trecho da música com o click do compasso escolhido, para o músico
+/// **ouvir** a grade antes de decidir. Pura: o limite de `±1` é o do WAV.
+fn misturar_previa(trecho: &[f32], click: &[f32]) -> Vec<f32> {
+    trecho
+        .iter()
+        .enumerate()
+        .map(|(i, m)| (0.7 * m + 0.8 * click.get(i).copied().unwrap_or(0.0)).clamp(-1.0, 1.0))
+        .collect()
+}
+
+/// Gera a **prévia do compasso**: até `duracao_s` (1–30 s) da música a partir do
+/// tempo 1 (`inicio_s`) com o click no compasso `compasso` (`N/D`) por cima, e grava
+/// em `<base_dir>/previas/<id>.wav`, devolvendo o caminho.
+///
+/// A grade do click é **a mesma conta** de `forcar_compasso` (`barra_do_compasso`):
+/// o que o músico ouve é a grade que a cifra terá se ele escolher esse compasso.
+///
+/// # Errors
+///
+/// `id` que não serve de nome de arquivo, compasso inválido, andamento ausente,
+/// arquivo de áudio inexistente/ilegível, `inicio_s` depois do fim do áudio ou
+/// falha de escrita.
+pub fn previa_de_compasso(
+    base_dir: String,
+    id: String,
+    caminho: String,
+    compasso: String,
+    bpm: f32,
+    inicio_s: f32,
+    duracao_s: f32,
+) -> Result<String, String> {
+    let id = id_de_arquivo(&id)?;
+    let (numerador, barra) = barra_do_compasso(&compasso, bpm)?;
+    let origem = std::path::Path::new(caminho.trim());
+    if !origem.is_file() {
+        return Err(format!("arquivo não encontrado: {caminho}"));
+    }
+    let audio = mir_engine::decode::abrir(origem)?;
+    let taxa = audio.taxa as f32;
+    let inicio = (inicio_s.max(0.0) * taxa) as usize;
+    if inicio >= audio.amostras.len() {
+        return Err("o áudio acaba antes do início da música".to_owned());
+    }
+    let fim = (inicio + (duracao_s.clamp(1.0, 30.0) * taxa) as usize).min(audio.amostras.len());
+    let trecho = &audio.amostras[inicio..fim];
+    let click = mir_engine::click::gerar(
+        barra,
+        u32::from(numerador),
+        trecho.len() as f32 / taxa,
+        audio.taxa,
+    );
+    let dir = std::path::Path::new(&base_dir).join("previas");
+    std::fs::create_dir_all(&dir)
+        .map_err(|erro| format!("erro ao criar {}: {erro}", dir.display()))?;
+    let destino = dir.join(format!("{id}.wav"));
+    let mistura = mir_engine::wav::Audio {
+        metadados: std::collections::HashMap::new(),
+        amostras: misturar_previa(trecho, &click.amostras),
+        taxa: audio.taxa,
+        canais: 1,
+    };
+    mir_engine::wav::escrever(&mistura, &destino)
+        .map_err(|erro| format!("erro ao gravar a prévia: {erro}"))?;
+    Ok(destino.to_string_lossy().into_owned())
 }
 
 // ── Aderência da letra do usuário (E-005 F4.2) ────────────────────────────
@@ -5460,6 +5539,7 @@ mod tests {
                 batidas: 4,
                 nome_sugerido: Some("4/4".to_owned()),
                 compasso_s: 1.57,
+                inicio_s: 0.0,
                 confiavel: true,
                 aviso_de_nivel: None,
                 nivel_ambiguo_batidas: None,
@@ -8013,6 +8093,159 @@ mod tests {
         .expect("gerar a cifra com grade");
         assert!(cifra.contains("{title: Teste}"), "{cifra}");
         assert!(cifra.contains("Santo santo"));
+    }
+
+    #[test]
+    fn todo_compasso_do_seletor_vira_cifra_com_a_grade_e_o_time_certos() {
+        // O seletor do app oferece estes seis; o motor só lê 3/4, 4/4 e 6/8 sozinho,
+        // mas a escolha do músico passa por `forcar_compasso` para qualquer um.
+        // Um click a 120 bpm dá ao motor andamento para montar a grade.
+        let scratch = Scratch::new("compassos-do-seletor");
+        let click = gerar_click(scratch.base_dir(), "base".to_owned(), 2.0, 4, 24.0)
+            .expect("gerar o click");
+        for nome in ["2/4", "3/4", "4/4", "5/4", "6/8", "12/8"] {
+            let cifra = cifra_com_grade(
+                click.clone(),
+                "Santo santo\nSanto santo".to_owned(),
+                "Teste".to_owned(),
+                Some(nome.to_owned()),
+                "bemois".to_owned(),
+                Vec::new(),
+            )
+            .unwrap_or_else(|erro| panic!("{nome}: {erro}"));
+            assert!(
+                cifra.contains(&format!("{{time: {nome}}}")),
+                "{nome} não chegou à cifra: {cifra}"
+            );
+            // O que sai tem de reabrir: a notação aceita o compasso que a tela ofereceu.
+            ChordProParser::parse(&cifra)
+                .unwrap_or_else(|erro| panic!("{nome} não reabre: {erro}"));
+        }
+    }
+
+    fn energia_entre(amostras: &[f32], taxa: u32, de_s: f32, ate_s: f32) -> f32 {
+        let ini = (de_s * taxa as f32) as usize;
+        let fim = ((ate_s * taxa as f32) as usize).min(amostras.len());
+        amostras[ini..fim].iter().map(|x| x * x).sum()
+    }
+
+    #[test]
+    fn a_previa_do_compasso_traz_o_click_da_grade_que_a_cifra_teria() {
+        // Música em silêncio: tudo o que soa na prévia é o click. A 120 bpm a barra de
+        // 3/4 tem 1,5 s (tique a cada 0,5 s) e a de 6/8 tem 1,5 s (tique a cada 0,25 s).
+        let scratch = Scratch::new("previa-compasso");
+        let silencio = scratch.path().join("silencio.wav");
+        let muda = mir_engine::wav::Audio {
+            metadados: std::collections::HashMap::new(),
+            amostras: vec![0.0; 44_100 * 8],
+            taxa: 44_100,
+            canais: 1,
+        };
+        mir_engine::wav::escrever(&muda, &silencio).expect("gravar o silêncio");
+        let previa = |compasso: &str| -> Vec<f32> {
+            let caminho = previa_de_compasso(
+                scratch.base_dir(),
+                format!("p-{}", compasso.replace('/', "-")),
+                silencio.to_string_lossy().into_owned(),
+                compasso.to_owned(),
+                120.0,
+                0.0,
+                6.0,
+            )
+            .unwrap_or_else(|erro| panic!("{compasso}: {erro}"));
+            let bytes = std::fs::read(&caminho).expect("ler a prévia");
+            mir_engine::wav::ler_estereo(&bytes)
+                .expect("decodificar")
+                .0
+                .amostras
+        };
+        let tres_quartos = previa("3/4");
+        let seis_oitavos = previa("6/8");
+        assert_eq!(tres_quartos.len(), seis_oitavos.len());
+        assert!((tres_quartos.len() as f32 - 6.0 * 44_100.0).abs() < 2.0);
+        // 0,25 s: cai um tique em 6/8 e nenhum em 3/4.
+        let em_6_8 = energia_entre(&seis_oitavos, 44_100, 0.25, 0.30);
+        let em_3_4 = energia_entre(&tres_quartos, 44_100, 0.25, 0.30);
+        assert!(em_6_8 > 0.01, "6/8 devia ter tique em 0,25 s: {em_6_8}");
+        assert!(em_3_4 < 1e-6, "3/4 não tem tique em 0,25 s: {em_3_4}");
+        // 0,5 s: 3/4 tem o segundo tempo.
+        assert!(energia_entre(&tres_quartos, 44_100, 0.5, 0.55) > 0.01);
+        // 12/8 também: a mesma conta da grade forçada (12 tiques na barra de 3 s).
+        let doze_oitavos = previa("12/8");
+        assert!(energia_entre(&doze_oitavos, 44_100, 0.25, 0.30) > 0.01);
+    }
+
+    #[test]
+    fn a_previa_comeca_no_tempo_1_e_recusa_o_que_nao_serve() {
+        let scratch = Scratch::new("previa-limites");
+        // Silêncio com uma rajada em 2,0 s: com `inicio_s = 2,0` ela abre a prévia.
+        let mut amostras = vec![0.0f32; 44_100 * 5];
+        for a in amostras.iter_mut().skip(44_100 * 2).take(2_000) {
+            *a = 0.9;
+        }
+        let audio = mir_engine::wav::Audio {
+            metadados: std::collections::HashMap::new(),
+            amostras,
+            taxa: 44_100,
+            canais: 1,
+        };
+        let arquivo = scratch.path().join("rajada.wav");
+        mir_engine::wav::escrever(&audio, &arquivo).expect("gravar");
+        let caminho = arquivo.to_string_lossy().into_owned();
+        let tocar = |id: &str, compasso: &str, inicio: f32| {
+            previa_de_compasso(
+                scratch.base_dir(),
+                id.to_owned(),
+                caminho.clone(),
+                compasso.to_owned(),
+                120.0,
+                inicio,
+                2.0,
+            )
+        };
+        let lida = |p: String| {
+            mir_engine::wav::ler_estereo(&std::fs::read(p).expect("ler"))
+                .expect("decodificar")
+                .0
+                .amostras
+        };
+        let do_inicio = lida(tocar("a", "4/4", 2.0).expect("prévia"));
+        let do_zero = lida(tocar("b", "4/4", 0.0).expect("prévia"));
+        // Com início em 2,0 a rajada (≈0,63 de ganho) está nos primeiros milissegundos;
+        // com início em 0 não está (só o tique).
+        let rajada = |x: &[f32]| {
+            x[1_000..1_500]
+                .iter()
+                .map(|v| v.abs())
+                .fold(0.0f32, f32::max)
+        };
+        assert!(rajada(&do_inicio) > 0.5, "{}", rajada(&do_inicio));
+        assert!(rajada(&do_zero) < 0.5, "{}", rajada(&do_zero));
+
+        assert!(tocar("../fora", "4/4", 0.0).is_err(), "id fora da pasta");
+        assert!(tocar("c", "quatro", 0.0).is_err(), "compasso inválido");
+        assert!(tocar("c", "0/4", 0.0).is_err(), "numerador zero");
+        assert!(tocar("c", "4/4", 99.0).is_err(), "início depois do fim");
+        let sem_bpm = previa_de_compasso(
+            scratch.base_dir(),
+            "d".to_owned(),
+            caminho,
+            "4/4".to_owned(),
+            0.0,
+            0.0,
+            2.0,
+        );
+        assert!(sem_bpm.is_err(), "sem andamento");
+        let ausente = previa_de_compasso(
+            scratch.base_dir(),
+            "e".to_owned(),
+            "/nao/existe.wav".to_owned(),
+            "4/4".to_owned(),
+            120.0,
+            0.0,
+            2.0,
+        );
+        assert!(ausente.is_err(), "arquivo ausente");
     }
 
     #[test]

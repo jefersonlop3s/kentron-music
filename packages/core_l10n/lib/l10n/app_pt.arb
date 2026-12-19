@@ -590,6 +590,16 @@
       }
     }
   },
+  "audioImportCompassoOuvir": "Ouvir {nome} com o click",
+  "@audioImportCompassoOuvir": {
+    "placeholders": {
+      "nome": {
+        "type": "String"
+      }
+    }
+  },
+  "audioImportCompassoParar": "Parar a prévia",
+  "audioImportCompassoOuvirFalhou": "Não deu para gerar a prévia",
   "ajustesCompassoTitulo": "Compasso",
   "ajustesCompassoRegistrar": "Guardar minhas escolhas de compasso",
   "ajustesCompassoRegistrarAjuda": "Quando o motor não decide e você escolhe, o aparelho anota o que o motor leu e o que você escolheu, para calibrar a análise. Fica só neste aparelho, sem nome nem caminho do áudio, e você pode apagar.",

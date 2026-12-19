@@ -16,6 +16,7 @@ import 'package:kentron_app/src/stage/pesos_do_separador.dart';
 import 'package:kentron_app/src/stage/score_page.dart';
 import 'package:kentron_app/src/stage/transcricao_experimental.dart';
 import 'package:kentron_app/src/stage/audio_import_page.dart';
+import 'package:kentron_app/src/stage/previa_de_compasso.dart';
 import 'package:kentron_app/src/stage/editor_de_cifra.dart';
 import 'package:kentron_app/src/stage/gate_vocal.dart';
 import 'package:material_ui/material_ui.dart';
@@ -47,6 +48,7 @@ ResumoAnalise _resumo({
     margem: 0,
     confianca: 0,
     margemDobra: 0,
+    inicioS: 2.4, // não zero: a prévia tem de levar o tempo 1 da análise
     batidas: batidas,
     nomeSugerido: batidas == 0 ? null : '4/4',
     compassoS: 1.9,
@@ -131,6 +133,8 @@ Widget _app({
   Future<void> Function(String versaoId, String caminho)? anexar,
   Future<Stems> Function(String)? separar,
   Future<String> Function(String, double, int, double)? gerarClick,
+  OuvirPrevia? ouvirPrevia,
+  Future<void> Function()? pararPrevia,
   Future<AderenciaResumo> Function(String, String, String)? medir,
   Future<String> Function(
     String,
@@ -247,6 +251,16 @@ Widget _app({
         avaliarVoz ??
         (_, __) async => const ResultadoGate(presente: true, fracao: 1),
     gerarClick: gerarClick ?? (_, _, _, _) async => '/tmp/click.wav',
+    // Hermético: a prévia real mistura áudio e abre o just_audio.
+    ouvirPrevia:
+        ouvirPrevia ??
+        ({
+          required caminho,
+          required compasso,
+          required bpm,
+          required inicioS,
+        }) async {},
+    pararPrevia: pararPrevia ?? () async {},
     medir: medir ?? (_, _, _) async => throw StateError('medir não injetado'),
     cifraComGrade:
         cifraComGrade ??
@@ -858,6 +872,7 @@ void main() {
                     margem: 0,
                     confianca: 0,
                     margemDobra: 0,
+                    inicioS: 0,
                     batidas: 4,
                     nomeSugerido: '4/4',
                     compassoS: 2.6,
@@ -1007,6 +1022,7 @@ void main() {
         margem: 0,
         confianca: 0,
         margemDobra: 0,
+        inicioS: 0,
         batidas: 4,
         nomeSugerido: '4/4',
         compassoS: 1.9,
@@ -1932,6 +1948,8 @@ void main() {
         required ResumoAnalise resumo,
         Future<void> Function(ResumoAnalise, String, {required bool viuOMotor})?
         falhar,
+        OuvirPrevia? ouvirPrevia,
+        Future<void> Function()? pararPrevia,
       }) async {
         tester.view.physicalSize = const Size(1200, 4000);
         tester.view.devicePixelRatio = 1.0;
@@ -1944,6 +1962,8 @@ void main() {
             analisar: (_) => Stream<ProgressoAnalise>.fromIterable(
               <ProgressoAnalise>[_concluido(resumo: resumo)],
             ),
+            ouvirPrevia: ouvirPrevia,
+            pararPrevia: pararPrevia,
             registrarCompasso:
                 falhar ??
                 (r, escolha, {required bool viuOMotor}) async {
@@ -2026,6 +2046,100 @@ void main() {
 
         expect(r.registros.single.escolha, '3/4');
         expect(r.registros.single.viu, isFalse);
+      });
+
+      testWidgets('o seletor oferece os seis compassos e cada um chega à grade', (
+        tester,
+      ) async {
+        final r = await abrirComRegistro(tester, resumo: empate());
+        await tester.tap(find.text('automático'));
+        await tester.pumpAndSettle();
+        for (final nome in compassosDoSeletor) {
+          expect(find.text(nome), findsWidgets, reason: nome);
+        }
+        expect(compassosDoSeletor, <String>[
+          '2/4',
+          '3/4',
+          '4/4',
+          '5/4',
+          '6/8',
+          '12/8',
+        ]);
+        await tester.tap(find.text('12/8').last);
+        await tester.pumpAndSettle();
+        await gerar(tester);
+
+        expect(r.pedidos, <String?>['12/8']);
+        expect(r.registros.single.escolha, '12/8');
+      });
+
+      testWidgets('ouvir a prévia de uma alternativa toca com o andamento e o '
+          'tempo 1 da análise, sem escolher nem registrar', (tester) async {
+        final tocadas = <(String, String, double, double)>[];
+        var paradas = 0;
+        final r = await abrirComRegistro(
+          tester,
+          resumo: empate(),
+          ouvirPrevia:
+              ({
+                required caminho,
+                required compasso,
+                required bpm,
+                required inicioS,
+              }) async => tocadas.add((caminho, compasso, bpm, inicioS)),
+          pararPrevia: () async => paradas++,
+        );
+
+        await tester.tap(find.byKey(const Key('compasso-ouvir-6/8')));
+        await tester.pumpAndSettle();
+
+        expect(tocadas, hasLength(1));
+        expect(tocadas.single.$1, '/tmp/x.wav');
+        expect(tocadas.single.$2, '6/8');
+        expect(tocadas.single.$3, empate().bpm);
+        expect(tocadas.single.$4, empate().compasso.inicioS);
+        expect(find.byIcon(Icons.stop), findsOneWidget);
+        // Ouvir não é escolher: nada selecionado, nada registrado, nada gerado.
+        expect(
+          tester
+              .widget<ChoiceChip>(
+                find.byKey(const Key('compasso-alternativa-6/8')),
+              )
+              .selected,
+          isFalse,
+        );
+        expect(r.registros, isEmpty);
+        expect(r.pedidos, isEmpty);
+
+        // Tocar de novo no mesmo botão para a prévia.
+        await tester.tap(find.byKey(const Key('compasso-ouvir-6/8')));
+        await tester.pumpAndSettle();
+        expect(paradas, 1);
+        expect(find.byIcon(Icons.stop), findsNothing);
+        expect(tocadas, hasLength(1));
+      });
+
+      testWidgets('se a prévia não sai, a tela diz e o botão volta', (
+        tester,
+      ) async {
+        await abrirComRegistro(
+          tester,
+          resumo: empate(),
+          ouvirPrevia:
+              ({
+                required caminho,
+                required compasso,
+                required bpm,
+                required inicioS,
+              }) async => throw StateError('sem áudio'),
+        );
+
+        await tester.tap(find.byKey(const Key('compasso-ouvir-3/4')));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Não deu para gerar a prévia'), findsOneWidget);
+        expect(find.byIcon(Icons.stop), findsNothing);
+        expect(tester.takeException(), isNull);
       });
 
       testWidgets('sem escolha (automático) não há o que registrar', (

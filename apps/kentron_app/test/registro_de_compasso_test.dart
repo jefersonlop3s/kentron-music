@@ -21,6 +21,7 @@ const CompassoResumo _empate = CompassoResumo(
   margem: 0.031,
   confianca: 0.42,
   margemDobra: 0.017,
+  inicioS: 1.5,
 );
 
 const String _hash =
