@@ -76,8 +76,9 @@ void main() {
     final previas = Directory('${base.path}/previas');
     if (previas.existsSync()) {
       for (final f in previas.listSync()) {
-        if (f is File && f.uri.pathSegments.last.startsWith('prova-'))
+        if (f is File && f.uri.pathSegments.last.startsWith('prova-')) {
           f.deleteSync();
+        }
       }
     }
     final audio = File('${base.path}/prova_compasso.wav');
