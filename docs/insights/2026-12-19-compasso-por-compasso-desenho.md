@@ -2,7 +2,7 @@
 
 **Origem:** o experimento da subdivisão no pulso ([protocolo e resultado](2026-12-19-compasso-subdivisao-protocolo-e-resultado.md)) não aceitou nenhuma característica e deixou aberta a versão que o dono descreveu: bumbo e caixa em posições esperadas **dentro do compasso**, nos dois níveis de pulso, em que "o 'e' binário não se encaixa no ternário" e "a semínima pontuada grita contra a tercina". Este documento é só o **desenho**: nada foi implementado nem medido aqui, e `mir_engine` não é tocado.
 
-**Resultado (mesmo dia): a etapa 0 reprovou e o experimento parou; ver a seção 10.**
+**Resultado (mesmo dia): a etapa 0 reprovou e o experimento parou (seção 10); as etapas 1 e 2 rodaram depois, pós-desvio autorizado pelo dono, e a regra não é aceita (seção 11).**
 
 **Revisão 2 (mesmo dia).** O dono respondeu os modelos de posição (6/8: bumbo em 1 e caixa em 4; 3/4: bumbo em 1 e caixa em 1, 2 e 3; 4/4: bumbo em 1 e caixa em 3) e lembrou que músicos variam de propósito (a banda Rush). As seções 3 a 9 foram reescritas. O que mudou de substância: (a) **no 4/4 e no 6/8 do dono, bumbo e caixa caem nas mesmas frações do compasso** (0 e 1/2), então o acento **não separa** os dois e só a subdivisão separa; (b) por isso o encaixe passa a ser medido só nos ataques **fora** dessas posições; (c) o modelo passa a ser **evidência que soma, nunca exigência que pune**, com **abstenção** quando não há evidência.
 
@@ -131,3 +131,35 @@ O dono lembrou que músicos variam de propósito, e a banda Rush é o exemplo: m
 - **Dois fatos que valem independentemente do veredito:** (1) o detector de caixa do motor (`percussao.caixas_s`) não sustenta, no Harmonix, a posição que a regra por compasso pediria; (2) o argumento do "e" contra a tercina continua testável por outros meios (por exemplo, o chimbal, que o detector não entrega).
 
 **Opções para o dono** (nenhuma foi tomada): (a) encerrar a frente por compasso aqui, mantendo o cartão como está e o **aviso na tela** quando cartão e grade discordam (o complemento de produto que o dono aprovou, que não depende da regra); (b) pedir uma etapa 0 melhor: rotular à mão as caixas de poucas faixas (de preferência do repertório do dono) para medir o detector contra a verdade; (c) mexer no detector de caixa do motor, o que reabre o cuidado de não regredir os compassos acertados e exige proposta própria.
+
+## 11. Resultado das etapas 1 e 2, PÓS-DESVIO D1 (2026-12-19)
+
+O dono aceitou a [ADR-0059](../adr/0059-sondagem-e-validacao-de-mudancas-de-compasso.md) e autorizou o desvio **D1** (registrado no [livro](2026-12-19-compasso-livro-de-sondagens.md) em `c7d8947`, antes de qualquer número): rodar as etapas 1 e 2 **exatamente como pré-registradas** (seção 6 deste documento), apesar da etapa 0 reprovada. Saída integral: `tools/experimento_compasso_por_compasso.py ... --pos-desvio D1`. **Este resultado não pode ser aceito como validação** (critério i não cumprido); vale como informação.
+
+| | resultado |
+|---|---|
+| etapa 1: faixas em desacordo com gabarito | 43 |
+| validação cruzada por artista | **28/43**, igual ao cartão (**28/43**); "sempre binário" 30/43 |
+| ganhos / perdas | **0 / 0** (IC95% da diferença +0,00 a +0,00) |
+| margem aprendida no ajuste final | **m = 5,10**, bem acima da mediana do \|Δ\| real (2,3, seção 7 do diagnóstico) |
+| destino de cada faixa | **3 decidem**, 25 caem na margem, 15 são mistas: **cobertura 7%** |
+| etapa 2 (holdout Harmonix, 3 faixas em desacordo) | 1/3, igual ao cartão; cobertura 0% |
+| as quatro ternárias que o cartão acerta | todas mantêm o cartão (2 por margem, 2 por mista) |
+
+| critério do desenho | |
+|---|---|
+| i etapa 0 passa | **não** (reprovou) |
+| ii acerto acima do cartão e de "sempre binário", IC acima de 0 | **não** |
+| iii perdas = 0 no desacordo | sim |
+| iv perdas = 0 no Harmonix | sim |
+| v cobertura de pelo menos metade | **não** (7%) |
+| vi faixa Rush sintética não decidida | sim |
+
+**Veredito: não aceito**, e **por mérito, não só por construção**: mesmo se o critério (i) fosse ignorado, (ii) e (v) reprovam. O desvio, portanto, **não mudou a conclusão**: ele só a tornou medida.
+
+**O que o resultado diz:**
+1. A estrutura existe (seção 7 do [diagnóstico](2026-12-19-compasso-caixa-diagnostico.md): \|Δ\| real ~4× o aleatório), mas **não aponta a família certa melhor que o cartão**. A margem que o aprendizado escolheu (5,10, a mais alta que empata com o melhor acerto de treino) é o sinal: **no ajuste final, nenhuma margem testada superou o cartão**, então a regra aprendeu a se abster. Isso é consequência direta de o empate escolher a maior margem, como o pré-registro mandava.
+2. A regra por compasso, com os dados que o detector entrega, **fica como o cartão**: o que ela decide (3 faixas) é sempre a favor do cartão.
+3. **Zero perdas** vale pouco aqui: é o efeito de não decidir.
+
+**O que ela não diz:** que **nenhuma** regra por posição de bumbo e caixa serviria, só que **esta**, com **este** detector e **esta** margem aprendida, não serve. Não calculei variantes (por exemplo, a regra sem margem): olhar outro corte do mesmo número seria justamente o desvio que a ADR-0059 proíbe, e as 43 faixas já não são cegas. Uma nova hipótese exige novo protocolo e faixas novas ouvidas pelo dono (ponto 4 da ADR).

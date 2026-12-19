@@ -1,4 +1,8 @@
 # Changelog
+## [docs] ADR-0059 aceita; etapas 1 e 2 do experimento por compasso rodadas pós-desvio: não aceito (2026-12-19)
+
+O dono aceitou a ADR-0059 e autorizou o desvio D1 (registrado no livro antes de qualquer número). `tools/experimento_compasso_por_compasso.py` ganhou `--pos-desvio` (a parada da etapa 0 continua o padrão e só cede a desvio registrado no livro; autoteste com 5 mutações). Resultado pós-desvio: 28/43, igual ao cartão; cobertura 7%; Harmonix 1/3 igual ao cartão; perdas 0 porque a regra se abstém (a margem aprendida foi 5,10). Reprova também por mérito, nos critérios (ii) e (v). `mir_engine` intocado.
+
 ## [docs] ADR-0059 (proposta): sondagem e validação de mudanças na leitura de compasso (2026-12-19)
 
 Protocolo para a frente do compasso, a pedido do dono: sondagem × validação, livro de sondagens (criado, com as oito medições desta frente), pré-registro verificável pelo `git log`, orçamento do gabarito (63 faixas já não são cegas; aceite exige faixas novas ouvidas pelo dono), etapa 0 com parada obrigatória, perdas = 0 antes de tocar o motor e desvio só autorizado pelo dono. **Proposta: não vale até o dono aceitar**; três pontos em aberto. Nenhum código nem motor alterado.
