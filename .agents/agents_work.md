@@ -27,7 +27,22 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### agente/compasso-frentes-pos-declaradas — cinco frentes: taxa no repertório, 12/8, prova no simulador, l10n, levantamento dos épicos
+- **Início**: 2026-12-19 03:41 (UTC) · **Última atualização**: 2026-12-19 03:41 (UTC)
+- **Repositórios**: app-music · **Branches**: `claude/compasso-frentes-pos-declaradas` · **Worktrees**: `.claude/worktrees/compasso-frentes-pos-declaradas`
+- **Demanda**: dono pediu atacar um a um os 5 pontos propostos e trazer o resumo no final. `mir_engine` NÃO será alterado sem A/B provando que nenhum acerto atual regride; o simulador iOS é ligado só para a prova do ponto 3 e desligado ao fim.
+- **Paths sob edição**: `tools/` (medição do repertório), `docs/insights/` (novos), `packages/core_l10n/lib/l10n/app_{en,es}.arb` (uma chave), `docs/runbooks/2026-12-19-ficha-revisao-nativa-compasso.md`, `docs/PENDING.md`, `CHANGELOG.md`, `docs/CONCLUSION.md`.
+- **Status**: em andamento · **PRs**: nenhum; nada será enviado ao remote sem autorização nova.
+
 ## 🟢 Concluído recentemente
+
+### opencode/doc-experimento-sem-fontes — Documentação do experimento sem citar fontes e registro da decisão (CONCLUÍDO)
+- **Início**: 2026-12-19 03:55 (UTC) · **Última atualização**: 2026-12-19 03:58 (UTC)
+- **Repositórios**: app-music (`main` = `a97ea6f`) · **Branches**: `opencode/doc-experimento-sem-fontes` (fast-forward e removida) · **Worktrees**: nenhum
+- **Demanda**: dono: documentar o experimento sem citar as fontes e registrar a decisão.
+- **Entregue**: `a97ea6f` novo insight `docs/insights/2026-12-19-experimento-notas-de-aco-e-calibracao.md` (método, números, conclusão técnica e **Decisão**: encerrado sem alterações; motor/limiar 0,45/assets intactos; nylon e aço são violão na taxonomia pública — ADR-0019) sem fontes identificadas; insight antigo removido; os dois insights anteriores do experimento e as entradas recentes de CONCLUSION/CHANGELOG/PENDING/E-002/ROADMAP também ficaram sem nomes/identificadores de fontes e path locais (material derivado referido genericamente como arquivado fora do repositório).
+- **Validação**: `verificar_refs`, `documentation.py check` e pre-push verdes; merges na main com exceção consciente `HARNESS_SKIP=changelog` por renomear títulos do CHANGELOG que citavam fontes.
+- **Status**: concluído · **PRs**: nenhum.
 
 ### opencode/encerramento-detalhe-nylon-aco — Encerramento do assunto de calibração do detalhe nylon×aço (CONCLUÍDO)
 - **Início**: 2026-12-19 03:40 (UTC) · **Última atualização**: 2026-12-19 03:41 (UTC)
