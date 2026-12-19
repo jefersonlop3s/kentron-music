@@ -1,4 +1,8 @@
 # Changelog
+## [docs] Modelos de posição do dono no desenho por compasso e a variação proposital (2026-12-19)
+
+O dono respondeu os modelos (6/8: bumbo em 1 e caixa em 4; 3/4: bumbo em 1 e caixa em 1, 2 e 3; 4/4: bumbo em 1 e caixa em 3). Consequência registrada no desenho: no 4/4 e no 6/8 dele, bumbo e caixa caem nas mesmas frações do compasso, então o acento não separa os dois e só a subdivisão ("e" contra tercina) separa, o que só aparece nos ataques fora de 0 e 1/2. Por causa da variação proposital (Rush), o modelo passou a ser evidência que soma, nunca exigência que pune, com abstenção (sem ataques extras, janelas divididas, métrica ímpar) e critério de cobertura. `mir_engine` intocado; nada implementado.
+
 ## [docs] Desenho do experimento por compasso: leituras do cartão e da grade em disputa pelos ataques de bumbo e caixa (2026-12-19)
 
 Desenho (sem código) da versão por compasso do experimento da subdivisão, com a checagem de premissa que o motivou: o rastreador de pulso (`tempo.batidas_s`) marca algo próximo de uma colcheia, com intervalo mediano de 0,30 a 0,36 s em 3/4, 4/4 e 6/8 por igual, e a razão da grade para ele varia de 1,0 a 2,8 por faixa; o experimento anterior media, portanto, a fase dentro da colcheia. O desenho coloca `H_c` (cartão) contra `H_g` (grade), com encaixe e acento medidos em fração do compasso, calibração por nula, etapa 0 de validação dos modelos e do detector no Harmonix e critério de aceite fixado antes. `mir_engine` intocado.
