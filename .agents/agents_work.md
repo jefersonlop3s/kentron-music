@@ -27,14 +27,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### agente/compasso-etapa1-pos-desvio — ADR-0059 aceita e etapa 1 do experimento por compasso, pós-desvio autorizado
-- **Início**: 2026-12-19 19:57 (UTC) · **Última atualização**: 2026-12-19 19:57 (UTC)
-- **Repositórios**: app-music · **Branches**: `claude/compasso-etapa1-pos-desvio` · **Worktrees**: `.claude/worktrees/compasso-etapa1-pos-desvio`
-- **Demanda**: o dono aceitou a ADR-0059 e **autorizou o desvio** (rodar as etapas 1 e 2 apesar da etapa 0 reprovada). Ordem: (1) aceite e desvio registrados no livro e na ADR, em commit anterior aos números; (2) flag `--pos-desvio` na ferramenta, com a parada como padrão; (3) rodar e registrar como PÓS-DESVIO. `mir_engine` intocado.
-- **Paths sob edição**: `docs/adr/0059-*.md`, `docs/adr/ADR-INDEX.md`, `docs/insights/2026-12-19-compasso-livro-de-sondagens.md`, `docs/insights/2026-12-19-compasso-por-compasso-desenho.md`, `tools/experimento_compasso_por_compasso.py`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`.
-- **Status**: em andamento · **PRs**: nenhum.
-
 ## 🟢 Concluído recentemente
+
+### agente/compasso-etapa1-pos-desvio — ADR-0059 aceita e etapa 1 do experimento por compasso, pós-desvio autorizado
+- **Início**: 2026-12-19 19:57 (UTC) · **Última atualização**: 2026-12-19 20:00 (UTC)
+- **Repositórios**: app-music (`main` local, integração `43a4051`) · **Branches**: `claude/compasso-etapa1-pos-desvio` (integrada e removida) · **Worktrees**: nenhum
+- **Entregue**: ADR-0059 aceita pelo dono; desvio D1 registrado no livro **antes** dos números (`c7d8947`); `--pos-desvio` na ferramenta (só cede a desvio registrado, autoteste com 5 mutações); etapas 1 e 2 rodadas **como pré-registradas**: **não aceito** (28/43 = cartão; cobertura 7%; Harmonix 1/3 = cartão; reprova também em (ii) e (v), então a conclusão independe do desvio). `mir_engine` intocado. Conflito de `CHANGELOG.md` com a outra sessão resolvido mantendo as duas entradas.
+- **Aberto**: encerrar a frente por compasso com o cartão e o **aviso na tela** (sem projeto ainda) ou hipótese nova com protocolo novo e faixas novas ouvidas pelo dono. **Não enviado ao remote.**
+- **Status**: concluído · **PRs**: nenhum.
 
 ### opencode/ios-simulador-importador — validar importador/plataforma no simulador iOS e investigar o teste automatizado da planilha
 - **Início**: 2026-12-19 19:47 (UTC) · **Última atualização**: 2026-12-19 19:59 (UTC)
