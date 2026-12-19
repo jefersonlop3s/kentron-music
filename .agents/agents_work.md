@@ -27,6 +27,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### agente/compasso-teu-povo-delilah — Teu Povo 6/8 (do dono, de memória ao vivo) e Delilah ambígua
+- **Início**: 2026-12-19 03:30 (UTC) · **Última atualização**: 2026-12-19 03:30 (UTC)
+- **Repositórios**: app-music · **Branches**: `claude/compasso-teu-povo-delilah` · **Worktrees**: `.claude/worktrees/compasso-teu-povo-delilah`
+- **Demanda**: dono declarou Teu Povo em 6/8 (experiência ao vivo, confiança menor) e pediu para não complicar Delilah (3/4 ou 6/8). Só documento.
+- **Paths sob edição**: `docs/insights/2026-12-19-compasso-declarado-contra-o-motor-atual.md`, `docs/PENDING.md`, `CHANGELOG.md`, `docs/CONCLUSION.md`.
+- **Status**: em andamento · **PRs**: nenhum; nada será enviado ao remote sem autorização nova.
+
 ## 🟢 Concluído recentemente
 
 ### agente/compasso-em-fervente — Em Fervente Oração: duas gravações, mesma barra (hemíola 3/4 × 6/8)
