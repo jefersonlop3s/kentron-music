@@ -35,10 +35,46 @@ Future<String> tituloDeCifra(String texto, {required bool musicXml}) async {
 }
 
 /// O id que nasce do título: minúsculas, só `[a-z0-9]`, hífens nas pontas fora.
-String slugDeCifra(String texto) => texto
-    .toLowerCase()
-    .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
-    .replaceAll(RegExp(r'^-+|-+$'), '');
+///
+/// Translitera os acentos do português/espanhol como o `slug_do_titulo` do
+/// núcleo — `Canção` vira `cancao`, e não `can-o` (nome de diretório opaco).
+String slugDeCifra(String texto) {
+  const mapa = <String, String>{
+    'á': 'a',
+    'à': 'a',
+    'â': 'a',
+    'ã': 'a',
+    'ä': 'a',
+    'é': 'e',
+    'è': 'e',
+    'ê': 'e',
+    'ë': 'e',
+    'í': 'i',
+    'ì': 'i',
+    'î': 'i',
+    'ï': 'i',
+    'ó': 'o',
+    'ò': 'o',
+    'ô': 'o',
+    'õ': 'o',
+    'ö': 'o',
+    'ú': 'u',
+    'ù': 'u',
+    'û': 'u',
+    'ü': 'u',
+    'ç': 'c',
+    'ñ': 'n',
+  };
+  final buffer = StringBuffer();
+  for (final rune in texto.toLowerCase().runes) {
+    final char = String.fromCharCode(rune);
+    buffer.write(mapa[char] ?? char);
+  }
+  return buffer
+      .toString()
+      .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
+      .replaceAll(RegExp(r'^-+|-+$'), '');
+}
 
 /// Um id que ainda não existe na biblioteca (não sobrescreve em silêncio).
 String idUnicoDeCifra(String base, Iterable<String> idsExistentes) {

@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/rust/revisoes.dart';
 import 'package:kentron_app/src/stage/export_xlsx.dart';
+import 'package:kentron_app/src/stage/importar_cifra.dart' show slugDeCifra;
 import 'package:kentron_app/src/stage/importar_export.dart';
 
 SongSummary _obra(String id, String titulo, {String? artist}) => SongSummary(
@@ -70,6 +71,15 @@ List<String> _linha({
 ];
 
 void main() {
+  test('slug do título translitera acentos como o núcleo', () {
+    expect(slugDeCifra('Canção do Seletor'), 'cancao-do-seletor');
+    expect(
+      slugDeCifra('Coração, Ínfimo & Cia. Ltda'),
+      'coracao-infimo-cia-ltda',
+    );
+    expect(slugDeCifra('  '), '');
+  });
+
   test('classifica links pelo domínio, nunca pelo rótulo da coluna', () {
     expect(plataformaDoLink('https://youtu.be/abc'), 'youtube');
     expect(plataformaDoLink('https://www.youtube.com/watch?v=abc'), 'youtube');
