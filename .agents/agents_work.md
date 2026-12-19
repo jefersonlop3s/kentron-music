@@ -27,14 +27,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### agente/compasso-caixa-repertorio — visibilidade da caixa no repertório do dono (sem rótulo)
-- **Início**: 2026-12-19 19:30 (UTC) · **Última atualização**: 2026-12-19 19:30 (UTC)
-- **Repositórios**: app-music · **Branches**: `claude/compasso-caixa-repertorio` · **Worktrees**: `.claude/worktrees/compasso-caixa-repertorio`
-- **Demanda**: o dono escolheu medir o repertório dele (opção 1 do diagnóstico). Só leitura sobre os relatórios `mir --json` já medidos; sem olhar acerto contra o gabarito; `mir_engine` intocado.
-- **Paths sob edição**: `tools/diagnostico_caixa_no_compasso.py`, `docs/insights/2026-12-19-compasso-caixa-diagnostico.md`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`.
-- **Status**: em andamento · **PRs**: nenhum.
-
 ## 🟢 Concluído recentemente
+
+### agente/compasso-caixa-repertorio — visibilidade da caixa no repertório do dono (sem rótulo)
+- **Início**: 2026-12-19 19:30 (UTC) · **Última atualização**: 2026-12-19 19:31 (UTC)
+- **Repositórios**: app-music (`main` local) · **Branches**: `claude/compasso-caixa-repertorio` (integrada e removida) · **Worktrees**: nenhum
+- **Entregue**: subcomando `repertorio` em `tools/diagnostico_caixa_no_compasso.py` e a seção 7 do insight. 280 faixas: só 11% com bumbo em todo tempo; cobertura 64% (28 de 44 em desacordo); |Δ| real 4× o aleatório, sem viés de lado. Nenhum gabarito usado, acerto não calculado. `mir_engine` intocado.
+- **Aberto**: decisão do dono (etapa 1 contra o gabarito, que é desvio do protocolo, ou encerrar). **Não enviado ao remote.**
+- **Status**: concluído · **PRs**: nenhum.
 
 ### opencode/f8-2-onboarding-mock — F8.2 parcial: onboarding sai do mock da prévia
 - **Início**: 2026-12-19 19:19 (UTC) · **Última atualização**: 2026-12-19 19:19 (UTC)
