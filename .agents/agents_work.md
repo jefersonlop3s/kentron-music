@@ -27,6 +27,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### agente/compasso-gabarito-hinos — gabarito 3/4 de 4 hinos declarado pelo dono, na tabela do motor
+- **Início**: 2026-12-19 03:14 (UTC) · **Última atualização**: 2026-12-19 03:14 (UTC)
+- **Repositórios**: app-music · **Branches**: `claude/compasso-gabarito-hinos` · **Worktrees**: `.claude/worktrees/compasso-gabarito-hinos`
+- **Demanda**: dono confirmou com certeza que Firmeza, Sossegai, Morri na cruz por ti e Em Fervente Oração são 3/4; registrar e refazer a comparação cartão × grade. Só documento.
+- **Paths sob edição**: `docs/insights/2026-12-19-compasso-declarado-contra-o-motor-atual.md`, `docs/PENDING.md`, `CHANGELOG.md`, `docs/CONCLUSION.md`.
+- **Status**: em andamento · **PRs**: nenhum; nada será enviado ao remote sem autorização nova.
+
 ## 🟢 Concluído recentemente
 
 ### agente/compasso-declaradas — músicas com compasso declarado confrontadas com o motor atual
