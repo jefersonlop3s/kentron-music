@@ -27,6 +27,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### opencode/seletor-nativo-importador — exercitar o seletor nativo de arquivos do importador `.xlsx` no aparelho físico
+- **Início**: 2026-12-19 19:31 (UTC) · **Última atualização**: 2026-12-19 19:31 (UTC)
+- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/seletor-nativo-importador` · **Worktrees**: nenhum
+- **Demanda**: fechar o último limite declarado do importador — o diálogo nativo do Android (SAF) escolhendo o `.xlsx` no motorola edge 50 neo.
+- **Paths sob edição**: validação manual via `adb` (sem código); `docs/PENDING.md` só depois do merge da sessão `compasso-caixa-repertorio` (mesmo path).
+- **Status**: em andamento · **PRs**: nenhum.
+
 ## 🟢 Concluído recentemente
 
 ### agente/compasso-caixa-repertorio — visibilidade da caixa no repertório do dono (sem rótulo)
