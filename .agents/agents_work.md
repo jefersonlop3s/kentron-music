@@ -27,6 +27,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### agente/compasso-registro — registro local opt-in do par motor × escolha do compasso
+- **Início**: 2026-12-19 00:22 (UTC) · **Última atualização**: 2026-12-19 00:22 (UTC)
+- **Repositórios**: app-music · **Branches**: `claude/compasso-registro` · **Worktrees**: `.claude/worktrees/compasso-registro`
+- **Demanda**: o dono **autorizou** ("Autorizo") o item 3 da recomendação: registro local, opt-in (desligado por padrão), sem rede, apagável, com a margem numérica do motor, capturando o resumo que a tela mostrou **antes** de `forcar_compasso`. Não é gabarito: um anotador só, com viés de ancoragem; o registro marca se o músico viu a sugestão antes de escolher.
+- **Paths sob edição**: `crates/kentron_ffi/src/bridge.rs` (só o DTO `CompassoResumo`: `margem`, `confianca`, `margem_dobra`) e `apps/kentron_app/lib/src/rust/**` regerado; `apps/kentron_app/lib/src/stage/{audio_import_page,ajustes_page}.dart` e o **novo** `registro_de_compasso.dart`; testes `apps/kentron_app/test/**` (novos `registro_de_compasso_test.dart`); ARBs `app_{en,es,pt}.arb` (**só acrescento chaves**); `tools/mutacoes_registro_de_compasso.py`; `docs/PENDING.md` (item do compasso), CHANGELOG e CONCLUSION no meu bloco; `docs/audit/**` se a entrega tocar a ponte de forma que peça relatório.
+- **Status**: em andamento · **PRs**: nenhum; **nada será enviado ao remote** sem autorização nova do dono.
+
 ## 🟢 Concluído recentemente
 
 ### opencode/validacao-nylon-originais — Validação do retreino de nylon nos arquivos originais (CONCLUÍDO)
