@@ -27,6 +27,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### agente/compasso-fechamento — fechar o que sobrou do compasso (medição de 2 batidas, 2/4·5/4·12/8, click, leitor do registro, wasm, ficha de revisão nativa)
+- **Início**: 2026-12-19 02:16 (UTC) · **Última atualização**: 2026-12-19 02:16 (UTC)
+- **Repositórios**: app-music · **Branches**: `claude/compasso-fechamento` · **Worktrees**: `.claude/worktrees/compasso-fechamento`
+- **Demanda**: o dono pediu para atacar um a um até zerar: calibração (leitor do registro), obra salva (dono: provavelmente não haverá, em desenvolvimento), 2/4·5/4·12/8, click, medição da taxa de "2 batidas" (PENDING `:895`), wasm `web/pkg`, revisão nativa das chaves de l10n.
+- **Paths sob edição**: `crates/mir_engine/**` (leitura/medição), `crates/kentron_ffi/src/bridge.rs`, `apps/kentron_app/lib/src/stage/{audio_import_page,registro_de_compasso}.dart` e testes, `packages/core_l10n/lib/l10n/*.arb`, `tools/**` (novos), `docs/PENDING.md`/`CONCLUSION.md`/`CHANGELOG.md`. Não mexer em `web/pkg` (ignorado pelo git).
+- **Status**: em andamento · **PRs**: nenhum; nada será enviado ao remote sem autorização nova.
+
 ## 🟢 Concluído recentemente
 
 ### opencode/candidato-onnx-nylon — Candidato ONNX de identidade nos arquivos originais validado e não adotado (CONCLUÍDO)
