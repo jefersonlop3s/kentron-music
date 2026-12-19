@@ -1,4 +1,8 @@
 # Changelog
+## [test] GAP do flake `cifras_pela_ancora_test`: limite de rede dos testes de 5 s para 15 s (2026-12-19)
+
+Medido: teste isolado 22–23 ms (arquivo 2,2–3,7 s, 5 rodadas); sob 12 processos de carga 49 ms (arquivo 3,9–4,3 s, 3/3); 4 suítes completas seguidas verdes. O único timeout de 5 s do caminho era `novo.timeout(5s)` em `suporte/ancora_de_teste.dart`, abaixo do limite de passo da produção (10 s). Criado `limiteDaRedeDeTeste = 15 s` em `suporte/banda_de_teste.dart` e aplicado aos testes de pareamento/rede da banda e cifras (`ancora_de_teste`, `banda_de_teste`, `banda_pareamento_test`, `banda_ancora_test`, `cifras_pela_ancora_test`). **Prova negativa:** com 6 s de atraso artificial no pedido, o limite antigo de 5 s falha e o novo de 15 s passa; mutação restaurada. App **1052 verdes (6 pulados)**, `flutter analyze` limpo; sem código de produção alterado.
+
 ## [feat] Aviso na tela quando o compasso e a grade rítmica discordam; frente por compasso encerrada (2026-12-19)
 
 A análise de áudio mostra "o compasso e a grade rítmica discordam: um lê binário e o outro ternário" quando as duas leituras são de famílias diferentes. É só informação: nenhuma leitura muda, e o `mir_engine` e a ponte ficam intocados. A regra mora em `discordancia_de_compasso.dart` e usa a mesma definição de família das medições. Textos em pt, en e es. Testes de unidade e de tela, provados por três mutações.

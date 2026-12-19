@@ -114,7 +114,7 @@ class AncoraDeTeste {
       portaUdp: portaUdp,
       aoTerCodigo: codigos.add,
     );
-    final pedido = await novo.timeout(const Duration(seconds: 5));
+    final pedido = await novo.timeout(limiteDaRedeDeTeste);
     if (codigos.isEmpty || codigos.single != pedido.codigo) {
       throw StateError('o código do músico não bate com o que o líder vê');
     }

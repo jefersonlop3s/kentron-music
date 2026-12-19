@@ -6,9 +6,17 @@ library;
 import 'dart:async';
 import 'dart:io';
 
+
 import 'package:kentron_app/src/rust/banda.dart';
 import 'package:kentron_app/src/stage/pareamento_da_banda.dart';
 import 'package:kentron_app/src/stage/transporte_da_banda.dart';
+
+/// Limite das esperas de rede/loopback nos testes da banda.
+///
+/// Os 5 s antigos ficavam abaixo do próprio limite de passo da produção (10 s)
+/// e estouraram uma vez na suíte inteira sob contenção (`cifras_pela_ancora_test`,
+/// 2026-12-19); 15 s dão margem sem esconder travamento real.
+const Duration limiteDaRedeDeTeste = Duration(seconds: 15);
 
 /// Espera [condicao] ficar verdadeira, até [limite].
 Future<bool> esperar(
@@ -101,7 +109,7 @@ class BandaDeTeste {
       portaUdp: portaUdp,
       aoTerCodigo: codigos.add,
     );
-    final pedido = await novo.timeout(const Duration(seconds: 5));
+    final pedido = await novo.timeout(limiteDaRedeDeTeste);
     if (codigos.isEmpty || codigos.single != pedido.codigo) {
       throw StateError('o código do músico não bate com o que o líder vê');
     }

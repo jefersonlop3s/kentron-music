@@ -278,7 +278,7 @@ void main() {
       portaUdp: await portaUdpLivre(),
       aoTerCodigo: (_) {},
     );
-    final pedido = await novo.timeout(const Duration(seconds: 5));
+    final pedido = await novo.timeout(limiteDaRedeDeTeste);
     // Um segundo toque em "aprovar" enquanto a primeira entrega acontece: o
     // segundo é recusado na hora e não pode cortar a conexão da primeira.
     final aprovando = banda.servidor.aprovar(pedido.id);
@@ -313,7 +313,7 @@ void main() {
       portaUdp: await portaUdpLivre(),
       aoTerCodigo: (_) {},
     );
-    final pedido = await novo.timeout(const Duration(seconds: 5));
+    final pedido = await novo.timeout(limiteDaRedeDeTeste);
     // O líder aprova (o pedido passa a ser dele) e, antes de a entrega acabar,
     // chega uma segunda decisão para o mesmo pedido. A primeira é quem entrega;
     // a segunda não pode tirar da lista quem está recebendo a chave.

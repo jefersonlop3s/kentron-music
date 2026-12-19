@@ -12,6 +12,7 @@ import 'package:kentron_app/src/stage/cifras_da_banda.dart';
 import 'package:kentron_app/src/stage/pareamento_da_banda.dart';
 
 import 'suporte/ancora_de_teste.dart';
+import 'suporte/banda_de_teste.dart' show limiteDaRedeDeTeste;
 import 'suporte/ponte_real.dart';
 
 const _cho = '{title: Santo}\n{lyrics_scope: grupo}\n[C]Santo, santo\n';
@@ -218,7 +219,7 @@ void main() {
         final lixo = Uint8List.fromList(List<int>.generate(120, (i) => i));
         socket.add(<int>[0, 0, 0, lixo.length, ...lixo]);
         await socket.flush();
-        await fim.future.timeout(const Duration(seconds: 5));
+        await fim.future.timeout(limiteDaRedeDeTeste);
         expect(recebido.length, 0, reason: 'sem resposta, sem motivo');
         expect(ouvinte.caixa.entradas, 0);
         await socket.close();
@@ -243,7 +244,7 @@ void main() {
           final lixo = List<int>.generate(120, (i) => i);
           socket.add(<int>[0, 0, 0, lixo.length, ...lixo]);
           await socket.flush();
-          await fim.future.timeout(const Duration(seconds: 5));
+          await fim.future.timeout(limiteDaRedeDeTeste);
           await socket.close();
         }
 

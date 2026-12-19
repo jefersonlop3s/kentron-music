@@ -285,7 +285,7 @@ void main() {
           nome: 'Teclado novo',
           portaUdp: portaUdp,
         );
-        final pedido = await novo.timeout(const Duration(seconds: 5));
+        final pedido = await novo.timeout(limiteDaRedeDeTeste);
 
         final lista = await lider.transporte.listarPedidos();
         expect(lista.resultado, ResultadoDoComando.pedidos);
@@ -293,7 +293,7 @@ void main() {
 
         final feito = await lider.transporte.aprovar(pedido.id);
         expect(feito.resultado, ResultadoDoComando.feito);
-        final resposta = await entrada.timeout(const Duration(seconds: 5));
+        final resposta = await entrada.timeout(limiteDaRedeDeTeste);
         expect(resposta.tipo, TipoDeResposta.aprovado);
         expect(resposta.filiacao, isNotNull);
         expect(
@@ -324,7 +324,7 @@ void main() {
         nome: 'Intruso',
         esperaDaAprovacao: const Duration(milliseconds: 600),
       );
-      final pedido = await novo.timeout(const Duration(seconds: 5));
+      final pedido = await novo.timeout(limiteDaRedeDeTeste);
       final negado = await baixo.transporte.aprovar(pedido.id);
       expect(negado.resultado, ResultadoDoComando.negado);
       await expectLater(entrada, throwsA(isA<ErroDePareamento>()));
