@@ -27,14 +27,16 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### agente/compasso-registro — registro local opt-in do par motor × escolha do compasso
-- **Início**: 2026-12-19 00:22 (UTC) · **Última atualização**: 2026-12-19 00:22 (UTC)
-- **Repositórios**: app-music · **Branches**: `claude/compasso-registro` · **Worktrees**: `.claude/worktrees/compasso-registro`
-- **Demanda**: o dono **autorizou** ("Autorizo") o item 3 da recomendação: registro local, opt-in (desligado por padrão), sem rede, apagável, com a margem numérica do motor, capturando o resumo que a tela mostrou **antes** de `forcar_compasso`. Não é gabarito: um anotador só, com viés de ancoragem; o registro marca se o músico viu a sugestão antes de escolher.
-- **Paths sob edição**: `crates/kentron_ffi/src/bridge.rs` (só o DTO `CompassoResumo`: `margem`, `confianca`, `margem_dobra`) e `apps/kentron_app/lib/src/rust/**` regerado; `apps/kentron_app/lib/src/stage/{audio_import_page,ajustes_page}.dart` e o **novo** `registro_de_compasso.dart`; testes `apps/kentron_app/test/**` (novos `registro_de_compasso_test.dart`); ARBs `app_{en,es,pt}.arb` (**só acrescento chaves**); `tools/mutacoes_registro_de_compasso.py`; `docs/PENDING.md` (item do compasso), CHANGELOG e CONCLUSION no meu bloco; `docs/audit/**` se a entrega tocar a ponte de forma que peça relatório.
-- **Status**: em andamento · **PRs**: nenhum; **nada será enviado ao remote** sem autorização nova do dono.
-
 ## 🟢 Concluído recentemente
+
+### agente/compasso-registro — registro local opt-in do par motor × escolha do compasso
+- **Início**: 2026-12-19 00:22 (UTC) · **Última atualização**: 2026-12-19 00:38 (UTC)
+- **Repositórios**: app-music (`main` = `d48526a`) · **Branches**: `claude/compasso-registro` (integrada por fast-forward e removida) · **Worktrees**: nenhum
+- **Demanda**: o dono autorizou o item 3: registro local opt-in (desligado por padrão), sem rede, apagável, com a margem numérica, capturando o resumo mostrado ANTES de `forcar_compasso`.
+- **Entregue**: `68be5a8` (DTO com margem/confiança/margem da dobra, módulo `registro_de_compasso.dart`, captura na importação, seção Compasso em Ajustes, sete chaves de l10n), `a8c0dc1` (bateria de mutações, 25/25 pegas), `0d0978a` (docs). Arquivo local `<raiz>/feedback/compasso.jsonl`, fora da biblioteca.
+- **Validação**: Rust 816/0, app 1020 verdes (6 pulados), analyze limpo, `check_arb`/`verificar_l10n`/`verificar_refs`/auditoria `--entrega` ok.
+- **Aberto / próximo**: nada lê o registro de volta (calibrar é decisão e código novos); não é gabarito; wasm não reconstruído; Ajustes não visto em aparelho; l10n sem revisão nativa. **Nada foi enviado ao remote** (a `main` local segue à frente da `origin/main`).
+- **Status**: concluído · **PRs**: nenhum.
 
 ### opencode/validacao-nylon-originais — Validação do retreino de nylon nos arquivos originais (CONCLUÍDO)
 - **Início**: 2026-12-19 00:15 (UTC) · **Última atualização**: 2026-12-19 00:19 (UTC)
