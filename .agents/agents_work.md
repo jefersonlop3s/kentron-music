@@ -29,6 +29,15 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🟢 Concluído recentemente
 
+### opencode/validacao-nylon-originais — Validação do retreino de nylon nos arquivos originais (CONCLUÍDO)
+- **Início**: 2026-12-19 00:15 (UTC) · **Última atualização**: 2026-12-19 00:19 (UTC)
+- **Repositórios**: app-music (`main` = `f1ddd99`) · **Branches**: `opencode/validacao-nylon-originais` (fast-forward e removida) · **Worktrees**: nenhum
+- **Demanda**: dono: após fechar a frente e validar a proposta do Claude, prosseguir com a validação do material de nylon (retreino nos arquivos originais, E-002).
+- **Entregue**: `f1ddd99` features dos 140 arquivos originais pelo pipeline do app (`notas_isoladas` + `tabela_residuo`, 5.710 notas; nylon 1.784 em 30 fontes) e validação OOF por grupo (RF 80, GroupKFold(5)): **transferência dos cortes → originais falha** (80,00% 4-class, nylon **4/30**: 0/14 validação, 4/15 Ana, 0/1 Ilona; 14→aço, 12→piano; binário 94,29/96,43%); **OOF direto nos originais** 92,14%/93,57% (50/55; nylon 28/30 e 29/30; binário 97,86%; nota 81,96/83,13%); ONNX atual 87,14% 4-class, nylon 24/30, binário 99,29%, nota 92,77% (não OOF desta tabela). Nenhum modelo/asset trocado; 55 features seguem não adotadas (ganho de 1–2 grupos, ruído). Features/script/JSON/manifesto fora do repo em `~/Music/kentron-amostras/validacao-originais/`. Docs: insight `2026-12-18-validacao-do-retreino-nylon-nos-arquivos-originais.md`, CHANGELOG, CONCLUSION, E-002, ROADMAP, PENDING linha 122.
+- **Validação**: `tabela_residuo` reproduziu exatamente as 3.926 linhas não-nylon; OOF na tabela corrigida reproduziu 138/140 (98,57%); `verificar_refs`, `documentation.py check` e pre-push verdes.
+- **Aberto / próximo**: qualquer retreino futuro deve usar features do arquivo inteiro (`tabela_e002_originais.tsv`), exportar modelo com protocolo OOF por grupo e validar no formato do app (gate/calibração/auditoria) antes de trocar assets; 55 features seguem sem ganho robusto; 36 tomadas controladas não serão exigidas (decisão do dono).
+- **Status**: concluído · **PRs**: nenhum.
+
 ### agente/compasso-alternativas — as alternativas do compasso do motor chegam à tela e a escolha refaz a cifra
 - **Início**: 2026-12-19 00:03 (UTC) · **Última atualização**: 2026-12-19 00:16 (UTC)
 - **Repositórios**: app-music · **Branches**: `claude/compasso-alternativas` · **Worktrees**: `.claude/worktrees/compasso-alternativas`
