@@ -27,14 +27,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### agente/compasso-por-compasso-ferramenta — experimento por compasso: ferramenta, etapa 0 no Harmonix e etapas 1 e 2
-- **Início**: 2026-12-19 18:17 (UTC) · **Última atualização**: 2026-12-19 18:17 (UTC)
-- **Repositórios**: app-music · **Branches**: `claude/compasso-por-compasso-ferramenta` · **Worktrees**: `.claude/worktrees/compasso-por-compasso-ferramenta`
-- **Demanda**: o dono aprovou o desenho (variantes admitidas, perdas = 0, cobertura mínima; aviso na tela permitido como complemento). Implementar `tools/experimento_compasso_por_compasso.py` (só leitura sobre `mir --json`, `mir_engine` intocado), etapa 0 primeiro (pode parar o experimento), depois etapas 1 e 2.
-- **Paths sob edição**: `tools/experimento_compasso_por_compasso.py`, `docs/insights/2026-12-19-compasso-por-compasso-desenho.md`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`.
-- **Status**: em andamento · **PRs**: nenhum.
-
 ## 🟢 Concluído recentemente
+
+### agente/compasso-por-compasso-ferramenta — experimento por compasso: ferramenta, etapa 0 no Harmonix e etapas 1 e 2
+- **Início**: 2026-12-19 18:17 (UTC) · **Última atualização**: 2026-12-19 18:23 (UTC)
+- **Repositórios**: app-music (`main` local) · **Branches**: `claude/compasso-por-compasso-ferramenta` (integrada e removida) · **Worktrees**: nenhum
+- **Entregue**: `tools/experimento_compasso_por_compasso.py` (fora do motor, autoteste com 4 mutações e faixa Rush sintética) e o resultado da etapa 0 no desenho, seção 10. A etapa 0 **reprovou** pelo limite fixado antes: z mediano do bumbo 4,48 e da caixa 0,53 em 21 faixas 4|4 do Harmonix; as etapas 1 e 2 não rodaram; `mir_engine` intocado.
+- **Aberto**: decisão do dono entre encerrar a frente (cartão e aviso na tela), rotular à mão caixas de poucas faixas para medir o detector, ou propor mudança no detector de caixa. **Não enviado ao remote.** O checkout principal está em branch de outra sessão, intocado.
+- **Status**: concluído · **PRs**: nenhum.
 
 ### opencode/importar-export-xlsx — Importador do export `.xlsx` para a Biblioteca local
 - **Início**: 2026-12-19 18:06 (UTC) · **Última atualização**: 2026-12-19 18:06 (UTC)
