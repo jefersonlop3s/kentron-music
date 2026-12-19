@@ -27,6 +27,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### agente/adr-sondagem-validacao — ADR do protocolo de sondagem e validação de mudanças de compasso
+- **Início**: 2026-12-19 19:51 (UTC) · **Última atualização**: 2026-12-19 19:51 (UTC)
+- **Repositórios**: app-music · **Branches**: `claude/adr-sondagem-validacao` · **Worktrees**: `.claude/worktrees/adr-sondagem-validacao`
+- **Demanda**: o dono pediu ("Abra a ADR para sondagem e validação para não fugirmos do protocolo"). ADR **Proposta** (a aceitação é do dono), ADR-0059.
+- **Paths sob edição**: `docs/adr/0059-*.md`, `docs/adr/ADR-INDEX.md`, `docs/epics/E-001-registro-do-evento-e-alinhamento-metrico.md`, `docs/PENDING.md`, `CHANGELOG.md`.
+- **Status**: em andamento · **PRs**: nenhum.
+
 ### opencode/ios-simulador-importador — validar importador/plataforma no simulador iOS e investigar o teste automatizado da planilha
 - **Início**: 2026-12-19 19:47 (UTC) · **Última atualização**: 2026-12-19 19:47 (UTC)
 - **Repositórios**: app-music (`main` local) · **Branches**: `opencode/ios-simulador-importador` · **Worktrees**: nenhum
