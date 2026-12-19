@@ -1,6 +1,6 @@
 # Livro de sondagens e validações da leitura de compasso
 
-Registro vivo exigido pela [ADR-0059](../adr/0059-sondagem-e-validacao-de-mudancas-de-compasso.md) (**proposta**: vale como registro, mas as regras dela só valem quando o dono a aceitar). **Uma linha por medição.** Sondagem que calcula acerto contra o gabarito e não está aqui não conta como evidência.
+Registro vivo exigido pela [ADR-0059](../adr/0059-sondagem-e-validacao-de-mudancas-de-compasso.md) (**aceita pelo dono em 2026-12-19**). **Uma linha por medição.** Sondagem que calcula acerto contra o gabarito e não está aqui não conta como evidência.
 
 Legenda: **S** sondagem · **V** validação (pré-registrada) · **acerto?** se calculou acerto contra o gabarito do dono · **consumo** quais dados serviram para *escolher* algo.
 
@@ -23,6 +23,10 @@ Legenda: **S** sondagem · **V** validação (pré-registrada) · **acerto?** se
 
 ## Desvios autorizados pelo dono
 
-*(nenhum até agora)*
-
 Formato: `data · o que foi autorizado, em palavras do dono · razão · o que compromete`.
+
+**D1 · 2026-12-19 · "Aceito a ADR-0059. Autorizo o desvio"**, em resposta à pergunta de rodar a etapa 1 contra o gabarito apesar da etapa 0 reprovada (#6).
+- **Escopo autorizado:** rodar as **etapas 1 e 2** do experimento por compasso, **exatamente como pré-registradas** na seção 6 do [desenho](2026-12-19-compasso-por-compasso-desenho.md) (commit `ab7eb92`, anterior a qualquer número), com os modelos de posição, a tolerância, as janelas, a abstenção e o critério de aceite sem alteração. **Não autoriza** mudar nada disso depois de ver o número, nem mexer no motor.
+- **Razão:** a etapa 0 reprovou por três fatores medidos (golden desalinhado, pop de bumbo em todo tempo, filtro de coincidência; #7), que explicam mas não resolvem a reprovação, e o dono quer saber se a estrutura medida em #8 aponta a família certa.
+- **O que compromete:** (a) o resultado é **PÓS-DESVIO** e **não pode ser aceito como validação**: o critério (i) do desenho (etapa 0 passa) **não é cumprido**, então o veredito é "não aceito" **por construção**, e os números servem só de informação; (b) as 43 faixas em desacordo já serviram a #3 e #5, então o resultado **não é cego**; (c) se a regra parecer promissora, a única forma de aceitá-la é uma **nova validação** com faixas ouvidas pelo dono (ponto 4 da ADR).
+- **Ordem de execução (verificável pelo `git log`):** este registro e o aceite da ADR vêm **antes** do commit da flag `--pos-desvio` e do commit do resultado.

@@ -1,6 +1,6 @@
 # ADR-0059: Sondagem e validação de mudanças na leitura de compasso: o protocolo que não se contorna
 
-**Status**: **Proposto** em 2026-12-19, a pedido do dono ("Abra a ADR para sondagem e validação para não fugirmos do protocolo"). **Não vale até o dono aceitar**; os três pontos da seção "O que o dono decide" estão em aberto, com a minha recomendação.
+**Status**: **Aceito** pelo dono em 2026-12-19 ("Aceito a ADR-0059"). Proposto no mesmo dia, a pedido dele ("Abra a ADR para sondagem e validação para não fugirmos do protocolo"). O dono aceitou **sem alterar a redação**; os três pontos da seção "O que o dono decide" ficam **como recomendados** (15 faixas novas em desacordo; livro em `docs/insights/`; verificador automático adiado). **Primeiro uso do ponto 8:** o dono autorizou, na mesma mensagem, o desvio da etapa 0 (ver o livro).
 **Data**: 2026-12-19
 **Repositório(s) afetado(s)**: kentron-music
 **Épico**: nenhum específico. A leitura de compasso é pendência de R4 (`docs/PENDING.md`) e dependência do F4 de [E-001](../epics/E-001-registro-do-evento-e-alinhamento-metrico.md) (o casamento palavra↔tempo forte exige o compasso).
