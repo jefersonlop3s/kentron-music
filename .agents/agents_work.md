@@ -27,6 +27,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### agente/compasso-por-compasso-modelos — modelos de posição do dono incorporados ao desenho por compasso, com a variação humana (Rush)
+- **Início**: 2026-12-19 14:05 (UTC) · **Última atualização**: 2026-12-19 14:05 (UTC)
+- **Repositórios**: app-music · **Branches**: `claude/compasso-por-compasso-modelos` · **Worktrees**: `.claude/worktrees/compasso-por-compasso-modelos`
+- **Demanda**: corrigir a tabela de modelos de posição do desenho com as respostas do dono (6/8: bumbo 1 e caixa 4; 3/4: bumbo 1 e caixa em 1, 2 e 3; 4/4: bumbo 1 e caixa 3) e tratar a variação proposital (Rush). Só documento; `mir_engine` não é tocado. **O checkout principal está na branch `opencode/importar-export-xlsx`, com edições de outra sessão: não foi tocado.**
+- **Paths sob edição**: `docs/insights/2026-12-19-compasso-por-compasso-desenho.md`, `CHANGELOG.md`.
+- **Status**: em andamento · **PRs**: nenhum.
+
 ## 🟢 Concluído recentemente
 
 ### agente/compasso-por-compasso-desenho — desenho do experimento por compasso (bumbo/caixa nas posições esperadas, dois níveis de pulso)
