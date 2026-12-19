@@ -1,6 +1,6 @@
 # ADR-0060: Anotação pessoal por obra no Estudo: texto livre, só neste aparelho
 
-**Status**: **Aceito** pelo dono em 2026-12-19 ("Aceito a ADR-0060 como está"), **sem alterar a redação**: os três pontos de "O que o dono decide" ficam **como recomendados** (limite de 20 000 caracteres; a anotação entra no backup; obra inteira, sem âncora). Proposto no mesmo dia, a pedido dele ("Abra a ADR só da anotação pessoal por obra. Sim... Fechamos só com anotações locais, do músico para ele mesmo"). Em implementação.
+**Status**: **Aceito** pelo dono em 2026-12-19 ("Aceito a ADR-0060 como está"), **sem alterar a redação**: os três pontos de "O que o dono decide" ficam **como recomendados** (limite de 20 000 caracteres; a anotação entra no backup; obra inteira, sem âncora). Proposto no mesmo dia, a pedido dele ("Abra a ADR só da anotação pessoal por obra. Sim... Fechamos só com anotações locais, do músico para ele mesmo"). **Implementado em 2026-12-19** (seção "Estado da implementação" ao fim).
 **Data**: 2026-12-19
 **Repositório(s) afetado(s)**: kentron-music
 **Épico**: [E-005](../epics/E-005-integracao-do-motor-no-app.md) (delta (b) da prévia: "notas de ensaio" do Estudo)
@@ -55,6 +55,24 @@
 **Custos assumidos:** regerar os bindings da ponte; duas funções novas na superfície da ponte (entram no inventário da auditoria de segurança, categoria de acesso por id); a anotação **não** acompanha a obra se o músico trocar de aparelho **sem** passar pelo backup; sem sincronização, duas pessoas da banda anotando a mesma obra não se veem, por decisão.
 
 **Alternativas consideradas:** (a) **guardar no `ajustes.json`** (descartada: ele é de preferências globais, e uma anotação por obra viraria um mapa crescente num arquivo lido a cada abertura); (b) **gravar pelo Dart**, sem a ponte (descartada: duplicaria o guard do id e a escrita atômica fora do lugar onde a auditoria os procura); (c) **dentro do `song.cho` como comentário ChordPro** (descartada: misturaria texto do músico com a cifra que viaja para a banda e para a projeção, justamente o vazamento que o item 4 proíbe; e a anotação passaria pelo histórico de revisões da ADR-0040); (d) **construir já o interruptor de sincronizar** (descartada por decisão do dono).
+
+## Estado da implementação
+
+Entregue em 2026-12-19, em dois commits na `main` local (ponte Rust; cartão e aviso de remoção). Provas, uma a uma:
+
+- **Rust** (`crates/kentron_ffi/src/anotacao.rs`, 13 testes): ida e volta com acento e quebra de linha; id com `..`, `.`, `/`, `\`, `c:x`, vazio e só espaço recusado, e nada escrito fora da biblioteca; obra inexistente (e pasta que não é obra) recusa sem criar pasta; vazio apaga, e apagar o que não existe não é erro; limite conta **caracteres** (20 000 com acento aceitos, 20 001 recusados, o gravado antes fica); JSON quebrado vai para `.corrompido` e abre vazio; sem temporário esquecido. **Sete mutações** reprovadas: sem o guard do id, sem exigir obra, truncar em vez de recusar, apagar em vez de preservar o ilegível, vazio que não apaga, versão futura aceita, outro módulo lendo o arquivo.
+- **Backup:** a anotação vai no `.zip`, volta na restauração e o conflito é listado **por arquivo** (`obra-a/anotacoes.json`); sem decisão a local fica, decidido a do backup substitui. A biblioteca restaurada abre.
+- **Privacidade:** pelo ciclo real da obra (criar, editar a cifra, renomear, remover) o texto da cifra nunca contém a anotação, renomear e editar a cifra a mantêm, remover a leva; e um teste prende que **nenhum outro módulo** dos quatro crates referencia `anotacoes.json`: quem passar a ler o arquivo para enviar, projetar ou exportar reprova e é obrigado a abrir ADR.
+- **Dart** (`anotacao_da_obra_test.dart`, 12 testes; `library_page_remocao_test.dart`, 4): cartão só com `obraId`; grava uma vez, depois da pausa, com o texto final; grava ao sair e ao ir para segundo plano; falha avisa (linha de estado **e** SnackBar) e mantém o texto; acima do limite não grava nem corta, e o limite conta pontos de código (emoji); leitura que falha trava o campo e não grava nem na saída. **Onze mutações** reprovadas (7 do cartão, 4 da remoção). Duas mutações iniciais sobreviveram e viraram correção do teste (a condição de segundo plano mal mutada; a falha que só exigia o SnackBar).
+- **l10n:** `check_arb` sem aviso novo, `verificar_l10n --tudo` limpo; pt, en, es e pt-PT.
+- **Aparelho** (emulador Android `kentron`, arm64; simulador iPhone 18 Pro, iOS 27.2; builds debug por `flutter run`): em ambos o cartão aparece no Estudo, o texto digitado vira `anotacoes.json` (`versao` 1, texto, `atualizado_em` UTC) sem tocar em botão, **volta depois de encerrar e reabrir o app**, e remover a obra mostra a confirmação que diz que a anotação vai junto (no Android confirmada: a pasta inteira sumiu). Dispositivos encerrados depois (`adb devices` vazio, 0 simuladores). O Android foi emulador, não aparelho físico.
+
+**O que a implementação decidiu além da redação** (revisável pelo dono):
+
+1. **Versão desconhecida** (`versao` ≠ 1, arquivo de um app mais novo): a leitura **recusa com erro**, não move nem sobrescreve, e a tela trava o campo. Tratar como ilegível moveria para `.corrompido` o que é válido para outra versão.
+2. **Confirmação ao remover:** a Biblioteca **não tinha** confirmação nenhuma. Em vez de criar uma para toda remoção (mudaria o fluxo de quem não tem anotação), ela aparece **só quando a obra tem anotação** (ou quando a anotação não pôde ser lida: perguntar a mais custa um toque, apagar sem avisar custa o texto).
+3. **Sem `maxLength` no campo:** o Flutter cortaria o texto colado. Acima do teto a tela não grava e diz quanto passou.
+4. **Gate de segurança:** `anotacao.rs` entrou no inventário (`PONTES`); descobriu-se que `revisoes.rs` e `acervo.rs` nunca estiveram, registrado como GAP no PENDING.
 
 ## Referências
 

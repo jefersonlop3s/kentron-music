@@ -1,4 +1,8 @@
 # Changelog
+## [feat] Minhas anotações no Estudo: um texto por obra, só neste aparelho (ADR-0060, 2026-12-19)
+
+O Estudo ganha o cartão recolhível **Minhas anotações**, só com obra salva. Grava sozinho (depois de uma pausa na digitação, ao ir para segundo plano e ao sair da tela), mostra "Salvo neste aparelho" e avisa que não vai para a banda. Acima de 20 000 caracteres não grava nem corta; se a gravação falha, avisa e o texto fica na tela; se a leitura falha, o campo trava para não escrever por cima. A ponte (`anotacao.rs`) valida o `id`, exige a obra existente, escreve por arquivo temporário e preserva arquivo ilegível como `.corrompido`. A anotação entra no backup e nunca no envio à banda, na projeção nem em exportação. Remover uma obra que tem anotação agora confirma, dizendo que ela vai junto. 13 testes Rust, 16 Dart, 18 mutações reprovadas; provado no emulador Android e no simulador iOS. O gate de segurança passou a inventariar o módulo novo; `revisoes.rs` e `acervo.rs` seguem fora dele (GAP no PENDING).
+
 ## [docs] ADR-0060 (proposta): anotação pessoal por obra no Estudo, só local (2026-12-19)
 
 Rastreada a origem das "notas de ensaio": o cartão "Minhas Anotações de Ensaio" do brief de frontend de 2026-11-30 (e, separadas, a anotação do regente e a sincronização com a banda, ambas fora). A ADR propõe só a parte do músico para ele mesmo: um texto por obra em `<id>/anotacoes.json`, escrito pela ponte, no backup, nunca no envio à banda, na projeção nem em exportação. Aguarda o aceite do dono. Sem código.
