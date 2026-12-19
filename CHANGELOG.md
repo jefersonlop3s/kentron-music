@@ -1,4 +1,8 @@
 # Changelog
+## [tools] Visibilidade da caixa no repertório do dono, sem rótulo (2026-12-19)
+
+Subcomando `repertorio` em `tools/diagnostico_caixa_no_compasso.py` e a seção 7 do insight de diagnóstico. Em 280 faixas: só 11% têm bumbo em todo tempo (56% no Harmonix); cobertura da regra por compasso 64% nas 44 faixas em desacordo (16 mistas); |Δ| real mediana 2,3 contra 0,6 de ataques aleatórios, 26 de 28 acima do p95, sem viés de lado. Nenhum gabarito usado e nenhum acerto calculado. `mir_engine` intocado.
+
 ## [refactor] Prévia: onboarding sai do mock e a galeria fica com 5 famílias (2026-12-19)
 
 `preview/screens/onboarding_screen.dart` removida quando a tela real (`stage/onboarding_page.dart`, 2026-12-18) já existe: `PreviewRoot` abre direto no `PreviewShell` (barra de 5 abas), a galeria renumera as famílias restantes (banda, palco, workstation, projeção & FOH, Ajustes parcial) e lista `Onboarding` em “Já no app, com dado real”. `SettingsScreen` perdeu o callback de reabrir o mock (o botão “Reiniciar onboarding” segue como alvo do produto e avisa que o fluxo real já existe). 19 chaves ARB órfãs removidas em pt/en/es (`onboarding*`, `familyOnboardingDetail`, `shortcutOnboardingFlow`, `agendaPlaylist`); `preview_test` reescrito (9 verdes, incluindo a guarda de conteúdo) e `flutter analyze` limpo. Sem código de produto alterado; F8.2 segue aberta pelas famílias que dependem de E-006/R3.

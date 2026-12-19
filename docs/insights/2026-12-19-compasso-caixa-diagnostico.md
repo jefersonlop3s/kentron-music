@@ -51,10 +51,33 @@ Numa cópia descartável sem o filtro (bumbos idênticos nas 26 faixas, caixas *
 
 **Recomendação:** D, depois A. B e C só se D mostrar que a caixa visível no repertório do dono é insuficiente.
 
+## 7. O repertório do dono (2026-12-19, sem rótulo e sem olhar acerto)
+
+`diagnostico_caixa_no_compasso.py repertorio` sobre os relatórios `mir --json` já medidos do repertório (280 faixas distintas com percussão e compasso; 240 com cartão binário e 40 ternário). **Nenhum gabarito foi usado e nenhum acerto foi calculado**: a etapa 0 reprovou, e um número de acerto novo seria uma decisão do dono, não um subproduto deste diagnóstico.
+
+| | binário (240) | ternário (40) | Harmonix (16, 4\|4) |
+|---|---|---|---|
+| caixas por compasso (mediana) | 2,5 | 1,7 | n/d |
+| caixa do motor em tempo **sem** bumbo (mediana por faixa) | 0,28 (150 faixas com tempos livres) | 0,15 (30) | 0,39 |
+| caixa do motor em tempo **com** bumbo | 0,09 (104 faixas) | 0,13 (só 6 faixas têm bumbo marcado) | 0,07 |
+| faixas com bumbo em todos os tempos | 27 de 240 (11%) | 0 de 40 | 9 de 16 |
+
+**Leitura honesta:** a caixa **não** é mais visível aqui do que no Harmonix (0,28 e 0,15 contra 0,39 nos tempos livres); o que muda é o **perfil do repertório**: só 11% das faixas têm bumbo em todo tempo (contra 56% no Harmonix) e quase nenhuma faixa ternária tem bumbo nos tempos de caixa. Ou seja, o filtro de coincidência atrapalha **menos** o repertório do dono do que o pop, mas a caixa que sobra continua pouco frequente por tempo. Limites: o compasso usado para cortar os tempos é o do **próprio cartão** (que é a incógnita); e "caixa" é qualquer pico de energia em 150–450 Hz, que no louvor também pega voz, violão e baixo, **sem verificação de que seja caixa**.
+
+**Cobertura da regra por compasso** nas **44** faixas em desacordo cartão × grade do repertório inteiro: **28 com evidência suficiente (64%)** e **16 mistas (36%)**, nenhuma por "poucas janelas". O critério (v), de 50%, seria cumprido.
+
+**Isso é só quantidade de evidência; o teste sem rótulo de que é mais que ruído:** comparando com ataques **aleatórios** de mesma densidade (4 sorteios por faixa), o |Δ| real tem mediana **2,3** contra **0,6** do aleatório (p95 do aleatório 0,9); **26 de 28** faixas reais passam do p95 (acaso: ~5%), e o aleatório só chega ao estado "ok" em 31 de 112 tentativas (28%), contra 64% do real. Sinal do Δ: a grade explica melhor em 11 e o cartão em 17 (o aleatório: 4 de 10), então não há viés grosseiro de lado.
+
+**O que isso permite dizer e o que não:**
+- Permite: há **estrutura** nos ataques de bumbo e de "caixa" do repertório em relação às duas hipóteses, bem acima do acaso, e a abstenção funciona (separa o ruído do real).
+- **Não** permite: dizer que a estrutura aponta para a família **certa**, nem que ela vem de caixa de verdade. Δ grande mede que uma hipótese encaixa melhor que a outra, e o encaixe pode vir de baixo, violão ou voz.
+- A única forma de saber se acerta é rodar a etapa 1 contra o gabarito dele (43 faixas em desacordo, 63 no total). Isso é **desvio do protocolo** (a etapa 0 mandava parar) e as 43 já foram usadas em duas sondagens (o pulso e a razão do nível), então o resultado já nasce com ressalva. A etapa 0 reprovada ficou explicada por três fatores medidos (golden desalinhado, pop de bumbo em todo tempo, filtro de coincidência), mas **explicar não é passar**: reabrir exige decisão do dono.
+
 ## Reprodução
 
 ```bash
 # venv com numpy, scipy e soundfile; ffmpeg no PATH; relatórios do motor atual e do motor sem filtro em duas pastas
+python3 tools/diagnostico_caixa_no_compasso.py repertorio --repertorio PASTA_REL [--repertorio OUTRA]   # seção 7; sem golden nem áudio
 python3 tools/diagnostico_caixa_no_compasso.py alinhamento|cenarios|vazamento|espectro \
   --golden tools/fixtures/harmonix/grade_golden.json \
   --alinhamento tools/fixtures/harmonix/grade_alinhamento_croma.json \
