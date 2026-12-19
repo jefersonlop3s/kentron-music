@@ -64,6 +64,7 @@ Future<String?> escolherAudioParaRelocalizar() async {
   const tipo = XTypeGroup(
     label: 'áudio',
     extensions: <String>['wav', 'mp3', 'm4a', 'aac', 'flac', 'ogg', 'opus'],
+    uniformTypeIdentifiers: <String>['public.audio'],
   );
   final arquivo = await openFile(acceptedTypeGroups: const <XTypeGroup>[tipo]);
   return arquivo?.path;

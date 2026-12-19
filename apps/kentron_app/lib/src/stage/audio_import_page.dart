@@ -40,6 +40,7 @@ Future<String?> escolherAudio() async {
   const tipoDeAudio = XTypeGroup(
     label: 'Áudio',
     extensions: <String>['wav', 'mp3', 'm4a', 'aac', 'flac', 'ogg', 'opus'],
+    uniformTypeIdentifiers: <String>['public.audio'],
   );
   final arquivo = await openFile(
     acceptedTypeGroups: const <XTypeGroup>[tipoDeAudio],
@@ -212,6 +213,8 @@ Future<String?> escolherArquivoDePesos() async {
   const tipoDeModelo = XTypeGroup(
     label: 'Modelo ONNX',
     extensions: <String>['onnx'],
+    // UTI dinâmico no iOS; `public.data` é o tipo-base que o aceita.
+    uniformTypeIdentifiers: <String>['public.data'],
   );
   final arquivo = await openFile(
     acceptedTypeGroups: const <XTypeGroup>[tipoDeModelo],
@@ -234,6 +237,7 @@ Future<List<String>?> escolherPacoteDeStems() async {
   const tipo = XTypeGroup(
     label: 'Pacote de stems',
     extensions: <String>['wav', 'json'],
+    uniformTypeIdentifiers: <String>['public.audio', 'public.json'],
   );
   final arquivos = await openFiles(
     acceptedTypeGroups: const <XTypeGroup>[tipo],

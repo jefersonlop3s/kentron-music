@@ -484,6 +484,7 @@ Future<String?> escolherArquivoDeAudio() async {
       const XTypeGroup(
         label: 'Áudio',
         extensions: <String>['mp3', 'm4a', 'aac', 'flac', 'ogg', 'wav'],
+        uniformTypeIdentifiers: <String>['public.audio'],
       ),
     ],
   );

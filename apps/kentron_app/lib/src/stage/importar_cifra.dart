@@ -15,6 +15,13 @@ Future<ArquivoDeCifraEscolhido?> escolherCifraParaImportar() async {
       const XTypeGroup(
         label: 'Cifra',
         extensions: <String>['cho', 'pro', 'txt', 'xml', 'musicxml'],
+        // `cho`/`pro`/`musicxml` são UTIs dinâmicos no iOS e caem em
+        // `public.data`; o filtro por extensão continua valendo no Android.
+        uniformTypeIdentifiers: <String>[
+          'public.plain-text',
+          'public.xml',
+          'public.data',
+        ],
       ),
     ],
   );
