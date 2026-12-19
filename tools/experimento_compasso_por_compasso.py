@@ -71,6 +71,24 @@ class Erro(Exception):
     pass
 
 
+LIVRO = Path(__file__).resolve().parent.parent / "docs/insights/2026-12-19-compasso-livro-de-sondagens.md"
+
+
+def desvio_registrado(desvio: str | None, livro: Path = LIVRO) -> bool:
+    """O desvio só vale se o dono o autorizou E ele está escrito no livro de sondagens (ADR-0059, ponto 8)."""
+    if not desvio:
+        return False
+    try:
+        return f"**{desvio} ·" in livro.read_text(encoding="utf-8")
+    except OSError:
+        return False
+
+
+def pode_continuar(estado_etapa0: str, desvio: str | None, livro: Path = LIVRO) -> bool:
+    """Etapa 0 passa: segue. Reprova ou inconclusiva: PARA, salvo desvio registrado no livro."""
+    return estado_etapa0 == "passa" or desvio_registrado(desvio, livro)
+
+
 def _fatores_da_nula() -> list[float]:
     """Fatores de período errados e fixos (log-uniforme em 0,70–1,43, longe de razões racionais simples)."""
     rng = random.Random(SEMENTE)
@@ -614,6 +632,18 @@ def autoteste() -> int:
                 erros.append("golden ilegível não parou a ferramenta")
             except Erro:
                 pass
+    # 9. a parada da etapa 0 só cede a desvio REGISTRADO no livro
+    import tempfile as _tf
+    with _tf.TemporaryDirectory() as d:
+        liv = Path(d) / "livro.md"
+        liv.write_text("**D1 · 2026-12-19 · autorizado**", encoding="utf-8")
+        casos = [("passa", None, True), ("reprova", None, False), ("reprova", "D9", False), ("reprova", "D1", True),
+                 ("inconclusiva", "D1", True), ("inconclusiva", None, False)]
+        for est, dv, esperado in casos:
+            if pode_continuar(est, dv, liv) != esperado:
+                erros.append(f"pode_continuar({est!r}, {dv!r}) deveria ser {esperado}")
+        if desvio_registrado("D1", Path(d) / "nao-existe.md"):
+            erros.append("livro inexistente não pode registrar desvio")
     # ---- mutações: cada uma tem de QUEBRAR pelo menos um dos testes acima
     def sobrevive(nome: str, mutar, desfazer, teste) -> None:
         mutar()
@@ -642,6 +672,15 @@ def autoteste() -> int:
     def _ok_tol() -> bool:
         return _ok_direcao()
 
+    def _ok_parada() -> bool:
+        with _tf.TemporaryDirectory() as d:
+            liv = Path(d) / "livro.md"
+            liv.write_text("**D1 · x**", encoding="utf-8")
+            return not pode_continuar("reprova", None, liv) and not pode_continuar("reprova", "D9", liv)
+
+    _desvio_orig = desvio_registrado
+    sobrevive("desvio aceito sem estar no livro", lambda: globals().__setitem__("desvio_registrado", lambda d, l=LIVRO: bool(d)),
+              lambda: globals().__setitem__("desvio_registrado", _desvio_orig), _ok_parada)
     orig_grade = dict(GRADE)
     sobrevive("tirar a correção do acaso", lambda: globals().__setitem__("CORRIGIR_ACASO", False),
               lambda: globals().__setitem__("CORRIGIR_ACASO", True), _ok_acaso)
@@ -655,7 +694,7 @@ def autoteste() -> int:
         print("AUTOTESTE REPROVADO:\n  " + "\n  ".join(erros))
         return 1
     print("autoteste ok: direção dos dois lados, abstenção sem extras, faixa Rush sintética, acento que não pune, "
-          "acaso corrigido, etapa 0, validação cruzada sem otimismo, entradas inválidas e 4 mutações")
+          "acaso corrigido, etapa 0, validação cruzada sem otimismo, entradas inválidas, a parada da etapa 0 e 5 mutações")
     return 0
 
 
@@ -669,6 +708,7 @@ def main() -> int:
     ap.add_argument("--harmonix-alinhamento", type=Path)
     ap.add_argument("--etapa0", action="store_true", help="roda só a etapa 0")
     ap.add_argument("--trabalhadores", type=int, default=6)
+    ap.add_argument("--pos-desvio", metavar="ID", help="id de um desvio autorizado pelo dono e registrado no livro de sondagens (ex.: D1)")
     ap.add_argument("--autoteste", action="store_true")
     a = ap.parse_args()
     if a.autoteste:
@@ -680,9 +720,13 @@ def main() -> int:
         imprimir_etapa0(e0)
         if a.etapa0:
             return 0
-        if e0["estado"] != "passa":
-            print("\nA etapa 0 não passou: o experimento PARA aqui (desenho, seção 6).")
+        if not pode_continuar(e0["estado"], a.pos_desvio):
+            motivo = (f" (o desvio {a.pos_desvio!r} não está registrado no livro de sondagens)" if a.pos_desvio else "")
+            print(f"\nA etapa 0 não passou: o experimento PARA aqui (desenho, seção 6; ADR-0059, ponto 5){motivo}.")
             return 0
+        if e0["estado"] != "passa":
+            print(f"\n*** PÓS-DESVIO {a.pos_desvio} (ADR-0059, ponto 8): a etapa 0 {e0['estado'].upper()}; os números abaixo "
+                  "NÃO podem ser aceitos como validação e o veredito é 'não aceito' por construção. ***")
         if not (a.relatorios and a.respostas):
             ap.error("--relatorios e --respostas para as etapas 1 e 2")
         faixas = faixas_do_gabarito(a.relatorios, a.indice, a.respostas)
