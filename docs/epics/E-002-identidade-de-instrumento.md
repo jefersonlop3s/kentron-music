@@ -173,7 +173,7 @@ Esse material é **decisivo**, e por três razões que **nenhum** material anter
 > **Atualização (2026-12-18, decisão do dono):** o material existente é
 > suficiente — as 36 tomadas controladas do roteiro não foram gravadas, e o
 > nylon foi extraído nota a nota das gravações existentes (2.076 notas
-> nomeadas por nota, D2–E5; `~/Music/kentron-amostras/nylon_notas/`). O bloco de
+> nomeadas por nota, D2–E5; material derivado fora do repositório). O bloco de
 > resíduo/ataque foi implementado (5 features; 55 no total) e medido no corpus
 > reconstruído: **não melhora o OOF por grupo** (4-class 98,57% e binário
 > 97,14% iguais nas 50 e nas 55); o retreino com as notas extraídas mostra nylon
@@ -181,23 +181,23 @@ Esse material é **decisivo**, e por três razões que **nenhum** material anter
 > trocados. **Validação nos arquivos originais (2026-12-18):** o retreino
 > treinado nos cortes **não transfere** (nylon 4/30 grupos; 80,00% no 4-class);
 > o OOF direto sobre features do arquivo inteiro fica em 92,14% (50) / 93,57%
-> (55), nylon 28/30 e 29/30 — features em
-> `~/Music/kentron-amostras/validacao-originais/`. **Candidato ONNX (2026-12-18):**
+> (55), nylon 28/30 e 29/30. **Candidato ONNX (2026-12-18):**
 > treinado/exportado no pipeline do arquivo inteiro e validado no formato do app;
 > não adotado (público OOF 136/140 × 134/140 do atual, mas 5 falsos `nylon` em
-> aço, detalhe validação 9/14 × 14/14 e externo Ana 6/15 × 7/15). Nenhum asset
+> aço, detalhe validação 9/14 × 14/14 e externo 6/15 × 7/15). Nenhum asset
 > trocado. **Calibração do detalhe (2026-12-18):** detalhe binário aço×nylon
 > testado (GB 200/depth3/p25) não é robusto em 5 partições (1–4 FP em aço no
 > limiar 0,45); regra conservadora (≥20 notas, limiar 0,50) empata o atual
-> (0 FP nas 5 partições, 22–25/30 OOF, Ana 7/15). Sensibilidade do ONNX atual:
-> 0,45→0,38 melhora Ana 7→9/15 com 0 FP nos 57 aço observados, mas só 16
+> (0 FP nas 5 partições, 22–25/30 OOF, externo 7/15). Sensibilidade do ONNX atual:
+> 0,45→0,38 melhora externo 7→9/15 com 0 FP nos 57 aço observados, mas só 16
 > capturas externas — mantido 0,45 até decisão do dono/mais aço externo.
-> **Notas de aço Yamaha (2026-12-19):** 1.919 notas extraídas de 41 gravações
-> Yamaha; treinar com cortes de aço piorou o limiar (0,765×0,706) e treinar com
-> onsets no contexto do original melhorou o máximo (0,493) mas derrubou a Ana
-> externa (4/15×9/15 em 0,45); nenhuma combinação com pesos 0,1–2,0 venceu a
-> base. **Encerrado pelo dono em 2026-12-19:** sem alterações; motor/limiar 0,45
-> e assets intactos, nylon e aço seguem **violão** na taxonomia pública
+> **Notas de violão de aço (2026-12-19):** 1.919 notas extraídas de 41
+> gravações do lote local; treinar com cortes de aço piorou o limiar
+> (0,765×0,706) e treinar com onsets no contexto do original melhorou o máximo
+> (0,493) mas derrubou o conjunto externo (4/15×9/15 em 0,45); nenhuma
+> combinação com pesos 0,1–2,0 venceu a base. **Encerrado pelo dono em
+> 2026-12-19:** sem alterações; motor/limiar 0,45 e assets intactos, nylon e aço
+> seguem **violão** na taxonomia pública
 > (ADR-0019). Ver
 > [notas de nylon](../insights/2026-12-18-notas-nylon-extraidas.md) e
 > [validação nos originais](../insights/2026-12-18-validacao-do-retreino-nylon-nos-arquivos-originais.md).

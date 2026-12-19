@@ -1,21 +1,19 @@
 # Notas de nylon extraídas das gravações existentes (2026-12-18)
 
-**Status:** material extraído e tabelado; o áudio e a tabela completa ficam em
-`~/Music/kentron-amostras/nylon_notas/` (**fora do repositório**). Substitui a
+**Status:** material extraído e tabelado; o áudio e a tabela completa ficam
+**fora do repositório**, em diretório local não versionado. Substitui a
 insistência em gravar nylon: o material existente é suficiente e foi extraído
 nota a nota, com nome de nota no arquivo.
 
-## Fontes (29 gravações + Ilona)
+## Origem do material (29 gravações + 1 take)
 
-- **14** gravações de `~/Music/kentron-amostras/validacao-violaos/violao_nylon/`
-  (Yamaha e outros violões de nylon, cortes de performances);
-- **15** cortes ao vivo da Ana Vidovic em `~/Music/kentron-amostras/ana-cortes/nylon_ana_*.wav`;
-- **1** take da Ilona (Chopin ao violão) convertido de `amostras_nylon` para WAV
-  22,05 kHz mono em `/private/tmp/ilona_nylon.wav` (o `libsndfile` não abriu o
-  `.m4a` diretamente).
+- **14** gravações de violão de nylon de um lote local (performances variadas);
+- **15** cortes de performance ao vivo de violão de nylon;
+- **1** take de performance convertido para WAV 22,05 kHz mono (fonte em formato
+  que o `libsndfile` não abriu diretamente).
 
-Não entram as capturas `violao_capturas/Violão_...` nem `Violão_aço_...`: são
-**violão de aço** (insight 2026-12-13-violao-baixo-b1-e2-medido), não nylon.
+Não entram as capturas de **violão de aço** (insight 2026-12-13-violao-baixo-b1-e2-medido):
+não são nylon.
 
 ## Método
 
@@ -37,17 +35,16 @@ Não entram as capturas `violao_capturas/Violão_...` nem `Violão_aço_...`: s�
 7. Limite de **160 notas por gravação**, WAV mono 22,05 kHz PCM 16 bits, arquivo
    nomeado `nylon_<NOTA>_<seq>.wav` (ex.: `nylon_E2_0410.wav`).
 
-Script de extração: `/private/tmp/extrair_nylon.py` (execução local, depende de
+Script de extração: script local (fora do repositório; depende de
 librosa/soundfile do venv do projeto). A tabela completa — uma linha por arquivo,
-com nota, MIDI, fonte, tipo de origem, início, duração, f0 e confiança — está em
-`~/Music/kentron-amostras/nylon_notas/tabela.tsv` (2.076 linhas + cabeçalho); o
-resumo por nota em `resumo_notas.tsv`.
+com nota, MIDI, fonte, tipo de origem, início, duração, f0 e confiança — tem
+2.076 linhas + cabeçalho; o resumo é `resumo_notas.tsv` (ambos fora do
+repositório).
 
 ## Resultado
 
 **2.076 notas** em **39 notas distintas**, cromáticas de **D2 a E5** (mais de três
-oitavas): Counter({'validacao_violaos_nylon': 1533, 'ana_corte': 383, 'ilona_nylon': 160}). Por origem: `validacao_violaos_nylon` 1533 ·
-`ana_corte` 383 · `ilona_nylon` 160.
+oitavas): lote local 1.533 · cortes ao vivo 383 · take único 160.
 
 | nota | MIDI | notas | arquivo (exemplo) |
 |---|---:|---:|---|
@@ -119,11 +116,10 @@ sobe flatness e `perc_hi`; tudo finito.
 **Corpus do experimento (reconstruído, 6.059 notas / 140 grupos):**
 `nylon` = as 2.133 notas extraídas das 30 fontes (normalizadas pelo **pico da
 fonte**, não pelo pico da nota — é o que o app faz com a gravação inteira);
-`aço` 1.456 notas em 57 grupos (41 `validacao-violaos/violao_aco` + 16
-`violao_capturas`); `piano` 1.863 notas em 23 grupos (3 `validacao-violaos/piano`
-+ 2 capturas + 18 covers de `yt-audio` ≤ 8 MB); `electric` 607 notas em 30
-grupos (os 30 takes menores de `guitarra_capturas`; os cinco takes longos
-`Guitarra_B1,C2…` de 72 MB ficaram fora do experimento). GroupKFold(5) por
+`aço` 1.456 notas em 57 grupos (41 gravações do lote local + 16 capturas);
+`piano` 1.863 notas em 23 grupos (3 gravações do lote local + 2 capturas + 18
+covers ≤ 8 MB); `electric` 607 notas em 30 grupos (30 takes menores; os cinco
+takes longos ficaram fora do experimento). GroupKFold(5) por
 gravação/fonte, RandomForest 80 árvores, `StandardScaler`, peso
 `1/(contagem classe × oitava)`; a mesma partição para as duas entradas.
 
