@@ -27,14 +27,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### agente/compasso-frentes-pos-declaradas — cinco frentes: taxa no repertório, 12/8, prova no simulador, l10n, levantamento dos épicos
-- **Início**: 2026-12-19 03:41 (UTC) · **Última atualização**: 2026-12-19 03:41 (UTC)
-- **Repositórios**: app-music · **Branches**: `claude/compasso-frentes-pos-declaradas` · **Worktrees**: `.claude/worktrees/compasso-frentes-pos-declaradas`
-- **Demanda**: dono pediu atacar um a um os 5 pontos propostos e trazer o resumo no final. `mir_engine` NÃO será alterado sem A/B provando que nenhum acerto atual regride; o simulador iOS é ligado só para a prova do ponto 3 e desligado ao fim.
-- **Paths sob edição**: `tools/` (medição do repertório), `docs/insights/` (novos), `packages/core_l10n/lib/l10n/app_{en,es}.arb` (uma chave), `docs/runbooks/2026-12-19-ficha-revisao-nativa-compasso.md`, `docs/PENDING.md`, `CHANGELOG.md`, `docs/CONCLUSION.md`.
-- **Status**: em andamento · **PRs**: nenhum; nada será enviado ao remote sem autorização nova.
-
 ## 🟢 Concluído recentemente
+
+### agente/compasso-frentes-pos-declaradas — cinco frentes: taxa no repertório, 12/8, prova no simulador, l10n, levantamento dos épicos
+- **Início**: 2026-12-19 03:41 (UTC) · **Última atualização**: 2026-12-19 04:09 (UTC)
+- **Repositórios**: app-music (`main` local, integração `6303fce`) · **Branches**: `claude/compasso-frentes-pos-declaradas` (integrada e removida) · **Worktrees**: nenhum
+- **Entregue**: `tools/medir_repertorio_compasso.py` + fila de escuta de 41 faixas; 12/8 avaliado e bloqueado por gabarito; teste de integração da prévia no simulador iOS (passou) e Ajustes › Compasso visto na tela; ajuda do registro en/es alinhada ao pt e ficha de revisão com pré-leitura; levantamento das frentes abertas. `mir_engine` intocado. Simulador encerrado.
+- **Aberto**: o dono ouvir a fila (41 faixas) e listar músicas em 12/8; revisão nativa en/es; A/B da grade no cartão. **Esta entrega não foi enviada ao remote.**
+- **Status**: concluído · **PRs**: nenhum.
 
 ### opencode/doc-experimento-sem-fontes — Documentação do experimento sem citar fontes e registro da decisão (CONCLUÍDO)
 - **Início**: 2026-12-19 03:55 (UTC) · **Última atualização**: 2026-12-19 03:58 (UTC)
