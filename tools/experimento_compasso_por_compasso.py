@@ -31,6 +31,7 @@ import math
 import random
 import statistics as st
 import sys
+import unicodedata
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
@@ -457,7 +458,7 @@ def executar(faixas: list[dict], harmonix: list[dict], rush_ok: bool) -> dict:
     quatro = ("Desde os confins", "Em Fervente Oração (Acústico", "Colossenses 1", "Ele Vem (Ao")
     listadas = []
     for x in alvos:
-        if any(x["faixa"].startswith(q) for q in quatro):
+        if any(unicodedata.normalize("NFC", x["faixa"]).startswith(unicodedata.normalize("NFC", q)) for q in quatro):
             listadas.append((x["faixa"], x["fam"], x["cartao"], pred[x["faixa"]], x["resumo"]))
     criterios = {
         "ii acerto > cartão e > sempre binário, IC>0": r1["acerto"] > r1["cartao"] and r1["acerto"] > r1["sempre_binario"] and r1["ic"][0] > 0,
