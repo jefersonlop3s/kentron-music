@@ -1,5 +1,9 @@
 # Conclusões · Kentron Music Hub
 
+## Validação da proposta de compasso do Claude (2026-12-18)
+
+**Status:** 🟢 **pendência real confirmada; corte pequeno autorizado com ressalvas.** Verificado no código: `alternativas` não está em `CompassoResumo` e o cartão cai em “sem leitura”; o seletor é fixo; `{time}` chega à cifra por `forcar_compasso`/`cifra_com_grade`. Ressalvas registradas: correção posterior existe como edição de `{time}` no editor, mas não como reanálise de obra salva; o par motor × músico tem de ser capturado antes de forçar; calibração precisa de margem/confiança numérica no DTO; escolha local é feedback, não gabarito independente; click de ouvido não é corte pequeno. PENDING `:769`/`:864` estão superados e `:686`/`:688`/`:894`/`:896` são de 2026-11-22 (`:894` ainda parcialmente válido). Detalhe no [insight](insights/2026-12-18-validacao-da-proposta-de-compasso-do-claude.md); correção de código fica com a sessão Claude, conforme combinado com o dono.
+
 ## e2e-web: leitor por URL (`?cifra=`) e copiar link de projeção no navegador (2026-12-18)
 
 **Status:** 🟢 **provado em Chromium/Playwright.** `scripts/e2e-web.sh` abre `?cifra=<base64url>` (rota `cifraDaUrl`), confere captura não branca (`leitor-url.png`) e clica o botão de copiar link de projeção; o clipboard contém `?projecao=<b64>`. Wasm recompilado; `falhas: []`. O que segue aberto no web é só `std::fs` (Biblioteca/gravação/FS virtual OPFS) e ONNX (abstém no wasm).

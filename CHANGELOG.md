@@ -1,4 +1,8 @@
 # Changelog
+## [docs] Validação da proposta de compasso do Claude: `alternativas` fora do DTO, seletor fixo e PENDING envelhecido (2026-12-18)
+
+Validação por leitura de código/`git blame`/docs (sem rodar app/testes) da proposta sobre compasso: confirmado que `Leitura.alternativas` é preenchida no motor mas descartada por `CompassoResumo` (`bridge.rs:29`, `:577`), que o seletor da importação é fixo (`3/4`, `4/4`, `6/8`; `audio_import_page.dart:1313`) e que `{time}` viaja por `forcar_compasso`/`cifra_com_grade`. Corrigido o escopo: “corrigir depois” existe como edição de `{time}` no editor (falta refazer grade em obra salva), o par motor × músico precisa ser capturado antes de forçar, e a calibração exige expor margem/confiança numérica (hoje só `confiavel` booleano). Registrados os itens de PENDING envelhecidos (`:769`, `:864` falsos; `:686`/`:688`/`:894`/`:896` de 2026-11-22, com `:894` ainda parcialmente válido) para a sessão Claude corrigir. Insight `2026-12-18-validacao-da-proposta-de-compasso-do-claude.md`.
+
 ## [test] e2e-web: leitura por URL (`?cifra=`) e copiar link de projeção provados em Chromium (2026-12-18)
 
 `scripts/e2e-web.sh` ganhou o passo 3: abre `?cifra=<base64url do ChordPro>` (o leitor sem disco da rota `cifraDaUrl`), tira captura não branca (`leitor-url.png`), clica o ícone de corrente (`Copiar link de projeção`) com permissão de clipboard e confere que o clipboard contém `projecao=<b64>`. Wasm da ponte recompilado contra `bridge.rs` atual (`build-web --release`); script verde em Chromium/Playwright com `falhas: []`; a leitura renderizou seções/acordes (`Verse F C / Santo, santo`, `Chorus G F / Aleluia, aleluia`). ADR-0055 e PENDING atualizados: Biblioteca/gravação e FS virtual/OPFS seguem abertos no web.
