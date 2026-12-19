@@ -581,6 +581,15 @@
   "bibliotecaAdicionar": "Agregar cifrado",
   "bibliotecaRecarregar": "Recargar",
   "audioImportCompassoAuto": "automático",
+  "audioImportCompassoPergunta": "El motor no distingue estos compases. ¿Cuál es el de la canción?",
+  "audioImportCompassoEscolhido": "Compás {nome}: la cifra se generará con él.",
+  "@audioImportCompassoEscolhido": {
+    "placeholders": {
+      "nome": {
+        "type": "String"
+      }
+    }
+  },
   "erroDetalhesTecnicos": "Detalles técnicos",
   "ajustesSobre": "Acerca de",
   "ajustesVersao": "Versión",

@@ -581,6 +581,15 @@
   "bibliotecaAdicionar": "Adicionar cifra",
   "bibliotecaRecarregar": "Recarregar",
   "audioImportCompassoAuto": "automático",
+  "audioImportCompassoPergunta": "O motor não separa estes compassos. Qual é o da música?",
+  "audioImportCompassoEscolhido": "Compasso {nome}: a cifra será gerada com ele.",
+  "@audioImportCompassoEscolhido": {
+    "placeholders": {
+      "nome": {
+        "type": "String"
+      }
+    }
+  },
   "erroDetalhesTecnicos": "Detalhes técnicos",
   "ajustesSobre": "Sobre",
   "ajustesVersao": "Versão",

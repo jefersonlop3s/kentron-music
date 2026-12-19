@@ -791,6 +791,18 @@ class _AudioImportPageState extends State<AudioImportPage> {
     }
   }
 
+  /// O músico escolheu o compasso entre as **alternativas do motor** (ou tirou a
+  /// escolha, voltando ao automático). A escolha é a mesma do seletor da etapa
+  /// do arquivo: vai para `cifraComGrade` → `forcar_compasso`. Se a cifra já
+  /// estava gerada, ela refaz com o compasso novo — senão o `{time: …}` na tela
+  /// diria uma coisa e a cifra mostrada, outra.
+  void _escolherCompasso(String? nome) {
+    setState(() => _compassoEscolhido = nome);
+    if (_cifra != null && !_gerandoCifra) {
+      unawaited(_gerarCifra());
+    }
+  }
+
   /// Gera a **cifra com as barras** (F4.1) a partir do áudio + da letra do usuário.
   Future<void> _gerarCifra() async {
     final caminho = _caminho;
@@ -1351,7 +1363,13 @@ class _AudioImportPageState extends State<AudioImportPage> {
     ];
     final separacao = <Widget>[
       if (_resumo != null)
-        _ResumoDaAnalise(resumo: _resumo!, l10n: l10n, caminho: _caminho),
+        _ResumoDaAnalise(
+          resumo: _resumo!,
+          l10n: l10n,
+          caminho: _caminho,
+          compassoEscolhido: _compassoEscolhido,
+          aoEscolherCompasso: _escolherCompasso,
+        ),
       if (_salvouOk)
         Padding(
           padding: const EdgeInsets.only(top: 12),
@@ -2186,11 +2204,18 @@ class _ResumoDaAnalise extends StatelessWidget {
     required this.resumo,
     required this.l10n,
     required this.caminho,
+    this.compassoEscolhido,
+    this.aoEscolherCompasso,
   });
 
   final ResumoAnalise resumo;
   final CoreL10n l10n;
   final String? caminho;
+
+  /// O compasso que o músico escolheu (`null` = automático) e o que fazer
+  /// quando ele escolhe entre as alternativas do motor.
+  final String? compassoEscolhido;
+  final void Function(String? nome)? aoEscolherCompasso;
 
   @override
   Widget build(BuildContext context) {
@@ -2233,13 +2258,20 @@ class _ResumoDaAnalise extends StatelessWidget {
     // ambiguidade é a informação, não a ausência dela.
     final alternativa = compasso.nivelAmbiguoBatidas;
     final grade = resumo.gradeRitmica;
+    // O que o motor **sabe** quando não decide: as leituras que a barra medida
+    // comporta (`3/4 · 6/8?`). Só com duas ou mais há o que escolher; com uma ou
+    // nenhuma, a tela continua dizendo "sem leitura" — não inventa escolha.
+    final alternativas = compasso.alternativas;
+    final ofereceEscolha = alternativas.length >= 2;
     final compassoTexto = compasso.batidas == 0 || !compasso.confiavel
         ? (alternativa != null
               ? l10n.audioImportCompassoAlternativa(
                   '${compasso.batidas}/4',
                   '$alternativa/4',
                 )
-              : l10n.audioImportNoReading)
+              : (ofereceEscolha
+                    ? '${alternativas.join(' · ')}?'
+                    : l10n.audioImportNoReading))
         : (compasso.nomeSugerido ?? '${compasso.batidas}/4');
 
     return Column(
@@ -2271,6 +2303,36 @@ class _ResumoDaAnalise extends StatelessWidget {
               _Leitura(rotulo: l10n.audioImportForaDoTom, valor: '$foraDoTom'),
           ],
         ),
+        if (ofereceEscolha && aoEscolherCompasso != null) ...<Widget>[
+          const SizedBox(height: 8),
+          Text(
+            l10n.audioImportCompassoPergunta,
+            style: estilo.bodySmall,
+          ),
+          const SizedBox(height: 4),
+          Wrap(
+            spacing: 8,
+            children: <Widget>[
+              for (final nome in alternativas)
+                ChoiceChip(
+                  key: Key('compasso-alternativa-$nome'),
+                  label: Text(nome),
+                  selected: compassoEscolhido == nome,
+                  // Tocar na escolhida de novo a **tira**: volta ao automático.
+                  onSelected: (marcada) =>
+                      aoEscolherCompasso!(marcada ? nome : null),
+                ),
+            ],
+          ),
+          if (compassoEscolhido != null && alternativas.contains(compassoEscolhido))
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                l10n.audioImportCompassoEscolhido(compassoEscolhido!),
+                style: estilo.bodySmall,
+              ),
+            ),
+        ],
         // **Modo avançado** (ADR-0030): o nome **completo**, as extensões com a
         // evidência de sustentação, o **grau** e a marca de empréstimo. O nome
         // simplificado fica na coluna da esquerda; o avançado ao lado, quando

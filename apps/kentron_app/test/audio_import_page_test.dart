@@ -28,6 +28,7 @@ ResumoAnalise _resumo({
   int batidas = 4,
   bool confiavel = true,
   int? nivelAmbiguoBatidas,
+  List<String> alternativas = const <String>[],
   EstimativaResumo? ciclo,
   EstimativaResumo? cadencia,
   bool consenso = true,
@@ -42,6 +43,7 @@ ResumoAnalise _resumo({
   afinacaoCents: 0,
   bpm: 128.5,
   compasso: CompassoResumo(
+    alternativas: alternativas,
     batidas: batidas,
     nomeSugerido: batidas == 0 ? null : '4/4',
     compassoS: 1.9,
@@ -844,6 +846,7 @@ void main() {
                   afinacaoCents: 0,
                   bpm: 90,
                   compasso: const CompassoResumo(
+                    alternativas: <String>[],
                     batidas: 4,
                     nomeSugerido: '4/4',
                     compassoS: 2.6,
@@ -989,6 +992,7 @@ void main() {
       afinacaoCents: 0,
       bpm: 128.5,
       compasso: const CompassoResumo(
+        alternativas: <String>[],
         batidas: 4,
         nomeSugerido: '4/4',
         compassoS: 1.9,
@@ -1778,6 +1782,194 @@ void main() {
     expect(find.text('Santo, santo'), findsOneWidget);
     expect(find.text('C      G'), findsOneWidget);
     expect(find.textContaining('{title:'), findsNothing);
+  });
+
+  // ── O compasso que o motor não decide: as alternativas e a escolha ────────
+
+  group('as alternativas do compasso', () {
+    // A página tem outros `ChoiceChip` (modelos, perfis): só os do compasso.
+    Finder chipsDoCompasso() => find.byWidgetPredicate(
+      (w) =>
+          w is ChoiceChip &&
+          (w.key.toString().contains('compasso-alternativa-')),
+    );
+
+    Future<List<String?>> abrir(
+      WidgetTester tester, {
+      required ResumoAnalise resumo,
+    }) async {
+      tester.view.physicalSize = const Size(1200, 4000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      final pedidos = <String?>[];
+      await tester.pumpWidget(
+        _app(
+          escolher: () async => '/tmp/x.wav',
+          analisar: (_) => Stream<ProgressoAnalise>.fromIterable(
+            <ProgressoAnalise>[_concluido(resumo: resumo)],
+          ),
+          cifraComGrade:
+              (
+                caminho,
+                letra,
+                titulo, {
+                compasso,
+                List<PalavraTempo> palavras = const <PalavraTempo>[],
+              }) async {
+                pedidos.add(compasso);
+                return '{title: Teste}\n[C]Santo, [G]santo';
+              },
+          lerCifra: (_) async => const SongDetail(
+            title: 'Teste',
+            key: 'C',
+            artist: null,
+            sections: <SongSection>[],
+            core: 'falso',
+          ),
+        ),
+      );
+      await tester.tap(find.text('Escolher arquivo de áudio'));
+      await tester.pumpAndSettle();
+      return pedidos;
+    }
+
+    ResumoAnalise empate() => _resumo(
+      batidas: 0,
+      confiavel: false,
+      alternativas: const <String>['3/4', '6/8'],
+    );
+
+    testWidgets('o empate entre 3/4 e 6/8 aparece, em vez de "o motor não '
+        'decidiu"', (tester) async {
+      await abrir(tester, resumo: empate());
+
+      expect(find.text('3/4 · 6/8?'), findsOneWidget);
+      expect(find.text('o motor não decidiu'), findsNothing);
+      expect(find.byKey(const Key('compasso-alternativa-3/4')), findsOneWidget);
+      expect(find.byKey(const Key('compasso-alternativa-6/8')), findsOneWidget);
+    });
+
+    testWidgets('sem alternativa, "sem leitura" continua e não há o que '
+        'escolher', (tester) async {
+      await abrir(
+        tester,
+        resumo: _resumo(batidas: 0, confiavel: false),
+      );
+
+      expect(find.text('o motor não decidiu'), findsOneWidget);
+      expect(chipsDoCompasso(), findsNothing);
+    });
+
+    testWidgets('uma alternativa só não é escolha: nada de chips', (
+      tester,
+    ) async {
+      await abrir(
+        tester,
+        resumo: _resumo(
+          batidas: 0,
+          confiavel: false,
+          alternativas: const <String>['4/4'],
+        ),
+      );
+
+      expect(chipsDoCompasso(), findsNothing);
+      expect(find.text('o motor não decidiu'), findsOneWidget);
+    });
+
+    testWidgets('a escolha vai para a geração da cifra (e é a do músico, não '
+        'a do motor)', (tester) async {
+      final pedidos = await abrir(tester, resumo: empate());
+
+      await tester.tap(find.byKey(const Key('compasso-alternativa-6/8')));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Compasso 6/8: a cifra será gerada com ele.'),
+        findsOneWidget,
+      );
+      expect(
+        tester
+            .widget<ChoiceChip>(find.byKey(const Key('compasso-alternativa-6/8')))
+            .selected,
+        isTrue,
+      );
+      expect(
+        tester
+            .widget<ChoiceChip>(find.byKey(const Key('compasso-alternativa-3/4')))
+            .selected,
+        isFalse,
+      );
+
+      await tester.enterText(find.byType(TextField).at(0), 'Santo santo');
+      await tester.tap(find.text('Ver cifra com grade'));
+      await tester.pumpAndSettle();
+
+      expect(pedidos, <String?>['6/8']);
+    });
+
+    testWidgets('um compasso do seletor que não é alternativa do motor não '
+        'ganha a frase da escolha', (tester) async {
+      final pedidos = await abrir(tester, resumo: empate());
+
+      await tester.tap(find.text('automático'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('4/4').last);
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('a cifra será gerada com ele'), findsNothing);
+      await tester.enterText(find.byType(TextField).at(0), 'Santo santo');
+      await tester.tap(find.text('Ver cifra com grade'));
+      await tester.pumpAndSettle();
+      expect(pedidos, <String?>['4/4'], reason: 'a escolha do seletor vale');
+    });
+
+    testWidgets('sem escolher, a cifra segue com o compasso automático', (
+      tester,
+    ) async {
+      final pedidos = await abrir(tester, resumo: empate());
+
+      await tester.enterText(find.byType(TextField).at(0), 'Santo santo');
+      await tester.tap(find.text('Ver cifra com grade'));
+      await tester.pumpAndSettle();
+
+      expect(pedidos, <String?>[null]);
+    });
+
+    testWidgets('tocar na escolhida de novo a tira: volta ao automático', (
+      tester,
+    ) async {
+      final pedidos = await abrir(tester, resumo: empate());
+
+      await tester.tap(find.byKey(const Key('compasso-alternativa-3/4')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('compasso-alternativa-3/4')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('a cifra será gerada com ele'), findsNothing);
+
+      await tester.enterText(find.byType(TextField).at(0), 'Santo santo');
+      await tester.tap(find.text('Ver cifra com grade'));
+      await tester.pumpAndSettle();
+
+      expect(pedidos, <String?>[null]);
+    });
+
+    testWidgets('escolher com a cifra já gerada a refaz com o compasso novo', (
+      tester,
+    ) async {
+      final pedidos = await abrir(tester, resumo: empate());
+      await tester.enterText(find.byType(TextField).at(0), 'Santo santo');
+      await tester.tap(find.text('Ver cifra com grade'));
+      await tester.pumpAndSettle();
+      expect(pedidos, <String?>[null]);
+
+      await tester.tap(find.byKey(const Key('compasso-alternativa-6/8')));
+      await tester.pumpAndSettle();
+
+      expect(pedidos, <String?>[null, '6/8']);
+
+      await tester.tap(find.byKey(const Key('compasso-alternativa-3/4')));
+      await tester.pumpAndSettle();
+      expect(pedidos, <String?>[null, '6/8', '3/4']);
+    });
   });
 
   // ── A cifra gerada e o histórico da obra (ADR-0040, fatia 3) ─────────────
