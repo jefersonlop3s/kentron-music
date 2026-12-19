@@ -27,13 +27,6 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### agente/adr-sondagem-validacao — ADR do protocolo de sondagem e validação de mudanças de compasso
-- **Início**: 2026-12-19 19:51 (UTC) · **Última atualização**: 2026-12-19 19:51 (UTC)
-- **Repositórios**: app-music · **Branches**: `claude/adr-sondagem-validacao` · **Worktrees**: `.claude/worktrees/adr-sondagem-validacao`
-- **Demanda**: o dono pediu ("Abra a ADR para sondagem e validação para não fugirmos do protocolo"). ADR **Proposta** (a aceitação é do dono), ADR-0059.
-- **Paths sob edição**: `docs/adr/0059-*.md`, `docs/adr/ADR-INDEX.md`, `docs/epics/E-001-registro-do-evento-e-alinhamento-metrico.md`, `docs/PENDING.md`, `CHANGELOG.md`.
-- **Status**: em andamento · **PRs**: nenhum.
-
 ### opencode/ios-simulador-importador — validar importador/plataforma no simulador iOS e investigar o teste automatizado da planilha
 - **Início**: 2026-12-19 19:47 (UTC) · **Última atualização**: 2026-12-19 19:47 (UTC)
 - **Repositórios**: app-music (`main` local) · **Branches**: `opencode/ios-simulador-importador` · **Worktrees**: nenhum
@@ -42,6 +35,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: em andamento · **PRs**: nenhum.
 
 ## 🟢 Concluído recentemente
+
+### agente/adr-sondagem-validacao — ADR do protocolo de sondagem e validação de mudanças de compasso
+- **Início**: 2026-12-19 19:51 (UTC) · **Última atualização**: 2026-12-19 19:53 (UTC)
+- **Repositórios**: app-music (`main` local) · **Branches**: `claude/adr-sondagem-validacao` (integrada e removida) · **Worktrees**: nenhum
+- **Entregue**: ADR-0059 **proposta** (sondagem × validação, livro de sondagens, pré-registro verificável, orçamento do gabarito, etapa 0 com parada, perdas = 0, desvio só do dono) e o livro `docs/insights/2026-12-19-compasso-livro-de-sondagens.md` com as oito medições desta frente. Só documentação; motor intocado.
+- **Aberto**: o dono aceitar a ADR e decidir os três pontos (faixas novas, local do livro, verificador automático). **Não enviado ao remote.**
+- **Status**: concluído · **PRs**: nenhum.
 
 ### opencode/seletor-nativo-importador — exercitar o seletor nativo de arquivos do importador `.xlsx` no aparelho físico
 - **Início**: 2026-12-19 19:31 (UTC) · **Última atualização**: 2026-12-19 19:38 (UTC)
