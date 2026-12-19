@@ -1,5 +1,10 @@
 # Conclusões · Kentron Music Hub
 
+## Fumaça e plataforma no Android físico (motorola edge 50 neo, 2026-12-19)
+
+**Status:** 🟢 **Android físico validado; iPhone físico segue aberto.** No **motorola edge 50 neo** (Android 16, API 36, depuração sem fio; `adb` por encaminhamento local Perl porque o macOS bloqueia o acesso direto à Rede Local), 13 arquivos de integração passaram nesta rodada — `smoke_plataforma_test`, `sessao_plataforma_test` (2 testes), `motor_e2e_test` (4), `links_audio_plataforma_test`, `agenda_escala_plataforma_test`, `estudo_audio_plataforma_test`, `mesh_multicast_test`, `mesh_duas_pontas_test` (modo mesmo aparelho), `compasso_previa_plataforma_test` (2), `dicionario_plataforma_test`, `estudo_guiado_plataforma_test`, `revisoes_da_cifra_plataforma_test` e `score_plataforma_test` — além de `importar_export_plataforma_test` no mesmo aparelho (14 arquivos distintos), com capturas regeneradas em `build/screenshots/`. **Achado corrigido:** o `smoke_plataforma_test` reprovava só no aparelho físico porque a `ListView` preguiçosa do Ajustes não montava `Importar áudio`/`Backup` quando o scroll parava em `Acesso rápido`; o teste passou a chamar `scrollUntilVisible` para cada item e passou (o emulador não expunha). Nenhum código de produção mudou; uma instalação de teste falhou de forma transitória no proxy e passou ao repetir. **Limites:** `motor_real`/`pesos_e_stems_real`/`stems_do_host` (exigem `REAL_AUDIO` empurrado), `mesh_broadcast` (probe na VM Windows), `app_e2e` (macOS desktop) e `memoria_ios_test` (exige iPhone físico; a API devolve 0 no simulador) não foram exercitados; `mesh_duas_pontas` foi o modo de um aparelho, não dois aparelhos numa LAN real.
+
+
 
 ## Importador do export `.xlsx` para a Biblioteca local (2026-12-19)
 
