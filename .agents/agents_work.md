@@ -27,14 +27,15 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### opencode/validacao-fisica-importador-xlsx — importador `.xlsx` validado no aparelho físico (motorola edge 50 neo, Android 16)
-- **Início**: 2026-12-19 18:38 (UTC) · **Última atualização**: 2026-12-19 18:38 (UTC)
-- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/validacao-fisica-importador-xlsx` · **Worktrees**: nenhum
-- **Demanda**: dono disponibilizou o smartphone com depuração sem fio; validar a importação do export `.xlsx` no aparelho físico (leitura, prévia, confirmação e gravação com a ponte Rust real).
-- **Paths sob edição**: `apps/kentron_app/integration_test/importar_export_plataforma_test.dart`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`, `.agents/agents_work.md`.
-- **Status**: em andamento · **PRs**: nenhum.
-
 ## 🟢 Concluído recentemente
+
+### opencode/validacao-fisica-importador-xlsx — importador `.xlsx` validado no aparelho físico (motorola edge 50 neo, Android 16)
+- **Início**: 2026-12-19 18:38 (UTC) · **Última atualização**: 2026-12-19 18:42 (UTC)
+- **Repositórios**: app-music (`main` local, integração `f3bf06a`) · **Branches**: `opencode/validacao-fisica-importador-xlsx` (fast-forward e removida) · **Worktrees**: nenhum
+- **Demanda**: dono disponibilizou o smartphone com depuração sem fio; validar a importação do export `.xlsx` no aparelho físico (leitura, prévia, confirmação e gravação com a ponte Rust real).
+- **Entregue**: `f3bf06a` `integration_test/importar_export_plataforma_test.dart` passou no **motorola edge 50 neo** (Android 16, API 36, `adb` sem fio via encaminhamento local Perl porque o macOS bloqueia o `adb` direto em Rede Local; pareado com código, depois `adb connect` 192.168.6.130:54987 → 192.168.6.115:44987): `.xlsx` sintético gerado no aparelho, prévia 4 linhas/1 nova/1 existente/1 repetida/1 inválida, confirmação, gravação real em `santo-deus`, `song.cho`/`linksDaObra` conferidos, 2ª passada 0 novas/2 existentes; capturas `importar-export-01-previa`, `02-resultado` e `03-reimportacao` (1200×2670) vistas. PENDING/CONCLUSION/CHANGELOG atualizados; `flutter analyze` limpo.
+- **Aberto**: o diálogo nativo do seletor de arquivos não foi exercitado (caminho `.xlsx` no cache injetado); web sem FS segue fora; demais aparelhos físicos/LAN (N-4/D2) continuam pendentes. **Esta entrega não foi enviada ao remote.**
+- **Status**: concluído · **PRs**: nenhum.
 
 ### agente/compasso-por-compasso-ferramenta — experimento por compasso: ferramenta, etapa 0 no Harmonix e etapas 1 e 2
 - **Início**: 2026-12-19 18:17 (UTC) · **Última atualização**: 2026-12-19 18:23 (UTC)
