@@ -27,14 +27,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### agente/aviso-compasso-discorda — encerrar a frente do compasso: só o aviso na tela quando cartão e grade discordam
-- **Início**: 2026-12-19 20:06 (UTC) · **Última atualização**: 2026-12-19 20:06 (UTC)
-- **Repositórios**: app-music · **Branches**: `claude/aviso-compasso-discorda` · **Worktrees**: `.claude/worktrees/aviso-compasso-discorda`
-- **Demanda**: o dono decidiu encerrar a frente por compasso ("Simples, encerramos e apenas avise da discordância .. apenas"). Aviso só informativo na análise de áudio; **não muda a leitura**; `mir_engine` e a ponte (bindings) intocados: a discordância sai de campos que a ponte já expõe.
-- **Paths sob edição**: `apps/kentron_app/lib/src/stage/discordancia_de_compasso.dart` (novo), `apps/kentron_app/lib/src/stage/audio_import_page.dart` (só o bloco do compasso), `apps/kentron_app/test/` (novos), `packages/core_l10n/lib/l10n/*.arb` e os gerados, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`.
-- **Status**: em andamento · **PRs**: nenhum.
-
 ## 🟢 Concluído recentemente
+
+### agente/aviso-compasso-discorda — encerrar a frente do compasso: só o aviso na tela quando cartão e grade discordam
+- **Início**: 2026-12-19 20:06 (UTC) · **Última atualização**: 2026-12-19 20:11 (UTC)
+- **Repositórios**: app-music (`main` local) · **Branches**: `claude/aviso-compasso-discorda` (integrada e removida) · **Worktrees**: nenhum
+- **Entregue**: frente por compasso encerrada pelo dono; aviso na análise de áudio quando cartão e grade leem famílias diferentes (`discordancia_de_compasso.dart`, textos pt/en/es). Não muda leitura; motor e ponte intocados. Testes de unidade e de tela com três mutações reprovando. GAP novo no PENDING: flake de timeout em `cifras_pela_ancora_test` sob suíte cheia (anterior a esta entrega).
+- **Aberto**: conferência visual em aparelho; revisão nativa en/es. **Não enviado ao remote.**
+- **Status**: concluído · **PRs**: nenhum.
 
 ### agente/compasso-etapa1-pos-desvio — ADR-0059 aceita e etapa 1 do experimento por compasso, pós-desvio autorizado
 - **Início**: 2026-12-19 19:57 (UTC) · **Última atualização**: 2026-12-19 20:00 (UTC)
