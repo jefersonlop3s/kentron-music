@@ -27,14 +27,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+## 🟢 Concluído recentemente
+
 ### agente/compasso-em-fervente — Em Fervente Oração: duas gravações, mesma barra (hemíola 3/4 × 6/8)
 - **Início**: 2026-12-19 03:25 (UTC) · **Última atualização**: 2026-12-19 03:25 (UTC)
-- **Repositórios**: app-music · **Branches**: `claude/compasso-em-fervente` · **Worktrees**: `.claude/worktrees/compasso-em-fervente`
-- **Demanda**: dono pediu a medição da versão da Julia Vitória e o registro da distinção obra (3/4) × prática ao vivo (6/8). Só documento.
-- **Paths sob edição**: `docs/insights/2026-12-19-compasso-declarado-contra-o-motor-atual.md`, `docs/PENDING.md`, `CHANGELOG.md`, `docs/CONCLUSION.md`.
-- **Status**: em andamento · **PRs**: nenhum; nada será enviado ao remote sem autorização nova.
-
-## 🟢 Concluído recentemente
+- **Repositórios**: app-music (`main` local) · **Branches**: `claude/compasso-em-fervente` (integrada e removida) · **Worktrees**: nenhum
+- **Entregue**: seção no insight com a medição das duas gravações, a prática do dono (6/8 ao vivo) e o controle `Me Derramar`; PENDING/CHANGELOG/CONCLUSION. Só documento.
+- **Aberto**: gabarito de Teu Povo, Ele Vem e Ele Vem Pra Te Salvar; rótulo de Delilah; A/B da grade no cartão. **Nada enviado ao remote.**
+- **Status**: concluído · **PRs**: nenhum.
 
 ### agente/compasso-gabarito-hinos — gabarito 3/4 de 4 hinos declarado pelo dono, na tabela do motor
 - **Início**: 2026-12-19 03:14 (UTC) · **Última atualização**: 2026-12-19 03:15 (UTC)
