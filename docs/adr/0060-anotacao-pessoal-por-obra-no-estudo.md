@@ -1,6 +1,6 @@
 # ADR-0060: Anotação pessoal por obra no Estudo: texto livre, só neste aparelho
 
-**Status**: **Proposto** em 2026-12-19, a pedido do dono ("Abra a ADR só da anotação pessoal por obra. Sim... Fechamos só com anotações locais, do músico para ele mesmo"). **Não vale até o dono aceitar**; os três pontos de "O que o dono decide" estão em aberto, com a minha recomendação.
+**Status**: **Aceito** pelo dono em 2026-12-19 ("Aceito a ADR-0060 como está"), **sem alterar a redação**: os três pontos de "O que o dono decide" ficam **como recomendados** (limite de 20 000 caracteres; a anotação entra no backup; obra inteira, sem âncora). Proposto no mesmo dia, a pedido dele ("Abra a ADR só da anotação pessoal por obra. Sim... Fechamos só com anotações locais, do músico para ele mesmo"). Em implementação.
 **Data**: 2026-12-19
 **Repositório(s) afetado(s)**: kentron-music
 **Épico**: [E-005](../epics/E-005-integracao-do-motor-no-app.md) (delta (b) da prévia: "notas de ensaio" do Estudo)
