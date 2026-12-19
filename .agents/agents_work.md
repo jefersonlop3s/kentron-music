@@ -27,14 +27,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### agente/compasso-por-compasso-modelos — modelos de posição do dono incorporados ao desenho por compasso, com a variação humana (Rush)
-- **Início**: 2026-12-19 14:05 (UTC) · **Última atualização**: 2026-12-19 14:05 (UTC)
-- **Repositórios**: app-music · **Branches**: `claude/compasso-por-compasso-modelos` · **Worktrees**: `.claude/worktrees/compasso-por-compasso-modelos`
-- **Demanda**: corrigir a tabela de modelos de posição do desenho com as respostas do dono (6/8: bumbo 1 e caixa 4; 3/4: bumbo 1 e caixa em 1, 2 e 3; 4/4: bumbo 1 e caixa 3) e tratar a variação proposital (Rush). Só documento; `mir_engine` não é tocado. **O checkout principal está na branch `opencode/importar-export-xlsx`, com edições de outra sessão: não foi tocado.**
-- **Paths sob edição**: `docs/insights/2026-12-19-compasso-por-compasso-desenho.md`, `CHANGELOG.md`.
-- **Status**: em andamento · **PRs**: nenhum.
-
 ## 🟢 Concluído recentemente
+
+### agente/compasso-por-compasso-modelos — modelos de posição do dono incorporados ao desenho por compasso, com a variação humana (Rush)
+- **Início**: 2026-12-19 14:05 (UTC) · **Última atualização**: 2026-12-19 14:30 (UTC)
+- **Repositórios**: app-music (`main` local, integração `9fb0ca9`) · **Branches**: `claude/compasso-por-compasso-modelos` (integrada e removida) · **Worktrees**: nenhum
+- **Entregue**: revisão 2 de `docs/insights/2026-12-19-compasso-por-compasso-desenho.md` com os modelos do dono (6/8 bumbo 1 e caixa 4; 3/4 bumbo 1 e caixa 1, 2, 3; 4/4 bumbo 1 e caixa 3). Achado: no 4/4 e no 6/8 dele o acento é igual em fração do compasso, então só a subdivisão separa e só ataques fora de 0 e 1/2 trazem evidência. Variação proposital tratada por evidência que soma, abstenção e critério de cobertura. Só documento; motor intocado.
+- **Aberto**: o dono aprovar as variantes admitidas, o critério de perdas = 0 e a cobertura mínima; depois implementar `tools/experimento_compasso_por_compasso.py`. **Esta entrega não foi enviada ao remote.** O checkout principal ficou na branch `opencode/importar-export-xlsx` (outra sessão), intocado.
+- **Status**: concluído · **PRs**: nenhum.
 
 ### agente/compasso-por-compasso-desenho — desenho do experimento por compasso (bumbo/caixa nas posições esperadas, dois níveis de pulso)
 - **Início**: 2026-12-19 13:20 (UTC) · **Última atualização**: 2026-12-19 13:40 (UTC)
