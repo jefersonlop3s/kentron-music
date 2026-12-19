@@ -76,6 +76,20 @@ Cada linha abaixo é uma faixa em que o motor se contradiz. **Escutar essas 41 �
 | Primeira Essência (Ao Vivo) [7gooZ0RZLcY] | 3/4 (ambíguo) | 4 |  |
 | Tudo Entregarei [elxxbEoBxRE] | 3/4 (ambíguo) | 4 |  |
 
+## Como fechar a fila (ferramenta pronta)
+
+A fila **ainda aberta** tem 36 faixas (as 41 menos as 5 que o dono já adjudicou), em `2026-12-19-compasso-fila-de-escuta.tsv`: colunas `id`, `faixa`, `cartao`, `grade`, `resposta`. Quem ouvir preenche `resposta` com `3/4`, `6/8`, `4/4`, `2/4` ou `12/8` (`3/4|6/8` aceita as duas, para faixa ambígua de propósito); linha em branco = ainda não ouvida. O gabarito já dito pelo dono (28 gravações, com a fonte de cada uma) está em `2026-12-19-compasso-gabarito-do-dono.tsv`.
+
+`tools/cruzar_gabarito_compasso.py` junta os dois arquivos aos relatórios `mir --json` e imprime: acerto de família do cartão e da grade, acerto do nome, e a lista de **ganhos** (a grade acerta e o cartão não) e **perdas** (o cartão acerta e a grade não) de trocar a família do cartão pela da grade. Com o gabarito de hoje (sem a fila) o resultado é: cartão 19/28, grade 23/28, 6 ganhos e 2 perdas. A ferramenta não decide a troca; a regra do dono (não regredir o que já acerta) é lida na lista de perdas.
+
+```bash
+python3 tools/cruzar_gabarito_compasso.py --autoteste
+python3 tools/cruzar_gabarito_compasso.py --relatorios <rel> [--relatorios <rel2>] --indice <indice.json> \
+    --respostas docs/insights/2026-12-19-compasso-gabarito-do-dono.tsv --respostas <fila-preenchida.tsv>
+```
+
+A coluna `id` aceita o id do relatório ou um trecho do caminho/nome (`[547QSsNZSuE]`, `EstudoMetro/billie-jean`); trecho que não acha ou que acha mais de uma faixa, resposta inválida e duas respostas diferentes para a mesma faixa param a ferramenta com o motivo. Os relatórios e o índice vêm de `mir <audio> --json` sobre `~/Music/Repertorio`, `~/Music/EstudoMetro` e `~/Music/GabaritoBennett` (o gerador usado fica fora do repositório; a identidade da faixa é o caminho do áudio).
+
 ## Pareceres
 
 1. **O cartão lê binário em 88% do repertório e a grade em 76%.** Num acervo de louvor, onde 6/8 e 3/4 são comuns, as 19 faixas ternárias a mais da grade são o sinal de que o cartão perde ternários (2 batidas = o pulso pontuado do 6/8; 4/4 por oitava). Não prova, mas aponta o A/B de amanhã.
