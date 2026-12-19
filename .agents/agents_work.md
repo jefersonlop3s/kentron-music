@@ -29,6 +29,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🟢 Concluído recentemente
 
+### opencode/importar-export-xlsx — Importador do export `.xlsx` para a Biblioteca local
+- **Início**: 2026-12-19 18:06 (UTC) · **Última atualização**: 2026-12-19 18:06 (UTC)
+- **Repositórios**: app-music (`main` local, integração `d82fbe9`) · **Branches**: `opencode/importar-export-xlsx` (integrada e removida) · **Worktrees**: nenhum
+- **Demanda**: dono: item 2 depois do encerramento do assunto E-002 — importar o export `.xlsx` do app atual (313 músicas) para a Biblioteca local, com mapeamento conservador e sem versionar o repertório.
+- **Entregue**: `adcfd4d` (merge `d82fbe9`): leitor ZIP+OOXML `export_xlsx.dart`, planejador/execução `importar_export.dart`, tela `ImportarExportPage` no “+” da Biblioteca e onboarding; mapeia obra/versão/execução, links por domínio, ignora BPM=0/0:00/tom inválido, preserva existentes/duplicadas, IDs únicos, prévia+confirmação e relatório de falhas; ChordPro só de metadados via `salvar_na_biblioteca`, sem tocar a ponte. Validado no export real: 313 lidas/304 novas/9 repetidas/0 inválidas, 304 IDs únicos, segunda passada 0/304; 23 chaves ARB, 18 testes novos, app 1041 verdes (6 pulados), `flutter analyze` e `ci-local` completos verdes.
+- **Aberto**: duplicatas de mesma música+artista perdem variações; links de letras/cifras/referências/Drive não são guardados; tela não vista em aparelho físico; web sem FS segue fora; exportação de catálogo/cifras para o acervo continua pendente. **Esta entrega não foi enviada ao remote.**
+- **Status**: concluído · **PRs**: nenhum.
+
 ### agente/compasso-por-compasso-modelos — modelos de posição do dono incorporados ao desenho por compasso, com a variação humana (Rush)
 - **Início**: 2026-12-19 14:05 (UTC) · **Última atualização**: 2026-12-19 14:30 (UTC)
 - **Repositórios**: app-music (`main` local, integração `9fb0ca9`) · **Branches**: `claude/compasso-por-compasso-modelos` (integrada e removida) · **Worktrees**: nenhum
