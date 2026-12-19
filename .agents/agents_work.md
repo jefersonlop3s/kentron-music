@@ -27,6 +27,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### agente/compasso-por-compasso-desenho — desenho do experimento por compasso (bumbo/caixa nas posições esperadas, dois níveis de pulso)
+- **Início**: 2026-12-19 13:20 (UTC) · **Última atualização**: 2026-12-19 13:20 (UTC)
+- **Repositórios**: app-music · **Branches**: `claude/compasso-por-compasso-desenho` · **Worktrees**: `.claude/worktrees/compasso-por-compasso-desenho`
+- **Demanda**: só o desenho (documento), sem código; `mir_engine` não é tocado.
+- **Paths sob edição**: `docs/insights/2026-12-19-compasso-por-compasso-desenho.md`, `docs/PENDING.md`, `CHANGELOG.md`.
+- **Status**: em andamento · **PRs**: nenhum.
+
 ## 🟢 Concluído recentemente
 
 ### agente/compasso-subdivisao — experimento fora do motor: a subdivisão dos ataques (bumbo/caixa) como desempate entre cartão e grade
