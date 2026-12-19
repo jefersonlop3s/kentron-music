@@ -101,3 +101,13 @@
 | pt-BR | Não deu para gravar a opção |  |
 | en-US | Couldn't save the option |  |
 | es-419 | No se pudo guardar la opción |  |
+
+## Pré-leitura de quem preparou a ficha (2026-12-19) — NÃO é revisão nativa
+
+Nada acima foi revisado por falante nativo; a coluna "revisão" segue vazia e a linha do PENDING segue aberta. Isto é só o que a leitura do texto contra o comportamento do app já mostrou, para o revisor começar pelo que importa:
+
+1. **Corrigido (fidelidade, não idioma):** `ajustesCompassoRegistrarAjuda` em en/es dizia só "sem o nome do arquivo"; o pt (e o comportamento do registro, que não grava nome nem caminho) diz "nome nem caminho". en/es agora dizem "file name or path" / "nombre ni la ruta del archivo". O revisor confere só se a frase soa natural.
+2. **Perguntas ao revisor en-US:** `audioImportCompassoOuvir` usa "Hear … with the click": "Listen to … with the click" soaria melhor? E "chart" para a cifra é o termo que o músico usa?
+3. **Perguntas ao revisor es-419:** `clic` (RAE) está certo ou o músico diz "click"? O pt mantém "click". Se a escolha for "click", vale alinhar es.
+4. **Plural:** `ajustesCompassoQuantas` usa só `=0`, `=1` e `other`; para pt/en/es isso basta. O revisor só precisa dizer se alguma variante pede outra forma.
+
