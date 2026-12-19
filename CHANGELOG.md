@@ -1,7 +1,7 @@
 # Changelog
 ## [medida] Compasso declarado × motor atual: 21 músicas com gabarito e 8 sem, com pesquisa na web (2026-12-19)
 
-EstudoMetro (9), GabaritoBennett (8) e 4 hinos declarados pelo dono, mais 8 sem gabarito, no `mir` da `main` (`8248958`): família binário × ternário certa em **16/21** pelo cartão e **18/21** pela `GradeRitmica`; nome exato em **7/21**. Três padrões de erro (6/8 contado em 2, 6/8 lido como 4/4, 4/4 lido como 2/4 declarado ambíguo). A pesquisa confirmou 4 compassos, **contrariou o rótulo de `Delilah` (6/8, não 3/4)** e não achou nada para `Binky`, `Since I've Been Loving You` nem para os hinos. Só documento: `mir_engine` intocado. Insight: `docs/insights/2026-12-19-compasso-declarado-contra-o-motor-atual.md`.
+EstudoMetro (9), GabaritoBennett (8) e 4 hinos declarados pelo dono, mais 8 sem gabarito, no `mir` da `main` (`8248958`): família binário × ternário certa em **18/25** pelo cartão e **22/25** pela `GradeRitmica`; nome exato em **9/25** (com os 4 hinos em 3/4 declarados pelo dono em 2026-12-19: `Firmeza`, `Sossegai`, `Morri na cruz por ti`, `Em Fervente Oração`). Três padrões de erro (6/8 contado em 2, 6/8 lido como 4/4, 4/4 lido como 2/4 declarado ambíguo). A pesquisa confirmou 4 compassos, **contrariou o rótulo de `Delilah` (6/8, não 3/4)** e não achou nada para `Binky`, `Since I've Been Loving You` nem para os hinos. Só documento: `mir_engine` intocado. Insight: `docs/insights/2026-12-19-compasso-declarado-contra-o-motor-atual.md`.
 
 ## [feat] Compasso: seletor com 2/4·5/4·12/8, prévia com o click, medição de "2 batidas", leitor do registro e wasm reconstruído (2026-12-19)
 
