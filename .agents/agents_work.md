@@ -27,6 +27,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### agente/compasso-frentes-pos-declaradas — cinco frentes: taxa no repertório, 12/8, prova no simulador, l10n, levantamento dos épicos
+- **Início**: 2026-12-19 03:41 (UTC) · **Última atualização**: 2026-12-19 03:41 (UTC)
+- **Repositórios**: app-music · **Branches**: `claude/compasso-frentes-pos-declaradas` · **Worktrees**: `.claude/worktrees/compasso-frentes-pos-declaradas`
+- **Demanda**: dono pediu atacar um a um os 5 pontos propostos e trazer o resumo no final. `mir_engine` NÃO será alterado sem A/B provando que nenhum acerto atual regride; o simulador iOS é ligado só para a prova do ponto 3 e desligado ao fim.
+- **Paths sob edição**: `tools/` (medição do repertório), `docs/insights/` (novos), `packages/core_l10n/lib/l10n/app_{en,es}.arb` (uma chave), `docs/runbooks/2026-12-19-ficha-revisao-nativa-compasso.md`, `docs/PENDING.md`, `CHANGELOG.md`, `docs/CONCLUSION.md`.
+- **Status**: em andamento · **PRs**: nenhum; nada será enviado ao remote sem autorização nova.
+
 ## 🟢 Concluído recentemente
 
 ### opencode/encerramento-detalhe-nylon-aco — Encerramento do assunto de calibração do detalhe nylon×aço (CONCLUÍDO)
