@@ -27,6 +27,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### agente/compasso-caixa-diagnostico — por que a etapa 0 reprovou: medições do detector de caixa no Harmonix
+- **Início**: 2026-12-19 18:49 (UTC) · **Última atualização**: 2026-12-19 18:49 (UTC)
+- **Repositórios**: app-music · **Branches**: `claude/compasso-caixa-diagnostico` · **Worktrees**: `.claude/worktrees/compasso-caixa-diagnostico`
+- **Demanda**: o dono escolheu investigar o detector de caixa sem rotular à mão; medir só leitura (alinhamento do golden, latência, filtro de coincidência com o bumbo, vazamento, stem de bateria) e trazer os insights. `mir_engine` NÃO é alterado (a cópia com o filtro desligado é descartável, fora do repositório).
+- **Paths sob edição**: `docs/insights/2026-12-19-compasso-caixa-diagnostico.md`, `tools/diagnostico_caixa_no_compasso.py`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`.
+- **Status**: em andamento · **PRs**: nenhum.
+
 ## 🟢 Concluído recentemente
 
 ### opencode/validacao-fisica-importador-xlsx — importador `.xlsx` validado no aparelho físico (motorola edge 50 neo, Android 16)
