@@ -29,6 +29,15 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🟢 Concluído recentemente
 
+### opencode/candidato-onnx-nylon — Candidato ONNX de identidade nos arquivos originais validado e não adotado (CONCLUÍDO)
+- **Início**: 2026-12-19 00:30 (UTC) · **Última atualização**: 2026-12-19 00:38 (UTC)
+- **Repositórios**: app-music (`main` = `7e69492`) · **Branches**: `opencode/candidato-onnx-nylon` (fast-forward e removida) · **Worktrees**: nenhum
+- **Demanda**: dono: prosseguir após a validação dos cortes — treinar/exportar candidato ONNX usando features do arquivo inteiro e validar no formato do app antes de trocar assets.
+- **Entregue**: `7e69492` candidato ONNX (4-class RF 80/depth12/folha5; binário RF 120/folha1; Scaler global+pêso classe×oitiva; entrada raw_features [None,50]→probabilities [None,4]/[None,2], paridade sklearn×ONNX ≤2e-7) treinado/exportado por fold OOF, final e sem_ana; avaliador temporário fora do repo em `~/Music/kentron-amostras/candidato-nylon/`. **App-format OOF (140):** público 136/140 (97,14%) × 134/140 (95,71%) do atual (diagnóstico), mas 5 falsos `nylon` no detalhe em aço (atual 0), detalhe validação 9/14 × 14/14, detalhe nylon 23/30 × 22/30, erros 1 nylon→piano/2 piano→violão/1 elétrico→indefinido; Python 4-class grupo 92,14% (nylon 28/30), binário 97,86% × 99,29%. **Externo Ana estrito (sem os 15):** público 14/15 (1 piano) e detalhe nylon 6/15 × 15/15 e 7/15 do atual. **Decisão: não adotar; assets inalterados; calibração W/B não refeita.** Insight/CHANGELOG/CONCLUSION/E-002/ROADMAP/PENDING atualizados.
+- **Validação**: paridade ONNX×sklearn; `avaliar_candidato` (cópia temporária de `avaliar_material` com detalhe) removido do repo após uso; `verificar_refs`, `documentation.py check` e pre-push verdes.
+- **Aberto / próximo**: E-002 sem troca de modelo; se houver novo candidato, precisa de detalhe nylon×aço sem falsos em aço, binário ≥ atual, calibração refeita e externo ≥ atual; validação de nylon encerrada nesta rodada.
+- **Status**: concluído · **PRs**: nenhum.
+
 ### agente/compasso-registro — registro local opt-in do par motor × escolha do compasso
 - **Início**: 2026-12-19 00:22 (UTC) · **Última atualização**: 2026-12-19 00:38 (UTC)
 - **Repositórios**: app-music (`main` = `d48526a`) · **Branches**: `claude/compasso-registro` (integrada por fast-forward e removida) · **Worktrees**: nenhum
