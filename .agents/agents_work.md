@@ -27,6 +27,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### agente/aviso-compasso-discorda — encerrar a frente do compasso: só o aviso na tela quando cartão e grade discordam
+- **Início**: 2026-12-19 20:06 (UTC) · **Última atualização**: 2026-12-19 20:06 (UTC)
+- **Repositórios**: app-music · **Branches**: `claude/aviso-compasso-discorda` · **Worktrees**: `.claude/worktrees/aviso-compasso-discorda`
+- **Demanda**: o dono decidiu encerrar a frente por compasso ("Simples, encerramos e apenas avise da discordância .. apenas"). Aviso só informativo na análise de áudio; **não muda a leitura**; `mir_engine` e a ponte (bindings) intocados: a discordância sai de campos que a ponte já expõe.
+- **Paths sob edição**: `apps/kentron_app/lib/src/stage/discordancia_de_compasso.dart` (novo), `apps/kentron_app/lib/src/stage/audio_import_page.dart` (só o bloco do compasso), `apps/kentron_app/test/` (novos), `packages/core_l10n/lib/l10n/*.arb` e os gerados, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`.
+- **Status**: em andamento · **PRs**: nenhum.
+
 ## 🟢 Concluído recentemente
 
 ### agente/compasso-etapa1-pos-desvio — ADR-0059 aceita e etapa 1 do experimento por compasso, pós-desvio autorizado
