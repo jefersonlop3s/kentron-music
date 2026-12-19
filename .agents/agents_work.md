@@ -27,14 +27,15 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### opencode/provas-fisicas-banda — itens 4 e 5: provas físicas (Keystore, backup/restauração) e limpeza de ARB sem uso
-- **Início**: 2026-12-19 21:16 (UTC) · **Última atualização**: 2026-12-19 21:16 (UTC)
-- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/provas-fisicas-banda` · **Worktrees**: nenhum
-- **Demanda**: dono: "Seguimos aqui com os itens 4 e 5" — item 5 (provas no Android físico: cofre real/Keystore e backup/restauração; câmera/LAN conforme o que o aparelho permitir) e item 4 (recontar e limpar as chaves ARB sem uso, depois de a sessão `biblioteca-filtros` sair dos ARBs).
-- **Paths sob edição**: `apps/kentron_app/integration_test/` (novos testes de cofre/backup), `packages/core_l10n/lib/l10n/*.arb` (item 4, só depois do merge de `biblioteca-filtros`), `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`.
-- **Status**: em andamento · **PRs**: nenhum.
-
 ## 🟢 Concluído recentemente
+
+### opencode/provas-fisicas-banda — itens 4 e 5: provas físicas (Keystore, backup/restauração) e limpeza de ARB sem uso
+- **Início**: 2026-12-19 21:16 (UTC) · **Última atualização**: 2026-12-19 21:30 (UTC)
+- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/provas-fisicas-banda` (integrada e removida) · **Worktrees**: nenhum
+- **Demanda**: dono: "Seguimos aqui com os itens 4 e 5" — item 5 (provas no Android físico: cofre real/Keystore, backup/restauração, LAN) e item 4 (limpar chaves ARB sem uso, superando o "manter por ora" de 2026-12-13).
+- **Entregue**: `0f97e36` — `integration_test/cofre_da_banda_plataforma_test.dart` e `integration_test/backup_restauracao_plataforma_test.dart` passaram no motorola edge 50 neo (Android 16/API 36) e no simulador iPhone 18 Pro (iOS 27.2). `mesh_duas_pontas_test` com o app nas duas pontas na mesma Wi-Fi /24 (Android físico líder × macOS seguidor, `VIA=unicast`, `SEGUNDOS=150`, `JANELA=5`): mudanças 22,3/15,6/9,5 ms (p95 22,3 ms), RTT p95 22,9 ms, 5/5 periódicos. `7d309e8` — 57 chaves ARB sem uso removidas de pt/en/es (835 restantes), 5 overrides em `app_pt_PT.arb`, 2 em `app_es_ES.arb`, sem metadados `@` órfãos. `21d844c` — PENDING/CONCLUSION/CHANGELOG/ROADMAP/ADR-0035/ADR-0037/E-006. App **1069 verdes (6 pulados)**; analyze, `check_arb`, `verificar_l10n --tudo`, refs e documentation check limpos. Dispositivos encerrados, app ausente do celular e proxy adb removido.
+- **Aberto**: câmera lendo o QR (operação humana), Keychain real em iPhone físico (fora por decisão do dono: iOS só simulador), dois celulares e Wi-Fi com isolamento (S8), Bluetooth (S7), revisão nativa; itens 2 e 3 seguem com o Claude.
+- **Status**: concluído · **PRs**: nenhum.
 
 ### agente/biblioteca-filtros — E-005 delta (a): filtros por tom, compasso e BPM na Biblioteca
 - **Início**: 2026-12-19 21:09 (UTC) · **Última atualização**: 2026-12-19 21:19 (UTC)
