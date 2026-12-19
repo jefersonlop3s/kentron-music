@@ -27,14 +27,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### agente/compasso-declaradas — músicas com compasso declarado confrontadas com o motor atual
-- **Início**: 2026-12-19 02:59 (UTC) · **Última atualização**: 2026-12-19 02:59 (UTC)
-- **Repositórios**: app-music · **Branches**: `claude/compasso-declaradas` · **Worktrees**: `.claude/worktrees/compasso-declaradas`
-- **Demanda**: dono: validar as músicas já demarcadas (EstudoMetro, GabaritoBennett, hinos declarados), pesquisar o compasso das que não se sabe e confrontar com o motor atual; tabelar e dar pareceres. Só medição e documento: nenhum código de motor.
-- **Paths sob edição**: `docs/insights/2026-12-19-compasso-declarado-contra-o-motor-atual.md` (novo), `docs/PENDING.md` (linhas do compasso), `CHANGELOG.md`, `docs/CONCLUSION.md`.
-- **Status**: em andamento · **PRs**: nenhum; nada será enviado ao remote sem autorização nova.
-
 ## 🟢 Concluído recentemente
+
+### agente/compasso-declaradas — músicas com compasso declarado confrontadas com o motor atual
+- **Início**: 2026-12-19 02:59 (UTC) · **Última atualização**: 2026-12-19 03:01 (UTC)
+- **Repositórios**: app-music (`main` na integração `3e2e5aa`) · **Branches**: `claude/compasso-declaradas` (integrada por fast-forward e removida) · **Worktrees**: nenhum
+- **Entregue**: insight `docs/insights/2026-12-19-compasso-declarado-contra-o-motor-atual.md` (tabela de 29 músicas, pesquisa, pareceres) + PENDING/CHANGELOG/CONCLUSION. Só medição; `mir_engine` intocado.
+- **Aberto / próximo**: o dono adjudicar os 7 hinos em disputa; corrigir o rótulo de `Delilah`; A/B de usar a grade no cartão (decisão de motor). **Nada foi enviado ao remote.**
+- **Status**: concluído · **PRs**: nenhum.
 
 ### opencode/calibracao-detalhe-nylon — Iteração de calibração do detalhe nylon×aço (CONCLUÍDO)
 - **Início**: 2026-12-19 00:50 (UTC) · **Última atualização**: 2026-12-19 02:40 (UTC)
