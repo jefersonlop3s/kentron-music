@@ -27,14 +27,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### agente/compasso-gabarito-hinos — gabarito 3/4 de 4 hinos declarado pelo dono, na tabela do motor
-- **Início**: 2026-12-19 03:14 (UTC) · **Última atualização**: 2026-12-19 03:14 (UTC)
-- **Repositórios**: app-music · **Branches**: `claude/compasso-gabarito-hinos` · **Worktrees**: `.claude/worktrees/compasso-gabarito-hinos`
-- **Demanda**: dono confirmou com certeza que Firmeza, Sossegai, Morri na cruz por ti e Em Fervente Oração são 3/4; registrar e refazer a comparação cartão × grade. Só documento.
-- **Paths sob edição**: `docs/insights/2026-12-19-compasso-declarado-contra-o-motor-atual.md`, `docs/PENDING.md`, `CHANGELOG.md`, `docs/CONCLUSION.md`.
-- **Status**: em andamento · **PRs**: nenhum; nada será enviado ao remote sem autorização nova.
-
 ## 🟢 Concluído recentemente
+
+### agente/compasso-gabarito-hinos — gabarito 3/4 de 4 hinos declarado pelo dono, na tabela do motor
+- **Início**: 2026-12-19 03:14 (UTC) · **Última atualização**: 2026-12-19 03:15 (UTC)
+- **Repositórios**: app-music (`main` local) · **Branches**: `claude/compasso-gabarito-hinos` (integrada e removida) · **Worktrees**: nenhum
+- **Entregue**: Firmeza, Sossegai, Morri na cruz por ti e Em Fervente Oração (3/4, declarados pelo dono) no insight, PENDING, CHANGELOG e CONCLUSION; cartão 18/25 × grade 22/25. Só documento.
+- **Aberto**: gabarito de Teu Povo, Ele Vem e Ele Vem Pra Te Salvar; rótulo de Delilah; A/B da grade no cartão (decisão de motor). **Nada enviado ao remote.**
+- **Status**: concluído · **PRs**: nenhum.
 
 ### agente/compasso-declaradas — músicas com compasso declarado confrontadas com o motor atual
 - **Início**: 2026-12-19 02:59 (UTC) · **Última atualização**: 2026-12-19 03:01 (UTC)
