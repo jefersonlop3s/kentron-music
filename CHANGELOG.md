@@ -1,4 +1,8 @@
 # Changelog
+## [medida] Escuta da fila do compasso: a troca da grade no cartão está refutada (2026-12-19)
+
+O dono ouviu as 36 faixas abertas da fila de desacordo entre o cartão e a grade rítmica. Com o gabarito anterior são 63 faixas (`docs/insights/2026-12-19-compasso-gabarito-do-dono.tsv`), cruzadas por `tools/cruzar_gabarito_compasso.py`: onde as duas leituras discordam, o cartão acerta a família em 26 e a grade em 9; trocar a família do cartão pela da grade tem 15 ganhos e 28 perdas (saldo −13). O parecer anterior, que favorecia a grade com 27 músicas, está corrigido nos dois insights. `Ousado Amor` fica sem gabarito único (binário e depois ternário). `mir_engine` intocado.
+
 ## [feat] Cruzamento das respostas do dono com o motor, prévia no Android e teste de ponte sob carga (2026-12-19)
 
 `tools/cruzar_gabarito_compasso.py` (com `--autoteste`: seis entradas inválidas e duas mutações) lê as respostas do dono para a fila de escuta e o gabarito já dito, e imprime o acerto de família do cartão e da grade, o do nome e as listas de ganhos e perdas de usar a grade no cartão; não decide a troca. Com o gabarito de hoje reproduz a contagem à mão (cartão 19/28, grade 23/28). Fila aberta de 36 faixas e gabarito consolidado em TSV. O teste de integração da prévia passou também no emulador Android (arm64-v8a). `score_bridge_test` ganhou limite de 90 s: sob a suíte inteira com 20 processos de carga estourava os 30 s em 3 de 3 rodadas e passou em 2 de 2 depois. `mir_engine` intocado.

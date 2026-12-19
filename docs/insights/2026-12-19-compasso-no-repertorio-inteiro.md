@@ -19,11 +19,11 @@
 
 ## O que o dono já adjudicou dentro do desacordo
 
-Das 41 faixas em desacordo, cinco têm gabarito do dono: a **grade acerta em 3** (`Em Fervente Oração` do Gerson Rufino, `Sossegai`, `Senhor Formoso És - Ele é Exaltado`) e o **cartão em 2** (`Desde os confins da terra`; `Em Fervente Oração` da Julia Vitória, que o cartão lê como 3/4 · 6/8). Cinco é pouco para dizer qual é melhor, mas o sentido combina com o resto: **a grade ganha onde o cartão lê binário uma música ternária (31 casos nesta lista) e o cartão ganha onde a grade lê 4 numa ternária** (10 casos).
+Das 41 faixas em desacordo, cinco têm gabarito do dono: a **grade acerta em 3** (`Em Fervente Oração` do Gerson Rufino, `Sossegai`, `Senhor Formoso És - Ele é Exaltado`) e o **cartão em 2** (`Desde os confins da terra`; `Em Fervente Oração` da Julia Vitória, que o cartão lê como 3/4 · 6/8). Cinco era pouco para dizer qual é melhor, e eu li o sentido deles como "a grade ganha onde o cartão lê binário uma música ternária". **Isso estava errado:** com as 35 respostas seguintes do dono (seção "Resultado da escuta da fila"), o cartão acerta em 26 e a grade em 9 neste desacordo.
 
 ## Fila de escuta
 
-Cada linha abaixo é uma faixa em que o motor se contradiz. **Escutar essas 41 é o que mais reduz a dúvida**, mais que qualquer ajuste de motor: cada resposta do dono vira gabarito e desempata o A/B de usar a grade no cartão. Em negrito, o que o dono já disse.
+*(A fila abaixo foi toda ouvida em 2026-12-19; as respostas estão no TSV do gabarito e a leitura na seção "Resultado da escuta".)* Cada linha abaixo é uma faixa em que o motor se contradiz. **Escutar essas 41 é o que mais reduz a dúvida**, mais que qualquer ajuste de motor: cada resposta do dono vira gabarito e desempata o A/B de usar a grade no cartão. Em negrito, o que o dono já disse.
 
 ### Cartão binário × grade ternária (31)
 
@@ -76,25 +76,43 @@ Cada linha abaixo é uma faixa em que o motor se contradiz. **Escutar essas 41 �
 | Primeira Essência (Ao Vivo) [7gooZ0RZLcY] | 3/4 (ambíguo) | 4 |  |
 | Tudo Entregarei [elxxbEoBxRE] | 3/4 (ambíguo) | 4 |  |
 
-## Como fechar a fila (ferramenta pronta)
+## Resultado da escuta da fila (2026-12-19): a grade perde
 
-A fila **ainda aberta** tem 36 faixas (as 41 menos as 5 que o dono já adjudicou), em `2026-12-19-compasso-fila-de-escuta.tsv`: colunas `id`, `faixa`, `cartao`, `grade`, `resposta`. Quem ouvir preenche `resposta` com `3/4`, `6/8`, `4/4`, `2/4` ou `12/8` (`3/4|6/8` aceita as duas, para faixa ambígua de propósito); linha em branco = ainda não ouvida. O gabarito já dito pelo dono (28 gravações, com a fonte de cada uma) está em `2026-12-19-compasso-gabarito-do-dono.tsv`.
+O dono ouviu a fila e respondeu as 36 faixas abertas (35 com um compasso só; `Ousado Amor` ele descreveu como "4/4 e/ou 6/8", binário no começo e ternário a partir dos 4 minutos, que mistura famílias e fica fora da conta). Com o gabarito já dito, são **63 faixas**, cruzadas por `tools/cruzar_gabarito_compasso.py`:
 
-`tools/cruzar_gabarito_compasso.py` junta os dois arquivos aos relatórios `mir --json` e imprime: acerto de família do cartão e da grade, acerto do nome, e a lista de **ganhos** (a grade acerta e o cartão não) e **perdas** (o cartão acerta e a grade não) de trocar a família do cartão pela da grade. Com o gabarito de hoje (sem a fila) o resultado é: cartão 19/28, grade 23/28, 6 ganhos e 2 perdas. A ferramenta não decide a troca; a regra do dono (não regredir o que já acerta) é lida na lista de perdas.
+| onde o motor discorda (35 faixas) | o dono ouviu | quem acerta a família |
+|---|---|---|
+| cartão **binário** × grade **ternária** (27) | 4/4 em 23, 2/4 em 1, 6/8 em 3 | **cartão em 24**, grade em 3 |
+| cartão **ternário** × grade **binária** (8) | 4/4 em 6, 6/8 em 2 | **grade em 6**, cartão em 2 |
+| total | | **cartão 26, grade 9** |
+
+No conjunto todo (63), a família está certa no cartão em 45 (71%) e na grade em 32 (51%); o nome do cartão acerta em 24 e só oferece a certa entre as alternativas em 8. **Trocar a família do cartão pela da grade tem 15 ganhos e 28 perdas (saldo −13)** e regride faixas que hoje acertam. A tabela de 27 músicas (grade 23/27, saldo +5) que parecia favorecer a grade vinha de um conjunto montado só com músicas de gabarito ternário já conhecido: provavelmente por viés de seleção (hipótese minha, não medida): eram músicas que o dono declarou por serem ternárias, o que favorece quem lê ternário. Eu li aquilo como sinal a favor da grade; **a fila, que não foi escolhida por mim, o desfez**.
+
+Duas leituras do que o motor erra, só com o que foi ouvido:
+- **a grade lê 3 ou 6 batidas em muita música que o dono ouve em binário** (24 de 27 faixas neste lado: 23 em 4/4 e 1 em 2/4): a "ternária" da grade não é confiável como desempate sozinha;
+- **o cartão lê ternário em 6 faixas que o dono ouve em 4/4** (Amigo de Deus, Caia Fogo, Cantai louvores, Exaltai, Primeira Essência, Tudo Entregarei), todas com "3/4 (ambíguo)"; a grade, binária, acerta ali.
+
+**Limites:** as 63 não são uma amostra do repertório: 35 delas são, por construção, faixas em que o motor se contradiz, então "cartão 71%" não é taxa de acerto do repertório; só vale a comparação cartão × grade **dentro do desacordo**. Um único ouvinte (o dono), sem segunda anotação. `Amigo de Deus` tem acordes no contratempo do "e", e o dono respondeu 4/4.
+
+O que isto autoriza e não autoriza: **a troca pura da família do cartão pela da grade está refutada** com este conjunto; não autoriza, por si, mexer no motor para outra regra (por exemplo usar a grade só para confirmar um ternário do cartão, ou rebaixar o "3/4 (ambíguo)" quando a grade é binária: 6 de 8 casos, mas 8 é pouco para um limiar). Qualquer regra nova é decisão de motor, com A/B no golden e nestas 63, sem perder nenhum acerto atual.
+
+## Como cruzar novas respostas (ferramenta pronta)
+
+`tools/cruzar_gabarito_compasso.py` junta respostas em TSV (colunas `id` e `resposta`; `3/4|6/8` aceita as duas da mesma família; vazio = não ouvida) ao cartão e à grade dos relatórios `mir --json` e imprime o acerto de família, o do nome e as listas de **ganhos** e **perdas** da troca; não decide nada. O gabarito completo, com a fonte de cada resposta, está em `2026-12-19-compasso-gabarito-do-dono.tsv`; a fila aberta tem hoje 1 faixa (`Ousado Amor`).
 
 ```bash
 python3 tools/cruzar_gabarito_compasso.py --autoteste
 python3 tools/cruzar_gabarito_compasso.py --relatorios <rel> [--relatorios <rel2>] --indice <indice.json> \
-    --respostas docs/insights/2026-12-19-compasso-gabarito-do-dono.tsv --respostas <fila-preenchida.tsv>
+    --respostas docs/insights/2026-12-19-compasso-gabarito-do-dono.tsv [--respostas <novas.tsv>] [--modelo fila.tsv]
 ```
 
-A coluna `id` aceita o id do relatório ou um trecho do caminho/nome (`[547QSsNZSuE]`, `EstudoMetro/billie-jean`); trecho que não acha ou que acha mais de uma faixa, resposta inválida e duas respostas diferentes para a mesma faixa param a ferramenta com o motivo. Os relatórios e o índice vêm de `mir <audio> --json` sobre `~/Music/Repertorio`, `~/Music/EstudoMetro` e `~/Music/GabaritoBennett` (o gerador usado fica fora do repositório; a identidade da faixa é o caminho do áudio).
+A coluna `id` aceita o id do relatório ou um trecho do caminho/nome (`[547QSsNZSuE]`); trecho que não acha ou que acha mais de uma faixa, resposta inválida e duas respostas diferentes para a mesma faixa param a ferramenta. Os relatórios e o índice vêm de `mir <audio> --json` sobre `~/Music/Repertorio`, `~/Music/EstudoMetro` e `~/Music/GabaritoBennett` (o gerador fica fora do repositório; a identidade da faixa é o caminho do áudio).
 
 ## Pareceres
 
-1. **O cartão lê binário em 88% do repertório e a grade em 76%.** Num acervo de louvor, onde 6/8 e 3/4 são comuns, as 19 faixas ternárias a mais da grade são o sinal de que o cartão perde ternários (2 batidas = o pulso pontuado do 6/8; 4/4 por oitava). Não prova, mas aponta o A/B de amanhã.
+1. **O cartão lê binário em 88% do repertório e a grade em 76%.** Num acervo de louvor, onde 6/8 e 3/4 são comuns, as 19 faixas ternárias a mais da grade são o sinal de que o cartão perde ternários (2 batidas = o pulso pontuado do 6/8; 4/4 por oitava). Não provava, e a escuta mostrou o contrário: a grade lê ternário em 24 faixas que o dono ouve em binário (23 em 4/4, 1 em 2/4).
 2. **Nada aqui autoriza mudar o motor.** Sem gabarito, a taxa de cada leitura não diz qual acerta. A saída útil é a fila: 41 faixas para o dono ouvir e dizer 3/4, 6/8 ou 4/4.
-3. **Para o A/B:** com as respostas da fila, o conjunto com gabarito passa de 27 para até 63 (cinco da fila já estão nos 27); a regra "não perder nenhum acerto atual" passa a valer com repertório real, e não só com o Harmonix (quase todo 4/4).
+3. **Para o A/B:** com as respostas da fila, o conjunto com gabarito passou de 27 para 63 (cinco da fila já estavam nos 27). O resultado está na seção "Resultado da escuta da fila": a troca pura da grade no cartão regride (saldo −13).
 
 ## Limites
 
