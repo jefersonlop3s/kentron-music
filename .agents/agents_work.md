@@ -27,6 +27,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### opencode/validacao-fisica-importador-xlsx — importador `.xlsx` validado no aparelho físico (motorola edge 50 neo, Android 16)
+- **Início**: 2026-12-19 18:38 (UTC) · **Última atualização**: 2026-12-19 18:38 (UTC)
+- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/validacao-fisica-importador-xlsx` · **Worktrees**: nenhum
+- **Demanda**: dono disponibilizou o smartphone com depuração sem fio; validar a importação do export `.xlsx` no aparelho físico (leitura, prévia, confirmação e gravação com a ponte Rust real).
+- **Paths sob edição**: `apps/kentron_app/integration_test/importar_export_plataforma_test.dart`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`, `.agents/agents_work.md`.
+- **Status**: em andamento · **PRs**: nenhum.
+
 ## 🟢 Concluído recentemente
 
 ### agente/compasso-por-compasso-ferramenta — experimento por compasso: ferramenta, etapa 0 no Harmonix e etapas 1 e 2
