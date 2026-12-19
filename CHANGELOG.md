@@ -1,4 +1,8 @@
 # Changelog
+## [docs] Desenho do experimento por compasso: leituras do cartão e da grade em disputa pelos ataques de bumbo e caixa (2026-12-19)
+
+Desenho (sem código) da versão por compasso do experimento da subdivisão, com a checagem de premissa que o motivou: o rastreador de pulso (`tempo.batidas_s`) marca algo próximo de uma colcheia, com intervalo mediano de 0,30 a 0,36 s em 3/4, 4/4 e 6/8 por igual, e a razão da grade para ele varia de 1,0 a 2,8 por faixa; o experimento anterior media, portanto, a fase dentro da colcheia. O desenho coloca `H_c` (cartão) contra `H_g` (grade), com encaixe e acento medidos em fração do compasso, calibração por nula, etapa 0 de validação dos modelos e do detector no Harmonix e critério de aceite fixado antes. `mir_engine` intocado.
+
 ## [medida] Subdivisão dos ataques como desempate entre cartão e grade: nenhuma característica aceita (2026-12-19)
 
 `tools/experimento_subdivisao_compasso.py` (com `--autoteste`: sinais, limiar, validação cruzada sem otimismo, perda que bloqueia o aceite e três mutações) testa a ideia do dono, fora do motor: comparar o "e" binário com a tercina nos ataques de bumbo e caixa, com protocolo escrito antes, validação cruzada por artista e holdout no Harmonix (26 faixas). Nenhuma das cinco características passou no critério (acerto maior que o do cartão com intervalo acima de zero e nenhuma perda); a melhor tem AUC 0,77 a 0,79 mas não vira regra, e "sempre binário" acerta 30 de 43 no desacordo. `mir_engine` intocado.
