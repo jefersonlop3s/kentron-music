@@ -29,6 +29,15 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🟢 Concluído recentemente
 
+### opencode/calibracao-detalhe-nylon — Iteração de calibração do detalhe nylon×aço (CONCLUÍDO)
+- **Início**: 2026-12-19 00:50 (UTC) · **Última atualização**: 2026-12-19 02:40 (UTC)
+- **Repositórios**: app-music (`main` = `8dacbd3`) · **Branches**: `opencode/calibracao-detalhe-nylon` (fast-forward e removida) · **Worktrees**: nenhum
+- **Demanda**: dono: prosseguir na calibração; se chegar numa calibração boa, sem falsos positivos principalmente, pode repensar o modelo.
+- **Entregue**: `8dacbd3` iteração documentada no insight de validação e em E-002/ROADMAP/PENDING/CHANGELOG/CONCLUSION. Testados detalhe binário aço×nylon (RF/ET/GB/HGB, 50/55 features, agregações mean/median/quantis/logit, OOF por grupo em 5 partições independentes). GB 200/depth3/lr0.05 + p25: 28/30 nylon e 0/57 FP em aço no limiar 0,45 na partição ordenada (Ana externo 9/15), mas em outras partições grupos curtos de aço (49_63, 30_37, 32_39, 34_41, 36_43; 13–20 notas) sobem a 0,46–0,71 → 1–4 FP; zero FP em todas as partições exige ~0,706 (16–19/30, Ana 4/15). Regra ≥20 notas + 0,50: 0 FP nas 5 partições, 22–25/30 OOF, Ana 7/15 (empata com o atual). ONNX atual 0,45→0,38 daria 24/30 e Ana 9/15 com 0 FP nos 57 aço observados (máx. 0,339 nas 16 capturas externas; margem 0,041), mas evidência externa de aço é só 16 capturas — limiar 0,45 e assets mantidos.
+- **Validação**: scripts/resultados externos em `~/Music/kentron-amostras/candidato-nylon/calibracao-detalhe/`; `verificar_refs`, `documentation.py check` e pre-push verdes.
+- **Aberto / decisão do dono**: manter 0,45 (recomendado com o material atual) ou aceitar explicitamente o risco da calibração 0,38 / providenciar mais gravações externas de aço; modelo/asset não trocados.
+- **Status**: concluído · **PRs**: nenhum.
+
 ### agente/compasso-fechamento — fechar o que sobrou do compasso (medição de 2 batidas, 2/4·5/4·12/8, click, leitor do registro, wasm, ficha de revisão nativa)
 - **Início**: 2026-12-19 02:16 (UTC) · **Última atualização**: 2026-12-19 02:39 (UTC)
 - **Repositórios**: app-music (`main` = `8248958`) · **Branches**: `claude/compasso-fechamento` (integrada por fast-forward e removida) · **Worktrees**: nenhum
