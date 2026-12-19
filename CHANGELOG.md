@@ -1,4 +1,13 @@
 # Changelog
+
+## [feat] Provas físicas da banda no Android físico: Keystore real, backup/restauração reais e LAN real Android × macOS (2026-12-19)
+
+Dois testes de integração novos passaram no motorola edge 50 neo (Android 16/API 36) e no simulador iPhone 18 Pro (iOS 27.2): `cofre_da_banda_plataforma_test.dart` exercita o `FlutterSecureStorage` real (grava 64 bytes, lê de outra instância, sobrescreve, apaga) e `backup_restauracao_plataforma_test.dart` gera `.zip` no disco do app, restaura num diretório novo com histórico de revisões e exercita conflito sem "substituir". Na LAN real (mesma Wi-Fi /24, `VIA=unicast`), `mesh_duas_pontas_test.dart` com o app nas duas pontas — Android físico líder × macOS seguidor — passou: mudanças em 22,3 / 15,6 / 9,5 ms (p95 22,3 ms), RTT p95 22,9 ms, 5/5 periódicos confirmados, 11 estados vistos pelo seguidor. A primeira rodada com `SEGUNDOS=35` falhou por tempo de instalação (~50 s) acima da espera, não por defeito. Limites: câmera lendo o QR, dois celulares, Wi-Fi com isolamento e Bluetooth seguem sem prova; iPhone físico fora por decisão do dono. Nenhum código de produção alterado.
+
+## [refactor] l10n: 57 chaves ARB sem uso removidas (2026-12-19)
+
+Decisão do dono em 2026-12-19 ("Seguimos aqui com os itens 4 e 5"): limpeza imediata, superando o "manter por ora" de 2026-12-13 (que contava 52). Recontagem pela busca textual `\bchave\b` em `apps/kentron_app/lib`, `test`, `integration_test` e `packages/` (sem gerados): 57 das 892 mensagens sem uso. Removidas de `app_pt.arb`, `app_en.arb` e `app_es.arb` (835 mensagens cada), com os 5 overrides de `app_pt_PT.arb` e 2 de `app_es_ES.arb`; `gen-l10n`, `check_arb.py` e `verificar_l10n.py --tudo` ok, `flutter analyze` limpo, app **1069 verdes (6 pulados)**; nenhum gate novo.
+
 ## [feat] Biblioteca: filtros avançados por tom, compasso e BPM (2026-12-19)
 
 O cabeçalho da Biblioteca ganhou um botão de filtro com tom e compasso tirados da própria biblioteca e uma faixa de BPM (vírgula decimal aceita). Obra sem o campo não passa pelo filtro que o usa; a contagem vira "N de M" e o vazio por filtro explica e limpa. O Palco abre com a lista filtrada. Textos em pt, en e es. Ponte e motor intocados.

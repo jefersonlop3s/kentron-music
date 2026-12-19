@@ -221,7 +221,7 @@ As telas de pareamento **passam a depender de C e D** (decisão do dono: P3 e P8
 - **Corrige a fatia D:** o **A-11** não fecha com o servidor só enquanto houver convite ativo, porque o mesmo ouvinte TCP atende a renovação, a saída e a cópia do sucessor dos membros. Segue mitigado.
 - **Provas:** 510 testes no app, 211 numa VM Windows 11, 86 mutações novas (todas pegas), binários montados conferidos, e o pareamento feito pela tela entre o simulador iOS e o emulador Android.
 - **Auditoria** ([relatório](../audit/2026-12-14-telas-e-cofre-da-banda.pdf)): 0 críticos, 0 altos e 0 médios em aberto; A-13, A-5, A-7, C-4 e A-2/A-3 fechados.
-- **Não provado:** aparelho físico com câmera, oito aparelhos, Wi-Fi com ponto de acesso, a sessão de leitura entre dois aparelhos pela tela, o Bluetooth. O Android 17 com `targetSdk` 37 exige `ACCESS_LOCAL_NETWORK`; hoje o alvo é 36.
+- **Não provado:** aparelho físico com câmera, oito aparelhos, Wi-Fi com ponto de acesso, a sessão de leitura entre dois aparelhos pela tela, o Bluetooth. O Android 17 com `targetSdk` 37 exige `ACCESS_LOCAL_NETWORK`; hoje o alvo é 36. **Medido em 2026-12-19:** Keystore real e backup/restauração reais no Android físico (motorola edge 50 neo), e unicast da sessão ao vivo com o app nas duas pontas entre Android físico (líder) e macOS (seguidor) na mesma Wi-Fi (mudanças p95 22,3 ms, 5/5 periódicos); Keychain real do iOS só em simulador (decisão do dono: iPhone físico fora).
 
 ## Resultados do fechamento dos gaps (2026-12-15) — o ouvinte, os nomes e o músico removido
 
