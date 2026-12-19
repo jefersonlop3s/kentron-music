@@ -36,6 +36,15 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🟢 Concluído recentemente
 
+### opencode/validacao-compasso-proposta — Validação da proposta de compasso do Claude (CONCLUÍDO)
+- **Início**: 2026-12-19 00:00 (UTC) · **Última atualização**: 2026-12-19 00:05 (UTC)
+- **Repositórios**: app-music (`main` = `cd666bd`) · **Branches**: `opencode/validacao-compasso-proposta` (fast-forward e removida) · **Worktrees**: nenhum
+- **Demanda**: dono: validar a proposta/pendência trazida pela sessão Claude sobre compasso (alternativas fora do DTO, seletor fixo, correção posterior, labels/calibração, PENDING desatualizado) e dizer se prossegue.
+- **Entregue**: `cd666bd` insight `docs/insights/2026-12-18-validacao-da-proposta-de-compasso-do-claude.md`, CHANGELOG e CONCLUSION. Confirmado que `Leitura.alternativas` existe no motor e é descartada por `CompassoResumo` (`bridge.rs:29`/`:577`), seletor fixo em `audio_import_page.dart:1313`, e `{time}` via `forcar_compasso`/`cifra_com_grade`. Corrigido/limitado: editor já corrige `{time}` textualmente (falta reanálise de obra salva); par motor × músico deve ser capturado antes de forçar; calibração exige margem/confiança numérica; label local é feedback, não gabarito; click de ouvido não é corte pequeno; PENDING `:769`/`:864` desatualizados e `:686`/`:688`/`:894`/`:896` de 2026-11-22 (`:894` parcialmente válido). PENDING deixado para a sessão Claude corrigir.
+- **Validação**: leitura de código/`git blame`/docs (sem rodar app/testes); `verificar_refs`, `documentation.py check` e pre-push verdes.
+- **Aberto**: implementação do corte pequeno (expor `alternativas`, UI, binding/wasm, registro local opt-in) e correção dos itens de PENDING ficam com a sessão Claude, conforme dono; aqui prossegue a validação do material de nylon (E-002).
+- **Status**: concluído · **PRs**: nenhum.
+
 ### opencode/caixa-f5-1 — F5.1: caixa de cifras da âncora persistida em disco (CONCLUÍDO)
 - **Início**: 2026-12-18 23:40 (UTC) · **Última atualização**: 2026-12-18 23:51 (UTC)
 - **Repositórios**: app-music (`main` = `27052b4`) · **Branches**: `opencode/caixa-f5-1`, `opencode/e2e-web-url-clipboard` (fast-forward e removidas) · **Worktrees**: nenhum
