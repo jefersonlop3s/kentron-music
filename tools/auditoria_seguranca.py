@@ -71,7 +71,12 @@ PONTE = RAIZ / "crates/kentron_ffi/src/bridge.rs"
 # Todo módulo que o gerador da ponte lê (`rust_input` do flutter_rust_bridge.yaml) é superfície
 # exposta ao app: o inventário percorre **todos**, não só o `bridge.rs`. O `banda.rs` (pareamento
 # da banda, ADR-0037) entrou em 2026-12-14.
-PONTES = [PONTE, RAIZ / "crates/kentron_ffi/src/banda.rs"]
+PONTES = [
+    PONTE,
+    RAIZ / "crates/kentron_ffi/src/banda.rs",
+    # A anotação pessoal por obra (ADR-0060) recebe `base_dir` e `id`: entra no inventário.
+    RAIZ / "crates/kentron_ffi/src/anotacao.rs",
+]
 OPENLYRICS = RAIZ / "crates/notation_bundle/src/openlyrics.rs"
 
 

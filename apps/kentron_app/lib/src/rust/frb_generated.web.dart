@@ -7,6 +7,7 @@
 // ignore_for_file: argument_type_not_assignable
 
 import 'acervo.dart';
+import 'anotacao.dart';
 import 'banda.dart';
 import 'bridge.dart';
 
@@ -212,6 +213,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   AnaliseSalva dco_decode_analise_salva(dynamic raw);
+
+  @protected
+  AnotacaoDaObra dco_decode_anotacao_da_obra(dynamic raw);
 
   @protected
   AoPedinte dco_decode_ao_pedinte(dynamic raw);
@@ -939,6 +943,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   AnaliseSalva sse_decode_analise_salva(SseDeserializer deserializer);
+
+  @protected
+  AnotacaoDaObra sse_decode_anotacao_da_obra(SseDeserializer deserializer);
 
   @protected
   AoPedinte sse_decode_ao_pedinte(SseDeserializer deserializer);
@@ -1826,6 +1833,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_analise_salva(AnaliseSalva self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_anotacao_da_obra(
+    AnotacaoDaObra self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_ao_pedinte(AoPedinte self, SseSerializer serializer);
