@@ -191,7 +191,12 @@ Esse material é **decisivo**, e por três razões que **nenhum** material anter
 > limiar 0,45); regra conservadora (≥20 notas, limiar 0,50) empata o atual
 > (0 FP nas 5 partições, 22–25/30 OOF, Ana 7/15). Sensibilidade do ONNX atual:
 > 0,45→0,38 melhora Ana 7→9/15 com 0 FP nos 57 aço observados, mas só 16
-> capturas externas — mantido 0,45 até decisão do dono/mais aço externo. Ver
+> capturas externas — mantido 0,45 até decisão do dono/mais aço externo.
+> **Notas de aço Yamaha (2026-12-19):** 1.919 notas extraídas de 41 gravações
+> Yamaha; treinar com cortes de aço piorou o limiar (0,765×0,706) e treinar com
+> onsets no contexto do original melhorou o máximo (0,493) mas derrubou a Ana
+> externa (4/15×9/15 em 0,45); nenhuma combinação com pesos 0,1–2,0 venceu a
+> base. Ver
 > [notas de nylon](../insights/2026-12-18-notas-nylon-extraidas.md) e
 > [validação nos originais](../insights/2026-12-18-validacao-do-retreino-nylon-nos-arquivos-originais.md).
 
