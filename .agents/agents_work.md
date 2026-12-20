@@ -27,6 +27,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### opencode/etapas-opcionais-e-ort — fluxo avança sem separar stems; runtime ONNX único por processo
+- **Início**: 2026-12-20 17:12 (UTC) · **Última atualização**: 2026-12-20 17:12 (UTC)
+- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/etapas-opcionais-e-ort` · **Worktrees**: nenhum
+- **Demanda**: dono: *"O Android possui gerenciamento de memória muito bom.. por que não utilizamos isso a nosso favor? Detalhe... Não separar a stem não deveria ser problema para avançar nas etapas .. por que estamos barrando e não conseguimos avançar na etapa de cifrar?"* — a tela de 2/5 exige stems+grupos para avançar e mostra erro do runtime ONNX após "Identificar instrumento".
+- **Paths sob edição**: `apps/kentron_app/lib/src/stage/audio_import_page.dart`, `test/audio_import_etapas_test.dart`, `crates/mir_engine/src/{onnx.rs,lib.rs,identidade_descritor.rs,stems_onnx.rs,pitch_polifonico.rs}`, docs.
+- **Status**: em andamento · **PRs**: nenhum.
+
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-20 02:10 (UTC)
 - **Repositórios**: app-music (`main` local) · **Branches**: `opencode/e2e-banda-5` · **Worktrees**: nenhum
