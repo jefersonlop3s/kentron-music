@@ -27,13 +27,6 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### opencode/feedback-dono-2026-12-20 — textura fora da tela, rótulos neutros, cifra em revisão, editor por toque/JSON, alinhamento cifra×letra e envio de stems
-- **Início**: 2026-12-20 18:44 (UTC) · **Última atualização**: 2026-12-20 18:44 (UTC)
-- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/feedback-dono-2026-12-20` · **Worktrees**: nenhum
-- **Demanda**: dono: *"Prossiga, é prioridade"* sobre o lote de feedback de 2026-12-20 — remover textura por trecho da tela diária, rótulos de seção sem afirmar heurística (LLM após letra+cifra), opção "em revisão" para avançar sem confirmar (marcando na biblioteca e na banda), editor de cifra amigável por toque (12 maiores/12 menores + dissonâncias, alterar/remover) + ver/editar JSON, investigar acordes faltando/desalinhados na cifra×letra, e envio de stems do PC à banda/dispositivo pareado por Wi‑Fi.
-- **Paths sob edição**: `apps/kentron_app/lib/src/stage/{audio_import_page.dart,editor_de_cifra.dart,library_page.dart,sheet*,cifra*,banda*,enviar_a_banda.dart}`, `crates/mir_engine/src/{sheet.rs,lyrics.rs}`, `crates/kentron_ffi/src/bridge.rs`, `packages/core_l10n/lib/l10n/app_{pt,en,es}.arb`, testes e docs.
-- **Status**: em andamento · **PRs**: nenhum.
-
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-20 02:10 (UTC)
 - **Repositórios**: app-music (`main` local) · **Branches**: `opencode/e2e-banda-5` · **Worktrees**: nenhum
@@ -50,6 +43,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: aguardando início (repasse do dono) · **PRs**: nenhum.
 
 ## 🟢 Concluído recentemente
+
+### opencode/feedback-dono-2026-12-20 — textura fora da tela, rótulos neutros, cifra em revisão, editor por toque/JSON, alinhamento cifra×letra e envio de stems
+- **Início**: 2026-12-20 18:44 (UTC) · **Última atualização**: 2026-12-20 19:30 (UTC)
+- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/feedback-dono-2026-12-20` (integrada e removida) · **Worktrees**: nenhum
+- **Demanda**: dono: *"Prossiga, é prioridade"* sobre o lote de feedback de 2026-12-20; depois, novo relato do Estudo (*"andamento, loop a b e os acordes percorrendo conforme se toca... manter como está"*; *"a cifra... acordes pulando fora de sincronia... cifra termina a rolagem e a música está em 20 ou 30 segundos"*).
+- **Paths sob edição**: `crates/mir_engine/src/{aderencia.rs,lyrics.rs,sheet.rs}` + fixture, `crates/kentron_ffi/src/bridge.rs` + bindings, `apps/kentron_app/lib/src/stage/{audio_import_page.dart,editor_de_cifra.dart,cifra_editavel.dart,estado_da_cifra.dart,enviar_a_banda.dart,library_page.dart,estudo_guiado.dart}`, ARBs pt/en/es, testes e docs.
+- **Status**: concluído · **PRs**: nenhum (push retido pelo dono).
+- **Concluído**: 2026-12-20. Commits na `main` local: `f66febe1` (alinhamento cifra×letra pelo tempo das palavras, seção neutra), `09f8fae0` (Estudo: LCS+collapse+fallback por tempo, corrige rolagem adiantada), `1d221410` (cifra em revisão, editor por toque/JSON/ChordPro, textura fora da tela, docs). **Provas:** `mir_engine` **330 verdes (3 ignorados)**, `kentron_ffi` **243 (1 ignorado)**, Flutter **1113 verdes (6 pulados)**, `flutter analyze`/`cargo clippy`/`fmt --check`/`check_arb`/`verificar_l10n --tudo`/docs verdes; desktop debug reconstruído e relançado (`scripts/rodar-macos.sh`); APK debug arm64 construído em `apps/kentron_app/build/app/outputs/flutter-apk/app-debug.apk`. **Aberto:** envio de stems por Wi‑Fi aguarda desenho/decisão do dono (PENDING); celular Motorola não estava acessível por `adb` (sem dispositivo listado; `adb connect` expirou), então a instalação `-r` do APK novos ficou pendente — app instalado permanece intacto; rótulos semânticos de seção por LLM registrados no PENDING.
 
 ### opencode/whisper-windows — busca do whisper-cli no Windows (.exe, PATH, instalações comuns)
 - **Início**: 2026-12-20 18:25 (UTC) · **Última atualização**: 2026-12-20 18:30 (UTC)
