@@ -1,5 +1,11 @@
 # Changelog
 
+## [fix] `whisper-cli`: encontra Homebrew/PATH e aceita `whisper_cli` (2026-12-20)
+
+- **fix:** o app não procurava só `/tmp/whisper.cpp/build/bin/whisper-cli`; agora resolve `WHISPER_CLI` → `PATH` → `/opt/homebrew/bin`, `/usr/local/bin` e `/tmp/whisper.cpp/build/bin`, nos nomes `whisper-cli` e `whisper_cli`.
+- **provas:** `flutter analyze` limpo; novos testes do resolvedor e `transcricao_experimental_test`/`audio_import_page_test` verdes.
+- **fila:** envio de stems do PC para a banda/dispositivo pareado por Wi-Fi registrado no PENDING (precisa de protocolo de blocos).
+
 ## [fix] Fluxo avança sem separar stems; ambiente ONNX único por processo (2026-12-20)
 
 - **fluxo:** a etapa 2/5 (Separação) não exige mais stems nem agrupamento para **Continuar**; após a análise, Letra/Cifra/Pronto ficam acessíveis sem separar, e **Ir para o Estudo** aparece sem stems (player na mix completa).

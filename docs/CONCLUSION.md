@@ -1,5 +1,9 @@
 # Conclusões · Kentron Music Hub
 
+## `whisper-cli` encontrado no Homebrew/PATH, aceitando `whisper-cli` e `whisper_cli` (2026-12-20)
+
+**Status:** 🟢 **entregue e provado.** O app procurava só o build antigo `/tmp/whisper.cpp/build/bin/whisper-cli` e dizia “whisper-cli não encontrado” mesmo com o Homebrew instalado (`/opt/homebrew/bin/whisper-cli`). `transcricao_experimental.dart` ganhou `encontrarWhisperCli()`: `WHISPER_CLI` explícito → diretórios do `PATH` → caminhos comuns (`/opt/homebrew/bin`, `/usr/local/bin`, `/tmp/whisper.cpp/build/bin`), nos nomes `whisper-cli` e `whisper_cli`; `whisperDisponivel`, `faltaModeloWhisper` e `transcreverComWhisper` usam o resolvedor. Provas: testes unitários do resolvedor (PATH, fallback do Homebrew, variável explícita, ausência) e `transcricao_experimental_test` + `audio_import_page_test` verdes. **Aberto:** envio dos stems do PC aos aparelhos da banda por Wi-Fi (pedido do dono; item no PENDING, precisa de protocolo de transferência em blocos).
+
 ## Fluxo avança sem separar stems; ambiente ONNX único no processo (2026-12-20)
 
 **Status:** 🟢 **entregue e provado nos testes.** Dois defeitos reais atrás do relato do dono (*"Não separar a stem não deveria ser problema para avançar nas etapas... por que estamos barrando e não conseguimos avançar na etapa de cifrar?"* e o erro *"não foi possível inicializar o runtime do ONNX"*).

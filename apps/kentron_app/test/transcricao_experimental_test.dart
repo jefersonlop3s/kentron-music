@@ -83,6 +83,53 @@ void main() {
     expect(pMinimoDoJsonDoWhisper('{}'), 0.0);
   });
 
+  test('encontra whisper-cli no PATH, whisper_cli e caminhos comuns', () {
+    final bin = <String>{
+      '/opt/homebrew/bin/whisper-cli',
+      '/house/bin/whisper_cli',
+    };
+    expect(
+      encontrarWhisperCli(
+        ambiente: const <String, String>{
+          'PATH': '/usr/bin:/house/bin',
+        },
+        caminhosComuns: const <String>['/opt/homebrew/bin/whisper-cli'],
+        existe: bin.contains,
+      ),
+      '/house/bin/whisper_cli',
+      reason: 'PATH tem prioridade e aceita whisper_cli',
+    );
+    expect(
+      encontrarWhisperCli(
+        ambiente: const <String, String>{'PATH': ''},
+        caminhosComuns: const <String>['/opt/homebrew/bin/whisper-cli'],
+        existe: bin.contains,
+      ),
+      '/opt/homebrew/bin/whisper-cli',
+      reason: 'sem PATH (Finder/dock), cai nos caminhos comuns do Homebrew',
+    );
+    expect(
+      encontrarWhisperCli(
+        ambiente: const <String, String>{
+          'WHISPER_CLI': '/meu/whisper-cli',
+          'PATH': '/usr/bin',
+        },
+        caminhosComuns: const <String>[],
+        existe: (p) => p == '/meu/whisper-cli',
+      ),
+      '/meu/whisper-cli',
+      reason: 'a variável explícita vem primeiro',
+    );
+    expect(
+      encontrarWhisperCli(
+        ambiente: const <String, String>{'PATH': '/usr/bin'},
+        caminhosComuns: const <String>[],
+        existe: (_) => false,
+      ),
+      isNull,
+    );
+  });
+
   test('escolhe o idioma pelo p_min (fake do whisper-cli)', () async {
     if (Platform.isWindows) return; // o fake é um sh; o alvo é Unix
     final dir = Directory.systemTemp.createTempSync('kentron-whisper-teste-');

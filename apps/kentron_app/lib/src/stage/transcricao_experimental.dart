@@ -5,10 +5,62 @@ import 'package:flutter/foundation.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
 
-/// O **`whisper-cli`** do host, no caminho do runbook. O dono constrói o
-/// whisper.cpp **fora do repositório**; o app só o chama quando existe — nada de
-/// modelo é empacotado (F4.3, termo §7.6).
-const String caminhoWhisperPadrao = '/tmp/whisper.cpp/build/bin/whisper-cli';
+/// Os nomes que o binário do whisper.cpp pode ter: o Homebrew instala
+/// `whisper-cli`; builds antigos/aliases usam `whisper_cli`. O app procura os
+/// dois — o nome não pode ser a diferença entre achar e não achar.
+const List<String> nomesDoWhisperCli = <String>['whisper-cli', 'whisper_cli'];
+
+/// Caminhos comuns quando o app é aberto sem o `PATH` do shell (Finder, dock):
+/// Homebrew no Apple Silicon e no Intel, além do build local do runbook.
+const List<String> caminhosComunsDoWhisper = <String>[
+  '/opt/homebrew/bin/whisper-cli',
+  '/usr/local/bin/whisper-cli',
+  '/opt/homebrew/bin/whisper_cli',
+  '/usr/local/bin/whisper_cli',
+  '/tmp/whisper.cpp/build/bin/whisper-cli',
+];
+
+/// Encontra o `whisper-cli` (ou `whisper_cli`) instalado no host.
+///
+/// Ordem: `WHISPER_CLI` explícito → diretórios do `PATH` → caminhos comuns
+/// (Homebrew/build antigo). O app de desktop aberto pelo Finder/dock não herda
+/// o `PATH` do shell; por isso os caminhos comuns entram depois do `PATH` e
+/// antes de desistir. Função pura para os testes provarem os dois sentidos.
+String? encontrarWhisperCli({
+  Map<String, String>? ambiente,
+  List<String>? caminhosComuns,
+  bool Function(String)? existe,
+}) {
+  final env = ambiente ?? Platform.environment;
+  final arquivoExiste =
+      existe ?? (String caminho) => File(caminho).existsSync();
+  final candidatos = <String>[];
+  final direto = env['WHISPER_CLI']?.trim();
+  if (direto != null && direto.isNotEmpty) candidatos.add(direto);
+  final path = env['PATH'] ?? '';
+  final separador = Platform.isWindows ? ';' : ':';
+  for (final pasta in path.split(separador)) {
+    final limpa = pasta.trim();
+    if (limpa.isEmpty) continue;
+    for (final nome in nomesDoWhisperCli) {
+      candidatos.add(
+        limpa.endsWith(Platform.pathSeparator) || limpa.endsWith('/')
+            ? '$limpa$nome'
+            : '$limpa${Platform.pathSeparator}$nome',
+      );
+    }
+  }
+  candidatos.addAll(caminhosComuns ?? caminhosComunsDoWhisper);
+  for (final candidato in candidatos) {
+    if (arquivoExiste(candidato)) return candidato;
+  }
+  return null;
+}
+
+/// O caminho resolvido agora (ou `null` quando nenhum `whisper-cli` está
+/// instalado). Mantido como getter para a tela e o runbook não fixarem um só
+/// caminho.
+String? get caminhoWhisper => encontrarWhisperCli();
 
 /// O modelo do usuário **não é empacotado** (F4.3) e vive na pasta de dados do
 /// app — `~/.kentron/whisper/` no Unix, `%APPDATA%\kentron\whisper` no Windows,
@@ -42,13 +94,16 @@ String? modeloInstaladoNoDisco() {
 /// Antes a checagem só olhava o binário; com o modelo ausente o botão ligava e
 /// estourava em `Exception` no clique. Agora a tela mostra o motivo e oferece o
 /// download.
-bool whisperDisponivel([String? caminhoBinario, String? caminhoModelo]) =>
-    File(caminhoBinario ?? caminhoWhisperPadrao).existsSync() &&
-    File(caminhoModelo ?? caminhoModeloPadrao).existsSync();
+bool whisperDisponivel([String? caminhoBinario, String? caminhoModelo]) {
+  final binario = caminhoBinario ?? encontrarWhisperCli();
+  if (binario == null) return false;
+  return File(binario).existsSync() &&
+      File(caminhoModelo ?? caminhoModeloPadrao).existsSync();
+}
 
 /// Falta só o modelo (o binário está lá) — é o caso que oferece o download.
 bool faltaModeloWhisper() =>
-    File(caminhoWhisperPadrao).existsSync() &&
+    encontrarWhisperCli() != null &&
     !File(caminhoModeloPadrao).existsSync();
 
 /// Monta os argumentos do `whisper-cli` com os caminhos **em forma absoluta**.
@@ -95,7 +150,15 @@ Future<ResultadoTranscricao> transcreverComWhisper(
   String? caminhoWhisper,
   String? caminhoModelo,
 }) async {
-  final binario = File(caminhoWhisper ?? caminhoWhisperPadrao).absolute.path;
+  final resolvido = caminhoWhisper != null
+      ? File(caminhoWhisper).absolute.path
+      : encontrarWhisperCli();
+  if (resolvido == null) {
+    throw Exception(
+      'whisper-cli/whisper_cli não encontrado no PATH nem nos caminhos comuns',
+    );
+  }
+  final binario = resolvido;
   final modelo = File(
     caminhoModelo ?? modeloInstaladoNoDisco() ?? caminhoModeloPadrao,
   ).absolute.path;
