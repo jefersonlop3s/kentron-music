@@ -27,6 +27,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### opencode/linha-baixo-limpa — visualização limpa da linha do baixo (4 notas por linha) a partir da importação
+- **Início**: 2026-12-20 13:41 (UTC) · **Última atualização**: 2026-12-20 13:41 (UTC)
+- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/linha-baixo-limpa` · **Worktrees**: nenhum
+- **Demanda**: continuação da ADR-0062/partitura: *"linha do baixo, talvez não faça sentido mostrar completo também, porém também um botão que leve a essa visualização, limpa, 4 notas por linha ou no beatdown."*
+- **Paths sob edição**: `apps/kentron_app/lib/src/stage/linha_do_baixo_page.dart` (novo), `audio_import_page.dart`, ARBs, testes, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`.
+- **Status**: em andamento · **PRs**: nenhum.
+
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-20 02:10 (UTC)
 - **Repositórios**: app-music (`main` local) · **Branches**: `opencode/e2e-banda-5` · **Worktrees**: nenhum
