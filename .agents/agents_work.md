@@ -27,6 +27,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### opencode/feedback-dono-2026-12-20 — textura fora da tela, rótulos neutros, cifra em revisão, editor por toque/JSON, alinhamento cifra×letra e envio de stems
+- **Início**: 2026-12-20 18:44 (UTC) · **Última atualização**: 2026-12-20 18:44 (UTC)
+- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/feedback-dono-2026-12-20` · **Worktrees**: nenhum
+- **Demanda**: dono: *"Prossiga, é prioridade"* sobre o lote de feedback de 2026-12-20 — remover textura por trecho da tela diária, rótulos de seção sem afirmar heurística (LLM após letra+cifra), opção "em revisão" para avançar sem confirmar (marcando na biblioteca e na banda), editor de cifra amigável por toque (12 maiores/12 menores + dissonâncias, alterar/remover) + ver/editar JSON, investigar acordes faltando/desalinhados na cifra×letra, e envio de stems do PC à banda/dispositivo pareado por Wi‑Fi.
+- **Paths sob edição**: `apps/kentron_app/lib/src/stage/{audio_import_page.dart,editor_de_cifra.dart,library_page.dart,sheet*,cifra*,banda*,enviar_a_banda.dart}`, `crates/mir_engine/src/{sheet.rs,lyrics.rs}`, `crates/kentron_ffi/src/bridge.rs`, `packages/core_l10n/lib/l10n/app_{pt,en,es}.arb`, testes e docs.
+- **Status**: em andamento · **PRs**: nenhum.
+
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-20 02:10 (UTC)
 - **Repositórios**: app-music (`main` local) · **Branches**: `opencode/e2e-banda-5` · **Worktrees**: nenhum
