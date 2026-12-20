@@ -66,7 +66,20 @@ fn extensao_audio(path: &Path) -> Option<String> {
     matches!(ext.as_str(), "mp3" | "m4a" | "flac" | "wav" | "ogg").then_some(ext)
 }
 
-fn varrer(dir: &Path, saida: &mut Vec<PathBuf>) -> Result<(), String> {
+/// Percorre `dir` recursivamente atrás de áudio. Segue link simbólico de pasta (a música do
+/// músico costuma morar atrás de um), mas **cada pasta real é visitada uma vez só**: um link que
+/// volta para um ancestral não reentra (sem isso, dois links assim multiplicavam a varredura
+/// por nível — 5,9 s com dois links, medido — até o limite de links do sistema).
+fn varrer(
+    dir: &Path,
+    saida: &mut Vec<PathBuf>,
+    visitadas: &mut std::collections::HashSet<PathBuf>,
+) -> Result<(), String> {
+    let real =
+        fs::canonicalize(dir).map_err(|e| format!("erro ao resolver {}: {e}", dir.display()))?;
+    if !visitadas.insert(real) {
+        return Ok(());
+    }
     let mut entradas: Vec<PathBuf> = fs::read_dir(dir)
         .map_err(|e| format!("erro ao listar {}: {e}", dir.display()))?
         .filter_map(Result::ok)
@@ -80,7 +93,7 @@ fn varrer(dir: &Path, saida: &mut Vec<PathBuf>) -> Result<(), String> {
     entradas.sort();
     for p in entradas {
         if p.is_dir() {
-            varrer(&p, saida)?;
+            varrer(&p, saida, visitadas)?;
         } else if extensao_audio(&p).is_some() {
             saida.push(p);
         }
@@ -200,7 +213,11 @@ pub fn importar_pasta_de_audios(
     }
     let mut vistos = hashes_da_biblioteca(base)?;
     let mut arquivos = Vec::new();
-    varrer(origem_dir, &mut arquivos)?;
+    varrer(
+        origem_dir,
+        &mut arquivos,
+        &mut std::collections::HashSet::new(),
+    )?;
     let mut resumo = ResumoDaImportacao {
         pasta_padrao: pasta.clone(),
         importadas: 0,
@@ -412,6 +429,28 @@ mod tests {
         )
         .unwrap();
         assert_eq!((r2.importadas, r2.repetidas, r2.copiadas), (0, 1, 0));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn laco_de_link_simbolico_na_origem_nao_derruba_a_importacao() {
+        // Uma pasta que aponta de volta para um ancestral (comum em pastas sincronizadas)
+        // não pode fazer a varredura reentrar nela sem fim nem abortar o lote inteiro.
+        let raiz = Temp::new("laco");
+        let base = raiz.0.join("library");
+        biblioteca_vazia(&base);
+        let origem = raiz.0.join("origem");
+        escrever_mp3(&origem.join("Musica.mp3"), b"conteudo-laco");
+        std::os::unix::fs::symlink(&origem, origem.join("volta")).unwrap();
+        std::os::unix::fs::symlink(&origem, origem.join("volta-2")).unwrap();
+        let r = importar_pasta_de_audios(
+            base.to_string_lossy().into_owned(),
+            origem.to_string_lossy().into_owned(),
+            ModoDeImportacao::Manter,
+        )
+        .expect("o laço não derruba o lote");
+        // Cada pasta real é visitada uma vez: o arquivo aparece uma só vez (nenhuma "repetida").
+        assert_eq!((r.importadas, r.repetidas, r.falhas), (1, 0, 0));
     }
 
     #[test]
