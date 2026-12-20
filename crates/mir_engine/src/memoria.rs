@@ -1,35 +1,39 @@
-//! Memória disponível no aparelho — a guarda que impede a separação de começar
-//! onde ela não cabe (E-005, medido em 2026-12-01).
+//! Memória disponível no aparelho — o **aviso** de memória na separação de
+//! stems (E-005, medido em 2026-12-01; decisão do dono em 2026-12-20).
 //!
 //! O separador custa **~3 GB de *working set*** — é o modelo (janela fixa de
 //! 7,8 s), não o tamanho do arquivo — e no aparelho o pico medido chegou a
-//! ~4 GB. Um celular de 4 GB não sustenta isso: o sistema mata o app **sem
-//! dizer nada**, que é o pior modo de falha. A guarda troca o silêncio por uma
-//! recusa explícita, **antes** de carregar 136 MB de pesos e alocar o modelo.
+//! ~4 GB. O sistema pode matar o app sem dizer nada quando a memória não
+//! alcança; por isso o app **avisa** os números e orienta a liberar memória.
+//!
+//! **A separação não é limitada por este aviso:** o dono decidiu que o
+//! separador pode ser usado mesmo abaixo do requisito recomendado — o usuário
+//! recebe o aviso, mas a execução continua permitida (ADR-0062).
 
-/// O que a separação precisa para rodar localmente.
+/// O requisito **recomendado** da separação local.
 ///
 /// **Medido** (2026-12-01): pico no host ~2,8–3,2 GiB e no aparelho (emulador
-/// Android arm64) ~4,1 GiB de PSS. O requisito é o valor do aparelho com folga
-/// de operação — a decisão do dono foi "sem 4 GB livres, nem começa".
+/// Android arm64) ~4,1 GiB de PSS. É o número do aviso; abaixo dele o app
+/// informa o risco, mas **não bloqueia** a execução (ADR-0062).
 pub const REQUISITO_SEPARACAO_BYTES: u64 = 4 * 1024 * 1024 * 1024;
 
-/// O veredito da guarda, com o motivo — nunca um booleano nu.
+/// O veredito do aviso de memória, com o motivo — nunca um booleano nu.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DiagnosticoMemoria {
     /// O que o sistema disse estar disponível; `None` quando a plataforma não
-    /// informa (desktop, onde a guarda não se aplica).
+    /// informa (desktop, onde o aviso não se aplica).
     pub disponivel_bytes: Option<u64>,
-    /// O requisito da separação local.
+    /// O requisito recomendado da separação local.
     pub requisito_bytes: u64,
-    /// `true` quando a separação pode começar.
+    /// `true` quando a memória atinge o requisito recomendado; **não** é uma
+    /// trava: `false` significa apenas que o aviso deve ser mostrado.
     pub pode: bool,
-    /// Por que não pode — pronto para a tela mostrar.
+    /// Por que está abaixo do recomendado — pronto para a tela mostrar.
     pub motivo: Option<String>,
 }
 
 impl DiagnosticoMemoria {
-    /// A mensagem de recusa, em pt-BR (o app traduz a sua própria).
+    /// O texto de aviso, em pt-BR (o app traduz o seu próprio).
     #[must_use]
     pub fn mensagem(&self) -> Option<String> {
         self.motivo.clone().or_else(|| {
@@ -38,11 +42,11 @@ impl DiagnosticoMemoria {
     }
 }
 
-/// Avalia a guarda a partir do que a plataforma informou.
+/// Avalia o aviso de memória a partir do que a plataforma informou.
 ///
-/// `None` (plataforma sem leitura) **permite** — no desktop não há como saber e
-/// o usuário está no comando; a guarda existe para o aparelho, onde a morte do
-/// processo é silenciosa.
+/// `None` (plataforma sem leitura) não gera aviso — no desktop não há como
+/// saber, e o usuário está no comando. O resultado **não bloqueia** a
+/// separação: quem chama usa `pode`/`motivo` apenas para avisar (ADR-0062).
 #[must_use]
 pub fn avaliar(disponivel_bytes: Option<u64>) -> DiagnosticoMemoria {
     let Some(disponivel) = disponivel_bytes else {
@@ -79,8 +83,8 @@ pub fn avaliar(disponivel_bytes: Option<u64>) -> DiagnosticoMemoria {
 // A **leitura** da memória mora na ponte (`kentron_ffi`), não aqui: o
 // workspace proíbe `unsafe` (`forbid`), e o iOS só expõe a memória disponível
 // por uma função C (`os_proc_available_memory`). O motor fica com a **política**
-// (o requisito e o veredito), que é o que se testa em qualquer plataforma; a
-// ponte lê o sistema e entrega o número a `avaliar`.
+// (o requisito recomendado e o aviso), que é o que se testa em qualquer
+// plataforma; a ponte lê o sistema e entrega o número a `avaliar`.
 
 #[cfg(test)]
 mod tests {
@@ -89,7 +93,7 @@ mod tests {
     const GIB: u64 = 1024 * 1024 * 1024;
 
     #[test]
-    fn com_memoria_suficiente_permite() {
+    fn com_memoria_suficiente_nao_avisa() {
         let d = avaliar(Some(6 * GIB));
         assert!(d.pode);
         assert!(d.motivo.is_none());
@@ -97,28 +101,30 @@ mod tests {
     }
 
     #[test]
-    fn com_menos_que_o_requisito_recusa_e_diz_quanto_falta() {
+    fn abaixo_do_requisito_avisa_com_os_numeros_e_nao_bloqueia() {
         let d = avaliar(Some(3_500 * 1024 * 1024));
-        assert!(!d.pode);
-        let motivo = d.mensagem().expect("recusa tem motivo");
+        assert!(!d.pode, "abaixo do recomendado o aviso é marcado");
+        let motivo = d.mensagem().expect("aviso tem motivo");
         assert!(motivo.contains("agora"), "{motivo}");
         assert!(motivo.contains("4 GB"), "{motivo}");
         assert!(motivo.contains("3.4 GB"), "{motivo}");
         assert!(
             !motivo.contains("não consegue"),
-            "a recusa é do momento, não do aparelho: {motivo}"
+            "o aviso é do momento, não do aparelho: {motivo}"
         );
+        // O aviso não é uma trava: a decisão de tentar é do usuário e a
+        // ponte não consulta `pode` para bloquear (ADR-0062).
     }
 
     #[test]
-    fn exatamente_no_limite_permite() {
-        // O requisito é inclusivo: 4 GB livres é "tem 4 GB".
+    fn exatamente_no_limite_nao_avisa() {
+        // O requisito recomendado é inclusivo: 4 GB livres é "tem 4 GB".
         assert!(avaliar(Some(REQUISITO_SEPARACAO_BYTES)).pode);
         assert!(!avaliar(Some(REQUISITO_SEPARACAO_BYTES - 1)).pode);
     }
 
     #[test]
-    fn sem_leitura_da_plataforma_permite() {
+    fn sem_leitura_da_plataforma_nao_avisa() {
         // Desktop: não há como medir, e o `mir` precisa rodar.
         let d = avaliar(None);
         assert!(d.pode);

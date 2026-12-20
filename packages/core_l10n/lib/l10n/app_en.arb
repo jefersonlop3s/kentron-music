@@ -344,6 +344,7 @@
   "audioImportForaDoTom": "outside the key",
   "audioImportAvancado": "advanced mode",
   "audioImportBassLine": "bass line",
+  "audioImportObterPartitura": "Get sheet music",
   "audioImportTexture": "texture by section",
   "ajustesAcidentes": "Chord accidentals",
   "ajustesAcidentesBemois": "flats (Eb, Ab, Bb)",
@@ -603,7 +604,7 @@
       }
     }
   },
-  "separacaoIncompativelLocal": "Not enough memory right now to separate locally.",
+  "separacaoIncompativelLocal": "Not enough memory right now to separate locally — you can still try.",
   "stemsImportar": "Import stems made on the computer…",
   "stemsImportarDica": "Pick the six WAVs and manifest.json — the check refuses stems from another recording.",
   "stemsImportarFalhou": "Could not import the stems",

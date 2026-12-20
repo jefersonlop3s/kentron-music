@@ -2879,20 +2879,21 @@ where
     Ok(stems_do_diretorio(&diretorio, &hash, false))
 }
 
-/// O veredito da **guarda de memória** para a separação local (E-005).
+/// O **aviso de memória** para a separação local (E-005; ADR-0062).
 ///
 /// O separador custa ~3 GB de *working set* (é o modelo, não o arquivo) e no
-/// aparelho o pico medido é ~4 GB. A guarda existe para **recusar antes** de
-/// carregar pesos e alocar o modelo — o sistema mataria o app sem dizer nada.
+/// aparelho o pico medido é ~4 GB. Este diagnóstico informa os números e
+/// orienta o usuário a liberar memória; ele **não bloqueia** a separação —
+/// decisão do dono em 2026-12-20: o separador avisa, não limita.
 #[derive(Debug, Clone)]
 pub struct MemoriaParaSeparar {
-    /// O que o sistema informa disponível; `None` no desktop (guarda não se aplica).
+    /// O que o sistema informa disponível; `None` no desktop (aviso não se aplica).
     pub disponivel_bytes: Option<u64>,
-    /// O requisito da separação local (4 GB).
+    /// O requisito recomendado da separação local (4 GB).
     pub requisito_bytes: u64,
-    /// `true` quando pode começar.
+    /// `true` quando a memória atinge o requisito recomendado (só informa; não bloqueia).
     pub pode: bool,
-    /// Por que não pode — pronto para a tela mostrar.
+    /// Por que está abaixo do recomendado — pronto para a tela mostrar.
     pub motivo: Option<String>,
 }
 
@@ -2941,10 +2942,10 @@ fn disponivel_bytes_impl() -> Option<u64> {
     None
 }
 
-/// Diz se este aparelho tem memória para separar **antes** de tentar.
+/// Diz se este aparelho está abaixo da memória recomendada para separar.
 ///
-/// A tela usa isto para desligar o botão e explicar; a separação repete a
-/// checagem, porque a tela pode estar desatualizada (outro app consumiu RAM).
+/// A tela usa isto para **avisar** o usuário (e orientar a liberar memória);
+/// não é uma trava: a decisão de tentar continua sendo do usuário (ADR-0062).
 pub fn diagnostico_de_memoria() -> MemoriaParaSeparar {
     let avaliado = mir_engine::memoria::avaliar(disponivel_bytes());
     MemoriaParaSeparar {
@@ -3096,15 +3097,9 @@ fn conferir_pesos(caminho: &std::path::Path) -> Result<(), String> {
 pub fn separar_stems(base_dir: String, caminho: String) -> Result<Stems, String> {
     let pesos = caminho_dos_pesos(&base_dir);
     separar_com_separador(&base_dir, &caminho, |caminho_audio, destino| {
-        // A guarda de memória roda **aqui** (só quem vai separar de verdade):
-        // um *cache hit* não precisa de RAM, e um aparelho sem memória não pode
-        // ser morto pelo sistema por causa de um pedido que já estava pago.
-        let diagnostico = mir_engine::memoria::avaliar(disponivel_bytes());
-        if !diagnostico.pode {
-            return Err(diagnostico
-                .mensagem()
-                .unwrap_or_else(|| "memória insuficiente para separar localmente".to_owned()));
-        }
+        // A memória é **avisada** na tela, mas não bloqueia a separação
+        // (decisão do dono, ADR-0062): quem decide tentar é o usuário.
+        // Um *cache hit* também não paga a leitura dos pesos abaixo.
         // Só quem vai separar de verdade precisa dos pesos: o cache hit não paga
         // a leitura de 130 MB, e a conferência de sha256 fica no mesmo lugar em
         // que o modelo é usado.

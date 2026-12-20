@@ -3,7 +3,7 @@
 **Data:** 2026-12-01
 **Origem:** Prova em dispositivo da E-005 (`instalar o peso → separar`) + medição no host por tamanho de entrada
 **Severidade:** **Bloqueante** para aparelhos com menos de ~4 GB livres — o download e a instalação funcionam; a separação exige muito mais memória do que um celular comum oferece.
-**Status:** **Mitigado e fechado por decisão** (ADR-0028): configuração do `ort` corrigida, **guarda durável de memória** com recusa explícita, e o fallback 6→4 stems **medido e rejeitado**.
+**Status:** **Mitigado e fechado por decisão** (ADR-0028): configuração do `ort` corrigida, **guarda durável de memória** com recusa explícita, e o fallback 6→4 stems **medido e rejeitado**. **Revisado em 2026-12-20 (ADR-0062):** a guarda dura virou **aviso** — o separador de stems não limita mais a execução por memória; o usuário vê os números e decide tentar. O risco de morte silenciosa do processo em aparelhos abaixo do recomendado permanece documentado no aviso.
 
 ---
 

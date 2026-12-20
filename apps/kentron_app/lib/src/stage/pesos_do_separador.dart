@@ -56,9 +56,10 @@ class PesosDoSeparadorErro implements Exception {
 Future<PesosInfo> informacoesDosPesosNaBiblioteca() =>
     informacoesDosPesos(baseDir: bibliotecaDir());
 
-/// A guarda de memória: se o aparelho não tem os ~4 GB livres que a separação
-/// precisa, a tela **desliga** o botão e explica — em vez de o processo ser
-/// morto pelo sistema no meio do modelo (medido em 2026-12-01).
+/// O aviso de memória: se o aparelho está abaixo dos ~4 GB livres
+/// recomendados, a tela **avisa** com os números e orienta a liberar memória —
+/// sem desligar o botão nem impedir a tentativa (ADR-0062; decisão do dono em
+/// 2026-12-20: o separador de stems só avisa, não limita).
 Future<MemoriaParaSeparar> diagnosticoDeMemoriaDoAparelho() =>
     diagnosticoDeMemoria();
 

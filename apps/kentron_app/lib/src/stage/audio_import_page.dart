@@ -8,7 +8,6 @@ import 'package:file_selector/file_selector.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/rust/revisoes.dart';
 import 'package:kentron_app/src/stage/afinacoes.dart';
-import 'package:kentron_app/src/stage/bass_chart.dart';
 import 'package:kentron_app/src/stage/aviso_da_cifra.dart';
 import 'package:kentron_app/src/stage/editor_de_cifra.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
@@ -227,7 +226,7 @@ Future<String?> escolherArquivoDePesos() async {
 Future<PesosInfo> instalarPesoEscolhido(String caminho) =>
     instalarPesosDoArquivo(caminho);
 
-/// A guarda de memória do aparelho (E-005). Função de topo para a tela receber
+/// O aviso de memória do aparelho (E-005; ADR-0062). Função de topo para a tela receber
 /// um dublê nos testes — o default é a leitura real do sistema.
 Future<MemoriaParaSeparar> carregarDiagnosticoDeMemoria() =>
     diagnosticoDeMemoriaDoAparelho();
@@ -456,7 +455,7 @@ class AudioImportPage extends StatefulWidget {
   /// Instala um peso vindo do disco. Default: a ponte (confere o sha256).
   final Future<PesosInfo> Function(String caminho) instalarPesos;
 
-  /// A guarda de memória do aparelho. Default: a ponte (lê o sistema).
+  /// O aviso de memória do aparelho. Default: a ponte (lê o sistema).
   final Future<MemoriaParaSeparar> Function() diagnosticoMemoria;
 
   /// O catálogo de modelos da transcrição. Default: a ponte.
@@ -1294,12 +1293,12 @@ class _AudioImportPageState extends State<AudioImportPage> {
       final memoria = await widget.diagnosticoMemoria();
       if (mounted) setState(() => _memoria = memoria);
     } on Object {
-      // Sem leitura da guarda, não se bloqueia a separação: a ponte repete a
-      // checagem antes de alocar o modelo.
+      // Sem leitura da memória, não se bloqueia a separação: o aviso é só
+      // informativo e o usuário pode tentar (ADR-0062).
     }
   }
 
-  /// Relê a memória: a recusa é do **momento** (apps abertos), não do aparelho.
+  /// Relê a memória: o aviso é do **momento** (apps abertos), não do aparelho.
   Future<void> _verificarMemoria() async {
     try {
       final memoria = await widget.diagnosticoMemoria();
@@ -1347,8 +1346,8 @@ class _AudioImportPageState extends State<AudioImportPage> {
     }
   }
 
-  /// Importa os stems feitos no host (E-005): o caminho para quem a guarda de
-  /// memória recusa ou prefere separar no computador.
+  /// Importa os stems feitos no host (E-005): o caminho alternativo para quem
+  /// prefere separar no computador ou foi avisado da memória baixa.
   Future<void> _importarStems() async {
     final caminho = _caminho;
     if (caminho == null) return;
@@ -1548,10 +1547,9 @@ class _AudioImportPageState extends State<AudioImportPage> {
         ),
         const SizedBox(height: 12),
         OutlinedButton.icon(
-          onPressed:
-              (_separando ||
-                  (_pesos != null && !_pesos!.instalado) ||
-                  (_memoria != null && !_memoria!.pode))
+          // O separador de stems **não** é limitado pela memória: abaixo do
+          // recomendado a tela avisa e o usuário decide tentar (ADR-0062).
+          onPressed: (_separando || (_pesos != null && !_pesos!.instalado))
               ? null
               : () => _separar(_caminho!),
           icon: const Icon(Icons.graphic_eq, size: 18),
@@ -1560,6 +1558,7 @@ class _AudioImportPageState extends State<AudioImportPage> {
         // O aviso é da **separação local**, não do download: o cartão do
         // peso acima continua sempre liberado (baixar 136 MB não precisa de
         // RAM). Ficava lá e o dono leu como "não posso baixar" (2026-12-06).
+        // Abaixo do recomendado é só aviso; o botão acima segue acionável.
         if (_memoria != null && !_memoria!.pode)
           Padding(
             padding: const EdgeInsets.only(top: 8),
@@ -1568,7 +1567,7 @@ class _AudioImportPageState extends State<AudioImportPage> {
               children: <Widget>[
                 Text(
                   l10n.separacaoIncompativelLocal,
-                  style: TextStyle(color: cores.error),
+                  style: TextStyle(color: cores.tertiary),
                 ),
                 if (_memoria!.motivo != null)
                   Text(
@@ -2622,28 +2621,12 @@ class _ResumoDaAnalise extends StatelessWidget {
           ),
         if (resumo.linhaBaixo.isNotEmpty) ...<Widget>[
           const SizedBox(height: 16),
-          KentronSectionTitle(l10n.audioImportBassLine),
-          const SizedBox(height: 4),
-          Text(
-            // as notas na ordem, como o músico lê a linha
-            _resumoDaLinha(resumo),
-            style: estilo.bodySmall,
-          ),
-          const SizedBox(height: 8),
-          BassChart(
-            trechos: <BaixoTrecho>[
-              for (final n in resumo.linhaBaixo)
-                BaixoTrecho(
-                  inicioS: n.inicioS,
-                  fimS: n.fimS,
-                  midi: n.midi,
-                  nota: n.nota,
-                  confianca: n.confianca,
-                  cifra: null,
-                ),
-            ],
-            duracao: Duration(milliseconds: (resumo.duracaoS * 1000).round()),
-            onTap: () {
+          // A linha do baixo (texto + desenho) saiu da tela de análise: um
+          // botão leva à partitura limpa, em compassos, só quando o músico
+          // pede (decisão do dono, 2026-12-20).
+          OutlinedButton.icon(
+            key: const Key('audio-import-obter-partitura'),
+            onPressed: () {
               final partes = partesDaGravacao(
                 metadados: resumo.metadados,
                 caminho: caminho ?? '',
@@ -2657,6 +2640,8 @@ class _ResumoDaAnalise extends StatelessWidget {
                 ),
               );
             },
+            icon: const Icon(Icons.music_note_outlined, size: 18),
+            label: Text(l10n.audioImportObterPartitura),
           ),
         ],
         if (resumo.textura.isNotEmpty) ...<Widget>[
@@ -2717,15 +2702,6 @@ class _TexturaDoTrecho extends StatelessWidget {
       ),
     );
   }
-}
-
-/// As notas da linha do baixo, sem repetir a mesma nota em sequência.
-String _resumoDaLinha(ResumoAnalise resumo) {
-  final notas = <String>[];
-  for (final n in resumo.linhaBaixo) {
-    if (notas.isEmpty || notas.last != n.nota) notas.add(n.nota);
-  }
-  return notas.join(' · ');
 }
 
 /// Uma leitura do motor num cartão pequeno — a "ficha" da gravação.

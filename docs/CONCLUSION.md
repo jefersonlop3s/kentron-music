@@ -1,5 +1,17 @@
 # Conclusões · Kentron Music Hub
 
+## Separador de stems só avisa memória; partitura atrás do botão Obter partitura (ADR-0062, 2026-12-20)
+
+**Status:** 🟢 **entregue e provado nos testes.** Decisão do dono no chat: *"Não podemos limitar o uso do separador de stems, apenas avisar. Onde está descrito e desenhado a partitura, podemos mudar para um botão (Obter partitura), linha do baixo, talvez não faça sentido mostrar completo também, porém também um botão que leve a essa visualização, limpa, 4 notas por linha ou no beatdown."*
+
+**Memória só avisa (substitui parcialmente a ADR-0028).** `mir_engine::memoria` continua medindo a memória disponível contra o requisito recomendado de 4 GiB e montando o motivo com os números; a tela `AudioImportPage` mostra o aviso em cor de alerta, mas **não desliga mais** "Separar stems" (o botão só espera o peso instalado e a separação em curso) e a ponte `separar_stems` deixou de recusar antes de carregar os pesos. O usuário decide tentar; se o `ort` não alocar, o erro aparece como antes. "Verificar de novo" relê a memória e some com o aviso quando libera. ARBs pt/en/es atualizados para dizer que ainda pode tentar.
+
+**Partitura atrás de botão.** O bloco inline da análise — título "linha do baixo", a sequência completa de notas (`_resumoDaLinha`) e o gráfico `BassChart` — saiu da tela de importação; no lugar ficou o botão **"Obter partitura"** (`audio-import-obter-partitura`), que abre a `ScorePage` limpa (partitura/tablatura em compassos; em tela estreita, um compasso por sistema) com o título da gravação. Nada de linha do baixo completa ou dezenas de notas achatadas na tela de análise; o desenho de pauta fica só na visualização dedicada.
+
+**Provas.** `flutter analyze` sem achados; `flutter test test/audio_import_page_test.dart test/audio_import_etapas_test.dart` **77 verdes** (os testes cobrem o botão acionável com memória baixa, o toque chegando à separação, o aviso sumindo após "Verificar de novo", a ausência do texto/desenho inline e "Obter partitura" abrindo a `ScorePage`); `cargo test -p mir_engine memoria` **4**; `cargo test -p kentron_ffi separar_stems` **2**; `check_arb.py` e `verificar_l10n.py --tudo` verdes (só avisos de variantes preexistentes). ADR-0062 aceita, ADR-0028 marcada como substituída parcialmente, ADR-INDEX/PENDING/CHANGELOG atualizados.
+
+**Limite declarado.** A visualização limpa é a `ScorePage` existente (compassos, partitura/tablatura, player); não foi criado um modo literal de "4 notas por linha" nem um "beatdown" separado — a "linha do baixo" completa deixou de ser exibida na análise.
+
 ## Spike S2: instrumento e simulação de sincronia de tempo prontos; medição física é do dono (2026-12-20)
 
 **Status:** 🟡 **o que se faz sem aparelho está feito e provado; o spike só fecha com a medição na rede física.** Pedido do dono: seguir pela R3, abrindo pelo S2.

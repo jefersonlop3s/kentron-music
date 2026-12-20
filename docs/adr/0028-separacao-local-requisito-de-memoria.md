@@ -1,6 +1,6 @@
 # ADR-0028 — Separação local: requisito de memória e recusa explícita
 
-Status: **Aceito** pelo dono em 2026-12-01 (*"C, e se não tem 4GB+ nem começa o processo… Diz que é incompatível para executar local"*), com a alternativa do fallback 6→4 stems **testada e rejeitada por medição**.
+Status: **Aceito** pelo dono em 2026-12-01 (*"C, e se não tem 4GB+ nem começa o processo… Diz que é incompatível para executar local"*), com a alternativa do fallback 6→4 stems **testada e rejeitada por medição**. **Substituída parcialmente pela [ADR-0062](0062-separacao-de-stems-aviso-de-memoria-sem-bloqueio.md) (2026-12-20):** a guarda dura de 4 GiB virou **aviso**; os números, a mensagem e o requisito recomendado permanecem, mas a separação não é mais bloqueada.
 Repositórios/contratos afetados: `kentron-music` — `crates/mir_engine` (memória disponível e o requisito), `crates/kentron_ffi` (guarda e diagnóstico), `apps/kentron_app` (botão e mensagem), `models/MANIFEST.toml` (o modelo de 4 stems fica registrado como candidato, não como fallback).
 
 ## Contexto

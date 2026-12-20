@@ -1,5 +1,11 @@
 # Changelog
 
+## [feat] Separador de stems só avisa memória; partitura atrás de "Obter partitura" (ADR-0062, 2026-12-20)
+
+- **mudança:** abaixo dos ~4 GB livres recomendados, o separador de stems deixa de ser bloqueado — `memoria::avaliar` mantém o aviso com os números, a tela mantém "Separar stems" acionável e a ponte `separar_stems` não recusa mais por memória (substitui parcialmente a ADR-0028).
+- **UI:** a "linha do baixo" completa (texto + `BassChart` inline) sai da tela de importação e vira o botão **"Obter partitura"**, que abre a `ScorePage` em compassos, limpa. ARBs pt/en/es atualizados (`audioImportObterPartitura`, aviso de memória com "você ainda pode tentar").
+- **provas:** `flutter analyze` limpo; 77 testes Flutter de importação verdes; `mir_engine` 4 testes de memória, `kentron_ffi` 2 de `separar_stems`; `check_arb.py` e `verificar_l10n.py --tudo` verdes. [ADR-0062](docs/adr/0062-separacao-de-stems-aviso-de-memoria-sem-bloqueio.md).
+
 ## [feat] Spike S2: crate `stage_clock` com estimador de deslocamento e deriva, simulador e sonda UDP (2026-12-20)
 
 - **feat:** `crates/stage_clock` — estimador por 4 carimbos com filtro de menor atraso e ajuste de deriva, simulador determinístico de relógios e rede, sonda UDP e análise do CSV; binário `sonda_s2` (`servir`, `medir`, `analisar`, `simular`). 21 testes, 11 mutações reprovadas.

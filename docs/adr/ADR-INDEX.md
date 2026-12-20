@@ -34,7 +34,7 @@ Status: Proposto → Aceito | Rejeitado | Descontinuado | Substituído. **O acei
 | ADR-0026 | Afinador por corda: estimador de pitch para afinação (e o limite contra a identidade) | **Aceito** pelo dono em 2026-12-01 (escopo do F5.1); emenda a ADR-0019 (identidade segue bloqueada) | 2026-12-01 | kentron-music |
 | ADR-0027 | Distribuição dos pesos do separador: baixar no primeiro uso, com hash conferido | **Aceito pelo dono em 2026-12-01, emendado no mesmo dia**: baixar da **origem oficial** (CDN) — o espelho próprio foi rejeitado (*"GitHub não é CDN"*) | 2026-12-01 | kentron-music |
 
-| ADR-0028 | Separação local: requisito de memória e recusa explícita | **Aceito** pelo dono em 2026-12-01 — sem 4 GB livres a separação **não começa**; o fallback 6→4 stems foi medido e **rejeitado** (mesmo pico) | 2026-12-01 | kentron-music |
+| ADR-0028 | Separação local: requisito de memória e recusa explícita | **Aceito** pelo dono em 2026-12-01 — sem 4 GB livres a separação **não começa**; o fallback 6→4 stems foi medido e **rejeitado** (mesmo pico). **Substituída parcialmente pela ADR-0062 (2026-12-20):** a guarda dura de 4 GiB virou aviso; o requisito recomendado e os números permanecem, a separação não é mais bloqueada | 2026-12-01 | kentron-music |
 
 | ADR-0029 | Pacote de stems do host: manifesto com hashes e seleção múltipla | **Aceito** pelo dono em 2026-12-01 (bifurcação desktop/host) — seis WAV + `manifest.json` com hash da entrada e do modelo; importação valida antes de registrar | 2026-12-01 | kentron-music |
 
@@ -86,4 +86,6 @@ Status: Proposto → Aceito | Rejeitado | Descontinuado | Substituído. **O acei
 
 | ADR-0061 | OpenLyrics e OBS em épico próprio depois da V1; R3 e dependentes replanejados | **ACEITA** pelo dono em 2026-12-19 (decisão no chat: "Toda a parte de Olyrics + OBS ... após termos a v1 ... Antes destes, priorizaremos o R3 e épicos relacionados a eles") — [E-013](../epics/E-013-openlyrics-holyrics-openlp-e-obs-pos-v1.md) fica pending/pós-V1; E-006 F1.3/F4.3, R3.3 OBS, resíduo OBS da R1-D e família Projeção & FOH da E-004 F8.2 replanejados; E-007–E-012 auditados sem dependência; o já entregue da R1-B/R1-D não é reescrito | 2026-12-19 | kentron-music |
 
-**Próximo número livre**: ADR-0062.
+| ADR-0062 | Separação local de stems: memória apenas avisa, não bloqueia | **ACEITO** pelo dono em 2026-12-20 ("Não podemos limitar o uso do separador de stems, apenas avisar") — `memoria::avaliar` mantém o aviso com números e o requisito recomendado de 4 GiB; a tela mantém "Separar stems" acionável e a ponte não recusa por memória; o usuário decide tentar ou importar stems do computador; substitui parcialmente a ADR-0028 | 2026-12-20 | kentron-music |
+
+**Próximo número livre**: ADR-0063.

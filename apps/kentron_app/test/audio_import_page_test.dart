@@ -358,7 +358,7 @@ void main() {
     expect(find.textContaining('núcleo: mir_engine'), findsOneWidget);
   });
 
-  testWidgets('mostra a linha do baixo quando o motor entrega notas', (
+  testWidgets('com linha do baixo, oferece Obter partitura sem mostrar o texto ou o desenho completo', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -395,8 +395,9 @@ void main() {
     await tester.tap(find.text('Escolher arquivo de áudio'));
     await tester.pumpAndSettle();
 
-    expect(find.text('linha do baixo'), findsOneWidget);
-    expect(find.text('E2 · G2'), findsOneWidget);
+    expect(find.text('Obter partitura'), findsOneWidget);
+    expect(find.text('E2 · G2'), findsNothing);
+    expect(find.byType(BassChart), findsNothing);
   });
 
   testWidgets('mostra a textura por trecho quando o motor entrega', (
@@ -1315,19 +1316,24 @@ void main() {
     expect(botaoSeparar().onPressed, isNotNull);
   });
 
-  testWidgets('sem memória: avisa que a execução local é incompatível', (
+  testWidgets('sem memória: avisa, mas não bloqueia a separação', (
     tester,
   ) async {
-    // A guarda do E-005: com menos de 4 GB livres o botão de separar **não
-    // liga** — o peso pode estar instalado, mas o modelo não cabe **agora**;
-    // a segunda leitura (após liberar memória) libera o botão.
+    // ADR-0062: abaixo dos ~4 GB livres o app apenas avisa; o botão de separar
+    // continua acionável e a tentativa chega ao motor. A leitura seguinte
+    // (após liberar memória) some com o aviso.
     var leituras = 0;
+    var separacoes = 0;
     await tester.pumpWidget(
       _app(
         escolher: () async => '/tmp/x.wav',
         analisar: (_) => Stream<ProgressoAnalise>.fromIterable(
           <ProgressoAnalise>[_concluido(resumo: _resumo())],
         ),
+        separar: (_) async {
+          separacoes++;
+          return stemsFalsos();
+        },
         informacoesPesos: () async => PesosInfo(
           url: 'https://exemplo/peso.onnx',
           sha256: 'h' * 64,
@@ -1352,16 +1358,15 @@ void main() {
     await tester.tap(find.text('Escolher arquivo de áudio'));
     await tester.pumpAndSettle();
 
+    const aviso =
+        'Memória insuficiente agora para separar localmente — você ainda pode tentar.';
     await tester.scrollUntilVisible(
-      find.text('Memória insuficiente agora para separar localmente.'),
+      find.text(aviso),
       200,
       scrollable: find.byType(Scrollable).first,
     );
     await tester.pumpAndSettle();
-    expect(
-      find.text('Memória insuficiente agora para separar localmente.'),
-      findsOneWidget,
-    );
+    expect(find.text(aviso), findsOneWidget);
     expect(find.textContaining('memória insuficiente agora'), findsOneWidget);
     // O aviso está **depois** do botão; para lê-lo, volta-se a subir.
     await tester.scrollUntilVisible(
@@ -1376,9 +1381,13 @@ void main() {
         matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
       ),
     );
-    expect(botao.onPressed, isNull, reason: 'sem memória não se separa');
+    expect(botao.onPressed, isNotNull, reason: 'memória baixa só avisa');
+    await tester.tap(find.text('Separar stems'));
+    await tester.pumpAndSettle();
+    expect(separacoes, 1);
+    expect(find.textContaining('Stems prontos'), findsOneWidget);
 
-    // Liberou memória: a tela relê e libera o botão sem reimportar.
+    // Liberou memória: a tela relê e o aviso some sem reimportar.
     await tester.scrollUntilVisible(
       find.text('Verificar de novo'),
       -200,
@@ -1387,12 +1396,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Verificar de novo'));
     await tester.pumpAndSettle();
-    // A recusa sumiu: o estado relido liberou a separação (o botão usa a mesma
-    // condição `_memoria.pode`, já provada desligada acima).
-    expect(
-      find.text('Memória insuficiente agora para separar localmente.'),
-      findsNothing,
-    );
+    expect(find.text(aviso), findsNothing);
   });
 
   testWidgets('sem memória, o download do peso continua liberado', (
@@ -1445,12 +1449,16 @@ void main() {
     );
 
     await tester.scrollUntilVisible(
-      find.text('Memória insuficiente agora para separar localmente.'),
+      find.text(
+        'Memória insuficiente agora para separar localmente — você ainda pode tentar.',
+      ),
       200,
       scrollable: find.byType(Scrollable).first,
     );
     expect(
-      find.text('Memória insuficiente agora para separar localmente.'),
+      find.text(
+        'Memória insuficiente agora para separar localmente — você ainda pode tentar.',
+      ),
       findsOneWidget,
     );
   });
@@ -3028,7 +3036,7 @@ void main() {
     expect(transcricao.controller!.text, 'Santo, santo, santo');
   });
 
-  testWidgets('tocar na pauta do baixo abre a partitura', (tester) async {
+  testWidgets('Obter partitura abre a partitura limpa', (tester) async {
     await tester.pumpWidget(
       _app(
         escolher: () async => '/tmp/musica.wav',
@@ -3053,12 +3061,12 @@ void main() {
     await tester.tap(find.text('Escolher arquivo de áudio'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
-      find.byType(BassChart),
+      find.text('Obter partitura'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(BassChart));
+    await tester.tap(find.text('Obter partitura'));
     await tester.pumpAndSettle();
 
     expect(find.byType(ScorePage), findsOneWidget);

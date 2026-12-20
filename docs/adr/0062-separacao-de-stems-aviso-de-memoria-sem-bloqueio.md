@@ -1,0 +1,36 @@
+# ADR-0062 — Separação local de stems: memória apenas avisa, não bloqueia
+
+Status: **Aceito** pelo dono em 2026-12-20, por instrução direta no chat: *"Não podemos limitar o uso do separador de stems, apenas avisar."* Substitui parcialmente a [ADR-0028](0028-separacao-local-requisito-de-memoria.md) (a guarda dura de 4 GiB vira aviso).
+Repositórios/contratos afetados: `kentron-music` — `crates/mir_engine` (`memoria`), `crates/kentron_ffi` (`diagnostico_de_memoria`, `separar_stems`), `apps/kentron_app` (`audio_import_page.dart`, `pesos_do_separador.dart`), ARBs `pt`/`en`/`es`.
+
+## Contexto
+
+A [ADR-0028](0028-separacao-local-requisito-de-memoria.md) decidiu, em 2026-12-01, que **sem 4 GiB livres a separação local não começa** — a tela desligava o botão "Separar stems" e a ponte repetia a recusa antes de carregar os pesos. O número veio da medição do pico de ~4,1 GiB de PSS no aparelho; a intenção era evitar a morte silenciosa do processo pelo sistema.
+
+No uso real de 2026-12-20 (tela de Separação, 136 MB do separador baixado e instalado, 1,7–2,3 GB livres), o dono viu o botão desligado com "Memória insuficiente agora para separar localmente" e decidiu que **o app não pode limitar o uso do separador**: o aviso deve informar o risco e os números, mas a decisão de tentar é do usuário.
+
+## Decisão
+
+1. **A memória só avisa.** `mir_engine::memoria::avaliar` continua calculando disponível × requisito recomendado (4 GiB) e o motivo com números, mas `pode == false` significa apenas "abaixo do recomendado": **não é trava**.
+2. **A tela mantém o botão acionável.** Em `AudioImportPage`, "Separar stems" fica desabilitado só enquanto separa ou enquanto o peso não está instalado; o botão continua habilitado com memória baixa. O aviso aparece em cor de alerta (não de erro), com o motivo e "Verificar de novo".
+3. **A ponte não recusa por memória.** `separar_stems` deixa de checar `pode` antes de carregar os pesos; a falta de memória real aparece como erro honesto do `ort`/alocação se a inferência falhar. O caminho de cache e a conferência de sha256 dos pesos não mudam.
+4. **O aviso orienta o caminho alternativo.** O texto continua dizendo quantos GB livres são recomendados, quanto há, e que o músico pode fechar outros apps, reiniciar, verificar de novo ou importar stems feitos no computador. O botão "Importar stems feitos no computador…" permanece.
+5. **O aviso é só de separação local.** Baixar/instalar o peso (136 MB em disco) nunca foi bloqueado por RAM e continua liberado.
+
+## Consequências
+
+**Ganhos:** o usuário decide tentar mesmo em aparelhos com pouca memória livre, sem um limite que ele não pediu; o aviso continua visível com os números medidos e o caminho alternativo (stems do computador) segue à mão.
+
+**Custos e fatos assumidos:**
+
+- Em aparelho abaixo de ~4 GiB livres, o processo pode ser encerrado pelo sistema durante a inferência — o modo silencioso que a ADR-0028 queria evitar. O aviso torna o risco explícito; a escolha é do usuário.
+- O requisito de 4 GiB não muda como recomendação (pico medido ~4,1 GiB de PSS; modelo de 136 MB, working set ~3 GB); muda apenas a consequência de não atingi-lo.
+- O teste de widget "sem memória" passou a provar que o botão **continua acionável**, que o toque chega à separação e que "Verificar de novo" some com o aviso após liberar memória. O teste de `memoria` prova que abaixo do recomendado o aviso traz os números e não afirma incapacidade permanente.
+- Não há mudança de schema na ponte (`MemoriaParaSeparar.pode`/`motivo` continuam), portanto não há regeneração de bindings.
+
+## Referências e evolução
+
+- [ADR-0028](0028-separacao-local-requisito-de-memoria.md) — requisito de memória e recusa explícita (parcialmente substituída: pontos 1–3 viram aviso).
+- [ADR-0029](0029-pacote-de-stems-do-host.md) — pacote de stems do host (caminho alternativo mantido).
+- [ADR-0027](0027-distribuicao-dos-pesos-do-separador.md) — download/hash dos pesos.
+- `crates/mir_engine/src/memoria.rs`, `crates/kentron_ffi/src/bridge.rs`, `apps/kentron_app/lib/src/stage/audio_import_page.dart`, `apps/kentron_app/test/audio_import_page_test.dart`.
