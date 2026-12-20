@@ -1,5 +1,17 @@
 # Conclusões · Kentron Music Hub
 
+## Registros do S2/R3, inventário de segurança da ponte e sintomas antigos da flake (2026-12-20)
+
+**Status:** 🟢 **registros alinhados; GAP de segurança resolvido com um defeito real achado e corrigido; sintomas antigos da flake medidos.** Pedido do dono: alinhar o sincronismo de registros e resolver os pontos de atenção da análise da `main`.
+
+**Registros.** O spike **S2** saiu do "R2+ estacionado" no PENDING, no ROADMAP e na E-006: é o portão de entrada da R3, que a [ADR-0061](adr/0061-openlyrics-e-obs-pos-v1-e-prioridade-da-r3.md) pôs à frente, e a E-006 exige S2 antes da F3. S4, S1 e S6 seguem estacionados.
+
+**Segurança da ponte.** `PONTES` do gate agora vem do `rust_input` (de 3 para 5 arquivos; `revisoes.rs` e `acervo.rs` entram), com prova nos dois sentidos no `--autoteste`. Lidas as funções expostas: `revisoes.rs` tem o guard `id_de_arquivo` nas 7, e um teste novo cobre as 7 com obra real fora da biblioteca (3 mutações reprovadas). `acervo.rs`: **defeito de severidade baixa achado** — link simbólico de pasta voltando a um ancestral fazia a varredura da importação crescer por nível (dois links: 5,9 s; deduplicação desligada: 14 s e 65.534 repetidas). Corrigido (cada pasta real visitada uma vez) e provado por teste com mutação.
+
+**Sintomas antigos da flake de banda — medidos.** Com os suportes de teste de **antes** da correção (`cf097855`) e um processo segurando 6000 portas em `127.0.0.1` com um `HttpServer` **real**: 3 de 3 rodadas reprovaram (50 `TimeoutException` de 15 s no total e `SocketException: Connection reset by peer (errno = 54)` em `127.0.0.1`), e a família `cifras_pela_ancora_test` ("o membro…/outro membro lista, busca e recebe") falhou. Com os suportes **corrigidos**, mesmo bloqueador: 3 de 3 rodadas passaram (129 testes). Conclusão: o `Connection reset` e o "outro membro lista…" de 2026-12-17/19 têm a mesma origem (servidor HTTP alheio na porta), não só o `quadro maior que o permitido`. Limite: o `Address already in use` de 2026-12-17 é outra causa (TIME_WAIT), já resolvida pelo retry daquele dia.
+
+**Não resolvido por mim.** A prova física do Android (era emulador) e o ensaio com a banda (F5.7/F5.9) dependem de aparelhos e do dono.
+
 ## OpenLyrics + OBS em épico próprio, pending depois da V1; R3 e dependentes replanejados (ADR-0061, 2026-12-19)
 
 **Status:** 🟢 **decisão do dono registrada; documentação e fila ajustadas; sem código de produção.** Decisão no chat: *"Toda a parte de Olyrics + OBS precisaremos de um épico a parte esse épico entrará como pending. Não conseguiremos entregar isso na V2, logo, vamos despriorizar estes tópicos dos quais entram a parte após termos a v1. O que depende destes itens precisa ser replanejando para após, e isto vale para qualquer épico. Que criamos após E-006. Antes destes, priorizaremos o R3 e épicos relacionados a eles."* Criada a [ADR-0061](adr/0061-openlyrics-e-obs-pos-v1-e-prioridade-da-r3.md) (aceita pelo dono) e o épico [E-013 — OpenLyrics, Holyrics/OpenLP e OBS — interoperabilidade pós-V1](epics/E-013-openlyrics-holyrics-openlp-e-obs-pos-v1.md), **pending/despriorizado, depois da V1**: reúne matrizes de compatibilidade (Holyrics/OpenLP), contêiner `.zip` de exportação, túneis de mídia e OBS (`obs-websocket` e transposição no OBS). **Movidos de E-006 para E-013 os 3 itens vivos** (R1-B matriz Holyrics, contêiner zip, matriz de versões Holyrics): PENDING segue com **92 abertos**, distribuição **29 nos épicos atuais** (E-004 4, E-005 8, E-001 5, E-006 7, E-002 5), **55 nos novos** (E-007 12, E-008 13, E-009 17, E-010 3, E-011 4, E-012 3, E-013 3), 5 R2+ e 3 gates do dono. **Replanejados para depois da V1:** E-006 F1.3/F4.3 (migrados), R3.3/OBS (migrada), resíduo OBS da R1-D (migrado) e família Projeção & FOH da E-004 F8.2 (dependente); **E-007–E-012 auditados sem dependência**. **Prioridade:** R3 (Palco ao Vivo — E-006 F3 e F4.1/F4.2/F4.4) e fases/épicos relacionados ficam à frente da E-013 e dos dependentes; o alpha da banda não muda. O que já foi entregue em R1-B/R1-D (OpenLyrics 0.9, JSON Holyrics, variante OpenLP, projeção por URL, piloto OBS) permanece histórico e não é reescrito. **Gates:** `documentation.py check`, `verificar_refs.py`, `verificar_adr.py`, `check_arb.py`, `verificar_l10n.py --tudo` e `git diff --check` rodados antes do commit; verdes.
@@ -14,7 +26,7 @@
 
 **Evidência.** Com um processo segurando 6000 portas em `127.0.0.1` respondendo HTTP: código antigo reprova 3 de 3 rodadas (6, 12 e 13 testes), código novo passa 3 de 3 (55 testes). Suíte completa: 2 de 2 sob o bloqueador, 10 de 10 limpas, 1087 testes passando (6 ignorados, os de sempre). Teste de regressão determinístico com mutação reprovada. `flutter analyze` limpo.
 
-**Aberto.** O teste de regressão só tem dentes no macOS. Os sintomas antigos "outro membro lista, busca e recebe" e "Connection reset" podem ter a mesma origem; não foi medido.
+**Aberto.** O teste de regressão só tem dentes no macOS. **Atualização de 2026-12-20:** os sintomas antigos foram medidos — ver a seção "Sintomas antigos da flake de banda" acima: têm a mesma origem.
 
 ## Triagem do PENDING e abertura dos épicos E-007–E-012 (2026-12-19)
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## [docs] S2 sai do estacionamento (portão da R3) e [fix] inventário de segurança da ponte + varredura do acervo (2026-12-20)
+
+- **docs:** o spike S2 deixa o "R2+ estacionado" (PENDING, ROADMAP, E-006): é o portão da R3, à frente por decisão do dono ([ADR-0061](docs/adr/0061-openlyrics-e-obs-pos-v1-e-prioridade-da-r3.md)).
+- **segurança:** `tools/auditoria_seguranca.py` deriva `PONTES` do `rust_input` (entram `revisoes.rs` e `acervo.rs`; 63 funções no inventário) e prova isso no `--autoteste`; novo teste cobre as 7 funções de `revisoes.rs` contra um `id` que sai da biblioteca.
+- **fix:** `acervo::varrer` visita cada pasta real uma vez; links simbólicos que voltam a um ancestral multiplicavam a varredura da importação (5,9 s com dois links, medido).
+- **flake:** os sintomas antigos dos testes de banda ("Connection reset", "outro membro lista…") têm a mesma origem do `quadro maior que o permitido` — medido com um `HttpServer` real em portas de loopback (antes 3/3 rodadas falham, depois 3/3 passam).
+
 ## [docs] ADR-0061: OpenLyrics + OBS viram E-013 pending depois da V1; R3 e dependentes replanejados (2026-12-19)
 
 Decisão do dono: toda a parte de OpenLyrics + OBS ganha épico próprio, pending/despriorizado, para depois de termos a V1 ([E-013](docs/epics/E-013-openlyrics-holyrics-openlp-e-obs-pos-v1.md); [ADR-0061](docs/adr/0061-openlyrics-e-obs-pos-v1-e-prioridade-da-r3.md)). PENDING segue com 92 abertos: os 3 itens vivos migrados de E-006 (matriz R1-B, contêiner zip, matriz de versões Holyrics) foram para E-013 (E-006 7, E-013 3); distribuição 29 nos épicos atuais + 55 nos novos + 5 R2+ + 3 gates. Replanejados para depois da V1: E-006 F1.3/F4.3, etapa R3.3/OBS, resíduo OBS da R1-D e família Projeção & FOH da E-004 F8.2; E-007–E-012 auditados sem dependência. Prioridade declarada: R3 (Palco ao Vivo — E-006 F3/F4.1/F4.2/F4.4) e relacionados à frente de E-013 e dependentes; alpha da banda inalterado; histórico entregue de R1-B/R1-D preservado. Sem código de produção.
