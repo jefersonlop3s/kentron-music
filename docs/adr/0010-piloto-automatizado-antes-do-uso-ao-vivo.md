@@ -35,3 +35,4 @@ A faixa 1 de idiomas (pt-BR, en-US, es-419) permanece requisito, com a revisão 
 - [ADR-0009](0009-portao-inicial-da-r1-alpha-antes-do-piloto.md) — R1-D, emendado aqui.
 - [ROADMAP](../ROADMAP.md) — R1-D.
 - [PENDING](../PENDING.md) — roteiro do piloto automatizado.
+- [ADR-0061](0061-openlyrics-e-obs-pos-v1-e-prioridade-da-r3.md) — o que restou de OpenLyrics/OBS vai para a [E-013](../epics/E-013-openlyrics-holyrics-openlp-e-obs-pos-v1.md), pending, depois da V1 (decisão do dono de 2026-12-19); o já entregue permanece.

@@ -1,5 +1,9 @@
 # Changelog
 
+## [docs] ADR-0061: OpenLyrics + OBS viram E-013 pending depois da V1; R3 e dependentes replanejados (2026-12-19)
+
+Decisão do dono: toda a parte de OpenLyrics + OBS ganha épico próprio, pending/despriorizado, para depois de termos a V1 ([E-013](docs/epics/E-013-openlyrics-holyrics-openlp-e-obs-pos-v1.md); [ADR-0061](docs/adr/0061-openlyrics-e-obs-pos-v1-e-prioridade-da-r3.md)). PENDING segue com 92 abertos: os 3 itens vivos migrados de E-006 (matriz R1-B, contêiner zip, matriz de versões Holyrics) foram para E-013 (E-006 7, E-013 3); distribuição 29 nos épicos atuais + 55 nos novos + 5 R2+ + 3 gates. Replanejados para depois da V1: E-006 F1.3/F4.3, etapa R3.3/OBS, resíduo OBS da R1-D e família Projeção & FOH da E-004 F8.2; E-007–E-012 auditados sem dependência. Prioridade declarada: R3 (Palco ao Vivo — E-006 F3/F4.1/F4.2/F4.4) e relacionados à frente de E-013 e dependentes; alpha da banda inalterado; histórico entregue de R1-B/R1-D preservado. Sem código de produção.
+
 ## [fix] Flake dos testes de banda: a âncora de teste respondia pelo servidor HTTP do executor (2026-12-19)
 
 O pre-push barrou o envio da `main` por `banda_ancora_test.dart` (erro `quadro maior que o permitido` e timeout de 15 s). Medido: o cliente conectava em `127.0.0.1:P` e recebia `HTTP/1.1 400 Bad Request` de um servidor HTTP de outro processo, porque a âncora de teste ligava o TCP em `0.0.0.0:P` (P = número de uma porta UDP efêmera) e, no macOS, isso não colide com quem escuta em `127.0.0.1:P`. Agora o pareamento aceita um endereço opcional (o app segue em todas as interfaces) e os testes ligam em `127.0.0.1`, onde a colisão recusa o `bind` e o retry troca o par. Com 6000 portas alheias no ar, antes 3 de 3 rodadas reprovavam e depois 3 de 3 passam; 10 suítes completas limpas; teste de regressão com mutação. Só código de teste e um parâmetro opcional: o app não muda.

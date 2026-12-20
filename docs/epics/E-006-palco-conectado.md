@@ -2,6 +2,8 @@
 
 **Aberto em 2026-11-30** pelo replanejamento do brief. Estado: **aceito pelo dono em 2026-12-01** — as telas existem na prévia ([E-004](E-004-previa-navegavel-das-telas.md)). **Corrigido em 2026-12-13:** a **sessão ao vivo na LAN existe** (protocolo, transporte por broadcast, líder e seguidor, ACK e o botão Rede no leitor — [ADR-0035](../adr/0035-sessao-ao-vivo-na-lan.md), em Dart, entregue em 2026-12-11); o que **não existe** é o relógio de palco, os cues, o failover e o FOH, e os crates `band_mesh`, `stage_clock` e `trust_safety` são planejados (hoje o único `mir_*` real é o `mir_engine`). **O alpha da banda é a fase F5 deste épico.** Este épico agrega o que a [R2](../ROADMAP.md) e a [R3](../ROADMAP.md) já apontam como direção, com o contrato de UX do brief e os números de aceite que o dono escreveu no checklist R1-D.
 
+**Decisão de prioridade de 2026-12-19 ([ADR-0061](../adr/0061-openlyrics-e-obs-pos-v1-e-prioridade-da-r3.md)):** F1.3 (pacote de exportação com OpenLyrics) e F4.3 (túneis de mídia OpenLyrics/OpenLP/Holyrics/OBS) saíram para a [E-013](E-013-openlyrics-holyrics-openlp-e-obs-pos-v1.md), **pending, depois da V1**. A **R3** (F3 e F4.1/F4.2/F4.4) e o restante da E-006 ficam à frente da E-013 e dos dependentes.
+
 ## Objetivo
 
 Entregar o **palco ao vivo conectado**: a banda executa o setlist na rede local, o maestro dispara cues que chegam com ACK a todos os nós, o tom/compasso sincroniza, o telão/FOH recebe o que precisa — **100% offline**, sem depender de internet.
@@ -20,7 +22,7 @@ Entregar o **palco ao vivo conectado**: a banda executa o setlist na rede local,
 ### F1 · Setlist operacional (sem rede)
 - [ ] **F1.1** Modelo de setlist com ordem, tom por música, capo, BPM, compasso, medley e notas de transição — persistido (além do que a agenda de leitura/escrita tem hoje).
 - [ ] **F1.2** Montagem e reordenação (drag), transposição coletiva ±st com "preservar capo" e validação de círculo de quintas (a prévia desenha; o dado precisa da regra).
-- [ ] **F1.3** Export: pacote zipado (`.cho` transpostos, PDFs, OpenLyrics, `.ics`) + produção dos arquivos; PDF/OpenLyrics usam o `notation_bundle` (exportação OpenLyrics já existe).
+- [ ] **F1.3** Export: pacote zipado (`.cho` transpostos, PDFs, OpenLyrics, `.ics`) + produção dos arquivos; PDF/OpenLyrics usam o `notation_bundle` (exportação OpenLyrics já existe). — **Migrado para [E-013](E-013-openlyrics-holyrics-openlp-e-obs-pos-v1.md) em 2026-12-19 (ADR-0061); pending, depois da V1.**
 - [ ] **F1.4** "Repetir último evento" com versões novas (reaproveita `repetir_ultimo_evento` da agenda).
 
 ### F2 · Mesh local (crate `band_mesh`)
@@ -55,7 +57,7 @@ O músico pode estar **fora do sync** (leitura atrasada, olhando a cifra) e prec
 ### F4 · Projeção & FOH
 - [ ] **F4.1** Projeção por URL mantida (ADR-0015) + **monitor de projeção** no app (telão/lower-third/stage return) lendo o estado do palco.
 - [ ] **F4.2** Bilíngue pt-BR+en com janela de tempo do operador (o desenho da prévia; a tradução já é Faixa 1).
-- [ ] **F4.3** Túneis de mídia: OpenLyrics/OpenLP (existe export), Holyrics (matriz de compatibilidade — pendência da R1-B) e OBS (obs-websocket fica para a R3.3 do ROADMAP — **não** antecipar sem spike).
+- [ ] **F4.3** Túneis de mídia: OpenLyrics/OpenLP (existe export), Holyrics (matriz de compatibilidade — pendência da R1-B) e OBS (obs-websocket fica para a R3.3 do ROADMAP — **não** antecipar sem spike). — **Migrado para [E-013](E-013-openlyrics-holyrics-openlp-e-obs-pos-v1.md) em 2026-12-19 (ADR-0061); pending, depois da V1.**
 - [ ] **F4.4** Telemetria FOH (LUFS por linha, mutes, cenas) — depende do estado real do áudio no palco; **abstem** onde não mede.
 
 ### F5 · Alpha da banda: o corte mínimo para a banda inteira ler o evento (requisito do dono, 2026-12-13)

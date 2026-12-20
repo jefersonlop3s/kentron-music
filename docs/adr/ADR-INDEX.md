@@ -83,4 +83,7 @@ Status: Proposto → Aceito | Rejeitado | Descontinuado | Substituído. **O acei
 
 | ADR-0060 | Anotação pessoal por obra no Estudo: texto livre, só neste aparelho | **ACEITO** pelo dono em 2026-12-19 ("Aceito a ADR-0060 como está"; a pedido dele, "Abra a ADR só da anotação pessoal por obra… Fechamos só com anotações locais") — um texto por obra em `<id>/anotacoes.json`, escrito pela ponte com guard do id e escrita atômica, no backup, nunca no envio à banda, na projeção nem em exportação; cartão no Estudo, só com `obraId`. Compartilhar com a banda e anotação do regente ficam fora (E-006). Os três pontos ficam como recomendados; **implementado em 2026-12-19** |
 
-**Próximo número livre**: ADR-0061.
+
+| ADR-0061 | OpenLyrics e OBS em épico próprio depois da V1; R3 e dependentes replanejados | **ACEITA** pelo dono em 2026-12-19 (decisão no chat: "Toda a parte de Olyrics + OBS ... após termos a v1 ... Antes destes, priorizaremos o R3 e épicos relacionados a eles") — [E-013](../epics/E-013-openlyrics-holyrics-openlp-e-obs-pos-v1.md) fica pending/pós-V1; E-006 F1.3/F4.3, R3.3 OBS, resíduo OBS da R1-D e família Projeção & FOH da E-004 F8.2 replanejados; E-007–E-012 auditados sem dependência; o já entregue da R1-B/R1-D não é reescrito | 2026-12-19 | kentron-music |
+
+**Próximo número livre**: ADR-0062.

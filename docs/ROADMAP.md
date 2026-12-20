@@ -37,6 +37,12 @@ A triagem do PENDING marcou **96 itens** encerrados/congelados (188 → 92 abert
 
 O **R2+** (ADR-0022 + S4/S2/S1/S6) permanece parqueado até depois do R1-D; os itens congelados da frente de compasso/grade só voltam com gatilho e protocolo da ADR-0059. Detalhe da distribuição por item no [PENDING](PENDING.md).
 
+### OpenLyrics + OBS depois da V1 e prioridade da R3 (decisão do dono, 2026-12-19 — [ADR-0061](adr/0061-openlyrics-e-obs-pos-v1-e-prioridade-da-r3.md))
+
+- **E-013** ([OpenLyrics, Holyrics/OpenLP e OBS — pós-V1](epics/E-013-openlyrics-holyrics-openlp-e-obs-pos-v1.md)) fica **pending, depois da V1**: matrizes de compatibilidade, contêiner de exportação, túneis de mídia e integração OBS (`obs-websocket`) saem da fila da V1; os 3 itens vivos que estavam em E-006 passaram para E-013.
+- **Replanejados para depois da V1:** E-006 F1.3 e F4.3 (migrados para E-013), R3.3/OBS (migrada), resíduo OBS da R1-D (migrado), família Projeção & FOH da E-004 F8.2 (dependente). **E-007–E-012** auditados: nenhum depende de OpenLyrics/OBS.
+- **Prioridade antes deles:** **R3 (Palco ao Vivo)** e fases/épicos relacionados — E-006 F3 (Master Clock/cues) e F4.1/F4.2/F4.4 (projeção/telão, bilíngue e FOH), sem antecipar F3/F4 para o alpha da banda.
+
 ---
 
 ## 🎯 Alpha da banda: o caminho de ponta a ponta
@@ -130,6 +136,7 @@ O **R2+** (ADR-0022 + S4/S2/S1/S6) permanece parqueado até depois do R1-D; os i
 **Portão:** S5 não se aplica (fizemos sem ele); ATEX funcional (tablatura renderizada) fica como stub — o motor AlphaTab é um projeto separado.
 
 ### R1-B · Projeção manual
+**Nota (2026-12-19, [ADR-0061](adr/0061-openlyrics-e-obs-pos-v1-e-prioridade-da-r3.md)):** a matriz de compatibilidade por consumidor (Holyrics/OpenLP) e o restante de OpenLyrics/OBS saíram da fila da V1 para a [E-013](epics/E-013-openlyrics-holyrics-openlp-e-obs-pos-v1.md), pending; o que já foi entregue abaixo permanece.
 - [x] Exportação OpenLyrics com validação XML: módulo `openlyrics::export` no `notation_bundle` gera XML a partir do modelo `Song` (8 testes).
 - [x] Matriz de compatibilidade — **Holyrics 2.30.0**, import pelo caminho **Música → Importar → Outros** com `.json` (`holyrics::export_json`, 4 testes). O `.mufl` é serialização Java (não geramos) e o `.txt` perde seções. O modelo dele **não tem acorde**: cifra fica no Kentron. Ver [matriz](insights/2026-12-10-matriz-holyrics.md).
 - [x] Bootstrap de projeção por URL (`?projecao=<base64url do ChordPro>`) e botão "Copiar link de projeção" no leitor, sem `obs-websocket`.
@@ -147,7 +154,7 @@ O **R2+** (ADR-0022 + S4/S2/S1/S6) permanece parqueado até depois do R1-D; os i
 
 ### R1-D · Piloto automatizado e release (portão final, ADR-0010)
 **Objetivo:** provar a release em ambiente controlado, sem depender de calendário de igreja.
-- [x] Piloto automatizado na VM Windows + OBS: projeção carregada por Browser Source, cifra aberta, projetada e navegada por seção — `scripts/piloto-obs.sh` prova o render dentro do OBS e a troca de seção mudando o pixel. **Aberto:** transposição dentro do OBS (a projeção não mostra acorde, então transpor não muda o pixel; é provada em `scripts/e2e-web.sh` e nos testes Rust) e o app sobreviver a fechar/reabrir.
+- [x] Piloto automatizado na VM Windows + OBS: projeção carregada por Browser Source, cifra aberta, projetada e navegada por seção — `scripts/piloto-obs.sh` prova o render dentro do OBS e a troca de seção mudando o pixel. **Aberto:** o app sobreviver a fechar/reabrir. A transposição dentro do OBS (a projeção não mostra acorde, então transpor não muda o pixel; é provada em `scripts/e2e-web.sh` e nos testes Rust) foi replanejada para a [E-013](epics/E-013-openlyrics-holyrics-openlp-e-obs-pos-v1.md), depois da V1, por ADR-0061 (2026-12-19).
 - [x] Duas rodadas consecutivas simuladas (substituem os "dois cultos" como espera) — o roteiro roda as duas e compara o hash do pixel entre elas.
 - [x] Nenhuma perda de dados, crash bloqueante ou falha de projeção: 2 testes de piloto (leitor → projetar → avançar/voltar 1 seção; navegar 3 seções sem perder estado), 54 testes Flutter, 187 Rust — todos verdes.
 - [x] pt-BR, en-US e es-419 revisados por falantes nativos — em paralelo, não como portão de calendário. **Fechado em 2026-12-13 por aceite do dono** sobre a revisão feita por agente ([guia](runbooks/2026-12-13-revisao-nativa-l10n.md)): **não há leitura de falante nativo de en-US nem de es-419 registrada**; 104 valores corrigidos nos ARBs e os 12 julgamentos de conteúdo decididos pelo dono no mesmo dia.
@@ -182,12 +189,12 @@ O **R2+** (ADR-0022 + S4/S2/S1/S6) permanece parqueado até depois do R1-D; os i
 **Objetivo:** Regência em tempo real e sincronia de palco.
 **Portão de Entrada:** Spike S2 (Sincronia de Tempo/Bateria).
 **Contrato de UX:** [E-006](epics/E-006-palco-conectado.md) — cues [1]–[6], ACK, Master Clock, workstation e FOH (telas do brief).
-**Fila:** compartilha a **E-006** (4º na ordem de execução vigente, acima); o portão de entrada é o spike S2. **Estado (2026-12-17):** Master Clock, cues e FOH **não começaram** (E-006 F3 e F4); o que existe é a autonomia local do músico (F2.6) e a sessão LAN cifrada/pareada (F5.17–F5.19).
+**Fila:** compartilha a **E-006** (4º na ordem de execução vigente, acima); o portão de entrada é o spike S2. **Prioridade (2026-12-19, [ADR-0061](adr/0061-openlyrics-e-obs-pos-v1-e-prioridade-da-r3.md)):** R3 e fases relacionadas (E-006 F3 e F4.1/F4.2/F4.4) ficam **à frente** da [E-013](epics/E-013-openlyrics-holyrics-openlp-e-obs-pos-v1.md) (OpenLyrics+OBS, pós-V1) e dos dependentes; o alpha da banda não muda. **Estado (2026-12-17):** Master Clock, cues e FOH **não começaram** (E-006 F3 e F4); o que existe é a autonomia local do músico (F2.6) e a sessão LAN cifrada/pareada (F5.17–F5.19).
 
 ### Etapas:
 1. **Stage Clock:** Maestro manual, Sync de Start e auto-scroll por compasso.
 2. **Regência:** Transições litúrgicas e avisos (cues) via rede LAN efêmera.
-3. **Integração OBS:** Controle remoto via `obs-websocket`.
+3. **Integração OBS:** Controle remoto via `obs-websocket` — **movida para a [E-013](epics/E-013-openlyrics-holyrics-openlp-e-obs-pos-v1.md) (pending, depois da V1) pela ADR-0061; não é mais etapa ativa da R3.**
 4. **Painel FOH:** Interface para o técnico de som.
 
 ---

@@ -57,3 +57,4 @@ Se o dono do projeto rejeitar esta proposta, a alternativa é manter a ADR-0002 
 - [Plano de execução v2.6](../plans/plano-mestre-v2.6.md), seção 3 (R1).
 - [Pendências](../PENDING.md), seção R1 (spike S5).
 - Implementação: `crates/notation_bundle/src/harmony.rs`, `crates/notation_bundle/src/chord_naming.rs` e testes `harmony_tests.rs`, `golden_harmony.rs`.
+- [ADR-0061](0061-openlyrics-e-obs-pos-v1-e-prioridade-da-r3.md) — o que restou de OpenLyrics/OBS vai para a [E-013](../epics/E-013-openlyrics-holyrics-openlp-e-obs-pos-v1.md), pending, depois da V1 (decisão do dono de 2026-12-19); o já entregue permanece.

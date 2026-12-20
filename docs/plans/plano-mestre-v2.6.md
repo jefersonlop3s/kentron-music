@@ -105,3 +105,5 @@ Ressalvas abertas:
    5. **[E-003](../epics/E-003-design-das-telas.md)** — absorvido pela E-004 no escopo de telas.
    6. **[E-002](../epics/E-002-identidade-de-instrumento.md)** — **bloqueado por material** (biblioteca própria a instalar — obrigado).
 3. **Sem mudança de alvo:** a ADR-0002 e o escopo das releases permanecem integrais — mudou a **sequência**, não o escopo. A ordem viva está no [ROADMAP](../ROADMAP.md).
+
+> **Nota de 2026-12-19 ([ADR-0061](../adr/0061-openlyrics-e-obs-pos-v1-e-prioridade-da-r3.md)):** o que restou de OpenLyrics/OpenLP/Holyrics + OBS (matrizes de compatibilidade, pacote de exportação, túneis de mídia, integração OBS/`obs-websocket` e dependentes como a família Projeção & FOH da E-004 F8.2) sai da V1 e vai para a [E-013](../epics/E-013-openlyrics-holyrics-openlp-e-obs-pos-v1.md), **pending, depois da V1**; R3 (Palco ao Vivo) e fases relacionadas ficam à frente. A fila viva é o [ROADMAP](../ROADMAP.md).

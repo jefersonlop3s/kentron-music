@@ -34,3 +34,7 @@ Consequências da emenda:
 - Portão do R1: uma igreja piloto usa no culto, offline, em pt-BR ou es-419.
 - O teste fechado da Google Play (12 testadores por 14 dias) deve começar durante o R1.
 - Rede (Matrix), palco ao vivo (`stage_clock`) e MIR ficam para R2, R3 e R4.
+
+## Referências e evolução
+
+- [ADR-0061](0061-openlyrics-e-obs-pos-v1-e-prioridade-da-r3.md) — decisão do dono de 2026-12-19: o que restou de OpenLyrics/OBS vai para a [E-013](../epics/E-013-openlyrics-holyrics-openlp-e-obs-pos-v1.md), pending, depois da V1; R3 e dependentes replanejados. O histórico desta ADR permanece.

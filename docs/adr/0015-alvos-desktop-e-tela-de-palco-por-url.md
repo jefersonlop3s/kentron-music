@@ -46,3 +46,4 @@ Ou seja: **a tela de palco não precisa de uma segunda pipeline de renderizaçã
 - [PENDING](../PENDING.md) — tela secundária e monitor de palco.
 - `scripts/piloto-obs.sh` — a prova de que a URL renderiza fora do app.
 - [E-010 — Plataformas: Windows e resíduo web](../epics/E-010-plataformas-windows-e-residuo-web.md) — vínculo criado na triagem do PENDING de 2026-12-19.
+- [ADR-0061](0061-openlyrics-e-obs-pos-v1-e-prioridade-da-r3.md) — o que restou de OpenLyrics/OBS vai para a [E-013](../epics/E-013-openlyrics-holyrics-openlp-e-obs-pos-v1.md), pending, depois da V1 (decisão do dono de 2026-12-19); o já entregue permanece.
