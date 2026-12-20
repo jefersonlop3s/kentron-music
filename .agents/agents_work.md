@@ -27,13 +27,6 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### opencode/foco-de-escuta-stems — player com foco no instrumento destacado a partir dos stems (mix completa × foco)
-- **Início**: 2026-12-20 16:29 (UTC) · **Última atualização**: 2026-12-20 16:29 (UTC)
-- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/foco-de-escuta-stems` · **Worktrees**: nenhum
-- **Demanda**: dono esclareceu: *"A separação por stem já faz bem o papel de obter a bateria e o baixo, a opção é o foco nisso, para que o player, na hora de ouvir a música, dê esse norteamento: Mix completa (música), e seu instrumento destacado obtido da stem (baixo, batera, voz, violão, guitarra, teclado, outros ..)"* — revisão: a escolha global `Seu instrumento` na importação era o objeto errado.
-- **Paths sob edição**: `apps/kentron_app/lib/src/stage/foco_de_escuta.dart` (novo), `study_page.dart`, `audio_import_page.dart`, `material_da_gravacao.dart` (reverter escolha), `gravacao_da_obra.dart`, ARBs, testes, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`.
-- **Status**: em andamento · **PRs**: nenhum.
-
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-20 02:10 (UTC)
 - **Repositórios**: app-music (`main` local) · **Branches**: `opencode/e2e-banda-5` · **Worktrees**: nenhum
@@ -50,6 +43,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: aguardando início (repasse do dono) · **PRs**: nenhum.
 
 ## 🟢 Concluído recentemente
+
+### opencode/foco-de-escuta-stems — player com foco no instrumento destacado a partir dos stems (mix completa × foco)
+- **Início**: 2026-12-20 16:29 (UTC) · **Última atualização**: 2026-12-20 16:45 (UTC)
+- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/foco-de-escuta-stems` (integrada e removida) · **Worktrees**: nenhum
+- **Demanda**: dono esclareceu: *"A separação por stem já faz bem o papel de obter a bateria e o baixo, a opção é o foco nisso, para que o player, na hora de ouvir a música, dê esse norteamento: Mix completa (música), e seu instrumento destacado obtido da stem (baixo, batera, voz, violão, guitarra, teclado, outros ..)"* — revisão: a escolha global `Seu instrumento` na importação era o objeto errado.
+- **Paths sob edição**: `apps/kentron_app/lib/src/stage/foco_de_escuta.dart` (novo), `study_page.dart`, `audio_import_page.dart`, `material_da_gravacao.dart` (reverter escolha), `gravacao_da_obra.dart`, ARBs, testes, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`, `docs/epics/E-005-integracao-do-motor-no-app.md`.
+- **Status**: concluído · **PRs**: nenhum.
+- **Concluído**: 2026-12-20. Escolha global «Seu instrumento» na importação revertida; `StudyPage` ganhou **Ouvir** com **Mix completa (música)** ou foco em stem (Bateria, Baixo, Voz, Violão / Guitarra, Teclado, Outros) via `mixarStems` (alvo 1,0; demais 0,2), mantendo um player só, posição, velocidade, loop e play/pause; preferência em `ajustes.json` (`estudo_foco_escuta`); stems vêm da importação ou do cache da biblioteca; sem stems avisa e toca a mix completa. `flutter analyze` limpo, **1095 testes Flutter verdes** (6 pulados), testes novos de ganhos/persistência/cache e do seletor; `check_arb`/`verificar_l10n --tudo`/`documentation.py check`/refs/ADR verdes. Commit `dc32eea6` na `main` local; sem push.
 
 ### agente/s2-medicao-mac-windows — S2: medição física Mac × VM Windows 11 registrada
 - **Início**: 2026-12-20 05:40 (UTC) · **Última atualização**: 2026-12-20 05:40 (UTC)
