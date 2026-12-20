@@ -44,6 +44,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🟢 Concluído recentemente
 
+### opencode/stems-cache-revisao — cache de stems com revisão do pipeline (resposta ao dono)
+- **Início**: 2026-12-20 19:40 (UTC) · **Última atualização**: 2026-12-20 19:55 (UTC)
+- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/stems-cache-revisao` (integrada e removida) · **Worktrees**: nenhum
+- **Demanda**: dono: *"lembro que a separação de stems para baixo, voz e bateria estava quase perfeita... não está como antes. Foi o nosso experimento apenas? Não foi integrado ao motor?"*
+- **Paths sob edição**: `crates/mir_engine/src/{stems_onnx.rs,bin/mir.rs}`, `crates/kentron_ffi/src/bridge.rs`, `apps/kentron_app/lib/src/stage/foco_de_escuta.dart`, testes e docs.
+- **Status**: concluído · **PRs**: nenhum.
+- **Concluído**: 2026-12-20. Esclarecido: motor usa `htdemucs_6s` ONNX integrado (SDR 7,56/8,35/9,33 drums/bass/vocals; paridade 1,0000 pós-fix planar de 2026-12-08); MIMO/Mel-Band/SCNet/`htdemucs_ft` foram só experimento e não integrados. Defeito achado: caches de stems de 2026-12-01/03 (anteriores à correção planar) eram servidos como hit só por hash modelo+entrada; `REVISAO_PIPELINE = 2` no manifesto invalida cache antigo em `separar_stems`, `importar_stems` e `lerStemsDoCache` (Dart). Commit `5b18c533`; `kentron_ffi` 245 verdes (1 ignorado), `mir_engine` stems_onnx 5, `foco_de_escuta_test` 4; desktop reconstruído/relançado e APK arm64 refeito. Cache bom de Ousado Amor no Mac marcado `revisao: 2`; caches antigos de 2026-12-01/03 ficam para refazer ao separar.
+
 ### opencode/feedback-dono-2026-12-20 — textura fora da tela, rótulos neutros, cifra em revisão, editor por toque/JSON, alinhamento cifra×letra e envio de stems
 - **Início**: 2026-12-20 18:44 (UTC) · **Última atualização**: 2026-12-20 19:30 (UTC)
 - **Repositórios**: app-music (`main` local) · **Branches**: `opencode/feedback-dono-2026-12-20` (integrada e removida) · **Worktrees**: nenhum
