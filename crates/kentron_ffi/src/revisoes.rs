@@ -831,6 +831,41 @@ mod testes_da_banda {
     }
 
     #[test]
+    fn nenhuma_funcao_da_ponte_de_revisoes_alcanca_uma_obra_de_fora() {
+        // As sete funções públicas deste módulo recebem `base_dir` + `id` (a auditoria de
+        // segurança as inventaria). Cada uma recusa um `id` que sai da biblioteca, e a obra
+        // **de verdade** que mora fora dela fica byte a byte como estava.
+        let s = Scratch::novo("todas-fora");
+        obra_do_musico(&s);
+        receber(&s, "tres", Some(rev_de("dois")), false).expect("recebe");
+        let fora = s.0.join("fora");
+        std::fs::rename(s.0.join("b").join("santo"), &fora).expect("move a obra para fora");
+        let antes: Vec<_> = ["meta.json", "song.cho"]
+            .iter()
+            .map(|nome| std::fs::read(fora.join(nome)).ok())
+            .collect();
+        let rev = rev_de("tres");
+
+        for id in ["../fora", "../fora/", "..\\fora", "..", "a/b"] {
+            let i = || id.to_owned();
+            listar_revisoes_da_cifra(s.base(), i()).expect_err(id);
+            ler_revisao_da_cifra(s.base(), i(), rev.clone()).expect_err(id);
+            usar_revisao_da_cifra(s.base(), i(), rev.clone()).expect_err(id);
+            fixar_revisao_da_cifra(s.base(), i(), rev.clone(), true).expect_err(id);
+            apagar_revisao_da_cifra(s.base(), i(), rev.clone()).expect_err(id);
+            manter_revisao_da_cifra(s.base(), i(), rev.clone()).expect_err(id);
+            receber_cifra_da_banda(s.base(), i(), cifra("x"), ANA.into(), None, None, false)
+                .expect_err(id);
+        }
+
+        let depois: Vec<_> = ["meta.json", "song.cho"]
+            .iter()
+            .map(|nome| std::fs::read(fora.join(nome)).ok())
+            .collect();
+        assert_eq!(depois, antes, "a obra de fora ficou como estava");
+    }
+
+    #[test]
     fn cifra_invalida_ou_sem_titulo_e_recusada_e_a_obra_nao_muda() {
         let s = Scratch::novo("invalida");
         obra_do_musico(&s);
