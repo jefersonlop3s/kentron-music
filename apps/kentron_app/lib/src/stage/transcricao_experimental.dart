@@ -10,47 +10,95 @@ import 'package:kentron_app/src/stage/biblioteca_dir.dart';
 /// dois — o nome não pode ser a diferença entre achar e não achar.
 const List<String> nomesDoWhisperCli = <String>['whisper-cli', 'whisper_cli'];
 
-/// Caminhos comuns quando o app é aberto sem o `PATH` do shell (Finder, dock):
-/// Homebrew no Apple Silicon e no Intel, além do build local do runbook.
-const List<String> caminhosComunsDoWhisper = <String>[
-  '/opt/homebrew/bin/whisper-cli',
-  '/usr/local/bin/whisper-cli',
-  '/opt/homebrew/bin/whisper_cli',
-  '/usr/local/bin/whisper_cli',
-  '/tmp/whisper.cpp/build/bin/whisper-cli',
-];
+/// Caminhos comuns quando o app é aberto sem o `PATH` do shell (Finder, dock)
+/// ou numa instalação que não está no `PATH` do processo: Homebrew (Apple
+/// Silicon/Intel), build local do runbook e, no Windows, Scoop, winget,
+/// Chocolatey e build local do whisper.cpp (`Release`/`Debug`).
+List<String> caminhosComunsDoWhisperNoSistema({
+  required bool windows,
+  required Map<String, String> ambiente,
+}) {
+  if (!windows) {
+    return const <String>[
+      '/opt/homebrew/bin/whisper-cli',
+      '/usr/local/bin/whisper-cli',
+      '/opt/homebrew/bin/whisper_cli',
+      '/usr/local/bin/whisper_cli',
+      '/tmp/whisper.cpp/build/bin/whisper-cli',
+    ];
+  }
+  final userProfile = ambiente['USERPROFILE']?.trim() ?? '';
+  final localAppData = ambiente['LOCALAPPDATA']?.trim() ?? '';
+  final programFiles = ambiente['ProgramFiles']?.trim() ?? r'C:\Program Files';
+  final raizes = <String>[
+    if (userProfile.isNotEmpty) userProfile,
+    if (localAppData.isNotEmpty) localAppData,
+    programFiles,
+  ];
+  final dirs = <String>[
+    for (final raiz in raizes) ...[
+      '$raiz\\scoop\\shims',
+      '$raiz\\whisper.cpp\\build\\bin\\Release',
+      '$raiz\\whisper.cpp\\build\\bin\\Debug',
+    ],
+    if (localAppData.isNotEmpty) '$localAppData\\Programs\\whisper.cpp',
+    if (localAppData.isNotEmpty) '$localAppData\\Microsoft\\WinGet\\Links',
+    r'C:\ProgramData\chocolatey\bin',
+    r'C:\whisper.cpp\build\bin\Release',
+    r'C:\whisper.cpp\build\bin\Debug',
+  ];
+  return <String>[
+    for (final dir in dirs) ...[
+      '$dir\\whisper-cli.exe',
+      '$dir\\whisper_cli.exe',
+    ],
+  ];
+}
 
 /// Encontra o `whisper-cli` (ou `whisper_cli`) instalado no host.
 ///
 /// Ordem: `WHISPER_CLI` explícito → diretórios do `PATH` → caminhos comuns
-/// (Homebrew/build antigo). O app de desktop aberto pelo Finder/dock não herda
-/// o `PATH` do shell; por isso os caminhos comuns entram depois do `PATH` e
-/// antes de desistir. Função pura para os testes provarem os dois sentidos.
+/// (Homebrew/build antigo; no Windows Scoop/winget/Chocolatey/build local).
+/// O app de desktop aberto pelo Finder/dock ou por atalho não herda o `PATH`
+/// completo do shell; por isso os caminhos comuns entram depois do `PATH` e
+/// antes de desistir. No Windows o binário é `.exe` e os nomes incluem
+/// `whisper-cli.exe` e `whisper_cli.exe`; no Unix, `whisper-cli` e
+/// `whisper_cli`. Função pura (com `windows` injetável) para os testes provarem
+/// os dois sistemas.
 String? encontrarWhisperCli({
   Map<String, String>? ambiente,
   List<String>? caminhosComuns,
   bool Function(String)? existe,
+  bool? windows,
 }) {
+  final ehWindows = windows ?? Platform.isWindows;
   final env = ambiente ?? Platform.environment;
   final arquivoExiste =
       existe ?? (String caminho) => File(caminho).existsSync();
+  final separador = ehWindows ? ';' : ':';
+  final separadorDePasta = ehWindows ? '\\' : '/';
+  final nomes = ehWindows
+      ? const <String>['whisper-cli.exe', 'whisper_cli.exe']
+      : nomesDoWhisperCli;
   final candidatos = <String>[];
-  final direto = env['WHISPER_CLI']?.trim();
+  final direto = env['WHISPER_CLI']?.trim().replaceAll('"', '');
   if (direto != null && direto.isNotEmpty) candidatos.add(direto);
   final path = env['PATH'] ?? '';
-  final separador = Platform.isWindows ? ';' : ':';
   for (final pasta in path.split(separador)) {
-    final limpa = pasta.trim();
+    final limpa = pasta.trim().replaceAll('"', '');
     if (limpa.isEmpty) continue;
-    for (final nome in nomesDoWhisperCli) {
+    for (final nome in nomes) {
+      final terminaComSeparador =
+          limpa.endsWith('/') || limpa.endsWith('\\');
       candidatos.add(
-        limpa.endsWith(Platform.pathSeparator) || limpa.endsWith('/')
-            ? '$limpa$nome'
-            : '$limpa${Platform.pathSeparator}$nome',
+        terminaComSeparador ? '$limpa$nome' : '$limpa$separadorDePasta$nome',
       );
     }
   }
-  candidatos.addAll(caminhosComuns ?? caminhosComunsDoWhisper);
+  final comuns =
+      caminhosComuns ??
+      caminhosComunsDoWhisperNoSistema(windows: ehWindows, ambiente: env);
+  candidatos.addAll(comuns);
   for (final candidato in candidatos) {
     if (arquivoExiste(candidato)) return candidato;
   }

@@ -1,5 +1,9 @@
 # Conclusões · Kentron Music Hub
 
+## `whisper-cli` também no Windows: `.exe`, PATH com `;` e caminhos comuns (2026-12-20)
+
+**Status:** 🟢 **entregue e provado por testes.** O resolvedor agora tem `windows` injetável e cobre `whisper-cli.exe`/`whisper_cli.exe`, `PATH` separado por `;` (com aspas removidas), e caminhos comuns Windows: `%USERPROFILE%\scoop\shims`, `%LOCALAPPDATA%\Programs\whisper.cpp`, `%LOCALAPPDATA%\Microsoft\WinGet\Links`, `C:\ProgramData\chocolatey\bin`, `C:\whisper.cpp\build\bin\Release|Debug` etc. `WHISPER_CLI` explícito continua primeiro. Testes simulam Windows no host e cobrem `.exe` e `whisper_cli.exe`; `flutter analyze` limpo e `transcricao_experimental_test` **9 verdes**. A VM `windows11` não tem `whisper-cli` no PATH hoje; quando instalado em qualquer desses lugares será encontrado.
+
 ## `whisper-cli` encontrado no Homebrew/PATH, aceitando `whisper-cli` e `whisper_cli` (2026-12-20)
 
 **Status:** 🟢 **entregue e provado.** O app procurava só o build antigo `/tmp/whisper.cpp/build/bin/whisper-cli` e dizia “whisper-cli não encontrado” mesmo com o Homebrew instalado (`/opt/homebrew/bin/whisper-cli`). `transcricao_experimental.dart` ganhou `encontrarWhisperCli()`: `WHISPER_CLI` explícito → diretórios do `PATH` → caminhos comuns (`/opt/homebrew/bin`, `/usr/local/bin`, `/tmp/whisper.cpp/build/bin`), nos nomes `whisper-cli` e `whisper_cli`; `whisperDisponivel`, `faltaModeloWhisper` e `transcreverComWhisper` usam o resolvedor. Provas: testes unitários do resolvedor (PATH, fallback do Homebrew, variável explícita, ausência) e `transcricao_experimental_test` + `audio_import_page_test` verdes. **Aberto:** envio dos stems do PC aos aparelhos da banda por Wi-Fi (pedido do dono; item no PENDING, precisa de protocolo de transferência em blocos).

@@ -1,5 +1,9 @@
 # Changelog
 
+## [fix] `whisper-cli` no Windows: `.exe`, `;` no PATH e caminhos comuns (2026-12-20)
+
+- **fix:** o resolvedor agora considera `whisper-cli.exe`/`whisper_cli.exe`, aspas e `;` no `PATH`, e instalações comuns do Windows (Scoop, winget, Chocolatey, `C:\whisper.cpp\build\bin\Release|Debug`). Testes unitários simulam o Windows e cobrem os dois nomes.
+
 ## [fix] `whisper-cli`: encontra Homebrew/PATH e aceita `whisper_cli` (2026-12-20)
 
 - **fix:** o app não procurava só `/tmp/whisper.cpp/build/bin/whisper-cli`; agora resolve `WHISPER_CLI` → `PATH` → `/opt/homebrew/bin`, `/usr/local/bin` e `/tmp/whisper.cpp/build/bin`, nos nomes `whisper-cli` e `whisper_cli`.

@@ -130,6 +130,46 @@ void main() {
     );
   });
 
+  test('no Windows aceita .exe, PATH com ";" e caminhos comuns', () {
+    expect(
+      encontrarWhisperCli(
+        windows: true,
+        ambiente: const <String, String>{
+          'PATH': r'C:\Tools;"C:\Program Files\Whisper"',
+        },
+        caminhosComuns: const <String>[],
+        existe: (p) => p == r'C:\Program Files\Whisper\whisper-cli.exe',
+      ),
+      r'C:\Program Files\Whisper\whisper-cli.exe',
+      reason: 'PATH do Windows usa ";" e o nome do binário é whisper-cli.exe',
+    );
+    expect(
+      encontrarWhisperCli(
+        windows: true,
+        ambiente: const <String, String>{
+          'USERPROFILE': r'C:\Users\Jeferson',
+          'LOCALAPPDATA': r'C:\Users\Jeferson\AppData\Local',
+          'PATH': '',
+        },
+        existe: (p) => p == r'C:\Users\Jeferson\scoop\shims\whisper-cli.exe',
+      ),
+      r'C:\Users\Jeferson\scoop\shims\whisper-cli.exe',
+      reason: 'sem PATH, encontra a instalação do Scoop',
+    );
+    expect(
+      encontrarWhisperCli(
+        windows: true,
+        ambiente: const <String, String>{
+          'PATH': r'C:\Tools',
+        },
+        caminhosComuns: const <String>[],
+        existe: (p) => p == r'C:\Tools\whisper_cli.exe',
+      ),
+      r'C:\Tools\whisper_cli.exe',
+      reason: 'aceita também whisper_cli.exe',
+    );
+  });
+
   test('escolhe o idioma pelo p_min (fake do whisper-cli)', () async {
     if (Platform.isWindows) return; // o fake é um sh; o alvo é Unix
     final dir = Directory.systemTemp.createTempSync('kentron-whisper-teste-');

@@ -8,7 +8,7 @@
 
 | Item | Valor medido |
 |---|---|
-| `whisper-cli` (whisper.cpp) | `/tmp/whisper.cpp/build/bin/whisper-cli` — build local; o app também encontra `whisper-cli`/`whisper_cli` no `PATH` e em `/opt/homebrew/bin` |
+| `whisper-cli` (whisper.cpp) | `/tmp/whisper.cpp/build/bin/whisper-cli` — build local; o app também encontra `whisper-cli`/`whisper_cli` no `PATH` e em `/opt/homebrew/bin`; no Windows procura `whisper-cli.exe`/`whisper_cli.exe` no `PATH` e em Scoop/winget/Chocolatey/`C:\whisper.cpp\build\bin\Release|Debug` |
 | Modelo | **`ggml-small-q5_1.bin`** (~181 MiB) — o de **melhor erro de conteúdo no áudio cru** (0,048 × 0,163 do turbo, ver [insight](../insights/2026-11-30-aprendizados-do-asr-dos-modelos-e-da-separacao.md)); `ggml-large-v3-turbo-q5_0.bin` (~547 MB) fica como **fallback** para material difícil (na voz ao vivo o small perde metade da letra). **O app baixa para a pasta de dados** (`~/.kentron/whisper/` no Unix), não para `/tmp` |
 | Separador de voz | Demucs 4.1.0, modelo `htdemucs_6s`, `--two-stems=vocals` |
 | `ffmpeg` | conversão para 16 kHz mono |
