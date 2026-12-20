@@ -27,13 +27,6 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### opencode/whisper-binario — encontrar whisper-cli/whisper_cli instalado (Homebrew, PATH e caminhos comuns)
-- **Início**: 2026-12-20 18:10 (UTC) · **Última atualização**: 2026-12-20 18:10 (UTC)
-- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/whisper-binario` · **Worktrees**: nenhum
-- **Demanda**: dono: *"whisper-cli x whisper_cli .. o app não encontra o que está instalado e ainda pede o whisper cli com um underline."* O app só olhava `/tmp/whisper.cpp/build/bin/whisper-cli`; o dono tem `whisper-cli` do Homebrew em `/opt/homebrew/bin`.
-- **Paths sob edição**: `apps/kentron_app/lib/src/stage/transcricao_experimental.dart`, teste, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`, runbook.
-- **Status**: em andamento · **PRs**: nenhum.
-
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-20 02:10 (UTC)
 - **Repositórios**: app-music (`main` local) · **Branches**: `opencode/e2e-banda-5` · **Worktrees**: nenhum
@@ -50,6 +43,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: aguardando início (repasse do dono) · **PRs**: nenhum.
 
 ## 🟢 Concluído recentemente
+
+### opencode/whisper-binario — encontrar whisper-cli/whisper_cli instalado (Homebrew, PATH e caminhos comuns)
+- **Início**: 2026-12-20 18:10 (UTC) · **Última atualização**: 2026-12-20 18:20 (UTC)
+- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/whisper-binario` (integrada e removida) · **Worktrees**: nenhum
+- **Demanda**: dono: *"whisper-cli x whisper_cli .. o app não encontra o que está instalado e ainda pede o whisper cli com um underline."* O app só olhava `/tmp/whisper.cpp/build/bin/whisper-cli`; o dono tem `whisper-cli` do Homebrew em `/opt/homebrew/bin`.
+- **Paths sob edição**: `apps/kentron_app/lib/src/stage/transcricao_experimental.dart`, teste, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`, runbook.
+- **Status**: concluído · **PRs**: nenhum.
+- **Concluído**: 2026-12-20. `encontrarWhisperCli()` resolve `WHISPER_CLI` → `PATH` → `/opt/homebrew/bin`, `/usr/local/bin`, `/tmp/whisper.cpp/build/bin`, aceitando `whisper-cli` e `whisper_cli`; `whisperDisponivel`/`faltaModeloWhisper`/`transcreverComWhisper` usam o resolvedor. `flutter analyze` limpo, testes do resolvedor e 84 de importação/transcrição verdes; docs e runbook atualizados; envio de stems à banda registrado no PENDING. Commit `139a4ee2` na `main` local; sem push.
 
 ### opencode/etapas-opcionais-e-ort — fluxo avança sem separar stems; runtime ONNX único por processo
 - **Início**: 2026-12-20 17:12 (UTC) · **Última atualização**: 2026-12-20 17:45 (UTC)
