@@ -27,6 +27,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### opencode/prova-fisica-banda-alpha — repasse: prova em aparelho físico e ensaio da banda (E-006 F5.7/F5.9)
+- **Início**: 2026-12-20 02:08 (UTC) · **Última atualização**: 2026-12-20 02:08 (UTC)
+- **Repositórios**: app-music · **Branches**: a criar pelo OpenCode (`opencode/prova-fisica-banda-alpha`) · **Worktrees**: a criar
+- **Demanda**: o dono repassou ao OpenCode a **prova física** que ficou aberta: (1) a prova do Android foi só em **emulador** (`kentron`, arm64) — repetir em aparelho físico (anotação por obra, ADR-0060; importador; pareamento por QR); (2) **E-006 F5.7** (app nos aparelhos da banda em LAN real; hoje só macOS líder × probe e E2E com transporte injetado) e **F5.9** (roteiro e ensaio do alpha com critérios medíveis: ACK < 2 ms, failover < 800 ms); F5.4 (permissões de rede no iOS/Android, efeito em Release não medido) e F5.8 (iOS sem caminho de distribuição). Só o dono tem os aparelhos e a banda: **pedir a ele o que for físico**.
+- **Paths sob edição**: nenhum ainda (começar por `docs/epics/E-006-palco-conectado.md` F5.x, `docs/PENDING.md`, `docs/runbooks/`). Código da banda: `apps/kentron_app/lib/src/stage/*banda*`, `pareamento_da_banda.dart`, `ancora_da_banda.dart` — outra sessão **não** está editando.
+- **Cuidados herdados desta sessão (Claude)**: dispositivos ficam desligados fora da prova (`scripts/encerrar-dispositivos.sh`; conferir `adb devices` vazio e `xcrun simctl list devices booted` 0); testes de banda com soquete real devem ligar em `127.0.0.1` (flake do pareamento, 2026-12-19/20); applicationId Android `com.kentron.kentron_app`, bundle iOS `com.kentron.kentronApp`; `flutter build ios --simulator` falha por `ort-sys` x86_64 — usar `flutter run -d <udid> --debug --no-resident`; commits só com a identidade do dono, sem menção a Claude/Anthropic; push só com autorização do dono.
+- **Status**: aguardando início (repasse do dono) · **PRs**: nenhum.
+
 ## 🟢 Concluído recentemente
 
 ### agente/registros-s2-e-pontes — registros do S2/R3 e GAP de segurança (PONTES) + flake
