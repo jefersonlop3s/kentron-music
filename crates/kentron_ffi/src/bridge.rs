@@ -2295,6 +2295,11 @@ pub struct Stems {
 #[derive(Debug, serde::Serialize, serde::Deserialize)]
 struct ManifestStems {
     schema_version: u32,
+    /// Revisão do pipeline (ausente nos manifestos antigos = 0). O hash dos
+    /// pesos não muda quando o código de entrada/chunk é corrigido; sem esta
+    /// revisão um cache pré-2026-12-08 continuaria servindo stems trocados.
+    #[serde(default)]
+    revisao: u32,
     hash_entrada: String,
     hash_modelo: String,
     separador: String,
@@ -2862,7 +2867,10 @@ where
     // Cache HIT: manifesto existe e é do MESMO modelo e da MESMA entrada.
     if let Ok(texto) = std::fs::read_to_string(&manifesto) {
         if let Ok(m) = serde_json::from_str::<ManifestStems>(&texto) {
-            if m.hash_modelo == HASH_MODELO_HTDEMUCS_6S && m.hash_entrada == hash {
+            if m.hash_modelo == HASH_MODELO_HTDEMUCS_6S
+                && m.hash_entrada == hash
+                && m.revisao == mir_engine::stems_onnx::REVISAO_PIPELINE
+            {
                 return Ok(stems_do_diretorio(&diretorio, &hash, true));
             }
         }
@@ -2872,6 +2880,7 @@ where
     separar(caminho, &diretorio)?;
     let manifesto_conteudo = ManifestStems {
         schema_version: 1,
+        revisao: mir_engine::stems_onnx::REVISAO_PIPELINE,
         hash_entrada: hash.clone(),
         hash_modelo: HASH_MODELO_HTDEMUCS_6S.to_owned(),
         separador: SEPARADOR.to_owned(),
@@ -3164,6 +3173,15 @@ pub fn importar_stems(
             manifesto.schema_version
         ));
     }
+    if manifesto.revisao != mir_engine::stems_onnx::REVISAO_PIPELINE {
+        return Err(format!(
+            "pacote de stems de revisão antiga (revisão {}, atual {}): os stems \
+             anteriores à correção de entrada do separador foram gerados errados — \
+             regere o pacote com o `mir --stems onnx` atual",
+            manifesto.revisao,
+            mir_engine::stems_onnx::REVISAO_PIPELINE
+        ));
+    }
     if manifesto.hash_entrada != hash {
         return Err(format!(
             "os stems são de outra gravação: o manifesto declara {} e o áudio é {}",
@@ -3201,6 +3219,7 @@ pub fn importar_stems(
     }
     let manifesto_conteudo = ManifestStems {
         schema_version: 1,
+        revisao: mir_engine::stems_onnx::REVISAO_PIPELINE,
         hash_entrada: hash.clone(),
         hash_modelo: HASH_MODELO_HTDEMUCS_6S.to_owned(),
         separador: SEPARADOR.to_owned(),
@@ -7851,6 +7870,48 @@ mod tests {
     }
 
     #[test]
+    fn cache_de_revisao_antiga_nao_e_servido_e_refaz() {
+        let scratch = Scratch::new("stems-cache-antigo");
+        let audio = scratch.path().join("musica.wav");
+        wav_em(&audio, 44_100);
+        let caminho = audio.to_string_lossy().into_owned();
+        let hash = mir_engine::hash::hash_arquivo(&audio).expect("hash");
+        let dir = std::path::Path::new(&scratch.base_dir())
+            .join("stems")
+            .join(&hash);
+        std::fs::create_dir_all(&dir).expect("dir cache");
+        let antigo = serde_json::json!({
+            "schema_version": 1,
+            "hash_entrada": hash,
+            "hash_modelo": HASH_MODELO_HTDEMUCS_6S,
+            "separador": SEPARADOR,
+        });
+        std::fs::write(dir.join("manifest.json"), antigo.to_string()).expect("manifesto antigo");
+        for nome in mir_engine::stems_onnx::STEMS {
+            std::fs::write(dir.join(format!("{nome}.wav")), b"antigo").expect("wav antigo");
+        }
+        let mut separou = false;
+        let novo = separar_com_separador(&scratch.base_dir(), &caminho, |_, destino| {
+            separou = true;
+            separar_falso(destino)
+        })
+        .expect("refazer");
+        assert!(
+            separou,
+            "manifesto sem revisão atual não pode ser cache hit"
+        );
+        assert!(!novo.cacheado);
+        let lido: serde_json::Value = serde_json::from_str(
+            &std::fs::read_to_string(dir.join("manifest.json")).expect("ler manifesto"),
+        )
+        .expect("json");
+        assert_eq!(
+            lido["revisao"].as_u64(),
+            Some(u64::from(mir_engine::stems_onnx::REVISAO_PIPELINE))
+        );
+    }
+
+    #[test]
     fn entradas_diferentes_ocupam_caches_diferentes() {
         let scratch = Scratch::new("stems-hash");
         let a = scratch.path().join("a.wav");
@@ -8429,6 +8490,7 @@ mod tests {
         let hash_audio = mir_engine::hash::hash_arquivo(audio).expect("hash do áudio de teste");
         let manifesto = serde_json::json!({
             "schema_version": 1,
+            "revisao": mir_engine::stems_onnx::REVISAO_PIPELINE,
             "hash_entrada": hash_audio,
             "hash_modelo": HASH_MODELO_HTDEMUCS_6S,
             "separador": SEPARADOR,
@@ -8552,6 +8614,30 @@ mod tests {
         )
         .expect_err("stem de outra gravação deve ser recusado");
         assert!(erro.contains("outra gravação"), "{erro}");
+    }
+
+    #[test]
+    fn importar_recusa_pacote_de_revisao_antiga() {
+        let scratch = Scratch::new("importar-antigo");
+        let audio = scratch.path().join("m.wav");
+        wav_em(&audio, 44_100);
+        let pacote = pacote_de_stems(&scratch, &audio);
+        let manifest = pacote
+            .iter()
+            .find(|a| a.ends_with("manifest.json"))
+            .expect("manifesto")
+            .clone();
+        let mut valor: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(&manifest).expect("ler")).expect("json");
+        valor.as_object_mut().expect("obj").remove("revisao");
+        std::fs::write(&manifest, valor.to_string()).expect("gravar");
+        let erro = importar_stems(
+            scratch.base_dir(),
+            audio.to_string_lossy().into_owned(),
+            pacote,
+        )
+        .expect_err("pacote sem revisão atual deve ser recusado");
+        assert!(erro.contains("revisão antiga"), "{erro}");
     }
 
     #[test]

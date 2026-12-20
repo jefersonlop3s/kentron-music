@@ -36,6 +36,14 @@ pub const PESOS_BYTES: u64 = 136_428_532;
 /// Nome do arquivo canônico dentro de `<base_dir>/modelos/`.
 pub const PESOS_ARQUIVO: &str = "htdemucs_6s.onnx";
 
+/// Revisão do **pipeline** de separação (mesmos pesos podem gerar saída
+/// diferente quando o código de entrada/chunk muda). Revisão 1: até
+/// 2026-12-08, entrada intercalada num tensor planar (saída trocada); revisão
+/// 2: `montar_chunk` planar + estéreo real. Manifestos antigos (sem revisão ou
+/// com revisão < 2) **não** valem como cache nem como pacote importado: serão
+/// refeitos com o pipeline corrigido.
+pub const REVISAO_PIPELINE: u32 = 2;
+
 #[cfg(not(target_arch = "wasm32"))]
 fn criar_janela(overlap: usize) -> Vec<f32> {
     let n = N_AMOSTRAS;

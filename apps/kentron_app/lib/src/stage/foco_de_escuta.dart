@@ -144,8 +144,14 @@ Future<String> mixarComFoco({
   );
 }
 
+/// Revisão do pipeline de separação (espelho de
+/// `mir_engine::stems_onnx::REVISAO_PIPELINE`): cache anterior à correção do
+/// layout planar não vale — o mesmo hash de modelo gerava saída trocada.
+const int revisaoDoSeparador = 2;
+
 /// Os stems em cache de uma gravação, quando os seis WAV e o manifesto estão
-/// em `<baseDir>/stems/<hash>/`; `null` quando não há separação para ela.
+/// em `<baseDir>/stems/<hash>/`; `null` quando não há separação para ela (ou
+/// quando o cache é de uma revisão antiga do pipeline e precisa ser refeito).
 Stems? lerStemsDoCache(String hash, {String? baseDir}) {
   final diretorio = '${baseDir ?? bibliotecaDir()}/stems/$hash';
   const arquivos = <String>[
@@ -164,10 +170,10 @@ Stems? lerStemsDoCache(String hash, {String? baseDir}) {
   try {
     final texto = File('$diretorio/manifest.json').readAsStringSync();
     final manifesto = jsonDecode(texto);
-    if (manifesto is Map<String, dynamic>) {
-      hashModelo = '${manifesto['hash_modelo'] ?? ''}';
-      separador = '${manifesto['separador'] ?? separador}';
-    }
+    if (manifesto is! Map<String, dynamic>) return null;
+    if (manifesto['revisao'] != revisaoDoSeparador) return null;
+    hashModelo = '${manifesto['hash_modelo'] ?? ''}';
+    separador = '${manifesto['separador'] ?? separador}';
   } on Object {
     // sem manifesto legível os WAV ainda servem ao foco? Não: a procedência é
     // parte do contrato; o chamador recebe null e o player fica na mix.

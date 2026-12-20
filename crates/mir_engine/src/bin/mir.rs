@@ -1027,6 +1027,7 @@ fn main() -> ExitCode {
             };
             let manifesto = serde_json::json!({
                 "schema_version": 1,
+                "revisao": mir_engine::stems_onnx::REVISAO_PIPELINE,
                 "hash_entrada": hash_entrada,
                 "hash_modelo": hash_modelo,
                 "separador": "htdemucs_6s",

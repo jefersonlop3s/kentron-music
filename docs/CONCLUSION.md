@@ -1,5 +1,17 @@
 # Conclusões · Kentron Music Hub
 
+## Stems: o que está no motor, o que foi experimento — e cache antigo invalidado (2026-12-20)
+
+**Status:** 🟢 **esclarecido e corrigido (cache versionado).** O dono perguntou se a separação de baixo/voz/bateria que achou “quase perfeita” foi só experimento e não entrou no motor.
+
+**O que está integrado:** o motor usa **`htdemucs_6s` ONNX** (`StemSplitio/htdemucs-6s-onnx`, 136 MB, MIT, sha256 `7ce55792…`), em `crates/mir_engine/src/stems_onnx.rs`, exposto por `separar_stems` e usado na importação/Estudo com cache em `<biblioteca>/stems/<hash>/`. A paridade com a referência StemSplit foi fechada em 2026-12-08 (corr **1,0000** nos 6 stems; SDR 58–77 dB) depois de corrigir a entrada planar (`montar_chunk`) e preservar o estéreo real; no MUSDB-HQ mediu **drums 7,56 · bass 8,35 · vocals 9,33 dB** de SDR médio. Nada disso foi removido ou degradado nas mudanças posteriores (a ADR-0062 só tirou a memória como trava; `onnx::ambiente()` só unificou o runtime).
+
+**O que foi só experimento:** **MIMO BS-RoFormer** (`mimo_small.onnx`, 68 MB, 2 stems vocais/acompanhamento), **Mel-Band** (2 stems, 712 MB) e **SCNet 4** (4 stems, 12,9 MB) foram medidos no laboratório (`~/.kentron/mimo/`, `tools/bench`) e **não foram integrados ao motor**. O teste cego para “só voz” deu **Mel 1,33 · MIMO 1,67 · mix 4,00 · SCNet 4,33**; a decisão de 2026-12-08 foi mantê-los como candidatos desktop/pós-R1 (PENDING arquivado na triagem de 2026-12-19). **`htdemucs_ft`** também foi só comparado (não está no motor). O experimento `scripts/experimento-stems.sh` (2026-12-04) usava o mesmo `htdemucs_6s` do app — porém antes da correção planar, então os arquivos daquela pasta são anteriores ao conserto.
+
+**Defeito real encontrado na investigação:** o cache do app só era validado por `hash_modelo` + `hash_entrada`, e o modelo é o mesmo antes e depois da correção de 2026-12-08. Stems gerados antes do conserto (em `~/.kentron/library/stems/` há caches de 2026-12-01/03) voltavam como **cache hit** (e `lerStemsDoCache` no Estudo os lia) — explicando “não está como antes” ao abrir obras antigas, enquanto a pasta do experimento pós-conserto (`~/Music/kentron-6s/instrumentos`) soava bem. **Correção:** `stems_onnx::REVISAO_PIPELINE = 2` entra no `manifest.json` (cache local e pacote do host); cache hit, `importar_stems` e `lerStemsDoCache` exigem revisão atual; cache antigo é ignorado e a separação é refeita (pacote antigo é recusado com pedido para regerar no `mir --stems onnx`).
+
+**Provas:** `kentron_ffi` **245 verdes (1 ignorado)** (novos `cache_de_revisao_antiga_nao_e_servido_e_refaz`, `importar_recusa_pacote_de_revisao_antiga`), `mir_engine` `stems_onnx` 5, `foco_de_escuta_test` 4, `flutter analyze`/`clippy`/`fmt` verdes.
+
 ## Estudo: acorde ativo e auto-rolagem em ordem na cifra (2026-12-20)
 
 **Status:** 🟢 **entregue e provado nos testes.** Feedback do dono com captura: andamento, loop A-B, acordes de agora/depois e palhetada estavam quase perfeitos (*"Devemos manter isso como está"*), mas a cifra embaixo pulava fora de sincronia e chegava ao fim com a música em 20–30 s.

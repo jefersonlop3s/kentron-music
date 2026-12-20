@@ -1,5 +1,11 @@
 # Changelog
 
+## [fix] Cache de stems antigo não é mais servido: revisão do pipeline no manifesto (2026-12-20)
+
+- **fix:** `REVISAO_PIPELINE = 2` no `manifest.json` (local e pacote do host); cache hit, `importar_stems` e `lerStemsDoCache` exigem revisão atual. Stems separados antes da correção planar de 2026-12-08 (em `~/.kentron/library/stems/`) deixam de ser servidos calados e são refeitos; pacote antigo é recusado com instrução de regerar no `mir`.
+- **esclarecimento:** o motor sempre usou o `htdemucs_6s` ONNX integrado (drums/bass/vocals SDR 7,56/8,35/9,33 no MUSDB após a correção); MIMO, Mel-Band, SCNet e `htdemucs_ft` foram experimentos não integrados (PENDING/CONCLUSÃO).
+- **provas:** `kentron_ffi` 245 verdes (1 ignorado), `mir_engine` `stems_onnx` 5, `foco_de_escuta_test` 4, analyze/clippy/fmt verdes.
+
 ## [fix] Estudo: acorde ativo e rolagem acompanham a cifra em ordem (2026-12-20)
 
 - **fix:** `alinharAcordesComCifra` agrupa trechos consecutivos do mesmo acorde e alinha os grupos às marcas da cifra por **LCS** (uma marca por grupo, em ordem), em vez de procurar a próxima marca igual a partir de um cursor que pulava seções e esgotava a cifra em 20–30 s. Sem marca correspondente fica `null`; cifra editada/transposta cai em distribuição monotônica pelo tempo.

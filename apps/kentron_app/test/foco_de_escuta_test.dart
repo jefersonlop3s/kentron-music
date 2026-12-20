@@ -83,9 +83,20 @@ void main() {
       File('${dir.path}/$nome').writeAsBytesSync(<int>[0]);
     }
     expect(lerStemsDoCache('hash1', baseDir: raiz.path), isNull);
+    // Manifesto antigo (sem revisão) não serve: o cache precisa ser refeito.
     File('${dir.path}/manifest.json').writeAsStringSync(
       jsonEncode(<String, Object?>{
         'schema_version': 1,
+        'hash_entrada': 'hash1',
+        'hash_modelo': 'modelo',
+        'separador': 'htdemucs_6s',
+      }),
+    );
+    expect(lerStemsDoCache('hash1', baseDir: raiz.path), isNull);
+    File('${dir.path}/manifest.json').writeAsStringSync(
+      jsonEncode(<String, Object?>{
+        'schema_version': 1,
+        'revisao': revisaoDoSeparador,
         'hash_entrada': 'hash1',
         'hash_modelo': 'modelo',
         'separador': 'htdemucs_6s',
