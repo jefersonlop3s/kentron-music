@@ -36,6 +36,16 @@ A última linha diz se a meta foi **ATENDIDA**, **NÃO atendida** ou se a cobert
 
 4. Encerre o mestre com Ctrl+C no terminal dele.
 
+## Atalho usado em 2026-12-20 (Mac × VM `windows11`, tudo pelo Terminal do Mac)
+
+```bash
+COPYFILE_DISABLE=1 tar -cf - Cargo.toml crates/stage_clock | ssh windows11 'mkdir s2 & tar -xf - -C s2'
+ssh windows11 'cd s2 && cargo build --release -p stage_clock --bin sonda_s2'
+ssh windows11 's2\target\release\sonda_s2.exe medir <ip-do-mac>:47321 540 5000' > s2.csv
+```
+
+O shell da VM é o `cmd`: nada de `&&` depois de `if`/`mkdir` sem testar passo a passo. Controle do instrumento: `servir` e `medir` na própria VM em `127.0.0.1`.
+
 ## Quais redes
 
 | Rodada | Como | Pergunta |

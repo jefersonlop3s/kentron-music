@@ -1,5 +1,10 @@
 # Changelog
 
+## [docs] S2: primeira medição física, Mac × VM Windows 11 (2026-12-20)
+
+- **medição:** 45 min, 540 sondas a cada 5 s, mestre no Mac e cliente na VM `windows11` — atraso mín 4,7 ms e p50 28,8 ms, deriva 89 ppm, previsão em silêncio de **790 µs (meta de 0,5 ms não atendida neste caminho)**. Controles: loopback na VM (115 µs) e `ping` (mín 5 ms, máx 57–72 ms) mostram que o atraso é do caminho, não do instrumento.
+- **docs:** CSVs em `docs/insights/2026-12-20-s2-medicoes/`, seção "Medição física" no [insight do S2](docs/insights/2026-12-20-s2-sincronia-de-tempo.md), atalho por SSH no runbook; PENDING, E-006 e CONCLUSION atualizados.
+
 ## [feat] Medir instrumento e escolher «Seu instrumento» (2026-12-20)
 
 - **UI:** a seção Instrumento da importação mantém a medição do material (botão renomeado para **"Medir instrumento"**) e ganha o bloco **"Seu instrumento"** com escolha entre Violão, Guitarra elétrica, Piano, Teclado, Contrabaixo, Bateria e Voz.

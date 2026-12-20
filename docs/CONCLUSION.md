@@ -22,7 +22,7 @@
 
 ## Spike S2: instrumento e simulação de sincronia de tempo prontos; medição física é do dono (2026-12-20)
 
-**Status:** 🟡 **o que se faz sem aparelho está feito e provado; o spike só fecha com a medição na rede física.** Pedido do dono: seguir pela R3, abrindo pelo S2.
+**Status:** 🟡 **o que se faz sem aparelho está feito e provado; uma medição física (Mac × VM Windows) foi feita; o spike fecha com as redes do ensaio.** Pedido do dono: seguir pela R3, abrindo pelo S2.
 
 **Entregue.** O crate `stage_clock` ([`crates/stage_clock`](../crates/stage_clock)): estimador de deslocamento e deriva por 4 carimbos com filtro de menor atraso (`Estimador`), simulador determinístico de relógios e rede (`simulacao`), sonda UDP (`sonda`) e análise do CSV (`analise`), com o binário `sonda_s2` (`servir`, `medir`, `analisar`, `simular`). Sem dependências externas. Insight com a tabela do simulador e os limites: [S2](insights/2026-12-20-s2-sincronia-de-tempo.md); procedimento para o dono: [runbook](runbooks/2026-12-20-medicao-s2-rede-fisica.md).
 
@@ -32,7 +32,9 @@
 
 **Hipótese refutada.** Comparar a previsão com cada troca isolada mede o ruído da troca (539 µs com a estimativa certa); a análise usa uma referência independente por janela.
 
-**Aberto.** Rodar a sonda nas redes do ensaio (Wi-Fi, cabo, hotspot) — do dono; só então a F3.1 fixa o intervalo e o pacote de produção. A sonda roda só em computador; celulares entram com a F3.1.
+**Medição física (2026-12-20, a pedido do dono: Mac × Windows 11).** Mac mestre × VM `windows11` cliente, 540 sondas a cada 5 s (539 respostas). Atraso mín 4,7 ms, p50 28,8 ms, p99 146 ms; deriva 89 ppm, estável (88,1–89,1 entre calibrações); previsão em silêncio de 37 pontos: p50 196 µs, **máx 790 µs → a meta de 0,5 ms não vale neste caminho**, e o teto de assimetria é ±2,4 ms. Controles: loopback na VM p50 115 µs (o instrumento não explica) e `ping` com mín 5 ms e máx 57–72 ms (o caminho explica). Dados em [medições](insights/2026-12-20-s2-medicoes/README.md). **Limites:** uma rodada, uma direção, uma VM; não separei rede de virtualização, nem confirmei se o Mac estava em cabo.
+
+**Aberto.** Rodadas B–D do runbook (Wi-Fi do ensaio, cabo, hotspot) — do dono; só então a F3.1 fixa o intervalo e o pacote de produção. A sonda roda só em computador; celulares entram com a F3.1.
 
 ## Registros do S2/R3, inventário de segurança da ponte e sintomas antigos da flake (2026-12-20)
 

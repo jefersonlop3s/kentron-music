@@ -3,7 +3,7 @@
 **Data:** 2026-12-20
 **Origem:** spike S2, portão de entrada da R3 ([E-006](../epics/E-006-palco-conectado.md) F3.1; prioridade da [ADR-0061](../adr/0061-openlyrics-e-obs-pos-v1-e-prioridade-da-r3.md)).
 **Código:** [`crates/stage_clock`](../../crates/stage_clock) — estimador, simulador, sonda UDP e análise do CSV.
-**Status:** **parte simulada pronta; a medição em rede física é do dono** ([runbook](../runbooks/2026-12-20-medicao-s2-rede-fisica.md)). Tudo abaixo vem de relógios e rede **simulados**; nada aqui foi medido em Wi-Fi real.
+**Status:** simulador pronto e **uma medição física feita (Mac × VM Windows 11, 2026-12-20)**; faltam as redes do ensaio ([runbook](../runbooks/2026-12-20-medicao-s2-rede-fisica.md)). As seções até "Hipóteses refutadas" vêm de relógios e rede **simulados**; a seção "Medição física" abaixo é dado real.
 
 ---
 
@@ -57,6 +57,31 @@ Reprodução: `cargo run -p stage_clock --bin sonda_s2 -- simular` (determiníst
 ## Hipóteses refutadas no caminho
 
 - **"Comparar a previsão com o deslocamento de cada troca posterior mede o erro da estimativa."** Refutada pelo próprio teste: a assimetria de **uma** troca (a cauda exponencial das duas pernas) já vai a ~0,5 ms, então o resultado dava 539 µs mesmo com a estimativa certa. Mediria o ruído da troca, não a estimativa. A análise passou a comparar com uma **referência independente** (estimativa da janela de ±150 s em volta de cada ponto).
+
+## Medição física: Mac × VM Windows 11 (2026-12-20)
+
+**Montagem.** Mac mestre (`192.168.6.130`), VM `windows11` cliente (`192.168.6.240`, no Proxmox), 540 sondas a cada 5 s (45 min), sonda compilada em release nos dois. O Mac não estava associado a Wi-Fi (`networksetup` em `en0`), mas **não confirmei** que a ligação dele é cabo. Dados brutos em [2026-12-20-s2-medicoes](2026-12-20-s2-medicoes/README.md).
+
+| Medida | Resultado |
+|---|---|
+| Respostas | 539 de 540 (1 perdida) |
+| Atraso de rede | mín **4,7 ms** · p50 **28,8 ms** · p90 119 ms · p99 146 ms · máx 165 ms |
+| Trocas com atraso ≤ 6 ms | 75 de 539 (14 %) |
+| Deriva (calibração 300 s / série inteira) | **88,9 ppm / 89,1 ppm** |
+| Teto de assimetria (δ_mín/2) | **± 2,4 ms** |
+| Previsão em silêncio, calibração de 300 s, 37 pontos até 37 min | p50 196 µs · p99 e máx **790 µs** → meta de 0,5 ms **não atendida** |
+
+**Calibrar mais não ajuda.** Mesma série, outras calibrações: 150 s → máx 2 061 µs; 300 s → 790 µs; 600 s → 760 µs; 900 s → p50 1 213 µs (e só 27 min de cobertura). A deriva estimada varia **88,1 a 89,1 ppm** entre as calibrações (150 s: 88,27; 300 s: 88,92; 600 s: 88,84; 900 s: 88,14). Variação de ~1 ppm já explica o erro: 1 ppm × 30 min = 1,8 ms, e a meta de 0,5 ms exigiria acertar a deriva em 0,28 ppm. Com jitter desta ordem a reta não chega a essa precisão em minutos. É a explicação que cabe nos números; **não testei** se o relógio da VM também anda (deriva não constante).
+
+**Controles que descartam o instrumento.**
+- Loopback **dentro da VM**: atraso mín 68 µs, p50 115 µs, máx 796 µs (200 sondas). O Windows e o código da sonda não explicam os 28 ms.
+- `ping` do Mac à VM: mín 5,1 ms · média 17,5 ms · máx 57,5 ms com intervalo de 5 s, e mín 4,8 · média 16,9 · máx 72,3 ms com 0,2 s. O mesmo padrão com a sonda parada entre pacotes: não é o Mac "dormindo" entre sondas.
+- Logo o **caminho Mac↔VM** (rede e/ou a placa virtual do Proxmox) tem piso de 5 ms e jitter de dezenas de ms. Não separei rede de virtualização.
+
+**O que isto muda.**
+1. **A meta de 0,5 ms em 30 min não vale neste caminho** (790 µs no melhor caso medido), e o teto de ±2,4 ms de assimetria é maior que a própria meta: mesmo com deriva perfeita, a hora compartilhada **entre estes dois computadores** não se garante abaixo de ~2 ms.
+2. A deriva é grande (89 ppm; sem compensar, ~160 ms em 30 min) e **estável o bastante para compensar** o grosso (88,1–89,1 ppm entre calibrações), mas não o suficiente para a meta (ver acima).
+3. O resultado é do **par Mac × VM**, uma direção, uma rodada. Não vale para o Wi-Fi do ensaio nem para celulares; a VM em si pode ser a pior parte. As rodadas B, C e D do runbook continuam abertas.
 
 ## O que falta (e de quem)
 
