@@ -1,5 +1,10 @@
 # Changelog
 
+## [feat] Spike S2: crate `stage_clock` com estimador de deslocamento e deriva, simulador e sonda UDP (2026-12-20)
+
+- **feat:** `crates/stage_clock` — estimador por 4 carimbos com filtro de menor atraso e ajuste de deriva, simulador determinístico de relógios e rede, sonda UDP e análise do CSV; binário `sonda_s2` (`servir`, `medir`, `analisar`, `simular`). 21 testes, 11 mutações reprovadas.
+- **docs:** [insight do S2](docs/insights/2026-12-20-s2-sincronia-de-tempo.md) (tabela do simulador e limites) e [runbook da medição na rede física](docs/runbooks/2026-12-20-medicao-s2-rede-fisica.md); PENDING e E-006 F3.1 atualizados. O spike só fecha com a medição do dono.
+
 ## [docs] S2 sai do estacionamento (portão da R3) e [fix] inventário de segurança da ponte + varredura do acervo (2026-12-20)
 
 - **docs:** o spike S2 deixa o "R2+ estacionado" (PENDING, ROADMAP, E-006): é o portão da R3, à frente por decisão do dono ([ADR-0061](docs/adr/0061-openlyrics-e-obs-pos-v1-e-prioridade-da-r3.md)).

@@ -1,5 +1,19 @@
 # Conclusões · Kentron Music Hub
 
+## Spike S2: instrumento e simulação de sincronia de tempo prontos; medição física é do dono (2026-12-20)
+
+**Status:** 🟡 **o que se faz sem aparelho está feito e provado; o spike só fecha com a medição na rede física.** Pedido do dono: seguir pela R3, abrindo pelo S2.
+
+**Entregue.** O crate `stage_clock` ([`crates/stage_clock`](../crates/stage_clock)): estimador de deslocamento e deriva por 4 carimbos com filtro de menor atraso (`Estimador`), simulador determinístico de relógios e rede (`simulacao`), sonda UDP (`sonda`) e análise do CSV (`analise`), com o binário `sonda_s2` (`servir`, `medir`, `analisar`, `simular`). Sem dependências externas. Insight com a tabela do simulador e os limites: [S2](insights/2026-12-20-s2-sincronia-de-tempo.md); procedimento para o dono: [runbook](runbooks/2026-12-20-medicao-s2-rede-fisica.md).
+
+**Prova.** 21 testes (16 de biblioteca, 5 de sonda em UDP real em `127.0.0.1`), `clippy -D warnings` e `fmt` limpos. **Mutações reprovadas:** 8 no estimador e na sonda (sem filtro de menor atraso, sem ajuste de deriva, sinal do deslocamento, atraso sem descontar o mestre, incerteza zerada, sem checar sequência, sem checar remetente, sem checar relógio do cliente) e 3 na análise (previsão igual à referência, CSV incoerente aceito, calibração com tudo). Sonda real exercitada em loopback: 30 de 30 respostas.
+
+**Achado do simulador (não é medição de rede).** A meta de < 0,5 ms em 30 min vale até ~1 ms de jitter com sonda a cada 5 s e 5 min de calibração (218 µs a 1 ms) e não vale a 3 ms (658 µs). A deriva pede linha de base longa (5 min), não mais amostras. Uma assimetria de caminho é invisível a qualquer medição de um lado só; a estimativa dá `δ_mín/2` como teto.
+
+**Hipótese refutada.** Comparar a previsão com cada troca isolada mede o ruído da troca (539 µs com a estimativa certa); a análise usa uma referência independente por janela.
+
+**Aberto.** Rodar a sonda nas redes do ensaio (Wi-Fi, cabo, hotspot) — do dono; só então a F3.1 fixa o intervalo e o pacote de produção. A sonda roda só em computador; celulares entram com a F3.1.
+
 ## Registros do S2/R3, inventário de segurança da ponte e sintomas antigos da flake (2026-12-20)
 
 **Status:** 🟢 **registros alinhados; GAP de segurança resolvido com um defeito real achado e corrigido; sintomas antigos da flake medidos.** Pedido do dono: alinhar o sincronismo de registros e resolver os pontos de atenção da análise da `main`.

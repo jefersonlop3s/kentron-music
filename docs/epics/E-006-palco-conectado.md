@@ -49,7 +49,7 @@ O músico pode estar **fora do sync** (leitura atrasada, olhando a cifra) e prec
 **Sessão local entregue (2026-12-11):** `SessaoDePalco` com **posição canônica** e **posição local**; o leitor mostra os controles (Pausar, Desligar sync, ReSync, Retomar com sync) e a barra Anterior/Próxima. **Testes:** 6 unitários da sessão, 2 de tela do leitor, 3 de usabilidade (celular/tablet/desktop) e **1 E2E na plataforma** rodado em **macOS, Android (emulador) e iOS (simulador)** — os três verdes. **Falta:** o mesh (posição do líder por rede) e o ACK.
 
 ### F3 · Master Clock e cues (crate `stage_clock`)
-- [ ] **F3.1** Master Clock autoritativo (BPM, fórmula, compasso, subdivisão, drift) com tap tempo e correção de drift (meta do dono: < 0,5 ms/30 min).
+- [ ] **F3.1** *(espera o fim do spike S2; o estimador de deslocamento/deriva já existe em `crates/stage_clock`)* Master Clock autoritativo (BPM, fórmula, compasso, subdivisão, drift) com tap tempo e correção de drift (meta do dono: < 0,5 ms/30 min).
 - [ ] **F3.2** Protocolo de cues ([1]–[6] + modulação/tempo): banda completa, repetir refrão, só teclado/pad, a capella, ponte direta, espontâneo/vamp, corte seco; contagem regressiva por tempo (downbeat countdown) e **ACK por nó** na tela.
 - [ ] **F3.3** Regência devolvida/transferida e failover refletidos na UI (estados da prévia viram estados reais).
 - [ ] **F3.4** Talkback (mensagens curtas do maestro ao in-ear/FOH) — texto no mínimo.
@@ -108,7 +108,7 @@ O músico pode estar **fora do sync** (leitura atrasada, olhando a cifra) e prec
 
 - **ADR-0022** aceita (2026-12-11) para identidade, Matrix e backup (o plano persistente da R2); o **spike S4** (Matrix/Push) barra **só** essa parte — **não** a sessão LAN da ADR-0035.
 - **Sessão ao vivo:** [ADR-0035](../adr/0035-sessao-ao-vivo-na-lan.md) **aceita pelo dono em 2026-12-11**, com a emenda do transporte por **broadcast** da sub-rede (também aceita; o multicast ficou opcional) — sem conta; substitui a parte LAN da ADR-0022 no escopo da sessão. Núcleo entregue (ver F2.6).
-- **S2** (sincronia de tempo) antes de F3. **Desestacionado em 2026-12-20:** deixou de esperar o R1-D porque a R3 (F3 e F4.1/F4.2/F4.4) ficou à frente por decisão do dono ([ADR-0061](../adr/0061-openlyrics-e-obs-pos-v1-e-prioridade-da-r3.md)); é o primeiro passo da F3.
+- **S2** (sincronia de tempo) antes de F3. **Desestacionado em 2026-12-20:** deixou de esperar o R1-D porque a R3 (F3 e F4.1/F4.2/F4.4) ficou à frente por decisão do dono ([ADR-0061](../adr/0061-openlyrics-e-obs-pos-v1-e-prioridade-da-r3.md)); é o primeiro passo da F3. **Estado (2026-12-20):** estimador, simulador e sonda prontos em `crates/stage_clock`; a medição em rede física é do dono ([insight](../insights/2026-12-20-s2-sincronia-de-tempo.md), [runbook](../runbooks/2026-12-20-medicao-s2-rede-fisica.md)) e fecha o spike.
 - **E-005** para a harmonia/grade reais no palco.
 - **Rede física do dono** (Wi-Fi sem internet, dispositivos da banda) para medir os números do checklist.
 
