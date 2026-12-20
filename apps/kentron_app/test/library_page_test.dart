@@ -19,6 +19,7 @@ SongSummary _obra(
   String titulo, {
   String? artista,
   bool audio = false,
+  String? cifraEstado,
 }) => SongSummary(
   id: id,
   title: titulo,
@@ -28,6 +29,7 @@ SongSummary _obra(
   sections: 0,
   chords: const <String>[],
   temGravacao: audio,
+  cifraEstado: cifraEstado,
 );
 
 void main() {
@@ -62,6 +64,19 @@ void main() {
     expect(find.text('Alfa'), findsWidgets);
     expect(find.text('Beta'), findsWidgets);
     expect(find.text('Banda'), findsWidgets);
+  });
+
+  testWidgets('no celular a obra em revisão fica marcada no cartão', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await montar(tester, [
+      _obra('alfa', 'Alfa', cifraEstado: 'em_revisao'),
+      _obra('beta', 'Beta'),
+    ]);
+    expect(find.textContaining('Cifra em revisão'), findsOneWidget);
   });
 
   testWidgets('a biblioteca vazia não quebra', (tester) async {

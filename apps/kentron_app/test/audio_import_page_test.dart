@@ -402,7 +402,7 @@ void main() {
     expect(find.byType(BassChart), findsNothing);
   });
 
-  testWidgets('mostra a textura por trecho quando o motor entrega', (
+  testWidgets('a tela diária não mostra textura por trecho (fica no relatório)', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -435,9 +435,9 @@ void main() {
     await tester.tap(find.text('Escolher arquivo de áudio'));
     await tester.pumpAndSettle();
 
-    expect(find.text('textura por trecho'), findsOneWidget);
-    expect(find.text('0:00 S 7%'), findsOneWidget);
-    expect(find.text('0:20 G 30%'), findsOneWidget);
+    expect(find.text('textura por trecho'), findsNothing);
+    expect(find.text('0:00 S 7%'), findsNothing);
+    expect(find.text('0:20 G 30%'), findsNothing);
   });
 
   testWidgets('cancelar a seleção não dispara análise', (tester) async {

@@ -301,6 +301,8 @@
   "audioImportEtapaPronto": "Done",
   "audioImportSemLetra": "No lyrics",
   "audioImportConfirmarCifra": "I confirm the chart and key",
+  "audioImportCifraEmRevisao": "Chart under review — continue without confirming",
+  "audioImportCifraEmRevisaoMarcada": "Chart marked as under review.",
   "@audioImportHint": {
     "description": "Reassurance that analysis is on-device and offline."
   },
@@ -346,7 +348,6 @@
   "audioImportObterPartitura": "Get sheet music",
   "linhaDoBaixoTitulo": "Bass line",
   "linhaDoBaixoQuatroPorLinha": "4 notes per line",
-  "audioImportTexture": "texture by section",
   "ajustesAcidentes": "Chord accidentals",
   "ajustesAcidentesBemois": "flats (Eb, Ab, Bb)",
   "ajustesAcidentesSustenidos": "sharps (D#, G#, A#)",
@@ -643,9 +644,25 @@
     "description": "Action/tooltip to open the native chart editor on an existing work (ADR-0057)."
   },
   "cifraCorrigir": "Fix chart",
+  "cifraEmRevisao": "Chart under review",
   "@cifraCorrigir": {
     "description": "Action to fix the generated chart before/after saving it in the import flow (ADR-0057)."
   },
+  "editorModoToque": "Tap",
+  "editorModoJson": "JSON",
+  "editorModoChordPro": "ChordPro",
+  "editorToqueDica": "Tap a lyric chunk to choose, change or remove its chord.",
+  "editorEscolherAcorde": "Chord for “{trecho}”",
+  "@editorEscolherAcorde": {"placeholders": {"trecho": {"type": "String"}}},
+  "editorRaiz": "Root",
+  "editorAcordesMaiores": "12 major",
+  "editorAcordesMenores": "12 minor",
+  "editorAcordesDissonantes": "Dissonances on {raiz}",
+  "@editorAcordesDissonantes": {"placeholders": {"raiz": {"type": "String"}}},
+  "editorRemoverAcorde": "Remove chord from this chunk",
+  "editorJsonDica": "Edit the chart as JSON: metadata, sections, lines, text and chords (position and chord).",
+  "editorJsonInvalido": "Invalid JSON: {erro}",
+  "@editorJsonInvalido": {"placeholders": {"erro": {"type": "String"}}},
   "editorDica": "ChordPro: [Chord] before the syllable, directives like title and key, and [Section] on its own line.",
   "@editorDica": {
     "description": "Short ChordPro syntax hint shown above the chart editor text field."

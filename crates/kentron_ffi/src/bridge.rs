@@ -797,6 +797,10 @@ pub struct SongSummary {
     /// A **tonalidade preferida** do músico (`{preferred_key:}`), quando ele
     /// escolheu uma diferente da original.
     pub tom_preferido: Option<String>,
+    /// O estado declarado da cifra (`{cifra_estado: ...}`), quando houver.
+    /// `Some("em_revisao")` = o músico avançou sem confirmar a cifra; a
+    /// biblioteca e a banda mostram "Cifra em revisão". `None` = sem marca.
+    pub cifra_estado: Option<String>,
     /// Qual núcleo respondeu, no formato `notation_bundle <versão>`: a tela usa
     /// isto para provar que a resposta atravessou a ponte.
     pub core: String,
@@ -4393,6 +4397,7 @@ fn summary_da_obra(id: &str, song: &Song) -> SongSummary {
             .get("tempo")
             .and_then(|t| t.trim().parse::<f32>().ok()),
         tom_preferido: song.metadata.get("preferred_key").cloned(),
+        cifra_estado: song.metadata.get("cifra_estado").cloned(),
         core: format!("{} {}", env!("CARGO_PKG_NAME"), env!("CARGO_PKG_VERSION")),
     }
 }

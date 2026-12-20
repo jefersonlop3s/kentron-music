@@ -5,7 +5,6 @@
 
 import 'bridge.dart';
 import 'frb_generated.dart';
-
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `de_origem`, `destino_de`, `gravar_a_cifra`, `historico_da_ponte`, `obra_existente`, `obra_nova_so_com_titulo`, `origem_do_pedido`, `para_origem`, `persistir`

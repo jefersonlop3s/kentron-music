@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/main.dart';
 import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
+import 'package:kentron_app/src/rust/revisoes.dart';
 import 'package:kentron_app/src/stage/audio_import_page.dart';
 import 'package:kentron_app/src/stage/gate_vocal.dart';
 import 'package:material_ui/material_ui.dart';
@@ -95,7 +96,18 @@ SongSummary _obra(String titulo) => SongSummary(
   temGravacao: true,
 );
 
-Widget _app({Future<Stems> Function(String)? separar}) => KentronApp(
+Widget _app({
+  Future<Stems> Function(String)? separar,
+  Future<String> Function(
+    String,
+    String,
+    String, {
+    String? compasso,
+    List<PalavraTempo> palavras,
+  })?
+  cifraComGrade,
+  Future<ResultadoDaCifra> Function(String, String)? salvarCifraTexto,
+}) => KentronApp(
   locale: const Locale('pt'),
   home: AudioImportPage(
     escolher: () async => '/tmp/musica.wav',
@@ -128,7 +140,18 @@ Widget _app({Future<Stems> Function(String)? separar}) => KentronApp(
       sections: <SongSection>[],
       core: 'falso',
     ),
-    salvarCifraTexto: (_, _) async => throw StateError('não usado'),
+    salvarCifraTexto:
+        salvarCifraTexto ??
+        (_, _) async => throw StateError('não usado'),
+    cifraComGrade:
+        cifraComGrade ??
+        (
+          _,
+          _,
+          _, {
+          String? compasso,
+          List<PalavraTempo> palavras = const <PalavraTempo>[],
+        }) async => throw StateError('grade não usada'),
     separar: separar ?? (_) async => _stems(),
     agrupar: (_) async => _grupos(),
     informacoesPesos: () async => PesosInfo(
@@ -274,6 +297,76 @@ void main() {
 
       expect(find.textContaining('5/5 · Pronto'), findsOneWidget);
       expect(find.byKey(const Key('import-ir-estudo')), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'em revisão avança sem confirmar e grava a marca na cifra',
+    (tester) async {
+      tester.view.physicalSize = const Size(900, 2000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      String? salvo;
+      await tester.pumpWidget(
+        _app(
+          cifraComGrade:
+              (
+                caminho,
+                letra,
+                titulo, {
+                String? compasso,
+                List<PalavraTempo> palavras = const <PalavraTempo>[],
+              }) async => '{title: C}\n{key: C}\n[C]Santo',
+          salvarCifraTexto: (id, texto) async {
+            salvo = texto;
+            return ResultadoDaCifra(
+              resumo: _obra('C'),
+              efeito: EfeitoDaGravacao.criada,
+              rev: 'a' * 64,
+              emUso: true,
+              tinhaCifra: true,
+            );
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Escolher arquivo de áudio'));
+      await tester.pumpAndSettle();
+      await tester.tap(_continuar());
+      await tester.pumpAndSettle();
+      await tester.tap(_continuar());
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('import-sem-letra')));
+      await tester.tap(find.byKey(const Key('import-sem-letra')));
+      await tester.pumpAndSettle();
+      await tester.tap(_continuar());
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('4/5 · Cifra'), findsOneWidget);
+      await tester.ensureVisible(find.text('Ver cifra com grade'));
+      await tester.tap(find.text('Ver cifra com grade'));
+      await tester.pumpAndSettle();
+      expect(salvo, isNotNull);
+      expect(salvo, isNot(contains('cifra_estado')));
+
+      await tester.ensureVisible(
+        find.byKey(const Key('import-revisao-cifra')),
+      );
+      await tester.tap(find.byKey(const Key('import-revisao-cifra')));
+      await tester.pumpAndSettle();
+      expect(tester.widget<FilledButton>(_continuar()).onPressed, isNotNull);
+      await tester.tap(_continuar());
+      await tester.pumpAndSettle();
+
+      expect(
+        salvo,
+        contains('{cifra_estado: em_revisao}'),
+        reason: 'a marca vive no ChordPro gravado',
+      );
+      expect(find.textContaining('5/5 · Pronto'), findsOneWidget);
+      expect(find.byKey(const Key('import-pronto-revisao')), findsOneWidget);
+      expect(find.textContaining('Cifra marcada como em revisão'), findsOneWidget);
     },
   );
 

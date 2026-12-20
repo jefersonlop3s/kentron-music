@@ -326,6 +326,27 @@ void main() {
       expect(find.text('Nothing received yet.'), findsNothing);
     });
 
+    testWidgets('cifra em revisão que chega da banda vem marcada', (
+      tester,
+    ) async {
+      final cifras = CifrasFalsas()
+        ..mostrar(
+          novas: <Recebido>[
+            recebidoDe(
+              'santo',
+              DestinoDoRecebido.nova,
+              conteudo:
+                  '{title: santo}\n{cifra_estado: em_revisao}\n{key: C}\n[C]x\n',
+            ),
+          ],
+        );
+      await montar(tester, _numaBanda(cifras));
+      expect(
+        find.text('santo · from Teclado · Chart under review'),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('só um evento esperando as cifras também não é "nada"', (
       tester,
     ) async {

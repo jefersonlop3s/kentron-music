@@ -11,6 +11,7 @@ import 'package:kentron_app/src/stage/banda_scope.dart';
 import 'package:kentron_app/src/stage/cifras_da_banda.dart';
 import 'package:kentron_app/src/stage/cifras_recebidas.dart';
 import 'package:kentron_app/src/stage/cifras_sincronizadas.dart';
+import 'package:kentron_app/src/stage/estado_da_cifra.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// "Enviar à banda" (ADR-0039): a ação que a leitura e a agenda oferecem, e o
@@ -185,7 +186,10 @@ class CartaoDeCifras extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.only(top: 2),
                     child: Text(
-                      l10n.bandaCifrasDe(r.envio.id, _quem(r.envio.autor)),
+                      l10n.bandaCifrasDe(r.envio.id, _quem(r.envio.autor)) +
+                          (textoDaCifraEmRevisao(r.envio.conteudo)
+                              ? ' · ${l10n.cifraEmRevisao}'
+                              : ''),
                       style: KentronType.labelSm,
                     ),
                   ),
@@ -203,9 +207,12 @@ class CartaoDeCifras extends StatelessWidget {
                           Expanded(
                             child: Text(
                               l10n.bandaCifrasDe(
-                                r.envio.id,
-                                _quem(r.envio.autor),
-                              ),
+                                    r.envio.id,
+                                    _quem(r.envio.autor),
+                                  ) +
+                                  (textoDaCifraEmRevisao(r.envio.conteudo)
+                                      ? ' · ${l10n.cifraEmRevisao}'
+                                      : ''),
                               style: KentronType.labelSm,
                             ),
                           ),

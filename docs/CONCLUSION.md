@@ -1,5 +1,31 @@
 # Conclusões · Kentron Music Hub
 
+## Estudo: acorde ativo e auto-rolagem em ordem na cifra (2026-12-20)
+
+**Status:** 🟢 **entregue e provado nos testes.** Feedback do dono com captura: andamento, loop A-B, acordes de agora/depois e palhetada estavam quase perfeitos (*"Devemos manter isso como está"*), mas a cifra embaixo pulava fora de sincronia e chegava ao fim com a música em 20–30 s.
+
+**Causa:** `alinharAcordesComCifra` (Estudo) procurava a próxima marca de mesmo nome a partir de um cursor único e avançava uma marca por trecho do relatório. O relatório tem trechos consecutivos do mesmo acorde e acordes que a cifra omite (passagem/intervalo), então o cursor pulava seções e esgotava a cifra cedo. Na prática, a cifra gerada da gravação local também mostrava esse descompasso.
+
+**Correção:** os trechos consecutivos de mesmo acorde viram um **grupo** (uma marca da cifra, não várias); os grupos são alinhados às marcas por **subsequência comum máxima (LCS)** com casa mais cedo que preserve o máximo de casamentos; trecho sem marca correspondente fica `null` (a tela abstém, não acende fora de ordem). Cifra editada/transposta com nomes que não casam cai num **fallback por tempo** (centro de cada trecho distribuído monotonicamente pelas marcas). O resto do Estudo (player, foco, loop A-B, palhetada, diagramas e destaque do diagrama ativo) não mudou.
+
+**Provas:** `estudo_guiado_test.dart` (8: repetição consecutiva, relatório longo com B7 de passagem, cifra transposta, marcha monotônica) e `study_page_test.dart` (+1 com 36 linhas e 72 trechos repetidos: em 36 s de 72 s a rolagem fica em menos de 85% do fim); `flutter analyze` limpo; `flutter test` completo **1113 verdes (6 pulados)**.
+
+## Cifra em revisão e editor de cifra por toque/JSON (2026-12-20)
+
+**Status:** 🟢 **entregue e provado nos testes.** A pedido do dono, a etapa 4/5 (Cifra) não obriga mais a confirmar: há a opção **Cifra em revisão** (`import-revisao-cifra`), mutuamente exclusiva com a confirmação, que avança sem afirmar que a cifra está certa e grava `{cifra_estado: em_revisao}` no próprio ChordPro. `SongSummary.cifraEstado` (bindings FRB 2.13.0 regenerados) expõe a marca e as telas de **Biblioteca** (cartão e tabela) e o cartão de cifras da **Banda** mostram **Cifra em revisão**; a marca viaja no texto enviado à banda e o receptor a exibe no cartão de recebidas.
+
+**Editor:** `EditorDeCifraPage` agora abre em **Por toque**: cada trecho/palavra da letra é tocável e abre uma folha com a nota-raiz, os **12 maiores**, os **12 menores** e as dissonâncias (`7`, `m7`, `maj7`, `9`, `maj9`, `add9`, `6`, `m6`, `dim`, `aug`, `sus2`, `sus4`, `5`, `11`, `13`), além de alterar ou remover o acorde do trecho. Há abas **JSON** (edição direta de `metadata/sections/lines/text/chords`, com erro por campo e bloqueio de salvar inválido) e **ChordPro** (campo de texto anterior, para quem prefere). O novo `cifra_editavel.dart` faz parse/serialização ChordPro canônica, preserva articulações (`^`, `>`, `<>`) e metadados (inclusive `cifra_estado`), e serve de base ao modo JSON.
+
+**Provas:** `editor_de_cifra_test.dart` (9: existentes adaptados à aba ChordPro + toque com menor/dissonância/remoção/maior + JSON válido + JSON inválido), `cifra_editavel_test.dart` (4), `estado_da_cifra_test.dart`, `audio_import_etapas_test.dart` (+1 em revisão), `library_page_test.dart` (+1 marca no cartão), `enviar_a_banda_test.dart` (+1 marca recebida); `flutter analyze` limpo; `check_arb.py`/`verificar_l10n.py --tudo` verdes; ARBs pt/en/es.
+
+## Cifra×letra: tempo por palavra, linhas interpoladas, seção neutra e textura fora da tela (2026-12-20)
+
+**Status:** 🟢 **entregue e provado nos testes.** A pedido do dono (*"acordes faltando/desalinhados... ex.: C#m antes de 'Tu tens sido tão'; motor parece focado na voz e não no compasso/acordes"*), o alinhamento por transcrição foi endurecido: palavras com duração absurda (ex.: token de 21 s) têm a janela recolocada pelo fim; uma linha só ancora se tiver fração mínima de palavras casadas e velocidade de sílabas plausível; linhas sem âncora são **interpoladas** entre as âncoras vizinhas por peso de sílabas (não herdam a base de energia que podia cruzar linhas); e cada linha ancorada ganha `tempos_silabas` a partir do tempo das palavras. A cifra (`sheet::acordes_da_linha`) posiciona cada acorde na última sílaba cujo início já ocorreu, em vez de dividir o tempo uniformemente.
+
+**Rótulos:** a cifra deixou de afirmar os rótulos heurísticos (`introdução`, `refrão (candidato)`, `seção repetida`, `interlúdio (candidato)`); ela mostra **Seção A/B** (ou `Seção N` sem trecho) e a inferência fica só na análise; papel semântico deve vir depois de um LLM com a letra e os acordes prontos (registrado aberto no PENDING). A tela diária removeu o bloco **textura por trecho** (permanece na análise); chave ARB `audioImportTexture` removida de pt/en/es.
+
+**Provas:** `cargo test -p mir_engine` **330 verdes (3 ignorados)** — novos testes de `alinhar_por_tempos` (interpolação entre ancoradas, palavra absurda, sílabas pelo tempo das palavras, 1 de 5 palavras não ancora), `sheet` (índice de sílaba pelo tempo medido, seção neutra), fixture atualizada; `audio_import_page_test.dart` (textura ausente), `cifra_com_letra_test.dart` (Seção A sem heurística). **Limites:** o posicionamento ainda depende da transcrição (sem palavras, cai na distribuição uniforme); o catálogo de seções por LLM fica para integração futura; envio de stems por Wi-Fi segue no PENDING aguardando desenho do protocolo.
+
 ## `whisper-cli` também no Windows: `.exe`, PATH com `;` e caminhos comuns (2026-12-20)
 
 **Status:** 🟢 **entregue e provado por testes.** O resolvedor agora tem `windows` injetável e cobre `whisper-cli.exe`/`whisper_cli.exe`, `PATH` separado por `;` (com aspas removidas), e caminhos comuns Windows: `%USERPROFILE%\scoop\shims`, `%LOCALAPPDATA%\Programs\whisper.cpp`, `%LOCALAPPDATA%\Microsoft\WinGet\Links`, `C:\ProgramData\chocolatey\bin`, `C:\whisper.cpp\build\bin\Release|Debug` etc. `WHISPER_CLI` explícito continua primeiro. Testes simulam Windows no host e cobrem `.exe` e `whisper_cli.exe`; `flutter analyze` limpo e `transcricao_experimental_test` **9 verdes**. A VM `windows11` não tem `whisper-cli` no PATH hoje; quando instalado em qualquer desses lugares será encontrado.

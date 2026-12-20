@@ -4,9 +4,7 @@
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
 import 'frb_generated.dart';
-
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
-
 import 'revisoes.dart';
 
 // These functions are ignored because they are not marked as `pub`: `agrupar_em`, `aviso_de_cordas`, `aviso_de_teclado`, `aviso_por_familia`, `barra_do_compasso`, `biblioteca_atual`, `bundle_gravado`, `caixa_de_titulo`, `calibrar_publico`, `caminho_da_analise`, `caminho_do_modelo_whisper`, `caminho_do_peso_polifonico`, `caminho_dos_pesos`, `chordpro_da_analise`, `com_time`, `compor_titulo`, `conferir_modelo_whisper`, `conferir_peso_polifonico`, `conferir_pesos`, `descrever_modelo`, `detail`, `disponivel_bytes_impl`, `disponivel_bytes`, `evento`, `execucao_da_entrada`, `familia_do_arquivo`, `forcar_compasso`, `ganhos_de_escuta`, `gravar_agenda`, `gravar_cifra_no_bundle`, `hash_do_arquivo`, `id_da_gravacao`, `id_de_arquivo`, `indice_atual`, `key_note`, `ler_agendas`, `lufs_do_arquivo`, `material_publico`, `misturar_previa`, `opts_com_grafia`, `origem_da_terca`, `palavras_da_transcricao`, `promover_pesos`, `resumo_de_analise`, `resumo_de_partitura`, `rms_das_amostras`, `separar_com_separador`, `slug_do_titulo`, `song_key`, `stems_do_diretorio`, `summary_da_obra`, `summary_do_bundle`, `summary`, `titulo_da_cifra`, `titulo_de_exibicao`, `titulo_ou_nome`, `veredito_de_mix`
@@ -584,10 +582,10 @@ Future<MaterialResumo> classificarMaterial({
   modeloQuatro: modeloQuatro,
 );
 
-/// Diz se este aparelho tem memória para separar **antes** de tentar.
+/// Diz se este aparelho está abaixo da memória recomendada para separar.
 ///
-/// A tela usa isto para desligar o botão e explicar; a separação repete a
-/// checagem, porque a tela pode estar desatualizada (outro app consumiu RAM).
+/// A tela usa isto para **avisar** o usuário (e orientar a liberar memória);
+/// não é uma trava: a decisão de tentar continua sendo do usuário (ADR-0062).
 Future<MemoriaParaSeparar> diagnosticoDeMemoria() =>
     RustLib.instance.api.crateBridgeDiagnosticoDeMemoria();
 
@@ -2394,22 +2392,23 @@ class MaterialResumo {
           notas == other.notas;
 }
 
-/// O veredito da **guarda de memória** para a separação local (E-005).
+/// O **aviso de memória** para a separação local (E-005; ADR-0062).
 ///
 /// O separador custa ~3 GB de *working set* (é o modelo, não o arquivo) e no
-/// aparelho o pico medido é ~4 GB. A guarda existe para **recusar antes** de
-/// carregar pesos e alocar o modelo — o sistema mataria o app sem dizer nada.
+/// aparelho o pico medido é ~4 GB. Este diagnóstico informa os números e
+/// orienta o usuário a liberar memória; ele **não bloqueia** a separação —
+/// decisão do dono em 2026-12-20: o separador avisa, não limita.
 class MemoriaParaSeparar {
-  /// O que o sistema informa disponível; `None` no desktop (guarda não se aplica).
+  /// O que o sistema informa disponível; `None` no desktop (aviso não se aplica).
   final BigInt? disponivelBytes;
 
-  /// O requisito da separação local (4 GB).
+  /// O requisito recomendado da separação local (4 GB).
   final BigInt requisitoBytes;
 
-  /// `true` quando pode começar.
+  /// `true` quando a memória atinge o requisito recomendado (só informa; não bloqueia).
   final bool pode;
 
-  /// Por que não pode — pronto para a tela mostrar.
+  /// Por que está abaixo do recomendado — pronto para a tela mostrar.
   final String? motivo;
 
   const MemoriaParaSeparar({
@@ -3517,6 +3516,11 @@ class SongSummary {
   /// escolheu uma diferente da original.
   final String? tomPreferido;
 
+  /// O estado declarado da cifra (`{cifra_estado: ...}`), quando houver.
+  /// `Some("em_revisao")` = o músico avançou sem confirmar a cifra; a
+  /// biblioteca e a banda mostram "Cifra em revisão". `None` = sem marca.
+  final String? cifraEstado;
+
   /// Qual núcleo respondeu, no formato `notation_bundle <versão>`: a tela usa
   /// isto para provar que a resposta atravessou a ponte.
   final String core;
@@ -3538,6 +3542,7 @@ class SongSummary {
     this.ano,
     this.bpm,
     this.tomPreferido,
+    this.cifraEstado,
     required this.core,
   });
 
@@ -3559,6 +3564,7 @@ class SongSummary {
       ano.hashCode ^
       bpm.hashCode ^
       tomPreferido.hashCode ^
+      cifraEstado.hashCode ^
       core.hashCode;
 
   @override
@@ -3582,6 +3588,7 @@ class SongSummary {
           ano == other.ano &&
           bpm == other.bpm &&
           tomPreferido == other.tomPreferido &&
+          cifraEstado == other.cifraEstado &&
           core == other.core;
 }
 

@@ -7,16 +7,12 @@ import 'acervo.dart';
 import 'anotacao.dart';
 import 'banda.dart';
 import 'bridge.dart';
-
 import 'dart:async';
 import 'dart:convert';
-
 import 'frb_generated.dart';
 import 'frb_generated.io.dart'
     if (dart.library.js_interop) 'frb_generated.web.dart';
-
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
-
 import 'revisoes.dart';
 
 /// Main entrypoint of the Rust API
@@ -5874,8 +5870,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Map<String, String> dco_decode_Map_String_String_None(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return Map.fromEntries(
-      dco_decode_list_record_string_string(raw)
-          .map((e) => MapEntry(e.$1, e.$2)),
+      dco_decode_list_record_string_string(
+        raw,
+      ).map((e) => MapEntry(e.$1, e.$2)),
     );
   }
 
@@ -7694,8 +7691,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   SongSummary dco_decode_song_summary(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 17)
-      throw Exception('unexpected arr length: expect 17 but see ${arr.length}');
+    if (arr.length != 18)
+      throw Exception('unexpected arr length: expect 18 but see ${arr.length}');
     return SongSummary(
       id: dco_decode_String(arr[0]),
       title: dco_decode_String(arr[1]),
@@ -7713,7 +7710,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       ano: dco_decode_opt_box_autoadd_u_16(arr[13]),
       bpm: dco_decode_opt_box_autoadd_f_32(arr[14]),
       tomPreferido: dco_decode_opt_String(arr[15]),
-      core: dco_decode_String(arr[16]),
+      cifraEstado: dco_decode_opt_String(arr[16]),
+      core: dco_decode_String(arr[17]),
     );
   }
 
@@ -10471,6 +10469,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_ano = sse_decode_opt_box_autoadd_u_16(deserializer);
     var var_bpm = sse_decode_opt_box_autoadd_f_32(deserializer);
     var var_tomPreferido = sse_decode_opt_String(deserializer);
+    var var_cifraEstado = sse_decode_opt_String(deserializer);
     var var_core = sse_decode_String(deserializer);
     return SongSummary(
       id: var_id,
@@ -10489,6 +10488,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       ano: var_ano,
       bpm: var_bpm,
       tomPreferido: var_tomPreferido,
+      cifraEstado: var_cifraEstado,
       core: var_core,
     );
   }
@@ -12922,6 +12922,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_box_autoadd_u_16(self.ano, serializer);
     sse_encode_opt_box_autoadd_f_32(self.bpm, serializer);
     sse_encode_opt_String(self.tomPreferido, serializer);
+    sse_encode_opt_String(self.cifraEstado, serializer);
     sse_encode_String(self.core, serializer);
   }
 

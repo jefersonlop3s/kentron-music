@@ -8446,6 +8446,7 @@ impl SseDecode for crate::bridge::SongSummary {
         let mut var_ano = <Option<u16>>::sse_decode(deserializer);
         let mut var_bpm = <Option<f32>>::sse_decode(deserializer);
         let mut var_tomPreferido = <Option<String>>::sse_decode(deserializer);
+        let mut var_cifraEstado = <Option<String>>::sse_decode(deserializer);
         let mut var_core = <String>::sse_decode(deserializer);
         return crate::bridge::SongSummary {
             id: var_id,
@@ -8464,6 +8465,7 @@ impl SseDecode for crate::bridge::SongSummary {
             ano: var_ano,
             bpm: var_bpm,
             tom_preferido: var_tomPreferido,
+            cifra_estado: var_cifraEstado,
             core: var_core,
         };
     }
@@ -10802,6 +10804,7 @@ impl flutter_rust_bridge::IntoDart for crate::bridge::SongSummary {
             self.ano.into_into_dart().into_dart(),
             self.bpm.into_into_dart().into_dart(),
             self.tom_preferido.into_into_dart().into_dart(),
+            self.cifra_estado.into_into_dart().into_dart(),
             self.core.into_into_dart().into_dart(),
         ]
         .into_dart()
@@ -12842,6 +12845,7 @@ impl SseEncode for crate::bridge::SongSummary {
         <Option<u16>>::sse_encode(self.ano, serializer);
         <Option<f32>>::sse_encode(self.bpm, serializer);
         <Option<String>>::sse_encode(self.tom_preferido, serializer);
+        <Option<String>>::sse_encode(self.cifra_estado, serializer);
         <String>::sse_encode(self.core, serializer);
     }
 }

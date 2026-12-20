@@ -125,12 +125,13 @@ Recebido recebidoDe(
   String autor = 'cc33',
   TipoDeEnvio tipo = TipoDeEnvio.obra,
   ClasseDaRecebida? classe,
+  String? conteudo,
 }) => Recebido(
   envio: EnvioDeCifra(
     n: 1,
     tipo: tipo,
     id: id,
-    conteudo: '{title: $id}\n',
+    conteudo: conteudo ?? '{title: $id}\n',
     autor: autor,
     emMs: 0,
     bytes: 10,

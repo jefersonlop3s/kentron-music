@@ -15,6 +15,7 @@ import 'package:kentron_app/src/stage/chord_dictionary_page.dart';
 import 'package:kentron_app/src/stage/discordancia_de_compasso.dart';
 import 'package:kentron_app/src/stage/cifra_renderizada.dart';
 import 'package:kentron_app/src/stage/enviar_a_banda.dart';
+import 'package:kentron_app/src/stage/estado_da_cifra.dart';
 import 'package:kentron_app/src/stage/sistemas_de_notacao.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
 import 'package:kentron_app/src/stage/gate_vocal.dart';
@@ -575,6 +576,7 @@ class _AudioImportPageState extends State<AudioImportPage> {
   int _etapa = 0;
   bool _semLetra = false;
   bool _confirmouCifra = false;
+  bool _cifraEmRevisao = false;
   late final bool _desktop = widget.ehDesktop();
   late final bool _binarioWhisper = widget.verWhisper();
 
@@ -940,20 +942,32 @@ class _AudioImportPageState extends State<AudioImportPage> {
       final obra = _gravacaoSalva;
       if (obra != null) {
         try {
-          final resultado = await widget.salvarCifraTexto(obra.id, cifra);
+          final gravavel = _cifraEmRevisao
+              ? definirEstadoDaCifra(cifra, emRevisao: true)
+              : cifra;
+          final resultado = await widget.salvarCifraTexto(obra.id, gravavel);
           salvou = true;
           final aviso = avisoDaGravacao(resultado);
           if (aviso.situacao == SituacaoDaGravacao.aoLado) aoLado = aviso.alvo;
           emUsoNovo =
               aviso.situacao == SituacaoDaGravacao.primeira ||
               aviso.situacao == SituacaoDaGravacao.trocada;
+          if (gravavel != cifra) {
+            try {
+              detalhe = await widget.lerCifra(gravavel);
+            } on Object {
+              detalhe = null;
+            }
+          }
         } on Object {
           salvou = false;
         }
       }
       if (!mounted) return;
       setState(() {
-        _cifra = cifra;
+        _cifra = salvou && _cifraEmRevisao
+            ? definirEstadoDaCifra(cifra, emRevisao: true)
+            : cifra;
         _cifraDetalhe = detalhe;
         _salvouCifra = salvou;
         _geradaAoLado = aoLado;
@@ -1025,6 +1039,7 @@ class _AudioImportPageState extends State<AudioImportPage> {
       _cifra = editada.texto;
       _cifraDetalhe = detalhe;
       _salvouCifra = true;
+      _cifraEmRevisao = textoDaCifraEmRevisao(editada.texto);
       _geradaAoLado = aviso.situacao == SituacaoDaGravacao.aoLado
           ? aviso.alvo
           : null;
@@ -1044,6 +1059,54 @@ class _AudioImportPageState extends State<AudioImportPage> {
     }
   }
 
+  /// Avança da etapa Cifra para Pronto, gravando a marca "em revisão" no
+  /// próprio ChordPro quando o músico escolheu avançar sem confirmar. A marca
+  /// viaja com a cifra para a biblioteca e para a banda.
+  Future<void> _avancarDaCifra() async {
+    final obra = _gravacaoSalva;
+    final texto = _cifra;
+    if (obra != null && texto != null && !_gerandoCifra) {
+      final desejado = definirEstadoDaCifra(
+        texto,
+        emRevisao: _cifraEmRevisao,
+      );
+      if (desejado != texto) {
+        final l10n = CoreL10n.of(context);
+        final mensageiro = ScaffoldMessenger.of(context);
+        setState(() => _gerandoCifra = true);
+        try {
+          final resultado = await widget.salvarCifraTexto(obra.id, desejado);
+          SongDetail? detalhe;
+          try {
+            detalhe = await widget.lerCifra(desejado);
+          } on Object {
+            detalhe = null;
+          }
+          if (!mounted) return;
+          final aviso = avisoDaGravacao(resultado);
+          setState(() {
+            _cifra = desejado;
+            _cifraDetalhe = detalhe;
+            _salvouCifra = true;
+            _gerandoCifra = false;
+            _geradaAoLado = aviso.situacao == SituacaoDaGravacao.aoLado
+                ? aviso.alvo
+                : null;
+            _etapa = 4;
+          });
+        } on Object catch (erro) {
+          if (!mounted) return;
+          setState(() => _gerandoCifra = false);
+          mensageiro.showSnackBar(
+            SnackBar(content: Text(l10n.comumErro('$erro'))),
+          );
+        }
+        return;
+      }
+    }
+    if (mounted) setState(() => _etapa = 4);
+  }
+
   Future<void> _recarregarCifraDaObra(String id) async {
     try {
       final texto = await carregarDaBiblioteca(
@@ -1061,6 +1124,7 @@ class _AudioImportPageState extends State<AudioImportPage> {
         _cifra = texto;
         _cifraDetalhe = detalhe;
         _salvouCifra = true;
+        _cifraEmRevisao = textoDaCifraEmRevisao(texto);
         _geradaAoLado = null;
       });
     } on Object {
@@ -1076,6 +1140,7 @@ class _AudioImportPageState extends State<AudioImportPage> {
       _etapa = 0;
       _semLetra = false;
       _confirmouCifra = false;
+      _cifraEmRevisao = false;
       _resumo = null;
       _erro = null;
       _progresso = null;
@@ -1996,8 +2061,22 @@ class _AudioImportPageState extends State<AudioImportPage> {
       CheckboxListTile(
         key: const Key('import-confirmar-cifra'),
         value: _confirmouCifra,
-        onChanged: (valor) => setState(() => _confirmouCifra = valor ?? false),
+        onChanged: (valor) => setState(() {
+          _confirmouCifra = valor ?? false;
+          if (_confirmouCifra) _cifraEmRevisao = false;
+        }),
         title: Text(l10n.audioImportConfirmarCifra),
+        controlAffinity: ListTileControlAffinity.leading,
+        contentPadding: EdgeInsets.zero,
+      ),
+      CheckboxListTile(
+        key: const Key('import-revisao-cifra'),
+        value: _cifraEmRevisao,
+        onChanged: (valor) => setState(() {
+          _cifraEmRevisao = valor ?? false;
+          if (_cifraEmRevisao) _confirmouCifra = false;
+        }),
+        title: Text(l10n.audioImportCifraEmRevisao),
         controlAffinity: ListTileControlAffinity.leading,
         contentPadding: EdgeInsets.zero,
       ),
@@ -2024,6 +2103,15 @@ class _AudioImportPageState extends State<AudioImportPage> {
               child: Text(l10n.audioImportNaBiblioteca(_gravacaoSalva!.title)),
             ),
           ],
+        ),
+      if (_cifraEmRevisao && _cifra != null)
+        Padding(
+          padding: const EdgeInsets.only(top: 4, bottom: 4),
+          child: Text(
+            l10n.audioImportCifraEmRevisaoMarcada,
+            key: const Key('import-pronto-revisao'),
+            style: TextStyle(color: cores.tertiary),
+          ),
         ),
       botaoEstudo,
       if (_gravacaoSalva == null && _stems == null)
@@ -2075,7 +2163,7 @@ class _AudioImportPageState extends State<AudioImportPage> {
       // letra/cifra; os stems só habilitam o foco de escuta no Estudo.
       1 => _resumo != null && !_rodando,
       2 => _letraDecidida,
-      3 => _confirmouCifra,
+      3 => _confirmouCifra || _cifraEmRevisao,
       _ => false,
     };
     return PassosDeFluxo(
@@ -2089,9 +2177,11 @@ class _AudioImportPageState extends State<AudioImportPage> {
       atual: atual,
       podeAvancar: podeAvancar,
       aoVoltar: atual > 0 ? () => setState(() => _etapa = atual - 1) : null,
-      aoAvancar: atual < secoes.length - 1
-          ? () => setState(() => _etapa = atual + 1)
-          : null,
+      aoAvancar: atual >= secoes.length - 1
+          ? null
+          : atual == 3
+          ? () => unawaited(_avancarDaCifra())
+          : () => setState(() => _etapa = atual + 1),
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: secoes[atual],
@@ -2670,24 +2760,6 @@ class _ResumoDaAnalise extends StatelessWidget {
             ],
           ),
         ],
-        if (resumo.textura.isNotEmpty) ...<Widget>[
-          const SizedBox(height: 16),
-          KentronSectionTitle(l10n.audioImportTexture),
-          const SizedBox(height: 6),
-          Wrap(
-            spacing: 6,
-            runSpacing: 4,
-            children: <Widget>[
-              for (final trecho in resumo.textura.take(12))
-                _TexturaDoTrecho(trecho: trecho),
-              if (resumo.textura.length > 12)
-                Text(
-                  '… +${resumo.textura.length - 12}',
-                  style: estilo.bodySmall,
-                ),
-            ],
-          ),
-        ],
         _Leitura(
           rotulo: l10n.audioImportSections,
           valor: '${resumo.secoes.length}',
@@ -2695,37 +2767,6 @@ class _ResumoDaAnalise extends StatelessWidget {
         const SizedBox(height: 12),
         Text('${l10n.appCore}: ${resumo.motor}', style: estilo.labelSmall),
       ],
-    );
-  }
-}
-
-/// Um trecho de textura: o tempo, o rótulo G/A/S e a fração percussiva.
-class _TexturaDoTrecho extends StatelessWidget {
-  const _TexturaDoTrecho({required this.trecho});
-
-  final TexturaTrechoResumo trecho;
-
-  @override
-  Widget build(BuildContext context) {
-    final cores = Theme.of(context).colorScheme;
-    final cor = switch (trecho.rotulo) {
-      'G' => cores.error,
-      'S' => cores.primary,
-      _ => cores.secondary,
-    };
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border.all(color: cor.withValues(alpha: 0.5)),
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-        child: Text(
-          '${_minutoSegundo(trecho.inicioS)} ${trecho.rotulo} '
-          '${(trecho.percussiva * 100).round()}%',
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(color: cor),
-        ),
-      ),
     );
   }
 }

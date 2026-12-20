@@ -12,6 +12,7 @@ import 'package:kentron_app/src/stage/aviso_da_cifra.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
 import 'package:kentron_app/src/stage/editor_de_cifra.dart';
 import 'package:kentron_app/src/stage/enviar_a_banda.dart';
+import 'package:kentron_app/src/stage/estado_da_cifra.dart';
 import 'package:kentron_app/src/stage/gravacao_da_obra.dart';
 import 'package:kentron_app/src/stage/importar_cifra.dart';
 import 'package:kentron_app/src/stage/importar_export_page.dart';
@@ -1150,8 +1151,9 @@ class _LibraryPageState extends State<LibraryPage> {
       subtitle: Text(
         [
           if (detalhes.isNotEmpty) detalhes,
+          if (musica.cifraEstado == cifraEmRevisaoValor) l10n.cifraEmRevisao,
           if (musica.temGravacao) l10n.libraryHasAudio,
-        ].join(detalhes.isEmpty ? '' : ' · '),
+        ].join(detalhes.isEmpty && musica.cifraEstado != cifraEmRevisaoValor ? '' : ' · '),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
@@ -1209,7 +1211,12 @@ class _LibraryPageState extends State<LibraryPage> {
         ),
         InkWell(
           onTap: () => _abrirObra(indice),
-          child: celula(titulo.isEmpty ? '(sem título)' : titulo),
+          child: celula(
+            (titulo.isEmpty ? '(sem título)' : titulo) +
+                (musica.cifraEstado == cifraEmRevisaoValor
+                    ? ' · ${l10n.cifraEmRevisao}'
+                    : ''),
+          ),
         ),
         celula(musica.artist ?? musica.interprete),
         celula(musica.album),

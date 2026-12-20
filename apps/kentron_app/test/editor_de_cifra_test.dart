@@ -36,6 +36,11 @@ Future<SongDetail> _validar(String texto) async {
   return _detalhe;
 }
 
+Future<void> _irParaChordPro(WidgetTester tester) async {
+  await tester.tap(find.byKey(const Key('editor-modo-chordpro')));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   const inicial = '{title: Santo}\n{key: C}\n\n[Verso]\n[C]Santo\n';
   const editado = '{title: Santo}\n{key: C}\n\n[Verso]\n[C]Santo, [G]santo\n';
@@ -87,6 +92,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(textos, <String>['carregar']);
+      await _irParaChordPro(tester);
       final campo = tester.widget<TextField>(
         find.byKey(const Key('editor-cifra-texto')),
       );
@@ -161,6 +167,7 @@ void main() {
       );
       await tester.tap(find.byKey(const Key('abrir-editor')));
       await tester.pumpAndSettle();
+      await _irParaChordPro(tester);
 
       await tester.enterText(
         find.byKey(const Key('editor-cifra-texto')),
@@ -218,6 +225,7 @@ void main() {
       );
       await tester.tap(find.byKey(const Key('abrir-editor')));
       await tester.pumpAndSettle();
+      await _irParaChordPro(tester);
       await tester.enterText(
         find.byKey(const Key('editor-cifra-texto')),
         editado,
@@ -285,6 +293,7 @@ void main() {
     await tester.tap(find.byKey(const Key('editor-tentar-novamente')));
     await tester.pumpAndSettle();
     expect(tentativas, 2);
+    await _irParaChordPro(tester);
     expect(find.byKey(const Key('editor-cifra-texto')), findsOneWidget);
     expect(find.byKey(const Key('editor-previa')), findsOneWidget);
   });
@@ -306,6 +315,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await _irParaChordPro(tester);
     expect(find.byKey(const Key('editor-previa')), findsOneWidget);
     expect(find.textContaining('Dó'), findsOneWidget);
   });
@@ -336,6 +346,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      await _irParaChordPro(tester);
       // Sem overflow com teclado de 300 px; o campo e o salvar continuam alcançáveis.
       expect(tester.takeException(), isNull);
       expect(find.byKey(const Key('editor-cifra-texto')), findsOneWidget);
@@ -354,4 +365,163 @@ void main() {
       );
     },
   );
+  testWidgets(
+    'por toque: troca por menor/dissonância, remove e aplica maior no outro trecho',
+    (tester) async {
+      tester.view.physicalSize = const Size(800, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      String? salvo;
+      await tester.pumpWidget(
+        KentronApp(
+          locale: const Locale('pt'),
+          home: EditorDeCifraPage(
+            id: 'santo',
+            titulo: 'Santo',
+            textoInicial:
+                '{title: Santo}\n{key: C}\n\n[Verso]\n[C]Santo santo\n',
+            validar: _validar,
+            sistema: SistemaDeNotacao.common,
+            salvar: (chordpro) async {
+              salvo = chordpro;
+              return resultadoDaPrimeira('santo');
+            },
+            atrasoDaValidacao: Duration.zero,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('editor-trecho-0-0-0')), findsOneWidget);
+      expect(find.text('Santo'), findsOneWidget);
+
+      // 12 menores: troca C por Dm no primeiro trecho.
+      await tester.tap(find.byKey(const Key('editor-trecho-0-0-0')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('editor-escolher-acorde')), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const Key('editor-raiz-D')));
+      await tester.tap(find.byKey(const Key('editor-raiz-D')));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('editor-acorde-Dm')));
+      await tester.tap(find.byKey(const Key('editor-acorde-Dm')));
+      await tester.pumpAndSettle();
+      expect(find.text('Dm'), findsOneWidget);
+
+      // Dissonância sobre a raiz escolhida: A7.
+      await tester.tap(find.byKey(const Key('editor-trecho-0-0-0')));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('editor-raiz-A')));
+      await tester.tap(find.byKey(const Key('editor-raiz-A')));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('editor-acorde-A7')));
+      await tester.tap(find.byKey(const Key('editor-acorde-A7')));
+      await tester.pumpAndSettle();
+      expect(find.text('A7'), findsOneWidget);
+
+      // Remover o acorde do trecho.
+      await tester.tap(find.byKey(const Key('editor-trecho-0-0-0')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('editor-remover-acorde')));
+      await tester.pumpAndSettle();
+      expect(find.text('A7'), findsNothing);
+
+      // Maior no segundo trecho: G.
+      await tester.tap(find.byKey(const Key('editor-trecho-0-0-1')));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('editor-acorde-G')));
+      await tester.tap(find.byKey(const Key('editor-acorde-G')));
+      await tester.pumpAndSettle();
+      expect(find.text('G'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('editor-salvar')));
+      await tester.pumpAndSettle();
+      expect(
+        salvo,
+        '{key: C}\n{title: Santo}\n\n[Verso]\nSanto [G]santo\n',
+      );
+    },
+  );
+
+  testWidgets('JSON: edita a cifra diretamente e salva o ChordPro', (
+    tester,
+  ) async {
+    String? salvo;
+    await tester.pumpWidget(
+      KentronApp(
+        locale: const Locale('pt'),
+        home: EditorDeCifraPage(
+          id: 'santo',
+          titulo: 'Santo',
+          textoInicial: inicial,
+          validar: _validar,
+          sistema: SistemaDeNotacao.common,
+          salvar: (chordpro) async {
+            salvo = chordpro;
+            return resultadoDaPrimeira('santo');
+          },
+          atrasoDaValidacao: Duration.zero,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('editor-modo-json')));
+    await tester.pumpAndSettle();
+    final campo = tester.widget<TextField>(
+      find.byKey(const Key('editor-json-texto')),
+    );
+    expect(campo.controller!.text, contains('"metadata"'));
+    expect(campo.controller!.text, contains('"Santo"'));
+
+    await tester.enterText(
+      find.byKey(const Key('editor-json-texto')),
+      '{"metadata":{"title":"Santo","key":"D"},'
+      '"sections":[{"name":"Verso","lines":['
+      '{"text":"Santo","chords":[{"position":0,"chord":"G"}]}]}]}',
+    );
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<TextButton>(find.byKey(const Key('editor-salvar')))
+          .onPressed,
+      isNotNull,
+    );
+    await tester.tap(find.byKey(const Key('editor-salvar')));
+    await tester.pumpAndSettle();
+    expect(
+      salvo,
+      '{key: D}\n{title: Santo}\n\n[Verso]\n[G]Santo\n',
+    );
+  });
+
+  testWidgets('JSON inválido mostra o erro e bloqueia salvar', (tester) async {
+    await tester.pumpWidget(
+      const KentronApp(
+        locale: Locale('pt'),
+        home: EditorDeCifraPage(
+          id: 'santo',
+          titulo: 'Santo',
+          textoInicial: inicial,
+          validar: _validar,
+          sistema: SistemaDeNotacao.common,
+          atrasoDaValidacao: Duration.zero,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('editor-modo-json')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('editor-json-texto')),
+      '{"metadata": ',
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('editor-erro-json')), findsOneWidget);
+    expect(find.textContaining('JSON inválido'), findsOneWidget);
+    expect(
+      tester
+          .widget<TextButton>(find.byKey(const Key('editor-salvar')))
+          .onPressed,
+      isNull,
+    );
+  });
+
 }

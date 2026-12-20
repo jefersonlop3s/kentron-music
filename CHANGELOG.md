@@ -1,5 +1,23 @@
 # Changelog
 
+## [fix] Estudo: acorde ativo e rolagem acompanham a cifra em ordem (2026-12-20)
+
+- **fix:** `alinharAcordesComCifra` agrupa trechos consecutivos do mesmo acorde e alinha os grupos às marcas da cifra por **LCS** (uma marca por grupo, em ordem), em vez de procurar a próxima marca igual a partir de um cursor que pulava seções e esgotava a cifra em 20–30 s. Sem marca correspondente fica `null`; cifra editada/transposta cai em distribuição monotônica pelo tempo.
+- **provas:** `estudo_guiado_test` (8) e `study_page_test` (+1 regressão com 72 trechos repetidos); `flutter analyze` limpo; `flutter test` **1113 verdes (6 pulados)**.
+
+## [feat] Cifra em revisão + editor de cifra por toque/JSON (2026-12-20)
+
+- **etapa Cifra:** opção **Cifra em revisão** (`import-revisao-cifra`) avança sem confirmar e grava `{cifra_estado: em_revisao}` no ChordPro; `SongSummary.cifraEstado` expõe a marca e a Biblioteca/Banda mostram **Cifra em revisão** (a marca viaja no envio à banda).
+- **editor:** `EditorDeCifraPage` abre em **Por toque** (trecho da letra → raiz + 12 maiores + 12 menores + dissonâncias, alterar/remover), com abas **JSON** (edição direta validada) e **ChordPro** (anterior). Novo `cifra_editavel.dart` preserva metadados e articulações no round-trip.
+- **provas:** `editor_de_cifra_test`/`cifra_editavel_test`/`estado_da_cifra_test`/etapas/biblioteca/banda; `check_arb` e `verificar_l10n --tudo` verdes.
+
+## [fix] Cifra×letra pelo tempo das palavras, linhas interpoladas, seção neutra e textura fora da tela (2026-12-20)
+
+- **alinhamento:** `alinhar_por_tempos` saneia palavras de duração absurda, ancora só linhas com casamento/velocidade plausíveis, interpola as demais entre vizinhas e grava `tempos_silabas`; `sheet::acordes_da_linha` posiciona o acorde pela sílaba que já começou.
+- **rótulos:** a cifra usa **Seção A/B** (sem afirmar introdução/refrão candidato/seção repetida/interlúdio candidato); papel semântico fica para LLM após letra+cifra (PENDING).
+- **tela diária:** bloco **textura por trecho** removido (dado continua na análise); `audioImportTexture` removida dos ARBs.
+- **provas:** `mir_engine` **330 verdes (3 ignorados)**, `kentron_ffi` **243 (1 ignorado)**, `audio_import_page_test`, `cifra_com_letra_test` e `flutter analyze` limpos.
+
 ## [fix] `whisper-cli` no Windows: `.exe`, `;` no PATH e caminhos comuns (2026-12-20)
 
 - **fix:** o resolvedor agora considera `whisper-cli.exe`/`whisper_cli.exe`, aspas e `;` no `PATH`, e instalações comuns do Windows (Scoop, winget, Chocolatey, `C:\whisper.cpp\build\bin\Release|Debug`). Testes unitários simulam o Windows e cobrem os dois nomes.
