@@ -320,7 +320,11 @@ void main() {
 
   test('a porta do QR serve o pareamento em TCP e a sessão em UDP', () async {
     // O mesmo número, duas famílias de porta: nenhum dos dois atrapalha o outro.
-    final tcp = await ServidorDePareamento.abrir(host: banda.host, porta: 0);
+    final tcp = await ServidorDePareamento.abrir(
+      host: banda.host,
+      porta: 0,
+      endereco: InternetAddress.loopbackIPv4,
+    );
     addTearDown(tcp.fechar);
     final udp = await TransporteDoLider.abrir(
       host: banda.host,

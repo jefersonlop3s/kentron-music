@@ -69,6 +69,7 @@ class _Aparelho {
       InternetAddress.loopbackIPv4,
     ],
     portaDaAncora: 0,
+    enderecoDoPareamento: InternetAddress.loopbackIPv4,
     portaDoFarol: portaDoFarol,
     intervaloDoPainel: const Duration(milliseconds: 40),
     intervaloDaCopia: const Duration(milliseconds: 200),

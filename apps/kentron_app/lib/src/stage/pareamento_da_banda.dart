@@ -342,6 +342,7 @@ class ServidorDePareamento {
   static Future<ServidorDePareamento> abrir({
     required HostDaBanda host,
     int porta = 0,
+    InternetAddress? endereco,
     int Function() agora = agoraEmSegundos,
     Future<void> Function()? aoPersistir,
     void Function(String membro, InternetAddress endereco, int portaUdp)?
@@ -354,8 +355,13 @@ class ServidorDePareamento {
     LimitesDoOuvinte limites = const LimitesDoOuvinte(),
     CaixaDeCifras? caixa,
   }) async {
+    // `endereco` existe para o teste: no macOS, ligar em `0.0.0.0:P` dá certo
+    // mesmo com outro processo escutando em `127.0.0.1:P`, e a conexão para
+    // `127.0.0.1:P` vai ao mais específico, que não é este servidor. Ligado em
+    // `127.0.0.1`, o endereço idêntico recusa o `bind` e o retry da âncora troca
+    // o par de portas. O app usa o padrão (todas as interfaces).
     final servidor = await ServerSocket.bind(
-      InternetAddress.anyIPv4,
+      endereco ?? InternetAddress.anyIPv4,
       porta,
       shared: false,
     );

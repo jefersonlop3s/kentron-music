@@ -43,6 +43,7 @@ class AncoraDaBanda implements TransporteDeSessao {
   static Future<AncoraDaBanda> abrir({
     required HostDaBanda host,
     int porta = TransporteDoLider.portaPadrao,
+    InternetAddress? enderecoDoPareamento,
     Future<void> Function()? aoPersistir,
     void Function()? aoRebaixar,
     Duration toleranciaDoCondutor = const Duration(milliseconds: 500),
@@ -95,6 +96,7 @@ class AncoraDaBanda implements TransporteDeSessao {
           caixa: caixa,
           // O QR traz uma porta só: a do UDP da sessão é também a do TCP do pareamento.
           porta: transporte.portaLocal,
+          endereco: enderecoDoPareamento,
           agora: agora,
           aoPersistir: aoPersistir,
           aoEntrar: transporte.semear,
@@ -212,6 +214,7 @@ Future<AncoraDaBanda> assumirComoAncora({
   required AparelhoDaBanda aparelho,
   required FiliacaoDaBanda filiacao,
   int porta = TransporteDoLider.portaPadrao,
+  InternetAddress? enderecoDoPareamento,
   Future<void> Function()? aoPersistir,
   void Function()? aoRebaixar,
   (InternetAddress, int)? enderecoDaAncoraAntiga,
@@ -235,6 +238,7 @@ Future<AncoraDaBanda> assumirComoAncora({
   final ancora = await AncoraDaBanda.abrir(
     host: novo,
     porta: porta,
+    enderecoDoPareamento: enderecoDoPareamento,
     aoPersistir: aoPersistir,
     aoRebaixar: aoRebaixar,
     toleranciaDoCondutor: toleranciaDoCondutor,

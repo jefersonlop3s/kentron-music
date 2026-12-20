@@ -78,6 +78,7 @@ class AncoraDeTeste {
     final ancora = await AncoraDaBanda.abrir(
       host: h,
       porta: 0,
+      enderecoDoPareamento: InternetAddress.loopbackIPv4,
       aoPersistir:
           aoPersistir ?? () async => persistencias.add(h.membros().length),
       aoRebaixar: () => rebaixos.add(1),

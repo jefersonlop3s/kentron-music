@@ -73,6 +73,7 @@ class BandaDeTeste {
     late final BandaDeTeste banda;
     final servidor = await ServidorDePareamento.abrir(
       host: host,
+      endereco: InternetAddress.loopbackIPv4,
       esperaDoAck: esperaDoAck,
       maximoDeConexoes: maximoDeConexoes,
       limiteDoPasso: limiteDoPasso,

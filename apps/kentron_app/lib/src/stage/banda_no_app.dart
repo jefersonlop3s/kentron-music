@@ -155,6 +155,7 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
         enderecosLocaisDoAparelho,
     int Function() agora = agoraEmSegundos,
     this.portaDaAncora = TransporteDoLider.portaPadrao,
+    this.enderecoDoPareamento,
     this.portaDoFarol = portaPadraoDoFarol,
     this.intervaloDeRenovacao = const Duration(minutes: 10),
     this.intervaloDaCopia = const Duration(seconds: 30),
@@ -180,6 +181,10 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
 
   /// A porta da âncora (UDP da sessão e TCP do pareamento; a do QR).
   final int portaDaAncora;
+
+  /// Onde o TCP do pareamento escuta; `null` é todas as interfaces (o app). Os
+  /// testes passam `127.0.0.1`: ver [ServidorDePareamento.abrir].
+  final InternetAddress? enderecoDoPareamento;
 
   /// A porta em que o membro escuta o farol da âncora nova (`null`: não escuta).
   final int? portaDoFarol;
@@ -550,6 +555,7 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
         await AncoraDaBanda.abrir(
           host: host,
           porta: portaDaAncora,
+          enderecoDoPareamento: enderecoDoPareamento,
           aoPersistir: _gravarHost,
           aoRebaixar: _aoSerSuperada,
           toleranciaDoCondutor: toleranciaDoCondutor,
@@ -977,6 +983,7 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
         aparelho: aparelho,
         filiacao: filiacao,
         porta: portaDaAncora,
+        enderecoDoPareamento: enderecoDoPareamento,
         aoCriarHost: (host) => _host = host,
         aoPersistir: _gravarHost,
         aoRebaixar: _aoSerSuperada,
