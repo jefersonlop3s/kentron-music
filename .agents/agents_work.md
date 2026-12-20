@@ -27,6 +27,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### opencode/whisper-binario — encontrar whisper-cli/whisper_cli instalado (Homebrew, PATH e caminhos comuns)
+- **Início**: 2026-12-20 18:10 (UTC) · **Última atualização**: 2026-12-20 18:10 (UTC)
+- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/whisper-binario` · **Worktrees**: nenhum
+- **Demanda**: dono: *"whisper-cli x whisper_cli .. o app não encontra o que está instalado e ainda pede o whisper cli com um underline."* O app só olhava `/tmp/whisper.cpp/build/bin/whisper-cli`; o dono tem `whisper-cli` do Homebrew em `/opt/homebrew/bin`.
+- **Paths sob edição**: `apps/kentron_app/lib/src/stage/transcricao_experimental.dart`, teste, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`, runbook.
+- **Status**: em andamento · **PRs**: nenhum.
+
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-20 02:10 (UTC)
 - **Repositórios**: app-music (`main` local) · **Branches**: `opencode/e2e-banda-5` · **Worktrees**: nenhum
