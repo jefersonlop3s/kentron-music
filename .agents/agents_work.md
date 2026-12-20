@@ -27,14 +27,16 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+
+## 🟢 Concluído recentemente
+
 ### agente/flake-banda-quadro — flake dos testes de banda com soquete real: "quadro maior que o permitido"
 - **Início**: 2026-12-19 23:34 (UTC) · **Última atualização**: 2026-12-19 23:34 (UTC)
 - **Repositórios**: app-music · **Branches**: `claude/flake-banda-quadro` · **Worktrees**: `.claude/worktrees/flake-banda-quadro`
 - **Demanda**: o dono mandou corrigir a flake que barrou o pre-push em `banda_ancora_test.dart` (a de 15 s, com erro assíncrono `quadro maior que o permitido` antes do timeout), commitar e enviar. Medir a causa antes de corrigir.
 - **Paths sob edição**: `apps/kentron_app/lib/src/stage/pareamento_da_banda.dart` e `ancora_da_banda.dart` (só se a causa estiver na produção), `apps/kentron_app/test/suporte/*`, `test/banda_ancora_test.dart`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`.
-- **Status**: em andamento · **PRs**: nenhum.
-
-## 🟢 Concluído recentemente
+- **Status**: concluído · **PRs**: nenhum.
+- **Concluído**: 2026-12-20 00:11 (UTC). Causa medida: o cliente de pareamento caía num servidor HTTP alheio em `127.0.0.1:P` (a âncora de teste ligava o TCP em `0.0.0.0:P`; no macOS não colide). Corrigido com endereço opcional e testes em `127.0.0.1` (`bf06bb4`, docs `0efd59af`); A/B com 6000 portas alheias, 10 suítes completas limpas. Push na sequência (autorizado pelo dono).
 
 ### opencode/triagem-pending-epicos — triagem do PENDING: marcar encerrados/congelados e abrir E-007–E-012
 - **Início**: 2026-12-19 23:21 (UTC) · **Última atualização**: 2026-12-19 23:24 (UTC)
