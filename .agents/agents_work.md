@@ -27,12 +27,19 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### opencode/stems-aviso-partitura — separador só avisa memória; partitura atrás de botão «Obter partitura»
+- **Início**: 2026-12-20 12:58 (UTC) · **Última atualização**: 2026-12-20 12:58 (UTC)
+- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/stems-aviso-partitura` · **Worktrees**: nenhum
+- **Demanda**: dono (2026-12-20): *"Não podemos limitar o uso do separador de stems, apenas avisar. Onde está descrito e desenhado a partitura, podemos mudar para um botão (Obter partitura), linha do baixo, talvez não faça sentido mostrar completo também, porém também um botão que leve a essa visualização, limpa, 4 notas por linha ou no beatdown."*
+- **Paths sob edição**: `crates/mir_engine/src/memoria.rs`, `crates/kentron_ffi/src/bridge.rs`, `apps/kentron_app/lib/src/stage/audio_import_page.dart`, `score_page.dart`/`score_renderer.dart`, ARBs, testes, `docs/adr/0062-*`, `docs/adr/0028-*`, `docs/adr/ADR-INDEX.md`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`.
+- **Status**: em andamento · **PRs**: nenhum.
+
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-20 02:10 (UTC)
 - **Repositórios**: app-music (`main` local) · **Branches**: `opencode/e2e-banda-5` · **Worktrees**: nenhum
 - **Demanda**: dono: "O que precisamos é aqui e agora... MacOS, meu smartphone, VM Windows 11, emulador Android e simulador iOS.. 5 integrantes, você monta o teste e2e, logs, e orquestra tudo. Pareamento pode ser por código para os dispositivos sem câmera .. meu Android fisicamente escaneio do MacOS." Corrigir o registro: ensaio com a banda (14 pessoas) só no alpha/beta inicial da Google Play; prova atual é o ensaio de 5 integrantes.
 - **Paths sob edição**: `apps/kentron_app/integration_test/banda_cinco_pontas_test.dart` (novo), `scripts/e2e-banda-5.sh` (novo), `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`, `docs/ROADMAP.md`/E-006 (registro e limites após a prova).
-- **Status**: em andamento · **PRs**: nenhum.
+- **Status**: pausado pelo dono (2026-12-20 12:57 UTC; app regular instalado no Motorola; retomar a prova dos 5 depois) · **PRs**: nenhum.
 
 ### opencode/prova-fisica-banda-alpha — repasse: prova em aparelho físico e ensaio da banda (E-006 F5.7/F5.9)
 - **Início**: 2026-12-20 02:08 (UTC) · **Última atualização**: 2026-12-20 02:08 (UTC)
