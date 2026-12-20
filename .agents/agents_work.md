@@ -27,6 +27,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### opencode/e013-openlyrics-obs-pos-v1 — OpenLyrics + OBS em épico próprio (E-013, pós-V1); R3 à frente e dependentes replanejados
+- **Início**: 2026-12-20 00:32 (UTC) · **Última atualização**: 2026-12-20 00:32 (UTC)
+- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/e013-openlyrics-obs-pos-v1` · **Worktrees**: nenhum
+- **Demanda**: decisão do dono (2026-12-19): "Toda a parte de Olyrics + OBS precisaremos de um épico a parte esse épico entrará como pending ... despriorizar ... após termos a v1. O que depende destes itens precisa ser replanejado para após ... Antes destes, priorizaremos o R3 e épicos relacionados".
+- **Paths sob edição**: `docs/adr/0061-*`, `docs/adr/ADR-INDEX.md`, `docs/epics/E-013-*`, `docs/epics/E-006`, `E-004`, `docs/epics/README.md`, `docs/PENDING.md`, `docs/ROADMAP.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`.
+- **Status**: em andamento · **PRs**: nenhum.
+
 
 ## 🟢 Concluído recentemente
 
