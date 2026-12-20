@@ -27,6 +27,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### opencode/foco-de-escuta-stems — player com foco no instrumento destacado a partir dos stems (mix completa × foco)
+- **Início**: 2026-12-20 16:29 (UTC) · **Última atualização**: 2026-12-20 16:29 (UTC)
+- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/foco-de-escuta-stems` · **Worktrees**: nenhum
+- **Demanda**: dono esclareceu: *"A separação por stem já faz bem o papel de obter a bateria e o baixo, a opção é o foco nisso, para que o player, na hora de ouvir a música, dê esse norteamento: Mix completa (música), e seu instrumento destacado obtido da stem (baixo, batera, voz, violão, guitarra, teclado, outros ..)"* — revisão: a escolha global `Seu instrumento` na importação era o objeto errado.
+- **Paths sob edição**: `apps/kentron_app/lib/src/stage/foco_de_escuta.dart` (novo), `study_page.dart`, `audio_import_page.dart`, `material_da_gravacao.dart` (reverter escolha), `gravacao_da_obra.dart`, ARBs, testes, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`.
+- **Status**: em andamento · **PRs**: nenhum.
+
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-20 02:10 (UTC)
 - **Repositórios**: app-music (`main` local) · **Branches**: `opencode/e2e-banda-5` · **Worktrees**: nenhum
