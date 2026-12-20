@@ -1089,4 +1089,72 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     },
   );
+  testWidgets(
+    'relatório com repetições não joga a cifra para o fim no começo da música',
+    (tester) async {
+      tester.view.physicalSize = const Size(800, 600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      final motores = <MotorDuble>[];
+      const padrao = <String>['C', 'G', 'Am', 'F'];
+      final linhas = List<SongLine>.generate(
+        36,
+        (i) => SongLine(
+          text: 'linha $i',
+          chords: <ChordMark>[
+            ChordMark(position: 0, chord: padrao[i % padrao.length]),
+          ],
+        ),
+      );
+      final cifra = SongDetail(
+        title: 'Repetitiva',
+        sections: <SongSection>[SongSection(name: 'Verso', lines: linhas)],
+        core: 'teste',
+      );
+      // Cada acorde aparece em DOIS trechos consecutivos no relatório (como o
+      // motor devolve), e a cifra tem uma marca por acorde. O cursor antigo
+      // consumia duas marcas por acorde e chegava ao fim na metade da música.
+      final acordes = <TrechoAcorde>[
+        for (var i = 0; i < 72; i++)
+          _trecho(i.toDouble(), i + 1.0, padrao[(i ~/ 2) % padrao.length]),
+      ];
+      await tester.pumpWidget(
+        KentronApp(
+          locale: const Locale('pt'),
+          home: StudyPage(
+            raiz: _raizTemp.path,
+            titulo: 'Repetitiva',
+            mix: '/tmp/mix.wav',
+            bpm: 96,
+            cifra: cifra,
+            acordes: acordes,
+            desenhar: _desenharFalso,
+            criarEngine: (_) {
+              final motor = MotorDuble();
+              motores.add(motor);
+              return motor;
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final rolagem = tester.widget<SingleChildScrollView>(
+        find.byKey(const Key('estudo-conteudo')),
+      );
+      await tester.tap(find.byTooltip('Tocar'));
+      await tester.pumpAndSettle();
+      motores.single.publicarPosicao(const Duration(seconds: 36));
+      await tester.pump();
+      await tester.pumpAndSettle();
+      final maximo = rolagem.controller!.position.maxScrollExtent;
+      expect(maximo, greaterThan(0));
+      expect(rolagem.controller!.offset, greaterThan(0));
+      expect(
+        rolagem.controller!.offset,
+        lessThan(maximo * 0.85),
+        reason: '36 s de 72 s não pode estar no fim da cifra',
+      );
+    },
+  );
+
 }

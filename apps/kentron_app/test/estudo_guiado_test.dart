@@ -66,15 +66,102 @@ void main() {
         _trecho(3, 4, 'G'),
         _trecho(4, 5, 'Am'),
       ];
+      // O C repetido em segmentos consecutivos é o MESMO acorde na cifra:
+      // fica na mesma marca 0 (não consome a próxima marca C, que só existe
+      // na seção seguinte).
       expect(alinharAcordesComCifra(trechos, _cifra), <int?>[
         0,
-        null,
+        0,
         null,
         1,
         2,
       ]);
     },
   );
+
+  test('repetição consecutiva do relatório usa a mesma marca da cifra', () {
+    final trechos = <TrechoAcorde>[
+      _trecho(0, 1, 'C'),
+      _trecho(1, 2, 'C'),
+      _trecho(2, 3, 'C'),
+      _trecho(3, 4, 'G'),
+    ];
+    expect(alinharAcordesComCifra(trechos, _cifra), <int?>[0, 0, 0, 1]);
+  });
+
+  test(
+    'relatório longo com repetições percorre a cifra até o fim, sem pular seções',
+    () {
+      // Cifra: C G Am F | C G Am F (duas passagens).
+      const cifra = SongDetail(
+        title: 'Repetida',
+        key: 'C',
+        sections: <SongSection>[
+          SongSection(
+            name: 'Verso',
+            lines: <SongLine>[
+              SongLine(text: 'a', chords: <ChordMark>[ChordMark(position: 0, chord: 'C')]),
+              SongLine(text: 'b', chords: <ChordMark>[ChordMark(position: 0, chord: 'G')]),
+              SongLine(text: 'c', chords: <ChordMark>[ChordMark(position: 0, chord: 'Am')]),
+              SongLine(text: 'd', chords: <ChordMark>[ChordMark(position: 0, chord: 'F')]),
+              SongLine(text: 'e', chords: <ChordMark>[ChordMark(position: 0, chord: 'C')]),
+              SongLine(text: 'f', chords: <ChordMark>[ChordMark(position: 0, chord: 'G')]),
+              SongLine(text: 'g', chords: <ChordMark>[ChordMark(position: 0, chord: 'Am')]),
+              SongLine(text: 'h', chords: <ChordMark>[ChordMark(position: 0, chord: 'F')]),
+            ],
+          ),
+        ],
+        core: 'teste',
+      );
+      // Relatório com o mesmo acorde em segmentos consecutivos e um acorde
+      // de passagem que a cifra não tem (B7).
+      final nomes = <String>[
+        'C', 'C', 'C', 'G', 'G', 'Am', 'Am', 'F', 'F', 'B7',
+        'C', 'C', 'G', 'G', 'Am', 'Am', 'F', 'F',
+      ];
+      final trechos = <TrechoAcorde>[
+        for (var i = 0; i < nomes.length; i++)
+          _trecho(i.toDouble(), i + 1.0, nomes[i]),
+      ];
+      final alinhado = alinharAcordesComCifra(trechos, cifra);
+      expect(alinhado.length, nomes.length);
+      expect(alinhado.sublist(0, 9), <int?>[0, 0, 0, 1, 1, 2, 2, 3, 3]);
+      expect(alinhado[9], isNull, reason: 'B7 não está na cifra');
+      expect(alinhado.sublist(10), <int?>[4, 4, 5, 5, 6, 6, 7, 7]);
+      // A primeira passagem não pode pular para as marcas do fim: em 50% do
+      // tempo o cursor está na metade da cifra, não no fim.
+      final noMeio = alinhado[8]!;
+      expect(noMeio, lessThan(4));
+      expect(alinhado.last, 7);
+    },
+  );
+
+  test('cifra editada/transposta acompanha o relatório pelo tempo', () {
+    const cifra = SongDetail(
+      title: 'Trocada',
+      key: 'D',
+      sections: <SongSection>[
+        SongSection(
+          name: 'Verso',
+          lines: <SongLine>[
+            SongLine(text: 'a', chords: <ChordMark>[ChordMark(position: 0, chord: 'D')]),
+            SongLine(text: 'b', chords: <ChordMark>[ChordMark(position: 0, chord: 'A')]),
+            SongLine(text: 'c', chords: <ChordMark>[ChordMark(position: 0, chord: 'Bm')]),
+            SongLine(text: 'd', chords: <ChordMark>[ChordMark(position: 0, chord: 'G')]),
+          ],
+        ),
+      ],
+      core: 'teste',
+    );
+    final trechos = <TrechoAcorde>[
+      _trecho(0, 2, 'C'),
+      _trecho(2, 4, 'G'),
+      _trecho(4, 6, 'Am'),
+      _trecho(6, 8, 'F'),
+    ];
+    final alinhado = alinharAcordesComCifra(trechos, cifra);
+    expect(alinhado, <int?>[0, 1, 2, 3]);
+  });
 
   test('acordes distintos preservam a primeira aparição', () {
     final trechos = <TrechoAcorde>[

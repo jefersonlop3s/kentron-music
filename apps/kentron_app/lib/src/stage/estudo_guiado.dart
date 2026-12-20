@@ -52,33 +52,110 @@ int totalDeLinhasDaCifra(SongDetail cifra) {
 
 /// Alinha os trechos de tempo do motor aos acordes escritos na cifra.
 ///
-/// A marcha é **monotônica**: cada trecho procura a próxima marca igual a partir
-/// da última encontrada; o que não casa fica `null` (a tela não acende nem rola
-/// — abstenção honesta). Devolve uma posição por trecho, na mesma ordem.
+/// O relatório do motor é **mais longo** que a cifra: ele tem cada troca (e
+/// trechos repetidos do mesmo acorde), enquanto a cifra omite acordes de
+/// passagem/intervalos e mescla repetições. Procurar a próxima marca igual a
+/// partir de um cursor único (o que era feito) pulava marcas demais e chegava
+/// ao fim da cifra com a música ainda em 20–30 s, como o dono viu no Estudo.
+///
+/// Aqui os trechos consecutivos do mesmo acorde viram **um grupo**, e os grupos
+/// são alinhados às marcas por **subsequência comum máxima** (LCS) em ordem:
+/// cada trecho pertence a um grupo, cada grupo casa com UMA marca — a mais
+/// cedo que preserve o maior número de casamentos dali para frente. Trecho sem
+/// marca correspondente devolve `null` (a tela abstém, não acende fora de
+/// ordem). Se a cifra foi editada/transposta e quase nada casa, distribui as
+/// marcas proporcionalmente pelo tempo do relatório — a rolagem continua
+/// acompanhando a música em vez de parar no primeiro trecho.
 List<int?> alinharAcordesComCifra(
   List<TrechoAcorde> trechos,
   SongDetail cifra,
 ) {
   final marcas = achatarMarcasDaCifra(cifra);
-  final resultado = <int?>[];
-  var cursor = 0;
-  for (final trecho in trechos) {
-    final alvo = trecho.acorde.trim();
-    var achou = -1;
-    for (var i = cursor; i < marcas.length; i++) {
-      if (marcas[i].acorde.trim() == alvo) {
-        achou = i;
-        break;
+  if (trechos.isEmpty || marcas.isEmpty) {
+    return List<int?>.filled(trechos.length, null);
+  }
+
+  // Agrupa trechos consecutivos com o mesmo acorde (o relatório traz vários
+  // segmentos do mesmo acorde; a cifra normalmente tem uma marca só).
+  final grupos = <({int inicio, int fim, String acorde})>[];
+  for (var i = 0; i < trechos.length; i++) {
+    final nome = trechos[i].acorde.trim();
+    if (grupos.isNotEmpty && grupos.last.acorde == nome) {
+      final anterior = grupos.removeLast();
+      grupos.add((inicio: anterior.inicio, fim: i + 1, acorde: nome));
+    } else {
+      grupos.add((inicio: i, fim: i + 1, acorde: nome));
+    }
+  }
+  final n = grupos.length;
+  final m = marcas.length;
+  final nomesDasMarcas = <String>[
+    for (final marca in marcas) marca.acorde.trim(),
+  ];
+
+  // dp[i][j] = maior número de casamentos usando grupos i..n e marcas j..m.
+  final dp = List<List<int>>.generate(n + 1, (_) => List<int>.filled(m + 1, 0));
+  for (var i = n - 1; i >= 0; i--) {
+    for (var j = m - 1; j >= 0; j--) {
+      if (grupos[i].acorde == nomesDasMarcas[j]) {
+        dp[i][j] = 1 + dp[i + 1][j + 1];
+      } else {
+        final pularGrupo = dp[i + 1][j];
+        final pularMarca = dp[i][j + 1];
+        dp[i][j] = pularGrupo >= pularMarca ? pularGrupo : pularMarca;
       }
     }
-    if (achou < 0) {
-      resultado.add(null);
-      continue;
+  }
+
+  // Cifra editada/transposta (nomes diferentes): acompanha por tempo.
+  if (dp[0][0] == 0 || (m >= 4 && dp[0][0] * 3 < m)) {
+    return _alinharPorTempo(trechos, m);
+  }
+
+  final casa = List<int?>.filled(n, null);
+  var i = 0;
+  var j = 0;
+  while (i < n && j < m) {
+    if (grupos[i].acorde == nomesDasMarcas[j] &&
+        dp[i][j] == 1 + dp[i + 1][j + 1]) {
+      casa[i] = j;
+      i++;
+      j++;
+    } else if (dp[i + 1][j] == dp[i][j]) {
+      i++;
+    } else {
+      j++;
     }
-    resultado.add(achou);
-    cursor = achou + 1;
+  }
+
+  final resultado = List<int?>.filled(trechos.length, null);
+  for (var g = 0; g < n; g++) {
+    for (var k = grupos[g].inicio; k < grupos[g].fim; k++) {
+      resultado[k] = casa[g];
+    }
   }
   return resultado;
+}
+
+/// Distribui as marcas pelo tempo do relatório (monotônico) quando os nomes
+/// não casam — a cifra foi editada/transposta pelo músico. A primeira marca
+/// fica no primeiro trecho e a última no último.
+List<int?> _alinharPorTempo(List<TrechoAcorde> trechos, int quantasMarcas) {
+  double centro(TrechoAcorde trecho) => (trecho.inicioS + trecho.fimS) / 2.0;
+  final inicio = centro(trechos.first);
+  final fim = centro(trechos.last);
+  final duracao = fim > inicio ? fim - inicio : 1.0;
+  var ultimo = 0;
+  return <int?>[
+    for (final trecho in trechos)
+      () {
+        final fracao = ((centro(trecho) - inicio) / duracao).clamp(0.0, 1.0);
+        final indice = (fracao * (quantasMarcas - 1)).round();
+        if (indice < ultimo) return ultimo;
+        ultimo = indice;
+        return indice;
+      }(),
+  ];
 }
 
 /// Os acordes distintos do relatório, na ordem em que aparecem.
