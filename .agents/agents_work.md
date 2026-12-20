@@ -27,6 +27,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### agente/spike-s2-sincronia — spike S2: sincronia de tempo (portão da R3, primeiro passo da E-006 F3.1)
+- **Início**: 2026-12-20 03:40 (UTC) · **Última atualização**: 2026-12-20 03:40 (UTC)
+- **Repositórios**: app-music · **Branches**: `claude/spike-s2-sincronia` · **Worktrees**: `.claude/worktrees/spike-s2-sincronia`
+- **Demanda**: dono: "Siga com 1" (R3 pelo spike S2). Montar o que se faz sem aparelho: estimador de deslocamento e deriva de relógio (4 carimbos, estilo NTP) em crate puro `stage_clock`, simulador com jitter/assimetria/deriva, protocolo de medição para a rede física do dono e sonda UDP em loopback. A medição em rede real é do dono/aparelhos.
+- **Paths sob edição**: `crates/stage_clock/` (novo), `docs/insights/` (protocolo de medição), `docs/PENDING.md`, `docs/epics/E-006-palco-conectado.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`. Não toca `band_link`, `kentron_ffi` nem o app.
+- **Status**: em andamento · **PRs**: nenhum.
+
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-20 02:10 (UTC)
 - **Repositórios**: app-music (`main` local) · **Branches**: `opencode/e2e-banda-5` · **Worktrees**: nenhum
