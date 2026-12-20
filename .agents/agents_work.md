@@ -27,6 +27,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### opencode/whisper-windows — busca do whisper-cli no Windows (.exe, PATH, instalações comuns)
+- **Início**: 2026-12-20 18:25 (UTC) · **Última atualização**: 2026-12-20 18:25 (UTC)
+- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/whisper-windows` · **Worktrees**: nenhum
+- **Demanda**: dono: *"Precisa garantir isso no windows também"* (após a correção do `whisper-cli` no macOS).
+- **Paths sob edição**: `apps/kentron_app/lib/src/stage/transcricao_experimental.dart`, teste, docs.
+- **Status**: em andamento · **PRs**: nenhum.
+
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-20 02:10 (UTC)
 - **Repositórios**: app-music (`main` local) · **Branches**: `opencode/e2e-banda-5` · **Worktrees**: nenhum
