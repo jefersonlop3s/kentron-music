@@ -27,13 +27,6 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### agente/s2-medicao-mac-windows — S2: medição física Mac × VM Windows 11 registrada
-- **Início**: 2026-12-20 05:40 (UTC) · **Última atualização**: 2026-12-20 05:40 (UTC)
-- **Repositórios**: app-music · **Branches**: `claude/s2-medicao-mac-windows` · **Worktrees**: `.claude/worktrees/s2-medicao-mac-windows`
-- **Demanda**: dono: "Prossiga entre MacOS e Windows 11". Medição feita (45 min, 540 sondas, Mac mestre × VM `windows11` cliente, via SSH); falta registrar CSV, controles e leitura nos docs.
-- **Paths sob edição**: `docs/insights/2026-12-20-s2-sincronia-de-tempo.md`, `docs/insights/2026-12-20-s2-medicoes/` (novo), `docs/runbooks/2026-12-20-medicao-s2-rede-fisica.md`, `docs/PENDING.md`, `docs/epics/E-006-palco-conectado.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`. Na VM `windows11` fica a pasta `C:\Users\Jeferson\s2` (crate copiado e compilado; só da sonda).
-- **Status**: em andamento · **PRs**: nenhum.
-
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-20 02:10 (UTC)
 - **Repositórios**: app-music (`main` local) · **Branches**: `opencode/e2e-banda-5` · **Worktrees**: nenhum
@@ -50,6 +43,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: aguardando início (repasse do dono) · **PRs**: nenhum.
 
 ## 🟢 Concluído recentemente
+
+### agente/s2-medicao-mac-windows — S2: medição física Mac × VM Windows 11 registrada
+- **Início**: 2026-12-20 05:40 (UTC) · **Última atualização**: 2026-12-20 05:40 (UTC)
+- **Repositórios**: app-music · **Branches**: `claude/s2-medicao-mac-windows` · **Worktrees**: `.claude/worktrees/s2-medicao-mac-windows`
+- **Demanda**: dono: "Prossiga entre MacOS e Windows 11". Medição feita (45 min, 540 sondas, Mac mestre × VM `windows11` cliente, via SSH); falta registrar CSV, controles e leitura nos docs.
+- **Paths sob edição**: `docs/insights/2026-12-20-s2-sincronia-de-tempo.md`, `docs/insights/2026-12-20-s2-medicoes/` (novo), `docs/runbooks/2026-12-20-medicao-s2-rede-fisica.md`, `docs/PENDING.md`, `docs/epics/E-006-palco-conectado.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`. Na VM `windows11` fica a pasta `C:\Users\Jeferson\s2` (crate copiado e compilado; só da sonda).
+- **Status**: concluído · **PRs**: nenhum.
+- **Concluído**: 2026-12-20 (UTC). 45 min Mac × VM Windows 11: meta de 0,5 ms **não atendida** neste caminho (790 µs; atraso mín 4,7 ms; deriva 89 ppm); controles e CSVs no repositório. Na VM `windows11` resta `C:\Users\Jeferson\s2` (sonda compilada). **Aberto:** Wi-Fi do ensaio, cabo e hotspot (dono). Push só com autorização do dono.
 
 ### opencode/seu-instrumento — escolher «Seu instrumento» ao lado de medir/identificar o instrumento
 - **Início**: 2026-12-20 13:52 (UTC) · **Última atualização**: 2026-12-20 13:56 (UTC)
