@@ -27,6 +27,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### agente/registros-s2-e-pontes — registros do S2/R3 e GAP de segurança (PONTES) + flake
+- **Início**: 2026-12-20 01:40 (UTC) · **Última atualização**: 2026-12-20 01:40 (UTC)
+- **Repositórios**: app-music · **Branches**: `claude/registros-s2-e-pontes` · **Worktrees**: `.claude/worktrees/registros-s2-e-pontes`
+- **Demanda**: o dono mandou alinhar os registros (S2 sai do estacionamento por causa da R3) e resolver os pontos de atenção: GAP `PONTES` (revisoes.rs/acervo.rs), sintomas antigos da flake de banda.
+- **Paths sob edição**: `docs/PENDING.md`, `docs/ROADMAP.md`, `docs/epics/E-006-palco-conectado.md`, `tools/auditoria_seguranca.py`, `crates/kentron_ffi/src/{revisoes,acervo}.rs` (só se a auditoria achar defeito), `docs/CONCLUSION.md`, `CHANGELOG.md`.
+- **Status**: em andamento · **PRs**: nenhum.
+
 ## 🟢 Concluído recentemente
 
 ### opencode/e013-openlyrics-obs-pos-v1 — OpenLyrics + OBS em épico próprio (E-013, pós-V1); R3 à frente e dependentes replanejados
