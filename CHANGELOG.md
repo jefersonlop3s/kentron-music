@@ -1,5 +1,12 @@
 # Changelog
 
+## [feat] Foco de escuta por stem no player: mix completa × seu instrumento destacado (revisão, 2026-12-20)
+
+- **revisão:** a escolha global «Seu instrumento» na importação foi revertida; o botão de material volta a "Identificar instrumento". A opção correta é o foco no **player**.
+- **player:** `StudyPage` ganhou **Ouvir** (`estudo-foco`): **Mix completa (música)** ou foco em um stem — Bateria, Baixo, Voz, Violão / Guitarra, Teclado, Outros. O foco usa `mixarStems` com o alvo em 1,0 e os demais em 0,2; troca a fonte mantendo um player só, posição, velocidade, loop e play/pause; preferência em `ajustes.json` (`estudo_foco_escuta`).
+- **stems:** vêm da importação ou do cache da biblioteca; sem stems o player avisa e toca a mix completa. ARBs pt/en/es atualizados.
+- **provas:** `flutter analyze` limpo, **1095 testes Flutter verdes** (6 pulados), novos testes de ganhos/persistência/cache e do seletor no Estudo; `check_arb`/`verificar_l10n --tudo` verdes.
+
 ## [docs] S2: primeira medição física, Mac × VM Windows 11 (2026-12-20)
 
 - **medição:** 45 min, 540 sondas a cada 5 s, mestre no Mac e cliente na VM `windows11` — atraso mín 4,7 ms e p50 28,8 ms, deriva 89 ppm, previsão em silêncio de **790 µs (meta de 0,5 ms não atendida neste caminho)**. Controles: loopback na VM (115 µs) e `ping` (mín 5 ms, máx 57–72 ms) mostram que o atraso é do caminho, não do instrumento.

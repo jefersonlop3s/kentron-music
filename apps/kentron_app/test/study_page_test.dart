@@ -16,6 +16,7 @@ import 'package:kentron_app/src/stage/chord_dictionary_page.dart'
     show DiagramaDoBraco;
 import 'package:kentron_app/src/stage/clique_player.dart';
 import 'package:kentron_app/src/stage/player_engine.dart';
+import 'package:kentron_app/src/stage/foco_de_escuta.dart';
 import 'package:kentron_app/src/stage/preferencias_do_estudo.dart';
 import 'package:kentron_app/src/stage/study_page.dart';
 import 'package:kentron_app/src/stage/teclado_do_acorde.dart';
@@ -116,6 +117,8 @@ Widget _app(
   List<MotorDuble> motores, {
   double? bpm = 96,
   CliquePlayer? clique,
+  Stems? stems,
+  MixarFoco? mixarFoco,
 }) => KentronApp(
   locale: const Locale('pt'),
   home: StudyPage(
@@ -124,6 +127,8 @@ Widget _app(
     mix: '/tmp/mix.wav',
     bpm: bpm,
     cliquePlayer: clique,
+    stems: stems,
+    mixarFoco: mixarFoco ?? _mixarFocoFalso,
     criarEngine: (_) {
       final motor = MotorDuble();
       motores.add(motor);
@@ -131,6 +136,26 @@ Widget _app(
     },
   ),
 );
+
+Stems _stemsFalsos() => const Stems(
+  diretorio: '/tmp/stems/abc',
+  voz: '/tmp/stems/abc/vocals.wav',
+  bateria: '/tmp/stems/abc/drums.wav',
+  baixo: '/tmp/stems/abc/bass.wav',
+  outros: '/tmp/stems/abc/other.wav',
+  guitarra: '/tmp/stems/abc/guitar.wav',
+  piano: '/tmp/stems/abc/piano.wav',
+  hashEntrada: 'a',
+  hashModelo: 'b',
+  separador: 'htdemucs_6s',
+  cacheado: true,
+);
+
+Future<String> _mixarFocoFalso({
+  required String mix,
+  required Stems stems,
+  required FocoDeEscuta foco,
+}) async => '/tmp/foco-${idDoFocoDeEscuta(foco)}.wav';
 
 TrechoAcorde _trecho(double inicio, double fim, String acorde) => TrechoAcorde(
   inicioS: inicio,
@@ -361,16 +386,84 @@ void main() {
     expect(find.text('o motor não decidiu'), findsWidgets);
   });
 
-  testWidgets('a tela diz que o laboratório de stems está fora', (
-    tester,
-  ) async {
+  testWidgets('sem stems, avisa que toca a mix completa', (tester) async {
     final motores = <MotorDuble>[];
     await tester.pumpWidget(_app(motores));
     await tester.pumpAndSettle();
 
     expect(
-      find.textContaining('laboratório de stems está fora'),
+      find.textContaining('Separe ou importe os stems'),
       findsOneWidget,
+    );
+    expect(find.byKey(const Key('estudo-foco')), findsNothing);
+  });
+
+  testWidgets('com stems, o foco destaca o stem escolhido sem trocar de player', (
+    tester,
+  ) async {
+    final motores = <MotorDuble>[];
+    final chamadas = <FocoDeEscuta>[];
+    await tester.pumpWidget(
+      _app(
+        motores,
+        stems: _stemsFalsos(),
+        mixarFoco: ({required mix, required stems, required foco}) async {
+          chamadas.add(foco);
+          return '/tmp/foco-${idDoFocoDeEscuta(foco)}.wav';
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('estudo-foco')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('estudo-foco')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Baixo').last);
+    await tester.pumpAndSettle();
+
+    expect(chamadas, <FocoDeEscuta>[FocoDeEscuta.baixo]);
+    expect(motores.length, 1, reason: 'um player só, mesmo trocando o foco');
+    expect(motores.single.chamadas, contains('abrir:/tmp/foco-baixo.wav'));
+    expect(find.textContaining('Seu instrumento destacado'), findsOneWidget);
+    final json =
+        jsonDecode(File('${_raizTemp.path}/ajustes.json').readAsStringSync())
+            as Map<String, dynamic>;
+    expect(json[chaveFocoDeEscuta], 'baixo');
+  });
+
+  testWidgets('o foco salvo abre o mixdown no arranque', (tester) async {
+    File('${_raizTemp.path}/ajustes.json').writeAsStringSync(
+      jsonEncode(<String, Object?>{chaveFocoDeEscuta: 'voz'}),
+    );
+    final motores = <MotorDuble>[];
+    await tester.pumpWidget(_app(motores, stems: _stemsFalsos()));
+    await tester.pumpAndSettle();
+
+    expect(motores.single.chamadas, contains('abrir:/tmp/foco-voz.wav'));
+    expect(find.textContaining('Seu instrumento destacado'), findsOneWidget);
+  });
+
+  testWidgets('ao trocar o foco, mantém posição e velocidade do player', (
+    tester,
+  ) async {
+    final motores = <MotorDuble>[];
+    await tester.pumpWidget(_app(motores, stems: _stemsFalsos()));
+    await tester.pumpAndSettle();
+    final motor = motores.single;
+    motor.publicarPosicao(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('estudo-foco')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Bateria').last);
+    await tester.pumpAndSettle();
+
+    final chamadas = motor.chamadas;
+    final abertura = chamadas.indexOf('abrir:/tmp/foco-bateria.wav');
+    expect(abertura, greaterThan(-1));
+    expect(
+      chamadas.sublist(abertura),
+      containsAll(<String>['buscar:2000', 'vel:1.0']),
     );
   });
 

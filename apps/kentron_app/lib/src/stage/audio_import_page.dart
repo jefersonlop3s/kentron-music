@@ -25,7 +25,6 @@ import 'package:kentron_app/src/stage/modelo_do_whisper.dart';
 import 'package:kentron_app/src/stage/pesos_do_separador.dart';
 import 'package:kentron_app/src/stage/previa_de_compasso.dart';
 import 'package:kentron_app/src/stage/registro_de_compasso.dart';
-import 'package:kentron_app/src/stage/instrumento_do_musico.dart';
 import 'package:kentron_app/src/stage/linha_do_baixo_page.dart';
 import 'package:kentron_app/src/stage/score_page.dart';
 import 'package:kentron_app/src/stage/study_page.dart';
@@ -233,13 +232,6 @@ Future<PesosInfo> instalarPesoEscolhido(String caminho) =>
 Future<MemoriaParaSeparar> carregarDiagnosticoDeMemoria() =>
     diagnosticoDeMemoriaDoAparelho();
 
-/// Default de produção para o **seu instrumento**: lê/grava o `ajustes.json`
-/// real (os testes injetam dublês para não tocar a pasta do usuário).
-InstrumentoDoMusico? _lerInstrumentoDoSistema() => carregarInstrumentoDoMusico();
-
-void _salvarInstrumentoDoSistema(InstrumentoDoMusico valor) =>
-    salvarInstrumentoDoMusico(valor);
-
 /// Escolhe o **pacote de stems** feito no host: os seis WAV + o manifesto, numa
 /// seleção múltipla (o formato está na ADR-0029). Devolve os caminhos ou `null`.
 Future<List<String>?> escolherPacoteDeStems() async {
@@ -327,8 +319,6 @@ class AudioImportPage extends StatefulWidget {
     this.importarStems = importarPacoteDeStems,
     this.classificar = classificarMaterialDaGravacao,
     this.triagem = triagemDeMix,
-    this.lerInstrumento = _lerInstrumentoDoSistema,
-    this.salvarInstrumento = _salvarInstrumentoDoSistema,
     this.registrarCompasso = registrarCompassoNoDisco,
   });
 
@@ -500,13 +490,6 @@ class AudioImportPage extends StatefulWidget {
   })
   triagem;
 
-  /// Lê o **seu instrumento** salvo no `ajustes.json` (escolha manual do
-  /// músico). Os testes injetam um dublê.
-  final InstrumentoDoMusico? Function() lerInstrumento;
-
-  /// Grava o **seu instrumento** no `ajustes.json`, preservando as outras chaves.
-  final void Function(InstrumentoDoMusico) salvarInstrumento;
-
   /// Registra, **se o músico ligou a opção em Ajustes**, o par que o motor
   /// mostrou × o que o músico escolheu para o compasso (ver
   /// [registrarEscolhaDeCompasso]). Recebe o resumo **da análise, como a tela o
@@ -544,8 +527,6 @@ class _AudioImportPageState extends State<AudioImportPage> {
   String? _erroMaterial;
   String? _motivoMix;
   bool _classificando = false;
-  InstrumentoDoMusico? _meuInstrumento;
-  String? _erroInstrumento;
   final TextEditingController _letra = TextEditingController();
   final TextEditingController _transcricao = TextEditingController();
   bool _medindo = false;
@@ -617,26 +598,7 @@ class _AudioImportPageState extends State<AudioImportPage> {
     carregarSistema().then((valor) {
       if (mounted) setState(() => _sistema = valor);
     });
-    try {
-      _meuInstrumento = widget.lerInstrumento();
-    } on Object catch (erro) {
-      _erroInstrumento = '$erro';
-    }
     if (_desktop) unawaited(_carregarModelos());
-  }
-
-  /// Escolhe o **seu instrumento** e grava no `ajustes.json`; se a gravação
-  /// falhar, o erro aparece na tela (a escolha vale nesta sessão).
-  void _escolherInstrumento(InstrumentoDoMusico valor) {
-    setState(() {
-      _meuInstrumento = valor;
-      _erroInstrumento = null;
-    });
-    try {
-      widget.salvarInstrumento(valor);
-    } on Object catch (erro) {
-      if (mounted) setState(() => _erroInstrumento = '$erro');
-    }
   }
 
   Future<void> _carregarModelos() async {
@@ -1438,6 +1400,7 @@ class _AudioImportPageState extends State<AudioImportPage> {
           cifra: cifra,
           obraId: _gravacaoSalva?.id,
           acordes: resumo?.acordes ?? const <TrechoAcorde>[],
+          stems: _stems,
         ),
       ),
     );
@@ -1571,9 +1534,6 @@ class _AudioImportPageState extends State<AudioImportPage> {
           erro: _erroMaterial,
           motivoMix: _motivoMix,
           onIdentificar: _identificarMaterial,
-          instrumento: _meuInstrumento,
-          onInstrumento: _escolherInstrumento,
-          erroInstrumento: _erroInstrumento,
           l10n: l10n,
         ),
       if (_resumo != null && _caminho != null) ...<Widget>[

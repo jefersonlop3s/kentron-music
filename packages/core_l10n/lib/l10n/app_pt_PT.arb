@@ -33,5 +33,6 @@
   "linksGravadoNoArquivo": "Links gravados no ficheiro de áudio.",
   "linksGravarFalhou": "Não foi possível gravar no ficheiro de áudio",
   "audioImportEtapaArquivo": "Ficheiro",
+  "studyFocoCordas": "Viola / Guitarra",
   "studyNotesCorrupted": "O ficheiro da anotação estava ilegível e foi guardado ao lado. Abre vazia."
 }

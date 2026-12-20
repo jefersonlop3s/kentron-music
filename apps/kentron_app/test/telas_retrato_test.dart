@@ -369,8 +369,6 @@ void main() {
       _app(
         AudioImportPage(
           ehDesktop: () => true,
-          lerInstrumento: () => null,
-          salvarInstrumento: (_) {},
           // Sem a ponte não há salvamento; o retrato é da tela, não do erro.
           salvar: (_, _) async {},
           anexar: (_, _) async {},

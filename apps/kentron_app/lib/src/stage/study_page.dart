@@ -13,6 +13,7 @@ import 'package:kentron_app/src/stage/aviso_da_cifra.dart';
 import 'package:kentron_app/src/stage/cifra_renderizada.dart';
 import 'package:kentron_app/src/stage/editor_de_cifra.dart';
 import 'package:kentron_app/src/stage/estudo_guiado.dart';
+import 'package:kentron_app/src/stage/foco_de_escuta.dart';
 import 'package:kentron_app/src/stage/sistemas_de_notacao.dart';
 import 'package:kentron_app/src/stage/clique_player.dart';
 import 'package:kentron_app/src/stage/metronomo.dart';
@@ -52,6 +53,8 @@ class StudyPage extends StatefulWidget {
     this.desenhar = desenharDicionario,
     this.lerAnotacao = lerAnotacaoDaObra,
     this.salvarAnotacao = salvarAnotacaoDaObra,
+    this.stems,
+    this.mixarFoco = _mixarFocoPadrao,
     this.raiz,
   });
 
@@ -104,6 +107,14 @@ class StudyPage extends StatefulWidget {
   final LerAnotacao lerAnotacao;
   final SalvarAnotacao salvarAnotacao;
 
+  /// Os stems já separados/importados (o foco de escuta usa um deles). `null`
+  /// quando a gravação ainda não tem stems: o player toca a mix completa.
+  final Stems? stems;
+
+  /// Renderiza o caminho da audição com foco (mixdown com o stem escolhido em
+  /// 1,0 e os demais atenuados). Injetável nos testes; o default chama a ponte.
+  final MixarFoco mixarFoco;
+
   /// Raiz do `ajustes.json`; `null` usa a pasta de dados real do app. Os testes
   /// injetam uma pasta temporária para não ler nem gravar os ajustes do usuário.
   final String? raiz;
@@ -119,6 +130,8 @@ class _StudyPageState extends State<StudyPage> {
   bool _tocando = false;
   Duration _posicao = Duration.zero;
   Duration? _duracao;
+  FocoDeEscuta _foco = FocoDeEscuta.mixCompleta;
+  bool _trocandoFoco = false;
 
   /// O andamento **pedido** (o play segue este BPM; a velocidade é derivada).
   /// `null` quando o motor abstém do andamento.
@@ -165,6 +178,9 @@ class _StudyPageState extends State<StudyPage> {
     _bpmEfetivo = widget.bpm;
     _acordesDoEstudo = acordesDistintos(widget.acordes);
     _preferencias = carregarPreferenciasDoEstudo(raiz: widget.raiz);
+    _foco = widget.stems == null
+        ? FocoDeEscuta.mixCompleta
+        : carregarFocoDeEscuta(raiz: widget.raiz);
     _prepararCifra();
     carregarSistema(raiz: widget.raiz).then((valor) {
       if (mounted) setState(() => _sistema = valor);
@@ -286,10 +302,26 @@ class _StudyPageState extends State<StudyPage> {
     }
   }
 
+  Future<String> _caminhoDoFoco(FocoDeEscuta foco) async {
+    final stems = widget.stems;
+    if (foco == FocoDeEscuta.mixCompleta || stems == null) return widget.mix;
+    return widget.mixarFoco(mix: widget.mix, stems: stems, foco: foco);
+  }
+
   Future<void> _inicializar() async {
+    var caminho = widget.mix;
     try {
-      final motor = widget.criarEngine(widget.mix);
-      await motor.abrir(widget.mix);
+      try {
+        caminho = await _caminhoDoFoco(_foco);
+      } on Object catch (erro) {
+        if (_foco == FocoDeEscuta.mixCompleta) rethrow;
+        // O foco salvo não pôde ser renderizado: cai na mix completa e mostra
+        // o motivo na tela (fail-loud, sem esconder a falha).
+        _foco = FocoDeEscuta.mixCompleta;
+        if (mounted) setState(() => _erro = '$erro');
+      }
+      final motor = widget.criarEngine(caminho);
+      await motor.abrir(caminho);
       _player = motor;
     } on Object catch (erro) {
       if (mounted) setState(() => _erro = '$erro');
@@ -339,6 +371,76 @@ class _StudyPageState extends State<StudyPage> {
     final pedido = _bpmEfetivo;
     if (detectado == null || detectado <= 0 || pedido == null) return 1.0;
     return (pedido / detectado).clamp(0.5, 2.0);
+  }
+
+  /// Troca o foco de escuta **sem trocar de player**: renderiza a fonte nova
+  /// (mix completa ou mixdown com o stem destacado), mantém posição, velocidade,
+  /// loop e o estado de tocar/pausar. A escolha fica em `ajustes.json`.
+  Future<void> _mudarFoco(FocoDeEscuta novo) async {
+    if (_trocandoFoco || novo == _foco) return;
+    if (novo != FocoDeEscuta.mixCompleta && widget.stems == null) return;
+    final motor = _player;
+    final anterior = _foco;
+    if (motor == null) {
+      setState(() => _foco = novo);
+      _gravarFoco(novo);
+      return;
+    }
+    setState(() {
+      _foco = novo;
+      _trocandoFoco = true;
+      _erro = null;
+    });
+    try {
+      final fonte = await _caminhoDoFoco(novo);
+      final posicao = _posicao;
+      final estavaTocando = _tocando;
+      _cancelarContagem();
+      await motor.pausar();
+      _relogio?.parar();
+      _metronomo?.parar();
+      await motor.abrir(fonte);
+      await motor.definirVelocidade(_fatorDeVelocidade);
+      final inicio = _loopA;
+      final fim = _loopB;
+      final loopValido = inicio != null && fim != null && fim > inicio;
+      await motor.definirLoop(
+        loopValido ? inicio : null,
+        loopValido ? fim : null,
+      );
+      if (posicao > Duration.zero) await motor.buscar(posicao);
+      if (estavaTocando) {
+        await motor.tocar();
+        _ligarCliqueSePreciso();
+      }
+      if (mounted) {
+        setState(() {
+          _posicao = posicao;
+          _tocando = estavaTocando;
+        });
+      }
+      _gravarFoco(novo);
+    } on Object catch (erro) {
+      if (!mounted) return;
+      setState(() {
+        _foco = anterior;
+        _erro = '$erro';
+      });
+    } finally {
+      if (mounted) setState(() => _trocandoFoco = false);
+    }
+  }
+
+  void _gravarFoco(FocoDeEscuta foco) {
+    try {
+      salvarFocoDeEscuta(foco, raiz: widget.raiz);
+    } on Object catch (erro) {
+      if (!mounted) return;
+      final l10n = CoreL10n.of(context);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('${l10n.studyPrefsSaveFailed}: $erro')),
+      );
+    }
   }
 
   Future<void> _alternarPlay() async {
@@ -588,6 +690,10 @@ class _StudyPageState extends State<StudyPage> {
                   contagem: _contagemRestante,
                   bpm: widget.bpm,
                   time: cifraAtual?.time,
+                  foco: _foco,
+                  temStems: widget.stems != null,
+                  trocandoFoco: _trocandoFoco,
+                  aoMudarFoco: _mudarFoco,
                   aoAlternarPlay: _alternarPlay,
                   aoBuscar: _buscar,
                   aoDefinirBpm: _definirBpm,
@@ -665,15 +771,6 @@ class _StudyPageState extends State<StudyPage> {
                       ),
                       const SizedBox(height: 24),
                     ],
-                    // Fail-loud do que **não** está no produto: o laboratório
-                    // de stems saiu do Estudo e o motivo está registrado, não
-                    // escondido.
-                    Text(
-                      l10n.studyStemsGap,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: cores.onSurfaceVariant,
-                      ),
-                    ),
                   ],
                 ),
               ),
@@ -699,6 +796,10 @@ class _Transporte extends StatelessWidget {
     required this.contagem,
     required this.bpm,
     this.time,
+    required this.foco,
+    required this.temStems,
+    required this.trocandoFoco,
+    required this.aoMudarFoco,
     required this.aoAlternarPlay,
     required this.aoBuscar,
     required this.aoDefinirBpm,
@@ -720,6 +821,10 @@ class _Transporte extends StatelessWidget {
   final int? contagem;
   final double? bpm;
   final String? time;
+  final FocoDeEscuta foco;
+  final bool temStems;
+  final bool trocandoFoco;
+  final ValueChanged<FocoDeEscuta> aoMudarFoco;
   final VoidCallback aoAlternarPlay;
   final ValueChanged<Duration> aoBuscar;
   final ValueChanged<double> aoDefinirBpm;
@@ -767,6 +872,66 @@ class _Transporte extends StatelessWidget {
             ],
           ],
         ),
+        if (temStems)
+          Padding(
+            padding: const EdgeInsets.only(top: 4, bottom: 4),
+            child: Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 4,
+              children: <Widget>[
+                Text(
+                  l10n.studyListen,
+                  style: Theme.of(context).textTheme.labelLarge,
+                ),
+                DropdownButton<FocoDeEscuta>(
+                  key: const Key('estudo-foco'),
+                  value: foco,
+                  onChanged: trocandoFoco
+                      ? null
+                      : (v) {
+                          if (v != null) aoMudarFoco(v);
+                        },
+                  items: <DropdownMenuItem<FocoDeEscuta>>[
+                    for (final f in kFocosDeEscuta)
+                      DropdownMenuItem<FocoDeEscuta>(
+                        value: f,
+                        key: ValueKey<String>(
+                          'estudo-foco-${idDoFocoDeEscuta(f)}',
+                        ),
+                        child: Text(rotuloDoFoco(l10n, f)),
+                      ),
+                  ],
+                ),
+                if (trocandoFoco)
+                  const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+              ],
+            ),
+          )
+        else
+          Padding(
+            padding: const EdgeInsets.only(top: 2, bottom: 4),
+            child: Text(
+              l10n.studySemStems,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+        if (temStems && foco != FocoDeEscuta.mixCompleta)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: Text(
+              l10n.studyFocoDestaque,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
         Slider(
           value: posicao.inMilliseconds
               .clamp(0, total.inMilliseconds)
@@ -877,6 +1042,30 @@ class _Pulso extends StatelessWidget {
     );
   }
 }
+
+Future<String> _mixarFocoPadrao({
+  required String mix,
+  required Stems stems,
+  required FocoDeEscuta foco,
+}) => mixarComFoco(mix: mix, stems: stems, foco: foco);
+
+/// O rótulo do foco no seletor do player.
+String rotuloDoFoco(CoreL10n l10n, FocoDeEscuta foco) => switch (foco) {
+  FocoDeEscuta.mixCompleta => l10n.studyFocoMix,
+  FocoDeEscuta.bateria => l10n.stemsBateria,
+  FocoDeEscuta.baixo => l10n.stemsBaixo,
+  FocoDeEscuta.voz => l10n.stemsVoz,
+  FocoDeEscuta.violaoGuitarra => l10n.studyFocoCordas,
+  FocoDeEscuta.teclado => l10n.stemsTeclado,
+  FocoDeEscuta.outros => l10n.studyFocoOutros,
+};
+
+typedef MixarFoco =
+    Future<String> Function({
+      required String mix,
+      required Stems stems,
+      required FocoDeEscuta foco,
+    });
 
 String _mmss(Duration d) {
   final minutos = d.inMinutes;

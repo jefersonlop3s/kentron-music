@@ -268,7 +268,7 @@
     "description": "Badge of one work in the report: the engine has no record for it, so it affirms neither public domain nor protected."
   },
   "materialTitulo": "Instrument",
-  "materialIdentificar": "Measure instrument",
+  "materialIdentificar": "Identify instrument",
   "materialPiano": "Piano",
   "materialViolao": "Acoustic guitar",
   "materialGuitarra": "Electric guitar",
@@ -285,19 +285,6 @@
   },
   "materialFalhou": "Could not identify the instrument.",
   "materialMix": "Not identified — this is a band mix",
-  "materialSeuInstrumento": "Your instrument",
-  "materialTeclado": "Keyboard",
-  "materialContrabaixo": "Bass guitar",
-  "materialBateria": "Drums",
-  "materialVoz": "Voice",
-  "materialInstrumentoSalvarFalhou": "Could not save your instrument: {erro}",
-  "@materialInstrumentoSalvarFalhou": {
-    "placeholders": {
-      "erro": {
-        "type": "String"
-      }
-    }
-  },
   "audioImportTitle": "Import audio",
   "@audioImportTitle": {
     "description": "Title of the audio import screen (E-005 F1.2)."
@@ -413,6 +400,12 @@
   "studyBpmMais": "increase 1 BPM",
   "studyClick": "metronome click",
   "studyLoop": "A-B loop",
+  "studyListen": "Listen",
+  "studyFocoMix": "Full mix (song)",
+  "studyFocoCordas": "Acoustic / electric guitar",
+  "studyFocoOutros": "Others",
+  "studyFocoDestaque": "Your instrument highlighted: the chosen stem comes forward and the others are attenuated.",
+  "studySemStems": "Separate or import the stems to listen focused on your instrument; for now the full mix plays.",
   "studyGuidedChords": "Chord diagrams",
   "studyGuidedTuning": "Tuning",
   "studyGuidedDiagramsError": "Could not draw the chords",
@@ -1062,7 +1055,6 @@
   "obraCifraGerada": "Chart generated from the recording",
   "obraCifraFalhou": "Could not generate the chart",
   "obraSemAnalise": "There is no saved analysis for this recording",
-  "studyStemsGap": "The stems lab is out of the Study: automatic separation does not isolate instruments (known limitation).",
   "aderenciaFecha": "The lyrics match this recording.",
   "aderenciaConteudoFora": "The recording sings lines the lyrics do not list ({palavras} words in blocks) — check whether part of the lyrics is missing.",
   "aderenciaCoberturaBaixa": "Part of the lyrics was not found in this recording ({cobertura} coverage) — it may be another version, or the transcription failed.",

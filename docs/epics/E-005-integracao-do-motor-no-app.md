@@ -48,6 +48,11 @@ Levantar o **motor de áudio até o app**: importar a gravação do usuário, an
 > (SDR ~20–24 dB). **O que continua:** guitarra × piano (0,27) — identidade de
 > instrumento é o **E-002**, e a UI declara abstenção nessa faixa. O retorno do
 > mixer ao Estudo deixa de estar bloqueado pelo bug.
+>
+> **Revisão de 2026-12-20:** o Estudo ganha o **foco de escuta** com os stems já
+> separados — Mix completa ou um stem destacado (ganho 1,0 no alvo, 0,2 nos
+> demais) — sem depender de identidade de instrumento do E-002; o player segue
+> único e a preferência vive em `ajustes.json`.
 
 - [x] **F3.1 — o player *(entregue 2026-12-01)*** — `apps/kentron_app/lib/src/stage/player_engine.dart` (`PlayerEngine` abstrato + `JustAudioEngine`) e a tela de **Estudo**: play/pause/seek, **time-stretch com trava de tom** pela via validada no **spike** — `just_audio` MIT, `setSpeed` a **1,0×/0,9×/0,8×/0,75×** (a plataforma preserva a altura) — e **loop A-B**. Um motor por **stem**, tocados juntos (o primeiro é o mestre da posição). **Medido:** `flutter test` **126 verdes** (4 novos do Estudo, motor dublado).
 - [x] **F3.2 — o mixer *(entregue 2026-12-01)*** — cada stem (Voz, Bateria, Baixo, Guitarras, Piano, Outros) com **fader + mute + solo**; o volume efetivo zera no mute e quando outro canal está em solo.
