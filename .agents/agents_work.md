@@ -27,13 +27,6 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### opencode/seu-instrumento — escolher «Seu instrumento» ao lado de medir/identificar o instrumento
-- **Início**: 2026-12-20 13:52 (UTC) · **Última atualização**: 2026-12-20 13:52 (UTC)
-- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/seu-instrumento` · **Worktrees**: nenhum
-- **Demanda**: dono: *"Medir o instrumento, dar opção de qual é o seu instrumento .."*
-- **Paths sob edição**: `apps/kentron_app/lib/src/stage/audio_import_page.dart`, `material_da_gravacao.dart`, `instrumento_do_musico.dart` (novo), ARBs, testes, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`.
-- **Status**: em andamento · **PRs**: nenhum.
-
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-20 02:10 (UTC)
 - **Repositórios**: app-music (`main` local) · **Branches**: `opencode/e2e-banda-5` · **Worktrees**: nenhum
@@ -50,6 +43,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: aguardando início (repasse do dono) · **PRs**: nenhum.
 
 ## 🟢 Concluído recentemente
+
+### opencode/seu-instrumento — escolher «Seu instrumento» ao lado de medir/identificar o instrumento
+- **Início**: 2026-12-20 13:52 (UTC) · **Última atualização**: 2026-12-20 13:56 (UTC)
+- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/seu-instrumento` (integrada e removida) · **Worktrees**: nenhum
+- **Demanda**: dono: *"Medir o instrumento, dar opção de qual é o seu instrumento .."*
+- **Paths sob edição**: `apps/kentron_app/lib/src/stage/audio_import_page.dart`, `material_da_gravacao.dart`, `instrumento_do_musico.dart` (novo), ARBs, testes, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`.
+- **Status**: concluído · **PRs**: nenhum.
+- **Concluído**: 2026-12-20. Botão de medição passou a "Medir instrumento" e a seção Instrumento ganhou **"Seu instrumento"** com `ChoiceChip`s (violão, guitarra elétrica, piano, teclado, contrabaixo, bateria, voz), persistido em `ajustes.json` (`instrumento_do_musico`) preservando as outras chaves; leitura tolerante e falha de gravação na tela. `flutter analyze` limpo, **1092 testes Flutter verdes** (6 pulados), 2 testes novos de persistência, `check_arb`/`verificar_l10n --tudo`/`documentation.py check`/refs/ADR verdes. Commit `9b304efa` na `main` local; sem push.
 
 ### opencode/linha-baixo-limpa — visualização limpa da linha do baixo (4 notas por linha) a partir da importação
 - **Início**: 2026-12-20 13:41 (UTC) · **Última atualização**: 2026-12-20 13:44 (UTC)
