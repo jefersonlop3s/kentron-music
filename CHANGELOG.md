@@ -1,5 +1,10 @@
 # Changelog
 
+## [feat] Linha do baixo limpa em 4 notas por linha (continuação da ADR-0062, 2026-12-20)
+
+- **UI:** a importação passa a ter o botão **"Linha do baixo"** ao lado de "Obter partitura"; ele abre `LinhaDoBaixoPage`, com as notas em células monoespaçadas, 4 por linha, sem texto corrido nem `BassChart` inline.
+- **l10n/testes:** ARBs pt/en/es com `linhaDoBaixoTitulo`/`linhaDoBaixoQuatroPorLinha` (e `audioImportBassLine` removida); teste de 5 notas em 2 linhas; `flutter analyze` limpo, **1088 testes Flutter verdes** (6 pulados).
+
 ## [feat] Separador de stems só avisa memória; partitura atrás de "Obter partitura" (ADR-0062, 2026-12-20)
 
 - **mudança:** abaixo dos ~4 GB livres recomendados, o separador de stems deixa de ser bloqueado — `memoria::avaliar` mantém o aviso com os números, a tela mantém "Separar stems" acionável e a ponte `separar_stems` não recusa mais por memória (substitui parcialmente a ADR-0028).

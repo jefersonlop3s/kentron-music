@@ -1,5 +1,9 @@
 # Conclusões · Kentron Music Hub
 
+## Linha do baixo limpa em 4 notas por linha (continuação da ADR-0062, 2026-12-20)
+
+**Status:** 🟢 **entregue e provado.** A pedido do dono (*"linha do baixo, talvez não faça sentido mostrar completo também, porém também um botão que leve a essa visualização, limpa, 4 notas por linha ou no beatdown"*), a tela de importação passou a oferecer **dois** botões quando há linha do baixo: **"Obter partitura"** (a `ScorePage` em compassos) e **"Linha do baixo"**, que abre a `LinhaDoBaixoPage` — lista limpa, somente os nomes das notas em células monoespaçadas, **4 notas por linha**, com o subtítulo localizado "4 notas por linha". O texto corrido e o `BassChart` inline continuam fora da análise. ARBs pt/en/es ganharam `linhaDoBaixoTitulo` e `linhaDoBaixoQuatroPorLinha`; `audioImportBassLine` foi removida por ficar sem uso. **Provas:** `flutter analyze` limpo, **1088 testes Flutter verdes (6 pulados)**, teste novo de 5 notas → 2 linhas (4 + 1), `check_arb.py` e `verificar_l10n.py --tudo` verdes. **Limite:** não foi criado o modo "por beatdown/batida"; a visualização limpa escolhida foi 4 notas por linha.
+
 ## Separador de stems só avisa memória; partitura atrás do botão Obter partitura (ADR-0062, 2026-12-20)
 
 **Status:** 🟢 **entregue e provado nos testes.** Decisão do dono no chat: *"Não podemos limitar o uso do separador de stems, apenas avisar. Onde está descrito e desenhado a partitura, podemos mudar para um botão (Obter partitura), linha do baixo, talvez não faça sentido mostrar completo também, porém também um botão que leve a essa visualização, limpa, 4 notas por linha ou no beatdown."*

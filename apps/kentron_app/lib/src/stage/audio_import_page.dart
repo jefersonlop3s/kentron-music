@@ -25,6 +25,7 @@ import 'package:kentron_app/src/stage/modelo_do_whisper.dart';
 import 'package:kentron_app/src/stage/pesos_do_separador.dart';
 import 'package:kentron_app/src/stage/previa_de_compasso.dart';
 import 'package:kentron_app/src/stage/registro_de_compasso.dart';
+import 'package:kentron_app/src/stage/linha_do_baixo_page.dart';
 import 'package:kentron_app/src/stage/score_page.dart';
 import 'package:kentron_app/src/stage/study_page.dart';
 import 'package:kentron_app/src/stage/titulo_da_gravacao.dart';
@@ -2621,27 +2622,48 @@ class _ResumoDaAnalise extends StatelessWidget {
           ),
         if (resumo.linhaBaixo.isNotEmpty) ...<Widget>[
           const SizedBox(height: 16),
-          // A linha do baixo (texto + desenho) saiu da tela de análise: um
-          // botão leva à partitura limpa, em compassos, só quando o músico
-          // pede (decisão do dono, 2026-12-20).
-          OutlinedButton.icon(
-            key: const Key('audio-import-obter-partitura'),
-            onPressed: () {
-              final partes = partesDaGravacao(
-                metadados: resumo.metadados,
-                caminho: caminho ?? '',
-              );
-              Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => ScorePage(
-                    caminho: caminho,
-                    titulo: partes.vazia ? '' : partes.titulo,
-                  ),
-                ),
-              );
-            },
-            icon: const Icon(Icons.music_note_outlined, size: 18),
-            label: Text(l10n.audioImportObterPartitura),
+          // A linha do baixo (texto + desenho) saiu da tela de análise: o
+          // botão "Obter partitura" leva à partitura limpa em compassos e o
+          // botão "Linha do baixo" à lista limpa de 4 notas por linha
+          // (decisão do dono, 2026-12-20).
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: <Widget>[
+              OutlinedButton.icon(
+                key: const Key('audio-import-obter-partitura'),
+                onPressed: () {
+                  final partes = partesDaGravacao(
+                    metadados: resumo.metadados,
+                    caminho: caminho ?? '',
+                  );
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => ScorePage(
+                        caminho: caminho,
+                        titulo: partes.vazia ? '' : partes.titulo,
+                      ),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.music_note_outlined, size: 18),
+                label: Text(l10n.audioImportObterPartitura),
+              ),
+              OutlinedButton.icon(
+                key: const Key('audio-import-linha-do-baixo'),
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => LinhaDoBaixoPage(
+                        notas: resumo.linhaBaixo,
+                      ),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.format_list_numbered, size: 18),
+                label: Text(l10n.linhaDoBaixoTitulo),
+              ),
+            ],
           ),
         ],
         if (resumo.textura.isNotEmpty) ...<Widget>[

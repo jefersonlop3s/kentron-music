@@ -11,6 +11,7 @@ import 'package:kentron_app/src/rust/revisoes.dart';
 import 'package:kentron_app/src/stage/aviso_da_cifra.dart';
 import 'package:kentron_app/src/stage/banda_no_app.dart';
 import 'package:kentron_app/src/stage/bass_chart.dart';
+import 'package:kentron_app/src/stage/linha_do_baixo_page.dart';
 import 'package:kentron_app/src/stage/cifra_renderizada.dart';
 import 'package:kentron_app/src/stage/pesos_do_separador.dart';
 import 'package:kentron_app/src/stage/score_page.dart';
@@ -396,6 +397,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Obter partitura'), findsOneWidget);
+    expect(find.text('Linha do baixo'), findsOneWidget);
     expect(find.text('E2 · G2'), findsNothing);
     expect(find.byType(BassChart), findsNothing);
   });
@@ -3070,6 +3072,58 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(ScorePage), findsOneWidget);
+  });
+
+  testWidgets('Linha do baixo abre a lista limpa com 4 notas por linha', (
+    tester,
+  ) async {
+    final notas = <NotaLinhaBaixo>[
+      for (var i = 0; i < 5; i++)
+        NotaLinhaBaixo(
+          inicioS: i.toDouble(),
+          fimS: i + 0.8,
+          midi: 40 + i,
+          nota: <String>['E2', 'F2', 'G2', 'A2', 'B2'][i],
+          confianca: 0.8,
+          sustentacao: 0.7,
+        ),
+    ];
+    await tester.pumpWidget(
+      _app(
+        escolher: () async => '/tmp/musica.wav',
+        analisar: (_) => Stream<ProgressoAnalise>.value(
+          _concluido(resumo: _resumo(linhaBaixo: notas)),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Escolher arquivo de áudio'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Linha do baixo'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Linha do baixo'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(LinhaDoBaixoPage), findsOneWidget);
+    expect(find.text('4 notas por linha'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('linha-do-baixo-linha-0')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey<String>('linha-do-baixo-linha-1')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey<String>('linha-do-baixo-linha-2')),
+      findsNothing,
+    );
+    for (final nome in <String>['E2', 'F2', 'G2', 'A2', 'B2']) {
+      expect(find.text(nome), findsOneWidget);
+    }
   });
 
   testWidgets('as palavras com tempo da transcrição vão para a cifra', (
