@@ -741,6 +741,12 @@ pub struct LinhaAlinhada {
     pub repetida: bool,
     /// Quanta confiança merece este alinhamento (0–1). Baixa = conferir.
     pub confianca: f32,
+    /// Início medido de cada sílaba (na mesma ordem de [`silabas`] do texto),
+    /// quando o alinhamento veio do tempo das palavras da transcrição. Vazio
+    /// quando não há essa medida — a cifra então distribui o tempo da linha
+    /// uniformemente pelas sílabas.
+    #[serde(default)]
+    pub tempos_silabas: Vec<f32>,
 }
 
 /// Média móvel simples.
@@ -1063,6 +1069,7 @@ fn montar_linhas(
                     .iter()
                     .any(|anterior| anterior.trim().eq_ignore_ascii_case(linha.trim())),
                 confianca: confianca.clamp(0.05, 0.95),
+                tempos_silabas: Vec::new(),
             });
         }
         proxima = fim_indice;

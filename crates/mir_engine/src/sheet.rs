@@ -28,23 +28,21 @@ pub struct Ficha {
     pub ano_corrente: u16,
 }
 
-/// O papel do trecho em português legível para a cifra do músico.
+/// O nome **estrutural** da seção na cifra: `Seção A`, `Seção B`…
 ///
-/// O analisador usa nomes de máquina (`secao_repetida`, `refrao_candidato`,
-/// `interludio_candidato`); a cifra salva mostrava esses rótulos crus (visto no
-/// E2E de 2026-12-06). A análise continua com os nomes dela — só a **cifra**
-/// fala a língua do músico.
-fn papel_legivel(papel: &str) -> String {
-    match papel {
-        "introducao" => "introdução",
-        "secao_repetida" => "seção repetida",
-        "refrao_candidato" => "refrão (candidato)",
-        "interludio_candidato" => "interlúdio (candidato)",
-        "final" => "final",
-        "tema" => "tema",
-        outro => outro,
+/// Os rótulos semânticos que o analisador infere por posição e recorrência
+/// (`introducao`, `refrao_candidato`, `secao_repetida`, `interludio_candidato`)
+/// **não entram aqui**: heurística não afirma papel de seção. Quem decide o
+/// papel depois da cifra pronta é a análise de letra + acordes (LLM, quando
+/// houver), e até então a cifra só mostra a letra de seção que a estrutura
+/// mediu. Sem trecho (`?`), numera-se por ordem de aparição.
+fn nome_da_secao(trecho: &str, indice: usize) -> String {
+    let trecho = trecho.trim();
+    if trecho.is_empty() || trecho == "?" {
+        format!("Seção {}", indice + 1)
+    } else {
+        format!("Seção {trecho}")
     }
-    .to_owned()
 }
 
 /// Monta a cifra com letra e acordes.
@@ -140,16 +138,15 @@ pub fn montar(relatorio: &Report, alinhadas: &[LinhaAlinhada], ficha: &Ficha) ->
 
     // Agrupa linhas consecutivas do mesmo trecho numa seção da cifra.
     let mut inicio = 0usize;
+    let mut numero_da_secao = 0usize;
     while inicio < alinhadas.len() {
         let mut fim = inicio + 1;
-        while fim < alinhadas.len()
-            && alinhadas[fim].trecho == alinhadas[inicio].trecho
-            && alinhadas[fim].papel == alinhadas[inicio].papel
-        {
+        while fim < alinhadas.len() && alinhadas[fim].trecho == alinhadas[inicio].trecho {
             fim += 1;
         }
         let grupo = &alinhadas[inicio..fim];
-        let nome = format!("{} · {}", grupo[0].trecho, papel_legivel(&grupo[0].papel));
+        let nome = nome_da_secao(&grupo[0].trecho, numero_da_secao);
+        numero_da_secao += 1;
         sections.push(Section {
             name: Some(nome),
             lines: grupo
@@ -549,12 +546,37 @@ pub fn acordes_na_grade(
     saida
 }
 
+/// Índice da sílaba onde um acorde em `quando` cai.
+///
+/// Com `tempos_silabas` medidos (tempo das palavras transcritas), usa o início
+/// de cada sílaba: o acorde fica na última sílaba que já começou. Sem essa
+/// medida (alinhamento por energia ou letra sem transcrição), distribui o
+/// tempo da linha uniformemente pelas sílabas, como antes.
+fn indice_da_silaba(linha: &LinhaAlinhada, inicios: &[usize], quando: f32) -> usize {
+    if inicios.is_empty() {
+        return 0;
+    }
+    if linha.tempos_silabas.len() == inicios.len() {
+        let mut indice = 0usize;
+        for (i, &t) in linha.tempos_silabas.iter().enumerate() {
+            if t <= quando + 0.03 {
+                indice = i;
+            } else {
+                break;
+            }
+        }
+        return indice.min(inicios.len() - 1);
+    }
+    let duracao = (linha.fim_s - linha.inicio_s).max(0.001);
+    let relativo = ((quando - linha.inicio_s) / duracao).clamp(0.0, 0.999);
+    ((relativo * inicios.len() as f32) as usize).min(inicios.len() - 1)
+}
+
 fn acordes_da_linha(relatorio: &Report, linha: &LinhaAlinhada) -> Vec<ChordPlacement> {
     let inicios = silabas(&linha.texto);
     if inicios.is_empty() {
         return Vec::new();
     }
-    let duracao = (linha.fim_s - linha.inicio_s).max(0.001);
     let limite = linha.texto.chars().count();
     let mut colocados: Vec<ChordPlacement> = Vec::new();
     // Com **grade confiável**, um acorde por batida (o que soa), fundindo iguais.
@@ -579,8 +601,7 @@ fn acordes_da_linha(relatorio: &Report, linha: &LinhaAlinhada) -> Vec<ChordPlace
                 .collect()
         };
     for (quando, acorde) in instantes {
-        let relativo = ((quando - linha.inicio_s) / duracao).clamp(0.0, 0.999);
-        let indice = ((relativo * inicios.len() as f32) as usize).min(inicios.len() - 1);
+        let indice = indice_da_silaba(linha, &inicios, quando);
         colocados.push(ChordPlacement {
             position: inicios[indice].min(limite),
             chord: acorde,
@@ -592,7 +613,7 @@ fn acordes_da_linha(relatorio: &Report, linha: &LinhaAlinhada) -> Vec<ChordPlace
 
 #[cfg(test)]
 mod testes_da_grade {
-    use super::{acordes_na_grade, com_barras};
+    use super::{acordes_na_grade, com_barras, indice_da_silaba, silabas};
     use crate::chords::{ChordSegment, OrigemDaTerca, Qualidade};
 
     fn trecho(inicio_s: f32, fim_s: f32, acorde: &str) -> ChordSegment {
@@ -690,6 +711,50 @@ mod testes_da_grade {
     }
 
     #[test]
+    fn o_acorde_cai_na_silaba_que_comecou_pelo_tempo_medido() {
+        // "Santo santo": 4 sílabas em 0, 1, 3 e 4 s (longo em "san-").
+        let linha = crate::lyrics::LinhaAlinhada {
+            indice: 0,
+            inicio_s: 0.0,
+            fim_s: 5.0,
+            texto: "Santo santo".to_owned(),
+            trecho: "A".to_owned(),
+            papel: "?".to_owned(),
+            lufs_medio: 0.0,
+            repetida: false,
+            confianca: 0.8,
+            tempos_silabas: vec![0.0, 1.0, 3.0, 4.0],
+        };
+        let inicios = silabas("Santo santo");
+        assert_eq!(inicios.len(), 4);
+        // Em 2,5 s a divisão uniforme daria índice 2, mas a sílaba medida só
+        // começa em 3,0 s: o acorde fica na sílaba 1 ("san-" do 1º santo).
+        assert_eq!(indice_da_silaba(&linha, &inicios, 2.5), 1);
+        assert_eq!(indice_da_silaba(&linha, &inicios, 0.0), 0);
+        assert_eq!(indice_da_silaba(&linha, &inicios, 3.5), 2);
+        assert_eq!(indice_da_silaba(&linha, &inicios, 4.0), 3);
+    }
+
+    #[test]
+    fn sem_tempo_medido_a_silaba_volta_para_a_divisao_uniforme() {
+        let linha = crate::lyrics::LinhaAlinhada {
+            indice: 0,
+            inicio_s: 0.0,
+            fim_s: 5.0,
+            texto: "Santo santo".to_owned(),
+            trecho: "A".to_owned(),
+            papel: "?".to_owned(),
+            lufs_medio: 0.0,
+            repetida: false,
+            confianca: 0.8,
+            tempos_silabas: Vec::new(),
+        };
+        let inicios = silabas("Santo santo");
+        assert_eq!(indice_da_silaba(&linha, &inicios, 2.5), 2);
+        assert_eq!(indice_da_silaba(&linha, &inicios, 4.9), 3);
+    }
+
+    #[test]
     fn sem_barra_a_linha_sai_intacta() {
         assert_eq!(com_barras("Santo, santo", &[]), "Santo, santo");
     }
@@ -705,11 +770,19 @@ mod testes_da_cifra_de_acordes {
     use super::*;
 
     #[test]
-    fn o_papel_do_trecho_aparece_em_portugues_legivel() {
-        assert_eq!(papel_legivel("secao_repetida"), "seção repetida");
-        assert_eq!(papel_legivel("refrao_candidato"), "refrão (candidato)");
-        assert_eq!(papel_legivel("introducao"), "introdução");
-        assert_eq!(papel_legivel("desconhecido"), "desconhecido");
+    fn a_secao_na_cifra_e_neutra_e_nao_afirma_papel_heurístico() {
+        // Os nomes de máquina continuam no analisador, mas a cifra não os
+        // repete como se fossem fato: só o trecho estrutural.
+        assert_eq!(nome_da_secao("A", 0), "Seção A");
+        assert_eq!(nome_da_secao("B", 3), "Seção B");
+        assert_eq!(nome_da_secao("?", 0), "Seção 1");
+        assert_eq!(nome_da_secao("?", 2), "Seção 3");
+        for (trecho, nome) in [("A", nome_da_secao("A", 0)), ("?", nome_da_secao("?", 0))] {
+            assert!(!nome.contains("candidato"), "{trecho} → {nome}");
+            assert!(!nome.contains("repetida"), "{trecho} → {nome}");
+            assert!(!nome.contains("introdução"), "{trecho} → {nome}");
+            assert!(!nome.contains("interlúdio"), "{trecho} → {nome}");
+        }
     }
 
     #[test]

@@ -135,13 +135,184 @@ pub struct PalavraAsr {
     pub fim_s: f32,
 }
 
+/// Limite fisiológico de uma palavra transcrita: acima disso o timestamp do
+/// whisper esticou o token sobre silêncio/instrumental (medido em "Ousado
+/// Amor": "Antes" com 21 s). O fim costuma ser mais confiável que o começo;
+/// nesses casos o início é recolocado para trás a partir do fim.
+const MAX_PALAVRA_S: f32 = 4.0;
+/// Duração atribuída a uma palavra cujo token passou de [`MAX_PALAVRA_S`].
+const PALAVRA_SUSPEITA_S: f32 = 0.6;
+/// Faixa de sílabas por segundo em que uma linha ancora o tempo por ASR. Fora
+/// dela a linha foi esticada por token defeituoso ou casamento esparso: o
+/// tempo vem da interpolação entre as linhas vizinhas, não do ruído.
+const MIN_SILABAS_POR_S: f32 = 0.55;
+const MAX_SILABAS_POR_S: f32 = 10.0;
+/// Fração mínima de palavras da linha casadas para ela ancorar o tempo.
+const FRACAO_MINIMA_CASADA: f32 = 0.5;
+
+/// Janela de uma palavra da transcrição, saneada para a cifra.
+fn janela_plausivel(inicio_s: f32, fim_s: f32) -> (f32, f32) {
+    if !inicio_s.is_finite() || !fim_s.is_finite() {
+        return (0.0, 0.2);
+    }
+    let (i, f) = if fim_s < inicio_s {
+        (inicio_s, inicio_s)
+    } else {
+        (inicio_s, fim_s)
+    };
+    let dur = f - i;
+    if dur > MAX_PALAVRA_S {
+        (f - PALAVRA_SUSPEITA_S, f)
+    } else if dur < 0.05 {
+        (i, i + 0.2)
+    } else {
+        (i, f)
+    }
+}
+
+/// As palavras de uma linha com o intervalo de **caracteres** (`inicio..fim`)
+/// que ocupam no texto original. A normalização é a mesma de [`palavras`], então
+/// a ordem casa com a letra achatada do casamento global.
+fn palavras_com_posicao(texto: &str) -> Vec<(usize, usize, String)> {
+    let mut saida: Vec<(usize, usize, String)> = Vec::new();
+    let mut atual = String::new();
+    let mut inicio = 0usize;
+    for (pos, ch) in texto.chars().enumerate() {
+        let normal = normalizar(&ch.to_string());
+        let valido = !normal.is_empty() && normal.chars().all(|c| c.is_alphanumeric());
+        if valido {
+            if atual.is_empty() {
+                inicio = pos;
+            }
+            atual.push_str(&normal);
+        } else if !atual.is_empty() {
+            saida.push((inicio, pos, std::mem::take(&mut atual)));
+        }
+    }
+    if !atual.is_empty() {
+        let fim = texto.chars().count();
+        saida.push((inicio, fim, atual));
+    }
+    saida
+}
+
+/// Tempo de início de cada sílaba da linha, pelas palavras transcritas.
+///
+/// Sílabas dentro de uma palavra casada interpolam o tempo daquela palavra;
+/// palavras sem tempo interpolam entre as casadas vizinhas (ou entre o início e
+/// o fim da linha). É o que faz o acorde cair sobre a sílaba que está sendo
+/// cantada quando ele entra, em vez de distribuir o tempo uniformemente.
+fn tempos_das_silabas(
+    texto: &str,
+    palavras: &[(usize, usize, String)],
+    tempos: &[Option<(f32, f32)>],
+    inicio: f32,
+    fim: f32,
+) -> Vec<f32> {
+    if palavras.is_empty() || tempos.len() != palavras.len() {
+        return Vec::new();
+    }
+    let inicios = crate::lyrics::silabas(texto);
+    if inicios.is_empty() {
+        return Vec::new();
+    }
+    let limite_fim = fim.max(inicio);
+    let total_chars = texto.chars().count().max(1) as f32;
+    let mut saida: Vec<f32> = Vec::with_capacity(inicios.len());
+    for &s in &inicios {
+        let indice = palavras
+            .iter()
+            .position(|&(a, b, _)| s >= a && s < b)
+            .or_else(|| palavras.iter().position(|&(a, _, _)| s < a))
+            .unwrap_or_else(|| palavras.len().saturating_sub(1));
+        let (wa, wb, _) = &palavras[indice];
+        let tempo = match tempos.get(indice).copied().flatten() {
+            Some((ws, we)) => {
+                let fracao = if wb > wa {
+                    (s.saturating_sub(*wa) as f32) / ((wb - wa) as f32)
+                } else {
+                    0.0
+                };
+                ws + (we - ws) * fracao
+            }
+            None => {
+                let anterior = (0..indice)
+                    .rev()
+                    .find_map(|k| tempos.get(k).copied().flatten().map(|t| (k, t)));
+                let proximo = (indice + 1..palavras.len())
+                    .find_map(|k| tempos.get(k).copied().flatten().map(|t| (k, t)));
+                let (t0, c0) = match anterior {
+                    Some((k, (_, e))) => (e, palavras[k].1 as f32),
+                    None => (inicio, 0.0),
+                };
+                let (t1, c1) = match proximo {
+                    Some((k, (s2, _))) => (s2, palavras[k].0 as f32),
+                    None => (limite_fim, total_chars),
+                };
+                let denom = (c1 - c0).max(1.0);
+                let fracao = (s as f32 - c0).clamp(0.0, denom) / denom;
+                t0 + (t1 - t0) * fracao
+            }
+        };
+        saida.push(tempo.clamp(inicio, limite_fim));
+    }
+    let mut anterior = inicio;
+    for t in &mut saida {
+        if *t < anterior {
+            *t = anterior;
+        }
+        anterior = *t;
+    }
+    saida
+}
+
+/// Distribui o intervalo `[inicio, fim]` entre as linhas `indices`, por peso de
+/// sílabas (cada linha tem pelo menos uma). Devolve `(linha, início, fim)`.
+fn distribuir_linhas(
+    letra: &Letra,
+    indices: &[usize],
+    inicio: f32,
+    fim: f32,
+) -> Vec<(usize, f32, f32)> {
+    if indices.is_empty() {
+        return Vec::new();
+    }
+    let pesos: Vec<f32> = indices
+        .iter()
+        .map(|&i| crate::lyrics::silabas(&letra.linhas[i]).len().max(1) as f32)
+        .collect();
+    let total: f32 = pesos.iter().sum::<f32>().max(1.0);
+    let start = inicio.max(0.0);
+    let end = fim.max(start);
+    let span = end - start;
+    let mut acumulado = 0.0f32;
+    let mut saida = Vec::with_capacity(indices.len());
+    for (k, &i) in indices.iter().enumerate() {
+        let a = start + span * (acumulado / total);
+        acumulado += pesos[k];
+        let b = if k + 1 == indices.len() {
+            end
+        } else {
+            start + span * (acumulado / total)
+        };
+        saida.push((i, a, b.max(a)));
+    }
+    saida
+}
+
 /// Alinha as linhas da letra ao **tempo das palavras transcritas** (2026-12-06).
 ///
 /// A transcrição com timestamps diz **quando** cada palavra foi cantada. O
 /// casamento letra ↔ transcrição é o mesmo Needleman-Wunsch da aderência; a
 /// linha herda o tempo da **primeira** e da **última** palavra casada e recebe
-/// o trecho que contém esse instante. Linha sem nenhuma palavra casada mantém o
-/// alinhamento por energia (`base`) — nunca desaparece nem inventa tempo.
+/// o trecho que contém esse instante. Linha sem casamento confiável (poucas
+/// palavras, ou velocidade de fala absurda) **não** fica com o tempo da base de
+/// energia, que podia cruzar as vizinhas: ela é interpolada entre as linhas
+/// ancoradas antes e depois, por sílabas. Sem nenhuma âncora, devolve `base`.
+///
+/// Cada linha ancora também o tempo das **sílabas** (`tempos_silabas`), para a
+/// cifra colocar o acorde na sílaba que está sendo cantada — não numa divisão
+/// uniforme do tempo da linha.
 #[must_use]
 pub fn alinhar_por_tempos(
     letra: &Letra,
@@ -153,13 +324,18 @@ pub fn alinhar_por_tempos(
         return base.to_vec();
     }
 
-    // Palavras da letra e de qual **linha** cada uma veio.
+    // Palavras da letra, com posição no texto, e de qual **linha** cada uma veio.
+    let palavras_das_linhas: Vec<Vec<(usize, usize, String)>> = letra
+        .linhas
+        .iter()
+        .map(|linha| palavras_com_posicao(linha))
+        .collect();
     let mut linha_de: Vec<usize> = Vec::new();
     let mut letra_palavras: Vec<String> = Vec::new();
-    for (indice, linha) in letra.linhas.iter().enumerate() {
-        for palavra in palavras(linha) {
+    for (indice, palavras) in palavras_das_linhas.iter().enumerate() {
+        for (_, _, palavra) in palavras {
             linha_de.push(indice);
-            letra_palavras.push(palavra);
+            letra_palavras.push(palavra.clone());
         }
     }
     if letra_palavras.is_empty() {
@@ -172,7 +348,7 @@ pub fn alinhar_por_tempos(
     for p in palavras_asr {
         for palavra in palavras(&p.texto) {
             asr_palavras.push(palavra);
-            asr_tempos.push((p.inicio_s, p.fim_s));
+            asr_tempos.push(janela_plausivel(p.inicio_s, p.fim_s));
         }
     }
     if asr_palavras.is_empty() {
@@ -180,29 +356,143 @@ pub fn alinhar_por_tempos(
     }
 
     let pares = casar(&letra_palavras, &asr_palavras);
-    let mut tempos: Vec<Option<(f32, f32)>> = vec![None; base.len()];
+    let mut tempos_de_palavra: Vec<Option<(f32, f32)>> = vec![None; letra_palavras.len()];
     for (i, j) in pares {
-        let Some(linha) = linha_de.get(i).copied() else {
-            continue;
-        };
         let Some(&(inicio, fim)) = asr_tempos.get(j) else {
             continue;
         };
-        if linha >= tempos.len() {
+        let Some(alvo) = tempos_de_palavra.get_mut(i) else {
             continue;
-        }
-        tempos[linha] = Some(match tempos[linha] {
+        };
+        *alvo = Some(match *alvo {
             None => (inicio, fim.max(inicio)),
             Some((a, b)) => (a.min(inicio), b.max(fim)),
         });
     }
 
-    let mut saida = base.to_vec();
-    for (indice, tempo) in tempos.into_iter().enumerate() {
-        let Some((inicio, fim)) = tempo else {
+    // Fatia os tempos de palavra por linha.
+    let mut tempos_por_linha: Vec<Vec<Option<(f32, f32)>>> = Vec::with_capacity(letra.linhas.len());
+    let mut cursor = 0usize;
+    for palavras in &palavras_das_linhas {
+        let n = palavras.len();
+        let fim = (cursor + n).min(tempos_de_palavra.len());
+        tempos_por_linha.push(tempos_de_palavra[cursor..fim].to_vec());
+        cursor = fim;
+    }
+
+    // Candidatos a âncora: casamento suficiente, ordem temporal real e
+    // velocidade de canto plausível.
+    let mut tempos_linha: Vec<Option<(f32, f32)>> = vec![None; letra.linhas.len()];
+    for (i, palavras) in palavras_das_linhas.iter().enumerate() {
+        let total = palavras.len();
+        if total == 0 {
+            continue;
+        }
+        let casadas: Vec<(f32, f32)> = tempos_por_linha
+            .get(i)
+            .into_iter()
+            .flatten()
+            .filter_map(|t| *t)
+            .collect();
+        if (casadas.len() as f32) < total as f32 * FRACAO_MINIMA_CASADA {
+            continue;
+        }
+        if casadas.len() < 2 && total > 1 {
+            continue;
+        }
+        let inicio = casadas
+            .iter()
+            .map(|(s, _)| *s)
+            .fold(f32::INFINITY, f32::min);
+        let fim = casadas
+            .iter()
+            .map(|(_, e)| *e)
+            .fold(f32::NEG_INFINITY, f32::max);
+        if !inicio.is_finite() || !fim.is_finite() || fim <= inicio + 0.02 {
+            continue;
+        }
+        let n_sil = crate::lyrics::silabas(&letra.linhas[i]).len().max(1) as f32;
+        let taxa = n_sil / (fim - inicio).max(0.001);
+        if (MIN_SILABAS_POR_S..=MAX_SILABAS_POR_S).contains(&taxa) {
+            tempos_linha[i] = Some((inicio, fim));
+        }
+    }
+
+    // Ordem e sobreposição: uma linha não pode começar antes da anterior nem o
+    // fim da anterior invadir o começo desta; o corte fica no começo da atual.
+    let mut ancoras: Vec<usize> = Vec::new();
+    for i in 0..tempos_linha.len() {
+        let Some((s, e)) = tempos_linha[i] else {
             continue;
         };
-        let Some(linha) = saida.get_mut(indice) else {
+        if e <= s + 0.02 {
+            tempos_linha[i] = None;
+            continue;
+        }
+        let mut valida = true;
+        while let Some(&p) = ancoras.last() {
+            let Some((ps, pe)) = tempos_linha[p] else {
+                ancoras.pop();
+                continue;
+            };
+            if s < ps + 0.05 {
+                valida = false;
+                break;
+            }
+            if s < pe {
+                if s - ps < 0.1 {
+                    tempos_linha[p] = None;
+                    ancoras.pop();
+                    continue;
+                }
+                tempos_linha[p] = Some((ps, s));
+            }
+            break;
+        }
+        if valida {
+            ancoras.push(i);
+        }
+    }
+
+    if ancoras.is_empty() {
+        return base.to_vec();
+    }
+
+    // Linhas sem âncora: interpoladas entre a âncora anterior e a próxima (ou
+    // entre o fim da última e o fim estimado do áudio).
+    let mut inicio_do_trecho = 0usize;
+    let mut fim_anterior = 0.0f32;
+    for &ancora in &ancoras {
+        if inicio_do_trecho < ancora {
+            let fim_do_trecho = tempos_linha
+                .get(ancora)
+                .and_then(|t| *t)
+                .map_or(fim_anterior, |(s, _)| s);
+            let indices: Vec<usize> = (inicio_do_trecho..ancora).collect();
+            for (i, s, e) in distribuir_linhas(letra, &indices, fim_anterior, fim_do_trecho) {
+                if i < tempos_linha.len() {
+                    tempos_linha[i] = Some((s, e));
+                }
+            }
+        }
+        if let Some((_, e)) = tempos_linha[ancora] {
+            fim_anterior = e;
+        }
+        inicio_do_trecho = ancora + 1;
+    }
+    if inicio_do_trecho < letra.linhas.len() {
+        let fim_do_audio = base.iter().map(|l| l.fim_s).fold(fim_anterior, f32::max);
+        let indices: Vec<usize> = (inicio_do_trecho..letra.linhas.len()).collect();
+        for (i, s, e) in distribuir_linhas(letra, &indices, fim_anterior, fim_do_audio) {
+            if i < tempos_linha.len() {
+                tempos_linha[i] = Some((s, e));
+            }
+        }
+    }
+
+    let mut saida = base.to_vec();
+    for (indice, linha) in saida.iter_mut().enumerate() {
+        let Some((inicio, fim)) = tempos_linha.get(indice).copied().flatten() else {
             continue;
         };
         linha.inicio_s = inicio;
@@ -214,6 +504,20 @@ pub fn alinhar_por_tempos(
             linha.trecho = secao.rotulo.clone();
             linha.papel = secao.papel.clone();
         }
+        let ancora = ancoras.contains(&indice);
+        linha.tempos_silabas = if ancora {
+            let palavras = palavras_das_linhas
+                .get(indice)
+                .map(Vec::as_slice)
+                .unwrap_or(&[]);
+            let tempos = tempos_por_linha
+                .get(indice)
+                .map(Vec::as_slice)
+                .unwrap_or(&[]);
+            tempos_das_silabas(&linha.texto, palavras, tempos, inicio, fim)
+        } else {
+            Vec::new()
+        };
     }
     saida
 }
@@ -632,6 +936,7 @@ mod tests {
                 lufs_medio: 0.0,
                 repetida: false,
                 confianca: 0.5,
+                tempos_silabas: Vec::new(),
             },
             crate::lyrics::LinhaAlinhada {
                 indice: 1,
@@ -643,6 +948,7 @@ mod tests {
                 lufs_medio: 0.0,
                 repetida: false,
                 confianca: 0.5,
+                tempos_silabas: Vec::new(),
             },
         ];
         let secoes = vec![
@@ -674,6 +980,218 @@ mod tests {
         assert_eq!(alinhadas[0].trecho, "B");
         assert_eq!(alinhadas[1].inicio_s, 13.0);
         assert_eq!(alinhadas[1].fim_s, 13.8);
+    }
+
+    fn base_falsa(inicio: f32, fim: f32) -> Vec<crate::lyrics::LinhaAlinhada> {
+        vec![
+            crate::lyrics::LinhaAlinhada {
+                indice: 0,
+                inicio_s: inicio,
+                fim_s: fim,
+                texto: "Santo santo".to_owned(),
+                trecho: "A".to_owned(),
+                papel: "introducao".to_owned(),
+                lufs_medio: 0.0,
+                repetida: false,
+                confianca: 0.5,
+                tempos_silabas: Vec::new(),
+            },
+            crate::lyrics::LinhaAlinhada {
+                indice: 1,
+                inicio_s: 30.0,
+                fim_s: 35.0,
+                texto: "Linha sem par".to_owned(),
+                trecho: "A".to_owned(),
+                papel: "introducao".to_owned(),
+                lufs_medio: 0.0,
+                repetida: false,
+                confianca: 0.5,
+                tempos_silabas: Vec::new(),
+            },
+            crate::lyrics::LinhaAlinhada {
+                indice: 2,
+                inicio_s: 5.0,
+                fim_s: 6.0,
+                texto: "É o Senhor".to_owned(),
+                trecho: "A".to_owned(),
+                papel: "introducao".to_owned(),
+                lufs_medio: 0.0,
+                repetida: false,
+                confianca: 0.5,
+                tempos_silabas: Vec::new(),
+            },
+        ]
+    }
+
+    #[test]
+    fn linha_sem_casamento_e_interpolada_entre_as_vizinhas() {
+        let l = letra("Santo santo\nLinha sem par\nÉ o Senhor");
+        let base = base_falsa(50.0, 51.0);
+        let palavras = asr_times(&[
+            ("santo", 10.0, 10.4),
+            ("santo", 10.5, 10.9),
+            ("e", 20.0, 20.2),
+            ("o", 20.2, 20.4),
+            ("senhor", 20.5, 21.0),
+        ]);
+        let saida = alinhar_por_tempos(&l, &palavras, &[], &base);
+        assert_eq!(saida[0].inicio_s, 10.0);
+        assert_eq!(saida[2].inicio_s, 20.0);
+        assert!(
+            saida[1].inicio_s >= saida[0].fim_s - 0.001
+                && saida[1].fim_s <= saida[2].inicio_s + 0.001,
+            "linha sem par tem de caber entre as ancoradas: {:?}",
+            (
+                saida[0].fim_s,
+                saida[1].inicio_s,
+                saida[1].fim_s,
+                saida[2].inicio_s
+            )
+        );
+        assert!(
+            !(saida[1].inicio_s >= 29.0 && saida[1].inicio_s <= 36.0),
+            "não pode herdar a base 30–35 s: {:?}",
+            (saida[1].inicio_s, saida[1].fim_s)
+        );
+        assert!(
+            saida[1].tempos_silabas.is_empty(),
+            "linha interpolada não afirma tempo de sílaba"
+        );
+        assert!(
+            saida[0].tempos_silabas.len() == lyrics::silabas("Santo santo").len(),
+            "linha ancorada mede as sílabas: {:?}",
+            saida[0].tempos_silabas
+        );
+        assert_eq!(saida[0].tempos_silabas[0], 10.0);
+    }
+
+    #[test]
+    fn palavra_transcrita_absurda_nao_estica_a_linha() {
+        let l = letra("Antes de eu falar");
+        let base = vec![crate::lyrics::LinhaAlinhada {
+            indice: 0,
+            inicio_s: 0.0,
+            fim_s: 2.0,
+            texto: "Antes de eu falar".to_owned(),
+            trecho: "A".to_owned(),
+            papel: "introducao".to_owned(),
+            lufs_medio: 0.0,
+            repetida: false,
+            confianca: 0.5,
+            tempos_silabas: Vec::new(),
+        }];
+        let palavras = asr_times(&[
+            ("antes", 2.0, 26.0),
+            ("de", 26.0, 26.3),
+            ("eu", 26.4, 26.7),
+            ("falar", 26.8, 27.5),
+        ]);
+        let saida = alinhar_por_tempos(&l, &palavras, &[], &base);
+        assert!(
+            saida[0].inicio_s >= 24.0,
+            "o 'Antes' de 24 s não pode puxar a linha para 2 s: {}–{}",
+            saida[0].inicio_s,
+            saida[0].fim_s
+        );
+        assert!(
+            saida[0].fim_s - saida[0].inicio_s < 4.0,
+            "linha esticada: {}–{}",
+            saida[0].inicio_s,
+            saida[0].fim_s
+        );
+        let n = lyrics::silabas("Antes de eu falar").len();
+        assert_eq!(saida[0].tempos_silabas.len(), n);
+        for par in saida[0].tempos_silabas.windows(2) {
+            assert!(
+                par[0] <= par[1],
+                "sílabas fora de ordem: {:?}",
+                saida[0].tempos_silabas
+            );
+        }
+        assert!(
+            saida[0]
+                .tempos_silabas
+                .iter()
+                .all(|t| *t >= saida[0].inicio_s && *t <= saida[0].fim_s)
+        );
+    }
+
+    #[test]
+    fn a_silaba_segue_o_tempo_das_palavras() {
+        let l = letra("Antes de eu falar");
+        let base = vec![crate::lyrics::LinhaAlinhada {
+            indice: 0,
+            inicio_s: 0.0,
+            fim_s: 2.0,
+            texto: "Antes de eu falar".to_owned(),
+            trecho: "A".to_owned(),
+            papel: "introducao".to_owned(),
+            lufs_medio: 0.0,
+            repetida: false,
+            confianca: 0.5,
+            tempos_silabas: Vec::new(),
+        }];
+        let palavras = asr_times(&[
+            ("antes", 10.0, 10.8),
+            ("de", 10.8, 11.2),
+            ("eu", 11.2, 11.6),
+            ("falar", 13.0, 14.0),
+        ]);
+        let saida = alinhar_por_tempos(&l, &palavras, &[], &base);
+        let t = &saida[0].tempos_silabas;
+        assert_eq!(t.len(), 6, "{t:?}");
+        assert!((t[0] - 10.0).abs() < 0.05, "{t:?}");
+        assert!((t[2] - 10.8).abs() < 0.05, "o 'de' começa em 10,8: {t:?}");
+        assert!((t[3] - 11.2).abs() < 0.05, "o 'eu' começa em 11,2: {t:?}");
+        assert!((t[4] - 13.0).abs() < 0.05, "o 'fa-' só vem em 13,0: {t:?}");
+        assert!(
+            (t[5] - 13.4).abs() < 0.06,
+            "o '-lar' divide o tempo de 'falar': {t:?}"
+        );
+    }
+
+    #[test]
+    fn linha_com_uma_palavra_casada_nao_ancora_o_tempo() {
+        let l = letra("E ousado amor de Deus\nSanto santo");
+        let base = vec![
+            crate::lyrics::LinhaAlinhada {
+                indice: 0,
+                inicio_s: 40.0,
+                fim_s: 41.0,
+                texto: "E ousado amor de Deus".to_owned(),
+                trecho: "A".to_owned(),
+                papel: "introducao".to_owned(),
+                lufs_medio: 0.0,
+                repetida: false,
+                confianca: 0.5,
+                tempos_silabas: Vec::new(),
+            },
+            crate::lyrics::LinhaAlinhada {
+                indice: 1,
+                inicio_s: 2.0,
+                fim_s: 3.0,
+                texto: "Santo santo".to_owned(),
+                trecho: "A".to_owned(),
+                papel: "introducao".to_owned(),
+                lufs_medio: 0.0,
+                repetida: false,
+                confianca: 0.5,
+                tempos_silabas: Vec::new(),
+            },
+        ];
+        let palavras = asr_times(&[
+            ("e", 2.0, 2.2),
+            ("santo", 20.0, 20.4),
+            ("santo", 20.5, 21.0),
+        ]);
+        let saida = alinhar_por_tempos(&l, &palavras, &[], &base);
+        assert!(
+            !(saida[0].inicio_s >= 39.0 && saida[0].inicio_s <= 42.0),
+            "1 de 5 palavras não ancora: {:?}",
+            (saida[0].inicio_s, saida[0].fim_s)
+        );
+        assert!(saida[0].tempos_silabas.is_empty());
+        assert!((saida[1].inicio_s - 20.0).abs() < 0.01);
     }
 
     fn asr_times(itens: &[(&str, f32, f32)]) -> Vec<PalavraAsr> {

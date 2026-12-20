@@ -154,8 +154,10 @@ void main() {
       ),
       findsOneWidget,
     );
-    // A seção carrega o papel inferido do áudio — em português legível na
-    // cifra (o código usa `introducao`; a cifra mostra `introdução`).
-    expect(find.textContaining('introdução'), findsWidgets);
+    // A seção é o nome estrutural (Seção A), sem afirmar papel inferido:
+    // "introdução"/"refrão candidato" são heurística, não fato.
+    expect(find.textContaining('Seção A'), findsWidgets);
+    expect(find.textContaining('introdução'), findsNothing);
+    expect(find.textContaining('candidato'), findsNothing);
   });
 }
