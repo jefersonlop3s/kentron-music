@@ -69,14 +69,40 @@ DIRETORIOS_DO_BUNDLE = [
 
 PONTE = RAIZ / "crates/kentron_ffi/src/bridge.rs"
 # Todo módulo que o gerador da ponte lê (`rust_input` do flutter_rust_bridge.yaml) é superfície
-# exposta ao app: o inventário percorre **todos**, não só o `bridge.rs`. O `banda.rs` (pareamento
-# da banda, ADR-0037) entrou em 2026-12-14.
-PONTES = [
-    PONTE,
-    RAIZ / "crates/kentron_ffi/src/banda.rs",
-    # A anotação pessoal por obra (ADR-0060) recebe `base_dir` e `id`: entra no inventário.
-    RAIZ / "crates/kentron_ffi/src/anotacao.rs",
-]
+# exposta ao app: o inventário percorre **todos**, não só o `bridge.rs`. A lista **não é escrita
+# à mão**: nasce do próprio `rust_input`, para que um módulo novo na ponte entre no inventário
+# sem ninguém lembrar (o `revisoes.rs` e o `acervo.rs` ficaram de fora assim, até 2026-12-20).
+FRB_YAML = RAIZ / "flutter_rust_bridge.yaml"
+
+
+def modulos_do_rust_input(texto_yaml: str) -> list[str]:
+    """Os módulos (`crate::a::b` → `a::b`) da linha `rust_input:` do YAML do gerador."""
+    achou = re.search(r"^rust_input:\s*(.+?)\s*$", texto_yaml, re.MULTILINE)
+    if not achou:
+        raise ValueError("flutter_rust_bridge.yaml sem `rust_input:`")
+    modulos = []
+    for item in achou.group(1).split(","):
+        item = item.strip()
+        if not item.startswith("crate::"):
+            raise ValueError(f"rust_input fora do formato `crate::modulo`: {item!r}")
+        modulos.append(item[len("crate::"):])
+    return modulos
+
+
+def arquivo_do_modulo(raiz_do_crate: Path, modulo: str) -> Path:
+    """`a::b` → `src/a/b.rs` (ou `src/a/b/mod.rs`); módulo sem arquivo é erro, não omissão."""
+    base = raiz_do_crate / "src" / Path(*modulo.split("::"))
+    for candidato in (base.with_suffix(".rs"), base / "mod.rs"):
+        if candidato.exists():
+            return candidato
+    raise FileNotFoundError(f"módulo {modulo!r} do rust_input não tem arquivo em {base}.rs")
+
+
+def pontes_do_gerador(yaml: Path = FRB_YAML, crate: Path = RAIZ / "crates/kentron_ffi") -> list[Path]:
+    return [arquivo_do_modulo(crate, m) for m in modulos_do_rust_input(yaml.read_text(encoding="utf-8"))]
+
+
+PONTES = pontes_do_gerador()
 OPENLYRICS = RAIZ / "crates/notation_bundle/src/openlyrics.rs"
 
 
@@ -180,6 +206,41 @@ def relatorio_existe() -> bool:
     return pasta.exists() and any(p.suffix.lower() == ".pdf" for p in pasta.iterdir())
 
 
+def _autoteste_das_pontes() -> int:
+    """O inventário da ponte tem de seguir o `rust_input`, nos dois sentidos."""
+    import tempfile
+
+    falhas = 0
+    if modulos_do_rust_input("rust_input: crate::bridge, crate::novo::sub\nrust_root: x") != ["bridge", "novo::sub"]:
+        print("❌ autoteste: o rust_input não foi lido por módulo", file=sys.stderr)
+        falhas += 1
+    nomes = {p.name for p in PONTES}
+    declarados = {m.split("::")[-1] + ".rs" for m in modulos_do_rust_input(FRB_YAML.read_text(encoding="utf-8"))}
+    if nomes != declarados:
+        print(f"❌ autoteste: o inventário ({sorted(nomes)}) difere do rust_input ({sorted(declarados)})", file=sys.stderr)
+        falhas += 1
+    with tempfile.TemporaryDirectory() as tmp:
+        crate = Path(tmp)
+        (crate / "src").mkdir()
+        (crate / "src" / "novo.rs").write_text("pub fn f(base_dir: String, id: String) {}\n")
+        if arquivo_do_modulo(crate, "novo") != crate / "src" / "novo.rs":
+            print("❌ autoteste: módulo novo não foi achado", file=sys.stderr)
+            falhas += 1
+        try:
+            arquivo_do_modulo(crate, "sumiu")
+            print("❌ autoteste: módulo sem arquivo deveria falhar alto", file=sys.stderr)
+            falhas += 1
+        except FileNotFoundError:
+            pass
+    try:
+        modulos_do_rust_input("rust_root: x")
+        print("❌ autoteste: YAML sem rust_input deveria falhar", file=sys.stderr)
+        falhas += 1
+    except ValueError:
+        pass
+    return falhas
+
+
 def autoteste() -> int:
     """Prova os padrões nos DOIS sentidos — o gate que não reprova o positivo é inútil."""
     # Amostras CONSTRUÍDAS em execução: assim este arquivo não contém o literal que
@@ -206,8 +267,9 @@ def autoteste() -> int:
         if any(p.search(amostra) for _, p in PADROES_ALTO_SINAL):
             print(f"❌ autoteste: falso positivo em {amostra[:40]!r}", file=sys.stderr)
             falhas += 1
+    falhas += _autoteste_das_pontes()
     if falhas == 0:
-        print("✅ autoteste: os padrões casam o sintético e ignoram o inofensivo")
+        print("✅ autoteste: os padrões casam o sintético e ignoram o inofensivo; o inventário segue o rust_input")
     return 1 if falhas else 0
 
 
