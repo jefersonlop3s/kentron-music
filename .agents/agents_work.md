@@ -27,13 +27,6 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### opencode/stems-aviso-partitura — separador só avisa memória; partitura atrás de botão «Obter partitura»
-- **Início**: 2026-12-20 12:58 (UTC) · **Última atualização**: 2026-12-20 12:58 (UTC)
-- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/stems-aviso-partitura` · **Worktrees**: nenhum
-- **Demanda**: dono (2026-12-20): *"Não podemos limitar o uso do separador de stems, apenas avisar. Onde está descrito e desenhado a partitura, podemos mudar para um botão (Obter partitura), linha do baixo, talvez não faça sentido mostrar completo também, porém também um botão que leve a essa visualização, limpa, 4 notas por linha ou no beatdown."*
-- **Paths sob edição**: `crates/mir_engine/src/memoria.rs`, `crates/kentron_ffi/src/bridge.rs`, `apps/kentron_app/lib/src/stage/audio_import_page.dart`, `score_page.dart`/`score_renderer.dart`, ARBs, testes, `docs/adr/0062-*`, `docs/adr/0028-*`, `docs/adr/ADR-INDEX.md`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`.
-- **Status**: em andamento · **PRs**: nenhum.
-
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-20 02:10 (UTC)
 - **Repositórios**: app-music (`main` local) · **Branches**: `opencode/e2e-banda-5` · **Worktrees**: nenhum
@@ -50,6 +43,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: aguardando início (repasse do dono) · **PRs**: nenhum.
 
 ## 🟢 Concluído recentemente
+
+### opencode/stems-aviso-partitura — separador só avisa memória; partitura atrás de botão «Obter partitura»
+- **Início**: 2026-12-20 12:58 (UTC) · **Última atualização**: 2026-12-20 13:06 (UTC)
+- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/stems-aviso-partitura` (integrada e removida) · **Worktrees**: nenhum
+- **Demanda**: dono (2026-12-20): *"Não podemos limitar o uso do separador de stems, apenas avisar. Onde está descrito e desenhado a partitura, podemos mudar para um botão (Obter partitura), linha do baixo, talvez não faça sentido mostrar completo também, porém também um botão que leve a essa visualização, limpa, 4 notas por linha ou no beatdown."*
+- **Paths sob edição**: `crates/mir_engine/src/memoria.rs`, `crates/kentron_ffi/src/bridge.rs`, `apps/kentron_app/lib/src/stage/audio_import_page.dart`, `pesos_do_separador.dart`, ARBs, testes, `docs/adr/0062-*`, `docs/adr/0028-*`, `docs/adr/ADR-INDEX.md`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`, gap da memória.
+- **Status**: concluído · **PRs**: nenhum.
+- **Concluído**: 2026-12-20. ADR-0062 aceita (substitui parcialmente a ADR-0028): memória só avisa, botão "Separar stems" segue acionável e ponte não recusa; bloco inline "linha do baixo" virou botão **"Obter partitura"** que abre a `ScorePage` limpa. Provas: `flutter analyze` limpo; 1087 testes Flutter (6 pulados) e `kentron_ffi` 243 (1 ignorado) verdes; `mir_engine` 4 testes de memória; `clippy -D warnings`, `check_arb`, `verificar_l10n --tudo`, `documentation.py check`, `verificar_refs`/`verificar_adr` verdes. Commit `fa273e4c` (rebase → `5fcb6683`) na `main` local; sem push. **Aberto:** o layout literal "4 notas por linha/beatdown" não foi criado (a visualização limpa é a `ScorePage` em compassos); app no celular ainda com a build anterior.
 
 ### agente/spike-s2-sincronia — spike S2: sincronia de tempo (portão da R3, primeiro passo da E-006 F3.1)
 - **Início**: 2026-12-20 03:40 (UTC) · **Última atualização**: 2026-12-20 03:40 (UTC)
