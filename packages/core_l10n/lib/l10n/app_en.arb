@@ -268,7 +268,7 @@
     "description": "Badge of one work in the report: the engine has no record for it, so it affirms neither public domain nor protected."
   },
   "materialTitulo": "Instrument",
-  "materialIdentificar": "Identify instrument",
+  "materialIdentificar": "Measure instrument",
   "materialPiano": "Piano",
   "materialViolao": "Acoustic guitar",
   "materialGuitarra": "Electric guitar",
@@ -285,6 +285,19 @@
   },
   "materialFalhou": "Could not identify the instrument.",
   "materialMix": "Not identified — this is a band mix",
+  "materialSeuInstrumento": "Your instrument",
+  "materialTeclado": "Keyboard",
+  "materialContrabaixo": "Bass guitar",
+  "materialBateria": "Drums",
+  "materialVoz": "Voice",
+  "materialInstrumentoSalvarFalhou": "Could not save your instrument: {erro}",
+  "@materialInstrumentoSalvarFalhou": {
+    "placeholders": {
+      "erro": {
+        "type": "String"
+      }
+    }
+  },
   "audioImportTitle": "Import audio",
   "@audioImportTitle": {
     "description": "Title of the audio import screen (E-005 F1.2)."

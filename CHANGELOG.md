@@ -1,5 +1,11 @@
 # Changelog
 
+## [feat] Medir instrumento e escolher «Seu instrumento» (2026-12-20)
+
+- **UI:** a seção Instrumento da importação mantém a medição do material (botão renomeado para **"Medir instrumento"**) e ganha o bloco **"Seu instrumento"** com escolha entre Violão, Guitarra elétrica, Piano, Teclado, Contrabaixo, Bateria e Voz.
+- **persistência:** a escolha do músico é separada da classificação do áudio e fica em `ajustes.json` (`instrumento_do_musico`), preservando as outras chaves; erro de gravação aparece na tela.
+- **provas:** `flutter analyze` limpo, **1092 testes Flutter verdes** (6 pulados), testes novos de seleção/carregamento e de persistência; `check_arb`/`verificar_l10n --tudo` verdes.
+
 ## [feat] Linha do baixo limpa em 4 notas por linha (continuação da ADR-0062, 2026-12-20)
 
 - **UI:** a importação passa a ter o botão **"Linha do baixo"** ao lado de "Obter partitura"; ele abre `LinhaDoBaixoPage`, com as notas em células monoespaçadas, 4 por linha, sem texto corrido nem `BassChart` inline.

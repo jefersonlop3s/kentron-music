@@ -2,6 +2,7 @@ import 'package:core_l10n/core_l10n.dart';
 import 'package:flutter/services.dart';
 import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
+import 'package:kentron_app/src/stage/instrumento_do_musico.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Os modelos viajam **empacotados** com o app (bundle), sob a licença
@@ -49,6 +50,20 @@ String rotuloDoMaterial(CoreL10n l10n, MaterialResumo material) {
   }
 }
 
+/// O rótulo localizado de uma opção de **seu instrumento**.
+String rotuloDoInstrumentoDoMusico(
+  CoreL10n l10n,
+  InstrumentoDoMusico instrumento,
+) => switch (instrumento) {
+  InstrumentoDoMusico.violao => l10n.materialViolao,
+  InstrumentoDoMusico.guitarra => l10n.materialGuitarra,
+  InstrumentoDoMusico.piano => l10n.materialPiano,
+  InstrumentoDoMusico.teclado => l10n.materialTeclado,
+  InstrumentoDoMusico.contrabaixo => l10n.materialContrabaixo,
+  InstrumentoDoMusico.bateria => l10n.materialBateria,
+  InstrumentoDoMusico.voz => l10n.materialVoz,
+};
+
 /// As duas hipóteses mais prováveis quando o motor **abstém** — nomes, não
 /// porcentagens (as probabilidades não são calibradas).
 List<String> candidatosDoMaterial(CoreL10n l10n, MaterialResumo material) {
@@ -60,10 +75,13 @@ List<String> candidatosDoMaterial(CoreL10n l10n, MaterialResumo material) {
   return <String>[for (final item in itens.take(2)) item.$1];
 }
 
-/// A seção **Instrumento** do import: botão de identificação e o resultado.
+/// A seção **Instrumento** do import: a medição do material da gravação e a
+/// escolha de **seu instrumento** (o que o músico toca).
 ///
 /// A classificação é sob demanda porque carrega 9,6 MB de pesos e roda dois
-/// ONNX; a análise musical (BPM/tom) continua automática.
+/// ONNX; a análise musical (BPM/tom) continua automática. A escolha do músico
+/// é separada: a medição descreve o áudio, e o instrumento do músico é opcional
+/// e persistido em `ajustes.json` pela tela.
 class SecaoMaterial extends StatelessWidget {
   const SecaoMaterial({
     super.key,
@@ -72,6 +90,9 @@ class SecaoMaterial extends StatelessWidget {
     required this.erro,
     required this.onIdentificar,
     this.motivoMix,
+    required this.instrumento,
+    required this.onInstrumento,
+    this.erroInstrumento,
     required this.l10n,
   });
 
@@ -82,11 +103,17 @@ class SecaoMaterial extends StatelessWidget {
   /// Quando o gate de mix barra o áudio: a razão medida (bateria/voz).
   final String? motivoMix;
   final VoidCallback onIdentificar;
+
+  /// O instrumento do músico (escolha manual, `null` = ainda não escolhido).
+  final InstrumentoDoMusico? instrumento;
+  final ValueChanged<InstrumentoDoMusico> onInstrumento;
+  final String? erroInstrumento;
   final CoreL10n l10n;
 
   @override
   Widget build(BuildContext context) {
     final texto = Theme.of(context).textTheme;
+    final cores = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.only(top: 16),
       child: Column(
@@ -122,6 +149,35 @@ class SecaoMaterial extends StatelessWidget {
               onPressed: onIdentificar,
               icon: const Icon(Icons.music_note_outlined),
               label: Text(l10n.materialIdentificar),
+            ),
+          const SizedBox(height: 16),
+          Text(
+            l10n.materialSeuInstrumento,
+            style: texto.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 6,
+            runSpacing: 4,
+            children: <Widget>[
+              for (final opcao in kInstrumentosDoMusico)
+                ChoiceChip(
+                  key: ValueKey<String>(
+                    'seu-instrumento-${idDoInstrumentoDoMusico(opcao)}',
+                  ),
+                  label: Text(rotuloDoInstrumentoDoMusico(l10n, opcao)),
+                  selected: instrumento == opcao,
+                  onSelected: (_) => onInstrumento(opcao),
+                ),
+            ],
+          ),
+          if (erroInstrumento != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                l10n.materialInstrumentoSalvarFalhou(erroInstrumento!),
+                style: texto.bodySmall?.copyWith(color: cores.error),
+              ),
             ),
         ],
       ),

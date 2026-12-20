@@ -10,6 +10,7 @@ import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/rust/revisoes.dart';
 import 'package:kentron_app/src/stage/aviso_da_cifra.dart';
 import 'package:kentron_app/src/stage/banda_no_app.dart';
+import 'package:kentron_app/src/stage/instrumento_do_musico.dart';
 import 'package:kentron_app/src/stage/bass_chart.dart';
 import 'package:kentron_app/src/stage/linha_do_baixo_page.dart';
 import 'package:kentron_app/src/stage/cifra_renderizada.dart';
@@ -156,6 +157,14 @@ Widget _app({
   Future<String?> Function()? escolherPesos,
   Future<PesosInfo> Function(String)? instalarPesos,
   Future<MemoriaParaSeparar> Function()? diagnosticoMemoria,
+  Future<MaterialResumo> Function(String)? classificar,
+  Future<TriagemDeMix> Function({
+    required String baseDir,
+    required String caminho,
+  })?
+  triagem,
+  InstrumentoDoMusico? Function()? lerInstrumento,
+  void Function(InstrumentoDoMusico)? salvarInstrumento,
   Future<void> Function(ResumoAnalise, String, {required bool viuOMotor})?
   registrarCompasso,
   Future<List<ModeloWhisper>> Function()? modelosWhisper,
@@ -247,6 +256,21 @@ Widget _app({
     // Hermético: o gravador real leria o `ajustes.json` da pasta do usuário.
     registrarCompasso:
         registrarCompasso ?? (_, _, {required bool viuOMotor}) async {},
+    classificar:
+        classificar ?? (_) async => throw StateError('classificar não injetado'),
+    triagem:
+        triagem ??
+        ({required baseDir, required caminho}) async => const TriagemDeMix(
+          rotulo: 'aceita',
+          razao: '',
+          voz: 0,
+          bateria: 0,
+          piano: 0,
+          guitarra: 0,
+        ),
+    // Hermético: não lê nem grava o ajustes.json da pasta do usuário.
+    lerInstrumento: lerInstrumento ?? () => null,
+    salvarInstrumento: salvarInstrumento ?? (_) {},
     separar: separar ?? (_) async => throw StateError('separar não injetado'),
     avaliarVoz:
         avaliarVoz ??
@@ -357,6 +381,84 @@ void main() {
     expect(find.textContaining('128.5 BPM'), findsOneWidget);
     expect(find.text('4/4'), findsOneWidget);
     expect(find.textContaining('núcleo: mir_engine'), findsOneWidget);
+  });
+
+  testWidgets('mede o instrumento e deixa escolher o Seu instrumento', (
+    tester,
+  ) async {
+    final salvos = <InstrumentoDoMusico>[];
+    await tester.pumpWidget(
+      _app(
+        escolher: () async => '/tmp/musica.wav',
+        analisar: (_) => Stream<ProgressoAnalise>.value(
+          _concluido(resumo: _resumo()),
+        ),
+        classificar: (_) async => const MaterialResumo(
+          publico: MaterialPublico.violao,
+          detalhe: MaterialDetalhe.nylon,
+          piano: 0.1,
+          violao: 0.8,
+          guitarra: 0.1,
+          confianca: 0.8,
+          notas: 5,
+        ),
+        lerInstrumento: () => null,
+        salvarInstrumento: salvos.add,
+      ),
+    );
+    await tester.tap(find.text('Escolher arquivo de áudio'));
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.text('Medir instrumento'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Medir instrumento'), findsOneWidget);
+    await tester.tap(find.text('Medir instrumento'));
+    await tester.pumpAndSettle();
+    expect(find.text('Violão (nylon)'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.text('Seu instrumento'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey<String>('seu-instrumento-guitarra')),
+    );
+    await tester.pumpAndSettle();
+    expect(salvos, <InstrumentoDoMusico>[InstrumentoDoMusico.guitarra]);
+    final chip = tester.widget<ChoiceChip>(
+      find.byKey(const ValueKey<String>('seu-instrumento-guitarra')),
+    );
+    expect(chip.selected, isTrue);
+  });
+
+  testWidgets('carrega o Seu instrumento já salvo', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        escolher: () async => '/tmp/musica.wav',
+        analisar: (_) => Stream<ProgressoAnalise>.value(
+          _concluido(resumo: _resumo()),
+        ),
+        lerInstrumento: () => InstrumentoDoMusico.teclado,
+      ),
+    );
+    await tester.tap(find.text('Escolher arquivo de áudio'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Seu instrumento'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    final chip = tester.widget<ChoiceChip>(
+      find.byKey(const ValueKey<String>('seu-instrumento-teclado')),
+    );
+    expect(chip.selected, isTrue);
   });
 
   testWidgets('com linha do baixo, oferece Obter partitura sem mostrar o texto ou o desenho completo', (
