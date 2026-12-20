@@ -1,0 +1,13 @@
+[package]
+name = "stage_clock"
+description = "Sincronia de tempo da banda (spike S2, E-006 F3.1): estimador de deslocamento e deriva entre relógios por 4 carimbos, simulador de rede e sonda UDP para medir na rede física."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+
+[lints]
+workspace = true
