@@ -27,6 +27,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
+- **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-20 02:10 (UTC)
+- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/e2e-banda-5` · **Worktrees**: nenhum
+- **Demanda**: dono: "O que precisamos é aqui e agora... MacOS, meu smartphone, VM Windows 11, emulador Android e simulador iOS.. 5 integrantes, você monta o teste e2e, logs, e orquestra tudo. Pareamento pode ser por código para os dispositivos sem câmera .. meu Android fisicamente escaneio do MacOS." Corrigir o registro: ensaio com a banda (14 pessoas) só no alpha/beta inicial da Google Play; prova atual é o ensaio de 5 integrantes.
+- **Paths sob edição**: `apps/kentron_app/integration_test/banda_cinco_pontas_test.dart` (novo), `scripts/e2e-banda-5.sh` (novo), `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`, `docs/ROADMAP.md`/E-006 (registro e limites após a prova).
+- **Status**: em andamento · **PRs**: nenhum.
+
 ### opencode/prova-fisica-banda-alpha — repasse: prova em aparelho físico e ensaio da banda (E-006 F5.7/F5.9)
 - **Início**: 2026-12-20 02:08 (UTC) · **Última atualização**: 2026-12-20 02:08 (UTC)
 - **Repositórios**: app-music · **Branches**: a criar pelo OpenCode (`opencode/prova-fisica-banda-alpha`) · **Worktrees**: a criar
