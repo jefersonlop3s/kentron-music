@@ -90,6 +90,7 @@ void main() {
     };
     expect(
       encontrarWhisperCli(
+        windows: false,
         ambiente: const <String, String>{
           'PATH': '/usr/bin:/house/bin',
         },
@@ -101,6 +102,7 @@ void main() {
     );
     expect(
       encontrarWhisperCli(
+        windows: false,
         ambiente: const <String, String>{'PATH': ''},
         caminhosComuns: const <String>['/opt/homebrew/bin/whisper-cli'],
         existe: bin.contains,
@@ -110,6 +112,7 @@ void main() {
     );
     expect(
       encontrarWhisperCli(
+        windows: false,
         ambiente: const <String, String>{
           'WHISPER_CLI': '/meu/whisper-cli',
           'PATH': '/usr/bin',
@@ -122,6 +125,7 @@ void main() {
     );
     expect(
       encontrarWhisperCli(
+        windows: false,
         ambiente: const <String, String>{'PATH': '/usr/bin'},
         caminhosComuns: const <String>[],
         existe: (_) => false,
