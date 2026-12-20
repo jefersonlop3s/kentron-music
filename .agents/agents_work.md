@@ -27,13 +27,6 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### opencode/whisper-windows — busca do whisper-cli no Windows (.exe, PATH, instalações comuns)
-- **Início**: 2026-12-20 18:25 (UTC) · **Última atualização**: 2026-12-20 18:25 (UTC)
-- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/whisper-windows` · **Worktrees**: nenhum
-- **Demanda**: dono: *"Precisa garantir isso no windows também"* (após a correção do `whisper-cli` no macOS).
-- **Paths sob edição**: `apps/kentron_app/lib/src/stage/transcricao_experimental.dart`, teste, docs.
-- **Status**: em andamento · **PRs**: nenhum.
-
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-20 02:10 (UTC)
 - **Repositórios**: app-music (`main` local) · **Branches**: `opencode/e2e-banda-5` · **Worktrees**: nenhum
@@ -50,6 +43,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: aguardando início (repasse do dono) · **PRs**: nenhum.
 
 ## 🟢 Concluído recentemente
+
+### opencode/whisper-windows — busca do whisper-cli no Windows (.exe, PATH, instalações comuns)
+- **Início**: 2026-12-20 18:25 (UTC) · **Última atualização**: 2026-12-20 18:30 (UTC)
+- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/whisper-windows` (integrada e removida) · **Worktrees**: nenhum
+- **Demanda**: dono: *"Precisa garantir isso no windows também"* (após a correção do `whisper-cli` no macOS).
+- **Paths sob edição**: `apps/kentron_app/lib/src/stage/transcricao_experimental.dart`, teste, docs.
+- **Status**: concluído · **PRs**: nenhum.
+- **Concluído**: 2026-12-20. Resolvedor cobre Windows: `whisper-cli.exe`/`whisper_cli.exe`, PATH com `;`, aspas removidas e caminhos comuns (Scoop, winget, Chocolatey, `C:\whisper.cpp\build\bin\Release|Debug`, Program Files); `WHISPER_CLI` explícito primeiro. Testes unitários simulam Windows; `flutter analyze` limpo, `transcricao_experimental_test` 9 verdes. VM `windows11` não tem `whisper-cli` no PATH hoje. Commit `b9aa5df8` na `main` local; sem push.
 
 ### opencode/whisper-binario — encontrar whisper-cli/whisper_cli instalado (Homebrew, PATH e caminhos comuns)
 - **Início**: 2026-12-20 18:10 (UTC) · **Última atualização**: 2026-12-20 18:20 (UTC)
