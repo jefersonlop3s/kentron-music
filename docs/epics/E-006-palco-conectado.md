@@ -108,7 +108,7 @@ O músico pode estar **fora do sync** (leitura atrasada, olhando a cifra) e prec
 
 - **ADR-0022** aceita (2026-12-11) para identidade, Matrix e backup (o plano persistente da R2); o **spike S4** (Matrix/Push) barra **só** essa parte — **não** a sessão LAN da ADR-0035.
 - **Sessão ao vivo:** [ADR-0035](../adr/0035-sessao-ao-vivo-na-lan.md) **aceita pelo dono em 2026-12-11**, com a emenda do transporte por **broadcast** da sub-rede (também aceita; o multicast ficou opcional) — sem conta; substitui a parte LAN da ADR-0022 no escopo da sessão. Núcleo entregue (ver F2.6).
-- **S2** (sincronia de tempo) antes de F3.
+- **S2** (sincronia de tempo) antes de F3. **Desestacionado em 2026-12-20:** deixou de esperar o R1-D porque a R3 (F3 e F4.1/F4.2/F4.4) ficou à frente por decisão do dono ([ADR-0061](../adr/0061-openlyrics-e-obs-pos-v1-e-prioridade-da-r3.md)); é o primeiro passo da F3.
 - **E-005** para a harmonia/grade reais no palco.
 - **Rede física do dono** (Wi-Fi sem internet, dispositivos da banda) para medir os números do checklist.
 

@@ -909,7 +909,7 @@ Ou seja: **40 trechos em 23.558 (0,17%, um em 590) ficam sem explicação.** **N
 ## 🌐 R2+ (backlog)
 - [ ] **ADR-0022 — identidade, sincronização e backup (ACEITA em 2026-12-11; execução no R2, depois do R1-D).** A sessão ao vivo da LAN saiu por ADR própria (**ADR-0035**, entregue: broadcast medido); o que falta é a parte persistente (Matrix/SSO/backup/chat) e os spikes. Doze pontos abertos na ADR: homeserver, provedor de SSO, destino e escopo do backup, E2EE, conflito, papéis, aba "Conta", transporte LAN, papel do Bluetooth, ingresso por QR e build web. *(R2+ estacionado — executar só depois do R1-D.)*
 - [ ] Spike S4 (Matrix/Push iOS). *(R2+ estacionado — executar só depois do R1-D.)*
-- [ ] Spike S2 (sincronia de tempo). *(R2+ estacionado — executar só depois do R1-D.)*
+- [ ] Spike S2 (sincronia de tempo). *(**Desestacionado em 2026-12-20:** é o portão de entrada da R3 e a E-006 exige S2 antes da F3 — com a R3 à frente por decisão do dono ([ADR-0061](adr/0061-openlyrics-e-obs-pos-v1-e-prioridade-da-r3.md)), não espera o R1-D. Próximo passo: abrir o spike (mede deriva e latência entre dispositivos na rede física do dono) antes da F3.1; S4, S1 e S6 seguem estacionados.)*
 - [ ] Spike S1 (MIR on-device). *(R2+ estacionado — executar só depois do R1-D.)*
 - [ ] Spike S6 (índice global). *(R2+ estacionado — executar só depois do R1-D.)*
 

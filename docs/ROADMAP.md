@@ -35,7 +35,7 @@ A triagem do PENDING marcou **96 itens** encerrados/congelados (188 → 92 abert
 | 5º (E-003 encerrado) | [E-012 — Banda: membros, funções, liderança e compartilhamento de agenda](epics/E-012-banda-membros-funcoes-lideranca-e-compartilhamento.md) | L | ADR-0038 (nove pontos); rede só depois de E-006 |
 | 6º (E-002 congelado) | [E-010 — Plataformas: Windows e resíduo web](epics/E-010-plataformas-windows-e-residuo-web.md) | M | ADR-0015/0018/0055 — condicionado ao dono; não destrava o alpha |
 
-O **R2+** (ADR-0022 + S4/S2/S1/S6) permanece parqueado até depois do R1-D; os itens congelados da frente de compasso/grade só voltam com gatilho e protocolo da ADR-0059. Detalhe da distribuição por item no [PENDING](PENDING.md).
+O **R2+** (ADR-0022 + S4/S1/S6) permanece parqueado até depois do R1-D — o **S2** saiu do estacionamento em 2026-12-20 por ser o portão da R3, que a ADR-0061 colocou à frente; os itens congelados da frente de compasso/grade só voltam com gatilho e protocolo da ADR-0059. Detalhe da distribuição por item no [PENDING](PENDING.md).
 
 ### OpenLyrics + OBS depois da V1 e prioridade da R3 (decisão do dono, 2026-12-19 — [ADR-0061](adr/0061-openlyrics-e-obs-pos-v1-e-prioridade-da-r3.md))
 
