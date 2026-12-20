@@ -39,6 +39,7 @@ pub mod mixdown;
 pub mod motivo;
 pub mod notacao;
 pub mod onda;
+pub mod onnx;
 pub mod onset;
 pub mod pecas;
 pub mod percussao;

@@ -1,5 +1,17 @@
 # Conclusões · Kentron Music Hub
 
+## Fluxo avança sem separar stems; ambiente ONNX único no processo (2026-12-20)
+
+**Status:** 🟢 **entregue e provado nos testes.** Dois defeitos reais atrás do relato do dono (*"Não separar a stem não deveria ser problema para avançar nas etapas... por que estamos barrando e não conseguimos avançar na etapa de cifrar?"* e o erro *"não foi possível inicializar o runtime do ONNX"*).
+
+**Fluxo:** `AudioImportPage` avançava da etapa 2/5 só com `_stems != null && _grupos != null` e só mostrava **Ir para o Estudo** com stems. Agora, depois de a análise existir (`_resumo != null && !_rodando`), **Continuar** libera a Separação sem exigir stems nem grupos; o botão do Estudo aparece no Pronto e abre o player na mix completa (o foco por stem fica disponível quando houver stems). Novo teste de tela percorre Arquivo → Separação → Letra → Cifra → Pronto sem nunca separar.
+
+**ONNX:** o `identidade_descritor`, o `stems_onnx` e o `pitch_polifonico` criavam cada um o seu `ort::init().build()` com um `OnceLock` próprio; o ONNX Runtime recusa um segundo ambiente no mesmo processo. Depois de "Identificar instrumento" (descritor), a separação falhava ao inicializar o runtime — não era falta de memória do Android. Criado `mir_engine::onnx::ambiente()` (um ambiente único por processo, `OnceLock<Result<Environment, String>>`, preservando a mensagem real do erro em vez de `.ok()`); os três módulos usam o mesmo ambiente. Teste `o_ambiente_do_ort_e_um_so_por_processo` (duas chamadas devolvem o mesmo ponteiro).
+
+**Memória:** `/proc/meminfo MemAvailable` continua sendo a estimativa do próprio kernel Android (inclui cache recuperável); desde a ADR-0062 a tela só avisa e não bloqueia. O erro do runtime não vinha da memória.
+
+**Provas:** `cargo test -p mir_engine` **324 verdes (3 ignorados)**; `flutter analyze` limpo; `flutter test test/audio_import_etapas_test.dart test/audio_import_page_test.dart` **74 verdes** (novo caso sem stems até o Pronto).
+
 ## Foco de escuta por stem no player: mix completa × seu instrumento destacado (revisão 2026-12-20)
 
 **Status:** 🟢 **entregue e provado nos testes.** Esclarecimento do dono sobre o pedido anterior: *"A separação por stem já faz bem o papel de obter a bateria e o baixo, a opção é o foco nisso, para que o player, na hora de ouvir a música, dê esse norteamento: Mix completa (música), e seu instrumento destacado obtido da stem (baixo, batera, voz, violão, guitarra, teclado, outros ..)"*. A escolha global «Seu instrumento» na importação (commit `9b304efa`) foi **revertida**: não era medição do áudio nem o perfil de instrumentos do músico. O botão da seção Instrumento volta a ser **"Identificar instrumento"** e o bloco de chips sai da importação.

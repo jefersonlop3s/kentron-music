@@ -1,5 +1,11 @@
 # Changelog
 
+## [fix] Fluxo avança sem separar stems; ambiente ONNX único por processo (2026-12-20)
+
+- **fluxo:** a etapa 2/5 (Separação) não exige mais stems nem agrupamento para **Continuar**; após a análise, Letra/Cifra/Pronto ficam acessíveis sem separar, e **Ir para o Estudo** aparece sem stems (player na mix completa).
+- **ONNX:** `identidade_descritor`, `stems_onnx` e `pitch_polifonico` compartilham um único ambiente ORT (`mir_engine::onnx::ambiente()`), corrigindo o erro "não foi possível inicializar o runtime do ONNX" depois de "Identificar instrumento" (o segundo `ort::init().build()` era recusado no mesmo processo); a mensagem real do erro deixa de ser engolida.
+- **provas:** `mir_engine` **324 verdes** (3 ignorados), `flutter analyze` limpo, testes de importação **74 verdes** com novo caso sem stems até o Pronto.
+
 ## [feat] Foco de escuta por stem no player: mix completa × seu instrumento destacado (revisão, 2026-12-20)
 
 - **revisão:** a escolha global «Seu instrumento» na importação foi revertida; o botão de material volta a "Identificar instrumento". A opção correta é o foco no **player**.

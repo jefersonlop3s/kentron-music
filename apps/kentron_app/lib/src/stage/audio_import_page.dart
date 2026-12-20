@@ -2002,17 +2002,18 @@ class _AudioImportPageState extends State<AudioImportPage> {
         contentPadding: EdgeInsets.zero,
       ),
     ];
-    final botaoEstudo = _stems == null
-        ? null
-        : Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: FilledButton.icon(
-              key: const Key('import-ir-estudo'),
-              icon: const Icon(Icons.queue_music),
-              label: Text(l10n.studyGo),
-              onPressed: () => _abrirEstudo(l10n),
-            ),
-          );
+    // O Estudo toca a mix completa sem stems; o foco no instrumento depende
+    // deles, mas não bloqueia o caminho depois da análise (decisão do dono,
+    // 2026-12-20: não separar stem não pode barrar a cifra).
+    final botaoEstudo = Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: FilledButton.icon(
+        key: const Key('import-ir-estudo'),
+        icon: const Icon(Icons.queue_music),
+        label: Text(l10n.studyGo),
+        onPressed: () => _abrirEstudo(l10n),
+      ),
+    );
     final pronto = <Widget>[
       if (_gravacaoSalva != null)
         Row(
@@ -2024,7 +2025,7 @@ class _AudioImportPageState extends State<AudioImportPage> {
             ),
           ],
         ),
-      ?botaoEstudo,
+      botaoEstudo,
       if (_gravacaoSalva == null && _stems == null)
         Text(l10n.audioImportSaved, textAlign: TextAlign.center),
     ];
@@ -2058,7 +2059,7 @@ class _AudioImportPageState extends State<AudioImportPage> {
               children: <Widget>[
                 ...arquivoFinal,
                 ...separacao,
-                ?botaoEstudo,
+                botaoEstudo,
                 ...letra,
                 ...cifra,
               ],
@@ -2070,7 +2071,9 @@ class _AudioImportPageState extends State<AudioImportPage> {
     final atual = _etapa.clamp(0, secoes.length - 1);
     final podeAvancar = switch (atual) {
       0 => _resumo != null && !_rodando,
-      1 => _stems != null && _grupos != null,
+      // A separação é opcional: a análise salva basta para seguir para a
+      // letra/cifra; os stems só habilitam o foco de escuta no Estudo.
+      1 => _resumo != null && !_rodando,
       2 => _letraDecidida,
       3 => _confirmouCifra,
       _ => false,

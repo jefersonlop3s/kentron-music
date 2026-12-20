@@ -136,9 +136,8 @@ fn abrir_sessao(modelo: &Path) -> Result<Session, String> {
             modelo.display()
         ));
     }
-    let construtor = ort::init();
-    let ambiente = construtor.build().map_err(|e| e.to_string())?;
-    Session::builder(&ambiente)
+    let ambiente = crate::onnx::ambiente()?;
+    Session::builder(ambiente)
         .map_err(|e| e.to_string())?
         .with_intra_threads(2)
         .map_err(|e| e.to_string())?

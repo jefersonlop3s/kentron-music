@@ -107,22 +107,6 @@ fn montar_chunk(canais: &[Vec<f32>], start: usize, clen: usize) -> Vec<f32> {
     chunk
 }
 
-/// O ambiente do `ort` — **um por processo**.
-///
-/// A biblioteca proíbe criar dois (`only one environment is allowed per
-/// process`); o código criava um a cada separação, então a **segunda** falhava
-/// (medido no uso real de 2026-12-02). O ambiente é criado uma vez e reusado
-/// pelas sessões.
-#[cfg(not(target_arch = "wasm32"))]
-fn ambiente_do_ort() -> Result<&'static ort::environment::Environment, String> {
-    static AMBIENTE: std::sync::OnceLock<Option<ort::environment::Environment>> =
-        std::sync::OnceLock::new();
-    AMBIENTE
-        .get_or_init(|| ort::init().build().ok())
-        .as_ref()
-        .ok_or_else(|| "não foi possível inicializar o runtime do ONNX".to_owned())
-}
-
 /// Separa o áudio em stems e **escreve cada um em disco**, com memória
 /// limitada pela janela do modelo (E-005, medido em 2026-12-01).
 ///
@@ -162,7 +146,7 @@ pub fn separar_para_diretorio_estereo(
     }
 
     // Carrega o modelo ONNX
-    let env = ambiente_do_ort()?;
+    let env = crate::onnx::ambiente()?;
     use ort::session::{Session, builder::AutoDevicePolicy};
     // `PreferCPU` **não é só determinismo**: medido em 2026-12-01, sem ele o
     // `ort` tenta compilar o modelo no CoreML e o ONNX de 4 stems de

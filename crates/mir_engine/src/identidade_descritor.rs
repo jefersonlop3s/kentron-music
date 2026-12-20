@@ -454,17 +454,6 @@ pub struct VereditoDaNota {
     pub classe: usize,
 }
 
-#[cfg(not(target_arch = "wasm32"))]
-/// Um único ambiente ORT por processo — o runtime recusa um segundo.
-fn ambiente() -> Result<&'static ort::environment::Environment, String> {
-    static AMBIENTE: std::sync::OnceLock<Option<ort::environment::Environment>> =
-        std::sync::OnceLock::new();
-    AMBIENTE
-        .get_or_init(|| ort::init().build().ok())
-        .as_ref()
-        .ok_or_else(|| "não foi possível inicializar o runtime do ONNX".to_owned())
-}
-
 /// Cria a sessão ORT com as opções medidas (CPU, sem arena/memory pattern).
 #[cfg(not(target_arch = "wasm32"))]
 fn sessao_de<F>(carregar: F) -> Result<ort::session::Session, String>
@@ -473,7 +462,7 @@ where
         &mut ort::session::builder::SessionBuilder,
     ) -> Result<ort::session::Session, ort::Error>,
 {
-    let env = ambiente()?;
+    let env = crate::onnx::ambiente()?;
     use ort::session::builder::AutoDevicePolicy;
     let mut construtor = ort::session::Session::builder(env)
         .map_err(|e| e.to_string())?

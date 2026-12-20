@@ -178,14 +178,18 @@ void main() {
       await tester.tap(_continuar());
       await tester.pumpAndSettle();
 
-      // 2/5 — Separação: só avança com os stems E o agrupamento.
+      // 2/5 — Separação: a análise já basta para Continuar (stems opcionais).
       expect(find.textContaining('2/5 · Separação'), findsOneWidget);
       expect(find.textContaining('120.0 BPM'), findsOneWidget);
-      expect(tester.widget<FilledButton>(_continuar()).onPressed, isNull);
+      expect(
+        tester.widget<FilledButton>(_continuar()).onPressed,
+        isNotNull,
+        reason: 'não separar stems não pode travar a cifra',
+      );
       await tester.ensureVisible(find.text('Separar stems'));
       await tester.tap(find.text('Separar stems'));
       await tester.pumpAndSettle();
-      expect(tester.widget<FilledButton>(_continuar()).onPressed, isNull);
+      expect(tester.widget<FilledButton>(_continuar()).onPressed, isNotNull);
       await tester.ensureVisible(find.text('Ver os cinco stems'));
       await tester.tap(find.text('Ver os cinco stems'));
       await tester.pumpAndSettle();
@@ -228,6 +232,48 @@ void main() {
       expect(find.byKey(const Key('import-ir-estudo')), findsOneWidget);
       expect(find.textContaining('Na biblioteca'), findsOneWidget);
       expect(tester.widget<FilledButton>(_continuar()).onPressed, isNull);
+    },
+  );
+
+  testWidgets(
+    'sem separar stems, o fluxo avança até a cifra e chega ao Pronto',
+    (tester) async {
+      tester.view.physicalSize = const Size(900, 2000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        _app(separar: (_) async => throw StateError('não deveria separar')),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Escolher arquivo de áudio'));
+      await tester.pumpAndSettle();
+      await tester.tap(_continuar());
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('2/5 · Separação'), findsOneWidget);
+      expect(tester.widget<FilledButton>(_continuar()).onPressed, isNotNull);
+      await tester.tap(_continuar());
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('3/5 · Letra'), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const Key('import-sem-letra')));
+      await tester.tap(find.byKey(const Key('import-sem-letra')));
+      await tester.pumpAndSettle();
+      await tester.tap(_continuar());
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('4/5 · Cifra'), findsOneWidget);
+      await tester.ensureVisible(
+        find.byKey(const Key('import-confirmar-cifra')),
+      );
+      await tester.tap(find.byKey(const Key('import-confirmar-cifra')));
+      await tester.pumpAndSettle();
+      await tester.tap(_continuar());
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('5/5 · Pronto'), findsOneWidget);
+      expect(find.byKey(const Key('import-ir-estudo')), findsOneWidget);
     },
   );
 
