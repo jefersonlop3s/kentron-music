@@ -27,13 +27,6 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### opencode/etapas-opcionais-e-ort — fluxo avança sem separar stems; runtime ONNX único por processo
-- **Início**: 2026-12-20 17:12 (UTC) · **Última atualização**: 2026-12-20 17:12 (UTC)
-- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/etapas-opcionais-e-ort` · **Worktrees**: nenhum
-- **Demanda**: dono: *"O Android possui gerenciamento de memória muito bom.. por que não utilizamos isso a nosso favor? Detalhe... Não separar a stem não deveria ser problema para avançar nas etapas .. por que estamos barrando e não conseguimos avançar na etapa de cifrar?"* — a tela de 2/5 exige stems+grupos para avançar e mostra erro do runtime ONNX após "Identificar instrumento".
-- **Paths sob edição**: `apps/kentron_app/lib/src/stage/audio_import_page.dart`, `test/audio_import_etapas_test.dart`, `crates/mir_engine/src/{onnx.rs,lib.rs,identidade_descritor.rs,stems_onnx.rs,pitch_polifonico.rs}`, docs.
-- **Status**: em andamento · **PRs**: nenhum.
-
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-20 02:10 (UTC)
 - **Repositórios**: app-music (`main` local) · **Branches**: `opencode/e2e-banda-5` · **Worktrees**: nenhum
@@ -50,6 +43,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: aguardando início (repasse do dono) · **PRs**: nenhum.
 
 ## 🟢 Concluído recentemente
+
+### opencode/etapas-opcionais-e-ort — fluxo avança sem separar stems; runtime ONNX único por processo
+- **Início**: 2026-12-20 17:12 (UTC) · **Última atualização**: 2026-12-20 17:45 (UTC)
+- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/etapas-opcionais-e-ort` (integrada e removida) · **Worktrees**: nenhum
+- **Demanda**: dono: *"O Android possui gerenciamento de memória muito bom.. por que não utilizamos isso a nosso favor? Detalhe... Não separar a stem não deveria ser problema para avançar nas etapas .. por que estamos barrando e não conseguimos avançar na etapa de cifrar?"* — a tela de 2/5 exige stems+grupos para avançar e mostra erro do runtime ONNX após "Identificar instrumento".
+- **Paths sob edição**: `apps/kentron_app/lib/src/stage/audio_import_page.dart`, `test/audio_import_etapas_test.dart`, `crates/mir_engine/src/{onnx.rs,lib.rs,identidade_descritor.rs,stems_onnx.rs,pitch_polifonico.rs}`, docs.
+- **Status**: concluído · **PRs**: nenhum.
+- **Concluído**: 2026-12-20. Etapa 2/5 libera **Continuar** após a análise (stems opcionais) e **Ir para o Estudo** aparece no Pronto sem stems. Corrigido o erro de runtime ONNX: `identidade_descritor`, `stems_onnx` e `pitch_polifonico` criavam ambientes `ort` separados; agora usam `mir_engine::onnx::ambiente()` (um por processo, erro real preservado). `mir_engine` **324 verdes** (3 ignorados), Flutter **1096 verdes** (6 pulados), `flutter analyze`/clippy/fmt e gates de docs verdes. Commit `a2a47b1f` na `main` local; sem push.
 
 ### opencode/foco-de-escuta-stems — player com foco no instrumento destacado a partir dos stems (mix completa × foco)
 - **Início**: 2026-12-20 16:29 (UTC) · **Última atualização**: 2026-12-20 16:45 (UTC)
