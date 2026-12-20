@@ -30,7 +30,7 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 ## 🟢 Concluído recentemente
 
 ### opencode/e013-openlyrics-obs-pos-v1 — OpenLyrics + OBS em épico próprio (E-013, pós-V1); R3 à frente e dependentes replanejados
-- **Início**: 2026-12-18 00:32 (UTC) · **Última atualização**: 2026-12-20 00:34 (UTC)
+- **Início**: 2026-12-20 00:32 (UTC) · **Última atualização**: 2026-12-20 00:34 (UTC)
 - **Repositórios**: app-music (`main` local) · **Branches**: `opencode/e013-openlyrics-obs-pos-v1` (integrada e removida) · **Worktrees**: nenhum
 - **Demanda**: decisão do dono (2026-12-19): "Toda a parte de Olyrics + OBS precisaremos de um épico a parte esse épico entrará como pending ... despriorizar ... após termos a v1. O que depende destes itens precisa ser replanejado para após ... Antes destes, priorizaremos o R3 e épicos relacionados".
 - **Entregue**: `76b8bcd` — ADR-0061 aceita pelo dono e novo [E-013](docs/epics/E-013-openlyrics-holyrics-openlp-e-obs-pos-v1.md) **pending, depois da V1**. Migrados de E-006: F1.3, F4.3 e 3 itens vivos do PENDING (matriz R1-B, contêiner zip, matriz de versões Holyrics) → PENDING segue **92 abertos** (E-004 4, E-005 8, E-001 5, E-006 7, E-002 5; E-007 12, E-008 13, E-009 17, E-010 3, E-011 4, E-012 3, E-013 3; R2+ 5; gates 3). Replanejados para depois da V1: R1-D/OBS, etapa R3.3 OBS, família Projeção & FOH da E-004 F8.2; E-007–E-012 auditados sem dependência. ROADMAP (R1-B, R1-D, R3 e prioridade), epics/E-006, E-004, README, plano-mestre §5, ADR-INDEX, referências inversas em ADR-0002/0005/0010/0015/0023, PENDING, CONCLUSION e CHANGELOG atualizados. Gates documentais/ARB/l10n verdes; sem código de produção.
