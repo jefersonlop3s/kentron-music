@@ -99,7 +99,8 @@ Transversais (carregar sempre): `vies-de-plausibilidade`, `disciplina-de-validac
 | Skill | Quando ler |
 |---|---|
 | `empacotamento-rust-flutter` | ao mexer em `crate-type`, toolchain, `hook/build.dart`, ao regerar bindings, ou quando o build falhar com "Unable to find bundle for dynamic library" |
-| `higiene-de-dispositivos` | ao terminar prova em emulador/simulador e ao liberar máquina |
+| `higiene-de-dispositivos` | ao terminar prova em emulador/simulador/celular físico (desconectar adb Wi‑Fi/proxy, restaurar tela, APK regular) e ao liberar máquina |
+| `e2e-android-fisico` | ao instalar, transferir Backup/stems/áudio ou rodar `integration_test` no celular Android físico (proxy Wi‑Fi, tela/moto_freezer, `--no-uninstall`, `just_audio.play()` que não se aguarda) |
 | `lote-nao-e-sequencia` | antes de agrupar comandos dependentes num mesmo lote |
 | `toolchain-unica` | ao ver aviso de duplicata no doctor ou gate que reprova só num contexto |
 | `hinario-e-dominio-publico` | ao ingerir ficha de hinário, ao decidir se um hino pode ter letra no app e ao avaliar a camada de tradução brasileira |
@@ -108,14 +109,14 @@ Transversais (carregar sempre): `vies-de-plausibilidade`, `disciplina-de-validac
 | `teste-cego-de-audio` | ao decidir qualidade de áudio (separador, “só voz”) e antes de escolher modelo por WER/SDR |
 | `gate-vocal-e-instrumental` | quando o ASR alucinar em instrumental, janela sem PDF, e antes de cortar/mascarar a cauda |
 | `cifra-acorde-por-silaba` | ao mexer na cifra/renderer e quando o acorde aparecer fora da sílaba |
-| `separador-onnx-em-rust` | ao exportar separador de áudio para ONNX/ORT e ao lidar com a borda do chunk |
+| `separador-onnx-em-rust` | ao exportar separador de áudio para ONNX/ORT, ao lidar com a borda do chunk, e ao investigar stems fora de tempo/cache (estéreo 48 kHz precisa da mesma reamostragem; revisão no cache/mixdown) |
 | `ocr-em-digitalizacao` | quando o dado só existe em PDF escaneado (sem camada de texto) |
 | `relatorio-de-status` | quando o usuário perguntar "qual o status do projeto", "status", "como está o projeto", "progresso", ou qualquer variação |
 | `alfa-assistido-em-flutter-web` | ao planejar teste E2E de Flutter web — o canvas esconde seletores DOM; prefira `flutter test` nativo ou coordenadas de clique |
 | `ssh-no-windows` | ao configurar SSH por chave para uma VM Windows, ao depurar "Permission denied (publickey)" com a chave certa no lugar, e antes de escrever `authorized_keys` por PowerShell |
 | `guarda-de-transacao-de-ref` | ao escrever ou depurar hook `reference-transaction`; ao ver "APAGARIA a branch main" sem nada apagado; ao ver `error: task 'pack-refs' failed` |
 | `auditoria-de-seguranca` | em **toda entrega de épico** e ao mexer na ponte FFI, exportação/projeção ou segredos — as 5 categorias adaptadas à stack (local-first), com relatório em `docs/audit/` |
-| `dado-derivado-e-regeneracao` | ao regerar cifra/relatório a partir de resumo, ao transpor, e ao editar dado que deriva outro (tom → acordes, análise → ficha) |
+| `dado-derivado-e-regeneracao` | ao regerar cifra/relatório a partir de resumo, ao transpor, ao mexer em cache derivado (revisão/limpeza) e ao aplicar backup (relink idempotente) |
 | `medicao-sem-autoengano` | antes de rodar ou interpretar bench/placar: referência fora do mesmo relógio, fixture podre, agregado que esconde classe, calibração e poder estatístico |
 
 Toda lição que custou uma sessão vira skill (julgamento) ou gate (mecanismo) — skill `prosa-vira-gate`.

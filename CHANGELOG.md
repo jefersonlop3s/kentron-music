@@ -1,5 +1,12 @@
 # Changelog
 
+## [docs] Aprendizados das stems em tempo real, foco Android e prova física; skills novas/atualizadas (2026-12-21)
+
+- **insight:** `docs/insights/2026-12-21-stems-em-tempo-real-foco-android-e-prova-fisica.md` — estéreo 48 kHz fora da reamostragem (8,84% de lentidão, correlações antes/depois, revisão 3 e chave de mixdown), diagnóstico real no Motorola, relink idempotente do backup, `just_audio.play()` que só completa ao pausar/terminar e lições do harness físico (moto_freezer, proxy sem timeout de 120 s, `--no-uninstall`, merged_jni_libs, backup sem analyses).
+- **skill nova:** `.agents/skills/e2e-android-fisico/SKILL.md` — conexão adb Wi‑Fi por proxy no macOS, tela desbloqueada/timeout, `integration_test` no aparelho, transferência de Backup/stems/análises com `run-as` e fechamento (APK regular, desconectar, limpar).
+- **skill atualizadas:** `separador-onnx-em-rust` (estéreo 48 kHz/revisão/cache/limpeza de derivados), `dado-derivado-e-regeneracao` (revisão do cache derivado e relink idempotente), `higiene-de-dispositivos` (celular físico), `validacao-real-sem-mock` (estado real do aparelho antes de acusar o player); tabela de skills em `AGENTS.md`.
+- **sem mudança de código de produção**; apenas documentação e skills. `verificar_refs`, `documentation check`, `check_arb`, `verificar_l10n --tudo` e `auditoria_seguranca --entrega` verdes.
+
 ## [fix] Foco de escuta no Android não trava; restauração de backup religa o áudio ao reaplicar; 6 obras com stems transferidas ao celular (2026-12-21)
 
 - **validação no Motorola edge 50 neo (Android 16):** antes de mudar, só Ousado Amor tinha áudio e o único cache de stems era manifesto **sem revisão** (ignorado); Essência e Galileu eram cifras sem gravação — o relato de que não se ouvia stem no smartphone era real. APK debug arm64 atualizado instalado com `-r` (lastUpdateTime 05:34:07; firstInstallTime 09:03:54 preservado).

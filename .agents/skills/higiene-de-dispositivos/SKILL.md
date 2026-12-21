@@ -1,6 +1,6 @@
 ---
 name: higiene-de-dispositivos
-description: Como encerrar emulador Android e simulador iOS depois das provas, sem depender de padrão de processo enganoso e sem deixar a máquina ocupada. Cobre a verificação pelo estado real (adb devices / simctl list devices booted), o desligamento limpo (adb emu kill / simctl shutdown), a distinção entre encerrar o dispositivo e apagar o AVD, e o registro no quadro. Carregar ao terminar uma prova em dispositivo, depois de bateria de testes automatizados, ao liberar RAM/disco e ao preparar um gate que disputa CPU.
+description: Como encerrar emulador Android, simulador iOS e celular físico depois das provas, sem depender de padrão de processo enganoso e sem deixar a máquina ocupada. Cobre a verificação pelo estado real (adb devices / simctl list devices booted), o desligamento limpo (adb emu kill / simctl shutdown), a distinção entre encerrar o dispositivo e apagar o AVD, o fechamento do celular físico (adb Wi‑Fi desconectado, proxy local morto, tela/timeout restaurado, APK regular instalado) e o registro no quadro. Carregar ao terminar uma prova em dispositivo, depois de bateria de testes automatizados, ao liberar RAM/disco e ao preparar um gate que disputa CPU.
 ---
 
 # Higiene de dispositivos: encerrar depois da prova
@@ -62,9 +62,18 @@ A janela do Simulator pode ficar aberta sem dispositivo: `osascript -e 'quit app
 - **Não encerrar durante prova em andamento** (instalação, `flutter run`, captura de tela).
 - **Não transformar em gate de `pre-push`.** Decidido em 2026-11-21 com o dono do projeto: derrubar dispositivo dentro de um comando de verificação é destrutivo — quem estiver com `flutter run` perde o aparelho no meio de um push. O mecanismo é o ritual abaixo, não o hook.
 
+## Celular físico não é emulador (2026-12-21)
+
+O `adb emu kill` não vale para o Motorola; feche a prova así:
+
+1. Pause players e reinstale/abra o **APK regular** (`adb install -r`), confirmando `firstInstallTime` preservado; o app de `flutter test integration_test` é build de teste.
+2. Restaure o `screen_off_timeout` que você alongou durante a prova (ex.: `30000`); force-stop o app de teste antes de relançar o regular.
+3. `adb disconnect 127.0.0.1:<portaLocal>` e mate o PID do proxy Perl local — sem isso o `adb` fica com um dispositivo offline e o Mac ocupa uma conexão.
+4. Confirme `adb devices` vazio (o celular físico não deve ficar listado) e deixe o celular com o app regular na Biblioteca; o detalhe da conexão/prova está na skill `e2e-android-fisico`.
+
 ## Ritual
 
 1. Terminou a prova (print/log lido e registrado)? Encerre.
-2. Android: `adb -s <serial> emu kill`; iOS: `xcrun simctl shutdown all`.
+2. Android virtual: `adb -s <serial> emu kill`; iOS: `xcrun simctl shutdown all`; físico: os passos acima.
 3. Confirme com `adb devices` e `xcrun simctl list devices booted` (vazios).
 4. Registre no quadro: "Máquinas de pé" deixa de existir; se o AVD ou o simulador continuar necessário, diga onde ele está.
