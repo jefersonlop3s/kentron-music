@@ -8,6 +8,7 @@
 - **ação:** nova ponte `excluir_stems` (apaga `<biblioteca>/stems/<hash>/`) e botões **Separar stems**, **Excluir stems** e **Excluir stems e separar novamente** (com confirmação) no Estudo e na importação; ARBs pt/en/es; bindings FRB regenerados.
 - **provas:** `mir_engine` `stems_onnx` 7 e `mixdown` 6, `kentron_ffi` `excluir_stems_remove_o_cache_e_permite_separar_de_novo` e `excluir_stems_so_apaga_o_cache_da_propria_gravacao`, `mir --stems onnx` real (correlação 0,998), `flutter analyze` limpo e testes de `study_page_test`/`audio_import_page_test`/`foco_de_escuta_test`.
 - **auditoria de segurança:** `docs/audit/2026-12-21-stems-revisao-3-e-exclusao.pdf` — 0 crítico/alto/médio/baixo; N-32 informativo (mixdowns antigos ficam locais, não são servidos nem publicados).
+- **gravação inteira:** Ousado Amor (703,776 s) separado em 308,9 s; envelope RMS do mix × soma dos stems com melhor defasagem 0 ms em 10/60/300/600/680 s; cache do Mac regenerado na revisão 3 (derivados antigos removidos). APK debug arm64 refeito; instalação no Motorola pendente por depuração Wi-Fi recusada no fechamento.
 
 ## [fix] Cache de stems antigo não é mais servido: revisão do pipeline no manifesto (2026-12-20)
 
