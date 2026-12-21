@@ -105,6 +105,31 @@ void main() {
     expect(plataformaDoLink('não é url'), isNull);
   });
 
+  test('versões da mesma obra (Ao Vivo, Live, Part.) contam como a mesma obra', () {
+    final planilha = PlanilhaLida(
+      cabecalhos: _cabecalhos,
+      linhas: <List<String>>[
+        _linha(song: 'Santo', artist: 'Banda'),
+        _linha(song: 'Santo (Ao Vivo)', artist: 'Banda'),
+        _linha(song: 'Santo - Part. Ana', artist: 'Banda'),
+        _linha(song: 'Santo (Live)', artist: 'Outra Banda'),
+        _linha(song: 'Bondade (Ao Vivo)', artist: 'Banda'),
+        _linha(song: 'Já Existe - Ao Vivo', artist: 'Banda'),
+      ],
+    );
+    final plano = planejarImportacaoDoExport(
+      planilha: planilha,
+      obrasExistentes: <SongSummary>[_obra('ja-existe', 'Já Existe (Live)', artist: 'Banda')],
+    );
+    expect(plano.duplicadas, 2, reason: 'as duas versões extras de Santo/Banda');
+    expect(plano.existentes, 1, reason: 'Já Existe, cujo título na biblioteca tem outro sufixo');
+    expect(plano.novas.map((o) => o.titulo), <String>[
+      'Santo',
+      'Santo (Live)',
+      'Bondade (Ao Vivo)',
+    ]);
+  });
+
   test('planeja com mapeamento conservador, ids únicos e contadores', () {
     final planilha = PlanilhaLida(
       cabecalhos: _cabecalhos,

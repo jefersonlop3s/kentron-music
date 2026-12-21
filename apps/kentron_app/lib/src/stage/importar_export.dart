@@ -17,6 +17,7 @@ import 'package:kentron_app/src/rust/revisoes.dart';
 import 'package:kentron_app/src/stage/export_xlsx.dart';
 import 'package:kentron_app/src/stage/importar_cifra.dart'
     show idUnicoDeCifra, slugDeCifra;
+import 'package:kentron_app/src/stage/titulo_da_obra.dart';
 
 /// Um arquivo `.xlsx` escolhido para importar.
 typedef ArquivoDeExport = ({String caminho, String nome});
@@ -189,8 +190,10 @@ bool _duracaoUtil(String bruto) {
   return h > 0 || min > 0 || seg > 0;
 }
 
+/// A obra pela chave de comparação: o título **sem marca de versão** (`(Ao
+/// Vivo)`, `(Live)`, `- Part. X`; E-007 A2) e o artista.
 String _chaveDeObra(String titulo, String artista) =>
-    '${slugDeCifra(titulo)}|${slugDeCifra(artista)}';
+    '${chaveDeTitulo(titulo)}|${slugDeCifra(artista)}';
 
 /// Classifica um link pelo **host**, não pelo rótulo da coluna.
 ///
