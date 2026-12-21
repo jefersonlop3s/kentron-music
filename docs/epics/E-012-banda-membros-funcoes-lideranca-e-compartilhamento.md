@@ -20,8 +20,8 @@ Triagem de 2026-12-19: itens 46, 48 e 49 da lista do [PENDING](../PENDING.md); o
 | Fase | Entrega | Dependência | Estado |
 |---|---|---|---|
 | **B0 · Decisões do dono** | respostas aos nove pontos da ADR-0038 (incluindo quem nomeia líderes, conflito entre líderes e perfil do músico) | decisão do dono | aberto (gate) |
-| **B1 · Modelo local e escala offline** | `Membro` (nome, papéis, principal, usuário opcional), `Atribuição` (evento, música opcional, membro, papel); agenda v3 com leitura compatível; escala na tela, substituto e visão "neste culto você toca…" | B0 para regras; pode começar pelo modelo local | aberto |
-| **B2 · Compartilhar agenda** | `agenda_pacote` (gerar `.zip` do evento com manifesto); importar adiciona evento + obras faltantes com conflito que pergunta; tabela agenda × cifra × playlist | B1; ADR-0043 | aberto |
+| **B1 · Modelo local e escala offline** | `Membro` (nome, papéis, principal, usuário opcional), `Atribuição` (evento, música opcional, membro, papel); agenda v3 com leitura compatível; escala na tela, substituto e visão "neste culto você toca…" | B0 para regras; pode começar pelo modelo local | em parte (2026-12-21): escala por evento/música (`Participante` com vários papéis, `Execucao.atribuicoes`), substituto derivado, escala na tela e no pacote de agenda entregues; `Membro` global (`principal`/`usuario`) e visão "neste culto você toca…" aguardam B0 (perfil do músico) |
+| **B2 · Compartilhar agenda** | `agenda_pacote` (gerar `.zip` do evento com manifesto); importar adiciona evento + obras faltantes com conflito que pergunta; tabela agenda × cifra × playlist | B1; ADR-0043 | **entregue (2026-12-21)** — ver [CONCLUSION](../CONCLUSION.md) e [CHANGELOG](../../CHANGELOG.md) |
 | **B3 · Função, liderança plural e rede** | função em três níveis; vários líderes por área/grupo/evento; matriz de autoridade na tela; integração ao pareamento/sessão cifrada | B0–B1; E-006 (transporte, aprovação, telas) | aberto |
 
 ## Aceites
@@ -30,6 +30,11 @@ Triagem de 2026-12-19: itens 46, 48 e 49 da lista do [PENDING](../PENDING.md); o
 - **(b)** Pacote de agenda gerado/importado sem sobrescrever: conflito pergunta; obras faltantes entram; tabela agenda × cifra × playlist reflete o evento.
 - **(c)** Regras da ADR-0038 cobertas por testes negativos (quem pode o quê, conflito entre líderes, líder que não vira instrumento); liderança plural só entra com o transporte da E-006 pareado.
 - **(d)** Gates verdes e documentação de decisões do dono atualizada; nenhum papel presumido.
+
+## Entregas
+
+- **2026-12-21 · B2 — Compartilhar agenda (entregue):** `crates/kentron_ffi/src/agenda_pacote.rs` (`criar`/`conferir`/`aplicar`/`tabela`), ponte (`agenda_pacote_criar/conferir/importar`, `tabela_da_agenda`), `EventoDaAgendaPage` (tabela `# | música | tom | cifra | áudio | ouvir`, botão **Ouvir**, **Compartilhar agenda**), `ImportarAgendaPage` (prévia, conflitos de evento/obra em switches, aplicar) e **Importar agenda** na Agenda. O pacote leva um evento (ordem, versões, tons, escala/participantes) e as cifras em bundle de texto sem gravação/áudio/stems; manifesto próprio `agenda.json` (distinto do Backup); conflito pergunta (manter local × receber); obra faltante entra; gravação local válida é preservada. Provas: 11 testes Rust, 2 de integração real na ponte e 12 de tela; `flutter test` 1132 verdes (6 pulados), `cargo test -p kentron_ffi -p notation_bundle` 526 verdes (1 ignorado); auditoria `docs/audit/2026-12-21-agenda-pacote-e-tabela.pdf` (0 crítico/alto/médio/baixo; N-33/N-34 informativos; N-32 segue). **Fora:** OAuth Spotify/Deezer (só link, decisão de 2026-12-10).
+- **2026-12-21 · B1 — escala offline (em parte):** o modelo local já tinha `Participante` (nome + vários papéis), `Execucao.atribuicoes` por música, substituto derivado (`resumoDoPapelNaMusica`) e escala na tela; o pacote de agenda agora leva escala e participantes. Faltam `Membro` global (`principal`, `usuario`), a visão "neste culto você toca…" e o filtro "só as músicas em que eu toco", que dependem do perfil do músico (B0, ADR-0038).
 
 ## Encerramento
 

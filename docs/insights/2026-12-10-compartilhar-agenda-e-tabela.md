@@ -62,10 +62,8 @@ Com o pacote do evento, um membro que **nunca viu** a música recebe:
 
 ## 5. O que falta
 
-1. **`agenda_pacote`**: gerar o ZIP do evento (manifesto, cifras, links).
-2. **Importar** o pacote: adiciona evento + obras faltantes, conflito pergunta.
-3. **A tabela na tela**: colunas cifra/áudio/ouvir, com o botão por linha.
-4. **OAuth** (Spotify/Deezer) para transformar a tabela em playlist na conta.
+**Entregue em 2026-12-21 (E-012 B2):** 1. `agenda_pacote` (`criar`/`conferir`/`aplicar` em `crates/kentron_ffi/src/agenda_pacote.rs`, manifesto próprio `agenda.json`, sem áudio/stems, gravação local preservada); 2. importar o pacote (adiciona evento + obras faltantes, conflito por id de evento/obra pergunta, pacote danificado/obra recusada/faltante bloqueia) na tela **Importar agenda**; 3. a **tabela** na tela do evento (`EventoDaAgendaPage`: `# | música | tom | cifra | áudio | ouvir`, com o botão **Ouvir** já existente e **Compartilhar agenda**). Ver [CONCLUSION](../CONCLUSION.md) e [CHANGELOG](../../CHANGELOG.md); auditoria `docs/audit/2026-12-21-agenda-pacote-e-tabela.pdf` (N-33/N-34 informativos).
 
-**Fora:** mandar stems no pacote de agenda (é backup, não agenda) e reescrever a
-cifra de terceiro sem origem declarada (ADR-0012).
+**Falta:** 4. **OAuth** (Spotify/Deezer) para transformar a tabela em playlist na conta — fora do escopo; a decisão de 2026-12-10 é só link.
+
+**Fora (mantido):** mandar stems no pacote de agenda (é backup, não agenda) e reescrever a cifra de terceiro sem origem declarada (ADR-0012).
