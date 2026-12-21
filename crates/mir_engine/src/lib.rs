@@ -32,6 +32,7 @@ pub mod hash;
 pub mod identidade;
 pub mod identidade_descritor;
 pub mod invariantes;
+pub mod letra_batida;
 pub mod lyrics;
 pub mod melody;
 pub mod memoria;
