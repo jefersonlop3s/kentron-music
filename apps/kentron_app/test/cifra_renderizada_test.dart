@@ -48,6 +48,42 @@ void main() {
     );
   });
 
+  testWidgets('mostra a articulação anotada junto do acorde', (tester) async {
+    const cifra = SongDetail(
+      title: 'Teste',
+      sections: <SongSection>[
+        SongSection(
+          name: 'Refrão',
+          lines: <SongLine>[
+            SongLine(
+              text: 'quando nada tem razao',
+              chords: <ChordMark>[
+                ChordMark(position: 0, chord: 'G', articulacao: 'push'),
+                ChordMark(position: 7, chord: 'C', articulacao: 'acento'),
+                ChordMark(position: 11, chord: 'D', articulacao: 'let_ring'),
+              ],
+            ),
+          ],
+        ),
+      ],
+      core: 'teste',
+    );
+
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(body: CifraRenderizada(cifra: cifra)),
+      ),
+    );
+
+    final textos = tester.widgetList<Text>(find.byType(Text)).toList();
+    final acordes = textos
+        .where((t) => t.data?.contains('^G') ?? false)
+        .single
+        .data!;
+    expect(acordes, contains('>C'));
+    expect(acordes, contains('D<>'));
+  });
+
   testWidgets(
     'destaca o acorde ativo na coluna certa e aceita chave de linha',
     (tester) async {

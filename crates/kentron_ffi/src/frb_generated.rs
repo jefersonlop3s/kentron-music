@@ -6572,9 +6572,11 @@ impl SseDecode for crate::bridge::ChordMark {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_position = <u32>::sse_decode(deserializer);
         let mut var_chord = <String>::sse_decode(deserializer);
+        let mut var_articulacao = <Option<String>>::sse_decode(deserializer);
         return crate::bridge::ChordMark {
             position: var_position,
             chord: var_chord,
+            articulacao: var_articulacao,
         };
     }
 }
@@ -9600,6 +9602,7 @@ impl flutter_rust_bridge::IntoDart for crate::bridge::ChordMark {
         [
             self.position.into_into_dart().into_dart(),
             self.chord.into_into_dart().into_dart(),
+            self.articulacao.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -11805,6 +11808,7 @@ impl SseEncode for crate::bridge::ChordMark {
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <u32>::sse_encode(self.position, serializer);
         <String>::sse_encode(self.chord, serializer);
+        <Option<String>>::sse_encode(self.articulacao, serializer);
     }
 }
 

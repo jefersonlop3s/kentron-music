@@ -1532,10 +1532,18 @@ class ChordMark {
   /// O acorde em notação Common, como está escrito na cifra.
   final String chord;
 
-  const ChordMark({required this.position, required this.chord});
+  /// A articulação anotada no acorde — `^` (push), `>` (acento) e `<>`
+  /// (let ring) —, quando existe: `"push"`, `"acento"` ou `"let_ring"`.
+  final String? articulacao;
+
+  const ChordMark({
+    required this.position,
+    required this.chord,
+    this.articulacao,
+  });
 
   @override
-  int get hashCode => position.hashCode ^ chord.hashCode;
+  int get hashCode => position.hashCode ^ chord.hashCode ^ articulacao.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1543,7 +1551,8 @@ class ChordMark {
       other is ChordMark &&
           runtimeType == other.runtimeType &&
           position == other.position &&
-          chord == other.chord;
+          chord == other.chord &&
+          articulacao == other.articulacao;
 }
 
 /// Um compasso da partitura, em ordem.

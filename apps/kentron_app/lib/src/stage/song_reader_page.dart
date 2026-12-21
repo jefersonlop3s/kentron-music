@@ -1200,6 +1200,7 @@ class _LinhaDaCifra extends StatelessWidget {
         ChordMark(
           position: acorde.position,
           chord: nomeDoAcorde(acorde.chord, sistema, tom: tom),
+          articulacao: acorde.articulacao,
         ),
     ]);
     return Padding(
