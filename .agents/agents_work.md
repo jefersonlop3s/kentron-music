@@ -27,13 +27,6 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### opencode/stems-fix-relogio — stems em tempo real no estéreo 48k, excluir stems e separar novamente
-- **Início**: 2026-12-21 02:01 (UTC) · **Última atualização**: 2026-12-21 02:01 (UTC)
-- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/stems-fix-relogio` · **Worktrees**: nenhum
-- **Demanda**: dono: *"as stems estão lentas perto do que ocorre na mix na separação no MacOS. Provavelmente acontece com qualquer s.o. precisamos consertar em definitivo e evitar que ocorra novamente o problema"*; e *"oferecer opção de excluir stems e separar novamente, útil para regenerar stems atuais"*.
-- **Paths sob edição**: `crates/mir_engine/src/stems_onnx.rs` (fix do estéreo 48k→44,1k, revisão 3 e testes), `crates/kentron_ffi/src/bridge.rs` (+ bindings FRB), `apps/kentron_app/lib/src/stage/{foco_de_escuta.dart,audio_import_page.dart,gravacao_da_obra.dart,study_page.dart}`, ARBs pt/en/es, testes, docs.
-- **Status**: em andamento · **PRs**: nenhum.
-
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-20 02:10 (UTC)
 - **Repositórios**: app-music (`main` local) · **Branches**: `opencode/e2e-banda-5` · **Worktrees**: nenhum
@@ -50,6 +43,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: aguardando início (repasse do dono) · **PRs**: nenhum.
 
 ## 🟢 Concluído recentemente
+
+### opencode/stems-fix-relogio — stems em tempo real no estéreo 48k, excluir stems e separar novamente
+- **Início**: 2026-12-21 02:01 (UTC) · **Última atualização**: 2026-12-21 02:35 (UTC)
+- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/stems-fix-relogio` (integrada e removida) · **Worktrees**: nenhum
+- **Demanda**: dono: *"as stems estão lentas perto do que ocorre na mix na separação no MacOS. Provavelmente acontece com qualquer s.o. precisamos consertar em definitivo e evitar que ocorra novamente o problema"*; e *"oferecer opção de excluir stems e separar novamente, útil para regenerar stems atuais"*.
+- **Paths sob edição**: `crates/mir_engine/src/{stems_onnx.rs,mixdown.rs}`, `crates/kentron_ffi/src/bridge.rs` (+ bindings FRB), `apps/kentron_app/lib/src/stage/{foco_de_escuta.dart,pesos_do_separador.dart,audio_import_page.dart,study_page.dart}`, ARBs pt/en/es, testes, docs, `docs/audit/2026-12-21-stems-revisao-3-e-exclusao.{py,pdf}`.
+- **Status**: concluído · **PRs**: nenhum (push retido pelo dono).
+- **Concluído**: 2026-12-21. **Causa medida:** `preparar_audio` reamostrava só o mono; os canais `estereo` de 48 kHz iam crus ao modelo de 44,1 kHz, então as stems tocavam **8,84% mais lentas** que a mix e perdiam o final (trecho real de 9 s: correlação 0,998 no índice de 48 kHz e ~0 no tempo real). **Fix:** os dois canais passam pela reamostragem e a extração usa o comprimento original; após o fix, correlação **0,997–0,998** no tempo real. **Cache:** `REVISAO_PIPELINE = 3` (manifesto e `lerStemsDoCache` recusam revisões antigas, inclusive a 2) e a chave do mixdown inclui a revisão. **Ação:** ponte `excluir_stems` + botões **Separar stems**, **Excluir stems** e **Excluir stems e separar novamente** (com confirmação) no Estudo e na importação; refazer limpa derivados (`teclado`/`cordas`/`_presenca`). **Provas:** `mir_engine` `stems_onnx` 7 e `mixdown` 6, `kentron_ffi` 247 verdes (1 ignorado), workspace 1017 verdes (4 ignorados), `flutter analyze` limpo, Flutter 1118 verdes (6 pulados), `mir --stems onnx` real na gravação inteira de Ousado Amor (703,776 s, 308,9 s) com melhor defasagem **0 ms** em 10/60/300/600/680 s; cache do Mac regenerado na revisão 3. **Auditoria:** PDF com 0 crítico/alto/médio/baixo; N-32 informativo (mixdowns órfãos locais). **Aberto:** instalação `-r` do APK arm64 (155,5 MB) no Motorola ficou pendente porque a porta de depuração Wi-Fi recusou conexão no fechamento (dados preservados; repetir quando a depuração sem fio estiver ativa). Desktop debug reconstruído e relançado (PID 46317). Demais itens abertos seguem no PENDING (envio de stems por Wi-Fi e rótulos semânticos por LLM).
 
 ### opencode/stems-cache-revisao — cache de stems com revisão do pipeline (resposta ao dono)
 - **Início**: 2026-12-20 19:40 (UTC) · **Última atualização**: 2026-12-20 19:55 (UTC)
