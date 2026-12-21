@@ -1,5 +1,14 @@
 # Changelog
 
+## [fix] Foco de escuta no Android não trava; restauração de backup religa o áudio ao reaplicar; 6 obras com stems transferidas ao celular (2026-12-21)
+
+- **validação no Motorola edge 50 neo (Android 16):** antes de mudar, só Ousado Amor tinha áudio e o único cache de stems era manifesto **sem revisão** (ignorado); Essência e Galileu eram cifras sem gravação — o relato de que não se ouvia stem no smartphone era real. APK debug arm64 atualizado instalado com `-r` (lastUpdateTime 05:34:07; firstInstallTime 09:03:54 preservado).
+- **backup (`backup.rs::aplicar`):** religa todo `audio/<obra>/` do manifesto, não só o que foi escrito agora; reaplicar o mesmo backup com o áudio igual e `meta.json` em conflito mantém o caminho local. Teste estendido e mutação que volta ao filtro antigo reprova.
+- **player (`JustAudioEngine.tocar`):** não aguarda mais `just_audio.play()` (que completa ao pausar/terminar) — destrava `_trocandoFoco`/seletor de foco no Android e reporta erro via `FlutterError`; integração mede **3 ms** para retornar e posição 904 ms após 900 ms.
+- **6 obras geradas no Mac com stems rev3:** Essência da Adoração (400,42 s), Galileu (314,88 s), Meus Próprios Meios (292,99 s), Faz Chover (246,62 s), Tudo é teu (244,68 s), Um Lugar para 2 (284,88 s); as 3 últimas adicionadas à Biblioteca (7 obras no Mac). Backup de 1,8 GB/67 itens restaurado no celular (61 novos, 2 conflitos aplicados, 6 áudios religados, 4 obras indexadas, 0 recusadas); análises (BPM) copiadas; Biblioteca do celular com 7 obras e app aberto nela.
+- **prova física:** `seis_obras_com_stems_plataforma_test` passou com 6 obras + Ousado = **28/28 focos** no player real (Bateria, Baixo, Teclado, Voz; posições ~1196–1200 ms) e troca dos 4 focos na tela gravada em `ajustes.json`; `estudo_audio_plataforma_test` passou. Local: `cargo test --workspace` **1017 verdes (4 ignorados)**, `flutter analyze` limpo, `flutter test` **1118 verdes (6 pulados)**, clippy/fmt verdes.
+- **auditoria de segurança:** `docs/audit/2026-12-21-restauracao-idempotente-e-foco-android.pdf` — 0 crítico/alto/médio/baixo/informativo novo; N-32 permanece.
+
 ## [fix] Stems em tempo real: estéreo 48 kHz reamostrado, revisão 3 e excluir/separar novamente (2026-12-21)
 
 - **causa:** `stems_onnx::preparar_audio` reamostrava só o mono; os canais `estereo` crus eram entregues ao modelo (44,1 kHz) como se já estivessem nessa taxa — as stems tocavam **8,84% mais lentas** que a mix (48 000/44 100) e perdiam o final. Medido em trecho real de 9 s: correlação 0,998 no índice de 48 kHz e ~0 no tempo real.
