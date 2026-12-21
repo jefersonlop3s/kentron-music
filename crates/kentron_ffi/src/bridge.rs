@@ -1802,8 +1802,9 @@ pub struct CanalDeMix {
 /// loop e velocidade voltam a ser operações de um player.
 ///
 /// O resultado é **cacheado por conteúdo + ganhos** em
-/// `<base_dir>/mixdown/<chave>.wav`: mexer no mixer gera outra chave, voltar ao
-/// mesmo estado reaproveita o arquivo.
+/// `<base_dir>/mixdown/<hash do áudio>/<chave>.wav`: mexer no mixer gera outra
+/// chave, voltar ao mesmo estado reaproveita o arquivo. O diretório por gravação
+/// é o que deixa `excluir_stems` apagar os mixdowns daquela gravação (N-32).
 ///
 /// # Errors
 ///
@@ -1822,6 +1823,7 @@ pub fn mixar_stems(
     let chave = mir_engine::mixdown::chave_do_mixdown(&hash, &ganhos);
     let destino = std::path::Path::new(&base_dir)
         .join("mixdown")
+        .join(&hash)
         .join(format!("{chave}.wav"));
     if destino.is_file() {
         return Ok(destino.to_string_lossy().into_owned());
@@ -3153,13 +3155,46 @@ pub fn separar_stems(base_dir: String, caminho: String) -> Result<Stems, String>
 /// Falha ao calcular o hash do áudio ou ao remover o diretório.
 pub fn excluir_stems(base_dir: String, caminho_audio: String) -> Result<bool, String> {
     let hash = hash_do_arquivo(&caminho_audio)?;
-    let diretorio = std::path::Path::new(&base_dir).join("stems").join(&hash);
+    let base = std::path::Path::new(&base_dir);
+    // Os mixdowns derivados desses stems saem junto (N-32): `mixdown/<hash>/` é
+    // da gravação, e os arquivos soltos de `mixdown/` são do layout anterior
+    // (nenhum código os serve mais, e não dá para saber de quem eram).
+    limpar_mixdowns(base, &hash)?;
+    let diretorio = base.join("stems").join(&hash);
     if !diretorio.exists() {
         return Ok(false);
     }
     std::fs::remove_dir_all(&diretorio)
         .map_err(|erro| format!("erro ao excluir {}: {erro}", diretorio.display()))?;
     Ok(true)
+}
+
+/// Apaga os mixdowns de uma gravação (`mixdown/<hash>/`) e os `.wav`/`.wav.part`
+/// soltos de `mixdown/`, que são do layout antigo e já não são servidos.
+/// Nunca toca em diretório de outra gravação.
+fn limpar_mixdowns(base: &std::path::Path, hash: &str) -> Result<(), String> {
+    let raiz = base.join("mixdown");
+    let da_gravacao = raiz.join(hash);
+    if da_gravacao.is_dir() {
+        std::fs::remove_dir_all(&da_gravacao)
+            .map_err(|erro| format!("erro ao excluir {}: {erro}", da_gravacao.display()))?;
+    }
+    let Ok(entradas) = std::fs::read_dir(&raiz) else {
+        return Ok(());
+    };
+    for entrada in entradas.flatten() {
+        let caminho = entrada.path();
+        let antigo = caminho.is_file()
+            && caminho
+                .file_name()
+                .and_then(|n| n.to_str())
+                .is_some_and(|n| n.ends_with(".wav") || n.ends_with(".wav.part"));
+        if antigo {
+            std::fs::remove_file(&caminho)
+                .map_err(|erro| format!("erro ao excluir {}: {erro}", caminho.display()))?;
+        }
+    }
+    Ok(())
 }
 
 /// Importa um **pacote de stems** produzido no host (E-005 — o caminho para
@@ -5716,6 +5751,7 @@ mod tests {
         let scratch = Scratch::new("mixdown");
         let base = scratch.base_dir();
         let audio = audio_de_mentira(&scratch, "gravacao.wav", b"audio da gravacao");
+        let audio_do_teste = audio.clone();
         // Dois "stems" de verdade: WAVs PCM 16-bit com uma amostra só.
         let voz = scratch.path().join("voz.wav");
         let bateria = scratch.path().join("bateria.wav");
@@ -5756,6 +5792,14 @@ mod tests {
         )
         .expect("mixar");
         assert!(std::path::Path::new(&caminho).is_file());
+        let hash = mir_engine::hash::hash_arquivo(std::path::Path::new(&audio_do_teste))
+            .expect("hash do áudio");
+        assert!(
+            std::path::Path::new(&caminho)
+                .parent()
+                .is_some_and(|p| p.ends_with(std::path::Path::new("mixdown").join(&hash))),
+            "o mixdown mora em mixdown/<hash da gravação>/: {caminho}"
+        );
         let lido = mir_engine::wav::ler_arquivo(std::path::Path::new(&caminho)).expect("ler");
         for amostra in &lido.amostras {
             assert!(
@@ -8253,6 +8297,42 @@ mod tests {
         assert!(vizinho.join("guardar.wav").is_file(), "não toca vizinho");
         assert!(excluir_stems(base, "../fora-inexistente".to_owned()).is_err());
         assert!(vizinho.join("guardar.wav").is_file(), "erro não apaga nada");
+    }
+
+    #[test]
+    fn excluir_stems_apaga_os_mixdowns_da_gravacao_e_os_soltos_do_layout_antigo() {
+        let scratch = Scratch::new("excluir-mixdowns");
+        let audio = scratch.path().join("musica.wav");
+        let outro = scratch.path().join("outra.wav");
+        wav_em(&audio, 44_100);
+        wav_em(&outro, 22_050);
+        let caminho = audio.to_string_lossy().into_owned();
+        let base = scratch.base_dir();
+        let hash = mir_engine::hash::hash_arquivo(&audio).expect("hash");
+        let hash_outro = mir_engine::hash::hash_arquivo(&outro).expect("hash outro");
+        let mixdown = std::path::Path::new(&base).join("mixdown");
+        let proprio = mixdown.join(&hash);
+        let vizinho = mixdown.join(&hash_outro);
+        std::fs::create_dir_all(&proprio).expect("dir próprio");
+        std::fs::create_dir_all(&vizinho).expect("dir vizinho");
+        std::fs::write(proprio.join("a.wav"), b"x").expect("a");
+        std::fs::write(proprio.join("b.wav"), b"x").expect("b");
+        std::fs::write(vizinho.join("guardar.wav"), b"x").expect("vizinho");
+        // Layout antigo: arquivos soltos, de dono desconhecido.
+        std::fs::write(mixdown.join("antigo.wav"), b"x").expect("antigo");
+        std::fs::write(mixdown.join("meio.wav.part"), b"x").expect("part");
+        std::fs::write(mixdown.join("nota.txt"), b"x").expect("nota");
+
+        // Sem cache de stems (já excluído): ainda limpa o que sobrou de mixdown.
+        assert!(!excluir_stems(base.clone(), caminho).expect("excluir"));
+        assert!(!proprio.exists(), "mixdowns da gravação saem");
+        assert!(!mixdown.join("antigo.wav").exists(), "solto antigo sai");
+        assert!(
+            !mixdown.join("meio.wav.part").exists(),
+            "parcial antigo sai"
+        );
+        assert!(vizinho.join("guardar.wav").is_file(), "outra gravação fica");
+        assert!(mixdown.join("nota.txt").is_file(), "só .wav/.wav.part saem");
     }
 
     #[test]

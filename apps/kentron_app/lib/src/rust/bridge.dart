@@ -378,8 +378,9 @@ Future<SongSummary> renomearObra({
 /// loop e velocidade voltam a ser operações de um player.
 ///
 /// O resultado é **cacheado por conteúdo + ganhos** em
-/// `<base_dir>/mixdown/<chave>.wav`: mexer no mixer gera outra chave, voltar ao
-/// mesmo estado reaproveita o arquivo.
+/// `<base_dir>/mixdown/<hash do áudio>/<chave>.wav`: mexer no mixer gera outra
+/// chave, voltar ao mesmo estado reaproveita o arquivo. O diretório por gravação
+/// é o que deixa `excluir_stems` apagar os mixdowns daquela gravação (N-32).
 ///
 /// # Errors
 ///
