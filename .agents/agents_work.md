@@ -27,6 +27,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### opencode/agenda-pacote — E-012 B2: Compartilhar agenda (pacote .zip do evento, importar e tabela)
+- **Início**: 2026-12-21 10:02 (UTC) · **Última atualização**: 2026-12-21 10:02 (UTC)
+- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/agenda-pacote` · **Worktrees**: nenhum
+- **Demanda**: dono: *"Prossiga"* após a lista de frentes independentes; frente escolhida: E-012 B2 (offline, sem depender do dono nem de smartphone).
+- **Paths sob edição**: `crates/kentron_ffi/src/{agenda_pacote.rs,lib.rs,bridge.rs}`, bindings FRB, `apps/kentron_app/lib/src/stage/{agenda_page.dart,agenda_editor_page.dart,agenda_pacote.dart,links_de_audio.dart}`, `packages/core_l10n/lib/l10n/app_{pt,en,es}.arb`, testes, `docs/{PENDING,CONCLUSION}.md`, `CHANGELOG.md`, `docs/epics/E-012-*.md`.
+- **Status**: em andamento · **PRs**: nenhum.
+
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-20 02:10 (UTC)
 - **Repositórios**: app-music (`main` local) · **Branches**: `opencode/e2e-banda-5` · **Worktrees**: nenhum
