@@ -827,6 +827,9 @@ pub struct ChordMark {
     pub position: u32,
     /// O acorde em notação Common, como está escrito na cifra.
     pub chord: String,
+    /// A articulação anotada no acorde — `^` (push), `>` (acento) e `<>`
+    /// (let ring) —, quando existe: `"push"`, `"acento"` ou `"let_ring"`.
+    pub articulacao: Option<String>,
 }
 
 /// Uma linha da cifra: a letra e os acordes sobre ela.
@@ -4555,6 +4558,16 @@ fn detail(song: &Song) -> SongDetail {
                             .map(|placement| ChordMark {
                                 position: u32::try_from(placement.position).unwrap_or(u32::MAX),
                                 chord: placement.chord.clone(),
+                                articulacao: placement.articulacao.map(|a| {
+                                    match a {
+                                        notation_bundle::chordpro::Articulacao::Push => "push",
+                                        notation_bundle::chordpro::Articulacao::Acento => "acento",
+                                        notation_bundle::chordpro::Articulacao::LetRing => {
+                                            "let_ring"
+                                        }
+                                    }
+                                    .to_owned()
+                                }),
                             })
                             .collect(),
                     })
@@ -5235,6 +5248,29 @@ mod tests {
         assert_eq!(verse.lines[1].text, "santo");
         assert_eq!(verse.lines[1].chords[0].position, 0);
         assert_eq!(verse.lines[1].chords[0].chord, "Am");
+    }
+
+    #[test]
+    fn read_song_expoe_a_articulacao_e_a_transposicao_preserva() {
+        let cifra = "{title: Santo}\n{key: C}\n\n[Verse]\n[^C]Santo [>G]santo [Am<>]\n".to_owned();
+        let detail = read_song(cifra.clone()).expect("fixture should parse");
+        let chords = &detail.sections[0].lines[0].chords;
+        assert_eq!(chords[0].articulacao.as_deref(), Some("push"));
+        assert_eq!(chords[1].articulacao.as_deref(), Some("acento"));
+        assert_eq!(chords[2].articulacao.as_deref(), Some("let_ring"));
+        // Sem marca é `None` — nada inventado.
+        let sem_marca = read_song("{title: Santo}\n[Verse]\n[C]santo\n".to_owned())
+            .expect("fixture should parse");
+        assert_eq!(sem_marca.sections[0].lines[0].chords[0].articulacao, None);
+
+        let transposta = transpose_song(cifra, "D".to_owned()).expect("transpose should work");
+        let chords = &transposta.sections[0].lines[0].chords;
+        assert_eq!(chords[0].chord, "D");
+        assert_eq!(chords[0].articulacao.as_deref(), Some("push"));
+        assert_eq!(chords[1].chord, "A");
+        assert_eq!(chords[1].articulacao.as_deref(), Some("acento"));
+        assert_eq!(chords[2].chord, "Bm");
+        assert_eq!(chords[2].articulacao.as_deref(), Some("let_ring"));
     }
 
     #[test]

@@ -34,6 +34,18 @@ class LinhaDeAcordes {
   final List<FaixaDeAcorde?> faixas;
 }
 
+/// O texto do acorde como o músico lê, com a marca de articulação anotada
+/// (`^` push, `>` acento, `<>` let ring) — a mesma notação do ChordPro.
+String textoDoAcorde(ChordMark mark) {
+  final String? marca = mark.articulacao;
+  return switch (marca) {
+    'push' => '^${mark.chord}',
+    'acento' => '>${mark.chord}',
+    'let_ring' => '${mark.chord}<>',
+    _ => mark.chord,
+  };
+}
+
 /// Monta a linha de acordes e devolve também onde cada acorde caiu.
 ///
 /// Acorde que invadiria o anterior é empurrado para a direita (a regra do
@@ -62,9 +74,10 @@ LinhaDeAcordes montarLinhaDeAcordes(List<ChordMark> marks) {
       buffer.write(''.padRight(alvo - coluna));
     }
     final inicio = buffer.length;
-    buffer.write(mark.chord);
+    final texto = textoDoAcorde(mark);
+    buffer.write(texto);
     faixas[item.indice] = FaixaDeAcorde(inicio, buffer.length);
-    coluna = alvo + mark.chord.length;
+    coluna = alvo + texto.length;
   }
   return LinhaDeAcordes(texto: buffer.toString(), faixas: faixas);
 }

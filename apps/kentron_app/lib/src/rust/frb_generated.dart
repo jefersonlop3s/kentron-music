@@ -6465,11 +6465,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ChordMark dco_decode_chord_mark(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 2)
-      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
     return ChordMark(
       position: dco_decode_u_32(arr[0]),
       chord: dco_decode_String(arr[1]),
+      articulacao: dco_decode_opt_String(arr[2]),
     );
   }
 
@@ -8800,7 +8801,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_position = sse_decode_u_32(deserializer);
     var var_chord = sse_decode_String(deserializer);
-    return ChordMark(position: var_position, chord: var_chord);
+    var var_articulacao = sse_decode_opt_String(deserializer);
+    return ChordMark(
+      position: var_position,
+      chord: var_chord,
+      articulacao: var_articulacao,
+    );
   }
 
   @protected
@@ -11762,6 +11768,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_u_32(self.position, serializer);
     sse_encode_String(self.chord, serializer);
+    sse_encode_opt_String(self.articulacao, serializer);
   }
 
   @protected

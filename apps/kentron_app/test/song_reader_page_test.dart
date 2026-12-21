@@ -89,6 +89,25 @@ void main() {
         'C G',
       );
     });
+
+    test('mostra a articulação junto do acorde (^ push, > acento, <> let ring)', () {
+      expect(
+        chordLine(const <ChordMark>[
+          ChordMark(position: 0, chord: 'C', articulacao: 'push'),
+          ChordMark(position: 7, chord: 'G', articulacao: 'acento'),
+          ChordMark(position: 12, chord: 'Am', articulacao: 'let_ring'),
+        ]),
+        '^C     >G   Am<>',
+      );
+      // A marca ocupa coluna: o acorde seguinte não cola no anterior.
+      expect(
+        chordLine(const <ChordMark>[
+          ChordMark(position: 0, chord: 'C', articulacao: 'push'),
+          ChordMark(position: 1, chord: 'G'),
+        ]),
+        '^C G',
+      );
+    });
   });
 
   testWidgets('desenha título, seção, acorde e letra', (tester) async {

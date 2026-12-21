@@ -1,5 +1,12 @@
 # Changelog
 
+## [feat] Cifra renderizada mostra a articulação (^ push, > acento, <> let ring) — E-009 H2 (2026-12-21)
+
+- **ponte:** `ChordMark.articulacao` (`Option<String>`: `"push"`/`"acento"`/`"let_ring"`, do enum fechado do parser) em `bridge.rs`; `read_song`, `transpose_song` e `read_musicxml` o expõem por `detail`; bindings FRB 2.13.0 regenerados.
+- **render:** `textoDoAcorde`/`montarLinhaDeAcordes` (`chord_line.dart`) montam `^C`, `>C`, `C<>` com a largura da marca; `CifraRenderizada` e o Modo Palco propagam o campo (editor, Estudo, importação e leitor); a transposição preserva a marca.
+- **provas:** test Rust `read_song_expoe_a_articulacao_e_a_transposicao_preserva`; tests Dart de `chordLine` e do widget; `kentron_ffi` 259 (1 ignorado), `flutter test` 1134 (6 pulados), analyze/clippy/fmt/l10n verdes.
+- **auditoria:** `docs/audit/2026-12-21-articulacao-na-cifra.pdf` — 0 achado (DTO de saída com enum fechado; sem superfície nova).
+
 ## [fix] Fechamentos locais: mixdowns órfãos (N-32), paginação de Biblioteca/Agenda, E-011 (2026-12-21)
 
 - **N-32:** `mixdown/<hash da gravação>/<chave>.wav`; `excluir_stems` apaga os mixdowns da gravação e os soltos do layout antigo. 3 mutações reprovadas.

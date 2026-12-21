@@ -1,5 +1,16 @@
 # Conclusões · Kentron Music Hub
 
+## E-009 H2 — Articulação na cifra renderizada (2026-12-21)
+
+**Status:** 🟢 **entregue (recorte de H2, offline).** A cifra guardava a articulação (`^` push, `>` acento, `<>` let ring) e a perdia ao desenhar: o renderer não recebia nem mostrava a marca.
+
+**O que entrou:**
+- **Ponte:** `ChordMark.articulacao: Option<String>` em `crates/kentron_ffi/src/bridge.rs`, mapeado do enum fechado do parser (`Articulacao::{Push,Acento,LetRing}`) para `"push"`, `"acento"` e `"let_ring"` (ou `None`); vale para `read_song`, `transpose_song` e `read_musicxml` (todos por `detail`). Bindings FRB 2.13.0 regenerados (`ChordMark.articulacao` opcional; os 50 usos anteriores compilam sem mudança).
+- **Renderização:** `textoDoAcorde`/`montarLinhaDeAcordes` (`chord_line.dart`) escrevem o acorde com a marca (`^C`, `>C`, `C<>`) e medem a largura para o próximo acorde não colar nem sobrepor; `CifraRenderizada` (leitor/Estudo/importação/editor) e o Modo Palco (`song_reader_page.dart`) propagam `articulacao`.
+- **Provas:** teste Rust `read_song_expoe_a_articulacao_e_a_transposicao_preserva` (as três marcas, `None` sem marca e preservação ao transpor `^C` → `^D`, `>G` → `>A`, `Am<>` → `Bm<>`); testes Dart de `chordLine` (marca e não-colisão) e do widget `CifraRenderizada`; `cargo test -p kentron_ffi` **259 verdes (1 ignorado)**, `flutter test` **1134 verdes (6 pulados)**, `flutter analyze`/clippy/fmt limpos e `verificar_l10n` sem achado nos arquivos alterados.
+- **Auditoria de segurança:** `docs/audit/2026-12-21-articulacao-na-cifra.pdf` — **0 achado** em todas as severidades; o campo é DTO de saída com valor de enum fechado, a UI só insere constantes e não há nova superfície de I/O, permissão ou segredo.
+- **Limite:** a cifra **gerada pela análise** (`sheet::montar`) não tem articulação (não há marca na análise); a marca aparece quando existe no ChordPro lido (arquivo, edição ou colagem). Os demais itens de H2 seguem abertos (limiar da terça, `Am` × A maior, tensão, duração na cifra, cores e restrição por acorde).
+
 
 ## Fechamentos locais: N-32, N-14/N-15, tabela da E-011 e paginação (2026-12-21)
 
