@@ -27,6 +27,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### opencode/e009-harmonia — E-009 H1/H2: fidelidade da cifra (articulação na cifra renderizada e recortes de baixo/harmonia)
+- **Início**: 2026-12-21 14:58 (UTC) · **Última atualização**: 2026-12-21 14:58 (UTC)
+- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/e009-harmonia` · **Worktrees**: nenhum
+- **Demanda**: dono: *"Prossiga com as próximas frentes"* e depois *"Estes itens [3–5] vou endereçar ao Claude Code"* — item 2 escolhido: E-009 H1/H2 (baixo, harmonia e notação). Ficam com o Claude Code: E-001/E-005 (letra na batida), E-007 A2/B2, N-32, N-14/N-15, paginação Biblioteca/Agenda e docs da E-011.
+- **Paths sob edição**: `crates/mir_engine/src/{baixo.rs,chords.rs,sheet.rs,lib.rs,report.rs}`, `crates/kentron_ffi/src/bridge.rs` (DTOs da cifra e análise), bindings FRB, `apps/kentron_app/lib/src/stage/{chord_line.dart,cifra_renderizada.dart,song_reader_page.dart}` e telas de análise/estudo se preciso, testes, `docs/{PENDING,CONCLUSION}.md`, `CHANGELOG.md`, `docs/epics/E-009-*.md`, auditoria.
+- **Status**: em andamento · **PRs**: nenhum.
+
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-20 02:10 (UTC)
 - **Repositórios**: app-music (`main` local) · **Branches**: `opencode/e2e-banda-5` · **Worktrees**: nenhum
