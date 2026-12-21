@@ -27,13 +27,6 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### opencode/agenda-pacote — E-012 B2: Compartilhar agenda (pacote .zip do evento, importar e tabela)
-- **Início**: 2026-12-21 10:02 (UTC) · **Última atualização**: 2026-12-21 10:02 (UTC)
-- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/agenda-pacote` · **Worktrees**: nenhum
-- **Demanda**: dono: *"Prossiga"* após a lista de frentes independentes; frente escolhida: E-012 B2 (offline, sem depender do dono nem de smartphone).
-- **Paths sob edição**: `crates/kentron_ffi/src/{agenda_pacote.rs,lib.rs,bridge.rs}`, bindings FRB, `apps/kentron_app/lib/src/stage/{agenda_page.dart,agenda_editor_page.dart,agenda_pacote.dart,links_de_audio.dart}`, `packages/core_l10n/lib/l10n/app_{pt,en,es}.arb`, testes, `docs/{PENDING,CONCLUSION}.md`, `CHANGELOG.md`, `docs/epics/E-012-*.md`.
-- **Status**: em andamento · **PRs**: nenhum.
-
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-20 02:10 (UTC)
 - **Repositórios**: app-music (`main` local) · **Branches**: `opencode/e2e-banda-5` · **Worktrees**: nenhum
@@ -50,6 +43,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: aguardando início (repasse do dono) · **PRs**: nenhum.
 
 ## 🟢 Concluído recentemente
+
+### opencode/agenda-pacote — E-012 B2: Compartilhar agenda (pacote .zip do evento, importar e tabela)
+- **Início**: 2026-12-21 10:02 (UTC) · **Última atualização**: 2026-12-21 10:31 (UTC)
+- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/agenda-pacote` (integrada e removida) · **Worktrees**: nenhum
+- **Demanda**: dono: *"Prossiga"* após a lista de frentes independentes; frente escolhida: E-012 B2 (offline, sem depender do dono nem de smartphone).
+- **Paths sob edição**: `crates/kentron_ffi/src/{agenda_pacote.rs,lib.rs,bridge.rs,backup.rs}`, `crates/notation_bundle/src/bundle.rs`, bindings FRB, `apps/kentron_app/lib/src/stage/{agenda_page.dart,agenda_pacote_arquivo.dart,evento_da_agenda_page.dart,importar_agenda_page.dart}`, `packages/core_l10n/lib/l10n/app_{pt,en,es}.arb`, testes, `docs/{PENDING,CONCLUSION,ROADMAP}.md`, `CHANGELOG.md`, `docs/epics/E-012-*.md`, `docs/insights/2026-12-10-compartilhar-agenda-e-tabela.md`, `docs/audit/2026-12-21-agenda-pacote-e-tabela.{py,pdf}`, `.agents/agents_work.md`.
+- **Status**: concluído · **PRs**: nenhum (push aguarda autorização do dono; `origin/main` em b080c837).
+- **Concluído**: 2026-12-21. **Entregue:** E-012 B2 (offline) — `crates/kentron_ffi/src/agenda_pacote.rs` (`criar`/`conferir`/`aplicar`/`tabela`) com manifesto próprio `agenda.json` (distinto do Backup; um backup não é aceito como agenda e vice-versa), pacote do evento com ordem/versões/tons/escala/participantes e cifras em bundle de texto **sem gravação/áudio/stems** (links do metadado); importação confere sem escrever (formato/esquema, `id_de_arquivo`, `caminho_seguro` + prefixo `cifras/<id>/`, sha256/tamanho 64/256 MiB, `load_bundle`), adiciona evento e obras faltantes e só troca conflito com `evento:<id>`/`obra:<id>` explícitos (padrão manter local), preserva a gravação local válida e valida o evento contra a biblioteca resultante antes de escrever; pacote corrompido/obra recusada/faltante bloqueia e nada é escrito. Ponte `agenda_pacote_criar/conferir/importar` e `tabela_da_agenda` + DTOs/`EstadoDoEventoAgenda`, bindings FRB 2.13.0 regenerados; `Versao::sem_gravacao` no `notation_bundle`. Tela: `EventoDaAgendaPage` (tabela `# | música | tom | cifra | áudio | ouvir` com **Ouvir** por link exato/busca, **Abrir no Modo Palco**, **Editar**, **Compartilhar agenda** — diálogo no desktop, `exports/` + folha no celular), `ImportarAgendaPage` (prévia, conflitos em switches, aplicar) e **Importar agenda** na Agenda; ARBs pt/en/es. **Provas:** `agenda_pacote` 11 testes, 2 testes reais em `bridge_test.dart`, 12 de tela novos/ajustados; `cargo test -p kentron_ffi -p notation_bundle` 526 verdes (1 ignorado); `flutter test` 1132 verdes (6 pulados); `scripts/ci-local.sh` **rc=0**; `check_arb`/`verificar_l10n`/`verificar_refs`/auditoria `--entrega` verdes. **Auditoria:** `docs/audit/2026-12-21-agenda-pacote-e-tabela.pdf` — 0 crítico/alto/médio/baixo; **N-33** (cifras no pacote sem `pode_publicar` — decisão do dono, como o Backup) e **N-34** (destino da exportação, como `backup_criar`) informativos; N-32 segue. **Aberto:** OAuth Spotify/Deezer (fora); B1 restante (`Membro` global/principal/usuário/visão "você toca"), B0 e B3 do épico. Commits `b58125f2`, `a328c19a`, `255e8ca6` + este quadro.
 
 ### agente/s2-medicao-mac-workspace — S2: medição física Mac × workspace (Linux, contêiner Proxmox)
 - **Início**: 2026-12-21 08:25 (UTC) · **Última atualização**: 2026-12-21 10:05 (UTC)
