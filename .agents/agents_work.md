@@ -27,6 +27,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### opencode/aprendizado-skills-2026-12-21 — documentar aprendizados, criar/atualizar skills e publicar
+- **Início**: 2026-12-21 08:55 (UTC) · **Última atualização**: 2026-12-21 08:55 (UTC)
+- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/aprendizado-skills-2026-12-21` · **Worktrees**: nenhum
+- **Demanda**: dono: *"Documente o aprendizado, verifique se necessita de novas skills ou atualização de existentes. Após, faça commits se preciso e realize o push"*.
+- **Paths sob edição**: `docs/insights/2026-12-21-*.md`, `.agents/skills/{separador-onnx-em-rust,dado-derivado-e-regeneracao,higiene-de-dispositivos}/SKILL.md`, nova `.agents/skills/<nova>/SKILL.md`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`, `.agents/agents_work.md`.
+- **Status**: em andamento · **PRs**: nenhum.
+
 ### agente/s2-medicao-mac-workspace — S2: medição física Mac × workspace (Linux, contêiner Proxmox)
 - **Início**: 2026-12-21 08:25 (UTC) · **Última atualização**: 2026-12-21 08:25 (UTC)
 - **Repositórios**: app-music
