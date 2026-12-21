@@ -1,5 +1,11 @@
 # Changelog
 
+## [fix] Fechamentos locais: mixdowns órfãos (N-32), paginação de Biblioteca/Agenda, E-011 (2026-12-21)
+
+- **N-32:** `mixdown/<hash da gravação>/<chave>.wav`; `excluir_stems` apaga os mixdowns da gravação e os soltos do layout antigo. 3 mutações reprovadas.
+- **paginação:** 25 itens por página na Biblioteca (celular e tabela) e na Agenda, rodapé só quando passa disso; `paginaDeTotal` nos 3 ARBs. O teste achou e fechou um estouro de 171 px no rodapé.
+- **docs:** N-14/N-15 reconferidos (N-15 fechado; N-14 residual aceito); tabela da E-011 corrige C1 para fechada.
+
 ## [feat] Compartilhar agenda: pacote .zip do evento, importação com conflito e tabela agenda × cifra × playlist (2026-12-21)
 
 - **núcleo (`crates/kentron_ffi/src/agenda_pacote.rs`):** `criar` gera o pacote de **um evento** com manifesto próprio `agenda.json` (`formato: kentron-agenda`, esquema 1; distinto do `manifest.json` do Backup): evento (ordem, versões, tons do culto, escala/participantes) + cifras em bundle de texto (sem gravação; links `audio_*` no metadado), sem áudio/stems. `conferir` valida sem escrever (formato/esquema, `id_de_arquivo`, `caminho_seguro` + prefixo `cifras/<id>/`, sha256/tamanho, 64 MiB/arquivo e 256 MiB no total, `load_bundle`) e classifica evento/obras (novo/igual/conflito/recusada/faltante). `aplicar` só roda com `pode_aplicar`, adiciona evento e obras faltantes, troca conflito apenas com `evento:<id>`/`obra:<id>` explícitos em `substituir` (padrão manter local), preserva a gravação local válida na substituição e valida o evento contra a biblioteca resultante antes de escrever. `tabela` monta as linhas do evento (tom, cifra, gravação, links).

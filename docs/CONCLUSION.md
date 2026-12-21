@@ -1,5 +1,20 @@
 # Conclusões · Kentron Music Hub
 
+
+## Fechamentos locais: N-32, N-14/N-15, tabela da E-011 e paginação (2026-12-21)
+
+**Status:** 🟢 **quatro pontos fechados, dois só reconferidos.** Pedido do dono: os itens locais do roteiro, com testes e correção na mesma rodada.
+
+**N-32.** Mixdown em `mixdown/<hash da gravação>/`; `excluir_stems` apaga a pasta da gravação e os `.wav`/`.wav.part` soltos do layout antigo. Teste novo com vizinho e arquivo alheio preservados; **3 mutações reprovadas** (sem limpar; apagar `mixdown/` inteiro; sem varrer os soltos).
+
+**N-14/N-15.** Reconferidos no código: o N-15 já estava fechado (`nome_para_convite`) e o N-14 já estreitado (`desenha_em_branco`, junções); `cargo test -p band_link` verde (71 + 43 + integração). O N-14 segue como residual aceito (lista aberta por natureza); N-13 e N-4 dependem de oito aparelhos e ponto de acesso, não são código local.
+
+**E-011.** A tabela listava a C1 como aberta; ela fechou em 2026-12-20. Corrigido o épico (fase, resultado e aceite *a*).
+
+**Paginação.** Biblioteca e Agenda: 25 por página, rodapé só quando passa disso; 8 testes novos. **Bug achado pelo próprio teste:** o rodapé estourava 171 px à direita em 390 dp; corrigido (botões de ícone e rótulo flexível). 2 mutações reprovadas.
+
+**Não coberto:** a revisão nativa do texto "Página X de Y" (pt/en/es) é de revisor humano.
+
 ## Compartilhar agenda: pacote do evento, importação com conflito e tabela agenda × cifra × playlist (2026-12-21)
 
 **Status:** 🟢 **E-012 B2 entregue (offline, sem depender do dono nem de aparelho físico).** A decisão do dono de 2026-12-10 — *"O compartilhar agenda compartilha a nossa cifra, a agenda — e com isso temos a playlist de tabela"* — saiu do papel: o **Compartilhar agenda** é distinto do Backup (ADR-0034) e leva **um evento** para a banda; a tabela do evento virou a playlist do que será executado.
