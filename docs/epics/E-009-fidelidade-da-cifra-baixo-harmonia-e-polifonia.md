@@ -20,7 +20,7 @@ Triagem de 2026-12-19: itens 5, 7, 12, 22, 67, 84, 139, 140, 141, 142, 144, 156,
 | Fase | Entrega | Dependência | Estado |
 |---|---|---|---|
 | **H1 · Baixo** | aumentar a leitura do baixo nos trechos hoje abstidos (39,7%); régua de energia separando tonal de bumbo; módulo do baixista (linha, não acorde) | E-005/ponte (entregue); ADR-0014; amostra do repertório | aberto |
-| **H2 · Harmonia e notação** | limiar da terça reconferido; `Am` × A maior; inversões; notação de tensão; duração na cifra; articulação na cifra renderizada; extensão por evidência/cores (F4 residual); restrição por acorde dos 25,3% | H1 para inversão/baixo; ADR-0030/0042 | aberto |
+| **H2 · Harmonia e notação** | limiar da terça reconferido; `Am` × A maior; inversões; notação de tensão; duração na cifra; articulação na cifra renderizada; extensão por evidência/cores (F4 residual); restrição por acorde dos 25,3% | H1 para inversão/baixo; ADR-0030/0042 | em parte (2026-12-21): articulação na cifra renderizada entregue; restam limiar da terça, `Am` × A, tensão, duração, cores e restrição por acorde |
 | **H3 · Polifonia, partitura e tablatura** | gabarito de notas em performance real/mix; calibração por nota; F0 em mixagem real; tablatura de solo | ADR-0041, material/gabarito do dono; separação/timbre (E-002) para tablatura | aberto |
 
 ## Aceites
@@ -29,6 +29,10 @@ Triagem de 2026-12-19: itens 5, 7, 12, 22, 67, 84, 139, 140, 141, 142, 144, 156,
 - **(b)** Onde o sinal não separa, o motor continua abstendo e o limite fica registrado; nenhum limiar é ajustado sem conjunto de validação.
 - **(c)** A cifra mostra duração/articulação sem inventar acorde; o baixo tem cobertura medida e o módulo do baixista respeita o compasso da grade vigente.
 - **(d)** Testes Rust/Flutter verdes, `flutter analyze` limpo e gates documentais verdes.
+
+## Entregas
+
+- **2026-12-21 · H2 (em parte) — articulação na cifra renderizada:** `ChordMark.articulacao` (`"push"`, `"acento"`, `"let_ring"`) na ponte (`detail`, leitura/transposição/MusicXML); `chordLine`/`montarLinhaDeAcordes` escrevem `^C`/`>C`/`C<>` e `CifraRenderizada`/Modo Palco propagam (editor, Estudo, importação e leitor); transposição preserva. Testes Rust (`read_song_expoe_a_articulacao_e_a_transposicao_preserva`) e Dart (`chordLine`, widget); auditoria `docs/audit/2026-12-21-articulacao-na-cifra.pdf` (0 achados). O restante de H2 (limiar da terça, `Am` × A, tensão, duração na cifra, cores e restrição por acorde) segue aberto.
 
 ## Encerramento
 

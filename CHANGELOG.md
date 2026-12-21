@@ -1,5 +1,12 @@
 # Changelog
 
+## [feat] Cifra renderizada mostra a articulação (^ push, > acento, <> let ring) — E-009 H2 (2026-12-21)
+
+- **ponte:** `ChordMark.articulacao` (`Option<String>`: `"push"`/`"acento"`/`"let_ring"`, do enum fechado do parser) em `bridge.rs`; `read_song`, `transpose_song` e `read_musicxml` o expõem por `detail`; bindings FRB 2.13.0 regenerados.
+- **render:** `textoDoAcorde`/`montarLinhaDeAcordes` (`chord_line.dart`) montam `^C`, `>C`, `C<>` com a largura da marca; `CifraRenderizada` e o Modo Palco propagam o campo (editor, Estudo, importação e leitor); a transposição preserva a marca.
+- **provas:** test Rust `read_song_expoe_a_articulacao_e_a_transposicao_preserva`; tests Dart de `chordLine` e do widget; `kentron_ffi` 259 (1 ignorado), `flutter test` 1134 (6 pulados), analyze/clippy/fmt/l10n verdes.
+- **auditoria:** `docs/audit/2026-12-21-articulacao-na-cifra.pdf` — 0 achado (DTO de saída com enum fechado; sem superfície nova).
+
 ## [feat] Compartilhar agenda: pacote .zip do evento, importação com conflito e tabela agenda × cifra × playlist (2026-12-21)
 
 - **núcleo (`crates/kentron_ffi/src/agenda_pacote.rs`):** `criar` gera o pacote de **um evento** com manifesto próprio `agenda.json` (`formato: kentron-agenda`, esquema 1; distinto do `manifest.json` do Backup): evento (ordem, versões, tons do culto, escala/participantes) + cifras em bundle de texto (sem gravação; links `audio_*` no metadado), sem áudio/stems. `conferir` valida sem escrever (formato/esquema, `id_de_arquivo`, `caminho_seguro` + prefixo `cifras/<id>/`, sha256/tamanho, 64 MiB/arquivo e 256 MiB no total, `load_bundle`) e classifica evento/obras (novo/igual/conflito/recusada/faltante). `aplicar` só roda com `pode_aplicar`, adiciona evento e obras faltantes, troca conflito apenas com `evento:<id>`/`obra:<id>` explícitos em `substituir` (padrão manter local), preserva a gravação local válida na substituição e valida o evento contra a biblioteca resultante antes de escrever. `tabela` monta as linhas do evento (tom, cifra, gravação, links).
