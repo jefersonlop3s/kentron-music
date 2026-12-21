@@ -1945,5 +1945,84 @@
     "placeholders": {
       "n": {"type": "String"}
     }
-  }
+  },
+  "agendaImportPackage": "Import schedule",
+  "agendaImportChooseFailed": "Could not choose the package.",
+  "agendaImportCheckFailed": "Could not check the schedule package.",
+  "agendaImportSummary": "{novas} new work(s) · {iguais} same · {conflitos} conflict(s)",
+  "@agendaImportSummary": {
+    "placeholders": {
+      "novas": {"type": "int"}, "iguais": {"type": "int"}, "conflitos": {"type": "int"}
+    }
+  },
+  "agendaImportEventNew": "New event",
+  "agendaImportEventSame": "Event already the same",
+  "agendaImportEventConflict": "Event conflict",
+  "agendaImportCorrupted": "Damaged package: {n} file(s) do not match. Nothing will be imported.",
+  "@agendaImportCorrupted": {
+    "placeholders": {
+      "n": {"type": "int"}
+    }
+  },
+  "agendaImportRefused": "Works the app cannot open: {obras}",
+  "@agendaImportRefused": {
+    "placeholders": {
+      "obras": {"type": "String"}
+    }
+  },
+  "agendaImportMissing": "Works missing from both the package and the library: {obras}",
+  "@agendaImportMissing": {
+    "placeholders": {
+      "obras": {"type": "String"}
+    }
+  },
+  "agendaImportConflictsTitle": "Conflicts — choose what stays",
+  "agendaImportConflictEvent": "Received event",
+  "agendaConflictKeepLocal": "Keep local",
+  "agendaConflictReplace": "Replace with the received version",
+  "agendaImportAction": "Import",
+  "agendaImporting": "Importing…",
+  "agendaImportFailed": "Could not import the schedule.",
+  "agendaImportEventDone": "Event imported.",
+  "agendaImportEventKept": "Event kept (local stays).",
+  "agendaImportEventSameDone": "Event was already the same.",
+  "agendaImportWorksWritten": "{n} work(s) imported.",
+  "@agendaImportWorksWritten": {
+    "placeholders": {
+      "n": {"type": "int"}
+    }
+  },
+  "agendaImportWorksKept": "{n} work(s) kept (local stays).",
+  "@agendaImportWorksKept": {
+    "placeholders": {
+      "n": {"type": "int"}
+    }
+  },
+  "agendaImportWorksSame": "{n} work(s) already the same.",
+  "@agendaImportWorksSame": {
+    "placeholders": {
+      "n": {"type": "int"}
+    }
+  },
+  "agendaSharePackage": "Share schedule",
+  "agendaShareDone": "Schedule shared: {caminho}",
+  "@agendaShareDone": {
+    "placeholders": {
+      "caminho": {"type": "String"}
+    }
+  },
+  "agendaShareFailed": "Could not share the schedule.",
+  "agendaTableTitle": "What will be played",
+  "agendaTableLoadFailed": "Could not load the event table.",
+  "agendaColNumero": "#",
+  "agendaColMusica": "Song",
+  "agendaColTom": "Key",
+  "agendaColCifra": "Chord chart",
+  "agendaColAudio": "Audio",
+  "agendaColOuvir": "Listen",
+  "agendaAudioGravacao": "recording",
+  "agendaAudioLink": "link",
+  "agendaAudioNone": "—",
+  "agendaCifraPresent": "chart present",
+  "agendaCifraMissing": "chart missing"
 }

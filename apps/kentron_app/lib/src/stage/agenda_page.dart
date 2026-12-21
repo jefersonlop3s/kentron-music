@@ -4,8 +4,11 @@ import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/agenda_editor_page.dart';
 import 'package:kentron_app/src/stage/agenda_ics_export.dart';
+import 'package:kentron_app/src/stage/agenda_pacote_arquivo.dart';
 import 'package:kentron_app/src/stage/ensaio_page.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
+import 'package:kentron_app/src/stage/evento_da_agenda_page.dart';
+import 'package:kentron_app/src/stage/importar_agenda_page.dart';
 import 'package:kentron_app/src/stage/menu_principal.dart';
 import 'package:kentron_app/src/stage/library_page.dart';
 import 'package:kentron_app/src/stage/sessao_de_palco.dart';
@@ -96,6 +99,12 @@ class AgendaPage extends StatefulWidget {
     this.relogio = agora,
     this.gerarIcs = gerarIcsDoNucleo,
     this.salvarIcs = salvarIcsPadrao,
+    this.carregarTabela = tabelaDaAgendaDoNucleo,
+    this.gerarPacote = gerarPacoteDaAgendaNoNucleo,
+    this.salvarPacote = salvarPacotePadrao,
+    this.abrirPacote = abrirPacotePadrao,
+    this.conferirPacote = conferirPacoteDaAgendaNoNucleo,
+    this.aplicarPacote = aplicarPacoteDaAgendaNoNucleo,
   });
 
   /// De onde vem a agenda. Default: núcleo Rust.
@@ -123,6 +132,15 @@ class AgendaPage extends StatefulWidget {
   /// para o teste da tela não tocar em FFI nem abrir diálogo do sistema.
   final Future<String> Function(String baseDir) gerarIcs;
   final SalvarIcs salvarIcs;
+
+  /// A tabela do evento (E-012 B2), o pacote "Compartilhar agenda" e a
+  /// importação de pacote. Injetáveis pelo mesmo motivo do `.ics`.
+  final CarregarTabelaDaAgenda carregarTabela;
+  final GerarPacoteDaAgenda gerarPacote;
+  final SalvarPacoteAgenda salvarPacote;
+  final Future<String?> Function() abrirPacote;
+  final ConferirPacoteAgenda conferirPacote;
+  final AplicarPacoteAgenda aplicarPacote;
 
   @override
   State<AgendaPage> createState() => _AgendaPageState();
@@ -166,20 +184,60 @@ class _AgendaPageState extends State<AgendaPage> {
     }
   }
 
-  /// Abre o setlist do evento no Modo Palco, na ordem da agenda.
-  ///
-  /// Os ids vêm do núcleo e são repassados como estão: o leitor não adivinha
-  /// identificador por título. Evento sem música não abre nada.
-  void _abrirNoPalco(EventoAgenda evento) {
-    final ids = evento.execucoes
-        .map((ExecucaoAgenda execucao) => execucao.songId)
-        .toList(growable: false);
-    if (ids.isEmpty) return;
-    final List<String?> tons = tonsDasExecucoes(evento.execucoes);
-    Navigator.of(context).push(
+  /// Abre a **tabela** do evento: a ordem do culto, tom, cifra, áudio e o botão
+  /// "Ouvir", com o palco e o "Compartilhar agenda" ali. Ao voltar (edição,
+  /// importação), a lista recarrega do núcleo.
+  Future<void> _abrirEvento(EventoAgenda evento) async {
+    await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => widget.abrirSetlist(ids, _diretorio, tons),
+        builder: (_) => EventoDaAgendaPage(
+          evento: evento,
+          diretorioBase: _diretorio,
+          carregarTabela: widget.carregarTabela,
+          abrirSetlist: widget.abrirSetlist,
+          abrirEditor: widget.abrirEditor,
+          gerarPacote: widget.gerarPacote,
+          salvarPacote: widget.salvarPacote,
+          relogio: widget.relogio,
+        ),
       ),
+    );
+    if (mounted) await _recarregar();
+  }
+
+  /// Escolhe um pacote `.zip` e abre a conferência/importação. Cancelar o
+  /// seletor não é erro; a importação aplicada recarrega a agenda e diz o que
+  /// entrou.
+  Future<void> _importar() async {
+    final l10n = CoreL10n.of(context);
+    final mensageiro = ScaffoldMessenger.of(context);
+    String? caminho;
+    try {
+      caminho = await widget.abrirPacote();
+    } on Object catch (erro) {
+      if (!mounted) return;
+      mensageiro.showSnackBar(
+        SnackBar(content: Text('${l10n.agendaImportChooseFailed} $erro')),
+      );
+      return;
+    }
+    if (caminho == null || !mounted) return;
+    final resultado = await Navigator.of(context)
+        .push<ResultadoDaImportacaoDaAgenda>(
+          MaterialPageRoute<ResultadoDaImportacaoDaAgenda>(
+            builder: (_) => ImportarAgendaPage(
+              arquivo: caminho!,
+              diretorioBase: _diretorio,
+              conferir: widget.conferirPacote,
+              aplicar: widget.aplicarPacote,
+            ),
+          ),
+        );
+    if (resultado == null || !mounted) return;
+    await _recarregar();
+    if (!mounted) return;
+    mensageiro.showSnackBar(
+      SnackBar(content: Text(mensagemDaImportacao(l10n, resultado))),
     );
   }
 
@@ -282,6 +340,12 @@ class _AgendaPageState extends State<AgendaPage> {
         subtitle: l10n.navAgenda,
         actions: <Widget>[
           IconButton(
+            key: const Key('agenda-importar'),
+            tooltip: l10n.agendaImportPackage,
+            onPressed: _importar,
+            icon: const Icon(Icons.file_open_outlined, size: 20),
+          ),
+          IconButton(
             tooltip: l10n.navEnsaio,
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
@@ -355,7 +419,7 @@ class _AgendaPageState extends State<AgendaPage> {
         itemBuilder: (context, indice) => _EventoDaAgenda(
           evento: _eventos[indice],
           l10n: l10n,
-          onAbrir: _abrirNoPalco,
+          onAbrir: _abrirEvento,
           onEditar: () => _abrirEditor(_eventos[indice]),
         ),
       ),

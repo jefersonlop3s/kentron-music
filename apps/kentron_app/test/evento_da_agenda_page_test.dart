@@ -1,0 +1,311 @@
+import 'package:core_l10n/core_l10n.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kentron_app/src/rust/bridge.dart';
+import 'package:kentron_app/src/stage/evento_da_agenda_page.dart';
+import 'package:material_ui/material_ui.dart';
+
+const _evento = EventoAgenda(
+  id: 'culto-1',
+  nome: 'Culto da manhã',
+  data: '2026-11-22',
+  tipo: 'culto',
+  execucoes: <ExecucaoAgenda>[
+    ExecucaoAgenda(
+      songId: 'santo',
+      titulo: 'Santo',
+      tom: 'D',
+      atribuicoes: <AtribuicaoAgenda>[],
+    ),
+    ExecucaoAgenda(
+      songId: 'hino-3',
+      titulo: 'Hino 3',
+      versao: 'versão do coral',
+      tom: 'E',
+      atribuicoes: <AtribuicaoAgenda>[],
+    ),
+    ExecucaoAgenda(
+      songId: 'nada',
+      titulo: 'Nada Mais',
+      atribuicoes: <AtribuicaoAgenda>[],
+    ),
+  ],
+  participantes: <ParticipanteAgenda>[
+    ParticipanteAgenda(nome: 'Ana', papeis: <String>['voz']),
+  ],
+  core: 'falso 0.0.0',
+);
+
+const _tabela = TabelaDaAgenda(
+  eventoId: 'culto-1',
+  eventoNome: 'Culto da manhã',
+  data: '2026-11-22',
+  tipo: 'culto',
+  linhas: <LinhaDaTabelaAgenda>[
+    LinhaDaTabelaAgenda(
+      indice: 1,
+      songId: 'santo',
+      titulo: 'Santo',
+      artista: 'Artista',
+      tom: 'D',
+      tomOriginal: 'G',
+      temCifra: true,
+      temGravacao: true,
+      links: LinksDaObra(spotify: 'https://open.spotify.com/track/1'),
+    ),
+    LinhaDaTabelaAgenda(
+      indice: 2,
+      songId: 'hino-3',
+      titulo: 'Hino 3',
+      versao: 'versão do coral',
+      tom: 'E',
+      tomOriginal: 'C',
+      temCifra: true,
+      temGravacao: false,
+      links: LinksDaObra(youtube: 'https://youtu.be/abc'),
+    ),
+    LinhaDaTabelaAgenda(
+      indice: 3,
+      songId: 'nada',
+      titulo: 'Nada Mais',
+      temCifra: false,
+      temGravacao: false,
+      links: LinksDaObra(),
+    ),
+  ],
+  core: 'falso 0.0.0',
+);
+
+Widget _montar(Widget filho) => MaterialApp(
+  locale: const Locale('en'),
+  localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+    CoreL10n.delegate,
+    ...GlobalMaterialLocalizations.delegates,
+  ],
+  supportedLocales: CoreL10n.supportedLocales,
+  home: filho,
+);
+
+void main() {
+  testWidgets('mostra a tabela: tom, cifra, áudio e o botão de ouvir', (
+    tester,
+  ) async {
+    String? basePedida;
+    String? eventoPedido;
+    await tester.pumpWidget(
+      _montar(
+        EventoDaAgendaPage(
+          evento: _evento,
+          diretorioBase: '/tmp/biblioteca',
+          carregarTabela:
+              ({required String baseDir, required String eventoId}) async {
+                basePedida = baseDir;
+                eventoPedido = eventoId;
+                return _tabela;
+              },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(basePedida, '/tmp/biblioteca');
+    expect(eventoPedido, 'culto-1');
+    expect(find.text('What will be played'), findsOneWidget);
+    expect(find.text('Santo'), findsOneWidget);
+    expect(find.text('D'), findsOneWidget);
+    expect(find.text('E'), findsOneWidget);
+    expect(find.text('recording'), findsOneWidget);
+    expect(find.text('link'), findsOneWidget);
+    expect(find.text('—'), findsNWidgets(2), reason: 'áudio e tom ausentes');
+    expect(find.byKey(const Key('agenda-ouvir-santo')), findsOneWidget);
+    expect(find.byKey(const Key('agenda-ouvir-hino-3')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('agenda-ouvir-santo')));
+    await tester.pumpAndSettle();
+    expect(find.text('YouTube'), findsOneWidget);
+    expect(find.text('Spotify'), findsOneWidget);
+  });
+
+  testWidgets('abrir no palco repassa os ids e os tons do evento', (
+    tester,
+  ) async {
+    List<String>? idsPedidos;
+    List<String?>? tonsPedidos;
+    String? diretorioPedido;
+    await tester.pumpWidget(
+      _montar(
+        EventoDaAgendaPage(
+          evento: _evento,
+          diretorioBase: '/tmp/biblioteca',
+          carregarTabela:
+              ({required String baseDir, required String eventoId}) async =>
+                  _tabela,
+          abrirSetlist: (List<String> ids, String diretorio, List<String?> tons) {
+            idsPedidos = ids;
+            tonsPedidos = tons;
+            diretorioPedido = diretorio;
+            return const Scaffold(body: Text('Modo Palco'));
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('agenda-abrir-palco')));
+    await tester.pumpAndSettle();
+
+    expect(idsPedidos, <String>['santo', 'hino-3', 'nada']);
+    expect(tonsPedidos, <String?>['D', 'E', null]);
+    expect(diretorioPedido, '/tmp/biblioteca');
+    expect(find.text('Modo Palco'), findsOneWidget);
+  });
+
+  testWidgets('compartilhar agenda gera o pacote no destino e diz o caminho', (
+    tester,
+  ) async {
+    String? nomePedido;
+    String? basePedida;
+    String? eventoPedido;
+    String? destinoPedido;
+    await tester.pumpWidget(
+      _montar(
+        EventoDaAgendaPage(
+          evento: _evento,
+          diretorioBase: '/tmp/biblioteca',
+          relogio: () => DateTime.utc(2026, 11, 29, 20, 0, 0),
+          carregarTabela:
+              ({required String baseDir, required String eventoId}) async =>
+                  _tabela,
+          salvarPacote:
+              ({
+                required String nome,
+                required Future<void> Function(String destino) gerar,
+              }) async {
+                nomePedido = nome;
+                await gerar('/tmp/pacote.zip');
+                return '/tmp/pacote.zip';
+              },
+          gerarPacote:
+              ({
+                required String baseDir,
+                required String eventoId,
+                required String destino,
+              }) async {
+                basePedida = baseDir;
+                eventoPedido = eventoId;
+                destinoPedido = destino;
+                return ResumoDoPacoteAgenda(
+                  eventoId: 'culto-1',
+                  eventoNome: 'Culto da manhã',
+                  obras: 3,
+                  arquivos: 6,
+                  bytes: BigInt.from(1234),
+                  criadoEm: '2026-11-29T20:00:00Z',
+                );
+              },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('agenda-compartilhar')));
+    await tester.pumpAndSettle();
+
+    expect(nomePedido, 'agenda-culto-da-manha-2026-11-22.zip');
+    expect(basePedida, '/tmp/biblioteca');
+    expect(eventoPedido, 'culto-1');
+    expect(destinoPedido, '/tmp/pacote.zip');
+    expect(find.text('Schedule shared: /tmp/pacote.zip'), findsOneWidget);
+  });
+
+  testWidgets('cancelar o diálogo não gera o pacote nem mente', (tester) async {
+    var gerou = false;
+    await tester.pumpWidget(
+      _montar(
+        EventoDaAgendaPage(
+          evento: _evento,
+          diretorioBase: '/tmp/biblioteca',
+          carregarTabela:
+              ({required String baseDir, required String eventoId}) async =>
+                  _tabela,
+          salvarPacote:
+              ({
+                required String nome,
+                required Future<void> Function(String destino) gerar,
+              }) async => null,
+          gerarPacote:
+              ({
+                required String baseDir,
+                required String eventoId,
+                required String destino,
+              }) async {
+                gerou = true;
+                throw StateError('não deveria gerar');
+              },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('agenda-compartilhar')));
+    await tester.pumpAndSettle();
+
+    expect(gerou, isFalse);
+    expect(find.byType(SnackBar), findsNothing);
+  });
+
+  testWidgets('o erro do núcleo na tabela aparece na tela', (tester) async {
+    await tester.pumpWidget(
+      _montar(
+        EventoDaAgendaPage(
+          evento: _evento,
+          diretorioBase: '/tmp/biblioteca',
+          carregarTabela:
+              ({required String baseDir, required String eventoId}) async =>
+                  throw StateError('agenda corrompida'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Could not load the event table.'), findsOneWidget);
+    expect(find.textContaining('agenda corrompida'), findsOneWidget);
+  });
+
+  testWidgets('o erro ao compartilhar aparece sem apagar a tabela', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _montar(
+        EventoDaAgendaPage(
+          evento: _evento,
+          diretorioBase: '/tmp/biblioteca',
+          carregarTabela:
+              ({required String baseDir, required String eventoId}) async =>
+                  _tabela,
+          salvarPacote:
+              ({
+                required String nome,
+                required Future<void> Function(String destino) gerar,
+              }) async {
+                await gerar('/tmp/pacote.zip');
+                return '/tmp/pacote.zip';
+              },
+          gerarPacote:
+              ({
+                required String baseDir,
+                required String eventoId,
+                required String destino,
+              }) async => throw StateError('disco cheio'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('agenda-compartilhar')));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Could not share the schedule.'), findsOneWidget);
+    expect(find.textContaining('disco cheio'), findsOneWidget);
+    expect(find.text('Santo'), findsOneWidget);
+  });
+}

@@ -990,4 +990,190 @@ void main() {
     });
   });
 
+  // ── Compartilhar agenda: pacote do evento e tabela (E-012 B2) ────────────
+
+  Future<void> cultoDeOrigem(String base) async {
+    await garantirBiblioteca(baseDir: base);
+    await salvarNaBiblioteca(
+      baseDir: base,
+      id: 'santo',
+      chordpro: cifraCurta,
+    );
+    await salvarNaBiblioteca(
+      baseDir: base,
+      id: 'hino-3',
+      chordpro: '{title: Hino 3}\n{key: G}\n\n[Verse]\n[G]texto\n',
+    );
+    await definirLinksDaObra(
+      baseDir: base,
+      id: 'santo',
+      youtube: 'https://youtu.be/x',
+      deezer: null,
+      spotify: null,
+    );
+    await salvarEventoAgenda(
+      baseDir: base,
+      id: 'culto-1',
+      nome: 'Culto da manhã',
+      data: '2026-11-22',
+      tipo: 'culto',
+      execucoes: const <EntradaAgenda>[
+        EntradaAgenda(
+          songId: 'santo',
+          versao: 'versão do coral',
+          tom: 'D',
+          atribuicoes: <AtribuicaoAgenda>[
+            AtribuicaoAgenda(papel: 'voz', nomes: <String>['Ana']),
+          ],
+        ),
+        EntradaAgenda(
+          songId: 'hino-3',
+          atribuicoes: <AtribuicaoAgenda>[],
+        ),
+      ],
+      participantes: const <ParticipanteAgenda>[
+        ParticipanteAgenda(nome: 'Ana', papeis: <String>['voz']),
+      ],
+    );
+  }
+
+  test('pacote de agenda: cria, confere, importa e a tabela reflete o evento', () async {
+    final origem = diretorioDeTeste();
+    await cultoDeOrigem(origem.path);
+    final pacote = '${origem.path}/agenda.zip';
+    final resumo = await agendaPacoteCriar(
+      baseDir: origem.path,
+      eventoId: 'culto-1',
+      destino: pacote,
+    );
+    expect(resumo.eventoId, 'culto-1');
+    expect(resumo.eventoNome, 'Culto da manhã');
+    expect(resumo.obras, 2);
+    expect(resumo.arquivos, greaterThan(0));
+    expect(File(pacote).existsSync(), isTrue);
+
+    final destino = diretorioDeTeste();
+    await garantirBiblioteca(baseDir: destino.path);
+    final previa = await agendaPacoteConferir(
+      baseDir: destino.path,
+      arquivo: pacote,
+    );
+    expect(previa.eventoEstado, EstadoDoEventoAgenda.novo);
+    expect(previa.obrasNovas, <String>['santo', 'hino-3']);
+    expect(previa.obrasConflito, isEmpty);
+    expect(previa.podeAplicar, isTrue);
+
+    final r = await agendaPacoteImportar(
+      baseDir: destino.path,
+      arquivo: pacote,
+      substituir: const <String>[],
+    );
+    expect(r.eventoGravado, isTrue);
+    expect(r.obrasEscritas, <String>['santo', 'hino-3']);
+    expect(r.indexadas, <String>['santo', 'hino-3']);
+
+    final eventos = await listarAgenda(baseDir: destino.path);
+    expect(eventos.single.nome, 'Culto da manhã');
+    expect(eventos.single.execucoes.first.tom, 'D');
+    expect(eventos.single.execucoes.first.versao, 'versão do coral');
+    expect(eventos.single.execucoes.first.atribuicoes.single.nomes, <String>['Ana']);
+    final biblioteca = await listarBiblioteca(baseDir: destino.path);
+    expect(
+      biblioteca.map((SongSummary s) => s.id),
+      containsAll(<String>['santo', 'hino-3']),
+    );
+    final links = await linksDaObra(baseDir: destino.path, id: 'santo');
+    expect(links.youtube, 'https://youtu.be/x');
+
+    final tabela = await tabelaDaAgenda(
+      baseDir: destino.path,
+      eventoId: 'culto-1',
+    );
+    expect(tabela.eventoNome, 'Culto da manhã');
+    expect(tabela.linhas, hasLength(2));
+    expect(tabela.linhas.first.tom, 'D');
+    expect(tabela.linhas.first.temCifra, isTrue);
+    expect(tabela.linhas.first.temGravacao, isFalse);
+    expect(tabela.linhas.first.links.youtube, 'https://youtu.be/x');
+    expect(tabela.linhas.last.songId, 'hino-3');
+
+    final previaDeNovo = await agendaPacoteConferir(
+      baseDir: destino.path,
+      arquivo: pacote,
+    );
+    expect(previaDeNovo.eventoEstado, EstadoDoEventoAgenda.igual);
+    expect(previaDeNovo.obrasIguais, <String>['santo', 'hino-3']);
+    final r2 = await agendaPacoteImportar(
+      baseDir: destino.path,
+      arquivo: pacote,
+      substituir: const <String>[],
+    );
+    expect(r2.eventoIgual, isTrue);
+    expect(r2.obrasEscritas, isEmpty);
+  });
+
+  test('pacote de agenda: conflito pergunta e só troca o escolhido', () async {
+    final origem = diretorioDeTeste();
+    await cultoDeOrigem(origem.path);
+    final pacote = '${origem.path}/agenda.zip';
+    await agendaPacoteCriar(
+      baseDir: origem.path,
+      eventoId: 'culto-1',
+      destino: pacote,
+    );
+
+    final destino = diretorioDeTeste();
+    await garantirBiblioteca(baseDir: destino.path);
+    await salvarNaBiblioteca(
+      baseDir: destino.path,
+      id: 'santo',
+      chordpro: '{title: Santo}\n{key: C}\n\n[Verse]\n[C]outro texto\n',
+    );
+    await salvarEventoAgenda(
+      baseDir: destino.path,
+      id: 'culto-1',
+      nome: 'Culto local',
+      execucoes: const <EntradaAgenda>[
+        EntradaAgenda(
+          songId: 'santo',
+          tom: 'C',
+          atribuicoes: <AtribuicaoAgenda>[],
+        ),
+      ],
+      participantes: const <ParticipanteAgenda>[],
+    );
+
+    final previa = await agendaPacoteConferir(
+      baseDir: destino.path,
+      arquivo: pacote,
+    );
+    expect(previa.eventoEstado, EstadoDoEventoAgenda.conflito);
+    expect(previa.obrasConflito, <String>['santo']);
+    expect(previa.obrasNovas, <String>['hino-3']);
+    expect(previa.podeAplicar, isTrue);
+
+    final mantido = await agendaPacoteImportar(
+      baseDir: destino.path,
+      arquivo: pacote,
+      substituir: const <String>[],
+    );
+    expect(mantido.eventoMantido, isTrue);
+    expect(mantido.obrasMantidas, <String>['santo']);
+    expect(mantido.obrasEscritas, <String>['hino-3']);
+    expect((await listarAgenda(baseDir: destino.path)).single.nome, 'Culto local');
+
+    final trocado = await agendaPacoteImportar(
+      baseDir: destino.path,
+      arquivo: pacote,
+      substituir: const <String>['evento:culto-1', 'obra:santo'],
+    );
+    expect(trocado.eventoGravado, isTrue);
+    expect(trocado.obrasEscritas, <String>['santo']);
+    expect(trocado.obrasIguais, <String>['hino-3']);
+    final eventos = await listarAgenda(baseDir: destino.path);
+    expect(eventos.single.nome, 'Culto da manhã');
+    expect(eventos.single.execucoes, hasLength(2));
+    final links = await linksDaObra(baseDir: destino.path, id: 'santo');
+    expect(links.youtube, 'https://youtu.be/x');
+  });
 }

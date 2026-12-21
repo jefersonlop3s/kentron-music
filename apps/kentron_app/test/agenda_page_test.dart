@@ -4,6 +4,8 @@ import 'package:core_l10n/core_l10n.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/agenda_page.dart';
+import 'package:kentron_app/src/stage/evento_da_agenda_page.dart';
+import 'package:kentron_app/src/stage/importar_agenda_page.dart';
 import 'package:kentron_app/src/stage/library_page.dart';
 import 'package:kentron_app/src/stage/song_reader_page.dart';
 import 'package:kentron_app/src/stage/uso_page.dart';
@@ -64,6 +66,39 @@ const _semMusica = EventoAgenda(
 );
 
 Future<List<EventoAgenda>> _agenda(List<EventoAgenda> eventos) async => eventos;
+
+/// A tabela que o núcleo devolveria para [evento] — o teste da agenda não toca
+/// em FFI.
+TabelaDaAgenda _tabelaDe(EventoAgenda evento) => TabelaDaAgenda(
+  eventoId: evento.id,
+  eventoNome: evento.nome,
+  data: evento.data,
+  tipo: evento.tipo,
+  linhas: <LinhaDaTabelaAgenda>[
+    for (var i = 0; i < evento.execucoes.length; i++)
+      LinhaDaTabelaAgenda(
+        indice: i + 1,
+        songId: evento.execucoes[i].songId,
+        titulo: evento.execucoes[i].titulo,
+        versao: evento.execucoes[i].versao,
+        tom: evento.execucoes[i].tom,
+        temCifra: true,
+        temGravacao: false,
+        links: const LinksDaObra(),
+      ),
+  ],
+  core: 'falso 0.0.0',
+);
+
+Future<TabelaDaAgenda> _carregarTabelaFake({
+  required String baseDir,
+  required String eventoId,
+}) async {
+  final evento = <EventoAgenda>[_culto, _ensaio, _semMusica].firstWhere(
+    (EventoAgenda e) => e.id == eventoId,
+  );
+  return _tabelaDe(evento);
+}
 
 Widget _montar(Widget filho) => MaterialApp(
   locale: const Locale('en'),
@@ -168,7 +203,7 @@ void main() {
     expect(find.textContaining('1 song'), findsWidgets);
   });
 
-  testWidgets('o toque abre o setlist no Modo Palco, pelo id da agenda', (
+  testWidgets('o toque abre a tabela do evento; o palco parte da agenda, pelos ids', (
     tester,
   ) async {
     String? idsPedidos;
@@ -178,6 +213,7 @@ void main() {
         AgendaPage(
           diretorioBase: '/tmp/biblioteca',
           carregarAgenda: (String _) => _agenda(const <EventoAgenda>[_culto]),
+          carregarTabela: _carregarTabelaFake,
           abrirSetlist: (List<String> ids, String diretorio, List<String?> _) {
             idsPedidos = ids.join(',');
             diretorioPedido = diretorio;
@@ -189,6 +225,12 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Culto da manhã'));
+    await tester.pumpAndSettle();
+    expect(find.byType(EventoDaAgendaPage), findsOneWidget);
+    expect(find.text('Santo'), findsOneWidget);
+    expect(find.text('D'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('agenda-abrir-palco')));
     await tester.pumpAndSettle();
 
     // O setlist vai na ordem da agenda e pelos ids do núcleo (`santo`,
@@ -206,6 +248,7 @@ void main() {
         AgendaPage(
           diretorioBase: '/tmp/biblioteca',
           carregarAgenda: (String _) => _agenda(const <EventoAgenda>[_culto]),
+          carregarTabela: _carregarTabelaFake,
           abrirSetlist: (List<String> _, String __, List<String?> tons) {
             tonsPedidos = tons;
             return const Scaffold(body: Text('Modo Palco'));
@@ -216,6 +259,8 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Culto da manhã'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('agenda-abrir-palco')));
     await tester.pumpAndSettle();
 
     // `santo` não declarou tom no evento; `arranjo-coral` declarou D.
@@ -246,6 +291,7 @@ void main() {
       _montar(
         AgendaPage(
           carregarAgenda: (String _) => _agenda(const <EventoAgenda>[_culto]),
+          carregarTabela: _carregarTabelaFake,
           abrirSetlist: (List<String> _, String diretorio, List<String?> __) {
             diretorioPedido = diretorio;
             return const Scaffold(body: Text('Modo Palco'));
@@ -256,6 +302,8 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Culto da manhã'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('agenda-abrir-palco')));
     await tester.pumpAndSettle();
 
     // O mesmo diretório que a LibraryPage usa (`bibliotecaDir()`).
@@ -271,6 +319,7 @@ void main() {
           diretorioBase: '/tmp/biblioteca',
           carregarAgenda: (String _) =>
               _agenda(const <EventoAgenda>[_semMusica]),
+          carregarTabela: _carregarTabelaFake,
           abrirSetlist: (List<String> _, String __, List<String?> ___) {
             abriu = true;
             return const Scaffold(body: Text('Modo Palco'));
@@ -283,6 +332,12 @@ void main() {
     await tester.tap(find.text('Evento sem música'));
     await tester.pumpAndSettle();
 
+    expect(find.byType(EventoDaAgendaPage), findsOneWidget);
+    expect(find.text('No song in this event yet.'), findsOneWidget);
+    final botao = tester.widget<FilledButton>(
+      find.byKey(const Key('agenda-abrir-palco')),
+    );
+    expect(botao.onPressed, isNull, reason: 'sem música não há setlist');
     expect(abriu, isFalse);
     expect(find.text('Modo Palco'), findsNothing);
   });
@@ -598,6 +653,109 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(salvou, isTrue);
+    expect(find.byType(SnackBar), findsNothing);
+  });
+
+  // ── Importar agenda: pacote do evento (E-012 B2) ─────────────────────────
+
+  testWidgets('importar agenda: escolhe o pacote, confere, aplica e recarrega', (
+    tester,
+  ) async {
+    var carregamentos = 0;
+    List<String>? substituirPedido;
+    await tester.pumpWidget(
+      _montar(
+        AgendaPage(
+          diretorioBase: '/tmp/biblioteca',
+          carregarAgenda: (String _) async {
+            carregamentos++;
+            return carregamentos == 1
+                ? const <EventoAgenda>[]
+                : const <EventoAgenda>[_culto];
+          },
+          abrirPacote: () async => '/tmp/pacote.zip',
+          conferirPacote:
+              ({required String baseDir, required String arquivo}) async {
+                expect(baseDir, '/tmp/biblioteca');
+                expect(arquivo, '/tmp/pacote.zip');
+                return const PreviaDoPacoteAgenda(
+                  eventoId: 'culto-1',
+                  eventoNome: 'Culto da manhã',
+                  eventoData: '2026-11-22',
+                  eventoTipo: 'culto',
+                  eventoEstado: EstadoDoEventoAgenda.novo,
+                  obrasNovas: <String>['santo'],
+                  obrasIguais: <String>[],
+                  obrasConflito: <String>[],
+                  obrasRecusadas: <ObraRecusadaVista>[],
+                  obrasFaltantes: <String>[],
+                  corrompidos: <String>[],
+                  totalArquivos: 2,
+                  podeAplicar: true,
+                );
+              },
+          aplicarPacote:
+              ({
+                required String baseDir,
+                required String arquivo,
+                required List<String> substituir,
+              }) async {
+                substituirPedido = substituir;
+                return const ResultadoDaImportacaoDaAgenda(
+                  eventoGravado: true,
+                  eventoMantido: false,
+                  eventoIgual: false,
+                  obrasEscritas: <String>['santo'],
+                  obrasMantidas: <String>[],
+                  obrasIguais: <String>[],
+                  indexadas: <String>['santo'],
+                );
+              },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('agenda-importar')));
+    await tester.pumpAndSettle();
+    expect(find.byType(ImportarAgendaPage), findsOneWidget);
+    expect(find.text('Culto da manhã'), findsOneWidget);
+    expect(find.textContaining('1 new work(s)'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('agenda-importar-aplicar')));
+    await tester.pumpAndSettle();
+
+    expect(substituirPedido, isEmpty);
+    expect(carregamentos, 2, reason: 'a agenda recarrega depois de importar');
+    expect(find.text('Culto da manhã'), findsOneWidget);
+    expect(find.text('Event imported. 1 work(s) imported.'), findsOneWidget);
+  });
+
+  testWidgets('cancelar o seletor de pacote não abre a importação', (
+    tester,
+  ) async {
+    var conferiu = false;
+    await tester.pumpWidget(
+      _montar(
+        AgendaPage(
+          diretorioBase: '/tmp/biblioteca',
+          carregarAgenda: (String _) => _agenda(const <EventoAgenda>[_culto]),
+          abrirPacote: () async => null,
+          conferirPacote:
+              ({required String baseDir, required String arquivo}) async {
+                conferiu = true;
+                throw StateError('não deveria conferir');
+              },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('agenda-importar')));
+    await tester.pumpAndSettle();
+
+    expect(conferiu, isFalse);
+    expect(find.byType(ImportarAgendaPage), findsNothing);
     expect(find.byType(SnackBar), findsNothing);
   });
 }
