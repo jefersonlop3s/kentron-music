@@ -27,6 +27,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### opencode/validacao-smartphone-6-stems — ouvir stems no Android, 6 obras com stems no Mac e transferência completa
+- **Início**: 2026-12-21 02:49 (UTC) · **Última atualização**: 2026-12-21 02:49 (UTC)
+- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/validacao-smartphone-6-stems` · **Worktrees**: nenhum
+- **Demanda**: dono: *"Ouvir uma stem de baixo, bateria, teclado ou voz, aparentemente não é possível no app no smartphone. Valide. Se for real, gere um novo bundle e instale no smartphone. Também, aproveite e gere novas stems como teste e2e de 6 músicas no MacOS, adicione a biblioteca do app, e envie com stem, cifra e tudo para o app Android ... E veja se está 100% funcional ..."*
+- **Paths sob edição**: diagnóstico em `apps/kentron_app/lib/src/stage/{study_page.dart,foco_de_escuta.dart,player_engine.dart,gravacao_da_obra.dart,test/*}`; caches/biblioteca local em `~/.kentron/library`; scripts/evidências; `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`.
+- **Status**: em andamento · **PRs**: nenhum.
+
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-20 02:10 (UTC)
 - **Repositórios**: app-music (`main` local) · **Branches**: `opencode/e2e-banda-5` · **Worktrees**: nenhum
