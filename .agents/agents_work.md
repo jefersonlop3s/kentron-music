@@ -28,13 +28,12 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 ## 🔴 Em andamento
 
 ### opencode/bandas-multiplas — E-006/E-012: várias bandas por músico (ADR-0063 proposta, aguardando o dono)
-- **Início**: 2026-12-21 16:05 (UTC) · **Última atualização**: 2026-12-21 16:05 (UTC)
-- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/adr-0063` (integrada e removida) · **Worktrees**: nenhum
-- **Demanda**: dono: *"Precisamos de liberdade para que um membro possa estar em mais de uma banda. Até mesmo compartilhar cifras entre elas. Também, ele pode ser líder de uma banda e apenas membro em outra"* (com captura da tela Banda de uma banda só).
-- **Paths sob edição**: nenhum em voo — proposta em `docs/adr/0063-varias-bandas-por-musico.md`, `docs/adr/ADR-INDEX.md`, `docs/epics/{E-006,E-012}-*.md`, `docs/PENDING.md` (integrada em `28c25ad2`). Ao aceitar: `apps/kentron_app/lib/main.dart`, `apps/kentron_app/lib/src/stage/{banda_no_app,banda_scope,banda_page,cofre_da_banda,caixa_da_banda_em_disco,cifras_da_banda,cifras_sincronizadas,cifras_recebidas,enviar_a_banda}.dart`, `crates/band_link` (se preciso), `crates/kentron_ffi/src/banda.rs` (se preciso), testes, `docs/{PENDING,CONCLUSION}.md`, `CHANGELOG.md`, `docs/audit/`.
-- **Status**: aguardando decisão do dono (aceite da ADR-0063) · **PRs**: nenhum.
-- **Nota**: a proposta não muda o protocolo do fio da ADR-0037; é cofre/estado/transporte/telas por vínculo. Nenhum caminho de `agente/letra-na-batida` ou `agente/e007-a2-b2` (concluídos) é tocado.
-
+- **Início**: 2026-12-21 16:05 (UTC) · **Última atualização**: 2026-12-21 16:25 (UTC)
+- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/adr-0063` e `opencode/adr-0063-coral` (integradas e removidas) · **Worktrees**: nenhum
+- **Demanda**: dono: *"Precisamos de liberdade para que um membro possa estar em mais de uma banda. Até mesmo compartilhar cifras entre elas. Também, ele pode ser líder de uma banda e apenas membro em outra"* e o esclarecimento *"A ideia é abrir para coral, ou mesmo, bandas que trabalham em mesmos ambientes onde um membro pode fazer parte de ambas"* (captura da tela Banda de uma banda só).
+- **Paths sob edição**: nenhum em voo — proposta em `docs/adr/0063-varias-bandas-por-musico.md`, `docs/adr/ADR-0053`→`ADR-INDEX.md`, `docs/epics/{E-006,E-012}-*.md`, `docs/PENDING.md` (integrada em `28c25ad2` e revisão `ff4c053c`). Ao aceitar: `apps/kentron_app/lib/main.dart`, `apps/kentron_app/lib/src/stage/{banda_no_app,banda_scope,banda_page,cofre_da_banda,caixa_da_banda_em_disco,cifras_da_banda,cifras_sincronizadas,cifras_recebidas,enviar_a_banda}.dart`, `crates/band_link/src/{banda,host,musico}.rs` (limites do coral 96/16/256/32), `crates/kentron_ffi/src/banda.rs` (se preciso), testes, `docs/{PENDING,CONCLUSION}.md`, `CHANGELOG.md`, `docs/audit/`.
+- **Status**: aguardando decisão do dono (aceite da ADR-0063, revisão com coral e mesmo ambiente) · **PRs**: nenhum.
+- **Nota**: a proposta não muda o protocolo do fio da ADR-0037; é cofre/estado/transporte/telas por vínculo + teto do coral. Nenhum caminho das sessões concluídas (`agente/letra-na-batida`, `agente/e007-a2-b2`, `opencode/e009-harmonia`, `opencode/agenda-pacote`) é tocado.
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-20 02:10 (UTC)
 - **Repositórios**: app-music (`main` local) · **Branches**: `opencode/e2e-banda-5` · **Worktrees**: nenhum
