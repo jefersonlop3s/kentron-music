@@ -27,15 +27,6 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### agente/s2-medicao-mac-workspace — S2: medição física Mac × workspace (Linux, contêiner Proxmox)
-- **Início**: 2026-12-21 08:25 (UTC) · **Última atualização**: 2026-12-21 08:25 (UTC)
-- **Repositórios**: app-music
-- **Branches**: `claude/s2-medicao-mac-workspace` · **Worktrees**: `.claude/worktrees/s2-medicao-mac-workspace`
-- **Demanda**: dono pediu a medição do S2 com outro computador (`ssh workspace`, só shell Linux, sem Kentron). Copia só `crates/stage_clock` para lá; Mac é o mestre. Não usa Motorola/emulador/simuladores (do OpenCode).
-- **Paths sob edição**: `docs/insights/2026-12-20-s2-sincronia-de-tempo.md`, `docs/insights/2026-12-20-s2-medicoes/`, `docs/PENDING.md` (linha S2), `docs/CONCLUSION.md`, `CHANGELOG.md`
-- **Status**: em andamento
-- **PRs**: nenhum.
-
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-20 02:10 (UTC)
 - **Repositórios**: app-music (`main` local) · **Branches**: `opencode/e2e-banda-5` · **Worktrees**: nenhum
@@ -52,6 +43,15 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: aguardando início (repasse do dono) · **PRs**: nenhum.
 
 ## 🟢 Concluído recentemente
+
+### agente/s2-medicao-mac-workspace — S2: medição física Mac × workspace (Linux, contêiner Proxmox)
+- **Início**: 2026-12-21 08:25 (UTC) · **Última atualização**: 2026-12-21 10:05 (UTC)
+- **Repositórios**: app-music
+- **Branches**: `claude/s2-medicao-mac-workspace` · **Worktrees**: `.claude/worktrees/s2-medicao-mac-workspace`
+- **Demanda**: dono pediu a medição do S2 com outro computador (`ssh workspace`, só shell Linux, sem Kentron). Copia só `crates/stage_clock` para lá; Mac é o mestre. Não usa Motorola/emulador/simuladores (do OpenCode).
+- **Paths sob edição**: `docs/insights/2026-12-20-s2-sincronia-de-tempo.md`, `docs/insights/2026-12-20-s2-medicoes/`, `docs/PENDING.md` (linha S2), `docs/CONCLUSION.md`, `CHANGELOG.md`
+- **Status**: concluído
+- **PRs**: nenhum (push aguarda autorização do dono). **Aberto**: rodadas B–D (Wi-Fi do ensaio, cabo, hotspot) são do dono; o Mac estava em Wi-Fi. Workspace limpo (~/s2 removido), mestre do Mac encerrado.
 
 ### opencode/aprendizado-skills-2026-12-21 — documentar aprendizados, criar/atualizar skills e publicar
 - **Início**: 2026-12-21 08:55 (UTC) · **Última atualização**: 2026-12-21 09:04 (UTC)
