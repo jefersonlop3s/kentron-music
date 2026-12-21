@@ -1,6 +1,10 @@
 # Conclusões · Kentron Music Hub
 
 
+## ADR-0063 aceita: várias bandas por músico (2026-12-21)
+
+**Status:** 🟢 **decisão do dono registrada; implementação em curso.** Decisão no chat: *"Faça o push, ADR aceita.. de prosseguimento"*. A [ADR-0063](adr/0063-varias-bandas-por-musico.md) passa de **PROPOSTA** a **ACEITA** com o escopo revisado (coral e grupos no mesmo ambiente; validação de conflito de id no item 8) e autoriza o push da `main` local. Próximo passo: implementar em fatias — cofre/índice e `BandasNoApp`; transportes por vínculo; cifras por grupo e envio a um ou mais grupos; limites do coral com medição; tela "Minhas bandas e corais"; auditoria de segurança.
+
 ## Letra × batida e compasso: medido, e o encaixe no tatum não se sustenta (2026-12-21)
 
 **Status:** 🟡 **medição e posicionador entregues; encaixe NÃO feito (resultado negativo); a fonte de tempo melhor é decisão do dono.** Pedido: item 3 do roteiro (E-001/E-005).

@@ -1,5 +1,9 @@
 # Changelog
 
+## [docs] ADR-0063 aceita: várias bandas por músico (2026-12-21)
+
+- **decisão do dono:** *"Faça o push, ADR aceita.. de prosseguimento"* — a [ADR-0063](docs/adr/0063-varias-bandas-por-musico.md) passa a **ACEITA** (revisão com coral/mesmo ambiente e item 8 de conflito de id), ADR-INDEX, E-006/E-012, PENDING e CONCLUSION atualizados; push da `main` local autorizado.
+
 ## [fix] Whisper: `-mc 0` corta o laço de alucinação (2026-12-21)
 
 - **`argumentosDoWhisper`** passa `-mc 0` (sem o texto anterior como contexto). Medido com os argumentos do app em 3 gravações reais: a frase que voltava 423× passou a 6×, outra 49× a 4× e a terceira 13× a 5×. Teste e mutação (sem o `-mc`, o teste reprova).

@@ -1,6 +1,6 @@
 # ADR-0063: Várias bandas por músico — vínculo por banda, papéis por banda e cifras entre bandas
 
-**Status**: **PROPOSTA** (aguardando o aceite do dono, 2026-12-21; revisão de 2026-12-21 incorpora o esclarecimento "coral e mesmo ambiente" — itens 5 e 7 — e a validação de conflito de id entre bandas — item 8)
+**Status**: **ACEITA** pelo dono em 2026-12-21 (decisão no chat: *"Faça o push, ADR aceita.. de prosseguimento"*); a proposta de 2026-12-21 incorporou o esclarecimento "coral e mesmo ambiente" (itens 5 e 7) e a validação de conflito de id entre bandas (item 8). Implementação em curso.
 **Data**: 2026-12-21
 **Repositório(s) afetado(s)**: kentron-music (`crates/band_link`, `crates/kentron_ffi`, `apps/kentron_app`)
 **Épicos**: [E-006 · Palco conectado](../epics/E-006-palco-conectado.md) (pareamento, transporte e sessão da banda) e [E-012 · Banda: membros, funções, liderança e compartilhamento de agenda](../epics/E-012-banda-membros-funcoes-lideranca-e-compartilhamento.md) (membros, papéis e perfil)
