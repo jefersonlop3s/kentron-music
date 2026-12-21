@@ -1,5 +1,8 @@
+import 'dart:async';
 import 'dart:io' show Platform;
 
+import 'package:flutter/foundation.dart'
+    show ErrorDescription, FlutterError, FlutterErrorDetails;
 import 'package:just_audio/just_audio.dart';
 
 /// O estado do player, para a tela reagir.
@@ -81,8 +84,8 @@ class JustAudioEngine implements PlayerEngine {
   }
 
   JustAudioEngine._(AudioPlayer? player, AndroidEqualizer? equalizador)
-      : _equalizador = equalizador,
-        _player = player!;
+    : _equalizador = equalizador,
+      _player = player!;
 
   final AudioPlayer _player;
   final AndroidEqualizer? _equalizador;
@@ -91,7 +94,10 @@ class JustAudioEngine implements PlayerEngine {
   /// a de 1,2–5 kHz que o dono validou. Por isso este caminho é opção explícita
   /// na tela, e o padrão é o render do núcleo.
   @override
-  Future<bool> definirPresenca({required bool ativa, required double db}) async {
+  Future<bool> definirPresenca({
+    required bool ativa,
+    required double db,
+  }) async {
     final equalizador = _equalizador;
     if (!Platform.isAndroid || equalizador == null) {
       return false;
@@ -103,7 +109,8 @@ class JustAudioEngine implements PlayerEngine {
     final parametros = await equalizador.parameters;
     var aplicou = false;
     for (final banda in parametros.bands) {
-      final sobrepoe = banda.lowerFrequency <= 5000 && banda.upperFrequency >= 1200;
+      final sobrepoe =
+          banda.lowerFrequency <= 5000 && banda.upperFrequency >= 1200;
       if (!sobrepoe) {
         continue;
       }
@@ -122,8 +129,26 @@ class JustAudioEngine implements PlayerEngine {
   @override
   Future<void> abrir(String caminho) => _player.setFilePath(caminho);
 
+  /// O `play()` do `just_audio` só completa quando a reprodução termina ou é
+  /// pausada/interrompida (medido no Android em 2026-12-21): aguardá-lo aqui
+  /// deixava pendurada a troca de foco do Estudo (`_trocandoFoco` preso, seletor
+  /// desabilitado) e as ações que dependiam do início. O contrato deste método é
+  /// **começar**; o erro assíncrono do player sobe ao Flutter em vez de sumir.
   @override
-  Future<void> tocar() => _player.play();
+  Future<void> tocar() async {
+    unawaited(
+      _player.play().catchError((Object erro, StackTrace pilha) {
+        FlutterError.reportError(
+          FlutterErrorDetails(
+            exception: erro,
+            stack: pilha,
+            library: 'kentron_app player',
+            context: ErrorDescription('ao tocar o áudio'),
+          ),
+        );
+      }),
+    );
+  }
 
   @override
   Future<void> pausar() => _player.pause();

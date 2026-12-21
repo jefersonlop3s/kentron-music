@@ -959,11 +959,14 @@ pub fn aplicar(
     }
 
     // O áudio restaurado fica em `audio/<obra>/`; se a gravação ainda aponta para
-    // um caminho que não existe (aparelho novo), religa pelo hash.
-    let mut obras: Vec<&str> = resultado
-        .escritos
+    // um caminho que não existe (aparelho novo), religa pelo hash. Olha **todo**
+    // áudio do manifesto, não só o que foi escrito agora: restaurar o mesmo
+    // backup de novo (áudio já igual, `meta.json` em conflito substituído) tem de
+    // continuar com o caminho local religado, e não voltar ao caminho de origem.
+    let mut obras: Vec<&str> = manifesto
+        .itens
         .iter()
-        .filter_map(|c| c.strip_prefix("audio/"))
+        .filter_map(|i| i.caminho.strip_prefix("audio/"))
         .filter_map(|resto| resto.split('/').next())
         .collect();
     obras.sort_unstable();
@@ -2180,6 +2183,29 @@ mod testes_do_audio_no_backup {
         let gravacao = bundle.versao().gravacao().expect("gravação");
         assert_eq!(gravacao.caminho(), restaurado.to_string_lossy());
         assert_eq!(gravacao.hash(), esperado);
+
+        // Restaurar o MESMO backup outra vez, com o áudio já igual e só o
+        // `meta.json` em conflito (ele aponta o caminho local, o backup aponta a
+        // origem): substituir o meta tem de religar de novo ao áudio local.
+        let previa = conferir(&novo, &zip).expect("conferir de novo");
+        assert!(
+            previa
+                .conflitos
+                .iter()
+                .any(|c| c.caminho == "obra-a/meta.json"),
+            "meta local difere do backup: {previa:?}"
+        );
+        let de_novo =
+            aplicar(&novo, &zip, &["obra-a/meta.json".to_owned()]).expect("aplicar de novo");
+        assert_eq!(de_novo.religados, vec!["obra-a".to_owned()], "{de_novo:?}");
+        let bundle = notation_bundle::bundle_store::load_bundle(&novo.join("obra-a"))
+            .expect("meta religado");
+        let gravacao = bundle.versao().gravacao().expect("gravação");
+        assert_eq!(
+            gravacao.caminho(),
+            restaurado.to_string_lossy(),
+            "o caminho local continua depois de reaplicar o backup"
+        );
     }
 
     #[test]

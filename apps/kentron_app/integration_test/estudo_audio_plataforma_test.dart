@@ -59,9 +59,14 @@ void main() {
     var posicao = Duration.zero;
     final assinatura = motor.posicao.listen((p) => posicao = p);
     Object? erro;
+    int? msDoTocar;
     try {
       await motor.abrir(arquivo.path);
+      // Regressão de 2026-12-21: o `play()` do just_audio completa ao pausar/
+      // terminar; `tocar()` tem de devolver no início (não depois de 1,5 s).
+      final relogio = Stopwatch()..start();
       await motor.tocar();
+      msDoTocar = relogio.elapsedMilliseconds;
       // Tempo real: o player toca de verdade nesta plataforma.
       await Future<void>.delayed(const Duration(milliseconds: 900));
     } on Object catch (falha) {
@@ -73,10 +78,21 @@ void main() {
 
     // A medição fica no log do dispositivo — é o registro do GAP.
     debugPrint(
-      'MEDICAO player: erro=$erro posicao=${posicao.inMilliseconds} ms '
-      'plataforma=${Platform.operatingSystem}',
+      'MEDICAO player: erro=$erro ms_do_tocar=$msDoTocar '
+      'posicao=${posicao.inMilliseconds} ms plataforma=${Platform.operatingSystem}',
     );
     expect(erro, isNull, reason: 'nenhum MissingPluginException no caminho');
+    expect(
+      msDoTocar,
+      isNotNull,
+      reason: 'o tocar() voltou no início da reprodução',
+    );
+    expect(
+      msDoTocar!,
+      lessThan(1000),
+      reason:
+          'tocar() não pode esperar a música terminar (medido: $msDoTocar ms)',
+    );
     expect(
       posicao.inMilliseconds,
       greaterThan(0),
