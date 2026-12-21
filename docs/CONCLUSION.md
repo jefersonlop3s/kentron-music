@@ -1,5 +1,17 @@
 # Conclusões · Kentron Music Hub
 
+## Stems lentas × mix: estéreo 48 kHz fora da reamostragem; excluir stems e separar novamente (2026-12-21)
+
+**Status:** 🟢 **causa medida e corrigida; ação de excluir/re-separar entregue.** O dono relatou que *"as stems estão lentas perto do que ocorre na mix na separação no MacOS. Provavelmente acontece com qualquer s.o."*.
+
+**Causa:** `stems_onnx::preparar_audio` reamostrava o **mono** de 48 kHz para 44,1 kHz, mas quando havia `estereo` (o caminho do app e do `mir --stems onnx`) entregava os canais intercalados **crus** ao modelo, como se já estivessem em 44,1 kHz. O conteúdo andava 48 000 / 44 100 = **8,84% mais lento** e o final (~8% da música) ficava de fora. Medido num trecho real de 9 s da MP3 de 48 kHz: a soma dos stems batia com o mix em `mix[i]` (índice de 48 kHz, correlação 0,998) e ficava em ~0 no tempo real — isto é, o sintoma era exatamente o de tocar as stems mais lentas que a mix. O defeito valia para **qualquer SO** e qualquer arquivo cuja taxa não fosse 44,1 kHz (o acervo do dono é 48 kHz).
+
+**Correção:** cada canal estéreo passa pela mesma reamostragem por sinc do mono (e a extração usa o comprimento **original** das amostras, não o já reduzido); comprimentos divergentes viram erro explícito. Depois do conserto, o mesmo trecho de 9 s correlaciona **0,997–0,998** com o mix no tempo real em 0,5/2/4/7 s. `REVISAO_PIPELINE` subiu para **3** — manifesto e `lerStemsDoCache` recusam revisões anteriores (inclusive o cache da revisão 2), então stems lentos já gravados são refeitos; a chave do mixdown agora inclui a revisão do pipeline para nunca servir um mixdown antigo com stems novos.
+
+**Excluir / separar novamente:** nova ponte `excluir_stems(base_dir, caminho_audio)` apaga `<biblioteca>/stems/<hash>/` (devolve se havia cache; não toca mix, análise nem cifra); ao refazer, o diretório antigo é limpo antes da separação para não sobrar `teclado.wav`/`cordas.wav`/`*_presenca.wav`. No **Estudo**: botões **Separar stems** (quando não há stems válidos), **Excluir stems** e **Excluir stems e separar novamente**, todos com confirmação; se o músico está ouvindo um foco, volta para a mix antes de apagar. Na **importação**: os mesmos botões **Excluir stems** e **Excluir stems e separar novamente** após os stems prontos (o segundo só com o peso instalado). Chaves ARB `stemsExcluir`, `stemsExcluirESeparar`, `stemsExcluirTitulo`, `stemsExcluirMensagem` em pt/en/es; bindings FRB 2.13.0 regenerados.
+
+**Provas:** `mir_engine` `stems_onnx` **7** (unitário do burst em 0,30/0,70 s — antes saía em 0,3265/0,7619 s — e ponta a ponta com ONNX em burst de 3,0 s), `mixdown` **6** (chave inclui a revisão), `kentron_ffi` novo `excluir_stems_remove_o_cache_e_permite_separar_de_novo`; `mir --stems onnx` real no trecho de 9 s (5,9 s de inferência) com correlação 0,998 no tempo real; `flutter analyze` limpo; testes novos/ajustados em `study_page_test`, `audio_import_page_test` e `foco_de_escuta_test`. **Limites:** o botão de separar no Estudo depende dos pesos instalados (se faltarem, a mensagem da ponte diz como instalar); mixdowns antigos ficam no disco como arquivos órfãos (não são mais servidos); o cache de stems antigo no celular será ignorado e refeito ao tocar em Separar (ou Excluir e separar novamente).
+
 ## Stems: o que está no motor, o que foi experimento — e cache antigo invalidado (2026-12-20)
 
 **Status:** 🟢 **esclarecido e corrigido (cache versionado).** O dono perguntou se a separação de baixo/voz/bateria que achou “quase perfeita” foi só experimento e não entrou no motor.

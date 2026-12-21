@@ -1,5 +1,13 @@
 # Changelog
 
+## [fix] Stems em tempo real: estéreo 48 kHz reamostrado, revisão 3 e excluir/separar novamente (2026-12-21)
+
+- **causa:** `stems_onnx::preparar_audio` reamostrava só o mono; os canais `estereo` crus eram entregues ao modelo (44,1 kHz) como se já estivessem nessa taxa — as stems tocavam **8,84% mais lentas** que a mix (48 000/44 100) e perdiam o final. Medido em trecho real de 9 s: correlação 0,998 no índice de 48 kHz e ~0 no tempo real.
+- **correção:** os dois canais estéreo passam pela reamostragem (e a extração usa o comprimento original); divergência de comprimento é erro explícito. Depois do conserto: correlação **0,997–0,998** com o mix no tempo real.
+- **cache:** `REVISAO_PIPELINE = 3` (`manifest.json`/`lerStemsDoCache` recusam revisões antigas, inclusive a 2) e a chave do mixdown inclui a revisão; caches lentos são refeitos e mixdowns antigos não são servidos. Refazer limpa derivados (`teclado.wav`, `cordas.wav`, `*_presenca.wav`).
+- **ação:** nova ponte `excluir_stems` (apaga `<biblioteca>/stems/<hash>/`) e botões **Separar stems**, **Excluir stems** e **Excluir stems e separar novamente** (com confirmação) no Estudo e na importação; ARBs pt/en/es; bindings FRB regenerados.
+- **provas:** `mir_engine` `stems_onnx` 7 e `mixdown` 6, `kentron_ffi` `excluir_stems_remove_o_cache_e_permite_separar_de_novo`, `mir --stems onnx` real (correlação 0,998), `flutter analyze` limpo e testes de `study_page_test`/`audio_import_page_test`/`foco_de_escuta_test`.
+
 ## [fix] Cache de stems antigo não é mais servido: revisão do pipeline no manifesto (2026-12-20)
 
 - **fix:** `REVISAO_PIPELINE = 2` no `manifest.json` (local e pacote do host); cache hit, `importar_stems` e `lerStemsDoCache` exigem revisão atual. Stems separados antes da correção planar de 2026-12-08 (em `~/.kentron/library/stems/`) deixam de ser servidos calados e são refeitos; pacote antigo é recusado com instrução de regerar no `mir`.
