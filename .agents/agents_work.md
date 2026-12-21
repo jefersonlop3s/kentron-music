@@ -27,6 +27,15 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### agente/letra-na-batida — E-001/E-005 letra no tempo alinhada à batida e ao compasso
+- **Início**: 2026-12-21 15:32 (UTC) · **Última atualização**: 2026-12-21 15:32 (UTC)
+- **Repositórios**: app-music
+- **Branches**: `claude/letra-na-batida` · **Worktrees**: `.claude/worktrees/letra-na-batida`
+- **Demanda**: item 3 do roteiro do dono — alinhar os tempos das palavras do Whisper à `GradeRitmica`/compasso e medir em gravações reais do acervo (whisper-cli local, sem aparelho).
+- **Paths sob edição**: `crates/mir_engine/src/aderencia.rs` (e módulo novo de alinhamento à batida), `crates/mir_engine/examples/` ou `tools/` de medição, docs (PENDING linha da letra no tempo, E-001, CONCLUSION, CHANGELOG). **Não toco** nos caminhos do OpenCode (E-009): `mir_engine/src/{baixo,chords,sheet,lib,report}.rs`, DTOs de cifra do `bridge.rs`, `chord_line.dart`, `cifra_renderizada.dart`, `song_reader_page.dart` — se precisar de um deles, aviso aqui antes.
+- **Status**: em andamento
+- **PRs**: nenhum.
+
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-20 02:10 (UTC)
 - **Repositórios**: app-music (`main` local) · **Branches**: `opencode/e2e-banda-5` · **Worktrees**: nenhum
