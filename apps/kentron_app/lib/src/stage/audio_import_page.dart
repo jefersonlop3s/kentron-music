@@ -291,6 +291,7 @@ class AudioImportPage extends StatefulWidget {
     this.salvarCifra = salvarCifraDaAnaliseNaBiblioteca,
     this.editarDados = editarDadosDaObraNaBiblioteca,
     this.separar = separarStemsNaBiblioteca,
+    this.excluirStems = excluirStemsNaBiblioteca,
     this.agrupar = agruparStemsNaBiblioteca,
     this.gerarClick = gerarClickNaBiblioteca,
     this.ouvirPrevia = ouvirPreviaDoCompasso,
@@ -370,6 +371,10 @@ class AudioImportPage extends StatefulWidget {
 
   /// Separação de stems. Default: a ponte (F2.1); os testes injetam um dublê.
   final Future<Stems> Function(String caminho) separar;
+
+  /// Exclui os stems guardados em cache para a gravação (para refazer do zero).
+  /// Default: a ponte; os testes injetam um dublê.
+  final Future<bool> Function(String caminho) excluirStems;
 
   /// Agrupa os seis stems nos cinco do produto (ADR-0033).
   final Future<Grupos> Function(Stems) agrupar;
@@ -1308,6 +1313,77 @@ class _AudioImportPageState extends State<AudioImportPage> {
     }
   }
 
+  /// Confirmação antes de apagar os stems guardados da gravação.
+  Future<bool> _confirmarExclusaoDeStems(CoreL10n l10n) async {
+    final resposta = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.stemsExcluirTitulo),
+        content: Text(l10n.stemsExcluirMensagem),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(l10n.comumCancelar),
+          ),
+          FilledButton(
+            key: const Key('confirmar-excluir-stems'),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(l10n.comumExcluir),
+          ),
+        ],
+      ),
+    );
+    return resposta ?? false;
+  }
+
+  /// Apaga os stems guardados e deixa a tela pronta para separar/importar de
+  /// novo (sem apagar a mix, a análise ou a cifra da obra).
+  Future<void> _excluirStems() async {
+    final caminho = _caminho;
+    if (caminho == null) return;
+    final l10n = CoreL10n.of(context);
+    if (!await _confirmarExclusaoDeStems(l10n)) return;
+    if (!mounted) return;
+    setState(() {
+      _erroStems = null;
+      _erroImportacao = null;
+    });
+    try {
+      await widget.excluirStems(caminho);
+      if (!mounted) return;
+      setState(() {
+        _stems = null;
+        _grupos = null;
+      });
+    } on Object catch (erro) {
+      if (mounted) setState(() => _erroStems = '$erro');
+    }
+  }
+
+  /// Apaga os stems guardados **e** separa de novo com o separador local.
+  Future<void> _separarNovamente() async {
+    final caminho = _caminho;
+    if (caminho == null) return;
+    final l10n = CoreL10n.of(context);
+    if (!await _confirmarExclusaoDeStems(l10n)) return;
+    if (!mounted) return;
+    setState(() {
+      _erroStems = null;
+      _erroImportacao = null;
+    });
+    try {
+      await widget.excluirStems(caminho);
+      if (!mounted) return;
+      setState(() {
+        _stems = null;
+        _grupos = null;
+      });
+      await _separar(caminho);
+    } on Object catch (erro) {
+      if (mounted) setState(() => _erroStems = '$erro');
+    }
+  }
+
   /// Agrupa os seis stems nos cinco do produto (ADR-0033), sob demanda.
   Future<void> _agrupar() async {
     final stems = _stems;
@@ -1704,10 +1780,36 @@ class _AudioImportPageState extends State<AudioImportPage> {
         if (_stems != null)
           Padding(
             padding: const EdgeInsets.only(top: 8),
-            child: OutlinedButton.icon(
-              icon: const Icon(Icons.layers),
-              label: Text(l10n.stemsVerCinco),
-              onPressed: _agrupar,
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: <Widget>[
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.layers),
+                  label: Text(l10n.stemsVerCinco),
+                  onPressed: _agrupar,
+                ),
+                OutlinedButton.icon(
+                  key: const Key('audio-import-separar-novamente'),
+                  icon: const Icon(Icons.refresh, size: 18),
+                  label: Text(l10n.stemsExcluirESeparar),
+                  onPressed:
+                      (_separando ||
+                          _importandoStems ||
+                          (_pesos != null && !_pesos!.instalado))
+                      ? null
+                      : _separarNovamente,
+                ),
+                TextButton.icon(
+                  key: const Key('audio-import-excluir-stems'),
+                  icon: const Icon(Icons.delete_outline, size: 18),
+                  label: Text(l10n.stemsExcluir),
+                  onPressed: (_separando || _importandoStems)
+                      ? null
+                      : _excluirStems,
+                ),
+              ],
             ),
           ),
         if (_grupos != null)

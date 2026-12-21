@@ -213,3 +213,8 @@ Future<Stems> separarStemsNaBiblioteca(String caminho) =>
 /// pelo mesmo motivo de `separarStemsNaBiblioteca`: a tela recebe um dublê nos
 /// testes sem trocar a ponte.
 Future<Grupos> agruparStemsNaBiblioteca(Stems stems) => agruparStems(stems: stems);
+
+/// Exclui os stems guardados no cache desta gravação (o próximo separar/importar
+/// refaz do zero). Função de topo para a tela receber um dublê nos testes.
+Future<bool> excluirStemsNaBiblioteca(String caminho) =>
+    excluirStems(baseDir: bibliotecaDir(), caminhoAudio: caminho);

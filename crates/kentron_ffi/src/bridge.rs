@@ -2877,6 +2877,17 @@ where
         // Manifesto ilegível ou de outro modelo: refaz por cima (não é erro).
     }
 
+    // Refazer do zero: além dos seis stems e do manifesto, o diretório pode
+    // guardar derivados (`teclado.wav`, `cordas.wav`, `*_presenca.wav`). Se
+    // ficassem, o agrupamento os reutilizaria junto com stems novos.
+    if diretorio.exists() {
+        std::fs::remove_dir_all(&diretorio).map_err(|erro| {
+            format!(
+                "erro ao limpar o cache antigo {}: {erro}",
+                diretorio.display()
+            )
+        })?;
+    }
     separar(caminho, &diretorio)?;
     let manifesto_conteudo = ManifestStems {
         schema_version: 1,
@@ -3126,6 +3137,29 @@ pub fn separar_stems(base_dir: String, caminho: String) -> Result<Stems, String>
             destino,
         )
     })
+}
+
+/// Exclui os stems guardados em cache para uma gravação (`<base>/stems/<hash>`).
+///
+/// O próximo `separar_stems` (ou `importar_stems`) refaz a separação do zero.
+/// O cache é por hash do áudio: apagar aqui não toca a mix original, a análise,
+/// a cifra nem os mixdowns — o mixdown já carrega a revisão do pipeline na
+/// chave, então um arquivo antigo não é servido para stems novos.
+///
+/// Devolve `true` quando havia um diretório de stems para excluir.
+///
+/// # Errors
+///
+/// Falha ao calcular o hash do áudio ou ao remover o diretório.
+pub fn excluir_stems(base_dir: String, caminho_audio: String) -> Result<bool, String> {
+    let hash = hash_do_arquivo(&caminho_audio)?;
+    let diretorio = std::path::Path::new(&base_dir).join("stems").join(&hash);
+    if !diretorio.exists() {
+        return Ok(false);
+    }
+    std::fs::remove_dir_all(&diretorio)
+        .map_err(|erro| format!("erro ao excluir {}: {erro}", diretorio.display()))?;
+    Ok(true)
 }
 
 /// Importa um **pacote de stems** produzido no host (E-005 — o caminho para
@@ -7909,6 +7943,50 @@ mod tests {
             lido["revisao"].as_u64(),
             Some(u64::from(mir_engine::stems_onnx::REVISAO_PIPELINE))
         );
+    }
+
+    #[test]
+    fn excluir_stems_remove_o_cache_e_permite_separar_de_novo() {
+        let scratch = Scratch::new("excluir-stems");
+        let audio = scratch.path().join("musica.wav");
+        wav_em(&audio, 44_100);
+        let caminho = audio.to_string_lossy().into_owned();
+        let base = scratch.base_dir();
+        let hash = mir_engine::hash::hash_arquivo(&audio).expect("hash");
+        let dir = std::path::Path::new(&base).join("stems").join(&hash);
+
+        let primeiro = separar_com_separador(&base, &caminho, |_, destino| separar_falso(destino))
+            .expect("separar");
+        assert!(!primeiro.cacheado);
+        // Derivados do agrupamento no mesmo diretório.
+        std::fs::write(dir.join("teclado.wav"), b"derivado velho").expect("teclado");
+        std::fs::write(dir.join("cordas.wav"), b"derivado velho").expect("cordas");
+
+        assert!(
+            excluir_stems(base.clone(), caminho.clone()).expect("excluir"),
+            "havia cache para excluir"
+        );
+        assert!(!dir.exists(), "o cache de stems foi apagado");
+        assert!(
+            !excluir_stems(base.clone(), caminho.clone()).expect("excluir sem cache"),
+            "segunda exclusão não encontra nada"
+        );
+
+        // Sem cache, a próxima separação chama o separador de novo, e os
+        // derivados antigos não sobrevivem à limpeza do diretório.
+        let mut separou = false;
+        let novo = separar_com_separador(&base, &caminho, |_, destino| {
+            assert!(
+                !destino.join("teclado.wav").exists(),
+                "derivado antigo não pode sobreviver ao refazer"
+            );
+            separou = true;
+            separar_falso(destino)
+        })
+        .expect("separar de novo");
+        assert!(separou, "sem cache a separação refaz");
+        assert!(!novo.cacheado);
+        assert!(!dir.join("teclado.wav").exists());
     }
 
     #[test]

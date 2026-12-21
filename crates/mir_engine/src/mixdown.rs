@@ -198,10 +198,15 @@ pub fn mixar(canais: &[CanalMix], saida: &Path) -> Result<(), String> {
     Ok(())
 }
 
-/// O caminho do mixdown para uma seleção: determinístico por conteúdo e ganhos.
+/// O caminho do mixdown para uma seleção: determinístico por conteúdo, ganhos e
+/// **revisão do pipeline de stems**.
+///
+/// A revisão entra na chave porque os stems mudam de conteúdo sem mudar o hash
+/// do áudio (ex.: correção do estéreo 48 kHz na revisão 3): um mixdown antigo
+/// com os mesmos ganhos não pode ser servido para stems novos.
 #[must_use]
 pub fn chave_do_mixdown(hash_audio: &str, ganhos: &[(String, f32)]) -> String {
-    let mut chave = String::from(hash_audio);
+    let mut chave = format!("{hash_audio}|rev:{}", crate::stems_onnx::REVISAO_PIPELINE);
     for (caminho, ganho) in ganhos {
         chave.push('|');
         chave.push_str(caminho);
@@ -333,6 +338,21 @@ mod tests {
         let dir = tmp_dir("vazio");
         let erro = mixar(&[], &dir.join("mix.wav")).expect_err("vazio recusa");
         assert!(erro.contains("nenhum canal ativo"), "{erro}");
+    }
+
+    #[test]
+    fn a_chave_do_mixdown_carrega_a_revisao_do_pipeline() {
+        // Stems da mesma gravação gerados por revisões diferentes não podem
+        // dividir o mesmo mixdown cacheado.
+        let ganhos = vec![("a.wav".to_owned(), 1.0f32)];
+        let esperado = crate::hash::hash_bytes(
+            format!(
+                "hash|rev:{}|a.wav:1.0000",
+                crate::stems_onnx::REVISAO_PIPELINE
+            )
+            .as_bytes(),
+        );
+        assert_eq!(chave_do_mixdown("hash", &ganhos), esperado);
     }
 
     #[test]

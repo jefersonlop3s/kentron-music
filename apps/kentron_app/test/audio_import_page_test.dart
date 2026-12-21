@@ -133,6 +133,7 @@ Widget _app({
   Future<void> Function(String caminho, ResumoAnalise resumo)? salvar,
   Future<void> Function(String versaoId, String caminho)? anexar,
   Future<Stems> Function(String)? separar,
+  Future<bool> Function(String)? excluirStems,
   Future<String> Function(String, double, int, double)? gerarClick,
   OuvirPrevia? ouvirPrevia,
   Future<void> Function()? pararPrevia,
@@ -248,6 +249,7 @@ Widget _app({
     registrarCompasso:
         registrarCompasso ?? (_, _, {required bool viuOMotor}) async {},
     separar: separar ?? (_) async => throw StateError('separar não injetado'),
+    excluirStems: excluirStems ?? (_) async => false,
     avaliarVoz:
         avaliarVoz ??
         (_, __) async => const ResultadoGate(presente: true, fracao: 1),
@@ -3254,5 +3256,86 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('ou'), findsWidgets);
     expect(find.textContaining('4/4'), findsWidgets);
+  });
+
+  testWidgets('exclui os stems guardados e separa novamente com confirmação', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 4000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    final ordem = <String>[];
+    var separacoes = 0;
+    await tester.pumpWidget(
+      _app(
+        escolher: () async => '/tmp/x.wav',
+        analisar: (_) => Stream<ProgressoAnalise>.fromIterable(
+          <ProgressoAnalise>[_concluido(resumo: _resumo())],
+        ),
+        separar: (_) async {
+          separacoes++;
+          ordem.add('separar');
+          return stemsFalsos(cacheado: separacoes == 1);
+        },
+        excluirStems: (_) async {
+          ordem.add('excluir');
+          return true;
+        },
+      ),
+    );
+    await tester.tap(find.text('Escolher arquivo de áudio'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Separar stems'));
+    await tester.pumpAndSettle();
+    expect(ordem, <String>['separar']);
+
+    await tester.tap(find.byKey(const Key('audio-import-separar-novamente')));
+    await tester.pumpAndSettle();
+    expect(find.text('Excluir stems?'), findsOneWidget);
+    // Cancelar não apaga nem separa.
+    await tester.tap(find.text('Cancelar'));
+    await tester.pumpAndSettle();
+    expect(ordem, <String>['separar']);
+
+    await tester.tap(find.byKey(const Key('audio-import-separar-novamente')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('confirmar-excluir-stems')));
+    await tester.pumpAndSettle();
+    expect(ordem, <String>['separar', 'excluir', 'separar']);
+    expect(find.textContaining('Stems prontos: htdemucs_6s'), findsOneWidget);
+    expect(find.textContaining('separado agora'), findsOneWidget);
+  });
+
+  testWidgets('excluir stems apaga o cache e deixa a tela sem stems', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 4000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    var excluiu = 0;
+    await tester.pumpWidget(
+      _app(
+        escolher: () async => '/tmp/x.wav',
+        analisar: (_) => Stream<ProgressoAnalise>.fromIterable(
+          <ProgressoAnalise>[_concluido(resumo: _resumo())],
+        ),
+        separar: (_) async => stemsFalsos(cacheado: true),
+        excluirStems: (_) async {
+          excluiu++;
+          return true;
+        },
+      ),
+    );
+    await tester.tap(find.text('Escolher arquivo de áudio'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Separar stems'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('audio-import-excluir-stems')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('confirmar-excluir-stems')));
+    await tester.pumpAndSettle();
+    expect(excluiu, 1);
+    expect(find.textContaining('Stems prontos'), findsNothing);
+    expect(find.text('Separar stems'), findsOneWidget);
   });
 }

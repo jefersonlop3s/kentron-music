@@ -18,6 +18,7 @@ import 'package:kentron_app/src/stage/sistemas_de_notacao.dart';
 import 'package:kentron_app/src/stage/clique_player.dart';
 import 'package:kentron_app/src/stage/metronomo.dart';
 import 'package:kentron_app/src/stage/palhetada_do_estudo.dart';
+import 'package:kentron_app/src/stage/pesos_do_separador.dart';
 import 'package:kentron_app/src/stage/player_engine.dart';
 import 'package:kentron_app/src/stage/preferencias_do_estudo.dart';
 import 'package:material_ui/material_ui.dart';
@@ -55,6 +56,8 @@ class StudyPage extends StatefulWidget {
     this.salvarAnotacao = salvarAnotacaoDaObra,
     this.stems,
     this.mixarFoco = _mixarFocoPadrao,
+    this.separarStems = separarStemsNaBiblioteca,
+    this.excluirStems = excluirStemsNaBiblioteca,
     this.raiz,
   });
 
@@ -115,6 +118,14 @@ class StudyPage extends StatefulWidget {
   /// 1,0 e os demais atenuados). Injetável nos testes; o default chama a ponte.
   final MixarFoco mixarFoco;
 
+  /// Separa os stems da gravação sob demanda (botão no Estudo). Injetável nos
+  /// testes; o default chama a ponte.
+  final Future<Stems> Function(String caminho) separarStems;
+
+  /// Apaga os stems guardados da gravação (para refazer a separação). Injetável
+  /// nos testes; o default chama a ponte.
+  final Future<bool> Function(String caminho) excluirStems;
+
   /// Raiz do `ajustes.json`; `null` usa a pasta de dados real do app. Os testes
   /// injetam uma pasta temporária para não ler nem gravar os ajustes do usuário.
   final String? raiz;
@@ -132,6 +143,9 @@ class _StudyPageState extends State<StudyPage> {
   Duration? _duracao;
   FocoDeEscuta _foco = FocoDeEscuta.mixCompleta;
   bool _trocandoFoco = false;
+  Stems? _stems;
+  bool _separandoStems = false;
+  String? _erroStems;
 
   /// O andamento **pedido** (o play segue este BPM; a velocidade é derivada).
   /// `null` quando o motor abstém do andamento.
@@ -178,7 +192,8 @@ class _StudyPageState extends State<StudyPage> {
     _bpmEfetivo = widget.bpm;
     _acordesDoEstudo = acordesDistintos(widget.acordes);
     _preferencias = carregarPreferenciasDoEstudo(raiz: widget.raiz);
-    _foco = widget.stems == null
+    _stems = widget.stems;
+    _foco = _stems == null
         ? FocoDeEscuta.mixCompleta
         : carregarFocoDeEscuta(raiz: widget.raiz);
     _prepararCifra();
@@ -191,6 +206,10 @@ class _StudyPageState extends State<StudyPage> {
   @override
   void didUpdateWidget(StudyPage anterior) {
     super.didUpdateWidget(anterior);
+    if (anterior.stems != widget.stems) {
+      _stems = widget.stems;
+      if (_stems == null) _foco = FocoDeEscuta.mixCompleta;
+    }
     if (anterior.acordes != widget.acordes || anterior.cifra != widget.cifra) {
       if (anterior.cifra != widget.cifra) _cifraLocal = null;
       _acordesDoEstudo = acordesDistintos(widget.acordes);
@@ -303,9 +322,79 @@ class _StudyPageState extends State<StudyPage> {
   }
 
   Future<String> _caminhoDoFoco(FocoDeEscuta foco) async {
-    final stems = widget.stems;
+    final stems = _stems;
     if (foco == FocoDeEscuta.mixCompleta || stems == null) return widget.mix;
     return widget.mixarFoco(mix: widget.mix, stems: stems, foco: foco);
+  }
+
+  /// Confirmação antes de apagar os stems guardados da gravação.
+  Future<bool> _confirmarExclusaoDeStems(CoreL10n l10n) async {
+    final resposta = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.stemsExcluirTitulo),
+        content: Text(l10n.stemsExcluirMensagem),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(l10n.comumCancelar),
+          ),
+          FilledButton(
+            key: const Key('confirmar-excluir-stems'),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(l10n.comumExcluir),
+          ),
+        ],
+      ),
+    );
+    return resposta ?? false;
+  }
+
+  /// Exclui os stems do cache; com [separarDeNovo], separa imediatamente.
+  Future<void> _excluirStems({required bool separarDeNovo}) async {
+    if (_separandoStems) return;
+    final l10n = CoreL10n.of(context);
+    if (!await _confirmarExclusaoDeStems(l10n)) return;
+    if (!mounted) return;
+    // Quem está ouvindo um foco não pode continuar preso a um mixdown dos
+    // stems apagados: volta para a mix antes de excluir.
+    if (_foco != FocoDeEscuta.mixCompleta) {
+      await _mudarFoco(FocoDeEscuta.mixCompleta);
+      if (!mounted || _foco != FocoDeEscuta.mixCompleta) return;
+    }
+    setState(() {
+      _separandoStems = true;
+      _erroStems = null;
+    });
+    try {
+      await widget.excluirStems(widget.mix);
+      if (!mounted) return;
+      setState(() => _stems = null);
+      if (!separarDeNovo) return;
+      final stems = await widget.separarStems(widget.mix);
+      if (mounted) setState(() => _stems = stems);
+    } on Object catch (erro) {
+      if (mounted) setState(() => _erroStems = '$erro');
+    } finally {
+      if (mounted) setState(() => _separandoStems = false);
+    }
+  }
+
+  /// Separa os stems da gravação sob demanda (sem apagar antes).
+  Future<void> _separarStems() async {
+    if (_separandoStems) return;
+    setState(() {
+      _separandoStems = true;
+      _erroStems = null;
+    });
+    try {
+      final stems = await widget.separarStems(widget.mix);
+      if (mounted) setState(() => _stems = stems);
+    } on Object catch (erro) {
+      if (mounted) setState(() => _erroStems = '$erro');
+    } finally {
+      if (mounted) setState(() => _separandoStems = false);
+    }
   }
 
   Future<void> _inicializar() async {
@@ -377,8 +466,8 @@ class _StudyPageState extends State<StudyPage> {
   /// (mix completa ou mixdown com o stem destacado), mantém posição, velocidade,
   /// loop e o estado de tocar/pausar. A escolha fica em `ajustes.json`.
   Future<void> _mudarFoco(FocoDeEscuta novo) async {
-    if (_trocandoFoco || novo == _foco) return;
-    if (novo != FocoDeEscuta.mixCompleta && widget.stems == null) return;
+    if (_trocandoFoco || _separandoStems || novo == _foco) return;
+    if (novo != FocoDeEscuta.mixCompleta && _stems == null) return;
     final motor = _player;
     final anterior = _foco;
     if (motor == null) {
@@ -691,7 +780,7 @@ class _StudyPageState extends State<StudyPage> {
                   bpm: widget.bpm,
                   time: cifraAtual?.time,
                   foco: _foco,
-                  temStems: widget.stems != null,
+                  temStems: _stems != null,
                   trocandoFoco: _trocandoFoco,
                   aoMudarFoco: _mudarFoco,
                   aoAlternarPlay: _alternarPlay,
@@ -702,6 +791,58 @@ class _StudyPageState extends State<StudyPage> {
                   aoMarcarB: _marcarLoopB,
                   aoLimparLoop: _limparLoop,
                 ),
+                const SizedBox(height: 4),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: <Widget>[
+                    if (_stems == null)
+                      OutlinedButton.icon(
+                        key: const Key('estudo-separar-stems'),
+                        onPressed: _separandoStems ? null : _separarStems,
+                        icon: const Icon(Icons.graphic_eq, size: 18),
+                        label: Text(l10n.audioImportSeparate),
+                      )
+                    else ...<Widget>[
+                      OutlinedButton.icon(
+                        key: const Key('estudo-excluir-e-separar-stems'),
+                        onPressed: _separandoStems
+                            ? null
+                            : () => _excluirStems(separarDeNovo: true),
+                        icon: const Icon(Icons.refresh, size: 18),
+                        label: Text(l10n.stemsExcluirESeparar),
+                      ),
+                      TextButton.icon(
+                        key: const Key('estudo-excluir-stems'),
+                        onPressed: _separandoStems
+                            ? null
+                            : () => _excluirStems(separarDeNovo: false),
+                        icon: const Icon(Icons.delete_outline, size: 18),
+                        label: Text(l10n.stemsExcluir),
+                      ),
+                    ],
+                    if (_separandoStems)
+                      const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                  ],
+                ),
+                if (_separandoStems)
+                  const Padding(
+                    padding: EdgeInsets.only(top: 4),
+                    child: LinearProgressIndicator(),
+                  ),
+                if (_erroStems != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      '${l10n.audioImportSeparateFailed}: $_erroStems',
+                      style: TextStyle(color: cores.error),
+                    ),
+                  ),
                 if (widget.acordes.isNotEmpty) ...<Widget>[
                   const SizedBox(height: 8),
                   _FaixaDoAgora(

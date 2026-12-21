@@ -39,10 +39,12 @@ pub const PESOS_ARQUIVO: &str = "htdemucs_6s.onnx";
 /// Revisão do **pipeline** de separação (mesmos pesos podem gerar saída
 /// diferente quando o código de entrada/chunk muda). Revisão 1: até
 /// 2026-12-08, entrada intercalada num tensor planar (saída trocada); revisão
-/// 2: `montar_chunk` planar + estéreo real. Manifestos antigos (sem revisão ou
-/// com revisão < 2) **não** valem como cache nem como pacote importado: serão
-/// refeitos com o pipeline corrigido.
-pub const REVISAO_PIPELINE: u32 = 2;
+/// 2: `montar_chunk` planar + estéreo real; revisão 3 (2026-12-21): o estéreo
+/// de entrada passa também pela reamostragem (48 kHz → 44,1 kHz) — antes os
+/// canais crus tocavam 8,84% mais lentos que a mix e perdiam o final. Manifestos
+/// antigos (sem revisão ou com revisão < 3) **não** valem como cache nem como
+/// pacote importado: serão refeitos com o pipeline corrigido.
+pub const REVISAO_PIPELINE: u32 = 3;
 
 #[cfg(not(target_arch = "wasm32"))]
 fn criar_janela(overlap: usize) -> Vec<f32> {
@@ -83,12 +85,31 @@ fn preparar_audio(audio: &Audio, estereo: Option<&[f32]>) -> Result<Vec<Vec<f32>
     // diferentes. O estéreo verdadeiro se perde antes disto, no `decode`, e
     // recuperá-lo é outra frente.
     // O separador foi treinado em **estéreo**; se o decode preservou os canais,
-    // eles vão na entrada (mesma forma, sem custo de memória/CPU).
+    // eles vão na entrada (mesma forma, sem custo de memória/CPU). O estéreo
+    // passa pela **mesma reamostragem** do mono: em 2026-12-21, a gravação de
+    // 48 kHz entregava os canais estéreo **crus** (não reamostrados) ao modelo,
+    // como se já estivessem em 44,1 kHz — a saída tocava 8,84% mais lenta
+    // (48 000 / 44 100) e perdia o final. Medido num trecho de 9 s de 48 kHz:
+    // os stems batiam com o mix em `mix[i]` (índice de 48 kHz) e não no tempo
+    // real; depois da correção batem com `mix[i · 44 100 / 48 000]`.
     if let Some(e) = estereo {
-        let n = amostras.len();
+        let n = audio.amostras.len();
         if e.len() >= n * 2 {
             let l: Vec<f32> = e.iter().step_by(2).take(n).copied().collect();
             let r: Vec<f32> = e.iter().skip(1).step_by(2).take(n).copied().collect();
+            if audio.taxa == TAXA_MODELO {
+                return Ok(vec![l, r]);
+            }
+            let l = crate::resample::reamostrar(&l, audio.taxa, TAXA_MODELO);
+            let r = crate::resample::reamostrar(&r, audio.taxa, TAXA_MODELO);
+            if l.len() != amostras.len() || r.len() != amostras.len() {
+                return Err(format!(
+                    "reamostragem estéreo inconsistente: mono {} amostras, canais {} e {}",
+                    amostras.len(),
+                    l.len(),
+                    r.len()
+                ));
+            }
             return Ok(vec![l, r]);
         }
     }
@@ -370,6 +391,134 @@ mod tests {
             chunk[10], 0.0,
             "canal 0 não pode transbordar para o canal 1"
         );
+    }
+
+    fn centroide_de_energia(x: &[f32], taxa: u32) -> f32 {
+        let mut soma = 0.0f64;
+        let mut momento = 0.0f64;
+        for (i, v) in x.iter().enumerate() {
+            let e = f64::from(*v) * f64::from(*v);
+            soma += e;
+            momento += i as f64 * e;
+        }
+        assert!(soma > 0.0, "sinal sem energia");
+        (momento / soma / f64::from(taxa)) as f32
+    }
+
+    #[test]
+    fn estereo_48k_e_reamostrado_e_mantem_o_tempo() {
+        // Medido em 2026-12-21: com `estereo` Some, os canais iam crus para o
+        // modelo (sem reamostrar 48 kHz → 44,1 kHz). O conteúdo tocava 8,84%
+        // mais lento que a mix e o final sumia. Os bursts ficam em 0,30 s no
+        // L e 0,70 s no R; antes do conserto saíam em 0,3265 s e 0,7619 s.
+        let taxa = 48_000u32;
+        let n = taxa as usize; // 1 s
+        let mut l = vec![0.0f32; n];
+        let mut r = vec![0.0f32; n];
+        for i in 0..n {
+            let t = i as f32 / taxa as f32;
+            let dois_pi = 2.0 * std::f32::consts::PI;
+            if (0.25..0.35).contains(&t) {
+                l[i] = (dois_pi * 440.0 * t).sin();
+            }
+            if (0.65..0.75).contains(&t) {
+                r[i] = (dois_pi * 880.0 * t).sin();
+            }
+        }
+        let amostras: Vec<f32> = l.iter().zip(&r).map(|(a, b)| 0.5 * (a + b)).collect();
+        let estereo: Vec<f32> = l.iter().zip(&r).flat_map(|(a, b)| [*a, *b]).collect();
+        let audio = Audio {
+            metadados: HashMap::new(),
+            amostras,
+            taxa,
+            canais: 2,
+        };
+        let canais = preparar_audio(&audio, Some(&estereo)).expect("preparar");
+        assert_eq!(canais.len(), 2);
+        assert!(
+            (canais[0].len() as i64 - 44_100).abs() <= 1,
+            "1 s a 44,1 kHz; saiu {}",
+            canais[0].len()
+        );
+        assert_eq!(canais[1].len(), canais[0].len());
+        let cl = centroide_de_energia(&canais[0], TAXA_MODELO);
+        let cr = centroide_de_energia(&canais[1], TAXA_MODELO);
+        assert!(
+            (cl - 0.30).abs() < 0.01,
+            "burst do L devia ficar em 0,30 s, ficou em {cl:.4} s"
+        );
+        assert!(
+            (cr - 0.70).abs() < 0.01,
+            "burst do R devia ficar em 0,70 s, ficou em {cr:.4} s"
+        );
+    }
+
+    #[test]
+    fn separacao_estereo_48k_mantem_o_tempo_da_mix() {
+        // Prova de ponta a ponta (roda quando os pesos estão instalados): um
+        // burst em 3,0 s num WAV de 48 kHz tem de sair em 3,0 s no stem, não
+        // em 3,265 s (o sintoma de 2026-12-21).
+        // O cwd do teste é o crate (`crates/mir_engine`): o modelo mora na
+        // raiz do workspace. Tenta os dois caminhos.
+        let modelo = [
+            caminho_padrao(),
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../../models/weights/htdemucs_6s/htdemucs_6s.onnx"),
+        ]
+        .into_iter()
+        .find(|p| p.exists());
+        let Some(modelo) = modelo else {
+            eprintln!("modelo ausente: pulando prova de ponta a ponta");
+            return;
+        };
+        let taxa = 48_000u32;
+        let n = taxa as usize * 9;
+        let dois_pi = 2.0 * std::f32::consts::PI;
+        let mut amostras = Vec::with_capacity(n);
+        let mut estereo = Vec::with_capacity(n * 2);
+        for i in 0..n {
+            let t = i as f32 / taxa as f32;
+            let v = if (2.8..3.2).contains(&t) {
+                0.5 * (dois_pi * 880.0 * t).sin()
+            } else {
+                0.0
+            };
+            amostras.push(v);
+            estereo.push(v);
+            estereo.push(v);
+        }
+        let audio = Audio {
+            metadados: HashMap::new(),
+            amostras,
+            taxa,
+            canais: 2,
+        };
+        let dir = std::env::temp_dir().join("kentron-stems-teste-48k");
+        let _ = std::fs::remove_dir_all(&dir);
+        let nomes = separar_para_diretorio_estereo(&audio, Some(&estereo), &modelo, &dir)
+            .expect("separação");
+        let mut soma: Vec<f32> = Vec::new();
+        for nome in nomes {
+            let lido = crate::wav::ler_arquivo(&dir.join(format!("{nome}.wav"))).expect("ler stem");
+            let esperado = n * 44_100 / 48_000;
+            assert!(
+                lido.amostras.len().abs_diff(esperado) <= 1,
+                "stem {nome} com duração diferente da mix: {} × {esperado}",
+                lido.amostras.len()
+            );
+            if soma.is_empty() {
+                soma.resize(lido.amostras.len(), 0.0);
+            }
+            for (i, v) in lido.amostras.iter().enumerate() {
+                soma[i] += *v;
+            }
+        }
+        let centro = centroide_de_energia(&soma, TAXA_MODELO);
+        assert!(
+            (centro - 3.0).abs() < 0.1,
+            "burst devia sair em ~3,0 s, saiu em {centro:.3} s (lentidão de 8,84%?)"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

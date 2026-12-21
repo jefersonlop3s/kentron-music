@@ -119,6 +119,8 @@ Widget _app(
   CliquePlayer? clique,
   Stems? stems,
   MixarFoco? mixarFoco,
+  Future<Stems> Function(String)? separarStems,
+  Future<bool> Function(String)? excluirStems,
 }) => KentronApp(
   locale: const Locale('pt'),
   home: StudyPage(
@@ -129,6 +131,8 @@ Widget _app(
     cliquePlayer: clique,
     stems: stems,
     mixarFoco: mixarFoco ?? _mixarFocoFalso,
+    separarStems: separarStems ?? (_) async => _stemsFalsos(),
+    excluirStems: excluirStems ?? (_) async => false,
     criarEngine: (_) {
       final motor = MotorDuble();
       motores.add(motor);
@@ -396,6 +400,89 @@ void main() {
       findsOneWidget,
     );
     expect(find.byKey(const Key('estudo-foco')), findsNothing);
+  });
+
+  testWidgets('sem stems, o Estudo oferece separar e o foco aparece depois', (
+    tester,
+  ) async {
+    final motores = <MotorDuble>[];
+    final pedidos = <String>[];
+    await tester.pumpWidget(
+      _app(
+        motores,
+        separarStems: (caminho) async {
+          pedidos.add(caminho);
+          return _stemsFalsos();
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('estudo-separar-stems')), findsOneWidget);
+    expect(find.byKey(const Key('estudo-foco')), findsNothing);
+
+    await tester.tap(find.byKey(const Key('estudo-separar-stems')));
+    await tester.pumpAndSettle();
+    expect(pedidos, <String>['/tmp/mix.wav']);
+    expect(find.byKey(const Key('estudo-foco')), findsOneWidget);
+    expect(find.byKey(const Key('estudo-separar-stems')), findsNothing);
+  });
+
+  testWidgets('exclui stems e separa novamente pelo Estudo, voltando à mix', (
+    tester,
+  ) async {
+    File('${_raizTemp.path}/ajustes.json').writeAsStringSync(
+      jsonEncode(<String, Object?>{chaveFocoDeEscuta: 'voz'}),
+    );
+    final motores = <MotorDuble>[];
+    final ordem = <String>[];
+    await tester.pumpWidget(
+      _app(
+        motores,
+        stems: _stemsFalsos(),
+        excluirStems: (caminho) async {
+          ordem.add('excluir:$caminho');
+          return true;
+        },
+        separarStems: (caminho) async {
+          ordem.add('separar:$caminho');
+          return _stemsFalsos();
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+    final motor = motores.single;
+    expect(motor.chamadas, contains('abrir:/tmp/foco-voz.wav'));
+
+    await tester.tap(find.byKey(const Key('estudo-excluir-e-separar-stems')));
+    await tester.pumpAndSettle();
+    expect(find.text('Excluir stems?'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('confirmar-excluir-stems')));
+    await tester.pumpAndSettle();
+
+    expect(ordem, <String>['excluir:/tmp/mix.wav', 'separar:/tmp/mix.wav']);
+    // Quem estava no foco volta à mix antes de os stems serem apagados.
+    expect(motor.chamadas, contains('abrir:/tmp/mix.wav'));
+    expect(find.byKey(const Key('estudo-foco')), findsOneWidget);
+  });
+
+  testWidgets('excluir stems sem separar remove o foco e mostra separar', (
+    tester,
+  ) async {
+    final motores = <MotorDuble>[];
+    await tester.pumpWidget(
+      _app(
+        motores,
+        stems: _stemsFalsos(),
+        excluirStems: (_) async => true,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('estudo-excluir-stems')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('confirmar-excluir-stems')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('estudo-foco')), findsNothing);
+    expect(find.byKey(const Key('estudo-separar-stems')), findsOneWidget);
   });
 
   testWidgets('com stems, o foco destaca o stem escolhido sem trocar de player', (

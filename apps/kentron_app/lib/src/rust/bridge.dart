@@ -638,6 +638,26 @@ Future<Stems> separarStems({
   caminho: caminho,
 );
 
+/// Exclui os stems guardados em cache para uma gravação (`<base>/stems/<hash>`).
+///
+/// O próximo `separar_stems` (ou `importar_stems`) refaz a separação do zero.
+/// O cache é por hash do áudio: apagar aqui não toca a mix original, a análise,
+/// a cifra nem os mixdowns — o mixdown já carrega a revisão do pipeline na
+/// chave, então um arquivo antigo não é servido para stems novos.
+///
+/// Devolve `true` quando havia um diretório de stems para excluir.
+///
+/// # Errors
+///
+/// Falha ao calcular o hash do áudio ou ao remover o diretório.
+Future<bool> excluirStems({
+  required String baseDir,
+  required String caminhoAudio,
+}) => RustLib.instance.api.crateBridgeExcluirStems(
+  baseDir: baseDir,
+  caminhoAudio: caminhoAudio,
+);
+
 /// Importa um **pacote de stems** produzido no host (E-005 — o caminho para
 /// quem não separa no aparelho).
 ///

@@ -145,9 +145,9 @@ Future<String> mixarComFoco({
 }
 
 /// Revisão do pipeline de separação (espelho de
-/// `mir_engine::stems_onnx::REVISAO_PIPELINE`): cache anterior à correção do
-/// layout planar não vale — o mesmo hash de modelo gerava saída trocada.
-const int revisaoDoSeparador = 2;
+/// `mir_engine::stems_onnx::REVISAO_PIPELINE`): a revisão 3 corrige o estéreo
+/// de 48 kHz (antes os canais crus tocavam 8,84% mais lentos que a mix).
+const int revisaoDoSeparador = 3;
 
 /// Os stems em cache de uma gravação, quando os seis WAV e o manifesto estão
 /// em `<baseDir>/stems/<hash>/`; `null` quando não há separação para ela (ou
