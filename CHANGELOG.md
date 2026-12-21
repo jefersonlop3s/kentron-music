@@ -1,5 +1,12 @@
 # Changelog
 
+## [feat] E-007 A2/B2: título normalizado, lote casado por nome e duração, Opus/WavPack recusados (2026-12-21)
+
+- **A2:** `(Ao Vivo)`, `(Live)`, `- Part. X` e variantes saem do fim do título ao comparar obras (Rust `titulo.rs` e Dart `titulo_da_obra.dart`, mesma tabela de 22 casos); o importador do `.xlsx` conta as versões como a mesma obra.
+- **B2:** `casar_lote_de_audio` (propõe, não grava) e `anexar_lote_casado` (rótulo `extraída pelo usuário`, sem sobrescrever gravação); tela **Casar áudios com a biblioteca** no "+" da Biblioteca; 14 chaves novas nos 3 ARBs.
+- **decode:** Opus e WavPack reconhecidos pelo conteúdo e recusados com o motivo (a importação de pasta deixa de ignorá-los em silêncio); `duracao_s` sem decodificar quando o contêiner declara; o comentário que prometia Opus/WavPack foi corrigido.
+- **provas:** 7 mutações reprovadas (6 no Rust, 1 na tela); teste pelo `cdylib` real; sem relatório PDF de auditoria desta fatia.
+
 ## [feat] Cifra renderizada mostra a articulação (^ push, > acento, <> let ring) — E-009 H2 (2026-12-21)
 
 - **ponte:** `ChordMark.articulacao` (`Option<String>`: `"push"`/`"acento"`/`"let_ring"`, do enum fechado do parser) em `bridge.rs`; `read_song`, `transpose_song` e `read_musicxml` o expõem por `detail`; bindings FRB 2.13.0 regenerados.

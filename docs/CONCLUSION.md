@@ -1,5 +1,16 @@
 # Conclusões · Kentron Music Hub
 
+
+## E-007 A2/B2 (parte local): título normalizado, lote casado por nome e duração, Opus/WavPack recusados (2026-12-21)
+
+**Status:** 🟢 **parte local entregue e provada; A1/B1 e o repertório real do dono seguem fora.** Pedido do dono: o item 4 do roteiro.
+
+**A2.** `titulo_sem_versao`/`chave_de_titulo` em Rust e Dart, com a mesma tabela de 22 casos nos dois testes; o planejador do `.xlsx` passa a contar `Santo`, `Santo (Ao Vivo)` e `Santo - Part. X` como uma obra (teste novo). **B2.** `casar_lote_de_audio` propõe sem gravar; `anexar_lote_casado` anexa só o confirmado, com o rótulo `extraída pelo usuário`; tela **Casar áudios com a biblioteca** (só título+duração e título sem duração vêm marcados; duração divergente, ambíguo, repetido e recusado são aviso). **Opus/WavPack:** reconhecidos pelo conteúdo e recusados com o motivo (antes, `.opus`/`.wv` sumiam da varredura em silêncio e um `.ogg` Opus caía num "formato não reconhecido").
+
+**Provas.** 5 testes de `titulo`, 5 de lote em WAV real, 2 de recusa no decode, 8 de Dart (tabela, planejador, tela) e 1 pelo `cdylib`. **Mutações reprovadas (7):** no Rust, sem `repetido_no_lote`, sem conferir duração, anexar sem recusa, título sem normalizar, sem `Live` e sem WavPack; na tela, `anexável` incluindo a duração divergente. **Segurança:** as duas funções novas ficam em `acervo.rs`, que já está no inventário do gate; `obra_id` passa por `id_de_arquivo` (via `anexar_gravacao`), o áudio é só referenciado e não há rede; o gate `--entrega` passa. **Não gerei o relatório PDF de auditoria desta fatia** (a análise acima é a leitura; o PDF segue como pendência de entrega do épico).
+
+**Limites.** O repertório real (299 → 295) e o lote real do dono não foram exercitados; MP3 sem cabeçalho de duração é decodificado inteiro (lento em lote grande); `(Acústico)` e outras versões não são normalizadas.
+
 ## E-009 H2 — Articulação na cifra renderizada (2026-12-21)
 
 **Status:** 🟢 **entregue (recorte de H2, offline).** A cifra guardava a articulação (`^` push, `>` acento, `<>` let ring) e a perdia ao desenhar: o renderer não recebia nem mostrava a marca.
