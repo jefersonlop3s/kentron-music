@@ -36,11 +36,11 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **PRs**: nenhum.
 
 ### opencode/e009-harmonia — E-009 H1/H2: fidelidade da cifra (articulação na cifra renderizada e recortes de baixo/harmonia)
-- **Início**: 2026-12-21 14:58 (UTC) · **Última atualização**: 2026-12-21 14:58 (UTC)
-- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/e009-harmonia` · **Worktrees**: nenhum
+- **Início**: 2026-12-21 14:58 (UTC) · **Última atualização**: 2026-12-21 15:08 (UTC)
+- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/e009-harmonia` (integrada e removida; commits `ac3e0e5c`, `b65dafe3`) · **Worktrees**: nenhum
 - **Demanda**: dono: *"Prossiga com as próximas frentes"* e depois *"Estes itens [3–5] vou endereçar ao Claude Code"* — item 2 escolhido: E-009 H1/H2 (baixo, harmonia e notação). Ficam com o Claude Code: E-001/E-005 (letra na batida), E-007 A2/B2, N-32, N-14/N-15, paginação Biblioteca/Agenda e docs da E-011.
-- **Paths sob edição**: `crates/mir_engine/src/{baixo.rs,chords.rs,sheet.rs,lib.rs,report.rs}`, `crates/kentron_ffi/src/bridge.rs` (DTOs da cifra e análise), bindings FRB, `apps/kentron_app/lib/src/stage/{chord_line.dart,cifra_renderizada.dart,song_reader_page.dart}` e telas de análise/estudo se preciso, testes, `docs/{PENDING,CONCLUSION}.md`, `CHANGELOG.md`, `docs/epics/E-009-*.md`, auditoria.
-- **Status**: em andamento · **PRs**: nenhum.
+- **Paths sob edição**: só `docs/{PENDING,CONCLUSION}.md`, `CHANGELOG.md`, `docs/epics/E-009-*.md` e `docs/audit/` ao registrar a medição; leitura de `crates/mir_engine` (sem edição em voo). O código da articulação (`crates/kentron_ffi/src/bridge.rs`, DTOs da cifra + bindings; `apps/kentron_app/lib/src/stage/{chord_line,cifra_renderizada,song_reader_page}.dart`; testes) já está integrado.
+- **Status**: em andamento — **entregue e integrada a articulação na cifra renderizada (E-009 H2)** (`ChordMark.articulacao` `"push"/"acento"/"let_ring"`; `^C`, `>C`, `C<>` no `chordLine`/`CifraRenderizada`/Modo Palco; testes Rust/Dart; auditoria `docs/audit/2026-12-21-articulacao-na-cifra.pdf`, 0 achado; `flutter test` 1134 verdes/6 pulados; `kentron_ffi` 259 verdes/1 ignorado). Em continuação: medição do limiar da terça (`scripts/medir-mir-terca.py`, 98 músicas de `~/Music/{MP3,GabaritoBennett,EstudoMetro}`, cache `/tmp/json-terca`, log `/tmp/medir-terca.log`, em background); o resultado entra em commit próprio de docs e fecha esta entrada. **PRs**: nenhum.
 
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-20 02:10 (UTC)
