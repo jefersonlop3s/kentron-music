@@ -1688,22 +1688,41 @@ mod testes {
             host.chaves.insert(chave, Segredo::aleatorio().unwrap());
         }
         assert_eq!(host.membros.len(), MEMBROS_MAX);
+        let t0 = std::time::Instant::now();
         let bytes = host.codificar().unwrap();
-        println!("estado de {MEMBROS_MAX} membros: {} bytes", bytes.len());
+        let tempo_estado = t0.elapsed();
+        let t1 = std::time::Instant::now();
+        let lido = Host::decodificar(&bytes).unwrap();
+        let tempo_leitura = t1.elapsed();
+        println!(
+            "estado de {MEMBROS_MAX} membros: {} bytes; codificar {:?}, ler {:?}",
+            bytes.len(),
+            tempo_estado,
+            tempo_leitura
+        );
         assert!(
             bytes.len() <= crate::autoridade::COPIA_MAX,
             "estado de {MEMBROS_MAX} membros: {} bytes (cópia máxima {})",
             bytes.len(),
             crate::autoridade::COPIA_MAX
         );
+        let t2 = std::time::Instant::now();
         let cred = host.credencial().unwrap().codificar().unwrap();
-        println!("credencial de {MEMBROS_MAX} membros: {} bytes", cred.len());
+        let tempo_cred = t2.elapsed();
+        let t3 = std::time::Instant::now();
+        let _ = Credencial::decodificar(&cred).unwrap();
+        let tempo_verifica = t3.elapsed();
+        println!(
+            "credencial de {MEMBROS_MAX} membros: {} bytes; assinar {:?}, ler+verificar {:?}",
+            cred.len(),
+            tempo_cred,
+            tempo_verifica
+        );
         assert!(
             cred.len() <= 16 * 1024,
             "credencial de {MEMBROS_MAX} membros: {} bytes",
             cred.len()
         );
-        let lido = Host::decodificar(&bytes).unwrap();
         assert_eq!(lido.membros.len(), MEMBROS_MAX);
         assert_eq!(lido.banda_id(), host.banda_id());
     }
