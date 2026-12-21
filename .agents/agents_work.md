@@ -36,13 +36,6 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: em andamento
 - **PRs**: nenhum.
 
-### opencode/validacao-smartphone-6-stems — ouvir stems no Android, 6 obras com stems no Mac e transferência completa
-- **Início**: 2026-12-21 02:49 (UTC) · **Última atualização**: 2026-12-21 02:49 (UTC)
-- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/validacao-smartphone-6-stems` · **Worktrees**: nenhum
-- **Demanda**: dono: *"Ouvir uma stem de baixo, bateria, teclado ou voz, aparentemente não é possível no app no smartphone. Valide. Se for real, gere um novo bundle e instale no smartphone. Também, aproveite e gere novas stems como teste e2e de 6 músicas no MacOS, adicione a biblioteca do app, e envie com stem, cifra e tudo para o app Android ... E veja se está 100% funcional ..."*
-- **Paths sob edição**: diagnóstico em `apps/kentron_app/lib/src/stage/{study_page.dart,foco_de_escuta.dart,player_engine.dart,gravacao_da_obra.dart,test/*}`; caches/biblioteca local em `~/.kentron/library`; scripts/evidências; `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`.
-- **Status**: em andamento · **PRs**: nenhum.
-
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-20 02:10 (UTC)
 - **Repositórios**: app-music (`main` local) · **Branches**: `opencode/e2e-banda-5` · **Worktrees**: nenhum
@@ -59,6 +52,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: aguardando início (repasse do dono) · **PRs**: nenhum.
 
 ## 🟢 Concluído recentemente
+
+### opencode/validacao-smartphone-6-stems — ouvir stems no Android, 6 obras com stems no Mac e transferência completa
+- **Início**: 2026-12-21 02:49 (UTC) · **Última atualização**: 2026-12-21 08:42 (UTC)
+- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/validacao-smartphone-6-stems` (rebase sobre `0d33bac3`, integrada e removida) · **Worktrees**: nenhum
+- **Demanda**: dono: *"Ouvir uma stem de baixo, bateria, teclado ou voz, aparentemente não é possível no app no smartphone. Valide. Se for real, gere um novo bundle e instale no smartphone. Também, aproveite e gere novas stems como teste e2e de 6 músicas no MacOS, adicione a biblioteca do app, e envie com stem, cifra e tudo para o app Android ... E veja se está 100% funcional ..."*
+- **Paths sob edição**: `crates/kentron_ffi/src/backup.rs`, `apps/kentron_app/lib/src/stage/player_engine.dart`, `apps/kentron_app/integration_test/{estudo_audio_plataforma_test.dart,seis_obras_com_stems_plataforma_test.dart}`, `docs/PENDING.md`/`CONCLUSION.md`/`CHANGELOG.md`, `docs/audit/2026-12-21-restauracao-idempotente-e-foco-android.{py,pdf}`, biblioteca/caches em `~/.kentron/library` e no Motorola.
+- **Status**: concluído · **PRs**: nenhum (push retido pelo dono).
+- **Concluído**: 2026-12-21. **Relato validado no Motorola edge 50 neo (Android 16):** só Ousado Amor tinha gravação e seu único cache de stems era manifesto **sem revisão** (ignorado por `lerStemsDoCache`); Essência e Galileu eram cifras sem gravação — nenhum foco de stem era possível. APK debug arm64 novo instalado com `-r` (lastUpdateTime 05:34:07 local; firstInstallTime 2026-12-20 09:03:54 preservado; dados intactos). **Defeitos corrigidos:** (1) `backup.rs::aplicar` agora religa todo `audio/<obra>/` do manifesto (não só os escritos agora); reaplicar backup com áudio igual e `meta.json` em conflito mantém o caminho local — teste estendido com mutação antiga reprovando; (2) `JustAudioEngine.tocar()` não aguarda `just_audio.play()` (que só termina ao pausar/terminar), destravando `_trocandoFoco`/seletor no Android e reportando erro via `FlutterError` — medido 3 ms no Android. **6 obras no Mac (7 na Biblioteca):** Essência da Adoração, Galileu, Meus Próprios Meios, Faz Chover, Tudo é teu, Um Lugar para 2 — 6 stems WAV 44,1 kHz rev3 cada, duração igual à análise; backup de 67 itens/1,8 GB restaurado no celular (61 novos, 4 iguais, 2 conflitos aplicados, 63 escritos, 6 religados, 4 indexadas, 0 recusadas), análises (BPM) copiadas; cache de Ousado também atualizado para rev3; ZIP removido do aparelho. **Provas:** `seis_obras_com_stems_plataforma_test` no Motorola: 6 obras + Ousado (EXTRA_ID) = **28/28 focos** (Bateria/Baixo/Teclado/Voz) no player real com posição ~1196–1200 ms + troca dos 4 focos na tela gravada em `ajustes.json`; `estudo_audio_plataforma_test` 3 ms/posição 904 ms; `cargo test --workspace` 1017 verdes (4 ignorados), `flutter analyze` limpo, `flutter test` 1118 verdes (6 pulados), clippy/fmt verdes; auditoria PDF 0 crítico/alto/médio/baixo/informativo novo (N-32 segue). App regular reinstalado e aberto na Biblioteca com 7 músicas; desktop reconstruído/relançado. **Limites:** sem iOS físico/release/audição subjetiva; envio Wi‑Fi dedicado segue aberto no PENDING (esta transferência foi Backup local + `adb`).
 
 ### opencode/stems-fix-relogio — stems em tempo real no estéreo 48k, excluir stems e separar novamente
 - **Início**: 2026-12-21 02:01 (UTC) · **Última atualização**: 2026-12-21 02:35 (UTC)
