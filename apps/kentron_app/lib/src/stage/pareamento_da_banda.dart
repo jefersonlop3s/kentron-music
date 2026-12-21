@@ -71,8 +71,15 @@ enum FalhaDaBanda {
   /// O host **não respondeu à conexão** (fora do ar, outra rede).
   inalcancavel,
 
-  /// Este aparelho já está numa banda.
+  /// Este aparelho já está numa banda (só no controlador de uma banda; o
+  /// gerenciador de grupos permite várias e recusa o vínculo repetido).
   jaNaBanda,
+
+  /// Esta banda já está nos vínculos deste aparelho (ADR-0063).
+  jaNoGrupo,
+
+  /// O aparelho já está no teto de 32 grupos.
+  limiteDeGrupos,
 
   /// Qualquer outra; a tela mostra a frase técnica como detalhe.
   outra,

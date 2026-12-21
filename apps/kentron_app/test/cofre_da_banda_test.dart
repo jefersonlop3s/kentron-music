@@ -61,6 +61,23 @@ void main() {
       expect(volta.ip, isNull);
     });
 
+    test('a âncora guarda a porta do vínculo (ADR-0063)', () {
+      final ida = BandaGuardada.ancora(
+        host: _bytes([1, 2, 3]),
+        nome: 'Louvor',
+        portaDaAncora: 40486,
+      );
+      final volta = BandaGuardada.decodificar(ida.codificar());
+      expect(volta.portaDaAncora, 40486);
+      expect(
+        BandaGuardada.decodificar(
+          BandaGuardada.ancora(host: _bytes([1]), nome: 'x').codificar(),
+        ).portaDaAncora,
+        isNull,
+        reason: 'registro antigo não tem a porta',
+      );
+    });
+
     test('o membro volta com a filiação, a rota e a cópia', () {
       final ida = BandaGuardada.membro(
         filiacao: _bytes([9, 9]),
@@ -236,4 +253,111 @@ void main() {
       await expectLater(cofre.apagar('estado'), throwsA(isA<ErroDeCofre>()));
     });
   });
+
+  group('o índice de bandas e corais (ADR-0063)', () {
+    VinculoDaBanda v(String id, {String nome = 'Louvor', TipoDeGrupo tipo = TipoDeGrupo.banda, PapelGuardado papel = PapelGuardado.ancora}) =>
+        VinculoDaBanda(bandaId: id, nome: nome, tipo: tipo, papel: papel, vistoEm: 10);
+
+    test('ida e volta preserva vínculos, tipo, papel e ativo', () {
+      final idA = 'a' * 32;
+      final idB = 'b' * 32;
+      final indice = IndiceDeBandas(
+        vinculos: <VinculoDaBanda>[
+          v(idA),
+          v(idB, nome: 'Coral', tipo: TipoDeGrupo.coral, papel: PapelGuardado.membro),
+        ],
+        ativa: idB,
+      );
+      final lido = IndiceDeBandas.decodificar(indice.codificar());
+      expect(lido.vinculos, hasLength(2));
+      expect(lido.ativa, idB);
+      expect(lido.vinculo(idA)!.tipo, TipoDeGrupo.banda);
+      expect(lido.vinculo(idB)!.tipo, TipoDeGrupo.coral);
+      expect(lido.vinculo(idB)!.papel, PapelGuardado.membro);
+      expect(lido.contem(idA), isTrue);
+      expect(lido.contem('c' * 32), isFalse);
+    });
+
+    test('sem vínculo ativo cai para o primeiro; trocar papel mantém o ativo', () {
+      final idA = 'a' * 32;
+      final idB = 'b' * 32;
+      final base = IndiceDeBandas(vinculos: <VinculoDaBanda>[v(idA), v(idB)], ativa: idB);
+      final sem = base.semVinculo(idB);
+      expect(sem.vinculos.single.bandaId, idA);
+      expect(sem.ativa, idA);
+      expect(base.semVinculo(idA).ativa, idB);
+      final comPapel = base.comPapel(idA, PapelGuardado.membro, vistoEm: 99);
+      expect(comPapel.ativa, idB);
+      expect(comPapel.vinculo(idA)!.papel, PapelGuardado.membro);
+      expect(comPapel.vinculo(idA)!.vistoEm, 99);
+      expect(base.comAtiva(idA).ativa, idA);
+      expect(() => base.comAtiva('c' * 32), throwsArgumentError);
+    });
+
+    test('índice inválido é recusado sem adivinhar', () {
+      Uint8List b(Object? json) => _bytes(utf8.encode(jsonEncode(json)));
+      final id = 'a' * 32;
+      final vinculo = <String, Object?>{
+        'banda_id': id,
+        'nome': 'Louvor',
+        'tipo': 'banda',
+        'papel': 'ancora',
+        'visto_em': 1,
+      };
+      final casos = <Object?>[
+        <String, Object?>{'v': 2, 'vinculos': <Object?>[]},
+        <String, Object?>{'v': 1, 'vinculos': 'x'},
+        <String, Object?>{'v': 1, 'vinculos': <Object?>[vinculo, vinculo]},
+        <String, Object?>{
+          'v': 1,
+          'vinculos': <Object?>[
+            <String, Object?>{...vinculo, 'banda_id': 'x'},
+          ],
+        },
+        <String, Object?>{
+          'v': 1,
+          'vinculos': <Object?>[
+            <String, Object?>{...vinculo, 'banda_id': 'A' * 32},
+          ],
+        },
+        <String, Object?>{
+          'v': 1,
+          'vinculos': <Object?>[
+            <String, Object?>{...vinculo, 'tipo': 'orquestra'},
+          ],
+        },
+        <String, Object?>{
+          'v': 1,
+          'vinculos': <Object?>[
+            <String, Object?>{...vinculo, 'papel': 'maestro'},
+          ],
+        },
+        <String, Object?>{
+          'v': 1,
+          'vinculos': <Object?>[
+            <String, Object?>{...vinculo, 'nome': ' '},
+          ],
+        },
+        <String, Object?>{'v': 1, 'vinculos': <Object?>[vinculo], 'ativa': 'b' * 32},
+        <String, Object?>{
+          'v': 1,
+          'vinculos': <Object?>[
+            for (var i = 0; i < IndiceDeBandas.maxVinculos + 1; i++)
+              <String, Object?>{
+                ...vinculo,
+                'banda_id': i.toRadixString(16).padLeft(32, '0'),
+              },
+          ],
+        },
+      ];
+      for (final c in casos) {
+        expect(
+          () => IndiceDeBandas.decodificar(b(c)),
+          throwsA(isA<ErroDeCofre>()),
+          reason: '$c',
+        );
+      }
+    });
+  });
+
 }

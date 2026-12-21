@@ -9,6 +9,8 @@ library;
 import 'package:flutter/foundation.dart';
 import 'package:kentron_app/src/rust/banda.dart';
 import 'package:kentron_app/src/stage/banda_no_app.dart';
+import 'package:kentron_app/src/stage/bandas_no_app.dart';
+import 'package:kentron_app/src/stage/cofre_da_banda.dart';
 import 'package:kentron_app/src/stage/cifras_sincronizadas.dart';
 import 'package:kentron_app/src/stage/sessao_mesh.dart';
 
@@ -151,3 +153,47 @@ MembroVisto membroDe(
   desde: 0,
   capacidades: capacidades,
 );
+
+
+/// Um gerenciador de grupos falso para o teste de widget (ADR-0063): a lista de
+/// grupos e as cifras por grupo que o teste mandar; as ações entram em [chamadas].
+class BandasFalsa extends BandaFalsa implements BandasDaTela {
+  @override
+  List<GrupoDaTela> grupos = <GrupoDaTela>[];
+  @override
+  String? grupoAtivoId;
+  final Map<String, CifrasDaBanda?> cifrasPorGrupo = <String, CifrasDaBanda?>{};
+
+  @override
+  GrupoDaTela? get grupoAtivo {
+    final id = grupoAtivoId;
+    if (id == null) return null;
+    for (final g in grupos) {
+      if (g.bandaId == id) return g;
+    }
+    return null;
+  }
+
+  @override
+  CifrasDaBanda? cifrasDoGrupo(String bandaId) => cifrasPorGrupo[bandaId];
+
+  @override
+  Future<void> selecionarGrupo(String bandaId) async {
+    await _registrar('selecionarGrupo($bandaId)');
+    mudar(() => grupoAtivoId = bandaId);
+  }
+
+  @override
+  Future<void> criarGrupo({
+    required String nome,
+    required String nomeDoAparelho,
+    TipoDeGrupo tipo = TipoDeGrupo.banda,
+  }) => _registrar('criarGrupo($nome|$nomeDoAparelho|${tipo.name})');
+
+  @override
+  Future<void> entrarEmGrupo({
+    required String convite,
+    required String nomeDoAparelho,
+    TipoDeGrupo tipo = TipoDeGrupo.banda,
+  }) => _registrar('entrarEmGrupo($convite|$nomeDoAparelho|${tipo.name})');
+}

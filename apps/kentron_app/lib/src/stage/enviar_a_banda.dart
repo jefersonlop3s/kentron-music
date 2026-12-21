@@ -8,6 +8,7 @@ import 'package:kentron_app/src/rust/bridge.dart' show EntradaAgenda;
 import 'package:kentron_app/src/rust/revisoes.dart' show ClasseDaRecebida;
 import 'package:kentron_app/src/stage/banda_no_app.dart';
 import 'package:kentron_app/src/stage/banda_scope.dart';
+import 'package:kentron_app/src/stage/bandas_no_app.dart';
 import 'package:kentron_app/src/stage/cifras_da_banda.dart';
 import 'package:kentron_app/src/stage/cifras_recebidas.dart';
 import 'package:kentron_app/src/stage/cifras_sincronizadas.dart';
@@ -29,17 +30,94 @@ String _porQueNaoFoi(CoreL10n l10n, MotivoDaRecusa? motivo) =>
     ? l10n.bandaEnvioGrande
     : l10n.bandaEnvioRecusado;
 
+/// Os grupos escolhidos para o envio (ADR-0063, item 5): com um grupo só, ele
+/// mesmo; com vários, o seletor com escolha múltipla (padrão: o ativo). `null`
+/// quando o músico cancelou.
+Future<List<CifrasDaBanda>?> _escolherGrupos(
+  BuildContext? dialogo,
+  CoreL10n l10n,
+  BandasDaTela bandas,
+  CifrasDaBanda cifrasAtiva,
+) async {
+  final grupos = bandas.grupos;
+  if (grupos.length <= 1) return <CifrasDaBanda>[cifrasAtiva];
+  if (dialogo == null) return <CifrasDaBanda>[cifrasAtiva];
+  final selecionados = <String>{
+    if (bandas.grupoAtivoId != null) bandas.grupoAtivoId!,
+  };
+  final ok = await showDialog<bool>(
+    context: dialogo,
+    builder: (contexto) => StatefulBuilder(
+      builder: (contexto, setState) => AlertDialog(
+        title: Text(l10n.bandaEnviarParaGruposTitulo),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(l10n.bandaEnviarParaGruposAjuda),
+              const SizedBox(height: 8),
+              for (final g in grupos)
+                CheckboxListTile(
+                  key: Key('enviar-grupo-${g.bandaId}'),
+                  value: selecionados.contains(g.bandaId),
+                  title: Text(g.nome),
+                  subtitle: Text(
+                    g.ehAncora ? l10n.bandaEhAncora : l10n.bandaEhMembro,
+                  ),
+                  onChanged: (v) => setState(() {
+                    if (v == true) {
+                      selecionados.add(g.bandaId);
+                    } else {
+                      selecionados.remove(g.bandaId);
+                    }
+                  }),
+                ),
+            ],
+          ),
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(contexto).pop(false),
+            child: Text(l10n.comumCancelar),
+          ),
+          FilledButton(
+            key: const Key('enviar-grupos-confirmar'),
+            onPressed: selecionados.isEmpty
+                ? null
+                : () => Navigator.of(contexto).pop(true),
+            child: Text(l10n.bandaEnviarParaGruposConfirmar),
+          ),
+        ],
+      ),
+    ),
+  );
+  if (ok != true) return null;
+  final alvos = <CifrasDaBanda>[];
+  for (final g in grupos) {
+    if (!selecionados.contains(g.bandaId)) continue;
+    final c = bandas.cifrasDoGrupo(g.bandaId);
+    if (c != null) alvos.add(c);
+  }
+  return alvos;
+}
+
 /// Manda a obra [id] e diz, numa frase, o que houve.
 Future<void> enviarObraAaBanda(
   BuildContext context,
   CifrasDaBanda cifras,
   String id,
-) => _enviarObra(
-  ScaffoldMessenger.of(context),
-  CoreL10n.of(context),
-  cifras,
-  id,
-);
+) {
+  final banda = BandaScope.leitura(context);
+  return _enviarObra(
+    ScaffoldMessenger.of(context),
+    CoreL10n.of(context),
+    cifras,
+    id,
+    bandas: banda is BandasDaTela ? banda : null,
+    dialogo: Navigator.of(context, rootNavigator: true).context,
+  );
+}
 
 /// O envio sem [BuildContext]: o que a tela precisa já veio na mão, porque o
 /// toque da oferta pode chegar depois de a tela que a fez ter fechado.
@@ -54,12 +132,35 @@ Future<void> _enviarObra(
   ScaffoldMessengerState mensageiro,
   CoreL10n l10n,
   CifrasDaBanda cifras,
-  String id,
-) async {
+  String id, {
+  BandasDaTela? bandas,
+  BuildContext? dialogo,
+}) async {
   String frase;
   try {
-    final r = await cifras.enviarObra(id);
-    frase = r.ok ? l10n.bandaCifraEnviada : _porQueNaoFoi(l10n, r.motivo);
+    final alvos = bandas == null
+        ? <CifrasDaBanda>[cifras]
+        : await _escolherGrupos(dialogo, l10n, bandas, cifras);
+    if (alvos == null) return;
+    if (alvos.isEmpty) {
+      frase = l10n.bandaCifrasSemContato;
+    } else {
+      final respostas = <RespostaDoEnvio>[];
+      for (final c in alvos) {
+        respostas.add(await c.enviarObra(id));
+      }
+      final falhou = respostas
+          .where((r) => !r.ok)
+          .map((r) => r.motivo)
+          .firstOrNull;
+      if (falhou == null && respostas.every((r) => r.ok)) {
+        frase = alvos.length == 1
+            ? l10n.bandaCifraEnviada
+            : l10n.bandaCifraEnviadaAosGrupos(alvos.length);
+      } else {
+        frase = _porQueNaoFoi(l10n, falhou);
+      }
+    }
   } on Object {
     frase = l10n.bandaCifrasSemContato;
   }
@@ -76,7 +177,10 @@ Future<void> _enviarObra(
 void dizerEOferecerEnvio(BuildContext context, String frase, String id) {
   final l10n = CoreL10n.of(context);
   final mensageiro = ScaffoldMessenger.of(context);
-  final cifras = BandaScope.leitura(context)?.cifras;
+  final banda = BandaScope.leitura(context);
+  final bandas = banda is BandasDaTela ? banda : null;
+  final cifras = banda?.cifras;
+  final dialogo = Navigator.of(context, rootNavigator: true).context;
   mensageiro.showSnackBar(
     SnackBar(
       content: Text(frase),
@@ -89,8 +193,16 @@ void dizerEOferecerEnvio(BuildContext context, String frase, String id) {
           : SnackBarAction(
               key: const Key('oferta-enviar-a-banda'),
               label: l10n.bandaEnviarCifra,
-              onPressed: () =>
-                  unawaited(_enviarObra(mensageiro, l10n, cifras, id)),
+              onPressed: () => unawaited(
+                _enviarObra(
+                  mensageiro,
+                  l10n,
+                  cifras,
+                  id,
+                  bandas: bandas,
+                  dialogo: dialogo,
+                ),
+              ),
             ),
     ),
   );
@@ -103,9 +215,20 @@ Widget botaoDaOfertaDeEnvio({
   required CoreL10n l10n,
   required CifrasDaBanda cifras,
   required String id,
+  BandasDaTela? bandas,
+  BuildContext? dialogo,
 }) => TextButton(
   key: const Key('oferta-enviar-a-banda'),
-  onPressed: () => unawaited(_enviarObra(mensageiro, l10n, cifras, id)),
+  onPressed: () => unawaited(
+    _enviarObra(
+      mensageiro,
+      l10n,
+      cifras,
+      id,
+      bandas: bandas,
+      dialogo: dialogo,
+    ),
+  ),
   child: Text(l10n.bandaEnviarCifra),
 );
 
@@ -127,15 +250,37 @@ Future<void> enviarEventoAaBanda(
 ) async {
   final l10n = CoreL10n.of(context);
   final mensageiro = ScaffoldMessenger.of(context);
+  final banda = BandaScope.leitura(context);
+  final bandas = banda is BandasDaTela ? banda : null;
+  final dialogo = Navigator.of(context, rootNavigator: true).context;
   String frase;
   try {
-    final r = await cifras.enviarEvento(id);
-    if (r.completo) {
-      frase = l10n.bandaEventoEnviado;
-    } else if (r.evento.ok) {
-      frase = l10n.bandaEventoEnviadoParcial(r.obrasRecusadas.length);
+    final alvos = bandas == null
+        ? <CifrasDaBanda>[cifras]
+        : await _escolherGrupos(dialogo, l10n, bandas, cifras);
+    if (alvos == null) return;
+    if (alvos.isEmpty) {
+      frase = l10n.bandaCifrasSemContato;
     } else {
-      frase = _porQueNaoFoi(l10n, r.evento.motivo);
+      var recusadas = 0;
+      var eventosOk = 0;
+      MotivoDaRecusa? motivo;
+      for (final c in alvos) {
+        final r = await c.enviarEvento(id);
+        recusadas += r.obrasRecusadas.length;
+        if (r.evento.ok) {
+          eventosOk += 1;
+        } else {
+          motivo ??= r.evento.motivo;
+        }
+      }
+      if (eventosOk == alvos.length && recusadas == 0) {
+        frase = l10n.bandaEventoEnviado;
+      } else if (eventosOk > 0) {
+        frase = l10n.bandaEventoEnviadoParcial(recusadas);
+      } else {
+        frase = _porQueNaoFoi(l10n, motivo);
+      }
     }
   } on Object {
     frase = l10n.bandaCifrasSemContato;

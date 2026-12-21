@@ -171,6 +171,12 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
     this.diretorioDaBiblioteca,
     this.intervaloDasCifras = const Duration(seconds: 30),
     this.aceitarAtualizacaoDaBanda = carregarAceitaAtualizacao,
+    this.chaveDoEstadoDe,
+    this.bandaIdInicial,
+    this.caixaPorBanda = false,
+    this.conferirVinculoNovo,
+    this.aoPerderVinculo,
+    this.aoMudarPapel,
   }) : _cofre = cofre,
        _enderecosLocais = enderecosLocais,
        _agora = agora;
@@ -222,10 +228,34 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
   /// cada cifra que chega. Padrão: a do arquivo de ajustes (desligada se não há).
   final Future<bool> Function() aceitarAtualizacaoDaBanda;
 
-  static const String _chaveDoAparelho = 'aparelho';
-  static const String _chaveDoEstado = 'estado';
+  /// Onde este vínculo guarda o estado no cofre (ADR-0063). `null` mantém a chave
+  /// legada `estado` (o [BandaNoApp] usado sozinho nos testes e no modo antigo); o
+  /// gerenciador passa `estado.<banda_id>`.
+  final String Function(String bandaId)? chaveDoEstadoDe;
+
+  /// O `banda_id` do vínculo que este controlador restaura do cofre (só o
+  /// gerenciador precisa; é o que diz qual `estado.<id>` ler).
+  final String? bandaIdInicial;
+
+  /// A caixa de cifras da âncora vai para `<biblioteca>/.bandas/<id>/caixa.json`
+  /// (e o `.banda_caixa.json` legado migra na primeira abertura).
+  final bool caixaPorBanda;
+
+  /// Chamado antes de gravar um vínculo novo: o gerenciador recusa id repetido ou
+  /// estado já existente sem sobrescrever (ADR-0063, item 8).
+  final Future<void> Function(String bandaId)? conferirVinculoNovo;
+
+  /// Chamado depois que o vínculo apagou o próprio estado (sair, encerrar, remover,
+  /// superar, esquecer): o gerenciador tira só este vínculo do índice.
+  final Future<void> Function(String bandaId, MotivoDaSaida? motivo)?
+  aoPerderVinculo;
+
+  /// Chamado quando o vínculo troca de papel (o sucessor assume como âncora).
+  final Future<void> Function(String bandaId, PapelGuardado papel)?
+  aoMudarPapel;
 
   PapelNaBanda _papel = PapelNaBanda.nenhum;
+  String? _bandaId;
   AparelhoDaBanda? _aparelho;
   HostDaBanda? _host;
   AncoraDaBanda? _ancora;
@@ -249,6 +279,16 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
   Timer? _painel;
   String _assinaturaDoPainel = '';
   Future<void> _fila = Future<void>.value();
+
+  /// O `banda_id` deste vínculo (32 hex), quando já conhecido.
+  String? get bandaId => _bandaId;
+
+  /// A chave do cofre onde este vínculo grava o estado.
+  String get _chaveDoEstado {
+    final id = _bandaId ?? bandaIdInicial;
+    if (chaveDoEstadoDe != null && id != null) return chaveDoEstadoDe!(id);
+    return chaveDoEstadoLegado;
+  }
 
   // ------------------------------------------------------------ o que a tela vê
 
@@ -424,7 +464,7 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
   Future<AparelhoDaBanda> _garantirAparelho() async {
     final existente = _aparelho;
     if (existente != null) return existente;
-    final bytes = await _cofre.ler(_chaveDoAparelho);
+    final bytes = await _cofre.ler(chaveDoAparelho);
     final AparelhoDaBanda aparelho;
     if (bytes != null) {
       try {
@@ -434,7 +474,7 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
       }
     } else {
       aparelho = AparelhoDaBanda.gerar();
-      await _cofre.gravar(_chaveDoAparelho, aparelho.paraOCofre());
+      await _cofre.gravar(chaveDoAparelho, aparelho.paraOCofre());
     }
     _aparelho = aparelho;
     return aparelho;
@@ -445,10 +485,20 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
     switch (guardada.papel) {
       case PapelGuardado.ancora:
         final host = HostDaBanda.doCofre(bytes: guardada.host!);
+        final id = host.bandaId();
+        if (bandaIdInicial != null && id != bandaIdInicial) {
+          throw StateError('o estado guardado não é da banda $bandaIdInicial');
+        }
+        _bandaId = id;
         _nome = guardada.nome!;
         await _abrirAncora(host, reaberturaDoCofre: true);
       case PapelGuardado.membro:
         final filiacao = FiliacaoDaBanda.doCofre(bytes: guardada.filiacao!);
+        final id = filiacao.bandaId();
+        if (bandaIdInicial != null && id != bandaIdInicial) {
+          throw StateError('o estado guardado não é da banda $bandaIdInicial');
+        }
+        _bandaId = id;
         _guardada = guardada;
         await _abrirMembro(
           filiacao: filiacao,
@@ -480,22 +530,40 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
       throw const ErroDePareamento('a banda e o aparelho precisam de um nome');
     }
     await _garantirAparelho();
-    _apagarCaixa();
+    if (!caixaPorBanda) _apagarCaixa();
     final host = HostDaBanda.criar(
       bandaNome: nomeB,
       nomeDoAparelho: nomeA,
       agora: int64DaPonte(_agora()),
     );
+    final id = host.bandaId();
+    _bandaId = id;
+    try {
+      await conferirVinculoNovo?.call(id);
+    } on Object {
+      _bandaId = null;
+      rethrow;
+    }
     // Primeiro o cofre: se ele não grava, a banda não existe.
-    await _cofre.gravar(
-      _chaveDoEstado,
-      BandaGuardada.ancora(host: host.paraOCofre(), nome: nomeB).codificar(),
-    );
+    try {
+      await _cofre.gravar(
+        _chaveDoEstado,
+        BandaGuardada.ancora(
+          host: host.paraOCofre(),
+          nome: nomeB,
+          portaDaAncora: portaDaAncora > 0 ? portaDaAncora : null,
+        ).codificar(),
+      );
+    } on Object {
+      _bandaId = null;
+      rethrow;
+    }
     _nome = nomeB;
     try {
       await _abrirAncora(host, reaberturaDoCofre: false);
     } on Object {
       await _apagarEstado();
+      _bandaId = null;
       rethrow;
     }
     _saida = null;
@@ -507,6 +575,11 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
   String? get _caminhoDaCaixa {
     final base = diretorioDaBiblioteca;
     if (base == null) return null;
+    if (caixaPorBanda) {
+      final id = _bandaId;
+      if (id == null) return null;
+      return '${base()}/.bandas/$id/caixa.json';
+    }
     return '${base()}/.banda_caixa.json';
   }
 
@@ -516,6 +589,24 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
   CaixaDeCifras? _caixaDeDisco() {
     final caminho = _caminhoDaCaixa;
     if (caminho == null) return null;
+    if (caixaPorBanda) {
+      final base = diretorioDaBiblioteca!();
+      final arquivo = File(caminho);
+      final legado = File('$base/.banda_caixa.json');
+      if (!arquivo.existsSync() && legado.existsSync()) {
+        final lida = carregarCaixaDeCifrasDoDisco(legado.path);
+        if (lida != null) {
+          gravarCaixaDeCifrasNoDisco(caminho, lida);
+          try {
+            legado.deleteSync();
+          } on Object {
+            // O legado fica para trás, mas a caixa nova já está gravada.
+          }
+          lida.aoMudar = _gravarCaixa;
+          return lida;
+        }
+      }
+    }
     final caixa = carregarCaixaDeCifrasDoDisco(caminho) ?? CaixaDeCifras();
     caixa.aoMudar = _gravarCaixa;
     return caixa;
@@ -585,9 +676,14 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
     final host = _host;
     if (host == null || (_papel != PapelNaBanda.ancora && !_assumindo)) return;
     try {
+      final porta = _ancora?.porta ?? (portaDaAncora > 0 ? portaDaAncora : null);
       await _cofre.gravar(
         _chaveDoEstado,
-        BandaGuardada.ancora(host: host.paraOCofre(), nome: _nome).codificar(),
+        BandaGuardada.ancora(
+          host: host.paraOCofre(),
+          nome: _nome,
+          portaDaAncora: porta,
+        ).codificar(),
       );
       // Toda mudança durável da banda (remoção pela tela, comando de remover,
       // saída do músico) poda a caixa: o que o removido mandou não fica para
@@ -612,7 +708,7 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
         // A banda tem outra âncora: o que este aparelho guardava está superado.
         // Não se reabre do cofre uma âncora que já foi superada.
         await _fecharTudo();
-        await _apagarEstado();
+        await _encerrarVinculo(MotivoDaSaida.superada);
         _saida = MotivoDaSaida.superada;
         notifyListeners();
       }),
@@ -712,7 +808,7 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
       throw const ErroDePareamento('só a âncora encerra a banda');
     }
     await _fecharTudo();
-    await _apagarEstado();
+    await _encerrarVinculo(null);
     notifyListeners();
   });
 
@@ -773,16 +869,29 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
         throw const ErroDePareamento('o host respondeu algo que não entendi');
       }
       await _exclusivo(() async {
-        final guardada = BandaGuardada.membro(
-          filiacao: filiacao.paraOCofre(),
-          ip: resposta.endereco.address,
-          porta: resposta.porta,
-        );
+        final id = filiacao.bandaId();
+        _bandaId = id;
         try {
+          await conferirVinculoNovo?.call(id);
+          final guardada = BandaGuardada.membro(
+            filiacao: filiacao.paraOCofre(),
+            ip: resposta.endereco.address,
+            porta: resposta.porta,
+          );
           await _cofre.gravar(_chaveDoEstado, guardada.codificar());
+          _guardada = guardada;
+          await _abrirMembro(
+            filiacao: filiacao,
+            aparelho: aparelho,
+            endereco: resposta.endereco,
+            porta: resposta.porta,
+            portaUdp: portaUdp,
+            renovarAoAbrir: false,
+          );
         } on Object {
-          // Aprovado no host, mas este aparelho não consegue guardar a chave:
-          // avisa o host que está saindo e entrega a falha.
+          // Aprovado no host, mas este aparelho não guarda o vínculo (cofre ou
+          // id repetido): avisa o host que está saindo e entrega a falha.
+          _bandaId = null;
           await _avisarSaida(
             filiacao,
             aparelho,
@@ -791,15 +900,6 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
           );
           rethrow;
         }
-        _guardada = guardada;
-        await _abrirMembro(
-          filiacao: filiacao,
-          aparelho: aparelho,
-          endereco: resposta.endereco,
-          porta: resposta.porta,
-          portaUdp: portaUdp,
-          renovarAoAbrir: false,
-        );
       });
     } finally {
       _entrada = null;
@@ -901,7 +1001,7 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
       _exclusivo(() async {
         if (_papel != PapelNaBanda.membro) return;
         await _fecharTudo();
-        await _apagarEstado();
+        await _encerrarVinculo(MotivoDaSaida.removido);
         _saida = MotivoDaSaida.removido;
         notifyListeners();
       }),
@@ -927,7 +1027,7 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
       );
     }
     await _fecharTudo();
-    await _apagarEstado();
+    await _encerrarVinculo(null);
     notifyListeners();
   });
 
@@ -1015,6 +1115,8 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
     _filiacao = null;
     // `assumirComoAncora` já mandou gravar o host (a âncora é a dona do estado).
     await _abrirAncora(ancora.host, reaberturaDoCofre: false, jaAberta: ancora);
+    final id = _bandaId;
+    if (id != null) await aoMudarPapel?.call(id, PapelGuardado.ancora);
     notifyListeners();
   });
 
@@ -1111,13 +1213,31 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
   }
 
   /// Apaga a banda do cofre (a identidade do aparelho fica: ela não é da banda).
-  Future<void> _apagarEstado() async {
+  /// Devolve `false` se o cofre recusou o apagamento: o vínculo não some do
+  /// índice enquanto o segredo dele ainda estiver guardado (ADR-0063).
+  Future<bool> _apagarEstado() async {
     _apagarCaixa();
     try {
       await _cofre.apagar(_chaveDoEstado);
+      return true;
     } on ErroDeCofre catch (e) {
       _falhaDoCofre(e);
+      return false;
     }
+  }
+
+  /// Encerra este vínculo: apaga só o estado e a caixa dele e avisa o gerenciador
+  /// (que tira o id do índice e escolhe outro grupo ativo). Se o cofre não apagou,
+  /// o índice mantém o vínculo para o músico ver a falha e tentar de novo.
+  Future<void> _encerrarVinculo(MotivoDaSaida? motivo) async {
+    final id = _bandaId;
+    final apagou = await _apagarEstado();
+    if (!apagou) {
+      notifyListeners();
+      return;
+    }
+    _bandaId = null;
+    if (id != null) await aoPerderVinculo?.call(id, motivo);
   }
 
   /// Esquece a banda neste aparelho (o que o cofre guardava e o que está aberto),
@@ -1125,7 +1245,7 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
   @override
   Future<void> esquecer() => _exclusivo(() async {
     await _fecharTudo();
-    await _apagarEstado();
+    await _encerrarVinculo(null);
     _erro = null;
     _erroDoCofre = false;
     notifyListeners();

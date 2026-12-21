@@ -8,6 +8,7 @@ import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:kentron_app/src/rust/banda.dart';
 import 'package:kentron_app/src/stage/banda_no_app.dart';
 import 'package:kentron_app/src/stage/banda_scope.dart';
+import 'package:kentron_app/src/stage/bandas_no_app.dart';
 import 'package:kentron_app/src/stage/cofre_da_banda.dart';
 import 'package:kentron_app/src/stage/enviar_a_banda.dart';
 import 'package:kentron_app/src/stage/leitor_de_qr.dart';
@@ -95,6 +96,8 @@ String textoDaFalha(CoreL10n l10n, Object erro) {
       FalhaDaBanda.recusado => l10n.bandaFalhaRecusado,
       FalhaDaBanda.semRede => l10n.bandaFalhaSemRede,
       FalhaDaBanda.inalcancavel => l10n.bandaFalhaInalcancavel,
+      FalhaDaBanda.jaNoGrupo => l10n.bandaFalhaJaNoGrupo,
+      FalhaDaBanda.limiteDeGrupos => l10n.bandaFalhaLimiteDeGrupos,
       FalhaDaBanda.jaNaBanda ||
       FalhaDaBanda.outra => l10n.bandaFalhaGenerica(erro.mensagem),
     };
@@ -249,11 +252,22 @@ class _Corpo extends StatelessWidget {
     if (!banda.restaurada) {
       return const Center(child: CircularProgressIndicator());
     }
+    final bandas = banda is BandasDaTela ? banda as BandasDaTela : null;
     final filhos = <Widget>[
       if (banda.saida != null) _AvisoDeSaida(banda: banda),
       if (banda.erro != null) _AvisoDeErro(banda: banda),
+      if (bandas != null)
+        _ListaDeGrupos(
+          bandas: bandas,
+          lerQr: lerQr,
+          cameraDisponivel: cameraDisponivel,
+          nomeSugerido: nomeSugerido,
+        ),
+      if (bandas != null) const SizedBox(height: 12),
       if (banda.entrada != null)
         _CartaoDeEspera(entrada: banda.entrada!)
+      else if (bandas != null && banda.papel == PapelNaBanda.nenhum)
+        const SizedBox.shrink()
       else
         ...switch (banda.papel) {
           PapelNaBanda.nenhum => <Widget>[
@@ -305,6 +319,133 @@ class _Corpo extends StatelessWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 720),
         child: ListView(padding: const EdgeInsets.all(16), children: filhos),
+      ),
+    );
+  }
+}
+
+// ------------------------------------------------------------ meus grupos
+
+class _ListaDeGrupos extends StatelessWidget {
+  const _ListaDeGrupos({
+    required this.bandas,
+    required this.lerQr,
+    required this.cameraDisponivel,
+    required this.nomeSugerido,
+  });
+
+  final BandasDaTela bandas;
+  final LeitorDeQr lerQr;
+  final bool cameraDisponivel;
+  final String nomeSugerido;
+
+  String _tipo(CoreL10n l10n, TipoDeGrupo tipo) => switch (tipo) {
+    TipoDeGrupo.banda => l10n.bandaTipoBanda,
+    TipoDeGrupo.coral => l10n.bandaTipoCoral,
+    TipoDeGrupo.conjunto => l10n.bandaTipoConjunto,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = CoreL10n.of(context);
+    final grupos = bandas.grupos;
+    return KentronCard(
+      key: const Key('banda-grupos'),
+      destaque: grupos.isEmpty,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          KentronSectionTitle(l10n.bandaGruposTitulo.toUpperCase()),
+          const SizedBox(height: 8),
+          Text(l10n.bandaGruposCorpo, style: KentronType.bodyMd),
+          if (grupos.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 8),
+            for (final g in grupos)
+              Material(
+                type: MaterialType.transparency,
+                child: ListTile(
+                  key: Key('banda-grupo-${g.bandaId}'),
+                  contentPadding: EdgeInsets.zero,
+                  selected: g.ativa,
+                  leading: Icon(
+                    g.tipo == TipoDeGrupo.coral
+                        ? Icons.groups_outlined
+                        : Icons.queue_music_outlined,
+                    color: g.ativa
+                        ? KentronColors.secondary
+                        : KentronColors.outline,
+                  ),
+                  title: Text(g.nome, style: KentronType.titleMd),
+                  subtitle: Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      children: <Widget>[
+                        KentronTag(_tipo(l10n, g.tipo)),
+                        KentronTag(
+                          g.ehAncora ? l10n.bandaEhAncora : l10n.bandaEhMembro,
+                        ),
+                        KentronTag(l10n.bandaGrupoMembros(g.membros)),
+                        if (g.ativa)
+                          KentronTag(l10n.bandaGrupoAtivo, destaque: true),
+                      ],
+                    ),
+                  ),
+                  trailing: g.ativa
+                      ? const Icon(
+                          Icons.check_circle,
+                          color: KentronColors.secondary,
+                        )
+                      : null,
+                  onTap: g.ativa
+                      ? null
+                      : () => _agir(
+                          context,
+                          () => bandas.selecionarGrupo(g.bandaId),
+                        ),
+                ),
+              ),
+            if (grupos.any((g) => g.erro != null))
+              for (final g in grupos.where((g) => g.erro != null))
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(
+                    l10n.bandaFalhaGenerica(g.erro!),
+                    key: Key('banda-grupo-erro-${g.bandaId}'),
+                    style: KentronType.labelSm.copyWith(
+                      color: KentronColors.error,
+                    ),
+                  ),
+                ),
+          ],
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 12,
+            runSpacing: 8,
+            children: <Widget>[
+              FilledButton.icon(
+                key: const Key('banda-criar-grupo'),
+                onPressed: () => _criarGrupo(context, bandas, nomeSugerido),
+                icon: const Icon(Icons.add),
+                label: Text(l10n.bandaCriarGrupoAcao),
+              ),
+              OutlinedButton.icon(
+                key: const Key('banda-entrar-grupo'),
+                onPressed: () => _entrar(
+                  context,
+                  bandas,
+                  lerQr,
+                  cameraDisponivel,
+                  nomeSugerido,
+                  bandas: bandas,
+                ),
+                icon: const Icon(Icons.qr_code_scanner),
+                label: Text(l10n.bandaEntrarOutroGrupoAcao),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -972,7 +1113,7 @@ Future<void> _criar(
   BandaDaTela banda,
   String nomeSugerido,
 ) async {
-  final dados = await showDialog<(String, String)>(
+  final dados = await showDialog<(String, String, TipoDeGrupo)>(
     context: context,
     builder: (_) => _DialogoDeCriar(nomeSugerido: nomeSugerido),
   );
@@ -983,19 +1124,44 @@ Future<void> _criar(
   );
 }
 
+Future<void> _criarGrupo(
+  BuildContext context,
+  BandasDaTela bandas,
+  String nomeSugerido,
+) async {
+  final dados = await showDialog<(String, String, TipoDeGrupo)>(
+    context: context,
+    builder: (_) => _DialogoDeCriar(
+      nomeSugerido: nomeSugerido,
+      comTipo: true,
+    ),
+  );
+  if (dados == null || !context.mounted) return;
+  await _agir(
+    context,
+    () => bandas.criarGrupo(
+      nome: dados.$1,
+      nomeDoAparelho: dados.$2,
+      tipo: dados.$3,
+    ),
+  );
+}
+
 Future<void> _entrar(
   BuildContext context,
   BandaDaTela banda,
   LeitorDeQr lerQr,
   bool cameraDisponivel,
-  String nomeSugerido,
-) async {
-  final dados = await showDialog<(String, String)>(
+  String nomeSugerido, {
+  BandasDaTela? bandas,
+}) async {
+  final dados = await showDialog<(String, String, TipoDeGrupo)>(
     context: context,
     builder: (_) => _DialogoDeEntrar(
       lerQr: lerQr,
       cameraDisponivel: cameraDisponivel,
       nomeSugerido: nomeSugerido,
+      comTipo: bandas != null,
     ),
   );
   if (dados == null || !context.mounted) return;
@@ -1003,14 +1169,24 @@ Future<void> _entrar(
   // enquanto isso e a falha (recusa, rede) volta como faixa.
   await _agir(
     context,
-    () => banda.entrar(convite: dados.$1, nomeDoAparelho: dados.$2),
+    () => bandas != null
+        ? bandas.entrarEmGrupo(
+            convite: dados.$1,
+            nomeDoAparelho: dados.$2,
+            tipo: dados.$3,
+          )
+        : banda.entrar(convite: dados.$1, nomeDoAparelho: dados.$2),
   );
 }
 
 class _DialogoDeCriar extends StatefulWidget {
-  const _DialogoDeCriar({required this.nomeSugerido});
+  const _DialogoDeCriar({
+    required this.nomeSugerido,
+    this.comTipo = false,
+  });
 
   final String nomeSugerido;
+  final bool comTipo;
 
   @override
   State<_DialogoDeCriar> createState() => _DialogoDeCriarState();
@@ -1021,6 +1197,7 @@ class _DialogoDeCriarState extends State<_DialogoDeCriar> {
   late final TextEditingController _aparelho = TextEditingController(
     text: widget.nomeSugerido,
   );
+  TipoDeGrupo _tipo = TipoDeGrupo.banda;
 
   @override
   void dispose() {
@@ -1036,10 +1213,35 @@ class _DialogoDeCriarState extends State<_DialogoDeCriar> {
   Widget build(BuildContext context) {
     final l10n = CoreL10n.of(context);
     return AlertDialog(
-      title: Text(l10n.bandaCriarTitulo),
+      title: Text(
+        widget.comTipo ? l10n.bandaCriarGrupoTitulo : l10n.bandaCriarTitulo,
+      ),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
+          if (widget.comTipo) ...<Widget>[
+            DropdownButtonFormField<TipoDeGrupo>(
+              key: const Key('banda-tipo-grupo'),
+              initialValue: _tipo,
+              decoration: InputDecoration(labelText: l10n.bandaTipoGrupo),
+              items: <DropdownMenuItem<TipoDeGrupo>>[
+                DropdownMenuItem(
+                  value: TipoDeGrupo.banda,
+                  child: Text(l10n.bandaTipoBanda),
+                ),
+                DropdownMenuItem(
+                  value: TipoDeGrupo.coral,
+                  child: Text(l10n.bandaTipoCoral),
+                ),
+                DropdownMenuItem(
+                  value: TipoDeGrupo.conjunto,
+                  child: Text(l10n.bandaTipoConjunto),
+                ),
+              ],
+              onChanged: (v) => setState(() => _tipo = v ?? _tipo),
+            ),
+            const SizedBox(height: 12),
+          ],
           TextField(
             key: const Key('banda-campo-nome-da-banda'),
             controller: _banda,
@@ -1074,7 +1276,7 @@ class _DialogoDeCriarState extends State<_DialogoDeCriar> {
           onPressed: _valido
               ? () => Navigator.of(
                   context,
-                ).pop((_banda.text.trim(), _aparelho.text.trim()))
+                ).pop((_banda.text.trim(), _aparelho.text.trim(), _tipo))
               : null,
           child: Text(l10n.bandaCriarConfirmar),
         ),
@@ -1088,11 +1290,13 @@ class _DialogoDeEntrar extends StatefulWidget {
     required this.lerQr,
     required this.cameraDisponivel,
     required this.nomeSugerido,
+    this.comTipo = false,
   });
 
   final LeitorDeQr lerQr;
   final bool cameraDisponivel;
   final String nomeSugerido;
+  final bool comTipo;
 
   @override
   State<_DialogoDeEntrar> createState() => _DialogoDeEntrarState();
@@ -1103,6 +1307,7 @@ class _DialogoDeEntrarState extends State<_DialogoDeEntrar> {
   late final TextEditingController _aparelho = TextEditingController(
     text: widget.nomeSugerido,
   );
+  TipoDeGrupo _tipo = TipoDeGrupo.banda;
 
   @override
   void dispose() {
@@ -1130,6 +1335,29 @@ class _DialogoDeEntrarState extends State<_DialogoDeEntrar> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
+            if (widget.comTipo) ...<Widget>[
+              DropdownButtonFormField<TipoDeGrupo>(
+                key: const Key('banda-tipo-grupo-entrar'),
+                initialValue: _tipo,
+                decoration: InputDecoration(labelText: l10n.bandaTipoGrupo),
+                items: <DropdownMenuItem<TipoDeGrupo>>[
+                  DropdownMenuItem(
+                    value: TipoDeGrupo.banda,
+                    child: Text(l10n.bandaTipoBanda),
+                  ),
+                  DropdownMenuItem(
+                    value: TipoDeGrupo.coral,
+                    child: Text(l10n.bandaTipoCoral),
+                  ),
+                  DropdownMenuItem(
+                    value: TipoDeGrupo.conjunto,
+                    child: Text(l10n.bandaTipoConjunto),
+                  ),
+                ],
+                onChanged: (v) => setState(() => _tipo = v ?? _tipo),
+              ),
+              const SizedBox(height: 12),
+            ],
             TextField(
               key: const Key('banda-campo-nome-do-aparelho'),
               controller: _aparelho,
@@ -1172,9 +1400,11 @@ class _DialogoDeEntrarState extends State<_DialogoDeEntrar> {
         FilledButton(
           key: const Key('banda-entrar-confirmar'),
           onPressed: _valido
-              ? () => Navigator.of(
-                  context,
-                ).pop((_convite.text.trim(), _aparelho.text.trim()))
+              ? () => Navigator.of(context).pop((
+                  _convite.text.trim(),
+                  _aparelho.text.trim(),
+                  _tipo,
+                ))
               : null,
           child: Text(l10n.bandaEntrarConfirmar),
         ),

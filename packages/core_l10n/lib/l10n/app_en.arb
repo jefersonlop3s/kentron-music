@@ -1654,6 +1654,38 @@
       }
     }
   },
+  "bandaFalhaJaNoGrupo": "This band is already one of your groups.",
+  "bandaFalhaLimiteDeGrupos": "You already have 32 groups (the limit).",
+  "bandaGruposTitulo": "My bands and choirs",
+  "bandaGruposCorpo": "Choose the active group. Each group has its own session, members and charts.",
+  "bandaCriarGrupoAcao": "Create a group",
+  "bandaCriarGrupoTitulo": "Create a group",
+  "bandaEntrarOutroGrupoAcao": "Join another group",
+  "bandaTipoGrupo": "Type",
+  "bandaTipoBanda": "Band",
+  "bandaTipoCoral": "Choir",
+  "bandaTipoConjunto": "Ensemble",
+  "bandaGrupoAtivo": "Active",
+  "bandaGrupoMembros": "{n, plural, =1{1 member} other{{n} members}}",
+  "@bandaGrupoMembros": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "bandaEhMembro": "Member",
+  "bandaEnviarParaGruposTitulo": "Send to which groups?",
+  "bandaEnviarParaGruposAjuda": "Pick one or more groups. Each group receives it in its own box.",
+  "bandaEnviarParaGruposConfirmar": "Send",
+  "bandaCifraEnviadaAosGrupos": "{n, plural, =1{Sent to 1 group.} other{Sent to {n} groups.}}",
+  "@bandaCifraEnviadaAosGrupos": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "sessaoPrecisaDeBanda": "Join or create a band to sync the reading with it.",
   "sessaoIrParaBanda": "Open Band",
   "sessaoSeguirBanda": "Follow the band",

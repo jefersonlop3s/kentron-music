@@ -4,6 +4,7 @@ import 'package:core_l10n/core_l10n.dart';
 import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/rust/frb_generated.dart';
 import 'package:kentron_app/src/stage/banda_no_app.dart';
+import 'package:kentron_app/src/stage/bandas_no_app.dart';
 import 'package:kentron_app/src/stage/banda_scope.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
 import 'package:kentron_app/src/stage/cofre_da_banda.dart';
@@ -62,10 +63,11 @@ Future<void> main() async {
   // O idioma escolhido em Ajustes é lido **antes** do primeiro quadro, senão a
   // tela nasceria no idioma do sistema e trocaria na frente do usuário.
   final idiomas = ControleDeIdioma(await carregarIdioma());
-  // A banda do aparelho (ADR-0037): uma só, que vive com o app. As chaves ficam no
-  // cofre do sistema; a banda que o aparelho tinha reabre sem bloquear o primeiro
-  // quadro (a tela Banda espera o `restaurada`).
-  final banda = BandaNoApp(
+  // As bandas e corais do aparelho (ADR-0037 e ADR-0063): vários vínculos, cada
+  // um com o seu transporte, e o grupo ativo. As chaves ficam no cofre do
+  // sistema; o que o aparelho tinha reabre sem bloquear o primeiro quadro (a tela
+  // Banda espera o `restaurada`).
+  final banda = BandasNoApp(
     cofre: CofreDoSistema(),
     diretorioDaBiblioteca: bibliotecaDir,
   );

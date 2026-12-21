@@ -13,6 +13,8 @@ import 'package:kentron_app/src/stage/agenda_editor_page.dart';
 import 'package:kentron_app/src/stage/banda_no_app.dart';
 import 'package:kentron_app/src/stage/banda_page.dart';
 import 'package:kentron_app/src/stage/banda_scope.dart';
+import 'package:kentron_app/src/stage/bandas_no_app.dart';
+import 'package:kentron_app/src/stage/cofre_da_banda.dart';
 import 'package:kentron_app/src/stage/cifras_da_banda.dart';
 import 'package:kentron_app/src/stage/cifras_recebidas.dart';
 import 'package:kentron_app/src/stage/cifras_sincronizadas.dart';
@@ -108,6 +110,56 @@ void main() {
       expect(cifras.chamadas, <String>['obra:santo']);
       expect(find.text('Sent to the band.'), findsOneWidget);
     });
+
+    testWidgets(
+      'com vários grupos, escolhe um ou mais destinos e envia a cada um',
+      (tester) async {
+        final cifrasA = CifrasFalsas();
+        final cifrasB = CifrasFalsas();
+        final bandas = BandasFalsa()
+          ..papel = PapelNaBanda.membro
+          ..nomeDaBanda = 'Louvor'
+          ..minhaChave = 'aa11'
+          ..cifras = cifrasA
+          ..grupoAtivoId = 'a' * 32
+          ..grupos = const <GrupoDaTela>[
+            GrupoDaTela(
+              bandaId: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+              nome: 'Louvor',
+              tipo: TipoDeGrupo.banda,
+              papel: PapelGuardado.membro,
+              ativa: true,
+              membros: 3,
+            ),
+            GrupoDaTela(
+              bandaId: 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+              nome: 'Coral',
+              tipo: TipoDeGrupo.coral,
+              papel: PapelGuardado.ancora,
+              ativa: false,
+              membros: 12,
+            ),
+          ]
+          ..cifrasPorGrupo['a' * 32] = cifrasA
+          ..cifrasPorGrupo['b' * 32] = cifrasB;
+        await tester.pumpWidget(_app(bandas, _leitor()));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byKey(const Key('leitura-enviar-a-banda')));
+        await tester.pumpAndSettle();
+        expect(find.text('Send to which groups?'), findsOneWidget);
+        await tester.tap(
+          find.byKey(Key('enviar-grupo-${'b' * 32}')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('enviar-grupos-confirmar')));
+        await tester.pumpAndSettle();
+
+        expect(cifrasA.chamadas, <String>['obra:santo']);
+        expect(cifrasB.chamadas, <String>['obra:santo']);
+        expect(find.text('Sent to 2 groups.'), findsOneWidget);
+      },
+    );
 
     testWidgets(
       'a banda que volta do cofre depois da tela aberta traz o botão',

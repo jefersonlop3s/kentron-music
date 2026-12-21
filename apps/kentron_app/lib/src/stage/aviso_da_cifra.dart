@@ -12,6 +12,7 @@ import 'dart:async';
 import 'package:core_l10n/core_l10n.dart';
 import 'package:kentron_app/src/rust/revisoes.dart';
 import 'package:kentron_app/src/stage/banda_scope.dart';
+import 'package:kentron_app/src/stage/bandas_no_app.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
 import 'package:kentron_app/src/stage/enviar_a_banda.dart';
 import 'package:material_ui/material_ui.dart';
@@ -113,7 +114,10 @@ bool mostrarAvisoDaGravacao(
   final mensageiro = ScaffoldMessenger.of(context);
   final diretorio = bibliotecaDir();
   final alvo = aviso.alvo;
-  final cifras = BandaScope.leitura(context)?.cifras;
+  final banda = BandaScope.leitura(context);
+  final bandas = banda is BandasDaTela ? banda : null;
+  final cifras = banda?.cifras;
+  final dialogo = Navigator.of(context, rootNavigator: true).context;
 
   final String frase;
   final String? rotuloDoToque;
@@ -152,6 +156,8 @@ bool mostrarAvisoDaGravacao(
                   l10n: l10n,
                   cifras: cifras,
                   id: id,
+                  bandas: bandas,
+                  dialogo: dialogo,
                 ),
               ],
             )
