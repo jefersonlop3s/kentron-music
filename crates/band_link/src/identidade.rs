@@ -263,4 +263,15 @@ mod testes {
         let de_novo = ChaveDaBanda::da_semente(banda.semente().clone());
         assert_eq!(de_novo.publica(), banda.publica());
     }
+
+    #[test]
+    fn ids_gerados_em_serie_nao_se_repetem() {
+        use std::collections::HashSet;
+        let mut bandas = HashSet::new();
+        let mut aparelhos = HashSet::new();
+        for _ in 0..256 {
+            assert!(bandas.insert(ChaveDaBanda::gerar().unwrap().id()));
+            assert!(aparelhos.insert(ChaveDoAparelho::gerar().unwrap().id()));
+        }
+    }
 }

@@ -439,6 +439,46 @@ mod testes {
         assert!(musico_de(&convite, &a).validar(ruim).is_err());
     }
 
+    /// Usuários diferentes criam cada um a sua banda local (com o mesmo nome) e um deles entra na
+    /// banda do outro: os `banda_id` são distintos e o mesmo aparelho pode estar nas duas sem
+    /// confundir credencial nem vínculo (validação da ADR-0063).
+    #[test]
+    fn bandas_criadas_por_usuarios_diferentes_tem_ids_distintos_e_o_aparelho_fica_nas_duas() {
+        let mut banda_a = Host::novo("Louvor", "Aparelho A", T0).unwrap();
+        let mut banda_b = Host::novo("Louvor", "Aparelho B", T0).unwrap();
+        // O nome não é identidade: duas bandas "Louvor" têm ids e hosts distintos.
+        assert_ne!(banda_a.banda_id(), banda_b.banda_id());
+        assert_ne!(banda_a.id(), banda_b.id());
+
+        // O aparelho do usuário A entra na banda do usuário B.
+        let aparelho_a = ChaveDoAparelho::gerar().unwrap();
+        let convite_b = banda_b.convidar(T0, 600, vec![]).unwrap();
+        let f_b = parear(&mut banda_b, &convite_b, &aparelho_a);
+        assert_eq!(f_b.banda_id(), banda_b.banda_id());
+        assert_ne!(f_b.banda_id(), banda_a.banda_id());
+
+        // A credencial da banda B não vale como da banda A.
+        let convite_a = banda_a.convidar(T0, 600, vec![]).unwrap();
+        assert_ne!(convite_a.banda_id, convite_b.banda_id);
+        let m_a = musico_de(&convite_a, &aparelho_a);
+        let entrega_b = Entrega {
+            chave: Segredo::novo([1; 32]),
+            credencial: banda_b.credencial().unwrap().codificar().unwrap(),
+            geracao: 1,
+        };
+        assert!(matches!(
+            m_a.validar(entrega_b),
+            Err(Erro::Credencial("é de outra banda"))
+        ));
+
+        // O mesmo aparelho também pode ser membro da banda A: as duas filiações coexistem.
+        let f_a = parear(&mut banda_a, &convite_a, &aparelho_a);
+        assert_eq!(f_a.banda_id(), banda_a.banda_id());
+        assert_ne!(f_a.banda_id(), f_b.banda_id());
+        assert_eq!(banda_a.banda_id(), f_a.banda_id());
+        assert_eq!(banda_b.banda_id(), f_b.banda_id());
+    }
+
     #[test]
     fn a_renovacao_nao_aceita_lista_mais_velha_nem_outra_chave_de_banda() {
         let mut host = Host::novo("Banda", "iPhone", T0).unwrap();
