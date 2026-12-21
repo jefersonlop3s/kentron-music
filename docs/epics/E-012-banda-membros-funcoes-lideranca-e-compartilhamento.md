@@ -13,7 +13,7 @@
 
 ## Origem e decisões
 
-Triagem de 2026-12-19: itens 46, 48 e 49 da lista do [PENDING](../PENDING.md); o gate de escopo multi-usuário (item 42) fica no ROADMAP como decisão do dono. Decisões existentes: [ADR-0038](../adr/0038-funcao-do-musico-perfil-evento-e-lider.md) (aceita com nove pontos em aberto e folha de decisão), [ADR-0037](../adr/0037-pareamento-da-banda-por-qr-e-sessao-cifrada.md) e sua emenda 2 (P3/P8 antes das telas), [ADR-0039](../adr/0039-enviar-a-cifra-a-banda.md), [ADR-0040](../adr/0040-versionamento-de-cifras-por-revisao.md), [ADR-0043](../adr/0043-historico-de-revisoes-do-evento.md).
+Triagem de 2026-12-19: itens 46, 48 e 49 da lista do [PENDING](../PENDING.md); o gate de escopo multi-usuário (item 42) fica no ROADMAP como decisão do dono. Decisões existentes: [ADR-0038](../adr/0038-funcao-do-musico-perfil-evento-e-lider.md) (aceita com nove pontos em aberto e folha de decisão), [ADR-0037](../adr/0037-pareamento-da-banda-por-qr-e-sessao-cifrada.md) e sua emenda 2 (P3/P8 antes das telas), [ADR-0039](../adr/0039-enviar-a-cifra-a-banda.md), [ADR-0040](../adr/0040-versionamento-de-cifras-por-revisao.md), [ADR-0043](../adr/0043-historico-de-revisoes-do-evento.md). **Proposta em aberto (pedido do dono, 2026-12-21):** [ADR-0063](../adr/0063-varias-bandas-por-musico.md) (proposta, aguardando o aceite) — várias bandas por músico (vínculo por banda, papéis por vínculo e cifras entre bandas por ação do músico).
 
 ## Fases e dependências
 
