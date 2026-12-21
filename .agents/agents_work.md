@@ -27,12 +27,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### opencode/e009-harmonia — E-009 H1/H2: fidelidade da cifra (articulação na cifra renderizada e recortes de baixo/harmonia)
-- **Início**: 2026-12-21 14:58 (UTC) · **Última atualização**: 2026-12-21 15:08 (UTC)
-- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/e009-harmonia` (integrada e removida; commits `ac3e0e5c`, `b65dafe3`) · **Worktrees**: nenhum
-- **Demanda**: dono: *"Prossiga com as próximas frentes"* e depois *"Estes itens [3–5] vou endereçar ao Claude Code"* — item 2 escolhido: E-009 H1/H2 (baixo, harmonia e notação). Ficam com o Claude Code: E-001/E-005 (letra na batida), E-007 A2/B2, N-32, N-14/N-15, paginação Biblioteca/Agenda e docs da E-011.
-- **Paths sob edição**: só `docs/{PENDING,CONCLUSION}.md`, `CHANGELOG.md`, `docs/epics/E-009-*.md` e `docs/audit/` ao registrar a medição; leitura de `crates/mir_engine` (sem edição em voo). O código da articulação (`crates/kentron_ffi/src/bridge.rs`, DTOs da cifra + bindings; `apps/kentron_app/lib/src/stage/{chord_line,cifra_renderizada,song_reader_page}.dart`; testes) já está integrado.
-- **Status**: em andamento — **entregue e integrada a articulação na cifra renderizada (E-009 H2)** (`ChordMark.articulacao` `"push"/"acento"/"let_ring"`; `^C`, `>C`, `C<>` no `chordLine`/`CifraRenderizada`/Modo Palco; testes Rust/Dart; auditoria `docs/audit/2026-12-21-articulacao-na-cifra.pdf`, 0 achado; `flutter test` 1134 verdes/6 pulados; `kentron_ffi` 259 verdes/1 ignorado). Em continuação: medição do limiar da terça (`scripts/medir-mir-terca.py`, 98 músicas de `~/Music/{MP3,GabaritoBennett,EstudoMetro}`, cache `/tmp/json-terca`, log `/tmp/medir-terca.log`, em background); o resultado entra em commit próprio de docs e fecha esta entrada. **PRs**: nenhum.
+### agente/e007-a2-b2 — E-007 A2/B2: normalização de título, lote de áudio por nome/duração, Opus/WavPack recusados com motivo
+- **Início**: 2026-12-21 17:20 (UTC) · **Última atualização**: 2026-12-21 17:20 (UTC)
+- **Repositórios**: app-music · **Branches**: `claude/e007-a2-b2` · **Worktrees**: `.claude/worktrees/e007-a2-b2`
+- **Demanda**: dono autorizou o item 4 (parte local de A2/B2). A1/B1 dependem dele ou de acesso externo e ficam de fora.
+- **Paths sob edição**: `crates/kentron_ffi/src/acervo.rs` (+ módulo novo de lote, ponte e bindings FRB), `crates/mir_engine/src/decode.rs`, `apps/kentron_app/lib/src/stage/importar_export.dart` (+ arquivo novo de título), `docs/epics/E-007*.md`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`
+- **Status**: em andamento
+- **PRs**: nenhum.
+
 
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-20 02:10 (UTC)
@@ -50,6 +52,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: aguardando início (repasse do dono) · **PRs**: nenhum.
 
 ## 🟢 Concluído recentemente
+
+### opencode/e009-harmonia — E-009 H1/H2: fidelidade da cifra (articulação na cifra renderizada e recortes de baixo/harmonia)
+- **Início**: 2026-12-21 14:58 (UTC) · **Última atualização**: 2026-12-21 15:20 (UTC)
+- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/e009-harmonia` e `opencode/e009-terca-docs` (integradas e removidas) · **Worktrees**: nenhum
+- **Demanda**: dono: *"Prossiga com as próximas frentes"* e depois *"Estes itens [3–5] vou endereçar ao Claude Code"* — item 2 escolhido: E-009 H1/H2 (baixo, harmonia e notação). Os itens 3–5 ficaram com o Claude Code (E-001/E-005 letra na batida, E-007 A2/B2, N-32, N-14/N-15, paginação, docs E-011).
+- **Paths sob edição**: nenhum em voo. Integrados: `crates/kentron_ffi/src/bridge.rs` (`ChordMark.articulacao`) + bindings FRB; `apps/kentron_app/lib/src/stage/{chord_line,cifra_renderizada,song_reader_page}.dart`; testes; `docs/{PENDING,CONCLUSION}.md`, `CHANGELOG.md`, `docs/epics/E-009-*.md`; `docs/audit/2026-12-21-articulacao-na-cifra.{py,pdf}`.
+- **Status**: concluído · **PRs**: nenhum (push aguarda autorização do dono; `origin/main` em b080c837).
+- **Concluído**: 2026-12-21. **Entregue:** (1) **articulação na cifra renderizada (E-009 H2)** — `ChordMark.articulacao` (`"push"`/`"acento"`/`"let_ring"`, enum fechado do parser) em `read_song`/`transpose_song`/`read_musicxml`; `chordLine`/`montarLinhaDeAcordes` escrevem `^C`, `>C`, `C<>`; `CifraRenderizada` e o Modo Palco propagam (editor, Estudo, importação e leitor); transposição preserva; testes Rust/Dart; `kentron_ffi` 259 verdes (1 ignorado), `flutter test` 1134 verdes (6 pulados), analyze/clippy/fmt/l10n verdes; auditoria `docs/audit/2026-12-21-articulacao-na-cifra.pdf` (0 achado). (2) **limiar da terça reconferido (E-009 H2)** — `scripts/medir-mir-terca.py` em 42 músicas (MP3 raiz + GabaritoBennett + EstudoMetro; 5.646 trechos): `croma` 2% (102), `melodia` 213, `ausente` 27%, `template` 3.804; dos 102 promovidos, 82 sem melodia confirmar, 14 fora do tom e 44 com razão < 0,45; suspeita quantificada (sem verdade por trecho), limiar mantido em 0,40. Commits `ac3e0e5c`, `b65dafe3`, `75d50deb` + quadros `dc420751` e este. **Aberto:** restante de H2 (`Am` × A, tensão, duração na cifra, cores, restrição por acorde), H1 (baixo: régua de tonalidade/discriminador, módulo do baixista) e H3 (material/gabarito); sem push.
 
 ### agente/fechamentos-locais — N-32 (mixdowns órfãos), N-14/N-15, tabela da E-011, paginação Biblioteca/Agenda
 - **Início**: 2026-12-21 15:25 (UTC) · **Última atualização**: 2026-12-21 17:00 (UTC)

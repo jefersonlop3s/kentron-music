@@ -1,5 +1,18 @@
 # Conclusões · Kentron Music Hub
 
+## E-009 H2 — Limiar da terça reconferido no repertório (2026-12-21)
+
+**Status:** 🟢 **reconferido; limiar mantido em 0,40.** O limiar de 0,40 da regra `chords::com_terca` (que promove `5`/`sus` a maior/menor quando a terça aparece no croma) tinha sido medido em uma música só. Rodado `scripts/medir-mir-terca.py --bin target/release/mir --pasta ~/Music/MP3 --pasta ~/Music/GabaritoBennett --pasta ~/Music/EstudoMetro --cache /tmp/json-terca` (**42 músicas** no nível raiz das pastas — sem `--recursivo`; **5.646 trechos** de acorde):
+
+| classe | trechos | fração |
+|---|---:|---:|
+| `ausente` (sem terça) | 1.527 | 27% |
+| `croma` (promovido pela regra) | 102 | 2% |
+| `melodia` (F0 trouxe a terça) | 213 | 4% |
+| `template` (o acorde já tinha terça) | 3.804 | 67% |
+
+Dos **102** que o croma promoveu: **82 (80%)** sem a melodia confirmar a terça, **14 (14%)** com a qualidade promovida fora do tom detectado e **44 (43%)** com razão terça/fundamental **< 0,45** (encostados no limiar de 0,40). **Leitura:** é **suspeita quantificada, não acerto** — o único conjunto rotulado por trecho no projeto tem 91 trechos de uma música, e "sem a melodia confirmar" não prova terça inexistente (o F0 pode faltar). O limiar **segue 0,40**: sem gabarito por trecho, subir ou baixar trocaria um erro por outro; cada trecho continua expondo `terca_razao` para a decisão ser conferível. **Limite:** a amostra não é recursiva (não cobre as subpastas de `~/Music/MP3` nem o `Repertorio` de 263 músicas, ~48 min de `mir`); o resultados está registrado em `PENDING`/`CHANGELOG` e não mudou código.
+
 
 ## E-007 A2/B2 (parte local): título normalizado, lote casado por nome e duração, Opus/WavPack recusados (2026-12-21)
 

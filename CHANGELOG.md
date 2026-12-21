@@ -1,5 +1,10 @@
 # Changelog
 
+## [docs] Limiar da terça reconferido em 42 músicas — E-009 H2 (2026-12-21)
+
+- **medição:** `scripts/medir-mir-terca.py` no release (`~/Music/MP3` raiz + `GabaritoBennett` + `EstudoMetro`, 42 músicas, 5.646 trechos; sem `--recursivo`): `ausente` 27% · **`croma` 2% (102)** · `melodia` 213 · `template` 3.804. Dos 102 promovidos pelo croma: 82 sem a melodia confirmar, 14 fora do tom e 44 com razão < 0,45 (colados ao limiar).
+- **decisão:** suspeita quantificada, não acerto (só 91 trechos rotulados de uma música no projeto); o limiar **segue 0,40** e `terca_razao` continua exposto. Amostra não recursiva (não cobre subpastas nem o repertório de 263 em `~/Music/Repertorio`). Sem mudança de código.
+
 ## [feat] E-007 A2/B2: título normalizado, lote casado por nome e duração, Opus/WavPack recusados (2026-12-21)
 
 - **A2:** `(Ao Vivo)`, `(Live)`, `- Part. X` e variantes saem do fim do título ao comparar obras (Rust `titulo.rs` e Dart `titulo_da_obra.dart`, mesma tabela de 22 casos); o importador do `.xlsx` conta as versões como a mesma obra.
