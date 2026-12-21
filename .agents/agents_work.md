@@ -27,15 +27,6 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### agente/e007-a2-b2 — E-007 A2/B2: normalização de título, lote de áudio por nome/duração, Opus/WavPack recusados com motivo
-- **Início**: 2026-12-21 17:20 (UTC) · **Última atualização**: 2026-12-21 17:20 (UTC)
-- **Repositórios**: app-music · **Branches**: `claude/e007-a2-b2` · **Worktrees**: `.claude/worktrees/e007-a2-b2`
-- **Demanda**: dono autorizou o item 4 (parte local de A2/B2). A1/B1 dependem dele ou de acesso externo e ficam de fora.
-- **Paths sob edição**: `crates/kentron_ffi/src/acervo.rs` (+ módulo novo de lote, ponte e bindings FRB), `crates/mir_engine/src/decode.rs`, `apps/kentron_app/lib/src/stage/importar_export.dart` (+ arquivo novo de título), `docs/epics/E-007*.md`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`
-- **Status**: em andamento
-- **PRs**: nenhum.
-
-
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-20 02:10 (UTC)
 - **Repositórios**: app-music (`main` local) · **Branches**: `opencode/e2e-banda-5` · **Worktrees**: nenhum
@@ -52,6 +43,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: aguardando início (repasse do dono) · **PRs**: nenhum.
 
 ## 🟢 Concluído recentemente
+
+### agente/e007-a2-b2 — E-007 A2/B2: normalização de título, lote de áudio por nome/duração, Opus/WavPack recusados com motivo
+- **Início**: 2026-12-21 17:20 (UTC) · **Última atualização**: 2026-12-21 19:00 (UTC)
+- **Repositórios**: app-music · **Branches**: `claude/e007-a2-b2` · **Worktrees**: `.claude/worktrees/e007-a2-b2`
+- **Demanda**: dono autorizou o item 4 (parte local de A2/B2). A1/B1 dependem dele ou de acesso externo e ficam de fora.
+- **Paths sob edição**: `crates/kentron_ffi/src/acervo.rs` (+ módulo novo de lote, ponte e bindings FRB), `crates/mir_engine/src/decode.rs`, `apps/kentron_app/lib/src/stage/importar_export.dart` (+ arquivo novo de título), `docs/epics/E-007*.md`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`
+- **Status**: concluído
+- **PRs**: nenhum (push aguarda autorização do dono). **Aberto**: A1/B1, obra derivada, lote real do dono, relatório PDF de auditoria desta fatia.
 
 ### opencode/e009-harmonia — E-009 H1/H2: fidelidade da cifra (articulação na cifra renderizada e recortes de baixo/harmonia)
 - **Início**: 2026-12-21 14:58 (UTC) · **Última atualização**: 2026-12-21 15:20 (UTC)
