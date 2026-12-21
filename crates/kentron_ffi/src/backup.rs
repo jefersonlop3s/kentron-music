@@ -582,7 +582,7 @@ pub struct ObraRecusada {
 ///
 /// O ZIP é entrada não confiável: `../` ou caminho absoluto viraria escrita fora
 /// do diretório do usuário. A recusa é erro, não aviso — o backup é rejeitado.
-fn caminho_seguro(nome: &str) -> Result<PathBuf, String> {
+pub(crate) fn caminho_seguro(nome: &str) -> Result<PathBuf, String> {
     use std::path::Component;
     let caminho = Path::new(nome);
     if caminho.is_absolute() {
@@ -1004,7 +1004,7 @@ fn pasta_temporaria_de_conferencia() -> Result<PathBuf, String> {
 }
 
 /// Copia os arquivos de uma pasta (recursivo), sem seguir ligações simbólicas.
-fn copiar_pasta(origem: &Path, destino: &Path) -> Result<(), String> {
+pub(crate) fn copiar_pasta(origem: &Path, destino: &Path) -> Result<(), String> {
     std::fs::create_dir_all(destino).map_err(|e| format!("{}: {e}", destino.display()))?;
     for entrada in std::fs::read_dir(origem)
         .map_err(|e| format!("{}: {e}", origem.display()))?

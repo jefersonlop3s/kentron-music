@@ -383,6 +383,13 @@ impl Versao {
         self
     }
 
+    /// Remove a gravação declarada (ex.: no pacote de agenda, que não leva áudio).
+    #[must_use]
+    pub fn sem_gravacao(mut self) -> Self {
+        self.gravacao = None;
+        self
+    }
+
     /// O agrupador da composição, quando declarado.
     #[must_use]
     pub fn obra(&self) -> Option<&str> {

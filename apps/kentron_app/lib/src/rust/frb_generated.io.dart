@@ -347,6 +347,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   EnvioSelado dco_decode_envio_selado(dynamic raw);
 
   @protected
+  EstadoDoEventoAgenda dco_decode_estado_do_evento_agenda(dynamic raw);
+
+  @protected
   EstimativaResumo dco_decode_estimativa_resumo(dynamic raw);
 
   @protected
@@ -396,6 +399,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ItemDeBackupVisto dco_decode_item_de_backup_visto(dynamic raw);
+
+  @protected
+  LinhaDaTabelaAgenda dco_decode_linha_da_tabela_agenda(dynamic raw);
 
   @protected
   LinksDaObra dco_decode_links_da_obra(dynamic raw);
@@ -456,6 +462,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<ItemDeBackupVisto> dco_decode_list_item_de_backup_visto(dynamic raw);
+
+  @protected
+  List<LinhaDaTabelaAgenda> dco_decode_list_linha_da_tabela_agenda(dynamic raw);
 
   @protected
   List<MembroVisto> dco_decode_list_membro_visto(dynamic raw);
@@ -673,6 +682,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PreviaDaRestauracaoVista dco_decode_previa_da_restauracao_vista(dynamic raw);
 
   @protected
+  PreviaDoPacoteAgenda dco_decode_previa_do_pacote_agenda(dynamic raw);
+
+  @protected
   ProgressoAnalise dco_decode_progresso_analise(dynamic raw);
 
   @protected
@@ -697,6 +709,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ResultadoDaCifra dco_decode_resultado_da_cifra(dynamic raw);
 
   @protected
+  ResultadoDaImportacaoDaAgenda dco_decode_resultado_da_importacao_da_agenda(
+    dynamic raw,
+  );
+
+  @protected
   ResultadoDaRestauracaoVisto dco_decode_resultado_da_restauracao_visto(
     dynamic raw,
   );
@@ -712,6 +729,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ResumoDoBackupVisto dco_decode_resumo_do_backup_visto(dynamic raw);
+
+  @protected
+  ResumoDoPacoteAgenda dco_decode_resumo_do_pacote_agenda(dynamic raw);
 
   @protected
   RevisaoDaCifra dco_decode_revisao_da_cifra(dynamic raw);
@@ -733,6 +753,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Stems dco_decode_stems(dynamic raw);
+
+  @protected
+  TabelaDaAgenda dco_decode_tabela_da_agenda(dynamic raw);
 
   @protected
   TexturaTrechoResumo dco_decode_textura_trecho_resumo(dynamic raw);
@@ -1101,6 +1124,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   EnvioSelado sse_decode_envio_selado(SseDeserializer deserializer);
 
   @protected
+  EstadoDoEventoAgenda sse_decode_estado_do_evento_agenda(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   EstimativaResumo sse_decode_estimativa_resumo(SseDeserializer deserializer);
 
   @protected
@@ -1152,6 +1180,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ItemDeBackupVisto sse_decode_item_de_backup_visto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  LinhaDaTabelaAgenda sse_decode_linha_da_tabela_agenda(
     SseDeserializer deserializer,
   );
 
@@ -1238,6 +1271,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<ItemDeBackupVisto> sse_decode_list_item_de_backup_visto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<LinhaDaTabelaAgenda> sse_decode_list_linha_da_tabela_agenda(
     SseDeserializer deserializer,
   );
 
@@ -1517,6 +1555,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  PreviaDoPacoteAgenda sse_decode_previa_do_pacote_agenda(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   ProgressoAnalise sse_decode_progresso_analise(SseDeserializer deserializer);
 
   @protected
@@ -1543,6 +1586,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ResultadoDaCifra sse_decode_resultado_da_cifra(SseDeserializer deserializer);
 
   @protected
+  ResultadoDaImportacaoDaAgenda sse_decode_resultado_da_importacao_da_agenda(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   ResultadoDaRestauracaoVisto sse_decode_resultado_da_restauracao_visto(
     SseDeserializer deserializer,
   );
@@ -1566,6 +1614,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  ResumoDoPacoteAgenda sse_decode_resumo_do_pacote_agenda(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   RevisaoDaCifra sse_decode_revisao_da_cifra(SseDeserializer deserializer);
 
   @protected
@@ -1585,6 +1638,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Stems sse_decode_stems(SseDeserializer deserializer);
+
+  @protected
+  TabelaDaAgenda sse_decode_tabela_da_agenda(SseDeserializer deserializer);
 
   @protected
   TexturaTrechoResumo sse_decode_textura_trecho_resumo(
@@ -2037,6 +2093,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_envio_selado(EnvioSelado self, SseSerializer serializer);
 
   @protected
+  void sse_encode_estado_do_evento_agenda(
+    EstadoDoEventoAgenda self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_estimativa_resumo(
     EstimativaResumo self,
     SseSerializer serializer,
@@ -2105,6 +2167,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_item_de_backup_visto(
     ItemDeBackupVisto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_linha_da_tabela_agenda(
+    LinhaDaTabelaAgenda self,
     SseSerializer serializer,
   );
 
@@ -2219,6 +2287,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_item_de_backup_visto(
     List<ItemDeBackupVisto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_linha_da_tabela_agenda(
+    List<LinhaDaTabelaAgenda> self,
     SseSerializer serializer,
   );
 
@@ -2581,6 +2655,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_previa_do_pacote_agenda(
+    PreviaDoPacoteAgenda self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_progresso_analise(
     ProgressoAnalise self,
     SseSerializer serializer,
@@ -2623,6 +2703,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_resultado_da_importacao_da_agenda(
+    ResultadoDaImportacaoDaAgenda self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_resultado_da_restauracao_visto(
     ResultadoDaRestauracaoVisto self,
     SseSerializer serializer,
@@ -2650,6 +2736,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_resumo_do_pacote_agenda(
+    ResumoDoPacoteAgenda self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_revisao_da_cifra(
     RevisaoDaCifra self,
     SseSerializer serializer,
@@ -2672,6 +2764,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_stems(Stems self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_tabela_da_agenda(
+    TabelaDaAgenda self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_textura_trecho_resumo(

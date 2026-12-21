@@ -4729,6 +4729,246 @@ pub fn backup_aplicar(
     })
 }
 
+// ── Compartilhar agenda: pacote do evento e tabela (E-012 B2) ─────────────
+//
+// Distinto do backup: o pacote leva **um evento** (ordem, tons do culto, escala,
+// cifras e links de áudio) para a banda; a importação adiciona o evento e as
+// obras faltantes, e conflito pergunta. O manifesto é `agenda.json` — um backup
+// não é aceito aqui e uma agenda não é aceita como backup.
+
+/// O que o pacote de agenda gerado contém.
+#[derive(Debug, Clone)]
+pub struct ResumoDoPacoteAgenda {
+    pub evento_id: String,
+    pub evento_nome: String,
+    /// Quantas obras (cifras) viajaram.
+    pub obras: u32,
+    /// Arquivos de obra no ZIP (meta, `song.cho`, partituras, revisões), sem contar
+    /// o manifesto `agenda.json`.
+    pub arquivos: u32,
+    /// Soma dos bytes desses arquivos.
+    pub bytes: u64,
+    pub criado_em: String,
+}
+
+/// O estado do evento recebido em relação ao que já existe no aparelho.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EstadoDoEventoAgenda {
+    /// Não existe evento com esse id: entra sem perguntar.
+    Novo,
+    /// Existe e é o mesmo evento: nada muda.
+    Igual,
+    /// Existe e difere: a tela pergunta (manter local × receber).
+    Conflito,
+}
+
+/// O que a conferência do pacote de agenda encontrou, antes de importar.
+#[derive(Debug, Clone)]
+pub struct PreviaDoPacoteAgenda {
+    pub evento_id: String,
+    pub evento_nome: String,
+    pub evento_data: Option<String>,
+    pub evento_tipo: Option<String>,
+    pub evento_estado: EstadoDoEventoAgenda,
+    pub obras_novas: Vec<String>,
+    pub obras_iguais: Vec<String>,
+    pub obras_conflito: Vec<String>,
+    /// Obras do pacote que o app não abriria: nada delas é escrito.
+    pub obras_recusadas: Vec<ObraRecusadaVista>,
+    /// Execuções cuja obra não veio no pacote nem existe na biblioteca local.
+    pub obras_faltantes: Vec<String>,
+    /// Entradas do ZIP cujo conteúdo não confere com o manifesto.
+    pub corrompidos: Vec<String>,
+    pub total_arquivos: u32,
+    /// `false` quando o pacote não pode ser importado (corrompido, obra recusada
+    /// ou faltante): a tela não deixa aplicar.
+    pub pode_aplicar: bool,
+}
+
+/// O que a importação do pacote de agenda fez.
+#[derive(Debug, Clone)]
+pub struct ResultadoDaImportacaoDaAgenda {
+    pub evento_gravado: bool,
+    pub evento_mantido: bool,
+    pub evento_igual: bool,
+    pub obras_escritas: Vec<String>,
+    pub obras_mantidas: Vec<String>,
+    pub obras_iguais: Vec<String>,
+    /// Obras que entraram no `library.json` agora.
+    pub indexadas: Vec<String>,
+}
+
+/// Gera o pacote `.zip` de **um evento** da agenda em `destino`.
+///
+/// Leva o evento (ordem, versões, tons do culto, escala e participantes), as
+/// cifras das músicas (texto completo, sem a gravação) e os links de áudio que
+/// vivem no metadado da cifra. Não leva stems, áudio pesado nem o acervo inteiro.
+///
+/// # Errors
+///
+/// Biblioteca/agenda ilegível, evento inexistente, obra fora da biblioteca ou
+/// falha de escrita.
+pub fn agenda_pacote_criar(
+    base_dir: String,
+    evento_id: String,
+    destino: String,
+) -> Result<ResumoDoPacoteAgenda, String> {
+    let manifesto = crate::agenda_pacote::criar(
+        std::path::Path::new(&base_dir),
+        &evento_id,
+        std::path::Path::new(&destino),
+    )?;
+    let arquivos: usize = manifesto.obras.iter().map(|obra| obra.arquivos.len()).sum();
+    let bytes: u64 = manifesto
+        .obras
+        .iter()
+        .flat_map(|obra| obra.arquivos.iter())
+        .map(|arquivo| arquivo.bytes)
+        .sum();
+    Ok(ResumoDoPacoteAgenda {
+        evento_id: manifesto.evento.id,
+        evento_nome: manifesto.evento.nome,
+        obras: u32::try_from(manifesto.obras.len()).unwrap_or(u32::MAX),
+        arquivos: u32::try_from(arquivos).unwrap_or(u32::MAX),
+        bytes,
+        criado_em: manifesto.criado_em,
+    })
+}
+
+/// Confere um pacote de agenda contra a biblioteca **sem escrever nada**.
+///
+/// # Errors
+///
+/// ZIP ilegível, sem `agenda.json`, manifesto inválido ou de esquema mais novo,
+/// biblioteca/agenda local ilegível ou evento recebido inválido.
+pub fn agenda_pacote_conferir(
+    base_dir: String,
+    arquivo: String,
+) -> Result<PreviaDoPacoteAgenda, String> {
+    let previa = crate::agenda_pacote::conferir(
+        std::path::Path::new(&base_dir),
+        std::path::Path::new(&arquivo),
+    )?;
+    let pode_aplicar = previa.pode_aplicar();
+    Ok(PreviaDoPacoteAgenda {
+        evento_id: previa.evento_id,
+        evento_nome: previa.evento_nome,
+        evento_data: previa.evento_data,
+        evento_tipo: previa.evento_tipo,
+        evento_estado: match previa.evento_estado {
+            crate::agenda_pacote::EstadoDoEvento::Novo => EstadoDoEventoAgenda::Novo,
+            crate::agenda_pacote::EstadoDoEvento::Igual => EstadoDoEventoAgenda::Igual,
+            crate::agenda_pacote::EstadoDoEvento::Conflito => EstadoDoEventoAgenda::Conflito,
+        },
+        obras_novas: previa.obras_novas,
+        obras_iguais: previa.obras_iguais,
+        obras_conflito: previa.obras_conflito,
+        obras_recusadas: previa.obras_recusadas.into_iter().map(Into::into).collect(),
+        obras_faltantes: previa.obras_faltantes,
+        corrompidos: previa.corrompidos,
+        total_arquivos: u32::try_from(previa.total_arquivos).unwrap_or(u32::MAX),
+        pode_aplicar,
+    })
+}
+
+/// Importa um pacote de agenda: adiciona o evento e as obras faltantes; conflitos
+/// em `substituir` (`"evento:<id>"`, `"obra:<id>"`) são trocados, os demais ficam
+/// com a versão local.
+///
+/// # Errors
+///
+/// Pacote corrompido, com obra recusada/faltante (nada é escrito), caminho
+/// suspeito, evento que não abriria na biblioteca resultante ou falha de disco.
+pub fn agenda_pacote_importar(
+    base_dir: String,
+    arquivo: String,
+    substituir: Vec<String>,
+) -> Result<ResultadoDaImportacaoDaAgenda, String> {
+    let r = crate::agenda_pacote::aplicar(
+        std::path::Path::new(&base_dir),
+        std::path::Path::new(&arquivo),
+        &substituir,
+    )?;
+    Ok(ResultadoDaImportacaoDaAgenda {
+        evento_gravado: r.evento_gravado,
+        evento_mantido: r.evento_mantido,
+        evento_igual: r.evento_igual,
+        obras_escritas: r.obras_escritas,
+        obras_mantidas: r.obras_mantidas,
+        obras_iguais: r.obras_iguais,
+        indexadas: r.indexadas,
+    })
+}
+
+/// Uma linha da tabela agenda × cifra × playlist.
+#[derive(Debug, Clone)]
+pub struct LinhaDaTabelaAgenda {
+    /// Posição na ordem do evento, começando em 1.
+    pub indice: u32,
+    pub song_id: String,
+    pub titulo: String,
+    pub artista: Option<String>,
+    pub versao: Option<String>,
+    /// Tom declarado no evento.
+    pub tom: Option<String>,
+    /// Tom original da cifra (`{key}`).
+    pub tom_original: Option<String>,
+    pub tem_cifra: bool,
+    /// Gravação do acervo presente (o arquivo referenciado existe).
+    pub tem_gravacao: bool,
+    pub links: LinksDaObra,
+}
+
+/// A tabela "o que será executado" de um evento.
+#[derive(Debug, Clone)]
+pub struct TabelaDaAgenda {
+    pub evento_id: String,
+    pub evento_nome: String,
+    pub data: Option<String>,
+    pub tipo: Option<String>,
+    pub linhas: Vec<LinhaDaTabelaAgenda>,
+    pub core: String,
+}
+
+/// Monta a tabela do evento: uma linha por execução, com o tom do evento, se a
+/// cifra está presente, se há gravação do acervo e os links de áudio da obra.
+///
+/// # Errors
+///
+/// `evento_id` que não serve de nome de arquivo, biblioteca/agenda ilegível ou
+/// evento inexistente.
+pub fn tabela_da_agenda(base_dir: String, evento_id: String) -> Result<TabelaDaAgenda, String> {
+    let tabela = crate::agenda_pacote::tabela(std::path::Path::new(&base_dir), &evento_id)?;
+    Ok(TabelaDaAgenda {
+        evento_id: tabela.evento_id,
+        evento_nome: tabela.evento_nome,
+        data: tabela.data,
+        tipo: tabela.tipo,
+        linhas: tabela
+            .linhas
+            .into_iter()
+            .map(|linha| LinhaDaTabelaAgenda {
+                indice: u32::try_from(linha.indice).unwrap_or(u32::MAX),
+                song_id: linha.song_id,
+                titulo: linha.titulo,
+                artista: linha.artista,
+                versao: linha.versao,
+                tom: linha.tom,
+                tom_original: linha.tom_original,
+                tem_cifra: linha.tem_cifra,
+                tem_gravacao: linha.tem_gravacao,
+                links: LinksDaObra {
+                    youtube: linha.youtube,
+                    deezer: linha.deezer,
+                    spotify: linha.spotify,
+                    gravacao: linha.gravacao,
+                },
+            })
+            .collect(),
+        core: format!("{} {}", env!("CARGO_PKG_NAME"), env!("CARGO_PKG_VERSION")),
+    })
+}
+
 // ── Agenda no calendário e links de áudio da obra (2026-12-11) ─────────────
 
 /// Gera o **iCalendar** (`.ics`) de toda a agenda local.

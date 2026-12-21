@@ -18,6 +18,7 @@ mod frb_generated;
 
 pub mod acervo;
 pub mod agenda_ics;
+pub mod agenda_pacote;
 pub mod anotacao;
 pub mod backup;
 pub mod banda;

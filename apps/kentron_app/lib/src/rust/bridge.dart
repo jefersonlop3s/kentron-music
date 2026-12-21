@@ -9,7 +9,7 @@ import 'revisoes.dart';
 
 // These functions are ignored because they are not marked as `pub`: `agrupar_em`, `aviso_de_cordas`, `aviso_de_teclado`, `aviso_por_familia`, `barra_do_compasso`, `biblioteca_atual`, `bundle_gravado`, `caixa_de_titulo`, `calibrar_publico`, `caminho_da_analise`, `caminho_do_modelo_whisper`, `caminho_do_peso_polifonico`, `caminho_dos_pesos`, `chordpro_da_analise`, `com_time`, `compor_titulo`, `conferir_modelo_whisper`, `conferir_peso_polifonico`, `conferir_pesos`, `descrever_modelo`, `detail`, `disponivel_bytes_impl`, `disponivel_bytes`, `evento`, `execucao_da_entrada`, `familia_do_arquivo`, `forcar_compasso`, `ganhos_de_escuta`, `gravar_agenda`, `gravar_cifra_no_bundle`, `hash_do_arquivo`, `id_da_gravacao`, `id_de_arquivo`, `indice_atual`, `key_note`, `ler_agendas`, `lufs_do_arquivo`, `material_publico`, `misturar_previa`, `opts_com_grafia`, `origem_da_terca`, `palavras_da_transcricao`, `promover_pesos`, `resumo_de_analise`, `resumo_de_partitura`, `rms_das_amostras`, `separar_com_separador`, `slug_do_titulo`, `song_key`, `stems_do_diretorio`, `summary_da_obra`, `summary_do_bundle`, `summary`, `titulo_da_cifra`, `titulo_de_exibicao`, `titulo_ou_nome`, `veredito_de_mix`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `AnaliseNoDisco`, `ManifestStems`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`
 
 /// Analisa um arquivo de áudio do usuário e devolve o resumo musical.
 ///
@@ -1062,6 +1062,73 @@ Future<ResultadoDaRestauracaoVisto> backupAplicar({
   substituir: substituir,
 );
 
+/// Gera o pacote `.zip` de **um evento** da agenda em `destino`.
+///
+/// Leva o evento (ordem, versões, tons do culto, escala e participantes), as
+/// cifras das músicas (texto completo, sem a gravação) e os links de áudio que
+/// vivem no metadado da cifra. Não leva stems, áudio pesado nem o acervo inteiro.
+///
+/// # Errors
+///
+/// Biblioteca/agenda ilegível, evento inexistente, obra fora da biblioteca ou
+/// falha de escrita.
+Future<ResumoDoPacoteAgenda> agendaPacoteCriar({
+  required String baseDir,
+  required String eventoId,
+  required String destino,
+}) => RustLib.instance.api.crateBridgeAgendaPacoteCriar(
+  baseDir: baseDir,
+  eventoId: eventoId,
+  destino: destino,
+);
+
+/// Confere um pacote de agenda contra a biblioteca **sem escrever nada**.
+///
+/// # Errors
+///
+/// ZIP ilegível, sem `agenda.json`, manifesto inválido ou de esquema mais novo,
+/// biblioteca/agenda local ilegível ou evento recebido inválido.
+Future<PreviaDoPacoteAgenda> agendaPacoteConferir({
+  required String baseDir,
+  required String arquivo,
+}) => RustLib.instance.api.crateBridgeAgendaPacoteConferir(
+  baseDir: baseDir,
+  arquivo: arquivo,
+);
+
+/// Importa um pacote de agenda: adiciona o evento e as obras faltantes; conflitos
+/// em `substituir` (`"evento:<id>"`, `"obra:<id>"`) são trocados, os demais ficam
+/// com a versão local.
+///
+/// # Errors
+///
+/// Pacote corrompido, com obra recusada/faltante (nada é escrito), caminho
+/// suspeito, evento que não abriria na biblioteca resultante ou falha de disco.
+Future<ResultadoDaImportacaoDaAgenda> agendaPacoteImportar({
+  required String baseDir,
+  required String arquivo,
+  required List<String> substituir,
+}) => RustLib.instance.api.crateBridgeAgendaPacoteImportar(
+  baseDir: baseDir,
+  arquivo: arquivo,
+  substituir: substituir,
+);
+
+/// Monta a tabela do evento: uma linha por execução, com o tom do evento, se a
+/// cifra está presente, se há gravação do acervo e os links de áudio da obra.
+///
+/// # Errors
+///
+/// `evento_id` que não serve de nome de arquivo, biblioteca/agenda ilegível ou
+/// evento inexistente.
+Future<TabelaDaAgenda> tabelaDaAgenda({
+  required String baseDir,
+  required String eventoId,
+}) => RustLib.instance.api.crateBridgeTabelaDaAgenda(
+  baseDir: baseDir,
+  eventoId: eventoId,
+);
+
 /// Gera o **iCalendar** (`.ics`) de toda a agenda local.
 ///
 /// O arquivo é o que o calendário do aparelho importa; a tela grava o texto no
@@ -1790,6 +1857,18 @@ class EntradaAgenda {
           atribuicoes == other.atribuicoes;
 }
 
+/// O estado do evento recebido em relação ao que já existe no aparelho.
+enum EstadoDoEventoAgenda {
+  /// Não existe evento com esse id: entra sem perguntar.
+  novo,
+
+  /// Existe e é o mesmo evento: nada muda.
+  igual,
+
+  /// Existe e difere: a tela pergunta (manter local × receber).
+  conflito,
+}
+
 /// Um tom estimado, no formato que a tela lê (espelho de
 /// `mir_engine::ciclo::Estimativa` — o FRB só enxerga o crate da ponte).
 class EstimativaResumo {
@@ -2311,6 +2390,69 @@ class ItemDeBackupVisto {
           nome == other.nome &&
           caminho == other.caminho &&
           bytes == other.bytes;
+}
+
+/// Uma linha da tabela agenda × cifra × playlist.
+class LinhaDaTabelaAgenda {
+  /// Posição na ordem do evento, começando em 1.
+  final int indice;
+  final String songId;
+  final String titulo;
+  final String? artista;
+  final String? versao;
+
+  /// Tom declarado no evento.
+  final String? tom;
+
+  /// Tom original da cifra (`{key}`).
+  final String? tomOriginal;
+  final bool temCifra;
+
+  /// Gravação do acervo presente (o arquivo referenciado existe).
+  final bool temGravacao;
+  final LinksDaObra links;
+
+  const LinhaDaTabelaAgenda({
+    required this.indice,
+    required this.songId,
+    required this.titulo,
+    this.artista,
+    this.versao,
+    this.tom,
+    this.tomOriginal,
+    required this.temCifra,
+    required this.temGravacao,
+    required this.links,
+  });
+
+  @override
+  int get hashCode =>
+      indice.hashCode ^
+      songId.hashCode ^
+      titulo.hashCode ^
+      artista.hashCode ^
+      versao.hashCode ^
+      tom.hashCode ^
+      tomOriginal.hashCode ^
+      temCifra.hashCode ^
+      temGravacao.hashCode ^
+      links.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is LinhaDaTabelaAgenda &&
+          runtimeType == other.runtimeType &&
+          indice == other.indice &&
+          songId == other.songId &&
+          titulo == other.titulo &&
+          artista == other.artista &&
+          versao == other.versao &&
+          tom == other.tom &&
+          tomOriginal == other.tomOriginal &&
+          temCifra == other.temCifra &&
+          temGravacao == other.temGravacao &&
+          links == other.links;
 }
 
 /// Os links de áudio declarados na obra (`{audio_*}`).
@@ -3014,6 +3156,83 @@ class PreviaDaRestauracaoVista {
           podeAplicar == other.podeAplicar;
 }
 
+/// O que a conferência do pacote de agenda encontrou, antes de importar.
+class PreviaDoPacoteAgenda {
+  final String eventoId;
+  final String eventoNome;
+  final String? eventoData;
+  final String? eventoTipo;
+  final EstadoDoEventoAgenda eventoEstado;
+  final List<String> obrasNovas;
+  final List<String> obrasIguais;
+  final List<String> obrasConflito;
+
+  /// Obras do pacote que o app não abriria: nada delas é escrito.
+  final List<ObraRecusadaVista> obrasRecusadas;
+
+  /// Execuções cuja obra não veio no pacote nem existe na biblioteca local.
+  final List<String> obrasFaltantes;
+
+  /// Entradas do ZIP cujo conteúdo não confere com o manifesto.
+  final List<String> corrompidos;
+  final int totalArquivos;
+
+  /// `false` quando o pacote não pode ser importado (corrompido, obra recusada
+  /// ou faltante): a tela não deixa aplicar.
+  final bool podeAplicar;
+
+  const PreviaDoPacoteAgenda({
+    required this.eventoId,
+    required this.eventoNome,
+    this.eventoData,
+    this.eventoTipo,
+    required this.eventoEstado,
+    required this.obrasNovas,
+    required this.obrasIguais,
+    required this.obrasConflito,
+    required this.obrasRecusadas,
+    required this.obrasFaltantes,
+    required this.corrompidos,
+    required this.totalArquivos,
+    required this.podeAplicar,
+  });
+
+  @override
+  int get hashCode =>
+      eventoId.hashCode ^
+      eventoNome.hashCode ^
+      eventoData.hashCode ^
+      eventoTipo.hashCode ^
+      eventoEstado.hashCode ^
+      obrasNovas.hashCode ^
+      obrasIguais.hashCode ^
+      obrasConflito.hashCode ^
+      obrasRecusadas.hashCode ^
+      obrasFaltantes.hashCode ^
+      corrompidos.hashCode ^
+      totalArquivos.hashCode ^
+      podeAplicar.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PreviaDoPacoteAgenda &&
+          runtimeType == other.runtimeType &&
+          eventoId == other.eventoId &&
+          eventoNome == other.eventoNome &&
+          eventoData == other.eventoData &&
+          eventoTipo == other.eventoTipo &&
+          eventoEstado == other.eventoEstado &&
+          obrasNovas == other.obrasNovas &&
+          obrasIguais == other.obrasIguais &&
+          obrasConflito == other.obrasConflito &&
+          obrasRecusadas == other.obrasRecusadas &&
+          obrasFaltantes == other.obrasFaltantes &&
+          corrompidos == other.corrompidos &&
+          totalArquivos == other.totalArquivos &&
+          podeAplicar == other.podeAplicar;
+}
+
 /// Um evento da análise por streaming: progresso e o desfecho.
 ///
 /// O **último** evento traz `etapa = Concluida` e, em `resumo`/`erro`, o
@@ -3107,6 +3326,52 @@ class RelatorioDeUso {
           semFicha == other.semFicha &&
           obras == other.obras &&
           core == other.core;
+}
+
+/// O que a importação do pacote de agenda fez.
+class ResultadoDaImportacaoDaAgenda {
+  final bool eventoGravado;
+  final bool eventoMantido;
+  final bool eventoIgual;
+  final List<String> obrasEscritas;
+  final List<String> obrasMantidas;
+  final List<String> obrasIguais;
+
+  /// Obras que entraram no `library.json` agora.
+  final List<String> indexadas;
+
+  const ResultadoDaImportacaoDaAgenda({
+    required this.eventoGravado,
+    required this.eventoMantido,
+    required this.eventoIgual,
+    required this.obrasEscritas,
+    required this.obrasMantidas,
+    required this.obrasIguais,
+    required this.indexadas,
+  });
+
+  @override
+  int get hashCode =>
+      eventoGravado.hashCode ^
+      eventoMantido.hashCode ^
+      eventoIgual.hashCode ^
+      obrasEscritas.hashCode ^
+      obrasMantidas.hashCode ^
+      obrasIguais.hashCode ^
+      indexadas.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ResultadoDaImportacaoDaAgenda &&
+          runtimeType == other.runtimeType &&
+          eventoGravado == other.eventoGravado &&
+          eventoMantido == other.eventoMantido &&
+          eventoIgual == other.eventoIgual &&
+          obrasEscritas == other.obrasEscritas &&
+          obrasMantidas == other.obrasMantidas &&
+          obrasIguais == other.obrasIguais &&
+          indexadas == other.indexadas;
 }
 
 /// O que a restauração fez.
@@ -3343,6 +3608,53 @@ class ResumoDoBackupVisto {
       identical(this, other) ||
       other is ResumoDoBackupVisto &&
           runtimeType == other.runtimeType &&
+          arquivos == other.arquivos &&
+          bytes == other.bytes &&
+          criadoEm == other.criadoEm;
+}
+
+/// O que o pacote de agenda gerado contém.
+class ResumoDoPacoteAgenda {
+  final String eventoId;
+  final String eventoNome;
+
+  /// Quantas obras (cifras) viajaram.
+  final int obras;
+
+  /// Arquivos de obra no ZIP (meta, `song.cho`, partituras, revisões), sem contar
+  /// o manifesto `agenda.json`.
+  final int arquivos;
+
+  /// Soma dos bytes desses arquivos.
+  final BigInt bytes;
+  final String criadoEm;
+
+  const ResumoDoPacoteAgenda({
+    required this.eventoId,
+    required this.eventoNome,
+    required this.obras,
+    required this.arquivos,
+    required this.bytes,
+    required this.criadoEm,
+  });
+
+  @override
+  int get hashCode =>
+      eventoId.hashCode ^
+      eventoNome.hashCode ^
+      obras.hashCode ^
+      arquivos.hashCode ^
+      bytes.hashCode ^
+      criadoEm.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ResumoDoPacoteAgenda &&
+          runtimeType == other.runtimeType &&
+          eventoId == other.eventoId &&
+          eventoNome == other.eventoNome &&
+          obras == other.obras &&
           arquivos == other.arquivos &&
           bytes == other.bytes &&
           criadoEm == other.criadoEm;
@@ -3679,6 +3991,46 @@ class Stems {
           hashModelo == other.hashModelo &&
           separador == other.separador &&
           cacheado == other.cacheado;
+}
+
+/// A tabela "o que será executado" de um evento.
+class TabelaDaAgenda {
+  final String eventoId;
+  final String eventoNome;
+  final String? data;
+  final String? tipo;
+  final List<LinhaDaTabelaAgenda> linhas;
+  final String core;
+
+  const TabelaDaAgenda({
+    required this.eventoId,
+    required this.eventoNome,
+    this.data,
+    this.tipo,
+    required this.linhas,
+    required this.core,
+  });
+
+  @override
+  int get hashCode =>
+      eventoId.hashCode ^
+      eventoNome.hashCode ^
+      data.hashCode ^
+      tipo.hashCode ^
+      linhas.hashCode ^
+      core.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TabelaDaAgenda &&
+          runtimeType == other.runtimeType &&
+          eventoId == other.eventoId &&
+          eventoNome == other.eventoNome &&
+          data == other.data &&
+          tipo == other.tipo &&
+          linhas == other.linhas &&
+          core == other.core;
 }
 
 /// A **textura** de um trecho (fração percussiva do HPSS e o rótulo G/A/S).
