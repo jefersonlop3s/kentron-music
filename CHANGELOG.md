@@ -6,7 +6,8 @@
 - **correção:** os dois canais estéreo passam pela reamostragem (e a extração usa o comprimento original); divergência de comprimento é erro explícito. Depois do conserto: correlação **0,997–0,998** com o mix no tempo real.
 - **cache:** `REVISAO_PIPELINE = 3` (`manifest.json`/`lerStemsDoCache` recusam revisões antigas, inclusive a 2) e a chave do mixdown inclui a revisão; caches lentos são refeitos e mixdowns antigos não são servidos. Refazer limpa derivados (`teclado.wav`, `cordas.wav`, `*_presenca.wav`).
 - **ação:** nova ponte `excluir_stems` (apaga `<biblioteca>/stems/<hash>/`) e botões **Separar stems**, **Excluir stems** e **Excluir stems e separar novamente** (com confirmação) no Estudo e na importação; ARBs pt/en/es; bindings FRB regenerados.
-- **provas:** `mir_engine` `stems_onnx` 7 e `mixdown` 6, `kentron_ffi` `excluir_stems_remove_o_cache_e_permite_separar_de_novo`, `mir --stems onnx` real (correlação 0,998), `flutter analyze` limpo e testes de `study_page_test`/`audio_import_page_test`/`foco_de_escuta_test`.
+- **provas:** `mir_engine` `stems_onnx` 7 e `mixdown` 6, `kentron_ffi` `excluir_stems_remove_o_cache_e_permite_separar_de_novo` e `excluir_stems_so_apaga_o_cache_da_propria_gravacao`, `mir --stems onnx` real (correlação 0,998), `flutter analyze` limpo e testes de `study_page_test`/`audio_import_page_test`/`foco_de_escuta_test`.
+- **auditoria de segurança:** `docs/audit/2026-12-21-stems-revisao-3-e-exclusao.pdf` — 0 crítico/alto/médio/baixo; N-32 informativo (mixdowns antigos ficam locais, não são servidos nem publicados).
 
 ## [fix] Cache de stems antigo não é mais servido: revisão do pipeline no manifesto (2026-12-20)
 
