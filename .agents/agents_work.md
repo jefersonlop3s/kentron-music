@@ -27,13 +27,6 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### opencode/bandas-multiplas — E-006/E-012: várias bandas por músico (ADR-0063 proposta, aguardando o dono)
-- **Início**: 2026-12-21 16:05 (UTC) · **Última atualização**: 2026-12-21 20:00 (UTC)
-- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/adr-0063`, `opencode/adr-0063-coral` e `opencode/valida-id-bandas` (integradas e removidas) · **Worktrees**: nenhum
-- **Demanda**: dono: *"Precisamos de liberdade para que um membro possa estar em mais de uma banda. Até mesmo compartilhar cifras entre elas. Também, ele pode ser líder de uma banda e apenas membro em outra"* e o esclarecimento *"A ideia é abrir para coral, ou mesmo, bandas que trabalham em mesmos ambientes onde um membro pode fazer parte de ambas"* (captura da tela Banda de uma banda só).
-- **Paths sob edição**: nenhum em voo — proposta em `docs/adr/0063-varias-bandas-por-musico.md`, `docs/adr/ADR-0053`→`ADR-INDEX.md`, `docs/epics/{E-006,E-012}-*.md`, `docs/PENDING.md` (integrada em `28c25ad2` e revisão `ff4c053c`). Ao aceitar: `apps/kentron_app/lib/main.dart`, `apps/kentron_app/lib/src/stage/{banda_no_app,banda_scope,banda_page,cofre_da_banda,caixa_da_banda_em_disco,cifras_da_banda,cifras_sincronizadas,cifras_recebidas,enviar_a_banda}.dart`, `crates/band_link/src/{banda,host,musico}.rs` (limites do coral 96/16/256/32), `crates/kentron_ffi/src/banda.rs` (se preciso), testes, `docs/{PENDING,CONCLUSION}.md`, `CHANGELOG.md`, `docs/audit/`.
-- **Status**: aguardando decisão do dono (aceite da ADR-0063, revisão com coral e mesmo ambiente) · **PRs**: nenhum.
-- **Nota**: a proposta não muda o protocolo do fio da ADR-0037; é cofre/estado/transporte/telas por vínculo + teto do coral. Nenhum caminho das sessões concluídas (`agente/letra-na-batida`, `agente/e007-a2-b2`, `opencode/e009-harmonia`, `opencode/agenda-pacote`) é tocado. **Validação de conflito de id (2026-12-21, `e34933f4`):** sem conflito — `banda_id` de 128 bits (colisão casual ≈ n²/2^129), nome não é identidade, mesmo aparelho âncora de A e membro de B coexiste; índice recusa vínculo repetido e não sobrescreve `estado.<id>`; guarda prevista para `id_do_aparelho` de 64 bits repetido na mesma banda e porta por vínculo no mesmo aparelho (item 8 da ADR). Testes novos em `band_link` (150 verdes).
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-20 02:10 (UTC)
 - **Repositórios**: app-music (`main` local) · **Branches**: `opencode/e2e-banda-5` · **Worktrees**: nenhum
@@ -50,6 +43,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: aguardando início (repasse do dono) · **PRs**: nenhum.
 
 ## 🟢 Concluído recentemente
+
+### opencode/bandas-multiplas — E-006/E-012: várias bandas e corais por músico (ADR-0063 entregue)
+- **Início**: 2026-12-21 16:05 (UTC) · **Última atualização**: 2026-12-21 22:04 (UTC)
+- **Repositórios**: app-music (`main` local, empurrada até `ad6016df`; a entrega está em `main` local) · **Branches**: `opencode/adr-0063`, `opencode/adr-0063-coral`, `opencode/valida-id-bandas`, `opencode/bandas-rust` e `opencode/bandas-multiplas` (integradas e removidas) · **Worktrees**: nenhum
+- **Demanda**: dono: *"Precisamos de liberdade para que um membro possa estar em mais de uma banda. Até mesmo compartilhar cifras entre elas. Também, ele pode ser líder de uma banda e apenas membro em outra"*, o esclarecimento *"A ideia é abrir para coral, ou mesmo, bandas que trabalham em mesmos ambientes onde um membro pode fazer parte de ambas"* e o aceite *"Faça o push, ADR aceita.. de prosseguimento"*.
+- **Paths sob edição**: nenhum em voo. Entregue em `crates/band_link/src/{banda,host,autoridade}.rs` (limites 96/16/256/32, cópia 16 KiB, guarda de id de aparelho), `apps/kentron_app/lib/main.dart`, `apps/kentron_app/lib/src/stage/{banda_no_app,bandas_no_app,banda_page,cofre_da_banda,enviar_a_banda,aviso_da_cifra,pareamento_da_banda}.dart`, ARBs pt/en/es, testes e `docs/audit/2026-12-21-varias-bandas-por-musico.{py,pdf}`.
+- **Status**: concluído localmente (commits `bd75f669`, `29d140a6`, `a0389232`, `cebee8cc`; `ci-local.sh` verde, `flutter test` 1170/6 pulados, auditoria 0 crítico/alto/médio/baixo + N-35 informativo) · **PRs**: nenhum.
+- **Aberto (dono)**: prova física com duas bandas na LAN e medição no cofre do aparelho com 96 membros; N-35 (higiene de `estado.*` órfão sem listagem de chaves no cofre). O protocolo do fio da ADR-0037 não mudou. **Validação de conflito de id (`e34933f4`):** sem conflito — `banda_id` de 128 bits (colisão casual ≈ n²/2^129), nome não é identidade, mesmo aparelho âncora de A e membro de B coexiste; índice recusa vínculo repetido e não sobrescreve `estado.<id>`; guarda de `id_do_aparelho` de 64 bits repetido e porta por vínculo implementadas.
 
 ### agente/letra-na-batida — E-001/E-005 letra no tempo alinhada à batida e ao compasso
 - **Início**: 2026-12-21 15:32 (UTC) · **Última atualização**: 2026-12-21 17:00 (UTC)
