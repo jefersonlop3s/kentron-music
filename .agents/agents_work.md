@@ -27,15 +27,6 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### agente/letra-na-batida — E-001/E-005 letra no tempo alinhada à batida e ao compasso
-- **Início**: 2026-12-21 15:32 (UTC) · **Última atualização**: 2026-12-21 15:32 (UTC)
-- **Repositórios**: app-music
-- **Branches**: `claude/letra-na-batida` · **Worktrees**: `.claude/worktrees/letra-na-batida`
-- **Demanda**: item 3 do roteiro do dono — alinhar os tempos das palavras do Whisper à `GradeRitmica`/compasso e medir em gravações reais do acervo (whisper-cli local, sem aparelho).
-- **Paths sob edição**: `crates/mir_engine/src/aderencia.rs` (e módulo novo de alinhamento à batida), `crates/mir_engine/examples/` ou `tools/` de medição, docs (PENDING linha da letra no tempo, E-001, CONCLUSION, CHANGELOG). **Não toco** nos caminhos do OpenCode (E-009): `mir_engine/src/{baixo,chords,sheet,lib,report}.rs`, DTOs de cifra do `bridge.rs`, `chord_line.dart`, `cifra_renderizada.dart`, `song_reader_page.dart` — se precisar de um deles, aviso aqui antes.
-- **Status**: em andamento
-- **PRs**: nenhum.
-
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-20 02:10 (UTC)
 - **Repositórios**: app-music (`main` local) · **Branches**: `opencode/e2e-banda-5` · **Worktrees**: nenhum
@@ -52,6 +43,15 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: aguardando início (repasse do dono) · **PRs**: nenhum.
 
 ## 🟢 Concluído recentemente
+
+### agente/letra-na-batida — E-001/E-005 letra no tempo alinhada à batida e ao compasso
+- **Início**: 2026-12-21 15:32 (UTC) · **Última atualização**: 2026-12-21 17:00 (UTC)
+- **Repositórios**: app-music
+- **Branches**: `claude/letra-na-batida` · **Worktrees**: `.claude/worktrees/letra-na-batida`
+- **Demanda**: item 3 do roteiro do dono — alinhar os tempos das palavras do Whisper à `GradeRitmica`/compasso e medir em gravações reais do acervo (whisper-cli local, sem aparelho).
+- **Paths sob edição**: `crates/mir_engine/src/aderencia.rs` (e módulo novo de alinhamento à batida), `crates/mir_engine/examples/` ou `tools/` de medição, docs (PENDING linha da letra no tempo, E-001, CONCLUSION, CHANGELOG). **Não toco** nos caminhos do OpenCode (E-009): `mir_engine/src/{baixo,chords,sheet,lib,report}.rs`, DTOs de cifra do `bridge.rs`, `chord_line.dart`, `cifra_renderizada.dart`, `song_reader_page.dart` — se precisar de um deles, aviso aqui antes.
+- **Status**: concluído (medição + posicionador; encaixe não feito por resultado negativo)
+- **PRs**: nenhum (push aguarda autorização do dono). **Aberto**: fonte de tempo melhor (ADR-0032, decisão do dono) e ligar `compasso_da_linha` à cifra por compassos depois da E-009 (DTOs do OpenCode).
 
 ### agente/e007-a2-b2 — E-007 A2/B2: normalização de título, lote de áudio por nome/duração, Opus/WavPack recusados com motivo
 - **Início**: 2026-12-21 17:20 (UTC) · **Última atualização**: 2026-12-21 19:00 (UTC)
