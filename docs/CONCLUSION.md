@@ -1,5 +1,16 @@
 # Conclusões · Kentron Music Hub
 
+
+## Letra × batida e compasso: medido, e o encaixe no tatum não se sustenta (2026-12-21)
+
+**Status:** 🟡 **medição e posicionador entregues; encaixe NÃO feito (resultado negativo); a fonte de tempo melhor é decisão do dono.** Pedido: item 3 do roteiro (E-001/E-005).
+
+**Entregue.** `mir_engine::letra_batida` (`posicao`, `medir`, `compasso_da_linha`), o instrumento `medir_letra_batida` e o [insight](insights/2026-12-21-letra-na-batida-medida.md). **Medido** com `whisper-cli` local em 6 gravações reais do acervo: o início de palavra do Whisper fica no acaso em relação à grade (mediana |desvio|/tatum 0,21–0,27 contra 0,25), com o timestamp nativo e com `-dtw` (3 obras); o melhor deslocamento muda de música para música e o mínimo da varredura fica no nível de um controle uniforme — **não há atraso calibrável**. Já os **ataques do stem de voz** caem na grade acima do acaso (3 obras), então o limite é a fonte do tempo, não o cantor nem o posicionador.
+
+**Provas.** 6 testes (um deles com a grade detectada sobre bateria sintética em áudio); controle positivo com inícios colados à grade (0,04–0,07); 6 mutações reprovadas. **Limites declarados:** sem verdade de início de palavra cantada; 3 das 6 grades não são confiáveis pelo critério do compasso; amostra pequena e de um só gênero; duas gravações reproduziram o laço de alucinação do Whisper (já mapeado no PENDING).
+
+**Decisão que sobra para o dono:** adotar o alinhador forçado por sílaba (ADR-0032) como fonte de tempo, e ligar `compasso_da_linha` à cifra por compassos depois da E-009.
+
 ## E-009 H2 — Limiar da terça reconferido no repertório (2026-12-21)
 
 **Status:** 🟢 **reconferido; limiar mantido em 0,40.** O limiar de 0,40 da regra `chords::com_terca` (que promove `5`/`sus` a maior/menor quando a terça aparece no croma) tinha sido medido em uma música só. Rodado `scripts/medir-mir-terca.py --bin target/release/mir --pasta ~/Music/MP3 --pasta ~/Music/GabaritoBennett --pasta ~/Music/EstudoMetro --cache /tmp/json-terca` (**42 músicas** no nível raiz das pastas — sem `--recursivo`; **5.646 trechos** de acorde):

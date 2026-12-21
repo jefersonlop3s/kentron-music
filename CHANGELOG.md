@@ -1,5 +1,11 @@
 # Changelog
 
+## [feat] Letra × batida e compasso: posição na grade e medida contra o acaso (2026-12-21)
+
+- **`mir_engine::letra_batida`:** `posicao` (compasso, tempo, subdivisão e desvio do tatum; `None` fora da grade), `medir` (mediana relativa contra o acaso 0,25, viés, palavras por tempo) e `compasso_da_linha` (compasso com `ambiguo` quando a incerteza alcança o vizinho). Instrumento `examples/medir_letra_batida.rs` (varredura de deslocamento com controle uniforme, controle positivo, ataques do stem de voz).
+- **Medido em 6 gravações reais:** o timestamp de palavra do Whisper (nativo e `-dtw`) **não** concentra na grade (0,21–0,27 contra 0,25), sem atraso calibrável; o encaixe no tatum **não foi feito**. Os ataques do stem de voz caem na grade acima do acaso. Insight `2026-12-21-letra-na-batida-medida.md`.
+- **Achado:** 2 das 7 gravações reproduzem o laço de alucinação do Whisper (sem `-mc`), já mapeado no PENDING.
+
 ## [docs] Limiar da terça reconferido em 42 músicas — E-009 H2 (2026-12-21)
 
 - **medição:** `scripts/medir-mir-terca.py` no release (`~/Music/MP3` raiz + `GabaritoBennett` + `EstudoMetro`, 42 músicas, 5.646 trechos; sem `--recursivo`): `ausente` 27% · **`croma` 2% (102)** · `melodia` 213 · `template` 3.804. Dos 102 promovidos pelo croma: 82 sem a melodia confirmar, 14 fora do tom e 44 com razão < 0,45 (colados ao limiar).
