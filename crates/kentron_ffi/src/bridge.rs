@@ -7990,6 +7990,31 @@ mod tests {
     }
 
     #[test]
+    fn excluir_stems_so_apaga_o_cache_da_propria_gravacao() {
+        let scratch = Scratch::new("excluir-stems-contencao");
+        let audio = scratch.path().join("musica.wav");
+        wav_em(&audio, 44_100);
+        let base = scratch.base_dir();
+        let hash = mir_engine::hash::hash_arquivo(&audio).expect("hash");
+        let proprio = std::path::Path::new(&base).join("stems").join(&hash);
+        let vizinho = std::path::Path::new(&base)
+            .join("stems")
+            .join("outra-coisa");
+        std::fs::create_dir_all(&proprio).expect("dir proprio");
+        std::fs::create_dir_all(&vizinho).expect("dir vizinho");
+        std::fs::write(proprio.join("drums.wav"), b"x").expect("arquivo");
+        std::fs::write(vizinho.join("guardar.wav"), b"y").expect("vizinho");
+
+        assert!(
+            excluir_stems(base.clone(), audio.to_string_lossy().into_owned()).expect("excluir")
+        );
+        assert!(!proprio.exists(), "o cache da gravação sai");
+        assert!(vizinho.join("guardar.wav").is_file(), "não toca vizinho");
+        assert!(excluir_stems(base, "../fora-inexistente".to_owned()).is_err());
+        assert!(vizinho.join("guardar.wav").is_file(), "erro não apaga nada");
+    }
+
+    #[test]
     fn entradas_diferentes_ocupam_caches_diferentes() {
         let scratch = Scratch::new("stems-hash");
         let a = scratch.path().join("a.wav");
