@@ -7916,6 +7916,7 @@ mod tests {
         std::fs::create_dir_all(&dir).expect("dir cache");
         let antigo = serde_json::json!({
             "schema_version": 1,
+            "revisao": 2,
             "hash_entrada": hash,
             "hash_modelo": HASH_MODELO_HTDEMUCS_6S,
             "separador": SEPARADOR,
@@ -8732,7 +8733,10 @@ mod tests {
             .clone();
         let mut valor: serde_json::Value =
             serde_json::from_str(&std::fs::read_to_string(&manifest).expect("ler")).expect("json");
-        valor.as_object_mut().expect("obj").remove("revisao");
+        valor
+            .as_object_mut()
+            .expect("obj")
+            .insert("revisao".to_owned(), serde_json::json!(2));
         std::fs::write(&manifest, valor.to_string()).expect("gravar");
         let erro = importar_stems(
             scratch.base_dir(),

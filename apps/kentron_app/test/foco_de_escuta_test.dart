@@ -93,6 +93,17 @@ void main() {
       }),
     );
     expect(lerStemsDoCache('hash1', baseDir: raiz.path), isNull);
+    // A revisão anterior (2) tinha o estéreo 48 kHz lento: também é refeita.
+    File('${dir.path}/manifest.json').writeAsStringSync(
+      jsonEncode(<String, Object?>{
+        'schema_version': 1,
+        'revisao': 2,
+        'hash_entrada': 'hash1',
+        'hash_modelo': 'modelo',
+        'separador': 'htdemucs_6s',
+      }),
+    );
+    expect(lerStemsDoCache('hash1', baseDir: raiz.path), isNull);
     File('${dir.path}/manifest.json').writeAsStringSync(
       jsonEncode(<String, Object?>{
         'schema_version': 1,
