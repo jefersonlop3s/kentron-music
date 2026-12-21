@@ -11,8 +11,10 @@ use crate::{
     identidade::{id_da_banda, id_do_aparelho, verificar},
 };
 
-/// Quantos membros (contando o host) cabem numa banda. Mantém a credencial pequena.
-pub const MEMBROS_MAX: usize = 32;
+/// Quantos membros (contando o host) cabem num grupo (banda ou coral). A credencial e o estado
+/// do host crescem ~linearmente; 96 membros cabem no quadro TCP de 16 KiB e na cópia de 16 KiB
+/// (medido nos testes `credencial_de_96_membros_cabe_e_volta` e `estado_de_96_membros_cabe_na_copia`).
+pub const MEMBROS_MAX: usize = 96;
 /// Tamanho máximo do nome do aparelho, em bytes.
 pub const NOME_DO_APARELHO_MAX: usize = 32;
 
@@ -77,6 +79,12 @@ impl Membro {
 }
 
 /// A lista de membros assinada, mais o que o músico precisa guardar da banda.
+/// Diz se a chave [chave] repetiria o id truncado de 64 bits de algum membro da lista.
+pub(crate) fn id_de_aparelho_repetido(membros: &[Membro], chave: &[u8; 32]) -> bool {
+    let id = id_do_aparelho(chave);
+    membros.iter().any(|m| m.id() == id)
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Credencial {
     pub banda_id: [u8; 16],
@@ -178,6 +186,11 @@ impl Credencial {
         for (i, m) in self.membros.iter().enumerate() {
             if self.membros[..i].iter().any(|o| o.chave == m.chave) {
                 return Err(Erro::Credencial("chave repetida na lista"));
+            }
+            // O cabeçalho da sessão identifica o membro pelo id truncado de 64 bits (`Membro::id`):
+            // dois membros com o mesmo id deixariam o host confundir um pelo outro.
+            if id_de_aparelho_repetido(&self.membros[..i], &m.chave) {
+                return Err(Erro::Credencial("id de aparelho repetido na lista"));
             }
         }
         Ok(())
@@ -310,7 +323,7 @@ pub(crate) mod testes {
     }
 
     #[test]
-    fn mais_de_32_membros_e_recusado_ao_escrever_e_ao_ler() {
+    fn mais_de_96_membros_e_recusado_ao_escrever_e_ao_ler() {
         let banda = ChaveDaBanda::gerar().unwrap();
         let mut membros = vec![membro(0, Papel::Host)];
         membros.extend((1..=MEMBROS_MAX as u8).map(|n| membro(n, Papel::Musico)));
@@ -324,5 +337,31 @@ pub(crate) mod testes {
             assinatura: [0; 64],
         };
         assert!(c.corpo().is_err());
+    }
+
+    #[test]
+    fn id_de_aparelho_repetido_e_detectado() {
+        let a = membro(1, Papel::Host);
+        assert!(id_de_aparelho_repetido(std::slice::from_ref(&a), &a.chave));
+        assert!(!id_de_aparelho_repetido(&[a], &[2; 32]));
+    }
+
+    #[test]
+    fn credencial_de_96_membros_cabe_e_volta() {
+        let banda = ChaveDaBanda::gerar().unwrap();
+        let mut membros = vec![membro(0, Papel::Host)];
+        membros.extend((1..MEMBROS_MAX as u8).map(|n| membro(n, Papel::Musico)));
+        assert_eq!(membros.len(), MEMBROS_MAX);
+        let c = assinada(&banda, 1, membros);
+        let bytes = c.codificar().unwrap();
+        println!("credencial de {MEMBROS_MAX} membros: {} bytes", bytes.len());
+        assert!(
+            bytes.len() <= 16 * 1024,
+            "credencial de {MEMBROS_MAX} membros: {} bytes",
+            bytes.len()
+        );
+        let lida = Credencial::decodificar(&bytes).unwrap();
+        assert_eq!(lida.membros.len(), MEMBROS_MAX);
+        assert_eq!(lida, c);
     }
 }

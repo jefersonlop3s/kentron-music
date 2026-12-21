@@ -26,8 +26,8 @@ use crate::{
 /// não colide com o JSON da sessão (ADR-0035): quem recebe separa as duas só por ele.
 pub const MAGIA_DO_CONTROLE: u8 = 0xB4;
 
-/// O maior tamanho de uma cópia do estado. O estado de uma banda cheia (32 membros) cabe com folga.
-pub const COPIA_MAX: usize = 8 * 1024;
+/// O maior tamanho de uma cópia do estado. O estado de um grupo cheio (96 membros) cabe com folga.
+pub const COPIA_MAX: usize = 16 * 1024;
 
 /// O que um membro pode fazer, como um conjunto de bits.
 #[derive(Clone, Copy, PartialEq, Eq, Default)]

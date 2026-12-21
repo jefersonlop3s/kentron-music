@@ -15,7 +15,9 @@ use snow::{Builder, HandshakeState, TransportState};
 
 use crate::{
     autoridade::{Capacidades, Comando, Controle, Negativa, Resposta, ler_opcional, opcional},
-    banda::{Credencial, MEMBROS_MAX, Membro, NOME_DO_APARELHO_MAX, Papel},
+    banda::{
+        Credencial, MEMBROS_MAX, Membro, NOME_DO_APARELHO_MAX, Papel, id_de_aparelho_repetido,
+    },
     codec::{Escritor, Leitor, aleatorio, iguais, nome_gravado, nome_valido},
     convite::{Convite, NOME_DA_BANDA_MAX, Rota},
     erro::Erro,
@@ -30,11 +32,11 @@ pub const VALIDADE_PADRAO: u64 = 600;
 /// A maior validade que o líder pode escolher (P1): 24 horas.
 pub const VALIDADE_MAXIMA: u64 = 86_400;
 /// Pedidos pendentes (e handshakes de ingresso em curso) ao mesmo tempo.
-pub const PENDENTES_MAX: usize = 8;
+pub const PENDENTES_MAX: usize = 16;
 /// Quantos ingressos um convite aceita iniciar, no total.
-pub const TENTATIVAS_MAX: u32 = 64;
+pub const TENTATIVAS_MAX: u32 = 256;
 /// Handshakes em curso ao mesmo tempo, de qualquer tipo.
-pub const ANDAMENTO_MAX: usize = 16;
+pub const ANDAMENTO_MAX: usize = 32;
 /// Quanto o músico tem para mandar a mensagem 3 depois de receber a 2.
 pub const VALIDADE_DO_HANDSHAKE: u64 = 60;
 /// Quanto um pedido pendente espera o líder decidir.
@@ -525,6 +527,9 @@ impl Host {
             Some(_) => {}
             None if self.membros.len() >= MEMBROS_MAX => {
                 return Err(Erro::Limite("a banda está cheia"));
+            }
+            None if id_de_aparelho_repetido(&self.membros, &chave) => {
+                return Err(Erro::Protocolo("id de aparelho repetido"));
             }
             None => {}
         }
@@ -1667,6 +1672,40 @@ mod testes {
         let mut zero = bytes.clone();
         zero[i..i + 4].copy_from_slice(&0u32.to_be_bytes());
         assert!(Host::decodificar(&zero).is_err());
+    }
+
+    #[test]
+    fn estado_de_96_membros_cabe_na_copia_e_na_credencial() {
+        let mut host = Host::novo("Coral", "Regente", T0).unwrap();
+        for n in 1..MEMBROS_MAX as u8 {
+            let chave = [n; 32];
+            host.membros.push(Membro {
+                chave,
+                nome: "x".repeat(NOME_DO_APARELHO_MAX),
+                papel: Papel::Musico,
+                desde: T0,
+            });
+            host.chaves.insert(chave, Segredo::aleatorio().unwrap());
+        }
+        assert_eq!(host.membros.len(), MEMBROS_MAX);
+        let bytes = host.codificar().unwrap();
+        println!("estado de {MEMBROS_MAX} membros: {} bytes", bytes.len());
+        assert!(
+            bytes.len() <= crate::autoridade::COPIA_MAX,
+            "estado de {MEMBROS_MAX} membros: {} bytes (cópia máxima {})",
+            bytes.len(),
+            crate::autoridade::COPIA_MAX
+        );
+        let cred = host.credencial().unwrap().codificar().unwrap();
+        println!("credencial de {MEMBROS_MAX} membros: {} bytes", cred.len());
+        assert!(
+            cred.len() <= 16 * 1024,
+            "credencial de {MEMBROS_MAX} membros: {} bytes",
+            cred.len()
+        );
+        let lido = Host::decodificar(&bytes).unwrap();
+        assert_eq!(lido.membros.len(), MEMBROS_MAX);
+        assert_eq!(lido.banda_id(), host.banda_id());
     }
 
     #[test]
