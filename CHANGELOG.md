@@ -1,5 +1,21 @@
 # Changelog
 
+## [docs] Aprendizados das stems em tempo real, foco Android e prova física; skills novas/atualizadas (2026-12-21)
+
+- **insight:** `docs/insights/2026-12-21-stems-em-tempo-real-foco-android-e-prova-fisica.md` — estéreo 48 kHz fora da reamostragem (8,84% de lentidão, correlações antes/depois, revisão 3 e chave de mixdown), diagnóstico real no Motorola, relink idempotente do backup, `just_audio.play()` que só completa ao pausar/terminar e lições do harness físico (moto_freezer, proxy sem timeout de 120 s, `--no-uninstall`, merged_jni_libs, backup sem analyses).
+- **skill nova:** `.agents/skills/e2e-android-fisico/SKILL.md` — conexão adb Wi‑Fi por proxy no macOS, tela desbloqueada/timeout, `integration_test` no aparelho, transferência de Backup/stems/análises com `run-as` e fechamento (APK regular, desconectar, limpar).
+- **skill atualizadas:** `separador-onnx-em-rust` (estéreo 48 kHz/revisão/cache/limpeza de derivados), `dado-derivado-e-regeneracao` (revisão do cache derivado e relink idempotente), `higiene-de-dispositivos` (celular físico), `validacao-real-sem-mock` (estado real do aparelho antes de acusar o player); tabela de skills em `AGENTS.md`.
+- **sem mudança de código de produção**; apenas documentação e skills. `verificar_refs`, `documentation check`, `check_arb`, `verificar_l10n --tudo` e `auditoria_seguranca --entrega` verdes.
+
+## [fix] Foco de escuta no Android não trava; restauração de backup religa o áudio ao reaplicar; 6 obras com stems transferidas ao celular (2026-12-21)
+
+- **validação no Motorola edge 50 neo (Android 16):** antes de mudar, só Ousado Amor tinha áudio e o único cache de stems era manifesto **sem revisão** (ignorado); Essência e Galileu eram cifras sem gravação — o relato de que não se ouvia stem no smartphone era real. APK debug arm64 atualizado instalado com `-r` (lastUpdateTime 05:34:07; firstInstallTime 09:03:54 preservado).
+- **backup (`backup.rs::aplicar`):** religa todo `audio/<obra>/` do manifesto, não só o que foi escrito agora; reaplicar o mesmo backup com o áudio igual e `meta.json` em conflito mantém o caminho local. Teste estendido e mutação que volta ao filtro antigo reprova.
+- **player (`JustAudioEngine.tocar`):** não aguarda mais `just_audio.play()` (que completa ao pausar/terminar) — destrava `_trocandoFoco`/seletor de foco no Android e reporta erro via `FlutterError`; integração mede **3 ms** para retornar e posição 904 ms após 900 ms.
+- **6 obras geradas no Mac com stems rev3:** Essência da Adoração (400,42 s), Galileu (314,88 s), Meus Próprios Meios (292,99 s), Faz Chover (246,62 s), Tudo é teu (244,68 s), Um Lugar para 2 (284,88 s); as 3 últimas adicionadas à Biblioteca (7 obras no Mac). Backup de 1,8 GB/67 itens restaurado no celular (61 novos, 2 conflitos aplicados, 6 áudios religados, 4 obras indexadas, 0 recusadas); análises (BPM) copiadas; Biblioteca do celular com 7 obras e app aberto nela.
+- **prova física:** `seis_obras_com_stems_plataforma_test` passou com 6 obras + Ousado = **28/28 focos** no player real (Bateria, Baixo, Teclado, Voz; posições ~1196–1200 ms) e troca dos 4 focos na tela gravada em `ajustes.json`; `estudo_audio_plataforma_test` passou. Local: `cargo test --workspace` **1017 verdes (4 ignorados)**, `flutter analyze` limpo, `flutter test` **1118 verdes (6 pulados)**, clippy/fmt verdes.
+- **auditoria de segurança:** `docs/audit/2026-12-21-restauracao-idempotente-e-foco-android.pdf` — 0 crítico/alto/médio/baixo/informativo novo; N-32 permanece.
+
 ## [docs] S2: segunda medição física, Mac × workspace Linux (2026-12-21)
 
 - **medição:** Mac (mestre, Wi-Fi) × contêiner Linux `workspace` no mesmo Proxmox da VM Windows; 540 sondas a cada 5 s, 531 respostas. Atraso mín 4,0 ms, p50 18,8 ms, p99 149 ms (perfil igual ao da VM Windows); deriva relativa ≈ 0; previsão em silêncio máx 2386 µs com 300 s de calibração — meta de 0,5 ms não atendida.

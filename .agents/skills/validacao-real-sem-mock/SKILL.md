@@ -17,6 +17,7 @@ Regra do método: **nunca mocke o que pode ser executado de verdade.** Mock de H
 6. **Browser real.** "Não dá para rodar Playwright aqui" costuma ser uma variável de ambiente (plataforma do browser) — meça antes de declarar limite. Componente visual, WebGL, loop assíncrono e exceção sem `catch` não aparecem em jsdom.
 7. **Router/serviço real em processo.** Monte a aplicação de produção com estado mínimo real (banco em memória) e dispare requisições contra ela — nunca uma reconstrução do handler.
 8. **App empacotado, não só o frontend.** O WebView do app pode divergir do browser de teste; valide o artefato que o usuário instala quando o comportamento depende dele, conferindo antes que o binário em execução é o da release.
+9. **O estado real do aparelho é parte do diagnóstico (2026-12-21).** Antes de reproduzir um "não é possível" no celular, leia o disco e os dados do app no aparelho (`run-as`): biblioteca, manifestos de cache, `ajustes.json`. O relato "não ouço stems no smartphone" era cache sem revisão/obra sem gravação; e o teste físico com dados reais achou depois dois defeitos que nenhum teste hermético via (relink de restauração reaplicada e `play()` que não retorna). Ver `e2e-android-fisico`.
 
 ## Stream "funciona mas não faz nada"
 

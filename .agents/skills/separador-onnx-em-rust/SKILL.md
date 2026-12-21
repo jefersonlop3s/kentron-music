@@ -1,6 +1,6 @@
 ---
 name: separador-onnx-em-rust
-description: Como portar um separador de áudio (BS-RoFormer/MIMO, Demucs) para ONNX e rodar no Rust/ORT sem perder a saída — o STFT complexo que o exporter não aceita, o STFT mascarado + iSTFT no Rust (rustfft), o chunk 4 s/50%, o chunk final N−2,3 s, as 2 iterações com consistência, o small2 × large3 e o custo (3,7 GiB/22,7 s × 155 s/9,4 GiB). Carregar ao exportar modelo de áudio para ONNX/ORT, quando o exporter falhar no STFT/ISTFT, e ao lidar com a borda do chunk.
+description: Como portar um separador de áudio (BS-RoFormer/MIMO, Demucs) para ONNX e rodar no Rust/ORT sem perder a saída — o STFT complexo que o exporter não aceita, o STFT mascarado + iSTFT no Rust (rustfft), o chunk 4 s/50%, o chunk final N−2,3 s, as 2 iterações com consistência, o small2 × large3 e o custo (3,7 GiB/22,7 s × 155 s/9,4 GiB). Cobre também o estéreo 48 kHz que tem de passar pela mesma reamostragem do mono (stems 8,84% mais lentas) e a revisão do pipeline no cache de stems e de mixdown. Carregar ao exportar modelo de áudio para ONNX/ORT, quando o exporter falhar no STFT/ISTFT, ao lidar com a borda do chunk e ao investigar stems fora de tempo ou cache antigo.
 ---
 
 # Separador de áudio em ONNX + Rust
@@ -72,6 +72,35 @@ claro: **small2 = 22,7 s/30 s e 3,7 GiB**; **large3 = 155 s/30 s e 9,4 GiB**.
 - **Não confunda com o mono:** mono duplicado custa o `piano` (0,0005 × 0,0365
   na referência), mas não zera a correlação; são dois defeitos distintos.
 
+## O estéreo de 48 kHz e a taxa do modelo (custou outra sessão, 2026-12-21)
+
+O `htdemucs_6s` exige 44,1 kHz e o acervo real é 48 kHz. `preparar_audio`
+reamostrava o **mono**, mas quando havia `estereo` entregava os canais **crus**
+ao modelo como se já fossem 44,1 kHz: tudo tocava **8,84 % mais lento**
+(48 000 / 44 100) e o final sumia. O modelo e o `overlap-add` estavam certos.
+
+- **Regra:** se há estéreo, extraia L/R com o comprimento **original** das
+  amostras (não o já reamostrado) e passe cada canal pela **mesma**
+  `reamostrar(..., audio.taxa, TAXA_MODELO)` do mono; comprimentos divergentes
+  são erro explícito. O mono continua sendo o fallback quando não há estéreo.
+- **Como medir sem ouvido:** trecho real de 9 s — soma dos stems × mix deve
+  correlacionar perto de 1 no **tempo real** (pós-fix 0,997–0,998); no bug
+  batia com o índice de 48 kHz (0,998) e ficava ~0 no tempo real. Teste
+  unitário: bursts em 0,30 s (L) e 0,70 s (R) saíam em 0,3265 s / 0,7619 s
+  (48/44,1) e passam a cair no lugar (centroide de energia ±0,01 s). Gravação
+  inteira: envelope RMS 50 ms × mix com **melhor defasagem 0 ms** em vários
+  pontos e **quadros idênticos à duração da análise**.
+- **Revisão do pipeline:** mudar a entrada muda a saída sem mudar o hash do
+  modelo. `REVISAO_PIPELINE` sobe (2→3); `manifest.json`, `lerStemsDoCache` e
+  `importar_stems` exigem a revisão atual. A chave do **mixdown** derivado dos
+  stems também inclui `REVISAO_PIPELINE` — senão um WAV antigo é servido para
+  stems novos. Refazer precisa limpar o diretório do cache (inclusive
+  `teclado.wav`, `cordas.wav`, `*_presenca.wav` derivados), ou o agrupamento
+  reutiliza derivados antigos. Excluir/re-separar é ação da tela, com
+  confirmação; no Estudo, voltar à mix antes de apagar se o foco estava ativo.
+- **Não comemorar o teste sintético curto:** a gravação inteira pega troca de
+  taxa/quadro e cache velho que um burst de 2 s não vê.
+
 ## Custo medido (30 s)
 
 | variante | WER (9) | tempo | memória | peso |
@@ -97,3 +126,8 @@ claro: **small2 = 22,7 s/30 s e 3,7 GiB**; **large3 = 155 s/30 s e 9,4 GiB**.
 4. **Memória é gate**: 3,7 GiB no Mac; no aparelho, a guarda da ADR-0028 decide.
 5. **Licença dos pesos** antes do port: o viperx não tem; o MIMO/Mel/SCNet têm
    (MIT). Sem licença, fica no laboratório.
+6. **Estéreo não é "dois canais crus"**: passa pela mesma reamostragem do mono e
+   usa o comprimento original; valide timing contra a mix no tempo real.
+7. **Cache de stems/mixdown carrega a revisão do pipeline** e o refazer limpa os
+   derivados do diretório — o hash do modelo sozinho não detecta correção de
+   código.
