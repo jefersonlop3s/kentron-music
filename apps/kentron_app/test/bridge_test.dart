@@ -20,6 +20,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/main.dart';
 import 'package:kentron_app/src/stage/song_reader_page.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:kentron_app/src/rust/acervo.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/rust/frb_generated.dart';
 import 'package:kentron_app/src/rust/revisoes.dart';
@@ -361,6 +362,109 @@ void main() {
   }
 
   const cifraCurta = '{title: Santo}\n{key: C}\n\n[Verse]\n[C]texto\n';
+
+  test(
+    'o lote de áudio casa por nome e duração e só anexa o confirmado (E-007 B2)',
+    () async {
+      final dir = diretorioDeTeste();
+      final lote = Directory('${dir.path}-lote')..createSync();
+      addTearDown(() {
+        if (lote.existsSync()) lote.deleteSync(recursive: true);
+      });
+      await salvarNaBiblioteca(
+        baseDir: dir.path,
+        id: 'santo',
+        chordpro: '{title: Santo}\n{artist: Banda}\n{duration: 0:02}\n[C]la\n',
+      );
+      // WAV PCM16 mono de 2 s a 8 kHz, escrito à mão (cabeçalho de 44 bytes).
+      List<int> wav(int segundos) {
+        const taxa = 8000;
+        final dados = segundos * taxa * 2;
+        final b = BytesBuilder();
+        void txt(String t) => b.add(t.codeUnits);
+        void u32(int v) => b.add(<int>[
+          v & 255,
+          (v >> 8) & 255,
+          (v >> 16) & 255,
+          (v >> 24) & 255,
+        ]);
+        void u16(int v) => b.add(<int>[v & 255, (v >> 8) & 255]);
+        txt('RIFF');
+        u32(36 + dados);
+        txt('WAVEfmt ');
+        u32(16);
+        u16(1);
+        u16(1);
+        u32(taxa);
+        u32(taxa * 2);
+        u16(2);
+        u16(16);
+        txt('data');
+        u32(dados);
+        b.add(List<int>.filled(dados, 0));
+        return b.toBytes();
+      }
+
+      File(
+        '${lote.path}/Santo (Ao Vivo) [3GtFSFcQ4FU].wav',
+      ).writeAsBytesSync(wav(2));
+      File('${lote.path}/Desconhecida.opus').writeAsBytesSync(
+        utf8.encode('OggS\u0000\u0002xxxxxxxxxxxxxxxxxxxxOpusHead'),
+      );
+
+      final propostas = await casarLoteDeAudio(
+        baseDir: dir.path,
+        pasta: lote.path,
+      );
+      expect(propostas, hasLength(2));
+      final santo = propostas.firstWhere((p) => p.arquivo.contains('Santo'));
+      expect(santo.situacao, 'nome_e_duracao');
+      expect(santo.obraId, 'santo');
+      final opus = propostas.firstWhere((p) => p.arquivo.endsWith('.opus'));
+      expect(opus.situacao, 'recusado');
+      expect(opus.motivo, contains('FLAC, M4A, MP3 ou WAV'));
+      expect(
+        await gravacaoDaVersao(baseDir: dir.path, versaoId: 'santo'),
+        isNull,
+        reason: 'propor não grava',
+      );
+
+      final resumo = await anexarLoteCasado(
+        baseDir: dir.path,
+        pares: <ParDeAnexo>[
+          ParDeAnexo(obraId: 'santo', arquivo: santo.arquivo),
+        ],
+      );
+      expect(resumo.anexadas, 1);
+      final gravacao = await gravacaoDaVersao(
+        baseDir: dir.path,
+        versaoId: 'santo',
+      );
+      expect(gravacao?.rotulo, 'extraída pelo usuário');
+    },
+  );
+
+  test('a biblioteca que o app salva fica listável e removível', () async {
+    final dir = diretorioDeTeste();
+
+    await salvarNaBiblioteca(
+      baseDir: dir.path,
+      id: 'santo',
+      chordpro: cifraCurta,
+    );
+    await salvarNaBiblioteca(
+      baseDir: dir.path,
+      id: 'hino-3',
+      chordpro: '{title: Hino 3}\n{key: G}\n\n[Verse]\n[G]texto\n',
+    );
+
+    final salvas = await listarBiblioteca(baseDir: dir.path);
+    expect(salvas.map((SongSummary s) => s.title), <String>['Hino 3', 'Santo']);
+
+    await removerDaBiblioteca(baseDir: dir.path, id: 'hino-3');
+    final restantes = await listarBiblioteca(baseDir: dir.path);
+    expect(restantes.map((SongSummary s) => s.title), <String>['Santo']);
+  });
 
   test('a biblioteca que o app salva fica listável e removível', () async {
     final dir = diretorioDeTeste();

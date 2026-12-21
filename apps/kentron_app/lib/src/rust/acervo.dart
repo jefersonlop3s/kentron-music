@@ -6,8 +6,9 @@
 import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `extensao_audio`, `hashes_da_biblioteca`, `metadados_do_arquivo`, `titulo_do_nome`, `varrer`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `eq`, `fmt`, `fmt`
+// These functions are ignored because they are not marked as `pub`: `duracao_confere`, `extensao_audio`, `hashes_da_biblioteca`, `metadados_do_arquivo`, `obras_sem_gravacao`, `recusa_do_arquivo`, `segundos_da_duracao`, `titulo_do_nome`, `varrer`
+// These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `ObraSemAudio`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// A pasta padrão de import/export do app: `<pai de base_dir>/acervo`
 /// (`~/.kentron/acervo` no uso real; nos testes, o pai do diretório passado).
@@ -32,8 +33,112 @@ Future<ResumoDaImportacao> importarPastaDeAudios({
   modo: modo,
 );
 
+/// Propõe, para cada áudio de `pasta`, a obra da biblioteca (ainda **sem**
+/// gravação) a que ele pertence. **Não grava nada.**
+///
+/// Regras, na ordem: o título do arquivo (tag ou nome, sem o id do `yt-dlp` e
+/// sem o bitrate) é normalizado como o da obra; sem obra com a mesma chave →
+/// `sem_obra`; com mais de uma, o artista desempata e depois a duração; se
+/// ainda sobrar mais de uma → `ambiguo`; com uma só, a duração confere
+/// (`nome_e_duracao`), não confere (`duracao_diverge`, não se anexa sozinho) ou
+/// a obra não tem duração (`so_nome`). Duas pastas/arquivos para a mesma obra:
+/// o primeiro leva, os outros ficam `repetido_no_lote`.
+///
+/// # Errors
+///
+/// Pasta inexistente ou biblioteca ilegível. Falha por arquivo vira linha
+/// `recusado` (Opus/WavPack) ou entra sem duração; nunca aborta o lote.
+Future<List<CasamentoDeAudio>> casarLoteDeAudio({
+  required String baseDir,
+  required String pasta,
+}) => RustLib.instance.api.crateAcervoCasarLoteDeAudio(
+  baseDir: baseDir,
+  pasta: pasta,
+);
+
+/// Anexa os arquivos que o usuário **confirmou** às obras, rotulados como
+/// `extraída pelo usuário`. Recusa Opus/WavPack, obra que já tem gravação e
+/// arquivo ilegível; cada falha vira linha em `erros` sem abortar o resto.
+///
+/// # Errors
+///
+/// Só quando a biblioteca não pode ser lida.
+Future<ResumoDoAnexo> anexarLoteCasado({
+  required String baseDir,
+  required List<ParDeAnexo> pares,
+}) => RustLib.instance.api.crateAcervoAnexarLoteCasado(
+  baseDir: baseDir,
+  pares: pares,
+);
+
+/// A proposta para um arquivo do lote.
+class CasamentoDeAudio {
+  final String arquivo;
+  final String? obraId;
+  final String? obraTitulo;
+
+  /// `nome_e_duracao` · `so_nome` · `duracao_diverge` · `ambiguo` ·
+  /// `repetido_no_lote` · `sem_obra` · `recusado`.
+  final String situacao;
+  final double? duracaoArquivoS;
+  final double? duracaoObraS;
+  final String motivo;
+
+  const CasamentoDeAudio({
+    required this.arquivo,
+    this.obraId,
+    this.obraTitulo,
+    required this.situacao,
+    this.duracaoArquivoS,
+    this.duracaoObraS,
+    required this.motivo,
+  });
+
+  @override
+  int get hashCode =>
+      arquivo.hashCode ^
+      obraId.hashCode ^
+      obraTitulo.hashCode ^
+      situacao.hashCode ^
+      duracaoArquivoS.hashCode ^
+      duracaoObraS.hashCode ^
+      motivo.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is CasamentoDeAudio &&
+          runtimeType == other.runtimeType &&
+          arquivo == other.arquivo &&
+          obraId == other.obraId &&
+          obraTitulo == other.obraTitulo &&
+          situacao == other.situacao &&
+          duracaoArquivoS == other.duracaoArquivoS &&
+          duracaoObraS == other.duracaoObraS &&
+          motivo == other.motivo;
+}
+
 /// Como o áudio entra no acervo (ver o cabeçalho do módulo).
 enum ModoDeImportacao { manter, copiar, mover }
+
+/// Um arquivo do lote que o usuário confirmou para uma obra.
+class ParDeAnexo {
+  final String obraId;
+  final String arquivo;
+
+  const ParDeAnexo({required this.obraId, required this.arquivo});
+
+  @override
+  int get hashCode => obraId.hashCode ^ arquivo.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ParDeAnexo &&
+          runtimeType == other.runtimeType &&
+          obraId == other.obraId &&
+          arquivo == other.arquivo;
+}
 
 /// O que a importação de uma pasta fez.
 class ResumoDaImportacao {
@@ -86,6 +191,31 @@ class ResumoDaImportacao {
           repetidas == other.repetidas &&
           copiadas == other.copiadas &&
           movidas == other.movidas &&
+          falhas == other.falhas &&
+          erros == other.erros;
+}
+
+/// O que o anexo do lote fez.
+class ResumoDoAnexo {
+  final int anexadas;
+  final int falhas;
+  final List<String> erros;
+
+  const ResumoDoAnexo({
+    required this.anexadas,
+    required this.falhas,
+    required this.erros,
+  });
+
+  @override
+  int get hashCode => anexadas.hashCode ^ falhas.hashCode ^ erros.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ResumoDoAnexo &&
+          runtimeType == other.runtimeType &&
+          anexadas == other.anexadas &&
           falhas == other.falhas &&
           erros == other.erros;
 }

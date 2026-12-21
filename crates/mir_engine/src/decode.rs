@@ -2,8 +2,11 @@
 //!
 //! WAV PCM fica com o leitor próprio (`wav`), que não tem dependência e serve o
 //! caminho em memória; todo o resto vai pelo **Symphonia** (Rust puro,
-//! MPL-2.0), que lê mp3/mp2, AAC-LC, ALAC, FLAC, Vorbis, Opus, ADPCM e WavPack
-//! nos contêineres isomp4, mkv, ogg, riff e caf.
+//! MPL-2.0), que lê mp3/mp2, AAC-LC, ALAC, FLAC, Vorbis e ADPCM nos
+//! contêineres isomp4, mkv, ogg, riff e caf. **Opus e WavPack ficam de fora**:
+//! o Symphonia 0.5 não traz decodificador deles (`symphonia-codec-opus` não
+//! existe publicado, medido em 2026-11-22); [`formato_recusado`] os reconhece
+//! pelo **conteúdo** e a recusa diz o motivo e o que fazer.
 //!
 //! O dispatch é por **conteúdo**, não por extensão: extensão mente, e um `.wav`
 //! renomeado não pode virar erro de formato.
@@ -47,6 +50,82 @@ pub fn abrir_estereo(caminho: &Path) -> Result<(Audio, Option<Vec<f32>>), String
     decodificar_estereo(&bytes, caminho.extension().and_then(|ext| ext.to_str()))
 }
 
+/// A duração do arquivo em segundos, **sem decodificar** quando o contêiner
+/// declara (o cabeçalho diz o número de quadros); só decodifica quando não diz.
+///
+/// # Errors
+///
+/// Arquivo ilegível, formato recusado ([`formato_recusado`]) ou fora da matriz.
+pub fn duracao_s(caminho: &Path) -> Result<f32, String> {
+    let bytes = std::fs::read(caminho).map_err(|erro| format!("{caminho:?}: {erro}"))?;
+    duracao_dos_bytes(&bytes, caminho.extension().and_then(|ext| ext.to_str()))
+}
+
+/// Como [`duracao_s`], sobre bytes já lidos.
+///
+/// # Errors
+///
+/// Os mesmos de [`duracao_s`].
+pub fn duracao_dos_bytes(bytes: &[u8], extensao: Option<&str>) -> Result<f32, String> {
+    if let Some(motivo) = formato_recusado(bytes) {
+        return Err(motivo);
+    }
+    if !eh_wav(bytes) {
+        let fonte =
+            MediaSourceStream::new(Box::new(Cursor::new(bytes.to_vec())), Default::default());
+        let mut dica = Hint::new();
+        if let Some(ext) = extensao {
+            dica.with_extension(ext);
+        }
+        if let Ok(sondado) = get_probe().format(
+            &dica,
+            fonte,
+            &FormatOptions::default(),
+            &MetadataOptions::default(),
+        ) {
+            if let Some(faixa) = sondado.format.default_track() {
+                if let (Some(quadros), Some(taxa)) =
+                    (faixa.codec_params.n_frames, faixa.codec_params.sample_rate)
+                {
+                    if taxa > 0 {
+                        return Ok(quadros as f32 / taxa as f32);
+                    }
+                }
+            }
+        }
+    }
+    let audio = if eh_wav(bytes) {
+        wav::ler(bytes)?
+    } else {
+        decodificar(bytes, extensao)?
+    };
+    Ok(audio.amostras.len() as f32 / audio.taxa.max(1) as f32)
+}
+
+/// Reconhece, pelo **conteúdo**, o áudio que o produto recusa de propósito
+/// (Opus e WavPack, sem decodificador) e devolve o motivo legível. A extensão
+/// não decide: um `.ogg` pode ser Vorbis (aceito) ou Opus (recusado).
+#[must_use]
+pub fn formato_recusado(bytes: &[u8]) -> Option<String> {
+    const CONVERTER: &str =
+        "converta o arquivo para FLAC, M4A, MP3 ou WAV (o produto não embarca conversor, ADR-0016)";
+    let inicio = &bytes[..bytes.len().min(8192)];
+    let contem = |agulha: &[u8]| inicio.windows(agulha.len()).any(|janela| janela == agulha);
+    if inicio.starts_with(b"wvpk") {
+        return Some(format!(
+            "WavPack não é suportado: o decodificador não existe na biblioteca de áudio; {CONVERTER}"
+        ));
+    }
+    let ogg = inicio.starts_with(b"OggS") && contem(b"OpusHead");
+    let matroska = inicio.starts_with(&[0x1A, 0x45, 0xDF, 0xA3]) && contem(b"A_OPUS");
+    if ogg || matroska {
+        return Some(format!(
+            "Opus não é suportado: o decodificador não existe publicado na biblioteca de áudio; {CONVERTER}"
+        ));
+    }
+    None
+}
+
 /// Um arquivo é WAV quando o cabeçalho diz isso — não quando o nome diz.
 fn eh_wav(bytes: &[u8]) -> bool {
     bytes.len() >= 12 && &bytes[0..4] == b"RIFF" && &bytes[8..12] == b"WAVE"
@@ -71,6 +150,9 @@ pub fn decodificar_estereo(
     bytes: &[u8],
     extensao: Option<&str>,
 ) -> Result<(Audio, Option<Vec<f32>>), String> {
+    if let Some(motivo) = formato_recusado(bytes) {
+        return Err(motivo);
+    }
     let fonte = MediaSourceStream::new(Box::new(Cursor::new(bytes.to_vec())), Default::default());
     let mut dica = Hint::new();
     if let Some(ext) = extensao {
@@ -227,6 +309,53 @@ mod tests {
     fn buffer_que_nao_e_audio_falha_alto() {
         let erro = decodificar(&[0u8; 256], None).expect_err("lixo não é áudio");
         assert!(erro.contains("formato não reconhecido"), "{erro}");
+    }
+
+    fn ogg_com(codec: &[u8]) -> Vec<u8> {
+        let mut bytes = b"OggS\x00\x02".to_vec();
+        bytes.extend_from_slice(&[0u8; 20]);
+        bytes.extend_from_slice(codec);
+        bytes.extend_from_slice(&[0u8; 64]);
+        bytes
+    }
+
+    #[test]
+    fn opus_e_wavpack_sao_recusados_pelo_conteudo_com_o_motivo() {
+        let opus = ogg_com(b"OpusHead\x01\x02");
+        let erro = decodificar(&opus, Some("ogg")).expect_err("opus recusado");
+        assert!(erro.contains("Opus não é suportado"), "{erro}");
+        assert!(
+            erro.contains("FLAC, M4A, MP3 ou WAV"),
+            "diz o que fazer: {erro}"
+        );
+
+        // O nome não decide: o mesmo conteúdo com extensão enganosa é recusado igual.
+        assert!(decodificar(&opus, Some("mp3")).is_err());
+        assert!(formato_recusado(&opus).is_some());
+
+        let wavpack = [b"wvpk".as_slice(), &[0u8; 64]].concat();
+        let erro = decodificar(&wavpack, Some("wv")).expect_err("wavpack recusado");
+        assert!(erro.contains("WavPack não é suportado"), "{erro}");
+
+        let mkv = [
+            &[0x1A, 0x45, 0xDF, 0xA3][..],
+            &[0u8; 16],
+            b"A_OPUS",
+            &[0u8; 16],
+        ]
+        .concat();
+        assert!(formato_recusado(&mkv).is_some_and(|m| m.contains("Opus")));
+    }
+
+    #[test]
+    fn vorbis_e_wav_nao_sao_recusados_como_opus() {
+        // Ogg Vorbis não carrega `OpusHead`: segue para o sondador (que pode
+        // falhar por outro motivo, mas não por esta recusa).
+        let vorbis = ogg_com(b"\x01vorbis");
+        assert!(formato_recusado(&vorbis).is_none());
+        assert!(formato_recusado(&wav_de_senoide(64)).is_none());
+        assert!(formato_recusado(&[0u8; 32]).is_none());
+        assert!(formato_recusado(&[]).is_none());
     }
 
     #[test]

@@ -298,6 +298,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CandidatoResumo dco_decode_candidato_resumo(dynamic raw);
 
   @protected
+  CasamentoDeAudio dco_decode_casamento_de_audio(dynamic raw);
+
+  @protected
   ChordMark dco_decode_chord_mark(dynamic raw);
 
   @protected
@@ -430,6 +433,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<CandidatoResumo> dco_decode_list_candidato_resumo(dynamic raw);
 
   @protected
+  List<CasamentoDeAudio> dco_decode_list_casamento_de_audio(dynamic raw);
+
+  @protected
   List<ChordMark> dco_decode_list_chord_mark(dynamic raw);
 
   @protected
@@ -491,6 +497,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<PalavraTempo> dco_decode_list_palavra_tempo(dynamic raw);
+
+  @protected
+  List<ParDeAnexo> dco_decode_list_par_de_anexo(dynamic raw);
 
   @protected
   List<ParticipanteAgenda> dco_decode_list_participante_agenda(dynamic raw);
@@ -666,6 +675,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PalavraTempo dco_decode_palavra_tempo(dynamic raw);
 
   @protected
+  ParDeAnexo dco_decode_par_de_anexo(dynamic raw);
+
+  @protected
   ParticipanteAgenda dco_decode_participante_agenda(dynamic raw);
 
   @protected
@@ -728,6 +740,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ResumoDaImportacao dco_decode_resumo_da_importacao(dynamic raw);
+
+  @protected
+  ResumoDoAnexo dco_decode_resumo_do_anexo(dynamic raw);
 
   @protected
   ResumoDoBackupVisto dco_decode_resumo_do_backup_visto(dynamic raw);
@@ -1073,6 +1088,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CandidatoResumo sse_decode_candidato_resumo(SseDeserializer deserializer);
 
   @protected
+  CasamentoDeAudio sse_decode_casamento_de_audio(SseDeserializer deserializer);
+
+  @protected
   ChordMark sse_decode_chord_mark(SseDeserializer deserializer);
 
   @protected
@@ -1223,6 +1241,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<CasamentoDeAudio> sse_decode_list_casamento_de_audio(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<ChordMark> sse_decode_list_chord_mark(SseDeserializer deserializer);
 
   @protected
@@ -1316,6 +1339,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<PalavraTempo> sse_decode_list_palavra_tempo(
     SseDeserializer deserializer,
   );
+
+  @protected
+  List<ParDeAnexo> sse_decode_list_par_de_anexo(SseDeserializer deserializer);
 
   @protected
   List<ParticipanteAgenda> sse_decode_list_participante_agenda(
@@ -1535,6 +1561,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PalavraTempo sse_decode_palavra_tempo(SseDeserializer deserializer);
 
   @protected
+  ParDeAnexo sse_decode_par_de_anexo(SseDeserializer deserializer);
+
+  @protected
   ParticipanteAgenda sse_decode_participante_agenda(
     SseDeserializer deserializer,
   );
@@ -1609,6 +1638,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ResumoDaImportacao sse_decode_resumo_da_importacao(
     SseDeserializer deserializer,
   );
+
+  @protected
+  ResumoDoAnexo sse_decode_resumo_do_anexo(SseDeserializer deserializer);
 
   @protected
   ResumoDoBackupVisto sse_decode_resumo_do_backup_visto(
@@ -2023,6 +2055,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_casamento_de_audio(
+    CasamentoDeAudio self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_chord_mark(ChordMark self, SseSerializer serializer);
 
   @protected
@@ -2221,6 +2259,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_casamento_de_audio(
+    List<CasamentoDeAudio> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_chord_mark(
     List<ChordMark> self,
     SseSerializer serializer,
@@ -2343,6 +2387,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_palavra_tempo(
     List<PalavraTempo> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_par_de_anexo(
+    List<ParDeAnexo> self,
     SseSerializer serializer,
   );
 
@@ -2633,6 +2683,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_palavra_tempo(PalavraTempo self, SseSerializer serializer);
 
   @protected
+  void sse_encode_par_de_anexo(ParDeAnexo self, SseSerializer serializer);
+
+  @protected
   void sse_encode_participante_agenda(
     ParticipanteAgenda self,
     SseSerializer serializer,
@@ -2730,6 +2783,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     ResumoDaImportacao self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_resumo_do_anexo(ResumoDoAnexo self, SseSerializer serializer);
 
   @protected
   void sse_encode_resumo_do_backup_visto(
