@@ -1,5 +1,12 @@
 # Changelog
 
+## [docs] S2: segunda medição física, Mac × workspace Linux (2026-12-21)
+
+- **medição:** Mac (mestre, Wi-Fi) × contêiner Linux `workspace` no mesmo Proxmox da VM Windows; 540 sondas a cada 5 s, 531 respostas. Atraso mín 4,0 ms, p50 18,8 ms, p99 149 ms (perfil igual ao da VM Windows); deriva relativa ≈ 0; previsão em silêncio máx 2386 µs com 300 s de calibração — meta de 0,5 ms não atendida.
+- **correção:** a primeira medição foi tratada como não-Wi-Fi; `en0` é a porta Wi-Fi do Mac. Corrigido no insight, na CONCLUSION e no PENDING.
+- **achado:** ajustar reta de deriva sobre um relógio sem deriva piora a previsão (150 s: 16 ms); vira requisito da F3.1, ainda a provar.
+- **docs:** CSV em `docs/insights/2026-12-20-s2-medicoes/`, seção nova no [insight do S2](docs/insights/2026-12-20-s2-sincronia-de-tempo.md). Sem código novo.
+
 ## [fix] Stems em tempo real: estéreo 48 kHz reamostrado, revisão 3 e excluir/separar novamente (2026-12-21)
 
 - **causa:** `stems_onnx::preparar_audio` reamostrava só o mono; os canais `estereo` crus eram entregues ao modelo (44,1 kHz) como se já estivessem nessa taxa — as stems tocavam **8,84% mais lentas** que a mix (48 000/44 100) e perdiam o final. Medido em trecho real de 9 s: correlação 0,998 no índice de 48 kHz e ~0 no tempo real.

@@ -60,7 +60,7 @@ Reprodução: `cargo run -p stage_clock --bin sonda_s2 -- simular` (determiníst
 
 ## Medição física: Mac × VM Windows 11 (2026-12-20)
 
-**Montagem.** Mac mestre (`192.168.6.130`), VM `windows11` cliente (`192.168.6.240`, no Proxmox), 540 sondas a cada 5 s (45 min), sonda compilada em release nos dois. O Mac não estava associado a Wi-Fi (`networksetup` em `en0`), mas **não confirmei** que a ligação dele é cabo. Dados brutos em [2026-12-20-s2-medicoes](2026-12-20-s2-medicoes/README.md).
+**Montagem.** Mac mestre (`192.168.6.130`), VM `windows11` cliente (`192.168.6.240`, no Proxmox), 540 sondas a cada 5 s (45 min), sonda compilada em release nos dois. **Correção de 2026-12-21:** esta frase dizia que o Mac não estava em Wi-Fi; a leitura não era confiável. `en0` é a porta **Wi-Fi** do Mac (`networksetup -listallhardwareports`, `ifconfig en0` ativa) e o `ping` dele ao roteador deu mín 7,2 / média 17 / máx 36 ms. Esta medição foi, portanto, **Wi-Fi do Mac → Proxmox**, e não cabo. Dados brutos em [2026-12-20-s2-medicoes](2026-12-20-s2-medicoes/README.md).
 
 | Medida | Resultado |
 |---|---|
@@ -81,7 +81,29 @@ Reprodução: `cargo run -p stage_clock --bin sonda_s2 -- simular` (determiníst
 **O que isto muda.**
 1. **A meta de 0,5 ms em 30 min não vale neste caminho** (790 µs no melhor caso medido), e o teto de ±2,4 ms de assimetria é maior que a própria meta: mesmo com deriva perfeita, a hora compartilhada **entre estes dois computadores** não se garante abaixo de ~2 ms.
 2. A deriva é grande (89 ppm; sem compensar, ~160 ms em 30 min) e **estável o bastante para compensar** o grosso (88,1–89,1 ppm entre calibrações), mas não o suficiente para a meta (ver acima).
-3. O resultado é do **par Mac × VM**, uma direção, uma rodada. Não vale para o Wi-Fi do ensaio nem para celulares; a VM em si pode ser a pior parte. As rodadas B, C e D do runbook continuam abertas.
+3. O resultado é do **par Mac × VM**, uma direção, uma rodada, e o Mac estava em Wi-Fi. Não vale para o Wi-Fi do ensaio nem para celulares. A segunda rodada (Mac × workspace Linux, abaixo) mostrou o mesmo perfil de atraso: a VM Windows não era a causa. As rodadas B, C e D do runbook continuam abertas.
+
+## Medição física 2: Mac × workspace Linux (2026-12-21)
+
+**Montagem.** Mac mestre (`192.168.6.130`, Wi-Fi), `workspace` cliente (`192.168.6.207`): contêiner Linux (Ubuntu, kernel `pve`) **no mesmo Proxmox da VM Windows**, sem nada do Kentron além do crate `stage_clock` copiado e compilado em release. Mesma sonda, mesmo intervalo (540 sondas a cada 5 s, 45 min): 531 respostas, 9 perdidas, 0 inválidas. Dados em [2026-12-20-s2-medicoes](2026-12-20-s2-medicoes/README.md). O mestre foi encerrado pelo PID; não ficou processo nos dois lados.
+
+| | Mac × VM Windows | Mac × workspace Linux |
+|---|---|---|
+| Atraso mín / p50 / p90 / p99 / máx | 4,7 / 28,8 / 119 / 146 / 165 ms | 4,0 / 18,8 / 121 / 149 / 324 ms |
+| Trocas com atraso ≤ 6 ms | 75 de 539 | 147 de 531 |
+| Deriva relativa | **89 ppm** | **≈ 0** (−0,53 ppm na série; 0,24 ppm com 300 s) |
+| Previsão em silêncio, calibração 300 s | p50 196 µs · máx **790 µs** | p50 1473 µs · máx **2386 µs** |
+| Calibração 150 s / 600 s (máx) | 2061 / 760 µs | 16457 / 5663 µs |
+| Teto de assimetria | ±2,4 ms | ±2,0 a ±2,3 ms |
+
+**Meta de 0,5 ms: não atendida, de novo, e pior.** O que a tabela mostra, só com o medido:
+
+1. **O perfil de atraso é quase o mesmo nos dois clientes** (piso ~4 ms, p90 ~120 ms, p99 ~148 ms), embora um seja Windows e o outro Linux. O que os dois têm em comum é o enlace Wi-Fi do Mac e o host Proxmox; esta rodada **não separa** os dois. O que ela refuta é a ideia de que o ruído venha do sistema operacional ou da VM Windows.
+2. **Aqui quase não há deriva a compensar**: os 25 % melhores trocas deslocaram −881 µs entre os primeiros 10 min e depois dos 35 min (cerca de −0,4 ppm). O `timedatectl` do contêiner diz "synchronized: yes" com o serviço NTP inativo, o que é compatível com o contêiner usar o relógio do host, mas **não verifiquei** isso.
+3. **Ajustar uma reta onde a deriva é ~0 piora a previsão.** Com janela curta (150 s) o ajuste inventou 6,19 ppm a partir do ruído e o erro em silêncio chegou a 16 ms; com 600 s, −2,31 ppm e 5,7 ms. Hipótese, **não testada** nesta rodada: um estimador que só adota a inclinação quando ela é maior que o ruído da janela (e, senão, fica em deriva zero) ficaria perto do limite de assimetria. Para a F3.1 isso vira requisito a provar com este CSV antes de qualquer decisão.
+4. **O teto de assimetria (~±2 ms) ainda é 4× a meta**, e nenhuma medição de um lado só consegue reduzi-lo.
+
+**Limites.** Uma rodada por cliente, uma direção (Mac mestre), Wi-Fi do Mac nos dois casos, o mesmo Proxmox nos dois, o `ping` do workspace a outro host não é permitido no contêiner (sem `cap_net_raw`). Não vale para o Wi-Fi do ensaio nem para celulares.
 
 ## O que falta (e de quem)
 
