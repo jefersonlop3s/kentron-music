@@ -27,13 +27,6 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### opencode/aprendizado-skills-2026-12-21 — documentar aprendizados, criar/atualizar skills e publicar
-- **Início**: 2026-12-21 08:55 (UTC) · **Última atualização**: 2026-12-21 08:55 (UTC)
-- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/aprendizado-skills-2026-12-21` · **Worktrees**: nenhum
-- **Demanda**: dono: *"Documente o aprendizado, verifique se necessita de novas skills ou atualização de existentes. Após, faça commits se preciso e realize o push"*.
-- **Paths sob edição**: `docs/insights/2026-12-21-*.md`, `.agents/skills/{separador-onnx-em-rust,dado-derivado-e-regeneracao,higiene-de-dispositivos}/SKILL.md`, nova `.agents/skills/<nova>/SKILL.md`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`, `.agents/agents_work.md`.
-- **Status**: em andamento · **PRs**: nenhum.
-
 ### agente/s2-medicao-mac-workspace — S2: medição física Mac × workspace (Linux, contêiner Proxmox)
 - **Início**: 2026-12-21 08:25 (UTC) · **Última atualização**: 2026-12-21 08:25 (UTC)
 - **Repositórios**: app-music
@@ -59,6 +52,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: aguardando início (repasse do dono) · **PRs**: nenhum.
 
 ## 🟢 Concluído recentemente
+
+### opencode/aprendizado-skills-2026-12-21 — documentar aprendizados, criar/atualizar skills e publicar
+- **Início**: 2026-12-21 08:55 (UTC) · **Última atualização**: 2026-12-21 09:04 (UTC)
+- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/aprendizado-skills-2026-12-21` (integrada e removida) · **Worktrees**: nenhum
+- **Demanda**: dono: *"Documente o aprendizado, verifique se necessita de novas skills ou atualização de existentes. Após, faça commits se preciso e realize o push"*.
+- **Paths sob edição**: `docs/insights/2026-12-21-stems-em-tempo-real-foco-android-e-prova-fisica.md`, `.agents/skills/{e2e-android-fisico,separador-onnx-em-rust,dado-derivado-e-regeneracao,higiene-de-dispositivos,validacao-real-sem-mock}/SKILL.md`, `AGENTS.md`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`.
+- **Status**: concluído · **PRs**: nenhum (push direto na `main` autorizado pelo dono).
+- **Concluído**: 2026-12-21. **Insight** criado com o estéreo 48 kHz fora da reamostragem (8,84% de lentidão, correlações, revisão 3/chave de mixdown), o diagnóstico real no Motorola, o relink idempotente do backup, o `just_audio.play()` que só completa ao pausar/terminar e as lições do harness físico. **Skill nova:** `e2e-android-fisico` (adb Wi‑Fi/proxy, tela/moto_freezer, `integration_test --no-uninstall`, merged_jni_libs, transferência de Backup/stems/análises com run-as, fechamento). **Atualizadas:** `separador-onnx-em-rust`, `dado-derivado-e-regeneracao`, `higiene-de-dispositivos`, `validacao-real-sem-mock`; tabela do `AGENTS.md`. Commit `1cdd4477` na `main` (integrado por ff após `git checkout main`); `scripts/ci-local.sh` completo **rc=0** (Flutter 1118 verdes/6 pulados, workspace Rust 1017 verdes/4 ignorados, gates verdes). **Publicação:** push da `main` autorizado pelo dono nesta rodada; outro agente (`agente/s2-medicao-mac-workspace`) segue em andamento preservado.
 
 ### opencode/validacao-smartphone-6-stems — ouvir stems no Android, 6 obras com stems no Mac e transferência completa
 - **Início**: 2026-12-21 02:49 (UTC) · **Última atualização**: 2026-12-21 08:42 (UTC)
