@@ -1,5 +1,17 @@
 # Conclusões · Kentron Music Hub
 
+## Várias bandas e corais por músico — ADR-0063 entregue (2026-12-21)
+
+**Status:** 🟢 **entregue e provada localmente; prova em aparelho físico/segundo aparelho fica com o dono.** Decisão do dono: *"Faça o push, ADR aceita.. de prosseguimento"*.
+
+**Entregue.** O app deixou de ser «uma banda por aparelho»: `BandasNoApp` mantém **um `BandaNoApp` por vínculo** no cofre do sistema (`kentron.banda.indice` com `banda_id` validado de 32 hex, nome, tipo banda/coral/conjunto, papel, `visto_em`, teto 32 e grupo ativo; `estado.<banda_id>` por vínculo), com **migração automática** do `estado` legado e da caixa `.banda_caixa.json` para `.bandas/<banda_id>/caixa.json`; criar/entrar acrescentam vínculo sem sair dos outros, vínculo repetido é recusado sem sobrescrever, índice ilegível não é sobrescrito, falha de um vínculo não derruba os outros; sair/remover/encerrar/ser superado/assumir agem só no vínculo (e, se o cofre recusar apagar, o índice mantém o vínculo e mostra o erro). Cada vínculo tem o seu transporte/sessão/geração/sucessão, a âncora escolhe porta livre (`porta_ancora` no registro) e o palco lê o grupo ativo. Cifras: caixa e estado por grupo, envio de obra/evento a **um ou mais grupos** (seletor com padrão ativo), e cifra recebida de A pode ser enviada a B por ação explícita do músico. Tela **«Minhas bandas e corais»** com lista, seleção do ativo, criar grupo com tipo e entrar em outro grupo. Núcleo: `MEMBROS_MAX` 96, `PENDENTES_MAX` 16, `TENTATIVAS_MAX` 256, `ANDAMENTO_MAX` 32, `COPIA_MAX` 16 KiB, guarda de `id_do_aparelho` de 64 bits repetido na credencial e na aprovação. Medido em teste: credencial de 96 membros 7.300 bytes (nome máximo) / 5.299 (nomes curtos), estado do host 10.428 bytes; debug no Mac: codificar 183,9 µs, ler 977,4 µs, assinar 1,08 ms, verificar 17,2 ms.
+
+**Provas.** `bandas_no_app_test.dart` **11** testes com a ponte real e loopback (dois grupos com o mesmo nome, âncora de A e membro de B, recusa de vínculo repetido, migração legado + caixa, índice corrompido e recuperação, caixa por grupo, cifra de A para B, remoção isolada, sucessão em A com B intacto, teto 32, vínculo corrompido isolado); `cofre_da_banda_test.dart` **12**; `bandas_page_test.dart` **3**; `enviar_a_banda_test.dart` **+1**; `band_link` **153** (novos de 96 membros, id repetido e ids distintos); `flutter test` **1170 verdes (6 pulados)**, `flutter analyze` limpo, `cargo test --workspace` verde, `check_arb`/`verificar_l10n`/`verificar_refs`/`verificar_adr` verdes.
+
+**Auditoria.** [docs/audit/2026-12-21-varias-bandas-por-musico.pdf](audit/2026-12-21-varias-bandas-por-musico.pdf): 0 crítico/alto/médio/baixo; **N-35 informativo** (com índice ilegível, «esquecer» não consegue enumerar os blobs `estado.*` antigos no cofre porque o contrato `CofreDeSegredos` não lista chaves; o app não os lê e não há vazamento para arquivo/log).
+
+**Limites e pendências (dono).** A medição no cofre do sistema do aparelho físico com 96 membros e a prova de duas bandas reais na LAN dependem do dono e de um segundo aparelho; a validação de id desta rodada é local (tamanho/tempo no Mac). A ADR-0063 não mudou o protocolo do fio (ADR-0037), a biblioteca, o Backup, o pacote de agenda nem a projeção.
+
 
 ## ADR-0063 aceita: várias bandas por músico (2026-12-21)
 
