@@ -10,6 +10,7 @@ import 'package:kentron_app/src/stage/agenda_page.dart';
 import 'package:kentron_app/src/stage/audio_import_page.dart';
 import 'package:kentron_app/src/stage/aviso_da_cifra.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
+import 'package:kentron_app/src/stage/casar_lote_page.dart';
 import 'package:kentron_app/src/stage/editor_de_cifra.dart';
 import 'package:kentron_app/src/stage/enviar_a_banda.dart';
 import 'package:kentron_app/src/stage/estado_da_cifra.dart';
@@ -280,6 +281,13 @@ class _LibraryPageState extends State<LibraryPage> {
     await Navigator.of(
       context,
     ).push(MaterialPageRoute<void>(builder: (_) => const ImportarPastaPage()));
+    if (mounted) await _recarregar();
+  }
+
+  Future<void> _abrirCasarLote() async {
+    await Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => const CasarLotePage()));
     if (mounted) await _recarregar();
   }
 
@@ -711,6 +719,8 @@ class _LibraryPageState extends State<LibraryPage> {
                 _abrirImportarPasta();
               } else if (valor == 'export') {
                 _abrirImportarExport();
+              } else if (valor == 'casar') {
+                _abrirCasarLote();
               } else {
                 _adicionarCifra();
               }
@@ -731,6 +741,10 @@ class _LibraryPageState extends State<LibraryPage> {
               PopupMenuItem<String>(
                 value: 'export',
                 child: Text(l10n.exportImportarTitulo),
+              ),
+              PopupMenuItem<String>(
+                value: 'casar',
+                child: Text(l10n.casarLoteMenu),
               ),
             ],
           ),

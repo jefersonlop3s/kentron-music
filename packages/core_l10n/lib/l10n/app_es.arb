@@ -1001,5 +1001,36 @@
         "type": "int"
       }
     }
+  },
+  "casarLoteMenu": "Asociar audios a la biblioteca",
+  "casarLoteTitulo": "Asociar audios a la biblioteca",
+  "casarLoteDetalhe": "Elige la carpeta con los audios que descargaste. Cada archivo se compara, por nombre y duración, con las obras que aún no tienen grabación. No se adjunta nada sin tu confirmación.",
+  "casarLoteEscolher": "Elegir la carpeta",
+  "casarLoteNomeEDuracao": "título y duración coinciden",
+  "casarLoteSoNome": "el título coincide (sin duración para comparar)",
+  "casarLoteDuracaoDiverge": "el título coincide, la duración no",
+  "casarLoteAmbiguo": "más de una obra posible",
+  "casarLoteRepetido": "otro archivo ya se propuso para esta obra",
+  "casarLoteRecusado": "formato rechazado",
+  "casarLoteSemObra": "ninguna obra sin grabación tiene este título",
+  "casarLoteNenhum": "No se encontró audio en esta carpeta.",
+  "casarLoteAnexar": "Adjuntar {n} marcados",
+  "@casarLoteAnexar": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "casarLoteResultado": "{anexadas} adjuntados, {falhas} con error.",
+  "@casarLoteResultado": {
+    "placeholders": {
+      "anexadas": {
+        "type": "int"
+      },
+      "falhas": {
+        "type": "int"
+      }
+    }
   }
 }

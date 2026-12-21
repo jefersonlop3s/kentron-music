@@ -2035,5 +2035,36 @@
         "type": "int"
       }
     }
+  },
+  "casarLoteMenu": "Match audio to the library",
+  "casarLoteTitulo": "Match audio to the library",
+  "casarLoteDetalhe": "Pick the folder with the audio you downloaded. Each file is compared, by name and length, with the songs that have no recording yet. Nothing is attached without your confirmation.",
+  "casarLoteEscolher": "Choose the folder",
+  "casarLoteNomeEDuracao": "title and length match",
+  "casarLoteSoNome": "title matches (no length to compare)",
+  "casarLoteDuracaoDiverge": "title matches, length does not",
+  "casarLoteAmbiguo": "more than one possible song",
+  "casarLoteRepetido": "another file was already proposed for this song",
+  "casarLoteRecusado": "format refused",
+  "casarLoteSemObra": "no song without a recording has this title",
+  "casarLoteNenhum": "No audio found in this folder.",
+  "casarLoteAnexar": "Attach {n} selected",
+  "@casarLoteAnexar": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "casarLoteResultado": "{anexadas} attached, {falhas} failed.",
+  "@casarLoteResultado": {
+    "placeholders": {
+      "anexadas": {
+        "type": "int"
+      },
+      "falhas": {
+        "type": "int"
+      }
+    }
   }
 }
