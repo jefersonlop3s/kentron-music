@@ -990,5 +990,16 @@
   "agendaAudioLink": "enlace",
   "agendaAudioNone": "—",
   "agendaCifraPresent": "cifra presente",
-  "agendaCifraMissing": "cifra ausente"
+  "agendaCifraMissing": "cifra ausente",
+  "paginaDeTotal": "Página {atual} de {total}",
+  "@paginaDeTotal": {
+    "placeholders": {
+      "atual": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  }
 }

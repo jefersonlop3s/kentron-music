@@ -17,6 +17,7 @@ import 'package:kentron_app/src/stage/gravacao_da_obra.dart';
 import 'package:kentron_app/src/stage/importar_cifra.dart';
 import 'package:kentron_app/src/stage/importar_export_page.dart';
 import 'package:kentron_app/src/stage/importar_pasta_page.dart';
+import 'package:kentron_app/src/stage/lista_paginada.dart';
 import 'package:kentron_app/src/stage/menu_principal.dart';
 import 'package:kentron_app/src/stage/revisoes_da_cifra_page.dart';
 import 'package:kentron_app/src/stage/titulo_da_gravacao.dart';
@@ -176,6 +177,9 @@ class _LibraryPageState extends State<LibraryPage> {
   List<SongSummary> _todas = <SongSummary>[];
   List<SongSummary> _musicas = <SongSummary>[];
   FiltroDaBiblioteca _filtro = FiltroDaBiblioteca.nenhum;
+
+  /// Página da lista (a partir de zero); volta a zero quando filtro ou ordem mudam.
+  int _pagina = 0;
   bool _carregando = true;
   String? _erro;
 
@@ -737,6 +741,7 @@ class _LibraryPageState extends State<LibraryPage> {
               _ordem = valor;
               _todas = ordenarObras(_todas, valor);
               _musicas = filtrarObras(_todas, _filtro);
+              _pagina = 0;
             }),
             itemBuilder: (context) => <PopupMenuEntry<OrdemDaBiblioteca>>[
               for (final o in OrdemDaBiblioteca.values)
@@ -819,6 +824,7 @@ class _LibraryPageState extends State<LibraryPage> {
                 onPressed: () => setState(() {
                   _filtro = FiltroDaBiblioteca.nenhum;
                   _musicas = filtrarObras(_todas, _filtro);
+                  _pagina = 0;
                 }),
                 child: Text(l10n.bibliotecaFiltroLimpar),
               ),
@@ -890,6 +896,15 @@ class _LibraryPageState extends State<LibraryPage> {
         ),
       ),
     );
+    final pagina = paginaValida(_pagina, _musicas.length);
+    final faixa = faixaDaPagina(pagina, _musicas.length);
+    final rodape = RodapeDePaginas(
+      key: const Key('biblioteca-paginas'),
+      prefixoDaChave: 'biblioteca-pagina',
+      pagina: pagina,
+      total: totalDePaginas(_musicas.length),
+      aoMudar: (nova) => setState(() => _pagina = nova),
+    );
     if (MediaQuery.sizeOf(context).width < 720) {
       return Column(
         children: <Widget>[
@@ -898,9 +913,13 @@ class _LibraryPageState extends State<LibraryPage> {
             child: RefreshIndicator(
               onRefresh: _recarregar,
               child: ListView.builder(
-                itemCount: _musicas.length,
-                itemBuilder: (context, indice) =>
-                    _obraCompacta(context, indice, l10n),
+                itemCount: faixa.fim - faixa.inicio + 1,
+                itemBuilder: (context, posicao) {
+                  if (posicao == faixa.fim - faixa.inicio) {
+                    return rodape;
+                  }
+                  return _obraCompacta(context, faixa.inicio + posicao, l10n);
+                },
               ),
             ),
           ),
@@ -966,7 +985,7 @@ class _LibraryPageState extends State<LibraryPage> {
             ),
           ],
         ),
-        for (var indice = 0; indice < _musicas.length; indice++)
+        for (var indice = faixa.inicio; indice < faixa.fim; indice++)
           _linhaDaBiblioteca(context, indice, l10n),
       ],
     );
@@ -980,7 +999,7 @@ class _LibraryPageState extends State<LibraryPage> {
 
     return RefreshIndicator(
       onRefresh: _recarregar,
-      child: ListView(children: <Widget>[cabecalho, conteudo]),
+      child: ListView(children: <Widget>[cabecalho, conteudo, rodape]),
     );
   }
 
@@ -998,6 +1017,7 @@ class _LibraryPageState extends State<LibraryPage> {
     setState(() {
       _filtro = aplicado;
       _musicas = filtrarObras(_todas, _filtro);
+      _pagina = 0;
     });
   }
 

@@ -8,6 +8,7 @@ import 'package:kentron_app/src/stage/agenda_pacote_arquivo.dart';
 import 'package:kentron_app/src/stage/ensaio_page.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
 import 'package:kentron_app/src/stage/evento_da_agenda_page.dart';
+import 'package:kentron_app/src/stage/lista_paginada.dart';
 import 'package:kentron_app/src/stage/importar_agenda_page.dart';
 import 'package:kentron_app/src/stage/menu_principal.dart';
 import 'package:kentron_app/src/stage/library_page.dart';
@@ -148,6 +149,9 @@ class AgendaPage extends StatefulWidget {
 
 class _AgendaPageState extends State<AgendaPage> {
   List<EventoAgenda> _eventos = const <EventoAgenda>[];
+
+  /// Página da lista (a partir de zero).
+  int _pagina = 0;
   bool _carregando = true;
   String? _erro;
 
@@ -412,16 +416,30 @@ class _AgendaPageState extends State<AgendaPage> {
       );
     }
 
+    final pagina = paginaValida(_pagina, _eventos.length);
+    final faixa = faixaDaPagina(pagina, _eventos.length);
     return RefreshIndicator(
       onRefresh: _recarregar,
       child: ListView.builder(
-        itemCount: _eventos.length,
-        itemBuilder: (context, indice) => _EventoDaAgenda(
-          evento: _eventos[indice],
-          l10n: l10n,
-          onAbrir: _abrirEvento,
-          onEditar: () => _abrirEditor(_eventos[indice]),
-        ),
+        itemCount: faixa.fim - faixa.inicio + 1,
+        itemBuilder: (context, posicao) {
+          if (posicao == faixa.fim - faixa.inicio) {
+            return RodapeDePaginas(
+              key: const Key('agenda-paginas'),
+              prefixoDaChave: 'agenda-pagina',
+              pagina: pagina,
+              total: totalDePaginas(_eventos.length),
+              aoMudar: (nova) => setState(() => _pagina = nova),
+            );
+          }
+          final evento = _eventos[faixa.inicio + posicao];
+          return _EventoDaAgenda(
+            evento: evento,
+            l10n: l10n,
+            onAbrir: _abrirEvento,
+            onEditar: () => _abrirEditor(evento),
+          );
+        },
       ),
     );
   }

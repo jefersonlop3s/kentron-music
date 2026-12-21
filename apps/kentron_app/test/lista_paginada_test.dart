@@ -1,0 +1,196 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kentron_app/main.dart';
+import 'package:kentron_app/src/rust/bridge.dart';
+import 'package:kentron_app/src/stage/agenda_page.dart';
+import 'package:kentron_app/src/stage/biblioteca_dir.dart';
+import 'package:kentron_app/src/stage/library_page.dart';
+import 'package:kentron_app/src/stage/lista_paginada.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// Paginação da Biblioteca e da Agenda (residual do insight de 2026-12-10): a
+/// lista só ganha rodapé quando passa de [kItensPorPagina], e a página nunca
+/// aponta para fora do que existe.
+SongSummary _obra(int i) => SongSummary(
+  id: 'obra-$i',
+  title: 'Obra ${i.toString().padLeft(3, '0')}',
+  titulo: 'Obra ${i.toString().padLeft(3, '0')}',
+  artist: 'Banda',
+  core: 'kentron_ffi',
+  sections: 0,
+  chords: const <String>[],
+  temGravacao: false,
+);
+
+EventoAgenda _evento(int i) => EventoAgenda(
+  id: 'evento-$i',
+  nome: 'Evento ${i.toString().padLeft(3, '0')}',
+  data: '2026-12-${(i % 28 + 1).toString().padLeft(2, '0')}',
+  tipo: 'culto',
+  execucoes: const <ExecucaoAgenda>[],
+  core: 'falso 0.0.0',
+  participantes: const <ParticipanteAgenda>[],
+);
+
+void main() {
+  group('contas da paginação', () {
+    test('total de páginas: vazio e exato têm uma e a sobra abre outra', () {
+      expect(totalDePaginas(0), 1);
+      expect(totalDePaginas(1), 1);
+      expect(totalDePaginas(kItensPorPagina), 1);
+      expect(totalDePaginas(kItensPorPagina + 1), 2);
+      expect(totalDePaginas(kItensPorPagina * 3), 3);
+      expect(totalDePaginas(7, tamanho: 3), 3);
+    });
+
+    test('a página pedida é presa ao que existe', () {
+      expect(paginaValida(-4, 100), 0);
+      expect(paginaValida(2, 100), 2);
+      expect(paginaValida(9, 100), 3, reason: '100 itens = 4 páginas (0..3)');
+      expect(paginaValida(5, 0), 0);
+    });
+
+    test('a faixa cobre todos os itens, sem repetir nem pular', () {
+      const itens = 62;
+      final vistos = <int>[];
+      for (var p = 0; p < totalDePaginas(itens); p++) {
+        final faixa = faixaDaPagina(p, itens);
+        for (var i = faixa.inicio; i < faixa.fim; i++) {
+          vistos.add(i);
+        }
+      }
+      expect(vistos, List<int>.generate(itens, (i) => i));
+      expect(faixaDaPagina(2, itens), (inicio: 50, fim: 62));
+      expect(faixaDaPagina(99, itens), (inicio: 50, fim: 62), reason: 'presa');
+      expect(faixaDaPagina(0, 0), (inicio: 0, fim: 0));
+    });
+  });
+
+  group('Biblioteca', () {
+    late Directory temp;
+
+    setUp(() async {
+      temp = await Directory.systemTemp.createTemp('kentron-paginas');
+      definirBibliotecaDirParaTeste(temp.path);
+    });
+
+    tearDown(() async {
+      definirBibliotecaDirParaTeste(null);
+      if (temp.existsSync()) await temp.delete(recursive: true);
+    });
+
+    Future<void> montar(
+      WidgetTester tester,
+      int quantas, {
+      required Size tamanho,
+    }) async {
+      tester.view.physicalSize = tamanho;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final obras = List<SongSummary>.generate(quantas, _obra);
+      await tester.pumpWidget(
+        KentronApp(
+          locale: const Locale('pt'),
+          home: LibraryPage(listar: ({required String baseDir}) async => obras),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('com poucas obras não há rodapé', (tester) async {
+      await montar(tester, 5, tamanho: const Size(390, 2400));
+      expect(find.byKey(const Key('biblioteca-pagina-anterior')), findsNothing);
+      expect(find.text('Obra 004'), findsOneWidget);
+    });
+
+    testWidgets('celular: 60 obras viram 3 páginas e navegam', (tester) async {
+      await montar(tester, 60, tamanho: const Size(390, 6000));
+      expect(find.text('Página 1 de 3'), findsOneWidget);
+      expect(find.text('Obra 000'), findsOneWidget);
+      expect(find.text('Obra 024'), findsOneWidget);
+      expect(find.text('Obra 025'), findsNothing, reason: 'é da página 2');
+      expect(
+        tester
+            .widget<IconButton>(
+              find.byKey(const Key('biblioteca-pagina-anterior')),
+            )
+            .onPressed,
+        isNull,
+        reason: 'primeira página não volta',
+      );
+
+      await tester.tap(find.byKey(const Key('biblioteca-pagina-proxima')));
+      await tester.pumpAndSettle();
+      expect(find.text('Página 2 de 3'), findsOneWidget);
+      expect(find.text('Obra 024'), findsNothing);
+      expect(find.text('Obra 025'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('biblioteca-pagina-proxima')));
+      await tester.pumpAndSettle();
+      expect(find.text('Página 3 de 3'), findsOneWidget);
+      expect(find.text('Obra 059'), findsOneWidget);
+      expect(
+        tester
+            .widget<IconButton>(
+              find.byKey(const Key('biblioteca-pagina-proxima')),
+            )
+            .onPressed,
+        isNull,
+        reason: 'última página não avança',
+      );
+
+      await tester.tap(find.byKey(const Key('biblioteca-pagina-anterior')));
+      await tester.pumpAndSettle();
+      expect(find.text('Página 2 de 3'), findsOneWidget);
+    });
+
+    testWidgets('tela larga: a tabela mostra só a página', (tester) async {
+      await montar(tester, 60, tamanho: const Size(1400, 4000));
+      expect(find.text('Página 1 de 3'), findsOneWidget);
+      expect(find.text('Obra 000'), findsOneWidget);
+      expect(find.text('Obra 025'), findsNothing);
+      await tester.tap(find.byKey(const Key('biblioteca-pagina-proxima')));
+      await tester.pumpAndSettle();
+      expect(find.text('Obra 025'), findsOneWidget);
+      expect(find.text('Obra 000'), findsNothing);
+    });
+  });
+
+  group('Agenda', () {
+    Future<void> montar(WidgetTester tester, int quantos) async {
+      tester.view.physicalSize = const Size(390, 9000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final eventos = List<EventoAgenda>.generate(quantos, _evento);
+      await tester.pumpWidget(
+        KentronApp(
+          locale: const Locale('pt'),
+          home: AgendaPage(
+            diretorioBase: '/tmp/biblioteca',
+            carregarAgenda: (String _) async => eventos,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('poucos eventos: sem rodapé', (tester) async {
+      await montar(tester, 3);
+      expect(find.byKey(const Key('agenda-pagina-proxima')), findsNothing);
+      expect(find.text('Evento 002'), findsOneWidget);
+    });
+
+    testWidgets('30 eventos: 2 páginas', (tester) async {
+      await montar(tester, 30);
+      expect(find.text('Página 1 de 2'), findsOneWidget);
+      expect(find.text('Evento 024'), findsOneWidget);
+      expect(find.text('Evento 025'), findsNothing);
+      await tester.tap(find.byKey(const Key('agenda-pagina-proxima')));
+      await tester.pumpAndSettle();
+      expect(find.text('Página 2 de 2'), findsOneWidget);
+      expect(find.text('Evento 029'), findsOneWidget);
+      expect(find.text('Evento 000'), findsNothing);
+    });
+  });
+}

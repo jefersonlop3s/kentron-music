@@ -2024,5 +2024,16 @@
   "agendaAudioLink": "link",
   "agendaAudioNone": "—",
   "agendaCifraPresent": "chart present",
-  "agendaCifraMissing": "chart missing"
+  "agendaCifraMissing": "chart missing",
+  "paginaDeTotal": "Page {atual} of {total}",
+  "@paginaDeTotal": {
+    "placeholders": {
+      "atual": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  }
 }
