@@ -27,6 +27,15 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### agente/s2-medicao-mac-workspace — S2: medição física Mac × workspace (Linux, contêiner Proxmox)
+- **Início**: 2026-12-21 08:25 (UTC) · **Última atualização**: 2026-12-21 08:25 (UTC)
+- **Repositórios**: app-music
+- **Branches**: `claude/s2-medicao-mac-workspace` · **Worktrees**: `.claude/worktrees/s2-medicao-mac-workspace`
+- **Demanda**: dono pediu a medição do S2 com outro computador (`ssh workspace`, só shell Linux, sem Kentron). Copia só `crates/stage_clock` para lá; Mac é o mestre. Não usa Motorola/emulador/simuladores (do OpenCode).
+- **Paths sob edição**: `docs/insights/2026-12-20-s2-sincronia-de-tempo.md`, `docs/insights/2026-12-20-s2-medicoes/`, `docs/PENDING.md` (linha S2), `docs/CONCLUSION.md`, `CHANGELOG.md`
+- **Status**: em andamento
+- **PRs**: nenhum.
+
 ### opencode/validacao-smartphone-6-stems — ouvir stems no Android, 6 obras com stems no Mac e transferência completa
 - **Início**: 2026-12-21 02:49 (UTC) · **Última atualização**: 2026-12-21 02:49 (UTC)
 - **Repositórios**: app-music (`main` local) · **Branches**: `opencode/validacao-smartphone-6-stems` · **Worktrees**: nenhum
