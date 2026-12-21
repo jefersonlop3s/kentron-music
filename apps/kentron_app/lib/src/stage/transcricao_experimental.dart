@@ -174,7 +174,14 @@ List<String> argumentosDoWhisper(
   // **Sem `-nt`**: medido em 2026-12-06 no JSON (`-ojf`), o `-nt` (no
   // timestamps) deixa **todos os offsets iguais** ao início do trecho — o
   // timestamp que a cifra precisa some. O texto vem do JSON, não do stdout.
-  return <String>['-m', modelo, '-f', audio, '-l', lingua, '-np', '-sns'];
+  //
+  // **`-mc 0`** (sem o texto anterior como contexto): é o que corta o laço de
+  // alucinação. Medido em 2026-12-21 em 3 gravações reais, com os argumentos
+  // do app: uma frase que voltava 423× passou a 6×, outra 49× a 4×, e a
+  // terceira 13× a 5× (o texto muda; não há verdade de letra para comparar).
+  return <String>[
+    '-m', modelo, '-f', audio, '-l', lingua, '-np', '-sns', '-mc', '0', //
+  ];
 }
 
 const List<String> linguagensDaTranscricao = <String>['pt', 'en', 'es'];

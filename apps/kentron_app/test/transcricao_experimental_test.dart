@@ -37,6 +37,11 @@ void main() {
     expect(args[args.indexOf('-l') + 1], 'pt');
   });
 
+  test('o -mc 0 corta o laço de alucinação (sem contexto anterior)', () {
+    final args = argumentosDoWhisper('/tmp/musica.wav', '/tmp/modelo.bin');
+    expect(args[args.indexOf('-mc') + 1], '0');
+  });
+
   test('junta subtokens em palavras com o segundo de cada uma', () {
     // Forma real do JSON do whisper.cpp (`-ojf`): offsets em ms, palavra nova
     // quando o token começa com espaço, pontuação cola, especial sai.

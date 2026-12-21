@@ -1,5 +1,10 @@
 # Changelog
 
+## [fix] Whisper: `-mc 0` corta o laço de alucinação (2026-12-21)
+
+- **`argumentosDoWhisper`** passa `-mc 0` (sem o texto anterior como contexto). Medido com os argumentos do app em 3 gravações reais: a frase que voltava 423× passou a 6×, outra 49× a 4× e a terceira 13× a 5×. Teste e mutação (sem o `-mc`, o teste reprova).
+- **Limite:** o texto muda e não há letra de referência para dizer qual versão é mais fiel; a conferência humana segue obrigatória.
+
 ## [feat] Letra × batida e compasso: posição na grade e medida contra o acaso (2026-12-21)
 
 - **`mir_engine::letra_batida`:** `posicao` (compasso, tempo, subdivisão e desvio do tatum; `None` fora da grade), `medir` (mediana relativa contra o acaso 0,25, viés, palavras por tempo) e `compasso_da_linha` (compasso com `ambiguo` quando a incerteza alcança o vizinho). Instrumento `examples/medir_letra_batida.rs` (varredura de deslocamento com controle uniforme, controle positivo, ataques do stem de voz).
