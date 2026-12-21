@@ -27,14 +27,6 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### agente/fechamentos-locais — N-32 (mixdowns órfãos), N-14/N-15, tabela da E-011, paginação Biblioteca/Agenda
-- **Início**: 2026-12-21 15:25 (UTC) · **Última atualização**: 2026-12-21 15:25 (UTC)
-- **Repositórios**: app-music · **Branches**: `claude/fechamentos-locais` · **Worktrees**: `.claude/worktrees/fechamentos-locais`
-- **Demanda**: dono autorizou os itens 3, 4 e 5 (os que não dependem dele). Esta entrada é o item 5; os itens 3 (letra na batida) e 4 (E-007 A2/B2) terão entradas próprias. Não toca em celular/emulador nem nos paths da `opencode/e009-harmonia`.
-- **Paths sob edição**: `crates/kentron_ffi/src/bridge.rs` (só `mixar_stems`/`excluir_stems` e seus testes; a e009 mexe nos DTOs da cifra, outro trecho), `crates/kentron_ffi/src/{codec,convite,host}.rs` (N-14/N-15, se houver código), `docs/epics/E-011*.md`, páginas de Biblioteca/Agenda em `apps/kentron_app/lib/src/stage/`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`
-- **Status**: em andamento
-- **PRs**: nenhum.
-
 ### opencode/e009-harmonia — E-009 H1/H2: fidelidade da cifra (articulação na cifra renderizada e recortes de baixo/harmonia)
 - **Início**: 2026-12-21 14:58 (UTC) · **Última atualização**: 2026-12-21 15:08 (UTC)
 - **Repositórios**: app-music (`main` local) · **Branches**: `opencode/e009-harmonia` (integrada e removida; commits `ac3e0e5c`, `b65dafe3`) · **Worktrees**: nenhum
@@ -58,6 +50,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: aguardando início (repasse do dono) · **PRs**: nenhum.
 
 ## 🟢 Concluído recentemente
+
+### agente/fechamentos-locais — N-32 (mixdowns órfãos), N-14/N-15, tabela da E-011, paginação Biblioteca/Agenda
+- **Início**: 2026-12-21 15:25 (UTC) · **Última atualização**: 2026-12-21 17:00 (UTC)
+- **Repositórios**: app-music · **Branches**: `claude/fechamentos-locais` · **Worktrees**: `.claude/worktrees/fechamentos-locais`
+- **Demanda**: dono autorizou os itens 3, 4 e 5 (os que não dependem dele). Esta entrada é o item 5; os itens 3 (letra na batida) e 4 (E-007 A2/B2) terão entradas próprias. Não toca em celular/emulador nem nos paths da `opencode/e009-harmonia`.
+- **Paths sob edição**: `crates/kentron_ffi/src/bridge.rs` (só `mixar_stems`/`excluir_stems` e seus testes; a e009 mexe nos DTOs da cifra, outro trecho), `crates/kentron_ffi/src/{codec,convite,host}.rs` (N-14/N-15, se houver código), `docs/epics/E-011*.md`, páginas de Biblioteca/Agenda em `apps/kentron_app/lib/src/stage/`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`
+- **Status**: concluído
+- **PRs**: nenhum (push aguarda autorização do dono; já autorizado em geral para esta rodada, a confirmar). **Aberto**: revisão nativa do texto "Página X de Y"; N-13/N-4 dependem de hardware.
 
 ### opencode/agenda-pacote — E-012 B2: Compartilhar agenda (pacote .zip do evento, importar e tabela)
 - **Início**: 2026-12-21 10:02 (UTC) · **Última atualização**: 2026-12-21 10:31 (UTC)
