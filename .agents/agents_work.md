@@ -27,6 +27,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### opencode/stems-fix-relogio — stems em tempo real no estéreo 48k, excluir stems e separar novamente
+- **Início**: 2026-12-21 02:01 (UTC) · **Última atualização**: 2026-12-21 02:01 (UTC)
+- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/stems-fix-relogio` · **Worktrees**: nenhum
+- **Demanda**: dono: *"as stems estão lentas perto do que ocorre na mix na separação no MacOS. Provavelmente acontece com qualquer s.o. precisamos consertar em definitivo e evitar que ocorra novamente o problema"*; e *"oferecer opção de excluir stems e separar novamente, útil para regenerar stems atuais"*.
+- **Paths sob edição**: `crates/mir_engine/src/stems_onnx.rs` (fix do estéreo 48k→44,1k, revisão 3 e testes), `crates/kentron_ffi/src/bridge.rs` (+ bindings FRB), `apps/kentron_app/lib/src/stage/{foco_de_escuta.dart,audio_import_page.dart,gravacao_da_obra.dart,study_page.dart}`, ARBs pt/en/es, testes, docs.
+- **Status**: em andamento · **PRs**: nenhum.
+
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-20 02:10 (UTC)
 - **Repositórios**: app-music (`main` local) · **Branches**: `opencode/e2e-banda-5` · **Worktrees**: nenhum
