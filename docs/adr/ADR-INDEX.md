@@ -93,4 +93,6 @@ Status: Proposto → Aceito | Rejeitado | Descontinuado | Substituído. **O acei
 
 | ADR-0064 | Pipeline de release manual no GitHub Actions (R5/E-014 P1) | **ACEITA** pelo dono em 2026-12-22 (runners **GitHub-hosted**, nunca locais; `workflow_dispatch` para Android, iOS, macOS, Windows e Linux) — `.github/workflows/release.yml` com validação de tag na `main` e versão nos três manifestos, matriz estrita, rascunho de Release + `.sha256`, build/empacotamento por plataforma, sem assinatura de loja nesta fase (P2/E-011); `scripts/release/` + `apps/kentron_app/linux/`; detalhe em [E-014](../epics/E-014-rede-global-e-lojas.md) | 2026-12-22 | kentron-music |
 
-**Próximo número livre**: ADR-0065.
+| ADR-0065 | Assinatura do instalador Windows pelo SignPath Foundation (R5/E-014 P2) | **ACEITA** pelo dono em 2026-12-22 (*"Sobre o Windows, vamos prosseguir"*) — fluxo gratuito para OSS: política pública `docs/code-signing-policy.md`, `actions/upload-artifact` temporário + `signpath/github-action-submit-signing-request` v3 fixado por SHA, aprovação manual, `Get-AuthenticodeSignature` obrigatório e `SIGNPATH_ENABLED` explícito; certificado em nome da SignPath Foundation; Apple e lojas fora desta fase; Android assina por secrets `ANDROID_*` com APK+AAB | 2026-12-22 | kentron-music |
+
+**Próximo número livre**: ADR-0066.

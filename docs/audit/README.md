@@ -31,6 +31,8 @@ desse escopo; o antigo `docs/security-audit/` fica como ponteiro para cá.
 
 `2026-12-22-pipeline-de-release-manual.pdf` (R5/E-014 P1 — workflow `workflow_dispatch` em runners GitHub-hosted para Android, iOS, macOS, Windows e Linux; 0 achados; validação de tag/versão/matriz, permissões mínimas, actions por SHA, rascunho de Release e artefatos sem assinatura declarados nas notas; executado em 2026-12-22 com 5 artefatos + `.sha256` conferidos no rascunho `v0.1.0-alpha.1`; P2 de assinatura e P3 de lojas ficam com o dono).
 
+`2026-12-22-assinatura-android-e-signpath.pdf` (R5/E-014 P2 — assinatura Android por secrets e Windows pelo SignPath Foundation; 0 achados; keystore temporário chmod 600 com trap/unset, Gradle fail-loud e APK+AAB verificados; artifact temporário SignPath, action v3 por SHA, `actions: read`, `SIGNPATH_ENABLED` explícito, aprovação manual e `Get-AuthenticodeSignature` obrigatório; pendente só de secrets Android e aplicação/aprovação do dono).
+
 O **gate** `tools/auditoria_seguranca.py` roda no `ci-local.sh` e no `pre-push` (`gate_seguranca`); com
 `--entrega` ele exige que o relatório exista.
 

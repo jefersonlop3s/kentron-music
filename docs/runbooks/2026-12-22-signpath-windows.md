@@ -1,0 +1,95 @@
+# Runbook — SignPath Foundation (assinatura Windows, E-014 P2)
+
+**Objetivo:** obter certificado de assinatura gratuito para o instalador Windows no **SignPath Foundation** (projeto open source) e ativar a assinatura no workflow manual. A decisão está na [ADR-0065](../adr/0065-assinatura-windows-via-signpath-foundation.md); a política pública está em [`docs/code-signing-policy.md`](../code-signing-policy.md) e referenciada no [README](../../README.md#code-signing-policy) e nas notas de release.
+
+**Custo:** zero para projetos aprovados. O certificado é emitido para a **SignPath Foundation**, então o Windows mostrará “SignPath Foundation” como publicador — não “Kentron”/pessoa física. A aprovação é discricionária e cada release exige aprovação manual de um approver antes de assinar.
+
+## Antes de aplicar (checklist do dono)
+
+- [ ] O repositório é público e o projeto está sob licença OSI aprovada sem dual-licensing comercial (aqui: Apache-2.0).
+- [ ] Existe uma **release pública** na forma que será assinada. O rascunho `v0.1.0-alpha.1` ainda não é público; a condição “Released” do SignPath pede uma release publicada. Decidir quando publicar o alpha (o dono aprova a publicação; o workflow só cria rascunho).
+- [ ] O `main` está protegido contra force-push/deleção e o mantenedor tem MFA no GitHub.
+- [ ] `docs/code-signing-policy.md` está publicado no `main`, com a frase obrigatória, papéis, processo e privacidade; README e notas de release apontam para ele (já feito no código).
+- [ ] Os binários só são construídos em GitHub Actions (`windows-latest`, GitHub-hosted) a partir da tag; nenhum instalador local é enviado.
+
+## 1. Aplicar no SignPath Foundation
+
+Aplicar em <https://signpath.org/apply> (o dono preenche e envia; não envolve segredos). Respostas sugeridas:
+
+| Campo | Resposta |
+|---|---|
+| Projeto | Kentron Music Hub |
+| Repositório | `https://github.com/jefersonlop3s/kentron-music` |
+| Homepage / download | `https://github.com/jefersonlop3s/kentron-music` e `https://github.com/jefersonlop3s/kentron-music/releases` |
+| Licença | Apache-2.0 (OSI); dependências em `THIRD_PARTY_NOTICES.md`/`Cargo.lock`/`pubspec.lock` |
+| Descrição | Aplicativo local-first em Rust/Flutter para bandas: cifras, setlist, agenda e palco conectado em LAN; o instalador Windows é construído no GitHub Actions. |
+| Sistema de build | GitHub Actions, `.github/workflows/release.yml`, runners GitHub-hosted |
+| Artefato a assinar | instalador Inno Setup x64 (`KentronSetup.exe` → `Kentron-v<versão>-windows-x64-setup.exe`) |
+| Política de assinatura | `https://github.com/jefersonlop3s/kentron-music/blob/main/docs/code-signing-policy.md` |
+| Privacidade | declaração em `docs/code-signing-policy.md#privacidade` (o app não envia dados ao desenvolvedor) |
+| Papéis/equipe | `@jefersonlop3s` é committer, reviewer e approver |
+| Maturidade | alpha inicial (`v0.1.0-alpha.1`), releases no GitHub |
+
+## 2. Depois da aprovação: configurar o SignPath
+
+1. Entrar em <https://app.signpath.io> (habilitar MFA), vincular o **Trusted Build System GitHub.com** e instalar o **SignPath GitHub App** no repositório quando solicitado (o connector verifica que o artefato saiu deste workflow).
+2. Criar/confirmar o projeto com slug (ex.: `kentron-music`) e o repositório.
+3. **Artifact configuration** (o artefato enviado por `actions/upload-artifact` é um ZIP com `KentronSetup.exe` na raiz):
+
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <zip-file>
+    <pe-file path="KentronSetup.exe">
+      <authenticode-sign/>
+    </pe-file>
+  </zip-file>
+</artifact-configuration>
+```
+
+   O nome/versão do produto no PE vêm de `apps/kentron_app/windows/installer/kentron.iss` (`VersionInfoProductName=Kentron Music Hub`, `VersionInfoProductVersion={#AppVersion}`). Se o SignPath pedir restrição de metadados, configurar `<pe-file>` com `<product-name>Kentron Music Hub</product-name>` e a versão correspondente.
+4. **Signing policy:** slug `release-signing`, certificado do SignPath Foundation, approver `@jefersonlop3s`, limitado à `main`/tags `v*`; manter a proteção de branch.
+5. **CI user:** criar usuário com papel *Submitter* no projeto e gerar o API token (copiar uma vez direto para o secret do GitHub; nunca para arquivo/log).
+
+## 3. Configurar o repositório GitHub
+
+Em **Settings → Secrets and variables → Actions**:
+
+| Tipo | Nome | Valor |
+|---|---|---|
+| Variable | `SIGNPATH_ENABLED` | `false` até a aprovação; depois `true` |
+| Variable | `SIGNPATH_ORGANIZATION_ID` | Organization ID do SignPath (GUID) |
+| Variable | `SIGNPATH_PROJECT_SLUG` | slug do projeto no SignPath |
+| Variable | `SIGNPATH_SIGNING_POLICY_SLUG` | `release-signing` |
+| Secret | `SIGNPATH_API_TOKEN` | token do CI user (submissor) |
+
+A variável `SIGNPATH_ENABLED` é a chave explícita: ausente/`false` mantém o instalador **sem assinatura** e as notas do rascunho dizem isso; `true` liga o caminho assinado e **falha alto** se faltar alguma variável/secret. Qualquer outro valor reprova no job de plano. O job de build recebe `actions: read` para o SignPath ler o artefato do próprio workflow; o token do GitHub é o `GITHUB_TOKEN` de curta duração.
+
+## 4. Executar e aprovar
+
+```bash
+gh workflow run release.yml -f tag=v0.1.0-alpha.2 -f platforms=windows
+```
+
+1. O job `Windows` compila o instalador unsigned, envia `windows-installer-unsigned` (retenção 1 dia) e submete o pedido ao SignPath.
+2. Abra o link do pedido que aparece no resumo do job (ou `app.signpath.io`) e clique **Approve** dentro do tempo limite de espera do action (55 min configurado).
+3. O action devolve `KentronSetup.exe` assinado em `dist-signpath`; o workflow confere `Get-AuthenticodeSignature` (`Status == Valid`), renomeia para `Kentron-v<versão>-windows-x64-setup.exe`, gera `.sha256` em LF e publica no rascunho do Release.
+4. Se a assinatura não ficar `Valid`, o job falha e nada assinado é publicado no Release.
+
+## 5. Verificação e manutenção
+
+```powershell
+# no Windows, depois de baixar o instalador do rascunho/release:
+Get-AuthenticodeSignature .\Kentron-v0.1.0-alpha.2-windows-x64-setup.exe | Format-List Status, SignerCertificate
+```
+
+- O status precisa ser `Valid`; o assunto deve citar **SignPath Foundation** (publicador do certificado).
+- O anti-malware/SmartScreen pode levar tempo para construir reputação mesmo com OV; isso é esperado.
+- Depois da primeira release assinada, atualizar o estado em `docs/code-signing-policy.md` e remover “pendente” do README/seção de download; rotacionar o token do CI user se houver suspeita.
+- O artefato temporário do GitHub Actions expira em 1 dia; o instalador assinado que importa fica no Release (não usar `upload-artifact` como armazenamento de release).
+
+## Alternativas e limites
+
+- **Sem aprovação do SignPath**, o instalador direto continua sem Authenticode; certificados OV/EV e Azure Artifact Signing são pagos. A **Microsoft Store** (conta individual gratuita desde 2025, sujeita a verificação) re-assina pacotes MSIX da Store, mas não assina o instalador `.exe` baixado do GitHub; fica como canal alternativo futuro, não como substituto direto.
+- O SignPath não assina macOS/iOS; a decisão do dono é manter essas releases sem assinatura por ora (bypass consciente no macOS; iOS mantido para quando houver conta Apple paga).
+- Se o projeto deixar de ser open source/não comercial ou mudar de licença, a elegibilidade ao SignPath Foundation precisa ser reavaliada.

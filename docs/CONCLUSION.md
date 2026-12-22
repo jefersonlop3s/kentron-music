@@ -1,5 +1,17 @@
 # Conclusões · Kentron Music Hub
 
+## R5 / E-014 P2 — assinatura Android por secrets e Windows pelo SignPath Foundation (2026-12-22)
+
+**Status:** 🟡 **em andamento**; código, política e runbooks prontos; faltam os secrets Android no repositório, a aplicação/aprovação no SignPath Foundation e a publicação de uma release que cumpra a condição “Released”.
+
+**Decisões do dono.** Apple/notarização fica adiada: não envolver a igreja/assembleia até valer a pena pagar Apple Developer Program; Mac alpha mantém releases no GitHub com bypass consciente do Gatekeeper e iOS mantém o build sem assinatura para não haver dores quando a conta Apple existir. Android terá os mesmos valores de secrets da org criados especificamente neste repositório. Windows segue pelo **SignPath Foundation** ([ADR-0065](adr/0065-assinatura-windows-via-signpath-foundation.md)).
+
+**Android.** `build.gradle.kts` lê a assinatura de release do ambiente; parcial ou ausente falha alto (release sem as quatro variáveis), e `KENTRON_ANDROID_ALLOW_DEBUG_SIGNING=1` é só teste local explícito. O workflow mapeia `ANDROID_KEYSTORE_BASE64`/`ANDROID_KEYSTORE_PASSWORD`/`ANDROID_KEY_ALIAS`/`ANDROID_KEY_PASSWORD`, decodifica o keystore para `$RUNNER_TEMP` com `chmod 600` e `trap` de limpeza, retira os secrets do ambiente e gera **APK + AAB** assinados, verificados por `apksigner`/`jarsigner`; `scripts/build-android-appbundle.sh` novo; runbook `runbooks/assinar-release-android.md` atualizado. **Falta:** criar os quatro repo secrets; a próxima execução de `platforms=android` substitui o APK debug do rascunho por APK+AAB assinados.
+
+**Windows — SignPath Foundation.** `docs/code-signing-policy.md` (frase obrigatória, papéis `@jefersonlop3s`, build e privacidade) + link no README; `kentron.iss` com `VersionInfoCompany/Description/ProductName/ProductVersion`; workflow com artefato temporário `windows-installer-unsigned` (1 dia), `signpath/github-action-submit-signing-request@v3` fixado por SHA, `actions: read` no job, aprovação manual (espera 3300 s), `Get-AuthenticodeSignature` `Valid` antes de publicar e `.sha256` LF. A variável `SIGNPATH_ENABLED` é obrigatória e explícita (`true`/`false`; ausente = `false`; outro valor reprova); com `true`, faltar `SIGNPATH_API_TOKEN`, `SIGNPATH_ORGANIZATION_ID`, `SIGNPATH_PROJECT_SLUG` ou `SIGNPATH_SIGNING_POLICY_SLUG` reprova o build. **Falta:** o dono publicar uma release pública (o rascunho não cumpre “Released”), aplicar em signpath.org/apply, instalar o SignPath GitHub App, configurar a artifact configuration e as vars/secrets, aprovar o primeiro pedido e atualizar o status da política.
+
+**Provas.** `actionlint` verde; `scripts/gate-apk-debug.sh` verde (Gradle compila); release Android sem variáveis falha com a mensagem esperada; com keystore temporário local, `scripts/build-android-apk.sh` e `scripts/build-android-appbundle.sh` geraram APK de 57 MB e AAB de 51 MB assinados, conferidos por `apksigner verify` e `jarsigner -verify`; `tools/verificar_versao.py`, `auditoria_seguranca.py --entrega` e refs/ADR verdes. **Limites:** os secrets Android ainda não existem no repositório e o SignPath não foi aplicado/aprovado; a rota Windows assinada só será exercitada no primeiro dispatch com `SIGNPATH_ENABLED=true`; até lá o instalador continua sem Authenticode (o workflow declara isso nas notas).
+
 ## R5 / E-014 P1 — pipeline de release manual no GitHub Actions (2026-12-22)
 
 **Status:** 🟢 **P1 entregue e validado no GitHub Actions em 2026-12-22**; assinatura/notarização (P2), lojas (P3) e índice global (P4) seguem abertos.

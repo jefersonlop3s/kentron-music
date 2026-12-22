@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 # Constrói o APK de release com os ABIs suportados.
 #
+# Assinatura: o Gradle lê KENTRON_ANDROID_KEYSTORE_FILE/PASSWORD/ALIAS/KEY_PASSWORD
+# do ambiente (o workflow decodifica os secrets em $RUNNER_TEMP). Sem eles o
+# release falha alto; KENTRON_ANDROID_ALLOW_DEBUG_SIGNING=1 é só para teste local.
+#
 # **Por que a lista é explícita:** o Flutter, sem `--target-platform`, pede
 # armv7 + arm64 + x64; o ONNX Runtime (`ort-sys`) não publica binário para
 # armv7 e o build aborta (medido em 2026-12-06). O app é arm64 (aparelho) e

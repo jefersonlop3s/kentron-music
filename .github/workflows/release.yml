@@ -99,8 +99,13 @@ jobs:
           VERSION: ${{ steps.versao.outputs.version }}
           COMMIT: ${{ steps.versao.outputs.commit }}
           PLATAFORMAS: ${{ steps.matriz.outputs.platforms }}
+          SIGNPATH_ENABLED: ${{ vars.SIGNPATH_ENABLED }}
         run: |
           set -euo pipefail
+          if [ -n "${SIGNPATH_ENABLED:-}" ] && [ "$SIGNPATH_ENABLED" != "true" ] && [ "$SIGNPATH_ENABLED" != "false" ]; then
+            echo "::error::SIGNPATH_ENABLED deve ser 'true' ou 'false' (recebido: $SIGNPATH_ENABLED)"
+            exit 1
+          fi
           {
             printf '# Kentron Music Hub %s\n\n' "$TAG"
             printf 'Build manual disparado por workflow_dispatch em runners GitHub-hosted.\n\n'
@@ -108,12 +113,17 @@ jobs:
             printf -- '- **Commit da tag:** %s\n' "$COMMIT"
             printf -- '- **Plataformas solicitadas:** %s\n\n' "$PLATAFORMAS"
             printf '## Artefatos\n\n'
-            printf -- '- **android:** APK release-mode arm64-v8a (scripts/build-android-apk.sh). Enquanto a assinatura de upload não está configurada, o Gradle ainda assina com a chave de debug (E-014 P2 / E-011).\n'
+            printf -- '- **android:** APK arm64-v8a e AAB (Google Play) assinados com a upload key do repositório (secrets ANDROID_*); o job falha alto se algum segredo faltar.\n'
             printf -- '- **ios:** Runner.app em .zip, construído com --no-codesign (sem IPA assinado/TestFlight; E-014 P2).\n'
             printf -- '- **macos:** .dmg arm64 ad-hoc (sem Developer ID/notarização; E-014 P2).\n'
-            printf -- '- **windows:** instalador Inno Setup x64 sem Authenticode (E-014 P2).\n'
+            if [ "${SIGNPATH_ENABLED:-}" = "true" ]; then
+              printf -- '- **windows:** instalador Inno Setup x64 assinado via SignPath.io (certificado SignPath Foundation); a assinatura exige aprovação manual no SignPath antes do upload.\n'
+            else
+              printf -- '- **windows:** instalador Inno Setup x64 sem Authenticode (SIGNPATH_ENABLED desligado; E-014 P2).\n'
+            fi
             printf -- '- **linux:** bundle x64 em .tar.gz (requer GTK 3 e libsecret no sistema).\n\n'
             printf 'Cada artefato sobe com um .sha256 ao lado.\n\n'
+            printf '**Code signing policy:** https://github.com/jefersonlop3s/kentron-music/blob/main/docs/code-signing-policy.md\n\n'
             printf '> **Rascunho:** o dono revisa e publica. Nada é enviado a loja (Google Play/App Store/F-Droid) por este workflow; assinatura/notarização dependem das credenciais do dono (E-014 P2).\n'
           } > "$RUNNER_TEMP/notas.md"
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq '.isDraft' > "$RUNNER_TEMP/rascunho.txt" 2>/dev/null; then
@@ -136,6 +146,7 @@ jobs:
     needs: plan
     permissions:
       contents: write
+      actions: read
     strategy:
       fail-fast: false
       matrix:
@@ -197,11 +208,22 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: 'Android: SDK/NDK e APK arm64'
+      - name: 'Android: SDK/NDK, APK e AAB assinados'
         if: matrix.platform == 'android'
         shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
+          for nome in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [ -z "${!nome:-}" ]; then
+              echo "::error::secret $nome ausente no repositório — crie os secrets da upload key (nunca em arquivo)"
+              exit 1
+            fi
+          done
           sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
           if [ -z "$sdk" ]; then
             echo "::error::ANDROID_HOME/ANDROID_SDK_ROOT ausente no runner"
@@ -218,15 +240,39 @@ jobs:
           { yes || true; } | "$sdkmanager" --licenses >/dev/null
           "$sdkmanager" --install "ndk;28.2.13676358" "platforms;android-36" "build-tools;36.0.0" >/dev/null
           flutter config --jdk-dir "$JAVA_HOME" >/dev/null
+          keystore="$RUNNER_TEMP/kentron-android-upload.jks"
+          trap 'rm -f "$keystore"' EXIT
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '\r\n' | base64 -d > "$keystore"
+          chmod 600 "$keystore"
+          export KENTRON_ANDROID_KEYSTORE_FILE="$keystore"
+          export KENTRON_ANDROID_KEYSTORE_PASSWORD="$ANDROID_KEYSTORE_PASSWORD"
+          export KENTRON_ANDROID_KEY_ALIAS="$ANDROID_KEY_ALIAS"
+          export KENTRON_ANDROID_KEY_PASSWORD="$ANDROID_KEY_PASSWORD"
+          unset ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD
           bash scripts/build-android-apk.sh
           apk="apps/kentron_app/build/app/outputs/flutter-apk/app-release.apk"
           if [ ! -s "$apk" ]; then
-            echo "::error::o build Android terminou sem $apk"
+            echo "::error::o build Android terminou sem $apk (APK não assinado?)"
             exit 1
           fi
+          apksigner="$sdk/build-tools/36.0.0/apksigner"
+          if [ ! -x "$apksigner" ]; then
+            echo "::error::apksigner não encontrado em $apksigner"
+            exit 1
+          fi
+          "$apksigner" verify "$apk"
+          bash scripts/build-android-appbundle.sh
+          aab="apps/kentron_app/build/app/outputs/bundle/release/app-release.aab"
+          if [ ! -s "$aab" ]; then
+            echo "::error::o build Android terminou sem $aab (AAB não assinado?)"
+            exit 1
+          fi
+          "$JAVA_HOME/bin/jarsigner" -verify "$aab" >/dev/null
           mkdir -p dist
           cp "$apk" "dist/Kentron-${TAG}-android.apk"
+          cp "$aab" "dist/Kentron-${TAG}-android.aab"
           (cd dist && sha256sum "Kentron-${TAG}-android.apk" > "Kentron-${TAG}-android.apk.sha256")
+          (cd dist && sha256sum "Kentron-${TAG}-android.aab" > "Kentron-${TAG}-android.aab.sha256")
 
       - name: 'iOS: Runner.app sem assinatura (.zip)'
         if: matrix.platform == 'ios'
@@ -290,6 +336,89 @@ jobs:
           # LF (sem CRLF) para o .sha256 funcionar também fora do Windows; UTF-8 sem BOM.
           $linha = "$hash  $(Split-Path -Leaf $destino)`n"
           [System.IO.File]::WriteAllText("$destino.sha256", $linha, [System.Text.UTF8Encoding]::new($false))
+
+      - name: 'Windows: validar configuração do SignPath'
+        if: matrix.platform == 'windows' && vars.SIGNPATH_ENABLED == 'true'
+        shell: pwsh
+        env:
+          SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
+          SIGNPATH_ORGANIZATION_ID: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          SIGNPATH_PROJECT_SLUG: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          SIGNPATH_SIGNING_POLICY_SLUG: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $faltando = @()
+          foreach ($nome in @('SIGNPATH_API_TOKEN', 'SIGNPATH_ORGANIZATION_ID', 'SIGNPATH_PROJECT_SLUG', 'SIGNPATH_SIGNING_POLICY_SLUG')) {
+            if ([string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($nome))) { $faltando += $nome }
+          }
+          if ($faltando.Count -gt 0) {
+            throw "SIGNPATH_ENABLED=true mas falta configurar: $($faltando -join ', '). Crie os secrets/vars do repositório (nunca valores em arquivo)."
+          }
+
+      - name: 'Windows: separar instalador sem assinatura para o SignPath'
+        if: matrix.platform == 'windows' && vars.SIGNPATH_ENABLED == 'true'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $raiz = $env:GITHUB_WORKSPACE
+          $dist = Join-Path $raiz 'dist'
+          $semAssinatura = Join-Path $raiz 'unsigned'
+          New-Item -ItemType Directory -Force -Path $semAssinatura | Out-Null
+          $origem = Join-Path $dist "Kentron-$env:TAG-windows-x64-setup.exe"
+          if (!(Test-Path -LiteralPath $origem)) { throw "instalador sem assinatura ausente: $origem" }
+          Copy-Item -LiteralPath $origem -Destination (Join-Path $semAssinatura 'KentronSetup.exe') -Force
+          Remove-Item -LiteralPath $origem -Force
+          Remove-Item -LiteralPath "$origem.sha256" -Force -ErrorAction SilentlyContinue
+
+      - name: 'Windows: upload do artefato para o SignPath'
+        id: upload-unsigned-windows
+        if: matrix.platform == 'windows' && vars.SIGNPATH_ENABLED == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: windows-installer-unsigned
+          path: unsigned/KentronSetup.exe
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: 'Windows: assinar instalador no SignPath Foundation'
+        id: signpath
+        if: matrix.platform == 'windows' && vars.SIGNPATH_ENABLED == 'true'
+        uses: signpath/github-action-submit-signing-request@f6fab66967157cd0cb21458b70a4dcf0d0c273eb # v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          github-artifact-id: ${{ steps.upload-unsigned-windows.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: '3300'
+          output-artifact-directory: dist-signpath
+
+      - name: 'Windows: verificar assinatura e preparar o instalador assinado'
+        if: matrix.platform == 'windows' && vars.SIGNPATH_ENABLED == 'true'
+        shell: pwsh
+        env:
+          SIGNPATH_REQUEST_URL: ${{ steps.signpath.outputs.signing-request-web-url }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $candidato = Get-ChildItem -Path 'dist-signpath' -Recurse -Filter 'KentronSetup.exe' | Select-Object -First 1
+          if (-not $candidato) { throw 'SignPath não devolveu KentronSetup.exe em dist-signpath' }
+          $assinatura = Get-AuthenticodeSignature -LiteralPath $candidato.FullName
+          if ($assinatura.Status -ne 'Valid') {
+            throw "Assinatura inválida no instalador devolvido pelo SignPath: $($assinatura.Status) — $($assinatura.StatusMessage)"
+          }
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          $destino = Join-Path 'dist' "Kentron-$env:TAG-windows-x64-setup.exe"
+          Copy-Item -LiteralPath $candidato.FullName -Destination $destino -Force
+          $hash = (Get-FileHash -LiteralPath $destino -Algorithm SHA256).Hash.ToLowerInvariant()
+          $linha = "$hash  $(Split-Path -Leaf $destino)`n"
+          [System.IO.File]::WriteAllText("$destino.sha256", $linha, [System.Text.UTF8Encoding]::new($false))
+          @(
+            '### Windows — instalador assinado',
+            '',
+            "- SignPath: $env:SIGNPATH_REQUEST_URL",
+            "- Assinante: $($assinatura.SignerCertificate.Subject)"
+          ) | Add-Content -Path $env:GITHUB_STEP_SUMMARY -Encoding utf8
 
       - name: 'Linux: dependências, build e bundle x64 (.tar.gz)'
         if: matrix.platform == 'linux'
