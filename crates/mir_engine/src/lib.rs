@@ -164,6 +164,36 @@ fn energia_do_trecho(banda: &[f32], mediana: f32, fps: f32, inicio_s: f32, fim_s
     banda[inicio..fim].iter().sum::<f32>() / (fim - inicio) as f32 / mediana
 }
 
+/// Aplica a **inversão medida** ao nome do acorde e ao avançado (`C` + baixo
+/// firme em E → `C/E`), com a grafia do tom quando há uma. A cifra lê
+/// `ChordSegment::acorde`; sem isto a barra existia só em `BaixoSegment::cifra`
+/// e não chegava ao músico. Só age quando o baixo é firme (`>= CONFIANCA_MINIMA`).
+fn aplicar_inversoes(
+    chords: &mut [chords::ChordSegment],
+    baixo_trechos: &[report::BaixoSegment],
+    grafia: Option<chords::Grafia>,
+) {
+    let grafia = grafia.unwrap_or_default();
+    for segmento in baixo_trechos {
+        if segmento.confianca < baixo::CONFIANCA_MINIMA {
+            continue;
+        }
+        if let Some(trecho) = chords
+            .iter_mut()
+            .find(|t| (t.inicio_s - segmento.inicio_s).abs() < 1e-3)
+        {
+            trecho.acorde = chords::nome_com_baixo(
+                trecho.tonica,
+                trecho.qualidade_simplificada,
+                segmento.midi,
+                grafia,
+            );
+            trecho.acorde_avancado =
+                chords::nome_com_baixo(trecho.tonica, trecho.qualidade, segmento.midi, grafia);
+        }
+    }
+}
+
 /// Corta trechos de acorde onde não há suporte harmônico no grave (solo/
 /// breakdown) — o relógio continua; o acorde abstém (ADR-0042).
 ///
@@ -588,13 +618,13 @@ pub fn analyze_com_com_audio(
     // **Grafia pelo tom** (dono, 2026-12-04): em B a terça é `F#`, não `Gb`; em Bb
     // é `Eb`, não `D#`. A escala do tom manda na fundamental e na barra — sem
     // isso sairia `Gbm/C#`, mistura pior que o erro.
-    if let Some(tom) = fundida.as_ref() {
-        let grafia = chords::Grafia {
-            tom: tom.tom.tonica,
-            menor: tom.tom.menor,
-            pratica: true,
-            acidentes: opts.acidentes,
-        };
+    let grafia_do_tom = fundida.as_ref().map(|tom| chords::Grafia {
+        tom: tom.tom.tonica,
+        menor: tom.tom.menor,
+        pratica: true,
+        acidentes: opts.acidentes,
+    });
+    if let Some(grafia) = grafia_do_tom {
         for trecho in &mut chords {
             trecho.acorde = chords::nome_com(trecho.tonica, trecho.qualidade_simplificada, grafia);
             trecho.acorde_avancado = chords::nome_com(trecho.tonica, trecho.qualidade, grafia);
@@ -618,6 +648,7 @@ pub fn analyze_com_com_audio(
             }
         }
     }
+    aplicar_inversoes(&mut chords, &baixo_trechos, grafia_do_tom);
     // Estrutura em **graus** (ADR-0030): cada acorde ganha o grau no tom fundido
     // e a marca de diatônico × empréstimo. A grafia absoluta passa a ser
     // derivada — transpor vira troca de tom, não reanálise.
@@ -805,5 +836,50 @@ mod tests {
                 .any(|a| a.inicio_s <= 1.5 && a.fim_s >= 2.5),
             "o solo tem de virar abstenção explícita: {abstencoes:?}"
         );
+    }
+
+    #[test]
+    fn a_inversao_firme_entra_no_nome_do_acorde_da_cifra() {
+        let mut acorde = trecho_simples(0.0, 2.0);
+        acorde.tonica = 0;
+        acorde.qualidade = chords::Qualidade::Maior;
+        acorde.qualidade_simplificada = chords::Qualidade::Maior;
+        acorde.acorde = "C".into();
+        acorde.acorde_avancado = "C".into();
+        let mut chords_vec = vec![acorde];
+        let segmento = report::BaixoSegment {
+            inicio_s: 0.0,
+            fim_s: 2.0,
+            midi: 40, // E2: terça de C
+            nota: "E2".into(),
+            confianca: 0.9,
+            cifra: Some("C/E".into()),
+            energia: 1.0,
+            tonalidade: 0.8,
+        };
+        aplicar_inversoes(&mut chords_vec, &[segmento], None);
+        assert_eq!(chords_vec[0].acorde, "C/E");
+        assert_eq!(chords_vec[0].acorde_avancado, "C/E");
+
+        // Baixo fraco não vira barra.
+        let mut acorde = trecho_simples(0.0, 2.0);
+        acorde.tonica = 0;
+        acorde.qualidade = chords::Qualidade::Maior;
+        acorde.qualidade_simplificada = chords::Qualidade::Maior;
+        acorde.acorde = "C".into();
+        acorde.acorde_avancado = "C".into();
+        let mut chords_vec = vec![acorde];
+        let fraco = report::BaixoSegment {
+            inicio_s: 0.0,
+            fim_s: 2.0,
+            midi: 40,
+            nota: "E2".into(),
+            confianca: 0.1,
+            cifra: None,
+            energia: 1.0,
+            tonalidade: 0.1,
+        };
+        aplicar_inversoes(&mut chords_vec, &[fraco], None);
+        assert_eq!(chords_vec[0].acorde, "C");
     }
 }

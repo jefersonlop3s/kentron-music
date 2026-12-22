@@ -178,6 +178,20 @@ pub fn com_baixo_com(
     ))
 }
 
+/// O nome do acorde com a barra do baixo quando ela informa (`C/E`, `D/F#`),
+/// caindo no nome sem barra quando o baixo é a fundamental ou não pertence ao
+/// acorde. É o que a cifra e o relatório usam para mostrar a inversão medida.
+#[must_use]
+pub fn nome_com_baixo(
+    tonica: usize,
+    qualidade: Qualidade,
+    baixo_midi: u8,
+    grafia: Grafia,
+) -> String {
+    com_baixo_com(tonica, qualidade, baixo_midi, grafia)
+        .unwrap_or_else(|| nome_com(tonica, qualidade, grafia))
+}
+
 const QUALIDADES: [Qualidade; 11] = [
     Qualidade::Maior,
     Qualidade::Menor,
@@ -1633,18 +1647,19 @@ pub const MINIMO_DE_QUADROS: usize = 3;
 /// `Report.melodia[].terca_confirmada` usa para confirmar a terça do croma.
 pub const FRACAO_DA_TERCA: f32 = 0.2;
 
-/// Promove `5` para maior/menor quando a melodia canta a terça.
+/// Promove `5`/`sus` para maior/menor quando a melodia canta a terça e resolve
+/// a **terça já decidida** pelo croma quando a melodia mostra o lado oposto
+/// (`Am` lido como A maior, E-009 H2).
 ///
-/// Só toca em `Potencia`: qualidade já decidida não é sobrescrita. É o mesmo
-/// princípio do `com_terca` — na dúvida, dizer menos. Se a melodia errar, o
-/// custo é um `5` que continua `5`, não um acorde que vira o oposto.
-/// Promove a maior/menor o acorde **sem terça** quando a melodia traz a terça.
-///
-/// Vale para `5` (potência), `sus4` e `sus2`: são os três casos em que o croma
-/// perdeu a terça e o nome ficou sem qualidade. Medido em `Me Derramar`
-/// (2026-11-22): o motor dizia `G5` e `Gsus2` onde é `G9` — e a melodia tocava
-/// **B (a terça)** e **A (a nona)** no mesmo trecho. A terça vem da melodia; é a
-/// mesma tese do bloco 3 da ADR-0014, aplicada a quem não é potência pura.
+/// A primeira parte é a regra histórica (2026-11-22): só toca em `5`/`sus4`/
+/// `sus2`, que perderam a terça no croma. A segunda fecha o defeito medido na
+/// ADR-0014: o 5º harmônico da fundamental coincide com a terça maior (5/4), e
+/// o template maior vence por construção; a melodia, que é outra testemunha,
+/// desempata o **modo** quando canta a terça menor (ou a maior no acorde
+/// menor) com a mesma fração mínima [`FRACAO_DA_TERCA`]. Só troca a família
+/// equivalente (`Maior ↔ Menor`, `Sete ↔ MenorSete`, `Nona ↔ MenorNona`): não
+/// inventa sétima maior/menor que a qualidade não tinha, e sem terça na
+/// melodia não mexe em nada.
 fn com_a_melodia(
     tonica: usize,
     qualidade: Qualidade,
@@ -1652,24 +1667,42 @@ fn com_a_melodia(
     fim_s: f32,
     melodia: &Melodia,
 ) -> Qualidade {
-    if !matches!(
-        qualidade,
-        Qualidade::Potencia | Qualidade::SusQuatro | Qualidade::SusDois
-    ) {
-        return qualidade;
-    }
     let com_f0 = melodia.quadros_com_f0(inicio_s, fim_s);
     if com_f0 < MINIMO_DE_QUADROS {
         return qualidade;
     }
     let contagem = melodia.contagem(inicio_s, fim_s);
-    let maior = contagem[(tonica + 4) % 12];
-    let menor = contagem[(tonica + 3) % 12];
+    let maior = contagem[(tonica + 4) % 12] as f32;
+    let menor = contagem[(tonica + 3) % 12] as f32;
     let limite = FRACAO_DA_TERCA * com_f0 as f32;
-    if maior as f32 >= limite && maior > menor {
-        Qualidade::Maior
-    } else if menor as f32 >= limite && menor > maior {
-        Qualidade::Menor
+    let canta_maior = maior >= limite && maior > menor;
+    let canta_menor = menor >= limite && menor > maior;
+    if matches!(
+        qualidade,
+        Qualidade::Potencia | Qualidade::SusQuatro | Qualidade::SusDois
+    ) {
+        return if canta_maior {
+            Qualidade::Maior
+        } else if canta_menor {
+            Qualidade::Menor
+        } else {
+            qualidade
+        };
+    }
+    if canta_menor {
+        match qualidade {
+            Qualidade::Maior => Qualidade::Menor,
+            Qualidade::Sete => Qualidade::MenorSete,
+            Qualidade::Nona => Qualidade::MenorNona,
+            outra => outra,
+        }
+    } else if canta_maior {
+        match qualidade {
+            Qualidade::Menor => Qualidade::Maior,
+            Qualidade::MenorSete => Qualidade::Sete,
+            Qualidade::MenorNona => Qualidade::Nona,
+            outra => outra,
+        }
     } else {
         qualidade
     }
@@ -1942,6 +1975,71 @@ mod tests {
             Qualidade::Potencia,
             "sem terça o motor não inventa qualidade"
         );
+    }
+
+    #[test]
+    fn a_melodia_desfaz_am_lido_como_a_maior() {
+        // Croma de A maior (A C# E): o template maior vence. A melodia canta o
+        // C natural (terça menor) em 25% dos quadros com F0 — é o `Am` do trecho
+        // modulado, que o croma sozinho lia como A.
+        let mut quadros = Vec::new();
+        for _ in 0..30 {
+            let mut q = [0.0f32; 12];
+            q[9] = 1.0; // A
+            q[1] = 0.8; // C# (terça maior, reforçada pelo 5º harmônico)
+            q[4] = 0.7; // E
+            quadros.push(q);
+        }
+        let croma = crate::spectrum::Chroma { quadros, fps: 10.0 };
+        let mut classes = vec![Some(9usize); 12]; // A
+        classes.extend(vec![Some(4usize); 6]); // E
+        classes.extend(vec![Some(0usize); 6]); // C natural (terça menor)
+        let melodia = Melodia { classes, fps: 10.0 };
+        let trechos = super::detect_com_melodia(&croma, Some(&melodia));
+        assert_eq!(trechos.len(), 1, "um trecho só: {trechos:?}");
+        assert_eq!(trechos[0].acorde, "Am");
+        assert_eq!(trechos[0].origem_terca, OrigemDaTerca::Melodia);
+    }
+
+    #[test]
+    fn a_melodia_maior_desfaz_menor_quando_o_croma_ficou_no_menor() {
+        // O inverso: croma de A menor (A C E), melodia canta C# (terça maior).
+        let mut quadros = Vec::new();
+        for _ in 0..30 {
+            let mut q = [0.0f32; 12];
+            q[9] = 1.0;
+            q[0] = 0.8;
+            q[4] = 0.7;
+            quadros.push(q);
+        }
+        let croma = crate::spectrum::Chroma { quadros, fps: 10.0 };
+        let mut classes = vec![Some(9usize); 12];
+        classes.extend(vec![Some(4usize); 6]);
+        classes.extend(vec![Some(1usize); 6]); // C#
+        let melodia = Melodia { classes, fps: 10.0 };
+        let trechos = super::detect_com_melodia(&croma, Some(&melodia));
+        assert_eq!(trechos[0].acorde, "A");
+        assert_eq!(trechos[0].origem_terca, OrigemDaTerca::Melodia);
+    }
+
+    #[test]
+    fn sem_terca_da_melodia_o_modo_do_croma_fica() {
+        // Prova negativa: a melodia só canta fundamental e quinta; não muda A.
+        let mut quadros = Vec::new();
+        for _ in 0..30 {
+            let mut q = [0.0f32; 12];
+            q[9] = 1.0;
+            q[1] = 0.8;
+            q[4] = 0.7;
+            quadros.push(q);
+        }
+        let croma = crate::spectrum::Chroma { quadros, fps: 10.0 };
+        let mut classes = vec![Some(9usize); 12];
+        classes.extend(vec![Some(4usize); 12]);
+        let melodia = Melodia { classes, fps: 10.0 };
+        let trechos = super::detect_com_melodia(&croma, Some(&melodia));
+        assert_eq!(trechos[0].acorde, "A");
+        assert_ne!(trechos[0].origem_terca, OrigemDaTerca::Melodia);
     }
 
     #[test]

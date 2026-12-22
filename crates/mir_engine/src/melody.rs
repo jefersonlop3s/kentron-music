@@ -10,9 +10,11 @@
 //! oitava não muda classe. Isso permite um método simples (soma harmônica sobre
 //! os picos do espectro) sem carregar um rastreador de pitch completo.
 //!
-//! Limite declarado: separar voz de mixagem sem stems é frágil. Por isso o
-//! árbitro que consome isto (em `chords`) **só promove `5`** e nunca sobrescreve
-//! qualidade já decidida — se a melodia errar, o custo é um `5` que continua `5`.
+//! Limite declarado: separar voz de mixagem sem stems é frágil. O árbitro que
+//! consome isto (em `chords`) promove `5`/`sus` a maior/menor e, desde a E-009
+//! H2, desempata o **modo** (`Maior ↔ Menor`, `Sete ↔ MenorSete`, `Nona ↔
+//! MenorNona`) quando a melodia canta a terça oposta com a fração mínima
+//! medida; sem terça na melodia, a qualidade do croma fica como está.
 
 use crate::spectrum::{self, Spectrogram};
 

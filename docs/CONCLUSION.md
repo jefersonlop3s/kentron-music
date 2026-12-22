@@ -1,5 +1,17 @@
 # Conclusões · Kentron Music Hub
 
+## E-009 H2/H1 (parte local): `Am` × A pela melodia, inversão na cifra e medição da abstenção do baixo (2026-12-21)
+
+**Status:** 🟡 **entregue em parte; H1 e o restante de H2 seguem abertos.** Pedido do dono: *"Prossiga com E-009 H2/H1 agora e após com E-006"*.
+
+**Entregue.** (1) **`Am` × A maior:** `chords::com_a_melodia` agora desempata o **modo** já decidido pelo croma quando a melodia canta a terça oposta com a fração mínima `FRACAO_DA_TERCA` (20% dos quadros com F0): `Maior ↔ Menor`, `Sete ↔ MenorSete`, `Nona ↔ MenorNona`; `OrigemDaTerca::Melodia`; sem terça na melodia, o modo do croma fica. (2) **Inversão na cifra:** `aplicar_inversoes` (`lib.rs`) aplica `com_baixo`/`com_baixo_com` a `ChordSegment::acorde`/`acorde_avancado` quando o baixo é firme (`confianca >= 0,40`), com a grafia do tom; a cifra (`sheet::montar`/`acordes_na_grade`), o `para_chordpro`, a ponte e a transposição passam a mostrar `C/E`, `D/F#`, `A/C#`. (3) **Medição da abstenção do baixo (H1):** `tools/bench/medir_abstencao_baixo.py` em 3 faixas locais (Another Bites the Dust, Agnus Dei, Ousado Amor; 535 trechos): **364 firmes (68,0%)**, **171 abstidos (32,0%)**; dos abstidos, **169 (31,6% do total) têm energia >= 0,18 e tonalidade < 0,30**, 2 têm tonalidade >= 0,30 e 0 são sem grave. No mix a tonalidade fica ~0,22–0,28 mesmo com baixo real: o corte de 0,30 não prova bumbo, e a régua de tonalidade sozinha não separa — o próximo discriminador precisa de timbre/camada (stem).
+
+**Medição em 3 faixas:** `Agnus Dei` 205 trechos (17 com barra no acorde), `Ousado Amor` 227 (34), `Another Bites the Dust` 103 (1); nos 12 clipes de `~/Music/kentron-inversoes`, 25/48 trechos com barra no acorde.
+
+**Provas.** `mir_engine` **290 verdes (2 ignorados)** (3 testes novos em `chords`, 1 em `lib`, 1 em `sheet`), `cargo test --workspace` verde, `clippy -D warnings`/`fmt` limpos.
+
+**Segue aberto.** Tensão (`add`/`2`/`4`/`7M`), duração na cifra, cores (F4 parcial já existe na camada avançada), restrição por acorde dos 25,3%, cobertura do baixo no mix (H1) e H3 (gabarito/performance real). A parte local de H2/H1 fica registrada em `PENDING`/`CHANGELOG`/E-009.
+
 ## Várias bandas e corais por músico — ADR-0063 entregue (2026-12-21)
 
 **Status:** 🟢 **entregue e provada localmente; prova em aparelho físico/segundo aparelho fica com o dono.** Decisão do dono: *"Faça o push, ADR aceita.. de prosseguimento"*.

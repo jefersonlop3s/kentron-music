@@ -692,6 +692,11 @@ mod testes_da_grade {
             "Dm7",
             "já tem terça"
         );
+        assert_eq!(
+            super::nome_do_acorde_no_tom("D/F#", "D"),
+            "D/F#",
+            "inversão medida passa pela cifra"
+        );
         assert_eq!(super::nome_do_acorde_no_tom("D5", "?"), "D5", "sem tom");
     }
 

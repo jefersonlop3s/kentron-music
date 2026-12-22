@@ -1,5 +1,12 @@
 # Changelog
 
+## [feat] E-009 H2/H1: `Am` × A pela melodia, inversão na cifra e medição da abstenção do baixo (2026-12-21)
+
+- **H2 — `Am` × A maior:** `chords::com_a_melodia` passou a resolver a terça já decidida pelo croma quando a melodia canta o lado oposto com a fração mínima medida (`Maior ↔ Menor`, `Sete ↔ MenorSete`, `Nona ↔ MenorNona`), mantendo o modo do croma sem terça na melodia; testes sintéticos nos dois sentidos e prova negativa.
+- **H2 — inversão na cifra:** `aplicar_inversoes` (`mir_engine::lib`) leva `com_baixo`/`com_baixo_com` a `ChordSegment::acorde`/`acorde_avancado` quando o baixo é firme, com a grafia do tom; a cifra, o `para_chordpro`, a ponte e a transposição carregam `C/E`, `D/F#`, `A/C#` (testes `a_inversao_firme_entra_no_nome_do_acorde_da_cifra`, `nome_do_acorde_no_tom`/`transpor_nome` com barra). Medido em 3 faixas locais: `Agnus Dei` 17/205 trechos com barra no acorde, `Ousado Amor` 34/227, `Another Bites the Dust` 1/103; nos 12 clipes de inversões, 25/48 trechos com barra.
+- **H1 — medição da abstenção:** novo `tools/bench/medir_abstencao_baixo.py`; em 3 faixas/535 trechos: 364 firmes (68,0%), 171 abstidos (32,0%); 169 (31,6%) com energia >= 0,18 e tonalidade < 0,30, 2 com tonalidade >= 0,30, 0 sem grave. No mix a tonalidade fica ~0,22–0,28 mesmo com baixo real: o corte de 0,30 não prova bumbo; o discriminador precisa de timbre/camada (stem). `linha_baixo`/`LinhaDoBaixoPage` já existem; H1 segue aberto.
+- **Provas:** `mir_engine` **290 verdes (2 ignorados)** (3 testes novos em `chords`, 1 em `lib`, 1 em `sheet`), `cargo test --workspace` verde, `clippy -D warnings`/`fmt` limpos. **Fora nesta rodada:** tensão (`add`/`2`/`4`/`7M`), duração na cifra, cores (F4 parcial já existe na camada avançada), restrição por acorde dos 25,3%, cobertura do baixo no mix e H3 (gabarito).
+
 ## [feat] Várias bandas e corais por músico — ADR-0063 (2026-12-21)
 
 - **núcleo (`band_link`):** limites do coral `MEMBROS_MAX` 32→96, `PENDENTES_MAX` 8→16, `TENTATIVAS_MAX` 64→256, `ANDAMENTO_MAX` 16→32 e `COPIA_MAX` 8→16 KiB; `Credencial::conferir` e `Host::aprovar` recusam `id_do_aparelho` de 64 bits repetido na mesma banda. Medido: credencial de 96 membros com nome máximo **7.300 bytes** (5.299 com nomes curtos), estado do host **10.428 bytes**; debug no Mac: codificar 183,9 µs, ler 977,4 µs, assinar 1,08 ms, ler+verificar 17,2 ms (aparelho físico pendente com o dono).
