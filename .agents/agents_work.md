@@ -27,14 +27,6 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### opencode/e014-play-upload — E-014 P3: job manual de upload do AAB à Google Play via WIF
-
-- **Início**: 2026-12-22 22:52 (UTC) · **Última atualização**: 2026-12-22 22:52 (UTC)
-- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/e014-play-upload` · **Worktrees**: nenhum
-- **Demanda**: dono: *"implemente"* (job manual de upload do `.aab` à Google Play usando WIF configurado, sem chave JSON; permissões do app no Play Console já ajustadas).
-- **Paths sob edição**: `.github/workflows/play-publish.yml` (novo), `scripts/release/publicar_google_play.py` (novo), `docs/runbooks/configurar-wif-google-play.md`, `docs/runbooks/publicar-google-play.md` (novo), `docs/audit/2026-12-22-publicacao-google-play.{py,pdf}` (novo), `docs/audit/README.md`, `docs/epics/E-014-rede-global-e-lojas.md`, `docs/{PENDING,CONCLUSION,ROADMAP}.md`, `CHANGELOG.md`.
-- **Status**: em andamento · **PRs**: nenhum.
-
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-20 02:10 (UTC)
 - **Repositórios**: app-music (`main` local) · **Branches**: `opencode/e2e-banda-5` · **Worktrees**: nenhum
@@ -51,6 +43,15 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: aguardando início (repasse do dono) · **PRs**: nenhum.
 
 ## 🟢 Concluído recentemente
+
+### opencode/e014-play-upload — E-014 P3: job manual de upload do AAB à Google Play via WIF
+- **Início**: 2026-12-22 22:35 (UTC) · **Última atualização**: 2026-12-22 23:20 (UTC)
+- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/e014-play-upload`, `opencode/e014-play-preflight`, `opencode/e014-play-draft-replace`, `opencode/e014-play-resultado` (integradas e removidas) · **Worktrees**: nenhum
+- **Demanda**: dono: *"implemente"* — job manual de upload do `.aab` à Google Play usando o WIF configurado, sem chave JSON; permissões do app no Play Console já ajustadas pelo dono.
+- **Paths sob edição**: `.github/workflows/play-publish.yml` (novo), `scripts/release/publicar_google_play.py` (novo), `.github/workflows/release.yml`, `docs/runbooks/publicar-google-play.md` (novo), `docs/runbooks/configurar-wif-google-play.md`, `docs/audit/2026-12-22-publicacao-google-play.{py,pdf}` (novo), `docs/audit/README.md`, `docs/epics/E-014-rede-global-e-lojas.md`, `docs/{PENDING,CONCLUSION,ROADMAP}.md`, `CHANGELOG.md`.
+- **Status**: entregue e integrado na `main` em `087b88f3` (correções `c7f08d6c`, `5ef93f8b`; resultado `13ea4c9b`), push `db018bb2..13ea4c9b` verde. **Validação:** `actionlint`, `py_compile`, teste com servidor HTTP falso (draft/merge/`DELETE`/token/limites) e prova de `jarsigner` (AAB assinado passa, não assinado reprova) verdes; execução real no run `51196023580` verde (WIF autenticou sem chave JSON; AAB assinado de 53 MB enviado e commitado como **rascunho `versionCode 1`** na faixa `internal` do pacote `com.kentron.kentron_app`); runs `51194842995`/`51195451041` falharam por rascunho `versionCode 1` preexistente e motivaram a correção de substituição de rascunho. Auditoria `2026-12-22-publicacao-google-play.pdf` (0 achados). · **PRs**: nenhum.
+- **Aberto (dono):** (1) revisar e liberar o rascunho `versionCode 1` na faixa `internal` no Play Console; (2) declarações de conteúdo/privacidade/termo (E-011) e primeira liberação de produção; (3) `APPLE_APP_ID`/`WINDOWS_APP_ID` seguem com placeholder e não são usados; (4) SignPath aguardando release pública/aplicação/aprovação; (5) rascunho do GitHub ainda mistura artefatos de iterações antigas (`platforms=all` alinha).
+
 
 ### opencode/e014-script-configuracao-release — script para configurar secrets Android e WIF do Google Play
 - **Início**: 2026-12-22 17:02 (UTC) · **Última atualização**: 2026-12-22 22:32 (UTC)
