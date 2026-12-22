@@ -123,33 +123,53 @@ def montar_releases(
 ) -> list[dict]:
     """Monta a lista de releases da faixa preservando o que a API espera.
 
-    - `draft` substitui o rascunho anterior e mantém releases ativas;
+    - `draft` substitui o rascunho anterior e mantém releases ativas; por isso
+      um rascunho antigo com o mesmo versionCode pode ser substituído.
     - `completed` substitui a release ativa (completed/inProgress/halted) e
-      mantém rascunhos existentes;
-    - o novo `versionCode` precisa ser maior que todos os já vistos na faixa,
-      para não regredir uma versão nem reutilizar código.
+      mantém rascunhos existentes, exceto um rascunho de mesmo versionCode.
+    - O novo `versionCode` precisa ser maior que o maior código das releases que
+      permanecem e, quando completed, maior que o maior código ativo; assim não
+      regride versão nem reutiliza código já ativo.
     """
     existentes = list((atual or {}).get("releases") or [])
-    codigos: list[int] = []
-    for release in existentes:
-        for codigo in release.get("versionCodes") or []:
-            try:
-                codigos.append(int(codigo))
-            except (TypeError, ValueError):
-                continue
+
+    def codigos(releases: list[dict]) -> list[int]:
+        saida: list[int] = []
+        for release in releases:
+            for codigo in release.get("versionCodes") or []:
+                try:
+                    saida.append(int(codigo))
+                except (TypeError, ValueError):
+                    continue
+        return saida
+
     novo_codigo = int(version_code)
-    if novo_codigo in codigos:
-        raise ErroPlay(f"versionCode {novo_codigo} já existe na faixa; gere um build novo")
-    if codigos and novo_codigo <= max(codigos):
-        raise ErroPlay(
-            f"versionCode {novo_codigo} não é maior que o maior versionCode da faixa "
-            f"({max(codigos)}); upload recusado para não regredir"
-        )
+    ativos = [r for r in existentes if r.get("status") != "draft"]
+    codigos_ativos = codigos(ativos)
 
     if status == "draft":
-        manter = [r for r in existentes if r.get("status") != "draft"]
+        manter = ativos
     else:
-        manter = [r for r in existentes if r.get("status") == "draft"]
+        if codigos_ativos and novo_codigo <= max(codigos_ativos):
+            raise ErroPlay(
+                f"versionCode {novo_codigo} já existe ou não é maior que o maior "
+                f"versionCode ativo da faixa ({max(codigos_ativos)}); gere um build novo"
+            )
+        manter = []
+        for release in existentes:
+            if release.get("status") != "draft":
+                continue
+            cods = {str(c) for c in (release.get("versionCodes") or [])}
+            if str(novo_codigo) in cods:
+                continue
+            manter.append(release)
+
+    codigos_manter = codigos(manter)
+    if codigos_manter and novo_codigo <= max(codigos_manter):
+        raise ErroPlay(
+            f"versionCode {novo_codigo} já existe ou não é maior que o maior "
+            f"versionCode que permanece na faixa ({max(codigos_manter)}); gere um build novo"
+        )
 
     novo: dict = {"versionCodes": [str(novo_codigo)], "status": status}
     if notas:
