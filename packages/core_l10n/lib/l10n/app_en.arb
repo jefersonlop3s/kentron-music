@@ -142,6 +142,10 @@
   "@agendaExecutionKey": {
     "description": "Field of one execution: the key the band plays in this event, which may differ from the key written in the chord chart."
   },
+  "agendaTransposeAll": "Transpose all",
+  "agendaTransposeDown": "One semitone down",
+  "agendaTransposeUp": "One semitone up",
+  "agendaReorderHandle": "Drag to reorder",
   "agendaExecutionRemove": "Remove song",
   "@agendaExecutionRemove": {
     "description": "Removes one execution from the event being edited. The event on disk only changes on save."

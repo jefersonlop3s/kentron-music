@@ -1,6 +1,7 @@
 import 'package:core_l10n/core_l10n.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/escala_da_agenda.dart';
+import 'package:kentron_app/src/stage/estudo_guiado.dart' show transporAcorde;
 import 'package:kentron_app/src/stage/cifras_sincronizadas.dart'
     show CifrasDaBanda;
 import 'package:kentron_app/src/stage/enviar_a_banda.dart';
@@ -226,6 +227,32 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
 
   void _removerExecucao(int indice) {
     setState(() => _execucoes.removeAt(indice).versao.dispose());
+  }
+
+  /// Reordena a lista de músicas do evento (F1.2).
+  void _reordenarExecucoes(int antigo, int novo) {
+    if (antigo == novo) return;
+    setState(() {
+      final movida = _execucoes.removeAt(antigo);
+      _execucoes.insert(novo, movida);
+    });
+  }
+
+  /// Transpõe o tom de **todas** as músicas do evento em [semitons] (F1.2).
+  /// Execução sem tom declarado continua sem tom — não se inventa um; nome que
+  /// não é um tom simples volta como veio. A grafia segue o círculo da tela
+  /// (`Db`, `Eb`, `Ab`, `Bb`), a mesma de `key_choices`.
+  void _transporTodas(int semitons) {
+    setState(() {
+      for (final execucao in _execucoes) {
+        final tom = execucao.tom?.trim();
+        if (tom == null || tom.isEmpty) continue;
+        if (!RegExp(r'^[A-G][#b]?$').hasMatch(tom)) continue;
+        final transposto = transporAcorde(tom, semitons);
+        if (_tons.isNotEmpty && !_tons.contains(transposto)) continue;
+        execucao.tom = transposto;
+      }
+    });
   }
 
   void _adicionarParticipante() {
@@ -576,36 +603,85 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
             ],
           ),
           const SizedBox(height: 24),
-          Text(
-            l10n.agendaExecutions,
-            style: Theme.of(context).textTheme.titleMedium,
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: Text(
+                  l10n.agendaExecutions,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+              if (_execucoes.isNotEmpty) ...<Widget>[
+                Text(
+                  l10n.agendaTransposeAll,
+                  style: Theme.of(context).textTheme.labelMedium,
+                ),
+                IconButton(
+                  key: const Key('agenda-transpor-menos'),
+                  tooltip: l10n.agendaTransposeDown,
+                  visualDensity: VisualDensity.compact,
+                  constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                  padding: EdgeInsets.zero,
+                  onPressed: () => _transporTodas(-1),
+                  icon: const Icon(Icons.remove_circle_outline),
+                ),
+                IconButton(
+                  key: const Key('agenda-transpor-mais'),
+                  tooltip: l10n.agendaTransposeUp,
+                  visualDensity: VisualDensity.compact,
+                  constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                  padding: EdgeInsets.zero,
+                  onPressed: () => _transporTodas(1),
+                  icon: const Icon(Icons.add_circle_outline),
+                ),
+              ],
+            ],
           ),
           if (_execucoes.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: Text(l10n.agendaNoExecutions),
-            ),
-          for (int indice = 0; indice < _execucoes.length; indice++)
-            _LinhaDaExecucao(
-              execucao: _execucoes[indice],
-              tons: _tons,
-              l10n: l10n,
-              onRemover: () => _removerExecucao(indice),
-              onTom: (String? tom) =>
-                  setState(() => _execucoes[indice].tom = _textoOuNulo(tom)),
-              onEscala: () => _editarEscala(indice),
-              participantes: <ParticipanteAgenda>[
-                for (final pessoa in _participantes)
-                  if (pessoa.nome.text.trim().isNotEmpty)
-                    ParticipanteAgenda(
-                      nome: pessoa.nome.text.trim(),
-                      papeis: pessoa.papeis.text
-                          .split(',')
-                          .map((p) => p.trim())
-                          .where((p) => p.isNotEmpty)
-                          .toList(growable: false),
+            )
+          else
+            ReorderableListView.builder(
+              key: const Key('agenda-lista-execucoes'),
+              shrinkWrap: true,
+              padding: EdgeInsets.zero,
+              physics: const NeverScrollableScrollPhysics(),
+              buildDefaultDragHandles: false,
+              itemCount: _execucoes.length,
+              onReorderItem: _reordenarExecucoes,
+              itemBuilder: (BuildContext context, int indice) =>
+                  _LinhaDaExecucao(
+                    key: ValueKey<Object>(_execucoes[indice]),
+                    execucao: _execucoes[indice],
+                    tons: _tons,
+                    l10n: l10n,
+                    alca: ReorderableDragStartListener(
+                      index: indice,
+                      child: Tooltip(
+                        message: l10n.agendaReorderHandle,
+                        child: const Icon(Icons.drag_handle),
+                      ),
                     ),
-              ],
+                    onRemover: () => _removerExecucao(indice),
+                    onTom: (String? tom) => setState(
+                      () => _execucoes[indice].tom = _textoOuNulo(tom),
+                    ),
+                    onEscala: () => _editarEscala(indice),
+                    participantes: <ParticipanteAgenda>[
+                      for (final pessoa in _participantes)
+                        if (pessoa.nome.text.trim().isNotEmpty)
+                          ParticipanteAgenda(
+                            nome: pessoa.nome.text.trim(),
+                            papeis: pessoa.papeis.text
+                                .split(',')
+                                .map((p) => p.trim())
+                                .where((p) => p.isNotEmpty)
+                                .toList(growable: false),
+                          ),
+                    ],
+                  ),
             ),
           Align(
             alignment: Alignment.centerLeft,
@@ -859,9 +935,11 @@ class _ExecucaoEditavel {
 /// Uma execução na lista: obra, versão e o tom daquele evento.
 class _LinhaDaExecucao extends StatelessWidget {
   const _LinhaDaExecucao({
+    super.key,
     required this.execucao,
     required this.tons,
     required this.l10n,
+    required this.alca,
     required this.onRemover,
     required this.onTom,
     required this.onEscala,
@@ -871,6 +949,7 @@ class _LinhaDaExecucao extends StatelessWidget {
   final _ExecucaoEditavel execucao;
   final List<String> tons;
   final CoreL10n l10n;
+  final Widget alca;
   final VoidCallback onRemover;
   final ValueChanged<String?> onTom;
   final VoidCallback onEscala;
@@ -902,6 +981,7 @@ class _LinhaDaExecucao extends StatelessWidget {
                     style: Theme.of(context).textTheme.titleSmall,
                   ),
                 ),
+                alca,
                 IconButton(
                   tooltip: l10n.agendaExecutionRemove,
                   onPressed: onRemover,

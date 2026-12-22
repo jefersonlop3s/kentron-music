@@ -1,5 +1,13 @@
 # Changelog
 
+## [feat] E-006 F1.2 (parte): reordenar músicas por arraste e transpor o evento ±1 semitom (2026-12-21)
+
+- **Reordenação (E-006 F1.2):** o editor do evento usa `ReorderableListView` com alça de arraste (`agenda-lista-execucoes`) e reordena as execuções antes de salvar.
+- **Transposição coletiva ±1 st:** botões `agenda-transpor-menos`/`agenda-transpor-mais` transpõem o tom de todas as músicas do evento com a grafia do círculo da tela (`Db`/`Eb`/`Ab`/`Bb`), sem inventar tom para execução sem tom e sem alterar nome que não seja um tom simples.
+- **l10n:** 4 chaves novas nos três ARBs (`agendaTransposeAll`, `agendaTransposeDown`, `agendaTransposeUp`, `agendaReorderHandle`); `check_arb` ok e `verificar_l10n` sem string hardcoded.
+- **Provas:** 2 testes novos em `agenda_editor_page_test.dart` (transposição D/E → E/Gb → Eb/F gravada no núcleo; arraste real da alça reordena as duas músicas), `flutter test` 1178 verdes/6 pulados, `flutter analyze` limpo.
+- **Falta na F1.2:** "preservar capo" depende do campo `capo` no evento (F1.1) e a validação do círculo de quintas no seletor.
+
 ## [feat] E-006 F3.3: regência e failover refletidos na leitura (2026-12-21)
 
 - **Regência na UI (E-006 F3.3):** o leitor mostra **quem conduz** — «Você conduz» quando este aparelho publica, «Condução: <nome>» quando outro membro conduz (ou a âncora, sem condutor designado) — e a contagem de **failover** (`BandaDaTela.failovers`, exposto por `BandaNoApp`/`BandasNoApp` a partir de `TransporteDoLider.failovers`). A linha acompanha ao vivo a transferência/devolução de condução e o failover automático via `BandaScope.maybeOf`; sem banda, nada é inventado.

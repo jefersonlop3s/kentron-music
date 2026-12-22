@@ -1,5 +1,13 @@
 # Conclusões · Kentron Music Hub
 
+## E-006 F1.2 (parte) — reordenação por arraste e transposição coletiva no evento (2026-12-21)
+
+**Status:** 🟡 **em parte**; falta "preservar capo" (depende de `capo` no evento, F1.1) e a validação do círculo de quintas no seletor.
+
+**Entregue.** O editor do evento reordena as músicas por arraste (`ReorderableListView` com alça `agenda-lista-execucoes`) e ganhou transposição coletiva ±1 semitom (`agenda-transpor-menos`/`agenda-transpor-mais`) com a grafia do círculo da tela (`Db`/`Eb`/`Ab`/`Bb`), sem inventar tom para execução sem tom e sem alterar nome fora do formato de tom simples.
+
+**Provas.** 2 testes novos em `agenda_editor_page_test.dart` (D/E → E/Gb → Eb/F gravado no núcleo; arraste real da alça reordena as duas músicas), `flutter test` 1178 verdes/6 pulados, `flutter analyze` limpo, `check_arb` ok, `verificar_l10n` sem string hardcoded (4 chaves novas nos três ARBs).
+
 ## E-006 F3.3 — regência e failover refletidos na leitura (2026-12-21)
 
 **Status:** 🟢 **entregue localmente** (F3.3); a prova com dois aparelhos e o tempo de failover ficam com S2/F3.1.

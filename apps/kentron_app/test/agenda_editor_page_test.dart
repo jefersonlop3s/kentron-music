@@ -754,4 +754,108 @@ void main() {
     expect(espiao.participantes!.single.nome, 'Jeferson');
     expect(espiao.participantes!.single.papeis, <String>['teclado', 'violão']);
   });
+
+  const eventoDuplo = EventoAgenda(
+    id: 'culto-duplo',
+    nome: 'Culto',
+    data: '2026-12-21',
+    tipo: 'culto',
+    execucoes: <ExecucaoAgenda>[
+      ExecucaoAgenda(
+        songId: 'santo',
+        titulo: 'Santo',
+        tom: 'D',
+        atribuicoes: <AtribuicaoAgenda>[],
+      ),
+      ExecucaoAgenda(
+        songId: 'arranjo-coral',
+        titulo: 'Santo (arranjo do coral)',
+        tom: 'E',
+        atribuicoes: <AtribuicaoAgenda>[],
+      ),
+    ],
+    participantes: <ParticipanteAgenda>[],
+    core: 'falso 0.0.0',
+  );
+
+  Future<List<String>> dozeTons() async => const <String>[
+    'C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B',
+  ];
+
+  testWidgets('a transposição coletiva anda ±1 semitom e não inventa tom', (
+    tester,
+  ) async {
+    final espiao = SalvarEspiao();
+    await _abrirEditor(
+      tester,
+      AgendaEditorPage(
+        evento: eventoDuplo,
+        diretorioBase: '/tmp/biblioteca',
+        carregarBiblioteca: _biblioteca,
+        tons: dozeTons,
+        salvar: espiao.chamar,
+      ),
+    );
+
+    await tester.tap(find.byKey(const Key('agenda-transpor-mais')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('agenda-transpor-mais')));
+    await tester.pumpAndSettle();
+    // D +2 = E; E +2 = Gb (grafia do círculo da tela).
+    expect(find.text('E'), findsWidgets);
+    expect(find.text('Gb'), findsWidgets);
+
+    await tester.tap(find.byKey(const Key('agenda-transpor-menos')));
+    await tester.pumpAndSettle();
+    // E -1 = Eb; Gb -1 = F.
+    expect(find.text('Eb'), findsWidgets);
+    expect(find.text('F'), findsWidgets);
+
+    final rolagem = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(
+      find.text('Save event'),
+      300,
+      scrollable: rolagem,
+    );
+    await tester.tap(find.text('Save event'));
+    await tester.pumpAndSettle();
+    expect(espiao.execucoes![0].tom, 'Eb');
+    expect(espiao.execucoes![1].tom, 'F');
+  });
+
+  testWidgets('arrastar a alça reordena as músicas do evento', (tester) async {
+    final espiao = SalvarEspiao();
+    await _abrirEditor(
+      tester,
+      AgendaEditorPage(
+        evento: eventoDuplo,
+        diretorioBase: '/tmp/biblioteca',
+        carregarBiblioteca: _biblioteca,
+        tons: dozeTons,
+        salvar: espiao.chamar,
+      ),
+    );
+
+    // Arrasta a alça da primeira música para baixo da segunda.
+    final alca = find.byIcon(Icons.drag_handle).first;
+    await tester.ensureVisible(alca);
+    await tester.pumpAndSettle();
+    final gesto = await tester.startGesture(tester.getCenter(alca));
+    await tester.pump(const Duration(milliseconds: 100));
+    await gesto.moveBy(const Offset(0, 180));
+    await tester.pump(const Duration(milliseconds: 100));
+    await gesto.up();
+    await tester.pumpAndSettle();
+
+    final rolagem = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(
+      find.text('Save event'),
+      300,
+      scrollable: rolagem,
+    );
+    await tester.tap(find.text('Save event'));
+    await tester.pumpAndSettle();
+    expect(espiao.execucoes![0].songId, 'arranjo-coral');
+    expect(espiao.execucoes![1].songId, 'santo');
+  });
 }

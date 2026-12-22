@@ -22,7 +22,7 @@ Entregar o **palco ao vivo conectado**: a banda executa o setlist na rede local,
 
 ### F1 · Setlist operacional (sem rede)
 - [ ] **F1.1** Modelo de setlist com ordem, tom por música, capo, BPM, compasso, medley e notas de transição — persistido (além do que a agenda de leitura/escrita tem hoje).
-- [ ] **F1.2** Montagem e reordenação (drag), transposição coletiva ±st com "preservar capo" e validação de círculo de quintas (a prévia desenha; o dado precisa da regra).
+- [ ] **F1.2** Montagem e reordenação (drag), transposição coletiva ±st com "preservar capo" e validação de círculo de quintas (a prévia desenha; o dado precisa da regra). *(Em parte, 2026-12-21: o editor do evento reordena as músicas por arraste (`ReorderableListView`/alça) e transpõe todas ±1 semitom com a grafia do círculo da tela (`Db`/`Eb`/`Ab`/`Bb`), sem inventar tom para execução sem tom; testes de arraste real e de transposição ±2/−1. **Falta:** "preservar capo" — o evento ainda não tem campo `capo` (F1.1) — e a validação do círculo de quintas no seletor.)*
 - [ ] **F1.3** Export: pacote zipado (`.cho` transpostos, PDFs, OpenLyrics, `.ics`) + produção dos arquivos; PDF/OpenLyrics usam o `notation_bundle` (exportação OpenLyrics já existe). — **Migrado para [E-013](E-013-openlyrics-holyrics-openlp-e-obs-pos-v1.md) em 2026-12-19 (ADR-0061); pending, depois da V1.**
 - [ ] **F1.4** "Repetir último evento" com versões novas (reaproveita `repetir_ultimo_evento` da agenda).
 
