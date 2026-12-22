@@ -2,6 +2,8 @@
 
 **Status:** medido. Muda a leitura do gate/trim e do WER das caudas.
 
+> **Correção (2026-12-22):** a leitura de que o "A CIDADE NO BRASIL" era *só* a introdução instrumental estava incompleta. O mesmo crédito sai também sobre janelas **com voz** e então engole a janela inteira de 30 s (30 s de canto viraram 4 palavras). O gate de presença por faixa continua certo para rejeitar o instrumental, mas **não enxerga o trecho**: o perfil vocal por trecho, a janela variável e a autocorreção estão em [GAP 2026-12-22](../gaps/2026-12-22-transcricao-inventa-creditos-e-engole-voz.md) (F6). O separador também não é a causa: o stem do MIMO small2 repete os mesmos blocos perdidos do `htdemucs_6s`.
+
 ## As 4 janelas “instrumentais” não eram todas instrumentais
 
 | janela | o que é | mix (antes) | vocal MIMO |

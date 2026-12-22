@@ -16,6 +16,7 @@ import 'package:kentron_app/src/stage/discordancia_de_compasso.dart';
 import 'package:kentron_app/src/stage/cifra_renderizada.dart';
 import 'package:kentron_app/src/stage/enviar_a_banda.dart';
 import 'package:kentron_app/src/stage/estado_da_cifra.dart';
+import 'package:kentron_app/src/stage/perfil_vocal.dart';
 import 'package:kentron_app/src/stage/sistemas_de_notacao.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
 import 'package:kentron_app/src/stage/gate_vocal.dart';
@@ -434,6 +435,7 @@ class AudioImportPage extends StatefulWidget {
   final Future<ResultadoTranscricao> Function(
     String caminhoAudio, {
     String? caminhoModelo,
+    PerfilVocal? perfilVocal,
   })
   transcrever;
 
@@ -838,8 +840,10 @@ class _AudioImportPageState extends State<AudioImportPage> {
     });
     try {
       final stems = _stems;
+      PerfilVocal? perfilVocal;
       if (stems != null) {
         final gate = await widget.avaliarVoz(stems, caminho);
+        perfilVocal = gate.perfil;
         if (!gate.presente) {
           if (!mounted) return;
           setState(
@@ -855,6 +859,7 @@ class _AudioImportPageState extends State<AudioImportPage> {
       final resultado = await widget.transcrever(
         caminho,
         caminhoModelo: modelo?.caminho,
+        perfilVocal: perfilVocal,
       );
       if (!mounted) return;
       _transcricao.text = resultado.texto;

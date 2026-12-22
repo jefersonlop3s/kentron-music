@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import '../rust/bridge.dart';
 import 'biblioteca_dir.dart';
+import 'perfil_vocal.dart';
 
 /// O gate de presença vocal: a razão **vocal/mix** por quadro.
 ///
@@ -19,10 +20,17 @@ import 'biblioteca_dir.dart';
 /// O que o gate devolve: a decisão e a fração de quadros válidos (para a UI e
 /// para o teste).
 class ResultadoGate {
-  const ResultadoGate({required this.presente, required this.fracao});
+  const ResultadoGate({
+    required this.presente,
+    required this.fracao,
+    this.perfil,
+  });
 
   final bool presente;
   final double fracao;
+
+  /// Onde há voz **no tempo** — o transcritor decide por trecho com isto.
+  final PerfilVocal? perfil;
 
   @override
   String toString() =>
@@ -101,11 +109,42 @@ ResultadoGate vocalPresente({
   final p95 = ordenado[(0.95 * (ordenado.length - 1)).floor()];
   final piso = max(1e-4, 0.02 * p95);
   var validos = 0;
+  final valido = List<bool>.filled(rv.length, false);
   for (var i = 0; i < rv.length; i++) {
-    if (rv[i] > piso && rv[i] / (rm[i] + 1e-9) > 0.25) validos++;
+    if (rv[i] > piso && rv[i] / (rm[i] + 1e-9) > 0.25) {
+      validos++;
+      valido[i] = true;
+    }
   }
   final fracao = validos / rv.length;
-  return ResultadoGate(presente: fracao >= limiar, fracao: fracao);
+  return ResultadoGate(
+    presente: fracao >= limiar,
+    fracao: fracao,
+    perfil: perfilDeQuadros(
+      valido: valido,
+      saltoMs: (1000 * salto / v.taxa).round().clamp(1, 1000000),
+    ),
+  );
+}
+
+/// Agrupa os quadros válidos (um por [saltoMs]) em intervalos de 500 ms: a
+/// fração de quadros com voz em cada um. Função pura — é o que o teste prova.
+PerfilVocal perfilDeQuadros({
+  required List<bool> valido,
+  required int saltoMs,
+  int passoMs = 500,
+}) {
+  final porPasso = max(1, passoMs ~/ saltoMs);
+  final fracoes = <double>[];
+  for (var i = 0; i < valido.length; i += porPasso) {
+    final fim = min(valido.length, i + porPasso);
+    var n = 0;
+    for (var k = i; k < fim; k++) {
+      if (valido[k]) n++;
+    }
+    fracoes.add(n / (fim - i));
+  }
+  return PerfilVocal(passoMs: porPasso * saltoMs, fracoes: fracoes);
 }
 
 /// Leitor mínimo de WAV **PCM 16-bit** (o formato dos stems e do mixdown).

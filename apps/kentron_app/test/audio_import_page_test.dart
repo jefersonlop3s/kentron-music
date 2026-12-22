@@ -20,6 +20,7 @@ import 'package:kentron_app/src/stage/audio_import_page.dart';
 import 'package:kentron_app/src/stage/previa_de_compasso.dart';
 import 'package:kentron_app/src/stage/editor_de_cifra.dart';
 import 'package:kentron_app/src/stage/gate_vocal.dart';
+import 'package:kentron_app/src/stage/perfil_vocal.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'suporte/banda_falsa.dart';
@@ -149,7 +150,7 @@ Widget _app({
   Future<AfinacaoResumo> Function(String, List<double>)? medirAfinacao,
   bool Function()? ehDesktop,
   bool Function()? verWhisper,
-  Future<ResultadoTranscricao> Function(String, {String? caminhoModelo})?
+  Future<ResultadoTranscricao> Function(String, {String? caminhoModelo, PerfilVocal? perfilVocal})?
   transcrever,
   Future<ResultadoGate> Function(Stems, String)? avaliarVoz,
   Future<PesosInfo> Function()? informacoesPesos,
@@ -282,7 +283,7 @@ Widget _app({
     verWhisper: verWhisper ?? () => false,
     transcrever:
         transcrever ??
-        (_, {String? caminhoModelo}) async =>
+        (_, {String? caminhoModelo, PerfilVocal? perfilVocal}) async =>
             (texto: 'letra transcrita', palavras: const <PalavraTempo>[]),
     // ADR-0027: por padrão o peso está instalado — as suítes antigas existem
     // para a separação, não para o download.
@@ -2715,7 +2716,7 @@ void main() {
         analisar: (_) =>
             Stream<ProgressoAnalise>.value(_concluido(resumo: _resumo())),
         verWhisper: () => true,
-        transcrever: (caminho, {String? caminhoModelo}) async {
+        transcrever: (caminho, {String? caminhoModelo, PerfilVocal? perfilVocal}) async {
           chamadas.add(caminho);
           return (
             texto: 'Santo, santo, santo',
@@ -2761,7 +2762,7 @@ void main() {
         separar: (_) async => stemsFalsos(),
         avaliarVoz: (_, __) async =>
             const ResultadoGate(presente: false, fracao: 0.002),
-        transcrever: (caminho, {String? caminhoModelo}) async {
+        transcrever: (caminho, {String? caminhoModelo, PerfilVocal? perfilVocal}) async {
           chamadas.add(caminho);
           return (
             texto: 'não devia transcrever',
@@ -2796,7 +2797,7 @@ void main() {
         analisar: (_) =>
             Stream<ProgressoAnalise>.value(_concluido(resumo: _resumo())),
         verWhisper: () => true,
-        transcrever: (_, {String? caminhoModelo}) async {
+        transcrever: (_, {String? caminhoModelo, PerfilVocal? perfilVocal}) async {
           rodou = true;
           return (texto: 'não devia rodar', palavras: const <PalavraTempo>[]);
         },
@@ -2901,7 +2902,7 @@ void main() {
     Future<String?> Function()? carregarModelo,
     Future<void> Function(String?)? salvarModelo,
     Future<void> Function(ModeloWhisper)? removerModelo,
-    Future<ResultadoTranscricao> Function(String, {String? caminhoModelo})?
+    Future<ResultadoTranscricao> Function(String, {String? caminhoModelo, PerfilVocal? perfilVocal})?
     transcrever,
     Future<ResultadoGate> Function(Stems, String)? avaliarVoz,
   }) async {
@@ -2920,7 +2921,7 @@ void main() {
         removerModelo: removerModelo ?? (_) async {},
         transcrever:
             transcrever ??
-            (_, {String? caminhoModelo}) async =>
+            (_, {String? caminhoModelo, PerfilVocal? perfilVocal}) async =>
                 (texto: 'letra transcrita', palavras: const <PalavraTempo>[]),
       ),
     );
@@ -2962,7 +2963,7 @@ void main() {
     await abrirComModelos(
       tester,
       carregarModelo: () async => 'medium-q5_0',
-      transcrever: (caminho, {String? caminhoModelo}) async {
+      transcrever: (caminho, {String? caminhoModelo, PerfilVocal? perfilVocal}) async {
         usado = caminhoModelo;
         return (texto: 'Santo, santo', palavras: const <PalavraTempo>[]);
       },
@@ -3138,7 +3139,7 @@ void main() {
         analisar: (_) =>
             Stream<ProgressoAnalise>.value(_concluido(resumo: _resumo())),
         verWhisper: () => true,
-        transcrever: (_, {String? caminhoModelo}) async => (
+        transcrever: (_, {String? caminhoModelo, PerfilVocal? perfilVocal}) async => (
           texto: 'Santo santo',
           palavras: const <PalavraTempo>[
             PalavraTempo(texto: 'Santo', inicioS: 12.0, fimS: 12.4),

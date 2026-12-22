@@ -1,5 +1,11 @@
 # Changelog
 
+## [feat] Transcrição: gate vocal por trecho, janela variável e autocorreção (2026-12-22)
+
+- `perfil_vocal.dart` + `vocalPresente` devolvendo o perfil (fração de quadros com voz a cada 500 ms); a tela o passa a `transcreverComWhisper`.
+- Detector de janela suspeita por densidade (≥ 6 s e < 0,8 palavra/s) e por buraco com voz; detector de alucinação sobre trecho sem voz; reparo em escada (janela inteira, 15 s, 8 s) com teto de execuções; trecho sem voz nunca é refeito; ganho marginal não troca janela que já tinha canto.
+- **Medido** (5 faixas de estúdio, pipeline real): cobertura do mix 0,899 → 0,910 e do stem 0,863 → 0,898, créditos 0; **precisão cai** (mix 0,781 → 0,759, stem 0,783 → 0,721). Provas: 33 testes do arquivo, 6 do gate, 8 mutações que reprovam.
+
 ## [feat] E-006 F3.4: talkback em texto no palco (2026-12-22)
 
 - Protocolo `talkback` (E-006 F3.4) em `sessao_mesh.dart`: texto curto (1–160 caracteres, sem caracteres de controle, normalizado) com `seq` próprio, separado do estado e do cue. `PublicadorDeSessao.enviarTalkback` recusa texto inválido sem enviar e mantém `ultimoTalkback`; `SeguidorDeSessao.ultimoTalkback` ignora o próprio aparelho, outra sessão e `seq` atrasado.

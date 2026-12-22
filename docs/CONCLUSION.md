@@ -1,5 +1,13 @@
 # Conclusões · Kentron Music Hub
 
+## Transcrição — gate vocal por trecho, janela variável e autocorreção (2026-12-22)
+
+**Status:** 🟢 entregue no código (F6 do [GAP](gaps/2026-12-22-transcricao-inventa-creditos-e-engole-voz.md)); F5 (aviso na tela) segue aberta.
+
+- O gate por faixa já existia; faltava **o trecho**. Agora o transcritor sabe onde há voz, refaz janelas engolidas de 6 s em diante (e buracos com voz) em escada 30→15→8 s, descarta enchimento sobre trecho sem voz e nunca refaz instrumental.
+- **Evidência:** 5 faixas de estúdio no pipeline real — cobertura mix 0,899 → 0,910, stem 0,863 → 0,898, créditos 0; precisão −2 (mix) e −6 (stem) pontos, custo registrado no GAP. 33 + 6 testes e 8 mutações que reprovam.
+- **Não medido:** perfil sobre o stem do MIMO; tempo extra do reparo no aparelho.
+
 ## E-006 F3.4 — talkback em texto no palco (2026-12-22)
 
 **Status:** 🟢 **local entregue**; texto no app (sem áudio nem saída física a in-ear/FOH), prova em aparelhos pendente.

@@ -1,3 +1,4 @@
+import 'perfil_vocal.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -204,6 +205,7 @@ Future<ResultadoTranscricao> transcreverComWhisper(
   String caminhoAudio, {
   String? caminhoWhisper,
   String? caminhoModelo,
+  PerfilVocal? perfilVocal,
 }) async {
   final resolvido = caminhoWhisper != null
       ? File(caminhoWhisper).absolute.path
@@ -263,6 +265,7 @@ Future<ResultadoTranscricao> transcreverComWhisper(
           lingua: lingua,
           textoJson: json.readAsStringSync(),
           pasta: pasta.path,
+          perfil: perfilVocal,
         );
         final doJson = textoDoJsonDoWhisper(conteudo);
         if (doJson.isNotEmpty) texto = doJson;
@@ -331,10 +334,25 @@ bool ehCreditoAlucinado(String texto) {
 /// confiar.
 typedef JanelaSuspeita = ({int deMs, int ateMs});
 
-/// Segmento longo (a partir de 20 s) com tão poucas palavras que não pode ser
-/// canto: o Whisper cobriu a janela inteira com uma frase curta.
+/// Sem o perfil vocal, só se desconfia do segmento **muito** longo e quase
+/// vazio (a regra de 2026-12-22): 20 s ou mais com até 6 palavras.
 const int janelaLongaMs = 20000;
 const int palavrasDeJanelaEsparsa = 6;
+
+/// Sem o perfil, 12 s ou mais com menos de meia palavra por segundo também.
+const int janelaMediaMs = 12000;
+const double densidadeSemPerfil = 0.5;
+
+/// **Janela variável** (2026-12-22): com o perfil vocal sabendo que há voz, o
+/// segmento a partir de 6 s é suspeito quando rende menos de 0,8 palavra por
+/// segundo — canto real fica em 1,5–3; as janelas engolidas, em 0,1–0,7.
+const int janelaMinimaMs = 6000;
+const double densidadeMinimaDePalavras = 0.8;
+
+/// Um **buraco** entre segmentos (nada transcrito) de 6 s ou mais, onde o
+/// perfil diz que há voz, também é janela suspeita.
+const int lacunaMinimaMs = 6000;
+const double vozMinimaNaLacuna = 0.3;
 
 List<Map<String, dynamic>> _segmentosDoJson(Object? lido) {
   if (lido is! Map<String, dynamic>) return <Map<String, dynamic>>[];
@@ -362,28 +380,66 @@ int _palavrasDoSegmento(Map<String, dynamic> seg) {
   return n.isEmpty ? 0 : n.split(RegExp(r'\s+')).length;
 }
 
-/// Onde a transcrição tem de ser **refeita**: o segmento é um crédito inventado
-/// ou é longo demais para tão poucas palavras.
+/// Onde a transcrição tem de ser **refeita**: o segmento é um crédito inventado,
+/// rende pouco para o tempo que ocupa, ou há um buraco com voz.
 ///
 /// Causa medida (2026-12-22): quando o Whisper emite um crédito numa janela
 /// **com voz**, a janela inteira some — 30 s de canto viraram quatro palavras.
 /// Transcrever só aquele trecho recupera o que foi cantado.
-List<JanelaSuspeita> janelasSuspeitasDoJson(String textoJson) {
+///
+/// Com [perfil] o detector **sabe onde há voz**: não perde tempo refazendo
+/// introdução instrumental (o crédito dali apenas sai) e enxerga janelas
+/// engolidas menores que 20 s, inclusive buracos sem segmento algum.
+List<JanelaSuspeita> janelasSuspeitasDoJson(
+  String textoJson, {
+  PerfilVocal? perfil,
+}) {
   final Object? lido;
   try {
     lido = jsonDecode(textoJson);
   } on FormatException {
     return <JanelaSuspeita>[];
   }
-  final janelas = <JanelaSuspeita>[];
+  final segs = <({int de, int ate, String texto, int palavras})>[];
   for (final seg in _segmentosDoJson(lido)) {
     final iv = _intervaloDoSegmento(seg);
     if (iv == null) continue;
-    final texto = seg['text'] is String ? seg['text'] as String : '';
-    final credito = ehCreditoAlucinado(texto);
-    final esparso = iv.ate - iv.de >= janelaLongaMs &&
-        _palavrasDoSegmento(seg) <= palavrasDeJanelaEsparsa;
-    if (credito || esparso) janelas.add((deMs: iv.de, ateMs: iv.ate));
+    segs.add((
+      de: iv.de,
+      ate: iv.ate,
+      texto: seg['text'] is String ? seg['text'] as String : '',
+      palavras: _palavrasDoSegmento(seg),
+    ));
+  }
+  segs.sort((a, b) => a.de.compareTo(b.de));
+  final janelas = <JanelaSuspeita>[];
+  void marcar(int de, int ate) {
+    if (perfil != null && !perfil.temVoz(de, ate)) return;
+    janelas.add((deMs: de, ateMs: ate));
+  }
+
+  var fimAnterior = 0;
+  for (final s in segs) {
+    final dur = s.ate - s.de;
+    final credito = ehCreditoAlucinado(s.texto);
+    final bool esparso;
+    if (perfil == null) {
+      esparso =
+          (dur >= janelaLongaMs && s.palavras <= palavrasDeJanelaEsparsa) ||
+          (dur >= janelaMediaMs &&
+              s.palavras < dur / 1000 * densidadeSemPerfil);
+    } else {
+      esparso =
+          dur >= janelaMinimaMs &&
+          s.palavras < dur / 1000 * densidadeMinimaDePalavras;
+    }
+    if (perfil != null &&
+        s.de - fimAnterior >= lacunaMinimaMs &&
+        perfil.vozEm(fimAnterior, s.de) >= vozMinimaNaLacuna) {
+      janelas.add((deMs: fimAnterior, ateMs: s.de));
+    }
+    if (credito || esparso) marcar(s.de, s.ate);
+    if (s.ate > fimAnterior) fimAnterior = s.ate;
   }
   return janelas;
 }
@@ -443,6 +499,7 @@ String aplicarReparosAoJsonDoWhisper(
     }
     final palavrasNovas = novos.fold<int>(0, (n, s) => n + _palavrasDoSegmento(s));
     var palavrasAntigas = 0;
+    var tinhaCredito = false;
     for (final seg in originais) {
       final iv = _intervaloDoSegmento(seg);
       if (iv == null) continue;
@@ -450,10 +507,20 @@ String aplicarReparosAoJsonDoWhisper(
         final texto = seg['text'] is String ? seg['text'] as String : '';
         if (!ehCreditoAlucinado(texto)) {
           palavrasAntigas += _palavrasDoSegmento(seg);
+        } else {
+          tinhaCredito = true;
         }
       }
     }
-    if (palavrasNovas > palavrasAntigas) {
+    // Janela engolida por crédito, ou buraco sem nada, aceita qualquer ganho.
+    // Janela que **já tinha canto** só troca por ganho claro (50% e 4 palavras):
+    // medido em 2026-12-22, trocar por +2 ou +3 palavras só somava ruído e
+    // custava 3 pontos de precisão.
+    final aceita = (tinhaCredito || palavrasAntigas == 0)
+        ? palavrasNovas > palavrasAntigas
+        : palavrasNovas >= palavrasAntigas * 1.5 &&
+              palavrasNovas >= palavrasAntigas + 4;
+    if (aceita) {
       substituidas.add(janela);
       saida.addAll(novos);
     }
@@ -476,12 +543,155 @@ String aplicarReparosAoJsonDoWhisper(
   return jsonEncode(<String, dynamic>{...lido, 'transcription': saida});
 }
 
-/// Quantas janelas suspeitas se refazem por transcrição (o custo é do app).
+/// Quantas janelas suspeitas se refazem por rodada, quantas rodadas, e o teto
+/// de execuções do whisper gastas com reparo (o custo é do app).
 const int maximoDeReparosPorTranscricao = 8;
+const int maximoDeRodadasDeReparo = 2;
+const int maximoDeExecucoesDeReparo = 30;
+
+/// A **escada** da autocorreção: tamanhos de janela (ms) tentados em ordem. O
+/// 0 é a janela suspeita inteira; se ela continuar rala, é refeita em pedaços
+/// de 15 s e depois de 8 s — a grade de 30 s do Whisper cai em outro lugar, e o
+/// decodificador que se perdeu num pedaço grande acerta o pequeno.
+const List<int> escadaDeJanelaDoReparo = <int>[0, 15000, 8000];
+
+/// Divide [janela] em pedaços de [tamanhoMs]. Tamanho 0 (ou maior que a
+/// janela) devolve a própria janela.
+List<JanelaSuspeita> dividirJanela(JanelaSuspeita janela, int tamanhoMs) {
+  final dur = janela.ateMs - janela.deMs;
+  if (tamanhoMs <= 0 || tamanhoMs >= dur) return <JanelaSuspeita>[janela];
+  final pedacos = <JanelaSuspeita>[];
+  for (var de = janela.deMs; de < janela.ateMs; de += tamanhoMs) {
+    final ate = de + tamanhoMs;
+    // Um resto curto demais gruda no pedaço anterior.
+    if (janela.ateMs - ate < tamanhoMs ~/ 2) {
+      pedacos.add((deMs: de, ateMs: janela.ateMs));
+      break;
+    }
+    pedacos.add((deMs: de, ateMs: ate));
+  }
+  return pedacos;
+}
+
+/// Junta o JSON de vários pedaços numa única leitura, sem duplicar o trecho
+/// que dois pedaços repetem (a sobreposição de 1 s): fica o segmento com mais
+/// palavras.
+String juntarJsonsDoWhisper(List<String> jsons) {
+  final todos = <Map<String, dynamic>>[];
+  for (final texto in jsons) {
+    try {
+      todos.addAll(_segmentosDoJson(jsonDecode(texto)));
+    } on FormatException {
+      continue;
+    }
+  }
+  final mantidos = <Map<String, dynamic>>[];
+  for (final seg in todos) {
+    final iv = _intervaloDoSegmento(seg);
+    if (iv == null) continue;
+    var repetido = -1;
+    for (var i = 0; i < mantidos.length; i++) {
+      final m = _intervaloDoSegmento(mantidos[i])!;
+      final cruzado =
+          (iv.ate < m.ate ? iv.ate : m.ate) - (iv.de > m.de ? iv.de : m.de);
+      final menor = (iv.ate - iv.de) < (m.ate - m.de)
+          ? iv.ate - iv.de
+          : m.ate - m.de;
+      if (menor > 0 && cruzado > menor ~/ 2) {
+        repetido = i;
+        break;
+      }
+    }
+    if (repetido < 0) {
+      mantidos.add(seg);
+    } else if (_palavrasDoSegmento(seg) >
+        _palavrasDoSegmento(mantidos[repetido])) {
+      mantidos[repetido] = seg;
+    }
+  }
+  mantidos.sort(
+    (a, b) => _intervaloDoSegmento(a)!.de.compareTo(_intervaloDoSegmento(b)!.de),
+  );
+  return jsonEncode(<String, dynamic>{'transcription': mantidos});
+}
+
+/// Palavras de canto (sem crédito) que um JSON traz.
+int palavrasDeCantoDoJson(String textoJson) {
+  try {
+    var n = 0;
+    for (final seg in _segmentosDoJson(jsonDecode(textoJson))) {
+      final t = seg['text'] is String ? seg['text'] as String : '';
+      if (!ehCreditoAlucinado(t)) n += _palavrasDoSegmento(seg);
+    }
+    return n;
+  } on FormatException {
+    return 0;
+  }
+}
+
+/// Frases de enchimento que o Whisper devolve onde **não há voz** (e só ali).
+const List<String> frasesDeEnchimentoSemVoz = <String>[
+  'musica',
+  'music',
+  'thank you',
+  'thanks for watching',
+  'obrigado',
+  'obrigada',
+  'gracias',
+  'tchau',
+  'bye',
+  'aplausos',
+  'applause',
+];
+
+/// O **detector de alucinação**: o que o Whisper escreveu onde o perfil vocal
+/// diz que não há voz.
+///
+/// - Crédito inventado: sempre sai (com ou sem perfil).
+/// - Segmento de até 4 palavras sobre um trecho **sem voz** (abaixo de 3% de
+///   quadros válidos): sai — ali não havia o que ser dito. Letra de verdade
+///   num trecho que o separador deu como vazio é rara e, sendo curta, o custo
+///   do descarte é pequeno; o inverso (texto inventado na introdução) é o
+///   defeito medido.
+/// - Sem perfil, nada além do crédito é tocado.
+String removerAlucinacoesDoJson(String textoJson, {PerfilVocal? perfil}) {
+  final Object? lido;
+  try {
+    lido = jsonDecode(textoJson);
+  } on FormatException {
+    return textoJson;
+  }
+  if (lido is! Map<String, dynamic>) return textoJson;
+  final saida = <Map<String, dynamic>>[];
+  for (final seg in _segmentosDoJson(lido)) {
+    final texto = seg['text'] is String ? seg['text'] as String : '';
+    if (ehCreditoAlucinado(texto)) continue;
+    final iv = _intervaloDoSegmento(seg);
+    if (perfil != null && iv != null && _palavrasDoSegmento(seg) <= 4) {
+      final n = _normalizarParaComparar(texto);
+      final semVoz = perfil.vozEm(iv.de, iv.ate) < limiarSemVoz;
+      if (semVoz && (n.isEmpty || frasesDeEnchimentoSemVoz.any(n.contains))) {
+        continue;
+      }
+    }
+    saida.add(seg);
+  }
+  return jsonEncode(<String, dynamic>{...lido, 'transcription': saida});
+}
 
 /// Refaz **só as janelas suspeitas** com o mesmo modelo e idioma, e devolve o
-/// JSON já limpo. Um reparo que falha não derruba a transcrição: o crédito sai
-/// e a janela fica como estava.
+/// JSON já limpo.
+///
+/// A autocorreção tem três partes:
+/// 1. **detecta** pelo perfil vocal (voz sem texto), pela densidade e pelos
+///    créditos — a janela tem tamanho variável;
+/// 2. **refaz em escada**: a janela inteira e, se ainda estiver rala, em
+///    pedaços de 15 s e de 8 s, ficando com a leitura que mais palavras tem;
+/// 3. **repete** a detecção sobre o resultado (até [maximoDeRodadasDeReparo]),
+///    porque um reparo pode revelar outra janela rala.
+///
+/// Um reparo que falha não derruba a transcrição: o crédito sai e a janela
+/// fica como estava. Trecho **sem voz** nunca é refeito.
 Future<String> repararJanelasDoWhisper({
   required String binario,
   required String modelo,
@@ -489,16 +699,21 @@ Future<String> repararJanelasDoWhisper({
   required String lingua,
   required String textoJson,
   required String pasta,
+  PerfilVocal? perfil,
 }) async {
-  final janelas = janelasSuspeitasDoJson(textoJson)
-      .take(maximoDeReparosPorTranscricao)
-      .toList();
-  if (janelas.isEmpty) return textoJson;
-  final reparos = <JanelaSuspeita, String>{};
+  var atual = textoJson;
+  final tentadas = <JanelaSuspeita>{};
+  var execucoes = 0;
   var i = 0;
-  for (final janela in janelas) {
-    final de = janela.deMs > 1000 ? janela.deMs - 1000 : 0;
-    final duracao = janela.ateMs - de + 1000;
+
+  Future<String?> rodar(JanelaSuspeita pedaco) async {
+    if (execucoes >= maximoDeExecucoesDeReparo) return null;
+    if (perfil != null && !perfil.temVoz(pedaco.deMs, pedaco.ateMs)) {
+      return null;
+    }
+    execucoes++;
+    final de = pedaco.deMs > 500 ? pedaco.deMs - 500 : 0;
+    final duracao = pedaco.ateMs - de + 500;
     final saida = '$pasta/reparo_${lingua}_${i++}';
     final r = await Process.run(binario, <String>[
       ...argumentosDoWhisper(audio, modelo, lingua: lingua),
@@ -512,11 +727,48 @@ Future<String> repararJanelasDoWhisper({
       saida,
     ]);
     final arquivo = File('$saida.json');
-    if (r.exitCode == 0 && arquivo.existsSync()) {
-      reparos[janela] = arquivo.readAsStringSync();
-    }
+    if (r.exitCode != 0 || !arquivo.existsSync()) return null;
+    return arquivo.readAsStringSync();
   }
-  return aplicarReparosAoJsonDoWhisper(textoJson, reparos);
+
+  for (var rodada = 0; rodada < maximoDeRodadasDeReparo; rodada++) {
+    final janelas = janelasSuspeitasDoJson(atual, perfil: perfil)
+        .where((j) => !tentadas.contains(j))
+        .take(maximoDeReparosPorTranscricao)
+        .toList();
+    if (janelas.isEmpty) break;
+    final reparos = <JanelaSuspeita, String>{};
+    for (final janela in janelas) {
+      tentadas.add(janela);
+      final segundos = (janela.ateMs - janela.deMs) / 1000;
+      String? melhor;
+      var melhoresPalavras = 0;
+      for (final tamanho in escadaDeJanelaDoReparo) {
+        final leituras = <String>[];
+        for (final pedaco in dividirJanela(janela, tamanho)) {
+          final lido = await rodar(pedaco);
+          if (lido != null) leituras.add(lido);
+        }
+        if (leituras.isEmpty) continue;
+        final juntado = leituras.length == 1
+            ? leituras.first
+            : juntarJsonsDoWhisper(leituras);
+        final palavras = palavrasDeCantoDoJson(juntado);
+        if (palavras > melhoresPalavras) {
+          melhor = juntado;
+          melhoresPalavras = palavras;
+        }
+        // Rendeu o que canto rende: a escada para.
+        if (segundos > 0 &&
+            melhoresPalavras / segundos >= densidadeMinimaDePalavras) {
+          break;
+        }
+      }
+      if (melhor != null) reparos[janela] = melhor;
+    }
+    atual = aplicarReparosAoJsonDoWhisper(atual, reparos);
+  }
+  return removerAlucinacoesDoJson(atual, perfil: perfil);
 }
 
 /// O texto cantado, **sem os carimbos de tempo** que o stdout traria.

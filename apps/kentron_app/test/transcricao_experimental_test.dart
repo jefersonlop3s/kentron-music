@@ -6,6 +6,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kentron_app/src/stage/gate_vocal.dart';
+import 'package:kentron_app/src/stage/perfil_vocal.dart';
 import 'package:kentron_app/src/stage/transcricao_experimental.dart';
 
 void main() {
@@ -402,6 +404,294 @@ echo ok
         caminhoModelo: modelo.path,
       );
       expect(r.texto, contains('texto certo em portugues'));
+    });
+  });
+
+  group('gate vocal por trecho, janela variável e autocorreção (GAP 2026-12-22)', () {
+    String seg(List<(int, int, String)> itens) => jsonEncode(<String, dynamic>{
+      'transcription': <Map<String, dynamic>>[
+        for (final (de, ate, texto) in itens)
+          <String, dynamic>{
+            'text': texto,
+            'offsets': <String, int>{'from': de, 'to': ate},
+          },
+      ],
+    });
+
+    /// Perfil de passo 500 ms: diz, por segundo, se há voz.
+    PerfilVocal perfil(List<bool> comVozPorSegundo) => PerfilVocal(
+      passoMs: 500,
+      fracoes: <double>[
+        for (final v in comVozPorSegundo) ...<double>[
+          v ? 1.0 : 0.0,
+          v ? 1.0 : 0.0,
+        ],
+      ],
+    );
+
+    List<bool> segundos(int n, bool Function(int) f) => <bool>[
+      for (var i = 0; i < n; i++) f(i),
+    ];
+
+    test('o perfil por quadros dá a voz de cada trecho; fora dele é "não sei"', () {
+      final p = perfilDeQuadros(
+        valido: <bool>[for (var i = 0; i < 30; i++) i >= 10 && i < 20],
+        saltoMs: 10,
+        passoMs: 100,
+      );
+      expect(p.fracoes, <double>[0.0, 1.0, 0.0]);
+      expect(p.vozEm(0, 100), 0.0);
+      expect(p.vozEm(100, 200), 1.0);
+      expect(p.temVoz(100, 200), isTrue);
+      expect(p.temVoz(0, 100), isFalse);
+      // Depois do fim do perfil não se sabe: nunca descartar por isso.
+      expect(p.vozEm(5000, 6000), 1.0);
+    });
+
+    test('janela menor que 20 s, com voz e pouco texto, é suspeita só com o perfil', () {
+      final j = seg(<(int, int, String)>[
+        (0, 4000, 'primeira linha de canto normal aqui'),
+        (4000, 16000, 'um dois três quatro cinco seis sete oito'),
+      ]);
+      // 8 palavras em 12 s = 0,67 p/s: o detector antigo não via.
+      expect(janelasSuspeitasDoJson(j), isEmpty);
+      final comVoz = perfil(segundos(20, (_) => true));
+      expect(janelasSuspeitasDoJson(j, perfil: comVoz), <JanelaSuspeita>[
+        (deMs: 4000, ateMs: 16000),
+      ]);
+    });
+
+    test('o mesmo trecho sem voz (instrumental) não é refeito', () {
+      final j = seg(<(int, int, String)>[
+        (0, 4000, 'primeira linha de canto normal aqui'),
+        (4000, 16000, 'um dois três quatro cinco seis sete oito'),
+        (16000, 22000, 'A CIDADE NO BRASIL'),
+      ]);
+      final semVoz = perfil(segundos(30, (s) => s < 4));
+      expect(janelasSuspeitasDoJson(j, perfil: semVoz), isEmpty);
+    });
+
+    test('um buraco sem segmento, onde há voz, é janela suspeita', () {
+      final j = seg(<(int, int, String)>[
+        (0, 5000, 'linha antes do buraco com canto'),
+        (15000, 20000, 'linha depois do buraco com canto'),
+      ]);
+      final voz = perfil(segundos(25, (_) => true));
+      expect(janelasSuspeitasDoJson(j, perfil: voz), <JanelaSuspeita>[
+        (deMs: 5000, ateMs: 15000),
+      ]);
+      // O mesmo buraco num trecho instrumental é só uma introdução.
+      final instr = perfil(segundos(25, (s) => s < 5 || s >= 15));
+      expect(janelasSuspeitasDoJson(j, perfil: instr), isEmpty);
+    });
+
+    test('alucinação: o enchimento sem voz sai; com voz, ou sem perfil, fica', () {
+      final j = seg(<(int, int, String)>[
+        (0, 3000, 'Thank you.'),
+        (3000, 9000, 'linha de canto verdadeira aqui'),
+        (9000, 12000, 'Música'),
+        (12000, 14000, 'uma frase de cinco palavras'),
+      ]);
+      final p = perfil(segundos(14, (s) => s >= 3 && s < 9));
+      final limpo = textoDoJsonDoWhisper(removerAlucinacoesDoJson(j, perfil: p));
+      expect(limpo, 'linha de canto verdadeira aqui uma frase de cinco palavras');
+      // O mesmo "Thank you." num trecho COM voz é canto: fica.
+      final comVoz = perfil(segundos(14, (_) => true));
+      expect(
+        textoDoJsonDoWhisper(removerAlucinacoesDoJson(j, perfil: comVoz)),
+        contains('Thank you.'),
+      );
+    });
+
+    test('um ganho marginal de palavras não troca uma janela que já tinha canto', () {
+      final original = seg(<(int, int, String)>[
+        (0, 12000, 'um dois três quatro cinco seis sete'),
+      ]);
+      final quaseIgual = seg(<(int, int, String)>[
+        (0, 12000, 'um dois três quatro cinco seis sete oito nove'),
+      ]);
+      final claro = seg(<(int, int, String)>[
+        (0, 12000, 'um dois três quatro cinco seis sete oito nove dez onze doze'),
+      ]);
+      const j = (deMs: 0, ateMs: 12000);
+      expect(
+        textoDoJsonDoWhisper(
+          aplicarReparosAoJsonDoWhisper(original, <JanelaSuspeita, String>{j: quaseIgual}),
+        ),
+        'um dois três quatro cinco seis sete',
+      );
+      expect(
+        textoDoJsonDoWhisper(
+          aplicarReparosAoJsonDoWhisper(original, <JanelaSuspeita, String>{j: claro}),
+        ),
+        contains('doze'),
+      );
+    });
+
+    test('sem perfil só o crédito é tocado', () {
+      final j = seg(<(int, int, String)>[
+        (0, 3000, 'Thank you.'),
+        (3000, 6000, 'Legenda por Sônia Ruberti'),
+      ]);
+      expect(textoDoJsonDoWhisper(removerAlucinacoesDoJson(j)), 'Thank you.');
+    });
+
+    test('dividirJanela parte a janela e gruda o resto curto', () {
+      const j = (deMs: 0, ateMs: 30000);
+      expect(dividirJanela(j, 0), <JanelaSuspeita>[j]);
+      expect(dividirJanela(j, 40000), <JanelaSuspeita>[j]);
+      expect(dividirJanela(j, 15000), <JanelaSuspeita>[
+        (deMs: 0, ateMs: 15000),
+        (deMs: 15000, ateMs: 30000),
+      ]);
+      final p = dividirJanela(j, 8000);
+      expect(p.first, (deMs: 0, ateMs: 8000));
+      expect(p.last.ateMs, 30000);
+      // 25 s em pedaços de 8 s: o resto de 1 s gruda no último pedaço.
+      final q = dividirJanela((deMs: 0, ateMs: 25000), 8000);
+      expect(q.last, (deMs: 16000, ateMs: 25000));
+    });
+
+    test('juntar pedaços não duplica o trecho que dois pedaços repetem', () {
+      final a = seg(<(int, int, String)>[(0, 8000, 'um dois três quatro')]);
+      final b = seg(<(int, int, String)>[
+        (500, 8000, 'um dois três quatro cinco seis'),
+        (8000, 12000, 'sete oito nove dez'),
+      ]);
+      final j = juntarJsonsDoWhisper(<String>[a, b]);
+      expect(
+        textoDoJsonDoWhisper(j),
+        'um dois três quatro cinco seis sete oito nove dez',
+      );
+    });
+
+    Future<({File whisper, File log, String audio, String modelo})> montar(
+      String corpoDoFake,
+    ) async {
+      final dir = Directory.systemTemp.createTempSync('kentron-whisper-escada-');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final audio = File('${dir.path}/a.wav')..writeAsStringSync('');
+      final modelo = File('${dir.path}/m.bin')..writeAsStringSync('');
+      final log = File('${dir.path}/chamadas.log')..writeAsStringSync('');
+      final script = File('${dir.path}/whisper-fake.sh')
+        ..writeAsStringSync(corpoDoFake.replaceAll('__LOG__', log.path));
+      await Process.run('chmod', <String>['+x', script.path]);
+      return (whisper: script, log: log, audio: audio.path, modelo: modelo.path);
+    }
+
+    const cabecalho = r"""#!/bin/sh
+ot=-1; d=0; out=
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -ot) ot="$2"; shift 2;;
+    -d) d="$2"; shift 2;;
+    -of) out="$2"; shift 2;;
+    *) shift;;
+  esac
+done
+""";
+
+    test('autocorreção em escada: a janela inteira rala, os pedaços de 15 s acertam', () async {
+      if (Platform.isWindows) return;
+      final f = await montar(cabecalho + r"""
+if [ "$ot" = -1 ]; then
+  printf '{"transcription":[{"text":"linha normal de canto aqui","offsets":{"from":0,"to":5000},"tokens":[{"text":" linha","p":0.9}]},{"text":"duas palavras","offsets":{"from":5000,"to":35000},"tokens":[{"text":" duas","p":0.9}]}]}' > "$out.json"
+else
+  echo "$ot $d" >> __LOG__
+  fim=$((ot + d))
+  if [ "$d" -ge 20000 ]; then
+    printf '{"transcription":[{"text":"so duas","offsets":{"from":%s,"to":%s}}]}' "$ot" "$fim" > "$out.json"
+  else
+    printf '{"transcription":[{"text":"p1 p2 p3 p4 p5 p6 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16","offsets":{"from":%s,"to":%s}}]}' "$((ot + 500))" "$fim" > "$out.json"
+  fi
+fi
+echo ok
+""");
+      final r = await transcreverComWhisper(
+        f.audio,
+        caminhoWhisper: f.whisper.path,
+        caminhoModelo: f.modelo,
+        perfilVocal: perfil(segundos(40, (_) => true)),
+      );
+      // Por língua: a janela inteira + 2 pedaços de 15 s; são 3 línguas.
+      expect(f.log.readAsLinesSync().length, 3 * 3);
+      expect(r.texto, contains('p16'));
+      expect(r.texto, isNot(contains('so duas')));
+      expect(r.texto, contains('linha normal'));
+    });
+
+    test('trecho sem voz nunca é refeito; o crédito dele só sai', () async {
+      if (Platform.isWindows) return;
+      final f = await montar(cabecalho + r"""
+if [ "$ot" = -1 ]; then
+  printf '{"transcription":[{"text":"A CIDADE NO BRASIL","offsets":{"from":0,"to":30000},"tokens":[{"text":" A","p":0.9}]},{"text":"linha de canto de verdade aqui","offsets":{"from":30000,"to":36000},"tokens":[{"text":" linha","p":0.9}]}]}' > "$out.json"
+else
+  echo "$ot $d" >> __LOG__
+  printf '{"transcription":[{"text":"inventado inventado inventado","offsets":{"from":0,"to":3000}}]}' > "$out.json"
+fi
+echo ok
+""");
+      final r = await transcreverComWhisper(
+        f.audio,
+        caminhoWhisper: f.whisper.path,
+        caminhoModelo: f.modelo,
+        perfilVocal: perfil(segundos(40, (s) => s >= 30)),
+      );
+      expect(f.log.readAsStringSync(), isEmpty, reason: 'o reparo não rodou');
+      expect(r.texto, 'linha de canto de verdade aqui');
+    });
+
+    test('na escada, o pedaço sem voz é pulado e o com voz é refeito', () async {
+      if (Platform.isWindows) return;
+      final f = await montar(cabecalho + r"""
+if [ "$ot" = -1 ]; then
+  printf '{"transcription":[{"text":"linha normal de canto aqui","offsets":{"from":0,"to":5000},"tokens":[{"text":" linha","p":0.9}]},{"text":"duas palavras","offsets":{"from":5000,"to":35000},"tokens":[{"text":" duas","p":0.9}]}]}' > "$out.json"
+else
+  echo "$ot $d" >> __LOG__
+  fim=$((ot + d))
+  printf '{"transcription":[{"text":"so duas","offsets":{"from":%s,"to":%s}}]}' "$ot" "$fim" > "$out.json"
+fi
+echo ok
+""");
+      await transcreverComWhisper(
+        f.audio,
+        caminhoWhisper: f.whisper.path,
+        caminhoModelo: f.modelo,
+        // Voz só até os 20 s: o que vem depois é instrumental.
+        perfilVocal: perfil(segundos(40, (s) => s < 20)),
+      );
+      final inicios = <int>[
+        for (final l in f.log.readAsLinesSync()) int.parse(l.split(' ').first),
+      ];
+      expect(inicios, isNotEmpty);
+      expect(
+        inicios.every((ot) => ot < 20000),
+        isTrue,
+        reason: 'nenhum reparo começa no trecho instrumental: $inicios',
+      );
+    });
+
+    test('o custo do reparo tem teto, mesmo quando nada resolve', () async {
+      if (Platform.isWindows) return;
+      final f = await montar(cabecalho + r"""
+if [ "$ot" = -1 ]; then
+  printf '{"transcription":[{"text":"a b","offsets":{"from":0,"to":25000}},{"text":"c d","offsets":{"from":25000,"to":50000}},{"text":"e f","offsets":{"from":50000,"to":75000}},{"text":"g h","offsets":{"from":75000,"to":100000}}]}' > "$out.json"
+else
+  echo "$ot $d" >> __LOG__
+  fim=$((ot + d))
+  printf '{"transcription":[{"text":"x","offsets":{"from":%s,"to":%s}}]}' "$ot" "$fim" > "$out.json"
+fi
+echo ok
+""");
+      await transcreverComWhisper(
+        f.audio,
+        caminhoWhisper: f.whisper.path,
+        caminhoModelo: f.modelo,
+        perfilVocal: perfil(segundos(110, (_) => true)),
+      );
+      final n = f.log.readAsLinesSync().length;
+      expect(n, greaterThan(0));
+      expect(n, lessThanOrEqualTo(3 * maximoDeExecucoesDeReparo));
     });
   });
 }

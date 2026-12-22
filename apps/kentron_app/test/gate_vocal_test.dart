@@ -111,4 +111,22 @@ void main() {
       throwsA(isA<GateVocalErro>()),
     );
   });
+
+  test('o perfil diz ONDE há voz: 3 s de voz, 3 s só do instrumento', () {
+    final mix = <double>[..._seno(0.5, s: 6)];
+    // Voz só nos 3 primeiros segundos; depois, quase nada (vazamento).
+    final vocal = <double>[
+      for (var i = 0; i < mix.length; i++) i < 3 * 44100 ? mix[i] * 0.6 : mix[i] * 0.01,
+    ];
+    final r = vocalPresente(
+      vocal: escrever('voz.wav', _wav(vocal)),
+      mix: escrever('mix.wav', _wav(mix)),
+    );
+    expect(r.presente, isTrue);
+    final perfil = r.perfil!;
+    expect(perfil.vozEm(500, 2500), greaterThan(0.9));
+    expect(perfil.vozEm(3500, 5500), lessThan(0.05));
+    expect(perfil.temVoz(500, 2500), isTrue);
+    expect(perfil.temVoz(3500, 5500), isFalse);
+  });
 }

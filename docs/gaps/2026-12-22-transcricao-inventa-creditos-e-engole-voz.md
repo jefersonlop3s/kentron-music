@@ -4,7 +4,7 @@
 **Origem:** Dono: *"Não podemos admitir alucinação de treinamento, ainda mais créditos declarados. Voz perdida do que está no áudio é erro gravíssimo, inadmissível… corrigir na raiz"*
 **Classe:** GAP de código **e** estrutural (a escolha do modelo e do idioma é decisão; a limpeza é código)
 **Severidade:** **Alta** — o texto de partida da letra sai com texto que não foi cantado e sem trechos que foram
-**Status:** **aberto** — F1, F2 e F3 entregues no código; F4 medida (sem troca de padrão); F5 e o teste do stem com separador melhor abertos
+**Status:** **aberto** — F1, F2, F3 e **F6 (gate vocal por trecho + janela variável + autocorreção)** entregues; F4 medida (sem troca de padrão); F5 (aviso na tela) e o teste do stem com separador melhor abertos
 **Evidência:** [`docs/insights/2026-12-22-acerto-de-transcricao-em-estudio.md`](../insights/2026-12-22-acerto-de-transcricao-em-estudio.md)
 
 ## O que foi medido (amostra de estúdio inédita, n=5, mais 3 em inglês)
@@ -30,6 +30,26 @@ Pesquisa (sem fonte primária sobre o modelo do WhatsApp): o WhatsApp declara tr
 | **F4** | **Modelo** (medido em 2026-12-22, 5 mixes de estúdio, cru, sem filtro): `large-v3-q5_0` (1,08 GB, sha256 conferido) cobertura **0,911** / precisão 0,779 / créditos **2**; `turbo-q5_0` 0,901 / 0,772 / 8; `medium-q5_0` 0,885 / 0,749 / **0**; `small` 0,851 / 0,646 / 0. O `large-v3` ganha ~1 ponto de cobertura e **não zera** os créditos, custando ~3,5× o turbo — **não resolve a causa**; com o filtro F1/F2 o turbo já zera os créditos. Decisão: **manter o turbo** + F1/F2/F3; reavaliar só com separador melhor. | decisão do dono | **medido; sem troca de padrão** |
 | **F5** | **Voz sem palavras na tela:** avisar o músico quando houver trecho com voz (razão vocal/mix) sem texto, em vez de silenciar; VAD antes do decodificador como segunda defesa | todo trecho vocal ≥ 10 s sem palavras vira aviso visível; sem perda silenciosa | aberto |
 
+## F6 — gate vocal por trecho, janela variável e autocorreção (2026-12-22)
+
+O gate de presença por **faixa inteira** já existia (`gate_vocal.dart`, 2026-12-08: rejeita a faixa instrumental). Faltava o que o transcritor precisa: **"este trecho tem voz?"**. Sem isso, ele não distingue a janela que o Whisper esvaziou (voz presente, texto sumido) da introdução instrumental. Entregue:
+
+- **Perfil vocal no tempo** (`perfil_vocal.dart`; `vocalPresente` agora devolve `perfil`): fração de quadros com voz a cada 500 ms, pela mesma razão vocal/mix e o mesmo limiar (0,1). Fora do perfil = "não sei" (nunca descarta texto por falta de informação). A tela passa o perfil ao `transcreverComWhisper`.
+- **Janela variável:** com perfil, segmento de 6 s ou mais com menos de 0,8 palavra/s é suspeito (canto real: 1,5–3 p/s; janelas engolidas: 0,1–0,7); um **buraco sem segmento onde há voz** (≥ 6 s) também. Sem perfil, ficam a regra de 20 s/6 palavras e a de 12 s/0,5 p/s. Antes o piso era 20 s e a janela de 12–17 s passava.
+- **Detector de alucinação:** crédito sempre sai; com perfil, texto de até 4 palavras sobre trecho **sem voz** (< 3%) sai ("Thank you.", "Música", "Obrigado."). Trecho sem voz **nunca** é refeito (o crédito dali só sai).
+- **Autocorreção em escada:** a janela suspeita é refeita inteira; se continuar rala (< 0,8 p/s), em pedaços de 15 s e depois de 8 s (a grade de 30 s do Whisper cai em outro lugar), ficando com a leitura de mais palavras; pedaço sem voz é pulado; até 2 rodadas e **teto de 30 execuções** por transcrição e idioma. Janela que já tinha canto só é trocada por ganho claro (+50% e +4 palavras); janela engolida por crédito ou buraco aceita qualquer ganho — a primeira versão aceitava +2/+3 palavras e só somou ruído.
+- **Provas:** 33 testes do arquivo e 6 do gate, `dart analyze` limpo; mutações que reprovam (sem buraco, sem densidade, sem perfil no detector, escada só com a janela inteira, sem checar voz no pedaço, sem teto, sem detector de alucinação, sem dedupe dos pedaços).
+- **Medição real** (pipeline do app com perfil, whisper `turbo-q5_0`, 5 estúdio; "antes" = F1+F2+F3):
+
+| | cobertura | precisão | créditos |
+|---|---|---|---|
+| mix, antes | 0,899 | 0,781 | 0 |
+| mix, F6 | **0,910** | 0,759 | 0 |
+| stem `htdemucs_6s`, cru (sem F1–F3) | 0,863 | 0,783 | 5 |
+| stem, F6 | **0,898** | 0,721 | 0 |
+
+A cobertura sobe (+1 ponto no mix, +3,5 no stem; Tua Mão 0,877 → 0,947 no mix); a **precisão cai** (−2 no mix, −6 no stem). Parte da queda é voz recuperada que a letra do site não tem (refrão repetido, ad-lib) e parte pode ser ruído — a medição por letra oficial **não separa as duas**. Fica registrado como custo conhecido; a decisão de manter é da cobertura (voz perdida é o erro gravíssimo). **O que não foi medido:** perfil por trecho sobre o stem do MIMO, e o custo em tempo do reparo no app.
+
 ## Resultado do código novo (pipeline real do app, 5 mixes)
 
 Créditos **9 → 0**; precisão **0,772 → 0,795**; cobertura **0,901 → 0,901**; as 5 faixas em português. A cobertura não mudou porque no mix a voz engolida era pouca; o stem é onde F2 recupera blocos inteiros. Uma 1ª rodada do app em 3 stems rodou ainda com o critério de idioma antigo e saiu em espanhol (cobertura 0,50) — foi o que expôs C3.
@@ -46,4 +66,4 @@ n=5 em estúdio (4 de Oficina G3), 3 em inglês (1 ao vivo); letra de site/PDF n
 
 ## Fecho
 
-Fica aberto até F5 e o teste do stem com separador melhor. Cada fase fecha com a medição repetida na mesma amostra e registro no CONCLUSION.
+Fica aberto até F5 (aviso na tela de voz sem palavras) e o teste do stem com separador melhor. Cada fase fecha com a medição repetida na mesma amostra e registro no CONCLUSION.
