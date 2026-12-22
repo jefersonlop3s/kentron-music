@@ -1,5 +1,9 @@
 # Changelog
 
+## [docs] Alinhador forçado (ADR-0032) medido contra a grade de compassos (2026-12-21)
+
+- **Medido** o Qwen3-ForcedAligner-0.6B em 6 gravações reais: o início de palavra concentra na grade em 1 (a de 76 bpm) e não se distingue do controle embaralhado nas outras 5; sem deslocamento comum para calibrar. Nada integrado; limites e o próximo teste (stem de voz + letra oficial) no adendo do insight.
+
 ## [feat] E-006 F1.2: regra do círculo de quintas na transposição coletiva (2026-12-22)
 
 - **Círculo de quintas (E-006 F1.2):** novo `circulo_de_quintas.dart` com os 12 tons na ordem do círculo (`C G D A E B Gb Db Ab Eb Bb F`), `tomNoCirculo` e `transporTomNoCirculo`; tom fora do círculo ou resultado fora dos tons aceitos **não** é transposto, e a grafia enarmônica é escolhida entre os tons aceitos (`C#`/`Db`). A transposição coletiva do editor passou a usar a regra.

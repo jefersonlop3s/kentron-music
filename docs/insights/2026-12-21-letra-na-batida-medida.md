@@ -53,3 +53,31 @@ Os **ataques do próprio stem de voz** (fluxo espectral 200–4000 Hz) caem na g
 - **A grade tem erro próprio:** 3 das 6 obras têm grade não confiável pelo critério do compasso (e a frente de compasso está congelada, [ADR-0059](../adr/0059-sondagem-e-validacao-de-mudancas-de-compasso.md)). Nas 3 obras de grade confiável o resultado é o mesmo, mas "confiável" é o critério do compasso, não da fase da batida.
 - **Amostra:** 6 obras de um acervo de 7, todas gospel/worship em português; DTW em 3; stem de voz em 3. Palavras por obra: 105–307 (a mediana tem erro-padrão ~0,02).
 - **Laço de alucinação:** 2 das 7 gravações reproduziram o laço conhecido do Whisper (uma repetiu a mesma frase 412 vezes; outra, "A CIDADE NO BRASIL" por minutos), com `-np -sns` e sem `-mc`. É o problema já mapeado em [PENDING](../PENDING.md) (varredura do `-mc`: valor 16 melhor, não interpolar). Não alterei os argumentos do app — a decisão é do material e está registrada lá —, mas **cada transcrição ao vivo passa por esse risco** e uma delas virou 8 palavras úteis.
+
+## Adendo — o alinhador forçado (Qwen3-ForcedAligner-0.6B, ADR-0032) também não encaixa na grade (2026-12-21)
+
+**Pergunta:** o alinhador por sílaba/palavra da ADR-0032, que o spike de 2026-12-08 mostrou funcionar, entrega início de palavra que cai na grade de compassos acima do acaso? Se sim, é a fonte de tempo que destrava a letra na batida.
+
+**Método.** Venv isolado em `/private/tmp` (`torch` 2.16, `transformers` 5.27, MPS), modelo `Qwen/Qwen3-ForcedAligner-0.6B-hf` já em cache. Transcrição de entrada = texto do Whisper (sem os trechos que se repetem mais de 2×; `-mc 0` para as duas que entraram em laço), áudio é o **mix** em 16 kHz, cortado em 290 s (o alinhador aceita até 5 min). Saída = um JSON no formato do Whisper (`-ojf`), lido pelo mesmo `medir_letra_batida`. Alinhamento por **palavra** (não por sílaba).
+
+| Gravação (grade) | mediana \|desvio\|/tatum | mínimo da varredura de atraso (deslocamento) | controle uniforme |
+|---|---|---|---|
+| tudo-e-teu (confiável) | **0,167** | **0,073** (+0,30 s) | 0,226 |
+| faz-chover (não confiável) | 0,278 | 0,143 (+0,26 s) | 0,207 |
+| meus-proprios-meios (não confiável) | 0,200 | 0,116 (−0,40 s) | 0,210 |
+| lyric-video-fernandinho (confiável) | 0,240 | 0,165 (−0,22 s) | 0,220 |
+| essencia-da-adoracao (confiável) | 0,291 | 0,176 (−0,36 s) | 0,230 |
+| david-quinlan (não confiável) | 0,274 | 0,142 (+0,46 s) | 0,203 |
+| um-lugar-para-2 | — | sem palavras (a transcrição filtrada ficou vazia) | — |
+
+**Controle com a estrutura preservada** (só em tudo-e-teu): embaralhar os intervalos entre palavras do próprio alinhamento, mantendo a quantização e a distribuição de intervalos, dá mínimo da varredura de **0,166–0,173**. Esse é o piso honesto da varredura (ela escolhe o melhor de muitos atrasos); o uniforme (0,226) é otimista demais.
+
+**Leitura.**
+- **Uma só gravação concentra de verdade:** tudo-e-teu, a 76 bpm com grade confiável, desce a 0,073 contra 0,17 do controle com estrutura. As outras seis ficam entre 0,116 e 0,176, dentro do que o controle embaralhado produz (0,166–0,173) ou pouco abaixo.
+- **O atraso que melhor encaixa não é comum:** +0,30, +0,26, −0,40, −0,22, −0,36 e +0,46 s. Não há deslocamento fixo para calibrar, como no Whisper.
+- **Resposta à pergunta:** o alinhador forçado **não** é, nestes dados, a fonte de tempo que encaixa a palavra no tatum. Em música lenta com batida marcada ele concentra; nas demais, não se distingue do acaso com a varredura.
+
+**Limites.** Sem verdade de início de palavra cantada; o texto alinhado é do Whisper (com seus erros), não a letra oficial; áudio é o mix, não o stem de voz (o stem pode melhorar o alinhador, não foi medido); alinhamento por palavra, não por sílaba; só 6 músicas, um gênero; o controle embaralhado foi rodado só em 1 das 7; a grade não é confiável em 3 das 6.
+
+**Decisão sugerida.** Não integrar o alinhador para encaixar no tatum. O próximo experimento barato, se o dono quiser seguir, é alinhar sobre o **stem de voz** com a **letra oficial** em 2–3 músicas e repetir a medida; o resto da ADR-0032 (o ataque na sílaba cantada) continua como o spike de 2026-12-08 deixou.
+
