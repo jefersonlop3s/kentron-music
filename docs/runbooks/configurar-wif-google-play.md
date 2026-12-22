@@ -1,6 +1,6 @@
 # Runbook — Workload Identity Federation (WIF) para a Google Play
 
-**Estado (2026-12-22):** WIF configurado no projeto `kentron-music` (número `80278615253`) para o GitHub Actions, sem chave JSON de conta de serviço. A conta de serviço `kentron-play-publisher@kentron-music.iam.gserviceaccount.com` já aceita tokens OIDC do repositório `jefersonlop3s/kentron-music` na ref `refs/heads/main`.
+**Estado (2026-12-22):** WIF configurado no projeto `kentron-music` (número `80278615253`) para o GitHub Actions, sem chave JSON de conta de serviço. A conta de serviço `kentron-play-publisher@kentron-music.iam.gserviceaccount.com` já aceita tokens OIDC do repositório `jefersonlop3s/kentron-music` na ref `refs/heads/main` e foi convidada/ativada no Play Console com permissão de release no app. O workflow de envio do AAB está em [publicar-google-play.md](publicar-google-play.md).
 
 | Item | Valor |
 |---|---|
@@ -44,30 +44,38 @@ O script:
 
 Sobrescreva o padrão só se o repositório/pool/provider mudarem: `KENTRON_REPO`, `GCP_PROJECT`, `GOOGLE_PLAY_SERVICE_ACCOUNT`, `WIF_POOL`, `WIF_PROVIDER`, `WIF_REF`.
 
-## O que ainda é manual (Play Console)
+## Play Console (manual, sem API)
 
-O Google Play não tem API para convidar usuários; falta o dono, no **Play Console → Usuários e permissões**:
+O Google Play não tem API para convidar usuários. O dono já convidou `kentron-play-publisher@kentron-music.iam.gserviceaccount.com` e ele aparece **Ativo** em **Play Console → Usuários e permissões**. Para o app `Kentron Music Hub`, as permissões úteis são:
 
-1. convidar `kentron-play-publisher@kentron-music.iam.gserviceaccount.com` com permissão de release (para começar: **Release manager** ou permissão no nível do app para gerenciar releases/testes);
-2. se aparecer a etapa **API access**, vincular o projeto `kentron-music` do Google Cloud.
+- **Ver informações do app (somente leitura)** — base;
+- **Editar e excluir apps em rascunho** — enquanto o app nunca foi publicado;
+- **Liberar apps para as faixas de teste** — alpha/teste interno;
+- **Enviar para produção, excluir dispositivos e usar a Assinatura de apps do Google Play** — só se a mesma conta for publicar em produção;
+- **Gerenciar faixas de teste e editar listas de testadores** — só se a automação for editar testadores.
 
-## Uso no workflow (P3, ainda não implementado)
+Permissões herdadas da conta (ex.: Política/Links diretos) podem aparecer marcadas e travadas na tela do app; não são necessárias para o upload e não dão acesso a produção/financeiro.
 
-O job de upload do `.aab` à Play deve declarar permissões mínimas e autenticar por OIDC/ADC, sem secret JSON:
+## Uso no workflow (P3 implementado)
+
+O job `publicar` de `.github/workflows/play-publish.yml` autentica por OIDC/WIF, sem secret JSON:
 
 ```yaml
 permissions:
-  id-token: write
   contents: read
+  id-token: write
 # ...
-- uses: google-github-actions/auth@<sha> # fixar por SHA
+- id: auth
+  uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
   with:
     workload_identity_provider: ${{ vars.GOOGLE_PLAY_WORKLOAD_IDENTITY_PROVIDER }}
     service_account: ${{ vars.GOOGLE_PLAY_SERVICE_ACCOUNT }}
-# o passo seguinte usa a credencial temporária via Application Default Credentials
+    token_format: access_token
+    access_token_scopes: 'https://www.googleapis.com/auth/androidpublisher'
+    create_credentials_file: false
 ```
 
-O `androidpublisher` precisa do pacote `ANDROID_PACKAGE_NAME` (`com.kentron.kentron_app`) e do `.aab` assinado; o disparo deve continuar manual (`workflow_dispatch`), com aprovação do dono.
+O token vai para `GOOGLE_PLAY_ACCESS_TOKEN` apenas no ambiente do script `scripts/release/publicar_google_play.py`; o script não imprime o token. O disparo é manual (`workflow_dispatch`), com padrão `track=internal` e `release_status=draft`; `production` + `completed` exige `confirm=PUBLICAR`. O AAB vem do Release da tag e é conferido por `.sha256` e `jarsigner`. Detalhes e recuperação em [publicar-google-play.md](publicar-google-play.md).
 
 ## Verificação
 

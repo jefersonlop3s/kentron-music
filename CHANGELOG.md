@@ -1,5 +1,13 @@
 # Changelog
 
+## [feat] R5/E-014 P3 — workflow manual de envio do AAB à Google Play via WIF (2026-12-22)
+
+- **Workflow manual:** `.github/workflows/play-publish.yml` (`workflow_dispatch`) com `tag`, `track` (`internal`/`alpha`/`beta`/`production`, padrão `internal`), `release_status` (`draft`/`completed`, padrão `draft`), `notes` e `confirm` (exige `PUBLICAR` para `production`+`completed`). Runners GitHub-hosted; sem chave JSON de conta de serviço.
+- **Separação de privilégios:** o job `preparar` (`contents: write`, só para baixar asset de Release em rascunho) valida tag/versão, baixa `Kentron-<tag>-android.aab` + `.sha256`, confere `sha256sum -c` e `jarsigner`, e publica artifact temporário `play-aab` (1 dia). O job `publicar` (`contents: read`, `id-token: write`) confere variáveis/pacote/proteção, baixa o artifact, autentica com `google-github-actions/auth@9f734086` (v3.1.0, `token_format: access_token`, escopo `androidpublisher`, `create_credentials_file: false`) e roda `scripts/release/publicar_google_play.py` com o token apenas em `GOOGLE_PLAY_ACCESS_TOKEN`.
+- **Script:** cria edit, envia o AAB por `uploadType=media`, lê a faixa, monta releases (draft substitui draft e preserva ativas; completed substitui ativas e preserva drafts), recusa `versionCode` duplicado/regressivo, atualiza faixa, valida e commita; em erro descarta o edit. Token nunca é impresso nem passa em `argv`.
+- **Correção de verificação:** `jarsigner -verify` sozinho retorna 0 para JAR/AAB não assinado; `release.yml` e `play-publish.yml` passaram a exigir a saída `jar verified.` (provado nos dois sentidos: AAB assinado passa, ZIP/AAB não assinado reprova).
+- **Provas:** `actionlint` (inclui shellcheck embutido) e `py_compile` verdes; teste com servidor HTTP falso cobriu fluxo draft em faixa vazia (AAB exato e token não impresso), merge draft/completed, `versionCode` duplicado com `DELETE`, HTTP 403 com `DELETE`, token ausente e notas > 500 antes da API; todos verdes; auditoria `2026-12-22-publicacao-google-play.pdf` (0 achados). **Limites:** execução real no Play depende do app/permissões no Play Console; declarações de conteúdo/privacidade e primeira liberação de produção seguem manuais; App Store/F-Droid fora.
+
 ## [feat] R5/E-014 — automação de configuração de release: secrets Android e WIF do Google Play (2026-12-22)
 
 - **Script único e idempotente:** `scripts/configurar-release.sh` com `android`, `google-wif`, `status` e `--dry-run`. Segredos nunca são impressos nem passados em `argv`: os secrets Android vão por STDIN ao `gh` e o `keytool` recebe senha por `-storepass:env`/`-keypass:env`; o WIF usa OIDC de curta duração, sem chave JSON.

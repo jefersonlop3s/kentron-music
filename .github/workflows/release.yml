@@ -300,7 +300,16 @@ jobs:
             echo "::error::o build Android terminou sem $aab (AAB não assinado?)"
             exit 1
           fi
-          "$JAVA_HOME/bin/jarsigner" -verify "$aab" >/dev/null
+          saida_jarsigner="$("$JAVA_HOME/bin/jarsigner" -verify "$aab" 2>&1)" || {
+            printf '%s\n' "$saida_jarsigner" >&2
+            echo "::error::AAB não passou na verificação do jarsigner"
+            exit 1
+          }
+          if ! printf '%s\n' "$saida_jarsigner" | grep -q '^jar verified\.'; then
+            printf '%s\n' "$saida_jarsigner" >&2
+            echo "::error::AAB sem assinatura verificável (jarsigner não reportou 'jar verified.')"
+            exit 1
+          fi
           mkdir -p dist
           cp "$apk" "dist/Kentron-${TAG}-android.apk"
           cp "$aab" "dist/Kentron-${TAG}-android.aab"

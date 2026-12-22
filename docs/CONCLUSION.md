@@ -1,5 +1,19 @@
 # Conclusões · Kentron Music Hub
 
+## R5 / E-014 P3 — workflow manual de envio do AAB à Google Play via WIF (2026-12-22)
+
+**Status:** 🟢 **implementado e testado com API falsa**; execução real no Play Console e declarações de conteúdo/privacidade/termo seguem com o dono.
+
+**Entrega.** `.github/workflows/play-publish.yml` (`workflow_dispatch`) e `scripts/release/publicar_google_play.py`, com runbook [publicar-google-play.md](runbooks/publicar-google-play.md). O job `preparar` (`contents: write`, só para baixar asset de Release em rascunho) valida tag/versão na `main`, baixa `Kentron-<tag>-android.aab` + `.sha256` do Release, confere `sha256sum -c` e `jarsigner`, e sobe artifact temporário `play-aab` (retenção 1 dia). O job `publicar` (`contents: read`, `id-token: write`) confere variáveis WIF/pacote e a proteção de produção, baixa o artifact, autentica com `google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77` (v3.1.0; `token_format: access_token`, escopo `androidpublisher`, `create_credentials_file: false`) e chama o script com o token apenas em `GOOGLE_PLAY_ACCESS_TOKEN`.
+
+**Regras do envio.** Padrão `track=internal` + `release_status=draft` (rascunho para revisão no Play Console); `track=production` + `release_status=completed` exige `confirm=PUBLICAR`; `notes` padrão `Kentron Music Hub <tag>` (limite 500). O script cria edit, envia o AAB por `uploadType=media`, lê a faixa, monta releases (`draft` substitui rascunho anterior e preserva ativas; `completed` substitui ativas e preserva rascunhos), recusa `versionCode` duplicado ou regressivo, atualiza a faixa, valida e commita; em erro tenta `DELETE` do edit. Nenhuma chave JSON é criada ou usada; o token OIDC expira e não é impresso nem passa em `argv`.
+
+**Correção encontrada na auditoria.** `jarsigner -verify` sozinho retorna 0 para JAR/AAB não assinado; `release.yml` e `play-publish.yml` passaram a exigir a linha `jar verified.` na saída (provado nos dois sentidos: AAB assinado passa, ZIP/AAB não assinado reprova).
+
+**Provas.** `actionlint` verde em `release.yml` e `play-publish.yml`, `python3 -m py_compile scripts/release/publicar_google_play.py` e `--help` verdes; servidor HTTP falso cobriu fluxo draft em faixa vazia (AAB exato e token ausente da saída), merge draft/completed, `versionCode` duplicado com `DELETE`, HTTP 403 com `DELETE`, token ausente e notas > 500 antes de chamar a API; todos verdes. `verificar_refs.py`, `documentation.py check` e `auditoria_seguranca.py --entrega` verdes com o relatório `docs/audit/2026-12-22-publicacao-google-play.pdf` (0 achados).
+
+**Limites.** A execução real no Play Console ainda não foi feita; o app nunca publicado pode aceitar apenas releases `draft` pela API até a primeira liberação manual no console; permissões da conta de serviço já foram ajustadas pelo dono (permissões herdadas de Política/Links diretos não bloqueiam o upload); App Store/TestFlight e F-Droid/Flatpak seguem fora.
+
 ## R5 / E-014 — automação de configuração de release: secrets Android e WIF do Google Play (2026-12-22)
 
 **Status:** 🟢 **script entregue e executado**; o dispatch Android `51184098776` ficou verde com APK + AAB assinados no rascunho; convite da conta de serviço no Play Console e upload manual do `.aab` (P3) seguem com o dono.

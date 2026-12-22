@@ -1,0 +1,263 @@
+name: play-publish
+
+# R5 / E-014 P3: envio manual de um AAB assinado do Release para a Google Play.
+# SÓ workflow_dispatch, runners GitHub-hosted. Autentica por Workload Identity
+# Federation (OIDC/ADC de curta duração), sem chave JSON de conta de serviço.
+#
+# O AAB vem do Release da tag (rascunho ou publicado) e é conferido pelo
+# .sha256 e pelo jarsigner antes de sair do GitHub. O padrão é criar uma
+# release em RASCUNHO (status=draft) na faixa escolhida; o dono revisa e libera
+# no Play Console. `track=production` + `release_status=completed` exige
+# confirm=PUBLICAR.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag existente na main com o AAB assinado no Release (ex.: v0.1.0-alpha.1)'
+        required: true
+        type: string
+      track:
+        description: 'Faixa da Google Play'
+        required: true
+        default: internal
+        type: choice
+        options:
+          - internal
+          - alpha
+          - beta
+          - production
+      release_status:
+        description: 'Status da release (draft = rascunho para revisão; completed = libera na faixa)'
+        required: true
+        default: draft
+        type: choice
+        options:
+          - draft
+          - completed
+      notes:
+        description: 'Notas da versão (opcional; padrão: Kentron Music Hub <tag>)'
+        required: false
+        default: ''
+        type: string
+      confirm:
+        description: 'Proteção extra: digite PUBLICAR para track=production com status=completed'
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: play-publish-${{ inputs.tag }}-${{ inputs.track }}
+  cancel-in-progress: false
+
+jobs:
+  preparar:
+    name: 'Preparar AAB do Release'
+    runs-on: ubuntu-latest
+    # `contents: write` só aqui: baixar asset de Release em rascunho exige token
+    # com escrita no conteúdo. O job que fala com o Google Play não recebe isso.
+    permissions:
+      contents: write
+    outputs:
+      version: ${{ steps.versao.outputs.version }}
+    steps:
+      - name: Checkout da main (tags e histórico para validar a tag)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: main
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Validar tag na main e versão nos três manifestos
+        id: versao
+        shell: bash
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::tag inválida '$TAG' — use vX.Y.Z[-pre] (ex.: v0.1.0-alpha.1)"
+            exit 1
+          fi
+          git fetch --tags --force origin
+          if ! git rev-parse -q --verify "refs/tags/${TAG}^{commit}" >/dev/null; then
+            echo "::error::a tag '$TAG' não existe no remoto"
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "refs/tags/${TAG}" refs/remotes/origin/main; then
+            echo "::error::a tag '$TAG' não é ancestral de origin/main — Play só recebe tag na main"
+            exit 1
+          fi
+          python3 tools/verificar_versao.py
+          VERSION="$(python3 scripts/release/versao.py)"
+          if [ "$TAG" != "v$VERSION" ]; then
+            echo "::error::a tag '$TAG' não bate com a versão '$VERSION' dos manifestos (esperado v$VERSION)"
+            exit 1
+          fi
+          printf 'version=%s\n' "$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Tag $TAG → versão $VERSION" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: JDK 21 para conferir a assinatura do AAB
+        uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Baixar AAB do Release e conferir checksum e assinatura
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" \
+            --pattern "Kentron-${TAG}-android.aab" \
+            --pattern "Kentron-${TAG}-android.aab.sha256" \
+            --dir dist
+          aab="dist/Kentron-${TAG}-android.aab"
+          if [ ! -s "$aab" ]; then
+            echo "::error::AAB ausente ou vazio no Release $TAG: $aab"
+            exit 1
+          fi
+          (cd dist && sha256sum -c "Kentron-${TAG}-android.aab.sha256")
+          saida_jarsigner="$(jarsigner -verify "$aab" 2>&1)" || {
+            printf '%s\n' "$saida_jarsigner" >&2
+            echo "::error::AAB não passou na verificação do jarsigner"
+            exit 1
+          }
+          if ! printf '%s\n' "$saida_jarsigner" | grep -q '^jar verified\.'; then
+            printf '%s\n' "$saida_jarsigner" >&2
+            echo "::error::AAB sem assinatura verificável (jarsigner não reportou 'jar verified.')"
+            exit 1
+          fi
+          ls -lh dist
+
+      - name: Guardar o AAB e o checksum para o job de publicação
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: play-aab
+          path: |
+            dist/Kentron-${{ inputs.tag }}-android.aab
+            dist/Kentron-${{ inputs.tag }}-android.aab.sha256
+          if-no-files-found: error
+          retention-days: 1
+
+  publicar:
+    name: 'Google Play: enviar AAB'
+    needs: preparar
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout da main (script de publicação e package do Gradle)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: main
+          fetch-depth: 1
+
+      - name: Validar configuração do WIF, pacote Android e proteção de produção
+        shell: bash
+        env:
+          WIF_PROVIDER: ${{ vars.GOOGLE_PLAY_WORKLOAD_IDENTITY_PROVIDER }}
+          SERVICE_ACCOUNT: ${{ vars.GOOGLE_PLAY_SERVICE_ACCOUNT }}
+          PACKAGE_NAME: ${{ vars.ANDROID_PACKAGE_NAME }}
+          TRACK: ${{ inputs.track }}
+          RELEASE_STATUS: ${{ inputs.release_status }}
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          set -euo pipefail
+          for nome in WIF_PROVIDER SERVICE_ACCOUNT PACKAGE_NAME; do
+            if [ -z "${!nome:-}" ]; then
+              echo "::error::variável $nome ausente no repositório — rode scripts/configurar-release.sh google-wif e confira ANDROID_PACKAGE_NAME"
+              exit 1
+            fi
+          done
+          if [[ "$WIF_PROVIDER" != projects/*/locations/global/workloadIdentityPools/*/providers/* ]]; then
+            echo "::error::GOOGLE_PLAY_WORKLOAD_IDENTITY_PROVIDER não parece um recurso de provider WIF: $WIF_PROVIDER"
+            exit 1
+          fi
+          if [[ ! "$SERVICE_ACCOUNT" =~ ^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.iam\.gserviceaccount\.com$ ]]; then
+            echo "::error::GOOGLE_PLAY_SERVICE_ACCOUNT não parece um e-mail de conta de serviço: $SERVICE_ACCOUNT"
+            exit 1
+          fi
+          esperado="$(sed -n 's/^[[:space:]]*applicationId = "\([^"]*\)"/\1/p' apps/kentron_app/android/app/build.gradle.kts | head -n 1)"
+          if [ -z "$esperado" ] || [ "$PACKAGE_NAME" != "$esperado" ]; then
+            echo "::error::ANDROID_PACKAGE_NAME ($PACKAGE_NAME) difere do applicationId do Gradle ($esperado)"
+            exit 1
+          fi
+          if [ "$TRACK" = "production" ] && [ "$RELEASE_STATUS" = "completed" ] && [ "$CONFIRM" != "PUBLICAR" ]; then
+            echo "::error::track=production com release_status=completed exige confirm=PUBLICAR (proteção extra)"
+            exit 1
+          fi
+          echo "Configuração conferida: pacote=$PACKAGE_NAME faixa=$TRACK status=$RELEASE_STATUS" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Baixar o AAB preparado
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: play-aab
+          path: dist
+
+      - name: Conferir o checksum do AAB recebido
+        shell: bash
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          (cd dist && sha256sum -c "Kentron-${TAG}-android.aab.sha256")
+          test -s "dist/Kentron-${TAG}-android.aab"
+
+      - name: Autenticar no Google Cloud via WIF (token OIDC de curta duração)
+        id: auth
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: ${{ vars.GOOGLE_PLAY_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GOOGLE_PLAY_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: 'https://www.googleapis.com/auth/androidpublisher'
+          create_credentials_file: false
+
+      - name: Enviar AAB à Google Play
+        shell: bash
+        env:
+          GOOGLE_PLAY_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+          ANDROID_PACKAGE_NAME: ${{ vars.ANDROID_PACKAGE_NAME }}
+          TRACK: ${{ inputs.track }}
+          RELEASE_STATUS: ${{ inputs.release_status }}
+          TAG: ${{ inputs.tag }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          set -euo pipefail
+          notas="${NOTES:-Kentron Music Hub $TAG}"
+          python3 scripts/release/publicar_google_play.py \
+            --aab "dist/Kentron-${TAG}-android.aab" \
+            --package "$ANDROID_PACKAGE_NAME" \
+            --track "$TRACK" \
+            --status "$RELEASE_STATUS" \
+            --notes "$notas"
+
+      - name: Resumo no GitHub Actions
+        if: success()
+        shell: bash
+        env:
+          TAG: ${{ inputs.tag }}
+          VERSION: ${{ needs.preparar.outputs.version }}
+          TRACK: ${{ inputs.track }}
+          RELEASE_STATUS: ${{ inputs.release_status }}
+        run: |
+          set -euo pipefail
+          {
+            echo "### Google Play — AAB enviado"
+            echo "- Tag: \`$TAG\` (versão \`$VERSION\`)"
+            echo "- Faixa: \`$TRACK\`"
+            echo "- Status: \`$RELEASE_STATUS\`"
+            echo ""
+            if [ "$RELEASE_STATUS" = "draft" ]; then
+              echo "> Release em **rascunho** na faixa \`$TRACK\`. Revise e libere no Play Console."
+            else
+              echo "> Release **liberada** na faixa \`$TRACK\` (status \`$RELEASE_STATUS\`)."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
