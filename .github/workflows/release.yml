@@ -242,7 +242,19 @@ jobs:
           flutter config --jdk-dir "$JAVA_HOME" >/dev/null
           keystore="$RUNNER_TEMP/kentron-android-upload.jks"
           trap 'rm -f "$keystore"' EXIT
-          printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '\r\n' | base64 -d > "$keystore"
+          # Aceita quebras de linha/espaços acidentais e aspas externas; nunca imprime o valor.
+          limpo="$(printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '[:space:]')"
+          if [ "${#limpo}" -ge 2 ]; then
+            primeiro="${limpo:0:1}"
+            ultimo="${limpo: -1}"
+            if { [ "$primeiro" = '"' ] && [ "$ultimo" = '"' ]; } || { [ "$primeiro" = "'" ] && [ "$ultimo" = "'" ]; }; then
+              limpo="${limpo:1:${#limpo}-2}"
+            fi
+          fi
+          if ! printf '%s' "$limpo" | base64 -d > "$keystore" 2>/dev/null || [ ! -s "$keystore" ]; then
+            echo "::error::ANDROID_KEYSTORE_BASE64 não é base64 válido (${#limpo} caracteres após limpar espaços/aspas). Gere o base64 do arquivo em uma linha (macOS: base64 -i arquivo | tr -d de quebras de linha; Linux: base64 -w0 arquivo); sem cabeçalho, sem data: e sem URL-safe."
+            exit 1
+          fi
           chmod 600 "$keystore"
           export KENTRON_ANDROID_KEYSTORE_FILE="$keystore"
           export KENTRON_ANDROID_KEYSTORE_PASSWORD="$ANDROID_KEYSTORE_PASSWORD"
