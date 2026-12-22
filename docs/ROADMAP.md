@@ -249,6 +249,7 @@ O **R2+** (ADR-0022 + S4/S1/S6) permanece parqueado até depois do R1-D — o **
 ## 🌍 R5 · Rede Global e Lojas
 **Objetivo:** Distribuição pública, indexação global e monetização.
 **Portão de Entrada:** Spike S6 (Backend do Índice Global).
+**Estado (2026-12-22):** iniciado pela [E-014](epics/E-014-rede-global-e-lojas.md) por decisão do dono (*"Comece a atacar R5, começando pela pipeline"*): **P1 entregue localmente** — [ADR-0064](adr/0064-pipeline-de-release-manual-no-github-actions.md), workflow `workflow_dispatch` em runners **GitHub-hosted** para Android, iOS, macOS, Windows e Linux, com rascunho de Release, checksums e manifesto; assinatura/notarização (P2), lojas (P3) e índice global (P4) seguem abertos com o dono/credenciais.
 
 ### Etapas:
 1. **Índice Harmônico:** Busca global de mapas harmônicos via ID canônico.

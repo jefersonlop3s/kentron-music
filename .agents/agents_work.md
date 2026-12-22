@@ -44,6 +44,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🟢 Concluído recentemente
 
+### opencode/r5-pipeline-release — R5: pipeline de release manual (GitHub-hosted) para Android, iOS, macOS, Windows e Linux
+- **Início**: 2026-12-22 11:56 (UTC) · **Última atualização**: 2026-12-22 11:56 (UTC)
+- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/r5-pipeline-release` · **Worktrees**: nenhum
+- **Demanda**: dono: *"Análise no container workspace no ProxMox (ssh workspace), seguindo para `/srv/projects/repositories/sp-ui-shell/` a minha pipeline ci/cd para build de artefatos. Veja o que podemos aproveitar de lá, criando um workflow dispatcher para lançamentos manuais de releases para Android, iOS, MacOS, Windows e Linux. Se precisar levantar no Linux, temos o CT playwright para testes e build, sem NPU, mas processamento bruto. Comece a atacar R5, começando pela pipeline."* Correção do dono: **runners GitHub-hosted, nunca os runners locais do dono**.
+- **Paths sob edição**: `.github/workflows/release.yml` (novo), `scripts/release/{matriz,versao}.py`, `apps/kentron_app/linux/` (scaffold), `docs/audit/2026-12-22-pipeline-de-release-manual.{py,pdf}`, `docs/adr/0064-*.md`, `docs/epics/E-014-*.md`, `docs/ROADMAP.md`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`, `.agents/agents_work.md`; referência lida: `ssh workspace:/srv/projects/sovereign-pair/sp-ui-shell/.github/workflows/release.yml` e `sp-service/.github/workflows/release.yml`.
+- **Status**: concluído localmente (`ebf94b37`; actionlint/shellcheck/analyze/test 1211 verdes; auditoria `docs/audit/2026-12-22-pipeline-de-release-manual.pdf` 0 achados) · **PRs**: nenhum.
+- **Aberto**: primeiro dispatch real depende de push/tag e de validação no GitHub Actions; P2 assinatura/notarização (Android/Apple/Windows), P3 lojas e P4 índice global ficam com credenciais/decisões do dono (E-014; PENDING).
+
 ### agente/gap-transcricao — GAP: a transcrição inventa créditos e perde voz (causa medida) + plano e correção
 - **Início**: 2026-12-22 04:52 (UTC) · **Última atualização**: 2026-12-22 04:52 (UTC)
 - **Repositórios**: app-music

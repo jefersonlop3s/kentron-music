@@ -1,5 +1,13 @@
 # Changelog
 
+## [feat] R5/E-014 P1: pipeline de release manual no GitHub Actions para cinco plataformas (2026-12-22)
+
+- **Workflow manual:** `.github/workflows/release.yml` (`workflow_dispatch` apenas) com `tag` e `platforms`; valida tag `vX.Y.Z[-pre]` existente e ancestral de `origin/main`, `tools/verificar_versao.py` e `tag == v + versão`; matriz estrita `all,android,ios,macos,windows,linux`; `concurrency` por tag; rascunho de Release criado/reutilizado no plano com manifesto e limite de assinatura declarado.
+- **Runners GitHub-hosted, nunca locais** (decisão do dono): `ubuntu-latest`, `macos-latest` e `windows-latest`; actions fixadas por SHA; permissões mínimas (`contents: read` no topo, `contents: write` em `plan`/`build`); entradas por `env`.
+- **Builds:** Android (JDK 21, NDK 28.2.13676358, `scripts/build-android-apk.sh`, APK arm64-v8a), iOS (`flutter build ios --release --no-codesign`, zip de `Runner.app`), macOS (`flutter build macos --release`, gate Mach-O, `.dmg`), Windows (Inno Setup + `windows/installer/build.ps1`, `.exe`), Linux (`flutter build linux --release`, `.tar.gz`); `.sha256` por artefato e upload direto no rascunho via `gh release upload` (sem `upload-artifact`).
+- **Linux no app:** `apps/kentron_app/linux/` criado por `flutter create --platforms=linux .` (título da janela `Kentron Music Hub`; `linux/**` excluído do analyzer).
+- **Scripts/docs:** `scripts/release/matriz.py`, `scripts/release/versao.py`; ADR-0064, E-014 (R5), ROADMAP, PENDING, CONCLUSION; referência reutilizada de `sp-ui-shell`/`sp-service` no CT `workspace`.
+- **Provas:** `actionlint` verde; matriz/versão testadas nos dois sentidos; `flutter analyze`/`flutter test` 1211 verdes/6 pulados; `auditoria_seguranca.py --entrega` verde; auditoria `docs/audit/2026-12-22-pipeline-de-release-manual.pdf` (0 achados). **Limite:** primeiro dispatch real no GitHub Actions, assinatura/notarização e lojas ficam com push/tag e credenciais do dono (P2/P3).
 ## [feat] Transcrição: gate vocal por trecho, janela variável e autocorreção (2026-12-22)
 
 - `perfil_vocal.dart` + `vocalPresente` devolvendo o perfil (fração de quadros com voz a cada 500 ms); a tela o passa a `transcreverComWhisper`.
