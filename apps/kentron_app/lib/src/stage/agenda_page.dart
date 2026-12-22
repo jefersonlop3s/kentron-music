@@ -51,7 +51,14 @@ typedef RepetirEvento =
 /// da biblioteca e, **na mesma ordem dos ids**, o tom que o evento declarou
 /// para cada música (`null` quando não declarou; lista vazia no ensaio avulso).
 typedef AbrirSetlist =
-    Widget Function(List<String> ids, String diretorio, List<String?> tons);
+    Widget Function(
+      List<String> ids,
+      String diretorio,
+      List<String?> tons, {
+      List<int?>? capos,
+      List<int?>? bpms,
+      List<String?>? compassos,
+    });
 
 /// O tom que o evento declarou para cada execução, na ordem da agenda.
 ///
@@ -61,16 +68,38 @@ List<String?> tonsDasExecucoes(Iterable<ExecucaoAgenda> execucoes) => <String?>[
   for (final ExecucaoAgenda execucao in execucoes) execucao.tom,
 ];
 
+/// O capo que o evento declarou para cada execução, na ordem da agenda.
+List<int?> caposDasExecucoes(Iterable<ExecucaoAgenda> execucoes) => <int?>[
+  for (final ExecucaoAgenda execucao in execucoes) execucao.capo,
+];
+
+/// O BPM que o evento declarou para cada execução, na ordem da agenda.
+List<int?> bpmsDasExecucoes(Iterable<ExecucaoAgenda> execucoes) => <int?>[
+  for (final ExecucaoAgenda execucao in execucoes) execucao.bpm,
+];
+
+/// O compasso que o evento declarou para cada execução, na ordem da agenda.
+List<String?> compassosDasExecucoes(Iterable<ExecucaoAgenda> execucoes) =>
+    <String?>[
+      for (final ExecucaoAgenda execucao in execucoes) execucao.compasso,
+    ];
+
 /// Abre um setlist no Modo Palco: o leitor carrega cada obra **pelo id** e o
 /// diretório base diz de onde; a ordem é a da agenda.
 Widget abrirSetlistNoPalco(
   List<String> ids,
   String diretorio,
-  List<String?> tons,
-) => SongReaderPage(
+  List<String?> tons, {
+  List<int?>? capos,
+  List<int?>? bpms,
+  List<String?>? compassos,
+}) => SongReaderPage(
   input: '',
   idsBiblioteca: ids,
   tonsDoEvento: tons,
+  caposDoEvento: capos ?? const <int?>[],
+  bpmsDoEvento: bpms ?? const <int?>[],
+  compassosDoEvento: compassos ?? const <String?>[],
   diretorioBase: diretorio,
   // A sessão nasce com a ordem do evento/ensaio; é local até o mesh (E-006).
   sessao: SessaoDePalco(musicas: ids),

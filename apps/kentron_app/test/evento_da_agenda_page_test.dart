@@ -14,6 +14,9 @@ const _evento = EventoAgenda(
       songId: 'santo',
       titulo: 'Santo',
       tom: 'D',
+      capo: 2,
+      bpm: 72,
+      compasso: '6/8',
       atribuicoes: <AtribuicaoAgenda>[],
     ),
     ExecucaoAgenda(
@@ -130,6 +133,9 @@ void main() {
   ) async {
     List<String>? idsPedidos;
     List<String?>? tonsPedidos;
+    List<int?>? caposPedidos;
+    List<int?>? bpmsPedidos;
+    List<String?>? compassosPedidos;
     String? diretorioPedido;
     await tester.pumpWidget(
       _montar(
@@ -139,9 +145,12 @@ void main() {
           carregarTabela:
               ({required String baseDir, required String eventoId}) async =>
                   _tabela,
-          abrirSetlist: (List<String> ids, String diretorio, List<String?> tons) {
+          abrirSetlist: (List<String> ids, String diretorio, List<String?> tons, {List<int?>? capos, List<int?>? bpms, List<String?>? compassos}) {
             idsPedidos = ids;
             tonsPedidos = tons;
+            caposPedidos = capos;
+            bpmsPedidos = bpms;
+            compassosPedidos = compassos;
             diretorioPedido = diretorio;
             return const Scaffold(body: Text('Modo Palco'));
           },
@@ -155,6 +164,9 @@ void main() {
 
     expect(idsPedidos, <String>['santo', 'hino-3', 'nada']);
     expect(tonsPedidos, <String?>['D', 'E', null]);
+    expect(caposPedidos, <int?>[2, null, null]);
+    expect(bpmsPedidos, <int?>[72, null, null]);
+    expect(compassosPedidos, <String?>['6/8', null, null]);
     expect(diretorioPedido, '/tmp/biblioteca');
     expect(find.text('Modo Palco'), findsOneWidget);
   });

@@ -1,5 +1,15 @@
 # Conclusões · Kentron Music Hub
 
+## E-006 F1.1 — leitor consome capo, BPM e compasso do evento (2026-12-22)
+
+**Status:** 🟢 **consumo no leitor entregue**; o relógio de palco/partitura com esses campos segue com F3/F5.5.
+
+**Entregue.** `SongReaderPage` recebe `caposDoEvento`/`bpmsDoEvento`/`compassosDoEvento` e mostra os valores declarados pelo evento no cabeçalho (compasso do evento vence o da cifra; ausente = não mostra). `AbrirSetlist` ganhou os campos opcionais; `abrirSetlistNoPalco` repassa `caposDasExecucoes`/`bpmsDasExecucoes`/`compassosDasExecucoes`, e a tabela do evento os envia.
+
+**Provas.** Novo `leitura_do_evento_test.dart` (2 testes), `evento_da_agenda_page_test` atualizado para os três repasses, `flutter analyze` limpo.
+
+**Linguagem inclusiva.** A visão da E-012 B1 passou de "neste culto" para **"neste evento você toca…"** nos três ARBs e na documentação — o app atende bandas em geral, não só igreja.
+
 ## E-012 B1 (parte) — visão "neste evento você toca…" e filtro das músicas da pessoa (2026-12-22)
 
 **Status:** 🟢 **parte local entregue**; `Membro` global (`principal`/`usuario`) e liderança (B0/B3) seguem abertos na ADR-0038.

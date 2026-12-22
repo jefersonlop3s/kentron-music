@@ -114,6 +114,9 @@ class SongReaderPage extends StatefulWidget {
     this.carregarCifra = lerCifraDaBiblioteca,
     this.idsBiblioteca,
     this.tonsDoEvento = const <String?>[],
+    this.caposDoEvento = const <int?>[],
+    this.bpmsDoEvento = const <int?>[],
+    this.compassosDoEvento = const <String?>[],
     this.lerLinks = lerLinksDaObraDoNucleo,
     this.salvarLinks = salvarLinksDaObraNoNucleo,
     this.lerLinksDoArquivo = lerLinksDoArquivoDeAudio,
@@ -168,6 +171,13 @@ class SongReaderPage extends StatefulWidget {
   /// do evento, não no que ela tem salvo (E-006 F5.2). Posição além do fim da
   /// lista também significa "não declarou".
   final List<String?> tonsDoEvento;
+
+  /// O capotraste, o BPM e o compasso que o **evento** declarou para cada obra
+  /// (E-006 F1.1), na mesma ordem de [idsBiblioteca]. O leitor mostra os valores
+  /// do evento no cabeçalho; ausente = não declarado, nunca presumido.
+  final List<int?> caposDoEvento;
+  final List<int?> bpmsDoEvento;
+  final List<String?> compassosDoEvento;
 
   /// De onde vêm os links de áudio da obra (`{audio_*}`). Default: núcleo.
   final Future<LinksDaObra> Function(String baseDir, String id) lerLinks;
@@ -425,6 +435,23 @@ class _SongReaderPageState extends State<SongReaderPage> {
     if (indice < 0 || indice >= tons.length) return null;
     final tom = tons[indice]?.trim();
     return (tom == null || tom.isEmpty) ? null : tom;
+  }
+
+  int? _capoDoEvento(int indice) {
+    final lista = widget.caposDoEvento;
+    return indice < 0 || indice >= lista.length ? null : lista[indice];
+  }
+
+  int? _bpmDoEvento(int indice) {
+    final lista = widget.bpmsDoEvento;
+    return indice < 0 || indice >= lista.length ? null : lista[indice];
+  }
+
+  String? _compassoDoEvento(int indice) {
+    final lista = widget.compassosDoEvento;
+    if (indice < 0 || indice >= lista.length) return null;
+    final compasso = lista[indice]?.trim();
+    return (compasso == null || compasso.isEmpty) ? null : compasso;
   }
 
   /// Leva a obra recém-carregada para o tom do evento (E-006 F5.2): o músico
@@ -987,7 +1014,10 @@ class _SongReaderPageState extends State<SongReaderPage> {
     // não `_slateInk` — a letra ficava quase preta sobre preto (E2E de 2026-12-06).
     final cor = _palco ? _paperWhite : Theme.of(context).colorScheme.onSurface;
     final tom = cifra.key;
-    final tempo = cifra.time;
+    final compassoEvento = _compassoDoEvento(_indiceBiblioteca);
+    final tempo = compassoEvento ?? cifra.time;
+    final bpmEvento = _bpmDoEvento(_indiceBiblioteca);
+    final capoEvento = _capoDoEvento(_indiceBiblioteca);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -995,7 +1025,9 @@ class _SongReaderPageState extends State<SongReaderPage> {
         // cabeçalho encolhe e o espaço que sobra é da cifra.
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-          child: Row(
+          child: Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            runSpacing: 4,
             children: <Widget>[
               Text('${l10n.stageKey}: ', style: _mono.copyWith(color: cor)),
               DropdownButton<String>(
@@ -1014,7 +1046,35 @@ class _SongReaderPageState extends State<SongReaderPage> {
               if (tempo != null && tempo.isNotEmpty) ...<Widget>[
                 const SizedBox(width: 20),
                 Text('${l10n.stageTime}: ', style: _mono.copyWith(color: cor)),
-                Text(tempo, style: _mono.copyWith(color: _vibrantGold)),
+                Text(
+                  tempo,
+                  key: const Key('leitura-compasso'),
+                  style: _mono.copyWith(color: _vibrantGold),
+                ),
+              ],
+              if (bpmEvento != null) ...<Widget>[
+                const SizedBox(width: 20),
+                Text(
+                  '${l10n.agendaExecutionBpm}: ',
+                  style: _mono.copyWith(color: cor),
+                ),
+                Text(
+                  '$bpmEvento',
+                  key: const Key('leitura-bpm'),
+                  style: _mono.copyWith(color: _vibrantGold),
+                ),
+              ],
+              if (capoEvento != null) ...<Widget>[
+                const SizedBox(width: 20),
+                Text(
+                  '${l10n.agendaExecutionCapo}: ',
+                  style: _mono.copyWith(color: cor),
+                ),
+                Text(
+                  '$capoEvento',
+                  key: const Key('leitura-capo'),
+                  style: _mono.copyWith(color: _vibrantGold),
+                ),
               ],
             ],
           ),

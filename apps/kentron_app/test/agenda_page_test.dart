@@ -214,7 +214,7 @@ void main() {
           diretorioBase: '/tmp/biblioteca',
           carregarAgenda: (String _) => _agenda(const <EventoAgenda>[_culto]),
           carregarTabela: _carregarTabelaFake,
-          abrirSetlist: (List<String> ids, String diretorio, List<String?> _) {
+          abrirSetlist: (List<String> ids, String diretorio, List<String?> _, {List<int?>? capos, List<int?>? bpms, List<String?>? compassos}) {
             idsPedidos = ids.join(',');
             diretorioPedido = diretorio;
             return const Scaffold(body: Text('Modo Palco'));
@@ -249,7 +249,7 @@ void main() {
           diretorioBase: '/tmp/biblioteca',
           carregarAgenda: (String _) => _agenda(const <EventoAgenda>[_culto]),
           carregarTabela: _carregarTabelaFake,
-          abrirSetlist: (List<String> _, String __, List<String?> tons) {
+          abrirSetlist: (List<String> _, String __, List<String?> tons, {List<int?>? capos, List<int?>? bpms, List<String?>? compassos}) {
             tonsPedidos = tons;
             return const Scaffold(body: Text('Modo Palco'));
           },
@@ -292,7 +292,7 @@ void main() {
         AgendaPage(
           carregarAgenda: (String _) => _agenda(const <EventoAgenda>[_culto]),
           carregarTabela: _carregarTabelaFake,
-          abrirSetlist: (List<String> _, String diretorio, List<String?> __) {
+          abrirSetlist: (List<String> _, String diretorio, List<String?> __, {List<int?>? capos, List<int?>? bpms, List<String?>? compassos}) {
             diretorioPedido = diretorio;
             return const Scaffold(body: Text('Modo Palco'));
           },
@@ -320,7 +320,7 @@ void main() {
           carregarAgenda: (String _) =>
               _agenda(const <EventoAgenda>[_semMusica]),
           carregarTabela: _carregarTabelaFake,
-          abrirSetlist: (List<String> _, String __, List<String?> ___) {
+          abrirSetlist: (List<String> _, String __, List<String?> ___, {List<int?>? capos, List<int?>? bpms, List<String?>? compassos}) {
             abriu = true;
             return const Scaffold(body: Text('Modo Palco'));
           },

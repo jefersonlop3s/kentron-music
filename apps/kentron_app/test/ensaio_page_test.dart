@@ -71,7 +71,7 @@ void main() {
           diretorioBase: '/tmp/biblioteca',
           carregarAgenda: (_) async => eventos,
           carregarBiblioteca: ({required String baseDir}) async => musicas,
-          abrirSetlist: (ids, diretorio, tons) {
+          abrirSetlist: (ids, diretorio, tons, {List<int?>? capos, List<int?>? bpms, List<String?>? compassos}) {
             abertos.add(ids.join(','));
             return Scaffold(body: Text('palco: ${ids.join(',')}'));
           },
@@ -110,7 +110,7 @@ void main() {
           carregarAgenda: (_) async => <EventoAgenda>[_eventoComTom()],
           carregarBiblioteca: ({required String baseDir}) async =>
               <SongSummary>[_musica('outra', 'Outra')],
-          abrirSetlist: (ids, diretorio, tons) {
+          abrirSetlist: (ids, diretorio, tons, {List<int?>? capos, List<int?>? bpms, List<String?>? compassos}) {
             tonsPedidos.add(tons);
             return const Scaffold(body: Text('palco'));
           },

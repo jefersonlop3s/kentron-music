@@ -8,6 +8,9 @@ import 'package:kentron_app/src/stage/agenda_page.dart'
         AbrirSetlist,
         abrirEditorDoNucleo,
         abrirSetlistNoPalco,
+        bpmsDasExecucoes,
+        caposDasExecucoes,
+        compassosDasExecucoes,
         tonsDasExecucoes;
 import 'package:kentron_app/src/stage/agenda_pacote_arquivo.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
@@ -132,7 +135,14 @@ class _EventoDaAgendaPageState extends State<EventoDaAgendaPage> {
     final List<String?> tons = tonsDasExecucoes(_evento.execucoes);
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => widget.abrirSetlist(ids, _diretorio, tons),
+        builder: (_) => widget.abrirSetlist(
+          ids,
+          _diretorio,
+          tons,
+          capos: caposDasExecucoes(_evento.execucoes),
+          bpms: bpmsDasExecucoes(_evento.execucoes),
+          compassos: compassosDasExecucoes(_evento.execucoes),
+        ),
       ),
     );
   }
