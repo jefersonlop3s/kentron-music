@@ -151,6 +151,21 @@ jobs:
           ref: ${{ inputs.tag }}
           fetch-depth: 1
 
+      - name: 'Windows: unzip para o setup do Flutter'
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $diretorios = @('C:\Program Files\Git\usr\bin', 'C:\ProgramData\chocolatey\bin')
+          $achado = $diretorios | Where-Object { Test-Path -LiteralPath (Join-Path $_ 'unzip.exe') } | Select-Object -First 1
+          if (-not $achado) {
+            choco install unzip --no-progress -y
+            if ($LASTEXITCODE -ne 0) { throw 'choco install unzip falhou' }
+            $achado = 'C:\ProgramData\chocolatey\bin'
+          }
+          Add-Content -Path $env:GITHUB_PATH -Value $achado
+          Write-Output "unzip via $achado"
+
       - name: Flutter 3.50.1
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
@@ -158,6 +173,13 @@ jobs:
           channel: 'stable'
           architecture: ${{ runner.arch == 'ARM64' && 'arm64' || 'x64' }}
           cache: true
+
+      - name: Gerar l10n do core_l10n (arquivo gerado não é versionado)
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd packages/core_l10n && flutter pub get && flutter gen-l10n)
+          test -f packages/core_l10n/lib/l10n/app_localizations.dart
 
       - name: Rust 1.97.1 + alvos da plataforma
         uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
