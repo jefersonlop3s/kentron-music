@@ -2,6 +2,7 @@
 //! experimental (E-005 F4.3): um caminho começando com `-` era lido como flag
 //! pelo getopt do whisper-cli — agora vira absoluto e deixa de injetar flag.
 
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -211,5 +212,196 @@ echo "$txt"
     );
     expect(r.texto, 'english line');
     expect(r.palavras, isNotEmpty);
+  });
+
+  group('créditos inventados e voz engolida (GAP 2026-12-22)', () {
+    // Formato real do `-oj`: segmentos com texto e offsets em ms.
+    String json(List<(int, int, String)> segs) => jsonEncode(<String, dynamic>{
+      'transcription': <Map<String, dynamic>>[
+        for (final (de, ate, texto) in segs)
+          <String, dynamic>{
+            'text': texto,
+            'offsets': <String, int>{'from': de, 'to': ate},
+          },
+      ],
+    });
+
+    test('reconhece os créditos medidos e não toca em letra comum', () {
+      expect(ehCreditoAlucinado('A CIDADE NO BRASIL'), isTrue);
+      expect(ehCreditoAlucinado('Legenda por Sônia Ruberti'), isTrue);
+      expect(ehCreditoAlucinado('Transcrição e Legendas Pedro Negri'), isTrue);
+      expect(ehCreditoAlucinado('Luto pra sobreviver'), isFalse);
+      expect(ehCreditoAlucinado(''), isFalse);
+      // Uma letra longa que cite a palavra não é crédito: só segmento curto é.
+      expect(
+        ehCreditoAlucinado(
+          'a cidade no brasil inteiro canta uma legenda de amor e de paz aqui',
+        ),
+        isFalse,
+      );
+    });
+
+    test('a janela que o crédito engoliu é marcada (o caso medido)', () {
+      final j = json(<(int, int, String)>[
+        (76500, 80500, 'um dois três quatro cinco seis'),
+        (85700, 93000, 'sete oito nove dez onze doze treze quatorze quinze dezesseis'),
+        (94800, 124800, 'A CIDADE NO BRASIL'),
+        (124800, 133400, 'cinco palavras de canto de novo'),
+      ]);
+      expect(janelasSuspeitasDoJson(j), <JanelaSuspeita>[
+        (deMs: 94800, ateMs: 124800),
+      ]);
+    });
+
+    test('segmento longo e quase vazio é suspeito mesmo sem crédito', () {
+      final j = json(<(int, int, String)>[
+        (0, 3000, 'uma frase curta de canto normal'),
+        (3000, 28000, 'só duas palavras'),
+      ]);
+      expect(janelasSuspeitasDoJson(j), <JanelaSuspeita>[
+        (deMs: 3000, ateMs: 28000),
+      ]);
+    });
+
+    test('sem reparo, o crédito sai e o resto fica intacto', () {
+      final j = json(<(int, int, String)>[
+        (0, 5000, 'A CIDADE NO BRASIL'),
+        (5000, 9000, 'primeira linha de canto aqui'),
+        (262000, 266000, 'Legenda por Sônia Ruberti'),
+      ]);
+      final limpo = aplicarReparosAoJsonDoWhisper(j, <JanelaSuspeita, String>{});
+      expect(textoDoJsonDoWhisper(limpo), 'primeira linha de canto aqui');
+    });
+
+    test('o reparo recupera a voz que o crédito engoliu', () {
+      final original = json(<(int, int, String)>[
+        (85700, 93000, 'linha antes do buraco com algumas palavras'),
+        (94800, 124800, 'A CIDADE NO BRASIL'),
+        (124800, 133400, 'linha depois do buraco com palavras'),
+      ]);
+      final reparo = json(<(int, int, String)>[
+        (93000, 105760, 'oito palavras de canto que estavam perdidas'),
+        (105760, 109320, 'cinco palavras de canto aqui'),
+        (109320, 124800, 'outras seis palavras de canto também'),
+      ]);
+      final limpo = aplicarReparosAoJsonDoWhisper(original, <JanelaSuspeita, String>{
+        (deMs: 94800, ateMs: 124800): reparo,
+      });
+      final texto = textoDoJsonDoWhisper(limpo);
+      expect(texto, contains('estavam perdidas'));
+      expect(texto, contains('linha antes do buraco'));
+      expect(texto, contains('linha depois do buraco'));
+      expect(texto.toLowerCase(), isNot(contains('cidade no brasil')));
+    });
+
+    test('um reparo que volta com crédito ou com menos texto não troca nada', () {
+      final original = json(<(int, int, String)>[
+        (3000, 28000, 'quatro palavras que ficam aqui'),
+      ]);
+      final pior = json(<(int, int, String)>[
+        (3000, 28000, 'Legenda por Sônia Ruberti'),
+      ]);
+      final limpo = aplicarReparosAoJsonDoWhisper(original, <JanelaSuspeita, String>{
+        (deMs: 3000, ateMs: 28000): pior,
+      });
+      expect(textoDoJsonDoWhisper(limpo), 'quatro palavras que ficam aqui');
+    });
+
+    test('o idioma não é decidido por um crédito inventado no fim', () async {
+      if (Platform.isWindows) return;
+      final dir = Directory.systemTemp.createTempSync('kentron-whisper-credito-');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final audio = File('${dir.path}/a.wav')..writeAsStringSync('');
+      final modelo = File('${dir.path}/m.bin')..writeAsStringSync('');
+      // O fake: sem `-ot` devolve a transcrição com o buraco; com `-ot`
+      // (o reparo) devolve o canto que foi engolido.
+      final script = File('${dir.path}/whisper-fake.sh')
+        ..writeAsStringSync(r"""#!/bin/sh
+reparo=0; out=
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -ot) reparo=1; shift 2;;
+    -of) out="$2"; shift 2;;
+    *) shift;;
+  esac
+done
+if [ "$reparo" = 1 ]; then
+  printf '{"transcription":[{"text":"canto recuperado aqui hoje sim agora","offsets":{"from":94000,"to":120000},"tokens":[{"text":" canto","p":0.9,"offsets":{"from":94000,"to":95000}}]}]}' > "$out.json"
+else
+  printf '{"transcription":[{"text":"linha normal de canto aqui","offsets":{"from":1000,"to":9000},"tokens":[{"text":" linha","p":0.9,"offsets":{"from":1000,"to":2000}}]},{"text":"A CIDADE NO BRASIL","offsets":{"from":94800,"to":124800},"tokens":[{"text":" A","p":0.05,"offsets":{"from":94800,"to":95000}}]}]}' > "$out.json"
+fi
+echo ok
+""");
+      await Process.run('chmod', <String>['+x', script.path]);
+      final r = await transcreverComWhisper(
+        audio.path,
+        caminhoWhisper: script.path,
+        caminhoModelo: modelo.path,
+      );
+      expect(r.texto, contains('canto recuperado'));
+      expect(r.texto.toLowerCase(), isNot(contains('cidade no brasil')));
+      expect(r.texto, contains('linha normal'));
+    });
+  });
+
+  group('idioma pela média do texto (GAP 2026-12-22)', () {
+    test('a média ignora o fecho inventado que o p_min do último premiava', () {
+      // Português: texto bom (p 0,95) e um "Obrigado." final com p baixo.
+      const pt =
+          '{"transcription":[{"text":"letra em portugues cantada aqui","tokens":['
+          '{"text":" letra","p":0.95},{"text":" em","p":0.95},'
+          '{"text":" portugues","p":0.95}]},'
+          '{"text":"Obrigado.","tokens":[{"text":" Obrigado.","p":0.10}]}]}';
+      // Espanhol: texto ruim (p 0,60) e um "Gracias." final com p alto.
+      const es =
+          '{"transcription":[{"text":"letra em portugues cantada aqui","tokens":['
+          '{"text":" letra","p":0.60},{"text":" em","p":0.60},'
+          '{"text":" portugues","p":0.60}]},'
+          '{"text":"Gracias.","tokens":[{"text":" Gracias.","p":0.90}]}]}';
+      // O critério antigo escolhia o espanhol…
+      expect(pMinimoDoJsonDoWhisper(es), greaterThan(pMinimoDoJsonDoWhisper(pt)));
+      // …a média escolhe o português.
+      expect(pMedioDoJsonDoWhisper(pt), greaterThan(pMedioDoJsonDoWhisper(es)));
+    });
+
+    test('JSON inválido ou sem p devolve 0', () {
+      expect(pMedioDoJsonDoWhisper('não é json'), 0.0);
+      expect(pMedioDoJsonDoWhisper('{"transcription":[]}'), 0.0);
+    });
+
+    test('o fluxo do app fica em pt quando o espanhol só ganha no fecho', () async {
+      if (Platform.isWindows) return;
+      final dir = Directory.systemTemp.createTempSync('kentron-whisper-idioma-');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final audio = File('${dir.path}/a.wav')..writeAsStringSync('');
+      final modelo = File('${dir.path}/m.bin')..writeAsStringSync('');
+      final script = File('${dir.path}/whisper-fake.sh')
+        ..writeAsStringSync(r"""#!/bin/sh
+lingua=pt; out=
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -l) lingua="$2"; shift 2;;
+    -of) out="$2"; shift 2;;
+    *) shift;;
+  esac
+done
+case "$lingua" in
+  es) txt="linea mal entendida"; p=0.6; fim="Gracias."; pf=0.9;;
+  en) txt="english guess"; p=0.5; fim="Thank you."; pf=0.8;;
+  *) txt="texto certo em portugues"; p=0.95; fim="Obrigado."; pf=0.1;;
+esac
+tk=""; for w in 1 2 3 4 5 6; do tk="$tk{\"text\":\" w$w\",\"p\":$p,\"offsets\":{\"from\":1000,\"to\":2000}},"; done
+tk="${tk%,}"
+printf '{"transcription":[{"text":"%s","offsets":{"from":1000,"to":9000},"tokens":[%s]},{"text":"%s","offsets":{"from":9000,"to":10000},"tokens":[{"text":" %s","p":%s,"offsets":{"from":9000,"to":10000}}]}]}' "$txt" "$tk" "$fim" "$fim" "$pf" > "$out.json"
+echo ok
+""");
+      await Process.run('chmod', <String>['+x', script.path]);
+      final r = await transcreverComWhisper(
+        audio.path,
+        caminhoWhisper: script.path,
+        caminhoModelo: modelo.path,
+      );
+      expect(r.texto, contains('texto certo em portugues'));
+    });
   });
 }

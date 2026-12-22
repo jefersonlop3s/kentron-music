@@ -1,0 +1,43 @@
+# GAP: a transcrição inventa créditos de legenda e engole a voz que está no áudio
+
+**Data:** 2026-12-22
+**Origem:** Dono: *"Não podemos admitir alucinação de treinamento, ainda mais créditos declarados. Voz perdida do que está no áudio é erro gravíssimo, inadmissível… corrigir na raiz"*
+**Classe:** GAP de código **e** estrutural (a escolha do modelo e do idioma é decisão; a limpeza é código)
+**Severidade:** **Alta** — o texto de partida da letra sai com texto que não foi cantado e sem trechos que foram
+**Status:** **aberto** — F1, F2 e F3 entregues no código (2026-12-22); F4 e F5 abertos
+**Evidência:** [`docs/insights/2026-12-22-acerto-de-transcricao-em-estudio.md`](../insights/2026-12-22-acerto-de-transcricao-em-estudio.md)
+
+## O que foi medido (amostra de estúdio inédita, n=5, mais 3 em inglês)
+
+| # | Achado | Medida |
+|---|---|---|
+| C1 | O Whisper **inventa créditos de legenda** ("A CIDADE NO BRASIL" no início; "Legenda por Sônia Ruberti", "Transcrição e Legendas …" no fim) | em **9 de 9** gravações há ao menos um; o modelo do app emitiu 8 em 5 faixas; o `turbo` f16, 6; `small-q5_1` e `medium-q5_0`, **0** |
+| C2 | **O crédito engole a voz.** Quando o Whisper emite o crédito numa janela **com canto**, a janela inteira some | *Continuar* (stem): o segmento `94,8–124,8 s` virou 4 palavras; ali há ~31 palavras cantadas, com volume de voz normal. Transcrever só essa janela recupera exatamente os segmentos que o mix tinha |
+| C3 | O **idioma é decidido pelo último segmento** (`pMinimoDoJsonDoWhisper`), que costuma ser um fecho inventado ("Obrigado.", "Thank you.", "Gracias.") | no pipeline real do app, 2 de 3 faixas em português saíram **em espanhol** ("¡Suscríbete al canal!", "Sincronización …") — cobertura 0,50 contra 0,79–0,89 em `pt`; ver F3 |
+| C4 | O **stem de voz não melhora** o texto | cobertura 0,863 contra 0,901 no mix (n=5); a perda é um bloco inteiro, não ruído |
+| C5 | **Inglês não é melhor** (hipótese de viés de treino em inglês) | n=3 (uma ao vivo): cobertura 0,81–0,88 contra 0,83–0,96 em português; hipótese **não sustentada** por esta amostra |
+| C6 | **O modelo importa para a alucinação, pouco para o resto** | cobertura/precisão/créditos: `small` 0,851/0,646/0 · `medium` 0,885/0,749/0 · `turbo-q5_0` (app) 0,901/0,772/8 · `turbo f16` 0,896/0,792/6 — a quantização não é a causa; o decodificador enxuto do turbo é o suspeito (não provado) |
+
+Pesquisa (sem fonte primária sobre o modelo do WhatsApp): o WhatsApp declara transcrição **no aparelho** (blog oficial, nov/2024), sem nomear o modelo; fontes secundárias divergem entre modelo da Meta e reconhecedores da Apple/Google. A alucinação de créditos em silêncio é um padrão conhecido do Whisper atribuído a legendas do treino; a mitigação comum é **VAD antes do decodificador** e descartar segmentos de alta probabilidade de não-fala. Não há comparação controlada de WER em português entre `turbo` e `large-v3` nas fontes encontradas.
+
+## Plano de correção
+
+| Fase | O que | Aceite (proposto; o dono aprova os limiares) | Estado |
+|---|---|---|---|
+| **F1** | Descartar créditos inventados (lista medida, só em segmento curto) | **0 créditos** na amostra e nos testes; letra com a palavra "legenda" não é tocada | **entregue** (código + 7 testes + 3 mutações) |
+| **F2** | **Refazer só a janela suspeita** (crédito ou segmento ≥ 20 s com ≤ 6 palavras) e trocar só se vier **mais texto** | nenhuma janela de ≥ 20 s com canto fica sem palavras; reparo nunca devolve crédito nem perde texto | **entregue** (mesmo commit); prova real em 3 stems |
+| **F3** | **Idioma:** escolher pela **média de `p` do texto inteiro** (já sem créditos), não pelo `p_min` do último segmento | replay em 8 gravações (5 pt + 3 en): critério antigo acertou **3 de 8**, a média **7 de 8** (erra só *Depois da Guerra*, em que o inglês empata de fato: 0,894 contra 0,881); teste com fecho "Gracias."/"Thank you." e mutação | **entregue** (resta decidir se o idioma da obra vira escolha do usuário) |
+| **F4** | **Modelo:** decidir entre manter `turbo`, `medium` (0 créditos, −1,6 ponto de cobertura, mais lento) e `large-v3` completo (3 GB, **exige download autorizado**); medir com a mesma amostra. ADR se trocar o padrão | decisão do dono com a tabela de C6 estendida a `large-v3` | aberto |
+| **F5** | **Voz sem palavras na tela:** avisar o músico quando houver trecho com voz (razão vocal/mix) sem texto, em vez de silenciar; VAD antes do decodificador como segunda defesa | todo trecho vocal ≥ 10 s sem palavras vira aviso visível; sem perda silenciosa | aberto |
+
+## Resultado do código novo (pipeline real do app, 5 mixes)
+
+Créditos **9 → 0**; precisão **0,772 → 0,795**; cobertura **0,901 → 0,901**; as 5 faixas em português. A cobertura não mudou porque no mix a voz engolida era pouca; o stem é onde F2 recupera blocos inteiros. Uma 1ª rodada do app em 3 stems rodou ainda com o critério de idioma antigo e saiu em espanhol (cobertura 0,50) — foi o que expôs C3.
+
+## Limites do que foi medido
+
+n=5 em estúdio (4 de Oficina G3), 3 em inglês (1 ao vivo); letra de site/PDF não está na ordem cantada (a cobertura é o número confiável, o WER não); os créditos aparecem em todas as 9 gravações, o que torna a lista medida representativa **desta amostra**, não completa; a causa do decodificador é hipótese.
+
+## Fecho
+
+Fica aberto até F4 e F5. Cada fase fecha com a medição repetida na mesma amostra e registro no CONCLUSION.

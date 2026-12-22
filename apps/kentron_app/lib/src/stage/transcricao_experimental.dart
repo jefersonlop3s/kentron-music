@@ -254,11 +254,20 @@ Future<ResultadoTranscricao> transcreverComWhisper(
       var palavras = <PalavraTempo>[];
       var pMin = 0.0;
       if (json.existsSync()) {
-        final conteudo = json.readAsStringSync();
+        // Créditos inventados saem e as janelas que eles engoliram são
+        // refeitas **antes** de qualquer outra leitura (idioma, texto, tempos).
+        final conteudo = await repararJanelasDoWhisper(
+          binario: binario,
+          modelo: modelo,
+          audio: audio,
+          lingua: lingua,
+          textoJson: json.readAsStringSync(),
+          pasta: pasta.path,
+        );
         final doJson = textoDoJsonDoWhisper(conteudo);
         if (doJson.isNotEmpty) texto = doJson;
         palavras = palavrasDoJsonDoWhisper(conteudo);
-        pMin = pMinimoDoJsonDoWhisper(conteudo);
+        pMin = pMedioDoJsonDoWhisper(conteudo);
       }
       // Ties ficam com o primeiro (pt): o laço só troca com p_min maior.
       if (pMin > melhorP) {
@@ -271,6 +280,243 @@ Future<ResultadoTranscricao> transcreverComWhisper(
   } finally {
     if (pasta.existsSync()) pasta.deleteSync(recursive: true);
   }
+}
+
+/// Frases que o Whisper **inventa** onde não há fala — créditos de legenda do
+/// próprio treino (medido em 2026-12-22 em 9 gravações: "A CIDADE NO BRASIL" na
+/// introdução e "Legenda por …"/"Transcrição e Legendas …" no fim). Um segmento
+/// curto que contém uma delas **nunca** é letra: é descartado.
+const List<String> frasesDeCreditoAlucinadas = <String>[
+  'cidade no brasil',
+  'sonia ruberti',
+  'transcricao e legendas',
+  'legenda por',
+  'legendas por',
+  'legendas pela comunidade',
+  'amara org',
+  'obrigado por assistir',
+  'inscreva se no canal',
+  'subtitles by',
+];
+
+/// Minúsculas, sem acento e sem pontuação — só o que a comparação precisa.
+String _normalizarParaComparar(String texto) {
+  const de = 'áàâãäéèêëíìîïóòôõöúùûüç';
+  const para = 'aaaaaeeeeiiiiooooouuuuc';
+  final b = StringBuffer();
+  for (final c in texto.toLowerCase().runes) {
+    final ch = String.fromCharCode(c);
+    final i = de.indexOf(ch);
+    b.write(i >= 0 ? para[i] : ch);
+  }
+  return b
+      .toString()
+      .replaceAll(RegExp(r'[^a-z0-9\s]'), ' ')
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
+}
+
+/// Um trecho de até 8 palavras que carrega um crédito inventado.
+///
+/// O limite de palavras protege a letra de uma música que, por acaso, diga
+/// "legenda": só segmento **curto** é tratado como crédito.
+bool ehCreditoAlucinado(String texto) {
+  final n = _normalizarParaComparar(texto);
+  if (n.isEmpty) return false;
+  if (n.split(' ').length > 8) return false;
+  return frasesDeCreditoAlucinadas.any(n.contains);
+}
+
+/// Um intervalo do áudio, em milissegundos, que a transcrição não tem como
+/// confiar.
+typedef JanelaSuspeita = ({int deMs, int ateMs});
+
+/// Segmento longo (a partir de 20 s) com tão poucas palavras que não pode ser
+/// canto: o Whisper cobriu a janela inteira com uma frase curta.
+const int janelaLongaMs = 20000;
+const int palavrasDeJanelaEsparsa = 6;
+
+List<Map<String, dynamic>> _segmentosDoJson(Object? lido) {
+  if (lido is! Map<String, dynamic>) return <Map<String, dynamic>>[];
+  final segmentos = lido['transcription'];
+  if (segmentos is! List) return <Map<String, dynamic>>[];
+  return <Map<String, dynamic>>[
+    for (final seg in segmentos)
+      if (seg is Map<String, dynamic>) seg,
+  ];
+}
+
+({int de, int ate})? _intervaloDoSegmento(Map<String, dynamic> seg) {
+  final off = seg['offsets'];
+  if (off is! Map<String, dynamic>) return null;
+  final de = off['from'];
+  final ate = off['to'];
+  if (de is! num || ate is! num) return null;
+  return (de: de.toInt(), ate: ate.toInt());
+}
+
+int _palavrasDoSegmento(Map<String, dynamic> seg) {
+  final t = seg['text'];
+  if (t is! String) return 0;
+  final n = t.trim();
+  return n.isEmpty ? 0 : n.split(RegExp(r'\s+')).length;
+}
+
+/// Onde a transcrição tem de ser **refeita**: o segmento é um crédito inventado
+/// ou é longo demais para tão poucas palavras.
+///
+/// Causa medida (2026-12-22): quando o Whisper emite um crédito numa janela
+/// **com voz**, a janela inteira some — 30 s de canto viraram quatro palavras.
+/// Transcrever só aquele trecho recupera o que foi cantado.
+List<JanelaSuspeita> janelasSuspeitasDoJson(String textoJson) {
+  final Object? lido;
+  try {
+    lido = jsonDecode(textoJson);
+  } on FormatException {
+    return <JanelaSuspeita>[];
+  }
+  final janelas = <JanelaSuspeita>[];
+  for (final seg in _segmentosDoJson(lido)) {
+    final iv = _intervaloDoSegmento(seg);
+    if (iv == null) continue;
+    final texto = seg['text'] is String ? seg['text'] as String : '';
+    final credito = ehCreditoAlucinado(texto);
+    final esparso = iv.ate - iv.de >= janelaLongaMs &&
+        _palavrasDoSegmento(seg) <= palavrasDeJanelaEsparsa;
+    if (credito || esparso) janelas.add((deMs: iv.de, ateMs: iv.ate));
+  }
+  return janelas;
+}
+
+/// Aplica ao JSON do whisper o que a segunda leitura trouxe.
+///
+/// - Crédito inventado **sempre sai** (com ou sem reparo).
+/// - Janela esparsa só é trocada se o reparo trouxe **mais palavras** que o
+///   original; senão o original fica (nunca se perde texto por reparar).
+/// - O reparo nunca devolve crédito.
+String aplicarReparosAoJsonDoWhisper(
+  String textoJson,
+  Map<JanelaSuspeita, String> reparos,
+) {
+  final Object? lido;
+  try {
+    lido = jsonDecode(textoJson);
+  } on FormatException {
+    return textoJson;
+  }
+  if (lido is! Map<String, dynamic>) return textoJson;
+  final originais = _segmentosDoJson(lido);
+  final saida = <Map<String, dynamic>>[];
+  final substituidas = <JanelaSuspeita>{};
+
+  for (final entrada in reparos.entries) {
+    final janela = entrada.key;
+    final novos = <Map<String, dynamic>>[];
+    Object? doReparo;
+    try {
+      doReparo = jsonDecode(entrada.value);
+    } on FormatException {
+      continue;
+    }
+    for (final seg in _segmentosDoJson(doReparo)) {
+      final iv = _intervaloDoSegmento(seg);
+      if (iv == null) continue;
+      final texto = seg['text'] is String ? (seg['text'] as String).trim() : '';
+      if (texto.isEmpty || ehCreditoAlucinado(texto)) continue;
+      // O reparo começa um segundo antes da janela e o Whisper alinha o
+      // primeiro segmento por conta própria: aceita o que **toca** a janela...
+      if (iv.ate <= janela.deMs - 500 || iv.de >= janela.ateMs + 1500) continue;
+      // ...mas nunca duplica um segmento bom que o original já tinha fora dela.
+      var duplica = false;
+      for (final o in originais) {
+        final ov = _intervaloDoSegmento(o);
+        if (ov == null) continue;
+        if (ov.de >= janela.deMs && ov.ate <= janela.ateMs) continue;
+        final ot = o['text'] is String ? o['text'] as String : '';
+        if (ehCreditoAlucinado(ot)) continue;
+        final cruzado = (iv.ate < ov.ate ? iv.ate : ov.ate) -
+            (iv.de > ov.de ? iv.de : ov.de);
+        if (cruzado > (iv.ate - iv.de) ~/ 2) duplica = true;
+      }
+      if (duplica) continue;
+      novos.add(seg);
+    }
+    final palavrasNovas = novos.fold<int>(0, (n, s) => n + _palavrasDoSegmento(s));
+    var palavrasAntigas = 0;
+    for (final seg in originais) {
+      final iv = _intervaloDoSegmento(seg);
+      if (iv == null) continue;
+      if (iv.de >= janela.deMs && iv.ate <= janela.ateMs) {
+        final texto = seg['text'] is String ? seg['text'] as String : '';
+        if (!ehCreditoAlucinado(texto)) {
+          palavrasAntigas += _palavrasDoSegmento(seg);
+        }
+      }
+    }
+    if (palavrasNovas > palavrasAntigas) {
+      substituidas.add(janela);
+      saida.addAll(novos);
+    }
+  }
+
+  for (final seg in originais) {
+    final iv = _intervaloDoSegmento(seg);
+    final texto = seg['text'] is String ? seg['text'] as String : '';
+    if (ehCreditoAlucinado(texto)) continue;
+    final dentro = iv != null &&
+        substituidas.any((j) => iv.de >= j.deMs && iv.ate <= j.ateMs);
+    if (dentro) continue;
+    saida.add(seg);
+  }
+  saida.sort((a, b) {
+    final ia = _intervaloDoSegmento(a)?.de ?? 0;
+    final ib = _intervaloDoSegmento(b)?.de ?? 0;
+    return ia.compareTo(ib);
+  });
+  return jsonEncode(<String, dynamic>{...lido, 'transcription': saida});
+}
+
+/// Quantas janelas suspeitas se refazem por transcrição (o custo é do app).
+const int maximoDeReparosPorTranscricao = 8;
+
+/// Refaz **só as janelas suspeitas** com o mesmo modelo e idioma, e devolve o
+/// JSON já limpo. Um reparo que falha não derruba a transcrição: o crédito sai
+/// e a janela fica como estava.
+Future<String> repararJanelasDoWhisper({
+  required String binario,
+  required String modelo,
+  required String audio,
+  required String lingua,
+  required String textoJson,
+  required String pasta,
+}) async {
+  final janelas = janelasSuspeitasDoJson(textoJson)
+      .take(maximoDeReparosPorTranscricao)
+      .toList();
+  if (janelas.isEmpty) return textoJson;
+  final reparos = <JanelaSuspeita, String>{};
+  var i = 0;
+  for (final janela in janelas) {
+    final de = janela.deMs > 1000 ? janela.deMs - 1000 : 0;
+    final duracao = janela.ateMs - de + 1000;
+    final saida = '$pasta/reparo_${lingua}_${i++}';
+    final r = await Process.run(binario, <String>[
+      ...argumentosDoWhisper(audio, modelo, lingua: lingua),
+      '-ot',
+      '$de',
+      '-d',
+      '$duracao',
+      '-oj',
+      '-ojf',
+      '-of',
+      saida,
+    ]);
+    final arquivo = File('$saida.json');
+    if (r.exitCode == 0 && arquivo.existsSync()) {
+      reparos[janela] = arquivo.readAsStringSync();
+    }
+  }
+  return aplicarReparosAoJsonDoWhisper(textoJson, reparos);
 }
 
 /// O texto cantado, **sem os carimbos de tempo** que o stdout traria.
@@ -291,6 +537,39 @@ String textoDoJsonDoWhisper(String textoJson) {
     if (texto is String && texto.trim().isNotEmpty) partes.add(texto.trim());
   }
   return partes.join(' ').trim();
+}
+
+/// A **média** de `p` de todos os tokens de fala do texto — o critério que
+/// escolhe o idioma por música desde 2026-12-22.
+///
+/// O critério anterior (o menor `p` do **último** segmento) olhava justamente o
+/// fecho que o Whisper inventa ("Thank you.", "Gracias.", "Obrigado."): em 8
+/// gravações reais ele errou o idioma em 5 (português saindo em espanhol e em
+/// inglês); a média sobre o texto inteiro acertou 7 de 8. Chame sobre o JSON
+/// **já limpo** de créditos inventados.
+double pMedioDoJsonDoWhisper(String textoJson) {
+  final Object? lido;
+  try {
+    lido = jsonDecode(textoJson);
+  } on FormatException {
+    return 0.0;
+  }
+  var soma = 0.0;
+  var n = 0;
+  for (final segmento in _segmentosDoJson(lido)) {
+    final tokens = segmento['tokens'];
+    if (tokens is! List) continue;
+    for (final token in tokens) {
+      if (token is! Map<String, dynamic>) continue;
+      final bruto = token['text'];
+      if (bruto is! String || bruto.isEmpty || bruto.startsWith('[')) continue;
+      final p = token['p'];
+      if (p is! num) continue;
+      soma += p.toDouble();
+      n++;
+    }
+  }
+  return n == 0 ? 0.0 : soma / n;
 }
 
 /// O menor `p` entre os tokens do **último segmento com texto** — o critério

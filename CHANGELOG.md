@@ -1,5 +1,12 @@
 # Changelog
 
+## [fix] Transcrição: créditos inventados, janela engolida e idioma errado (2026-12-22)
+
+- **F1:** `ehCreditoAlucinado` descarta segmento curto (≤ 8 palavras) com os créditos medidos ("A CIDADE NO BRASIL", "Legenda por…", "Transcrição e Legendas…"); letra que cita "legenda" não é tocada.
+- **F2:** `janelasSuspeitasDoJson` marca crédito ou segmento ≥ 20 s com ≤ 6 palavras; `repararJanelasDoWhisper` refaz só a janela (`-ot`/`-d`, até 8 por transcrição) e `aplicarReparosAoJsonDoWhisper` troca só se vier **mais texto** e nunca devolve crédito. Medido: 4 palavras alucinadas → 36 reais na janela de 30 s do *Continuar*.
+- **F3:** o idioma sai da **média de `p`** do texto inteiro (`pMedioDoJsonDoWhisper`), já sem créditos; antes olhava o último segmento, justamente o fecho inventado. Replay em 8 gravações: 3 → 7 acertos.
+- **Provas:** 6 testes novos + 3 de idioma, com o fake do `whisper-cli`; mutações (sem filtro, sem reparo, sem janela esparsa, critério antigo de idioma) reprovam. GAP: `docs/gaps/2026-12-22-transcricao-inventa-creditos-e-engole-voz.md`.
+
 ## [feat] E-006 F3.2/F4.4: cues com ACK por nó e telemetria FOH com abstenção (2026-12-22)
 
 - **F3.2 — protocolo de cues:** `MensagemDeSessao.cue` (`cue`, `semitons`, `bpm` opcionais) e `ackCue` em `sessao_mesh.dart`, com os 7 cues de `cues_de_palco.dart`; `PublicadorDeSessao.enviarCue`/`emSyncCue`, `SeguidorDeSessao.ultimoCue`; o leitor ganhou o diálogo **Cue** e mostra o cue ativo com a contagem de ACK por nó. Falta a contagem regressiva por tempo (Master Clock/S2) e prova em aparelhos.
