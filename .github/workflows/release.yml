@@ -252,6 +252,9 @@ jobs:
         run: |
           set -euo pipefail
           cd apps/kentron_app
+          # ADR-0021: Apple só arm64; o runner Intel da matriz faz cross-compile
+          # e sem a flag o Flutter 3.50 montaria universal (x86_64+arm64).
+          flutter config --enable-macos-arm64-only
           flutter build macos --release
           app="build/macos/Build/Products/Release/kentron_app.app"
           fw="$app/Contents/Frameworks/kentron_ffi.framework/Versions/A/kentron_ffi"
@@ -273,12 +276,15 @@ jobs:
           $ErrorActionPreference = 'Stop'
           choco install innosetup --no-progress -y
           if ($LASTEXITCODE -ne 0) { throw "choco install innosetup falhou" }
-          New-Item -ItemType Directory -Force -Path dist | Out-Null
-          & apps/kentron_app/windows/installer/build.ps1 -Version $env:VERSION -Flutter flutter
+          $raiz = $env:GITHUB_WORKSPACE
+          $dist = Join-Path $raiz 'dist'
+          New-Item -ItemType Directory -Force -Path $dist | Out-Null
+          & (Join-Path $raiz 'apps\kentron_app\windows\installer\build.ps1') -Version $env:VERSION -Flutter flutter
           if ($LASTEXITCODE -ne 0) { throw "build.ps1 falhou" }
-          $origem = "apps/kentron_app/build/windows/installer/KentronSetup-$env:VERSION.exe"
+          # build.ps1 faz Set-Location para apps/kentron_app; use caminhos absolutos.
+          $origem = Join-Path $raiz "apps\kentron_app\build\windows\installer\KentronSetup-$env:VERSION.exe"
           if (!(Test-Path -LiteralPath $origem)) { throw "instalador não gerado: $origem" }
-          $destino = "dist/Kentron-$env:TAG-windows-x64-setup.exe"
+          $destino = Join-Path $dist "Kentron-$env:TAG-windows-x64-setup.exe"
           Copy-Item -LiteralPath $origem -Destination $destino -Force
           $hash = (Get-FileHash -LiteralPath $destino -Algorithm SHA256).Hash.ToLowerInvariant()
           "$hash  $(Split-Path -Leaf $destino)" | Set-Content -Encoding ascii "$destino.sha256"

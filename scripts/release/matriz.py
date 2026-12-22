@@ -13,18 +13,20 @@ import json
 import sys
 
 # Runners GitHub-hosted (decisão do dono em 2026-12-22): nunca self-hosted.
-# macOS/iOS usam runner arm64 (ADR-0021); o pin do Rust só lista aarch64 Apple.
+# Apple em runner Intel x64: os jobs arm64 (`macos-latest`) ficaram 15 min na
+# fila por capacidade e foram cancelados ("The job was not acquired by Runner of
+# type hosted..."); o build continua arm64 (ADR-0021) por cross-compile.
 PLATAFORMAS = {
     "android": {
         "runs_on": "ubuntu-latest",
         "rust_targets": "aarch64-linux-android,x86_64-linux-android",
     },
     "ios": {
-        "runs_on": "macos-latest",
+        "runs_on": "macos-26-intel",
         "rust_targets": "aarch64-apple-ios",
     },
     "macos": {
-        "runs_on": "macos-latest",
+        "runs_on": "macos-26-intel",
         "rust_targets": "aarch64-apple-darwin",
     },
     "windows": {

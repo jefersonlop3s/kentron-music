@@ -18,4 +18,7 @@ targets = [
     # Windows desktop (alvo do build na VM, 2026-12-11): o validador do
     # native_toolchain_rust exige o alvo hospedeiro na lista.
     "x86_64-pc-windows-msvc",
+    # Linux desktop (release R5/E-014 P1, 2026-12-22): mesmo motivo; o alvo
+    # hospedeiro x64 precisa estar listado para o hook compilar no runner Linux.
+    "x86_64-unknown-linux-gnu",
 ]
