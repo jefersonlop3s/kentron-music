@@ -27,6 +27,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### opencode/e014-play-upload — E-014 P3: job manual de upload do AAB à Google Play via WIF
+
+- **Início**: 2026-12-22 22:52 (UTC) · **Última atualização**: 2026-12-22 22:52 (UTC)
+- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/e014-play-upload` · **Worktrees**: nenhum
+- **Demanda**: dono: *"implemente"* (job manual de upload do `.aab` à Google Play usando WIF configurado, sem chave JSON; permissões do app no Play Console já ajustadas).
+- **Paths sob edição**: `.github/workflows/play-publish.yml` (novo), `scripts/release/publicar_google_play.py` (novo), `docs/runbooks/configurar-wif-google-play.md`, `docs/runbooks/publicar-google-play.md` (novo), `docs/audit/2026-12-22-publicacao-google-play.{py,pdf}` (novo), `docs/audit/README.md`, `docs/epics/E-014-rede-global-e-lojas.md`, `docs/{PENDING,CONCLUSION,ROADMAP}.md`, `CHANGELOG.md`.
+- **Status**: em andamento · **PRs**: nenhum.
+
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-20 02:10 (UTC)
 - **Repositórios**: app-music (`main` local) · **Branches**: `opencode/e2e-banda-5` · **Worktrees**: nenhum
