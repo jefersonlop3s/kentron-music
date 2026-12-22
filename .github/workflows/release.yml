@@ -242,7 +242,8 @@ jobs:
           flutter config --jdk-dir "$JAVA_HOME" >/dev/null
           keystore="$RUNNER_TEMP/kentron-android-upload.jks"
           trap 'rm -f "$keystore"' EXIT
-          # Aceita quebras de linha/espaços acidentais e aspas externas; nunca imprime o valor.
+          # Aceita quebras/espaços, aspas externas, data URI e base64url sem padding;
+          # ainda valida o alfabeto e o JKS antes de usar. Nunca imprime o valor.
           limpo="$(printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '[:space:]')"
           if [ "${#limpo}" -ge 2 ]; then
             primeiro="${limpo:0:1}"
@@ -251,8 +252,19 @@ jobs:
               limpo="${limpo:1:${#limpo}-2}"
             fi
           fi
+          if [[ "$limpo" == data:*base64,* ]]; then
+            limpo="${limpo#*,}"
+          fi
+          limpo="$(printf '%s' "$limpo" | tr '_-' '/+')"
+          if [[ ! "$limpo" =~ ^[A-Za-z0-9+/]+={0,2}$ ]]; then
+            echo "::error::ANDROID_KEYSTORE_BASE64 contém caracteres fora do alfabeto base64 depois da limpeza. Gere com base64 -i arquivo | tr -d de quebras (macOS) ou base64 -w0 arquivo (Linux), sem cabeçalho/data URI; não cole senha nem caminho."
+            exit 1
+          fi
+          while [ $(( ${#limpo} % 4 )) -ne 0 ]; do
+            limpo="${limpo}="
+          done
           if ! printf '%s' "$limpo" | base64 -d > "$keystore" 2>/dev/null || [ ! -s "$keystore" ]; then
-            echo "::error::ANDROID_KEYSTORE_BASE64 não é base64 válido (${#limpo} caracteres após limpar espaços/aspas). Gere o base64 do arquivo em uma linha (macOS: base64 -i arquivo | tr -d de quebras de linha; Linux: base64 -w0 arquivo); sem cabeçalho, sem data: e sem URL-safe."
+            echo "::error::ANDROID_KEYSTORE_BASE64 não decodifica como base64 (comprimento depois do padding ainda inválido ou conteúdo ilegível). Recrie o secret com o arquivo .jks correto."
             exit 1
           fi
           chmod 600 "$keystore"
