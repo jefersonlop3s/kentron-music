@@ -120,3 +120,23 @@ Os **ataques do próprio stem de voz** (fluxo espectral 200–4000 Hz) caem na g
 2. Janelas de até 5 min com ancoragem confiável entre texto e áudio para as músicas longas.
 3. Um critério de abstenção no pipeline (palavras sem duração, final antecipado) antes de qualquer uso no produto.
 
+## Adendo 4 — o casamento falhou, não o Whisper: o texto cobre 80–83% da letra oficial (2026-12-22)
+
+**Pergunta do dono:** os "12 de 47 linhas" do adendo 3 são limite do Whisper e do modelo?
+
+**Medido** na *Essência da Adoração* (400 s, letra oficial da cifra da biblioteca, 291 palavras): `whisper-cli -l pt -np -sns -mc 0` sobre o **mix** e sobre o **stem de voz**, com o modelo `large-v3-turbo-q5_0` (o do app) e o `large-v3-turbo` completo (f16). Pontuação = palavras da letra oficial encontradas em ordem no texto (`difflib`, sem `autojunk`).
+
+| Entrada | Modelo | Palavras | Cobre a oficial | Precisão |
+|---|---|---|---|---|
+| mix | q5_0 | 298 | 0,80 | 0,79 |
+| mix | completo | 298 | 0,33 | 0,33 |
+| **stem** | q5_0 | 296 | **0,81** | 0,80 |
+| **stem** | completo | 291 | **0,83** | 0,83 |
+
+**Leitura.**
+- O Whisper **acerta cerca de 80%** da letra nesta música com o modelo do app; o stem acrescenta pouco (0,80 → 0,81) e o modelo completo, mais um pouco (0,83). **Não era o modelo nem o áudio**: o "12 de 47" era do meu casamento por semelhança de linha (guloso, limiar 0,5) e do filtro que descartava trechos repetidos mais de 3× (derrubava o refrão).
+- O resultado "mix + modelo completo = 0,33" tem a mesma contagem de palavras e cobertura baixa: o texto saiu em outra ordem ou com trechos trocados. Um caso isolado, **não investigado**; fica como aviso de que o modelo completo não é mais seguro que o q5_0.
+- Uma amostra, uma música; a letra oficial pode divergir do cantado (backing, repetições); sem WER por palavra com alinhamento temporal.
+
+**Consequência.** O caminho barato já existe: transcrever (o stem melhora um pouco) e alinhar o **texto do Whisper** (adendo 2), sem precisar da letra de papel. A letra oficial só entra como correção do texto, em outra etapa.
+

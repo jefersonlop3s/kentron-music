@@ -1,5 +1,9 @@
 # Changelog
 
+## [docs] Whisper cobre 80–83% da letra oficial; o "12 de 47" era do meu casamento (2026-12-22)
+
+- Medido na *Essência da Adoração*: texto do Whisper sobre mix e stem, modelo do app e completo, contra a letra da cifra: cobertura 0,80 / 0,81 (stem) / 0,83 (stem + completo); mix + completo caiu a 0,33 (caso isolado, não investigado). Adendo 4 do insight.
+
 ## [docs] Letra oficial no alinhador forçado: inconclusivo (2026-12-22)
 
 - Tentada a letra oficial (PDF e cifras da biblioteca) como entrada do Qwen3-ForcedAligner sobre o stem: o texto do papel não bate com a ordem e as repetições cantadas, e o alinhador empilha palavras sem se abster (205 de 316 sem duração). Não vale como medida; o resultado do adendo 2 segue de pé. Passos que faltam no adendo 3 do insight.
