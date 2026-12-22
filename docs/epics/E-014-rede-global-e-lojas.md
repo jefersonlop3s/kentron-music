@@ -1,0 +1,32 @@
+# E-014 · R5 — Rede Global e Lojas: pipeline de release, distribuição e índice
+
+**Aberto em 2026-12-22** por decisão do dono ao iniciar o R5: *"Comece a atacar R5, começando pela pipeline."* Repositório: `kentron-music` (`.github/workflows/release.yml`, `scripts/release/`, `apps/kentron_app`, docs). Responsável: engenharia (pipeline, build e validação) + dono (credenciais, contas, assinatura, lojas e aprovação de publicação).
+
+## Resultado e escopo
+
+**Problema:** o produto já tem os cinco alvos de app (Android, iOS, macOS, Windows e Linux) e scripts locais de build, mas não tem um caminho manual e reproduzível para gerar e reter artefatos de uma versão; também não há `linux/` no app. O R5 (Rede Global e Lojas) do [ROADMAP](../ROADMAP.md) prevê índice harmônico, lojas, backup em nuvem e l10n expandida; sem pipeline não há como entregar builds às lojas/testadores.
+
+**Resultado observável:** um `workflow_dispatch` no GitHub Actions, com runners GitHub-hosted e tag na `main`, gera artefatos por plataforma com checksums em um Release em rascunho, sem usar runners locais e sem publicar sozinho; assinatura e lojas são fases seguintes com credenciais/decisões do dono.
+
+**Inclusões:** workflow de release manual, scripts de matriz/versão, scaffold Linux, documentação (ADR-0064), limites de assinatura e próximos passos de publicação.
+**Exclusões:** credenciais/certificados (dono), envio automático a Google Play/App Store/F-Droid, backend do índice global (spike S6), backup em nuvem e l10n expandida (faixas 2/3).
+
+## Fases e dependências
+
+| Fase | Entrega | Dependência | Estado |
+|---|---|---|---|
+| **P1 · Pipeline de release manual** | `.github/workflows/release.yml`: `workflow_dispatch` (tag + platforms), validação de tag ancestral da `main` e de versão nos três manifestos, matriz estrita `all,android,ios,macos,windows,linux`, runners GitHub-hosted, build/empacotamento das cinco plataformas, rascunho de Release com manifesto e `.sha256`; `scripts/release/{matriz,versao}.py`; `apps/kentron_app/linux/`; ADR-0064 | decisão do dono (2026-12-22) | **entregue localmente em 2026-12-22** — ver [CONCLUSION](../CONCLUSION.md); primeiro dispatch real depende de push/tag |
+| **P2 · Assinatura e notarização** | Android upload key/Play App Signing via secrets; Apple Developer + provisioning/notarização (iOS/macOS); Authenticode Windows; remover avisos de build não assinado das notas | cofre/chaves e contas do dono (keystore Android já existe fora do repo; decisão de certificados Apple/Windows) | aberto (gate do dono / E-011) |
+| **P3 · Publicação nas lojas** | Google Play Console (AAB/upload), App Store/TestFlight, F-Droid/Flatpak e instaladores desktop; dossiê de privacidade/criptografia e termo de aceite | P2 + E-011 (termo, privacidade, revisão nativa) + E-006 F5.15 | aberto (gate do dono) |
+| **P4 · Índice harmônico e rede global** | Backend do Índice Harmônico (spike S6), contas/sincronização opcional e l10n expandida (faixas 2/3) | spike S6, ADR-0018/0022, decisões do dono | aberto (R5.1/R5.3/R5.4) |
+
+## Aceites
+
+- **(a)** `workflow_dispatch` com `tag` e `platforms` válidos gera os artefatos das plataformas pedidas em rascunho de Release, com checksum por arquivo e manifesto de origem; `platforms` inválido/vazio ou tag fora da `main`/divergente da versão reprova antes de qualquer build.
+- **(b)** O workflow usa **somente runners GitHub-hosted** e actions fixadas por SHA, com `permissions` mínimas (`contents: read` no topo; `contents: write` apenas em `plan` e `build`) e nenhum segredo além de `GITHUB_TOKEN` na fase P1.
+- **(c)** `flutter analyze`/`flutter test` e `scripts/ci-local.sh` seguem verdes; `actionlint` e o gate de segurança aceitam o workflow.
+- **(d)** P2/P3 só fecham com credenciais e evidências do dono; nenhum artefato não assinado é apresentado como pronto para loja.
+
+## Encerramento
+
+Cada fase fecha com registro em [CONCLUSION](../CONCLUSION.md) e `CHANGELOG.md`; P1 está registrada com limites declarados e primeiro dispatch real pendente. P2/P3/P4 ficam em [PENDING](../PENDING.md) com os gates do dono.

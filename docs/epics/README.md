@@ -16,5 +16,6 @@ Frentes de trabalho com resultado, fases, dependências e aceites. Use o templat
 - [E-012 — Banda: membros, funções, liderança e compartilhamento de agenda](E-012-banda-membros-funcoes-lideranca-e-compartilhamento.md) — **aberto em 2026-12-19** (triagem): modelo local de membros/escala, pacote de agenda/tabela e função/liderança plural (ADR-0038), em fases offline e de rede.
 
 - [E-013 — OpenLyrics, Holyrics/OpenLP e OBS — interoperabilidade pós-V1](E-013-openlyrics-holyrics-openlp-e-obs-pos-v1.md) — **pending em 2026-12-19** ([ADR-0061](../adr/0061-openlyrics-e-obs-pos-v1-e-prioridade-da-r3.md)): despriorizado depois da V1; reúne matrizes Holyrics/OpenLP, pacote de exportação, túneis de mídia e OBS (`obs-websocket`/resíduo da R1-D); dependentes (família Projeção & FOH da E-004 F8.2) replanejados.
+- [E-014 — Rede Global e Lojas (R5): pipeline de release, distribuição e índice](E-014-rede-global-e-lojas.md) — **aberto em 2026-12-22** por decisão do dono ao iniciar o R5: P1 (workflow de release manual em runners GitHub-hosted para Android, iOS, macOS, Windows e Linux) entregue localmente; P2 (assinatura/notarização), P3 (lojas) e P4 (índice global) dependem do dono/credenciais; [ADR-0064](../adr/0064-pipeline-de-release-manual-no-github-actions.md).
 
 Consulte a [organização documental](../README.md).

@@ -1,0 +1,302 @@
+name: release
+
+# R5 / E-014 P1 (ADR-0064): lançamento manual de artefatos para Android, iOS,
+# macOS, Windows e Linux. SÓ workflow_dispatch — tag na main MARCA a release,
+# este dispatch a EXECUTA. Runners são os GitHub-hosted (decisão do dono em
+# 2026-12-22); nenhum runner local/self-hosted é usado.
+#
+# Fonte da decisão e limites: docs/adr/0064-pipeline-de-release-manual-no-github-actions.md.
+# O release nasce como RASCUNHO; o dono revisa e publica. Artefatos assinados
+# (Play/App Store/notarização/Authenticode) dependem das credenciais do dono
+# (E-014 P2) e ficam declarados nas notas do rascunho.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag existente na main, no formato vX.Y.Z[-pre] (ex.: v0.1.0-alpha.1)'
+        required: true
+        type: string
+      platforms:
+        description: 'all ou lista separada por vírgula: android,ios,macos,windows,linux'
+        required: true
+        default: 'all'
+        type: string
+
+permissions:
+  contents: read
+
+# Dois disparos para a mesma tag disputariam o rascunho e os uploads; o segundo espera.
+concurrency:
+  group: release-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    name: 'Plano: tag na main, versão e rascunho'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      matrix: ${{ steps.matriz.outputs.matrix }}
+      version: ${{ steps.versao.outputs.version }}
+      platforms: ${{ steps.matriz.outputs.platforms }}
+    steps:
+      - name: Checkout da main (com tags e histórico para validar a tag)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: main
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Validar tag na main e versão nos três manifestos
+        id: versao
+        shell: bash
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::tag inválida '$TAG' — use vX.Y.Z[-pre] (ex.: v0.1.0-alpha.1)"
+            exit 1
+          fi
+          git fetch --tags --force origin
+          if ! git rev-parse -q --verify "refs/tags/${TAG}^{commit}" >/dev/null; then
+            echo "::error::a tag '$TAG' não existe no remoto"
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "refs/tags/${TAG}" refs/remotes/origin/main; then
+            echo "::error::a tag '$TAG' não é ancestral de origin/main — release só sai de tag na main"
+            exit 1
+          fi
+          python3 tools/verificar_versao.py
+          VERSION="$(python3 scripts/release/versao.py)"
+          if [ "$TAG" != "v$VERSION" ]; then
+            echo "::error::a tag '$TAG' não bate com a versão '$VERSION' dos manifestos (esperado v$VERSION)"
+            exit 1
+          fi
+          COMMIT="$(git rev-parse "refs/tags/${TAG}^{commit}")"
+          printf 'version=%s\ncommit=%s\n' "$VERSION" "$COMMIT" >> "$GITHUB_OUTPUT"
+          echo "Tag $TAG → versão $VERSION · commit $COMMIT" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Matriz de plataformas (validação estrita)
+        id: matriz
+        shell: bash
+        env:
+          PLATFORMS: ${{ inputs.platforms }}
+        run: |
+          set -euo pipefail
+          matrix="$(python3 scripts/release/matriz.py "$PLATFORMS")"
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+          plataformas="$(printf '%s' "$matrix" | python3 -c 'import json,sys; print(",".join(x["platform"] for x in json.load(sys.stdin)))')"
+          echo "platforms=$plataformas" >> "$GITHUB_OUTPUT"
+          echo "Plataformas: $plataformas" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Criar (ou reutilizar) o rascunho do Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag }}
+          VERSION: ${{ steps.versao.outputs.version }}
+          COMMIT: ${{ steps.versao.outputs.commit }}
+          PLATAFORMAS: ${{ steps.matriz.outputs.platforms }}
+        run: |
+          set -euo pipefail
+          {
+            printf '# Kentron Music Hub %s\n\n' "$TAG"
+            printf 'Build manual disparado por workflow_dispatch em runners GitHub-hosted.\n\n'
+            printf -- '- **Versão:** %s\n' "$VERSION"
+            printf -- '- **Commit da tag:** %s\n' "$COMMIT"
+            printf -- '- **Plataformas solicitadas:** %s\n\n' "$PLATAFORMAS"
+            printf '## Artefatos\n\n'
+            printf -- '- **android:** APK release-mode arm64-v8a (scripts/build-android-apk.sh). Enquanto a assinatura de upload não está configurada, o Gradle ainda assina com a chave de debug (E-014 P2 / E-011).\n'
+            printf -- '- **ios:** Runner.app em .zip, construído com --no-codesign (sem IPA assinado/TestFlight; E-014 P2).\n'
+            printf -- '- **macos:** .dmg arm64 ad-hoc (sem Developer ID/notarização; E-014 P2).\n'
+            printf -- '- **windows:** instalador Inno Setup x64 sem Authenticode (E-014 P2).\n'
+            printf -- '- **linux:** bundle x64 em .tar.gz (requer GTK 3 e libsecret no sistema).\n\n'
+            printf 'Cada artefato sobe com um .sha256 ao lado.\n\n'
+            printf '> **Rascunho:** o dono revisa e publica. Nada é enviado a loja (Google Play/App Store/F-Droid) por este workflow; assinatura/notarização dependem das credenciais do dono (E-014 P2).\n'
+          } > "$RUNNER_TEMP/notas.md"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq '.isDraft' > "$RUNNER_TEMP/rascunho.txt" 2>/dev/null; then
+            if [ "$(cat "$RUNNER_TEMP/rascunho.txt")" != "true" ]; then
+              echo "::error::o Release $TAG já existe e não é rascunho — não sobrescrever release publicado; use uma tag nova"
+              exit 1
+            fi
+            echo "Rascunho do Release $TAG já existe; os assets serão enviados com --clobber."
+          else
+            gh release create "$TAG" \
+              --repo "$GITHUB_REPOSITORY" \
+              --verify-tag \
+              --draft \
+              --title "Kentron Music Hub $TAG" \
+              --notes-file "$RUNNER_TEMP/notas.md"
+          fi
+
+  build:
+    name: 'Build ${{ matrix.platform }}'
+    needs: plan
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    runs-on: ${{ matrix.runs_on }}
+    env:
+      TAG: ${{ inputs.tag }}
+      VERSION: ${{ needs.plan.outputs.version }}
+    steps:
+      - name: Checkout da tag
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ inputs.tag }}
+          fetch-depth: 1
+
+      - name: Flutter 3.50.1
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version: '3.50.1'
+          channel: 'stable'
+          architecture: ${{ runner.arch == 'ARM64' && 'arm64' || 'x64' }}
+          cache: true
+
+      - name: Rust 1.97.1 + alvos da plataforma
+        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: '1.97.1'
+          targets: ${{ matrix.rust_targets }}
+
+      - name: Cache do Rust
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+
+      - name: 'Android: JDK 21'
+        if: matrix.platform == 'android'
+        uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: 'Android: SDK/NDK e APK arm64'
+        if: matrix.platform == 'android'
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          if [ -z "$sdk" ]; then
+            echo "::error::ANDROID_HOME/ANDROID_SDK_ROOT ausente no runner"
+            exit 1
+          fi
+          sdkmanager="$(command -v sdkmanager || true)"
+          if [ -z "$sdkmanager" ]; then
+            sdkmanager="$(find "$sdk/cmdline-tools" -path '*/bin/sdkmanager' -type f 2>/dev/null | head -n 1 || true)"
+          fi
+          if [ -z "$sdkmanager" ]; then
+            echo "::error::sdkmanager não encontrado em $sdk"
+            exit 1
+          fi
+          { yes || true; } | "$sdkmanager" --licenses >/dev/null
+          "$sdkmanager" --install "ndk;28.2.13676358" "platforms;android-36" "build-tools;36.0.0" >/dev/null
+          flutter config --jdk-dir "$JAVA_HOME" >/dev/null
+          bash scripts/build-android-apk.sh
+          apk="apps/kentron_app/build/app/outputs/flutter-apk/app-release.apk"
+          if [ ! -s "$apk" ]; then
+            echo "::error::o build Android terminou sem $apk"
+            exit 1
+          fi
+          mkdir -p dist
+          cp "$apk" "dist/Kentron-${TAG}-android.apk"
+          (cd dist && sha256sum "Kentron-${TAG}-android.apk" > "Kentron-${TAG}-android.apk.sha256")
+
+      - name: 'iOS: Runner.app sem assinatura (.zip)'
+        if: matrix.platform == 'ios'
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd apps/kentron_app
+          flutter build ios --release --no-codesign
+          app="build/ios/iphoneos/Runner.app"
+          if [ ! -d "$app" ]; then
+            echo "::error::o build iOS terminou sem $app"
+            exit 1
+          fi
+          mkdir -p ../../dist
+          zip="../../dist/Kentron-${TAG}-ios-unsigned.zip"
+          rm -f "$zip"
+          ditto -c -k --keepParent "$app" "$zip"
+          (cd ../../dist && shasum -a 256 "Kentron-${TAG}-ios-unsigned.zip" > "Kentron-${TAG}-ios-unsigned.zip.sha256")
+
+      - name: 'macOS: build, gate Mach-O e DMG arm64'
+        if: matrix.platform == 'macos'
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd apps/kentron_app
+          flutter build macos --release
+          app="build/macos/Build/Products/Release/kentron_app.app"
+          fw="$app/Contents/Frameworks/kentron_ffi.framework/Versions/A/kentron_ffi"
+          if [ ! -x "$fw" ]; then
+            echo "::error::framework ausente em $fw"
+            exit 1
+          fi
+          python3 ../../tools/verificar_macho_apple.py "$fw"
+          mkdir -p ../../dist
+          dmg="../../dist/Kentron-${TAG}-macos-arm64.dmg"
+          rm -f "$dmg"
+          hdiutil create -volname "Kentron Music Hub" -srcfolder "$app" -ov -format UDZO "$dmg"
+          (cd ../../dist && shasum -a 256 "Kentron-${TAG}-macos-arm64.dmg" > "Kentron-${TAG}-macos-arm64.dmg.sha256")
+
+      - name: 'Windows: instalador Inno Setup x64'
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          choco install innosetup --no-progress -y
+          if ($LASTEXITCODE -ne 0) { throw "choco install innosetup falhou" }
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          & apps/kentron_app/windows/installer/build.ps1 -Version $env:VERSION -Flutter flutter
+          if ($LASTEXITCODE -ne 0) { throw "build.ps1 falhou" }
+          $origem = "apps/kentron_app/build/windows/installer/KentronSetup-$env:VERSION.exe"
+          if (!(Test-Path -LiteralPath $origem)) { throw "instalador não gerado: $origem" }
+          $destino = "dist/Kentron-$env:TAG-windows-x64-setup.exe"
+          Copy-Item -LiteralPath $origem -Destination $destino -Force
+          $hash = (Get-FileHash -LiteralPath $destino -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  $(Split-Path -Leaf $destino)" | Set-Content -Encoding ascii "$destino.sha256"
+
+      - name: 'Linux: dependências, build e bundle x64 (.tar.gz)'
+        if: matrix.platform == 'linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev \
+            libsecret-1-dev libstdc++-12-dev
+          cd apps/kentron_app
+          flutter build linux --release
+          bundle="build/linux/x64/release/bundle"
+          if [ ! -x "$bundle/kentron_app" ]; then
+            echo "::error::o build Linux terminou sem $bundle/kentron_app"
+            exit 1
+          fi
+          mkdir -p ../../dist
+          tar -C "$bundle" -czf "../../dist/Kentron-${TAG}-linux-x64.tar.gz" .
+          (cd ../../dist && sha256sum "Kentron-${TAG}-linux-x64.tar.gz" > "Kentron-${TAG}-linux-x64.tar.gz.sha256")
+
+      - name: Publicar artefatos no rascunho do Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          arquivos=(dist/*)
+          if [ "${#arquivos[@]}" -eq 0 ]; then
+            echo "::error::nenhum artefato foi gerado em dist/"
+            exit 1
+          fi
+          gh release upload "$TAG" "${arquivos[@]}" --clobber --repo "$GITHUB_REPOSITORY"
+          {
+            echo "### ${{ matrix.platform }}"
+            echo '```'
+            ls -lh dist
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
