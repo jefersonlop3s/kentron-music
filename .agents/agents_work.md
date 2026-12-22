@@ -27,13 +27,6 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### opencode/e014-script-configuracao-release — script para configurar secrets Android e WIF do Google Play
-- **Início**: 2026-12-22 22:13 (UTC) · **Última atualização**: 2026-12-22 22:13 (UTC)
-- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/e014-script-configuracao-release` · **Worktrees**: nenhum
-- **Demanda**: dono (com pouca energia): *"Estou com a mente muito cansada no momento.. como podemos automatizar isto via shell script?"* — automatizar a recriação dos secrets Android a partir de `~/.kentron/` e o setup de Workload Identity Federation (WIF) da conta de serviço `kentron-play-publisher@kentron-music.iam.gserviceaccount.com`, sem imprimir segredos e sem baixar chave JSON.
-- **Paths sob edição**: `scripts/configurar-release.sh` (novo), `docs/runbooks/assinar-release-android.md`, `docs/runbooks/configurar-wif-google-play.md` (novo), `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`.
-- **Status**: em andamento · **PRs**: nenhum.
-
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-20 02:10 (UTC)
 - **Repositórios**: app-music (`main` local) · **Branches**: `opencode/e2e-banda-5` · **Worktrees**: nenhum
@@ -50,6 +43,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: aguardando início (repasse do dono) · **PRs**: nenhum.
 
 ## 🟢 Concluído recentemente
+
+### opencode/e014-script-configuracao-release — script para configurar secrets Android e WIF do Google Play
+- **Início**: 2026-12-22 17:02 (UTC) · **Última atualização**: 2026-12-22 22:32 (UTC)
+- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/e014-script-configuracao-release`, `opencode/e014-resultado-android` (integradas e removidas) · **Worktrees**: nenhum
+- **Demanda**: dono (com pouca energia): *"Estou com a mente muito cansada no momento.. como podemos automatizar isto via shell script?"* — automatizar a recriação dos secrets Android a partir de `~/.kentron/` e o setup de Workload Identity Federation (WIF) da conta de serviço `kentron-play-publisher@kentron-music.iam.gserviceaccount.com`, sem imprimir segredos e sem baixar chave JSON.
+- **Paths sob edição**: `scripts/configurar-release.sh`, `docs/runbooks/{assinar-release-android,configurar-wif-google-play}.md`, `docs/audit/2026-12-22-script-configuracao-release.{py,pdf}`, `docs/audit/README.md`, `docs/{PENDING,CONCLUSION,ROADMAP}.md`, `docs/epics/E-014-rede-global-e-lojas.md`, `CHANGELOG.md`.
+- **Status**: entregue e integrado na `main` em `8efc5830` (resultado Android em `de495cec`); push `ef1505f6..de495cec` verde; auditoria `2026-12-22-script-configuracao-release.pdf` (0 achados); `shellcheck`, `bash -n`, `--dry-run`, teste hermético com `gh` falso e execuções reais idempotentes verdes; dispatch Android `51184098776` verde com APK (57 MB) + AAB (51 MB) assinados no rascunho e `.sha256` conferidos; WIF aplicado no projeto `kentron-music` (pool `github-actions`, provider `github` ACTIVE, `roles/iam.workloadIdentityUser`, variáveis `GOOGLE_PLAY_*`, sem chave JSON; `ANDROID_PACKAGE_NAME` corrigido para `com.kentron.kentron_app`). · **PRs**: nenhum.
+- **Aberto (dono):** (1) Play Console → Usuários e permissões: convidar `kentron-play-publisher@kentron-music.iam.gserviceaccount.com` com permissão de release (e vincular `kentron-music` em API access se pedido); (2) P3: implementar o job manual de upload do `.aab` à Play com `id-token: write`/ADC usando as variáveis `GOOGLE_PLAY_WORKLOAD_IDENTITY_PROVIDER`/`GOOGLE_PLAY_SERVICE_ACCOUNT`; (3) `APPLE_APP_ID` e `WINDOWS_APP_ID` ainda com valor placeholder e não usados pelo workflow; (4) SignPath segue aguardando release pública, aplicação/aprovação do dono; rascunho ainda mistura artefatos de iterações anteriores (rodar `platforms=all` na tag atual quando quiser alinhar).
 
 ### opencode/e014-p2-android-signpath — E-014 P2: assinatura Android (secrets) e Windows via SignPath Foundation
 - **Início**: 2026-12-22 16:37 (UTC) · **Última atualização**: 2026-12-22 16:37 (UTC)
