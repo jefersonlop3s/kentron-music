@@ -1,5 +1,9 @@
 # Changelog
 
+## [docs] Acerto da transcrição e do alinhador em estúdio, amostra de 10% (2026-12-22)
+
+- **Medido** em 5 gravações de estúdio sorteadas (semente fixa) contra letras oficiais: o Whisper do app cobre ~90% da letra (precisão ~77%, WER ~32% inflado por repetições); o stem de voz não ajuda (0,863 contra 0,901); o alinhador forçado concentra na grade em 1 das 5 faixas inéditas (efeito de 4 de 4 do adendo anterior não se repete). Corrige o adendo 4. Instrumento `examples/separar_lote.rs` (separador do app sobre um áudio).
+
 ## [docs] Whisper cobre 80–83% da letra oficial; o "12 de 47" era do meu casamento (2026-12-22)
 
 - Medido na *Essência da Adoração*: texto do Whisper sobre mix e stem, modelo do app e completo, contra a letra da cifra: cobertura 0,80 / 0,81 (stem) / 0,83 (stem + completo); mix + completo caiu a 0,33 (caso isolado, não investigado). Adendo 4 do insight.

@@ -140,3 +140,7 @@ Os **ataques do próprio stem de voz** (fluxo espectral 200–4000 Hz) caem na g
 
 **Consequência.** O caminho barato já existe: transcrever (o stem melhora um pouco) e alinhar o **texto do Whisper** (adendo 2), sem precisar da letra de papel. A letra oficial só entra como correção do texto, em outra etapa.
 
+
+## Adendo 5 — a amostra de estúdio inédita corrige os adendos 2 e 4 (2026-12-22)
+
+Em 5 faixas de estúdio fora da amostra de ajuste ([insight](2026-12-22-acerto-de-transcricao-em-estudio.md)): o stem **não** melhora o texto do Whisper (cobertura 0,863 contra 0,901 no mix) e o alinhador sobre o stem concentra na grade em 1 de 5, não em 4 de 4. Vale o número da amostra inédita.
