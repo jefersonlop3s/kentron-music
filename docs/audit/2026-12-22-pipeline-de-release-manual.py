@@ -63,7 +63,7 @@ FORTES = [
     "<code>scripts/release/matriz.py</code> e reprova vazio, desconhecido ou <code>all</code> "
     "misturado.",
     "<b>Runners GitHub-hosted, não self-hosted:</b> <code>runs-on</code> é sempre "
-    "<code>ubuntu-latest</code>, <code>macos-latest</code> ou <code>windows-latest</code>; "
+    "<code>ubuntu-latest</code>, <code>macos-26-intel</code> ou <code>windows-latest</code>; "
     "nenhuma máquina/credencial do homelab entra no build (decisão do dono em 2026-12-22).",
     "<b>Permissões mínimas e token:</b> <code>permissions: contents: read</code> no topo; só "
     "<code>plan</code> e <code>build</code> recebem <code>contents: write</code>. O único "
@@ -115,8 +115,10 @@ RECOMENDACOES = [
     ("P2", "—", "Ao configurar assinatura/notarização (E-014 P2/E-011), adicionar secrets por "
      "plataforma e um gate que recuse publicar o rascunho como release de loja enquanto as "
      "credenciais/assinaturas não estiverem presentes."),
-    ("P3", "—", "O primeiro dispatch real depende de push/tag do dono; validar nele os passos "
-     "de toolchain/Xcode/NDK/Inno Setup que só rodam em runner GitHub-hosted."),
+    ("P3", "—", "Execução real em 2026-12-22: o rascunho da tag v0.1.0-alpha.1 (ef92e70f) "
+     "recebeu 5 artefatos + .sha256 conferidos; Apple em macos-26-intel por cross-compile "
+     "arm64 (macos-latest arm64 ficou 15 min na fila por capacidade). Assinatura/lojas "
+     "seguem com P2/P3 do dono."),
 ]
 
 ACHADOS = []
@@ -289,8 +291,9 @@ def build():
             "<b>Nenhum achado crítico, alto, médio, baixo ou informativo em aberto.</b> O "
             "workflow só dispara manualmente, valida tag ancestral da main e versão, usa "
             "runners GitHub-hosted, actions fixadas por SHA, permissões mínimas e rascunho de "
-            "Release; os artefatos não assinados estão declarados nas notas. O primeiro dispatch "
-            "real e a assinatura de loja (P2) seguem como próximos passos do dono."
+            "Release; os artefatos não assinados estão declarados nas notas. A execução real "
+            "no GitHub Actions (2026-12-22) gerou e conferiu os cinco artefatos + .sha256 no "
+            "rascunho v0.1.0-alpha.1; a assinatura de loja (P2) e as lojas (P3) seguem com o dono."
         ),
         Paragraph("As cinco categorias", SECAO),
         tabela(
@@ -324,10 +327,13 @@ def build():
             "<code>0.1.0-alpha.1</code>; <code>flutter analyze</code> limpo; "
             "<code>tools/verificar_versao.py</code>, <code>verificar_refs.py</code>, "
             "<code>verificar_adr.py</code>, <code>auditoria_seguranca.py --entrega</code> e "
-            "<code>flutter test</code> verdes. <b>Limites declarados:</b> o workflow ainda não "
-            "foi executado no GitHub Actions (depende de push/tag); o CT <code>playwright</code> "
-            "não tem Flutter/GTK/sudo para build Linux local; assinatura/notarização e lojas "
-            "são P2/P3 (E-014/E-011)."
+            "<code>flutter test</code> verdes. <b>Execução real:</b> runs "
+            "<code>51067581940</code> (Linux+Windows), <code>51071257941</code> (iOS+macOS), "
+            "<code>51074706348</code> (Android) e <code>51077764089</code> (Windows, checksum LF) "
+            "verdes; os cinco artefatos e seus <code>.sha256</code> foram baixados do rascunho e "
+            "passaram em <code>shasum -a 256 -c</code>. <b>Limites declarados:</b> assinatura/"
+            "notarização e lojas são P2/P3 (E-014/E-011); o macOS arm64 é cross-compile no "
+            "runner Intel; o bundle Linux ainda não tem .deb/.rpm/AppImage."
         ),
         PageBreak() if ISSUES else Spacer(1, 22),
         Paragraph("ISSUES PARA O GITHUB", SECAO),

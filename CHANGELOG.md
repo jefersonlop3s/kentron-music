@@ -1,5 +1,14 @@
 # Changelog
 
+## [fix] R5/E-014 P1 — primeiro dispatch real no GitHub Actions: l10n, unzip, Linux target, Apple Intel e checksum LF (2026-12-22)
+
+- **Execução no GitHub Actions:** `main`/tag `v0.1.0-alpha.1` (`ef92e70f`); o rascunho do Release `v0.1.0-alpha.1` recebeu os cinco artefatos (`Kentron-v0.1.0-alpha.1-{android.apk,ios-unsigned.zip,macos-arm64.dmg,windows-x64-setup.exe,linux-x64.tar.gz}`) e um `.sha256` por artefato, todos baixados e conferidos com `shasum -a 256 -c` (runs `51067581940` Linux+Windows, `51071257941` iOS+macOS, `51074706348` Android, `51077764089` Windows final).
+- **Correções medidas:**
+  - `acab1226`: `flutter pub get && flutter gen-l10n` no `packages/core_l10n` antes dos builds (`app_localizations.dart` é gerado e não versionado); Windows instala/exibe `unzip` (Git for Windows/Chocolatey) para o script POSIX do `subosito/flutter-action`.
+  - `ef92e70f`: `x86_64-unknown-linux-gnu` nos dois `rust-toolchain.toml` (host exigido pelo `native_toolchain_rust`); caminho absoluto do instalador Inno Setup após `build.ps1`; Apple em `macos-26-intel` com cross-compile arm64 (`flutter config --enable-macos-arm64-only`) porque `macos-latest` arm64 ficou 15 min na fila por capacidade e foi cancelado.
+  - `8fb547aa`: `.sha256` do Windows em LF/UTF-8 sem BOM (era CRLF via `Set-Content` e não casava o nome fora do Windows).
+- **Registro:** ADR-0064 (nota de execução), E-014 P1, ROADMAP/PENDING/CONCLUSION e auditoria de segurança atualizada; primeiro dispatch `51058700300`/`51061945361` falhou/cancelou antes das correções. **Limite mantido:** rascunho, assinatura/notarização e lojas (P2/P3) seguem com o dono.
+
 ## [feat] R5/E-014 P1: pipeline de release manual no GitHub Actions para cinco plataformas (2026-12-22)
 
 - **Workflow manual:** `.github/workflows/release.yml` (`workflow_dispatch` apenas) com `tag` e `platforms`; valida tag `vX.Y.Z[-pre]` existente e ancestral de `origin/main`, `tools/verificar_versao.py` e `tag == v + versão`; matriz estrita `all,android,ios,macos,windows,linux`; `concurrency` por tag; rascunho de Release criado/reutilizado no plano com manifesto e limite de assinatura declarado.

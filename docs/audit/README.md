@@ -29,7 +29,7 @@ desse escopo; o antigo `docs/security-audit/` fica como ponteiro para cá.
 
 `2026-12-22-talkback-de-palco.pdf` (E-006 F3.4 — talkback em texto no protocolo da sessão e no leitor; 0 achados crítico/alto/médio/baixo, **N-37 informativo** — origem do `device` continua no transporte pareado/cifrado da banda; validação de texto 1–160 sem controles no envio e na decodificação, botão só no líder e `Text` simples).
 
-`2026-12-22-pipeline-de-release-manual.pdf` (R5/E-014 P1 — workflow `workflow_dispatch` em runners GitHub-hosted para Android, iOS, macOS, Windows e Linux; 0 achados; validação de tag/versão/matriz, permissões mínimas, actions por SHA, rascunho de Release e artefatos sem assinatura declarados nas notas; primeiro dispatch real e P2 de assinatura ficam com o dono).
+`2026-12-22-pipeline-de-release-manual.pdf` (R5/E-014 P1 — workflow `workflow_dispatch` em runners GitHub-hosted para Android, iOS, macOS, Windows e Linux; 0 achados; validação de tag/versão/matriz, permissões mínimas, actions por SHA, rascunho de Release e artefatos sem assinatura declarados nas notas; executado em 2026-12-22 com 5 artefatos + `.sha256` conferidos no rascunho `v0.1.0-alpha.1`; P2 de assinatura e P3 de lojas ficam com o dono).
 
 O **gate** `tools/auditoria_seguranca.py` roda no `ci-local.sh` e no `pre-push` (`gate_seguranca`); com
 `--entrega` ele exige que o relatório exista.
