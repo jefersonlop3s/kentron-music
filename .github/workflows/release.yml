@@ -287,7 +287,9 @@ jobs:
           $destino = Join-Path $dist "Kentron-$env:TAG-windows-x64-setup.exe"
           Copy-Item -LiteralPath $origem -Destination $destino -Force
           $hash = (Get-FileHash -LiteralPath $destino -Algorithm SHA256).Hash.ToLowerInvariant()
-          "$hash  $(Split-Path -Leaf $destino)" | Set-Content -Encoding ascii "$destino.sha256"
+          # LF (sem CRLF) para o .sha256 funcionar também fora do Windows; UTF-8 sem BOM.
+          $linha = "$hash  $(Split-Path -Leaf $destino)`n"
+          [System.IO.File]::WriteAllText("$destino.sha256", $linha, [System.Text.UTF8Encoding]::new($false))
 
       - name: 'Linux: dependências, build e bundle x64 (.tar.gz)'
         if: matrix.platform == 'linux'
