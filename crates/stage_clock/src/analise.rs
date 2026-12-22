@@ -60,10 +60,33 @@ pub fn ler_csv(texto: &str) -> (Vec<Amostra>, usize) {
 /// a referência da janela em volta. `None` se a calibração tem menos de 2 amostras ou nenhum
 /// ponto pôde ser conferido (a medição não passa de calibração + meia janela).
 pub fn prever_o_silencio(amostras: &[Amostra], calibracao_us: i64) -> Option<Previsao> {
+    prever_o_silencio_com(amostras, calibracao_us, None)
+}
+
+/// Como [`prever_o_silencio`], mas com o portão de deriva: o calibrador só adota
+/// a inclinação quando `|deriva| >= limiar × erro padrão` da janela; senão fica
+/// em deriva zero. A referência independente continua sem portão, para o número
+/// medir o efeito do portão na **previsão**, não mudar a régua.
+pub fn prever_o_silencio_com_limiar(
+    amostras: &[Amostra],
+    calibracao_us: i64,
+    limiar: f64,
+) -> Option<Previsao> {
+    prever_o_silencio_com(amostras, calibracao_us, Some(limiar))
+}
+
+fn prever_o_silencio_com(
+    amostras: &[Amostra],
+    calibracao_us: i64,
+    limiar_de_deriva: Option<f64>,
+) -> Option<Previsao> {
     let primeiro = amostras.iter().map(|a| a.instante_local_us()).min()?;
     let ultimo = amostras.iter().map(|a| a.instante_local_us()).max()?;
     let corte = primeiro + calibracao_us;
     let mut calibrador = Estimador::novo(amostras.len().max(2), 0.25);
+    if let Some(limiar) = limiar_de_deriva {
+        calibrador = calibrador.com_limiar_de_deriva(limiar);
+    }
     for a in amostras.iter().filter(|a| a.instante_local_us() <= corte) {
         calibrador.adicionar(*a);
     }
@@ -170,5 +193,32 @@ mod testes {
         let (a, _) = ler_csv(&csv_simulado(&c, 540, 5_000_000));
         let p = prever_o_silencio(&a, 300_000_000).expect("previsão");
         assert!(p.max_us > 500.0, "{p:?}");
+    }
+
+    #[test]
+    fn o_limiar_de_deriva_ajuda_o_csv_real_em_janela_curta_e_nao_em_longa() {
+        // Dados reais do S2 (Mac × workspace Linux, 2026-12-21): deriva ~0 e
+        // ruído de rede. Com 150 s o portão 3× descarta a inclinação inventada
+        // (16,5 ms → 2,1 ms); com 600 s a inclinação de −2,31 ppm vence o erro
+        // padrão (0,27 ppm) e o portão não a segura — hipótese parcialmente
+        // refutada, registrada no insight do S2.
+        let texto = include_str!(
+            "../../../docs/insights/2026-12-20-s2-medicoes/\
+             s2-mac-mestre-workspace-linux-cliente-45min.csv"
+        );
+        let (amostras, _) = ler_csv(texto);
+        let curto_sem = prever_o_silencio(&amostras, 150_000_000).expect("150 s");
+        let curto_com =
+            prever_o_silencio_com_limiar(&amostras, 150_000_000, 3.0).expect("150 s com limiar");
+        assert!(curto_sem.estimativa.deriva_ppm.abs() > 1.0, "{curto_sem:?}");
+        assert_eq!(curto_com.estimativa.deriva_ppm, 0.0, "{curto_com:?}");
+        assert!(curto_com.estimativa.deriva_descartada);
+        assert!(curto_com.max_us < curto_sem.max_us / 4.0, "{curto_com:?}");
+
+        let longo_sem = prever_o_silencio(&amostras, 600_000_000).expect("600 s");
+        let longo_com =
+            prever_o_silencio_com_limiar(&amostras, 600_000_000, 3.0).expect("600 s com limiar");
+        assert!(!longo_com.estimativa.deriva_descartada, "{longo_com:?}");
+        assert_eq!(longo_com.max_us, longo_sem.max_us);
     }
 }

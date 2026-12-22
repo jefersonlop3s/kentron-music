@@ -113,6 +113,13 @@ pub struct Estimativa {
     pub incerteza_us: f64,
     /// A raiz do erro quadrático médio do ajuste sobre as amostras usadas.
     pub residuo_us: f64,
+    /// O erro padrão da inclinação, em ppm (0 quando a janela não mediu deriva).
+    /// É o ruído da janela: a inclinação só é adotada quando vence este erro
+    /// (ver [`Estimador::com_limiar_de_deriva`]).
+    pub erro_padrao_deriva_ppm: f64,
+    /// `true` quando havia janela para a deriva, mas a inclinação não venceu o
+    /// limiar e ficou em zero.
+    pub deriva_descartada: bool,
     /// Quantas amostras entraram no ajuste.
     pub usadas: usize,
     /// Quantas havia na janela.
@@ -138,6 +145,7 @@ pub const JANELA_MINIMA_DERIVA_US: i64 = 10_000_000;
 pub struct Estimador {
     capacidade: usize,
     fracao_melhores: f64,
+    limiar_de_deriva: Option<f64>,
     janela: VecDeque<Amostra>,
 }
 
@@ -148,6 +156,7 @@ impl Estimador {
         Estimador {
             capacidade: capacidade.max(2),
             fracao_melhores: fracao_melhores.clamp(0.05, 1.0),
+            limiar_de_deriva: None,
             janela: VecDeque::new(),
         }
     }
@@ -155,6 +164,18 @@ impl Estimador {
     /// A configuração que a sonda e o simulador usam por padrão: 60 amostras, as 25 % melhores.
     pub fn padrao() -> Self {
         Self::novo(60, 0.25)
+    }
+
+    /// Só adota a inclinação (deriva) quando `|inclinação| >= limiar × erro padrão`
+    /// da própria janela; senão fica em deriva zero.
+    ///
+    /// `limiar` é o número de erros padrão (ex.: 2.0 ≈ 95 %). `0.0` desliga o
+    /// portão. Sem o portão (padrão), uma janela curta em rede ruidosa inventa
+    /// deriva a partir do ruído (medido no CSV do S2 em 2026-12-20/21).
+    #[must_use]
+    pub fn com_limiar_de_deriva(mut self, limiar: f64) -> Self {
+        self.limiar_de_deriva = Some(limiar.max(0.0));
+        self
     }
 
     pub fn adicionar(&mut self, a: Amostra) {
@@ -201,18 +222,37 @@ impl Estimador {
         let m = pontos.len() as f64;
         let media_y = pontos.iter().map(|p| p.1).sum::<f64>() / m;
 
-        let (inclinacao, intercepto) = if t_max - t_min >= JANELA_MINIMA_DERIVA_US {
-            let media_x = pontos.iter().map(|p| p.0).sum::<f64>() / m;
-            let sxx: f64 = pontos.iter().map(|p| (p.0 - media_x).powi(2)).sum();
-            let sxy: f64 = pontos
-                .iter()
-                .map(|p| (p.0 - media_x) * (p.1 - media_y))
-                .sum();
-            let b = if sxx > 0.0 { sxy / sxx } else { 0.0 };
-            (b, media_y - b * media_x)
-        } else {
-            (0.0, media_y)
-        };
+        let (inclinacao, intercepto, erro_padrao_deriva_ppm, deriva_descartada) =
+            if t_max - t_min >= JANELA_MINIMA_DERIVA_US {
+                let media_x = pontos.iter().map(|p| p.0).sum::<f64>() / m;
+                let sxx: f64 = pontos.iter().map(|p| (p.0 - media_x).powi(2)).sum();
+                let sxy: f64 = pontos
+                    .iter()
+                    .map(|p| (p.0 - media_x) * (p.1 - media_y))
+                    .sum();
+                let b = if sxx > 0.0 { sxy / sxx } else { 0.0 };
+                let intercepto = media_y - b * media_x;
+                let sse: f64 = pontos
+                    .iter()
+                    .map(|p| (p.1 - (intercepto + b * p.0)).powi(2))
+                    .sum();
+                let erro_padrao = if m > 2.0 && sxx > 0.0 {
+                    (sse / (m - 2.0)).sqrt() / sxx.sqrt()
+                } else {
+                    f64::INFINITY
+                };
+                let erro_padrao_ppm = erro_padrao * 1e6;
+                let descartada = self
+                    .limiar_de_deriva
+                    .is_some_and(|limiar| b.abs() < limiar * erro_padrao);
+                if descartada {
+                    (0.0, media_y, erro_padrao_ppm, true)
+                } else {
+                    (b, intercepto, erro_padrao_ppm, false)
+                }
+            } else {
+                (0.0, media_y, 0.0, false)
+            };
 
         let residuo_us = (pontos
             .iter()
@@ -227,6 +267,8 @@ impl Estimador {
             referencia_us,
             incerteza_us: menor_atraso as f64 / 2.0,
             residuo_us,
+            erro_padrao_deriva_ppm,
+            deriva_descartada,
             usadas: usar,
             na_janela: n,
         })
@@ -412,5 +454,46 @@ mod testes {
             ..est
         };
         assert!((sem.para_mestre_us(t) - verdade).abs() > 1_000.0);
+    }
+
+    /// Amostra com atraso constante e deslocamento pedido (µs).
+    fn amostra(instante: i64, deslocamento: i64) -> Amostra {
+        let t1 = instante;
+        let t2 = t1 + 1_000 + deslocamento;
+        let t3 = t2 + 100;
+        let t4 = t1 + 2_100;
+        Amostra::nova(t1, t2, t3, t4).expect("amostra coerente")
+    }
+
+    #[test]
+    fn o_limiar_de_deriva_descarta_inclinacao_que_nao_vence_o_ruido() {
+        // Deslocamento sem tendência real: só ruído alternado.
+        let ruido = [0i64, 40, -30, 50, -20, 30, -40, 10];
+        let mut sem_portao = Estimador::novo(8, 1.0);
+        let mut com_portao = Estimador::novo(8, 1.0).com_limiar_de_deriva(2.0);
+        for (k, ruido) in ruido.into_iter().enumerate() {
+            let a = amostra(k as i64 * 5_000_000, ruido);
+            sem_portao.adicionar(a);
+            com_portao.adicionar(a);
+        }
+        let e_sem = sem_portao.estimar().expect("estimativa");
+        let e_com = com_portao.estimar().expect("estimativa");
+        assert!(e_sem.deriva_ppm.abs() > 0.0, "sem portão a reta inclina");
+        assert_eq!(e_com.deriva_ppm, 0.0, "portão zera a deriva ruidosa");
+        assert!(e_com.deriva_descartada);
+        assert!(e_com.erro_padrao_deriva_ppm > 0.0);
+    }
+
+    #[test]
+    fn o_limiar_de_deriva_deixa_passar_a_deriva_real() {
+        // 25 ppm: 125 µs a cada 5 s, muito acima do ruído.
+        let mut com_portao = Estimador::novo(8, 1.0).com_limiar_de_deriva(2.0);
+        for k in 0..8i64 {
+            let a = amostra(k * 5_000_000, k * 125);
+            com_portao.adicionar(a);
+        }
+        let e = com_portao.estimar().expect("estimativa");
+        assert!(!e.deriva_descartada);
+        assert!((e.deriva_ppm - 25.0).abs() < 0.01, "{}", e.deriva_ppm);
     }
 }

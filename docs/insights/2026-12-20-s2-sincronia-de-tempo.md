@@ -105,6 +105,22 @@ Reprodução: `cargo run -p stage_clock --bin sonda_s2 -- simular` (determiníst
 
 **Limites.** Uma rodada por cliente, uma direção (Mac mestre), Wi-Fi do Mac nos dois casos, o mesmo Proxmox nos dois, o `ping` do workspace a outro host não é permitido no contêiner (sem `cap_net_raw`). Não vale para o Wi-Fi do ensaio nem para celulares.
 
+## Hipótese do portão de deriva testada nos CSVs reais (2026-12-22)
+
+**Hipótese (da leitura de 2026-12-21):** um estimador que só adota a inclinação quando ela é maior que o ruído da janela (e, senão, fica em deriva zero) ficaria perto do limite de assimetria.
+
+**Implementado e medido:** `Estimador::com_limiar_de_deriva(limiar)` em `crates/stage_clock` (adota a inclinação só se `|deriva| >= limiar × erro padrão`; `erro_padrao_deriva_ppm` e `deriva_descartada` viajam em `Estimativa`), `analise::prever_o_silencio_com_limiar` e o terceiro argumento opcional de `sonda_s2 analisar <csv> [calibracao_s] [limiar]`. A referência independente continua sem portão; o padrão segue **sem** portão até decisão da F3.1.
+
+| CSV / calibração | sem portão (máx) | limiar 2× | limiar 3× | deriva (erro padrão) |
+|---|---:|---:|---:|---|
+| Mac × Linux, 150 s | 16 457 µs | 16 457 µs | **2 110 µs** | 6,19 ppm (3,07 ppm) → 0 |
+| Mac × Linux, 300 s | 2 386 µs | **2 073 µs** | **2 073 µs** | 0,24 ppm (0,37 ppm) → 0 |
+| Mac × Linux, 600 s | 5 663 µs | 5 663 µs | 5 663 µs | −2,31 ppm (0,27 ppm) — passa no portão |
+| Mac × Linux, 900 s | 4 254 µs | 4 254 µs | 4 254 µs | −1,65 ppm (0,10 ppm) — passa no portão |
+| Mac × VM Windows, 150–900 s | 2 061 / 790 / 760 / 2 202 µs | igual | igual | 88,1–88,9 ppm (0,18–1,10 ppm) — passa sempre |
+
+**Veredito: a hipótese vale só na janela curta e é parcialmente refutada.** Em 150 s (Linux) o portão 3× corta o erro de **16,5 ms para 2,1 ms**; em 300 s qualquer portão ≥ 2× zera a deriva inventada (0,24 ppm contra erro padrão 0,37) e baixa o máx de 2,39 para 2,07 ms. Mas em 600/900 s a inclinação **vence** o erro padrão (t = −8,7 e −16,2) e continua errada: o ruído de rede desta série não é ruído branco em volta de deriva zero — há estrutura que a reta confunde com deriva. O portão não resolve a janela longa; a meta de 0,5 ms continua **não atendida** (o teto de assimetria ±2,1–2,4 ms já é 4× a meta). No Mac × VM Windows a deriva é real e enorme (~89 ppm), então o portão não muda nada. **Próximo:** as redes do ensaio (runbook) e, na F3.1, uma regra que lide com deriva não constante/estrutura de rede — o portão fica como opção provada, não como default.
+
 ## O que falta (e de quem)
 
 - **Do dono:** rodar a sonda nas redes que importam (Wi-Fi do ensaio, cabo, hotspot) e devolver os CSVs — [runbook](../runbooks/2026-12-20-medicao-s2-rede-fisica.md). Com os números, a F3.1 escolhe intervalo de sonda e calibração.

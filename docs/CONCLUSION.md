@@ -1,5 +1,17 @@
 # Conclusões · Kentron Music Hub
 
+## S2/F3.1 — portão de deriva testado nos CSVs reais (2026-12-22)
+
+**Status:** 🟡 **hipótese parcialmente refutada; S2 segue esperando as redes do ensaio.** Nenhum default mudou.
+
+**Entregue.** `Estimador::com_limiar_de_deriva(limiar)` em `crates/stage_clock` (só adota a inclinação quando `|deriva| >= limiar × erro padrão`; `erro_padrao_deriva_ppm` e `deriva_descartada` em `Estimativa`), `analise::prever_o_silencio_com_limiar` e o terceiro argumento de `sonda_s2 analisar`. A referência independente continua sem portão.
+
+**Medido.** No CSV Mac × workspace Linux (deriva ~0): 150 s sem portão 16 457 µs → limiar 3× **2 110 µs**; 300 s 2 386 → **2 073 µs** (limiar ≥2×). Mas em 600 s o portão não segura (−2,31 ppm, erro padrão 0,27 ppm, máx 5 663 µs) nem em 900 s (−1,65 ppm, 0,10 ppm, máx 4 254 µs): a inclinação vence o erro padrão e continua errada — o ruído de rede tem estrutura que a reta confunde com deriva. No Mac × VM Windows (~89 ppm reais) o portão não muda nada (2 061/790/760/2 202 µs). Meta de 0,5 ms **não atendida**; o teto de assimetria ±2,1–2,4 ms já é 4× a meta.
+
+**F1.4 (E-006) fechada no mesmo passo:** "Repetir último evento" já existia e foi verificado (ponte, atalho na Agenda, preserva versão/tipo/escala e capo/BPM/compasso/medley/nota; testes Rust/Dart).
+
+**Provas.** `stage_clock` 19 unitários + 5 do binário (inclui teste com o CSV real do Linux), `cargo test --workspace` verde, clippy/fmt limpos.
+
 ## E-006 F1.2 — círculo de quintas na transposição coletiva (2026-12-22)
 
 **Status:** 🟢 **entregue localmente** (F1.2 fecha com F1.1: reordenação por arraste, transposição coletiva ±1 st preservando capo e campos, validação pelo círculo de quintas).

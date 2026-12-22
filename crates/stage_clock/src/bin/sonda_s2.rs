@@ -11,7 +11,7 @@
 //! O CSV bruto (stdout) tem uma linha por troca: `seq,t1,t2,t3,t4,atraso_us,deslocamento_us`.
 //! O resumo vai para stderr, para o CSV poder ser redirecionado sem ruído.
 
-use stage_clock::analise::{ler_csv, prever_o_silencio};
+use stage_clock::analise::{ler_csv, prever_o_silencio, prever_o_silencio_com_limiar};
 use stage_clock::simulacao::{Cenario, erro_em_regime, erro_em_silencio};
 use stage_clock::sonda::{Relogio, medir, servir};
 use stage_clock::{Estimador, JANELA_MINIMA_DERIVA_US};
@@ -41,11 +41,17 @@ fn main() -> ExitCode {
             };
             medir_e_resumir(mestre, n, Duration::from_millis(ms))
         }
-        ["analisar", arquivo] => analisar(arquivo, 300),
+        ["analisar", arquivo] => analisar(arquivo, 300, None),
         ["analisar", arquivo, calibracao_s] => match calibracao_s.parse::<u32>() {
-            Ok(c) => analisar(arquivo, c),
+            Ok(c) => analisar(arquivo, c, None),
             Err(_) => uso(),
         },
+        ["analisar", arquivo, calibracao_s, limiar] => {
+            match (calibracao_s.parse::<u32>(), limiar.parse::<f64>()) {
+                (Ok(c), Ok(l)) => analisar(arquivo, c, Some(l)),
+                _ => uso(),
+            }
+        }
         ["simular"] => {
             simular();
             ExitCode::SUCCESS
@@ -56,7 +62,7 @@ fn main() -> ExitCode {
 
 fn uso() -> ExitCode {
     eprintln!(
-        "uso: sonda_s2 servir <porta> | medir <ip:porta> <n> <intervalo_ms> | analisar <csv> [calibracao_s] | simular"
+        "uso: sonda_s2 servir <porta> | medir <ip:porta> <n> <intervalo_ms> | analisar <csv> [calibracao_s] [limiar_deriva] | simular"
     );
     ExitCode::from(2)
 }
@@ -174,7 +180,7 @@ fn simular() {
     }
 }
 
-fn analisar(arquivo: &str, calibracao_s: u32) -> ExitCode {
+fn analisar(arquivo: &str, calibracao_s: u32, limiar: Option<f64>) -> ExitCode {
     let texto = match std::fs::read_to_string(arquivo) {
         Ok(t) => t,
         Err(e) => {
@@ -184,12 +190,23 @@ fn analisar(arquivo: &str, calibracao_s: u32) -> ExitCode {
     };
     let (amostras, puladas) = ler_csv(&texto);
     println!("amostras {} · puladas {puladas}", amostras.len());
-    match prever_o_silencio(&amostras, calibracao_s as i64 * 1_000_000) {
+    let previsao = match limiar {
+        Some(l) => prever_o_silencio_com_limiar(&amostras, calibracao_s as i64 * 1_000_000, l),
+        None => prever_o_silencio(&amostras, calibracao_s as i64 * 1_000_000),
+    };
+    match previsao {
         Some(p) => {
             println!(
-                "calibração {calibracao_s} s: deslocamento {:.0} µs, deriva {:.2} ppm, {} de {} amostras, ±{:.0} µs de assimetria",
+                "calibração {calibracao_s} s{}: deslocamento {:.0} µs, deriva {:.2} ppm (erro padrão {:.2} ppm{}), {} de {} amostras, ±{:.0} µs de assimetria",
+                limiar.map_or(String::new(), |l| format!(" · limiar {l}×")),
                 p.estimativa.deslocamento_us,
                 p.estimativa.deriva_ppm,
+                p.estimativa.erro_padrao_deriva_ppm,
+                if p.estimativa.deriva_descartada {
+                    ", descartada pelo limiar"
+                } else {
+                    ""
+                },
                 p.estimativa.usadas,
                 p.estimativa.na_janela,
                 p.estimativa.incerteza_us

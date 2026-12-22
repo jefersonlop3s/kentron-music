@@ -1,5 +1,12 @@
 # Changelog
 
+## [feat] S2/F3.1: portão de deriva por erro padrão implementado e medido nos CSVs reais (2026-12-22)
+
+- **Estimador (`crates/stage_clock`):** `Estimador::com_limiar_de_deriva(limiar)` adota a inclinação só quando `|deriva| >= limiar × erro padrão` da janela; `Estimativa` ganhou `erro_padrao_deriva_ppm` e `deriva_descartada`. `analise::prever_o_silencio_com_limiar` e `sonda_s2 analisar <csv> [calibracao_s] [limiar]` permitem medir com e sem portão; o default continua sem portão.
+- **Medição nos CSVs do S2:** Mac × Linux (deriva ~0): 150 s sem portão 16 457 µs → limiar 3× **2 110 µs**; 300 s 2 386 → **2 073 µs** (limiar ≥2×); 600 s continua 5 663 µs e 900 s 4 254 µs porque a inclinação (−2,31/−1,65 ppm) vence o erro padrão (0,27/0,10 ppm) — **hipótese parcialmente refutada**. Mac × VM Windows (~89 ppm reais): portão não muda (2 061/790/760/2 202 µs). Meta de 0,5 ms segue não atendida; S2 ainda espera as redes do ensaio.
+- **F1.4 fechada:** "Repetir último evento com versões novas" verificado (ponte, atalho na Agenda, preserva versão/tipo/escala e os campos da F1.1; testes Rust/Dart).
+- **Provas:** `stage_clock` 19 testes unitários + 5 do binário, incluindo teste com o CSV real do Linux; `cargo test --workspace` verde; `cargo clippy`/`fmt` limpos.
+
 ## [docs] Alinhador forçado sobre o stem de voz concentra na grade (2026-12-22)
 
 - **Medido** o Qwen3-ForcedAligner sobre o `vocals.wav` em 4 gravações: o início de palavra concentra na grade em todas (mínimo da varredura 0,052–0,129 contra 0,168–0,205 de 12 controles embaralhados; no mix só 1 de 6). Nada integrado; limites e o próximo passo no adendo 2 do insight.
