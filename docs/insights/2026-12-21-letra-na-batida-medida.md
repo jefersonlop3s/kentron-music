@@ -102,3 +102,21 @@ Os **ataques do próprio stem de voz** (fluxo espectral 200–4000 Hz) caem na g
 
 **O que isto autoriza e o que não.** Autoriza tratar o alinhador sobre o stem como candidato real a fonte de tempo para a letra na batida e a gastar o próximo passo em: (1) repetir com a **letra oficial** em janelas de 5 min, (2) estimar a fase **por música** a partir do próprio alinhamento (fase circular média módulo o tatum) e medir se ela basta sem constante global, (3) só então levar ao pipeline. **Não autoriza** encaixar no tatum no app: o alinhador é runtime desktop (Transformers, 0,6B) e ainda não há prova de acerto da palavra.
 
+## Adendo 3 — a letra oficial não serviu de entrada: inconclusivo (2026-12-22)
+
+**Pergunta:** o resultado do adendo 2 (alinhador sobre o stem concentra na grade) se mantém quando o texto é a **letra oficial** em vez do texto do Whisper?
+
+**O que havia de letra utilizável.** Só 2 cifras da biblioteca trazem letra (essencia-da-adoracao, david-quinlan) e ambas passam do limite de 5 min do alinhador (400 s e 703 s). A pasta `~/Music/Letras` tem PDFs; um deles, *Tudo é Teu*, tem a música inteira em ordem e cabe em uma janela (244 s, com stem na biblioteca).
+
+**Resultado.**
+- **essencia-da-adoracao:** cortar em janelas exigia casar cada linha oficial com um trecho do Whisper por semelhança de texto; só **12 de 47 linhas** casaram, e a janela 1 saiu degenerada (palavras empilhadas em 79,44 s). Descartada.
+- **tudo-e-teu (PDF, 316 palavras):** o alinhador devolveu **205 de 316** palavras sem duração no stem (**190 de 316** no mix), e a última palavra cai em 153 s (stem) e 183 s (mix) numa gravação de 244 s. A ordem e as repetições do PDF não batem com o que foi cantado, e o alinhador forçado **não se abstém**: empilha o que sobra.
+- As medidas contra a grade dessa execução (mínimo da varredura 0,130 no stem e 0,082 no mix contra 0,16–0,22 dos controles) saem de palavras empilhadas e **não valem como evidência**.
+
+**Leitura.** Alinhamento forçado exige texto na **mesma ordem e com as mesmas repetições** da gravação. A letra do papel não cumpre isso sem uma etapa de conferência. Usar o texto do Whisper (adendo 2) evita o problema porque descreve o que foi cantado, ao custo dos erros de transcrição. O adendo 2 continua sendo a melhor evidência (4 de 4 sobre o stem).
+
+**O que falta e quem decide.**
+1. Uma letra **na ordem cantada** de 2–3 músicas com stem (o dono marca a ordem das seções, ou a cifra já traz as repetições escritas) — com isso o teste é limpo.
+2. Janelas de até 5 min com ancoragem confiável entre texto e áudio para as músicas longas.
+3. Um critério de abstenção no pipeline (palavras sem duração, final antecipado) antes de qualquer uso no produto.
+

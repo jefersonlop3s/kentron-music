@@ -1,5 +1,9 @@
 # Changelog
 
+## [docs] Letra oficial no alinhador forçado: inconclusivo (2026-12-22)
+
+- Tentada a letra oficial (PDF e cifras da biblioteca) como entrada do Qwen3-ForcedAligner sobre o stem: o texto do papel não bate com a ordem e as repetições cantadas, e o alinhador empilha palavras sem se abster (205 de 316 sem duração). Não vale como medida; o resultado do adendo 2 segue de pé. Passos que faltam no adendo 3 do insight.
+
 ## [feat] S2/F3.1: portão de deriva por erro padrão implementado e medido nos CSVs reais (2026-12-22)
 
 - **Estimador (`crates/stage_clock`):** `Estimador::com_limiar_de_deriva(limiar)` adota a inclinação só quando `|deriva| >= limiar × erro padrão` da janela; `Estimativa` ganhou `erro_padrao_deriva_ppm` e `deriva_descartada`. `analise::prever_o_silencio_com_limiar` e `sonda_s2 analisar <csv> [calibracao_s] [limiar]` permitem medir com e sem portão; o default continua sem portão.
