@@ -1613,6 +1613,19 @@ pub fn dados_da_obra(base_dir: String, id: String) -> Result<DadosDaObra, String
     })
 }
 
+/// Um valor de metadado do ChordPro fica em **uma linha**: quebra de linha ou
+/// controle viraria uma diretiva nova no writer (`{chave: valor}`), então é
+/// reduzida a espaço antes de entrar no `Song`.
+fn metadado_em_linha(valor: &str) -> String {
+    valor
+        .trim()
+        .chars()
+        .map(|c| if c.is_control() { ' ' } else { c })
+        .collect::<String>()
+        .trim()
+        .to_owned()
+}
+
 /// Declara (ou remove, com `None`/vazio) os campos de **identidade da versão**:
 /// idioma oficial da letra, adaptador/tradutor e obra de origem (E-006 F4.2 /
 /// E-007 A2). A cifra e a versão (gravação, partitura) ficam intactas; é a
@@ -1640,9 +1653,9 @@ pub fn definir_campos_da_obra(
         ("adaptador", adaptador.as_deref()),
         ("obra_original", obra_original.as_deref()),
     ] {
-        match valor.map(str::trim).filter(|v| !v.is_empty()) {
+        match valor.map(metadado_em_linha).filter(|v| !v.is_empty()) {
             Some(valor) => {
-                song.metadata.insert(chave.to_owned(), valor.to_owned());
+                song.metadata.insert(chave.to_owned(), valor);
                 if chave == "language" {
                     song.metadata.remove("lang");
                 }
@@ -6532,20 +6545,21 @@ mod tests {
         let editado = definir_campos_da_obra(
             base.clone(),
             salvo.id.clone(),
-            Some("en".to_owned()),
+            Some("en\n{title: Hack}".to_owned()),
             Some("Fulano".to_owned()),
             Some("santo-pt".to_owned()),
         )
         .expect("definir campos");
-        assert_eq!(editado.language.as_deref(), Some("en"));
+        assert_eq!(editado.language.as_deref(), Some("en {title: Hack}"));
 
         let dados = dados_da_obra(base.clone(), salvo.id.clone()).expect("dados");
-        assert_eq!(dados.idioma.as_deref(), Some("en"));
+        assert_eq!(dados.idioma.as_deref(), Some("en {title: Hack}"));
         assert_eq!(dados.adaptador.as_deref(), Some("Fulano"));
         assert_eq!(dados.obra_original.as_deref(), Some("santo-pt"));
 
         let lido = carregar_da_biblioteca(base.clone(), salvo.id.clone()).expect("ler");
-        assert!(lido.contains("{language: en}"), "{lido}");
+        assert!(lido.contains("{language: en {title: Hack}}"), "{lido}");
+        assert_eq!(lido.lines().filter(|l| l.starts_with("{title:")).count(), 1);
         assert!(lido.contains("{adaptador: Fulano}"), "{lido}");
         assert!(lido.contains("{obra_original: santo-pt}"), "{lido}");
 

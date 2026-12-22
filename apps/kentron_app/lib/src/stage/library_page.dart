@@ -528,13 +528,15 @@ class _LibraryPageState extends State<LibraryPage> {
       return;
     }
     if (!mounted) return;
+    String emLinha(String valor) =>
+        valor.replaceAll(RegExp(r'[\r\n]+'), ' ').trim();
     final modelo = CifraEditavel.parse(fonte);
-    modelo.metadata['title'] = titulo.text.trim();
-    modelo.metadata['language'] = idioma.text.trim();
+    modelo.metadata['title'] = emLinha(titulo.text);
+    modelo.metadata['language'] = emLinha(idioma.text);
     if (obra.id.isNotEmpty) {
       modelo.metadata['obra_original'] = obra.id;
     }
-    final quem = adaptador.text.trim();
+    final quem = emLinha(adaptador.text);
     if (quem.isEmpty) {
       modelo.metadata.remove('adaptador');
     } else {
