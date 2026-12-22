@@ -952,6 +952,33 @@ class _SongReaderPageState extends State<SongReaderPage> {
 
   Widget _corpo(SongDetail? cifra) {
     final l10n = CoreL10n.of(context);
+    // A regência (F3.3): quem conduz e se houve failover vêm da banda real.
+    // `maybeOf` inscreve o leitor para refletir a troca assim que a banda avisa.
+    final banda = BandaScope.maybeOf(context);
+    String? conducaoTexto;
+    String? failoverTexto;
+    if (banda != null && banda.papel != PapelNaBanda.nenhum) {
+      if (banda.possoPublicar) {
+        conducaoTexto = l10n.sessaoVoceConduz;
+      } else {
+        final chave = banda.condutor;
+        final nome = chave != null
+            ? (banda.membros
+                      .where((MembroVisto m) => m.chave == chave)
+                      .firstOrNull
+                      ?.nome ??
+                  chave)
+            : (banda.membros
+                      .where((MembroVisto m) => m.ehHost)
+                      .firstOrNull
+                      ?.nome ??
+                  l10n.bandaEhAncora);
+        conducaoTexto = l10n.sessaoConducao(nome);
+      }
+      if (banda.failovers > 0) {
+        failoverTexto = l10n.sessaoFailover(banda.failovers);
+      }
+    }
     if (cifra == null) {
       return const Center(child: CircularProgressIndicator());
     }
@@ -1058,6 +1085,21 @@ class _SongReaderPageState extends State<SongReaderPage> {
                   _rotuloDaSessao(l10n, widget.sessao!.estado),
                   style: _mono.copyWith(color: cor, fontSize: 11),
                 ),
+                if (conducaoTexto != null)
+                  Text(
+                    conducaoTexto,
+                    key: const Key('sessao-conducao'),
+                    style: _mono.copyWith(color: cor, fontSize: 11),
+                  ),
+                if (failoverTexto != null)
+                  Text(
+                    failoverTexto,
+                    key: const Key('sessao-failover'),
+                    style: _mono.copyWith(
+                      color: Theme.of(context).colorScheme.secondary,
+                      fontSize: 11,
+                    ),
+                  ),
                 if (_publicador != null)
                   Text(
                     l10n.sessaoEmSync(_publicador!.emSync),

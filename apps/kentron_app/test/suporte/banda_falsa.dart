@@ -44,6 +44,8 @@ class BandaFalsa extends ChangeNotifier implements BandaDaTela {
   @override
   bool possoPublicar = false;
   @override
+  int failovers = 0;
+  @override
   ConviteGerado? convite;
   @override
   EntradaEmCurso? entrada;

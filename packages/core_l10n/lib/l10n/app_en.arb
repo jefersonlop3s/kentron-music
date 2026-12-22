@@ -1481,6 +1481,23 @@
       }
     }
   },
+  "sessaoVoceConduz": "You conduct",
+  "sessaoConducao": "Conducting: {nome}",
+  "@sessaoConducao": {
+    "placeholders": {
+      "nome": {
+        "type": "String"
+      }
+    }
+  },
+  "sessaoFailover": "Failover: {n}x",
+  "@sessaoFailover": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "sessaoSemSync": "not synced",
   "sessaoRedeAjuda": "On the same network, the leader publishes the position and followers follow. Without network, the session stays local.",
   "comumVoltar": "Back",

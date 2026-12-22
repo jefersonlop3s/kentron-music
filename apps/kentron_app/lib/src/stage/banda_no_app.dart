@@ -114,6 +114,9 @@ abstract interface class BandaDaTela implements Listenable {
   String? get minhaChave;
   bool get souSucessor;
   bool get possoPublicar;
+
+  /// Quantas vezes a vigília passou a condução adiante (failover automático).
+  int get failovers;
   ConviteGerado? get convite;
   EntradaEmCurso? get entrada;
   MotivoDaSaida? get saida;
@@ -337,6 +340,9 @@ class BandaNoApp extends ChangeNotifier implements BandaDaTela {
     PapelNaBanda.membro => _membro?.souCondutor ?? false,
     PapelNaBanda.nenhum => false,
   };
+
+  @override
+  int get failovers => _ancora?.transporte.failovers ?? 0;
 
   /// O convite aberto (o QR), se há um e ainda vale.
   @override

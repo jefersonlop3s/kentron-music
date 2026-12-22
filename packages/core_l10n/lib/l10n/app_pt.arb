@@ -737,6 +737,23 @@
   "sessaoEntrar": "Entrar na sessão da banda",
   "sessaoDesligarRede": "Desligar rede",
   "sessaoEmSync": "{n} em sync",
+  "sessaoVoceConduz": "Você conduz",
+  "sessaoConducao": "Condução: {nome}",
+  "@sessaoConducao": {
+    "placeholders": {
+      "nome": {
+        "type": "String"
+      }
+    }
+  },
+  "sessaoFailover": "Failover: {n}x",
+  "@sessaoFailover": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "sessaoSemSync": "sem sync",
   "sessaoSemAObra": "{n} sem a música",
   "sessaoFaltaAMusica": "Falta esta música neste aparelho: {musica}",

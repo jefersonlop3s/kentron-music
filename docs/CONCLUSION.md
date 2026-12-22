@@ -1,5 +1,15 @@
 # Conclusões · Kentron Music Hub
 
+## E-006 F3.3 — regência e failover refletidos na leitura (2026-12-21)
+
+**Status:** 🟢 **entregue localmente** (F3.3); a prova com dois aparelhos e o tempo de failover ficam com S2/F3.1.
+
+**Entregue.** O leitor mostra **quem conduz** — «Você conduz» quando este aparelho publica, «Condução: <nome>» quando outro membro conduz (ou a âncora, sem condutor designado) — e a contagem de **failover** (`BandaDaTela.failovers` ← `TransporteDoLider.failovers`, exposto também por `BandasNoApp`). A linha acompanha ao vivo a transferência/devolução de condução e o failover automático via `BandaScope.maybeOf`; sem banda, não inventa condutor. A tela Banda já tinha as ações de tornar/devolver condutor e a tag de condutor/sucessor.
+
+**Provas.** 2 testes de tela (`conducao_na_leitura_test.dart`: conduz → transferida para Bia → devolvida → failover 1x; sem banda não inventa condutor), `flutter analyze` limpo, `check_arb` ok, `verificar_l10n` sem string hardcoded (3 chaves novas nos três ARBs).
+
+**Limite.** A prova com dois aparelhos e o tempo de failover dependem de S2/F3.1 e da rede física. Próximo na fila da E-006: F3.2 (protocolo de cues) e F4.2 (bilíngue com janela do operador); F4.4 depende de áudio real.
+
 ## E-006 F4.1 — monitor de projeção local (2026-12-21)
 
 **Status:** 🟢 **entregue localmente** (F4.1); F4.2/F4.4 e F3 seguem abertos.

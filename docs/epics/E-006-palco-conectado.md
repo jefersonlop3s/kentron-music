@@ -52,7 +52,7 @@ O músico pode estar **fora do sync** (leitura atrasada, olhando a cifra) e prec
 ### F3 · Master Clock e cues (crate `stage_clock`)
 - [ ] **F3.1** *(espera o fim do spike S2; o estimador de deslocamento/deriva já existe em `crates/stage_clock`)* Master Clock autoritativo (BPM, fórmula, compasso, subdivisão, drift) com tap tempo e correção de drift (meta do dono: < 0,5 ms/30 min).
 - [ ] **F3.2** Protocolo de cues ([1]–[6] + modulação/tempo): banda completa, repetir refrão, só teclado/pad, a capella, ponte direta, espontâneo/vamp, corte seco; contagem regressiva por tempo (downbeat countdown) e **ACK por nó** na tela.
-- [ ] **F3.3** Regência devolvida/transferida e failover refletidos na UI (estados da prévia viram estados reais).
+- [x] **F3.3** Regência devolvida/transferida e failover refletidos na UI (estados da prévia viram estados reais). *(Local entregue em 2026-12-21: a leitura mostra **quem conduz** — «Você conduz» ou «Condução: <nome>» — e a contagem de **failover** (`BandaDaTela.failovers`), atualizando ao vivo quando a âncora transfere/devolve a condução ou quando a vigília faz o failover; a tela Banda já tinha as ações de tornar/devolver condutor e a tag de condutor. Testes `conducao_na_leitura_test.dart`. Limite: prova com dois aparelhos e o tempo de failover dependem de S2/F3.1 e da rede física.)*
 - [ ] **F3.4** Talkback (mensagens curtas do maestro ao in-ear/FOH) — texto no mínimo.
 
 ### F4 · Projeção & FOH

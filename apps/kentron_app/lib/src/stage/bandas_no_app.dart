@@ -187,6 +187,8 @@ class BandasNoApp extends ChangeNotifier implements BandasDaTela {
   @override
   bool get possoPublicar => _ativo?.possoPublicar ?? false;
   @override
+  int get failovers => _ativo?.failovers ?? 0;
+  @override
   ConviteGerado? get convite => _ativo?.convite;
   @override
   EntradaEmCurso? get entrada => _ativo?.entrada;

@@ -1,5 +1,12 @@
 # Changelog
 
+## [feat] E-006 F3.3: regência e failover refletidos na leitura (2026-12-21)
+
+- **Regência na UI (E-006 F3.3):** o leitor mostra **quem conduz** — «Você conduz» quando este aparelho publica, «Condução: <nome>» quando outro membro conduz (ou a âncora, sem condutor designado) — e a contagem de **failover** (`BandaDaTela.failovers`, exposto por `BandaNoApp`/`BandasNoApp` a partir de `TransporteDoLider.failovers`). A linha acompanha ao vivo a transferência/devolução de condução e o failover automático via `BandaScope.maybeOf`; sem banda, nada é inventado.
+- **l10n:** 3 chaves novas nos três ARBs (`sessaoVoceConduz`, `sessaoConducao`, `sessaoFailover`); `check_arb` ok e `verificar_l10n` sem string hardcoded.
+- **Provas:** `conducao_na_leitura_test.dart` (2 testes: conduz → transferida para Bia → devolvida → failover 1x; sem banda não inventa condutor), `flutter analyze` limpo.
+- **Limite:** a prova com dois aparelhos e o tempo de failover dependem de S2/F3.1 e da rede física.
+
 ## [feat] E-006 F4.1: monitor de projeção local no app (2026-12-21)
 
 - **Monitor de projeção** (`MonitorDeProjecaoPage`, E-006 F4.1): aberto pelo leitor (ícone de monitor), mostra as três saídas — **telão principal**, **lower-third** e **stage return** — lendo as seções da cifra (anterior/próxima), o estado da `SessaoDePalco` (sincronizado/livre/pausado e contagem) e os estados explícitos de **blackout** e **clear**; sem inventar letra (seção sem texto fica vazia) e sem socket/OBS. A projeção por URL (ADR-0015) segue intacta.
