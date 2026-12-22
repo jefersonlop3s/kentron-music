@@ -41,7 +41,7 @@ O **R2+** (ADR-0022 + S4/S1/S6) permanece parqueado até depois do R1-D — o **
 
 - **E-013** ([OpenLyrics, Holyrics/OpenLP e OBS — pós-V1](epics/E-013-openlyrics-holyrics-openlp-e-obs-pos-v1.md)) fica **pending, depois da V1**: matrizes de compatibilidade, contêiner de exportação, túneis de mídia e integração OBS (`obs-websocket`) saem da fila da V1; os 3 itens vivos que estavam em E-006 passaram para E-013.
 - **Replanejados para depois da V1:** E-006 F1.3 e F4.3 (migrados para E-013), R3.3/OBS (migrada), resíduo OBS da R1-D (migrado), família Projeção & FOH da E-004 F8.2 (dependente). **E-007–E-012** auditados: nenhum depende de OpenLyrics/OBS.
-- **Prioridade antes deles:** **R3 (Palco ao Vivo)** e fases/épicos relacionados — E-006 F3 (Master Clock/cues) e F4.1/F4.2/F4.4 (projeção/telão, bilíngue e FOH), sem antecipar F3/F4 para o alpha da banda.
+- **Prioridade antes deles:** **R3 (Palco ao Vivo)** e fases/épicos relacionados — E-006 F3 (Master Clock/cues) e F4.1/F4.4 (projeção/telão e FOH), sem antecipar F3/F4 para o alpha da banda; F4.2 (projeção bilíngue) foi migrada para a E-013 em 2026-12-22 por decisão do dono.
 
 ---
 
@@ -189,7 +189,7 @@ O **R2+** (ADR-0022 + S4/S1/S6) permanece parqueado até depois do R1-D — o **
 **Objetivo:** Regência em tempo real e sincronia de palco.
 **Portão de Entrada:** Spike S2 (Sincronia de Tempo/Bateria).
 **Contrato de UX:** [E-006](epics/E-006-palco-conectado.md) — cues [1]–[6], ACK, Master Clock, workstation e FOH (telas do brief).
-**Fila:** compartilha a **E-006** (4º na ordem de execução vigente, acima); o portão de entrada é o spike S2. **Prioridade (2026-12-19, [ADR-0061](adr/0061-openlyrics-e-obs-pos-v1-e-prioridade-da-r3.md)):** R3 e fases relacionadas (E-006 F3 e F4.1/F4.2/F4.4) ficam **à frente** da [E-013](epics/E-013-openlyrics-holyrics-openlp-e-obs-pos-v1.md) (OpenLyrics+OBS, pós-V1) e dos dependentes; o alpha da banda não muda. **Estado (2026-12-17):** Master Clock, cues e FOH **não começaram** (E-006 F3 e F4); o que existe é a autonomia local do músico (F2.6) e a sessão LAN cifrada/pareada (F5.17–F5.19).
+**Fila:** compartilha a **E-006** (4º na ordem de execução vigente, acima); o portão de entrada é o spike S2. **Prioridade (2026-12-19, [ADR-0061](adr/0061-openlyrics-e-obs-pos-v1-e-prioridade-da-r3.md)):** R3 e fases relacionadas (E-006 F3 e F4.1/F4.4) ficam **à frente** da [E-013](epics/E-013-openlyrics-holyrics-openlp-e-obs-pos-v1.md) (OpenLyrics+OBS, pós-V1; a projeção bilíngue F4.2 foi migrada para lá em 2026-12-22) e dos dependentes; o alpha da banda não muda. **Estado (2026-12-17):** Master Clock, cues e FOH **não começaram** (E-006 F3 e F4); o que existe é a autonomia local do músico (F2.6) e a sessão LAN cifrada/pareada (F5.17–F5.19).
 
 ### Etapas:
 1. **Stage Clock:** Maestro manual, Sync de Start e auto-scroll por compasso.

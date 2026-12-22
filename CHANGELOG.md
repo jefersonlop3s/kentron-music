@@ -1,5 +1,10 @@
 # Changelog
 
+## [docs] F4.2 — projeção bilíngue migrada para E-013 (pós-V1) por decisão do dono (2026-12-22)
+
+- A projeção bilíngue (duas obras oficiais, empilhado/alternado, janela de tempo do operador) **não entra agora na E-006**: por decisão do dono, fica em insights e foi migrada para a [E-013](docs/epics/E-013-openlyrics-holyrics-openlp-e-obs-pos-v1.md) (pós-V1, possivelmente junto de Holyrics/OBS).
+- Mantida a decisão de base: cada música entra com letra e idioma oficiais; não se traduz; versão em outra língua é nova obra derivada. A base (`language`/`adaptador`/`obra_original` e fluxo **Nova versão**) já está na E-007 A2.
+
 ## [feat] E-007 A2 / F4.2: obra derivada com idioma oficial e decisão de projeção bilíngue sem tradução (2026-12-22)
 
 - **Decisão do dono (F4.2):** cada música entra com sua **letra oficial** e seu **idioma oficial**; o app **não traduz**; versão em outra língua é **nova obra** (`obra_original`/`adaptador`), coerente com ADR-0012/ADR-0025.

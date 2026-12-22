@@ -8,7 +8,7 @@
 
 **Provas.** Rust `kentron_ffi` 273 verdes (1 ignorado), incluindo `campos_da_versao_guardam_idioma_adaptador_e_obra_original`; Dart `library_page_test` 11 verdes (validação de idioma, texto copiado, metadados, id novo); `flutter analyze` limpo; 9 chaves l10n nos três ARBs.
 
-**Falta.** A projeção bilíngue em si (mostrar as duas obras oficiais, empilhado/alternado, com a janela de tempo do operador) — sem traduzir; e o restante da E-007 A1/A2/B1.
+**Falta.** O restante da E-007 A1/A2/B1. **Decisão posterior (2026-12-22):** a projeção bilíngue (F4.2) fica em insights e **não entra agora na E-006**; foi migrada para a [E-013](epics/E-013-openlyrics-holyrics-openlp-e-obs-pos-v1.md) (pós-V1, possivelmente junto de Holyrics/OBS), sem tradução.
 
 ## S2/F3.1 — portão de deriva testado nos CSVs reais (2026-12-22)
 
