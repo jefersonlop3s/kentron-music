@@ -44,6 +44,16 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🟢 Concluído recentemente
 
+### opencode/e014-p2-android-signpath — E-014 P2: assinatura Android (secrets) e Windows via SignPath Foundation
+- **Início**: 2026-12-22 16:37 (UTC) · **Última atualização**: 2026-12-22 16:37 (UTC)
+- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/e014-p2-android-signpath`, `opencode/fix-android-base64`, `opencode/fix-android-base64-urlsafe`, `opencode/fix-android-keystore-e-inno-version`, `opencode/e014-p2-fix-registros` (integradas e removidas) · **Worktrees**: nenhum
+- **Demanda**: dono: Apple/notarização adiada (sem envolver igreja/assembleia; Mac alpha com bypass consciente; iOS mantém release para conta Apple futura); Android usará os mesmos valores de secrets da org em secrets do repositório; *"Sobre o Windows, vamos prosseguir"* (SignPath Foundation, ADR-0065).
+- **Paths sob edição**: `apps/kentron_app/android/app/build.gradle.kts`, `scripts/build-android-{apk,appbundle}.sh`, `apps/kentron_app/windows/installer/{build.ps1,kentron.iss}`, `.github/workflows/release.yml`, `README.md`, `docs/code-signing-policy.md`, `docs/runbooks/{assinar-release-android,2026-12-22-signpath-windows}.md`, `docs/adr/{0065-*,ADR-INDEX.md}`, `docs/epics/{E-014-*,README.md}`, `docs/{ROADMAP,PENDING,CONCLUSION}.md`, `CHANGELOG.md`, `docs/audit/{2026-12-22-assinatura-android-e-signpath.*,README.md}`.
+- **Status**: código/docs entregues e enviados (`f3fab9bc`, `327c3a81`, `1ccd01c1`, `58958195`, `5a385aa3`; aviso de docs do pre-push atendido em `5a385aa3`) · **PRs**: nenhum.
+- **Validação:** Android com keystore temporário local gerou APK (57 MB) e AAB (51 MB) assinados, verificados por `apksigner verify` e `jarsigner -verify`; release sem variáveis falha alto; `gate-apk-debug.sh` verde. Windows unsigned `51108067261` verde (tag `v0.1.0-alpha.1` → `58958195`, instalador 19,7 MB no rascunho com `.sha256`) após versão numérica do Inno Setup (`0.1.0.1`). `actionlint`/`shellcheck`/auditoria `2026-12-22-assinatura-android-e-signpath.pdf` (0 achados) verdes; push `31e82133..5a385aa3` verde.
+- **Aberto (dono):** (1) `ANDROID_KEYSTORE_BASE64` atual falhou na validação base64/`keytool` (dispatches `51099551289`/`51100712904`/`51101928460`); recriar via STDIN a partir de `~/.kentron/kentron-upload.jks` e redisparar `platforms=android` (o workflow já normaliza espaços/aspas/base64url/data URI, exige mod 4 != 1 e valida com `keytool`); (2) SignPath: publicar release que cumpra “Released” (rascunho não conta), aplicar em signpath.org/apply, instalar o GitHub App, configurar `SIGNPATH_ENABLED/SIGNPATH_ORGANIZATION_ID/SIGNPATH_PROJECT_SLUG/SIGNPATH_SIGNING_POLICY_SLUG/SIGNPATH_API_TOKEN`, aprovar o primeiro pedido; (3) P3 lojas (Play Console criado com nome `Kentron Music Hub`, pacote `com.kentron.kentron_app`, pt-BR, App; AAB + conta de serviço) e P4 índice global/l10n expandida.
+
+
 ### opencode/r5-pipeline-release — R5: pipeline de release manual (GitHub-hosted) para Android, iOS, macOS, Windows e Linux
 - **Início**: 2026-12-22 11:56 (UTC) · **Última atualização**: 2026-12-22 11:56 (UTC)
 - **Repositórios**: app-music (`main` local) · **Branches**: `opencode/r5-pipeline-release` · **Worktrees**: nenhum
