@@ -1,6 +1,6 @@
 # Runbook — publicar o AAB na Google Play
 
-**Estado (2026-12-22):** `.github/workflows/play-publish.yml` implementado (E-014 P3). O envio é **manual** (`workflow_dispatch`), roda em `ubuntu-latest` e autentica por **Workload Identity Federation** (token OIDC de curta duração), sem chave JSON. O AAB é o asset assinado do Release da tag, conferido por `.sha256` e `jarsigner` antes de sair do GitHub.
+**Estado (2026-12-22):** `.github/workflows/play-publish.yml` implementado e validado no run `51196023580` (rascunho `versionCode 1` na faixa `internal` do pacote `com.kentron.kentron_app`; os runs `51194842995`/`51195451041` falharam antes porque já havia um rascunho `versionCode 1`, e o script passou a substituir rascunho por rascunho com segurança). O envio é **manual** (`workflow_dispatch`), roda em `ubuntu-latest` e autentica por **Workload Identity Federation** (token OIDC de curta duração), sem chave JSON. O AAB é o asset assinado do Release da tag, conferido por `.sha256` e `jarsigner` antes de sair do GitHub.
 
 ## Pré-requisitos (uma vez)
 

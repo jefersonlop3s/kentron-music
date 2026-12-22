@@ -345,11 +345,15 @@ def build():
             "verificação de assinatura provada nos dois sentidos (AAB assinado passa, "
             "ZIP/AAB não assinado reprova); <code>verificar_refs.py</code>, "
             "<code>documentation.py check</code> e "
-            "<code>auditoria_seguranca.py --entrega</code> verdes. <b>Limites "
-            "declarados:</b> a execução real no Play Console ainda não foi feita; app "
-            "nunca publicado pode aceitar só releases draft pela API até a primeira "
-            "liberação manual; declarações de conteúdo/privacidade e App Store/F-Droid "
-            "seguem fora."
+            "<code>auditoria_seguranca.py --entrega</code> verdes. <b>Execução real:</b> "
+            "os runs <code>51194842995</code> e <code>51195451041</code> falharam porque "
+            "a faixa <code>internal</code> já tinha rascunho <code>versionCode 1</code>; o "
+            "script passou a permitir que <code>draft</code> substitua rascunho de mesmo "
+            "código. O run <code>51196023580</code> ficou verde e commitou o AAB assinado "
+            "como rascunho <code>versionCode 1</code> na faixa <code>internal</code> do "
+            "pacote <code>com.kentron.kentron_app</code>. <b>Limites declarados:</b> nada "
+            "foi liberado a testadores; revisão/liberação no Play Console, declarações de "
+            "conteúdo/privacidade/termo e App Store/F-Droid seguem com o dono."
         ),
         PageBreak() if ISSUES else Spacer(1, 22),
         Paragraph("ISSUES PARA O GITHUB", SECAO),

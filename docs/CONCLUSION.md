@@ -2,7 +2,7 @@
 
 ## R5 / E-014 P3 — workflow manual de envio do AAB à Google Play via WIF (2026-12-22)
 
-**Status:** 🟢 **implementado e testado com API falsa**; execução real no Play Console e declarações de conteúdo/privacidade/termo seguem com o dono.
+**Status:** 🟢 **implementado, testado com API falsa e executado no Play** (rascunho na faixa `internal`); revisão/liberação no Play Console e declarações de conteúdo/privacidade/termo seguem com o dono.
 
 **Entrega.** `.github/workflows/play-publish.yml` (`workflow_dispatch`) e `scripts/release/publicar_google_play.py`, com runbook [publicar-google-play.md](runbooks/publicar-google-play.md). O job `preparar` (`contents: write`, só para baixar asset de Release em rascunho) valida tag/versão na `main`, baixa `Kentron-<tag>-android.aab` + `.sha256` do Release, confere `sha256sum -c` e `jarsigner`, e sobe artifact temporário `play-aab` (retenção 1 dia). O job `publicar` (`contents: read`, `id-token: write`) confere variáveis WIF/pacote e a proteção de produção, baixa o artifact, autentica com `google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77` (v3.1.0; `token_format: access_token`, escopo `androidpublisher`, `create_credentials_file: false`) e chama o script com o token apenas em `GOOGLE_PLAY_ACCESS_TOKEN`.
 
@@ -12,7 +12,9 @@
 
 **Provas.** `actionlint` verde em `release.yml` e `play-publish.yml`, `python3 -m py_compile scripts/release/publicar_google_play.py` e `--help` verdes; servidor HTTP falso cobriu fluxo draft em faixa vazia (AAB exato e token ausente da saída), merge draft/completed, `versionCode` duplicado com `DELETE`, HTTP 403 com `DELETE`, token ausente e notas > 500 antes de chamar a API; todos verdes. `verificar_refs.py`, `documentation.py check` e `auditoria_seguranca.py --entrega` verdes com o relatório `docs/audit/2026-12-22-publicacao-google-play.pdf` (0 achados).
 
-**Limites.** A execução real no Play Console ainda não foi feita; o app nunca publicado pode aceitar apenas releases `draft` pela API até a primeira liberação manual no console; permissões da conta de serviço já foram ajustadas pelo dono (permissões herdadas de Política/Links diretos não bloqueiam o upload); App Store/TestFlight e F-Droid/Flatpak seguem fora.
+**Execução real.** Os runs `51194842995` e `51195451041` falharam antes do commit porque a faixa `internal` já tinha um rascunho `versionCode 1` (o script passou a ler a faixa antes do upload e permitir que `draft` substitua rascunho de mesmo `versionCode`, preservando ativas e recusando código ativo/regressivo). O run `51196023580` ficou **verde**: WIF autenticou sem chave JSON, o AAB assinado (53 MB) foi enviado e commitado como **rascunho** (`versionCode 1`) na faixa `internal` do pacote `com.kentron.kentron_app`; o dono revisa e libera no Play Console.
+
+**Limites.** A release está em rascunho na faixa `internal` (nada foi liberado a testadores); declarações de conteúdo/privacidade/termo, primeira liberação de produção e App Store/TestFlight/F-Droid/Flatpak seguem manuais/fora; permissões da conta de serviço ajustadas pelo dono (permissões herdadas de Política/Links diretos não bloqueiam o upload).
 
 ## R5 / E-014 — automação de configuração de release: secrets Android e WIF do Google Play (2026-12-22)
 
