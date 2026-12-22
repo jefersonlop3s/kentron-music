@@ -709,6 +709,8 @@
   "ouvirAbrirFalhou": "No se pudo abrir el enlace.",
   "stagePreviousSong": "Anterior",
   "stageNextSong": "Siguiente",
+  "agendaYouPlayTitleCulto": "En este culto tú tocas…",
+  "agendaYouPlayTitleEnsaio": "En este ensayo tú tocas…",
   "agendaYouPlayTitle": "En este evento tú tocas…",
   "agendaYouPlayPick": "¿Quién eres?",
   "agendaYouPlayNone": "no asignado",

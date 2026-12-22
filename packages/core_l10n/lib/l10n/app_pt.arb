@@ -709,6 +709,8 @@
   "ouvirAbrirFalhou": "Não foi possível abrir o link.",
   "stagePreviousSong": "Anterior",
   "stageNextSong": "Próxima",
+  "agendaYouPlayTitleCulto": "Neste culto você toca…",
+  "agendaYouPlayTitleEnsaio": "Neste ensaio você toca…",
   "agendaYouPlayTitle": "Neste evento você toca…",
   "agendaYouPlayPick": "Quem é você?",
   "agendaYouPlayNone": "não escalado",

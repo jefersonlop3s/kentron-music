@@ -76,7 +76,7 @@ List<String> resumoDaEscalaDaMusica({
 ///
 /// Sem escala própria na música, valem os papéis dela no evento; com escala
 /// própria, valem os papéis em que o nome foi escalado nela (vazio = não toca).
-/// É a leitura local de "neste evento você toca…" (E-012 B1), sem perfil global
+/// É a leitura local de "neste culto/ensaio/evento você toca…", conforme o tipo da agenda (E-012 B1), sem perfil global
 /// nem regras de liderança: o nome é o participante que o próprio evento declara.
 Map<String, List<String>> papeisDaPessoaNoEvento({
   required EventoAgenda evento,

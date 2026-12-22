@@ -5,7 +5,7 @@
 - **Leitor (`SongReaderPage`):** recebe `caposDoEvento`/`bpmsDoEvento`/`compassosDoEvento` e mostra os valores declarados pelo evento no cabeçalho (o compasso do evento vence o da cifra; ausente = não mostra, sem inventar).
 - **Agenda → Palco:** `AbrirSetlist` ganhou os campos opcionais; `abrirSetlistNoPalco` repassa `caposDasExecucoes`/`bpmsDasExecucoes`/`compassosDasExecucoes`; a tabela do evento já enviava tom e agora envia também capo/BPM/compasso.
 - **Provas:** novo `leitura_do_evento_test.dart` (2 testes: valores do evento no cabeçalho; sem evento usa o compasso da cifra e não inventa BPM/capo), `evento_da_agenda_page_test` atualizado para conferir os três repasses; `flutter analyze` limpo.
-- **Linguagem inclusiva:** a visão da E-012 B1 passou de "neste culto" para **"neste evento você toca…"** (pt/en/es), porque o app é para bandas em geral e não só igreja.
+- **Linguagem inclusiva:** a visão da E-012 B1 segue o tipo da agenda: **"Neste culto você toca…"**, **"Neste ensaio você toca…"** ou **"Neste evento você toca…"** (pt/en/es), como o próprio evento foi marcado.
 
 ## [feat] E-012 B1: visão "neste culto você toca…" e filtro das músicas da pessoa (2026-12-22)
 

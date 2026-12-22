@@ -1416,6 +1416,8 @@
   "ouvirAbrirFalhou": "Could not open the link.",
   "stagePreviousSong": "Previous",
   "stageNextSong": "Next",
+  "agendaYouPlayTitleCulto": "At this service you play…",
+  "agendaYouPlayTitleEnsaio": "At this rehearsal you play…",
   "agendaYouPlayTitle": "At this event you play…",
   "agendaYouPlayPick": "Who are you?",
   "agendaYouPlayNone": "not assigned",

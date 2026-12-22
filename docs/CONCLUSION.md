@@ -8,9 +8,9 @@
 
 **Provas.** Novo `leitura_do_evento_test.dart` (2 testes), `evento_da_agenda_page_test` atualizado para os três repasses, `flutter analyze` limpo.
 
-**Linguagem inclusiva.** A visão da E-012 B1 passou de "neste culto" para **"neste evento você toca…"** nos três ARBs e na documentação — o app atende bandas em geral, não só igreja.
+**Linguagem inclusiva.** A visão da E-012 B1 passou de "neste culto" para **"neste culto/ensaio/evento você toca… (conforme o tipo da agenda)"** nos três ARBs e na documentação — o app atende bandas em geral, não só igreja.
 
-## E-012 B1 (parte) — visão "neste evento você toca…" e filtro das músicas da pessoa (2026-12-22)
+## E-012 B1 (parte) — visão "neste culto/ensaio/evento você toca… (conforme o tipo da agenda)" e filtro das músicas da pessoa (2026-12-22)
 
 **Status:** 🟢 **parte local entregue**; `Membro` global (`principal`/`usuario`) e liderança (B0/B3) seguem abertos na ADR-0038.
 

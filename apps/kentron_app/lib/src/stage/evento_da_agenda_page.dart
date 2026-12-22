@@ -355,11 +355,16 @@ class _VoceNoEvento extends StatelessWidget {
     final papeis = selecionada == null
         ? const <String, List<String>>{}
         : papeisDaPessoaNoEvento(evento: evento, nome: selecionada!);
+    final titulo = switch ((evento.tipo ?? '').trim().toLowerCase()) {
+      'culto' => l10n.agendaYouPlayTitleCulto,
+      'ensaio' => l10n.agendaYouPlayTitleEnsaio,
+      _ => l10n.agendaYouPlayTitle,
+    };
     return KentronCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text(l10n.agendaYouPlayTitle, style: KentronType.titleMd),
+          Text(titulo, key: const Key('agenda-voce-titulo'), style: KentronType.titleMd),
           const SizedBox(height: 6),
           Text(l10n.agendaYouPlayPick, style: KentronType.labelSm),
           const SizedBox(height: 4),
