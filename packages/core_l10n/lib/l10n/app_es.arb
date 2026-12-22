@@ -754,6 +754,8 @@
   "ajustesSistemaSalvo": "Sistema de notación guardado.",
   "ajustesSistemaFalhou": "No se pudo guardar el sistema de notación",
   "ajustesBandaTitulo": "Cifras de la banda",
+  "ajustesBandaContagemCue": "Cuenta regresiva del cue",
+  "ajustesBandaContagemCueAjuda": "Cuando está activada, el cue muestra la cuenta regresiva antes de disparar; desactivada, se dispara al instante.",
   "ajustesBandaAceitaAtualizacao": "Aceptar sola la actualización de la banda",
   "ajustesBandaAceitaAtualizacaoAjuda": "Cuando la banda envía una cifra que parte de la que usas, pasa a ser la que se usa sin preguntar, y la tuya sigue en el historial. La que no parte de la tuya siempre pregunta. Desactivado, todo pregunta.",
   "ajustesBandaFalhou": "No se pudo guardar esta opción",

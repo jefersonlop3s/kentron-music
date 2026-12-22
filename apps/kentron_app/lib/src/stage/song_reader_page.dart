@@ -11,6 +11,7 @@ import 'package:kentron_app/src/stage/banda_scope.dart';
 import 'package:kentron_app/src/stage/aviso_da_cifra.dart';
 import 'package:kentron_app/src/stage/chord_line.dart';
 import 'package:kentron_app/src/stage/editor_de_cifra.dart';
+import 'package:kentron_app/src/stage/contagem_de_cue.dart';
 import 'package:kentron_app/src/stage/cues_de_palco.dart';
 import 'package:kentron_app/src/stage/cifras_sincronizadas.dart'
     show CifrasDaBanda;
@@ -130,6 +131,7 @@ class SongReaderPage extends StatefulWidget {
     this.intervaloRede = const Duration(seconds: 1),
     this.tempoSemSync = const Duration(seconds: 3),
     this.abrirEditor = abrirEditorDaCifra,
+    this.lerContagemDeCue = carregarContagemDeCue,
   });
 
   /// A cifra em ChordPro, como veio do arquivo ou do exemplo.
@@ -236,6 +238,10 @@ class SongReaderPage extends StatefulWidget {
   /// O editor de cifra (ADR-0057); injetável para o teste ser hermético.
   final AbrirEditorDeCifra abrirEditor;
 
+  /// Lê se a banda quer a contagem regressiva do cue (E-006 F3.2); injetável
+  /// para o teste não depender do `ajustes.json` do usuário.
+  final Future<bool> Function() lerContagemDeCue;
+
   @override
   State<SongReaderPage> createState() => _SongReaderPageState();
 }
@@ -263,6 +269,10 @@ class _SongReaderPageState extends State<SongReaderPage> {
   int _emSyncVisto = -1;
   int _cueVisto = -1;
   int _ackCueVisto = -1;
+  int _cueFollowerVisto = -1;
+  int? _cueContagem;
+  Timer? _cueTimer;
+  bool _contagemDeCue = false;
   String _semAObraVisto = '';
   late int _indiceBiblioteca =
       widget.sessao?.local ?? widget.indiceNaBiblioteca;
@@ -276,6 +286,9 @@ class _SongReaderPageState extends State<SongReaderPage> {
   @override
   void initState() {
     super.initState();
+    widget.lerContagemDeCue().then((bool valor) {
+      if (mounted) setState(() => _contagemDeCue = valor);
+    }, onError: (Object _) {});
     widget.sessao?.addListener(_aoMudarSessao);
     widget.carregarSistemaDeNotacao().then((valor) {
       if (mounted) setState(() => _sistema = valor);
@@ -579,6 +592,7 @@ class _SongReaderPageState extends State<SongReaderPage> {
     widget.sessao?.removeListener(_aoMudarSessao);
     _bandaVigiada?.removeListener(_aoMudarBanda);
     _relogioRede?.cancel();
+    _cueTimer?.cancel();
     _publicador?.dispose();
     _seguidor?.dispose();
     unawaited(_transporte?.fechar() ?? Future<void>.value());
@@ -643,10 +657,12 @@ class _SongReaderPageState extends State<SongReaderPage> {
               ackCue == _ackCueVisto) {
             return;
           }
+          final cueMudou = cue != _cueVisto;
           _emSyncVisto = emSync;
           _semAObraVisto = semAObra;
           _cueVisto = cue;
           _ackCueVisto = ackCue;
+          if (cueMudou) _iniciarContagemDoCue(publicador.ultimoCue);
           if (mounted) setState(() {});
         });
         setState(() => _publicador = publicador);
@@ -661,6 +677,12 @@ class _SongReaderPageState extends State<SongReaderPage> {
         );
         seguidor.addListener(() {
           if (!mounted) return;
+          final cue = seguidor.ultimoCue;
+          final cueSeq = cue?.seq ?? -1;
+          if (cueSeq != _cueFollowerVisto) {
+            _cueFollowerVisto = cueSeq;
+            _iniciarContagemDoCue(cue);
+          }
           if (seguidor.ultima == null) {
             setState(() {});
           } else {
@@ -748,6 +770,10 @@ class _SongReaderPageState extends State<SongReaderPage> {
     _semSync = false;
     _cueVisto = -1;
     _ackCueVisto = -1;
+    _cueFollowerVisto = -1;
+    _cueTimer?.cancel();
+    _cueTimer = null;
+    _cueContagem = null;
     await _transporte?.fechar();
     _transporte = null;
     if (mounted) setState(() {});
@@ -764,6 +790,34 @@ class _SongReaderPageState extends State<SongReaderPage> {
       TipoDeCue.corteSeco => l10n.sessaoCueCorteSeco,
       null => codigo ?? '—',
     };
+  }
+
+  /// Inicia/limpa a contagem regressiva local do cue [cue] (E-006 F3.2). O
+  /// número vem no próprio cue; quando a banda desligou a opção ele é `null` e
+  /// o cue vale na hora.
+  void _iniciarContagemDoCue(MensagemDeSessao? cue) {
+    _cueTimer?.cancel();
+    _cueTimer = null;
+    final total = cue?.contagem;
+    if (total == null || total <= 0) {
+      if (mounted && _cueContagem != null) setState(() => _cueContagem = null);
+      return;
+    }
+    if (mounted) setState(() => _cueContagem = total);
+    _cueTimer = Timer.periodic(const Duration(seconds: 1), (Timer t) {
+      if (!mounted) {
+        t.cancel();
+        return;
+      }
+      final atual = _cueContagem;
+      if (atual == null || atual <= 1) {
+        t.cancel();
+        _cueTimer = null;
+        setState(() => _cueContagem = null);
+      } else {
+        setState(() => _cueContagem = atual - 1);
+      }
+    });
   }
 
   Future<void> _abrirDialogoDeCues() async {
@@ -785,7 +839,10 @@ class _SongReaderPageState extends State<SongReaderPage> {
       ),
     );
     if (escolhido != null && mounted) {
-      _publicador?.enviarCue(escolhido);
+      _publicador?.enviarCue(
+        escolhido,
+        contagem: _contagemDeCue ? 4 : null,
+      );
     }
   }
 
@@ -1262,6 +1319,16 @@ class _SongReaderPageState extends State<SongReaderPage> {
                     style: _mono.copyWith(
                       color: Theme.of(context).colorScheme.secondary,
                       fontSize: 11,
+                    ),
+                  ),
+                if (_cueContagem != null)
+                  Text(
+                    '${l10n.studyCountIn} $_cueContagem',
+                    key: const Key('sessao-cue-contagem'),
+                    style: _mono.copyWith(
+                      color: Theme.of(context).colorScheme.primary,
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
                     ),
                   ),
                 if (widget.sessao!.sincronizado) ...<Widget>[

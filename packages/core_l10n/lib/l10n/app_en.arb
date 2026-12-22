@@ -1475,6 +1475,8 @@
   "ajustesSistemaSalvo": "Notation system saved.",
   "ajustesSistemaFalhou": "Could not save the notation system",
   "ajustesBandaTitulo": "Band charts",
+  "ajustesBandaContagemCue": "Cue countdown",
+  "ajustesBandaContagemCueAjuda": "When on, a cue shows a countdown before firing; when off, it fires immediately.",
   "ajustesBandaAceitaAtualizacao": "Accept the band's update on its own",
   "ajustesBandaAceitaAtualizacaoAjuda": "When the band sends a chart that comes from the one you use, it becomes the one in use without asking, and yours stays in the history. A chart that does not come from yours always asks. When off, everything asks.",
   "ajustesBandaFalhou": "Could not save this option",

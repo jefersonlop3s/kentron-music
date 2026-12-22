@@ -3,6 +3,7 @@ import 'package:core_l10n/core_l10n.dart';
 import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:kentron_app/src/stage/aceitar_da_banda.dart';
+import 'package:kentron_app/src/stage/contagem_de_cue.dart';
 import 'package:kentron_app/src/stage/audio_import_page.dart';
 import 'package:kentron_app/src/stage/backup_page.dart';
 import 'package:kentron_app/src/stage/glossario_page.dart';
@@ -29,6 +30,8 @@ class AjustesPage extends StatefulWidget {
     this.salvarSistemaDeNotacao,
     this.carregarAceitaAtualizacaoDaBanda,
     this.salvarAceitaAtualizacaoDaBanda,
+    this.carregarContagemDeCue,
+    this.salvarContagemDeCue,
     this.carregarPreferenciaAcidentes,
     this.salvarPreferenciaAcidentes,
   });
@@ -46,6 +49,10 @@ class AjustesPage extends StatefulWidget {
   final Future<bool> Function()? carregarAceitaAtualizacaoDaBanda;
   final Future<void> Function(bool)? salvarAceitaAtualizacaoDaBanda;
 
+  /// A opção "contagem regressiva do cue" (E-006 F3.2): idem.
+  final Future<bool> Function()? carregarContagemDeCue;
+  final Future<void> Function(bool)? salvarContagemDeCue;
+
   /// A preferência de acidentes (bemóis/sustenidos): idem.
   final Future<Acidentes> Function()? carregarPreferenciaAcidentes;
   final Future<void> Function(Acidentes)? salvarPreferenciaAcidentes;
@@ -59,6 +66,7 @@ class _AjustesPageState extends State<AjustesPage> {
   Acidentes _acidentes = Acidentes.bemoides;
   SistemaDeNotacao _sistema = SistemaDeNotacao.common;
   bool _aceitaAtualizacao = false;
+  bool _contagemDeCue = false;
 
   /// O registro local das escolhas de compasso (opt-in, só neste aparelho).
   bool _registraCompasso = false;
@@ -71,6 +79,9 @@ class _AjustesPageState extends State<AjustesPage> {
     final carregarAceita =
         widget.carregarAceitaAtualizacaoDaBanda ??
         () => carregarAceitaAtualizacao(raiz: widget.raiz);
+    final carregarContagem =
+        widget.carregarContagemDeCue ??
+        () => carregarContagemDeCue(raiz: widget.raiz);
     final carregarAcidentesInjetado =
         widget.carregarPreferenciaAcidentes ??
         () => carregarAcidentes(raiz: widget.raiz);
@@ -79,6 +90,9 @@ class _AjustesPageState extends State<AjustesPage> {
         () => carregarSistema(raiz: widget.raiz);
     carregarAceita().then((valor) {
       if (mounted) setState(() => _aceitaAtualizacao = valor);
+    }, onError: (Object _) {});
+    carregarContagem().then((valor) {
+      if (mounted) setState(() => _contagemDeCue = valor);
     }, onError: (Object _) {});
     carregarAcidentesInjetado().then((valor) {
       if (mounted) setState(() => _acidentes = valor);
@@ -192,6 +206,24 @@ class _AjustesPageState extends State<AjustesPage> {
     } on Object catch (erro) {
       // Fail-loud: diz que não gravou e devolve o interruptor ao que estava.
       if (mounted) setState(() => _aceitaAtualizacao = anterior);
+      mensageiro.showSnackBar(
+        SnackBar(content: Text('${l10n.ajustesBandaFalhou}: $erro')),
+      );
+    }
+  }
+
+  Future<void> _alternarContagemDeCue(bool valor) async {
+    final l10n = CoreL10n.of(context);
+    final mensageiro = ScaffoldMessenger.of(context);
+    final anterior = _contagemDeCue;
+    setState(() => _contagemDeCue = valor);
+    try {
+      final salvar =
+          widget.salvarContagemDeCue ??
+          (v) => salvarContagemDeCue(v, raiz: widget.raiz);
+      await salvar(valor);
+    } on Object catch (erro) {
+      if (mounted) setState(() => _contagemDeCue = anterior);
       mensageiro.showSnackBar(
         SnackBar(content: Text('${l10n.ajustesBandaFalhou}: $erro')),
       );
@@ -352,6 +384,13 @@ class _AjustesPageState extends State<AjustesPage> {
             onChanged: _aceitarAtualizacao,
             title: Text(l10n.ajustesBandaAceitaAtualizacao),
             subtitle: Text(l10n.ajustesBandaAceitaAtualizacaoAjuda),
+          ),
+          SwitchListTile(
+            key: const Key('ajustes-banda-contagem-cue'),
+            value: _contagemDeCue,
+            onChanged: _alternarContagemDeCue,
+            title: Text(l10n.ajustesBandaContagemCue),
+            subtitle: Text(l10n.ajustesBandaContagemCueAjuda),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 24, 16, 4),

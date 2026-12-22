@@ -1,5 +1,17 @@
 # Conclusões · Kentron Music Hub
 
+## E-006 F3.2 — contagem regressiva do cue opcional pela banda (2026-12-22)
+
+**Status:** 🟢 **local entregue**; prova em aparelhos e relógio sincronizado com o Master Clock (F3.1/S2) seguem pendentes.
+
+**Entregue.** `banda_contagem_cue` no `ajustes.json` (padrão desligado), com switch em Ajustes (`ajustes-banda-contagem-cue`). Ligada, o cue leva `contagem: 4` e o leitor mostra/decrementa `Count-in N` em 1 s no líder e no seguidor; desligada, o cue vai com `contagem: null` e dispara na hora. `MensagemDeSessao.cue` valida `contagem` (1–10).
+
+**Provas.** `sessao_mesh_test` (contagem no cue), `cues_na_leitura_test` (contagem ligada decrementa e some), `ajustes_page_test` (opção lida e preservada), `flutter test` 1207 verdes/6 pulados, analyze/l10n/ARB verdes.
+
+## E-007 A2 — reconciliação do `Duration`/planilha (2026-12-22)
+
+**Medido no export local:** 313 linhas; 296 com vídeo (287 URLs únicas), 300 com vídeo+áudio, 266 com tom, 198 com BPM > 0 (103 zeros); `Duration` em 135 linhas: **50 `0:00` (ignoradas/contadas) + 85 válidas** (`m:ss`/`h:mm:ss`). O importador e o lote já tratavam os dois casos; os números históricos 299/293/224 da CONCLUSÃO eram de outra contagem/arquivo e ficam corrigidos pela medição. Item 677 do PENDING fechado.
+
 ## Auditoria de segurança — entregas de palco, acervo e agenda (2026-12-22)
 
 **Status:** 🟢 **0 achados em aberto**; N-36 (metadado novo com quebra de linha) endurecido na entrega.

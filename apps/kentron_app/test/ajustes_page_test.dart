@@ -188,6 +188,7 @@ void main() {
           'acidentes': 'sustenidos',
           'sistema': 'latin',
           'banda_aceita_atualizacao': true,
+          'banda_contagem_cue': true,
         }),
       );
       final controle = ControleDeIdioma(
@@ -229,6 +230,14 @@ void main() {
             .value,
         isTrue,
       );
+      expect(
+        tester
+            .widget<SwitchListTile>(
+              find.byKey(const Key('ajustes-banda-contagem-cue')),
+            )
+            .value,
+        isTrue,
+      );
 
       await tester.tap(find.text('bemóis (Eb, Ab, Bb)'));
       await tester.runAsync(
@@ -240,6 +249,7 @@ void main() {
       expect(gravado['acidentes'], Acidentes.bemoides.chave);
       expect(gravado['sistema'], 'latin', reason: 'preserva as outras chaves');
       expect(gravado['banda_aceita_atualizacao'], isTrue);
+      expect(gravado['banda_contagem_cue'], isTrue);
     },
   );
 }

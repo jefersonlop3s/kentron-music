@@ -1,5 +1,12 @@
 # Changelog
 
+## [feat] E-006 F3.2: contagem regressiva do cue opcional pela banda; Duration reconciliado (2026-12-22)
+
+- **Contagem regressiva do cue (F3.2):** nova opção `banda_contagem_cue` em `ajustes.json` (`contagem_de_cue.dart`, `AjustesPage` — chave `ajustes-banda-contagem-cue`, desligada por padrão). Ligada, o líder envia o cue com `contagem: 4`; desligada, envia `contagem: null` e o cue dispara na hora. O leitor mostra `Count-in N` e decrementa em 1 s no líder e no seguidor; `MensagemDeSessao.cue` aceita/valida `contagem` (1–10) e o protocolo não mudou para quem não usa.
+- **l10n:** 2 chaves novas nos três ARBs (`ajustesBandaContagemCue`, `ajustesBandaContagemCueAjuda`); `check_arb`/`verificar_l10n` verdes.
+- **Duration reconciliado:** no export local de 2026-11-21, 313 linhas: 296 vídeo (287 únicos), 300 vídeo+áudio, 266 tom, 198 BPM > 0 (103 zeros); `Duration` em 135 linhas = 50 `0:00` ignoradas + 85 válidas. O importador já gravava as válidas, ignorava/contava os `0:00` e o lote por nome+duração já usava as válidas; PENDING/conclusão corrigidos.
+- **Provas:** `flutter test` 1207 verdes/6 pulados (novo teste de contagem no leitor e Ajustes), `flutter analyze` limpo.
+
 ## [docs] Auditoria de segurança das entregas de palco, acervo e agenda (2026-12-22)
 
 - Relatório `docs/audit/2026-12-22-entregas-palco-acervo.pdf` (3 páginas, gerador ao lado): escopo E-006 F1.1/F1.2/F3.2/F3.3/F4.1/F4.4, E-007 A2, E-012 B1 e S2/F3.1; **0 achados em aberto**.

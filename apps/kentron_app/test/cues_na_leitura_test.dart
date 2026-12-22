@@ -51,6 +51,7 @@ void main() {
           sessao: sessao,
           abrirTransporte: () async => ladoLider,
           intervaloRede: const Duration(hours: 1),
+          lerContagemDeCue: () async => false,
         ),
       ),
     );
@@ -84,5 +85,57 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.textContaining('1 ACK'), findsOneWidget);
+  });
+
+  testWidgets('contagem regressiva do cue aparece e decrementa quando ligada', (
+    tester,
+  ) async {
+    final (ladoLider, ladoSeguidor) = TransporteEmMemoria.par();
+    final sessao = SessaoDePalco(musicas: const <String>['santo']);
+    addTearDown(sessao.dispose);
+    await tester.pumpWidget(
+      _app(
+        SongReaderPage(
+          input: 'ignorado',
+          ler: (String _) async => _cifra,
+          transpor: (String _, String __) async => _cifra,
+          tons: () async => const <String>['C', 'D'],
+          carregarSistemaDeNotacao: () async => SistemaDeNotacao.common,
+          sessao: sessao,
+          abrirTransporte: () async => ladoLider,
+          intervaloRede: const Duration(hours: 1),
+          lerContagemDeCue: () async => true,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Network'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Publish this session'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    await tester.tap(find.byKey(const Key('sessao-cues')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('cue-corte_seco')));
+    await tester.pump();
+    expect(find.byKey(const Key('sessao-cue-contagem')), findsOneWidget);
+    expect(
+      tester
+          .widget<Text>(find.byKey(const Key('sessao-cue-contagem')))
+          .data,
+      'Count-in 4',
+    );
+    await tester.pump(const Duration(seconds: 1));
+    expect(
+      tester
+          .widget<Text>(find.byKey(const Key('sessao-cue-contagem')))
+          .data,
+      'Count-in 3',
+    );
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byKey(const Key('sessao-cue-contagem')), findsNothing);
   });
 }

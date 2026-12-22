@@ -628,12 +628,14 @@ void main() {
       tipo: TipoDeCue.ponteDireta,
       semitons: 2,
       bpm: 72,
+      contagem: 4,
     );
     final lida = MensagemDeSessao.decodificar(msg.codificar())!;
     expect(lida.ehCue, isTrue);
     expect(lida.cue, 'ponte_direta');
     expect(lida.semitons, 2);
     expect(lida.bpm, 72);
+    expect(lida.contagem, 4, reason: 'a contagem regressiva viaja no cue');
     expect(
       MensagemDeSessao.decodificar(
         '{"t":"cue","v":1,"sessao":"s1","device":"x","seq":1,"cue":"desconhecido"}',
@@ -659,12 +661,18 @@ void main() {
     await pumpEventQueue();
     expect(lider.emSync, 1);
 
-    lider.enviarCue(TipoDeCue.bandaCompleta, semitons: 2, bpm: 72);
+    lider.enviarCue(
+      TipoDeCue.bandaCompleta,
+      semitons: 2,
+      bpm: 72,
+      contagem: 4,
+    );
     await pumpEventQueue();
     expect(lider.ultimoCue?.cue, 'banda_completa');
     expect(seguidor.ultimoCue?.cue, 'banda_completa');
     expect(seguidor.ultimoCue?.semitons, 2);
     expect(seguidor.ultimoCue?.bpm, 72);
+    expect(seguidor.ultimoCue?.contagem, 4);
     expect(lider.emSyncCue, 1, reason: 'o seguidor confirmou o cue');
 
     lider.dispose();

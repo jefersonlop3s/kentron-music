@@ -80,6 +80,7 @@ class MensagemDeSessao {
     required TipoDeCue tipo,
     int? semitons,
     int? bpm,
+    int? contagem,
   }) => MensagemDeSessao._(
     tipo: 'cue',
     sessao: sessao,
@@ -88,6 +89,7 @@ class MensagemDeSessao {
     cue: tipo.codigo,
     semitons: semitons,
     bpm: bpm,
+    contagem: contagem?.clamp(1, 10),
   );
 
   /// ACK de um cue, separado do ACK de estado para não misturar os placares.
@@ -183,8 +185,10 @@ class MensagemDeSessao {
         if (tipoDeCue == null) return null;
         final semitons = json['semitons'];
         final bpm = json['bpm'];
+        final contagem = json['contagem'];
         if ((semitons != null && semitons is! int) ||
-            (bpm != null && bpm is! int)) {
+            (bpm != null && bpm is! int) ||
+            (contagem != null && contagem is! int)) {
           return null;
         }
         return MensagemDeSessao.cue(
@@ -194,6 +198,7 @@ class MensagemDeSessao {
           tipo: tipoDeCue,
           semitons: semitons as int?,
           bpm: bpm as int?,
+          contagem: contagem is int && contagem > 0 ? contagem : null,
         );
       }
       if (tipo == 'ack_cue') {
@@ -945,7 +950,14 @@ class PublicadorDeSessao extends ChangeNotifier {
   void _aoMudar() => publicar();
 
   /// Dispara um cue de palco (E-006 F3.2) e zera o placar de ACK do cue novo.
-  void enviarCue(TipoDeCue tipo, {int? semitons, int? bpm}) {
+  /// [contagem] é a contagem regressiva em segundos (E-006 F3.2); `null` = na
+  /// hora, quando a banda desligou a opção.
+  void enviarCue(
+    TipoDeCue tipo, {
+    int? semitons,
+    int? bpm,
+    int? contagem,
+  }) {
     _cueSeq += 1;
     final mensagem = MensagemDeSessao.cue(
       sessao: sessaoId,
@@ -954,6 +966,7 @@ class PublicadorDeSessao extends ChangeNotifier {
       tipo: tipo,
       semitons: semitons,
       bpm: bpm,
+      contagem: contagem,
     );
     _ultimoCue = mensagem;
     transporte.enviar(mensagem.codificar());

@@ -754,6 +754,8 @@
   "ajustesSistemaSalvo": "Sistema de notação salvo.",
   "ajustesSistemaFalhou": "Não foi possível salvar o sistema de notação",
   "ajustesBandaTitulo": "Cifras da banda",
+  "ajustesBandaContagemCue": "Contagem regressiva do cue",
+  "ajustesBandaContagemCueAjuda": "Quando ligada, o cue mostra a contagem antes de disparar; desligada, dispara na hora.",
   "ajustesBandaAceitaAtualizacao": "Aceitar sozinha a atualização da banda",
   "ajustesBandaAceitaAtualizacaoAjuda": "Quando a banda manda uma cifra que parte da que você usa, ela passa a ser a em uso sem perguntar, e a sua continua no histórico. A que não parte da sua sempre pergunta. Desligado, tudo pergunta.",
   "ajustesBandaFalhou": "Não foi possível guardar esta opção",
