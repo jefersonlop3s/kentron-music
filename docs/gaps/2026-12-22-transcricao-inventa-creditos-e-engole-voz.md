@@ -4,7 +4,7 @@
 **Origem:** Dono: *"Não podemos admitir alucinação de treinamento, ainda mais créditos declarados. Voz perdida do que está no áudio é erro gravíssimo, inadmissível… corrigir na raiz"*
 **Classe:** GAP de código **e** estrutural (a escolha do modelo e do idioma é decisão; a limpeza é código)
 **Severidade:** **Alta** — o texto de partida da letra sai com texto que não foi cantado e sem trechos que foram
-**Status:** **aberto** — F1, F2 e F3 entregues no código (2026-12-22); F4 e F5 abertos
+**Status:** **aberto** — F1, F2 e F3 entregues no código; F4 medida (sem troca de padrão); F5 e o teste do stem com separador melhor abertos
 **Evidência:** [`docs/insights/2026-12-22-acerto-de-transcricao-em-estudio.md`](../insights/2026-12-22-acerto-de-transcricao-em-estudio.md)
 
 ## O que foi medido (amostra de estúdio inédita, n=5, mais 3 em inglês)
@@ -27,12 +27,18 @@ Pesquisa (sem fonte primária sobre o modelo do WhatsApp): o WhatsApp declara tr
 | **F1** | Descartar créditos inventados (lista medida, só em segmento curto) | **0 créditos** na amostra e nos testes; letra com a palavra "legenda" não é tocada | **entregue** (código + 7 testes + 3 mutações) |
 | **F2** | **Refazer só a janela suspeita** (crédito ou segmento ≥ 20 s com ≤ 6 palavras) e trocar só se vier **mais texto** | nenhuma janela de ≥ 20 s com canto fica sem palavras; reparo nunca devolve crédito nem perde texto | **entregue** (mesmo commit); prova real em 3 stems |
 | **F3** | **Idioma:** escolher pela **média de `p` do texto inteiro** (já sem créditos), não pelo `p_min` do último segmento | replay em 8 gravações (5 pt + 3 en): critério antigo acertou **3 de 8**, a média **7 de 8** (erra só *Depois da Guerra*, em que o inglês empata de fato: 0,894 contra 0,881); teste com fecho "Gracias."/"Thank you." e mutação | **entregue** (resta decidir se o idioma da obra vira escolha do usuário) |
-| **F4** | **Modelo:** decidir entre manter `turbo`, `medium` (0 créditos, −1,6 ponto de cobertura, mais lento) e `large-v3` completo (3 GB, **exige download autorizado**); medir com a mesma amostra. ADR se trocar o padrão | decisão do dono com a tabela de C6 estendida a `large-v3` | aberto |
+| **F4** | **Modelo** (medido em 2026-12-22, 5 mixes de estúdio, cru, sem filtro): `large-v3-q5_0` (1,08 GB, sha256 conferido) cobertura **0,911** / precisão 0,779 / créditos **2**; `turbo-q5_0` 0,901 / 0,772 / 8; `medium-q5_0` 0,885 / 0,749 / **0**; `small` 0,851 / 0,646 / 0. O `large-v3` ganha ~1 ponto de cobertura e **não zera** os créditos, custando ~3,5× o turbo — **não resolve a causa**; com o filtro F1/F2 o turbo já zera os créditos. Decisão: **manter o turbo** + F1/F2/F3; reavaliar só com separador melhor. | decisão do dono | **medido; sem troca de padrão** |
 | **F5** | **Voz sem palavras na tela:** avisar o músico quando houver trecho com voz (razão vocal/mix) sem texto, em vez de silenciar; VAD antes do decodificador como segunda defesa | todo trecho vocal ≥ 10 s sem palavras vira aviso visível; sem perda silenciosa | aberto |
 
 ## Resultado do código novo (pipeline real do app, 5 mixes)
 
 Créditos **9 → 0**; precisão **0,772 → 0,795**; cobertura **0,901 → 0,901**; as 5 faixas em português. A cobertura não mudou porque no mix a voz engolida era pouca; o stem é onde F2 recupera blocos inteiros. Uma 1ª rodada do app em 3 stems rodou ainda com o critério de idioma antigo e saiu em espanhol (cobertura 0,50) — foi o que expôs C3.
+
+## Aprendizados anteriores que mudam a leitura
+
+- O *"A CIDADE NO BRASIL"* já era conhecido desde 2026-12-07/08 ([gate vocal](../insights/2026-12-08-gate-vocal-instrumental-e-adlib.md), [ensemble](../insights/2026-12-08-ensemble-janelas-deslocadas.md)): atribuído a intro instrumental; silêncio colado também o provoca (o `-sns` não impede). Esta medição mostra o efeito pior: **engole canto**.
+- O **stem que testei é do `htdemucs_6s`**, que a [ADR-0031](../adr/0031-separador-de-vocal-bs-roformer.md) e o [insight de 2026-12-07](../insights/2026-12-07-transcricao-musical-pesquisa-e-plano.md) já dão como o que estraga o vocal (−25 dB; "A CIDADE NO BRASIL" no stem). Logo, "stem não melhora o texto" vale **para este separador**; com BS-RoFormer/MIMO o [WER medido](../insights/2026-12-07-wer-com-verdade-11-letras.md) melhorava (0,113–0,116 contra 0,134 do mix). Teste pendente com o separador melhor.
+- Em [2026-11-30](../insights/2026-11-30-aprendizados-do-asr-dos-modelos-e-da-separacao.md) o `small` batia o `turbo` em erro de conteúdo e o turbo ficava como reserva para voz ao vivo — coerente com C6.
 
 ## Limites do que foi medido
 
@@ -40,4 +46,4 @@ n=5 em estúdio (4 de Oficina G3), 3 em inglês (1 ao vivo); letra de site/PDF n
 
 ## Fecho
 
-Fica aberto até F4 e F5. Cada fase fecha com a medição repetida na mesma amostra e registro no CONCLUSION.
+Fica aberto até F5 e o teste do stem com separador melhor. Cada fase fecha com a medição repetida na mesma amostra e registro no CONCLUSION.
