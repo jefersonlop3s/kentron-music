@@ -48,7 +48,18 @@ O gate de presença por **faixa inteira** já existia (`gate_vocal.dart`, 2026-1
 | stem `htdemucs_6s`, cru (sem F1–F3) | 0,863 | 0,783 | 5 |
 | stem, F6 | **0,898** | 0,721 | 0 |
 
-A cobertura sobe (+1 ponto no mix, +3,5 no stem; Tua Mão 0,877 → 0,947 no mix); a **precisão cai** (−2 no mix, −6 no stem). Parte da queda é voz recuperada que a letra do site não tem (refrão repetido, ad-lib) e parte pode ser ruído — a medição por letra oficial **não separa as duas**. Fica registrado como custo conhecido; a decisão de manter é da cobertura (voz perdida é o erro gravíssimo). **O que não foi medido:** perfil por trecho sobre o stem do MIMO, e o custo em tempo do reparo no app.
+A cobertura sobe (+1 ponto no mix, +3,5 no stem; Tua Mão 0,877 → 0,947 no mix); a **precisão cai** (−2 no mix, −6 no stem). Parte da queda é voz recuperada que a letra do site não tem (refrão repetido, ad-lib) e parte pode ser ruído — a medição por letra oficial **não separa as duas**. Fica registrado como custo conhecido; a decisão de manter é da cobertura (voz perdida é o erro gravíssimo). **Segunda rodada (2026-12-22): stem do MIMO small2 com perfil, e custo em tempo.** A medição achou três defeitos meus, corrigidos antes de fechar:
+
+1. **Custo:** o reparo rodava nas 3 línguas (120–170 s por faixa contra 30–45 s de 3 passadas cruas). Agora o idioma se escolhe **antes**, sobre o JSON já sem créditos, e só o vencedor é reparado: **60–100 s por faixa**, cerca de 2× as 3 passadas (uma passada crua leva 8–15 s). O teste de escada passou de 9 para 3 execuções.
+2. **Laço conta como canto:** o reparo trocava a janela perdida por um laço ("o que é que é que é…") por ter "mais palavras". Segmento de 6+ palavras com menos de 40% distintas vale zero e a janela com laço vira suspeita.
+3. **Segmento largo engole o vizinho:** o `-d` do whisper-cli **não limita o segmento** — um pedaço de 15 s devolveu um segmento de 30 s que, na junção, vencia o texto bom. Cada pedaço agora é recortado ao seu intervalo (`recortarJsonAoPedaco`) e a junção compara palavras úteis. O teste correspondente reprova sem o recorte (a mutação sobreviveu na primeira versão do teste, que foi refeito).
+
+| stem MIMO small2, turbo-q5_0 | cobertura | precisão | créditos |
+|---|---|---|---|
+| cru | 0,853 | 0,772 | 8 |
+| com F6 | **0,879** | 0,751 | 0 |
+
+Por faixa (cobertura cru → F6): A Ele 0,957 → 0,957; Continuar 0,783 → 0,904; Depois da Guerra 0,749 → 0,749; Eu Sou 0,902 → 0,902; Tua Mão 0,901 → 0,901. **Depois da Guerra segue com o bloco perdido** (o reparo não o recupera nem no MIMO), e a cobertura do MIMO com F6 (0,879) fica **abaixo** do mix com F6 (0,910): o separador melhor não vence o mix. A variação entre rodadas de uma mesma faixa (Continuar 0,78–0,94 conforme o reparo) mostra que a janela perdida é o ponto frágil. **Não medido:** o tempo no aparelho (as medições são do Mac) e a união mix ∪ MIMO com F6.
 
 ## Resultado do código novo (pipeline real do app, 5 mixes)
 

@@ -234,6 +234,8 @@ Future<ResultadoTranscricao> transcreverComWhisper(
     var melhorTexto = '';
     var melhoresPalavras = <PalavraTempo>[];
     var melhorP = -1.0;
+    String? melhorJson;
+    String? melhorLingua;
     for (final lingua in linguagensDaTranscricao) {
       final saida = File('${pasta.path}/transcricao_$lingua');
       final resultado = await Process.run(binario, <String>[
@@ -255,29 +257,42 @@ Future<ResultadoTranscricao> transcreverComWhisper(
       var texto = stdoutTexto;
       var palavras = <PalavraTempo>[];
       var pMin = 0.0;
+      String? bruto;
       if (json.existsSync()) {
-        // Créditos inventados saem e as janelas que eles engoliram são
-        // refeitas **antes** de qualquer outra leitura (idioma, texto, tempos).
-        final conteudo = await repararJanelasDoWhisper(
-          binario: binario,
-          modelo: modelo,
-          audio: audio,
-          lingua: lingua,
-          textoJson: json.readAsStringSync(),
-          pasta: pasta.path,
-          perfil: perfilVocal,
-        );
-        final doJson = textoDoJsonDoWhisper(conteudo);
+        // O idioma se decide **antes** do reparo e sobre o JSON já sem
+        // créditos: refazer janelas nas três línguas custava 3× o trabalho
+        // (medido: 120–170 s por faixa contra 30–40 s sem reparo), e duas
+        // delas perdem.
+        bruto = json.readAsStringSync();
+        final limpo = removerAlucinacoesDoJson(bruto, perfil: perfilVocal);
+        final doJson = textoDoJsonDoWhisper(limpo);
         if (doJson.isNotEmpty) texto = doJson;
-        palavras = palavrasDoJsonDoWhisper(conteudo);
-        pMin = pMedioDoJsonDoWhisper(conteudo);
+        palavras = palavrasDoJsonDoWhisper(limpo);
+        pMin = pMedioDoJsonDoWhisper(limpo);
       }
       // Ties ficam com o primeiro (pt): o laço só troca com p_min maior.
       if (pMin > melhorP) {
         melhorP = pMin;
         melhorTexto = texto;
         melhoresPalavras = palavras;
+        melhorJson = bruto;
+        melhorLingua = lingua;
       }
+    }
+    // Só o idioma vencedor tem as janelas suspeitas refeitas.
+    if (melhorJson != null && melhorLingua != null) {
+      final conteudo = await repararJanelasDoWhisper(
+        binario: binario,
+        modelo: modelo,
+        audio: audio,
+        lingua: melhorLingua,
+        textoJson: melhorJson,
+        pasta: pasta.path,
+        perfil: perfilVocal,
+      );
+      final doJson = textoDoJsonDoWhisper(conteudo);
+      if (doJson.isNotEmpty) melhorTexto = doJson;
+      melhoresPalavras = palavrasDoJsonDoWhisper(conteudo);
     }
     return (texto: melhorTexto, palavras: melhoresPalavras);
   } finally {
@@ -380,6 +395,22 @@ int _palavrasDoSegmento(Map<String, dynamic> seg) {
   return n.isEmpty ? 0 : n.split(RegExp(r'\s+')).length;
 }
 
+/// Palavras que **contam como canto**: um segmento de 6 palavras ou mais com
+/// menos de 40% de palavras distintas é um **laço** do decodificador ("o que é
+/// que é que é que é…", medido em 2026-12-22) e vale zero — senão o reparo
+/// trocaria a janela perdida por um laço "com mais palavras".
+int _palavrasUteisDoSegmento(Map<String, dynamic> seg) {
+  final t = seg['text'];
+  if (t is! String) return 0;
+  final n = _normalizarParaComparar(t);
+  if (n.isEmpty) return 0;
+  final palavras = n.split(' ');
+  if (palavras.length >= 6 && palavras.toSet().length / palavras.length < 0.4) {
+    return 0;
+  }
+  return palavras.length;
+}
+
 /// Onde a transcrição tem de ser **refeita**: o segmento é um crédito inventado,
 /// rende pouco para o tempo que ocupa, ou há um buraco com voz.
 ///
@@ -408,7 +439,7 @@ List<JanelaSuspeita> janelasSuspeitasDoJson(
       de: iv.de,
       ate: iv.ate,
       texto: seg['text'] is String ? seg['text'] as String : '',
-      palavras: _palavrasDoSegmento(seg),
+      palavras: _palavrasUteisDoSegmento(seg),
     ));
   }
   segs.sort((a, b) => a.de.compareTo(b.de));
@@ -497,7 +528,10 @@ String aplicarReparosAoJsonDoWhisper(
       if (duplica) continue;
       novos.add(seg);
     }
-    final palavrasNovas = novos.fold<int>(0, (n, s) => n + _palavrasDoSegmento(s));
+    final palavrasNovas = novos.fold<int>(
+      0,
+      (n, s) => n + _palavrasUteisDoSegmento(s),
+    );
     var palavrasAntigas = 0;
     var tinhaCredito = false;
     for (final seg in originais) {
@@ -506,7 +540,7 @@ String aplicarReparosAoJsonDoWhisper(
       if (iv.de >= janela.deMs && iv.ate <= janela.ateMs) {
         final texto = seg['text'] is String ? seg['text'] as String : '';
         if (!ehCreditoAlucinado(texto)) {
-          palavrasAntigas += _palavrasDoSegmento(seg);
+          palavrasAntigas += _palavrasUteisDoSegmento(seg);
         } else {
           tinhaCredito = true;
         }
@@ -573,6 +607,29 @@ List<JanelaSuspeita> dividirJanela(JanelaSuspeita janela, int tamanhoMs) {
   return pedacos;
 }
 
+/// Fica só com o que o pedaço **pode** ter ouvido. O `-d` do whisper-cli não
+/// limita o segmento: medido em 2026-12-22, um pedaço de 15 s devolveu um
+/// segmento de 30 s (um laço) que atravessava o pedaço vizinho e, na junção,
+/// ganhava do texto bom por ter mais palavras. Segmento que termina mais de 2 s
+/// depois do pedaço, ou começa mais de 1 s antes, sai.
+String recortarJsonAoPedaco(String textoJson, JanelaSuspeita pedaco) {
+  final Object? lido;
+  try {
+    lido = jsonDecode(textoJson);
+  } on FormatException {
+    return textoJson;
+  }
+  if (lido is! Map<String, dynamic>) return textoJson;
+  final dentro = <Map<String, dynamic>>[];
+  for (final seg in _segmentosDoJson(lido)) {
+    final iv = _intervaloDoSegmento(seg);
+    if (iv == null) continue;
+    if (iv.ate > pedaco.ateMs + 2000 || iv.de < pedaco.deMs - 1000) continue;
+    dentro.add(seg);
+  }
+  return jsonEncode(<String, dynamic>{...lido, 'transcription': dentro});
+}
+
 /// Junta o JSON de vários pedaços numa única leitura, sem duplicar o trecho
 /// que dois pedaços repetem (a sobreposição de 1 s): fica o segmento com mais
 /// palavras.
@@ -604,8 +661,8 @@ String juntarJsonsDoWhisper(List<String> jsons) {
     }
     if (repetido < 0) {
       mantidos.add(seg);
-    } else if (_palavrasDoSegmento(seg) >
-        _palavrasDoSegmento(mantidos[repetido])) {
+    } else if (_palavrasUteisDoSegmento(seg) >
+        _palavrasUteisDoSegmento(mantidos[repetido])) {
       mantidos[repetido] = seg;
     }
   }
@@ -621,7 +678,7 @@ int palavrasDeCantoDoJson(String textoJson) {
     var n = 0;
     for (final seg in _segmentosDoJson(jsonDecode(textoJson))) {
       final t = seg['text'] is String ? seg['text'] as String : '';
-      if (!ehCreditoAlucinado(t)) n += _palavrasDoSegmento(seg);
+      if (!ehCreditoAlucinado(t)) n += _palavrasUteisDoSegmento(seg);
     }
     return n;
   } on FormatException {
@@ -728,7 +785,7 @@ Future<String> repararJanelasDoWhisper({
     ]);
     final arquivo = File('$saida.json');
     if (r.exitCode != 0 || !arquivo.existsSync()) return null;
-    return arquivo.readAsStringSync();
+    return recortarJsonAoPedaco(arquivo.readAsStringSync(), pedaco);
   }
 
   for (var rodada = 0; rodada < maximoDeRodadasDeReparo; rodada++) {

@@ -8,6 +8,11 @@
 - **Linux no app:** `apps/kentron_app/linux/` criado por `flutter create --platforms=linux .` (título da janela `Kentron Music Hub`; `linux/**` excluído do analyzer).
 - **Scripts/docs:** `scripts/release/matriz.py`, `scripts/release/versao.py`; ADR-0064, E-014 (R5), ROADMAP, PENDING, CONCLUSION; referência reutilizada de `sp-ui-shell`/`sp-service` no CT `workspace`.
 - **Provas:** `actionlint` verde; matriz/versão testadas nos dois sentidos; `flutter analyze`/`flutter test` 1211 verdes/6 pulados; `auditoria_seguranca.py --entrega` verde; auditoria `docs/audit/2026-12-22-pipeline-de-release-manual.pdf` (0 achados). **Limite:** primeiro dispatch real no GitHub Actions, assinatura/notarização e lojas ficam com push/tag e credenciais do dono (P2/P3).
+## [fix] Transcrição: reparo só no idioma vencedor, sem laço e com pedaço recortado (2026-12-22)
+
+- O reparo de janelas roda só no idioma escolhido (antes, nas 3 línguas: 120–170 s por faixa; agora 60–100 s no Mac). Segmento-laço não conta como canto; cada pedaço do reparo é recortado ao seu intervalo (o `-d` do whisper-cli não limita o segmento).
+- **Medido:** stem do MIMO com o perfil — cobertura 0,853 → 0,879, créditos 8 → 0, precisão 0,772 → 0,751. 36 testes do arquivo; mutações do recorte e do laço reprovam.
+
 ## [feat] Transcrição: gate vocal por trecho, janela variável e autocorreção (2026-12-22)
 
 - `perfil_vocal.dart` + `vocalPresente` devolvendo o perfil (fração de quadros com voz a cada 500 ms); a tela o passa a `transcreverComWhisper`.

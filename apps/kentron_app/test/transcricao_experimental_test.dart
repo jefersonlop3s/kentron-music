@@ -528,6 +528,60 @@ echo ok
       );
     });
 
+    test('um laço do decodificador não conta como canto recuperado', () {
+      final original = seg(<(int, int, String)>[
+        (0, 12000, 'A CIDADE NO BRASIL'),
+      ]);
+      final laco = seg(<(int, int, String)>[
+        (0, 12000, 'o que é que é que é que é que é que é que é'),
+      ]);
+      final canto = seg(<(int, int, String)>[
+        (0, 12000, 'noite já cai começo a tratar minhas feridas olho pros céus'),
+      ]);
+      const j = (deMs: 0, ateMs: 12000);
+      expect(
+        textoDoJsonDoWhisper(
+          aplicarReparosAoJsonDoWhisper(original, <JanelaSuspeita, String>{j: laco}),
+        ),
+        isEmpty,
+      );
+      expect(
+        textoDoJsonDoWhisper(
+          aplicarReparosAoJsonDoWhisper(original, <JanelaSuspeita, String>{j: canto}),
+        ),
+        contains('feridas'),
+      );
+      // E um segmento que já é laço no original é suspeito (a janela é refeita).
+      final preso = seg(<(int, int, String)>[
+        (0, 12000, 'o que é que é que é que é que é que é que é'),
+      ]);
+      expect(
+        janelasSuspeitasDoJson(preso, perfil: perfil(segundos(12, (_) => true))),
+        <JanelaSuspeita>[j],
+      );
+    });
+
+    test('o pedaço não herda segmento que atravessa o pedaço vizinho', () {
+      // O whisper devolveu, para o pedaço 95–110 s, um laço que vai até 125 s.
+      final bruto = seg(<(int, int, String)>[
+        (95080, 125060, 'o que é que é que é que é que é que é a vida'),
+        (95500, 109000, 'linha que o pedaço realmente ouviu aqui dentro'),
+      ]);
+      final r = recortarJsonAoPedaco(bruto, (deMs: 95580, ateMs: 110580));
+      expect(textoDoJsonDoWhisper(r), 'linha que o pedaço realmente ouviu aqui dentro');
+      // E na junção, o laço (mesmo com mais palavras) não vence o texto bom.
+      final laco = seg(<(int, int, String)>[
+        (95080, 125060, 'o que é que é que é que é que é que é a vida'),
+      ]);
+      final bom = seg(<(int, int, String)>[
+        (110000, 118000, 'olho pros céus com os joelhos no chão'),
+      ]);
+      expect(
+        textoDoJsonDoWhisper(juntarJsonsDoWhisper(<String>[laco, bom])),
+        contains('joelhos'),
+      );
+    });
+
     test('sem perfil só o crédito é tocado', () {
       final j = seg(<(int, int, String)>[
         (0, 3000, 'Thank you.'),
@@ -613,11 +667,41 @@ echo ok
         caminhoModelo: f.modelo,
         perfilVocal: perfil(segundos(40, (_) => true)),
       );
-      // Por língua: a janela inteira + 2 pedaços de 15 s; são 3 línguas.
-      expect(f.log.readAsLinesSync().length, 3 * 3);
+      // Só o idioma vencedor é reparado: a janela inteira + 2 pedaços de 15 s
+      // (antes eram 3 línguas × 3 = 9 execuções).
+      expect(f.log.readAsLinesSync().length, 3);
       expect(r.texto, contains('p16'));
       expect(r.texto, isNot(contains('so duas')));
       expect(r.texto, contains('linha normal'));
+    });
+
+    test('na escada, o segmento largo de um pedaço não engole o pedaço vizinho', () async {
+      if (Platform.isWindows) return;
+      final f = await montar(cabecalho + r"""
+if [ "$ot" = -1 ]; then
+  printf '{"transcription":[{"text":"linha normal de canto aqui","offsets":{"from":0,"to":5000},"tokens":[{"text":" linha","p":0.9}]},{"text":"duas palavras","offsets":{"from":5000,"to":35000},"tokens":[{"text":" duas","p":0.9}]}]}' > "$out.json"
+else
+  echo "$ot $d" >> __LOG__
+  fim=$((ot + d))
+  if [ "$d" -ge 20000 ]; then
+    printf '{"transcription":[{"text":"so duas","offsets":{"from":%s,"to":%s}}]}' "$ot" "$fim" > "$out.json"
+  elif [ "$ot" = 4500 ]; then
+    # o primeiro pedaço devolve um segmento de 30 s, bem além do pedaço
+    printf '{"transcription":[{"text":"w1 w2 w3 w4 w5 w6 w7 w8 w9 w10 w11 w12 w13 w14 w15 w16 w17 w18 w19 w20 w21 w22 w23 w24 w25 w26","offsets":{"from":4500,"to":34500}}]}' > "$out.json"
+  else
+    printf '{"transcription":[{"text":"p1 p2 p3 p4 p5 p6 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16","offsets":{"from":%s,"to":%s}}]}' "$((ot + 500))" "$fim" > "$out.json"
+  fi
+fi
+echo ok
+""");
+      final r = await transcreverComWhisper(
+        f.audio,
+        caminhoWhisper: f.whisper.path,
+        caminhoModelo: f.modelo,
+        perfilVocal: perfil(segundos(40, (_) => true)),
+      );
+      expect(r.texto, contains('p16'));
+      expect(r.texto, isNot(contains('w26')));
     });
 
     test('trecho sem voz nunca é refeito; o crédito dele só sai', () async {
@@ -691,7 +775,7 @@ echo ok
       );
       final n = f.log.readAsLinesSync().length;
       expect(n, greaterThan(0));
-      expect(n, lessThanOrEqualTo(3 * maximoDeExecucoesDeReparo));
+      expect(n, lessThanOrEqualTo(maximoDeExecucoesDeReparo));
     });
   });
 }
