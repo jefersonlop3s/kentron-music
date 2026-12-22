@@ -1,5 +1,19 @@
 # Conclusões · Kentron Music Hub
 
+## R5 / E-014 — automação de configuração de release: secrets Android e WIF do Google Play (2026-12-22)
+
+**Status:** 🟢 **script entregue e executado**; o dispatch Android `51184098776` valida APK + AAB assinados; convite da conta de serviço no Play Console e upload manual do `.aab` (P3) seguem com o dono.
+
+**Entrega.** `scripts/configurar-release.sh` idempotente com `android`, `google-wif`, `status` e `--dry-run`, além dos runbooks [assinar-release-android.md](runbooks/assinar-release-android.md) e [configurar-wif-google-play.md](runbooks/configurar-wif-google-play.md). Segredos nunca são impressos nem passam em `argv`: os quatro secrets Android vão por STDIN ao `gh`, o `keytool` recebe senha por `-storepass:env`/`-keypass:env`, e o WIF usa token OIDC de curta duração — sem chave JSON.
+
+**Android.** `scripts/configurar-release.sh android` validou o keystore/alias com `keytool` e o round-trip base64, recriou `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` e `ANDROID_KEY_PASSWORD` a partir de `~/.kentron/` e corrigiu a variável `ANDROID_PACKAGE_NAME`, que estava com valor placeholder igual ao nome, para `com.kentron.kentron_app`. O dispatch `51184098776` (`platforms=android`, tag `v0.1.0-alpha.1`) foi disparado para substituir o APK debug do rascunho por APK + AAB assinados.
+
+**Google Play / WIF.** `scripts/configurar-release.sh google-wif` ativou `iamcredentials.googleapis.com`, `sts.googleapis.com` e `androidpublisher.googleapis.com` no projeto `kentron-music` (`80278615253`), criou o pool `github-actions` e o provider OIDC `github` com issuer do GitHub e condição `assertion.repository == 'jefersonlop3s/kentron-music' && assertion.ref == 'refs/heads/main'`, concedeu `roles/iam.workloadIdentityUser` à conta de serviço `kentron-play-publisher@kentron-music.iam.gserviceaccount.com` para o `principalSet` do repositório, gravou as variáveis `GOOGLE_PLAY_WORKLOAD_IDENTITY_PROVIDER` e `GOOGLE_PLAY_SERVICE_ACCOUNT` e confirmou a ausência do secret legado `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`. A segunda execução atualizou provider/binding sem duplicar (idempotência). O provider está `ACTIVE`.
+
+**Provas.** `shellcheck scripts/configurar-release.sh`, `bash -n`, `--help`, `--dry-run android` (keytool + round-trip base64 sem gravar) e `--dry-run google-wif` verdes; casos negativos (sem comando, comando inválido, keystore ausente, senha errada) reprovaram com erro explícito; teste hermético com `gh` falso confirmou por hash/tamanho os quatro valores e a variável do pacote, sem segredo na saída; execuções reais de `android` e `google-wif` concluídas e `status` confirmou os secrets/variáveis sem valores; `tools/auditoria_seguranca.py --entrega` verde com relatório `docs/audit/2026-12-22-script-configuracao-release.pdf` (0 achados); `verificar_refs.py`, `verificar_adr.py` e `verificar_versao.py` verdes.
+
+**Limites.** O convite de `kentron-play-publisher@kentron-music.iam.gserviceaccount.com` no Play Console com permissão de release (e o vínculo de API access, se pedido) é manual, sem API, e segue com o dono; o job de upload do `.aab` à Play (P3) ainda não existe; `APPLE_APP_ID` e `WINDOWS_APP_ID` ainda têm valor placeholder e não são usados pelo workflow; o SignPath segue aguardando release pública, aplicação/aprovação do dono.
+
 ## R5 / E-014 P2 — assinatura Android por secrets e Windows pelo SignPath Foundation (2026-12-22)
 
 **Status:** 🟡 **em andamento**; código, política e runbooks prontos; faltam os secrets Android no repositório, a aplicação/aprovação no SignPath Foundation e a publicação de uma release que cumpra a condição “Released”.

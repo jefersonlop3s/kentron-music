@@ -25,18 +25,30 @@ git ls-files | grep -E '(^|/)(\.env|.*\.jks|.*\.keystore|key\.properties)$'
 git grep -I -E 'AIza[0-9A-Za-z_-]{35}'
 ```
 
-## Secrets do repositório (copiar os valores da org, nunca para arquivo)
+## Secrets do repositório (automação)
 
-Crie em **Settings → Secrets and variables → Actions → Repository secrets** (preferir escopo do repositório ao da org; mesmos valores que a org já usa):
+O script `scripts/configurar-release.sh` valida e recria os quatro secrets a partir dos arquivos locais, sem imprimir valores e sem passar segredo em `argv`:
+
+```bash
+# confere arquivos, keytool, alias e round-trip base64 sem gravar nada
+bash scripts/configurar-release.sh --dry-run android
+
+# grava os quatro secrets via STDIN e garante ANDROID_PACKAGE_NAME=com.kentron.kentron_app
+bash scripts/configurar-release.sh android
+```
+
+O script usa `~/.kentron/kentron-upload.jks`, `~/.kentron/keystore.pass` (e, por padrão, a mesma senha para a chave; sobrescreva com `KENTRON_ANDROID_KEY_PASSWORD_FILE`), valida o keystore e o alias `kentron` com `keytool` usando `-storepass:env`/`-keypass:env`, confere o round-trip base64 e só então chama `gh secret set ... --repo ...` lendo o valor do STDIN. O `--dry-run` valida os arquivos e o `keytool`, mas não grava.
+
+Os nomes e conteúdos gravados são:
 
 | Secret | Conteúdo |
 |---|---|
-| `ANDROID_KEYSTORE_BASE64` | `base64 -i ~/.kentron/kentron-upload.jks` em uma linha (sem quebras) |
-| `ANDROID_KEYSTORE_PASSWORD` | senha do keystore (conteúdo de `keystore.pass`) |
+| `ANDROID_KEYSTORE_BASE64` | `base64` do `.jks` em uma linha (sem quebras) |
+| `ANDROID_KEYSTORE_PASSWORD` | senha do keystore (conteúdo de `keystore.pass`, sem CR/LF) |
 | `ANDROID_KEY_ALIAS` | `kentron` |
 | `ANDROID_KEY_PASSWORD` | senha da chave (em geral a mesma do keystore) |
 
-Se os nomes usados na org forem outros, mapeie-os no `.github/workflows/release.yml` **sem** copiar valores para o repositório. Para o upload futuro na Google Play será necessária uma conta de serviço própria (`GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`, ainda não ligada ao workflow).
+Se os nomes usados na org forem outros, mapeie-os no `.github/workflows/release.yml` **sem** copiar valores para o repositório. Para a publicação futura na Google Play, a autenticação é por **Workload Identity Federation**, sem chave JSON: veja [configurar-wif-google-play.md](configurar-wif-google-play.md).
 
 ## O que o workflow faz
 
