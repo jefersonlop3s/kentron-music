@@ -107,6 +107,14 @@ Três coisas que o gate cobra:
   edição do crate (2024) e o `cargo fmt --check` do pipeline reprova o arquivo como ele sai;
 - quem regera, **formata e commita** o gerado no mesmo commit da mudança de `bridge.rs`.
 
+## Code signing policy
+
+Para o instalador Windows, a assinatura de código é feita pelo **SignPath Foundation** quando a release é aprovada no fluxo manual do workflow de release. Enquanto a aprovação estiver pendente, o instalador continua explicitamente sem assinatura nas notas do rascunho.
+
+Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
+
+Papéis, processo de build e declaração de privacidade: [docs/code-signing-policy.md](docs/code-signing-policy.md).
+
 ## Licença
 
 [Apache-2.0](LICENSE).

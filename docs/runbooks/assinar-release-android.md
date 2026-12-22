@@ -1,5 +1,7 @@
 # Runbook — assinar o release do Android
 
+**Estado (2026-12-22):** a pipeline de release já suporta assinatura real por GitHub Secrets (E-014 P2). O rascunho `v0.1.0-alpha.1` já publicado foi construído antes disso com a chave de debug; a próxima execução de `platforms=android` com os secrets abaixo gera APK **e** AAB assinados com a upload key.
+
 ## Onde estão as coisas (fora do repositório)
 
 | Item | Caminho | Nota |
@@ -14,19 +16,52 @@ Gerado em 2026-11-22 com `keytool -genkeypair` (RSA 2048, `-validity 10000`). **
 ## Regras de não vazamento
 
 - `.gitignore` cobre `*.jks`, `*.keystore`, `key.properties`, `.env`, `.env.*` (com exceção de `.env.example`) e `.envrc`.
-- **`key.properties` não é usado neste projeto.** Quando a assinatura for ligada, o Gradle lê de **variáveis de ambiente** (ou de `~/.kentron`), para o segredo não morar na árvore do repositório.
-- O gate `gitleaks` roda no `.githooks/pre-push` e reprova padrão de credencial.
-- **Antes de qualquer commit**, as duas provas abaixo têm de vir **vazias**:
+- **`key.properties` não é usado neste projeto.** O Gradle lê o caminho do keystore e as senhas **de variáveis de ambiente**, nunca de arquivo versionado.
+- O gate `gitleaks` roda no `.githooks/pre-push`; nunca cole senha, base64 do keystore ou `storeFile` em issue, chat, commit, log ou relatório.
+- Antes de qualquer commit, as duas provas abaixo têm de vir **vazias**:
 
 ```bash
 git ls-files | grep -E '(^|/)(\.env|.*\.jks|.*\.keystore|key\.properties)$'
 git grep -I -E 'AIza[0-9A-Za-z_-]{35}'
 ```
 
-## Play App Signing
+## Secrets do repositório (copiar os valores da org, nunca para arquivo)
 
-A chave criada aqui é a **upload key**: ela assina o pacote que sobe para a Play, e o Google assina o que vai para o usuário. Consequência prática: **perder a upload key não é fatal** (dá para pedir substituição), e o SHA-1 que o app publicado apresenta é o **da Play**, não o desta chave. Por isso, ao restringir uma chave de API por Android, **as duas** impressões entram: a de upload (para build local) e a da Play (para o app da loja).
+Crie em **Settings → Secrets and variables → Actions → Repository secrets** (preferir escopo do repositório ao da org; mesmos valores que a org já usa):
 
-## Quando for assinar de verdade
+| Secret | Conteúdo |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64` | `base64 -i ~/.kentron/kentron-upload.jks` em uma linha (sem quebras) |
+| `ANDROID_KEYSTORE_PASSWORD` | senha do keystore (conteúdo de `keystore.pass`) |
+| `ANDROID_KEY_ALIAS` | `kentron` |
+| `ANDROID_KEY_PASSWORD` | senha da chave (em geral a mesma do keystore) |
 
-Ainda **não há configuração de assinatura** no `apps/kentron_app/android/app/build.gradle.kts`. Quando houver release para publicar, o passo é: ler as variáveis de ambiente no Gradle, falhar alto se faltarem, e gerar o `bundleRelease`. Este runbook é atualizado nesse momento — não antes, para não descrever um procedimento que não existe.
+Se os nomes usados na org forem outros, mapeie-os no `.github/workflows/release.yml` **sem** copiar valores para o repositório. Para o upload futuro na Google Play será necessária uma conta de serviço própria (`GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`, ainda não ligada ao workflow).
+
+## O que o workflow faz
+
+`.github/workflows/release.yml`, job `android` (`ubuntu-latest`, GitHub-hosted):
+
+1. falha alto se algum dos quatro secrets estiver vazio;
+2. instala JDK 21, NDK `28.2.13676358`, `platforms;android-36` e `build-tools;36.0.0`;
+3. decodifica o base64 em `$RUNNER_TEMP/kentron-android-upload.jks` com `chmod 600` e `trap` para apagar no fim do job; exporta `KENTRON_ANDROID_KEYSTORE_FILE`, `KENTRON_ANDROID_KEYSTORE_PASSWORD`, `KENTRON_ANDROID_KEY_ALIAS` e `KENTRON_ANDROID_KEY_PASSWORD` (os secrets originais saem do ambiente antes do build);
+4. roda `scripts/build-android-apk.sh` (`flutter build apk --release --target-platform android-arm64,android-x64`) e `scripts/build-android-appbundle.sh` (`flutter build appbundle --release`);
+5. confere a assinatura com `apksigner verify` (APK) e `jarsigner -verify` (AAB);
+6. publica no rascunho do Release `Kentron-v<versão>-android.apk`, `Kentron-v<versão>-android.aab` e os dois `.sha256`.
+
+O Gradle (`apps/kentron_app/android/app/build.gradle.kts`) lê as variáveis; configuração parcial falha alto e um build de release sem nenhuma delas falha com mensagem explícita. Para um teste local do APK de release sem a chave real, use **explicitamente** `KENTRON_ANDROID_ALLOW_DEBUG_SIGNING=1 bash scripts/build-android-apk.sh` — isso nunca é usado pelo workflow de release e nunca serve para publicação.
+
+## Play App Signing e publicação
+
+- A chave acima é a **upload key**; a Google Play re-assina o app distribuído. Perder a upload key não é fatal (dá para pedir substituição), mas o SHA-1/SHA-256 da Play entra na restrição de chaves de API.
+- Para publicar na Play: usar o `.aab`, configurar o app na Play Console (taxa única de cadastro, se a conta ainda não existir), preencher Data safety, classificação de conteúdo e Política de Privacidade (E-011/E-006 F5.15) e só então ligar o envio por conta de serviço. O workflow atual **não** envia nada à loja.
+
+## Verificação depois do build
+
+```bash
+# no Mac, sem imprimir segredo:
+gh release download v0.1.0-alpha.1 --pattern '*android*' --dir /tmp/kentron-android
+(cd /tmp/kentron-android && shasum -a 256 -c *.sha256)
+# num SDK Android:
+apksigner verify --verbose /tmp/kentron-android/Kentron-v0.1.0-alpha.1-android.apk | head
+```

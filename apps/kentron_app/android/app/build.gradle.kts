@@ -4,6 +4,40 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Assinatura de release por ambiente (E-014 P2; nunca segredos no repositório).
+// O workflow decodifica o keystore dos GitHub Secrets em $RUNNER_TEMP e exporta
+// estas variáveis; o build de release falha alto se faltar alguma. Para um
+// build local de teste com a chave de debug, use KENTRON_ANDROID_ALLOW_DEBUG_SIGNING=1
+// de forma explícita.
+val androidKeystoreFile = System.getenv("KENTRON_ANDROID_KEYSTORE_FILE")?.takeIf { it.isNotBlank() }
+val androidKeystorePassword = System.getenv("KENTRON_ANDROID_KEYSTORE_PASSWORD")?.takeIf { it.isNotBlank() }
+val androidKeyAlias = System.getenv("KENTRON_ANDROID_KEY_ALIAS")?.takeIf { it.isNotBlank() }
+val androidKeyPassword = System.getenv("KENTRON_ANDROID_KEY_PASSWORD")?.takeIf { it.isNotBlank() }
+val androidKeystoreType = System.getenv("KENTRON_ANDROID_KEYSTORE_TYPE")?.takeIf { it.isNotBlank() }
+val androidSigningValues = listOf(androidKeystoreFile, androidKeystorePassword, androidKeyAlias, androidKeyPassword)
+val androidSigningParcial = androidSigningValues.any { it != null } && androidSigningValues.any { it == null }
+if (androidSigningParcial) {
+    throw GradleException(
+        "Configuração de assinatura Android parcial: defina TODAS as variáveis " +
+            "KENTRON_ANDROID_KEYSTORE_FILE, KENTRON_ANDROID_KEYSTORE_PASSWORD, " +
+            "KENTRON_ANDROID_KEY_ALIAS e KENTRON_ANDROID_KEY_PASSWORD (ou nenhuma)."
+    )
+}
+val androidSigningCompleta = androidSigningValues.all { it != null }
+val androidPermiteDebug = System.getenv("KENTRON_ANDROID_ALLOW_DEBUG_SIGNING") == "1"
+if (androidSigningCompleta && !file(androidKeystoreFile!!).exists()) {
+    throw GradleException("Keystore Android não encontrado em $androidKeystoreFile (KENTRON_ANDROID_KEYSTORE_FILE).")
+}
+val androidPedeRelease = gradle.startParameter.taskNames.any { it.contains("Release", ignoreCase = true) }
+if (androidPedeRelease && !androidSigningCompleta && !androidPermiteDebug) {
+    throw GradleException(
+        "Assinatura Android ausente: defina KENTRON_ANDROID_KEYSTORE_FILE, " +
+            "KENTRON_ANDROID_KEYSTORE_PASSWORD, KENTRON_ANDROID_KEY_ALIAS e " +
+            "KENTRON_ANDROID_KEY_PASSWORD, ou KENTRON_ANDROID_ALLOW_DEBUG_SIGNING=1 " +
+            "apenas para um build local de teste (nunca para publicação)."
+    )
+}
+
 android {
     namespace = "com.kentron.kentron_app"
     compileSdk = flutter.compileSdkVersion
@@ -43,11 +77,25 @@ android {
         }
     }
 
+    signingConfigs {
+        if (androidSigningCompleta) {
+            create("release") {
+                storeFile = file(androidKeystoreFile!!)
+                storePassword = androidKeystorePassword
+                keyAlias = androidKeyAlias
+                keyPassword = androidKeyPassword
+                if (androidKeystoreType != null) storeType = androidKeystoreType
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            when {
+                androidSigningCompleta -> signingConfig = signingConfigs.getByName("release")
+                androidPermiteDebug -> signingConfig = signingConfigs.getByName("debug")
+                // Sem segredos e sem fallback explícito: o build de release já falhou acima.
+            }
         }
     }
 }
