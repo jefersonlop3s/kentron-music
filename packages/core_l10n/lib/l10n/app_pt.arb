@@ -412,6 +412,11 @@
   "fohMonitorOpenLyrics": "Monitor de projeção · OpenLyrics v0.9",
   "fohStageReturn": "Retorno de palco",
   "fohMonitorSessao": "Estado do palco",
+  "fohTelemetryTitle": "Telemetria FOH",
+  "fohTelemetryNoMeasurement": "Sem medição de áudio no palco — LUFS abstém",
+  "fohTelemetryLufsAbstain": "abstém",
+  "fohTelemetryMute": "Mudo",
+  "fohTelemetryScene": "Cena",
   "fohMonitorSemSessao": "Sem sessão de palco",
   "fohStageLines": "Monitoramento de linhas de palco",
   "fohLyricsFormat": "Formato de letra",
@@ -759,6 +764,23 @@
   "sessaoRetomarSync": "Retomar com sync",
   "sessaoDesligarSync": "Desligar sync",
   "sessaoReSync": "ReSync com a banda",
+  "sessaoCue": "Cue",
+  "sessaoCueDialogo": "Disparar cue",
+  "sessaoCueBandaCompleta": "Banda completa",
+  "sessaoCueRepetirRefrao": "Repetir refrão",
+  "sessaoCueSoTeclado": "Só teclado/pad",
+  "sessaoCueACapella": "A capella",
+  "sessaoCuePonteDireta": "Ponte direta",
+  "sessaoCueEspontaneo": "Espontâneo/vamp",
+  "sessaoCueCorteSeco": "Corte seco",
+  "sessaoCueAck": "{n} ACK",
+  "@sessaoCueAck": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "sessaoRede": "Rede",
   "sessaoPublicar": "Publicar esta sessão",
   "sessaoEntrar": "Entrar na sessão da banda",

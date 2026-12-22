@@ -925,6 +925,11 @@
   "fohMonitorOpenLyrics": "Projection monitor · OpenLyrics v0.9",
   "fohStageReturn": "Stage return",
   "fohMonitorSessao": "Stage state",
+  "fohTelemetryTitle": "FOH telemetry",
+  "fohTelemetryNoMeasurement": "No stage audio measurement — LUFS abstains",
+  "fohTelemetryLufsAbstain": "abstains",
+  "fohTelemetryMute": "Mute",
+  "fohTelemetryScene": "Scene",
   "fohMonitorSemSessao": "No stage session",
   "fohStageLines": "Stage line monitoring",
   "fohLyricsFormat": "Lyrics format",
@@ -1480,6 +1485,23 @@
   "sessaoRetomarSync": "Resume with sync",
   "sessaoDesligarSync": "Turn off sync",
   "sessaoReSync": "ReSync with the band",
+  "sessaoCue": "Cue",
+  "sessaoCueDialogo": "Fire cue",
+  "sessaoCueBandaCompleta": "Full band",
+  "sessaoCueRepetirRefrao": "Repeat chorus",
+  "sessaoCueSoTeclado": "Keys/pad only",
+  "sessaoCueACapella": "A capella",
+  "sessaoCuePonteDireta": "Direct bridge",
+  "sessaoCueEspontaneo": "Spontaneous/vamp",
+  "sessaoCueCorteSeco": "Hard cut",
+  "sessaoCueAck": "{n} ACK",
+  "@sessaoCueAck": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "sessaoRede": "Network",
   "sessaoPublicar": "Publish this session",
   "sessaoEntrar": "Join the band session",

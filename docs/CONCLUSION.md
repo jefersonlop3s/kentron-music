@@ -1,5 +1,17 @@
 # Conclusões · Kentron Music Hub
 
+## E-006 F3.2/F4.4 — cues com ACK por nó e telemetria FOH com abstenção (2026-12-22)
+
+**Status:** 🟡 **em parte**: F3.2 tem protocolo + UI + ACK por nó; F4.4 tem modelo + cartão com abstenção. Faltam contagem regressiva por tempo (Master Clock/S2), captura real de áudio no palco e prova física.
+
+**F3.2.** `MensagemDeSessao.cue`/`ackCue` (7 cues em `cues_de_palco.dart`, `semitons`/`bpm` opcionais), `PublicadorDeSessao.enviarCue`/`emSyncCue`, `SeguidorDeSessao.ultimoCue`; o leitor mostra o diálogo **Cue** e o cue ativo com `N ACK`.
+
+**F4.4.** `FohTelemetria`/`LinhaFoh`: `lufs == null` é abstenção explícita; mute por linha e cenas. O monitor mostra **Telemetria FOH**; sem medição diz que LUFS abstém, com linhas mostra o valor ou «abstém» por linha.
+
+**Decisão de linguagem.** O título de “você toca” segue o tipo da agenda: culto, ensaio ou evento (`agendaYouPlayTitleCulto/Ensaio/Evento`), nos três idiomas.
+
+**Provas.** `sessao_mesh_test`, `cues_na_leitura_test`, `monitor_de_projecao_page_test`, `evento_da_agenda_page_test`; `flutter analyze` limpo; ARBs/l10n/refs/ADR verdes.
+
 ## E-006 F1.1 — leitor consome capo, BPM e compasso do evento (2026-12-22)
 
 **Status:** 🟢 **consumo no leitor entregue**; o relógio de palco/partitura com esses campos segue com F3/F5.5.

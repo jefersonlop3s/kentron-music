@@ -2,6 +2,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kentron_app/src/stage/cues_de_palco.dart';
 import 'package:kentron_app/src/stage/sessao_de_palco.dart';
 import 'package:kentron_app/src/stage/sessao_mesh.dart';
 
@@ -615,6 +616,59 @@ void main() {
     expect(recebidas.last.pausado, isFalse);
     expect(sessao.sincronizado, isTrue);
     lider.dispose();
+    await ladoLider.fechar();
+    await ladoSeguidor.fechar();
+  });
+
+  test('cue codifica, decodifica e leva modulação/tempo', () {
+    final msg = MensagemDeSessao.cue(
+      sessao: 's1',
+      device: 'lider',
+      seq: 3,
+      tipo: TipoDeCue.ponteDireta,
+      semitons: 2,
+      bpm: 72,
+    );
+    final lida = MensagemDeSessao.decodificar(msg.codificar())!;
+    expect(lida.ehCue, isTrue);
+    expect(lida.cue, 'ponte_direta');
+    expect(lida.semitons, 2);
+    expect(lida.bpm, 72);
+    expect(
+      MensagemDeSessao.decodificar(
+        '{"t":"cue","v":1,"sessao":"s1","device":"x","seq":1,"cue":"desconhecido"}',
+      ),
+      isNull,
+    );
+  });
+
+  test('o líder dispara cue, o seguidor recebe e responde ACK por nó', () async {
+    final (ladoLider, ladoSeguidor) = TransporteEmMemoria.par();
+    final sessao = _sessao();
+    final seguidor = SeguidorDeSessao(
+      transporte: ladoSeguidor,
+      device: 'seguidor',
+    );
+    final lider = PublicadorDeSessao(
+      transporte: ladoLider,
+      sessao: sessao,
+      device: 'lider',
+      sessaoId: 's1',
+      intervalo: const Duration(hours: 1),
+    );
+    await pumpEventQueue();
+    expect(lider.emSync, 1);
+
+    lider.enviarCue(TipoDeCue.bandaCompleta, semitons: 2, bpm: 72);
+    await pumpEventQueue();
+    expect(lider.ultimoCue?.cue, 'banda_completa');
+    expect(seguidor.ultimoCue?.cue, 'banda_completa');
+    expect(seguidor.ultimoCue?.semitons, 2);
+    expect(seguidor.ultimoCue?.bpm, 72);
+    expect(lider.emSyncCue, 1, reason: 'o seguidor confirmou o cue');
+
+    lider.dispose();
+    seguidor.dispose();
     await ladoLider.fechar();
     await ladoSeguidor.fechar();
   });

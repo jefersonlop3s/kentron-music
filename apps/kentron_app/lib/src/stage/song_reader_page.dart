@@ -11,6 +11,7 @@ import 'package:kentron_app/src/stage/banda_scope.dart';
 import 'package:kentron_app/src/stage/aviso_da_cifra.dart';
 import 'package:kentron_app/src/stage/chord_line.dart';
 import 'package:kentron_app/src/stage/editor_de_cifra.dart';
+import 'package:kentron_app/src/stage/cues_de_palco.dart';
 import 'package:kentron_app/src/stage/cifras_sincronizadas.dart'
     show CifrasDaBanda;
 import 'package:kentron_app/src/stage/enviar_a_banda.dart';
@@ -260,6 +261,8 @@ class _SongReaderPageState extends State<SongReaderPage> {
   TransporteDeSessao? _transporteVigiado;
   final String _deviceId = DateTime.now().microsecondsSinceEpoch.toString();
   int _emSyncVisto = -1;
+  int _cueVisto = -1;
+  int _ackCueVisto = -1;
   String _semAObraVisto = '';
   late int _indiceBiblioteca =
       widget.sessao?.local ?? widget.indiceNaBiblioteca;
@@ -632,9 +635,18 @@ class _SongReaderPageState extends State<SongReaderPage> {
         publicador.addListener(() {
           final emSync = publicador.emSync;
           final semAObra = publicador.semAObra.join('\u0000');
-          if (emSync == _emSyncVisto && semAObra == _semAObraVisto) return;
+          final cue = publicador.ultimoCue?.seq ?? -1;
+          final ackCue = publicador.emSyncCue;
+          if (emSync == _emSyncVisto &&
+              semAObra == _semAObraVisto &&
+              cue == _cueVisto &&
+              ackCue == _ackCueVisto) {
+            return;
+          }
           _emSyncVisto = emSync;
           _semAObraVisto = semAObra;
+          _cueVisto = cue;
+          _ackCueVisto = ackCue;
           if (mounted) setState(() {});
         });
         setState(() => _publicador = publicador);
@@ -648,7 +660,12 @@ class _SongReaderPageState extends State<SongReaderPage> {
           silencioParaTrocar: widget.tempoSemSync,
         );
         seguidor.addListener(() {
-          if (mounted) _aplicarRede(seguidor.ultima);
+          if (!mounted) return;
+          if (seguidor.ultima == null) {
+            setState(() {});
+          } else {
+            _aplicarRede(seguidor.ultima);
+          }
         });
         _relogioRede = Timer.periodic(const Duration(seconds: 1), (_) {
           if (!mounted) return;
@@ -729,9 +746,47 @@ class _SongReaderPageState extends State<SongReaderPage> {
     _seguidor?.dispose();
     _seguidor = null;
     _semSync = false;
+    _cueVisto = -1;
+    _ackCueVisto = -1;
     await _transporte?.fechar();
     _transporte = null;
     if (mounted) setState(() {});
+  }
+
+  String _rotuloDoCue(CoreL10n l10n, String? codigo) {
+    return switch (TipoDeCue.porCodigo(codigo ?? '')) {
+      TipoDeCue.bandaCompleta => l10n.sessaoCueBandaCompleta,
+      TipoDeCue.repetirRefrao => l10n.sessaoCueRepetirRefrao,
+      TipoDeCue.soTeclado => l10n.sessaoCueSoTeclado,
+      TipoDeCue.aCapella => l10n.sessaoCueACapella,
+      TipoDeCue.ponteDireta => l10n.sessaoCuePonteDireta,
+      TipoDeCue.espontaneo => l10n.sessaoCueEspontaneo,
+      TipoDeCue.corteSeco => l10n.sessaoCueCorteSeco,
+      null => codigo ?? '—',
+    };
+  }
+
+  Future<void> _abrirDialogoDeCues() async {
+    final publicador = _publicador;
+    if (publicador == null) return;
+    final l10n = CoreL10n.of(context);
+    final escolhido = await showDialog<TipoDeCue>(
+      context: context,
+      builder: (dialogo) => SimpleDialog(
+        title: Text(l10n.sessaoCueDialogo),
+        children: <Widget>[
+          for (final TipoDeCue tipo in TipoDeCue.values)
+            SimpleDialogOption(
+              key: Key('cue-${tipo.codigo}'),
+              onPressed: () => Navigator.of(dialogo).pop(tipo),
+              child: Text(_rotuloDoCue(l10n, tipo.codigo)),
+            ),
+        ],
+      ),
+    );
+    if (escolhido != null && mounted) {
+      _publicador?.enviarCue(escolhido);
+    }
   }
 
   Future<void> _menuDaRede() async {
@@ -1193,6 +1248,22 @@ class _SongReaderPageState extends State<SongReaderPage> {
                   onPressed: _menuDaRede,
                   child: Text(l10n.sessaoRede),
                 ),
+                if (_publicador != null)
+                  TextButton(
+                    key: const Key('sessao-cues'),
+                    onPressed: _abrirDialogoDeCues,
+                    child: Text(l10n.sessaoCue),
+                  ),
+                if ((_publicador?.ultimoCue ?? _seguidor?.ultimoCue) != null)
+                  Text(
+                    '${l10n.sessaoCue}: ${_rotuloDoCue(l10n, (_publicador?.ultimoCue ?? _seguidor?.ultimoCue)!.cue)}'
+                    '${_publicador != null ? ' · ${l10n.sessaoCueAck(_publicador!.emSyncCue)}' : ''}',
+                    key: const Key('sessao-cue-ativo'),
+                    style: _mono.copyWith(
+                      color: Theme.of(context).colorScheme.secondary,
+                      fontSize: 11,
+                    ),
+                  ),
                 if (widget.sessao!.sincronizado) ...<Widget>[
                   TextButton(
                     onPressed: widget.sessao!.pausar,

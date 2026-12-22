@@ -2,6 +2,7 @@ import 'package:core_l10n/core_l10n.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
+import 'package:kentron_app/src/stage/foh_telemetria.dart';
 import 'package:kentron_app/src/stage/monitor_de_projecao_page.dart';
 import 'package:kentron_app/src/stage/sessao_de_palco.dart';
 import 'package:kentron_app/src/stage/sistemas_de_notacao.dart';
@@ -118,5 +119,66 @@ void main() {
     await tester.tap(find.byKey(const Key('leitura-monitor-projecao')));
     await tester.pumpAndSettle();
     expect(find.byType(MonitorDeProjecaoPage), findsOneWidget);
+  });
+
+  testWidgets('telemetria FOH sem medição abstém em vez de inventar LUFS', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app(const MonitorDeProjecaoPage(song: _cifra)));
+    await tester.pumpAndSettle();
+    final rolagem = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('monitor-foh-telemetria')),
+      300,
+      scrollable: rolagem,
+    );
+    expect(find.byKey(const Key('monitor-foh-telemetria')), findsOneWidget);
+    expect(
+      find.text('No stage audio measurement — LUFS abstains'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('telemetria FOH mostra LUFS, abstenção por linha, mute e cena', (
+    tester,
+  ) async {
+    final foh = FohTelemetria(
+      linhas: <LinhaFoh>[
+        LinhaFoh(nome: 'Voz', lufs: -14.0),
+        LinhaFoh(nome: 'Teclado', lufs: null),
+      ],
+      cenas: const <String>['principal', 'alternativa'],
+      cena: 'principal',
+    );
+    await tester.pumpWidget(
+      _app(MonitorDeProjecaoPage(song: _cifra, fohTelemetria: foh)),
+    );
+    await tester.pumpAndSettle();
+    final rolagem = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('monitor-foh-telemetria')),
+      300,
+      scrollable: rolagem,
+    );
+
+    expect(find.text('-14.0 LUFS'), findsOneWidget);
+    expect(find.text('abstains'), findsOneWidget);
+    expect(find.text('Voz'), findsOneWidget);
+    expect(find.text('Teclado'), findsOneWidget);
+
+    await tester.ensureVisible(find.byKey(const Key('monitor-foh-mudo-0')));
+    await tester.tap(find.byKey(const Key('monitor-foh-mudo-0')));
+    await tester.pumpAndSettle();
+    expect(foh.linhas[0].mudo, isTrue);
+    await tester.tap(find.byKey(const Key('monitor-foh-mudo-0')));
+    await tester.pumpAndSettle();
+    expect(foh.linhas[0].mudo, isFalse);
+
+    await tester.ensureVisible(
+      find.byKey(const Key('monitor-foh-cena-alternativa')),
+    );
+    await tester.tap(find.byKey(const Key('monitor-foh-cena-alternativa')));
+    await tester.pumpAndSettle();
+    expect(foh.cena, 'alternativa');
   });
 }

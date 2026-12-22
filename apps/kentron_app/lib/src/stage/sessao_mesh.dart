@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:kentron_app/src/stage/cues_de_palco.dart';
 import 'package:kentron_app/src/stage/envio_udp.dart';
 import 'package:kentron_app/src/stage/sessao_de_palco.dart';
 
@@ -22,6 +23,9 @@ class MensagemDeSessao {
     this.secao,
     this.pausado = false,
     this.contagem,
+    this.cue,
+    this.semitons,
+    this.bpm,
   });
 
   factory MensagemDeSessao.estado({
@@ -67,6 +71,37 @@ class MensagemDeSessao {
     musica: musica,
   );
 
+  /// Um cue de palco (E-006 F3.2). O `seq` é o do cue, separado do `seq` do
+  /// estado; o seguidor responde com `ackCue`.
+  factory MensagemDeSessao.cue({
+    required String sessao,
+    required String device,
+    required int seq,
+    required TipoDeCue tipo,
+    int? semitons,
+    int? bpm,
+  }) => MensagemDeSessao._(
+    tipo: 'cue',
+    sessao: sessao,
+    device: device,
+    seq: seq,
+    cue: tipo.codigo,
+    semitons: semitons,
+    bpm: bpm,
+  );
+
+  /// ACK de um cue, separado do ACK de estado para não misturar os placares.
+  factory MensagemDeSessao.ackCue({
+    required String sessao,
+    required String device,
+    required int seq,
+  }) => MensagemDeSessao._(
+    tipo: 'ack_cue',
+    sessao: sessao,
+    device: device,
+    seq: seq,
+  );
+
   final String tipo;
   final String sessao;
   final String device;
@@ -80,9 +115,18 @@ class MensagemDeSessao {
   /// está contando (`null` = sem contagem).
   final int? contagem;
 
+  /// O código do cue (ver [TipoDeCue]) quando `tipo == 'cue'`.
+  final String? cue;
+
+  /// Modulação e tempo opcionais que acompanham um cue (E-006 F3.2).
+  final int? semitons;
+  final int? bpm;
+
   bool get ehEstado => tipo == 'estado';
   bool get ehAck => tipo == 'ack';
   bool get ehFalta => tipo == 'falta';
+  bool get ehCue => tipo == 'cue';
+  bool get ehAckCue => tipo == 'ack_cue';
 
   String codificar() => jsonEncode(<String, Object?>{
     't': tipo,
@@ -95,6 +139,9 @@ class MensagemDeSessao {
     if (secao != null) 'secao': secao,
     if (pausado) 'pausado': true,
     if (contagem != null) 'contagem': contagem,
+    if (cue != null) 'cue': cue,
+    if (semitons != null) 'semitons': semitons,
+    if (bpm != null) 'bpm': bpm,
   });
 
   /// `null` para pacote ilegível ou de versão desconhecida — o seguidor ignora
@@ -127,6 +174,33 @@ class MensagemDeSessao {
           secao: json['secao'] as String?,
           pausado: json['pausado'] == true,
           contagem: contagem is int && contagem > 0 ? contagem : null,
+        );
+      }
+      if (tipo == 'cue') {
+        final cue = json['cue'];
+        if (cue is! String || cue.isEmpty) return null;
+        final tipoDeCue = TipoDeCue.porCodigo(cue);
+        if (tipoDeCue == null) return null;
+        final semitons = json['semitons'];
+        final bpm = json['bpm'];
+        if ((semitons != null && semitons is! int) ||
+            (bpm != null && bpm is! int)) {
+          return null;
+        }
+        return MensagemDeSessao.cue(
+          sessao: sessao,
+          device: device,
+          seq: seq,
+          tipo: tipoDeCue,
+          semitons: semitons as int?,
+          bpm: bpm as int?,
+        );
+      }
+      if (tipo == 'ack_cue') {
+        return MensagemDeSessao.ackCue(
+          sessao: sessao,
+          device: device,
+          seq: seq,
         );
       }
       if (tipo == 'ack') {
@@ -837,13 +911,22 @@ class PublicadorDeSessao extends ChangeNotifier {
   late final StreamSubscription<String> _assinatura;
   late final Timer _relogio;
   int _seq = 0;
+  int _cueSeq = 0;
   final Map<String, int> _acks = <String, int>{};
+  final Map<String, int> _acksCue = <String, int>{};
   final Map<String, ({int seq, String musica})> _faltas =
       <String, ({int seq, String musica})>{};
+  MensagemDeSessao? _ultimoCue;
 
   /// Quantos seguidores estão no **último** estado publicado, com a obra aberta.
   int get emSync => _acks.values.where((seq) => seq == _seq).length;
   int get seq => _seq;
+
+  /// O último cue disparado e quantos nós já responderam ACK a ele.
+  MensagemDeSessao? get ultimoCue => _ultimoCue;
+  int get cueSeq => _cueSeq;
+  int get emSyncCue =>
+      _acksCue.values.where((seq) => seq == _cueSeq).length;
 
   /// Quem avisou que **não tem** a obra que o líder está tocando agora (E-006
   /// F5.3c), em ordem alfabética. Vale o aviso do estado atual ou de até dois
@@ -860,6 +943,22 @@ class PublicadorDeSessao extends ChangeNotifier {
   }
 
   void _aoMudar() => publicar();
+
+  /// Dispara um cue de palco (E-006 F3.2) e zera o placar de ACK do cue novo.
+  void enviarCue(TipoDeCue tipo, {int? semitons, int? bpm}) {
+    _cueSeq += 1;
+    final mensagem = MensagemDeSessao.cue(
+      sessao: sessaoId,
+      device: device,
+      seq: _cueSeq,
+      tipo: tipo,
+      semitons: semitons,
+      bpm: bpm,
+    );
+    _ultimoCue = mensagem;
+    transporte.enviar(mensagem.codificar());
+    notifyListeners();
+  }
 
   void publicar() {
     final musica = sessao.musicaLocal;
@@ -881,7 +980,15 @@ class PublicadorDeSessao extends ChangeNotifier {
 
   void _aoReceber(String texto) {
     final mensagem = MensagemDeSessao.decodificar(texto);
-    if (mensagem == null || (!mensagem.ehAck && !mensagem.ehFalta)) return;
+    if (mensagem == null) return;
+    if (mensagem.ehAckCue) {
+      if (mensagem.sessao != sessaoId || mensagem.device == this.device) return;
+      if (mensagem.seq <= (_acksCue[mensagem.device] ?? -1)) return;
+      _acksCue[mensagem.device] = mensagem.seq;
+      notifyListeners();
+      return;
+    }
+    if (!mensagem.ehAck && !mensagem.ehFalta) return;
     if (mensagem.sessao != sessaoId) return;
     final device = mensagem.device;
     if (mensagem.ehFalta) {
@@ -944,10 +1051,14 @@ class SeguidorDeSessao extends ChangeNotifier {
   final bool Function(String musica)? possui;
 
   String? _faltaA;
+  MensagemDeSessao? _ultimoCue;
 
   /// A obra que o líder está tocando e **não está** neste aparelho; `null`
   /// quando a tem (ou ainda não chegou estado nenhum).
   String? get faltaA => _faltaA;
+
+  /// O último cue de palco recebido (E-006 F3.2); `null` sem cue ainda.
+  MensagemDeSessao? get ultimoCue => _ultimoCue;
   late final StreamSubscription<String> _assinatura;
   MensagemDeSessao? _ultima;
   int _ultimoSeq = -1;
@@ -970,7 +1081,22 @@ class SeguidorDeSessao extends ChangeNotifier {
 
   void _aoReceber(String texto) {
     final mensagem = MensagemDeSessao.decodificar(texto);
-    if (mensagem == null || !mensagem.ehEstado) return;
+    if (mensagem == null) return;
+    if (mensagem.ehCue) {
+      if (mensagem.device == device) return;
+      if (_sessaoId != null && mensagem.sessao != _sessaoId) return;
+      _ultimoCue = mensagem;
+      transporte.enviar(
+        MensagemDeSessao.ackCue(
+          sessao: mensagem.sessao,
+          device: device,
+          seq: mensagem.seq,
+        ).codificar(),
+      );
+      notifyListeners();
+      return;
+    }
+    if (!mensagem.ehEstado) return;
     if (mensagem.device == device) return; // não segue a si mesmo
     final entrada = _agora();
     final atual = _sessaoId;

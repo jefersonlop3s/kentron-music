@@ -1,5 +1,13 @@
 # Changelog
 
+## [feat] E-006 F3.2/F4.4: cues com ACK por nó e telemetria FOH com abstenção (2026-12-22)
+
+- **F3.2 — protocolo de cues:** `MensagemDeSessao.cue` (`cue`, `semitons`, `bpm` opcionais) e `ackCue` em `sessao_mesh.dart`, com os 7 cues de `cues_de_palco.dart`; `PublicadorDeSessao.enviarCue`/`emSyncCue`, `SeguidorDeSessao.ultimoCue`; o leitor ganhou o diálogo **Cue** e mostra o cue ativo com a contagem de ACK por nó. Falta a contagem regressiva por tempo (Master Clock/S2) e prova em aparelhos.
+- **F4.4 — telemetria FOH:** `foh_telemetria.dart` (`LinhaFoh`/`FohTelemetria`; `lufs == null` = abstenção explícita, mute e cenas); `MonitorDeProjecaoPage` mostra o cartão **Telemetria FOH** — sem medição diz que LUFS abstém; com linhas mostra LUFS ou «abstém» por linha. Falta a captura real de áudio no palco.
+- **Título de “você toca” pelo tipo da agenda:** `culto` → “Neste culto você toca…”, `ensaio` → “Neste ensaio você toca…”, `evento` → “Neste evento você toca…” (pt/en/es), como o dono decidiu.
+- **l10n:** 10 chaves de cue + 5 de telemetria + 2 de título nos três ARBs; `check_arb`/`verificar_l10n` verdes.
+- **Provas:** `sessao_mesh_test` (cue codifica/decodifica + ACK), novo `cues_na_leitura_test`, `monitor_de_projecao_page_test` (abstenção, LUFS, mute, cena), `evento_da_agenda_page_test`; `flutter test` 1191+ verdes e `flutter analyze` limpo.
+
 ## [feat] E-006 F1.1: leitor consome capo, BPM e compasso do evento (2026-12-22)
 
 - **Leitor (`SongReaderPage`):** recebe `caposDoEvento`/`bpmsDoEvento`/`compassosDoEvento` e mostra os valores declarados pelo evento no cabeçalho (o compasso do evento vence o da cifra; ausente = não mostra, sem inventar).
