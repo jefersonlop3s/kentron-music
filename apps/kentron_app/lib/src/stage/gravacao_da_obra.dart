@@ -40,6 +40,10 @@ Future<DadosDaObra> carregarDadosDaObra(String id) =>
     dadosDaObra(baseDir: bibliotecaDir(), id: id);
 
 /// Edita os dados da obra; o título de exibição é recomposto pelo núcleo.
+///
+/// Os campos de identidade da versão (idioma oficial, adaptador e obra
+/// original — E-006 F4.2 / E-007 A2) vão na segunda escrita, que preserva a
+/// cifra e a versão.
 Future<SongSummary> editarDadosDaObra(
   String id, {
   required String titulo,
@@ -48,16 +52,28 @@ Future<SongSummary> editarDadosDaObra(
   int? ano,
   int? faixa,
   String? tomPreferido,
-}) => editarObra(
-  baseDir: bibliotecaDir(),
-  id: id,
-  titulo: titulo,
-  artista: artista,
-  album: album,
-  ano: ano,
-  faixa: faixa,
-  tomPreferido: tomPreferido,
-);
+  String? idioma,
+  String? adaptador,
+  String? obraOriginal,
+}) async {
+  await editarObra(
+    baseDir: bibliotecaDir(),
+    id: id,
+    titulo: titulo,
+    artista: artista,
+    album: album,
+    ano: ano,
+    faixa: faixa,
+    tomPreferido: tomPreferido,
+  );
+  return definirCamposDaObra(
+    baseDir: bibliotecaDir(),
+    id: id,
+    idioma: idioma,
+    adaptador: adaptador,
+    obraOriginal: obraOriginal,
+  );
+}
 
 /// Escolhe o arquivo de áudio para relocalizar. Função de topo para os testes
 /// injetarem um dublê.

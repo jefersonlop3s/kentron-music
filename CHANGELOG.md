@@ -1,5 +1,14 @@
 # Changelog
 
+## [feat] E-007 A2 / F4.2: obra derivada com idioma oficial e decisão de projeção bilíngue sem tradução (2026-12-22)
+
+- **Decisão do dono (F4.2):** cada música entra com sua **letra oficial** e seu **idioma oficial**; o app **não traduz**; versão em outra língua é **nova obra** (`obra_original`/`adaptador`), coerente com ADR-0012/ADR-0025.
+- **Modelo e ponte:** `SongSummary`/`SongDetail` expõem `language` (lê `{language:}` e `{lang:}`); `DadosDaObra` expõe `idioma`, `adaptador` e `obra_original`; `definir_campos_da_obra` grava/limpa esses metadados sem criar revisão da cifra; bindings FRB 2.13.0 regenerados.
+- **Biblioteca (E-007 A2):** ação **Nova versão (outra língua)** no menu da obra: pede título, idioma oficial e adaptador, copia o ChordPro existente com `CifraEditavel`, grava `{language:}`, `{obra_original:}` e `{adaptador:}`, gera id único e abre o editor; a obra original não muda. O diálogo **Editar dados da obra** ganhou os campos de idioma, adaptador e obra original.
+- **l10n:** 9 chaves novas nos três ARBs; `check_arb` ok e `verificar_l10n` sem string hardcoded.
+- **Provas:** Rust `kentron_ffi` 273 verdes (1 ignorado), incluindo `campos_da_versao_guardam_idioma_adaptador_e_obra_original`; Dart `library_page_test` 11 verdes (nova versão copia harmonia, valida idioma, registra metadados e grava no id novo); `flutter analyze` limpo.
+- **Falta na F4.2:** a projeção bilíngue das duas obras oficiais (empilhado/alternado) com a janela de tempo do operador.
+
 ## [docs] Whisper cobre 80–83% da letra oficial; o "12 de 47" era do meu casamento (2026-12-22)
 
 - Medido na *Essência da Adoração*: texto do Whisper sobre mix e stem, modelo do app e completo, contra a letra da cifra: cobertura 0,80 / 0,81 (stem) / 0,83 (stem + completo); mix + completo caiu a 0,33 (caso isolado, não investigado). Adendo 4 do insight.

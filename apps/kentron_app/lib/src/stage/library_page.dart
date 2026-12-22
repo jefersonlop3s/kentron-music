@@ -11,6 +11,7 @@ import 'package:kentron_app/src/stage/audio_import_page.dart';
 import 'package:kentron_app/src/stage/aviso_da_cifra.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
 import 'package:kentron_app/src/stage/casar_lote_page.dart';
+import 'package:kentron_app/src/stage/cifra_editavel.dart';
 import 'package:kentron_app/src/stage/editor_de_cifra.dart';
 import 'package:kentron_app/src/stage/enviar_a_banda.dart';
 import 'package:kentron_app/src/stage/estado_da_cifra.dart';
@@ -100,6 +101,7 @@ class LibraryPage extends StatefulWidget {
     this.listarRevisoes = listarRevisoesDaCifra,
     this.gerarCifraDaGravacao = gerarCifraDaGravacaoDaObra,
     this.abrirEditor = abrirEditorDaCifra,
+    this.carregarCifra = carregarDaBiblioteca,
     this.lerAnotacao = lerAnotacaoDaObra,
     this.remover = removerDaBiblioteca,
     this.abrirImportarExport,
@@ -141,6 +143,11 @@ class LibraryPage extends StatefulWidget {
 
   /// Abre o editor nativo da cifra (ADR-0057); injetável no teste.
   final AbrirEditorDeCifra abrirEditor;
+
+  /// Lê o ChordPro de uma obra para copiar a harmonia numa obra derivada
+  /// (E-007 A2); injetável no teste.
+  final Future<String> Function({required String baseDir, required String id})
+  carregarCifra;
 
   /// Lê a anotação pessoal da obra (ADR-0060): decide se a remoção avisa que ela
   /// vai junto. Injetável no teste.
@@ -428,6 +435,134 @@ class _LibraryPageState extends State<LibraryPage> {
     }
   }
 
+  /// Cria uma **obra derivada** (E-007 A2 / E-006 F4.2): nova obra com a
+  /// harmonia copiada da existente, título e idioma oficiais próprios e o
+  /// vínculo `obra_original`/`adaptador`. A original não é tocada; a letra da
+  /// nova versão é editada no editor antes de salvar.
+  Future<void> _criarVersaoDerivada(SongSummary obra) async {
+    final l10n = CoreL10n.of(context);
+    final mensageiro = ScaffoldMessenger.of(context);
+    final titulo = TextEditingController();
+    final idioma = TextEditingController();
+    final adaptador = TextEditingController();
+    String? erro;
+    final confirmado = await showDialog<bool>(
+      context: context,
+      builder: (dialogo) => StatefulBuilder(
+        builder: (contexto, setDialogo) => AlertDialog(
+          title: Text(l10n.obraNovaVersaoTitulo),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(l10n.obraNovaVersaoAjuda),
+                const SizedBox(height: 12),
+                TextField(
+                  key: const Key('derivada-titulo'),
+                  controller: titulo,
+                  autofocus: true,
+                  decoration: InputDecoration(labelText: l10n.obraTitulo),
+                ),
+                TextField(
+                  key: const Key('derivada-idioma'),
+                  controller: idioma,
+                  decoration: InputDecoration(
+                    labelText: l10n.obraCampoIdioma,
+                    hintText: l10n.obraIdiomaDica,
+                  ),
+                ),
+                TextField(
+                  key: const Key('derivada-adaptador'),
+                  controller: adaptador,
+                  decoration: InputDecoration(
+                    labelText: l10n.obraCampoAdaptador,
+                  ),
+                ),
+                if (erro != null) ...<Widget>[
+                  const SizedBox(height: 8),
+                  Text(
+                    erro!,
+                    style: TextStyle(
+                      color: Theme.of(contexto).colorScheme.error,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(dialogo).pop(false),
+              child: Text(l10n.acaoCancelar),
+            ),
+            FilledButton(
+              key: const Key('derivada-criar'),
+              onPressed: () {
+                if (titulo.text.trim().isEmpty || idioma.text.trim().isEmpty) {
+                  setDialogo(
+                    () => erro = l10n.obraNovaVersaoIdiomaObrigatorio,
+                  );
+                  return;
+                }
+                Navigator.of(dialogo).pop(true);
+              },
+              child: Text(l10n.obraNovaVersaoCriar),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (confirmado != true || !mounted) return;
+    final base = bibliotecaDir();
+    final novoId = idUnicoDeCifra(
+      slugDeCifra(titulo.text.trim()),
+      _todas.map((SongSummary o) => o.id),
+    );
+    final String fonte;
+    try {
+      fonte = await widget.carregarCifra(baseDir: base, id: obra.id);
+    } on Object catch (e) {
+      if (!mounted) return;
+      mensageiro.showSnackBar(SnackBar(content: Text('$e')));
+      return;
+    }
+    if (!mounted) return;
+    final modelo = CifraEditavel.parse(fonte);
+    modelo.metadata['title'] = titulo.text.trim();
+    modelo.metadata['language'] = idioma.text.trim();
+    if (obra.id.isNotEmpty) {
+      modelo.metadata['obra_original'] = obra.id;
+    }
+    final quem = adaptador.text.trim();
+    if (quem.isEmpty) {
+      modelo.metadata.remove('adaptador');
+    } else {
+      modelo.metadata['adaptador'] = quem;
+    }
+    final textoInicial = modelo.paraChordPro();
+    final editada = await widget.abrirEditor(
+      context,
+      id: novoId,
+      titulo: titulo.text.trim(),
+      textoInicial: textoInicial,
+      salvar: (chordpro) => widget.salvarCifra(
+        baseDir: base,
+        id: novoId,
+        chordpro: chordpro,
+        origem: OrigemDaCifra.digitada,
+      ),
+    );
+    if (!mounted) return;
+    await _recarregar();
+    if (!mounted) return;
+    if (editada != null) {
+      mensageiro.showSnackBar(
+        SnackBar(content: Text(l10n.obraNovaVersaoSalva)),
+      );
+    }
+  }
+
   /// Gera a cifra de uma obra que só tem gravação, usando a análise já salva
   /// (chave = hash da entrada). É o caminho para as obras importadas **antes** de
   /// o import passar a salvar a notação.
@@ -509,6 +644,9 @@ class _LibraryPageState extends State<LibraryPage> {
     }
     if (!mounted) return;
     final tomPreferido = TextEditingController(text: dados.tomPreferido ?? '');
+    final idioma = TextEditingController(text: dados.idioma ?? '');
+    final adaptador = TextEditingController(text: dados.adaptador ?? '');
+    final obraOriginal = TextEditingController(text: dados.obraOriginal ?? '');
     final salvar = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -543,6 +681,26 @@ class _LibraryPageState extends State<LibraryPage> {
               controller: tomPreferido,
               decoration: InputDecoration(
                 labelText: l10n.obraCampoTomPreferido,
+              ),
+            ),
+            TextField(
+              key: const Key('obra-campo-idioma'),
+              controller: idioma,
+              decoration: InputDecoration(
+                labelText: l10n.obraCampoIdioma,
+                hintText: l10n.obraIdiomaDica,
+              ),
+            ),
+            TextField(
+              key: const Key('obra-campo-adaptador'),
+              controller: adaptador,
+              decoration: InputDecoration(labelText: l10n.obraCampoAdaptador),
+            ),
+            TextField(
+              key: const Key('obra-campo-obra-original'),
+              controller: obraOriginal,
+              decoration: InputDecoration(
+                labelText: l10n.obraCampoObraOriginal,
               ),
             ),
           ],
@@ -587,6 +745,13 @@ class _LibraryPageState extends State<LibraryPage> {
         tomPreferido: tomPreferido.text.trim().isEmpty
             ? null
             : tomPreferido.text.trim(),
+        idioma: idioma.text.trim().isEmpty ? null : idioma.text.trim(),
+        adaptador: adaptador.text.trim().isEmpty
+            ? null
+            : adaptador.text.trim(),
+        obraOriginal: obraOriginal.text.trim().isEmpty
+            ? null
+            : obraOriginal.text.trim(),
       );
       await _recarregar();
       if (!mounted) return;
@@ -1058,6 +1223,8 @@ class _LibraryPageState extends State<LibraryPage> {
         _abrirHistorico(musica);
       case 'editar':
         _editarCifra(musica);
+      case 'derivada':
+        _criarVersaoDerivada(musica);
       case 'renomear':
         _editarDados(musica);
       case 'relocalizar':
@@ -1112,6 +1279,14 @@ class _LibraryPageState extends State<LibraryPage> {
             child: ListTile(
               leading: const Icon(Icons.edit_note),
               title: Text(l10n.cifraEditar),
+            ),
+          ),
+        if (musica.sections > 0)
+          PopupMenuItem<String>(
+            value: 'derivada',
+            child: ListTile(
+              leading: const Icon(Icons.translate),
+              title: Text(l10n.obraNovaVersao),
             ),
           ),
         if (musica.sections > 0)

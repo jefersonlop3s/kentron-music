@@ -1,5 +1,15 @@
 # Conclusões · Kentron Music Hub
 
+## E-007 A2 (parte) / E-006 F4.2 — obra derivada e idioma oficial; decisão de não traduzir (2026-12-22)
+
+**Decisão do dono (F4.2):** *"Cada música entra com sua letra oficial, sua linguagem oficial .. se não temos no nosso repertório, não vamos traduzir. Se existir versão de canções em outra linguagem, isso é nova obra conforme já notamos no início do projeto."* Registrada na E-006 F4.2 e coerente com ADR-0012/ADR-0025.
+
+**Entregue (E-007 A2, parte local).** `SongSummary`/`SongDetail` expõem `language` (lê `{language:}` e `{lang:}`); `DadosDaObra` expõe `idioma`, `adaptador` e `obra_original`; `definir_campos_da_obra` grava/limpa esses metadados sem virar revisão da cifra. A Biblioteca ganhou **Nova versão (outra língua)**: pede título, idioma oficial e adaptador, copia o ChordPro da obra existente, grava os metadados de derivação, gera id único e abre o editor; a obra original não é tocada. O diálogo de dados da obra edita os três campos.
+
+**Provas.** Rust `kentron_ffi` 273 verdes (1 ignorado), incluindo `campos_da_versao_guardam_idioma_adaptador_e_obra_original`; Dart `library_page_test` 11 verdes (validação de idioma, texto copiado, metadados, id novo); `flutter analyze` limpo; 9 chaves l10n nos três ARBs.
+
+**Falta.** A projeção bilíngue em si (mostrar as duas obras oficiais, empilhado/alternado, com a janela de tempo do operador) — sem traduzir; e o restante da E-007 A1/A2/B1.
+
 ## S2/F3.1 — portão de deriva testado nos CSVs reais (2026-12-22)
 
 **Status:** 🟡 **hipótese parcialmente refutada; S2 segue esperando as redes do ensaio.** Nenhum default mudou.

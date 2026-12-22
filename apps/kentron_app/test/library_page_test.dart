@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kentron_app/main.dart';
 import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
+import 'package:kentron_app/src/rust/revisoes.dart';
+import 'package:kentron_app/src/stage/editor_de_cifra.dart';
 import 'package:kentron_app/src/stage/library_page.dart';
 import 'package:kentron_app/src/stage/song_reader_page.dart';
 import 'package:material_ui/material_ui.dart';
@@ -192,5 +194,112 @@ void main() {
     await tester.tap(find.text('Importar planilha (.xlsx)'));
     await tester.pumpAndSettle();
     expect(find.text('importar export fake'), findsOneWidget);
+  });
+
+  testWidgets('nova versão copia a harmonia e registra idioma, adaptador e obra original', (
+    tester,
+  ) async {
+    const obra = SongSummary(
+      id: 'santo',
+      title: 'Santo',
+      titulo: 'Santo',
+      key: 'C',
+      sections: 1,
+      chords: <String>['C'],
+      temGravacao: false,
+      core: 'falso',
+    );
+    const fonte =
+        '{title: Santo}\n{language: pt-BR}\n\n[Verse]\n[C]Santo, santo\n';
+    String? idEditor;
+    String? tituloEditor;
+    String? textoEditor;
+    String? salvoId;
+    String? salvoTexto;
+    ResultadoDaCifra resultado(String id, String titulo) => ResultadoDaCifra(
+      resumo: SongSummary(
+        id: id,
+        title: titulo,
+        titulo: titulo,
+        sections: 1,
+        chords: const <String>['C'],
+        temGravacao: false,
+        core: 'falso',
+      ),
+      efeito: EfeitoDaGravacao.criada,
+      emUso: true,
+      tinhaCifra: false,
+    );
+
+    await tester.pumpWidget(
+      KentronApp(
+        locale: const Locale('pt'),
+        home: LibraryPage(
+          listar: ({required String baseDir}) async => const <SongSummary>[obra],
+          carregarCifra: ({required String baseDir, required String id}) async =>
+              fonte,
+          abrirEditor:
+              (
+                BuildContext context, {
+                required String id,
+                required String titulo,
+                String? textoInicial,
+                Future<ResultadoDaCifra> Function(String chordpro)? salvar,
+              }) async {
+                idEditor = id;
+                tituloEditor = titulo;
+                textoEditor = textoInicial;
+                await salvar!(textoInicial!);
+                return CifraEditada(
+                  resultado: resultado(id, titulo),
+                  texto: textoInicial,
+                );
+              },
+          salvarCifra:
+              ({
+                required String baseDir,
+                required String id,
+                required String chordpro,
+                OrigemDaCifra? origem,
+              }) async {
+                salvoId = id;
+                salvoTexto = chordpro;
+                return resultado(id, 'Holy');
+              },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Ações'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Nova versão (outra língua)'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nova versão a partir da obra'), findsOneWidget);
+
+    await tester.enterText(find.byKey(const Key('derivada-titulo')), 'Holy');
+    await tester.tap(find.byKey(const Key('derivada-criar')));
+    await tester.pumpAndSettle();
+    expect(find.text('Informe o idioma oficial da letra.'), findsOneWidget);
+    expect(idEditor, isNull, reason: 'sem idioma não cria');
+
+    await tester.enterText(find.byKey(const Key('derivada-idioma')), 'en');
+    await tester.enterText(
+      find.byKey(const Key('derivada-adaptador')),
+      'Fulano',
+    );
+    await tester.tap(find.byKey(const Key('derivada-criar')));
+    await tester.pumpAndSettle();
+
+    expect(idEditor, 'holy');
+    expect(tituloEditor, 'Holy');
+    expect(textoEditor, contains('{title: Holy}'));
+    expect(textoEditor, contains('{language: en}'));
+    expect(textoEditor, contains('{obra_original: santo}'));
+    expect(textoEditor, contains('{adaptador: Fulano}'));
+    expect(textoEditor, contains('[C]Santo, santo'));
+    expect(salvoId, 'holy');
+    expect(salvoTexto, textoEditor);
+    expect(find.text('Nova versão salva'), findsOneWidget);
   });
 }

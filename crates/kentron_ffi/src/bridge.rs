@@ -801,6 +801,9 @@ pub struct SongSummary {
     /// `Some("em_revisao")` = o músico avançou sem confirmar a cifra; a
     /// biblioteca e a banda mostram "Cifra em revisão". `None` = sem marca.
     pub cifra_estado: Option<String>,
+    /// O idioma oficial da letra (`{language: ...}` ou `{lang: ...}`), quando
+    /// declarado (E-006 F4.2). Ausente = não declarado, nunca presumido.
+    pub language: Option<String>,
     /// Qual núcleo respondeu, no formato `notation_bundle <versão>`: a tela usa
     /// isto para provar que a resposta atravessou a ponte.
     pub core: String,
@@ -861,6 +864,9 @@ pub struct SongDetail {
     pub artist: Option<String>,
     /// Compasso (`{time: ...}`), quando declarado.
     pub time: Option<String>,
+    /// O idioma oficial da letra (`{language: ...}` ou `{lang: ...}`), quando
+    /// declarado (E-006 F4.2). Ausente = não declarado.
+    pub language: Option<String>,
     /// As seções, na ordem do arquivo.
     pub sections: Vec<SongSection>,
     /// Qual núcleo respondeu, no formato `kentron_ffi <versão>`.
@@ -1563,6 +1569,12 @@ pub struct DadosDaObra {
     pub faixa: Option<u16>,
     /// A tonalidade preferida do músico (`{preferred_key:}`).
     pub tom_preferido: Option<String>,
+    /// O idioma oficial da letra (`{language:}` / `{lang:}`), quando declarado.
+    pub idioma: Option<String>,
+    /// Quem adaptou/traduziu esta versão (`{adaptador:}`), quando declarado.
+    pub adaptador: Option<String>,
+    /// Obra de origem (`{obra_original:}`), quando esta é derivada.
+    pub obra_original: Option<String>,
 }
 
 /// Lê os dados editáveis da obra — sem compor título nem normalizar caixa: é o
@@ -1591,7 +1603,60 @@ pub fn dados_da_obra(base_dir: String, id: String) -> Result<DadosDaObra, String
             .get("track")
             .and_then(|t| t.trim().parse::<u16>().ok()),
         tom_preferido: song.metadata.get("preferred_key").cloned(),
+        idioma: song
+            .metadata
+            .get("language")
+            .or_else(|| song.metadata.get("lang"))
+            .cloned(),
+        adaptador: song.metadata.get("adaptador").cloned(),
+        obra_original: song.metadata.get("obra_original").cloned(),
     })
+}
+
+/// Declara (ou remove, com `None`/vazio) os campos de **identidade da versão**:
+/// idioma oficial da letra, adaptador/tradutor e obra de origem (E-006 F4.2 /
+/// E-007 A2). A cifra e a versão (gravação, partitura) ficam intactas; é a
+/// mesma regra de [`editar_obra`] sem virar revisão da cifra.
+///
+/// # Errors
+///
+/// Devolve erro quando o `id` não serve de nome de arquivo, a obra não existe ou
+/// o bundle/índice não pode ser gravado.
+pub fn definir_campos_da_obra(
+    base_dir: String,
+    id: String,
+    idioma: Option<String>,
+    adaptador: Option<String>,
+    obra_original: Option<String>,
+) -> Result<SongSummary, String> {
+    let id = id_de_arquivo(&id)?;
+    let path: &std::path::Path = base_dir.as_ref();
+    let dir = path.join(&id);
+    let bundle = notation_bundle::bundle_store::load_bundle(&dir)
+        .map_err(|erro| format!("erro ao carregar a obra {id}: {erro}"))?;
+    let mut song = bundle.song().clone();
+    for (chave, valor) in [
+        ("language", idioma.as_deref()),
+        ("adaptador", adaptador.as_deref()),
+        ("obra_original", obra_original.as_deref()),
+    ] {
+        match valor.map(str::trim).filter(|v| !v.is_empty()) {
+            Some(valor) => {
+                song.metadata.insert(chave.to_owned(), valor.to_owned());
+                if chave == "language" {
+                    song.metadata.remove("lang");
+                }
+            }
+            None => {
+                song.metadata.remove(chave);
+            }
+        }
+    }
+    let bundle = bundle
+        .com_song(song)
+        .map_err(|erro| format!("bundle inválido: {erro}"))?;
+    persistir(path, &id, &bundle, &format!("erro ao salvar a obra {id}"))?;
+    Ok(summary_do_bundle(&bundle))
 }
 
 /// Edita os **dados da obra** (título da música, artista, álbum, ano) e mantém a
@@ -4558,6 +4623,11 @@ fn summary_da_obra(id: &str, song: &Song) -> SongSummary {
             .and_then(|t| t.trim().parse::<f32>().ok()),
         tom_preferido: song.metadata.get("preferred_key").cloned(),
         cifra_estado: song.metadata.get("cifra_estado").cloned(),
+        language: song
+            .metadata
+            .get("language")
+            .or_else(|| song.metadata.get("lang"))
+            .cloned(),
         core: format!("{} {}", env!("CARGO_PKG_NAME"), env!("CARGO_PKG_VERSION")),
     }
 }
@@ -4611,6 +4681,11 @@ fn detail(song: &Song) -> SongDetail {
         key: song.metadata.get("key").cloned(),
         artist: song.metadata.get("artist").cloned(),
         time: song.metadata.get("time").cloned(),
+        language: song
+            .metadata
+            .get("language")
+            .or_else(|| song.metadata.get("lang"))
+            .cloned(),
         sections: song
             .sections
             .iter()
@@ -6437,6 +6512,49 @@ mod tests {
             caixa_de_titulo("(cd uma nova história)"),
             "(Cd Uma Nova História)"
         );
+    }
+
+    #[test]
+    fn campos_da_versao_guardam_idioma_adaptador_e_obra_original() {
+        let scratch = Scratch::new("campos-da-versao");
+        biblioteca(scratch.path());
+        let base = scratch.base_dir();
+        let salvo = salvar_na_biblioteca(
+            base.clone(),
+            "santo-pt".to_owned(),
+            "{title: Santo}\n{language: pt-BR}\n\n[Verse]\n[C]Santo\n".to_owned(),
+            None,
+        )
+        .expect("salvar")
+        .resumo;
+        assert_eq!(salvo.language.as_deref(), Some("pt-BR"));
+
+        let editado = definir_campos_da_obra(
+            base.clone(),
+            salvo.id.clone(),
+            Some("en".to_owned()),
+            Some("Fulano".to_owned()),
+            Some("santo-pt".to_owned()),
+        )
+        .expect("definir campos");
+        assert_eq!(editado.language.as_deref(), Some("en"));
+
+        let dados = dados_da_obra(base.clone(), salvo.id.clone()).expect("dados");
+        assert_eq!(dados.idioma.as_deref(), Some("en"));
+        assert_eq!(dados.adaptador.as_deref(), Some("Fulano"));
+        assert_eq!(dados.obra_original.as_deref(), Some("santo-pt"));
+
+        let lido = carregar_da_biblioteca(base.clone(), salvo.id.clone()).expect("ler");
+        assert!(lido.contains("{language: en}"), "{lido}");
+        assert!(lido.contains("{adaptador: Fulano}"), "{lido}");
+        assert!(lido.contains("{obra_original: santo-pt}"), "{lido}");
+
+        let limpo =
+            definir_campos_da_obra(base.clone(), salvo.id, None, None, None).expect("limpar");
+        assert_eq!(limpo.language, None);
+        let lido = carregar_da_biblioteca(base, "santo-pt".to_owned()).expect("reler");
+        assert!(!lido.contains("{language:"), "{lido}");
+        assert!(!lido.contains("{adaptador:"), "{lido}");
     }
 
     #[test]

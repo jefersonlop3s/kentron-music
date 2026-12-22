@@ -322,6 +322,29 @@ Future<DadosDaObra> dadosDaObra({
   required String id,
 }) => RustLib.instance.api.crateBridgeDadosDaObra(baseDir: baseDir, id: id);
 
+/// Declara (ou remove, com `None`/vazio) os campos de **identidade da versão**:
+/// idioma oficial da letra, adaptador/tradutor e obra de origem (E-006 F4.2 /
+/// E-007 A2). A cifra e a versão (gravação, partitura) ficam intactas; é a
+/// mesma regra de [`editar_obra`] sem virar revisão da cifra.
+///
+/// # Errors
+///
+/// Devolve erro quando o `id` não serve de nome de arquivo, a obra não existe ou
+/// o bundle/índice não pode ser gravado.
+Future<SongSummary> definirCamposDaObra({
+  required String baseDir,
+  required String id,
+  String? idioma,
+  String? adaptador,
+  String? obraOriginal,
+}) => RustLib.instance.api.crateBridgeDefinirCamposDaObra(
+  baseDir: baseDir,
+  id: id,
+  idioma: idioma,
+  adaptador: adaptador,
+  obraOriginal: obraOriginal,
+);
+
 /// Edita os **dados da obra** (título da música, artista, álbum, ano) e mantém a
 /// versão (gravação, tom) intacta.
 ///
@@ -1772,6 +1795,15 @@ class DadosDaObra {
   /// A tonalidade preferida do músico (`{preferred_key:}`).
   final String? tomPreferido;
 
+  /// O idioma oficial da letra (`{language:}` / `{lang:}`), quando declarado.
+  final String? idioma;
+
+  /// Quem adaptou/traduziu esta versão (`{adaptador:}`), quando declarado.
+  final String? adaptador;
+
+  /// Obra de origem (`{obra_original:}`), quando esta é derivada.
+  final String? obraOriginal;
+
   const DadosDaObra({
     required this.titulo,
     this.artista,
@@ -1779,6 +1811,9 @@ class DadosDaObra {
     this.ano,
     this.faixa,
     this.tomPreferido,
+    this.idioma,
+    this.adaptador,
+    this.obraOriginal,
   });
 
   @override
@@ -1788,7 +1823,10 @@ class DadosDaObra {
       album.hashCode ^
       ano.hashCode ^
       faixa.hashCode ^
-      tomPreferido.hashCode;
+      tomPreferido.hashCode ^
+      idioma.hashCode ^
+      adaptador.hashCode ^
+      obraOriginal.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1800,7 +1838,10 @@ class DadosDaObra {
           album == other.album &&
           ano == other.ano &&
           faixa == other.faixa &&
-          tomPreferido == other.tomPreferido;
+          tomPreferido == other.tomPreferido &&
+          idioma == other.idioma &&
+          adaptador == other.adaptador &&
+          obraOriginal == other.obraOriginal;
 }
 
 /// A dinâmica global (EBU R128).
@@ -3783,6 +3824,10 @@ class SongDetail {
   /// Compasso (`{time: ...}`), quando declarado.
   final String? time;
 
+  /// O idioma oficial da letra (`{language: ...}` ou `{lang: ...}`), quando
+  /// declarado (E-006 F4.2). Ausente = não declarado.
+  final String? language;
+
   /// As seções, na ordem do arquivo.
   final List<SongSection> sections;
 
@@ -3794,6 +3839,7 @@ class SongDetail {
     this.key,
     this.artist,
     this.time,
+    this.language,
     required this.sections,
     required this.core,
   });
@@ -3804,6 +3850,7 @@ class SongDetail {
       key.hashCode ^
       artist.hashCode ^
       time.hashCode ^
+      language.hashCode ^
       sections.hashCode ^
       core.hashCode;
 
@@ -3816,6 +3863,7 @@ class SongDetail {
           key == other.key &&
           artist == other.artist &&
           time == other.time &&
+          language == other.language &&
           sections == other.sections &&
           core == other.core;
 }
@@ -3926,6 +3974,10 @@ class SongSummary {
   /// biblioteca e a banda mostram "Cifra em revisão". `None` = sem marca.
   final String? cifraEstado;
 
+  /// O idioma oficial da letra (`{language: ...}` ou `{lang: ...}`), quando
+  /// declarado (E-006 F4.2). Ausente = não declarado, nunca presumido.
+  final String? language;
+
   /// Qual núcleo respondeu, no formato `notation_bundle <versão>`: a tela usa
   /// isto para provar que a resposta atravessou a ponte.
   final String core;
@@ -3948,6 +4000,7 @@ class SongSummary {
     this.bpm,
     this.tomPreferido,
     this.cifraEstado,
+    this.language,
     required this.core,
   });
 
@@ -3970,6 +4023,7 @@ class SongSummary {
       bpm.hashCode ^
       tomPreferido.hashCode ^
       cifraEstado.hashCode ^
+      language.hashCode ^
       core.hashCode;
 
   @override
@@ -3994,6 +4048,7 @@ class SongSummary {
           bpm == other.bpm &&
           tomPreferido == other.tomPreferido &&
           cifraEstado == other.cifraEstado &&
+          language == other.language &&
           core == other.core;
 }
 
