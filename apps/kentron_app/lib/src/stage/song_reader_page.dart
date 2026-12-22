@@ -16,6 +16,7 @@ import 'package:kentron_app/src/stage/cifras_sincronizadas.dart'
 import 'package:kentron_app/src/stage/enviar_a_banda.dart';
 import 'package:kentron_app/src/stage/links_de_audio.dart';
 import 'package:kentron_app/src/stage/projection_link.dart';
+import 'package:kentron_app/src/stage/monitor_de_projecao_page.dart';
 import 'package:kentron_app/src/stage/projection_page.dart';
 import 'package:kentron_app/src/stage/sessao_de_palco.dart';
 import 'package:kentron_app/src/stage/sessao_mesh.dart';
@@ -912,6 +913,21 @@ class _SongReaderPageState extends State<SongReaderPage> {
                     ),
               icon: const Icon(Icons.send_outlined),
             ),
+          IconButton(
+            key: const Key('leitura-monitor-projecao'),
+            tooltip: l10n.fohMonitor,
+            onPressed: _cifra == null
+                ? null
+                : () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => MonitorDeProjecaoPage(
+                        song: _cifra!,
+                        sessao: widget.sessao,
+                      ),
+                    ),
+                  ),
+            icon: const Icon(Icons.monitor_outlined),
+          ),
           IconButton(
             tooltip: l10n.stageProject,
             onPressed: _cifra == null ? null : _abrirProjecao,

@@ -1,5 +1,12 @@
 # Changelog
 
+## [feat] E-006 F4.1: monitor de projeção local no app (2026-12-21)
+
+- **Monitor de projeção** (`MonitorDeProjecaoPage`, E-006 F4.1): aberto pelo leitor (ícone de monitor), mostra as três saídas — **telão principal**, **lower-third** e **stage return** — lendo as seções da cifra (anterior/próxima), o estado da `SessaoDePalco` (sincronizado/livre/pausado e contagem) e os estados explícitos de **blackout** e **clear**; sem inventar letra (seção sem texto fica vazia) e sem socket/OBS. A projeção por URL (ADR-0015) segue intacta.
+- **l10n:** 5 chaves novas nos três ARBs (`fohStageReturn`, `fohMonitorSessao`, `fohMonitorSemSessao`, `fohMainScreenDetail`, `fohLowerThirdDetail`); `check_arb` ok e `verificar_l10n` sem string hardcoded.
+- **Provas:** `monitor_de_projecao_page_test.dart` (4 testes: três saídas + navegação de seção + blackout/clear; pausa e contagem da sessão; sem sessão; leitor abre o monitor), `flutter analyze` limpo.
+- **Limite:** a seção é controlada no monitor — o protocolo da sessão ainda não leva `secao` (F5.5); a prova visual com o operador fica para o ensaio.
+
 ## [feat] E-009 H2/H1: `Am` × A pela melodia, inversão na cifra e medição da abstenção do baixo (2026-12-21)
 
 - **H2 — `Am` × A maior:** `chords::com_a_melodia` passou a resolver a terça já decidida pelo croma quando a melodia canta o lado oposto com a fração mínima medida (`Maior ↔ Menor`, `Sete ↔ MenorSete`, `Nona ↔ MenorNona`), mantendo o modo do croma sem terça na melodia; testes sintéticos nos dois sentidos e prova negativa.

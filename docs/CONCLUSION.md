@@ -1,5 +1,15 @@
 # Conclusões · Kentron Music Hub
 
+## E-006 F4.1 — monitor de projeção local (2026-12-21)
+
+**Status:** 🟢 **entregue localmente** (F4.1); F4.2/F4.4 e F3 seguem abertos.
+
+**Entregue.** `MonitorDeProjecaoPage`, aberto pelo leitor pelo ícone de monitor (`leitura-monitor-projecao`), mostra as três saídas do palco — **telão principal**, **lower-third** e **stage return** — lendo as seções da cifra (navegação anterior/próxima), o estado da `SessaoDePalco` (sincronizado/livre/pausado e contagem regressiva) e os estados explícitos de **blackout** e **clear**. Seção sem texto fica vazia; sem sessão, o monitor diz que não há palco em vez de inventar estado. A projeção por URL (ADR-0015) segue intacta.
+
+**Provas.** 4 testes de tela (`monitor_de_projecao_page_test.dart`: as três saídas, troca de seção, blackout/clear; pausa e contagem; sem sessão; abertura pelo leitor), `flutter analyze` limpo, `check_arb` ok, `verificar_l10n` sem string hardcoded (5 chaves novas nos três ARBs).
+
+**Limite.** A seção é controlada no monitor — o protocolo da sessão ainda não leva `secao` (F5.5); a prova visual com o operador fica para o ensaio. Próximo na fila da E-006: F4.2 (bilíngue com janela do operador), F3.2/F3.3 (cues/regência na UI) e F4.4 (telemetria FOH, depende de áudio real).
+
 ## E-009 H2/H1 (parte local): `Am` × A pela melodia, inversão na cifra e medição da abstenção do baixo (2026-12-21)
 
 **Status:** 🟡 **entregue em parte; H1 e o restante de H2 seguem abertos.** Pedido do dono: *"Prossiga com E-009 H2/H1 agora e após com E-006"*.
