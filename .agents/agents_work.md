@@ -27,6 +27,15 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### agente/gap-transcricao — GAP: a transcrição inventa créditos e perde voz (causa medida) + plano e correção
+- **Início**: 2026-12-22 04:52 (UTC) · **Última atualização**: 2026-12-22 04:52 (UTC)
+- **Repositórios**: app-music
+- **Branches**: `claude/gap-transcricao` · **Worktrees**: `.claude/worktrees/gap-transcricao`
+- **Demanda**: dono (2026-12-22): "corrigir na raiz… não admitir alucinação de créditos nem voz perdida". Medido: o Whisper emite "A CIDADE NO BRASIL"/"Legenda por…" e, quando isso ocorre numa janela com voz, **a janela inteira some** (Continuar, stem, 94,8–124,8 s: 30 s de canto viraram 4 palavras); re-transcrever só a janela recupera. Plano em `docs/gaps/`; correção no filtro e no reparo por janela; comparação de modelos e de idioma em andamento.
+- **Paths sob edição**: `apps/kentron_app/lib/src/stage/transcricao_experimental.dart` e `test/transcricao_experimental_test.dart`, `docs/gaps/`, `docs/insights/`, PENDING/CHANGELOG. Não toco em `crates/`.
+- **Status**: em andamento
+- **PRs**: —
+
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-20 02:10 (UTC)
 - **Repositórios**: app-music (`main` local) · **Branches**: `opencode/e2e-banda-5` · **Worktrees**: nenhum
