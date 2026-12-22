@@ -169,15 +169,20 @@ def publicar(args: argparse.Namespace, token: str) -> str:
     if not edit_id:
         raise ErroPlay(f"Google Play não devolveu edit id: {edit!r}")
     try:
-        print(f"→ edit {edit_id}: enviando AAB ({aab.stat().st_size} bytes)...", flush=True)
-        version_code = _enviar_aab(base, token, args.package, edit_id, aab)
-        print(f"→ versionCode {version_code}; lendo faixa {args.track}...", flush=True)
         atual = _requisitar(
             "GET",
             _url_edit(base, args.package, edit_id, f"/tracks/{urllib.parse.quote(args.track, safe='')}"),
             token,
             permitir_404=True,
         )
+        resumo = [
+            {"status": r.get("status"), "versionCodes": r.get("versionCodes")}
+            for r in ((atual or {}).get("releases") or [])
+        ]
+        print(f"→ faixa {args.track}: releases existentes antes do upload: {resumo}", flush=True)
+        print(f"→ edit {edit_id}: enviando AAB ({aab.stat().st_size} bytes)...", flush=True)
+        version_code = _enviar_aab(base, token, args.package, edit_id, aab)
+        print(f"→ versionCode {version_code}; montando releases...", flush=True)
         releases = montar_releases(atual, version_code, args.status, args.notes, args.language)
         _requisitar(
             "PUT",
