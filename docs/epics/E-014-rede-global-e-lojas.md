@@ -15,7 +15,7 @@
 
 | Fase | Entrega | Dependência | Estado |
 |---|---|---|---|
-| **P1 · Pipeline de release manual** | `.github/workflows/release.yml`: `workflow_dispatch` (tag + platforms), validação de tag ancestral da `main` e de versão nos três manifestos, matriz estrita `all,android,ios,macos,windows,linux`, runners GitHub-hosted, build/empacotamento das cinco plataformas, rascunho de Release com manifesto e `.sha256`; `scripts/release/{matriz,versao}.py`; `apps/kentron_app/linux/`; ADR-0064 | decisão do dono (2026-12-22) | **entregue localmente em 2026-12-22** — ver [CONCLUSION](../CONCLUSION.md); primeiro dispatch real depende de push/tag |
+| **P1 · Pipeline de release manual** | `.github/workflows/release.yml`: `workflow_dispatch` (tag + platforms), validação de tag ancestral da `main` e de versão nos três manifestos, matriz estrita `all,android,ios,macos,windows,linux`, runners GitHub-hosted, build/empacotamento das cinco plataformas, rascunho de Release com manifesto e `.sha256`; `scripts/release/{matriz,versao}.py`; `apps/kentron_app/linux/`; ADR-0064 | decisão do dono (2026-12-22) | **entregue e validado no GitHub Actions em 2026-12-22** — tag `v0.1.0-alpha.1` (`ef92e70f`), rascunho com 5 artefatos + 5 `.sha256` conferidos (runs `51067581940`, `51071257941`, `51074706348`, `51077764089`); correções de runner limpo em `acab1226`/`ef92e70f`/`8fb547aa`; ver [CONCLUSION](../CONCLUSION.md) |
 | **P2 · Assinatura e notarização** | Android upload key/Play App Signing via secrets; Apple Developer + provisioning/notarização (iOS/macOS); Authenticode Windows; remover avisos de build não assinado das notas | cofre/chaves e contas do dono (keystore Android já existe fora do repo; decisão de certificados Apple/Windows) | aberto (gate do dono / E-011) |
 | **P3 · Publicação nas lojas** | Google Play Console (AAB/upload), App Store/TestFlight, F-Droid/Flatpak e instaladores desktop; dossiê de privacidade/criptografia e termo de aceite | P2 + E-011 (termo, privacidade, revisão nativa) + E-006 F5.15 | aberto (gate do dono) |
 | **P4 · Índice harmônico e rede global** | Backend do Índice Harmônico (spike S6), contas/sincronização opcional e l10n expandida (faixas 2/3) | spike S6, ADR-0018/0022, decisões do dono | aberto (R5.1/R5.3/R5.4) |
@@ -29,4 +29,4 @@
 
 ## Encerramento
 
-Cada fase fecha com registro em [CONCLUSION](../CONCLUSION.md) e `CHANGELOG.md`; P1 está registrada com limites declarados e primeiro dispatch real pendente. P2/P3/P4 ficam em [PENDING](../PENDING.md) com os gates do dono.
+Cada fase fecha com registro em [CONCLUSION](../CONCLUSION.md) e `CHANGELOG.md`; P1 foi executada em runners GitHub-hosted e está registrada com limites declarados (artefatos sem assinatura de loja). P2/P3/P4 ficam em [PENDING](../PENDING.md) com os gates do dono.
