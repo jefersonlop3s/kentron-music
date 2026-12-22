@@ -585,6 +585,14 @@
   "separacaoVerificarDeNovo": "Check again",
   "audioImportStemsReady": "Stems ready",
   "audioImportInstrumental": "Instrumental: no voice to transcribe",
+  "audioImportVozSemTexto": "There is voice with no text at {trechos}. Check the audio in those parts: the lyrics may be incomplete.",
+  "@audioImportVozSemTexto": {
+    "placeholders": {
+      "trechos": {
+        "type": "String"
+      }
+    }
+  },
   "audioImportCached": "from cache",
   "audioImportSeparated": "just separated",
   "audioImportSeparateFailed": "Could not separate the stems",

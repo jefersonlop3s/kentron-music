@@ -243,6 +243,14 @@
   "separacaoVerificarDeNovo": "Verificar de novo",
   "audioImportStemsReady": "Stems prontos",
   "audioImportInstrumental": "Instrumental: sem voz para transcrever",
+  "audioImportVozSemTexto": "Há voz sem texto em {trechos}. Confira o áudio nesses trechos: a letra pode estar incompleta.",
+  "@audioImportVozSemTexto": {
+    "placeholders": {
+      "trechos": {
+        "type": "String"
+      }
+    }
+  },
   "audioImportCached": "do cache",
   "audioImportSeparated": "separado agora",
   "audioImportSeparateFailed": "Não foi possível separar os stems",

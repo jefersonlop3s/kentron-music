@@ -17,6 +17,7 @@ import 'package:kentron_app/src/stage/cifra_renderizada.dart';
 import 'package:kentron_app/src/stage/enviar_a_banda.dart';
 import 'package:kentron_app/src/stage/estado_da_cifra.dart';
 import 'package:kentron_app/src/stage/perfil_vocal.dart';
+import 'package:kentron_app/src/stage/voz_sem_texto.dart';
 import 'package:kentron_app/src/stage/sistemas_de_notacao.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
 import 'package:kentron_app/src/stage/gate_vocal.dart';
@@ -566,6 +567,9 @@ class _AudioImportPageState extends State<AudioImportPage> {
   int _afinacaoEscolhida = 0;
   bool _transcrevendo = false;
   String? _erroTranscricao;
+
+  /// Onde o gate viu voz e a transcrição não trouxe palavra (mm:ss no aviso).
+  List<TrechoSemTexto> _trechosSemTexto = const <TrechoSemTexto>[];
   List<ModeloWhisper> _modelosWhisper = <ModeloWhisper>[];
   String? _modeloEscolhido;
   String? _modeloTranscritor;
@@ -836,6 +840,7 @@ class _AudioImportPageState extends State<AudioImportPage> {
     setState(() {
       _transcrevendo = true;
       _erroTranscricao = null;
+      _trechosSemTexto = const <TrechoSemTexto>[];
       _modeloTranscritor = null;
     });
     try {
@@ -870,6 +875,9 @@ class _AudioImportPageState extends State<AudioImportPage> {
         _modeloTranscritor = modelo?.rotulo;
         // O tempo das palavras cantadas segue para a geração da cifra.
         _palavrasTranscritas = resultado.palavras;
+        _trechosSemTexto = perfilVocal == null
+            ? const <TrechoSemTexto>[]
+            : trechosComVozSemTexto(perfilVocal, resultado.palavras);
       });
       // O log do host diz qual modelo produziu o texto (atribuição do erro).
       debugPrint(
@@ -2018,6 +2026,15 @@ class _AudioImportPageState extends State<AudioImportPage> {
           padding: const EdgeInsets.only(top: 8),
           child: Text(
             '$_erroTranscricao',
+            style: TextStyle(color: cores.error),
+          ),
+        ),
+      if (_trechosSemTexto.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text(
+            l10n.audioImportVozSemTexto(descreverTrechos(_trechosSemTexto)),
+            key: const Key('aviso-voz-sem-texto'),
             style: TextStyle(color: cores.error),
           ),
         ),

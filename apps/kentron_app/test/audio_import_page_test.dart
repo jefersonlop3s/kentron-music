@@ -2786,6 +2786,50 @@ void main() {
     expect(find.textContaining('Instrumental'), findsOneWidget);
   });
 
+  testWidgets('voz sem texto: a tela aponta o minuto e o segundo (F5)', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    // 60 s de voz no perfil; palavras só nos primeiros 20 s.
+    final perfil = PerfilVocal(passoMs: 500, fracoes: List<double>.filled(120, 1));
+    await tester.pumpWidget(
+      _app(
+        escolher: () async => '/tmp/musica.wav',
+        analisar: (_) =>
+            Stream<ProgressoAnalise>.value(_concluido(resumo: _resumo())),
+        verWhisper: () => true,
+        separar: (_) async => stemsFalsos(),
+        avaliarVoz: (_, __) async =>
+            ResultadoGate(presente: true, fracao: 0.6, perfil: perfil),
+        transcrever: (caminho, {String? caminhoModelo, PerfilVocal? perfilVocal}) async {
+          return (
+            texto: 'letra do começo',
+            palavras: <PalavraTempo>[
+              for (var s = 0; s < 20; s++)
+                PalavraTempo(texto: 'x', inicioS: s.toDouble(), fimS: s + 0.8),
+            ],
+          );
+        },
+      ),
+    );
+
+    await tester.tap(find.text('Escolher arquivo de áudio'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Separar stems'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Transcrever (experimental)'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Transcrever'));
+    await tester.pumpAndSettle();
+
+    final aviso = find.byKey(const Key('aviso-voz-sem-texto'));
+    expect(aviso, findsOneWidget);
+    expect(tester.widget<Text>(aviso).data, contains('0:2'));
+    expect(tester.widget<Text>(aviso).data, contains('1:00'));
+  });
+
   testWidgets('cancelar o aviso não roda a transcrição (F4.3)', (tester) async {
     tester.view.physicalSize = const Size(1200, 2400);
     tester.view.devicePixelRatio = 1.0;
