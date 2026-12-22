@@ -1,5 +1,15 @@
 # Conclusões · Kentron Music Hub
 
+## Auditoria de segurança — entregas de palco, acervo e agenda (2026-12-22)
+
+**Status:** 🟢 **0 achados em aberto**; N-36 (metadado novo com quebra de linha) endurecido na entrega.
+
+**Escopo.** E-006 F1.1/F1.2/F3.2/F3.3/F4.1/F4.4, E-007 A2, E-012 B1 e S2/F3.1 — mudanças na ponte FFI (`definir_campos_da_obra`, `DadosDaObra`, `language`), projeção/palco e persistência de metadados.
+
+**Resultado.** Relatório `docs/audit/2026-12-22-entregas-palco-acervo.pdf` (3 páginas): nenhum achado crítico/alto/médio/baixo/informativo em aberto. O id é contido por `id_de_arquivo`/slug único; cue é enum fechado com tipos checados; FOH é modelo local com abstenção; nenhum segredo/publicação novo. O endurecimento N-36 aplica linha única aos metadados novos no Rust e no Dart.
+
+**Provas.** `tools/auditoria_seguranca.py --entrega` verde; `cargo test --workspace` verde (`kentron_ffi` 273 verdes/1 ignorado); `flutter test` 1196 verdes/6 pulados; `flutter analyze`/clippy/fmt/check_arb/l10n/refs/ADR verdes.
+
 ## E-006 F3.2/F4.4 — cues com ACK por nó e telemetria FOH com abstenção (2026-12-22)
 
 **Status:** 🟡 **em parte**: F3.2 tem protocolo + UI + ACK por nó; F4.4 tem modelo + cartão com abstenção. Faltam contagem regressiva por tempo (Master Clock/S2), captura real de áudio no palco e prova física.

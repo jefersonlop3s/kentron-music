@@ -1,5 +1,11 @@
 # Changelog
 
+## [docs] Auditoria de segurança das entregas de palco, acervo e agenda (2026-12-22)
+
+- Relatório `docs/audit/2026-12-22-entregas-palco-acervo.pdf` (3 páginas, gerador ao lado): escopo E-006 F1.1/F1.2/F3.2/F3.3/F4.1/F4.4, E-007 A2, E-012 B1 e S2/F3.1; **0 achados em aberto**.
+- **N-36 endurecido na entrega:** valores de metadados novos (`language`, `adaptador`, `obra_original` e o fluxo Dart de nova versão) passam por linha única (`metadado_em_linha`/`emLinha`), evitando quebra de linha virar diretiva ChordPro; teste Rust grava `en\n{title: Hack}` e confere uma única diretiva `{title:`.
+- `tools/auditoria_seguranca.py --entrega` verde; `cargo test --workspace` e `flutter analyze` verdes.
+
 ## [fix] Transcrição: créditos inventados, janela engolida e idioma errado (2026-12-22)
 
 - **F1:** `ehCreditoAlucinado` descarta segmento curto (≤ 8 palavras) com os créditos medidos ("A CIDADE NO BRASIL", "Legenda por…", "Transcrição e Legendas…"); letra que cita "legenda" não é tocada.
