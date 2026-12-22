@@ -1,5 +1,25 @@
 # Conclusões · Kentron Music Hub
 
+## E-012 B1 (parte) — visão "neste culto você toca…" e filtro das músicas da pessoa (2026-12-22)
+
+**Status:** 🟢 **parte local entregue**; `Membro` global (`principal`/`usuario`) e liderança (B0/B3) seguem abertos na ADR-0038.
+
+**Entregue.** Em `EventoDaAgendaPage`, o músico escolhe o próprio nome entre os participantes do evento e vê, música a música, os papéis que exerce — usando a escala própria da execução quando existe, senão a escala do evento — e pode filtrar a tabela com **Só as músicas em que eu toco**. A regra é local (`papeisDaPessoaNoEvento` em `escala_da_agenda.dart`), sem perfil global nem liderança.
+
+**Provas.** `evento_da_agenda_page_test` 7 verdes (papéis por música, "não escalado" e filtro), `flutter test` 1189 verdes/6 pulados, `flutter analyze` limpo, 4 chaves l10n nos três ARBs.
+
+**Gates dos outros épicos nesta rodada:** E-008 F0 depende de decisão de modelo/licença e gabarito anotado; E-010 W1–W3 dependem de emenda/decisões do dono e da VM; E-011 C2–C4 dependem de revisor nativo, termo e conta Android.
+
+## E-007 A2 (parte) / E-006 F4.2 — obra derivada e idioma oficial; decisão de não traduzir (2026-12-22)
+
+**Decisão do dono (F4.2):** *"Cada música entra com sua letra oficial, sua linguagem oficial .. se não temos no nosso repertório, não vamos traduzir. Se existir versão de canções em outra linguagem, isso é nova obra conforme já notamos no início do projeto."* Registrada na E-006 F4.2 e coerente com ADR-0012/ADR-0025.
+
+**Entregue (E-007 A2, parte local).** `SongSummary`/`SongDetail` expõem `language` (lê `{language:}` e `{lang:}`); `DadosDaObra` expõe `idioma`, `adaptador` e `obra_original`; `definir_campos_da_obra` grava/limpa esses metadados sem virar revisão da cifra. A Biblioteca ganhou **Nova versão (outra língua)**: pede título, idioma oficial e adaptador, copia o ChordPro da obra existente, grava os metadados de derivação, gera id único e abre o editor; a obra original não é tocada. O diálogo de dados da obra edita os três campos.
+
+**Provas.** Rust `kentron_ffi` 273 verdes (1 ignorado), incluindo `campos_da_versao_guardam_idioma_adaptador_e_obra_original`; Dart `library_page_test` 11 verdes (validação de idioma, texto copiado, metadados, id novo); `flutter analyze` limpo; 9 chaves l10n nos três ARBs.
+
+**Falta.** O restante da E-007 A1/A2/B1. **Decisão posterior (2026-12-22):** a projeção bilíngue (F4.2) fica em insights e **não entra agora na E-006**; foi migrada para a [E-013](epics/E-013-openlyrics-holyrics-openlp-e-obs-pos-v1.md) (pós-V1, possivelmente junto de Holyrics/OBS), sem tradução.
+
 ## S2/F3.1 — portão de deriva testado nos CSVs reais (2026-12-22)
 
 **Status:** 🟡 **hipótese parcialmente refutada; S2 segue esperando as redes do ensaio.** Nenhum default mudou.

@@ -71,3 +71,32 @@ List<String> resumoDaEscalaDaMusica({
         ),
   ];
 }
+
+/// O que a pessoa [nome] toca em cada música do evento, na ordem das execuções.
+///
+/// Sem escala própria na música, valem os papéis dela no evento; com escala
+/// própria, valem os papéis em que o nome foi escalado nela (vazio = não toca).
+/// É a leitura local de "neste culto você toca…" (E-012 B1), sem perfil global
+/// nem regras de liderança: o nome é o participante que o próprio evento declara.
+Map<String, List<String>> papeisDaPessoaNoEvento({
+  required EventoAgenda evento,
+  required String nome,
+}) {
+  final alvo = nome.trim().toLowerCase();
+  final participante = evento.participantes
+      .where((ParticipanteAgenda p) => p.nome.trim().toLowerCase() == alvo)
+      .firstOrNull;
+  final papeisDoEvento = participante?.papeis ?? const <String>[];
+  return <String, List<String>>{
+    for (final ExecucaoAgenda execucao in evento.execucoes)
+      execucao.songId: execucao.atribuicoes.isEmpty
+          ? papeisDoEvento
+          : <String>[
+              for (final AtribuicaoAgenda atribuicao in execucao.atribuicoes)
+                if (atribuicao.nomes.any(
+                  (String n) => n.trim().toLowerCase() == alvo,
+                ))
+                  atribuicao.papel,
+            ],
+  };
+}

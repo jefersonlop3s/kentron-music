@@ -308,4 +308,66 @@ void main() {
     expect(find.textContaining('disco cheio'), findsOneWidget);
     expect(find.text('Santo'), findsOneWidget);
   });
+
+  testWidgets('mostra o que cada pessoa toca e filtra só as músicas dela', (
+    tester,
+  ) async {
+    const evento = EventoAgenda(
+      id: 'culto-1',
+      nome: 'Culto da manhã',
+      data: '2026-11-22',
+      tipo: 'culto',
+      execucoes: <ExecucaoAgenda>[
+        ExecucaoAgenda(
+          songId: 'santo',
+          titulo: 'Santo',
+          atribuicoes: <AtribuicaoAgenda>[
+            AtribuicaoAgenda(papel: 'voz', nomes: <String>['Ana']),
+          ],
+        ),
+        ExecucaoAgenda(
+          songId: 'hino-3',
+          titulo: 'Hino 3',
+          atribuicoes: <AtribuicaoAgenda>[],
+        ),
+        ExecucaoAgenda(
+          songId: 'nada',
+          titulo: 'Nada Mais',
+          atribuicoes: <AtribuicaoAgenda>[
+            AtribuicaoAgenda(papel: 'teclado', nomes: <String>['Bia']),
+          ],
+        ),
+      ],
+      participantes: <ParticipanteAgenda>[
+        ParticipanteAgenda(nome: 'Ana', papeis: <String>['voz', 'violão']),
+        ParticipanteAgenda(nome: 'Bia', papeis: <String>['teclado']),
+      ],
+      core: 'falso 0.0.0',
+    );
+    await tester.pumpWidget(
+      _montar(
+        EventoDaAgendaPage(
+          evento: evento,
+          diretorioBase: '/tmp/biblioteca',
+          carregarTabela:
+              ({required String baseDir, required String eventoId}) async =>
+                  _tabela,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('At this service you play…'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('agenda-voce-Ana')));
+    await tester.pumpAndSettle();
+    expect(find.text('Santo · voz'), findsOneWidget);
+    expect(find.text('Hino 3 · voz, violão'), findsOneWidget);
+    expect(find.text('Nada Mais · not assigned'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('agenda-voce-so-minhas')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('agenda-ouvir-santo')), findsOneWidget);
+    expect(find.byKey(const Key('agenda-ouvir-hino-3')), findsOneWidget);
+    expect(find.byKey(const Key('agenda-ouvir-nada')), findsNothing);
+  });
 }

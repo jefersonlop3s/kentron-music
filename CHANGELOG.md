@@ -1,5 +1,27 @@
 # Changelog
 
+## [feat] E-012 B1: visão "neste culto você toca…" e filtro das músicas da pessoa (2026-12-22)
+
+- **Evento (`EventoDaAgendaPage`):** o músico escolhe o próprio nome entre os participantes e vê, por música, os papéis que exerce — usando a escala própria da execução quando existe, senão a do evento — e pode filtrar a tabela com **Só as músicas em que eu toco**.
+- **Regra local:** `papeisDaPessoaNoEvento` em `escala_da_agenda.dart`; sem perfil global nem liderança (B0/B3 seguem abertos na ADR-0038).
+- **l10n:** 4 chaves novas nos três ARBs; `check_arb` ok e `verificar_l10n` sem string hardcoded.
+- **Provas:** `evento_da_agenda_page_test` 7 verdes (papéis por música, "não escalado" e filtro), `flutter analyze` limpo, `flutter test` 1189 verdes/6 pulados.
+- **Gates dos demais épicos:** E-008 F0 (decisão de modelo/licença + gabarito), E-010 W1–W3 (emenda/decisões do dono e VM) e E-011 C2–C4 (revisor, termo e conta Android) seguem sem frente local nova nesta rodada.
+
+## [docs] F4.2 — projeção bilíngue migrada para E-013 (pós-V1) por decisão do dono (2026-12-22)
+
+- A projeção bilíngue (duas obras oficiais, empilhado/alternado, janela de tempo do operador) **não entra agora na E-006**: por decisão do dono, fica em insights e foi migrada para a [E-013](docs/epics/E-013-openlyrics-holyrics-openlp-e-obs-pos-v1.md) (pós-V1, possivelmente junto de Holyrics/OBS).
+- Mantida a decisão de base: cada música entra com letra e idioma oficiais; não se traduz; versão em outra língua é nova obra derivada. A base (`language`/`adaptador`/`obra_original` e fluxo **Nova versão**) já está na E-007 A2.
+
+## [feat] E-007 A2 / F4.2: obra derivada com idioma oficial e decisão de projeção bilíngue sem tradução (2026-12-22)
+
+- **Decisão do dono (F4.2):** cada música entra com sua **letra oficial** e seu **idioma oficial**; o app **não traduz**; versão em outra língua é **nova obra** (`obra_original`/`adaptador`), coerente com ADR-0012/ADR-0025.
+- **Modelo e ponte:** `SongSummary`/`SongDetail` expõem `language` (lê `{language:}` e `{lang:}`); `DadosDaObra` expõe `idioma`, `adaptador` e `obra_original`; `definir_campos_da_obra` grava/limpa esses metadados sem criar revisão da cifra; bindings FRB 2.13.0 regenerados.
+- **Biblioteca (E-007 A2):** ação **Nova versão (outra língua)** no menu da obra: pede título, idioma oficial e adaptador, copia o ChordPro existente com `CifraEditavel`, grava `{language:}`, `{obra_original:}` e `{adaptador:}`, gera id único e abre o editor; a obra original não muda. O diálogo **Editar dados da obra** ganhou os campos de idioma, adaptador e obra original.
+- **l10n:** 9 chaves novas nos três ARBs; `check_arb` ok e `verificar_l10n` sem string hardcoded.
+- **Provas:** Rust `kentron_ffi` 273 verdes (1 ignorado), incluindo `campos_da_versao_guardam_idioma_adaptador_e_obra_original`; Dart `library_page_test` 11 verdes (nova versão copia harmonia, valida idioma, registra metadados e grava no id novo); `flutter analyze` limpo.
+- **Falta na F4.2:** a projeção bilíngue das duas obras oficiais (empilhado/alternado) com a janela de tempo do operador.
+
 ## [docs] Acerto da transcrição e do alinhador em estúdio, amostra de 10% (2026-12-22)
 
 - **Medido** em 5 gravações de estúdio sorteadas (semente fixa) contra letras oficiais: o Whisper do app cobre ~90% da letra (precisão ~77%, WER ~32% inflado por repetições); o stem de voz não ajuda (0,863 contra 0,901); o alinhador forçado concentra na grade em 1 das 5 faixas inéditas (efeito de 4 de 4 do adendo anterior não se repete). Corrige o adendo 4. Instrumento `examples/separar_lote.rs` (separador do app sobre um áudio).
