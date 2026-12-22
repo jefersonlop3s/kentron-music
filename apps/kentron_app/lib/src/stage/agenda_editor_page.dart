@@ -1,7 +1,7 @@
 import 'package:core_l10n/core_l10n.dart';
 import 'package:kentron_app/src/rust/bridge.dart';
 import 'package:kentron_app/src/stage/escala_da_agenda.dart';
-import 'package:kentron_app/src/stage/estudo_guiado.dart' show transporAcorde;
+import 'package:kentron_app/src/stage/circulo_de_quintas.dart';
 import 'package:kentron_app/src/stage/cifras_sincronizadas.dart'
     show CifrasDaBanda;
 import 'package:kentron_app/src/stage/enviar_a_banda.dart';
@@ -243,18 +243,22 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
     });
   }
 
-  /// Transpõe o tom de **todas** as músicas do evento em [semitons] (F1.2).
-  /// Execução sem tom declarado continua sem tom — não se inventa um; nome que
-  /// não é um tom simples volta como veio. A grafia segue o círculo da tela
+  /// Transpõe o tom de **todas** as músicas do evento em [semitons] (F1.2),
+  /// validando pelo círculo de quintas: execução sem tom declarado continua sem
+  /// tom, e tom fora do círculo (ou cujo resultado não cabe nos tons da tela)
+  /// fica como veio — não se inventa um tom. A grafia segue o círculo da tela
   /// (`Db`, `Eb`, `Ab`, `Bb`), a mesma de `key_choices`.
   void _transporTodas(int semitons) {
     setState(() {
       for (final execucao in _execucoes) {
         final tom = execucao.tom?.trim();
         if (tom == null || tom.isEmpty) continue;
-        if (!RegExp(r'^[A-G][#b]?$').hasMatch(tom)) continue;
-        final transposto = transporAcorde(tom, semitons);
-        if (_tons.isNotEmpty && !_tons.contains(transposto)) continue;
+        final transposto = transporTomNoCirculo(
+          tom,
+          semitons,
+          aceitos: _tons,
+        );
+        if (transposto == null) continue;
         execucao.tom = transposto;
       }
     });

@@ -1,5 +1,15 @@
 # Conclusões · Kentron Music Hub
 
+## E-006 F1.2 — círculo de quintas na transposição coletiva (2026-12-22)
+
+**Status:** 🟢 **entregue localmente** (F1.2 fecha com F1.1: reordenação por arraste, transposição coletiva ±1 st preservando capo e campos, validação pelo círculo de quintas).
+
+**Entregue.** `circulo_de_quintas.dart`: `circuloDeQuintas` (os 12 tons, grafia de `key_choices`), `tomNoCirculo` e `transporTomNoCirculo`. Tom fora do círculo ou resultado que não cabe nos tons aceitos pela tela não é transposto; a enarmonia é resolvida pela classe de altura entre os tons aceitos (`C#`/`Db`). A transposição coletiva do editor usa a regra; execução sem tom continua sem tom.
+
+**Provas.** 3 testes em `circulo_de_quintas_test.dart` (os 12 tons, volta completa ±1 st, enarmonia e recusa de conjunto restrito/inválido), `agenda_editor_page_test` 18, `flutter analyze` limpo.
+
+**Limite.** O consumo de capo/BPM/compasso no leitor/palco segue com F3/F5.5.
+
 ## E-006 F1.1 — setlist operacional persistido (capo, BPM, compasso, medley e nota de transição) (2026-12-22)
 
 **Status:** 🟢 **entregue localmente**; o consumo no leitor/palco fica com F3/F5.5.

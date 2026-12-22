@@ -1,5 +1,10 @@
 # Changelog
 
+## [feat] E-006 F1.2: regra do círculo de quintas na transposição coletiva (2026-12-22)
+
+- **Círculo de quintas (E-006 F1.2):** novo `circulo_de_quintas.dart` com os 12 tons na ordem do círculo (`C G D A E B Gb Db Ab Eb Bb F`), `tomNoCirculo` e `transporTomNoCirculo`; tom fora do círculo ou resultado fora dos tons aceitos **não** é transposto, e a grafia enarmônica é escolhida entre os tons aceitos (`C#`/`Db`). A transposição coletiva do editor passou a usar a regra.
+- **Provas:** 3 testes novos em `circulo_de_quintas_test.dart` (12 tons, volta completa ±1 st, enarmonia e recusa de conjunto restrito/inválido), `flutter analyze` limpo; F1.2 fecha localmente (reordenação, ±st com capo preservado, círculo de quintas).
+
 ## [feat] E-006 F1.1: setlist operacional persiste capo, BPM, compasso, medley e nota de transição (2026-12-22)
 
 - **Modelo (E-006 F1.1):** `notation_bundle::bundle::Execucao` ganhou `capo` (0–12), `bpm` (20–400), `compasso` (`N/D` validado), `medley` e `nota_transicao`, salvos em `setlists/<id>.json` com `serde(default)` — agenda antiga lê como não declarado. `repetir_ultimo_evento` e o pacote `.zip` (E-012 B2) levam os campos.
