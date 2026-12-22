@@ -4,7 +4,7 @@
 **Origem:** Dono: *"Não podemos admitir alucinação de treinamento, ainda mais créditos declarados. Voz perdida do que está no áudio é erro gravíssimo, inadmissível… corrigir na raiz"*
 **Classe:** GAP de código **e** estrutural (a escolha do modelo e do idioma é decisão; a limpeza é código)
 **Severidade:** **Alta** — o texto de partida da letra sai com texto que não foi cantado e sem trechos que foram
-**Status:** **aberto** — F1, F2, F3 e **F6 (gate vocal por trecho + janela variável + autocorreção)** entregues; F4 medida (sem troca de padrão); F5 (aviso na tela) e o teste do stem com separador melhor abertos
+**Status:** **aberto** — F1, F2, F3, **F5 (aviso com mm:ss)** e **F6 (gate vocal por trecho + janela variável + autocorreção)** entregues; F4 medida (sem troca de padrão); Depois da Guerra e o tempo no aparelho abertos
 **Evidência:** [`docs/insights/2026-12-22-acerto-de-transcricao-em-estudio.md`](../insights/2026-12-22-acerto-de-transcricao-em-estudio.md)
 
 ## O que foi medido (amostra de estúdio inédita, n=5, mais 3 em inglês)
@@ -28,7 +28,7 @@ Pesquisa (sem fonte primária sobre o modelo do WhatsApp): o WhatsApp declara tr
 | **F2** | **Refazer só a janela suspeita** (crédito ou segmento ≥ 20 s com ≤ 6 palavras) e trocar só se vier **mais texto** | nenhuma janela de ≥ 20 s com canto fica sem palavras; reparo nunca devolve crédito nem perde texto | **entregue** (mesmo commit); prova real em 3 stems |
 | **F3** | **Idioma:** escolher pela **média de `p` do texto inteiro** (já sem créditos), não pelo `p_min` do último segmento | replay em 8 gravações (5 pt + 3 en): critério antigo acertou **3 de 8**, a média **7 de 8** (erra só *Depois da Guerra*, em que o inglês empata de fato: 0,894 contra 0,881); teste com fecho "Gracias."/"Thank you." e mutação | **entregue** (resta decidir se o idioma da obra vira escolha do usuário) |
 | **F4** | **Modelo** (medido em 2026-12-22, 5 mixes de estúdio, cru, sem filtro): `large-v3-q5_0` (1,08 GB, sha256 conferido) cobertura **0,911** / precisão 0,779 / créditos **2**; `turbo-q5_0` 0,901 / 0,772 / 8; `medium-q5_0` 0,885 / 0,749 / **0**; `small` 0,851 / 0,646 / 0. O `large-v3` ganha ~1 ponto de cobertura e **não zera** os créditos, custando ~3,5× o turbo — **não resolve a causa**; com o filtro F1/F2 o turbo já zera os créditos. Decisão: **manter o turbo** + F1/F2/F3; reavaliar só com separador melhor. | decisão do dono | **medido; sem troca de padrão** |
-| **F5** | **Voz sem palavras na tela:** avisar o músico quando houver trecho com voz (razão vocal/mix) sem texto, em vez de silenciar; VAD antes do decodificador como segunda defesa | todo trecho vocal ≥ 10 s sem palavras vira aviso visível; sem perda silenciosa | aberto |
+| **F5** | **Voz sem palavras na tela:** avisar o músico, **com minuto e segundo**, quando houver trecho com voz (razão vocal/mix) sem texto | todo trecho vocal ≥ 6 s sem palavras vira aviso visível com `m:ss–m:ss` | **entregue** (`voz_sem_texto.dart`, aviso `aviso-voz-sem-texto`, 3 idiomas, 6 testes + 1 de tela, 5 mutações; VAD antes do decodificador não feito) |
 
 ## F6 — gate vocal por trecho, janela variável e autocorreção (2026-12-22)
 
@@ -61,6 +61,12 @@ A cobertura sobe (+1 ponto no mix, +3,5 no stem; Tua Mão 0,877 → 0,947 no mix
 
 Por faixa (cobertura cru → F6): A Ele 0,957 → 0,957; Continuar 0,783 → 0,904; Depois da Guerra 0,749 → 0,749; Eu Sou 0,902 → 0,902; Tua Mão 0,901 → 0,901. **Depois da Guerra segue com o bloco perdido** (o reparo não o recupera nem no MIMO), e a cobertura do MIMO com F6 (0,879) fica **abaixo** do mix com F6 (0,910): o separador melhor não vence o mix. A variação entre rodadas de uma mesma faixa (Continuar 0,78–0,94 conforme o reparo) mostra que a janela perdida é o ponto frágil. **Não medido:** o tempo no aparelho (as medições são do Mac) e a união mix ∪ MIMO com F6.
 
+## F5 e o que Depois da Guerra mostrou (2026-12-22)
+
+- **Aviso com minuto e segundo:** depois da transcrição, os trechos em que o perfil vocal tem voz (≥ 30% de quadros) e nenhuma palavra toca o intervalo (folga de 1,5 s por palavra, para nota sustentada) viram o texto "Há voz sem texto em 1:35–2:05 …", em vermelho, em pt/en/es. Só avisa trecho de 6 s ou mais; buracos a até 1,5 s formam um só. Na faixa real, o aviso apontou **0:00–0:17** de Depois da Guerra (voz no perfil e a janela inicial tomada pelo crédito, sem recuperação).
+- **O "bloco perdido" de Depois da Guerra não é voz perdida.** O fim da faixa (253–277 s) saiu como **a mesma linha duplicada** e o reparo devolve outro laço ("Eu já sou mais de paz…"): faltam ~30 palavras da letra, concentradas nas 17 últimas, e as palavras da letra existem no restante do texto. Tentei tratar a **repetição consecutiva** como janela suspeita: detecta o laço, mas a releitura não o conserta (cobertura igual, **precisão 0,709 → 0,638**). **Refutado e retirado do código.** Aprendizado: reler a janela só recupera o que o decodificador consegue ouvir; laço de decodificador em trecho cantado sem letra clara pede outro caminho (modelo/forçado à letra), não repetição de `-ot/-d`.
+- **"Música" na introdução:** o enchimento de 23 s sobre intro com vazamento do separador (voz 5–10%) não saía porque o limiar era 3%; passou a usar o limiar do gate (10%) e saiu.
+
 ## Resultado do código novo (pipeline real do app, 5 mixes)
 
 Créditos **9 → 0**; precisão **0,772 → 0,795**; cobertura **0,901 → 0,901**; as 5 faixas em português. A cobertura não mudou porque no mix a voz engolida era pouca; o stem é onde F2 recupera blocos inteiros. Uma 1ª rodada do app em 3 stems rodou ainda com o critério de idioma antigo e saiu em espanhol (cobertura 0,50) — foi o que expôs C3.
@@ -77,4 +83,4 @@ n=5 em estúdio (4 de Oficina G3), 3 em inglês (1 ao vivo); letra de site/PDF n
 
 ## Fecho
 
-Fica aberto até F5 (aviso na tela de voz sem palavras) e o teste do stem com separador melhor. Cada fase fecha com a medição repetida na mesma amostra e registro no CONCLUSION.
+Fica aberto até Depois da Guerra e a medição de tempo no aparelho; o teste do stem com separador melhor. Cada fase fecha com a medição repetida na mesma amostra e registro no CONCLUSION.

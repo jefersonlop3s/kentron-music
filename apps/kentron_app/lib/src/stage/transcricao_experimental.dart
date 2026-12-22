@@ -705,8 +705,8 @@ const List<String> frasesDeEnchimentoSemVoz = <String>[
 /// diz que não há voz.
 ///
 /// - Crédito inventado: sempre sai (com ou sem perfil).
-/// - Segmento de até 4 palavras sobre um trecho **sem voz** (abaixo de 3% de
-///   quadros válidos): sai — ali não havia o que ser dito. Letra de verdade
+/// - Segmento de até 4 palavras sobre um trecho **sem voz** (abaixo de 10% de
+///   quadros válidos, o limiar do gate): sai — ali não havia o que ser dito. Letra de verdade
 ///   num trecho que o separador deu como vazio é rara e, sendo curta, o custo
 ///   do descarte é pequeno; o inverso (texto inventado na introdução) é o
 ///   defeito medido.
@@ -726,7 +726,7 @@ String removerAlucinacoesDoJson(String textoJson, {PerfilVocal? perfil}) {
     final iv = _intervaloDoSegmento(seg);
     if (perfil != null && iv != null && _palavrasDoSegmento(seg) <= 4) {
       final n = _normalizarParaComparar(texto);
-      final semVoz = perfil.vozEm(iv.de, iv.ate) < limiarSemVoz;
+      final semVoz = perfil.vozEm(iv.de, iv.ate) < limiarDeVoz;
       if (semVoz && (n.isEmpty || frasesDeEnchimentoSemVoz.any(n.contains))) {
         continue;
       }

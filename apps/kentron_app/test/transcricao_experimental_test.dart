@@ -582,6 +582,24 @@ echo ok
       );
     });
 
+    test('"Música" sobre trecho com vazamento baixo do separador (abaixo de 10%) sai', () {
+      final j = seg(<(int, int, String)>[
+        (30000, 53000, 'Música'),
+        (53000, 60000, 'linha de canto verdadeira aqui dentro'),
+      ]);
+      // 5% de quadros válidos no trecho: o gate já o dá como sem voz.
+      final p = PerfilVocal(
+        passoMs: 500,
+        fracoes: <double>[
+          for (var i = 0; i < 120; i++) i < 106 ? 0.05 : 1.0,
+        ],
+      );
+      expect(
+        textoDoJsonDoWhisper(removerAlucinacoesDoJson(j, perfil: p)),
+        'linha de canto verdadeira aqui dentro',
+      );
+    });
+
     test('sem perfil só o crédito é tocado', () {
       final j = seg(<(int, int, String)>[
         (0, 3000, 'Thank you.'),
@@ -656,7 +674,7 @@ else
   if [ "$d" -ge 20000 ]; then
     printf '{"transcription":[{"text":"so duas","offsets":{"from":%s,"to":%s}}]}' "$ot" "$fim" > "$out.json"
   else
-    printf '{"transcription":[{"text":"p1 p2 p3 p4 p5 p6 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16","offsets":{"from":%s,"to":%s}}]}' "$((ot + 500))" "$fim" > "$out.json"
+    printf '{"transcription":[{"text":"p1 p2 p3 p4 p5 p6 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16 c%s","offsets":{"from":%s,"to":%s}}]}' "$ot" "$((ot + 500))" "$fim" > "$out.json"
   fi
 fi
 echo ok
@@ -689,7 +707,7 @@ else
     # o primeiro pedaço devolve um segmento de 30 s, bem além do pedaço
     printf '{"transcription":[{"text":"w1 w2 w3 w4 w5 w6 w7 w8 w9 w10 w11 w12 w13 w14 w15 w16 w17 w18 w19 w20 w21 w22 w23 w24 w25 w26","offsets":{"from":4500,"to":34500}}]}' > "$out.json"
   else
-    printf '{"transcription":[{"text":"p1 p2 p3 p4 p5 p6 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16","offsets":{"from":%s,"to":%s}}]}' "$((ot + 500))" "$fim" > "$out.json"
+    printf '{"transcription":[{"text":"p1 p2 p3 p4 p5 p6 p7 p8 p9 p10 p11 p12 p13 p14 p15 p16 c%s","offsets":{"from":%s,"to":%s}}]}' "$ot" "$((ot + 500))" "$fim" > "$out.json"
   fi
 fi
 echo ok

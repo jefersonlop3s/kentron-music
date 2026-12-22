@@ -42,6 +42,3 @@ class PerfilVocal {
 /// Fração mínima de quadros válidos para dizer que há voz (medido em
 /// 2026-12-08: instrumental 0,002–0,005; vozes 0,44–0,52).
 const double limiarDeVoz = 0.1;
-
-/// Abaixo disto o trecho é **silêncio vocal**: nenhum texto curto sobrevive ali.
-const double limiarSemVoz = 0.03;

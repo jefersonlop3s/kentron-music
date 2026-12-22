@@ -1,5 +1,11 @@
 # Changelog
 
+## [feat] Transcrição: aviso na tela do minuto e segundo com voz sem texto (2026-12-22)
+
+- `voz_sem_texto.dart`: `trechosComVozSemTexto` (perfil vocal × palavras com folga de 1,5 s, trecho mínimo de 6 s) e o aviso `Há voz sem texto em 1:35–2:05…` na tela de importação, em pt/en/es.
+- O enchimento ("Música", "Thank you.") sobre trecho sem voz agora usa o limiar do gate (10%), não 3% (removeu o "Música" de 23 s de Depois da Guerra).
+- **Refutado:** tratar a mesma linha duplicada em segmentos seguidos como janela suspeita — detecta o laço, mas a releitura piora a precisão (0,709 → 0,638); retirado.
+
 ## [fix] R5/E-014 P1 — primeiro dispatch real no GitHub Actions: l10n, unzip, Linux target, Apple Intel e checksum LF (2026-12-22)
 
 - **Execução no GitHub Actions:** `main`/tag `v0.1.0-alpha.1` (`ef92e70f`); o rascunho do Release `v0.1.0-alpha.1` recebeu os cinco artefatos (`Kentron-v0.1.0-alpha.1-{android.apk,ios-unsigned.zip,macos-arm64.dmg,windows-x64-setup.exe,linux-x64.tar.gz}`) e um `.sha256` por artefato, todos baixados e conferidos com `shasum -a 256 -c` (runs `51067581940` Linux+Windows, `51071257941` iOS+macOS, `51074706348` Android, `51077764089` Windows final).
