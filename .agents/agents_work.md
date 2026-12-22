@@ -44,6 +44,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🟢 Concluído recentemente
 
+### opencode/e009-e006 — E-009 H2/H1 e E-006 F4.1/F3.3/F1.2 (parte local)
+- **Início**: 2026-12-21 14:58 (UTC) · **Última atualização**: 2026-12-22 01:27 (UTC)
+- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/e009-h2-h1`, `opencode/e006-f4-1`, `opencode/e006-f3-3`, `opencode/e006-f1-2` (integradas e removidas) · **Worktrees**: nenhum
+- **Demanda**: dono: *"Prossiga com E-009 H2/H1 agora e após com E-006"*.
+- **Paths sob edição**: nenhum em voo. Integrados: `crates/mir_engine/src/{chords,lib,melody,sheet}.rs`, `tools/bench/medir_abstencao_baixo.py`, `apps/kentron_app/lib/src/stage/{monitor_de_projecao_page,song_reader_page,banda_no_app,bandas_no_app,agenda_editor_page}.dart`, ARBs pt/en/es, testes e `docs/{PENDING,CONCLUSION}.md`, `CHANGELOG.md`, `docs/epics/E-006-palco-conectado.md`, `docs/epics/E-009-fidelidade-da-cifra-baixo-harmonia-e-polifonia.md`.
+- **Status**: concluído localmente (commits `8e392375`, `0109a86d`, `2c514714`, `8042cab5`; `cargo test --workspace` verde; `flutter test` 1178 verdes/6 pulados; analyze/clippy/fmt/check_arb/l10n verdes) · **PRs**: nenhum.
+- **Aberto**: E-009 H2 (tensão, duração na cifra, cores, restrição por acorde dos 25,3%), H1 (cobertura do baixo no mix; tonalidade sozinha não separa) e H3 (gabarito); E-006 F4.1/F3.3/F1.2 com provas físicas/ensaios pendentes e F3.1/F3.2/F4.2/F4.4/F1.1 abertos; push aguarda autorização do dono (`origin/main` em `acd4eea2`).
+
 ### opencode/bandas-multiplas — E-006/E-012: várias bandas e corais por músico (ADR-0063 entregue)
 - **Início**: 2026-12-21 16:05 (UTC) · **Última atualização**: 2026-12-21 22:04 (UTC)
 - **Repositórios**: app-music (`main` local, empurrada até `ad6016df`; a entrega está em `main` local) · **Branches**: `opencode/adr-0063`, `opencode/adr-0063-coral`, `opencode/valida-id-bandas`, `opencode/bandas-rust` e `opencode/bandas-multiplas` (integradas e removidas) · **Worktrees**: nenhum
