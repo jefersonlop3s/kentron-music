@@ -1,5 +1,13 @@
 # Conclusões · Kentron Music Hub
 
+## E-006 F3.4 — talkback em texto no palco (2026-12-22)
+
+**Status:** 🟢 **local entregue**; texto no app (sem áudio nem saída física a in-ear/FOH), prova em aparelhos pendente.
+
+**Entregue.** Protocolo `talkback` em `sessao_mesh.dart` (`MensagemDeSessao.talkback`, `ehTalkback`, `texto`); `normalizarTalkback` aceita 1–160 caracteres sem controle e devolve `null` fora disso; `PublicadorDeSessao.enviarTalkback` recusa inválido sem enviar (`false`), usa `seq` próprio e expõe `ultimoTalkback`; `SeguidorDeSessao.ultimoTalkback` ignora o próprio aparelho, outra sessão e `seq` atrasado, e zera o talkback ao trocar de sessão. No leitor, o líder tem o botão **Talkback** (`sessao-talkback-enviar`) com diálogo (limite 160, envio desabilitado sem texto válido) e a mensagem aparece em `sessao-talkback` no líder e no seguidor. 4 chaves novas nos ARBs pt/en/es.
+
+**Provas.** `sessao_mesh_test` (codificação/decodificação/validação e líder→seguidor), `cues_na_leitura_test` (diálogo/validação, envio e exibição no líder e no seguidor), `flutter test` 1211 verdes/6 pulados, analyze/l10n/ARB verdes.
+
 ## E-006 F3.2 — contagem regressiva do cue opcional pela banda (2026-12-22)
 
 **Status:** 🟢 **local entregue**; prova em aparelhos e relógio sincronizado com o Master Clock (F3.1/S2) seguem pendentes.

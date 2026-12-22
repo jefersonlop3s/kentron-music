@@ -680,4 +680,110 @@ void main() {
     await ladoLider.fechar();
     await ladoSeguidor.fechar();
   });
+
+  group('talkback (E-006 F3.4)', () {
+    test('codifica, decodifica e recusa o que não serve', () {
+      final msg = MensagemDeSessao.talkback(
+        sessao: 's1',
+        device: 'lider',
+        seq: 2,
+        texto: '  Atenção ao refrão  ',
+      );
+      final lida = MensagemDeSessao.decodificar(msg.codificar())!;
+      expect(lida.ehTalkback, isTrue);
+      expect(lida.texto, 'Atenção ao refrão');
+      expect(lida.seq, 2);
+      expect(msg.codificar(), isNot(contains('Santo')));
+
+      expect(normalizarTalkback('   '), isNull);
+      expect(normalizarTalkback('a' * 161), isNull);
+      expect(normalizarTalkback('a' * 160), hasLength(160));
+      expect(normalizarTalkback('oi\nmundo'), isNull);
+      expect(
+        MensagemDeSessao.decodificar(
+          '{"t":"talkback","v":1,"sessao":"s1","device":"lider","seq":1,"texto":""}',
+        ),
+        isNull,
+      );
+      expect(
+        MensagemDeSessao.decodificar(
+          '{"t":"talkback","v":1,"sessao":"s1","device":"lider","seq":1,"texto":123}',
+        ),
+        isNull,
+      );
+      expect(
+        () => MensagemDeSessao.talkback(
+          sessao: 's1',
+          device: 'lider',
+          seq: 1,
+          texto: '',
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('o líder envia e o seguidor mostra o último talkback, sem aceitar '
+        'o próprio, outra sessão ou atrasado', () async {
+      final (ladoLider, ladoSeguidor) = TransporteEmMemoria.par();
+      final sessao = _sessao();
+      final seguidor = SeguidorDeSessao(
+        transporte: ladoSeguidor,
+        device: 'seguidor',
+      );
+      final lider = PublicadorDeSessao(
+        transporte: ladoLider,
+        sessao: sessao,
+        device: 'lider',
+        sessaoId: 's1',
+        intervalo: const Duration(hours: 1),
+      );
+      await pumpEventQueue();
+      expect(seguidor.ultimoTalkback, isNull);
+
+      expect(lider.enviarTalkback('  '), isFalse);
+      expect(lider.ultimoTalkback, isNull);
+      expect(lider.enviarTalkback('Atenção ao refrão'), isTrue);
+      await pumpEventQueue();
+      expect(seguidor.ultimoTalkback?.texto, 'Atenção ao refrão');
+      expect(seguidor.ultimoTalkback?.seq, 1);
+
+      // O próprio aparelho não aplica o talkback que mandou.
+      ladoLider.enviar(
+        MensagemDeSessao.talkback(
+          sessao: 's1',
+          device: 'seguidor',
+          seq: 9,
+          texto: 'meu próprio',
+        ).codificar(),
+      );
+      await pumpEventQueue();
+      expect(seguidor.ultimoTalkback?.texto, 'Atenção ao refrão');
+
+      // Outra sessão não muda o talkback da sessão em que o seguidor entrou.
+      ladoLider.enviar(
+        MensagemDeSessao.talkback(
+          sessao: 'outra',
+          device: 'lider',
+          seq: 10,
+          texto: 'outra sessão',
+        ).codificar(),
+      );
+      // Seq atrasado também é ignorado.
+      ladoLider.enviar(
+        MensagemDeSessao.talkback(
+          sessao: 's1',
+          device: 'lider',
+          seq: 0,
+          texto: 'atrasado',
+        ).codificar(),
+      );
+      await pumpEventQueue();
+      expect(seguidor.ultimoTalkback?.texto, 'Atenção ao refrão');
+
+      lider.dispose();
+      seguidor.dispose();
+      await ladoLider.fechar();
+      await ladoSeguidor.fechar();
+    });
+  });
 }

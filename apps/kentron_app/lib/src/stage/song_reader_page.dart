@@ -270,6 +270,7 @@ class _SongReaderPageState extends State<SongReaderPage> {
   int _cueVisto = -1;
   int _ackCueVisto = -1;
   int _cueFollowerVisto = -1;
+  int _talkbackVisto = -1;
   int? _cueContagem;
   Timer? _cueTimer;
   bool _contagemDeCue = false;
@@ -651,10 +652,12 @@ class _SongReaderPageState extends State<SongReaderPage> {
           final semAObra = publicador.semAObra.join('\u0000');
           final cue = publicador.ultimoCue?.seq ?? -1;
           final ackCue = publicador.emSyncCue;
+          final talkback = publicador.ultimoTalkback?.seq ?? -1;
           if (emSync == _emSyncVisto &&
               semAObra == _semAObraVisto &&
               cue == _cueVisto &&
-              ackCue == _ackCueVisto) {
+              ackCue == _ackCueVisto &&
+              talkback == _talkbackVisto) {
             return;
           }
           final cueMudou = cue != _cueVisto;
@@ -662,6 +665,7 @@ class _SongReaderPageState extends State<SongReaderPage> {
           _semAObraVisto = semAObra;
           _cueVisto = cue;
           _ackCueVisto = ackCue;
+          _talkbackVisto = talkback;
           if (cueMudou) _iniciarContagemDoCue(publicador.ultimoCue);
           if (mounted) setState(() {});
         });
@@ -771,6 +775,7 @@ class _SongReaderPageState extends State<SongReaderPage> {
     _cueVisto = -1;
     _ackCueVisto = -1;
     _cueFollowerVisto = -1;
+    _talkbackVisto = -1;
     _cueTimer?.cancel();
     _cueTimer = null;
     _cueContagem = null;
@@ -843,6 +848,54 @@ class _SongReaderPageState extends State<SongReaderPage> {
         escolhido,
         contagem: _contagemDeCue ? 4 : null,
       );
+    }
+  }
+
+  Future<void> _abrirDialogoDeTalkback() async {
+    final publicador = _publicador;
+    if (publicador == null) return;
+    final l10n = CoreL10n.of(context);
+    var digitado = '';
+    final enviado = await showDialog<bool>(
+      context: context,
+      builder: (dialogo) => StatefulBuilder(
+        builder: (contexto, setEstado) {
+          final valido = normalizarTalkback(digitado) != null;
+          return AlertDialog(
+            title: Text(l10n.sessaoTalkbackTitulo),
+            content: TextFormField(
+              key: const Key('talkback-texto'),
+              autofocus: true,
+              maxLines: 1,
+              maxLength: textoMaximoDeTalkback,
+              decoration: InputDecoration(
+                hintText: l10n.sessaoTalkbackDica,
+              ),
+              onChanged: (valor) {
+                digitado = valor;
+                setEstado(() {});
+              },
+            ),
+            actions: <Widget>[
+              TextButton(
+                onPressed: () => Navigator.of(dialogo).pop(false),
+                child: Text(l10n.acaoCancelar),
+              ),
+              FilledButton(
+                key: const Key('talkback-enviar'),
+                onPressed: valido
+                    ? () => Navigator.of(dialogo).pop(true)
+                    : null,
+                child: Text(l10n.sessaoTalkbackEnviar),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    final texto = normalizarTalkback(digitado);
+    if (enviado == true && mounted && texto != null) {
+      publicador.enviarTalkback(texto);
     }
   }
 
@@ -1311,6 +1364,12 @@ class _SongReaderPageState extends State<SongReaderPage> {
                     onPressed: _abrirDialogoDeCues,
                     child: Text(l10n.sessaoCue),
                   ),
+                if (_publicador != null)
+                  TextButton(
+                    key: const Key('sessao-talkback-enviar'),
+                    onPressed: _abrirDialogoDeTalkback,
+                    child: Text(l10n.sessaoTalkback),
+                  ),
                 if ((_publicador?.ultimoCue ?? _seguidor?.ultimoCue) != null)
                   Text(
                     '${l10n.sessaoCue}: ${_rotuloDoCue(l10n, (_publicador?.ultimoCue ?? _seguidor?.ultimoCue)!.cue)}'
@@ -1329,6 +1388,17 @@ class _SongReaderPageState extends State<SongReaderPage> {
                       color: Theme.of(context).colorScheme.primary,
                       fontSize: 11,
                       fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                if ((_publicador?.ultimoTalkback ??
+                        _seguidor?.ultimoTalkback) !=
+                    null)
+                  Text(
+                    '${l10n.sessaoTalkback}: ${(_publicador?.ultimoTalkback ?? _seguidor?.ultimoTalkback)!.texto}',
+                    key: const Key('sessao-talkback'),
+                    style: _mono.copyWith(
+                      color: Theme.of(context).colorScheme.tertiary,
+                      fontSize: 11,
                     ),
                   ),
                 if (widget.sessao!.sincronizado) ...<Widget>[

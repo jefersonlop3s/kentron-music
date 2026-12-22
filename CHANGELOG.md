@@ -1,5 +1,13 @@
 # Changelog
 
+## [feat] E-006 F3.4: talkback em texto no palco (2026-12-22)
+
+- Protocolo `talkback` (E-006 F3.4) em `sessao_mesh.dart`: texto curto (1–160 caracteres, sem caracteres de controle, normalizado) com `seq` próprio, separado do estado e do cue. `PublicadorDeSessao.enviarTalkback` recusa texto inválido sem enviar e mantém `ultimoTalkback`; `SeguidorDeSessao.ultimoTalkback` ignora o próprio aparelho, outra sessão e `seq` atrasado.
+- Leitor: botão **Talkback** para o líder com diálogo (limite de 160, envio desabilitado sem texto válido) e exibição do último talkback no líder e no seguidor (`sessao-talkback`).
+- l10n: 4 chaves novas nos três ARBs (`sessaoTalkback`, `sessaoTalkbackTitulo`, `sessaoTalkbackDica`, `sessaoTalkbackEnviar`); `check_arb`/`verificar_l10n` verdes.
+- **Provas:** `flutter test` 1211 verdes/6 pulados (novos testes de protocolo e tela), `flutter analyze` limpo.
+- **Auditoria:** `docs/audit/2026-12-22-talkback-de-palco.pdf` (0 crítico/alto/médio/baixo; N-37 informativo — origem do `device` segue no transporte pareado/cifrado da banda).
+
 ## [feat] E-006 F3.2: contagem regressiva do cue opcional pela banda; Duration reconciliado (2026-12-22)
 
 - **Contagem regressiva do cue (F3.2):** nova opção `banda_contagem_cue` em `ajustes.json` (`contagem_de_cue.dart`, `AjustesPage` — chave `ajustes-banda-contagem-cue`, desligada por padrão). Ligada, o líder envia o cue com `contagem: 4`; desligada, envia `contagem: null` e o cue dispara na hora. O leitor mostra `Count-in N` e decrementa em 1 s no líder e no seguidor; `MensagemDeSessao.cue` aceita/valida `contagem` (1–10) e o protocolo não mudou para quem não usa.

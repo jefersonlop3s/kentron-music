@@ -7,11 +7,32 @@ import 'package:kentron_app/src/stage/cues_de_palco.dart';
 import 'package:kentron_app/src/stage/envio_udp.dart';
 import 'package:kentron_app/src/stage/sessao_de_palco.dart';
 
-/// O **protocolo** da sessão ao vivo (ADR-0035): estado, ACK e falta de obra, em
-/// JSON pequeno.
+/// O **protocolo** da sessão ao vivo (ADR-0035): estado, ACK, falta de obra,
+/// cue e talkback, em JSON pequeno.
 ///
-/// O pacote **não leva cifra nem letra** — só a identidade da obra, a posição e a
-/// pausa; o conteúdo vem do pacote de agenda local.
+/// O pacote **não leva cifra nem letra** — só a identidade da obra, a posição, a
+/// pausa e mensagens curtas de talkback; o conteúdo vem do pacote de agenda
+/// local.
+
+/// O tamanho máximo de um talkback (E-006 F3.4): mensagem curta do maestro ao
+/// palco, não um chat.
+const int textoMaximoDeTalkback = 160;
+
+final RegExp _controleNoTalkback = RegExp(r'[\x00-\x1F\x7F]');
+
+/// Normaliza e valida um talkback: sem espaços nas pontas, não vazio, até
+/// [textoMaximoDeTalkback] caracteres e sem caracteres de controle. Devolve
+/// `null` quando não serve.
+String? normalizarTalkback(String bruto) {
+  final texto = bruto.trim();
+  if (texto.isEmpty ||
+      texto.length > textoMaximoDeTalkback ||
+      _controleNoTalkback.hasMatch(texto)) {
+    return null;
+  }
+  return texto;
+}
+
 class MensagemDeSessao {
   const MensagemDeSessao._({
     required this.tipo,
@@ -26,6 +47,7 @@ class MensagemDeSessao {
     this.cue,
     this.semitons,
     this.bpm,
+    this.texto,
   });
 
   factory MensagemDeSessao.estado({
@@ -92,6 +114,32 @@ class MensagemDeSessao {
     contagem: contagem?.clamp(1, 10),
   );
 
+  /// Um talkback (E-006 F3.4): mensagem curta do maestro ao palco, em texto.
+  /// O `seq` é o do talkback, separado do estado e do cue. A mensagem não leva
+  /// cifra nem letra e é validada por [normalizarTalkback].
+  factory MensagemDeSessao.talkback({
+    required String sessao,
+    required String device,
+    required int seq,
+    required String texto,
+  }) {
+    final limpo = normalizarTalkback(texto);
+    if (limpo == null) {
+      throw ArgumentError.value(
+        texto,
+        'texto',
+        'talkback vazio, longo ou com caractere de controle',
+      );
+    }
+    return MensagemDeSessao._(
+      tipo: 'talkback',
+      sessao: sessao,
+      device: device,
+      seq: seq,
+      texto: limpo,
+    );
+  }
+
   /// ACK de um cue, separado do ACK de estado para não misturar os placares.
   factory MensagemDeSessao.ackCue({
     required String sessao,
@@ -124,11 +172,15 @@ class MensagemDeSessao {
   final int? semitons;
   final int? bpm;
 
+  /// A mensagem curta do talkback (E-006 F3.4), quando `tipo == 'talkback'`.
+  final String? texto;
+
   bool get ehEstado => tipo == 'estado';
   bool get ehAck => tipo == 'ack';
   bool get ehFalta => tipo == 'falta';
   bool get ehCue => tipo == 'cue';
   bool get ehAckCue => tipo == 'ack_cue';
+  bool get ehTalkback => tipo == 'talkback';
 
   String codificar() => jsonEncode(<String, Object?>{
     't': tipo,
@@ -144,6 +196,7 @@ class MensagemDeSessao {
     if (cue != null) 'cue': cue,
     if (semitons != null) 'semitons': semitons,
     if (bpm != null) 'bpm': bpm,
+    if (texto != null) 'texto': texto,
   });
 
   /// `null` para pacote ilegível ou de versão desconhecida — o seguidor ignora
@@ -206,6 +259,19 @@ class MensagemDeSessao {
           sessao: sessao,
           device: device,
           seq: seq,
+        );
+      }
+      if (tipo == 'talkback') {
+        final texto = json['texto'];
+        if (texto is! String) return null;
+        final limpo = normalizarTalkback(texto);
+        if (limpo == null) return null;
+        return MensagemDeSessao._(
+          tipo: 'talkback',
+          sessao: sessao,
+          device: device,
+          seq: seq,
+          texto: limpo,
         );
       }
       if (tipo == 'ack') {
@@ -917,11 +983,13 @@ class PublicadorDeSessao extends ChangeNotifier {
   late final Timer _relogio;
   int _seq = 0;
   int _cueSeq = 0;
+  int _talkbackSeq = 0;
   final Map<String, int> _acks = <String, int>{};
   final Map<String, int> _acksCue = <String, int>{};
   final Map<String, ({int seq, String musica})> _faltas =
       <String, ({int seq, String musica})>{};
   MensagemDeSessao? _ultimoCue;
+  MensagemDeSessao? _ultimoTalkback;
 
   /// Quantos seguidores estão no **último** estado publicado, com a obra aberta.
   int get emSync => _acks.values.where((seq) => seq == _seq).length;
@@ -932,6 +1000,9 @@ class PublicadorDeSessao extends ChangeNotifier {
   int get cueSeq => _cueSeq;
   int get emSyncCue =>
       _acksCue.values.where((seq) => seq == _cueSeq).length;
+
+  /// O último talkback disparado (E-006 F3.4); `null` sem talkback ainda.
+  MensagemDeSessao? get ultimoTalkback => _ultimoTalkback;
 
   /// Quem avisou que **não tem** a obra que o líder está tocando agora (E-006
   /// F5.3c), em ordem alfabética. Vale o aviso do estado atual ou de até dois
@@ -971,6 +1042,24 @@ class PublicadorDeSessao extends ChangeNotifier {
     _ultimoCue = mensagem;
     transporte.enviar(mensagem.codificar());
     notifyListeners();
+  }
+
+  /// Manda um talkback curto (E-006 F3.4) e devolve `false` sem enviar quando o
+  /// texto não serve (vazio, longo demais ou com controle).
+  bool enviarTalkback(String texto) {
+    final limpo = normalizarTalkback(texto);
+    if (limpo == null) return false;
+    _talkbackSeq += 1;
+    final mensagem = MensagemDeSessao.talkback(
+      sessao: sessaoId,
+      device: device,
+      seq: _talkbackSeq,
+      texto: limpo,
+    );
+    _ultimoTalkback = mensagem;
+    transporte.enviar(mensagem.codificar());
+    notifyListeners();
+    return true;
   }
 
   void publicar() {
@@ -1065,6 +1154,8 @@ class SeguidorDeSessao extends ChangeNotifier {
 
   String? _faltaA;
   MensagemDeSessao? _ultimoCue;
+  MensagemDeSessao? _ultimoTalkback;
+  int _ultimoSeqTalkback = -1;
 
   /// A obra que o líder está tocando e **não está** neste aparelho; `null`
   /// quando a tem (ou ainda não chegou estado nenhum).
@@ -1072,6 +1163,9 @@ class SeguidorDeSessao extends ChangeNotifier {
 
   /// O último cue de palco recebido (E-006 F3.2); `null` sem cue ainda.
   MensagemDeSessao? get ultimoCue => _ultimoCue;
+
+  /// O último talkback recebido (E-006 F3.4); `null` sem talkback ainda.
+  MensagemDeSessao? get ultimoTalkback => _ultimoTalkback;
   late final StreamSubscription<String> _assinatura;
   MensagemDeSessao? _ultima;
   int _ultimoSeq = -1;
@@ -1109,6 +1203,15 @@ class SeguidorDeSessao extends ChangeNotifier {
       notifyListeners();
       return;
     }
+    if (mensagem.ehTalkback) {
+      if (mensagem.device == device) return;
+      if (_sessaoId != null && mensagem.sessao != _sessaoId) return;
+      if (mensagem.seq <= _ultimoSeqTalkback) return;
+      _ultimoSeqTalkback = mensagem.seq;
+      _ultimoTalkback = mensagem;
+      notifyListeners();
+      return;
+    }
     if (!mensagem.ehEstado) return;
     if (mensagem.device == device) return; // não segue a si mesmo
     final entrada = _agora();
@@ -1122,6 +1225,8 @@ class SeguidorDeSessao extends ChangeNotifier {
           desde != null && entrada.difference(desde) >= silencioParaTrocar;
       if (!calou) return;
       seqVisto = -1; // sessão nova, `seq` novo
+      _ultimoSeqTalkback = -1;
+      _ultimoTalkback = null;
     }
     if (mensagem.seq <= seqVisto) return; // atrasado: ignora
     _sessaoId = mensagem.sessao;

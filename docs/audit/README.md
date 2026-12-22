@@ -27,6 +27,8 @@ desse escopo; o antigo `docs/security-audit/` fica como ponteiro para cá.
 
 `2026-12-22-entregas-palco-acervo.pdf` (entregas recentes de palco, acervo e agenda: E-006 F1/F3.2/F3.3/F4, E-007 A2, E-012 B1 e S2/F3.1; 0 achados em aberto, com o endurecimento N-36 — metadados em linha única — aplicado na entrega).
 
+`2026-12-22-talkback-de-palco.pdf` (E-006 F3.4 — talkback em texto no protocolo da sessão e no leitor; 0 achados crítico/alto/médio/baixo, **N-37 informativo** — origem do `device` continua no transporte pareado/cifrado da banda; validação de texto 1–160 sem controles no envio e na decodificação, botão só no líder e `Text` simples).
+
 O **gate** `tools/auditoria_seguranca.py` roda no `ci-local.sh` e no `pre-push` (`gate_seguranca`); com
 `--entrega` ele exige que o relatório exista.
 
