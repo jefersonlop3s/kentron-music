@@ -260,14 +260,23 @@ jobs:
             echo "::error::ANDROID_KEYSTORE_BASE64 contém caracteres fora do alfabeto base64 depois da limpeza. Gere com base64 -i arquivo | tr -d de quebras (macOS) ou base64 -w0 arquivo (Linux), sem cabeçalho/data URI; não cole senha nem caminho."
             exit 1
           fi
+          resto=$(( ${#limpo} % 4 ))
+          if [ "$resto" -eq 1 ]; then
+            echo "::error::ANDROID_KEYSTORE_BASE64 tem comprimento inválido (resto 1 mod 4): parece truncado ou com um caractere extra; recrie o secret a partir do .jks (base64 em uma linha, sem cabeçalho nem texto extra)."
+            exit 1
+          fi
           while [ $(( ${#limpo} % 4 )) -ne 0 ]; do
             limpo="${limpo}="
           done
           if ! printf '%s' "$limpo" | base64 -d > "$keystore" 2>/dev/null || [ ! -s "$keystore" ]; then
-            echo "::error::ANDROID_KEYSTORE_BASE64 não decodifica como base64 (comprimento depois do padding ainda inválido ou conteúdo ilegível). Recrie o secret com o arquivo .jks correto."
+            echo "::error::ANDROID_KEYSTORE_BASE64 não decodifica como base64 (conteúdo ilegível). Recrie o secret com o arquivo .jks correto."
             exit 1
           fi
           chmod 600 "$keystore"
+          if ! "$JAVA_HOME/bin/keytool" -list -keystore "$keystore" -storepass "$ANDROID_KEYSTORE_PASSWORD" >/dev/null 2>&1; then
+            echo "::error::ANDROID_KEYSTORE_BASE64 decodificou, mas o arquivo não abre com ANDROID_KEYSTORE_PASSWORD (ou não é um .jks/PKCS12 válido)."
+            exit 1
+          fi
           export KENTRON_ANDROID_KEYSTORE_FILE="$keystore"
           export KENTRON_ANDROID_KEYSTORE_PASSWORD="$ANDROID_KEYSTORE_PASSWORD"
           export KENTRON_ANDROID_KEY_ALIAS="$ANDROID_KEY_ALIAS"

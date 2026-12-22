@@ -47,7 +47,7 @@ Aplicar em <https://signpath.org/apply> (o dono preenche e envia; não envolve s
 </artifact-configuration>
 ```
 
-   O nome/versão do produto no PE vêm de `apps/kentron_app/windows/installer/kentron.iss` (`VersionInfoProductName=Kentron Music Hub`, `VersionInfoProductVersion={#AppVersion}`). Se o SignPath pedir restrição de metadados, configurar `<pe-file>` com `<product-name>Kentron Music Hub</product-name>` e a versão correspondente.
+   O nome/versão do produto no PE vêm de `apps/kentron_app/windows/installer/kentron.iss` (`VersionInfoProductName=Kentron Music Hub`, `VersionInfoProductVersion/VersionInfoVersion={#AppNumericVersion}`). Se o SignPath pedir restrição de metadados, configurar `<pe-file>` com `<product-name>Kentron Music Hub</product-name>` e a versão correspondente.
 4. **Signing policy:** slug `release-signing`, certificado do SignPath Foundation, approver `@jefersonlop3s`, limitado à `main`/tags `v*`; manter a proteção de branch.
 5. **CI user:** criar usuário com papel *Submitter* no projeto e gerar o API token (copiar uma vez direto para o secret do GitHub; nunca para arquivo/log).
 

@@ -9,6 +9,9 @@
 #ifndef AppVersion
   #define AppVersion "0.0.0"
 #endif
+#ifndef AppNumericVersion
+  #define AppNumericVersion "0.0.0.0"
+#endif
 
 [Setup]
 AppId={{8E5F3C2A-6F7B-4D8E-9C1A-2B3C4D5E6F70}
@@ -18,7 +21,8 @@ AppPublisher=Kentron
 VersionInfoCompany=Kentron Music Hub
 VersionInfoDescription=Kentron Music Hub installer
 VersionInfoProductName=Kentron Music Hub
-VersionInfoProductVersion={#AppVersion}
+VersionInfoProductVersion={#AppNumericVersion}
+VersionInfoVersion={#AppNumericVersion}
 DefaultDirName={autopf}\Kentron Music Hub
 DefaultGroupName=Kentron Music Hub
 DisableProgramGroupPage=yes

@@ -10,6 +10,13 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+if ($Version -notmatch '^(\d+)\.(\d+)\.(\d+)(?:-(.+))?$') {
+  throw "Versao invalida para o instalador (esperado X.Y.Z[-pre]): $Version"
+}
+$major = $Matches[1]; $minor = $Matches[2]; $patch = $Matches[3]; $pre = $Matches[4]
+$quarto = 0
+if ($pre -and ($pre -match '(\d+)$')) { $quarto = [int]$Matches[1] }
+$AppNumericVersion = "$major.$minor.$patch.$quarto"
 $app = Resolve-Path (Join-Path $PSScriptRoot "..\..")
 Set-Location $app
 & $Flutter build windows --release
@@ -24,6 +31,6 @@ if ([string]::IsNullOrWhiteSpace($Iscc)) {
     throw "ISCC (Inno Setup 6) não encontrado: instale com winget install JRSoftware.InnoSetup"
   }
 }
-& $Iscc "/DAppVersion=$Version" (Join-Path $PSScriptRoot "kentron.iss")
+& $Iscc "/DAppVersion=$Version" "/DAppNumericVersion=$AppNumericVersion" (Join-Path $PSScriptRoot "kentron.iss")
 if ($LASTEXITCODE -ne 0) { throw "iscc falhou" }
 Get-ChildItem (Join-Path $app "build\windows\installer") | Format-Table Name, Length
