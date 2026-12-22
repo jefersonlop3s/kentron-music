@@ -27,6 +27,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### opencode/e014-script-configuracao-release — script para configurar secrets Android e WIF do Google Play
+- **Início**: 2026-12-22 22:13 (UTC) · **Última atualização**: 2026-12-22 22:13 (UTC)
+- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/e014-script-configuracao-release` · **Worktrees**: nenhum
+- **Demanda**: dono (com pouca energia): *"Estou com a mente muito cansada no momento.. como podemos automatizar isto via shell script?"* — automatizar a recriação dos secrets Android a partir de `~/.kentron/` e o setup de Workload Identity Federation (WIF) da conta de serviço `kentron-play-publisher@kentron-music.iam.gserviceaccount.com`, sem imprimir segredos e sem baixar chave JSON.
+- **Paths sob edição**: `scripts/configurar-release.sh` (novo), `docs/runbooks/assinar-release-android.md`, `docs/runbooks/configurar-wif-google-play.md` (novo), `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`.
+- **Status**: em andamento · **PRs**: nenhum.
+
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-20 02:10 (UTC)
 - **Repositórios**: app-music (`main` local) · **Branches**: `opencode/e2e-banda-5` · **Worktrees**: nenhum
