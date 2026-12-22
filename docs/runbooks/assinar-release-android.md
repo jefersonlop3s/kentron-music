@@ -1,6 +1,6 @@
 # Runbook — assinar o release do Android
 
-**Estado (2026-12-22):** a pipeline de release já suporta assinatura real por GitHub Secrets (E-014 P2). O rascunho `v0.1.0-alpha.1` já publicado foi construído antes disso com a chave de debug; a próxima execução de `platforms=android` com os secrets abaixo gera APK **e** AAB assinados com a upload key.
+**Estado (2026-12-22):** a pipeline de release assina com a upload key real por GitHub Secrets (E-014 P2). O script `scripts/configurar-release.sh android` recriou os quatro secrets a partir de `~/.kentron/` (via STDIN, sem imprimir valores) e o dispatch `51184098776` (`platforms=android`) ficou verde: o rascunho `v0.1.0-alpha.1` recebeu `Kentron-v0.1.0-alpha.1-android.apk` (57 MB) e `Kentron-v0.1.0-alpha.1-android.aab` (51 MB) assinados, com `.sha256` conferidos e `apksigner`/`jarsigner` verdes no workflow.
 
 ## Onde estão as coisas (fora do repositório)
 
