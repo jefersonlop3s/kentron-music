@@ -6752,13 +6752,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   EntradaAgenda dco_decode_entrada_agenda(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 4)
-      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    if (arr.length != 9)
+      throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
     return EntradaAgenda(
       songId: dco_decode_String(arr[0]),
       versao: dco_decode_opt_String(arr[1]),
       tom: dco_decode_opt_String(arr[2]),
-      atribuicoes: dco_decode_list_atribuicao_agenda(arr[3]),
+      capo: dco_decode_opt_box_autoadd_u_8(arr[3]),
+      bpm: dco_decode_opt_box_autoadd_u_16(arr[4]),
+      compasso: dco_decode_opt_String(arr[5]),
+      medley: dco_decode_opt_box_autoadd_bool(arr[6]),
+      notaTransicao: dco_decode_opt_String(arr[7]),
+      atribuicoes: dco_decode_list_atribuicao_agenda(arr[8]),
     );
   }
 
@@ -6837,14 +6842,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ExecucaoAgenda dco_decode_execucao_agenda(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 5)
-      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    if (arr.length != 10)
+      throw Exception('unexpected arr length: expect 10 but see ${arr.length}');
     return ExecucaoAgenda(
       songId: dco_decode_String(arr[0]),
       titulo: dco_decode_String(arr[1]),
       versao: dco_decode_opt_String(arr[2]),
       tom: dco_decode_opt_String(arr[3]),
-      atribuicoes: dco_decode_list_atribuicao_agenda(arr[4]),
+      capo: dco_decode_opt_box_autoadd_u_8(arr[4]),
+      bpm: dco_decode_opt_box_autoadd_u_16(arr[5]),
+      compasso: dco_decode_opt_String(arr[6]),
+      medley: dco_decode_opt_box_autoadd_bool(arr[7]),
+      notaTransicao: dco_decode_opt_String(arr[8]),
+      atribuicoes: dco_decode_list_atribuicao_agenda(arr[9]),
     );
   }
 
@@ -9150,11 +9160,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_songId = sse_decode_String(deserializer);
     var var_versao = sse_decode_opt_String(deserializer);
     var var_tom = sse_decode_opt_String(deserializer);
+    var var_capo = sse_decode_opt_box_autoadd_u_8(deserializer);
+    var var_bpm = sse_decode_opt_box_autoadd_u_16(deserializer);
+    var var_compasso = sse_decode_opt_String(deserializer);
+    var var_medley = sse_decode_opt_box_autoadd_bool(deserializer);
+    var var_notaTransicao = sse_decode_opt_String(deserializer);
     var var_atribuicoes = sse_decode_list_atribuicao_agenda(deserializer);
     return EntradaAgenda(
       songId: var_songId,
       versao: var_versao,
       tom: var_tom,
+      capo: var_capo,
+      bpm: var_bpm,
+      compasso: var_compasso,
+      medley: var_medley,
+      notaTransicao: var_notaTransicao,
       atribuicoes: var_atribuicoes,
     );
   }
@@ -9245,12 +9265,22 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_titulo = sse_decode_String(deserializer);
     var var_versao = sse_decode_opt_String(deserializer);
     var var_tom = sse_decode_opt_String(deserializer);
+    var var_capo = sse_decode_opt_box_autoadd_u_8(deserializer);
+    var var_bpm = sse_decode_opt_box_autoadd_u_16(deserializer);
+    var var_compasso = sse_decode_opt_String(deserializer);
+    var var_medley = sse_decode_opt_box_autoadd_bool(deserializer);
+    var var_notaTransicao = sse_decode_opt_String(deserializer);
     var var_atribuicoes = sse_decode_list_atribuicao_agenda(deserializer);
     return ExecucaoAgenda(
       songId: var_songId,
       titulo: var_titulo,
       versao: var_versao,
       tom: var_tom,
+      capo: var_capo,
+      bpm: var_bpm,
+      compasso: var_compasso,
+      medley: var_medley,
+      notaTransicao: var_notaTransicao,
       atribuicoes: var_atribuicoes,
     );
   }
@@ -12134,6 +12164,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.songId, serializer);
     sse_encode_opt_String(self.versao, serializer);
     sse_encode_opt_String(self.tom, serializer);
+    sse_encode_opt_box_autoadd_u_8(self.capo, serializer);
+    sse_encode_opt_box_autoadd_u_16(self.bpm, serializer);
+    sse_encode_opt_String(self.compasso, serializer);
+    sse_encode_opt_box_autoadd_bool(self.medley, serializer);
+    sse_encode_opt_String(self.notaTransicao, serializer);
     sse_encode_list_atribuicao_agenda(self.atribuicoes, serializer);
   }
 
@@ -12204,6 +12239,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.titulo, serializer);
     sse_encode_opt_String(self.versao, serializer);
     sse_encode_opt_String(self.tom, serializer);
+    sse_encode_opt_box_autoadd_u_8(self.capo, serializer);
+    sse_encode_opt_box_autoadd_u_16(self.bpm, serializer);
+    sse_encode_opt_String(self.compasso, serializer);
+    sse_encode_opt_box_autoadd_bool(self.medley, serializer);
+    sse_encode_opt_String(self.notaTransicao, serializer);
     sse_encode_list_atribuicao_agenda(self.atribuicoes, serializer);
   }
 

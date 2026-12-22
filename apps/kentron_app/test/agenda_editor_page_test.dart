@@ -634,6 +634,11 @@ void main() {
       ),
     );
 
+    await tester.scrollUntilVisible(
+      find.text('Add song'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.text('Add song'));
     await tester.pumpAndSettle();
 
@@ -765,6 +770,11 @@ void main() {
         songId: 'santo',
         titulo: 'Santo',
         tom: 'D',
+        capo: 2,
+        bpm: 72,
+        compasso: '4/4',
+        medley: true,
+        notaTransicao: 'Emenda direta',
         atribuicoes: <AtribuicaoAgenda>[],
       ),
       ExecucaoAgenda(
@@ -821,6 +831,130 @@ void main() {
     await tester.pumpAndSettle();
     expect(espiao.execucoes![0].tom, 'Eb');
     expect(espiao.execucoes![1].tom, 'F');
+    // A transposição preserva o capo e os demais campos do setlist.
+    expect(espiao.execucoes![0].capo, 2);
+    expect(espiao.execucoes![0].bpm, 72);
+    expect(espiao.execucoes![0].compasso, '4/4');
+    expect(espiao.execucoes![0].medley, true);
+    expect(espiao.execucoes![0].notaTransicao, 'Emenda direta');
+  });
+
+  testWidgets('os campos do setlist operacional chegam ao núcleo', (
+    tester,
+  ) async {
+    final espiao = SalvarEspiao();
+    await _abrirEditor(
+      tester,
+      AgendaEditorPage(
+        diretorioBase: '/tmp/biblioteca',
+        carregarBiblioteca: _biblioteca,
+        tons: _tons,
+        relogio: () => DateTime.utc(2026, 11, 27, 19, 30, 5),
+        salvar: espiao.chamar,
+      ),
+    );
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Event name'),
+      'Culto com setlist',
+    );
+    await tester.tap(find.text('Add song'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Santo'));
+    await tester.pumpAndSettle();
+
+    final rolagem = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('agenda-bpm-santo')),
+      300,
+      scrollable: rolagem,
+    );
+    await tester.tap(find.byKey(const Key('agenda-capo-santo')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('2').last);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('agenda-bpm-santo')), '72');
+    await tester.enterText(
+      find.byKey(const Key('agenda-compasso-santo')),
+      '6/8',
+    );
+    await tester.enterText(
+      find.byKey(const Key('agenda-transicao-santo')),
+      'Ponte direta em Em',
+    );
+    await tester.tap(find.byKey(const Key('agenda-medley-santo')));
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.text('Save event'),
+      300,
+      scrollable: rolagem,
+    );
+    await tester.tap(find.text('Save event'));
+    await tester.pumpAndSettle();
+
+    final salva = espiao.execucoes!.single;
+    expect(salva.capo, 2);
+    expect(salva.bpm, 72);
+    expect(salva.compasso, '6/8');
+    expect(salva.medley, true);
+    expect(salva.notaTransicao, 'Ponte direta em Em');
+  });
+
+  testWidgets('BPM e compasso inválidos não gravam o evento', (tester) async {
+    final espiao = SalvarEspiao();
+    await _abrirEditor(
+      tester,
+      AgendaEditorPage(
+        diretorioBase: '/tmp/biblioteca',
+        carregarBiblioteca: _biblioteca,
+        tons: _tons,
+        salvar: espiao.chamar,
+      ),
+    );
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Event name'),
+      'Culto inválido',
+    );
+    await tester.tap(find.text('Add song'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Santo'));
+    await tester.pumpAndSettle();
+    final rolagem = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('agenda-bpm-santo')),
+      300,
+      scrollable: rolagem,
+    );
+    await tester.enterText(find.byKey(const Key('agenda-bpm-santo')), '10');
+    await tester.scrollUntilVisible(
+      find.text('Save event'),
+      300,
+      scrollable: rolagem,
+    );
+    await tester.tap(find.text('Save event'));
+    await tester.pumpAndSettle();
+    expect(find.text('Invalid BPM (use 20–400)'), findsOneWidget);
+    expect(espiao.chamadas, 0);
+
+    await tester.enterText(find.byKey(const Key('agenda-bpm-santo')), '72');
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('agenda-compasso-santo')),
+      300,
+      scrollable: rolagem,
+    );
+    await tester.enterText(
+      find.byKey(const Key('agenda-compasso-santo')),
+      '4/5',
+    );
+    await tester.scrollUntilVisible(
+      find.text('Save event'),
+      300,
+      scrollable: rolagem,
+    );
+    await tester.tap(find.text('Save event'));
+    await tester.pumpAndSettle();
+    expect(find.text('Invalid measure (use N/D, e.g. 4/4)'), findsOneWidget);
+    expect(espiao.chamadas, 0);
   });
 
   testWidgets('arrastar a alça reordena as músicas do evento', (tester) async {

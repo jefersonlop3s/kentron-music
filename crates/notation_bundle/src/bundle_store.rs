@@ -320,6 +320,17 @@ struct ExecucaoFile {
     versao: Option<String>,
     #[serde(default)]
     tom: Option<String>,
+    /// Aditivos da F1.1 (E-006): agenda antiga (sem os campos) lê como não declarado.
+    #[serde(default)]
+    capo: Option<u8>,
+    #[serde(default)]
+    bpm: Option<u16>,
+    #[serde(default)]
+    compasso: Option<String>,
+    #[serde(default)]
+    medley: bool,
+    #[serde(default)]
+    nota_transicao: Option<String>,
     /// Aditivo desde 2026-12-12: agenda antiga (sem o campo) lê como sem recorte.
     #[serde(default)]
     atribuicoes: Vec<AtribuicaoFile>,
@@ -1157,6 +1168,11 @@ pub fn save_setlist(path: &Path, setlist: &Setlist) -> Result<(), StoreError> {
                 song: entrada.song().as_str().to_owned(),
                 versao: entrada.versao().map(str::to_owned),
                 tom: entrada.tom().map(str::to_owned),
+                capo: entrada.capo(),
+                bpm: entrada.bpm(),
+                compasso: entrada.compasso().map(str::to_owned),
+                medley: entrada.medley(),
+                nota_transicao: entrada.nota_transicao().map(str::to_owned),
                 atribuicoes: entrada
                     .atribuicoes()
                     .iter()
@@ -1200,6 +1216,21 @@ pub fn load_setlist(path: &Path, library: &Library) -> Result<Setlist, StoreErro
         }
         if let Some(tom) = entrada.tom {
             execucao = execucao.com_tom(tom);
+        }
+        if let Some(capo) = entrada.capo {
+            execucao = execucao.com_capo(capo);
+        }
+        if let Some(bpm) = entrada.bpm {
+            execucao = execucao.com_bpm(bpm);
+        }
+        if let Some(compasso) = entrada.compasso {
+            execucao = execucao.com_compasso(compasso);
+        }
+        if entrada.medley {
+            execucao = execucao.com_medley();
+        }
+        if let Some(nota) = entrada.nota_transicao {
+            execucao = execucao.com_nota_transicao(nota);
         }
         for atribuicao in entrada.atribuicoes {
             let mut nova = Atribuicao::nova(atribuicao.papel)?;

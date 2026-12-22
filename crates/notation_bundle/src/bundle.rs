@@ -958,7 +958,27 @@ pub struct Execucao {
     song: SongId,
     versao: Option<String>,
     tom: Option<String>,
+    capo: Option<u8>,
+    bpm: Option<u16>,
+    compasso: Option<String>,
+    medley: bool,
+    nota_transicao: Option<String>,
     atribuicoes: Vec<Atribuicao>,
+}
+
+/// Compasso `N/D` aceito no modelo: numerador 1–12, denominador 1, 2, 4, 8 ou 16.
+#[must_use]
+pub fn compasso_valido(texto: &str) -> bool {
+    let Some((numerador, denominador)) = texto.trim().split_once('/') else {
+        return false;
+    };
+    let Ok(n) = numerador.trim().parse::<u8>() else {
+        return false;
+    };
+    let Ok(d) = denominador.trim().parse::<u8>() else {
+        return false;
+    };
+    (1..=12).contains(&n) && matches!(d, 1 | 2 | 4 | 8 | 16)
 }
 
 impl Execucao {
@@ -969,6 +989,11 @@ impl Execucao {
             song,
             versao: None,
             tom: None,
+            capo: None,
+            bpm: None,
+            compasso: None,
+            medley: false,
+            nota_transicao: None,
             atribuicoes: Vec::new(),
         }
     }
@@ -995,6 +1020,53 @@ impl Execucao {
         self
     }
 
+    /// Declara o capotraste (0–12) usado naquela execução.
+    #[must_use]
+    pub fn com_capo(mut self, capo: u8) -> Self {
+        if capo <= 12 {
+            self.capo = Some(capo);
+        }
+        self
+    }
+
+    /// Declara o andamento em BPM (20–400).
+    #[must_use]
+    pub fn com_bpm(mut self, bpm: u16) -> Self {
+        if (20..=400).contains(&bpm) {
+            self.bpm = Some(bpm);
+        }
+        self
+    }
+
+    /// Declara o compasso (`4/4`, `3/4`, `6/8`…). Texto inválido não entra.
+    #[must_use]
+    pub fn com_compasso(mut self, compasso: impl Into<String>) -> Self {
+        let compasso = compasso.into();
+        let compasso = compasso.trim();
+        if compasso_valido(compasso) {
+            self.compasso = Some(compasso.to_owned());
+        }
+        self
+    }
+
+    /// Marca a execução como parte de um medley (emenda direta na próxima).
+    #[must_use]
+    pub fn com_medley(mut self) -> Self {
+        self.medley = true;
+        self
+    }
+
+    /// Declara a nota de transição para a próxima música. Texto vazio não entra.
+    #[must_use]
+    pub fn com_nota_transicao(mut self, nota: impl Into<String>) -> Self {
+        let nota = nota.into();
+        let nota = nota.trim();
+        if !nota.is_empty() {
+            self.nota_transicao = Some(nota.to_owned());
+        }
+        self
+    }
+
     /// A obra executada.
     #[must_use]
     pub fn song(&self) -> &SongId {
@@ -1011,6 +1083,36 @@ impl Execucao {
     #[must_use]
     pub fn tom(&self) -> Option<&str> {
         self.tom.as_deref()
+    }
+
+    /// Capotraste declarado, quando existe.
+    #[must_use]
+    pub fn capo(&self) -> Option<u8> {
+        self.capo
+    }
+
+    /// Andamento declarado em BPM, quando existe.
+    #[must_use]
+    pub fn bpm(&self) -> Option<u16> {
+        self.bpm
+    }
+
+    /// Compasso declarado, quando existe.
+    #[must_use]
+    pub fn compasso(&self) -> Option<&str> {
+        self.compasso.as_deref()
+    }
+
+    /// `true` quando a execução faz parte de um medley.
+    #[must_use]
+    pub fn medley(&self) -> bool {
+        self.medley
+    }
+
+    /// Nota de transição para a próxima música, quando existe.
+    #[must_use]
+    pub fn nota_transicao(&self) -> Option<&str> {
+        self.nota_transicao.as_deref()
     }
 
     /// As atribuições **desta música** (papel → quem toca no evento).

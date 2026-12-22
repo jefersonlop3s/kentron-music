@@ -1,5 +1,14 @@
 # Changelog
 
+## [feat] E-006 F1.1: setlist operacional persiste capo, BPM, compasso, medley e nota de transição (2026-12-22)
+
+- **Modelo (E-006 F1.1):** `notation_bundle::bundle::Execucao` ganhou `capo` (0–12), `bpm` (20–400), `compasso` (`N/D` validado), `medley` e `nota_transicao`, salvos em `setlists/<id>.json` com `serde(default)` — agenda antiga lê como não declarado. `repetir_ultimo_evento` e o pacote `.zip` (E-012 B2) levam os campos.
+- **Ponte e texto canônico:** `ExecucaoAgenda`/`EntradaAgenda` com os campos novos (validação com erro legível), bindings FRB 2.13.0 regenerados; `eventoParaTexto`/`EventoRecebido` só incluem o campo quando declarado (texto de evento antigo continua canônico) e as linhas legíveis do histórico mostram capo/BPM/compasso/medley/transição.
+- **Editor da agenda:** campos de capo (dropdown 0–12), BPM, compasso, medley e nota de transição; BPM fora de 20–400 e compasso fora de `N/D` recusam antes de gravar com mensagem. A transposição coletiva preserva capo e demais campos (F1.2).
+- **l10n:** 7 chaves novas nos três ARBs; `check_arb` ok e `verificar_l10n` sem string hardcoded.
+- **Provas:** Rust `kentron_ffi` 269 verdes (1 ignorado), `notation_bundle` 97, `cargo test --workspace` verde (gravação/leitura, repetir, pacote `.zip` e recusas de capo/BPM/compasso); Flutter `1184` verdes/6 pulados (`agenda_editor_page_test` 18, `evento_da_agenda_test` 4), `flutter analyze` limpo.
+- **Falta na F1.2:** validação do círculo de quintas no seletor. **Limite da F1.1:** leitor/palco ainda não consome capo/BPM/compasso (F3/F5.5).
+
 ## [feat] E-006 F1.2 (parte): reordenar músicas por arraste e transpor o evento ±1 semitom (2026-12-21)
 
 - **Reordenação (E-006 F1.2):** o editor do evento usa `ReorderableListView` com alça de arraste (`agenda-lista-execucoes`) e reordena as execuções antes de salvar.

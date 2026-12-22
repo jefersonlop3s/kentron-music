@@ -2,6 +2,25 @@ import 'dart:convert';
 
 import 'package:kentron_app/src/rust/bridge.dart';
 
+/// Os campos da F1.1 (E-006) de uma execução, só quando declarados: evento
+/// antigo sem eles continua com o mesmo texto canônico (o histórico compara
+/// texto), e o campo ausente é "não declarado", nunca um valor inventado.
+Map<String, Object?> _extrasDaExecucao({
+  int? capo,
+  int? bpm,
+  String? compasso,
+  bool? medley,
+  String? notaTransicao,
+}) => <String, Object?>{
+  if (capo != null) 'capo': capo,
+  if (bpm != null) 'bpm': bpm,
+  if (compasso != null && compasso.trim().isNotEmpty)
+    'compasso': compasso.trim(),
+  if (medley == true) 'medley': true,
+  if (notaTransicao != null && notaTransicao.trim().isNotEmpty)
+    'nota_transicao': notaTransicao.trim(),
+};
+
 /// O evento da agenda como texto que **viaja**: os mesmos campos que o núcleo
 /// aceita para salvar, em ordem fixa, para dois aparelhos compararem o texto.
 String eventoParaTexto(EventoAgenda evento) => jsonEncode(<String, Object?>{
@@ -15,6 +34,13 @@ String eventoParaTexto(EventoAgenda evento) => jsonEncode(<String, Object?>{
         'song_id': e.songId,
         'versao': e.versao,
         'tom': e.tom,
+        ..._extrasDaExecucao(
+          capo: e.capo,
+          bpm: e.bpm,
+          compasso: e.compasso,
+          medley: e.medley,
+          notaTransicao: e.notaTransicao,
+        ),
         'atribuicoes': <Map<String, Object?>>[
           for (final AtribuicaoAgenda a in e.atribuicoes)
             <String, Object?>{'papel': a.papel, 'nomes': a.nomes},
@@ -70,10 +96,20 @@ class EventoRecebido {
         final songId = bruta['song_id'];
         final versao = bruta['versao'];
         final tom = bruta['tom'];
+        final capo = bruta['capo'];
+        final bpm = bruta['bpm'];
+        final compasso = bruta['compasso'];
+        final medley = bruta['medley'];
+        final notaTransicao = bruta['nota_transicao'];
         final atribuicoes = _atribuicoes(bruta['atribuicoes']);
         if (songId is! String ||
             (versao != null && versao is! String) ||
             (tom != null && tom is! String) ||
+            (capo != null && (capo is! int || capo < 0 || capo > 12)) ||
+            (bpm != null && (bpm is! int || bpm < 20 || bpm > 400)) ||
+            (compasso != null && compasso is! String) ||
+            (medley != null && medley is! bool) ||
+            (notaTransicao != null && notaTransicao is! String) ||
             atribuicoes == null) {
           return null;
         }
@@ -82,6 +118,11 @@ class EventoRecebido {
             songId: songId,
             versao: versao as String?,
             tom: tom as String?,
+            capo: capo as int?,
+            bpm: bpm as int?,
+            compasso: compasso as String?,
+            medley: medley as bool?,
+            notaTransicao: notaTransicao as String?,
             atribuicoes: atribuicoes,
           ),
         );
@@ -119,6 +160,13 @@ class EventoRecebido {
           'song_id': e.songId,
           'versao': e.versao,
           'tom': e.tom,
+          ..._extrasDaExecucao(
+            capo: e.capo,
+            bpm: e.bpm,
+            compasso: e.compasso,
+            medley: e.medley,
+            notaTransicao: e.notaTransicao,
+          ),
           'atribuicoes': <Map<String, Object?>>[
             for (final AtribuicaoAgenda a in e.atribuicoes)
               <String, Object?>{'papel': a.papel, 'nomes': a.nomes},
@@ -168,6 +216,12 @@ List<String> linhasLegiveisDoEvento(String texto) {
       <String>[
         'obra: ${e.songId}',
         if ((e.tom ?? '').isNotEmpty) ' · tom ${e.tom}',
+        if (e.capo != null) ' · capo ${e.capo}',
+        if (e.bpm != null) ' · BPM ${e.bpm}',
+        if ((e.compasso ?? '').isNotEmpty) ' · compasso ${e.compasso}',
+        if (e.medley == true) ' · medley',
+        if ((e.notaTransicao ?? '').isNotEmpty)
+          ' · transição ${e.notaTransicao}',
         if ((e.versao ?? '').isNotEmpty) ' · versão ${e.versao}',
         for (final AtribuicaoAgenda a in e.atribuicoes)
           if (a.nomes.isNotEmpty) ' · ${a.papel}: ${a.nomes.join(', ')}',

@@ -1842,6 +1842,21 @@ class EntradaAgenda {
   /// Tom declarado para o evento, quando existe.
   final String? tom;
 
+  /// Capotraste declarado para a execução (0–12), quando existe (F1.1).
+  final int? capo;
+
+  /// Andamento declarado em BPM (20–400), quando existe (F1.1).
+  final int? bpm;
+
+  /// Compasso declarado (`4/4`, `6/8`…), quando existe (F1.1).
+  final String? compasso;
+
+  /// `true` quando a execução faz parte de um medley (F1.1).
+  final bool? medley;
+
+  /// Nota de transição para a próxima música, quando existe (F1.1).
+  final String? notaTransicao;
+
   /// A escala desta música (papel → nomes). Vazio = escala do evento.
   final List<AtribuicaoAgenda> atribuicoes;
 
@@ -1849,12 +1864,25 @@ class EntradaAgenda {
     required this.songId,
     this.versao,
     this.tom,
+    this.capo,
+    this.bpm,
+    this.compasso,
+    this.medley,
+    this.notaTransicao,
     required this.atribuicoes,
   });
 
   @override
   int get hashCode =>
-      songId.hashCode ^ versao.hashCode ^ tom.hashCode ^ atribuicoes.hashCode;
+      songId.hashCode ^
+      versao.hashCode ^
+      tom.hashCode ^
+      capo.hashCode ^
+      bpm.hashCode ^
+      compasso.hashCode ^
+      medley.hashCode ^
+      notaTransicao.hashCode ^
+      atribuicoes.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1864,6 +1892,11 @@ class EntradaAgenda {
           songId == other.songId &&
           versao == other.versao &&
           tom == other.tom &&
+          capo == other.capo &&
+          bpm == other.bpm &&
+          compasso == other.compasso &&
+          medley == other.medley &&
+          notaTransicao == other.notaTransicao &&
           atribuicoes == other.atribuicoes;
 }
 
@@ -2051,6 +2084,21 @@ class ExecucaoAgenda {
   /// não o tom original da cifra.
   final String? tom;
 
+  /// Capotraste declarado para a execução (0–12), quando existe (F1.1).
+  final int? capo;
+
+  /// Andamento declarado em BPM (20–400), quando existe (F1.1).
+  final int? bpm;
+
+  /// Compasso declarado (`4/4`, `6/8`…), quando existe (F1.1).
+  final String? compasso;
+
+  /// `true` quando a execução faz parte de um medley (F1.1). Ausente = não.
+  final bool? medley;
+
+  /// Nota de transição para a próxima música, quando existe (F1.1).
+  final String? notaTransicao;
+
   /// A escala **desta música**: papel → quem toca (v3). Vazio = a música usa a
   /// escala geral do evento.
   final List<AtribuicaoAgenda> atribuicoes;
@@ -2060,6 +2108,11 @@ class ExecucaoAgenda {
     required this.titulo,
     this.versao,
     this.tom,
+    this.capo,
+    this.bpm,
+    this.compasso,
+    this.medley,
+    this.notaTransicao,
     required this.atribuicoes,
   });
 
@@ -2069,6 +2122,11 @@ class ExecucaoAgenda {
       titulo.hashCode ^
       versao.hashCode ^
       tom.hashCode ^
+      capo.hashCode ^
+      bpm.hashCode ^
+      compasso.hashCode ^
+      medley.hashCode ^
+      notaTransicao.hashCode ^
       atribuicoes.hashCode;
 
   @override
@@ -2080,6 +2138,11 @@ class ExecucaoAgenda {
           titulo == other.titulo &&
           versao == other.versao &&
           tom == other.tom &&
+          capo == other.capo &&
+          bpm == other.bpm &&
+          compasso == other.compasso &&
+          medley == other.medley &&
+          notaTransicao == other.notaTransicao &&
           atribuicoes == other.atribuicoes;
 }
 

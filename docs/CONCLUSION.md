@@ -1,5 +1,15 @@
 # Conclusões · Kentron Music Hub
 
+## E-006 F1.1 — setlist operacional persistido (capo, BPM, compasso, medley e nota de transição) (2026-12-22)
+
+**Status:** 🟢 **entregue localmente**; o consumo no leitor/palco fica com F3/F5.5.
+
+**Entregue.** `Execucao` (`notation_bundle::bundle`) ganhou `capo` (0–12), `bpm` (20–400), `compasso` (`N/D` validado), `medley` e `nota_transicao`, persistidos em `setlists/<id>.json` com `serde(default)` — arquivo antigo lê como não declarado. A ponte (`ExecucaoAgenda`/`EntradaAgenda`), o texto canônico (`eventoParaTexto`/`EventoRecebido`, condicional para manter o texto antigo canônico), o editor da agenda (campos com validação), o `repetir_ultimo_evento` e o pacote `.zip` (E-012 B2) carregam os campos; bindings FRB 2.13.0 regenerados. A transposição coletiva da F1.2 preserva capo e demais campos (teste).
+
+**Provas.** `cargo test --workspace` verde (`kentron_ffi` 269 verdes/1 ignorado; `notation_bundle` 97): round-trip no disco, repetir último, pacote `.zip` ida e volta, recusa de capo 13, BPM 10 e compasso `4/5`. Flutter `1184` verdes/6 pulados (`agenda_editor_page_test` 18, `evento_da_agenda_test` 4), `flutter analyze` limpo, `check_arb` ok, `verificar_l10n` sem string hardcoded (7 chaves novas nos três ARBs).
+
+**Falta.** A validação do círculo de quintas no seletor (F1.2); o leitor/palco ainda não consome capo/BPM/compasso (F3/F5.5).
+
 ## E-006 F1.2 (parte) — reordenação por arraste e transposição coletiva no evento (2026-12-21)
 
 **Status:** 🟡 **em parte**; falta "preservar capo" (depende de `capo` no evento, F1.1) e a validação do círculo de quintas no seletor.

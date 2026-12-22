@@ -70,6 +70,17 @@ pub struct ExecucaoDoPacote {
     pub versao: Option<String>,
     #[serde(default)]
     pub tom: Option<String>,
+    /// Campos do setlist operacional (F1.1); pacote antigo lê como não declarado.
+    #[serde(default)]
+    pub capo: Option<u8>,
+    #[serde(default)]
+    pub bpm: Option<u16>,
+    #[serde(default)]
+    pub compasso: Option<String>,
+    #[serde(default)]
+    pub medley: bool,
+    #[serde(default)]
+    pub nota_transicao: Option<String>,
     #[serde(default)]
     pub atribuicoes: Vec<AtribuicaoDoPacote>,
 }
@@ -223,6 +234,11 @@ fn manifesto_do_setlist(agenda: &Setlist) -> EventoDoPacote {
                 song: execucao.song().as_str().to_owned(),
                 versao: execucao.versao().map(str::to_owned),
                 tom: execucao.tom().map(str::to_owned),
+                capo: execucao.capo(),
+                bpm: execucao.bpm(),
+                compasso: execucao.compasso().map(str::to_owned),
+                medley: execucao.medley(),
+                nota_transicao: execucao.nota_transicao().map(str::to_owned),
                 atribuicoes: execucao
                     .atribuicoes()
                     .iter()
@@ -520,6 +536,21 @@ fn construir_setlist(manifesto: &ManifestoDaAgenda, library: &Library) -> Result
         }
         if let Some(tom) = &execucao.tom {
             nova = nova.com_tom(tom);
+        }
+        if let Some(capo) = execucao.capo {
+            nova = nova.com_capo(capo);
+        }
+        if let Some(bpm) = execucao.bpm {
+            nova = nova.com_bpm(bpm);
+        }
+        if let Some(compasso) = &execucao.compasso {
+            nova = nova.com_compasso(compasso);
+        }
+        if execucao.medley {
+            nova = nova.com_medley();
+        }
+        if let Some(nota) = &execucao.nota_transicao {
+            nova = nova.com_nota_transicao(nota);
         }
         for atribuicao in &execucao.atribuicoes {
             let mut at = Atribuicao::nova(&atribuicao.papel)
@@ -1180,7 +1211,12 @@ mod tests {
             ]);
         let mut primeira = Execucao::new(SongId::new("santo").expect("id"))
             .com_versao("versão do coral")
-            .com_tom("D");
+            .com_tom("D")
+            .com_capo(2)
+            .com_bpm(72)
+            .com_compasso("6/8")
+            .com_medley()
+            .com_nota_transicao("Ponte direta em Em");
         let mut voz = Atribuicao::nova("voz").expect("papel");
         voz = voz.com_nome("Ana");
         primeira = primeira.com_atribuicao(voz);
@@ -1269,6 +1305,14 @@ mod tests {
         assert_eq!(culto.entries()[0].versao(), Some("versão do coral"));
         assert_eq!(culto.entries()[0].atribuicoes()[0].papel(), "voz");
         assert_eq!(culto.entries()[0].atribuicoes()[0].nomes(), &["Ana"]);
+        assert_eq!(culto.entries()[0].capo(), Some(2));
+        assert_eq!(culto.entries()[0].bpm(), Some(72));
+        assert_eq!(culto.entries()[0].compasso(), Some("6/8"));
+        assert!(culto.entries()[0].medley());
+        assert_eq!(
+            culto.entries()[0].nota_transicao(),
+            Some("Ponte direta em Em")
+        );
         assert_eq!(culto.participantes().len(), 2);
         // O link de áudio viaja no metadado da cifra.
         let link = importada

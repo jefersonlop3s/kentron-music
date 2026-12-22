@@ -138,6 +138,11 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
           titulo: execucao.titulo,
           versao: execucao.versao,
           tom: execucao.tom,
+          capo: execucao.capo,
+          bpm: execucao.bpm,
+          compasso: execucao.compasso,
+          medley: execucao.medley == true,
+          notaTransicao: execucao.notaTransicao,
           atribuicoes: <String, Set<String>>{
             for (final AtribuicaoAgenda atribuicao in execucao.atribuicoes)
               atribuicao.papel: atribuicao.nomes.toSet(),
@@ -162,7 +167,7 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
     _nome.dispose();
     _data.dispose();
     for (final _ExecucaoEditavel execucao in _execucoes) {
-      execucao.versao.dispose();
+      execucao.dispose();
     }
     for (final _ParticipanteEditavel pessoa in _participantes) {
       pessoa.nome.dispose();
@@ -226,7 +231,7 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
   }
 
   void _removerExecucao(int indice) {
-    setState(() => _execucoes.removeAt(indice).versao.dispose());
+    setState(() => _execucoes.removeAt(indice).dispose());
   }
 
   /// Reordena a lista de músicas do evento (F1.2).
@@ -441,6 +446,21 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
       setState(() => _erro = l10n.agendaDateInvalid);
       return;
     }
+    for (final _ExecucaoEditavel execucao in _execucoes) {
+      final String bpmTexto = execucao.bpm.text.trim();
+      if (bpmTexto.isNotEmpty) {
+        final int? bpm = int.tryParse(bpmTexto);
+        if (bpm == null || bpm < 20 || bpm > 400) {
+          setState(() => _erro = l10n.agendaBpmInvalid);
+          return;
+        }
+      }
+      final String compasso = execucao.compasso.text.trim();
+      if (compasso.isNotEmpty && !_compassoValido(compasso)) {
+        setState(() => _erro = l10n.agendaCompassoInvalid);
+        return;
+      }
+    }
 
     setState(() {
       _salvando = true;
@@ -461,6 +481,11 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
                 songId: execucao.songId,
                 versao: _textoOuNulo(execucao.versao.text),
                 tom: execucao.tom,
+                capo: execucao.capo,
+                bpm: int.tryParse(execucao.bpm.text.trim()),
+                compasso: _textoOuNulo(execucao.compasso.text),
+                medley: execucao.medley ? true : null,
+                notaTransicao: _textoOuNulo(execucao.notaTransicao.text),
                 // Só nomes que ainda estão na escala do evento: quem saiu da
                 // escala não deixa atribuição pendurada, e o núcleo também
                 // recusaria (fail-loud duplo).
@@ -668,6 +693,10 @@ class _AgendaEditorPageState extends State<AgendaEditorPage> {
                     onTom: (String? tom) => setState(
                       () => _execucoes[indice].tom = _textoOuNulo(tom),
                     ),
+                    onCapo: (int? capo) =>
+                        setState(() => _execucoes[indice].capo = capo),
+                    onMedley: (bool medley) =>
+                        setState(() => _execucoes[indice].medley = medley),
                     onEscala: () => _editarEscala(indice),
                     participantes: <ParticipanteAgenda>[
                       for (final pessoa in _participantes)
@@ -905,15 +934,28 @@ String? _textoOuNulo(String? texto) {
   return limpo.isEmpty ? null : limpo;
 }
 
-/// Uma execução em edição: a obra, o campo de versão e o tom escolhido.
+final RegExp _compassoValidoRe = RegExp(r'^([1-9]|1[0-2])/(1|2|4|8|16)$');
+
+bool _compassoValido(String compasso) => _compassoValidoRe.hasMatch(compasso);
+
+/// Uma execução em edição: a obra, a versão, o tom e os campos do setlist
+/// operacional (F1.1: capo, BPM, compasso, medley e nota de transição).
 class _ExecucaoEditavel {
   _ExecucaoEditavel({
     required this.songId,
     required this.titulo,
     String? versao,
     this.tom,
+    this.capo,
+    int? bpm,
+    String? compasso,
+    this.medley = false,
+    String? notaTransicao,
     Map<String, Set<String>>? atribuicoes,
   }) : versao = TextEditingController(text: versao ?? ''),
+       bpm = TextEditingController(text: bpm?.toString() ?? ''),
+       compasso = TextEditingController(text: compasso ?? ''),
+       notaTransicao = TextEditingController(text: notaTransicao ?? ''),
        atribuicoes = atribuicoes ?? <String, Set<String>>{};
 
   /// O id da obra na biblioteca — é ele que o núcleo grava na execução.
@@ -928,8 +970,30 @@ class _ExecucaoEditavel {
   /// Tom declarado para o evento, ou `null` para "não declarado".
   String? tom;
 
+  /// Capotraste (0–12), ou `null` para "não declarado".
+  int? capo;
+
+  /// Andamento em BPM (20–400), como texto até salvar; vazio = não declarado.
+  final TextEditingController bpm;
+
+  /// Compasso `N/D` (`4/4`, `6/8`), como texto; vazio = não declarado.
+  final TextEditingController compasso;
+
+  /// `true` quando a música emenda na próxima (medley).
+  bool medley;
+
+  /// Nota de transição para a próxima música; vazio = não declarada.
+  final TextEditingController notaTransicao;
+
   /// A escala **desta música**: papel → nomes. Vazio = escala do evento.
   Map<String, Set<String>> atribuicoes;
+
+  void dispose() {
+    versao.dispose();
+    bpm.dispose();
+    compasso.dispose();
+    notaTransicao.dispose();
+  }
 }
 
 /// Uma execução na lista: obra, versão e o tom daquele evento.
@@ -942,6 +1006,8 @@ class _LinhaDaExecucao extends StatelessWidget {
     required this.alca,
     required this.onRemover,
     required this.onTom,
+    required this.onCapo,
+    required this.onMedley,
     required this.onEscala,
     required this.participantes,
   });
@@ -952,6 +1018,8 @@ class _LinhaDaExecucao extends StatelessWidget {
   final Widget alca;
   final VoidCallback onRemover;
   final ValueChanged<String?> onTom;
+  final ValueChanged<int?> onCapo;
+  final ValueChanged<bool> onMedley;
   final VoidCallback onEscala;
   final List<ParticipanteAgenda> participantes;
 
@@ -1012,6 +1080,71 @@ class _LinhaDaExecucao extends StatelessWidget {
                       ),
                   ],
                   onChanged: onTom,
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: <Widget>[
+                Text(l10n.agendaExecutionCapo),
+                const SizedBox(width: 8),
+                DropdownButton<int?>(
+                  key: Key('agenda-capo-${execucao.songId}'),
+                  value: execucao.capo,
+                  items: <DropdownMenuItem<int?>>[
+                    const DropdownMenuItem<int?>(
+                      value: null,
+                      child: Text('—'),
+                    ),
+                    for (int c = 0; c <= 12; c++)
+                      DropdownMenuItem<int?>(value: c, child: Text('$c')),
+                  ],
+                  onChanged: onCapo,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: TextField(
+                    key: Key('agenda-bpm-${execucao.songId}'),
+                    controller: execucao.bpm,
+                    keyboardType: TextInputType.number,
+                    decoration: InputDecoration(
+                      labelText: l10n.agendaExecutionBpm,
+                      isDense: true,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: TextField(
+                    key: Key('agenda-compasso-${execucao.songId}'),
+                    controller: execucao.compasso,
+                    decoration: InputDecoration(
+                      labelText: l10n.agendaExecutionCompasso,
+                      isDense: true,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: TextField(
+                    key: Key('agenda-transicao-${execucao.songId}'),
+                    controller: execucao.notaTransicao,
+                    decoration: InputDecoration(
+                      labelText: l10n.agendaExecutionTransitionNote,
+                      isDense: true,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                FilterChip(
+                  key: Key('agenda-medley-${execucao.songId}'),
+                  label: Text(l10n.agendaExecutionMedley),
+                  selected: execucao.medley,
+                  onSelected: onMedley,
                 ),
               ],
             ),

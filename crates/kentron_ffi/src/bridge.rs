@@ -3910,6 +3910,16 @@ pub struct ExecucaoAgenda {
     /// Tom declarado para o evento, quando existe. É o tom **daquele culto**,
     /// não o tom original da cifra.
     pub tom: Option<String>,
+    /// Capotraste declarado para a execução (0–12), quando existe (F1.1).
+    pub capo: Option<u8>,
+    /// Andamento declarado em BPM (20–400), quando existe (F1.1).
+    pub bpm: Option<u16>,
+    /// Compasso declarado (`4/4`, `6/8`…), quando existe (F1.1).
+    pub compasso: Option<String>,
+    /// `true` quando a execução faz parte de um medley (F1.1). Ausente = não.
+    pub medley: Option<bool>,
+    /// Nota de transição para a próxima música, quando existe (F1.1).
+    pub nota_transicao: Option<String>,
     /// A escala **desta música**: papel → quem toca (v3). Vazio = a música usa a
     /// escala geral do evento.
     pub atribuicoes: Vec<AtribuicaoAgenda>,
@@ -4053,6 +4063,11 @@ fn evento(agenda: &Setlist, library: &Library) -> Result<EventoAgenda, String> {
             titulo: obra.title().to_owned(),
             versao: entrada.versao().map(str::to_owned),
             tom: entrada.tom().map(str::to_owned),
+            capo: entrada.capo(),
+            bpm: entrada.bpm(),
+            compasso: entrada.compasso().map(str::to_owned),
+            medley: if entrada.medley() { Some(true) } else { None },
+            nota_transicao: entrada.nota_transicao().map(str::to_owned),
             atribuicoes: entrada
                 .atribuicoes()
                 .iter()
@@ -4102,6 +4117,16 @@ pub struct EntradaAgenda {
     pub versao: Option<String>,
     /// Tom declarado para o evento, quando existe.
     pub tom: Option<String>,
+    /// Capotraste declarado para a execução (0–12), quando existe (F1.1).
+    pub capo: Option<u8>,
+    /// Andamento declarado em BPM (20–400), quando existe (F1.1).
+    pub bpm: Option<u16>,
+    /// Compasso declarado (`4/4`, `6/8`…), quando existe (F1.1).
+    pub compasso: Option<String>,
+    /// `true` quando a execução faz parte de um medley (F1.1).
+    pub medley: Option<bool>,
+    /// Nota de transição para a próxima música, quando existe (F1.1).
+    pub nota_transicao: Option<String>,
     /// A escala desta música (papel → nomes). Vazio = escala do evento.
     pub atribuicoes: Vec<AtribuicaoAgenda>,
 }
@@ -4273,6 +4298,21 @@ pub fn repetir_ultimo_evento(
         if let Some(tom) = tom {
             nova_execucao = nova_execucao.com_tom(tom);
         }
+        if let Some(capo) = execucao.capo() {
+            nova_execucao = nova_execucao.com_capo(capo);
+        }
+        if let Some(bpm) = execucao.bpm() {
+            nova_execucao = nova_execucao.com_bpm(bpm);
+        }
+        if let Some(compasso) = execucao.compasso() {
+            nova_execucao = nova_execucao.com_compasso(compasso);
+        }
+        if execucao.medley() {
+            nova_execucao = nova_execucao.com_medley();
+        }
+        if let Some(nota) = execucao.nota_transicao() {
+            nova_execucao = nova_execucao.com_nota_transicao(nota);
+        }
         nova.push_execucao(&library, nova_execucao)
             .map_err(|erro| format!("obra {}: {erro} ({})", execucao.song(), erro.message_key()))?;
     }
@@ -4313,6 +4353,35 @@ fn execucao_da_entrada(entrada: &EntradaAgenda) -> Result<Execucao, String> {
     }
     if let Some(tom) = &entrada.tom {
         execucao = execucao.com_tom(tom);
+    }
+    if let Some(capo) = entrada.capo {
+        if capo > 12 {
+            return Err(format!("capo inválido: {capo} (aceito 0–12)"));
+        }
+        execucao = execucao.com_capo(capo);
+    }
+    if let Some(bpm) = entrada.bpm {
+        if !(20..=400).contains(&bpm) {
+            return Err(format!("bpm inválido: {bpm} (aceito 20–400)"));
+        }
+        execucao = execucao.com_bpm(bpm);
+    }
+    if let Some(compasso) = &entrada.compasso {
+        let compasso = compasso.trim();
+        if !compasso.is_empty() && !notation_bundle::bundle::compasso_valido(compasso) {
+            return Err(format!(
+                "compasso inválido: {compasso:?} (use N/D, ex.: 4/4)"
+            ));
+        }
+        if !compasso.is_empty() {
+            execucao = execucao.com_compasso(compasso);
+        }
+    }
+    if entrada.medley == Some(true) {
+        execucao = execucao.com_medley();
+    }
+    if let Some(nota) = &entrada.nota_transicao {
+        execucao = execucao.com_nota_transicao(nota);
     }
     for atribuicao in &entrada.atribuicoes {
         let mut nova = notation_bundle::bundle::Atribuicao::nova(&atribuicao.papel)
@@ -6834,6 +6903,11 @@ mod tests {
             song_id: song_id.to_owned(),
             versao: versao.map(str::to_owned),
             tom: tom.map(str::to_owned),
+            capo: None,
+            bpm: None,
+            compasso: None,
+            medley: None,
+            nota_transicao: None,
             atribuicoes: Vec::new(),
         }
     }
@@ -6886,6 +6960,117 @@ mod tests {
         );
         assert_eq!(lido.execucoes[1].versao.as_deref(), Some("versão do coral"));
         assert_eq!(lido.execucoes[1].tom.as_deref(), Some("D"));
+    }
+
+    #[test]
+    fn saving_an_event_keeps_capo_bpm_compasso_medley_and_transition_note() {
+        let scratch = Scratch::new("agenda-f11");
+        biblioteca(scratch.path());
+        let mut exec = entrada("santo", None, Some("D"));
+        exec.capo = Some(2);
+        exec.bpm = Some(72);
+        exec.compasso = Some("6/8".to_owned());
+        exec.medley = Some(true);
+        exec.nota_transicao = Some("Ponte direta em Em".to_owned());
+
+        let gravado = salvar_evento_agenda(
+            scratch.base_dir(),
+            "culto-f11".to_owned(),
+            "Culto F1.1".to_owned(),
+            Some("2026-12-21".to_owned()),
+            Some("culto".to_owned()),
+            vec![exec, entrada("arranjo-coral", None, None)],
+            vec![],
+        )
+        .expect("gravar o evento");
+        assert_eq!(gravado.execucoes[0].capo, Some(2));
+        assert_eq!(gravado.execucoes[0].bpm, Some(72));
+        assert_eq!(gravado.execucoes[0].compasso.as_deref(), Some("6/8"));
+        assert_eq!(gravado.execucoes[0].medley, Some(true));
+        assert_eq!(
+            gravado.execucoes[0].nota_transicao.as_deref(),
+            Some("Ponte direta em Em")
+        );
+        assert_eq!(
+            gravado.execucoes[1].capo, None,
+            "sem declaração não inventa"
+        );
+        assert_eq!(gravado.execucoes[1].medley, None);
+
+        let lido = listar_agenda(scratch.base_dir()).expect("ler de volta");
+        assert_eq!(lido[0].execucoes[0].capo, Some(2));
+        assert_eq!(lido[0].execucoes[0].bpm, Some(72));
+        assert_eq!(lido[0].execucoes[0].compasso.as_deref(), Some("6/8"));
+        assert_eq!(lido[0].execucoes[0].medley, Some(true));
+        assert_eq!(
+            lido[0].execucoes[0].nota_transicao.as_deref(),
+            Some("Ponte direta em Em")
+        );
+
+        // Repetir o último evento leva a configuração da execução junto.
+        let repetido = repetir_ultimo_evento(
+            scratch.base_dir(),
+            "culto-f11-repetido".to_owned(),
+            "Culto F1.1 repetido".to_owned(),
+            Some("2026-12-28".to_owned()),
+        )
+        .expect("repetir");
+        assert_eq!(repetido.execucoes[0].capo, Some(2));
+        assert_eq!(repetido.execucoes[0].bpm, Some(72));
+        assert_eq!(repetido.execucoes[0].compasso.as_deref(), Some("6/8"));
+        assert_eq!(repetido.execucoes[0].medley, Some(true));
+        assert_eq!(
+            repetido.execucoes[0].nota_transicao.as_deref(),
+            Some("Ponte direta em Em")
+        );
+    }
+
+    #[test]
+    fn saving_an_event_rejects_invalid_capo_bpm_or_compasso() {
+        let scratch = Scratch::new("agenda-f11-invalida");
+        biblioteca(scratch.path());
+
+        let mut capo = entrada("santo", None, None);
+        capo.capo = Some(13);
+        let erro = salvar_evento_agenda(
+            scratch.base_dir(),
+            "a".to_owned(),
+            "A".to_owned(),
+            None,
+            None,
+            vec![capo],
+            vec![],
+        )
+        .expect_err("capo fora de 0–12");
+        assert!(erro.contains("capo inválido"), "{erro}");
+
+        let mut bpm = entrada("santo", None, None);
+        bpm.bpm = Some(10);
+        let erro = salvar_evento_agenda(
+            scratch.base_dir(),
+            "b".to_owned(),
+            "B".to_owned(),
+            None,
+            None,
+            vec![bpm],
+            vec![],
+        )
+        .expect_err("bpm fora de 20–400");
+        assert!(erro.contains("bpm inválido"), "{erro}");
+
+        let mut compasso = entrada("santo", None, None);
+        compasso.compasso = Some("4/5".to_owned());
+        let erro = salvar_evento_agenda(
+            scratch.base_dir(),
+            "c".to_owned(),
+            "C".to_owned(),
+            None,
+            None,
+            vec![compasso],
+            vec![],
+        )
+        .expect_err("compasso inválido");
+        assert!(erro.contains("compasso inválido"), "{erro}");
     }
 
     #[test]

@@ -6896,11 +6896,21 @@ impl SseDecode for crate::bridge::EntradaAgenda {
         let mut var_songId = <String>::sse_decode(deserializer);
         let mut var_versao = <Option<String>>::sse_decode(deserializer);
         let mut var_tom = <Option<String>>::sse_decode(deserializer);
+        let mut var_capo = <Option<u8>>::sse_decode(deserializer);
+        let mut var_bpm = <Option<u16>>::sse_decode(deserializer);
+        let mut var_compasso = <Option<String>>::sse_decode(deserializer);
+        let mut var_medley = <Option<bool>>::sse_decode(deserializer);
+        let mut var_notaTransicao = <Option<String>>::sse_decode(deserializer);
         let mut var_atribuicoes = <Vec<crate::bridge::AtribuicaoAgenda>>::sse_decode(deserializer);
         return crate::bridge::EntradaAgenda {
             song_id: var_songId,
             versao: var_versao,
             tom: var_tom,
+            capo: var_capo,
+            bpm: var_bpm,
+            compasso: var_compasso,
+            medley: var_medley,
+            nota_transicao: var_notaTransicao,
             atribuicoes: var_atribuicoes,
         };
     }
@@ -7010,12 +7020,22 @@ impl SseDecode for crate::bridge::ExecucaoAgenda {
         let mut var_titulo = <String>::sse_decode(deserializer);
         let mut var_versao = <Option<String>>::sse_decode(deserializer);
         let mut var_tom = <Option<String>>::sse_decode(deserializer);
+        let mut var_capo = <Option<u8>>::sse_decode(deserializer);
+        let mut var_bpm = <Option<u16>>::sse_decode(deserializer);
+        let mut var_compasso = <Option<String>>::sse_decode(deserializer);
+        let mut var_medley = <Option<bool>>::sse_decode(deserializer);
+        let mut var_notaTransicao = <Option<String>>::sse_decode(deserializer);
         let mut var_atribuicoes = <Vec<crate::bridge::AtribuicaoAgenda>>::sse_decode(deserializer);
         return crate::bridge::ExecucaoAgenda {
             song_id: var_songId,
             titulo: var_titulo,
             versao: var_versao,
             tom: var_tom,
+            capo: var_capo,
+            bpm: var_bpm,
+            compasso: var_compasso,
+            medley: var_medley,
+            nota_transicao: var_notaTransicao,
             atribuicoes: var_atribuicoes,
         };
     }
@@ -10074,6 +10094,11 @@ impl flutter_rust_bridge::IntoDart for crate::bridge::EntradaAgenda {
             self.song_id.into_into_dart().into_dart(),
             self.versao.into_into_dart().into_dart(),
             self.tom.into_into_dart().into_dart(),
+            self.capo.into_into_dart().into_dart(),
+            self.bpm.into_into_dart().into_dart(),
+            self.compasso.into_into_dart().into_dart(),
+            self.medley.into_into_dart().into_dart(),
+            self.nota_transicao.into_into_dart().into_dart(),
             self.atribuicoes.into_into_dart().into_dart(),
         ]
         .into_dart()
@@ -10220,6 +10245,11 @@ impl flutter_rust_bridge::IntoDart for crate::bridge::ExecucaoAgenda {
             self.titulo.into_into_dart().into_dart(),
             self.versao.into_into_dart().into_dart(),
             self.tom.into_into_dart().into_dart(),
+            self.capo.into_into_dart().into_dart(),
+            self.bpm.into_into_dart().into_dart(),
+            self.compasso.into_into_dart().into_dart(),
+            self.medley.into_into_dart().into_dart(),
+            self.nota_transicao.into_into_dart().into_dart(),
             self.atribuicoes.into_into_dart().into_dart(),
         ]
         .into_dart()
@@ -12190,6 +12220,11 @@ impl SseEncode for crate::bridge::EntradaAgenda {
         <String>::sse_encode(self.song_id, serializer);
         <Option<String>>::sse_encode(self.versao, serializer);
         <Option<String>>::sse_encode(self.tom, serializer);
+        <Option<u8>>::sse_encode(self.capo, serializer);
+        <Option<u16>>::sse_encode(self.bpm, serializer);
+        <Option<String>>::sse_encode(self.compasso, serializer);
+        <Option<bool>>::sse_encode(self.medley, serializer);
+        <Option<String>>::sse_encode(self.nota_transicao, serializer);
         <Vec<crate::bridge::AtribuicaoAgenda>>::sse_encode(self.atribuicoes, serializer);
     }
 }
@@ -12278,6 +12313,11 @@ impl SseEncode for crate::bridge::ExecucaoAgenda {
         <String>::sse_encode(self.titulo, serializer);
         <Option<String>>::sse_encode(self.versao, serializer);
         <Option<String>>::sse_encode(self.tom, serializer);
+        <Option<u8>>::sse_encode(self.capo, serializer);
+        <Option<u16>>::sse_encode(self.bpm, serializer);
+        <Option<String>>::sse_encode(self.compasso, serializer);
+        <Option<bool>>::sse_encode(self.medley, serializer);
+        <Option<String>>::sse_encode(self.nota_transicao, serializer);
         <Vec<crate::bridge::AtribuicaoAgenda>>::sse_encode(self.atribuicoes, serializer);
     }
 }

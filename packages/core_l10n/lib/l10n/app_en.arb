@@ -138,6 +138,13 @@
   "@agendaExecutionVersion": {
     "description": "Field of one execution: which arrangement or recording of the work was played in this event."
   },
+  "agendaExecutionCapo": "Capo",
+  "agendaExecutionBpm": "BPM",
+  "agendaExecutionCompasso": "Measure",
+  "agendaExecutionMedley": "Medley",
+  "agendaExecutionTransitionNote": "Transition note",
+  "agendaBpmInvalid": "Invalid BPM (use 20–400)",
+  "agendaCompassoInvalid": "Invalid measure (use N/D, e.g. 4/4)",
   "agendaExecutionKey": "Key in this event",
   "@agendaExecutionKey": {
     "description": "Field of one execution: the key the band plays in this event, which may differ from the key written in the chord chart."
