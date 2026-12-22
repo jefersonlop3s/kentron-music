@@ -1,5 +1,13 @@
 # Changelog
 
+## [feat] E-012 B1: visão "neste culto você toca…" e filtro das músicas da pessoa (2026-12-22)
+
+- **Evento (`EventoDaAgendaPage`):** o músico escolhe o próprio nome entre os participantes e vê, por música, os papéis que exerce — usando a escala própria da execução quando existe, senão a do evento — e pode filtrar a tabela com **Só as músicas em que eu toco**.
+- **Regra local:** `papeisDaPessoaNoEvento` em `escala_da_agenda.dart`; sem perfil global nem liderança (B0/B3 seguem abertos na ADR-0038).
+- **l10n:** 4 chaves novas nos três ARBs; `check_arb` ok e `verificar_l10n` sem string hardcoded.
+- **Provas:** `evento_da_agenda_page_test` 7 verdes (papéis por música, "não escalado" e filtro), `flutter analyze` limpo, `flutter test` 1189 verdes/6 pulados.
+- **Gates dos demais épicos:** E-008 F0 (decisão de modelo/licença + gabarito), E-010 W1–W3 (emenda/decisões do dono e VM) e E-011 C2–C4 (revisor, termo e conta Android) seguem sem frente local nova nesta rodada.
+
 ## [docs] F4.2 — projeção bilíngue migrada para E-013 (pós-V1) por decisão do dono (2026-12-22)
 
 - A projeção bilíngue (duas obras oficiais, empilhado/alternado, janela de tempo do operador) **não entra agora na E-006**: por decisão do dono, fica em insights e foi migrada para a [E-013](docs/epics/E-013-openlyrics-holyrics-openlp-e-obs-pos-v1.md) (pós-V1, possivelmente junto de Holyrics/OBS).

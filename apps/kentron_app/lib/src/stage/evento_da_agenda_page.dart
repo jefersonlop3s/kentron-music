@@ -12,6 +12,7 @@ import 'package:kentron_app/src/stage/agenda_page.dart'
 import 'package:kentron_app/src/stage/agenda_pacote_arquivo.dart';
 import 'package:kentron_app/src/stage/biblioteca_dir.dart';
 import 'package:kentron_app/src/stage/erro_do_nucleo.dart';
+import 'package:kentron_app/src/stage/escala_da_agenda.dart';
 import 'package:kentron_app/src/stage/links_de_audio.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -86,6 +87,8 @@ class _EventoDaAgendaPageState extends State<EventoDaAgendaPage> {
   bool _carregando = true;
   String? _erro;
   bool _compartilhando = false;
+  String? _pessoaSelecionada;
+  bool _soMinhas = false;
 
   String get _diretorio => widget.diretorioBase ?? bibliotecaDir();
 
@@ -213,6 +216,20 @@ class _EventoDaAgendaPageState extends State<EventoDaAgendaPage> {
               label: Text(l10n.agendaOpenInStage),
             ),
           ),
+          if (_evento.participantes.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 16),
+            _VoceNoEvento(
+              evento: _evento,
+              selecionada: _pessoaSelecionada,
+              soMinhas: _soMinhas,
+              l10n: l10n,
+              onPessoa: (String? nome) => setState(() {
+                _pessoaSelecionada = nome;
+                if (nome == null) _soMinhas = false;
+              }),
+              onSoMinhas: (bool valor) => setState(() => _soMinhas = valor),
+            ),
+          ],
           const SizedBox(height: 20),
           KentronSectionTitle(l10n.agendaTableTitle),
           const SizedBox(height: 8),
@@ -240,11 +257,25 @@ class _EventoDaAgendaPageState extends State<EventoDaAgendaPage> {
     if (tabela == null || tabela.linhas.isEmpty) {
       return KentronCard(child: Text(l10n.agendaNoExecutions));
     }
+    var linhas = tabela.linhas;
+    final pessoa = _pessoaSelecionada;
+    if (_soMinhas && pessoa != null) {
+      final papeis = papeisDaPessoaNoEvento(
+        evento: _evento,
+        nome: pessoa,
+      );
+      linhas = linhas
+          .where((LinhaDaTabelaAgenda l) => (papeis[l.songId] ?? const <String>[]).isNotEmpty)
+          .toList(growable: false);
+    }
+    if (linhas.isEmpty) {
+      return KentronCard(child: Text(l10n.agendaNoExecutions));
+    }
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: ConstrainedBox(
         constraints: const BoxConstraints(minWidth: 620),
-        child: _TabelaDoEvento(linhas: tabela.linhas, l10n: l10n),
+        child: _TabelaDoEvento(linhas: linhas, l10n: l10n),
       ),
     );
   }
@@ -288,6 +319,76 @@ class _CabecalhoDoEvento extends StatelessWidget {
           ),
         ],
       ],
+    );
+  }
+}
+
+class _VoceNoEvento extends StatelessWidget {
+  const _VoceNoEvento({
+    required this.evento,
+    required this.selecionada,
+    required this.soMinhas,
+    required this.l10n,
+    required this.onPessoa,
+    required this.onSoMinhas,
+  });
+
+  final EventoAgenda evento;
+  final String? selecionada;
+  final bool soMinhas;
+  final CoreL10n l10n;
+  final ValueChanged<String?> onPessoa;
+  final ValueChanged<bool> onSoMinhas;
+
+  @override
+  Widget build(BuildContext context) {
+    final papeis = selecionada == null
+        ? const <String, List<String>>{}
+        : papeisDaPessoaNoEvento(evento: evento, nome: selecionada!);
+    return KentronCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(l10n.agendaYouPlayTitle, style: KentronType.titleMd),
+          const SizedBox(height: 6),
+          Text(l10n.agendaYouPlayPick, style: KentronType.labelSm),
+          const SizedBox(height: 4),
+          Wrap(
+            spacing: 6,
+            runSpacing: 4,
+            children: <Widget>[
+              for (final ParticipanteAgenda pessoa in evento.participantes)
+                ChoiceChip(
+                  key: Key('agenda-voce-${pessoa.nome}'),
+                  label: Text(pessoa.nome),
+                  selected: selecionada == pessoa.nome,
+                  onSelected: (bool marcado) =>
+                      onPessoa(marcado ? pessoa.nome : null),
+                ),
+            ],
+          ),
+          if (selecionada != null) ...<Widget>[
+            const SizedBox(height: 8),
+            for (final ExecucaoAgenda execucao in evento.execucoes)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 2),
+                child: Text(
+                  '${execucao.titulo.isEmpty ? execucao.songId : execucao.titulo}'
+                  ' · ${(papeis[execucao.songId] ?? const <String>[]).isEmpty ? l10n.agendaYouPlayNone : papeis[execucao.songId]!.join(', ')}',
+                  key: Key('agenda-voce-musica-${execucao.songId}'),
+                  style: KentronType.bodyMd,
+                ),
+              ),
+            const SizedBox(height: 4),
+            FilterChip(
+              key: const Key('agenda-voce-so-minhas'),
+              label: Text(l10n.agendaYouPlayOnlyMine),
+              selected: soMinhas,
+              onSelected: onSoMinhas,
+            ),
+          ],
+        ],
+      ),
     );
   }
 }
