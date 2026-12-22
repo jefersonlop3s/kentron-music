@@ -357,7 +357,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('At this service you play…'), findsOneWidget);
+    expect(find.text('At this event you play…'), findsOneWidget);
     await tester.tap(find.byKey(const Key('agenda-voce-Ana')));
     await tester.pumpAndSettle();
     expect(find.text('Santo · voz'), findsOneWidget);

@@ -1,6 +1,6 @@
 # Conclusões · Kentron Music Hub
 
-## E-012 B1 (parte) — visão "neste culto você toca…" e filtro das músicas da pessoa (2026-12-22)
+## E-012 B1 (parte) — visão "neste evento você toca…" e filtro das músicas da pessoa (2026-12-22)
 
 **Status:** 🟢 **parte local entregue**; `Membro` global (`principal`/`usuario`) e liderança (B0/B3) seguem abertos na ADR-0038.
 
