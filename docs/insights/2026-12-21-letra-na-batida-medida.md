@@ -81,3 +81,24 @@ Os **ataques do próprio stem de voz** (fluxo espectral 200–4000 Hz) caem na g
 
 **Decisão sugerida.** Não integrar o alinhador para encaixar no tatum. O próximo experimento barato, se o dono quiser seguir, é alinhar sobre o **stem de voz** com a **letra oficial** em 2–3 músicas e repetir a medida; o resto da ADR-0032 (o ataque na sílaba cantada) continua como o spike de 2026-12-08 deixou.
 
+## Adendo 2 — sobre o stem de voz o alinhador forçado concentra na grade nas 4 gravações (2026-12-22)
+
+**O que mudou:** o mesmo alinhador, o mesmo texto do Whisper, mas o áudio é o **stem de voz** da biblioteca (`vocals.wav`), cortado em 290 s. Só 4 gravações têm stem; `tudo-e-teu` e `um-lugar-para-2` ficaram de fora. A letra oficial não foi testada (só 2 cifras têm letra e ambas passam do limite de 5 min do alinhador).
+
+| Gravação (grade) | mínimo da varredura no **stem** | mínimo no mix | controle embaralhado, 3 sementes (stem) | atraso do mínimo | atraso módulo o tatum |
+|---|---|---|---|---|---|
+| essencia-da-adoracao (confiável) | **0,052** | 0,176 | 0,187–0,204 | +0,28 s | +0,05 s |
+| meus-proprios-meios (não confiável) | **0,097** | 0,116 | 0,198–0,205 | −0,36 s | +0,01 s |
+| lyric-video-fernandinho (confiável) | **0,122** | 0,165 | 0,181–0,195 | +0,40 s | +0,14 s |
+| faz-chover (não confiável) | **0,129** | 0,143 | 0,168–0,204 | −0,18 s | +0,02 s |
+
+**Leitura.**
+- **Nas 4 gravações o mínimo real fica abaixo de qualquer um dos 12 controles embaralhados** (que a mesma varredura confunde entre 0,17 e 0,205). No mix só 1 de 6 se destacava; no stem, 4 de 4. A diferença vem do áudio de entrada, não do texto nem da grade.
+- **A concentração é de tamanho útil:** na essencia a mediana cai a 0,052 do tatum (cerca de 12 ms), em meus-proprios-meios a 0,097 (cerca de 18 ms).
+- **O atraso bruto da varredura varia (de −0,36 a +0,40 s), mas é ambíguo por construção:** um deslocamento de um tatum inteiro não muda nada. Módulo o tatum, a fase fica entre +0,01 e +0,05 s em 3 de 4 (lyric-video: +0,14 s). Isso sugere um desvio pequeno e consistente do alinhador, não um atraso por música, mas 4 pontos e um outlier não fecham uma constante.
+- Isto **inverte** o veredito do adendo anterior só para o áudio certo: o limite não era o alinhador, era alinhar sobre o mix.
+
+**Limites.** Texto vindo do Whisper (com seus erros); sem verdade de início de palavra cantada, então concentração na grade não prova acerto da palavra; 4 gravações de um gênero; 2 delas com grade não confiável; stems vêm do separador do app (qualidade varia); alinhamento por palavra; o desvio de fase não é calibrado em constante; a varredura escolhe o melhor de 51 atrasos (daí os controles embaralhados como piso).
+
+**O que isto autoriza e o que não.** Autoriza tratar o alinhador sobre o stem como candidato real a fonte de tempo para a letra na batida e a gastar o próximo passo em: (1) repetir com a **letra oficial** em janelas de 5 min, (2) estimar a fase **por música** a partir do próprio alinhamento (fase circular média módulo o tatum) e medir se ela basta sem constante global, (3) só então levar ao pipeline. **Não autoriza** encaixar no tatum no app: o alinhador é runtime desktop (Transformers, 0,6B) e ainda não há prova de acerto da palavra.
+

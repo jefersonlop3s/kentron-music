@@ -1,5 +1,9 @@
 # Changelog
 
+## [docs] Alinhador forçado sobre o stem de voz concentra na grade (2026-12-22)
+
+- **Medido** o Qwen3-ForcedAligner sobre o `vocals.wav` em 4 gravações: o início de palavra concentra na grade em todas (mínimo da varredura 0,052–0,129 contra 0,168–0,205 de 12 controles embaralhados; no mix só 1 de 6). Nada integrado; limites e o próximo passo no adendo 2 do insight.
+
 ## [docs] Alinhador forçado (ADR-0032) medido contra a grade de compassos (2026-12-21)
 
 - **Medido** o Qwen3-ForcedAligner-0.6B em 6 gravações reais: o início de palavra concentra na grade em 1 (a de 76 bpm) e não se distingue do controle embaralhado nas outras 5; sem deslocamento comum para calibrar. Nada integrado; limites e o próximo teste (stem de voz + letra oficial) no adendo do insight.
