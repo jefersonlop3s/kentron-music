@@ -1,5 +1,11 @@
 # Changelog
 
+## [fix] R5/E-014 P2 — validações de assinatura: base64/keystore Android e versão numérica do Inno Setup (2026-12-22)
+
+- **Android:** o primeiro dispatch assinado (`51101928460`) encontrou `ANDROID_KEYSTORE_BASE64` inválido no `base64 -d`; o workflow passou a aceitar espaços/quebras, aspas externas, data URI e base64url sem padding, validar o alfabeto, cobrar `mod 4 != 1`, e conferir o keystore com `keytool -list` antes do Gradle (`327c3a81`, `1ccd01c1`, `58958195`). **Pendência do dono:** o valor atual do secret não passou na validação; recriar a partir de `~/.kentron/kentron-upload.jks` (via STDIN, sem imprimir valor) e redisparar `platforms=android`.
+- **Windows:** `VersionInfoProductVersion/VersionInfoVersion` do Inno Setup exigem versão numérica; `build.ps1` passou a derivar `X.Y.Z.N` (`0.1.0-alpha.1` → `0.1.0.1`) e passar `/DAppNumericVersion`, e `kentron.iss` usa essa versão nos metadados do PE (`58958195`). O dispatch `51108067261` ficou **verde** na tag `v0.1.0-alpha.1` (`58958195`) e atualizou o instalador sem assinatura no rascunho (19,7 MB, `.sha256`); o caminho assinado pelo SignPath segue desligado (`SIGNPATH_ENABLED` ausente) até aplicação/aprovação do dono.
+- **Play Console:** valores recomendados para o formulário de criação: nome `Kentron Music Hub`, pacote `com.kentron.kentron_app`, idioma pt-BR, tipo App; secrets do repositório só por nome/STDIN (GitHub não devolve valores).
+
 ## [feat] R5/E-014 P2 — assinatura Android via secrets e preparação do SignPath Foundation no Windows (2026-12-22)
 
 - **Android (upload key real):** `apps/kentron_app/android/app/build.gradle.kts` lê `KENTRON_ANDROID_KEYSTORE_FILE`, `KENTRON_ANDROID_KEYSTORE_PASSWORD`, `KENTRON_ANDROID_KEY_ALIAS` e `KENTRON_ANDROID_KEY_PASSWORD` do ambiente; configuração parcial ou release sem assinatura falha alto (teste local só com `KENTRON_ANDROID_ALLOW_DEBUG_SIGNING=1` explícito). O workflow mapeia os secrets de repositório `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, decodifica o keystore em `$RUNNER_TEMP` com `chmod 600` e `trap` de remoção, unset dos secrets originais e gera **APK + AAB** assinados conferidos por `apksigner verify` e `jarsigner -verify` (`scripts/build-android-appbundle.sh` novo). Runbook `assinar-release-android.md` atualizado.
