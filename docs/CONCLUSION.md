@@ -16,6 +16,16 @@
 
 **Provas.** `flutter analyze` sem issues; `flutter test` **1262 verdes (7 pulados)** (novos casos em `audio_import_etapas_test.dart`: tela estreita/rolagem, spinner/erro do agrupamento, resumo com etapa não realizada, resumo com etapa que falhou e Finalizar→Início; em `audio_import_page_test.dart`: Salvar→Ver/Extrair novamente, modal, Corrigir cifra e falha ao salvar preservando a cifra para visualização; `home_page_test.dart`: ao voltar pelo chevron a Início relê a biblioteca e mostra a obra nova; `ajustes_page_test.dart`: valores do Sobre em `fontSize` 14); `check_arb.py` e `verificar_l10n.py --tudo` verdes. **Limite:** a validação é de widget; a prova no aparelho do gesto real fica com o dono.
 
+## E-005 — validação A/B do resampler em áudio real e baseline de threads do ORT (2026-12-23)
+
+**Status:** 🟢 **validação do resampler concluída em áudio real 48 kHz**; 🟡 benchmark de threads do ORT feito no host, medição no aparelho pendente.
+
+**A/B do resampler (real 48 kHz).** Duas gravações estéreo do acervo (Um Lugar para 2, 284,88 s; Tudo é Teu, 244,68 s) foram decodificadas com o Symphonia do motor e comparadas em `examples/validar_resampler.rs` contra a fórmula antiga em `f64` (sinc janelado + Blackman por amostra de saída), por canal, em trechos de 30 s/20 s. Resultado: erro máximo absoluto ≤ **9,54e-7**, SNR ≈ **130,9 dB**, correlação **1,000000000**, diferença relativa de PSD integrada por banda ≤ **5,2e-6** (≤ 6e-8 até 15 kHz; maior valor em 20–22,05 kHz, já atenuado) — diferença de arredondamento `f32`, não de sinal. No Mac release, 30 s de um canal: novo **34–60 ms** × antigo **0,85–1,54 s**; faixa inteira: **0,42–0,54 s** por canal. A validação é numérica/espectral; não houve escuta subjetiva.
+
+**Threads do ORT.** O separador fixa `with_intra_threads(2)`; `examples/medir_threads_ort.rs` mediu 4 chunks no Mac release (ordem 2/4/6/8/8/6/4/2): soma mediana ~**6,25 s** com 2 threads, ~6,06 s com 4, ~5,43 s com 6 e ~5,61 s com 8 (ganho ~10–15%, ruidoso; carga ~1,1–1,9 s). **Sem mudança de produção:** o resultado do host é pista, não prova para o aparelho (núcleos heterogêneos e térmica); falta medir no Motorola edge 50 neo (item aberto no PENDING), sem competir com o teste de separação do dono nem tocar em `screen_off_timeout`.
+
+**Fila/E-004 F8.2.** As **29 chaves ARB órfãs** da Banda (`band*` fora `banda*`, `familyBandDetail`, `shortcutBandTab`) foram removidas de `app_pt.arb`, `app_en.arb` e `app_es.arb`; `check_arb.py` e `verificar_l10n.py --tudo` verdes, `flutter analyze` limpo e `flutter test` **1252 verdes (7 pulados)** (a primeira rodada teve 1 falha intermitente de soquete em `banda_no_app_test.dart`, passou isolada).
+
 ## E-005 — separação de stems: reamostragem polifásica, progresso por etapas e marcador de interrupção (2026-12-23)
 
 **Status:** 🟢 **entregue e validado em testes e no Motorola edge 50 neo físico**; CPU EP mantido.

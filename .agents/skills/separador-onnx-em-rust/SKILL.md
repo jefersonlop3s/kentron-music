@@ -101,6 +101,31 @@ ao modelo como se já fossem 44,1 kHz: tudo tocava **8,84 % mais lento**
 - **Não comemorar o teste sintético curto:** a gravação inteira pega troca de
   taxa/quadro e cache velho que um burst de 2 s não vê.
 
+## Desempenho e validação do reamostrador (2026-12-23)
+
+O gargalo de preparação em 48 kHz não era o decode (dezenas de ms), e sim
+calcular `sinc` + janela de Blackman em `f64` **por tap e por amostra de
+saída** (129 taps × 11,8 M amostras). A tabela polifásica de pesos por fase
+racional em `f32` (147 fases em 48→44,1 kHz; limite 4096) e o estéreo em
+paralelo levaram a preparação no Motorola edge 50 neo de **39,3 s para 11,6 s**
+(reamostragem em si ~**0,21 s**) e o total de 20 s/4 chunks de **70,8 s para
+53,1 s**.
+
+- **Valide em áudio real, não só em senoide:** `examples/validar_resampler.rs`
+  compara o novo contra a referência antiga em `f64` usando `decode::abrir_estereo`
+  e mede tempo da faixa inteira. Em duas músicas estéreo 48 kHz reais:
+  erro máximo ≤ 9,54e-7, SNR ≈ 130,9 dB, correlação 1,000000000 e PSD integrada
+  por banda ≤ 5,2e-6 (`f32` puro). O teste unitário sintético continua como
+  guarda rápida; o A/B real é a prova de que o ganho não mudou o sinal.
+- **`with_intra_threads(2)` é fixo no separador.** O host (Mac release) mediu
+  4 chunks: ~6,25 s com 2 threads, ~5,43 s com 6 e ~5,61 s com 8 (ganho de
+  ~10–15%, ruidoso; `examples/medir_threads_ort.rs`). **Host não decide
+  celular:** os núcleos do Motorola são heterogêneos e há térmica; meça
+  carga/sessão, ms/chunk, total e PSS no aparelho antes de mudar o padrão.
+- **Validação no aparelho não pode competir com o uso do dono:** enquanto o
+  dono testa uma separação longa, não instale APK nem rode inferência paralela
+  (LMK/CPU); e nunca altere `screen_off_timeout` por conta própria.
+
 ## Custo medido (30 s)
 
 | variante | WER (9) | tempo | memória | peso |
@@ -131,3 +156,7 @@ ao modelo como se já fossem 44,1 kHz: tudo tocava **8,84 % mais lento**
 7. **Cache de stems/mixdown carrega a revisão do pipeline** e o refazer limpa os
    derivados do diretório — o hash do modelo sozinho não detecta correção de
    código.
+8. **Progresso e interrupção no app:** o progresso vem do Rust por etapa real e
+   chunk (`EventoProgresso`), não de cronômetro na tela; para o Android LMK,
+   grave um marcador persistente antes de separar e remova só depois do
+   manifesto, avisando uma vez na próxima abertura.

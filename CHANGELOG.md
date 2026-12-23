@@ -26,6 +26,12 @@
 - Cue, contagem e recado do líder saem do rodapé e sobem para o topo, acima da cifra.
 - O topo mostra o título da próxima música, na biblioteca, na agenda e no ensaio.
 
+## [test] Stems: validação do resampler em áudio real 48 kHz, baseline de threads do ORT e limpeza de ARBs (2026-12-23)
+
+- **A/B real do resampler:** `examples/validar_resampler.rs` compara o polifásico `f32` novo com a referência `f64` antiga em duas músicas reais 48 kHz (Um Lugar para 2, 284,88 s; Tudo é Teu, 244,68 s): erro máximo ≤ **9,54e-7**, SNR ≈ **130,9 dB**, correlação **1,000000000**, PSD integrada por banda ≤ **5,2e-6**; 30 s por canal no Mac release: **34–60 ms** × **0,85–1,54 s** do antigo; faixa inteira **0,42–0,54 s**/canal.
+- **Threads do ORT:** `examples/medir_threads_ort.rs` mediu 4 chunks no Mac release: 2 threads ~6,25 s, 4 ~6,06 s, 6 ~5,43 s, 8 ~5,61 s (ganho ~10–15%, ruidoso). `with_intra_threads(2)` **não** foi trocado; a medição no Motorola ficou como item aberto (não interferir no teste do dono nem alterar `screen_off_timeout`).
+- **E-004 F8.2:** removidas **29 chaves ARB órfãs** da Banda de `app_{pt,en,es}.arb` (nenhuma em variantes); `check_arb`, `verificar_l10n --tudo`, `flutter analyze` verdes e `flutter test` **1252 verdes (7 pulados)** (1 falha intermitente de soquete em `banda_no_app_test.dart` passou isolada). Exemplos novos em `crates/mir_engine/examples/`.
+
 ## [feat] Separação de stems: reamostragem polifásica/paralela, progresso por etapas e marcador de interrupção (2026-12-23)
 
 - **Desempenho:** `mir_engine::resample::reamostrar` usa tabela de pesos por fase racional em `f32` (147 fases em 48→44,1 kHz; fallback `reamostrar_direto` acima de 4096) e o estéreo reamostra os dois canais em paralelo (`std::thread::scope`). No Motorola edge 50 neo físico (Android 16/API 36, WAV de 20 s/4 chunks): total **70,8 s → 53,1 s** e 1º chunk **39,3 s → 21,7 s**; resamostragem ~0,21 s e carregamento do modelo ~10,7 s agora dominam a preparação.
