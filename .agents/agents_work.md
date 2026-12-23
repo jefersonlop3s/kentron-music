@@ -27,13 +27,6 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### opencode/politica-de-privacidade — Política de Privacidade publicável no repositório para a Google Play
-- **Início**: 2026-12-23 01:09 (UTC) · **Última atualização**: 2026-12-23 01:09 (UTC)
-- **Repositórios**: app-music · **Branches**: `opencode/politica-de-privacidade` · **Worktrees**: nenhum
-- **Demanda**: dono: *"Precisamos de link, que pode ser direto no repositório com a politica de privacidade."* — link público da Política de Privacidade para a ficha da Google Play, hospedado no repositório.
-- **Paths sob edição**: `docs/legal/politica-de-privacidade.md` (novo), `docs/legal/README.md`, `docs/legal/termo-de-uso.md`, `store/google-play/README.md`, `docs/{PENDING,CONCLUSION}.md`, `CHANGELOG.md`, `docs/runbooks/2026-12-15-dossie-das-lojas-da-banda.md`.
-- **Status**: em andamento · **PRs**: nenhum.
-
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-20 02:10 (UTC)
 - **Repositórios**: app-music (`main` local) · **Branches**: `opencode/e2e-banda-5` · **Worktrees**: nenhum
@@ -50,6 +43,15 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: aguardando início (repasse do dono) · **PRs**: nenhum.
 
 ## 🟢 Concluído recentemente
+
+### opencode/politica-de-privacidade — Política de Privacidade publicável no repositório para a Google Play
+- **Início**: 2026-12-23 01:09 (UTC) · **Última atualização**: 2026-12-23 01:11 (UTC)
+- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/politica-de-privacidade` (integrada e removida) · **Worktrees**: nenhum
+- **Demanda**: dono: *"Precisamos de link, que pode ser direto no repositório com a politica de privacidade."* — link público da Política de Privacidade para a ficha da Google Play, hospedado no repositório.
+- **Paths sob edição**: `docs/legal/politica-de-privacidade.md` (novo), `docs/legal/README.md`, `docs/legal/termo-de-uso.md`, `store/google-play/README.md`, `README.md`, `docs/{PENDING,CONCLUSION,ROADMAP}.md`, `CHANGELOG.md`, `docs/runbooks/2026-12-15-dossie-das-lojas-da-banda.md`.
+- **Status**: entregue e integrado na `main` em `c1510011` · **PRs**: nenhum.
+- **Validação:** `verificar_refs.py` e `documentation.py check` verdes; `verificar_l10n.py --tudo` verde.
+- **Link (ativo após push da `main`):** `https://github.com/jefersonlop3s/kentron-music/blob/main/docs/legal/politica-de-privacidade.md`. **Pendente:** push da `main` (5 commits locais; ato do dono); revisão jurídica e Data safety seguem com o dono.
 
 ### opencode/loja-google-play-graficos — recursos gráficos da ficha da Google Play e ícones de marca do app
 - **Início**: 2026-12-23 00:53 (UTC) · **Última atualização**: 2026-12-23 01:02 (UTC)
