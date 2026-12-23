@@ -27,6 +27,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### opencode/politica-de-privacidade — Política de Privacidade publicável no repositório para a Google Play
+- **Início**: 2026-12-23 01:09 (UTC) · **Última atualização**: 2026-12-23 01:09 (UTC)
+- **Repositórios**: app-music · **Branches**: `opencode/politica-de-privacidade` · **Worktrees**: nenhum
+- **Demanda**: dono: *"Precisamos de link, que pode ser direto no repositório com a politica de privacidade."* — link público da Política de Privacidade para a ficha da Google Play, hospedado no repositório.
+- **Paths sob edição**: `docs/legal/politica-de-privacidade.md` (novo), `docs/legal/README.md`, `docs/legal/termo-de-uso.md`, `store/google-play/README.md`, `docs/{PENDING,CONCLUSION}.md`, `CHANGELOG.md`, `docs/runbooks/2026-12-15-dossie-das-lojas-da-banda.md`.
+- **Status**: em andamento · **PRs**: nenhum.
+
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-20 02:10 (UTC)
 - **Repositórios**: app-music (`main` local) · **Branches**: `opencode/e2e-banda-5` · **Worktrees**: nenhum
