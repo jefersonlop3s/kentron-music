@@ -27,14 +27,6 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### opencode/stems-progresso-memoria — separação de stems: porcentagem real, (i), alerta de falha e memória Android no emulador
-
-- **Início**: 2026-12-23 11:15 (UTC) · **Última atualização**: 2026-12-23 11:15 (UTC)
-- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/stems-progresso-memoria` · **Worktrees**: nenhum
-- **Demanda**: dono (2026-12-23): seguir a linha de medir memória e reduzir o risco de OOM na separação de stems — mostrar **porcentagem real** na tela, ícone **(i)** explicando o processo e a pressão de RAM, **alertar** o usuário se a separação falhar; simulações no **emulador Android** com RAM pouca, média e suficiente (aparelho físico indisponível).
-- **Paths sob edição**: `crates/mir_engine/src/stems_onnx.rs`, `crates/kentron_ffi/src/bridge.rs` + bindings gerados (`apps/kentron_app/lib/src/rust/*`, `crates/kentron_ffi/src/frb_generated.rs`), `apps/kentron_app/lib/src/stage/{audio_import_page,study_page,pesos_do_separador,separacao_de_stems}.dart`, `apps/kentron_app/android/app/src/main/kotlin/com/kentron/kentron_app/MainActivity.kt`, `packages/core_l10n/lib/l10n/app_{pt,en,es}.arb`, testes de widget/bridge, `apps/kentron_app/integration_test/memoria_android_test.dart`, `docs/adr/0062-*`, `docs/epics/E-005-*`, `docs/{PENDING,CONCLUSION}.md`, `CHANGELOG.md`, `docs/audit/2026-12-23-*`.
-- **Status**: em andamento · **PRs**: nenhum.
-
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-20 02:10 (UTC)
 - **Repositórios**: app-music (`main` local) · **Branches**: `opencode/e2e-banda-5` · **Worktrees**: nenhum
@@ -51,6 +43,15 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: aguardando início (repasse do dono) · **PRs**: nenhum.
 
 ## 🟢 Concluído recentemente
+
+### opencode/stems-progresso-memoria — separação de stems: porcentagem real, (i), alerta de falha e memória Android no emulador
+- **Início**: 2026-12-23 10:40 (UTC) · **Última atualização**: 2026-12-23 11:20 (UTC)
+- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/stems-progresso-memoria` (integrada e removida) · **Worktrees**: nenhum
+- **Demanda**: dono (2026-12-23): seguir a linha de medir memória/reduzir OOM — porcentagem **real** na tela, ícone **(i)** explicando o processo e a pressão de RAM, **alertar** o usuário se falhar; simulações no **emulador Android** com RAM pouca, média e suficiente (aparelho físico indisponível).
+- **Paths sob edição**: `crates/mir_engine/src/stems_onnx.rs`, `crates/kentron_ffi/src/bridge.rs` + bindings FRB, `apps/kentron_app/lib/src/stage/{audio_import_page,study_page,pesos_do_separador,separacao_de_stems}.dart`, `apps/kentron_app/android/app/src/main/kotlin/com/kentron/kentron_app/MainActivity.kt`, `packages/core_l10n/lib/l10n/app_{pt,en,es}.arb`, testes de widget/bridge, `apps/kentron_app/integration_test/memoria_android_test.dart`, `docs/adr/0062-*`, `docs/epics/E-005-*`, `docs/{PENDING,CONCLUSION}.md`, `CHANGELOG.md`, `docs/audit/2026-12-23-separacao-stems-progresso-memoria.{py,pdf}`.
+- **Status**: entregue e integrado na `main` em `0b6e4ab0`; push pendente nesta sessão. **Validação:** `flutter analyze` 0 issues; `flutter test` **1242 verdes (7 pulados)** (progresso 0→42→84→resultado, `(i)`, confirmação/cancelamento, falha por exceção e por evento); `bridge_test` real 34 verdes (inclui `separar_stems_com_progresso` e `avaliar_memoria`); `cargo test -p kentron_ffi separar` 3 e `mir_engine stems_onnx` 7; `check_arb`/`verificar_l10n --tudo` verdes; `integration_test/memoria_android_test.dart` verde em AVD Android 16 arm64 com **2048 MB** (`availMem=961.785.856`, `pode=false`), **4096 MB** (`1.943.007.232`, `pode=false`) e **8192 MB** (`6.205.534.208`, `pode=true`); AVD encerrado (`adb devices` vazio); auditoria `2026-12-23-separacao-stems-progresso-memoria.pdf` (0 achados). · **PRs**: nenhum.
+- **Aberto:** aparelho físico indisponível (prova física com o modelo segue pendente); otimização do working set (buffers/streaming, quantização, SCNet/modo leve) e aviso de tentativa interrompida após o Android matar o processo ficam para depois; o aviso de memória continua sem bloquear (ADR-0062 Emenda 1).
+
 
 ### claude/e004-f82-banda — F8.2 (banda sai da prévia) e auditoria do E-008
 - **Início**: 2026-12-23 11:12 (UTC) · **Última atualização**: 2026-12-23 11:15 (UTC)
