@@ -90,6 +90,8 @@ void main() {
       300,
       scrollable: find.byType(Scrollable).first,
     );
+    // `scrollUntilVisible` termina num `ensureVisible` sem redesenhar.
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('ajustes-glossario')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('glossario-busca')), findsOneWidget);

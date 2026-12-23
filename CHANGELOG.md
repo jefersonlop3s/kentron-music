@@ -1,5 +1,10 @@
 # Changelog
 
+## [feat] Ajustes: diagnóstico do aparelho e refazer o primeiro uso (2026-12-23)
+
+- **Diagnóstico:** memória livre × recomendada para separar stems e se os modelos de separação e de polifonia estão instalados. Fora do web.
+- **Refazer o primeiro uso:** abre as três telas e volta para os Ajustes.
+
 ## [feat] Bloco único no topo do leitor (2026-12-23)
 
 - Cue, contagem e recado do líder saem do rodapé e sobem para o topo, acima da cifra.

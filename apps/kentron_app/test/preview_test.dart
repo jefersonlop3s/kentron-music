@@ -195,8 +195,7 @@ void main() {
   ) async {
     // F8.2 (ADR-0024 §4): a tela real (`stage/ajustes_page.dart`) já tem idioma,
     // sistema de notação, acesso rápido e Sobre — isso saiu do mock. Ficam os
-    // eixos 03–05, o diagnóstico e o "reiniciar onboarding", que não existem no
-    // produto. Superfície alta de propósito: o ListView é preguiçoso e um
+    // eixos 03–05 e a telemetria do motor, que não existem no produto. Superfície alta de propósito: o ListView é preguiçoso e um
     // `findsNothing` fora da janela passaria sem provar nada.
     tester.view.physicalSize = const Size(800, 6000);
     tester.view.devicePixelRatio = 1;
@@ -210,7 +209,6 @@ void main() {
       'Projeção & telão',
       'Fuso & calendário (IANA)',
       'Diagnóstico do motor MIR',
-      'Gestão da instância & onboarding',
     ]) {
       expect(_rotulo(fica), findsOneWidget, reason: 'devia seguir: $fica');
     }
@@ -219,6 +217,7 @@ void main() {
       'Notação canônica de acordes',
       'Acesso rápido',
       'Sobre',
+      'Gestão da instância & onboarding',
     ]) {
       expect(
         _rotulo(saiu),

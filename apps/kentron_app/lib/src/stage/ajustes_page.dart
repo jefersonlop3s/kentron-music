@@ -1,5 +1,10 @@
 import 'dart:async';
 import 'package:core_l10n/core_l10n.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:kentron_app/src/rust/bridge.dart';
+import 'package:kentron_app/src/stage/onboarding_page.dart';
+import 'package:kentron_app/src/stage/pesos_da_polifonia.dart';
+import 'package:kentron_app/src/stage/pesos_do_separador.dart';
 import 'package:kentron_app/src/design/kentron_theme.dart';
 import 'package:kentron_app/src/design/kentron_widgets.dart';
 import 'package:kentron_app/src/stage/aceitar_da_banda.dart';
@@ -34,6 +39,9 @@ class AjustesPage extends StatefulWidget {
     this.salvarContagemDeCue,
     this.carregarPreferenciaAcidentes,
     this.salvarPreferenciaAcidentes,
+    this.diagnosticoDeMemoria,
+    this.informacoesDoSeparador,
+    this.informacoesDaPolifonia,
   });
 
   /// Raiz onde o `ajustes.json` mora; `null` usa a pasta real do usuário. Os
@@ -57,6 +65,11 @@ class AjustesPage extends StatefulWidget {
   final Future<Acidentes> Function()? carregarPreferenciaAcidentes;
   final Future<void> Function(Acidentes)? salvarPreferenciaAcidentes;
 
+  /// O diagnóstico do aparelho; `null` pergunta ao núcleo.
+  final Future<MemoriaParaSeparar> Function()? diagnosticoDeMemoria;
+  final Future<PesosInfo> Function()? informacoesDoSeparador;
+  final Future<PesosInfo> Function()? informacoesDaPolifonia;
+
   @override
   State<AjustesPage> createState() => _AjustesPageState();
 }
@@ -71,6 +84,73 @@ class _AjustesPageState extends State<AjustesPage> {
   /// O registro local das escolhas de compasso (opt-in, só neste aparelho).
   bool _registraCompasso = false;
   int _escolhasGuardadas = 0;
+
+  /// `null` enquanto lê.
+  String? _diagMemoria;
+  String? _diagSeparador;
+  String? _diagPolifonia;
+  bool _diagLido = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Uma vez só, e aqui porque o texto é traduzido.
+    if (!_diagLido && !kIsWeb) {
+      _diagLido = true;
+      unawaited(_lerDiagnostico());
+    }
+  }
+
+  /// Cada linha é lida por si: a que falhar diz que não sabe, sem esconder as
+  /// outras nem presumir um valor.
+  Future<void> _lerDiagnostico() async {
+    final l10n = CoreL10n.of(context);
+    String giga(BigInt bytes) =>
+        (bytes.toDouble() / (1024 * 1024 * 1024)).toStringAsFixed(1);
+    Future<String> ler(Future<String> Function() leitura) async {
+      try {
+        return await leitura();
+      } on Object {
+        return l10n.ajustesDiagFalhou;
+      }
+    }
+
+    Future<String> modelo(Future<PesosInfo> Function() leitura) => ler(
+      () async => (await leitura()).instalado
+          ? l10n.ajustesDiagInstalado
+          : l10n.ajustesDiagNaoInstalado,
+    );
+
+    final memoria = ler(() async {
+      final lida =
+          await (widget.diagnosticoDeMemoria ??
+              diagnosticoDeMemoriaDoAparelho)();
+      final livre = lida.disponivelBytes;
+      return livre == null
+          ? l10n.ajustesDiagFalhou
+          : l10n.ajustesDiagMemoriaValor(
+              giga(livre),
+              giga(lida.requisitoBytes),
+            );
+    });
+    final separador = modelo(
+      widget.informacoesDoSeparador ?? informacoesDosPesosNaBiblioteca,
+    );
+    final polifonia = modelo(
+      widget.informacoesDaPolifonia ?? informacoesPesoPolifonicoNaBiblioteca,
+    );
+    final lidos = await Future.wait(<Future<String>>[
+      memoria,
+      separador,
+      polifonia,
+    ]);
+    if (!mounted) return;
+    setState(() {
+      _diagMemoria = lidos[0];
+      _diagSeparador = lidos[1];
+      _diagPolifonia = lidos[2];
+    });
+  }
 
   @override
   void initState() {
@@ -447,6 +527,37 @@ class _AjustesPageState extends State<AjustesPage> {
               ),
             ),
           ),
+          // Só o que o aparelho mede. No web não há modelo nem memória a ler.
+          if (!kIsWeb) ...<Widget>[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 24, 16, 4),
+              child: KentronSectionTitle(l10n.ajustesDiagnostico),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: KentronCard(
+                child: Column(
+                  children: <Widget>[
+                    _Linha(
+                      rotulo: l10n.ajustesDiagMemoria,
+                      valor: _diagMemoria ?? '…',
+                      chaveDoValor: const Key('diag-memoria'),
+                    ),
+                    _Linha(
+                      rotulo: l10n.ajustesDiagSeparador,
+                      valor: _diagSeparador ?? '…',
+                      chaveDoValor: const Key('diag-separador'),
+                    ),
+                    _Linha(
+                      rotulo: l10n.ajustesDiagPolifonia,
+                      valor: _diagPolifonia ?? '…',
+                      chaveDoValor: const Key('diag-polifonia'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 24, 16, 4),
             child: KentronSectionTitle(l10n.ajustesPrivacidade),
@@ -516,6 +627,23 @@ class _AjustesPageState extends State<AjustesPage> {
                       ),
                     ),
                     ListTile(
+                      key: const Key('ajustes-refazer-primeiro-uso'),
+                      leading: const Icon(
+                        Icons.restart_alt,
+                        color: KentronColors.primary,
+                      ),
+                      title: Text(l10n.ajustesRefazerPrimeiroUso),
+                      trailing: const Icon(Icons.chevron_right, size: 18),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => OnboardingPage(
+                            raiz: widget.raiz,
+                            voltarAoConcluir: true,
+                          ),
+                        ),
+                      ),
+                    ),
+                    ListTile(
                       key: const Key('ajustes-glossario'),
                       leading: const Icon(
                         Icons.menu_book_outlined,
@@ -547,10 +675,11 @@ const String _versao = '0.1.0-alpha.2';
 
 /// Rótulo e valor de uma linha de ficha (Sobre).
 class _Linha extends StatelessWidget {
-  const _Linha({required this.rotulo, required this.valor});
+  const _Linha({required this.rotulo, required this.valor, this.chaveDoValor});
 
   final String rotulo;
   final String valor;
+  final Key? chaveDoValor;
 
   @override
   Widget build(BuildContext context) {
@@ -564,7 +693,7 @@ class _Linha extends StatelessWidget {
               style: KentronType.labelSm.copyWith(color: KentronColors.outline),
             ),
           ),
-          Text(valor, style: KentronType.notationMd),
+          Text(valor, key: chaveDoValor, style: KentronType.notationMd),
         ],
       ),
     );

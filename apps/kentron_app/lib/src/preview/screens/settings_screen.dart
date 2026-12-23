@@ -8,7 +8,7 @@ import '../widgets/common.dart';
 
 /// Ajustes & diagnóstico da prévia — **só o que o Ajustes real ainda não tem**
 /// (F8.2, ADR-0024 §4): os eixos 03–05 de i18n (idioma da letra, projeção e
-/// fuso), a telemetria do motor, o cache e a gestão de instância (brief:
+/// fuso), a telemetria do motor e o cache (brief:
 /// `ajustes_diagn_stico_do_motor`). Idioma da interface, sistema de notação,
 /// acesso rápido e Sobre já são produto (`stage/ajustes_page.dart`) e saíram
 /// daqui.
@@ -191,53 +191,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 const PreviewNotice(
                   text:
                       'telemetria acima é fixture rotulada — nenhum número é medição do motor',
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-          SectionTitle(CoreL10n.of(context).settingsInstance),
-          const SizedBox(height: 8),
-          PreviewCard(
-            child: Row(
-              children: <Widget>[
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(
-                        CoreL10n.of(context).settingsPresenter,
-                        style: KentronType.titleMd.copyWith(fontSize: 14),
-                      ),
-                      Text(
-                        'Reabra a jornada de configuração inicial (3 etapas) para novos integrantes.',
-                        style: KentronType.labelSm.copyWith(fontSize: 11),
-                      ),
-                    ],
-                  ),
-                ),
-                OutlinedButton.icon(
-                  onPressed: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text(
-                          'Reiniciar onboarding — alvo do produto; o fluxo real já existe no app',
-                        ),
-                      ),
-                    );
-                  },
-                  icon: const Icon(
-                    Icons.restart_alt,
-                    size: 14,
-                    color: KentronColors.primary,
-                  ),
-                  label: Text(
-                    'Reiniciar',
-                    style: KentronType.labelSm.copyWith(
-                      color: KentronColors.textPrimary,
-                      fontSize: 11,
-                    ),
-                  ),
                 ),
               ],
             ),

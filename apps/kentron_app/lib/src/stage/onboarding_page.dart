@@ -43,6 +43,7 @@ class OnboardingPage extends StatefulWidget {
     this.abrirImportarExport,
     this.abrirNovoEvento,
     this.construirDestino,
+    this.voltarAoConcluir = false,
   });
 
   /// Raiz do `ajustes.json`; `null` usa a pasta real do usuário.
@@ -85,6 +86,10 @@ class OnboardingPage extends StatefulWidget {
 
   /// Para onde ir ao concluir; `null` usa [telaInicialComRestauracao].
   final Future<Widget> Function()? construirDestino;
+
+  /// Refazer o primeiro uso a partir dos Ajustes: concluir ou pular **volta**
+  /// para quem abriu, em vez de trocar de tela.
+  final bool voltarAoConcluir;
 
   @override
   State<OnboardingPage> createState() => _OnboardingPageState();
@@ -203,6 +208,10 @@ class _OnboardingPageState extends State<OnboardingPage> {
       final salvar =
           widget.salvarConcluido ?? () => concluirOnboarding(raiz: widget.raiz);
       await salvar();
+      if (widget.voltarAoConcluir) {
+        if (mounted) Navigator.of(context).pop();
+        return;
+      }
       final destino =
           await (widget.construirDestino ?? telaInicialComRestauracao)();
       if (!mounted) return;

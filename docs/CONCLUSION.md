@@ -12,6 +12,10 @@
 
 **Limites.** A medição física usa WAV sintético de 20 s (não uma música real longa); a qualidade do resampler em áudio real pede A/B espectral/auditivo; o maior custo restante da preparação é o carregamento/compilação do ORT (~10,7 s), próximo alvo. `REVISAO_PIPELINE` permanece 3 (a saída matemática do resampler não mudou).
 
+## E-004 F8.2 — diagnóstico e refazer o primeiro uso nos Ajustes (2026-12-23)
+
+`ajustes_page.dart` ganha o diagnóstico (só o que o aparelho mede; leitura que falha diz que falhou) e a entrada que reabre o `OnboardingPage` com `voltarAoConcluir`. A seção de instância saiu do mock. Testes novos em `ajustes_diagnostico_test.dart`; `glossario_page_test.dart` ganhou um redesenho antes do toque; `flutter analyze` limpo; `flutter test` 1259 verdes, 7 pulados. **Não provado** em aparelho. **Ficam no mock:** eixos 03–05, telemetria de tempo do motor e cache.
+
 ## E-006 — bloco único no topo do leitor (2026-12-23)
 
 Cue, contagem, talkback e «Próxima: <título>» junto de tom e compasso. A agenda passa só os ids, então o leitor lê o título na cifra seguinte (uma leitura a mais por música; as duas expectativas antigas que contavam leituras foram atualizadas). Teste novo `bloco_do_palco_test.dart`; `flutter analyze` limpo; `flutter test` 1256 verdes, 7 pulados. **Não provado** em aparelho. **Fora:** a linha do músico (instrumento, timbre, pressão sonora), porque o app não tem esses dados.
