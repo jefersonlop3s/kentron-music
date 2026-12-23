@@ -27,13 +27,6 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### claude/e006-bloco-do-palco — cue, contagem e próxima no topo do leitor
-- **Início**: 2026-12-23 14:13 (UTC) · **Última atualização**: 2026-12-23 14:13 (UTC)
-- **Repositórios**: app-music · **Branches**: `claude/e006-bloco-do-palco` · **Worktrees**: `.claude/worktrees/e006-bloco`
-- **Demanda**: dono: seguir com o item destravado do Palco (bloco único da revisão F8.1).
-- **Paths sob edição**: `apps/kentron_app/lib/src/stage/song_reader_page.dart`, teste novo, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`.
-- **Status**: em andamento · **PRs**: nenhum.
-
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-20 02:10 (UTC)
 - **Repositórios**: app-music (`main` local) · **Branches**: `opencode/e2e-banda-5` · **Worktrees**: nenhum
@@ -50,6 +43,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: aguardando início (repasse do dono) · **PRs**: nenhum.
 
 ## 🟢 Concluído recentemente
+
+### claude/e006-bloco-do-palco — cue, contagem e próxima no topo do leitor
+- **Início**: 2026-12-23 14:13 (UTC) · **Última atualização**: 2026-12-23 14:13 (UTC)
+- **Repositórios**: app-music · **Branches**: `claude/e006-bloco-do-palco` · **Worktrees**: nenhum (removida)
+- **Demanda**: dono: seguir com o item destravado do Palco (bloco único da revisão F8.1).
+- **Paths sob edição**: `apps/kentron_app/lib/src/stage/song_reader_page.dart`, teste novo, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`.
+- **Status**: entregue e integrado na `main` em `8e43d052`; sem push. `flutter test` 1256 verdes (7 pulados), analyze limpo. Falta prova em aparelho. · **PRs**: nenhum.
 
 ### opencode/stems-etapas-marcador — separação de stems: reamostragem polifásica/paralela, progresso por etapas e marcador de interrupção
 - **Início**: 2026-12-23 13:05 (UTC) · **Última atualização**: 2026-12-23 13:51 (UTC)
