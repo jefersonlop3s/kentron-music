@@ -27,11 +27,11 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### opencode/loja-capturas-onboarding-pc — mais 3 capturas de telefone (onboarding, ajustes, início) e capturas para PC / telas grandes na Google Play
-- **Início**: 2026-12-23 01:15 (UTC) · **Última atualização**: 2026-12-23 01:15 (UTC)
-- **Repositórios**: app-music · **Branches**: `opencode/loja-capturas-onboarding-pc` · **Worktrees**: nenhum
-- **Demanda**: dono: *"Gere mais 3 telas de smartphone.. exemplo, 'onboard' e 'settings'. Gere também capturas, imagens, para a versão PC. O Google tem essa opção lá para recursos de PC."*
-- **Paths sob edição**: `apps/kentron_app/test/loja_google_play_test.dart`, `store/google-play/**`, `CHANGELOG.md`, `docs/{PENDING,CONCLUSION,ROADMAP}.md`.
+### opencode/email-politica-privacidade — troca do e-mail de contato da Política de Privacidade para kentronapp@proton.me
+- **Início**: 2026-12-23 01:18 (UTC) · **Última atualização**: 2026-12-23 01:18 (UTC)
+- **Repositórios**: app-music · **Branches**: `opencode/email-politica-privacidade` · **Worktrees**: nenhum
+- **Demanda**: dono: *"correção sobre o e-mail para a politica de privacidade: kentronapp@proton.me"*.
+- **Paths sob edição**: `docs/legal/politica-de-privacidade.md`, `CHANGELOG.md`, `docs/CONCLUSION.md`.
 - **Status**: em andamento · **PRs**: nenhum.
 
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
@@ -50,6 +50,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: aguardando início (repasse do dono) · **PRs**: nenhum.
 
 ## 🟢 Concluído recentemente
+
+### opencode/loja-capturas-onboarding-pc — mais 3 capturas de telefone (onboarding, ajustes, início) e capturas para PC / telas grandes na Google Play
+- **Início**: 2026-12-23 01:15 (UTC) · **Última atualização**: 2026-12-23 01:18 (UTC)
+- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/loja-capturas-onboarding-pc` (integrada e removida) · **Worktrees**: nenhum
+- **Demanda**: dono: *"Gere mais 3 telas de smartphone.. exemplo, 'onboard' e 'settings'. Gere também capturas, imagens, para a versão PC. O Google tem essa opção lá para recursos de PC."*
+- **Paths sob edição**: `apps/kentron_app/test/loja_google_play_test.dart`, `store/google-play/screenshots/{07-onboarding,08-ajustes,09-inicio}.png`, `store/google-play/screenshots-pc/**`, `store/google-play/README.md`, `CHANGELOG.md`, `docs/{PENDING,CONCLUSION,ROADMAP}.md`.
+- **Status**: entregue e integrado na `main` em `74de910d` · **PRs**: nenhum.
+- **Validação:** teste gerador 19 verdes com `--dart-define=CAPTURAS_LOJA=true`; 17 PNGs verificados RGB 24-bit (1080×1920 telefone; 1920×1080 PC); `flutter analyze` limpo; refs/documentation verdes.
 
 ### opencode/politica-de-privacidade — Política de Privacidade publicável no repositório para a Google Play
 - **Início**: 2026-12-23 01:09 (UTC) · **Última atualização**: 2026-12-23 01:11 (UTC)
