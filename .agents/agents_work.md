@@ -27,6 +27,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### claude/e004-ajustes-diagnostico — refazer primeiro uso e diagnóstico nos Ajustes
+- **Início**: 2026-12-23 15:04 (UTC) · **Última atualização**: 2026-12-23 15:04 (UTC)
+- **Repositórios**: app-music · **Branches**: `claude/e004-ajustes-diagnostico` · **Worktrees**: `.claude/worktrees/e004-ajustes`
+- **Demanda**: dono: fazer os dois itens de Ajustes que não dependiam de ninguém.
+- **Paths sob edição**: `apps/kentron_app/lib/src/stage/{ajustes_page,onboarding_page}.dart`, `lib/src/preview/screens/settings_screen.dart`, testes de ajustes e prévia, `packages/core_l10n/lib/l10n/app_{pt,en,es}.arb`, `docs/epics/E-004*`, `docs/{PENDING,CONCLUSION}.md`, `CHANGELOG.md`.
+- **Status**: em andamento · **PRs**: nenhum.
+
 ### opencode/stems-qualidade-threads — validação do resampler real, benchmark de threads do ORT e próximo passo da E-005
 - **Início**: 2026-12-23 14:35 (UTC) · **Última atualização**: 2026-12-23 14:35 (UTC)
 - **Repositórios**: app-music (worktree em `/Users/jefersonlopes/Develop/Projects/app-music-wt-stems-perf`, base `origin/main` `917dcaf2`) · **Branches**: `opencode/stems-qualidade-threads` · **Worktrees**: `app-music-wt-stems-perf`
