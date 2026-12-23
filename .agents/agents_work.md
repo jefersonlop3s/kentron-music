@@ -27,6 +27,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### claude/e004-f82-banda — F8.2 (banda sai da prévia) e auditoria do E-008
+- **Início**: 2026-12-23 11:12 (UTC) · **Última atualização**: 2026-12-23 11:12 (UTC)
+- **Repositórios**: app-music · **Branches**: `claude/e004-f82-banda` · **Worktrees**: `.claude/worktrees/e004-f82-banda`
+- **Demanda**: dono: atualizar a tabela do E-008 fase por fase e trabalhar a F8.2 da E-004.
+- **Paths sob edição**: `apps/kentron_app/lib/src/preview/**`, `apps/kentron_app/test/preview_test.dart`, `docs/epics/E-004*`, `docs/epics/E-008*`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`. Não toca os arquivos em edição pela sessão dos stems (ARBs, ponte, importação).
+- **Status**: em andamento · **PRs**: nenhum.
+
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-20 02:10 (UTC)
 - **Repositórios**: app-music (`main` local) · **Branches**: `opencode/e2e-banda-5` · **Worktrees**: nenhum
