@@ -27,13 +27,6 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### opencode/release-alpha2-desktop — versão 0.1.0-alpha.2 e builds Linux/Windows/macOS com os ícones novos + passo a passo SignPath
-- **Início**: 2026-12-23 02:40 (UTC) · **Última atualização**: 2026-12-23 02:40 (UTC)
-- **Repositórios**: app-music · **Branches**: `opencode/release-alpha2-desktop` · **Worktrees**: nenhum
-- **Demanda**: dono: *"1. Nao por agora / 2. Vamos de SignPath Foundation .. me dê o passo a passo / 3. Sim, precisam"* — manter alpha.1 na Play; assinar Windows via SignPath; macOS sem notarização por ora; reconstruir desktop com ícones novos em `v0.1.0-alpha.2`.
-- **Paths sob edição**: `Cargo.toml`, `Cargo.lock`, `crates/*/Cargo.toml` (versões de dependência internas), `apps/kentron_app/pubspec.yaml`, `apps/kentron_app/lib/src/stage/ajustes_page.dart`, `AGENTS.md`, `docs/{PENDING,CONCLUSION,ROADMAP}.md`, `CHANGELOG.md`, tag `v0.1.0-alpha.2`.
-- **Status**: em andamento · **PRs**: nenhum.
-
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-20 02:10 (UTC)
 - **Repositórios**: app-music (`main` local) · **Branches**: `opencode/e2e-banda-5` · **Worktrees**: nenhum
@@ -50,6 +43,15 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: aguardando início (repasse do dono) · **PRs**: nenhum.
 
 ## 🟢 Concluído recentemente
+
+### opencode/release-alpha2-desktop — versão 0.1.0-alpha.2 e builds Linux/Windows/macOS com os ícones novos + passo a passo SignPath
+- **Início**: 2026-12-23 02:40 (UTC) · **Última atualização**: 2026-12-23 09:45 (UTC)
+- **Repositórios**: app-music (`main` local e `origin/main` em `3390ade3`; registro local `5bbf62dc`) · **Branches**: `opencode/release-alpha2-desktop`, `opencode/alpha2-signpath`, `opencode/registro-alpha2` (integradas e removidas) · **Worktrees**: nenhum
+- **Demanda**: dono: *"1. Nao por agora / 2. Vamos de SignPath Foundation .. me dê o passo a passo / 3. Sim, precisam"* — manter alpha.1 na Play; assinar Windows via SignPath; macOS sem notarização por ora; reconstruir desktop com ícones novos em `v0.1.0-alpha.2`.
+- **Paths sob edição**: `Cargo.toml`, `Cargo.lock`, crates, `pubspec.yaml` (`+2`), `ajustes_page.dart`, `AGENTS.md`, `docs/runbooks/2026-12-22-signpath-windows.md`, `docs/{PENDING,CONCLUSION,ROADMAP}.md`, `CHANGELOG.md`, tag `v0.1.0-alpha.2`.
+- **Status**: entregue — tag `v0.1.0-alpha.2` empurrada (`317377bb`); run `51235558521` verde; rascunho `v0.1.0-alpha.2` com `linux-x64.tar.gz` (27,7 MB), `windows-x64-setup.exe` (19,7 MB, sem Authenticode) e `macos-arm64.dmg` (25,5 MB, ad-hoc) + `.sha256`. Passo a passo do SignPath no runbook. · **PRs**: nenhum.
+- **Validação:** `verificar_versao`/Ajustes/`cargo metadata` verdes; todos os gates do pre-push verdes após limpar artefatos antigos de `build/app/generated/jniLibs` e `merged_jni_libs`.
+- **Pendente (dono):** publicar uma release pública (ex.: `v0.1.0-alpha.1`), aplicar/aprovar no SignPath Foundation e cadastrar `SIGNPATH_*`; depois rodar `release.yml` para `v0.1.0-alpha.2`/`windows` e aprovar o pedido. macOS segue ad-hoc por decisão do dono.
 
 ### opencode/email-politica-privacidade — troca do e-mail de contato da Política de Privacidade para kentronapp@proton.me
 - **Início**: 2026-12-23 01:18 (UTC) · **Última atualização**: 2026-12-23 01:18 (UTC)
