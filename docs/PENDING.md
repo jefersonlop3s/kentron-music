@@ -9,6 +9,8 @@
 
 ## 🧭 Governança
 
+- [ ] **GAP de código — `banda_no_app_test.dart` "o membro volta do cofre, renova a chave e a sessão continua" é instável (achado em 2026-12-22, no pre-push da `main`).** Falha com `Expected: PapelNaBanda.membro / Actual: PapelNaBanda.nenhum` (linha 527, logo depois de `m.reabrir()`): o papel é lido antes de a banda terminar de reabrir do cofre. Medido: reprovou 1 vez na suíte cheia (gate do push) e 1 de 2 vezes rodando só o arquivo; passou 3 de 3 isolado pelo nome e 6 de 6 no arquivo depois. Nenhum código de banda entrou nos 13 commits daquele push (só uma captura de tela da Play), então não é regressão deles. Próximo passo: trocar a leitura imediata por espera do estado (`esperar(() => m.banda.papel == PapelNaBanda.membro)`), provar a mutação, sem `--no-verify`. Dono: sessão da banda (E-014).
+
 - [x] **Ordem de execução vigente formalizada — as releases são mapa, os épicos são fila (2026-12-01).** Dono: *"alinhe formalmente e atualize o ROADMAP / plano mestre, o que vale é o que definimos no replanejamento"*. **Entregue:** nova seção **"[🧭 Ordem de execução vigente](ROADMAP.md)"** no ROADMAP com a fila **E-005 → E-004 (F7/F8) → E-001 → E-006 → E-003 → E-002** (e as seções R2/R3/R4 ganhando a linha **Fila**), e o **[plano-mestre](plans/plano-mestre-v2.6.md)** §5 reescrito para a mesma ordem. **Sem mudança de escopo** (ADR-0002 integral) — mudou a sequência. Registro em [CONCLUSION](CONCLUSION.md).
 
 ## 🎨 E-004 · Prévia (2º na ordem de execução)
