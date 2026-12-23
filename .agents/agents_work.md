@@ -27,6 +27,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### opencode/agenda-calendario — ADR-0066/0067/0068 propostas: agenda com hora/corte, pessoa × dispositivos/formações e `.ics`/calendário sem OAuth
+- **Início**: 2026-12-23 22:28 (UTC) · **Última atualização**: 2026-12-23 22:28 (UTC)
+- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/agenda-calendario` (integrada por ff em `6a11890d`; branch/worktree ainda no disco) · **Worktrees**: `app-music-wt-agenda-calendario`
+- **Demanda**: dono (2026-12-23): agenda com data sem hora; integração com contatos para pessoa × dispositivos; compartilhar agenda via calendário do smartphone/e-mail/WhatsApp/Meet com indicativo Kentron; validar se precisa de ADR/épico. Respostas do caderno/chat: identidade local, sem OAuth, corte automático, picker de contatos local, evento no calendário do usuário, `.ics` só adiciona no Kentron com marcador próprio, compartilhamento manual pela folha do sistema.
+- **Paths sob edição**: `docs/adr/0066-agenda-com-hora-duracao-padrao-e-corte-automatico.md`, `docs/adr/0067-identidade-local-pessoas-dispositivos-formacoes-e-administracao.md`, `docs/adr/0068-ics-kentron-calendario-e-compartilhamento-manual.md`, `docs/adr/ADR-INDEX.md`, `docs/epics/E-012*`, `docs/epics/E-006*`, `docs/PENDING.md`.
+- **Status**: propostas registradas e integradas na `main` local em `6a11890d`; `verificar_adr.py`/`verificar_refs.py` verdes; sem código nem push. **Aguardando aceite/rejeição do dono das três ADRs** antes de implementar (começo pela ADR-0066/hora). · **PRs**: nenhum.
+
 ### opencode/stems-qualidade-threads — validação do resampler real, benchmark de threads do ORT e próximo passo da E-005
 - **Início**: 2026-12-23 14:35 (UTC) · **Última atualização**: 2026-12-23 14:35 (UTC)
 - **Repositórios**: app-music (worktree em `/Users/jefersonlopes/Develop/Projects/app-music-wt-stems-perf`, base `origin/main` `917dcaf2`) · **Branches**: `opencode/stems-qualidade-threads` · **Worktrees**: `app-music-wt-stems-perf`
