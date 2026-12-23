@@ -27,6 +27,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### opencode/stems-progresso-memoria — separação de stems: porcentagem real, (i), alerta de falha e memória Android no emulador
+
+- **Início**: 2026-12-23 11:15 (UTC) · **Última atualização**: 2026-12-23 11:15 (UTC)
+- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/stems-progresso-memoria` · **Worktrees**: nenhum
+- **Demanda**: dono (2026-12-23): seguir a linha de medir memória e reduzir o risco de OOM na separação de stems — mostrar **porcentagem real** na tela, ícone **(i)** explicando o processo e a pressão de RAM, **alertar** o usuário se a separação falhar; simulações no **emulador Android** com RAM pouca, média e suficiente (aparelho físico indisponível).
+- **Paths sob edição**: `crates/mir_engine/src/stems_onnx.rs`, `crates/kentron_ffi/src/bridge.rs` + bindings gerados (`apps/kentron_app/lib/src/rust/*`, `crates/kentron_ffi/src/frb_generated.rs`), `apps/kentron_app/lib/src/stage/{audio_import_page,study_page,pesos_do_separador,separacao_de_stems}.dart`, `apps/kentron_app/android/app/src/main/kotlin/com/kentron/kentron_app/MainActivity.kt`, `packages/core_l10n/lib/l10n/app_{pt,en,es}.arb`, testes de widget/bridge, `apps/kentron_app/integration_test/memoria_android_test.dart`, `docs/adr/0062-*`, `docs/epics/E-005-*`, `docs/{PENDING,CONCLUSION}.md`, `CHANGELOG.md`, `docs/audit/2026-12-23-*`.
+- **Status**: em andamento · **PRs**: nenhum.
+
 ### claude/e004-f82-banda — F8.2 (banda sai da prévia) e auditoria do E-008
 - **Início**: 2026-12-23 11:12 (UTC) · **Última atualização**: 2026-12-23 11:12 (UTC)
 - **Repositórios**: app-music · **Branches**: `claude/e004-f82-banda` · **Worktrees**: `.claude/worktrees/e004-f82-banda`
