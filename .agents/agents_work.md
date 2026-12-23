@@ -27,13 +27,6 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### opencode/loja-google-play-graficos — recursos gráficos da ficha da Google Play e ícones de marca do app
-- **Início**: 2026-12-23 00:53 (UTC) · **Última atualização**: 2026-12-23 00:53 (UTC)
-- **Repositórios**: app-music · **Branches**: `opencode/loja-google-play-graficos` · **Worktrees**: nenhum
-- **Demanda**: dono: *"Obtenha nossos icones para 'ícone do aplicativo' .. se houver outros recursos gráficos, também quero enviar."* — os `ic_launcher` do repositório ainda são o logo padrão do Flutter; o ícone do app é a marca desenhada em `KentronLogo` (caixa esmeralda + glifo de onda).
-- **Paths sob edição**: `store/google-play/**` (novo), `apps/kentron_app/test/loja_google_play_test.dart` (novo), `apps/kentron_app/assets/brand/**` (novo), ícones de plataforma (`apps/kentron_app/android/app/src/main/res/mipmap-*`, `ios/Runner/Assets.xcassets/AppIcon.appiconset`, `macos/Runner/Assets.xcassets/AppIcon.appiconset`, `web/icons`, `web/favicon.png`, `windows/runner/resources/app_icon.ico`).
-- **Status**: em andamento · **PRs**: nenhum.
-
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-20 02:10 (UTC)
 - **Repositórios**: app-music (`main` local) · **Branches**: `opencode/e2e-banda-5` · **Worktrees**: nenhum
@@ -50,6 +43,15 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: aguardando início (repasse do dono) · **PRs**: nenhum.
 
 ## 🟢 Concluído recentemente
+
+### opencode/loja-google-play-graficos — recursos gráficos da ficha da Google Play e ícones de marca do app
+- **Início**: 2026-12-23 00:53 (UTC) · **Última atualização**: 2026-12-23 01:02 (UTC)
+- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/loja-google-play-graficos` (integrada e removida) · **Worktrees**: nenhum
+- **Demanda**: dono: *"Obtenha nossos icones para 'ícone do aplicativo' .. se houver outros recursos gráficos, também quero enviar."* — os `ic_launcher` do repositório ainda eram o logo padrão do Flutter; o ícone do app é a marca desenhada em `KentronLogo` (caixa esmeralda + glifo de onda).
+- **Paths sob edição**: `store/google-play/**` (novo), `apps/kentron_app/test/loja_google_play_test.dart` (novo), `apps/kentron_app/assets/brand/**` (novo), ícones de plataforma (`mipmap-*`, `mipmap-anydpi-v26`, `values/colors.xml`, iOS/macOS AppIcon, web, Windows ICO), nomes de exibição/manifesto e `DropdownButton` de estudo/dicionário; CHANGELOG/PENDING/CONCLUSION/ROADMAP.
+- **Status**: entregue e integrado na `main` em `68ea3369` (push retido; ato do dono) · **PRs**: nenhum.
+- **Validação:** `flutter analyze` limpo; `flutter test` 1236 verdes/7 pulados (gerador da loja pulado sem o define; com `--dart-define=CAPTURAS_LOJA=true` 9 verdes); `scripts/gate-apk-debug.sh` (APK debug arm64) e `xmllint` verdes; `verificar_refs.py`/`verificar_l10n.py --tudo`/`verificar_versao.py` verdes; dimensões/canais conferidos por `sips`/`file`/pixel.
+- **Aberto (dono):** enviar `store/google-play/icone-512.png`, `grafico-de-recursos-1024x500.png` e as 6 capturas 1080×1920 no Play Console; descrições e alt texts em `store/google-play/`. Capturas são herméticas com dados fictícios; APK release/AAB não refeitos.
 
 ### opencode/e014-play-upload — E-014 P3: job manual de upload do AAB à Google Play via WIF
 - **Início**: 2026-12-22 22:35 (UTC) · **Última atualização**: 2026-12-22 23:20 (UTC)
