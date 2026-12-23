@@ -27,6 +27,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### opencode/release-alpha2-desktop — versão 0.1.0-alpha.2 e builds Linux/Windows/macOS com os ícones novos + passo a passo SignPath
+- **Início**: 2026-12-23 02:40 (UTC) · **Última atualização**: 2026-12-23 02:40 (UTC)
+- **Repositórios**: app-music · **Branches**: `opencode/release-alpha2-desktop` · **Worktrees**: nenhum
+- **Demanda**: dono: *"1. Nao por agora / 2. Vamos de SignPath Foundation .. me dê o passo a passo / 3. Sim, precisam"* — manter alpha.1 na Play; assinar Windows via SignPath; macOS sem notarização por ora; reconstruir desktop com ícones novos em `v0.1.0-alpha.2`.
+- **Paths sob edição**: `Cargo.toml`, `Cargo.lock`, `crates/*/Cargo.toml` (versões de dependência internas), `apps/kentron_app/pubspec.yaml`, `apps/kentron_app/lib/src/stage/ajustes_page.dart`, `AGENTS.md`, `docs/{PENDING,CONCLUSION,ROADMAP}.md`, `CHANGELOG.md`, tag `v0.1.0-alpha.2`.
+- **Status**: em andamento · **PRs**: nenhum.
+
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-20 02:10 (UTC)
 - **Repositórios**: app-music (`main` local) · **Branches**: `opencode/e2e-banda-5` · **Worktrees**: nenhum
