@@ -146,6 +146,8 @@ void main() {
     expect(find.text('Acesso rápido'), findsOneWidget);
     expect(find.text('Importar áudio'), findsOneWidget);
     expect(find.text('Backup'), findsOneWidget);
+    expect(find.byKey(const Key('ajustes-stems')), findsOneWidget);
+    expect(find.text('Stems guardados'), findsOneWidget);
   });
 
   testWidgets('escolher o sistema de notação grava a escolha', (tester) async {
@@ -281,5 +283,4 @@ void main() {
       expect(texto.style?.fontSize, 14, reason: valor);
     }
   });
-
 }

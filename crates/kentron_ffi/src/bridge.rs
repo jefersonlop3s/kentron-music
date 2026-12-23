@@ -3406,6 +3406,38 @@ pub fn excluir_stems(base_dir: String, caminho_audio: String) -> Result<bool, St
     Ok(true)
 }
 
+/// Apaga um **stem guardado pelo caminho relativo do catálogo** (`stems/<hash>`),
+/// sem precisar do áudio original — é o que a tela de remoção de stems e a
+/// lixeira do Backup usam, inclusive para cache antigo/órfão.
+///
+/// Também limpa os mixdowns daquela gravação (`mixdown/<hash>/`), como
+/// [`excluir_stems`]. O caminho é validado: só aceita exatamente
+/// `stems/<nome>` relativo, sem `..`, raiz nem subpasta.
+///
+/// # Errors
+///
+/// Caminho inválido/suspeito ou falha ao apagar no disco.
+pub fn excluir_stem(base_dir: String, caminho: String) -> Result<bool, String> {
+    let base = std::path::Path::new(&base_dir);
+    let relativo = crate::backup::caminho_seguro(&caminho)?;
+    let texto = relativo.to_string_lossy().replace('\\', "/");
+    let partes: Vec<&str> = texto.split('/').collect();
+    if partes.len() != 2 || partes[0] != "stems" || partes[1].is_empty() {
+        return Err(format!(
+            "caminho de stem inválido: {caminho} — esperado stems/<hash>"
+        ));
+    }
+    let hash = partes[1];
+    limpar_mixdowns(base, hash)?;
+    let diretorio = base.join("stems").join(hash);
+    if !diretorio.exists() {
+        return Ok(false);
+    }
+    std::fs::remove_dir_all(&diretorio)
+        .map_err(|erro| format!("erro ao excluir {}: {erro}", diretorio.display()))?;
+    Ok(true)
+}
+
 /// Apaga os mixdowns de uma gravação (`mixdown/<hash>/`) e os `.wav`/`.wav.part`
 /// soltos de `mixdown/`, que são do layout antigo e já não são servidos.
 /// Nunca toca em diretório de outra gravação.
@@ -8916,6 +8948,44 @@ mod tests {
         );
         assert!(vizinho.join("guardar.wav").is_file(), "outra gravação fica");
         assert!(mixdown.join("nota.txt").is_file(), "só .wav/.wav.part saem");
+    }
+
+    #[test]
+    fn excluir_stem_apaga_so_o_hash_indicado_e_limpa_mixdowns() {
+        let scratch = Scratch::new("excluir-stem-hash");
+        let base = scratch.base_dir();
+        let proprio = std::path::Path::new(&base).join("stems").join("h1");
+        let vizinho = std::path::Path::new(&base).join("stems").join("h2");
+        let mixdown = std::path::Path::new(&base).join("mixdown");
+        let mix_proprio = mixdown.join("h1");
+        let mix_vizinho = mixdown.join("h2");
+        for d in [&proprio, &vizinho, &mix_proprio, &mix_vizinho] {
+            std::fs::create_dir_all(d).expect("dir");
+        }
+        std::fs::write(proprio.join("drums.wav"), b"x").expect("arquivo");
+        std::fs::write(vizinho.join("guardar.wav"), b"y").expect("vizinho");
+        std::fs::write(mix_proprio.join("a.wav"), b"x").expect("mix");
+        std::fs::write(mix_vizinho.join("guardar.wav"), b"x").expect("mix vizinho");
+
+        assert!(excluir_stem(base.clone(), "stems/h1".to_owned()).expect("excluir"));
+        assert!(!proprio.exists(), "stems/h1 saiu");
+        assert!(!mix_proprio.exists(), "mixdown/h1 saiu");
+        assert!(vizinho.join("guardar.wav").is_file(), "stems/h2 fica");
+        assert!(mix_vizinho.join("guardar.wav").is_file(), "mixdown/h2 fica");
+        assert!(!excluir_stem(base.clone(), "stems/h1".to_owned()).expect("sem cache"));
+        for invalido in [
+            "../fora",
+            "/absoluto/stems/h1",
+            "stems/h1/extra",
+            "audio/h1",
+            "stems",
+        ] {
+            assert!(
+                excluir_stem(base.clone(), invalido.to_owned()).is_err(),
+                "deve recusar {invalido}"
+            );
+        }
+        assert!(vizinho.join("guardar.wav").is_file(), "erro não apaga nada");
     }
 
     #[test]

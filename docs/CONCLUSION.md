@@ -1,5 +1,17 @@
 # Conclusões · Kentron Music Hub
 
+## E-005 / ADR-0034 — Exclusão de stems guardados: Ajustes e lixeira no Backup (2026-12-23)
+
+**Status:** 🟢 **entregue e coberto no núcleo e nas telas**; push retido pela decisão vigente.
+
+**Entrega.** `kentron_ffi::bridge::excluir_stem(base_dir, caminho)` apaga um cache `stems/<hash>` pelo caminho relativo do catálogo, sem precisar do áudio original — inclusive para cache antigo/órfão. A validação é `backup::caminho_seguro` + exigência de exatamente `stems/<nome>` não vazio; caminhos absolutos, `..`, subpastas, outras categorias e `stems` isolado são recusados antes de qualquer remoção. Após validar, `limpar_mixdowns` apaga `mixdown/<hash>` e os `.wav`/`.wav.part` soltos do layout antigo, e `remove_dir_all` remove o diretório do stem sem seguir symlink; hash já ausente devolve `Ok(false)`. Bindings FRB 2.13.0 regenerados com `cargo fmt`.
+
+**Telas.** Em **Ajustes > Acesso rápido**, o tile **Stems guardados** (chave `ajustes-stems`) abre `StemsPage`, que lista `backupSelecionar` filtrado por `categoria == 'stem'` com nome legível, tamanho e total (`formatarBytes`), estados de carregando/vazio/erro (com **Tentar novamente**) e lixeira por item com confirmação, `Excluindo…` + spinner e atualização local da lista (ao excluir o último, mostra o vazio). O `BackupPage` ganhou lixeira apenas nos itens de Stems (`secondary` do `CheckboxListTile`), com confirmação, remoção do item e de `_marcados`, snackbar de sucesso e preservação do item em erro; obras, agenda e áudio original não têm lixeira. Helper `excluirStemNaBiblioteca(caminho)` em `pesos_do_separador.dart`. Textos `stemsGerenciar*` em pt/en/es nos ARBs.
+
+**Provas.** `cargo test -p kentron_ffi --lib excluir_stem` **4 verdes** (novo `excluir_stem_apaga_so_o_hash_indicado_e_limpa_mixdowns`, com vizinho `stems/h2`/`mixdown/h2` preservado e 5 caminhos inválidos recusados sem apagar nada); `cargo test --workspace --lib` **762 verdes (3 ignorados)**; `cargo fmt --check` e `cargo clippy -p kentron_ffi --all-targets -- -D warnings` verdes; `flutter analyze` limpo; `flutter test` **1279 verdes (7 pulados)** — `stems_page_test.dart` 8 verdes (lista só stems, vazio/biblioteca ausente, erro+retry, confirmação+progresso+remoção, último stem, cancelar, falha) e `backup_page_test.dart` 15 verdes (lixeira só em stems, confirmação+remoção+total, cancelar, falha), `ajustes_page_test.dart` com o tile; `check_arb.py` e `verificar_l10n.py --tudo` verdes; auditoria `docs/audit/2026-12-23-excluir-stems.pdf` (0 achados; P2/P3 informativas).
+
+**Limites.** A validação é de núcleo + widget tests; o gesto real no aparelho fica para a prova do dono. A listagem de `StemsPage` usa o catálogo completo do Backup (que lê metadados de obras/áudio): se pesar em biblioteca grande, expor listagem só de stems (P2). O APK debug com esta entrega não foi regenerado nem instalado neste fechamento.
+
 ## E-005 / ADR-0034 — Backup: nomes legíveis de obra, áudio original e stems (2026-12-23)
 
 **Status:** 🟢 **entregue e coberto no núcleo e na tela**; sem mudança de formato, seleção ou restauração.

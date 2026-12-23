@@ -27,6 +27,7 @@ class BackupPage extends StatefulWidget {
     this.criar = backupCriar,
     this.conferir = backupConferir,
     this.aplicar = backupAplicar,
+    this.excluir = excluirStem,
     this.dirDaBiblioteca,
     this.pastaDeBackups,
   });
@@ -53,6 +54,13 @@ class BackupPage extends StatefulWidget {
   })
   aplicar;
 
+  /// Apaga um stem guardado pelo caminho relativo do catálogo (`stems/<hash>`).
+  final Future<bool> Function({
+    required String baseDir,
+    required String caminho,
+  })
+  excluir;
+
   /// Fixos no teste; no app vêm do diretório real.
   final String? dirDaBiblioteca;
   final String? pastaDeBackups;
@@ -67,6 +75,7 @@ class _BackupPageState extends State<BackupPage> {
   List<ItemDeBackupVisto> _itens = <ItemDeBackupVisto>[];
   final Set<String> _marcados = <String>{};
   bool _gerando = false;
+  final Set<String> _excluindo = <String>{};
 
   List<File> _arquivos = <File>[];
   String? _arquivoEscolhido;
@@ -371,7 +380,8 @@ class _BackupPageState extends State<BackupPage> {
                                 style: KentronType.notationMd,
                               ),
                               subtitle: Text(
-                                _conferindo && _conferindoArquivo == arquivo.path
+                                _conferindo &&
+                                        _conferindoArquivo == arquivo.path
                                     ? l10n.backupConferindo
                                     : formatarBytes(
                                         BigInt.from(arquivo.lengthSync()),
@@ -460,7 +470,27 @@ class _BackupPageState extends State<BackupPage> {
                       });
                     },
                     title: Text(item.nome, style: KentronType.bodyMd),
-                    subtitle: Text(formatarBytes(item.bytes)),
+                    subtitle: Text(
+                      _excluindo.contains(item.caminho)
+                          ? l10n.stemsGerenciarExcluindo
+                          : formatarBytes(item.bytes),
+                    ),
+                    // A lixeira mora só nos stems: são grandes e podem ser
+                    // refeitos; obras e áudio original não se apagam daqui.
+                    secondary: item.categoria != categoriaStem
+                        ? null
+                        : _excluindo.contains(item.caminho)
+                        ? const SizedBox(
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : IconButton(
+                            key: Key('backup-excluir-${item.caminho}'),
+                            tooltip: l10n.stemsExcluir,
+                            icon: const Icon(Icons.delete_outline),
+                            onPressed: () => _excluirStem(item),
+                          ),
                   ),
               ],
             ),
@@ -469,6 +499,57 @@ class _BackupPageState extends State<BackupPage> {
       );
     }
     return widgets;
+  }
+
+  /// Apaga um stem guardado diretamente da seção de Stems, com confirmação.
+  /// Só o cache daquela gravação sai; a mix, a análise e a cifra continuam.
+  Future<void> _excluirStem(ItemDeBackupVisto item) async {
+    if (_excluindo.contains(item.caminho) || _gerando || _aplicando) return;
+    final l10n = CoreL10n.of(context);
+    final mensageiro = ScaffoldMessenger.of(context);
+    final confirmou = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.stemsGerenciarExcluirTitulo(item.nome)),
+        content: Text(l10n.stemsGerenciarExcluirMensagem),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(l10n.comumCancelar),
+          ),
+          FilledButton(
+            key: const Key('backup-confirmar-excluir'),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(l10n.comumExcluir),
+          ),
+        ],
+      ),
+    );
+    if (confirmou != true || !mounted) return;
+    setState(() => _excluindo.add(item.caminho));
+    try {
+      await widget.excluir(baseDir: _dirDaBiblioteca, caminho: item.caminho);
+      if (!mounted) return;
+      setState(() {
+        _excluindo.remove(item.caminho);
+        _itens = _itens
+            .where((outro) => outro.caminho != item.caminho)
+            .toList();
+        _marcados.remove(item.caminho);
+      });
+      mensageiro.showSnackBar(
+        SnackBar(content: Text(l10n.stemsGerenciarExcluido(item.nome))),
+      );
+    } on Object catch (erro) {
+      if (!mounted) return;
+      setState(() => _excluindo.remove(item.caminho));
+      mensageiro.showSnackBar(
+        SnackBar(
+          content: Text('${l10n.stemsGerenciarExcluirFalhou} $erro'),
+          backgroundColor: KentronColors.errorContainer,
+        ),
+      );
+    }
   }
 
   Widget _rodapeDoBackup(CoreL10n l10n) {

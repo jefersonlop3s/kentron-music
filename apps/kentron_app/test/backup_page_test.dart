@@ -86,6 +86,8 @@ void main() {
       required List<String> substituir,
     })?
     aplicar,
+    Future<bool> Function({required String baseDir, required String caminho})?
+    excluir,
   }) async {
     tester.view.physicalSize = tamanho;
     tester.view.devicePixelRatio = 1;
@@ -117,6 +119,10 @@ void main() {
                 required String arquivo,
                 required List<String> substituir,
               }) async => _resultado(),
+          excluir:
+              excluir ??
+              ({required String baseDir, required String caminho}) async =>
+                  true,
           dirDaBiblioteca: temp.path,
           pastaDeBackups: temp.path,
         ),
@@ -158,12 +164,7 @@ void main() {
           200,
           nome: 'Faz Chover (Ao Vivo) — Fernandinho',
         ),
-        _item(
-          'stem',
-          'stems/h1',
-          300,
-          nome: 'Faz Chover — Fernandinho',
-        ),
+        _item('stem', 'stems/h1', 300, nome: 'Faz Chover — Fernandinho'),
       ],
     );
 
@@ -473,4 +474,107 @@ void main() {
     expect(zip.existsSync(), isTrue);
   });
 
+  testWidgets('a lixeira aparece só nos stems, não em obras nem no áudio', (
+    tester,
+  ) async {
+    await montar(
+      tester,
+      selecionar: ({required String baseDir}) async => <ItemDeBackupVisto>[
+        _item('texto', 'obra-a', 100),
+        _item('audio', 'audio/h1/mix.mp3', 500),
+        _item('stem', 'stems/h1', 3_000, nome: 'Faz Chover — Fernandinho'),
+      ],
+    );
+
+    expect(find.byKey(const Key('backup-excluir-stems/h1')), findsOneWidget);
+    expect(find.byKey(const Key('backup-excluir-obra-a')), findsNothing);
+    expect(
+      find.byKey(const Key('backup-excluir-audio/h1/mix.mp3')),
+      findsNothing,
+    );
+  });
+
+  testWidgets('a lixeira confirma, exclui o stem e atualiza lista e total', (
+    tester,
+  ) async {
+    final chamadas = <Map<String, String>>[];
+    await montar(
+      tester,
+      selecionar: ({required String baseDir}) async => <ItemDeBackupVisto>[
+        _item('texto', 'obra-a', 100),
+        _item('stem', 'stems/h1', 3_000, nome: 'Faz Chover — Fernandinho'),
+      ],
+      excluir: ({required String baseDir, required String caminho}) async {
+        chamadas.add(<String, String>{'baseDir': baseDir, 'caminho': caminho});
+        return true;
+      },
+    );
+
+    // Marcar o stem antes prova que ele também sai da seleção do backup.
+    await tester.tap(find.text('Faz Chover — Fernandinho'));
+    await tester.pumpAndSettle();
+    expect(find.text('Total estimado: 3 KB'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('backup-excluir-stems/h1')));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Excluir os stems de Faz Chover — Fernandinho?'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byKey(const Key('backup-confirmar-excluir')));
+    await tester.pumpAndSettle();
+
+    expect(chamadas, <Map<String, String>>[
+      <String, String>{'baseDir': temp.path, 'caminho': 'stems/h1'},
+    ]);
+    expect(find.text('Faz Chover — Fernandinho'), findsNothing);
+    expect(find.text('Total estimado: 100 B'), findsOneWidget);
+    expect(find.textContaining('Stems excluídos:'), findsOneWidget);
+  });
+
+  testWidgets('cancelar a lixeira não chama o núcleo', (tester) async {
+    var chamadas = 0;
+    await montar(
+      tester,
+      selecionar: ({required String baseDir}) async => <ItemDeBackupVisto>[
+        _item('stem', 'stems/h1', 3_000, nome: 'Faz Chover — Fernandinho'),
+      ],
+      excluir: ({required String baseDir, required String caminho}) async {
+        chamadas++;
+        return true;
+      },
+    );
+
+    await tester.tap(find.byKey(const Key('backup-excluir-stems/h1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, 'Cancelar'));
+    await tester.pumpAndSettle();
+
+    expect(chamadas, 0);
+    expect(find.text('Faz Chover — Fernandinho'), findsOneWidget);
+  });
+
+  testWidgets('falha ao excluir mantém o stem e mostra o erro', (tester) async {
+    await montar(
+      tester,
+      selecionar: ({required String baseDir}) async => <ItemDeBackupVisto>[
+        _item('stem', 'stems/h1', 3_000, nome: 'Faz Chover — Fernandinho'),
+      ],
+      excluir: ({required String baseDir, required String caminho}) async =>
+          throw Exception('sem permissão'),
+    );
+
+    await tester.tap(find.byKey(const Key('backup-excluir-stems/h1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('backup-confirmar-excluir')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Faz Chover — Fernandinho'), findsOneWidget);
+    expect(
+      find.textContaining('Não foi possível excluir os stems.'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('sem permissão'), findsOneWidget);
+  });
 }

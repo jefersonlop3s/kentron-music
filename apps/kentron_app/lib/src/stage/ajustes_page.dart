@@ -17,6 +17,7 @@ import 'package:kentron_app/src/stage/idioma.dart';
 import 'package:kentron_app/src/stage/sistemas_de_notacao.dart';
 import 'package:kentron_app/src/stage/menu_principal.dart';
 import 'package:kentron_app/src/stage/registro_de_compasso.dart';
+import 'package:kentron_app/src/stage/stems_page.dart';
 import 'dart:io' show Platform;
 
 import 'package:material_ui/material_ui.dart';
@@ -623,6 +624,20 @@ class _AjustesPageState extends State<AjustesPage> {
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute<void>(
                           builder: (_) => const BackupPage(),
+                        ),
+                      ),
+                    ),
+                    ListTile(
+                      key: const Key('ajustes-stems'),
+                      leading: const Icon(
+                        Icons.graphic_eq,
+                        color: KentronColors.primary,
+                      ),
+                      title: Text(l10n.stemsGerenciarTitulo),
+                      trailing: const Icon(Icons.chevron_right, size: 18),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const StemsPage(),
                         ),
                       ),
                     ),

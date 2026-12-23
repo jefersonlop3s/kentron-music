@@ -1,5 +1,13 @@
 # Changelog
 
+## [feat] Ajustes > Stems guardados e lixeira na seção de Stems do Backup (2026-12-23)
+
+- **Ponte:** nova `excluir_stem(base_dir, caminho)` apaga um cache `stems/<hash>` pelo caminho relativo do catálogo (sem precisar do áudio original). Valida com `backup::caminho_seguro` e exige exatamente `stems/<hash>` (recusa absoluto, `..`, subpasta, outra categoria e `stems` isolado sem tocar no disco); limpa `mixdown/<hash>` e os `.wav`/`.wav.part` soltos do layout antigo (`limpar_mixdowns`), não segue symlink e devolve `false` se o cache já não existe. Bindings FRB 2.13.0 regenerados.
+- **Ajustes > Acesso rápido:** novo tile **Stems guardados** (`StemsPage`) lista os caches de stem via `backupSelecionar` (nome legível, tamanho e total em bytes), com carregando/vazio/erro+retry e lixeira por item com confirmação, `Excluindo…`/spinner e atualização local; excluir o último volta ao estado vazio. Helper `excluirStemNaBiblioteca` em `pesos_do_separador.dart`.
+- **Backup:** a categoria Stems ganha lixeira por item (`secondary`), confirmação, remoção local do item e da seleção marcada (`_marcados`) e snackbar de sucesso; erro preserva o item e mostra o erro. Obras, agenda e áudio original não têm lixeira.
+- **Textos:** chaves `stemsGerenciar*` em pt/en/es (placeholders declarados no template `en`).
+- **Provas:** `cargo test -p kentron_ffi --lib excluir_stem` **4 verdes**; `cargo test --workspace --lib` **762 verdes (3 ignorados)**; `cargo clippy -p kentron_ffi --all-targets -- -D warnings` e `cargo fmt --check` verdes; `flutter analyze` limpo; `flutter test` **1279 verdes (7 pulados)** (`stems_page_test.dart` 8, `backup_page_test.dart` 15, `ajustes_page_test.dart` com o tile); `check_arb`/`verificar_l10n --tudo` verdes; auditoria `docs/audit/2026-12-23-excluir-stems.pdf` (0 achados).
+
 ## [feat] Backup: título e artista no lugar de id/hash em obras, áudio e stems (2026-12-23)
 
 - **Catálogo do Backup:** `ItemDeBackup.nome` passa a mostrar **título — artista**. Obras e cifras usam o metadado do bundle (ChordPro/meta) com apoio de ID3/MP4; Áudio Original usa ID3v2/MP4 do próprio arquivo com fallback da obra; Stems resolvem o hash pela obra que usa a gravação e, nos stems órfãos, pelo `caminho_audio` de `analises/<hash>.json` (tags ou título limpo do arquivo). Sem metadado, mantém id/hash.

@@ -1204,6 +1204,37 @@
   "stemsExcluirESeparar": "Delete stems and separate again",
   "stemsExcluirTitulo": "Delete stems?",
   "stemsExcluirMensagem": "The stems saved for this recording will be deleted. The original mix, analysis and chart remain; if you choose to separate again, a new separation starts right away.",
+  "stemsGerenciarTitulo": "Saved stems",
+  "stemsGerenciarExplicacao": "Stems are large and can be separated again. Deleting here removes only the saved stems; the original mix, analysis and chart remain.",
+  "stemsGerenciarTotal": "Stems total: {tamanho}",
+  "@stemsGerenciarTotal": {
+    "placeholders": {
+      "tamanho": {
+        "type": "String"
+      }
+    }
+  },
+  "stemsGerenciarVazio": "No saved stems.",
+  "stemsGerenciarFalhou": "Could not list saved stems.",
+  "stemsGerenciarExcluirTitulo": "Delete the stems of {nome}?",
+  "@stemsGerenciarExcluirTitulo": {
+    "placeholders": {
+      "nome": {
+        "type": "String"
+      }
+    }
+  },
+  "stemsGerenciarExcluirMensagem": "The saved stems will be deleted. The original mix, analysis and chart remain; you can separate again whenever you want.",
+  "stemsGerenciarExcluindo": "Deleting…",
+  "stemsGerenciarExcluido": "Stems deleted: {nome}",
+  "@stemsGerenciarExcluido": {
+    "placeholders": {
+      "nome": {
+        "type": "String"
+      }
+    }
+  },
+  "stemsGerenciarExcluirFalhou": "Could not delete the stems.",
   "stemsMudo": "muted",
   "stemsOuvirMesmoAssim": "Listen anyway",
   "stemsAvisoTeclado": "No keyboards detected: this stem is strings/vocal bleed.",

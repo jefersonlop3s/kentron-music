@@ -271,3 +271,9 @@ Future<Grupos> agruparStemsNaBiblioteca(Stems stems) => agruparStems(stems: stem
 /// refaz do zero). Função de topo para a tela receber um dublê nos testes.
 Future<bool> excluirStemsNaBiblioteca(String caminho) =>
     excluirStems(baseDir: bibliotecaDir(), caminhoAudio: caminho);
+
+/// Exclui um stem guardado pelo caminho relativo do catálogo (`stems/<hash>`),
+/// sem precisar do áudio original — é o que a tela de Stems em Ajustes e a
+/// lixeira da tela de Backup usam, inclusive para cache antigo/órfão.
+Future<bool> excluirStemNaBiblioteca(String caminho) =>
+    excluirStem(baseDir: bibliotecaDir(), caminho: caminho);
