@@ -1,5 +1,13 @@
 # Conclusões · Kentron Music Hub
 
+## E-005 — spike NNAPI/GPU na separação de stems: negativo no Motorola edge 50 neo (2026-12-23)
+
+**Status:** 🔴 **spike encerrado sem adoção**; CPU EP permanece o caminho do Android.
+
+**Medição.** WAV de 20 s (4 chunks) no Motorola edge 50 neo (Android 16/API 36, MediaTek MT6878), `ort` 2.0.0-rc.15: CPU EP **70,8 s** (1º chunk em 39,3 s; seguintes ~10,3–10,5 s). Prebuilt `aarch64-linux-android+nnapi`: NNAPI `fp16=true`+`disable_cpu=true` falhou em 54,1 s na criação da sessão (`model_builder.cc:657 Compile ResultCode: Unknown error code: 14, on compilation finish`); NNAPI padrão fez o serviço `android.hardware.neuralnetworks-shim-service-mtk` sofrer SIGSEGV em `libneuron_adapter_mgvi.so` (`neuron::compiler::BuildProgressGraph`/`NeuronCompilation_finish`) às 10:07:19 e o app ficou pendurado até o LMK matá-lo às 10:09:58. `XNNPACK` não tem prebuilt Android no `ort-sys` (dist.tsv só lista `nnapi` para Android).
+
+**Decisão e limpeza.** Não habilitar NNAPI/GPU no Android; reverter a dependência/feature experimental e manter CPU EP. APK debug CPU regular reinstalado preservando dados (`firstInstallTime` 2026-12-22 23:23:44), áudio/cache do spike removidos, `screen_off_timeout` restaurado para 30.000 ms. Próximos alvos reais de tempo: resampler (Rust puro 129 taps) e progresso por etapas + marcador de tentativa interrompida.
+
 ## E-004 F8.2 — Banda fora da prévia (2026-12-23)
 
 Mock de Banda removido; a tela real é `stage/banda_page.dart`. Teste da prévia mudado primeiro (reprovou em 2 casos no código antigo) e depois verde; `flutter analyze` limpo; `flutter test` 1236 verdes, 7 pulados. A F8.2 **continua aberta** (palco, workstation, projeção & FOH, Ajustes parciais). Restam as 29 chaves órfãs nos ARBs.
