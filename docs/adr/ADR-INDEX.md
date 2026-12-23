@@ -95,4 +95,8 @@ Status: Proposto → Aceito | Rejeitado | Descontinuado | Substituído. **O acei
 
 | ADR-0065 | Assinatura do instalador Windows pelo SignPath Foundation (R5/E-014 P2) | **ACEITA** pelo dono em 2026-12-22 (*"Sobre o Windows, vamos prosseguir"*) — fluxo gratuito para OSS: política pública `docs/code-signing-policy.md`, `actions/upload-artifact` temporário + `signpath/github-action-submit-signing-request` v3 fixado por SHA, aprovação manual, `Get-AuthenticodeSignature` obrigatório e `SIGNPATH_ENABLED` explícito; certificado em nome da SignPath Foundation; Apple e lojas fora desta fase; Android assina por secrets `ANDROID_*` com APK+AAB | 2026-12-22 | kentron-music |
 
-**Próximo número livre**: ADR-0066.
+| ADR-0066 | Agenda com hora, duração padrão e corte automático | **Proposto** (aguardando aceite do dono; emenda à ADR-0034) | 2026-12-23 | kentron-music |
+| ADR-0067 | Identidade local: pessoas, dispositivos, formações e administração | **Proposto** (aguardando aceite do dono) | 2026-12-23 | kentron-music |
+| ADR-0068 | `.ics` Kentron: marcador próprio, metadados na descrição, calendário do aparelho e compartilhamento manual sem OAuth | **Proposto** (aguardando aceite do dono) | 2026-12-23 | kentron-music |
+
+**Próximo número livre**: ADR-0069.
