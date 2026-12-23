@@ -1,5 +1,10 @@
 # Changelog
 
+## [feat] Bloco único no topo do leitor (2026-12-23)
+
+- Cue, contagem e recado do líder saem do rodapé e sobem para o topo, acima da cifra.
+- O topo mostra o título da próxima música, na biblioteca, na agenda e no ensaio.
+
 ## [feat] Separação de stems: reamostragem polifásica/paralela, progresso por etapas e marcador de interrupção (2026-12-23)
 
 - **Desempenho:** `mir_engine::resample::reamostrar` usa tabela de pesos por fase racional em `f32` (147 fases em 48→44,1 kHz; fallback `reamostrar_direto` acima de 4096) e o estéreo reamostra os dois canais em paralelo (`std::thread::scope`). No Motorola edge 50 neo físico (Android 16/API 36, WAV de 20 s/4 chunks): total **70,8 s → 53,1 s** e 1º chunk **39,3 s → 21,7 s**; resamostragem ~0,21 s e carregamento do modelo ~10,7 s agora dominam a preparação.

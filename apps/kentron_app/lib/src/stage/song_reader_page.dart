@@ -272,6 +272,9 @@ class _SongReaderPageState extends State<SongReaderPage> {
   int _ackCueVisto = -1;
   int _cueFollowerVisto = -1;
   int _talkbackVisto = -1;
+
+  /// O título da obra seguinte, para o músico saber o que vem.
+  String? _proximaTitulo;
   int? _cueContagem;
   Timer? _cueTimer;
   bool _contagemDeCue = false;
@@ -440,10 +443,36 @@ class _SongReaderPageState extends State<SongReaderPage> {
       final chordpro = await widget.carregarCifra(widget.diretorioBase!, id);
       await _carregar(chordpro);
       await _aplicarTomDoEvento(indice);
+      if (mounted) unawaited(_carregarProxima(indice));
     } on Object catch (e) {
       if (!mounted) return;
       setState(() => _erro = e);
     }
+  }
+
+  /// A biblioteca já traz os títulos; a agenda só traz os ids, e aí o título
+  /// vem da própria cifra. Sem conseguir ler, a tela não anuncia próxima: o
+  /// erro aparece quando o músico abrir a obra.
+  Future<void> _carregarProxima(int indice) async {
+    if (_proximaTitulo != null) setState(() => _proximaTitulo = null);
+    final seguinte = indice + 1;
+    final id = _idDaObra(seguinte);
+    final base = widget.diretorioBase;
+    if (seguinte >= _total || id == null || base == null) return;
+    var titulo = widget.biblioteca
+        ?.where((SongSummary obra) => obra.id == id)
+        .firstOrNull
+        ?.title;
+    if (titulo == null) {
+      try {
+        final cifra = await widget.ler(await widget.carregarCifra(base, id));
+        titulo = cifra.title;
+      } on Object {
+        return;
+      }
+    }
+    if (!mounted || indice != _indiceBiblioteca || titulo.isEmpty) return;
+    setState(() => _proximaTitulo = titulo);
   }
 
   /// O tom que o evento declarou para a obra na posição [indice]; `null`
@@ -1252,6 +1281,63 @@ class _SongReaderPageState extends State<SongReaderPage> {
             ],
           ),
         ),
+        // O **bloco único** do palco (revisão F8.1): o que o músico precisa ler
+        // sem tirar o olho do topo. Na tela dividida, o cue e o recado do líder
+        // já estão no painel do maestro.
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+          child: Wrap(
+            spacing: 16,
+            runSpacing: 2,
+            children: <Widget>[
+              if (!dividido)
+                if (_publicador?.ultimoCue ?? _seguidor?.ultimoCue
+                    case final cue?)
+                  Text(
+                    '${l10n.sessaoCue}: ${_rotuloDoCue(l10n, cue.cue)}'
+                    '${_publicador != null ? ' · ${l10n.sessaoCueAck(_publicador!.emSyncCue)}' : ''}',
+                    key: const Key('sessao-cue-ativo'),
+                    style: _mono.copyWith(
+                      color: Theme.of(context).colorScheme.secondary,
+                    ),
+                  ),
+              if (!dividido && _cueContagem != null)
+                Text(
+                  '${l10n.studyCountIn} $_cueContagem',
+                  key: const Key('sessao-cue-contagem'),
+                  style: _mono.copyWith(
+                    color: Theme.of(context).colorScheme.primary,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              if (widget.sessao?.contagem case final contagem?)
+                Text(
+                  '${l10n.studyCountIn} $contagem',
+                  key: const Key('sessao-contagem'),
+                  style: _mono.copyWith(
+                    color: Theme.of(context).colorScheme.primary,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              if (!dividido)
+                if (_publicador?.ultimoTalkback ?? _seguidor?.ultimoTalkback
+                    case final recado?)
+                  Text(
+                    '${l10n.sessaoTalkback}: ${recado.texto}',
+                    key: const Key('sessao-talkback'),
+                    style: _mono.copyWith(
+                      color: Theme.of(context).colorScheme.tertiary,
+                    ),
+                  ),
+              if (_proximaTitulo case final titulo?)
+                Text(
+                  '${l10n.stageNextSong}: $titulo',
+                  key: const Key('leitura-proxima'),
+                  style: _mono.copyWith(color: cor),
+                ),
+            ],
+          ),
+        ),
         if (_trocandoTom) const LinearProgressIndicator(minHeight: 2),
         Expanded(
           child: SingleChildScrollView(
@@ -1378,39 +1464,6 @@ class _SongReaderPageState extends State<SongReaderPage> {
                     onPressed: _abrirDialogoDeTalkback,
                     child: Text(l10n.sessaoTalkback),
                   ),
-                if (!dividido &&
-                    (_publicador?.ultimoCue ?? _seguidor?.ultimoCue) != null)
-                  Text(
-                    '${l10n.sessaoCue}: ${_rotuloDoCue(l10n, (_publicador?.ultimoCue ?? _seguidor?.ultimoCue)!.cue)}'
-                    '${_publicador != null ? ' · ${l10n.sessaoCueAck(_publicador!.emSyncCue)}' : ''}',
-                    key: const Key('sessao-cue-ativo'),
-                    style: _mono.copyWith(
-                      color: Theme.of(context).colorScheme.secondary,
-                      fontSize: 11,
-                    ),
-                  ),
-                if (!dividido && _cueContagem != null)
-                  Text(
-                    '${l10n.studyCountIn} $_cueContagem',
-                    key: const Key('sessao-cue-contagem'),
-                    style: _mono.copyWith(
-                      color: Theme.of(context).colorScheme.primary,
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                if (!dividido &&
-                    (_publicador?.ultimoTalkback ??
-                            _seguidor?.ultimoTalkback) !=
-                        null)
-                  Text(
-                    '${l10n.sessaoTalkback}: ${(_publicador?.ultimoTalkback ?? _seguidor?.ultimoTalkback)!.texto}',
-                    key: const Key('sessao-talkback'),
-                    style: _mono.copyWith(
-                      color: Theme.of(context).colorScheme.tertiary,
-                      fontSize: 11,
-                    ),
-                  ),
                 if (widget.sessao!.sincronizado) ...<Widget>[
                   TextButton(
                     onPressed: widget.sessao!.pausar,
@@ -1435,16 +1488,6 @@ class _SongReaderPageState extends State<SongReaderPage> {
                     child: Text(l10n.sessaoRetomarSync),
                   ),
                 ],
-                if (widget.sessao!.contagem != null)
-                  Text(
-                    '${l10n.studyCountIn} ${widget.sessao!.contagem}',
-                    key: const Key('sessao-contagem'),
-                    style: _mono.copyWith(
-                      color: Theme.of(context).colorScheme.primary,
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
               ],
             ),
           ),

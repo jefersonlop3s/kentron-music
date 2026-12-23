@@ -635,7 +635,8 @@ void main() {
     await tester.tap(find.byTooltip('Next'));
     await tester.pumpAndSettle();
 
-    expect(pedidos, <String>['santo', 'arranjo-coral']);
+    // A segunda leitura da abertura é o título da próxima, no topo.
+    expect(pedidos, <String>['santo', 'arranjo-coral', 'arranjo-coral']);
     expect(find.text('2 / 2'), findsWidgets);
   });
 
@@ -1026,12 +1027,16 @@ void main() {
 
     await tester.tap(find.widgetWithText(TextButton, 'Next'));
     await tester.pumpAndSettle();
-    expect(pedidos, <String>['santo', 'arranjo-coral']);
+    expect(pedidos, <String>['santo', 'arranjo-coral', 'arranjo-coral']);
     expect(find.text('2 / 2'), findsWidgets);
 
     await tester.tap(find.widgetWithText(TextButton, 'Previous'));
     await tester.pumpAndSettle();
-    expect(pedidos, <String>['santo', 'arranjo-coral', 'santo']);
+    expect(pedidos, <String>[
+      'santo', 'arranjo-coral', // abre e lê o título da próxima
+      'arranjo-coral', // avança (é a última: não há próxima)
+      'santo', 'arranjo-coral', // volta e lê o título da próxima
+    ]);
   });
 
   testWidgets('a sessão mostra os controles e pausa/retoma com sync', (

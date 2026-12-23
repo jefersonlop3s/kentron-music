@@ -12,6 +12,10 @@
 
 **Limites.** A medição física usa WAV sintético de 20 s (não uma música real longa); a qualidade do resampler em áudio real pede A/B espectral/auditivo; o maior custo restante da preparação é o carregamento/compilação do ORT (~10,7 s), próximo alvo. `REVISAO_PIPELINE` permanece 3 (a saída matemática do resampler não mudou).
 
+## E-006 — bloco único no topo do leitor (2026-12-23)
+
+Cue, contagem, talkback e «Próxima: <título>» junto de tom e compasso. A agenda passa só os ids, então o leitor lê o título na cifra seguinte (uma leitura a mais por música; as duas expectativas antigas que contavam leituras foram atualizadas). Teste novo `bloco_do_palco_test.dart`; `flutter analyze` limpo; `flutter test` 1256 verdes, 7 pulados. **Não provado** em aparelho. **Fora:** a linha do músico (instrumento, timbre, pressão sonora), porque o app não tem esses dados.
+
 ## E-006 — tela dividida do maestro no leitor (2026-12-23)
 
 `stage/painel_do_maestro.dart` e a divisão 40/60 em `song_reader_page.dart`, reaproveitando cue, ACK, talkback e condução que já existiam (F3.2–F3.4). Sem mudança de protocolo, ponte ou traduções. Teste novo `painel_do_maestro_test.dart`: 4 casos reprovaram antes da implementação, 7 passam depois; `flutter analyze` limpo; `flutter test` 1249 verdes, 7 pulados. Layout conferido por imagem gerada em teste a 1280×800. **Não provado:** uso em desktop ou tablet real, com a banda conectada.
