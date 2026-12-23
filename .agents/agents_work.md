@@ -51,6 +51,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🟢 Concluído recentemente
 
+### opencode/gerenciar-stems — Ajustes > Stems guardados e lixeira na seção de Stems do Backup
+- **Início**: 2026-12-23 16:10 (UTC) · **Última atualização**: 2026-12-23 16:10 (UTC)
+- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/gerenciar-stems` (integrada por ff em `2773a02b`; branch/worktree ainda no disco) · **Worktrees**: `app-music-wt-gerenciar-stems`
+- **Demanda**: dono: tela própria em Ajustes para remover stems guardados e lixeira na seção de Stems do Backup.
+- **Paths sob edição**: `crates/kentron_ffi/src/{bridge.rs,frb_generated.rs}`, `apps/kentron_app/lib/src/rust/*`, `apps/kentron_app/lib/src/stage/{stems_page,backup_page,ajustes_page,pesos_do_separador}.dart`, ARBs pt/en/es, testes (`stems_page_test.dart`, `backup_page_test.dart`, `ajustes_page_test.dart`), `docs/{PENDING,CONCLUSION}.md`, `CHANGELOG.md`, `docs/audit/2026-12-23-excluir-stems.{py,pdf}`.
+- **Status**: entregue e integrado na `main` em `2773a02b`; sem push. Rust 762 verdes (3 ignorados), Flutter 1279 verdes (7 pulados), analyze/clippy/fmt verdes, auditoria sem achados. APK debug arm64 construído e instalado com `adb install -r` no Motorola edge 50 neo (`firstInstallTime` preservado, `screen_off_timeout` intacto em 1800000 ms). · **PRs**: nenhum.
+- **Aberto:** prova manual do gesto no aparelho pelo dono; P2 de listagem via catálogo completo se pesar em biblioteca grande.
+
 ### claude/e004-ajustes-diagnostico — refazer primeiro uso e diagnóstico nos Ajustes
 - **Início**: 2026-12-23 15:04 (UTC) · **Última atualização**: 2026-12-23 15:04 (UTC)
 - **Repositórios**: app-music · **Branches**: `claude/e004-ajustes-diagnostico` · **Worktrees**: nenhum (removida)
