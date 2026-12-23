@@ -35,13 +35,6 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Paths sob edição**: `crates/mir_engine/src/stems_onnx.rs`, `crates/kentron_ffi/src/bridge.rs` + bindings gerados (`apps/kentron_app/lib/src/rust/*`, `crates/kentron_ffi/src/frb_generated.rs`), `apps/kentron_app/lib/src/stage/{audio_import_page,study_page,pesos_do_separador,separacao_de_stems}.dart`, `apps/kentron_app/android/app/src/main/kotlin/com/kentron/kentron_app/MainActivity.kt`, `packages/core_l10n/lib/l10n/app_{pt,en,es}.arb`, testes de widget/bridge, `apps/kentron_app/integration_test/memoria_android_test.dart`, `docs/adr/0062-*`, `docs/epics/E-005-*`, `docs/{PENDING,CONCLUSION}.md`, `CHANGELOG.md`, `docs/audit/2026-12-23-*`.
 - **Status**: em andamento · **PRs**: nenhum.
 
-### claude/e004-f82-banda — F8.2 (banda sai da prévia) e auditoria do E-008
-- **Início**: 2026-12-23 11:12 (UTC) · **Última atualização**: 2026-12-23 11:12 (UTC)
-- **Repositórios**: app-music · **Branches**: `claude/e004-f82-banda` · **Worktrees**: `.claude/worktrees/e004-f82-banda`
-- **Demanda**: dono: atualizar a tabela do E-008 fase por fase e trabalhar a F8.2 da E-004.
-- **Paths sob edição**: `apps/kentron_app/lib/src/preview/**`, `apps/kentron_app/test/preview_test.dart`, `docs/epics/E-004*`, `docs/epics/E-008*`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`. Não toca os arquivos em edição pela sessão dos stems (ARBs, ponte, importação).
-- **Status**: em andamento · **PRs**: nenhum.
-
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-20 02:10 (UTC)
 - **Repositórios**: app-music (`main` local) · **Branches**: `opencode/e2e-banda-5` · **Worktrees**: nenhum
@@ -58,6 +51,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: aguardando início (repasse do dono) · **PRs**: nenhum.
 
 ## 🟢 Concluído recentemente
+
+### claude/e004-f82-banda — F8.2 (banda sai da prévia) e auditoria do E-008
+- **Início**: 2026-12-23 11:12 (UTC) · **Última atualização**: 2026-12-23 11:15 (UTC)
+- **Repositórios**: app-music · **Branches**: `claude/e004-f82-banda` · **Worktrees**: `.claude/worktrees/e004-f82-banda`
+- **Demanda**: dono: atualizar a tabela do E-008 fase por fase e trabalhar a F8.2 da E-004.
+- **Paths sob edição**: `apps/kentron_app/lib/src/preview/**`, `apps/kentron_app/test/preview_test.dart`, `docs/epics/E-004*`, `docs/epics/E-008*`, `docs/PENDING.md`, `docs/CONCLUSION.md`, `CHANGELOG.md`. Não toca os arquivos em edição pela sessão dos stems (ARBs, ponte, importação).
+- **Status**: entregue e integrado na `main` local (sem push); F8.2 segue aberta (palco, workstation, FOH, Ajustes); 29 chaves órfãs nos ARBs no PENDING. · **PRs**: nenhum.
 
 ### opencode/release-alpha2-desktop — versão 0.1.0-alpha.2 e builds Linux/Windows/macOS com os ícones novos + passo a passo SignPath
 - **Início**: 2026-12-23 02:40 (UTC) · **Última atualização**: 2026-12-23 09:45 (UTC)
