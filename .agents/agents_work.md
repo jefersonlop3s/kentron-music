@@ -27,13 +27,6 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### opencode/agenda-calendario — ADR-0066/0067/0068 propostas: agenda com hora/corte, pessoa × dispositivos/formações e `.ics`/calendário sem OAuth
-- **Início**: 2026-12-23 22:28 (UTC) · **Última atualização**: 2026-12-23 22:28 (UTC)
-- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/agenda-calendario` (integrada por ff em `6a11890d`; branch/worktree ainda no disco) · **Worktrees**: `app-music-wt-agenda-calendario`
-- **Demanda**: dono (2026-12-23): agenda com data sem hora; integração com contatos para pessoa × dispositivos; compartilhar agenda via calendário do smartphone/e-mail/WhatsApp/Meet com indicativo Kentron; validar se precisa de ADR/épico. Respostas do caderno/chat: identidade local, sem OAuth, corte automático, picker de contatos local, evento no calendário do usuário, `.ics` só adiciona no Kentron com marcador próprio, compartilhamento manual pela folha do sistema.
-- **Paths sob edição**: `docs/adr/0066-agenda-com-hora-duracao-padrao-e-corte-automatico.md`, `docs/adr/0067-identidade-local-pessoas-dispositivos-formacoes-e-administracao.md`, `docs/adr/0068-ics-kentron-calendario-e-compartilhamento-manual.md`, `docs/adr/ADR-INDEX.md`, `docs/epics/E-012*`, `docs/epics/E-006*`, `docs/PENDING.md`.
-- **Status**: propostas registradas e integradas na `main` local em `6a11890d`; `verificar_adr.py`/`verificar_refs.py` verdes; sem código nem push. **Aguardando aceite/rejeição do dono das três ADRs** antes de implementar (começo pela ADR-0066/hora). · **PRs**: nenhum.
-
 ### opencode/stems-qualidade-threads — validação do resampler real, benchmark de threads do ORT e próximo passo da E-005
 - **Início**: 2026-12-23 14:35 (UTC) · **Última atualização**: 2026-12-23 14:35 (UTC)
 - **Repositórios**: app-music (worktree em `/Users/jefersonlopes/Develop/Projects/app-music-wt-stems-perf`, base `origin/main` `917dcaf2`) · **Branches**: `opencode/stems-qualidade-threads` · **Worktrees**: `app-music-wt-stems-perf`
@@ -57,6 +50,14 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: aguardando início (repasse do dono) · **PRs**: nenhum.
 
 ## 🟢 Concluído recentemente
+
+### opencode/agenda-calendario — ADR-0066/0067/0068 propostas: agenda com hora/corte, pessoa × dispositivos/formações e `.ics`/calendário sem OAuth
+- **Início**: 2026-12-23 22:28 (UTC) · **Última atualização**: 2026-12-23 20:02 (UTC)
+- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/agenda-calendario` (rebase + ff na `main` em `c6fe1fc0`; branch/worktree ainda no disco) · **Worktrees**: `app-music-wt-agenda-calendario`
+- **Demanda**: dono (2026-12-23): agenda com data sem hora; integração com contatos para pessoa × dispositivos; compartilhar agenda via calendário/e-mail/WhatsApp/Meet com marca Kentron; validar ADRs/épicos. Depois: registrar explicitamente que a ausência de OAuth agora não fecha Google/Apple/Microsoft no futuro ("para usarmos no momento certo") e aprovar as três ADRs.
+- **Paths sob edição**: `crates/notation_bundle/src/{bundle,bundle_store}.rs`, `crates/kentron_ffi/src/{bridge,agenda_ics,agenda_pacote,frb_generated}.rs`, `apps/kentron_app/lib/src/rust/{bridge,frb_generated}.dart`, `apps/kentron_app/lib/src/stage/{agenda_editor_page,agenda_page,evento_da_agenda_page,ensaio_page,home_page,horario_da_agenda}.dart`, ARBs pt/en/es, testes (`horario_da_agenda_test`, `agenda_editor_page_test`, `agenda_page_test`, `bridge_test`), `docs/adr/{0066,0067,0068}-*.md`, `docs/adr/ADR-INDEX.md`, `docs/epics/E-006/E-012`, `docs/{PENDING,CONCLUSION}.md`, `CHANGELOG.md`, `docs/audit/2026-12-23-agenda-hora-e-corte.{py,pdf}`.
+- **Status**: **ADR-0066 entregue** e integrado na `main` local em `c6fe1fc0` (rebase de `b1d50a2a` aceite + `c6fe1fc0`); `cargo test --workspace --lib` 775 verdes (3 ignorados), clippy/fmt verdes, `flutter analyze` limpo, `flutter test` 1290 verdes (7 pulados), check_arb/verificar_l10n/verificar_adr/verificar_refs e auditoria sem achados. **ADR-0067 e ADR-0068 aceitas, implementação em aberto** (PENDING). Sem push. · **PRs**: nenhum.
+- **Aberto:** implementar ADR-0067 (identidade local Pessoa × dispositivos/formações/administração/âncora) e ADR-0068 (`.ics` Kentron, footprint/contatos, calendário nativo, links, marca), quando o dono priorizar; prova manual da hora no aparelho.
 
 ### opencode/gerenciar-stems — Ajustes > Stems guardados e lixeira na seção de Stems do Backup
 - **Início**: 2026-12-23 16:10 (UTC) · **Última atualização**: 2026-12-23 16:10 (UTC)
