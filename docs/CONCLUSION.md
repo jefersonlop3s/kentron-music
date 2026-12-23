@@ -1,5 +1,13 @@
 # Conclusões · Kentron Music Hub
 
+## R5 / E-014 P3 — capturas extras de telefone e de PC / telas grandes na Google Play (2026-12-22)
+
+**Status:** 🟢 **arquivos entregues em `store/google-play/`**; envio no Play Console fica com o dono.
+
+**Entrega.** Três capturas novas de telefone em `store/google-play/screenshots/`: `07-onboarding.png` (passo 2 — importar repertório), `08-ajustes.png` (idioma, acidentes, notação) e `09-inicio.png` (Início com biblioteca e agenda); 1080×1920, 9:16, RGB 24-bit sem alfa. Sete capturas para PC / telas grandes em `store/google-play/screenshots-pc/`: biblioteca, leitor de cifra, estudo, agenda, banda, início e ajustes; 1920×1080, 16:9, RGB 24-bit sem alfa, layout largo com barra inferior de navegação. `store/google-play/README.md` atualizado com tabela, limite de 8 capturas de telefone (há 9 arquivos; seleção sugerida no README), alt texts e orientação sobre a seção **Large screens** do Play Console (Chromebook/tablet; não há campo "PC" para apps Android comuns).
+
+**Provas.** `flutter test test/loja_google_play_test.dart --dart-define=CAPTURAS_LOJA=true` verde (19 testes); 17 PNGs (gráfico + 9 telefone + 7 PC) convertidos para RGB 24-bit e conferidos com `file`/`sips`; `flutter analyze` limpo. **Limites:** capturas herméticas com dados e letras fictícios, não são de build release em aparelho; o envio no Play Console segue com o dono.
+
 ## R5 / E-014 P3 — Política de Privacidade publicável no repositório (2026-12-22)
 
 **Status:** 🟢 **texto entregue no repositório local**; link público fica ativo após o push da `main` (ato do dono).
