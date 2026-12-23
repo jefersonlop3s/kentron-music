@@ -27,13 +27,6 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
-### opencode/email-politica-privacidade — troca do e-mail de contato da Política de Privacidade para kentronapp@proton.me
-- **Início**: 2026-12-23 01:18 (UTC) · **Última atualização**: 2026-12-23 01:18 (UTC)
-- **Repositórios**: app-music · **Branches**: `opencode/email-politica-privacidade` · **Worktrees**: nenhum
-- **Demanda**: dono: *"correção sobre o e-mail para a politica de privacidade: kentronapp@proton.me"*.
-- **Paths sob edição**: `docs/legal/politica-de-privacidade.md`, `CHANGELOG.md`, `docs/CONCLUSION.md`.
-- **Status**: em andamento · **PRs**: nenhum.
-
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-20 02:10 (UTC)
 - **Repositórios**: app-music (`main` local) · **Branches**: `opencode/e2e-banda-5` · **Worktrees**: nenhum
@@ -50,6 +43,15 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 - **Status**: aguardando início (repasse do dono) · **PRs**: nenhum.
 
 ## 🟢 Concluído recentemente
+
+### opencode/email-politica-privacidade — troca do e-mail de contato da Política de Privacidade para kentronapp@proton.me
+- **Início**: 2026-12-23 01:18 (UTC) · **Última atualização**: 2026-12-23 01:18 (UTC)
+- **Repositórios**: app-music (`main` local) · **Branches**: `opencode/email-politica-privacidade` (integrada e removida) · **Worktrees**: nenhum
+- **Demanda**: dono: *"correção sobre o e-mail para a politica de privacidade: kentronapp@proton.me"*.
+- **Paths sob edição**: `docs/legal/politica-de-privacidade.md`, `CHANGELOG.md`, `docs/CONCLUSION.md`, `docs/PENDING.md`, `docs/ROADMAP.md`.
+- **Status**: entregue e integrado na `main` em `47de34cd` · **PRs**: nenhum.
+- **Validação:** `verificar_refs.py` e `documentation.py check` verdes; política v1.1 (vigência 2026-12-23) com `kentronapp@proton.me` nas seções 1 e 8.
+- **Pendente:** push da `main` (ato do dono) para o link público sair da v1.0 e publicar a v1.1, as capturas novas e os gráficos.
 
 ### opencode/loja-capturas-onboarding-pc — mais 3 capturas de telefone (onboarding, ajustes, início) e capturas para PC / telas grandes na Google Play
 - **Início**: 2026-12-23 01:15 (UTC) · **Última atualização**: 2026-12-23 01:18 (UTC)
