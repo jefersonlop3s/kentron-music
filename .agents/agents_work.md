@@ -27,6 +27,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### opencode/loja-capturas-onboarding-pc — mais 3 capturas de telefone (onboarding, ajustes, início) e capturas para PC / telas grandes na Google Play
+- **Início**: 2026-12-23 01:15 (UTC) · **Última atualização**: 2026-12-23 01:15 (UTC)
+- **Repositórios**: app-music · **Branches**: `opencode/loja-capturas-onboarding-pc` · **Worktrees**: nenhum
+- **Demanda**: dono: *"Gere mais 3 telas de smartphone.. exemplo, 'onboard' e 'settings'. Gere também capturas, imagens, para a versão PC. O Google tem essa opção lá para recursos de PC."*
+- **Paths sob edição**: `apps/kentron_app/test/loja_google_play_test.dart`, `store/google-play/**`, `CHANGELOG.md`, `docs/{PENDING,CONCLUSION,ROADMAP}.md`.
+- **Status**: em andamento · **PRs**: nenhum.
+
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-20 02:10 (UTC)
 - **Repositórios**: app-music (`main` local) · **Branches**: `opencode/e2e-banda-5` · **Worktrees**: nenhum
