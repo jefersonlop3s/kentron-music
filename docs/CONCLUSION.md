@@ -1,5 +1,9 @@
 # Conclusões · Kentron Music Hub
 
+## E-006 — tela dividida do maestro no leitor (2026-12-23)
+
+`stage/painel_do_maestro.dart` e a divisão 40/60 em `song_reader_page.dart`, reaproveitando cue, ACK, talkback e condução que já existiam (F3.2–F3.4). Sem mudança de protocolo, ponte ou traduções. Teste novo `painel_do_maestro_test.dart`: 4 casos reprovaram antes da implementação, 7 passam depois; `flutter analyze` limpo; `flutter test` 1249 verdes, 7 pulados. Layout conferido por imagem gerada em teste a 1280×800. **Não provado:** uso em desktop ou tablet real, com a banda conectada.
+
 ## E-005 — spike NNAPI/GPU na separação de stems: negativo no Motorola edge 50 neo (2026-12-23)
 
 **Status:** 🔴 **spike encerrado sem adoção**; CPU EP permanece o caminho do Android.

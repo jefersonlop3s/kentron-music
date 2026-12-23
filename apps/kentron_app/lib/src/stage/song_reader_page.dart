@@ -19,6 +19,7 @@ import 'package:kentron_app/src/stage/enviar_a_banda.dart';
 import 'package:kentron_app/src/stage/links_de_audio.dart';
 import 'package:kentron_app/src/stage/projection_link.dart';
 import 'package:kentron_app/src/stage/monitor_de_projecao_page.dart';
+import 'package:kentron_app/src/stage/painel_do_maestro.dart';
 import 'package:kentron_app/src/stage/projection_page.dart';
 import 'package:kentron_app/src/stage/sessao_de_palco.dart';
 import 'package:kentron_app/src/stage/sessao_mesh.dart';
@@ -843,12 +844,11 @@ class _SongReaderPageState extends State<SongReaderPage> {
         ],
       ),
     );
-    if (escolhido != null && mounted) {
-      _publicador?.enviarCue(
-        escolhido,
-        contagem: _contagemDeCue ? 4 : null,
-      );
-    }
+    if (escolhido != null && mounted) _dispararCue(escolhido);
+  }
+
+  void _dispararCue(TipoDeCue tipo) {
+    _publicador?.enviarCue(tipo, contagem: _contagemDeCue ? 4 : null);
   }
 
   Future<void> _abrirDialogoDeTalkback() async {
@@ -868,9 +868,7 @@ class _SongReaderPageState extends State<SongReaderPage> {
               autofocus: true,
               maxLines: 1,
               maxLength: textoMaximoDeTalkback,
-              decoration: InputDecoration(
-                hintText: l10n.sessaoTalkbackDica,
-              ),
+              decoration: InputDecoration(hintText: l10n.sessaoTalkbackDica),
               onChanged: (valor) {
                 digitado = valor;
                 setEstado(() {});
@@ -1138,11 +1136,20 @@ class _SongReaderPageState extends State<SongReaderPage> {
           ),
         ],
       ),
-      body: _erro != null ? _ErroDoNucleo(erro: _erro!) : _corpo(cifra),
+      body: _erro != null
+          ? _ErroDoNucleo(erro: _erro!)
+          : LayoutBuilder(
+              builder: (context, limites) => _corpo(
+                cifra,
+                dividido:
+                    _publicador != null &&
+                    limites.maxWidth >= larguraDaDivisaoDoMaestro,
+              ),
+            ),
     );
   }
 
-  Widget _corpo(SongDetail? cifra) {
+  Widget _corpo(SongDetail? cifra, {required bool dividido}) {
     final l10n = CoreL10n.of(context);
     // A regência (F3.3): quem conduz e se houve failover vêm da banda real.
     // `maybeOf` inscreve o leitor para refletir a troca assim que a banda avisa.
@@ -1183,7 +1190,8 @@ class _SongReaderPageState extends State<SongReaderPage> {
     final tempo = compassoEvento ?? cifra.time;
     final bpmEvento = _bpmDoEvento(_indiceBiblioteca);
     final capoEvento = _capoDoEvento(_indiceBiblioteca);
-    return Column(
+    final colunaDaCifra = Column(
+      key: const Key('leitura-cifra'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         // Tom e compasso na **mesma linha** (revisão do dono, 2026-12-11): o
@@ -1310,7 +1318,7 @@ class _SongReaderPageState extends State<SongReaderPage> {
                   _rotuloDaSessao(l10n, widget.sessao!.estado),
                   style: _mono.copyWith(color: cor, fontSize: 11),
                 ),
-                if (conducaoTexto != null)
+                if (!dividido && conducaoTexto != null)
                   Text(
                     conducaoTexto,
                     key: const Key('sessao-conducao'),
@@ -1358,19 +1366,20 @@ class _SongReaderPageState extends State<SongReaderPage> {
                   onPressed: _menuDaRede,
                   child: Text(l10n.sessaoRede),
                 ),
-                if (_publicador != null)
+                if (_publicador != null && !dividido)
                   TextButton(
                     key: const Key('sessao-cues'),
                     onPressed: _abrirDialogoDeCues,
                     child: Text(l10n.sessaoCue),
                   ),
-                if (_publicador != null)
+                if (_publicador != null && !dividido)
                   TextButton(
                     key: const Key('sessao-talkback-enviar'),
                     onPressed: _abrirDialogoDeTalkback,
                     child: Text(l10n.sessaoTalkback),
                   ),
-                if ((_publicador?.ultimoCue ?? _seguidor?.ultimoCue) != null)
+                if (!dividido &&
+                    (_publicador?.ultimoCue ?? _seguidor?.ultimoCue) != null)
                   Text(
                     '${l10n.sessaoCue}: ${_rotuloDoCue(l10n, (_publicador?.ultimoCue ?? _seguidor?.ultimoCue)!.cue)}'
                     '${_publicador != null ? ' · ${l10n.sessaoCueAck(_publicador!.emSyncCue)}' : ''}',
@@ -1380,7 +1389,7 @@ class _SongReaderPageState extends State<SongReaderPage> {
                       fontSize: 11,
                     ),
                   ),
-                if (_cueContagem != null)
+                if (!dividido && _cueContagem != null)
                   Text(
                     '${l10n.studyCountIn} $_cueContagem',
                     key: const Key('sessao-cue-contagem'),
@@ -1390,9 +1399,10 @@ class _SongReaderPageState extends State<SongReaderPage> {
                       fontWeight: FontWeight.bold,
                     ),
                   ),
-                if ((_publicador?.ultimoTalkback ??
-                        _seguidor?.ultimoTalkback) !=
-                    null)
+                if (!dividido &&
+                    (_publicador?.ultimoTalkback ??
+                            _seguidor?.ultimoTalkback) !=
+                        null)
                   Text(
                     '${l10n.sessaoTalkback}: ${(_publicador?.ultimoTalkback ?? _seguidor?.ultimoTalkback)!.texto}',
                     key: const Key('sessao-talkback'),
@@ -1438,6 +1448,54 @@ class _SongReaderPageState extends State<SongReaderPage> {
               ],
             ),
           ),
+      ],
+    );
+    if (!dividido) return colunaDaCifra;
+    final esquema = Theme.of(context).colorScheme;
+    final publicador = _publicador!;
+    Widget linha(String chave, String texto, Color corDoTexto) => Text(
+      texto,
+      key: Key(chave),
+      style: _mono.copyWith(color: corDoTexto, fontSize: 13),
+    );
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Expanded(
+          flex: 4,
+          child: PainelDoMaestro(
+            key: const Key('painel-do-maestro'),
+            cor: cor,
+            estado: <Widget>[
+              if (conducaoTexto != null)
+                linha('sessao-conducao', conducaoTexto, cor),
+              if (publicador.ultimoCue case final cue?)
+                linha(
+                  'sessao-cue-ativo',
+                  '${l10n.sessaoCue}: ${_rotuloDoCue(l10n, cue.cue)}'
+                      ' · ${l10n.sessaoCueAck(publicador.emSyncCue)}',
+                  esquema.secondary,
+                ),
+              if (_cueContagem != null)
+                linha(
+                  'sessao-cue-contagem',
+                  '${l10n.studyCountIn} $_cueContagem',
+                  esquema.primary,
+                ),
+              if (publicador.ultimoTalkback case final recado?)
+                linha(
+                  'sessao-talkback',
+                  '${l10n.sessaoTalkback}: ${recado.texto}',
+                  esquema.tertiary,
+                ),
+            ],
+            rotuloDoCue: (tipo) => _rotuloDoCue(l10n, tipo.codigo),
+            onCue: _dispararCue,
+            onTalkback: publicador.enviarTalkback,
+          ),
+        ),
+        const VerticalDivider(width: 1),
+        Expanded(flex: 6, child: colunaDaCifra),
       ],
     );
   }

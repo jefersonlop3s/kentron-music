@@ -1,5 +1,11 @@
 # Changelog
 
+## [feat] Tela dividida do maestro no leitor (2026-12-23)
+
+- Em tela de 900 px ou mais, quem publica a sessão vê os cues e o talkback à esquerda (40%) e a cifra à direita (60%).
+- Cues em um toque ou pelas teclas 1–7 (não valem com um campo de texto em foco); talkback escrito sem abrir diálogo.
+- Tela estreita, quem segue a banda e leitura sem rede não mudam.
+
 ## [docs] Spike NNAPI/GPU na separação de stems — negativo no aparelho físico (2026-12-23)
 
 - **Medição (Motorola edge 50 neo, Android 16/API 36, WAV de 20 s/4 chunks):** CPU EP **70,8 s** (preparação até 1º chunk 39,3 s; chunks ~10,3–10,5 s). `ort` 2.0.0-rc.15 com prebuilt `aarch64-linux-android+nnapi`: NNAPI com `fp16=true` + `disable_cpu=true` falhou na sessão (`model_builder.cc:657 Compile ResultCode: Unknown error code: 14, on compilation finish`); NNAPI padrão derrubou o shim do fabricante (`android.hardware.neuralnetworks-shim-service-mtk` SIGSEGV em `libneuron_adapter_mgvi.so`) e o app acabou morto pelo LMK. **Não adotado:** manter CPU EP; XNNPACK não tem prebuilt Android no `ort-sys` (só `nnapi` no dist.tsv). Aparelho restaurado (APK CPU regular, dados preservados, timeout 30.000 ms, resíduos do spike removidos). Próximo: otimizar resampler e implementar progresso por etapas + marcador de tentativa interrompida.
