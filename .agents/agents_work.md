@@ -27,6 +27,13 @@ Timestamp sempre de `date -u '+%F %H:%M'`. **Paths sob edição** é o campo mai
 
 ## 🔴 Em andamento
 
+### opencode/loja-google-play-graficos — recursos gráficos da ficha da Google Play e ícones de marca do app
+- **Início**: 2026-12-23 00:53 (UTC) · **Última atualização**: 2026-12-23 00:53 (UTC)
+- **Repositórios**: app-music · **Branches**: `opencode/loja-google-play-graficos` · **Worktrees**: nenhum
+- **Demanda**: dono: *"Obtenha nossos icones para 'ícone do aplicativo' .. se houver outros recursos gráficos, também quero enviar."* — os `ic_launcher` do repositório ainda são o logo padrão do Flutter; o ícone do app é a marca desenhada em `KentronLogo` (caixa esmeralda + glifo de onda).
+- **Paths sob edição**: `store/google-play/**` (novo), `apps/kentron_app/test/loja_google_play_test.dart` (novo), `apps/kentron_app/assets/brand/**` (novo), ícones de plataforma (`apps/kentron_app/android/app/src/main/res/mipmap-*`, `ios/Runner/Assets.xcassets/AppIcon.appiconset`, `macos/Runner/Assets.xcassets/AppIcon.appiconset`, `web/icons`, `web/favicon.png`, `windows/runner/resources/app_icon.ico`).
+- **Status**: em andamento · **PRs**: nenhum.
+
 ### opencode/e2e-banda-5 — provas da banda em 5 integrantes (Mac, Android físico, Windows VM, emulador Android, simulador iOS) + logs
 - **Início**: 2026-12-20 02:10 (UTC) · **Última atualização**: 2026-12-20 02:10 (UTC)
 - **Repositórios**: app-music (`main` local) · **Branches**: `opencode/e2e-banda-5` · **Worktrees**: nenhum
