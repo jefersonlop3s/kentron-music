@@ -1,6 +1,6 @@
 name: kentron_app
 description: The main application for Kentron Music Hub.
-version: 0.1.0-alpha.1+1
+version: 0.1.0-alpha.2+2
 publish_to: none
 
 environment:
