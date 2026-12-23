@@ -1,5 +1,11 @@
 # Conclusões · Kentron Music Hub
 
+## Política de Privacidade v1.1 — e-mail de contato atualizado (2026-12-23)
+
+**Status:** 🟢 **corrigido no repositório local**; link público atualiza após push da `main` (ato do dono).
+
+**Entrega.** `docs/legal/politica-de-privacidade.md` v1.1 (vigência 2026-12-23) troca o e-mail de contato para `kentronapp@proton.me` nas seções 1 e 8; PENDING/ROADMAP atualizados para v1.1. **Limite:** o `origin/main` ainda publica a v1.0 até o push; a revisão jurídica do dono segue recomendada.
+
 ## R5 / E-014 P3 — capturas extras de telefone e de PC / telas grandes na Google Play (2026-12-22)
 
 **Status:** 🟢 **arquivos entregues em `store/google-play/`**; envio no Play Console fica com o dono.

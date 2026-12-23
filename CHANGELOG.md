@@ -1,5 +1,9 @@
 # Changelog
 
+## [docs] Política de Privacidade v1.1 — e-mail de contato `kentronapp@proton.me` (2026-12-23)
+
+- **Correção do contato:** `docs/legal/politica-de-privacidade.md` passa a usar `kentronapp@proton.me` (seção 1 e seção 8) no lugar do e-mail anterior; versão sobe para 1.1 com vigência 2026-12-23. PENDING/ROADMAP citam a v1.1. **Pendente:** o link público no `origin/main` continua com a v1.0 até o próximo push (ato do dono).
+
 ## [feat] R5/E-014 P3 — capturas extras de telefone (onboarding, ajustes, início) e de PC / telas grandes na Google Play (2026-12-22)
 
 - **Telefone (3 novas):** `store/google-play/screenshots/07-onboarding.png` (passo 2 do onboarding: importar áudio, cifra, pasta e planilha), `08-ajustes.png` (idioma, acidentes e sistema de notação) e `09-inicio.png` (painel com biblioteca e agenda) — 1080×1920, 9:16, PNG 24-bit sem alfa. O Play aceita até 8 capturas de telefone; há 9 no total e o README indica a seleção sugerida (06 como alternativa).
